@@ -27,6 +27,7 @@ WORDS = {
     "no_number": "Get a phone number first. It comes with one line.",
     "not_enough_credits": "There are not enough credits for a line. Add credits first.",
     "server_full": "We can't add a line right now. Write to us and we'll make room for you.",
+    "lines_coming": "We're getting more lines ready. Please try again in about 15 minutes. You were not charged.",
     "not_found": "We could not find that line.",
     "unavailable": "Not possible right now. You were not charged. Please try again later.",
     "not_added": "That line could not be added. Its money went back to your credits.",
@@ -52,6 +53,7 @@ class ExtraLinesOut(BaseModel):
     included: int
     total: int
     can_add: bool
+    last_not_added: bool = False   # the shop's newest purchase of the last day got no channel and its money went back: the screen says so
     extra: list[LineOut]
 
 
@@ -84,7 +86,7 @@ def overview(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> ExtraL
     response.headers["Cache-Control"] = "no-store"
     got = _service(runtime).overview(ctx.principal.token, ctx.tenant.id)
     return ExtraLinesOut(enabled=bool(got.get("enabled")), price_rupees=int(got.get("price_paise") or 0) // 100, cap=int(got.get("cap") or 0), numbers=int(got.get("numbers") or 0),
-                         included=int(got.get("included") or 0), total=int(got.get("total") or 0), can_add=bool(got.get("can_add")), extra=[_line(r) for r in got.get("extra") or [] if isinstance(r, dict)])
+                         included=int(got.get("included") or 0), total=int(got.get("total") or 0), can_add=bool(got.get("can_add")), last_not_added=got.get("last_not_added") is True, extra=[_line(r) for r in got.get("extra") or [] if isinstance(r, dict)])
 
 
 @router.post("", response_model=LineOut, status_code=201)

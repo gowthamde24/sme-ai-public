@@ -8,7 +8,8 @@
 --     own lock, so the two can't wait for each other. The included lines are NOT counted; a paused line is (it comes back by itself when it is paid). A renewal is never refused.
 --   public.extra_lines_room(max, warn, refused): the API's server account (the billing account) or the worker: stores the number, gives the count, and tells the team once
 --     (admin.alerts, kind extra_channel; counts only, no shop) when `warn` lines are sold or a purchase was refused for want of room.
--- Way back: patch public.extra_line_buy back (remove the 998811 block); drop function public.extra_lines_room(integer, integer, boolean); drop function app.extra_lines_sold();
+--   public.extra_lines_get: last_not_added = the shop's newest purchase of the last day got no channel and was refunded (not a cancel by the Owner): the screen says the money came back.
+-- Way back: patch public.extra_lines_get back (remove 'last_not_added'); patch public.extra_line_buy back (remove the 998811 block); drop function public.extra_lines_room(integer, integer, boolean); drop function app.extra_lines_sold();
 -- alter table ops.line_settings drop column sold_max, alter column default_cap set default 20; update ops.line_settings set default_cap = 20 where only_row.
 
 alter table ops.line_settings add column sold_max integer check (sold_max is null or sold_max between 0 and 1000);
@@ -33,6 +34,21 @@ declare
 begin
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998811' in v_def) > 0 then
     raise exception 'extra lines room: extra_line_buy is not the function this migration expects';
+  end if;
+  execute replace(v_def, v_old, v_new);
+end
+$patch$;
+
+do $patch$
+declare
+  v_def text := pg_get_functiondef('public.extra_lines_get(uuid)'::regprocedure);
+  v_old constant text := $q$'numbers', v_numbers, $q$;
+  v_new constant text := $q$'numbers', v_numbers,
+    'last_not_added', coalesce((select x.status = 'ended' and x.channel_state = 'failed' and not x.cancel_at_period_end and x.ended_at > now() - interval '1 day'   -- 998811
+                                  from pricing.extra_lines x where x.tenant_id = p_tenant_id order by x.started_at desc, x.id desc limit 1), false), $q$;
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998811' in v_def) > 0 then
+    raise exception 'extra lines room: extra_lines_get is not the function this migration expects';
   end if;
   execute replace(v_def, v_old, v_new);
 end

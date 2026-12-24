@@ -232,7 +232,7 @@ def world(repo: Repo | None = None, channels: FakeChannels | None = None, forgot
 def test_the_overview_gives_the_price_in_rupees_the_limit_and_the_lines() -> None:
     client, *_ = world()
     r = client.get(URL, headers=auth("a_owner"))
-    assert r.status_code == 200 and r.json() == {"enabled": True, "price_rupees": 199, "cap": 20, "numbers": 1, "included": 2, "total": 2, "can_add": True, "extra": []}
+    assert r.status_code == 200 and r.json() == {"enabled": True, "price_rupees": 199, "cap": 20, "numbers": 1, "included": 2, "total": 2, "can_add": True, "last_not_added": False, "extra": []}
     assert r.headers["cache-control"] == "no-store"
     assert client.get(URL, headers=auth("a_admin")).status_code == 200
     for user in ("a_sales", "a_viewer"):
@@ -302,6 +302,25 @@ def test_a_refusal_of_the_real_database_client_keeps_its_word(code: str, word: s
     assert refused.value.reason == word and answer.status_code == status and answer.message == WORDS[word]
 
 
+@pytest.mark.parametrize(("why", "word"), [("no_free_channel", "lines_coming"), ("vendor_unavailable", "unavailable"), ("wallet_low", "unavailable"), ("held", "unavailable")])
+def test_only_an_empty_pool_says_try_again_in_15_minutes(why: str, word: str) -> None:
+    class Refusing(FakeChannels):
+        def precheck(self, **kw: Any) -> None:
+            raise ChannelRefused(why)
+
+    client, repo, *_ = world(channels=Refusing())
+    r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    assert r.status_code == 409 and r.json()["error"]["reason"] == word and repo.balance == 50000 and not repo.rows
+    assert ("about 15 minutes" in r.json()["error"]["message"]) == (word == "lines_coming")
+
+
+def test_the_overview_says_when_the_newest_purchase_was_refunded() -> None:
+    client, repo, *_ = world()
+    was = repo.get
+    repo.get = lambda token, tenant_id: {**was(token, tenant_id), "last_not_added": True}  # type: ignore[method-assign]
+    assert client.get(URL, headers=auth("a_owner")).json()["last_not_added"] is True
+
+
 def roomy(repo: Repo, most: int, warn_at: int = 4) -> tuple[Any, list[tuple[str, str]]]:
     mails: list[tuple[str, str]] = []
     client, _ = make_client(extra_lines=ExtraLinesService(repo, FakeChannels(), room=LineRoom(most, warn_at), mail=lambda s, d: mails.append((s, d))))
@@ -366,7 +385,7 @@ def test_the_room_is_the_servers_limit_minus_the_reserve() -> None:
 
 def test_a_purchase_that_is_not_possible_charges_nothing_and_tells_nobody() -> None:
     alerts: list[str] = []
-    client, repo, _, _ = world(channels=FakeChannels(refuse="no_free_channel"), alerts=alerts)
+    client, repo, _, _ = world(channels=FakeChannels(refuse="wallet_low"), alerts=alerts)
     r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
     assert r.status_code == 409 and r.json()["error"]["reason"] == "unavailable" and r.json()["error"]["message"] == "Not possible right now. You were not charged. Please try again later."
     assert repo.balance == 50000 and repo.rows == {}, "checked before the charge: nothing taken, no line"

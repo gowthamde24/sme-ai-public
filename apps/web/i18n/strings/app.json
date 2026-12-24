@@ -142718,6 +142718,17 @@
    "kn": "reviewed"
   }
  },
+ "ln.err.lines_coming": {
+  "en": "We're getting more lines ready. Please try again in about 15 minutes. You were not charged.",
+  "te": "మరిన్ని లైన్లు సిద్ధం చేస్తున్నాం. సుమారు 15 నిమిషాల తర్వాత మళ్ళీ ప్రయత్నించండి. మీ దగ్గర డబ్బులు తీసుకోలేదు.",
+  "hi": "हम और लाइनें तैयार कर रहे हैं। कृपया लगभग 15 मिनट बाद फिर से कोशिश करें। आपसे कोई पैसे नहीं लिए गए।",
+  "kn": "ಇನ್ನಷ್ಟು ಲೈನ್ಸ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ. ದಯವಿಟ್ಟು ಸುಮಾರು 15 ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ನಿಮ್ಮಿಂದ ಹಣ ತೆಗೆದುಕೊಂಡಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ln.err.server_full": {
   "en": "We can't add a line right now. Write to us and we'll make room for you.",
   "te": "ఇప్పుడు లైన్ జోడించలేం. మాకు రాయండి, మీ కోసం చోటు చేస్తాం.",

@@ -14,7 +14,7 @@ import { makeT, type Say, type Words } from "../../words";
  * already bought are open rows (hairlines) with what happens next ("Renews on 12 Dec", "Ends on 12 Dec. Works until then.", "Not paid yet…") and one quiet button: Cancel this line, or Keep this line. Nothing is
  * charged by the screen: the server decides, the screen explains.
  */
-const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", server_full: "ln.err.server_full", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found", not_added: "ln.err.not_added" };
+const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", server_full: "ln.err.server_full", lines_coming: "ln.err.lines_coming", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found", not_added: "ln.err.not_added" };
 
 /** One press = one key (the server keeps it: the same key twice is the same line). */
 const newKey = (): string => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2, 10)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64).padEnd(8, "0");
@@ -141,7 +141,12 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
           {t("ln.err.at_limit")}
         </p>
       ) : null}
-      {done ? (
+      {overview.lastNotAdded && !fail && !busy ? (
+        <p role="status" data-part="line-refunded" className="m-0 mt-2 text-[15px] font-medium text-ink">
+          {t("ln.err.not_added")}
+        </p>
+      ) : null}
+      {done && !overview.lastNotAdded ? (
         <p role="status" data-part="line-added" className="m-0 mt-2 text-[15px] font-medium text-ink">
           {t("ln.done")}
         </p>

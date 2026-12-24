@@ -90,6 +90,13 @@ describe("Add one more line (EXTRA_LINES on)", () => {
     await waitFor(() => expect(add).toHaveBeenCalledTimes(2));
     expect(add.mock.calls[1]?.[0]).not.toBe(add.mock.calls[0]?.[0]);
   });
+  it("a line that was charged and then got no channel: the card says the money came back, in place of 'Done'", () => {
+    draw(overview({ lastNotAdded: true }));
+    expect(screen.getByRole("status")).toHaveTextContent("That line could not be added and you got your money back. You can try again.");
+    cleanup();
+    draw(overview());
+    expect(screen.queryByRole("status")).toBeNull();
+  });
   it("not_added (that press's line failed and was refunded): its own sentence, and the next press is a NEW purchase", async () => {
     const add = vi.fn<(key: string) => Promise<LineResult>>().mockResolvedValueOnce({ ok: false, error: "unavailable", reason: "not_added" }).mockResolvedValue(OK);
     draw(overview(), { add });
@@ -118,6 +125,7 @@ describe("Add one more line (EXTRA_LINES on)", () => {
   it.each([
     [{ ok: false, error: "unavailable", reason: "at_limit" }, "You have the most lines a workspace can have."],
     [{ ok: false, error: "unavailable", reason: "server_full" }, "We can't add a line right now. Write to us and we'll make room for you."],
+    [{ ok: false, error: "unavailable", reason: "lines_coming" }, "We're getting more lines ready. Please try again in about 15 minutes. You were not charged."],
     [{ ok: false, error: "unavailable", reason: "no_number" }, "Get a phone number first."],
     [{ ok: false, error: "unavailable" }, "Not possible right now. You were not charged. Please try again later."],
     [{ ok: false, error: "forbidden" }, "Only the Owner can add or cancel a line."],

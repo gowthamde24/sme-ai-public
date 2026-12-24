@@ -84,5 +84,22 @@ select is(pg_temp.room('hook', 10, true), '10/10/false', 'G4: once');
 select is((select detail from admin.alerts where key like 'xlines:full:%'),
           '10 extra lines are sold to all shops together; the most is 10. A purchase was refused and nothing was charged. More room needs a higher call limit on the phone server.', 'G5: counts only: no shop, no number');
 select is((select string_agg(severity, ',' order by key) from admin.alerts where key like 'xlines:%'), 'over,warn', 'G6: the refusal is the more serious one');
+
+-- H. a line that got no channel: the screen can say that the money came back
+update pricing.extra_lines set started_at = now() - interval '2 hours' where tenant_id = tests.tid('b');
+update ops.line_settings set sold_max = 100 where only_row;
+select is(pg_temp.get('b', 'last_not_added'), 'false', 'H1: nothing was refunded');
+create temp table hb as select pricing.balance_of(tests.tid('b')) as b;
+select is(pg_temp.buy('b', 'room_b_0009'), 'checking', 'H2: bought, being added');
+select is(pg_temp.get('b', 'last_not_added'), 'false', 'H3: not while it is being added');
+select is(pg_temp.sc('outsider', format('select public.extra_channel_refuse_newest(%L)::text', tests.tid('b'))), '1', 'H4: no channel for it: the worker refunds it');
+select is(pricing.balance_of(tests.tid('b')), (select b from hb), 'H5: the money is back');
+select is(pg_temp.get('b', 'last_not_added'), 'true', 'H6: and the screen is told');
+update pricing.extra_lines set ended_at = now() - interval '25 hours' where buy_key = 'room_b_0009';
+select is(pg_temp.get('b', 'last_not_added'), 'false', 'H7: for one day');
+update pricing.extra_lines set ended_at = now(), cancel_at_period_end = true where buy_key = 'room_b_0009';
+select is(pg_temp.get('b', 'last_not_added'), 'false', 'H8: not when the Owner cancelled it');
+update pricing.extra_lines set cancel_at_period_end = false, started_at = now() - interval '1 minute' where buy_key = 'room_b_0009';
+select is(pg_temp.buy('b', 'room_b_0010') || '/' || pg_temp.get('b', 'last_not_added'), 'checking/false', 'H9: nor after a newer purchase');
 select * from finish();
 rollback;

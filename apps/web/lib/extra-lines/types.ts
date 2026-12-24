@@ -6,11 +6,11 @@ export const LINE_STATUSES = ["active", "grace", "paused", "ended"] as const;
 export type LineStatus = (typeof LINE_STATUSES)[number];
 /** One extra line: `working` = it counts as a call at once now (paid, and its channel is bought); `paidUntil` = the end of the paid month (an ISO time). */
 export type ExtraLine = { id: string; status: LineStatus; working: boolean; paidUntil: string; cancelAtEnd: boolean; graceUntil: string | null };
-export type ExtraLines = { enabled: boolean; priceRupees: number; cap: number; numbers: number; included: number; total: number; canAdd: boolean; extra: ExtraLine[] };
+export type ExtraLines = { enabled: boolean; priceRupees: number; cap: number; numbers: number; included: number; total: number; canAdd: boolean; extra: ExtraLine[]; /** the newest purchase of the last day got no channel and its money went back */ lastNotAdded?: boolean };
 
 /** Why a line could not be added or changed: closed words (`409 lines_unavailable`). */
 /** `not_added` (C1 #1736): the line of THIS press failed and was refunded; the next press is a fresh purchase (a new key). */
-export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "server_full", "not_found", "unavailable", "not_added"] as const;
+export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "server_full", "lines_coming", "not_found", "unavailable", "not_added"] as const;
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "unavailable" | "down"; reason?: RefusalReason };
 export type LineResult = { ok: true } | Refusal;

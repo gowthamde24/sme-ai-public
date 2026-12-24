@@ -51,6 +51,7 @@ afterEach(() => {
 
 describe("the answer of GET /extra-lines (docs/contracts/extra-lines.md)", () => {
   it("is read as the price in rupees, the limit, the lines and each extra line", () => {
+    expect(parseOverview({ ...GOOD, last_not_added: true }).lastNotAdded).toBe(true);
     expect(parseOverview(GOOD)).toEqual({
       enabled: true,
       priceRupees: 199,

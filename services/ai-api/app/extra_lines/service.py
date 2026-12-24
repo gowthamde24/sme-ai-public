@@ -28,7 +28,7 @@ log = logging.getLogger("app.extra_lines")
 
 
 class LinesBlocked(RepositoryError):
-    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, server_full, not_found, unavailable, not_added."""
+    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, server_full, lines_coming, not_found, unavailable, not_added."""
 
     reason = "unavailable"
 
@@ -176,7 +176,7 @@ class ExtraLinesService:
             self._channels.precheck(tenant_id=tenant_id, token=token)   # read only; a clear "not possible" charges nothing
         except ChannelRefused as refused:
             log.info("extra_line not_possible reason=%s", refused.reason)
-            raise LinesBlocked("unavailable") from None
+            raise LinesBlocked("lines_coming" if refused.reason == "no_free_channel" else "unavailable") from None   # only an empty pool: it is filled again in its next 15-minute slot
         if self._room is not None:
             try:
                 self._room_said(token, self._room)   # the number the database decides with, before every purchase; unwritten = nothing is sold
