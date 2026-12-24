@@ -3,7 +3,7 @@ cap, the Owner-only check, the wallet charge, the monthly renewal and its grace 
 
   add     the shop's VoiceLink client is checked first (read only: a clear "not possible" charges nothing), THEN the wallet is charged and the line recorded as 'checking'
           (one database call). The worker makes it true at VoiceLink; it works once a read shows it, or its money goes back after 15 minutes. The API never writes to VoiceLink.
-          Before the charge the database also refuses when one more line would pass what the phone server can carry (`server_full`, migration 20261231998811): this module only
+          Before the charge the database also refuses when one more line would pass what the phone server can carry (`server_full`, migration 20261231998815): this module only
           keeps that number true (LineRoom), the database counts and decides.
   cancel  the line works to the end of the paid month; `keep` takes the cancel back. A cancel while 'checking' ends it and refunds it at once (the database).
   renew   the worker's pass: renew what is due, give grace, pause, end; then the one-writer pass over the VoiceLink clients, and once a day the comparison.

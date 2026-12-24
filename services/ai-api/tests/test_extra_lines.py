@@ -154,7 +154,7 @@ class Repo:
         self.price = 19900   # Rs 199 a month (owner, 23 Dec 2026)
         self.renew_answer: dict[str, Any] = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0}
         self.renew_fails = False
-        self.sold_max: int | None = None   # migration 998811: None = no server account said it yet
+        self.sold_max: int | None = None   # migration 998815: None = no server account said it yet
         self.sold_elsewhere = 0            # the extra lines of the other shops
         self.open_alerts: set[str] = set()
         self.room_fails = False

@@ -745,7 +745,7 @@ class Settings(BaseSettings):
     # the deployment's. OFF until the planner turns it on (the database switch is off too).
     # TELEPHONY_MAX_CONCURRENT stays as the hard cap above every workspace.
     extra_lines: bool = False
-    # Never sell more extra lines than the server can carry (24 Dec 2026, migration 998811): the
+    # Never sell more extra lines than the server can carry (24 Dec 2026, migration 998815): the
     # extra lines of ALL shops together stay within TELEPHONY_MAX_CONCURRENT minus this reserve.
     extra_lines_reserve: int = Field(default=3, ge=0, le=100)
     extra_lines_warn_at: int = Field(default=4, ge=1, le=1000)   # EXTRA_LINES_WARN_AT: tell the team when this many are sold  # noqa: E501

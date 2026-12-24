@@ -198,7 +198,7 @@ def test_two_presses_at_once_make_one_line_and_another_shops_same_key_is_its_own
 
 
 def test_two_shops_buying_the_last_place_at_once_only_one_gets_it(world: dict[str, Any]) -> None:
-    """Migration 998811, two real connections: shop A's purchase holds the one lock for all shops in an open transaction; shop B's waits for it, then counts A's line and is refused, uncharged."""
+    """Migration 998815, two real connections: shop A's purchase holds the one lock for all shops in an open transaction; shop B's waits for it, then counts A's line and is refused, uncharged."""
     a, b = world["shops"]["a"], world["shops"]["b"]
     most = int(operator_sql.sql("select app.extra_lines_sold() + 1"))
     operator_sql.sql(f"update ops.line_settings set sold_max = {most} where only_row")

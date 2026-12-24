@@ -11,7 +11,7 @@
 --     (admin.alerts, kind extra_channel; counts only, no shop) when `warn` lines are sold or a purchase was refused for want of room.
 --   public.extra_lines_get: last_not_added = in the last day a line of the shop got no channel and was refunded (not a cancel by the Owner), and nothing was bought since: the screen says the money came
 --     back. Also a paused line that was paid again, and one of two lines bought together.
--- Way back: patch public.extra_lines_get back (remove 'last_not_added'); patch public.extra_line_buy back (remove the 998811 block); drop function public.extra_lines_room(integer, integer, boolean); drop function app.extra_lines_sold();
+-- Way back: patch public.extra_lines_get back (remove 'last_not_added'); patch public.extra_line_buy back (remove the 998815 block); drop function public.extra_lines_room(integer, integer, boolean); drop function app.extra_lines_sold();
 -- alter table ops.line_settings drop column sold_max, alter column default_cap set default 20; update ops.line_settings set default_cap = 20 where only_row.
 
 alter table ops.line_settings add column sold_max integer check (sold_max is null or sold_max between 0 and 1000);
@@ -28,13 +28,13 @@ do $patch$
 declare
   v_def text := pg_get_functiondef('public.extra_line_buy(uuid,text)'::regprocedure);
   v_old constant text := $q$  v_exempt := exists (select 1 from public.tenants t where t.id = p_tenant_id and t.billing_exempt);$q$;
-  v_new constant text := $q$  perform pg_advisory_xact_lock(hashtextextended('extra_lines:room', 0));   -- 998811: one purchase at a time over all shops, so two can't take the last place
+  v_new constant text := $q$  perform pg_advisory_xact_lock(hashtextextended('extra_lines:room', 0));   -- 998815: one purchase at a time over all shops, so two can't take the last place
   if app.extra_lines_sold() + 1 > coalesce((select s.sold_max from ops.line_settings s), 0) then
     raise exception 'no room for another line' using errcode = 'SM959';   -- before any charge
   end if;
   v_exempt := exists (select 1 from public.tenants t where t.id = p_tenant_id and t.billing_exempt);$q$;
 begin
-  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998811' in v_def) > 0 then
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998815' in v_def) > 0 then
     raise exception 'extra lines room: extra_line_buy is not the function this migration expects';
   end if;
   execute replace(v_def, v_old, v_new);
@@ -46,10 +46,10 @@ declare
   v_def text := pg_get_functiondef('public.extra_lines_get(uuid)'::regprocedure);
   v_old constant text := $q$'numbers', v_numbers, $q$;
   v_new constant text := $q$'numbers', v_numbers,
-    'last_not_added', exists (select 1 from pricing.extra_lines x where x.tenant_id = p_tenant_id and x.status = 'ended' and x.channel_state = 'failed' and not x.cancel_at_period_end   -- 998811
+    'last_not_added', exists (select 1 from pricing.extra_lines x where x.tenant_id = p_tenant_id and x.status = 'ended' and x.channel_state = 'failed' and not x.cancel_at_period_end   -- 998815
                                  and x.ended_at > now() - interval '1 day' and not exists (select 1 from pricing.extra_lines y where y.tenant_id = p_tenant_id and y.started_at > x.ended_at)), $q$;
 begin
-  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998811' in v_def) > 0 then
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998815' in v_def) > 0 then
     raise exception 'extra lines room: extra_lines_get is not the function this migration expects';
   end if;
   execute replace(v_def, v_old, v_new);

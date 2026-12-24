@@ -35,7 +35,7 @@ select app.operator_set_extra_lines(true);
 update ops.line_settings set sold_max = 50 where only_row;   -- room on the phone server (its own tests: 471_extra_lines_room)
 select is(pg_temp.get('a_owner', 'a', 'total'), '1', 'B1: a shop has ONE channel included (migration 998780)');
 select is(pg_temp.get('a_owner', 'a', 'price_paise'), '19900', 'B2: an extra line is Rs 199');
-select is(pg_temp.get('a_owner', 'a', 'cap'), '10', 'B3: and a workspace may have 10 lines in all (migration 998811)');
+select is(pg_temp.get('a_owner', 'a', 'cap'), '10', 'B3: and a workspace may have 10 lines in all (migration 998815)');
 select is(pg_temp.get('a_owner', 'a', 'can_add'), 'true', 'B4: the Owner can add one');
 
 -- B. buying

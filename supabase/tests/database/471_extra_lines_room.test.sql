@@ -1,4 +1,4 @@
--- Never sell more extra lines than the phone server can carry (migration 20261231998811): 10 lines a shop in all, staff's own limit still goes first; the most extra lines sold to ALL
+-- Never sell more extra lines than the phone server can carry (migration 20261231998815): 10 lines a shop in all, staff's own limit still goes first; the most extra lines sold to ALL
 -- shops together is set only by a server account; one more is refused BEFORE any charge (SM959); included lines are not counted; the team is told once, without a shop's name.
 -- Two real connections buying in the same second: tests/integration/test_extra_channel_db.py.
 begin;
