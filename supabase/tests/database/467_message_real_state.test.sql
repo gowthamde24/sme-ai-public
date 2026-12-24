@@ -1,4 +1,4 @@
--- A list and a "Call people" report say what became of the message NOW (migration 20261231998806): waiting, stopped or failed is never "sent"; closed words only.
+-- A list and a "Call people" report say what became of the message NOW (migration 20261231998807): waiting, stopped or failed is never "sent"; closed words only.
 begin;
 select no_plan();
 select tests.seed_two_tenants();

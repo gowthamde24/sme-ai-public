@@ -353,7 +353,7 @@ class ReportRow(_Strict):
     transcript: list[TranscriptLine] | None
     recording_url: str | None = None
     simulated: bool = True
-    message_status: str | None   # what the outbox says NOW (migration 20261231998806), not at the moment it was handed over
+    message_status: str | None   # what the outbox says NOW (migration 20261231998807), not at the moment it was handed over
     message_reason: str | None = None   # the closed word why it did not go (app/whatsapp/not_sent.py)
 
     @model_validator(mode="before")

@@ -530,7 +530,7 @@ def test_a_report_row_says_what_became_of_its_message_and_why() -> None:
     raw: dict[str, Any] = {"id": "t", "status": "done", "spent_paise": 0, "plan": {}, "rows": [{**ROW, "message_status": "failed", "message_reason": "template_required"}, ROW]}
     rows = build_report(raw, "en")["rows"]
     assert (rows[0]["message_status"], rows[0]["message_reason"]) == ("failed", "template_required")
-    assert rows[1]["message_reason"] is None   # a database from before migration 998806 does not send it
+    assert rows[1]["message_reason"] is None   # a database from before migration 998807 does not send it
 
 
 def test_the_report_rows_name_waiting_failed_and_skipped_people() -> None:

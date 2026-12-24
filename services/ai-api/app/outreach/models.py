@@ -283,7 +283,7 @@ class ItemOut(_Out):
     next_action: Literal["call", "whatsapp"] | None
     next_at: datetime | None
     last_result: str | None
-    message_status: str | None = None   # the outbox message of the latest WhatsApp step, as it is NOW (migration 20261231998806)
+    message_status: str | None = None   # the outbox message of the latest WhatsApp step, as it is NOW (migration 20261231998807)
     message_reason: str | None = None   # the closed word why it did not go
     created_at: datetime
 
