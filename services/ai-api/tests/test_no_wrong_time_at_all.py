@@ -323,7 +323,8 @@ def test_the_answer_is_said_first_and_the_history_keeps_what_was_spoken() -> Non
     import asyncio
 
     from app.conversation.fakes import FakeAudioSource, FakeLlm, FakePlayout, FakeStt, FakeTts
-    from app.conversation.pipeline import Conversation, Session
+    from app.conversation.parts import Session
+    from app.conversation.pipeline import Conversation
 
     async def turn(caller: str, *deltas: str) -> tuple[list[str], Any]:
         voice = FakeTts()

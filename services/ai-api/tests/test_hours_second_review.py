@@ -5,7 +5,8 @@ festival that moves gets neither, a bare yes is judged, and the code's answer st
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 import pytest
@@ -149,7 +150,8 @@ class _Voice:
 
 def test_h6_the_codes_answer_stands_in_the_history_and_the_transcript() -> None:
     from app.conversation.fakes import FakeAudioSource, FakeLlm, FakePlayout, FakeStt, FakeTts
-    from app.conversation.pipeline import Conversation, Session
+    from app.conversation.parts import Session
+    from app.conversation.pipeline import Conversation
 
     async def turn(caller: str, *deltas: str) -> tuple[list[str], Any]:
         tts = GuardedTts(FakeTts(), [])
@@ -292,19 +294,25 @@ _NAMED = {
 }
 
 
+def _same(moment: datetime) -> datetime:
+    return moment
+
+
 @pytest.mark.parametrize("language", ["en", "te", "hi", "kn"])
 def test_yes_and_no_worked_out_a_second_way(language: str) -> None:
     hours = shop_hours.of({"hours": {"weekly": _WEEK, "closed_dates": ["2026-12-25"]}, "notes": ""})
+    assert hours is not None
     on, names, tomorrow = _NAMED[language]
     wrong, said = [], 0
     for day in range(24, 31):
         now = NOW.replace(day=day, hour=12, minute=10)
+        clock = partial(_same, now)
         asked = [(tomorrow.format(at), now + timedelta(days=1), minute) for at, minute in _AT[language].items()]
         asked += [(on.format(names[(now.weekday() + n) % 7], at), now + timedelta(days=n), minute) for n in range(1, 7) for at, minute in _AT[language].items()]
         for question, when, minute in asked:
             saved = None if when.day == 25 else list(_WEEK.values())[when.weekday()]
             is_open = saved is not None and int(saved["open"][:2]) * 60 + int(saved["open"][3:]) <= minute < int(saved["close"][:2]) * 60
-            g = Guard(hours, lambda now=now: now)
+            g = Guard(hours, clock)
             g.heard(question)
             line = g.ready_answer(language)
             said += bool(line)
