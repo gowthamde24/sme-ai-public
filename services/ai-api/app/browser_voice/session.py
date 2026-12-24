@@ -753,6 +753,10 @@ class VoiceSession:
                 await self._end_turn()
             self.bus.drop_before(PREROLL_S if tm.interrupted else self._kept_after_turn_s())
 
+    def _spoken_over_goodbye(self) -> bool:
+        """The caller talked over the goodbye just said (a phone call overrides it): their sound is kept for the next turn."""
+        return False
+
     def _kept_after_turn_s(self) -> float:
         """How much of the audio that came in while we answered survives the turn's end. A browser: none (it is our own voice through the microphone). A phone call overrides it (the caller's sound the line ignored)."""
         return 0.0
@@ -782,7 +786,8 @@ class VoiceSession:
                 if action == "end":
                     if not await self._goodbye_and_keep_listening():
                         raise TimeoutError
-                    self.bus.drop_before(0.0)   # our own words came back through the microphone
+                    if not self._spoken_over_goodbye():
+                        self.bus.drop_before(0.0)   # our own words came back through the microphone (not when the caller talked over the goodbye: those are their words)
                     started = self._last_sound = self.clock()
                 if action == "check_in" and self.silence_s is None:   # Live talk (a phone call keeps its own check-in, below)
                     if (self._words_pending and quiet < CHECK_IN_WORDS_WAIT_S) or self.bus.heard_within(CHECK_IN_VOICE_S):

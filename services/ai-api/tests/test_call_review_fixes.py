@@ -165,13 +165,14 @@ def test_a_goodbye_in_the_models_own_words_ends_the_call_and_no_check_in_or_seco
         call = await Call(parts_for("hmm okay", llm=FakeLlm(("సరే, ", "thank you, bye!")))).start()
         await call.after_opening()
         await call.say()
-        out = await call.result(timeout=10)
+        out = await call.result(timeout=16)   # (24 Dec 2026: "hmm okay" closes nothing, so the reply is "anything else?" and the goodbye comes after 8 quiet seconds)
         return [str(out.end_reason)] + [t["text"] for t in call.line.transcript if t["who"] == "assistant"]
 
     lines = asyncio.run(go())
     assert lines[0] in ("goodbye", "stopped"), lines
     assert not any("ఉన్నారా" in t for t in lines[1:]), "no 'are you there?' after the goodbye"
     assert sum(t.lower().count("thank you") for t in lines[1:]) == 1 and not any("bye" in t.lower() for t in lines[1:]), "one goodbye, our own line (21 Dec 2026: a thank-you, no bye)"
+    assert any(line in persona.ANYTHING_ELSE.values() for line in lines[1:]), "(24 Dec 2026) the one 'anything else?' first, never the model's bye"
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- 8 particles

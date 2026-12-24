@@ -15,7 +15,7 @@ import re
 import unicodedata
 from collections.abc import AsyncIterator
 
-INVITE_WAIT_S = 5.0   # quiet after the invitation (counted once our words have played) before the one short goodbye
+INVITE_WAIT_S = 8.0   # quiet after the invitation (counted once our words have played) before the one short goodbye (24 Dec 2026: 5 s was short for someone thinking or asking a person beside them)
 
 # where an invitation starts: "anything else" as people say it in the call languages
 _STEM = re.compile(

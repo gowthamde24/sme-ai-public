@@ -39,6 +39,7 @@ FRAME_BYTES = STT_RATE * 2 * 20 // 1000   # 20 ms at 16 kHz
 OPEN_TIMEOUT_S = 10.0
 # natural barge-in (owner, 6 Nov 2026): while we talk, the caller's sound is judged by its LENGTH. "haa", "hmm", "avunu", "sare", "ji", a cough: shorter than STOP_SPEECH_MS, ignored, we keep
 # talking. Real speech longer than that: we stop, and the voice FADES out over FADE_MS (ending in a quiet moment between words when there is one) instead of a hard cut.
+CLOSING_LISTEN_S = 1.2        # (24 Dec 2026) the caller began to speak just as the goodbye ended: the line waits this much longer to hear whether it is the CLOSING_STOP_SPEECH_MS that keeps the call
 CLOSING_STOP_SPEECH_MS = 800   # owner, 12 Nov 2026: while the assistant says its CLOSING line only a stop word or a sound of this length stops it (a 460 ms sound cut the goodbye of the round 2 call)
 NO_WORDS_GRACE_MS = 450        # owner, 12 Nov 2026 (250), 23 Nov 2026 (200, with the 300 ms stop): at 300 ms the recogniser may not have produced a word yet ("ఆ" is a backchannel, but its text arrives late): wait this much longer for words before treating the sound as speech
 STOP_SPEECH_MS = 350   # 28 Nov 2026 (the brother's first call: the assistant was cut by a 500 ms loud sound with no word in it; 7 shorter ones were rightly ignored): 350 ms of sound and a word, or 800 ms with no word at all. Before: 300 (planner/owner, 23 Nov 2026, planner/owner, 23 Nov 2026 was 450, before that 600): a real interruption stops her within about 300 ms of the caller's sound; a sound without a word yet waits NO_WORDS_GRACE_MS more, and a longer one is still ignored when the live transcript says it is only a backchannel (humanness audit item 2)
@@ -103,6 +104,10 @@ class PhoneLine:
         self._mark_sent_at = 0.0
         self._last_clear_at = 0.0
         self._hang_up_interruptible = False
+        self._closing_wait = False   # (24 Dec 2026) an interruptible hang-up is under way (the closing line was sent and may still be playing, then the short pause): the caller's voice can still keep the call
+        self._closing_talk_ms = 0    # ... how long they have spoken in it (short dips allowed)
+        self._closing_gap_ms = 0
+        self._hang_up_cancel = False
         self.goodbye_interrupted = 0
         self.on_hang_up_cancelled: Callable[[], None] | None = None   # set by the call session: the caller spoke over the closing line, so the call goes on
         self.end_reason: str | None = None       # why the call ended, in the words of phone_calls.end_reason: caller_hung_up | goodbye | silence | longest_call | stopped | error
@@ -296,6 +301,8 @@ class PhoneLine:
             else:
                 self._end_sound_run()
                 self._vad_buf.clear()
+            if self._closing_wait:
+                self._hear_over_closing(pcm)
             self._listen(pcm, speaking)
         elif isinstance(event, exotel.Mark):
             self._marks_played.add(event.name)   # the provider says a checkpoint has played
@@ -363,7 +370,7 @@ class PhoneLine:
                     self._run_start = self._heard_s()
                 self._talk_ms += 20
                 self._gap_ms = 0
-                closing = self._hang_up_interruptible and self._hang_up_after_audio_end is not None   # the closing line is playing
+                closing = (self._hang_up_interruptible and self._hang_up_after_audio_end is not None) or self._closing_wait   # the closing line is playing (or was sent and the line is about to close)
                 need = max(self.stop_speech_ms, CLOSING_STOP_SPEECH_MS) if closing else self.stop_speech_ms
                 if self._talk_ms >= need and not self._stopped_run:
                     if only_backchannel(self._caller_text):
@@ -376,6 +383,27 @@ class PhoneLine:
                 self._gap_ms += 20
                 if self._gap_ms >= SPEECH_GAP_MS:
                     self._end_sound_run()
+
+    def _hear_over_closing(self, pcm: bytes) -> None:
+        """During an interruptible hang-up (the goodbye sent, playing or just played): the caller's voice for CLOSING_STOP_SPEECH_MS (short dips allowed) keeps the call open (24 Dec 2026: before, only
+        while the goodbye was still being SENT; talking over most of it, or right after it, closed the line anyway)."""
+        for i in range(0, len(pcm) - FRAME_BYTES + 1, FRAME_BYTES):
+            if rms(pcm[i : i + FRAME_BYTES]) >= self._barge_threshold:
+                self._closing_talk_ms += 20
+                self._closing_gap_ms = 0
+                if self._closing_talk_ms >= CLOSING_STOP_SPEECH_MS:
+                    self._hang_up_cancel = True
+            elif self._closing_talk_ms:
+                self._closing_gap_ms += 20
+                if self._closing_gap_ms >= SPEECH_GAP_MS:
+                    self._closing_talk_ms = self._closing_gap_ms = 0
+
+    def _cancel_closing(self) -> None:
+        self._hang_up_after_audio_end, self._hang_up_interruptible, self._hang_up_cancel = None, False, False
+        self.goodbye_interrupted += 1
+        log.info("phone_goodbye interrupted=yes hang_up=cancelled")
+        if self.on_hang_up_cancelled is not None:
+            self.on_hang_up_cancelled()
 
     def _stop(self, rule: str) -> None:
         """An interruption: the session stops the voice (it fades). `rule` says which rule fired (audio_300ms | stop_word); logged with the length and loudness of the sound."""
@@ -543,6 +571,8 @@ class PhoneLine:
 
     async def send_json(self, message: dict[str, Any]) -> None:
         kind = message.get("type")
+        if kind == "audio_stop" and self._closing_wait:
+            self._hang_up_cancel = True   # (they spoke over the goodbye after it was sent: hang_up sees it and keeps the call)
         if kind == "audio_stop" and self._hang_up_interruptible and self._hang_up_after_audio_end is not None:
             # the caller spoke over the CLOSING line (12 Nov 2026: the 450 ms rule cleared it mid-sentence and the pending hang-up then closed the line with no goodbye heard): the call is not over, they are talking
             self._hang_up_after_audio_end, self._hang_up_interruptible = None, False
@@ -564,8 +594,9 @@ class PhoneLine:
         elif kind == "audio_end":
             await self.flush()
             if self._hang_up_after_audio_end is not None:
+                interruptible = self._hang_up_interruptible
                 reason, self._hang_up_after_audio_end, self._hang_up_interruptible = self._hang_up_after_audio_end, None, False
-                await self.hang_up(reason)
+                await self.hang_up(reason, interruptible=interruptible)
         elif kind == "limit" and message.get("fatal"):
             await self.hang_up({"goodbye": "goodbye", "idle": "silence", "session": "longest_call", "daily_limit": "stopped"}.get(str(message.get("reason")), "stopped"))
 
@@ -626,26 +657,43 @@ class PhoneLine:
         if due is not None and self._last_clear_at < due[1]:
             log.info("phone_mark_played mark=%s late_ms=%d", name if name.startswith("turn-") and name[5:].isdigit() else "other", round((self._clock() - due[0]) * 1000))
 
-    async def hang_up(self, reason: str) -> None:
+    async def hang_up(self, reason: str, *, interruptible: bool = False) -> None:
         """We end the call: first let the provider finish playing what we sent (a goodbye cut in half is rude), then close. The last line must have fully played: our own estimate of the playing time, then the provider's own "played"
         word for the last checkpoint (up to `mark_wait_s`, and only when that checkpoint was sent after the last clear), then a short pause (`close_pause_s`). The session's reader sees the close and the session ends."""
         if self._closed:
             return
-        await self.flush()
-        began = self._clock()
-        waited = 0.0
-        while self._clock() < self._play_until and waited < self.hang_up_wait_s:
-            await self._sleep(0.05)
-            waited += 0.05
-        target = f"turn-{self._seq}"
-        heard = target in self._marks_played or self._seq == 0 or self._mark_sent_at <= self._last_clear_at
-        marked = 0.0
-        while not heard and not self._closed and marked < self.mark_wait_s and waited + marked < self.hang_up_wait_s:
-            await self._sleep(0.05)
-            marked += 0.05
-            heard = target in self._marks_played
-        if not self._closed and self.close_pause_s > 0:
-            await self._sleep(self.close_pause_s)
+        self._closing_wait, self._closing_talk_ms, self._closing_gap_ms, self._hang_up_cancel = interruptible, 0, 0, False
+        try:
+            await self.flush()
+            began = self._clock()
+            waited = 0.0
+            while self._clock() < self._play_until and waited < self.hang_up_wait_s:
+                if self._hang_up_cancel:
+                    return self._cancel_closing()
+                await self._sleep(0.05)
+                waited += 0.05
+            target = f"turn-{self._seq}"
+            heard = target in self._marks_played or self._seq == 0 or self._mark_sent_at <= self._last_clear_at
+            marked = 0.0
+            while not heard and not self._closed and marked < self.mark_wait_s and waited + marked < self.hang_up_wait_s:
+                if self._hang_up_cancel:
+                    return self._cancel_closing()
+                await self._sleep(0.05)
+                marked += 0.05
+                heard = target in self._marks_played
+            if interruptible:
+                paused = 0.0
+                while not self._closed and (paused < self.close_pause_s or (self._closing_talk_ms and paused < self.close_pause_s + CLOSING_LISTEN_S)):
+                    if self._hang_up_cancel:
+                        return self._cancel_closing()   # (they began right after the goodbye: the call goes on)
+                    await self._sleep(0.05)
+                    paused += 0.05
+                if self._hang_up_cancel:
+                    return self._cancel_closing()
+            elif not self._closed and self.close_pause_s > 0:
+                await self._sleep(self.close_pause_s)
+        finally:
+            self._closing_wait = False
         log.info("phone_hang_up reason=%s waited_ms=%d mark_played=%s pause_ms=%d", reason, round((self._clock() - began) * 1000), "yes" if target in self._marks_played else "no", round(self.close_pause_s * 1000))
         self._finish(reason)
 

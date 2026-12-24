@@ -35,7 +35,7 @@ class Model:
 def turn(language: str, before: str, caller: str, reply: str, llm: PhoneLlm | None = None, events: list[str] | None = None) -> tuple[str, list[str], PhoneLlm]:
     events = [] if events is None else events
     llm = llm or PhoneLlm(Model(reply), "Shop", lambda: language, on_event=events.append)
-    llm._inner = Model(reply)  # type: ignore[attr-defined]
+    llm._inner = Model(reply)
 
     async def go() -> str:
         return "".join([p async for p in llm.stream("S", [{"role": "assistant", "content": before}, {"role": "user", "content": caller}], "m")])
