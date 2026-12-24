@@ -238,7 +238,7 @@ def visit_label(slot: dict[str, Any]) -> str:
 
 
 def goal_amounts(text: str) -> frozenset[int]:
-    """The amounts a goal says ("tell them the saree is 14,000"), in paise: a call for it may say them. What cannot be read is not allowed."""
+    """The amounts a goal says ("tell them the saree is 14,000") or a shop's name holds ("Rs 499 Sarees"), in paise: the call may say them. What cannot be read is not allowed."""
     return frozenset(a for a in (*fact_pack.all_amounts_paise(text, price_context=True), *bare_paise(text, price_context=True)) if a > 0)
 
 
@@ -295,10 +295,10 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     base_tts.style = tone_of(stored)[0]   # the speaking style's real voice settings (pitch, loudness, volume ...; friendly sends nothing extra)
     # who the assistant says will follow up: the job's own choice, else the business's, else the business type's default (docs/contracts/follow-up.md)
     follow_up = follow_up_mod.effective(training, stored.pack_id, job)
-    allowed_paise = pack.allowed_paise if pack is not None else None
+    allowed_paise = pack.allowed_paise | goal_amounts(business) if pack is not None else None   # (the greeting says the shop's name: "Rs 499 Sarees")
     goal_call = bool(outbound is not None and outbound.goal)
     if outbound is not None and outbound.goal:   # a goal call's model gets no price list, but its voice is checked too (24 Dec 2026): the listed prices, and what the goal itself says
-        allowed_paise = (goal_pack.allowed_paise if goal_pack is not None else frozenset()) | goal_amounts(outbound.goal) | goal_amounts(business)   # (the opening says the shop's name: "Rs 499 Sarees")
+        allowed_paise = (goal_pack.allowed_paise if goal_pack is not None else frozenset()) | goal_amounts(outbound.goal) | goal_amounts(business)
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,

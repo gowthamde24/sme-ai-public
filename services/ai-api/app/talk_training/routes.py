@@ -281,7 +281,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         said = await asyncio.wait_for(reply(), 25.0)
     except Exception:   # noqa: BLE001 - the model did not answer: a plain retry message, never a half reply
         raise ApiError(503, "practice_unavailable", "The assistant didn't answer just now. Try again.") from None
-    said = _as_a_call_would_say(said, language, training, pack, follow_up, last)
+    said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business)
     return PracticeOut(reply=said, ended=any(e in ("end", "stop") for e in events), handover="handover" in events)
 
 
@@ -313,10 +313,11 @@ def _practice_pack(runtime: Any, ctx: Any) -> Any:
     return fact_pack.build(raw) if raw is not None else None
 
 
-def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str) -> str:
+def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "") -> str:
     """The reply the way a real call would SPEAK it: the call's own voice guard (app/talk_training/guard.GuardedTts: never-say words, amounts that are not in the price list, percents with PERCENT_GUARD, the
     follow-up promise swap), run over a voice that only keeps the text. Practice is one written reply, so the whole reply is checked at once (a call checks it as it is spoken)."""
     from app.talk_training.guard import GuardedTts
+    from app.telephony.inbound_routes import goal_amounts
 
     kept: list[str] = []
 
@@ -331,7 +332,7 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
             return _none()
 
     tts = GuardedTts(_Keep(), (training.model_dump(mode="json").get("never_say") if hasattr(training, "model_dump") else []) or [],
-                     allowed_paise=pack.allowed_paise if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
+                     allowed_paise=pack.allowed_paise | goal_amounts(business) if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
     tts.follow_up = follow_up
     tts.knows(pack)
     tts.note_caller(caller_words)

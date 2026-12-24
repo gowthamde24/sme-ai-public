@@ -11,9 +11,11 @@ import pytest
 
 from app.talk_training import follow_up as follow_up_mod
 from app.talk_training.guard import PRICE_SAFE, PRICE_UNSURE, SAFE, GuardedTts
-from app.telephony import inbound_routes, promises
+from app.talk_training.routes import _as_a_call_would_say
+from app.telephony import fact_pack, inbound_routes, promises
 from app.telephony import spoken_amounts as sa
 from app.telephony.fact_pack import all_amounts_paise
+from tests.test_phone_fact_pack import _bv
 from tests.test_thousand_amounts import Voice
 
 
@@ -151,3 +153,35 @@ def test_an_incoming_call_and_a_reminder_are_as_before(monkeypatch: pytest.Monke
     assert built(monkeypatch, None, raw)["goal_pack"] is None
     monkeypatch.undo()
     assert built(monkeypatch, SimpleNamespace(goal=None), raw)["goal_pack"] is None
+
+
+# ---------------------------------------------------------------- a price in the shop's own name
+SHOPS = ("Rs 499 Sarees", "₹999 Shop")
+REACHED = {"en": "You've reached {}.", "te": "ఇది {} అండి.", "hi": "यह {} है।", "kn": "ಇದು {}."}
+OTHER = {"en": "It is Rs 14,000.", "te": "ధర పద్నాలుగు వేలు.", "hi": "कीमत चौदह हजार है।", "kn": "ಬೆಲೆ ಹದಿನಾಲ್ಕು ಸಾವಿರ."}
+
+
+@pytest.mark.parametrize("shop", SHOPS)
+@pytest.mark.parametrize("language", ["en", "te", "hi", "kn"])
+def test_a_shop_with_a_price_in_its_name_can_say_its_name(language: str, shop: str) -> None:
+    pack = fact_pack.build({"prices": [{"name": "Kanchi", "paise": 1500000, "unit": "piece"}]})
+    parts, _ = inbound_routes.phone_parts(_bv(), shop, language, "haiku", pack=pack)   # a real call and Talk now are both built here
+    voice = Voice()
+    guard: Any = parts.tts
+    guard._inner = voice  # noqa: SLF001
+    greeting = parts.greeting_for(language) or ""
+    guard.stream(greeting, language)
+    assert shop in greeting and voice.said == [greeting] and not guard.replaced and guard.amounts_blocked == 0
+    guard.note_caller("how much?")
+    guard.stream(REACHED[language].format(shop), language)
+    assert shop in voice.said[-1] and guard.amounts_blocked == 0
+    guard.stream(OTHER[language], language)
+    assert guard.amounts_blocked == 1 and voice.said[-1].startswith(PRICE_UNSURE[language])
+
+
+@pytest.mark.parametrize("language", ["en", "te", "hi", "kn"])
+def test_typed_practice_says_the_name_of_the_shop_too(language: str) -> None:
+    pack = fact_pack.build({"prices": [{"name": "Kanchi", "paise": 1500000, "unit": "piece"}]})
+    line = REACHED[language].format(SHOPS[0])
+    assert _as_a_call_would_say(line, language, None, pack, None, "how much?", SHOPS[0]) == line
+    assert _as_a_call_would_say(OTHER[language], language, None, pack, None, "how much?", SHOPS[0]) == PRICE_SAFE[language]
