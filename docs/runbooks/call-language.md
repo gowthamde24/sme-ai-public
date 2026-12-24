@@ -46,3 +46,22 @@ So for names, numbers and product words the confidence does not protect a Telugu
 Not measured: real callers, loud noise, two people talking at once, one- and two-word turns in Kannada or Hindi.
 
 Repeat it with `scripts/call_language_check.py` (paid, prints the cost first).
+
+## 24 Dec 2026: a real Kannada call on the Telugu line, and what changed
+
+A friend of the owner called the Telugu line in Kannada (4 caller turns). The ear named 2 turns surely and 2 unsurely and never switched. The model answered in Kannada 3 of 5 times, and each Kannada reply was spoken by the Kannada voice (the reply path picks the voice per piece by its script), but the call stayed Telugu: its recogniser (Kannada written in Telugu letters), its listening sounds ("అవునా"), its rules and summary. RC-LANG-1's stop rule set the ear back to 0.
+
+Changed (all only while `TELEPHONY_LANGUAGE_LISTEN_TURNS` is above 0; with 0 nothing new runs):
+
+| | |
+|---|---|
+| The reply's own script | the FIRST piece of a reply, before it is spoken: 12 or more Indian letters, 85 % one script (te, kn, hi), not the call's language, and the caller backed it (the ear named that language in a turn of this call at any confidence, or the caller's own transcript had 8 or more of its letters and a quarter of the turn's Indian letters in one of the last two turns) -> the call moves there right after that reply (`why=reply_script_ear` / `reply_script_letters`). English never moves a call this way. |
+| Unsure turns | named in the language of a run that a SURE turn opened, at 0.4 or more, with words that count: they carry the run on, two of them count as one sure turn. They never start a run (four unsure Kannada turns leave a Telugu call Telugu). |
+| One long sentence | one sure turn with 6 or more counted words in te, kn or hi switches alone (`why=heard_long`); English never alone. |
+| Listening sounds | none in the call's language while the ear's last answer named another of our Indian languages (`listening_held` in `phone_call_numbers`). |
+| Log | one `phone_language_turn n= said= conf= words= own_words= result= run= weak=` per listened turn (codes and numbers only); `phone_language_ear practice=1 ...` at the end of a practice call too. |
+| Practice | GET talk-training has `line_language` (the language incoming calls start in; null without a phone side); a practice call that names no language starts there. |
+
+Kept as before (owner decisions 24 Dec): "మీరు కన్నడ మాట్లాడతారా?" is a request and switches at once; two turns of three or more Devanagari words switch to Hindi.
+
+Before asking people again: the phone-sound check with synthetic voices on staging (call-quality gate D).

@@ -127,6 +127,8 @@ class Conversation:
         self.whisper_notes: list[str] = []   # the notes of the reply being requested (set by before_reply): its FIRST sentence is checked against them, and said again once if it does not do them
         self.before_reply: Callable[[], str | None] | None = None   # runs right before the model is asked; a text it returns is added to the LAST user message of THIS request only (3 Dec 2026: the phone's whisper)
         self._said_to_us = ""
+        # (24 Dec 2026) the phone call is told the FIRST piece of each reply, before it is spoken: a reply in another script than the call's may move the call there (app/telephony/call_session.py). Never waits
+        self.on_first_piece: Callable[[str], None] | None = None
         self.router = router or (lambda text, tools, turn: route(text, tools_available=tools, turn_number=turn))   # the browser session routes by the conversational assistant's intent (job EA)
         self.on_stt = on_stt  # the browser session shows the caller's words as they come (partials and the final); the phone loop leaves it None
         self._epoch = 0
@@ -674,6 +676,9 @@ class Conversation:
                 continue
             sent.append(piece)
             tm.clauses += 1
+            if tm.clauses == 1 and self.on_first_piece is not None:
+                with suppress(Exception):
+                    self.on_first_piece(piece)   # (it only notes a switch: the voice of this piece is chosen by its own script, below)
             if tm.tts_request_at is None:
                 tm.tts_request_at = self.clock()
             clause: list[Any] = [piece, 0.0]

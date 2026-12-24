@@ -195,6 +195,7 @@ class TalkTrainingOut(_Strict):
     rules: list[str]                # the platform's own rules, always on, not editable
     updated_at: datetime | None
     wording: Literal["draft"] = "draft"
+    line_language: Literal["te", "kn", "hi", "en"] | None = None   # (24 Dec 2026) the language every incoming call starts in (TELEPHONY_INBOUND_LANGUAGE): practice starts there too. None: no phone side
 
 
 class DraftIn(_Strict):

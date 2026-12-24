@@ -36,6 +36,7 @@ from app.talk_training.models import (
     TalkTraining,
     TalkTrainingOut,
 )
+from app.telephony.line_language import line_language
 from app.tenancy.models import Role
 
 logger = logging.getLogger(__name__)
@@ -106,7 +107,7 @@ def get_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> TalkTrainingOut
     legacy = _legacy_greetings(runtime, ctx)
     if legacy:
         out = out.model_copy(update={"training": out.training.model_copy(update={"greeting": {**legacy, **out.training.greeting}})})
-    return out
+    return out.model_copy(update={"line_language": line_language(runtime)})
 
 
 def _follow_up_of(runtime: Runtime, ctx: TenantContext, training: TalkTraining) -> follow_up_mod.FollowUp:

@@ -1,0 +1,327 @@
+"""The caller's language, repaired after a real call (24 Dec 2026): a Kannada caller on the Telugu line was answered in Kannada by the model, but the call stayed Telugu (its recogniser, its listening sounds
+"అవునా", its rules), and the second ear, unsure on half the turns, never switched it. Now the reply's own script moves the call when the caller backed that language; an unsure turn in a running language
+carries the run on; one long clear sentence in an Indian language is enough; no listening sound in the call's language while the caller seems to speak another. False switches are worse than late ones:
+Telugu callers with Kannada or Hindi words, names and places, a question about Kannada asked in Telugu, and a border caller never move a Telugu call. All words here are invented."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import AsyncIterator
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from app.conversation.fakes import FakeAudioSource, FakePlayout, FakeStt, FakeTts
+from app.conversation.pipeline import Conversation, voice_language
+from app.talk_training.guard import SAFE, GuardedTts
+from app.telephony.language_ear import caller_backs, script_of
+from tests.test_call_language_ear import KN, KN2, KN_AS_TE, TE, TE2, Phone, arun, heard
+
+# the real call's script counts (24 Dec 2026), as invented words: caller turn 1 had Telugu AND Kannada letters, the reply was Kannada
+CALLER_1 = "నమగె హసిరు ಸೀರೆ ಬೇಕು ಎಷ್ಟು ಹೇಳಿ"   # what a Telugu-locked recogniser writes for Kannada: mostly Telugu letters, a few Kannada
+REPLY_KN = "ಹೌದು ರೀ, ಹಸಿರು ಸೀರೆ ಇದೆ. ಯಾವ ಬಣ್ಣ ಬೇಕು?"
+REPLY_HI = "जी, हरी साड़ी है। कौन सा रंग चाहिए?"
+REPLY_TE = "అవునండీ, ఆకుపచ్చ చీర ఉంది. ఏ రంగు కావాలి?"
+REPLY_TE_EN = "అవునండీ, Gadwal silk saree ఉంది, colour ఏది కావాలి?"
+
+
+async def reply(phone: Phone, first_piece: str) -> str:
+    """The call session's own reply path, with the model's reply reduced to its first piece reaching the pipeline's hook: the call's language after the reply."""
+    s: Any = phone.session
+
+    async def once(text: str, tm: Any) -> None:
+        s.conv.on_first_piece(first_piece)
+
+    s._answer_once = once
+    await s._answer("", SimpleNamespace())
+    return str(s.language)
+
+
+# ---- the repair ------------------------------------------------------------------------------------------------------------------------------
+
+def test_the_scripts_of_the_real_call_are_read_as_they_were() -> None:
+    assert script_of(REPLY_KN) == "kn" and script_of(REPLY_HI) == "hi" and script_of(REPLY_TE) == "te"
+    assert script_of(REPLY_TE_EN) == "te", "English words in a Telugu reply: still Telugu"
+    assert script_of("Sure, which colour?") is None and script_of("ಹೌದು") is None, "Latin, or too short: no script"
+    assert script_of("అవునండీ ಹೌದು ರೀ ಸೀರೆ ಇದೆ ఉంది") is None, "mixed: no script"
+    assert caller_backs(CALLER_1, "kn"), "the real turn 1: 14 Kannada of 26 Indian letters (here: enough of both)"
+
+
+@arun
+async def test_a_kannada_reply_backed_by_the_callers_own_letters_moves_the_call_after_that_reply() -> None:
+    phone = Phone()
+    assert await phone.turn(CALLER_1, heard("kn", KN, 0.5)) == "te", "one unsure turn alone: the ear does not switch"
+    assert await reply(phone, REPLY_KN) == "kn", "the reply was Kannada and the caller backed it: Kannada from the caller's next words"
+    s: Any = phone.session
+    assert s.language_switches[-1]["to"] == "kn" and s.language_switches[-1]["why"] in ("reply_script_ear", "reply_script_letters")
+    assert phone.locked[-1] == "kn" and phone.sounds == ["kn"], "the recogniser and the listening sounds follow"
+
+
+@arun
+async def test_the_ears_unsure_kannada_alone_backs_a_kannada_reply() -> None:
+    phone = Phone()
+    assert await phone.turn(KN_AS_TE, heard("kn", KN, 0.45)) == "te"
+    assert await reply(phone, REPLY_KN) == "kn"
+    assert phone.session.language_switches[-1]["why"] == "reply_script_ear"
+
+
+@arun
+async def test_a_hindi_reply_backed_by_the_ear_moves_the_call_to_hindi() -> None:
+    phone = Phone()
+    assert await phone.turn("ముఝే హరీ సాడీ చాహియే", heard("hi", "मुझे हरी साड़ी चाहिए", 0.5)) == "te"
+    assert await reply(phone, REPLY_HI) == "hi"
+
+
+@arun
+async def test_a_kannada_reply_with_nothing_from_the_caller_moves_nothing() -> None:
+    phone = Phone()
+    assert await phone.turn(TE, heard("te", TE)) == "te"
+    assert await reply(phone, REPLY_KN) == "te", "the model alone never moves the call"
+    assert not getattr(phone.session, "language_switches", [])
+
+
+@arun
+async def test_english_replies_never_move_a_call() -> None:
+    phone = Phone()
+    assert await phone.turn("what is the price", heard("en", "what is the price", 0.95)) == "te"
+    assert await reply(phone, "The green saree is in stock, which colour do you like?") == "te"
+
+
+@arun
+async def test_a_language_this_assistant_may_not_switch_to_is_never_reached_by_a_reply() -> None:
+    phone = Phone(allowed=("te",))
+    assert await phone.turn(CALLER_1, heard("kn", KN, 0.5)) == "te"
+    assert await reply(phone, REPLY_KN) == "te"
+
+
+@arun
+async def test_one_clear_telugu_sentence_brings_a_kannada_call_back() -> None:
+    phone = Phone()
+    await phone.turn(CALLER_1, heard("kn", KN, 0.5))
+    assert await reply(phone, REPLY_KN) == "kn"
+    tel_in_kn = "ನಾಕು ಆಕುಪಚ್ಚ ಚೀರ ಧರ ತೆಲುಸುಕೋವಾಲಿ"   # Telugu, as the now Kannada-locked recogniser writes it
+    assert await phone.turn(tel_in_kn, heard("te", TE, 0.5)) == "kn", "unsure Telugu: the ear alone stays"
+    assert await reply(phone, REPLY_TE) == "te", "the Telugu reply, backed by the ear: back to Telugu"
+
+
+@arun
+async def test_a_long_clear_kannada_sentence_switches_alone_english_never_does() -> None:
+    long_kn = "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಎಷ್ಟು ಬೆಲೆ ಇದೆ ಹೇಳಿ"
+    phone = Phone()
+    assert await phone.turn(KN_AS_TE, heard("kn", long_kn)) == "kn"
+    assert phone.session.language_switches == [{"from": "te", "to": "kn", "why": "heard_long"}]
+    phone = Phone()
+    assert await phone.turn("what is the price of the green silk saree please tell me", heard("en", "what is the price of the green silk saree please tell me")) == "te"
+
+
+@arun
+async def test_unsure_turns_never_start_a_run_four_unsure_kannada_turns_leave_a_telugu_call_telugu() -> None:
+    phone = Phone()
+    assert [await phone.turn(TE, heard("kn", KN, 0.55)) for _ in range(4)] == ["te"] * 4
+
+
+@arun
+async def test_a_sure_turn_then_two_unsure_ones_in_the_same_language_switch() -> None:
+    phone = Phone()
+    assert [await phone.turn(KN_AS_TE, ev) for ev in (heard("kn", KN), heard("kn", KN2, 0.5), heard("kn", KN, 0.45))] == ["te", "te", "kn"]
+    assert phone.session.language_switches[-1]["why"] == "heard_turns"
+
+
+# ---- false switches are worse than late ones -------------------------------------------------------------------------------------------------
+
+BROTHER = [(TE, heard("te", TE)), (TE2, heard("te", TE2, 0.5)), (TE, heard("en", "rate", 0.4)), (TE2, heard("te", TE2)), (TE, heard("te", TE, 0.3)), (TE2, heard("te", TE2))]   # 6 Telugu turns, 3 sure, 3 unsure
+
+
+@arun
+async def test_the_brothers_telugu_call_pattern_never_switches() -> None:
+    phone = Phone()
+    for own, ev in BROTHER:
+        assert await phone.turn(own, ev) == "te"
+        assert await reply(phone, REPLY_TE_EN) == "te"
+    assert not getattr(phone.session, "language_switches", [])
+
+
+@pytest.mark.parametrize(
+    "own",
+    [
+        "ఇల్కల్ చీర ఉందా అండీ, మైసూర్ silk కూడా కావాలి",   # saree and place names
+        "నాకు ಮೈಸೂರು silk చీర కావాలి, ధర ఎంత",   # one Kannada-looking name written in Kannada letters
+        "ఆ చీర ధర ఎంత, ಬೇಕು అండీ",   # a border caller: Telugu with one Kannada word
+        "ఆ चीर చూపించండి అండీ",   # one Hindi word in a Telugu sentence
+    ],
+)
+@arun
+async def test_telugu_callers_with_kannada_or_hindi_words_names_and_places_never_switch(own: str) -> None:
+    phone = Phone()
+    for _ in range(3):
+        assert await phone.turn(own, heard("te", TE, 0.5)) == "te"
+        assert await reply(phone, REPLY_TE_EN) == "te"
+    assert not caller_backs("నాకు ಮೈಸೂರು silk చీర కావాలి, ధర ఎంత", "kn"), "one name in Kannada letters does not back Kannada"
+
+
+@pytest.mark.parametrize(("own", "after"), [("మీరు కన్నడ మాట్లాడతారా?", ["kn"] * 3), ("मुझे वो चीर చూపించండి", ["te", "hi", "hi"])])
+@arun
+async def test_what_the_letter_rule_already_did_is_unchanged_by_the_ear(own: str, after: list[str]) -> None:
+    """The phone's own letter rule (owner, 6 Nov 2026) takes "do you speak Kannada?" as a request, and two turns of three Hindi words in Devanagari as Hindi: so it was before this repair, with the ear
+    off and on alike (a question for the owner, not changed here)."""
+    for ear in (False, True):
+        phone = Phone(ear=ear)
+        assert [await phone.turn(own, heard("te", TE, 0.5) if ear else None) for _ in range(3)] == after
+
+
+@arun
+async def test_a_kannada_reply_to_a_telugu_caller_with_one_kannada_name_moves_nothing() -> None:
+    """The bar on the caller's letters: a name alone is not enough, even when the model (wrongly) answers in Kannada."""
+    phone = Phone()
+    assert await phone.turn("నాకు ಮೈಸೂರು silk చీర కావాలి, ధర ఎంత", heard("te", TE)) == "te"
+    assert await reply(phone, REPLY_KN) == "te"
+
+
+# ---- the listening sounds --------------------------------------------------------------------------------------------------------------------
+
+@arun
+async def test_no_listening_sound_in_the_calls_language_while_the_caller_seems_to_speak_another() -> None:
+    phone = Phone()
+    line: Any = phone.session.socket._line
+    hold = line.backchannel_hold
+    assert hold is not None and hold() is False, "before anything is heard: the sounds play"
+    await phone.turn(CALLER_1, heard("kn", KN, 0.5))
+    assert hold() is True, "the ear named Kannada (even unsure): no Telugu sound"
+    await phone.turn(TE, heard("te", TE))
+    assert hold() is False, "Telugu again: the sounds play"
+    await phone.turn(TE, heard("en", "ok", 0.3))
+    assert hold() is False, "English or nothing named: the sounds play as before"
+
+
+def test_the_line_leaves_out_a_held_sound_and_counts_it() -> None:
+    from app.telephony.line import PhoneLine
+
+    async def go() -> int:
+        line: Any = PhoneLine.__new__(PhoneLine)
+        line.backchannel_hold, line.backchannels_held = (lambda: True), 0
+        line.backchannel_clips = SimpleNamespace(next=lambda: pytest.fail("no clip may be taken"))
+        await line._say_backchannel()
+        return int(line.backchannels_held)
+
+    assert asyncio.run(go()) == 1
+
+
+# ---- the reply that switches: its voice, its guard ----------------------------------------------------------------------------------------
+
+def test_the_switching_reply_is_spoken_and_guarded_in_its_own_language_not_the_calls() -> None:
+    assert voice_language(REPLY_KN, "te") == "kn" and voice_language(REPLY_HI, "te") == "hi"
+
+    class Inner:
+        sample_rate = 24000
+
+        def __init__(self) -> None:
+            self.said: list[tuple[str, str]] = []
+
+        def stream(self, text: str, language: str, *a: Any, **k: Any) -> AsyncIterator[bytes]:
+            self.said.append((text, language))
+
+            async def gen() -> AsyncIterator[bytes]:
+                yield b""
+
+            return gen()
+
+    inner = Inner()
+    voice = GuardedTts(inner, [], allowed_paise=frozenset({250000}))
+    voice.note_caller("ಹಸಿರು ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು")
+    for piece in ("ಆ ಸೀರೆ 1800 ರೂಪಾಯಿ ರೀ.", "वो साड़ी 1800 रुपये की है।", "ಆ ಸೀರೆ ₹1,800 ರೀ.", "ಆ ಸೀರೆ 2500 ರೂಪಾಯಿ ರೀ."):
+        voice.stream(piece, voice_language(piece, "te"))   # as the pipeline hands it over: the piece's own language, while the call still stands on Telugu
+    assert [said for said, _ in inner.said] == [SAFE["kn"], SAFE["hi"], SAFE["kn"], "ಆ ಸೀರೆ 2500 ರೂಪಾಯಿ ರೀ."], "a wrong price is blocked in Kannada and Hindi too, with the fallback line in that language"
+    assert voice.amounts_blocked == 3
+
+
+@pytest.mark.xfail(strict=True, reason="24 Dec 2026: the amount reader (app/telephony/fact_pack.py, planner/right-prices) reads amount WORDS only in Telugu and English; digits are blocked in every language (the test above)")
+@pytest.mark.parametrize("text", ["ಆ ಸೀರೆ ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ", "ಆ ಸೀರೆ 2 ಸಾವಿರ ರೂಪಾಯಿ", "वो साड़ी दो हज़ार रुपये की है"])
+def test_a_wrong_price_in_kannada_or_hindi_words_is_blocked(text: str) -> None:
+    from app.telephony.fact_pack import all_amounts_paise
+
+    assert all_amounts_paise(text, price_context=True) == [200000]
+
+
+def test_the_pipeline_tells_the_call_its_first_piece_once_per_reply_before_the_voice() -> None:
+    order: list[str] = []
+
+    class Tts(FakeTts):
+        async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
+            order.append(f"voice:{language}")
+            async for chunk in super().stream(text, language):
+                yield chunk
+
+    class Llm:
+        async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+            for piece in ("ಹೌದು ರೀ, ಹಸಿರು ಸೀರೆ ಇದೆ. ", "ಯಾವ ಬಣ್ಣ ಬೇಕು ರೀ?"):
+                yield piece
+
+    async def go() -> None:
+        session = SimpleNamespace(language="te", system="", history=[])
+        conv = Conversation(stt=FakeStt(), llm=Llm(), tts=Tts(), playout=FakePlayout(), session=session, models={"fast": "f", "strong": "s"})  # type: ignore[arg-type]
+        conv.on_first_piece = lambda piece: order.append(f"first:{script_of(piece)}")
+        await conv.run_turn(FakeAudioSource())
+        await conv.run_turn(FakeAudioSource())
+
+    asyncio.run(go())
+    firsts = [o for o in order if o.startswith("first:")]
+    assert firsts == ["first:kn", "first:kn"], "once per reply"
+    assert order[0] == "first:kn" and order[1] == "voice:kn", "told before the first piece is spoken, and that piece is spoken by its own script's voice"
+
+
+# ---- off by default ------------------------------------------------------------------------------------------------------------------------
+
+@arun
+async def test_with_the_ear_off_nothing_new_runs() -> None:
+    phone = Phone(ear=False)
+    s: Any = phone.session
+    assert s.ear is None and getattr(s.conv, "on_first_piece", None) is None
+    assert getattr(s.socket._line, "backchannel_hold", None) is None, "the line's sounds are never held"
+    assert await phone.turn(CALLER_1) == "te"
+    s._answer_once = lambda text, tm: asyncio.sleep(0)
+    await s._answer("", SimpleNamespace())
+    assert s.language == "te" and not getattr(s, "language_switches", [])
+
+
+@arun
+async def test_each_listened_turn_is_logged_with_codes_and_numbers_only(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO):
+        phone = Phone()
+        await phone.turn(CALLER_1, heard("kn", KN, 0.5))
+        await phone.turn(KN_AS_TE, heard("kn", KN))
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("phone_language_turn")]
+    assert len(lines) == 2
+    assert lines[0].startswith("phone_language_turn n=1 said=kn conf=0.50 words=") and "result=" in lines[0]
+    for line in lines:
+        assert not any(ch for ch in line if ord(ch) > 127), "no caller word (no Indian letter) is ever logged"
+
+
+# ---- practice starts in the phone line's language ------------------------------------------------------------------------------------------
+
+def test_get_talk_training_says_the_phone_lines_language_and_none_without_a_phone_side() -> None:
+    from tests.fakes import TENANT_A, auth, make_client
+    from tests.test_tt_talk_training import FakePacks, FakeRepo
+
+    url = f"/v1/tenants/{TENANT_A.id}/talk-training"
+    for service, want in ((SimpleNamespace(language="te"), "te"), (SimpleNamespace(language="kn"), "kn"), (None, None), (SimpleNamespace(language="xx"), None)):
+        client, _ = make_client(talk_training=FakeRepo(), packs=FakePacks(), phone_inbound=service)
+        got = client.get(url, headers=auth("a_owner"))
+        assert got.status_code == 200, got.text
+        assert got.json()["line_language"] == want
+
+
+def test_a_practice_call_without_a_language_starts_in_the_lines_language_a_picked_one_wins() -> None:
+    from app.telephony.line_language import line_language
+
+    runtime = SimpleNamespace(phone_inbound=SimpleNamespace(language="te"))
+    assert line_language(runtime) == "te" and line_language(SimpleNamespace()) is None
+    import inspect
+
+    from app.browser_voice import routes
+
+    src = inspect.getsource(routes.voice_chat)
+    assert 'first.get("mode") == PRACTICE_MODE and first.get("language") in (None, "", "line")' in src and "line_language(runtime) or language" in src
