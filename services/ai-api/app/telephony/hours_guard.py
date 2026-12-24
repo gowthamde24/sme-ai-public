@@ -798,6 +798,9 @@ class _Slots:
 
 # "after seven it may be difficult", said of an hour at which the shop is open (gate C, 24 Dec 2026)
 _HARD_THEN = _rx(r"\b(?:difficult|hard|tough|not possible|not be possible|won't be possible|can't come|cannot come)\b", "కష్టం|కుదరదు|కుదరక|వీలు కాదు|వీలుకాదు|వీలు పడదు", "मुश्किल|मुमकिन नहीं|संभव नहीं|नहीं हो पा|नहीं आ सक", "ಕಷ್ಟ|ಆಗಲ್ಲ|ಆಗೋದಿಲ್ಲ|ಆಗುವುದಿಲ್ಲ|ಸಾಧ್ಯವಿಲ್ಲ|ಸಾಧ್ಯ ಇಲ್ಲ")
+# "not at six", "ఆరు గంటలకి కాదు": a no to the hour itself, with no other word in it
+_NO_THEN = _rx(r"\bnot\b|\bno\b|\bcan(?:not|['’]t)\b", f"{_B}(?:కాదు|కాదండీ|కాదండి|లేదు|లేదండీ|లేదండి|ఉండదు|ఉండదండీ|ఉండం|కుదరదు|కుదరదండీ|వీలుకాదు|వద్దు){_E}", f"{_B}नहीं{_E}", f"{_B}(?:ಇಲ್ಲ|ಅಲ್ಲ|ಇರಲ್ಲ|ಆಗಲ್ಲ|ಆಗೋದಿಲ್ಲ|ಬೇಡ){_E}")
+_AROUND_NO = _rx(r"\b(?:at|in|the|but|and|possible|we|are|is|it|it's|we're|shop|sorry|then|evening|morning|afternoon|today|tomorrow|o'clock)\b", f"{_B}(?:కానీ|అయితే|మేము|షాప్|దుకాణం|క్షమించండి|సారీ|అప్పుడు|వీలు|అయితే){_E}", f"{_B}(?:लेकिन|पर|तो|हम|दुकान|माफ़|माफ|कीजिए|को|के|संभव|मुमकिन|है|हैं){_E}", f"{_B}(?:ಆದ್ರೆ|ಆದರೆ|ನಾವು|ಅಂಗಡಿ|ಶಾಪ್|ಕ್ಷಮಿಸಿ|ಸಾಧ್ಯ){_E}")
 _REASON = _rx(r"\b(?:because|since|as (?:we|our|the|i))\b", "ఎందుకంటే|కాబట్టి|కనుక", "क्योंकि|इसलिए|चूँकि", "ಯಾಕಂದ್ರೆ|ಏಕೆಂದರೆ|ಅದಕ್ಕೆ")
 _AFTER_T = _rx(r"\b(?:after|past|beyond|later than)\b", "తర్వాత|తరువాత|దాటితే|దాటాక|దాటిన", "के बाद|बाद में", "ನಂತರ|ಆದ್ಮೇಲೆ|ಆದಮೇಲೆ|ಮೇಲೆ|ಬಳಿಕ|ದಾಟಿದ")
 
@@ -924,7 +927,7 @@ class Guard:
             return False
         if self.ready_answer("en"):
             return True   # the code answers: what the model says is looked at as whole sentences
-        if _HARD_THEN.search(nfc(piece)) and _AFTER_T.search(nfc(piece)):
+        if _HARD_THEN.search(nfc(piece)) and _AFTER_T.search(nfc(piece)) or any(self._not_at(c) for c in _clauses(nfc(piece))):
             return True   # "after 7 pm it is not possible,": the reason may stand behind the comma
         clauses = _clauses(nfc(piece))
         last = clauses[-1] if clauses else ""
@@ -982,6 +985,8 @@ class Guard:
                 reply.part = "" if ended else nfc(f"{reply.part} {unit}".strip())
                 out_already = False
                 reply.context = whole if ended and self._bare(whole) and not verdict and not re.search(r"[.!?।]\s*$", unit) else ""
+                if verdict == "not then":   # "not at six": our hours, unless the sentence gives a reason
+                    verdict = "" if any(_OTHERS.search(nfc(u)) or _REASON.search(nfc(u)) for u in units) else "wrong"
                 if verdict == "hard":   # an invented "after seven it is difficult": it goes, unless the sentence gives a reason; our hours when it was the whole answer
                     verdict = "" if any(_OTHERS.search(nfc(u)) or _REASON.search(nfc(u)) for u in units) else "wrong" if reply.first else "drop"
                 if verdict == "wrong" and reply.dropped and self._bare(nfc(unit)):
@@ -1168,6 +1173,8 @@ class Guard:
             return "wrong"
         if _ALL_HOURS.search(whole) and (claim or visit or _SHOP.search(whole) or self._asked.hours) and (not negated or "never close" in whole.casefold()) and (0, 1440) not in self._hours.spans:
             return "wrong"
+        if "?" not in whole and any(self._not_at(c) for c in _clauses(whole)):
+            return "not then"
         if negated and self._notes.closing:
             return ""
         if negated and "?" not in whole and not _SHUT.search(whole) and not _CLOSES.search(whole) and self._not_open_then(whole, times):
@@ -1414,6 +1421,23 @@ class Guard:
         q = self._asked
         same = bool(times) and {t.minute for t in times} == {t.minute for t in q.times}
         return bool(_STATE.search(whole) or _SHOP.search(whole) and _NOT_THERE.search(whole)) and not _OPENS.search(whole) and (same or not times and bool(_THAT_TIME.search(whole))) and self._wrong_shut_then(whole) is True
+
+    def _not_at(self, clause: str) -> bool:
+        """"Not at six," to who asked about six (or about an hour we could not read), when the shop is open at six that day. Not when the notes speak of a closing or a break then, nor in answer to "do you close at six?"."""
+        q, no = self._asked, _NO_THEN.search(clause)
+        times = _parted(_no_dates(clause, self._today()))
+        if no is None or not times or times[0].role not in ("at", "") or self._notes.closing or q.opens_at or q.shut or _CLOSES.search(self._said) or _OPENS.search(self._said) and not q.yes_no:
+            return False
+        t = self._as_asked(times[0])
+        if not (q.hours or q.visit) or not (t.minute in {a.minute for a in q.times} if q.times else q.parts or q.unread):
+            return False
+        rest = clause[: min(no.start(), t.start)] + " " + clause[min(no.end(), t.end): max(no.start(), t.start)]   # up to the no: "ఆరు గంటలకి కాదు ఉదయం పదిన్నర నుంచి" goes on
+        for rx in (_AROUND_NO, _PARTICLE, _DAY, _IS_TODAY, _IS_TOMORROW, *(p for _, _, p in _PARTS_OF_DAY)):
+            rest = rx.sub(" ", rest)
+        if any(not _FILLER.match(w) for w in re.findall(rf"{_L}+", rest)):
+            return False
+        spans = [s for s in self._span_choices(clause) or self._hours.spans if s is not None]
+        return bool(spans) and all(any(a <= m < b for m in t.on_the_day()) for a, b in spans) and self._wrong_shut_then(clause) is True
 
     def _wrong_visit_day(self, whole: str) -> bool:
         """"You can come on Sunday"."""

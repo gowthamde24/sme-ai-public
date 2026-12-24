@@ -94,6 +94,8 @@ def test_difficult_after_seven_was_the_whole_reply(language: str, caller: str, r
 
 
 def test_a_real_reason_stays_whole() -> None:
+    for reply in ("Not at 6 pm, our tailor leaves at five.", "Sorry, not at 6 pm because we have a function."):
+        assert said("Can I come at 6 pm tomorrow?", reply, "en", TUESDAY) == reply
     for reply in ("Sorry, after 7 pm it is not possible, our tailor leaves at six.", "Sorry, after 7 pm it is not possible because we have a function."):
         assert said("Can I come after 7 pm tomorrow?", reply, "en") == reply
 
@@ -107,3 +109,37 @@ def test_the_hours_line() -> None:
     x.owner_line = lambda _: "The owner will tell you."
     assert x.hours_line("en") == "The owner will tell you."
     assert (x.wrong_times, x.dodges, x.answers) == (0, 0, 0)
+
+
+NOT_AT = {   # the caller; "not at six" as the model may say it; "not at nine at night", which is true
+    "en": ("Can I come at 6 pm tomorrow?", ["Not at 6 pm, we are open from 10:30 in the morning to 8:30 in the evening.", "Sorry, not at six.", "Not at 6 pm but from 10:30 in the morning."], "Can I come at 9 pm tomorrow?", "Not at 9 pm, we are open till 8:30 in the evening."),
+    "te": ("రేపు సాయంత్రం ఆరు గంటలకి రావచ్చా?", ["సాయంత్రం ఆరు గంటలకి కాదు, ఉదయం పదిన్నర నుంచి రాత్రి ఎనిమిదిన్నర వరకు తెరిచి ఉంటాం అండీ.", "ఆరు గంటలకి కాదండీ.", "సాయంత్రం ఆరు గంటలకి లేదండీ.", "ఆరు గంటలకి కుదరదు అండీ."],
+           "రేపు రాత్రి తొమ్మిది గంటలకి రావచ్చా?", "రాత్రి తొమ్మిది గంటలకి కాదు, రాత్రి ఎనిమిదిన్నర వరకు తెరిచి ఉంటాం అండీ."),
+    "hi": ("क्या मैं कल शाम छह बजे आ सकता हूँ?", ["शाम छह बजे नहीं, सुबह साढ़े दस बजे से रात साढ़े आठ बजे तक खुला है जी।", "छह बजे नहीं जी।", "माफ़ कीजिए, शाम छह बजे नहीं।"], "क्या मैं कल रात नौ बजे आ सकता हूँ?", "रात नौ बजे नहीं, रात साढ़े आठ बजे तक खुला है जी।"),
+    "kn": ("ನಾಳೆ ಸಂಜೆ ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ?", ["ಸಂಜೆ ಆರು ಗಂಟೆಗೆ ಇಲ್ಲ, ಬೆಳಿಗ್ಗೆ ಹತ್ತೂವರೆ ಗಂಟೆಯಿಂದ ರಾತ್ರಿ ಎಂಟೂವರೆ ಗಂಟೆವರೆಗೆ ತೆರೆದಿರುತ್ತೆ ರೀ.", "ಆರು ಗಂಟೆಗೆ ಇಲ್ಲ ರೀ.", "ಆರು ಗಂಟೆಗೆ ಆಗಲ್ಲ ರೀ."], "ನಾಳೆ ರಾತ್ರಿ ಒಂಬತ್ತು ಗಂಟೆಗೆ ಬರಬಹುದಾ?", "ರಾತ್ರಿ ಒಂಬತ್ತು ಗಂಟೆಗೆ ಇಲ್ಲ, ರಾತ್ರಿ ಎಂಟೂವರೆ ಗಂಟೆವರೆಗೆ ತೆರೆದಿರುತ್ತೆ ರೀ."),
+}
+CLOSES = {"en": "8:30", "te": "ఎనిమిదిన్నర", "hi": nfc("साढ़े आठ"), "kn": "ಎಂಟೂವರೆ"}
+
+
+@pytest.mark.parametrize("now", [TUESDAY, TUESDAY.replace(hour=22, minute=49)])
+@pytest.mark.parametrize("language", list(NOT_AT))
+def test_not_at_the_hour_they_asked_about_when_the_shop_is_open_then(language: str, now: datetime) -> None:
+    caller, wrong, late, true = NOT_AT[language]
+    for reply in wrong:
+        out = said(caller, reply, language, now)
+        assert nfc(reply.split(",")[0]) not in out and nfc(reply) not in out and CLOSES[language] in out, out
+        assert said(caller, reply, language, now, notes="Closed tomorrow for a function.") == nfc(reply)   # the owner wrote it
+    assert said(late, true, language, now) == nfc(true)
+
+
+def test_not_at_six_after_a_question_the_code_could_not_read() -> None:
+    out = said("హాయ్ ఆర్ యు ఓపెన్ ఎట్ సిక్స్ ఇన్ ది ఈవెనింగ్?", "ఈరోజు కాదండీ, ఇప్పుడు shop మూసేసి ఉంది. సాయంత్రం ఆరు గంటలకి కాదు, ఉదయం పదిన్నర నుంచి రాత్రి ఎనిమిదిన్నర వరకు తెరిచి ఉంటాం అండీ.", "te")
+    assert "కాదు" not in out and "ఎనిమిదిన్నర" in out
+
+
+@pytest.mark.parametrize(("caller", "reply", "notes"), [
+    ("I want to come tomorrow, somebody said you close at 6 pm.", "Not at 6 pm, at 8:30 in the evening.", ""), ("What time shall I call the tailor?", "Not at 6 pm.", ""), ("Can the parcel come at 6 pm?", "Not at 6 pm.", ""),
+    ("Can I come at 2 pm tomorrow?", "Not at 2 pm, we have a lunch break then.", "Lunch 1:30 to 2:30"), ("Can I come on Sunday at 6 pm?", "Not at 6 pm.", ""), ("Can I come at 6 pm tomorrow?", "It is not six thousand rupees.", ""),
+])
+def test_a_true_not_at_that_hour_stays(caller: str, reply: str, notes: str) -> None:
+    assert said(caller, reply, "en", TUESDAY, notes=notes) == reply
