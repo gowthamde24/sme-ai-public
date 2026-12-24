@@ -367,7 +367,7 @@ class ContextService:
 
     def test(self, runtime: Runtime, ctx: TenantContext, body: TestIn) -> TestOut:
         from app.assistant.runner import (
-            money_amounts,  # (imported here: the runner reaches the runtime, which holds this service)
+            draft_amounts,  # (imported here: the runner reaches the runtime, which holds this service)
         )
 
         token, tenant = ctx.principal.token, ctx.tenant.id
@@ -392,8 +392,8 @@ class ContextService:
         except (TypeError, ValueError):
             confidence = 0.0
         reason = reply_rules.must_hand_over(body.question, confidence=confidence, model_wants_person=bool(result.get("wants_person")))
-        if reason is None and (not text or money_amounts(text) or len(text) > reply_rules.MAX_REPLY_CHARS or not reply_matches(text, language)):
-            reason = "asked_about_money" if money_amounts(text) else "unsure"
+        if reason is None and (not text or draft_amounts(text) or len(text) > reply_rules.MAX_REPLY_CHARS or not reply_matches(text, language)):
+            reason = "asked_about_money" if draft_amounts(text) else "unsure"
         if reason is not None:
             return TestOut(answer=HOLD_LINE[language], language=language, used=[], would_hand_over=True, reason=reason)  # type: ignore[arg-type]
         flat = re.sub(r"\s+", " ", notes).casefold()

@@ -72,6 +72,7 @@ from app.telephony.language_ear import DETECTOR_SILENCE_MS, LanguageEar, allowed
 from app.telephony.model import FirstTokenFallback
 from app.telephony.opening_store import OpeningStore, opening_path
 from app.telephony.refused_calls import CapacityAlarm, MissedCalls
+from app.telephony.spoken_amounts import bare_paise, numbers_in
 from app.voice.budget import PER_CALL, Hold, VoiceBudget
 
 log = logging.getLogger("app.telephony.inbound")
@@ -238,8 +239,13 @@ def visit_label(slot: dict[str, Any]) -> str:
         return str(slot.get("start") or "")
 
 
+def goal_amounts(text: str) -> frozenset[int]:
+    """The amounts a goal says ("tell them the saree is 14,000") or a shop's name holds ("Rs 499 Sarees"), in paise: the call may say them. What cannot be read is not allowed."""
+    return frozenset(a for a in (*fact_pack.all_amounts_paise(text, price_context=True), *bare_paise(text, price_context=True)) if a > 0)
+
+
 def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str, training: dict[str, Any] | None = None, visit_labels: tuple[str, ...] = (), assistant: str | None = None,
-                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "", listen_turns: int = 0, languages: frozenset[str] = frozenset()) -> tuple[Parts, str]:
+                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "", listen_turns: int = 0, languages: frozenset[str] = frozenset(), goal_pack: FactPack | None = None) -> tuple[Parts, str]:
     """The Live-talk parts for a phone caller: the recogniser in the CALL's language (te-IN on a Telugu line; owner, 6 Nov 2026: "auto" let a caller's "hello" turn a Telugu call English),
     following the call when it switches (app/telephony/language_rule.py), the workspace's default voices, the phone model (Haiku unless TELEPHONY_LLM=sarvam),
     the phone persona's system prompt (approved facts only: none yet for an inbound sandbox call, so it answers what it can and offers to pass on the rest) and the inbound opening line, which says it is an AI."""
@@ -291,12 +297,19 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     base_tts.style = tone_of(stored)[0]   # the speaking style's real voice settings (pitch, loudness, volume ...; friendly sends nothing extra)
     # who the assistant says will follow up: the job's own choice, else the business's, else the business type's default (docs/contracts/follow-up.md)
     follow_up = follow_up_mod.effective(training, stored.pack_id, job)
+    allowed_paise = pack.allowed_paise | goal_amounts(business) if pack is not None else None   # (the greeting says the shop's name: "Rs 499 Sarees")
+    goal_call = bool(outbound is not None and outbound.goal)
+    if outbound is not None and outbound.goal:   # a goal call's model gets no price list, but its voice is checked too (24 Dec 2026): the listed prices, and what the goal itself says
+        allowed_paise = (goal_pack.allowed_paise if goal_pack is not None else frozenset()) | goal_amounts(outbound.goal) | goal_amounts(business)
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
-                          allowed_paise=pack.allowed_paise if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
+                          allowed_paise=allowed_paise, allowed_percents=pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
     tts.hours_guard = hours_guard.guard_for(pack, visit_labels)   # a wrong opening time or day is never spoken (None on a call without the shop's saved hours)
+    tts.knows(goal_pack or fact_pack.build(None) if goal_call else pack)   # a bare "14,000" said as a price is checked like "Rs 14,000"
+    if outbound is not None and outbound.goal:
+        tts.own_numbers |= numbers_in(outbound.goal)   # an order number in the goal is no invented price
     parts = Parts(
         follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
@@ -366,7 +379,8 @@ def build_call_parts(service: InboundService, bv: Any, business: str, language: 
     """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
     labels = tuple(visit_label(sl) for sl in inputs.slots)
     pack = fact_pack.build(inputs.pack_raw) if outbound is None and inputs.pack_raw is not None else None
-    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+    goal_pack = fact_pack.build(inputs.pack_raw) if outbound is not None and outbound.goal and inputs.pack_raw is not None else None   # for the voice's price check only
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
 
 @dataclass

@@ -15,7 +15,7 @@ import pytest
 from app.browser_voice.limits import Ledger, Limits
 from app.browser_voice.runtime import BrowserVoice
 from app.conversation.voices import default_config
-from app.talk_training.guard import SAFE, GuardedTts
+from app.talk_training.guard import PRICE_SAFE, GuardedTts
 from app.telephony import fact_pack
 from app.telephony.inbound_routes import phone_parts
 from app.telephony.inbound_store import InboundStore
@@ -94,7 +94,7 @@ def test_the_voice_blocks_an_amount_that_is_not_a_price_list_amount_and_lets_a_l
     voice.stream("It is Rs 999 only.", "en")
     voice.stream("అది 800 రూపాయలు అండీ.", "te")
     voice.stream("We are open from 9 to 7.", "en")
-    assert inner.said == ["The Kanchi Pattu saree is Rs 1,250 per piece.", SAFE["en"], SAFE["te"], "We are open from 9 to 7."]
+    assert inner.said == ["The Kanchi Pattu saree is Rs 1,250 per piece.", PRICE_SAFE["en"], PRICE_SAFE["te"], "We are open from 9 to 7."]
     assert voice.amounts_blocked == 2
 
 
@@ -102,7 +102,7 @@ def test_with_no_price_list_every_amount_is_blocked_and_without_a_pack_nothing_c
     inner = Inner()
     GuardedTts(inner, [], allowed_paise=frozenset()).stream("It is Rs 100.", "en")
     GuardedTts(inner, [], allowed_paise=None).stream("It is Rs 100.", "en")
-    assert inner.said == [SAFE["en"], "It is Rs 100."]
+    assert inner.said == [PRICE_SAFE["en"], "It is Rs 100."]
 
 
 def _bv() -> BrowserVoice:
@@ -171,7 +171,7 @@ def test_the_voice_blocks_an_unlisted_amount_said_in_words_and_lets_the_listed_o
     voice.stream("It is one thousand two hundred fifty rupees.", "en")
     voice.stream("వెయ్యి రెండు వందల యాభై రూపాయలు అండీ.", "te")
     voice.stream("Delivery is in two days.", "en")
-    assert inner.said == [SAFE["te"], SAFE["en"], "It is one thousand two hundred fifty rupees.", "వెయ్యి రెండు వందల యాభై రూపాయలు అండీ.", "Delivery is in two days."]
+    assert inner.said == [PRICE_SAFE["te"], PRICE_SAFE["en"], "It is one thousand two hundred fifty rupees.", "వెయ్యి రెండు వందల యాభై రూపాయలు అండీ.", "Delivery is in two days."]
     assert voice.amounts_blocked == 2
 
 
@@ -180,12 +180,12 @@ def test_a_bare_hundreds_run_is_an_amount_when_the_caller_asked_about_a_price() 
     assert all(fact_pack.asks_price(t) for t in ("ఈ చీర ధర ఎంత?", "what is the price", "How much is it", "రేటు చెప్పండి")) and not fact_pack.asks_price("మీ షాప్ ఎక్కడ?")
     inner = Inner()
     voice = GuardedTts(inner, [], allowed_paise=frozenset({125000}))
-    voice.stream("ఐదు వందలు అండీ.", "te")             # no price asked yet: passes (not an amount)
+    voice.stream("ఐదు వందలు అండీ.", "te")             # no price asked, but it stands as a price does: blocked too (review, 24 Dec 2026)
     voice.note_caller("ఈ చీర ధర ఎంత?")
     voice.stream("ఐదు వందలు అండీ.", "te")             # a price was asked: blocked
     voice.note_caller("మీ షాప్ ఎక్కడ?")
     voice.stream("ఐదు వందల మంది వస్తారు.", "te")      # another topic: passes again
-    assert inner.said == ["ఐదు వందలు అండీ.", SAFE["te"], "ఐదు వందల మంది వస్తారు."]
+    assert inner.said == [PRICE_SAFE["te"], PRICE_SAFE["te"], "ఐదు వందల మంది వస్తారు."]
 
 
 def test_prices_from_the_catalogue_and_what_you_sell_are_said_like_price_list_rows_and_tiers_are_not_minimums() -> None:

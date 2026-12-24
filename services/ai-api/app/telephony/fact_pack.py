@@ -19,6 +19,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.telephony import shop_hours as shop_hours_mod
+from app.telephony import spoken_amounts
 from app.telephony.shop_hours import ShopHours
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -39,9 +40,9 @@ UNITS = {"piece": "piece", "metre": "metre", "meter": "metre", "kg": "kg", "set"
 REMOVED = "(price: ask the price list)"
 
 # a rupee amount in the words of an owner or of a model: a marker before or after the number
-_NUM = r"\d[\d,]*(?:\.\d+)?"
+_NUM = r"\d(?:[\d,]*\d)?(?:\.\d+)?"   # (the comma of "14-2-120, RS Road" is not a part of the number)
 _BEFORE = re.compile(r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ರೂ\.?)\s*(" + _NUM + r")", re.IGNORECASE)
-_AFTER = re.compile(r"(" + _NUM + r")\s*(?:₹|/-|\brupees?\b|\brs\b|రూపాయ\w*|రూ\b|रुपय\w*|रु\b|ರೂಪಾಯಿ\w*)", re.IGNORECASE)
+_AFTER = re.compile(r"(" + _NUM + r")\s*(?:₹|/-|\brupees?\b|\brs\b|రూపాయ\w*|రూ\b|रुपय\w*|रुपए|रूपय\w*|रूपए|रु\b|ರೂಪಾಯಿ\w*)", re.IGNORECASE)
 
 
 def amounts_paise(text: str) -> list[int]:
@@ -98,6 +99,8 @@ class FactPack:
     merged_names: int = 0                 # price rows named together with another one on a line (rows with the same range): lines + merged_names = the priced rows in the pack
     list_items: int = 0                   # items of the owner's own lists that this pack names in any of its lines
     shop_hours: ShopHours | None = None   # the saved opening hours, for the words a call says and the check on them (app/telephony/shop_hours.py); None: not known
+    names: frozenset[str] = frozenset()   # the shop's own items (small letters), so a bare number beside one of them is read as its price (spoken_amounts.bare_paise)
+    own_numbers: frozenset[int] = frozenset()   # the numbers in what the owner wrote (notes, answers, hours, address): never taken for an invented price
 
     @property
     def has_prices(self) -> bool:
@@ -603,6 +606,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         """The section's own budget, or what is left of the whole pack once the owner's rules have their room (0 kept when the notes have no rules heading: as before)."""
         return min(BUDGET[name], max(0, MAX_TOKENS - rules_room - sum(tokens(f["text"]) for f in facts))) if rules_room else BUDGET[name]
 
+    priced = {_name_key(n) for n in [*price_names, *(n for names, _, _ in range_groups(raw) for n in names)]}   # every name with a price or a range of its own, said above or cut for room
     cat: list[str] = []
     cat_names: list[str] = []
     for row in raw.get("catalogue") or []:
@@ -614,7 +618,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
         said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "ask the team about stock")]
-        cat.append(f"{name}: {', '.join(said)}. (no price in the catalogue)")
+        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price in the catalogue)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}
@@ -644,12 +648,15 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     list_items = len(item_lines)
     lists = _list_names(raw)
     if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place
-        name_lines, list_items = _name_lines(lists, spoken, _own_range(raw, lists, spoken), {_name_key(n) for n in [*price_names, *(n for names, _, _ in range_groups(raw) for n in names)]}, min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
+        name_lines, list_items = _name_lines(lists, spoken, _own_range(raw, lists, spoken), priced, min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
         facts[before_notes:before_notes] = [{"kind": "names", "text": t} for t in name_lines]
     from app.percent_guard import allowed_from
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
-    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items, shop_hours_mod.of(raw))
+    names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
+    own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
+    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items,
+                    shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own)
 
 
 # ---- an amount SAID IN WORDS (28 Nov 2026): the digits check cannot see "రెండు వేల ఐదు వందల రూపాయలు" or "two thousand rupees"; this reads Telugu and English number words next to a rupee word
@@ -722,7 +729,8 @@ def word_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
     return found
 
 
-_PRICE_ASK = re.compile(r"ధర|రేటు|ఎంత|ఖరీదు|\bprice\b|\brate\b|\bcost\b|\bhow much\b|कीमत|दाम|कितना|ಬೆಲೆ|ಎಷ್ಟು", re.IGNORECASE)
+_PRICE_ASK = re.compile(r"ధర(?!్)|రేట్|రేటు|ఎంత|ఖరీదు|ప్రైస్|కాస్ట్|ఛార్జ్|\bpric(?:e|es|ed|ing)\b|\brates?\b|\bcosts?\b|\bcharges?\b|\bbudget\b|\bhow much\b|कीमत|दाम|कितना|कितन[ेी]\s*(?:का|की|के|में|को|रुपय|रुपए|पैस|है|हैं|होग|पड़|लग|तक|से|[?।!.,]|$)|रेट|भाव(?!न)|प्राइस|कॉस्ट|चार्ज"
+                        r"|ಬೆಲೆ|ಎಷ್ಟು|ರೇಟ್|ಪ್ರೈಸ್|ಕಾಸ್ಟ್|(?<![\u0c80-\u0cff])ದರ(?!್)|\bkitn[aei]\b|\benth?a\b|\beshtu\b|\bdaam\b|\bkeemat\b|\bbhaa?v\b|\bdhara\b", re.IGNORECASE)
 
 
 def asks_price(text: str) -> bool:
@@ -739,9 +747,11 @@ _HI_KN_NUMBER_WORDS = ("एक", "दो", "तीन", "चार", "पां�
                         "ಒಂದು", "ಎರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು", "ಆರು", "ಏಳು", "ಎಂಟು", "ಒಂಬತ್ತು", "ಹತ್ತು", "ಇಪ್ಪತ್ತು", "ಮೂವತ್ತು", "ನಲವತ್ತು", "ಐವತ್ತು", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು", "ನೂರು", "ಸಾವಿರ", "ಲಕ್ಷ")
 _NUMBERISH_AFTER = re.compile(r"^[\s,]*(?:and\s+|మరియు\s+|और\s+|ಮತ್ತು\s+)?(?:\d|" + "|".join(re.escape(w) for w in sorted({*_TE_UNITS, *_EN_UNITS, *_TE_HUNDRED, *_TE_THOUSAND, *_TE_LAKH, *_HI_KN_NUMBER_WORDS, "hundred", "thousand"} - {"a"}, key=len, reverse=True))
                               + r"|half|అర|ఒకటిన్నర|डेढ़|ढाई|आधा|ಅರ್ಧ)", re.IGNORECASE)
-_UNSURE = re.compile(r"crore|కోట|करोड़|ಕೋಟಿ|लाख|ಲಕ್ಷ|\bhalf\b|న్నర|అర\s*లక్ష|डेढ़|ढाई|ಅರ್ಧ", re.IGNORECASE)
+_UNSURE = re.compile(r"crore|కోట్ల|కోటి(?!లి)|करोड़|ಕೋಟಿ|लाख(?!ों)|ಲಕ್ಷ(?!್|ಣ|ಾಂ)", re.IGNORECASE)   # (a half: spoken_amounts.half_is_unclear)
 
 
+# "ఐదున్నర మీటర్లు", "five and a half metres": a half right before a length or a weight is no money (24 Dec 2026)
+_HALF_LENGTH = re.compile(r"(?:\bhalf|[\u0c00-\u0c7f]{0,20}న్నర|डेढ़|ढाई|ಅರ್ಧ)\s+(?:an?\s+)?(?:met(?:re|er)|kg\b|kilo|km\b|inch|మీటర్|కిలో|కేజీ|मीटर|किलो|ಮೀಟರ್|ಕಿಲೋ|ಕೆಜಿ)", re.IGNORECASE)
 # Hindi and Kannada number words 1 to 10 before lakh ("एक लाख रुपये", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ"): written out as digits first, then read like "1 lakh" (only when nothing number-like follows, as for digits)
 _HI_KN_UNITS = {"एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
                 "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5, "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10}
@@ -749,7 +759,7 @@ _HI_KN_LAKH = re.compile(r"(?<![\w\u0900-\u0dff])(" + "|".join(sorted(_HI_KN_UNI
 _BARE_LAKH = re.compile(r"(?<![\w\u0900-\u0dff\d]\s)(?<![\d\u0900-\u0dff])(लाख|ಲಕ್ಷ)(?=\s*(?:रुपय\w*|रु\b|ರೂಪಾಯಿ\w*))")
 
 
-def _with_scales_written_out(text: str) -> tuple[str, bool]:
+def _with_scales_written_out(text: str, *, price_context: bool = False) -> tuple[str, bool]:
     """(the text with sure "<digits> lakh/crore" amounts written out, whether an amount stays unsure)."""
     unsure = False
     text = _HI_KN_LAKH.sub(lambda m: f"{_HI_KN_UNITS[m.group(1)]} {m.group(2)}", text)
@@ -767,11 +777,18 @@ def _with_scales_written_out(text: str) -> tuple[str, bool]:
         return f"{rupees} rupees" if not re.search(r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ರೂ\.?)\s*$", text[: m.start()], re.IGNORECASE) else str(rupees)
 
     out = _SCALE.sub(full, text)
-    return out, unsure or bool(_UNSURE.search(out))   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
+    return out, unsure or bool(_UNSURE.search(out)) or spoken_amounts.half_is_unclear(_HALF_LENGTH.sub(" ", out), price_context=price_context)   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
+
+
+LONGEST_READ = 2000
 
 
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
     """Digits and words together: what the guard checks against the price list. An amount the readers cannot be sure of is UNKNOWN (never a listed amount, so it is blocked)."""
-    text, unsure = _with_scales_written_out(text)
-    found = amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
+    if len(text) > LONGEST_READ:   # a spoken line is about 150 characters: only an owner's notes, or a broken line, is longer. It is read in parts, cut at the end of a sentence
+        return [a for part in spoken_amounts.parts(text, LONGEST_READ) for a in ([UNKNOWN] if part is None else all_amounts_paise(part, price_context=price_context))]
+    thousands, text = spoken_amounts.read(text, price_context=price_context)   # "15 వేలు", "Rs 15K", "पंद्रह हजार": read whole first (24 Dec 2026), so the readers below never see a part of them
+    text, unsure = _with_scales_written_out(text, price_context=price_context)
+    found = thousands + amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
+    found += [a for a in spoken_amounts.joined_paise(text) if a not in found]
     return [*found, UNKNOWN] if unsure else found
