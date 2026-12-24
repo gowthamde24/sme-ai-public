@@ -39,7 +39,7 @@ describe("the extra-lines strings", () => {
     } // Telugu is approved (owner, 26 Nov 2026)
   });
   it("the price is a placeholder, never typed; Telugu says క్రెడిట్స్ and keeps the business words in English", () => {
-    expect(dict["ln.price"].en).toContain("{price}");
+    for (const k of ["ln.price", "ln.row.paused"]) expect(dict[k].en, k).toContain("{price}");
     for (const k of keys) {
       for (const lang of ["en", "te", "hi", "kn"] as const) expect(dict[k][lang], `${k}:${lang}`).not.toMatch(/\d{3}/);
     }

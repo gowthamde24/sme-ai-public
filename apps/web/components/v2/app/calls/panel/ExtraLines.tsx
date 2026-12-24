@@ -14,7 +14,7 @@ import { makeT, type Say, type Words } from "../../words";
  * already bought are open rows (hairlines) with what happens next ("Renews on 12 Dec", "Ends on 12 Dec. Works until then.", "Not paid yet…") and one quiet button: Cancel this line, or Keep this line. Nothing is
  * charged by the screen: the server decides, the screen explains.
  */
-const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", server_full: "ln.err.server_full", lines_coming: "ln.err.lines_coming", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found", not_added: "ln.err.not_added" };
+const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", server_full: "ln.err.server_full", lines_coming: "ln.err.lines_coming", lines_later: "ln.err.lines_later", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found", not_added: "ln.err.not_added" };
 
 /** One press = one key (the server keeps it: the same key twice is the same line). */
 const newKey = (): string => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2, 10)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64).padEnd(8, "0");
@@ -24,19 +24,21 @@ function day(iso: string, locale: string): string {
   return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(d);
 }
 
-function Row({ n, line, locale, t, busy, onCancel, onKeep }: { n: number; line: ExtraLine; locale: string; t: Say; busy: boolean; onCancel: () => void; onKeep: () => void }) {
+function Row({ n, line, price, locale, t, busy, onCancel, onKeep }: { n: number; line: ExtraLine; price: number; locale: string; t: Say; busy: boolean; onCancel: () => void; onKeep: () => void }) {
   const until = day(line.paidUntil, locale);
+  const keeps = line.cancelAtEnd && line.status !== "paused";
   const grace = line.graceUntil ? day(line.graceUntil, locale) : until;
-  const note = line.status === "paused" ? t("ln.row.paused") : line.status === "grace" ? t("ln.row.grace", { date: grace }) : !line.working ? t("ln.row.getting") : line.cancelAtEnd ? t("ln.row.ends", { date: until }) : t("ln.row.renews", { date: until });
+  const note = line.status === "paused" ? t("ln.row.paused", { price }) : line.status === "grace" ? t("ln.row.grace", { date: grace }) : !line.working ? t("ln.row.getting") : line.cancelAtEnd ? t("ln.row.ends", { date: until }) : t("ln.row.renews", { date: until });
   return (
     <li data-line-row={line.id} data-status={line.status} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line py-2.5 first:border-t">
       <span className="min-w-0 text-[15px] text-ink">
         <b className="font-semibold">{t("ln.row.name", { n })}</b>
         <small className="block text-sm text-muted">{note}</small>
       </span>
-      {line.status === "paused" || line.status === "ended" ? null : (
-        <button type="button" disabled={busy} onClick={line.cancelAtEnd ? onKeep : onCancel} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4 disabled:opacity-60">
-          {line.cancelAtEnd ? t("ln.row.keep") : t("ln.row.cancel")}
+      {/* a paused line can be cancelled too: it would start again, and be paid, with the next credits; the server ends it at once (money review, 24 Dec 2026) */}
+      {line.status === "ended" ? null : (
+        <button type="button" disabled={busy} onClick={keeps ? onKeep : onCancel} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4 disabled:opacity-60">
+          {keeps ? t("ln.row.keep") : t("ln.row.cancel")}
         </button>
       )}
     </li>
@@ -100,7 +102,7 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
           <h3 className="m-0 mt-4 text-[15px] font-semibold text-ink">{t("ln.list.title")}</h3>
           <ul role="list" data-part="extra-list" className="m-0 mt-2 list-none p-0">
             {overview.extra.map((line, i) => (
-              <Row key={line.id} n={i + 1} line={line} locale={locale} t={t} busy={busy} onCancel={() => void run(() => actions.cancel(line.id), false)} onKeep={() => void run(() => actions.keep(line.id), false)} />
+              <Row key={line.id} n={i + 1} line={line} price={overview.priceRupees} locale={locale} t={t} busy={busy} onCancel={() => void run(() => actions.cancel(line.id), false)} onKeep={() => void run(() => actions.keep(line.id), false)} />
             ))}
           </ul>
         </>

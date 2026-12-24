@@ -99,7 +99,15 @@ update pricing.extra_lines set ended_at = now() - interval '25 hours' where buy_
 select is(pg_temp.get('b', 'last_not_added'), 'false', 'H7: for one day');
 update pricing.extra_lines set ended_at = now(), cancel_at_period_end = true where buy_key = 'room_b_0009';
 select is(pg_temp.get('b', 'last_not_added'), 'false', 'H8: not when the Owner cancelled it');
-update pricing.extra_lines set cancel_at_period_end = false, started_at = now() - interval '1 minute' where buy_key = 'room_b_0009';
+update pricing.extra_lines set cancel_at_period_end = false, started_at = now() - interval '2 minutes', ended_at = now() - interval '1 minute' where buy_key = 'room_b_0009';
 select is(pg_temp.buy('b', 'room_b_0010') || '/' || pg_temp.get('b', 'last_not_added'), 'checking/false', 'H9: nor after a newer purchase');
+update pricing.extra_lines set started_at = now() - interval '3 days', ended_at = now() - interval '1 minute' where buy_key = 'room_b_0009';
+update pricing.extra_lines set started_at = now() - interval '2 hours' where buy_key = 'room_b_0010';
+select is(pg_temp.get('b', 'last_not_added'), 'true', 'H10: an older line, paused and paid again, got no channel: said, although a newer line exists');
+
+-- I. what our own pool ordered today and this month: the API names a time only when an order is still possible
+select is((pg_temp.sc('hook', 'select public.extra_lines_room(10, 100)::text')::jsonb) - 'sold' - 'max' - 'told', '{"orders_today": 0, "channels_month": 0}'::jsonb, 'I1: nothing ordered');
+insert into ops.channel_buys (bought_at, channels) values (now(), 2), (date_trunc('month', now()) - interval '1 hour', 3);
+select is((pg_temp.sc('hook', 'select public.extra_lines_room(10, 100)::text')::jsonb) - 'sold' - 'max' - 'told', '{"orders_today": 1, "channels_month": 2}'::jsonb, 'I2: today''s order and its two channels; last month''s is not counted');
 select * from finish();
 rollback;

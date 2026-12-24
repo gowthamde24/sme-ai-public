@@ -6,9 +6,11 @@
 --   public.extra_line_buy: before anything is charged it takes ONE lock for all shops, counts the extra lines sold to all shops and refuses with SM959 (server_full) when one more
 --     would pass sold_max. Two shops buying in the same second: the second waits for the first and then counts its line. Only this function takes that lock, always after the shop's
 --     own lock, so the two can't wait for each other. The included lines are NOT counted; a paused line is (it comes back by itself when it is paid). A renewal is never refused.
---   public.extra_lines_room(max, warn, refused): the API's server account (the billing account) or the worker: stores the number, gives the count, and tells the team once
+--   public.extra_lines_room(max, warn, refused): the API's server account (the billing account) or the worker: stores the number, gives the count (and how many
+--     channels our own pool ordered today and this month, so a refused press names a time only when an order is still possible), and tells the team once
 --     (admin.alerts, kind extra_channel; counts only, no shop) when `warn` lines are sold or a purchase was refused for want of room.
---   public.extra_lines_get: last_not_added = the shop's newest purchase of the last day got no channel and was refunded (not a cancel by the Owner): the screen says the money came back.
+--   public.extra_lines_get: last_not_added = in the last day a line of the shop got no channel and was refunded (not a cancel by the Owner), and nothing was bought since: the screen says the money came
+--     back. Also a paused line that was paid again, and one of two lines bought together.
 -- Way back: patch public.extra_lines_get back (remove 'last_not_added'); patch public.extra_line_buy back (remove the 998811 block); drop function public.extra_lines_room(integer, integer, boolean); drop function app.extra_lines_sold();
 -- alter table ops.line_settings drop column sold_max, alter column default_cap set default 20; update ops.line_settings set default_cap = 20 where only_row.
 
@@ -44,8 +46,8 @@ declare
   v_def text := pg_get_functiondef('public.extra_lines_get(uuid)'::regprocedure);
   v_old constant text := $q$'numbers', v_numbers, $q$;
   v_new constant text := $q$'numbers', v_numbers,
-    'last_not_added', coalesce((select x.status = 'ended' and x.channel_state = 'failed' and not x.cancel_at_period_end and x.ended_at > now() - interval '1 day'   -- 998811
-                                  from pricing.extra_lines x where x.tenant_id = p_tenant_id order by x.started_at desc, x.id desc limit 1), false), $q$;
+    'last_not_added', exists (select 1 from pricing.extra_lines x where x.tenant_id = p_tenant_id and x.status = 'ended' and x.channel_state = 'failed' and not x.cancel_at_period_end   -- 998811
+                                 and x.ended_at > now() - interval '1 day' and not exists (select 1 from pricing.extra_lines y where y.tenant_id = p_tenant_id and y.started_at > x.ended_at)), $q$;
 begin
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998811' in v_def) > 0 then
     raise exception 'extra lines room: extra_lines_get is not the function this migration expects';
@@ -79,7 +81,9 @@ begin
     on conflict (key) do nothing;
     get diagnostics v_told = row_count;
   end if;
-  return jsonb_build_object('sold', v_sold, 'max', p_max, 'told', v_told > 0);
+  return jsonb_build_object('sold', v_sold, 'max', p_max, 'told', v_told > 0,
+    'orders_today', (select count(*) from ops.channel_buys b where b.bought_at >= date_trunc('day', now())),   -- as scheduler_channel_buy_stats counts them (998370)
+    'channels_month', (select coalesce(sum(b.channels), 0) from ops.channel_buys b where b.bought_at >= date_trunc('month', now())));
 end $$;
 comment on function public.extra_lines_room(integer, integer, boolean) is 'The API''s server account or the worker: keeps the most extra lines that may be sold, gives how many are sold, tells the team once when many are sold or one was refused (counts only).';
 revoke all on function public.extra_lines_room(integer, integer, boolean) from public, anon, service_role;

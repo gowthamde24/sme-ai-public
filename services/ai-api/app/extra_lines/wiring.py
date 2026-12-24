@@ -14,7 +14,12 @@ from typing import Any
 
 from app.config import Settings
 from app.extra_lines.channel import ChannelProvider, FakeChannels, VoicelinkChannels
-from app.extra_lines.service import ExtraLinesService, LineRoom, PostgrestLinesRepository
+from app.extra_lines.service import (
+    ExtraLinesService,
+    LineRoom,
+    PoolOrders,
+    PostgrestLinesRepository,
+)
 from app.telephony.voicelink_api import VoicelinkApi
 
 log = logging.getLogger("app.extra_lines.wiring")
@@ -27,6 +32,13 @@ class ChannelSetupError(RuntimeError):
 def line_room(settings: Settings) -> LineRoom:
     """The phone server's calls at once for all businesses, minus the reserve kept for the included lines."""
     return LineRoom(most=max(0, max(1, int(settings.telephony_max_concurrent)) - settings.extra_lines_reserve), warn_at=settings.extra_lines_warn_at)
+
+
+def pool_orders(settings: Settings) -> PoolOrders:
+    """What the worker may still order for our pool. Its settings must be the same in the API (VOICELINK_CHANNEL_SUPPLY, _BUY, _MIN_FREE, _BUYS_PER_DAY, _MONTHLY_MAX); without them no time is promised."""
+    if not (settings.voicelink_channel_supply and settings.voicelink_channel_buy and settings.voicelink_channel_min_free > 0):
+        return PoolOrders()
+    return PoolOrders(per_day=settings.voicelink_channel_buys_per_day, channels_a_month=settings.voicelink_channel_monthly_max)
 
 
 def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, phone: Any = None, alert: Callable[[str], None] | None = None,
@@ -52,7 +64,7 @@ def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business
         channels = FakeChannels(store=repo)   # staging: lines are settled as if VoiceLink showed them
     limits = getattr(store, "workspace_lines", None)
     return ExtraLinesService(repo, channels, alert=told, forget=limits.forget if limits is not None else None, is_production=production,
-                             room=line_room(settings), mail=getattr(getattr(phone, "capacity", None), "notice", None))
+                             room=line_room(settings), mail=getattr(getattr(phone, "capacity", None), "notice", None), orders=pool_orders(settings))
 
 
 def build_extra_lines_pass(settings: Settings, rest_url: str, anon_key: str) -> Callable[[str], int] | None:

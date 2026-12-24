@@ -28,7 +28,7 @@ log = logging.getLogger("app.extra_lines")
 
 
 class LinesBlocked(RepositoryError):
-    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, server_full, lines_coming, not_found, unavailable, not_added."""
+    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, server_full, lines_coming, lines_later, not_found, unavailable, not_added."""
 
     reason = "unavailable"
 
@@ -68,6 +68,19 @@ class LineRoom:
 
     most: int
     warn_at: int
+
+
+@dataclass(frozen=True)
+class PoolOrders:
+    """How many orders a day and channels a month the worker may buy for our own pool (0 = none: the pool is not filled by itself)."""
+
+    per_day: int = 0
+    channels_a_month: int = 0
+
+    def still_possible(self, said: dict[str, Any]) -> bool:
+        """`said`: the counts the database gave (extra_lines_room). An unknown count is not possible: a time is promised only when an order can really come."""
+        today, month = said.get("orders_today"), said.get("channels_month")
+        return isinstance(today, int) and isinstance(month, int) and today < self.per_day and month < self.channels_a_month
 
 
 class LinesRepository(Protocol):
@@ -156,9 +169,11 @@ class PostgrestLinesRepository:
 
 class ExtraLinesService:
     def __init__(self, repo: LinesRepository, channels: ChannelProvider, *, alert: Callable[[str], None] | None = None, forget: Callable[[uuid.UUID], None] | None = None,
-                 is_production: bool = False, room: LineRoom | None = None, mail: Callable[[str, str], None] | None = None) -> None:
+                 is_production: bool = False, room: LineRoom | None = None, mail: Callable[[str, str], None] | None = None,
+                 orders: PoolOrders | None = None) -> None:
         self._repo, self._channels, self._alert, self._forget = repo, channels, alert, forget   # forget: the call gate's memory of the workspace's lines (a change applies at once on this instance)
         self._room, self._mail = room, mail   # mail: an e-mail to us (subject, text) when many lines are sold or one was refused for want of room
+        self._orders = orders or PoolOrders()   # the pool's own limits: whether "about 15 minutes" can be true
         self._tell_by_hand = is_production and not channels.live   # never in production (wiring refuses to start), kept as a second fence
 
     def overview(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -176,7 +191,7 @@ class ExtraLinesService:
             self._channels.precheck(tenant_id=tenant_id, token=token)   # read only; a clear "not possible" charges nothing
         except ChannelRefused as refused:
             log.info("extra_line not_possible reason=%s", refused.reason)
-            raise LinesBlocked("lines_coming" if refused.reason == "no_free_channel" else "unavailable") from None   # only an empty pool: it is filled again in its next 15-minute slot
+            raise LinesBlocked(self._pool_word(token) if refused.reason == "no_free_channel" else "unavailable") from None
         if self._room is not None:
             try:
                 self._room_said(token, self._room)   # the number the database decides with, before every purchase; unwritten = nothing is sold
@@ -221,21 +236,33 @@ class ExtraLinesService:
         if self._forget is not None:
             self._forget(tenant_id)
 
-    def _room_said(self, token: str, room: LineRoom, refused: bool = False) -> None:
+    def _pool_word(self, token: str) -> str:
+        """Our pool is empty. `lines_coming` (about 15 minutes: its next slot) only while the worker may still order today and this month, else `lines_later` (no time is named)."""
+        if self._room is None:
+            return "lines_later"
+        try:
+            said = self._room_said(token, self._room)
+        except Exception as exc:  # noqa: BLE001 - nothing was charged; without the counts no time is promised
+            log.warning("extra_line orders_unknown %s", exc.__class__.__name__)
+            return "lines_later"
+        return "lines_coming" if self._orders.still_possible(said) else "lines_later"
+
+    def _room_said(self, token: str, room: LineRoom, refused: bool = False) -> dict[str, Any]:
         """Keeps the number true and hears how many are sold. The database keeps one open alert of each kind (many sold; one refused for want of room); the e-mail goes with a new one. Counts only, never a shop."""
-        got = self._repo.room(token, room, refused)   # type: ignore[attr-defined]
+        got: dict[str, Any] = self._repo.room(token, room, refused)   # type: ignore[attr-defined]
         if got.get("told") is not True:
-            return
+            return got
         sold = int(got.get("sold") or 0)
         log.warning("extra_lines sold=%d most=%d refused=%s", sold, room.most, refused)
         if self._mail is None:
-            return
+            return got
         try:
             self._mail("An extra line could not be sold: no room" if refused else f"{sold} extra lines are sold",
                        f"{sold} extra lines are sold to all businesses together; the most is {room.most}. " + ("A purchase was refused and nothing was charged. " if refused else "")
                        + "More room needs a higher TELEPHONY_MAX_CONCURRENT (and a server that carries it).")
         except Exception as exc:  # noqa: BLE001 - a failed message never stops a purchase; the staff alert is there
             log.warning("extra_lines mail_failed %s", exc.__class__.__name__)
+        return got
 
     def _room_after(self, token: str, refused: bool) -> None:
         if self._room is not None:

@@ -10,7 +10,7 @@ export type ExtraLines = { enabled: boolean; priceRupees: number; cap: number; n
 
 /** Why a line could not be added or changed: closed words (`409 lines_unavailable`). */
 /** `not_added` (C1 #1736): the line of THIS press failed and was refunded; the next press is a fresh purchase (a new key). */
-export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "server_full", "lines_coming", "not_found", "unavailable", "not_added"] as const;
+export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "server_full", "lines_coming", "lines_later", "not_found", "unavailable", "not_added"] as const;
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "unavailable" | "down"; reason?: RefusalReason };
 export type LineResult = { ok: true } | Refusal;

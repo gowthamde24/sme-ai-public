@@ -28,6 +28,7 @@ WORDS = {
     "not_enough_credits": "There are not enough credits for a line. Add credits first.",
     "server_full": "We can't add a line right now. Write to us and we'll make room for you.",
     "lines_coming": "We're getting more lines ready. Please try again in about 15 minutes. You were not charged.",
+    "lines_later": "We're getting more lines ready. Please try again later. You were not charged.",
     "not_found": "We could not find that line.",
     "unavailable": "Not possible right now. You were not charged. Please try again later.",
     "not_added": "That line could not be added. Its money went back to your credits.",
