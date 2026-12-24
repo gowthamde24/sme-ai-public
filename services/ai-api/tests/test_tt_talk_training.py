@@ -265,7 +265,7 @@ def test_practice_end_to_end_gets_the_calls_facts_and_its_amount_guard() -> None
     client, _ = make_client(talk_training=repo, packs=FakePacks(), browser_voice=voice)
     turns = [{"who": "customer", "text": "How much is the Kanchi silk saree, and when are you open?"}]
     out = client.post(f"{URL}/practice", json={"language": "en", "turns": turns}, headers=auth("a_owner"))
-    assert out.status_code == 200 and out.json()["reply"] == "We are open Monday to Saturday from 9 in the morning to 7 in the evening. We are closed on Sunday. The Kanchi silk saree is Rs 12,500.", "the code answers the hours, the model the price"
+    assert out.status_code == 200 and out.json()["reply"] == "The Kanchi silk saree is Rs 12,500.", "a price in the question: the model answers all of it"
     assert repo.pack_reads == [str(TENANT_A.id)], "read for the signed-in owner's own workspace"
     system = voice.systems[0]
     assert "Parking is behind the shop." in system and "We are open Monday to Saturday from 9 in the morning to 7 in the evening." in system and "Rs 12,500" in system, "the prompt holds the same facts a call has"
@@ -273,7 +273,13 @@ def test_practice_end_to_end_gets_the_calls_facts_and_its_amount_guard() -> None
     voice2 = FakeVoice(["That one is Rs 9,999."])
     client2, _ = make_client(talk_training=_RepoWithPack(PACK), packs=FakePacks(), browser_voice=voice2)
     blocked = client2.post(f"{URL}/practice", json={"language": "en", "turns": turns}, headers=auth("a_admin")).json()["reply"]
-    assert "9,999" not in blocked and blocked.startswith("We are open Monday to Saturday from 9"), "an amount that is not in the price list is never typed back, as a call never says it"
+    assert "9,999" not in blocked and blocked, "an amount that is not in the price list is never typed back, as a call never says it"
+
+    hours = "We are open Monday to Saturday from 9 in the morning to 7 in the evening. We are closed on Sunday."
+    for question, model in ((turns[0]["text"], "The Kanchi silk saree is Rs 12,500. We are open from 10 to 9 every day."), ("When are you open?", "We are open from 10 to 9 every day.")):
+        client3, _ = make_client(talk_training=_RepoWithPack(PACK), packs=FakePacks(), browser_voice=FakeVoice([model]))
+        reply = client3.post(f"{URL}/practice", json={"language": "en", "turns": [{"who": "customer", "text": question}]}, headers=auth("a_owner")).json()["reply"]
+        assert hours in reply and "10 to 9" not in reply, "wrong hours of the model are put right; a question about the hours alone is answered by the code"
 
 
 def test_practice_without_a_readable_pack_answers_as_before() -> None:

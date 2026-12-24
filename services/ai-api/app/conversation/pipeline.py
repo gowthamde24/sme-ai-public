@@ -574,6 +574,7 @@ class Conversation:
                 if tm.first_token_at is None:
                     tm.first_token_at = self.clock()
                 if not parts and delta.strip() and callable(ready := getattr(self.tts, "ready_answer", None)) and isinstance(ours := ready(self.session.language), str) and ours:
+                    self._changed_by_voice = True   # the history, the transcript and the summary keep the spoken clauses, this one first
                     buf.already_started()   # 24 Dec 2026: a clear question about the opening hours is answered by code, as soon as the model begins; its own words about them are left out by the voice guard
                     await queue.put(ours)
                 parts.append(delta)

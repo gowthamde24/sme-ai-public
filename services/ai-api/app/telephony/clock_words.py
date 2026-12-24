@@ -140,6 +140,7 @@ class Time:
     role: str           # "from", "to" or "at"
     half: str = ""      # "am", "pm" or "night" when the part of the day was said
     clear: bool = True  # said as a clock time (a clock word, a part of the day, 10:30, half past ..), not only a number or "పదిన్నర" beside "from" or "until"
+    compact: bool = False   # "1030", "0900": figures without a mark, a time only in a sentence about opening or closing
 
     def on_the_day(self) -> tuple[int, ...]:
         """The minutes of the day it may mean: one when the part of the day was said, else both."""
@@ -193,16 +194,19 @@ _PART = {
 _FROM = {"te": re.compile(rf"\s*(?:నుంచి|నుండి|నించి|నుంచే|నుండే){_LET}*"), "hi": re.compile(rf"\s*से{_E}"), "kn": re.compile(rf"\s*(?:ಯಿಂದ|ರಿಂದ|ದಿಂದ|ನಿಂದ|ಇಂದ|ಿಂದ){_E}")}
 _TO = {"te": re.compile(rf"\s*(?:వరకు|వరకూ|దాకా){_LET}*"), "hi": re.compile(rf"\s*तक{_E}"), "kn": re.compile(r"\s*[ರಯದ]?\s*(?:ವರೆಗ|ವರೆಗೆ|ತನಕ)")}
 _READ = {
-    "te": re.compile(rf"{_B}(?:(?P<part>{_PART['te']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?|(?P<half>{_alt(_TE_HALVES)})|(?P<h>{_alt(_TE_H)}|{_DIGITS})(?!\d)(?:\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?)(?!లు|[\u0C3E-\u0C56]))?(?:\s*(?P<m>{_alt(_TE_M)}|[0-5]?\d)(?!{_LET}*ున్నర)(?:\s*(?P<mw>నిమిష(?:ాల(?:కు|కి|కే)?|ం)?))?)?)(?P<suf>కు|కి|కే|ికి)?"),
+    "te": re.compile(rf"{_B}(?:(?P<part>{_PART['te']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?|(?P<half>{_alt(_TE_HALVES)})|(?P<h>{_alt(_TE_H)}|{_DIGITS})(?!\d)(?:\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?)(?!లు|[\u0C3E-\u0C56]))?(?:\s*(?P<m>{_alt(_TE_M)}|[0-5]?\d)(?!{_LET}*ున్నర)(?:\s*(?P<mw>నిమిష(?:ాల(?:కు|కి|కే)?|ం)?))?)?)(?P<suf>కు|కి|కే|ికి|\s*(?:అవ్వగానే|అవగానే|కాగానే|అయ్యాక|అయ్యే|అయ్యేవరకు)|య్యే|య్యాక|వ్వగానే)?"),
     "kn": re.compile(rf"{_B}(?:(?P<part>{_PART['kn']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?|(?P<half>{_alt(_KN_PARTS)})(?:\s*ಗಂಟೆ(?!ಗಳು)(?:ಗೆ)?)?|(?P<h>{_alt(_KN_H)}|{_DIGITS})(?!\d)(?:\s*(?P<clock>ಗಂಟೆ(?!ಗಳು)(?:ಗೆ)?))?(?:\s*(?P<m>{_alt(_KN_M)}|[0-5]?\d)(?:\s*(?P<mw>ನಿಮಿಷ(?:ಕ್ಕೆ)?))?)?)(?P<suf>ಕ್ಕೆ)?"),
     "hi": re.compile(rf"{_B}(?:(?P<part>{_PART['hi']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?(?:\s*बजे)?|(?P<q>{nfc('साढ़े')}|साढे|सवा|पौने)\s+(?P<qh>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*बजे)?|(?P<half>{nfc('डेढ़')}|डेढ|ढाई)(?:\s*बजे)?|(?P<h>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*(?P<clock>बजकर\s+(?P<m>{_alt(_HI_M)}|[0-5]?\d)\s*मिनट|बजे))?)"),
-    "en": re.compile(rf"{_B}(?:{_HM}(?P<ap>{_AMPM})?|(?P<noon>noon|midnight|midday)|(?P<rel>half past|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)}|{_DIGITS})|(?P<h>{_alt(_EN_H)}|{_DIGITS})(?!\d)(?:\s+(?P<m>{_alt(_EN_M)}))?(?P<ap2>{_AMPM})?)(?![%\d]){_E}(?:\s*(?P<part>{_PART['en']}))?", re.IGNORECASE),
+    "en": re.compile(rf"{_B}(?:{_HM}(?P<ap>{_AMPM})?|(?P<noon>noon|midnight|midday)|(?P<rel>half past|half|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)}|{_DIGITS})|(?P<h>{_alt(_EN_H)}|{_DIGITS})(?!\d)(?:\s+(?P<m>{_alt(_EN_M)}))?(?P<ap2>{_AMPM})?)(?![%\d]){_E}(?:\s*(?P<part>{_PART['en']}))?", re.IGNORECASE),
 }
-_EN_FROM, _EN_TO, _EN_AT = re.compile(r"\b(?:from|between|since)\s+(?:(?:morning|evening|night)\s+)?$", re.IGNORECASE), re.compile(r"(?:\b(?:to|till|until|til|and|through)\s+(?:(?:morning|evening|night)\s+)?|[-–]\s*)$", re.IGNORECASE), re.compile(r"\b(?:at|by|around)\s+$", re.IGNORECASE)
+_EN_FROM, _EN_TO, _EN_AT = re.compile(r"\b(?:from|between|since)\s+(?:(?:morning|evening|night)\s+)?$", re.IGNORECASE), re.compile(r"(?:\b(?:to|till|until|til|and|through)\s+(?:(?:morning|evening|night)\s+)?|[-–]\s*)$", re.IGNORECASE), re.compile(r"\b(?:at|by|around|after|before)\s+$", re.IGNORECASE)
 _EN_FOR, _EN_A_DAY = re.compile(r"\bfor\s+$", re.IGNORECASE), re.compile(r"\s*(?:today|tonight|tomorrow|on\b|sharp)", re.IGNORECASE)   # "your visit for 9 tomorrow"
+_TO_SAID = r"(?:టు|టూ|टु|टू|ಟು|ಟೂ)"   # "టెన్ టు నైన్", "दस टू नौ"
+_THEN_TO_SAID, _TO_SAID_BEFORE = re.compile(rf"\s+{_TO_SAID}\s+(?=\S)"), re.compile(rf"(?P<n>\S+)\s+{_TO_SAID}\s+$")
+_COMPACT = re.compile(r"(?:(?<=\bat\s)|(?<=\bby\s)|(?<=\bto\s)|(?<=\bfrom\s)|(?<=\btill\s)|(?<=\buntil\s)|(?<=\d[-–])|(?<=\d\s[-–]\s))(?P<h>[01]?\d|2[0-3])(?P<m>[0-5]\d)\b(?!\s*(?:rs|rupees|/)|[.,]\d)|\b(?P<h2>[01]?\d|2[0-3])(?P<m2>[0-5]\d)(?=\s*(?:to|till|until|[-–])\s*\d{3,4}\b)", re.IGNORECASE)
 _CLOCK_WORD = re.compile(r"గంట(?!లు)|बजे|ಗಂಟೆ(?!ಗಳು)|o'?\s?clock", re.IGNORECASE)
 _EN_THEN_TO = re.compile(rf"(?:{_AMPM}|\s*{_PART['en']})?\s*(?:(?:to|till|until)\b|[-–])\s*(?=\w)", re.IGNORECASE)
-_EN_BARE_ENDS = re.compile(r"\s*(?:$|[^\w\s]|(?:and|or|to|till|until|on|in|every|from|today|tonight|tomorrow|sharp|during|daily|we|as)\b|[\u0900-\u0DFF])", re.IGNORECASE)
+_EN_BARE_ENDS = re.compile(r"\s*(?:$|[^\w\s]|(?:and|or|to|till|until|on|in|every|from|today|tonight|tomorrow|sharp|during|daily|we|as|will|are|is|do|can|if|please)\b|[\u0900-\u0DFF])", re.IGNORECASE)
 _NOT_A_TIME = re.compile(r"\s*(?:%|percent|hours?\b|days?\b|years?\b|weeks?\b|months?\b|minutes?\b|kms?\b|rupees\b|rs\b|items?\b|pieces?\b|గంటలు|రోజు|సంవత్సర|నెల|వారా|నిమిషాలు|రూపాయ|మంది|వేల|వెయ్యి|వంద|లక్ష|కోట్ల|కోటి|घंट|दिन|साल|महीन|हफ्त|मिनट|रुप|रूप|हज|सौ|लाख|करोड़|ಗಂಟೆಗಳು|ದಿನ|ವರ್ಷ|ತಿಂಗಳ|ವಾರ|ನಿಮಿಷಗಳು|ರೂಪಾಯಿ|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ|ಕೋಟಿ|thousand|hundred|lakh|lac\b|crore|k\b|met(?:er|re)|feet|cm\b)", re.IGNORECASE)
 
 
@@ -219,7 +223,7 @@ def _value(found: re.Match[str], language: str) -> int | None:
         return int(word) if word.isdecimal() else table[word.casefold() if language == "en" else word]
 
     if g.get("rel"):
-        return n(g["rh"], hours) * 60 + {"half past": 30, "quarter past": 15, "quarter to": -15}[g["rel"].casefold()]
+        return n(g["rh"], hours) * 60 + {"half past": 30, "half": 30, "quarter past": 15, "quarter to": -15}[g["rel"].casefold()]
     if g.get("q"):
         return n(g["qh"], hours) * 60 + {"सवा": 15, "पौने": -15}.get(g["q"], 30)
     if g.get("half"):
@@ -254,6 +258,11 @@ def _role(text: str, start: int, end: int, language: str) -> tuple[str, bool]:
             if _TO[side].match(text, end):
                 return "to", True
     before = text[:start]
+    numbers = {**_TE_H, **_KN_H, **_HI_H}
+    if (then := _THEN_TO_SAID.match(text, end)) and re.split(r"[\s.,!?।]", text[then.end():], maxsplit=1)[0] in numbers:
+        return "from", True
+    if (first := _TO_SAID_BEFORE.search(before)) and first["n"] in numbers:
+        return "to", True
     if _EN_FROM.search(before):
         return "from", True
     if _EN_TO.search(before):
@@ -290,9 +299,23 @@ def read(text: str) -> list[Time]:
                 continue   # 2.5 is a number
             taken.append((start, end))
             out.append(Time(start, end, minute % 720, role, _half(text[start:end], minute), bool(after) or any(g.get(k) for k in ("part", "ap", "ap2", "clock", "dh", "noon", "rel")) or bool(_CLOCK_WORD.search(found.group(0)) or _CLOCK_WORD.match(text[end:].lstrip()))))
+    if _OPEN_OR_CLOSE.search(text) and not _MONEY.search(text):   # "opens at 1030 and closes at 2100"
+        for m in _COMPACT.finditer(text):
+            if not any(m.start() < b and a < m.end() for a, b in taken):
+                minute = int(m["h"] or m["h2"]) * 60 + int(m["m"] or m["m2"])
+                out.append(Time(m.start(), m.end(), minute % 720, _role(text, m.start(), m.end(), "en")[0], "pm" if minute >= 780 else "am" if (m["h"] or m["h2"]).startswith("0") else "", compact=True))
+    out = [t for t in out if t.clear or t.role != "from" or not _counts_on(text, t, out)]
     return sorted(out, key=lambda t: t.start)
 
 
+def _counts_on(text: str, t: Time, out: list[Time]) -> bool:
+    """"9 to 10 colours", "తొమ్మిది నుంచి పది రంగులు": the second number belongs to a thing, so the first is no time either."""
+    m = _SECOND.match(text, t.end)
+    return m is not None and not _NO_THING.match(text, m.end()) and not any(x.start < m.end() and m.start("n") < x.end for x in out)
+
+
+_SECOND = re.compile(rf"\s*(?:to|till|until|[-–]|నుంచి|నుండి|से|ಯಿಂದ|ರಿಂದ|ದಿಂದ|ನಿಂದ|ಿಂದ)\s*(?P<n>{_alt({**_EN_H, **_TE_H, **_KN_H, **_HI_H})}|{_DIGITS}){_E}(?=\s+{_LET})", re.IGNORECASE)
+_NO_THING = re.compile(r"\s+(?:works?|is|are|would|suits?|only|fine|ok|okay|good|and|or|sir|madam|time|మంచి|టైమ్|టైం|మధ్య|లోపు|అండీ|మాత్రమే|ఉంట|अच्छा|ठीक|समय|टाइम|जी|के|तक|ಒಳ್ಳೆ|ಸಮಯ|ಟೈಮ್|ರೀ|ಇರ್ತ|ಇರುತ್ತ)|\s+(?:open|clos|తెరి|తెరు|మూస|ఓపెన్|క్లోజ్|खुल|खोल|बंद|ओपन|ತೆರೆ|ತೆಗೆ|ಮುಚ್ಚ|ಓಪನ್|రండి|రావ|వస్త|आइ|आना|आ\b|ಬನ್ನಿ|ಬರ)", re.IGNORECASE)   # "from 10 to 12 is a good time"
 _MONEY = re.compile(r"₹|\brs\b|\binr\b|rupee|price|\bcost|thousand|hundred|lakh|\blacs?\b|crore|\d\s*k\b|రూపా|రూ\b|ధర|రేటు|వేల|వెయ్యి|వంద|లక్ష|కోట్ల|కోటి|रुप|रूप|रु\b|दाम|कीमत|हज|सौ|लाख|करोड़|ರೂಪಾ|ರೂ\b|ಬೆಲೆ|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ|ಕೋಟಿ", re.IGNORECASE)
 
 
@@ -318,6 +341,8 @@ def without_times(text: str, *, price_asked: bool = False, time_asked: bool = Fa
     about_hours = not price_asked and bool(_OPEN_OR_CLOSE.search(plain))
     about_time = time_asked or about_hours or bool(_COMES_OR_CALLS.search(plain))
     for t in reversed(read(plain)):
+        if t.compact:
+            continue   # "at 1500" may be a price
         if t.clear and not about_time and _HALF_WORD.search(plain[t.start:t.end]) and not _CLOCK_WORD.search(plain[t.start:t.end] + plain[t.end:][:6]):
             continue   # "रात को डेढ़ में दे देंगे", "రాత్రి పదిన్నర అండీ": a part of the day alone does not make half a number a time
         if t.clear or (about_hours and t.role != "at"):
@@ -355,24 +380,52 @@ _MONTH_WORDS = (
 _MONTH = {nfc(w): i + 1 for i, words in enumerate(_MONTH_WORDS) for w in words}
 _DAY_NUMBER = {str(n): n for n in range(1, 32)} | {number(n, language): n for language in LANGUAGES for n in range(1, 32)} | {number(n, "en").replace(" ", "-"): n for n in range(21, 32)}
 _NTH = r"(?:st|nd|rd|th|వ|వ|वीं|ನೇ|ನೆಯ)?"
+_OF_A_MONTH = r"(?:తేదీ|తారీఖు|तारीख|ತಾರೀಖು|ತಾರೀಕು|ತಾರೀಖ|ದಿನಾಂಕ|డేట్|डेट|ಡೇಟ್)"
+_NO_DATE_AFTER = r"(?!\s*(?:cross|floor|main|street|block|phase|road|lane|sector|class|standard|anniversary|birthday|month|time|year|one|piece|person|to\b|-))"   # "the 9th cross"
+_EN_NTH = {w: i + 1 for i, w in enumerate(("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"))} | {"thirtieth": 30}
+_EN_NTH |= {f"{ten}{gap}{w}": base + n for ten, base in (("twenty", 20), ("thirty", 30)) for gap in (" ", "-") for w, n in list(_EN_NTH.items())[:9] if base + n < 32}
+_TE_NTH = {f"{w[:-1]}ో": n for n in range(2, 32) if (w := number(n, "te"))[-1] in "ుి"} | {f"{number(n, 'te')}వ": n for n in range(2, 32)} | {"ఒకటో": 1, "ఇరవయ్యో": 20, "ముప్పయ్యో": 30, "ముప్పైయో": 30, "ఇరవైయో": 20}
+_KN_NTH = {f"{w[:-1]}ನೇ": n for n in range(1, 32) if (w := number(n, "kn"))} | {f"{w[:-1]}ನೆಯ": n for n in range(1, 32) if (w := number(n, "kn"))}
+_TE_ON = {f"{number(n, 'te')}న": n for n in range(1, 32)}   # ఇరవై ఐదున: "on the 25th"
+_HI_DAY = {w: n for w, n in {number(n, "hi"): n for n in range(3, 32)}.items()}   # ("एक को", "दो को": to one, to two)
+_LATE_DAY = {number(n, language): n for language in ("te", "kn") for n in range(13, 32)}
+# a day of the month without its month: "on the 25th", "25న", "ఐదో తారీఖు", "ಇಪ್ಪತ್ತೈದನೇ ತಾರೀಖು", "पच्चीस को"; "25కి" only above twelve (it may be an hour)
+_DAY_ONLY = re.compile(rf"{_B}(?:(?P<a>0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th){_E}{_NO_DATE_AFTER}|the\s+(?P<b>{_alt(_EN_NTH)}){_E}{_NO_DATE_AFTER}(?=\s*(?:$|[^\w\s]|(?:of|is|are|also|too|and|we|you|will|it|at|from|in|morning|evening)\b))"
+                       rf"|(?P<c>{_alt(_TE_NTH)}|{_alt(_KN_NTH)})\s*{_OF_A_MONTH}{_LET}*|(?P<d>[1-9]|[12]\d|3[01])\s*(?:వ|ో|ನೇ|ನೆಯ)\s*{_OF_A_MONTH}{_LET}*|(?P<e>{_alt(_TE_ON)}){_E}|(?P<f>[1-9]|[12]\d|3[01])న{_E}"
+                       rf"|(?P<g>{_alt(_HI_DAY)}|[1-9]|[12]\d|3[01])\s+को{_E}|(?P<i>1[3-9]|2\d|3[01]|{_alt(_LATE_DAY)})\s*(?:కి|కు|ಕ್ಕೆ){_E}|(?<=\bon )(?P<j>1[3-9]|2\d|3[01])(?=\s*(?:$|[?!.,]|is\b|also\b|we\b|you\b)))", re.IGNORECASE)
+_DAYS_ONLY = {**{w: n for w, n in _EN_NTH.items()}, **_TE_NTH, **_KN_NTH, **_TE_ON, **_HI_DAY, **_LATE_DAY}
+# the holidays that have the same date every year; every other festival moves, and its date is not known here
+_FIXED = tuple((month, day, re.compile(rf"{_B}(?<!telugu )(?<!hindu )(?<!before )(?<!after )(?<!తెలుగు )(?:{nfc(words)})(?!{_LET}*\s*(?:eve|week|season|sale|offer|collection|shopping|discount|ఈవ్|ముందు|తర్వాత|ఆఫర్|కలెక్షన్|सेल|ऑफर|के बाद|से पहले|ಮೊದಲು|ಮುಂಚೆ|ನಂತರ|ಆಫರ್))(?:\s+(?:day|డే|डे|ಡೇ)(?!{_LET}))?{_LET}*", re.IGNORECASE)) for month, day, words in (
+    (12, 25, r"christmas|x-?mas|క్రిస్\u200c?మస్|క్రిస్టమస్|क्रिसमस|ಕ್ರಿಸ್\u200c?ಮಸ್"), (1, 1, r"new year(?:['’]?s)?|న్యూ ఇయర్|కొత్త సంవత్సరం|नया साल|नए साल|न्यू ईयर|ನ್ಯೂ ಇಯರ್|ಹೊಸ ವರ್ಷ"),
+    (1, 26, r"republic day|రిపబ్లిక్ డే|గణతంత్ర దినోత్సవం|गणतंत्र दिवस|रिपब्लिक डे|ಗಣರಾಜ್ಯೋತ್ಸವ|ರಿಪಬ್ಲಿಕ್ ಡೇ"), (8, 15, r"independence day|ఇండిపెండెన్స్ డే|స్వాతంత్ర్య దినోత్సవం|స్వాతంత్ర దినోత్సవం|स्वतंत्रता दिवस|इंडिपेंडेंस डे|ಸ್ವಾತಂತ್ರ್ಯ ದಿನ|ಇಂಡಿಪೆಂಡೆನ್ಸ್ ಡೇ"),
+    (10, 2, r"gandhi jayanti|గాంధీ జయంతి|गांधी जयंती|गाँधी जयंती|ಗಾಂಧಿ ಜಯಂತಿ")))
 _DATE = re.compile(rf"{_B}(?:(?P<d1>{_alt(_DAY_NUMBER)}){_NTH}\s+(?:of\s+|తేదీ\s+|तारीख\s+)?(?P<m1>{_alt(_MONTH)})|(?P<m2>{_alt(_MONTH)})\s+(?P<d2>{_alt(_DAY_NUMBER)}){_NTH}|(?P<d3>{_alt(_DAY_NUMBER)}){_NTH}\s*(?:తేదీ|తారీఖు|तारीख|ತಾರೀಖು|ತಾರೀಕು|ತಾರೀಖ)){_LET}*", re.IGNORECASE)
 
 
+def _next(today: date, day: int, month: int | None) -> date | None:
+    for ahead in range(13):
+        y, mth = divmod(today.month - 1 + ahead, 12)
+        if month not in (None, mth + 1):
+            continue
+        try:
+            found = date(today.year + y, mth + 1, day)
+        except ValueError:
+            continue
+        if found >= today:
+            return found
+    return None
+
+
 def dates(text: str, today: date) -> list[tuple[int, int, date]]:
-    """Every calendar date a sentence names ("25 December", "డిసెంబర్ ఇరవై ఐదు", "25 तारीख"), as the next one of it from today; positions are those of nfc(text)."""
-    out = []
-    for m in _DATE.finditer(plain(text)):
-        day = _DAY_NUMBER[(m["d1"] or m["d2"] or m["d3"]).casefold()]
-        month = _MONTH.get((m["m1"] or m["m2"] or "").casefold())
-        for ahead in range(13):
-            y, mth = divmod(today.month - 1 + ahead, 12)
-            if month not in (None, mth + 1):
-                continue
-            try:
-                found = date(today.year + y, mth + 1, day)
-            except ValueError:
-                continue
-            if found >= today:
-                out.append((m.start(), m.end(), found))
-                break
-    return out
+    """Every calendar date a sentence names ("25 December", "డిసెంబర్ ఇరవై ఐదు", "25 तारीख", "on the 25th", "Christmas"), as the next one of it from today; positions are those of nfc(text)."""
+    said = plain(text)
+    found = [(m.start(), m.end(), _DAY_NUMBER[(m["d1"] or m["d2"] or m["d3"]).casefold()], _MONTH.get((m["m1"] or m["m2"] or "").casefold())) for m in _DATE.finditer(said)]
+    found += [(m.start(), m.end(), day, month) for month, day, rx in _FIXED for m in rx.finditer(said)]
+    for m in _DAY_ONLY.finditer(said):
+        word = next(v for v in m.groupdict().values() if v).casefold()
+        found.append((m.start(), m.end(), int(word) if word.isdecimal() else _DAYS_ONLY[word], None))
+    out: list[tuple[int, int, date]] = []
+    for a, b, day, month in sorted(found, key=lambda f: (f[3] is None, f[0])):   # (one with its month first: "25th December" is not also "the 25th")
+        if not any(a < y and x < b for x, y, _ in out) and (when := _next(today, day, month)) is not None:
+            out.append((a, b, when))
+    return sorted(out)

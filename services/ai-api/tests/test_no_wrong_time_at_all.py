@@ -139,7 +139,7 @@ def spoken(reply: str, language: str, caller: str, size: int) -> list[str]:
 @pytest.mark.parametrize("size", [1, 4, 200])
 @pytest.mark.parametrize(("language", "caller", "reply", "never"), [
     ("te", "రేపు ఉదయం రావచ్చా?", "ఉదయం పది గంటల నలభై ఐదు నిమిషాల నుంచి రాత్రి ఎనిమిది గంటల నలభై ఐదు నిమిషాల వరకు షాప్ తెరిచి ఉంటుంది అండీ.", "నలభై"),
-    ("te", "ఆదివారం ఓపెన్ ఉంటుందా, పార్కింగ్ ఉందా?", "ఉదయం తొమ్మిది గంటల నుంచి, రాత్రి ఎనిమిదిన్నర వరకు తెరిచి ఉంటుంది అండీ.", "తొమ్మిది"),
+    ("te", "శనివారం ఓపెన్ ఉంటుందా, పార్కింగ్ ఉందా?", "ఉదయం తొమ్మిది గంటల నుంచి, రాత్రి ఎనిమిదిన్నర వరకు తెరిచి ఉంటుంది అండీ.", "తొమ్మిది"),
     ("hi", "क्या मैं कल आ सकता हूँ?", "सुबह नौ बजे से लेकर, रात साढ़े आठ बजे तक दुकान खुली रहती है।", "नौ"),
     ("kn", "ನಾಳೆ ಬರಬಹುದಾ?", "ಬೆಳಿಗ್ಗೆ ಒಂಬತ್ತು ಗಂಟೆಯಿಂದ, ರಾತ್ರಿ ಎಂಟೂವರೆ ಗಂಟೆವರೆಗೆ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತೆ.", "ಒಂಬತ್ತು"),
     ("en", "Can I come tomorrow?", "From 9 in the morning, until 8:30 in the evening, we are open.", "9 in"),
@@ -170,7 +170,7 @@ def test_a_special_day_in_the_notes_is_respected(notes: str, said: str) -> None:
 
 def test_a_time_of_the_notes_without_its_label_and_a_festival_the_notes_do_not_know_are_put_right() -> None:
     assert guard(notes="In the wedding season we are open till 10.").check("We are open till 10.", "en") == guard().check("We are open till 10.", "en") != "We are open till 10."
-    assert says_hours(guard().check("For Diwali we are open till 10.", "en"), "en")
+    assert guard().check("For Diwali we are open till 10.", "en") == "I don't have that here. The team can get back to you about it.", "neither yes nor no about a festival whose date moves"
 
 
 def test_the_right_hour_at_the_wrong_part_of_the_day_is_wrong() -> None:
@@ -294,13 +294,14 @@ def test_a_clear_question_is_answered_by_code(language: str, caller: str, expect
     assert g.check("Yes, we are open from 9 to 9.", language) == nfc(expected), "whatever the model wrote"
 
 
-def test_the_code_answers_the_hours_and_the_model_the_rest() -> None:
+def test_one_other_subject_and_the_model_answers_with_its_wrong_clause_put_right() -> None:
     g = guard("How much is a silk saree and are you open on Sunday?")
-    assert g.check("Silk sarees start at Rs 900. Yes, we are open on Sunday from 9. Would you like to visit on Saturday at 11?", "en") == g.ready_answer("en") + " Silk sarees start at Rs 900. Would you like to visit on Saturday at 11?"
+    assert g.ready_answer("en") == ""
+    assert g.check("Silk sarees start at Rs 900. Yes, we are open on Sunday from 9. Would you like to visit on Saturday at 11?", "en") == "Silk sarees start at Rs 900. We are closed on Sunday. Would you like to visit on Saturday at 11?"
     assert guard("Are you open at 8?").ready_answer("en") == guard()._hours.week("en"), "eight in the morning or in the evening: no yes and no no"
 
 
-@pytest.mark.parametrize("caller", ["ok close", "can you open the box?", "why are you closed?", "were you closed yesterday?", "is your Hyderabad branch open?", "when does the new stock open?", "are you open on Diwali?", "please open the saree and show", "బాక్స్ ఓపెన్ చేయండి", "How much is it?", "I opened the link"])
+@pytest.mark.parametrize("caller", ["ok close", "can you open the box?", "why are you closed?", "were you closed yesterday?", "is your Hyderabad branch open?", "when does the new stock open?", "please open the saree and show", "బాక్స్ ఓపెన్ చేయండి", "How much is it?", "I opened the link"])
 def test_no_clear_question_no_answer_of_the_code(caller: str) -> None:
     assert guard(caller).ready_answer("en") == ""
 

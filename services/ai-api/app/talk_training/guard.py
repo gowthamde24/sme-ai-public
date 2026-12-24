@@ -279,6 +279,7 @@ class GuardedTts:
 
         self._price_asked, self._time_asked = asks_price(text), asks_a_time(text)
         if self.hours_guard is not None:
+            self.hours_guard.owner_line = lambda language: self._deflect(SAFE.get(language, SAFE["en"]), language)   # a festival nobody saved: the line that names who finds out (it opens the to-do)
             self.hours_guard.heard(text)
         self._code_lines = []
 
