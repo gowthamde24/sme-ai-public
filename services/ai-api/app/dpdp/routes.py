@@ -2,7 +2,7 @@
 
   PUBLIC (no sign-in)
     GET  /v1/privacy/notice          {privacy_version, terms_version, contact, grievance, retention, purposes}
-    GET  /v1/privacy/subprocessors   {version, updated_on, wording, subprocessors: [...]}   the companies that process personal data, as data
+    GET  /v1/privacy/subprocessors   {version, updated_on, wording, subprocessors: [...]}   the partners that process personal data, by kind (never a supplier's name), as data
     POST /v1/privacy/grievance       {grievance_id?, name, contact, kind, details, language?, captcha_token?}   -> 201 {reference, status, received_at, answer_due_on, answer_within_days}
     POST /v1/public/turnstile/verify {token, ip?}   -> 200 {ok} (or {ok:false, unreachable:true} when Cloudflare could not be asked)   the web's check box (Cloudflare Turnstile): ONE check of a single-use token; ok false for a bad token; 429 past 60 a minute for one address; the token is never logged
     POST /v1/public/waitlist         {name, business_type, city, phone?, email?, language, marketing_opt_in, notice_version, captcha_token?, ad_measurement?}   -> 201 {status: joined} | 200 {status: already_joined}
@@ -47,8 +47,27 @@ RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 
 @lru_cache(maxsize=1)
 def subprocessors_document() -> dict[str, Any]:
+    """The INTERNAL list, with the real names. Never an answer of a public route: see `public_subprocessors`."""
     loaded: dict[str, Any] = json.loads(DATA.read_text(encoding="utf-8"))
     return loaded
+
+
+@lru_cache(maxsize=1)
+def public_subprocessors() -> dict[str, Any]:
+    """What anyone may read: each partner by its KIND, with the purpose, the country and the data. Built field by field, so a new internal field is never published, and a row with no public name stops here (KeyError)."""
+    internal = subprocessors_document()
+    rows = []
+    for row in internal["subprocessors"]:
+        public = row["public"]
+        rows.append({
+            "id": public["id"],
+            "name": public["name"],
+            "purpose": row["purpose"],
+            "country": public.get("country", row["country"]),
+            "data": public.get("data", row["data"]),
+            "link": public.get("link"),   # a supplier's own address would name it: only a row that keeps its name (Meta, Cashfree) has one
+        })
+    return {"version": internal["version"], "updated_on": internal["updated_on"], "wording": internal["wording"], "subprocessors": rows}
 
 
 def _dpdp(runtime: Runtime) -> DpdpRuntime:
@@ -102,7 +121,7 @@ def notice(runtime: RuntimeDep) -> JSONResponse:
 
 @public_router.get("/privacy/subprocessors")
 def subprocessors() -> JSONResponse:
-    return JSONResponse(subprocessors_document(), headers={"Cache-Control": "public, max-age=300"})
+    return JSONResponse(public_subprocessors(), headers={"Cache-Control": "public, max-age=300"})
 
 
 @public_router.post("/privacy/grievance")

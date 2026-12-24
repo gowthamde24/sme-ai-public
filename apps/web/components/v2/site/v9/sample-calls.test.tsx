@@ -290,7 +290,7 @@ describe("the manifest's direction, business type and voices (the planner's Hear
   });
 });
 
-describe("languages the product does not serve for real calls yet (owner, 3 Dec 2026)", () => {
+describe("languages the product does not serve for real calls yet (owner, 3 Dec 2026; hidden from 24 Dec 2026)", () => {
   const withLang = (id: string, language: string, over: Record<string, unknown> = {}) => entry(id, { language, title: { en: `A ${language} call` }, ...over });
   const all = () => parseSampleManifest(manifest(withLang("hi-1", "hi"), withLang("ta-1", "ta", { product_support: "coming_soon" }), withLang("ml-1", "ml"), withLang("mr-1", "mr", { product_support: "live" }), withLang("te-1", "te")), here);
   it("Tamil, Malayalam and Marathi are coming soon whatever the manifest says (a wrong 'live' never claims a language); Hindi and Telugu are live", () => {
@@ -300,43 +300,16 @@ describe("languages the product does not serve for real calls yet (owner, 3 Dec 
   it("a manifest that says coming_soon for a live language is believed (coming soon wins)", () => {
     expect(parseSampleManifest(manifest(withLang("hi-x", "hi", { product_support: "coming_soon" })), here)[0].support).toBe("coming_soon");
   });
-  it("Malayalam and Marathi are languages of a sample, with their own names on the chips", () => {
+  it("Tamil, Malayalam and Marathi samples are not shown at all (planner, 24 Dec 2026): no chip, no card, not under All", () => {
     render(<SampleCallsClient samples={all() as unknown as SampleCall[]} words={WORDS} titleLang="en" pageLang="en" types={[]} />);
-    expect(screen.getByRole("button", { name: /മലയാളം/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /मराठी/ })).toBeInTheDocument();
-  });
-  it("the chips: live languages first, then a labelled group 'Coming soon: not available for live calls yet' holding ta, ml and mr (dashed), never mixed in", () => {
-    render(<SampleCallsClient samples={all() as unknown as SampleCall[]} words={WORDS} titleLang="en" pageLang="en" types={[]} />);
-    const filter = screen.getByRole("group", { name: "Language" });
-    const soon = within(filter).getByRole("group", { name: "Coming soon: not available for live calls yet" });
-    expect(within(soon).getAllByRole("button").map((b) => b.getAttribute("lang"))).toEqual(["ta", "ml", "mr"]);
-    expect(within(filter).getAllByRole("button").filter((b) => !soon.contains(b)).map((b) => b.getAttribute("lang") ?? "all")).toEqual(["all", "te", "hi"]);
-  });
-  it("their cards sit last, under the heading 'Coming soon...', each tagged Draft with the line 'Draft sample. Tamil is not available for live calls yet.'; Hindi stays with the live ones with no Draft tag", () => {
-    render(<SampleCallsClient samples={all() as unknown as SampleCall[]} words={WORDS} titleLang="en" pageLang="en" types={[]} />);
-    const soonSection = document.querySelector('[data-group="soon"]') as HTMLElement;
-    expect(within(soonSection).getByRole("heading", { name: "Coming soon: not available for live calls yet" })).toBeInTheDocument();
-    expect([...soonSection.querySelectorAll("[data-sample]")].map((x) => x.getAttribute("data-sample"))).toEqual(["ta-1", "ml-1", "mr-1"]);
-    for (const card of soonSection.querySelectorAll("[data-sample]")) expect(card.querySelector('[data-tag="draft"]')).toHaveTextContent("Draft");
-    expect(soonSection).toHaveTextContent("Draft sample. Tamil is not available for live calls yet.");
-    expect(soonSection).toHaveTextContent("Draft sample. Malayalam is not available for live calls yet.");
-    const hi = document.querySelector('[data-sample="hi-1"]') as HTMLElement;
-    expect(hi.querySelector('[data-tag="draft"]')).toBeNull();
-    expect(soonSection.contains(hi)).toBe(false);
-    expect(document.querySelector('[data-group="incoming"]')).toContainElement(hi);
-  });
-  it("a chip narrows to one language, a coming-soon one included, and All brings everything back; no download control anywhere", () => {
-    render(<SampleCallsClient samples={all() as unknown as SampleCall[]} words={WORDS} titleLang="en" pageLang="en" types={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: /മലയാളം/ }));
-    expect([...document.querySelectorAll("[data-sample]")].map((x) => x.getAttribute("data-sample"))).toEqual(["ml-1"]);
-    fireEvent.click(screen.getByRole("button", { name: /^All languages/ }));
-    expect(document.querySelectorAll("[data-sample]")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /தமிழ்|മലയാളം|मराठी/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Coming soon: not available for live calls yet" })).toBeNull();
+    expect([...document.querySelectorAll("[data-sample]")].map((x) => x.getAttribute("data-sample")).sort()).toEqual(["hi-1", "te-1"]);
     expect(document.body.innerHTML).not.toMatch(/download/i);
   });
-  it("with only coming-soon samples the chips still show (a visitor sees what exists); a page with none says nothing", () => {
-    const only = parseSampleManifest(manifest(withLang("ta-1", "ta")), here);
-    render(<SampleCallsClient samples={only as unknown as SampleCall[]} words={WORDS} titleLang="en" pageLang="en" types={[]} />);
-    expect(screen.getByRole("group", { name: "Coming soon: not available for live calls yet" })).toBeInTheDocument();
-    expect(document.querySelector('[data-group="incoming"]')).toBeNull();
+  it("a live language's sample the manifest marks coming soon is still shown, tagged Draft", () => {
+    const one = parseSampleManifest(manifest(withLang("hi-x", "hi", { product_support: "coming_soon" })), here);
+    render(<SampleCallsClient samples={one as unknown as SampleCall[]} words={WORDS} titleLang="en" pageLang="en" types={[]} />);
+    expect(document.querySelector('[data-sample="hi-x"] [data-tag="draft"]')).toHaveTextContent("Draft");
   });
 });

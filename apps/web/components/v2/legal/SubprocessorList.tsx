@@ -6,7 +6,7 @@ import { ADDRESSES } from "@/lib/site/business";
 import { updatedOn } from "./LegalDoc";
 
 /**
- * The companies that process personal data for us, in the Privacy notice (job DQ part 2): read from the API (`GET /v1/privacy/subprocessors`, contract-dpdp.md) when the page is drawn, so the notice can never name a company the service does not use
+ * The partners that process personal data for us, by KIND since 23 Dec 2026 (the API sends no supplier's name), in the Privacy notice (job DQ part 2): read from the API (`GET /v1/privacy/subprocessors`, contract-dpdp.md) when the page is drawn, so the notice can never list a partner the service does not use
  * or leave out one it does. The names, purposes, countries and data are the API's own words (English); the headings are ours. When the list cannot be read the page says so and gives the address to ask: it never guesses a list.
  */
 export function SubprocessorList({ data, lang }: { data: Subprocessors | null; lang: SiteLang }) {
@@ -36,7 +36,7 @@ export function SubprocessorList({ data, lang }: { data: Subprocessors | null; l
               <tr key={p.id} className="border-t border-line align-top">
                 <th scope="row" className="px-3 py-2 font-semibold">
                   {p.link ? (
-                    <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-brand-text underline underline-offset-2">
+                    <a href={p.link} target="_blank" rel="noopener noreferrer" className="inline-block min-h-6 py-0.5 text-brand-text underline underline-offset-2">
                       {p.name}
                     </a>
                   ) : (

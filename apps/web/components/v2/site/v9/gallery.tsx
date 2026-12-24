@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { GALLERY_LANGS, GALLERY_LANG_NAMES, GALLERY_PATH, parseGallery, type GalleryLang, type GalleryVoice } from "@/lib/site/voice-gallery-types";
+import liveLanguages from "@/lib/site/live-languages.json";
 
 export type GalleryWords = { open: string; close: string; label: string; tag: string; play: string; stop: string; lang: string; female: string; male: string; loading: string; failed: string; failedOne: string };
 
@@ -40,7 +41,8 @@ export function Gallery({ words, first }: { words: GalleryWords; first: string }
 
   if (voices === null) return <p className="smp-label" role="status">{words.loading}</p>;
   if (voices === "failed") return <p className="smp-failed" role="alert">{words.failed}</p>;
-  const languages = GALLERY_LANGS.filter((l) => voices.some((v) => v.language === l));
+  // only the languages served for real calls (planner, 24 Dec 2026; lib/site/live-languages.json)
+  const languages = GALLERY_LANGS.filter((l) => (liveLanguages.live as readonly string[]).includes(l) && voices.some((v) => v.language === l));
   const shown = lang ?? (languages as readonly string[]).find((l) => l === first) ?? languages[0];
 
   const stop = () => {

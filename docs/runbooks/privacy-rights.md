@@ -21,6 +21,13 @@ Local stack only. Nothing here needs a key, an account or money.
 
 To publish a new version: set the new version and an effective date a week ahead, tell people (the web shows `needs_acceptance` before the date), and set `POLICY_ENFORCE=true` once the web screen exists.
 
+## A person asks which companies received their data
+The privacy notice says the kind of partner and promises the names to a person who asks (by e-mail to the privacy address, or the complaint form with "access"). Answer within the days the notice gives for a request.
+1. Check who is asking, as for any access request. If a business holds the person's details, that business answers for its own customers: help it with the same list.
+2. Open `services/ai-api/app/dpdp/data/subprocessors.json`: `name` is the company, `public.name` is what the notice calls it, and `purpose`, `country` and `data` are the words to send. This file is never served by the API.
+3. Send the rows that apply to this person: an account or a customer record (both hosting rows), an e-mail from the app or to us (the e-mail rows), a phone call (the phone row and the voice rows), the assistant (the AI row), WhatsApp, Facebook or the advert box (Meta), a payment to Stack19 or a refund (the Cashfree row; for a payment made before Cashfree was in use, check the provider written on the order). If it is not clear, send every row.
+4. A company that joins or leaves the service changes this file in the same release. Keep the older version of a row in the answer if the person's data went to that company (`git log` of the file).
+
 ## Things to know
 * The bucket of a person's exports is created on their first export; nothing is public.
 * An export that stays "running" for 30 minutes is given up on the person's next request.

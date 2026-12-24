@@ -155876,14 +155876,14 @@
   }
  },
  "vc.provider": {
-  "en": "Voice by {provider}",
-  "te": "వాయిస్: {provider}",
-  "hi": "आवाज़: {provider}",
-  "kn": "ವಾಯ್ಸ್: {provider}",
+  "en": "Voice by a partner company",
+  "te": "వాయిస్: ఒక పార్ట్‌నర్ కంపెనీ నుంచి",
+  "hi": "आवाज़: एक पार्टनर कंपनी की",
+  "kn": "ವಾಯ್ಸ್: ಒಂದು ಪಾರ್ಟ್ನರ್ ಕಂಪನಿಯಿಂದ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sv6.dk.scope.calls_write": {

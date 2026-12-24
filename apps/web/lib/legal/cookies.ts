@@ -21,7 +21,7 @@ export const AD_COOKIE: CookieRow = { name: "_fbp, _fbc, sme_ad_signup", key: "m
 
 /** What each cookie holds and for how long, in English (the Privacy Policy text); the panel has the same in the visitor's language (legal.json: ck.*). */
 export const COOKIE_FACTS = {
-  auth: "Keeps you signed in and your session secure (set by our sign-in provider, Supabase; it can be split into numbered parts, and a short-lived '-code-verifier' cookie is used while you sign in). HttpOnly, SameSite=Lax, Secure on the live site. It lasts until you sign out or up to 400 days.",
+  auth: "Keeps you signed in and your session secure (set by our sign-in provider; it can be split into numbered parts, and a short-lived '-code-verifier' cookie is used while you sign in). HttpOnly, SameSite=Lax, Secure on the live site. It lasts until you sign out or up to 400 days.",
   lang: "Remembers the language you chose. Holds only a language code. One year.",
   theme: "Remembers a light or dark choice, when you make one. Holds only 'light' or 'dark'. One year.",
   consent: "Remembers your cookie choice, so the notice is not shown again. One year.",

@@ -21,6 +21,7 @@ from app.billing.mail import FakeEmailSender
 from app.billing.resend_sender import ResendEmailSender
 from app.config import Settings
 from app.dpdp import mail as dpdp_mail
+from app.dpdp import routes as dpdp_routes
 from app.dpdp import runtime as dpdp_runtime
 from app.dpdp.captcha import FakeCaptcha, NoCaptcha, TurnstileCaptcha, build_captcha
 from app.dpdp.mail import DpdpJobs, IntakeMail, LapseErasure
@@ -37,6 +38,8 @@ from tests.fakes import TENANT_A, auth, make_client
 from tests.scheduler_fakes import FakeScheduler
 from tests.test_scheduler_tick import FakeSession
 
+CASHFREE_NAME = "Cashfree (Cashfree Payments India Private Limited)"
+META_NAME = "Meta (WhatsApp, lead ads, advert measurement, and the Connect with Facebook sign-up)"
 VERSIONS = PolicyVersions("2026-10-25", "2026-10-25")
 GOOD_GRIEVANCE = {"name": "Ravi Kumar", "contact": "ravi@example.test", "kind": "erasure", "details": "Please delete my data"}
 GOOD_WAITLIST = {"name": "Sita Devi", "business_type": "textiles", "city": "Guntur", "phone": "+91 98765 43210", "language": "te", "marketing_opt_in": False, "notice_version": "2026-10-25"}
@@ -68,10 +71,42 @@ def test_the_answer_time_in_the_api_is_the_one_the_database_sets() -> None:
 def test_the_subprocessors_are_data_in_a_fixed_order_with_a_country_and_a_purpose() -> None:
     client, _, _ = world()
     body = client.get("/v1/privacy/subprocessors").json()
-    assert [s["id"] for s in body["subprocessors"]] == ["google_cloud", "supabase", "resend", "zoho", "anthropic", "meta_whatsapp", "sarvam", "cartesia", "voicelink"]
+    assert [s["id"] for s in body["subprocessors"]] == ["hosting_servers", "hosting_database", "email_app", "email_mailboxes", "ai", "meta_whatsapp", "voice_india", "voice_abroad", "phone_service", "payments", "web_protection"]
     assert body["wording"] == "draft" and body["version"]
     for s in body["subprocessors"]:
-        assert s["name"] and s["purpose"] and s["country"] and s["data"] and s["link"].startswith("https://"), s["id"]
+        assert set(s) == {"id", "name", "purpose", "country", "data", "link"}, s["id"]   # the shape an older website reads too
+        assert s["name"] and s["purpose"] and s["country"] and s["data"], s["id"]
+    assert [s["id"] for s in body["subprocessors"] if s["link"]] == ["meta_whatsapp", "payments"]
+
+
+def test_the_public_list_names_no_supplier_and_ours_still_does() -> None:
+    """23 Dec 2026: the public answer says the kind of partner; the names stay in the internal file, so that a person who asks can be told (docs/runbooks/privacy-rights.md)."""
+    client, _, _ = world()
+    answer = client.get("/v1/privacy/subprocessors")
+    internal = dpdp_routes.subprocessors_document()["subprocessors"]
+    assert [r["name"] for r in internal] == ["Google Cloud", "Supabase", "Resend", "Zoho", "Anthropic", META_NAME, "Sarvam AI", "Cartesia", "VoiceLink", CASHFREE_NAME, "Cloudflare"]
+    for word in ("google", "supabase", "resend", "zoho", "anthropic", "claude", "sarvam", "cartesia", "voicelink", "plivo", "cloudflare", "$comment"):
+        assert word not in answer.text.lower(), word
+    # nothing else is lost: one public row for each company, with the same purpose, and a country wherever ours has one
+    public = answer.json()["subprocessors"]
+    assert [s["purpose"] for s in public] == [r["purpose"] for r in internal]
+    assert [s["country"].split(" (")[0] for s in public] == [r["country"].split(" (")[0] for r in internal]
+
+
+def test_meta_keeps_its_name_and_its_words_in_the_public_list() -> None:
+    client, _, _ = world()
+    shown = next(s for s in client.get("/v1/privacy/subprocessors").json()["subprocessors"] if s["id"] == "meta_whatsapp")
+    ours = next(r for r in dpdp_routes.subprocessors_document()["subprocessors"] if r["id"] == "meta_whatsapp")
+    assert shown == {k: ours[k] for k in ("id", "name", "purpose", "country", "data", "link")} and shown["name"] == META_NAME
+
+
+def test_cashfree_keeps_its_name_and_the_row_says_what_an_order_sends() -> None:
+    """The payer sees Cashfree's name on the payment page, so the list names it. The data is what app/billing/cashfree.py puts in an order; a change there must change the row."""
+    client, _, _ = world()
+    row = next(s for s in client.get("/v1/privacy/subprocessors").json()["subprocessors"] if s["id"] == "payments")
+    assert (row["name"], row["country"]) == (CASHFREE_NAME, "India")
+    for words in ("workspace", "the amount", "order number", "sign-in e-mail", "mobile number if you type it", "do not reach Stack19"):
+        assert words in row["data"], words
 
 
 def test_the_public_routes_need_no_sign_in_and_are_cacheable_only_where_they_are_static() -> None:
@@ -566,20 +601,22 @@ def test_the_notice_reports_the_purge_jobs_own_number_of_days_for_the_security_l
     assert f"older than {dpdp_runtime.SECURITY_LOG_DAYS} days" in (root / "docs" / "runbooks" / "dpdp-operations.md").read_text()
 
 
-def test_the_sarvam_entry_says_it_also_writes_the_replies_on_calls() -> None:
-    """28 Nov 2026: Sarvam 105B speaks first on phone calls (TELEPHONY_LLM=sarvam), so the call's words go to it too, and the list says so."""
+def test_the_ai_partner_writes_the_answers_on_calls_and_the_india_voice_partner_only_speaks_and_listens() -> None:
+    """24 Dec 2026 (owner approved the wording): production writes the answers on calls with the AI partner (TELEPHONY_LLM=haiku), so the call's words go to it; the voice partner in India only speaks and understands (test_subprocessors_match_settings.py ties this to the setting)."""
     client, _, _ = world()
     body = client.get("/v1/privacy/subprocessors").json()
-    sarvam = next(s for s in body["subprocessors"] if s["id"] == "sarvam")
-    assert "writes the assistant's replies on calls" in sarvam["purpose"] and "the words of the call so far" in sarvam["data"]
-    assert body["version"] == "2026-12-11"
+    ai = next(s for s in body["subprocessors"] if s["id"] == "ai")
+    voice = next(s for s in body["subprocessors"] if s["id"] == "voice_india")
+    assert "writes the assistant's answers during calls" in ai["purpose"] and "a call" in ai["data"]
+    assert "repl" not in voice["purpose"].lower() and "words of the call" not in voice["data"].lower()
+    assert body["version"] == "2026-12-25"
 
 
 def test_the_voicelink_entry_says_what_is_true_about_recording() -> None:
     """28 Nov 2026: VoiceLink's recording was ON for our number while the entry said it was off. The entry now says VoiceLink CAN record when it is on, that we keep it off and that we check."""
     client, _, _ = world()
-    entry = next(s for s in client.get("/v1/privacy/subprocessors").json()["subprocessors"] if s["id"] == "voicelink")
-    assert "VoiceLink can record calls on its own network when recording is switched on" in entry["data"] and "check that every day" in entry["data"]
+    entry = next(s for s in client.get("/v1/privacy/subprocessors").json()["subprocessors"] if s["id"] == "phone_service")
+    assert "This partner can record calls on its own network when recording is switched on" in entry["data"] and "check that every day" in entry["data"]
     assert "recording is off" not in entry["data"]
 
 

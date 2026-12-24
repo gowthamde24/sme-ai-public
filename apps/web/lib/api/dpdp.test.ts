@@ -63,10 +63,12 @@ describe("the API's own list file always parses (16 Dec 2026: one long Meta row 
   it("services/ai-api/app/dpdp/data/subprocessors.json, every row kept", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
-    const file = JSON.parse(readFileSync(join(__dirname, "../../../../services/ai-api/app/dpdp/data/subprocessors.json"), "utf8")) as { subprocessors: unknown[] };
-    const parsed = parseSubprocessors(file);
+    const file = JSON.parse(readFileSync(join(__dirname, "../../../../services/ai-api/app/dpdp/data/subprocessors.json"), "utf8")) as { subprocessors: { public: { id: string; name: string; country?: string; data?: string; link?: string }; purpose: string; country: string; data: string }[] };
+    // the public answer, as app/dpdp/routes.py builds it: the kind of partner, never the internal name
+    const parsed = parseSubprocessors({ ...file, subprocessors: file.subprocessors.map(({ public: p, purpose, country, data }) => ({ purpose, country, data, link: null, ...p })) });
     expect(parsed.items).toHaveLength(file.subprocessors.length);
     expect(parsed.items.map((p) => p.id)).toContain("meta_whatsapp");
+    expect(parsed.items.filter((p) => p.link).map((p) => p.id)).toEqual(["meta_whatsapp", "payments"]);
   });
 });
 
