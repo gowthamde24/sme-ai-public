@@ -101,6 +101,26 @@ _ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
     r"(?:§|team|டீம்|owner|ஓனர்|யாராவது|அவங்க)[^.?!]{0,40}(?:confirm|கன்ஃபர்ம்|கன்பர்ம்|உறுதி)\s*(?:பண்ணுவாங்க|பண்ணுவார்|செய்வார்|செய்வாங்க|பண்ணுவோம்|செய்வோம்)",
     r"(?:§|team|ടീം|owner|ഓണർ|ആരെങ്കിലും|അവർ)[^.?!]{0,40}(?:confirm|കൺഫേം|ഉറപ്പ്)\s*(?:ചെയ്യും|വരുത്തും|ആക്കും)",
     r"(?:§|team|टीम|owner|ओनर|मालक|कोणीतरी)[^.?!।]{0,40}(?:confirm|कन्फर्म|निश्चित)\s*(?:करेल|करतील|करू)",
+    # "I will ask the owner to call you" and the other everyday ways to say that a call will come (24 Dec 2026: likely lines made no to-do). An offer ("shall I ...?", "... if you like") is none.
+    # Used only for incoming calls; a wrong match costs one extra to-do. No native speaker has read them.
+    r"\b(?:I|we)(?:'ll|\s+will|'m|\s+am|\s+are|'re)\s+(?:\w+\s+){0,2}(?:ask|asking|tell|telling|have|having|get|getting|request|requesting)\b[^.?!]{0,30}\b(?:call|ring|phone|contact|speak\s+to|talk\s+to)\s+you\b(?![^.?!]*\bif\s+you\b)",
+    r"\byou(?:'ll|\s+will)\s+(?:get|receive|have)\s+a\s+(?:call|phone\s+call)\b",
+    r"(?:\bwill\b|'ll\b)[^.?!]{0,15}\bgive\s+you\s+a\s+(?:call|ring)\b",
+    r"\b(?:I|we)(?:'ll|\s+will)\s+(?:arrange|request|set\s+up|organi[sz]e)\b[^.?!]{0,12}\bcall[\s-]*back\b",
+    r"(?:call|కాల్|ఫోన్)\s*(?:చేయిస్తా|చేపిస్తా)(?:ను|ం|ము)?(?![\u0C00-\u0C7F])",
+    r"(?:call|కాల్|ఫోన్)\s*(?:చేయమని|చెయ్యమని)\s*(?:[^\s.?!]+\s+){0,2}(?:చెప్తా|చెబుతా|అడుగుతా)(?:ను|ం|ము)?(?![\u0C00-\u0C7F])",
+    r"(?:యజమాని|మేనేజర్|manager|బాస్|గారు|వాళ్ళు|వాళ్లు)[^.?!]{0,20}మీకు[^.?!]{0,15}(?:call|కాల్|ఫోన్)\s*చేస్తారు(?![\u0C00-\u0C7F])",
+    r"మీకు[^.?!]{0,15}(?:call|కాల్|ఫోన్)\s*వస్తుంది(?![\u0C00-\u0C7F])",
+    r"తో\s*మాట్లాడిస్తా(?:ను|ం|ము)?(?![\u0C00-\u0C7F])",
+    r"(?:§|owner|ओनर|मालिक|मैनेजर|manager|(?<![\u0900-\u097F])(?:वो|वे|कोई))[^.?!।]{0,30}(?:कॉल|फोन|call|phone)\s*(?:करेंगे|करेंगी|करेगा|करेगी|कर\s*(?:लेंगे|लेंगी|लेगा|लेगी|देंगे|देंगी|देगा|देगी))",
+    r"(?:कॉल|फोन|call|phone)\s*(?:करवा|करा)\s*(?:दूँग|दूंग|देत|देंग|ऊँग|ऊंग)",
+    r"(?:कॉल|फोन|call|phone)\s*करने\s*(?:को|के\s*लिए)\s*(?:कह|बोल|बता)[^.?!।]{0,4}(?:ूँग|ूंग|दूँग|दूंग|देत|देंग|ता\s*हूँ|ती\s*हूँ)",
+    r"(?:कह|बोल|बता)\s*(?:ूँग|ूंग|दूँग|दूंग|देत|देंग)[^.?!।]{0,30}(?:कॉल|फोन|call|phone)\s*कर",
+    r"आपको[^.?!।]{0,20}(?:कॉल|फोन|call)\s*(?:आएगा|आएगी|आयेगा|आ\s*जाएगा|आ\s*जायेगा)",
+    r"(?:§|ಮಾಲೀಕ|ಮಾಲಿಕ|ಮ್ಯಾನೇಜರ್|manager|ಅವರು)[^.?!]{0,30}(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ)",
+    r"(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*(?:ಮಾಡೋಕೆ|ಮಾಡಕ್ಕೆ|ಮಾಡಲು|ಮಾಡುವಂತೆ|ಮಾಡಿ\s*ಅಂತ)\s*(?:[^\s.?!]+\s+)?(?:ಹೇಳ್ತೀನಿ|ಹೇಳ್ತೀವಿ|ಹೇಳುತ್ತೇನೆ|ಹೇಳ್ತೇನೆ|ತಿಳಿಸ್ತೀನಿ)",
+    r"(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*(?:ಮಾಡಿಸ್ತೀನಿ|ಮಾಡಿಸ್ತೀವಿ|ಮಾಡಿಸುತ್ತೇನೆ)",
+    r"ನಿಮಗೆ[^.?!]{0,20}(?:ಕಾಲ್|ಫೋನ್|call)\s*(?:ಬರುತ್ತೆ|ಬರುತ್ತದೆ)",
 ))
 # a match that says it will NOT happen ("we will not call you again") is no promise
 _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
