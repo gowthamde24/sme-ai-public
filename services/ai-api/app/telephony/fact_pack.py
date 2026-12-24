@@ -23,6 +23,7 @@ MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens:
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
 MAX_TOKENS_WITH_NAMES = 1900   # the whole pack of a shop with names in its own lists: they get only what is above the pack it had without them, so no note, answer or item is ever lost to a name
 RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
+PRICE_ROWS_READ = 40        # exact prices, and ranges, the database sends at most (public.phone_fact_pack)
 RANGE_LINE_TOKENS = 120    # one line that names several rows with the same range is at most about this long; more names go on the next line
 SOLD_MAX = 5              # sold properties named in the pack
 BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350, "names": 400}   # tokens per section; the notes get what is left
@@ -410,8 +411,10 @@ def _names_line(title: str, names: list[str], more: int) -> str:
 
 # ---- does a list row stand for its WHOLE list ("Sarees, all collections")? Its range is then the price of the list's other names, so this is strict: anything not understood means no.
 _JOINERS = frozenset("and & of our the in kinds kind మా మరియు రకాల हमारे हमारी हमारा और की के का तरह ನಮ್ಮ ಮತ್ತು".split())
-_PRICE_WORD = re.compile(r"\b(?:price|rate|cost)s?\b|ధర|రేట్|दाम|कीमत|रेट|ಬೆಲೆ|ದರ|ರೇಟ್", re.IGNORECASE)
-_DEPENDS_WORD = re.compile(r"\b(?:depend(?:s|ing)?|var(?:y|ies)|differs?|changes?|according)\b|ఆధార|బట్టి|మారుతు|निर्भर|हिसाब|अनुसार|ಅವಲಂಬ|ಅನುಗುಣ|ಮೇಲೆ", re.IGNORECASE)
+# a remark that only says what THE price depends on: the price word first ("silk price depends ..." is the price of one kind, "delivery cost ..." another price), in English with the "depends" word right after it.
+# Whole words: "ధర" also begins "ధర్మవరం"
+_PRICE_DEPENDS = re.compile(r"(?:the )?(?:price|rate|cost)s? (?:depend(?:s|ing)?|var(?:y|ies)|differs?|changes?|according)\b"
+                            r"|(?:prices?|rates?|ధర|ధరలు|రేటు|రేట్లు|రేట్|दाम|कीमत|कीमतें|रेट|ಬೆಲೆ|ಬೆಲೆಗಳು|ದರ|ದರಗಳು|ರೇಟ್) .*(?:ఆధార|బట్టి|మారుతు|निर्भर|हिसाब|अनुसार|ಅವಲಂಬ|ಅನುಗುಣ|ಮೇಲೆ)", re.IGNORECASE)
 _LIMITS_WORD = re.compile(r"\b(?:only|except|excluding|without|not|no|but|other than)\b|\d|మాత్రమే|తప్ప|కాకుండా|లేకుండా|सिर्फ|केवल|मात्र|छोड़|अलावा|बिना|ಮಾತ್ರ|ಹೊರತು|ಬಿಟ್ಟು|ಇಲ್ಲದೆ", re.IGNORECASE)
 
 
@@ -450,7 +453,7 @@ def covers_list(name: str, title: str) -> str | None:
             remark = remark[1:-1]
         else:
             remark = remark[1:]
-        if re.search(r"\s[-–—]\s|[()\[\];]", remark) or _LIMITS_WORD.search(remark) or not _PRICE_WORD.search(remark) or not _DEPENDS_WORD.search(remark):
+        if re.search(r"\s[-–—]\s|[()\[\];]", remark) or _LIMITS_WORD.search(remark) or not _PRICE_DEPENDS.match(remark.strip()):
             return None
     words = _words(head)
     rest = {_stem(w) for w in words if w not in _ALL_PLAIN and w not in _JOINERS}
@@ -467,6 +470,8 @@ def _own_range(raw: dict[str, Any], lists: list[tuple[str, int, list[str]]], sai
     for row in raw.get("price_ranges") or []:
         if isinstance(row, dict) and row.get("name"):
             tops.setdefault(_name_key(row["name"]), []).append(row.get("up_to_paise") is not None)
+    if any(len(raw.get(key) or []) >= PRICE_ROWS_READ for key in ("prices", "price_ranges")):
+        return [None] * len(lists)   # there may be more prices than the database sent: an item could have one of its own that is not known here
     of_list: list[tuple[str, bool] | None] = []
     heads: list[str] = []
     for title, _, names in lists:
@@ -477,12 +482,13 @@ def _own_range(raw: dict[str, Any], lists: list[tuple[str, int, list[str]]], sai
     return [own if own is not None and heads.count(_name_key(own[0])) == 1 else None for own in of_list]
 
 
-def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], own: list[tuple[str, bool] | None], room: int) -> tuple[list[str], int]:
+def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], own: list[tuple[str, bool] | None], priced: set[str], room: int) -> tuple[list[str], int]:
     """One line a list with the names no other line of the pack says, and how many list items the pack names in all. The lists take turns, so a long one never pushes out a short one; what does not fit is counted.
-    `own`: for each list the row whose range is the price of all of it (_own_range); its line names that row."""
+    `own`: for each list the row whose range is the price of all of it (_own_range); its line names that row.
+    `priced`: the names with a price of their own. One whose price line was cut is only counted on such a line: the range is not its price."""
     named = sum(1 for _, _, names in lists for n in names if _name_key(n) in said)
     left = [(title + (f" (price: only the range of \"{whole[0]}\")" if whole else ""), total - sum(1 for n in names if _name_key(n) in said),
-             list(dict.fromkeys(shown for n in names if _name_key(n) not in said and (shown := list_name(n))))) for (title, total, names), whole in zip(lists, own, strict=True)]
+             list(dict.fromkeys(shown for n in names if (key := _name_key(n)) not in said and not (whole and key in priced) and (shown := list_name(n))))) for (title, total, names), whole in zip(lists, own, strict=True)]
     ranged = [whole for whole, (_, total, _) in zip(own, left, strict=True) if whole and total > 0]
     note = NAMES_NOTE_RANGE.format(amounts="with both amounts" if all(top for _, top in ranged) else "as it is written") if ranged else NAMES_NOTE
     used = tokens(note)
@@ -634,7 +640,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     list_items = len(item_lines)
     lists = _list_names(raw)
     if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place
-        name_lines, list_items = _name_lines(lists, spoken, _own_range(raw, lists, spoken), min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
+        name_lines, list_items = _name_lines(lists, spoken, _own_range(raw, lists, spoken), {_name_key(n) for n in [*price_names, *(n for names, _, _ in range_groups(raw) for n in names)]}, min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
         facts[before_notes:before_notes] = [{"kind": "names", "text": t} for t in name_lines]
     from app.percent_guard import allowed_from
 

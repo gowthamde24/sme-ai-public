@@ -98,7 +98,7 @@ def test_ten_long_lists_stay_inside_the_pack_and_no_room_at_all_is_no_line() -> 
     raw = {**SHOP, "notes": NOTES, "list_names": [lists(*(f"{n} {i}" for n in NAMES), title=f"{NAMES[i]} జాబితా") for i in range(10)]}
     pack = fp.build(raw)
     assert pack.tokens <= fp.MAX_TOKENS_WITH_NAMES and of(pack, "names")[0] == fp.NAMES_NOTE
-    assert fp._name_lines(fp._list_names(raw), set(), [None] * 10, 20) == ([], 0)
+    assert fp._name_lines(fp._list_names(raw), set(), [None] * 10, set(), 20) == ([], 0)
 
 
 def test_a_shop_without_names_in_lists_keeps_the_old_limit() -> None:
@@ -153,6 +153,21 @@ def test_two_covering_rows_in_one_list_or_a_range_that_is_not_in_the_pack_are_no
     assert of(fp.build({"list_names": [lists("All sarees", "Kanchi")]}), "names")[0] == fp.NAMES_NOTE
 
 
+def test_an_item_whose_own_price_was_cut_is_only_counted_on_a_line_with_a_range() -> None:
+    own = [{"name": f"Priced item with a rather long name, number {i}", "paise": 50000 + i, "label": "Price", "period": "one_time"} for i in range(39)]
+    names = [str(p["name"]) for p in own]
+    pack = fp.build({"price_ranges": [ALL], "prices": own, "list_names": [lists(ALL["name"], *names, "Kanchi")]})
+    said = len([x for x in of(pack, "price") if x.startswith("Priced")])
+    assert 0 < said < 39 and of(pack, "names")[1] == f'Sarees (price: only the range of "Sarees, all collections"): Kanchi; and {39 - said} more not named here'
+    plain = of(fp.build({"prices": own, "list_names": [lists(*names, "Kanchi")]}), "names")
+    assert plain[0] == fp.NAMES_NOTE and "Priced item" in plain[1], "on a plain line it is still named"
+
+
+def test_with_as_many_prices_as_the_database_sends_no_line_names_a_range() -> None:
+    own = [{"name": f"P{i}", "paise": 50000 + i} for i in range(fp.PRICE_ROWS_READ)]
+    assert of(fp.build({"price_ranges": [ALL], "prices": own, "list_names": [lists(ALL["name"], "Kanchi")]}), "names")[0] == fp.NAMES_NOTE
+
+
 def test_a_range_with_no_top_never_asks_for_a_second_amount() -> None:
     pack = fp.build({"price_ranges": [{**ALL, "up_to_paise": None}], "list_names": [lists("Sarees, all collections", "Kanchi")]})
     assert "as it is written" in of(pack, "names")[0] and "both amounts" not in of(pack, "names")[0]
@@ -161,6 +176,7 @@ def test_a_range_with_no_top_never_asks_for_a_second_amount() -> None:
 @pytest.mark.parametrize(("name", "title"), [
     (REAL, "Sarees"), ("Sarees, all collections", "Sarees"), ("All sarees", "Saree"), ("All collections (prices vary by design)", "Sarees"), ("Everything", "Sarees"), ("All", "Sarees"), ("Soft silk, all designs", "Soft silk"),
     ("All our products", "Sarees"), ("చీరలు, అన్ని కలెక్షన్లు", "చీరలు"), ("అన్ని చీరలు - ధర డిజైన్ బట్టి ఉంటుంది", "చీర"), ("सभी साड़ियाँ", "साड़ी"), ("सभी कलेक्शन (दाम डिज़ाइन पर निर्भर)", "Sarees"), ("ಎಲ್ಲಾ ಸೀರೆಗಳು", "ಸೀರೆ"), ("ಎಲ್ಲಾ ಐಟಮ್ಸ್", "Sarees"),
+    ("All collections - prices vary by design", "Sarees"), ("All collections (the price depends on the work)", "Sarees"), ("అన్ని కలెక్షన్లు - ధర డిజైన్ బట్టి ఉంటుంది", "Sarees"), ("सभी साड़ियाँ - दाम डिज़ाइन पर निर्भर", "साड़ी"), ("ಎಲ್ಲಾ ಸೀರೆಗಳು - ಬೆಲೆ ವಿನ್ಯಾಸದ ಮೇಲೆ", "ಸೀರೆ"),
 ])
 def test_a_row_that_stands_for_the_whole_list(name: str, title: str) -> None:
     assert fp.covers_list(name, title) is not None
@@ -171,6 +187,9 @@ def test_a_row_that_stands_for_the_whole_list(name: str, title: str) -> None:
     ("Sarees, all collections - cotton only", "Sarees"), ("Sarees, all collections - price depends on design, cotton only", "Sarees"), ("All collections - price depends on design - silk", "Sarees"), ("All collections (price depends on design) silk", "Sarees"),
     ("All sarees", "Blouses"), ("All sarees", "Silk sarees"), ("All sarees", "Sarees and blouses"), ("Sarees", "Sarees"), ("Sarees, collections", "Sarees"), ("All collections except bridal", "Sarees"), ("Soft silk, all designs", "Sarees"),
     ("సాఫ్ట్ సిల్క్, అన్ని రంగులు", "చీరలు"), ("सभी कॉटन साड़ियाँ", "साड़ी"), ("ಎಲ್ಲಾ ಕಾಟನ್ ಸೀರೆಗಳು", "ಸೀರೆ"), ("All collections - price depends on size 5", "Sarees"),
+    ("All collections - silk price depends on design", "Sarees"), ("All sarees (bridal price varies)", "Sarees"), ("All collections - wholesale price depends on quantity", "Sarees"), ("All sarees (stitching cost varies)", "Sarees"),
+    ("All items - delivery cost depends on distance", "Sarees"), ("అన్ని కలెక్షన్లు - పట్టు ధర డిజైన్ బట్టి", "Sarees"), ("అన్ని చీరలు - హోల్‌సేల్ ధర బట్టి", "చీరలు"), ("सभी साड़ियाँ - रेशम का दाम डिज़ाइन पर निर्भर", "साड़ी"), ("ಎಲ್ಲಾ ಸೀರೆಗಳು - ರೇಷ್ಮೆ ಬೆಲೆ ವಿನ್ಯಾಸದ ಮೇಲೆ", "ಸೀರೆ"),
+    ("అన్ని కలెక్షన్లు - ధర్మవరం ధర డిజైన్ బట్టి", "Sarees"), ("All collections - price of silk depends on design", "Sarees"),
 ])
 def test_one_kind_or_an_unsure_row_never_covers(name: str, title: str) -> None:
     assert fp.covers_list(name, title) is None
