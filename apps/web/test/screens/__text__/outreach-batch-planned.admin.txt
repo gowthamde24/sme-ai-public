@@ -24,5 +24,5 @@ Limits
 Up to 50 calls a day
 [button type=button disabled: Approve all (9)]
 Only the Owner can approve. You can look at the plan and leave people out.
-summary: Everyone in this plan (1)
+summary: Everyone in this plan (12)
 - Ravi K. waiting for approval
