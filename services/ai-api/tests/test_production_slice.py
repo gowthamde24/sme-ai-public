@@ -266,6 +266,9 @@ def test_the_extra_lines_reach_the_worker_with_the_same_limits_as_the_api(tmp_pa
     assert "VOICELINK_CHANNEL_BUYS_PER_DAY=5" in channels and "VOICELINK_CHANNEL_MONTHLY_MAX=20" in channels and "EXTRA_LINES" not in channels
     alone = run(tmp_path, "deploy", "worker", PROD_WORKER_EXTRA_LINES="1")
     assert alone.returncode != 0 and "PROD_WORKER_VL_CHANNELS=1 and PROD_VOICELINK=1" in alone.stdout + alone.stderr and "gcloud run jobs deploy" not in alone.stdout
+    everything = run(tmp_path, "deploy", "all", PROD_WORKER_EXTRA_LINES="1", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_LIVE_OK="yes", PROD_OUTBOUND_OK="yes")   # the half-set state stops BEFORE the API is moved (review of #1775)
+    assert everything.returncode != 0 and "PROD_WORKER_VL_CHANNELS=1 and PROD_VOICELINK=1" in everything.stdout + everything.stderr
+    assert "gcloud run deploy sme-api" not in everything.stdout and "gcloud run jobs deploy" not in everything.stdout
     on = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_EXTRA_LINES="1", PROD_WORKER_VL_CHANNELS="1", PROD_VOICELINK="1"))
     assert "EXTRA_LINES=true" in on and "VOICELINK_CHANNEL_BUY=true" in on and "VOICELINK_USERNAME=sme-voicelink-username:latest" in on
     assert "EXTRA_LINES" not in worker_line(run(tmp_path, "deploy", "worker"))
