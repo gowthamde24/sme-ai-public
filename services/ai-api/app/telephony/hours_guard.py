@@ -16,6 +16,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
+from itertools import groupby
 from typing import Any
 
 from app.telephony import clock_words
@@ -797,7 +798,26 @@ class _Slots:
 
 # "after seven it may be difficult", said of an hour at which the shop is open (gate C, 24 Dec 2026)
 _HARD_THEN = _rx(r"\b(?:difficult|hard|tough|not possible|not be possible|won't be possible|can't come|cannot come)\b", "కష్టం|కుదరదు|కుదరక|వీలు కాదు|వీలుకాదు|వీలు పడదు", "मुश्किल|मुमकिन नहीं|संभव नहीं|नहीं हो पा|नहीं आ सक", "ಕಷ್ಟ|ಆಗಲ್ಲ|ಆಗೋದಿಲ್ಲ|ಆಗುವುದಿಲ್ಲ|ಸಾಧ್ಯವಿಲ್ಲ|ಸಾಧ್ಯ ಇಲ್ಲ")
+_REASON = _rx(r"\b(?:because|since|as (?:we|our|the|i))\b", "ఎందుకంటే|కాబట్టి|కనుక", "क्योंकि|इसलिए|चूँकि", "ಯಾಕಂದ್ರೆ|ಏಕೆಂದರೆ|ಅದಕ್ಕೆ")
 _AFTER_T = _rx(r"\b(?:after|past|beyond|later than)\b", "తర్వాత|తరువాత|దాటితే|దాటాక|దాటిన", "के बाद|बाद में", "ನಂತರ|ಆದ್ಮೇಲೆ|ಆದಮೇಲೆ|ಮೇಲೆ|ಬಳಿಕ|ದಾಟಿದ")
+
+
+# Does what is left of a sentence, once a part of it was taken out, still say something of its own? A verb as people end a sentence with it; days, times and a topic without one are a torso ("the shop's usual time, Monday to Saturday.")
+_PARTICLE = re.compile(nfc(rf"{_B}(?:అండీ|అండి|గారు|ರೀ|जी){_E}"))
+_VERB = _rx(r"\b(?:is|are|am|was|were|be|have|has|had|do|does|did|will|would|can|could|may|might|must|should|shall|let|please|call|come|tell|ask|send|give|take|see|visit|bring|check|know|want|need|like|sell|make|offer|get|got|thank|thanks|welcome|start|starts|cost|costs|hope|think|wait|try|keep|deliver|accept|depends?)\b|\w['’](?:s|re|ll|ve|m|d)\b|n['’]t\b",
+            rf"{_L}*(?:ంది|ాయి|ాయ్|ారు|ాం|ాము|ాను|దు|దా|వు|వచ్చు|ాలి|ందా|ారా|ామా|నా|స్తా|{_L}{_L}ం?డి|{_L}{_L}ం?డీ){_E}",
+            rf"{_B}(?:है|हैं|हूँ|हूं|हो|था|थी|थे|नहीं|चाहिए|करें|लें|दें|आएँ|आएं|जाएँ|जाएं|बताएँ|बताएं|रहें|आओ|{_L}+(?:गा|गी|गे|इए|िए|िये|ता|ती|ते)){_E}",
+            rf"(?:ಇದೆ|ಇವೆ|ಿದೆ|ತ್ತೆ|ತ್ತದೆ|ತ್ತವೆ|ಾರೆ|ೇವೆ|ೇನೆ|ೀರಾ|ೀರಿ|ೀವಿ|ೀನಿ|ಹುದು|ಹುದಾ|ಲ್ಲ|ಬೇಕು|ಬೇಡ|ತ್ತಾ|ನೋಡಿ|ಬನ್ನಿ|ಹೇಳಿ|ಮಾಡಿ|ಕೊಡಿ|ಕಳಿಸಿ|ಇದ್ಯಾ|ಆಯ್ತು){_E}")
+
+
+def _says_something(text: str) -> bool:
+    text = nfc(text)
+    if _FILLER.match(text):
+        return True
+    rest = _NOT.sub(" ", _PARTICLE.sub(" ", re.sub(nfc("కాదండ[ీి]"), "కాదు", text)))
+    for rx in (_IS_TODAY, _IS_TOMORROW, _IS_DAY_AFTER, _DAY, _NOW):
+        rest = rx.sub(" ", rest)
+    return bool(re.search(_L, rest)) and bool(_VERB.search(_PARTICLE.sub(" ", text)))   # ("not today," in front of our own sentence says nothing either)
 
 
 _WHOLE_END = re.compile(r"[.!?।,;:—]\s*$")
@@ -816,6 +836,16 @@ class _Reply:
     refused: bool = False     # the visit they asked for does not fit the hours: no "see you then" behind it
     on_break: bool = False    # it speaks of the break the notes name
     first: bool = True        # nothing but fillers was said yet
+
+
+def _without_torsos(parts: list[tuple[str, bool]]) -> list[tuple[str, bool]]:
+    """What is left of a cut sentence: neighbouring clauses of the model stay together, and only with a verb among them."""
+    out: list[tuple[str, bool]] = []
+    for ours, group in groupby(parts, key=lambda p: p[1]):
+        run = list(group)
+        if ours or _says_something(" ".join(t for t, _ in run)):
+            out += run
+    return out
 
 
 class Guard:
@@ -874,11 +904,26 @@ class Guard:
             return ""
         return answer(q, self._hours, self._clock(), language)
 
+    def hours_line(self, language: str) -> str:
+        """For a reply of which nothing is left: the saved hours as one ready sentence when the caller's last turn was about the hours or a visit, also when it was not clear enough for `ready_answer`. "" when it was about something else or when
+        the owner's notes say more than the saved hours. Changes nothing."""
+        q = self._asked
+        if not self._listening or language not in _DAYS or not (q.hours or q.visit or q.festival or not q.other and (q.times or q.days)):
+            return ""
+        if q.festival:
+            return "" if self._notes.speaks_of(self._said) else self.owner_line(language)
+        n = self._notes
+        if n.closing or n.extra or n.clocked or {d.weekday() for d in q.days} & (n.open_days | n.shut_days) or any(d in n.dates and d.isoformat() not in self._hours.closed_dates for d in q.days):
+            return ""
+        return self.ready_answer(language) or self._ready("", language)
+
     # ---- the voice
     def holds(self, piece: str) -> bool:
         """Must these FIRST words, cut before the end of their sentence, wait for the rest? When they hold a time nobody can judge yet, or, after a question about the hours or a visit, a bare yes or a day without its verb."""
         if not self._listening or re.search(r"[.!?।]\s*$", piece):
             return False
+        if self.ready_answer("en"):
+            return True   # the code answers: what the model says is looked at as whole sentences
         clauses = _clauses(nfc(piece))
         last = clauses[-1] if clauses else ""
         ended = bool(_WHOLE_END.search(piece))
@@ -916,7 +961,12 @@ class Guard:
             changed = True
         for sentence in _sentences(piece):
             clauses = _clauses(sentence)
+            if ours and self._asked.festival and self._usual_hours(sentence):
+                out.append((sentence, False))   # nobody knows the festival, and the usual week is right
+                reply.first = False
+                continue
             units = self._units(clauses)
+            start, cut = len(out), reply.dropped
             for n, unit in enumerate(units):
                 if _SHUT.search(nfc(unit)) and not _OPEN.search(nfc(unit)):
                     reply.context = ""   # "Monday to Saturday, 10:30 to 8:30, Sunday closed": those times are not the closed day's
@@ -930,6 +980,8 @@ class Guard:
                 reply.part = "" if ended else nfc(f"{reply.part} {unit}".strip())
                 out_already = False
                 reply.context = whole if ended and self._bare(whole) and not verdict and not re.search(r"[.!?।]\s*$", unit) else ""
+                if verdict == "hard":   # an invented "after seven it is difficult": it goes, unless the sentence gives a reason; our hours when it was the whole answer
+                    verdict = "" if any(_OTHERS.search(nfc(u)) or _REASON.search(nfc(u)) for u in units) else "wrong" if reply.first else "drop"
                 if verdict == "wrong" and reply.dropped and self._bare(nfc(unit)):
                     verdict = "drop"
                 if not verdict and reply.dropped and _MAY_COME.search(whole) and not clock_words.read(whole) and len(whole.split()) < 4:
@@ -946,7 +998,7 @@ class Guard:
                     reply.first = reply.first and bool(_FILLER.match(nfc(unit)))
                     self._last = unit
                     continue
-                changed = True
+                changed = cut = True
                 reply.dropped, reply.first = True, False
                 reply.skip, reply.part, reply.context = not ended, "", ""
                 if out and not out[-1][1] and _FILLER.match(nfc(out[-1][0])):
@@ -960,6 +1012,8 @@ class Guard:
                     if spoken_part:   # half of it is already out: never joined onto that half
                         out.append((_AGAIN[language], True))
                     out.append((ready, True))
+            if cut:   # a sentence is said whole, or its whole clauses are: never what is left without a verb
+                out[start:] = _without_torsos(out[start:])
             if re.search(r"[.!?।]\s*$", sentence):
                 reply.dropped, reply.context, reply.dodged = False, "", False
                 if out and not out[-1][1] and changed:   # its last clause is gone: the one before it ends the sentence
@@ -968,6 +1022,18 @@ class Guard:
             return piece
         said = " ".join(text for text, _ in out).strip()
         return re.sub(r"[,;:—]\s*$", ".", said) if _WHOLE_END.search(piece) and not re.search(r"[,;:—]\s*$", piece) else said
+
+    def _usual_hours(self, sentence: str) -> bool:
+        """A whole sentence about the days of the week and nothing else, and every part of it is right."""
+        whole = nfc(sentence)
+        if not re.search(r"[.!।]\s*$", whole) or not _DAY.search(whole) or _FESTIVAL.search(whole) or _DODGE.search(whole) or not _says_something(whole) or not clock_words.read(whole):
+            return False
+        before = ""
+        for unit in self._units(_clauses(whole)):
+            if self._judge(f"{before} {unit}".strip()):
+                return False
+            before = "" if _says_something(unit) else f"{before} {unit}".strip()   # "Monday to Saturday," belongs to the times behind it
+        return True
 
     def _units(self, clauses: list[str]) -> list[str]:
         """Clauses with the days and times before (or, in English, behind) them that have no verb of their own."""
@@ -1077,7 +1143,7 @@ class Guard:
         times = self._times(whole)
         claim, visit, negated = bool(_CLAIM.search(whole)), bool(_COMES.search(whole)), bool(_NOT.search(whole))
         if len(times) == 1 and _HARD_THEN.search(whole) and _AFTER_T.search(whole) and "?" not in whole and (visit or self._asked.visit) and self._free_then(times[0], whole):
-            return "drop"
+            return "hard"
         if self._shut_stands(whole, times):
             return ""
         far = _SHUT.search(whole) and (_THAT_TIME.search(whole) or times and {t.minute for t in times} == {t.minute for t in self._asked.times}) and not self._may_be_the_break()   # "closed at that time", said of six o'clock, is no lunch break
