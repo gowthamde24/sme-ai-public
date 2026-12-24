@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type * as React from "react";
 
 import type { OwnNumber } from "@/lib/phone-picker/types";
 
@@ -15,7 +16,7 @@ const day = (iso: string, locale: string): string => new Date(iso).toLocaleDateS
  * (never "ready" before a working call proved it), its rent a month from the credits, and "Renews on <date>" only once the rent job has set it. "Add another number" for the Owner of a
  * verified business: the second and later numbers skip the account and verification steps (choose, confirm). `fallbackPrice`: the price we show when an older API sends none.
  */
-export function NumberRows({ words, numbers, addHref, locale, fallbackPrice, proven }: { words: Words; numbers: readonly OwnNumber[]; addHref: string | null; locale: string; fallbackPrice: string; /** C1's phone_number_state is "ready" (a working call proved the number); false = calls are on but not proven yet ("On. Checking it with a first call."); undefined = an older API (as before) */ proven?: boolean }) {
+export function NumberRows({ words, numbers, addHref, locale, fallbackPrice, proven, after = null }: { /** shown under the numbers, above "Add another number": how many calls come in at once (planner, 24 Dec 2026) */ after?: React.ReactNode; words: Words; numbers: readonly OwnNumber[]; addHref: string | null; locale: string; fallbackPrice: string; /** C1's phone_number_state is "ready" (a working call proved the number); false = calls are on but not proven yet ("On. Checking it with a first call."); undefined = an older API (as before) */ proven?: boolean }) {
   const t = makeT(words);
   if (numbers.length === 0) return null;
   return (
@@ -52,6 +53,7 @@ export function NumberRows({ words, numbers, addHref, locale, fallbackPrice, pro
           );
         })}
       </ul>
+      {after}
       {addHref ? (
         <p className="m-0 mt-3">
           <Link href={addHref} prefetch={false} data-part="add-number" className={btnQuiet}>
