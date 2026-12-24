@@ -1,0 +1,73 @@
+"""Where a streamed reply may be cut so that a number is never torn apart (24 Dec 2026). The voice gets a reply in pieces, and the money check sees one piece at a time: "₹15," + "000." made it read Rs 15 and block a listed price,
+"Rs." + "14,000" let a wrong price out, and so did "fourteen" + "thousand rupees". A number, its scale words, its currency word and a clock time stay in one piece. Pure."""
+
+# ruff: noqa: E501
+from __future__ import annotations
+
+import re
+
+from app.telephony import clock_words
+from app.telephony.clock_words import nfc
+
+_L = r"[\w\u0900-\u0DFF]"
+_CURRENCY = r"(?:₹|rs|inr|rupees?|రూ|రూపాయ\S*|रु|रुप\S*|रूप\S*|ರೂ|ರೂಪಾಯ\S*)"
+_ABBREVIATION = re.compile(rf"(?:^|(?<!{_L}))(?:rs|inr|రూ|रु|रू|ರೂ)$", re.IGNORECASE)
+_SCALES = ("ఒక", "ఒక్క", "నూరు", "నూట", "hundred", "thousand", "lakh", "lakhs", "lac", "crore", "crores", "half", "వంద", "వందల", "వందలు", "వెయ్యి", "వేల", "వేలు", "లక్ష", "లక్షల", "లక్షలు", "కోటి", "కోట్లు", "కోట్ల", "नब्बे", "सौ", "हज़ार", "हजार", "लाख", "करोड़", "डेढ़", "ढाई", "साढ़े", "सवा", "पौने",
+           "ನೂರು", "ನೂರ", "ಸಾವಿರ", "ಸಾವಿರದ", "ಲಕ್ಷ", "ಲಕ್ಷದ", "ಕೋಟಿ", "ಅರ್ಧ", "sixty", "seventy", "eighty", "ninety", "అరవై", "డెబ్బై", "ఎనభై", "తొంభై", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು")
+_HI_MORE = "साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उनासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे पांच पन्द्रह".split()
+_WORDS = frozenset(nfc(w).casefold() for w in [*_SCALES, *_HI_MORE, *(part for language in clock_words.LANGUAGES for n in range(1, 60) for part in clock_words.number(n, language).split()), *(h for table in (clock_words._TE_HALVES, clock_words._KN_PARTS, clock_words._TE_H, clock_words._KN_H) for h in table)])
+_FIGURES = re.compile(rf"(?:{_CURRENCY}\.?)?\d[\d,.:/-]*k?\+?|{_CURRENCY}\.?", re.IGNORECASE)
+_STEMS = re.compile(r"(?:వేల|వంద|వెయ్యి|రెండొంద|మూడొంద|నాలుగొంద|ఐదొంద|ఆరొంద|ఏడొంద|ఎనిమిదొంద|తొమ్మిదొంద|లక్ష|కోట్ల|हज|लाख|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ|thousand|hundred|lakh)\S*", re.IGNORECASE)
+
+
+def is_numberish(word: str) -> bool:
+    """A figure, a number word, a scale word or a word of currency."""
+    bare = nfc(word).strip("()\"'“”‘’,.!?।").casefold()
+    return bool(bare) and (bare in _WORDS or bool(_FIGURES.fullmatch(bare)) or bool(_STEMS.fullmatch(bare)))
+
+
+def after_currency(before: str) -> bool:
+    """Does a full stop here belong to "Rs." with its amount still to come? ("500 Rs." at the end of a sentence is an end.)"""
+    found = _ABBREVIATION.search(before)
+    if found is None:
+        return False
+    words = before[: found.start()].split()
+    return not (words and is_numberish(words[-1]))
+
+
+def in_am_pm(before: str, after: str) -> bool:
+    """The full stops of "10:30 a.m. to": not an end, unless a new sentence begins after it."""
+    if re.search(r"\d\s*[ap]$", before, re.IGNORECASE):
+        return not after or after[0] in "mM"
+    return bool(re.search(r"\d\s*[ap]\.m$", before, re.IGNORECASE)) and not re.match(r"\s+[A-Z\u0900-\u0DFF]", after)
+
+
+def in_figures(buf: str, i: int) -> bool | None:
+    """Is the comma or colon at `i` inside a number ("15,000", "10:30")? None: the text after it is not here yet."""
+    if not i or not buf[i - 1].isdigit():
+        return False
+    return None if i + 1 == len(buf) else buf[i + 1].isdigit()
+
+
+def safe_cut(buf: str, cut: int, *, longest: int, shortest: int = 12) -> int | None:
+    """Where to cut a reply that has no mark yet and is long enough: at `cut` (just after a space), or before the number or the time that a cut there would tear. When that number begins the piece, after it; None: its end is not here yet
+    and the piece is still shorter than `longest`."""
+    cut = clock_words.cut_before_a_time(buf, cut, shortest=shortest)   # ("ten | five hundred": what looked like the beginning of a time may be the end of a number, so the words before it are looked at too)
+    words = [(m.start(), m.end()) for m in re.finditer(r"\S+", buf)]
+    left = [w for w in words if w[1] <= cut]
+
+    def part(i: int) -> bool:   # "two hundred and fifty": the "and" between is part of it
+        word = buf[slice(*left[i])]
+        return is_numberish(word) or (i > 0 and nfc(word).casefold() in ("and", "మరియు", "और", "ಮತ್ತು") and is_numberish(buf[slice(*left[i - 1])]))
+
+    if not left or not part(len(left) - 1) or buf[left[-1][1] - 1] in ",;":
+        return cut
+    k = len(left) - 1
+    while k and part(k - 1):
+        k -= 1
+    if left[k][0] >= shortest:
+        return left[k][0]
+    for start, _ in words[len(left):-1]:   # (the last word may still be growing)
+        if not is_numberish(buf[start:].split(None, 1)[0]):
+            return start
+    return None if len(buf) < longest else cut

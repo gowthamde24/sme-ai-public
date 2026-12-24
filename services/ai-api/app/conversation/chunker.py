@@ -8,6 +8,8 @@ A short acknowledgement at the start is not a piece by itself (see OPENER_WORDS)
 
 from __future__ import annotations
 
+from app.conversation import number_cuts
+
 FIRST_MIN = 6       # a first piece shorter than this ("Hmm,") is too little to speak (Telugu counts code points: "హా అండీ," is 8)
 FIRST_SOFT_MAX = 44   # no clause mark yet: cut at the last space before this (was 100; Track C, 15 Nov 2026: the caller waited for a whole sentence before the voice could start, about 250 ms of the 1.2 s at p50)
 HARD_MAX = 150
@@ -69,9 +71,12 @@ class ClauseBuffer:
                 prev = buf[i - 1] if i else ""
                 if nxt == "" and prev.isdigit():
                     return self._cut_long(buf, first)  # '2.' might be '2.5': wait for the next piece of text
-                end = not (prev.isdigit() and nxt.isdigit())
+                end = not (prev.isdigit() and nxt.isdigit()) and not number_cuts.after_currency(buf[:i]) and not number_cuts.in_am_pm(buf[:i], buf[i + 1:])
             elif first and ch in CLAUSE:
-                end = True
+                inside = number_cuts.in_figures(buf, i)   # "10:30", "15,000": a mark inside a number is no breath
+                if inside is None:
+                    return self._cut_long(buf, first)   # the next piece of text says which it is
+                end = not inside
             if end and (i + 1 >= (FIRST_MIN if first else 1) or ch in "!?।"):
                 if first and (_only_an_opener(buf[: i + 1]) or (ch in CLAUSE and _a_whole_closing_line(buf))):
                     continue
@@ -85,7 +90,10 @@ class ClauseBuffer:
         if len(buf) < limit:
             return None
         cut = buf.rfind(" ", 0, limit)
-        return self._emit(cut + 1 if cut > 0 else limit)
+        if cut <= 0:
+            return self._emit(limit)
+        at = number_cuts.safe_cut(buf, cut + 1, longest=HARD_MAX)   # never inside a price or a stated time: the voice guard sees it whole (24 Dec 2026)
+        return self._emit(at) if at is not None else None
 
     def _emit(self, n: int) -> str | None:
         piece, self._buf = self._buf[:n].strip(), self._buf[n:].lstrip()
