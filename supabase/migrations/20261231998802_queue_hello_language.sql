@@ -215,6 +215,8 @@ $$;
 revoke all on function public.queued_reply_hello(uuid, uuid) from public, anon;
 grant execute on function public.queued_reply_hello(uuid, uuid) to authenticated;
 
+-- patched-in-place-ok: app.conversation_template_rows (its live body, with every earlier patch, was copied above into conversation_template_rows_in; this one only calls it)
+-- patched-in-place-ok: public.conversation_template_send (the same: its live body is now conversation_template_send_in)
 create or replace function app.conversation_template_rows(p_tenant uuid, p_lead uuid) returns setof integrations.wa_templates
 language sql
 stable

@@ -46,7 +46,7 @@ describe("the AI Team page when something could not be read (review of #1738)", 
     const box = document.querySelector('[data-part="emp-na"]') as HTMLElement;
     expect(box).toHaveTextContent("Your assistant could not be read just now.");
     expect(within(box).getByRole("button", { name: "Try again" })).toBeInTheDocument();
-    expect(document.querySelectorAll("[data-job]").length).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(document.querySelectorAll("[data-job]").length).toBeGreaterThan(0)); // the rows are a chunk of their own
     expect(document.body.textContent).not.toMatch(/not ready/);
   });
   it("the call list: a small link while nobody is on it, and a failed read is said", async () => {
