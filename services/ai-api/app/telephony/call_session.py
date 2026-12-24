@@ -304,6 +304,7 @@ class CallVoiceSession(VoiceSession):
             return
         self.invite_open = False   # they spoke: the question is answered (this reply may ask it only if nobody has yet)
         line = getattr(getattr(self, "socket", None), "_line", None)
+        self._goodbye_cut_before = int(getattr(line, "goodbye_interrupted", 0) or 0)   # (what _spoken_over_goodbye compares with, for this turn's own goodbye)
         add_turn = getattr(line, "add_turn", None)
         index, began = (len(line.transcript), line.elapsed()) if callable(add_turn) and line is not None else (0, 0.0)
         guard = getattr(getattr(self, "parts", None), "tts", None)
@@ -315,6 +316,8 @@ class CallVoiceSession(VoiceSession):
         try:
             await super()._answer(text, tm)
         finally:
+            if self.invite_open and getattr(tm, "interrupted", False) and not closing_mod.has_invitation(str(getattr(tm, "spoken_text", "") or "")):
+                self.invite_open = False   # cut off before "anything else?" was heard: nobody is keeping us waiting for an answer to it
             # one line per turn: the whole reply, or (after a barge-in) what the caller actually heard of it, cut between words (the pipeline's spoken_text)
             said = str(getattr(tm, "spoken_text", "") or "") or ("" if getattr(tm, "interrupted", False) else str(getattr(tm, "reply_text", "") or ""))
             # 12 Nov 2026: the transcript shows what the voice was REALLY given (after the guards: no honorific where it is not allowed, no promise), not the model's raw reply
@@ -660,6 +663,7 @@ async def run_call(
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
     phone_llm.no_number, phone_llm.number_from = no_number, plan.number_from
     phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
+    phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
     if session.ear is not None:
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()

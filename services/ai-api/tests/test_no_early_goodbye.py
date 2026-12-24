@@ -64,13 +64,16 @@ def test_after_anything_else_another_okay_ends_politely_as_before(language: str)
     assert "end" in events and persona.ANYTHING_ELSE[language] not in said, "asked once; an okay to it closes the call"
 
 
-def test_anything_else_is_asked_once_in_a_call_the_second_time_the_old_way() -> None:
+def test_anything_else_is_asked_once_in_a_call_the_second_time_one_short_goodbye() -> None:
     events: list[str] = []
-    said, events, llm = turn("te", STATEMENT["te"], OKAY["te"], THANKS_END["te"], events=events)
-    assert said == persona.ANYTHING_ELSE["te"]
-    llm.awaiting_more = False   # (they answered something else in between)
-    said, events, _ = turn("te", STATEMENT["te"], OKAY["te"], THANKS_END["te"], llm=llm, events=events)
-    assert persona.ANYTHING_ELSE["te"] not in said and events[-1] == "invited", "not asked twice: the old wait for a goodbye"
+    llm = PhoneLlm(Model(THANKS_END["te"]), "Shop", lambda: "te", on_event=events.append)
+    history = [{"role": "assistant", "content": STATEMENT["te"]}, {"role": "user", "content": OKAY["te"]}, {"role": "assistant", "content": persona.ANYTHING_ELSE["te"]},
+               {"role": "user", "content": "టైమింగ్స్ ఏంటి?"}, {"role": "assistant", "content": STATEMENT["te"]}, {"role": "user", "content": OKAY["te"]}]
+
+    async def go() -> str:
+        return "".join([p async for p in llm.stream("S", history, "m")])
+
+    assert asyncio.run(go()) == persona.CALL_BYE["te"] and events == ["end"], "not asked twice, and no eight silent seconds"
 
 
 @pytest.mark.parametrize("language", LANGS)

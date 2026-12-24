@@ -751,7 +751,8 @@ class VoiceSession:
                 await self._answer(text, tm)
             finally:
                 await self._end_turn()
-            self.bus.drop_before(PREROLL_S if tm.interrupted else self._kept_after_turn_s())
+            if tm.interrupted or not self._spoken_over_goodbye():   # (else: the call stays open because they talked over the goodbye, and that is their next turn)
+                self.bus.drop_before(PREROLL_S if tm.interrupted else self._kept_after_turn_s())
 
     def _spoken_over_goodbye(self) -> bool:
         """The caller talked over the goodbye just said (a phone call overrides it): their sound is kept for the next turn."""

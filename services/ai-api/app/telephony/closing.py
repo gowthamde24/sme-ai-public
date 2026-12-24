@@ -140,7 +140,8 @@ class InvitationFilter:
 # ---- "no, nothing, that's all" ------------------------------------------------------------------------------------------------------------------
 _POLITE = ("thank you so much", "thank you", "thanks", "okay", "ok", "sir", "madam", "ji", "andi", "మేడం", "మేడమ్", "సార్", "సర్", "మేడమ్ గారు", "सर", "मैडम", "मैम", "ಮೇಡಂ", "ಸರ್", "மேடம்", "சார்", "മാഡം", "സർ", "मॅडम", "అండీ", "అండి", "సరే", "ఓకే", "థాంక్స్", "థ్యాంక్స్", "థాంక్యూ", "ధన్యవాదాలు", "जी", "ठीक है", "धन्यवाद", "ರೀ", "ಸರಿ", "ಧನ್ಯವಾದ",
            "ಥ್ಯಾಂಕ್ಸ್", "சரிங்க", "சரி", "ங்க", "நன்றி", "ശരി", "നന്ദി", "बरं", "ठीक आहे",
-           "ओके", "ओक", "ओके जी", "ಓಕೆ", "ಓಕೆ ರೀ", "ಓಕೇ")   # (24 Dec 2026, gate D: "okay" as a Hindi or Kannada recogniser writes it, the word of a synthetic call that ended after it)
+           "ओके", "ओक", "ओके जी", "ಓಕೆ", "ಓಕೆ ರೀ", "ಓಕೇ",
+           "ఓ.కే", "ఓకె", "అలాగే", "అలాగేనండి", "సరేనండి", "సరేనండీ", "ఓకేనండి", "ओ.के", "ठीक", "अच्छा", "ಓ.ಕೆ", "ಒಕೆ", "ಆಯ್ತು", "alright", "all right", "fine")   # (24 Dec 2026, gate D: "okay" as a Hindi or Kannada recogniser writes it, the word of a synthetic call that ended after it)
 _THANKS = re.compile(r"\bthank|థాంక్|థ్యాంక్|ధన్యవాద|धन्यवाद|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|நன்றி|നന്ദി", re.IGNORECASE)
 _NOTHING = (
     "no i am fine", "no i'm fine", "i am good", "i'm good", "no questions", "nothing else", "nothing more", "nothing", "that is all", "that's all", "thats all", "that is it", "that's it", "thats it", "all good", "not now", "no", "nope",
@@ -249,6 +250,9 @@ class GoodbyeStripper:
         bye = _BYE_START.search(sentence)
         if found is not None and bye is not None and bye.start() > found.start() and _is_invitation(sentence[found.start():bye.start()]):
             return _tidy(sentence[: bye.start()]) + " "   # the invitation stays, the goodbye behind it goes
+        glued = _GLUED_BYE.search(sentence)
+        if glued is not None and has_substance(sentence[: glued.start()]):
+            return _tidy(sentence[: glued.start()]) + " "   # ("Sunday at four is noted, bye!": the news stays)
         return ""
 
     async def run(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
@@ -306,10 +310,95 @@ def polite_only(text: str) -> bool:
     return _polite_only(text)
 
 
+def _sentences(text: str) -> list[str]:
+    return [p.strip() for p in re.split(r"(?<=[.?!।])\s+", (text or "").strip()) if p.strip()]
+
+
+# our own question written without its mark. Strict, unlike is_question (which is for the caller's words and errs towards "yes"): "the owner will tell you when it is ready" and "a saree which is maroon" ask nothing
+_ASKS_THEM = re.compile(
+    r"^(?:(?:okay|ok|so|and|sure)[, ]+)?(?:shall|would you|do you|can you|could you|will you|are you|may i|which|what (?:day|time|date|is|are|would)|when (?:will|would|can|do|are|is)|where (?:do|are|will|is)|how (?:many|much|would|do))\b|"
+    r"\btell me (?:which|what|when|where|how|who)\b|"
+    r"(?:ఉందా|ఉన్నాయా|ఉంటుందా|చెప్తారా|చెప్పగలరా|చెబుతారా|కావాలా|వస్తారా|ఇస్తారా|చేస్తారా|చూస్తారా|తీసుకుంటారా|అవునా|కదా|ఓకేనా|కోనా|చేయనా|చెప్పనా|పెట్టనా|పంపనా)\s*[.!]?\s*$|"
+    r"^क्या\s|(?:है क्या|हैं क्या|लूँ क्या|चाहेंगे क्या)\s*[.!।]?\s*$|"
+    r"(?:ಕೊಳ್ಳಲಾ|ಹೇಳಲಾ|ಮಾಡಲಾ|ತೀರಾ|ತ್ತೀರಾ|ಬೇಕಾ|ಇದೆಯಾ|ಅಲ್ವಾ|ಓಕೆನಾ)\s*[.!]?\s*$",
+    re.IGNORECASE)
+
+
+def _own_small_lines() -> frozenset[str]:
+    """The sentences of our check-ins and apologies: they end on a question mark and ask nothing that needs asking again."""
+    from app.telephony import apology, persona, tone
+
+    lines = [*persona.CALL_CHECK_IN.values(), *tone.CHECK_IN_TE.values(), *(line for two in apology.LINES.values() for line in two)]
+    return frozenset(_words(s) for line in lines for s in _sentences(line))
+
+
+def _asks(sentence: str) -> bool:
+    return (sentence.rstrip(" \"')”").endswith("?") or _ASKS_THEM.search(sentence) is not None) and not has_invitation(sentence) and _words(sentence) not in _own_small_lines()
+
+
+def asks_something(text: str) -> bool:
+    """One of the sentences of our reply asks the caller something real (not "anything else?", not "are you there?")."""
+    return any(_asks(s) for s in _sentences(text))
+
+
 def last_question(text: str) -> str | None:
-    """The last sentence of a line when it is a question ("... आप किस दिन आना चाहेंगे?"), else None."""
-    parts = [p.strip() for p in re.split(r"(?<=[.?!।])\s+", (text or "").strip()) if p.strip()]
-    return parts[-1] if parts and is_question(parts[-1]) and not has_invitation(parts[-1]) else None
+    """The question a line of ours ended on ("... आप किस दिन आना चाहेंगे?"), looking past a check-in or an apology said after it; None when it ended on anything else."""
+    small = _own_small_lines()
+    parts = _sentences(text)
+    while parts and _words(parts[-1]) in small:
+        parts.pop()
+    return parts[-1] if parts and _asks(parts[-1]) else None
+
+
+def times_asked(question: str, ours: list[str]) -> int:
+    """How many of our lines so far ended on this very question."""
+    return sum(1 for line in ours if (q := last_question(line)) is not None and _words(q) == _words(question))
+
+
+# a goodbye glued to the news before it: ", thank you", "- bye", or the end mark straight after the words
+_GLUED_BYE = re.compile(r"(?:\s*[,;–—-]\s*(?:(?:okay|ok|సరే|ఓకే|ठीक है|ओके|ಸರಿ|ಓಕೆ)[, ]+)?(?=" + _BYE_START.pattern + r")|\s*\[END\])", re.IGNORECASE)
+_THANKS_FOR = re.compile(r"\bfor (?:calling|contacting|visiting|your (?:call|time))(?: [\w'’]+){0,4}(?=\s*[.!]?\s*$)|(?:కాల్|call)\s*చేసినందుకు|(?:कॉल|call)\s*करने के लिए|(?:ಕಾಲ್|call)\s*ಮಾಡಿದ್ದಕ್ಕೆ", re.IGNORECASE)
+_EMPTY = frozenset({"sure", "great", "perfect", "you're welcome", "you are welcome", "welcome", "no problem", "మంచిది", "తప్పకుండా", "बढ़िया", "बहुत अच्छा", "ज़रूर", "ಒಳ್ಳೆಯದು", "ಖಂಡಿತ"})
+
+
+def _bye_words(sentence: str) -> bool:
+    """A sentence of a reply that is only thanks or a goodbye ("Thank you for calling.", "Have a good day!")."""
+    bare = _THANKS_FOR.sub(" ", sentence)
+    return (_THANKS.search(sentence) is not None and _polite_only(bare)) or (_is_goodbye_sentence(sentence) and _GLUED_BYE.search(sentence) is None)
+
+
+def without_goodbye(reply: str) -> str:
+    """Our reply without its thanks, its goodbye and its "anything else?": what it really says."""
+    kept: list[str] = []
+    for sentence in _sentences(reply):
+        if _bye_words(sentence) or has_invitation(sentence):
+            continue
+        glued = _GLUED_BYE.search(sentence)
+        if glued is not None and (_polite_only(sentence[glued.end():]) or _is_goodbye_sentence(sentence[glued.end():])):
+            sentence = _tidy(sentence[: glued.start()])
+            if not has_substance(sentence):
+                continue   # ("Okay, thank you.")
+        kept.append(sentence)
+    return " ".join(kept)
+
+
+def has_substance(text: str) -> bool:
+    """Does it say anything beyond polite words ("okay", "సరే అండి", "you're welcome")?"""
+    return any(_words(s) not in _EMPTY and not _polite_only(s) for s in _sentences(text) if _words(s))
+
+
+def language_of(texts: list[str], language: str) -> str:
+    """The language of the first of these lines that shows one: any Indian script counts before the English words in it; English only from three words on (a price or a name says nothing). None shows one: the call's."""
+    from app.telephony.language_rule import content_words, main_language
+
+    for text in texts:
+        words = content_words(text)
+        found = main_language(words)
+        if found == "en" and len(words) < 3:
+            continue
+        if found is not None:
+            return language if language == "mr" and found == "hi" else found   # (Marathi is written in the same letters as Hindi)
+    return language
 
 
 def _polite_only(text: str) -> bool:
