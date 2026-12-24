@@ -69,13 +69,14 @@ class OutreachTally:
     failed: int = 0
     whatsapp: int = 0
     paused: int = 0
+    held: int = 0   # steps of the pass that failed in the database for one shop or one person; the others went on
     reminded: int = 0
     started: int = 0
     collected: int = 0
     notes: list[str] = field(default_factory=list)
 
     def idle(self) -> bool:
-        return not (self.found or self.calls or self.failed or self.whatsapp or self.paused or self.reminded or self.started or self.collected)
+        return not (self.found or self.calls or self.failed or self.whatsapp or self.paused or self.held or self.reminded or self.started or self.collected)
 
 
 class OutreachRunner:
@@ -85,9 +86,31 @@ class OutreachRunner:
         self._run_limit = max(1, min(int(run_limit), RUN_LIMIT))   # a dialer that blocks for the length of a call takes few items per pass
 
     def run(self, token: str) -> OutreachTally:
+        """Three steps, and a step that fails does not take the next one with it: a hot lead's reminder goes out also when no call can be handed out. The first failure is raised at the end, so the worker's pass is still an
+        ERROR line (which the alert sees). A refused token stops at once: we sign in again."""
         tally = OutreachTally()
-        scan = self._repo.scan(token, SCAN_LIMIT)
-        tally.found = int(scan.get("added") or 0)
+        failure: Exception | None = None
+        for name, step in (("finding new leads", self._scan), ("handing out calls", self._calls), ("reminders", self._reminders)):
+            try:
+                step(token, tally)
+            except TokenRejected:
+                raise
+            except Exception as exc:
+                logger.error("outreach: %s failed (%s)", name, exc.__class__.__name__)
+                failure = failure or exc
+        if not tally.idle():
+            logger.info("outreach: %s found, %s calls (%s failed), %s started, %s collected, %s WhatsApp, %s paused, %s reminders", tally.found, tally.calls, tally.failed, tally.started, tally.collected, tally.whatsapp, tally.paused, tally.reminded)
+        if failure is not None:
+            raise failure
+        return tally
+
+    def _scan(self, token: str, tally: OutreachTally) -> None:
+        tally.found = int(self._repo.scan(token, SCAN_LIMIT).get("added") or 0)
+
+    def _reminders(self, token: str, tally: OutreachTally) -> None:
+        tally.reminded = len(self._repo.reminders(token, REMINDER_LIMIT))
+
+    def _calls(self, token: str, tally: OutreachTally) -> None:
         collect = getattr(self._repo, "collect", None)
         if self._dialer is not None and collect is not None and getattr(self._dialer, "name", "") == "voicelink":
             try:   # first the calls that ended since the last pass: their results free the items (and keep a finished call from being dialled again)
@@ -103,12 +126,11 @@ class OutreachRunner:
             work = self._repo.run(token, self._run_limit)
             tally.whatsapp = int(work.get("whatsapp") or 0)
             tally.paused = int(work.get("paused") or 0)
+            tally.held = int(work.get("failed") or 0)
+            if tally.held:   # numbers and database codes only: no shop, no person
+                logger.error("outreach: %s step(s) of the pass failed in the database (%s)", tally.held, ", ".join(str(code) for code in work.get("failed_codes") or []))
             for call in work.get("calls") or []:
                 self._one_call(token, call, tally)
-        tally.reminded = len(self._repo.reminders(token, REMINDER_LIMIT))
-        if not tally.idle():
-            logger.info("outreach: %s found, %s calls (%s failed), %s started, %s collected, %s WhatsApp, %s paused, %s reminders", tally.found, tally.calls, tally.failed, tally.started, tally.collected, tally.whatsapp, tally.paused, tally.reminded)
-        return tally
 
     def _one_call(self, token: str, call: dict[str, Any], tally: OutreachTally) -> None:
         assert self._dialer is not None  # noqa: S101

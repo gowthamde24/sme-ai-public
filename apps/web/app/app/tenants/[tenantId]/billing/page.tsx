@@ -25,7 +25,7 @@ import { getBusinessProfile } from "@/lib/api/gstin";
 import { getUsageByEmployee, USAGE_DAYS, type UsageDays } from "@/lib/api/usage-by-employee";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { CallBillingFacts } from "@/components/v2/app/calls/panel/CallBillingFacts";
-import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess, usageScreens } from "@/lib/screens/flag";
+import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess, extraLines, usageScreens } from "@/lib/screens/flag";
 import { AiLimit } from "@/components/v2/app/usage/AiLimit";
 import { UsageView } from "@/components/v2/app/usage/UsageView";
 
@@ -156,7 +156,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         checkPayments={owns ? checkPaymentsAction.bind(null, tenantId) : null}
         checkResult={owns ? checkResultOf({ check: pick(sp.check), c: pick(sp.c), s: pick(sp.s), f: pick(sp.f) }) : null}
       />
-      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
       </>
     );
   }
@@ -177,7 +177,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         topupAmounts={TOPUP_CHOICES.map((paise) => ({ paise, text: formatRupeesShort(paise) }))}
         actions={{ freeStart: freeStartAction.bind(null, tenantId), topup: topupAction.bind(null, tenantId), setLimit: setLimitAction.bind(null, tenantId) }}
       />
-      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
       </>
     );
   }
@@ -198,7 +198,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       mock={balanceScreens() === "mock"}
       facts={facts}
     />
-    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
+    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
     </>
   );
 }

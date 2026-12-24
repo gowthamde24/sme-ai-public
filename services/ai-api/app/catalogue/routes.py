@@ -162,7 +162,8 @@ def put_quantity(
     item_id: str, body: QuantityIn, ctx: OwnerAdmin, runtime: RuntimeDep
 ) -> CatalogueItemOut:
     """Set how many of an item are in stock ("2 red Kanchi left"), or null to stop counting. Owner and Admin. Setting the same number again changes nothing (a retry is safe). With a count, the item
-    is low stock at 3 or fewer; without one, when its status is "few left". The assistant's tool for this is a WRITE: it always shows the plan card first."""
+    is low stock at 3 or fewer; without one, when its status is "few left". 0 marks it out of stock; a number above 0 marks it in stock again only if it was out because its count was 0. If the answer
+    still says `out_of_stock` with a count above 0, the owner marked it by hand: ask them whether it is back in stock. The assistant's tool for this is a WRITE: it always shows the plan card first."""
     iid = _row_id(item_id)
     _item(runtime, ctx, iid)  # a saree of this workspace (a building material has its own screens)
     _repo(runtime).set_quantity(ctx.principal.token, ctx.tenant.id, iid, body.quantity)

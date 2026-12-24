@@ -35,7 +35,7 @@ const wrap = async <T>(run: () => Promise<T>): Promise<Done<T>> => {
 };
 const clean = (v: unknown, min: number, max: number): string | null => (typeof v === "string" && v.trim().length >= min && v.trim().length <= max ? v.trim() : null);
 const refresh = (tenantId: string, id?: string): void => {
-  revalidatePath(`/app/tenants/${tenantId}/employees`);
+  revalidatePath(`/app/tenants/${tenantId}/jobs`);
   if (id) revalidatePath(`/app/tenants/${tenantId}/employees/${id}`);
 };
 

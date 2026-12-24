@@ -47,3 +47,6 @@ export function filledPreview(preview: string, variables: readonly { key: string
     return v?.value ?? "…";
   });
 }
+
+/** The text the database keeps for a WhatsApp or Instagram photo that came without a caption (the picture itself is not kept). */
+export const PHOTO_ONLY = "[image]";

@@ -146,6 +146,8 @@ export const usageScreens = (value: string | undefined = process.env.USAGE_SCREE
 /** The microphone on every text box (owner, 5 Dec 2026): ONE mic follows the focus into any text field that may have one (the same rule as every dictating field), loaded only after the first focus in a text box. `1` = on; unset = off. Needs app v4 and the workspace's voice setup, as every voice typing does. */
 export const dictationEverywhere = (value: string | undefined = process.env.DICTATION_EVERYWHERE): boolean => value === "1";
 export const testCallScreens = (value: string | undefined = process.env.TEST_CALL_SCREENS): boolean => value === "1";
+/** The BUTTONS that lead to that test call ("Call my phone", "Make a test call", "Test call to my phone"): hidden for launch (owner, 23 Dec 2026), so off unless `1`, and only with TEST_CALL_SCREENS. The address `/calls?test=1` and "Talk now" (in the browser) do not depend on it. */
+export const testCallButtons = (value: string | undefined = process.env.TEST_CALL_BUTTONS): boolean => value === "1" && testCallScreens();
 /**
  * The two plan tiers (owner decision 4 Nov): AI Workforce = every feature, Lead Desk = every feature except the Lead Finder. What the screens read is lib/plan/tier.ts (`GET /billing/entitlements`, C1's draft in
  * docs/contracts/plans-billing.md). Off (unset) = the web treats every workspace as AI Workforce and reads nothing (nothing changes). `mock` = a fixture, AI Workforce unless PLAN_TIER_MOCK=lead_desk (review, tests and pictures:

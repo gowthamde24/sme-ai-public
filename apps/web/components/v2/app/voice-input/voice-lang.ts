@@ -3,7 +3,7 @@
 import type { VoiceLang } from "@/lib/browser-voice/protocol";
 
 /**
- * Which language voice typing listens for, on THIS device (owner decision, 9 Nov 2026, voice input everywhere): the app's language until the person picks another on the small "Hearing: Telugu" chip, or "auto" (any language, for speech that
+ * Which language voice typing listens for, on THIS device (owner decision, 9 Nov 2026, voice input everywhere): the app's language until the person picks another on the small "Speak in: Telugu" chip, or "auto" (any language, for speech that
  * mixes languages and has no single one to pin). Kept in the browser's own storage (nothing is sent anywhere); a blocked store just means the app's language every time.
  */
 export type HearLang = VoiceLang | "auto";

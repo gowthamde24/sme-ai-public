@@ -131,8 +131,8 @@ export function badgesOf(i: Pick<ItemSummary, "active" | "stock_status">): Badge
   return out;
 }
 
-/** The price line: the exact price when the Owner set one (money text from the API, English), else the band as the API words it. */
-export const priceOf = (i: Pick<ItemSummary, "price_text" | "price_band_label">): string => i.price_text ?? i.price_band_label;
+/** The price line: the exact price when the Owner set one (money text from the API, English), else the band as the API words it, else that there is none yet. */
+export const priceOf = (i: Pick<ItemSummary, "price_text" | "price_band_label">, words?: Readonly<Record<string, string>>): string => i.price_text ?? i.price_band_label ?? bandText(words, "");
 
 /** `list` with the entry at `from` moved to `to` (both clamped); the same list when nothing moves. */
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
@@ -175,8 +175,9 @@ export const BAND_WORDS: Record<PriceBand, string> = {
   above_50k: "Above ₹50,000",
 };
 
-/** The price band in the person's language: the string store's word when the page loaded it, else the English. */
-export function bandText(words: Readonly<Record<string, string>> | undefined, band: PriceBand): string {
+/** The price band in the person's language: the string store's word when the page loaded it, else the English. "" = the shop gave none. */
+export function bandText(words: Readonly<Record<string, string>> | undefined, band: PriceBand | ""): string {
+  if (band === "") return words?.["catalogue.band.none"] ?? "No price yet";
   return words?.[`catalogue.band.${band}`] ?? BAND_WORDS[band];
 }
 

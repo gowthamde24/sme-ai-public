@@ -108,6 +108,12 @@ describe("the sheet checks as the owner goes (a code and the field, never a sent
     expect(admin.ok && admin.entry.priceBand).toBe("5k_10k");
     const none = buildProduct("x", { ...ok, count: "0" }, null, true);
     expect(none.ok && none.entry.stock).toEqual({ state: "sold_out", count: 0 });
+    // callers are told the saved word: sold out is never saved as "in stock", also when only the name is changed later
+    if (!none.ok) throw new Error("form");
+    expect(productSaveInput(none.entry, true, "").stockStatus).toBe("out_of_stock");
+    const soldOut = { ...none.entry, stock: { state: "sold_out" as const, count: null } };
+    const renamed = buildProduct("x", { ...formOf(soldOut), name: "New name" }, soldOut, true);
+    expect(renamed.ok && productSaveInput(renamed.entry, true, "").stockStatus).toBe("out_of_stock");
   });
   it("price lists: rates go up in quantity, never up in price, and start at the smallest order", () => {
     const base = { ...EMPTY.pricelist, name: "Towel", moq: "12", rates: [{ fromQty: "12", rate: "96" }, { fromQty: "60", rate: "88" }] };
@@ -127,11 +133,15 @@ describe("the sheet checks as the owner goes (a code and the field, never a sent
 
 describe("the payload of a product is the OLD catalogue form's, field for field", () => {
   const prior = entries("products")[0] as ProductEntry;
-  it("a new saree: the old form's defaults (Kanchi pattu, no zari), not shown until it has a photo, no exact price for an Admin", () => {
+  it("a new saree: the fabric its name says, else 'other' (never one of ours), no zari, not shown until it has a photo, no exact price for an Admin", () => {
     const built = buildProduct("n", { ...EMPTY.products, name: "Red saree", price: "9000", colours: ["red"], stock: "few_left", count: "2" }, null, true);
     if (!built.ok) throw new Error("form");
-    expect(productSaveInput(built.entry, true, "9000")).toEqual({ name: "Red saree", fabric: "kanchi_pattu", colours: ["red"], zari: "none", border: null, occasions: [], priceBand: "5k_10k", stockStatus: "few_left", active: false, price: { rupees: 9000 } });
+    expect(productSaveInput(built.entry, true, "9000")).toEqual({ name: "Red saree", fabric: "other", colours: ["red"], zari: "none", border: null, occasions: [], priceBand: "5k_10k", stockStatus: "few_left", active: false, price: { rupees: 9000 } });
     expect(productSaveInput(built.entry, false, "9000")).not.toHaveProperty("price");
+    for (const [name, fabric] of [["Kanjivaram bridal", "kanchi_pattu"], ["Mysore silk green", "mysore_silk"]]) {
+      const b = buildProduct("n", { ...EMPTY.products, name, price: "9000", colours: ["red"] }, null, true);
+      expect(b.ok && productSaveInput(b.entry, true, "9000").fabric).toBe(fabric);
+    }
   });
   it("a saree that is changed: what the sheet does not ask (fabric, zari, border, occasions, shown) is sent back as it was, and an empty price keeps the exact price", () => {
     const form = { ...formOf(prior), name: "Kanjivaram silk saree (new)", price: "" };
@@ -140,8 +150,22 @@ describe("the payload of a product is the OLD catalogue form's, field for field"
     const sent = productSaveInput(built.entry, true, form.price);
     expect(sent).toEqual({ name: "Kanjivaram silk saree (new)", fabric: "kanchi_pattu", colours: ["red", "green", "gold"], zari: "rich", border: "Green border", occasions: ["festival", "wedding"], priceBand: "5k_10k", stockStatus: "in_stock", active: true });
   });
+  it("no price and no range: nothing is made up (null); a chosen range is kept, and a price wins over it", () => {
+    const f = { ...EMPTY.products, name: "Red saree", colours: ["red" as const] };
+    const none = buildProduct("n", f, null, true);
+    expect(none.ok && productSaveInput(none.entry, true, "")).toMatchObject({ priceBand: null });
+    expect(buildProduct("n", { ...f, band: "lots" as never }, null, true)).toMatchObject({ code: "band" });
+    const chosen = buildProduct("n", { ...f, band: "25k_50k" }, null, true);
+    expect(chosen.ok && productSaveInput(chosen.entry, true, "")).toMatchObject({ priceBand: "25k_50k" });
+    const priced = buildProduct("n", { ...f, band: "25k_50k", price: "900" }, null, true);
+    expect(priced.ok && priced.entry.priceBand).toBe("under_5k");
+  });
+  it("the fabric the owner picks wins over the name", () => {
+    const b = buildProduct("n", { ...EMPTY.products, name: "Mysore silk", price: "900", colours: ["red"], fabric: "uppada" }, null, true);
+    expect(b.ok && b.entry.keep.fabric).toBe("uppada");
+  });
   it("the same keys the old form's SaveInput has, so a field added to one is caught in the other", () => {
-    const built = buildProduct("n", { ...EMPTY.products, name: "A", colours: ["red"] }, null, true);
+    const built = buildProduct("n", { ...EMPTY.products, name: "A", colours: ["red"], band: "5k_10k" }, null, true);
     if (!built.ok) throw new Error("form");
     expect(Object.keys(productSaveInput(built.entry, false, "")).sort()).toEqual(["active", "border", "colours", "fabric", "name", "occasions", "priceBand", "stockStatus", "zari"]);
   });

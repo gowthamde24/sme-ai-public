@@ -105,7 +105,7 @@ describe("the new AI employee wizard", () => {
     expect(screen.getByText("Handles new enquiries, prices and quotes.")).toBeInTheDocument();
     const current = screen.getByRole("navigation", { name: "Steps" }).querySelector('[aria-current="step"]');
     expect(current).toHaveTextContent("Role");
-    expect(screen.getByRole("link", { name: "Back to your AI team" })).toHaveAttribute("href", `${BASE}/employees`);
+    expect(screen.getByRole("link", { name: "Back to your AI team" })).toHaveAttribute("href", `${BASE}/jobs`);
   });
 
   it("Next is blocked with a plain sentence until a role is chosen", async () => {
@@ -368,7 +368,7 @@ describe("the new AI employee wizard", () => {
     expect(screen.getByText("Priya")).toBeInTheDocument();
     expect(screen.getByText("తెలుగు: Ramya · English: Maya")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Save and turn on later" })).toHaveAttribute("href", `${BASE}/employees`);
+    expect(screen.getByRole("link", { name: "Save and turn on later" })).toHaveAttribute("href", `${BASE}/jobs`);
     expect(a.setStatus).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith(`${BASE}/employees/${UUID}`));

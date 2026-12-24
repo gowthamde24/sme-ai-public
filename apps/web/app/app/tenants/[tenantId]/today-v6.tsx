@@ -36,9 +36,9 @@ import { missingFor } from "@/lib/assistant-status/go-live";
 import { phoneWaiting, readDone } from "@/lib/packs/day-one-activation";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { readChoice } from "@/lib/assistant-status/setup-choice";
-import { assistantStatusScreens, callScreens, demoCall, designV6, outreachScreens, taskScreens, firstDayOpen } from "@/lib/screens/flag";
+import { testCallButtons, assistantStatusScreens, callScreens, demoCall, designV6, outreachScreens, taskScreens, firstDayOpen } from "@/lib/screens/flag";
 import { readResultsV6 } from "./report/v6-data";
-import { setJobEnabledAction } from "./jobs/actions";
+import { readJobSwitchAction, setJobEnabledAction } from "./jobs/actions";
 import { changeSearchAction, planJobAction, startPlanAction, testPlanAction } from "./jobs/new/actions";
 import { loadNewJobSheetAction } from "./jobs/sheet-actions";
 
@@ -141,7 +141,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
               missing: missing.filter((m): m is "business_name" | "phone_number" => m === "business_name" || m === "phone_number"),
               actions: { skip: skipSetupAction.bind(null, tenantId), goLive: goLiveAction.bind(null, tenantId), testNumber: manages && assistantStatusScreens() === "mock" ? testNumberAction.bind(null, tenantId) : null },
               helpHref: "/app/support/whatsapp?page=today",
-              testCallHref: `${base}/calls`,
+              testCallHref: testCallButtons() ? `${base}/calls` : `${base}/my-assistant`,
               ...(firstDayOpen() ? { open: true } : {}),
             }
           : null;
@@ -189,7 +189,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
         const messagesToChange = manages ? (r?.needsYou ?? []).filter((n) => n.code === "message_needs_change" && n.target.type === "message").length : 0;
         if (!list || list.length === 0) return null;
         const words = wordsFor(lang, ["jobs."]);
-        const section = <JobsToday jobs={list} words={words} base={base} actions={manages ? { setEnabled: setJobEnabledAction.bind(null, tenantId) } : null} sheet={sheet} messagesToChange={messagesToChange} open={todayOpen()} />;
+        const section = <JobsToday jobs={list} words={words} base={base} actions={manages ? { setEnabled: setJobEnabledAction.bind(null, tenantId), look: readJobSwitchAction.bind(null, tenantId) } : null} sheet={sheet} messagesToChange={messagesToChange} open={todayOpen()} />;
         // the staging preview, "my business" (lib/screens/preview.ts): jobs drawn from the sample data (the route is not there yet) say so
         return list.some((j) => j.sample) ? (
           <>

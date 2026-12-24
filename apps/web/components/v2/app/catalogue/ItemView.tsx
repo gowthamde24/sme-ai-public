@@ -11,7 +11,7 @@ import { vocab } from "./ItemCard";
 import { SendToCustomer } from "./SendToCustomer";
 import { UndoPrice } from "./UndoPrice";
 import type { SendActions } from "./catalogue-types";
-import { soonestExpiry } from "./catalogue-logic";
+import { priceOf, soonestExpiry } from "./catalogue-logic";
 
 /** "9 Nov, 3:40 pm" in the shop's own time (India). */
 const changedAt = (iso: string): string => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
@@ -26,7 +26,7 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
     [say(words, "catalogue.field.border"), item.border ?? say(words, "catalogue.field.none")],
     [say(words, "catalogue.field.occasions"), item.occasions.length ? item.occasions.map((o) => vocab(words, "occasion", o, o)).join(", ") : say(words, "catalogue.field.none")],
     [say(words, "catalogue.field.stock"), vocab(words, "stock", item.stock_status, item.stock_label)],
-    [say(words, "catalogue.field.price_band"), item.price_band_label],
+    [say(words, "catalogue.field.price_band"), item.price_band_label ?? say(words, "catalogue.field.none")],
   ];
   if (item.price_text) rows.push([say(words, "catalogue.field.price"), <strong key="p">{item.price_text}</strong>]);
   return (
@@ -51,7 +51,7 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
               {item.stock_status === "out_of_stock" ? <span data-badge="out_of_stock" className={`${badge} border border-ink font-bold text-ink`}>{say(words, "catalogue.stock.out_of_stock")}</span> : null}
               {item.stock_status === "made_to_order" ? <span data-badge="made_to_order" className={`${badge} bg-info-bg text-info-text`}>{say(words, "catalogue.stock.made_to_order")}</span> : null}
             </p>
-            <p className="text-xl font-semibold">{item.price_text ?? item.price_band_label}</p>
+            <p className="text-xl font-semibold">{priceOf(item, words)}</p>
             {item.updated_by_name !== undefined ? (
               <p data-part="last-changed" className="m-0 text-[15px] text-muted">
                 {item.updated_by_name ? say(words, "catalogue.price.changed_by", { name: item.updated_by_name, when: changedAt(item.updated_at) }) : say(words, "catalogue.price.changed", { when: changedAt(item.updated_at) })}

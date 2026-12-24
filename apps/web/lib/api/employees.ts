@@ -106,12 +106,12 @@ export function parseActivity(json: unknown): ActivityCall[] {
   }, 100);
 }
 
-/** A refusal of the API as a closed word; anything else is "unavailable" and a lost session goes on to sign-in. */
+/** A refusal of the API as a closed word; a word we do not know is "refused" when the API said no (4xx) and "unavailable" when it could not answer; a lost session goes on to sign-in. */
 export function refusalOf(error: unknown): Fail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
     const word = error.reason ?? error.code;
-    const found: Refusal = (REFUSALS as readonly string[]).includes(word) ? (word as Refusal) : error.status === 403 ? "forbidden" : error.status === 404 ? "not_found" : error.status === 422 ? "validation_error" : "unavailable";
+    const found: Refusal = (REFUSALS as readonly string[]).includes(word) ? (word as Refusal) : error.status === 403 ? "forbidden" : error.status === 404 ? "not_found" : error.status === 422 ? "validation_error" : error.status >= 400 && error.status < 500 ? "refused" : "unavailable";
     return { ok: false, error: found };
   }
   return { ok: false, error: "unavailable" };

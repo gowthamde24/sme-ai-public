@@ -38,3 +38,13 @@ describe("the Campaigns row (owner, 17 Nov)", () => {
   });
 });
 
+
+describe("the AI Team row (owner, 23 Dec 2026)", () => {
+  const TEAM = ["jobs", "offerconsent", "calllist", "tasks"].map(page);
+  it("has no Call list tab (the page has a row for it while somebody is on the list), unless the call list is the page that is open", () => {
+    const { shown, more } = splitTabs("v6-jobs", TEAM, "jobs");
+    expect(shown.map((p) => p.id)).toEqual(["jobs", "offerconsent", "tasks"]);
+    expect(more).toEqual([]);
+    expect(splitTabs("v6-jobs", TEAM, "calllist").shown.map((p) => p.id)).toContain("calllist");
+  });
+});

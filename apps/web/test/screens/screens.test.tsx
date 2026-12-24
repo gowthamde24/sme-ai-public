@@ -37,7 +37,9 @@ vi.mock("@/components/v2/app/employees/page/LazyTabs", async () => {
 });
 vi.mock("@/components/v2/app/tasks/LazyTaskReport", async () => ({ TaskReport: (await import("@/components/v2/app/tasks/TaskReport")).TaskReport }));
 vi.mock("@/components/v2/app/jobs/LazyJobRow", async () => ({ JobRow: (await import("@/components/v2/app/jobs/JobRow")).JobRow }));
+vi.mock("@/components/v2/app/jobs/LazyJobLine", async () => ({ JobLine: (await import("@/components/v2/app/jobs/JobLine")).JobLine }));
 vi.mock("@/components/v2/app/jobs/detail/LazyJobLists", async () => ({
+  JobPower: (await import("@/components/v2/app/jobs/detail/JobPower")).JobPower,
   ...(await import("@/components/v2/app/jobs/detail/JobLists")),
   FailureCard: (await import("@/components/v2/app/jobs/detail/JobFailure")).FailureCard,
   JobRenameForm: (await import("@/components/v2/app/jobs/detail/JobRenameForm")).JobRenameForm,
@@ -82,6 +84,7 @@ vi.mock("@/components/v2/app/my-assistant/LazyMyAssistant", async () => ({
 // Settings, Quotes (J39): the two policy forms are lazy chunks on a real page; the snapshot draws them itself
 vi.mock("@/components/v2/app/campaigns/LazyCampaignForm", async () => ({ CampaignForm: (await import("@/components/v2/app/campaigns/CampaignForm")).CampaignForm }));
 vi.mock("@/components/v2/app/campaigns/LazyOffer", async () => ({ OfferForm: (await import("@/components/v2/app/campaigns/OfferForm")).OfferForm, OfferAudience: (await import("@/components/v2/app/campaigns/OfferAudience")).OfferAudience }));
+vi.mock("@/components/v2/app/campaigns/LazyParts", async () => ({ ApprovalPanel: (await import("@/components/v2/app/campaigns/ApprovalPanel")).ApprovalPanel, AudiencePanel: (await import("@/components/v2/app/campaigns/AudiencePanel")).AudiencePanel, CallList: (await import("@/components/v2/app/campaigns/CallList")).CallList }));
 vi.mock("@/components/v2/app/materials/LazyPolicyForm", async () => ({ PolicyForm: (await import("@/components/v2/app/materials/PolicyForm")).PolicyForm }));
 vi.mock("@/app/app/tenants/[tenantId]/quote-policy/LazyQuotePolicyForm", async () => ({ QuotePolicyForm: (await import("@/app/app/tenants/[tenantId]/quote-policy/quote-policy-form")).QuotePolicyForm }));
 vi.mock("@/components/v2/app/assistant/LazyAboutBusiness", async () => ({ AboutBusiness: (await import("@/components/v2/app/assistant/AboutBusiness")).AboutBusiness }));
@@ -95,7 +98,7 @@ vi.mock("@/components/v2/app/calls/v6/LazyLive", async () => ({ LiveControls: (a
 vi.mock("@/components/v2/app/chats/v6/Lazy", async () => ({ Conversation: (await import("@/components/v2/app/chats/v6/Conversation")).Conversation, QuoteOutcome: (await import("@/components/v2/app/ds/QuoteOutcome")).QuoteOutcome }));
 vi.mock("@/components/v2/app/chats/v6/queue/LazyQueueComposer", async () => ({ QueueComposer: (await import("@/components/v2/app/chats/v6/queue/QueueComposer")).QueueComposer }));
 vi.mock("@/lib/api/help-tickets", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/help-tickets")>(), ["listHelp", "getHelp"]));
-vi.mock("@/lib/api/chat-queue", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/chat-queue")>(), ["readQueued"]));
+vi.mock("@/lib/api/chat-queue", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/chat-queue")>(), ["readQueuedAndHello"]));
 // the Reports page: its charts and the Download PDF button are a lazy chunk on a real page; the snapshot draws them at once
 vi.mock("@/components/v2/app/report-v6/Lazy", async () => ({ EnquiryChart: (await import("@/components/v2/app/report-v6/charts")).EnquiryChart, SalesChart: (await import("@/components/v2/app/report-v6/charts")).SalesChart, PrintButton: (await import("@/components/v2/app/report-v6/charts")).PrintButton }));
 vi.mock("next/navigation", () => ({

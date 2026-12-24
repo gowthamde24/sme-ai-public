@@ -144,15 +144,25 @@ describe("the Go live tab", () => {
     expect(document.querySelector('[data-status="no_answer"]')).toBeNull(); // the state is said once, by the page header's chip
     expect(screen.getByText(/going live here only changes the status shown/)).toBeInTheDocument();
   });
-  it("says the honest line about real customers; the test-mode line only in the test mode", () => {
+  it("a live assistant: no word on going live, the state is not repeated, and the test-mode line only in the test mode", () => {
     render(<GoLivePanel base={BASE} status={status({ state: "live", missing: [], usingDefaults: [] })} button={null} mock={false} />);
-    expect(screen.getByText(/answer real customers by phone and chat/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/going live|is live/i);
     expect(document.querySelector('[data-part="mya-mock"]')).toBeNull();
     expect(document.querySelector('[data-part="mya-defaults-list"]')).toBeNull();
     // a live assistant is not asked to "go live" again, its state is said once, and there is no list of what is needed
-    expect(screen.getByRole("heading", { name: "Your assistant is live" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your assistant is answering customers." })).toBeInTheDocument();
     expect(document.querySelector('[data-status="completed"]')).toBeNull();
     expect(document.querySelector('[data-part="mya-requirements"]')).toBeNull();
+  });
+  it("a live assistant whose number does not work yet does not say that it answers customers", () => {
+    render(<GoLivePanel base={BASE} status={{ ...status({ state: "live", missing: [], usingDefaults: ["rules"] }), phoneNumberState: "getting_ready" }} button={null} mock={false} />);
+    expect(screen.getByRole("heading", { name: "Calls are answered as soon as your phone number works" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/is answering customers/);
+    expect(document.querySelector('[data-part="mya-defaults-list"]')).toHaveTextContent("You can also change");
+  });
+  it("before going live it says what going live does", () => {
+    render(<GoLivePanel base={BASE} status={status()} button={null} mock={false} />);
+    expect(screen.getByText(/answer real customers by phone and chat/)).toBeInTheDocument();
   });
   it("an unreadable status is an empty state with its next step", () => {
     render(<GoLivePanel base={BASE} status={null} button={null} mock={false} />);
@@ -174,13 +184,13 @@ describe("the Practice panel", () => {
     expect(panel.querySelector("[data-orb]")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Talk now" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Call my phone" })).toHaveAttribute("href", `${BASE}/calls?test=1`);
-    expect(screen.getByText("Calls a phone on your test list so you hear your assistant. It never calls a customer.")).toBeInTheDocument();
+    expect(screen.getByText("Calls your own phone, so you hear your assistant. It never calls a customer.")).toBeInTheDocument();
     expect(screen.getByText("Press Talk now, or type what a customer would ask.")).toBeInTheDocument();
   });
-  it("without test calls the button is off and says why; there is no number anywhere", () => {
+  it("without test calls (TEST_CALL_BUTTONS off, as at launch) there is no Call my phone and no word on it; Talk now stays", () => {
     draw({ testCallHref: null });
-    expect(screen.getByRole("button", { name: "Call my phone" })).toBeDisabled();
-    expect(screen.getByText("Test calls are not switched on here.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Talk now" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/call my phone|test call/i);
     expect(document.body.textContent).not.toMatch(/\+?\d[\d ]{9,}/);
   });
   it("Talk now turns the panel into the live conversation IN PLACE; the assistant's line gets Teach this for source 'practice'; End goes back", () => {

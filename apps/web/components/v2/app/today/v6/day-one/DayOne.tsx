@@ -44,7 +44,7 @@ export function ProgressRing({ done, total, label = "" }: { done: number; total:
 /**
  * Day one (design system v6, owner 13 Nov 2026): until the assistant is live, Today shows this instead of the command band. "Welcome, <name>. Let's get your assistant ready. About 15 minutes." with the seven steps (time estimates; the done ones ticked, the current one
  * highlighted with "Start", the middle three marked "Optional · defaults are set"); on the right the progress ring and "Continue setup", "Not sure? Just talk." (the same live conversation as the command bar, in place) and "Need help?" (WhatsApp support); under it an empty state
- * with "Make a test call". "Skip for now" is under the headline. "Go live with defaults" shows once a business name and a connected phone number are done; before that the Go live button says what is missing. It is a lazy chunk: Today's first paint does not carry it.
+ * with "Make a test call" (TEST_CALL_BUTTONS) or "Talk to your assistant" (My assistant, in the browser). "Skip for now" is under the headline. "Go live with defaults" shows once a business name and a connected phone number are done; before that the Go live button says what is missing. It is a lazy chunk: Today's first paint does not carry it.
  */
 function DayOneBoxed({ name, steps, canGoLive, missing, actions, words, language, helpHref, testCallHref }: { name: string; steps: readonly StepView[]; canGoLive: boolean; missing: readonly ("business_name" | "phone_number")[]; actions: DayOneActions; words: Words; language: string; helpHref: string; testCallHref: string }) {
   const t = makeT(words);
@@ -196,7 +196,7 @@ function DayOneBoxed({ name, steps, canGoLive, missing, actions, words, language
           <b>{t("tv6.d1.empty.title")}</b> <span className="text-muted">{t("tv6.d1.empty.text")}</span>
         </p>
         <Link href={testCallHref} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold hover:bg-surface-2">
-          {t("tv6.d1.empty.action")}
+          {t(testCallHref.endsWith("/my-assistant") ? "tv6.d1.empty.talk" : "tv6.d1.empty.action")}
         </Link>
       </section>
     </div>

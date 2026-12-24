@@ -13,7 +13,7 @@ export type SaveInput = {
   zari: Zari;
   border: string | null;
   occasions: Occasion[];
-  priceBand: PriceBand;
+  priceBand: PriceBand | null;
   stockStatus: StockStatus;
   active: boolean;
   /** Absent = keep the exact price. Only the Owner's form ever sends it. */

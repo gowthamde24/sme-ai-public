@@ -476,6 +476,24 @@ WHOSE_NUMBER = [
     "मेरा नंबर आपको किसने दिया",
     "నా నంబర్ మీకు ఎవరు ఇచ్చారు",
     "ನನ್ನ ನಂಬರ್ ಯಾರು ಕೊಟ್ಟರು",
+    "tell me where you got my number",
+    "who gave you my contact",
+    "why do you have my number",
+    "నా నంబర్ మీకెవరు ఇచ్చారు",
+    "నా నంబర్ మీకు ఎక్కడిది",
+    "నా నంబర్ మీకు ఎలా తెలుసు",
+    "ఈ నంబర్ మీకు ఎవరు ఇచ్చారు",
+    "मेरा नंबर आपके पास कैसे आया",
+    "मेरा मोबाइल नंबर किसने दिया",
+    "mera number kaise mila",
+    "ನನ್ನ ನಂಬರ್ ಯಾರು ಕೊಟ್ರು",
+    "ನನ್ನ ನಂಬರ್ ಎಲ್ಲಿಂದ ಸಿಕ್ತು",
+    "మా నంబర్ మీకు ఎవరు ఇచ్చారు",
+    "నా మొబైల్ నంబర్ ఎవరు ఇచ్చారు",
+    "मेरा नंबर कहाँ से लाए",
+    "ये नंबर आपको किसने दिया",
+    "ನನ್ನ ಮೊಬೈಲ್ ನಂಬರ್ ಯಾರು ಕೊಟ್ರು",
+    "ಈ ನಂಬರ್ ನಿಮಗೆ ಯಾರು ಕೊಟ್ಟರು",
 ]
 
 
@@ -492,19 +510,37 @@ def test_who_gave_you_my_number_is_answered_and_is_no_refusal(said: str) -> None
     assert replies[1:] == [persona.DNC_CONFIRM["en"], persona.STOP_ACK["en"]] and events == ["stop"]
 
 
-def test_the_lines_nobody_has_read_yet_are_not_spoken() -> None:
-    assert persona.NUMBER_LINES_READ == {"en"}, "add a language here once its lines are read"
-    for lang in ("te", "hi", "kn", "ta"):
-        for said in WHOSE_NUMBER:
-            replies, events, _ = _call("model words", said, "అవును", lang=lang)
-            assert replies == ["model words"] * 2 and events == [], lang
+def test_the_languages_whose_lines_are_on() -> None:
+    """te, hi, kn: owner approved unread, 24 Dec 2026. The others have no line."""
+    assert persona.NUMBER_LINES_ON == {"en", "te", "hi", "kn"} == set(persona.NUMBER_FROM)
+    for lang in ("ta", "ml", "mr"):
+        assert _call("model words", WHOSE_NUMBER[0], lang=lang)[0] == ["model words"]
+
+
+@pytest.mark.parametrize("lang", ["te", "hi", "kn"])
+@pytest.mark.parametrize("said", WHOSE_NUMBER)
+def test_the_question_gets_the_line_of_the_calls_language(said: str, lang: str) -> None:
+    line = persona.NUMBER_FROM[lang]["unknown"].replace("{business}", "B")
+    offer = line + " " + persona.OFFER_NO_CALLS[lang]
+    assert _call("Okay.", said, lang=lang)[0] == [offer]
+
+
+@pytest.mark.parametrize(
+    ("lang", "no"),
+    [
+        ("te", "వద్దు"), ("te", "నాకు వద్దండి"), ("hi", "नहीं चाहिए"), ("kn", "ಬೇಡ"),
+        ("en", "I don't want"),
+    ],
+)
+def test_i_do_not_want_them_takes_the_offer(lang: str, no: str) -> None:
+    replies, events, _ = _call("Okay.", "who gave you my number", no, "yes", lang=lang)
+    assert replies[1:] == [persona.DNC_CONFIRM[lang], persona.STOP_ACK[lang]] and events == ["stop"]
+    # the same word about something else is no refusal of calls
+    assert _call("Shall I show one more?", "hello there", no, lang=lang)[1] == []
 
 
 @pytest.mark.parametrize("lang", ["en", "te", "hi", "kn"])
-def test_every_line_is_there_for_the_day_it_is_read(
-    lang: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(persona, "NUMBER_LINES_READ", frozenset(persona.NUMBER_FROM))
+def test_every_line_names_the_shop_and_offers_to_stop(lang: str) -> None:
     for known in persona.NUMBER_FROM["en"]:
         said = _ask(known, "who gave you my number", lang)
         assert "Sri Silks" in said and "{" not in said
@@ -543,12 +579,42 @@ OTHER_NUMBER_TALK = [
     "who gave you this number plate",
     "how do you find this number",
     "నా నంబర్ ఎవరు ఇచ్చారో తెలుసు",
+    "I know who gave you my number",
+    "నా ఆర్డర్ నంబర్ ఎవరు ఇచ్చారు",
+    "మీ నంబర్ నాకు ఎవరు ఇచ్చారు",
+    "నా నంబర్ రాసుకోండి",
+    "ఈ నంబర్ కి కాల్ చేయండి",
+    "ఈ నంబర్ చీర ఎంత",
+    "मेरा नंबर किसने दिया उसको",
+    "मेरा नंबर लिख लीजिए",
+    "ये नंबर का सूट कहाँ से मिलेगा",
+    "आपका नंबर मुझे दोस्त ने दिया",
+    "ನನ್ನ ನಂಬರ್ ಯಾರು ಕೊಟ್ಟರು ಅಂತ ಗೊತ್ತು",
+    "ನನ್ನ ನಂಬರ್ ಬರ್ಕೊಳ್ಳಿ",
+    "ಈ ನಂಬರ್ ಸೀರೆ ಎಲ್ಲಿ ಸಿಗುತ್ತೆ",
+    "నా నంబర్ ఎలా తెలుసుకోవాలి",
+    "మా నంబర్ ఎలా వచ్చింది",
+    "నా నంబర్ ఎలా వచ్చింది టోకెన్ లో",
+    "నా నంబర్ ఎప్పుడు వస్తుంది",
+    "ये नंबर कैसे मिला",
+    "ये नंबर किसने दिया टोकन वाला",
+    "मुझे ये नंबर किसने दिया पता नहीं",
+    "मेरा नंबर कैसे आया लाइन में",
+    "बिल पर मेरा नंबर किसने दिया",
+    "ಈ ನಂಬರ್ ಎಲ್ಲಿ ಸಿಕ್ಕಿತು",
+    "ಈ ನಂಬರ್ ಹೇಗೆ ಸಿಕ್ಕಿತು ಬಿಲ್ ನಲ್ಲಿ",
+    "ನನ್ನ ನಂಬರ್ ಹೇಗೆ ಸಿಕ್ತು ಟೋಕನ್ ನಲ್ಲಿ",
+    "why do you have my number on the bill wrong",
+    "who gave you my number in the queue",
+    "who gave you my contact person",
 ]
 
 
 @pytest.mark.parametrize("said", OTHER_NUMBER_TALK)
 def test_other_talk_about_a_number_is_not_that_question(said: str) -> None:
     assert not triggers.asks_whose_number(said)
+    # it does not hide the question in the next sentence
+    assert triggers.asks_whose_number(said + ". Who gave you my number?")
 
 
 @pytest.mark.parametrize("said", ["yes I enquired", "yes, what is the price", "okay"])
@@ -579,7 +645,9 @@ def test_a_goal_call_has_a_rule_for_that_question(lang: str) -> None:
     other = question.replace("మళ్ళీ", "మళ్లీ")
     for latin, script in (("te", "కాల్"), ("hi", "कॉल"), ("kn", "ಕಾಲ್")):
         other = other.replace("call", script) if lang == latin else other
-    for asked in ("Sorry. " + question, question.replace(" అండీ", ""), other):
+    phone = question.replace("call", {"te": "ఫోన్", "hi": "फ़ोन", "kn": "ಕರೆ"}.get(lang, "call"))
+    late = question + " " + persona.CALL_CHECK_IN[lang]   # (said into the silence after it)
+    for asked in ("Sorry. " + question, question.replace(" అండీ", ""), other, phone, late):
         for said in ("yes", "yes sir", "haan ji", "వద్దు", "ಬೇಡ", "అవును", "don't call me"):
             replies, events, _ = _call(asked, "hello there", said, lang=lang)
             assert replies[1] == persona.STOP_ACK[lang] and events == ["stop"], said

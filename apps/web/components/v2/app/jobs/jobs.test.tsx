@@ -12,6 +12,7 @@ import { JobsList } from "./JobsList";
 import { JobsToday } from "./JobsToday";
 
 vi.mock("./LazyJobRow", async () => ({ JobRow: (await import("./JobRow")).JobRow }));
+vi.mock("./LazyJobLine", async () => ({ JobLine: (await import("./JobLine")).JobLine }));
 
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("jobs.")));
@@ -83,18 +84,20 @@ describe("a job row", () => {
     render(<JobRow job={job("speed_to_lead")} words={words} base={BASE} actions={null} />);
     expect(document.querySelector("[data-part='job-gate']")).toBeNull();
   });
-  it("the switch answers at once, calls the action once with the new state, and takes the API's answer", async () => {
+  it("the switch says Off only after the API's answer, calls the action once with the new state, and takes the API's answer", async () => {
     const a = acts();
     render(<JobRow job={job("speed_to_lead")} words={words} base={BASE} actions={a} />);
     const sw = screen.getByRole("switch", { name: "Quick responder" });
     expect(sw).toHaveAttribute("aria-checked", "true");
     fireEvent.click(sw);
-    expect(sw).toHaveAttribute("aria-checked", "false");
+    expect(sw).toHaveAttribute("aria-checked", "true"); // calls may still go out until the API has answered
+    expect(sw).toBeDisabled();
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "false"));
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
     expect(a.setEnabled).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("Paused")).toBeInTheDocument();
   });
-  it("a refusal puts the switch back and says why; someone who may not switch sees it disabled", async () => {
+  it("a refusal puts the switch back and says why; someone who may not switch reads the state, with no greyed switch", async () => {
     const a = acts({ setEnabled: vi.fn(async () => ({ ok: false as const, kind: "forbidden" as const, error: "You may not do this." })) });
     render(<JobRow job={job("speed_to_lead")} words={words} base={BASE} actions={a} />);
     fireEvent.click(screen.getByRole("switch"));
@@ -102,7 +105,8 @@ describe("a job row", () => {
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
     cleanup();
     render(<JobRow job={job("speed_to_lead")} words={words} base={BASE} actions={null} />);
-    expect(screen.getByRole("switch")).toBeDisabled();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(document.querySelector('[data-part="job-state"]')).toHaveTextContent("On");
   });
 });
 
@@ -130,5 +134,44 @@ describe("Today's Running now and the Jobs page", () => {
     expect(container.querySelectorAll("[data-job]")).toHaveLength(1);
     rerender(<JobsList jobs={[]} filter="all" words={words} base={BASE} actions={acts()} />);
     expect(container.querySelector('[data-empty="jobs"]')).not.toBeNull();
+  });
+});
+
+describe("Today's old row follows the same rules as the list (third review of #1738)", () => {
+  const off = (kind: string, code: string, over = {}) => ({ ...job(kind), enabled: false, status: "paused" as const, needsYou: 0, fix: null, planGate: null, result: { code, params: {} }, ...over });
+  it("offers: Turn on asks first", async () => {
+    const a = acts();
+    render(<JobRow job={off("offers", "paused_by_owner")} words={words} base={BASE} actions={a} />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByText("Every paused offer will start again and messages can go to customers. Turn on?")).toBeInTheDocument();
+    expect(a.setEnabled).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("offers").id, true));
+  });
+  it("no switch where it cannot start; a dropped connection says that nobody knows", async () => {
+    render(<JobRow job={off("answer_calls", "no_number", { planGate: "no_number" })} words={words} base={BASE} actions={acts()} />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    cleanup();
+    render(<JobRow job={job("speed_to_lead")} words={words} base={BASE} actions={acts({ setEnabled: vi.fn(async () => Promise.reject(new Error("offline"))) })} />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We don't know whether it worked.");
+    expect(screen.queryByText("Paused")).toBeNull();
+    expect(screen.getByRole("switch")).toBeEnabled();
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  });
+  it("some rules still running: said, and Pause all", async () => {
+    const a = acts();
+    render(<JobRow job={off("speed_to_lead", "paused_by_owner", { someOn: "call" as const })} words={words} base={BASE} actions={a} />);
+    expect(screen.getByText("Partly on: some new enquiries still get a call")).toBeInTheDocument();
+    expect(screen.queryByText("Paused")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
+  });
+  it("the day's limit is reached: Pause instead of a switch", async () => {
+    const a = acts();
+    render(<JobRow job={off("speed_to_lead", "cap_reached")} words={words} base={BASE} actions={a} />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
   });
 });

@@ -6,8 +6,8 @@ const apiRequest = vi.fn();
 const apiUploadRequest = vi.fn();
 vi.mock("./client", async (importOriginal) => ({ ...(await importOriginal<typeof import("./client")>()), apiRequest: (...a: unknown[]) => apiRequest(...a), apiUploadRequest: (...a: unknown[]) => apiUploadRequest(...a) }));
 
-import { MAX_QUANTITY, getCatalogueItem, getLowStock, listCatalogueItems, parseItem, parseLowStock, putQuantity, parseItemPage, parsePhoto, pictureUrl, putCatalogueItem, removeCataloguePhoto, reorderCataloguePhotos, uploadCataloguePhoto } from "./catalogue";
-import { ITEM_A, NEW_PHOTO, PHOTO_A1, PHOTO_A2, PHOTO_A3, SUMMARIES, itemJson, pageJson, photoJson } from "./catalogue-fixtures";
+import { MAX_QUANTITY, getCatalogueItem, getLowStock, listCatalogueItems, parseItem, parseLowStock, putQuantity, parseItemPage, parseItemSummary, parsePhoto, pictureUrl, putCatalogueItem, removeCataloguePhoto, reorderCataloguePhotos, uploadCataloguePhoto } from "./catalogue";
+import { ITEM_A, NEW_PHOTO, PHOTO_A1, PHOTO_A2, PHOTO_A3, SUMMARIES, itemJson, pageJson, photoJson, summaryJson } from "./catalogue-fixtures";
 
 const TENANT = "22222222-2222-4222-8222-222222222222";
 const base = `/v1/tenants/${TENANT}/catalogue`;
@@ -25,10 +25,11 @@ describe("parsing the catalogue contract", () => {
     expect(page.next_cursor).toBeNull();
   });
 
-  it("an item with no exact price and no cover is fine; the band is always there", () => {
+  it("an item with no exact price and no cover is fine; so is one with no price range at all", () => {
     const row = parseItemPage(pageJson([SUMMARIES[1]])).items[0];
     expect(row.price_paise).toBeNull();
     expect(row.price_band_label).toBe("₹5,000 to ₹10,000");
+    expect(parseItemSummary(summaryJson({ price_band: null, price_band_label: null, price_paise: null, price_text: null }))).toMatchObject({ price_band: null, price_band_label: null });
     expect(parseItemPage(pageJson([{ ...SUMMARIES[1], cover: null }])).items[0].cover).toBeNull();
   });
 

@@ -2,12 +2,14 @@ import { ChatsV6 } from "@/components/v2/app/chats/v6/ChatsV6";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
-import { readQueued } from "@/lib/api/chat-queue";
+import { readQueuedAndHello } from "@/lib/api/chat-queue";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { fetchCustomerHead, fetchTimeline } from "@/lib/api/customer-timeline";
+import { fetchCustomerHead } from "@/lib/api/customer-timeline";
 import { listOutboxApprovals, type OutboxMessage } from "@/lib/api/outbox";
 import { settle } from "@/lib/api/part";
 import { getThread, listChatTemplates, listConversations } from "@/lib/api/whatsapp";
+import { readWhatsappLink } from "@/lib/chats/whatsapp-link";
+import { readHistory } from "@/lib/chats/history";
 import { readOffList, switchOn } from "@/lib/chats/assistant-switch";
 import { assistantOn, parseChatFilter } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
@@ -19,7 +21,7 @@ import { approveCallQuoteAction } from "../calls/v6-actions";
 import { sourceWords } from "../customers/[leadId]/customer-logic";
 import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction } from "../outbox/outbox-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
-import { markReadAction, replyAction, sendTemplateAction } from "./actions";
+import { markReadAction, replyAction, replyStateAction, sendTemplateAction } from "./actions";
 import { checkNotCustomerAction, confirmCustomerAction, markNotCustomerAction } from "./customer-actions";
 import { cancelQueuedAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 import { setChatAssistantAction } from "./v6-actions";
@@ -34,7 +36,7 @@ const BEFORE = /^\d{4}-\d{2}-\d{2}T[0-9:.+Z-]{4,40}$/;
  * The Chats page of design system v6 (DESIGN_V6), for /chats and /chats/[leadId] alike: the chats the API sent, the replies waiting for the owner's OK (the outbox's approvals, Owner and Admin), and for the open chat its thread, its customer and the customer's timeline. The role is the one the
  * page already read (Owner, Admin, Sales). Owner and Admin send, edit and decline the waiting reply and may flip the assistant; Sales reads and writes their own replies. A part that cannot be read says so in its place and the rest still draws. Nothing is sent from here by itself.
  */
-export async function ChatsV6Page(o: { token: string; tenantId: string; role: string; leadId: string | null; searchParams: Record<string, string | string[] | undefined> }) {
+export async function ChatsV6Page(o: { token: string; tenantId: string; role: string; userId: string; leadId: string | null; searchParams: Record<string, string | string[] | undefined> }) {
   const { token, tenantId, role } = o;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
@@ -54,7 +56,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;
@@ -66,7 +68,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
   let conversation = null;
   let customer = null;
   if (leadId) {
-    const [thread, head, timeline] = await Promise.all([settle(() => getThread(token, tenantId, leadId)), settle(() => fetchCustomerHead(token, tenantId, leadId)), settle(() => fetchTimeline(token, tenantId, leadId, null, 20))]);
+    const [thread, head, timeline, link] = await Promise.all([settle(() => getThread(token, tenantId, leadId)), settle(() => fetchCustomerHead(token, tenantId, leadId)), settle(() => readHistory(token, tenantId, leadId)), readWhatsappLink(token, tenantId, decider)]);
     const row = list.ok ? list.data.conversations.find((c) => c.lead_id === leadId) : undefined;
     const name = leadTitle(thread.ok ? (thread.data.display_name ?? thread.data.name) : (row?.display_name ?? row?.name), null, words["wa.chats.customer"] ?? "");
     const w = waitingBy.get(leadId);
@@ -74,7 +76,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
     // with CHAT_QUEUE_SCREENS the box is always there and the picker is not: the queued message is read instead (a read that fails counts as none; the 5-second poll fixes it)
     const writer = decider || role === "sales";
     const closed = thread.ok && !thread.data.window_open;
-    const queued = closed && writer && chatQueueScreens() !== "off" ? await readQueued(token, tenantId, leadId).catch(() => null) : undefined;
+    const read = closed && writer && chatQueueScreens() !== "off" ? await readQueuedAndHello(token, tenantId, leadId).catch(() => ({ queued: null, hello: null })) : undefined;
+    const queued = read?.queued;
     const templatesRead = closed && writer && queued === undefined ? await settle(() => listChatTemplates(token, tenantId, leadId)) : null;
     const templates = templatesRead === null ? undefined : templatesRead.ok ? templatesRead.data : null;
     // "Assistant: on" claims that the assistant answers this chat by itself: the switch is drawn only where it really does (C1's `auto_reply_available`; missing = it does not; planner, 23 Dec)
@@ -83,6 +86,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
     if (thread.ok)
       conversation = {
         autoRead: asked !== null,
+        userId: o.userId,
         leadId,
         name,
         thread: thread.data,
@@ -91,9 +95,13 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
           : null,
         canDecide: decider,
         canReply: decider || role === "sales",
+        notConnected: link.connected === false && thread.data.channel !== "instagram",
+        phoneApp: link.phoneApp && thread.data.channel !== "instagram",
         templates,
         queued: queued === undefined ? undefined : firstShown(queued),
-        queue: queued === undefined ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
+        hello: read?.hello ?? null,
+        // (also while the window is open: a queued message whose answer was lost is asked about before the same words are sent, M1)
+        queue: !writer || chatQueueScreens() === "off" ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),
         switchState,
         teach,
@@ -103,6 +111,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         staging: previewAllowed(),
         actions: {
           reply: replyAction.bind(null, tenantId, leadId),
+          replyState: replyStateAction.bind(null, tenantId),
           sendTemplate: sendTemplateAction.bind(null, tenantId, leadId),
           markRead: markReadAction.bind(null, tenantId, leadId),
           approve: approveFromOutboxAction.bind(null, tenantId),
@@ -111,7 +120,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
           setAssistant: switchState === "free" ? setChatAssistantAction.bind(null, tenantId, leadId) : null,
         },
       };
-    customer = { leadId, name, head: head.ok ? head.data : null, timeline: timeline.ok ? timeline.data.items : null, source: head.ok ? sourceWords(head.data.source, words) : null, approve };
+    customer = { leadId, name, head: head.ok ? head.data : null, timeline: timeline.ok ? timeline.data : null, source: head.ok ? sourceWords(head.data.source, words) : null, approve };
   }
   const query = new URLSearchParams();
   if (filter !== "all") query.set("filter", filter);
@@ -119,6 +128,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
   const olderHref = list.ok && list.data.next_before ? `${base}/chats?${new URLSearchParams([...query, ["before", list.data.next_before]])}` : null;
   return (
     <ChatsV6
+      userId={o.userId}
       words={words}
       lang={lang}
       base={base}

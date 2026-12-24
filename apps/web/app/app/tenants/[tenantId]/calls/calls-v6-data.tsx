@@ -17,7 +17,7 @@ import { refuseWhy } from "@/lib/calls/view";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { HearItYourself } from "@/components/v2/app/calls/panel/Lazy";
-import { browserVoice, callSearchScreens, callsPanel, jobsScreens, teachScreens, testCallScreens } from "@/lib/screens/flag";
+import { browserVoice, callSearchScreens, callsPanel, jobsScreens, teachScreens, testCallButtons } from "@/lib/screens/flag";
 
 import { hangUpCallAction } from "./actions";
 import { approveCallQuoteAction, reportComplaintAction, whisperCallAction } from "./v6-actions";
@@ -129,7 +129,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       complaint={writer && call ? reportComplaintAction.bind(null, tenantId, call.id) : null}
       liveControls={liveControls}
       help={helpTipFor(lang, base, "calls", true)}
-      testHref={owner && testCallScreens() ? `${base}/calls?test=1` : null}
+      testHref={owner && testCallButtons() ? `${base}/calls?test=1` : null}
       top={top}
       repoll={anyLive && !cursor ? <Repoll seconds={page?.pollAfterS ?? 5} /> : null}
       simple={simple}

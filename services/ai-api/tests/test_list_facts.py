@@ -12,7 +12,7 @@ from app.autoreply.runner import AutoReplyRunner
 from app.tenancy.repository import RepositoryError
 
 PACK: dict[str, Any] = {
-    "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140},
+    "hours": {"weekly": {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}},
     "prices": [{"name": "Kanchi Pattu saree", "unit": "piece", "paise": 125000, "moq": 1, "tax_bps": 0}],
     "catalogue": [{"name": "Bridal Red Kanchi", "fabric": "kanchi_pattu", "colours": ["red"], "occasions": ["wedding"], "stock": "few_left"}],
     "items": [{"name": "Sunrise Heights 3 BHK", "category": "Apartment", "availability": "Available", "description": "Third floor, Rs 85,00,000 negotiable"}],

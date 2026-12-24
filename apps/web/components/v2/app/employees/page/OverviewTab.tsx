@@ -1,5 +1,6 @@
 "use client";
 
+import { AskOn, LostNote } from "../../jobs/AskOn";
 import { StatusSwitch } from "../../ds/StatusSwitch";
 import * as React from "react";
 
@@ -17,6 +18,13 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
   const [role, setRole] = React.useState<string>(emp.roleCode);
   const [title, setTitle] = React.useState(emp.roleTitle ?? "");
   const [confirm, setConfirm] = React.useState(false);
+  // turning it on lets it talk to customers: asked once first, as in the list; Pause is at once
+  const [ask, setAsk] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  const close = () => {
+    setAsk(false);
+    box.current?.focus();
+  };
   const details = useSave(onChange);
   const status = useSave(onChange);
   const langs = emp.languages.map((l) => CALL_LANG_NAMES[l as CallLang] ?? l).join(" · ");
@@ -39,24 +47,32 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
     if (typeof p.roleTitle === "string" && (p.roleTitle.length < ROLE_TITLE_MIN || p.roleTitle.length > ROLE_TITLE_MAX)) return details.fail("validation_error");
     void details.run(() => actions.patch(p));
   };
+  /** Reads the status again; what somebody is typing below stays. Nothing was saved, so it does not say "Saved". */
+  const look = async () => {
+    const out = await actions.look?.().catch(() => null);
+    if (!out?.ok) return;
+    status.clear();
+    onChange(out.data);
+  };
   const move = (to: "on" | "paused" | "archived") => {
     setConfirm(false);
+    setAsk(false);
     void status.run(() => actions.setStatus(to));
   };
 
   return (
     <>
       <Card title={t("emp.page.ov.status")} desc={emp.isDefault ? t("emp.default.d") : undefined}>
-        <div className="flex flex-wrap items-center gap-3">
+        <div ref={box} tabIndex={-1} className="flex flex-wrap items-center gap-3 outline-none">
           {canSwitch && (emp.status === "on" || emp.status === "paused") ? (
-            <StatusSwitch on={emp.status === "on"} label={emp.name} onText={t("emp.status.on")} offText={t("emp.status.paused")} busy={status.busy} onChange={(next) => move(next ? "on" : "paused")} />
+            <StatusSwitch on={emp.status === "on"} label={emp.name} onText={t("emp.status.on")} offText={t("emp.status.paused")} busy={status.busy || ask} onChange={(next) => (next ? setAsk(true) : move("paused"))} />
           ) : (
             <span className={chip} data-part="emp-status-chip">
               {t(`emp.status.${emp.status}`)}
             </span>
           )}
           {canSwitch && emp.status === "draft" ? (
-            <button type="button" disabled={status.busy} onClick={() => move("on")} data-part="emp-turn-on" className={btnQuiet}>
+            <button type="button" disabled={status.busy || ask} onClick={() => setAsk(true)} data-part="emp-turn-on" className={btnQuiet}>
               {t("emp.turn_on")}
             </button>
           ) : null}
@@ -66,6 +82,19 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
             </button>
           ) : null}
         </div>
+        {ask && canSwitch && emp.status !== "on" ? (
+          <AskOn
+            name={emp.name}
+            question={t("emp.ask.on")}
+            yes={t("emp.turn_on")}
+            no={t("emp.calls.cancel")}
+            onYes={() => {
+              close();
+              move("on");
+            }}
+            onNo={close}
+          />
+        ) : null}
         {confirm ? (
           <div role="alertdialog" aria-label={t("emp.page.archive")} data-part="emp-archive-confirm" className="flex flex-col gap-3 rounded-xl border border-amber-text bg-amber-bg p-3 text-amber-text">
             <p className="m-0 font-medium">{t("emp.page.archive.confirm")}</p>
@@ -79,7 +108,9 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
             </div>
           </div>
         ) : null}
-        {status.error ? (
+        {status.error === "unavailable" ? (
+          <LostNote text={t("emp.lost")} look={t("emp.look")} busy={status.busy} onLook={actions.look && (() => void look())} />
+        ) : status.error ? (
           <p role="alert" className="m-0 rounded-lg border border-red-text bg-red-bg p-3 font-medium text-red-text">
             {t(`emp.err.${status.error}`)}
           </p>

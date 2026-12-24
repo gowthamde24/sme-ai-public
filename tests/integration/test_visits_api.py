@@ -399,13 +399,13 @@ def test_a_message_that_mentions_the_advance_waits_for_a_person(vbox: VisitBox) 
     assert approved["message"]["reason"] == "owner_approved" or approved["message"]["status"] == "sent"
 
 
-def test_words_nobody_has_checked_yet_wait_for_a_person_whatever_the_hour(vbox: VisitBox) -> None:
+def test_words_nobody_approved_wait_for_a_person_whatever_the_hour(vbox: VisitBox) -> None:
     lead = vbox.lead()
     vid = confirmed_visit(vbox, lead, 2, "14:30")
     before = len(vbox.adapter.sent)
-    out = ok(vbox.call("owner", "POST", f"/visits/{vid}/messages", {"kind": "confirmation", "language": "te"}))
-    assert out["message"]["language"] == "te" and (out["message"]["status"], out["message"]["reason"]) == ("needs_approval", "uncertain")
-    assert "ఆదివారం" in out["message"]["text"] or any(day in out["message"]["text"] for day in texts.WEEKDAYS["te"])
+    out = ok(vbox.call("owner", "POST", f"/visits/{vid}/messages", {"kind": "confirmation", "language": "ta"}))
+    assert out["message"]["language"] == "ta" and (out["message"]["status"], out["message"]["reason"]) == ("needs_approval", "uncertain")
+    assert any(day in out["message"]["text"] for day in texts.WEEKDAYS["ta"])
     assert len(vbox.adapter.sent) == before
 
 
@@ -474,10 +474,10 @@ def test_the_offer_to_a_customer_who_asked_us_to_stop_declines_the_call_but_send
     assert len(vbox.adapter.sent) == before
 
 
-def test_an_offer_in_an_unchecked_language_waits_for_a_person(vbox: VisitBox) -> None:
+def test_an_offer_in_a_language_nobody_approved_waits_for_a_person(vbox: VisitBox) -> None:
     rid = call_request(vbox, vbox.lead())
-    out = ok(vbox.call("owner", "POST", f"/call-requests/{rid}/offer-visit", {"language": "hi"}))
-    assert out["message"]["language"] == "hi" and (out["message"]["status"], out["message"]["reason"]) == ("needs_approval", "uncertain")
+    out = ok(vbox.call("owner", "POST", f"/call-requests/{rid}/offer-visit", {"language": "ta"}))
+    assert out["message"]["language"] == "ta" and (out["message"]["status"], out["message"]["reason"]) == ("needs_approval", "uncertain")
 
 
 # ---------------------------------------------------------------------------------------------- the order a "bought" visit starts

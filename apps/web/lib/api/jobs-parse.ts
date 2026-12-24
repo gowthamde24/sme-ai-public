@@ -52,7 +52,7 @@ export function parseJob(json: unknown): Job {
   const r = rec(x.result, "result");
   const fix = x.fix === null || x.fix === undefined ? null : rec(x.fix, "fix");
   const gate = x.plan_gate === null || x.plan_gate === undefined ? null : rec(x.plan_gate, "plan_gate");
-  return {
+  const job: Job = {
     id: uuid(x.id, "id"),
     kind: oneOf(x.kind, JOB_KINDS, "kind"),
     customName: x.custom_name === null || x.custom_name === undefined ? null : str(x.custom_name, "custom_name", 40),
@@ -67,6 +67,32 @@ export function parseJob(json: unknown): Job {
     ...optUuid("employeeId", x.employee_id),
     ...optUuid("assignId", x.assign_id),
   };
+  return job.enabled ? job : truth(job, x);
+}
+/** The codes that say of "Call new enquiries" that it is paused as soon as ONE of its rules is. */
+const PARTLY = ["paused_by_owner", "paused_by_support", "cap_reached", "paused_by_plan"];
+/**
+ * What a job that reads as off really is (docs/contracts/jobs-detail.md, "Two fields every Job carries"), LENIENT: null, an odd value or an older API without the fields = not known, never an error.
+ * `rules` of "Call new enquiries": some may still run (`someOn`); not known = said so, never "You paused it". `business_name_missing` of "Answer calls": it cannot go live, so the web's own gate `no_name`; not known = plain "Paused".
+ */
+function truth(job: Job, x: Record<string, unknown>): Job {
+  const code = job.result.code;
+  if (job.kind === "speed_to_lead" && PARTLY.includes(code)) {
+    const r = (typeof x.rules === "object" && x.rules !== null ? x.rules : {}) as Record<string, unknown>;
+    const n = (k: string): number | null => {
+      const v = r[k];
+      return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+    };
+    const running = n("running");
+    if (running === 0) return job;
+    const [calls, writes] = [n("running_call"), n("running_message")];
+    return { ...job, someOn: running === null ? "unread" : calls ? "call" : calls === 0 && writes ? "message" : "unread" };
+  }
+  if (job.kind === "answer_calls" && job.planGate === null && (code === "paused_by_owner" || code === "line_not_switched_on")) {
+    if (x.business_name_missing === true) return { ...job, planGate: "no_name" };
+    if (x.business_name_missing !== false && code === "paused_by_owner") return { ...job, result: { code: "", params: {} } };
+  }
+  return job;
 }
 /** An extra of a row, LENIENT like `parseSpeaks`: null stays null, a uuid is kept, anything else (or nothing) is left out = "not known". */
 function optUuid<K extends string>(key: K, v: unknown): { [P in K]?: string | null } {

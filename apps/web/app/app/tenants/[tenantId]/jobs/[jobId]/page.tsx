@@ -19,12 +19,14 @@ import { readWhoTarget, readWhoVoices } from "@/lib/api/job-who";
 import { getJob } from "@/lib/api/jobs";
 import { requireUser } from "@/lib/auth/session";
 import { readAssignable } from "@/lib/employees/assign";
+import { detailForScreen } from "@/lib/jobs/test-call";
+import { setupPlace } from "@/lib/jobs/ok-place";
 import { agoOf } from "@/lib/jobs/detail";
 import { jobNameKey } from "@/lib/jobs/types";
 import { jobsScreens, voicePickerScreens } from "@/lib/screens/flag";
 
 import { assignEmployeeAction } from "../../assign-actions";
-import { setJobEnabledAction } from "../actions";
+import { readJobSwitchAction, setJobEnabledAction } from "../actions";
 import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobFollowUpNameAction, setJobQualificationAction, setJobSettingAction, setJobSpeaksAction, testJobAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +70,7 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
   const actions: JobPageActions | null = decides
     ? {
         setEnabled: setJobEnabledAction.bind(null, tenantId, jobId),
+        look: readJobSwitchAction.bind(null, tenantId, jobId),
         rename: renameJobAction.bind(null, tenantId, jobId),
         setSetting: setJobSettingAction.bind(null, tenantId, jobId),
         setFollowUpName: setJobFollowUpNameAction.bind(null, tenantId, jobId),
@@ -99,7 +102,7 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
         </span>
         {detail.job.sample ? <SampleChip words={words} note className="ml-2" /> : null}
       </nav>
-      <JobPage detail={detail} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} whoExtra={whoExtra} />
+      <JobPage detail={detailForScreen(detail)} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} setupHref={setupPlace(base, detail.job.kind)} whoExtra={whoExtra} />
       {assignable && detail.job.assignId ? (
         <div className="mt-6 max-w-3xl">
           <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "job", detail.job.assignId)} current={detail.job.employeeId} />

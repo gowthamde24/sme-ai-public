@@ -80,21 +80,32 @@ export function ItemEditor(p: ItemEditorProps) {
   const [name, setNameRaw] = React.useState(item?.name ?? "");
   const setName = (v: string) => {
     setNameRaw(v);
-    const g = !item && !chosen.fabric ? guessFabric(v) : null;
-    if (g) setFabric(g);
+    if (!item && !chosen.fabric) setFabric(guessFabric(v) ?? "");
   };
-  const [fabric, setFabric] = React.useState<Fabric>(item?.fabric ?? "kanchi_pattu");
+  // a NEW saree starts with no fabric (Save asks for it) and no price range (it may stay empty: then the assistant says that the shop tells the price): both are told to customers, so neither is ever filled in for the owner
+  const [fabric, setFabric] = React.useState<Fabric | "">(item?.fabric ?? "");
   const [colours, setColours] = React.useState<Colour[]>(item?.colours ?? []);
   const [zari, setZari] = React.useState<Zari>(item?.zari ?? "none");
   const [border, setBorder] = React.useState(item?.border ?? "");
   const [occasions, setOccasions] = React.useState<Occasion[]>(item?.occasions ?? []);
-  const [band, setBand] = React.useState<PriceBand>(item?.price_band ?? "10k_25k");
+  const [band, setBand] = React.useState<PriceBand | "">(item?.price_band ?? "");
+  const [ownBand, setOwnBand] = React.useState(band); // the range the owner chose (or the item has), without an exact price typed here
+  const chooseBand = (v: PriceBand | "") => {
+    setOwnBand(v);
+    setBand(v);
+  };
   const [stock, setStock] = React.useState<StockStatus>(item?.stock_status ?? "in_stock");
   const [active, setActive] = React.useState(item?.active ?? false);
   // a NEW saree: the fabric follows the name and "show to customers" turns on with the first photo, until the owner chooses herself (ten sarees in a row must not all end up as the first fabric of the list and hidden)
   const [chosen, setChosen] = React.useState({ fabric: false, shown: false });
   const [custom, setCustom] = React.useState<FieldValues>(p.custom ?? {});
   const [priceText, setPriceText] = React.useState("");
+  // the range follows the exact price, so the two never contradict each other; taking the price away takes its range away too
+  const typePrice = (v: string) => {
+    setPriceText(v);
+    const paise = rupeesToPaise(v);
+    setBand(paise !== null ? bandForPaise(paise) : ownBand);
+  };
   const [clearPrice, setClearPrice] = React.useState(false);
   const [slots, setSlots] = React.useState<Slot[]>(() => (item?.photos ?? []).map((ph) => ({ key: ph.id, kind: "saved" as const, photoId: ph.id })));
   const [removed, setRemoved] = React.useState<string[]>([]);
@@ -197,6 +208,7 @@ export function ItemEditor(p: ItemEditorProps) {
     setNote(null);
     const trimmed = name.trim();
     if (trimmed.length < 1 || trimmed.length > MAX_NAME) return setProblem({ text: say(words, "catalogue.err.name") });
+    if (fabric === "") return setProblem({ text: say(words, "catalogue.err.fabric") });
     if (colours.length < 1 || colours.length > MAX_COLOURS) return setProblem({ text: say(words, "catalogue.err.colours") });
     let price: SaveInput["price"];
     if (owner && clearPrice) price = { clear: true };
@@ -206,7 +218,7 @@ export function ItemEditor(p: ItemEditorProps) {
       price = { rupees: paise / 100 };
     }
     setBusy(true);
-    const base: Omit<SaveInput, "active" | "price"> = { name: trimmed, fabric, colours, zari, border: border.trim() === "" ? null : border.trim(), occasions, priceBand: band, stockStatus: stock };
+    const base: Omit<SaveInput, "active" | "price"> = { name: trimmed, fabric, colours, zari, border: border.trim() === "" ? null : border.trim(), occasions, priceBand: band === "" ? null : band, stockStatus: stock };
     const wantShown = showActive;
     const shownNow = server?.active === true && wantShown; // keep it shown only if it already is; otherwise it is shown last, once a photo is there
 
@@ -324,10 +336,10 @@ export function ItemEditor(p: ItemEditorProps) {
             setZari={setZari}
             setBorder={setBorder}
             setOccasions={setOccasions}
-            setBand={setBand}
+            setBand={chooseBand}
             setStock={setStock}
             setCustom={setCustom}
-            setPriceText={setPriceText}
+            setPriceText={typePrice}
             setClearPrice={setClearPrice}
           />
         ) : (
@@ -351,6 +363,11 @@ export function ItemEditor(p: ItemEditorProps) {
                 setChosen((c) => ({ ...c, fabric: true }));
                 setFabric(e.target.value as Fabric);
               }} className={field}>
+              {fabric === "" ? (
+                <option value="" disabled>
+                  {say(words, "catalogue.err.fabric")}
+                </option>
+              ) : null}
               {FABRICS.map((f) => (
                 <option key={f} value={f}>
                   {vocab(words, "fabric", f, f)}
@@ -413,7 +430,8 @@ export function ItemEditor(p: ItemEditorProps) {
             <label htmlFor="cat-band" className={label}>
               {say(words, "catalogue.field.price_band")}
             </label>
-            <select id="cat-band" value={band} disabled={busy} onChange={(e) => setBand(e.target.value as PriceBand)} aria-describedby="cat-band-help" className={field}>
+            <select id="cat-band" value={band} disabled={busy} onChange={(e) => chooseBand(e.target.value as PriceBand | "")} aria-describedby="cat-band-help" className={field}>
+              <option value="">{bandText(words, "")}</option>
               {PRICE_BANDS.map((b) => (
                 <option key={b} value={b}>
                   {bandText(words, b)}
@@ -446,11 +464,7 @@ export function ItemEditor(p: ItemEditorProps) {
               <label htmlFor="cat-price" className={label}>
                 {say(words, "catalogue.field.price")} (₹)
               </label>
-              <input id="cat-price" inputMode="decimal" autoComplete="off" value={priceText} disabled={busy || clearPrice} onChange={(e) => {
-                    setPriceText(e.target.value);
-                    const paise = rupeesToPaise(e.target.value);
-                    if (paise !== null) setBand(bandForPaise(paise)); // the range follows the exact price
-                  }} aria-describedby="cat-price-help" className={`${field} max-w-60`} />
+              <input id="cat-price" inputMode="decimal" autoComplete="off" value={priceText} disabled={busy || clearPrice} onChange={(e) => typePrice(e.target.value)} aria-describedby="cat-price-help" className={`${field} max-w-60`} />
               <p id="cat-price-help" className={help}>
                 {say(words, "catalogue.form.price.owner")}
               </p>
