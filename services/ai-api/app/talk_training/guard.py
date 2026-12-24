@@ -76,7 +76,8 @@ class GuardedTts:
         self.item_names: frozenset[str] | None = None   # set with a fact pack (knows()): bare numbers said as a price are checked too
         self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
-        self._price_asked = False   # the caller's last turn asked about a price: a bare "five hundred" in the next answer is an amount
+        self._price_turns = 0
+        self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
         self.amounts_blocked = 0
         self._goal_tone = goal_tone   # set on an OUTBOUND goal call: no promise is spoken, and the tone's particles are taken out (app/telephony/promises.py, tone.py)
         self._addressed_name = addressed_name  # the called person's own name (Lead Desk): the only name "గారు" may follow, and only in Respectful
@@ -283,7 +284,11 @@ class GuardedTts:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
         from app.telephony.fact_pack import asks_price
 
-        self._price_asked = asks_price(text)
+        if asks_price(text):
+            self._price_turns = 2   # this answer and the next one: "ధర ఎంత?", then "మెరూన్ ది" (24 Dec 2026)
+        else:
+            self._price_turns = max(0, self._price_turns - 1)
+        self._price_asked = self._price_turns > 0
         self._code_lines = []
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:

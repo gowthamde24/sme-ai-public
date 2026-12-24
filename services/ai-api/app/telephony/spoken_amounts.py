@@ -107,7 +107,7 @@ def _words() -> dict[str, tuple[Item, ...]]:
         add("నూట" + w, (H, 0), (U, n))
     for w in (*te_h, "నూరు", "నూట", "హండ్రెడ్", "सौ", "हंड्रेड", "ಹಂಡ್ರೆಡ್", "hundred"):
         add(w, (H, 0))
-    for w in (*te_t, "हजार", "थाउजेंड", "थाउजंड", "थाउसेंड", "ಸಾವಿರ", "ಥೌಸಂಡ್", "ಥೌಸೆಂಡ್", "ಥೌಸೆಂಡ್ಸ್", "thousand"):   # ("K" is a thousand only right after its number: _with_k)
+    for w in (*te_t, "हजार", "थाउजेंड", "थाउजंड", "थाउसेंड", "ಸಾವಿರ", "ಸಾವ್ರ", "ಥೌಸಂಡ್", "ಥೌಸೆಂಡ್", "ಥೌಸೆಂಡ್ಸ್", "thousand"):   # ("K" is a thousand only right after its number: _with_k)
         add(w, (T, 0))
     for w, n in (*[(w, i) for i, w in enumerate(_EN, 1)], *_EN_TENS.items()):
         add(w, (U, n))
@@ -124,13 +124,15 @@ _HUNDREDS_AFTER = {"hundreds"}
 # is a thousand that cannot be read (UNKNOWN); standing alone it is no number ("వేలాది", "వేలం", "ಸಾವಿರಾರು": thousands of; an auction)
 _ENDINGS = tuple(sorted((_fold(e) for e in ("కు", "కి", "లో", "తో", "కే", "కూ", "వరకు", "దాకా", "కన్నా", "కంటే", "ండి", "ండీ", "అండి", "అండీ", "ే", "ా", "ేనండి", "ేనండీ", "ేనా", "ేండి", "ంటుంది", "ంటుందండి", "ంది", "ందండి", "వుతుంది", "వుతుందండి", "వ్వుతుంది", "ైతే", "మాత్రమే",
                                               "ದ", "ಕ್ಕೆ", "ಕ್ಕೇ", "ವರೆಗೆ", "ದವರೆಗೆ", "ವರೆಗೂ", "ವೇ", "ದಲ್ಲಿ", "ಕ್ಕಿಂತ", "ಕೆ", "ವಾಗುತ್ತದೆ", "ವಾಗುತ್ತೆ", "ವಿದೆ", "ಗಳು", "ವಷ್ಟೇ", "ಮಾತ್ರ")), key=len, reverse=True))
-_FROM_ENDINGS = tuple(sorted((_fold(e) for e in ("నుంచి", "నుండి", "నించి", "ದಿಂದ", "ರಿಂದ", "ಇಂದ")), key=len, reverse=True))   # "పద్నాలుగునుంచి", "ಸಾವಿರದಿಂದ": the number, and "from" as its own word
+_IN_ENDINGS = frozenset(_fold(e) for e in ("లో", "ರಲ್ಲಿ"))   # "ఇరవై ఆరులో", "ಇಪ್ಪತ್ತಾರರಲ್ಲಿ": the number of a year, and "in"
+_FROM_ENDINGS = tuple(sorted((*(_fold(e) for e in ("నుంచి", "నుండి", "నించి", "ದಿಂದ", "ರಿಂದ", "ಇಂದ")), *_IN_ENDINGS), key=len, reverse=True))   # "పద్నాలుగునుంచి", "ಸಾವಿರದಿಂದ": the number, and "from" as its own word
 _SCALE_STEMS = tuple((_fold(w), k) for w, k in (("వేల", T), ("వేలు", T), ("हजार", T), ("ಸಾವಿರ", T), ("వంద", H), ("ನೂರ", H)))
 _NOT_SCALES = tuple(_fold(w) for w in ("వేలం", "వేలిము", "వందన", "हजारों", "हजारी"))
 _THOUSAND_TAIL = ("వేలు", "వేల", "हजार", "ಸಾವಿರ")   # a joined word that ends so and cannot be taken apart, beside a rupee word: UNKNOWN
 _LAKH_START = tuple(_fold(w) for w in ("లక్షల", "లక్ష", "लाख", "करोड़", "ಲಕ್ಷ", "ಕೋಟಿ", "కోట్ల", "కోటి"))
+_NOT_LAKHS = tuple(_fold(w) for w in ("ಲಕ್ಷ್", "ಲಕ್ಷಣ", "ಲಕ್ಷಾಂತರ", "लाखों", "కోటిలింగ", "లక్షణ", "లక్షలాది"))   # Lakshmi, a feature, "lakhs of"
 _LAKH_LATIN = {"lakh", "lakhs", "lac", "lacs", "crore", "crores"}
-_RUPEE_STEMS = tuple(_fold(w) for w in ("రూపాయ", "రుపాయ", "रुपय", "रुपए", "रूपय", "रूपए", "रुपैय", "रुपिय", "ರೂಪಾಯ", "ರುಪಾಯ"))
+_RUPEE_STEMS = tuple(_fold(w) for w in ("రూపాయ", "రుపాయ", "రూపీస్", "रुपीज", "रुपीस", "ರುಪೀಸ್", "रुपय", "रुपए", "रूपय", "रूपए", "रुपैय", "रुपिय", "ರೂಪಾಯ", "ರುಪಾಯ"))
 _RUPEE_WORDS = {_fold(w) for w in ("₹", "rs", "inr", "rupee", "rupees", "రూ", "रु", "रू", "ರೂ", "/-")}
 _HALVES = {_fold(w) for w in ("half", "साढ़े", "सवा", "पौने", "पौन", "डेढ़", "ढाई", "अढ़ाई", "ఒకటిన్నర", "ಒಂದೂವರೆ", "ಎರಡೂವರೆ", "quarter", "आधा", "अर्ध", "సగం", "అర", "ಅರ್ಧ", "½", "¼", "¾")}
 _HALF_TAILS = ("న్నర", "ವರೆ")   # "పదిహేనున్నర వేలు", "ಎರಡೂವರೆ ಸಾವಿರ"
@@ -144,13 +146,15 @@ _BEFORE_LONE = {_fold(w) for w in ("a", "only", "just", "about", "around", "is",
                                     "सिर्फ", "केवल", "बस", "मात्र", "करीब", "लगभग", "कीमत", "दाम", "रेट", "है", "का", "की", "के", "से", "में", "तो", "भी", "या", "यह", "ये", "और",
                                     "ಕೇವಲ", "ಬರೀ", "ಸುಮಾರು", "ಬೆಲೆ", "ಇದು", "ಅದು", "ಇದರ", "ಅದರ", "ರಿಂದ", "ಮಾತ್ರ", "ಸೀರೆ", "ಅಥವಾ", "ಮತ್ತು")}
 _ALWAYS_ONE = {_fold(w) for w in ("వెయ్యి", "వంద", "నూరు", "ನೂರು", "सौ", "hundred")}
+_LOAN_HUNDRED = {_fold(w) for w in ("హండ్రెడ్", "हंड्रेड", "ಹಂಡ್ರೆಡ್")}
 _LONE_NEVER = {_fold(w) for w in ("వేలు", "వేల", "వందల", "వందలు")}   # "వేలు" without its number is never one thousand
 
 # what is counted and is not money, whole words only: right after the number, with no mark between, no rupee word, no price word in the sentence and no price just asked. Anything softer hid a wrong price
 # ("fourteen thousand customer rate", "14 हजार बारीक जरी")
-_NOT_MONEY = _set("people persons customers families members followers visitors steps km kms kilometres kilometers years percent % times weavers women students employees workers calls messages designs varieties models "
+_NOT_MONEY = _set("people persons customers families members followers visitors steps km kms kilometres kilometers years percent % times weavers women employees workers calls messages designs varieties models "
                   "మంది మందికి మందిని కస్టమర్లు కస్టమర్లకు కుటుంబాలు కుటుంబాలకు సంవత్సరాలు సంవత్సరాల ఏళ్లు ఏళ్ల ఏళ్ళ శాతం కిలోమీటర్లు కిలోమీటర్ల సార్లు ఫాలోవర్లు డిజైన్లు డిజైన్స్ మోడల్స్ వెరైటీలు "
                   "लोग लोगों ग्राहक ग्राहकों कस्टमर परिवार परिवारों साल सालों वर्ष वर्षों प्रतिशत फीसदी परसेंट किलोमीटर बार बुनकर बुनकरों फॉलोअर्स सदस्य डिजाइन डिजाइनें "
+                  "thanks thankyou ధన్యవాదాలు धन्यवाद शुक्रिया ಧನ್ಯವಾದಗಳು ಧನ್ಯವಾದ ನೇಕಾರರಿದ್ದಾರೆ నేతన్నలు "
                   "ಜನ ಜನರು ಜನರಿಗೆ ಗ್ರಾಹಕರು ಗ್ರಾಹಕರಿಗೆ ಕಸ್ಟಮರ್ಸ್ ಕಸ್ಟಮರ್‌ಗಳು ಕುಟುಂಬಗಳು ಕುಟುಂಬಗಳಿಗೆ ವರ್ಷ ವರ್ಷಗಳು ವರ್ಷಗಳಿಂದ ಪ್ರತಿಶತ ಪರ್ಸೆಂಟ್ ಕಿಲೋಮೀಟರ್ ಬಾರಿ ನೇಕಾರರು ಸದಸ್ಯರು ಮಂದಿ ಡಿಸೈನ್ ಡಿಸೈನ್‌ಗಳು ಡಿಸೈನ್ಸ್")
 _PERCENT = _set("percent % శాతం प्रतिशत फीसदी परसेंट ಪ್ರತಿಶತ ಪರ್ಸೆಂಟ್")
 _PERCENT_BEFORE = _set("ಶೇಕಡ ಶೇಕಡಾ ಶೇ")
@@ -164,7 +168,7 @@ _OTHER_SUM = _set("less off discount extra more advance delivery shipping courie
 _GOLD = _set("gold karat carat kt hallmark బంగారం బంగారు గోల్డ్ క్యారెట్ सोना सोने गोल्ड कैरेट ಚಿನ್ನ ಚಿನ್ನದ ಬಂಗಾರ ಗೋಲ್ಡ್ ಕ್ಯಾರೆಟ್")   # right beside it only: "22K gold" is a purity, "gold zari saree is 14K" is a price
 _SCREEN = _set("tv tvs video camera resolution display ultra screen")   # "4K TV"
 _YEAR_BEFORE = {_fold(w) for w in ("year", "since", "सन", "साल", "वर्ष", "సంవత్సరం", "ವರ್ಷ", "ಇಸವಿ")}
-_YEAR_AFTER = {_fold(w) for w in ("में", "से", "ರಲ್ಲಿ", "ರಿಂದ")}
+_YEAR_AFTER = {_fold(w) for w in ("में", "से", "ರಲ್ಲಿ", "ರಿಂದ", "లో", "నుంచి", "నుండి")}
 
 
 @dataclass(frozen=True)
@@ -202,7 +206,7 @@ def _look_up(word: str) -> tuple[Item, ...]:
     got = _WORDS.get(word)
     if got is not None:
         return got
-    if word in _LAKH_LATIN or word.startswith(_LAKH_START) and not word.startswith("ಲಕ್ಷ್"):   # (ಲಕ್ಷ್ಮಿ is a name, not a lakh)
+    if word in _LAKH_LATIN or word.startswith(_LAKH_START) and not word.startswith(_NOT_LAKHS):   # (ಲಕ್ಷ್ಮಿ is a name, not a lakh)
         return ((L, 0),)
     got = _scale(word)
     if got:
@@ -221,7 +225,8 @@ def _from_ending(word: str) -> int:
     for ending in _FROM_ENDINGS:
         if word.endswith(ending) and len(word) > len(ending):
             base = word[: -len(ending)]
-            if _look_up(base) or _WORDS.get(base + "ು"):
+            items = _WORDS.get(base) or _WORDS.get(base + "ು") if ending in _IN_ENDINGS else _look_up(base) or _WORDS.get(base + "ು")
+            if items and (ending not in _IN_ENDINGS or items[-1][0] == U):
                 return len(base)
     return 0
 
@@ -482,10 +487,11 @@ def _low_end(low: int, high: int, unit: int) -> int:
 
 # ---- halves and quarters before a hundred, a thousand or a lakh: "डेढ़ हजार" is 1,500, "साढ़े पंद्रह हजार" 15,500, "రెండున్నర వేలు" 2,500, "లక్షన్నర" 1,50,000, "ಒಂದೂವರೆ ಸಾವಿರ" 1,500, "one and a half thousand" 1,500
 # (24 Dec 2026). Each is written out as a decimal before the reading starts, so "1.5 हजार" and "1.5 लाख" are read by the same rules as digits. A half before anything else stays as it is: a time, a length, or not clear.
-_HALF_ALONE = {_fold(w): v for w, v in (("डेढ़", 150), ("डेड़", 150), ("ढाई", 250), ("ढाइ", 250), ("अढ़ाई", 250), ("सवा", 125), ("पौन", 75), ("पौना", 75), ("आधा", 50), ("आधे", 50), ("అర", 50), ("ಅರ್ಧ", 50), ("half", 50))}
+_HALF_ALONE = {_fold(w): v for w, v in (("डेढ़", 150), ("डेड़", 150), ("ढाई", 250), ("ढाइ", 250), ("अढ़ाई", 250), ("सवा", 125), ("पौन", 75), ("पौना", 75), ("आधा", 50), ("आधे", 50), ("అర", 50), ("ಅರ್ಧ", 50), ("half", 50), ("quarter", 25), ("పావు", 25), ("ముప్పావు", 75), ("ಕಾಲು", 25), ("ಮುಕ್ಕಾಲು", 75))}
+_AFTER_ITS_NUMBER = {_fold(w): v for w, v in (("half", 50), ("quarter", 25), ("పావు", 25), ("ముప్పావు", 75), ("ಕಾಲು", 25), ("ಮುಕ್ಕಾಲು", 75))}   # "one and a quarter lakh", "ಒಂದು ಕಾಲು ಲಕ್ಷ"
 _HALF_AND = {_fold(w): v for w, v in (("साढ़े", 50), ("साड़े", 50), ("सवा", 25), ("पौने", -25))}   # with the number after it
 _FRACTIONS = {"½": 50, "¼": 25, "¾": 75}
-_HALF_MARK = re.compile("half|[½¼¾]|న్నర|అర|ವರೆ|ಅರ್ಧ|डे[ढड]|ढा[ईइ]|सा[ढड]|सवा|पौन|आध", re.IGNORECASE)
+_HALF_MARK = re.compile("half|quarter|[½¼¾]|న్నర|అర|పావు|ವರೆ|ಅರ್ಧ|ಕಾಲು|डे[ढड]|ढा[ईइ]|सा[ढड]|सवा|पौन|आध", re.IGNORECASE)
 
 
 def _small_number(tokens: list[_Token], i: int) -> tuple[int, int]:
@@ -524,7 +530,7 @@ def _half_at(tokens: list[_Token], i: int) -> tuple[int, int]:
             return n + _HALF_AND[word], i + 1 + took
     if word in _HALF_ALONE:
         after = i + 1
-        if word == "half" and after < len(tokens) and tokens[after].word in ("a", "an"):
+        if word in ("half", "quarter") and after < len(tokens) and tokens[after].word in ("a", "an"):
             after += 1
         return _HALF_ALONE[word], after
     if word in _FRACTIONS:
@@ -536,8 +542,10 @@ def _half_at(tokens: list[_Token], i: int) -> tuple[int, int]:
             return n + _FRACTIONS[tokens[j].word], j + 1
         j += 1 if j < len(tokens) and tokens[j].word in ("and", "&") else 0
         j += 1 if j < len(tokens) and tokens[j].word == "a" else 0
-        if j < len(tokens) and tokens[j].word == "half":
-            return n + 50, j + 1
+        if j < len(tokens) and tokens[j].word in _AFTER_ITS_NUMBER:
+            return n + _AFTER_ITS_NUMBER[tokens[j].word], j + 1
+        if n == 300 and j < len(tokens) and tokens[j].word == "quarters":
+            return 75, j + 1
     return 0, i
 
 
@@ -547,6 +555,7 @@ def _halves_written_out(text: str) -> str:
     # "రెండున్నరవేలు", "ఒకటిన్నరలక్ష", "ಒಂದೂವರೆಸಾವಿರ": the scale written together with the half; "లక్షన్నర", "వెయ్యిన్నర": the half after ONE lakh, thousand or hundred
     text = _GLUED_SCALE.sub(lambda m: f"{m.group(1)} ", text)
     text = _HALF_AFTER_ONE.sub(lambda m: f"1.5 {m.group(1)}", text)
+    text = _QUARTER_AFTER_ONE.sub(lambda m: f"1.25 {m.group(1)}", text)   # "లక్షంపావు"
     tokens = _tokens(text)
     out: list[str] = []
     at = i = 0
@@ -564,6 +573,7 @@ def _halves_written_out(text: str) -> str:
 
 _GLUED_SCALE = re.compile("(న్నర|ವರೆ)(?=వేల|వంద|లక్ష|కోట|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ)")
 _HALF_AFTER_ONE = re.compile(r"(?<![\d\u0c00-\u0c7f])(?<!\d\s)(లక్ష|వెయ్యి|వంద)న్నర")
+_QUARTER_AFTER_ONE = re.compile(r"(?<![\d\u0c00-\u0c7f])(?<!\d\s)(లక్ష|వెయ్యి)(?:ం|మ్)పావు")
 
 
 def _scale_follows(tokens: list[_Token], i: int) -> bool:
@@ -580,7 +590,7 @@ def _scale_follows(tokens: list[_Token], i: int) -> bool:
 
 def read(text: str, *, price_context: bool = False) -> tuple[list[int], str]:
     """(the amounts said with a hundred or a thousand, in paise, UNKNOWN for one that cannot be read; the text without them). The rest of the text is for the older readers."""
-    text = _halves_written_out(unicodedata.normalize("NFC", text))
+    text = _halves_written_out(_latin_written_out(unicodedata.normalize("NFC", text)))
     tokens = _tokens(text)
     priced = price_context or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
     found: list[int] = []
@@ -597,7 +607,7 @@ def read(text: str, *, price_context: bool = False) -> tuple[list[int], str]:
         run = tokens[i:end]
         kinds = _kinds(run)
         if L in kinds or not (kinds & {H, T}):
-            _without_scale(tokens, i, end, run, kinds, found, gone)
+            _without_scale(tokens, i, end, run, kinds, found, gone, price_context)
             i = end
             continue
         goes_on = end
@@ -608,7 +618,7 @@ def read(text: str, *, price_context: bool = False) -> tuple[list[int], str]:
         start, stop = tokens[i].start, tokens[end - 1].end
         if not rupee and _not_money(tokens, i, end, run, price_context, priced):
             gone.append((start, stop))
-        elif T in kinds or rupee or price_context:
+        elif T in kinds or rupee or price_context or _hundreds_as_a_price(tokens, i, end, run):
             unit = 1000 if T in kinds else 100
             values = _amounts(run, unit)
             near = _near(tokens, i, -1)
@@ -624,6 +634,23 @@ def read(text: str, *, price_context: bool = False) -> tuple[list[int], str]:
         last_end = end
         i = goes_on
     return found, _without(text, gone)
+
+
+def parts(text: str, longest: int) -> list[str | None]:
+    """A long text in parts of at most `longest` characters, cut after a sentence, else at a space; None for a stretch without either (no words: it cannot be read)."""
+    out: list[str | None] = []
+    at = 0
+    while len(text) - at > longest:
+        piece = text[at: at + longest]
+        cut = max(piece.rfind(mark) for mark in (". ", "\n", "।", "? ", "! ")) + 1 or piece.rfind(" ") + 1
+        if not cut:
+            out.append(None)
+            following = re.search(r"\s", text[at + longest:])
+            at = at + longest + following.end() if following else len(text)
+            continue
+        out.append(piece[:cut])
+        at += cut
+    return [*out, text[at:]] if at < len(text) else out
 
 
 def _low_before(tokens: list[_Token], i: int, floor: int) -> tuple[int, int] | None:
@@ -645,16 +672,25 @@ def _lone_is_unsure(head: _Token, near: _Token | None, tokens: list[_Token], i: 
         return True   # its number stands before it, cut off by a mark: "15 (thousand)", "**15** thousand"
     if head.word in _LONE_NEVER:
         return True
+    previous = tokens[i - 1] if i else None
+    if head.word in _LOAN_HUNDRED:   # "ఫిఫ్టీన్ హండ్రెడ్": an English number we do not know may stand before it
+        return previous is not None and _is_word(previous) and previous.word not in _BEFORE_LONE and not _is_rupee(previous)
     if head.word in _ALWAYS_ONE or head.items[0][0] == H:
         return False
-    previous = tokens[i - 1] if i else None
     return not (previous is None or previous.word in _BEFORE_LONE or _is_rupee(previous) or previous.word in _STOPS or not (previous.word[0].isalpha() or ord(previous.word[0]) > 0x8FF))
+
+
+_THANKS = _set("thanks ధన్యవాదాలు धन्यवाद ಧನ್ಯವಾದಗಳು ಧನ್ಯವಾದ")
+_WHOLLY = [_fold("ನೂರಕ್ಕೆ"), _fold("ನೂರು")]   # "a hundred out of a hundred"
+_HUNDREDS_OF = _fold("ನೂರಾರು")   # also how 106 is written: a count when something is counted
 
 
 def _not_money(tokens: list[_Token], i: int, end: int, run: list[_Token], price_context: bool, priced: bool) -> bool:
     after = tokens[end] if end < len(tokens) else None
     before = tokens[i - 1] if i else None
     value = _value(_split_items(run)) or 0
+    if after is not None and after.word in _THANKS or [t.word for t in run] == _WHOLLY:
+        return True
     if value == 10000 and (after is not None and after.word in _PERCENT or before is not None and before.word in _PERCENT_BEFORE):
         return True   # a hundred percent
     if run[-1].word == "k":
@@ -662,11 +698,77 @@ def _not_money(tokens: list[_Token], i: int, end: int, run: list[_Token], price_
             return True
         if after is not None and after.word in _SCREEN and value in (400000, 800000):
             return True
-    if priced:
+    named = any((t.word + " ").startswith(_PRICE_WORD) for t in tokens) if priced else False
+    if named:
         return False
-    if after is not None and after.word in _NOT_MONEY:
+    year = 190000 < value <= 203500 and value % 5000 and value % 10000 != 9900 and (before is not None and before.word in _YEAR_BEFORE or after is not None and after.word in _YEAR_AFTER)
+    if price_context:   # right after a price question a thousand is money whatever follows, but a year such as 1987 and a counted hundred ("five hundred metres away") are not
+        return bool(year) and value % 500 != 0 or not (_kinds(run) & {T}) and _is_counted(tokens, end, value, run)
+    return bool(year) or _is_counted(tokens, end, value, run)
+
+
+# sold by it, so "fifteen hundred metre" may be a price: only a count when the sentence is about a distance, a length or a weight
+_PER_UNIT = tuple(_fold(w) for w in ("piece", "pcs", "pc", "set", "pair", "metre", "meter", "mtr", "m", "kg", "kilo", "yard", "పీస్", "పీసు", "మీటర్", "కిలో", "కేజీ", "पीस", "सेट", "मीटर", "किलो", "ಪೀಸ್", "ಸೆಟ್", "ಮೀಟರ್", "ಕಿಲೋ", "ಕೆಜಿ"))
+_KILOMETRE = tuple(_fold(w) for w in ("కిలోమీ", "किलोमी", "ಕಿಲೋಮೀ"))
+_MEASURED = tuple(_fold(w) for w in ("away", "distance", "from", "long", "length", "weigh", "wide", "దూర", "నుంచి", "నుండి", "పొడవ", "బరువు", "दूर", "लंब", "वजन", "ದೂರ", "ದಿಂದ", "ಉದ್ದ", "ತೂಕ"))
+_HI_COUNTED = _set("ग्राम फीट फुट एकड़ गज लीटर घंटे घंटा मिनट दिन दिनों हफ्ते हफ्तों महीने महीनों साड़ियां साड़ियों डिजाइन डिजाइनें डिजाइनों रंग रंगों तरह मॉडल ऑर्डर धागे धागों कदम बुनकरों दुकानें दुकानों करघे करघों")   # whole words: "रंगीन" (colourful) is not a count
+_MORE = _set("से ज्यादा अधिक ऊपर भी కంటే కన్నా ఎక్కువ పైగా ಕ್ಕಿಂತ ಗಿಂತ ಹೆಚ್ಚು ಅಧಿಕ plus and more than over happy loyal other different new fine small హ్యాపీ")
+_ONE_MADE = _set("saree చీర साड़ी ಸೀರೆ")
+_MADE = tuple(_fold(w) for w in ("weav", "wove", "నేస", "నేయ", "बुन", "ನೇಯ"))
+
+
+def _is_counted(tokens: list[_Token], end: int, value: int, run: list[_Token]) -> bool:
+    """Is it a count of something ("రెండు వేల చీరలు", "ಎರಡು ಸಾವಿರ ಸೀರೆಗಳಿವೆ", "आठ सौ ग्राम", "ten thousand happy customers"), never an amount? Only a round number: "fourteen thousand one piece" is a price and a count."""
+    if value % 1000 and run[-1].items[-1][0] != D and run[-1].word != _HUNDREDS_OF:
+        return False
+    i = end
+    while i < len(tokens) and i < end + 3 and tokens[i].word in _MORE:
+        i += 1
+    if i >= len(tokens):
+        return False
+    word = tokens[i].word
+    if word in _NOT_MONEY:
         return True
-    return 200000 < value <= 203500 and (before is not None and before.word in _YEAR_BEFORE or after is not None and after.word in _YEAR_AFTER)
+    if word.startswith(_KILOMETRE):
+        return True
+    if word.startswith(_PER_UNIT):
+        return any(t.word.startswith(_MEASURED) or t.word.endswith(_MEASURED) for t in tokens)
+    if word in _ONE_MADE and i + 1 < len(tokens) and tokens[i + 1].word.startswith(_MADE):
+        return True
+    return word in _HI_COUNTED if "\u0900" <= word[0] <= "\u097f" else _counted(tokens[i])
+
+
+# a round number that is no price: what stands right before it
+_HAVE = _set("have has had having made make sold wove weave got did shipped delivered completed there దగ్గర पास ನಮ್ಮಲ್ಲಿ ಹತ್ತಿರ")
+_OBLIQUE = _set("వందల నూట ನೂರ")   # "ఐదు వందల ...": more words follow
+
+
+_FOR_IT = tuple(_fold(w) for w in ("ಕ್ಕೆ", "కు", "కి", "కే"))   # "ಒಂಬೈನೂರಕ್ಕೆ ಸಿಗುತ್ತದೆ", "తొమ్మిది వందలకు ఇస్తాం"
+
+
+def _hundreds_as_a_price(tokens: list[_Token], i: int, end: int, run: list[_Token]) -> bool:
+    """ "తొమ్మిది వందలు అవుతుంది.", "नौ सौ में मिलेगी।", "nine hundred only", "five hundred off": hundreds without a rupee word, standing where a price stands."""
+    if run[0].word in _LOAN_HUNDRED and _lone_is_unsure(run[0], None, tokens, i):
+        return True   # "ఫిఫ్టీన్ హండ్రెడ్ ఫిఫ్టీ": not clear
+    value = _value(_split_items(run))
+    if value is None or value <= 10000 or any(t.word in _HAVE for t in tokens[max(0, i - 3): i]):
+        return False
+    after = tokens[end] if end < len(tokens) else None
+    if after is None:
+        return False   # the piece ends inside the sentence: what follows is not known
+    if after.word in _OTHER_SUM:
+        return True
+    if run[-1].word in _OBLIQUE:
+        return False
+    if after.word in _STOPS or after.word == ",":
+        return True
+    if not _ends_a_price(after) and not (run[-1].word.endswith(_FOR_IT) and not _counted(after)):
+        return False
+    return not any(_counted(t) or t.word.startswith(_LIMIT_AFTER) for t in tokens[end + 1: end + 4])
+
+
+def _is_word(t: _Token) -> bool:
+    return t.word[0].isalnum() or t.word not in _STOPS and ord(t.word[0]) > 0x8FF
 
 
 def _legacy_word(t: _Token) -> bool:
@@ -676,15 +778,41 @@ def _legacy_word(t: _Token) -> bool:
     return not t.items or _is_number_word(t.word)
 
 
-def _without_scale(tokens: list[_Token], i: int, end: int, run: list[_Token], kinds: set[str], found: list[int], gone: list[tuple[int, int]]) -> None:
+def _with_a_lakh(run: list[_Token]) -> int | None:
+    """ "एक लाख पचास हजार", "లక్షా యాభై వేలు", "one lakh and fifty thousand", in paise: one lakh word, a number before it or none (one lakh), and what is below a lakh after it. None when it is anything else."""
+    places = [n for n, t in enumerate(run) if any(k == L for k, _ in t.items)]
+    if len(places) != 1 or any(not t.items for t in run) or run[places[0]].word.startswith(_CRORE):
+        return None
+    head, tail = _split_items(run[: places[0]]), _split_items(run[places[0] + 1:])
+    if tail and tail[0][0] == AND:
+        tail = tail[1:]
+    before = 100 if not head or [k for k, _ in head] == [A] else _value(head)
+    after = _value(tail)
+    if before is None or after is None or not 0 < before < 10000 or before % 100 or not 0 < after < 10_000_000:
+        return None
+    return before * 100_000 + after
+
+
+_CRORE = tuple(_fold(w) for w in ("crore", "करोड़", "ಕೋಟಿ", "కోట్ల", "కోటి"))
+
+
+def _without_scale(tokens: list[_Token], i: int, end: int, run: list[_Token], kinds: set[str], found: list[int], gone: list[tuple[int, int]], price_context: bool) -> None:
     """A run without a hundred or a thousand, or with a lakh. Lakh and crore are the older readers' (they block what they cannot read whole); only a lakh AND a thousand together in a form they do not know is said here.
     Small numbers in Hindi, Kannada or joined Telugu words count beside a rupee word ("पचास रुपये"), as the Telugu and English ones do there."""
     if L in kinds:
-        if kinds & {H, T} and not all(_legacy_word(t) for t in run):
-            found.append(UNKNOWN)
+        rupee = _rupee_side(tokens, i, -1) or _rupee_side(tokens, end - 1, 1)
+        if not rupee and not price_context and end < len(tokens) and (tokens[end].word in _NOT_MONEY or tokens[end].word in _HI_COUNTED) and not any((t.word + " ").startswith(_PRICE_WORD) for t in tokens):
+            gone.append((run[0].start, run[-1].end))   # "one lakh customers"
+        elif kinds & {H, T}:
+            value = _with_a_lakh(run)
+            if value is not None:
+                found.append(value)
+                gone.append((run[0].start, run[-1].end))
+            elif not all(_legacy_word(t) for t in run):
+                found.append(UNKNOWN)
         return
     start = i
-    while start < end and (not tokens[start].items or tokens[start].items[0][0] == D):
+    while start < end and (not tokens[start].items or tokens[start].items[0][0] in (D, AND, A)):
         start += 1
     words = tokens[start:end]
     if not words or all(_legacy_word(t) for t in words) or not (_rupee_side(tokens, start, -1) or _rupee_side(tokens, end - 1, 1)):
@@ -728,7 +856,7 @@ _UNIT_STARTS = tuple(_fold(w) for w in ("గ్రా", "కిలో", "కే�
                                          "ग्राम", "किलो", "मीटर", "सेंटी", "फीट", "फुट", "एकड़", "गज", "वर्ग", "लीटर", "घंट", "बजे", "मिनट", "दिन", "हफ्त", "महीन", "पीस", "साड़ियां", "साड़ियों", "डिजाइन", "रंग", "तरह", "मॉडल", "वैरायटी", "करघ", "धाग", "ऑर्डर", "दुकान", "शाखा", "सीट", "कमर",
                                          "ಗ್ರಾಂ", "ಕೆಜಿ", "ಕಿಲೋ", "ಮೀಟರ್", "ಅಡಿ", "ಎಕರೆ", "ಚದರ", "ಲೀಟರ್", "ಗಂಟೆ", "ನಿಮಿಷ", "ದಿನ", "ವಾರ", "ತಿಂಗಳ", "ಪೀಸ್", "ಸೀರೆಗಳ", "ಸೀರೆಗಳು", "ಡಿಸೈನ್", "ಬಣ್ಣ", "ಬಗೆ", "ಮಾಡೆಲ್", "ಮಗ್ಗ", "ದಾರ", "ಆರ್ಡರ್", "ಅಂಗಡಿ", "ಶಾಖೆ", "ಸೀಟ್"))
 # after a price that stands alone; without a cue the number must be followed by one of these, by a mark, or by nothing
-_PRICE_NEXT = _set("only for per each and but plus with including inclusive to or ji now today is flat net అండి అండీ మాత్రమే మాత్రం కి కు కే పడుతుంది అవుతుంది ఉంటుంది ఉంది దాకా వరకు నుంచి నుండి మరియు है हैं में का की के होगा होगी रहेगी रहेगा जी मात्र सिर्फ और से लगेगा लगेंगे पड़ेगी पड़ेगा "
+_PRICE_NEXT = _set("ka ki ke hai mein andi only for per each and but plus with including inclusive to or ji now today is flat net అండి అండీ మాత్రమే మాత్రం కి కు కే పడుతుంది అవుతుంది ఉంటుంది ఉంది దాకా వరకు నుంచి నుండి మరియు है हैं में का की के होगा होगी रहेगी रहेगा जी मात्र सिर्फ और से लगेगा लगेंगे पड़ेगी पड़ेगा "
                         "ಮಾತ್ರ ಅಷ್ಟೇ ಆಗುತ್ತದೆ ಆಗುತ್ತೆ ಇದೆ ಗೆ ಕ್ಕೆ ಮತ್ತು ರಿಂದ ಬರುತ್ತದೆ ಬೀಳುತ್ತದೆ")
 _COMMA_NUMBER = re.compile(r"\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+")
 
@@ -742,6 +870,8 @@ def bare_paise(text: str, *, price_context: bool = False, names: frozenset[str] 
     """The bare numbers of a sentence that are said as a price, in paise. `names`: the shop's own items, casefolded; `known`: numbers the owner wrote."""
     if not any(c.isdigit() for c in text):
         return []
+    if len(text) > 2000:
+        return [a for part in parts(text, 2000) if part is not None for a in bare_paise(part, price_context=price_context, names=names, known=known)]
     _, text = read(text, price_context=price_context)
     low = " ".join(text.split())
     beside = False
@@ -759,11 +889,21 @@ def bare_paise(text: str, *, price_context: bool = False, names: frozenset[str] 
         if comma and not _COMMA_NUMBER.fullmatch(t.word):
             continue
         value = int(t.word.replace(",", "")[:12])
-        if value < 100 or value > 9_999_999 or value in known or (not comma and not cue):
+        if value < 100 or value > 9_999_999 or value in known:
             continue
+        if not comma and not cue and (value < 1000 or value % 50 or 1900 <= value <= 2099 or _named_or_had(tokens, i)):
+            continue   # nothing says it is a price: only a round number that stands where a price stands (24 Dec 2026)
         if _is_price(low, tokens, i, value, comma, cue, price_context):
             found.append(value * 100)
     return found
+
+
+# without a price question these name a number or say how many there are ("your booking is 10450", "we have 14000")
+_NAMES_IT = _set("booking reference ref count order token account house ward roll serial thread member బుకింగ్ రిఫరెన్స్ రెఫరెన్స్ ఆర్డర్ ఇంటి అకౌంట్ కౌంట్ मकान बुकिंग रेफरेंस रेफरन्स ऑर्डर अकाउंट काउंट खाता ಬುಕಿಂಗ್ ರೆಫರೆನ್ಸ್ ಆರ್ಡರ್ ಮನೆ ಅಕೌಂಟ್ ಕೌಂಟ್")
+
+
+def _named_or_had(tokens: list[_Token], i: int) -> bool:
+    return any(t.word in _NAMES_IT for t in tokens[max(0, i - 3): i]) or any(t.word in _HAVE for t in tokens[max(0, i - 1): i])
 
 
 def _ends_a_price(t: _Token) -> bool:
@@ -795,14 +935,14 @@ def _is_price(text: str, tokens: list[_Token], i: int, value: int, comma: bool, 
     for x in tokens[i + 1: i + 5]:   # "25,000 customers", "25,000 happy customers", "1000 fine silk threads"
         if _counted(x):
             return False
-        if _ends_a_price(x) or not (x.word[0].isalpha() or ord(x.word[0]) > 0x8FF):
+        if _ends_a_price(x) or not _is_word(x):
             break
     if after is not None and (after.word.startswith(_LIMIT_AFTER) or after.word == "के" and after_next is not None and after_next.word.startswith(_LIMIT_AFTER)) or any(x.word in _LIMIT_BEFORE for x in words[-2:]):
         return False
     if not comma:
         if after is not None and text[after.start].isupper() and not _ends_a_price(after):   # "at 1204 MG Road"
             return False
-        if 1900 <= value <= 2099 and any(x is not None and x.word.startswith(_MONTH) for x in (before, after)):
+        if 1900 <= value <= 2099 and any(x is not None and x.word.startswith(_MONTH) for x in (*words[-2:], after)):
             return False
         says_no = before is not None and before.word == "no" and (len(words) < 2 or tokens[i - 1].word == "," or i > 1 and tokens[i - 2].word in _STOPS)   # "No, 14000." is an answer, "door no 1204" a label
         if before is not None and before.word in _LABEL and not says_no or any(x.word in _REACH for x in words[-4:]) or any(x.word in _NUMBER_WORD for x in words[-3:]):
@@ -813,4 +953,114 @@ def _is_price(text: str, tokens: list[_Token], i: int, value: int, comma: bool, 
             return False
     if cue and (comma or value >= 1000):
         return True
-    return after is None or not (after.word[0].isalnum() or ord(after.word[0]) > 0x8FF) or _ends_a_price(after)   # the weaker forms: only where a price stands
+    return after is None or not _is_word(after) or _ends_a_price(after)   # the weaker forms: only where a price stands
+
+
+# ---- several plain numbers with ONE rupee word: "14000 to 20000 rupees", "15,000, 18,500 and 22,000 rupees", "15,000/20,000 rupees" (24 Dec 2026). Each of them is an amount; the older readers see the one beside the word.
+_JOIN = {*_RANGE, ",", "&", *(_fold(w) for w in ("and", "మరియు", "और", "ಮತ್ತు"))}
+
+
+def joined_paise(text: str) -> list[int]:
+    tokens = _tokens(text)
+    places = [i for i, t in enumerate(tokens) if t.items and t.items[0][0] == D]
+    chains: list[list[int]] = []
+    for i in places:
+        last = chains[-1][-1] if chains else -9
+        between = tokens[last + 1: i] if last >= 0 else []
+        if 0 < len(between) <= 3 and all(t.word in _JOIN or _is_rupee(t) or t.word == "." and _is_rupee(tokens[last + 1 + n - 1]) for n, t in enumerate(between)) and any(t.word in _JOIN for t in between):
+            chains[-1].append(i)
+        else:
+            chains.append([i])
+    found: list[int] = []
+    for chain in chains:
+        if len(chain) < 2 or not any(_rupee_side(tokens, i, -1) or _rupee_side(tokens, i, 1) for i in chain):
+            continue
+        for i in chain:
+            if not _rupee_side(tokens, i, -1) and not _rupee_side(tokens, i, 1) and _in_a_list_of_prices(tokens, i, i == chain[0]):
+                found.append(tokens[i].items[0][1])
+    return found
+
+
+def _in_a_list_of_prices(tokens: list[_Token], i: int, first: bool) -> bool:
+    t = tokens[i]
+    after = tokens[i + 1] if i + 1 < len(tokens) else None
+    if after is not None and (after.items and after.items[0][0] in (D, H, T, L) or _counted(after) or after.word in _COUNTED):
+        return False
+    ranged = after is not None and after.word in _RANGE or i > 0 and tokens[i - 1].word in _RANGE
+    value = t.items[0][1]
+    if value < (1000 if ranged else 10000):
+        return False
+    if not first:
+        return True
+    words = [x for x in tokens[max(0, i - 3): i] if _is_word(x)]
+    if any(x.word in _LABEL or x.word in _NUMBER_WORD or x.word in _REACH or x.word in _NAMES_IT for x in words) and "," not in t.word:
+        return False
+    return not (190000 <= value <= 209900 and words and "," not in t.word and (words[-1].word in _YEAR_PREV or words[-1].word.startswith(_MONTH)))
+
+
+# ---- a half that no hundred, thousand or lakh follows: "डेढ़ बजे" and "half of our sarees" are no money; beside a rupee word, or as a price asked for ("साढ़े चौदह", "పద్నాలుగున్నర"), it is not clear
+_HALF_STEM = re.compile("(న్నర|ವರೆ)")
+_CLOCK = tuple(_fold(w) for w in ("am", "pm", "morning", "evening", "night", "noon", "open", "close", "past", "ఉదయ", "సాయంత్ర", "రాత్రి", "మధ్యాహ్న", "తెర", "తెరు", "మూస్", "గంట", "सुबह", "शाम", "रात", "दोपहर", "बजे", "खुल", "बंद", "घंट", "ಬೆಳಿ", "ಸಂಜೆ", "ರಾತ್ರಿ", "ಮಧ್ಯಾಹ್ನ", "ಗಂಟೆ", "ತೆರ", "ಮುಚ್ಚ"))
+
+
+def half_is_unclear(text: str, *, price_context: bool = False) -> bool:
+    if not _HALF_MARK.search(text):
+        return False
+    tokens = _tokens(text)
+    clock = any(t.word.startswith(_CLOCK) for t in tokens)
+    for i, t in enumerate(tokens):
+        value, end = _half_at(tokens, i)
+        if not value and _HALF_STEM.search(t.word):   # with an ending: "పద్నాలుగున్నరకు"
+            value, end = _half_word(_HALF_STEM.split(t.word)[0] + _HALF_STEM.findall(t.word)[0]), i + 1
+        if not value:
+            continue
+        if _rupee_side(tokens, end - 1, 1) or _rupee_side(tokens, i, -1):
+            return True
+        if price_context and value > 100 and not (clock and value < 1300):
+            after = tokens[end] if end < len(tokens) else None
+            if after is None or not (_counted(after) or after.word in _COUNTED or after.word.startswith(_PER_UNIT)):
+                return True
+    return False
+
+
+# ---- Latin letters: "chaudah hazaar rupaye", "padnalugu vela", "hadinalku savira" (the model writes them now and then), "14 grand", "14000 bucks"
+def _latin_key(word: str) -> str:
+    word = word.casefold().replace("aa", "a").replace("ee", "i").replace("oo", "u")
+    return re.sub(r"(.)\1", r"\1", word)
+
+
+_LATIN: dict[str, int] = {}
+for _n, _cell in enumerate("""ek okati ondu|do rendu eradu|teen tin moodu mudu mooru muru|char chaar nalugu naalugu nalku naalku|paanch panch aidu ayidu|chhah chhe chhe cheh aaru aru|saat sat edu yedu elu yelu|aath aath aat enimidi entu|nau tommidi thommidi ombattu|das padi hattu
+|gyarah gyaarah padakondu hannondu|barah baarah pannendu hanneradu|terah tehrah padamudu hadimuru hadimooru|chaudah choudah chowdah padnalugu padhnalugu padnaalugu hadinalku hadinaalku|pandrah pandhrah padihenu padhihenu padihaenu hadinaidu|solah padaharu padahaaru hadinaru hadinaaru
+|satrah padihedu padhihedu hadinelu|atharah athaarah paddenimidi padhenimidi hadinentu|unnis unnees pandommidi panthommidi hattombattu|bees bis iravai iruvai ippattu""".replace("\n", "").split("|"), 1):
+    for _w in _cell.split():
+        _LATIN[_latin_key(_w)] = _n
+for _n, _cell in {25: "pachees pachchees", 30: "tees tis muppai muppayi muvattu", 35: "paintees paintis", 40: "chaalis chalis nalabhai nalabai nalavattu", 45: "paintaalis paintalis", 50: "pachaas pachas yabhai yabai aivattu", 60: "saath sath aravai aruvai aravattu", 70: "sattar debbai eppattu", 75: "pachattar pachhattar",
+                  80: "assi enabhai enabai embattu", 90: "nabbe tombhai thombhai tombattu"}.items():
+    for _w in _cell.split():
+        _LATIN[_latin_key(_w)] = _n
+_LATIN_SCALE = {**dict.fromkeys(("hazar", "hajar", "velu", "vela", "veylu", "savira", "sawira", "savra"), "thousand"), **dict.fromkeys(("sau", "vandalu", "vandala", "nuru"), "hundred")}
+_LATIN_ANY = re.compile(r"\b(?:ha[zj]aa?r|ve(?:lu|la|ylu)|saa?[vw]i?ra|sau|vandal[ua]|nooru|nuru|grand|bucks|rup(?:aye|aiya|ayalu|ayi|iya))\b")
+_LATIN_NUMBERS = re.compile(r"\b(?:([a-zA-Z]+)\s+)?([a-zA-Z]+)\s+(ha[zj]aa?r|ve(?:lu|la|ylu)|saa?[vw]i?ra|sau|vandal[ua]|nooru|nuru)\b")
+_GRAND = re.compile(r"\b(\d+(?:\.\d+)?|[a-z]+teen|ten|twelve|eleven|twenty|one|two|three|four|five|six|seven|eight|nine)\s+grand\b(?=\s*(?:[.,!?;]|$|only\b|for\b|each\b))", re.IGNORECASE)
+
+
+def _latin_written_out(text: str) -> str:
+    if not _LATIN_ANY.search(text):
+        return text
+
+    def number(m: re.Match[str]) -> str:
+        first, second, scale = m.group(1) or "", m.group(2), _LATIN_SCALE[_latin_key(m.group(3))]
+        n = _LATIN.get(_latin_key(second), 0)
+        tens = _LATIN.get(_latin_key(first), 0) if first else 0
+        if n and n < 10 and tens in (20, 30, 40, 50, 60, 70, 80, 90):
+            return f"{tens + n} {scale}"
+        if n:
+            return f"{first + ' ' if first else ''}{n} {scale}"
+        if scale == "thousand" and m.group(3)[0] in "hs" and second.islower():   # a word we do not know before "hazaar": not clear, so it is not said
+            return f"{first + ' ' if first else ''}{second} thousand"
+        return m.group(0)
+
+    text = _LATIN_NUMBERS.sub(number, text)
+    text = _GRAND.sub(lambda m: f"{m.group(1)} thousand", text)
+    return re.sub(r"\b(?:bucks|rup(?:aye|aiya|ayalu|ayi|iya))\b", "rupees", text)

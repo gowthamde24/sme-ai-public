@@ -98,22 +98,21 @@ PLAIN_NOTES = {
 REFUSED_TOOL = "refused_call"
 FAILED_TOOL = "tool_error"
 
-_MONEY = re.compile(
-    r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ரூ\.?|ರೂ\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:rupees?|/-|రూపాయల?|रुपये|ரூபாய்|ರೂಪಾಯಿ)",
-    re.IGNORECASE,
-)
+_TAMIL_MONEY = re.compile(r"(?:ரூ\.?\s*)([0-9][0-9,]{0,20})|([0-9][0-9,]{0,20})\s*ரூபாய்")
 
 
 def money_amounts(text: str) -> list[int]:
-    """Every rupee amount written in a text, as integer paise. "14 हजार रुपये", "15 వేలు", "Rs 15K" are read whole, as on a call (24 Dec 2026); one that cannot be read whole is -1, which no tool ever returned."""
-    from app.telephony import spoken_amounts
+    """Every rupee amount written in a text, as integer paise, read exactly as on a call ("14 हजार रुपये", "₹2 लाख", "రెండు లక్షల రూపాయలు", 24 Dec 2026); one that cannot be read whole is -1, which no tool ever returned."""
+    from app.telephony.fact_pack import all_amounts_paise
 
-    found, text = spoken_amounts.read(text)
-    for m in _MONEY.finditer(text):
-        raw = (m.group(1) or m.group(2)).replace(",", "")
-        whole, _, frac = raw.partition(".")
-        found.append(int(whole) * 100 + int((frac + "00")[:2] or "0"))
-    return found
+    return all_amounts_paise(text) + [int((m.group(1) or m.group(2)).replace(",", "")) * 100 for m in _TAMIL_MONEY.finditer(text)]
+
+
+def draft_amounts(text: str) -> list[int]:
+    """The same for a message to a customer, and a bare number that is said as a price too ("It is 14,000", "15000 ki hai"): no draft states a price."""
+    from app.telephony.spoken_amounts import bare_paise
+
+    return money_amounts(text) + bare_paise(text)
 
 
 @dataclass
@@ -292,7 +291,7 @@ class AssistantRunner:
             self._held = None
             notes_handle: str | None = None
             if self.owner_notes:
-                notes_item = self._state.add("notes", NOTES_ID, NOTES_HANDLE_LABEL, {}, None, money=tuple(money_amounts(self.owner_notes)))
+                notes_item = self._state.add("notes", NOTES_ID, NOTES_HANDLE_LABEL, {}, None, money=tuple(a for a in money_amounts(self.owner_notes) if a > 0))
                 notes_handle = notes_item.handle
                 results.append(prompts.notes_block(self._delimiter, notes_handle, self.owner_notes))
             tools_before = len(results)

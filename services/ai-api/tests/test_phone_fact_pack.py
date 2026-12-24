@@ -180,12 +180,12 @@ def test_a_bare_hundreds_run_is_an_amount_when_the_caller_asked_about_a_price() 
     assert all(fact_pack.asks_price(t) for t in ("ఈ చీర ధర ఎంత?", "what is the price", "How much is it", "రేటు చెప్పండి")) and not fact_pack.asks_price("మీ షాప్ ఎక్కడ?")
     inner = Inner()
     voice = GuardedTts(inner, [], allowed_paise=frozenset({125000}))
-    voice.stream("ఐదు వందలు అండీ.", "te")             # no price asked yet: passes (not an amount)
+    voice.stream("ఐదు వందలు అండీ.", "te")             # no price asked, but it stands as a price does: blocked too (review, 24 Dec 2026)
     voice.note_caller("ఈ చీర ధర ఎంత?")
     voice.stream("ఐదు వందలు అండీ.", "te")             # a price was asked: blocked
     voice.note_caller("మీ షాప్ ఎక్కడ?")
     voice.stream("ఐదు వందల మంది వస్తారు.", "te")      # another topic: passes again
-    assert inner.said == ["ఐదు వందలు అండీ.", SAFE["te"], "ఐదు వందల మంది వస్తారు."]
+    assert inner.said == [SAFE["te"], SAFE["te"], "ఐదు వందల మంది వస్తారు."]
 
 
 def test_prices_from_the_catalogue_and_what_you_sell_are_said_like_price_list_rows_and_tiers_are_not_minimums() -> None:

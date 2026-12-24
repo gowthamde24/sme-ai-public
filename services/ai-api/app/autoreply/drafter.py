@@ -94,7 +94,7 @@ _JSON = re.compile(r"\{.*\}", re.DOTALL)
 
 def parse(raw: str, language: Language) -> Draft | None:
     """The model's answer as a Draft, or None when it is not valid, not in the customer's language, too long, empty, or holds a link or an amount."""
-    from app.assistant.runner import money_amounts
+    from app.assistant.runner import draft_amounts
 
     found = _JSON.search(raw)
     if found is None:
@@ -115,7 +115,7 @@ def parse(raw: str, language: Language) -> Draft | None:
         return None
     if text.count("?") + text.count("？") > 3:
         return None   # the rule is one or two questions; a list of questions is not a reply
-    if money_amounts(text):
+    if draft_amounts(text):
         return None   # an amount is never written by the model; the question is handed to the Owner by the rules (asks_about_money)
     return Draft(text, language, gloss[:1500], max(0.0, min(1.0, confidence)), bool(data.get("wants_person")), _product(data.get("interested_in")), data.get("promises") is True)
 
@@ -127,9 +127,9 @@ def _product(value: Any) -> str | None:
     text = " ".join(value.split()).strip(" ,;:-.")[:80]
     if not 2 <= len(text) <= 80 or len(text.split()) > 6 or re.search(r"https?://|www\.|@|\d{5,}|[₹]", text, re.IGNORECASE):
         return None
-    from app.assistant.runner import money_amounts
+    from app.assistant.runner import draft_amounts
 
-    return None if money_amounts(text) else text
+    return None if draft_amounts(text) else text
 
 
 class AnthropicDrafter:
