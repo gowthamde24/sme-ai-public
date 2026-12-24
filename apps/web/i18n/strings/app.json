@@ -64353,6 +64353,28 @@
    "kn": "reviewed"
   }
  },
+ "ol.progress.notsent.one": {
+  "en": "1 message did not go",
+  "te": "1 మెసేజ్ వెళ్లలేదు",
+  "hi": "1 मैसेज नहीं गया",
+  "kn": "1 ಮೆಸೇಜ್ ಹೋಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.progress.notsent.other": {
+  "en": "{n} messages did not go",
+  "te": "{n} మెసేజ్‌లు వెళ్లలేదు",
+  "hi": "{n} मैसेज नहीं गए",
+  "kn": "{n} ಮೆಸೇಜಸ್ ಹೋಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.progress.detail": {
   "en": "{calls} calls made, {connected} answered, {interested} interested, {minutes} minutes used.",
   "te": "{calls} కాల్స్ చేశాం, {connected} మంది ఎత్తారు, {interested} మందికి ఆసక్తి ఉంది, {minutes} నిమిషాలు వాడాం.",
@@ -64516,6 +64538,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "ol.item.waiting_for_minutes": {
+  "en": "waits: no call minutes left",
+  "te": "ఆగి ఉంది: కాల్ నిమిషాలు అయిపోయాయి",
+  "hi": "इंतज़ार में: कॉल के मिनट ख़त्म हो गए",
+  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಾಲ್ ನಿಮಿಷ ಮುಗಿದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.item.other": {
+  "en": "status not known",
+  "te": "స్టేటస్ తెలియదు",
+  "hi": "स्टेटस पता नहीं",
+  "kn": "ಸ್ಟೇಟಸ್ ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ol.item.done": {
@@ -123001,6 +123045,17 @@
   "te": "హలో {name}‌కి వెళ్ళలేదు, అందుకే వాళ్ళు రిప్లై ఇవ్వకపోవచ్చు. బదులుగా కాల్ చేయవచ్చు.",
   "hi": "हेलो {name} को नहीं गया, इसलिए शायद उनका जवाब न आए। आप कॉल कर सकते हैं।",
   "kn": "ಹಲೋ {name} ಅವರಿಗೆ ಹೋಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅವರು ರಿಪ್ಲೈ ಮಾಡದಿರಬಹುದು. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.rejected": {
+  "en": "The hello was not approved, so {name} got nothing. Your message still waits: it goes if they write to you. Press Cancel to stop it.",
+  "te": "హలోకి ఓకే రాలేదు, అందుకే {name} కి ఏమీ వెళ్లలేదు. మీ మెసేజ్ ఇంకా ఆగి ఉంది: వాళ్ళు మీకు మెసేజ్ చేస్తే వెళ్తుంది. ఆపాలంటే \"రద్దు చేయండి\" నొక్కండి.",
+  "hi": "हेलो को मंज़ूरी नहीं मिली, इसलिए {name} को कुछ नहीं गया। आपका मैसेज अभी इंतज़ार में है: वे आपको लिखेंगे तो चला जाएगा। रोकने के लिए \"रद्द करें\" दबाएँ।",
+  "kn": "ಹಲೋಗೆ ಒಪ್ಪಿಗೆ ಸಿಗಲಿಲ್ಲ, ಹಾಗಾಗಿ {name} ಗೆ ಏನೂ ಹೋಗಿಲ್ಲ. ನಿಮ್ಮ ಮೆಸೇಜ್ ಇನ್ನೂ ಕಾಯುತ್ತಿದೆ: ಅವರು ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡಿದರೆ ಹೋಗುತ್ತದೆ. ನಿಲ್ಲಿಸಲು \"ರದ್ದು ಮಾಡಿ\" ಒತ್ತಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

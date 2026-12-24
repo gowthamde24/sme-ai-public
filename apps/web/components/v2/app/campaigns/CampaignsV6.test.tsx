@@ -66,6 +66,12 @@ describe("Campaigns (design system v6)", () => {
     expect(within(run).getByRole("button", { name: "Pause" })).toBeInTheDocument();
     expect(run.querySelector('[data-status="live"]')).toHaveTextContent("Running");
   });
+  it("a card says how many messages did not go, only when there are some", () => {
+    render(<CampaignsV6 {...props({ cards: [card({ id: "n0", notSent: 0 }), card({ id: "n1", notSent: 1 }), card({ id: "n2", notSent: 2, state: "done" })] })} />);
+    expect(document.querySelector('[data-campaign="n0"]')).not.toHaveTextContent("did not go");
+    expect(document.querySelector('[data-campaign="n1"]')).toHaveTextContent("1 message did not go");
+    expect(document.querySelector('[data-campaign="n2"]')).toHaveTextContent("20 of 30 done2 messages did not go");
+  });
   it("shows what is known and says results come in when nothing is", () => {
     render(<CampaignsV6 {...props({ cards: [card({ id: "i1", results: { visits: null, quotesPaise: null, interested: 4, paidPaise: null } }), card({ id: "w1", results: { visits: null, quotesPaise: null, interested: null, paidPaise: null } }), card({ id: "r1", kind: "reminder", channel: "whatsapp", goal: null, results: { visits: null, quotesPaise: null, interested: 2, paidPaise: 9_200_000 } })] })} />);
     expect(document.querySelector('[data-campaign="i1"]')).toHaveTextContent("Interested: 4");

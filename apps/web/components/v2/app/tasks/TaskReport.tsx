@@ -108,7 +108,10 @@ export function TaskReport({ report, task, words }: { report: ReportOut; task: P
                       )}
                       {row.summary ? <p data-part="row-summary" lang="en" className="mt-1 text-sm text-muted">{row.summary}</p> : null}
                     </td>
-                    <td className={td}>{row.message_status ? codeText(t, "tk.ms", row.message_status) : ""}</td>
+                    <td className={td} data-part="row-message">
+                      {row.message_status ? codeText(t, "tk.ms", row.message_status) : ""}
+                      {row.message_reason && words[`chats6.ns.${row.message_reason}`] ? <span className="mt-1 block min-w-[12rem] text-sm text-muted">{t(`chats6.ns.${row.message_reason}`)}</span> : null}
+                    </td>
                     <td className={td}>
                       {row.transcript && row.transcript.length > 0 ? (
                         <details>

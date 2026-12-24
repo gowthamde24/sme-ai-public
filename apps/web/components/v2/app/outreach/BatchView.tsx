@@ -122,6 +122,7 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
           <p aria-live="polite" className="text-base font-semibold">
             {t("ol.progress.of", { done: pr.done, total: pr.total })}
           </p>
+          {pr.messagesNotSent ? <p className="text-base font-semibold">{t(pr.messagesNotSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other", { n: pr.messagesNotSent })}</p> : null}
           <p className={`${mutedText} !mt-0`}>{t("ol.progress.detail", { calls: pr.callsMade, connected: pr.connected, interested: pr.interested, minutes: pr.minutesUsed })}</p>
           {status === "paused" ? <p className={`${okBox} !mt-0`}>{t(ans.batch.pausedReason === "cap_calls" ? "ol.paused.cap_calls" : ans.batch.pausedReason === "cap_minutes" ? "ol.paused.cap_minutes" : ans.batch.pausedReason === "billing" ? "ol.paused.billing" : ans.batch.pausedReason === "staff" ? "ol.paused.staff" : "ol.paused.owner")}</p> : null}
           {canDecide ? (
@@ -155,7 +156,16 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
             {items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0 break-words font-medium">{i.name}</span>
-                <span className="text-sm text-muted">{i.status === "skipped" ? t(`ol.skip.${i.reason ?? "other"}` as "ol.skip.other") : t(`ol.item.${i.status}` as "ol.item.waiting")}</span>
+                {/* a message that waits or did not go is never called done or sent; a list that also calls keeps "done": the call was made */}
+                {ans.batch.channel === "whatsapp" && i.status === "done" && i.messageStatus && i.messageStatus !== "sent" ? null : (
+                  <span className="text-sm text-muted">{i.status === "skipped" ? t(words[`ol.skip.${i.reason}`] ? `ol.skip.${i.reason}` : "ol.skip.other") : t(`ol.item.${i.status}` as "ol.item.waiting")}</span>
+                )}
+                {i.messageStatus && words[`tk.ms.${i.messageStatus}`] ? (
+                  <span data-part="item-message" className="basis-full text-sm text-muted">
+                    {channelWords.whatsapp ?? "WhatsApp"}: {t(`tk.ms.${i.messageStatus}`)}
+                    {i.messageReason && words[`chats6.ns.${i.messageReason}`] ? <span className="block">{t(`chats6.ns.${i.messageReason}`)}</span> : null}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

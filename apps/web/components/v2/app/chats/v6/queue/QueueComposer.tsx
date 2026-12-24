@@ -218,6 +218,7 @@ export function QueueComposer(p: QueueComposerProps) {
     setLocal(null);
     setLine(null);
     // optimistic: the status shows at once, the answer fixes it
+    setHello((h) => (h?.last === "cancelled" ? { ...h, last: null } : h)); // that was the hello of an earlier message
     put({ id: clientId, text: words, status: "waiting_for_reply", sendAt: null, queuedAt: new Date().toISOString(), expiresAt: null, continueChat: null, failureCode: null });
     work(true);
     const r = await queue(clientId, words, seen).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
@@ -316,6 +317,8 @@ export function QueueComposer(p: QueueComposerProps) {
   );
   /** Where the hello is, when it is not simply on its way: held for an OK, planned for the morning, or it did not go. null = nothing special. */
   const helloState = hello?.last === "needs_approval" || hello?.last === "scheduled" || hello?.last === "failed" ? hello.last : null;
+  /** the message still waits and its hello was stopped: a person said no to it in the approvals (Cancel stops the message too, and a customer who writes first lets it go at once) */
+  const rejected = hello?.last === "cancelled";
   const approvals = p.approvalsHref ? (
     <Link href={p.approvalsHref} className={pill1} data-part="queue-approvals">
       {t("chats6.next.approvals")}
@@ -339,7 +342,7 @@ export function QueueComposer(p: QueueComposerProps) {
               <Chip tone="wait">{t(helloState === "needs_approval" ? "chats6.q.held" : "chats6.q.waiting")}</Chip>
             </div>
             <p className="m-0 text-sm leading-snug" data-part="queue-hello-state">
-              {t(helloState ? `chats6.q.hello.${helloState}` : "chats6.q.waiting.line", { name: p.first })}
+              {t(rejected ? "chats6.q.hello.rejected" : helloState ? `chats6.q.hello.${helloState}` : "chats6.q.waiting.line", { name: p.first })}
             </p>
             {err === "cancel" ? (
               <p role="alert" className="m-0 text-sm font-medium leading-snug text-red-text" data-part="queue-error">
@@ -470,7 +473,7 @@ export function QueueComposer(p: QueueComposerProps) {
             {hello?.next && !off ? (
               <div className="flex flex-col gap-1 rounded-md border border-line bg-surface-2 px-3 py-2.5" data-part="queue-hello">
                 <p className="m-0 text-[13px] font-semibold text-ink">{t("chats6.q.hello.first", { name: p.first })}</p>
-                <p className="m-0 whitespace-pre-wrap break-words text-sm leading-snug text-ink">{hello.next.text}</p>
+                <p lang={hello.next.language} className="m-0 whitespace-pre-wrap break-words text-sm leading-snug text-ink">{hello.next.text}</p>
                 {hello.next.needsApproval ? <p className="m-0 text-[13px] leading-snug text-muted">{t("chats6.q.hello.needs_ok")}</p> : null}
               </div>
             ) : null}

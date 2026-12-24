@@ -120,6 +120,7 @@ export interface ReportRow {
   recording_url?: string | null;
   simulated?: boolean;
   message_status: string | null;
+  message_reason?: string | null;
   display_name: string;
 }
 
