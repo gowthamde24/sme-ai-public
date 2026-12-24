@@ -480,7 +480,7 @@ class CallVoiceSession(VoiceSession):
         switches: list[dict[str, str]] = getattr(self, "language_switches", [])
         switches.append({"from": self.language, "to": target, "why": why})
         self.language_switches = switches
-        log.info("phone_language_switch from=%s to=%s why=%s", self.language, target, why)
+        log.info("phone_language_switch from=%s to=%s why=%s turn=%d", self.language, target, why, int(getattr(self, "turn_no", 0) or 0))
         self._language_streak = (None, 0)
         await self._set_language(target)
         return True

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-LINE_LANGUAGES = ("te", "kn", "hi", "en")
+LINE_LANGUAGES = ("en", "te", "hi", "kn")
 
 
 def line_language(runtime: Any) -> str | None:

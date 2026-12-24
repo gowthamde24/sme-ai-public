@@ -26,7 +26,7 @@ import time
 import uuid
 import wave
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -160,6 +160,7 @@ class CallRun:
     replies_heard: int = 0
     error: str = ""
     seconds: float = 0.0
+    frames_late: int = 0   # caller frames sent more than 100 ms after their moment: above 0, this Mac was too busy and the call's audio is not trustworthy
     log: dict[str, Any] = field(default_factory=dict)
 
 
@@ -207,6 +208,7 @@ async def one(url: str, token: str, caller: str, line: str, call: Call, audio: P
                 out.replies_heard += 1
         if wire.closed_at is None:
             await sim.hang_up()
+        out.frames_late = sim.late
     except Exception as exc:  # noqa: BLE001 - the class only: an error's text can carry the address, which holds the token
         out.error = exc.__class__.__name__
     finally:
@@ -256,8 +258,9 @@ def summary(runs: list[CallRun]) -> dict[str, Any]:
             s["switched_wrong" if switches else "never_switched"] += 1
         elif any(sw.get("to") == run.language for sw in switches):
             s["switched_right"] += 1
-            first = next(i for i, sw in enumerate(switches) if sw.get("to") == run.language)
-            s["first_switch_turn"].append(first)
+            first = next(sw for sw in switches if sw.get("to") == run.language)
+            by_turn = next((int(t["n"]) for t in run.log.get("turns") or [] if t.get("result") == "switch"), 0)
+            s["first_switch_turn"].append(int(first.get("turn", 0)) or by_turn)   # the caller's turn after which the call moved (0: a reply-script switch on an image without turn=)
         else:
             s["never_switched"] += 1
         for sw in switches:
@@ -306,11 +309,12 @@ def main(argv: list[str] | None = None) -> int:
     for c in all_calls:   # one at a time: the log is read by each call's time
         run = asyncio.run(one(url, token, caller, line, c, a.audio))
         runs.append(run)
-        print(f"{run.key}: answered={run.answered} turns={run.turns_said} replies={run.replies_heard} {run.seconds}s {run.error}", flush=True)
+        print(f"{run.key}: answered={run.answered} turns={run.turns_said} replies={run.replies_heard} late={run.frames_late} {run.seconds}s {run.error}", flush=True)
         time.sleep(3)
     time.sleep(20)   # the log arrives late
     for run in runs:
-        run.log = logged(a.project, a.revision, run.began, run.ended)
+        ended = datetime.fromisoformat(run.ended) + timedelta(seconds=20)   # the call's summary line is written after the hang-up
+        run.log = logged(a.project, a.revision, run.began, ended.isoformat(timespec="seconds"))
     result = {"calls": [asdict(r) for r in runs], "summary": summary(runs)}
     a.run.write_text(json.dumps(result, ensure_ascii=True, indent=1))
     print(json.dumps(result["summary"], indent=1))

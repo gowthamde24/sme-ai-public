@@ -95,7 +95,7 @@ class Heard:
         return not self.sure and self.language not in (None, "en") and self.confidence is not None and self.confidence >= WEAK_CONFIDENCE
 
 
-SCRIPTS = ("te", "kn", "hi")   # the scripts a reply may move a call to (English: only the ear, since a Telugu reply has English words in it)
+SCRIPTS = ("te", "hi", "kn")   # the scripts a reply may move a call to (English: only the ear, since a Telugu reply has English words in it)
 
 
 def script_of(text: str) -> str | None:
@@ -103,7 +103,7 @@ def script_of(text: str) -> str | None:
     from app.assistant.language import _counts
 
     per, _ = _counts(text)
-    indian = {lang: per.get(lang, 0) for lang in ("te", "kn", "hi", "ta", "ml")}
+    indian = {lang: per.get(lang, 0) for lang in ("te", "hi", "kn", "ta", "ml")}
     total = sum(indian.values())
     if total < REPLY_MIN_LETTERS:
         return None
@@ -121,7 +121,7 @@ def caller_backs(text: str, language: str) -> bool:
 
     per, _ = _counts(text)
     mine = int(per.get(language, 0))  # type: ignore[call-overload]
-    indian = sum(int(per.get(lang, 0)) for lang in ("te", "kn", "hi", "ta", "ml"))
+    indian = sum(int(per.get(lang, 0)) for lang in ("te", "hi", "kn", "ta", "ml"))
     return mine >= CALLER_MIN_LETTERS and mine >= CALLER_SHARE * indian
 
 
