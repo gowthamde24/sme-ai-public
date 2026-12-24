@@ -269,13 +269,21 @@ def test_review_8_the_rest(language: str, said: str) -> None:
     assert check("te", "hello", "రేపు షాప్ ఉంటుంది అండీ.") == "రేపు సెలవు అండీ."
 
 
-@pytest.mark.parametrize("said", ["రాత్రి పదిన్నర అండీ.", "शाम को डेढ़ में दे देंगे।", "half past two in the evening"])
+@pytest.mark.parametrize("said", ["రాత్రి పదిన్నర అండీ.", "शाम को डेढ़ बजे दे देंगे।", "half past two in the evening"])
 def test_half_a_number_with_a_part_of_the_day_is_a_time_and_no_amount(said: str) -> None:
     voice = Voice()
     tts = GuardedTts(voice, [], allowed_paise=frozenset({125000}))
     tts.note_caller("hello")
     tts.stream(said, "te")
     assert voice.said == [said] and tts.amounts_blocked == 0
+
+
+def test_half_a_number_something_is_given_for_is_a_price_as_the_live_code_has_it() -> None:
+    voice = Voice()
+    tts = GuardedTts(voice, [], allowed_paise=frozenset({125000}))
+    tts.note_caller("hello")
+    tts.stream("शाम को डेढ़ में दे देंगे।", "te")   # "for one and a half (thousand)"; until 24 Dec 2026 this was taken for a time
+    assert voice.said != ["शाम को डेढ़ में दे देंगे।"] and tts.amounts_blocked == 1
 
 
 # ================================================================================================ A: the code answers

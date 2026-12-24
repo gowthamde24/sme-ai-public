@@ -89,6 +89,13 @@ def in_figures(buf: str, i: int) -> bool | None:
 def safe_cut(buf: str, cut: int, *, longest: int, shortest: int = 12) -> int | None:
     """Where to cut a reply that has no mark yet and is long enough: at `cut` (just after a space), or before the number or the time that a cut there would tear. When that number begins the piece, after it; None: its end is not here yet
     and the piece is still shorter than `longest`."""
+    if (span := clock_words.day_long_at(buf, cut)) is not None:   # "ఉదయం పదిన్నర నుంచి రాత్రి | ఎనిమిదిన్నర వరకు": the hours of a day are one thing, with the word that follows them
+        start, end = span
+        if start >= shortest:
+            return start
+        if end is not None:
+            return end
+        return None if len(buf) < longest else cut
     cut = clock_words.cut_before_a_time(buf, cut, shortest=shortest)   # ("ten | five hundred": what looked like the beginning of a time may be the end of a number, so the words before it are looked at too)
     words = [(m.start(), m.end()) for m in re.finditer(r"\S+", buf)]
     left = [w for w in words if w[1] <= cut]

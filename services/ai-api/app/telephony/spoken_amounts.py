@@ -1149,7 +1149,45 @@ _CLOCK = tuple(_fold(w) for w in ("am", "pm", "oclock", "o'clock", "open", "clos
 _HALF_PRICED = (*_PRICE_WORD, *(_fold(w) for w in ("charge", "ధర.", "కాస్ట్", "ఛార్జ్", "भाव ", "कॉस्ट", "चार्ज", "ದರ ", "ಕಾಸ್ಟ್", "ಚಾರ್ಜ್")))
 
 
-_PART_OF_DAY = tuple(_fold(w) for w in ("morning", "evening", "afternoon", "noon", "night", "tonight"))
+_PART_OF_DAY = tuple(_fold(w) for w in ("morning", "evening", "afternoon", "noon", "night", "tonight", "ఉదయ", "పొద్దున", "సాయంత్ర", "సాయంకాల", "రాత్రి", "మధ్యాహ్న", "सुबह", "सवेरे", "शाम", "रात", "दोपहर", "ಬೆಳಿ", "ಬೆಳಗ", "ಸಂಜೆ", "ರಾತ್ರಿ", "ಮಧ್ಯಾಹ್ನ"))
+_IN = _fold("में")   # "डेढ़ में": for that price
+_LIVE_HALF = re.compile("న్నర|डेढ|ढाई")
+
+
+def _halves(tokens: list[_Token]) -> list[tuple[int, int, int]]:
+    """(value in hundredths, place, place after it) of every half above one that nothing counts ("ఐదున్నర మీటర్లు") and no clock word follows."""
+    out = []
+    for i, t in enumerate(tokens):
+        value, end = _half_at(tokens, i)
+        if not value and _HALF_STEM.search(t.word):
+            value, end = _half_word(_HALF_STEM.split(t.word)[0] + _HALF_STEM.findall(t.word)[0]), i + 1
+        after = tokens[end] if end < len(tokens) else None
+        by_clock = after is not None and after.word.startswith(_CLOCK_BESIDE) and not after.word.endswith(("లు", "ಗಳು"))   # ("two and a half hours" is counted)
+        if value > 100 and (after is None or (value > _LAST_HOUR if by_clock else not (_counted(after) or after.word in _COUNTED or after.word.startswith(_PER_UNIT)))):
+            out.append((value, i, end))
+    return out
+
+
+_LAST_HOUR = 1250   # half past twelve: "పద్నాలుగున్నర" is no hour
+_CLOCK_BESIDE = tuple(_fold(w) for w in ("oclock", "గంట", "बजे", "ಗಂಟೆ"))
+
+
+def half_left(text: str, *, pointed: bool, gives: bool = False) -> bool:
+    """A half that is left when the sure times are gone. Something points to money: unclear in every language. Nothing does: as the live rule had it, "పదిన్నర", "डेढ़", "ढाई" and "ten and a half" are unclear and
+    "साढ़े दस", "ಹತ್ತೂವರೆ" are not; only beside a part of the day ("రాత్రి పదిన్నర అండీ") it is a time (decision of 24 Dec 2026), unless something is given, sold or
+    started in the sentence (`gives`)."""
+    if not _HALF_MARK.search(text):
+        return False
+    tokens = _tokens(text)
+    pointed = pointed or any((t.word + " ").startswith(_HALF_PRICED) for t in tokens)
+    for value, i, end in _halves(tokens):
+        if pointed:
+            return True
+        live = _LIVE_HALF.search(tokens[i].word) or tokens[end - 1].word == "half"
+        by_day = any(t.word.startswith(_PART_OF_DAY) for t in tokens[max(0, i - 2): end + 4]) and not (end < len(tokens) and tokens[end].word == _IN)
+        if live and (gives or value > _LAST_HOUR or not by_day):
+            return True
+    return False
 
 
 def half_is_unclear(text: str, *, price_context: bool = False) -> bool:

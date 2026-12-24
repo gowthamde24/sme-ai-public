@@ -410,19 +410,19 @@ class GuardedTts:
 
     def _unlisted_amount(self, text: str, language: str) -> bool:
         """Does the sentence hold a rupee amount that is not allowed, or one that cannot be read?"""
-        from app.telephony.clock_words import without_times, without_visit_times
-        from app.telephony.fact_pack import UNKNOWN, all_amounts_paise, half_beside_an_item
+        from app.telephony.clock_words import without_half_hours, without_times
+        from app.telephony.fact_pack import UNKNOWN, all_amounts_paise, half_left_on_a_call
         from app.telephony.spoken_amounts import bare_paise
 
         assert self._allowed_paise is not None  # noqa: S101 - the caller checks
         # both readers get the text without its clock times. "This turn asked the price" (not the two-turn memory) keeps a doubtful one as an amount: "how much?" "ten and a half"; one turn later "come at half past ten" is a time
         low = " ".join(text.split()).casefold()
         named = any(len(n) >= 4 and n in low for n in self.item_names or ())
-        text = without_times(without_visit_times(text, item_named=named), price_asked=self._price_now or named, time_asked=self._time_asked)
+        text = without_times(without_half_hours(text, item_named=named, time_asked=self._time_asked and not self._price_now), price_asked=self._price_now or named, time_asked=self._time_asked)
         amounts = all_amounts_paise(text, price_context=self._price_asked)
         if self.item_names is not None:   # a bare "14,000" said as a price
             amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
-        if named and half_beside_an_item(text):
+        if half_left_on_a_call(text, pointed=named or self._price_asked):
             amounts.append(UNKNOWN)
         if all(a in self._allowed_paise for a in amounts):
             return False

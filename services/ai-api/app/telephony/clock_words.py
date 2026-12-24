@@ -326,7 +326,6 @@ _ASKS_A_TIME = re.compile(_OPEN_OR_CLOSE.pattern + r"|\bwhat time|\btimings?\b|\
 _HALF_WORD = re.compile(r"న్నర|डेढ|ढाई|साढ|ೂವರೆ|half past", re.IGNORECASE)
 _PRICED = re.compile(r"\brates?\b|\bcharges?\b|రేట్|ఖరీదు|ప్రైస్|కాస్ట్|ఛార్జ్|रेट|प्राइस|कॉस्ट|चार्ज|भाव(?!न)|ರೇಟ್|ಪ್ರೈಸ್|ಕಾಸ್ಟ್|ಚಾರ್ಜ್|(?<![\u0c80-\u0cff])ದರ(?!್)", re.IGNORECASE)   # price words that _MONEY does not hold
 _HOW_LATE = re.compile(r"(?:ఎంత|ಎಷ್ಟು)\s*(?:వరకు|వరకూ|టైమ|సేప|సమయ|ಗಂಟೆ|ಹೊತ್ತ|ಹೊತ್ತಿ|ಸಮಯ|ಟೈಮ)|\bhow much time\b")
-_COMES_OR_CALLS = re.compile(r"\bcom(?:e|ing)\b|\bvisit|\bcall|రండి|రావ|వస్త|కాల్|ఫోన్|आइ|आना|आ सक|कॉल|फोन|ಬನ್ನಿ|ಬರ|ಕಾಲ್|ಫೋನ್", re.IGNORECASE)
 
 
 def asks_a_time(text: str) -> bool:
@@ -338,24 +337,60 @@ def without_how_late(text: str) -> str:
     return _HOW_LATE.sub(" ", nfc(text))
 
 
-# coming and staying ("పదిన్నరకి రండి", "शाम साढ़े चार के बाद आइए", "ರಾತ್ರಿ ಎಂಟೂವರೆವರೆಗೆ ಇರ್ತೀವಿ"): what the caller or we do. "వస్తుంది", "ಬರುತ್ತೆ", "आ जाएगी" is said of a price ("it comes to") and is not here
-_VISIT = re.compile(nfc(rf"{_B}(?:రండి|రావచ్చు|రావాలి|వచ్చేయండి|వచ్చెయ్యండి|(?:వరకు|వరకూ|దాకా)\s+(?:ఇక్కడే\s+)?(?:ఉంటాం|ఉంటాము|ఉన్నాం)|(?<!ले )(?<!लेके )(?:आइए|आइये|आइएगा|आइयेगा|आ जाइए|आ जाइये|आ जाना|आ सकत)|हम(?=.*\sतक\s+(?:यहाँ |यहां )?(?:रहेंगे|रहते हैं|हैं))|ಬನ್ನಿ|ಬರಬಹುದು|ಬರಬೇಕು"
-                        r"|(?<=ವರೆಗೆ )(?:ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ|ಇದೀವಿ)|(?<=ತನಕ )(?:ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ|ಇದೀವಿ))"))
+# "Half" hours that are surely a time (24 Dec 2026). The live rule before was: "పదిన్నర", "डेढ़", "ढाई" and "half" are blocked whatever they mean, "साढ़े दस" and "ಹತ್ತೂವರೆ" are spoken whatever they mean. Only what is SURE leaves that rule:
+# tests/test_half_numbers_as_live.py holds every difference by name. Anything unclear stays in the text, and the money check decides as it did.
+_COME = re.compile(nfc(rf"{_B}(?:రండి|రావచ్చు|రావాలి|వచ్చేయండి|వచ్చెయ్యండి|(?<!ले )(?<!लेके )(?:आइए|आइये|आइएगा|आइयेगा|आ जाइए|आ जाइये|आ जाना|आ सकत)|ಬನ್ನಿ|ಬರಬಹುದು|ಬರಬೇಕು)"))   # what the CALLER does; "వస్తుంది", "ಬರುತ್ತೆ", "आ जाएगी" is said of a price too
+_STAY = re.compile(nfc(rf"{_B}(?:ఉంటాం|ఉంటాము|ఉన్నాం|(?:हम|यहाँ|यहां)(?=.*(?:रहेंगे|रहते हैं|हैं))|ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ|ಇದೀವಿ)"))
+_OPENING = re.compile(nfc(_OPEN_OR_CLOSE.pattern + "|ತೆಗೀ|ತೆಗಿ"), re.IGNORECASE)
+# giving, selling, starting, being had, costing: beside one of these a half may be the price ("పదిన్నరకి ఇస్తాం", "ढाई से शुरू है")
+_GIVES = re.compile(nfc(r"ఇస్త|ఇచ్చ|ఇవ్వ|అమ్ముత|కొన(?:ండి|ుక్క)|తీసుక|దొరుక|ఉన్నాయి|మొదల|స్టార్ట్|ప్రారంభ|కావాల|వస్తుంద|వస్తాయ|పడుతుంద|అవుతుంద|दे द|दूं|देंगे|देते|देती|मिल|शुर[ूु]|स्टार्ट|ले ल|ले ज|लीजि|खरीद|ख़रीद|बेच|पड़|लगे|लगत|आ जाएग|आएग"
+                        r"|ಕೊಡ|ಕೊಟ್ಟ|ಶುರು|ಸ್ಟಾರ್ಟ್|ಪ್ರಾರಂಭ|ಸಿಗ|ಇವೆ|ಬರುತ್ತ|ಬರತ್ತ|ತಗೊ|ತಗೋ|ಮಾರ(?:ಾ|ು)ತ್ತ|ಮಾರ್ತ|ಆಗುತ್ತ|ಕೊಂಡ"
+                        r"|\b(?:gives?|sells?|starts?|starting|get|take|buy|costs?|comes)\b"), re.IGNORECASE)
+_IS = re.compile(nfc(rf"{_B}(?:ఉంది|है|ಇದೆ){_E}"))   # ("ढाई का है आइए"; in "తెరిచి ఉంది", "खुला है" it belongs to the opening)
 _HI_HALVES = rf"(?:(?:साढ़े|साढे)\s+(?:{_alt(_HI_H)})|डेढ़|डेढ|ढाई)"
 _HALF_HOUR = nfc(rf"{_B}(?:{_alt({w: 1 for w in _TE_HALVES if 'న్నర' in w})}|{_alt({w: 1 for w in _KN_PARTS if w.endswith('ೂವರೆ')})}|{_HI_HALVES})")
-_HOUR_ENDING = nfc(rf"(?:కి{_E}|కు{_E}|కల్లా|\s*(?:వరకు|వరకూ|దాకా|తర్వాత|తరువాత|లోపు|లోపల|ముందు|నుంచి|నుండి)|ಗೆ{_E}|ಕ್ಕೆ|\s*(?:ವರೆಗೆ|ವರೆಗೂ|ತನಕ|ಮೇಲೆ|ನಂತರ|ಆದ್ಮೇಲೆ|ಒಳಗೆ|ಮೊದಲು|ಯಿಂದ|ಇಂದ)|\s+(?:बजे|के बाद|के पहले|से पहले|तक|से{_E}))")
-_PART_ANY = nfc("|".join(_PART[x] for x in ("te", "hi", "kn")))
-_VISIT_TIME = re.compile(rf"(?:(?:{_PART_ANY})\s+)?{_HALF_HOUR}{_HOUR_ENDING}")
-_VISIT_PART = re.compile(rf"(?:{_PART_ANY})\s+{_HALF_HOUR}")
+_HOUR_ENDING = nfc(rf"(?:కి{_E}|కు{_E}|కల్లా|\s*(?:వరకు|వరకూ|దాకా|తర్వాత|తరువాత|లోపు|లోపల|ముందు|నుంచి|నుండి)|ಗೆ{_E}|ಕ್ಕೆ|\s*(?:ವರೆಗೆ|ವರೆಗೂ|ತನಕ|ಮೇಲೆ|ನಂತರ|ಆದ್ಮೇಲೆ|ಒಳಗೆ|ಮೊದಲು|ಯಿಂದ|ಇಂದ)|\s+(?:के बाद|के पहले|से पहले|तक|से{_E}))")
+_PART_ANY = nfc("(?:" + "|".join(_PART[x] for x in ("te", "hi", "kn")) + ")")
+_CLOCK_AFTER = nfc(r"\s*(?:గంట(?!లు)|ಗಂಟೆ(?!ಗಳು)|बजे)")
+_ON_THE_CLOCK = re.compile(rf"(?:{_PART_ANY}\s+)?{_HALF_HOUR}{_CLOCK_AFTER}{_LET}*")
+_WITH_ENDING = re.compile(rf"(?:{_PART_ANY}\s+)?{_HALF_HOUR}{_HOUR_ENDING}")
+_WITH_PART = re.compile(rf"{_PART_ANY}\s+{_HALF_HOUR}{_E}(?!\s+में)")   # ("शाम को डेढ़ में": for that price)
+_ANY_HALF = re.compile(rf"(?:{_PART_ANY}\s+)?{_HALF_HOUR}(?:{_HOUR_ENDING})?")
+_LIVE_BLOCKS = re.compile(nfc("న్నర|डे[ढ]|ढाई"))   # the halves the live rule never lets through
+_ANY_HOUR = rf"(?:{_HALF_HOUR}|{_alt(_TE_H)}|{_alt(_KN_H)}|{_alt(_HI_H)}|{_HM.replace('?P<dh>', '?:').replace('?P<dm>', '?:')}|{_DIGITS})(?:{_CLOCK_AFTER}{_LET}*?)?"
+_FROM_ANY, _TILL_ANY = nfc(r"\s*(?:నుంచి|నుండి|నించి|से|ಯಿಂದ|ರಿಂದ|ಇಂದ|ಿಂದ)"), nfc(r"\s*(?:వరకు|వరకూ|దాకా|तक|[ರಯದ]?ವರೆಗೆ|[ರಯದ]?ವರೆಗೂ|ತನಕ)")
+_DAY_LONG = re.compile(rf"{_B}{_PART_ANY}\s+{_ANY_HOUR}{_FROM_ANY}\s*{_PART_ANY}\s+{_ANY_HOUR}{_TILL_ANY}{_LET}*")   # "from ... in the morning until ... at night": no price is said so
+_DAY_LONG_BEGINS = re.compile(rf"{_B}{_PART_ANY}\s+{_ANY_HOUR}{_FROM_ANY}{_LET}*")
+_ON_THE_WAY = re.compile(nfc(r"\s*(?:(?:మా|మీరు|మన|షాపుకి|షాపుకు|షాప్\u200c?కి|దుకాణానికి|ఇక్కడికి|తప్పకుండా|మళ్ళీ|మళ్లీ|ఒకసారి|నేరుగా|ఇక్కడే|आप|हमारी|दुकान|पर|ज़रूर|जरूर|यहाँ|यहां|कल|फिर)\s*)*"))
 
 
-def without_visit_times(text: str, *, item_named: bool = False) -> str:
-    """The text without the "half" hours somebody comes or stays: times whatever was asked before. The ending says so ("పదిన్నరకి", "साढ़े दस बजे", "ಹತ್ತೂವರೆಗೆ"), or a part of the day where no item is named. Beside any word of money nothing is taken out."""
+def gives(text: str) -> bool:
+    """Is something given, sold, started or to be had in this sentence?"""
+    return bool(_GIVES.search(nfc(text)))
+
+
+def without_half_hours(text: str, *, item_named: bool = False, time_asked: bool = False) -> str:
+    """The text without the "half" hours that are surely times. `item_named`: the name of an item is in it, so a part of the day alone is not enough; `time_asked`: the caller asked about a time and not about a price."""
     plain = nfc(text)
-    if not _VISIT.search(plain) or _MONEY.search(plain) or _PRICED.search(plain):
+    if _MONEY.search(plain) or _PRICED.search(plain):
         return text
-    plain = _VISIT_TIME.sub(" ", plain)
-    return plain if item_named else _VISIT_PART.sub(" ", plain)
+    plain = _ON_THE_CLOCK.sub(" ", _DAY_LONG.sub(" ", plain))
+    out: list[str] = []
+    for clause in re.split(r"(?<=[,;:!?।…])|(?<=\.)(?=\s|$)", plain):   # what makes it a time stands in its own clause
+        if time_asked:
+            clause = (_WITH_ENDING if item_named else _ANY_HALF).sub(" ", clause)
+        elif not _GIVES.search(clause) and (_OPENING.search(clause) or (came := _COME.search(clause)) and not _IS.search(clause) or _STAY.search(clause)):
+            opening, came = _OPENING.search(clause) or _STAY.search(clause), _COME.search(clause)
+            for rx in (_WITH_ENDING,) if item_named else (_WITH_ENDING, _WITH_PART):
+                for m in reversed(list(rx.finditer(clause))):
+                    if opening is not None and _LIVE_BLOCKS.search(m.group(0)) and not (_OPENING.search(clause, m.end()) or _STAY.search(clause, m.end()) or came is not None and came.start() >= m.end()):
+                        continue   # "తెరిచి చూస్తే పదిన్నరకి ఉంది": the word that makes it a time comes after the time
+                    if opening is None and came is not None and _LIVE_BLOCKS.search(m.group(0)) and not _ON_THE_WAY.fullmatch(_ANY_HALF.sub(" ", clause[m.end():max(m.end(), came.start())])):
+                        continue   # "ఒకటిన్నరకి ... రండి": a word between them that we do not know
+                    clause = clause[:m.start()] + " " + clause[m.end():]
+                    came = _COME.search(clause)
+        out.append(clause)
+    return "".join(out)
 
 
 def without_times(text: str, *, price_asked: bool = False, time_asked: bool = False) -> str:
@@ -366,15 +401,29 @@ def without_times(text: str, *, price_asked: bool = False, time_asked: bool = Fa
     if _MONEY.search(plain) or _PRICED.search(plain) or (price_asked and not time_asked):
         return text
     about_hours = not price_asked and bool(_OPEN_OR_CLOSE.search(plain))
-    about_time = time_asked and (not price_asked or bool(_OPEN_OR_CLOSE.search(plain))) or about_hours or bool(_COMES_OR_CALLS.search(plain))
     for t in reversed(read(plain)):
         if t.compact:
             continue   # "at 1500" may be a price
-        if t.clear and not about_time and _HALF_WORD.search(plain[t.start:t.end]) and not _CLOCK_WORD.search(plain[t.start:t.end] + plain[t.end:][:6]):
-            continue   # "रात को डेढ़ में दे देंगे", "రాత్రి పదిన్నర అండీ": a part of the day alone does not make half a number a time
+        if _HALF_WORD.search(plain[t.start:t.end]) and "half past" not in plain[t.start:t.end].casefold() or re.match(r"\s+and\s+(?:a\s+)?half\b", plain[t.end:], re.IGNORECASE):
+            continue   # the halves are judged in without_half_hours; "until ten and a half" is no "until ten"
         if t.clear or (about_hours and t.role != "at"):
             plain = plain[: t.start] + " " + plain[t.end:]
     return plain
+
+
+def day_long_at(buf: str, cut: int) -> tuple[int, int | None] | None:
+    """Does a cut at `cut` tear "from ... in the morning until ... at night", or part it from the word that follows it ("తెరిచి ఉంటాం")? (where it begins, where the word after it ends); None as the end: that is not here yet."""
+    if nfc(buf) != buf or (m := _DAY_LONG_BEGINS.search(buf)) is None or m.start() >= cut:
+        return None
+    whole = _DAY_LONG.match(buf, m.start())
+    if whole is None:   # still being written, or something else follows "from"
+        rest = buf[m.end():]
+        return (m.start(), None) if len(rest) < 40 and not re.search(r"[.!?।,]", rest) else None
+    after = re.match(r"\s*\S+(?=\s)", buf[whole.end():]) if buf[whole.end():whole.end() + 1].isspace() else None
+    if after is None:
+        return (m.start(), None) if whole.end() >= cut - 1 else None
+    end = whole.end() + after.end() + 1
+    return (m.start(), end) if cut < end else None
 
 
 _PREPOSITION = re.compile(r"\b(?:from|between|at|till|until|to)\s+$", re.IGNORECASE)

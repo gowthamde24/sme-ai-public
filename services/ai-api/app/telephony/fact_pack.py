@@ -783,9 +783,11 @@ def _with_scales_written_out(text: str, *, price_context: bool = False) -> tuple
 LONGEST_READ = 2000
 
 
-def half_beside_an_item(text: str) -> bool:
-    """"కంచి చీర పదిన్నర": the item's name points to money, so half a number that nothing counts or times is an amount nobody can be sure of, whether or not a price was asked."""
-    return spoken_amounts.half_is_unclear(_HALF_LENGTH.sub(" ", spoken_amounts.read(text, price_context=True)[1]), price_context=True)
+def half_left_on_a_call(text: str, *, pointed: bool) -> bool:
+    """Is half a number left in a sentence whose sure times are taken out (clock_words.without_half_hours)? `pointed`: a price was asked, or an item is named."""
+    from app.telephony.clock_words import gives
+
+    return spoken_amounts.half_left(_HALF_LENGTH.sub(" ", spoken_amounts.read(text, price_context=True)[1]), pointed=pointed, gives=gives(text))
 
 
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
