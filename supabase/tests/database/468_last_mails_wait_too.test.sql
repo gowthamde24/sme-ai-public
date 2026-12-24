@@ -31,14 +31,15 @@ update privacy.public_grievances set inbox_sent_at = now() where id = tests.rid(
 select is(pg_temp.mail_failed('mail_grievance_ack', null, tests.rid('g1'), 0)::jsonb ->> 'tries', '1', 'A3: the confirmation cannot be sent to this address');
 select is(pg_temp.grievances(1) -> 0 ->> 'id', tests.rid('g2')::text, 'A4: the one place goes to the next complaint');
 update privacy.public_grievances set inbox_sent_at = null where id = tests.rid('g1');
-select is((select (e ->> 'need_inbox') || (e ->> 'need_ack') from (select pg_temp.grievances(1) -> 0 as e) x), 'truefalse', 'A5: the mail to our own inbox does not wait for the confirmation');
+select is((select (e ->> 'need_inbox') || (e ->> 'need_ack') from (select e from jsonb_array_elements(pg_temp.grievances(10)) e where e ->> 'id' = tests.rid('g1')::text) x), 'truefalse', 'A5: the mail to our own inbox does not wait for the confirmation');
 select pg_temp.pin(now() + interval '3 minutes');
-select is((select (e ->> 'need_ack') from (select pg_temp.grievances(1) -> 0 as e) x), 'true', 'A6: after its wait it is offered again');
+select is((select (e ->> 'need_ack') from (select e from jsonb_array_elements(pg_temp.grievances(10)) e where e ->> 'id' = tests.rid('g1')::text) x), 'true', 'A6: after its wait it is offered again');
+select is(pg_temp.grievances(1) -> 0 ->> 'id', tests.rid('g2')::text, 'A6a: but the complaint without a failure is first, although it is newer');
 select is(pg_temp.most('mail_grievance_ack'), '06:00:00', 'A7: a confirmation waits six hours at most');
 select pg_temp.mail_failed('mail_grievance', null, tests.rid('g1'), 2);
 select is(pg_temp.most('mail_grievance'), '00:30:00', 'A8: the mail to our inbox half an hour');
 select pg_temp.pin(now() + interval '2 hours');
-select is(pg_temp.grievances(1) -> 0 ->> 'inbox_sent', '2', 'A9: it comes back with the word that the mail is out already');
+select is((select e ->> 'inbox_sent' from jsonb_array_elements(pg_temp.grievances(10)) e where e ->> 'id' = tests.rid('g1')::text), '2', 'A9: it comes back with the word that the mail is out already');
 select pg_temp.pin(now());
 
 -- B. the waitlist and "Talk to us"
@@ -86,7 +87,11 @@ select is((select count(*)::integer from jsonb_array_elements(pg_temp.lapse('war
 select pg_temp.pin(now() + interval '4 days');
 select is(pg_temp.lapse('erase'), '[]'::jsonb, 'D4: days later: a warning that did not reach every owner allows no erasure');
 select is(pg_temp.sch(format('select public.scheduler_lapse_erase(%L)::text', tests.tid('a'))), 'ERR:SM613', 'D5: and the erasure itself refuses');
-select is((select e ->> 'sent' from jsonb_array_elements(pg_temp.lapse('warn')) e where e ->> 'tenant_id' = tests.tid('a')::text), '1', 'D6: the warning is offered again');
+select is((select e ->> 'sent' from jsonb_array_elements(pg_temp.lapse('warn')) e where e ->> 'tenant_id' = tests.tid('a')::text), '0', 'D6: the warning is offered again, to every owner');
+select pg_temp.mail_failed('mail_erasure', tests.tid('a'), (r ->> 'wait_ref')::uuid, 2) from warn where r ->> 'tenant_id' = tests.tid('a')::text;
+select is((select sent::integer from workspace.claim_waits where kind = 'mail_erasure'), 2, 'D6a: all owners had it, only the mark failed');
+select pg_temp.pin(now() + interval '4 days 1 hour');
+select is((select e ->> 'sent' from jsonb_array_elements(pg_temp.lapse('warn')) e where e ->> 'tenant_id' = tests.tid('a')::text), '0', 'D6b: the next try mails every owner there is then, not only the mark');
 select is(pg_temp.most('mail_erasure'), '06:00:00', 'D7: six hours at most');
 select pg_temp.sch(format('select public.scheduler_lapse_warned(%L)::text', tests.tid(t))) from unnest(array['a', 'b']) t;
 select pg_temp.pin(now() + interval '7 days');
@@ -110,6 +115,13 @@ select is(pg_temp.clock_first(), tests.tid('a')::text, 'E4: and it comes back');
 select is(pg_temp.most('trial_clock'), '01:00:00', 'E5: an hour at most');
 select is((select count(*)::integer from public.billing_subscriptions where provider_clock_set_at is not null), 0, 'E6: a failure marks nothing');
 select pg_temp.pin(now());
+
+-- G. a calendar connected again does not wait for the old connection
+insert into workspace.claim_waits (kind, ref, workspace_id, next_at) select k, tests.tid(t), tests.tid(t), now() + interval '1 hour' from unnest(array['google_calendar', 'outlook']) k, unnest(array['a', 'b']) t;
+select isnt(pg_temp.sch(format('select public.scheduler_gcal_connected(%L, %L, %L)::text', tests.tid('a'), tests.uid('a_owner'), '0123456789abcdef')) like 'ERR:%', true, 'G1: Google is connected again');
+select is((select string_agg(kind || case workspace_id when tests.tid('a') then ' a' else ' b' end, ',' order by kind, workspace_id = tests.tid('b')) from workspace.claim_waits where kind in ('google_calendar', 'outlook')), 'google_calendar b,outlook a,outlook b', 'G2: only its own wait is gone');
+select isnt(pg_temp.sch(format('select public.scheduler_cal_outlook_connected(%L, %L, ''wxyz'')::text', tests.tid('a'), tests.uid('a_owner'))) like 'ERR:%', true, 'G3: so is Outlook');
+select is((select count(*)::integer from workspace.claim_waits where kind = 'outlook' and workspace_id = tests.tid('a')), 0, 'G4: and its wait is gone');
 
 -- F. the list
 select throws_ok($q$insert into workspace.claim_waits (kind, ref, next_at) values ('mail_trial', gen_random_uuid(), now())$q$, '23514', null, 'F1: only what comes from a public form has no shop');
