@@ -97,3 +97,11 @@ def test_a_good_reply_gets_no_line_behind_it() -> None:
 
 def test_before_anybody_has_spoken_there_is_no_line() -> None:
     assert GuardedTts(FakeTts(), []).instead_of_silence("en") == ""
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_question_about_a_visit_gets_the_hours_not_the_owner(language: str) -> None:
+    said = " ".join(call(language, VISIT[language], REPLIES["hard after seven"][language]))
+    assert any(w in said for w in ("ఎనిమిదిన్నర", "साढ़े आठ", "ಎಂಟೂವರೆ", "8:30")) and not any(w in said for w in WHO), said
+    said = " ".join(call(language, VISIT[language], REPLIES["never say"][language]))
+    assert said.strip()
