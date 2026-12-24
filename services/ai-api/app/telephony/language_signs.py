@@ -1,0 +1,110 @@
+"""Words of another language that a locked recogniser writes in the CALL's letters (24 Dec 2026, a simulated call: "हैलो, मुझे सूती साड़ी चाहिए" on the Telugu line became "హలో, ముజు సూతీ సారీ చాహియే", the detector
+said English, and the caller was answered in Telugu). Each word here is one that nobody says in the call's own language.
+
+THE TABLE is made for reading by the owner (Telugu, Kannada, Hindi): one line per word, how sure it is, and what it means.
+  strong: alone it is one piece of evidence, like a turn the detector was sure of
+  weak:   border speakers mix it in ("ఆ చీర బేకు అండీ" is Telugu), so it counts only in twos, or when the detector heard something else than the call's language
+A turn with ONE clear word of the call's own language in it gives no sign at all (app/telephony/language_ear.py: sign_of).
+
+Left out on purpose, because Telugu speakers of Rayalaseema say or write them: ఎంత, చీర, సారీ, సాడీ, సీరె (the item itself); బహుత్, అచ్ఛా, ఠీక్ హై, క్యా బాత్ హై (said in Telugu); ఆప్ (an app), మేరీ (a name), హై (hi, high),
+వాలా, కల్, మాడి, నిమ్మ, నమ్మ, కొడి, కొడ్తీరా, బేడ, ఎల్లి, కెంపు, అంగడి, స్వల్ప, ఇదేయా, ఇదే, యావ, సక్తి (power), ఆప్‌కి (to the app), ఆపకే (do not stop), బన్నీ, పడేగా (Telugu words, names or their look-alikes). No name of a person, a place or an item is in the table."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+STRONG, WEAK = "strong", "weak"
+
+# (written in the letters of, the language it belongs to, how sure, the words, what it means)
+TABLE: tuple[tuple[str, str, str, str, str], ...] = (
+    # ---- Hindi in Telugu letters
+    ("te", "hi", STRONG, "చాహియే చాహిఏ చాహ్యే చాహియేథా చాహియేథీ", "चाहिए: want"),
+    ("te", "hi", STRONG, "ముఝే ముజే ముజు ముఝు ముజ్జే ముఝ్కో ముజ్కో", "मुझे: to me"),
+    ("te", "hi", STRONG, "కితనా కితనే కితనీ కిత్నా కిత్నే కిత్నీ", "कितना / कितने / कितनी: how much"),
+    ("te", "hi", STRONG, "దిఖాయియే దిఖాఇయే దిఖాఇఏ దిఖాయే దిఖాఓ దిఖావో", "दिखाइए: show"),
+    ("te", "hi", STRONG, "బతాయియే బతాఇయే బతాఇఏ బతాయే బతాఓ బతావో", "बताइए: tell"),
+    ("te", "hi", STRONG, "కీజియే కీజిఏ దీజియే దీజిఏ", "कीजिए / दीजिए: please do / give"),
+    ("te", "hi", STRONG, "మిలేగా మిలేగీ మిలతా మిలతీ మిల్తా మిల్తీ", "मिलेगा / मिलती: is to be had"),
+    ("te", "hi", STRONG, "సకతా సకతీ సకతే సక్తా సక్తే", "सकता / सकती: can"),
+    ("te", "hi", STRONG, "ఖులతీ ఖులతా ఖుల్తీ ఖుల్తా ఖులేగీ ఖులేగా", "खुलती / खुलेगी: opens"),
+    ("te", "hi", STRONG, "పడేగీ లగేగా లగేగీ", "पड़ेगी / लगेगा: will cost"),
+    ("te", "hi", WEAK, "ఆపకీ ఆపకా ఆప్కే ఆప్కా", "आपके / आपकी: your"),
+    ("te", "hi", STRONG, "కౌనసా కౌనసీ కౌన్సా కౌన్సీ", "कौन सा: which"),
+    ("te", "hi", STRONG, "రహతీ రహతా రహతే రహేగీ రహేగా", "रहती / रहेगी: stays, will be"),
+    ("te", "hi", WEAK, "క్యా", "क्या: what"),
+    ("te", "hi", WEAK, "నహీ నహీం", "नहीं: no, not"),
+    ("te", "hi", WEAK, "కీమత్ కీమత", "कीमत: price"),
+    ("te", "hi", WEAK, "దుకాన్", "दुकान: shop (Telugu: దుకాణం)"),
+    ("te", "hi", WEAK, "బజే", "बजे: o'clock"),
+    ("te", "hi", WEAK, "మేరే హమే హమారే హమారీ", "मेरे / हमें / हमारी: my, us, our"),
+    ("te", "hi", WEAK, "ఉసకీ ఉసకా ఉస్కీ ఉస్కా ఇసకీ ఇసకా ఇస్కీ ఇస్కా", "उसकी / इसकी: its"),
+    ("te", "hi", WEAK, "రహీ రహే ఖులీ", "रही / रहे / खुली: -ing, open"),
+    ("te", "hi", WEAK, "లియే", "लिए: for"),
+    ("te", "hi", WEAK, "కబ్ కైసే కైసా", "कब / कैसे: when, how"),
+    ("te", "hi", WEAK, "ఔర్ లేకిన్", "और / लेकिन: and, but"),
+    # ---- Kannada in Telugu letters
+    ("te", "kn", STRONG, "ఎష్టు ఎష్ట్ ఎష్టాగుత్తె", "ಎಷ್ಟು: how much"),
+    ("te", "kn", STRONG, "హేళి హేళ్తీరా హేళ్రి", "ಹೇಳಿ: tell"),
+    ("te", "kn", STRONG, "నమగె నమగే ననగె ననగే నంగె", "ನಮಗೆ / ನನಗೆ: to us, to me"),
+    ("te", "kn", STRONG, "బర్తీని బర్తీవి బరుత్తీని బరబహుదా బరబోదా", "ಬರ್ತೀನಿ / ಬರಬಹುದಾ: I come / may I come"),
+    ("te", "kn", STRONG, "బేకిత్తు బేకాగిత్తు బేకాగిదె", "ಬೇಕಿತ್ತು: wanted"),
+    ("te", "kn", STRONG, "ఇద్దీని నోడ్తా నోడ్తీని నోడ్తిద్దీని", "ಇದ್ದೀನಿ / ನೋಡ್ತಾ: I am / looking"),
+    ("te", "kn", STRONG, "ఆగుత్తె ఆగత్తె ఇరుత్తె ఇరుత్తా తెరెదిరుత్తె తెరెదిరుత్తా తెరెయుత్తె సిగుత్తా సిగుత్తె", "ಆಗುತ್ತೆ / ಇರುತ್ತೆ / ತೆರೆಯುತ್ತೆ / ಸಿಗುತ್ತೆ: comes to / is / opens / is to be had"),
+    ("te", "kn", STRONG, "యావుదు యావాగ", "ಯಾವುದು / ಯಾವಾಗ: which / when"),
+    ("te", "kn", STRONG, "మాతాడ్తీరా మాతాడి మాడ్తీరా తోరిసి తోర్సి", "ಮಾತಾಡಿ / ಮಾಡ್ತೀರಾ / ತೋರಿಸಿ: speak / do you / show"),
+    ("te", "kn", STRONG, "గంటెగె", "ಗಂಟೆಗೆ: at ... o'clock (Telugu: గంటలకి)"),
+    ("te", "kn", STRONG, "అంగడిగె అంగడియల్లి నిమ్మల్లి మదువెగె", "ಅಂಗಡಿಗೆ / ಅಂಗಡಿಯಲ್ಲಿ / ಮದುವೆಗೆ: to the shop / in the shop / for the wedding (Telugu: అంగడికి, అంగడిలో)"),
+    ("te", "kn", STRONG, "తగోబేకు ఇరబేకు బరబేకు మాతాడ్తీని మాతాడ్తిదీని", "ತಗೋಬೇಕು / ಇರಬೇಕು / ಮಾತಾಡ್ತಿದೀನಿ: must buy / must be / I am speaking"),
+    ("te", "kn", WEAK, "బేకు బేకా", "ಬೇಕು: want (said by border speakers inside Telugu)"),
+    ("te", "kn", WEAK, "ఇదెయా ఇదియా ఇద్యా", "ಇದೆಯಾ: is there"),
+    ("te", "kn", WEAK, "బెలె", "ಬೆಲೆ: price"),
+    ("te", "kn", WEAK, "బణ్ణ బణ్ణద బణ్ణద్దు హసిరు", "ಬಣ್ಣ / ಹಸಿರು: colour / green"),
+    ("te", "kn", WEAK, "హౌదు నోడి", "ಹೌದು / ನೋಡಿ: yes / look"),
+    ("te", "kn", WEAK, "నాళె ఇవత్తు ఒందు హెసరు", "ನಾಳೆ / ಇವತ್ತು / ಒಂದು / ಹೆಸರು: tomorrow / today / one / name"),
+    # ---- the other way round: the call speaks Kannada
+    ("kn", "te", STRONG, "ಕಾವಾಲಿ ಕಾವಾಲ", "కావాలి: want"),
+    ("kn", "te", STRONG, "ಉಂದಾ ಉಂದಿ ಉನ್ನಾಯಾ ಉನ್ನಾಯಿ ಉಂಟುಂದಾ ಉಂಟಾರಾ", "ఉందా / ఉన్నాయా: is there"),
+    ("kn", "te", STRONG, "ಚೆಪ್ಪಂಡಿ ಚೂಪಿಂಚಂಡಿ", "చెప్పండి / చూపించండి: tell / show"),
+    ("kn", "te", STRONG, "ಎಪ್ಪುಡು ರಾವಚ್ಚಾ ವಸ್ತಾನು", "ఎప్పుడు / రావచ్చా / వస్తాను: when / may I come / I will come"),
+    ("kn", "hi", STRONG, "ಚಾಹಿಯೇ ಚಾಹಿಏ ಮುಝೇ ಮುಜೇ", "चाहिए / मुझे: want / to me"),
+    ("kn", "hi", STRONG, "ಕಿತನಾ ಕಿತನೇ ಕಿತನೀ ಕಿತ್ನಾ ಕಿತ್ನೇ ಕಿತ್ನೀ", "कितना: how much"),
+    ("kn", "hi", STRONG, "ದಿಖಾಯಿಯೇ ದಿಖಾಇಯೇ ಬತಾಯಿಯೇ ಬತಾಇಯೇ", "दिखाइए / बताइए: show / tell"),
+    ("kn", "hi", WEAK, "ಕ್ಯಾ ನಹೀ ನಹೀಂ", "क्या / नहीं: what / no"),
+    # ---- ... or Hindi
+    ("hi", "te", STRONG, "कावाली कावालि", "కావాలి: want"),
+    ("hi", "te", STRONG, "उन्नाया उन्नायि चेप्पंडी चेप्पंडि चूपिंचंडी", "ఉన్నాయా / చెప్పండి: are there / tell"),
+    ("hi", "te", STRONG, "एप्पुडु रावच्चा", "ఎప్పుడు / రావచ్చా: when / may I come"),
+    ("hi", "kn", STRONG, "एष्टु नमगे ननगे", "ಎಷ್ಟು / ನಮಗೆ: how much / to us"),
+    ("hi", "kn", STRONG, "बेकित्तु हेळि", "ಬೇಕಿತ್ತು / ಹೇಳಿ: wanted / tell"),
+    ("hi", "kn", WEAK, "बेकु", "ಬೇಕು: want"),
+)
+# said by Telugu speakers as they are: taken out before anything is looked up
+SET_PHRASES = re.compile(r"క్యా\s+బాత్(?:\s+హై)?|ఠీక్\s+హై|బహుత్\s+అచ్ఛా(?:\s+హై)?")
+
+_LONG = str.maketrans({"ే": "ె", "ో": "ొ", "ీ": "ి", "ూ": "ు", "ఝ": "జ", "ఏ": "ఎ", "ఁ": None,
+                       "ೇ": "ೆ", "ೋ": "ೊ", "ೀ": "ಿ", "ೂ": "ು", "ಝ": "ಜ", "ಏ": "ಎ", "\u200c": None, "\u200d": None})
+
+
+def fold(word: str) -> str:
+    """Long and short vowels, జ and ఝ: a recogniser writes them either way."""
+    return unicodedata.normalize("NFC", word).translate(_LONG)
+
+
+_LOOK: dict[str, dict[str, tuple[str, str]]] = {}
+for _script, _language, _sure, _list, _ in TABLE:
+    for _w in _list.split():
+        _LOOK.setdefault(_script, {})[fold(_w)] = (_language, _sure)
+
+
+def found(words: list[str], written_in: str) -> dict[str, tuple[int, int]]:
+    """language -> (different strong words, different weak words) among these."""
+    look = _LOOK.get(written_in, {})
+    out: dict[str, tuple[int, int]] = {}
+    for word in {fold(w) for w in words}:
+        if (hit := look.get(word)) is not None:
+            strong, weak = out.get(hit[0], (0, 0))
+            out[hit[0]] = (strong + 1, weak) if hit[1] == STRONG else (strong, weak + 1)
+    return out

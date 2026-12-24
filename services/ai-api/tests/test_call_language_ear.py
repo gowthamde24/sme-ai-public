@@ -29,6 +29,7 @@ from app.telephony.language_ear import (
 
 ALL = ("te", "kn", "hi", "en")
 KN_AS_TE = "నమగె హసిరు సీరె బేకు ఎష్టు"   # Kannada as the locked Telugu recogniser writes it
+KN_BADLY = "నామగ హసురు శీరే బెక్క ఎస్టు"   # the same, written so badly that no word of language_signs.TABLE is in it: for the rules that have only the detector to go by
 KN = "ನಮಗೆ ಹಸಿರು ಸೀರೆ ಬೇಕು ಎಷ್ಟು"
 KN2 = "ನಾಳೆ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತದೆಯೇ ಹೇಳಿ"
 HI, HI2 = "मुझे हरी साड़ी की कीमत जाननी है", "क्या कल दुकान खुली रहेगी"
@@ -326,14 +327,14 @@ async def test_the_run_ends_with_an_unsure_turn_or_a_third_language_and_survives
     kn, kn2 = heard("kn", KN), heard("kn", KN2)
     for between, end in (([heard("ta", "எனக்கு பச்சை சேலை வேண்டும்")], "te"), ([heard("hi", HI2)], "te"), ([heard("kn", "ರವಿ ಕುಮಾರ್")], "kn"), ([heard("kn", "ರವಿ ಕುಮಾರ್")] * 2, "te")):
         phone = Phone(turns=9)
-        await phone.turn(KN_AS_TE, kn)
+        await phone.turn(KN_BADLY, kn)
         for ev in between:
             assert await phone.turn("హలో", ev) == "te"
-        assert await phone.turn(KN_AS_TE, kn2) == end, between
+        assert await phone.turn(KN_BADLY, kn2) == end, between
     phone = Phone()
-    assert [await phone.turn(KN_AS_TE, ev) for ev in (kn, heard("kn", KN, 0.3), kn2)] == ["te"] * 3, "a turn the detector is not sure of ends it"
+    assert [await phone.turn(KN_BADLY, ev) for ev in (kn, heard("kn", KN, 0.3), kn2)] == ["te"] * 3, "a turn the detector is not sure of ends it"
     phone = Phone()
-    assert [await phone.turn(KN_AS_TE, ev) for ev in (kn, heard("kn", KN, 0.4), kn2)] == ["te", "te", "kn"], "(24 Dec 2026) unsure at 0.4 in the RUNNING language carries the run on"
+    assert [await phone.turn(KN_BADLY, ev) for ev in (kn, heard("kn", KN, 0.4), kn2)] == ["te", "te", "kn"], "(24 Dec 2026) unsure at 0.4 in the RUNNING language carries the run on"
 
 
 def test_the_earlier_audio_is_only_the_speech_in_it() -> None:

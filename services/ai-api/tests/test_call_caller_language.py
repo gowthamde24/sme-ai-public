@@ -19,10 +19,10 @@ from app.conversation.fakes import FakeAudioSource, FakePlayout, FakeStt, FakeTt
 from app.conversation.pipeline import Conversation, voice_language
 from app.talk_training.guard import PRICE_SAFE, GuardedTts
 from app.telephony.language_ear import asked_for, caller_backs, script_of
-from tests.test_call_language_ear import KN, KN2, KN_AS_TE, TE, TE2, Phone, arun, heard
+from tests.test_call_language_ear import KN, KN2, KN_AS_TE, KN_BADLY, TE, TE2, Phone, arun, heard
 
 # the real call's script counts (24 Dec 2026), as invented words: caller turn 1 had Telugu AND Kannada letters, the reply was Kannada
-CALLER_1 = "నమగె హసిరు ಸೀರೆ ಬೇಕು ಎಷ್ಟು ಹೇಳಿ"   # what a Telugu-locked recogniser writes for Kannada: mostly Telugu letters, a few Kannada
+CALLER_1 = "నామగ హసురు ಸೀರೆ ಬೇಕು ಎಷ್ಟು ಹೇಳಿ"   # what a Telugu-locked recogniser writes for Kannada: mostly Telugu letters, a few Kannada
 REPLY_KN = "ಹೌದು ರೀ, ಹಸಿರು ಸೀರೆ ಇದೆ. ಯಾವ ಬಣ್ಣ ಬೇಕು?"
 REPLY_HI = "जी, हरी साड़ी है। कौन सा रंग चाहिए?"
 REPLY_TE = "అవునండీ, ఆకుపచ్చ చీర ఉంది. ఏ రంగు కావాలి?"
@@ -64,7 +64,7 @@ async def test_a_kannada_reply_backed_by_the_callers_own_letters_moves_the_call_
 @arun
 async def test_the_ears_unsure_kannada_alone_backs_a_kannada_reply() -> None:
     phone = Phone()
-    assert await phone.turn(KN_AS_TE, heard("kn", KN, 0.45)) == "te"
+    assert await phone.turn(KN_BADLY, heard("kn", KN, 0.45)) == "te"
     assert await reply(phone, REPLY_KN) == "kn"
     assert phone.session.language_switches[-1]["why"] == "reply_script_ear"
 
@@ -72,7 +72,7 @@ async def test_the_ears_unsure_kannada_alone_backs_a_kannada_reply() -> None:
 @arun
 async def test_a_hindi_reply_backed_by_the_ear_moves_the_call_to_hindi() -> None:
     phone = Phone()
-    assert await phone.turn("ముఝే హరీ సాడీ చాహియే", heard("hi", "मुझे हरी साड़ी चाहिए", 0.5)) == "te"
+    assert await phone.turn("మజ్జే హరీ సాడీ చాయె", heard("hi", "मुझे हरी साड़ी चाहिए", 0.5)) == "te"
     assert await reply(phone, REPLY_HI) == "hi"
 
 
@@ -127,7 +127,7 @@ async def test_unsure_turns_never_start_a_run_four_unsure_kannada_turns_leave_a_
 @arun
 async def test_a_sure_turn_then_two_unsure_ones_in_the_same_language_switch() -> None:
     phone = Phone()
-    assert [await phone.turn(KN_AS_TE, ev) for ev in (heard("kn", KN, 0.7), heard("kn", KN2, 0.5), heard("kn", KN, 0.45))] == ["te", "te", "kn"]   # (0.7: sure, below the one-turn bar)
+    assert [await phone.turn(KN_BADLY, ev) for ev in (heard("kn", KN, 0.7), heard("kn", KN2, 0.5), heard("kn", KN, 0.45))] == ["te", "te", "kn"]   # (0.7: sure, below the one-turn bar)
     assert phone.session.language_switches[-1]["why"] == "heard_turns"
 
 
@@ -494,10 +494,10 @@ async def test_d_between_0_6_and_0_8_two_turns_are_needed_and_names_and_loan_wor
 @arun
 async def test_d_short_english_readings_neither_break_nor_carry_a_run() -> None:
     phone = Phone(turns=9)
-    assert await phone.turn(KN_AS_TE, heard("kn", KN, 0.7)) == "te"
-    assert await phone.turn("బెలె ఎష్టు", heard("en", "price", 0.45)) == "te"
+    assert await phone.turn(KN_BADLY, heard("kn", KN, 0.7)) == "te"
+    assert await phone.turn("బెల్లె ఎస్టు", heard("en", "price", 0.45)) == "te"
     assert await phone.turn("సరి", heard("en", "ok", 0.95)) == "te"
-    assert await phone.turn(KN_AS_TE, heard("kn", KN2, 0.7)) == "kn", "the run of Kannada went on over the short English readings"
+    assert await phone.turn(KN_BADLY, heard("kn", KN2, 0.7)) == "kn", "the run of Kannada went on over the short English readings"
 
 
 # ---- the second review and the television calls of gate D's fresh set (24 Dec 2026; each was a failing test first) ----------------------------------
@@ -755,10 +755,10 @@ async def _answered(phone: Phone) -> None:
 @arun
 async def test_a_late_answer_of_the_detector_switches_one_turn_later_and_is_counted() -> None:
     phone = Phone()
-    assert await phone.turn(KN_AS_TE, heard("kn", LONG_KN, 0.95), delay=0.1) == "te", "not finished: this turn is answered as before, without waiting"
+    assert await phone.turn(KN_BADLY, heard("kn", LONG_KN, 0.95), delay=0.1) == "te", "not finished: this turn is answered as before, without waiting"
     assert phone.ear.counts["late"] == 1
     await _answered(phone)
-    assert await phone.turn(KN_AS_TE, heard("kn", KN, 0.95)) == "kn"
+    assert await phone.turn(KN_BADLY, heard("kn", KN, 0.95)) == "kn"
     assert phone.ear.counts["late"] == 1 and phone.ear.counts["lost"] == 0
 
 

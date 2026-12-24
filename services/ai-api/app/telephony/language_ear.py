@@ -31,7 +31,7 @@ from typing import Any
 
 from app.conversation.endpointing import rms
 from app.conversation.parts import StreamingStt, SttEvent
-from app.telephony import language_rule
+from app.telephony import language_rule, language_signs
 
 log = logging.getLogger("app.telephony.call")
 
@@ -133,6 +133,7 @@ class Heard:
         return not self.sure and self.language not in (None, "en") and self.confidence is not None and self.confidence >= WEAK_CONFIDENCE
 
 
+OTHER_CONFIDENCE = 0.5     # one weak word of another language counts when the detector named something else than the call's language at this confidence or more
 SCRIPTS = ("te", "hi", "kn")   # the scripts a reply may move a call to (English: only the ear, since a Telugu reply has English words in it)
 
 
@@ -270,6 +271,26 @@ def says_a_sentence(language: str, text: str) -> bool:
     return speaks(language, [w for w in _words(text) if w not in _LOANS])
 
 
+_OWN_MORE = {"te": frozenset("అండి అండీ గారు గారూ రాదు కాదు అంటే అన్నారు తెలుసు తెలియదు కూడా మాత్రమే ఇంకా రంగులో".split()), "kn": frozenset("ರೀ ಅಂತ ಗೊತ್ತಿಲ್ಲ".split()), "hi": frozenset("जी नहीं".split())}
+
+
+def own_words(language: str, text: str) -> bool:
+    """A clear word of the language is in it: a small word, a verb ending, an everyday word or a word of politeness."""
+    words = language_rule.content_words(text)
+    return speaks(language, words) or any(w in _EVERYDAY.get(language, frozenset()) or w in _OWN_MORE.get(language, frozenset()) for w in words)
+
+
+def sign_of(text: str, written_in: str) -> tuple[str, int, int] | None:
+    """Words of ANOTHER language in what the call's own recogniser wrote, in the call's letters (language_signs.TABLE): (language, different strong words, different weak ones). None: none, two languages, or a clear
+    word of the call's own language is in it too ("ఆ చీర బేకు అండీ" is Telugu)."""
+    text = language_signs.SET_PHRASES.sub(" ", text)
+    signs = language_signs.found(language_rule.content_words(text), written_in)
+    if len(signs) != 1 or own_words(written_in, text):
+        return None
+    (language, (strong, weak)), = signs.items()
+    return language, strong, weak
+
+
 def asked_for(text: str) -> str | None:
     """The language the caller asks to speak ("speak in Hindi", "ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ", "Hindi please"), else None."""
     low = language_rule.without_address(text)
@@ -317,6 +338,7 @@ class LanguageEar:
         self._recent: deque[tuple[str | None, float, int]] = deque(maxlen=2)   # what the detector named in each of the caller's last two turns since the last switch, how sure, and its counted words
         self._home = home
         self.home_heard = False      # a SURE turn in the line's own language was heard in this call: from then on one turn alone never switches (a television, another person)
+        self._own_seen = False       # the caller spoke the line's language in the call's own letters: one turn's words alone never switch any more
         self._listened = 0           # turns listened to in this call (MAX_LISTENED)
         self._heard_switches = 0     # switches by hearing in this call (MAX_HEARD_SWITCHES)
         self._en_gaps = 0            # short "en" readings in a row inside a run
@@ -441,7 +463,7 @@ class LanguageEar:
         turn = self._turn_over(own, current)
         late, self._late = self._late, None
         found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
-        if turn.open and (self._run or found is not None or self.needed()):
+        if turn.open and (self._run or found is not None or self.needed() or self._words_of(turn, current) is not None):
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         self.counts["late"] += bool(turn.open)
         if found is not None:
@@ -568,7 +590,9 @@ class LanguageEar:
         self._note_named(heard)
         self._note_home(heard)
         self._use_up(turn, heard, current)
-        found, result = self._decide(turn, heard, current)
+        found, result = self._by_words(turn, heard, current) or self._decide(turn, heard, current)
+        if current == self._home and own_words(current, turn.own):
+            self._own_seen = True
         if found is not None and found.why not in ("heard_request", "heard_home"):   # (asking, and coming back to the line's language, always work)
             if self._heard_switches >= MAX_HEARD_SWITCHES:
                 found, result = None, "switch_cap"   # (24 Dec review 5) a mixed speaker: no more switches by hearing in this call (a request still works)
@@ -576,6 +600,33 @@ class LanguageEar:
                 self._heard_switches += 1
         self._log_turn(turn, heard, result)
         return found
+
+    def _words_of(self, turn: _Turn, current: str) -> tuple[str, int, int] | None:
+        sign = sign_of(turn.own, current)
+        return sign if sign is not None and sign[0] in self._allowed else None
+
+    def _by_words(self, turn: _Turn, heard: Heard | None, current: str) -> tuple[Verdict | None, str] | None:
+        """(24 Dec 2026) The detector names no Indian language for sure, but the call's own recogniser wrote words of another language ("ముజు ... చాహియే"): one strong word, two weak ones, or a weak one with a detector
+        that heard something else, count as one turn of that language. A sentence with two of them, one strong, switches alone, like `heard_one`: only while the caller has said nothing in the line's language, and
+        only when the detector has answered and did not say the call's language."""
+        sign = self._words_of(turn, current)
+        if sign is None or (heard is not None and heard.sure):   # (English at 0.9 or more too: other languages were heard as English up to 0.84 only)
+            return None
+        language, strong, weak = sign
+        other = heard is not None and heard.language != current
+        if not strong and weak < 2 and not (other and heard is not None and heard.language in (language, "en") and float(heard.confidence or 0.0) >= OTHER_CONFIDENCE):
+            return None
+        words = len(_words(turn.own))
+        if self._run_in != language:
+            self._clear()
+        self._run_in, self._passed_over, self._weak, self._en_gaps = language, False, 0, 0
+        self._run.append(words)
+        back = language == self._home
+        if len(self._run) >= 2 and max(self._run[-2:]) >= 3:
+            return Verdict(language, "heard_home" if back else "words_turns"), "switch"
+        if strong and strong + weak >= 2 and words >= ONE_TURN_WORDS and other and not self.home_heard and not self._own_seen:
+            return Verdict(language, "heard_home" if back else "words_one"), "switch"
+        return None, "words"
 
     def _decide(self, turn: _Turn, heard: Heard | None, current: str) -> tuple[Verdict | None, str]:
         if heard is not None and heard.language == "en" and current != "en" and (not heard.sure or not says_something("en", heard.text)):
