@@ -42,6 +42,16 @@ def test_a_pricelist_draft_has_the_rate_at_the_smallest_order_and_says_what_it_c
     assert {"code": "price_missing", "row": 2} in got.notes and {"code": "unit_missing", "row": 3} in got.notes and got.unclear is False
 
 
+def test_a_unit_is_the_word_of_the_sheet_one_we_do_not_know_is_named_and_none_is_ever_a_piece() -> None:
+    known = {"Bag": "bag", "per bag": "bag", "Boxes": "box", "Sq. Ft.": "sq_ft", "sq_m": "sq_m", "Tonne": "tonne", "CFT": "cft", "truckload": "truckload", "kgs": "kg", "Metres": "metre", "dozen": "dozen", "nos": "piece", "sets": "set"}
+    got = sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], *[[f"Item {i}", "380", said] for i, said in enumerate(known)]])
+    assert [d["unit"] for d in got.drafts] == list(known.values()) and got.notes == []
+    got = sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], ["Wire", "380", "Roll  of 90"], ["Rope", "20", ""], ["Net", "20", "x" * 60]])
+    assert all("unit" not in d for d in got.drafts)
+    assert got.drafts[0]["unit_said"] == "Roll of 90" and "unit_said" not in got.drafts[1] and len(got.drafts[2]["unit_said"]) == 24
+    assert got.notes == [{"code": "unit_missing", "row": 2}]
+
+
 def test_each_style_has_its_own_amount_field_and_more_than_twenty_rows_are_cut_with_a_note() -> None:
     table = [["Name", "Fee"], *[[f"Row {i}", "100"] for i in range(25)]]
     got = sell_read.drafts_from_table("courses", table)

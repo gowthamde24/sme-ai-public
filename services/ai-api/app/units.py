@@ -25,6 +25,22 @@ _WORDS: dict[str, SaleUnit] = {
 }  # fmt: skip
 
 
+# What a line of "What you sell" (the price-list style) may be counted in: the units above, and the three a shop sells loose goods in. A quote cannot hold those three, so they are not in SALE_UNITS.
+SellUnit = Literal["piece", "metre", "kg", "set", "dozen", "sq_ft", "sq_m", "box", "bag", "tonne", "cft", "truckload"]
+SELL_UNITS: tuple[str, ...] = ("piece", "metre", "kg", "set", "dozen", "sq_ft", "sq_m", "box", "bag", "tonne", "cft", "truckload")
+_LOOSE: dict[str, SellUnit] = {
+    "metre": "metre", "metres": "metre", "meter": "metre", "meters": "metre", "mtr": "metre", "mtrs": "metre", "m": "metre",
+    "kg": "kg", "kgs": "kg", "kilo": "kg", "kilos": "kg", "kilogram": "kg", "kilograms": "kg",
+    "dozen": "dozen", "dozens": "dozen", "doz": "dozen",
+}  # fmt: skip
+
+
+def sell_unit_of(text: str | None) -> SellUnit | None:
+    """The unit a cell of the owner's own sheet means ("Bag", "per kg", "Sq. Ft."); an empty cell and a word we cannot place are both None: never a piece by itself."""
+    words = " ".join((text or "").replace("_", " ").replace(".", " ").casefold().split()).removeprefix("per ")
+    return _LOOSE.get(words) or _WORDS.get(words)
+
+
 def sale_unit_of(text: str | None) -> SaleUnit | None:
     """The selling unit a product's own words mean; nothing written is a piece (as before), and words we cannot place are None: never guessed."""
     words = " ".join((text or "").replace("_", " ").replace(".", " ").casefold().split())

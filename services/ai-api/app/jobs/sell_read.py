@@ -1,7 +1,8 @@
 """The reading call of "What you sell" (28 Nov 2026; contract docs/contracts/what-you-sell.md "The reading call"): a sheet, a photo or the owner's own words become DRAFT entries the owner checks and saves one by one. NOTHING is saved here.
 
 All CODE, no model decides a number: the file is read by the assistant's own file reader (a sheet's cells; a picture by local OCR, and by the AI model's vision only when that found nothing and only under the owner's rules: never a school's), a
-table of item and price is found by its heading, and each price is the digits the file holds, turned into whole paise. A price that is not clearly one is NOT guessed: the draft carries `price_paise: null` and the note `price_missing` with its row.
+table of item and price is found by its heading, and each price is the digits the file holds, turned into whole paise. A price that is not clearly one is NOT guessed: the draft carries `price_paise: null` and the note `price_missing` with its row. A unit is
+never guessed either: a draft without `unit` waits for the owner, and `unit_said` holds the sheet's own word when we do not know it.
 At most 20 drafts come back (`too_many` says there were more). The closed notes the web has a sentence for: price_missing, unit_missing, too_many, unreadable."""
 
 # ruff: noqa: E501
@@ -13,9 +14,11 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
+from app.units import sell_unit_of
+
 MAX_DRAFTS = 20
 MAX_PAISE = 1_000_000_000          # Rs 1 crore
-UNITS = {"piece": "piece", "pcs": "piece", "pc": "piece", "nos": "piece", "no": "piece", "saree": "piece", "metre": "metre", "meter": "metre", "mtr": "metre", "m": "metre", "kg": "kg", "set": "set", "dozen": "dozen", "doz": "dozen"}
+MAX_UNIT_WORD = 24
 _NAME_HEAD = re.compile(r"(?i)\b(item|item name|name|product|description|particulars|design|article|saree|service|course|property)\b|పేరు|नाम|ಹೆಸರು")
 _PRICE_HEAD = re.compile(r"(?i)\b(price|rate|mrp|cost|amount|fee|fees|charge|rs\.?)\b|₹|ధర|రేటు|कीमत|दाम|रेट|ಬೆಲೆ")
 _MOQ_HEAD = re.compile(r"(?i)\b(moq|min(imum)?\.? ?(qty|quantity|order)?)\b")
@@ -120,9 +123,12 @@ def drafts_from_table(style: str, table: list[list[str]]) -> Reading:
             if moq_at is not None and moq_at < len(r) and (r[moq_at] or "").strip().isdigit():
                 moq = max(1, min(int(r[moq_at].strip()), 10_000_000))
             draft["moq"] = moq
-            unit = UNITS.get((r[unit_at].strip().lower() if unit_at is not None and unit_at < len(r) else ""), None)
+            said = "".join(c for c in " ".join((r[unit_at] or "").split()) if c.isprintable()) if unit_at is not None and unit_at < len(r) else ""
+            unit = sell_unit_of(said)
             if unit:
                 draft["unit"] = unit
+            elif said:   # the sheet DID say a unit, one we do not know: the owner reads the word and chooses
+                draft["unit_said"] = said[:MAX_UNIT_WORD]
             elif not unit_noted:
                 out.notes.append({"code": "unit_missing", "row": n})
                 unit_noted = True

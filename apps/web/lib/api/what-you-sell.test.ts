@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseItem } from "@/lib/api/catalogue";
 import { itemJson, pageJson, summaryJson } from "@/lib/api/catalogue-fixtures";
 import { wireSell, wireUnderstood } from "@/lib/sell/fixtures";
+import { SALE_UNITS } from "@/lib/sale-units";
 import { PACK_STYLE, liveSource, oldPagesOf, styleOfPack } from "@/lib/sell/style";
 import { SELL_STYLES } from "@/lib/sell/types";
 
@@ -241,6 +242,16 @@ describe("GET /what-you-sell?style=&limit=50&cursor= (contract 1.1 part 1, W2): 
     expect(request.mock.calls[1][0]).toContain("/programmes");
     expect(r.state).toMatch(/ready|unread/);
   });
+  it("a row of the loaded price list keeps its own unit (a bag of cement is no piece); one we do not know, or none, is null", async () => {
+    const sample = [...SALE_UNITS, "roll", null].map((sale_unit, i) => ({ sku: `S${i}`, name: `Item ${i}`, sale_unit, unit_price_paise: 38_000, minimum_order_quantity: 10, tax_bps: 1800 }));
+    const units: unknown[] = [];
+    for (const row of sample) {
+      request.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "no")).mockResolvedValueOnce({ current: { version_no: 1, effective_from: "2026-12-01", item_count: 1, sample: [row] }, upcoming: null });
+      const r = await readWhatYouSell("tok", TENANT, "pricelist", ["quotes"], true);
+      units.push(r.state === "ready" ? (r.data.entries[0] as ReturnType<typeof parsePrice>).unit : r.state);
+    }
+    expect(units).toEqual([...SALE_UNITS, null, null]);
+  });
   it("403 (a real refusal), 5xx and an answer for another style are NOT 'not there yet': the section says it could not read", async () => {
     for (const refusal of [new ApiRequestError(403, "forbidden", "no"), new ApiRequestError(503, "down", "no"), new ApiRequestError(501, "nope", "no")]) {
       request.mockReset();
@@ -335,11 +346,15 @@ describe("the reading call: POST /what-you-sell/{style}/read", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(parseSellReading({ style: "services", drafts: [row, { name: "", minutes: 30 }], unclear: false, notes: [] }, "services").entries).toHaveLength(1);
   });
-  it("the other styles' drafts: properties and price items without a price, a missing unit is the plain one", () => {
+  it("the other styles' drafts: properties and price items without a price; a missing unit, or a word we do not know, stays empty and is never a piece", () => {
     const p = parseSellReading({ style: "properties", drafts: [{ name: "Plot", location: "Shamshabad", size: 200, price_paise: null }], unclear: false, notes: [{ code: "price_missing", row: 1 }] }, "properties");
     expect(p.entries[0]).toMatchObject({ style: "properties", pricePaise: null, sizeUnit: "sq_ft", status: "available" });
     const w = parseSellReading({ style: "pricelist", drafts: [{ name: "Towel", moq: 12, rates: [{ from_qty: 12, rate_paise: null }] }, { name: "Shirting", unit: "metre", moq: 50, rates: [{ from_qty: 50, rate_paise: 11_800 }] }], unclear: false, notes: [{ code: "unit_missing", row: 1 }] }, "pricelist");
-    expect(w.entries[0]).toMatchObject({ unit: "piece", rates: [] });
+    expect(w.entries[0]).toMatchObject({ unit: null, rates: [] });
+    expect(w.entries[0]).not.toHaveProperty("unitSaid");
+    const rate = [{ from_qty: 1, rate_paise: 38_000 }];
+    const u = parseSellReading({ style: "pricelist", drafts: [{ name: "Cement", unit: "bag", moq: 1, rates: rate }, { name: "Wire", unit_said: "roll", moq: 1, rates: rate }, { name: "Yarn", unit: "bale", moq: 1, rates: rate }], unclear: false, notes: [] }, "pricelist");
+    expect(u.entries.map((e) => e.style === "pricelist" && [e.unit, e.unitSaid])).toEqual([["bag", undefined], [null, "roll"], [null, "bale"]]);
     expect(w.entries[1]).toMatchObject({ unit: "metre", rates: [{ fromQty: 50, ratePaise: 11_800 }] });
     const c = parseSellReading({ style: "courses", drafts: [{ name: "Maths", fee_paise: null }], unclear: false, notes: [] }, "courses");
     expect(c.entries[0]).toMatchObject({ style: "courses", feePaise: null, seats: { state: "open" } });
