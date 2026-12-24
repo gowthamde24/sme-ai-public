@@ -5,7 +5,7 @@ import type { ItemSummary } from "@/lib/api/catalogue";
 
 import { say, type TodayWords } from "../today/today-words";
 import { badge } from "../visits/styles";
-import { badgesOf, inactiveWord, priceOf } from "./catalogue-logic";
+import { badgesOf, inactiveWord, priceOf, tellWord } from "./catalogue-logic";
 import { Photo } from "./Photo";
 
 /** The words of a closed list in the person's language, else the API's own English label. */
@@ -48,13 +48,18 @@ export function ItemCard({ item, href, words, eager = false, edit = null }: { it
           <span className="line-clamp-2 text-base font-semibold leading-snug [overflow-wrap:anywhere]">{item.name}</span>
           <span className="text-sm text-muted">{vocab(words, "fabric", item.fabric, item.fabric_label)}</span>
           <span className="text-sm font-semibold">{priceOf(item, words)}</span>
-          {badgesOf(item).length > 0 ? (
+          {badgesOf(item).length > 0 || tellWord(item) ? (
             <span className="mt-1 flex flex-wrap gap-1.5">
               {badgesOf(item).map((b) => (
                 <span key={b} data-badge={b} className={`${badge} ${BADGE_TONE[b]}`}>
                   {say(words, b === "inactive" ? (v6 ? "catalogue.v6.draft" : inactiveWord(item)) : `catalogue.stock.${b}`)}
                 </span>
               ))}
+              {tellWord(item) ? (
+                <span data-badge="assistant" className={`${badge} ${BADGE_TONE.inactive}`}>
+                  {say(words, tellWord(item) ?? "")}
+                </span>
+              ) : null}
             </span>
           ) : null}
         </span>

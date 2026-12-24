@@ -56,6 +56,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
   // the first-saree call to action stands alone: the header button would only say the same thing twice
   const firstSaree = items !== null && items.length === 0 && !isFiltered(query);
   const drafts = ds && admin && items !== null ? items.filter((i) => !i.active).length : 0;
+  const told = drafts > 0 ? (items ?? []).filter((i) => !i.active && i.assistant_may_tell === true).length : 0;
   const addButton = admin && !firstSaree ? (
     <Link href={`${base}/catalogue/new`} className={primary}>
       {say(words, "catalogue.add")}
@@ -87,6 +88,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         {drafts > 0 ? (
           <p data-note="drafts" className="rounded-xl bg-surface-2 px-4 py-3 text-base">
             {say(words, "catalogue.v6.drafts", { n: drafts })}
+            {told > 0 ? ` ${say(words, "catalogue.v6.drafts.told", { n: told })}` : ""}
           </p>
         ) : null}
 

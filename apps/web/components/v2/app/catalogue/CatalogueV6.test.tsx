@@ -25,7 +25,7 @@ describe("the catalogue (design system v6)", () => {
   });
   it("names the drafts: the sarees that customers do not see yet", () => {
     grid();
-    expect(document.querySelector('[data-note="drafts"]')).toHaveTextContent("Drafts: 1. Customers cannot see them in the catalogue yet. The assistant can already tell callers about the ones that never had a photo.");
+    expect(document.querySelector('[data-note="drafts"]')).toHaveTextContent("Drafts: 1. Customers cannot see them in the catalogue yet. Open one with Edit, show it to customers and press Publish.");
   });
   it("gives a sales member no Edit link and no draft line", () => {
     grid({ role: "sales", items: rows().filter((r) => r.active) });
@@ -78,17 +78,17 @@ describe("the cards of the catalogue (design system v6)", () => {
     grid({ items: [d] });
     const card = document.querySelector(`[data-item="${d.id}"]`) as HTMLElement;
     expect(within(card).getByText("Draft")).toBeInTheDocument();
-    expect(within(card).queryByText("Hidden from customers")).toBeNull();
+    expect(within(card).queryByText("Hidden in the catalogue")).toBeNull();
     expect(card.querySelector(".grayscale")).toBeNull();
     cleanup();
     render(<CatalogueView base={BASE} words={WORDS} role="owner" query={EMPTY_QUERY} items={[d]} more={null} lead={null} />);
-    expect(screen.getByText("Hidden from customers")).toBeInTheDocument();
+    expect(screen.getByText("Hidden in the catalogue")).toBeInTheDocument();
     expect(document.querySelector(".grayscale")).not.toBeNull();
   });
   it("without the design system a saree with no photo says that, not that it is hidden", () => {
     render(<CatalogueView base={BASE} words={WORDS} role="owner" query={EMPTY_QUERY} items={[draft({ cover: null, photo_count: 0 })]} more={null} lead={null} />);
     expect(screen.getByText("Not shown: no photo")).toBeInTheDocument();
-    expect(screen.queryByText("Hidden from customers")).toBeNull();
+    expect(screen.queryByText("Hidden in the catalogue")).toBeNull();
   });
   it("a saree with no photo gets a small Add photo prompt that opens its Edit page, not a blank 4:5 block", () => {
     const bare = draft({ cover: null });

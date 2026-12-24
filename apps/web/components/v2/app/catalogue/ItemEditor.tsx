@@ -222,8 +222,10 @@ export function ItemEditor(p: ItemEditorProps) {
     const wantShown = showActive;
     const shownNow = server?.active === true && wantShown; // keep it shown only if it already is; otherwise it is shown last, once a photo is there
 
+    // the last photo goes and the "Show" tick was never taken off: the item can no longer be shown, but nobody hid it. To the API it looks like hiding (which makes the assistant forget the item), so it is told to keep what it had.
+    const keepTell = active && liveCount === 0 && server?.active === true && server.assistant_may_tell !== undefined ? { assistantMayTell: server.assistant_may_tell } : {};
     setStep(say(words, "catalogue.save.details"));
-    const first = await p.actions.save(p.itemId, { ...base, active: shownNow, ...(price ? { price } : {}) });
+    const first = await p.actions.save(p.itemId, { ...base, active: shownNow, ...keepTell, ...(price ? { price } : {}) });
     if (!first.ok) return refuse(first);
     let current: Item = first.item;
     // the extra fields of the business type go next; they do not stop the photos (a refusal is shown at the end)

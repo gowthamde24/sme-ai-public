@@ -16,7 +16,7 @@ import { rawQuery } from "@/lib/packs/materials-redirect";
 import { readPackCached } from "@/lib/packs/read";
 
 import { readLeadLabel } from "../../visits/visits-data";
-import { searchLeadsAction, sendCatalogueAction, showItemAction } from "../catalogue-actions";
+import { searchLeadsAction, sendCatalogueAction, setAssistantAction, showItemAction } from "../catalogue-actions";
 import { undoPriceAction } from "../price-actions";
 import { catalogueWords } from "../catalogue-words";
 import { partsWords } from "@/i18n/app-words";
@@ -74,7 +74,7 @@ export default async function CatalogueItemPage({ params, searchParams }: PagePr
   const send: SendActions | null = writer ? { search: searchLeadsAction.bind(null, tenantId), send: sendCatalogueAction.bind(null, tenantId) } : null;
   return (
     <main className={pageMain} lang={lang}>
-      <ItemView base={`/app/tenants/${tenantId}`} item={item} role={tenant.role} words={catalogueWords(lang)} lead={lead} saved={pick(raw.saved) === "1"} send={send} undo={tenant.role === "owner" ? undoPriceAction.bind(null, tenantId, itemId) : null} show={admin && !item.active ? showItemAction.bind(null, tenantId, itemId) : null} />
+      <ItemView base={`/app/tenants/${tenantId}`} item={item} role={tenant.role} words={catalogueWords(lang)} lead={lead} saved={pick(raw.saved) === "1"} send={send} undo={tenant.role === "owner" ? undoPriceAction.bind(null, tenantId, itemId) : null} tell={admin && item.assistant_may_tell !== undefined ? setAssistantAction.bind(null, tenantId, itemId) : null} show={admin && !item.active ? showItemAction.bind(null, tenantId, itemId) : null} />
     </main>
   );
 }

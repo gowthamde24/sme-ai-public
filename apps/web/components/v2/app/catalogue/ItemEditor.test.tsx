@@ -7,7 +7,7 @@ import { parseItem } from "@/lib/api/catalogue";
 import { itemJson, photoJson } from "@/lib/api/catalogue-fixtures";
 
 import { ItemEditor, type ItemEditorProps } from "./ItemEditor";
-import { BASE, WORDS, fakeEditorActions, file, item, makeWorld } from "./catalogue-test-kit";
+import { BASE, IDS, WORDS, fakeEditorActions, file, item, makeWorld } from "./catalogue-test-kit";
 import type { Uploader } from "./catalogue-types";
 
 const ID = "c27a36f2-ef14-5f33-b10f-3e03bade04aa";
@@ -109,6 +109,35 @@ describe("a saree cannot be shown without a photo", () => {
     await save();
     expect(actions.save).toHaveBeenCalledTimes(1);
     expect(actions.save.mock.calls[0][1]).toMatchObject({ active: false });
+  });
+});
+
+describe("photos change nothing in what the assistant knows", () => {
+  const shown = (tell?: boolean) => item({ active: true, photo_count: 1, ...(tell === undefined ? {} : { assistant_may_tell: tell }) }, [photoJson(IDS.PHOTO_A1, 1)]);
+  const removeLast = () => fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+  it.each([true, false])("the last photo of a shown saree goes: the switch is sent as it was (%s)", async (tell) => {
+    const { actions } = show({ item: shown(tell) });
+    removeLast();
+    await save();
+    expect(actions.save).toHaveBeenCalledTimes(1);
+    expect(actions.save.mock.calls[0][1]).toMatchObject({ active: false, assistantMayTell: tell });
+  });
+  it("in every other case it is not sent: an older API, hidden by the owner, a photo exchanged, only the name changed", async () => {
+    const box = () => screen.getByLabelText("Show this saree to customers");
+    for (const [what, tell, steps, active] of [
+      ["older API", undefined, removeLast, false],
+      ["hidden", true, () => fireEvent.click(box()), false],
+      ["hidden, then the photo removed", true, () => (fireEvent.click(box()), removeLast()), false],
+      ["exchanged", true, () => (removeLast(), put(choose(), file("new.jpg"))), true],
+      ["name only", false, () => fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Another name" } }), true],
+    ] as const) {
+      cleanup();
+      const { actions } = show({ item: shown(tell) });
+      steps();
+      await save();
+      expect(actions.save.mock.calls[0][1], what).toMatchObject({ active });
+      for (const c of actions.save.mock.calls) expect(c[1], what).not.toHaveProperty("assistantMayTell");
+    }
   });
 });
 

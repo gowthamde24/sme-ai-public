@@ -95,8 +95,8 @@ Up to 8 photos. The first one is the cover. Drag a photo, or use the arrow butto
 [button type=button: Move photo 3 earlier]
 [button type=button disabled: Move photo 3 later]
 [button type=button: Remove photo 3]
-<checkbox label="Show this saree to customersIf this is off, only the owner and admins see the saree, it cannot be sent, and the assistant does not tell callers about it." checked>
-Show this saree to customers If this is off, only the owner and admins see the saree, it cannot be sent, and the assistant does not tell callers about it.
+<checkbox label="Show this saree to customersIf you turn this off, only the owner and admins see the saree, it cannot be sent, and the assistant stops telling callers about it." checked>
+Show this saree to customers If you turn this off, only the owner and admins see the saree, it cannot be sent, and the assistant stops telling callers about it.
 {role=status}
 [button type=submit: Save]
 [Cancel](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue/c27a36f2-ef14-5f33-b10f-3e03bade04aa)

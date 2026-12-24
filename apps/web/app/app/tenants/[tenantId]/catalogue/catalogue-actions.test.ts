@@ -33,7 +33,7 @@ vi.mock("@/lib/api/whatsapp", async (importOriginal) => ({ ...(await importOrigi
 vi.mock("@/lib/api/lead-search", () => ({ searchLeads: (...a: unknown[]) => searchLeads(...a) }));
 vi.mock("@/lib/api/outbox", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/outbox")>()), submitOutboxMessage: (...a: unknown[]) => submitOutboxMessage(...a), approveOutboxMessage: (...a: unknown[]) => approveOutboxMessage(...a) }));
 
-import { removePhotoAction, reorderPhotosAction, saveItemAction, searchLeadsAction, sendCatalogueAction, showItemAction } from "./catalogue-actions";
+import { removePhotoAction, reorderPhotosAction, saveItemAction, searchLeadsAction, sendCatalogueAction, setAssistantAction, showItemAction } from "./catalogue-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const MSG = "11111111-aaaa-4aaa-8aaa-000000000001";
@@ -61,6 +61,46 @@ describe("show an item to customers", () => {
     getCatalogueItem.mockClear();
     expect((await showItemAction(T, "x")).ok).toBe(false);
     expect(getCatalogueItem).not.toHaveBeenCalled();
+  });
+});
+
+describe("the assistant may talk about this", () => {
+  const asIs = { name: saved.name, fabric: saved.fabric, colours: saved.colours, zari: saved.zari, border: saved.border, occasions: saved.occasions, priceBand: saved.price_band, stockStatus: saved.stock_status };
+  it("sends the item as it is now, with that one switch and never a price", async () => {
+    for (const [active, on] of [[true, false], [false, true]] as const) {
+      putCatalogueItem.mockClear();
+      getCatalogueItem.mockResolvedValue({ ...saved, active, assistant_may_tell: !on });
+      putCatalogueItem.mockResolvedValue({ item: { ...saved, active, assistant_may_tell: on }, created: false });
+      expect(await setAssistantAction(T, ITEM_A, on)).toEqual({ ok: true });
+      expect(putCatalogueItem).toHaveBeenCalledExactlyOnceWith("tok", T, ITEM_A, { ...asIs, active, assistantMayTell: on });
+    }
+    expect(revalidatePath).toHaveBeenCalledWith(`/app/tenants/${T}/catalogue/${ITEM_A}`);
+  });
+  it("an older API (the item has no such field) is never sent it", async () => {
+    getCatalogueItem.mockResolvedValue(saved);
+    expect(await setAssistantAction(T, ITEM_A, false)).toMatchObject({ ok: false, stale: true });
+    expect(putCatalogueItem).not.toHaveBeenCalled();
+  });
+  it("a refusal (Sales) is said in our words, and an answer with another state is no success", async () => {
+    getCatalogueItem.mockResolvedValue({ ...saved, assistant_may_tell: true });
+    putCatalogueItem.mockRejectedValue(refusal(403, "forbidden"));
+    const r = await setAssistantAction(T, ITEM_A, false);
+    expect(r.ok).toBe(false);
+    expect(JSON.stringify(r)).not.toContain("API's own");
+    putCatalogueItem.mockResolvedValue({ item: { ...saved, assistant_may_tell: true }, created: false });
+    expect((await setAssistantAction(T, ITEM_A, false)).ok).toBe(false);
+  });
+  it("hiding and showing never send the switch: the API sets it", async () => {
+    getCatalogueItem.mockResolvedValue({ ...saved, active: false, assistant_may_tell: false });
+    putCatalogueItem.mockResolvedValue({ item: saved, created: false });
+    await showItemAction(T, ITEM_A);
+    await saveItemAction(T, ITEM_A, { ...input, active: false });
+    await saveItemAction(T, ITEM_A, { ...input, active: true });
+    expect(putCatalogueItem).toHaveBeenCalledTimes(3);
+    for (const c of putCatalogueItem.mock.calls) expect(c[3]).not.toHaveProperty("assistantMayTell");
+    // the one exception: the form says that only the last photo went
+    await saveItemAction(T, ITEM_A, { ...input, active: false, assistantMayTell: true });
+    expect(putCatalogueItem.mock.calls[3][3]).toMatchObject({ active: false, assistantMayTell: true });
   });
 });
 

@@ -70,6 +70,10 @@ export function parseInputs(json: unknown): MaterialItemOut["inputs"] {
   };
 }
 
+/** `assistant_may_tell`: does the assistant know this product on calls? Left out by an older API (then the switch is not drawn and never sent). */
+export type MaterialItem = MaterialItemOut & { assistant_may_tell?: boolean };
+export type MaterialItemSummary = MaterialItemSummaryOut & { assistant_may_tell?: boolean };
+
 function itemBase(r: Rec) {
   return {
     id: uuid(r.id, "id"),
@@ -78,18 +82,19 @@ function itemBase(r: Rec) {
     area_unit: areaUnit(r.area_unit),
     stock_status: oneOf(r.stock_status, STOCK_STATUSES, "stock_status"),
     active: bool(r.active, "active"),
+    ...(typeof r.assistant_may_tell === "boolean" ? { assistant_may_tell: r.assistant_may_tell } : {}),
     price_paise: optInt(r.price_paise, "price_paise", 0, MAX_PAISE),
     price_text: optStr(r.price_text, "price_text", 200),
     photo_count: int(r.photo_count, "photo_count", 0, MAX_PHOTOS + 4),
   };
 }
 
-export function parseItemSummary(json: unknown): MaterialItemSummaryOut {
+export function parseItemSummary(json: unknown): MaterialItemSummary {
   const r = rec(json, "item");
   return { ...itemBase(r), cover: r.cover === null || r.cover === undefined ? null : parsePhoto(r.cover) };
 }
 
-export function parseItem(json: unknown): MaterialItemOut {
+export function parseItem(json: unknown): MaterialItem {
   const r = rec(json, "item");
   return {
     ...itemBase(r),
@@ -100,12 +105,12 @@ export function parseItem(json: unknown): MaterialItemOut {
   };
 }
 
-export function parseItemList(json: unknown): { items: MaterialItemSummaryOut[]; next_cursor: string | null } {
+export function parseItemList(json: unknown): { items: MaterialItemSummary[]; next_cursor: string | null } {
   const r = rec(json, "item list");
   return { items: readRows(r.items, "items", parseItemSummary, 100), next_cursor: optStr(r.next_cursor, "next_cursor", 400) };
 }
 
-export function parseItemSaved(json: unknown): { item: MaterialItemOut; created: boolean } {
+export function parseItemSaved(json: unknown): { item: MaterialItem; created: boolean } {
   const r = rec(json, "saved item");
   return { item: parseItem(r.item), created: bool(r.created, "created") };
 }
@@ -356,11 +361,12 @@ export async function getMaterialItem(accessToken: string, tenantId: string, id:
   return parseItem(await apiRequest(tenantPath(tenantId, `items/${idOf(id)}`), accessToken));
 }
 
-export type MaterialItemInput = { name: string; sellUnit: SellUnit; areaUnit: "sq_ft" | "sq_m" | null; stockStatus: StockStatus; active: boolean; price?: { paise: number } | { clear: true } };
+export type MaterialItemInput = { name: string; sellUnit: SellUnit; areaUnit: "sq_ft" | "sq_m" | null; stockStatus: StockStatus; active: boolean; /** ONLY when the owner used that switch */ assistantMayTell?: boolean; price?: { paise: number } | { clear: true } };
 
 /** `PUT /materials/items/{id}`: create or change; the same id again is a retry. Owner and Admin; the exact price is the Owner's alone... as the API decides. */
 export async function putMaterialItem(accessToken: string, tenantId: string, id: string, input: MaterialItemInput) {
   const body: Record<string, unknown> = { name: input.name, sell_unit: input.sellUnit, area_unit: input.areaUnit, stock_status: input.stockStatus, active: input.active };
+  if (input.assistantMayTell !== undefined) body.assistant_may_tell = input.assistantMayTell;
   if (input.price) body.price_paise = "clear" in input.price ? null : input.price.paise;
   return parseItemSaved(await apiRequest(tenantPath(tenantId, `items/${idOf(id)}`), accessToken, send("PUT", body)));
 }

@@ -9,7 +9,7 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listCustomFields, putCatalogueCustom } from "@/lib/api/custom-fields";
-import { AREA_UNITS, SELL_UNITS, STOCK_STATUSES, putMaterialItem, removeMaterialPhoto, reorderMaterialPhotos, type MaterialItemInput } from "@/lib/api/materials";
+import { AREA_UNITS, SELL_UNITS, STOCK_STATUSES, getMaterialItem, putMaterialItem, removeMaterialPhoto, reorderMaterialPhotos, type MaterialItemInput } from "@/lib/api/materials";
 import { normaliseValues } from "@/lib/packs/field-values";
 import { requireUser } from "@/lib/auth/session";
 
@@ -62,11 +62,26 @@ export async function saveMaterialAction(tenantId: string, itemId: string, input
     }
   }
   try {
-    const { item } = await putMaterialItem(user.accessToken, tenantId, itemId, { name, sellUnit: input.sellUnit, areaUnit: input.areaUnit, stockStatus: input.stockStatus, active: input.active, ...(price ? { price } : {}) });
+    const { item } = await putMaterialItem(user.accessToken, tenantId, itemId, { name, sellUnit: input.sellUnit, areaUnit: input.areaUnit, stockStatus: input.stockStatus, active: input.active, ...(typeof input.assistantMayTell === "boolean" ? { assistantMayTell: input.assistantMayTell } : {}), ...(price ? { price } : {}) });
     refresh(tenantId, itemId);
     return { ok: true, item };
   } catch (error) {
     return refused(error, t, price ? "price" : "save");
+  }
+}
+
+/** "The assistant may talk about this" on the product's own page: the product as it is now, with that one switch; sent only when the product just read has the field. */
+export async function setMaterialAssistantAction(tenantId: string, itemId: string, on: boolean): Promise<{ ok: true } | Extract<Outcome, { ok: false }>> {
+  const { user, t } = await context();
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(itemId) || typeof on !== "boolean") return { ok: false, error: t("mat.err.invalid") };
+  try {
+    const it = await getMaterialItem(user.accessToken, tenantId, itemId);
+    if (it.assistant_may_tell === undefined) return { ok: false, error: t("today.err.state"), stale: true };
+    const { item } = await putMaterialItem(user.accessToken, tenantId, itemId, { name: it.name, sellUnit: it.sell_unit, areaUnit: it.area_unit ?? null, stockStatus: it.stock_status, active: it.active, assistantMayTell: on });
+    refresh(tenantId, itemId);
+    return item.assistant_may_tell === on ? { ok: true } : { ok: false, error: t("today.err.generic") };
+  } catch (error) {
+    return refused(error, t);
   }
 }
 
