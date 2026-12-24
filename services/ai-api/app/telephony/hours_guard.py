@@ -83,6 +83,26 @@ _THAT_TIME = _rx(r"\b(?:at|by|during|around) (?:that|this|the|your) (?:time|hour
                  f"(?:ಆ|ಕೇಳಿದ|ಹೇಳಿದ|ಅಂದ)\\s*(?:ಸಮಯ|ಟೈಮ|ಹೊತ್ತ|ಗಂಟೆ)|{_B}(?:ಆಗ|ಅವಾಗ){_E}")
 _THAT_DAY = _rx(r"\b(?:that|this) day\b", "ఆ\\s*(?:రోజు|నాడు)", f"उस दिन|{_B}उस रोज", "ಆ\\s*ದಿನ|ಅವತ್ತು|ಅಂದು")
 _ON_A_DAY = re.compile(nfc(rf"({_L}+)\s+(?:को|కో|ಕೋ|రోజు|నాడు|(?:के )?दिन|ದಿನ|day){_E}|\bon\s+({_L}+)"), re.IGNORECASE)   # an unknown word here may be a day
+# the notes of owners who type Telugu, Hindi or Kannada in English letters ("Ee roju shop undadu", "Aaj dukaan band hai"), as the words the rules below know
+_TODAY_LATIN, _SHOP_LATIN = r"(?:ee?\s?roju|i\s?roju|ivv?ala|aaj|aj|ivattu|today)", r"(?:shop|store|duk+aa?n(?:am)?|dukh?an(?:am)?|angadi)"
+_LATIN: tuple[tuple[re.Pattern[str], str], ...] = tuple((re.compile(rf"\b(?:{a})\b", re.IGNORECASE), b) for a, b in (
+    (_TODAY_LATIN, "today"), (r"r[ae]pu|repati|kal|naale", "tomorrow"), ("aadivaa?ram|adivaa?ram|ravivaa?r|itvaa?r|bh?aanuvaa?ra|bhanuvaa?ra", "sunday"), ("somavaa?ram?|somvaa?r", "monday"), ("mangalavaa?ram?|mangalvaa?r", "tuesday"), ("budh?avaa?ram?|budhvaa?r", "wednesday"),
+    ("guruvaa?ram?|guruvaa?r", "thursday"), ("sh?ukravaa?ram?|sh?ukravaa?r", "friday"), ("sh?anivaa?ram?|sh?anivaa?r", "saturday"), ("tarikh|tareekh|taareekh|tedi|tariku", "తేదీ"), (r"tak|varaku|daaka|varege|tanaka", "తక్"),
+    (r"nahi(?:n|m)? (?:khul\w*|khol\w*)|(?:khul\w*|khol\w*) nahi\w*|terava(?:m|mu|ru|du)|teriyalla|teg[ei]yalla", "closed"), (r"selavu|ch?hutt?i|raje|avkash", "closed"), (r"bandh?(?= (?:hai|he|rah\w*|hoga|hogi|unt\w*|undi|ir\w*|ide|today|tomorrow)\b)", "closed"),
+    (rf"(?:(?<=shop )|(?<=day )|(?<=tomorrow ))bandh?(?! ?gala)|{_SHOP_LATIN}\s+(?:(?:today|tomorrow|\w+day)\s+)?(?:band|bandh|und[ae]du|undamu?|ledu|lem[ui]?|nahi(?:n|m)? hai|irall?a|irolla|illa)", "shop closed"), (r"(?:memu|mem|hum|ham|naavu|navu)\s+(?:(?:today|tomorrow|\w+day)\s+)?(?:und[ae]mu?|undam|lemu?|nahi\w* (?:hai|hain|rahenge)|irall?a|irolla)", "we are closed"),
+    (r"theru\w*stha?a?mu?|teru\w*sta+mu?|teristamu?|khuleg[ai]|kholenge|khulega|tereyu\w+|tegey\w+|tegitivi", "opens"), (r"nunch?i|nundi|se|inda", "from"), (r"tarv[ao]a?ta|tharuvatha|ke baad|nantara", "after"), (r"malli|mall[ie]|phir|fir|matte", "again"), (_SHOP_LATIN, "shop")))
+
+
+def _in_known_words(text: str) -> str:
+    for rx, word in _LATIN:
+        text = rx.sub(word, text)
+    return text.replace("తక్", "till").replace("రేపటి", "రేపు ")
+
+
+_AGAIN_SAID = _rx(r"\bagain\b|\bre-?open|\bback (?:on|from|by|at)\b|\bresum", "మళ్ళీ|మళ్లీ|తిరిగి", f"{_B}(?:फिर|फिर से|दोबारा|वापस){_E}", "ಮತ್ತೆ|ಪುನಃ")
+_FROM_THEN = _rx(r"\bfrom\b|\bafter\b|\bonly on\b", "నుంచి|నుండి|తర్వాత|తరువాత", f"{_B}से{_E}|के बाद", "ಯಿಂದ|ದಿಂದ|ರಿಂದ|ನಂತರ|ಆಮೇಲೆ")
+_IN_MONTH = re.compile(rf"\b(?:in|from|till|until|whole|all|during)\s+(?:{'|'.join(w for words in clock_words._MONTH_WORDS for w in words if w.isascii())})\b|{_B}(?:{'|'.join(w for words in clock_words._MONTH_WORDS for w in words if not w.isascii() and len(w) > 3)})", re.IGNORECASE)
+_TILL_THE = re.compile(r"\b(?:till|until|upto|up to)\s+(?:the\s+)?(?P<a>1[3-9]|2\d|3[01])(?:st|nd|rd|th)?\b(?![:.]\d)|(?<![\d:.])(?P<b>1[3-9]|2\d|3[01])\s*(?:तक|వరకు|దాకా|ವರೆಗೆ|ತನಕ|till\b(?!\s*\d))", re.IGNORECASE)   # a day of the month
 # what a line of the notes says: the shop (we) is shut or not there; or it is about another thing (a price, an item, the parking gate)
 _CLOSING_NOTED = _rx(_SHUT.pattern, _CLOSES.pattern, r"\bholidays\b|\bon leave\b|\bleave on\b|\bvacation\b|\brenovat|\bno work\b|\bout of (?:station|town)\b|\b(?:we|i|am|are|is|be|owner|family)\s+away\b(?! from)|\b(?:family|our|owner'?s|house) (?:wedding|function|marriage)\b",
                      f"{_B}లీవ్|ఇంట్లో పెళ్[లళ]ి|రెనొవేష|ఊర(?:ికి|్లో|ిలో|ు)\\s+(?:వెళ|లే|ఉండ)|(?:మేము|మేం)\\s+(?:{_L}+\\s+){{0,3}}(?:ఉండం|ఉండము|లేము|లేం)", f"अवकाश|{_B}लीव{_E}|घर में शादी|रेनोवेश|मरम्मत|शहर से बाहर|बाहर गए|गाँव गए|{_B}हम\\s+(?:{_L}+\\s+){{0,3}}नहीं (?:हैं|रहेंगे|मिलेंगे)", f"ಮನೆಯಲ್ಲಿ ಮದುವೆ|ನವೀಕರಣ|ರಜಾ|ಊರಿಗೆ ಹೋಗ|ಊರಲ್ಲಿ ಇ[ರಲ]|{_B}ನಾವು\\s+(?:{_L}+\\s+){{0,3}}(?:ಇರಲ್ಲ|ಇರೋದಿಲ್ಲ|ಇರುವುದಿಲ್ಲ)")
@@ -678,14 +698,25 @@ def _closing_noted(lines: Sequence[str], today: date, spans: Sequence[tuple[int,
         return bool(days) and all(spans[d] is None for d in days)
 
     def passing(text: str) -> bool:   # a date, today, this week, a festival
-        return bool(_IS_TODAY.search(text) or _IS_TOMORROW.search(text) or _IS_DAY_AFTER.search(text) or _THIS_WEEK.search(text) or _FESTIVAL.search(text) or clock_words.dates(text, today))
+        return bool(_IS_TODAY.search(text) or _IS_TOMORROW.search(text) or _IS_DAY_AFTER.search(text) or _THIS_WEEK.search(text) or _FESTIVAL.search(text) or clock_words.dates(text, today) or _IN_MONTH.search(text))
+
+    def opens_then(text: str) -> bool:
+        """It says only when the shop opens again, or when to come ("Shop reopens on Monday.", "28న మళ్ళీ తెరుస్తాం"): until then it is shut."""
+        days, dated = _days_named(text), passing(text)
+        again, on = bool(_AGAIN_SAID.search(text)), len(days) == 1 and not weekly(days)
+        if _ALSO.search(text) or _EVERY_DAY.search(text) or not (_OPEN.search(text) or _COMES.search(text) or again) or any(spans[d] is None for d in days) and not dated:
+            return False
+        return again and (dated or bool(days)) or bool(_FROM_THEN.search(text)) and (dated or on) or bool(_OPENS.search(text)) and (bool(clock_words.dates(text, today)) or on and not clock_words.read(_no_dates(text, today)))
 
     for sentence in (s for line in lines for s in _sentences(nfc(line))):
-        said = _NO_CLOSING.sub(" ", _NO_HOLIDAY.sub(" ", sentence))
+        said = _NO_CLOSING.sub(" ", _NO_HOLIDAY.sub(" ", _in_known_words(sentence)))
         named = {d for _, _, d in clock_words.dates(said, today)}
         if named and all(d.isoformat() in saved for d in named) and not re.search(r"\d", clock_words.plain(_no_dates(said, today))):
             continue   # the saved closed date once more
-        thing = bool(clock_words._MONEY.search(said) or _A_THING.search(said) or _OTHERS.search(_AT_HOME.sub(" ", said)) or _COMES.search(said))
+        thing = bool(clock_words._MONEY.search(said) or _A_THING.search(said) or _OTHERS.search(_AT_HOME.sub(" ", said)))
+        if not thing and (opens_then(said) or any(not _OPEN.search(said) or int(m["a"] or m["b"]) > 24 for m in _TILL_THE.finditer(said))):
+            return True
+        thing = thing or bool(_COMES.search(said))
         till = bool(_TILL.search(_no_dates(said, today)))
         if not thing and (passing(said) or till and bool(_days_named(said))) and (not _OPEN.search(said) or till and passing(_FESTIVAL.sub(" ", said))):
             return True   # (a) a line about certain days that does not simply say "open" ("on Diwali we are open till 10" does)
