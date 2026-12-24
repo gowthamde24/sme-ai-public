@@ -97,6 +97,7 @@ export async function knownRowsAction(tenantId: string, listId: string, names: r
           cursor = r.nextCursor;
           if (!cursor) return;
         }
+        throw new Error("too many matches"); // not looked through to the end: never "nothing there"
       };
       for (let i = 0; i < asked.length; i += 5) await Promise.all(asked.slice(i, i + 5).map(one));
       return found;

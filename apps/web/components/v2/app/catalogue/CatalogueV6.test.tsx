@@ -25,7 +25,7 @@ describe("the catalogue (design system v6)", () => {
   });
   it("names the drafts: the sarees that customers do not see yet", () => {
     grid();
-    expect(document.querySelector('[data-note="drafts"]')).toHaveTextContent("Drafts: 1");
+    expect(document.querySelector('[data-note="drafts"]')).toHaveTextContent("Drafts: 1. Customers cannot see them in the catalogue yet. The assistant can already tell callers about the ones that never had a photo.");
   });
   it("gives a sales member no Edit link and no draft line", () => {
     grid({ role: "sales", items: rows().filter((r) => r.active) });
@@ -84,6 +84,11 @@ describe("the cards of the catalogue (design system v6)", () => {
     render(<CatalogueView base={BASE} words={WORDS} role="owner" query={EMPTY_QUERY} items={[d]} more={null} lead={null} />);
     expect(screen.getByText("Hidden from customers")).toBeInTheDocument();
     expect(document.querySelector(".grayscale")).not.toBeNull();
+  });
+  it("without the design system a saree with no photo says that, not that it is hidden", () => {
+    render(<CatalogueView base={BASE} words={WORDS} role="owner" query={EMPTY_QUERY} items={[draft({ cover: null, photo_count: 0 })]} more={null} lead={null} />);
+    expect(screen.getByText("Not shown: no photo")).toBeInTheDocument();
+    expect(screen.queryByText("Hidden from customers")).toBeNull();
   });
   it("a saree with no photo gets a small Add photo prompt that opens its Edit page, not a blank 4:5 block", () => {
     const bare = draft({ cover: null });

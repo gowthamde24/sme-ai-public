@@ -12,7 +12,7 @@ import { SendToCustomer } from "./SendToCustomer";
 import { ShowItem } from "./ShowItem";
 import { UndoPrice } from "./UndoPrice";
 import type { ItemOutcome, SendActions } from "./catalogue-types";
-import { priceOf, soonestExpiry } from "./catalogue-logic";
+import { inactiveWord, priceOf, soonestExpiry } from "./catalogue-logic";
 
 /** "9 Nov, 3:40 pm" in the shop's own time (India). */
 const changedAt = (iso: string): string => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
@@ -40,14 +40,14 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
         </p>
         {saved ? (
           <p role="status" className={okLine}>
-            {say(words, item.active ? "catalogue.saved.shown" : "catalogue.saved.hidden", { name: item.name })}
+            {say(words, item.active ? "catalogue.saved.shown" : item.photo_count === 0 ? "catalogue.saved.nophoto" : "catalogue.saved.hidden", { name: item.name })}
           </p>
         ) : null}
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="font-display text-[26px] font-semibold leading-[1.15] [overflow-wrap:anywhere] md:text-4xl md:leading-[1.1]">{item.name}</h1>
             <p className="flex flex-wrap gap-2">
-              {!item.active ? <span data-badge="inactive" className={`${badge} border border-edge bg-surface-2 text-ink`}>{say(words, "catalogue.badge.inactive")}</span> : null}
+              {!item.active ? <span data-badge="inactive" className={`${badge} border border-edge bg-surface-2 text-ink`}>{say(words, inactiveWord(item))}</span> : null}
               {item.stock_status === "few_left" ? <span data-badge="few_left" className={`${badge} bg-amber-bg text-amber-text`}>{say(words, "catalogue.stock.few_left")}</span> : null}
               {item.stock_status === "out_of_stock" ? <span data-badge="out_of_stock" className={`${badge} border border-ink font-bold text-ink`}>{say(words, "catalogue.stock.out_of_stock")}</span> : null}
               {item.stock_status === "made_to_order" ? <span data-badge="made_to_order" className={`${badge} bg-info-bg text-info-text`}>{say(words, "catalogue.stock.made_to_order")}</span> : null}
@@ -71,7 +71,7 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
         {!item.active ? (
           <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-2 px-4 py-3">
             <p role="note" className="m-0 text-base">
-              {say(words, "catalogue.item.hidden")}
+              {say(words, item.photo_count === 0 ? "catalogue.item.nophoto" : "catalogue.item.hidden")}
             </p>
             {admin && item.photos.length === 0 ? (
               <Link href={`${base}/catalogue/${item.id}/edit`} data-part="add-photo" className={primary}>

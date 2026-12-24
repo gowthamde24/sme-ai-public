@@ -9180,6 +9180,17 @@
    "kn": "reviewed"
   }
  },
+ "catalogue.badge.nophoto": {
+  "en": "Not shown: no photo",
+  "te": "కనిపించదు: ఫోటో లేదు",
+  "hi": "नहीं दिखती: फ़ोटो नहीं है",
+  "kn": "ಕಾಣುವುದಿಲ್ಲ: ಫೋಟೋ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.photo.none": {
   "en": "No photo",
   "te": "ఫోటో లేదు",
@@ -9697,6 +9708,17 @@
    "kn": "reviewed"
   }
  },
+ "catalogue.item.nophoto": {
+  "en": "Customers cannot see it in the catalogue: it has no photo. If it never had one, the assistant can already tell callers about it.",
+  "te": "ఫోటో లేదు కాబట్టి ఇది కేటలాగ్‌లో కస్టమర్లకు కనిపించదు. ఎప్పుడూ ఫోటో పెట్టకపోతే, కాల్ చేసేవారికి దీని గురించి అసిస్టెంట్ ఇప్పటికే చెప్పగలదు.",
+  "hi": "फ़ोटो नहीं है, इसलिए यह कैटलॉग में ग्राहकों को नहीं दिखती। अगर कभी फ़ोटो नहीं लगाई, तो असिस्टेंट कॉल करने वालों को इसके बारे में अभी भी बता सकता है।",
+  "kn": "ಫೋಟೋ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಇದು ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಗ್ರಾಹಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ. ಎಂದೂ ಫೋಟೋ ಹಾಕಿಲ್ಲದಿದ್ದರೆ, ಕಾಲ್ ಮಾಡುವವರಿಗೆ ಅಸಿಸ್ಟೆಂಟ್ ಇದರ ಬಗ್ಗೆ ಈಗಾಗಲೇ ಹೇಳಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.item.show": {
   "en": "Show to customers",
   "te": "కస్టమర్లకు చూపించండి",
@@ -10024,14 +10046,14 @@
   }
  },
  "catalogue.form.active.help": {
-  "en": "A hidden saree is seen only by the owner and admins and cannot be sent. A saree needs at least one photo before it can be shown.",
-  "te": "దాచిన చీరను ఓనర్, అడ్మిన్ మాత్రమే చూస్తారు, పంపలేరు. చూపించాలంటే కనీసం ఒక ఫోటో ఉండాలి.",
-  "hi": "छिपी साड़ी सिर्फ ओनर और एडमिन देखते हैं और भेजी नहीं जा सकती। दिखाने के लिए कम से कम एक फोटो चाहिए।",
-  "kn": "ಮರೆಯಾದ ಸೀರೆಯನ್ನು ಓನರ್, ಅಡ್ಮಿನ್ ಮಾತ್ರ ನೋಡುತ್ತಾರೆ, ಕಳುಹಿಸಲಾಗದು. ತೋರಿಸಲು ಕನಿಷ್ಠ ಒಂದು ಫೋಟೋ ಬೇಕು.",
+  "en": "If this is off, only the owner and admins see the saree, it cannot be sent, and the assistant does not tell callers about it.",
+  "te": "ఇది ఆఫ్‌లో ఉంటే చీరను ఓనర్, అడ్మిన్ మాత్రమే చూస్తారు, పంపలేరు, కాల్ చేసేవారికి అసిస్టెంట్ దీని గురించి చెప్పదు.",
+  "hi": "यह बंद हो तो साड़ी सिर्फ ओनर और एडमिन देखते हैं, भेजी नहीं जा सकती, और असिस्टेंट कॉल करने वालों को इसके बारे में नहीं बताता।",
+  "kn": "ಇದು ಆಫ್ ಆಗಿದ್ದರೆ ಸೀರೆಯನ್ನು ಓನರ್, ಅಡ್ಮಿನ್ ಮಾತ್ರ ನೋಡುತ್ತಾರೆ, ಕಳುಹಿಸಲಾಗದು, ಮತ್ತು ಕಾಲ್ ಮಾಡುವವರಿಗೆ ಅಸಿಸ್ಟೆಂಟ್ ಇದರ ಬಗ್ಗೆ ಹೇಳುವುದಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "catalogue.form.active.needs": {
@@ -10417,6 +10439,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "catalogue.saved.nophoto": {
+  "en": "Saved. {name} has no photo yet.",
+  "te": "సేవ్ అయింది. {name}కు ఇంకా ఫోటో లేదు.",
+  "hi": "सेव हो गया। {name} की अभी कोई फ़ोटो नहीं है।",
+  "kn": "ಸೇವ್ ಆಯಿತು. {name}ಗೆ ಇನ್ನೂ ಫೋಟೋ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "catalogue.saved.open": {
@@ -101211,14 +101244,14 @@
   }
  },
  "catalogue.v6.drafts": {
-  "en": "Drafts: {n}. Customers do not see them yet. Open one with Edit, show it to customers and press Publish.",
-  "te": "డ్రాఫ్ట్‌లు: {n}. కస్టమర్లకు ఇంకా కనిపించవు. మార్చండి నొక్కి, కస్టమర్లకు చూపించేలా చేసి పబ్లిష్ చేయండి.",
-  "hi": "ड्राफ़्ट: {n}। ग्राहकों को अभी नहीं दिखते। बदलें दबाएँ, ग्राहकों को दिखाना चुनें और पब्लिश करें।",
-  "kn": "ಡ್ರಾಫ್ಟ್ಸ್: {n}. ಗ್ರಾಹಕರಿಗೆ ಇನ್ನೂ ಕಾಣುವುದಿಲ್ಲ. ಬದಲಿಸಿ ಒತ್ತಿ, ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಲು ಆರಿಸಿ ಮತ್ತು ಪ್ರಕಟಿಸಿ.",
+  "en": "Drafts: {n}. Customers cannot see them in the catalogue yet. The assistant can already tell callers about the ones that never had a photo. Open one with Edit, show it to customers and press Publish.",
+  "te": "డ్రాఫ్ట్‌లు: {n}. ఇవి కేటలాగ్‌లో కస్టమర్లకు ఇంకా కనిపించవు. ఎప్పుడూ ఫోటో పెట్టని వాటి గురించి అసిస్టెంట్ కాల్ చేసేవారికి ఇప్పటికే చెప్పగలదు. మార్చండి నొక్కి, కస్టమర్లకు చూపించేలా చేసి పబ్లిష్ చేయండి.",
+  "hi": "ड्राफ़्ट: {n}। ये कैटलॉग में ग्राहकों को अभी नहीं दिखते। जिनकी कभी फ़ोटो नहीं लगी, उनके बारे में असिस्टेंट कॉल करने वालों को अभी भी बता सकता है। बदलें दबाएँ, ग्राहकों को दिखाना चुनें और पब्लिश करें।",
+  "kn": "ಡ್ರಾಫ್ಟ್ಸ್: {n}. ಇವು ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಗ್ರಾಹಕರಿಗೆ ಇನ್ನೂ ಕಾಣುವುದಿಲ್ಲ. ಎಂದೂ ಫೋಟೋ ಹಾಕದವುಗಳ ಬಗ್ಗೆ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡುವವರಿಗೆ ಈಗಾಗಲೇ ಹೇಳಬಹುದು. ಬದಲಿಸಿ ಒತ್ತಿ, ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಲು ಆರಿಸಿ ಮತ್ತು ಪ್ರಕಟಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "phv6.state.not_set_up": {

@@ -5,7 +5,7 @@ import type { ItemSummary } from "@/lib/api/catalogue";
 
 import { say, type TodayWords } from "../today/today-words";
 import { badge } from "../visits/styles";
-import { badgesOf, priceOf } from "./catalogue-logic";
+import { badgesOf, inactiveWord, priceOf } from "./catalogue-logic";
 import { Photo } from "./Photo";
 
 /** The words of a closed list in the person's language, else the API's own English label. */
@@ -52,7 +52,7 @@ export function ItemCard({ item, href, words, eager = false, edit = null }: { it
             <span className="mt-1 flex flex-wrap gap-1.5">
               {badgesOf(item).map((b) => (
                 <span key={b} data-badge={b} className={`${badge} ${BADGE_TONE[b]}`}>
-                  {say(words, b === "inactive" ? (v6 ? "catalogue.v6.draft" : "catalogue.badge.inactive") : `catalogue.stock.${b}`)}
+                  {say(words, b === "inactive" ? (v6 ? "catalogue.v6.draft" : inactiveWord(item)) : `catalogue.stock.${b}`)}
                 </span>
               ))}
             </span>

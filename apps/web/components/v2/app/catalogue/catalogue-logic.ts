@@ -122,6 +122,8 @@ export function narrow(items: readonly ItemSummary[], q: CatalogueQuery): ItemSu
 
 /** The badge a card carries. A hidden item is marked first (only Owner and Admin ever see one). */
 export type Badge = "inactive" | "few_left" | "made_to_order" | "out_of_stock";
+/** The word on an item that customers do not see. Without a photo it was never "hidden": the assistant may know it already (the API does not say whether it once had one). */
+export const inactiveWord = (i: { photo_count: number }): string => (i.photo_count === 0 ? "catalogue.badge.nophoto" : "catalogue.badge.inactive");
 export function badgesOf(i: Pick<ItemSummary, "active" | "stock_status">): Badge[] {
   const out: Badge[] = [];
   if (!i.active) out.push("inactive");

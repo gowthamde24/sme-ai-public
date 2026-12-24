@@ -58,6 +58,11 @@ describe("which names a list has already (an import changes those items)", () =>
     m.rows.mockImplementation(async (_t: string, _w: string, _l: string, { q, cursor }: { q: string; cursor: string | null }) => (q === "Saree" ? (cursor ? { items: [row("SAREE", 70_000)], nextCursor: null } : { items: [row("Silk saree", 1)], nextCursor: "2" }) : { items: [row("Brush large", 1)], nextCursor: null }));
     expect(await knownRowsAction(T, LIST, ["Saree", "Brush"])).toEqual({ ok: true, data: [{ name: "SAREE", cells: { price: 70_000 } }] });
   });
+  it("a list with more matches than are looked through is a refusal, never 'nothing there'", async () => {
+    m.rows.mockResolvedValue({ items: [row("Silk saree", 1)], nextCursor: "more" });
+    expect(await knownRowsAction(T, LIST, ["Saree"])).toMatchObject({ ok: false });
+    expect(m.rows.mock.calls.length).toBeLessThanOrEqual(20);
+  });
   it("a list that cannot be read is a refusal, never 'nothing there'; a Viewer asks nothing", async () => {
     m.rows.mockRejectedValue(new ApiRequestError(503, "unavailable", "x"));
     expect(await knownRowsAction(T, LIST, ["Saree"])).toMatchObject({ ok: false, error: t("wls.err.unavailable") });

@@ -9,6 +9,7 @@ import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { badge, card, primary, secondary } from "../visits/styles";
 import { badgesOf, perUnit, soonest } from "./mat-logic";
+import { inactiveWord } from "../catalogue/catalogue-logic";
 
 const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text", out_of_stock: "bg-amber-bg text-amber-text" } as const;
 
@@ -89,7 +90,7 @@ export function ProductsView({ title = null, base, words, role, items, more, inS
                         <span className="mt-1 flex flex-wrap gap-1.5">
                           {badgesOf(item).map((b) => (
                             <span key={b} data-badge={b} className={`${badge} ${BADGE_TONE[b]}`}>
-                              {say(words, b === "inactive" ? "catalogue.badge.inactive" : `catalogue.stock.${b}`)}
+                              {say(words, b === "inactive" ? inactiveWord(item) : `catalogue.stock.${b}`)}
                             </span>
                           ))}
                         </span>

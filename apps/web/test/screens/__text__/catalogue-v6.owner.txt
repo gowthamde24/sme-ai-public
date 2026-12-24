@@ -1,5 +1,5 @@
 # Catalogue
-Your sarees with photos and prices. Customers see the ones you have published. [Add a saree](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue/new) Drafts: 1. Customers do not see them yet. Open one with Edit, show it to customers and press Publish.
+Your sarees with photos and prices. Customers see the ones you have published. [Add a saree](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue/new) Drafts: 1. Customers cannot see them in the catalogue yet. The assistant can already tell callers about the ones that never had a photo. Open one with Edit, show it to customers and press Publish.
 {role=search} Search by name
 <search name=q label="Search by name" placeholder="Name, fabric or border" maxlength=100>
 [button type=submit: Search]

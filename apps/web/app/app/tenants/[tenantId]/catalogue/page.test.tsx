@@ -141,7 +141,12 @@ describe("a saree's page", () => {
     }
     cleanup();
     getCatalogueItem.mockResolvedValue({ ...hidden, photos: [], photo_count: 0, cover: null });
-    await draw(ItemPage(itemProps(ITEM_A)));
+    await draw(ItemPage(itemProps(ITEM_A, { saved: "1" })));
+    // the assistant may know it already: no word that says "hidden"
+    expect(screen.getByRole("note")).toHaveTextContent("Customers cannot see it in the catalogue: it has no photo. If it never had one, the assistant can already tell callers about it.");
+    expect(document.querySelector('[data-badge="inactive"]')).toHaveTextContent("Not shown: no photo");
+    expect(screen.getByRole("status")).toHaveTextContent(/^Saved\. .* has no photo yet\.$/);
+    expect(document.body.textContent).not.toMatch(/hidden/i);
     expect(screen.getByRole("link", { name: "Add photo" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue/${ITEM_A}/edit`);
     expect(screen.queryByRole("button", { name: "Show to customers" })).toBeNull();
     cleanup();

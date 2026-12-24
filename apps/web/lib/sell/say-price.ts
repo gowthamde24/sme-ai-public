@@ -184,11 +184,11 @@ const LIKE = new RegExp(
   ].join("|"),
   "u",
 );
-const MONEY = /^(?:₹|rs|inr|rupees?|rupaye|rupay|rupaiya|rupayalu|\/-|రూ|రూపాయ\S*|రూపీస్|रु|रू|रुपय\S*|रुपए|रुपया|रूपय\S*|रूपए|ರೂ|ರೂಪಾಯಿ\S*|ರೂಪಾಯ್)$/;
+const MONEY = /^(?:₹|rs|inr|rupees?|rupaye|rupay|rupaiya|rupayalu|rupayi|rupai|\/-|రూ|రూపాయ\S*|రూపీస్|रु|रू|रुपय\S*|रुपए|रुपया|रूपय\S*|रूपए|ರೂ|ರೂಪಾಯಿ\S*|ರೂಪಾಯ್)$/;
 const SIGN = /^(?:₹|rs|inr|రూ|रु|रू|ರೂ)$/;
 /** What makes the number before it a count, not an amount. */
 const COUNTED = /^(?:in|stock|pieces?|pcs|పీస్\S*|పీసులు|స్టాక్|ఉన్నాయి|पीस|नग|स्टॉक|स्टाक|ಪೀಸ್\S*|ಸ್ಟಾಕ್|ಇವೆ)$/;
-const PRICE = /^(?:price|rate|cost|costs|mrp|ధర|రేటు|రేట్|कीमत|दाम|भाव|रेट|ಬೆಲೆ|ದರ|ರೇಟ್)$/;
+const PRICE = /^(?:price|rate|cost|costs|mrp|ధర|రేటు|రేట్|ఎంఆర్ప[ిీ]|ఎమ్ఆర్ప[ిీ]|ఎమ్మార్ప[ిీ]|कीमत|दाम|भाव|रेट|एमआरप[ीि]|ಬೆಲೆ|ದರ|ರೇಟ್|ಎಂಆರ್ಪ[ಿೀ]|ಎಮ್ಆರ್ಪ[ಿೀ]|ಎಮ್ಮಾರ್ಪ[ಿೀ])$/;
 const JOIN = set("and और ಮತ್ತು");
 /** Between two numbers these make a range ("400 to 450", "400 నుంచి 450"). */
 const RANGE = set("- – — to or నుంచి నుండి లేదా से या ರಿಂದ ಅಥವಾ");
@@ -203,24 +203,49 @@ const MONEY_FROM = /^(?:రూపాయ|रुपय|रुपए|रूपय|�
 const OTHER_MONEY = new RegExp(
   "^(?:" +
     [
-      "advances?|deposit|emis?|instal\\S*|sav(?:e|es|ed|ing|ings)|discounts?|off|cashback|gst|cgst|sgst|tax|taxes|limit|budget|loan|dues?|balance|booking amount",
-      "అడ్వాన్స్\\S*|ఈఎంఐ\\S*|ఇఎంఐ\\S*|వాయిదా\\S*|డిస్కౌంట్\\S*|తగ్గింపు\\S*|ఆదా\\S*|జీఎస్టీ\\S*|జిఎస్టి\\S*|జీఎస్టి\\S*|పన్ను\\S*|లిమిట్\\S*|పరిమితి\\S*|డిపాజిట్\\S*|బాకీ\\S*",
-      "एडवांस|एडवान्स|अग्रिम|ईएमआई|इएमआई|किस्त\\S*|किश्त\\S*|डिस्काउंट|छूट|बचत|बचाओ|बचाएं|बचेंगे|जीएसटी|टैक्स|लिमिट|सीमा|जमा|बकाया",
-      "ಅಡ್ವಾನ್ಸ್\\S*|ಮುಂಗಡ\\S*|ಇಎಂಐ\\S*|ಕಂತು\\S*|ಡಿಸ್ಕೌಂಟ್\\S*|ರಿಯಾಯಿತಿ\\S*|ಉಳಿತಾಯ\\S*|ಉಳಿಸ\\S*|ಜಿಎಸ್ಟಿ\\S*|ತೆರಿಗೆ\\S*|ಲಿಮಿಟ್\\S*|ಮಿತಿ\\S*|ಠೇವಣಿ\\S*|ಬಾಕಿ\\S*",
+      "advances?|deposit|emis?|instal\\S*|sav(?:e|es|ed|ing|ings)|discounts?|off|cashback|gst|cgst|sgst|tax|taxes|limit|budget|loan|dues?|balance|booking amount|wastage|making|labou?r|commission|credit|udh?aa?r|majuri|maz?doori|kooli|tarugu",
+      "అడ్వాన్స్\\S*|ఈఎంఐ\\S*|ఇఎంఐ\\S*|వాయిదా\\S*|డిస్కౌంట్\\S*|తగ్గింపు\\S*|ఆదా\\S*|జీఎస్టీ\\S*|జిఎస్టి\\S*|జీఎస్టి\\S*|పన్ను\\S*|లిమిట్\\S*|పరిమితి\\S*|డిపాజిట్\\S*|బాకీ\\S*|తరుగు\\S*|వేస్టేజ్\\S*|మజూర[ిీ]\\S*|మేకింగ్|కూలీ|లేబర్|కమీషన్|కమిషన్|ఉద్దెర|అప్పు\\S*",
+      "एडवांस|एडवान्स|अग्रिम|ईएमआई|इएमआई|किस्त\\S*|किश्त\\S*|डिस्काउंट|छूट|बचत|बचाओ|बचाएं|बचेंगे|जीएसटी|टैक्स|लिमिट|सीमा|जमा|बकाया|वेस्टेज|मजदूरी|मजूरी|मेकिंग|लेबर|कमीशन|उधार",
+      "ಅಡ್ವಾನ್ಸ್\\S*|ಮುಂಗಡ\\S*|ಇಎಂಐ\\S*|ಕಂತು\\S*|ಡಿಸ್ಕೌಂಟ್\\S*|ರಿಯಾಯಿತಿ\\S*|ಉಳಿತಾಯ\\S*|ಉಳಿಸ\\S*|ಜಿಎಸ್ಟಿ\\S*|ತೆರಿಗೆ\\S*|ಲಿಮಿಟ್\\S*|ಮಿತಿ\\S*|ಠೇವಣಿ\\S*|ಬಾಕಿ\\S*|ವೇಸ್ಟೇಜ್|ಮಜೂರಿ\\S*|ಕೂಲಿ\\S*|ಮೇಕಿಂಗ್|ಲೇಬರ್|ಕಮಿಷನ್|ಕಮಿಶನ್|ಸಾಲ|ಉದರಿ",
     ].join("|") +
     ")$",
 );
 /** What the shop itself paid or earns: never a price, and customers must never hear it. */
-export const OWN_MONEY = new RegExp(
+const OWN_MONEY = new RegExp(
   "^(?:" +
     [
-      "buy|buying|bought|purchas\\S*|procur\\S*|profits?|margins?|landing|invest\\S*|loss|paid|kharid\\S*|khareed\\S*|munafa|laabh|labham|laabham|laabha|labha|laagat|lagat|konn?a|konnadi|konnaru|konnanu|konugolu|asalu|kondiddu|kondu",
-      "కొన్న\\S*|కొను\\S*|కొని\\S*|ఖరీదు\\S*|లాభ\\S*|మార్జిన్\\S*|ప్రాఫిట్\\S*|నష్ట\\S*|పెట్టుబడి\\S*|అసలు",
-      "खरीद\\S*|मुनाफ\\S*|लाभ|फायदा|फायदे|मार्जिन|प्रॉफिट|लागत|नुकसान|असली",
-      "ಖರೀದಿ\\S*|ಕೊಂಡ\\S*|ಕೊಳ್ಳು\\S*|ಲಾಭ\\S*|ಮಾರ್ಜಿನ್\\S*|ಪ್ರಾಫಿಟ್\\S*|ನಷ್ಟ\\S*|ಅಸಲು",
+      "buy|buying|bought|purchas\\S*|procur\\S*|profits?|margins?|landing|invest\\S*|loss|paid|kharid\\S*|khareed\\S*|munafa|laabh|labham|laabham|laabha|labha|laagat|lagat|konn?a|konnadi|konnaru|konnanu|konugolu|asalu|asal|kondiddu|kondu|konnadh?i|labh?am|baying|brought|prophets?|cost(?:ed|ing)|suppliers?|factory|th?e(?:cc?h){1,2}in\\S*|padindi|padutundi|padtundi|pad(?:ta|ti|te)|liya|laya|laye|vasth?undi|th?andid?du",
+      "కొన్న\\S*|కొను\\S*|కొని\\S*|ఖరీదు\\S*|లాభ\\S*|మార్జిన్\\S*|ప్రాఫిట్\\S*|నష్ట\\S*|పెట్టుబడి\\S*|అసలు|తెచ్చ\\S*|తెస్త\\S*|సప్లయ\\S*|సప్లై\\S*|ఫ్యాక్టరీ\\S*|కాస్టింగ్|పడింది|పడుతుంది|పడుద్ది|వస్తుంది|వస్తది|వచ్చింది",
+      "खरीद\\S*|मुनाफ\\S*|लाभ|फायदा|फायदे|मार्जिन|प्रॉफिट|लागत|नुकसान|असली|असल|लाया|लाये|लाए|लाते|लाता|लिया|आती|आता|आते|आयी|आया|पडत[ाीे]|पडा|पडी|सप्लायर\\S*|फैक्ट्री|फैक्टरी|कॉस्टिंग",
+      "ಖರೀದಿ\\S*|ಕೊಂಡ\\S*|ಕೊಳ್ಳು\\S*|ಲಾಭ\\S*|ಮಾರ್ಜಿನ್\\S*|ಪ್ರಾಫಿಟ್\\S*|ನಷ್ಟ\\S*|ಅಸಲು|ಅಸಲಿ|ತಂದಿ\\S*|ತಂದದ್\\S*|ತರುತ್ತ\\S*|ತರ್ತ\\S*|ಬರುತ್ತ\\S*|ಬರತ್ತ\\S*|ಬಂತು|ಬೀಳುತ್ತ\\S*|ಬಿತ್ತು|ಸಪ್ಲೈ\\S*|ಫ್ಯಾಕ್ಟರಿ\\S*|ಕಾಸ್ಟಿಂಗ್",
     ].join("|") +
     ")$",
 );
+/** "costs me 300", "మాకు 300", "हमें 300", "ನಮಗೆ 300": what it costs the shop. ("call me", "ask us" say nothing of money.) */
+const TO_US = set("me us maaku maku naaku naku humko hamko humein hamein mujhe mujhko namage nanage మాకు నాకు हमें हमे हमको मुझे मुझको ನಮಗೆ ನನಗೆ ನಂಗೆ");
+const ASKED = set("call contact ask tell give show message whatsapp visit inform phone");
+/** What it was before: "pehle 700, ab 500". */
+const BEFORE = set("pehle pehele pahle pahale pahele phele modalu modlu mundu munupu before earlier previously formerly ముందు మునుపు పూర్వం ఇంతకుముందు ఒకప్పుడు पहले ಮೊದಲು ಮೊದ್ಲು ಮುಂಚೆ");
+const A_PRICE = "(?:prices?|rates?|cost|dhara|dhar|retu|daam|dam|kimat|keemat|bhaa?v|bele|dara|ధర\\S*|రేట\\S*|कीमत\\S*|दाम|भाव|रेट|ಬೆಲೆ\\S*|ದರ\\S*|ರೇಟ\\S*)";
+/** The same in more than one word: "company rate", "old price", "we get it for", "आती है". */
+const NOT_SALE = new RegExp(
+  " (?:" +
+    [
+      `(?:company|actual|original|market|asali|asli|కంపెనీ|కంపనీ|మార్కెట్|कंपनी|कम्पनी|मार्केट|बाजार|ಕಂಪನಿ|ಕಂಪೆನಿ|ಮಾರ್ಕೆಟ್|ಮಾರುಕಟ್ಟೆ) ${A_PRICE}`,
+      `(?:old|previous|paa?tha|pata|puraa?n[aie]|hale|haleya|halaya|పాత|पुरान[ाीे]|ಹಳೆ|ಹಳೆಯ|ಹಳೇ) (?:${A_PRICE}|₹|rs|\\d\\S*)`,
+      "by (?:price|rate)",
+      "(?:we|i) (?:get|got|take|took|bring|pay)",
+      "(?:get|got|gets) (?:it|this|these|them|for|at|from)",
+      "aa?(?:ta|ti|te|ya|yi) (?:hai|hain|he|tha|thi)",
+      "(?:cost|కాస్ట్|कॉस्ट|ಕಾಸ್ಟ್) price",
+      "(?:my|our) cost",
+    ].join("|") +
+    ") ",
+);
+/** What the shop pays, earns or used to take is said in this text: no amount in it is sure to be the price. */
+const notSale = (toks: readonly { key: string }[]): boolean =>
+  toks.some((t, i) => OWN_MONEY.test(t.key) || BEFORE.has(t.key) || (TO_US.has(t.key) && !ASKED.has(toks[i - 1]?.key ?? "") && toks[i + 1]?.key !== "polo")) || NOT_SALE.test(` ${toks.map((t) => t.key).join(" ")} `);
+export const notSaleIn = (text: string): boolean => notSale(tokensOf(asciiDigits(text)));
 /** A price for a time, not for the thing: "per month", "నెలకి", "महीने का", "ದಿನಕ್ಕೆ". */
 const EVERY = set("per a every each ప్రతి हर प्रति ಪ್ರತಿ");
 const PERIOD = /^(?:minute|hour|day|week|month|year|నిమిషం|గంట|రోజు|వారం|నెల|మినట్|दिन|हफ्ते|हफ्ता|महीने|महीना|माह|साल|घंटे|घंटा|ದಿನ|ವಾರ|ತಿಂಗಳು|ವರ್ಷ|ಗಂಟೆ)$/;
@@ -256,6 +281,7 @@ const SAME_ITEM = set("offer now was selling special discount net final ఆఫ�
 const PIECES = "(?:(?:pieces?|pcs|bags?|boxes|packets?|పీస్\\S*|పీసులు|బస్తాలు|పెట్టెలు|पीस|नग|बोरी|बोरियां|बोरियाँ|ಪೀಸ್\\S*|ಚೀಲ|ಚೀಲಗಳು)\\s+)?";
 const COUNTS = [
   new RegExp(`(\\d[\\d,]*)\\s*${PIECES}(?:in stock|left\\b|స్టాక్|ఉన్నాయి|స్టాకు|स्टॉक|स्टाक|ಸ್ಟಾಕ್|ಇವೆ)(?!\\s*(?:में\\s*)?(?:లేదు|లేవు|नहीं|नही|ಇಲ್ಲ|no\\b|not\\b|nahi|ledu|illa))`, "i"), // ("90 स्टॉक नहीं" counts nothing)
+  /(?<=(?:ರೂಪಾಯಿ|ರೂ)[\s,.]+)(\d{1,3})\s*ಇದೆ/, // "900 ರೂಪಾಯಿ 3 ಇದೆ"
   /(?:\bhave|(?<!\b(?:no|of)\s)\bstock|స్టాక్(?:\u200c?లో)?|स्टॉक(?: में)?|ಸ್ಟಾಕ್(?:\u200c?ನಲ್ಲಿ)?)\s+(\d[\d,]*)(?![\d.])/i,
 ];
 /** The stock count (`money` = where the price stands: "in stock 850 rupees" is not a count of 850). */
@@ -491,9 +517,8 @@ export function priceIn(raw: string): Heard {
   });
 
   // other money, a price for a time or for so many: "advance 500 rupees", "100 rupees for 5 pieces", "నెలకి 500 రూపాయలు"
-  const other = toks.some((t, i) => {
+  const other = notSale(toks) || toks.some((t, i) => {
     const prev = toks[i - 1];
-    if (OWN_MONEY.test(t.key) || (/^(?:cost|కాస్ట్|कॉस्ट|ಕಾಸ್ಟ್)$/.test(t.key) && (/^(?:price|to|me|us)$/.test(toks[i + 1]?.key ?? "") || /^(?:my|our)$/.test(prev?.key ?? "")))) return true;
     if (OTHER_MONEY.test(t.key)) return !/^(?:in|book)$/.test(prev?.key ?? ""); // ("book in advance" is no money)
     if (PERIODIC.test(t.key) || (PERIOD.test(t.key) && prev !== undefined && EVERY.has(prev.key)) || (PERIOD.test(t.key) && toks[i + 1] && OF.has(toks[i + 1].key) && !isNumber(prev))) return true;
     if (!UNIT.test(t.key) || !isNumber(prev) || prev.num === 1) return false;

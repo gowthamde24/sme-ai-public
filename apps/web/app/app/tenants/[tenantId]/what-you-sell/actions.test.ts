@@ -11,15 +11,15 @@ const T = "22222222-2222-2222-2222-222222222222";
 const ITEM = "c27a36f2-ef14-5f33-b10f-3e03bade04aa";
 const FRESH = "5e110002-0000-4000-8000-0000000000f1";
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
-const m = vi.hoisted(() => ({ who: vi.fn(), saveItem: vi.fn(), getItem: vi.fn(), putQuantity: vi.fn(), fetchTenant: vi.fn(), pack: vi.fn(), put: vi.fn(), remove: vi.fn(), read: vi.fn(), readProducts: vi.fn() }));
+const m = vi.hoisted(() => ({ who: vi.fn(), saveItem: vi.fn(), getItem: vi.fn(), items: vi.fn(), putQuantity: vi.fn(), fetchTenant: vi.fn(), pack: vi.fn(), put: vi.fn(), remove: vi.fn(), read: vi.fn(), readProducts: vi.fn() }));
 vi.mock("../retailers/finder-guard", async (orig) => ({ ...(await orig<typeof import("../retailers/finder-guard")>()), who: m.who }));
 vi.mock("../catalogue/catalogue-actions", () => ({ saveItemAction: m.saveItem }));
-vi.mock("@/lib/api/catalogue", async (orig) => ({ ...(await orig<typeof import("@/lib/api/catalogue")>()), getCatalogueItem: m.getItem, putQuantity: m.putQuantity }));
+vi.mock("@/lib/api/catalogue", async (orig) => ({ ...(await orig<typeof import("@/lib/api/catalogue")>()), getCatalogueItem: m.getItem, listCatalogueItems: m.items, putQuantity: m.putQuantity }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: m.fetchTenant }));
 vi.mock("@/lib/packs/read", () => ({ readPackCached: m.pack }));
 vi.mock("@/lib/api/what-you-sell", async (orig) => ({ ...(await orig<typeof import("@/lib/api/what-you-sell")>()), putSellEntry: m.put, removeSellEntry: m.remove, readSellDrafts: m.read, readProductDrafts: m.readProducts }));
 
-import { readAction, readProductsAction, readSheetAction, removeEntryAction, saveEntryAction, understandAction } from "./actions";
+import { knownItemsAction, readAction, readProductsAction, readSheetAction, removeEntryAction, saveEntryAction, understandAction } from "./actions";
 
 const products = { ...EMPTY.products, name: "Red silk", price: "9,000", colours: ["red" as const], stock: "few_left" as const, count: "2" };
 beforeEach(() => {
@@ -283,3 +283,24 @@ describe("the products reading of a photo or a PDF (C1, 26 Nov 2026)", () => {
   });
 });
 
+
+describe("which names the catalogue has already", () => {
+  const item = (name: string) => ({ name, price_paise: 70_000 });
+  it("looks through all of it, the ones without a photo too, and without regard to case", async () => {
+    vi.stubEnv("JOBS", "1");
+    m.items.mockResolvedValueOnce({ items: [item("Silk saree")], next_cursor: "2" }).mockResolvedValueOnce({ items: [item("COTTON Saree")], next_cursor: null });
+    expect(await knownItemsAction(T, ["Cotton saree", "Saree"])).toEqual({ ok: true, data: [{ name: "COTTON Saree", pricePaise: 70_000 }] });
+    expect(m.items.mock.calls[0][2]).toMatchObject({ includeInactive: true, limit: 50 });
+  });
+  it("one that cannot be read to its end is a refusal, never 'nothing there'", async () => {
+    vi.stubEnv("JOBS", "1");
+    m.items.mockRejectedValueOnce(new ApiRequestError(503, "unavailable", "x"));
+    expect(await knownItemsAction(T, ["Saree"])).toMatchObject({ ok: false });
+    m.items.mockReset();
+    m.items.mockResolvedValue({ items: [item("Silk saree")], next_cursor: "more" });
+    expect(await knownItemsAction(T, ["Saree"])).toMatchObject({ ok: false });
+    m.items.mockReset();
+    expect(await knownItemsAction(T, [])).toMatchObject({ ok: false });
+    expect(m.items).not.toHaveBeenCalled();
+  });
+});

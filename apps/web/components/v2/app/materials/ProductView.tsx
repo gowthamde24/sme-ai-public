@@ -11,6 +11,7 @@ import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { badge, card, okLine, primary } from "../visits/styles";
 import { badgesOf, missingFor, perUnit, quotable, unitWord } from "./mat-logic";
+import { inactiveWord } from "../catalogue/catalogue-logic";
 
 const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text", out_of_stock: "bg-amber-bg text-amber-text" } as const;
 
@@ -72,7 +73,7 @@ export function ProductView({ base, item, role, words, fields, custom, saved }: 
             <p className="flex flex-wrap gap-1.5">
               {badgesOf(item).map((b) => (
                 <span key={b} data-badge={b} className={`${badge} ${BADGE_TONE[b]}`}>
-                  {say(words, b === "inactive" ? "catalogue.badge.inactive" : `catalogue.stock.${b}`)}
+                  {say(words, b === "inactive" ? inactiveWord(item) : `catalogue.stock.${b}`)}
                 </span>
               ))}
             </p>

@@ -201,6 +201,27 @@ describe("add and change", () => {
     await waitFor(() => expect(a.save).toHaveBeenCalledTimes(2));
     expect(vi.mocked(a.save).mock.calls[1][2]).toMatchObject({ unit: "tonne" });
   });
+  it("one of several drafts is changed and saved: the others stay on the card, with their notes", async () => {
+    const draft = (name: string) => ({ name, moq: 1, unit: "bag", rates: [{ from_qty: 1, rate_paise: 38_000 }], good_until: null });
+    const data = parseSellReading({ style: "pricelist", drafts: [draft("Cement"), draft("Wire"), draft("Mesh")], unclear: false, notes: [{ code: "unit_missing", row: 4 }] }, "pricelist");
+    const a = actions({ read: vi.fn(async () => ({ ok: true as const, data })) });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, file_id: "5e110009-0000-4000-8000-0000000000f1" }) })));
+    section("pricelist", { actions: a, live: true });
+    fireEvent.click(screen.getByText("Import a sheet"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(dialog.querySelector('[data-part="pick-file"]') as HTMLInputElement, { target: { files: [new File(["Item,Rate,Unit"], "rates.csv", { type: "text/csv" })] } });
+    await waitFor(() => expect(dialog.querySelector('[data-part="understood"]')).not.toBeNull());
+    const note = "Row 4: I did not find a unit";
+    expect(dialog.textContent).toContain(note);
+    fireEvent.click(within(dialog).getAllByRole("button", { name: /^Change/ })[0]);
+    fireEvent.submit(dialog.querySelector('[data-part="form"]') as HTMLFormElement);
+    await waitFor(() => expect(a.save).toHaveBeenCalledTimes(1));
+    const card = await waitFor(() => { const c = dialog.querySelector('[data-part="understood"]'); expect(c).not.toBeNull(); return c as HTMLElement; });
+    expect(card.textContent).not.toContain("Cement");
+    expect(card.textContent).toContain("Wire");
+    expect(card.textContent).toContain("Mesh");
+    expect(card.textContent).toContain(note);
+  });
   it("a sheet read into drafts: a word we do not know is named, one choice answers for all rows with the same word and stays there to be corrected, and only rows with a unit are saved", async () => {
     const draft = (name: string, over: object) => ({ name, moq: 1, rates: [{ from_qty: 1, rate_paise: 38_000 }], good_until: null, ...over });
     const data = parseSellReading({ style: "pricelist", drafts: [draft("Cement", { unit: "bag" }), draft("Wire", { unit_said: "roll" }), draft("Mesh", { unit_said: "Roll" }), draft("Sand", {}), draft("Gravel", {})], unclear: false, notes: [{ code: "unit_missing", row: 2, said: true }, { code: "unit_missing", row: 4 }] }, "pricelist");
@@ -1161,6 +1182,42 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       expect(end).toHaveTextContent("I left out: Gadwal saree 4500 to 5000 rupees");
       fireEvent.click(within(end).getByRole("button"));
       expect(dialog.querySelector("#sell-say")).toHaveValue("Gadwal saree 4500 to 5000 rupees");
+    });
+    it("a long catalogue: the names are looked up in all of it, not only in what is on the page; one that cannot be read adds nothing", async () => {
+      const knownItems = vi.fn(async () => ({ ok: true as const, data: [{ name: "COTTON saree", pricePaise: 70_000 as number | null }] }));
+      const { a, dialog } = await talk("Cotton saree 800 rupees. Silk saree 900 rupees", { actions: actions({ knownItems }) });
+      expect(await within(dialog).findByText("Already in your list. It is not added again.")).toBeInTheDocument();
+      expect(knownItems).toHaveBeenCalledWith(["Cotton saree", "Silk saree"]);
+      // a name typed into a row is looked up before anything is saved
+      knownItems.mockResolvedValueOnce({ ok: true as const, data: [{ name: "Dhoti", pricePaise: null }] });
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Yes/ }));
+      fireEvent.change(within(dialog).getByDisplayValue("Silk saree"), { target: { value: "Dhoti" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Add 1 / }));
+      expect(await within(dialog).findByText("Dhoti: Already in your list. It is not added again.")).toBeInTheDocument();
+      expect(a.save).not.toHaveBeenCalled();
+      cleanup();
+      const one = await talk("Cotton saree 800 rupees, red", { actions: actions({ knownItems }) });
+      expect(await within(one.dialog).findByText("Already in your list. It is not added again.")).toBeInTheDocument();
+      cleanup();
+      for (const words_ of ["Cotton saree 800 rupees. Silk saree 900 rupees", "Cotton saree 800 rupees, red"]) {
+        const down = await talk(words_, { actions: actions({ knownItems: vi.fn(async () => ({ ok: false as const, kind: "invalid" as const, error: "We could not read your list." })) }) });
+        expect(await within(down.dialog).findByText("We could not read your list.")).toBeInTheDocument();
+        expect(down.dialog.querySelector("#sell-say")).toHaveValue(words_);
+        cleanup();
+      }
+    });
+    it("ONE saree whose name is changed in the form to one that is there: said first, saved only when Save is pressed again", async () => {
+      const knownItems = vi.fn(async (names: string[]) => ({ ok: true as const, data: names.includes("Dhoti") ? [{ name: "Dhoti", pricePaise: null }] : [] }));
+      const { a, dialog } = await talk("Cotton saree 800 rupees, red", { actions: actions({ knownItems }) });
+      fireEvent.click(await within(dialog).findByRole("button", { name: "Yes" }));
+      fireEvent.click(dialog.querySelector('[data-action="change"]') as HTMLElement);
+      fireEvent.change(within(dialog).getByDisplayValue("Cotton saree"), { target: { value: "Dhoti" } });
+      const save = () => fireEvent.submit(dialog.querySelector('[data-part="form"]') as HTMLFormElement);
+      save();
+      expect((await within(dialog).findAllByText("You already have one with this name. Saving adds a second one.")).length).toBeGreaterThan(0);
+      expect(a.save).not.toHaveBeenCalled();
+      save();
+      await waitFor(() => expect(a.save).toHaveBeenCalledTimes(1));
     });
     it("the name is changed to one that is there: said at once", async () => {
       const { dialog } = await talk("Blue saree 800 rupees. Silk saree 900 rupees", { entries: [first] });
