@@ -240,25 +240,28 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
             summary={t("perf.d.title")}
             tips={labels.map((l, i) => ({ title: i === labels.length - 1 ? `${l.full} · ${sofar}` : l.full, enquiries: t("perf.d.tip", { n: perDay.asked[i] }), visits: t("rv6.tip.vis", { n: perDay.visits[i] }) }))}
           />
-          <table className="sr-only">
-            <caption>{t("perf.d.title")}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("rv6.chart.day")}</th>
-                <th scope="col">{t("perf.q.asked")}</th>
-                <th scope="col">{t("rv6.kpi.visits")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {period.days.map((d, i) => (
-                <tr key={d}>
-                  <th scope="row">{labels[i].full}</th>
-                  <td>{perDay.asked[i]}</td>
-                  <td>{perDay.visits[i]}</td>
+          {/* sr-only on a <table> itself is ignored by the browser (a table keeps its height): it made the page 829 px longer (owner, 24 Dec 2026); the wrapper is what hides it */}
+          <div className="sr-only">
+            <table>
+              <caption>{t("perf.d.title")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("rv6.chart.day")}</th>
+                  <th scope="col">{t("perf.q.asked")}</th>
+                  <th scope="col">{t("rv6.kpi.visits")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {period.days.map((d, i) => (
+                  <tr key={d}>
+                    <th scope="row">{labels[i].full}</th>
+                    <td>{perDay.asked[i]}</td>
+                    <td>{perDay.visits[i]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       ) : null}
       {from.length > 0 || costs.length > 0 || noCost ? (

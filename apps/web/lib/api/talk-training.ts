@@ -1,4 +1,4 @@
-import type { CallLang } from "@/lib/assistant/types";
+import { CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { fromApi, toApi, type TalkTraining, type TalkTrainingState } from "@/lib/talk-training/types";
 
 import { ApiContractError, apiRequest } from "./client";
@@ -26,7 +26,10 @@ export function parseTalkTraining(json: unknown): TalkTrainingState {
   // (a rule that says the assistant ALWAYS announces itself as an AI is left out: it is true only when asked, and the greeting follows "Say 'AI assistant' when greeting"; docs/contracts/greeting-disclosure.md)
   const rules = json.rules.filter((r): r is string => typeof r === "string" && r.trim() !== "" && r.length <= 400 && !/always (says|tells|states)[^.]*\b(AI|robot|bot)\b/i.test(r)).slice(0, 20);
   if (!training || !defaults) throw new ApiContractError("Unexpected talk-training document.");
-  return { training, defaults, saved: json.saved, rules, updatedAt: typeof json.updated_at === "string" ? json.updated_at : null };
+  // where a real call starts (C1, 24 Dec 2026): only a word this app knows is kept; never the reason the training is lost
+  const line = json.line_language;
+  const lineLanguage = line === undefined ? undefined : typeof line === "string" && (CALL_LANGS as readonly string[]).includes(line) ? (line as CallLang) : null;
+  return { training, defaults, saved: json.saved, rules, updatedAt: typeof json.updated_at === "string" ? json.updated_at : null, ...(lineLanguage !== undefined ? { lineLanguage } : {}) };
 }
 
 export const getTalkTraining = async (token: string, tenantId: string): Promise<TalkTrainingState> => parseTalkTraining(await apiRequest(base(tenantId), token));

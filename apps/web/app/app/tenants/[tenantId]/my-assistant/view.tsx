@@ -17,7 +17,8 @@ import { getLang } from "@/i18n/get-lang";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { getProfile } from "@/lib/api/profile";
-import { businessLanguage } from "@/lib/assistant/business-language";
+import { businessLanguage, practiceStartLanguage } from "@/lib/assistant/business-language";
+import { getTalkTraining } from "@/lib/api/talk-training";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
@@ -75,6 +76,8 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
   const language = uiCall(lang);
   // the live Practice conversation starts in the business's own language (Telugu when it is ticked), not the app's: the voice follows it
   const businessLang = businessLanguage((await getProfile(user.accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)))?.languages ?? []);
+  // ...and first of all in the language the phone line answers in, like a real call (owner, 24 Dec 2026; C1's line_language); an older API or no phone side = the business's language as before
+  const lineLang = talkTrainingScreens() ? await getTalkTraining(user.accessToken, tenantId).then((s) => s.lineLanguage ?? null, () => null) : null;
   const teach = teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const body =
     tab === "knowledge" ? (
@@ -107,7 +110,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
             langName={CALL_LANG_NAMES[language]}
             practice={talkTrainingScreens() ? practiceCallAction.bind(null, tenantId) : null}
             teach={teach}
-            voiceLanguage={businessLang}
+            voiceLanguage={practiceStartLanguage(lineLang, businessLang)}
             employees={await practiceEmployees(user.accessToken, tenantId)}
             testCallHref={testCallHref}
           />
