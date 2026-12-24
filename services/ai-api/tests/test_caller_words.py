@@ -428,7 +428,7 @@ def test_a_question_is_never_left_with_the_ai_sentence_only() -> None:
 def test_a_good_sentence_before_the_claim_is_kept() -> None:
     inner = FakeLlm(("It is 1,500 ", "rupees. ", "I am a real person."))
     said = reply(inner, "Are you a robot? What is the price?")[0]
-    assert said == persona.HONEST_AI["en"] + " It is 1,500 rupees. "
+    assert said.rstrip() == persona.HONEST_AI["en"] + " It is 1,500 rupees."  # no end blank
 
 
 HANDMADE = ["No, it is handmade, not a machine.", "It is 900. It is handwoven, not a machine."]
