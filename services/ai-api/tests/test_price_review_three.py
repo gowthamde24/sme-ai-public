@@ -134,8 +134,9 @@ def built(monkeypatch: pytest.MonkeyPatch, outbound: Any, raw: Any) -> dict[str,
 
     real = inbound_routes.phone_parts
     monkeypatch.setattr(inbound_routes, "phone_parts", parts)
-    inputs = SimpleNamespace(slots=[], pack_raw=raw, employee=None, training=None, monitored=False, assistant=None, corrections=[], stored=None)
-    inbound_routes.build_call_parts(SimpleNamespace(llm_choice="haiku", first_token_s=1.0, recording_notice=False), None, "Shop", "en", inputs, outbound)
+    inputs: Any = SimpleNamespace(slots=[], pack_raw=raw, employee=None, training=None, monitored=False, assistant=None, corrections=[], stored=None)
+    service: Any = SimpleNamespace(llm_choice="haiku", first_token_s=1.0, recording_notice=False)
+    inbound_routes.build_call_parts(service, None, "Shop", "en", inputs, outbound)
     return kept
 
 
