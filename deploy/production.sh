@@ -198,9 +198,9 @@ if $do_worker; then
     [ "${PROD_WORKER_TOKEN_EXPIRY:-0}" != 1 ] || W_ENV="$W_ENV,TOKEN_EXPIRY_CHECK=true"
     [ "${PROD_WORKER_TEMPLATE_SYNC:-0}" != 1 ] || W_ENV="$W_ENV,TEMPLATE_SYNC=true"
   fi
-  # VoiceLink (owner, 24 Nov 2026: the only telephony provider): the worker reads its wallet once a day (a "Needs you" item below the limit). Off unless PROD_VOICELINK=1 (the login secrets exist); PROD_VOICELINK_MIN_INR sets the limit (default 500).
+  # VoiceLink (owner, 24 Nov 2026: the only telephony provider): the worker reads its wallet once a day (a "Needs you" item below the limit). Off unless PROD_VOICELINK=1 (the login secrets exist); PROD_VOICELINK_MIN_INR sets the limit (default 1000 since EXTRA-LINES-ON: a shop's extra line is refused below Rs 1,000 in the wallet, so the team hears first).
   if [ "$slice" != waitlist ] && [ "${PROD_VOICELINK:-0}" = 1 ]; then
-    W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-500}"
+    W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-1000}"
     W_SECRETS="$W_SECRETS,VOICELINK_USERNAME=sme-voicelink-username:latest,VOICELINK_PASSWORD=sme-voicelink-password:latest"
   fi
   # Numbers finish by themselves (18 Dec 2026; reports/number-routing-auto-spec-18dec.md): OFF unless set, one reviewed release per switch, each deployed with ALLOW_FLAG_CHANGE naming exactly the new names (and the same lines then go into deploy/settings/production/worker.env).
