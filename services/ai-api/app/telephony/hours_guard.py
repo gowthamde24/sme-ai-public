@@ -20,6 +20,7 @@ from typing import Any
 
 from app.telephony import clock_words
 from app.telephony.clock_words import Time, nfc
+from app.telephony.heard_script import own_letters
 from app.telephony.shop_hours import (
     _DAYS,
     _DODGE,
@@ -76,6 +77,13 @@ _ALSO = _rx(r"\balso\b|\btoo\b|\bas well\b", "కూడా", f"{_B}भी{_E}", 
 _NOT = _rx(r"\bnot\b|n['’]t\b|\bnever\b|\bcannot\b", "కాదు|ఉండదు|ఉండం|ఉండరు|తెరవ(?:ం|రు|ము|దు)|కుదరదు|వద్దు|రాకండి", f"{_B}(?:नहीं|मत){_E}", "ಇಲ್ಲ|ರಲ್ಲ|ಯಲ್ಲ|ಬೇಡ")
 _QUOTED = _rx(r"\byou said\b|\byou asked\b|\byou told\b|\bif you\b.*\bknow\b|\bwant to know\b", "అన్నారు|అడిగారు", "आपने कहा|आपने पूछा", "ಅಂದ್ರಿ|ಹೇಳಿದ್ರಿ|ಕೇಳಿದ್ರಿ")
 _BY = re.compile(r"\b(?:by|before)\s*$", re.IGNORECASE)
+# "closed at the time you asked for", without saying which: judged by the hour the caller named
+_THAT_TIME = _rx(r"\b(?:at|by|during|around) (?:that|this|the|your) (?:time|hour)\b|\b(?:time|hour) (?:that )?you(?:'ve| have)? (?:asked|mentioned|said|want|named)|\bthat (?:time|hour|late|early)\b|\bby then\b|\bthen\W*$",
+                 "(?:ఆ|అడిగిన|చెప్పిన|అన్న|కోరిన|అనుకున్న)\\s*(?:సమయ|టైమ|టైం|గంట|వేళ)|ఈ (?:సమయ|టైమ|టైం)|అప్పుడు|అప్పటికి", f"उस (?:समय|वक्त|वक़्त|टाइम)|(?:पूछ|बता|कह){_L}*(?:\\s+(?:हुए|गए|गया|है|था))?\\s+(?:समय|वक्त|टाइम)|{_B}तब{_E}(?! तक)",
+                 f"(?:ಆ|ಕೇಳಿದ|ಹೇಳಿದ|ಅಂದ)\\s*(?:ಸಮಯ|ಟೈಮ|ಹೊತ್ತ|ಗಂಟೆ)|{_B}(?:ಆಗ|ಅವಾಗ){_E}")
+_NOT_THERE = _rx("ఉండదు|ఉండం", "नहीं (?:रहती|रहेगी|खुल)", "ಇರಲ್ಲ|ಇರೋದಿಲ್ಲ|ಇರುವುದಿಲ್ಲ|ತೆರೆದಿರ")
+_IF_SHUT = _rx(r"\b(?:if|when|before|after|once|unless)\b", "ఉంటే|ఉన్నప్పుడు|అయితే|ముందు", f"{_B}(?:अगर|यदि|जब){_E}|से पहले", "ಇದ್ದರೆ|ಇದ್ರೆ|ಇದ್ದಾಗ|ಮೊದಲು|ಮುಂಚೆ")
+_A_NUMBER = re.compile(r"(?<![\d.,:])(?:1[0-2]|0?[1-9])(?![\d.,:]*\d)")
 
 # another subject of the clause: its times are not the shop's
 _CALLS = _rx(r"\bcall|\bphone|\bring\b|whats\s?app|\bmessage|\btext you", "కాల్|ఫోన్|వాట్సాప్|మెసేజ్", "कॉल|फोन|फ़ोन|व्हाट्सएप|मैसेज", "ಕಾಲ್|ಫೋನ್|ವಾಟ್ಸಾಪ್|ಮೆಸೇಜ್")
@@ -246,6 +254,7 @@ class Asked:
     after: bool = False
     vague: bool = False                 # "around 9": no yes and no no
     festival: bool = False              # a festival whose date is not known
+    unread: bool = False                # a number that may be an hour stands there, and no time could be read
 
     @property
     def named(self) -> bool:
@@ -360,9 +369,17 @@ def _known(word: str) -> bool:
     return bool(_HOURS_WORDS.match(word) or _FILLER.match(word) or _DAY.fullmatch(word) or gendered_words(word))
 
 
+_HOURS_IN_WORDS = {nfc(w): n for w, n in (clock_words._TE_H | clock_words._KN_H | clock_words._HI_H).items()}
+
+
+def _heard(text: str) -> str:
+    """NFC, with a question about the hours in its own letters ("శాం 6 బజే దుకాన్": शाम 6 बजे दुकान)."""
+    return own_letters(nfc(text), _HOURS_IN_WORDS, _known)
+
+
 def asked(text: str, now: datetime) -> Asked:
     today = now.astimezone(IST).date()
-    said = nfc(text)
+    said = _heard(text)
     clauses = [c for s in _sentences(said) for c in _clauses(s)]
     about = [c for c in clauses if _shop_sense(c, today)] or ([said] if len(clauses) > 1 and _shop_sense(said, today) else [])
     out = Asked(about=bool(about), other=bool(_OTHERS.search(said)) and not about, now=bool(_NOW.search(said)))
@@ -390,6 +407,7 @@ def asked(text: str, now: datetime) -> Asked:
     out.parts = () if out.times else tuple((a, b) for a, b, rx in _PARTS_OF_DAY if rx.search(plain))
     out.before, out.after, out.vague = bool(out.times and _BEFORE.search(plain)), bool(out.times and _AFTER.search(plain)), next_week or bool(_AROUND.search(plain))
     out.festival = _moving(source, today) and not out.days
+    out.unread = not (out.times or out.parts or out.ahead) and bool(_A_NUMBER.search(clock_words.plain(_no_dates(said, today))))
     if not about:
         return out
     how = bool(_HOW_ASKED.search(mine))
@@ -410,10 +428,11 @@ def follows(q: Asked, before: Asked, text: str, last: str, now: datetime) -> Ask
     """A question split over two turns: "Are you open" + "on Sunday?", "open tomorrow?" + "And Sunday?". Not the answer to a question of ours ("which day will you come?" "On Sunday")."""
     if q.about or not (before.about or before.clear) or q.other or q.visit or not (q.days or q.many or q.times or q.parts or q.ahead or q.festival or q.now):
         return q
-    leads = bool(_AND_WHAT.search(nfc(text)))
+    text = _heard(text)
+    leads = bool(_AND_WHAT.search(text))
     if not leads and "?" in last:
         return q
-    known = all(_known(w) or _rx("^(?:about|same|then|also|too|కూడా|భీ|भी|ಕೂಡ|ಸಹ|అయితే|तो)$").match(w) for w in _words(nfc(text), now.astimezone(IST).date()))
+    known = all(_known(w) or _rx("^(?:about|same|then|also|too|కూడా|భీ|भी|ಕೂಡ|ಸಹ|అయితే|तो)$").match(w) for w in _words(text, now.astimezone(IST).date()))
     return replace(q, about=True, hours=True, yes_no=before.yes_no or not before.clear, shut=before.shut, holiday=before.holiday, clear=known)
 
 
@@ -607,19 +626,26 @@ def _note_times(line: str, today: date) -> list[Time]:
     return out
 
 
-def _more_than_the_hours(lines: Sequence[str], today: date, spans: Sequence[tuple[int, int]]) -> tuple[bool, frozenset[int]]:
-    """Do the notes hold any clock time or span that is not simply the saved hours, or a break without its time? And the times of the shop itself that lie inside the saved hours. A festival, a date or a special day is not meant."""
+def _more_than_the_hours(lines: Sequence[str], today: date, spans: Sequence[tuple[int, int]]) -> tuple[bool, frozenset[int], tuple[tuple[int, int], ...] | None]:
+    """Do the notes hold any clock time or span that is not simply the saved hours, or a break without its time? And the times of the shop itself that lie inside the saved hours. A festival, a date or a special day is not meant.
+    Last: the breaks from and to, on the twelve-hour clock; None when one of them could not be read whole."""
     ends = {m for s in spans for m in s}
     extra, within = False, set[int]()
+    breaks: list[tuple[int, int]] | None = []
     for line, following in zip(lines, [*lines[1:], ""], strict=False):
         if (_SPECIAL.search(line) or clock_words.dates(line, today)) and not _LUNCH.search(line):
             continue
         times = [t for t in _note_times(line, today) if not ends & set(t.on_the_day())]
         near = f"{line} {following}" if len(line.split()) <= 3 else line   # "Lunch break." and then "Half an hour."
-        extra = extra or bool(times) or bool(_BREAK.search(line) and _A_WHILE.search(near)) or bool((_BREAK.search(line) or _SHUT.search(line) or _A_WHILE.search(line)) and _MIDDAY.search(near))
+        more = bool(times) or bool(_BREAK.search(line) and _A_WHILE.search(near)) or bool((_BREAK.search(line) or _SHUT.search(line) or _A_WHILE.search(line)) and _MIDDAY.search(near))
+        extra = extra or more
+        if more or _BREAK.search(line):
+            pair = len(times) == 2 and times[1].role == "to"
+            alone = len(times) == 1 and times[0].role == "from" and bool(_BREAK.search(line))   # "lunch from 1", "లంచ్ ఒకటి నుంచి రెండు": three hours at the most
+            breaks = [*breaks, (times[0].minute, times[1].minute if pair else (times[0].minute + 180) % 720)] if breaks is not None and (pair or alone) else None
         if not _OTHERS.search(line):
             within |= {t.minute for t in times if any(a < m < b for m in t.on_the_day() for a, b in spans)}
-    return extra, frozenset(within)
+    return extra, frozenset(within), tuple(breaks) if breaks is not None else None
 
 
 @dataclass
@@ -635,19 +661,20 @@ class _Notes:
     clocked: bool = False                     # a time stands beside a word of opening or closing ("Closed every afternoon from 1 to 4."): the code cannot know the day better than the notes, the model answers from them
     extra: bool = False                       # they hold a clock time that is not simply the saved hours, or a break: the code knows nothing sure about today, now or an hour
     within: frozenset[int] = frozenset()      # ... those times that lie inside the saved hours, on the twelve-hour clock: a break. (Times outside are old hours, and the saved ones win.)
+    breaks: tuple[tuple[int, int], ...] | None = ()   # the breaks from and to, None when one could not be read whole
 
     @classmethod
     def of(cls, lines: Sequence[str], today: date, spans: Sequence[tuple[int, int] | None] = ()) -> _Notes:
         open_spans = [s for s in spans if s is not None]
         beside = [t for line in lines if _CLAIM.search(line) and not (_SPECIAL.search(line) and not _LUNCH.search(line)) for t in _parted(_no_dates(line, today))]
         beside = [t for t in beside if not any(m in s for m in t.on_the_day() for s in open_spans)]   # the saved hours once more say nothing new
-        extra, within = _more_than_the_hours(lines, today, open_spans)
+        extra, within, breaks = _more_than_the_hours(lines, today, open_spans)
         within |= {t.minute for t in beside if any(a < m < b for m in t.on_the_day() for a, b in open_spans)}
         special = [line for line in lines if _SPECIAL.search(line) or clock_words.dates(line, today)]
         times = {line: clock_words.read(_no_dates(line, today)) for line in special}
         return cls(frozenset(t.minute for ts in times.values() for t in ts), tuple((a.minute, b.minute) for line, ts in times.items() if _LUNCH.search(line) for a, b in zip(ts, ts[1:], strict=False) if b.role == "to"),
                    frozenset(d for line in special if _OPEN.search(line) and not _SHUT.search(line) for d in _days_named(line)), frozenset(d for line in special if _SHUT.search(line) for d in _days_named(line)),
-                   frozenset(d for line in special for _, _, d in clock_words.dates(line, today)), frozenset(i for line in special for i, rx in enumerate(_LABELS) if rx.search(line)), bool(beside), extra, within)
+                   frozenset(d for line in special for _, _, d in clock_words.dates(line, today)), frozenset(i for line in special for i, rx in enumerate(_LABELS) if rx.search(line)), bool(beside), extra, within, breaks)
 
     def speaks_of(self, text: str) -> bool:
         """The same special word stands in the notes ("Diwali" for Diwali; "festivals" there covers every one)."""
@@ -718,7 +745,7 @@ class Guard:
         self._topic_other = bool(_OTHERS.search(self._last))
         now = self._clock()
         self._asked, self._reply, self._listening = follows(asked(text, now), self._asked, text, self._last, now), _Reply(), True
-        self._said = nfc(text)
+        self._said = _heard(text)
         self._last = ""
 
     # ---- A
@@ -938,11 +965,12 @@ class Guard:
     def _judge(self, whole: str) -> str:
         """"wrong" when the clause may not be said, else ""."""
         whole = _NO_HOLIDAY.sub("open", whole)
-        if _OTHERS.search(whole) or _OTHER_CITY.search(whole) or _QUOTED.search(whole) or self._labelled(whole):
+        if _OTHERS.search(whole) or _OTHER_CITY.search(whole) or _QUOTED.search(whole) and not (_THAT_TIME.search(whole) and _SHUT.search(whole)) or self._labelled(whole):
             return ""
         times = self._times(whole)
         claim, visit, negated = bool(_CLAIM.search(whole)), bool(_COMES.search(whole)), bool(_NOT.search(whole))
-        if not claim and _comes_itself(whole) or self._told_of_the_break(whole) or self._as_noted(whole, times):
+        far = _SHUT.search(whole) and (_THAT_TIME.search(whole) or times and {t.minute for t in times} == {t.minute for t in self._asked.times}) and not self._may_be_the_break()   # "closed at that time", said of six o'clock, is no lunch break
+        if not claim and _comes_itself(whole) or not far and (self._told_of_the_break(whole) or self._as_noted(whole, times)):
             return ""
         if claim and "?" not in whole and self._unknown_festival(whole):
             return "festival"
@@ -960,6 +988,8 @@ class Guard:
         if not negated and "?" not in whole and self._wrong_words(whole, claim, visit, times):
             return "wrong"
         if _ALL_HOURS.search(whole) and (claim or visit or _SHOP.search(whole) or self._asked.hours) and (not negated or "never close" in whole.casefold()) and (0, 1440) not in self._hours.spans:
+            return "wrong"
+        if negated and "?" not in whole and not _SHUT.search(whole) and not _CLOSES.search(whole) and self._not_open_then(whole, times):
             return "wrong"
         if negated or (claim and not visit and "?" in whole):
             return ""
@@ -1110,6 +1140,7 @@ class Guard:
 
     def _wrong_closing(self, whole: str, times: list[Time]) -> bool:
         """"we close at 9", "closed by 9", "closed on Saturday"."""
+        times = [self._as_asked(t) for t in times]
         if times:
             for t in times:
                 ends = bool(_CLOSES.search(whole)) or bool(_BY.search(whole[: t.start])) or t.role == "from"
@@ -1127,6 +1158,8 @@ class Guard:
             return self._hours.is_open(local)
         if _EXCEPT.search(whole) or _OTHER_DAYS.search(whole) or not _SHUT.search(whole):
             return False
+        if (wrong := self._wrong_shut_then(whole)) is not None:
+            return wrong
         days = _days_named(whole)
         if clock_words.dates(whole, local.date()) or _IS_TODAY.search(whole) or _IS_TOMORROW.search(whole) or _IS_DAY_AFTER.search(whole):
             for day in _dates_in(whole, local.date()):
@@ -1136,6 +1169,50 @@ class Guard:
             return False
         dated = set() if _rx(r"weekly off|\b(?:is|are) (?:an? )?off\b|\bdays\b").search(whole) else {date.fromisoformat(d).weekday() for d in self._hours.closed_dates}   # "closed on Friday" may mean the closed date that is a Friday
         return any(self._hours.spans[d] is not None and d not in dated and d not in self._notes.shut_days for d in days)
+
+    def _as_asked(self, t: Time) -> Time:
+        """"Closed at 6", after "are you open at 6 in the evening?", is that six."""
+        same = {a.half for a in self._asked.times if a.minute == t.minute and a.half} if not t.half else set()
+        return replace(t, half=same.pop()) if len(same) == 1 else t
+
+    def _may_be_the_break(self) -> bool:
+        """Do the notes hold a break in which the hour they asked about may lie (half an hour more on both sides)? Yes when the break or the hour could not be read."""
+        notes, q = self._notes, self._asked
+        if not (notes.extra or notes.within):
+            return False
+        return notes.breaks is None or not q.times or any((t.minute - a + 30) % 720 <= (b - a) % 720 + 60 for t in q.times for a, b in notes.breaks)
+
+    def _wrong_shut_then(self, whole: str) -> bool | None:
+        """"The shop is closed at the time you asked for", "we are closed", "today it will be closed" to who asked about six o'clock: judged by the hour and the day the caller named, and never let through on an open day when
+        their hour could not be read. None: the clause is about its own day, or nobody asked."""
+        q, now = replace(self._asked, shut=False, holiday=False, vague=False), self._clock()
+        today, that = self._today(), bool(_THAT_TIME.search(whole))
+        own = set(_dates_in(whole, today))
+        if q.festival or q.many or len(q.days) > 1 or _IF_SHUT.search(whole) or _FESTIVAL.search(whole) or _EVERY_DAY.search(whole) or own and own != (set(q.days) or {today}):
+            return None
+        day = q.day or today
+        span, hour = self._hours.span_on(day), bool(q.times or q.parts or q.ahead)
+        if span is None or day.weekday() in self._notes.shut_days:
+            return False
+        if own and not that and not _over(self._hours, day, now):
+            return None   # "closed today", before closing: wrong whatever the hour
+        if (that or hour or q.unread) and self._may_be_the_break():
+            return None
+        if hour:
+            return truth(q, self._hours, now) is not False
+        if that or q.unread and (q.about or q.shop or own):   # an hour nobody could read
+            return self._hours.is_open(now) if q.now else not (q.day is not None and _over(self._hours, day, now))
+        if own:
+            return None
+        if q.about:
+            return truth(q, self._hours, now) is True
+        return True if _SHOP.search(whole) and not q.days and self._hours.is_open(now) else None
+
+    def _not_open_then(self, whole: str, times: Sequence[Time]) -> bool:
+        """"The shop is not open at that time" (or at the very hour they asked about), when it is."""
+        q = self._asked
+        same = bool(times) and {t.minute for t in times} == {t.minute for t in q.times}
+        return bool(_STATE.search(whole) or _SHOP.search(whole) and _NOT_THERE.search(whole)) and not _OPENS.search(whole) and (same or not times and bool(_THAT_TIME.search(whole))) and self._wrong_shut_then(whole) is True
 
     def _wrong_visit_day(self, whole: str) -> bool:
         """"You can come on Sunday"."""
@@ -1193,7 +1270,7 @@ class Guard:
         if (_over(self._hours, today, now) or not self._hours.is_open(now)) and self._hours.span_on(today) is not None and (q.day == today and _over(self._hours, today, now) or not q.days and not q.many and not q.times and (
                 q.now or _NOW.search(whole) or _WE_ARE_OPEN.match(whole) or _IS_TODAY.search(whole) and _over(self._hours, today, now) or q.about and q.yes_no and not q.named)):
             return _shut_now(self._hours, now, language)
-        clause_days = _dates_in(whole, today)
+        clause_days = [] if q.times and not q.days and _over(self._hours, today, now) else _dates_in(whole, today)   # "at six?", asked at night: any day, not today
         day = self._asked.days[0] if len(self._asked.days) == 1 and not self._asked.many else clause_days[0] if len(clause_days) == 1 and not _MANY.search(whole) and not _EXCEPT.search(whole) else None
         if day is None:
             return self._hours.week(language, today)

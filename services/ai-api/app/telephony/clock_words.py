@@ -470,7 +470,7 @@ _LATE_DAY = {number(n, language): n for language in ("te", "kn") for n in range(
 # a day of the month without its month: "on the 25th", "25న", "ఐదో తారీఖు", "ಇಪ್ಪತ್ತೈದನೇ ತಾರೀಖು", "पच्चीस को"; "25కి" only above twelve (it may be an hour)
 _DAY_ONLY = re.compile(rf"{_B}(?:(?P<a>0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th){_E}{_NO_DATE_AFTER}|the\s+(?P<b>{_alt(_EN_NTH)}){_E}{_NO_DATE_AFTER}(?=\s*(?:$|[^\w\s]|(?:of|is|are|also|too|and|we|you|will|it|at|from|in|morning|evening)\b))"
                        rf"|(?P<c>{_alt(_TE_NTH)}|{_alt(_KN_NTH)})\s*{_OF_A_MONTH}{_LET}*|(?P<d>[1-9]|[12]\d|3[01])\s*(?:వ|ో|ನೇ|ನೆಯ)\s*{_OF_A_MONTH}{_LET}*|(?P<e>{_alt(_TE_ON)}){_E}|(?P<f>[1-9]|[12]\d|3[01])న{_E}"
-                       rf"|(?P<g>{_alt(_HI_DAY)}|[1-9]|[12]\d|3[01])\s+को{_E}|(?P<i>1[3-9]|2\d|3[01]|{_alt(_LATE_DAY)})\s*(?:కి|కు|ಕ್ಕೆ){_E}|(?<=\bon )(?P<j>1[3-9]|2\d|3[01])(?=\s*(?:$|[?!.,]|is\b|also\b|we\b|you\b)))", re.IGNORECASE)
+                       rf"|(?P<g>{_alt(_HI_DAY)}|[1-9]|[12]\d|3[01])\s+को{_E}|(?<!\d[:.])(?P<i>1[3-9]|2\d|3[01]|{_alt(_LATE_DAY)})\s*(?:కి|కు|ಕ್ಕೆ){_E}|(?<=\bon )(?P<j>1[3-9]|2\d|3[01])(?=\s*(?:$|[?!.,]|is\b|also\b|we\b|you\b)))", re.IGNORECASE)
 _DAYS_ONLY = {**{w: n for w, n in _EN_NTH.items()}, **_TE_NTH, **_KN_NTH, **_TE_ON, **_HI_DAY, **_LATE_DAY}
 # the holidays that have the same date every year; every other festival moves, and its date is not known here
 _FIXED = tuple((month, day, re.compile(rf"{_B}(?<!telugu )(?<!hindu )(?<!before )(?<!after )(?<!తెలుగు )(?:{nfc(words)})(?!{_LET}*\s*(?:eve|week|season|sale|offer|collection|shopping|discount|ఈవ్|ముందు|తర్వాత|ఆఫర్|కలెక్షన్|सेल|ऑफर|के बाद|से पहले|ಮೊದಲು|ಮುಂಚೆ|ನಂತರ|ಆಫರ್))(?:\s+(?:day|డే|डे|ಡೇ)(?!{_LET}))?{_LET}*", re.IGNORECASE)) for month, day, words in (
