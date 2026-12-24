@@ -17,13 +17,35 @@ _SCALES = ("ఒక", "ఒక్క", "నూరు", "నూట", "hundred", "th
 _HI_MORE = "साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उनासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे पांच पन्द्रह".split()
 _WORDS = frozenset(nfc(w).casefold() for w in [*_SCALES, *_HI_MORE, *(part for language in clock_words.LANGUAGES for n in range(1, 60) for part in clock_words.number(n, language).split()), *(h for table in (clock_words._TE_HALVES, clock_words._KN_PARTS, clock_words._TE_H, clock_words._KN_H) for h in table)])
 _FIGURES = re.compile(rf"(?:{_CURRENCY}\.?)?\d[\d,.:/-]*k?\+?|{_CURRENCY}\.?", re.IGNORECASE)
-_STEMS = re.compile(r"(?:వేల|వంద|వెయ్యి|రెండొంద|మూడొంద|నాలుగొంద|ఐదొంద|ఆరొంద|ఏడొంద|ఎనిమిదొంద|తొమ్మిదొంద|లక్ష|కోట్ల|हज|लाख|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ|thousand|hundred|lakh)\S*", re.IGNORECASE)
+_STEMS = re.compile(r"(?:వేల|వంద|వెయ్యి|రెండొంద|మూడొంద|నాలుగొంద|ఐదొంద|ఆరొంద|ఏడొంద|ఎనిమిదొంద|తొమ్మిదొంద|లక్ష|కోట్ల|हज|लाख|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ|thousand|hundred|lakh)\S*|\S*ನೂರ(?:ು|ಾ)?\S?", re.IGNORECASE)   # (ಐನೂರು, ಇನ್ನೂರು)
+_JOINED = re.compile(r"(\S+?)(?:వేల|వంద|ಸಾವಿರ|हज)\S*")   # "పదిహేనువేలు"
+
+
+LIST_MAX = 70   # a list of prices that is still going on after so many characters is cut at one of its commas: nobody waits for its end
 
 
 def is_numberish(word: str) -> bool:
     """A figure, a number word, a scale word or a word of currency."""
     bare = nfc(word).strip("()\"'“”‘’,.!?।").casefold()
-    return bool(bare) and (bare in _WORDS or bool(_FIGURES.fullmatch(bare)) or bool(_STEMS.fullmatch(bare)))
+    if bool(bare) and (bare in _WORDS or bool(_FIGURES.fullmatch(bare)) or bool(_STEMS.fullmatch(bare))) or ((m := _JOINED.fullmatch(bare)) is not None and m[1] in _WORDS):
+        return True
+    parts = re.split(r"[-\u2010-\u2013]", bare)   # "twenty-one", "seventy-five"
+    return len(parts) > 1 and all(p in _WORDS or p in ("and", "a") or bool(_STEMS.fullmatch(p)) for p in parts) and parts[0] in _WORDS
+
+
+def between_numbers(buf: str, i: int) -> bool | None:
+    """Is the comma at `i` a breath inside one amount ("twenty thousand, five hundred rupees")? A list ("300, 500 and 700 rupees") stays together as well. None: the word after it is not here yet."""
+    before = buf[:i].split()
+    if not before or not is_numberish(before[-1]):
+        return False
+    after = re.match(r"\s*(\S+)(?=\s|[,;!?।])", buf[i + 1:])
+    return None if after is None else is_numberish(after[1])
+
+
+def _comma_in_a_list(buf: str, start: int, end: int) -> int | None:
+    """After the last comma between two figures of a long list of prices: each figure is whole there."""
+    found = [m.end() for m in re.finditer(rf"\d,\s+(?=(?:{_CURRENCY}\.?\s*)?\d)", buf[:end], re.IGNORECASE) if m.start() >= start]
+    return found[-1] if found else None
 
 
 def after_currency(before: str) -> bool:
@@ -60,14 +82,17 @@ def safe_cut(buf: str, cut: int, *, longest: int, shortest: int = 12) -> int | N
         word = buf[slice(*left[i])]
         return is_numberish(word) or (i > 0 and nfc(word).casefold() in ("and", "మరియు", "और", "ಮತ್ತು") and is_numberish(buf[slice(*left[i - 1])]))
 
-    if not left or not part(len(left) - 1) or buf[left[-1][1] - 1] in ",;":
+    if not left or not part(len(left) - 1) or buf[left[-1][1] - 1] == ";" or (buf[left[-1][1] - 1] == "," and between_numbers(buf, left[-1][1] - 1) is False):
         return cut
     k = len(left) - 1
     while k and part(k - 1):
         k -= 1
     if left[k][0] >= shortest:
         return left[k][0]
+    at = _comma_in_a_list(buf, left[k][0], min(len(buf), longest)) if len(buf) >= LIST_MAX else None
     for start, _ in words[len(left):-1]:   # (the last word may still be growing)
         if not is_numberish(buf[start:].split(None, 1)[0]):
-            return start
+            return at if at is not None and start > longest else start
+    if at is not None:
+        return at
     return None if len(buf) < longest else cut

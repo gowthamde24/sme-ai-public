@@ -48,7 +48,7 @@ _DAY_WORDS: tuple[tuple[str, ...], ...] = (
 )
 _DAY = re.compile("|".join(f"(?P<d{i}>{'|'.join(words)})" for i, words in enumerate(_DAY_WORDS)), re.IGNORECASE)
 _DAY_RANGE = re.compile(r"^(?:s|ల)?\s*(?:to|till|until|through|-|–|నుంచి|నుండి|से|ದಿಂದ|ರಿಂದ)\s*$", re.IGNORECASE)
-_EVERY_DAY = _rx(r"every\s*day|all (?:the )?days|all week|seven days|7 days|24/7|daily|any day|every weekend|throughout the week", "ప్రతి\\s*రోజ|రోజూ|అన్ని రోజులు|ఏ రోజైనా|వారమంతా|డైలీ|ఏడు రోజుల", "(?<![\u0900-\u097f])हर (?:दिन|रोज)|रोज़|रोज\\b|रोजाना|सातों दिन|किसी भी दिन|डेली", "ಪ್ರತಿದಿನ|ಪ್ರತಿ ದಿನ|ದಿನಾ|ಎಲ್ಲಾ ದಿನ|ಯಾವ ದಿನ ಬೇಕಾದ|ಏಳು ದಿನ")
+_EVERY_DAY = _rx(r"every\s*day|all (?:the )?days|all week|seven days|7 days|24/7|daily|any day|every weekend|throughout the week", "ప్రతి\\s*రోజ|రోజూ|అన్ని రోజులు|ఏ రోజైనా|వారమంతా|డైలీ|ఏడు రోజుల", "(?<![\u0900-\u097f])हर (?:दिन|रोज)|रोज़|रोज\\b|रोजाना|सातों दिन|हफ्ते के सात दिन|किसी भी दिन|डेली", "ಪ್ರತಿದಿನ|ಪ್ರತಿ ದಿನ|ದಿನಾ|ಎಲ್ಲಾ ದಿನ|ಯಾವ ದಿನ ಬೇಕಾದ|ಏಳ[ುೂ] ದಿನ")
 _MANY = _rx(r"(?:mon|tues|wednes|thurs|fri|satur|sun)days\b|\bevery\b|\beach\b", "ప్రతి", "(?<![\u0900-\u097f])हर\\s", "ಪ್ರತಿ")   # "on Fridays": the day in general, not the next one
 _NEXT_WEEK = _rx(r"\bnext\b", "వచ్చే|నెక్స్ట్", "अगले|नेक्स्ट", "ಮುಂದಿನ|ನೆಕ್ಸ್ಟ್")
 _IS_TODAY = _rx(r"\btoday\b|\btonight\b|this evening|this morning|this afternoon", "ఈ\\s*రోజు|ఇవాళ|ఇవ్వాళ|ఈరోజు", f"{_B}आज{_E}", "ಇವತ್ತು|ಇಂದು")
@@ -61,17 +61,17 @@ _NOW = _rx(r"\b(?:right )?now\b|at the moment|currently", "ఇప్పుడు
 # ------------------------------------------------------------------------------------------------ what a clause says about the shop
 _OPENS = _rx(r"\bopens\b|\b(?:we|shop|store|showroom|to|will|we'll|we’ll|usually|always|only|normally|generally|doors)\s+(?:also |usually |normally |always |only )?open\b|\bopening\b|\b(?:shop|store|we|showroom|day)\s+(?:starts?|begins?)\b",
              "తెరుస్తా|తెరుచుకుం|తెరుచుకొ|తీస్తాం|తీస్తారు|(?:ఓపెన్|open)\\s*(?:చేస్తా|అవుతు|అవ్వు)", "खुलत|खुल जात|खोलत|खोल देत|खुलेग|खोलेंग|(?:ओपन|open)\\s*(?:होत|हो जात|करत)", "ತೆರೆಯು|ತೆರೀ|ತೆಗೆಯು|ತೆಗೀ|ತೆಗಿತ|ತೆಗಿಯ|(?:ಓಪನ್|open)\\s*(?:ಮಾಡ|ಆಗ)")
-_STATE = _rx(r"\bopen\b|\b(?:timings?|opening hours|business hours|working hours|shop hours|hours)\b|\b(?:we|shop|store)\s+(?:also\s+)?(?:work|run|operate)\b|\bwe(?:'re|’re| are| will be|'ll be)\s+(?:here|there|available|working)\b|round the clock",
-             "తెరిచ|తెరచి|తీసి (?:ఉంట|ఉంది)|ఓపెన|టైమింగ్|(?:షాప్|షాపు|దుకాణం|shop)\\s+(?:కూడా\\s+)?(?:ఉంటుంది|ఉంటది|ఉంది|ఉంటాం)|(?:వారం|డే|day|రేపు|ఈ రోజు|రోజూ|కూడా)\\s+(?:కూడా\\s+)?(?:మేము\\s+|మేం\\s+)?ఉంటాం|మేము?ం?\\s+ఉంటాం|పని చేస్తాం",
-             f"{_B}खुल(?:ा|ी|े){_E}|ओपन|टाइमिंग|(?:दुकान|शॉप)\\s+(?:भी\\s+)?(?:रहती|रहेगी|चालू)|(?:को|भी|हम)\\s+(?:भी\\s+)?(?:रहते हैं|रहेंगे|मिलेंगे)", "ತೆರೆದಿ|ತೆರೆದೇ|ತೆಗೆದಿರ|ತೆಗೆದಿದ|ಓಪನ|ಟೈಮಿಂಗ್|(?:ಅಂಗಡಿ|ಶಾಪ್)\\s+(?:ಇರುತ್ತ|ಇದೆ)|(?:ವಾರ|ವಾರವೂ|ವಾರನೂ|ನಾಳೆ|ಕೂಡ|ಸಹ)\\s+(?:ಕೂಡ\\s+)?(?:ನಾವು\\s+)?(?:ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ)")
+_STATE = _rx(r"\bopen\b|\b(?:timings?|opening hours|business hours|working hours|shop hours|hours)\b|\b(?:we|shop|store)\s+(?:also\s+)?(?:work|run|operate)\b|\bwe(?:'re|’re| are| will be|'ll be)\s+(?:here|there|available|working)\b|round the clock|\b(?:seven|7) days (?:a|in a|of the) week\b",
+             "వారంలో ఏడు రోజులు|తెరిచ|తెరచి|తీసి (?:ఉంట|ఉంది)|ఓపెన|టైమింగ్|(?:షాప్|షాపు|దుకాణం|shop)\\s+(?:కూడా\\s+)?(?:ఉంటుంది|ఉంటది|ఉంది|ఉంటాం)|(?:వారం|డే|day|రేపు|ఈ రోజు|రోజూ|కూడా)\\s+(?:కూడా\\s+)?(?:మేము\\s+|మేం\\s+)?ఉంటాం|మేము?ం?\\s+ఉంటాం|పని చేస్తాం",
+             f"सातों दिन|हफ्ते के सात(?:ों)? दिन|{_B}खुल(?:ा|ी|े){_E}|ओपन|टाइमिंग|(?:दुकान|शॉप)\\s+(?:भी\\s+)?(?:रहती|रहेगी|चालू)|(?:को|भी|हम)\\s+(?:भी\\s+)?(?:रहते हैं|रहेंगे|मिलेंगे)", "ವಾರದ ಏಳ[ುೂ] ದಿನ|ತೆರೆದಿ|ತೆರೆದೇ|ತೆಗೆದಿರ|ತೆಗೆದಿದ|ಓಪನ|ಟೈಮಿಂಗ್|(?:ಅಂಗಡಿ|ಶಾಪ್)\\s+(?:ಇರುತ್ತ|ಇದೆ)|(?:ವಾರ|ವಾರವೂ|ವಾರನೂ|ನಾಳೆ|ಕೂಡ|ಸಹ)\\s+(?:ಕೂಡ\\s+)?(?:ನಾವು\\s+)?(?:ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ)")
 _CLOSES = _rx(r"\bcloses\b|\b(?:we|shop|store|showroom|to|will|we'll|we’ll|usually|always|normally|generally|and|then)\s+(?:also |usually |normally |always )?(?:close|shut)\b|^\W*(?:close|shut)\b|\bclosing\b|\bshuts\b|\bclosed by\b",
               "మూస్తా|మూసేస్తా|(?:క్లోజ్|close|బంద్)\\s*(?:చేస్తా|చేసేస్తా|అవుతు|అయిపో)", "(?:बंद|क्लोज|close)\\s*(?:होत|होग|करत|कर दें|हो जात|हो जाए|कर देत)", "ಮುಚ್ಚುತ್ತ|ಮುಚ್ತ|(?:ಬಂದ್|ಕ್ಲೋಸ್|close)\\s*(?:ಮಾಡ|ಆಗ)")
 _SHUT = _rx(r"\bclosed\b|\bshut\b|\bholiday\b|\bday off\b|\bweekly off\b|\b(?:is|are|on) (?:an? )?off\b", "మూసి|మూసే|సెలవ|క్లోజ్|బంద్|హాలిడే", "बंद|छुट्टी|क्लोज", "ಮುಚ್ಚಿ|ಬಂದ್(?!ರ)|ರಜೆ|ಕ್ಲೋಸ್")
 _OPEN = _rx(_OPENS.pattern, _STATE.pattern)
 _CLAIM = _rx(_OPENS.pattern, _STATE.pattern, _CLOSES.pattern, _SHUT.pattern)
 _SHOP = _rx(r"\bshop\b|\bstore\b|\bshowroom\b|\bwe\b|\bwe['’]", "షాప్|షాపు|దుకాణం|మేము|మేం", "दुकान|शॉप|शोरूम|हम", "ಅಂಗಡಿ|ಶಾಪ್|ನಾವು")
-_ALL_HOURS = _rx(r"\b(?:24|twenty[- ]four) ?(?:hours|hrs|x ?7|/ ?7)|round the clock|day and night|all night|even at night|\bnever close|\balways open\b|\bopen always\b", "(?:24|ఇరవై నాలుగు) గంటలు|రోజంతా", "(?:24|चौबीस|२४) घंटे|दिन रात", "(?:24|ಇಪ್ಪತ್ತನಾಲ್ಕು) ಗಂಟೆ")
-_NO_HOLIDAY = _rx(r"\bno holidays?\b|\ba working day\b", "సెలవు (?:లేదు|ఉండదు|కాదు)", "छुट्टी नहीं(?: है| रहती| होती)?|काम चालू", "ರಜೆ (?:ಇಲ್ಲ|ಇರಲ್ಲ)")   # another way to say "open"
+_ALL_HOURS = _rx(r"\b(?:24|twenty[- ]four) ?(?:hours|hrs|x ?7|/ ?7)|round the clock|day and night|all night|even at night|\bnever close|\balways open\b(?! to)|\bopen always\b", f"(?:24|ఇరవై నాలుగు) గంటలు|రోజంతా|(?:ఎప్పుడూ|ఎల్లప్పుడూ)\\s+(?:{_L}+\\s+)?(?:ఓపెన|తెరిచ)", f"(?:24|चौबीस|२४) घंटे|दिन रात|हमेशा\\s+(?:{_L}+\\s+)?(?:खुल|ओपन)", f"(?:24|ಇಪ್ಪತ್ತನಾಲ್ಕು) ಗಂಟೆ|ಯಾವಾಗಲೂ\\s+(?:{_L}+\\s+)?(?:ಓಪನ|ತೆರೆ|ತೆಗೆ)")
+_NO_HOLIDAY = _rx(r"\bno holidays?\b|\b(?:a |an )?(?:(?:normal|regular|usual|full) )*working day\b", "సెలవు (?:లేదు|ఉండదు|కాదు)|పని దినం|వర్కింగ్ డే", "कामकाजी दिन|वर्किंग डे|छुट्टी नहीं(?: है| रहती| होती)?|काम चालू", "ರಜೆ (?:ಇಲ್ಲ|ಇರಲ್ಲ)|ಕೆಲಸದ ದಿನ|ವರ್ಕಿಂಗ್ ಡೇ")   # another way to say "open"
 _ALSO = _rx(r"\balso\b|\btoo\b|\bas well\b", "కూడా", f"{_B}भी{_E}", "ಕೂಡ|ಸಹ")
 _NOT = _rx(r"\bnot\b|n['’]t\b|\bnever\b|\bcannot\b", "కాదు|ఉండదు|ఉండం|ఉండరు|తెరవ(?:ం|రు|ము|దు)|కుదరదు|వద్దు|రాకండి", f"{_B}(?:नहीं|मत){_E}", "ಇಲ್ಲ|ರಲ್ಲ|ಯಲ್ಲ|ಬೇಡ")
 _QUOTED = _rx(r"\byou said\b|\byou asked\b|\byou told\b|\bif you\b.*\bknow\b|\bwant to know\b", "అన్నారు|అడిగారు", "आपने कहा|आपने पूछा", "ಅಂದ್ರಿ|ಹೇಳಿದ್ರಿ|ಕೇಳಿದ್ರಿ")
@@ -112,6 +112,23 @@ _N_DAYS = re.compile(r"\bopen\s+(?:for\s+|on\s+)?(?:only\s+)?(?P<n>one|two|three
 _COMES = _rx(r"\bvisit|\bcom(?:e|ing)\b|\bwalk in\b|\bdrop (?:in|by)\b|\bstop by\b|\breach\b|\bsee you\b|\bwelcome\b", "విజిట్|రండి|వచ్చేయ|రావచ్చ|రావడ|రావాల|రాగల|రావొచ్చ|వస్తా|వచ్చే|వస్తే|రమ్మ",
              f"विज़िट|विजिट|{_B}आ(?:इए|इये|इएगा|ना|जाइए|ने|एँ|एं|ओ|ते|ती|ऊँ|ऊंगा|ऊंगी|ऊँगा|ऊँगी|एंगे|एँगे|\\s+सकत\\S*|\\s+जाइए|\\s+जाऊँ|\\s+जाना){_E}", "ವಿಸಿಟ್|ಬನ್ನಿ|ಬನ್ರಿ|ಬಂದ್ಬಿಡಿ|ಬಂದುಬಿಡಿ|ಬರಬಹು|ಬರ್ತ|ಬರುತ್ತ|ಬರೋ|ಬರಲು|ಬರಬೇಕು|ಬಂದ್ರೆ|ಬಂದರೆ")
 _MAY_COME = _rx(r"\b(?:you can|please|do|yes,?|sure,?|you may|you could) (?:come|visit|drop)\b|^\W*(?:come|visit)\b|\bwelcome\b|\bsee you\b", "రావచ్చు|రావొచ్చు|రండి|వచ్చేయండి|వచ్చేయొచ్చు", f"{_B}(?:आइए|आइये|आइएगा|आ सकते|आ सकती|आ जाइए|आ जाइएगा|आ जाओ|चले आइए){_E}", "ಬನ್ನಿ|ಬನ್ರಿ|ಬಂದ್ಬಿಡಿ|ಬಂದುಬಿಡಿ|ಬರಬಹುದು")
+# somebody or something ELSE comes, reaches or is ready ("your parcel will reach you at 5"): told by the form of the verb, never by a list of things. Such a clause is not about the shop's hours
+_COMES_ITSELF = _rx(r"\b(?:reach(?:es)?|arrives?|arriving|comes)\b|\b(?:will|'ll|’ll|should|may|might|can)\s+(?:also\s+)?(?:come|be ready|be done|be delivered|be sent|be finished|get (?:it|them|there))\b|\b(?:is|are) (?:ready|coming|arriving)\b",
+                    "వస్తుంది|వస్తుందా|వస్తది|వస్తాయి|వస్తాడు|వచ్చేస్తుంది|వచ్చేస్తాయి|చేరుతు|చేరుకుం|అందుతు|రెడీ|తయార", f"{_B}(?:आ\\s*जाए?ग[ाी]|आ\\s*जाती|आएग[ाी]|आयेग[ाी]|आएँ?गी|आता है|आती है|आ रह[ाी] है){_E}|पहुँच|पहुंच|मिल जाए|तैयार", "ಬರುತ್ತ(?!ೀ|ೇ|ಾರ)|ಬರತ್ತ|ಬರ್ತದೆ|ಬರ್ತವೆ|ಬರ್ತಾನೆ|ಬರ್ತಾಳೆ|ತಲುಪ|ಸಿಗುತ್ತ|ರೆಡಿ|ತಯಾರ")
+_THEY_COME = _rx("వస్తారు|వచ్చేస్తారు", f"{_B}(?:आएंगे|आएँगे|आयेंगे|आते हैं){_E}", "ಬರ್ತಾರೆ|ಬರುತ್ತಾರೆ")   # they, or "you" when it is said
+_WE_COME = _rx(r"\b(?:i|we)(?:'ll|’ll| will| can) (?:come|reach)\b", "వస్తాం|వస్తాను", f"{_B}(?:आऊँग|आऊंग)", "ಬರ್ತೀವಿ|ಬರ್ತೀನಿ|ಬರುತ್ತೇವೆ|ಬರುತ್ತೇನೆ")
+_YOU_COME = _rx(r"\b(?:you|u|anyone|everyone)(?:'ll|’ll)?\s+(?:(?:will|can|may|should|could|also|please)\s+)*(?:come|reach|visit)\b|\b(?:i|we)\s+(?:come|reach|visit)\b")
+_YOU = _rx("మీరు", f"{_B}आप{_E}", "ನೀವು")
+_WE_STAY = _rx("ఉంటాం|ఉంటాము", "रहते हैं|रहेंगे", "ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ")   # "we are here till ten"
+_THING_ASKED = _rx(r"\b(?:will|does|do|is|are|has|when|can)\s+(?:my|the|your|it|this|that|these|those|new|any)\b[^?]*\b(?:come|coming|reach|arrive|arriving|ready)\b")   # "will my parcel come tomorrow?"
+
+
+def _comes_itself(clause: str, *, caller: bool = False) -> bool:
+    if caller:
+        return bool(_THING_ASKED.search(clause)) or bool(_COMES_ITSELF.search(clause)) and not clause.isascii()
+    return bool(_COMES_ITSELF.search(clause) or _WE_COME.search(clause)) and not _YOU_COME.search(clause) or bool(_THEY_COME.search(clause)) and not _YOU.search(clause)
+
+
 _YES = re.compile(nfc(r"^\W*(?:yes|yeah|yep|sure|okay|ok|of course|certainly|great|fine|perfect|no problem|absolutely|please come|you can|అవున|సరే|ఓకే|తప్పకుండా|రావచ్చు|రండి|అలాగే|ఖచ్చితంగా|जी|हाँ|हां|ज़रूर|जरूर|बिल्कुल|ठीक|आइए|आप आ सकते|ಹೌದು|ಖಂಡಿತ|ಸರಿ|ಓಕೆ|ಬನ್ನಿ|ಬರಬಹುದು|ಆಯ್ತು)"), re.IGNORECASE)
 _NO_OR_ONLY = _rx(_NOT.pattern, r"\bno\b|\bsorry\b|\bclosed\b|\bonly\b", "లేదు|లేదండీ|సెలవు|మూసి|మాత్రమే|సారీ", f"{_B}(?:बंद|सिर्फ|केवल|माफ){_E}", "ರಜೆ|ಮುಚ್ಚಿ|ಬಂದ್ ಇ|ಮಾತ್ರ|ಕ್ಷಮಿಸಿ")
 # a clause that is only yes, no, hello or "all right?"
@@ -149,6 +166,8 @@ _THERE = _rx("(?:షాప్|షాపు|దుకాణం)(?!\\s*లో)[^?]
 _DOING = _rx(r"\b(?:can|do|does|will|could)\b[^?]*\b(?:open|close)\b", "చేస్తార|చేసి|చేయ|మూసి|మూసే", "करते|करो|करना|कर दें|खोलिए|खोलो", "ಮಾಡ್ತ|ಮಾಡಿ|ಮಾಡಬ|ಮುಚ್ಚಿ\\W*$")   # opening or closing SOMETHING: the shop's only beside the shop, a day or a time
 _UNTIL_WHEN = _rx(r"\buntil when\b|\btill when\b|\bhow late\b", "ఎంత వరకు|ఎప్పటి వరకు|ఎప్పటి దాకా|ఎంత దాకా|ఎన్నింటి వరకు|ఎన్నింటి దాకా|ఎన్ని గంటల", "कब तक|कितने बजे", "ಎಷ್ಟೊತ್ತಿ|ಎಷ್ಟು ಗಂಟೆ|ಎಲ್ಲಿವರೆಗೆ|ಎಷ್ಟೊತ್ತು")
 _WHEN = _rx(_UNTIL_WHEN.pattern, r"\bwhen\b|\bwhat time\b", "ఎప్పుడు|ఎప్పటి", "कब", "ಯಾವಾಗ")
+_SHOP_OR_OPEN = _rx(_SHOP_WORD, r"\bopen", "ఓపెన|తెరి|తెరు|తెరవ", "खुल|खोल|ओपन", "ಓಪನ|ತೆರೆ|ತೆರೀ")
+_ASKS_SHUT = _rx(_SHUT.pattern, r"\bclos", "మూస", "ಮುಚ್ಚ|ಮುಚ್ತ")
 _OUR_SHOP = _rx(_SHOP_WORD, r"\byou\b|\byour\b", "మీరు", f"{_B}आप", "ನೀವು|ನಿಮ್ಮ")
 
 # parts of the day (from, to): a yes only when the whole part lies inside the hours. The night in English and Hindi begins at eight as well
@@ -198,6 +217,8 @@ class Asked:
     other: bool = False                 # another subject was named (a call-back, a delivery)
     yes_no: bool = False
     shut: bool = False                  # they ask whether it is CLOSED, or closes
+    holiday: bool = False               # a word of closing or of a holiday is in the question: the code says what is so, never yes or no ("is there a holiday tomorrow?": "yes" and "no" can both be misheard)
+    shop: bool = False                  # the shop, or opening, was named, however the rest was said
     opens_at: bool = False              # "do you open at 11?": the time of opening
     now: bool = False
     days: tuple[date, ...] = ()         # the days they named, each as its next date
@@ -330,8 +351,10 @@ def asked(text: str, now: datetime) -> Asked:
     clauses = [c for s in _sentences(said) for c in _clauses(s)]
     about = [c for c in clauses if _shop_sense(c, today)] or ([said] if len(clauses) > 1 and _shop_sense(said, today) else [])
     out = Asked(about=bool(about), other=bool(_OTHERS.search(said)) and not about, now=bool(_NOW.search(said)))
+    out.shop, out.holiday = bool(_SHOP_OR_OPEN.search(said)), bool(_ASKS_SHUT.search(said))
+    out.other = out.other or not about and any(_comes_itself(c, caller=True) for c in clauses)
     out.hours = out.about or bool(_TIMINGS.search(said))
-    out.visit = any(_COMES.search(c) and not _OTHERS.search(c) for c in clauses)
+    out.visit = any(_COMES.search(c) and not _OTHERS.search(c) and not _comes_itself(c, caller=True) for c in clauses)
     mine = " ".join(about)
     whole = " ".join(c for c in clauses if not _OTHERS.search(c))
 
@@ -356,8 +379,7 @@ def asked(text: str, now: datetime) -> Asked:
         return out
     how = bool(_HOW_ASKED.search(mine))
     out.yes_no = bool(_YES_NO.search(mine.strip())) and not how
-    opened = _rx(r"\bopens?\b|\bthere\b|\bworking\b", "ఓపెన|తెరి|తెరు|తెరవ|తీస్త|తీసి|ఉంటుందా|ఉంటారా", "खुल|ओपन|रहते|रहेंगे|रहती|रहेगी", "ಓಪನ|ತೆರೆ|ತೆಗ|ತೆಗೀ|ಇರ್ತ|ಇರುತ್ತ")
-    out.shut = bool(_rx(_SHUT.pattern, r"\bclos", "మూస", "ಮುಚ್ಚ|ಮುಚ್ತ").search(mine)) and not opened.search(re.sub(r"మూసి ఉంటు\S*|ಮುಚ್ಚಿರ\S*|बंद (?:रह|हो)\S*", " ", mine))
+    out.shut = out.holiday and not _rx(r"\bopens?\b", "ఓపెన|తెరి|తెరు|తెరవ|తీస్త", "खुल|ओपन", "ಓಪನ|ತೆರೆ|ತೆಗೆ").search(mine)
     out.opens_at = len(out.times) == 1 and out.times[0].role in ("at", "from") and bool(_rx(r"\b(?:do|does|will)\b[^?]*\bopen (?:at|by|from)\b|\bopens (?:at|by|from)\b", "ఓపెన్ (?:అవు|చేస్త)|తెరుస్త|తీస్త", "खुलत|खोलत|खुलेग", "ತೆರೆಯುತ್ತ|ತೆಗೆಯುತ್ತ|ತೆಗೀತ|ಓಪನ್ (?:ಆಗ|ಮಾಡ)").search(mine))
     known = all(map(_known, _words(said, today)))
     order = re.match(r"\W*(?:(?:ok|okay|yes|no|please|just|can you|will you|could you)\W+)*(?:close|closed|open)\W*(?:it|please|now)?\W*$", mine, re.IGNORECASE)   # "ok close" is no question
@@ -377,7 +399,7 @@ def follows(q: Asked, before: Asked, text: str, last: str, now: datetime) -> Ask
     if not leads and "?" in last:
         return q
     known = all(_known(w) or _rx("^(?:about|same|then|also|too|కూడా|భీ|भी|ಕೂಡ|ಸಹ|అయితే|तो)$").match(w) for w in _words(nfc(text), now.astimezone(IST).date()))
-    return replace(q, about=True, hours=True, yes_no=before.yes_no or not before.clear, shut=False, clear=known)
+    return replace(q, about=True, hours=True, yes_no=before.yes_no or not before.clear, shut=before.shut, holiday=before.holiday, clear=known)
 
 
 # every word a question about nothing but the hours may hold (beginnings of words)
@@ -463,7 +485,7 @@ def truth(q: Asked, hours: ShopHours, now: datetime) -> bool | None:
     minute = local.hour * 60 + local.minute
     spans = _asked_spans(q, hours)
     open_spans = {s for s in spans if s is not None}
-    if q.festival or q.vague:
+    if q.festival or q.vague or q.holiday and not q.shut:   # "open or closed tomorrow?"
         return None
     if q.shut:
         if q.times:
@@ -511,7 +533,7 @@ def answer(q: Asked, hours: ShopHours, now: datetime, language: str) -> str:
     local = now.astimezone(IST)
     today, minute = local.date(), local.hour * 60 + local.minute
     day, sure = q.day, truth(q, hours, now)
-    asks = q.yes_no and not q.shut
+    asks = q.yes_no and not q.holiday
     base = about_day(hours, day, now, language, q.by_name) if day is not None else hours.week(language, today)
     if day is None and q.many and q.days:   # "next Friday", "on Fridays": a closed date among them is said as well
         far = [d for d in (x + timedelta(days=n) for x in q.days for n in (0, 7)) if d.isoformat() in hours.closed_dates and hours.spans[d.weekday()] is not None and d > today + timedelta(days=6)]
@@ -564,14 +586,20 @@ class _Notes:
     shut_days: frozenset[int] = frozenset()
     dates: frozenset[date] = frozenset()      # single dates the notes speak of
     labels: frozenset[int] = frozenset()      # which of _LABELS they hold
+    clocked: bool = False                     # a time stands beside a word of opening or closing ("Closed every afternoon from 1 to 4."): the code cannot know the day better than the notes, the model answers from them
+    within: frozenset[int] = frozenset()      # ... those times that lie inside the saved hours, on the twelve-hour clock: a break. (Times outside are old hours, and the saved ones win.)
 
     @classmethod
-    def of(cls, lines: Sequence[str], today: date) -> _Notes:
+    def of(cls, lines: Sequence[str], today: date, spans: Sequence[tuple[int, int] | None] = ()) -> _Notes:
+        open_spans = [s for s in spans if s is not None]
+        beside = [t for line in lines if _CLAIM.search(line) and not (_SPECIAL.search(line) and not _LUNCH.search(line)) for t in _parted(_no_dates(line, today))]
+        beside = [t for t in beside if not any(m in s for m in t.on_the_day() for s in open_spans)]   # the saved hours once more say nothing new
+        within = frozenset(t.minute for t in beside if any(a < m < b for m in t.on_the_day() for a, b in open_spans))
         special = [line for line in lines if _SPECIAL.search(line) or clock_words.dates(line, today)]
         times = {line: clock_words.read(_no_dates(line, today)) for line in special}
         return cls(frozenset(t.minute for ts in times.values() for t in ts), tuple((a.minute, b.minute) for line, ts in times.items() if _LUNCH.search(line) for a, b in zip(ts, ts[1:], strict=False) if b.role == "to"),
                    frozenset(d for line in special if _OPEN.search(line) and not _SHUT.search(line) for d in _days_named(line)), frozenset(d for line in special if _SHUT.search(line) for d in _days_named(line)),
-                   frozenset(d for line in special for _, _, d in clock_words.dates(line, today)), frozenset(i for line in special for i, rx in enumerate(_LABELS) if rx.search(line)))
+                   frozenset(d for line in special for _, _, d in clock_words.dates(line, today)), frozenset(i for line in special for i, rx in enumerate(_LABELS) if rx.search(line)), bool(beside), within)
 
     def speaks_of(self, text: str) -> bool:
         """The same special word stands in the notes ("Diwali" for Diwali; "festivals" there covers every one)."""
@@ -622,7 +650,7 @@ class Guard:
     def __init__(self, hours: ShopHours, clock: Callable[[], datetime] = lambda: datetime.now(IST), *, slots: Sequence[str] = ()) -> None:
         self._hours, self._clock = hours, clock
         self._slots = _Slots.of(slots)
-        self._notes = _Notes.of(hours.noted, clock().astimezone(IST).date())
+        self._notes = _Notes.of(hours.noted, clock().astimezone(IST).date(), hours.spans)
         self._asked = Asked()
         self._reply = _Reply()
         self._listening = False   # nobody has spoken yet: the opening line is the owner's own and is never looked at
@@ -648,7 +676,7 @@ class Guard:
     def ready_answer(self, language: str) -> str:
         """The code's own answer to the caller's question about the hours, "" when they did not clearly ask, or when the owner's notes say something special about that time or day."""
         q = self._asked
-        if not (self._listening and q.clear and language in _DAYS):
+        if not (self._listening and q.clear and language in _DAYS) or self._notes.clocked:
             return ""
         if {d.weekday() for d in q.days} & (self._notes.open_days | self._notes.shut_days) or any(d in self._notes.dates and d.isoformat() not in self._hours.closed_dates for d in q.days):
             return ""
@@ -799,7 +827,7 @@ class Guard:
             self.dodges += 1
             self._reply.dodged = True
             return "drop"
-        if _OTHERS.search(whole) or _OTHER_CITY.search(whole):
+        if _OTHERS.search(whole) or _OTHER_CITY.search(whole) or not _CLAIM.search(whole) and _comes_itself(whole):
             return ""
         if self._labelled(whole):
             return ""
@@ -813,6 +841,15 @@ class Guard:
         dated = set(_dates_in(whole, self._today()) or self._asked.days) & self._notes.dates
         return (bool(_SPECIAL.search(whole)) and self._notes.speaks_of(whole) or bool(dated) and not any(d.isoformat() in self._hours.closed_dates for d in dated)) and all(t.minute in self._notes.times for t in times)
 
+    def _as_noted(self, whole: str, times: Sequence[Time]) -> bool:
+        """What the notes say about a break in the day: their times (with the saved ones), or that the shop is shut just now. Never about a closed day."""
+        if not self._notes.within or None in self._span_choices(whole):
+            return False
+        ends = {m for s in self._hours.spans if s is not None for m in s}
+        if not times:
+            return bool(_SHUT.search(whole)) and not _OPEN.search(whole) and not (_days_named(whole) or _IS_TOMORROW.search(whole))
+        return any(t.minute in self._notes.within for t in times) and all(t.minute in self._notes.within or set(t.on_the_day()) & ends for t in times)
+
     def _times(self, whole: str) -> list[Time]:
         """The clock times of a clause. "From 5 to 10" without a clock word is one only in a clause about opening or a visit, in answer to such a question, or when the clause holds nothing else: it may be sizes, rows or thousands."""
         times = _parted(_no_dates(whole, self._today()))
@@ -820,11 +857,15 @@ class Guard:
             return [t for t in times if t.clear]
         if _CLAIM.search(whole) or _COMES.search(whole) or _SHOP.search(whole) or self._asked.hours or self._asked.visit:
             return times
+        return times if self._alone(whole, times) else [t for t in times if t.clear or t.role == "at"]
+
+    @staticmethod
+    def _alone(whole: str, times: Sequence[Time]) -> bool:
+        """"10 AM.", "From 9 to 9.": nothing else in it."""
         rest = whole
         for t in reversed(times):
             rest = rest[: t.start] + " " + rest[t.end:]
-        alone = all(_HOURS_WORDS.match(w) or _FILLER.match(w) or _DAY.fullmatch(w) for w in re.findall(rf"{_L}+", rest))
-        return times if alone else [t for t in times if t.clear or t.role == "at"]
+        return all(_HOURS_WORDS.match(w) or _FILLER.match(w) or _DAY.fullmatch(w) for w in re.findall(rf"{_L}+", rest))
 
     def _judge(self, whole: str) -> str:
         """"wrong" when the clause may not be said, else ""."""
@@ -833,6 +874,8 @@ class Guard:
             return ""
         times = self._times(whole)
         claim, visit, negated = bool(_CLAIM.search(whole)), bool(_COMES.search(whole)), bool(_NOT.search(whole))
+        if not claim and _comes_itself(whole) or self._as_noted(whole, times):
+            return ""
         if claim and "?" not in whole and self._unknown_festival(whole):
             return "festival"
         if self._reply.first and self._bare_answer(whole, times):
@@ -840,6 +883,8 @@ class Guard:
             return "festival" if self._asked.festival else "wrong"
         if (self._reply.refused or self._reply.answered) and _STUB.match(whole):
             return "drop"   # "It will.", left over from a sentence that was put right
+        if self._reply.refused and "?" not in whole and not _NO_OR_ONLY.search(whole) and (_FILLER.match(whole) and _YES.search(whole) or self._asked.days and _asked_spans(self._asked, self._hours) == {None} and _dates_in(whole, self._today()) == list(self._asked.days)):
+            return "drop"   # "We are closed tomorrow." and then "Sure." or "Tomorrow morning is a good time."
         if self._reply.refused and not times and (_AGREES.search(whole) or _MAY_COME.search(whole) or claim and not _dates_in(whole, self._today())) and not (_NO_OR_ONLY.search(whole) and claim):
             return "drop"
         if _LUNCH.search(whole) and not _OPENS.search(whole):
@@ -850,6 +895,8 @@ class Guard:
             return "wrong"
         if negated or (claim and not visit and "?" in whole):
             return ""
+        if (claim and _OPEN.search(whole) or self._asked.hours and self._bare(whole)) and self._too_few_days(whole):
+            return "wrong"
         if claim and not visit:
             return "wrong" if self._wrong_claim(whole, times) else ""
         if not times:
@@ -858,10 +905,23 @@ class Guard:
             return "wrong"
         if not visit and (self._topic_other or self._asked.other) and not self._asked.hours and not self._asked.visit:
             return ""   # "at 9", in answer to "when will the courier come?" or after "what time shall we call?"
+        if not (claim or visit or self._asked.hours or self._alone(whole, times) or _WE_STAY.search(whole) or self._asked.visit):
+            return ""   # in doubt it is about something else
         pair = len(times) == 2 and times[1].role == "to"
         if pair and not visit and self._asked.hours and self._bare(whole):
             return "wrong" if not self._is_span(whole, times[0], times[1]) else ""
         return "" if all(self._inside([t], self._day_part(whole, times, t)) for t in times) else "wrong"
+
+    def _too_few_days(self, whole: str) -> bool:
+        """"We are open Monday to Friday", when Saturday has the same hours. Not when the caller named the days."""
+        if self._asked.days or self._asked.many or _SHUT.search(whole) or _EXCEPT.search(whole) or _ALSO.search(whole):
+            return False
+        named = [(m.end(), next(i for i in range(7) if m.group(f"d{i}"))) for m in _DAY.finditer(whole)]
+        if len(named) != 2 or not _DAY_RANGE.match(whole[named[0][0]: next(m.start() for m in list(_DAY.finditer(whole))[1:])]):
+            return False
+        days = _days_named(whole)
+        said = {self._hours.spans[d] for d in days}
+        return any(s is not None and s in said and d not in days for d, s in enumerate(self._hours.spans))
 
     def _wrong_words(self, whole: str, claim: bool, visit: bool, times: list[Time]) -> bool:
         """Said without a clock time: "half day on Saturday", "we are open late", "come any time", "open five days"."""
@@ -1032,11 +1092,15 @@ class Guard:
             return False
         if days and days <= self._notes.open_days or set(q.days) & self._notes.dates and not any(d.isoformat() in self._hours.closed_dates for d in q.days):
             return False
+        if self._notes.within and not (q.days and _asked_spans(q, self._hours) == {None}):
+            return False   # the shop has a break the code knows only from the notes
         if q.festival and (q.about or any(_COMES.search(c) and _ON_FESTIVAL.search(c) for c in _clauses(self._said))):
             return not self._notes.speaks_of(self._said)
         if q.about and q.yes_no and not (q.visit and not q.named):
             sure = truth(q, self._hours, self._clock())
-            return sure is not True if yes else sure is True
+            return sure is not True if yes else sure is not False if q.holiday else sure is True
+        if yes and q.shop and q.named and not q.holiday and truth(q, self._hours, self._clock()) is False:
+            return True   # however they said it: the shop, and a day or an hour at which it is closed
         if not q.visit or not yes or not (q.now or q.days or q.times or q.parts or q.ahead):
             return False
         if q.times and not q.days:

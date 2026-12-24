@@ -207,7 +207,7 @@ def rule(told: Sequence[Mapping[str, Any]]) -> str | None:
         return None
     return ("OPENING HOURS are KNOWN (see the facts). When the customer asks when the business opens or closes, or whether it is open on a day, ANSWER AT ONCE with the ready words from the facts: copy the times letter by letter, never "
             "change, round, translate or work out a time, and never say that you will ask the owner or that the team will call about the hours. If the customer asks for only one day or only the opening time, you may say only that part, with "
-            "the same time words. If the owner's notes say other ordinary hours, the saved hours in the facts are right.")
+            "the same time words. If the owner's notes say other ordinary hours, the saved hours in the facts are right; but a break during the day that the notes name (closed in the afternoon) is true as well: say it with the hours.")
 
 
 def facts_for(pack: Any, language: str) -> list[dict[str, str]]:

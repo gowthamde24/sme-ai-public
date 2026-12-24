@@ -83,6 +83,10 @@ class ClauseBuffer:
                 inside = number_cuts.in_figures(buf, i)   # "10:30", "15,000": a mark inside a number is no breath
                 if inside is None:
                     return self._cut_long(buf, first)   # the next piece of text says which it is
+                if ch == "," and not inside:   # "twenty thousand, five hundred rupees" is one amount
+                    inside = number_cuts.between_numbers(buf, i)
+                    if inside is None:
+                        return self._cut_long(buf, first)
                 end = not inside
             if end and (i + 1 >= (FIRST_MIN if first else 1) or ch in "!?।"):
                 if first and (_only_an_opener(buf[: i + 1]) or (ch in CLAUSE and _a_whole_closing_line(buf))):

@@ -61,8 +61,8 @@ def test_a_price_that_is_not_listed_is_blocked_whole(language: str, reply: str, 
 
 
 _LEADS = {"en": "This one with the border is ", "te": "మీరు అడిగిన చీర ధర ", "hi": "आपने जो साड़ी पूछी वह ", "kn": "ನೀವು ಕೇಳಿದ ಸೀರೆ ಬೆಲೆ "}
-_NUMBERS = {"en": ("fourteen thousand five hundred rupees", "two hundred and fifty rupees", "Rs. 1,00,000", "14 thousand rupees"), "te": ("పద్నాలుగు వేల ఐదు వందల రూపాయలు", "ఒక లక్ష రూపాయలు", "రూ. 1,00,000"),
-            "hi": ("चौदह हजार पाँच सौ रुपये", "डेढ़ लाख रुपये", "रु. 1,00,000"), "kn": ("ಹದಿನಾಲ್ಕು ಸಾವಿರದ ಐದು ನೂರು ರೂಪಾಯಿ", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ", "ರೂ. 1,00,000")}
+_NUMBERS = {"en": ("fourteen thousand five hundred rupees", "two hundred and fifty rupees", "Rs. 1,00,000", "14 thousand rupees", "twenty-one thousand rupees", "thirty-six thousand five hundred rupees", "seventy-five thousand rupees", "twenty thousand, five hundred rupees"), "te": ("ఇరవై వేలు, ఐదు వందల రూపాయలు", "పద్నాలుగు వేల ఐదు వందల రూపాయలు", "ఒక లక్ష రూపాయలు", "రూ. 1,00,000"),
+            "hi": ("बीस हज़ार, पाँच सौ रुपये", "चौदह हजार पाँच सौ रुपये", "डेढ़ लाख रुपये", "रु. 1,00,000"), "kn": ("ಇಪ್ಪತ್ತು ಸಾವಿರ, ಐನೂರು ರೂಪಾಯಿ", "ಹದಿನಾಲ್ಕು ಸಾವಿರದ ಐದು ನೂರು ರೂಪಾಯಿ", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ", "ರೂ. 1,00,000")}
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -89,6 +89,17 @@ def test_nothing_is_held_for_ever(size: int) -> None:
     out = pieces(endless, size)
     assert " ".join(out).split() == endless.split() and max(map(len, out)) <= HARD_MAX and len(out) > 4
     assert pieces("It is Rs.", size) == ["It is Rs."] and pieces("It is 15,", size) == ["It is 15,"] and pieces("It is 500 Rs. Shall I note it?", size) == ["It is 500 Rs.", "Shall I note it?"]
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_list_of_prices_may_stay_together_and_nobody_waits_for_a_long_one(size: int) -> None:
+    short = "They are 300, 500 and 700 rupees, which one do you like?"
+    assert " ".join(pieces(short, size)) == short
+    long = "They are " + ", ".join(f"Rs {n}00" for n in range(10, 60)) + " in the shop."
+    out = pieces(long, size)
+    assert " ".join(out) == long and len(out[0]) <= (80 if size < 200 else HARD_MAX) and out[0].endswith("00,")
+    assert pieces("We have it in green, blue and red. Shall I note it?", size)[0] == "We have it in green,"
+    assert pieces("I have this one, it is silk. Shall I note it?", size)[0] == "I have this one,"
 
 
 ORDINARY = ("Sure, I can help you with that. Which colour do you like?", "అవునండీ, ఉన్నాయ్. మీకు ఏ కలర్ కావాలి అండీ?", "जी बिल्कुल, हमारे पास सिल्क की साड़ियाँ हैं। आप कब आना चाहेंगे?", "ಹೌದು ರೀ, ನಮ್ಮ ಹತ್ರ ರೇಷ್ಮೆ ಸೀರೆ ಇದೆ. ಯಾವಾಗ ಬರ್ತೀರಾ?",
