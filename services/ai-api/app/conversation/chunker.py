@@ -8,6 +8,10 @@ A short acknowledgement at the start is not a piece by itself (see OPENER_WORDS)
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from app.conversation import number_cuts
+
 FIRST_MIN = 6       # a first piece shorter than this ("Hmm,") is too little to speak (Telugu counts code points: "హా అండీ," is 8)
 FIRST_SOFT_MAX = 44   # no clause mark yet: cut at the last space before this (was 100; Track C, 15 Nov 2026: the caller waited for a whole sentence before the voice could start, about 250 ms of the 1.2 s at p50)
 HARD_MAX = 150
@@ -38,9 +42,14 @@ def _a_whole_closing_line(buf: str) -> bool:
 
 
 class ClauseBuffer:
-    def __init__(self) -> None:
+    def __init__(self, hold: Callable[[str], bool] | None = None) -> None:
+        self._hold = hold   # asked before the FIRST piece goes out in the middle of its sentence: True keeps it until the sentence ends (or HARD_MAX): a stated time nobody can judge yet
         self._buf = ""
         self._sent = 0  # pieces already handed out
+
+    def already_started(self) -> None:
+        """Something is being said in front of this reply: what follows goes at sentence ends."""
+        self._sent = max(self._sent, 1)
 
     def feed(self, delta: str) -> list[str]:
         self._buf += delta
@@ -69,11 +78,20 @@ class ClauseBuffer:
                 prev = buf[i - 1] if i else ""
                 if nxt == "" and prev.isdigit():
                     return self._cut_long(buf, first)  # '2.' might be '2.5': wait for the next piece of text
-                end = not (prev.isdigit() and nxt.isdigit())
+                end = not (prev.isdigit() and nxt.isdigit()) and not number_cuts.after_currency(buf[:i]) and not number_cuts.in_am_pm(buf[:i], buf[i + 1:])
             elif first and ch in CLAUSE:
-                end = True
+                inside = number_cuts.in_figures(buf, i)   # "10:30", "15,000": a mark inside a number is no breath
+                if inside is None:
+                    return self._cut_long(buf, first)   # the next piece of text says which it is
+                if ch == "," and not inside:   # "twenty thousand, five hundred rupees" is one amount
+                    inside = number_cuts.between_numbers(buf, i)
+                    if inside is None:
+                        return self._cut_long(buf, first)
+                end = not inside
             if end and (i + 1 >= (FIRST_MIN if first else 1) or ch in "!?।"):
                 if first and (_only_an_opener(buf[: i + 1]) or (ch in CLAUSE and _a_whole_closing_line(buf))):
+                    continue
+                if first and ch in CLAUSE and self._hold is not None and self._hold(buf[: i + 1]):
                     continue
                 return self._emit(i + 1)
             if i + 1 >= HARD_MAX:
@@ -85,7 +103,12 @@ class ClauseBuffer:
         if len(buf) < limit:
             return None
         cut = buf.rfind(" ", 0, limit)
-        return self._emit(cut + 1 if cut > 0 else limit)
+        if cut <= 0:
+            return self._emit(limit)
+        at = number_cuts.safe_cut(buf, cut + 1, longest=HARD_MAX)   # never inside a price or a stated time: the voice guard sees it whole (24 Dec 2026)
+        if at is None or (first and len(buf) < HARD_MAX and self._hold is not None and self._hold(buf[:at])):
+            return None
+        return self._emit(at)
 
     def _emit(self, n: int) -> str | None:
         piece, self._buf = self._buf[:n].strip(), self._buf[n:].lstrip()

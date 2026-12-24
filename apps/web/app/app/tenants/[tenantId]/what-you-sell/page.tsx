@@ -121,6 +121,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
             oldLinks={old}
             priceListHref={priceListHref}
             targets={targets}
+            listed={(lists ?? []).reduce((n, l) => (l.builtin ? n : n + l.rowCount), 0)}
           />
           {read.data.cut ? (
             <p data-part="cut" className="m-0 mt-3 text-[14px] text-muted">

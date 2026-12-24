@@ -135436,15 +135436,81 @@
    "kn": "reviewed"
   }
  },
- "mya.knows.ready": {
-  "en": "Your assistant can answer from {prices} prices, {items} items and {answers} answers.",
-  "te": "మీ అసిస్టెంట్ {prices} ధరలు, {items} ఐటెమ్స్, {answers} జవాబులతో జవాబివ్వగలదు.",
-  "hi": "आपका असिस्टेंट {prices} दाम, {items} आइटम और {answers} जवाबों से जवाब दे सकता है।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ {prices} ಬೆಲೆ, {items} ಐಟಮ್ಸ್ ಮತ್ತು {answers} ಉತ್ತರಗಳಿಂದ ಉತ್ತರಿಸಬಲ್ಲದು.",
+ "mya.knows.from": {
+  "en": "Your assistant can answer from: {parts}.",
+  "te": "మీ అసిస్టెంట్ వీటితో జవాబివ్వగలదు: {parts}.",
+  "hi": "आपका असिस्टेंट इनसे जवाब दे सकता है: {parts}।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇವುಗಳಿಂದ ಉತ್ತರಿಸಬಲ್ಲದು: {parts}.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.knows.one.prices": {
+  "en": "1 price",
+  "te": "1 ధర",
+  "hi": "1 दाम",
+  "kn": "1 ಬೆಲೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.knows.many.prices": {
+  "en": "{n} prices",
+  "te": "{n} ధరలు",
+  "hi": "{n} दाम",
+  "kn": "{n} ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.knows.one.items": {
+  "en": "1 item",
+  "te": "1 ఐటెమ్",
+  "hi": "1 आइटम",
+  "kn": "1 ಐಟಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.knows.many.items": {
+  "en": "{n} items",
+  "te": "{n} ఐటెమ్స్",
+  "hi": "{n} आइटम",
+  "kn": "{n} ಐಟಮ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.knows.one.answers": {
+  "en": "1 answer",
+  "te": "1 జవాబు",
+  "hi": "1 जवाब",
+  "kn": "1 ಉತ್ತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.knows.many.answers": {
+  "en": "{n} answers",
+  "te": "{n} జవాబులు",
+  "hi": "{n} जवाब",
+  "kn": "{n} ಉತ್ತರಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "mya.knows.go.price_list": {

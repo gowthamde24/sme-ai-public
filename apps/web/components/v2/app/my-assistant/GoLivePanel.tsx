@@ -92,6 +92,12 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
 /** What is really missing (19 Dec 2026): items with prices already tell the assistant what the business sells, so "catalogue" is not asked for while price rows exist (an older API lists it whenever the catalogue is empty; C1 is changing that too). */
 export const knowsMissing = (k: Pick<PhoneKnows, "missing" | "priceRows">): PhoneKnows["missing"] => (k.priceRows > 0 ? k.missing.filter((m) => m !== "catalogue") : k.missing);
 
+/** What the assistant can answer from, naming only the parts that hold something. The items are the catalogue's and those of the owner's own lists. */
+function canAnswer(k: PhoneKnows, t: ReturnType<typeof makeT>): string {
+  const part = (name: "prices" | "items" | "answers", n: number) => (n === 0 ? [] : [n === 1 ? t(`mya.knows.one.${name}`) : t(`mya.knows.many.${name}`, { n })]);
+  return t("mya.knows.from", { parts: [...part("prices", k.priceRows), ...part("items", k.catalogueItems + k.listItems), ...part("answers", k.faqAnswers)].join(", ") });
+}
+
 /** ONE quiet line (the neutral notice: a dot and a grey sentence between hairlines): what the assistant can answer from, or the first thing to add, with a link to where to add it. */
 function KnowsLine({ knows, base, t }: { knows: PhoneKnows; base: string; t: ReturnType<typeof makeT> }) {
   const first = knowsMissing(knows)[0];
@@ -99,7 +105,7 @@ function KnowsLine({ knows, base, t }: { knows: PhoneKnows; base: string; t: Ret
   return (
     <p data-part="mya-knows" data-ready={first ? "false" : "true"} className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-line py-3 text-[15px] text-muted">
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${first ? "bg-brand" : "bg-green-text"}`} />
-      <span className="min-w-0 flex-1">{first ? t(`mya.knows.${first}` as "mya.knows.price_list") : t("mya.knows.ready", { prices: knows.priceRows, items: knows.catalogueItems, answers: knows.faqAnswers })}</span>
+      <span className="min-w-0 flex-1">{first ? t(`mya.knows.${first}` as "mya.knows.price_list") : canAnswer(knows, t)}</span>
       {first ? (
         <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">
           {t(`mya.knows.go.${first}` as "mya.knows.go.price_list")}
