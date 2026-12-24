@@ -72,6 +72,7 @@ class GuardedTts:
         # the fact pack's rule about money (28 Nov 2026): when set, a sentence that holds a rupee amount which is not one of these (a price-list amount) is never spoken; a short deflection is said instead
         self._allowed_paise = allowed_paise
         self._allowed_percents = allowed_percents   # PERCENT_GUARD: the percent figures the owner wrote; a sentence with another one is never spoken (None: the guard is off)
+        self.replaced = False   # the last line given to stream() was not said: another one (a safe line) was. The opening line's audio is kept for later calls only when this is False
         self.percents_blocked = 0
         self._price_asked = False   # the caller's last turn asked about a price: a bare "five hundred" in the next answer is an amount
         self.amounts_blocked = 0
@@ -240,10 +241,12 @@ class GuardedTts:
         if word == "gives_up":
             self.promises_blocked += 1
             logger.info("goal dropped blocked: kind=gives_up language=%s tone=%s", language, self._goal_tone)
+            self.replaced = True
             return tone.ACK_LINE_TE.get(self._goal_tone, tone.ACK_LINE_TE["friendly"]) if language == "te" else promises.safe_line(language, self._goal_tone)
         if word is not None:
             self.promises_blocked += 1
             logger.info("promise blocked: kind=%s language=%s tone=%s", word, language, self._goal_tone)   # the closed word only, never the line
+            self.replaced = True
             return promises.safe_line(language, self._goal_tone)
         n_honorifics = tone.honorifics_in(plain, self._goal_tone, language, self._addressed_name)   # exactly what soften() takes out: the count a call reports is what was really removed
         if n_honorifics:
@@ -277,6 +280,7 @@ class GuardedTts:
         self._code_lines = []
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
+        self.replaced = False
         code_line = self._code_line(text)
         said = text if code_line == "always" or self._refusal_words(text) else safe_line(text, self._never, language)
         if code_line is not None and said == text and self._goal_tone is not None:
@@ -297,6 +301,7 @@ class GuardedTts:
             if self._goal_tone is not None:   # (the usual safe line says "I will check with the team and get back to you": a promise a goal call cannot keep)
                 from app.telephony import promises
 
+                self.replaced = True
                 said = promises.safe_line(language, self._goal_tone)
             else:
                 said = self._deflect(said, language)
@@ -332,6 +337,7 @@ class GuardedTts:
 
     def _deflect(self, team_line: str, language: str) -> str:
         """The safe line said instead of a blocked one: the long-standing team line, or the one naming who follows up."""
+        self.replaced = True
         return team_line if self.follow_up is None or self.follow_up.value == "team" else follow_up_mod.deflect_line(language, self.follow_up)
 
     async def _once_written(self, said: str, language: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> AsyncIterator[bytes]:

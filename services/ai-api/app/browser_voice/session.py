@@ -1025,7 +1025,7 @@ class VoiceSession:
                 async for pcm in self.tts.stream(text, self.language):
                     spoken += pcm
                     await self.playout.write(pcm)
-                if self.parts.greeting_keep is not None and spoken and not getattr(self.tts, "primary_off", ""):
+                if self.parts.greeting_keep is not None and spoken and not getattr(self.tts, "primary_off", "") and getattr(self.tts, "replaced", False) is not True:   # (a greeting the voice guard replaced is not kept: the safe line would open every later call)
                     with suppress(Exception):
                         self.parts.greeting_keep(self.language, text, bytes(spoken), rate=self.tts.sample_rate, engine=str(getattr(self.tts, "served_engine", "") or ""))
             await self._audio_end(0)
