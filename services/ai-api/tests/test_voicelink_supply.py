@@ -467,3 +467,21 @@ def test_a_mistake_stops_at_twenty_a_month() -> None:
         job.run("tok")
         rpc.today = 0   # the next day
     assert sum(rpc.notes) == 20 and "channels_capped" in rpc.words()
+
+
+def test_the_days_orders_used_up_with_nobody_served_tells_the_team_once() -> None:
+    for free, waits, told in ((0, [], True), (1, ["11111111-1111-1111-1111-111111111111"], True), (1, [], False)):
+        fake, rpc, sender = FakeVoiceLink(free_channels=free), FakeRpc(today=5, long_waits=waits), FakeEmailSender()
+        buy = ChannelBuySettings(enabled=True, max_total_inr=200.0, wallet_floor_inr=500.0)
+        job = ChannelSupply(fake.api(), rpc, ChannelSupplySettings(buy=buy, min_free=2, monthly_max=20, buys_per_day=5), Team(rpc, sender, clock()), clock())
+        job.run("tok")
+        job.run("tok")
+        assert rpc.words() == (["channels_capped"] if told else []) and len(sender.sent) == int(told), (free, waits)
+        assert rpc.notes == [] and "/reseller/purchase/add-channel" not in fake.paths()
+        assert all("1111" not in a["p_detail"] and "Today's channel orders are used up" in a["p_detail"] and a["p_severity"] == "over" for a in rpc.raised)
+
+
+def test_the_months_limit_keeps_its_own_words() -> None:
+    fake, rpc = FakeVoiceLink(free_channels=0), FakeRpc(month=20)
+    pool(fake, rpc).run("tok")
+    assert rpc.words() == ["channels_capped"] and "this month" in rpc.raised[0]["p_detail"]
