@@ -265,3 +265,44 @@ def test_a_turn_that_was_talked_over_does_not_swallow_the_next_ones_events() -> 
     asyncio.run(cut_off())
     talk.says("connect me to a person", "")
     assert talk.events == ["handover"]
+
+
+# ---- the news and "anything else?" in one sentence: the news was dropped with the invitation -----------------------------------------------------
+GLUED = {"te": ("ఆదివారం రాసుకున్నాను", ("ఇంకేమైనా కావాలా?", "మీకు ఇంకేమైనా కావాలా?", "ఇంకేమైనా ఉంటే చెప్పండి.")), "hi": ("रविवार लिख लिया", ("और कुछ चाहिए?", "क्या आपको और कुछ चाहिए?", "और कुछ हो तो बताइए।")),
+         "kn": ("ಭಾನುವಾರ ಬರೆದುಕೊಂಡೆ", ("ಇನ್ನೇನಾದರೂ ಬೇಕಾ?", "ನಿಮಗೆ ಇನ್ನೇನಾದರೂ ಬೇಕಾ?", "ಇನ್ನೇನಾದರೂ ಇದ್ರೆ ಹೇಳಿ.")), "en": ("Sunday is noted", ("anything else?", "is there anything else?", "do you need anything else?", "let me know if there is anything else you need."))}
+
+
+@pytest.mark.parametrize("glue", [", ", " "])
+@pytest.mark.parametrize("language", LANGS)
+def test_the_news_in_one_sentence_with_anything_else_is_spoken_and_we_ask_once(language: str, glue: str) -> None:
+    news, invitations = GLUED[language]
+    for invitation in invitations:
+        for goodbye in ("", " Thank you. [END]"):
+            talk = Talk(language, YES_NO[language])
+            assert talk.says(OKAY[language], news + glue + invitation + goodbye) == f"{news}. {MORE[language]}" and talk.events == ["invited"], invitation
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_the_news_is_kept_also_when_anything_else_was_asked_before(language: str) -> None:
+    news, invitations = GLUED[language]
+    for invitation in invitations:
+        for caller in (OKAY[language], "Sunday?"):
+            talk = Talk(language, MORE[language])
+            talk.says("Sunday open?", DONE[language])
+            assert talk.says(caller, f"{news}, {invitation}") == f"{news}.", invitation
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_an_invitation_without_news_leaves_nothing_behind(language: str) -> None:
+    for invitation in GLUED[language][1]:
+        for polite in ("", {"te": "సరే అండి, ", "hi": "ठीक है जी, ", "kn": "ಸರಿ ರೀ, ", "en": "Okay, "}[language]):
+            assert Talk(language, WHICH_DAY[language]).says(OKAY[language], polite + invitation) == WHICH_DAY[language], polite + invitation
+            assert Talk(language, PRICE[language]).says(OKAY[language], polite + invitation) == MORE[language], polite + invitation
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_the_news_before_anything_else_is_not_spoken_later_than_after_any_other_turn(language: str) -> None:
+    news, invitations = GLUED[language]
+    for invitation in (i for i in invitations if len(f"{news}, {i}") <= closing.GoodbyeStripper.HOLD_CHARS):   # (a longer one starts at most as late as its invitation ends)
+        okay, other = (written_when_spoken(language, said, f"{news}, {invitation}") for said in (OKAY[language], "Sunday?"))
+        assert okay[0][0] <= other[0][0], invitation

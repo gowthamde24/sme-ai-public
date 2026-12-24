@@ -61,6 +61,24 @@ def has_invitation(text: str) -> bool:
     return False
 
 
+# the small words an invitation starts with, before "anything else": "is there", "do you need", "क्या आपको", "మీకు", "ನಿಮಗೆ"
+_LEADS_IN = frozenset(("is are there there's do does did you need want have would like to know can could may i we help with if tell me let any please so and or also for your "
+                       "मुझे क्या आपको आपका आपकी आप अगर कोई मैं और तो फिर మీకు మీరు మరి ఇక ఇంకా మీ ನಿಮಗೆ ನಿಮ್ಮ ನೀವು ಮತ್ತೆ ಮತ್ತು ಇನ್ನು").split())
+
+
+def news_before_invitation(sentence: str) -> str:
+    """"Sunday is noted, is there anything else?" -> "Sunday is noted.": what a sentence says before it invites; empty when that is nothing."""
+    for found in _STEM.finditer(sentence):
+        end = _clause_end(sentence, found.start(), found.end(), final=True)
+        if end is not None and _is_invitation(sentence[found.start():end]):
+            head = sentence[:found.start()].split()
+            while head and head[-1].casefold() in _LEADS_IN:
+                head.pop()
+            news = _tidy(" ".join(head))
+            return news if has_substance(news) and any(word not in _LEADS_IN for word in _words(news).split()) else ""
+    return ""
+
+
 def _tidy(segment: str) -> str:
     """The invitation as it is spoken: no comma left hanging where the goodbye was cut off."""
     out = segment.rstrip(" ,;:-–—\n")
@@ -122,7 +140,8 @@ class InvitationFilter:
             if end is not None and _is_invitation(sentence[found.start():end]):
                 self.dropped = True
                 tail = sentence[end:]
-                return tail if _BYE_START.match(tail) else ""
+                news = news_before_invitation(sentence)   # (24 Dec 2026: the news in front of it went too, and the caller heard nothing)
+                return (news + " " if news else "") + (tail if _BYE_START.match(tail) else "")
         return sentence
 
     async def _without_inviting(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
@@ -371,7 +390,9 @@ def without_goodbye(reply: str) -> str:
     """Our reply without its thanks, its goodbye and its "anything else?": what it really says."""
     kept: list[str] = []
     for sentence in _sentences(reply):
-        if _bye_words(sentence) or has_invitation(sentence):
+        if has_invitation(sentence):
+            sentence = news_before_invitation(sentence)
+        if not sentence or _bye_words(sentence):
             continue
         glued = _GLUED_BYE.search(sentence)
         if glued is not None and (_polite_only(sentence[glued.end():]) or _is_goodbye_sentence(sentence[glued.end():])):
