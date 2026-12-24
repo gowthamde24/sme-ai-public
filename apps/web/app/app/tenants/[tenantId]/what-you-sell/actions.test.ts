@@ -298,7 +298,7 @@ describe("which names the catalogue has already", () => {
     expect(await knownItemsAction(T, ["Saree"])).toMatchObject({ ok: false });
     m.items.mockReset();
     m.items.mockResolvedValue({ items: [item("Silk saree")], next_cursor: "more" });
-    expect(await knownItemsAction(T, ["Saree"])).toMatchObject({ ok: false });
+    expect(await knownItemsAction(T, ["Saree"])).toMatchObject({ ok: false, error: expect.stringMatching(/^Your list is too big to add by voice/) }); // (trying again would not help)
     m.items.mockReset();
     expect(await knownItemsAction(T, [])).toMatchObject({ ok: false });
     expect(m.items).not.toHaveBeenCalled();

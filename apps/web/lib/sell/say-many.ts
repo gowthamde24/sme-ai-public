@@ -2,7 +2,7 @@ import { COLOURS } from "@/lib/api/catalogue";
 
 import { asciiDigits } from "./digits";
 import { readSaid, severalIn, type Understood } from "./say";
-import { countIn, noStockIn, notSaleIn, priceIn, wordsIn } from "./say-price";
+import { countIn, newsIn, noStockIn, notSaleIn, priceIn, withoutNews, wordsIn, workMoney } from "./say-price";
 
 /**
  * SEVERAL PRODUCTS IN ONE BREATH ("Dharmavaram pattu saree 9000 rupees, maroon, 3 in stock. Cotton saree 800 rupees and Gadwal saree 4500 rupees."), by the same closed words as one product (./say.ts): no model, nothing sent anywhere.
@@ -19,14 +19,15 @@ export type SaidMany = {
 export const MAX_SAID = 20;
 
 /** Alone these are no name: a size or a colour of the product before ("Shirt small 100 rupees, large 150 rupees"). */
-const NO_NAME = new Set([...COLOURS, ..."small medium large big xl xxl xs l m s one other another it this that का की के को में से పై మీద యొక్క ಗೆ ನ price rate cost mrp stock size my our your his their them these those is are was at so just only item items product products piece pieces retail wholesale bulk delivery today yesterday tomorrow last year old earlier హోల్సేల్ రిటైల్ బల్క్ ఈరోజు నిన్న ముందు పాత थोक रिटेल होलसेल आज कल पहले पुराना ಹೋಲ್ಸೇಲ್ ಸಗಟು ರಿಟೇಲ್ ಇಂದು ನಿನ್ನೆ ಮೊದಲು ಹಳೆಯ పెద్ద చిన్న పెద్దది చిన్నది మరొకటి ధర రేటు ఎరుపు ఆకుపచ్చ నీలం పసుపు తెలుపు నలుపు बड़ा बड़ी छोटा छोटी बडा बडी दूसरा दूसरी कीमत दाम लाल हरा हरी नीला नीली पीला पीली सफेद काला काली ದೊಡ್ಡ ಚಿಕ್ಕ ದೊಡ್ಡದು ಚಿಕ್ಕದು ಇನ್ನೊಂದು ಬೆಲೆ ದರ ಕೆಂಪು ಹಸಿರು ನೀಲಿ ಹಳದಿ ಬಿಳಿ ಕಪ್ಪು".split(" ")]);
+const NO_NAME = new Set([...COLOURS, ..."small medium large big xl xxl xs l m s one other another it this that का की के को में से పై మీద యొక్క ಗೆ ನ price rate cost mrp stock size my our your his their them these those is are was at so just only item items product products piece pieces retail wholesale bulk delivery today yesterday tomorrow last year old earlier we i sell selling making labour labor credit మేకింగ్ లేబర్ मेकिंग लेबर ಮೇಕಿಂಗ್ ಲೇಬರ್ హోల్సేల్ రిటైల్ బల్క్ ఈరోజు నిన్న ముందు పాత थोक रिटेल होलसेल आज कल पहले पुराना ಹೋಲ್ಸೇಲ್ ಸಗಟು ರಿಟೇಲ್ ಇಂದು ನಿನ್ನೆ ಮೊದಲು ಹಳೆಯ పెద్ద చిన్న పెద్దది చిన్నది మరొకటి ధర రేటు ఎరుపు ఆకుపచ్చ నీలం పసుపు తెలుపు నలుపు बड़ा बड़ी छोटा छोटी बडा बडी दूसरा दूसरी कीमत दाम लाल हरा हरी नीला नीली पीला पीली सफेद काला काली ದೊಡ್ಡ ಚಿಕ್ಕ ದೊಡ್ಡದು ಚಿಕ್ಕದು ಇನ್ನೊಂದು ಬೆಲೆ ದರ ಕೆಂಪು ಹಸಿರು ನೀಲಿ ಹಳದಿ ಬಿಳಿ ಕಪ್ಪು".split(" ")]);
 /** How a word begins that says more about the product before it ("with blouse 900 rupees", "for kids 500 rupees"). */
 const MORE = /^(?:with|without|for|including|if|after|before|on|per|extra|same|free)$/;
 /** "Milk 30 rupees half litre", "Rice 1250 rupees 25 kg": the price is for so much, and the name does not say it. */
 const PART = /^(?:half|quarter|అర|పావు|సగం|आधा|आधे|आधी|पाव|ಅರ್ಧ|ಕಾಲು)$/;
 const forSoMuch = (left: string): boolean => wordsIn(left).some((w, i, all) => PART.test(w.key) || (w.number && all[i + 1]?.closes));
 /** A price of something else than one product: a service with it, a set, a sum. A piece with an amount and one of these is never a product. */
-const EXTRA = /^(?:deliver\S*|shipping|courier|transport\S*|packing|installation|fitting|stitching|charges?|extra|wastage|making|labou?r|commission|credit|udh?aa?r|majuri|maz?doori|kooli|tarugu|తరుగు\S*|వేస్టేజ్\S*|మజూర[ిీ]\S*|మేకింగ్|కూలీ|లేబర్|కమీషన్|కమిషన్|ఉద్దెర|అప్పు\S*|वेस्टेज|मजदूरी|मजूरी|मेकिंग|लेबर|कमीशन|उधार|ವೇಸ್ಟೇಜ್|ಮಜೂರಿ\S*|ಕೂಲಿ\S*|ಮೇಕಿಂಗ್|ಲೇಬರ್|ಕಮಿಷನ್|ಕಮಿಶನ್|ಸಾಲ|ಉದರಿ|saath|sath|sahit|tho|jothe|kosam|liye|డెలివరీ\S*|డెలివరి\S*|షిప్పింగ్|కొరియర్|ట్రాన్స్పోర్ట్|ప్యాకింగ్|ఫిట్టింగ్|కుట్టు\S*|ఛార్జ\S*|చార్జ\S*|\S*తో|\S*తోపాటు|లేకుండా|కోసం|అదనం\S*|డిస్పాచ్|डिलीवरी|डिलिवरी|डेलिवरी|शिपिंग|कूरियर|कोरियर|ट्रांसपोर्ट|पैकिंग|फिटिंग|सिलाई|चार्ज\S*|ढुलाई|भाडा|साथ|सहित|बिना|लिए|लिये|अतिरिक्त|एक्स्ट्रा|ಡೆಲಿವರಿ\S*|ಶಿಪ್ಪಿಂಗ್|ಕೊರಿಯರ್|ಪ್ಯಾಕಿಂಗ್|ಫಿಟ್ಟಿಂಗ್|ಹೊಲಿಗೆ\S*|ಚಾರ್ಜ್\S*|ಜೊತೆ\S*|\S*ೊಂದಿಗೆ|ಸಹಿತ|ಇಲ್ಲದೆ|ಇಲ್ಲದೇ|ಹೆಚ್ಚುವರಿ|\S*ಗಾಗಿ|ಎಕ್ಸ್ಟ್ರಾ)$/;
+const EXTRA = /^(?:deliver\S*|shipping|courier|transport\S*|packing|installation|fitting|stitching|charges?|extra|wastage|commission|udh?aa?r|majuri|maz?doori|kooli|tarugu|తరుగు\S*|వేస్టేజ్\S*|మజూర[ిీ]\S*|కూలీ|కమీషన్|కమిషన్|ఉద్దెర|అప్పు\S*|वेस्टेज|मजदूरी|मजूरी|कमीशन|उधार|ವೇಸ್ಟೇಜ್|ಮಜೂರಿ\S*|ಕೂಲಿ\S*|ಕಮಿಷನ್|ಕಮಿಶನ್|ಸಾಲ|ಉದರಿ|saath|sath|sahit|tho|jothe|kosam|liye|డెలివరీ\S*|డెలివరి\S*|షిప్పింగ్|కొరియర్|ట్రాన్స్పోర్ట్|ప్యాకింగ్|ఫిట్టింగ్|కుట్టు\S*|ఛార్జ\S*|చార్జ\S*|\S*తో|\S*తోపాటు|లేకుండా|కోసం|అదనం\S*|డిస్పాచ్|डिलीवरी|डिलिवरी|डेलिवरी|शिपिंग|कूरियर|कोरियर|ट्रांसपोर्ट|पैकिंग|फिटिंग|सिलाई|चार्ज\S*|ढुलाई|भाडा|साथ|सहित|बिना|लिए|लिये|अतिरिक्त|एक्स्ट्रा|ಡೆಲಿವರಿ\S*|ಶಿಪ್ಪಿಂಗ್|ಕೊರಿಯರ್|ಪ್ಯಾಕಿಂಗ್|ಫಿಟ್ಟಿಂಗ್|ಹೊಲಿಗೆ\S*|ಚಾರ್ಜ್\S*|ಜೊತೆ\S*|\S*ೊಂದಿಗೆ|ಸಹಿತ|ಇಲ್ಲದೆ|ಇಲ್ಲದೇ|ಹೆಚ್ಚುವರಿ|\S*ಗಾಗಿ|ಎಕ್ಸ್ಟ್ರಾ)$/;
+const extra = (w: { key: string }, i: number, all: readonly { key: string }[]): boolean => EXTRA.test(w.key) || workMoney(all, i);
 /** A kind of price or a sum. With an amount: never a product. Alone ("Wholesale. Saree 600 rupees ..."): it may be said of every price, so nothing is read. */
 const KIND = /^(?:retail\S*|wholesal\S*|bulk|dealers?|distributors?|resellers?|agents?|total|sum|both|together|combo|altogether|kul|mottam|ottu|dono|donon|rendu|eradu|sale|clearance|online|offline|website|amazon|flipkart|yesterday|tomorrow|last|హోల్సేల్\S*|టోకు|రిటైల్\S*|బల్క్\S*|డీలర్\S*|మొత్తం\S*|టోటల్|రెండూ|రెండింటి\S*|కలిపి|సేల్\S*|ఆన్లైన్\S*|నిన్న\S*|రేపు\S*|थोक|होलसेल|रिटेल|डीलर\S*|कुल|टोटल|दोनों|दोनो|मिलाकर|सेल|ऑनलाइन|आनलाइन|कल|ಹೋಲ್ಸೇಲ್\S*|ಸಗಟು|ರಿಟೇಲ್\S*|ಡೀಲರ್\S*|ಒಟ್ಟು\S*|ಟೋಟಲ್|ಎರಡೂ|ಎರಡಕ್ಕೂ|ಸೇರಿ\S*|ಸೇಲ್\S*|ಆನ್ಲೈನ್\S*|ನಿನ್ನೆ\S*|ನಾಳೆ\S*)$/;
 /** Praise: no name, and it changes no price. */
@@ -57,15 +58,18 @@ function withoutMarks(raw: string): string {
 type Group = { segs: Seg[]; plain: boolean; priced: boolean; bad: boolean; /** words behind the price that are no detail we know */ tail: Seg[] };
 
 export function manyIn(typed: string): SaidMany | null {
-  const raw = withoutMarks(typed);
-  if (severalIn("products", raw) || (raw.includes("\n") && severalIn("products", raw.trim().replace(/\s*\n+\s*/g, ", ")))) return takeApart(raw); // (a line of its own is a product of its own)
+  const marked = withoutMarks(typed);
+  const news = newsIn(marked).map((n) => ({ at: n.at, text: marked.slice(n.at, n.end).trim() }));
+  if (news.some((n) => wordsIn(n.text).some((w) => KIND.test(w.key)))) return { items: [], left: [typed.trim()], again: [typed.trim()] }; // "Wholesale stock came. ..."
+  const raw = withoutNews(marked);
+  if (severalIn("products", raw) || (raw.includes("\n") && severalIn("products", raw.trim().replace(/\s*\n+\s*/g, ", ")))) return takeApart(raw, news); // (a line of its own is a product of its own)
   // "60 rupees rice, 90 rupees dal": every price before its name; anything else is one product, read as before
   const heard = priceIn(raw.replace(/\s+/g, " ").trim());
-  const back = heard.amounts.length > 1 && heard.from === 0 ? takeApart(raw) : null;
+  const back = heard.amounts.length > 1 && heard.from === 0 ? takeApart(raw, news) : null;
   return back && back.items.length > 1 ? back : null;
 }
 
-function takeApart(raw: string): SaidMany {
+function takeApart(raw: string, news: { at: number; text: string }[]): SaidMany {
   const text = asciiDigits(raw); // (the same length)
   const of = (s: Seg) => text.slice(s.at, s.end);
 
@@ -96,11 +100,11 @@ function takeApart(raw: string): SaidMany {
   push(from, text.length, by);
   const parts = segs.flatMap((s) => run(s, of(s)));
   const nothing = (): SaidMany => {
-    const all = segs.map((s) => raw.slice(s.at, s.end));
+    const all = [...news, ...segs.map((s) => ({ at: s.at, text: raw.slice(s.at, s.end) }))].sort((a, b) => a.at - b.at).map((x) => x.text);
     return { items: [], left: all, again: all };
   };
   const has = (s: Seg, re: RegExp) => wordsIn(of(s)).some((w) => re.test(w.key));
-  const spoils = (t: string) => wordsIn(t).some((w) => EXTRA.test(w.key) || KIND.test(w.key));
+  const spoils = (t: string) => wordsIn(t).some((w, i, all) => extra(w, i, all) || KIND.test(w.key));
   const priced = parts.map((s) => priceIn(of(s)).from);
   const first = (s: Seg, from: number | null) => from !== null && of(s).slice(0, from).trim() === "";
   // what the shop pays, earns or used to take, or a word that may be said of every price: whose it is cannot be said
@@ -126,7 +130,7 @@ function takeApart(raw: string): SaidMany {
   const behind = parts.some((s, i) => tint(s) && closed(i));
 
   const groups: Group[] = [];
-  const left: { at: number; text: string }[] = [];
+  const left: { at: number; text: string }[] = [...news];
   let cur: Group | null = null;
   const start = (first: Seg[], over: Partial<Group> = {}) => {
     cur = { segs: first, plain: false, priced: false, bad: false, tail: [], ...over };
@@ -140,7 +144,7 @@ function takeApart(raw: string): SaidMany {
     if (words.some((w) => w.turns) && !detail(t) && (words[0].turns || priceIn(t).price === "") || (now && MORE.test(words[0]?.key ?? "") && priceIn(t).from !== null) || (priced[i] !== null && spoils(t))) {
       // "no, 1500 not 1200", "offer 450 rupees", "to 500 rupees": more about the one before it
       const g: Group = now ?? start([]);
-      const mine = words[0].letters && !words[0].turns && !MORE.test(words[0].key) && named(t.slice(0, words.find((w) => w.number || w.turns || EXTRA.test(w.key) || KIND.test(w.key))?.at));
+      const mine = words[0].letters && !words[0].turns && !MORE.test(words[0].key) && named(t.slice(0, words.find((w, k) => w.number || w.turns || extra(w, k, words) || KIND.test(w.key))?.at));
       if (mine) start([s], { plain: true, priced: true, bad: true }); // "Saree 400 to 450 rupees" has a name of its own: only that one is not clear
       else {
         g.segs.push(...g.tail.splice(0), s);
@@ -314,8 +318,8 @@ function run(s: Seg, t: string): Seg[] {
     const own = t.slice(at, end);
     const first = wordsIn(own)[0];
     const mine = heard.amounts[i].from - at;
-    if (i > 0 && first && (MORE.test(first.key) || EXTRA.test(first.key) || KIND.test(first.key))) return [s]; // "Shirt 500 rupees with tie 600 rupees"
-    if ((i === 0 && !named(own.slice(0, mine))) || wordsIn(own).some((w) => EXTRA.test(w.key) || KIND.test(w.key))) return [s]; // (every price may stand before its name)
+    if (i > 0 && first && (MORE.test(first.key) || extra(first, 0, wordsIn(own)) || KIND.test(first.key))) return [s]; // "Shirt 500 rupees with tie 600 rupees"
+    if ((i === 0 && !named(own.slice(0, mine))) || wordsIn(own).some((w, k, all) => extra(w, k, all) || KIND.test(w.key))) return [s]; // (every price may stand before its name)
     if (!first || !first.letters || first.number || first.turns || mine <= 0 || countIn(own.slice(0, mine), { from: null, to: null }) || noStockIn(own.slice(0, mine))) return [s];
     out.push({ at: s.at + at + own.length - own.trimStart().length, end: s.at + at + own.trimEnd().length, by: i === 0 ? s.by : "run" });
     at = end;

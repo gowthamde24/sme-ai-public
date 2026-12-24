@@ -152,7 +152,7 @@ export async function knownItemsAction(tenantId: string, names: readonly unknown
       after = r.next_cursor;
       if (after === null || found.size === asked.size) return { ok: true, data: [...found.values()] };
     }
-    return { ok: false, kind: "unavailable", error: ctx.t("wls.err.unavailable") };
+    return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.too_big") }; // (trying again would not help)
   } catch (error) {
     return failureOf(error, ctx.t);
   }

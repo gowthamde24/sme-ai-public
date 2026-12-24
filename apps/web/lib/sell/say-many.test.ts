@@ -137,6 +137,13 @@ describe("several products in one breath", () => {
     "చొక్కా ధర మాకు 300 రూపాయలు", "చొక్కా నాకు 300 రూపాయలు", "చొక్కా తెచ్చింది 300 రూపాయలు", "చొక్కా కంపెనీ ధర 300 రూపాయలు", "చొక్కా పాత ధర 300 రూపాయలు", "చొక్కా మాకు 300 రూపాయలకు వస్తుంది",
     "कमीज का दाम हमें 300 रुपये", "कमीज मुझे 300 रुपये", "कमीज हमको 300 रुपये", "कमीज आती है 300 रुपये", "कमीज लाया 300 रुपये", "कमीज असल दाम 300 रुपये", "कमीज कंपनी रेट 300 रुपये", "कमीज पहले 300 रुपये", "कमीज पुराना रेट 300 रुपये", "कमीज 300 रुपये में पड़ती है",
     "ಅಂಗಿ ಬೆಲೆ ನಮಗೆ 300 ರೂಪಾಯಿ", "ಅಂಗಿ ನನಗೆ 300 ರೂಪಾಯಿ", "ಅಂಗಿ ತಂದಿದ್ದು 300 ರೂಪಾಯಿ", "ಅಂಗಿ ಅಸಲಿ 300 ರೂಪಾಯಿ", "ಅಂಗಿ ಹಳೆ ಬೆಲೆ 300 ರೂಪಾಯಿ", "ಅಂಗಿ ಮೊದಲು 300 ರೂಪಾಯಿ",
+    // the third review: any other word between "costs" and the amount, and the last words of this list
+    "Shirt costs my shop 300 rupees", "Shirt costs the shop 300 rupees", "Shirt cost for shop 300 rupees", "Shirt costs in Surat 300 rupees", "Shirt costs originally 300 rupees", "Shirt costs wholesale 300 rupees", "Shirt costs last year 300 rupees",
+    "Shirt my price 300 rupees", "Shirt our price 300 rupees", "Shirt comes for 300 rupees", "Shirt comes to 300 rupees", "Shirt came 300 rupees", "Shirt base price 300 rupees", "Shirt source price 300 rupees", "Shirt bill price 300 rupees", "Shirt invoice 300 rupees", "Shirt vendor 300 rupees", "Shirt manufacturer price 300 rupees", "Shirt bot for 300 rupees", "Shirt per chase 300 rupees", "Shirt coast price 300 rupees",
+    "చొక్కా మా రేటు 300 రూపాయలు", "చొక్కా తీసుకున్నది 300 రూపాయలు", "చొక్కా తీసుకొచ్చింది 300 రూపాయలు", "చొక్కా వచ్చేది 300 రూపాయలు", "చొక్కా పడేది 300 రూపాయలు", "చొక్కా గతంలో 300 రూపాయలు", "చొక్కా ఇదివరకు 300 రూపాయలు", "చొక్కా అప్పట్లో 300 రూపాయలు", "చొక్కా పోయిన నెల 300 రూపాయలు",
+    "कमीज मिलता है 300 रुपये", "कमीज मिली 300 रुपये", "कमीज मँगाया 300 रुपये", "कमीज बैठता है 300 रुपये", "कमीज हमारा रेट 300 रुपये", "कमीज 300 रुपये की थी", "कमीज पिछले महीने 300 रुपये",
+    "ಅಂಗಿ ತಗೊಂಡಿದ್ದು 300 ರೂಪಾಯಿ", "ಅಂಗಿ ಸಿಗುತ್ತೆ 300 ರೂಪಾಯಿ", "ಅಂಗಿ ನಮ್ಮ ರೇಟ್ 300 ರೂಪಾಯಿ", "ಅಂಗಿ ಹಿಂದೆ 300 ರೂಪಾಯಿ", "ಅಂಗಿ ಕಳೆದ ತಿಂಗಳು 300 ರೂಪಾಯಿ", "ಅಂಗಿ ಮೊದಲಿನ ಬೆಲೆ 300 ರೂಪಾಯಿ",
+    "Shirt teesukunnadi 300 rupees", "Shirt vachindi 300 rupees", "Shirt milta hai 300 rupees", "Shirt mila 300 rupees", "Shirt kharedi 300 rupees", "Shirt tagondiddu 300 rupees", "Shirt sigutte 300 rupees", "Shirt barutte 300 rupees", "Shirt namge 300 rupees", "Shirt intakumundu 300 rupees", "Shirt indaaka 300 rupees", "Shirt hinde 300 rupees",
   ])("never a price: %s", (said) => {
     expect(readSaid("products", said).form.price, said).toBe("");
     for (const text of [`${said}, dal 800 rupees`, `Dal 800 rupees. ${said}`, `Dal 800 rupees, ${said}, sugar 45 rupees`]) {
@@ -169,6 +176,54 @@ describe("several products in one breath", () => {
     expect(read("Old rice 60 rupees, tandoori roti 20 rupees")).toEqual([["Old rice", "60"], ["tandoori roti", "20"]]);
     expect(readSaid("products", "ತಂದೂರಿ ರೊಟ್ಟಿ 20 ರೂಪಾಯಿ").form.price).toBe("20");
     expect(readSaid("products", "Aata 60 rupees").form.price).toBe("60");
+  });
+  it("'cost' and then the amount is still the price", () => {
+    for (const said of ["Shirt costs 300", "Shirt cost is 300 rupees", "Shirt costs only 300 rupees", "Shirt costs Rs 300", "Shirt costs ₹300", "Shirt cost: 300 rupees"]) expect(readSaid("products", said).form, said).toMatchObject({ name: "Shirt", price: "300" });
+    expect(read("Shirt 300 rupees is the cost. Dal 90 rupees")).toContainEqual(["Dal", "90"]);
+  });
+  it("what it comes to, and what it is sold at: neither is taken, and 'we sell' is no product", () => {
+    for (const said of ["Shirt comes to 300, we sell at 500", "Shirt comes to 300 rupees, we sell at 500 rupees", "Shirt 300 rupees, we sell at 500 rupees", "We sell at 500 rupees. Dal 90 rupees"]) {
+      expect((read(said) ?? []).filter((x) => x[0] !== "Dal"), said).toEqual([]);
+      seen(said);
+    }
+  });
+  it.each<[string, [string, string][]]>([
+    ["కొత్త స్టాక్ వచ్చింది. కాటన్ చీర 800 రూపాయలు, పట్టు చీర 4500 రూపాయలు", [["కాటన్ చీర", "800"], ["పట్టు చీర", "4500"]]],
+    ["नया माल आया है। साड़ी 800 रुपये, धोती 300 रुपये", [["साड़ी", "800"], ["धोती", "300"]]],
+    ["ಹೊಸ ಮಾಲು ಬಂತು. ಸೀರೆ 800 ರೂಪಾಯಿ, ಪಂಚೆ 300 ರೂಪಾಯಿ", [["ಸೀರೆ", "800"], ["ಪಂಚೆ", "300"]]],
+    ["New sarees brought today: cotton saree 800 rupees, silk saree 4500 rupees", [["cotton saree", "800"], ["silk saree", "4500"]]],
+    ["Before 8 pm. Rice 60 rupees, dal 90 rupees", [["Rice", "60"], ["dal", "90"]]],
+    ["మాకు కాటన్ చీరలు ఉన్నాయి. కాటన్ చీర 800 రూపాయలు, పట్టు చీర 4500 రూపాయలు", [["కాటన్ చీర", "800"], ["పట్టు చీర", "4500"]]],
+    ["New stock came.\nRice 60 rupees\nDal 90 rupees", [["Rice", "60"], ["Dal", "90"]]],
+    ["Rice 60 rupees. New stock came. Dal 90 rupees", [["Rice", "60"], ["Dal", "90"]]],
+  ])("a sentence that only tells what arrived stops nothing, and comes back as left out: %s", (said, want) => {
+    expect(read(said)).toEqual(want);
+    seen(said);
+  });
+  it("the same before ONE product", () => {
+    for (const [said, name, price] of [["కొత్త స్టాక్ వచ్చింది. కాటన్ చీర 800 రూపాయలు", "కాటన్ చీర", "800"], ["नया माल आया है। साड़ी 800 रुपये", "साड़ी", "800"], ["ಹೊಸ ಮಾಲು ಬಂತು. ಸೀರೆ 800 ರೂಪಾಯಿ", "ಸೀರೆ", "800"], ["New sarees brought today: cotton saree 800", "cotton saree", "800"], ["Before 8 pm. Rice 60 rupees", "Rice", "60"]] as const) {
+      const one = readSaid("products", said);
+      expect([manyIn(said), severalIn("products", said), one.form.name, one.form.price], said).toEqual([null, false, name, price]);
+      expect(one.left, said).toContain(said.split(/[.:।]/)[0]);
+    }
+  });
+  it("the opening changes nothing about the item itself: a small number without a money word is asked, as without the opening", () => {
+    expect(readSaid("products", "Before 8 pm. Rice 60").form).toEqual(readSaid("products", "Rice 60").form);
+    expect(read("Before 8 pm. Rice 60, dal 90 rupees")).toEqual(read("Rice 60, dal 90 rupees"));
+  });
+  it("a heading that says what the amounts behind it are still stops everything", () => {
+    for (const head of ["Buying price.", "Cost price:", "What it costs us:", "For us:", "Before:", "Last month.", "We got these for:", "Brought:", "These came:", "Old rates.", "New stock came at this rate:", "కొన్న ధర.", "మాకు:", "తెచ్చినవి:", "हमें:", "पहले:", "ನಮಗೆ:", "ತಂದಿದ್ದು:", "Wholesale stock came."]) {
+      expect(read(`${head} Shirt 300 rupees, pant 500 rupees`) ?? [], head).toEqual([]);
+      if (!head.startsWith("Wholesale") && !head.startsWith("Last")) expect(readSaid("products", `${head} Shirt 300 rupees`).form.price, head).toBe("");
+    }
+    for (const said of ["Shirt came. 300 rupees", "Shirt brought: price 300", "New shirt came. It was 300 rupees", "Shirt 300 rupees. Brought yesterday."]) expect(readSaid("products", said).form.price, said).toBe("");
+  });
+  it("making, labour and credit are other money only right before an amount or 'charge'", () => {
+    for (const [name, price] of [["Candle making course", "3000"], ["Bridal makeup", "5000"], ["Paint making kit", "500"], ["Credit card holder", "200"]] as const) {
+      expect(readSaid("products", `${name} ${price} rupees`).form, name).toMatchObject({ name, price });
+      expect(read(`${name} ${price} rupees, dal 90 rupees`)).toEqual([[name, price], ["dal", "90"]]);
+    }
+    for (const said of ["Ring 5000 rupees, making is 200 rupees", "Ring 5000 rupees, making: 200 rupees", "Ring 5000 rupees, making charge 200 rupees", "Ring 5000 rupees, 200 rupees labour"]) expect((read(said) ?? []).filter((x) => x[0] !== "Ring" || x[1] !== "5000"), said).toEqual([]);
   });
   it("a colour before the item is unclear for every item: left out and named", () => {
     for (const [said, colours] of [["Red, cotton saree 800 rupees, green, silk saree 4500 rupees", ["Red", "green"]], ["लाल, साड़ी 800 रुपये, हरा, धोती 300 रुपये", ["लाल", "हरा"]], ["ఎరుపు, చీర 800 రూపాయలు, ఆకుపచ్చ, పంచె 300 రూపాయలు", ["ఎరుపు", "ఆకుపచ్చ"]], ["ಕೆಂಪು, ಸೀರೆ 800 ರೂಪಾಯಿ, ಹಸಿರು, ಪಂಚೆ 300 ರೂಪಾಯಿ", ["ಕೆಂಪು", "ಹಸಿರು"]]] as const) {
