@@ -90,7 +90,7 @@ _OTHERS = _rx(
 )
 _OTHER_CITY = re.compile(r"\b[Oo]ur\s+(?!Shop|Store|Showroom|Saree|Silk|Cloth)[A-Z][a-z]+\s+(?:shop|store|showroom)\b")
 _FESTIVALS: tuple[re.Pattern[str], ...] = tuple(_rx(x) for x in (   # one line per festival: what the notes say about one says nothing about another
-    "diwali|deepa[vw]ali|divali|దీపావళి|ది(?:వా|వ్వా)[ళల]ి|దీవా[ళల]ి|दिवाली|दीवाली|द[ीि]पावली|ದೀಪಾವಳಿ|ದ[ಿೀ]ವಾಳಿ", "dasa?ra\\b|dus+h?era|dussehra|dasera|vijaya ?dash?ami|దసరా|దశరా|విజయ\\s?దశమి|दशहरा|दसहरा|दसरा|विजय\\s?दशमी|ದಸರ|ದಶರಾ|ವಿಜಯ\\s?ದಶಮಿ",
+    "diwali|deepa[vw]ali|divali|దీపావళి|ది(?:వా|వ్వా)[ళల]ి|దీవా[ళల]ి|दिवाली|दीवाली|द[ीि]पावली|ದೀಪಾವಳಿ|ದ[ಿೀ]ವಾಳಿ", f"dasa?ra\\b|dus+h?era|dussehra|dasera|vijaya ?dash?ami|దసరా|దశరా|విజయదశమి|{_B}దశమి|दशहरा|दसहरा|दसरा|विजय\\s?दशमी|ದಸರ|ದಶರಾ|ವಿಜಯದಶಮಿ|{_B}ದಶಮಿ",
     "\\by?uga+di|ఉగాది|యుగాది|उगाद[िी]|युगाद[िी]|ಯುಗಾದಿ|ಉಗಾದಿ|telugu new year|తెలుగు కొత్త సంవత్సరం", "sankranth?i|pongal|bhogi|kanuma|సంక్రాంతి|పొంగల్|భోగి|కనుమ|संक्रांत[िी]|संक्रान्त[िी]|पोंगल|ಸಂಕ್ರಾಂತಿ|ಪೊಂಗಲ್",
     f"\\bholi\\b|హోలీ|{_B}హోలి|{_B}హోళి|{_B}होली{_E}|ಹೋಳಿ|{_B}ಹೋಲಿ", f"\\beid\\b|ramza+n|ramadh?an|bakrid|m[uo]harram|{_B}ఈద్|రంజాన్|రమజాన్|రమదాన్|బక్రీద్|మొహర్రం|ముహర్రం|{_B}ईद{_E}|रमज़ान|रमजान|रमदान|बकरीद|बक़रीद|मुहर्रम|मोहर्रम|{_B}ಈದ್|ರಂಜಾನ್|ರಮಜಾನ್|ರಮ್ಜಾನ್|ಬಕ್ರೀದ್|ಮೊಹರಂ|ಮೊಹರ್ರಂ|ಮುಹರ್ರಂ",
     "good friday|గుడ్[\\s\u200c]*ఫ్రైడ[ేె]|गुड\\s*फ्राइडे|ಗುಡ್[\\s\u200c]*ಫ್ರೈಡ[ೇೆ]", "easter|ఈస్టర్|ईस्टर|ಈಸ್ಟರ್",
