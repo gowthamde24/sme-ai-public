@@ -24,7 +24,7 @@ from app.opening.honesty import (
     is_identity_question,
 )
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import call_back_number, closing, persona, tone, triggers
+from app.telephony import call_back_number, closing, owner_wish, persona, tone, triggers
 
 SENTENCE_END = re.compile(r"[.!?\u0964]+[\"')\u201d]*(?:\s+|$)")
 _SHORTENED = re.compile(r"(?:^|[\s(])(?:rs|dr|st|రూ|డా|रु|रू|डॉ|ರೂ|ಡಾ)$", re.IGNORECASE)   # "Rs. 900", "Dr. Rao": no sentence ends here
@@ -68,6 +68,7 @@ class PhoneLlm:
         self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
         self._offered = False           # "if you do not want our calls, tell me" was the last thing said
         self._kept: list[str] | None = None   # events of the reply that is being looked at after a bare "okay"
+        self.goal_call = False          # an outgoing goal call: a wish for the owner is heard in more words there (nothing else writes it down: owner_wish.py)
         self._refused = False           # somebody who may not hear the subject was refused on this call (the {refusal} tag is seen only here: it is taken out before the history and the voice)
         self._invite_heard = False      # "anything else?" was heard by the caller at some point of this call
         self.invited = False            # "anything else?" was said once in this call
@@ -91,6 +92,11 @@ class PhoneLlm:
         """One of the code's own lines, on its way to the voice: the voice is told, so that it is not taken for the model's words."""
         self.code_says(line)
         return line
+
+    def _wants_person(self, text: str, asked: Callable[[str], bool]) -> bool:
+        if not self.goal_call:
+            return asked(text)
+        return owner_wish.wishes(text) or (asked(text) and not owner_wish.speaks_of_their_own(text))
 
     def _once_more(self, line: str) -> str:
         """A line the code adds that is NOT one of its fixed answers: the voice's guard looks at it like at the model's own words."""
@@ -264,7 +270,7 @@ class PhoneLlm:
             if self._voicemail_action == "leave_message":
                 yield self._fixed(persona.VOICEMAIL_MESSAGE.get(language, persona.VOICEMAIL_MESSAGE["en"]).replace("{business}", self._business))
             return
-        if any(triggers.person_asked_explicitly(text) for text in both):
+        if any(self._wants_person(text, triggers.person_asked_explicitly) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._fixed(self._handover(language))
@@ -298,7 +304,7 @@ class PhoneLlm:
                 return
             messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
             last = rest
-        elif any(triggers.person_requested(text) for text in both):
+        elif any(self._wants_person(text, triggers.person_requested) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._fixed(self._handover(language))

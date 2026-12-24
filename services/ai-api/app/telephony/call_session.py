@@ -662,6 +662,7 @@ async def run_call(
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
     phone_llm.no_number, phone_llm.number_from = no_number, plan.number_from
+    phone_llm.goal_call = plan.goal is not None
     phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
