@@ -606,6 +606,9 @@ class Settings(BaseSettings):
     google_contacts_import: Literal["off", "on"] = "off"
     public_web_base_url: str | None = None
     telephony_max_concurrent: int = 2
+    # CAPACITY_WARN_AT: the e-mail "phone lines nearly full" from this many calls at once.
+    # None (default) = two below the limit, as before.
+    capacity_warn_at: int | None = Field(default=None, ge=1, le=1000)
     # REFUSED_CALLS_RECORD (23 Dec 2026): an incoming call refused because every line was busy is
     # written as a missed call with the caller's number. Off (default): nothing about it is written.
     # Turn on only after the public privacy text says that such a number is kept.
@@ -742,6 +745,10 @@ class Settings(BaseSettings):
     # the deployment's. OFF until the planner turns it on (the database switch is off too).
     # TELEPHONY_MAX_CONCURRENT stays as the hard cap above every workspace.
     extra_lines: bool = False
+    # Never sell more extra lines than the server can carry (24 Dec 2026, migration 998811): the
+    # extra lines of ALL shops together stay within TELEPHONY_MAX_CONCURRENT minus this reserve.
+    extra_lines_reserve: int = Field(default=3, ge=0, le=100)
+    extra_lines_warn_at: int = Field(default=4, ge=1, le=1000)   # EXTRA_LINES_WARN_AT: tell the team when this many are sold  # noqa: E501
     # NUMBER_RENT (9 Dec 2026): the worker's monthly pass that takes the rent of a phone number
     # from the credits (the database has its own platform switch too). Off by default.
     number_rent: bool = False

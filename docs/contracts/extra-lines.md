@@ -5,7 +5,7 @@ Switch: API `EXTRA_LINES` (off) and the database switch `ops.line_settings.enabl
 ## The rule
 - A workspace's lines = **1 included channel** (for a shop with at least one number; all its numbers share it, as they share the VoiceLink client's channels; owner, 23 Dec 2026, migration 20261231998780) + the **extra lines** it bought that are working. "Calls at once" is that number: the gate refuses a new call beyond it (see `calls.md`, "Calls at once").
 - An extra line costs **Rs 199 a month** (199 credits; `ops.line_settings.price_paise`, 19900, owner 23 Dec 2026), taken from the credits wallet when it is bought and again every month. Our cost at VoiceLink is about Rs 99 a channel. GST was already added when the credits were bought: nothing more is taken.
-- At most **20 lines** in a workspace (`ops.line_settings.default_cap`); Stack19 changes one workspace's limit with `app.operator_set_line_cap(tenant, max)`. The included lines of a number (1 for a number bought from 26 Nov 2026, `phone_numbers.included_lines`; 2 for an older one) are not rows: they cannot be cancelled.
+- At most **10 lines** in a workspace, the included one counted (owner, 24 Dec 2026, migration 20261231998811; was 20) (`ops.line_settings.default_cap`); Stack19 changes one workspace's limit with `app.operator_set_line_cap(tenant, max)`. The included lines of a number (1 for a number bought from 26 Nov 2026, `phone_numbers.included_lines`; 2 for an older one) are not rows: they cannot be cancelled.
 - Only the **Owner** adds or cancels (with the second factor when the Owner has turned it on). Owner and Admin read.
 - A workspace that is not billed (`tenants.billing_exempt`: Customer Zero, demos) pays nothing.
 
@@ -16,7 +16,7 @@ Switch: API `EXTRA_LINES` (off) and the database switch `ops.line_settings.enabl
 | `POST /v1/tenants/{t}/extra-lines` | Owner | `{key}` (one per press; the same key twice is the same line) -> `201` the line, paid and working |
 | `POST /v1/tenants/{t}/extra-lines/{id}/cancel` | Owner | works to the end of the paid month; `keep` takes it back |
 
-Refusals are `409 lines_unavailable` with `reason`: `paused` (the platform switch), `at_limit`, `no_number`, `not_enough_credits` ("There are not enough credits for a line. Add credits first."), `unavailable` (the channel could not be bought: the credits were given back); `404 not_found` for a line that is not there.
+Refusals are `409 lines_unavailable` with `reason`: `paused` (the platform switch), `at_limit`, `no_number`, `server_full` (the phone server has no room for another extra line: "We can't add a line right now. Write to us and we'll make room for you."; nothing is charged), `not_enough_credits` ("There are not enough credits for a line. Add credits first."), `unavailable` (the channel could not be bought: the credits were given back); `404 not_found` for a line that is not there.
 
 ## How it works
 1. `extra_line_buy` (one database transaction): every rule, the wallet charge (`pricing.spend`; a `usage` row of kind `line`, shown in the statement as "Extra calls at once line"), the row. Not enough credits rolls everything back.
@@ -38,6 +38,12 @@ VoiceLink's real channel purchase and give-back (no endpoint in the API text we 
 - **Daily comparison**: once a day by the 'daily' slot, every client against wanted; too few and too many reported; one bad shop never stops it.
 - **Start-up**: with EXTRA_LINES on, VOICELINK_CHANNEL_BUY on and no VoiceLink login, the API and the worker refuse to start; in production EXTRA_LINES without VOICELINK_CHANNEL_BUY refuses to start (never the fake provider).
 - **Before EXTRA_LINES may go on** (outside this change): TELEPHONY_MAX_CONCURRENT=2 for all shops raised (after the load test); the two hand-attached numbers on their own clients (the owner's shop keeps two channels); the production stock job's limits (at most 1 order a day, 3 channels a month, Rs 200 an order); one real run of the update call on client 5911 (no number) by the owner's typed line.
+
+## Never more than the server can carry (24 Dec 2026, migration 20261231998811)
+- The extra lines sold to ALL shops together stay within `TELEPHONY_MAX_CONCURRENT - EXTRA_LINES_RESERVE` (default reserve 3; today's limit of 2 leaves no room). Only extra lines count (also those being added and paused ones), never the included ones.
+- The API's server account writes the number to `ops.line_settings.sold_max` (`extra_lines_room`) before each purchase; an Owner can't. `extra_line_buy` takes one lock for all shops, counts and refuses with SM959 BEFORE any charge, so two shops can't both take the last place. No number written yet = nothing is sold. Renewals are never refused.
+- The team gets one open staff alert (kind `extra_channel`) and an e-mail when `EXTRA_LINES_WARN_AT` (4) lines are sold, and when a purchase was refused; counts only.
+- **A shop that wants many lines at once** is held by the channel pool, not by this rule: each press needs a free channel. With none free the press is refused as `unavailable` before any charge; the pool buys again in the next 15-minute slot (2 channels an order at Rs 99 each under the Rs 200 cap) and the shop presses again. The pool fills up to `VOICELINK_CHANNEL_MIN_FREE`; it doesn't know how many lines a shop still wants.
 
 ## More included lines for one shop (24 Dec 2026, migration 20261231998805)
 `app.operator_set_included_lines(tenant, n, reason)`: operators only (no client role may call it), n from 1 to 5 (1 = the default), a reason of 10 to 200 plain characters, audited (`extra_line.included_set`). Stored as `ops.line_caps.included_lines` (null = 1). `app.included_lines` uses it, so the shop's calls at once = its included lines + its working extra lines. Included lines are never charged and never an extra line (`extra_lines_get` keeps `included` and `extra` apart, so the Rs 199 text never counts them); the extra-lines cap still counts them. Fewer included lines never cut a running call. Nothing is written to VoiceLink: meant for a shop whose channels are set by hand (the owner's shop until its number has its own account); setting it is part of the owner's typed line EXTRA-LINES-ON.

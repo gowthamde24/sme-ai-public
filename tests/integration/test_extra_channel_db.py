@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import uuid
 from collections.abc import Iterator
 from typing import Any
@@ -21,7 +22,12 @@ import pytest
 from conftest import Stack, User, password_token
 
 from app.extra_lines.channel import VoicelinkChannels
-from app.extra_lines.service import ExtraLinesService, LinesBlocked, PostgrestLinesRepository
+from app.extra_lines.service import (
+    ExtraLinesService,
+    LineRoom,
+    LinesBlocked,
+    PostgrestLinesRepository,
+)
 from app.telephony.voicelink_api import VoicelinkApi
 
 BASE_URL = "https://vl.example.test/api/v1"
@@ -105,11 +111,11 @@ def world(eval_world: Any, stack: Stack, signup: Any) -> Iterator[dict[str, Any]
         api = VoicelinkApi("u", "p", base_url=BASE_URL, client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(fake)))
         api.wallet = lambda: type("W", (), {"balance": 5000.0})()  # type: ignore[method-assign]
         channels = VoicelinkChannels(api, repo, enabled=True, wallet_floor_inr=500)
-        service = ExtraLinesService(repo, channels)
-        yield {"fake": fake, "service": service, "channels": channels, "shops": shops, "worker": lambda: password_token(stack, sched.email, sched.password)}
+        service = ExtraLinesService(repo, channels, room=LineRoom(most=50, warn_at=50))   # the API writes the number itself, through its server account
+        yield {"fake": fake, "service": service, "repo": repo, "channels": channels, "shops": shops, "worker": lambda: password_token(stack, sched.email, sched.password)}
     finally:
         enabled, price = saved.split(",")
-        operator_sql.sql(f"update ops.line_settings set enabled = {enabled}, price_paise = {price} where only_row")
+        operator_sql.sql(f"update ops.line_settings set sold_max = null, enabled = {enabled}, price_paise = {price} where only_row")
         for shop in shops.values():
             operator_sql.sql(f"delete from pricing.extra_lines where tenant_id = '{shop.tenant}'")
             operator_sql.sql(f"delete from telephony.business_clients where tenant_id = '{shop.tenant}' and client_id = {shop.client_id}")
@@ -189,3 +195,29 @@ def test_two_presses_at_once_make_one_line_and_another_shops_same_key_is_its_own
     assert balance(a.tenant) == before - 19900, "one charge"
     other = service.add(b.owner.token, uuid.UUID(b.tenant), key)["id"]
     assert other not in got and operator_sql.sql(f"select tenant_id::text from pricing.extra_lines where id = '{other}'") == b.tenant
+
+
+def test_two_shops_buying_the_last_place_at_once_only_one_gets_it(world: dict[str, Any]) -> None:
+    """Migration 998811, two real connections: shop A's purchase holds the one lock for all shops in an open transaction; shop B's waits for it, then counts A's line and is refused, uncharged."""
+    a, b = world["shops"]["a"], world["shops"]["b"]
+    most = int(operator_sql.sql("select app.extra_lines_sold() + 1"))
+    operator_sql.sql(f"update ops.line_settings set sold_max = {most} where only_row")
+    mails: list[str] = []
+    service = ExtraLinesService(world["repo"], world["channels"], room=LineRoom(most=most, warn_at=1000), mail=lambda subject, detail: mails.append(subject))
+    before_a, before_b = balance(a.tenant), balance(b.tenant)
+    first: list[tuple[int, str, str]] = []
+    held = threading.Thread(target=lambda: first.append(operator_sql.sql_result(operator_sql.as_user(str(a.owner.id), f"select public.extra_line_buy('{a.tenant}', 'xq-{uuid.uuid4().hex[:10]}');", hold_seconds=4.0))))
+    held.start()
+    try:
+        deadline = time.monotonic() + 20
+        lock = "select count(*) from pg_locks where locktype = 'advisory' and granted and ((classid::bigint << 32) | objid::bigint) = hashtextextended('extra_lines:room', 0)"
+        while operator_sql.sql(lock) != "1":
+            assert time.monotonic() < deadline and held.is_alive(), f"the first purchase never held the lock: {first}"
+            time.sleep(0.1)
+        with pytest.raises(LinesBlocked) as full:
+            service.add(b.owner.token, uuid.UUID(b.tenant), f"xq-{uuid.uuid4().hex[:10]}")
+    finally:
+        held.join()
+    assert full.value.reason == "server_full" and first[0][0] == 0, first
+    assert balance(a.tenant) == before_a - 19900 and balance(b.tenant) == before_b, "one line, one charge"
+    assert mails == ["An extra line could not be sold: no room"] and operator_sql.sql("select count(*) from admin.alerts where key like 'xlines:full:%'") == "1"

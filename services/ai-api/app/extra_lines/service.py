@@ -3,6 +3,8 @@ cap, the Owner-only check, the wallet charge, the monthly renewal and its grace 
 
   add     the shop's VoiceLink client is checked first (read only: a clear "not possible" charges nothing), THEN the wallet is charged and the line recorded as 'checking'
           (one database call). The worker makes it true at VoiceLink; it works once a read shows it, or its money goes back after 15 minutes. The API never writes to VoiceLink.
+          Before the charge the database also refuses when one more line would pass what the phone server can carry (`server_full`, migration 20261231998811): this module only
+          keeps that number true (LineRoom), the database counts and decides.
   cancel  the line works to the end of the paid month; `keep` takes the cancel back. A cancel while 'checking' ends it and refunds it at once (the database).
   renew   the worker's pass: renew what is due, give grace, pause, end; then the one-writer pass over the VoiceLink clients, and once a day the comparison.
 
@@ -15,6 +17,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from app.extra_lines.channel import ChannelProvider, ChannelRefused
@@ -25,7 +28,7 @@ log = logging.getLogger("app.extra_lines")
 
 
 class LinesBlocked(RepositoryError):
-    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, not_found, unavailable, not_added."""
+    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, server_full, not_found, unavailable, not_added."""
 
     reason = "unavailable"
 
@@ -51,8 +54,20 @@ class _NotEnough(LinesBlocked):
     reason = "not_enough_credits"
 
 
+class _ServerFull(LinesBlocked):
+    reason = "server_full"
+
+
 class _NotFound(LinesBlocked):
     reason = "not_found"
+
+
+@dataclass(frozen=True)
+class LineRoom:
+    """How many extra lines all shops together may buy (TELEPHONY_MAX_CONCURRENT minus EXTRA_LINES_RESERVE; the included lines are not counted), and from how many sold the team is told."""
+
+    most: int
+    warn_at: int
 
 
 class LinesRepository(Protocol):
@@ -65,7 +80,7 @@ class LinesRepository(Protocol):
 
 class PostgrestLinesRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: Any = None, server_token: Callable[[], str] | None = None, from_request: bool = False) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, {"SM954": _Paused, "SM955": _AtLimit, "SM956": _NoNumber, "SM957": _NotEnough, "SM958": _NotFound}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM954": _Paused, "SM955": _AtLimit, "SM956": _NoNumber, "SM957": _NotEnough, "SM958": _NotFound, "SM959": _ServerFull}, client=client)
         self._server_token = server_token
         self._from_request = from_request   # True in the API, where the caller's token is a person's; the worker passes its own scheduler token
 
@@ -82,6 +97,10 @@ class PostgrestLinesRepository:
     def by_key(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any] | None:
         got = self._rpc.call(token, "extra_line_by_key", {"p_tenant_id": str(tenant_id), "p_key": key})
         return got if isinstance(got, dict) else None
+
+    def room(self, token: str, room: LineRoom, refused: bool = False) -> dict[str, Any]:
+        """Keep the most lines that may be sold true in the database (a server identity only) and hear how many are sold; `told`: the team has a new alert."""
+        return self._rpc.object(self._server(token), "extra_lines_room", {"p_max": room.most, "p_warn": room.warn_at, "p_refused": refused})
 
     def channel_result(self, token: str, line_id: uuid.UUID, ok: bool, ref: str | None) -> dict[str, Any]:
         if self._server_token is not None:
@@ -137,8 +156,9 @@ class PostgrestLinesRepository:
 
 class ExtraLinesService:
     def __init__(self, repo: LinesRepository, channels: ChannelProvider, *, alert: Callable[[str], None] | None = None, forget: Callable[[uuid.UUID], None] | None = None,
-                 is_production: bool = False) -> None:
+                 is_production: bool = False, room: LineRoom | None = None, mail: Callable[[str, str], None] | None = None) -> None:
         self._repo, self._channels, self._alert, self._forget = repo, channels, alert, forget   # forget: the call gate's memory of the workspace's lines (a change applies at once on this instance)
+        self._room, self._mail = room, mail   # mail: an e-mail to us (subject, text) when many lines are sold or one was refused for want of room
         self._tell_by_hand = is_production and not channels.live   # never in production (wiring refuses to start), kept as a second fence
 
     def overview(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -157,7 +177,19 @@ class ExtraLinesService:
         except ChannelRefused as refused:
             log.info("extra_line not_possible reason=%s", refused.reason)
             raise LinesBlocked("unavailable") from None
-        row = self._repo.buy(token, tenant_id, key)   # every rule and the wallet charge, atomically; the line starts 'checking'
+        if self._room is not None:
+            try:
+                self._room_said(token, self._room)   # the number the database decides with, before every purchase; unwritten = nothing is sold
+            except Exception as exc:  # noqa: BLE001 - nothing was charged
+                log.warning("extra_line room_unwritten %s", exc.__class__.__name__)
+                raise LinesBlocked("unavailable") from None
+        try:
+            row = self._repo.buy(token, tenant_id, key)   # every rule and the wallet charge, atomically; the line starts 'checking'
+        except LinesBlocked as blocked:
+            if blocked.reason == "server_full":
+                self._room_after(token, True)
+            raise
+        self._room_after(token, False)
         if self._tell_by_hand:
             self._tell("Extra lines: a line was bought and paid, but no channel is written at the phone company (the fake provider). Raise the client by hand in the VoiceLink portal.")
         self._changed(tenant_id)
@@ -188,6 +220,29 @@ class ExtraLinesService:
     def _changed(self, tenant_id: uuid.UUID) -> None:
         if self._forget is not None:
             self._forget(tenant_id)
+
+    def _room_said(self, token: str, room: LineRoom, refused: bool = False) -> None:
+        """Keeps the number true and hears how many are sold. The database keeps one open alert of each kind (many sold; one refused for want of room); the e-mail goes with a new one. Counts only, never a shop."""
+        got = self._repo.room(token, room, refused)   # type: ignore[attr-defined]
+        if got.get("told") is not True:
+            return
+        sold = int(got.get("sold") or 0)
+        log.warning("extra_lines sold=%d most=%d refused=%s", sold, room.most, refused)
+        if self._mail is None:
+            return
+        try:
+            self._mail("An extra line could not be sold: no room" if refused else f"{sold} extra lines are sold",
+                       f"{sold} extra lines are sold to all businesses together; the most is {room.most}. " + ("A purchase was refused and nothing was charged. " if refused else "")
+                       + "More room needs a higher TELEPHONY_MAX_CONCURRENT (and a server that carries it).")
+        except Exception as exc:  # noqa: BLE001 - a failed message never stops a purchase; the staff alert is there
+            log.warning("extra_lines mail_failed %s", exc.__class__.__name__)
+
+    def _room_after(self, token: str, refused: bool) -> None:
+        if self._room is not None:
+            try:
+                self._room_said(token, self._room, refused)
+            except Exception as exc:  # noqa: BLE001 - only the class is logged; a failed message never changes the answer
+                log.warning("extra_lines room_not_told %s", exc.__class__.__name__)
 
     def _tell(self, detail: str) -> None:
         if self._alert is not None:

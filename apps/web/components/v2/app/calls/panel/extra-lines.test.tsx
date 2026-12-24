@@ -117,6 +117,7 @@ describe("Add one more line (EXTRA_LINES on)", () => {
   });
   it.each([
     [{ ok: false, error: "unavailable", reason: "at_limit" }, "You have the most lines a workspace can have."],
+    [{ ok: false, error: "unavailable", reason: "server_full" }, "We can't add a line right now. Write to us and we'll make room for you."],
     [{ ok: false, error: "unavailable", reason: "no_number" }, "Get a phone number first."],
     [{ ok: false, error: "unavailable" }, "Not possible right now. You were not charged. Please try again later."],
     [{ ok: false, error: "forbidden" }, "Only the Owner can add or cancel a line."],
@@ -131,7 +132,7 @@ describe("Add one more line (EXTRA_LINES on)", () => {
     draw(overview(), {}, false);
     expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
     cleanup();
-    draw(overview({ canAdd: false, total: 20, cap: 20 }));
+    draw(overview({ canAdd: false, total: 10, cap: 10 }));
     expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
     expect(screen.getByText(/most lines a workspace can have/)).toBeInTheDocument();
   });

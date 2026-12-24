@@ -142718,6 +142718,17 @@
    "kn": "reviewed"
   }
  },
+ "ln.err.server_full": {
+  "en": "We can't add a line right now. Write to us and we'll make room for you.",
+  "te": "ఇప్పుడు లైన్ జోడించలేం. మాకు రాయండి, మీ కోసం చోటు చేస్తాం.",
+  "hi": "अभी हम लाइन नहीं जोड़ सकते। हमें लिखें, हम आपके लिए जगह बनाएँगे।",
+  "kn": "ಈಗ ಲೈನ್ ಸೇರಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಮಗೆ ಬರೆಯಿರಿ, ನಿಮಗಾಗಿ ಜಾಗ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ln.err.no_number": {
   "en": "Get a phone number first. It comes with one line.",
   "te": "ముందు ఫోన్ నంబర్ తీసుకోండి. దానితో ఒక లైన్ వస్తుంది.",

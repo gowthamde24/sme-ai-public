@@ -26,6 +26,7 @@ WORDS = {
     "at_limit": "You have the most lines a workspace can have. Write to us if you need more.",
     "no_number": "Get a phone number first. It comes with one line.",
     "not_enough_credits": "There are not enough credits for a line. Add credits first.",
+    "server_full": "We can't add a line right now. Write to us and we'll make room for you.",
     "not_found": "We could not find that line.",
     "unavailable": "Not possible right now. You were not charged. Please try again later.",
     "not_added": "That line could not be added. Its money went back to your credits.",

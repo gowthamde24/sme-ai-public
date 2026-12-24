@@ -10,7 +10,7 @@ export type ExtraLines = { enabled: boolean; priceRupees: number; cap: number; n
 
 /** Why a line could not be added or changed: closed words (`409 lines_unavailable`). */
 /** `not_added` (C1 #1736): the line of THIS press failed and was refunded; the next press is a fresh purchase (a new key). */
-export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "not_found", "unavailable", "not_added"] as const;
+export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "server_full", "not_found", "unavailable", "not_added"] as const;
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "unavailable" | "down"; reason?: RefusalReason };
 export type LineResult = { ok: true } | Refusal;
@@ -23,8 +23,8 @@ export type LineActions = { add: (key: string) => Promise<LineResult>; cancel: (
 export const isKey = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 export const isLineId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-/** The most lines a workspace is given by default; Stack19 raises it for one workspace (the API says the real number in `cap`). */
-export const DEFAULT_CAP = 20;
+/** The most lines a workspace is given by default, the included one counted (owner, 24 Dec 2026); Stack19 raises it for one workspace (the API says the real number in `cap`). */
+export const DEFAULT_CAP = 10;
 export const MOCK_PRICE = 199;
 export const MOCK_CREDITS = 600;   // the test screen's made-up credits: three lines are paid (3 x 199), the fourth is refused ("not enough credits")
 

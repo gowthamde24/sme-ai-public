@@ -216,7 +216,7 @@ class ChannelSupply:
             return told + int(self._team.tell(token, "channels_capped", "VoiceLink channels", _say("channels_capped")))
         want = max(1, min(3, room, (self._s.min_free - free) if free is not None and free < self._s.min_free else 1))
         try:
-            bought = buy_channels(self._api, self._s.buy, want)   # THE PURCHASE, under the buyer's own guards
+            bought = buy_channels(self._api, self._s.buy, want, or_fewer=True)   # THE PURCHASE, under the buyer's own guards; as many as the price cap of one order allows
         except ChannelBuyRefused as refused:
             return told + int(self._team.tell(token, f"channels_refused:{refused.reason}", "VoiceLink channels", _say("channels_refused", reason=refused.reason)))
         self._rpc.call(token, "scheduler_channel_buy_note", {"p_channels": bought.count})

@@ -428,3 +428,42 @@ def test_the_monthly_limit_still_holds_with_more_purchases_a_day() -> None:
     for _ in range(3):
         job.run("tok")
     assert rpc.notes == [1] and "channels_capped" in rpc.words()
+
+
+# ---------------------------------------------------------------------------------------------------------------- 10 lines for a shop: orders of what the price cap allows (24 Dec 2026)
+def pool(fake: FakeVoiceLink, rpc: FakeRpc, *, min_free: int = 9, a_day: int = 5, a_month: int = 20) -> ChannelSupply:
+    buy = ChannelBuySettings(enabled=True, max_total_inr=200.0, wallet_floor_inr=500.0)
+    return ChannelSupply(fake.api(), rpc, ChannelSupplySettings(buy=buy, min_free=min_free, monthly_max=a_month, buys_per_day=a_day), Team(rpc, FakeEmailSender(), clock()), clock())
+
+
+def test_a_need_of_nine_is_bought_the_same_day_two_at_a_time_under_the_200_rupee_cap() -> None:
+    fake, rpc = FakeVoiceLink(free_channels=0), FakeRpc()   # 99 rupees a channel: three are 297, two are 198
+    job = pool(fake, rpc)
+    for _ in range(7):   # seven 15-minute slots of one day
+        before = len(rpc.notes)
+        job.run("tok")
+        fake.free += sum(rpc.notes[before:])   # what was bought is in the pool
+    assert rpc.notes == [2, 2, 2, 2, 1] and fake.free == 9, "five orders, all nine"
+    assert "channels_refused" not in rpc.words()
+    assert len([p for p in fake.paths() if p == "/reseller/purchase/confirm"]) == 5, "the drafts of three were never paid"
+
+
+def test_one_channel_dearer_than_the_cap_is_still_refused() -> None:
+    fake, rpc = FakeVoiceLink(free_channels=0, channel_total=201.0), FakeRpc()
+    pool(fake, rpc).run("tok")
+    assert rpc.notes == [] and rpc.words() == ["channels_refused"] and "/reseller/purchase/confirm" not in fake.paths()
+
+
+def test_a_first_month_that_is_cheaper_still_buys_three() -> None:
+    fake, rpc = FakeVoiceLink(free_channels=0, channel_total=19.8), FakeRpc()   # bought late in the month: only the rest of it is charged
+    pool(fake, rpc).run("tok")
+    assert rpc.notes == [3]
+
+
+def test_a_mistake_stops_at_twenty_a_month() -> None:
+    fake, rpc = FakeVoiceLink(free_channels=0, balance=50_000.0), FakeRpc()   # the pool never fills
+    job = pool(fake, rpc, a_day=10)
+    for _ in range(40):
+        job.run("tok")
+        rpc.today = 0   # the next day
+    assert sum(rpc.notes) == 20 and "channels_capped" in rpc.words()

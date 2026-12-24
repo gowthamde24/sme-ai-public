@@ -140,6 +140,7 @@ describe("adding a line", () => {
   it.each([
     [new ApiRequestError(409, "lines_unavailable", "x", "not_enough_credits"), { ok: false, error: "unavailable", reason: "not_enough_credits" }],
     [new ApiRequestError(409, "lines_unavailable", "x", undefined, undefined, undefined, { fields: ["at_limit"] }), { ok: false, error: "unavailable", reason: "at_limit" }],
+    [new ApiRequestError(409, "lines_unavailable", "x", undefined, undefined, undefined, { fields: ["server_full"] }), { ok: false, error: "unavailable", reason: "server_full" }],
     [new ApiRequestError(409, "lines_unavailable", "x", "something_new"), { ok: false, error: "unavailable", reason: undefined }],
     [new ApiRequestError(403, "step_up_required", "x"), { ok: false, error: "step_up" }],
     [new ApiRequestError(403, "forbidden", "x"), { ok: false, error: "forbidden" }],

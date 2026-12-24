@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from app.extra_lines.channel import ChannelRefused, FakeChannels, VoicelinkChannels
-from app.extra_lines.service import ExtraLinesService, LinesBlocked
+from app.extra_lines.service import ExtraLinesService, LineRoom, LinesBlocked
 from app.telephony import gate
 from app.telephony.line_limits import WorkspaceLines
 from app.telephony.live import LiveCalls
@@ -154,6 +154,21 @@ class Repo:
         self.price = 19900   # Rs 199 a month (owner, 23 Dec 2026)
         self.renew_answer: dict[str, Any] = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0}
         self.renew_fails = False
+        self.sold_max: int | None = None   # migration 998811: None = no server account said it yet
+        self.sold_elsewhere = 0            # the extra lines of the other shops
+        self.open_alerts: set[str] = set()
+        self.room_fails = False
+
+    def room(self, token: str, room: LineRoom, refused: bool = False) -> dict[str, Any]:
+        if self.room_fails:
+            raise RuntimeError("database down")
+        self.sold_max = room.most
+        sold = self.sold_elsewhere + len([r for r in self.rows.values() if r["status"] != "ended"])
+        word = "full" if refused else "near" if sold >= room.warn_at else None
+        told = word is not None and word not in self.open_alerts
+        if word is not None:
+            self.open_alerts.add(word)
+        return {"sold": sold, "max": room.most, "told": told}
 
     def _json(self, r: dict[str, Any], replayed: bool = False) -> dict[str, Any]:
         return {**r, "working": r["status"] in ("active", "grace") and r["channel_state"] == "bought", "replayed": replayed}
@@ -173,6 +188,8 @@ class Repo:
             raise LinesBlocked("no_number")
         if 2 * self.numbers + len([r for r in self.rows.values() if r["status"] != "ended"]) + 1 > self.cap:
             raise LinesBlocked("at_limit")
+        if self.sold_max is not None and self.sold_elsewhere + len([r for r in self.rows.values() if r["status"] != "ended"]) + 1 > self.sold_max:
+            raise LinesBlocked("server_full")
         if self.balance < self.price:
             raise LinesBlocked("not_enough_credits")
         self.balance -= self.price
@@ -268,6 +285,68 @@ def test_every_other_refusal_is_a_closed_word_with_a_sentence(repo: Repo, reason
     client, *_ = world(repo)
     r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
     assert r.status_code == 409 and r.json()["error"]["reason"] == reason and r.json()["error"]["message"]
+
+
+def roomy(repo: Repo, most: int, warn_at: int = 4) -> tuple[Any, list[tuple[str, str]]]:
+    mails: list[tuple[str, str]] = []
+    client, _ = make_client(extra_lines=ExtraLinesService(repo, FakeChannels(), room=LineRoom(most, warn_at), mail=lambda s, d: mails.append((s, d))))
+    return client, mails
+
+
+def test_no_line_is_sold_beyond_what_the_server_carries_and_nothing_is_charged() -> None:
+    repo = Repo()
+    repo.sold_elsewhere = 6
+    client, mails = roomy(repo, most=7)
+    assert client.post(URL, json={"key": KEY}, headers=auth("a_owner")).status_code == 201, "the last place"
+    paid = repo.balance
+    for n in (2, 3):
+        r = client.post(URL, json={"key": f"press-000{n}-abcdef"}, headers=auth("a_owner"))
+        assert r.status_code == 409 and r.json()["error"]["message"] == "We can't add a line right now. Write to us and we'll make room for you."
+        assert r.json()["error"]["reason"] == "server_full"
+    assert repo.balance == paid and len(repo.rows) == 1
+    assert [s for s, _ in mails] == ["6 extra lines are sold", "An extra line could not be sold: no room"], "each told once"
+    assert all("Padma" not in s + d and "+91" not in s + d and str(TENANT) not in s + d for s, d in mails)
+
+
+def test_the_team_is_told_when_the_fourth_extra_line_is_sold() -> None:
+    repo = Repo()
+    client, mails = roomy(repo, most=7)
+    repo.balance = 1_000_000
+    for n in range(1, 6):
+        assert client.post(URL, json={"key": f"press-000{n}-abcdef"}, headers=auth("a_owner")).status_code == 201
+        assert len(mails) == (0 if n < 4 else 1), n
+    assert mails[0][0] == "4 extra lines are sold" and "the most is 7" in mails[0][1]
+
+
+def test_when_the_room_cannot_be_written_nothing_is_charged() -> None:
+    repo = Repo()
+    repo.room_fails = True
+    client, mails = roomy(repo, most=7)
+    r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    assert r.status_code == 409 and r.json()["error"]["reason"] == "unavailable" and repo.balance == 50000 and mails == []
+
+
+def test_a_message_that_fails_never_spoils_a_purchase() -> None:
+    def broken(subject: str, detail: str) -> None:
+        raise RuntimeError("mail down")
+
+    repo = Repo()
+    repo.sold_elsewhere = 1   # told already before the purchase
+    client, _ = make_client(extra_lines=ExtraLinesService(repo, FakeChannels(), room=LineRoom(7, 1), mail=broken))
+    assert client.post(URL, json={"key": KEY}, headers=auth("a_owner")).status_code == 201
+
+
+def test_the_room_is_the_servers_limit_minus_the_reserve() -> None:
+    from app.config import Settings
+    from app.extra_lines.wiring import build_extra_lines, line_room
+
+    assert line_room(Settings(telephony_max_concurrent=10)) == LineRoom(most=7, warn_at=4)
+    assert line_room(Settings()) == LineRoom(most=0, warn_at=4), "today's limit of 2 leaves no room at all"
+    assert line_room(Settings(telephony_max_concurrent=10, extra_lines_reserve=5, extra_lines_warn_at=2)) == LineRoom(most=5, warn_at=2)
+    told: list[tuple[str, str]] = []
+    phone = SimpleNamespace(store=None, capacity=SimpleNamespace(notice=lambda s, d: told.append((s, d))))
+    service = build_extra_lines(Settings(extra_lines=True, telephony_max_concurrent=10), "http://rest", "anon", phone=phone)
+    assert service is not None and service._room == LineRoom(7, 4) and service._mail is phone.capacity.notice
 
 
 def test_a_purchase_that_is_not_possible_charges_nothing_and_tells_nobody() -> None:
@@ -402,7 +481,7 @@ def test_the_wiring_refuses_to_start_rather_than_fake_a_channel() -> None:
     from app.extra_lines.wiring import ChannelSetupError, build_extra_lines, build_extra_lines_pass
 
     def s(**kw: Any) -> Any:
-        return SimpleNamespace(**{**VL_BASE, "admin_environment": "staging", "is_development": True, "extra_lines": True, "voicelink_channel_buy": False, **kw})
+        return SimpleNamespace(**{**VL_BASE, "admin_environment": "staging", "is_development": True, "extra_lines": True, "voicelink_channel_buy": False, "telephony_max_concurrent": 2, "extra_lines_reserve": 3, "extra_lines_warn_at": 4, **kw})
 
     assert build_extra_lines(s(extra_lines=False), "https://db.test/rest/v1", "anon") is None
     staging = build_extra_lines(s(), "https://db.test/rest/v1", "anon")

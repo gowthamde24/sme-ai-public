@@ -199,10 +199,11 @@ def _calls(n: int) -> str:
 class CapacityAlarm:
     """Tells the staff that the lines are nearly full, or that calls were refused. `limit` is TELEPHONY_MAX_CONCURRENT. Used from the event loop only."""
 
-    def __init__(self, rpc: Any, token: Callable[[], str], sender: EmailSender | None, limit: int, *, recorded: bool = False, clock: Callable[[], float] = time.monotonic, near_every_s: float = NEAR_EVERY_S, refused_every_s: float = REFUSED_EVERY_S, tell_again_s: float = TELL_AGAIN_S) -> None:
+    def __init__(self, rpc: Any, token: Callable[[], str], sender: EmailSender | None, limit: int, *, recorded: bool = False, warn_at: int | None = None, clock: Callable[[], float] = time.monotonic, near_every_s: float = NEAR_EVERY_S, refused_every_s: float = REFUSED_EVERY_S, tell_again_s: float = TELL_AGAIN_S) -> None:
         self._rpc, self._token, self._sender, self.limit, self._clock = rpc, token, sender, limit, clock
         self._near_every, self._refused_every, self._again = near_every_s, refused_every_s, min(tell_again_s, refused_every_s)
         self._recorded = recorded   # REFUSED_CALLS_RECORD: a refused incoming call is in the business's Missed list
+        self._warn_at = warn_at if warn_at is not None else (limit - 2 if limit > 2 else None)   # CAPACITY_WARN_AT; unset: two below the limit
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="capacity-alarm")
         self._near_at: float | None = None
         self._refused_at: float | None = None
@@ -211,8 +212,8 @@ class CapacityAlarm:
         self._later: asyncio.TimerHandle | None = None
 
     def started(self, live_now: int) -> None:
-        """A call was taken; `live_now` counts it. With a limit of 2 or less "two below the limit" is no call at all, so there is no such warning."""
-        if self.limit - 2 < 1 or live_now < self.limit - 2:
+        """A call was taken; `live_now` counts it. Unset and with a limit of 2 or less, "two below the limit" is no call at all, so there is no such warning."""
+        if self._warn_at is None or live_now < self._warn_at:
             return
         now = self._clock()
         if self._near_at is not None and now - self._near_at < self._near_every:
@@ -232,6 +233,13 @@ class CapacityAlarm:
             self._tell_refused()
         elif self._later is None:   # every refused call is told: the ones in the quiet time together, when it ends
             self._later = asyncio.get_running_loop().call_later(wait, self._tell_refused)
+
+    def notice(self, subject: str, detail: str) -> None:
+        """Another message about room on the phone server (the extra lines), from any thread: the same recipients, sent once, never waited for."""
+        try:
+            self._pool.submit(self._mail, "room", subject, detail)
+        except RuntimeError:   # the server is stopping
+            log.error("call_capacity not_told why=stopping")
 
     def _tell_refused(self) -> None:
         if self._later is not None:
