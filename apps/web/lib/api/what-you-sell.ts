@@ -160,10 +160,12 @@ function parseDraft(style: SellStyle, row: unknown, id: string): SellEntry {
   }
   if (style === "courses") return parseCourse({ ...x, batch: x.batch ?? "", seats: x.seats ?? { state: "open" } });
   if (style === "pricelist") {
-    // a rate without a price is left out (the owner types it); the quantity word and the smallest order the draft did not state are the plain ones
+    // a rate without a price is left out (the owner types it); a smallest order the draft did not state is 1; a unit it did not state, or one we do not know, stays EMPTY for the owner to choose (never a piece by itself)
     const rates = (Array.isArray(x.rates) ? x.rates : []).filter((r) => isRecord(r) && r.rate_paise !== null && r.rate_paise !== undefined);
     const moq = x.moq ?? 1;
-    const e = parsePrice({ ...x, unit: x.unit ?? "piece", moq, rates: rates.length > 0 ? rates : [{ from_qty: moq, rate_paise: 0 }] });
+    const unit = QTY_UNITS.find((q) => q === x.unit) ?? null;
+    const said = unit === null ? [x.unit_said, x.unit].find((w): w is string => typeof w === "string" && w.trim() !== "") : undefined;
+    const e: PriceEntry = { ...parsePrice({ ...x, unit: unit ?? "piece", moq, rates: rates.length > 0 ? rates : [{ from_qty: moq, rate_paise: 0 }] }), unit, ...(said ? { unitSaid: said.trim().slice(0, 24) } : {}) };
     return rates.length > 0 ? e : { ...e, rates: [] };
   }
   return bad("draft style");
@@ -330,7 +332,7 @@ export async function readWhatYouSell(token: string, tenantId: string, style: Se
         id: r.sku,
         name: r.name,
         moq: Math.max(1, r.minimum_order_quantity),
-        unit: r.sale_unit === "set" ? "set" : "piece",
+        unit: QTY_UNITS.find((q) => q === r.sale_unit) ?? null, // a unit we do not know is said to be unknown, never shown as a piece
         rates: [{ fromQty: Math.max(1, r.minimum_order_quantity), ratePaise: r.unit_price_paise }],
         goodUntil: null,
       }));

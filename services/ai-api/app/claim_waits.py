@@ -36,7 +36,7 @@ class OverRpc:
         return self._rpc.call(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
 
 
-ENOUGH_TRIES = 8   # (about four hours, the database counts from the first owner who has it) after this many tries a mail that some of the owners have is done: the address of the others does not work.
+ENOUGH_TRIES = 8   # (about four hours, for a support request, which waits at most half an hour, about two; the database counts from the first owner who has it) after this many tries a mail that some of the owners have is done: the address of the others does not work.
 # It must stay well inside the 24 hours in which the mail service knows a mail again: until then the owner who has it gets nothing twice
 
 
@@ -45,7 +45,7 @@ def mail_owners(repository: Any, token: str, kind: str, tenant: uuid.UUID | None
     the next try marks and sends nothing. `item` is the database's row: emails, wait_ref (which mail this is) and sent (0 nobody, 1 some, 2 all).
     all_of_them: never marked while one of the owners does not have it (the warning before a shop is erased)."""
     emails = [str(e) for e in item.get("emails") or [] if isinstance(e, str) and "@" in e]
-    sent = int(item.get("sent") or 0)
+    sent = 0 if all_of_them else int(item.get("sent") or 0)   # (then every try mails all the owners there are now)
     if sent < 2 and emails:
         went = [_one(kind, send, address) for address in emails]
         sent = 2 if all(went) else max(sent, 1 if any(went) else 0)
