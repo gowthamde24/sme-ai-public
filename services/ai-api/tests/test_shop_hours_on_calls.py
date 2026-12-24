@@ -20,7 +20,7 @@ from app.telephony import fact_pack as fp
 FOUR = ("en", "te", "hi", "kn")
 OPEN = {"open": "10:30", "close": "20:30"}
 WEEK: dict[str, Any] = {d: OPEN for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}
-RAW: dict[str, Any] = {"hours": {"weekly": WEEK, "closed_dates": []}, "notes": "Mornings are quiet, 10:30 to 12:30.", "faqs": []}
+RAW: dict[str, Any] = {"hours": {"weekly": WEEK, "closed_dates": []}, "notes": "Mornings are quiet, we are there from 10:30.", "faqs": []}
 NOW = datetime(2026, 12, 24, 11, 20, tzinfo=fp.IST)   # a Thursday
 
 

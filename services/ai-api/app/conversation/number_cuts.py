@@ -10,14 +10,16 @@ from app.telephony import clock_words
 from app.telephony.clock_words import nfc
 
 _L = r"[\w\u0900-\u0DFF]"
-_CURRENCY = r"(?:₹|rs|inr|rupees?|రూ|రూపాయ\S*|रु|रुप\S*|रूप\S*|ರೂ|ರೂಪಾಯ\S*)"
+_CURRENCY = r"(?:₹|rs|inr|rupees?|రూ|రూపాయ\S*|రూపీ\S*|రుపీ\S*|रु|रुप\S*|रूप\S*|ರೂ|ರೂಪಾಯ\S*|ರೂಪೀ\S*|ರುಪೀ\S*)"
 _ABBREVIATION = re.compile(rf"(?:^|(?<!{_L}))(?:rs|inr|రూ|रु|रू|ರೂ)$", re.IGNORECASE)
 _SCALES = ("ఒక", "ఒక్క", "నూరు", "నూట", "hundred", "thousand", "lakh", "lakhs", "lac", "crore", "crores", "half", "వంద", "వందల", "వందలు", "వెయ్యి", "వేల", "వేలు", "లక్ష", "లక్షల", "లక్షలు", "కోటి", "కోట్లు", "కోట్ల", "नब्बे", "सौ", "हज़ार", "हजार", "लाख", "करोड़", "डेढ़", "ढाई", "साढ़े", "सवा", "पौने",
-           "ನೂರು", "ನೂರ", "ಸಾವಿರ", "ಸಾವಿರದ", "ಲಕ್ಷ", "ಲಕ್ಷದ", "ಕೋಟಿ", "ಅರ್ಧ", "sixty", "seventy", "eighty", "ninety", "అరవై", "డెబ్బై", "ఎనభై", "తొంభై", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು")
+           "ನೂರು", "ನೂರ", "ಸಾವಿರ", "ಸಾವಿರದ", "ಲಕ್ಷ", "ಲಕ್ಷದ", "ಕೋಟಿ", "ಅರ್ಧ", "sixty", "seventy", "eighty", "ninety", "అరవై", "డెబ్బై", "ఎనభై", "తొంభై", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು",
+           "zero", "సున్నా", "సున్న", "జీరో", "शून्य", "ज़ीरो", "जीरो", "ಸೊನ್ನೆ", "ಶೂನ್ಯ", "ಝೀರೋ", "ಜೀರೋ", "ಝೀರೊ", "ಜೀರೊ", "అర", "डेढ", "साढे", "अट्ठारह", "ಒಂದೂವರೆ", *(ten + one for ten in ("ಅರವತ್ತ", "ಎಪ್ಪತ್ತ", "ಎಂಬತ್ತ", "ತೊಂಬತ್ತ") for one in clock_words._KN_JOIN.values()))
 _HI_MORE = "साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उनासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे पांच पन्द्रह".split()
 _WORDS = frozenset(nfc(w).casefold() for w in [*_SCALES, *_HI_MORE, *(part for language in clock_words.LANGUAGES for n in range(1, 60) for part in clock_words.number(n, language).split()), *(h for table in (clock_words._TE_HALVES, clock_words._KN_PARTS, clock_words._TE_H, clock_words._KN_H) for h in table)])
 _FIGURES = re.compile(rf"(?:{_CURRENCY}\.?)?\d[\d,.:/-]*k?\+?|{_CURRENCY}\.?", re.IGNORECASE)
 _STEMS = re.compile(r"(?:వేల|వంద|వెయ్యి|రెండొంద|మూడొంద|నాలుగొంద|ఐదొంద|ఆరొంద|ఏడొంద|ఎనిమిదొంద|తొమ్మిదొంద|లక్ష|కోట్ల|हज|लाख|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ|thousand|hundred|lakh)\S*|\S*ನೂರ(?:ು|ಾ)?\S?", re.IGNORECASE)   # (ಐನೂರು, ಇನ್ನೂರು)
+_HALVES = re.compile(r"\S+(?:న్నర|ೂವರೆ)(?:(?:కి|కు|ಕ್ಕೆ|ಗೆ)|(?:వేల|వంద|లక్ష|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ)\S*)?")   # పదిహేడున్నర, ಹದಿನೆಂಟೂವರೆ: seventeen and a half (thousand)
 _JOINED = re.compile(r"(\S+?)(?:వేల|వంద|ಸಾವಿರ|हज)\S*")   # "పదిహేనువేలు"
 
 
@@ -27,7 +29,7 @@ LIST_MAX = 70   # a list of prices that is still going on after so many characte
 def is_numberish(word: str) -> bool:
     """A figure, a number word, a scale word or a word of currency."""
     bare = nfc(word).strip("()\"'“”‘’,.!?।").casefold()
-    if bool(bare) and (bare in _WORDS or bool(_FIGURES.fullmatch(bare)) or bool(_STEMS.fullmatch(bare))) or ((m := _JOINED.fullmatch(bare)) is not None and m[1] in _WORDS):
+    if bool(bare) and (bare in _WORDS or bool(_FIGURES.fullmatch(bare)) or bool(_STEMS.fullmatch(bare)) or bool(_HALVES.fullmatch(bare))) or ((m := _JOINED.fullmatch(bare)) is not None and m[1] in _WORDS):
         return True
     parts = re.split(r"[-\u2010-\u2013]", bare)   # "twenty-one", "seventy-five"
     return len(parts) > 1 and all(p in _WORDS or p in ("and", "a") or bool(_STEMS.fullmatch(p)) for p in parts) and parts[0] in _WORDS
@@ -93,6 +95,8 @@ def safe_cut(buf: str, cut: int, *, longest: int, shortest: int = 12) -> int | N
 
     def part(i: int) -> bool:   # "two hundred and fifty": the "and" between is part of it
         word = buf[slice(*left[i])]
+        if word.casefold() == "a" and i > 1 and buf[slice(*left[i - 1])].casefold() == "and":   # "eighteen and a half thousand"
+            return is_numberish(buf[slice(*left[i - 2])])
         return is_numberish(word) or (i > 0 and nfc(word).casefold() in ("and", "మరియు", "और", "ಮತ್ತು") and is_numberish(buf[slice(*left[i - 1])]))
 
     if not left or not part(len(left) - 1) or buf[left[-1][1] - 1] == ";" or (buf[left[-1][1] - 1] == "," and between_numbers(buf, left[-1][1] - 1) is False):

@@ -22,7 +22,7 @@ NOW = datetime(2026, 12, 24, 11, 20, tzinfo=fp.IST)
 FOUR = ("en", "te", "hi", "kn")
 
 
-def guard(caller: str = "hello", *, notes: str = "Mornings are quiet, 10:30 to 12:30.", closed: tuple[str, ...] = (), slots: tuple[str, ...] = (), now: datetime = NOW, week: dict[str, Any] = WEEK) -> hg.Guard:
+def guard(caller: str = "hello", *, notes: str = "Mornings are quiet, we are there from 10:30.", closed: tuple[str, ...] = (), slots: tuple[str, ...] = (), now: datetime = NOW, week: dict[str, Any] = WEEK) -> hg.Guard:
     hours = sh.of({"hours": {"weekly": week, "closed_dates": list(closed)}, "notes": notes})
     assert hours is not None
     g = hg.Guard(hours, lambda: now, slots=slots)

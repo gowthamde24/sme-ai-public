@@ -110,6 +110,19 @@ def test_a_long_list_in_words_is_cut_between_two_whole_amounts(items: tuple[str,
     assert " ".join(out) == long and len(out[0]) <= 80 and all(p.endswith((",", ".")) for p in out) and all(part.strip(" ,.").removesuffix(" okay") in items for p in out for part in p.rstrip(",").split(","))
 
 
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize(("language", "number"), [
+    ("kn", "ಹದಿನೆಂಟೂವರೆ ಸಾವಿರ"), ("kn", "ಹದಿಮೂರೂವರೆ ಸಾವಿರಕ್ಕೆ"), ("kn", "ಒಂದೂವರೆ ಲಕ್ಷ"), ("kn", "ಇಪ್ಪತ್ತೆರಡೂವರೆ ಸಾವಿರ ರೂಪಾಯಿ"), ("kn", "ಅರವತ್ತೈದು ಸಾವಿರ"), ("te", "పదిహేడున్నర వేలు"), ("te", "పదమూడున్నర వేలకి"), ("te", "ఇరవై రెండున్నర వేల రూపాయలు"),
+    ("te", "అర లక్ష రూపాయలు"), ("hi", "साढ़े अठारह हज़ार"), ("hi", "साढे सत्रह हजार रुपये"), ("en", "eighteen and a half thousand rupees"), ("te", "ఒకటి నాలుగు సున్నా సున్నా సున్నా రూపాయలు"), ("te", "ఒకటి నాలుగు జీరో జీరో జీరో రూపాయలు"), ("hi", "एक चार शून्य शून्य शून्य रुपये"),
+    ("hi", "एक चार ज़ीरो ज़ीरो ज़ीरो रुपये"), ("kn", "ಒಂದು ನಾಲ್ಕು ಸೊನ್ನೆ ಸೊನ್ನೆ ಸೊನ್ನೆ ರೂಪಾಯಿ"), ("kn", "ಒಂದು ನಾಲ್ಕು ಜೀರೋ ಜೀರೋ ಜೀರೋ ರೂಪಾಯಿ"), ("en", "one four zero zero zero rupees"),
+])
+def test_halves_and_spelled_digits_stay_with_their_scale_and_the_rupees(language: str, number: str, size: int) -> None:
+    for pad in range(0, 40):
+        reply = "x" * pad + " " + _LEADS[language] + number + " okay and that is all of it"
+        out = pieces(reply, size)
+        assert any(number in p for p in out) and " ".join(out).split() == reply.split(), (reply, out)
+
+
 ORDINARY = ("Sure, I can help you with that. Which colour do you like?", "అవునండీ, ఉన్నాయ్. మీకు ఏ కలర్ కావాలి అండీ?", "जी बिल्कुल, हमारे पास सिल्क की साड़ियाँ हैं। आप कब आना चाहेंगे?", "ಹೌದು ರೀ, ನಮ್ಮ ಹತ್ರ ರೇಷ್ಮೆ ಸೀರೆ ಇದೆ. ಯಾವಾಗ ಬರ್ತೀರಾ?",
             "మీరు చెప్పిన చీరలు మా దగ్గర చాలా రంగుల్లో ఉన్నాయి అండీ వచ్చి చూడండి.", "We have a very good collection of silk sarees for weddings here.")
 ORDINARY_AT = [31, 36, 36, 35, 44, 44]   # measured on the chunker before this change; 183 real and example replies: 181 the same or the same letter, 2 later by 5 and 7 letters (they used to be cut inside "1,200" and "8:30")
