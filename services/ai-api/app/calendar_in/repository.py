@@ -99,6 +99,10 @@ class PostgrestCalendarInRepository:
     def outlook_connected(self, token: str, tenant_id: uuid.UUID, member_id: uuid.UUID, last4: str | None) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_cal_outlook_connected", {"p_tenant_id": str(tenant_id), "p_member_id": str(member_id), "p_last4": last4})
 
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        """The pass of this shop failed: it waits before it is offered again (app/claim_waits.py)."""
+        return self._rpc.object(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
+
     def outlook_links(self, token: str, limit: int = 50) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_cal_outlook_links", {"p_limit": limit})
 

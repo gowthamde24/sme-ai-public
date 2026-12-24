@@ -23,7 +23,7 @@ PATH = f"/v1/tenants/{TENANT_A.id}/ai-assistant/knows"
 KEYS = ["name_town", "address_map", "hours", "sells", "prices", "never_promise", "call_back"]
 PACK: dict[str, Any] = {
     "business_type": "Saree shop",
-    "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140},
+    "hours": {"weekly": {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}},
     "holidays": ["2026-11-14"],
     "prices": [{"name": "Kanchi Pattu saree", "unit": "piece", "paise": 125000, "moq": 1, "tax_bps": 500}, {"name": "Cotton dupatta", "unit": "piece", "paise": 45000, "moq": 10, "tax_bps": 0}],
     "catalogue": [{"name": "Bridal Red Kanchi", "fabric": "kanchi_pattu", "colours": ["red", "gold"], "occasions": ["wedding"], "stock": "few_left"}],
@@ -97,7 +97,7 @@ def test_a_full_workspace_lights_every_item_in_the_agreed_order(monkeypatch: pyt
     assert a["name_town"].summary == "Sri Example Silks, Dharmavaram" and a["name_town"].data.model_dump() == {"name": "Sri Example Silks", "town": "Dharmavaram"}
     assert a["address_map"].summary == "12 Example Bazaar Road, near the old clock tower" and a["address_map"].data.model_dump() == {"address_set": True, "map_set": False}
     assert a["hours"].summary == "Monday to Saturday, 9:00 to 19:00; closed on Sunday"
-    assert a["hours"].data.model_dump(by_alias=True) == {"days": [1, 2, 3, 4, 5, 6], "from": "09:00", "to": "19:00"}
+    assert a["hours"].data.model_dump(by_alias=True) == PACK["hours"]["weekly"]
     assert a["sells"].summary == "3 items" and a["sells"].data.model_dump() == {"count": 3}   # 2 catalogue/item facts, 3 priced rows (2 exact + 1 range): the larger
     assert a["prices"].summary == "from Rs 500 up to Rs 1,00,000"   # just the range, no item name
     assert a["never_promise"].summary == "3 things" and a["never_promise"].data.model_dump() == {"count": 3}
@@ -184,7 +184,7 @@ def test_the_owner_and_an_admin_read_with_their_own_token() -> None:
         body = r.json()
         assert set(body) == {"available", "reason", "items", "notes_fit", "setup_draft"} and body["available"] is True and body["setup_draft"] is True
         assert [i["key"] for i in body["items"]] == KEYS and all(set(i) == {"key", "known", "summary", "data"} for i in body["items"])
-        assert body["items"][2]["data"] == {"days": [1, 2, 3, 4, 5, 6], "from": "09:00", "to": "19:00"}
+        assert body["items"][2]["data"] == {**{d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")}, "sun": None}
     for fake in (k, w, t):
         assert len(fake.calls) == 2 and all(tid == TENANT_A.id for _, tid in fake.calls)
         assert fake.calls[0][0] != fake.calls[1][0]   # each caller's own token

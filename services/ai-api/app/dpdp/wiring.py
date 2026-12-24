@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.billing.mail import EmailSender
+from app.billing.mail import EmailSender, FakeEmailSender
 from app.config import Settings
 from app.dpdp.ad_lead import build_sender
 from app.dpdp.captcha import build_captcha
@@ -35,4 +35,6 @@ def build_dpdp(settings: Settings, rest_url: str, anon_key: str) -> DpdpRuntime:
 
 def build_dpdp_jobs(settings: Settings, rest_url: str, anon_key: str, sender: EmailSender) -> DpdpJobs:
     repository = PostgrestDpdpRepository(rest_url, anon_key)
-    return DpdpJobs(IntakeMail(repository, sender, settings.privacy_email, settings.staff_inbox_email or settings.hello_email), LapseErasure(repository, sender), repository)
+    # the fake sender says yes and sends nothing: with it a shop would count as warned and be erased without a warning, so nobody is warned or erased
+    lapse = None if isinstance(sender, FakeEmailSender) else LapseErasure(repository, sender)
+    return DpdpJobs(IntakeMail(repository, sender, settings.privacy_email, settings.staff_inbox_email or settings.hello_email), lapse, repository)

@@ -182,14 +182,14 @@ def test_two_workers_asking_for_the_same_reminder_make_the_same_message_id() -> 
     assert a != reminder_message_id(uuid.UUID(VISIT), "heads_up", starts, "hi")
 
 
-@pytest.mark.parametrize("language", ["te", "hi", "kn", "ta"])
-def test_a_language_no_native_reader_has_checked_is_submitted_uncertain(language: str) -> None:
+@pytest.mark.parametrize(("language", "uncertain"), [("te", False), ("hi", False), ("kn", False), ("ta", True), ("ml", True)])
+def test_a_language_nobody_approved_is_submitted_uncertain(language: str, uncertain: bool) -> None:
     db = FakeScheduler()
     db.listed = [TENANT_1]
     db.due[TENANT_1] = [due_item("heads_up", language)]
     tick_once(db)
     sent = db.args("scheduler_queue_reminder")[0]
-    assert sent["p_uncertain"] is True and sent["p_language"] == language
+    assert sent["p_uncertain"] is uncertain and sent["p_language"] == language
     assert sent["p_body"] == texts.render(
         "reminder", language, datetime(2026, 10, 6, 5, 30, tzinfo=UTC)
     )

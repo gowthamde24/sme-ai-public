@@ -6,7 +6,7 @@ import { readJobsToday } from "@/lib/api/jobs";
 import { getProfile } from "@/lib/api/profile";
 import { businessLanguage } from "@/lib/assistant/business-language";
 import { personaOf } from "@/lib/jobs/sample-fixtures";
-import type { NewJobSheetData, SheetLoad } from "@/lib/jobs/templates";
+import type { NewJobSheetData, PackJobs, SheetLoad } from "@/lib/jobs/templates";
 import { previewSample } from "@/lib/screens/preview";
 
 /** Does any template of the answer have a recorded sample voice? (Only then is the business's language needed: the player picks the person's language, then the business's, then Telugu, then English.) */
@@ -17,8 +17,11 @@ const hasSample = (data: NewJobSheetData): boolean => [data.own, ...data.others.
  * null = the API has no ideas yet.
  */
 export async function readSheetLoad(token: string, tenantId: string): Promise<SheetLoad | null> {
-  const [read, tenant, today, lang] = await Promise.all([readNewJobSheet(token, tenantId), fetchTenant(token, tenantId), readJobsToday(token, tenantId).catch(() => null), getLang()]);
-  if (!read) return null;
+  const [all, tenant, today, lang] = await Promise.all([readNewJobSheet(token, tenantId), fetchTenant(token, tenantId), readJobsToday(token, tenantId).catch(() => null), getLang()]);
+  if (!all) return null;
+  // the Lead finder is not offered at launch (owner, 23 Dec 2026; lib/jobs/types.ts shownJobs)
+  const without = (p: PackJobs): PackJobs => ({ ...p, templates: p.templates.filter((t) => t.kind !== "researcher") });
+  const read = { ...all, own: without(all.own), others: all.others.map((o) => ({ ...o, jobs: without(o.jobs) })) };
   const businessLang = hasSample(read) ? businessLanguage((await getProfile(token, tenantId).catch(() => null))?.languages ?? []) : null;
   // a SAMPLE business of the staging preview (lib/screens/preview.ts) fills the previews with its own name
   const sample = previewSample();

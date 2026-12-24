@@ -1,5 +1,6 @@
 "use server";
 
+import { readRefusalWord } from "@/lib/sell/read-refusal";
 import { randomUUID } from "node:crypto";
 
 import type { Reply } from "@/components/v2/app/cc/kit";
@@ -8,10 +9,10 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { FABRICS, getCatalogueItem, putQuantity } from "@/lib/api/catalogue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { failureOf } from "@/lib/api/failure";
-import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
+import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, stockOf, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
 import { readPackCached } from "@/lib/packs/read";
-import { buildEntry, productSaveInput } from "@/lib/sell/forms";
-import { understand } from "@/lib/sell/say";
+import { backByCount, buildEntry, productSaveInput } from "@/lib/sell/forms";
+import { readSaid, severalIn } from "@/lib/sell/say";
 import { liveSource } from "@/lib/sell/style";
 import { SEAT_STATES, SELL_STYLES, type CourseEntry, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 import { jobsScreens } from "@/lib/screens/flag";
@@ -92,17 +93,22 @@ export async function saveEntryAction(tenantId: string, style: SellStyle, id: st
   if (!built.ok || built.entry.style !== "products") return { ok: false, kind: "invalid", error: built.ok ? ctx.t("apierr.invalid") : ctx.t(`jobs.sell.err.${built.code}` as Parameters<typeof ctx.t>[0]), ...(built.ok ? {} : { fields: [built.field] }) };
   const fabric = id === null && typeof extra?.fabric === "string" ? FABRICS.find((x) => x === extra.fabric) : undefined;
   const entryToSave = fabric ? { ...built.entry, keep: { ...built.entry.keep, fabric } } : built.entry;
-  const saved = await saveItemAction(tenantId, entryId, productSaveInput(entryToSave, owner, f.price));
+  const back = backByCount(built.entry, before);
+  const input = productSaveInput(entryToSave, owner, f.price);
+  const saved = await saveItemAction(tenantId, entryId, back ? { ...input, stockStatus: "out_of_stock" } : input);
   if (!saved.ok) return { ok: false, kind: saved.mfa ? "mfa" : "invalid", error: saved.error, ...(saved.mfa ? { mfa: true } : {}) };
   let note: Saved["note"] = null;
-  if (built.entry.stock.count !== null) {
+  let stock = built.entry.stock;
+  if (stock.count !== null && !(stock.state === "sold_out" && before?.stock.state === "sold_out")) {
     try {
-      await putQuantity(ctx.token, tenantId, entryId, built.entry.stock.count);
+      const status = await putQuantity(ctx.token, tenantId, entryId, stock.count);
+      if (back && status) stock = { state: stockOf(status, stock.count), count: stock.count };
     } catch {
       note = "count";
+      if (back && before) stock = before.stock; // still out: only the count would have brought it back
     }
   }
-  const entry = { ...productOf(saved.item, built.entry.stock.count), stock: built.entry.stock };
+  const entry = { ...productOf(saved.item, stock.count), stock };
   return { ok: true, data: { entry, photosPath: saved.item.photos.length === 0 ? `/catalogue/${entryId}` : null, note } };
 }
 
@@ -121,11 +127,11 @@ export async function removeEntryAction(tenantId: string, style: SellStyle, id: 
   }
 }
 
-export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle] }>> {
+export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean; left?: string; fullName?: string | null }>> {
   const ctx = await jobsWho(tenantId, DECIDERS);
   if ("ok" in ctx) return ctx;
   if (!isStyle(style) || typeof text !== "string" || text.trim().length < 3 || text.length > 600) return invalid(ctx.t);
-  return { ok: true, data: { form: understand(style, text) } };
+  return { ok: true, data: { ...readSaid(style, text), several: severalIn(style, text) } };
 }
 
 /** What the sheet sends to the reading call (checked again here): the owner's words, or the id of a file it dropped first. */
@@ -163,10 +169,9 @@ export async function readProductsAction(tenantId: string, fileId: string): Prom
   try {
     return { ok: true, data: await readProductDrafts(ctx.token, tenantId, fileId) };
   } catch (error) {
+    const word = readRefusalWord(error);
+    if (word) return { ok: false, kind: word === "jobs.sell.imp.err.no_read" || word === "jobs.sell.imp.err.ai_limit" ? "unavailable" : "invalid", error: ctx.t(word) };
     if (error instanceof ApiRequestError) {
-      if (error.status === 404) return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.err.no_read") };
-      if (error.status === 422 && error.reason === "heic") return { ok: false, kind: "invalid", error: ctx.t("jobs.sell.imp.err.heic") };
-      if (error.status === 422 && error.reason === "scanned_school") return { ok: false, kind: "invalid", error: ctx.t("jobs.sell.imp.err.scanned") };
       if (error.status === 429) return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.err.ai_limit") };
     }
     return failureOf(error, ctx.t);

@@ -88,8 +88,9 @@ describe("the bubbles and the switch", () => {
     expect(senderKey({ direction: "in", by: "customer" }, true)).toBeNull();
   });
   it("reads photos' small pictures only in their shape; anything else keeps the count", () => {
-    expect(item({ photos: 1, media: [{ position: 0, thumb_url: "https://x.test/a.jpg" }] }).media).toEqual([{ position: 0, thumb_url: "https://x.test/a.jpg" }]);
-    expect(item({ photos: 1, media: [{ position: 0, thumb_url: "javascript:alert(1)" }] }).media).toEqual([{ position: 0, thumb_url: null }]);
+    expect(item({ photos: 1, media: [{ position: 0, thumb_url: "https://x.test/a.jpg" }] }).media).toEqual([{ position: 0, thumb_url: "https://x.test/a.jpg", url: null }]); // an API from before the larger picture
+    expect(item({ photos: 1, media: [{ position: 0, thumb_url: "https://x.test/a.jpg", url: "https://x.test/b.jpg" }] }).media).toEqual([{ position: 0, thumb_url: "https://x.test/a.jpg", url: "https://x.test/b.jpg" }]);
+    expect(item({ photos: 1, media: [{ position: 0, thumb_url: "javascript:alert(1)", url: "javascript:alert(1)" }] }).media).toEqual([{ position: 0, thumb_url: null, url: null }]);
     expect(item({ photos: 1, media: [{ position: "0" }] }).media).toBeUndefined();
     expect(item({ photos: 1 }).media).toBeUndefined();
   });

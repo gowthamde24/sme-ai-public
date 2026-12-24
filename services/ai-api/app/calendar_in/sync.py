@@ -22,6 +22,7 @@ from typing import Any
 
 from app.calendar_in.microsoft import BUSY_STATES, MicrosoftApi, MicrosoftError
 from app.calendar_in.repository import CalendarInRepository
+from app.claim_waits import put_back
 from app.connector_vault import ConnectorVault
 from app.google_calendar.google import parse_time
 from app.google_calendar.sync import person_label, scrub
@@ -82,8 +83,10 @@ class OutlookSync:
                 raise
             except SecretStoreError:
                 logger.error("outlook link pass: the key store did not answer")
+                put_back(self._repo, token, "outlook", uuid.UUID(str(link["tenant_id"])))
             except Exception as exc:   # one link never stops the others
                 logger.error("outlook link pass crashed: %s", exc.__class__.__name__)
+                put_back(self._repo, token, "outlook", uuid.UUID(str(link["tenant_id"])))
         return counts
 
     def _access(self, token: str, tenant: uuid.UUID) -> str | None:
@@ -95,6 +98,8 @@ class OutlookSync:
             grant = self._ms.refresh(secret["refresh_token"])
         except MicrosoftError as exc:
             self._repo.link_failed(token, tenant, "token", exc.code, exc.code == "revoked")
+            if exc.code != "revoked":
+                put_back(self._repo, token, "outlook", tenant)   # its appointments would be due again at once
             return None
         if grant.refresh_token != secret["refresh_token"]:
             self._vault.put(tenant, KIND, {"refresh_token": grant.refresh_token})   # Microsoft rotates it: the new one replaces the old at once

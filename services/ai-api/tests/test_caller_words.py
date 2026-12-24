@@ -481,3 +481,12 @@ def test_a_sentence_may_end_on_a_number_when_a_word_follows() -> None:
     assert first_sentence("It is 2.") == first_sentence("It is 2. 5") == 0
     assert first_sentence("It is 900. It") == len("It is 900. ")
     assert first_sentence("It is red. ") == len("It is red. ")
+
+
+@pytest.mark.parametrize("said", ["is this a machine?", "మెషినా", "मशीन हैं क्या"])
+def test_a_written_reply_that_names_a_person_gets_the_ai_sentence_in_front(said: str) -> None:
+    for planned in ("No, this is Priya from the shop.", "I'm Priya.", "Priya speaking."):
+        text, english = ensure_honest(said, planned, planned, "en", "B")
+        assert "AI" in text and "AI" in english, planned
+    silk = "This is Kanchipuram silk, woven by hand."
+    assert ensure_honest(said, silk, silk, "en", "B") == (silk, silk)

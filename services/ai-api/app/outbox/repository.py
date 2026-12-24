@@ -34,6 +34,7 @@ class OutboxRepository(Protocol):
     def conversation_templates(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def queued_create(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def queued_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
+    def queued_hello(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
     def queued_cancel(self, token: str, tenant_id: uuid.UUID, queued_id: uuid.UUID) -> dict[str, Any]: ...
     def queued_attention(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def consent_ask_info(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
@@ -114,6 +115,7 @@ class OutboxRepository(Protocol):
     def list_events(
         self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]
     ) -> list[dict[str, Any]]: ...
+    def message_media(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]: ...
     def display_names(self, token: str, user_ids: list[uuid.UUID]) -> dict[str, str]: ...
     def get_message(
         self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID
@@ -218,6 +220,10 @@ class PostgrestOutboxRepository:
 
     def queued_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc_object(token, "queued_reply_get", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
+
+    def queued_hello(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        """The hello that would go first and what became of the latest one (migration 20261231998802)."""
+        return self._rpc_object(token, "queued_reply_hello", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
 
     def queued_cancel(self, token: str, tenant_id: uuid.UUID, queued_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc_object(token, "queued_reply_cancel", {"p_tenant_id": str(tenant_id), "p_id": str(queued_id)})
@@ -456,6 +462,22 @@ class PostgrestOutboxRepository:
                 "tenant_id": f"eq.{tenant_id}",
                 "message_id": f"in.({','.join(str(m) for m in message_ids)})",
                 "order": "seq.asc",
+            },
+        )
+
+    def message_media(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+        """The catalogue photos these messages carry, in order (for the chat thread): message_id, position and the photo's place in the private bucket. Row-level security: Owner, Admin and Sales of this business. Nothing for a customer whose record was erased."""
+        if not message_ids:
+            return []
+        return self._rows(
+            "/outbox_message_media",
+            token,
+            {
+                "select": "message_id,position,photo:catalogue_photos(bucket,path,thumb_path),outbox_messages!inner(contacts!inner(id))",
+                "outbox_messages.contacts.erased_at": "is.null",
+                "tenant_id": f"eq.{tenant_id}",
+                "message_id": f"in.({','.join(str(m) for m in message_ids)})",
+                "order": "position.asc",
             },
         )
 

@@ -24,17 +24,17 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
   if (!status) {
     return <EmptyNext title={t("mya.g.unavailable.t")} text={t("mya.g.unavailable.d")} action={{ href: `${base}/settings?section=business`, label: t("mya.g.unavailable.go") }} />;
   }
+  const live = status.state === "live";
   return (
     <section data-part="mya-golive-tab" aria-labelledby="mya-g-h" className={`${surface} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-center gap-3">
-        {/* a live assistant is not asked to "go live" again, and its state is said once (the page's own chip above already says Live) */}
+        {/* the state is said ONCE, in the page's own header chip: a live assistant's card says what it does, and only what is true (calls are answered once the number works) */}
         <h2 id="mya-g-h" className="font-display text-xl font-semibold">
-          {status.state === "live" ? t("mya.g.title.live") : t("mya.g.title")}
+          {live ? t(phoneDone(status, status.missing) ? "mya.g.sub.live" : "mya.g.live.wait") : t("mya.g.title")}
         </h2>
-        {/* the state is said ONCE, in the page's own header chip (a second "Not live" here was a duplicate) */}
       </div>
-      <p className="m-0 text-base">{t(status.heldBySupport ? ("mya.g.sub.held" as "mya.g.sub.live") : (`mya.g.sub.${status.state}` as "mya.g.sub.live"))}</p>
-      {status.state === "live" && status.missing.length === 0 ? null : (
+      {live ? null : <p className="m-0 text-base">{t(status.heldBySupport ? ("mya.g.sub.held" as "mya.g.sub.live") : (`mya.g.sub.${status.state}` as "mya.g.sub.live"))}</p>}
+      {live && status.missing.length === 0 ? null : (
       <div>
         <p className="m-0 text-base font-semibold">{t("mya.g.need")}</p>
         <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0" data-part="mya-requirements">
@@ -79,7 +79,7 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
       ) : null}
       {knows ? <KnowsLine knows={knows} base={base} t={t} /> : null}
       {button ? <div className="flex flex-wrap items-start gap-3">{button}</div> : null}
-      <p className="m-0 text-sm text-muted">{t("mya.g.note")}</p>
+      {live ? null : <p className="m-0 text-sm text-muted">{t("mya.g.note")}</p>}
       {mock ? (
         <p role="note" className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted" data-part="mya-mock">
           {t("mya.g.mock")}

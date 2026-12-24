@@ -74,6 +74,7 @@ class CallPlan:
     goal: str | None = None            # an outbound GOAL call: the goal's words, so the record is judged against its points (done / partly / not done, what the person agreed to)
     caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
     caller_hidden: bool = False        # the call showed the shop's own number or ours (a forward that hid the real caller): the record says so and no lead is made from it
+    number_from: str = "unknown"       # how the shop has the number of the person it calls: enquiry | visit | unknown; "incoming": they called us (persona.NUMBER_FROM)
     qualify: Any = None                # the job's own questions and rule (app/qualification/models.Config) when QUALIFICATION is on and the call's job has questions; None: the call asks nothing extra and stores no result
     carrier: str = ""                  # the phone provider that carried the call (exotel | plivo | vobiz): the usage ledger records Plivo's seconds only for a Plivo call
 
@@ -330,6 +331,12 @@ class CallVoiceSession(VoiceSession):
     def check_in_words(self) -> dict[str, str]:
         return persona.CALL_CHECK_IN
 
+    async def _say(self, text: str) -> None:
+        code_says = getattr(getattr(getattr(self, "parts", None), "tts", None), "code_says", None)   # a line of the code, never the model's: the goal call's guard speaks it as it is
+        if callable(code_says):
+            code_says(text)
+        await super()._say(text)
+
     async def _say_goodbye(self, text: str) -> None:
         """The caller said bye: one short closing line the way people really say it ("సరే అండీ, bye!"), then the line closes as soon as it has played (within about a second)."""
         self._turn_active = True
@@ -480,6 +487,13 @@ def _record_usage(recorder: UsageRecorder, plan: CallPlan, call_id: uuid.UUID, d
     lines = call_usage.call_lines(call_id, carrier=plan.carrier, duration_s=duration, tts_chars=dict(usage.tts_chars), stt_seconds=usage.stt_seconds,
                                   stt_is_sarvam_engine=call_usage.stt_is_sarvam(parts, plan.language), tokens_in=tokens_in, tokens_out=tokens_out)
     record_best_effort(recorder, plan.tenant_id, lines)
+
+
+def _asked_and_left(transcript: list[dict[str, Any]]) -> bool:
+    """The last thing we said was "shall we not call you again?" in the model's own turn (a goal call), and no "please call" came after it. Our own "are you there?", "say that again?" and quiet goodbye are looked through."""
+    into_silence = {*persona.CALL_CHECK_IN.values(), *persona.CALL_BYE_QUIET.values(), *(line for two in apology_mod.LINES.values() for line in two)}
+    ours = [i for i, t in enumerate(transcript) if t.get("who") == "assistant" and str(t.get("text", "")).strip() not in into_silence]
+    return bool(ours) and triggers.asks_not_to_call(str(transcript[ours[-1]].get("text", ""))) and not any(triggers.wants_call(str(t.get("text", ""))) for t in transcript[ours[-1] + 1:])
 
 
 async def run_call(
@@ -638,7 +652,8 @@ async def run_call(
         parts.tts.on_refusals_exhausted = refusals_exhausted
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
-    phone_llm.no_number = no_number
+    phone_llm.no_number, phone_llm.number_from = no_number, plan.number_from
+    phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
     if session.ear is not None:
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()
@@ -685,7 +700,7 @@ async def run_call(
         with suppress(Exception):
             await translator.settle()   # the last lines' English, so the saved transcript has it too
     # "shall we not call you again?" left unanswered (they hung up or said nothing): do not call, for the Owner to check
-    unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm)
+    unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm) or (not flags["stop"] and not session.call_again.changed_their_mind and _asked_and_left(line.transcript))
     result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"] and not flags.get("stop_unsure"), handover=flags["handover"], stop_unsure=unsure)
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:

@@ -17,7 +17,6 @@ from app.assistant_knows.models import (
     AddressMapData,
     CallBackData,
     CountData,
-    DaysHoursData,
     ItemData,
     Key,
     KnowsItem,
@@ -54,20 +53,6 @@ def _rows(raw: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
     return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
 
 
-def _hhmm(minute: int) -> str:
-    return f"{minute // 60:02d}:{minute % 60:02d}"
-
-
-def _weekly(raw: Mapping[str, Any]) -> tuple[list[int], int, int] | None:
-    """The raw pack's weekly hours as the builder reads them (days 1..7, from and to minutes)."""
-    hours = raw.get("hours")
-    try:
-        days = sorted({int(d) for d in hours.get("days") or [] if 1 <= int(d) <= 7}) if isinstance(hours, dict) else []
-        return (days, int(hours.get("from_minute") or 0), int(hours.get("to_minute") or 0)) if days and isinstance(hours, dict) else None
-    except (TypeError, ValueError):
-        return None
-
-
 def _rupees(paise: int) -> int | float:
     return paise // 100 if paise % 100 == 0 else paise / 100
 
@@ -88,9 +73,8 @@ def _from_pack(raw: Mapping[str, Any], now: datetime | None) -> tuple[dict[Key, 
     pack = fact_pack.build(dict(raw), now=now)
     facts = [(f["kind"], f["text"]) for f in pack.facts]
     weekly_lines = [t for k, t in facts if k == "hours" and t.startswith(_HOURS_PREFIX)]
-    weekly = _weekly(raw)
     hours_summary: str | None = None
-    hours_data: DaysHoursData | WeeklyHoursData | None = None
+    hours_data: WeeklyHoursData | None = None
     shop_week = raw.get("hours", {}).get("weekly") if isinstance(raw.get("hours"), dict) else None
     if weekly_lines:
         hours_summary = weekly_lines[0][len(_HOURS_PREFIX):].split(". Right now it is", 1)[0].strip()
@@ -99,12 +83,6 @@ def _from_pack(raw: Mapping[str, Any], now: datetime | None) -> tuple[dict[Key, 
                 hours_data = WeeklyHoursData.model_validate({d: shop_week.get(d) for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")})
             except ValueError:
                 hours_data = None
-        elif weekly is not None:
-            days, start, end = weekly
-            closed = [day for i, day in enumerate(fact_pack.DAYS, start=1) if i not in days]
-            if closed and len(with_closed := f"{hours_summary}; closed on {', '.join(closed)}") <= SUMMARY_MAX:
-                hours_summary = with_closed
-            hours_data = DaysHoursData.model_validate({"days": days, "from": _hhmm(start), "to": _hhmm(end)})
     prices = [t for k, t in facts if k == "price" and not t.startswith("Price ranges")]   # (998670 says the range instruction once, as a price fact of its own: not a price)
     ranges = [m.group(0) for t in prices if (m := _RANGE.search(t))]
     first_range = _first_range(raw) if ranges else None

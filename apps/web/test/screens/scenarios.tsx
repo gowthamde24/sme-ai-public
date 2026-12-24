@@ -1785,6 +1785,7 @@ const V6_CHATS = parseConversationPage({
 const V6_WAITING = { ...(PRICE_JSON as Record<string, unknown>), id: "44444444-aaaa-4aaa-8aaa-000000000003", lead_id: LEAD_ID, language: "en", text: "Yes, we have red sarees. The price is 4,500 each.", media: [{ photo_id: "55555555-aaaa-4aaa-8aaa-000000000001", position: 1, thumb_url: null }] };
 const v6ChatHandlers = (role: Role) => ({
   ...base(role),
+  getWhatsappAccount: () => parseAccount(WA_ACCOUNT),
   listConversations: () => V6_CHATS,
   listOutboxApprovals: async () => parseOutboxPage(outboxPage([V6_WAITING])),
   getThread: () => parseThread(THREAD),
@@ -1798,6 +1799,10 @@ add({ id: "v6-chat", roles: ["owner", "sales"], render: () => withEnv(V6, async 
 // "Is this a customer?" (C1 #1719): a new chat on a number also used for family and friends; the Owner sees Yes and Not a customer, Sales only Yes and the line that the owner can say no
 add({ id: "v6-chat-customer-ask", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: () => parseThread({ ...THREAD, customer_check: "ask" }) }) as never });
 add({ id: "v6-chat-card", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, { card: "1" }))), handlers: (role) => v6ChatHandlers(role) as never });
+// WhatsApp is not connected (owner, 23 Dec 2026): said above the box before anyone types; and the photos of a chat: ours as pictures, a customer's as a plain line
+const THREAD_PHOTOS = { ...THREAD, items: [{ ...THREAD.items[1], text: "The red one.", photos: 2, media: [1, 2].map((n) => ({ position: n, thumb_url: `https://img.example.test/${n}_t.jpg`, url: `https://img.example.test/${n}.jpg` })) }, { ...THREAD.items[2], text: "[image]" }] };
+add({ id: "v6-chat-not-connected", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getWhatsappAccount: () => parseAccount({ configured: false }) }) as never });
+add({ id: "v6-chat-photos", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: () => parseThread(THREAD_PHOTOS), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])) }) as never });
 // ---- the Chats composer when the 24 hour window is closed (owner, 19 Nov 2026) --------------------------------------------------------------------------
 // flag off (CHAT_QUEUE_SCREENS unset): the old behaviour, the template picker, unchanged
 const THREAD_CLOSED = () => parseThread({ ...THREAD, window_open: false });
@@ -1808,7 +1813,7 @@ const V6_TPLS = [
 add({ id: "v6-chat-24h", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: THREAD_CLOSED, listChatTemplates: () => V6_TPLS }) as never });
 // flag on: the box is always there; the queued message is read (QUEUED_FIXTURES are answers in the real wire shape)
 const V6_QUEUE = { ...V6, CHAT_QUEUE_SCREENS: "1" };
-const v6Queue = (role: Role, queued: keyof typeof QUEUED_FIXTURES | null) => ({ ...v6ChatHandlers(role), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])), getThread: THREAD_CLOSED, readQueued: () => (queued === null ? null : parseQueuedMessage(QUEUED_FIXTURES[queued])) });
+const v6Queue = (role: Role, queued: keyof typeof QUEUED_FIXTURES | null) => ({ ...v6ChatHandlers(role), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])), getThread: THREAD_CLOSED, readQueuedAndHello: () => ({ queued: queued === null ? null : parseQueuedMessage(QUEUED_FIXTURES[queued]), hello: { next: { text: "Hi, you contacted our shop about sarees. Reply here if you would like to continue.", needsApproval: false }, whyNot: null, last: null } }) });
 const queueScenario = (id: string, queued: keyof typeof QUEUED_FIXTURES | null, roles: readonly Role[] = ["owner"]) =>
   add({ id, roles, render: () => withEnv(V6_QUEUE, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => v6Queue(role, queued) as never });
 queueScenario("v6-chat-queue", null, ["owner", "sales", "viewer"]);
@@ -1897,8 +1902,10 @@ const EMP_BASE = { role_title: null, status: "on", is_default: false, responsibi
 const EMP_LIST = [{ ...EMP_BASE, id: "66666666-6666-4666-8666-666666666666", name: "Priya", role_code: "receptionist", role_title: "Receptionist", is_default: true, persona_in: "my_assistant", calls_today: 4 }, { ...EMP_BASE, id: EMP_ID, name: "Ravi", role_code: "follow_up", responsibilities: ["follow_up", "quote_chase"], calls_today: 0 }];
 const empEnv = <T,>(run: () => Promise<T>) => withEnv({ JOBS: "mock", EMPLOYEES: "1" }, run);
 const empHandlers = (limit: number) => (role: Role): Record<string, Handler> => ({ ...base(role), getEmployees: () => parseEmployees({ employees: EMP_LIST, limit }), getEmployee: () => parseEmployee(EMP_LIST[1]), getEmployeeActivity: () => parseEmployeeActivity({ calls: [{ id: "c1", direction: "outbound", state: "ended", purpose: "follow_up", language: "te", outcome: "interested", duration_s: 74, created_at: "2026-11-25T10:00:00Z" }] }) });
-add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({}))), handlers: empHandlers(5) });
-add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({}))), handlers: empHandlers(2) });
+// the AI Team is ONE page (owner, 23 Dec 2026): the assistant on top of the jobs at /jobs; the old employees address opens it
+add({ id: "employees-old-address", roles: ["owner"], render: () => empEnv(async () => { await (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({})); return <></>; }), handlers: empHandlers(1) });
+add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(5) });
+add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(2) });
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
 add({ id: "developers", roles: ["owner", "admin"], render: () => withEnv({ DEVELOPER_KEYS_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({}, { tab: "keys" }))), handlers: base });

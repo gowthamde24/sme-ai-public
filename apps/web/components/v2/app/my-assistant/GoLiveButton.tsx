@@ -77,8 +77,9 @@ export function GoLiveButton({ words, state, canGoLive, missing, owner, act, bas
           <p className="m-0 mt-1 text-muted">{t("mya.missing.only")}</p>
         </div>
       ) : null}
+      {/* the page's chip turns to Live at once: the words are only for a screen reader, so "live" is not said twice */}
       {done ? (
-        <p role="status" data-part="mya-done" className="m-0 text-sm font-semibold text-green-text">
+        <p role="status" data-part="mya-done" className={done === "live" ? "sr-only" : "m-0 text-sm font-semibold text-green-text"}>
           {t(done === "live" ? "mya.live.done" : "mya.pause.done")}
         </p>
       ) : null}

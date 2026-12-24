@@ -180,7 +180,7 @@ export function EmployeeWizard({ words, base, actions, voices }: { words?: Words
       </p>
       <div className="flex flex-wrap items-center gap-3">
         {index === 0 ? (
-          <Link href={`${base}/employees`} prefetch={false} data-part="wiz-back" className={btnQuiet}>
+          <Link href={`${base}/jobs`} prefetch={false} data-part="wiz-back" className={btnQuiet}>
             {t("emp.wiz.back_list")}
           </Link>
         ) : (

@@ -105,7 +105,7 @@ def _queue_reminders(
                     "p_message_id": str(reminder_message_id(visit_id, kind, starts_at, language)),
                     "p_body": texts.render("reminder", language, starts_at),
                     "p_language": language,
-                    "p_uncertain": not texts.is_checked(language),
+                    "p_uncertain": not texts.is_approved(language),
                 },
             )
         except TokenRejected:
@@ -142,7 +142,7 @@ def _confirm_bookings(repository: SchedulerRepository, token: str, tenant_id: uu
                     "p_message_id": str(confirmation_message_id(visit_id, starts_at, language)),
                     "p_body": texts.render("confirmation", language, starts_at),
                     "p_language": language,
-                    "p_uncertain": not texts.is_checked(language),
+                    "p_uncertain": not texts.is_approved(language),
                 },
             )
         except TokenRejected:

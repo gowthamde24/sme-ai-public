@@ -13,14 +13,15 @@ import hashlib
 import html
 import logging
 import uuid
+from functools import partial
 from typing import Any, Protocol
 
 from app.billing.mail import ACCENT, LOGO_URL, Email, EmailSender
+from app.claim_waits import mail_owners
 from app.credits import invoice_pdf
 from app.credits.india_time import india_day
 from app.credits.models import InvoiceDetailOut
 from app.credits.service import invoice_out
-from app.tenancy.repository import RepositoryError
 
 logger = logging.getLogger("app.credits.receipt_email")
 
@@ -236,18 +237,13 @@ class ReceiptMails:
             try:
                 tenant = uuid.UUID(str(item["tenant_id"]))
                 number = str(item["number"])
-                emails = [str(x) for x in item.get("emails") or [] if isinstance(x, str) and "@" in x]
-                if not emails:
-                    continue   # no confirmed address: nothing is sent and nothing is marked
-                inv = invoice_out(self._repo.receipt_invoice(token, tenant, number))
-                ok = True
-                for address in emails:
-                    ok = bool(self._sender.send(compose_receipt(inv, address, tenant, self._base, support_email=self._support))) and ok
-                if ok:
-                    self._repo.receipt_mark(token, tenant, number)
-                    sent += 1
             except (KeyError, ValueError):
                 logger.error("receipt e-mails: an unexpected item was skipped")
-            except RepositoryError:
-                raise
+                continue
+            if mail_owners(self._repo, token, "mail_receipt", tenant, item, partial(self._send, token, tenant, number), partial(self._repo.receipt_mark, token, tenant, number)):
+                sent += 1
         return sent
+
+    def _send(self, token: str, tenant: uuid.UUID, number: str, address: str) -> bool:
+        inv = invoice_out(self._repo.receipt_invoice(token, tenant, number))
+        return bool(self._sender.send(compose_receipt(inv, address, tenant, self._base, support_email=self._support)))

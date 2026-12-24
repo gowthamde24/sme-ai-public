@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { jobState, type Job } from "@/lib/jobs/types";
+import { jobState, shownJobs, type Job } from "@/lib/jobs/types";
 
 import { MessageSquareWarning } from "lucide-react";
 
@@ -17,12 +17,13 @@ import type { SheetActions } from "./sheet/types";
 export type TodaySheet = { actions: SheetActions | null; festival: FestivalHint | null };
 
 /** "Running now" on Today (JOBS): what the assistant is doing for the shop, one compact row per job in ONE card: icon, name, the result line, a chip when it needs a look, and its switch. "See all jobs" opens the Jobs page. */
-export function JobsToday({ jobs, words, base, actions, sheet = null, messagesToChange = 0, open = false }: { jobs: readonly Job[]; words: Words; base: string; actions: JobActions | null; sheet?: TodaySheet | null; /** TODAY_OPEN: hairline rows with bare category icons (JobLine), no card around the list. */ open?: boolean; /** How many of the shop's own messages WhatsApp sent back (the Needs-you code `message_needs_change`): one row that opens Chats > Templates. */ messagesToChange?: number }) {
+export function JobsToday({ jobs: all, words, base, actions, sheet = null, messagesToChange = 0, open = false }: { jobs: readonly Job[]; words: Words; base: string; actions: JobActions | null; sheet?: TodaySheet | null; /** TODAY_OPEN: hairline rows with bare category icons (JobLine), no card around the list. */ open?: boolean; /** How many of the shop's own messages WhatsApp sent back (the Needs-you code `message_needs_change`): one row that opens Chats > Templates. */ messagesToChange?: number }) {
   const t = makeT(words);
+  const jobs = shownJobs(all);
   if (jobs.length === 0) return null;
   // the count is the number of jobs that really run now (not the number of job types): the others (waiting for the owner, paused) are listed under their own grey line
   const running = jobs.filter((j) => jobState(j) === "running");
-  // a job that waits for the owner or failed stays in view (it needs a person); only a job that is OFF (switched off or paused with nothing missing) is folded under "Ready to switch on"
+  // a job that waits for the owner or failed stays in view (it needs a person); only a job that is OFF (switched off or paused with nothing missing) is folded under "Off"
   const needs = jobs.filter((j) => jobState(j) === "needs");
   const off = jobs.filter((j) => jobState(j) === "off");
   return (
@@ -70,7 +71,7 @@ export function JobsToday({ jobs, words, base, actions, sheet = null, messagesTo
           {off.length > 0 ? (
             <details data-part="jobs-ready" className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-muted [&::-webkit-details-marker]:hidden">
-                {t("jobs.today.ready", { n: off.length })}
+                {t("jobs.today.off", { n: off.length })}
               </summary>
               <div className="mt-2 grid grid-cols-1 gap-3">
                 {off.map((j) => (
@@ -92,7 +93,7 @@ export function JobsToday({ jobs, words, base, actions, sheet = null, messagesTo
           {off.length > 0 ? (
             <details data-part="jobs-ready" className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-muted [&::-webkit-details-marker]:hidden">
-                {t("jobs.today.ready", { n: off.length })}
+                {t("jobs.today.off", { n: off.length })}
               </summary>
               <div className="mt-2 flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
                 {off.map((j) => (

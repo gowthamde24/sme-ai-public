@@ -32,14 +32,17 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.catalogue import service as catalogue_service
 from app.config import get_settings
 from app.crm.models import parse_uuid
 from app.display_name import lead_title, real_name
 from app.errors import ApiError, not_found
 from app.hardening.clientip import request_address
 from app.integrations.ratelimit import SlidingWindow
+from app.outbox import service as outbox_service
 from app.suppression import service as suppression
 from app.tenancy.models import Role
+from app.tenancy.repository import RepositoryError
 from app.whatsapp import first_templates, not_sent, webhook
 from app.whatsapp.models import (
     AccountIn,
@@ -546,6 +549,21 @@ def _auto_reply_available() -> bool:
     return bool(getattr(get_settings(), "auto_reply_enabled", False))
 
 
+def _thread_photos(runtime: Runtime, ctx: TenantContext, items: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """The catalogue photos of our own messages in a thread (message id -> photos), with short-lived signed URLs made with the CALLER's token: the storage rules decide, as for the catalogue and the
+    outbox. A photo is an extra: when they cannot be read the thread is answered without them (the count `photos` is still there)."""
+    ids = [parsed for i in items if i.get("direction") == "out" and i.get("photos") and (parsed := parse_uuid(str(i.get("id")))) is not None]
+    if not ids or runtime.outbox is None:
+        return {}
+    try:
+        rows = runtime.outbox.message_media(ctx.principal.token, ctx.tenant.id, ids)
+    except RepositoryError as exc:
+        logger.warning("whatsapp: the photos of a thread could not be read: %s", exc.__class__.__name__)
+        return {}
+    photos = [r["photo"] for r in rows if isinstance(r.get("photo"), dict)]
+    return outbox_service.thread_media(rows, catalogue_service.sign_urls(runtime.catalogue_storage, ctx.principal.token, photos))
+
+
 @router.get("/conversations")
 def list_conversations(ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 50, before: datetime | None = None) -> dict[str, Any]:
     rows = [_named(r) for r in _wa(runtime).repository.conversation_list(ctx.principal.token, ctx.tenant.id, limit, before)]
@@ -560,6 +578,10 @@ def get_conversation(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: A
     for item in items:   # a message that did not go says why and what to try next (owner, 16 Nov 2026)
         # the reasons and next steps are WhatsApp's; an Instagram reply says its own status and reason (docs/contracts/instagram-dm.md)
         item["not_sent"] = None if item.get("channel") == "instagram" else not_sent.explain(item)
+    photos = _thread_photos(runtime, ctx, items)
+    for item in items:
+        if item.get("direction") == "out" and str(item.get("id")) in photos:
+            item["media"] = photos[str(item["id"])]
     thread["next_before"] = items[-1]["at"] if len(items) == limit else None
     thread["auto_reply_available"] = _auto_reply_available()
     return thread

@@ -220,6 +220,25 @@ def test_a_message_the_outbox_refuses_is_counted_as_skipped_and_a_refused_token_
         AutoReplyRunner(Rejecting([]), FakeDrafter(d)).run("tok")
 
 
+def test_a_message_that_fails_is_put_back_with_an_error_line_and_the_next_one_is_answered(caplog: pytest.LogCaptureFixture) -> None:
+    class OneFails(FakeRepo):
+        back: list[tuple[str, str]] = []
+
+        def submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]:
+            if str(enquiry_id) == self.items[0]["enquiry_id"]:
+                raise RuntimeError("words of a customer")
+            return super().submit(token, enquiry_id, text, language, gloss_en, hold)
+
+        def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+            self.back.append((kind, str(ref)))
+            return {"tries": 1}
+
+    repo = OneFails([item("Do you open on Sunday?"), item("Do you open on Monday?")])
+    result = AutoReplyRunner(repo, FakeDrafter(Draft("Yes, we are open.", "en", "Yes.", 0.9, False))).run("tok")
+    assert (result.answered, result.skipped, result.failed) == (1, 1, 1) and repo.back == [("auto_reply", repo.items[0]["enquiry_id"])]
+    assert "words of a customer" not in caplog.text and any(r.levelname == "ERROR" for r in caplog.records)
+
+
 def test_nothing_personal_is_logged(caplog: pytest.LogCaptureFixture) -> None:
     d = Draft("Yes, we are open on Sunday.", "en", "Yes.", 0.9, False)
     with caplog.at_level("INFO"):

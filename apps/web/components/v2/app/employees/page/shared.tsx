@@ -14,6 +14,8 @@ import { makeT, type Words } from "../../words";
 export type PageActions = {
   patch: (patch: EmployeePatch) => Promise<Done<Employee>>;
   setStatus: (status: "on" | "paused" | "archived") => Promise<Done<Employee>>;
+  /** The employee as it is now (read only). */
+  look?: () => Promise<Done<Employee>>;
   setVoice: (language: string, voiceCode: string) => Promise<Done<Employee>>;
   setPhone: (phoneNumberId: string | null) => Promise<Done<Employee>>;
   preview: (input: { language: string; text?: string }) => Promise<Done<EmployeePreview>>;

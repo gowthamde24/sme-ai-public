@@ -24,6 +24,8 @@ export type CampaignCard = {
   pausedBy: "owner" | "limit" | "support" | null;
   done: number;
   total: number;
+  /** People whose WhatsApp message finally did not go (a list only; 0 when the API does not say). */
+  notSent?: number;
   /** The people in it that will be tried (a list's `ready`), or the recipients of a reminder campaign. */
   people: number;
   /** For a list that waits for an OK: the numbers to estimate (calls, average minutes of a call). */
@@ -51,6 +53,7 @@ export function cardFromBatch(a: BatchAnswer, base: string): CampaignCard {
     pausedBy: batch.status !== "paused" ? null : batch.pausedReason === null || batch.pausedReason === "owner" ? "owner" : batch.pausedReason === "staff" ? "support" : "limit",
     done: Math.min(progress?.done ?? 0, total),
     total,
+    notSent: progress?.messagesNotSent ?? 0,
     people: total, // everyone the list had (a finished list has none left to try: it said "0 people" next to "273 of 273 done", 17 Nov)
     forEstimate: batch.status === "planned" && calls > 0 ? { calls, avgMinutes: Math.max(0.5, Math.round((plan.estimatedMinutes / calls) * 10) / 10), estimatedMinutes: plan.estimatedMinutes, estimatedCostPaise: plan.estimatedCostPaise } : null,
     results: { visits: progress?.visitsBooked ?? null, quotesPaise: progress?.quotesPaise ?? null, interested: progress ? progress.interested : null, paidPaise: null },

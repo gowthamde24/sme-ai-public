@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { lazy, Suspense, useActionState, useState } from "react";
+import { lazy, Suspense, useActionState, useEffect, useState } from "react";
 
 import { PasswordField } from "@/components/v2/auth/PasswordField";
 import { useTokenWait } from "@/components/v2/controls/token-wait";
@@ -17,6 +17,8 @@ export function LoginForm({ next, notice, turnstile = null, always = false, word
     signIn,
     undefined,
   );
+  // every sign-out and every lost session comes here without a page load: whatever a page of /app kept in memory for the person is forgotten (the words typed in the chats, lib/chats/typed-store.ts)
+  useEffect(() => void window.dispatchEvent(new Event("sme:left")), []);
   const [tries, setTries] = useState(0);
   const box = Boolean(turnstile && (always || state?.check));
   const hold = useTokenWait(box);

@@ -618,6 +618,31 @@ def synced(w: World) -> OutlookSync:
     return OutlookSync(w.repo, w.ms, w.vault, clock=lambda: NOW)  # type: ignore[arg-type]
 
 
+def test_an_outlook_link_whose_pass_crashes_is_put_back() -> None:
+    w = World(microsoft=True)
+    sync = synced(w)
+    back: list[tuple[str, uuid.UUID]] = []
+
+    def crash(*_: Any) -> None:
+        raise RuntimeError("boom")
+
+    sync._link = crash  # type: ignore[method-assign]
+    w.repo.claim_failed = lambda token, kind, ref: back.append((kind, ref))  # type: ignore[attr-defined]
+    sync.run("tok")
+    assert back == [("outlook", TENANT_A.id)]
+
+
+@pytest.mark.parametrize(("code", "waits"), [("unavailable", 1), ("revoked", 0)])
+def test_a_token_that_fails_without_being_revoked_waits_before_the_next_try(code: str, waits: int) -> None:
+    w = World(microsoft=True)
+    sync = synced(w)
+    back: list[tuple[str, uuid.UUID]] = []
+    w.repo.claim_failed = lambda token, kind, ref: back.append((kind, ref))  # type: ignore[attr-defined]
+    w.ms.fail["refresh"] = MicrosoftError(code, 503)  # type: ignore[union-attr]
+    sync.run("tok")
+    assert back == [("outlook", TENANT_A.id)] * waits, "a revoked one asks the Owner to connect again instead"
+
+
 def test_an_appointment_is_written_once_changed_and_deleted_and_the_event_has_no_number() -> None:
     w = World(microsoft=True)
     sync = synced(w)

@@ -25,7 +25,7 @@ from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.wiring import build_auto_reply
 from app.awayreply.repository import PostgrestAwayReplyRepository
 from app.awayreply.runner import AwayReplyRunner
-from app.billing.alerts import FakeOwnerWhatsApp, UsageAlerts
+from app.billing.alerts import UsageAlerts
 from app.billing.call_charge import CallCharger
 from app.billing.mail import (
     BillingReminders,
@@ -51,6 +51,7 @@ from app.dpdp.wiring import build_dpdp_jobs
 from app.extra_lines.wiring import build_extra_lines_pass
 from app.google_calendar.sync import GoogleCalendarSync
 from app.google_calendar.wiring import build_google_calendar_sync
+from app.hardening.observe import install_logging
 from app.lead_finder.housekeeping import ConversationPlanExpiry, PlacesExpiry
 from app.lead_profile.read_runner import LeadReadRunner
 from app.lead_profile.read_wiring import build_lead_reader
@@ -854,7 +855,7 @@ def build_worker(settings: Settings) -> Worker:
         notify=build_notify_runner(settings, config.rest_url, config.anon_key),
         commerce=build_commerce_runner(settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, lead_sources),
         kyc_refresh=_kyc_refresh_for(settings, config),
-        usage_alerts=UsageAlerts(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), FakeOwnerWhatsApp()),
+        usage_alerts=UsageAlerts(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), None),
         call_reconcile=(lambda tok: CallCharger(RpcClient(config.rest_url, config.anon_key), lambda: tok).reconcile()) if settings.billing_charge_calls else None,
         extra_lines=build_extra_lines_pass(settings, config.rest_url, config.anon_key),
         number_rent=build_number_rent_pass(settings, config.rest_url, config.anon_key),
@@ -886,6 +887,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)  # its request lines are noise here
     try:
         settings = Settings()
+        # LOG_FORMAT=json (production and staging): one JSON line with a `severity`, like the API. A plain text line has none in Cloud Logging, so the alert "Worker errors" (severity>=ERROR) never saw a worker's ERROR line
+        install_logging(settings.log_format)
         init_sentry(
             settings.sentry_dsn.get_secret_value() if settings.sentry_dsn is not None else None,
             environment=settings.sentry_environment or settings.api_env,

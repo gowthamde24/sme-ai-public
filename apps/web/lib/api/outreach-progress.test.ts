@@ -14,7 +14,13 @@ describe("a list's progress", () => {
     expect(parseProgress({ ...WIRE, visits_booked: 3, quotes_paise: 1_250_000 })).toMatchObject({ visitsBooked: 3, quotesPaise: 1_250_000 });
     expect(parseProgress({ ...WIRE, visits_booked: null, quotes_paise: null })).toMatchObject({ visitsBooked: null, quotesPaise: null });
   });
+  it("reads how many messages did not go; an older API that does not say it, or null, is not a number", () => {
+    expect(parseProgress({ ...WIRE, messages_not_sent: 2 }).messagesNotSent).toBe(2);
+    expect(parseProgress({ ...WIRE, messages_not_sent: null }).messagesNotSent).toBeNull();
+    expect("messagesNotSent" in parseProgress(WIRE)).toBe(false);
+  });
   it("refuses an odd number", () => {
+    expect(() => parseProgress({ ...WIRE, messages_not_sent: -1 })).toThrow();
     expect(() => parseProgress({ ...WIRE, visits_booked: -1 })).toThrow();
     expect(() => parseProgress({ ...WIRE, quotes_paise: "x" })).toThrow();
   });

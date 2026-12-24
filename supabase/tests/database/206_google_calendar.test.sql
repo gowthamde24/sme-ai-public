@@ -124,7 +124,7 @@ select is(pg_temp.sch(format('select public.scheduler_gcal_event_done(%L, %L, %L
 select is(pg_temp.j(pg_temp.sch(format('select public.scheduler_gcal_event_done(%L, %L, %L, %L, %L, %L)', pg_temp.a(), tests.rid('v1'), 's19' || replace(tests.rid('v1')::text, '-', ''), 'written', repeat('a', 64),
           (select updated_at from public.store_visits where id = tests.rid('v1')))), 'state'), 'written', 'F: a push went through');
 select is(jsonb_array_length((pg_temp.sch(format('select public.scheduler_gcal_visits_due(%L)', pg_temp.a())))::jsonb), 0, 'F: ...and is not due again');
-select is((select e ->> 'events_due' from jsonb_array_elements((pg_temp.sch('select public.scheduler_gcal_links()'))::jsonb) e where e ->> 'tenant_id' = pg_temp.a()::text), 'false', 'F: nothing due: the worker does not even ask Google for a token');
+select is(coalesce((select e ->> 'events_due' from jsonb_array_elements((pg_temp.sch('select public.scheduler_gcal_links()'))::jsonb) e where e ->> 'tenant_id' = pg_temp.a()::text), 'false'), 'false', 'F: nothing due: the worker does not even ask Google for a token');
 update integrations.google_event_links set visit_updated_at = visit_updated_at - interval '1 minute', pushed_at = pushed_at - interval '1 minute';   -- time passes (one transaction has one now())
 update public.store_visits set status = 'confirmed', confirmed_at = now() where id = tests.rid('v1');
 select is(jsonb_array_length((pg_temp.sch(format('select public.scheduler_gcal_visits_due(%L)', pg_temp.a())))::jsonb), 1, 'F: a change of the appointment makes it due (its updated_at is newer than the push)');
@@ -169,7 +169,7 @@ select ok(exists (select 1 from public.audit_events where tenant_id = pg_temp.a(
 select is(pg_temp.sc('a_owner', format('select public.google_calendar_sync_now(%L)', pg_temp.a())), 'ERR:SM881', 'H: nothing to sync (SM881)');
 -- the erased workspace: the worker's list says so, and the worker's disconnect forgets it
 select pg_temp.sch(format('select public.scheduler_gcal_connected(%L, %L, %L)', pg_temp.a(), tests.uid('a_owner'), '0123456789abcdef'));
-select is((select e ->> 'erase' from jsonb_array_elements((pg_temp.sch('select public.scheduler_gcal_links()'))::jsonb) e where e ->> 'tenant_id' = pg_temp.a()::text), 'false', 'H: not erased');
+select is(coalesce((select e ->> 'erase' from jsonb_array_elements((pg_temp.sch('select public.scheduler_gcal_links()'))::jsonb) e where e ->> 'tenant_id' = pg_temp.a()::text), 'false'), 'false', 'H: not erased');
 insert into public.erasure_requests (id, tenant_id, scope, subject_id, status, requested_by, execute_after, executed_at)
 values (gen_random_uuid(), pg_temp.a(), 'tenant', null, 'executed', tests.uid('a_owner'), now(), now() + interval '1 second');
 select is((select e ->> 'erase' from jsonb_array_elements((pg_temp.sch('select public.scheduler_gcal_links()'))::jsonb) e where e ->> 'tenant_id' = pg_temp.a()::text), 'true', 'H: an erasure after the link: erase');

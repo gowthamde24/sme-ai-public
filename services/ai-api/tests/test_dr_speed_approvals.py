@@ -3,6 +3,7 @@ supabase/tests/database/127_dr_speed_approvals.test.sql."""
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -18,8 +19,10 @@ from app.outreach.repository import PostgrestOutreachRepository
 from app.outreach.runner import DialResult, FakeDialer, OutreachRunner
 from app.outreach.service import OutreachService
 from app.outreach.wiring import build_dialer
+from app.scheduler import worker as worker_module
 from app.scheduler.worker import Worker
-from tests.dr_outreach_fakes import SHA, FakeOutreachRepository
+from app.tenancy.repository import TokenRejected
+from tests.dr_outreach_fakes import SHA, FakeOutreachRepository, batch_doc
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 from tests.scheduler_fakes import FakeScheduler
 from tests.test_scheduler_tick import FakeSession
@@ -207,6 +210,30 @@ def test_approving_and_resuming_calling_are_spending_requests_and_planning_is_no
         assert gate.classify(method, tail) != "spend", tail
 
 
+def test_the_count_of_messages_that_did_not_go_is_passed_on_and_an_older_database_does_not_say_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    client, repo = world()
+    batch_id = uuid.uuid4()
+    older = batch_doc(batch_id)
+    newer = {**older, "progress": {**older["progress"], "done": 2, "messages_not_sent": 2}}
+    for doc, said in ((older, None), (newer, 2)):
+        monkeypatch.setattr(repo, "batch", lambda *_a, doc=doc: doc)
+        monkeypatch.setattr(repo, "batches", lambda *_a, doc=doc: [doc])
+        one = client.get(f"{BASE}/batches/{batch_id}", headers=auth("a_sales"))
+        many = client.get(f"{BASE}/batches", headers=auth("a_sales"))
+        assert one.status_code == many.status_code == 200, one.text
+        assert one.json()["progress"]["messages_not_sent"] == said and many.json()[0]["progress"]["messages_not_sent"] == said
+
+
+@pytest.mark.parametrize("status", ["planned", "waiting", "waiting_for_minutes", "done", "stopped", "skipped", "a_later_word"])
+def test_every_status_the_database_can_write_is_read_in_a_list_of_people(status: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    client, repo = world()
+    row = {**repo.items("t", uuid.uuid4(), uuid.uuid4(), 1, None, None)[0], "status": status}
+    monkeypatch.setattr(repo, "items", lambda *_a: [row])
+    r = client.get(f"{BASE}/batches/{uuid.uuid4()}/items", headers=auth("a_sales"))
+    assert r.status_code == 200, r.text
+    assert [i["status"] for i in r.json()["items"]] == [status]
+
+
 def test_the_outreach_contract_is_committed_and_fresh() -> None:
     from app.outreach import contracts
 
@@ -275,6 +302,63 @@ def test_the_worker_runs_the_outreach_step_and_a_crash_in_it_does_not_fail_the_t
     assert "outreach pass crashed: UpstreamError" in caplog.text
 
 
+@pytest.mark.parametrize("step, text", [("scan", "finding new leads"), ("run", "handing out calls")])
+def test_a_step_that_fails_does_not_take_the_hot_lead_reminders_with_it_and_is_an_error_line(step: str, text: str, caplog: pytest.LogCaptureFixture) -> None:
+    repo = FakeOutreachRepository()
+    repo.broken_steps = {step}
+    repo.work = [call("+919876543214")]
+    repo.reminders_due = [{"handoff_id": str(uuid.uuid4())}]
+    worker = Worker(FakeScheduler(), LocalFakeAdapter(), FakeSession(), interval_seconds=60, outreach=OutreachRunner(repo, FakeDialer()))
+    with caplog.at_level(logging.INFO):
+        assert worker.tick_once() is not None
+    assert [c[0] for c in repo.calls if c[0] in ("scan", "run", "reminders")] == ["scan", "run", "reminders"]
+    assert len(repo.results) == (1 if step == "scan" else 0), "leads that wait are called also when no new ones could be found"
+    assert "1 reminders" in caplog.text
+    errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert errors == [f"outreach: {text} failed (UpstreamError)", "outreach pass crashed: UpstreamError"]
+
+
+def test_a_refused_token_stops_the_pass_at_once() -> None:
+    class Refused(FakeOutreachRepository):
+        def scan(self, token: str, limit: int) -> dict[str, Any]:
+            raise TokenRejected("expired")
+
+    repo = Refused()
+    with pytest.raises(TokenRejected):
+        OutreachRunner(repo, FakeDialer()).run("tok")
+    assert repo.calls == []
+
+
+def test_steps_that_failed_in_the_database_for_one_shop_are_an_error_line_and_the_other_calls_are_made(caplog: pytest.LogCaptureFixture) -> None:
+    repo = FakeOutreachRepository()
+    repo.work = [call("+919876543214")]
+    repo.held = {"failed": 2, "failed_codes": ["23505", "P0001"]}
+    with caplog.at_level(logging.ERROR):
+        tally = OutreachRunner(repo, FakeDialer()).run("tok")
+    assert tally.calls == 1 and tally.held == 2
+    assert caplog.messages == ["outreach: 2 step(s) of the pass failed in the database (23505, P0001)"]
+
+
+def test_the_worker_writes_its_error_lines_with_the_severity_the_alert_looks_for(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    class Failing:
+        def tick_once(self) -> None:
+            logging.getLogger("app.scheduler").error("outreach pass crashed: %s", "UpstreamError")
+
+    root = logging.getLogger()
+    handlers, level = list(root.handlers), root.level
+    root.handlers = []
+    try:
+        monkeypatch.setattr(worker_module, "Settings", lambda: _settings(log_format="json"))
+        monkeypatch.setattr(worker_module, "init_sentry", lambda *a, **k: None)
+        monkeypatch.setattr(worker_module, "build_worker", lambda settings: Failing())
+        assert worker_module.main(["--once"]) == 1
+    finally:
+        root.handlers = handlers
+        root.setLevel(level)
+    line = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
+    assert line["severity"] == "ERROR" and line["msg"] == "outreach pass crashed: UpstreamError"
+
+
 # ============================================================================ wiring and the repository's door names
 def _settings(**kw: Any) -> Settings:
     return Settings(_env_file=None, **kw)  # type: ignore[call-arg]
@@ -296,8 +380,6 @@ def test_the_repository_names_the_database_doors_exactly() -> None:
     seen: list[tuple[str, dict[str, Any]]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        import json
-
         seen.append((request.url.path.rsplit("/", 1)[-1], json.loads(request.content)))
         return httpx.Response(200, json={})
 

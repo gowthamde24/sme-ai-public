@@ -14,7 +14,9 @@ import pytest
 
 from app.connector_vault import ConnectorVault
 from app.integrations.ratelimit import SlidingWindow
+from app.outbox.repository import PostgrestOutboxRepository
 from app.suppression.keys import KeyRing, KeyVersion
+from app.tenancy.repository import UpstreamError
 from app.whatsapp import payloads, routes, webhook
 from app.whatsapp.fake_graph import FakeGraph
 from app.whatsapp.graph import GraphClient
@@ -22,7 +24,9 @@ from app.whatsapp.ingest import WhatsAppIngest
 from app.whatsapp.runtime import WhatsAppRuntime
 from app.whatsapp.tokens import TokenResolver
 from app.workspace_secrets import FakeSecretStore
-from tests.fakes import TENANT_A, auth, make_client
+from tests.catalogue_fakes import FakeStorage
+from tests.fakes import TENANT_A, TENANT_B, auth, make_client
+from tests.outbox_fakes import FakeOutbox
 from tests.test_whatsapp_units import PNI, SECRET, Session
 from tests.whatsapp_fakes import FakeWhatsAppRepo
 
@@ -141,7 +145,6 @@ def test_a_signed_body_that_is_not_json_is_a_400(w: World) -> None:
 
 
 def test_a_data_layer_failure_is_a_5xx_so_meta_retries(w: World) -> None:
-    from app.tenancy.repository import UpstreamError
 
     w.repo.fail = UpstreamError("down")
     assert w.post_webhook(payloads.inbound(PNI, "919876543210", "wamid.1")).status_code >= 500
@@ -382,6 +385,88 @@ def test_the_ignored_list_and_undo_are_the_owners(w: World) -> None:
     assert w.call("DELETE", T + f"/ignored-numbers/{TPL}", "a_owner").json() == {"can_send": True}
     assert w.call("DELETE", T + "/ignored-numbers/nope", "a_owner").status_code == 404
     assert w.call("POST", T + f"/ignored-numbers/{TPL}/remove-messages", "a_owner", REQ).status_code in (404, 405), "no separate removal step in v1"
+
+
+MSG = "77777777-7777-4777-8777-777777777777"
+MSG_B = "77777777-7777-4777-8777-77777777777b"
+ITEM_A = "88888888-8888-4888-8888-888888888888"
+PHOTO_A = "99999999-9999-4999-8999-999999999999"
+
+
+def _photo_row(tenant: str, message: str, position: int = 1) -> dict[str, Any]:
+    return {"tenant_id": tenant, "message_id": message, "position": position, "photo": {"bucket": f"catalogue-{tenant}", "path": f"{ITEM_A}/{PHOTO_A}.jpg", "thumb_path": f"{ITEM_A}/{PHOTO_A}_t.jpg"}}
+
+
+def _photo_world(w: World) -> tuple[FakeOutbox, FakeStorage, Any]:
+    outbox, storage = FakeOutbox(), FakeStorage()
+    w.repo.thread_items = [
+        {"direction": "out", "id": MSG, "at": "2026-10-05T10:00:00+00:00", "text": "The red one.", "status": "sent", "photos": 1, "channel": "whatsapp"},
+        {"direction": "out", "id": MSG_B, "at": "2026-10-05T09:59:00+00:00", "text": "Hello.", "status": "sent", "photos": 0, "channel": "whatsapp"},
+        {"direction": "in", "id": "e1", "at": "2026-10-05T09:58:00+00:00", "text": "hello", "channel": "whatsapp"},
+    ]
+    client, _ = make_client(whatsapp=w.runtime, outbox=outbox, catalogue_storage=storage)
+    return outbox, storage, client
+
+
+def test_a_sent_message_carries_its_catalogue_photos_as_short_lived_links_made_with_the_callers_own_token(w: World) -> None:
+    outbox, storage, client = _photo_world(w)
+    outbox.media = [_photo_row(str(TENANT_A.id), MSG)]
+    for user in ("a_owner", "a_admin", "a_sales"):
+        items = client.get(T + f"/conversations/{LEAD}", headers=auth(user)).json()["items"]
+        (photo,) = items[0]["media"]
+        assert photo["position"] == 1 and f"/object/sign/catalogue-{TENANT_A.id}/{ITEM_A}/{PHOTO_A}_t.jpg?token=" in photo["thumb_url"] and f"{PHOTO_A}.jpg?token=" in photo["url"]
+        assert set(photo) == {"position", "thumb_url", "url"} and items[0]["photos"] == 1
+        assert "media" not in items[1] and "media" not in items[2]
+    assert outbox.calls[-1][2]["message_ids"] == [MSG], "only the messages that have photos are asked for"
+    assert {outbox.calls[-1][1]} == {c[1] for c in storage.calls[-1:]}, "read and signed with the same caller's token"
+    assert set(storage.expires) == {600}
+    before = len(outbox.calls)
+    assert client.get(T + f"/conversations/{LEAD}", headers=auth("a_viewer")).status_code == 403
+    assert client.get(T + f"/conversations/{LEAD}", headers=auth("outsider")).status_code == 404
+    assert len(outbox.calls) == before, "a person who may not read the chat asks for no photo"
+
+
+def test_the_photos_of_another_business_are_never_in_the_thread(w: World) -> None:
+    outbox, storage, client = _photo_world(w)
+    outbox.media = [_photo_row(str(TENANT_B.id), MSG)]   # the same message id, in the other business
+    items = client.get(T + f"/conversations/{LEAD}", headers=auth("a_owner")).json()["items"]
+    assert "media" not in items[0] and items[0]["photos"] == 1 and storage.calls == []
+    assert outbox.calls[-1][2]["tenant_id"] == str(TENANT_A.id)
+
+
+def test_photos_that_cannot_be_read_or_signed_never_break_the_chat(w: World) -> None:
+    outbox, storage, client = _photo_world(w)
+    outbox.media = [_photo_row(str(TENANT_A.id), MSG)]
+    storage.fail_sign = True
+    r = client.get(T + f"/conversations/{LEAD}", headers=auth("a_owner"))
+    assert r.status_code == 200 and r.json()["items"][0]["media"] == [{"position": 1, "thumb_url": None, "url": None}]
+    w.repo.thread_items[0].pop("media")   # the fake hands out the same row again
+    outbox.raise_next = UpstreamError("down")
+    r = client.get(T + f"/conversations/{LEAD}", headers=auth("a_owner"))
+    assert r.status_code == 200 and "media" not in r.json()["items"][0] and r.json()["items"][0]["photos"] == 1
+
+
+def test_the_photos_are_read_with_the_callers_token_inside_one_business() -> None:
+    seen: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=[])
+
+    repo = PostgrestOutboxRepository("https://db.example.test", "anon", client=httpx.Client(base_url="https://db.example.test", transport=httpx.MockTransport(answer)))
+    assert repo.message_media("tok", TENANT_A.id, [uuid.UUID(MSG)]) == []
+    q = seen[0].url.params
+    assert seen[0].url.path == "/outbox_message_media" and q["tenant_id"] == f"eq.{TENANT_A.id}" and q["message_id"] == f"in.({MSG})"
+    assert seen[0].headers["Authorization"] == "Bearer tok"
+    assert q["outbox_messages.contacts.erased_at"] == "is.null" and "outbox_messages!inner(contacts!inner(" in q["select"], "nothing for an erased customer"
+    assert repo.message_media("tok", TENANT_A.id, []) == [] and len(seen) == 1
+
+
+def test_a_thread_without_photos_asks_for_none(w: World) -> None:
+    outbox, storage, client = _photo_world(w)
+    w.repo.thread_items = w.repo.thread_items[1:]
+    assert client.get(T + f"/conversations/{LEAD}", headers=auth("a_owner")).status_code == 200
+    assert outbox.calls == [] and storage.calls == []
 
 
 def test_the_unwired_feature_is_a_503() -> None:

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { commitListImport, createList, createStarterLists, getRows, previewListImport, type ImportPreview, putColumns, putRow, refusalOf, removeList, removeRow, renameList, type ColumnInput } from "@/lib/api/lists";
+import { readRefusalWord } from "@/lib/sell/read-refusal";
 import type { Reply } from "@/components/v2/app/cc/kit";
 import { getLang } from "@/i18n/get-lang";
 import { appT } from "@/i18n/app";
@@ -65,15 +66,18 @@ async function asReply<T>(done: Promise<Done<T>>): Promise<Reply<T>> {
 }
 /** Preview a file into the chosen list (nothing is saved). */
 export async function previewListImportAction(tenantId: string, listId: string, fileId: string): Promise<Reply<{ rows: ImportPreview["rows"]; unclear: boolean }>> {
-  return asReply(
-    (async (): Promise<Done<{ rows: ImportPreview["rows"]; unclear: boolean }>> => {
-      const me = await who(tenantId);
-      if (!me || !canWrite(me.role)) return no("forbidden");
-      if (typeof listId !== "string" || !isCanonicalUuid(listId) || typeof fileId !== "string" || !isCanonicalUuid(fileId)) return no("validation_error");
-      const out = await wrap(tenantId, () => previewListImport(me.token, tenantId, listId, fileId));
-      return out.ok ? { ok: true, data: { rows: out.data.rows, unclear: out.data.unclear } } : out;
-    })(),
-  );
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role)) return asReply(Promise.resolve(no("forbidden")));
+  if (typeof listId !== "string" || !isCanonicalUuid(listId) || typeof fileId !== "string" || !isCanonicalUuid(fileId)) return asReply(Promise.resolve(no("validation_error")));
+  try {
+    const out = await previewListImport(me.token, tenantId, listId, fileId);
+    return { ok: true, data: { rows: out.rows, unclear: out.unclear } };
+  } catch (error) {
+    // the reading says why (a blurred photo, the day's limit, a HEIC photo): that reason, not a sentence about typing
+    const word = readRefusalWord(error);
+    if (word) return { ok: false, kind: "invalid", error: appT(await getLang())(word) };
+    return asReply(Promise.resolve(refusalOf(error)));
+  }
 }
 /** Save the owner's checked rows into the chosen list: at most 1,000, each a name and cells that are text, numbers, yes/no or nothing; the API checks every cell against its column. */
 export async function commitListImportAction(tenantId: string, listId: string, rows: readonly { name: unknown; cells: unknown }[]): Promise<Reply<{ created: number; updated: number }>> {

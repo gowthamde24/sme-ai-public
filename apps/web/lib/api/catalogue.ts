@@ -57,8 +57,9 @@ export interface ItemBase {
   zari: Zari;
   border: string | null;
   occasions: Occasion[];
-  price_band: PriceBand;
-  price_band_label: string;
+  /** null = the shop gave no price range: nothing is said for it */
+  price_band: PriceBand | null;
+  price_band_label: string | null;
   /** The exact price in paise, only when the Owner set one. */
   price_paise: number | null;
   price_text: string | null;
@@ -92,7 +93,7 @@ export interface ItemInput {
   zari: Zari;
   border: string | null;
   occasions: Occasion[];
-  priceBand: PriceBand;
+  priceBand: PriceBand | null;
   stockStatus: StockStatus;
   active: boolean;
   price?: { paise: number } | { clear: true };
@@ -161,8 +162,8 @@ function parseBase(json: Rec): ItemBase {
     zari: oneOf(ZARIS, json.zari, "zari"),
     border: nullableStr(json.border, "border", MAX_BORDER),
     occasions: list(json.occasions, OCCASIONS, "occasion", MAX_OCCASIONS),
-    price_band: oneOf(PRICE_BANDS, json.price_band, "price_band"),
-    price_band_label: str(json.price_band_label, "price_band_label", 60),
+    price_band: json.price_band === null ? null : oneOf(PRICE_BANDS, json.price_band, "price_band"),
+    price_band_label: json.price_band === null ? null : str(json.price_band_label, "price_band_label", 60),
     price_paise: price === null ? null : int(price, "price_paise", MIN_PRICE_PAISE, MAX_PRICE_PAISE),
     price_text: nullableStr(json.price_text, "price_text", 40),
     stock_status: oneOf(STOCK_STATUSES, json.stock_status, "stock_status"),
@@ -296,10 +297,11 @@ export async function getLowStock(accessToken: string, tenantId: string): Promis
   return parseLowStock(await apiRequest(tenantPath(tenantId, "low-stock"), accessToken));
 }
 /** Sets the count (or stops counting with null). The answer is the item; only that it came back is checked. */
-export async function putQuantity(accessToken: string, tenantId: string, itemId: string, quantity: number | null): Promise<void> {
+export async function putQuantity(accessToken: string, tenantId: string, itemId: string, quantity: number | null): Promise<StockStatus | null> {
   if (quantity !== null && (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY)) throw new ApiContractError("quantity");
   const json = await apiRequest(tenantPath(tenantId, `items/${idOf(itemId)}/quantity`), accessToken, { method: "PUT", body: JSON.stringify({ quantity }) });
   if (!isRecord(json) || json.id !== itemId) throw new ApiContractError("Unexpected quantity answer.");
+  return STOCK_STATUSES.find((s) => s === json.stock_status) ?? null; // the count may have changed it (0 = out of stock)
 }
 
 /**

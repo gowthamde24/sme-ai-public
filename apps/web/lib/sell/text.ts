@@ -9,13 +9,14 @@ export const rupeeText = (paise: number): string => formatRupeesShort(paise);
 const LAKH = 10_000_000; // 1 lakh rupees in paise
 const CRORE = 1_000_000_000;
 const trim = (n: number): string => String(Math.round(n * 100) / 100);
-/** A property's price the way it is spoken: ₹68 lakh, ₹1.2 crore; under a lakh, plain rupees. Numbers only: the unit words are English in every language, as in the old pages. */
+/** A property's price the way it is spoken: ₹68 lakh, ₹1.2 crore; under a lakh, or when that would round it (₹68,45,678), plain rupees: a price is never shown as another one. The unit words are English in every language, as in the old pages. */
 export function bigMoneyText(paise: number): string {
-  if (paise >= CRORE) return `₹${trim(paise / CRORE)} crore`;
-  if (paise >= LAKH) return `₹${trim(paise / LAKH)} lakh`;
+  for (const [unit, word] of [[CRORE, "crore"], [LAKH, "lakh"]] as const) if (paise >= unit) return Math.round(Number(trim(paise / unit)) * unit) === paise ? `₹${trim(paise / unit)} ${word}` : rupeeText(paise);
   return rupeeText(paise);
 }
-/** "₹68 lakh", "1.2 crore", "6800000", "₹ 24,000" to paise, or null. At most 1,000 crore. */
+/** The most the API keeps for a property or a rate: ₹100 crore. */
+export const MAX_BIG_PAISE = 100 * CRORE;
+/** "₹68 lakh", "1.2 crore", "6800000", "₹ 24,000" to paise, or null. At most ₹100 crore. */
 export function parseBigMoney(text: string): number | null {
   const m = /^\s*₹?\s*([\d,]+(?:\.\d{1,2})?)\s*(lakhs?|lacs?|l|crores?|cr)?\s*$/i.exec(text);
   if (!m) return null;
@@ -23,7 +24,7 @@ export function parseBigMoney(text: string): number | null {
   if (!Number.isFinite(n) || n <= 0) return null;
   const unit = (m[2] ?? "").toLowerCase();
   const paise = Math.round(n * 100 * (unit.startsWith("cr") ? 10_000_000 : unit === "" ? 1 : 100_000));
-  return paise >= 100 && paise <= 1_000 * CRORE ? paise : null;
+  return paise >= 100 && paise <= MAX_BIG_PAISE ? paise : null;
 }
 /** A whole number typed by the owner ("4", "1,150"), 1 to `max`, or null. */
 export function wholeNumber(text: string, max = 1_000_000): number | null {

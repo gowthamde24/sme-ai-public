@@ -228,6 +228,7 @@ export function parseReport(json: unknown): ReportOut {
         recording_url: null, // no telephony yet: a link from the API is never followed or drawn
         simulated: simulated(r),
         message_status: r.message_status === null || r.message_status === undefined ? null : word(r.message_status, "message_status", 40),
+        message_reason: r.message_reason === null || r.message_reason === undefined ? null : word(r.message_reason, "message_reason", 40),
       };
     }),
     simulated: simulated(x),

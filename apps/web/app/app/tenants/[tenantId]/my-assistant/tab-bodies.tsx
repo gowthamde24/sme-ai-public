@@ -228,8 +228,8 @@ export function rulesTab({ lang, t, tenantId, base, owner, data }: Common & { da
   );
 }
 
-/** Practice (the tab's own body): three ways to try the assistant and what "Teach this" does; the panel on the right does the trying. */
-export function practiceTab({ t }: { t: Say }) {
+/** Practice (the tab's own body): how to try the assistant and what "Teach this" does; the panel on the right does the trying. */
+export function practiceTab({ t, phone }: { t: Say; /** "Call my phone" is offered */ phone: boolean }) {
   return (
     <section data-part="mya-practice-tab" aria-labelledby="mya-pt-h" className={`${surface} flex flex-col gap-3`}>
       <h2 id="mya-pt-h" className="font-display text-xl font-semibold">
@@ -237,7 +237,7 @@ export function practiceTab({ t }: { t: Say }) {
       </h2>
       <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-base">
         <li>{t("mya.pt.1")}</li>
-        <li>{t("mya.pt.2")}</li>
+        {phone ? <li>{t("mya.pt.2")}</li> : null}
         <li>{t("mya.pt.3")}</li>
       </ol>
       <p className="m-0 text-sm text-muted">{t("mya.pt.note")}</p>

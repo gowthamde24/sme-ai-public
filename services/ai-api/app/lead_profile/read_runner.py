@@ -11,10 +11,11 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from app.claim_waits import put_back
 from app.lead_profile.reader import LeadReader
 from app.lead_profile.service import verified_fields
 from app.rpc_base import RpcClient
-from app.tenancy.repository import RepositoryError, TokenRejected
+from app.tenancy.repository import TokenRejected
 
 logger = logging.getLogger("app.lead_profile.read_runner")
 LIMIT = 3   # leads read in one tick (the worker ticks every minute)
@@ -31,6 +32,10 @@ class PostgrestLeadReadRepository:
 
     def pending(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_lead_reads_pending", {"p_limit": limit})
+
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        """This row could not be handled: it waits before it is offered again (app/claim_waits.py)."""
+        return self._rpc.object(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
 
     def apply(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, fields: dict[str, str], messages: int) -> str:
         out = self._rpc.call(token, "scheduler_lead_read_apply", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_fields": fields, "p_confidence": dict.fromkeys(fields, "low"), "p_messages": messages})
@@ -58,18 +63,27 @@ class LeadReadRunner:
                 self._one(token, item, result)
             except TokenRejected:
                 raise
-            except (RepositoryError, ValueError, KeyError, TypeError) as exc:
+            except Exception as exc:   # one lead never stops the others
                 result.failed += 1
-                logger.warning("lead reader: one lead could not be handled (%s)", exc.__class__.__name__)
+                logger.error("lead reader: one lead could not be handled (%s)", exc.__class__.__name__)
+                self._put_back(token, item)
         if result.seen:
             logger.info("lead reader: seen=%d applied=%d nothing=%d skipped=%d failed=%d", result.seen, result.applied, result.nothing, result.skipped, result.failed)
         return result
 
+    def _put_back(self, token: str, item: dict[str, Any]) -> None:
+        try:
+            lead = uuid.UUID(str(item.get("lead_id")))
+        except ValueError:
+            return
+        put_back(self._repository, token, "lead_read", lead)
+
     def _one(self, token: str, item: dict[str, Any], result: Result) -> None:
         text = str(item["text"])
         answer = self._reader.read(text)
-        if answer is None:   # the model failed or gave nothing usable: nothing is recorded, the next tick tries again (a lead is read at most five times once it has been counted)
+        if answer is None:   # the model failed or gave nothing usable: the try is counted and the lead waits longer each time, so it does not hold the places of the others
             result.failed += 1
+            self._put_back(token, item)
             return
         fields = verified_fields(answer, text)
         outcome = self._repository.apply(token, uuid.UUID(str(item["tenant_id"])), uuid.UUID(str(item["lead_id"])), fields, int(item["messages"]))

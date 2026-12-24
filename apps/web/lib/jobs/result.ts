@@ -1,7 +1,7 @@
 import type { Vars } from "@/i18n/fill";
 
 import { fmtMinutes } from "./clock";
-import { jobResultKey, type JobResult } from "./types";
+import { jobResultKey, type JobResult, type JobKind } from "./types";
 
 /**
  * The one result line of a job card (contract section 7): the API sends `result {code, params}` and the web holds the sentence (`jobs.res.<code>`). The codes and their params are FINAL 1.0:
@@ -10,6 +10,22 @@ import { jobResultKey, type JobResult } from "./types";
  * Dates in params are ISO strings; the web formats them ("12 Nov", "9 am", India time, in English letters so the server and the browser draw the same). A code the web has no sentence for shows the generic line.
  */
 export const RESULT_CODES = ["calls_today", "answered_today", "not_sent_window", "offer_ready", "reminders_today", "search_left", "paused_on", "needs_approval", "template_needed", "minutes_used", "no_whatsapp", "no_number"] as const;
+
+/**
+ * Why a job is off (`services/ai-api/app/jobs/listing.py`), and what the owner can do about it from the list: "on" = Turn on works, "setup" = there is nothing to turn on yet, so the job's page is offered, "wait" = no button helps (we are working on it, our
+ * support stopped it, a limit is reached, or it could not be read). A code that is not here is plain "Paused" with Turn on.
+ */
+const OFF_REASONS: Readonly<Record<string, "on" | "setup" | "wait">> = {
+  paused_on: "on", paused_by_owner: "on", line_not_switched_on: "on",
+  not_set_up: "setup", no_offer_yet: "setup", offer_done: "setup",
+  number_getting_ready: "wait", paused_by_support: "wait", cap_reached: "wait", switched_off: "wait", not_readable: "wait",
+};
+/**
+ * The way on for THIS job. Calling rules that Stack19 support paused may be started again by the shop itself (the assistant that support holds may not); rules that stopped at the limit start again by themselves the next day, so
+ * the shop can still "pause" them.
+ */
+export const offReason = (kind: JobKind, code: string): "on" | "setup" | "wait" | "pause" | undefined =>
+  kind === "speed_to_lead" && code === "paused_by_support" ? "on" : kind === "speed_to_lead" && code === "cap_reached" ? "pause" : OFF_REASONS[code];
 
 const IST_MS = 330 * 60_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;

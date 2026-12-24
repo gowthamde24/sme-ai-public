@@ -266,10 +266,9 @@ def test_outside_the_window_only_an_approved_template_goes(wa: TestClient, graph
     assert wa.post(url(t, f"/whatsapp/templates/{tid}/status"), json={"status": "approved"}, headers=bearer(owner)).json()["template"]["status"] == "approved"
     graph.graph.approve_template(body["name"], "en")
     ok = wa.post(url(t, "/outbox/messages"), json={"message_id": uid(), "lead_id": lead, "text": "We have new silk sarees this week.\nCome and see them.", "language": "en", "category": "followup"}, headers=bearer(owner))
-    assert ok.json()["message"]["status"] == "sent", ok.text
-    (out,) = [m for m in graph.graph.sent if m["to"] == num]
-    assert out["type"] == "template" and out["payload"]["template"]["name"] == body["name"]
-    assert "\n" not in out["payload"]["template"]["components"][0]["parameters"][0]["text"]
+    # 998804: the owner's own words never go inside another template, not even one with a single variable (it may be meant for a name)
+    assert ok.json()["message"]["status"] == "failed" and ok.json()["message"]["failure_code"] == "template_required", ok.text
+    assert not [m for m in graph.graph.sent if m["to"] == num]
 
 
 def test_meta_being_busy_leaves_the_message_to_be_offered_again(wa: TestClient, graph: GraphServer, world: World, pni: str) -> None:

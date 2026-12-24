@@ -104,6 +104,9 @@ class PostgrestBillingRepository:
         result = self._rpc.call(token, "scheduler_billing_trial_clocks_due", {"p_limit": limit})
         return [r for r in result if isinstance(r, dict)] if isinstance(result, list) else []
 
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
+
     def trial_clock_mark(self, token: str, tenant_id: uuid.UUID) -> None:
         self._rpc.call(token, "scheduler_billing_trial_clock_mark", {"p_tenant_id": str(tenant_id)})
 
@@ -134,6 +137,10 @@ class PostgrestBillingRepository:
 
     def alerts_due(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_usage_alerts_due", {"p_limit": limit})
+
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+        """This mail could not be sent or marked: it waits before it is offered again (app/claim_waits.py)."""
+        return self._rpc.object(token, "scheduler_mail_failed", {"p_kind": kind, "p_tenant_id": str(tenant_id), "p_ref": str(ref), "p_sent": sent})
 
     def alert_mark(self, token: str, tenant_id: uuid.UUID, kind: str, level: int, period_start: date, channel: str) -> None:
         self._rpc.object(token, "scheduler_usage_alert_mark", {"p_tenant_id": str(tenant_id), "p_kind": kind, "p_level": level, "p_period_start": period_start.isoformat(), "p_channel": channel})
