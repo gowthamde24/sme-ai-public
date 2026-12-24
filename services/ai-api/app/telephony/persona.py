@@ -172,6 +172,11 @@ HONEST_AI = {
 }
 # How a call ends (owner, 21 Dec 2026, chosen by ear: "సరే అండి, thank you."): a calm thank-you, no "bye", never sir or madam, no "!". Before (6 Nov) it was a code-mixed "bye". The hang-up is armed by the code or by the
 # hidden END_MARK, never by the words: "thank you" is also said in the middle of a call. te is the owner's own line; hi, kn, ta, ml, mr are drafts for a native reader.
+# (24 Dec 2026) the one "anything else?" when the model wanted to close after a caller's turn that did not close ("okay", a statement): te is the line the owner's tone table already has
+# (app/telephony/tone.CLOSE_TE, friendly); hi, kn, en are drafts for a native reader
+ANYTHING_ELSE = {"te": "సరే, ఇంకేమైనా ఉంటే చెప్పండి.", "hi": "और कुछ चाहिए जी?", "kn": "ಇನ್ನೇನಾದರೂ ಬೇಕಾ ರೀ?", "en": "Is there anything else you need?"}
+
+
 CALL_BYE = {
     "en": "Okay, thank you.",
     "te": "సరే అండి, thank you.",

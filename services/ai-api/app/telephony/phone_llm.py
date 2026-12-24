@@ -130,6 +130,43 @@ class PhoneLlm:
             yield held
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        """(24 Dec 2026, two synthetic calls ended after a plain "okay") A caller's bare polite word ("okay", "సరే", "ठीक है", "ಸರಿ") that is not the answer to "anything else?": the reply is short, so it
+        is held until it is whole. Did the model try to close (its end mark, a goodbye, or only a thank-you)? Then the caller hears, instead, our last question again if our last line ended with
+        one, else the one "anything else?" of the call; once that was asked, today's way stays. Any other reply is spoken as the model wrote it."""
+        last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
+        ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
+        asked_more = self.awaiting_more or (bool(ours) and closing.has_invitation(ours[-1]))
+        if asked_more or not closing.polite_only(last):
+            async for piece in self._stream_once(system, messages, model):
+                yield piece
+            return
+        invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
+        events: list[str] = []
+        real, self._on_event = self._on_event, events.append
+        try:
+            pieces = [piece async for piece in self._stream_once(system, messages, model)]
+        finally:
+            self._on_event = real
+        said = "".join(pieces).strip()
+        closing_try = "invited" in events or "end" in events or (bool(said) and closing.ends_on_thanks(said) and not closing.is_question(said) and len(said.split()) <= 6)
+        if closing_try and not ({"stop", "stop_unsure", "handover"} & set(events)):
+            question = closing.last_question(ours[-1]) if ours else None
+            language = self._language()
+            if question is not None:
+                self.awaiting_more = self.invited = False
+                yield self._fixed(question)   # the question they did not answer, once more, briefly (no thank-you)
+                return
+            if not invited_before:
+                self.invited = self.awaiting_more = True
+                self._event("invited")
+                yield self._fixed(persona.ANYTHING_ELSE.get(language, persona.ANYTHING_ELSE["en"]))
+                return
+        for name in events:
+            self._event(name)
+        for piece in pieces:
+            yield piece
+
+    async def _stream_once(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
         last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))   # the caller's words only: the owner's one-reply note is not theirs
         both = [last, *self.also_heard()]   # each looked at by itself, never joined
@@ -268,7 +305,12 @@ class PhoneLlm:
             self._event("stop")
             return
         if stripper is not None and (stripper.stripped or end_blocked or (said and GOODBYE_AT_END.search(said))) and not invitation.invited:
-            # the answer is given, the goodbye is not: the caller may still have something to say, so the one short goodbye comes after about five quiet seconds (the same rule as after 'anything else?')
+            # the answer is given, the goodbye is not (24 Dec 2026: before, the call then closed after five quiet seconds without anyone asking "anything else?"). The reply asks a question already:
+            # their answer is waited for, as after any question. Else the one "anything else?" of the call; once that was asked, the old way
+            if closing.is_question(said.replace(mark, "")):
+                return
+            if not invited_before:
+                yield (" " if said and not said[-1].isspace() else "") + self._fixed(persona.ANYTHING_ELSE.get(language, persona.ANYTHING_ELSE["en"]))
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
