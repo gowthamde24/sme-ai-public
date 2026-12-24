@@ -37,7 +37,9 @@ vi.mock("@/components/v2/app/employees/page/LazyTabs", async () => {
 });
 vi.mock("@/components/v2/app/tasks/LazyTaskReport", async () => ({ TaskReport: (await import("@/components/v2/app/tasks/TaskReport")).TaskReport }));
 vi.mock("@/components/v2/app/jobs/LazyJobRow", async () => ({ JobRow: (await import("@/components/v2/app/jobs/JobRow")).JobRow }));
+vi.mock("@/components/v2/app/jobs/LazyJobLine", async () => ({ JobLine: (await import("@/components/v2/app/jobs/JobLine")).JobLine }));
 vi.mock("@/components/v2/app/jobs/detail/LazyJobLists", async () => ({
+  JobPower: (await import("@/components/v2/app/jobs/detail/JobPower")).JobPower,
   ...(await import("@/components/v2/app/jobs/detail/JobLists")),
   FailureCard: (await import("@/components/v2/app/jobs/detail/JobFailure")).FailureCard,
   JobRenameForm: (await import("@/components/v2/app/jobs/detail/JobRenameForm")).JobRenameForm,
@@ -80,7 +82,9 @@ vi.mock("@/components/v2/app/my-assistant/LazyMyAssistant", async () => ({
   KnowledgeStep: (await import("@/components/v2/app/lead-setup/KnowledgeStep")).KnowledgeStep,
 }));
 // Settings, Quotes (J39): the two policy forms are lazy chunks on a real page; the snapshot draws them itself
+vi.mock("@/components/v2/app/campaigns/LazyCampaignForm", async () => ({ CampaignForm: (await import("@/components/v2/app/campaigns/CampaignForm")).CampaignForm }));
 vi.mock("@/components/v2/app/campaigns/LazyOffer", async () => ({ OfferForm: (await import("@/components/v2/app/campaigns/OfferForm")).OfferForm, OfferAudience: (await import("@/components/v2/app/campaigns/OfferAudience")).OfferAudience }));
+vi.mock("@/components/v2/app/campaigns/LazyParts", async () => ({ ApprovalPanel: (await import("@/components/v2/app/campaigns/ApprovalPanel")).ApprovalPanel, AudiencePanel: (await import("@/components/v2/app/campaigns/AudiencePanel")).AudiencePanel, CallList: (await import("@/components/v2/app/campaigns/CallList")).CallList }));
 vi.mock("@/components/v2/app/materials/LazyPolicyForm", async () => ({ PolicyForm: (await import("@/components/v2/app/materials/PolicyForm")).PolicyForm }));
 vi.mock("@/app/app/tenants/[tenantId]/quote-policy/LazyQuotePolicyForm", async () => ({ QuotePolicyForm: (await import("@/app/app/tenants/[tenantId]/quote-policy/quote-policy-form")).QuotePolicyForm }));
 vi.mock("@/components/v2/app/assistant/LazyAboutBusiness", async () => ({ AboutBusiness: (await import("@/components/v2/app/assistant/AboutBusiness")).AboutBusiness }));
@@ -94,7 +98,7 @@ vi.mock("@/components/v2/app/calls/v6/LazyLive", async () => ({ LiveControls: (a
 vi.mock("@/components/v2/app/chats/v6/Lazy", async () => ({ Conversation: (await import("@/components/v2/app/chats/v6/Conversation")).Conversation, QuoteOutcome: (await import("@/components/v2/app/ds/QuoteOutcome")).QuoteOutcome }));
 vi.mock("@/components/v2/app/chats/v6/queue/LazyQueueComposer", async () => ({ QueueComposer: (await import("@/components/v2/app/chats/v6/queue/QueueComposer")).QueueComposer }));
 vi.mock("@/lib/api/help-tickets", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/help-tickets")>(), ["listHelp", "getHelp"]));
-vi.mock("@/lib/api/chat-queue", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/chat-queue")>(), ["readQueued"]));
+vi.mock("@/lib/api/chat-queue", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/chat-queue")>(), ["readQueuedAndHello"]));
 // the Reports page: its charts and the Download PDF button are a lazy chunk on a real page; the snapshot draws them at once
 vi.mock("@/components/v2/app/report-v6/Lazy", async () => ({ EnquiryChart: (await import("@/components/v2/app/report-v6/charts")).EnquiryChart, SalesChart: (await import("@/components/v2/app/report-v6/charts")).SalesChart, PrintButton: (await import("@/components/v2/app/report-v6/charts")).PrintButton }));
 vi.mock("next/navigation", () => ({
@@ -151,7 +155,7 @@ vi.mock("@/lib/api/privacy", async (orig) => (await import("./state")).wrap(awai
 vi.mock("@/lib/api/consent-list", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/consent-list")>(), ["readConsentList"]));
 vi.mock("@/lib/api/lead-finder", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/lead-finder")>(), ["readAvailability", "redecideProspects", "listProspects", "getProspectStats", "getProspect", "getFinderSettings", "listSearches", "getSearch"]));
 vi.mock("@/lib/api/team", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/team")>(), ["getTeam", "listInvitations"]));
-vi.mock("@/lib/api/whatsapp", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/whatsapp")>(), ["getWhatsappAccount", "getConnectConfig", "listTemplates", "listConversations", "getThread", "listChatTemplates"]));
+vi.mock("@/lib/api/whatsapp", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/whatsapp")>(), ["getWhatsappAccount", "getConnectConfig", "listTemplates", "listConversations", "getThread", "listChatTemplates", "listIgnoredNumbers"]));
 vi.mock("@/lib/api/employees", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/employees")>(), ["getEmployees", "getEmployee", "getEmployeeActivity"]));
 vi.mock("@/lib/api/lists", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/lists")>(), ["getLists", "getList", "getRows"]));
 vi.mock("@/lib/api/performance", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/performance")>(), ["getPerformance"]));
@@ -183,6 +187,12 @@ vi.mock("@/lib/api/assistant-knows", async (orig) => {
   const real = await orig<typeof import("@/lib/api/assistant-knows")>();
   const { handlers } = await import("./state");
   return { ...real, readKnows: async (...a: Parameters<typeof real.readKnows>) => (handlers.readKnows ? handlers.readKnows(...a) : real.readKnows(...a)) };
+});
+// Billing and Usage ask the menu's balance first whether the shop's calls are free: a scenario that sets `readBalance` answers it; any other keeps the real read (as before)
+vi.mock("@/lib/balance/source", async (orig) => {
+  const real = await orig<typeof import("@/lib/balance/source")>();
+  const { handlers } = await import("./state");
+  return { ...real, readBalance: async (...a: Parameters<typeof real.readBalance>) => (handlers.readBalance ? handlers.readBalance(...a) : real.readBalance(...a)) };
 });
 
 // The Office decides on the device which view to draw first (office/view.ts); the plain-text snapshot is the List, which every device can show.

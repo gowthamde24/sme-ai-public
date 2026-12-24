@@ -15,13 +15,7 @@ English
 <checkbox name=languages label="हिन्दी" value=hi>
 हिन्दी
 <checkbox name=languages label="ಕನ್ನಡ" value=kn>
-ಕನ್ನಡ
-<checkbox name=languages label="தமிழ்" value=ta>
-தமிழ்
-<checkbox name=languages label="മലയാളം" value=ml>
-മലയാളം
-<checkbox name=languages label="मराठी (draft)" value=mr>
-मराठी (draft) Pick at least one.
+ಕನ್ನಡ Pick at least one.
 [button type=submit: Save]
 ### Where this name shows
 - The menu and the title of every page of your workspace

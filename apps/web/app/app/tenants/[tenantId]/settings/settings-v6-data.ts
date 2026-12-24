@@ -23,7 +23,7 @@ export type SettingsV6Data = {
   whatsapp: { state: ConnectionState; phone: string | null } | null;
   /** The message templates in two numbers (Connections: "6 approved · 4 under review"); null = not read. */
   templates: { approved: number; review: number } | null;
-  /** active = live sources; total = every source the business has (19 Dec 2026: a paused source is not "no source") */
+  /** active = live sources; total = every source the business has (19 Dec 2026: a paused source is not "no source"; 23 Dec 2026: a disconnected one is) */
   sources: { active: number; total: number } | null;
   /** the business number, from the SAME numbers list as the Phone numbers page (C1's /numbers); null = could not be read (never "no number" on a failed read) */
   phone: { state: BizNumberState; number: string | null } | null;
@@ -68,7 +68,7 @@ export async function readSettingsV6(token: string, tenantId: string, admin: boo
     team: team.ok ? team.data.members.map((m) => ({ name: m.display_name, role: m.role, you: m.is_you })) : null,
     whatsapp: wa?.ok ? { state: connectionState(wa.data).state, phone: wa.data.configured ? wa.data.display_phone : null } : null,
     templates: tpls?.ok ? { approved: tpls.data.filter((x) => x.status === "approved").length, review: tpls.data.filter((x) => x.status === "submitted").length } : null,
-    sources: sources?.ok ? { active: sources.data.filter((s) => s.status === "active").length, total: sources.data.length } : null,
+    sources: sources?.ok ? { active: sources.data.filter((s) => s.status === "active").length, total: sources.data.filter((s) => s.status !== "disconnected").length } : null,
     phone,
     hours: hours?.ok ? hours.data : null,
     developer: developer?.mode === "ok" ? { keys: developer.keys, usage: developer.usage, mock: developer.mock, live } : null,

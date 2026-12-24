@@ -43,7 +43,7 @@ export type BatchPlan = {
   maxCallsPerDay: number | null;
   maxTotalMinutes: number | null;
 };
-export type BatchProgress = { total: number; waiting: number; done: number; callsMade: number; connected: number; interested: number; minutesUsed: number; /** Visits the list booked and what the quotes made from it add up to, in paise: present when the API says them (design system v6 results), else absent. */ visitsBooked?: number | null; quotesPaise?: number | null };
+export type BatchProgress = { total: number; waiting: number; done: number; callsMade: number; connected: number; interested: number; minutesUsed: number; /** Visits the list booked and what the quotes made from it add up to, in paise: present when the API says them (design system v6 results), else absent. */ visitsBooked?: number | null; quotesPaise?: number | null; /** People whose latest WhatsApp message finally did not go (a waiting one is not counted); absent or null from an older API. */ messagesNotSent?: number | null };
 export type Batch = {
   id: string;
   name: string;
@@ -63,7 +63,10 @@ export type Batch = {
   finishedAt: string | null;
 };
 export type BatchAnswer = { batch: Batch; plan: BatchPlan; progress: BatchProgress | null };
-export type BatchItem = { id: string; contactId: string; leadId: string | null; name: string; status: "planned" | "waiting" | "done" | "stopped" | "skipped"; reason: string | null; attempts: number; nextAction: "call" | "whatsapp" | null; nextAt: string | null; lastResult: string | null };
+/** What the database can write for a person of a list (the check of outreach_items). A word that is not one of these reads as "other": a neutral row, never a list that does not load. */
+export const ITEM_STATUSES = ["planned", "waiting", "waiting_for_minutes", "done", "stopped", "skipped"] as const;
+export type ItemStatus = (typeof ITEM_STATUSES)[number] | "other";
+export type BatchItem = { id: string; contactId: string; leadId: string | null; name: string; status: ItemStatus; reason: string | null; attempts: number; nextAction: "call" | "whatsapp" | null; nextAt: string | null; lastResult: string | null; /** the WhatsApp message of the latest step, as the outbox has it now; the closed word why it did not go */ messageStatus?: string | null; messageReason?: string | null };
 
 /** Who a batch is for: a list of contacts or leads, or "every lead from this source (with this status, since this day)". */
 export type Who = { kind: "contacts"; ids: readonly string[] } | { kind: "leads"; ids: readonly string[] } | { kind: "source"; source: SourceTag; status: "new" | "contacted" | "qualified" | "disqualified" | null; since: string | null };
@@ -138,7 +141,8 @@ export type Policy = {
 };
 
 /** A refusal in the closed words the screens turn into sentences. */
-export type Refusal = "not_for_schools" | "mfa" | "changed" | "read_only" | "invalid" | "forbidden" | "state" | "down" | "not_available";
+/** `input` = the web's own check refused the form (name, questions, message); `invalid` = the server could make no plan from it (most often nobody has that status, or more than 2,000 people). */
+export type Refusal = "not_for_schools" | "mfa" | "changed" | "read_only" | "invalid" | "input" | "forbidden" | "state" | "down" | "not_available";
 export type Done<T> = { ok: true; value: T } | { ok: false; error: Refusal };
 
 export const goalWord = (g: Goal): string => `ld.goal.${g}`;

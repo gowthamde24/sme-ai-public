@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.turns import intent
-from app.turns.intent import classify, is_yes_no
+from app.turns.intent import Kind, classify, is_yes_no
 
 SMALLTALK = ["how are you", "I'm tired today", "tell me a joke", "thanks", "Thank you!", "hello", "good morning", "who are you", "what's your name", "bye", "lol",
              "నమస్కారం", "ఎలా ఉన్నారు", "ధన్యవాదాలు", "नमस्ते", "आप कैसे हैं", "धन्यवाद", "ಹೇಗಿದ್ದೀರಿ", "ಧನ್ಯವಾದ", "ela unnaru", "bagunnara"]
@@ -112,3 +112,33 @@ def test_words_about_whatsapp_itself_are_not_an_order_to_message(text: str) -> N
 @pytest.mark.parametrize("text", ["WhatsApp Ravi: the order is ready", "whatsapp kalyani", "WhatsApp customers: Diwali offer", "रवि को WhatsApp करें"])
 def test_an_order_to_whatsapp_a_person_is_still_one(text: str) -> None:
     assert classify(text).kind == "action", text
+
+
+@pytest.mark.parametrize("text", ["ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ?", "ಏನು ಮಾಡ್ತಿದ್ದೀಯ", "ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ?", "ಏನ್ ಮಾಡ್ತಾ ಇದ್ದೀರಾ", "నువ్వు ఏం చేస్తున్నావు?", "आप क्या कर रहे हो?"])
+def test_what_are_you_doing_to_the_assistant_is_small_talk_in_every_language(text: str) -> None:
+    assert classify(text).kind == "smalltalk", text
+
+
+@pytest.mark.parametrize("text", ["ರವಿ ಏನ್ ಮಾಡ್ತಿದ್ದಾನೆ?", "ಆರ್ಡರ್ ಬಗ್ಗೆ ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ?", "what are you doing about the orders?"])
+def test_a_person_or_the_business_named_stays_on_the_records(text: str) -> None:
+    assert classify(text).kind != "smalltalk", text
+
+
+# 23 Dec 2026 (review): "what are you doing" is talk only when it is nearly the whole message
+DOING_TALK = [
+    "ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ", "ಹಲೋ, ಈಗ ಏನು ಮಾಡುತ್ತಾ ಇದ್ದೀರಿ?", "ನೀನು ಏನ್ ಮಾಡ್ತಾ ಇದ್ದೀಯ ಹೇಳಿ", "ನಮಸ್ಕಾರ, ಏನ್ ಮಾಡ್ತಿದ್ದೀರಿ?",
+    "ఏం చేస్తున్నావ్", "హలో, మీరు ఇప్పుడు ఏం చేస్తున్నారు?", "ఏమి చేస్తున్నావు చెప్పు", "కాఫీ తాగారా, ఏం చేస్తున్నారు?", "nuvvu em chestunnav",
+    "क्या कर रहे हो", "नमस्ते, आप अभी क्या कर रही हैं?", "अरे यार क्या कर रहे हो",
+]
+DOING_RECORDS = [
+    "ಪೇಮೆಂಟ್ ಬಗ್ಗೆ ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ?", "ರವಿಗೆ ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ?", "ಡೆಲಿವರಿ ಬಗ್ಗೆ ಏನು ಮಾಡ್ತಿದ್ದೀರಿ?", "ಕಾಲ್ ಬ್ಯಾಕ್ ಬಗ್ಗೆ ಏನ್ ಮಾಡ್ತಾ ಇದ್ದೀರಾ?", "ಯಾರಿಗೆ ವಾಪಸ್ ಕಾಲ್ ಮಾಡಬೇಕು?", "ಯಾವ ಪೇಮೆಂಟ್ ಬಂದಿಲ್ಲ?",
+    "పేమెంట్ గురించి ఏం చేస్తున్నారు?", "రవికి ఏం చేస్తున్నారు?", "రవి ఏం చేస్తున్నారు?", "డెలివరీ గురించి ఏం చేస్తున్నావు?", "ఎవరికి తిరిగి కాల్ చేయాలి?", "Ravi ki em chestunnaru",
+    "पेमेंट के बारे में क्या कर रहे हो?", "रवि के लिए क्या कर रहे हो?", "रवि क्या कर रहे हैं?", "डिलीवरी का क्या कर रहे हो?", "किसको वापस कॉल करना है?",
+]
+
+
+@pytest.mark.parametrize("previous", [None, "smalltalk", "general", "business"])
+def test_what_are_you_doing_is_talk_alone_and_a_question_about_the_records_with_a_subject(previous: Kind | None) -> None:
+    wrong = {t: classify(t, previous).kind for t in DOING_TALK if classify(t, previous).kind != "smalltalk"}
+    wrong |= {t: classify(t, previous).kind for t in DOING_RECORDS if classify(t, previous).kind != "business"}
+    assert not wrong, wrong

@@ -19,12 +19,13 @@ from app.talk_training.guard import SAFE, GuardedTts
 from app.telephony import fact_pack
 from app.telephony.inbound_routes import phone_parts
 from app.telephony.inbound_store import InboundStore
+from app.units import SELL_UNITS
 
 IST = ZoneInfo("Asia/Kolkata")
 TUE_11 = datetime(2026, 11, 3, 11, 0, tzinfo=IST)
 TUE_2230 = datetime(2026, 11, 3, 22, 30, tzinfo=IST)
 RAW: dict[str, Any] = {
-    "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140},
+    "hours": {"weekly": {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}},
     "prices": [{"name": "Kanchi Pattu saree", "unit": "piece", "paise": 125000, "moq": 1, "tax_bps": 500}, {"name": "Cotton dupatta", "unit": "piece", "paise": 45000, "moq": 10, "tax_bps": 0}],
     "catalogue": [{"name": "Bridal Red Kanchi", "fabric": "kanchi_pattu", "colours": ["red", "gold"], "occasions": ["wedding"], "stock": "few_left"}],
     "faqs": [{"q": "Do you deliver?", "a": "Yes, in Hyderabad, delivery Rs 150 within two days."}],
@@ -234,3 +235,17 @@ def test_a_business_that_chose_other_says_what_kind_of_business_it_is() -> None:
     assert [f["text"] for f in pack.facts if f["kind"] == "business"] == ["What kind of business this is: Tent house and decorations."]
     assert not [f for f in fact_pack.build({"business_type": None}).facts if f["kind"] == "business"]
     assert not [f for f in fact_pack.build({}).facts if f["kind"] == "business"]
+
+
+def test_a_price_per_bag_or_square_foot_is_said_with_that_unit() -> None:
+    raw = {"prices": [
+        {"name": "Cement", "unit": "bag", "paise": 38000, "moq": 1, "tax_bps": 1800, "tier": False},
+        {"name": "Paver", "unit": "sq_ft", "paise": 5500, "moq": 1, "tax_bps": 1800, "tier": False},
+    ]}
+    text = text_of(fact_pack.build(raw, now=TUE_11))
+    assert "Cement: Rs 380 per bag" in text and "Paver: Rs 55 per square foot" in text and "sq_ft" not in text
+    said = {"piece": "piece", "metre": "metre", "kg": "kg", "set": "set", "dozen": "dozen", "sq_ft": "square foot", "sq_m": "square metre", "box": "box", "bag": "bag", "tonne": "tonne", "cft": "cubic foot", "truckload": "truckload"}
+    assert set(said) == set(SELL_UNITS)
+    for unit, word in said.items():   # a rate of "What you sell" (tier), from ten
+        line = text_of(fact_pack.build({"prices": [{"name": "Item", "unit": unit, "paise": 38000, "moq": 10, "tax_bps": None, "tier": True}]}, now=TUE_11))
+        assert f"Item: Rs 380 per {word} when you buy 10 or more" in line, unit

@@ -24,7 +24,7 @@ select is(pg_temp.at('anon', 'select public.scheduler_contact_due(10)::text'), '
 select is((select jsonb_array_length(pg_temp.at('outsider', 'select public.scheduler_contact_due(10)::text')::jsonb)), 3, 'B3: the worker sees three waiting');
 -- owner decision 7 Dec 2026: the e-mail to our own inbox carries the person, so the worker's queue does too (still only the worker)
 select is(pg_temp.at('outsider', 'select (select string_agg(k, '','' order by k) from jsonb_object_keys(public.scheduler_contact_due(10) -> 0) k)'),
-  'business_kind,call_ok,created_at,email,good_time,id,name,phone,reference,sells', 'B4: the worker queue holds exactly what the e-mail says, nothing more (no versions, no marks)');
+  'business_kind,call_ok,created_at,email,good_time,id,name,phone,reference,sells,sent', 'B4: the worker queue holds exactly what the e-mail says and whether it went out already, nothing more (no versions, no marks)');
 select is(pg_temp.at('a_owner', format($q$select public.scheduler_contact_mark(%L)::text$q$, (select id from privacy.contact_requests limit 1))), 'ERR:42501', 'B5: a member cannot mark');
 select pg_temp.at('outsider', format($q$select public.scheduler_contact_mark(%L)::text$q$, (select id from privacy.contact_requests order by created_at limit 1)));
 select is((select count(*) from privacy.contact_requests where notified_at is not null), 1::bigint, 'B6: one marked');

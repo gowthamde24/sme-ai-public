@@ -31,6 +31,7 @@ from app.voice_notes import contracts as voice_notes
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import api_routes  # noqa: E402  (every route the API registers: packages/contracts/api_routes.txt)
 import error_catalog  # noqa: E402  (the error-code catalog, read from the API source: docs/contracts/error-codes.md)
 (ROOT / "packages/contracts/crm.schema.json").write_text(schema_text())
 (ROOT / "packages/contracts/crm.ts").write_text(ts_text())
@@ -77,6 +78,7 @@ import error_catalog  # noqa: E402  (the error-code catalog, read from the API s
 (ROOT / "packages/contracts/tasks.schema.json").write_text(tasks.schema_text())
 (ROOT / "packages/contracts/tasks.ts").write_text(tasks.ts_text())
 error_catalog.write()
+api_routes.write()
 subprocess.run([sys.executable, str(ROOT / "scripts/developer_openapi.py")], check=True)   # the developer API's OpenAPI document and Postman collection
 print(
     "wrote packages/contracts/{crm,evidence,leads,agents,erasure,packs,materials,campaigns,education,reports,voice_notes,billing,outcomes,assistant_settings,marks_messages}.schema.json "

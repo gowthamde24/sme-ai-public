@@ -1,5 +1,5 @@
 import { bigMoneyText, groupedNumber, rupeeText, shortDay, SHORT_UNIT, SIZE_SHORT } from "@/lib/sell/text";
-import type { QtyUnit, SellEntry } from "@/lib/sell/types";
+import type { RowUnit, SellEntry } from "@/lib/sell/types";
 
 import type { JobTone } from "../ds/JobChip";
 import type { Say } from "../words";
@@ -15,11 +15,11 @@ export function minutesText(t: Say, minutes: number): string {
   if (minutes % 60 === 0) return minutes === 60 ? t("jobs.sell.hour") : t("jobs.sell.hours", { n: minutes / 60 });
   return t("jobs.sell.minutes", { n: minutes });
 }
-const unitWord = (t: Say, u: QtyUnit, n: number): string => (n === 1 ? t(`jobs.sell.unit.${u}.one`) : t(`jobs.sell.unit.${u}`));
-/** The short word of a unit in a rate ("50 m+"); a piece has none ("24+"). */
-export const shortUnit = (u: QtyUnit): string => SHORT_UNIT[u];
-export const rateLabel = (t: Say, u: QtyUnit, qty: number): string => {
-  const short = shortUnit(u);
+export const unitWord = (t: Say, u: RowUnit, n: number): string => (u === null ? t("jobs.sell.unit.none") : n === 1 ? t(`jobs.sell.unit.${u}.one`) : t(`jobs.sell.unit.${u}`));
+/** The short word of a unit in a rate ("50 m+"); a piece has none ("24+"); the longer ones are said in full. */
+export const shortUnit = (u: RowUnit): string => (u === null ? "" : (SHORT_UNIT[u] ?? ""));
+export const rateLabel = (t: Say, u: RowUnit, qty: number): string => {
+  const short = shortUnit(u) || (u === "piece" || u === null ? "" : unitWord(t, u, qty)); // "10 bags+"; an unknown unit is named in the line above the rates
   return `${groupedNumber(qty)}${short ? ` ${short}` : ""}+`;
 };
 

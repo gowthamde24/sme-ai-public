@@ -1,5 +1,6 @@
 "use client";
 
+import { unitText } from "@/lib/sale-units";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
@@ -16,7 +17,11 @@ const lines = (text: string): string => text.replace(/\r\n?/g, "\n");
 const NOT_A_LIST = /\.(xlsx?|ods|pdf|jpe?g|png|webp|heic|heif|gif|docx?)$/i;
 const looksBinary = (text: string): boolean => /[\u0000-\u0008\u000e-\u001f\ufffd]/.test(text.slice(0, 2000));
 /** The example the owner can download and fill in: the five columns and two lines. */
-const SAMPLE = "sku,name,unit_price,moq,tax_bps,min_qty_1,price_1\nSAREE-001,Maroon Kanchi pattu,38500,1,500,5,37500\nSAREE-002,Cotton daily wear,1200,2,500,10,1100\n";
+const SAMPLE = "sku,name,unit_price,moq,tax_bps,min_qty_1,price_1\nITEM-001,Product A,450,1,500,5,420\nITEM-002,Product B,1200,2,500,10,1100\n";
+
+/** The help line is about tax, so its words are only a person's to change (i18n/app.test.ts, HUMAN_ONLY): they stay as reviewed, and only its example ROW (data, the same in every language) is any shop's, not a saree shop's. */
+export const HELP_ROW = "SAREE-001,Maroon Kanchi pattu,38500,1,500";
+const NEUTRAL_ROW = "ITEM-001,Product A,450,1,500";
 
 type Previewed = { state: PreviewState; checked: { csv: string; date: string; versionId: string } } | undefined;
 type PreviewAction = (prev: PreviewState, formData: FormData) => Promise<PreviewState>;
@@ -106,7 +111,7 @@ export function PriceListImport({
         <p className={mutedText}>
           <Rich t={t} k="pl.columns_line" with={{ cols: <code className={codeInline}>sku, name, unit_price, moq, tax_bps</code>, first: <code className={codeInline}>min_qty_1, price_1</code>, last: <code className={codeInline}>min_qty_5, price_5</code> }} />
         </p>
-        <p className={mutedText}>{t("pl.columns_help")}</p>
+        <p className={mutedText}>{t("pl.columns_help").replace(HELP_ROW, NEUTRAL_ROW)}</p>
         <div>
           <button type="button" onClick={sample} className="text-sm text-muted underline underline-offset-4" data-part="pl-sample">
             {t("pl.sample")}
@@ -172,7 +177,7 @@ export function PriceListImport({
                       <td data-label={t("pl.col_name_in_the_catalog")} className={`${dataTd} ${plainText}`}>{item.catalog_name ?? t("pl.not_in_the_catalog")}{item.catalog_name && !item.name_matches ? " " + t("pl.differs") : ""}</td>
                       <td data-label={t("pl.col_price")} className={dataTd}>
                         {formatRupees(item.unit_price_paise)}
-                        {item.sale_unit ? ` per ${item.sale_unit}` : ""}
+                        {item.sale_unit ? ` per ${unitText(item.sale_unit)}` : ""}
                       </td>
                       <td data-label={t("pl.col_minimum")} className={dataTd}>{item.minimum_order_quantity}</td>
                       <td data-label={t("pl.col_gst")} className={dataTd}>{formatBps(item.tax_bps)}</td>

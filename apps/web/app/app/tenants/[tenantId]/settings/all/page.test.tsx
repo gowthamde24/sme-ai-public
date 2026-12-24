@@ -216,6 +216,10 @@ describe("Settings, one part at a time", () => {
     expect(screen.getByRole("combobox")).toBeInTheDocument();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["System", "Light", "Dark"]); // (the "?" tip of the screen is in the top bar now)
   });
+  it("the language part offers no paused language (Tamil, Malayalam, Marathi) unless one is already saved (#1717 follow-up, settings line 790)", async () => {
+    render(await SettingsPage(props({ section: "language" })));
+    for (const v of ["ta", "ml", "mr"]) expect(document.querySelector(`[value="${v}"]`)).toBeNull();
+  });
   it("a missing workspace is not-found and a rejected session goes to sign-in", async () => {
     fetchTenant.mockRejectedValue(new ApiRequestError(404, "not_found", "x"));
     await expect(SettingsPage(props())).rejects.toThrow();

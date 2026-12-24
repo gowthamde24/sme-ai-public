@@ -277,7 +277,7 @@ class LedgerCalls:
 
     def party_summary(self, token: str, tenant_id: uuid.UUID, as_of: date | None, limit: int, after: Any, party: str | None) -> list[dict[str, Any]]:
         self._go("party_summary", token, as_of, limit, after, party)
-        return [{**LEDGER_STATEMENT, "party_kind": "contact", "party_name": "Guardian worked"}]
+        return [{**LEDGER_STATEMENT, "party_kind": "contact", "party_name": "Guardian worked"}] * min(limit, 2)
 
     def entries(self, token: str, tenant_id: uuid.UUID, company_id: uuid.UUID | None, contact_id: uuid.UUID | None, limit: int) -> dict[str, Any]:
         self._go("entries", token, company_id, contact_id, limit)

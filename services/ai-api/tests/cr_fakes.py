@@ -201,7 +201,7 @@ class FakeEducation:
 
     def pending(self, token: str, tenant_id: uuid.UUID, filters: dict[str, Any], limit: int, after: tuple[int, uuid.UUID] | None) -> list[dict[str, Any]]:
         self._go("pending", token, filters, limit, after)
-        return [{"student_id": STUDENT, "display_name": "Asha", "programme_name": "Class 5", "group_label": "A", "contact_id": CONTACT, "contact_name": "Rao Parent", "pending_paise": 750000, "due_paise": 2000000, "overdue_days": 126}][:limit]
+        return [{"student_id": STUDENT, "display_name": "Asha", "programme_name": "Class 5", "group_label": "A", "contact_id": CONTACT, "contact_name": "Rao Parent", "pending_paise": 750000, "due_paise": 2000000, "overdue_days": 126}][:1] * min(limit, 2)
 
     # ------------------------------------------------------------------ announcements and reports
     def audience(self, token: str, tenant_id: uuid.UUID, campaign_id: uuid.UUID, filter_: dict[str, Any]) -> dict[str, Any]:

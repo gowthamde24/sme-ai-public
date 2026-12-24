@@ -47,7 +47,7 @@ export default async function ChatsPage({ params, searchParams }: PageProps<"/ap
   const lang = await getLang();
   const t = appT(lang);
   if (!(WRITERS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("wa.chats.title")} message={t("wa.chats.viewer")} />;
-  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, leadId: null, searchParams: query }); // the page of design system v6: three columns
+  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, userId: user.id, leadId: null, searchParams: query }); // the page of design system v6: three columns
   const rawBefore = Array.isArray(query.before) ? query.before[0] : query.before;
   const before = rawBefore && BEFORE.test(rawBefore) ? rawBefore : null;
   let page;

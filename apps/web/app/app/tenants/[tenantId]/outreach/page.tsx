@@ -82,12 +82,12 @@ export default async function OutreachPage({ params, searchParams }: PageProps<"
           estimates={estimates}
           hours={hours}
           goalNames={gn}
-          newHref={`${base}/outreach/new?source=excel_upload`}
+          newHref={`${base}/outreach/new`}
           control={decider ? (id) => batchControlAction.bind(null, tenantId, id) : null}
           unavailable={batches === null}
           mock={mock}
           top={usage ? <WaitingCard words={wordsFor(lang, ["tu.cta.", "tu.wait."])} waiting={usage.queuedCalls} href={`${base}/settings?section=plan#topups`} canBuy={tenant.role === "owner"} /> : null}
-          emptyHref={`${base}/outreach/new?source=excel_upload`}
+          emptyHref={`${base}/outreach/new`}
         />
       ) : (
         <PageTop title={await menuTitle("calls", lang, accessToken, tenantId)} sub={words["ol.sub"] ?? ""} />
@@ -102,35 +102,15 @@ export default async function OutreachPage({ params, searchParams }: PageProps<"
 
       {v6 ? (
         <>
-          {handoffs !== null && handoffs.length === 0 ? (
-            <p data-part="hot-none" className={`${mutedText} mt-6`}>
-              {words["cv6.hot.none"]}
-            </p>
-          ) : (
+          {/* "No hot leads waiting" says nothing to a new shop: the block shows only when there are some, or when they could not be read (owner's walkthrough, 23 Dec) */}
+          {handoffs !== null && handoffs.length === 0 ? null : (
             <>
               <h2 className={pageH2}>{words["ol.hot.title"]}</h2>
               {handoffs === null ? <p className={mutedText}>{words["ol.na"]}</p> : <HotLeads words={words} items={handoffs} acted={handoffActedAction.bind(null, tenantId)} />}
             </>
           )}
 
-          <h2 className={pageH2}>{words[v6 ? "cv6.lists.title" : "ol.plans.title"]}</h2>
-          <form method="get" action={`${base}/outreach/new`} className={`${surface} flex flex-wrap items-end gap-3`}>
-            <div className="min-w-0 flex-1">
-              <label htmlFor="op-source" className={fieldLabel}>
-                {words["ol.plans.source"]}
-              </label>
-              <select id="op-source" name="source" className={fieldInput} defaultValue="excel_upload">
-                {SOURCE_TAGS.map((s) => (
-                  <option key={s} value={s}>
-                    {sn[s]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button type="submit" className={btnMainLink}>
-              {words["ol.plans.make"]}
-            </button>
-          </form>
+          {/* one way to start (owner's walkthrough, 23 Dec): "New campaign" asks whom to contact first; the old "Start a new list" block is gone */}
           {v6 ? null : batches === null ? (
             <p className={mutedText}>{words["ol.na"]}</p>
           ) : batches.length === 0 ? (
@@ -146,6 +126,7 @@ export default async function OutreachPage({ params, searchParams }: PageProps<"
                     <p className={`${mutedText} !mt-0`}>
                       {gn[batch.goal]} · {words[`ol.plans.people`]?.replace("{n}", String(plan.count))} · {formatRupeesShort(plan.estimatedCostPaise)}
                       {progress ? ` · ${words["ol.progress.of"]?.replace("{done}", String(progress.done)).replace("{total}", String(progress.total))}` : ""}
+                      {progress?.messagesNotSent ? ` · ${words[progress.messagesNotSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other"]?.replace("{n}", String(progress.messagesNotSent))}` : ""}
                     </p>
                   </div>
                   <span className={statusPill(batch.status)}>{words[`pc.state.${batch.status === "cancelled" ? "cancelled" : batch.status}`]}</span>
@@ -205,6 +186,7 @@ export default async function OutreachPage({ params, searchParams }: PageProps<"
                 <p className={`${mutedText} !mt-0`}>
                   {gn[batch.goal]} · {words[`ol.plans.people`]?.replace("{n}", String(plan.count))} · {formatRupeesShort(plan.estimatedCostPaise)}
                   {progress ? ` · ${words["ol.progress.of"]?.replace("{done}", String(progress.done)).replace("{total}", String(progress.total))}` : ""}
+                  {progress?.messagesNotSent ? ` · ${words[progress.messagesNotSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other"]?.replace("{n}", String(progress.messagesNotSent))}` : ""}
                 </p>
               </div>
               <span className={statusPill(batch.status)}>{words[`pc.state.${batch.status === "cancelled" ? "cancelled" : batch.status}`]}</span>

@@ -29,11 +29,32 @@ describe("the WhatsApp number on the Phone numbers page", () => {
     expect(screen.getByRole("link", { name: words["phn.wa.connect"] })).toBeTruthy();
     rerender(<WhatsappNumberRow account={account("disabled")} words={words} href={href} />);
     expect(container.textContent).toContain(words["wa.state.needs_attention"]);
+    expect(screen.getByRole("link", { name: "Connect WhatsApp again" })).toHaveAttribute("href", href);
     rerender(<WhatsappNumberRow account={account("active", false)} words={words} href={href} />);
     expect(container.textContent).toContain(words["wa.state.needs_attention"]);
     rerender(<WhatsappNumberRow account={account("pending")} words={words} href={href} />);
     expect(container.textContent).toContain(words["wa.state.connecting"]);
     rerender(<WhatsappNumberRow account={null} words={words} href={href} />);
     expect(container.textContent).toBe("");
+  });
+  for (const lang of ["en", "te", "hi", "kn"] as const) {
+    it(`${lang}: switched off by the shop or by Meta says who, and offers Connect WhatsApp again (not "Open WhatsApp settings")`, () => {
+      const words = appDict(lang) as Record<string, string>;
+      for (const reason of ["by_owner", "by_meta"] as const) {
+        const a = parseAccount({ configured: true, status: "disabled", disconnect_reason: reason, waba_id: "1234", phone_number_id: "5678", display_phone: "+1 555 188 6186", coexistence: false, token_ref: "WA_TOKEN", token_available: true });
+        const { container, unmount } = render(<WhatsappNumberRow account={a} words={words} href={href} />);
+        expect(container.textContent).toContain(words["wa.state.needs_attention"]);
+        expect(container.querySelector('[data-part="wa-why"]')?.textContent).toBe(words[`wa.state.needs_attention.${reason}`]);
+        expect(screen.getByRole("link", { name: words["phn.wa.again"] })).toHaveAttribute("href", href);
+        expect(screen.queryByRole("link", { name: words["phn.wa.open"] })).toBeNull();
+        unmount();
+      }
+    });
+  }
+  it("switched off with no reason (an older API) has no who-sentence and still offers Connect WhatsApp again", () => {
+    const words = appDict("en") as Record<string, string>;
+    const { container } = render(<WhatsappNumberRow account={account("disabled")} words={words} href={href} />);
+    expect(container.querySelector('[data-part="wa-why"]')).toBeNull();
+    expect(screen.getByRole("link", { name: "Connect WhatsApp again" })).toBeTruthy();
   });
 });

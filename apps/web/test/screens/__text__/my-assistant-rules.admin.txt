@@ -88,8 +88,6 @@ Event reminder
 ## Practice
 Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
-[button type=button disabled: Call my phone]
-Test calls are not switched on here.
 {label="Your assistant's answers"}
 ### Your assistant's answers
 Press Talk now, or type what a customer would ask.

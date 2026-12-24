@@ -3,22 +3,23 @@ import { randomUUID } from "node:crypto";
 import { readOwnCallHours } from "@/lib/limits/source";
 import { notFound, redirect } from "next/navigation";
 
-import { ApprovalPanel } from "@/components/v2/app/campaigns/ApprovalPanel";
-import { AudiencePanel } from "@/components/v2/app/campaigns/AudiencePanel";
+import { ApprovalPanel, AudiencePanel, CallList } from "@/components/v2/app/campaigns/LazyParts";
 import { CampaignControls } from "@/components/v2/app/campaigns/CampaignControls";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
-import { CampaignForm } from "@/components/v2/app/campaigns/CampaignForm";
+import { CampaignForm } from "@/components/v2/app/campaigns/LazyCampaignForm";
 import { OfferAudience, OfferForm } from "@/components/v2/app/campaigns/LazyOffer";
 import { CampaignHub, TABS, type Tab } from "@/components/v2/app/campaigns/CampaignHub";
 import { CampaignOverview } from "@/components/v2/app/campaigns/CampaignOverview";
 import { CampaignsView } from "@/components/v2/app/campaigns/CampaignsView";
-import { CallList } from "@/components/v2/app/campaigns/CallList";
 import { kindsFor } from "@/components/v2/app/campaigns/campaign-logic";
 import { ResultsView } from "@/components/v2/app/campaigns/ResultsView";
 import { todayInIndia } from "@/components/v2/app/visits/dates";
 import { pageMain } from "@/components/v2/app/ui";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
+import { appT } from "@/i18n/app";
+import { RowsLeftOut } from "@/components/v2/app/RowsLeftOut";
+import { skippedRows } from "@/lib/api/shape";
 import { getCallList, getCampaign, getPreview, getResults, listCampaigns, listRecipients } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
@@ -26,6 +27,7 @@ import { listProgrammes } from "@/lib/api/education";
 import { listTemplates } from "@/lib/api/whatsapp";
 import { clock } from "@/lib/clock";
 import { hasModule } from "@/lib/packs/has";
+import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { readCampaignCalls } from "@/lib/call-settings/campaign-source";
 import { callSettingsScreens, designV6, offerScreens } from "@/lib/screens/flag";
 import { CampaignsV6 } from "@/components/v2/app/campaigns/CampaignsV6";
@@ -60,13 +62,16 @@ export async function CampaignsListPage({ accessToken, tenantId, tenant, raw, an
   const rawAfter = pick(raw.after);
   const after = rawAfter && rawAfter.length <= MAX_CURSOR ? rawAfter : null;
   let page: Awaited<ReturnType<typeof listCampaigns>> | null = null;
+  let unread = 0;
   try {
     page = await listCampaigns(accessToken, tenantId, { after });
+    unread = skippedRows(page.items);
     if (announcements) page = { ...page, items: page.items.filter((c) => ANNOUNCE_KINDS.includes(c.kind)) };
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     escalate(error);
   }
+  const leftOut = <RowsLeftOut n={unread} text={appT(lang)("rows.left_out", { n: unread })} />;
   // design system v6: the reminder campaigns as cards with a progress bar and what they brought in
   if (designV6() && !announcements) {
     const items = page?.items ?? [];
@@ -97,14 +102,16 @@ export async function CampaignsListPage({ accessToken, tenantId, tenant, raw, an
           control={null}
           unavailable={page === null}
           mock={false}
-          emptyHref={writer ? `${base}/campaigns/new` : base}
+          emptyHref={writer ? `${base}/campaigns/new` : null}
         />
+        {leftOut}
       </main>
     );
   }
   return (
     <main className={pageMain} lang={lang}>
       <CampaignsView title={announcements ? await menuTitle("notices", lang, accessToken, tenantId) : null} base={base} words={campaignWords(lang)} role={tenant.role} campaigns={page?.items ?? null} more={page?.next_cursor ? `${base}/${announcements ? "announcements" : "campaigns"}?after=${encodeURIComponent(page.next_cursor)}` : null} saved={pick(raw.saved) === "1"} announcements={announcements} />
+      {leftOut}
     </main>
   );
 }
@@ -142,7 +149,7 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{campaignWords(lang)[campaign ? "camp.edit.title" : ctx.announcements ? "camp.ann.add" : "camp.new.title"]}</h1>
       {!campaign && !ctx.announcements ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} own={await readOwnCallHours({ token: accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} /></div> : null}
-      <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
+      <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} languages={withKept(LAUNCH_LANGS, campaign?.language)} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
     </main>
   );
 }

@@ -8,7 +8,7 @@ const CSV = readFileSync(path.resolve(__dirname, "__fixtures__/sarees.csv"), "ut
 
 describe("a saree shop's sheet", () => {
   it("reads prices the way a shop writes them", () => {
-    for (const [text, rupees] of [["₹24,500", 24500], ["Rs. 6,200/-", 6200], ["18500", 18500], ["4,100", 4100], ["INR 3500", 3500], ["2.5k", 2500], ["4,100.50", 4101], ["rupees 900 only", 900]] as const) expect(rupeesFrom(text), text).toBe(rupees);
+    for (const [text, rupees] of [["₹24,500", 24500], ["Rs. 6,200/-", 6200], ["18500", 18500], ["4,100", 4100], ["INR 3500", 3500], ["2.5k", 2500], ["4,100.50", 4100.5], ["2.50", 2.5], ["12.50", 12.5], ["rupees 900 only", 900]] as const) expect(rupeesFrom(text), text).toBe(rupees);
     for (const text of ["", "2 thousand 5 hundred", "call", "1000-1500", "₹", "12abc"]) expect(rupeesFrom(text), text).toBeNull();
   });
   it("splits commas, tabs, semicolons, quotes and a byte-order mark", () => {
@@ -58,17 +58,19 @@ describe("a saree shop's sheet", () => {
   it("takes the fabric from the name, else 'other'", () => {
     expect(fabricIn("Kanchi pattu bridal red")).toBe("kanchi_pattu");
     expect(fabricIn("Dharmavaram silk maroon")).toBe("dharmavaram_silk");
+    expect(fabricIn("Kanjivaram red")).toBe("kanchi_pattu"); // the same hints as the forms
     expect(fabricIn("Printed saree")).toBe("other");
   });
-  it("rows from a photo or PDF reading keep how sure it was; an unsure ready row is counted 'to check' until the owner edits it; a draft with no price needs one", () => {
+  it("rows from a photo or PDF reading keep how sure it was; an unsure row is counted 'to check' and is not ready until the owner answers; a draft with no price needs one", () => {
     const p = rowsFromDrafts([
       { name: "Kanchi pattu bridal", pricePaise: 2_450_000, notes: null, confidence: "high" },
       { name: "Soft silk blue", pricePaise: 620_000, notes: "price smudged", confidence: "low" },
       { name: "Cotton daily", pricePaise: null, notes: null, confidence: "medium" },
     ]);
-    expect(p.rows.map((r) => [r.priceText, r.status, r.confidence])).toEqual([["24500", "ok", "high"], ["6200", "ok", "low"], ["", "no_price", "medium"]]);
-    expect(counts(p.rows)).toEqual({ ready: 2, fix: 1, skipped: 0, check: 1 });
+    expect(p.rows.map((r) => [r.priceText, r.status, r.confidence])).toEqual([["24500", "ok", "high"], ["6200", "confirm", "low"], ["", "no_price", "medium"]]);
+    expect(counts(p.rows)).toEqual({ ready: 1, fix: 1, skipped: 0, check: 1 });
     expect(counts(restatus(p.rows.map((r) => (r.confidence === "low" ? { ...r, checked: true } : r)))).check).toBe(0);
+    expect(counts(restatus(p.rows.map((r) => (r.confidence === "low" ? { ...r, checked: true, heard: false } : r)))).ready).toBe(2);
     expect(rowsFromDrafts([]).error).toBe("no_rows");
   });
 });

@@ -146,6 +146,8 @@ export const usageScreens = (value: string | undefined = process.env.USAGE_SCREE
 /** The microphone on every text box (owner, 5 Dec 2026): ONE mic follows the focus into any text field that may have one (the same rule as every dictating field), loaded only after the first focus in a text box. `1` = on; unset = off. Needs app v4 and the workspace's voice setup, as every voice typing does. */
 export const dictationEverywhere = (value: string | undefined = process.env.DICTATION_EVERYWHERE): boolean => value === "1";
 export const testCallScreens = (value: string | undefined = process.env.TEST_CALL_SCREENS): boolean => value === "1";
+/** The BUTTONS that lead to that test call ("Call my phone", "Make a test call", "Test call to my phone"): hidden for launch (owner, 23 Dec 2026), so off unless `1`, and only with TEST_CALL_SCREENS. The address `/calls?test=1` and "Talk now" (in the browser) do not depend on it. */
+export const testCallButtons = (value: string | undefined = process.env.TEST_CALL_BUTTONS): boolean => value === "1" && testCallScreens();
 /**
  * The two plan tiers (owner decision 4 Nov): AI Workforce = every feature, Lead Desk = every feature except the Lead Finder. What the screens read is lib/plan/tier.ts (`GET /billing/entitlements`, C1's draft in
  * docs/contracts/plans-billing.md). Off (unset) = the web treats every workspace as AI Workforce and reads nothing (nothing changes). `mock` = a fixture, AI Workforce unless PLAN_TIER_MOCK=lead_desk (review, tests and pictures:
@@ -315,6 +317,8 @@ export const whatYouSellLists = (value: string | undefined = process.env.WHAT_YO
  * PRICING_V2 must be on too: its routes answer 404 while it is off); anything else = the Billing page as it was. Off in production until the planner's run and the owner's Razorpay keys.
  */
 export const creditsScreens = (value: string | undefined = process.env.CREDITS_SCREENS): boolean => value === "1";
+/** Usage is a part of "Credits and billing" (23 Dec 2026): no page and no menu row of its own while that page is the one drawn. Under free early access there is no Billing row, so Usage keeps its own. */
+export const usageInBilling = (): boolean => designV6() && creditsScreens() && !earlyAccess();
 
 /** The calls panel (owner, 29 Nov 2026; mock "Calls", "Phone numbers", "Credits and billing"; Outpero study): "Before you start calling" (five plain rules, open on Calls, closed on Lead sources), "Hear it yourself" (a test call in the browser, through BROWSER_VOICE), and "How calls are billed" under Credits and billing. `1` = on; unset = off (production until the owner says). */
 export const callsPanel = (value: string | undefined = process.env.CALLS_PANEL): boolean => value === "1";

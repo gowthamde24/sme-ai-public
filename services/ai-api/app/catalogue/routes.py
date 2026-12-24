@@ -14,6 +14,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 
+from app import paging
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.catalogue import service
 from app.catalogue.errors import NothingToUndoError
@@ -101,15 +102,16 @@ def list_items(
             price_bands=_csv(price_band, PRICE_BANDS),
             in_stock_only=in_stock,
             include_inactive=include_inactive,
-            limit=limit,
+            limit=paging.ask(limit, 50),
             after=service.decode_cursor(after),
         ),
     )
+    rows, more = paging.cut(rows, limit, 50)
     covers = [r["photos"][0] for r in rows if r.get("photos")]
     urls = service.sign_urls(runtime.catalogue_storage, ctx.principal.token, covers)
     return CatalogueListOut(
         items=[service.summary_out(r, urls) for r in rows],
-        next_cursor=service.next_cursor(rows, limit),
+        next_cursor=service.next_cursor(rows, limit) if more else None,
     )
 
 
@@ -162,7 +164,8 @@ def put_quantity(
     item_id: str, body: QuantityIn, ctx: OwnerAdmin, runtime: RuntimeDep
 ) -> CatalogueItemOut:
     """Set how many of an item are in stock ("2 red Kanchi left"), or null to stop counting. Owner and Admin. Setting the same number again changes nothing (a retry is safe). With a count, the item
-    is low stock at 3 or fewer; without one, when its status is "few left". The assistant's tool for this is a WRITE: it always shows the plan card first."""
+    is low stock at 3 or fewer; without one, when its status is "few left". 0 marks it out of stock; a number above 0 marks it in stock again only if it was out because its count was 0. If the answer
+    still says `out_of_stock` with a count above 0, the owner marked it by hand: ask them whether it is back in stock. The assistant's tool for this is a WRITE: it always shows the plan card first."""
     iid = _row_id(item_id)
     _item(runtime, ctx, iid)  # a saree of this workspace (a building material has its own screens)
     _repo(runtime).set_quantity(ctx.principal.token, ctx.tenant.id, iid, body.quantity)

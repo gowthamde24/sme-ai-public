@@ -123,7 +123,7 @@ class ContextService:
         )
 
     def _call_fit(self, token: str, tenant_id: uuid.UUID, notes: str) -> CallFitOut | None:
-        """Do these notes reach a call whole? The same pack and the same budget as a real call (app/telephony/fact_pack.build): everything but the notes is built first, the notes get what is left."""
+        """Do these notes reach a call whole? The same pack and the same budget as a real call (app/telephony/fact_pack.build): the notes get what the other facts leave, and the other facts leave room for the owner's rules."""
         from app.telephony import fact_pack
 
         getter = getattr(self._repo, "fact_pack", None)
@@ -137,9 +137,8 @@ class ContextService:
         if not isinstance(raw, dict):
             return None
         try:   # (review: a pack the builder cannot read must not break the notes page; it only hides the line)
-            others = fact_pack.build({**raw, "notes": ""}).tokens
-            lines = [" ".join(line.split()) for line in fact_pack.strip_amounts(notes).splitlines() if line.strip()]
-            needed = sum(fact_pack.tokens(line) for line in lines)
+            others = sum(fact_pack.tokens(f["text"]) for f in fact_pack.build({**raw, "notes": notes}).facts if f["kind"] != "notes")   # built WITH these notes: rules in them take room from the other facts
+            needed = sum(fact_pack.tokens(line) for line in fact_pack.note_lines(notes))
         except Exception as exc:  # noqa: BLE001 - only the class is logged
             logger.info("notes call fit not built: %s", exc.__class__.__name__)
             return None
@@ -341,7 +340,7 @@ class ContextService:
     @staticmethod
     def _location_reply(runtime: Runtime, token: str, tenant: uuid.UUID, body: TestIn) -> TestOut | None:
         """The fixed location reply for a sure location request when the shop's Google Maps link is saved; None otherwise (the notes answer as before). Read with the caller's own token: the profile (any
-        member), the shop's own saved week and closed dates (any member), else the assistant's hours: the same hours the WhatsApp reply reads. A read that fails is left out."""
+        member) and the shop's own saved week and closed dates (any member): the same hours the WhatsApp reply reads, never the outgoing calling hours. A read that fails is left out."""
         from app.autoreply import location
 
         if runtime.workspace is None or not location.asks_for_location(body.question):
@@ -353,19 +352,12 @@ class ContextService:
         except Exception:  # noqa: BLE001 - without the profile the notes answer, as before
             return None
         hours: dict[str, Any] | None = None
-        if runtime.assistant_settings is not None:
-            try:
-                got = runtime.assistant_settings.get(token, tenant)
-                if got.saved:   # (the phone fact pack and the WhatsApp reply have hours only once the assistant is saved)
-                    hours = {"days": list(got.settings.call_days), "from_minute": got.settings.call_from_minute, "to_minute": got.settings.call_to_minute}
-            except Exception:  # noqa: BLE001 - the reply without the hours
-                hours = None
-        if runtime.visits is not None:   # the shop's own saved week and closed dates win, as in public.scheduler_shop_place (the WhatsApp reply)
+        if runtime.visits is not None:   # the shop's own saved week and closed dates, as in the WhatsApp reply
             try:
                 store = runtime.visits.settings_get(token, tenant)
                 if isinstance(store, dict) and not store.get("is_default") and isinstance(store.get("weekly_hours"), dict):
-                    hours = {**(hours or {}), "weekly": store["weekly_hours"], "closed_dates": list(store.get("closed_dates") or [])}
-            except Exception as exc:  # noqa: BLE001 - the assistant's hours, as before
+                    hours = {"weekly": store["weekly_hours"], "closed_dates": list(store.get("closed_dates") or [])}
+            except Exception as exc:  # noqa: BLE001 - the reply without the hours
                 logger.info("context test: the shop's hours could not be read (%s)", exc.__class__.__name__)
         place = {"name": row.get("name"), "town": row.get("city"), "address_line": row.get("address_line"), "area": row.get("area"), "pincode": row.get("pincode"), "maps_url": row.get("maps_url"), "hours": hours}
         reply = location.reply_for(body.question, place, body.language)

@@ -1,7 +1,6 @@
 {label="Your AI team"} [Your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) Follow-up helper
 # Follow-up helper
 When a customer asked a price or you promised to get back, your assistant prepares a WhatsApp message so nobody is forgotten. You read it and send it. Needs a fix Last run 9 min ago On
-[button type=button disabled: Follow-up helper]
 {label="Who talks"}
 ## Who talks
 Says it is an AI if asked F Follow-up helper Customers hear: “the assistant of Neelambari Silks”

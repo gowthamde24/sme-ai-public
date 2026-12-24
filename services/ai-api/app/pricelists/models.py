@@ -13,8 +13,9 @@ from app.crm.models import ApiUuid, _Strict
 from app.pricelists.csv_port import COLUMNS, PARSER_CODES
 from app.units import SaleUnit
 
-# the parser's closed codes plus the API's own: a product the workspace does not have, a name with a hidden character, an empty or oversized list, a catalog that cannot be read
-API_CODES: tuple[str, ...] = ("UNKNOWN_SKU", "HIDDEN_CHARACTERS", "NO_ITEMS", "TOO_MANY_ITEMS")
+# the parser's closed codes plus the API's own: a product the workspace does not have, a name with a hidden character, an empty or oversized list, a catalog that cannot be read,
+# a product whose unit in the catalog a price list cannot hold (a metre, a kilo): refused, because "per piece" would be a wrong price
+API_CODES: tuple[str, ...] = ("UNKNOWN_SKU", "HIDDEN_CHARACTERS", "NO_ITEMS", "TOO_MANY_ITEMS", "UNIT_NOT_SUPPORTED")
 IssueCode = Literal[*PARSER_CODES, *API_CODES]  # type: ignore[valid-type]
 ColumnName = Literal[*COLUMNS]  # type: ignore[valid-type]
 MAX_CSV_BYTES = 900_000  # BYTES of UTF-8, not characters: Next.js caps a server-action request at 1 MB, and an Indic text is three bytes a character

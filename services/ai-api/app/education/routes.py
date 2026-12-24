@@ -21,6 +21,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 
+from app import paging
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.models import ContactCreate, parse_uuid
 from app.education.models import (
@@ -200,10 +201,11 @@ def list_students(
     limit: Limit = 50,
 ) -> StudentsOut:
     rows = _repo(runtime).students(
-        ctx.principal.token, ctx.tenant.id, {"programme_id": _opt_id(programme_id), "group_id": _opt_id(group_id), "status": status, "contact_id": _opt_id(contact_id)}, limit, decode_cursor(after)
+        ctx.principal.token, ctx.tenant.id, {"programme_id": _opt_id(programme_id), "group_id": _opt_id(group_id), "status": status, "contact_id": _opt_id(contact_id)}, paging.ask(limit, 100), decode_cursor(after)
     )
+    rows, more = paging.cut(rows, limit, 100)
     items = [StudentOut.model_validate(r) for r in rows]
-    return StudentsOut(items=items, next_cursor=encode_cursor(items[-1].created_at, items[-1].id) if len(items) >= limit else None)
+    return StudentsOut(items=items, next_cursor=encode_cursor(items[-1].created_at, items[-1].id) if items and more else None)
 
 
 @router.get("/students/{student_id}", response_model=StudentOut)
@@ -257,9 +259,10 @@ def list_admissions(
     after: str | None = None,
     limit: Limit = 50,
 ) -> AdmissionsOut:
-    rows = _repo(runtime).admissions(ctx.principal.token, ctx.tenant.id, {"stage": stage, "programme_id": _opt_id(programme_id), "source": source}, limit, decode_cursor(after))
+    rows = _repo(runtime).admissions(ctx.principal.token, ctx.tenant.id, {"stage": stage, "programme_id": _opt_id(programme_id), "source": source}, paging.ask(limit, 100), decode_cursor(after))
+    rows, more = paging.cut(rows, limit, 100)
     items = [AdmissionOut.model_validate(_admission(r)) for r in rows]
-    return AdmissionsOut(items=items, next_cursor=encode_cursor(items[-1].created_at, items[-1].id) if len(items) >= limit else None)
+    return AdmissionsOut(items=items, next_cursor=encode_cursor(items[-1].created_at, items[-1].id) if items and more else None)
 
 
 @router.put("/admissions/{admission_id}", response_model=AdmissionCreatedOut)
@@ -458,10 +461,11 @@ def pending(
     ctx: Reader, runtime: RuntimeDep, as_of: date | None = None, programme_id: str | None = None, group_id: str | None = None, after: str | None = None, limit: Limit = 50
 ) -> PendingListOut:
     rows = _repo(runtime).pending(
-        ctx.principal.token, ctx.tenant.id, {"as_of": as_of.isoformat() if as_of else None, "programme_id": _opt_id(programme_id), "group_id": _opt_id(group_id)}, limit, decode_pending_cursor(after)
+        ctx.principal.token, ctx.tenant.id, {"as_of": as_of.isoformat() if as_of else None, "programme_id": _opt_id(programme_id), "group_id": _opt_id(group_id)}, paging.ask(limit, 100), decode_pending_cursor(after)
     )
+    rows, more = paging.cut(rows, limit, 100)
     items = [PendingRowOut.model_validate(r) for r in rows]
-    return PendingListOut(items=items, next_cursor=encode_pending_cursor(items[-1].pending_paise, items[-1].student_id) if len(items) >= limit else None)
+    return PendingListOut(items=items, next_cursor=encode_pending_cursor(items[-1].pending_paise, items[-1].student_id) if items and more else None)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------------ announcements and reports

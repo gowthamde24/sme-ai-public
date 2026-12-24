@@ -37,7 +37,7 @@ export function StepOn({ t, d, employee, catalogue, base, busy, turnOn }: { t: S
         <button type="button" onClick={turnOn} disabled={busy} data-part="wiz-turn-on" className={btnMain}>
           {t("emp.turn_on")}
         </button>
-        <Link href={`${base}/employees`} prefetch={false} data-part="wiz-later" className={btnQuiet}>
+        <Link href={`${base}/jobs`} prefetch={false} data-part="wiz-later" className={btnQuiet}>
           {t("emp.wiz.on.later")}
         </Link>
       </div>

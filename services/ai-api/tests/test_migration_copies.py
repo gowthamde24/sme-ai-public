@@ -927,3 +927,55 @@ def test_the_outbox_wrapper_keeps_its_role_check_and_calls_the_core(name: str) -
         return " ".join(text.split("as $$")[0].split())
 
     assert head(body) == head(clock)
+
+
+# ---------------------------------------------------------------------------------------------- 23 Dec 2026: a price list and a pick keep the product's own unit
+OWN_UNITS = "20261231998790_price_list_own_units.sql"
+OWN_UNITS_CHANGED = {
+    "app.quote_create_price_version": (
+        "if v_unit <> all (array['piece', 'set']) then",
+        "if not exists (select 1 from packs.units u where u.code = v_unit) then",
+    ),
+    "public.pick_requirement_line_product": (
+        "or p_sale_unit is null or p_sale_unit <> all (array['piece', 'set']) or p_source is null or p_source <> all (array['manual', 'mapper_suggestion'])",
+        "or p_sale_unit is null or not exists (select 1 from packs.units u where u.code = p_sale_unit) or p_source is null or p_source <> all (array['manual', 'mapper_suggestion'])",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", sorted(OWN_UNITS_CHANGED))
+def test_the_own_units_copy_is_the_last_definition_and_changes_one_line(name: str) -> None:
+    defs = block_definitions(name)
+    assert defs[-1][0] == OWN_UNITS, f"{name} is redefined after {OWN_UNITS}: re-copy it"
+    diff = [
+        line
+        for line in difflib.unified_diff(
+            normalised(defs[-2][1]), normalised(defs[-1][1]), lineterm="", n=0
+        )
+        if line[:1] in "+-" and not line.startswith(("---", "+++"))
+    ]
+    old, new = OWN_UNITS_CHANGED[name]
+    assert [(line[0], line[1:].strip()) for line in diff] == [("-", old), ("+", new)]
+
+
+# ------------------------------ 23 Dec 2026: an area line's quantity in units, not in hundredths
+REPORT_QUANTITY = "20261231998795_report_quantity_by_area.sql"
+
+
+def test_the_report_quantity_copy_is_the_last_definition_and_changes_one_line() -> None:
+    defs = block_definitions("public.construction_report")
+    assert defs[-1][0] == REPORT_QUANTITY, f"redefined after {REPORT_QUANTITY}: re-copy it"
+    diff = [
+        line
+        for line in difflib.unified_diff(
+            normalised(defs[-2][1]), normalised(defs[-1][1]), lineterm="", n=0
+        )
+        if line[:1] in "+-" and not line.startswith(("---", "+++"))
+    ]
+    assert [line[0] for line in diff] == ["-", "+"]
+    raw = "sum(l.billed_quantity) as qty"
+    counted = (
+        "trim_scale(sum(case when l.mode = 'area' and l.sold_per <> 'piece' "
+        "then l.billed_quantity / 100.0 else l.billed_quantity end)) as qty"
+    )
+    assert diff[0][1:].replace(raw, counted) == diff[1][1:] and raw in diff[0]

@@ -1,0 +1,14 @@
+# Usage
+What your assistant has used.
+{label="Limit for your assistant's help in the app"}
+## Limit for your assistant's help in the app
+86% of today's AI limit used
+{role=progressbar label="86% of today's AI limit used"}
+Starts again 24 Dec, 12 am
+{role=status} At the limit your assistant still answers you in the app, but the answers can be simpler. Only at three times the limit does this help stop until it starts again.
+Phone calls with your customers are not part of this limit.
+{label="Answered calls, last 30 days"}
+{role=heading} Answered calls, last 30 days
+- Priya main Answered calls: 12 · 11 min
+- Ravi Answered calls: 3 · 2 min
+Answered calls in all: 15 · 13 minutes Missed calls and test calls are not counted.

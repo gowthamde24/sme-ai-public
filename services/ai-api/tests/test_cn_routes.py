@@ -206,7 +206,7 @@ def test_the_site_list_pages_by_an_opaque_cursor_and_filters_by_customer() -> No
     page = client.get(url("/sites?limit=2"), headers=auth("a_owner")).json()
     assert len(page["items"]) == 2 and page["next_cursor"]
     client.get(url(f"/sites?after={page['next_cursor']}&company_id={COMPANY}"), headers=auth("a_owner"))
-    assert fake.calls[-1][1][1] == U(COMPANY) and fake.calls[-1][1][3] == 50
+    assert fake.calls[-1][1][1] == U(COMPANY) and fake.calls[-1][1][3] == 51, "one more than the page"
     assert client.get(url("/sites?after=%25"), headers=auth("a_owner")).status_code == 422
 
 

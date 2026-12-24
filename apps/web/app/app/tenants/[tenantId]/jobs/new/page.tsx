@@ -9,6 +9,7 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { planForScreen } from "@/lib/jobs/test-call";
 import { listSuggestions, planJob } from "@/lib/api/jobs";
 import { requireUser } from "@/lib/auth/session";
 import { JOB_KINDS, type JobKind } from "@/lib/jobs/types";
@@ -53,12 +54,13 @@ export default async function NewJobRoute({ params, searchParams }: PageProps<"/
     );
   }
   const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
-  const suggested = await listSuggestions(user.accessToken, tenantId, pack?.modules ?? null);
+  const all = await listSuggestions(user.accessToken, tenantId, pack?.modules ?? null);
+  const suggested = all && { ...all, items: all.items.filter((x) => x.kind !== "researcher") }; // the Lead finder is not offered at launch (owner, 23 Dec 2026)
   const wanted = typeof look === "string" && (JOB_KINDS as readonly string[]).includes(look) ? (look as JobKind) : null;
   let initialPlan: JobPlan | null = null;
   if (wanted) {
     try {
-      initialPlan = await planJob(user.accessToken, tenantId, { kind: wanted }, lang);
+      initialPlan = planForScreen(await planJob(user.accessToken, tenantId, { kind: wanted }, lang));
     } catch {
       initialPlan = null;
     }

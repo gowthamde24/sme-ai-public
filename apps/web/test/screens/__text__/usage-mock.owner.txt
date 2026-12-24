@@ -1,12 +1,7 @@
 # Usage
 What your assistant has used.
-{label="What the assistant used (calls and chat)"}
-{role=heading} What the assistant used (calls and chat)
-- Today Starts again 6 Dec, 12 am 42% of today's AI limit used
-- This period Until 2 Jan 18% of this period's AI limit used
-Plenty left.
-{label="Team members, last 30 days"}
-{role=heading} Team members, last 30 days
-- Reception main 58 calls · 144 min
-- Lead follow-up 21 calls · 36 min
-In all: 79 calls · 181 minutes
+{label="Answered calls, last 30 days"}
+{role=heading} Answered calls, last 30 days
+- Reception main Answered calls: 58 · 144 min
+- Lead follow-up Answered calls: 21 · 36 min
+Answered calls in all: 79 · 181 minutes Missed calls and test calls are not counted.

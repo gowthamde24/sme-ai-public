@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SALE_UNITS } from "../sale-units";
 import { ApiContractError } from "./client";
 import { API_CODES, FILE_TOO_BIG, MAX_FILE_BYTES, COLUMNS, COLUMN_LABELS, ISSUE_CODES, ISSUE_TEXT, PARSER_CODES, commitPriceList, issueText, parseCommitted, parsePreview, previewPriceList } from "./pricelists";
 import { BAD_JSON, COMMITTED_JSON, ITEM_JSON, PREVIEW_JSON, TENANT, VERSION } from "./pricelists-fixtures";
@@ -46,6 +47,12 @@ describe("parsing is strict", () => {
     ["ok that is not a boolean", { ...PREVIEW_JSON, ok: "yes" }],
     ["a break without a quantity", { ...PREVIEW_JSON, items: [{ ...ITEM_JSON, breaks: [{ unit_price_paise: 1 }] }] }],
   ])("refuses %s", (_what, body) => expect(() => parsePreview(body)).toThrow(ApiContractError));
+  it.each(SALE_UNITS)("reads a product sold by the %s with that unit", (unit) => expect(parsePreview({ ...PREVIEW_JSON, items: [{ ...ITEM_JSON, sale_unit: unit }] }).items[0].sale_unit).toBe(unit));
+  it("says in words that a price list cannot hold a product's unit", () => {
+    const read = parsePreview({ ...BAD_JSON, issues: [{ row: 2, column: null, code: "UNIT_NOT_SUPPORTED" }] });
+    expect(issueText(read.issues[0])).toMatch(/^Row 2: A price list cannot hold the unit/);
+    expect(issueText(read.issues[0])).toMatch(/Take this row out of the file and load the rest, and write to us/); // no screen changes a product's unit
+  });
   it("refuses a malformed commit answer", () => {
     expect(() => parseCommitted({ ...COMMITTED_JSON, replayed: "no" })).toThrow(ApiContractError);
     expect(() => parseCommitted(null)).toThrow(ApiContractError);

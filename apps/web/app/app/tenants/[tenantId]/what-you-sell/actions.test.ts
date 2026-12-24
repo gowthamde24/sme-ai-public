@@ -4,7 +4,8 @@ import { appT } from "@/i18n/app";
 import { itemJson } from "@/lib/api/catalogue-fixtures";
 import { parseItem } from "@/lib/api/catalogue";
 import { ApiRequestError } from "@/lib/api/client";
-import { EMPTY } from "@/lib/sell/forms";
+import { productOf } from "@/lib/api/what-you-sell";
+import { EMPTY, formOf } from "@/lib/sell/forms";
 
 const T = "22222222-2222-2222-2222-222222222222";
 const ITEM = "c27a36f2-ef14-5f33-b10f-3e03bade04aa";
@@ -70,9 +71,15 @@ describe("saving one entry", () => {
       const [tenant, id, input] = m.saveItem.mock.calls[0];
       expect(tenant).toBe(T);
       expect(id).toMatch(/^[0-9a-f-]{36}$/);
-      expect(input).toEqual({ name: "Red silk", fabric: "kanchi_pattu", colours: ["red"], zari: "none", border: null, occasions: [], priceBand: "5k_10k", stockStatus: "few_left", active: false, price: { rupees: 9000 } });
+      expect(input).toEqual({ name: "Red silk", fabric: "other", colours: ["red"], zari: "none", border: null, occasions: [], priceBand: "5k_10k", stockStatus: "few_left", active: false, price: { rupees: 9000 } });
       expect(m.putQuantity).toHaveBeenCalledWith("tok", T, id, 2);
       expect(r).toMatchObject({ ok: true, data: { photosPath: `/catalogue/${id}`, note: null, entry: { name: "Red silk", stock: { state: "few_left", count: 2 } } } });
+    });
+    it("no price and no price range: saved as not known, nothing made up", async () => {
+      m.saveItem.mockImplementation(async (_t: string, id: string) => ({ ok: true, item: parseItem(itemJson({ id, price_band: null, price_band_label: null, price_paise: null, price_text: null })) }));
+      expect(await saveEntryAction(T, "products", null, { ...products, price: "" })).toMatchObject({ ok: true, data: { entry: { priceBand: null, pricePaise: null } } });
+      expect(m.saveItem.mock.calls[0][2]).toMatchObject({ priceBand: null });
+      expect(m.saveItem.mock.calls[0][2]).not.toHaveProperty("price");
     });
     it("an Admin never sends the exact price (the old form's rule), only the band", async () => {
       m.fetchTenant.mockResolvedValue({ role: "admin" });
@@ -84,7 +91,7 @@ describe("saving one entry", () => {
     it("changed: the item is read first and what the sheet does not ask goes back as it was", async () => {
       m.getItem.mockResolvedValue(parseItem(itemJson()));
       m.saveItem.mockImplementation(async (_t: string, id: string) => ({ ok: true, item: parseItem(itemJson({ id })) }));
-      const r = await saveEntryAction(T, "products", ITEM, { ...products, name: "Maroon Kanchi", price: "", count: "" });
+      const r = await saveEntryAction(T, "products", ITEM, { ...products, name: "Maroon Kanchi", price: "", count: "", band: "25k_50k" });
       expect(m.getItem).toHaveBeenCalledWith("tok", T, ITEM);
       expect(m.saveItem.mock.calls[0][2]).toEqual({ name: "Maroon Kanchi", fabric: "kanchi_pattu", colours: ["red"], zari: "rich", border: "Temple border in gold zari", occasions: ["festival", "wedding"], priceBand: "25k_50k", stockStatus: "few_left", active: true });
       expect(m.putQuantity).not.toHaveBeenCalled();
@@ -94,6 +101,29 @@ describe("saving one entry", () => {
       m.saveItem.mockResolvedValue({ ok: false, error: "Saving needs your two-step code first.", mfa: true });
       expect(await saveEntryAction(T, "products", null, products)).toMatchObject({ ok: false, kind: "mfa", mfa: true, error: "Saving needs your two-step code first." });
       expect(m.putQuantity).not.toHaveBeenCalled();
+    });
+    it("marked out by hand: another field is saved, and no count that nobody wrote", async () => {
+      for (const quantity of [null, 3]) {
+        const out = parseItem(itemJson({ stock_status: "out_of_stock", stock_count: quantity }));
+        m.getItem.mockResolvedValue(out);
+        m.saveItem.mockReset().mockResolvedValue({ ok: true, item: out });
+        const r = await saveEntryAction(T, "products", ITEM, { ...formOf<"products">(productOf(out)), name: "New name" });
+        expect(m.saveItem.mock.calls[0][2]).toMatchObject({ name: "New name", stockStatus: "out_of_stock" });
+        expect(m.putQuantity).not.toHaveBeenCalled();
+        expect(r).toMatchObject({ ok: true, data: { entry: { stock: { state: "sold_out", count: quantity } } } });
+      }
+    });
+    it("out by its count, then a count above 0: it comes back as what it was, the count says so", async () => {
+      const out = parseItem(itemJson({ stock_status: "out_of_stock", stock_count: 0 }));
+      m.getItem.mockResolvedValue(out);
+      m.saveItem.mockResolvedValue({ ok: true, item: out });
+      m.putQuantity.mockResolvedValue("made_to_order");
+      const r = await saveEntryAction(T, "products", ITEM, { ...formOf<"products">(productOf(out)), count: "4" });
+      expect(m.saveItem.mock.calls[0][2]).toMatchObject({ stockStatus: "out_of_stock" });
+      expect(m.putQuantity).toHaveBeenCalledWith("tok", T, ITEM, 4);
+      expect(r).toMatchObject({ ok: true, data: { entry: { stock: { state: "made_to_order", count: 4 } } } });
+      m.putQuantity.mockRejectedValue(new Error("down"));
+      expect(await saveEntryAction(T, "products", ITEM, { ...formOf<"products">(productOf(out)), count: "4" })).toMatchObject({ ok: true, data: { note: "count", entry: { stock: { state: "sold_out", count: 0 } } } });
     });
     it("a count that could not be saved is said, the saree is saved", async () => {
       m.saveItem.mockImplementation(async (_t: string, id: string) => ({ ok: true, item: parseItem(itemJson({ id }, [])) }));

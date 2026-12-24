@@ -73,6 +73,8 @@ select is(pg_temp.j(pg_temp.w(format($q$select public.appointment_offer_slots(%L
 -- B. an offer and a choice
 create temp table t_offer (j jsonb);
 grant all on t_offer to public;
+select is(pg_temp.j(pg_temp.w(format($q$select public.appointment_offer_slots(%L, %L, 'te', 3)::text$q$, tests.tid('a'), tests.rid('c1'))), 'reason'), 'no_hours', 'B0: no saved opening hours: no time is offered, and the reason says why (migration 20261231998799)');
+insert into public.store_settings (tenant_id, weekly_hours) values (tests.tid('a'), app.visit_default_hours());
 insert into t_offer select pg_temp.w(format($q$select public.appointment_offer_slots(%L, %L, 'te', 3)::text$q$, tests.tid('a'), tests.rid('c1')))::jsonb;
 select is(jsonb_array_length((select j -> 'offered' from t_offer)), 3, 'B1: three free times are offered');
 select is((select j #>> '{offered,0,n}' from t_offer), '1', 'B2: numbered from 1');

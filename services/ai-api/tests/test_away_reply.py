@@ -125,6 +125,29 @@ def test_a_refused_message_is_counted_and_never_stops_the_others_and_a_rejected_
         AwayReplyRunner(repo).run("tok")
 
 
+def test_a_message_that_fails_is_put_back_with_an_error_line_and_the_next_one_is_sent(caplog: pytest.LogCaptureFixture) -> None:
+    class OneFails(FakeRepo):
+        def __init__(self) -> None:
+            super().__init__()
+            self.back: list[tuple[str, uuid.UUID]] = []
+
+        def submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str) -> dict[str, Any]:
+            if str(enquiry_id) == self.queue[0]["enquiry_id"]:
+                raise RuntimeError("words of a customer")
+            return super().submit(token, enquiry_id, text, language)
+
+        def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+            self.back.append((kind, ref))
+            raise RepositoryError("down")   # even this never stops the pass
+
+    repo = OneFails()
+    repo.queue = [item(), item()]
+    result = AwayReplyRunner(repo).run("tok")
+    assert (result.sent, result.skipped, result.failed) == (1, 1, 1)
+    assert [(k, str(r)) for k, r in repo.back] == [("away_reply", repo.queue[0]["enquiry_id"])]
+    assert "words of a customer" not in caplog.text and any(r.levelname == "ERROR" for r in caplog.records)
+
+
 def test_nothing_waiting_does_nothing() -> None:
     repo = FakeRepo()
     result = AwayReplyRunner(repo).run("tok")

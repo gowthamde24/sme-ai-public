@@ -14,7 +14,10 @@ const TONE: Record<string, string> = { connected: "text-green-text", connecting:
  */
 export function WhatsappNumberRow({ account, words, href }: { account: WhatsappAccount | null; words: Words; href: string }): ReactElement | null {
   if (!account) return null;
-  const { state } = connectionState(account);
+  const { state, why } = connectionState(account);
+  // switched off (by the shop or by Meta, when the API says which) or moved: the next step is to connect it again
+  const again = why === "disabled" || why === "moved" || why === "by_owner" || why === "by_meta";
+  const who = why === "by_owner" || why === "by_meta" ? words[`wa.state.needs_attention.${why}`] : undefined; // an older API: no reason, no sentence
   const phone = account.configured ? account.display_phone : null;
   return (
     <section data-part="wa-number" aria-labelledby="wa-number-title" className="mt-6 max-w-2xl border-y border-line py-4">
@@ -25,10 +28,15 @@ export function WhatsappNumberRow({ account, words, href }: { account: WhatsappA
         {phone ? <span className="font-semibold">{phone} · </span> : null}
         <span className={`font-semibold ${TONE[state] ?? "text-muted"}`}>{w(words, `wa.state.${state}`)}</span>
       </p>
+      {who ? (
+        <p data-part="wa-why" className="mt-1 mb-0 text-[15px] text-ink">
+          {who}
+        </p>
+      ) : null}
       <p className="mt-1 mb-0 text-[15px] text-muted">{w(words, "phn.wa.body")}</p>
       <p className="m-0">
         <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
-          {w(words, state === "not_connected" ? "phn.wa.connect" : "phn.wa.open")}
+          {w(words, again ? "phn.wa.again" : state === "not_connected" ? "phn.wa.connect" : "phn.wa.open")}
         </Link>
       </p>
     </section>

@@ -80,6 +80,11 @@ class FakeRepo:
         assert self.rows[call_id]["state"] in ("queued", "ringing", "in_progress"), "a finished call is not finished again"
         self.rows[call_id].update(state=state, end_reason=end_reason)
 
+    def not_dialled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, reason: str | None) -> None:
+        r = self.rows[call_id]
+        if r["state"] == "queued" and r["provider_call_sid"] is None:
+            r.update(state="refused", refuse_reason=reason or "too_many_calls", link=r["link"] if reason else {k: v for k, v in r["link"].items() if k not in ("task_id", "outreach_item_id")})
+
     def state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any] | None:
         return self.rows.get(call_id)
 
@@ -538,7 +543,7 @@ def test_a_prospect_and_an_unreadable_answer_and_no_lead_are_refused() -> None:
     repo2.facts_error = True
     with pytest.raises(OutboundRefused) as unread:
         out2.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
-    assert unread.value.reason == "no_proof_of_request" and api2.placed == [], "facts we could not read: no proof, no call"
+    assert unread.value.reason == "start_not_free" and api2.placed == [] and repo2.rows == {}, "facts we could not read: no call, and no word about the person"
     out3, repo3, api3 = _live()
     with pytest.raises(OutboundRefused) as nolead:
         out3.place("tok", TENANT, PERSON, approval_kind="standing_rule", purpose="sales_followup", kind="task")

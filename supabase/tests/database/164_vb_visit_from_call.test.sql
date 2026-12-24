@@ -17,6 +17,8 @@ exception when others then return 'ERR:' || sqlstate;
 end $$;
 
 select ok(app.module_enabled(tests.tid('a'), 'visits'), 'S0 (the visits module is on)');
+select is(pg_temp.q('x5', $q$select public.visit_slots_for_call(%L)::text$q$), '[]', 'S1 no saved opening hours: no time is offered (migration 20261231998799)');
+insert into public.store_settings (tenant_id, weekly_hours) values (tests.tid('a'), app.visit_default_hours());
 
 select ok((pg_temp.q('x5', $q$select jsonb_array_length(public.visit_slots_for_call(%L))::text$q$))::int between 1 and 6, 'A1 the scheduler reads the next free slots (at most 6)');
 select ok(pg_temp.q('x5', $q$select (public.visit_slots_for_call(%L) -> 0 ->> 'starts_at')::timestamptz >= timestamptz '2026-11-02T11:30:00+05:30'$q$)::boolean, 'A2 none sooner than 30 minutes from now');

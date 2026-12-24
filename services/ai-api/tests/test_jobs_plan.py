@@ -283,7 +283,7 @@ def test_start_of_a_job_the_owner_approved_before_is_the_same_resume_as_its_page
     w = W(outreach=paused)
     r = w.act(w.card("speed_to_lead")["plan_id"], "start")
     assert r.status_code == 200 and r.json() == {"job_id": str(listing.job_id(A, "speed_to_lead"))}
-    assert paused.calls == [("rule_state", (str(rule(1).id), "resume"))]
+    assert paused.calls == [("rules_switch", True)]
     w = W(live=False)
     assert w.act(w.card("answer_calls")["plan_id"], "start").json()["job_id"] == str(listing.job_id(A, "answer_calls")) and w.status.calls == ["go_live"]
     for kind in ("followups", "store_visits"):
@@ -295,12 +295,12 @@ def test_start_of_a_job_the_owner_approved_before_is_the_same_resume_as_its_page
 def test_a_rule_held_by_a_limit_is_never_said_to_have_started() -> None:
     w = W(outreach=Outreach(rule(1, active=False, reason="cap_calls")))
     r = w.act(w.card("speed_to_lead")["plan_id"], "start")
-    assert r.status_code == 409 and error(r)["code"] == "job_not_set_up" and w.outreach.calls == []
+    assert r.status_code == 409 and error(r)["code"] == "job_not_set_up" and w.outreach.rows[0].active is False
 
 
 def test_the_second_factor_of_the_underlying_function_is_the_answer() -> None:
     class Strong(Outreach):
-        def rule_state(self, token: str, tenant_id: uuid.UUID, rule_id: uuid.UUID, action: str) -> Any:
+        def rules_switch(self, token: str, tenant_id: uuid.UUID, on: bool) -> None:
             raise MfaRequired("SM901")
 
     w = W(outreach=Strong(rule(1, active=False, reason="owner")))

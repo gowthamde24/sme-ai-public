@@ -26,6 +26,7 @@ from app.pricelists.models import (
 )
 from app.pricelists.repository import PriceListRepository, Product
 from app.text_rules import has_hidden_characters
+from app.units import sale_unit_of
 
 
 def _rows_by_sku(text: str) -> dict[str, int]:
@@ -72,6 +73,10 @@ def _build(
                 row = rows.get(item["sku"], 0)
                 if product is None:
                     issues.append(_issue(row, "sku", "UNKNOWN_SKU"))
+                # the file has no unit column: the unit is the product's own, never "piece" for something sold by the bag
+                unit = sale_unit_of(product.unit) if product else None
+                if product is not None and unit is None:
+                    issues.append(_issue(row, None, "UNIT_NOT_SUPPORTED"))
                 if has_hidden_characters(item["name"], allow_newline=False):
                     issues.append(_issue(row, "name", "HIDDEN_CHARACTERS"))
                 items.append(
@@ -80,9 +85,7 @@ def _build(
                         name=item["name"],
                         catalog_name=product.name if product else None,
                         name_matches=product is not None and product.name == item["name"],
-                        sale_unit="set"
-                        if product and product.unit == "set"
-                        else ("piece" if product else None),
+                        sale_unit=unit,
                         unit_price_paise=item["unit_price"],
                         minimum_order_quantity=item["minimum_order_quantity"],
                         tax_bps=item["tax_bps"],

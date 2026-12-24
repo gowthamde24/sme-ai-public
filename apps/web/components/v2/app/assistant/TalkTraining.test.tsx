@@ -327,7 +327,7 @@ describe("voice typing on Train how it talks (owner decision, 9 Nov 2026)", () =
     t.rec.level = 0.3;
     await new Promise((r) => setTimeout(r, 250));
     stopTap();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Voice typing is paused for today, you can type.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Today's time for voice typing is used up. It starts again at midnight. You can type.");
     cleanup();
     const u = setup({ answer: { status: 504, body: { error: { code: "timeout", message: "slow" } } } });
     fireEvent.click((await mics())[0]);
@@ -346,18 +346,18 @@ describe("voice typing on Train how it talks (owner decision, 9 Nov 2026)", () =
     fireEvent.focusIn(screen.getByLabelText("Greeting"));
     await screen.findAllByRole("button", { name: "Change the language it listens for" });
     // the greeting opens on the first language that has a greeting, else Telugu: the field says lang="te"
-    await waitFor(() => expect(chip()).toHaveTextContent("Hearing: తెలుగు"));
+    await waitFor(() => expect(chip()).toHaveTextContent("Speak in: తెలుగు"));
     fireEvent.click(screen.getByRole("button", { name: "ಕನ್ನಡ" })); // the Kannada tab: the field is Kannada now
-    await waitFor(() => expect(chip()).toHaveTextContent("Hearing: ಕನ್ನಡ"));
+    await waitFor(() => expect(chip()).toHaveTextContent("Speak in: ಕನ್ನಡ"));
     fireEvent.click(chip());
-    await waitFor(() => expect(chip()).toHaveTextContent("Hearing: हिन्दी")); // the list is te, kn, hi, en, then mixed
+    await waitFor(() => expect(chip()).toHaveTextContent("Speak in: हिन्दी")); // the list is te, kn, hi, en, then mixed
     fireEvent.click(chip());
-    await waitFor(() => expect(chip()).toHaveTextContent("Hearing: English"));
+    await waitFor(() => expect(chip()).toHaveTextContent("Speak in: English"));
     fireEvent.click(chip());
-    await waitFor(() => expect(chip()).toHaveTextContent("Hearing: Mixed (auto)"));
+    await waitFor(() => expect(chip()).toHaveTextContent("Speak in: Mixed (auto)"));
   });
 
-  it("a one-line field shows the 'Hearing' chip on focus only while it is empty: once a phrase is typed nothing covers 'Add a phrase' under it (22 Dec 2026)", async () => {
+  it("a one-line field shows the 'Speak in' chip on focus only while it is empty: once a phrase is typed nothing covers 'Add a phrase' under it (22 Dec 2026)", async () => {
     setup();
     await mics();
     const field = screen.getByLabelText("Never say 1") as HTMLInputElement;

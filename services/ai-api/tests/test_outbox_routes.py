@@ -420,8 +420,8 @@ def test_the_cursor_round_trips_and_a_bad_one_is_a_422(w: World) -> None:
         base64.urlsafe_b64encode(b"2026-10-10T10:00:00+00:00|nope").decode(),
     ):
         assert w.call("GET", f"/outbox/messages?after={bad}", "a_owner").status_code == 422, bad
-    page = w.call("GET", "/outbox/messages?limit=2", "a_owner").json()
-    assert len(page["items"]) == 2 and page["next_cursor"] is not None
+    page = w.call("GET", "/outbox/messages?limit=1", "a_owner").json()
+    assert len(page["items"]) == 1 and page["next_cursor"] is not None
     assert w.call("GET", "/outbox/messages?limit=5", "a_owner").json()["next_cursor"] is None
     assert w.call("GET", "/outbox/messages?status=unknown", "a_owner").status_code == 422
     assert w.call("GET", "/outbox/messages?limit=101", "a_owner").status_code == 422
@@ -877,13 +877,13 @@ def test_the_filtered_log_asks_the_database_for_the_page(w: World) -> None:
         "from": "2026-10-01",
         "to": "2026-10-04",
         "after": None,
-        "limit": 5,
+        "limit": 6,  # one more than the page: is there a next one?
     }
     assert "list_messages" not in w.db.names()
 
 
 def test_the_cursor_of_a_filtered_page_continues_it(w: World) -> None:
-    w.db.filtered_rows = [message_row(M2, created_at="2026-10-09T10:00:00+00:00")]
+    w.db.filtered_rows = [message_row(M2, created_at="2026-10-09T10:00:00+00:00"), message_row(M1)]
     page = w.call("GET", "/outbox/messages?tab=sent&limit=1", "a_owner").json()
     assert page["next_cursor"]
     w.call("GET", f"/outbox/messages?tab=sent&limit=1&after={page['next_cursor']}", "a_owner")

@@ -18,6 +18,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from app.agents.errors import AgentDbError
 from app.assistant.db import AssistantDb
 from app.assistant.language import Language
 from app.assistant.models import DraftCardOut, OpenTarget, draft_summary
@@ -31,11 +32,11 @@ from app.catalogue.vocab import (
     Occasion,
     PriceBand,
 )
-from app.display_name import without_marker
+from app.display_name import without_marker, without_number
 from app.requirements.capture_text import prepare_body, prepare_subject
 from app.suppression.keys import normalise_phone
 from app.tenancy.repository import RepositoryError
-from app.today.service import format_rupees, shape_today
+from app.today.service import CALL_BACK_KINDS, format_rupees, india_time, shape_today
 
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_ITEMS = 12
@@ -55,7 +56,12 @@ class Item:
     label: str
     fields: dict[str, str | int | None]
     open: tuple[str, uuid.UUID] | None = None
+    shown: str = ""   # the label for the screen, when it says more than the model may read (the end of a phone number)
 
+
+# things that are not a person: their words are never a customer's name ("WhatsApp 2026" in a page's title)
+_NOT_PEOPLE = frozenset({"web", "place", "metal_price", "price_item", "catalogue_item", "notes"})
+_NAME_FIELDS = ("customer", "company")
 
 _PLACEHOLDER_NAME = re.compile(r"\b(WhatsApp customer|Enquiry) [0-9a-f]{6}\b")
 
@@ -96,11 +102,15 @@ class State:
             self.allowed_paise.add(paise)
         label = friendly_names(label)
         fields = {k: friendly_names(v) if isinstance(v, str) else v for k, v in fields.items()}
+        shown = label
+        if type_ not in _NOT_PEOPLE:   # every tool's names pass here: no part of a phone number that a placeholder name carries reaches the model
+            label = without_number(label)
+            fields = {k: without_number(v) if k in _NAME_FIELDS and isinstance(v, str) else v for k, v in fields.items()}
         known = self.by_id.get((type_, id_))
         if known is not None:  # the same record seen again keeps its handle
             return self.items[known]
         self.counter += 1
-        item = Item(f"s{self.counter}", type_, id_, label, fields, open_)
+        item = Item(f"s{self.counter}", type_, id_, label, fields, open_, shown)
         self.items[item.handle] = item
         self.by_id[(type_, id_)] = item.handle
         return item
@@ -200,6 +210,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
     for entry in today.needs_you:
         paise = (entry.amount_paise,) if entry.amount_paise is not None else ()
         kind = entry.target.type
+        to_call_back = kind == "phone_call" and entry.kind in CALL_BACK_KINDS
         item = ctx.state.add(
             kind,
             entry.target.id,
@@ -208,6 +219,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
                 "waiting_for_you": entry.kind,
                 "city": entry.city,
                 "amount": _money(entry.amount_paise) if entry.amount_paise is not None else None,
+                "call_ended_at_india_time": india_time(entry.at.isoformat()) if to_call_back else None,
             },
             (kind, entry.target.id),
             money=paise,
@@ -458,6 +470,8 @@ def list_leads(ctx: Ctx, args: ListLeadsArgs) -> Output:
         lid = uuid.UUID(str(row["id"]))
         fields: dict[str, Any] = {"status": row.get("status"), "source": row.get("source"), "added": str(row.get("created_at") or "")[:10], "last_activity": str(row.get("updated_at") or "")[:10]}
         phone = _phone_shown(contact.get("phone"), args.with_numbers)
+        if phone and (row.get("source") == "phone_call" or without_number(name).startswith("a caller")):
+            phone = "not shown here: open the lead to see it"   # a caller's number (docs/contracts/caller-number.md): no model reads any part of it
         if phone:
             fields["phone"] = phone
         items.append(ctx.state.add("lead", lid, f"{name} (lead)", fields, ("lead", lid)))
@@ -930,6 +944,63 @@ class FindCatalogueArgs(_Args):
     in_stock: bool = False
 
 
+def _plain(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+def _range_text(found: tuple[int, int | None]) -> str:
+    low, high = found
+    return f"from {_money(low)}" if high is None else f"from {_money(low)} up to {_money(high)}"
+
+
+def _list_ranges(ctx: Ctx, names: list[str]) -> dict[str, tuple[int, int | None]]:
+    """The range the shop's own lists hold for items of these exact names: a "from" cell, with or without an "up to" cell, in a list that has an "up to" column (the rule of the calls, app.phone_price_ranges, migration
+    20261231998670). Two lists that say different ranges for one name: none is said. A list that cannot be read never stops the search."""
+    if not names:
+        return {}
+    found: dict[str, set[tuple[int, int | None]]] = {}
+    try:
+        lists = ctx.db.rest_rows("assistant_sell_lists", "/sell_lists", {"select": "id", "removed_at": "is.null", "limit": "100"})
+        columns = ctx.db.rest_rows(
+            "assistant_sell_list_columns",
+            "/sell_list_columns",
+            {"select": "list_id,key,billing_period", "role": "eq.price", "billing_period": "in.(from,up_to)", "removed_at": "is.null", "order": "sort_order.asc,id.asc", "limit": "500"},
+        )
+        live = {str(x["id"]) for x in lists}
+        keys: dict[tuple[str, str], str] = {}
+        for c in columns:
+            keys.setdefault((str(c["list_id"]), str(c["billing_period"])), str(c["key"]))
+        with_range = [x for x in sorted(live) if (x, "from") in keys and (x, "up_to") in keys]
+        if not with_range:
+            return {}
+        for name in names:
+            pattern = "%".join(re.sub(r"[%*_\\]", "_", name).split())   # two spaces between two words are found too
+            rows = ctx.db.rest_rows(
+                "assistant_sell_list_rows",
+                "/sell_list_rows",
+                # a sign with a meaning in a search stands for "any one sign"; the exact name is checked below
+                {"select": "list_id,name,cells", "list_id": f"in.({','.join(with_range)})", "name": f"ilike.{pattern}", "removed_at": "is.null", "active": "is.true", "limit": "1000"},
+            )
+            for r in rows:
+                cells = r.get("cells") or {}
+                if _plain(str(r["name"])) != _plain(name) or not isinstance(cells, dict):
+                    continue
+                low = _whole(cells.get(keys[(str(r["list_id"]), "from")]))
+                top = cells.get(keys[(str(r["list_id"]), "up_to")])
+                high = _whole(top)
+                if low and (top in (None, "") or (high is not None and high >= low)):
+                    found.setdefault(_plain(name), set()).add((low, high))
+    except (AgentDbError, RepositoryError) as exc:
+        logging.getLogger("app.assistant.tools").warning("assistant: the price ranges of the lists could not be read (%s)", exc.__class__.__name__)
+        return {}
+    return {name: next(iter(said)) for name, said in found.items() if len(said) == 1}
+
+
+def _whole(value: Any) -> int | None:
+    text = str(value) if isinstance(value, (int, str)) and not isinstance(value, bool) else ""
+    return int(text) if re.fullmatch(r"[0-9]{1,15}", text) else None
+
+
 def find_catalogue_items(ctx: Ctx, args: FindCatalogueArgs) -> Output:
     if ctx.runtime.catalogue is None:
         return Output(note="unavailable")
@@ -953,16 +1024,20 @@ def find_catalogue_items(ctx: Ctx, args: FindCatalogueArgs) -> Output:
         },
     )
     items: list[Item] = []
+    ranges = _list_ranges(ctx, [str(r["name"]) for r in rows if r.get("price_paise") is None and r["price_band"] is None])
     for row in rows:
         item_id = uuid.UUID(str(row["id"]))
         paise = row.get("price_paise")
         exact = int(paise) if isinstance(paise, int) and not isinstance(paise, bool) else None
+        listed = ranges.get(_plain(str(row["name"]))) if exact is None and row["price_band"] is None else None   # the range the shop wrote in its own price list
         fields: dict[str, str | int | None] = {
-            "fabric": FABRIC_LABEL.get(str(row["fabric"]), str(row["fabric"])),
-            "colours": ", ".join(row["colours"]),
+            # "other" and "multi" are also what an import without the column wrote: not known, so never written into a message to a customer
+            "fabric": None if row["fabric"] == "other" else FABRIC_LABEL.get(str(row["fabric"]), str(row["fabric"])),
+            "colours": ", ".join(c for c in row["colours"] if c != "multi") or None,
             "occasions": ", ".join(row["occasions"]) or None,
-            "price_band": BAND_LABEL.get(str(row["price_band"]), str(row["price_band"])),
-            "price": _money(exact) if exact is not None else None,
+            "price_band": BAND_LABEL.get(str(row["price_band"]), str(row["price_band"])) if row["price_band"] is not None else None,
+            # no price and no range: a message says that the shop tells the price, never a made-up one
+            "price": _money(exact) if exact is not None else None if row["price_band"] is not None else _range_text(listed) if listed else "not known: the shop will tell the price",
             "stock": STOCK_LABEL.get(str(row["stock_status"]), str(row["stock_status"])),
             "photos": len(row.get("photos") or []),
         }
@@ -973,7 +1048,7 @@ def find_catalogue_items(ctx: Ctx, args: FindCatalogueArgs) -> Output:
                 str(row["name"]),
                 fields,
                 None,
-                money=(exact,) if exact is not None else (),
+                money=(exact,) if exact is not None else tuple(p for p in listed if p is not None) if listed else (),
             )
         )
     return Output(items=tuple(items)) if items else Output(note="no_matching_items")

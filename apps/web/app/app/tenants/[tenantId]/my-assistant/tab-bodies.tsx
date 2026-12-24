@@ -30,8 +30,6 @@ import { saveCallLimitAction } from "../call-limit-actions";
 import { loadTalkPrefsAction, previewTalkPrefsAction, saveTalkPrefsAction, undoTalkPrefsAction } from "../talk-prefs-actions";
 import { addFactAction, addFileAction, addPasteAction, decideFactAction, discardSourceAction, draftFactsAction, editFactAction } from "../lead-setup-actions";
 import { readUndertakingAction, saveSpeaksAction } from "../ai-team/training/speaks-actions";
-import { SpeedToLead } from "@/components/v2/app/assistant/LazySpeedToLead";
-import { saveSpeedRulesAction } from "../outreach-actions";
 import type { readKnowledgeTab, readRulesTab, readVoiceTab } from "./my-assistant-data";
 
 type Say = (key: string, vars?: Record<string, string | number>) => string;
@@ -205,8 +203,8 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
 
 /** Rules: automatic replies (the auto-send policy), calling hours and put-through-to-you rules (the call settings), and listening in / taking over: the working parts of Settings > AI assistant, reused as they are. */
 export function rulesTab({ lang, t, tenantId, base, owner, data }: Common & { data: Awaited<ReturnType<typeof readRulesTab>> }) {
-  const { autoReply, awayReply, callSettings, callLimit, speed } = data;
-  const any = autoReply?.mode === "ok" || awayReply?.mode === "ok" || callSettings?.mode === "ok" || callLimit?.mode === "ok" || !!speed;
+  const { autoReply, awayReply, callSettings, callLimit } = data;
+  const any = autoReply?.mode === "ok" || awayReply?.mode === "ok" || callSettings?.mode === "ok" || callLimit?.mode === "ok";
   return (
     <div className="flex flex-col gap-4" data-part="mya-rules">
       <p className="m-0 text-base text-muted">{t("mya.r.sub")}</p>
@@ -225,22 +223,13 @@ export function rulesTab({ lang, t, tenantId, base, owner, data }: Common & { da
           actions={{ save: saveCallSettingsAction.bind(null, tenantId) }}
         />
       ) : null}
-      {speed ? (
-        <SpeedToLead
-          words={wordsFor(lang, ["stl."], ["today.err.mfa.link", ...["website", "missed_calls", "meta", "click_to_whatsapp", "indiamart", "email_forward", "google_ads", "sheets"].map((k) => `sc.${k}`)])}
-          initial={speed}
-          canEdit={owner}
-          save={saveSpeedRulesAction.bind(null, tenantId)}
-          securityHref="/app/security"
-        />
-      ) : null}
       {callLimit?.mode === "ok" ? <CallLimitCard words={wordsFor(lang, ["cl."], ["dst.af.back"])} initial={callLimit.data} canEdit={owner} mock={callLimit.mock} actions={{ save: saveCallLimitAction.bind(null, tenantId) }} /> : null}
     </div>
   );
 }
 
-/** Practice (the tab's own body): three ways to try the assistant and what "Teach this" does; the panel on the right does the trying. */
-export function practiceTab({ t }: { t: Say }) {
+/** Practice (the tab's own body): how to try the assistant and what "Teach this" does; the panel on the right does the trying. */
+export function practiceTab({ t, phone }: { t: Say; /** "Call my phone" is offered */ phone: boolean }) {
   return (
     <section data-part="mya-practice-tab" aria-labelledby="mya-pt-h" className={`${surface} flex flex-col gap-3`}>
       <h2 id="mya-pt-h" className="font-display text-xl font-semibold">
@@ -248,7 +237,7 @@ export function practiceTab({ t }: { t: Say }) {
       </h2>
       <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-base">
         <li>{t("mya.pt.1")}</li>
-        <li>{t("mya.pt.2")}</li>
+        {phone ? <li>{t("mya.pt.2")}</li> : null}
         <li>{t("mya.pt.3")}</li>
       </ol>
       <p className="m-0 text-sm text-muted">{t("mya.pt.note")}</p>

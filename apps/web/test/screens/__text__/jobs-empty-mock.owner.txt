@@ -1,6 +1,6 @@
 # Your AI team
 What your assistant is doing for you
-{label="Filter your team"} [All 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs current=true) [Running 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=running) [Needs you 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=needs_you) [Paused 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=paused)
+{label="Filter your team"} [All 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs current=true) [Running 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=running) [Needs you 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=needs_you) [Off 0](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=paused)
 [button type=button: New team member]
 ## No team members yet
 A team member does one thing for you, like calling every new enquiry. Add one to start.

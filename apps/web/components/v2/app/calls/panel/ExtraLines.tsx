@@ -9,12 +9,12 @@ import { btnMain, btnQuiet, inlineLink } from "../../ui";
 import { makeT, type Say, type Words } from "../../words";
 
 /**
- * "Add a line" on the Calls at once card (owner, 26 Nov 2026; EXTRA_LINES; docs/contracts/extra-lines.md). Owner only. The price is plain text first ("₹149 a month for each extra line. Taken from your credits."), then
+ * "Add a line" on the Calls at once card (owner, 26 Nov 2026; EXTRA_LINES; docs/contracts/extra-lines.md). Owner only. The price is plain text first ("₹199 a month for each extra line. Taken from your credits."), then
  * one confirm button; no sentence with blanks, no card around it (a hairline and a little room). A refusal is one plain sentence under the button; with too few credits it has a link to add credits. The lines the Owner
  * already bought are open rows (hairlines) with what happens next ("Renews on 12 Dec", "Ends on 12 Dec. Works until then.", "Not paid yet…") and one quiet button: Cancel this line, or Keep this line. Nothing is
  * charged by the screen: the server decides, the screen explains.
  */
-const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found" };
+const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found", not_added: "ln.err.not_added" };
 
 /** One press = one key (the server keeps it: the same key twice is the same line). */
 const newKey = (): string => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2, 10)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64).padEnd(8, "0");
@@ -43,6 +43,10 @@ function Row({ n, line, locale, t, busy, onCancel, onKeep }: { n: number; line: 
   );
 }
 
+/** How often and how long a line that is being added is read again (planner, 24 Dec 2026). */
+export const ADDING_EVERY_MS = 20_000;
+export const ADDING_WATCH_MS = 5 * 60_000;
+
 export function ExtraLines({ words, overview, actions, creditsHref, locale = "en-IN", test = false, primary = false }: { words: Words; overview: Overview; actions: LineActions; creditsHref: string; locale?: string; test?: boolean; primary?: boolean }) {
   const t = makeT(words);
   const router = useRouter();
@@ -51,6 +55,17 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
   const [fail, setFail] = React.useState<string | null>(null);
   const [done, setDone] = React.useState(false);
   const key = React.useRef<string | null>(null);
+  // "Being added" turns into a working line by itself (planner, 24 Dec 2026): while a line is being added the page is read again every 20 s, for at most 5 minutes; nothing else polls
+  const adding = overview.extra.some((l) => !l.working && l.status !== "paused" && l.status !== "ended" && l.status !== "grace");
+  React.useEffect(() => {
+    if (!adding) return;
+    const started = Date.now();
+    const id = setInterval(() => {
+      if (Date.now() - started > ADDING_WATCH_MS) return clearInterval(id);
+      router.refresh();
+    }, ADDING_EVERY_MS);
+    return () => clearInterval(id);
+  }, [adding, router]);
 
   const run = async (move: LineMove, added: boolean) => {
     setBusy(true);
@@ -60,7 +75,10 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
     setBusy(false);
     if (!r.ok) {
       setFail(r.error === "unavailable" && r.reason ? r.reason : r.error);
-      if (added && r.error === "unavailable") key.current = null;   // a refusal is final: the next press is a new line
+      // the key is KEPT until a 201 (C1, review M3): a refused press stores nothing and a slow first press may still go through, so a retry must be the same press.
+      // Only `not_added` (that press's line failed and was refunded) drops it: the next press is a fresh purchase (planner + C1 #1736)
+      // a clear answer that nothing was bought may start fresh: not_added (refunded) or not_enough_credits; a slow or unclear one ("down", "unavailable") keeps the key, also across closing and reopening the card
+      if (added && (r.reason === "not_added" || r.reason === "not_enough_credits")) key.current = null;
       return;
     }
     if (added) {
@@ -88,9 +106,15 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
         </>
       ) : null}
       {overview.canAdd && !open ? (
-        <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={primary ? `${btnMain} mt-3` : "mt-1 inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
-          {t("cpn.once.add")}
-        </button>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={primary ? `${btnMain} mt-2` : "inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
+            {t("cpn.once.add")}
+          </button>
+          {/* the price is said beside the button, before anyone presses it (planner, 24 Dec 2026: the owner could not find what a line costs) */}
+          <span data-part="add-line-price" className="text-[15px] text-muted">
+            {t("ln.price", { price: overview.priceRupees })}
+          </span>
+        </div>
       ) : null}
       {open ? (
         <div role="group" aria-labelledby="ln-add-h" data-part="add-line-confirm" className="mt-2 border-t border-line pt-3">

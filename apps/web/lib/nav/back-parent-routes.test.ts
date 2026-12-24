@@ -59,7 +59,7 @@ describe("the back-link table against the real pages of a workspace (owner bug, 
     expect(backTarget("/ai-team/training")).toEqual({ to: "/ai-team", name: "jobs" });
     expect(backTarget("/jobs/new")).toEqual({ to: "/jobs", name: "jobs" });
     expect(backTarget("/jobs/some-job")).toEqual({ to: "/jobs", name: "jobs" });
-    expect(backTarget("/employees/new")).toEqual({ to: "/employees", name: "employees" });
+    expect(backTarget("/employees/new")).toEqual({ to: "/jobs", name: "jobs" });
     expect(backTarget("/ai-team")).toBeNull();
     expect(backTarget("/employees")).toBeNull();
     expect(backTarget("/jobs")).toBeNull();

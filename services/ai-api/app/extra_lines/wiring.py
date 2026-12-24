@@ -1,5 +1,8 @@
-"""Builds the extra-lines service from the deployment's settings (EXTRA_LINES, off). The channel provider is the FAKE one (nothing is bought, nobody is called) unless VOICELINK_CHANNEL_BUY is on AND the VoiceLink
-login is given; the VoiceLink adapter is a skeleton that refuses with `not_built` until its purchase call is written from VoiceLink's API text (never reached by a test)."""
+"""Builds the extra-lines service from the deployment's settings (EXTRA_LINES, off), the same way in the API and in the worker (review of #1736, 23 Dec 2026):
+
+  VOICELINK_CHANNEL_BUY on   the VoiceLink adapter; without the VoiceLink login the process REFUSES TO START (never a silent fake).
+  VOICELINK_CHANNEL_BUY off  the fake provider (writes nothing) outside production; in production the process REFUSES TO START.
+The API only checks (read only) and charges; the worker is the one writer (migration 20261231998780). The shop's client comes from the database (no Owner-only read)."""
 
 # ruff: noqa: E501
 
@@ -17,26 +20,33 @@ from app.telephony.voicelink_api import VoicelinkApi
 log = logging.getLogger("app.extra_lines.wiring")
 
 
-def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, phone: Any = None, alert: Callable[[str], None] | None = None, server_token: Callable[[], str] | None = None) -> ExtraLinesService | None:
+class ChannelSetupError(RuntimeError):
+    """EXTRA_LINES is on but a paid line could not really get a channel: the process does not start."""
+
+
+def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, phone: Any = None, alert: Callable[[str], None] | None = None,
+                      server_token: Callable[[], str] | None = None, from_request: bool = True) -> ExtraLinesService | None:
+    """`business_kyc` is no longer read (the target gives the client); kept so the API's call does not change."""
     if not settings.extra_lines:
         return None
-    channels: ChannelProvider = FakeChannels()
-    user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
-    password = settings.voicelink_password.get_secret_value() if settings.voicelink_password else ""
-    if settings.voicelink_channel_buy:
-        if user and password and business_kyc is not None:
-            channels = VoicelinkChannels(VoicelinkApi(user, password, base_url=settings.voicelink_api_base), enabled=True, client_for=business_kyc.client_for, wallet_floor_inr=float(settings.picker_wallet_floor_inr))
-        else:
-            log.warning("channel buying stays off: VOICELINK_CHANNEL_BUY is on but the VoiceLink login or the business accounts are missing")
+    production = not settings.is_development and settings.admin_environment == "production"
+    repo = PostgrestLinesRepository(rest_url, anon_key, server_token=server_token, from_request=from_request)
     store = getattr(phone, "store", None)
     tell = getattr(store, "telephony_alert", None)
+    told = alert if alert is not None else ((lambda detail: tell(False, detail)) if tell is not None else None)
+    channels: ChannelProvider
+    if settings.voicelink_channel_buy:
+        user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
+        password = settings.voicelink_password.get_secret_value() if settings.voicelink_password else ""
+        if not (user and password):
+            raise ChannelSetupError("EXTRA_LINES and VOICELINK_CHANNEL_BUY are on but the VoiceLink login is missing: refusing to start")
+        channels = VoicelinkChannels(VoicelinkApi(user, password, base_url=settings.voicelink_api_base), repo, enabled=True, wallet_floor_inr=float(settings.picker_wallet_floor_inr))
+    elif production:
+        raise ChannelSetupError("EXTRA_LINES is on in production without VOICELINK_CHANNEL_BUY: a paid line would get no channel; refusing to start")
+    else:
+        channels = FakeChannels(store=repo)   # staging: lines are settled as if VoiceLink showed them
     limits = getattr(store, "workspace_lines", None)
-    return ExtraLinesService(
-        PostgrestLinesRepository(rest_url, anon_key, server_token=server_token, from_request=True), channels,
-        alert=alert if alert is not None else ((lambda detail: tell(False, detail)) if tell is not None else None),
-        forget=limits.forget if limits is not None else None,
-        is_production=not settings.is_development and settings.admin_environment == "production",
-    )
+    return ExtraLinesService(repo, channels, alert=told, forget=limits.forget if limits is not None else None, is_production=production)
 
 
 def build_extra_lines_pass(settings: Settings, rest_url: str, anon_key: str) -> Callable[[str], int] | None:
@@ -49,9 +59,24 @@ def build_extra_lines_pass(settings: Settings, rest_url: str, anon_key: str) -> 
     def tell(detail: str) -> None:
         rpc.call(current["token"], "ops_telephony_setting_report", {"p_ok": False, "p_detail": detail[:480]})
 
-    service = build_extra_lines(settings, rest_url, anon_key, alert=tell)
-    if service is None:
-        return None
+    service = build_extra_lines(settings, rest_url, anon_key, alert=tell, from_request=False)   # the worker's own scheduler token reports and locks
+    if service is None:   # EXTRA_LINES off: a line still being added when the switch went off still gets its money back after 15 minutes
+        from app.extra_lines.channel import _expire_all
+        from app.extra_lines.service import PostgrestLinesRepository
+
+        repo = PostgrestLinesRepository(rest_url, anon_key)
+        quiet = {"told": False}
+
+        def expire_only(token: str) -> int:
+            try:
+                return _expire_all(repo, token)   # nothing to refund: one cheap call, no log line
+            except Exception as exc:  # noqa: BLE001 - before 998780 is applied the function does not exist: say so once per process, never fail the tick
+                if not quiet["told"]:
+                    quiet["told"] = True
+                    log.info("extra_lines expire_unavailable %s", exc.__class__.__name__)
+                return 0
+
+        return expire_only
 
     def run(token: str) -> int:
         current["token"] = token

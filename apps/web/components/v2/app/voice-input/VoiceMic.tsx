@@ -56,7 +56,7 @@ function setValue(el: Field, value: string, caret: number): void {
 /**
  * The microphone for a text field (owner decision, 9 Nov 2026: many owners cannot type well in Telugu or Kannada, so every free-text field gets one). A 44 px button (`big`: the whole width, for a phone) that listens, with the states
  * asking permission, listening (a breathing ring and a timer; a tap stops), writing it down and a short error in the person's language; the words go in at the caret, nothing is replaced, nothing is saved or sent (the person
- * does that); "Undo" takes the last dictation out again. "Hearing: Telugu" is the language it listens for (the app's, until changed). Hidden where the browser cannot record, where voice is off for the workspace and on fields that
+ * does that); "Undo" takes the last dictation out again. "Speak in: Telugu" is the language it listens for (the app's, until changed). Hidden where the browser cannot record, where voice is off for the workspace and on fields that
  * must never have one (see voiceAllowed). The first time it says "Your voice is turned into text and not saved." The audio goes to the API as it is spoken and is kept nowhere, in the browser or on the server.
  */
 export function VoiceMic({ target, size = "icon", className = "", options, inline = false, focused = false, flow = false, compact = false, voice: given = null }: { /** the global microphone (GlobalDictation): the language is a small button INSIDE the field's own row, next to the microphone; the timer, Undo and the messages are one label fixed at the screen's edge, so nothing ever covers the page's text */ compact?: boolean; /** an inline microphone's chip and messages take their own place under the box (the box grows while they show) instead of floating over what is below it */ flow?: boolean; /** the voice setup, where the field is outside the workspace page (the search box lives in the app frame, above the workspace's own voice setup) */ voice?: BrowserVoice | null; target: React.RefObject<Field | null>; /** a one-line field: the button sits inside it at the right edge and the rest floats under it (the parent is `relative`) */ inline?: boolean; /** the field has focus (the chip of an inline microphone shows only then, or while listening) */ focused?: boolean; /** "icon": a 44 px button; "wide": the whole width with its word on a phone (under 640 px), an icon above it; "big": always the whole width */ size?: "icon" | "wide" | "big"; className?: string; options?: VoiceInputOptions }) {
@@ -169,7 +169,7 @@ export function VoiceMic({ target, size = "icon", className = "", options, inlin
       data-part="hear"
       className="inline-flex min-h-11 items-center rounded-md border-0 bg-[color-mix(in_srgb,currentColor_10%,transparent)]! px-3 text-xs! font-semibold text-muted! hover:text-ink! disabled:opacity-60"
     >
-      {w("vi.lang", "Hearing: {lang}", { lang: hearName })}
+      {w("vi.lang", "Speak in: {lang}", { lang: hearName })}
     </button>
   );
   const undoButton = undo ? (
@@ -205,7 +205,7 @@ export function VoiceMic({ target, size = "icon", className = "", options, inlin
       ) : null}
       {error ? (
         <p role="alert" className="m-0 text-sm font-semibold text-amber-text" data-part="error" data-error={error}>
-          {w(`vi.err.${error}`, error === "denied" ? "The microphone is blocked. Tap the lock icon next to the address, allow Microphone, then try again." : error === "no_speech" ? "Nothing was heard. Tap the mic and try again." : error === "daily" ? "Voice typing is paused for today, you can type." : "Voice typing isn't working right now. You can type.")}
+          {w(`vi.err.${error}`, error === "denied" ? "The microphone is blocked. Tap the lock icon next to the address, allow Microphone, then try again." : error === "no_speech" ? "Nothing was heard. Tap the mic and try again." : error === "daily" ? "Today's time for voice typing is used up. It starts again at midnight. You can type." : "Voice typing isn't working right now. You can type.")}
         </p>
       ) : null}
     </>

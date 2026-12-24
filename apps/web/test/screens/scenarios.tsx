@@ -59,6 +59,7 @@ import { parseActivity, parseActivityUsage, parseEndpoints, parseEvents } from "
 import { parseBalanceAndDebt, parseInvoice, parseOptions, parseStatement, parseTopups } from "@/lib/api/credits";
 import { parsePerformance } from "@/lib/api/performance";
 import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
+import { parseBalance as parseMenuBalance } from "@/lib/balance/source";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
@@ -1024,7 +1025,8 @@ add({ id: "join", roles: ["sales"], render: async () => (await import("@/app/app
 // ---- WhatsApp: Connect, the chat inbox and a chat (job CC) -------------------------------------------------------------------
 const WA_ACCOUNT = { configured: true, status: "active", waba_id: "123456789", phone_number_id: "987654321", display_phone: "+91 98765 43210", coexistence: false, token_ref: "SHOP_TOKEN", token_available: true, updated_at: "2026-10-06T03:00:00Z" };
 const WA_TEMPLATES = { templates: [{ id: "55555555-aaaa-4aaa-8aaa-0000000000b1", name: "shop_update", language: "te", category: "utility", purpose: "followup", body: "x {{1}} y", status: "approved", updated_at: "2026-10-06T03:00:00Z" }] };
-const waHandlers = (role: Role, account: Record<string, unknown> = WA_ACCOUNT) => ({ ...base(role), getWhatsappAccount: () => parseAccount(account), getConnectConfig: () => null, listTemplates: () => parseTemplates(WA_TEMPLATES) });
+// the API of C1 #1719: the number's use is not answered yet, and one number is ignored (the Owner's list on the page)
+const waHandlers = (role: Role, account: Record<string, unknown> = { ...WA_ACCOUNT, number_use: null }) => ({ ...base(role), getWhatsappAccount: () => parseAccount(account), getConnectConfig: () => null, listTemplates: () => parseTemplates(WA_TEMPLATES), listIgnoredNumbers: () => [{ id: "77777777-7777-4777-8777-777777777771", last3: "718", createdAt: "2026-12-23T10:00:00Z" }] });
 add({ id: "whatsapp-connected", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/page")).default(props({})), handlers: (role) => waHandlers(role) });
 add({ id: "whatsapp-not-connected", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/page")).default(props({})), handlers: (role) => ({ ...waHandlers(role, { configured: false, status: "none" }), listTemplates: () => parseTemplates({ templates: [] }) }) });
 add({ id: "whatsapp-needs-attention", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/page")).default(props({})), handlers: (role) => waHandlers(role, { ...WA_ACCOUNT, token_available: false, status: "pending" }) });
@@ -1514,6 +1516,7 @@ add({ id: "add-lead", render: withLeadsFlag("mock", async () => (await import("@
 add({ id: "import-leads-off", roles: ["owner"], render: withLeadsFlag(undefined, async () => (await import("@/app/app/tenants/[tenantId]/import/page")).default(props({}))), handlers: base });
 add({ id: "lead-sources", render: withLeadsFlag("mock", async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/page")).default(props({}))), handlers: base });
 // Usage (USAGE_SCREENS=mock): the AI meters and the calls and minutes of the team
+add({ id: "usage-moved", roles: ["owner"], env: { USAGE_SCREENS: "1", CREDITS_SCREENS: "1", DESIGN_V6: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: base });
 add({ id: "usage-mock", roles: ["owner", "admin"], env: { USAGE_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: base });
 add({ id: "lead-source-guide", roles: ["owner", "admin"], render: withLeadsFlag("mock", async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/guides/[guide]/page")).default(props({ guide: "sheet" }))), handlers: base });
 // -- scenarios: top-ups (web/ds-topups)
@@ -1648,11 +1651,8 @@ const reportsV6Reads = (role: Role): Record<string, Handler> => ({
   fetchOrders: () => parseOrderPage({ items: [{ ...ORDER_JSON, id: V6R_ORDER, order_total_paise: 24_000_000 }], next_cursor: null }),
   listCalls: async () => (await callsModule()).parseCallsPage({ items: Array.from({ length: 6 }, (_, i) => ({ ...CALL_ROW, id: `99999999-9999-4999-8999-99999999994${i}`, direction: "inbound", created_at: "2026-10-03T12:00:00Z", cost_paise: 500, lead_id: null })), next_cursor: null, poll_after_s: 5 }),
 });
-add({ id: "reports-v6", roles: ["owner", "admin", "sales"], render: reportsV6Page(), handlers: reportsV6Reads });
+add({ id: "reports-v6", roles: ["owner", "sales"], render: reportsV6Page(), handlers: reportsV6Reads }); // the address leads to Performance
 add({ id: "reports-v6-today", roles: ["owner"], render: reportsV6Page({ range: "today" }), handlers: reportsV6Reads });
-add({ id: "reports-v6-month", roles: ["owner"], render: reportsV6Page({ range: "month" }), handlers: reportsV6Reads });
-add({ id: "reports-v6-no-lead-desk", roles: ["owner"], render: () => withEnv(V6_ENV, async () => (await import("@/app/app/tenants/[tenantId]/report/page")).default(props({}))), handlers: (role) => ({ ...reportHandlers(role), fetchQuotes: () => { throw new ApiRequestError(503, "api_unreachable", "x"); } }) });
-add({ id: "reports-v6-empty", roles: ["owner"], render: reportsV6Page(), handlers: (role) => ({ ...reportHandlers(role), listVisits: () => ({ from: "2026-10-05", to: "2026-10-06", items: [] }), getOutreachReport: () => parseOutreachReport({ from_day: "2026-10-05", to_day: "2026-10-06", by_source: [], total: { leads: 0, calls: 0, connected_rate: 0, interested_pct: 0, bookings: 0, call_cost_paise: 0, lead_cost_paise: 0, cost_per_booking_paise: null } }), fetchQuotes: () => [] }) });
 add({ id: "lead-report-v6-moved", roles: ["owner"], render: () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/lead-report/page")).default(props({}))), handlers: (role) => cons(role) });
 // campaigns (design system v6): the lists of Lead Desk as cards (plan cards with the test estimate, progress, Pause), and the reminder campaigns of a business type with their results
 const outreachV6 = (extra: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1", ...extra }, async () => (await import("@/app/app/tenants/[tenantId]/outreach/page")).default(props({})));
@@ -1785,6 +1785,7 @@ const V6_CHATS = parseConversationPage({
 const V6_WAITING = { ...(PRICE_JSON as Record<string, unknown>), id: "44444444-aaaa-4aaa-8aaa-000000000003", lead_id: LEAD_ID, language: "en", text: "Yes, we have red sarees. The price is 4,500 each.", media: [{ photo_id: "55555555-aaaa-4aaa-8aaa-000000000001", position: 1, thumb_url: null }] };
 const v6ChatHandlers = (role: Role) => ({
   ...base(role),
+  getWhatsappAccount: () => parseAccount(WA_ACCOUNT),
   listConversations: () => V6_CHATS,
   listOutboxApprovals: async () => parseOutboxPage(outboxPage([V6_WAITING])),
   getThread: () => parseThread(THREAD),
@@ -1795,7 +1796,13 @@ add({ id: "v6-chats", roles: ["owner", "sales"], render: () => withEnv(V6, async
 add({ id: "v6-chats-needs-you", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/page")).default(props({}, { filter: "needs_you" }))), handlers: (role) => v6ChatHandlers(role) as never });
 add({ id: "v6-chats-empty", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/page")).default(props({}, {}))), handlers: (role) => ({ ...base(role), listConversations: () => parseConversationPage({ conversations: [], next_before: null }), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])) }) as never });
 add({ id: "v6-chat", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => v6ChatHandlers(role) as never });
+// "Is this a customer?" (C1 #1719): a new chat on a number also used for family and friends; the Owner sees Yes and Not a customer, Sales only Yes and the line that the owner can say no
+add({ id: "v6-chat-customer-ask", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: () => parseThread({ ...THREAD, customer_check: "ask" }) }) as never });
 add({ id: "v6-chat-card", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, { card: "1" }))), handlers: (role) => v6ChatHandlers(role) as never });
+// WhatsApp is not connected (owner, 23 Dec 2026): said above the box before anyone types; and the photos of a chat: ours as pictures, a customer's as a plain line
+const THREAD_PHOTOS = { ...THREAD, items: [{ ...THREAD.items[1], text: "The red one.", photos: 2, media: [1, 2].map((n) => ({ position: n, thumb_url: `https://img.example.test/${n}_t.jpg`, url: `https://img.example.test/${n}.jpg` })) }, { ...THREAD.items[2], text: "[image]" }] };
+add({ id: "v6-chat-not-connected", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getWhatsappAccount: () => parseAccount({ configured: false }) }) as never });
+add({ id: "v6-chat-photos", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: () => parseThread(THREAD_PHOTOS), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])) }) as never });
 // ---- the Chats composer when the 24 hour window is closed (owner, 19 Nov 2026) --------------------------------------------------------------------------
 // flag off (CHAT_QUEUE_SCREENS unset): the old behaviour, the template picker, unchanged
 const THREAD_CLOSED = () => parseThread({ ...THREAD, window_open: false });
@@ -1806,7 +1813,7 @@ const V6_TPLS = [
 add({ id: "v6-chat-24h", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: THREAD_CLOSED, listChatTemplates: () => V6_TPLS }) as never });
 // flag on: the box is always there; the queued message is read (QUEUED_FIXTURES are answers in the real wire shape)
 const V6_QUEUE = { ...V6, CHAT_QUEUE_SCREENS: "1" };
-const v6Queue = (role: Role, queued: keyof typeof QUEUED_FIXTURES | null) => ({ ...v6ChatHandlers(role), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])), getThread: THREAD_CLOSED, readQueued: () => (queued === null ? null : parseQueuedMessage(QUEUED_FIXTURES[queued])) });
+const v6Queue = (role: Role, queued: keyof typeof QUEUED_FIXTURES | null) => ({ ...v6ChatHandlers(role), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])), getThread: THREAD_CLOSED, readQueuedAndHello: () => ({ queued: queued === null ? null : parseQueuedMessage(QUEUED_FIXTURES[queued]), hello: { next: { text: "Hi, you contacted our shop about sarees. Reply here if you would like to continue.", needsApproval: false }, whyNot: null, last: null } }) });
 const queueScenario = (id: string, queued: keyof typeof QUEUED_FIXTURES | null, roles: readonly Role[] = ["owner"]) =>
   add({ id, roles, render: () => withEnv(V6_QUEUE, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => v6Queue(role, queued) as never });
 queueScenario("v6-chat-queue", null, ["owner", "sales", "viewer"]);
@@ -1862,10 +1869,6 @@ add({ id: "jobs-pg-calls-empty", roles: ["owner"], render: jpCalls(), handlers: 
 add({ id: "jobs-pg-leads", env: { ...LEADS_V6_ENV, ...JP_ENV }, roles: ["owner", "sales", "viewer"], render: leadsV6Page({}), handlers: leadsV6Reads });
 add({ id: "jobs-pg-leads-filtered", env: { ...LEADS_V6_ENV, ...JP_ENV }, roles: ["owner"], render: leadsV6Page({ chip: "new", source: "meta_lead_ads" }), handlers: leadsV6Reads });
 add({ id: "jobs-pg-leads-empty", env: { ...LEADS_V6_ENV, ...JP_ENV }, roles: ["owner"], render: leadsV6Page({}), handlers: (role) => ({ ...outreachReads(role), ...finderHandlers(null, [])(role), listDeskLeads: () => ({ leads: [], nextCursor: null }), listVisits: () => ({ from: "2026-08-22", to: "2026-10-22", items: [] }) }) });
-const jpReports = (search: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, ...JP_ENV, OUTREACH_SCREENS: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/report/page")).default(props({}, search)));
-add({ id: "jobs-pg-reports", roles: ["owner", "admin", "sales"], render: jpReports(), handlers: reportsV6Reads });
-add({ id: "jobs-pg-reports-today", roles: ["owner"], render: jpReports({ range: "today" }), handlers: reportsV6Reads });
-add({ id: "jobs-pg-reports-custom", roles: ["owner"], render: jpReports({ range: "custom", from: "2026-09-30", to: "2026-10-05" }), handlers: reportsV6Reads });
 const jpCatalogue = (search: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, ...JP_ENV }, async () => (await cataloguePage())(props({}, search)));
 add({ id: "jobs-pg-catalogue", roles: ["owner", "sales"], render: jpCatalogue(), handlers: catalogueHandlers });
 add({ id: "jobs-pg-catalogue-filtered", roles: ["owner"], render: jpCatalogue({ fabric: "soft_silk", stock: "few_left", colour: "blue", q: "blue" }), handlers: catalogueHandlers });
@@ -1899,8 +1902,10 @@ const EMP_BASE = { role_title: null, status: "on", is_default: false, responsibi
 const EMP_LIST = [{ ...EMP_BASE, id: "66666666-6666-4666-8666-666666666666", name: "Priya", role_code: "receptionist", role_title: "Receptionist", is_default: true, persona_in: "my_assistant", calls_today: 4 }, { ...EMP_BASE, id: EMP_ID, name: "Ravi", role_code: "follow_up", responsibilities: ["follow_up", "quote_chase"], calls_today: 0 }];
 const empEnv = <T,>(run: () => Promise<T>) => withEnv({ JOBS: "mock", EMPLOYEES: "1" }, run);
 const empHandlers = (limit: number) => (role: Role): Record<string, Handler> => ({ ...base(role), getEmployees: () => parseEmployees({ employees: EMP_LIST, limit }), getEmployee: () => parseEmployee(EMP_LIST[1]), getEmployeeActivity: () => parseEmployeeActivity({ calls: [{ id: "c1", direction: "outbound", state: "ended", purpose: "follow_up", language: "te", outcome: "interested", duration_s: 74, created_at: "2026-11-25T10:00:00Z" }] }) });
-add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({}))), handlers: empHandlers(5) });
-add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({}))), handlers: empHandlers(2) });
+// the AI Team is ONE page (owner, 23 Dec 2026): the assistant on top of the jobs at /jobs; the old employees address opens it
+add({ id: "employees-old-address", roles: ["owner"], render: () => empEnv(async () => { await (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({})); return <></>; }), handlers: empHandlers(1) });
+add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(5) });
+add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(2) });
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
 add({ id: "developers", roles: ["owner", "admin"], render: () => withEnv({ DEVELOPER_KEYS_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({}, { tab: "keys" }))), handlers: base });
@@ -1953,17 +1958,39 @@ add({ id: "credits-page-debt", roles: ["owner"], render: () => creditsEnv(async 
 const crPage = (search: Record<string, string>) => () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/page")).default(props({}, search)));
 add({ id: "credits-statement-tab", roles: ["owner", "admin"], render: crPage({ tab: "statement" }), handlers: crHandlers(false) });
 add({ id: "credits-details-tab", roles: ["owner", "admin"], render: crPage({ tab: "details" }), handlers: crHandlers(false) });
+// the next payment for the phone number as a bar, what was used as a bar (23 Dec 2026): a balance that does not cover it, one that does, and the limit for help in the app from 80%
+const CR_NEXT = { balance_paise: 8850, low: false, minutes_estimate: 17, next_rent_paise: 49900, next_rent_due_on: "2027-01-18", rent_shortfall_paise: 41050, rent_overdue: false };
+const CR_RENT = { ...CR_USAGE, total_spent_paise: 56400, total_spent_text: "₹564", searches: { spent_paise: 0, spent_text: "₹0", searches: 0, share: 0 }, rent: { label: "Phone number and other charges", spent_paise: 49900, spent_text: "₹499", share: 0.8848 } };
+add({ id: "credits-next-short", roles: ["owner"], env: { USAGE_SCREENS: "1" }, render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getBalance: () => parseBalanceAndDebt(CR_NEXT), getUsageByEmployee: () => parseUsageByEmployee(CR_RENT), getAiUsage: () => parseAiUsage({ today_percent: 86, month_percent: 40, resets_at_today: "2026-12-23T18:30:00Z", resets_at_month: "2027-01-01T18:30:00Z", state: "warn" }) }) });
+add({ id: "credits-next-covered", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getBalance: () => parseBalanceAndDebt({ ...CR_NEXT, balance_paise: 90000, rent_shortfall_paise: 0 }), getUsageByEmployee: () => parseUsageByEmployee(CR_RENT) }) });
+// a shop whose calls are free (review of #1726): the usage API knows nothing about its calls (they are not charged), so no count and no "no calls" on Billing or on the old Usage page, only the limit for help in the app once it is near
+const FREE_API = { balance_paise: 0, balance_text: "₹0", low: true, topup_available: true, plan_id: "calls_payg", plan_name: "Pay per use", exempt: true };
+const freeShop = (api: object) => (role: Role): Record<string, Handler> => ({ ...crHandlers(false, true)(role), readBalance: () => parseMenuBalance(api), getUsageByEmployee: () => { throw new Error("a free shop's calls are not in this read"); }, getAiUsage: () => parseAiUsage({ today_percent: 86, month_percent: 40, resets_at_today: "2026-12-23T18:30:00Z", resets_at_month: "2027-01-01T18:30:00Z", state: "warn" }) });
+add({ id: "billing-free-shop", roles: ["owner", "admin"], env: { USAGE_SCREENS: "1" }, render: crPage({}), handlers: freeShop(FREE_API) });
+add({ id: "billing-early-access-plan", roles: ["owner"], env: { USAGE_SCREENS: "1" }, render: crPage({}), handlers: freeShop({ ...FREE_API, exempt: undefined, plan_id: "early_access" }) });
+add({ id: "usage-early-access", roles: ["owner"], env: { USAGE_SCREENS: "1", CREDITS_SCREENS: "1", DESIGN_V6: "1", EARLY_ACCESS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: freeShop(FREE_API) });
+// the same shop with an API that counted its real calls (`calls_from: "calls"`): they are shown
+const FREE_USED = { ...CR_USAGE, calls_from: "calls" };
+add({ id: "billing-free-shop-calls", roles: ["owner"], env: { USAGE_SCREENS: "1" }, render: crPage({}), handlers: (role) => ({ ...freeShop(FREE_API)(role), getUsageByEmployee: () => parseUsageByEmployee(FREE_USED) }) });
+// ... and when none of its calls was answered: no "no calls" (missed calls are not in this count)
+add({ id: "usage-early-access-none-answered", roles: ["owner"], env: { USAGE_SCREENS: "1", CREDITS_SCREENS: "1", DESIGN_V6: "1", EARLY_ACCESS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: (role) => ({ ...freeShop(FREE_API)(role), getUsageByEmployee: () => parseUsageByEmployee({ ...FREE_USED, employees: [], calls_30d: 0 }) }) });
+add({ id: "usage-early-access-calls", roles: ["owner"], env: { USAGE_SCREENS: "1", CREDITS_SCREENS: "1", DESIGN_V6: "1", EARLY_ACCESS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: (role) => ({ ...freeShop(FREE_API)(role), getUsageByEmployee: () => parseUsageByEmployee(FREE_USED) }) });
+// every payment of the next 31 days (`payments_due`): a number and an extra line in the same week and the next date after it; and a read that failed
+const CR_WEEK = { ...CR_NEXT, next_rent_due_on: "2026-12-24", payments_due: { complete: true, items: [{ kind: "number", due_on: "2026-12-24", amount_paise: 49900, overdue: false }, { kind: "channel", due_on: "2026-12-26", amount_paise: 19900, overdue: false }, { kind: "number", due_on: "2027-01-10", amount_paise: 49900, overdue: false }], soon: { due_on: "2026-12-24", last_due_on: "2026-12-26", amount_paise: 69800, shortfall_paise: 60950, overdue: false, kinds: ["number", "channel"] }, later: { due_on: "2027-01-10", last_due_on: "2027-01-10", amount_paise: 49900, shortfall_paise: 110850, overdue: false, kinds: ["number"] } } };
+add({ id: "credits-payments-week", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getBalance: () => parseBalanceAndDebt(CR_WEEK), getUsageByEmployee: () => parseUsageByEmployee(CR_RENT) }) });
+add({ id: "credits-payments-unread", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getBalance: () => parseBalanceAndDebt({ ...CR_WEEK, balance_paise: 90000, rent_shortfall_paise: 0, payments_due: { complete: false, items: [], soon: null, later: null } }), getUsageByEmployee: () => parseUsageByEmployee(CR_RENT) }) });
 add({ id: "credits-spend-90", roles: ["owner"], render: crPage({ days: "90" }), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => parseUsageByEmployee({ ...CR_USAGE, days: 90 }) }) });
 add({ id: "credits-spend-nothing", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => parseUsageByEmployee({ ...CR_USAGE, total_spent_paise: 0, total_spent_text: "₹0", employees: [{ ...CR_EMP, employee_id: "66666666-6666-4666-8666-666666666666", spent_paise: 0, spent_text: "₹0", calls: 0, minutes: 0, avg_paise_per_call: null, avg_per_call_text: null, avg_call_seconds: null, share: null }], searches: { spent_paise: 0, spent_text: "₹0", searches: 0, share: null }, daily_spend_paise: null, runway_days: null, runway_text: null, spent_24h_paise: 0, spent_24h_text: "₹0", calls_30d: 0, last_top_up: null }) }) });
 add({ id: "credits-no-usage-route", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
 // PERFORMANCE (IA step 2; C1's docs/contracts/insights.md): how the calls went, a plain page for Owner, Admin and Sales
 const PERF = { days: 30, include_test: false, attempt_limit: 3, calls: { total: 42, answered: 25, qualified: 12, callbacks: 4, answer_rate: 0.6098, qualified_rate: 0.48 }, never_reached: 5, speed_to_first_call_median_s: 190, avg_attempts_to_reach: 1.6, funnel: { received: 30, dialed: 26, answered: 20, qualified: 11, visit_booked: 6 }, by_day: Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, calls: (i * 7) % 6, answered: (i * 7) % 4, qualified: (i * 7) % 2 })) };
 const PERF_NONE = { ...PERF, calls: { total: 0, answered: 0, qualified: 0, callbacks: 0, answer_rate: null, qualified_rate: null }, never_reached: 0, speed_to_first_call_median_s: null, avg_attempts_to_reach: null, funnel: { received: 0, dialed: 0, answered: 0, qualified: 0, visit_booked: 0 }, by_day: PERF.by_day.map((d) => ({ ...d, calls: 0, answered: 0, qualified: 0 })) };
-const perfPage = (search: Record<string, string> = {}) => () => import("@/app/app/tenants/[tenantId]/performance/page").then((m) => m.default(props({}, search)));
-add({ id: "performance", roles: ["owner", "admin", "sales", "viewer"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance(PERF) }) });
-add({ id: "performance-empty", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance(PERF_NONE) }) });
-add({ id: "performance-90-with-test", roles: ["owner"], render: perfPage({ days: "90", test: "1" }), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance({ ...PERF, days: 90, include_test: true }) }) });
-add({ id: "performance-not-available", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
+const perfPage = (search: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1" }, () => import("@/app/app/tenants/[tenantId]/performance/page").then((m) => m.default(props({}, search))));
+const perfReads = (perf: unknown) => (role: Role): Record<string, Handler> => ({ ...reportsV6Reads(role), getPerformance: () => parsePerformance(perf) });
+add({ id: "performance", roles: ["owner", "admin", "sales", "viewer"], render: perfPage(), handlers: perfReads(PERF) });
+add({ id: "performance-empty", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...perfReads(PERF_NONE)(role), fetchQuotes: () => [], listLeadArrivals: () => ({ rows: [], nextCursor: null }), listVisits: () => ({ from: "2026-10-05", to: "2026-10-06", items: [] }) }) });
+add({ id: "performance-90-with-test", roles: ["owner"], render: perfPage({ days: "90", test: "1" }), handlers: perfReads({ ...PERF, days: 90, include_test: true }) });
+add({ id: "performance-not-available", roles: ["owner", "sales"], render: perfPage(), handlers: (role) => ({ ...reportsV6Reads(role), getPerformance: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
 add({ id: "credits-invoice", roles: ["owner", "admin"], render: () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/invoices/[number]/page")).default(props({ number: "S19-2627-000001" }))), handlers: crHandlers(false) });
 
 // Developers > Webhooks and Activity (C1's webhooks-out.md and developer-api.md): one address that is failing and one that is fine, the five events, the counts and the requests; and the same tabs while the API has them off (404)

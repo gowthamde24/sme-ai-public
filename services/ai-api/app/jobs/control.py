@@ -1,7 +1,8 @@
 """The switch of a job: pause and resume (jobs contract 1.0 section 2). `enabled` IS the underlying switch of the subsystem, written through the same function as the old screen; a job owns no switch of its own.
 
-  speed_to_lead   the standing rules: pause stops every rule that is on; resume turns on the rules the OWNER paused. It never creates an approval: a rule nobody approved does not exist (the job says it is not set up), and a rule
-                  that stopped for the plan (billing) or for a limit (the day's calls, the minutes) is not restarted by a tap: the plan or the limit lifts it.
+  speed_to_lead   the standing rules: pause stops every rule that is on; resume turns on, per enquiry source, only the NEWEST rule (the one that was on last) when the owner or support paused it. An older rule it replaced never
+                  comes back, a source that already has a rule on is left alone, and all of it happens in one database call or not at all. It never creates an approval: a rule nobody approved does not exist (the job says it is not
+                  set up), and a rule that stopped for the plan (billing) or for a limit (the day's calls, the minutes) is not restarted by a tap: the plan or the limit lifts it.
   answer_calls    the Owner's assistant: Pause and Go live (the same two doors "My assistant" has). Going live is refused while support holds the assistant or a name or a number is missing.
   offers          the offers that are approved or running pause; the ones that are paused resume.
   followups, store_visits, researcher   the job's own row (`jobs_meta.enabled`, made on the first switch): the database's follow-up due list and drafts, visit reminders and slots, and Lead Finder search plans read it.
@@ -33,12 +34,7 @@ def _need(service: Any) -> Any:
 
 
 def _speed_to_lead(runtime: Any, token: str, tenant_id: uuid.UUID, enabled: bool) -> None:
-    service = _need(runtime.outreach)
-    for rule in service.rules(token, tenant_id):
-        if not enabled and rule.active:
-            service.rule_state(token, tenant_id, rule.id, "pause")
-        elif enabled and not rule.active and rule.paused_reason in ("owner", "staff"):
-            service.rule_state(token, tenant_id, rule.id, "resume")
+    _need(runtime.outreach).rules_switch(token, tenant_id, enabled)   # one transaction: all or nothing
 
 
 def _answer_calls(runtime: Any, token: str, tenant_id: uuid.UUID, enabled: bool) -> None:

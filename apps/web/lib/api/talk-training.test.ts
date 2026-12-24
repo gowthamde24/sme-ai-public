@@ -94,4 +94,12 @@ describe("the three calls", () => {
     stub();
     await expect(getTalkTraining("tok", "../x")).rejects.toThrow();
   });
+  it("line_language (C1, 24 Dec 2026): the language a real call starts in; a word this app does not know is null, never a lost training; an older API has no field", () => {
+    expect(parseTalkTraining({ ...OUT, line_language: "te" }).lineLanguage).toBe("te");
+    expect(parseTalkTraining({ ...OUT, line_language: "kn" }).lineLanguage).toBe("kn");
+    expect(parseTalkTraining({ ...OUT, line_language: null }).lineLanguage).toBeNull();
+    expect(parseTalkTraining({ ...OUT, line_language: "xx" }).lineLanguage).toBeNull();
+    expect(parseTalkTraining({ ...OUT, line_language: 7 }).lineLanguage).toBeNull();
+    expect("lineLanguage" in parseTalkTraining(OUT)).toBe(false);
+  });
 });

@@ -12,16 +12,22 @@ export function bad(what: string): never {
 }
 export const rec = (v: unknown, what: string): Rec => (isRec(v) ? v : bad(what));
 export const list = (v: unknown, what: string, max = 1000): unknown[] => (Array.isArray(v) && v.length <= max ? v : bad(what));
+/** How many rows of a list `readRows` left out: kept beside the list itself (never in it), so a page can say "2 could not be shown" and no caller has to change. */
+const leftOut = new WeakMap<object, number>();
+export const skippedRows = (rows: object | null | undefined): number => (rows ? (leftOut.get(rows) ?? 0) : 0);
 /** A list whose rows are read one by one: a row that is not the contract's shape is logged and left out, so one bad row never makes the whole list "not available" (owner, 15 Nov). The answer itself still has to be an array. */
 export function readRows<T>(v: unknown, what: string, parse: (row: unknown) => T, max = 1000): T[] {
   const out: T[] = [];
+  let skipped = 0;
   for (const row of list(v, what, max)) {
     try {
       out.push(parse(row));
     } catch (e) {
+      skipped += 1;
       console.error(`API ${what}: a row is not the contract's shape and is left out:`, e instanceof Error ? e.message : String(e));
     }
   }
+  if (skipped > 0) leftOut.set(out, skipped);
   return out;
 }
 export const str = (v: unknown, what: string, max = 2000): string => (typeof v === "string" && v.length <= max ? v : bad(what));

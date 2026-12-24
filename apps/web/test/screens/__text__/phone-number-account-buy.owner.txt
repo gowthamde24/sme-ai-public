@@ -4,9 +4,8 @@ Your number is the one your customers see.
 {role=status}
 ## No number for calls yet
 You need a number to take real calls and to place a test call to your phone. Until then you can talk to your assistant here in the app.
-## Get a phone number
-Four short steps. You can stop and come back: nothing is bought until the last one.
 {label="How many calls at the same time"}
+details (open):
 summary:
 ## How many calls at the same time
 1 talking now, up to 2
@@ -14,7 +13,9 @@ Your assistant can talk to 2 callers at the same time, on all your numbers toget
 {role=list}
 - Call 1 Talking
 - Call 2 Free
-If one more person calls while all are talking, they hear a busy tone. Simulated: no line is read. [Add one more line (₹149 a month)](mailto:support@stack19.com?subject=Add%20one%20more%20line)
+If one more person calls while all are talking, they hear a busy tone. Simulated: no line is read.
+## Get a phone number
+Four short steps. You can stop and come back: nothing is bought until the last one.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

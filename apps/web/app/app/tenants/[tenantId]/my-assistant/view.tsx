@@ -17,7 +17,8 @@ import { getLang } from "@/i18n/get-lang";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { getProfile } from "@/lib/api/profile";
-import { businessLanguage } from "@/lib/assistant/business-language";
+import { businessLanguage, practiceStartLanguage } from "@/lib/assistant/business-language";
+import { getTalkTraining } from "@/lib/api/talk-training";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
@@ -27,7 +28,7 @@ import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/type
 import { requireUser } from "@/lib/auth/session";
 import { readPackCached } from "@/lib/packs/read";
 import { exampleFor } from "@/lib/examples/examples";
-import { appV4, assistantStatusScreens, designV6, talkTrainingScreens, teachScreens, testCallScreens, myAssistantOpen } from "@/lib/screens/flag";
+import { appV4, assistantStatusScreens, designV6, talkTrainingScreens, teachScreens, testCallButtons, myAssistantOpen } from "@/lib/screens/flag";
 
 import { goLiveOrPauseAction } from "../my-assistant-actions";
 import { practiceCallAction } from "../talk-training-actions";
@@ -71,19 +72,22 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
   const buttonWords = wordsFor(lang, ["mya.missing.", "mya.err.", "mya.live", "mya.pause", "mya.golive", "mya.working", "mya.owneronly"]);
   const goLive = status ? <GoLiveButton words={buttonWords} state={status.state} canGoLive={status.canGoLive} missing={status.missing} owner={owner} act={act} base={base} /> : null;
 
+  const testCallHref = appV4() && testCallButtons() && owner ? `${base}/calls?test=1` : null;
   const language = uiCall(lang);
   // the live Practice conversation starts in the business's own language (Telugu when it is ticked), not the app's: the voice follows it
   const businessLang = businessLanguage((await getProfile(user.accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)))?.languages ?? []);
+  // ...and first of all in the language the phone line answers in, like a real call (owner, 24 Dec 2026; C1's line_language); an older API or no phone side = the business's language as before
+  const lineLang = talkTrainingScreens() ? await getTalkTraining(user.accessToken, tenantId).then((s) => s.lineLanguage ?? null, () => null) : null;
   const teach = teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const body =
     tab === "knowledge" ? (
       knowledgeTab({ ...common, data: await readKnowledgeTab(ctx), business: tenant.name, notesExample: exampleFor((await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId, "notes_what_we_sell", lang) })
     ) : tab === "voice" ? (
-      voiceTab({ ...common, data: await readVoiceTab(ctx), business: tenant.name.replace(/\s*\((demo|synthetic)\)\s*$/i, "").trim(), pack: (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId ?? null, ownerFirst: user.displayName?.trim().split(/\s+/)[0] ?? null, testCallHref: appV4() && testCallScreens() && owner ? `${base}/calls?test=1` : null })
+      voiceTab({ ...common, data: await readVoiceTab(ctx), business: tenant.name.replace(/\s*\((demo|synthetic)\)\s*$/i, "").trim(), pack: (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId ?? null, ownerFirst: user.displayName?.trim().split(/\s+/)[0] ?? null, testCallHref })
     ) : tab === "rules" ? (
       rulesTab({ ...common, data: await readRulesTab(ctx) })
     ) : tab === "practice" ? (
-      practiceTab({ t })
+      practiceTab({ t, phone: testCallHref !== null })
     ) : (
       <GoLivePanel words={wordsFor(lang, ["mya.g.", "mya.missing.", "mya.tab.", "mya.knows.", "nav.assistant."])} base={base} status={status} button={null} mock={assistantStatusScreens() === "mock"} knows={knows} />
     );
@@ -106,9 +110,9 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
             langName={CALL_LANG_NAMES[language]}
             practice={talkTrainingScreens() ? practiceCallAction.bind(null, tenantId) : null}
             teach={teach}
-            voiceLanguage={businessLang}
+            voiceLanguage={practiceStartLanguage(lineLang, businessLang)}
             employees={await practiceEmployees(user.accessToken, tenantId)}
-            testCallHref={appV4() && testCallScreens() && owner ? `${base}/calls?test=1` : null}
+            testCallHref={testCallHref}
           />
         }
       />

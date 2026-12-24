@@ -14,7 +14,8 @@ import { makeT, type Words } from "../words";
  * the PLAN CARD, which the Owner approves once. Who is in it is the lead source chosen on the page that links here (every new lead from that source). The batch id is made here, so pressing twice is the same plan.
  */
 export type NewBatch = (input: unknown) => Promise<Done<BatchAnswer>>;
-const STATUSES = ["new", "contacted", "qualified", "disqualified"] as const;
+// "contacted" is not offered: a plan for it always ended in a refusal (review of #1720)
+const STATUSES = ["new", "qualified", "disqualified"] as const;
 
 export function BatchForm({ words, source, sourceLabel, defaultName, defaultGoal, defaultLanguage, languageNames, goalNames, plan, backHref, today }: { words: Words; source: SourceTag; sourceLabel: string; defaultName: string; defaultGoal: Goal; defaultLanguage: CallLang; languageNames: Readonly<Record<string, string>>; goalNames: Readonly<Record<string, string>>; plan: NewBatch; backHref: string; today: string }) {
   const t = makeT(words);
@@ -55,7 +56,7 @@ export function BatchForm({ words, source, sourceLabel, defaultName, defaultGoal
     }).catch((): Done<BatchAnswer> => ({ ok: false, error: "down" }));
     setBusy(false);
     if (out.ok) router.push(`${backHref}/batches/${out.value.batch.id}`);
-    else setError(t(out.error === "not_for_schools" ? "ol.err.not_for_schools" : out.error === "invalid" ? "ol.new.err.invalid" : out.error === "read_only" ? "pc.err.read_only" : "ol.new.err.down"));
+    else setError(t(out.error === "not_for_schools" ? "ol.err.not_for_schools" : out.error === "input" ? "ol.new.err.invalid" : out.error === "invalid" ? "ol.new.err.noplan" /* the server could make no plan: most often nobody has that status, or more than 2,000 people */ : out.error === "read_only" ? "pc.err.read_only" : "ol.new.err.down"));
   };
 
   return (
@@ -65,7 +66,7 @@ export function BatchForm({ words, source, sourceLabel, defaultName, defaultGoal
         <label htmlFor="bf-name" className={fieldLabel}>
           {t("ol.new.name")}
         </label>
-        <input id="bf-name" className={fieldInput} value={name} maxLength={200} required onChange={(e) => setName(e.target.value)} />
+        <input id="bf-name" className={fieldInput} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
         <label htmlFor="bf-status" className={fieldLabel}>

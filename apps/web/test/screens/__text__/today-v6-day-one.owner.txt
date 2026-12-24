@@ -17,7 +17,7 @@ form:
 form:
 [button type=submit: Use a test number (staging)]
 [button type=button: Talk live]
-Not sure? Just talk. Tap the orb and tell it about your business. It fills the steps for you. Need help? [WhatsApp our team. We'll set it up with you.](/app/support/whatsapp?page=today) 📪 No calls yet. Once your assistant is live, calls, chats and bookings show up here. [Make a test call](/app/tenants/22222222-2222-2222-2222-222222222222/calls)
+Not sure? Just talk. Tap the orb and tell it about your business. It fills the steps for you. Need help? [WhatsApp our team. We'll set it up with you.](/app/support/whatsapp?page=today) 📪 No calls yet. Once your assistant is live, calls, chats and bookings show up here. [Talk to your assistant](/app/tenants/22222222-2222-2222-2222-222222222222/my-assistant)
 {label="Needs you"}
 ## Needs you
 8 8 waiting for you

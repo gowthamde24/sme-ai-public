@@ -5,9 +5,9 @@ Balance ₹4,825 about 96 minutes of calls
 [button type=button: Add credits]
 Credits you add never expire. 1 credit is ₹1. Calls use it as they happen. Last credits added ₹1,000 24 Nov 2026
 {role=status} Spending numbers are not available yet.
-{label="Spending by employee"}
-## Spending by employee
-{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90)
+{label="What you used"}
+## What you used
+{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7#usage) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing#usage current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90#usage)
 {role=status} Spending by employee is not available yet.
 {label="What calls cost"}
 ## What calls cost

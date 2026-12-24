@@ -41,13 +41,13 @@ describe("the call list as the API sends it", () => {
 describe("the calls to the API", () => {
   const api = vi.spyOn(client, "apiRequest");
   beforeEach(() => api.mockReset().mockResolvedValue(row));
-  it("uses the contract's routes and words; removing a person is a POST to .../release (our API has no DELETE routes)", async () => {
+  it("uses the contract's routes and words; removing a person is a DELETE of that person on the list", async () => {
     await addCallPerson("tok", T, E, { name: "Ravi", phone: "+919876543210", agreement: { how: "message", agreedOn: "2026-11-30", words: "yes" } });
     expect(api).toHaveBeenLastCalledWith(`/v1/tenants/${T}/employees/${E}/call-list/people`, "tok", { method: "POST", body: JSON.stringify({ name: "Ravi", phone: "+919876543210", agreement: { how: "message", agreed_on: "2026-11-30", words: "yes" } }) });
     await setCallAgreement("tok", T, E, P, NO_AGREEMENT);
     expect(api).toHaveBeenLastCalledWith(`/v1/tenants/${T}/employees/${E}/call-list/people/${P}`, "tok", { method: "PUT", body: JSON.stringify({ agreement: { how: null, agreed_on: null, words: null } }) });
     await releaseCallPerson("tok", T, E, P);
-    expect(api).toHaveBeenLastCalledWith(`/v1/tenants/${T}/employees/${E}/call-list/people/${P}/release`, "tok", { method: "POST" });
+    expect(api).toHaveBeenLastCalledWith(`/v1/tenants/${T}/employees/${E}/call-list/people/${P}`, "tok", { method: "DELETE" });
     await putOutgoingGoal("tok", T, E, "invite them");
     expect(api).toHaveBeenLastCalledWith(`/v1/tenants/${T}/employees/${E}`, "tok", { method: "PUT", body: JSON.stringify({ outgoing: { goal: "invite them" } }) });
   });

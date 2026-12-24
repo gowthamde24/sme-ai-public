@@ -29,6 +29,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 
+from app import paging
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.campaigns.errors import NOT_READY_TEXT
 from app.campaigns.models import (
@@ -113,9 +114,10 @@ def list_campaigns(
     after: str | None = None,
     limit: Limit = 50,
 ) -> CampaignListOut:
-    rows = _repo(runtime).list_campaigns(ctx.principal.token, ctx.tenant.id, status, limit, decode_cursor(after))
+    rows = _repo(runtime).list_campaigns(ctx.principal.token, ctx.tenant.id, status, paging.ask(limit, 100), decode_cursor(after))
+    rows, more = paging.cut(rows, limit, 100)
     items = [CampaignOut.model_validate(r) for r in rows]
-    cursor = encode_cursor(items[-1].created_at, items[-1].id) if len(items) >= limit else None
+    cursor = encode_cursor(items[-1].created_at, items[-1].id) if items and more else None
     return CampaignListOut(items=items, next_cursor=cursor)
 
 
@@ -301,9 +303,10 @@ def withdraw_marketing_consent(contact_id: str, body: ConsentWithdrawIn, ctx: Re
 
 @router.get("/call-list", response_model=CallListOut)
 def call_list(ctx: Reader, runtime: RuntimeDep, status: Literal["open", "done"] = "open", after: str | None = None, limit: Limit = 50) -> CallListOut:
-    rows = _repo(runtime).call_list(ctx.principal.token, ctx.tenant.id, status, limit, decode_cursor(after))
+    rows = _repo(runtime).call_list(ctx.principal.token, ctx.tenant.id, status, paging.ask(limit, 100), decode_cursor(after))
+    rows, more = paging.cut(rows, limit, 100)
     items = [CallItemOut.model_validate(r) for r in rows]
-    cursor = encode_cursor(items[-1].sort_at, items[-1].id) if len(items) >= limit else None
+    cursor = encode_cursor(items[-1].sort_at, items[-1].id) if items and more else None
     return CallListOut(items=items, next_cursor=cursor)
 
 

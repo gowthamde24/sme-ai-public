@@ -22,6 +22,7 @@ from app.autoreply.rules import (
     promises_follow_up,
 )
 from app.autoreply.send_on_request import SendOnRequestFlow
+from app.claim_waits import put_back
 from app.opening.honesty import ensure_honest
 from app.tenancy.repository import RepositoryError, TokenRejected
 
@@ -36,6 +37,7 @@ class Result:
     answered: int = 0
     held: int = 0
     skipped: int = 0
+    failed: int = 0   # of the skipped: could not be handled, waits for its next try
 
 
 class AutoReplyRunner:
@@ -57,11 +59,13 @@ class AutoReplyRunner:
                 self._one(token, enquiry, item, result)
             except TokenRejected:
                 raise
-            except RepositoryError as exc:
-                logger.warning("autoreply: the data layer refused one message (%s)", exc.__class__.__name__)
+            except Exception as exc:   # one message never stops the others: it waits and is offered again until its 24 hours are over
+                logger.error("autoreply: one message could not be handled (%s)", exc.__class__.__name__)
                 result.skipped += 1
+                result.failed += 1
+                put_back(self._repository, token, "auto_reply", enquiry)
         if result.seen:
-            logger.info("autoreply: seen=%d answered=%d held_for_owner=%d skipped=%d", result.seen, result.answered, result.held, result.skipped)
+            logger.info("autoreply: seen=%d answered=%d held_for_owner=%d skipped=%d failed=%d", result.seen, result.answered, result.held, result.skipped, result.failed)
         return result
 
     def _with_notes(self, token: str, item: dict[str, Any]) -> dict[str, Any]:

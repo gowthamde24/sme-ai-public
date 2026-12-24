@@ -30,7 +30,7 @@ import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
 import { readStatus } from "@/lib/phone-kyc/source";
 import { readNumber, readOwnAllAndRent } from "@/lib/phone-picker/source";
 import type { RentDue as RentDueData } from "@/lib/billing/rent-due";
-import type { OwnNumber } from "@/lib/phone-picker/types";
+import { setupDone, type OwnNumber } from "@/lib/phone-picker/types";
 import { RentDue } from "@/components/v2/app/credits/RentDue";
 import { Forwarding } from "@/components/v2/app/phone/Forwarding";
 import { cardBox } from "@/components/v2/app/Card";
@@ -50,6 +50,9 @@ export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", kn: "kn-IN" };
+
+/** The line under the title: "Your assistant answers it." only while calls are on for a number; numbers with calls off or not ready must not disagree with their own row. */
+const subOf = (numbers: readonly OwnNumber[]) => (numbers.length === 0 || numbers.some((n) => n.state === "calls_on") ? ("phn.sub" as const) : ("phn.sub.off" as const));
 
 /**
  * /app/tenants/[tenantId]/phone-number (sidebar v2, AI team > Phone number; Owner and Admin): the number the assistant calls customers from. There is no telephony yet (real calls stay off until the lawyer review and a registered
@@ -74,7 +77,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // the WhatsApp number too (owner, 17 Dec 2026: the page said "No phone number yet" next to a connected WhatsApp number); started now, drawn under the numbers for calls; one that cannot be read is no row
   const waAsked = getWhatsappAccount(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
   waAsked.catch(() => undefined); // (a sign-in redirect that lands while the page is still reading the rest is not lost: the same promise is awaited below)
-  // CALLS_PANEL + PHONE_LINES_SCREENS: "Calls at once" under the number (C1's GET /phone-lines); the card is not there when the flag is off
+  // CALLS_PANEL + PHONE_LINES_SCREENS: "Calls at once" right under "Your numbers", its own block (planner, 24 Dec 2026: the owner could not find it below forwarding and WhatsApp) (C1's GET /phone-lines); the card is not there when the flag is off
   const read = callsPanel() ? await readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
   // EXTRA_LINES (26 Nov 2026): the Owner adds a line (the price shown first, paid from the credits) and cancels it; the total is the workspace's own (from the API; the test screen counts the lines it made up)
   const lines = extraLines() !== "off" && read.mode !== "off" && tenant.role === "owner" ? await readExtraLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
@@ -92,7 +95,11 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
   const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} own={await readOwnCallHours({ token: user.accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} />;
   const once =
-    read.mode === "off" ? null : (
+    read.mode === "off" ? (
+      <p data-part="one-call" className="m-0 mt-4 max-w-3xl text-[15px] text-ink">
+        {t("phn.one_call")}
+      </p>
+    ) : (
       <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />
     );
   const wa = <WhatsappNumberRow account={await waAsked} words={wordsFor(lang, ["phn.wa.", "wa.state."])} href={`/app/tenants/${tenantId}/integrations/whatsapp`} />;
@@ -118,7 +125,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       <section data-part="forward-card" className={`${cardBox} mt-4 max-w-3xl`}>
         <h2 className="m-0 text-[18px] font-bold leading-snug text-ink">{t("pick.s3.title")}</h2>
         <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-        <Forwarding words={wordsFor(lang, ["pick.s3.", "pick.co."])} number={n.number} idPrefix="fwd" />
+        <Forwarding words={wordsFor(lang, ["pick.s3.", "pick.co.", "lsrc.cop"])} number={n.number} idPrefix="fwd" />
       </section>
     ) : null;
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
@@ -151,6 +158,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               <h2 className="m-0 text-base font-semibold text-ink">{t("phone.none.title")}</h2>
               <p className="mt-1 mb-0 text-[15px] text-muted">{t("phone.none.body")}</p>
             </section>
+            {once}
             <h2 className="mt-6 mb-0 text-lg font-semibold text-ink">{t("pick.buy.title")}</h2>
             <p className="mt-1 mb-0 text-[15px] text-muted">{t("pick.buy.sub")}</p>
             <div className="mt-4">
@@ -183,10 +191,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               />
             </div>
             {wa}
-            <div className="mt-6 flex min-w-0 flex-col gap-4">
-              {once}
-              {rules}
-            </div>
+            <div className="mt-6 flex min-w-0 flex-col gap-4">{rules}</div>
           </main>
         );
       }
@@ -194,6 +199,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         <main className={pageMain} lang={lang}>
           <PageTop title={t("pick.kyc.title")} sub={own ? `${own.display} · ${t(`pick.type.short.${own.type}` as "pick.type.short.mobile")}` : t("pick.kyc.sub.none")} action={refresh} />
           {rentLine(rent, rentMin)}
+          {once}
           <div className="mt-4">
             <VerifyBusiness
               words={wordsFor(lang, ["pick."])}
@@ -219,10 +225,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
           </div>
           {forwardCard(all.find((n) => n.takesRealCalls === true))}
           {wa}
-          <div className="mt-6 flex min-w-0 flex-col gap-4">
-            {once}
-            {rules}
-          </div>
+          <div className="mt-6 flex min-w-0 flex-col gap-4">{rules}</div>
         </main>
       );
     }
@@ -236,7 +239,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         <main className={pageMain} lang={lang}>
           <PageTop title={t("nrow.add.title")} sub={t("nrow.add.sub")} action={refresh} />
           <div className="mt-4">
-            <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc."])} own={null} canEdit mock={phonePicker() === "mock"} price={numberPrice} charge={t("nrow.add.charge", { price: numberPrice })} creditsHref={creditsHref} actions={pickerActions} />
+            <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])} own={null} canEdit mock={phonePicker() === "mock"} price={numberPrice} charge={t("nrow.add.charge", { price: numberPrice })} creditsHref={creditsHref} actions={pickerActions} />
           </div>
           <p className="m-0 mt-4">
             <Link href={here} prefetch={false} data-part="back-to-numbers" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
@@ -246,13 +249,18 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         </main>
       );
     }
+    // setup finished: the number and where it stands come first, then the finished steps in one line and "Keep your shop number too" (owner, 23 Dec 2026: the number showed twice)
+    const done = setupDone(own);
+    const rows = myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} />;
     return (
       <main className={pageMain} lang={lang}>
-        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("pick.sub")} action={refresh} />
+        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(done ? subOf(all) : "pick.sub")} action={refresh} />
         {rentLine(rent, rentMin)}
+        {done ? rows : null}
+        {done ? once : null}
         <div className="mt-4">
           <PhonePicker
-            words={wordsFor(lang, ["pick.", "phn.kyc."])}
+            words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])}
             verifyHref={`${here}?verify=1`}
             own={own}
             canEdit={tenant.role === "owner"}
@@ -262,9 +270,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             actions={pickerActions}
           />
         </div>
-        {myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} />}
+        {done ? null : rows}
+        {done ? null : once}
         {wa}
-        {once}
         <div className="mt-4">{rules}</div>
         {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}
         {own && tenant.role === "owner" && numberRelease() !== "off" ? <ReleaseNumber words={wordsFor(lang, ["rel.", "pick.err."])} display={own.display} release={releaseNumberAction.bind(null, tenantId)} /> : null}
@@ -277,12 +285,12 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const simpleMin = await topupMin(simpleRent);
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} action={refresh} />
+      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(subOf(numberRead.mode === "ok" && numberRead.own ? [numberRead.own] : []))} action={refresh} />
       {rentLine(simpleRent, simpleMin)}
       <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short.", "pick.paused"])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} proven={proven} />
+      {once}
       {forwardCard(numberRead.mode === "ok" ? numberRead.own : null)}
       {wa}
-      {once}
       <div className="mt-4">{rules}</div>
     </main>
   );

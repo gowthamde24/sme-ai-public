@@ -1,7 +1,6 @@
 import { CALL_LANGS } from "@/lib/assistant/types";
-import { BATCH_STATUSES, CHANNELS, GOALS, PAUSE_REASONS, RULE_ACTIONS, type RetryStep, type RuleLang, type RuleStep, type RuleTemplate, type Batch, type BatchAnswer, type BatchInput, type BatchItem, type BatchPlan, type BatchProgress, type Handoff, type OutreachReport, type Policy, type Rule, type RuleInput, type SourceRow } from "@/lib/outreach/types";
+import { BATCH_STATUSES, CHANNELS, GOALS, ITEM_STATUSES, PAUSE_REASONS, RULE_ACTIONS, type RetryStep, type RuleLang, type RuleStep, type RuleTemplate, type Batch, type BatchAnswer, type BatchInput, type BatchItem, type BatchPlan, type BatchProgress, type Handoff, type OutreachReport, type Policy, type Rule, type RuleInput, type SourceRow } from "@/lib/outreach/types";
 
-import { parseSpeedRules, speedRulesBody, type SpeedRules } from "@/lib/outreach/speed";
 
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
@@ -62,7 +61,7 @@ export function parsePlan(json: unknown): BatchPlan {
 
 export function parseProgress(json: unknown): BatchProgress {
   const x = rec(json, "progress");
-  return { total: int(x.total, "total"), waiting: int(x.waiting, "waiting"), done: int(x.done, "done"), callsMade: int(x.calls_made, "calls_made"), connected: int(x.connected, "connected"), interested: int(x.interested, "interested"), minutesUsed: minutes(x.minutes_used, "minutes_used"), ...(x.visits_booked !== undefined ? { visitsBooked: optInt(x.visits_booked, "visits_booked") } : {}), ...(x.quotes_paise !== undefined ? { quotesPaise: optInt(x.quotes_paise, "quotes_paise") } : {}) };
+  return { total: int(x.total, "total"), waiting: int(x.waiting, "waiting"), done: int(x.done, "done"), callsMade: int(x.calls_made, "calls_made"), connected: int(x.connected, "connected"), interested: int(x.interested, "interested"), minutesUsed: minutes(x.minutes_used, "minutes_used"), ...(x.visits_booked !== undefined ? { visitsBooked: optInt(x.visits_booked, "visits_booked") } : {}), ...(x.quotes_paise !== undefined ? { quotesPaise: optInt(x.quotes_paise, "quotes_paise") } : {}), ...(x.messages_not_sent !== undefined ? { messagesNotSent: optInt(x.messages_not_sent, "messages_not_sent") } : {}) };
 }
 
 export function parseBatch(json: unknown): Batch {
@@ -102,12 +101,14 @@ export function parseItems(json: unknown): { items: BatchItem[]; nextCursor: str
         contactId: id(r.contact_id, "contact_id"),
         leadId: r.lead_id === null || r.lead_id === undefined ? null : id(r.lead_id, "lead_id"),
         name: str(r.name, "name", 200),
-        status: oneOf(r.status, ["planned", "waiting", "done", "stopped", "skipped"] as const, "status"),
+        status: ITEM_STATUSES.find((s) => s === r.status) ?? "other",
         reason: optStr(r.reason, "reason", 80),
         attempts: int(r.attempts, "attempts", 0, 100),
         nextAction: r.next_action === null || r.next_action === undefined ? null : oneOf(r.next_action, ["call", "whatsapp"] as const, "next_action"),
         nextAt: optIso(r.next_at, "next_at"),
         lastResult: optStr(r.last_result, "last_result", 80),
+        messageStatus: optStr(r.message_status, "message_status", 40),
+        messageReason: optStr(r.message_reason, "message_reason", 40),
       };
     }),
     nextCursor: optStr(x.next_cursor, "next_cursor", 300),
@@ -319,10 +320,3 @@ export const markHandoffActed = async (token: string, tenantId: string, handoffI
 export const getOutreachReport = async (token: string, tenantId: string, from: string, to: string): Promise<OutreachReport> => parseReport(await apiRequest(`${base(tenantId)}/reports?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, token));
 export const getPolicy = async (token: string, tenantId: string): Promise<Policy> => parsePolicy(await apiRequest(`${base(tenantId)}/policy`, token));
 export const putSourceCosts = async (token: string, tenantId: string, costs: readonly { source: string; costPerLeadPaise: number }[]): Promise<void> => void (await put(tenantId, "/source-costs", token, { costs: costs.map((c) => ({ source: c.source, cost_per_lead_paise: c.costPerLeadPaise })) }));
-
-/** Speed to lead as one rule per source (contract lead-sources-v2.md d). The write is sensitive: the API asks the second factor, as for the policy. */
-export const getSpeedRules = async (token: string, tenantId: string): Promise<SpeedRules> => {
-  const rules = parseSpeedRules(await apiRequest(`${base(tenantId)}/speed-to-lead`, token));
-  return rules ?? bad("speed-to-lead");
-};
-export const putSpeedRules = async (token: string, tenantId: string, rules: SpeedRules): Promise<SpeedRules> => parseSpeedRules(await put(tenantId, "/speed-to-lead", token, speedRulesBody(rules))) ?? rules;

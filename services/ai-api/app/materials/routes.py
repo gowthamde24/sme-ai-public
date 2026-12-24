@@ -23,6 +23,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 
+from app import paging
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.catalogue import service as catalogue_service
 from app.catalogue.images import MAX_UPLOAD_BYTES
@@ -133,13 +134,14 @@ def list_items(ctx: AnyMember, runtime: RuntimeDep, in_stock: bool = False, incl
         ctx.principal.token,
         ctx.tenant.id,
         catalogue_service.search_args(
-            fabric=None, colours=None, occasions=None, price_bands=None, in_stock_only=in_stock, include_inactive=include_inactive, limit=limit, after=catalogue_service.decode_cursor(after)
+            fabric=None, colours=None, occasions=None, price_bands=None, in_stock_only=in_stock, include_inactive=include_inactive, limit=paging.ask(limit, 50), after=catalogue_service.decode_cursor(after)
         ),
         kind="material",
     )
+    rows, more = paging.cut(rows, limit, 50)
     covers = [r["photos"][0] for r in rows if r.get("photos")]
     urls = catalogue_service.sign_urls(runtime.catalogue_storage, ctx.principal.token, covers)
-    return MaterialItemListOut(items=[service.item_summary(r, urls) for r in rows], next_cursor=catalogue_service.next_cursor(rows, limit))
+    return MaterialItemListOut(items=[service.item_summary(r, urls) for r in rows], next_cursor=catalogue_service.next_cursor(rows, limit) if more else None)
 
 
 @router.get("/items/{item_id}", response_model=MaterialItemOut)

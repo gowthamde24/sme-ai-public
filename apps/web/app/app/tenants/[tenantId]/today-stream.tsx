@@ -47,6 +47,7 @@ import { todayActionsFor } from "./today-bind";
 import { readDisplayName, readToday } from "./today-data";
 import { readAgentsCached, readIsDemo } from "./today-read";
 import { exampleStrip, quietShop, showExample } from "./example-offer";
+import { readFinderShown } from "../../finder-shown";
 import { startV6 } from "./today-v6";
 import { topupsToday } from "./topups-today";
 
@@ -114,6 +115,7 @@ export function streamedToday(i: StreamIn): ReactElement {
   const topupsAsked = early(manages ? topupsToday({ token: accessToken, tenantId, lang, owner: role === "owner" }) : Promise.resolve(null));
   const offersAsked = early(readOffersWaiting(accessToken, tenantId, role, base)); // the Owner's "offers waiting for your approval" line (OFFER_SCREENS); nothing for anyone else
   const doorAsked = early(doorNote({ token: accessToken, tenantId, role, lang })); // the real-data door's one line: the Owner only, while the workspace takes only made-up test people (one small read; nobody else reads it)
+  const finderShown = early(i.finderState === "on" ? readFinderShown(accessToken, tenantId) : Promise.resolve(false)); // "Find businesses near ..." is an example only where the shop uses the Lead finder
   const v6 = startV6({ token: accessToken, tenantId, userId, role, lang, shop: i.shop, userName: nameAsked, modules: pack?.modules ?? [], setup: i.setupParam, live: i.liveParam, base });
   if (!v6) throw new Error("Today in parts is for the design system v6");
 
@@ -161,7 +163,7 @@ export function streamedToday(i: StreamIn): ReactElement {
 
   // ---- the band (or the day-one checklist) ----
   const bandNode = settle(
-    Promise.all([v6.band, nameAsked, agentsAsked.catch(orNull)]).then(([b, name, agents]): ReactNode => {
+    Promise.all([v6.band, nameAsked, agentsAsked.catch(orNull), finderShown]).then(([b, name, agents, finder]): ReactNode => {
       if (b.dayOne)
         return (
           <>
@@ -191,7 +193,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           chips={chips}
           language={b.language}
           businessLang={b.businessLang}
-          can={pack ? { quotes: hasModule(pack, "quotes"), finder: hasModule(pack, "lead_finder") } : undefined}
+          can={{ quotes: !pack || hasModule(pack, "quotes"), finder }}
           briefing={<Part of={briefNode} fallback={<BriefingPlaceholder lines={(campusMay ? 0 : (fastEarly?.quotesWaiting ?? 1)) > 0 ? 4 : 2} />} />}
         />
         {b.started}

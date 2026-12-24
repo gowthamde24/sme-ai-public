@@ -46,3 +46,5 @@ export interface TemplateActions {
   create?: (input: import("@/lib/templates/new-template").NewTemplate) => Promise<Out<TemplatesOut>>;
   sync: () => Promise<Out<TemplatesOut>>;
 }
+/** What became of one reply: `none` = it was never saved. */
+export type ReplyState = "none" | "queued" | "needs_approval" | "sent" | "blocked" | "failed";

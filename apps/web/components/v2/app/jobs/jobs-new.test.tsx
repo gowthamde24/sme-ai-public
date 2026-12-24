@@ -14,6 +14,8 @@ import { JobsList } from "./JobsList";
 import { NewJob, type NewJobActions } from "./NewJob";
 import { voiceAllowed } from "../voice-input/VoiceMic";
 
+vi.mock("./LazyJobLine", async () => ({ JobLine: (await import("./JobLine")).JobLine }));
+
 afterEach(cleanup);
 beforeEach(() => nav.push.mockClear());
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("jobs.")));

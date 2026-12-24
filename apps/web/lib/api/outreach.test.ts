@@ -1,10 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { batchBody, parseBatch, parseBatchAnswer, parseHandoffs, parsePlan, parsePolicy, parseReport, parseRule, parseRuleRow, ruleBody } from "./outreach";
+import { batchBody, parseBatch, parseBatchAnswer, parseHandoffs, parseItems, parsePlan, parsePolicy, parseReport, parseRule, parseRuleRow, ruleBody } from "./outreach";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const batch = { id: ID, name: "Diwali leads", status: "planned", paused_reason: null, goal: "site_visit", channel: "both", language: "ml", questions: ["Budget?"], message_text: "Hello", window_days: 7, max_calls_per_day: 50, max_total_minutes: null, plan_sha256: "abc123", created_at: "2026-10-27T10:00:00Z", approved_at: null, finished_at: null };
 const plan = { count: 12, ready: 9, skipped: { no_consent: 2, stopped: 1 }, sample: [{ contact_id: ID, name_masked: "R. K.", city: "Guntur" }], window: { from: "2026-10-27", to: "2026-11-03" }, estimated_minutes: 27, estimated_messages: 9, estimated_cost_paise: 11070, caps: { max_calls_per_day: 50, max_total_minutes: null } };
+
+describe("the people of a list", () => {
+  const row = { id: ID, contact_id: ID, lead_id: null, name: "Asha", reason: null, attempts: 0, next_action: "call", next_at: "2026-10-27T10:00:00Z", last_result: null };
+  it("reads every status the database can write; an unknown one is 'other' and the rest of the list stays", () => {
+    const words = ["planned", "waiting", "waiting_for_minutes", "done", "stopped", "skipped"];
+    expect(parseItems({ items: [...words, "a_later_word", null].map((status) => ({ ...row, status })), next_cursor: null }).items.map((i) => i.status)).toEqual([...words, "other", "other"]);
+  });
+});
 
 describe("the batch answers of the API (generated contract outreach.ts)", () => {
   it("reads a batch, its plan and its progress", () => {

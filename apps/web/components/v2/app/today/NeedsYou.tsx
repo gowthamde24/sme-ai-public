@@ -28,6 +28,7 @@ import { NO_FRAME_DATA } from "../contract";
 import { useFrameData } from "../frame-store";
 import { say, type TodayWords } from "./today-words";
 import type { CallCardRequest, NeedsCard, NeedsYouItem, OutboxCardMessage, Role } from "./types";
+import { visitRequestKey } from "./visit-request";
 
 const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-5";
 const badge = "rounded-md px-2.5 py-1 text-sm font-semibold";
@@ -687,7 +688,8 @@ function PromiseCard({ c, ctx }: { c: Extract<NeedsCard, { type: "promise" }>; c
   const done = role !== "viewer" && actions?.priceAskAnswered ? actions.priceAskAnswered : null;
   const [open, setOpen] = React.useState(false);
   const price = c.kind === "price";
-  const title = say(words, price ? "today.ask.price" : "today.ask.promise", { item: c.item });
+  const visit = visitRequestKey(c.item); // a visit request: a fixed line, in the reader's language
+  const title = visit ? say(words, visit) : say(words, price ? "today.ask.price" : "today.ask.promise", { item: c.item });
   const today = todayInIndia(ctx.now);
   const late = c.neededBy !== null && c.neededBy <= today; // due today or already past
   const overdue = c.neededBy !== null && c.neededBy < today; // the day has passed (owner, 17 Nov): "Overdue · 6 Nov" in red
@@ -697,7 +699,7 @@ function PromiseCard({ c, ctx }: { c: Extract<NeedsCard, { type: "promise" }>; c
   const line = [customer, by].filter(Boolean).join(" · ");
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={tone} label={say(words, ctx.design ? (price ? "today.badge.price.row" : "today.badge.promise.row") : "today.ask.badge.row")} title={ctx.design ? c.item : title} reason={line} late={lateText} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={tone} label={say(words, ctx.design ? (price ? "today.badge.price.row" : "today.badge.promise.row") : "today.ask.badge.row")} title={ctx.design && !visit ? c.item : title} reason={line} late={lateText} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {c.chatHref ? (
           <Link prefetch={false} href={c.chatHref} className={rowPrimary}>
             {say(words, "today.ask.chat.row")}

@@ -530,7 +530,8 @@ describe("the Calls page", () => {
     expect(document.querySelector('[data-part="calls-table"]')).toBeNull();
     cleanup();
     render(<CallsV6 {...props({ calls: [], testHref: null })} />);
-    expect(screen.getByRole("link", { name: "Make a test call" })).toHaveAttribute("href", `${BASE}/my-assistant`); // Sales and Admin: practise from My assistant
+    expect(screen.getByRole("link", { name: "Talk to your assistant" })).toHaveAttribute("href", `${BASE}/my-assistant`); // no test-call buttons (launch), or not the Owner: talk to it in the browser
+    expect(document.body.textContent).not.toMatch(/test call/i);
   });
   it("a list that could not be read says so; the page still has its header", () => {
     render(<CallsV6 {...props({ calls: null })} />);
@@ -589,11 +590,11 @@ describe("the Calls tabs (IA step 2)", () => {
     words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
     help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,
   });
-  it("six real links with the counts from the API, the open one marked", () => {
+  it("five real links with the counts from the API, the open one marked; no 'Other' tab (owner's walkthrough, 23 Dec)", () => {
     render(<CallsV6 {...props({ query: parseCallsQuery({ bucket: "missed" }) })} />);
     const nav = screen.getByRole("navigation", { name: "Kinds of calls" });
     const tabs = within(nav).getAllByRole("link");
-    expect(tabs.map((a) => a.textContent)).toEqual(["All8", "Incoming2", "Outgoing6", "Missed1", "Test1", "Other2"]);
+    expect(tabs.map((a) => a.textContent)).toEqual(["All8", "Incoming2", "Outgoing6", "Missed1", "Test1"]);
     expect(within(nav).getByRole("link", { name: /Missed/ })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: /Missed/ })).toHaveAttribute("href", `${BASE}/calls?bucket=missed`);
     expect(within(nav).getByRole("link", { name: /^All/ })).toHaveAttribute("href", `${BASE}/calls`);

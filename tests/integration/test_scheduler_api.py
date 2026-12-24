@@ -449,15 +449,15 @@ def test_a_visit_at_half_past_midnight_is_reminded_the_evening_before_and_never_
         )
 
 
-def test_a_confirmation_just_sent_is_not_followed_by_a_reminder_and_an_unchecked_language_waits_for_a_person(
+def test_a_confirmation_just_sent_is_not_followed_by_a_reminder_and_an_unapproved_language_waits_for_a_person(
     shop: Shop,
 ) -> None:
     pin(0, "12:00")
-    hindi, told = shop.lead(), shop.lead()
-    v_hi = shop.visit(hindi, 1, "12:00")
+    tamil, told = shop.lead(), shop.lead()
+    v_ta = shop.visit(tamil, 1, "12:00")
     v_told = shop.visit(told, 1, "12:30")
     r = shop.call(
-        "sales", "POST", f"/visits/{v_hi}/messages", {"kind": "confirmation", "language": "hi"}
+        "sales", "POST", f"/visits/{v_ta}/messages", {"kind": "confirmation", "language": "ta"}
     )
     assert r.status_code == 200 and r.json()["message"]["status"] == "needs_approval"
     worker, adapter = shop.sched.worker()
@@ -468,10 +468,10 @@ def test_a_confirmation_just_sent_is_not_followed_by_a_reminder_and_an_unchecked
     assert [m[0] for m in shop.visit_messages(told)] == [r.json()["message"]["id"]], (
         "told a moment ago: nothing on top of it"
     )
-    reminders = shop.visit_messages(hindi)
-    assert len(reminders) == 2 and reminders[1][2:] == ("uncertain", "hi"), reminders
+    reminders = shop.visit_messages(tamil)
+    assert len(reminders) == 2 and reminders[1][2:] == ("uncertain", "ta"), reminders
     assert reminders[1][1] == "needs_approval" and reminders[1][0] not in sent_ids(adapter), (
-        "unchecked words are never sent automatically"
+        "words nobody approved are never sent automatically"
     )
 
 

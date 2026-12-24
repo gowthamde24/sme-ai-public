@@ -4,6 +4,7 @@
                                   2. THE GATE (app/telephony/gate.py check_outbound): the mode, the sandbox list (only numbers the owner owns while the deployment is a sandbox), hours 10:00 to 21:00 IST,
                                      DND, consent, "the AI says it is an AI", the open lines. A refusal is stored on a `refused` call row with its closed word, and nothing is dialled.
                                   3. the call row is begun (queued), Plivo is asked to dial (answer_url = our outbound-answer with the row's id, hangup_url = our hangup with the same), the row is marked ringing.
+  Between 2 and 3 the call takes a START TIME (app/telephony/call_start_gap.py: 1.2 seconds between two of our calls); a call that had to wait for it goes through 2 again.
   When the callee picks up, Plivo asks the answer URL (signed); the media socket then runs the same pipeline as an inbound call (inbound_routes.run_admitted with `outbound=`).
   A call nobody answers never opens a socket: Plivo's hangup callback ends the row (busy / no answer / failed / cancelled) through `finish_unanswered`.
 
@@ -20,9 +21,10 @@ import os
 import time
 import uuid
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import Any, NoReturn, Protocol
 
 from app.connectors.phone import normalise
 from app.opening.source_phrase import ANY_ENQUIRY, WRITTEN_ENQUIRY, asked_of, visit_tag
@@ -31,11 +33,19 @@ from app.suppression.exit_check import ExitCheck
 from app.talk_training import introduce as introduce_mod
 from app.telephony import gate, persona
 from app.telephony import tone as tone_mod
+from app.telephony.call_start_gap import CallStartGap, StartSlot
 from app.telephony.line_limits import WorkspaceLines
 from app.telephony.plivo_api import PlivoError
+from app.tenancy.repository import RepositoryError
 
 log = logging.getLogger("app.telephony.plivo_outbound")
 PROVIDER = "plivo"
+START_TRIES = 3   # how many start times one call may take when asking the rules again was too slow for the one before
+SIGN_IN_QUICK_S = 0.5   # a login check slower than this ages what the rules said: they are asked again
+LOGIN_TELL_AFTER = 5   # that many calls in a row stopped by a phone company we cannot reach: from then on it is an ERROR line (the alert), not a passing hiccup
+SECOND_WAIT_S = 120.0   # after a call's row is written no new start time is begun later than this: the clean-up lets go of a row that was not dialled after 15 minutes (migration 20261231998785), and must never meet one that still may be
+AFTER_DIAL_PAUSES_S = (0.0, 0.5, 2.0)   # writing what came of a dial (the phone company's id, or that it broke): without it the row looks like one that was never dialled
+ROW_WRITE_S = 0.3   # what must be left of a start time for writing the call's row before the dial
 ALL_DAYS = (1, 2, 3, 4, 5, 6, 7)
 TEST_PURPOSE = "visit_reminder"   # a transactional purpose: the test call is not a sales call
 TEST_GOAL = ("This is a TEST call placed by the owner of the business to check the phone line and the voice. Greet them, ask whether the voice is clear, answer briefly if they say something, and say one short closing thank-you "
@@ -194,11 +204,23 @@ class OutboundRefused(Exception):
         self.free_minutes = free_minutes
 
 
+class StartNotFree(OutboundRefused):
+    """No start time was free for this call (app/telephony/call_start_gap.py): it is not dialled, and no row holds its person, because nothing was decided about the person or the workspace. A list or a rule tries it again."""
+
+    def __init__(self) -> None:
+        super().__init__("start_not_free")
+
+
+class FactsUnread(StartNotFree):
+    """Something the rules need could not be read (the database was slow or down). Never call now, and never say anything about the person either: a list or a rule tries them again."""
+
+
 class OutboundRepo(Protocol):
     def line_for_tenant(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None: ...
     def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True, **link: Any) -> uuid.UUID: ...
     def ringing(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, provider_call_id: str) -> None: ...
     def finish_unanswered(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, state: str, end_reason: str) -> None: ...
+    def not_dialled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, reason: str | None) -> None: ...
     def state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any] | None: ...
     def proof(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any] | None: ...
     def set_proof(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> None: ...
@@ -247,6 +269,10 @@ class PostgrestOutboundRepo:
     def finish_unanswered(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, state: str, end_reason: str) -> None:
         self._rpc.call(token, "phone_call_finish", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_state": state, "p_end_reason": end_reason})
 
+    def not_dialled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, reason: str | None) -> None:
+        """The row of a call that was never dialled: refused with the reason, or (None) let go, so that its person simply waits again (migration 20261231998775)."""
+        self._rpc.call(token, "phone_call_not_dialled", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_reason": reason})
+
     def state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any] | None:
         out = self._rpc.call(token, "phone_call_state", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id)})
         return out if isinstance(out, dict) else None
@@ -288,6 +314,36 @@ class PlacedCall:
     source_tag: str | None = None   # where the enquiry behind this call was sent (a speed-to-lead call only), for the opening
 
 
+@dataclass(frozen=True)
+class _Checked:
+    """What the rules said about one call at one moment (`reason` None: it may be placed), and what the call's row needs."""
+
+    line: dict[str, Any] | None
+    reason: str | None
+    disclosed: bool
+    source_tag: str | None
+    facts: dict[str, Any] | None = None
+    on_calls: int = 0   # the workspace's live calls
+    unread: bool = False   # an answer the rules need could not be read: `reason` is then not to be believed about the person
+
+
+@dataclass(frozen=True)
+class _Written:
+    """This call's own row, when the rules are asked again after it was written: the row is in the counts by now and must not count against itself."""
+
+    call_id: uuid.UUID
+    before: _Checked
+    has_contact: bool
+
+    def others(self, now: Any, before: Any) -> int:
+        return max(int(before or 0), int(now or 0) - 1)
+
+    def facts(self, now: dict[str, Any]) -> dict[str, Any]:
+        was = self.before.facts or {}
+        keys = ("calls_today", "weekly_calls", "active_to_number") if self.has_contact else ("calls_today",)   # (the last two count the calls of the contact on the row)
+        return {**now, **{k: self.others(now.get(k), was.get(k)) for k in keys}}
+
+
 def answer_query(call_id: uuid.UUID, tenant_id: uuid.UUID, language: str, purpose: str, kind: str) -> str:
     """The closed words and ids that tell the answer URL what this call is. No number, no name: Plivo signs the whole address, so it cannot be changed on the way."""
     return f"call={call_id}&tenant={tenant_id}&lang={language}&p={purpose}&k={kind}"
@@ -296,7 +352,11 @@ def answer_query(call_id: uuid.UUID, tenant_id: uuid.UUID, language: str, purpos
 class PlivoOutbound:
     def __init__(self, *, api: PlivoCaller, repo: OutboundRepo, gate_settings: gate.Settings, public_base: str, active_calls: Callable[[], int] = lambda: 0,
                  clock: Callable[[], datetime] = lambda: datetime.now(UTC), max_call_s: int = 180, api_for: Callable[[dict[str, Any]], PlivoCaller | None] | None = None, id_key: bytes = b"",
-                 provider: str = PROVIDER, lines: WorkspaceLines | None = None, active_for_tenant: Callable[[uuid.UUID], int] | None = None, do_not_contact: ExitCheck | None = None) -> None:
+                 provider: str = PROVIDER, lines: WorkspaceLines | None = None, active_for_tenant: Callable[[uuid.UUID], int] | None = None, do_not_contact: ExitCheck | None = None,
+                 start_gap: CallStartGap | None = None, sign_in: Callable[[], object] | None = None) -> None:
+        self._sign_in = sign_in   # any small question to the phone company that needs a valid login (it logs in when there is none or it has run out): asked BEFORE a start time is taken, so a slow login is never between it and the dial
+        self._no_login = 0   # calls in a row that the login stopped
+        self._start_gap = start_gap   # 1.2 seconds between two call starts of the account (the phone company takes one a second); None only in tests: app/telephony/wiring.py always gives it
         self._do_not_contact = do_not_contact   # asked before EVERY call (the number's own keys, not the contact): None = we cannot ask, so nothing is dialled
         self._lines, self._active_for = lines, active_for_tenant   # EXTRA_LINES: a call is placed only while the workspace has a free line of its own (both given, or neither)
         self.provider = provider   # "plivo" or "voicelink": the word on the calls' rows and the kind of line this placer needs (the REST client behind `api` is the only other difference)
@@ -364,7 +424,9 @@ class PlivoOutbound:
                 return number
         return None
 
-    def place(self, token: str, tenant_id: uuid.UUID, to_number: str, *, lead_id: uuid.UUID | None = None, approval_kind: gate.Approval | None = None, approval_ref: uuid.UUID | None = None, language: str = "en", purpose: str = TEST_PURPOSE, kind: str = "test", business: str = "the business", goal: str | None = None, tone: str | None = None, owner_test: bool = False, introduce: tuple[str, str | None] | None = None, person_name: str | None = None, person_gender: str | None = None, questions: tuple[dict[str, str], ...] = (), say_ai: bool = True, job: str | None = None, employee_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None, outreach_item_id: uuid.UUID | None = None, visit: dict[str, Any] | None = None) -> PlacedCall:
+    def place(self, token: str, tenant_id: uuid.UUID, to_number: str, *, lead_id: uuid.UUID | None = None, approval_kind: gate.Approval | None = None, approval_ref: uuid.UUID | None = None, language: str = "en", purpose: str = TEST_PURPOSE, kind: str = "test", business: str = "the business", goal: str | None = None, tone: str | None = None, owner_test: bool = False, introduce: tuple[str, str | None] | None = None, person_name: str | None = None, person_gender: str | None = None, questions: tuple[dict[str, str], ...] = (), say_ai: bool = True, job: str | None = None, employee_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None, outreach_item_id: uuid.UUID | None = None, visit: dict[str, Any] | None = None,
+              still_ok: Callable[[], None] | None = None) -> PlacedCall:
+        """`still_ok`: a rule of the caller's own that must still hold after waiting for a start time (it raises when it does not)."""
         language = language if language in LANGUAGES else "en"
         if goal and kind == "test":
             kind = "goal"   # the owner typed what the call is for: not the plain line-check
@@ -381,9 +443,174 @@ class PlivoOutbound:
             link["task_id"] = approval_ref
         if self._gate.mode == "live" and approval_kind != "owner_test":
             link["sandbox"] = False
-        line = self._repo.line_for_tenant(token, tenant_id)
         # casual is selectable ONLY on the Owner's own test call (`owner_test`, set by the Owner-only route); a Lead Desk task call to a customer is respectful or friendly, whatever is asked
         use_tone = (tone if tone in tone_mod.TONES else tone_mod.DEFAULT_TONE) if owner_test else tone_mod.for_task_call(tone)
+        # every rule is asked at the moment the call is placed: when the call had to wait for its start time, all of them are asked again (a stop, the end of the calling hours, a limit reached or the last credits spent in
+        # the meantime end it here). Nothing is held while waiting, and normally no row of this call exists yet, so a process that dies while waiting leaves nothing behind.
+        by_worker = approval_kind in ("task", "standing_rule", "plan")   # a list, a rule, a batch: an answer that could not be read lets the person wait; it never closes them with a word about them
+
+        def ask(written: _Written | None = None) -> _Checked:
+            try:
+                now = check(written)
+            except RepositoryError as exc:
+                if not by_worker:
+                    raise
+                log.warning("%s_outbound not placed: the rules could not be read (%s)", self.provider, exc.__class__.__name__)
+                raise FactsUnread from None
+            if now.unread and by_worker:
+                log.warning("%s_outbound not placed: an answer the rules need could not be read", self.provider)
+                raise FactsUnread
+            return now
+
+        def check(written: _Written | None) -> _Checked:
+            return self._check(token, tenant_id, number, lead_id=lead_id, approval_kind=approval_kind, approval_ref=approval_ref, language=language, purpose=purpose, kind=kind, business=business, use_tone=use_tone, owner_test=owner_test,
+                               introduce=introduce, say_ai=say_ai, job=job, visit=visit, written=written)
+
+        checked, slot = ask(), None
+        if checked.reason is None and self._start_gap is not None:
+            checked, slot = self._start(ask, still_ok, ROW_WRITE_S, checked if self._signed_in() else None)
+        if checked.reason is not None:
+            try:
+                self._refuse(token, tenant_id, purpose, language, checked, link)
+            except RepositoryError as exc:
+                self._not_written(exc, by_worker)
+        line, source_tag = checked.line, checked.source_tag
+        assert number is not None and line is not None  # noqa: S101 - _decide refused otherwise
+        try:
+            call_id = self._repo.begin(token, tenant_id, purpose, language, ai_disclosed=checked.disclosed, **link)   # (when only the answer was lost the row exists: it keeps its person taken until the clean-up lets it go)
+        except RepositoryError as exc:
+            self._not_written(exc, by_worker)
+        if self._gate.mode == "live":
+            try:
+                self._repo.set_proof(token, tenant_id, call_id)   # the row keeps which request this call answers (the database finds it again)
+            except RepositoryError as exc:
+                self._not_dialled(token, tenant_id, call_id, None)
+                self._not_written(exc, by_worker)
+        if goal:
+            PENDING.put(call_id, goal, use_tone, owner_test=owner_test, introduce=introduce, questions=questions)
+            PENDING.keep_person(call_id, person_name, person_gender)
+        PENDING.keep_job(call_id, job)   # (also a call with no typed goal: a standing rule's call)
+        PENDING.keep_source(call_id, source_tag)
+        PENDING.keep_employee(call_id, employee_id)
+        query = answer_query(call_id, tenant_id, language, purpose, kind)
+        api = (self._api_for(line) if self._api_for is not None else None) or self._api
+        if slot is not None and not slot.in_time():   # writing the row was so slow that the start time is gone: dialling now could cost another call its start
+            self._start_again(token, tenant_id, call_id, lambda: ask(_Written(call_id, checked, contact_id is not None)), still_ok)
+        try:
+            sid = api.place_call(from_number=str(line["number"]), to_number=number, answer_url=f"{self._base}/v1/telephony/{self.provider}/outbound-answer?{query}",
+                                       hangup_url=f"{self._base}/v1/telephony/{self.provider}/hangup?{query}", time_limit=self._max_call_s)
+        except PlivoError as exc:
+            log.warning("%s_outbound place_failed reason=%s", self.provider, exc.reason)
+            PENDING.drop(call_id)
+            with suppress(RepositoryError):   # logged; the dial's own error is the one to tell
+                self._after_dial(token, tenant_id, call_id, lambda: self._repo.finish_unanswered(token, tenant_id, call_id, "failed", "error"))
+            raise
+        if self._after_dial(token, tenant_id, call_id, lambda: self._repo.ringing(token, tenant_id, call_id, sid)) == "cancelled":
+            self._cancelled_too_late(api, call_id, sid)
+        log.info("plivo_outbound placed call_fp=%s", str(call_id)[:8])
+        return PlacedCall(call_id, sid, source_tag=source_tag)
+
+    def _signed_in(self) -> bool:
+        """Makes sure the phone company's login is valid. True when it took no time worth mentioning, so what the rules said just before is still of this moment. A login that is refused, or a phone company that cannot be reached
+        or says "too many requests", ends the call here (StartNotFree): nothing is written, nobody is called and the person of a list waits. A refused login is an ERROR line every time (the alert on error lines tells us)."""
+        if self._sign_in is None:
+            return True
+        began = time.monotonic()
+        try:
+            self._sign_in()
+        except PlivoError as exc:
+            if exc.reason in ("auth", "unreachable"):
+                self._no_login += 1
+                log.log(logging.ERROR if exc.reason == "auth" or self._no_login >= LOGIN_TELL_AFTER else logging.WARNING, "%s_outbound not placed: no valid login at the phone company (%s), %d in a row", self.provider, exc.reason, self._no_login)
+                raise StartNotFree from None
+            log.info("%s_outbound the login was answered with %s", self.provider, exc.reason)   # it answered, and not with "log in again": the login is good
+        self._no_login = 0
+        return time.monotonic() - began < SIGN_IN_QUICK_S
+
+    def _start(self, ask: Callable[[], _Checked], still_ok: Callable[[], None] | None, spare_s: float, checked: _Checked | None, *, until: float | None = None) -> tuple[_Checked, StartSlot]:
+        """One start time for this call and what the rules say at it. `checked`: what they said a moment ago, good enough when nothing has to be waited for. Raises StartNotFree."""
+        assert self._start_gap is not None  # noqa: S101
+        for _ in range(START_TRIES):
+            if until is not None and time.monotonic() > until:
+                break
+            slot = self._start_gap.reserve()   # for this call only, just before it is placed
+            if slot is None:
+                raise StartNotFree
+            if checked is not None and not slot.must_wait and slot.in_time(spare_s):
+                return checked, slot
+            slot.wait()
+            if still_ok is not None:
+                still_ok()
+            checked = ask()
+            if checked.reason is not None or slot.in_time(spare_s):
+                return checked, slot
+        log.error("%s_outbound not placed: the rules took too long to read %s times", self.provider, START_TRIES)
+        raise StartNotFree
+
+    def _start_again(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, ask: Callable[[], _Checked], still_ok: Callable[[], None] | None) -> None:
+        """The call's row is written and its start time has passed: a new start time and every rule again, for the SAME row. Returns when it may be dialled now; otherwise the row is closed as never dialled and this raises."""
+        reason: str | None = None
+        try:
+            again, _ = self._start(ask, still_ok, 0.0, None, until=time.monotonic() + SECOND_WAIT_S)
+            if again.reason is None:
+                return
+            reason = again.reason
+            raise OutboundRefused(reason)
+        except Exception as exc:
+            PENDING.drop(call_id)
+            self._not_dialled(token, tenant_id, call_id, reason)
+            if isinstance(exc, RepositoryError):   # the rules could not be read: nobody was called, and that is not the person's fault
+                raise StartNotFree from None
+            raise
+
+    def _not_written(self, exc: RepositoryError, by_worker: bool) -> NoReturn:
+        """The call's row (or its proof, or its refusal) could not be written: nobody was called. For a list or a rule that is our own fault and no try of the person's; anybody else gets the error itself."""
+        if not by_worker:
+            raise exc
+        log.warning("%s_outbound not placed: the call could not be written (%s)", self.provider, exc.__class__.__name__)
+        raise FactsUnread from None
+
+    def _after_dial(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, write: Callable[[], None]) -> str | None:
+        """Writes what came of a dial, with three tries: a row that says nothing is let go after 15 minutes as never dialled, and its person could be called a second time.
+        A write that did not go through because the row already says more (its answer was lost, or the phone company told us first that it rings, was answered or ended) is done: then that state is the answer."""
+        for pause in AFTER_DIAL_PAUSES_S:
+            time.sleep(pause)
+            try:
+                write()
+                return None
+            except RepositoryError as exc:
+                last = exc
+            with suppress(RepositoryError):   # (a state that cannot be read either: the next try)
+                row = self._repo.state(token, tenant_id, call_id)
+                if row is not None and row.get("state") not in (None, "queued", "refused"):   # refused = let go as never dialled: that is not what happened
+                    return str(row["state"])
+        log.error("%s_outbound what came of a dialled call could not be written (%s)", self.provider, last.__class__.__name__)
+        raise last
+
+    def _cancelled_too_late(self, api: PlivoCaller, call_id: uuid.UUID, sid: str) -> None:
+        """The Owner cancelled between the last look at the row and the phone company's yes: ask it to stop the call. VoiceLink has no way to do that and answers False."""
+        stopped = False
+        with suppress(PlivoError):
+            stopped = api.cancel_request(sid) or api.hang_up(sid)
+        log.warning("%s_outbound cancelled while it was dialled call_fp=%s: %s", self.provider, str(call_id)[:8], "stopped at the phone company" if stopped else "the phone may still ring")
+
+    def _not_dialled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, reason: str | None) -> None:
+        for last in (False, True):
+            try:
+                self._repo.not_dialled(token, tenant_id, call_id, reason)
+                return
+            except Exception as exc:  # noqa: BLE001 - only the class is logged: the row stays open, and an open row is never dialled again
+                log.error("%s_outbound a call that was not dialled could not be closed%s (%s)", self.provider, " twice" if last else "", exc.__class__.__name__)
+
+    def _check(self, token: str, tenant_id: uuid.UUID, number: str | None, *, lead_id: uuid.UUID | None, approval_kind: gate.Approval | None, approval_ref: uuid.UUID | None, language: str, purpose: str, kind: str, business: str, use_tone: str,
+               owner_test: bool, introduce: tuple[str, str | None] | None, say_ai: bool, job: str | None, visit: dict[str, Any] | None,
+               written: _Written | None = None) -> _Checked:
+        """Every rule of a call, read now. It writes nothing. `written`: the call's own row exists already."""
+        if written is not None:
+            own = self._repo.state(token, tenant_id, written.call_id)
+            if own is None or own.get("state") != "queued":   # the Owner ended it while it waited
+                return _Checked(written.before.line, "not_approved", written.before.disclosed, written.before.source_tag)
+        line = self._repo.line_for_tenant(token, tenant_id)
         # the facts of THIS call, from the database, the same for the sandbox and the live path (planner, 19 Nov 2026): consent, STOP, archive, the person's own request, the counts, the hours. The owner's own phone in a
         # sandbox is exempt (a call to oneself); a call with no lead has no facts, so nobody is contacted on a guess; an answer we could not read is a refusal.
         sandbox_own = self._gate.mode == "sandbox" and number is not None and number in self._gate.sandbox_numbers
@@ -397,28 +624,33 @@ class PlivoOutbound:
                 facts_unread = True
         if visit is not None and approval_kind == "task" and facts is not None:   # only a call of the visit upload's own list carries it (public.call_visit)
             facts = {**facts, "visit_age_days": visit.get("age_days")}
+        if written is not None and facts is not None:
+            facts = written.facts(facts)
         proof = None   # a LIVE call-back needs a request the person made (owner, 18 Nov 2026): found by the database from the lead's contact; the sandbox does not ask
         if self._gate.mode == "live":
             # a purchase alone never allows an automatic call (owner, 30 Nov 2026), also from a database that still names it
             proof = bool(facts is not None and facts.get("proof") is True and facts.get("proof_source") != "purchase")
+        unread = facts_unread
         prospect = False   # a Lead Finder prospect is never called (every mode); an answer we could not get counts as yes
         if number is not None and line is not None and self._gate.mode != "off":
             try:
                 prospect = self._repo.prospect(token, tenant_id, number)
             except Exception as exc:  # noqa: BLE001 - fail closed, never into the caller
                 log.warning("plivo_outbound prospect check not read: %s", exc.__class__.__name__)
-                prospect = True
+                prospect = unread = True
         approved = False   # the Owner's approval of THIS call (their own press, an approved task, a rule that is on, an approved batch, for THIS person's number): found by the database, never assumed; no kind given = not approved
         if approval_kind is not None and number is not None and line is not None and self._gate.mode != "off":
             try:
                 approved = self._repo.approved(token, tenant_id, approval_kind, approval_ref, number)
             except Exception as exc:  # noqa: BLE001 - an answer we could not get is a refusal (a refused row with its closed word), never an escape into the caller
                 log.warning("plivo_outbound approval not read: %s", exc.__class__.__name__)
+                unread = True
         workspace: tuple[int, int] | None = None   # (the workspace's lines, its calls live now): the plain reason a call is refused when every line is on a call
         if self._lines is not None and self._active_for is not None and line is not None and self._gate.mode != "off":
             total = self._lines.total(tenant_id)
             if total is not None:
-                workspace = (total, self._active_for(tenant_id))
+                on_calls = self._active_for(tenant_id)
+                workspace = (total, on_calls if written is None else written.others(on_calls, written.before.on_calls))
         # the call's row says truthfully whether its opening mentions the AI (a call placed with the mention off is marked)
         intro = introduce_mod.Introduce(introduce[0], introduce[1]) if owner_test and introduce else None   # (the opening that is really spoken: inbound_routes.call_opening reads the same choice, for the Owner's own test call only)
         # speed to lead only: "the enquiry you sent on our website" is true of a call-back to a lead, not of a reminder or a re-engagement; the source is the one of the person's own request (`proof_source` of the call facts: the form, lead ad or portal they used), the same the gate found
@@ -435,34 +667,15 @@ class PlivoOutbound:
             listed = self._do_not_contact(token, tenant_id, number) if self._do_not_contact is not None else "unknown"
         reason = "suppressed" if listed == "listed" else self._decide(number, purpose, language, kind, business, have_line=line is not None, workspace=workspace, tone=use_tone, billing_ok=not (line or {}).get("billing_blocked"), proof=proof, prospect=prospect, approval=approval_kind if approved else None, facts=facts, facts_unread=facts_unread, say_ai=say_ai)
         if reason is None and listed != "clear":
+            unread = True
             reason = "dnd_unknown"   # we could not ask the list: no call (the closed word for "could not check do-not-disturb")
-        if reason is not None:
-            self._repo.begin(token, tenant_id, purpose, language, refuse_reason=reason, ai_disclosed=disclosed, **link)   # the refusal is recorded, with its closed word (and the item it was for)
-            free = (line or {}).get("free_minutes")
-            raise OutboundRefused(reason, free if reason == "billing_blocked" and isinstance(free, dict) else None, wallet_low=reason == "billing_blocked" and bool((line or {}).get("wallet_low")), kyc_pending=reason == "billing_blocked" and bool((line or {}).get("kyc_blocked")))
-        assert number is not None and line is not None  # noqa: S101 - _decide refused otherwise
-        call_id = self._repo.begin(token, tenant_id, purpose, language, ai_disclosed=disclosed, **link)
-        if self._gate.mode == "live":
-            self._repo.set_proof(token, tenant_id, call_id)   # the row keeps which request this call answers (the database finds it again)
-        if goal:
-            PENDING.put(call_id, goal, use_tone, owner_test=owner_test, introduce=introduce, questions=questions)
-            PENDING.keep_person(call_id, person_name, person_gender)
-        PENDING.keep_job(call_id, job)   # (also a call with no typed goal: a standing rule's call)
-        PENDING.keep_source(call_id, source_tag)
-        PENDING.keep_employee(call_id, employee_id)
-        query = answer_query(call_id, tenant_id, language, purpose, kind)
-        try:
-            api = (self._api_for(line) if self._api_for is not None else None) or self._api
-            sid = api.place_call(from_number=str(line["number"]), to_number=number, answer_url=f"{self._base}/v1/telephony/{self.provider}/outbound-answer?{query}",
-                                       hangup_url=f"{self._base}/v1/telephony/{self.provider}/hangup?{query}", time_limit=self._max_call_s)
-        except PlivoError as exc:
-            log.warning("%s_outbound place_failed reason=%s", self.provider, exc.reason)
-            PENDING.drop(call_id)
-            self._repo.finish_unanswered(token, tenant_id, call_id, "failed", "error")
-            raise
-        self._repo.ringing(token, tenant_id, call_id, sid)
-        log.info("plivo_outbound placed call_fp=%s", str(call_id)[:8])
-        return PlacedCall(call_id, sid, source_tag=source_tag)
+        return _Checked(line, reason, disclosed, source_tag, facts, workspace[1] if workspace else 0, unread=unread and listed != "listed" and reason != "bad_number")   # (a listed number and a number that is none are known without the rest)
+
+    def _refuse(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, checked: _Checked, link: dict[str, Any]) -> NoReturn:
+        reason, line = str(checked.reason), checked.line
+        self._repo.begin(token, tenant_id, purpose, language, refuse_reason=reason, ai_disclosed=checked.disclosed, **link)   # the refusal is recorded, with its closed word (and the item it was for)
+        free = (line or {}).get("free_minutes")
+        raise OutboundRefused(reason, free if reason == "billing_blocked" and isinstance(free, dict) else None, wallet_low=reason == "billing_blocked" and bool((line or {}).get("wallet_low")), kyc_pending=reason == "billing_blocked" and bool((line or {}).get("kyc_blocked")))
 
     def cancel(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> str:
         """End a call WE placed that is still ringing (or queued): ask Plivo to cancel it (by the request uuid, else as a call), then close the row as `cancelled`. Returns `cancelled`, or `not_ringing` when the row is not

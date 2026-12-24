@@ -11,15 +11,12 @@ Sections
 {label="Try it before you go live"}
 ## Try it before you go live
 - Press Talk now and speak as a customer would.
-- Or press Call my phone to get a test call on a phone from the test list.
 - If an answer is wrong, press Teach this and write what it should have said. It goes into Knowledge and you can undo it.
 Nothing is sent to customers from Practice.
 {label="Practice"}
 ## Practice
 Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
-[button type=button disabled: Call my phone]
-Test calls are not switched on here.
 {label="Your assistant's answers"}
 ### Your assistant's answers
 Press Talk now, or type what a customer would ask.

@@ -9,7 +9,7 @@ from typing import Any
 
 from app.telephony import fact_pack
 
-KINDS = frozenset({"hours", "catalogue", "item", "faq"})
+KINDS = frozenset({"hours", "catalogue", "item", "sold", "faq"})
 MAX_LINES = 40
 
 
@@ -17,5 +17,5 @@ def facts_from(raw: Any) -> list[dict[str, str]]:
     """The fact lines of the pack that name things (no price), at most 40, each as the reply's fact shape {kind, text}."""
     if not isinstance(raw, dict):
         return []
-    pack = fact_pack.build(raw)
+    pack = fact_pack.build({**raw, "notes": ""})   # the reply reads no notes from here: rules in them must not take room from the facts it does read
     return [{"kind": f["kind"], "text": f["text"]} for f in pack.facts if f["kind"] in KINDS][:MAX_LINES]

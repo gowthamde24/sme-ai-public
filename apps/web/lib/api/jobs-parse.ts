@@ -52,7 +52,7 @@ export function parseJob(json: unknown): Job {
   const r = rec(x.result, "result");
   const fix = x.fix === null || x.fix === undefined ? null : rec(x.fix, "fix");
   const gate = x.plan_gate === null || x.plan_gate === undefined ? null : rec(x.plan_gate, "plan_gate");
-  return {
+  const job: Job = {
     id: uuid(x.id, "id"),
     kind: oneOf(x.kind, JOB_KINDS, "kind"),
     customName: x.custom_name === null || x.custom_name === undefined ? null : str(x.custom_name, "custom_name", 40),
@@ -67,6 +67,32 @@ export function parseJob(json: unknown): Job {
     ...optUuid("employeeId", x.employee_id),
     ...optUuid("assignId", x.assign_id),
   };
+  return job.enabled ? job : truth(job, x);
+}
+/** The codes that say of "Call new enquiries" that it is paused as soon as ONE of its rules is. */
+const PARTLY = ["paused_by_owner", "paused_by_support", "cap_reached", "paused_by_plan"];
+/**
+ * What a job that reads as off really is (docs/contracts/jobs-detail.md, "Two fields every Job carries"), LENIENT: null, an odd value or an older API without the fields = not known, never an error.
+ * `rules` of "Call new enquiries": some may still run (`someOn`); not known = said so, never "You paused it". `business_name_missing` of "Answer calls": it cannot go live, so the web's own gate `no_name`; not known = plain "Paused".
+ */
+function truth(job: Job, x: Record<string, unknown>): Job {
+  const code = job.result.code;
+  if (job.kind === "speed_to_lead" && PARTLY.includes(code)) {
+    const r = (typeof x.rules === "object" && x.rules !== null ? x.rules : {}) as Record<string, unknown>;
+    const n = (k: string): number | null => {
+      const v = r[k];
+      return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+    };
+    const running = n("running");
+    if (running === 0) return job;
+    const [calls, writes] = [n("running_call"), n("running_message")];
+    return { ...job, someOn: running === null ? "unread" : calls ? "call" : calls === 0 && writes ? "message" : "unread" };
+  }
+  if (job.kind === "answer_calls" && job.planGate === null && (code === "paused_by_owner" || code === "line_not_switched_on")) {
+    if (x.business_name_missing === true) return { ...job, planGate: "no_name" };
+    if (x.business_name_missing !== false && code === "paused_by_owner") return { ...job, result: { code: "", params: {} } };
+  }
+  return job;
 }
 /** An extra of a row, LENIENT like `parseSpeaks`: null stays null, a uuid is kept, anything else (or nothing) is left out = "not known". */
 function optUuid<K extends string>(key: K, v: unknown): { [P in K]?: string | null } {
@@ -87,11 +113,18 @@ function rows<T>(items: readonly unknown[], one: (row: unknown) => T, what: stri
 }
 export const parseJobs = (json: unknown): Job[] => rows(list(Array.isArray(json) ? json : rec(json, "jobs").items, "jobs", 100), parseJob, "jobs list");
 
+/** A target this app has no word for is "unknown" (kept, never opened), not a failed Today: a price-list or billing item once hid every job. A missing or non-text type is still an error of that one row. */
+function needsTarget(v: unknown): NeedsYouItem["target"]["type"] {
+  const type = word(v, "needs_you.target.type", 40);
+  if ((NEEDS_TARGETS as readonly string[]).includes(type)) return type as NeedsYouItem["target"]["type"];
+  console.warn(`needs_you: the target "${type}" is not known and is kept without a link`);
+  return "unknown";
+}
 /** One item of what waits for the owner: `{id, code, kind, at, target {type, id}}`, closed (Today uses only the count; its own list draws the cards). */
 function parseNeedsYou(row: unknown): NeedsYouItem {
   const x = rec(row, "needs_you item");
   const target = rec(x.target, "needs_you.target");
-  return { id: word(x.id, "needs_you.id", 80), code: word(x.code, "needs_you.code", 80), kind: word(x.kind, "needs_you.kind", 80), at: iso(x.at, "needs_you.at"), target: { type: oneOf(target.type, NEEDS_TARGETS, "needs_you.target.type"), id: word(target.id, "needs_you.target.id", 80) } };
+  return { id: word(x.id, "needs_you.id", 80), code: word(x.code, "needs_you.code", 80), kind: word(x.kind, "needs_you.kind", 80), at: iso(x.at, "needs_you.at"), target: { type: needsTarget(target.type), id: word(target.id, "needs_you.target.id", 80) } };
 }
 
 /** `GET /jobs/today`: the full Job objects (plan_gate and fix included), what waits for the owner and the main assistant's name. */
@@ -99,7 +132,7 @@ export function parseJobsToday(json: unknown): TodayJobs {
   const x = rec(json, "today");
   return {
     jobs: rows(list(x.jobs, "jobs", 100), parseJob, "today jobs"),
-    needsYou: list(x.needs_you ?? [], "needs_you", 200).map(parseNeedsYou),
+    needsYou: rows(list(x.needs_you ?? [], "needs_you", 200), parseNeedsYou, "needs_you"),
     assistantName: x.assistant === null || x.assistant === undefined ? null : optStr(rec(x.assistant, "assistant").name, "assistant.name", 60),
   };
 }

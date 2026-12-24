@@ -40,7 +40,8 @@ export type CampaignsV6Props = {
   /** Drawn at the top of the page body, before the cards (e.g. the "calls are waiting for minutes" card). */
   top?: ReactNode;
   /** Where "Make a list" goes in the empty state. */
-  emptyHref: string;
+  /** where the empty card's "New campaign" goes; null = this person cannot make one (no button) */
+  emptyHref: string | null;
 };
 
 /**
@@ -49,7 +50,8 @@ export type CampaignsV6Props = {
  */
 export function CampaignsV6({ words, heading = null, extra = null, help, cards, estimates, hours, goalNames, newHref, control, unavailable, mock, top = null, emptyHref }: CampaignsV6Props) {
   const t = makeT(words);
-  const add = newHref ? (
+  // one "New campaign": while the list is empty the empty card holds it, so the top one is not drawn twice (owner's walkthrough, 23 Dec)
+  const add = newHref && (cards.length > 0 || unavailable) ? (
     <Link href={newHref} className={btnMain}>
       {t("cv6.new")}
     </Link>
@@ -128,6 +130,7 @@ export function CampaignsV6({ words, heading = null, extra = null, help, cards, 
         <p className="mt-1 text-sm text-muted">{facts(c)}</p>
         <div className="mt-3">
           <Meter label={t("cv6.progress.label", { name: c.name })} value={p.value} max={p.max} text={t("cv6.progress", { done: p.value, total: p.max })} />
+          {c.notSent ? <p className="mt-1 text-sm font-semibold">{t(c.notSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other", { n: c.notSent })}</p> : null}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           {results(c)}
@@ -157,7 +160,7 @@ export function CampaignsV6({ words, heading = null, extra = null, help, cards, 
       {top}
       {cards.length === 0 ? (
         <div className="mt-8">
-          <EmptyNext title={t("cv6.empty.title")} text={t("cv6.empty.text")} action={{ href: emptyHref, label: t("cv6.empty.action") }} />
+          <EmptyNext title={t("cv6.empty.title")} text={t("cv6.empty.text")} action={emptyHref ? { href: emptyHref, label: t("cv6.new") } : null} />
         </div>
       ) : (
         <>

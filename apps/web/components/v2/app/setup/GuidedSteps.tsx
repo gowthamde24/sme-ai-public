@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { SellStyle } from "@/lib/sell/types";
+import { QTY_UNITS, type QtyUnit, type SellStyle } from "@/lib/sell/types";
 
 import { say, type TodayWords } from "../today/today-words";
 import { DictInput, DictTextarea } from "../voice-input/Dictatable";
@@ -192,6 +192,8 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [problem, setProblem] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [unit, setUnit] = React.useState<QtyUnit | "">("");
+  const counted = style === "pricelist" && names.some((n) => !n.saved);
   const fields = PRICE_FIELDS[style];
   const set = (id: string, f: PriceField, v: string) => setRows((cur) => ({ ...cur, [id]: { ...cur[id], [f]: v } }));
   if (names.length === 0) return <p className="text-base text-muted" data-step="prices">{say(words, "gs.prices.none")}</p>;
@@ -203,12 +205,13 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
     const backwards = todo.find((n) => rangeBackwards(rows[n.id] ?? {}));
     if (backwards) return setProblem(say(words, "gs.prices.err.range", { name: backwards.name }));
     if (todo.length === 0 && names.some((n) => !n.saved)) return setProblem(say(words, "gs.prices.err.empty"));
+    if (counted && unit === "") return setProblem(say(words, "jobs.sell.err.unit"));
     setProblem(null);
     setBusy(true);
     const nextErrors: Record<string, string> = {};
     let next = [...names];
     for (const n of todo) {
-      const out = await save(style, null, sellFormOf(style, n.name, rows[n.id] ?? {}), { freshId: n.id });
+      const out = await save(style, null, sellFormOf(style, n.name, rows[n.id] ?? {}, unit === "" ? null : unit), { freshId: n.id });
       if (out.ok) next = next.map((x) => (x.id === n.id ? { ...x, saved: true } : x));
       else nextErrors[n.id] = errorText(words, out.error);
     }
@@ -225,6 +228,17 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" data-step="prices">
       {style === "services" ? <p className="text-sm text-muted">{say(words, "gs.prices.from")}</p> : null}
+      {counted ? (
+        <Field id="gs-unit" text={say(words, "gs.prices.unit")} hint={say(words, "gs.prices.unit.help")}>
+          <select id="gs-unit" value={unit} onChange={(e) => setUnit(e.target.value as QtyUnit | "")} disabled={busy} className={field}>
+            {(["", ...QTY_UNITS] as const).map((u) => (
+              <option key={u} value={u}>
+                {say(words, u === "" ? "jobs.sell.unit.pick" : `jobs.sell.unit.${u}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
       <ul className="flex flex-col gap-3">
         {names.map((n, i) => (
           <li key={n.id} className="rounded-xl border border-line p-3" data-row={n.name}>

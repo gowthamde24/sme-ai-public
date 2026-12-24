@@ -87,7 +87,8 @@ export function CallsV6(p: CallsV6Props) {
       label={t("calls6.tabs.label")}
       part="calls-tabs"
       className="!mt-4"
-      tabs={CALL_BUCKETS.map((b) => ({ key: b, label: t(`calls6.tab.${b}`), href: callsHref(p.base, { ...p.query, bucket: b }), current: p.query.bucket === b, count: p.counts?.buckets[b] ?? null }))}
+      // "Other" (calls with no sales or campaign purpose) is no tab: each of them is already under Incoming or Outgoing (owner's walkthrough, 23 Dec); an old ?bucket=other address still lists them
+      tabs={CALL_BUCKETS.filter((b) => b !== "other").map((b) => ({ key: b, label: t(`calls6.tab.${b}`), href: callsHref(p.base, { ...p.query, bucket: b }), current: p.query.bucket === b, count: p.counts?.buckets[b] ?? null }))}
     />
   ) : null;
   const header = (
@@ -126,7 +127,7 @@ export function CallsV6(p: CallsV6Props) {
           </div>
         )}
         <div className="mt-8">
-          <EmptyNext title={t("calls6.empty.title")} text={t("calls6.empty.text")} action={{ href: p.testHref ?? `${p.base}/my-assistant`, label: t("calls6.empty.action") }} help={t("calls6.empty.help")} />
+          <EmptyNext title={t("calls6.empty.title")} text={t(p.testHref ? "calls6.empty.text" : "calls6.empty.talk.text")} action={{ href: p.testHref ?? `${p.base}/my-assistant`, label: t(p.testHref ? "calls6.empty.action" : "calls6.empty.talk") }} help={p.testHref ? t("calls6.empty.help") : null} />
         </div>
       </main>
     );

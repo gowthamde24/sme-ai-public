@@ -217,6 +217,8 @@ def place_call(ctx: OwnerOnly, runtime: RuntimeDep, body: PlaceIn) -> PlaceOut:
             raise ApiError(409, "call_not_allowed", "Verify your business first: this number cannot place calls until then.", extra={"reason": "kyc_pending"}) from None
         if refused.wallet_low:   # BILLING_CHARGE_CALLS: not enough balance for a minute of calling
             raise ApiError(409, "call_not_allowed", "There is not enough balance to place a call. Add credits first.", extra={"reason": "wallet_low"}) from None
+        if refused.reason == "start_not_free":   # the phone company takes one new call a second and no start was free, or the database was too slow (app/telephony/call_start_gap.py)
+            raise ApiError(409, "call_not_allowed", "The call could not be started just now, so nobody was called. Try again in a minute.", extra={"reason": "start_not_free"}) from None
         if refused.reason == "too_many_calls":   # every line of the workspace is on a call (EXTRA_LINES), or the deployment's limit is reached
             raise ApiError(409, "call_not_allowed", "All your lines are on calls right now. Try again when one ends.", extra={"reason": "too_many_calls"}) from None
         raise ApiError(409, "call_not_allowed", "That call is not allowed.", extra={"reason": refused.reason}) from None

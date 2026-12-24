@@ -18,7 +18,7 @@ import { TaskReport } from "./TaskReport";
 import { noteText } from "./task-format";
 import { makeT } from "../words";
 
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("tk.") || k.startsWith("pc.") || k.startsWith("asst.lang.") || k.startsWith("dst.af.") || k === "dst.plan.ask_first"));
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("tk.") || k.startsWith("chats6.ns.") || k.startsWith("pc.") || k.startsWith("asst.lang.") || k.startsWith("dst.af.") || k === "dst.plan.ask_first"));
 const ID = "33333333-3333-4333-8333-333333333333";
 const CID = "44444444-4444-4444-8444-444444444444";
 const CID2 = "55555555-5555-4555-8555-555555555555";
@@ -89,6 +89,13 @@ describe("the report", () => {
     expect(within(details).getByText("Transcript (simulated)")).toBeInTheDocument();
     expect(details).toHaveTextContent("Hello <b>there</b>"); // a tag in a line is text, never markup
     expect(details.querySelector("b")).toBeNull();
+  });
+  it("a message that did not go says so, and why", () => {
+    const report = parseReport({ ...REPORT, rows: [ROW("Lakshmi Cement Depot", CID2, { message_status: "failed", message_reason: "template_required" })] });
+    render(<TaskReport report={report} task={task()} words={words} />);
+    const cell = document.querySelector('[data-part="row-message"]');
+    expect(cell).toHaveTextContent("Did not go");
+    expect(cell).toHaveTextContent("no approved template matched this message, so nothing was sent");
   });
   it("says so when nobody was reached", () => {
     render(<TaskReport report={{ ...REPORT, rows: [] }} task={task()} words={words} />);

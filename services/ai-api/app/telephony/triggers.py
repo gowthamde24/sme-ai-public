@@ -7,10 +7,12 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.agents.register.address import gendered_words
+from app.opening.honesty import GOODS
 from app.text_rules import hindi_spellings
 
 _STOP_LATIN = re.compile(
-    r"\b(?:(?:do not|don't|dont|never|stop)\s+(?:call|phone|ring|disturb|contact)(?:ing)?(?:\s+me)?(?:\s+again)?|stop\s+calling|remove\s+(?:my|this)\s+(?:number|name)|take\s+me\s+off|"
+    r"\b(?:(?:do not|don't|dont|never|stop)\s+(?:call|phone|ring|disturb|contact)(?:ing)?\b(?!\s+it\s+(?!again\b|any)\w)(?:\s+me)?(?:\s+again)?|stop\s+calling|remove\s+(?:my|this)\s+(?:number|name)|take\s+me\s+off|"
     r"(?:call|phone)\s+(?:me\s+)?(?:again|back)\s+(?:never|no)|no\s+more\s+calls|(?:call|phone)\s+cheyakandi|call\s+cheyoddu|phone\s+mat\s+karo|call\s+mat\s+karo|disturb\s+mat\s+karo)\b"
 )
 _STOP_INDIAN = (
@@ -36,6 +38,60 @@ _STOP_DRAFT = re.compile(
     r"|(?:വിളിക്ക|(?:കോൾ|ഫോൺ|call|phone)\s*ചെയ്യ)(?:രുത|ല്ലേ|(?:േ)?ണ്ട(?![േതിാ]))"
     r"|വിളിക്കാൻ\s*പാടില്ല"
 )
+# "please don't ever call me", "I told you not to call me", "nobody should call me", "stop these calls" (24 Dec 2026). Only these words may stand between the "not" and the call: "don't forget to call me", "why don't you call me" and
+# "I don't have your phone number" are not refusals. With a word for "now" or "later" they are asked about.
+_STOP_WIDE = re.compile(
+    r"\b(?:do\s+not|don't|dont|never|stop)[\s,]+(?:(?:ever|please|again|keep|to|bother|dare|you\s+(?:ever|dare))[\s,]+){0,3}(?:call|phone|ring|contact|disturb)(?:ing)?\b(?!\s+you\b|\s+it\s+(?!again\b|any)\w)"
+    r"|\bnot\s+to\s+(?:ever\s+)?(?:call|phone|ring|contact|disturb)(?=\s+(?:me|us|again|here|on|any\s?more)\b|\s*(?:$|[,.!?]))"
+    r"|\b(?:nobody|no\s?one|none\s+of\s+you)\s+(?:(?:should|must|may|can|is\s+to|ever)\s+){0,2}(?:call|phone|ring)\b|\b(?:should|must)\s*(?:not|n't)\s+(?:ever\s+|be\s+)?(?:call|phone|ring)(?:ing)?\s+me\b"
+    r"|\b(?:please|pls|plz|kindly)\s+not\s+(?:to\s+)?(?:call|phone|ring)\b|\b(?:call|phone|ring)\s+me\s+never\b|\bstop\s+(?:all\s+)?(?:these\s+|the\s+|your\s+|this\s+)?(?:phone\s+)?calls\b"
+    r"|(?:call|phone|कॉल|फोन)\s*करना\s*बंद\s*(?:करो|करें|कीजिए|कीजिये|करिए|करिये|कर\s*(?:दो|दीजिए|दीजिये|दें))|\b(?:call|phone)\s+karna\s+band\s+(?:karo|karein|kijiye|kariye|kar\s+(?:do|dijiye))\b"
+)
+# complaints and softer or drafted ways to say it: ASKED about once, never final by themselves
+_COMPLAINT = re.compile(
+    r"\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b.*\b(?:complain\w*|police|sue|legal|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block|file\s+(?:a\s+)?(?:police\s+)?report))\b|\b(?:complain|complaint|police|sue|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block|file\s+(?:a\s+)?(?:police\s+)?report))\b.*\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b"
+    r"|(?<!why )\b(?:do\s+not|don't|dont|never|nobody|no\s?one)(?:\s+(?!(?:forget|hesitate|worry|mind|know|have|understand|please|can|cannot|can't|hear|just)\b)[\w']+){1,5}\s+(?:call|phone|ring)(?:ing)?\s+me\b"
+    r"|\b(?:quit|avoid|stop\s+(?:this|the|your|all))\s+(?:this\s+)?(?:calling|phoning)\b|\bno\s+(?:more\s+)?calls?\s+please\b|^\W*not\s+(?:call|phone|ring)\b"
+    r"|\b(?:enough|fed\s+up|tired|sick)\s+(?:(?:with|of)\s+)?(?:(?:(?:the|these|those|your|all|this|so\s+many|such)\s+){0,2}(?:phone\s+)?calls|your\s+(?:constant\s+)?calling)\b(?!\s+(?:you|your)\b)"
+    r"|(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:చేస్తే|చేశారంటే|చేసారంటే|చేస్తే\s*మాత్రం).*(?:పోలీస|police|(?:కంప్లైంట్|కేసు|రిపోర్ట్|బ్లాక్|complaint|case|report|block)\s*(?:ఇస్తా|చేస్తా|పెడతా|వేస్తా|కొడతా)(?!రా|రు))|(?:call|phone|कॉल|फोन)\s*(?:किया|करोगे|करेंगे|करी|की|आया)\s*तो.*(?:पुलिस|police|(?:शिकायत|कंप्लेंट|रिपोर्ट|ब्लॉक|complaint|report|block)\s*(?:दर्ज\s*)?(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग))"
+    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಕರೆ)\s*(?:ಮಾಡಿದ್ರೆ|ಮಾಡಿದರೆ).*(?:ಪೊಲೀಸ|ಪೋಲೀಸ|police|(?:ಕಂಪ್ಲೇಂಟ್|ದೂರು|ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್|complaint|report|block)\s*(?:ಮಾಡ್ತೀ|ಮಾಡುತ್ತೇ|ಮಾಡ್ತೇ|ಕೊಡ್ತೀ|ಕೊಡುತ್ತೇ|ಕೊಡ್ತೇ)(?!ರಾ|ರಿ))|\b(?:call|phone)\s+(?:che?ste|chesthe|kiya\s+to|karoge\s+to|madidre|maadidre)\b.*\b(?:police|(?:complaint|report|block|case)\s+(?:chesta|chestha|ista|istha|pedata|pedtha|karunga|karungi|karenge|madtini|maadtini|kodtini))\b"
+    r"|\bremove\s+me\b|\b(?:call|phone)\s+(?:me\s+)?less\b|\b(?:less|fewer|no)\s+calls\b|\bcall\s+off\s+(?:these|the|your|all)\s+(?:phone\s+)?call(?:s|ing)\b|\bneed\s*(?:not|n't)\s+(?:call|phone)\b|\bcan\s+you\s+not\s+(?:call|phone)\b"
+    r"|(?:call|phone|कॉल|फोन)\s*(?:नहीं|नही|ना|न)\s*(?:करो|करें|कीजिए|कीजिये|करिए|करिये)|\b(?:call|phone)\s+(?:nahin?|na|mat)\s+(?:karo|karein|kijiye|kariye|karna)\b"
+    r"|(?:call|phone|కాల్(?:స్)?|ఫోన్|ఫోను)\s*(?:చేయడం|చెయ్యడం|చేయటం)\s*(?:ఆప|మాన)|\b(?:call|phone)\s+(?:che(?:y|yy)(?:oddu|addu|avaddu|akandi|akudadu)|vadd?h?u)\b"
+    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಕರೆ)\s*(?:ಮಾಡುವುದನ್ನು|ಮಾಡುವುದು|ಮಾಡೋದನ್ನು|ಮಾಡೋದು|ಮಾಡೋದನ್ನ)\s*(?:ನಿಲ್ಲಿಸ|ಬಿಡಿ|ಬಿಟ್ಟು)|\b(?:call|phone)\s+(?:ma+da?be+di?|beda)\b"
+)
+# "delete my number": asked about, unless a real new number is named ("I gave a wrong one, the new one is ..."): then it is a correction
+_DELETE_ME = re.compile(
+    r"\b(?:delete|erase)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?(?:number|name|contact)\b"
+    r"|(?:నంబర్|నెంబర్|number)\s*(?:ని\s*)?(?:డిలీట్|delete)\s*(?:చేయండి|చెయ్యండి|చేసేయండి)|(?:नंबर|number)\s*(?:डिलीट|delete)\s*(?:कर|करो)|(?:ನಂಬರ್|number)\s*(?:ಡಿಲೀಟ್|delete)\s*ಮಾಡ|\bnumber\s+delete\s+(?:kar|che(?:y|s)|ma+di)"
+)
+_ANOTHER_NUMBER = re.compile(
+    r"\b(?:new|naya|kotta|kottha|hosa)\s+(?:(?:phone|mobile)\s+)?number\b|\bnew\s+one\s+is\b|\bgave\s+(?:you\s+)?(?:a|the)\s+wrong\s+(?:one|number)\b|\bnumber\s+(?:is\s+|has\s+|was\s+)?changed\b|\bchanged\s+my\s+(?:phone\s+|mobile\s+)?number\b"
+    r"|కొత్త\s*(?:నంబర్|నెంబర్|number)|(?:नया|नये|नए)\s*(?:नंबर|नम्बर|number)|ಹೊಸ\s*(?:ನಂಬರ್|ನಂಬರು|number)"
+)
+# "I never gave you my number", "I am going to report you", "report chesthanu", "block kar dunga": asked about, without any "if you call me"
+_THREAT = re.compile(
+    r"\bnever\s+gave\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|^\W*i\s+never\s+gave\s+it\s+to\s+you\W*$"
+    # the object ends there: "I will block you two rooms" and "I will report you the reading" are not threats; nor is "I will report you to the manager", which is about the shop
+    r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?!report\s+you\s+to\s+(?:the|your)\s+manager\b(?![^.!?]*\b(?:police|cops|courts?|cyber\w*|consumer|lawyers?|authorit(?:y|ies)|trai)\b))(?:report|block)\s+(?:you|(?:this|your)\s+number)(?=\s*(?:$|[,.!?]|(?:right\s+)?now\b|today\b|if\b|to\b))"
+    # with no object it can be a room, a date or a lab report: only when it is all that was said
+    r"|^\W*(?:(?:report|block)\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)"
+    r"|(?:రిపోర్ట్|బ్లాక్)\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?|(?:रिपोर्ट|ब्लॉक)\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]|(?:ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್)\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ))\W*$"
+)
+# "who gave you my number?": a question, answered with what is known and the offer not to call again; no refusal by itself. The Indian word lists are drafts, not read by a native speaker.
+_WHOSE_NUMBER = re.compile(
+    # about a phone number ("this number of sarees", "number plate" are not)
+    r"\b(?:who\s+(?:has\s+given|gave)\s+(?:you\s+(?:my\s+contact(?!\s+(?:person|name))|(?:my|this)\s+(?:phone\s+|mobile\s+)?number)|(?:my|this)\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)|(?:where|how)\s+(?:did\s+)?you\s+(?:get|got|find|found)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number|(?:why|how)\s+do\s+you\s+have\s+my\s+(?:phone\s+|mobile\s+)?number)\b(?!\s+(?:of|for|plates?)\b)"
+    r"|\bmera\s+(?:phone\s+)?number\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?(?:kisne\s+(?:diya|di|de\s+diya)|kaha+n?\s+se\s+mila|kaise\s+mila)\b|\bkisne\s+(?:diya|di)\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?mera\s+(?:phone\s+)?number\b"
+    r"|\bna+\s+(?:phone\s+)?(?:number|nambar)\s+(?:(?:meeku|miku|neeku)\s+)?(?:evaru\s*i(?:ch)?cha+ru|evari?chcha+ru)\b|\bnanna\s+(?:phone\s+)?number\s+(?:(?:nimage|nimge)\s+)?ya+ru\s+kott(?:aru|ru)\b"
+    r"|(?<![\u0c00-\u0c7f])నా\s*(?:ఫోన్\s*|మొబైల్\s*|phone\s*|mobile\s*)?(?:నంబర్|నెంబర్|number)\s*(?:(?:మీకు|నీకు)\s*)?(?:(?:(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా)|(?:మీకెవరు\s*ఇచ్చా|మీకెవరిచ్చా))ర(?:ు|ండి|ండీ)|ఎక్కడిది|ఎలా\s*(?:వచ్చింది|దొరికింది|తెలుసు)|ఎక్కడ(?:ి\s*నుంచి|\s*నుంచి)?\s*(?:వచ్చింది|దొరికింది))(?![\u0c00-\u0c7f])"
+    # "this number" and "our number" only with "you" in it: "where did this number come from?" can be a token or a bill
+    r"|(?<![\u0c00-\u0c7f])(?:ఈ|మా)\s*(?:ఫోన్\s*|మొబైల్\s*|phone\s*|mobile\s*)?(?:నంబర్|నెంబర్|number)\s*(?:మీకు\s*(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా)|(?:మీకెవరు\s*ఇచ్చా|మీకెవరిచ్చా))ర(?:ు|ండి|ండీ)(?![\u0c00-\u0c7f])"
+    r"|(?:मेरा|मेरे)\s+(?:फोन\s*|phone\s*|मोबाइल\s*|mobile\s*)?(?:नंबर|नम्बर|number)\s*(?:(?:आपको|आप\s+को|तुम्हें|तुम्हे|तुमको|आपके\s+पास|तुम्हारे\s+पास)\s*)?(?:कैसे\s*(?:आया|मिला)|किसने\s*(?:दिया|दे\s*दिया)|(?:कहाँ|कहां|किधर)\s*से\s*(?:आया|मिला|लाए|लाये))|(?:ये|यह)\s+(?:फोन\s*|phone\s*|मोबाइल\s*|mobile\s*)?(?:नंबर|नम्बर|number)\s*(?:आपको|आप\s+को|तुम्हें|तुम्हे|तुमको|आपके\s+पास|तुम्हारे\s+पास)\s*(?:कैसे\s*(?:आया|मिला)|किसने\s*(?:दिया|दे\s*दिया)|(?:कहाँ|कहां|किधर)\s*से\s*(?:आया|मिला|लाए|लाये))|किसने\s*दिया\s*(?:(?:आपको|तुम्हें|तुमको)\s*)?मेरा\s*(?:फोन\s*|phone\s*|मोबाइल\s*|mobile\s*)?(?:नंबर|नम्बर|number)"
+    r"|ನನ್ನ\s*(?:ಫೋನ್\s*|ಮೊಬೈಲ್\s*|phone\s*|mobile\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:(?:ನಿಮಗೆ|ನಿಮ್ಗೆ|ನಿನಗೆ)\s*)?(?:ಯಾರು\s*ಕೊಟ್(?:ಟ|ರು)|(?:ಎಲ್ಲಿಂದ|ಎಲ್ಲಿ|ಹೇಗೆ)\s*ಸಿಕ್(?:ಕಿ|ಕ್|ತ))|ಈ\s*(?:ಫೋನ್\s*|ಮೊಬೈಲ್\s*|phone\s*|mobile\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:ನಿಮಗೆ|ನಿಮ್ಗೆ|ನಿನಗೆ)\s*(?:ಯಾರು\s*ಕೊಟ್(?:ಟ|ರು)|(?:ಎಲ್ಲಿಂದ|ಎಲ್ಲಿ|ಹೇಗೆ)\s*ಸಿಕ್(?:ಕಿ|ಕ್|ತ))"
+)
+# "don't call it ...": the recogniser's way of writing "don't call, it is late" too, so it is always asked about, unless a name for goods follows ("don't call it silk if it is cotton")
+_CALL_IT = re.compile(r"\b(?:do\s+not|don't|dont|never|stop|not\s+to)\s+(?:\w+\s+){0,2}?(?:call|phone|ring|contact|disturb)(?:ing)?\s+it\s+(?!again\b|any)(?!(?:a\s+|an\s+|real\s+)?" + GOODS + r")\w")
 _NOT_NOW = ("ఇప్పుడు", "ఇప్పుడే", "తర్వాత", "తరువాత", "తరవాత", "later")   # ... but "not now, call later" is not "never again"
 _VOICEMAIL_LATIN = re.compile(
     r"\b(?:leave\s+(?:a|your)\s+message|after\s+the\s+(?:tone|beep)|at\s+the\s+(?:tone|beep)|voice\s?mail|mail\s?box|(?:is|are)\s+(?:not\s+available|unavailable|switched\s+off|out\s+of\s+(?:coverage|reach))|"
@@ -102,7 +158,7 @@ def _norm(text: str) -> str:
     t = unicodedata.normalize("NFC", text)
     for older, single in _CHILLU:
         t = t.replace(older, single)
-    return t.translate(_ZERO_WIDTH).lower()
+    return t.translate(_ZERO_WIDTH).replace("’", "'").lower()
 
 
 def stop_requested(text: str) -> bool:
@@ -138,9 +194,103 @@ _WONT_CALL = re.compile(
     r"|(?:(?:call|കോൾ|ഫോൺ)\s*ചെയ്യില്ല|വിളിക്കില്ല)|(?:call|कॉल|फोन)\s*(?:करणार\s*नाही|करत\s*नाही)",
     re.IGNORECASE,
 )
+# "the lady who gave you this number asked me to call": somebody is meant, nothing is asked
+# "I know who gave you my number", "who gave him my number": somebody else is meant, or nothing is asked
+_KNOWN_OR_OTHERS = re.compile(r"(?<!may )(?<!can )(?<!could )\bi\s+know\s+who\s+gave\b|(?:నంబర్|నెంబర్|number)[^.?!]*(?:ఇచ్చా\S*\s+(?:నాకు\s*)?తెలుసు|వాళ్ళకి|వాళ్లకి|అతనికి|ఆమెకి)|(?:नंबर|नम्बर|number)[^.?!।]*(?:पता\s+है|मालूम\s+है|उसको|उसे|उनको|उन्हें)|(?:ನಂಬರ್|ನಂಬರು|number)[^.?!]*(?:ಗೊತ್ತು|ಅವರಿಗೆ|ಅವನಿಗೆ|ಅವಳಿಗೆ)")
+# a number in a queue, on a token, a list or a bill: the whole sentence is about that
+_TOKEN_OR_BILL = re.compile(
+    r"[^.?!\u0964]*(?:\b(?:tokens?|queues?|lines?|lists?|bills?|invoices?)\b|(?<![\u0c00-\u0c7f])(?:టోకెన|క్యూ|లైన్|లిస్ట్|బిల్)"
+    r"|(?<![\u0900-\u097f])(?:टोकन|टोकेन|लाइन|क़तार|कतार|लिस्ट|सूची|बिल(?![\u0900-\u097f]))|(?<![\u0c80-\u0cff])(?:ಟೋಕನ|ಟೋಕೆನ|ಕ್ಯೂ|ಲೈನ್|ಸಾಲ|ಲಿಸ್ಟ್|ಪಟ್ಟಿ|ಬಿಲ್))[^.?!\u0964]*"
+)
+_SOMEBODY_WHO_GAVE = re.compile(r"\b(?:the|that|a)\s+(?:one|lady|person|man|woman|guy|boy|girl|friend)\s+(?:\w+\s+){0,3}?who\s+(?:has\s+given|gave)\b")
 # the answer to "shall we not call you again?"
 _YES = re.compile(r"^\W*(?:yes|yeah|yep|correct|right|అవును|ఔను|हाँ|हां|जी\s+हाँ|ಹೌದು|ஆமா|ஆமாம்|അതെ|हो)(?![\w\u0900-\u0D7F])", re.IGNORECASE)
-_DO_CALL = re.compile(r"(?:call|phone)\s*(?:me\b|చేయండి|చెయ్యండి|చేయొచ్చు|कीजिए|करिए|करो|ಮಾಡಿ|பண்ணுங்க)|\b(?:you\s+can|please)\s+call\b|కాల్\s*(?:చేయండి|చెయ్యండి|చేయొచ్చు)|कॉल\s*(?:कीजिए|करिए|करो|कर\s+सकते)|ಕಾಲ್\s*ಮಾಡಿ|விளிக்கலாம்|വിളിച്ചോളൂ", re.IGNORECASE)
+_PLAIN_YES = re.compile(r"^\W*(?:(?:yes|yeah|yep|haan?|హా|avunu(?:andi)?|అవును|అవునండీ?|అవునండి|हाँ|हां|जी|ಹೌದು)\W*)+(?:(?:please|ji|andi|जी|అండీ|అండి)\W*)*$")
+_DO_CALL = re.compile(
+    r"\b(?:please|pls|plz)\s+(?:do\s+)?(?:call|phone|ring)\b|\bdo\s+(?:please\s+)?(?:call|phone|ring)\b|\b(?:you\s+(?:can|may|could)|can\s+you|could\s+you)\s+(?:please\s+|still\s+|surely\s+)?(?:call|phone|ring)\b"
+    r"|(?<!you )(?<!they )(?<!people )\b(?:call|phone|ring)\s+me\b|\bgive\s+me\s+a\s+(?:call|ring)\b"
+    r"|(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:చేయండి|చెయ్యండి|చేయండీ|చెయ్యండీ|చేయొచ్చు|చెయ్యొచ్చు|చేయవచ్చు)(?![\u0c00-\u0c7f])|\b(?:call|phone)\s+(?:cheyandi|cheyyandi|cheyochu|cheyyochu)\b"
+    r"|(?:call|phone|कॉल|फोन|फ़ोन)\s*(?:ज़रूर\s*|जरूर\s*)?(?:कीजिए|कीजिये|कीजिएगा|कीजियेगा|करिए|करिये|करिएगा|करियेगा|करो|करें|कर\s+(?:लीजिए|लीजिये|दीजिए|दीजिये|लेना|सकते))(?![\u0900-\u097f])|\b(?:call|phone)\s+(?:zaroor\s+)?(?:karo|kijiye|kariye|karein|kar\s+sakte)\b"
+    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಫೋನು|(?<![\u0c80-\u0cff])ಕರೆ)\s*(?:ಮಾಡಿ|ಮಾಡಿರಿ|ಮಾಡ್ರಿ|ಮಾಡಬಹುದು|ಮಾಡ್ಬಹುದು)(?![\u0c80-\u0cff])|\b(?:call|phone)\s+(?:maadi|madi|madabahudu)\b"
+    r"|(?:call|phone)\s*பண்ணுங்க|விளிக்கலாம்|വിളിച്ചോളൂ",
+    re.IGNORECASE,
+)
+# "Please call" ends an older "do not call me", so a false one calls somebody who said no, and a missed one only costs a question (24 Dec 2026). It is therefore clear only when EVERY other word of the sentence is known to be harmless:
+# "please call my husband", "please call less", "call me again" (what the recogniser makes of "do NOT call me again"), or any word not in this list is not a clear "please call". Do not add: again, and, only, other, to, when, if, yes,
+# or a word for a person or a number. The Indian lines are drafts, not read by a native speaker.
+_HARMLESS_PHRASES = (
+    r"\bno\s+(?:problem|issues?|worries)\b|\bnext\s+(?:week|month|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?\b|\b(?:on\s+|at\s+)?(?:this|my)\s+number\b|\bcall\s+you\s+(?:can|may)\b|\b(?:koi\s+baat\s+nahin?|baad\s+mein?|(?:shaam|subah|raat)\s+ko|theek\s+hai)\b"
+    r"|कोई\s+बात\s+(?:नहीं|नही)|बाद\s+में|(?:शाम|सुबह|रात|दोपहर)\s+को|ठीक\s+है|బిజీ\s*గా\s+ఉన్నాను"
+)
+_HARMLESS = frozenset(_norm("""
+    please pls plz kindly do me you can may i am i'm im it's its a an in the at on by after back now later today tomorrow tonight morning afternoon evening night noon week monday tuesday wednesday thursday friday saturday sunday o'clock oclock pm
+    minutes minute hours hour half anytime any time sometime busy free ji okay ok alright sure surely definitely fine thanks thank sorry hello hi hey bye good
+    repu tarvata tarvatha taruvata taruvatha tharvatha parledu parvaledu paravaledu parvaledhu naaku naku meeru dayachesi sare andi sayantram udayam tappakunda okasari
+    kal aap mujhe mujhko hume zaroor zarur shaam subah hai hain abhi aaj kripya baje
+    nanage neevu naale nale sanje belagge paravagilla parvagilla dayavittu sari amele aamele nantara khandita ondu sala
+    నాకు మీరు నేను రేపు ఎల్లుండి తర్వాత తరువాత తరవాత సాయంత్రం ఉదయం పొద్దున మధ్యాహ్నం రాత్రి ఇప్పుడు ఈరోజు పర్వాలేదు పరవాలేదు పర్లేదు ఫర్వాలేదు ప్లీజ్ ప్లీస్ దయచేసి అండి అండీ ఓకే సరే హలో గంటలకు గంటలకి కొంచెం ఒకసారి తప్పకుండా బిజీ బై థాంక్స్ థాంక్యూ సారీ
+    मुझे मुझको हमें आप कल परसों शाम सुबह दोपहर रात अभी आज प्लीज प्लीज़ कृपया जी भाई हैं है हो ज़रूर हैलो हेलो बजे ओके धन्यवाद शुक्रिया बाय थैंक्यू सॉरी
+    ನನಗೆ ನೀವು ನಾನು ನಾಳೆ ನಾಡಿದ್ದು ನಂತರ ಆಮೇಲೆ ಸಂಜೆ ಬೆಳಿಗ್ಗೆ ಬೆಳಗ್ಗೆ ಮಧ್ಯಾಹ್ನ ರಾತ್ರಿ ಈಗ ಇವತ್ತು ಇಂದು ಪರವಾಗಿಲ್ಲ ಪರ್ವಾಗಿಲ್ಲ ಪರವಾಯಿಲ್ಲ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಸರಿ ಓಕೆ ಹಲೋ ಗಂಟೆಗೆ ಖಂಡಿತ ಖಂಡಿತವಾಗಿ ಒಮ್ಮೆ ಒಂದು ಸಲ ಸ್ವಲ್ಪ ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ಬೈ ಸಾರಿ
+""").replace("\u093c", "").split())
+_NO = "no|nope|nahin?|illa|ledu|kaadu|kadu|నో|లేదు|లేదండి|కాదు|కాదండి|नहीं|नही|नो|ಇಲ್ಲ|ಅಲ್ಲ|ನೋ"
+_NO_BEFORE = re.compile(rf"^(?:{_NO})$")
+# "no call me" and "नहीं कॉल करो" without a pause can be "do not call"; "no, call me" and "no no call me" are not
+_NO_CALL = re.compile(r"(?<!no )(?<!nahi )(?<!nahin )(?<!नहीं )(?<!नही )(?<!నో )(?<![\w\u0900-\u0d7f])(?:no|nahin?|नहीं|नही|నో|नो|ನೋ)\s+(?:me\s+|mujhe\s+|मुझे\s+)?(?:call|phone|ring|कॉल|फोन|కాల్|ఫోన్|ಕಾಲ್|ಫೋನ್)")
+_CALL_WHOM = re.compile(r"\b(?:call|phone|ring)\s+([\w']+)")   # with a title right after it: who is to be called?
+_NUMBER = re.compile(r"^(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)$")
+_SPLIT = re.compile(r"[^\w'\u0900-\u0963\u0966-\u0d7f]+")
+
+
+def _clear_wish(text: str) -> bool:
+    t = " ".join(hindi_spellings(_norm(text))[-1].split())
+    call = _DO_CALL.search(t)
+    if call is None or _NO_CALL.search(t) or any(gendered_words(m.group(1)) for m in _CALL_WHOM.finditer(t)):
+        return False
+    rest = re.sub(_HARMLESS_PHRASES, " ", t)
+    call = _DO_CALL.search(rest)
+    if call is None:
+        return False
+    before = [w for w in _SPLIT.split(rest[:call.start()]) if w]
+    after = [w for w in _SPLIT.split(_DO_CALL.sub(" ", rest[call.start():])) if w]
+    words = [w for w in before if not _NO_BEFORE.match(w)] + after   # ("no, please call"; a "no" AFTER "call" is not harmless)
+    numbers = [w for w in words if _NUMBER.match(w)]   # a time of the day, not a phone number
+    return len(numbers) <= 2 and all(w in _HARMLESS or gendered_words(w) for w in words if w not in numbers)   # (a title is how they speak to us)
+
+
+def asks_whose_number(text: str) -> bool:
+    """"Who gave you my number?" in the caller's words."""
+    return any(_WHOSE_NUMBER.search(_KNOWN_OR_OTHERS.sub(" ", _SOMEBODY_WHO_GAVE.sub(" ", _TOKEN_OR_BILL.sub(" ", t)))) for t in hindi_spellings(_norm(text)))
+
+
+def short_no(text: str) -> bool:
+    """"వద్దు", "नहीं चाहिए", "ಬೇಡ", "I don't want" and little else."""
+    return len(text.split()) <= 4 and _REFUSAL_RE.search(_norm(text)) is not None
+
+
+def beside_whose_number(text: str) -> str:
+    """What was said without that question ("are you a robot who gave you my number" has no comma: a recogniser writes none)."""
+    return _WHOSE_NUMBER.sub(" ", _norm(text)).strip()
+
+
+def bare_yes(text: str) -> bool:
+    """A plain yes and nothing else ("yes I enquired" is not one)."""
+    return _PLAIN_YES.search(" ".join(w for w in _norm(text).split() if not gendered_words(w))) is not None   # (a title is how they speak to us)
+
+
+def asks_not_to_call(ours: str) -> bool:
+    """What we said last ends on "shall we not call you again?" (whoever wrote it, with or without the polite word, "call" in either script). What the call itself says into a silence
+    ("are you there?", "say that again?", the quiet goodbye) does not take the question back."""
+    from app.telephony import apology, persona
+
+    def bare(text: str) -> str:
+        text = re.sub(r"కాల్|ఫోన్|कॉल|फोन|फ़ोन|ಕಾಲ್|ಫೋನ್|ಕರೆ", "call", _norm(text).replace("మళ్లీ", "మళ్ళీ"))
+        return re.sub(r"అండీ|అండి|[\W_]", "", text)
+
+    last = bare(ours)
+    into_silence = [bare(line) for line in (*persona.CALL_CHECK_IN.values(), *persona.CALL_BYE_QUIET.values(), *(line for two in apology.LINES.values() for line in two))]
+    while (said := next((line for line in into_silence if last.endswith(line)), None)) is not None:
+        last = last.removesuffix(said)
+    return any(last.endswith(bare(line.split(",", 1)[1])) for line in persona.DNC_CONFIRM.values())
 
 
 def refusal_kind(text: str) -> str | None:
@@ -155,7 +305,13 @@ def _refusal_of(t: str) -> str | None:
         return "stop"
     if _STOP_POLITE.search(t):
         return "unsure" if _LATER_RE.search(t) else "stop"
-    if _STOP_DRAFT.search(t) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
+    if _STOP_WIDE.search(t):
+        return "unsure" if _LATER_RE.search(t) else "stop"
+    if _CALL_IT.search(t):
+        return "unsure"
+    if (_DELETE_ME.search(t) and not _ANOTHER_NUMBER.search(t)) or _THREAT.search(t):   # also with "now" or "today" in it
+        return "stop" if _TOTAL_RE.search(t) else "unsure"
+    if (_STOP_DRAFT.search(t) or _COMPLAINT.search(t)) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
         return "stop" if _TOTAL_RE.search(t) else "unsure"
     if not _CALLING_RE.search(t):
         return None
@@ -166,12 +322,20 @@ def _refusal_of(t: str) -> str | None:
     return None
 
 
+def wants_call(text: str) -> bool:
+    """The caller clearly says "please call ME" (en, te, hi, kn) and nothing else that could change it: it ends every older "do not call me". When in doubt, False."""
+    return refusal_kind(text) is None and _clear_wish(text)
+
+
 def confirm_answer(text: str) -> str:
-    """The caller's answer to "shall we not call you again?": "stop" (yes, or any refusal), "call_ok" (clearly asks to be called), "unsure" (anything else)."""
+    """The caller's answer to "shall we not call you again?": "stop" (yes, or any refusal), "call_ok" (clearly asks to be called), "unsure" (anything else, also "yes, you can call me")."""
     t = _norm(text)
-    if _DO_CALL.search(t) and not _REFUSAL_RE.search(t) and not _STOP_MIXED.search(t) and not _STOP_LATIN.search(t) and not _YES.search(t):
+    if wants_call(text):
         return "call_ok"
-    if _YES.search(t) or _REFUSAL_RE.search(t) or refusal_kind(t) == "stop":
+    yes = _YES.search(t)
+    if yes and refusal_kind(text) is None and _clear_wish(t[yes.end():]):
+        return "unsure"
+    if yes or bare_yes(text) or _REFUSAL_RE.search(t) or refusal_kind(t) == "stop":
         return "stop"
     return "unsure"
 

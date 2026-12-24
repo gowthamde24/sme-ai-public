@@ -23,6 +23,7 @@ from collections.abc import Callable
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.claim_waits import put_back
 from app.google_calendar.google import PRIMARY, GoogleApi, GoogleError, event_times, parse_time
 from app.google_calendar.repository import GoogleCalendarRepository
 from app.google_calendar.vault import Vault
@@ -154,8 +155,9 @@ class GoogleCalendarSync:
                 self._link(token, link, counts)
             except TokenRejected:
                 raise
-            except Exception as exc:   # one link never stops the others (a secret store that did not answer included: tried again next tick)
+            except Exception as exc:   # one link never stops the others (a secret store that did not answer included: tried again after a wait, so it does not hold the places of the others)
                 logger.error("google calendar link pass crashed: %s", exc.__class__.__name__)
+                put_back(self._repo, token, "google_calendar", uuid.UUID(str(link["tenant_id"])))
         return counts
 
     def _link(self, token: str, link: dict[str, Any], counts: dict[str, int]) -> None:
@@ -176,6 +178,8 @@ class GoogleCalendarSync:
             access = self._google.access_token(secret.refresh_token)
         except GoogleError as exc:
             self._repo.link_failed(token, tenant, "token", exc.code, exc.code == "revoked")
+            if exc.code != "revoked":
+                put_back(self._repo, token, "google_calendar", tenant)   # its appointments would be due again at once
             return
         calendar = str(link.get("calendar_id") or PRIMARY)   # the calendar the Owner chose (primary by default)
         if link.get("events_due"):

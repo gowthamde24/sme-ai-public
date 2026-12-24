@@ -2,8 +2,8 @@
 and the day the data will be deleted. Only a FAKE sender exists (it sends nothing anywhere: it keeps the message in memory and logs one constant line); a real one (SMTP) is a later job and needs the owner's
 written approval (ADR 0017). No amount, no customer, no child and no business data is in a message: the business's name, a date and a count of days.
 
-The worker asks the database which reminders are due (only while the platform's billing switch is on), sends each through the sender, and marks it. A mark that fails after a send means the same reminder is
-offered again on the next tick: with a real sender that would be a duplicate e-mail, so the order is: send, mark, and a failed send is NOT marked."""
+The worker asks the database which reminders are due (only while the platform's billing switch is on), sends each through the sender, and marks it. The order is: send, mark; a failed
+send is NOT marked. What failed waits longer each time, and the database keeps who has the mail already, so a mark that failed is not a second e-mail (app/claim_waits.py, migration 20261231998806)."""
 
 from __future__ import annotations
 
@@ -15,14 +15,14 @@ import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, Protocol
 
 import httpx
 
+from app.claim_waits import mail_owners
 from app.rpc_base import RpcClient
-from app.tenancy.repository import RepositoryError
 
 logger = logging.getLogger("app.billing.mail")
 DAYS = (1, 30, 60, 83)
@@ -86,7 +86,7 @@ def build_sender(name: str, api_key: str | None = None, mail_from: str | None = 
     raise ValueError("BILLING_EMAIL_SENDER must be 'fake' or 'resend'")
 
 
-def compose(business: str, day: int, delete_on: str, to: str) -> Email:
+def compose(business: str, day: int, delete_on: str, to: str, key: str | None = None) -> Email:
     """The fixed words of each reminder (English; Telugu, Hindi and Kannada come with the review of the other wording). The business's name is data and is only ever put between the lines."""
     deletes = f"Your data will be kept until {delete_on} and then deleted."
     if day == 1:
@@ -102,7 +102,7 @@ def compose(business: str, day: int, delete_on: str, to: str) -> Email:
         f"{lead}\n\nWorkspace: {business}\n\nYou can still sign in, look at everything and export your data. Sending messages, the AI and calls are paused, and nothing can be changed.\n"
         f"{deletes}\n\nTo carry on, choose a plan in the app under Plan. If you want your data, export it before {delete_on}.\n"
     )
-    return Email(to=to, subject=subject, body=body)
+    return Email(to=to, subject=subject, body=body, idempotency_key=key)
 
 
 @lru_cache(maxsize=1)
@@ -178,6 +178,10 @@ class PostgrestBillingMailRepository:
     def reminders_due(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_billing_reminders_due", {"p_limit": limit})
 
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+        """This mail could not be sent or marked: it waits before it is offered again (app/claim_waits.py)."""
+        return self._rpc.object(token, "scheduler_mail_failed", {"p_kind": kind, "p_tenant_id": str(tenant_id), "p_ref": str(ref), "p_sent": sent})
+
     def mark(self, token: str, tenant_id: uuid.UUID, day: int) -> None:
         self._rpc.object(token, "scheduler_billing_reminder_mark", {"p_tenant_id": str(tenant_id), "p_day": day})
 
@@ -215,20 +219,19 @@ class BillingReminders:
             try:
                 tenant = uuid.UUID(str(item["tenant_id"]))
                 day = int(item["day"])
-                emails = [str(e) for e in item.get("emails") or [] if isinstance(e, str) and "@" in e]
                 if day not in DAYS:
                     raise ValueError("unexpected reminder day")
-                ok = bool(emails)
-                for address in emails:
-                    ok = self._sender.send(compose(str(item.get("tenant_name") or "your workspace"), day, str(item["delete_on"]), address)) and ok
-                if ok:
-                    self._repo.mark(token, tenant, day)   # an Owner with no address cannot be told; the day is left open, not marked
-                    sent += 1
+                name = str(item.get("tenant_name") or "your workspace")
+                delete_on = str(item["delete_on"])
             except (KeyError, ValueError):
                 logger.error("billing reminders: an unexpected item was skipped")
-            except RepositoryError:
-                raise
+                continue
+            if mail_owners(self._repo, token, "mail_lapse", tenant, item, partial(self._send, name, day, delete_on, tenant), partial(self._repo.mark, token, tenant, day)):
+                sent += 1
         return sent
+
+    def _send(self, name: str, day: int, delete_on: str, tenant: uuid.UUID, address: str) -> bool:
+        return self._sender.send(compose(name, day, delete_on, address, f"lapse-{tenant}-{day}-{address}"))
 
 
 class PendingReminders:
@@ -244,20 +247,19 @@ class PendingReminders:
             try:
                 tenant = uuid.UUID(str(item["tenant_id"]))
                 day = int(item["day"])
-                emails = [str(e) for e in item.get("emails") or [] if isinstance(e, str) and "@" in e]
                 if day not in PENDING_DAYS:
                     raise ValueError("unexpected reminder day")
-                ok = bool(emails)
-                for address in emails:
-                    ok = self._sender.send(compose_pending(str(item.get("tenant_name") or "your workspace"), day, address, str(item.get("language") or "en"), str(tenant))) and ok
-                if ok:
-                    self._repo.pending_mark(token, tenant, day)
-                    sent += 1
+                name = str(item.get("tenant_name") or "your workspace")
+                language = str(item.get("language") or "en")
             except (KeyError, ValueError):
                 logger.error("billing pending reminders: an unexpected item was skipped")
-            except RepositoryError:
-                raise
+                continue
+            if mail_owners(self._repo, token, "mail_pending", tenant, item, partial(self._send, name, day, language, tenant), partial(self._repo.pending_mark, token, tenant, day)):
+                sent += 1
         return sent
+
+    def _send(self, name: str, day: int, language: str, tenant: uuid.UUID, address: str) -> bool:
+        return self._sender.send(compose_pending(name, day, address, language, str(tenant)))
 
 
 class TrialReminders:
@@ -272,17 +274,16 @@ class TrialReminders:
             try:
                 tenant = uuid.UUID(str(item["tenant_id"]))
                 day = int(item["day"])
-                emails = [str(e) for e in item.get("emails") or [] if isinstance(e, str) and "@" in e]
                 if day not in TRIAL_DAYS:
                     raise ValueError("unexpected reminder day")
-                ok = bool(emails)
-                for address in emails:
-                    ok = self._sender.send(compose_trial(str(item.get("tenant_name") or "your workspace"), day, address, str(item.get("language") or "en"), str(tenant))) and ok
-                if ok:
-                    self._repo.trial_mark(token, tenant, day)
-                    sent += 1
+                name = str(item.get("tenant_name") or "your workspace")
+                language = str(item.get("language") or "en")
             except (KeyError, ValueError):
                 logger.error("billing trial reminders: an unexpected item was skipped")
-            except RepositoryError:
-                raise
+                continue
+            if mail_owners(self._repo, token, "mail_trial", tenant, item, partial(self._send, name, day, language, tenant), partial(self._repo.trial_mark, token, tenant, day)):
+                sent += 1
         return sent
+
+    def _send(self, name: str, day: int, language: str, tenant: uuid.UUID, address: str) -> bool:
+        return self._sender.send(compose_trial(name, day, address, language, str(tenant)))

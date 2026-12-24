@@ -49,8 +49,9 @@ class OutreachService:
 
     def items(self, token: str, tenant_id: uuid.UUID, batch_id: uuid.UUID, cursor: str | None) -> m.ItemsOut:
         after = decode_cursor(cursor)
-        rows = self._repo.items(token, tenant_id, batch_id, ITEMS_PAGE, datetime.fromisoformat(after[0].replace("Z", "+00:00")) if after else None, after[1] if after else None)
-        return m.ItemsOut(items=[_typed(m.ItemOut, r) for r in rows], next_cursor=next_cursor(rows, ITEMS_PAGE))
+        rows = self._repo.items(token, tenant_id, batch_id, ITEMS_PAGE + 1, datetime.fromisoformat(after[0].replace("Z", "+00:00")) if after else None, after[1] if after else None)
+        page = rows[:ITEMS_PAGE]   # one row more was read: a list of exactly 50 people has no next page
+        return m.ItemsOut(items=[_typed(m.ItemOut, r) for r in page], next_cursor=next_cursor(page, ITEMS_PAGE) if len(rows) > ITEMS_PAGE else None)
 
     def exclude(self, token: str, tenant_id: uuid.UUID, batch_id: uuid.UUID, body: m.ExcludeIn) -> m.BatchAnswer:
         return _typed(m.BatchAnswer, self._repo.exclude(token, tenant_id, batch_id, body.contact_ids))
@@ -73,6 +74,14 @@ class OutreachService:
 
     def rule_state(self, token: str, tenant_id: uuid.UUID, rule_id: uuid.UUID, action: str) -> m.RuleOut:
         return self._rule(token, tenant_id, self._repo.rule_state(token, tenant_id, rule_id, action))
+
+    def rules_switch(self, token: str, tenant_id: uuid.UUID, on: bool) -> None:
+        """All standing rules at once, in one database transaction (migration 20261231998801): off pauses every rule that is on, on starts the newest rule of each source. Nothing is left half done."""
+        self._repo.rules_switch(token, tenant_id, on)
+
+    def rules_counts(self, token: str, tenant_id: uuid.UUID) -> m.RuleCounts:
+        """How many rules run and how many are paused, one per enquiry source: numbers only, for every member (Sales and Viewer may not read the rules or the policy)."""
+        return _typed(m.RuleCounts, self._repo.rules_counts(token, tenant_id))
 
     def rule_caps(self, token: str, tenant_id: uuid.UUID, rule_id: uuid.UUID, body: m.CapsIn) -> m.RuleOut:
         return self._rule(token, tenant_id, self._repo.caps(token, tenant_id, "rule", rule_id, body.max_calls_per_day, body.max_total_minutes))
