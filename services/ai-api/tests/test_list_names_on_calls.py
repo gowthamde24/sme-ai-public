@@ -3,7 +3,10 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
+import time
 import uuid
+from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import pytest
@@ -37,7 +40,7 @@ def test_a_name_another_line_says_is_not_said_again_and_still_counts() -> None:
 
 def test_an_item_whose_own_line_was_cut_is_still_named() -> None:
     many = [{"name": f"Priced item number {i}", "paise": 50000 + i, "label": "Price", "period": "one_time"} for i in range(40)]
-    pack = fp.build({"prices": many, "list_names": [lists(*(m["name"] for m in many))]})
+    pack = fp.build({"prices": many, "list_names": [lists(*(str(m["name"]) for m in many))]})
     said = len(of(pack, "price"))
     assert said < 40 and of(pack, "names")[1].startswith(f"Sarees: {many[said]['name']}; ")
     assert len(pack.allowed_paise) == said, "a price that was cut is still not allowed"
@@ -84,7 +87,7 @@ def test_no_line_of_today_is_lost_to_a_name(notes: str, shop: str, names: int) -
     """The firm rule: whatever a call gets without the names, it gets with them, word for word; the names give way."""
     assert 2500 <= len(NOTES_3000[notes]) <= 4500
     raw = {**SHOPS[shop], "notes": NOTES_3000[notes]}
-    before, after = fp.build(raw), fp.build({**raw, "list_names": [lists(*(f"{n} {i}" for i in range(names // 18 + 1) for n in NAMES), total=names)]})
+    before, after = fp.build(raw), fp.build({**raw, "list_names": [lists("Sarees, all collections", *(f"{n} {i}" for i in range(names // 18 + 1) for n in NAMES), total=names)]})
     assert [f for f in after.facts if f["kind"] != "names"] == list(before.facts), "nothing lost, nothing changed, the same order"
     assert after.allowed_paise == before.allowed_paise
     assert before.tokens + 60 <= after.tokens <= fp.MAX_TOKENS_WITH_NAMES
@@ -95,7 +98,7 @@ def test_ten_long_lists_stay_inside_the_pack_and_no_room_at_all_is_no_line() -> 
     raw = {**SHOP, "notes": NOTES, "list_names": [lists(*(f"{n} {i}" for n in NAMES), title=f"{NAMES[i]} జాబితా") for i in range(10)]}
     pack = fp.build(raw)
     assert pack.tokens <= fp.MAX_TOKENS_WITH_NAMES and of(pack, "names")[0] == fp.NAMES_NOTE
-    assert fp._name_lines(fp._list_names(raw), set(), {}, 20) == ([], 0)
+    assert fp._name_lines(fp._list_names(raw), set(), [None] * 10, 20) == ([], 0)
 
 
 def test_a_shop_without_names_in_lists_keeps_the_old_limit() -> None:
@@ -113,14 +116,16 @@ def test_the_notes_page_says_what_the_call_gets_with_names_too() -> None:
 
 
 # ---------------------------------------------------------------------------- a range for everything
-ALL = {"name": "Sarees, all collections", "from_paise": 50000, "up_to_paise": 10000000}
+ALL: dict[str, Any] = {"name": "Sarees, all collections", "from_paise": 50000, "up_to_paise": 10000000}
+REAL = "Sarees, all collections - price depends on design, colour, threads and zari"   # a real shop's row, word for word
 
 
 def test_a_range_for_everything_is_the_price_of_the_names_and_does_not_contradict_them() -> None:
-    pack = fp.build({"price_ranges": [ALL], "list_names": [lists("Sarees, all collections", "Kanchi", "Gadwal")]})
+    pack = fp.build({"price_ranges": [{"name": REAL, "from_paise": 150000, "up_to_paise": 10000000}], "list_names": [lists("Kanchi", REAL, "Gadwal")]})
     note, line = of(pack, "names")
-    assert line == "Sarees: Kanchi; Gadwal" and pack.list_items == 3
-    assert "only the range above that covers all of the list, with both amounts" in note and "depends on the piece" in note and "never a price" not in note
+    assert of(pack, "price")[1] == f"{REAL}: from Rs 1,500 up to Rs 1,00,000"
+    assert line == 'Sarees (price: only the range of "Sarees, all collections"): Kanchi; Gadwal' and pack.list_items == 3
+    assert "Never a price, except where the line names a range above" in note and "with both amounts, and say it depends on the piece" in note
 
 
 def test_without_such_a_row_it_stays_never_a_price() -> None:
@@ -129,15 +134,67 @@ def test_without_such_a_row_it_stays_never_a_price() -> None:
         assert of(pack, "names")[0] == fp.NAMES_NOTE and "never a price" in fp.NAMES_NOTE
 
 
-def test_the_range_of_one_list_is_not_the_price_of_another() -> None:
-    pack = fp.build({"price_ranges": [ALL], "list_names": [lists("Lining", title="Blouses"), lists("Sarees, all collections", "Kanchi")]})
-    first, sarees, second, blouses = of(pack, "names")
-    assert "both amounts" in first and sarees == "Sarees: Kanchi" and second == fp.NAMES_NOTE and blouses == "Blouses: Lining"
+def test_each_list_names_its_own_range_and_a_list_without_one_has_none() -> None:
+    blouses = {"name": "All blouses", "from_paise": 20000, "up_to_paise": 90000}
+    pack = fp.build({"price_ranges": [ALL, blouses], "list_names": [lists("Lining", title="Falls"), lists(ALL["name"], "Kanchi"), lists("All blouses", "Padded", title="Blouses")]})
+    assert of(pack, "names")[1:] == ["Falls: Lining", 'Sarees (price: only the range of "Sarees, all collections"): Kanchi', 'Blouses (price: only the range of "All blouses"): Padded']
+
+
+@pytest.mark.parametrize("second", ["All collections", "All collections - price depends on the work", "all  Collections"])
+def test_the_same_covering_name_in_two_lists_is_no_ones(second: str) -> None:
+    rows = [{**ALL, "name": "All collections"}, {"name": second, "from_paise": 20000, "up_to_paise": 90000}]
+    pack = fp.build({"price_ranges": rows, "list_names": [lists("All collections", "Kanchi"), lists(second, "Padded", title="Blouses")]})
+    assert of(pack, "names") == [fp.NAMES_NOTE, "Sarees: Kanchi", "Blouses: Padded"]
+
+
+def test_two_covering_rows_in_one_list_or_a_range_that_is_not_in_the_pack_are_not_certain() -> None:
+    two = [ALL, {"name": "All sarees", "from_paise": 20000, "up_to_paise": 90000}]
+    assert of(fp.build({"price_ranges": two, "list_names": [lists(ALL["name"], "All sarees", "Kanchi")]}), "names")[0] == fp.NAMES_NOTE
+    assert of(fp.build({"list_names": [lists("All sarees", "Kanchi")]}), "names")[0] == fp.NAMES_NOTE
 
 
 def test_a_range_with_no_top_never_asks_for_a_second_amount() -> None:
     pack = fp.build({"price_ranges": [{**ALL, "up_to_paise": None}], "list_names": [lists("Sarees, all collections", "Kanchi")]})
     assert "as it is written" in of(pack, "names")[0] and "both amounts" not in of(pack, "names")[0]
+
+
+@pytest.mark.parametrize(("name", "title"), [
+    (REAL, "Sarees"), ("Sarees, all collections", "Sarees"), ("All sarees", "Saree"), ("All collections (prices vary by design)", "Sarees"), ("Everything", "Sarees"), ("All", "Sarees"), ("Soft silk, all designs", "Soft silk"),
+    ("All our products", "Sarees"), ("చీరలు, అన్ని కలెక్షన్లు", "చీరలు"), ("అన్ని చీరలు - ధర డిజైన్ బట్టి ఉంటుంది", "చీర"), ("सभी साड़ियाँ", "साड़ी"), ("सभी कलेक्शन (दाम डिज़ाइन पर निर्भर)", "Sarees"), ("ಎಲ್ಲಾ ಸೀರೆಗಳು", "ಸೀರೆ"), ("ಎಲ್ಲಾ ಐಟಮ್ಸ್", "Sarees"),
+])
+def test_a_row_that_stands_for_the_whole_list(name: str, title: str) -> None:
+    assert fp.covers_list(name, title) is not None
+
+
+@pytest.mark.parametrize(("name", "title"), [
+    ("Saree - all items", "Sarees"), ("Soft silk, all colours", "Sarees"), ("Cotton all sizes", "Sarees"), ("All-over zari saree", "Sarees"), ("Saree for all occasions", "Sarees"), ("All (Cotton)", "Sarees"), ("All collections (Silk)", "Sarees"), ("Sarees, all collections (Cotton)", "Sarees"),
+    ("Sarees, all collections - cotton only", "Sarees"), ("Sarees, all collections - price depends on design, cotton only", "Sarees"), ("All collections - price depends on design - silk", "Sarees"), ("All collections (price depends on design) silk", "Sarees"),
+    ("All sarees", "Blouses"), ("All sarees", "Silk sarees"), ("All sarees", "Sarees and blouses"), ("Sarees", "Sarees"), ("Sarees, collections", "Sarees"), ("All collections except bridal", "Sarees"), ("Soft silk, all designs", "Sarees"),
+    ("సాఫ్ట్ సిల్క్, అన్ని రంగులు", "చీరలు"), ("सभी कॉटन साड़ियाँ", "साड़ी"), ("ಎಲ್ಲಾ ಕಾಟನ್ ಸೀರೆಗಳು", "ಸೀರೆ"), ("All collections - price depends on size 5", "Sarees"),
+])
+def test_one_kind_or_an_unsure_row_never_covers(name: str, title: str) -> None:
+    assert fp.covers_list(name, title) is None
+
+
+HOSTILE = {"only": "only " * 24, "about": "about " * 20, "about:": "about: " * 17, "tilde": "~ " * 60, "digits": "1" * 120, "digits and commas": "1," * 60, "numbers": "12 " * 40, "spaces": " " * 120, "one end": "a" + " " * 118 + "b", "at": "@ 1 " * 30, "brackets": "( " * 60,
+           "telugu about": "సుమారు " * 17, "telugu": "చీరలు " * 20, "dashes": "- " * 60, "all": "all " * 30, "stock": "stock : " * 15, "count": "only 12 a b " * 10, "price": "price depends " * 8, "in stock": "in stock " * 13}
+
+
+@pytest.mark.parametrize("name", list(HOSTILE))
+def test_no_name_is_slow_to_read(name: str) -> None:
+    """120 characters (the database's limit for a name), typed to make a pattern look at the same words again and again: "only " x 24 took 21 seconds."""
+    def ms(call: Callable[[], object]) -> float:
+        times = []
+        for _ in range(5):
+            start = time.perf_counter()
+            call()
+            times.append((time.perf_counter() - start) * 1000)
+        return min(times)
+    text = HOSTILE[name][:120]
+    for tail in ("", "x", " 1", ")", " (", " - "):
+        hostile = text[: 120 - len(tail)] + tail
+        assert ms(partial(fp.list_name, hostile)) < 5, (name, tail)
+        assert ms(partial(fp.covers_list, hostile, hostile)) < 5, (name, tail)
 
 
 @pytest.mark.parametrize("language", ["en", "te", "hi", "kn"])

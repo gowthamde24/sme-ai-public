@@ -12,6 +12,7 @@ checks every sentence it is about to speak (app/talk_training/guard.py): an amou
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -358,19 +359,19 @@ def _sold(raw: dict[str, Any]) -> list[str]:
 
 
 NAMES_NOTE = "Also sold, price and stock NOT known: say the shop sells it, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
-# the same for a list that has a range for everything ("Sarees, all collections"): "never a price" would contradict that line
-NAMES_NOTE_RANGE = ("Also sold, no price of its own and stock NOT known: say the shop sells it; for the price give only the range above that covers all of the list, {amounts}, and say it depends on the piece; never a count or \"in stock\"; "
-                    "the owner confirms. Not named here is not \"we don't have it\":")
+# the same when a list has a range for everything of its own ("Sarees, all collections"): "never a price" would contradict it. That list's line names the range, so no other list borrows it
+NAMES_NOTE_RANGE = ("Also sold, stock NOT known: say the shop sells it, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the piece. "
+                    "Not named here is not \"we don't have it\":")
 
 # what was true only on the day it was typed into a name: a call never hears it. A count at the START of a name ("6 pcs set", "2 pieces suit") is what the thing is and stays, as does "Set of 6 pieces" and "out of stock"
-_ABOUT = r"(?:(?:about|approx\.?|approximately|around|nearly|only|just|total|qty|quantity|సుమారు|దాదాపు|కేవలం|मात्र|केवल|सिर्फ|लगभग|करीब|ಸುಮಾರು|ಕೇವಲ)\s*[:=-]?\s*|~\s*)"
-_N = r"(?<![\w.,-])\d[\d,]*\s*\+?\s*"
+_ABOUT = r"(?:(?:about|approx\.?|approximately|around|nearly|only|just|total|qty|quantity|సుమారు|దాదాపు|కేవలం|मात्र|केवल|सिर्फ|लगभग|करीब|ಸುಮಾರು|ಕೇವಲ)\s*(?:[:=-]\s*)?|~\s*)"   # (never two \s* side by side in these: a repeated group with them takes seconds)
+_N = r"(?<![\w.,-])\d[\d,]*\s*(?:\+\s*)?"
 _THERE = r"(?:in stock|left|remaining|available|ready|there|మిగిలాయి|మిగిలి ఉన్నాయి|ఉన్నాయి|ఉన్నాయ్|ఉంది|बचे हैं|बची हैं|बचे|बची|बाकी|उपलब्ध|हैं|ಉಳಿದಿವೆ|ಇವೆ|ಇದೆ)(?!\w)"
 _THINGS = (r"(?:(?:pieces|pcs|nos|units|sarees|saris|blouses|dresses|items|suits|kurtis|lehengas)\b\.?|పీసులు|పీస్\u200c?లు|పీసెస్|ముక్కలు|చీరలు|బ్లౌజులు|బ్లౌజ్\u200c?లు|पीस(?!\w)|पीसेज|नग(?!\w)|साड़ियाँ|साड़ियां|साड़ियाँ|साड़ियां|"
            r"ಪೀಸ್\u200c?ಗಳು|ಪೀಸಸ್|ಸೀರೆಗಳು)")
 _LEFT = re.compile(_ABOUT + "*" + _N + r"(?:[^\s\d()\[\],;]+\s+){0,2}?" + _THERE, re.IGNORECASE)   # "only 2 left", "20 sarees left"
 _COUNTED = re.compile(r"(?<!of )(?<!of)" + _ABOUT + "*" + _N + _THINGS + r"(?!\s*(?:set|suit|combo|pack|సెట్|కాంబో|सेट|कॉम्बो|ಸೆಟ್))", re.IGNORECASE)
-_STOCK = re.compile(r"(?<!out of )(?<!not )(?<!no )(?:\b(?:in stock|ready stock|stock available|stock ready|available(?: now)?|stock\s*[:=-]?\s*\d[\d,]*)\b|(?:రెడీ )?స్టాక్\u200c?(?:లో)? ?(?:ఉంది|ఉన్నాయి)|(?:रेडी )?स्टॉक (?:में )?(?:है|हैं|उपलब्ध)|ಸ್ಟಾಕ್\u200c?(?:ನಲ್ಲಿ)? ?(?:ಇದೆ|ಇವೆ))", re.IGNORECASE)
+_STOCK = re.compile(r"(?<!out of )(?<!not )(?<!no )(?:\b(?:in stock|ready stock|stock available|stock ready|available(?: now)?|stock\s*(?:[:=-]\s*)?\d[\d,]*)\b|(?:రెడీ )?స్టాక్\u200c?(?:లో)? ?(?:ఉంది|ఉన్నాయి)|(?:रेडी )?स्टॉक (?:में )?(?:है|हैं|उपलब्ध)|ಸ್ಟಾಕ್\u200c?(?:ನಲ್ಲಿ)? ?(?:ಇದೆ|ಇವೆ))", re.IGNORECASE)
 # an amount without a rupee mark: "@ 4500", "5k", and a bare number of 4 to 6 digits at the end. "22k gold" is what the thing is
 _BARE_AMOUNT = re.compile(r"@\s*\d[\d,.]*\s*k?\b|(?<![\w.])\d+(?:\.\d+)?\s?k\b(?!\s*(?:gold|silver|plated|kt|బంగారం|గోల్డ్|सोना|गोल्ड|ಚಿನ್ನ|ಗೋಲ್ಡ್))|(?<![\w.,/-])(?:\d{4,6}|\d{1,2},\d{3}|\d,\d{2},\d{3})(?:\s*only)?(?=\s*[)\]]?\s*$)", re.IGNORECASE)
 
@@ -386,7 +387,7 @@ def list_name(name: Any) -> str:
         text = words.sub(" ", text)
     text = " ".join(text.split())
     text = _COUNTED.sub(lambda m: m.group(0) if not text[:m.start()].strip(" ([,;:-") else " ", text)
-    text = re.sub(r"[(\[]\s*[,;:-]*\s*[)\]]", " ", text)
+    text = re.sub(r"[(\[][\s,;:-]*[)\]]", " ", text)
     return " ".join(text.split())[:80].strip(" ,;:-@")
 
 
@@ -407,28 +408,92 @@ def _names_line(title: str, names: list[str], more: int) -> str:
     return f"{title}: {'; '.join(names)}" + (f"; and {more} more not named here" if more else "") if names else f"{title}: {more} items not named here"
 
 
-def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], covering: dict[str, bool], room: int) -> tuple[list[str], int]:
+# ---- does a list row stand for its WHOLE list ("Sarees, all collections")? Its range is then the price of the list's other names, so this is strict: anything not understood means no.
+_JOINERS = frozenset("and & of our the in kinds kind మా మరియు రకాల हमारे हमारी हमारा और की के का तरह ನಮ್ಮ ಮತ್ತು".split())
+_PRICE_WORD = re.compile(r"\b(?:price|rate|cost)s?\b|ధర|రేట్|दाम|कीमत|रेट|ಬೆಲೆ|ದರ|ರೇಟ್", re.IGNORECASE)
+_DEPENDS_WORD = re.compile(r"\b(?:depend(?:s|ing)?|var(?:y|ies)|differs?|changes?|according)\b|ఆధార|బట్టి|మారుతు|निर्भर|हिसाब|अनुसार|ಅವಲಂಬ|ಅನುಗುಣ|ಮೇಲೆ", re.IGNORECASE)
+_LIMITS_WORD = re.compile(r"\b(?:only|except|excluding|without|not|no|but|other than)\b|\d|మాత్రమే|తప్ప|కాకుండా|లేకుండా|सिर्फ|केवल|मात्र|छोड़|अलावा|बिना|ಮಾತ್ರ|ಹೊರತು|ಬಿಟ್ಟು|ಇಲ್ಲದೆ", re.IGNORECASE)
+
+
+def _stem(word: str) -> str:
+    """One form for the singular and the plural of a word ("sarees", "చీరలు", "साड़ियाँ", "ಸೀರೆಗಳು")."""
+    if word.isascii():
+        return word[:-3] + "y" if word.endswith("ies") else word[:-2] if word.endswith(("sses", "shes", "ches", "xes")) else word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+    for plural, single in (("ಗಳು", ""), ("లు", ""), ("ियाँ", "ी"), ("ियां", "ी"), ("ें", "")):
+        if word.endswith(plural) and len(word) > len(plural) + 1:
+            return word[: -len(plural)] + single
+    return word
+
+
+def _words(text: str) -> list[str]:
+    plain = unicodedata.normalize("NFC", text.casefold()).replace("\u200c", "").replace("\u200d", "")
+    return [w for w in re.split(r"[\s,;:/&.-]+", plain) if w]
+
+
+_GENERAL_WORDS = frozenset(_stem(w) for w in _words(
+    "collections items products varieties types models designs కలెక్షన్లు కలెక్షన్స్ కలెక్షన్ ఐటమ్స్ ఐటెమ్స్ ఐటమ్ ఐటెమ్ వస్తువులు రకాలు వెరైటీలు వెరైటీస్ మోడల్స్ మోడళ్లు డిజైన్లు డిజైన్స్ ప్రొడక్ట్స్ "
+    "कलेक्शन कलेक्शंस आइटम आइटम्स प्रोडक्ट प्रोडक्ट्स सामान किस्में प्रकार वैरायटी मॉडल डिज़ाइन डिजाइन ಕಲೆಕ್ಷನ್‌ಗಳು ಕಲೆಕ್ಷನ್ ಕಲೆಕ್ಷನ್ಸ್ ಐಟಮ್ ಐಟಮ್ಸ್ ಐಟಂಗಳು ವಸ್ತುಗಳು ಉತ್ಪನ್ನಗಳು ವಿಧಗಳು ಬಗೆಗಳು ವೆರೈಟಿ ಮಾಡೆಲ್‌ಗಳು ಡಿಸೈನ್‌ಗಳು ಡಿಸೈನ್ಸ್"))
+_ALL_PLAIN = frozenset(w for a in _ALL_WORDS for w in _words(a))
+
+
+def covers_list(name: str, title: str) -> str | None:
+    """The name of a row that stands for its whole list, without a remark that only says what the price depends on ("... - price depends on design, colour"); None when it does not, or when that is not certain.
+    Beside the "all" word only the list's own title (all its words) or a general word ("collections", "items") may stand: "Soft silk, all colours", "All-over zari saree" and "All (Cotton)" are one kind, not the list."""
+    head = " ".join(str(name).split())[:200].replace("()", "").strip()
+    cut = re.search(r"\s[-–—]\s|[(\[]", head)
+    if cut:
+        remark = head[cut.start():].strip()
+        head = head[:cut.start()].strip(" ,;")
+        if remark[0] in "([":
+            if remark[-1] not in ")]":
+                return None
+            remark = remark[1:-1]
+        else:
+            remark = remark[1:]
+        if re.search(r"\s[-–—]\s|[()\[\];]", remark) or _LIMITS_WORD.search(remark) or not _PRICE_WORD.search(remark) or not _DEPENDS_WORD.search(remark):
+            return None
+    words = _words(head)
+    rest = {_stem(w) for w in words if w not in _ALL_PLAIN and w not in _JOINERS}
+    of_title = {_stem(w) for w in _words(title) if w not in _JOINERS}
+    named = rest - _GENERAL_WORDS
+    if not any(w in _ALL_PLAIN for w in words) or (named and named != of_title - _GENERAL_WORDS):
+        return None
+    return head
+
+
+def _own_range(raw: dict[str, Any], lists: list[tuple[str, int, list[str]]], said: set[str]) -> list[tuple[str, bool] | None]:
+    """For each list the one row whose range is the price of all of it, as (its name, has a top amount), only when this pack says that range and no second row, here or in another list, could be meant."""
+    tops: dict[str, list[bool]] = {}
+    for row in raw.get("price_ranges") or []:
+        if isinstance(row, dict) and row.get("name"):
+            tops.setdefault(_name_key(row["name"]), []).append(row.get("up_to_paise") is not None)
+    of_list: list[tuple[str, bool] | None] = []
+    heads: list[str] = []
+    for title, _, names in lists:
+        found = [(head, _name_key(n)) for n in names if (head := covers_list(n, title)) is not None]
+        heads += [_name_key(head) for head, _ in found]
+        ok = len(found) == 1 and found[0][1] in said and len(tops.get(found[0][1], [])) == 1
+        of_list.append((found[0][0], tops[found[0][1]][0]) if ok else None)
+    return [own if own is not None and heads.count(_name_key(own[0])) == 1 else None for own in of_list]
+
+
+def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], own: list[tuple[str, bool] | None], room: int) -> tuple[list[str], int]:
     """One line a list with the names no other line of the pack says, and how many list items the pack names in all. The lists take turns, so a long one never pushes out a short one; what does not fit is counted.
-    `covering`: the rows for everything whose range this pack says (True: with a top amount); a list that holds one gets the note that points to that range."""
+    `own`: for each list the row whose range is the price of all of it (_own_range); its line names that row."""
     named = sum(1 for _, _, names in lists for n in names if _name_key(n) in said)
-    left = [(title, total - sum(1 for n in names if _name_key(n) in said), list(dict.fromkeys(shown for n in names if _name_key(n) not in said and (shown := list_name(n))))) for title, total, names in lists]
-    tops = [[covering[k] for k in map(_name_key, names) if k in covering] for _, _, names in lists]
-    ranged = [bool(t) for t in tops]
-    both = all(top for t in tops for top in t)
-    notes = {True: NAMES_NOTE_RANGE.format(amounts="with both amounts" if both else "as it is written"), False: NAMES_NOTE}
-    used = 0
+    left = [(title + (f" (price: only the range of \"{whole[0]}\")" if whole else ""), total - sum(1 for n in names if _name_key(n) in said),
+             list(dict.fromkeys(shown for n in names if _name_key(n) not in said and (shown := list_name(n))))) for (title, total, names), whole in zip(lists, own, strict=True)]
+    ranged = [whole for whole, (_, total, _) in zip(own, left, strict=True) if whole and total > 0]
+    note = NAMES_NOTE_RANGE.format(amounts="with both amounts" if all(top for _, top in ranged) else "as it is written") if ranged else NAMES_NOTE
+    used = tokens(note)
     taken: list[int | None] = []   # None: not even the count of this list fits
     cost: list[int] = []
-    opened: set[bool] = set()
-    for (title, total, _), kind in zip(left, ranged, strict=True):
+    for title, total, _ in left:
         c = tokens(_names_line(title, [], total)) if total > 0 else 0
-        head = 0 if kind in opened else tokens(notes[kind])
-        fits = total > 0 and used + head + c <= room
+        fits = total > 0 and used + c <= room
         taken.append(0 if fits else None)
         cost.append(c if fits else 0)
-        if fits:
-            opened.add(kind)
-            used += head + c
+        used += cost[-1]
     going = [i for i, n in enumerate(taken) if n is not None]
     while going:
         for i in list(going):
@@ -440,11 +505,8 @@ def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], coverin
                 continue
             used += c - cost[i]
             taken[i], cost[i] = n, c
-    out: list[str] = []
-    for kind in (True, False):
-        lines = [_names_line(title, names[:n], total - n) for (title, total, names), n, k in zip(left, taken, ranged, strict=True) if n is not None and k is kind]
-        out += [notes[kind], *lines] if lines else []
-    return out, named + sum(n or 0 for n in taken)
+    lines = [_names_line(title, names[:n], total - n) for (title, total, names), n in zip(left, taken, strict=True) if n is not None]
+    return ([note, *lines] if lines else []), named + sum(n or 0 for n in taken)
 
 
 def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPack:
@@ -572,8 +634,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     list_items = len(item_lines)
     lists = _list_names(raw)
     if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place
-        covering = {_name_key(n): high is not None for names, _, high in range_groups(raw) for n in names if _covers_all(n) and _name_key(n) in spoken}
-        name_lines, list_items = _name_lines(lists, spoken, covering, min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
+        name_lines, list_items = _name_lines(lists, spoken, _own_range(raw, lists, spoken), min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
         facts[before_notes:before_notes] = [{"kind": "names", "text": t} for t in name_lines]
     from app.percent_guard import allowed_from
 
