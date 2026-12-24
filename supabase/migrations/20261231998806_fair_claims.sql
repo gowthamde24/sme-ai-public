@@ -8,17 +8,20 @@
 --     It is never dropped: a reply is offered until its 24 hours are over, and every failure is an ERROR line of the worker. A reply still goes out once: the submit functions and their one row per message are unchanged.
 --   * The search of the replies, the lead reads and the calendars begins with another shop every pass and ends after 4 seconds with what it found: the scheduler's statements end at 8 seconds, and a pass that is cut off gives nobody anything.
 --   * public.scheduler_outreach_run: a closed shop with more than 500 due calls keeps their order (see the last block).
+--   * The mails to the owners (read-only, waiting for WhatsApp, trial, usage alert, receipt) and the status of the WhatsApp templates: a row that could not be done (an owner without an address, a refused mail, no answer) kept one of the
+--     50 or 20 places at every pass. Now it waits, a mail at most 6 hours. The worker writes down who has the mail already: when all have it and only the mark failed, the next try marks and sends nothing.
 -- WHO may be answered, read or refunded is not changed by one condition. An old worker works as before (it does not report failures). Grants are unchanged (the functions are patched where they stand). No row changes when this runs.
--- Way back: deploy the previous worker, undo the six functions by their latest definitions (auto and away reply: 20261231998730; lead reads: 20261231998730; reserves: 20261231992650; calendars: 20261231800000, 20261231992360), then
---   drop function public.scheduler_claim_failed(text, uuid); drop table workspace.claim_waits; drop index public.enquiries_whatsapp_received_idx; scheduler_outreach_run again as 20261231998803 leaves it (the two replacements of the last block turned around). (20261231998803 does not depend on this one.)
+-- Way back: deploy the previous worker, undo the six functions by their latest definitions (auto and away reply: 20261231998730; lead reads: 20261231998730; reserves: 20261231992650; calendars: 20261231800000, 20261231992360) and the six of the mails and templates (20261127090300, 20261130100000 for two, 20261231992793, 20261210090200, 20261231986800), then
+--   drop function public.scheduler_claim_failed(text, uuid); drop function public.scheduler_mail_failed(text, uuid, uuid, integer); drop function app.claim_wait(text, uuid, uuid, timestamptz, integer, boolean, integer); drop function app.mail_ref(text, uuid, text); drop table workspace.claim_waits; drop index public.enquiries_whatsapp_received_idx; scheduler_outreach_run again as 20261231998803 leaves it (the two replacements of the last block turned around). (20261231998803 does not depend on this one.)
 
 create table workspace.claim_waits (
-  kind         text not null check (kind in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook')),
+  kind         text not null check (kind in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook', 'templates', 'mail_lapse', 'mail_pending', 'mail_trial', 'mail_usage', 'mail_receipt')),
   ref          uuid not null,
   workspace_id uuid not null references public.tenants (id) on delete restrict,
   tries        integer not null default 1 check (tries >= 1),
   last_at      timestamptz not null default now(),
   next_at      timestamptz not null,
+  sent         smallint not null default 0 check (sent between 0 and 2),   -- a mail: 0 nobody has it, 1 some of the owners have it, 2 all have it and only the mark is missing
   primary key (kind, ref)
 );
 create index claim_waits_last_idx on workspace.claim_waits (last_at);
@@ -30,20 +33,36 @@ comment on table workspace.claim_waits is 'Rows of the worker''s passes that fai
 
 create index enquiries_whatsapp_received_idx on public.enquiries (tenant_id, received_at, id) where channel = 'whatsapp';
 
+-- one failure is written down: the next try is after 2, 4, 8 ... minutes, at most p_most minutes. p_fresh: it went well since the last failure, so the count starts anew (as after a quiet day)
+create function app.claim_wait(p_kind text, p_ref uuid, p_tenant uuid, p_now timestamptz, p_most integer, p_fresh boolean default false, p_sent integer default 0) returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  w workspace.claim_waits;
+begin
+  delete from workspace.claim_waits x where x.last_at < now() - interval '3 days';
+  insert into workspace.claim_waits as x (kind, ref, workspace_id, tries, last_at, next_at, sent) values (p_kind, p_ref, p_tenant, 1, p_now, p_now, p_sent)
+  on conflict (kind, ref) do update set tries = case when p_fresh or x.last_at < p_now - interval '1 day' then 1 else x.tries + 1 end, last_at = p_now, sent = greatest(x.sent, excluded.sent)
+  returning * into w;
+  update workspace.claim_waits x set next_at = p_now + least(power(2, least(w.tries, 10)), p_most) * interval '1 minute' where x.kind = p_kind and x.ref = p_ref returning * into w;
+  return jsonb_build_object('tries', w.tries, 'next_at', w.next_at);
+end;
+$$;
+revoke all on function app.claim_wait(text, uuid, uuid, timestamptz, integer, boolean, integer) from public, anon, authenticated, service_role;
+
 create function public.scheduler_claim_failed(p_kind text, p_ref uuid) returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_now    timestamptz := case when p_kind in ('auto_reply', 'away_reply') then app.outbox_now() else now() end;   -- the clock its pass reads
   v_tenant uuid;
-  w        workspace.claim_waits;
 begin
   if not app.is_scheduler() then
     perform app.scheduler_error('deny');
   end if;
-  if p_ref is null or p_kind is null or p_kind not in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook') then
+  if p_ref is null or p_kind is null or p_kind not in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook', 'templates') then
     perform app.scheduler_error('invalid');
   end if;
   v_tenant := case
@@ -53,22 +72,40 @@ begin
   if v_tenant is null then
     perform app.scheduler_error('reference');
   end if;
-  delete from workspace.claim_waits x where x.last_at < now() - interval '3 days';
-  insert into workspace.claim_waits as x (kind, ref, workspace_id, tries, last_at, next_at) values (p_kind, p_ref, v_tenant, 1, v_now, v_now + interval '2 minutes')
-  on conflict (kind, ref) do update set
-    -- a success since the last failure starts the count anew: a lead that was read, a calendar that was quiet for a day
-    tries = case when (p_kind = 'lead_read' and exists (select 1 from public.lead_profiles p where p.lead_id = x.ref and p.ai_read_at > x.last_at)) or x.last_at < v_now - interval '1 day' then 1 else x.tries + 1 end,
-    last_at = v_now
-  returning * into w;
-  update workspace.claim_waits x
-     set next_at = v_now + least(power(2, least(w.tries, 10)), case when p_kind = 'lead_read' then 180 else 60 end) * interval '1 minute'
-   where x.kind = p_kind and x.ref = p_ref returning * into w;
-  return jsonb_build_object('tries', w.tries, 'next_at', w.next_at);
+  return app.claim_wait(p_kind, p_ref, v_tenant, case when p_kind in ('auto_reply', 'away_reply') then app.outbox_now() else now() end,   -- the clock its pass reads
+    case when p_kind in ('lead_read', 'templates') then 180 else 60 end,
+    p_kind = 'lead_read' and exists (select 1 from public.lead_profiles p join workspace.claim_waits x on x.kind = 'lead_read' and x.ref = p.lead_id where p.lead_id = p_ref and p.ai_read_at > x.last_at));
 end;
 $$;
 revoke all on function public.scheduler_claim_failed(text, uuid) from public, anon;
 grant execute on function public.scheduler_claim_failed(text, uuid) to authenticated;
 comment on function public.scheduler_claim_failed(text, uuid) is 'The worker could not handle this row: it waits 2, 4, 8 ... minutes before it is offered again. The scheduler account only.';
+
+-- a mail to the owners of a shop: which one it is (shop + day, notice or invoice number)
+create function app.mail_ref(p_kind text, p_tenant uuid, p_key text) returns uuid language sql immutable set search_path = '' as $$ select md5(p_kind || ':' || p_tenant::text || ':' || p_key)::uuid $$;
+revoke all on function app.mail_ref(text, uuid, text) from public, anon, authenticated, service_role;
+
+create function public.scheduler_mail_failed(p_kind text, p_tenant_id uuid, p_ref uuid, p_sent integer) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not app.is_scheduler() then
+    perform app.scheduler_error('deny');
+  end if;
+  if p_ref is null or p_kind is null or p_kind not in ('mail_lapse', 'mail_pending', 'mail_trial', 'mail_usage', 'mail_receipt') or p_sent is null or p_sent not between 0 and 2 then
+    perform app.scheduler_error('invalid');
+  end if;
+  if p_tenant_id is null or not exists (select 1 from public.tenants t where t.id = p_tenant_id) then
+    perform app.scheduler_error('reference');
+  end if;
+  return app.claim_wait(p_kind, p_ref, p_tenant_id, app.outbox_now(), 360, false, p_sent);
+end;
+$$;
+revoke all on function public.scheduler_mail_failed(text, uuid, uuid, integer) from public, anon;
+grant execute on function public.scheduler_mail_failed(text, uuid, uuid, integer) to authenticated;
+comment on function public.scheduler_mail_failed(text, uuid, uuid, integer) is 'A mail to the owners of a shop could not be sent or marked: it waits 2, 4, 8 ... minutes (at most 6 hours), with who has it already. The scheduler account only.';
 
 -- the six functions: the part that chooses is replaced; it must be exactly the part this migration was written against (md5), else the migration stops
 do $patch$
@@ -365,5 +402,45 @@ begin
   v_def := replace(v_def, v_a, $q$(y.place - 1 + (select count(*) from public.outreach_items o cross join (select app.outreach_slot(v_row.tenant_id, v_now) as at) s
               where o.tenant_id = v_row.tenant_id and o.status = 'waiting' and o.next_at >= s.at and o.next_at < s.at + interval '1 minute')) * interval '1 millisecond'$q$);
   execute replace(v_def, v_b, $q$        continue;   -- the next pass moves them, in their order (the closed shops, above)$q$);
+end;
+$patch$;
+
+-- the mails to the owners and the template status: a row that could not be done waits, and does not hold one of the places. Each row says which mail it is (wait_ref) and who has it already (sent).
+-- Usage alerts: only the e-mail is listed. There is no WhatsApp sender for owners yet; the WhatsApp line was marked as sent although nothing was sent. A migration adds 'whatsapp' again when the sender exists.
+do $patch$
+declare
+  p       record;
+  v_def   text;
+  v_ref   text;
+  v_name  constant text := 't.name as tenant_name,';
+begin
+  for p in select * from (values
+    ('public.scheduler_billing_reminders_due(integer)', 'mail_lapse', 'x.day::text', E'         order by t.id\n'),
+    ('public.scheduler_billing_pending_due(integer)', 'mail_pending', 'x.day::text', E'         order by t.id\n'),
+    ('public.scheduler_billing_trial_due(integer)', 'mail_trial', 'x.day::text', E'         order by t.id\n'),
+    ('public.scheduler_receipts_due(integer)', 'mail_receipt', 'i.number', E'         order by i.issued_at, i.number\n'),
+    ('public.scheduler_usage_alerts_due(integer)', 'mail_usage', $k$n.kind || ':' || n.level::text || ':' || n.period_start::text$k$, E'         order by n.at, n.tenant_id, n.kind, n.level\n')) as v (fn, kind, key, tail)
+  loop
+    v_def := pg_get_functiondef(p.fn::regprocedure);
+    if array_length(string_to_array(v_def, v_name), 1) <> 2 or array_length(string_to_array(v_def, p.tail), 1) <> 2 then
+      raise exception '% has changed: this patch no longer fits', p.fn;
+    end if;
+    v_ref := format('app.mail_ref(%L, t.id, %s)', p.kind, p.key);
+    v_def := replace(v_def, v_name, v_name || format(' %s as wait_ref, coalesce((select q.sent from workspace.claim_waits q where q.kind = %L and q.ref = %s), 0) as sent,', v_ref, p.kind, v_ref));
+    v_def := replace(v_def, p.tail, format(E'           and not exists (select 1 from workspace.claim_waits q where q.kind = %L and q.ref = %s and q.next_at > app.outbox_now())   -- failed a moment ago: not before its time\n', p.kind, v_ref) || p.tail);
+    if p.kind = 'mail_usage' then
+      if array_length(string_to_array(v_def, $q$unnest(array['email', 'whatsapp']) ch$q$), 1) <> 3 then
+        raise exception '% has changed: this patch no longer fits', p.fn;
+      end if;
+      v_def := replace(v_def, $q$unnest(array['email', 'whatsapp']) ch$q$, $q$unnest(array['email']) ch$q$);
+    end if;
+    execute v_def;
+  end loop;
+
+  v_def := pg_get_functiondef('public.scheduler_wa_templates_due(integer, integer)'::regprocedure);
+  if array_length(string_to_array(v_def, E'     order by a.updated_at\n'), 1) <> 2 then
+    raise exception 'public.scheduler_wa_templates_due has changed: this patch no longer fits';
+  end if;
+  execute replace(v_def, E'     order by a.updated_at\n', E'       and not exists (select 1 from workspace.claim_waits q where q.kind = ''templates'' and q.ref = a.tenant_id and q.next_at > now())   -- no answer a moment ago: not before its time\n     order by a.updated_at\n');
 end;
 $patch$;

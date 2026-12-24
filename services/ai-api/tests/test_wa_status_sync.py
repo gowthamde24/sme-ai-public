@@ -81,10 +81,24 @@ def test_one_call_per_account_with_the_decisions_and_the_count_of_changes() -> N
 
 def test_meta_silent_or_no_token_changes_nothing_and_nothing_stops() -> None:
     rpc = FakeRpc([account(T1)])
-    assert ss.TemplateStatusSync(FakeGraph(None), FakeTokens({"default": "tok"}), rpc).run("s") == 0 and [c[0] for c in rpc.calls] == ["scheduler_wa_templates_due"]
+    assert ss.TemplateStatusSync(FakeGraph(None), FakeTokens({"default": "tok"}), rpc).run("s") == 0 and [c[0] for c in rpc.calls] == ["scheduler_wa_templates_due", "scheduler_claim_failed"]
+    assert rpc.calls[1][1] == {"p_kind": "templates", "p_ref": account(T1)["tenant_id"]}, "the account waits and does not hold a place"
     rpc2 = FakeRpc([account(T1)])
-    assert ss.TemplateStatusSync(FakeGraph([]), FakeTokens({}), rpc2).run("s") == 0 and [c[0] for c in rpc2.calls] == ["scheduler_wa_templates_due"]
+    assert ss.TemplateStatusSync(FakeGraph([]), FakeTokens({}), rpc2).run("s") == 0 and [c[0] for c in rpc2.calls] == ["scheduler_wa_templates_due", "scheduler_claim_failed"]
     assert ss.TemplateStatusSync(FakeGraph([]), FakeTokens({}), FakeRpc([])).run("s") == 0
+
+
+def test_one_account_that_fails_does_not_stop_the_next() -> None:
+    class OneFails(FakeRpc):
+        def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
+            if function == "scheduler_wa_templates_decided" and len([c for c in self.calls if c[0] == function]) == 0:
+                self.calls.append((function, args))
+                raise RuntimeError("boom")
+            return super().object(token, function, args)
+
+    rpc = OneFails([account(T1), account(T1)])
+    assert ss.TemplateStatusSync(FakeGraph([]), FakeTokens({"default": "tok"}), rpc).run("s") == 1
+    assert [c[0] for c in rpc.calls[1:]] == ["scheduler_wa_templates_decided", "scheduler_claim_failed", "scheduler_wa_templates_decided"]
 
 
 def test_no_token_reaches_the_log(caplog: pytest.LogCaptureFixture) -> None:

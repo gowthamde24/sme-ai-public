@@ -13,10 +13,12 @@ import logging
 import uuid
 from dataclasses import dataclass, field
 from datetime import date
+from functools import partial
 from typing import Any, Protocol
 
 from app.billing.mail import Email, EmailSender, _fill, _texts, mail_language, to_html
-from app.tenancy.repository import RepositoryError
+from app.claim_waits import mail_owners
+from app.tenancy.repository import TokenRejected
 
 logger = logging.getLogger("app.billing.alerts")
 
@@ -82,7 +84,7 @@ class AlertTally:
 
 
 class UsageAlerts:
-    def __init__(self, repository: AlertRepository, sender: EmailSender, whatsapp: OwnerWhatsApp, *, limit: int = 50) -> None:
+    def __init__(self, repository: AlertRepository, sender: EmailSender, whatsapp: OwnerWhatsApp | None, *, limit: int = 50) -> None:
         self._repo, self._sender, self._whatsapp, self._limit = repository, sender, whatsapp, limit
 
     def run(self, token: str) -> AlertTally:
@@ -99,25 +101,29 @@ class UsageAlerts:
                 language = str(item.get("language") or "en")
                 if kind not in ("call_minutes", "whatsapp_messages") or level not in (80, 100):
                     raise ValueError("unexpected alert")
-                for channel in item.get("channels") or []:
-                    if channel == "email":
-                        addresses = [str(e) for e in item.get("emails") or [] if isinstance(e, str) and "@" in e]
-                        ok = bool(addresses)
-                        for address in addresses:
-                            ok = self._sender.send(compose_usage_alert(business, kind, level, projected, queued, address, language, f"usage-{tenant}-{kind}-{level}-{period}-{address}")) and ok
-                        if ok:
-                            self._repo.alert_mark(token, tenant, kind, level, period, "email")
-                            tally.emails += 1
-                        else:
-                            tally.skipped += 1   # an Owner with no address cannot be told: left open, not marked
-                    elif channel == "whatsapp":
-                        if self._whatsapp.send(str(tenant), compose_usage_whatsapp(business, kind, level, projected, queued, language)):
-                            self._repo.alert_mark(token, tenant, kind, level, period, "whatsapp")
-                            tally.whatsapp += 1
-                        else:
-                            tally.skipped += 1
             except (KeyError, ValueError):
                 logger.error("usage alerts: an unexpected item was skipped")
-            except RepositoryError:
-                raise
+                continue
+            channels = item.get("channels") or []
+            if "email" in channels:
+                send = partial(self._send, business, kind, level, projected, queued, language, f"usage-{tenant}-{kind}-{level}-{period}")
+                if mail_owners(self._repo, token, "mail_usage", tenant, item, send, partial(self._repo.alert_mark, token, tenant, kind, level, period, "email")):
+                    tally.emails += 1
+                else:
+                    tally.skipped += 1
+            if "whatsapp" in channels and self._whatsapp is not None:   # no sender: nothing is sent, so nothing is marked as sent
+                try:
+                    if self._whatsapp.send(str(tenant), compose_usage_whatsapp(business, kind, level, projected, queued, language)):
+                        self._repo.alert_mark(token, tenant, kind, level, period, "whatsapp")
+                        tally.whatsapp += 1
+                    else:
+                        tally.skipped += 1
+                except TokenRejected:
+                    raise
+                except Exception as exc:   # one shop never stops the others
+                    logger.error("usage alerts: a WhatsApp alert failed (%s)", exc.__class__.__name__)
+                    tally.skipped += 1
         return tally
+
+    def _send(self, business: str, kind: str, level: int, projected: str | None, queued: int, language: str, key: str, address: str) -> bool:
+        return self._sender.send(compose_usage_alert(business, kind, level, projected, queued, address, language, f"{key}-{address}"))

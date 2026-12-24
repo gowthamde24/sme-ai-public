@@ -135,5 +135,9 @@ class PostgrestBillingRepository:
     def alerts_due(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_usage_alerts_due", {"p_limit": limit})
 
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+        """This mail could not be sent or marked: it waits before it is offered again (app/claim_waits.py)."""
+        return self._rpc.object(token, "scheduler_mail_failed", {"p_kind": kind, "p_tenant_id": str(tenant_id), "p_ref": str(ref), "p_sent": sent})
+
     def alert_mark(self, token: str, tenant_id: uuid.UUID, kind: str, level: int, period_start: date, channel: str) -> None:
         self._rpc.object(token, "scheduler_usage_alert_mark", {"p_tenant_id": str(tenant_id), "p_kind": kind, "p_level": level, "p_period_start": period_start.isoformat(), "p_channel": channel})

@@ -25,7 +25,7 @@ from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.wiring import build_auto_reply
 from app.awayreply.repository import PostgrestAwayReplyRepository
 from app.awayreply.runner import AwayReplyRunner
-from app.billing.alerts import FakeOwnerWhatsApp, UsageAlerts
+from app.billing.alerts import UsageAlerts
 from app.billing.call_charge import CallCharger
 from app.billing.mail import (
     BillingReminders,
@@ -855,7 +855,7 @@ def build_worker(settings: Settings) -> Worker:
         notify=build_notify_runner(settings, config.rest_url, config.anon_key),
         commerce=build_commerce_runner(settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, lead_sources),
         kyc_refresh=_kyc_refresh_for(settings, config),
-        usage_alerts=UsageAlerts(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), FakeOwnerWhatsApp()),
+        usage_alerts=UsageAlerts(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), None),
         call_reconcile=(lambda tok: CallCharger(RpcClient(config.rest_url, config.anon_key), lambda: tok).reconcile()) if settings.billing_charge_calls else None,
         extra_lines=build_extra_lines_pass(settings, config.rest_url, config.anon_key),
         number_rent=build_number_rent_pass(settings, config.rest_url, config.anon_key),

@@ -339,6 +339,12 @@ def test_an_owner_with_no_address_is_left_open_and_a_bad_item_is_skipped() -> No
     assert tally.emails == 0 and repo.marked == [] and tally.skipped == 1
 
 
+def test_without_a_whatsapp_sender_nothing_is_marked_as_sent_by_whatsapp() -> None:
+    repo = Repo([item()])
+    tally = UsageAlerts(repo, FakeEmailSender(), None).run("tok")
+    assert tally.emails == 1 and tally.whatsapp == 0 and [m[3] for m in repo.marked] == ["email"]
+
+
 def test_the_pass_also_closes_the_period() -> None:
     assert UsageAlerts(Repo([], closed=2), FakeEmailSender(), FakeOwnerWhatsApp()).run("tok").closed_invoices == 2
 
