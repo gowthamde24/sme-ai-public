@@ -130,8 +130,9 @@ select is(pg_temp.sch('select jsonb_array_length(public.scheduler_outreach_run(1
 select pg_temp.pin('2026-11-02T20:00:00+05:30'::timestamptz);
 update public.outreach_items set next_at = '2026-11-02T20:00:00+05:30', status = 'waiting' where batch_id = tests.rid('b1') and status = 'waiting';
 select is(pg_temp.sch('select jsonb_array_length(public.scheduler_outreach_run(10) -> ''calls'')::text'), '0', 'D7 after hours nothing is dialled');
-select is((select next_at from public.outreach_items where batch_id = tests.rid('b1') and contact_id = tests.rid('c1')), '2026-11-03T10:00:00+05:30'::timestamptz, 'D8 the call waits for the next morning (10:00)');
-select pg_temp.pin('2026-11-03T10:00:00+05:30'::timestamptz);
+-- the people of a closed shop keep their order: one millisecond per place inside the opening second (20261231998803), so the second one is called at 10:00:00.001
+select is((select date_trunc('second', next_at) from public.outreach_items where batch_id = tests.rid('b1') and contact_id = tests.rid('c1')), '2026-11-03T10:00:00+05:30'::timestamptz, 'D8 the call waits for the next morning (10:00)');
+select pg_temp.pin('2026-11-03T10:00:01+05:30'::timestamptz);
 select is(pg_temp.sch('select jsonb_array_length(public.scheduler_outreach_run(10) -> ''calls'')::text'), '2', 'D9 in the morning both are handed out');
 
 -- ============================================================================ E. a call's result
