@@ -20,10 +20,11 @@ from zoneinfo import ZoneInfo
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
+MAX_TOKENS_WITH_NAMES = 1900   # the whole pack of a shop with names in its own lists: they get only what is above the pack it had without them, so no note, answer or item is ever lost to a name
 RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
 RANGE_LINE_TOKENS = 120    # one line that names several rows with the same range is at most about this long; more names go on the next line
 SOLD_MAX = 5              # sold properties named in the pack
-BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350}   # tokens per section; the notes get what is left
+BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350, "names": 400}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order": "made to order"}
 PERIODS = {"one_time": "", "per_month": " per month", "per_year": " per year", "per_hour": " per hour", "per_day": " per day", "per_unit": " per unit"}   # a from-price is never in the pack
@@ -90,6 +91,7 @@ class FactPack:
     tokens: int                           # the estimated size of the pack
     allowed_percents: frozenset[str] = frozenset()   # the percent figures the owner wrote in the notes and the FAQ answers (app/percent_guard.py): the only ones a call may say when PERCENT_GUARD is on
     merged_names: int = 0                 # price rows named together with another one on a line (rows with the same range): lines + merged_names = the priced rows in the pack
+    list_items: int = 0                   # items of the owner's own lists that this pack names in any of its lines
 
     @property
     def has_prices(self) -> bool:
@@ -355,6 +357,96 @@ def _sold(raw: dict[str, Any]) -> list[str]:
     return list(names.values())[:SOLD_MAX]
 
 
+NAMES_NOTE = "Also sold, price and stock NOT known: say the shop sells it, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
+# the same for a list that has a range for everything ("Sarees, all collections"): "never a price" would contradict that line
+NAMES_NOTE_RANGE = ("Also sold, no price of its own and stock NOT known: say the shop sells it; for the price give only the range above that covers all of the list, {amounts}, and say it depends on the piece; never a count or \"in stock\"; "
+                    "the owner confirms. Not named here is not \"we don't have it\":")
+
+# what was true only on the day it was typed into a name: a call never hears it. A count at the START of a name ("6 pcs set", "2 pieces suit") is what the thing is and stays, as does "Set of 6 pieces" and "out of stock"
+_ABOUT = r"(?:(?:about|approx\.?|approximately|around|nearly|only|just|total|qty|quantity|సుమారు|దాదాపు|కేవలం|मात्र|केवल|सिर्फ|लगभग|करीब|ಸುಮಾರು|ಕೇವಲ)\s*[:=-]?\s*|~\s*)"
+_N = r"(?<![\w.,-])\d[\d,]*\s*\+?\s*"
+_THERE = r"(?:in stock|left|remaining|available|ready|there|మిగిలాయి|మిగిలి ఉన్నాయి|ఉన్నాయి|ఉన్నాయ్|ఉంది|बचे हैं|बची हैं|बचे|बची|बाकी|उपलब्ध|हैं|ಉಳಿದಿವೆ|ಇವೆ|ಇದೆ)(?!\w)"
+_THINGS = (r"(?:(?:pieces|pcs|nos|units|sarees|saris|blouses|dresses|items|suits|kurtis|lehengas)\b\.?|పీసులు|పీస్\u200c?లు|పీసెస్|ముక్కలు|చీరలు|బ్లౌజులు|బ్లౌజ్\u200c?లు|पीस(?!\w)|पीसेज|नग(?!\w)|साड़ियाँ|साड़ियां|साड़ियाँ|साड़ियां|"
+           r"ಪೀಸ್\u200c?ಗಳು|ಪೀಸಸ್|ಸೀರೆಗಳು)")
+_LEFT = re.compile(_ABOUT + "*" + _N + r"(?:[^\s\d()\[\],;]+\s+){0,2}?" + _THERE, re.IGNORECASE)   # "only 2 left", "20 sarees left"
+_COUNTED = re.compile(r"(?<!of )(?<!of)" + _ABOUT + "*" + _N + _THINGS + r"(?!\s*(?:set|suit|combo|pack|సెట్|కాంబో|सेट|कॉम्बो|ಸೆಟ್))", re.IGNORECASE)
+_STOCK = re.compile(r"(?<!out of )(?<!not )(?<!no )(?:\b(?:in stock|ready stock|stock available|stock ready|available(?: now)?|stock\s*[:=-]?\s*\d[\d,]*)\b|(?:రెడీ )?స్టాక్\u200c?(?:లో)? ?(?:ఉంది|ఉన్నాయి)|(?:रेडी )?स्टॉक (?:में )?(?:है|हैं|उपलब्ध)|ಸ್ಟಾಕ್\u200c?(?:ನಲ್ಲಿ)? ?(?:ಇದೆ|ಇವೆ))", re.IGNORECASE)
+# an amount without a rupee mark: "@ 4500", "5k", and a bare number of 4 to 6 digits at the end. "22k gold" is what the thing is
+_BARE_AMOUNT = re.compile(r"@\s*\d[\d,.]*\s*k?\b|(?<![\w.])\d+(?:\.\d+)?\s?k\b(?!\s*(?:gold|silver|plated|kt|బంగారం|గోల్డ్|सोना|गोल्ड|ಚಿನ್ನ|ಗೋಲ್ಡ್))|(?<![\w.,/-])(?:\d{4,6}|\d{1,2},\d{3}|\d,\d{2},\d{3})(?:\s*only)?(?=\s*[)\]]?\s*$)", re.IGNORECASE)
+
+
+def _name_key(name: Any) -> str:
+    return " ".join(str(name).split())[:80].casefold()
+
+
+def list_name(name: Any) -> str:
+    """The name of a list item as a call may say it when neither its price nor its stock is known: no amount, no count and no "in stock"."""
+    text = strip_amounts(" ".join(str(name).split())).replace(REMOVED, " ")
+    for words in (_BARE_AMOUNT, _LEFT, _STOCK):
+        text = words.sub(" ", text)
+    text = " ".join(text.split())
+    text = _COUNTED.sub(lambda m: m.group(0) if not text[:m.start()].strip(" ([,;:-") else " ", text)
+    text = re.sub(r"[(\[]\s*[,;:-]*\s*[)\]]", " ", text)
+    return " ".join(text.split())[:80].strip(" ,;:-@")
+
+
+def _list_names(raw: dict[str, Any]) -> list[tuple[str, int, list[str]]]:
+    """(list, how many items it has, their names) from the database's key list_names (migration 20261231998809); an older database has no such key."""
+    out: list[tuple[str, int, list[str]]] = []
+    for row in raw.get("list_names") or []:
+        if not isinstance(row, dict) or not isinstance(row.get("names"), list):
+            continue
+        names = [str(n) for n in row["names"] if isinstance(n, str) and n.strip()]
+        total = row.get("total")
+        if names:
+            out.append((list_name(row.get("list") or "") or "Items", max(total if isinstance(total, int) else 0, len(names)), names))
+    return out
+
+
+def _names_line(title: str, names: list[str], more: int) -> str:
+    return f"{title}: {'; '.join(names)}" + (f"; and {more} more not named here" if more else "") if names else f"{title}: {more} items not named here"
+
+
+def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], covering: dict[str, bool], room: int) -> tuple[list[str], int]:
+    """One line a list with the names no other line of the pack says, and how many list items the pack names in all. The lists take turns, so a long one never pushes out a short one; what does not fit is counted.
+    `covering`: the rows for everything whose range this pack says (True: with a top amount); a list that holds one gets the note that points to that range."""
+    named = sum(1 for _, _, names in lists for n in names if _name_key(n) in said)
+    left = [(title, total - sum(1 for n in names if _name_key(n) in said), list(dict.fromkeys(shown for n in names if _name_key(n) not in said and (shown := list_name(n))))) for title, total, names in lists]
+    tops = [[covering[k] for k in map(_name_key, names) if k in covering] for _, _, names in lists]
+    ranged = [bool(t) for t in tops]
+    both = all(top for t in tops for top in t)
+    notes = {True: NAMES_NOTE_RANGE.format(amounts="with both amounts" if both else "as it is written"), False: NAMES_NOTE}
+    used = 0
+    taken: list[int | None] = []   # None: not even the count of this list fits
+    cost: list[int] = []
+    opened: set[bool] = set()
+    for (title, total, _), kind in zip(left, ranged, strict=True):
+        c = tokens(_names_line(title, [], total)) if total > 0 else 0
+        head = 0 if kind in opened else tokens(notes[kind])
+        fits = total > 0 and used + head + c <= room
+        taken.append(0 if fits else None)
+        cost.append(c if fits else 0)
+        if fits:
+            opened.add(kind)
+            used += head + c
+    going = [i for i, n in enumerate(taken) if n is not None]
+    while going:
+        for i in list(going):
+            title, total, names = left[i]
+            n = (taken[i] or 0) + 1
+            c = tokens(_names_line(title, names[:n], total - n)) if n <= len(names) else 0
+            if n > len(names) or used - cost[i] + c > room:
+                going.remove(i)
+                continue
+            used += c - cost[i]
+            taken[i], cost[i] = n, c
+    out: list[str] = []
+    for kind in (True, False):
+        lines = [_names_line(title, names[:n], total - n) for (title, total, names), n, k in zip(left, taken, ranged, strict=True) if n is not None and k is kind]
+        out += [notes[kind], *lines] if lines else []
+    return out, named + sum(n or 0 for n in taken)
+
+
 def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPack:
     """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say)."""
     raw = raw if isinstance(raw, dict) else {}
@@ -390,6 +482,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     if sold:
         facts.append({"kind": "sold", "text": f"No longer available, already sold: {'; '.join(sold)}. Say so if asked, and never give a price for them."})
     price_lines: list[tuple[str, int]] = []
+    price_names: list[str] = []
+    spoken: set[str] = set()   # the names this pack says with what it knows about them (as the database writes the names of the owner's lists)
     for row in raw.get("prices") or []:
         try:
             paise = int(row["paise"])
@@ -408,6 +502,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         else:
             line = f"{name}: {rupees(paise)} per {unit}" + (f", minimum order {moq}" if moq > 1 else "") + (f", plus {gst:g}% GST" if gst else "")
         price_lines.append((line, paise))
+        price_names.append(name)
     # the price section (review of 22 Dec 2026): exact prices keep room (up to half the section when there are ranges: what they need of it, 23 Dec 2026; all of it otherwise) so a range-heavy list never pushes out an exact price the guard needs; the range
     # instruction is said ONCE, before the ranges
     used = 0
@@ -421,11 +516,13 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
             allowed.update(amounts)
             used += tokens(line)
     merged = sum(rows - 1 for _, _, rows in range_lines)
-    for line, paise in price_lines:
+    spoken |= {_name_key(n) for n in [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]}   # (the lines take the names in this order)
+    for (line, paise), name in zip(price_lines, price_names, strict=True):
         if used + tokens(line) > BUDGET["prices"]:
             break
         facts.append({"kind": "price", "text": line})
         allowed.add(paise)
+        spoken.add(_name_key(name))
         used += tokens(line)
     notes = note_lines(str(raw.get("notes") or ""))
     rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
@@ -435,6 +532,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         return min(BUDGET[name], max(0, MAX_TOKENS - rules_room - sum(tokens(f["text"]) for f in facts))) if rules_room else BUDGET[name]
 
     cat: list[str] = []
+    cat_names: list[str] = []
     for row in raw.get("catalogue") or []:
         try:
             name = " ".join(str(row["name"]).split())[:80]
@@ -445,8 +543,12 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
         said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "ask the team about stock")]
         cat.append(f"{name}: {', '.join(said)}. (no price in the catalogue)")
-    facts += [{"kind": "catalogue", "text": t} for t in _take(cat, section_room("catalogue"))]
+        cat_names.append(name)
+    cat = _take(cat, section_room("catalogue"))
+    spoken |= {_name_key(n) for n in cat_names[:len(cat)]}
+    facts += [{"kind": "catalogue", "text": t} for t in cat]
     item_lines: list[str] = []
+    item_names: list[str] = []
     for row in raw.get("items") or []:   # an availability word and a short description of a list item: said as the list states them, nothing promised beyond
         try:
             name = " ".join(str(row["name"]).split())[:80]
@@ -457,16 +559,26 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         desc = " ".join(strip_amounts(str(row.get("description") or "")).split())[:200]
         if kind or av or desc:
             item_lines.append(f"{name}" + (f" ({kind})" if kind else "") + (f": {av}" if av else "") + (f". {desc}" if desc else ""))
-    facts += [{"kind": "item", "text": t} for t in _take(item_lines, section_room("items"))]
+            item_names.append(str(row["name"]) + (f" ({row['category']})" if row.get("category") is not None else ""))
+    item_lines = _take(item_lines, section_room("items"))
+    spoken |= {_name_key(n) for n in item_names[:len(item_lines)]}
+    facts += [{"kind": "item", "text": t} for t in item_lines]
     faq = [f"Customers ask: {' '.join(strip_amounts(str(r.get('q') or '')).split())} Answer: {' '.join(strip_amounts(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
     facts += [{"kind": "faq", "text": t} for t in _take(faq, section_room("faq"))]
     used_tokens = sum(tokens(f["text"]) for f in facts)
+    before_notes = len(facts)
     if notes and used_tokens < MAX_TOKENS:
         facts += [{"kind": "notes", "text": t} for t in _take_notes(notes, MAX_TOKENS - used_tokens)]
+    list_items = len(item_lines)
+    lists = _list_names(raw)
+    if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place
+        covering = {_name_key(n): high is not None for names, _, high in range_groups(raw) for n in names if _covers_all(n) and _name_key(n) in spoken}
+        name_lines, list_items = _name_lines(lists, spoken, covering, min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
+        facts[before_notes:before_notes] = [{"kind": "names", "text": t} for t in name_lines]
     from app.percent_guard import allowed_from
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
-    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged)
+    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items)
 
 
 # ---- an amount SAID IN WORDS (28 Nov 2026): the digits check cannot see "రెండు వేల ఐదు వందల రూపాయలు" or "two thousand rupees"; this reads Telugu and English number words next to a rupee word

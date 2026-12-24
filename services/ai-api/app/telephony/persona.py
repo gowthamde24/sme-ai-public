@@ -379,6 +379,14 @@ SOLD_SAID = {
     "kn": "ಅದು ಈಗಾಗಲೇ ಮಾರಾಟ ಆಗಿದೆ ರೀ, ಈಗ ಲಭ್ಯ ಇಲ್ಲ.",
 }
 
+# an item of the shop's lists with only a name (24 Dec 2026): sold here, but nobody knows whether it is there now. The way to say it beside "అవునండీ, ఉన్నాయ్" of the spoken Telugu above. te, hi and kn are DRAFTS for a native reader
+NAME_ONLY_SAID = {
+    "en": "Yes, we sell those. I'll check whether we have it now and let you know.",
+    "te": "అవునండీ, అవి అమ్ముతాం. ఇప్పుడు ఉందో లేదో అడిగి చెప్తాం అండీ.",
+    "hi": "हाँ जी, वो हम बेचते हैं। अभी है या नहीं, पूछकर बताते हैं जी।",
+    "kn": "ಹೌದು ರೀ, ಅದನ್ನ ನಾವು ಮಾರ್ತೀವಿ. ಈಗ ಇದೆಯೋ ಇಲ್ವೋ ಕೇಳಿ ಹೇಳ್ತೀವಿ ರೀ.",
+}
+
 
 def _said(words: dict[str, str], language: str) -> str:
     return f" Say it like this: \"{words[language]}\"" if language in words else ""
@@ -394,6 +402,8 @@ def unknown_rules(facts: Sequence[dict[str, Any]], *, language: str, visit_slots
                      "Never say that a time is free, booked or confirmed, and never say when the shop is open because of it." + _said(VISIT_WISH_SAID, language))
     if any(f.get("kind") == "sold" for f in facts):
         lines.append("SOLD: if they ask about something in the facts that is already sold, say it is no longer available and give no price." + _said(SOLD_SAID, language))
+    if any(f.get("kind") == "names" for f in facts):
+        lines.append("ALSO SOLD: if they ask whether you have something from an \"Also sold\" list, say that you sell it, never that it is there now." + _said(NAME_ONLY_SAID, language))
     return lines
 
 

@@ -88,7 +88,7 @@ def _from_pack(raw: Mapping[str, Any], now: datetime | None) -> tuple[dict[Key, 
     first_range = _first_range(raw) if ranges else None
     not_ranges = len(prices) - len(ranges)   # exact prices AND open-top lines ("X: from Rs 700"): counted, never said
     # what the call can name: the catalogue and list items, or the priced rows (exact, ranges, open-top), whichever is larger (a list with only prices still sells something)
-    sells = max(len([1 for k, _ in facts if k in ("catalogue", "item")]), len(_rows(raw, "catalogue")) + len(_rows(raw, "items")), len(prices) + pack.merged_names)   # (rows with the same range share a line)
+    sells = max(len([1 for k, _ in facts if k in ("catalogue", "item")]), len(_rows(raw, "catalogue")) + len(_rows(raw, "items")), len(prices) + pack.merged_names, pack.list_items)   # (rows with the same range share a line)
     notes_fit = len([1 for k, _ in facts if k == "notes"]) >= len(fact_pack.note_lines(str(raw.get("notes") or "")))
     return {
         "hours": _item("hours", bool(weekly_lines), short(hours_summary), hours_data),   # only holiday dates and no weekly hours: not known

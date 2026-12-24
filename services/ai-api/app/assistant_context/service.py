@@ -137,7 +137,7 @@ class ContextService:
         if not isinstance(raw, dict):
             return None
         try:   # (review: a pack the builder cannot read must not break the notes page; it only hides the line)
-            others = sum(fact_pack.tokens(f["text"]) for f in fact_pack.build({**raw, "notes": notes}).facts if f["kind"] != "notes")   # built WITH these notes: rules in them take room from the other facts
+            others = sum(fact_pack.tokens(f["text"]) for f in fact_pack.build({**raw, "notes": notes}).facts if f["kind"] not in ("notes", "names"))   # built WITH these notes: rules in them take room from the other facts (the names of the lists have a room of their own)
             needed = sum(fact_pack.tokens(line) for line in fact_pack.note_lines(notes))
         except Exception as exc:  # noqa: BLE001 - only the class is logged
             logger.info("notes call fit not built: %s", exc.__class__.__name__)
