@@ -10,6 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 
+from app import paging
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.rpc_base import RpcClient
@@ -35,5 +36,6 @@ def customer_timeline(ctx: Member, runtime: RuntimeDep, lead_id: uuid.UUID, befo
     repo = getattr(runtime, "timeline", None)
     if repo is None:
         raise ApiError(503, "timeline_unavailable", "The timeline is not available right now.")
-    items = repo.timeline(ctx.principal.token, ctx.tenant.id, lead_id, before, limit)
-    return {"items": items, "next_before": items[-1]["at"] if len(items) == limit else None}
+    items = repo.timeline(ctx.principal.token, ctx.tenant.id, lead_id, before, paging.ask(limit, 100))
+    items, more = paging.cut(items, limit, 100)
+    return {"items": items, "next_before": items[-1]["at"] if items and more else None}

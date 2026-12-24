@@ -181,7 +181,7 @@ def test_the_filters_are_sent_as_the_databases_arguments(w: World) -> None:
         "p_price_bands": ["5k_10k", "10k_25k"],
         "p_in_stock_only": True,
         "p_include_inactive": True,
-        "p_limit": 5,
+        "p_limit": 6,  # one more than the page: is there a next one?
         "p_after_rank": None,
         "p_after_name": None,
         "p_after_id": None,

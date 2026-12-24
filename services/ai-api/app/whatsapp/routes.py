@@ -31,6 +31,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict
 
+from app import paging
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.catalogue import service as catalogue_service
 from app.config import get_settings
@@ -566,8 +567,9 @@ def _thread_photos(runtime: Runtime, ctx: TenantContext, items: list[dict[str, A
 
 @router.get("/conversations")
 def list_conversations(ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 50, before: datetime | None = None) -> dict[str, Any]:
-    rows = [_named(r) for r in _wa(runtime).repository.conversation_list(ctx.principal.token, ctx.tenant.id, limit, before)]
-    return {"conversations": rows, "next_before": rows[-1]["last_at"] if len(rows) == limit else None, "auto_reply_available": _auto_reply_available()}
+    found, more = paging.cut(_wa(runtime).repository.conversation_list(ctx.principal.token, ctx.tenant.id, paging.ask(limit, 100), before), limit, 100)
+    rows = [_named(r) for r in found]
+    return {"conversations": rows, "next_before": rows[-1]["last_at"] if rows and more else None, "auto_reply_available": _auto_reply_available()}
 
 
 @router.get("/conversations/{lead_id}")

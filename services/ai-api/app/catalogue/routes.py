@@ -14,6 +14,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 
+from app import paging
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.catalogue import service
 from app.catalogue.errors import NothingToUndoError
@@ -101,15 +102,16 @@ def list_items(
             price_bands=_csv(price_band, PRICE_BANDS),
             in_stock_only=in_stock,
             include_inactive=include_inactive,
-            limit=limit,
+            limit=paging.ask(limit, 50),
             after=service.decode_cursor(after),
         ),
     )
+    rows, more = paging.cut(rows, limit, 50)
     covers = [r["photos"][0] for r in rows if r.get("photos")]
     urls = service.sign_urls(runtime.catalogue_storage, ctx.principal.token, covers)
     return CatalogueListOut(
         items=[service.summary_out(r, urls) for r in rows],
-        next_cursor=service.next_cursor(rows, limit),
+        next_cursor=service.next_cursor(rows, limit) if more else None,
     )
 
 

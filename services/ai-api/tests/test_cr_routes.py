@@ -165,7 +165,7 @@ def test_erasing_one_child_is_the_owners_alone_and_asks_for_a_second_factor() ->
 
 def test_the_student_list_is_paged_and_filtered() -> None:
     client, fake = world()
-    fake.students_rows = [__import__("tests.cr_fakes", fromlist=["student_row"]).student_row(str(U(int=0x1000 + i))) for i in range(3)]
+    fake.students_rows = [__import__("tests.cr_fakes", fromlist=["student_row"]).student_row(str(U(int=0x1000 + i))) for i in range(4)]
     r = client.get(T + f"/students?limit=3&programme_id={PROG}&group_id={GROUP}&status=active&contact_id={CONTACT}", headers=auth("a_sales")).json()
     assert len(r["items"]) == 3 and r["next_cursor"]
     assert fake.calls[-1][1][1] == {"programme_id": PROG, "group_id": GROUP, "status": "active", "contact_id": CONTACT}
@@ -252,7 +252,7 @@ def test_admitting_makes_the_student_and_may_assign_the_plan_in_one_call() -> No
 
 def test_the_pipeline_is_paged_and_filtered() -> None:
     client, fake = world()
-    fake.admissions_rows = [admission_row(str(U(int=0x2000 + i))) for i in range(2)]
+    fake.admissions_rows = [admission_row(str(U(int=0x2000 + i))) for i in range(3)]
     r = client.get(T + f"/admissions?limit=2&stage=lost&source=walk_in&programme_id={PROG}", headers=auth("a_sales")).json()
     assert len(r["items"]) == 2 and r["next_cursor"] and fake.calls[-1][1][1] == {"stage": "lost", "programme_id": PROG, "source": "walk_in"}
     assert client.get(T + "/admissions?stage=closed", headers=auth("a_sales")).status_code == 422
