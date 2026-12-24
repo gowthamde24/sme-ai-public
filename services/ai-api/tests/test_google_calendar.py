@@ -491,7 +491,7 @@ def test_a_link_whose_pass_crashes_is_put_back() -> None:
     def crash(*_: Any) -> None:
         raise RuntimeError("boom")
 
-    w.sync._link = crash  # type: ignore[method-assign]
+    w.sync._link = crash  # type: ignore[assignment, method-assign]
     w.db.claim_failed = lambda token, kind, ref: back.append((kind, ref))  # type: ignore[attr-defined]
     w.tick()
     assert back == [("google_calendar", TENANT_A.id)]
@@ -508,7 +508,7 @@ def test_a_token_that_fails_without_being_revoked_waits_before_the_next_try(code
     def no_token(_: str) -> str:
         raise GoogleError(code, 503)
 
-    w.google.access_token = no_token  # type: ignore[method-assign]
+    w.google.access_token = no_token  # type: ignore[assignment, method-assign]
     w.tick()
     assert back == [("google_calendar", TENANT_A.id)] * waits, "a revoked one asks the Owner to connect again instead"
 

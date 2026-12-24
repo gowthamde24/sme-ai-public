@@ -626,7 +626,7 @@ def test_an_outlook_link_whose_pass_crashes_is_put_back() -> None:
     def crash(*_: Any) -> None:
         raise RuntimeError("boom")
 
-    sync._link = crash  # type: ignore[method-assign]
+    sync._link = crash  # type: ignore[assignment, method-assign]
     w.repo.claim_failed = lambda token, kind, ref: back.append((kind, ref))  # type: ignore[attr-defined]
     sync.run("tok")
     assert back == [("outlook", TENANT_A.id)]
