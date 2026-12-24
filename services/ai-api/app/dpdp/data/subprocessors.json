@@ -1,7 +1,7 @@
 {
  "$comment": "Job DQ (DPDP): the companies that process personal data for Stack19, as data. INTERNAL: the real names stay here so that we can tell a person who asks which companies received their data (docs/runbooks/privacy-rights.md); this document is never served. What GET /v1/privacy/subprocessors answers is built from `public` (id, name, and country, data or link where the public words differ) plus the shared purpose, country and data (app/dpdp/routes.py, public_subprocessors), so purpose, country and data must not name a supplier unless `public` replaces them. The country is where the service processes or stores the data. First draft: the owner checks each line against the provider's current terms.",
- "version": "2026-12-23",
- "updated_on": "2026-12-23",
+ "version": "2026-12-25",
+ "updated_on": "2026-12-25",
  "wording": "draft",
  "subprocessors": [
   {

@@ -51,7 +51,7 @@ describe("/privacy and /terms (job BH)", () => {
     // a page that changed on its own carries its own revision (data-deletion, 7 Dec); the others carry the version accepted at sign-up
     expect(LEGAL_UPDATED).toBe("2026-12-25");
     expect(document.body.textContent).toContain(`Version ${PAGE_REVISIONS[id] ?? LEGAL_VERSION}`);
-    expect(document.body.textContent).toContain(`Last updated: ${id === "data-deletion" ? 22 : 23} December 2026`);
+    expect(document.body.textContent).toContain(`Last updated: ${id === "data-deletion" ? 22 : 25} December 2026`);
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {
