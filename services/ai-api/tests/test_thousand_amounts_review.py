@@ -79,6 +79,16 @@ def test_a_thousand_designs_are_not_a_price(text: str) -> None:
     assert read(text) == [], text
 
 
+@pytest.mark.parametrize("text", ["ఐదున్నర మీటర్లు ఉంటుంది.", "It is five and a half metres long.", "डेढ़ मीटर कपड़ा", "ಅರ್ಧ ಮೀಟರ್ ಇದೆ"])
+def test_a_half_metre_is_not_an_unclear_price(text: str) -> None:
+    assert read(text) == [] and read(text, asked=True) == [], text
+
+
+def test_a_half_that_is_money_stays_blocked() -> None:
+    for text in ("one and a half lakh rupees", "డెబ్బైన్నర వేలు", "డేడ్ half thousand", "डेढ़ लाख", "half metre for one and a half lakh rupees"):
+        assert -1 in read(text), text
+
+
 # ---- through the piece cutter: the model's words arrive a few letters at a time, are cut into pieces, and each piece passes the guard
 CUT = "cut inside the amount by app/conversation/chunker.py: mended on planner/right-times, to be run when both are joined"
 

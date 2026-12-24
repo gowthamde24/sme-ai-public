@@ -600,3 +600,116 @@ def _without(text: str, gone: list[tuple[int, int]]) -> str:
         out += [text[at:a], " ; "]
         at = max(at, b)
     return "".join([*out, text[at:]])
+
+
+# ---- a BARE number that is a price: "The saree is 14,000", "14000 అండి" (24 Dec 2026). No rupee word and no thousand word stands beside it, so it is an amount only when something else says so.
+# Two ways in. A CUE (the caller just asked a price, or the sentence holds a price word or the name of one of the shop's own items): any plain number from 100 up. No cue: only a number written with a comma, and only where a
+# price stands (at the end, or before a word like "for", "అండి", "है"). Then everything that has another meaning is taken out: a unit or a counted thing after it, "design", "pin", "call" or "size" before it, years, times,
+# phone groups, "under 14,000". A number the owner's own notes, answers, hours or address hold is not checked: the assistant did not make it up.
+# right before the number
+_LABEL = _set("no # num nr number code design model item order bill invoice receipt room flat plot door shop road street size count page id lot batch sku denier year since until till "
+                   "నంబర్ నెంబర్ నెం కోడ్ డిజైన్ మోడల్ ఆర్డర్ బిల్ సైజ్ సైజు రూమ్ ఫ్లాట్ డోర్ నంబరు नंबर नम्बर कोड डिजाइन मॉडल ऑर्डर बिल साइज रूम सन साल वर्ष ನಂಬರ್ ನಂ ಕೋಡ್ ಡಿಸೈನ್ ಮಾಡೆಲ್ ಆರ್ಡರ್ ಬಿಲ್ ಸೈಜ್ ರೂಮ್ ವರ್ಷ ಇಸವಿ")
+_NUMBER_WORD = _set("number code token batch bus train ticket gate stall platform complaint counter survey highway nh sh password నంబర్ నెంబర్ కోడ్ టోకెన్ బ్యాచ్ బస్సు బస్ ట్రైన్ రైలు స్టాల్ గేట్ సర్వే नंबर नम्बर कोड टोकन बैच बस ट्रेन स्टॉल गेट सर्वे ನಂಬರ್ ಕೋಡ್ ಟೋಕನ್ ಬ್ಯಾಚ್ ಬಸ್ ರೈಲು ಸ್ಟಾಲ್ ಗೇಟ್ ಸರ್ವೆ")   # "your order number is 10452"
+_MONTH = tuple(_fold(w) for w in ("january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december", "జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జులై", "జూలై", "ఆగస్ట", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్",
+                                  "जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर", "ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"))   # beside a year
+# anywhere in the four words before it
+_REACH = _set("pin pincode zip call dial phone whatsapp mobile contact gst gstin hsn licence license registration helpline extension otp పిన్ పిన్‌కోడ్ ఫోన్ కాల్ వాట్సాప్ మొబైల్ पिन पिनकोड फोन कॉल व्हाट्सएप मोबाइल ಪಿನ್ ಪಿನ್‌ಕೋಡ್ ಫೋನ್ ಕರೆ ಕಾಲ್ ವಾಟ್ಸಾಪ್ ಮೊಬೈಲ್")
+# a limit, not a price ("sarees under 14,000"): before it in English, after it in the Indian languages
+_LIMIT_BEFORE = _set("under below within above over upto beyond budget than")
+_LIMIT_AFTER = tuple(_fold(w) for w in ("లోపు", "లోపల", "పైన", "దాటి", "కంటే", "కన్నా", "అంతకన్నా", "లోపే", "के अंदर", "अंदर", "ऊपर", "नीचे", "ಒಳಗೆ", "ಮೇಲೆ", "ಕ್ಕಿಂತ"))
+_YEAR_NEXT = _set("లో నుంచి నుండి నాటి సంవత్సరం में से तक का ರಲ್ಲಿ ರಿಂದ ನೇ")
+_YEAR_PREV = _set("in since from year by till until before after సన్ सन साल वर्ष ವರ್ಷ ಇಸವಿ")
+# after the number: a unit or something that is counted. One saree is not a count ("a 14,000 saree"), several are ("12,000 sarees")
+_UNIT_WORDS = _set("g gm gms gram grams kg kgs m mtr mtrs cm mm inch inches ft feet foot sft sqft acre acres cent cents yard yards ml l litre litres watt watts w v volt volts gb mb tb mah rpm hp cc bhk am pm hrs hr hour hours min mins minute minutes second seconds "
+                        "day days week weeks month months pieces pcs pc sets pairs sarees saris blouses colours colors designs models varieties types kinds threads weaves motifs butis stitches buttons looms items products orders shops branches stores rooms seats beds flats plots plants bags boxes tonnes tons "
+                        "reviews ratings stars likes views subscribers families guests thread weight denier tc gsm nd rd th st percent points")
+_UNIT_STARTS = tuple(_fold(w) for w in ("గ్రా", "కిలో", "కేజీ", "మీటర్", "సెంటీ", "అడుగు", "ఎకర", "సెంట్", "గజా", "గజం", "చదరపు", "లీటర్", "గంట", "నిమిష", "రోజు", "వారా", "నెల", "పీస్", "పీసు", "చీరలు", "చీరల", "డిజైన్", "రంగు", "రకా", "మోడల్", "వెరైటీ", "మగ్గా", "పోగు", "దారా", "ఆర్డర్", "షాపు", "బ్రాంచ్", "సీట్", "రూమ్",
+                                         "ग्राम", "किलो", "मीटर", "सेंटी", "फीट", "फुट", "एकड़", "गज", "वर्ग", "लीटर", "घंट", "बजे", "मिनट", "दिन", "हफ्त", "महीन", "पीस", "साड़ियां", "साड़ियों", "डिजाइन", "रंग", "तरह", "मॉडल", "वैरायटी", "करघ", "धाग", "ऑर्डर", "दुकान", "शाखा", "सीट", "कमर",
+                                         "ಗ್ರಾಂ", "ಕೆಜಿ", "ಕಿಲೋ", "ಮೀಟರ್", "ಅಡಿ", "ಎಕರೆ", "ಚದರ", "ಲೀಟರ್", "ಗಂಟೆ", "ನಿಮಿಷ", "ದಿನ", "ವಾರ", "ತಿಂಗಳ", "ಪೀಸ್", "ಸೀರೆಗಳ", "ಸೀರೆಗಳು", "ಡಿಸೈನ್", "ಬಣ್ಣ", "ಬಗೆ", "ಮಾಡೆಲ್", "ಮಗ್ಗ", "ದಾರ", "ಆರ್ಡರ್", "ಅಂಗಡಿ", "ಶಾಖೆ", "ಸೀಟ್"))
+# after a price that stands alone; without a cue the number must be followed by one of these, by a mark, or by nothing
+_PRICE_NEXT = _set("only for per each and but plus with including inclusive to or ji now today is flat net అండి అండీ మాత్రమే మాత్రం కి కు కే పడుతుంది అవుతుంది ఉంటుంది ఉంది దాకా వరకు నుంచి నుండి మరియు है हैं में का की के होगा होगी रहेगी रहेगा जी मात्र सिर्फ और से लगेगा लगेंगे पड़ेगी पड़ेगा "
+                        "ಮಾತ್ರ ಅಷ್ಟೇ ಆಗುತ್ತದೆ ಆಗುತ್ತೆ ಇದೆ ಗೆ ಕ್ಕೆ ಮತ್ತು ರಿಂದ ಬರುತ್ತದೆ ಬೀಳುತ್ತದೆ")
+_COMMA_NUMBER = re.compile(r"\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+")
+
+
+def numbers_in(text: str) -> frozenset[int]:
+    """Every whole number from 100 up in a text, as a number (the owner's own: notes, answers, hours, address)."""
+    return frozenset(n for n in (int(m.group(0).replace(",", "")[:12] or 0) for m in re.finditer(r"\d[\d,]*", text)) if n >= 100)
+
+
+def bare_paise(text: str, *, price_context: bool = False, names: frozenset[str] = frozenset(), known: frozenset[int] = frozenset()) -> list[int]:
+    """The bare numbers of a sentence that are said as a price, in paise. `names`: the shop's own items, casefolded; `known`: numbers the owner wrote."""
+    if not any(c.isdigit() for c in text):
+        return []
+    _, text = read(text, price_context=price_context)
+    low = " ".join(text.split())
+    beside = False
+    for name in sorted((n for n in names if len(n) >= 4 and n in low.casefold()), key=len, reverse=True):
+        beside = True
+        if any(c.isdigit() for c in name):   # "Design 1204 saree": the number is the item's own
+            low = re.sub(re.escape(name), " ; ", low, flags=re.IGNORECASE)
+    tokens = _tokens(low)
+    cue = price_context or beside or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
+    found: list[int] = []
+    for i, t in enumerate(tokens):
+        if not t.items or t.items[0][0] != D or "." in t.word:
+            continue
+        comma = "," in t.word
+        if comma and not _COMMA_NUMBER.fullmatch(t.word):
+            continue
+        value = int(t.word.replace(",", "")[:12])
+        if value < 100 or value > 9_999_999 or value in known or (not comma and not cue):
+            continue
+        if _is_price(low, tokens, i, value, comma, cue, price_context):
+            found.append(value * 100)
+    return found
+
+
+def _ends_a_price(t: _Token) -> bool:
+    """A word that follows a price and says nothing about it; a title is one too ("14000 only", "14000" and a title)."""
+    from app.agents.register.address import gendered_words
+
+    return t.word in _PRICE_NEXT or bool(gendered_words(t.word))
+
+
+def _counted(t: _Token) -> bool:
+    return t.word in _UNIT_WORDS or t.word in _NOT_MONEY or t.word.startswith(_UNIT_STARTS)
+
+
+def _is_price(text: str, tokens: list[_Token], i: int, value: int, comma: bool, cue: bool, asked: bool) -> bool:
+    t = tokens[i]
+    left, right = text[: t.start][-2:], text[t.end:][:2]
+    if left[-1:] and (left[-1].isalpha() and left[-1].isascii() or left[-1] in "#+_" or left[-1] in "-/:." and left[:1].strip() and len(left) == 2 and (left[0].isalnum() and not (comma and left[0].isdigit()))):
+        return False   # KS1204, A-1204, 12/1204, 10:300, +91...
+    if right[:1] and (right[0].isalpha() and right[0].isascii() or right[0] in "%_" or right[0] in "/:-." and right[1:2].isdigit() and not (comma and right[0] == "-")):
+        return False   # 500gm, 100%, 2024-12, 98480-00000
+    words = [x for x in tokens[max(0, i - 6): i] if x.word not in _CLEAR and x.word not in (":", ".", "=")]
+    before = words[-1] if words else None
+    after = tokens[i + 1] if i + 1 < len(tokens) else None
+    if (before is not None and before.items and before.items[0][0] == D and tokens[i - 1] is before) or (after is not None and after.items and after.items[0][0] in (D, L, H, T)):
+        return False   # groups of a phone number, or a lakh the older reader has
+    if _is_rupee(after) or _is_rupee(before) and tokens[i - 1].word in (before.word if before else "", "."):
+        return False   # already an amount
+    after_next = tokens[i + 2] if i + 2 < len(tokens) else None
+    for x in tokens[i + 1: i + 5]:   # "25,000 customers", "25,000 happy customers", "1000 fine silk threads"
+        if _counted(x):
+            return False
+        if _ends_a_price(x) or not (x.word[0].isalpha() or ord(x.word[0]) > 0x8FF):
+            break
+    if after is not None and (after.word.startswith(_LIMIT_AFTER) or after.word == "के" and after_next is not None and after_next.word.startswith(_LIMIT_AFTER)) or any(x.word in _LIMIT_BEFORE for x in words[-2:]):
+        return False
+    if not comma:
+        if after is not None and text[after.start].isupper() and not _ends_a_price(after):   # "at 1204 MG Road"
+            return False
+        if 1900 <= value <= 2099 and any(x is not None and x.word.startswith(_MONTH) for x in (before, after)):
+            return False
+        says_no = before is not None and before.word == "no" and (len(words) < 2 or tokens[i - 1].word == "," or i > 1 and tokens[i - 2].word in _STOPS)   # "No, 14000." is an answer, "door no 1204" a label
+        if before is not None and before.word in _LABEL and not says_no or any(x.word in _REACH for x in words[-4:]) or any(x.word in _NUMBER_WORD for x in words[-3:]):
+            return False
+        if value >= 100_000 and (value % 100 or not asked):
+            return False   # a pin code, a number of an office
+        if 1900 <= value <= 2099 and (not asked or (after is not None and after.word in _YEAR_NEXT) or (before is not None and before.word in _YEAR_PREV)):
+            return False
+    if cue and (comma or value >= 1000):
+        return True
+    return after is None or not (after.word[0].isalnum() or ord(after.word[0]) > 0x8FF) or _ends_a_price(after)   # the weaker forms: only where a price stands

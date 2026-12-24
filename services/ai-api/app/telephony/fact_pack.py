@@ -96,6 +96,8 @@ class FactPack:
     allowed_percents: frozenset[str] = frozenset()   # the percent figures the owner wrote in the notes and the FAQ answers (app/percent_guard.py): the only ones a call may say when PERCENT_GUARD is on
     merged_names: int = 0                 # price rows named together with another one on a line (rows with the same range): lines + merged_names = the priced rows in the pack
     list_items: int = 0                   # items of the owner's own lists that this pack names in any of its lines
+    names: frozenset[str] = frozenset()   # the shop's own items (small letters), so a bare number beside one of them is read as its price (spoken_amounts.bare_paise)
+    own_numbers: frozenset[int] = frozenset()   # the numbers in what the owner wrote (notes, answers, hours, address): never taken for an invented price
 
     @property
     def has_prices(self) -> bool:
@@ -648,7 +650,9 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     from app.percent_guard import allowed_from
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
-    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items)
+    names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
+    own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
+    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items, names, own)
 
 
 # ---- an amount SAID IN WORDS (28 Nov 2026): the digits check cannot see "రెండు వేల ఐదు వందల రూపాయలు" or "two thousand rupees"; this reads Telugu and English number words next to a rupee word
@@ -741,6 +745,8 @@ _NUMBERISH_AFTER = re.compile(r"^[\s,]*(?:and\s+|మరియు\s+|और\s+|�
 _UNSURE = re.compile(r"crore|కోట్ల|కోటి|करोड़|ಕೋಟಿ|लाख|ಲಕ್ಷ(?!್)|\bhalf\b|న్నర|అర\s*లక్ష|डेढ़|ढाई|ಅರ್ಧ", re.IGNORECASE)
 
 
+# "ఐదున్నర మీటర్లు", "five and a half metres": a half right before a length or a weight is no money (24 Dec 2026)
+_HALF_LENGTH = re.compile(r"(?:\bhalf|[\u0c00-\u0c7f]{0,20}న్నర|डेढ़|ढाई|ಅರ್ಧ)\s+(?:an?\s+)?(?:met(?:re|er)|kg\b|kilo|km\b|inch|మీటర్|కిలో|కేజీ|मीटर|किलो|ಮೀಟರ್|ಕಿಲೋ|ಕೆಜಿ)", re.IGNORECASE)
 # Hindi and Kannada number words 1 to 10 before lakh ("एक लाख रुपये", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ"): written out as digits first, then read like "1 lakh" (only when nothing number-like follows, as for digits)
 _HI_KN_UNITS = {"एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
                 "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5, "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10}
@@ -766,7 +772,7 @@ def _with_scales_written_out(text: str) -> tuple[str, bool]:
         return f"{rupees} rupees" if not re.search(r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ರೂ\.?)\s*$", text[: m.start()], re.IGNORECASE) else str(rupees)
 
     out = _SCALE.sub(full, text)
-    return out, unsure or bool(_UNSURE.search(out))   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
+    return out, unsure or bool(_UNSURE.search(_HALF_LENGTH.sub(" ", out)))   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
 
 
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:

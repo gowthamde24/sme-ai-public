@@ -73,6 +73,8 @@ class GuardedTts:
         self._allowed_paise = allowed_paise
         self._allowed_percents = allowed_percents   # PERCENT_GUARD: the percent figures the owner wrote; a sentence with another one is never spoken (None: the guard is off)
         self.replaced = False   # the last line given to stream() was not said: another one (a safe line) was. The opening line's audio is kept for later calls only when this is False
+        self.item_names: frozenset[str] | None = None   # set with a fact pack (knows()): bare numbers said as a price are checked too
+        self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
         self._price_asked = False   # the caller's last turn asked about a price: a bare "five hundred" in the next answer is an amount
         self.amounts_blocked = 0
@@ -272,6 +274,11 @@ class GuardedTts:
                 logger.info("child terms spoken: n=%d words=%s", len(kids), ",".join(kids))
         return said
 
+    def knows(self, pack: Any) -> None:
+        """The call's fact pack: the shop's item names, and the numbers the owner wrote, for the check of bare numbers. No pack: that check is off."""
+        if pack is not None:
+            self.item_names, self.own_numbers = pack.names, pack.own_numbers
+
     def note_caller(self, text: str) -> None:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
         from app.telephony.fact_pack import asks_price
@@ -291,8 +298,12 @@ class GuardedTts:
             said = self._deflect(SAFE.get(language, SAFE["en"]), language)
         elif said == text and self._allowed_paise is not None and self._goal_tone is None:
             from app.telephony.fact_pack import all_amounts_paise
+            from app.telephony.spoken_amounts import bare_paise
 
-            if any(a not in self._allowed_paise for a in all_amounts_paise(text, price_context=self._price_asked)):
+            amounts = all_amounts_paise(text, price_context=self._price_asked)
+            if self.item_names is not None:   # a bare "14,000" said as a price
+                amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
+            if any(a not in self._allowed_paise for a in amounts):
                 self.amounts_blocked += 1
                 logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
                 said = self._deflect(SAFE.get(language, SAFE["en"]), language)

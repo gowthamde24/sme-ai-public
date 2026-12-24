@@ -333,6 +333,7 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
     tts = GuardedTts(_Keep(), (training.model_dump(mode="json").get("never_say") if hasattr(training, "model_dump") else []) or [],
                      allowed_paise=pack.allowed_paise if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
     tts.follow_up = follow_up
+    tts.knows(pack)
     tts.note_caller(caller_words)
     tts.stream(said, language)
     return kept[0] if kept else said
