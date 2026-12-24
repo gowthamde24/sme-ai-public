@@ -303,7 +303,7 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
     """The reply the way a real call would SPEAK it: the call's own voice guard (app/talk_training/guard.GuardedTts: never-say words, amounts that are not in the price list, percents with PERCENT_GUARD, the
     follow-up promise swap), run over a voice that only keeps the text. Practice is one written reply, so the whole reply is checked at once (a call checks it as it is spoken)."""
     from app.talk_training.guard import GuardedTts
-    from app.telephony import shop_hours
+    from app.telephony import hours_guard
 
     kept: list[str] = []
 
@@ -320,10 +320,12 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
     tts = GuardedTts(_Keep(), (training.model_dump(mode="json").get("never_say") if hasattr(training, "model_dump") else []) or [],
                      allowed_paise=pack.allowed_paise if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
     tts.follow_up = follow_up
-    tts.hours_guard = shop_hours.guard_for(pack)
+    tts.hours_guard = hours_guard.guard_for(pack)
     tts.note_caller(caller_words)
+    if ours := tts.ready_answer(language):   # a clear question about the opening hours is answered by code, first and as a piece of its own, as on a call
+        tts.stream(ours, language)
     tts.stream(said, language)
-    return kept[0] if kept else said
+    return " ".join(kept) if kept else said
 
 
 def _percent_guard_on() -> bool:

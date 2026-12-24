@@ -58,6 +58,7 @@ from app.telephony import (
     exotel,
     fact_pack,
     gate,
+    hours_guard,
     inbound,
     persona,
     shop_hours,
@@ -295,7 +296,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
                           allowed_paise=pack.allowed_paise if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
-    tts.hours_guard = shop_hours.guard_for(pack)   # a wrong opening time or day is never spoken (None on a call without the shop's saved hours)
+    tts.hours_guard = hours_guard.guard_for(pack, visit_labels)   # a wrong opening time or day is never spoken (None on a call without the shop's saved hours)
     parts = Parts(
         follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),

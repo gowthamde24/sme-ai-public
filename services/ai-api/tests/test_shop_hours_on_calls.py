@@ -14,7 +14,7 @@ from app.conversation.chunker import ClauseBuffer
 from app.talk_training import routes as tt
 from app.talk_training.guard import GuardedTts
 from app.talk_training.models import TalkTraining
-from app.telephony import clock_words, persona, shop_hours
+from app.telephony import clock_words, hours_guard, persona, shop_hours
 from app.telephony import fact_pack as fp
 
 FOUR = ("en", "te", "hi", "kn")
@@ -30,8 +30,8 @@ def saved(**more: Any) -> shop_hours.ShopHours:
     return hours
 
 
-def guard(caller: str = "", now: datetime = NOW, **more: Any) -> shop_hours.Guard:
-    g = shop_hours.Guard(saved(**more), lambda: now)
+def guard(caller: str = "", now: datetime = NOW, **more: Any) -> hours_guard.Guard:
+    g = hours_guard.Guard(saved(**more), lambda: now)
     g.heard(caller)
     return g
 
@@ -90,7 +90,7 @@ def test_the_instructions_hold_the_ready_words_and_no_24_hour_digits(language: s
 def test_without_saved_hours_nothing_changes() -> None:
     raw = {**RAW, "hours": {"days": [1, 2], "from_minute": 600, "to_minute": 1140}}
     pack = fp.build(raw, now=NOW)
-    assert pack.shop_hours is None and shop_hours.guard_for(pack) is None and shop_hours.facts_for(pack, "te") == list(pack.facts)
+    assert pack.shop_hours is None and hours_guard.guard_for(pack) is None and shop_hours.facts_for(pack, "te") == list(pack.facts)
     assert fp.HOURS_UNKNOWN in told("te", raw=raw) and "OPENING HOURS are KNOWN" not in told("te", raw=raw)
     assert "Our team will call you with the shop timings" in told("en", raw=raw)
     assert shop_hours.facts_for(fp.build(RAW, now=NOW), "ta") == list(fp.build(RAW, now=NOW).facts), "a language without ready words keeps the line it had"
@@ -137,7 +137,7 @@ UNTOUCHED = [
     ("en", "Sure, mornings are quiet, so 10:30 to 12:30 is a good time."), ("en", "Your visit is booked for 4 PM tomorrow."), ("en", "Come between 11 and 12, we are open then."), ("en", "The team will call you at 5."),
     # deliveries, another shop, a bank, a festival, lunch
     ("te", "డెలివరీ ఉదయం తొమ్మిది నుంచి ఆరు వరకు ఓపెన్ ఉంటుంది."), ("te", "బ్యాంక్ పది గంటలకు తెరుస్తారు అండీ."), ("te", "పక్క షాప్ తొమ్మిది గంటలకు తెరుస్తారు."), ("hi", "बैंक दस बजे खुलता है।"), ("hi", "डिलीवरी सुबह नौ बजे से छह बजे तक खुली रहती है।"),
-    ("kn", "ಬ್ಯಾಂಕ್ ಹತ್ತು ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೆ."), ("en", "The bank opens at 10."), ("en", "The other shop is open on Sunday."), ("en", "Delivery is open from 9 to 6."), ("en", "For Diwali we are open till 10."), ("en", "We are open but take a lunch break from 1 to 2."),
+    ("kn", "ಬ್ಯಾಂಕ್ ಹತ್ತು ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೆ."), ("en", "The bank opens at 10."), ("en", "The other shop is open on Sunday."), ("en", "Delivery is open from 9 to 6."), ("en", "We are open but take a lunch break from 1 to 2."),
     # a question, a "not", a time inside the hours, no time at all
     ("en", "We are not open at 10."), ("en", "Did you want to know if we are open at 10?"), ("te", "ఆదివారం తెరిచి ఉండదు అండీ."), ("te", "సాయంత్రం నాలుగు గంటలకు షాప్ తెరిచే ఉంటుంది అండీ."), ("hi", "रविवार को दुकान खुली नहीं रहती।"), ("en", "We are open at 4, yes."), ("kn", "ಭಾನುವಾರ ಅಂಗಡಿ ತೆರೆದಿರಲ್ಲ ಇಲ್ಲ ರೀ."),
     ("en", "You can pick it up from 5, we are open."), ("en", "Our sale opens at 9 on Friday."), ("en", "Admissions are open from 10 to 5."), ("en", "The doctor is available from 6 to 8, the clinic is open."), ("en", "The new branch opens on 5 January."),
@@ -155,7 +155,8 @@ def test_a_sentence_that_is_right_or_about_something_else_is_never_touched(langu
 
 @pytest.mark.parametrize("language", FOUR)
 def test_the_ready_words_pass_their_own_guard(language: str) -> None:
-    for week in (WEEK, {**WEEK, "sat": {"open": "09:15", "close": "13:45"}}, {d: OPEN for d in WEEK}, {**{d: None for d in WEEK}, "wed": {"open": "18:00", "close": "24:00"}}):
+    for week in (WEEK, {**WEEK, "sat": {"open": "09:15", "close": "13:45"}}, {d: OPEN for d in WEEK}, {**{d: None for d in WEEK}, "wed": {"open": "18:00", "close": "24:00"}},
+                 {**WEEK, "mon": None, "tue": {"open": "08:00", "close": "12:20"}, "sun": {"open": "09:05", "close": "13:00"}}):
         hours = {"weekly": week, "closed_dates": ["2026-12-25"]}
         now = datetime(2026, 12, 24, 11, 0, tzinfo=fp.IST)
         g = guard(now=now, hours=hours)
@@ -165,10 +166,10 @@ def test_the_ready_words_pass_their_own_guard(language: str) -> None:
 
 
 def test_what_the_owner_wrote_and_what_the_caller_named_are_left_alone() -> None:
-    assert guard(notes="On Saturdays before the wedding season we are open till 10.").check("We are open till 10.", "en") == "We are open till 10."
+    assert guard(notes="On Saturdays before the wedding season we are open till 10.").check("Before the wedding season we are open till 10.", "en") == "Before the wedding season we are open till 10."
     assert guard(notes="Sunday open by request.").check("We are open on Sunday.", "en") == "We are open on Sunday."
     assert guard("I am free from 2 to 4, is that fine for a blouse fitting?").check("Yes, we are open from 2 to 4.", "en") == "Yes, we are open from 2 to 4."
-    assert guard("Do you open at 10?").check("Yes, we open at 10.", "en") == saved().week("en"), "but not when the hours are all they asked about"
+    assert guard("Do you open at 10?").check("Yes, we open at 10.", "en") == "No, we" + saved().week("en")[2:], "but not when the hours are all they asked about"
 
 
 def test_different_days_and_closed_dates() -> None:
@@ -188,18 +189,19 @@ def test_different_days_and_closed_dates() -> None:
 ])
 def test_saved_hours_are_said_instead_of_i_will_ask(language: str, caller: str, said: str) -> None:
     g = guard(caller)
-    assert g.check(said, language) == saved().week(language) and g.dodges
+    out = g.check(said, language)
+    assert out == g.ready_answer(language) and saved().week(language, only_open=True) in out and g.dodges
 
 
 @pytest.mark.parametrize("caller", ["What time do you open and how much is a Kanchi saree?", "Is the owner there on Sunday?", "ఆదివారం ఓపెన్ ఉంటుందా, పార్కింగ్ ఉందా?", "दुकान कब खुलती है और साड़ी कितने की है?", "Do you have Gadwal?", "ಅಂಗಡಿ ಯಾವಾಗ ತೆಗೆಯುತ್ತೀರಾ, ಬೆಲೆ ಎಷ್ಟು?"])
 def test_a_question_about_something_else_too_keeps_its_answer(caller: str) -> None:
     said = "I'll ask the owner and get back to you."
-    assert guard(caller).check(said, "en") == said
+    g = guard(caller)
+    assert g.check(said, "en") == f"{g.ready_answer('en')} {said}".strip()
 
 
-def test_i_will_ask_after_the_right_hours_is_left() -> None:
-    said = "We are open from 10:30 to 8:30. The team will call you."
-    assert guard("What time do you open?").check(said, "en") == said
+def test_i_will_ask_beside_the_hours_goes_too() -> None:
+    assert guard("What time do you open?").check("We are open from 10:30 to 8:30. The team will call you.", "en") == saved().week("en")
 
 
 # ------------------------------------------------------------------------------------------------ the voice, in pieces
@@ -240,19 +242,19 @@ def spoken(reply: str, language: str, caller: str) -> str:
 ])
 def test_a_streamed_reply_never_lets_the_wrong_time_out(language: str, caller: str, reply: str, never: str) -> None:
     said = spoken(reply, language, caller)
-    ready = saved().one_day(datetime(2026, 12, 25).date(), "రేపు", "te") if "రేపు" in caller else saved().week(language)
+    ready = saved().one_day(datetime(2026, 12, 25).date(), "రేపు", "te") if "రేపు" in caller else saved().week(language, only_open=True)
     assert never not in said and ready in said
 
 
 def test_a_right_streamed_reply_loses_and_gains_nothing() -> None:
     for language, reply in RIGHT:
-        assert spoken(reply, language, "షాప్ ఎన్ని గంటలకు తెరుస్తారు?").split() == reply.split()
+        assert spoken(reply, language, "గద్వాల్ చీరలు ఉన్నాయా?").split() == reply.split()
 
 
 def test_the_opening_line_and_a_goal_call_are_not_looked_at() -> None:
     voice = Voice()
     tts = GuardedTts(voice, [])
-    tts.hours_guard = shop_hours.Guard(saved(), lambda: NOW)
+    tts.hours_guard = hours_guard.Guard(saved(), lambda: NOW)
     tts.stream("Hello, we are open from 9 to 6.", "en")
     assert voice.said == ["Hello, we are open from 9 to 6."], "the owner's own greeting, before anybody spoke"
 

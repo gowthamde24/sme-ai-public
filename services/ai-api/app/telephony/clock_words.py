@@ -9,12 +9,21 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from datetime import date
 
 LANGUAGES = ("en", "te", "hi", "kn")
 
 
 def nfc(text: str) -> str:
     return unicodedata.normalize("NFC", text)
+
+
+_DIGITS_OF = {start + n: str(n) for start in (0x0966, 0x0C66, 0x0CE6) for n in range(10)}   # Hindi, Telugu and Kannada figures
+
+
+def plain(text: str) -> str:
+    """NFC, with १० written 10: as long as nfc(text), so a position in one is a position in the other."""
+    return nfc(text).translate(_DIGITS_OF)
 
 
 # ------------------------------------------------------------------------------------------------ number words, 1 to 59
@@ -106,6 +115,22 @@ def span(start: int, end: int, language: str) -> str:
     return f"from {en(start, h1, m1, p1)} to {en(end, h2, m2, p2)}"
 
 
+def at(minute: int, language: str) -> str:
+    """"at 20:30" as a person says it: "రాత్రి ఎనిమిదిన్నరకి", "at 8:30 in the evening"."""
+    h, m = _split(minute)
+    part = _part(minute, language)
+    if language == "te":
+        if m == 30:
+            return f"{part} {_TE_HALF[h - 1]}కి"
+        return f"{part} " + (("ఒంటి గంటకి" if h == 1 else f"{number(h, 'te')} గంటలకి") if m == 0 else f"{'ఒంటి గంట' if h == 1 else number(h, 'te') + ' గంటల'} {'ఒక నిమిషానికి' if m == 1 else number(m, 'te') + ' నిమిషాలకి'}")
+    if language == "hi":
+        return nfc(f"{part} {_hi(h, m, '')}".strip()) + (" पर" if m not in (0, 15, 30, 45) else "")
+    if language == "kn":
+        whole = {0: _KN_ONES[h], 15: _KN_QUARTER[h - 1], 30: _KN_HALF[h - 1], 45: _KN_THREE_Q[h - 1]}.get(m)
+        return f"{part} {whole} ಗಂಟೆಗೆ" if whole else f"{part} {_KN_ONES[h]} ಗಂಟೆ {number(m, 'kn')} ನಿಮಿಷಕ್ಕೆ"
+    return "at 12 noon" if minute == 720 else "at midnight" if minute % 1440 == 0 else f"at {h}{f':{m:02d}' if m else ''} {part}"
+
+
 # ------------------------------------------------------------------------------------------------ reading
 @dataclass(frozen=True)
 class Time:
@@ -113,10 +138,21 @@ class Time:
     end: int            # where it ends, "నుంచి" / "se" / "from" not included
     minute: int         # on the twelve-hour clock, 0 to 719 (twelve o'clock is 0)
     role: str           # "from", "to" or "at"
+    half: str = ""      # "am", "pm" or "night" when the part of the day was said
     clear: bool = True  # said as a clock time (a clock word, a part of the day, 10:30, half past ..), not only a number or "పదిన్నర" beside "from" or "until"
 
+    def on_the_day(self) -> tuple[int, ...]:
+        """The minutes of the day it may mean: one when the part of the day was said, else both."""
+        if self.half == "am":
+            return (self.minute,)
+        if self.half == "pm":
+            return (self.minute + 720,)
+        if self.half == "night":   # "రాత్రి పన్నెండు" is midnight, "at night at 2" is after it
+            return (1440, 0) if self.minute < 60 else (self.minute,) if self.minute < 240 else (self.minute + 720,)
+        return (self.minute, self.minute + 720, *((1440,) if self.minute == 0 else ()))
 
-_LET = r"[\w\u0900-\u0DFF]"   # a letter or a vowel sign: a word of these scripts is never cut at a sign
+
+_LET = r"[\w\u0900-\u0963\u0966-\u0DFF]"   # (not the danda, which ends a sentence) a letter or a vowel sign: a word of these scripts is never cut at a sign
 _B, _E = rf"(?<!{_LET})", rf"(?!{_LET})"
 
 
@@ -129,26 +165,32 @@ def _numbers(language: str, top: int) -> dict[str, int]:
 
 
 _TE_H = {**_numbers("te", 12), "ఒంటి": 1, "అయిదు": 5, "తొమ్మిద": 9}
-_TE_HALVES = {w: i + 1 for i, w in enumerate(_TE_HALF)} | {"ఒంటిన్నర": 1, "అయిదున్నర": 5}
-_TE_M = {**_numbers("te", 59), "ఒక": 1, "యాబై": 50}
-_KN_H = {**_numbers("kn", 12), **{s + "ರ": i + 1 for i, s in enumerate(_KN_STEM)}, "ಒಂಭತ್ತು": 9}   # ಹತ್ತರಿಂದ, ಎಂಟರವರೆಗೆ
+_TE_HALVES = {w: (i + 1) * 60 + 30 for i, w in enumerate(_TE_HALF)} | {"ఒంటిన్నర": 90, "అయిదున్నర": 330}
+_TE_HALVES |= {w: h * 60 for h, w in enumerate(("రెండింటి", "మూడింటి", "నాలుగింటి", "ఐదింటి", "ఆరింటి", "ఏడింటి", "ఎనిమిదింటి", "తొమ్మిదింటి", "పదింటి", "పదకొండింటి", "పన్నెండింటి"), start=2)} | {"అయిదింటి": 300}   # పదింటికి: "at ten"
+# the English numbers as the languages write them (మార్నింగ్ టెన్, नाइन बजे)
+_ENGLISH = (("వన్", "టూ", "త్రీ", "ఫోర్", "ఫైవ్", "సిక్స్", "సెవెన్", "ఎయిట్", "నైన్", "టెన్", "లెవెన్", "ట్వెల్వ్"), ("वन", "टू", "थ्री", "फोर", "फाइव", "सिक्स", "सेवन", "एट", "नाइन", "टेन", "इलेवन", "ट्वेल्व"),
+            ("ವನ್", "ಟೂ", "ತ್ರೀ", "ಫೋರ್", "ಫೈವ್", "ಸಿಕ್ಸ್", "ಸೆವೆನ್", "ಎಯ್ಟ್", "ನೈನ್", "ಟೆನ್", "ಇಲೆವೆನ್", "ಟ್ವೆಲ್ವ್"))
+_TE_H |= {w: i + 1 for i, w in enumerate(_ENGLISH[0])} | {"ఎలెవెన్": 11, "ఎలెవన్": 11, "ఎయిట": 8}
+_TE_M = {**_numbers("te", 59), "థర్టీ": 30, "ఫిఫ్టీన్": 15, "ఫార్టీఫైవ్": 45, "ఫార్టీ ఫైవ్": 45, "ఒక": 1, "యాబై": 50}
+_KN_H = {**_numbers("kn", 12), **{s + "ರ": i + 1 for i, s in enumerate(_KN_STEM)}, "ಒಂಭತ್ತು": 9, **{w: i + 1 for i, w in enumerate(_ENGLISH[2])}, "ಏಟ್": 8}   # ಹತ್ತರಿಂದ, ಎಂಟರವರೆಗೆ
 _KN_PARTS = {w: (i + 1) * 60 + m for m, words in ((30, _KN_HALF), (15, _KN_QUARTER), (45, _KN_THREE_Q)) for i, w in enumerate(words)}
 _KN_PARTS |= {w.replace("ೂಕಾಲು", "ೂ ಕಾಲು").replace("ೂಮುಕ್ಕಾಲು", "ೂ ಮುಕ್ಕಾಲು"): v for w, v in _KN_PARTS.items()}
-_KN_M = _numbers("kn", 59)
-_HI_H = {**_numbers("hi", 12), "पांच": 5, "छः": 6, "छ": 6, "छै": 6, "ग्यारा": 11, "बारा": 12}
-_HI_M = {**_numbers("hi", 59), "पांच": 5, "पन्द्रह": 15}
+_KN_PARTS |= {s + "ಕ್ಕೆ": (i + 1) * 60 for i, s in enumerate(_KN_STEM) if i > 1}   # ಹತ್ತಕ್ಕೆ: "at ten"
+_KN_M = {**_numbers("kn", 59), "ಥರ್ಟಿ": 30, "ಫಿಫ್ಟೀನ್": 15}
+_HI_H = {**_numbers("hi", 12), "पांच": 5, "छः": 6, "छ": 6, "छै": 6, "ग्यारा": 11, "बारा": 12, **{w: i + 1 for i, w in enumerate(_ENGLISH[1])}}
+_HI_M = {**_numbers("hi", 59), "पांच": 5, "पन्द्रह": 15, "थर्टी": 30}
 _EN_H = _numbers("en", 12)
 _EN_M = {**{f"{number(n, 'en')}": n for n in range(10, 60)}, **{number(n, "en").replace(" ", "-"): n for n in range(21, 60)}, **{f"oh {number(n, 'en')}": n for n in range(1, 10)}}
 _DIGITS = r"(?:[01]?\d|2[0-4])"
 _HM = rf"(?P<dh>{_DIGITS})[:.](?P<dm>[0-5]\d)(?!\d)"
 _AMPM = r"(?:\s*(?:a\.?m\b\.?|p\.?m\b\.?))"
 _PART = {
-    "te": r"(?:ఉదయం|ఉదయాన్నే|పొద్దున్నే|పొద్దున|తెల్లవారుజామున|మధ్యాహ్నం|సాయంత్రం|సాయంకాలం|రాత్రి)",
-    "hi": r"(?:सुबह|सवेरे|सबेरे|दोपहर|शाम|रात)(?:\s+(?:को|के|में))?",
-    "kn": r"(?:ಬೆಳಿಗ್ಗೆ|ಬೆಳಗ್ಗೆ|ಬೆಳಗಿನ|ಮಧ್ಯಾಹ್ನ|ಸಂಜೆ|ಸಾಯಂಕಾಲ|ರಾತ್ರಿ)",
-    "en": r"(?:in the (?:morning|afternoon|evening)|at night|o'?\s?clock|noon)",
+    "te": r"(?:ఉదయం|ఉదయాన్నే|పొద్దున్నే|పొద్దున|తెల్లవారుజామున|మధ్యాహ్నం|సాయంత్రం|సాయంకాలం|రాత్రి|మార్నింగ్|ఈవెనింగ్|ఈవినింగ్|నైట్|ఆఫ్టర్నూన్|ఆఫ్టర్‌నూన్)",
+    "hi": r"(?:सुबह|सवेरे|सबेरे|दोपहर|शाम|रात|मॉर्निंग|ईवनिंग|इवनिंग|नाइट|आफ्टरनून)(?:\s+(?:को|के|में))?",
+    "kn": r"(?:ಬೆಳಿಗ್ಗೆ|ಬೆಳಗ್ಗೆ|ಬೆಳಗಿನ|ಮಧ್ಯಾಹ್ನ|ಸಂಜೆ|ಸಾಯಂಕಾಲ|ರಾತ್ರಿ|ಮಾರ್ನಿಂಗ್|ಈವ್ನಿಂಗ್|ಈವನಿಂಗ್|ನೈಟ್|ಆಫ್ಟರ್ನೂನ್)",
+    "en": r"(?:in the (?:morning|afternoon|evening|night)|(?:this |tomorrow )?(?:morning|evening|afternoon)|at night|tonight|o'?\s?clock|noon)",
 }
-_FROM = {"te": re.compile(rf"\s*(?:నుంచి|నుండి|నించి){_LET}*"), "hi": re.compile(rf"\s*से{_E}"), "kn": re.compile(rf"\s*(?:ಯಿಂದ|ರಿಂದ|ದಿಂದ|ನಿಂದ|ಇಂದ|ಿಂದ){_E}")}
+_FROM = {"te": re.compile(rf"\s*(?:నుంచి|నుండి|నించి|నుంచే|నుండే){_LET}*"), "hi": re.compile(rf"\s*से{_E}"), "kn": re.compile(rf"\s*(?:ಯಿಂದ|ರಿಂದ|ದಿಂದ|ನಿಂದ|ಇಂದ|ಿಂದ){_E}")}
 _TO = {"te": re.compile(rf"\s*(?:వరకు|వరకూ|దాకా){_LET}*"), "hi": re.compile(rf"\s*तक{_E}"), "kn": re.compile(r"\s*[ರಯದ]?\s*(?:ವರೆಗ|ವರೆಗೆ|ತನಕ)")}
 _READ = {
     "te": re.compile(rf"{_B}(?:(?P<part>{_PART['te']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?|(?P<half>{_alt(_TE_HALVES)})|(?P<h>{_alt(_TE_H)}|{_DIGITS})(?!\d)(?:\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?)(?!లు|[\u0C3E-\u0C56]))?(?:\s*(?P<m>{_alt(_TE_M)}|[0-5]?\d)(?!{_LET}*ున్నర)(?:\s*(?P<mw>నిమిష(?:ాల(?:కు|కి|కే)?|ం)?))?)?)(?P<suf>కు|కి|కే|ికి)?"),
@@ -156,7 +198,8 @@ _READ = {
     "hi": re.compile(rf"{_B}(?:(?P<part>{_PART['hi']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?(?:\s*बजे)?|(?P<q>{nfc('साढ़े')}|साढे|सवा|पौने)\s+(?P<qh>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*बजे)?|(?P<half>{nfc('डेढ़')}|डेढ|ढाई)(?:\s*बजे)?|(?P<h>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*(?P<clock>बजकर\s+(?P<m>{_alt(_HI_M)}|[0-5]?\d)\s*मिनट|बजे))?)"),
     "en": re.compile(rf"{_B}(?:{_HM}(?P<ap>{_AMPM})?|(?P<noon>noon|midnight|midday)|(?P<rel>half past|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)}|{_DIGITS})|(?P<h>{_alt(_EN_H)}|{_DIGITS})(?!\d)(?:\s+(?P<m>{_alt(_EN_M)}))?(?P<ap2>{_AMPM})?)(?![%\d]){_E}(?:\s*(?P<part>{_PART['en']}))?", re.IGNORECASE),
 }
-_EN_FROM, _EN_TO, _EN_AT = re.compile(r"\b(?:from|between|since)\s+$", re.IGNORECASE), re.compile(r"(?:\b(?:to|till|until|til|and|through)\s+|[-–]\s*)$", re.IGNORECASE), re.compile(r"\b(?:at|by|around)\s+$", re.IGNORECASE)
+_EN_FROM, _EN_TO, _EN_AT = re.compile(r"\b(?:from|between|since)\s+(?:(?:morning|evening|night)\s+)?$", re.IGNORECASE), re.compile(r"(?:\b(?:to|till|until|til|and|through)\s+(?:(?:morning|evening|night)\s+)?|[-–]\s*)$", re.IGNORECASE), re.compile(r"\b(?:at|by|around)\s+$", re.IGNORECASE)
+_EN_FOR, _EN_A_DAY = re.compile(r"\bfor\s+$", re.IGNORECASE), re.compile(r"\s*(?:today|tonight|tomorrow|on\b|sharp)", re.IGNORECASE)   # "your visit for 9 tomorrow"
 _CLOCK_WORD = re.compile(r"గంట(?!లు)|बजे|ಗಂಟೆ(?!ಗಳು)|o'?\s?clock", re.IGNORECASE)
 _EN_THEN_TO = re.compile(rf"(?:{_AMPM}|\s*{_PART['en']})?\s*(?:(?:to|till|until)\b|[-–])\s*(?=\w)", re.IGNORECASE)
 _EN_BARE_ENDS = re.compile(r"\s*(?:$|[^\w\s]|(?:and|or|to|till|until|on|in|every|from|today|tonight|tomorrow|sharp|during|daily|we|as)\b|[\u0900-\u0DFF])", re.IGNORECASE)
@@ -181,9 +224,25 @@ def _value(found: re.Match[str], language: str) -> int | None:
         return n(g["qh"], hours) * 60 + {"सवा": 15, "पौने": -15}.get(g["q"], 30)
     if g.get("half"):
         if language == "te":
-            return _TE_HALVES[g["half"]] * 60 + 30
+            return _TE_HALVES[g["half"]]
         return _KN_PARTS[g["half"]] if language == "kn" else 150 if g["half"] == "ढाई" else 90
     return n(g["h"], hours) * 60 + (n(g["m"], minutes) if g.get("m") else 0) if g.get("h") else None
+
+
+_AM = re.compile(r"morning|మార్నింగ్|मॉर्निंग|ಮಾರ್ನಿಂಗ್|a\.?m\b|ఉదయ|పొద్దున|తెల్లవారు|सुबह|सवेरे|सबेरे|ಬೆಳ", re.IGNORECASE)
+_NIGHT = re.compile(r"night|నైట్|नाइट|ನೈಟ್|రాత్రి|रात|ರಾತ್ರಿ", re.IGNORECASE)
+_PM = re.compile(r"noon|ఈవెనింగ్|ఈవినింగ్|ఆఫ్టర్|ईवनिंग|इवनिंग|आफ्टर|ಈವ್ನಿಂಗ್|ಈವನಿಂಗ್|ಆಫ್ಟರ್|evening|p\.?m\b|మధ్యాహ్న|సాయ|दोपहर|शाम|ಮಧ್ಯಾಹ್ನ|ಸಂಜೆ|ಸಾಯಂ", re.IGNORECASE)
+
+
+_EN_AFTER = re.compile(rf"{_AMPM}|\s*{_PART['en']}", re.IGNORECASE)
+
+
+def _half(said: str, minute: int) -> str:
+    if re.search(r"midnight", said, re.IGNORECASE):
+        return "night"
+    if minute >= 780:   # 13:00 and later on a 24-hour clock
+        return "pm" if minute < 1440 else "night"
+    return "am" if _AM.search(said) else "night" if _NIGHT.search(said) else "pm" if _PM.search(said) else ""
 
 
 def _role(text: str, start: int, end: int, language: str) -> tuple[str, bool]:
@@ -205,7 +264,7 @@ def _role(text: str, start: int, end: int, language: str) -> tuple[str, bool]:
 def read(text: str) -> list[Time]:
     """Every clock time in `text` (NFC it first: the positions are those of nfc(text)). A bare number is a time only beside a clock word, a part of the day, am/pm, or a from/until word; a length of time ("రెండు గంటలు", "two hours"), a
     number of days, an amount or a percentage is not one."""
-    text = nfc(text)
+    text = plain(text)
     out: list[Time] = []
     taken: list[tuple[int, int]] = []
     for language in ("te", "kn", "hi", "en"):
@@ -217,24 +276,32 @@ def read(text: str) -> list[Time]:
             if minute is None:
                 continue
             g = found.groupdict()
+            after = _EN_AFTER.match(text, end)   # figures are read by the first language: "10:30 PM", "9 in the evening"
+            if after:
+                end = after.end()
             role, marked = _role(text, start, end, language)
-            clear = any(g.get(k) for k in ("part", "ap", "ap2", "clock", "mw", "dh", "noon", "rel", "q", "half", "suf"))
-            if marked and not clear and language == "en" and not _EN_BARE_ENDS.match(text, end):
+            marked = marked or bool(_EN_FOR.search(text[:start]) and _EN_A_DAY.match(text, end))
+            clear = bool(after) or any(g.get(k) for k in ("part", "ap", "ap2", "clock", "mw", "dh", "noon", "rel", "q", "half", "suf"))
+            if marked and not clear and text[end:end + 2].isascii() and not _EN_BARE_ENDS.match(text, end) and not any(rx.match(text, end) for rx in (*_FROM.values(), *_TO.values())):
                 continue   # "up to 6 sarees", "at one place"
             if not (clear or marked) or _NOT_A_TIME.match(text, end):
                 continue
             if g.get("dh") and "." in found.group(0) and not (g.get("part") or g.get("ap") or marked):
                 continue   # 2.5 is a number
             taken.append((start, end))
-            out.append(Time(start, end, minute % 720, role, any(g.get(k) for k in ("part", "ap", "ap2", "clock", "dh", "noon", "rel")) or bool(_CLOCK_WORD.search(found.group(0)) or _CLOCK_WORD.match(text[end:].lstrip()))))
+            out.append(Time(start, end, minute % 720, role, _half(text[start:end], minute), bool(after) or any(g.get(k) for k in ("part", "ap", "ap2", "clock", "dh", "noon", "rel")) or bool(_CLOCK_WORD.search(found.group(0)) or _CLOCK_WORD.match(text[end:].lstrip()))))
     return sorted(out, key=lambda t: t.start)
 
 
 _MONEY = re.compile(r"₹|\brs\b|\binr\b|rupee|price|\bcost|thousand|hundred|lakh|\blacs?\b|crore|\d\s*k\b|రూపా|రూ\b|ధర|రేటు|వేల|వెయ్యి|వంద|లక్ష|కోట్ల|కోటి|रुप|रूप|रु\b|दाम|कीमत|हज|सौ|लाख|करोड़|ರೂಪಾ|ರೂ\b|ಬೆಲೆ|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ|ಕೋಟಿ", re.IGNORECASE)
 
 
-_OPEN_OR_CLOSE = re.compile(r"\bopen|\bclos|తెరి|తెరు|మూస|ఓపెన్|క్లోజ్|खुल|खोल|बंद|ओपन|ತೆರೆ|ತೆಗೆ|ಮುಚ್ಚ|ಓಪನ್|ಬಂದ್", re.IGNORECASE)
+_OPEN_OR_CLOSE = re.compile(r"\bopen|\bclos|తెరి|తెరు|మూస|ఓపెన్|క్లోజ్|खुल|खोल|बंद|ओपन|ತೆರೆ|ತೆಗೆ|ಮುಚ್ಚ|ಓಪನ್|ಬಂದ್(?!ರ)", re.IGNORECASE)
 _ASKS_A_TIME = re.compile(_OPEN_OR_CLOSE.pattern + r"|\bwhat time|\btimings?\b|\bwhen\b|గంటల|ఎప్పుడు|టైమ|बजे|कब|टाइम|ಗಂಟೆ|ಯಾವಾಗ|ಟೈಮ", re.IGNORECASE)
+
+
+_HALF_WORD = re.compile(r"న్నర|डेढ|ढाई|साढ|ೂವರೆ|half past", re.IGNORECASE)
+_COMES_OR_CALLS = re.compile(r"\bcom(?:e|ing)\b|\bvisit|\bcall|రండి|రావ|వస్త|కాల్|ఫోన్|आइ|आना|आ सक|कॉल|फोन|ಬನ್ನಿ|ಬರ|ಕಾಲ್|ಫೋನ್", re.IGNORECASE)
 
 
 def asks_a_time(text: str) -> bool:
@@ -249,7 +316,10 @@ def without_times(text: str, *, price_asked: bool = False, time_asked: bool = Fa
     if _MONEY.search(plain) or (price_asked and not time_asked):
         return text
     about_hours = not price_asked and bool(_OPEN_OR_CLOSE.search(plain))
+    about_time = time_asked or about_hours or bool(_COMES_OR_CALLS.search(plain))
     for t in reversed(read(plain)):
+        if t.clear and not about_time and _HALF_WORD.search(plain[t.start:t.end]) and not _CLOCK_WORD.search(plain[t.start:t.end] + plain[t.end:][:6]):
+            continue   # "रात को डेढ़ में दे देंगे", "రాత్రి పదిన్నర అండీ": a part of the day alone does not make half a number a time
         if t.clear or (about_hours and t.role != "at"):
             plain = plain[: t.start] + " " + plain[t.end:]
     return plain
@@ -274,3 +344,35 @@ def cut_before_a_time(buf: str, cut: int, *, shortest: int = 12) -> int:
     if plain != head:   # (the letters of the reply as they came may be fewer or more than the normalised ones)
         at = next((i for i in range(len(head) + 1) if len(nfc(head[:i])) >= at), cut)
     return at if at >= shortest and head[at - 1].isspace() else cut
+
+
+# ------------------------------------------------------------------------------------------------ dates
+_MONTH_WORDS = (
+    ("january", "jan", "జనవరి", "जनवरी", "ಜನವರಿ"), ("february", "feb", "ఫిబ్రవరి", "फ़रवरी", "फरवरी", "ಫೆಬ್ರವರಿ"), ("march", "మార్చి", "मार्च", "ಮಾರ್ಚ್"), ("april", "ఏప్రిల్", "अप्रैल", "ಏಪ್ರಿಲ್"), ("may", "మే", "मई", "ಮೇ"),
+    ("june", "జూన్", "जून", "ಜೂನ್"), ("july", "జూలై", "जुलाई", "ಜುಲೈ"), ("august", "aug", "ఆగస్టు", "ఆగస్ట్", "अगस्त", "ಆಗಸ್ಟ್"), ("september", "sept", "sep", "సెప్టెంబర్", "सितंबर", "सितम्बर", "ಸೆಪ್ಟೆಂಬರ್"),
+    ("october", "oct", "అక్టోబర్", "अक्टूबर", "ಅಕ್ಟೋಬರ್"), ("november", "nov", "నవంబర్", "नवंबर", "नवम्बर", "ನವೆಂಬರ್"), ("december", "dec", "డిసెంబర్", "दिसंबर", "दिसम्बर", "ಡಿಸೆಂಬರ್"),
+)
+_MONTH = {nfc(w): i + 1 for i, words in enumerate(_MONTH_WORDS) for w in words}
+_DAY_NUMBER = {str(n): n for n in range(1, 32)} | {number(n, language): n for language in LANGUAGES for n in range(1, 32)} | {number(n, "en").replace(" ", "-"): n for n in range(21, 32)}
+_NTH = r"(?:st|nd|rd|th|వ|వ|वीं|ನೇ|ನೆಯ)?"
+_DATE = re.compile(rf"{_B}(?:(?P<d1>{_alt(_DAY_NUMBER)}){_NTH}\s+(?:of\s+|తేదీ\s+|तारीख\s+)?(?P<m1>{_alt(_MONTH)})|(?P<m2>{_alt(_MONTH)})\s+(?P<d2>{_alt(_DAY_NUMBER)}){_NTH}|(?P<d3>{_alt(_DAY_NUMBER)}){_NTH}\s*(?:తేదీ|తారీఖు|तारीख|ತಾರೀಖು|ತಾರೀಕು|ತಾರೀಖ)){_LET}*", re.IGNORECASE)
+
+
+def dates(text: str, today: date) -> list[tuple[int, int, date]]:
+    """Every calendar date a sentence names ("25 December", "డిసెంబర్ ఇరవై ఐదు", "25 तारीख"), as the next one of it from today; positions are those of nfc(text)."""
+    out = []
+    for m in _DATE.finditer(plain(text)):
+        day = _DAY_NUMBER[(m["d1"] or m["d2"] or m["d3"]).casefold()]
+        month = _MONTH.get((m["m1"] or m["m2"] or "").casefold())
+        for ahead in range(13):
+            y, mth = divmod(today.month - 1 + ahead, 12)
+            if month not in (None, mth + 1):
+                continue
+            try:
+                found = date(today.year + y, mth + 1, day)
+            except ValueError:
+                continue
+            if found >= today:
+                out.append((m.start(), m.end(), found))
+                break
+    return out

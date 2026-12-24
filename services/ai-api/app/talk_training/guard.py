@@ -76,7 +76,8 @@ class GuardedTts:
         self._price_asked = False   # the caller's last turn asked about a price: a bare "five hundred" in the next answer is an amount
         self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
         self.amounts_blocked = 0
-        self.hours_guard: Any = None   # shop_hours.Guard on a call with the shop's saved opening hours, set where the call's parts are built
+        self.last_said: str | None = None   # what an incoming call's voice was really given for the last piece ("" = nothing); None on a goal call, which keeps `said_lines`
+        self.hours_guard: Any = None   # hours_guard.Guard on a call with the shop's saved opening hours, set where the call's parts are built
         self._goal_tone = goal_tone   # set on an OUTBOUND goal call: no promise is spoken, and the tone's particles are taken out (app/telephony/promises.py, tone.py)
         self._addressed_name = addressed_name  # the called person's own name (Lead Desk): the only name "గారు" may follow, and only in Respectful
         self._titles_gender = titles_gender    # "male" / "female" when the name is unknown and the gender is known: Respectful may use sir / madam, at most twice in the call
@@ -283,6 +284,8 @@ class GuardedTts:
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         code_line = self._code_line(text)
+        if self._goal_tone is None:
+            self.last_said = ""
         if self.hours_guard is not None and code_line is None and self._goal_tone is None:
             text = self._right_hours(text, language)
             if not text:
@@ -337,11 +340,21 @@ class GuardedTts:
 
             if promises.follow_up_promised([said], self.follow_up.name if self.follow_up else None):
                 return self._once_written(said, language, args, kwargs)
+        if self._goal_tone is None:
+            self.last_said = said   # the pipeline keeps this in the history and the transcript, not what the model wrote (24 Dec 2026)
         result: AsyncIterator[bytes] = self._inner.stream(said, language, *args, **kwargs)
         return result
 
+    def holds_piece(self, piece: str) -> bool:
+        """Must the first words of a reply wait for the end of their sentence (a time that is not a saved one, app/telephony/hours_guard.py)?"""
+        return self.hours_guard is not None and self._goal_tone is None and bool(self.hours_guard.holds(piece))
+
+    def ready_answer(self, language: str) -> str:
+        """The code's own answer when the caller clearly asked about the opening hours, said before the model's words; "" otherwise."""
+        return "" if self.hours_guard is None or self._goal_tone is not None else str(self.hours_guard.ready_answer(language))
+
     def _right_hours(self, text: str, language: str) -> str:
-        """The piece with a wrong opening time or day replaced by the saved one (app/telephony/shop_hours.py)."""
+        """The piece with a wrong opening time or day replaced by the saved one, and the code's answer to a question about the hours (app/telephony/hours_guard.py)."""
         before = self.hours_guard.wrong_times, self.hours_guard.dodges
         said: str = self.hours_guard.check(text, language)
         if (self.hours_guard.wrong_times, self.hours_guard.dodges) != before:
@@ -364,6 +377,7 @@ class GuardedTts:
             self.follow_ups_refused += 1
             logger.warning("follow_up not_recorded: the promise was not spoken language=%s", language)   # never the line
             said = promises.safe_line(language, "friendly")
+        self.last_said = said
         async for chunk in self._inner.stream(said, language, *args, **kwargs):
             yield chunk
 
