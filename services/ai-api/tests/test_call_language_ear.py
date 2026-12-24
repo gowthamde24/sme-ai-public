@@ -131,6 +131,8 @@ class Phone:
                 assert ev.text == locked_text, "the call's own words are untouched"
                 break
         await asyncio.sleep(0.01)
+        while not delay and self.ear._now.open:   # a detector without a `delay` has answered before the reply is decided, however busy the machine is
+            await asyncio.wait(set(self.ear._now.open))
         await self.session._follow_language(locked_text)
         return str(self.session.language)
 

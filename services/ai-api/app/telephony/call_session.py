@@ -751,7 +751,7 @@ async def run_call(
                     session.call_again.heard(one.n, one.own, one.heard)
             with suppress(Exception):
                 await ear.close()
-            log.info("phone_language_ear seconds=%.1f heard=%d unsure=%d silent=%d failed=%d", ear.seconds, ear.counts["heard"], ear.counts["unsure"], ear.counts["silent"], ear.counts["failed"])
+            log.info("phone_language_ear %s", ear.summary())
         if session.call_again.changed_their_mind:   # a clear "please call" after the last "do not call me"
             flags["stop"] = flags["stop_unsure"] = phone_llm.awaiting_confirm = False
         elif not flags["stop"] and (kind := session.take_late_refusal()) is not None:   # "do not call me" that no reply has acted on (they hung up, or a person had the call): recorded all the same

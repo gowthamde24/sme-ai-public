@@ -61,6 +61,7 @@ Changed (the language behaviour only while `TELEPHONY_LANGUAGE_LISTEN_TURNS` is 
 | Listening sounds | none in the call's language, while the ear listens: during the caller's first turn, after a turn named another of our Indian languages at 0.4 or more, or after two English sentences at 0.8 or more (`listening_held`). |
 | After a switch | what was heard before it backs nothing; letters a recogniser locked to a language writes are never evidence for it; the ear listens again at most twice per call; a reply switches only if some of it was played and the call is still on. |
 | Log | one `phone_language_turn n= said= conf= words= own_words= result= run= weak=` per listened turn (codes and numbers only); `phone_language_ear practice=1 ...` at the end of a practice call too. |
+| A slow detector | the same end-of-call line counts `late` (the reply was decided before the detector had finished: one or two per call is normal, that turn counts with the next one) and `lost` (still not finished at the end of the next turn: it decided nothing). `lost` above 0 in many calls: the server or the detector is too slow, and callers stay in the wrong language. `failed=1`: the detector was refused or broke, and is off for the rest of that call. |
 | Practice | GET talk-training has `line_language` (the language incoming calls start in; null without a phone side); a practice call that names no language starts there. |
 
 Second review and the fresh set (24 Dec, later):

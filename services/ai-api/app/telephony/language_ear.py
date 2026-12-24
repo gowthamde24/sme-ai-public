@@ -325,7 +325,12 @@ class LanguageEar:
         self._tasks: set[asyncio.Future[None]] = set()
         self.seconds = 0.0    # the audio the second recogniser was given (it is billed)
         self.usage: Any = None   # the call's own counter (Usage.stt_seconds), for the ledger
-        self.counts = {"heard": 0, "unsure": 0, "silent": 0, "failed": 0}
+        self.counts = {"heard": 0, "unsure": 0, "silent": 0, "failed": 0,
+                       "late": 0, "lost": 0}   # late: the reply was decided before the detector had finished; lost: not even finished at the end of the next turn, so it decided nothing (a slow server shows here)
+
+    def summary(self) -> str:
+        """For the one log line at the end of a call: numbers only."""
+        return f"seconds={self.seconds:.1f} " + " ".join(f"{name}={n}" for name, n in self.counts.items())
 
     @property
     def home(self) -> str:
@@ -438,6 +443,7 @@ class LanguageEar:
         found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
         if turn.open and (self._run or found is not None or self.needed()):
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
+        self.counts["late"] += bool(turn.open)
         if found is not None:
             now = turn.heard if not turn.open else None
             if now is not None and now.sure and now.language == current and found.why != "heard_request" and (says_something(current, now.text) or home_words(current, now.text)):
@@ -556,6 +562,7 @@ class LanguageEar:
     def _weigh(self, turn: _Turn, current: str) -> Verdict | None:
         """One turn's result; None: the call stays. Logged once (phone_language_turn)."""
         heard = turn.heard if not turn.open else None
+        self.counts["lost"] += bool(turn.open)
         if heard is not None:
             self.counts["heard" if heard.sure else "unsure"] += 1
         self._note_named(heard)

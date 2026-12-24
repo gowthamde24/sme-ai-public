@@ -738,3 +738,60 @@ async def test_r5_1_shared_loan_words_never_send_a_kannada_caller_home_numbers_o
 @pytest.mark.parametrize(("said", "want"), [("తెలుగులో ధర చెప్పండి", "te"), ("హిందీలో పుస్తకాలు చెప్పండి", None), ("ಕನ್ನಡದಲ್ಲಿ ಬೆಲೆ ಹೇಳಿ", "kn"), ("తెలుగులో చెప్పండి ప్లీజ్", "te")])
 def test_r5_2_the_joined_in_form_asks_only_with_tell_polite_or_price_words(said: str, want: str | None) -> None:
     assert asked_for(said) == want
+
+
+# ---- a slow detector (24 Dec 2026, before ten calls at once) -----------------------------------------------------------------------------------
+
+LONG_KN = "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಎಷ್ಟು ಬೆಲೆ ಇದೆ ಹೇಳಿ"
+TE_IN_KN = "ನಾಕು ಆಕುಪಚ್ಚ ಚೀರ ಧರ ತೆಲುಸುಕೋವಾಲಿ"
+
+
+async def _answered(phone: Phone) -> None:
+    """The reply is spoken; the late detector finishes meanwhile."""
+    while phone.ear._tasks:
+        await asyncio.wait(set(phone.ear._tasks))
+
+
+@arun
+async def test_a_late_answer_of_the_detector_switches_one_turn_later_and_is_counted() -> None:
+    phone = Phone()
+    assert await phone.turn(KN_AS_TE, heard("kn", LONG_KN, 0.95), delay=0.1) == "te", "not finished: this turn is answered as before, without waiting"
+    assert phone.ear.counts["late"] == 1
+    await _answered(phone)
+    assert await phone.turn(KN_AS_TE, heard("kn", KN, 0.95)) == "kn"
+    assert phone.ear.counts["late"] == 1 and phone.ear.counts["lost"] == 0
+
+
+@arun
+async def test_a_late_answer_also_brings_a_switched_call_back_one_turn_later() -> None:
+    phone = Phone()
+    assert await phone.turn(KN_AS_TE, heard("kn", LONG_KN, 0.95)) == "kn"
+    assert await phone.turn(TE_IN_KN, heard("te", TE, 0.95), delay=0.1) == "kn"
+    await _answered(phone)
+    assert await phone.turn(TE_IN_KN, heard("te", TE2, 0.95)) == "te"
+
+
+@arun
+async def test_an_answer_later_than_the_callers_next_turn_is_lost_counted_and_never_switches_wrongly() -> None:
+    phone = Phone()
+    phone.ear._wait_s = 0.0
+    for _ in range(4):
+        assert await phone.turn(TE, heard("kn", LONG_KN, 0.95), delay=60) == "te"
+    assert phone.ear.counts["late"] == 4 and phone.ear.counts["lost"] == 3, "(the last one is still at work when the call ends)"
+    await phone.ear.close()
+
+
+@arun
+async def test_a_detector_in_time_counts_nothing_as_late() -> None:
+    phone = Phone()
+    for own, ev in BROTHER:
+        await phone.turn(own, ev)
+    assert phone.ear.counts["late"] == 0 and phone.ear.counts["lost"] == 0
+
+
+def test_the_end_of_call_line_shows_the_slow_answers_and_no_words() -> None:
+    from app.telephony.language_ear import LanguageEar
+
+    ear = LanguageEar(lambda: FakeStt(""), ("te", "kn"), "te", turns=6)
+    ear.counts.update(heard=3, late=2, lost=1)
+    assert ear.summary() == "seconds=0.0 heard=3 unsure=0 silent=0 failed=0 late=2 lost=1"

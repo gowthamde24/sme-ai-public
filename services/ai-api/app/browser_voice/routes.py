@@ -510,7 +510,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
                 ear = session.ear
                 await ear.close()
                 # (24 Dec 2026) as at the end of a real call: what the second ear did, counts only (a practice call wrote nothing, so a test in Talk now could not be read)
-                log.info("phone_language_ear practice=1 seconds=%.1f heard=%d unsure=%d silent=%d failed=%d", ear.seconds, ear.counts["heard"], ear.counts["unsure"], ear.counts["silent"], ear.counts["failed"])
+                log.info("phone_language_ear practice=1 %s", ear.summary())
     except Exception as err:  # noqa: BLE001 - only the class is kept
         log.error("browser_voice crashed: %s", err.__class__.__name__)
         await _refuse(ws, 4503, "unavailable", "Talking to the assistant stopped. Please try again.")
