@@ -1,4 +1,4 @@
-# Privacy notice and Terms, version 2026-12-23 (prepared 23 Dec 2026; NOT approved, NOT applied anywhere)
+# Privacy notice and Terms, version 2026-12-25 (prepared 23 Dec 2026 as 2026-12-25; wording approved by the owner 24 Dec 2026; applied only with the owner's typed release line)
 
 **What changes** (`apps/web/lib/legal/privacy-text*.ts`, `terms-text*.ts`; the public answer of `GET /v1/privacy/subprocessors`):
 * The texts and the public list say what KIND of partner handles data, for what, with which data and in which country. The partner's name is no longer printed. Meta keeps its name, its row and its paragraphs word for word.
@@ -18,6 +18,6 @@
 
 **The busy-line missed call must not start before this text is live.** At commit 8fb758bf PR #1722 has no switch for it: an API that contains it saves the numbers from its first minute. So either that API is released after the website shows this version, or the feature gets a switch that is off until then. The text may be live before the feature: it then describes something that does not happen yet.
 
-**Effect on existing acceptances:** a person who accepted 2026-12-22 has not accepted 2026-12-23, and `needs_acceptance` says so; nobody is stopped unless `POLICY_ENFORCE` is on (it is not declared for production, and the default is off). No consent, gate or switch changes here.
+**Effect on existing acceptances:** a person who accepted 2026-12-22 has not accepted 2026-12-25, and `needs_acceptance` says so; nobody is stopped unless `POLICY_ENFORCE` is on (it is not declared for production, and the default is off). No consent, gate or switch changes here.
 
 **Way back:** the previous API revision and the previous web revisions together, and the database's two settings back to 2026-12-22. Acceptances already recorded stay as evidence.
