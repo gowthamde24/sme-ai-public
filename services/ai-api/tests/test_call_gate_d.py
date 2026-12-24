@@ -471,12 +471,12 @@ def test_the_end_of_call_counts_show_the_note_and_replies_in_other_letters() -> 
     talk.llm.starts_in("te")
     talk.says("ధర ఎంత", "ధర 900 అండీ.")
     talk.says("ధర ఎంత", "ಬೆಲೆ 900 ರೂಪಾಯಿ ಇದೆ.")
-    assert talk.llm.counts() == "replies=2 language_note=0 other_script=1 other_script_after_switch=0 unsaid=0 notes_cut=0"
+    assert talk.llm.counts() == "replies=2 language_note=0 other_script=1 other_script_after_switch=0 unsaid=0 notes_cut=0 thoughts_cut=0"
     talk.language = "hi"
     talk.says("दाम कितना है", "यह 900 रुपये की है।")
     talk.says("दाम कितना है", "ధర 900 అండీ, ఆదివారం సెలవు.")
     talk.says("दाम कितना है", "तेलుగు".replace("ుగు", "ुगु") + " " + NOTES[0])
-    assert talk.llm.counts() == "replies=5 language_note=3 other_script=2 other_script_after_switch=1 unsaid=0 notes_cut=1"
+    assert talk.llm.counts() == "replies=5 language_note=3 other_script=2 other_script_after_switch=1 unsaid=0 notes_cut=1 thoughts_cut=0"
 
 
 def test_say_it_again_is_said_once_in_a_call() -> None:

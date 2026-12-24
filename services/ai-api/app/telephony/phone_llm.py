@@ -15,7 +15,7 @@ import re
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from contextlib import aclosing
 
-from app.conversation import owner_note
+from app.conversation import own_thoughts, owner_note
 from app.conversation.parts import StreamingLlm
 from app.opening.honesty import (
     about_the_goods,
@@ -89,7 +89,7 @@ class PhoneLlm:
         self._switched = False
         self.speaks_now: Callable[[str, bool], bool] = lambda _language, named: named   # the reply says "I will speak Telugu now" (and: did the caller name Telugu in this turn?): may it say so? The call then follows (call_session.py: reply_says)
         self._asked_again = False       # "sorry, say that again?" was said in place of such a sentence
-        self.replies = self.language_notes = self.other_script = self.other_script_switched = self.notes_cut = 0   # (counts())
+        self.replies = self.language_notes = self.other_script = self.other_script_switched = self.notes_cut = self.thoughts_cut = 0   # (counts())
         self.languages_unsaid = 0       # sentences that announced a language nobody had asked for, and were not spoken
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
@@ -178,10 +178,7 @@ class PhoneLlm:
                 yield held
             if said or held.strip():
                 return
-        if self.no_number:
-            yield self._fixed(call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"]))
-        else:
-            yield follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
+        yield self._cannot_say(language)
 
     async def _about_goods(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
         """The answer to "machine or handloom?": "it is not a machine" waits for the words that say how it is made. When none come, `stream` cuts it like any other claim."""
@@ -198,25 +195,52 @@ class PhoneLlm:
             yield held
 
     async def _model(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
-        """What the model writes, without a note of ours it repeats (owner_note.unspoken). When nothing else was written, the caller is asked to say it again."""
-        cuts, wrote = 0, ""
+        """What the model writes, without a note of ours it repeats (owner_note.unspoken) and without its own notes (own_thoughts.only_spoken). When only a note of ours was written, the caller is asked to say it again;
+        when only its own notes were, the model is asked once more, and after that the honest "I will ask the owner" is said: never silence."""
+        language = self._language()
+        thoughts, notes = self.thoughts_cut, self.notes_cut
 
-        def cut() -> None:
-            nonlocal cuts
-            cuts += 1
+        def note() -> None:
+            self.notes_cut += 1
 
-        async for piece in owner_note.unspoken(self._inner.stream(system, messages, model), cut):
-            wrote += piece
-            yield piece
-        self.notes_cut += cuts
-        if cuts and not wrote.replace(persona.END_MARK, "").strip():
-            yield self._fixed(apology.lines_of(self._language())[0])
+        def thought() -> None:
+            self.thoughts_cut += 1
+
+        for attempt in range(2):
+            wrote, waiting = False, ""   # (blanks and the end mark wait for a word: a reply of nothing but notes must not end the call)
+            try:
+                async for piece in own_thoughts.only_spoken(owner_note.unspoken(self._inner.stream(system, messages, model), note), language, thought, keep=persona.END_MARK):
+                    if not wrote:
+                        waiting += piece
+                        words = waiting.replace(persona.END_MARK, "").strip()
+                        if persona.END_MARK.startswith(words):   # ("" too)
+                            continue
+                        wrote, piece = True, waiting
+                    yield piece
+            except Exception as err:   # noqa: BLE001 - only the second try: the line below is said instead of nothing
+                if attempt == 0 or wrote:
+                    raise
+                logger.warning("phone_thoughts second try failed: %s", err.__class__.__name__)
+            if wrote:
+                return
+            if self.thoughts_cut == thoughts:
+                if self.notes_cut > notes:
+                    yield self._fixed(apology.lines_of(language)[0])
+                elif waiting:
+                    yield waiting
+                return
+        yield self._fixed(apology.lines_of(language)[0]) if self.goal_call else self._cannot_say(language)   # (a goal call promises nothing)
+
+    def _cannot_say(self, language: str) -> str:
+        if self.no_number:
+            return self._fixed(call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"]))
+        return follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
 
     def counts(self) -> str:
         """For one log line at the end of a call: numbers only. replies: written ones (also those talked over); language_note: requests that carried the call's language after a switch; other_script: replies in
-        another language's letters than the call's (English from three words on), and how many of them came after a switch; unsaid: "I will speak Telugu now" not spoken; notes_cut: notes the model repeated."""
+        another language's letters than the call's (English from three words on), and how many of them came after a switch; unsaid: "I will speak Telugu now" not spoken; notes_cut: notes of ours the model repeated; thoughts_cut: sentences of its own notes that were left out."""
         return (f"replies={self.replies} language_note={self.language_notes} other_script={self.other_script} other_script_after_switch={self.other_script_switched} "
-                f"unsaid={self.languages_unsaid} notes_cut={self.notes_cut}")
+                f"unsaid={self.languages_unsaid} notes_cut={self.notes_cut} thoughts_cut={self.thoughts_cut}")
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         """The reply (`_reply`), counted for the end of the call."""

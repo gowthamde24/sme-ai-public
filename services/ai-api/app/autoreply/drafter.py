@@ -17,6 +17,7 @@ import httpx
 
 from app import speakable
 from app.assistant.language import Language, detect_language, reply_matches
+from app.conversation import own_thoughts
 from app.knowledge.prompt import facts_block
 from app.opening.honesty import HONESTY_RULE
 
@@ -73,6 +74,7 @@ def build_prompt(context: dict[str, Any], language: Language) -> tuple[str, str]
             '"wants_person": true if the customer asked for a person or is upset, '
             '"interested_in": the product or collection the customer is asking about as a short noun phrase of at most 5 words in English (for example "Semi silk tissue"), never a sentence, never a price or a date, leave it out if there is none, '
             '"promises": true if your reply says the owner, the team or the shop will check, confirm, send, reply, call or get back to the customer, or that you will pass something on to the team}.',
+            own_thoughts.RULE + ' (This is about "text".)',
         ]
     )
     turns = [f"{'Customer' if t.get('who') == 'customer' else 'Business'}: {' '.join(str(t.get('text', '')).split())}" for t in (context.get("history") or [])]
@@ -141,6 +143,15 @@ class AnthropicDrafter:
         return f"AnthropicDrafter(model={self._model})"
 
     def draft(self, context: dict[str, Any]) -> Draft | None:
+        """One draft. A reply with the model's own notes in it ("The customer asked in Hindi, so ...") is asked for once more; when that has them too there is no draft, and the owner answers."""
+        for _ in range(2):
+            made = self._draft(context)
+            if made is None or not own_thoughts.has_thoughts(made.text, made.language):
+                return made
+            logger.warning("autoreply: the reply held the model's own notes")
+        return None
+
+    def _draft(self, context: dict[str, Any]) -> Draft | None:
         language = detect_language(str(context.get("text", "")))
         system, user = build_prompt(context, language)
         for form in ("disabled", "between_tools"):   # these models think unless told not to; some want the other form

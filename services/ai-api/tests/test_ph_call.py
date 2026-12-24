@@ -128,7 +128,7 @@ def test_the_end_of_a_call_logs_the_counts_of_its_answers_language_and_no_words(
     with caplog.at_level("INFO"):
         one_call()
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("phone_language_replies")]
-    assert lines == ["phone_language_replies replies=1 language_note=0 other_script=0 other_script_after_switch=0 unsaid=0 notes_cut=0"]
+    assert lines == ["phone_language_replies replies=1 language_note=0 other_script=0 other_script_after_switch=0 unsaid=0 notes_cut=0 thoughts_cut=0"]
 
 
 @arun

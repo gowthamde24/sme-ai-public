@@ -35,6 +35,7 @@ from app.browser_voice.limits import Usage
 from app.browser_voice.llm import AskLlm, AskTurns, CaptionLlm, TieredLlm
 from app.browser_voice.runtime import BrowserVoice
 from app.browser_voice.session import LANGUAGES, MODES, Kind, Parts, VoiceSession
+from app.conversation import own_thoughts
 from app.conversation.fallback import FallbackTts
 from app.conversation.picker import voice_state
 from app.conversation.pronounce import default_pronunciations
@@ -112,6 +113,7 @@ def system_prompt(*, business: str, assistant: str, language: str, opening_line:
         *[f"- {fact}" for fact in facts],
         register_block(language, "everyday_mixed"),
         conversation_style_block(language, disclosure_on=mention_ai),
+        own_thoughts.RULE,
     ]
     return "\n".join(parts)
 
@@ -168,7 +170,7 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
     turns = AskTurns(open_ask, conversation_id)
     ask = AskLlm(turns, emit)
     agents = getattr(runtime, "agents", None)
-    fast: Any = bv.fast_llm()
+    fast: Any = own_thoughts.WithoutThoughts(bv.fast_llm(), lambda: spoken_language["now"])   # (the model's own notes: before the voice, the captions and the stored thread)
     in_thread = bool(bv.fast_smalltalk and agents is not None and getattr(agents, "assistant_db", None) is not None)
     if in_thread and agents is not None:
 
