@@ -163,6 +163,10 @@ _LAKH = {"lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000, "�
 
 _CRORE = re.compile(r"crore|caror|karo[rd]|\bkot(?:i|la|lu)\b|\d\s?crs?\b|\bcrs?\b|కోటి|కోటీ|కోట్ల|करोड|कोटि|कोटी|ಕೋಟಿ", re.IGNORECASE)
 _LINE_NO = re.compile(r"^\(?\d{1,2}[.)]\s*(?=[^\W\d_])")   # "1. Haircut 200", "1) Haircut 200"; not "1.5 kg"
+_LINE_NO_ROOMS = re.compile(r"^\(?\d{1,2}(?:\.\s+|\)\s*)(?=\d)")
+_ROOM = frozenset("""
+bhk rk bed bedroom bedrooms room rooms బెడ్ బెడ్రూమ్ బెడ్రూమ్స్ బెడ్రూం రూమ్ రూమ్స్ రూములు రూముల గది గదులు గదుల बीएचके बेड बेडरूम रूम कमरा कमरे कमरों ಬೆಡ್ ಬೆಡ್ರೂಮ್ ಬೆಡ್ರೂಂ ರೂಮ್ ರೂಮುಗಳು ಕೋಣೆ ಕೋಣೆಗಳು
+""".split())   # "two bedroom flat", "2 BHK": how many rooms, never a price
 _LIMIT = {"max", "maximum", "starting", "min", "minimum"}
 _BEFORE_PRICE = {"at", "from", "price", "prices", "rate", "rates", "is", "charge", "charges", "cost"}
 
@@ -190,6 +194,14 @@ def _labelled(label: str, number: str) -> bool:
     top = _LABEL.get(_bare(label))
     plain = number.strip(".,;:()")
     return top is not None and plain.isdecimal() and len(plain) <= 3 and int(plain) <= top
+
+
+def _rooms(words: list[str], j: int) -> bool:
+    """Is the word at j how many rooms ("2 BHK", "two bedroom", బెడ్‌రూమ్ after రెండు)? In digits only one figure: "Haircut 200 room 500" is not."""
+    if j + 1 >= len(words) or _bare(words[j + 1]) not in _ROOM:
+        return False
+    said = _bare(words[j])
+    return said in _COUNTS or said in _ONE or (len(said) == 1 and said.isdecimal())
 
 
 def _is_amount(word: str) -> bool:
@@ -251,6 +263,8 @@ def _clear(name: list[str]) -> bool:
             return False
         if (j and _labelled(name[j - 1], w)) or (after == "grade" and before not in _RANGE and _labelled("grade", w)):   # "class 10", "43 grade"
             continue
+        if _rooms(name, j) and before not in _NOT_A_PRICE and before not in _REMARK:
+            continue
         square = after == "square" and j + 2 < len(name) and _bare(name[j + 2]) in _SQUARE
         if before in _NOT_A_PRICE or before in _REMARK or not (after in _SIZE or square or _is_amount(name[j + 1])):
             return False
@@ -305,7 +319,7 @@ def _whole_rupees(part: str) -> str:
     m = re.match(r"^(₹|rs\.?)?(\d{1,3}(?:\.\d{1,2})?)$", words[n - 2], re.IGNORECASE) if n > 2 else None
     by = _LAKH.get(_bare(words[n - 1])) if m else None
     before = words[: max(n - 2, 0)]
-    if m is None or by is None or any(_is_per(w) for w in words) or any(_bare(w) in _LAKH or _bare(w) in _COUNTS or _CRORE.search(_bare(w)) for w in before) or _bare(before[-1]) in _ONE:   # "one koti 20 lakh"
+    if m is None or by is None or any(_is_per(w) for w in words) or any(_bare(w) in _LAKH or _CRORE.search(_bare(w)) or (_bare(w) in _COUNTS and not _rooms(before, j)) for j, w in enumerate(before)) or _bare(before[-1]) in _ONE:   # "one koti 20 lakh"
         return part
     return " ".join([*words[: n - 2], str(int(Decimal(m.group(2)) * by))])
 
@@ -453,6 +467,7 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
     commas, full stops or "and" between them. `units` (a price list): "380 per bag" carries its unit, in a third column. `lakh` (a property): "45 lakh" is a price. `plain` (a service, a course): see _run. A price is never guessed: a range,
     a choice or a smallest order is no item, and a part is taken into pieces only when EVERY piece is an item with one clear price by itself; else the whole part is left out."""
     text = _nfc(text)
+    in_lakhs = lakh and any(_bare(w) in _LAKH or _CRORE.search(_bare(w)) for w in text.split())
     rows: list[list[str]] = []
     unread: list[str] = []
 
@@ -477,7 +492,7 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
             got = every(pieces)
             # "Idli 2 and vada 60", "2 and half litre": a small bare number may be how many, and a piece that begins with a number is no new item
             small = any(r[1].isdecimal() and int(r[1]) < 20 and not r[2] and not re.search(rf"(?i)(?:₹|\brs\.?)\s*{r[1]}|{r[1]}\s*(?:/-|rupees?|రూ|रु|ರೂ)", p) for r, p in zip(got or [], pieces, strict=False))
-            if got is not None and not small and not any(_count(p.split()[0]) for p in pieces[1:]):
+            if got is not None and not small and not any(_count(p.split()[0]) and not _rooms(p.split(), 0) for p in pieces[1:]):
                 return got
             if any(_amount_in(p.split()) for p in pieces[:-1]) and units:   # "Rice 25 kg and dal 90": whose price?
                 return None
@@ -510,6 +525,8 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
             unread.append(ln)
             continue
         numbered = _LINE_NO.match(ln)
+        if numbered is None and (m := _LINE_NO_ROOMS.match(ln)) and _rooms(re.sub(r"^(\d)(?=[^\W\d_])", r"\1 ", ln[m.end() :]).split(), 0):   # "1. 2 BHK flat"
+            numbered = m
         first = _bare(ln[numbered.end() :].split()[0]) if numbered else ""
         if numbered and not (first in _SIZE or first in _RUPEE or _is_amount(first)):   # "2. BHK flat", "1.kg rice" keep their number
             ln = ln[numbered.end() :]
@@ -545,6 +562,8 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
         priced = any(r[2] for _, got in read for r in got or [])
         for k, (p, got) in enumerate(read):
             if got is None or (priced and k > 0 and not all(r[2] for r in got)):   # after an item with its unit, a number without one is a remark ("freight 20"), or is told as left out
+                unread.append(p)
+            elif in_lakhs and any((paise_of(r[1]) or 0) < 100_000 for r in got):   # "Flat 45" on a line of its own beside "Shop 50 lakh": only that item; alone in the box ("Parking 500") it is read
                 unread.append(p)
             else:
                 rows += got

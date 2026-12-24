@@ -275,7 +275,42 @@ def test_a_property_with_crores_or_with_half_a_lakh_price_is_left_out(said: str)
 
 
 def test_a_property_line_with_two_full_prices_is_still_read() -> None:
-    assert sell_read.read_said("Flat 45 lakh, shop 2000000\nParking 500", units=False, lakh=True) == ([["Item", "Price"], ["Flat", "4500000"], ["shop", "2000000"], ["Parking", "500"]], [])
+    assert sell_read.read_said("Flat 45 lakh, shop 2000000", units=False, lakh=True) == ([["Item", "Price"], ["Flat", "4500000"], ["shop", "2000000"]], [])
+
+
+def test_a_small_price_beside_lakhs_in_the_text_is_left_out_alone_and_read_when_it_comes_back_alone() -> None:
+    first = sell_read.read_words("properties", "Flat 45 lakh\nParking 500\nShop 2000000")
+    assert [(d["name"], d["price_paise"]) for d in first.drafts] == [("Flat", 450_000_000), ("Shop", 200_000_000)] and first.left == ["Parking 500"]
+    again = sell_read.read_words("properties", "\n".join(first.left))
+    assert [(d["name"], d["price_paise"]) for d in again.drafts] == [("Parking", 50_000)] and again.left == []
+    assert sell_read.read_said("Flat 45\nShop 50 lakh", units=False, lakh=True) == ([["Item", "Price"], ["Shop", "5000000"]], ["Flat 45"])
+    assert sell_read.read_said("Flat 45\nVilla 2 crore", units=False, lakh=True) == ([], ["Flat 45", "Villa 2 crore"])
+    assert sell_read.read_said("Haircut 200\nLakh bangles 500", units=False)[1] == []
+
+
+@pytest.mark.parametrize(
+    ("said", "name"),
+    [
+        ("two bedroom flat 45 lakh", "two bedroom flat"),
+        ("Flat two bedroom 45 lakh", "Flat two bedroom"),
+        ("1. 2 BHK flat 45 lakh", "2 BHK flat"),
+        ("1) 2BHK flat 45 lakh", "2BHK flat"),
+        ("2. two bedroom flat 45 lakh", "two bedroom flat"),
+        ("3 bedroom house 45 lakh", "3 bedroom house"),
+        ("3 room house 45 lakh", "3 room house"),
+        ("రెండు బెడ్\u200cరూమ్ ఫ్లాట్ 45 లక్షలు", "రెండు బెడ్\u200cరూమ్ ఫ్లాట్"),
+        ("दो बेडरूम फ्लैट 45 लाख", "दो बेडरूम फ्लैट"),
+        ("ಎರಡು ಬೆಡ್\u200cರೂಮ್ ಫ್ಲಾಟ್ 45 ಲಕ್ಷ", "ಎರಡು ಬೆಡ್\u200cರೂಮ್ ಫ್ಲಾಟ್"),
+    ],
+)
+def test_how_many_rooms_belongs_to_the_name(said: str, name: str) -> None:
+    assert sell_read.read_said(said, units=False, lakh=True) == ([["Item", "Price"], [name, "4500000"]], [])
+
+
+def test_rooms_never_hide_a_price() -> None:
+    assert sell_read.read_said("Flat 45 lakh and 2 BHK house 50 lakh", units=False, lakh=True)[0][1:] == [["Flat", "4500000"], ["2 BHK house", "5000000"]]
+    for said in ("two bedroom flat one koti 20 lakh", "Flat one koti two bedroom 20 lakh", "Flat two 20 lakh", "Flat 45 2 BHK 50 lakh", "Haircut 200 room 500", "Room 2 45 lakh", "Flat 40 to 2 room 45 lakh", "1. 5 kg 45 lakh", "two bedroom 45 lakh or 50 lakh"):
+        assert sell_read.read_said(said, units=False, lakh=True) == ([], [said]), said
 
 
 def test_the_word_lists_hold_one_spelling_of_every_letter() -> None:
