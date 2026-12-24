@@ -45,8 +45,11 @@ describe("the answer of GET /phone-lines (docs/contracts/calls.md)", () => {
 });
 
 describe("where the card gets its lines", () => {
-  const ENV = { CALLS_PANEL: process.env.CALLS_PANEL, PHONE_LINES_SCREENS: process.env.PHONE_LINES_SCREENS };
-  beforeEach(() => api.readLines.mockReset());
+  const ENV = { CALLS_PANEL: process.env.CALLS_PANEL, PHONE_LINES_SCREENS: process.env.PHONE_LINES_SCREENS, EXTRA_LINES: process.env.EXTRA_LINES };
+  beforeEach(() => {
+    api.readLines.mockReset();
+    delete process.env.EXTRA_LINES;
+  });
   afterEach(() => {
     for (const [k, v] of Object.entries(ENV)) {
       if (v === undefined) delete process.env[k];
@@ -124,5 +127,20 @@ describe("the flags are declared like the others", () => {
     expect(phoneLinesScreens("mock")).toBe("mock");
     expect(phoneLinesScreens("1")).toBe("on");
     for (const v of [undefined, "", "0", "true"]) expect(phoneLinesScreens(v), String(v)).toBe("off");
+  });
+  it("EXTRA_LINES=1 alone draws the block: exactly the production web settings plus that one setting read C1's route (planner, 24 Dec 2026; #1761 must work with one setting)", async () => {
+    const declared = Object.fromEntries(
+      fs.readFileSync(path.resolve(__dirname, "../../../../deploy/settings/production/web.env"), "utf8").split("\n").filter((l) => /^[A-Z0-9_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+    );
+    for (const k of ["CALLS_PANEL", "PHONE_LINES_SCREENS"]) {
+      if (declared[k] === undefined) delete process.env[k];
+      else process.env[k] = declared[k];
+    }
+    delete process.env.EXTRA_LINES;
+    expect(await readPhoneLines("tok", T)).toEqual({ mode: "off" }); // production today: the plain sentence only
+    process.env.EXTRA_LINES = "1";
+    api.readLines.mockResolvedValue(parseLines(GOOD));
+    expect(await readPhoneLines("tok", T)).toMatchObject({ mode: "ok", mock: false });
+    expect(api.readLines).toHaveBeenCalledWith("tok", T);
   });
 });

@@ -78,7 +78,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const waAsked = getWhatsappAccount(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
   waAsked.catch(() => undefined); // (a sign-in redirect that lands while the page is still reading the rest is not lost: the same promise is awaited below)
   // CALLS_PANEL + PHONE_LINES_SCREENS: "Calls at once" right under "Your numbers", its own block (planner, 24 Dec 2026: the owner could not find it below forwarding and WhatsApp) (C1's GET /phone-lines); the card is not there when the flag is off
-  const read = callsPanel() ? await readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
+  const read = callsPanel() || extraLines() !== "off" ? await readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
   // EXTRA_LINES (26 Nov 2026): the Owner adds a line (the price shown first, paid from the credits) and cancels it; the total is the workspace's own (from the API; the test screen counts the lines it made up)
   const lines = extraLines() !== "off" && read.mode !== "off" && tenant.role === "owner" ? await readExtraLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
   const extra =
@@ -96,7 +96,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} own={await readOwnCallHours({ token: user.accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} />;
   const once =
     read.mode === "off" ? (
-      <p data-part="one-call" className="m-0 mt-4 max-w-3xl text-[15px] text-ink">
+      <p data-part="one-call" className="m-0 mt-3 max-w-3xl text-[15px] font-semibold text-ink">
         {t("phn.one_call")}
       </p>
     ) : (
@@ -251,13 +251,14 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     }
     // setup finished: the number and where it stands come first, then the finished steps in one line and "Keep your shop number too" (owner, 23 Dec 2026: the number showed twice)
     const done = setupDone(own);
-    const rows = myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} />;
+    const rows = myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven}  after={once} />;
     return (
       <main className={pageMain} lang={lang}>
         <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(done ? subOf(all) : "pick.sub")} action={refresh} />
         {rentLine(rent, rentMin)}
         {done ? rows : null}
-        {done ? once : null}
+        {/* "How many calls at the same time" sits inside "Your numbers", under the number and above "Add another number" (planner, 24 Dec 2026); with no number yet it stands on its own */}
+        {done && (myNumbers || all.length === 0) ? once : null}
         <div className="mt-4">
           <PhonePicker
             words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])}
@@ -271,7 +272,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
           />
         </div>
         {done ? null : rows}
-        {done ? null : once}
+        {!done && (myNumbers || all.length === 0) ? once : null}
         {wa}
         <div className="mt-4">{rules}</div>
         {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}
