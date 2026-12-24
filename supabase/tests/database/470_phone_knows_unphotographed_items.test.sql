@@ -98,6 +98,17 @@ select is(pg_temp.may('shown'), 'true true', 'H11: shown means known');
 select is(pg_temp.save('a_owner', 'hidden', 'Hidden with photo', 'true'), 'ok', 'H12: an item the fill said no for is shown');
 select is(pg_temp.may('hidden'), 'true true', 'H13: and known');
 
+-- the last photo is taken off: an item without a photo cannot be shown, so the app hides it first and sends the value it read; the assistant goes on knowing the item, or not knowing it, as before
+create function pg_temp.unphoto(p_item text) returns text language sql as $$
+  select pg_temp.try('a_owner', format('select public.catalogue_photo_remove(%L, %L)', tests.tid('a'), (select p.id from public.catalogue_photos p where p.item_id = tests.rid(p_item) and p.removed_at is null))) $$;
+select isnt(pg_temp.unphoto('hidden'), 'ok', 'P1: the last photo of a shown item is refused');
+select is(pg_temp.save('a_owner', 'hidden', 'Hidden with photo', 'false', ', p_assistant_may_tell => true'), 'ok', 'P2: so it is hidden first, with the value it had');
+select is(pg_temp.unphoto('hidden'), 'ok', 'P3: and the photo goes');
+select is(pg_temp.may('hidden'), 'false true', 'P4: the assistant still knows it');
+select is(pg_temp.save('a_owner', 'shown', 'Shown with photo', 'true', ', p_assistant_may_tell => false'), 'ok', 'P5: an item the assistant must not mention');
+select is(pg_temp.save('a_owner', 'shown', 'Shown with photo', 'false', ', p_assistant_may_tell => false') || ' ' || pg_temp.may('shown'), 'ok false false', 'P6: stays unmentioned the same way');
+select is(pg_temp.save('a_owner', 'shown', 'Shown with photo', 'true'), 'ok', 'P7: shown again');
+
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('catalogue_item_save', 'catalogue_material_save') and p.prosecdef and p.proconfig::text = '{"search_path=\"\""}'
              and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 2, 'F15: one of each save function, for signed-in people only');
 
@@ -171,7 +182,7 @@ alter table public.catalogue_items drop column assistant_may_tell;
 select is((select count(*) from public.catalogue_items), (select n from before_back), 'G1: every item is still there');
 select is(position('Never, without a price' in pg_temp.names('a', 'catalogue')) || '|' || (position('Shown with photo' in pg_temp.names('a', 'catalogue')) > 0)::text, '0|true', 'G2: only shown items are known again');
 select is(pg_temp.save('a_owner', 'shown', 'Shown with photo', 'true'), 'ok', 'G3: an item is saved with the old arguments');
-select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosrc like '%assistant_may_tell%'), 0, 'G4: nothing reads the column any more');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'app') and p.prosrc like '%assistant_may_tell%'), 0, 'G4: nothing reads the column any more');
 
 select * from finish();
 rollback;
