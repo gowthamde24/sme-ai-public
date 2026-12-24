@@ -80,11 +80,11 @@ def test_a_bare_wrong_price_one_turn_after_the_question_is_still_blocked() -> No
 @pytest.mark.parametrize("lang", ["te", "en", "hi", "kn"])
 def test_a_festival_nobody_saved_gets_the_same_line_every_time_it_is_asked_for(lang: str) -> None:
     """The opening-hours guard asks for the "who finds out" line more than once in a reply: "one safe line per reply" must not make the second one empty."""
-    v, g = make({"te": "ఉగాదికి షాపు తెరిచి ఉంటుందా?", "en": "Are you open on Ugadi?", "hi": "क्या उगादि को दुकान खुली रहेगी?", "kn": "ಯುಗಾದಿಗೆ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ?"}[lang])
+    v, g = make({"te": "ఉగాదికి షాపు తెరిచి ఉంటుందా?", "en": "Are you open on Ugadi?", "hi": "क्या उगादी को दुकान खुली रहेगी?", "kn": "ಯುಗಾದಿಗೆ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ?"}[lang])
     first = g.ready_answer(lang)
     assert first and g.ready_answer(lang) == first
     g.stream(first, lang)
-    g.stream({"te": "అవును, ఉగాదికి తెరిచి ఉంటాం.", "en": "Yes, we are open on Ugadi.", "hi": "हाँ, उगादि पर खुला है।", "kn": "ಹೌದು, ಯುಗಾದಿಗೆ ತೆರೆದಿರುತ್ತೆ."}[lang], lang)
+    g.stream({"te": "అవును, ఉగాదికి తెరిచి ఉంటాం.", "en": "Yes, we are open on Ugadi.", "hi": "हाँ, उगादी पर खुला है।", "kn": "ಹೌದು, ಯುಗಾದಿಗೆ ತೆರೆದಿರುತ್ತೆ."}[lang], lang)
     assert v.said == [first], v.said
 def test_a_time_on_a_goal_call_is_no_amount() -> None:
     v = Voice(); g = GuardedTts(v, [], goal_tone="friendly", allowed_paise=frozenset({1500000})); g.note_caller("when shall I come?")

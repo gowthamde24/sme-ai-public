@@ -286,7 +286,7 @@ def test_the_money_check_never_takes_an_opening_time_for_an_amount(language: str
         assert voice.said == [said] and tts.amounts_blocked == 0
 
 
-@pytest.mark.parametrize("said", ["పదిన్నర లక్షలు అండీ.", "పదిన్నర నుంచి పదిహేను వేల రూపాయల వరకు అండీ.", "It is one and a half lakh.", "डेढ़ लाख रुपये जी।", "It costs Rs 900 from 10:30 in the morning.", "రెండు వేల ఐదు వందలు అండీ.", "పదిన్నర అండీ.", "పదిన్నర నుంచి పన్నెండున్నర వరకు అండీ.", "डेढ़ जी।", "ढाई हजार जी।", "ಒಂದೂವರೆ ಲಕ್ಷ ರೀ.", "half past a lakh."])
+@pytest.mark.parametrize("said", ["పదిన్నర లక్షలు అండీ.", "పదిన్నర నుంచి పదిహేను వేల రూపాయల వరకు అండీ.", "It is one and a half lakh.", "डेढ़ लाख रुपये जी।", "It costs Rs 900 from 10:30 in the morning.", "రెండు వేల ఐదు వందలు అండీ.", "పదిన్నర అండీ.", "పదిన్నర నుంచి పన్నెండున్నర వరకు అండీ.", "ధర ఉదయం పదిన్నర.", "डेढ़ जी।", "ढाई हजार जी।", "ಒಂದೂವರೆ ಲಕ್ಷ ರೀ.", "half past a lakh."])
 def test_an_amount_is_still_blocked(said: str) -> None:
     voice = Voice()
     tts = GuardedTts(voice, [], allowed_paise=frozenset({125000}))

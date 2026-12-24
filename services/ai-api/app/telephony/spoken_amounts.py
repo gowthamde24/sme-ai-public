@@ -1144,7 +1144,9 @@ def _in_a_list_of_prices(tokens: list[_Token], i: int, first: bool) -> bool:
 
 # ---- a half that no hundred, thousand or lakh follows: "डेढ़ बजे" and "half of our sarees" are no money; beside a rupee word, or as a price asked for ("साढ़े चौदह", "పద్నాలుగున్నర"), it is not clear
 _HALF_STEM = re.compile("(న్నర|ವರೆ)")
-_CLOCK = tuple(_fold(w) for w in ("am", "pm", "morning", "evening", "night", "noon", "open", "close", "past", "ఉదయ", "సాయంత్ర", "రాత్రి", "మధ్యాహ్న", "తెర", "తెరు", "మూస్", "గంట", "सुबह", "शाम", "रात", "दोपहर", "बजे", "खुल", "बंद", "घंट", "ಬೆಳಿ", "ಸಂಜೆ", "ರಾತ್ರಿ", "ಮಧ್ಯಾಹ್ನ", "ಗಂಟೆ", "ತೆರ", "ಮುಚ್ಚ"))
+# a clock word, or opening and closing. A part of the day alone ("రాత్రి పదిన్నర") is not enough where something points to money: that answer to "how much?" may be ten and a half thousand (decision of 24 Dec 2026)
+_CLOCK = tuple(_fold(w) for w in ("am", "pm", "oclock", "o'clock", "open", "close", "తెర", "తెరు", "మూస్", "మూసే", "గంట", "ఓపెన్", "క్లోజ్", "बजे", "खुल", "खोल", "बंद", "घंट", "ಗಂಟೆ", "ತೆರ", "ಮುಚ್ಚ"))
+_HALF_PRICED = (*_PRICE_WORD, *(_fold(w) for w in ("charge", "ధర.", "కాస్ట్", "ఛార్జ్", "भाव ", "कॉस्ट", "चार्ज", "ದರ ", "ಕಾಸ್ಟ್", "ಚಾರ್ಜ್")))
 
 
 def half_is_unclear(text: str, *, price_context: bool = False) -> bool:
@@ -1152,6 +1154,7 @@ def half_is_unclear(text: str, *, price_context: bool = False) -> bool:
         return False
     tokens = _tokens(text)
     clock = any(t.word.startswith(_CLOCK) for t in tokens)
+    priced = price_context or any((t.word + " ").startswith(_HALF_PRICED) for t in tokens)
     for i, t in enumerate(tokens):
         value, end = _half_at(tokens, i)
         if not value and _HALF_STEM.search(t.word):   # with an ending: "పద్నాలుగున్నరకు"
@@ -1160,7 +1163,7 @@ def half_is_unclear(text: str, *, price_context: bool = False) -> bool:
             continue
         if _rupee_side(tokens, end - 1, 1) or _rupee_side(tokens, i, -1):
             return True
-        if price_context and value > 100 and not (clock and value < 1300):
+        if priced and value > 100 and not (clock and value < 1300):
             after = tokens[end] if end < len(tokens) else None
             if after is None or not (_counted(after) or after.word in _COUNTED or after.word.startswith(_PER_UNIT)):
                 return True

@@ -93,6 +93,7 @@ class GuardedTts:
         self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
         self._price_turns = 0
+        self._price_now = False     # ... this very turn ("at how many hours" asks for no price)
         self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
         self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
         self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
@@ -310,7 +311,7 @@ class GuardedTts:
 
     def note_caller(self, text: str) -> None:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
-        from app.telephony.clock_words import asks_a_time
+        from app.telephony.clock_words import asks_a_time, without_how_late
         from app.telephony.fact_pack import asks_price
 
         if asks_price(text):
@@ -318,6 +319,7 @@ class GuardedTts:
         else:
             self._price_turns = max(0, self._price_turns - 1)
         self._price_asked = self._price_turns > 0
+        self._price_now = asks_price(without_how_late(text))
         self._safe_line_said = False
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
         if self.hours_guard is not None:
@@ -413,7 +415,7 @@ class GuardedTts:
 
         assert self._allowed_paise is not None  # noqa: S101 - the caller checks
         # both readers get the text without its clock times. "This turn asked the price" (not the two-turn memory) keeps a doubtful one as an amount: "how much?" "ten and a half"; one turn later "come at half past ten" is a time
-        text = without_times(text, price_asked=self._price_turns == 2, time_asked=self._time_asked)
+        text = without_times(text, price_asked=self._price_now, time_asked=self._time_asked)
         amounts = all_amounts_paise(text, price_context=self._price_asked)
         if self.item_names is not None:   # a bare "14,000" said as a price
             amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)

@@ -324,6 +324,8 @@ _ASKS_A_TIME = re.compile(_OPEN_OR_CLOSE.pattern + r"|\bwhat time|\btimings?\b|\
 
 
 _HALF_WORD = re.compile(r"న్నర|डेढ|ढाई|साढ|ೂವರೆ|half past", re.IGNORECASE)
+_PRICED = re.compile(r"\brates?\b|\bcharges?\b|రేట్|ఖరీదు|ప్రైస్|కాస్ట్|ఛార్జ్|रेट|प्राइस|कॉस्ट|चार्ज|भाव(?!न)|ರೇಟ್|ಪ್ರೈಸ್|ಕಾಸ್ಟ್|ಚಾರ್ಜ್|(?<![\u0c80-\u0cff])ದರ(?!್)", re.IGNORECASE)   # price words that _MONEY does not hold
+_HOW_LATE = re.compile(r"(?:ఎంత|ಎಷ್ಟು)\s*(?:వరకు|వరకూ|టైమ|సేప|సమయ|ಗಂಟೆ|ಹೊತ್ತ|ಹೊತ್ತಿ|ಸಮಯ|ಟೈಮ)|\bhow much time\b")
 _COMES_OR_CALLS = re.compile(r"\bcom(?:e|ing)\b|\bvisit|\bcall|రండి|రావ|వస్త|కాల్|ఫోన్|आइ|आना|आ सक|कॉल|फोन|ಬನ್ನಿ|ಬರ|ಕಾಲ್|ಫೋನ್", re.IGNORECASE)
 
 
@@ -331,15 +333,20 @@ def asks_a_time(text: str) -> bool:
     return bool(_ASKS_A_TIME.search(nfc(text)))
 
 
+def without_how_late(text: str) -> str:
+    """"ಎಷ್ಟು ಗಂಟೆಗೆ" (at how many hours) and "ఎంత వరకు" hold the word for "how much": no price is asked there."""
+    return _HOW_LATE.sub(" ", nfc(text))
+
+
 def without_times(text: str, *, price_asked: bool = False, time_asked: bool = False) -> str:
     """The text for the MONEY check, its clock times taken out: "పదిన్నర" (half past ten) and "half past ten" read like half a lakh there, so a right answer about the hours was replaced by "I will ask the owner" (24 Dec 2026).
-    An amount is never hidden from that check: the text stays as it is when it holds any word of money, or when the caller asked for a price and not for a time ("how much?" "పదిన్నర": ten and a half thousand). Otherwise a time goes
+    An amount is never hidden from that check: the text stays as it is when it holds any word of money or price, or when the caller asked for a price and not for a time ("how much?" "పదిన్నర": ten and a half thousand). Otherwise a time goes
     only when it is said as one: with a part of the day or a clock word, or (no price asked) from / until in a sentence about opening or closing."""
     plain = nfc(text)
-    if _MONEY.search(plain) or (price_asked and not time_asked):
+    if _MONEY.search(plain) or _PRICED.search(plain) or (price_asked and not time_asked):
         return text
     about_hours = not price_asked and bool(_OPEN_OR_CLOSE.search(plain))
-    about_time = time_asked or about_hours or bool(_COMES_OR_CALLS.search(plain))
+    about_time = time_asked and (not price_asked or bool(_OPEN_OR_CLOSE.search(plain))) or about_hours or bool(_COMES_OR_CALLS.search(plain))
     for t in reversed(read(plain)):
         if t.compact:
             continue   # "at 1500" may be a price
@@ -396,7 +403,7 @@ _DAY_ONLY = re.compile(rf"{_B}(?:(?P<a>0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th){_E}{
 _DAYS_ONLY = {**{w: n for w, n in _EN_NTH.items()}, **_TE_NTH, **_KN_NTH, **_TE_ON, **_HI_DAY, **_LATE_DAY}
 # the holidays that have the same date every year; every other festival moves, and its date is not known here
 _FIXED = tuple((month, day, re.compile(rf"{_B}(?<!telugu )(?<!hindu )(?<!before )(?<!after )(?<!తెలుగు )(?:{nfc(words)})(?!{_LET}*\s*(?:eve|week|season|sale|offer|collection|shopping|discount|ఈవ్|ముందు|తర్వాత|ఆఫర్|కలెక్షన్|सेल|ऑफर|के बाद|से पहले|ಮೊದಲು|ಮುಂಚೆ|ನಂತರ|ಆಫರ್))(?:\s+(?:day|డే|डे|ಡೇ)(?!{_LET}))?{_LET}*", re.IGNORECASE)) for month, day, words in (
-    (12, 25, r"christmas|x-?mas|క్రిస్\u200c?మస్|క్రిస్టమస్|क्रिसमस|ಕ್ರಿಸ್\u200c?ಮಸ್"), (1, 1, r"new year(?:['’]?s)?|న్యూ ఇయర్|కొత్త సంవత్సరం|नया साल|नए साल|न्यू ईयर|ನ್ಯೂ ಇಯರ್|ಹೊಸ ವರ್ಷ"),
+    (12, 25, r"christmas|x-?mas|క్రిస్\u200c?మస్|క్రిస్టమస్|క్రిష్మస్|क्रिसमस|क्रिस्मस|ಕ್ರಿಸ್\u200c?ಮಸ್"), (1, 1, r"new year(?:['’]?s)?|న్యూ\s?ఇయర్|కొత్త సంవత్సరం|नया साल|नए साल|नये साल|न्यू\s?ईयर|न्यू\s?इयर|ನ್ಯೂ\s?ಇಯರ್|ಹೊಸ\s?ವರ್ಷ"),
     (1, 26, r"republic day|రిపబ్లిక్ డే|గణతంత్ర దినోత్సవం|गणतंत्र दिवस|रिपब्लिक डे|ಗಣರಾಜ್ಯೋತ್ಸವ|ರಿಪಬ್ಲಿಕ್ ಡೇ"), (8, 15, r"independence day|ఇండిపెండెన్స్ డే|స్వాతంత్ర్య దినోత్సవం|స్వాతంత్ర దినోత్సవం|स्वतंत्रता दिवस|इंडिपेंडेंस डे|ಸ್ವಾತಂತ್ರ್ಯ ದಿನ|ಇಂಡಿಪೆಂಡೆನ್ಸ್ ಡೇ"),
     (10, 2, r"gandhi jayanti|గాంధీ జయంతి|गांधी जयंती|गाँधी जयंती|ಗಾಂಧಿ ಜಯಂತಿ")))
 _DATE = re.compile(rf"{_B}(?:(?P<d1>{_alt(_DAY_NUMBER)}){_NTH}\s+(?:of\s+|తేదీ\s+|तारीख\s+)?(?P<m1>{_alt(_MONTH)})|(?P<m2>{_alt(_MONTH)})\s+(?P<d2>{_alt(_DAY_NUMBER)}){_NTH}|(?P<d3>{_alt(_DAY_NUMBER)}){_NTH}\s*(?:తేదీ|తారీఖు|तारीख|ತಾರೀಖು|ತಾರೀಕು|ತಾರೀಖ)){_LET}*", re.IGNORECASE)
