@@ -24,7 +24,7 @@ from app.opening.honesty import (
     is_identity_question,
 )
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import call_back_number, closing, persona, triggers
+from app.telephony import call_back_number, closing, owner_wish, persona, tone, triggers
 
 SENTENCE_END = re.compile(r"[.!?\u0964]+[\"')\u201d]*(?:\s+|$)")
 _SHORTENED = re.compile(r"(?:^|[\s(])(?:rs|dr|st|రూ|డా|रु|रू|डॉ|ರೂ|ಡಾ)$", re.IGNORECASE)   # "Rs. 900", "Dr. Rao": no sentence ends here
@@ -43,6 +43,7 @@ def first_sentence(text: str) -> int:
             return m.end()
     return 0
 
+DECIDED = frozenset({"stop", "stop_unsure", "handover", "voicemail"})
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
 
@@ -57,6 +58,7 @@ class PhoneLlm:
         self.follow_up: follow_up_mod.FollowUp | None = None   # who the hand-over line names (set by the call and the rehearsal); None: the team
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.code_says: Callable[[str], None] = lambda _line: None   # tells the voice's guard that the next words are the code's own (app/talk_training/guard.py)
+        self.asks_again: Callable[[str], None] = lambda _line: None   # a question of ours that is said once more, or "anything else?": checked like the model's words, but not dropped as a repeat (guard.py)
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
@@ -65,6 +67,10 @@ class PhoneLlm:
         self._denied = False            # a reply about the goods ended on "it is not a machine" and named no goods
         self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
         self._offered = False           # "if you do not want our calls, tell me" was the last thing said
+        self._kept: list[str] | None = None   # events of the reply that is being looked at after a bare "okay"
+        self.goal_call = False          # an outgoing goal call: a wish for the owner is heard in more words there (nothing else writes it down: owner_wish.py)
+        self._refused = False           # somebody who may not hear the subject was refused on this call (the {refusal} tag is seen only here: it is taken out before the history and the voice)
+        self._invite_heard = False      # "anything else?" was heard by the caller at some point of this call
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
@@ -87,8 +93,33 @@ class PhoneLlm:
         self.code_says(line)
         return line
 
+    def _wants_person(self, text: str, asked: Callable[[str], bool]) -> bool:
+        return owner_wish.heard(text, asked) if self.goal_call else asked(text)
+
+    def _once_more(self, line: str) -> str:
+        """A line the code adds that is NOT one of its fixed answers: the voice's guard looks at it like at the model's own words."""
+        self.asks_again(line)
+        return line
+
+    def _heard_ours(self, messages: list[dict[str, str]]) -> tuple[list[str], bool, bool]:
+        """Our lines as the caller HEARD them (the history keeps no more), whether the last one asked "anything else?", and whether any did. Asked but cut off before it was heard (24 Dec 2026): not asked."""
+        ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
+        before = messages[-2] if len(messages) > 1 else {}   # (a reply of which nothing was heard is not in the history: then two caller turns stand together)
+        asked = before.get("role") == "assistant" and closing.has_invitation(before.get("content", ""))
+        self._invite_heard = self._invite_heard or any(closing.has_invitation(text) for text in ours)
+        return ours, asked, self._invite_heard
+
+    def _anything_else(self, lines: list[str]) -> str:
+        """The one "anything else?", in the language of these lines (the reply, else our line before it)."""
+        return self._once_more(persona.ANYTHING_ELSE.get(closing.language_of(lines, self._language()), persona.ANYTHING_ELSE["en"]))
+
+    def _bye(self, lines: list[str]) -> str:
+        return self._fixed(persona.CALL_BYE.get(closing.language_of(lines, self._language()), persona.CALL_BYE["en"]))
+
     def _event(self, name: str) -> None:
-        if self._on_event is not None:
+        if self._kept is not None:
+            self._kept.append(name)   # after a bare "okay": `stream` decides what becomes of it
+        elif self._on_event is not None:
             self._on_event(name)
 
     async def _after_admitting(self, system: str, messages: list[dict[str, str]], model: str, language: str, about_goods: bool) -> AsyncIterator[str]:
@@ -130,16 +161,71 @@ class PhoneLlm:
             yield held
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        """(24 Dec 2026, two synthetic calls ended after a plain "okay") A caller's bare polite word ("okay", "సరే", "ठीक है", "ಸರಿ") that is not the answer to "anything else?": every sentence of the reply is spoken
+        as soon as it would be after any other turn; only a goodbye, a thank-you or an "anything else?" of the model is kept back. Did the model try to close (its end mark, a goodbye, or only a thank-you)?
+          * it also said something ("Sunday at four is noted. Thank you."): the one "anything else?" of the call comes after it, unless it asks something itself;
+          * it was nothing but a goodbye: the real question our last line ended on once more (once), else "anything else?", else (asked before, or somebody was refused on this call) one short goodbye;
+          * nothing but "Great!" (to a question of ours) or "Sure! Thank you.": that word, and our question again only when a yes does not answer it ("which day?"), else "anything else?".
+        Any other reply is spoken as the model wrote it."""
+        self._kept = None
+        last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
+        ours, asked_more, invited_before = self._heard_ours(messages)
+        if asked_more or not closing.polite_only(last):
+            async for piece in self._stream_once(system, messages, model):
+                yield piece
+            return
+        events: list[str] = []
+        self._kept = events
+        flow = closing.WithoutGoodbye()
+        raw, decided = "", False   # `decided`: one of the code's own answers (do not call, hand-over, a mailbox): spoken whole, as it is
+        try:
+            async for piece in self._stream_once(system, messages, model):
+                raw += piece
+                decided = decided or bool(DECIDED & set(events))
+                for out in (piece,) if decided else flow.feed(piece):
+                    yield out
+            for out in flow.rest():
+                yield out
+        finally:
+            if self._kept is events:   # (a turn that was talked over may be tidied up only after the next one has begun)
+                self._kept = None
+        news = flow.said.strip()
+        question = closing.last_question(ours[-1]) if ours else None
+        tried_to_close = flow.closing or bool({"invited", "end"} & set(events))
+        if DECIDED & set(events) or not (raw.strip() or events) or (not tried_to_close and (question is None or closing.has_substance(news))):
+            for name in events:
+                self._event(name)
+            return
+        self.awaiting_more = False
+        lines = [raw, *ours[-1:]]
+        gap = " " if flow.said and not flow.said[-1].isspace() else ""
+        if closing.has_substance(news):
+            if closing.asks_something(news):
+                return   # their answer is waited for, as after any question
+            if not invited_before and not self._refused and not flow.invited:
+                yield gap + self._anything_else(lines)
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            return
+        if question is not None and closing.times_asked(question, ours) < 2 and (not news or closing.wants_more_than_yes(question)):
+            yield gap + self._once_more(question)   # the question they did not answer, once more, briefly (no thank-you)
+            return
+        if not invited_before and not self._refused:
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            yield gap + self._anything_else(lines)
+            return
+        self._event("end")   # nothing is left to ask: one short goodbye now, not eight silent seconds first (they can still talk over it)
+        yield gap + self._bye(lines)
+
+    async def _stream_once(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
         last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))   # the caller's words only: the owner's one-reply note is not theirs
         both = [last, *self.also_heard()]   # each looked at by itself, never joined
         language = self._language()
         user_turns = sum(1 for m in messages if m.get("role") == "user")
-        ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
-        # (the history is looked at too: a text rehearsal makes a new one of these for every turn)
-        asked_more = self.awaiting_more or (bool(ours) and closing.has_invitation(ours[-1]))
+        ours, asked_more, invited_before = self._heard_ours(messages)   # (from the history: a text rehearsal makes a new one of these for every turn)
         self.awaiting_more = False
-        invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         ours_last = ours[-1] if ours else ""
         offered, self._offered = self._offered or ours_last.rstrip().endswith(tuple(persona.OFFER_NO_CALLS.values())), False
         asked_not_to_call = triggers.asks_not_to_call(ours_last)   # the model itself asked it (a goal call, persona.outbound_goal_prompt rule 15), or this is a new object in a text rehearsal
@@ -175,14 +261,14 @@ class PhoneLlm:
         if asked_more and closing.nothing_more(last):
             # asked "anything else?", they have nothing more: one short goodbye, and the call ends (they can still talk over it)
             self._event("end")
-            yield self._fixed(persona.CALL_BYE.get(language, persona.CALL_BYE["en"]))
+            yield self._bye([ours_last])
             return
         if user_turns <= VOICEMAIL_LOOKS and triggers.voicemail_greeting(last):
             self._event("voicemail")
             if self._voicemail_action == "leave_message":
                 yield self._fixed(persona.VOICEMAIL_MESSAGE.get(language, persona.VOICEMAIL_MESSAGE["en"]).replace("{business}", self._business))
             return
-        if any(triggers.person_asked_explicitly(text) for text in both):
+        if any(self._wants_person(text, triggers.person_asked_explicitly) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._fixed(self._handover(language))
@@ -216,7 +302,7 @@ class PhoneLlm:
                 return
             messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
             last = rest
-        elif any(triggers.person_requested(text) for text in both):
+        elif any(self._wants_person(text, triggers.person_requested) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._fixed(self._handover(language))
@@ -263,12 +349,18 @@ class PhoneLlm:
                 held = ""
         if held and held != mark:
             yield held
+        self._refused = self._refused or any(tone.is_refusal(text) for text in [*ours, said])
         if said and triggers.says_wont_call(said):
             # what the assistant tells the caller is what is recorded (30 Nov 2026): "we will not call you again" ends the call as a do-not-call, however the model came to say it
             self._event("stop")
             return
         if stripper is not None and (stripper.stripped or end_blocked or (said and GOODBYE_AT_END.search(said))) and not invitation.invited:
-            # the answer is given, the goodbye is not: the caller may still have something to say, so the one short goodbye comes after about five quiet seconds (the same rule as after 'anything else?')
+            # the answer is given, the goodbye is not (24 Dec 2026: before, the call then closed after five quiet seconds without anyone asking "anything else?"). The reply asks a question already:
+            # their answer is waited for, as after any question. Else the one "anything else?" of the call; once that was asked, the old way
+            if closing.asks_something(said.replace(mark, "")):
+                return
+            if not invited_before and not self._refused:   # (12 Nov 2026: a person who may not hear the subject is not asked "anything else?")
+                yield (" " if said and not said[-1].isspace() else "") + self._anything_else([said.replace(mark, ""), ours_last])
             self.invited = self.awaiting_more = True
             self._event("invited")
             return

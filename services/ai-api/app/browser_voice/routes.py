@@ -487,6 +487,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             phone_llm = PhoneLlm(parts.llm, ctx.tenant.name, lambda: practice_session.language, on_event=practice_session.note_event)
             phone_llm.follow_up, phone_llm.number_from = parts.follow_up, "hidden"   # (practice: there is no number)
             phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)   # (the phone's own lines are heard whole here too)
+            phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
             phone_llm.also_heard, phone_llm.late_refusal, practice_session.on_refusal = practice_session.also_heard, practice_session.take_late_refusal, practice_session.note_event
             if practice_session.ear is not None:
                 practice_session.ear.needed = lambda: phone_llm.awaiting_confirm or practice_session.refusal_open()
