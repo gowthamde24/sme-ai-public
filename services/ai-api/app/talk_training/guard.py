@@ -418,7 +418,7 @@ class GuardedTts:
         # both readers get the text without its clock times. "This turn asked the price" (not the two-turn memory) keeps a doubtful one as an amount: "how much?" "ten and a half"; one turn later "come at half past ten" is a time
         low = " ".join(text.split()).casefold()
         named = any(len(n) >= 4 and n in low for n in self.item_names or ())
-        text = without_times(without_half_hours(text, item_named=named, time_asked=self._time_asked and not self._price_now), price_asked=self._price_now or named, time_asked=self._time_asked)
+        text = without_times(without_half_hours(text, item_named=named, time_asked=self._time_asked and not self._price_now, price_before=self._price_asked), price_asked=self._price_now or named, time_asked=self._time_asked)
         amounts = all_amounts_paise(text, price_context=self._price_asked)
         if self.item_names is not None:   # a bare "14,000" said as a price
             amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)

@@ -356,10 +356,11 @@ _ON_THE_CLOCK = re.compile(rf"(?:{_PART_ANY}\s+)?{_HALF_HOUR}{_CLOCK_AFTER}{_LET
 _WITH_ENDING = re.compile(rf"(?:{_PART_ANY}\s+)?{_HALF_HOUR}{_HOUR_ENDING}")
 _WITH_PART = re.compile(rf"{_PART_ANY}\s+{_HALF_HOUR}{_E}(?!\s+में)")   # ("शाम को डेढ़ में": for that price)
 _ANY_HALF = re.compile(rf"(?:{_PART_ANY}\s+)?{_HALF_HOUR}(?:{_HOUR_ENDING})?")
+_ANY_HALF_NOT_FOR = re.compile(rf"(?:{_PART_ANY}\s+)?{_HALF_HOUR}(?:{_HOUR_ENDING}|{_E}(?!\s+में))")
 _LIVE_BLOCKS = re.compile(nfc("న్నర|डे[ढ]|ढाई"))   # the halves the live rule never lets through
 _ANY_HOUR = rf"(?:{_HALF_HOUR}|{_alt(_TE_H)}|{_alt(_KN_H)}|{_alt(_HI_H)}|{_HM.replace('?P<dh>', '?:').replace('?P<dm>', '?:')}|{_DIGITS})(?:{_CLOCK_AFTER}{_LET}*?)?"
 _FROM_ANY, _TILL_ANY = nfc(r"\s*(?:నుంచి|నుండి|నించి|से|ಯಿಂದ|ರಿಂದ|ಇಂದ|ಿಂದ)"), nfc(r"\s*(?:వరకు|వరకూ|దాకా|तक|[ರಯದ]?ವರೆಗೆ|[ರಯದ]?ವರೆಗೂ|ತನಕ)")
-_DAY_LONG = re.compile(rf"{_B}{_PART_ANY}\s+{_ANY_HOUR}{_FROM_ANY}\s*{_PART_ANY}\s+{_ANY_HOUR}{_TILL_ANY}{_LET}*")   # "from ... in the morning until ... at night": no price is said so
+_DAY_LONG = re.compile(rf"{_B}{_PART_ANY}\s+{_ANY_HOUR}{_FROM_ANY}\s*(?:{_PART_ANY}\s+)?{_ANY_HOUR}{_TILL_ANY}{_LET}*")   # "from ... in the morning until ... at night": no price is said so
 _DAY_LONG_BEGINS = re.compile(rf"{_B}{_PART_ANY}\s+{_ANY_HOUR}{_FROM_ANY}{_LET}*")
 _ON_THE_WAY = re.compile(nfc(r"\s*(?:(?:మా|మీరు|మన|షాపుకి|షాపుకు|షాప్\u200c?కి|దుకాణానికి|ఇక్కడికి|తప్పకుండా|మళ్ళీ|మళ్లీ|ఒకసారి|నేరుగా|ఇక్కడే|आप|हमारी|दुकान|पर|ज़रूर|जरूर|यहाँ|यहां|कल|फिर)\s*)*"))
 
@@ -369,17 +370,18 @@ def gives(text: str) -> bool:
     return bool(_GIVES.search(nfc(text)))
 
 
-def without_half_hours(text: str, *, item_named: bool = False, time_asked: bool = False) -> str:
-    """The text without the "half" hours that are surely times. `item_named`: the name of an item is in it, so a part of the day alone is not enough; `time_asked`: the caller asked about a time and not about a price."""
+def without_half_hours(text: str, *, item_named: bool = False, time_asked: bool = False, price_before: bool = False) -> str:
+    """The text without the "half" hours that are surely times. `item_named`: the name of an item is in it, so a part of the day alone is not enough; `time_asked`: the caller asked about a time and not about a price;
+    `price_before`: but about a price one turn earlier, so the answer may hold both."""
     plain = nfc(text)
     if _MONEY.search(plain) or _PRICED.search(plain):
         return text
     plain = _ON_THE_CLOCK.sub(" ", _DAY_LONG.sub(" ", plain))
     out: list[str] = []
     for clause in re.split(r"(?<=[,;:!?।…])|(?<=\.)(?=\s|$)", plain):   # what makes it a time stands in its own clause
-        if time_asked:
-            clause = (_WITH_ENDING if item_named else _ANY_HALF).sub(" ", clause)
-        elif not _GIVES.search(clause) and (_OPENING.search(clause) or (came := _COME.search(clause)) and not _IS.search(clause) or _STAY.search(clause)):
+        if time_asked and not item_named and not _GIVES.search(clause) and (_OPENING.search(clause) or not _IS.search(clause)):   # ("ढाई से शुरू है", "डेढ़ का है" may be a price even then)
+            clause = _ANY_HALF_NOT_FOR.sub(lambda m: m.group(0) if price_before and _LIVE_BLOCKS.search(m.group(0)) and not re.match(_PART_ANY, m.group(0)) else " ", clause)
+        if not _GIVES.search(clause) and (_OPENING.search(clause) or (came := _COME.search(clause)) and not _IS.search(clause) or _STAY.search(clause)):
             opening, came = _OPENING.search(clause) or _STAY.search(clause), _COME.search(clause)
             for rx in (_WITH_ENDING,) if item_named else (_WITH_ENDING, _WITH_PART):
                 for m in reversed(list(rx.finditer(clause))):
@@ -413,7 +415,7 @@ def without_times(text: str, *, price_asked: bool = False, time_asked: bool = Fa
 
 def day_long_at(buf: str, cut: int) -> tuple[int, int | None] | None:
     """Does a cut at `cut` tear "from ... in the morning until ... at night", or part it from the word that follows it ("తెరిచి ఉంటాం")? (where it begins, where the word after it ends); None as the end: that is not here yet."""
-    if nfc(buf) != buf or (m := _DAY_LONG_BEGINS.search(buf)) is None or m.start() >= cut:
+    if nfc(buf) != buf or (m := next((m for m in reversed(list(_DAY_LONG_BEGINS.finditer(buf))) if m.start() < cut), None)) is None:   # (the last one before the cut: a day with a lunch break has two)
         return None
     whole = _DAY_LONG.match(buf, m.start())
     if whole is None:   # still being written, or something else follows "from"
