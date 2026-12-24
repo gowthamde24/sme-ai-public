@@ -261,8 +261,12 @@ async def test_a_clear_please_call_from_the_second_recogniser_wins_over_the_ques
         parts = parts_for("who gave this", llm=FakeLlm((persona.DNC_CONFIRM["en"],)))
         parts.tts = guard
         call = Call(parts, _plan())
+
+        def changed(_self: CallAgain, w: bool = wished) -> bool:
+            return w
+
         with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(CallAgain, "changed_their_mind", property(lambda _self, w=wished: w))
+            patch.setattr(CallAgain, "changed_their_mind", property(changed))
             await call.start()
             await call.after_opening()
             await call.say()
