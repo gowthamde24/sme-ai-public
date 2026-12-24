@@ -222,6 +222,18 @@ if $do_worker; then
   esac
   if [ "$slice" != waitlist ] && [ "${PROD_WORKER_VL_CHANNELS:-0}" = 1 ]; then
     W_ENV="$W_ENV,VOICELINK_CHANNEL_SUPPLY=true,VOICELINK_CHANNEL_BUY=true"
+    # The pool's order limits (EXTRA-LINES-ON): read from the API's declared settings, so the API's promised time and the worker's orders cannot differ. Absent there: the code's defaults (1 a day, 3 a month).
+    for name in VOICELINK_CHANNEL_BUYS_PER_DAY VOICELINK_CHANNEL_MONTHLY_MAX; do
+      v="$(grep -E "^$name=" deploy/settings/production/api.env | head -1 | cut -d= -f2-)"
+      [ -z "$v" ] || W_ENV="$W_ENV,$name=$v"
+    done
+  fi
+  # Extra lines (owner's typed line EXTRA-LINES-ON needed): the worker's monthly pass renews, pauses and ends the lines and is the ONE writer of a shop's channels at VoiceLink.
+  # Without EXTRA_LINES on the worker, a line bought through the API would be refunded after 15 minutes. In production the worker refuses to start with EXTRA_LINES but without
+  # VOICELINK_CHANNEL_BUY and the VoiceLink login, so this switch needs PROD_WORKER_VL_CHANNELS=1 and PROD_VOICELINK=1 too. Way back: deploy the worker again without PROD_WORKER_EXTRA_LINES.
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_EXTRA_LINES:-0}" = 1 ]; then
+    { [ "${PROD_WORKER_VL_CHANNELS:-0}" = 1 ] && [ "${PROD_VOICELINK:-0}" = 1 ]; } || { echo "STOP: PROD_WORKER_EXTRA_LINES=1 needs PROD_WORKER_VL_CHANNELS=1 and PROD_VOICELINK=1 (the worker would refuse to start)"; exit 1; }
+    W_ENV="$W_ENV,EXTRA_LINES=true"
   fi
   # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
   # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy
