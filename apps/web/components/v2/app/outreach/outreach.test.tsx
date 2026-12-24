@@ -16,7 +16,7 @@ import { HotLeads } from "./HotLeads";
 import { MOCK_POLICY, MOCK_TEMPLATES } from "@/lib/outreach/mock";
 import { RulesPanel } from "./RulesPanel";
 
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld|tk\.ms|chats6\.ns)\./.test(k)));
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld|tk\.ms|chats6\.ns)\.|^(il\.more|il\.first_page|cv6\.retry)$/.test(k)));
 const t0 = new Date("2026-10-27T10:00:00.000Z");
 const input: BatchInput = { batchId: "22222222-2222-4222-8222-222222222222", name: "IndiaMART leads", goal: "site_visit", channel: "call", language: "te", who: { kind: "source", source: "indiamart", status: "new", since: null }, questions: ["What is your budget?"], messageText: null, windowDays: 7, maxCallsPerDay: 50, maxTotalMinutes: null };
 const batch = newBatch(input, t0);
@@ -114,12 +114,36 @@ describe("one batch of leads (the plan card, then progress)", () => {
     // a list that also calls: the call was made, so "done" stays beside the message that did not go
     expect(read("both")[0]).toMatch(/done.*Did not go/);
   });
+  it("counts everybody of the plan, not the page that was read, and links to the other pages", () => {
+    const [one] = itemsOf(batch, t0);
+    const page = Array.from({ length: 50 }, (_, n) => ({ ...one, id: `44444444-4444-4444-8444-4444444444${10 + n}` }));
+    const big = { ...planned, plan: { ...planned.plan, count: 230 } };
+    view({ initial: big, items: page, paging: { open: false, first: null, next: "?people=1&after=c1" } });
+    expect(screen.getByText("Everyone in this plan (230)")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people"]')).not.toHaveAttribute("open");
+    expect(document.querySelector('[data-part="people-pages"] a')).toHaveAttribute("href", "?people=1&after=c1");
+    expect(screen.queryByText("Back to the first page")).toBeNull();
+    cleanup();
+    view({ initial: big, items: page.slice(0, 30), leftOut: page, paging: { open: true, first: "?people=1", next: null } });
+    expect(screen.getByText("Everyone in this plan (230)")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people"]')).toHaveAttribute("open");
+    expect(screen.getByRole("link", { name: "Back to the first page" })).toHaveAttribute("href", "?people=1");
+    expect(screen.queryByText("Show more")).toBeNull();
+  });
+  it("people that could not be read are not hidden: it says so, with Try again; an empty list is not an error", () => {
+    view({ items: null });
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not read the people just now.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    cleanup();
+    view({ items: [] });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
   it("a person who waits for call minutes is told so, and a status or a reason we do not know yet is a neutral row", () => {
     const [one] = itemsOf(batch, t0);
     const item = (n: number, over: Partial<typeof one>) => ({ ...one, id: `44444444-4444-4444-8444-44444444444${n}`, reason: null, ...over });
     view({ items: [item(1, { status: "waiting_for_minutes" }), item(2, { status: "other" }), item(3, { status: "skipped", reason: "a_later_word" })] });
     const rows = [...document.querySelectorAll('[data-part="people"] li')].map((r) => r.textContent ?? "");
-    expect(rows[0]).toContain("waits: no call minutes left");
+    expect(rows[0]).toContain("waits: calls are on hold, see your plan");
     expect(rows[1]).toContain("status not known");
     expect(rows[2]).toContain("left out");
     expect(rows.join(" ")).not.toContain("ol.");

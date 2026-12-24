@@ -7,7 +7,8 @@ import * as React from "react";
 import type { BatchAnswer, BatchItem, Done } from "@/lib/outreach/types";
 
 import { PlanCard, type ApproveResult } from "../plan-card/PlanCard";
-import { alertBox, btnMain, btnQuiet, mutedText, okBox, surface } from "../ui";
+import { InlineError } from "../ds/InlineError";
+import { alertBox, btnMain, btnQuiet, link, mutedText, okBox, surface } from "../ui";
 import { makeT, type Words } from "../words";
 
 /**
@@ -21,11 +22,12 @@ export type BatchActions = {
 };
 const REFRESH_MS = 3000;
 
-export function BatchView({ words, initial, items, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref, addLeadsHref = null }: { words: Words; initial: BatchAnswer; items: readonly BatchItem[]; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string; /** where leads are added, for the plain line when this plan has nobody in it */ addLeadsHref?: string | null }) {
+export function BatchView({ words, initial, items: read, leftOut, paging, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref, addLeadsHref = null }: { words: Words; initial: BatchAnswer; /** one page of the people; null = they could not be read */ items: readonly BatchItem[] | null; /** the first page, when `items` is a later one */ leftOut?: readonly BatchItem[]; /** links to the other pages of people */ paging?: { open: boolean; first: string | null; next: string | null }; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string; /** where leads are added, for the plain line when this plan has nobody in it */ addLeadsHref?: string | null }) {
   const t = makeT(words);
+  const items = read ?? [];
   const router = useRouter();
   const [ans, setAns] = React.useState(initial);
-  const [excluded, setExcluded] = React.useState<ReadonlySet<string>>(() => new Set(items.filter((i) => i.reason === "excluded").map((i) => i.contactId)));
+  const [excluded, setExcluded] = React.useState<ReadonlySet<string>>(() => new Set((leftOut ?? items).filter((i) => i.reason === "excluded").map((i) => i.contactId)));
   const [note, setNote] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   // the page reads again while a batch runs: what it hands over replaces what was here (derived during render, not in an effect)
@@ -81,6 +83,11 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
   const state = status === "planned" ? "planned" : status === "running" ? "running" : status === "paused" ? "paused" : status === "done" ? "done" : "cancelled";
   // a source with no leads is no dead end (owner's walkthrough, 23 Dec): the plan says so in plain words and where to add them
   const nobody = state === "planned" && plan.ready + excluded.size === 0;
+  const firstPage = paging?.first ? (
+    <Link prefetch={false} scroll={false} href={paging.first} className={link}>
+      {t("il.first_page")}
+    </Link>
+  ) : null;
   return (
     <div data-part="batch" data-status={status} className="flex flex-col gap-4">
       {nobody ? (
@@ -149,9 +156,15 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
       {canCancel && status === "planned" ? (
         <p className={mutedText}>{t("ol.planned.note")}</p>
       ) : null}
+      {read === null ? (
+        <div data-part="people-unread">
+          <InlineError text={t("ol.people.na")} retry={t("cv6.retry")} />
+          {firstPage}
+        </div>
+      ) : null}
       {items.length > 0 ? (
-        <details data-part="people" className={surface}>
-          <summary className="min-h-11 cursor-pointer text-base font-semibold">{t("ol.people", { n: items.length })}</summary>
+        <details data-part="people" className={surface} open={paging?.open}>
+          <summary className="min-h-11 cursor-pointer text-base font-semibold">{t("ol.people", { n: Math.max(ans.plan.count, pr?.total ?? 0, items.length) })}</summary>
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -169,6 +182,16 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
               </li>
             ))}
           </ul>
+          {paging?.next || firstPage ? (
+            <p className="m-0 mt-2 flex flex-wrap gap-4" data-part="people-pages">
+              {paging?.next ? (
+                <Link prefetch={false} scroll={false} href={paging.next} className={link}>
+                  {t("il.more")}
+                </Link>
+              ) : null}
+              {firstPage}
+            </p>
+          ) : null}
         </details>
       ) : null}
     </div>

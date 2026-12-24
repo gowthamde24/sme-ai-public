@@ -278,7 +278,7 @@ class ItemOut(_Out):
     contact_id: uuid.UUID
     lead_id: uuid.UUID | None
     name: str
-    status: str   # planned | waiting | waiting_for_minutes (no call minutes left) | done | stopped | skipped; a word the database learns later must not take the whole list away (it did: waiting_for_minutes was a 502)
+    status: str   # planned | waiting | waiting_for_minutes (calls are on hold: no minutes left, or the plan waits for WhatsApp) | done | stopped | skipped; a word the database learns later must not take the whole list away (it did: waiting_for_minutes was a 502)
     reason: str | None
     attempts: int
     next_action: Literal["call", "whatsapp"] | None
