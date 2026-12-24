@@ -355,7 +355,8 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
             log.warning("exotel_inbound %s_unreadable %s", name, exc.__class__.__name__)
             return default
 
-    training, slots, corrections, sound_row, pack_raw, monitored_raw = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False))
+    training, slots, corrections, sound_row, pack_raw, monitored_raw, over_the_day = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False),
+        read("visit_slots_over_the_day", None))   # together with the others: whether it is a walk-in shop is only known once call_sound is read, and nobody waits for a second round
     employee: dict[str, Any] | None = None
     if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
         try:
@@ -374,7 +375,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
             pack_raw = {**pack_raw, "orders": orders}
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
     if slots and walk_in(stored.pack_id):   # the evening too; when it cannot be read, the earliest times stay
-        slots = await read("visit_slots_over_the_day", None) or slots
+        slots = over_the_day or slots
     return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee)
 
 

@@ -93,6 +93,38 @@ def test_who_chooses_never_hears_that_the_choice_does_not_matter(language: str) 
             assert asked_twice(language).says(caller, reply) == reply, caller
 
 
+TALK_OF_A_SHOP = [   # (language, the caller first, what stands before the question, what stands after it): all of these are visits to the shop
+    ("en", COMES["en"], "", " Our team will confirm the visit."), ("en", COMES["en"], "The owner will confirm your visit. ", ""), ("en", COMES["en"], "We have a new collection. ", ""),
+    ("en", COMES["en"], "", " Our team will call you to confirm."), ("en", "I need a saree for a wedding, can I come tomorrow?", "", ""),
+    ("te", COMES["te"], "", " మా టీమ్ కన్ఫర్మ్ చేస్తారు."), ("te", "పెళ్లికి పట్టు చీర కావాలి, రేపు రావచ్చా?", "", ""), ("te", COMES["te"], "బ్లౌజ్ కూడా ఉంటుంది అండీ. ", ""),
+    ("hi", COMES["hi"], "", " हमारी टीम कन्फर्म करेगी।"), ("hi", "शादी के लिए साड़ी चाहिए, क्या मैं कल आ सकती हूँ?", "", ""),
+    ("kn", COMES["kn"], "", " ನಮ್ಮ ಟೀಮ್ ಕನ್ಫರ್ಮ್ ಮಾಡ್ತಾರೆ."), ("kn", "ಮದುವೆಗೆ ಸೀರೆ ಬೇಕು, ನಾಳೆ ಬರಬಹುದಾ?", "", ""),
+]
+
+
+@pytest.mark.parametrize(("language", "caller", "before", "after"), TALK_OF_A_SHOP)
+def test_the_team_a_wedding_or_a_blouse_does_not_switch_the_limit_off(language: str, caller: str, before: str, after: str) -> None:
+    talk = Talk(language)
+    talk.llm.follow_up = SHOP
+    reply = f"{before}{ASKS[language][2]}{after}"
+    assert talk.says(caller, reply) == reply
+    assert talk.says(OKAY[language], reply) == reply
+    for word in (MISHEARD[language], OKAY[language]):
+        said = talk.says(word, reply)
+        assert ASKS[language][2] not in said and LET_GO[language] in said, "neither a third nor a fourth time"
+
+
+@pytest.mark.parametrize("line", ["Our team will visit you.", "Our team will come to your home.", "We will deliver it.", "The tailor will take the measurements."])
+def test_somebody_who_comes_to_them_still_turns_the_call_away(line: str) -> None:
+    talk = asked_twice("en")
+    assert talk.says("okay", line) == line
+    assert LET_GO["en"] not in talk.says("okay", "What time suits you?")
+
+
+def test_a_telugu_no_is_no_acknowledgement() -> None:
+    assert not visit_question.acknowledges("ఊహూ") and not visit_question.acknowledges("ఊహు")
+
+
 @pytest.mark.parametrize("language", LANGS)
 def test_only_an_acknowledgement_is_let_go(language: str) -> None:
     acks = {"en": ("okay", "Hmm.", "yes", "yeah okay", "sure", "", "..."), "te": ("సరే అండీ", "హా", "అవును", "హా సరే", "ఊ", ""), "hi": ("हाँ जी", "जी", "ठीक है", "हाँ ठीक है", ""), "kn": ("ಸರಿ ರೀ", "ಹೌದು", "ಹಾಂ ಸರಿ", "ಓಕೆ", "")}[language]
@@ -186,16 +218,17 @@ def test_every_other_business_is_exactly_as_before(pack: str | None) -> None:
             assert asked_twice(language, business).says(MISHEARD[language], reply) == reply
         talk = asked_twice(language, business)
         assert talk.says(OKAY[language], BYE[language]) == ASKS[language][1], "our question once more, as before"
-    assert reads(pack) == [{}]
+    assert offers(pack) == "10:30"
 
 
-def reads(pack: str | None, wide: Any = None) -> list[dict[str, Any]]:
-    """What a call at this kind of business asks the database for."""
+def offers(pack: str | None, wide: Any = None) -> str:
+    """The first free time a call at this kind of business has: 10:30 is the list as on main (6 times), 19:00 the one over the day (12). Both are read at the same moment."""
+    import threading
     from types import SimpleNamespace
 
     from app.telephony.inbound_routes import gather_call_inputs
 
-    asked: list[dict[str, Any]] = []
+    together = threading.Barrier(2, timeout=5)   # each read waits for the other: one after the other would break it, and no times would come
 
     class Store(InboundStore):
         def __init__(self) -> None:
@@ -206,20 +239,21 @@ def reads(pack: str | None, wide: Any = None) -> list[dict[str, Any]]:
                 return {"pack_id": pack}
             if function != "visit_slots_for_call":
                 return None
-            asked.append({k: v for k, v in args.items() if k != "p_tenant_id"})
+            assert args.get("p_limit", 12) == 12
+            together.wait()
             if "p_limit" in args and wide is not None:
                 raise wide
             return [{"date": "2026-12-25", "start": "19:00" if "p_limit" in args else "10:30"}]
 
     service: Any = SimpleNamespace(store=Store(), employees_on=False, monitor_allowed=False)
     inputs = asyncio.run(gather_call_inputs(service, uuid.uuid4()))
-    assert inputs.slots == [{"date": "2026-12-25", "start": "19:00" if len(asked) > 1 and wide is None else "10:30"}]
-    return asked
+    assert len(inputs.slots) == 1
+    return str(inputs.slots[0]["start"])
 
 
 def test_a_shop_one_walks_into_reads_times_for_every_part_of_three_days() -> None:
-    assert all(reads(pack) == [{}, {"p_limit": 12}] for pack in WALK_IN)
-    assert reads("textiles", RuntimeError("down")) == [{}, {"p_limit": 12}], "the earliest times stay"
+    assert all(offers(pack) == "19:00" for pack in WALK_IN)
+    assert offers("textiles", RuntimeError("down")) == "10:30", "the earliest times stay"
 
 
 def test_pieces_come_out_a_sentence_at_a_time() -> None:

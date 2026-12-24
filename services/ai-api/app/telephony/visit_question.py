@@ -31,13 +31,17 @@ _COMES = _rx(r"\bvisit(?:ing)?\b|\bcom(?:e|ing)\b|\bdrop (?:in|by)\b|విజ�
 _SUITS = _rx(r"\bsuits?\b|\bconvenient\b|\bworks? for you\b|\bgood for you\b|బాగుంటుంది|వీలవు|వీలు|కుదురు|కుదిరి|ठीक रहे|सही रहे|सुविधा|ಸರಿ ಹೋಗ|ಅನುಕೂಲ")
 _WHICH = _rx(r"\b(?:what|which) (?:time|day)\b|\bwhen\b|ఏ\s*(?:రోజు|టైమ్|టైం|time|సమయ)|ఎప్పుడు|ఎన్ని గంటల|(?:किस|कौन\s*सा|कौनसा) (?:दिन|समय|टाइम|वक्त)|(?<![\u0900-\u097f])कब(?![\u0900-\u097f])|कितने बजे|ಯಾವ (?:ದಿನ|ಸಮಯ|ಟೈಮ್)|ಯಾವಾಗ|ಎಷ್ಟು ಗಂಟೆ")
 _OR = _rx(r"\bor\b|\bbetween\b|లేదా|లేక|మధ్య(?!ా)|के बीच|ಮಧ್ಯೆ|(?<![\u0900-\u097f])या(?![\u0900-\u097f])|ಅಥವಾ|ಇಲ್ಲಾ")
-# not a visit to the shop: a call, a visit in the past, somebody of ours who goes to the caller
-_ELSEWHERE = _rx(r"\bcall(?:s|ed|ing)?\b(?! at (?:our|the) (?:shop|store))|కాల్|ఫోన్|कॉल|फोन|फ़ोन|ಕಾಲ್|ಫೋನ್|\b(?:last|previous|earlier) (?:visit|time)\b|\bdid you\b|పోయినసారి|గతసారి|ఇంతకు ముందు|पिछली बार|आखिरी बार|ಕಳೆದ ಬಾರಿ|ಹಿಂದಿನ ಬಾರಿ|"
-                 r"\b(?:we|he|she|they|someone|somebody|technician|mechanic|tailor|carpenter|our (?:man|men|person|people|team|staff|boy))\b[^,.?!]{0,25}\b(?:come|visit|drop|reach)|\b(?:come|visit)\b[^,.?!]{0,12}\b(?:your|my) (?:home|house|place|site)|"
-                 r"\bmeasur|\binstall|\brepair|\bpick[\s-]?up\b|కొలత|మీ ఇంటి|మా ఇంటి|రిపేర్|ఇన్‌?స్టా|(?:మేము|మేం|మా వాళ్ళు|మా వాళ్లు|మా టీమ్|మనిషి)[^,.?!]{0,25}(?:రా[వమ]|వస్)|"
-                 r"(?<![\u0900-\u097f])नाप|घर (?:पर|आ|प)|रिपेयर|(?<![\u0900-\u097f])(?:हम|आदमी|टेक्नीशियन)(?![\u0900-\u097f])[^,.?!।]{0,25}(?<![\u0900-\u097f])(?:आए|आएँ|आएं|आ जा|आना)|ಅಳತೆ|ನಿಮ್ಮ ಮನೆ|ನಮ್ಮ ಮನೆ|ರಿಪೇರಿ|(?:ನಾವು|ನಮ್ಮವರು|ನಮ್ಮ ಟೀಮ್)[^,.?!]{0,25}ಬರ")
-# plain acknowledgements beside the polite words of closing.py; words that ask or tell something are not among them
-_ACK = (turntaking.BACKCHANNELS - {"saree", "ela", "cheppandi", "cheppu", "sollunga", "అవునా", "చెప్పండి", "बोलिए", "ಹೇಳಿ", "சொல்லுங்க", "പറയൂ"}) | {"ಹಾಂ", "ಹಾ", "ಹ್ಮ್"}
+# a call, or a visit in the past: that question is not ours, and "what time suits you?" after a call may be about the call
+_CALL = _rx(r"\bcall(?:s|ed|ing)?\b(?! at (?:our|the) (?:shop|store))|కాల్|ఫోన్|कॉल|फोन|फ़ोन|ಕಾಲ್|ಫೋನ್")
+_PAST = _rx(r"\b(?:last|previous|earlier) (?:visit|time)\b|\bdid you\b|పోయినసారి|గతసారి|ఇంతకు ముందు|पिछली बार|आखिरी बार|ಕಳೆದ ಬಾರಿ|ಹಿಂದಿನ ಬಾರಿ")
+# not at our shop: a delivery, or somebody of ours who goes to the caller ("our team will confirm your visit" is neither). Only this turns the whole call away from a visit
+_AWAY = _rx(r"\b(?:we|he|she|they|someone|somebody|technician|mechanic|tailor|carpenter|our (?:man|men|person|people|team|staff|boy))\b(?:(?!\byou\b|\bconfirm)[^,.?!]){0,25}\b(?:come|(?<!the )(?<!your )(?<!a )visit|drop|reach)|"
+            r"\b(?:come|visit)\b[^,.?!]{0,12}\b(?:your|my) (?:home|house|place|site)|\bmeasur|\binstall|\brepair|\bpick[\s-]?up\b|\bcourier|\bdeliver|\bdispatch|\bship(?:s|ped|ping)?\b|"
+            r"కొలత|మీ ఇంటి|మా ఇంటి|రిపేర్|ఇన్‌?స్టా|డెలివరీ|కొరియర్|(?:మేము|మేం|మా వాళ్ళు|మా వాళ్లు|మా టీమ్|మనిషి)(?:(?!మీరు|కన్ఫర్మ్)[^,.?!]){0,25}(?:రా[వమ]|వస్)|"
+            r"(?<![\u0900-\u097f])नाप|घर (?:पर|आ|प)|आपके घर|रिपेयर|डिलीवरी|डिलिवरी|कूरियर|(?<![\u0900-\u097f])(?:हम|आदमी|टेक्नीशियन)(?![\u0900-\u097f])(?:(?!आप(?!के)|कन्फर्म)[^,.?!।]){0,25}(?<![\u0900-\u097f])(?:आए|आएँ|आएं|आ जा|आना)|"
+            r"ಅಳತೆ|ನಿಮ್ಮ ಮನೆ|ನಮ್ಮ ಮನೆ|ರಿಪೇರಿ|ಡೆಲಿವರಿ|ಕೊರಿಯರ್|(?:ನಾವು|ನಮ್ಮವರು|ನಮ್ಮ ಟೀಮ್)(?:(?!ನೀವು|ಕನ್ಫರ್ಮ್)[^,.?!]){0,25}ಬರ")
+# plain acknowledgements beside the polite words of closing.py; words that ask or tell something, or can mean no, are not among them
+_ACK = (turntaking.BACKCHANNELS - {"saree", "ela", "cheppandi", "cheppu", "sollunga", "ఊహూ", "ఊహు", "అవునా", "చెప్పండి", "बोलिए", "ಹೇಳಿ", "சொல்லுங்க", "പറയൂ"}) | {"ಹಾಂ", "ಹಾ", "ಹ್ಮ್"}
 
 
 def acknowledges(text: str) -> bool:
@@ -46,8 +50,17 @@ def acknowledges(text: str) -> bool:
     return not rest or closing.polite_only(rest)
 
 
-def _elsewhere(text: str) -> bool:
-    return _ELSEWHERE.search(text) is not None or hours_guard._OTHERS.search(text) is not None
+def _elsewhere(sentence: str) -> bool:
+    return any(rx.search(sentence) for rx in (_CALL, _PAST, _AWAY, hours_guard._OTHERS))
+
+
+def _topic(text: str, visit: bool | None, comes: bool) -> bool | None:
+    """What the call is about after this text. A team, a wedding, a blouse or a new collection changes nothing: those belong to a visit to a shop."""
+    if _AWAY.search(text):
+        return False
+    if _CALL.search(text):
+        return False if visit is False else None
+    return True if comes else visit
 
 
 def _asks(sentence: str, visit: bool | None) -> bool:
@@ -65,11 +78,14 @@ def _so_far(messages: list[dict[str, str]]) -> tuple[int, bool | None]:
     for message in messages:
         text = nfc(message.get("content", ""))
         if message.get("role") == "assistant":
-            count += any(_asks(s, visit) for s in closing._sentences(text))
-            visit = False if _elsewhere(text) else True if visit is None and _COMES.search(text) else visit
+            asked = False
+            for sentence in closing._sentences(text):
+                asked = asked or _asks(sentence, visit)
+                visit = _topic(sentence, visit, visit is None and _COMES.search(sentence) is not None)
+            count += asked
             continue
         text = nfc(owner_note.caller_text(text))
-        visit = False if _elsewhere(text) else True if hours_guard._COMES.search(text) else visit
+        visit = _topic(text, visit, hours_guard._COMES.search(text) is not None)
         count = count if acknowledges(text) else 0
     return count, visit
 
@@ -91,7 +107,7 @@ async def let_go(messages: list[dict[str, str]], pieces: AsyncIterator[str], lin
     def of(sentence: str) -> str:
         nonlocal given, visit
         if not _asks(sentence, visit):
-            visit = False if _elsewhere(nfc(sentence)) else visit
+            visit = _topic(nfc(sentence), visit, False)
             return sentence
         news = ""
         for clause in re.split(r"(?<=[,;—])\s+", sentence.strip()):   # "We have silk sarees, what time will you come?": the answer in front of the question stays
