@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
-from app.units import sell_unit_of
+from app.units import for_one_unit, sell_unit_of
 
 MAX_DRAFTS = 20
 MAX_PAISE = 1_000_000_000          # Rs 1 crore
@@ -78,6 +78,90 @@ def table_from_text(text: str) -> list[list[str]]:
     return [["Item", "Price"], *rows] if rows and len(rows) * 2 >= len(lines) else []
 
 
+_PER = ("per", "प्रति", "ప్రతి", "ಪ್ರತಿ")
+_RUPEE = ("rs", "rs.", "₹", "inr", "rupees", "rupee", "/-", "only", "रुपये", "रुपए", "रु", "रु.", "రూపాయలు", "రూ", "రూ.", "ರೂಪಾಯಿ", "ರೂ", "ರೂ.")
+_SLASH = re.compile(r"(?<=\d)(/-)?/\s?([^\W\d_][^\d/,]{0,20})$")   # "380/bag" at the end of what was said
+
+
+def _is_per(word: str) -> bool:
+    return word.casefold() in _PER or for_one_unit(word) is not None
+
+
+def _tail_price(words: list[str]) -> tuple[list[str], str] | None:
+    """(the words before it, the amount) when the words end in a price ("... Rs 380/-", "... 380 rupees"), else None."""
+    n = len(words)
+    while n > 0 and words[n - 1].casefold().rstrip(",") in _RUPEE:
+        n -= 1
+    if n == 0:
+        return None
+    amount = words[n - 1].rstrip(".,;:")
+    if paise_of(amount) is None:
+        return None
+    n -= 1
+    while n > 0 and words[n - 1].casefold() in _RUPEE:
+        n -= 1
+    return words[:n], amount
+
+
+def _unit_first(words: list[str]) -> tuple[str, list[str]]:
+    """(the unit said, the words after it): a unit we know, else the word itself ("roll"), else a measure as a whole ("50 kg bag": the price is for all of it, never for one bag)."""
+    for k in (2, 1):
+        unit = sell_unit_of(" ".join(words[:k]).strip(".,;:"))
+        if unit and len(words) >= k:
+            return unit, words[k:]
+    if len(words) <= 2 or words[0][:1].isdigit():
+        return " ".join(words), []
+    return words[0].strip(".,;:"), words[1:]
+
+
+def _split_per_unit(part: str) -> tuple[str, str, str] | None:
+    """"Cement 380 per bag", "Cement per bag 380", "380/bag", "సిమెంట్ బస్తాకి 380" -> (name, price, unit). None when it is not clear which number is the price of one unit: the owner is asked, nothing is guessed."""
+    words = _SLASH.sub(lambda m: f"{m.group(1) or ''} per {m.group(2)}" if sell_unit_of(m.group(2)) else m.group(0), part.strip().rstrip(".")).split()
+    at = [i for i, w in enumerate(words) if _is_per(w)]
+    if len(at) != 1:
+        return None
+    i = at[0]
+    one = for_one_unit(words[i])
+    after = words[i + 1 :]
+    if one is None and not after:
+        return None
+    before, behind = _tail_price(words[:i]), _tail_price(after)
+    if before is not None:
+        unit, rest = (one, after) if one else _unit_first(after)
+        if behind is not None and (not behind[0] or (_tail_price(rest) or (["x"], ""))[0] == []):
+            return None   # "grade 43 per bag 380": two numbers beside the unit
+        name = before[0] + rest
+        price = before[1]
+    elif behind is not None and (one or behind[0]):
+        unit, rest = (one, behind[0]) if one else _unit_first(behind[0])
+        name = words[:i] + rest
+        price = behind[1]
+    else:
+        return None
+    said = " ".join(name).strip(" :-–—=,.;")
+    return (said, price, str(unit)) if len(said) >= 2 else None
+
+
+def price_table_from_text(text: str) -> list[list[str]]:
+    """`table_from_text` for a price list, with the unit when one was said ("Cement 380 per bag"): a third column "Unit". Several items on one line are taken apart at the commas."""
+    parts: list[str] = []
+    for ln in (raw.strip()[:200] for raw in text.splitlines()):
+        pieces = [p.strip() for p in re.split(r";|,(?!\d)", ln) if p.strip()]
+        parts += pieces if sum(any(_is_per(w) for w in p.split()) or bool(_SLASH.search(p)) for p in pieces) > 1 else [ln] if ln else []
+    rows: list[list[str]] = []
+    for part in parts[:200]:
+        got = _split_per_unit(part)
+        if got is not None:
+            rows.append(list(got))
+        elif not any(_is_per(w) for w in part.split()):
+            plain = _split_line(part)
+            if plain is not None:
+                rows.append([plain[0], plain[1], ""])
+    if not rows or len(rows) * 2 < len(parts):
+        return []
+    return [["Item", "Price", "Unit"], *rows] if any(r[2] for r in rows) else [["Item", "Price"], *[r[:2] for r in rows]]
+
+
 def _col(header: list[str], rx: re.Pattern[str], taken: set[int]) -> int | None:
     for k, h in enumerate(header):
         if k not in taken and rx.search(h or ""):
@@ -110,6 +194,7 @@ def drafts_from_table(style: str, table: list[list[str]]) -> Reading:
     if len(rows) > MAX_DRAFTS:
         out.notes.append({"code": "too_many"})
     unit_noted = False
+    said_before: set[str] = set()
     for n, r in enumerate(rows[:MAX_DRAFTS], start=1):
         name = " ".join((r[name_at] if name_at < len(r) else "").split())[:120]
         if not name:
@@ -129,6 +214,9 @@ def drafts_from_table(style: str, table: list[list[str]]) -> Reading:
                 draft["unit"] = unit
             elif said:   # the sheet DID say a unit, one we do not know: the owner reads the word and chooses
                 draft["unit_said"] = said[:MAX_UNIT_WORD]
+                if said.casefold() not in said_before:   # `said`: a web that does not know unit_said yet still tells the owner to look at the unit; a newer one shows the word instead of this note
+                    said_before.add(said.casefold())
+                    out.notes.append({"code": "unit_missing", "row": n, "said": True})
             elif not unit_noted:
                 out.notes.append({"code": "unit_missing", "row": n})
                 unit_noted = True
@@ -175,7 +263,7 @@ def read_file(runtime: Any, ctx: Any, style: str, file_id: Any) -> Reading:
         raise
     if u is None:
         raise ApiError(422, "file_unreadable", READ_WORDS["unreadable"], extra={"reason": "unreadable", "fields": ["unreadable"]})
-    table = next((t for t in u.tables if len(t) >= 2 and any(_PRICE_HEAD.search(h or "") for h in t[0])), None) or price_table(u.tables) or (table_from_text(u.text) or None)
+    table = next((t for t in u.tables if len(t) >= 2 and any(_PRICE_HEAD.search(h or "") for h in t[0])), None) or price_table(u.tables) or ((price_table_from_text if style == "pricelist" else table_from_text)(u.text) or None)
     return drafts_from_table(style, table or [])
 
 

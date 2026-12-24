@@ -200,9 +200,9 @@ describe("add and change", () => {
     await waitFor(() => expect(a.save).toHaveBeenCalledTimes(2));
     expect(vi.mocked(a.save).mock.calls[1][2]).toMatchObject({ unit: "tonne" });
   });
-  it("a sheet read into drafts: a word we do not know is named, rows without a unit are answered once, and only rows with a unit are saved", async () => {
+  it("a sheet read into drafts: a word we do not know is named, one choice answers for all rows with the same word and stays there to be corrected, and only rows with a unit are saved", async () => {
     const draft = (name: string, over: object) => ({ name, moq: 1, rates: [{ from_qty: 1, rate_paise: 38_000 }], good_until: null, ...over });
-    const data = parseSellReading({ style: "pricelist", drafts: [draft("Cement", { unit: "bag" }), draft("Wire", { unit_said: "roll" }), draft("Sand", {}), draft("Gravel", {})], unclear: false, notes: [{ code: "unit_missing", row: 3 }] }, "pricelist");
+    const data = parseSellReading({ style: "pricelist", drafts: [draft("Cement", { unit: "bag" }), draft("Wire", { unit_said: "roll" }), draft("Mesh", { unit_said: "Roll" }), draft("Sand", {}), draft("Gravel", {})], unclear: false, notes: [{ code: "unit_missing", row: 2, said: true }, { code: "unit_missing", row: 4 }] }, "pricelist");
     const a = actions({ read: vi.fn(async () => ({ ok: true as const, data })) });
     vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, file_id: "5e110009-0000-4000-8000-0000000000f1" }) })));
     section("pricelist", { actions: a, live: true });
@@ -210,16 +210,22 @@ describe("add and change", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(dialog.querySelector('[data-part="pick-file"]') as HTMLInputElement, { target: { files: [new File(["Item,Rate,Unit"], "rates.csv", { type: "text/csv" })] } });
     await waitFor(() => expect(dialog.querySelector('[data-part="understood"]')).not.toBeNull());
-    expect(dialog.textContent).toContain("Your list says “roll”. I do not know that unit.");
-    expect(dialog.textContent).toContain("Row 3: No unit was said (piece, metre, kg), so I left it empty.");
+    expect(dialog.textContent).toContain("I do not know the unit “roll”.");
+    expect(dialog.textContent).toContain("Row 4: I did not find a unit (piece, metre, kg), so I left it empty.");
     fireEvent.click(dialog.querySelector('[data-action="save-all"]') as HTMLElement);
     await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent("Some are not complete yet"));
     expect(vi.mocked(a.save).mock.calls.map((c) => (c[2] as SellForm["pricelist"]).name)).toEqual(["Cement"]);
-    fireEvent.change(within(dialog).getByLabelText("2 items have no unit. What are they counted in?"), { target: { value: "tonne" } });
+    fireEvent.change(within(dialog).getByLabelText("Items without a unit: what are they counted in?"), { target: { value: "tonne" } });
+    const roll = within(dialog).getByLabelText("Items with “roll”: what are they counted in?") as HTMLSelectElement;
+    expect(roll.value).toBe("");
+    fireEvent.change(roll, { target: { value: "kg" } });
+    expect(roll.value).toBe("kg");
+    expect(dialog.querySelectorAll('[data-part="unit-problem"]')).toHaveLength(0);
+    fireEvent.change(roll, { target: { value: "metre" } }); // a slip, corrected before Save
     fireEvent.click(dialog.querySelector('[data-action="save-all"]') as HTMLElement);
-    await waitFor(() => expect(a.save).toHaveBeenCalledTimes(3));
-    expect(vi.mocked(a.save).mock.calls.slice(1).map((c) => (c[2] as SellForm["pricelist"]).unit)).toEqual(["tonne", "tonne"]);
-    await waitFor(() => expect(dialog.querySelectorAll('[data-part="unit-problem"]')).toHaveLength(1)); // "roll" still waits
+    await waitFor(() => expect(a.save).toHaveBeenCalledTimes(5));
+    expect(vi.mocked(a.save).mock.calls.slice(1).map((c) => (c[2] as SellForm["pricelist"]).unit)).toEqual(["metre", "metre", "tonne", "tonne"]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     vi.unstubAllGlobals();
   });
   it("a row opens its sheet filled in; the change is sent with the row's own id and the list shows it", async () => {
@@ -581,6 +587,21 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     expect(within(dialog).queryByText("Are these prices right?")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save all" }));
     await waitFor(() => expect(a.save).toHaveBeenCalledTimes(3));
+  });
+  it("several prices the owner said: one question under the whole list, with every name in full and every price above it", async () => {
+    const long = "Bridal makeup with hair, saree draping and jewellery setting at the wedding hall";
+    const a = actions({ read: vi.fn(async () => reading([svc(), svc({ name: long, price_paise: 600_000 })])) });
+    section("services", { actions: a, live: true });
+    const dialog = await say("Haircut 200\nBridal makeup 6000");
+    const ask = await within(dialog).findByText("Are these prices right?");
+    expect(within(dialog).queryByText(/Is that the price/)).toBeNull();
+    for (const shown of ["Haircut", long, "₹200", "₹6,000"]) expect(within(dialog).getByText(shown).compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(dialog).getByText(long).className).not.toContain("line-clamp");
+    expect(within(dialog).getAllByRole("button", { name: /^Change: / })).toHaveLength(2);
+    expect(within(dialog).getByRole("button", { name: "Save all" })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Yes, all" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save all" }));
+    await waitFor(() => expect(a.save).toHaveBeenCalledTimes(2));
   });
   it("Change on one row of it: its price is typed; the others are still asked when the list comes back", async () => {
     const { a, dialog } = await photoOf("services", new File(["x"], "rates.jpg", { type: "image/jpeg" }), { read: vi.fn(async () => rowsRead()), save: vi.fn(async (_s, _i, _f, x) => ({ ok: true as const, data: { entry: { ...rowsRead().data.entries[1], id: x?.freshId ?? "x" }, photosPath: null, note: null } })) });

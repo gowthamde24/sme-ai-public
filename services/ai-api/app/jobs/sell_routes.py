@@ -117,7 +117,7 @@ def read_entries(style: str, body: ReadIn, ctx: OwnerAdmin, jobs: JobsDep, runti
     if body.kind == "talk":
         if not body.text or not body.text.strip():
             raise ApiError(422, "validation_error", "Say what you sell and the price.", extra={"fields": ["text"]})
-        reading = sell_read.drafts_from_table(kind, sell_read.table_from_text(body.text))
+        reading = sell_read.drafts_from_table(kind, (sell_read.price_table_from_text if kind == "pricelist" else sell_read.table_from_text)(body.text))
     else:
         if body.file_id is None:
             raise ApiError(422, "validation_error", "Add the file first.", extra={"fields": ["file_id"]})
