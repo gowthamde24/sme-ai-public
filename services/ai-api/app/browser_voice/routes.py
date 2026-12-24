@@ -45,6 +45,7 @@ from app.opening.routes import assistant_name, rendered_opening
 from app.pronunciation.words import owner_words
 from app.telephony import ambience, background_samples
 from app.telephony.call_session import CallVoiceSession
+from app.telephony.line_language import line_language
 from app.tenancy.models import Role
 from app.turns.models import TurnIn
 from app.turns.service import confirm_decision, start_turn
@@ -445,6 +446,8 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
     if isinstance(ctx, tuple):
         return await _refuse(ws, ctx[0], ctx[1], "Not allowed.")
     language = first.get("language") if first.get("language") in LANGUAGES else "en"
+    if first.get("mode") == PRACTICE_MODE and first.get("language") in (None, "", "line"):
+        language = line_language(runtime) or language   # (24 Dec 2026) a practice call starts where a real call starts: the phone line's language, unless a language was picked
     practice = first.get("mode") == PRACTICE_MODE   # app v4 [C1]: a practice CALL by voice: the owner plays the customer, the phone assistant answers (Owner, Admin)
     if practice and ctx.role not in (Role.OWNER, Role.ADMIN):
         return await _refuse(ws, 4403, "forbidden", "Not allowed.")
@@ -503,7 +506,10 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             await session.run()
         finally:
             if isinstance(session, PracticeCallSession) and session.ear is not None:
-                await session.ear.close()
+                ear = session.ear
+                await ear.close()
+                # (24 Dec 2026) as at the end of a real call: what the second ear did, counts only (a practice call wrote nothing, so a test in Talk now could not be read)
+                log.info("phone_language_ear practice=1 seconds=%.1f heard=%d unsure=%d silent=%d failed=%d", ear.seconds, ear.counts["heard"], ear.counts["unsure"], ear.counts["silent"], ear.counts["failed"])
     except Exception as err:  # noqa: BLE001 - only the class is kept
         log.error("browser_voice crashed: %s", err.__class__.__name__)
         await _refuse(ws, 4503, "unavailable", "Talking to the assistant stopped. Please try again.")

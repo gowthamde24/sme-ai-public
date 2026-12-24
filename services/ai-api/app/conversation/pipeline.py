@@ -74,6 +74,9 @@ def _same_words(a: str, b: str) -> bool:
 
 
 
+REPLY_LOOK = 3   # how many of a reply's first pieces are read for its script ("ಹಲೋ ಮೇಡಂ, green silk saree ಇದೆ." alone says too little)
+
+
 def voice_language(piece: str, session_language: str) -> str:
     """The language a clause is SPOKEN in: the session's, unless the clause is written in another Indian script (owner's Telugu test, 15 Nov: the answer came in Telugu but the session still stood on English, so the English
     voice read Telugu letters). Script decides, never a guess: a clause of English words in a Telugu session stays on the Telugu voice, as before."""
@@ -127,6 +130,9 @@ class Conversation:
         self.whisper_notes: list[str] = []   # the notes of the reply being requested (set by before_reply): its FIRST sentence is checked against them, and said again once if it does not do them
         self.before_reply: Callable[[], str | None] | None = None   # runs right before the model is asked; a text it returns is added to the LAST user message of THIS request only (3 Dec 2026: the phone's whisper)
         self._said_to_us = ""
+        # (24 Dec 2026) the phone call is told each reply's text so far, piece by piece before it is spoken, until it names the reply's ONE script (at most REPLY_LOOK pieces): a reply in
+        # another script than the call's may move the call there (app/telephony/call_session.py), and the reply's script-less pieces (digits) are spoken in that script's voice. Never waits
+        self.on_reply_text: Callable[[str], str | None] | None = None
         self.router = router or (lambda text, tools, turn: route(text, tools_available=tools, turn_number=turn))   # the browser session routes by the conversational assistant's intent (job EA)
         self.on_stt = on_stt  # the browser session shows the caller's words as they come (partials and the final); the phone loop leaves it None
         self._epoch = 0
@@ -668,18 +674,23 @@ class Conversation:
             log.info("tts_input chars=%d sha=%s pieces=%d labels_removed=%d", len(text), speakable.fingerprint(text), len(sent), speakable.removed_so_far() - before)
 
     async def _speak_pieces(self, queue: asyncio.Queue[str | None], tm: TurnTimings, epoch: int, rate: int, sent: list[str]) -> None:
+        so_far, looked, reply_script = "", 0, None
         while (piece := await queue.get()) is not None:
             piece = speakable.clean(piece, channel="voice")   # (the loop above already took labels out of the stream; this is the last look before a voice)
             if not piece:
                 continue
             sent.append(piece)
             tm.clauses += 1
+            if self.on_reply_text is not None and reply_script is None and looked < REPLY_LOOK:
+                so_far, looked = so_far + piece, looked + 1
+                with suppress(Exception):
+                    reply_script = self.on_reply_text(so_far)   # (it only notes a switch, for after the reply: each piece's voice is still chosen by its own script, below)
             if tm.tts_request_at is None:
                 tm.tts_request_at = self.clock()
             clause: list[Any] = [piece, 0.0]
             self._clauses.append(clause)
             try:
-                async for pcm in self.tts.stream(piece, voice_language(piece, self.session.language)):
+                async for pcm in self.tts.stream(piece, voice_language(piece, reply_script or self.session.language)):
                     if epoch != self._epoch:
                         return
                     if tm.first_audio_at is None:

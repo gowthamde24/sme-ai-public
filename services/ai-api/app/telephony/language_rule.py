@@ -26,7 +26,7 @@ FILLER_PHRASES = ("thank you", "can you hear me", "are you there", "hello hello"
 
 # a language named, in its own script, in Latin letters, or in the line's language
 NAMES: dict[str, tuple[str, ...]] = {
-    "te": ("telugu", "తెలుగు", "तेलुगु", "ತೆಲುಗು", "தெலுங்கு", "തെലുങ്ക്"),
+    "te": ("telugu", "తెలుగు", "तेलुगु", "तेलुगू", "ತೆಲುಗ", "தெலுங்கு", "തെലുങ്ക്"),   # (24 Dec 2026: "ತೆಲುಗಲ್ಲಿ" has no "ತೆಲುಗು" in it; "तेलुगू" with the long u)
     "en": ("english", "inglish", "ఇంగ్లీష్", "ఇంగ్లిష్", "अंग्रेजी", "अंग्रेज़ी", "इंग्लिश", "ಇಂಗ್ಲಿಷ್", "ஆங்கிலம்", "ഇംഗ്ലീഷ്"),
     "hi": ("hindi", "హిందీ", "हिंदी", "हिन्दी", "ಹಿಂದಿ", "இந்தி", "ഹിന്ദി"),
     "kn": ("kannada", "కన్నడ", "कन्नड़", "ಕನ್ನಡ", "கன்னடம்", "കന്നഡ"),

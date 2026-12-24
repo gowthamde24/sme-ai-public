@@ -46,3 +46,37 @@ So for names, numbers and product words the confidence does not protect a Telugu
 Not measured: real callers, loud noise, two people talking at once, one- and two-word turns in Kannada or Hindi.
 
 Repeat it with `scripts/call_language_check.py` (paid, prints the cost first).
+
+## 24 Dec 2026: a real Kannada call on the Telugu line, and what changed
+
+A friend of the owner called the Telugu line in Kannada (4 caller turns). The ear named 2 turns surely and 2 unsurely and never switched. The model answered in Kannada 3 of 5 times, and each Kannada reply was spoken by the Kannada voice (the reply path picks the voice per piece by its script), but the call stayed Telugu: its recogniser (Kannada written in Telugu letters), its listening sounds ("అవునా"), its rules and summary. RC-LANG-1's stop rule set the ear back to 0.
+
+Changed (the language behaviour only while `TELEPHONY_LANGUAGE_LISTEN_TURNS` is above 0; with 0 a call behaves as before. Always on: the `listening_held` field (0) in `phone_call_numbers`, `line_language` in the talk-training answers, and a practice call without a language starting in the line's language):
+
+| | |
+|---|---|
+| The reply's own script | the FIRST piece of a reply, before it is spoken: 12 or more Indian letters, 85 % one script (te, kn, hi), not the call's language, and the caller backed it since the last switch (the ear named that language in one of the last two turns at 0.4 or more, or a recogniser locked to ANOTHER language wrote 8 or more of its letters and a quarter of the turn's Indian letters in one of the last two turns); the script is read over the first 3 pieces, and the reply's script-less pieces (digits) take its voice -> the call moves there right after that reply (`why=reply_script_ear` / `reply_script_letters`). English never moves a call this way. |
+| Unsure turns | named in the language of a run that a SURE turn opened, at 0.4 or more, with words that count: they carry the run on, two of them count as one sure turn. They never start a run (four unsure Kannada turns leave a Telugu call Telugu). |
+| One clear turn | one turn of 3 or more counted words at 0.8 or more in te, kn or hi switches alone (`why=heard_one`); 0.6 to 0.8 needs two turns; English never alone. Counted words: all but greetings, fillers, numbers and shared loan words (silk, colour, rate…); fewer than 4 still need a small word or verb ending (three names do not count). Short "en" readings (unsure, or no English words) are no evidence: they neither break nor carry a run. |
+| Listening sounds | none in the call's language, while the ear listens: during the caller's first turn, after a turn named another of our Indian languages at 0.4 or more, or after two English sentences at 0.8 or more (`listening_held`). |
+| After a switch | what was heard before it backs nothing; letters a recogniser locked to a language writes are never evidence for it; the ear listens again at most twice per call; a reply switches only if some of it was played and the call is still on. |
+| Log | one `phone_language_turn n= said= conf= words= own_words= result= run= weak=` per listened turn (codes and numbers only); `phone_language_ear practice=1 ...` at the end of a practice call too. |
+| Practice | GET talk-training has `line_language` (the language incoming calls start in; null without a phone side); a practice call that names no language starts there. |
+
+Second review and the fresh set (24 Dec, later):
+
+| | |
+|---|---|
+| One clear turn | only until a SURE turn in the line's own language was heard in the call (a television or another person after the caller's own Telugu needs two clear turns or a request), and only with one small word or verb ending of the language in it (names, saree names, numbers and blouse/border/matching words never switch alone). Counting every word stays for the two-turn rule. |
+| A late detector answer | weighed together with the caller's next turn: if that turn is surely the call's language the late switch is dropped (`result=late_dropped`); else the turn is logged (`after_late`). |
+| Coming back | one sure turn in the line's language switches back (`why=heard_home`), and asking works in more words ("తెలుగు లో చెప్పండి", "ತೆಲುಗಲ್ಲಿ ಮಾತಾಡಿ", "तेलुगू"). Away from the line's language only turns with two or more words use up a listening turn; at most 20 turns are listened to per call. |
+| Limits | a run survives at most two short "en" readings in a row; at most 4 switches by hearing per call (a request, and coming back, always work). |
+| Accepted for now | the first reply is usually still in the line's language: the detector's answer for the first turn mostly arrives after that reply has begun, so the switch comes before the second reply. |
+
+Third review (24 Dec, later): "tell" words (చెప్పండి, ಹೇಳಿ, बताइए) ask for a language only in the "in" form with nothing else asked ("తెలుగు లో చెప్పండి" is a request, "హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి" is not); away from the line's language a turn uses up listening only when the detector was sure of the call's current language; coming back by one turn needs a small word or verb ending of the line's language, or two counted words at 0.8 (else two turns); a late switch is dropped only for a current turn with counted words, never a request, and a dropped one does not count towards the 4. With the setting at 0 the names list still works through the letter rule ("तेलुगू में", "ತೆಲುಗಲ್ಲಿ"). After the listening turns are used up, a second person speaking Kannada must ask by name.
+
+Fourth check (24 Dec, evening): while away from the line's language, two sure turns of it in a row whose words include an everyday word, a small word or a verb ending of it ("చీర ధర", then "పట్టు చీర") bring the call home; a late switch loses to one such turn; a name or a place never counts (a Kannada caller giving name, then place, stays in Kannada). The "in" written onto the name with another word ("తెలుగులో ధర చెప్పండి", "ಕನ್ನಡದಲ್ಲಿ ಬೆಲೆ ಹೇಳಿ") is a request.
+
+Kept as before (owner decisions 24 Dec): "మీరు కన్నడ మాట్లాడతారా?" is a request and switches at once; two turns of three or more Devanagari words switch to Hindi.
+
+Before asking people again: the phone-sound check with synthetic voices on staging (call-quality gate D).

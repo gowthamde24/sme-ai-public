@@ -74,7 +74,13 @@ async def mic() -> AsyncIterator[bytes]:
     await asyncio.sleep(30)
 
 
-def heard(language: str | None, text: str, confidence: float | None = 0.95) -> SttEvent:
+_DEFAULT = object()
+
+
+def heard(language: str | None, text: str, confidence: Any = _DEFAULT) -> SttEvent:
+    """(24 Dec 2026) By default sure: English 0.95 (its bar is 0.9); our Indian languages 0.7, below the one-turn bar ONE_TURN_CONFIDENCE, so these tests keep the two-turn rule."""
+    if confidence is _DEFAULT:
+        confidence = 0.95 if language == "en" else 0.7
     return SttEvent("final", text, language, confidence)
 
 
@@ -157,7 +163,7 @@ async def test_the_mixed_line_does_switch_when_the_ear_hears_kannada() -> None:
 
 # ---- the other languages on a Telugu line ----------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize(("lang", "one", "two"), [("kn", KN, KN2), ("hi", HI, HI2), ("en", EN, EN2)])
+@pytest.mark.parametrize(("lang", "one", "two"), [("kn", KN, KN2), ("hi", HI2, HI), ("en", EN, EN2)])   # (24 Dec 2026: a Hindi sentence of 6 counted words now switches alone, so the short one comes first)
 @arun
 async def test_a_caller_in_another_language_gets_it_by_the_second_answer(lang: str, one: str, two: str) -> None:
     phone = Phone()
@@ -201,7 +207,7 @@ async def test_hello_ok_names_numbers_and_product_words_never_switch(said: str) 
 @arun
 async def test_a_telugu_turn_in_between_ends_the_run() -> None:
     phone = Phone()
-    assert [await phone.turn(TE, ev) for ev in (heard("hi", HI), heard("te", TE), heard("hi", HI2))] == ["te"] * 3
+    assert [await phone.turn(TE, ev) for ev in (heard("hi", HI2), heard("te", TE), heard("hi", HI2))] == ["te"] * 3   # (HI2: 5 words; a sure 6-word Hindi sentence switches alone since 24 Dec)
 
 
 @arun
@@ -285,8 +291,8 @@ async def test_the_caller_can_switch_back() -> None:
     for ev in (heard("te", TE), heard("kn", KN), heard("kn", KN2)):
         await phone.turn(KN_AS_TE, ev)
     assert phone.session.language == "kn"
-    assert await phone.turn("ನಾಕು ಚೀರ ಧರ ಕಾವಾಲಿ", heard("te", TE)) == "kn"
-    assert await phone.turn("ರೇಪು ಷಾಪ್ ಉಂಟುಂದಾ", heard("te", TE2)) == "te"
+    assert await phone.turn("ನಾಕು ಚೀರ ಧರ ಕಾವಾಲಿ", heard("te", TE)) == "te", "(24 Dec 2026) back to the line's own language: one sure turn is enough"
+    assert phone.session.language_switches[-1]["why"] == "heard_home"
     assert phone.sounds == ["kn", "te"]
 
 
@@ -316,14 +322,16 @@ async def test_other_indian_languages_heard_as_unsure_english_do_not_make_the_ca
 @arun
 async def test_the_run_ends_with_an_unsure_turn_or_a_third_language_and_survives_one_empty_turn_only() -> None:
     kn, kn2 = heard("kn", KN), heard("kn", KN2)
-    for between, end in (([heard("ta", "எனக்கு பச்சை சேலை வேண்டும்")], "te"), ([heard("hi", HI)], "te"), ([heard("kn", "ರವಿ ಕುಮಾರ್")], "kn"), ([heard("kn", "ರವಿ ಕುಮಾರ್")] * 2, "te")):
+    for between, end in (([heard("ta", "எனக்கு பச்சை சேலை வேண்டும்")], "te"), ([heard("hi", HI2)], "te"), ([heard("kn", "ರವಿ ಕುಮಾರ್")], "kn"), ([heard("kn", "ರವಿ ಕುಮಾರ್")] * 2, "te")):
         phone = Phone(turns=9)
         await phone.turn(KN_AS_TE, kn)
         for ev in between:
             assert await phone.turn("హలో", ev) == "te"
         assert await phone.turn(KN_AS_TE, kn2) == end, between
     phone = Phone()
-    assert [await phone.turn(KN_AS_TE, ev) for ev in (kn, heard("kn", KN, 0.4), kn2)] == ["te"] * 3, "a turn the detector is not sure of ends it"
+    assert [await phone.turn(KN_AS_TE, ev) for ev in (kn, heard("kn", KN, 0.3), kn2)] == ["te"] * 3, "a turn the detector is not sure of ends it"
+    phone = Phone()
+    assert [await phone.turn(KN_AS_TE, ev) for ev in (kn, heard("kn", KN, 0.4), kn2)] == ["te", "te", "kn"], "(24 Dec 2026) unsure at 0.4 in the RUNNING language carries the run on"
 
 
 def test_the_earlier_audio_is_only_the_speech_in_it() -> None:
