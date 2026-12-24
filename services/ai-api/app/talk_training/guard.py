@@ -404,6 +404,22 @@ class GuardedTts:
         """Must the first words of a reply wait for the end of their sentence (a time that is not a saved one, app/telephony/hours_guard.py)?"""
         return self._goal_tone is None and (cut_inside(piece) or self.hours_guard is not None and bool(self.hours_guard.holds(piece)))
 
+    def instead_of_silence(self, language: str) -> str:
+        """The last net (24 Dec 2026): the model wrote a reply and the checks here left nothing of it. The one line the caller then hears, to be given to stream() like any other: the shop's hours when they asked about them,
+        else "I will ask the owner"; a goal call promises nothing and asks them to say it again. "" when something was said, or nobody has spoken yet."""
+        if self._safe_line_said is None or self._spoke:
+            return ""
+        if self._goal_tone is not None:
+            from app.telephony import apology
+
+            line = apology.lines_of(language)[0]
+        else:
+            hours = getattr(self.hours_guard, "hours_line", None)
+            line = (str(hours(language)) if callable(hours) else "") or self._who_finds_out(SAFE.get(language, SAFE["en"]), language)
+        self.code_says(line)
+        logger.info("nothing was left of a reply: one line is said instead language=%s", language)   # never the words
+        return line
+
     def ready_answer(self, language: str) -> str:
         """The code's own answer when the caller clearly asked about the opening hours, said before the model's words; "" otherwise."""
         return "" if self.hours_guard is None or self._goal_tone is not None else str(self.hours_guard.ready_answer(language))

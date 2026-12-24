@@ -78,6 +78,11 @@ class ClauseBuffer:
                 prev = buf[i - 1] if i else ""
                 if nxt == "" and prev.isdigit():
                     return self._cut_long(buf, first)  # '2.' might be '2.5': wait for the next piece of text
+                short = number_cuts.ends_no_sentence(buf[:i], buf[i + 1:])
+                if short is None:
+                    return self._cut_long(buf, first)   # the next piece of text says whether it is "No. 5"
+                if short:
+                    continue
                 end = not (prev.isdigit() and nxt.isdigit()) and not number_cuts.after_currency(buf[:i]) and not number_cuts.in_am_pm(buf[:i], buf[i + 1:])
             elif first and ch in CLAUSE:
                 inside = number_cuts.in_figures(buf, i)   # "10:30", "15,000": a mark inside a number is no breath

@@ -72,6 +72,19 @@ def after_currency(before: str) -> bool:
     return not (words and is_numberish(words[-1]))
 
 
+_TITLE = re.compile(rf"(?:^|(?<!{_L}))(?:dr|mr|mrs|ms|smt|prof|డా|डॉ|ಡಾ)$", re.IGNORECASE)
+_NUMBER_SIGN = re.compile(rf"(?:^|(?<!{_L}))no$", re.IGNORECASE)
+
+
+def ends_no_sentence(before: str, after: str) -> bool | None:
+    """The full stop of "Dr. Rao" and "No. 5" (review, 24 Dec 2026). None: "No." may still be followed by its number."""
+    if _TITLE.search(before):
+        return True
+    if _NUMBER_SIGN.search(before) is None:
+        return False
+    return after.lstrip()[:1].isdigit() if after.strip() else None
+
+
 def in_am_pm(before: str, after: str) -> bool:
     """The full stops of "10:30 a.m. to": not an end, unless a new sentence begins after it."""
     if re.search(r"\d\s*[ap]$", before, re.IGNORECASE):

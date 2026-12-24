@@ -12,15 +12,15 @@ from app.telephony.clock_words import nfc
 from app.telephony.stock_words import cut_inside, without_stock
 
 CUT = [
+    ("en", "Rs. 1,500 one is in stock.", "We have Rs. 1,500 one."), ("en", "No. 5 is in stock.", "We have No. 5."), ("en", "That saree is in stock.", "We have that saree."), ("en", "Dr. Rao's cream is in stock.", "We have Dr. Rao's cream."),
+    ("te", "ఈరోజు స్టాక్‌లో ఉంది అండీ, గద్వాల్ చీర.", "ఉంది అండీ, గద్వాల్ చీర."),
     ("en", "Yes, we have the Temple border Gadwal in green, for weddings, and it is in stock.", "Yes, we have the Temple border Gadwal in green, for weddings."),
     ("en", "Yes, we have the Temple border Gadwal in green, for weddings, and it's in stock. Is that the colour you want?", "Yes, we have the Temple border Gadwal in green, for weddings. Is that the colour you want?"),
     ("en", "Yes, we have it in green and it is currently in stock.", "Yes, we have it in green."),
     ("en", "Yes, we have it in stock.", "Yes, we have it."),
     ("en", "Yes, it's in stock.", "Yes, we have it."),
     ("en", "It is in stock.", "We have it."),
-    ("en", "Yes, it is available now.", "Yes, we have it."),
     ("en", "The Temple border Gadwal is in stock, in green.", "We have the Temple border Gadwal, in green."),
-    ("en", "Yes, the Temple border Gadwal is available right now in green.", "Yes, we have the Temple border Gadwal in green."),
     ("en", "We have ready stock of Gadwal sarees.", "We have Gadwal sarees."),
     ("en", "Yes, we have ready stock.", "Yes, we have it."),
     ("en", "We have the green one, it's in stock, and the owner will call you with the price.", "We have the green one, and the owner will call you with the price."),
@@ -34,20 +34,21 @@ CUT = [
     ("te", "అవునండీ, స్టాక్ ఉంది.", "అవునండీ, ఉంది అండీ."),
     ("te", "గద్వాల్ చీరలు రెడీ స్టాక్ ఉన్నాయండీ.", "గద్వాల్ చీరలు ఉన్నాయండీ."),
     ("te", "ఆ చీర in stock ఉంది అండీ.", "ఆ చీర ఉంది అండీ."),
-    ("te", "ఆ చీర ఇప్పుడు అందుబాటులో ఉంది అండీ.", "ఆ చీర అందుబాటులో ఉంది అండీ."),
     ("hi", "जी हाँ, टेम्पल बॉर्डर गढ़वाल है, हरे रंग में, शादी के लिए, और अभी stock में है जी। Price के लिए owner जी आपको call करेंगे।", "जी हाँ, टेम्पल बॉर्डर गढ़वाल है, हरे रंग में, शादी के लिए। Price के लिए owner जी आपको call करेंगे।"),
     ("hi", "जी हाँ, वह साड़ी स्टॉक में है।", "जी हाँ, वह साड़ी है।"),
     ("hi", "जी हाँ, स्टॉक में है।", "जी हाँ, हमारे पास है।"),
     ("hi", "गढ़वाल साड़ियाँ रेडी स्टॉक में हैं जी।", "गढ़वाल साड़ियाँ हैं जी।"),
-    ("hi", "हरी साड़ी अभी उपलब्ध है।", "हरी साड़ी उपलब्ध है।"),
     ("kn", "ಹೌದು ರೀ, ಗದ್ವಾಲ್ ಸೀರೆ ಇದೆ, ಹಸಿರು ಬಣ್ಣದಲ್ಲಿ, ಸ್ಟಾಕ್ ಇದೆ ರೀ.", "ಹೌದು ರೀ, ಗದ್ವಾಲ್ ಸೀರೆ ಇದೆ, ಹಸಿರು ಬಣ್ಣದಲ್ಲಿ."),
     ("kn", "ಗದ್ವಾಲ್ ಸೀರೆ ಸ್ಟಾಕ್‌ನಲ್ಲಿ ಇದೆ ರೀ.", "ಗದ್ವಾಲ್ ಸೀರೆ ಇದೆ ರೀ."),
     ("kn", "ಆ ಸೀರೆ ಈಗ stock ಅಲ್ಲಿ ಇದೆ.", "ಆ ಸೀರೆ ಇದೆ."),
     ("te", "అవునండీ, అది stock లో ఉంది, green రంగులో.", "అవునండీ, ఉంది అండీ, green రంగులో."), ("hi", "हाँ जी, स्टॉक उपलब्ध है।", "हाँ जी, हमारे पास है।"), ("kn", "ಸ್ಟಾಕಲ್ಲಿ ಇದೆ ರೀ, ಬನ್ನಿ.", "ಇದೆ ರೀ, ಬನ್ನಿ."),
-    ("kn", "ಆ ಸೀರೆ ಈಗ ಲಭ್ಯವಿದೆ.", "ಆ ಸೀರೆ ಲಭ್ಯವಿದೆ."), ("kn", "ಹೌದು, ಸ್ಟಾಕ್ ಇದೆ.", "ಹೌದು, ಇದೆ ರೀ."),
+    ("kn", "ಹೌದು, ಸ್ಟಾಕ್ ಇದೆ.", "ಹೌದು, ಇದೆ ರೀ."),
     ("kn", "ಸೀರೆಗಳು ರೆಡಿ ಸ್ಟಾಕ್ ಇವೆ.", "ಸೀರೆಗಳು ಇವೆ."),
 ]
-STAYS = [
+STAYS = [   # (first: "available now" without the word stock is about people, days and times as well: never touched; review, 24 Dec 2026)
+    ("en", "Yes, it is available now."), ("en", "Yes, Dr. Rao is available today."), ("en", "He is available today till six."), ("en", "She is available now, please hold."), ("en", "Priya is available today."),
+    ("en", "That time is available today at five."), ("en", "Yes, the Temple border Gadwal is available right now in green."), ("te", "ఆ చీర ఇప్పుడు అందుబాటులో ఉంది అండీ."), ("te", "క్లాస్ ఈరోజు ఉంది అండీ."), ("te", "ఈరోజు ఉంది అండీ, రేపు లేదు."),
+    ("hi", "आज है जी।"), ("hi", "हरी साड़ी अभी उपलब्ध है।"), ("kn", "ಆ ಸೀರೆ ಈಗ ಲಭ್ಯವಿದೆ."), ("kn", "ಇವತ್ತು ಇದೆ ರೀ."),
     ("en", "Yes, we have it."), ("en", "Sorry, that one is out of stock."), ("en", "It is not in stock."), ("en", "The owner will check if it is in stock."), ("en", "I can't say whether it is in stock."),
     ("en", "Shall I ask if it is in stock?"), ("en", "The owner will tell you what is in stock."), ("en", "The owner is available now."), ("en", "We are available now, please come."), ("en", "The saree is available in green."),
     ("en", "We take stock every month."), ("en", "It has rich zari and stocks well."), ("en", "Stack19 is an app for shops."), ("en", "Yes, the price is Rs 1,500, right?"),

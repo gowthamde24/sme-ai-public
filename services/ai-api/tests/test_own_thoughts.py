@@ -71,6 +71,8 @@ def test_a_sentence_about_the_call_is_left_out(thought: str, language: str) -> N
     "I should not guess, so the owner will confirm it.", "You must not worry about the blouse piece.", "The price depends on design, colour, threads and zari.", "Sorry, I don't have that here.", "Okay, thank you.", "Rs. 1,500 to Rs. 1,00,000.",
     "I am an AI assistant of the shop.", "I must be honest, I am an AI assistant.", "I must say, that is a lovely choice.", "I should be able to help with that.", "I need to know which colour suits.", "Wait, the shop is closed on Sunday.",
     "No problem, we can keep it short.", "If the customer wants a fall, we stitch it.", "One customer asked for the same design last week.", "I should also mention the zari border.", "From the facts I have, silk starts at Rs. 1,500.",
+    "The customer needs to bring the bill.", "The customer has to pay the delivery charge.", "The instructions say dry clean only.", "Each user has their own login.", "We can print the name in Telugu script.",
+    "The customer must show the receipt.", "The customer may exchange it within seven days.", "The caller has to come with the bill.", "The customer should come before eight.", "The customer is responsible for the courier cost.",
     "Every customer has a different taste.", "The rules say no returns on cut pieces.", "I'll answer that now.", "We are open Monday to Saturday, from 10:30 in the morning to 8:30 in the evening.",
 ])
 def test_ordinary_english_for_the_customer_passes(line: str, language: str) -> None:

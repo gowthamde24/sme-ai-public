@@ -342,6 +342,8 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
     if ours := tts.ready_answer(language):   # a clear question about the opening hours is answered by code, first and as a piece of its own, as on a call
         tts.stream(ours, language)
     tts.stream(said, language)
+    if said.strip() and (line := tts.instead_of_silence(language)):   # nothing was left of it: the line a caller would hear, never the words that were taken out
+        tts.stream(line, language)
     return " ".join(kept) if kept else said
 
 

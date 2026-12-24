@@ -683,8 +683,16 @@ class Conversation:
 
     async def _speak_pieces(self, queue: asyncio.Queue[str | None], tm: TurnTimings, epoch: int, rate: int, sent: list[str]) -> None:
         so_far, looked, reply_script = "", 0, None
-        while (piece := await queue.get()) is not None:
-            piece = speakable.clean(piece, channel="voice")   # (the loop above already took labels out of the stream; this is the last look before a voice)
+        heard, ended = False, False   # did the voice give any sound for this reply?
+        while not ended:
+            following = await queue.get()
+            ended = following is None
+            if following is None:   # the last net, after every check: a reply of which nothing was left gets one line, never silence (24 Dec 2026)
+                net = getattr(self.tts, "instead_of_silence", None)
+                if heard or not sent or self.voice_down or epoch != self._epoch or not callable(net) or not isinstance(following := net(self.session.language), str):
+                    return
+                self._code_piece = speakable.clean(following, channel="voice")
+            piece = speakable.clean(following, channel="voice")   # (the loop above already took labels out of the stream; this is the last look before a voice)
             if not piece:
                 continue
             sent.append(piece)
@@ -702,6 +710,7 @@ class Conversation:
                 async for pcm in self.tts.stream(piece, voice_language(piece, reply_script or self.session.language)):
                     if epoch != self._epoch:
                         return
+                    heard = True
                     if said is None and isinstance(said := getattr(self.tts, "last_said", None), str) and said != piece:
                         clause[0], self._changed_by_voice = said, True   # the guard changed the words: the history and the transcript keep what was spoken
                     if tm.first_audio_at is None:

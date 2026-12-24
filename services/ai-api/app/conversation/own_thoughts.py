@@ -24,7 +24,9 @@ _END = re.compile(r"[.?!\u0964\u2026]+[\"')\u201d\u2019]*(?=\s)|\n")
 _ENDED = re.compile(r"[.?!\u0964\u2026]+[\"')\u201d\u2019]*$")
 _COLON = re.compile(r":(?=\s)")
 _SHORT_FORM = re.compile(r"(?:\b(?:rs|no|mr|mrs|ms|dr|st|vs|e\.g|i\.e|a\.m|p\.m)|రూ|रु|ರೂ)\.$", re.IGNORECASE)
-_VERB = r"(?:is|was|has|had|asks|asked|asking|wants|wanted|said|says|seems|speaks|spoke|wrote|requested|did|does|didn'?t|doesn'?t|needs|may|might)"
+# what somebody SAYS: "the customer has to pay", "needs to bring the bill", "may exchange it" are the shop's rules, and are spoken (review, 24 Dec 2026). In doubt a sentence is spoken
+_VERB = (r"(?:(?:(?:is|was)\s+|has\s+|had\s+)?(?:just\s+|also\s+|now\s+)?(?:asks|asked|asking|says|said|saying|speaks|spoke|spoken|speaking|wrote|writing|written|requested|requesting|calling|mentioned|repeated|greeted)|"
+         r"wants\s+to\s+know|wanted\s+to\s+know|seems|sounds|did\s*n[o']?t\s+(?:ask|say|mention|specify)|has\s*n[o']?t\s+(?:asked|said|mentioned|specified))")
 
 # about the call itself: never said to a person
 _NOTES = [
@@ -33,9 +35,9 @@ _NOTES = [
     r"\bso,?\s+i(?:'ll| will| should| must)?\s+(?:reply|respond|answer)\b",
     r"^\W*(?:so,?\s+|then\s+|now\s+)?(?:reply|respond|answer)(?:ing)?\s+(?:only\s+)?in\s+" + _LANGUAGE,
     r"^\W*(?:the\s+)?" + _LANGUAGE + r"\s+(?:is\s+|was\s+)?requested\b",
-    r"\bin\s+" + _LANGUAGE + r"\s+script\b|\b(?:the|their)\s+language\s+is\s+" + _LANGUAGE,
+    r"\b(?:asked|asks|asking|wrote|written|writing|reply|respond|answer|speaks|spoke)\b[^.]*\bin\s+" + _LANGUAGE + r"\s+script\b|\b(?:the|their)\s+language\s+is\s+" + _LANGUAGE,
     r"\bthey(?:'ve| have)?\s+(?:asked|wrote|spoke)\b[^.]*\bin\s+" + _LANGUAGE,
-    r"\b(?:my|the|these)\s+(?:system prompt|prompt|instructions)\s+(?:say|says|state|states|require|tell|tells|don'?t|do not)\b",
+    r"\b(?:(?:my|the|these)\s+(?:system\s+)?prompt|(?:my|these|the system|system)\s+(?:instructions|rules))\s+(?:say|says|state|states|require|tell|tells|don'?t|do not)\b",
 ]
 _CALLER = [
     r"\bcaller(?:'s)?\s+(?:" + _VERB + r"|language|question)\b",
