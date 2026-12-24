@@ -55,6 +55,17 @@ def for_one_unit(word: str) -> SellUnit | None:
     return _FOR_ONE.get(_plain(word).strip(".,;:"))
 
 
+# The same for several of them ("25 కేజీలకి 1250"): it always stands with how many.
+_FOR_MANY = frozenset({
+    "బస్తాలకి", "బస్తాలకు", "బ్యాగులకి", "కేజీలకి", "కేజీలకు", "కిలోలకి", "కిలోలకు", "మీటర్లకి", "మీటర్లకు", "పీసులకి", "పీస్లకి", "సెట్లకి", "డజన్లకి", "బాక్సులకి", "టన్నులకి",
+    "ಚೀಲಗಳಿಗೆ", "ಬ್ಯಾಗ್ಗಳಿಗೆ", "ಕೆಜಿಗಳಿಗೆ", "ಕಿಲೋಗಳಿಗೆ", "ಮೀಟರ್ಗಳಿಗೆ", "ಪೀಸ್ಗಳಿಗೆ", "ಸೆಟ್ಗಳಿಗೆ", "ಡಜನ್ಗಳಿಗೆ", "ಬಾಕ್ಸ್ಗಳಿಗೆ", "ಟನ್ಗಳಿಗೆ",
+})  # fmt: skip
+
+
+def for_many(word: str) -> bool:
+    return _plain(word).strip(".,;:") in _FOR_MANY
+
+
 def sell_unit_of(text: str | None) -> SellUnit | None:
     """The unit a cell of the owner's own sheet means ("Bag", "per kg", "Sq. Ft."); an empty cell and a word we cannot place are both None: never a piece by itself."""
     words = " ".join(_plain(text or "").replace("_", " ").replace(".", " ").casefold().split()).removeprefix("per ")

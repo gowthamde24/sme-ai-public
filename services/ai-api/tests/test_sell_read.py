@@ -97,7 +97,9 @@ NOT_ONE_PRICE = (
     "Cement 1, 250 per bag", "Cement 380 per bag sand 2000 per tonne", "Cement 380 per bag 50 kg", "Nails per 100 380",
     "సిమెంట్ బస్తాకి 380 నుంచి 400", "సిమెంట్ 380 లేదా 400 ప్రతి బస్తా", "सीमेंट 380 से 400 प्रति बोरी", "सीमेंट प्रति बोरी 380 या 400", "ಸಿಮೆಂಟ್ 380ರಿಂದ 400 ಪ್ರತಿ ಚೀಲ", "ಸಿಮೆಂಟ್ ಚೀಲಕ್ಕೆ 380 ಅಥವಾ 400",
     "Call 9876543210", "Call 98765 43210", "Cement 9876543210 per bag", "Since 1998", "Tiles 12x12", "Tiles 12 x 12 per box", "Tiles 12 x 12 450 per box", "Socks 2 for 500", "Socks 2 for 500 per pack",
-    "Steel ₹1.5 lakh per tonne", "Steel per tonne 1.5 lakh", "House 1 lakh 50000", "minimum 10", "Min. 10", "MOQ 10", "At least 5 bags", "Cement minimum 10", "కనీసం 10", "कम से कम 10", "ಕನಿಷ್ಠ 10",
+    "Steel ₹1.5 lakh per tonne", "Steel per tonne 1.5 lakh", "House 1 lakh 50000", "minimum 10", "Min. 10", "MOQ 10", "At least 5 bags", "Cement minimum 10", "Rice half 30", "Rice two per kg 100", "Rice 120 half kg", "బియ్యం కేజీలకి 100", "GST 18", "stock 50", "discount 5", "above 100 bags 370", "order 10",
+    "సిమెంట్ 380 టు 400", "Cement 380 se 400", "Cement 380 plus 50", "Saree 2 hazar 500", "చీర వెయ్యి 500", "साड़ी 5 सौ 50", "Haircut 200 facial 500", "Glasses set of 6 300", "1 kg or 2 kg rice 500", "Cement 400 now 380 per bag",
+    "Rice per 50 to 60 kg 380", "Rice 30 to 40 kg 500", "Saree 5000 less 500", "Pack of 10 pens 50", "Cement 380, to 400 per bag", "Shirt size 40 650", "కనీసం 10", "कम से कम 10", "ಕನಿಷ್ಠ 10",
 )  # fmt: skip
 
 
@@ -107,6 +109,57 @@ def test_a_price_is_never_guessed_and_what_was_not_read_is_named_word_for_word(s
     # beside items that are clear, on its own line: only that part is left out
     table, left = sell_read.read_said(f"Sand 2000 per tonne\n{said}\nSteel 60 per kg", units=True)
     assert table[1:] == [["Sand", "2000", "tonne"], ["Steel", "60", "kg"]] and left == [said]
+
+
+@pytest.mark.parametrize(
+    ("said", "name", "price", "amount"),
+    [
+        ("బియ్యం అర కేజీకి 30", "బియ్యం", "30", "అర కేజీకి"),
+        ("బియ్యం రెండు కేజీకి 100", "బియ్యం", "100", "రెండు కేజీకి"),
+        ("బియ్యం 25 కేజీలకి 1250", "బియ్యం", "1250", "25 కేజీలకి"),
+        ("ಅಕ್ಕಿ ಅರ್ಧ ಕೆಜಿಗೆ 30", "ಅಕ್ಕಿ", "30", "ಅರ್ಧ ಕೆಜಿಗೆ"),
+        ("चावल प्रति आधा किलो 60", "चावल", "60", "आधा किलो"),
+        ("Rice 120 per half kg", "Rice", "120", "half kg"),
+        ("Rice per ¼ kg 30", "Rice", "30", "¼ kg"),
+        ("Rice ½ kg 30", "Rice", "30", "½ kg"),
+        ("Nails per hundred pieces 380", "Nails", "380", "hundred pieces"),
+        ("Eggs per dozen pieces 60", "Eggs", "60", "dozen pieces"),
+        ("Eggs two dozen 120", "Eggs", "120", "two dozen"),
+        ("Rice 25 kg 1250", "Rice", "1250", "25 kg"),
+        ("Rice 25kg 1250", "Rice", "1250", "25kg"),
+        ("Rice 25 kg basmati 1250", "Rice basmati", "1250", "25 kg"),
+        ("Cement 50 kg bag 380", "Cement", "380", "50 kg bag"),
+        ("Paint 4 litre 900", "Paint", "900", "4 litre"),
+    ],
+)
+def test_the_price_of_an_amount_is_never_the_price_of_one(said: str, name: str, price: str, amount: str) -> None:
+    table, left = sell_read.read_said(said, units=True)
+    assert table[1:] == [[name, price, amount]] and left == []
+    draft = sell_read.drafts_from_table("pricelist", table).drafts[0]
+    assert "unit" not in draft and draft["unit_said"] == amount and draft["whole_amount"] is True
+
+
+def test_ordinary_sentences_keep_working_and_a_sheets_own_words_say_whether_they_are_an_amount() -> None:
+    for said, row in (
+        ("Kanchi pattu 12500", ["Kanchi pattu", "12500"]),
+        ("Half saree 5000", ["Half saree", "5000"]),
+        ("Stock pot 500", ["Stock pot", "500"]),
+        ("Rice per 1 kg 60", ["Rice", "60", "kg"]),
+        ("బియ్యం ఒక్క కేజీకి 60", ["బియ్యం", "60", "kg"]),
+        ("Pipe 2 inch 90 per metre", ["Pipe 2 inch", "90", "metre"]),
+        ("Cement 50 kg 380 per bag", ["Cement 50 kg", "380", "bag"]),
+        ("Bananas 60 per dozen", ["Bananas", "60", "dozen"]),
+        ("Cement, OPC 380 per bag, good quality", ["Cement, OPC good quality", "380", "bag"]),
+    ):
+        assert sell_read.read_said(said, units=True) == ([["Item", "Price", "Unit"][: len(row)], row], []), said
+    got = sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], ["A", "10", "25 kg"], ["B", "10", "Half Kg"], ["C", "10", "1 kg"], ["D", "10", "roll"], ["E", "10", "100"], ["F", "10", "bag of 50"]])
+    assert [(d.get("unit"), d.get("whole_amount", False)) for d in got.drafts] == [(None, True), (None, True), ("kg", False), (None, False), (None, True), (None, False)]
+
+
+@pytest.mark.parametrize("remark", ["GST 18", "stock 50", "discount 5", "above 100 bags 370", "order 10", "freight 20"])
+def test_a_remark_after_a_comma_is_no_item_and_is_named(remark: str) -> None:
+    table, left = sell_read.read_said(f"Cement 380 per bag, {remark}, sand 2000 per tonne", units=True)
+    assert table[1:] == [["Cement", "380", "bag"], ["sand", "2000", "tonne"]] and left == [remark]
 
 
 def test_several_items_on_a_line_are_taken_apart_and_a_smallest_order_is_no_item() -> None:

@@ -627,7 +627,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   }
 
   /** "25 kg", "100": the price is for all of it, so a unit alone would make it wrong. The owner writes the price of one. */
-  const wholeAmount = (e: SellEntry): boolean => e.style === "pricelist" && e.unit === null && /^\p{Nd}/u.test(e.unitSaid ?? "");
+  const wholeAmount = (e: SellEntry): boolean => e.style === "pricelist" && e.unit === null && e.whole === true;
   /** A price that came from the owner's words, a photo or a PDF is a question until they answer it; one that cannot be saved is not asked, its reason is shown. */
   const asks = (e: SellEntry): boolean => view.v === "understood" && (view.text !== null || view.photo === true) && !wholeAmount(e) && priceProblem(style, formOf(e)) === null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
   /** One question for all prices, not one per row: every name and price stands in full in the list above it, and each row has its Change. */

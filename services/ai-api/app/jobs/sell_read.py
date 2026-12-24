@@ -10,11 +10,12 @@ At most 20 drafts come back (`too_many` says there were more). The closed notes 
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
-from app.units import for_one_unit, sell_unit_of
+from app.units import for_many, for_one_unit, sell_unit_of
 
 MAX_DRAFTS = 20
 MAX_PAISE = 1_000_000_000          # Rs 1 crore
@@ -93,7 +94,7 @@ def _is_per(word: str) -> bool:
 def _tail_price(words: list[str]) -> tuple[list[str], str] | None:
     """(the words before it, the amount) when the words end in a price ("... Rs 380/-", "... 380 rupees"), else None."""
     n = len(words)
-    while n > 0 and words[n - 1].casefold().rstrip(",") in _RUPEE:
+    while n > 0 and words[n - 1].casefold().rstrip(".,") in _RUPEE:
         n -= 1
     if n == 0:
         return None
@@ -104,17 +105,6 @@ def _tail_price(words: list[str]) -> tuple[list[str], str] | None:
     while n > 0 and words[n - 1].casefold() in _RUPEE:
         n -= 1
     return words[:n], amount
-
-
-def _unit_first(words: list[str]) -> tuple[str, list[str]]:
-    """(the unit said, the words after it): a unit we know, else the word itself ("roll"), else a measure as a whole ("50 kg bag": the price is for all of it, never for one bag)."""
-    for k in (2, 1):
-        unit = sell_unit_of(" ".join(words[:k]).strip(".,;:"))
-        if unit and len(words) >= k:
-            return unit, words[k:]
-    if len(words) <= 2 or words[0][:1].isdigit():
-        return " ".join(words), []
-    return words[0].strip(".,;:"), words[1:]
 
 
 # What says that the number after it is not the price of the item: a range or a choice, a multiplier, a size, a smallest order, a year, a phone number ...
@@ -128,107 +118,212 @@ _NUMBER = re.compile(r"^[₹(]?(?:rs\.?)?\d[\d,.]*(?:/-|[-–—~/]\d[\d,./-]*|[
 _MINIMUM = re.compile(r"(?i)^(?:min(?:imum)?|moq|at least)(?![^\W\d_])|^(?:కనీసం|కనీస|न्यूनतम|कम से कम|ಕನಿಷ್ಠ)")
 
 
+# Amounts in words. One word more here only means that a part is left out and named; a word that is missing could turn "half a kilo for 30" into 30 a kilo.
+_ONE = {"1", "one", "a", "an", "single", "ఒక", "ఒక్క", "ఒకటి", "एक", "ಒಂದು"}
+_COUNTS = frozenset("""
+half quarter third two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred hundreds thousand thousands
+lakh lakhs crore crores double triple couple several few sau hazar hazaar hajar adha aadha paav pav paavu ara ardha
+అర పావు ముప్పావు సగం ఒకటిన్నర రెండున్నర మూడున్నర రెండు మూడు నాలుగు ఐదు అయిదు ఆరు ఏడు ఎనిమిది తొమ్మిది పది పదకొండు పన్నెండు పదమూడు పద్నాలుగు పదిహేను పదహారు పదిహేడు పద్దెనిమిది పందొమ్మిది ఇరవై పాతిక ముప్పై నలభై యాభై యాబై అరవై డెబ్బై డెబ్భై ఎనభై తొంభై
+వంద వందల వందలు నూరు వెయ్యి వేయి వేలు వేల లక్ష లక్షలు లక్షల కోటి కోట్లు
+आधा आधी आधे पाव पौना पौने पौन सवा डेढ़ ढाई साढ़े दो तीन चार पांच पाँच छह छः छे सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस पच्चीस तीस चालीस पचास साठ सत्तर अस्सी नब्बे सौ हजार हज़ार लाख करोड़
+ಅರ್ಧ ಕಾಲು ಮುಕ್ಕಾಲು ಒಂದೂವರೆ ಎರಡೂವರೆ ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು ಹತ್ತು ಹನ್ನೊಂದು ಹನ್ನೆರಡು ಹದಿನೈದು ಇಪ್ಪತ್ತು ಇಪ್ಪತ್ತೈದು ಮೂವತ್ತು ನಲವತ್ತು ಐವತ್ತು ಅರವತ್ತು ಎಪ್ಪತ್ತು ಎಂಬತ್ತು ತೊಂಬತ್ತು ನೂರು ಸಾವಿರ ಲಕ್ಷ ಕೋಟಿ
+""".split())
+# What a number may stand with inside a name. A size only describes the item ("2 inch pipe"); an amount is what the price is for ("4 litre", "30 minutes"), as with every unit we know.
+_SIZE = frozenset("inch inches in\" mm cm ft feet foot gsm micron w watt watts v volt volts hp amp gb mb ఇంచు ఇంచులు అంగుళాలు इंच ಇಂಚು".split())
+_AMOUNT = frozenset("""
+g gm gms gram grams mg l lt ltr ltrs litre litres liter liters ml minutes minute mins min hour hours hrs hr day days week weeks month months year years pack packs packet packets pair pairs bottle bottles tin tins roll rolls sheet sheets
+bundle bundles sq yard yards acre acres cent cents bhk quintal quintals గ్రాములు గ్రా లీటర్ లీటర్లు నిమిషాలు గంట గంటలు రోజులు నెలలు ग्राम लीटर मिनट घंटा घंटे दिन महीना महीने ಗ್ರಾಂ ಲೀಟರ್ ನಿಮಿಷ ನಿಮಿಷಗಳು ಗಂಟೆ ದಿನ ತಿಂಗಳು
+కేజీలు కిలోలు బస్తాలు మీటర్లు పీసులు సెట్లు డజన్లు బాక్సులు టన్నులు बोरियाँ बोरियां दर्जनों ಚೀಲಗಳು ಕೆಜಿಗಳು ಮೀಟರ್ಗಳು
+""".split())
+_NO_AMOUNT = {"saree", "sarees", "no", "nos", "number", "numbers", "each", "unit", "units"}   # they mean "piece" in a unit column; in a name "half saree" is an item
+# A remark about the price or the stock, never an item ("GST 18", "above 100 bags 370").
+_REMARK = {
+    "gst", "cgst", "sgst", "igst", "tax", "vat", "cess", "hsn", "stock", "discount", "disc", "off", "above", "below", "over", "under", "order", "orders", "delivery", "freight", "transport", "loading", "advance", "balance", "total",
+    "qty", "quantity", "extra", "plus", "minus", "less", "save", "offer", "profit", "margin", "credit", "due", "స్టాక్", "డిస్కౌంట్", "ఆర్డర్", "స్టాకు", "స్టాక్లో", "पर", "स्टॉक", "छूट", "ऑर्डर", "ಸ್ಟಾಕ್", "ರಿಯಾಯಿತಿ", "ಆರ್ಡರ್",
+}  # fmt: skip
+
+
 def _number(word: str) -> bool:
     return bool(_NUMBER.match(word.strip(".,;:")))
 
 
 def _bare(word: str) -> str:
-    return word.casefold().strip(".,;:()")
+    return word.casefold().replace("\u200c", "").replace("\u200d", "").strip(".,;:()")
 
 
-def _only_price(name: list[str]) -> bool:
-    """Is the amount after these words the one price of the item? Not when another number, a range word or a label ("to", "or", "minimum", "since") stands directly before it, and not when the words hold another price or a range."""
+def _count(word: str) -> bool:
+    """A number, a fraction or a number word: 25, ½, 2½, half, అర, दो."""
+    return _number(word) or _bare(word) in _COUNTS or any(unicodedata.category(c) == "No" for c in word)
+
+
+def _is_amount(word: str) -> bool:
+    said = _bare(word)
+    return said in _AMOUNT or (said not in _NO_AMOUNT and sell_unit_of(said) is not None) or for_many(word)
+
+
+def whole_amount(said: str) -> bool:
+    """Is this word of a unit an amount of its own ("25 kg", "half kg", "hundred pieces", "dozen pieces", "25kg")? Then the price is for all of it, and choosing "kg" would make it wrong."""
+    words = said.split()
+    if not words:
+        return False
+    return _count(words[0]) or words[0][:1].isdigit() or (len(words) > 1 and sell_unit_of(words[0]) is not None and _is_amount(words[1]) and sell_unit_of(said) is None)
+
+
+def _unit_first(words: list[str]) -> tuple[str, list[str]] | None:
+    """After "per": (the unit said, the words after it). A unit we know; an amount as a whole ("half kg", "50 kg bag"); else the word itself ("roll"). None when a range or a second number stands there."""
+    if len(words) > 1 and _bare(words[0]) in _ONE:   # "per 1 kg" is per kg
+        words = words[1:]
+    if whole_amount(" ".join(words[:2])):
+        k = 1
+        while k < len(words) and (_is_amount(words[k]) or (_count(words[k]) and not _number(words[k]))):
+            k += 1
+        if k == 1 and len(words) > 1:   # "per 100 pages": the word it counts
+            k = 2
+        said, rest = " ".join(words[:k]), words[k:]
+    else:
+        k = next((k for k in (2, 1) if len(words) >= k and sell_unit_of(" ".join(words[:k]).strip(".,;:"))), 0)
+        said, rest = (str(sell_unit_of(" ".join(words[:k]).strip(".,;:"))), words[k:]) if k else (" ".join(words), []) if len(words) <= 2 else (words[0].strip(".,;:"), words[1:])
+    if any(_count(w) or _bare(w) in _RANGE for w in rest) or any(_bare(w) in _RANGE for w in said.split()) or any(_number(w) for w in said.split()[1:]):
+        return None
+    return said, rest
+
+
+def _clear(name: list[str]) -> bool:
+    """Is the amount after these words the one price of the item? Every number in the words must say what it is: a size or an amount ("2 inch", "25 kg"). A number with anything else beside it ("380 to", "380 plus", "2 hazar", "set of 6",
+    "Haircut 200 facial") may be a second price, a range or a count, so the part is left out. Neither a label nor a number, in digits or words, stands directly before the price."""
     if not name:
         return True
     last = _bare(name[-1])
-    if _number(name[-1]) or last in _NOT_A_PRICE:
+    if _count(name[-1]) or last in _NOT_A_PRICE or last in _REMARK or (last in _DASH and len(name) > 1 and _count(name[-2])):
         return False
-    if len(name) > 1 and _number(name[-2]) and (last in _DASH or last in ("for", "in")):   # "380 - 400", "2 for 500"
+    if for_many(name[-1]) and (len(name) < 2 or not _count(name[-2])):   # "కేజీలకి 100": for how many?
+        return False
+    if _bare(name[0]) in _REMARK and len(name) > 1 and _count(name[1]):
         return False
     for j, w in enumerate(name):
         if not _number(w):
             continue
-        beside = [_bare(x) for x in (name[j - 1 : j] + name[j + 1 : j + 2])]
         after = _bare(name[j + 1]) if j + 1 < len(name) else ""
-        if w.startswith("₹") or (j + 1 < len(name) and _number(name[j + 1])) or any(x in _RUPEE for x in beside) or after in _RANGE or (after in _DASH and j + 2 < len(name) and _number(name[j + 2])):
+        before = _bare(name[j - 1]) if j else ""
+        if w.startswith("₹") or before in _RUPEE or before in _NOT_A_PRICE or before in _REMARK or not (after in _SIZE or _is_amount(name[j + 1])):
             return False
     return True
 
 
+def _amount_in(name: list[str]) -> tuple[str, list[str]] | None:
+    """The amount the name holds ("Rice 25 kg", "బియ్యం 25 కేజీలకి", "Rice 25kg", "Cement 50 kg bag") and the other words: with no "per" beside it, the price is for that amount. None = it holds none."""
+    for j, w in enumerate(name):
+        glued = re.match(r"^\d[\d.,]*([^\W\d_]+)$", _bare(w))
+        if glued and not _number(w) and _is_amount(glued.group(1)):
+            return w, name[:j] + name[j + 1 :]
+        if (_count(w) or sell_unit_of(_bare(w)) == "dozen") and j + 1 < len(name) and _is_amount(name[j + 1]):
+            k = j + 2
+            while k < len(name) and _is_amount(name[k]):
+                k += 1
+            return " ".join(name[j:k]), name[:j] + name[k:]
+    return None
+
+
+def _named(name: list[str]) -> str | None:
+    said = " ".join(name).strip(" :-–—=,.;")
+    return said if len(said) >= 2 else None
+
+
 def _split_per_unit(part: str) -> tuple[str, str, str] | None:
-    """"Cement 380 per bag", "Cement per bag 380", "380/bag", "సిమెంట్ బస్తాకి 380" -> (name, price, unit). None when it is not clear which number is the price of one unit: the owner is asked, nothing is guessed."""
+    """"Cement 380 per bag", "Cement per bag 380", "380/bag", "సిమెంట్ బస్తాకి 380" -> (name, price, unit). None when it is not clear which number is the price of one unit: the owner is told, nothing is guessed."""
     words = _SLASH.sub(lambda m: f"{m.group(1) or ''} per {m.group(2)}" if sell_unit_of(m.group(2)) else m.group(0), part.strip().rstrip(".")).split()
     at = [i for i, w in enumerate(words) if _is_per(w)]
     if len(at) != 1:
         return None
     i = at[0]
     one = for_one_unit(words[i])
-    after = words[i + 1 :]
+    first, after = words[:i], words[i + 1 :]
+    if one is not None and first and _bare(first[-1]) in _ONE:   # "ఒక్క కేజీకి 90" is per kg
+        first = first[:-1]
+    elif one is not None and first and _count(first[-1]):   # "అర కేజీకి 30": the price of half a kilo
+        behind = _tail_price(after)
+        if behind is None or behind[0] or not _clear(first[:-1]):
+            return None
+        name = _named(first[:-1])
+        return (name, behind[1], f"{first[-1]} {words[i]}") if name else None
     if one is None and not after:
         return None
-    before, behind = _tail_price(words[:i]), _tail_price(after)
+    before, behind = _tail_price(first), _tail_price(after)
+    if (before is not None and behind is not None) or (behind is not None and behind[0] and _count(behind[0][-1])):   # "grade 43 per bag 380", "380 per bag or 400"; "per 100 380": two numbers side by side
+        return None
     if before is not None:
-        unit, rest = (one, after) if one else _unit_first(after)
-        if behind is not None or not _only_price(before[0]) or any(_number(w) for w in rest):   # "grade 43 per bag 380", "380 per bag or 400"
-            return None
-        name, price = before[0] + rest, before[1]
+        got = (one, after) if one else _unit_first(after)
+        left, price = before
     elif behind is not None and (one or behind[0]):
-        unit, rest = (one, behind[0]) if one else _unit_first(behind[0])
-        if not _only_price(behind[0]) or any(_number(w) for w in [*rest, *words[max(0, i - 1) : i]]):   # "per bag 380 to 400"
-            return None
-        name, price = words[:i] + rest, behind[1]
+        got = (one, behind[0]) if one else _unit_first(behind[0])
+        left, price = first, behind[1]
     else:
         return None
-    said = " ".join(name).strip(" :-–—=,.;")
-    return (said, price, str(unit)) if len(said) >= 2 else None
-
-
-def _split_said(part: str) -> tuple[str, str] | None:
-    """"Haircut 300", "Facial: Rs 800/-", "Shave 80 rupees" -> (name, price), under the same rule: one clear price, or None."""
-    got = _tail_price(re.sub(r"(?<=[^\W\d_])\s?[:=]\s?(?=[\d₹])", " ", part).split())
-    if got is None or not _only_price(got[0]):
+    if got is None or not _clear(left) or any(_count(w) or _bare(w) in _NOT_A_PRICE or _bare(w) in _REMARK for w in got[1]):
         return None
-    name = " ".join(got[0]).strip(" :-–—=,.;")
-    return (name, got[1]) if len(name) >= 2 else None
+    name = _named(left + got[1])
+    return (name, price, str(got[0])) if name else None
+
+
+def _split_said(part: str, units: bool) -> tuple[str, str, str] | None:
+    """"Haircut 300", "Facial: Rs 800/-", "Shave 80 rupees" -> (name, price, ""), under the same rule: one clear price, or None. In a price list "Rice 25 kg 1250" is the price of 25 kg."""
+    got = _tail_price(re.sub(r"(?<=[^\W\d_])\s?[:=]\s?(?=[\d₹])", " ", part).split())
+    if got is None or not _clear(got[0]):
+        return None
+    words, amount = got[0], ""
+    if units:
+        held = _amount_in(words)
+        if held is not None:
+            amount, words = held
+            if _amount_in(words) is not None:   # "1 kg or 2 kg 500"
+                return None
+    name = _named(words)
+    return (name, got[1], amount) if name else None
 
 
 def read_said(text: str, units: bool) -> tuple[list[list[str]], list[str]]:
     """The owner's own words: (a table with a heading, or [] when most of it is not an item and a price; the parts with a number that were not read, word for word, so that the owner is told). One item a line, or several on a line with
     commas between them. `units` (a price list): "380 per bag" carries its unit, in a third column. A price is never guessed: a range, a choice or a smallest order is no item."""
-    parts: list[str] = []
+    rows: list[list[str]] = []
     unread: list[str] = []
 
     def one(part: str) -> list[str] | None:
-        if units:
-            got = _split_per_unit(part)
-            if got is not None:
-                return list(got)
-            if any(_is_per(w) for w in part.split()):
-                return None
-        plain = _split_said(part)
-        return [*plain, ""] if plain is not None else None
+        got = _split_per_unit(part) if units else None
+        if got is None and not (units and any(_is_per(w) for w in part.split())):
+            got = _split_said(part, units)
+        return list(got) if got is not None else None
 
-    for ln in (raw.strip()[:200] for raw in text.splitlines()):
-        pieces = [p.strip() for p in re.split(r"[;|।]|,(?!\d)", ln) if p.strip()]
-        smallest = [p for p in pieces if _MINIMUM.match(p)]
-        unread += smallest
+    for ln in [x for x in (raw.strip()[:200] for raw in text.splitlines()) if x][:200]:
         items: list[str] = []
-        for p in pieces:
-            if p in smallest:
+        waiting = ""   # words without a number belong to the item beside them ("Cement, OPC 380", "Cement 380 per bag, good quality")
+        for p in (x.strip() for x in re.split(r"[;|।]|,(?!\d)", ln)):
+            if not p:
                 continue
-            if items and (_number(p.split()[0]) or p.split()[0].casefold() in _RUPEE) and one(p) is None:   # "Haircut, 200 rupees" is one item; "Cement 380, 400 per bag" is not clear, so neither number is taken
+            head = p.split()[0]
+            if _MINIMUM.match(p):
+                unread.append(p)
+            elif not any(_count(w) or any(c.isdigit() for c in w) for w in p.split()):
+                waiting = f"{waiting}, {p}" if waiting else p
+            elif items and not waiting and (_number(head) or _bare(head) in _RUPEE or _bare(head) in _RANGE) and one(p) is None:   # "Haircut, 200 rupees" is one item; "Cement 380, 400 per bag" is not clear, so neither number is taken
                 items[-1] += f", {p}"
+            elif waiting and (not items or _number(head) or _bare(head) in _RUPEE):
+                items.append(f"{waiting}, {p}")
+                waiting = ""
             else:
+                if waiting:
+                    items[-1] += f", {waiting}"
+                    waiting = ""
                 items.append(p)
-        with_price = sum(one(p) is not None or (units and any(_is_per(w) for w in p.split())) for p in items)
-        parts += items if with_price > 1 else [", ".join(items) if smallest else ln] if items else []
-    rows: list[list[str]] = []
-    for part in parts[:200]:
-        row = one(part)
-        if row is not None:
-            rows.append(row)
-        elif any(c.isdigit() for c in part):
-            unread.append(part)
+        if waiting:
+            if items:
+                items[-1] += f", {waiting}"
+        read = [(p, one(p)) for p in items]
+        priced = any(r is not None and r[2] for _, r in read)
+        for k, (p, row) in enumerate(read):
+            if row is None or (priced and k > 0 and not row[2]):   # after an item with its unit, a number without one is a remark ("freight 20"), or is told as left out
+                unread.append(p)
+            else:
+                rows.append(row)
     if not rows:
         return [], unread
     return ([["Item", "Price", "Unit"], *rows] if any(r[2] for r in rows) else [["Item", "Price"], *[r[:2] for r in rows]]), unread
@@ -281,11 +376,13 @@ def drafts_from_table(style: str, table: list[list[str]]) -> Reading:
                 moq = max(1, min(int(r[moq_at].strip()), 10_000_000))
             draft["moq"] = moq
             said = "".join(c for c in " ".join((r[unit_at] or "").split()) if c.isprintable()) if unit_at is not None and unit_at < len(r) else ""
-            unit = sell_unit_of(said)
+            unit = sell_unit_of(said) or (sell_unit_of(said.split(maxsplit=1)[1]) if len(said.split()) > 1 and _bare(said.split()[0]) in _ONE else None)
             if unit:
                 draft["unit"] = unit
             elif said:   # the sheet DID say a unit, one we do not know: the owner reads the word and chooses
                 draft["unit_said"] = said[:MAX_UNIT_WORD]
+                if whole_amount(said):
+                    draft["whole_amount"] = True
                 if said.casefold() not in said_before:   # `said`: a web that does not know unit_said yet still tells the owner to look at the unit; a newer one shows the word instead of this note
                     said_before.add(said.casefold())
                     out.notes.append({"code": "unit_missing", "row": n, "said": True})

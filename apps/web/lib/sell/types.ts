@@ -55,7 +55,7 @@ export type ServiceEntry = { style: "services"; id: string; name: string; minute
 export type CourseEntry = { style: "courses"; id: string; name: string; batch: string; startsOn: string | null; feePaise: number | null; seats: { state: SeatState; count: number | null }; total: number | null; /** One line about the batch (More choices), at most 200 characters. */ description?: string | null };
 export type PropertyEntry = { style: "properties"; id: string; name: string; location: string; size: number; sizeUnit: SizeUnit; note: string | null; pricePaise: number | null; status: PropertyStatus };
 export type PriceRate = { fromQty: number; ratePaise: number };
-export type PriceEntry = { style: "pricelist"; id: string; name: string; moq: number; unit: RowUnit; /** a draft that came without a unit we know: the word that was there, "" = none; it stays when the owner has chosen, so the choice can be corrected */ unitSaid?: string; rates: PriceRate[]; goodUntil: string | null };
+export type PriceEntry = { style: "pricelist"; id: string; name: string; moq: number; unit: RowUnit; /** a draft only: the API says that this word is an amount of its own ("25 kg", "half kg"), so the price is for all of it */ whole?: boolean; /** a draft that came without a unit we know: the word that was there, "" = none; it stays when the owner has chosen, so the choice can be corrected */ unitSaid?: string; rates: PriceRate[]; goodUntil: string | null };
 
 export type SellEntry = ProductEntry | ServiceEntry | CourseEntry | PropertyEntry | PriceEntry;
 export type EntryOf<S extends SellStyle> = Extract<SellEntry, { style: S }>;

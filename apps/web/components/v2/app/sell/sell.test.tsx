@@ -629,13 +629,13 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     await waitFor(() => expect(within(dialog).getByRole("heading", { name: "I understood" })).toHaveFocus());
     expect(scroll.scrollTop).toBe(0);
   });
-  it("a price for a whole amount (25 kg) is not asked and gets no simple unit choice: the owner writes the price of one", async () => {
+  it("a price for a whole amount (half a kilo) is not asked and gets no simple unit choice: the owner writes the price of one", async () => {
     const draft = (name: string, over: object) => ({ name, moq: 1, rates: [{ from_qty: 1, rate_paise: 125_000 }], good_until: null, ...over });
-    const data = parseSellReading({ style: "pricelist", drafts: [draft("Rice", { unit_said: "25 kg" }), draft("Cement", { unit: "bag" })], unclear: false, notes: [], left: ["Sand 2000 to 2200 per tonne"] }, "pricelist");
+    const data = parseSellReading({ style: "pricelist", drafts: [draft("Rice", { unit_said: "half kg", whole_amount: true }), draft("Cement", { unit: "bag" })], unclear: false, notes: [], left: ["Sand 2000 to 2200 per tonne"] }, "pricelist");
     const a = actions({ read: vi.fn(async () => ({ ok: true as const, data })) });
     section("pricelist", { actions: a, live: true });
-    const dialog = await say("Rice 1250 per 25 kg\nCement 1250 per bag\nSand 2000 to 2200 per tonne");
-    expect(await within(dialog).findByText(/This price is for “25 kg”, all of it/)).toBeInTheDocument();
+    const dialog = await say("Rice 1250 per half kg\nCement 1250 per bag\nSand 2000 to 2200 per tonne");
+    expect(await within(dialog).findByText(/This price is for “half kg”, all of it/)).toBeInTheDocument();
     expect(dialog.querySelector('[data-part="left-out"]')).toHaveTextContent("I left out: Sand 2000 to 2200 per tonne");
     expect(within(dialog).queryByRole("combobox")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Yes" })); // the cement's own price
@@ -643,7 +643,7 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     await waitFor(() => expect(a.save).toHaveBeenCalledTimes(1));
     expect(vi.mocked(a.save).mock.calls[0][2]).toMatchObject({ name: "Cement", unit: "bag" });
     fireEvent.click(await within(dialog).findByRole("button", { name: "Change" }));
-    expect(within(dialog).getByText(/This price is for “25 kg”, all of it/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/This price is for “half kg”, all of it/)).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Rate in rupees")).toHaveValue("");
     expect((within(dialog).getByLabelText("Counted in") as HTMLSelectElement).value).toBe("");
   });
