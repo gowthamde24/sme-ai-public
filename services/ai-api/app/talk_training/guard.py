@@ -93,7 +93,7 @@ class GuardedTts:
         self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
         self._price_turns = 0
-        self._price_now = False     # ... this very turn ("at how many hours" asks for no price)
+        self._price_now = False     # ... this very turn
         self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
         self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
         self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
@@ -314,12 +314,13 @@ class GuardedTts:
         from app.telephony.clock_words import asks_a_time, without_how_late
         from app.telephony.fact_pack import asks_price
 
-        if asks_price(text):
+        no_time = without_how_late(text)   # ("at how many hours" asks for no price)
+        if asks_price(no_time):
             self._price_turns = 2   # this answer and the next one: "ధర ఎంత?", then "మెరూన్ ది" (24 Dec 2026)
         else:
             self._price_turns = max(0, self._price_turns - 1)
         self._price_asked = self._price_turns > 0
-        self._price_now = asks_price(without_how_late(text))
+        self._price_now = asks_price(no_time)
         self._safe_line_said = False
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
         if self.hours_guard is not None:
@@ -409,16 +410,20 @@ class GuardedTts:
 
     def _unlisted_amount(self, text: str, language: str) -> bool:
         """Does the sentence hold a rupee amount that is not allowed, or one that cannot be read?"""
-        from app.telephony.clock_words import without_times
-        from app.telephony.fact_pack import all_amounts_paise
+        from app.telephony.clock_words import without_times, without_visit_times
+        from app.telephony.fact_pack import UNKNOWN, all_amounts_paise, half_beside_an_item
         from app.telephony.spoken_amounts import bare_paise
 
         assert self._allowed_paise is not None  # noqa: S101 - the caller checks
         # both readers get the text without its clock times. "This turn asked the price" (not the two-turn memory) keeps a doubtful one as an amount: "how much?" "ten and a half"; one turn later "come at half past ten" is a time
-        text = without_times(text, price_asked=self._price_now, time_asked=self._time_asked)
+        low = " ".join(text.split()).casefold()
+        named = any(len(n) >= 4 and n in low for n in self.item_names or ())
+        text = without_times(without_visit_times(text, item_named=named), price_asked=self._price_now or named, time_asked=self._time_asked)
         amounts = all_amounts_paise(text, price_context=self._price_asked)
         if self.item_names is not None:   # a bare "14,000" said as a price
             amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
+        if named and half_beside_an_item(text):
+            amounts.append(UNKNOWN)
         if all(a in self._allowed_paise for a in amounts):
             return False
         self.amounts_blocked += 1

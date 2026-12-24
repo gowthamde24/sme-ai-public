@@ -338,6 +338,26 @@ def without_how_late(text: str) -> str:
     return _HOW_LATE.sub(" ", nfc(text))
 
 
+# coming and staying ("పదిన్నరకి రండి", "शाम साढ़े चार के बाद आइए", "ರಾತ್ರಿ ಎಂಟೂವರೆವರೆಗೆ ಇರ್ತೀವಿ"): what the caller or we do. "వస్తుంది", "ಬರುತ್ತೆ", "आ जाएगी" is said of a price ("it comes to") and is not here
+_VISIT = re.compile(nfc(rf"{_B}(?:రండి|రావచ్చు|రావాలి|వచ్చేయండి|వచ్చెయ్యండి|(?:వరకు|వరకూ|దాకా)\s+(?:ఇక్కడే\s+)?(?:ఉంటాం|ఉంటాము|ఉన్నాం)|(?<!ले )(?<!लेके )(?:आइए|आइये|आइएगा|आइयेगा|आ जाइए|आ जाइये|आ जाना|आ सकत)|हम(?=.*\sतक\s+(?:यहाँ |यहां )?(?:रहेंगे|रहते हैं|हैं))|ಬನ್ನಿ|ಬರಬಹುದು|ಬರಬೇಕು"
+                        r"|(?<=ವರೆಗೆ )(?:ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ|ಇದೀವಿ)|(?<=ತನಕ )(?:ಇರ್ತೀವಿ|ಇರುತ್ತೇವೆ|ಇದೀವಿ))"))
+_HI_HALVES = rf"(?:(?:साढ़े|साढे)\s+(?:{_alt(_HI_H)})|डेढ़|डेढ|ढाई)"
+_HALF_HOUR = nfc(rf"{_B}(?:{_alt({w: 1 for w in _TE_HALVES if 'న్నర' in w})}|{_alt({w: 1 for w in _KN_PARTS if w.endswith('ೂವರೆ')})}|{_HI_HALVES})")
+_HOUR_ENDING = nfc(rf"(?:కి{_E}|కు{_E}|కల్లా|\s*(?:వరకు|వరకూ|దాకా|తర్వాత|తరువాత|లోపు|లోపల|ముందు|నుంచి|నుండి)|ಗೆ{_E}|ಕ್ಕೆ|\s*(?:ವರೆಗೆ|ವರೆಗೂ|ತನಕ|ಮೇಲೆ|ನಂತರ|ಆದ್ಮೇಲೆ|ಒಳಗೆ|ಮೊದಲು|ಯಿಂದ|ಇಂದ)|\s+(?:बजे|के बाद|के पहले|से पहले|तक|से{_E}))")
+_PART_ANY = nfc("|".join(_PART[x] for x in ("te", "hi", "kn")))
+_VISIT_TIME = re.compile(rf"(?:(?:{_PART_ANY})\s+)?{_HALF_HOUR}{_HOUR_ENDING}")
+_VISIT_PART = re.compile(rf"(?:{_PART_ANY})\s+{_HALF_HOUR}")
+
+
+def without_visit_times(text: str, *, item_named: bool = False) -> str:
+    """The text without the "half" hours somebody comes or stays: times whatever was asked before. The ending says so ("పదిన్నరకి", "साढ़े दस बजे", "ಹತ್ತೂವರೆಗೆ"), or a part of the day where no item is named. Beside any word of money nothing is taken out."""
+    plain = nfc(text)
+    if not _VISIT.search(plain) or _MONEY.search(plain) or _PRICED.search(plain):
+        return text
+    plain = _VISIT_TIME.sub(" ", plain)
+    return plain if item_named else _VISIT_PART.sub(" ", plain)
+
+
 def without_times(text: str, *, price_asked: bool = False, time_asked: bool = False) -> str:
     """The text for the MONEY check, its clock times taken out: "పదిన్నర" (half past ten) and "half past ten" read like half a lakh there, so a right answer about the hours was replaced by "I will ask the owner" (24 Dec 2026).
     An amount is never hidden from that check: the text stays as it is when it holds any word of money or price, or when the caller asked for a price and not for a time ("how much?" "పదిన్నర": ten and a half thousand). Otherwise a time goes

@@ -1145,8 +1145,11 @@ def _in_a_list_of_prices(tokens: list[_Token], i: int, first: bool) -> bool:
 # ---- a half that no hundred, thousand or lakh follows: "डेढ़ बजे" and "half of our sarees" are no money; beside a rupee word, or as a price asked for ("साढ़े चौदह", "పద్నాలుగున్నర"), it is not clear
 _HALF_STEM = re.compile("(న్నర|ವರೆ)")
 # a clock word, or opening and closing. A part of the day alone ("రాత్రి పదిన్నర") is not enough where something points to money: that answer to "how much?" may be ten and a half thousand (decision of 24 Dec 2026)
-_CLOCK = tuple(_fold(w) for w in ("am", "pm", "oclock", "o'clock", "open", "close", "తెర", "తెరు", "మూస్", "మూసే", "గంట", "ఓపెన్", "క్లోజ్", "बजे", "खुल", "खोल", "बंद", "घंट", "ಗಂಟೆ", "ತೆರ", "ಮುಚ್ಚ"))
+_CLOCK = tuple(_fold(w) for w in ("am", "pm", "oclock", "o'clock", "open", "close", "తెర", "తెరు", "మూస్", "మూసే", "గంట", "ఓపెన్", "క్లోజ్", "बजे", "खुल", "खोल", "बंद", "घंट", "ಗಂಟೆ", "ತೆರ", "ತೆಗೀ", "ಮುಚ್ಚ"))
 _HALF_PRICED = (*_PRICE_WORD, *(_fold(w) for w in ("charge", "ధర.", "కాస్ట్", "ఛార్జ్", "भाव ", "कॉस्ट", "चार्ज", "ದರ ", "ಕಾಸ್ಟ್", "ಚಾರ್ಜ್")))
+
+
+_PART_OF_DAY = tuple(_fold(w) for w in ("morning", "evening", "afternoon", "noon", "night", "tonight"))
 
 
 def half_is_unclear(text: str, *, price_context: bool = False) -> bool:
@@ -1163,7 +1166,8 @@ def half_is_unclear(text: str, *, price_context: bool = False) -> bool:
             continue
         if _rupee_side(tokens, end - 1, 1) or _rupee_side(tokens, i, -1):
             return True
-        if priced and value > 100 and not (clock and value < 1300):
+        half_said = tokens[end - 1].word == "half" and not any(t.word.startswith(_PART_OF_DAY) for t in tokens)   # "It is ten and a half": in English no clock says it that way
+        if (priced or half_said) and value > 100 and not (clock and value < 1300):
             after = tokens[end] if end < len(tokens) else None
             if after is None or not (_counted(after) or after.word in _COUNTED or after.word.startswith(_PER_UNIT)):
                 return True

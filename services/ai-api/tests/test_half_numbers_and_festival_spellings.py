@@ -10,6 +10,7 @@ import pytest
 
 from app.talk_training.guard import GuardedTts
 from app.telephony import clock_words, hours_guard
+from app.telephony.fact_pack import FactPack
 
 
 class Voice:
@@ -114,3 +115,65 @@ def test_new_year_is_the_first_of_january_in_every_spelling(name: str) -> None:
 @pytest.mark.parametrize("text", ["Where is the holistic oil?", "the president saree", "కంచి పట్టు చీర ఉందా?", "ఓనర్ ఉన్నారా?", "हमें लाल साड़ी चाहिए", "ಕೆಂಪು ಸೀರೆ ಇದೆಯಾ?", "Varalakshmi garu is here", "I want deep wine colour", "Shivarama Traders"])
 def test_other_words_are_no_festival(text: str) -> None:
     assert not hours_guard._FESTIVAL.search(clock_words.nfc(text))
+
+
+# ------------------------------------------------------------------------------------------------ coming and staying; an item's name (review of 3939fe66)
+NAMES = frozenset({"kanchi saree", "కంచి చీర", "कांची साड़ी", "ಕಂಚಿ ಸೀರೆ"})
+COME_Q = {"te": "రేపు రావచ్చా?", "hi": "क्या मैं कल आऊँ?", "kn": "ನಾಳೆ ಬರಬಹುದಾ?", "en": "can I come tomorrow?"}
+
+
+def spoken_with_items(callers: list[str], line: str, language: str) -> bool:
+    voice = Voice()
+    tts = GuardedTts(voice, [], allowed_paise=frozenset({1500000}))
+    tts.knows(FactPack((), frozenset({1500000}), 0, names=NAMES, own_numbers=frozenset()))
+    for caller in callers:
+        tts.note_caller(caller)
+    tts.stream(line, language)
+    return voice.said == [line]
+
+
+@pytest.mark.parametrize("question", ["ಎಷ್ಟು ಗಂಟೆಗೆ ಬರಲಿ?", "ನಾಳೆ ಎಷ್ಟು ಗಂಟೆಗೆ ಬರಬೇಕು?"])
+@pytest.mark.parametrize("line", ["ಹನ್ನೊಂದೂವರೆಗೆ ಬನ್ನಿ.", "ನಾಳೆ ಹನ್ನೊಂದೂವರೆಗೆ ಬನ್ನಿ ರೀ.", "ನಾಲ್ಕೂವರೆಗೆ ಬನ್ನಿ.", "ಹನ್ನೊಂದೂವರೆ."])
+def test_at_how_many_hours_is_no_price_question(question: str, line: str) -> None:
+    assert spoken([question], line, "kn") and spoken_with_items([question], line, "kn")
+
+
+COMING = [
+    ("te", "రేపు ఉదయం పదిన్నరకి రండి."), ("te", "పదకొండున్నరకి రండి."), ("te", "నాలుగున్నర తర్వాత రండి."), ("te", "రాత్రి ఎనిమిదిన్నర వరకు ఉంటాం."), ("te", "పదిన్నరకి రావచ్చు అండీ."),
+    ("hi", "शाम साढ़े चार के बाद आइए।"), ("hi", "सुबह साढ़े ग्यारह आइए।"), ("hi", "डेढ़ बजे आ जाइए।"), ("hi", "हम रात साढ़े आठ तक रहेंगे।"),
+    ("kn", "ಹನ್ನೊಂದೂವರೆಗೆ ಬನ್ನಿ."), ("kn", "ಸಂಜೆ ನಾಲ್ಕೂವರೆ ಮೇಲೆ ಬನ್ನಿ."), ("kn", "ರಾತ್ರಿ ಎಂಟೂವರೆವರೆಗೆ ಇರ್ತೀವಿ."), ("kn", "ಹತ್ತೂವರೆ ನಂತರ ಬರಬಹುದು."),
+    ("en", "Come after half past four in the evening."), ("en", "We are here until half past eight."),
+]
+
+
+@pytest.mark.parametrize(("language", "line"), COMING)
+def test_a_time_to_come_or_to_stay_is_a_time_whatever_was_asked(language: str, line: str) -> None:
+    price, small, come, hours = PRICE_Q[language], SMALL[language], COME_Q[language], HOURS_Q[language]
+    for callers in ([price], [price, small], [price, come], [come], [hours], [f"{price} {hours}"]):
+        assert spoken(callers, line, language) and spoken_with_items(callers, line, language), callers
+
+
+@pytest.mark.parametrize(("language", "line"), [("te", "కంచి చీర కోసం పదిన్నరకి రండి."), ("hi", "कांची साड़ी के लिए साढ़े दस बजे आइए।"), ("kn", "ಕಂಚಿ ಸೀರೆಗೆ ಹತ್ತೂವರೆಗೆ ಬನ್ನಿ."), ("en", "Come at half past ten for the kanchi saree.")])
+def test_an_item_and_a_time_to_come_the_ending_decides(language: str, line: str) -> None:
+    for callers in ([PRICE_Q[language]], [COME_Q[language]], ["hello"]):
+        assert spoken_with_items(callers, line, language), callers
+
+
+@pytest.mark.parametrize(("language", "line"), [
+    ("te", "కంచి చీర పదిన్నర అండీ."), ("te", "కంచి చీర రాత్రి పదిన్నర అండీ."), ("te", "కంచి చీర ఉదయం పదిన్నర, రండి."), ("hi", "कांची साड़ी साढ़े दस की है।"), ("hi", "कांची साड़ी शाम को साढ़े सात, आइए।"), ("kn", "ಕಂಚಿ ಸೀರೆ ಹತ್ತೂವರೆ ರೀ."), ("kn", "ಕಂಚಿ ಸೀರೆ ರಾತ್ರಿ ಹತ್ತೂವರೆ ರೀ."),
+    ("en", "The kanchi saree is ten and a half."), ("en", "The kanchi saree is ten and a half in the evening."), ("en", "It is ten and a half."),
+])
+def test_an_item_beside_a_half_number_is_unclear_whether_or_not_a_price_was_asked(language: str, line: str) -> None:
+    for callers in (["hello"], [COME_Q[language]], [PRICE_Q[language], SMALL[language], COME_Q[language]], [PRICE_Q[language]]):
+        assert not spoken_with_items(callers, line, language), callers
+
+
+@pytest.mark.parametrize(("language", "line"), [("te", "పదిన్నరకి ఇస్తాం."), ("te", "పదిన్నరకి వస్తుంది."), ("te", "పద్నాలుగున్నరకి రండి."), ("te", "పదిన్నర నుంచి పన్నెండున్నర వరకు ఉంటాయి."), ("hi", "साढ़े आठ में आ जाएगी।"), ("hi", "साढ़े दस में ले आइए।"), ("kn", "ಹತ್ತೂವರೆಗೆ ಬರುತ್ತೆ."), ("kn", "ಹತ್ತೂವರೆಗೆ ಕೊಡ್ತೀವಿ."), ("en", "It comes at ten and a half.")])
+def test_what_comes_for_a_price_is_no_visit(language: str, line: str) -> None:
+    for callers in ([PRICE_Q[language]], [PRICE_Q[language], SMALL[language]]):
+        assert not spoken_with_items(callers, line, language), callers
+
+
+@pytest.mark.parametrize(("language", "line"), [("te", "కంచి చీర ఐదున్నర మీటర్లు ఉంటుంది."), ("en", "The kanchi saree is five and a half metres."), ("en", "It takes two and a half days."), ("hi", "कांची साड़ी साढ़े पांच मीटर की है।"), ("kn", "ಕಂಚಿ ಸೀರೆ ಐದೂವರೆ ಮೀಟರ್ ಇರುತ್ತೆ.")])
+def test_a_length_or_days_beside_an_item_is_no_amount(language: str, line: str) -> None:
+    assert spoken_with_items(["hello"], line, language)

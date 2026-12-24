@@ -783,6 +783,11 @@ def _with_scales_written_out(text: str, *, price_context: bool = False) -> tuple
 LONGEST_READ = 2000
 
 
+def half_beside_an_item(text: str) -> bool:
+    """"కంచి చీర పదిన్నర": the item's name points to money, so half a number that nothing counts or times is an amount nobody can be sure of, whether or not a price was asked."""
+    return spoken_amounts.half_is_unclear(_HALF_LENGTH.sub(" ", spoken_amounts.read(text, price_context=True)[1]), price_context=True)
+
+
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
     """Digits and words together: what the guard checks against the price list. An amount the readers cannot be sure of is UNKNOWN (never a listed amount, so it is blocked)."""
     if len(text) > LONGEST_READ:   # a spoken line is about 150 characters: only an owner's notes, or a broken line, is longer. It is read in parts, cut at the end of a sentence
