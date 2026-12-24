@@ -34,7 +34,7 @@ class LinesBlocked(RepositoryError):
 
     def __init__(self, reason: str | None = None) -> None:
         super().__init__(reason or self.reason)
-        if reason:
+        if reason and type(self) is LinesBlocked:   # the classes below keep their own word: RpcClient hands them the SQL code ("SM955"), which is no word for the screen
             self.reason = reason
 
 

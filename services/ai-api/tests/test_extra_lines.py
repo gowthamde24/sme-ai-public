@@ -287,6 +287,21 @@ def test_every_other_refusal_is_a_closed_word_with_a_sentence(repo: Repo, reason
     assert r.status_code == 409 and r.json()["error"]["reason"] == reason and r.json()["error"]["message"]
 
 
+@pytest.mark.parametrize(("code", "word", "status"), [("SM954", "paused", 409), ("SM955", "at_limit", 409), ("SM956", "no_number", 409), ("SM957", "not_enough_credits", 409), ("SM958", "not_found", 404), ("SM959", "server_full", 409)])
+def test_a_refusal_of_the_real_database_client_keeps_its_word(code: str, word: str, status: int) -> None:
+    """Through the real client, not the fake repository: the SQL code must never be the reason (found by the integration run of 24 Dec 2026)."""
+    import httpx
+
+    from app.extra_lines.routes import WORDS, _blocked
+    from app.extra_lines.service import PostgrestLinesRepository
+
+    http = httpx.Client(base_url="https://db.test", transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"code": code, "message": "x"})))
+    with pytest.raises(LinesBlocked) as refused:
+        PostgrestLinesRepository("https://db.test", "anon", client=http).buy("tok", TENANT, KEY)
+    answer = _blocked(refused.value)
+    assert refused.value.reason == word and answer.status_code == status and answer.message == WORDS[word]
+
+
 def roomy(repo: Repo, most: int, warn_at: int = 4) -> tuple[Any, list[tuple[str, str]]]:
     mails: list[tuple[str, str]] = []
     client, _ = make_client(extra_lines=ExtraLinesService(repo, FakeChannels(), room=LineRoom(most, warn_at), mail=lambda s, d: mails.append((s, d))))
