@@ -160,11 +160,13 @@ class PhoneLine:
         self._closed = False
         self.backchannel = backchannel_mod.Planner(enabled=False)   # the assistant's small listening sounds (app/telephony/backchannel.py); switched on by the call's preparation once its clips exist
         self.backchannel_clips = backchannel_mod.Clips()
+        self.backchannel_hold: Callable[[], bool] | None = None   # (24 Dec 2026) True: the caller seems to speak another language than the call's, so no listening sound in the call's language (silence is better)
         self.listening_sounds: Callable[[str], None] | None = None   # makes the clips for a language (the call's preparation sets it; the session asks again when the call changes its language)
         self._bc_buf = bytearray()
         self._bc_until = 0.0           # our own listening sound is playing until then: the caller talking over it is not a barge-in
         self._bc_task: asyncio.Future[None] | None = None
         self.backchannels_said = 0
+        self.backchannels_held = 0   # listening sounds left out because the caller seemed to speak another language (backchannel_hold)
         self._bed_until = 0.0              # when the provider will have played the bed pieces sent into a pause
         self._bed_task: asyncio.Future[None] | None = None
         self.bed_chunks_out = 0
@@ -328,6 +330,10 @@ class PhoneLine:
                     self._bc_task = asyncio.ensure_future(self._say_backchannel())
 
     async def _say_backchannel(self) -> None:
+        hold = self.backchannel_hold
+        if hold is not None and hold():
+            self.backchannels_held += 1
+            return
         clip = self.backchannel_clips.next()
         if clip is None or self.start is None or self._down is None or self._closed or self.taken_over or self._clock() < self._play_until:
             return
