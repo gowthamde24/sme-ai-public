@@ -1814,6 +1814,18 @@
           ],
           "default": null,
           "title": "Price Paise"
+        },
+        "assistant_may_tell": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assistant May Tell"
         }
       },
       "required": [
@@ -1905,6 +1917,11 @@
         },
         "active": {
           "title": "Active",
+          "type": "boolean"
+        },
+        "assistant_may_tell": {
+          "default": true,
+          "title": "Assistant May Tell",
           "type": "boolean"
         },
         "price_paise": {
@@ -2043,6 +2060,11 @@
         },
         "active": {
           "title": "Active",
+          "type": "boolean"
+        },
+        "assistant_may_tell": {
+          "default": true,
+          "title": "Assistant May Tell",
           "type": "boolean"
         },
         "price_paise": {

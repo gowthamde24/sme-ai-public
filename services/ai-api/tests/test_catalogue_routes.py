@@ -280,6 +280,22 @@ def test_the_price_field_present_means_change_it_and_absent_means_leave_it(w: Wo
     assert w.db.last("catalogue_item_save")["p_change_price"] is False, "left out: untouched"
 
 
+def test_the_switch_for_the_assistant_is_sent_only_when_it_was_given(w: World) -> None:
+    """A database without the switch still saves an item from a web that does not know it (24 Dec 2026)."""
+    first = w.call("PUT", f"/items/{NEW}", "a_admin", ITEM)
+    assert "p_assistant_may_tell" not in w.db.last("catalogue_item_save") and first.json()["item"]["assistant_may_tell"] is True
+    off = w.call("PUT", f"/items/{NEW}", "a_owner", {**ITEM, "assistant_may_tell": False})
+    assert w.db.last("catalogue_item_save")["p_assistant_may_tell"] is False and off.json()["item"]["assistant_may_tell"] is False
+    w.call("PUT", f"/items/{NEW}", "a_owner", {**ITEM, "assistant_may_tell": None})
+    assert "p_assistant_may_tell" not in w.db.last("catalogue_item_save")
+    listed = next(i for i in w.call("GET", "/items?include_inactive=true", "a_owner").json()["items"] if i["id"] == NEW)
+    assert listed["assistant_may_tell"] is False
+    del w.db.items[NEW]["assistant_may_tell"]
+    assert w.call("GET", f"/items/{NEW}", "a_owner").json()["assistant_may_tell"] is True, "an older database: as before"
+    assert w.call("PUT", f"/items/{NEW}", "a_viewer", {**ITEM, "assistant_may_tell": False}).status_code == 403
+    assert w.call("PUT", f"/items/{NEW}", "a_owner", {**ITEM, "assistant_may_tell": "no"}).status_code == 422
+
+
 def test_an_admin_sending_a_price_is_refused_by_the_database_and_a_missing_second_factor_is_mfa_required(
     w: World,
 ) -> None:

@@ -24,9 +24,9 @@ select is(pg_temp.save('p1', null), 'ok', 'A4 ... and go again');
 select isnt(pg_temp.save('p2', 'cheap'), 'ok', 'A5 a word outside the list is still refused');
 select isnt(pg_temp.save('p2', '5k_10k', 'in_stock', 'a_owner', null), 'ok', 'A6 the fabric is still needed');
 select is(pg_temp.save('p2', null, 'in_stock', 'a_sales'), '42501', 'A7 Sales still cannot save');
-select ok((select prosecdef and 'search_path=""' = any (proconfig) from pg_proc where oid = 'public.catalogue_item_save(uuid, uuid, text, text, text[], text, text, text[], text, text, boolean, bigint, boolean)'::regprocedure), 'A8 the function runs as before: definer, empty search_path');
-select ok(not has_function_privilege('anon', 'public.catalogue_item_save(uuid, uuid, text, text, text[], text, text, text[], text, text, boolean, bigint, boolean)', 'execute')
-          and has_function_privilege('authenticated', 'public.catalogue_item_save(uuid, uuid, text, text, text[], text, text, text[], text, text, boolean, bigint, boolean)', 'execute')
+select ok((select prosecdef and 'search_path=""' = any (proconfig) from pg_proc where oid = 'public.catalogue_item_save(uuid, uuid, text, text, text[], text, text, text[], text, text, boolean, bigint, boolean, boolean)'::regprocedure), 'A8 the function runs as before: definer, empty search_path');
+select ok(not has_function_privilege('anon', 'public.catalogue_item_save(uuid, uuid, text, text, text[], text, text, text[], text, text, boolean, bigint, boolean, boolean)', 'execute')
+          and has_function_privilege('authenticated', 'public.catalogue_item_save(uuid, uuid, text, text, text[], text, text, text[], text, text, boolean, bigint, boolean, boolean)', 'execute')
           and not has_function_privilege('anon', 'public.catalogue_quantity_set(uuid, uuid, integer)', 'execute')
           and has_function_privilege('authenticated', 'public.catalogue_quantity_set(uuid, uuid, integer)', 'execute'), 'A9 the rights are as they were');
 

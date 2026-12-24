@@ -91,6 +91,7 @@ def _base(row: dict[str, Any]) -> dict[str, Any]:
             "quantity": row.get("quantity"),
             "stock_count": row.get("quantity"),
             "active": row["active"],
+            "assistant_may_tell": row.get("assistant_may_tell") is not False,   # (a database without the switch: true)
             "photo_count": len(row.get("photos") or []),
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
