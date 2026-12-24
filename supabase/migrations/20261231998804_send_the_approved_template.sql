@@ -14,7 +14,7 @@
 --                                                  The purpose fallback stays for automatic messages that never had a template of their own (a visit's reminder, a trip update), and leaves marketing
 --                                                  templates out unless the customer has agreed to marketing at that moment.
 --                                                  WORDS A PERSON WROTE OR APPROVED (a typed message, a payment link, a visit offer; what a job or the assistant sends; the WhatsApp step of an approved list) are never
---                                                  swapped for another template's: only a template that CARRIES them (one variable, which takes the message's own text) may be used, else the message fails.
+--                                                  swapped for another template's: after the 24 hours the message fails. Not even a template with one variable is used: the ready-made ones read "Hello {{1}}, a payment is pending ...", where {{1}} is a NAME.
 --                                                  Marketing consent is asked at the moment of sending on EVERY path (campaigns and rules too): without it neither the template nor its words go.
 --                                                  A rule's named template and a campaign's are found as before.
 --   * messages waiting now, made the old way       (the person's own, not a reply): the template whose words they are is written on them; where there is none, the empty id: they fail, they never fall back.
@@ -119,7 +119,7 @@ end;$q$);
 $q$, $q$  v_purpose text;
   v_values  text[];                                                        -- 998804
   v_marketing_ok boolean := exists (select 1 from public.contacts c where c.tenant_id = m.tenant_id and c.id = m.contact_id and c.marketing_consent = 'granted');
-  -- 998804: words a person wrote or approved: another template's words never go in their place (a template with one variable carries them)
+  -- 998804: words a person wrote or approved: another template's words never go in their place
   v_own_words boolean := coalesce(m.source, 'system') in ('owner', 'assistant')
                          or exists (select 1 from public.outreach_attempts oa where oa.tenant_id = m.tenant_id and oa.message_id = m.id and oa.template is null);
 $q$);
@@ -143,9 +143,9 @@ $q$);
     null;
   elsif m.category = 'campaign_reminder' then$q$));
   v := pg_temp.swap_998804(v, $q$x.purpose = v_purpose and x.language = m.language and x.status = 'approved'$q$,
-                              $q$x.purpose = v_purpose and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok) and (not v_own_words or (x.body like '%{{1}}%' and x.body not like '%{{2}}%' and x.body not like '%{{3}}%'))$q$);
+                              $q$x.purpose = v_purpose and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok) and not v_own_words$q$);
   v := pg_temp.swap_998804(v, $q$x.purpose = 'lead' and x.language = m.language and x.status = 'approved'$q$,
-                              $q$x.purpose = 'lead' and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok) and (not v_own_words or (x.body like '%{{1}}%' and x.body not like '%{{2}}%' and x.body not like '%{{3}}%'))$q$);
+                              $q$x.purpose = 'lead' and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok) and not v_own_words$q$);
   v := pg_temp.swap_998804(v, $q$  if t.id is not null and t.body like '%{{3}}%' and app.wa_third_value(t, m) is null then$q$, $q$  if t.category = 'marketing' and not v_marketing_ok then
     t := null;   -- 998804: agreed to marketing when it was planned, not any more ("Stop promotions" in between): nothing goes, its words neither
     v_open := false;
