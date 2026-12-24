@@ -47,6 +47,7 @@ CUT = [
 ]
 STAYS = [   # (first: "available now" without the word stock is about people, days and times as well: never touched; review, 24 Dec 2026)
     ("en", "Yes, it is available now."), ("en", "Yes, Dr. Rao is available today."), ("en", "He is available today till six."), ("en", "She is available now, please hold."), ("en", "Priya is available today."),
+    ("en", "We have stock for weddings."), ("en", "There is plenty of stock for weddings."),
     ("en", "That time is available today at five."), ("en", "Yes, the Temple border Gadwal is available right now in green."), ("te", "ఆ చీర ఇప్పుడు అందుబాటులో ఉంది అండీ."), ("te", "క్లాస్ ఈరోజు ఉంది అండీ."), ("te", "ఈరోజు ఉంది అండీ, రేపు లేదు."),
     ("hi", "आज है जी।"), ("hi", "हरी साड़ी अभी उपलब्ध है।"), ("kn", "ಆ ಸೀರೆ ಈಗ ಲಭ್ಯವಿದೆ."), ("kn", "ಇವತ್ತು ಇದೆ ರೀ."),
     ("en", "Yes, we have it."), ("en", "Sorry, that one is out of stock."), ("en", "It is not in stock."), ("en", "The owner will check if it is in stock."), ("en", "I can't say whether it is in stock."),

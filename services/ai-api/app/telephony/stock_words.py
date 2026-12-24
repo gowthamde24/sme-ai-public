@@ -23,7 +23,7 @@ _IN_STOCK = r"(?:in (?:our |the )?stock|ready stock|in ready stock|stock (?:is )
 _MORE = rf"(?:\s+(?:{_NOW}|also|as well|too|with us|here|at (?:the|our) (?:shop|store)|in (?:the|our) (?:shop|store)|for you|ready|available))*"
 _ADV = rf"(?:\s+(?:{_NOW}|also|still|all|both|already|available|ready|very much))*"
 _LINK = r"(?:(?:and|so|also|plus|but|that|which|yes)\s+)*"
-_EN_CLAIM = _rx(rf"\b{_IN_STOCK}\b|\bstock (?:of|for)\b|\b(?:have|got) (?:it |them )?(?:plenty of |enough |good |the )?stock\b")
+_EN_CLAIM = _rx(rf"\b{_IN_STOCK}\b|\bstock of\b|\b(?:have|got) (?:it |them )?(?:plenty of |enough |good |the )?stock\b")
 _EN_ONLY = _rx(rf"^{_LINK}(?:(?:it|they|this|that|these|those|this one|that one|we)\b(?:'s|'re|’s|’re)?\s*)?(?:(?:is|are|was|have|has|got|do have|(?:should|must|will|would) be)\b\s*)?(?:(?:it|them|this|that)\s+)?{_ADV}\s*(?:(?:{_IN_STOCK}|(?:plenty of |enough |good |the )?stock)\b){_MORE}$")
 _EN_THING = _rx(rf"^(?P<link>(?:(?:and|so|also|plus|but|yes)\s+)*)(?P<thing>(?!(?:it|they|there|we|you|he|she|i|here|what|which)\b)\S(?:.{{0,70}}?\S)?)(?<!\bthat)(?<!\bwhich)\s+(?:is|are){_ADV}\s+{_IN_STOCK}{_MORE}(?P<rest>\s.*)?$")
 _EN_DOUBT = _rx(r"\b(?:if|whether|not|no(?!\.\s*\d)|never|cannot|without|check\w*|confirm\w*|ask\w*|once|when|unless|until|depend\w*|sure|may|might|maybe|know|tell|out of|what\w*|new stock|back in stock)\b|n['’]t\b")
@@ -71,7 +71,7 @@ def _look(clause: str) -> tuple[str, bool]:
         if m := _EN_THING.match(body):
             thing = re.sub(r"^(?:the|our|both|all|a|that|this|these|those)\b", lambda x: x[0].lower(), m["thing"], flags=re.IGNORECASE)   # ("The green one is in stock": "We have the green one")
             return clause.replace(body, f"{m['link']}we have {thing}{m['rest'] or ''}", 1), False
-        out = re.sub(r"\b(?:ready stock|stock) (?:of|for)\s+", "", body, flags=re.IGNORECASE)
+        out = re.sub(r"\b(?:ready stock|stock) of\s+", "", body, flags=re.IGNORECASE)
         out = re.sub(rf"\s*\b{_IN_STOCK}\b(?:\s+{_NOW}\b)?|(?<=\bavailable)\s+{_NOW}\b", "", out, flags=re.IGNORECASE)
         return clause.replace(body, " ".join(out.split()), 1), False
     if not _THERE.search(body) or _IN_DOUBT.search(body) or _WHO.search(body):

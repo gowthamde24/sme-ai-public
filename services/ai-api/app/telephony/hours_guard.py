@@ -924,6 +924,8 @@ class Guard:
             return False
         if self.ready_answer("en"):
             return True   # the code answers: what the model says is looked at as whole sentences
+        if _HARD_THEN.search(nfc(piece)) and _AFTER_T.search(nfc(piece)):
+            return True   # "after 7 pm it is not possible,": the reason may stand behind the comma
         clauses = _clauses(nfc(piece))
         last = clauses[-1] if clauses else ""
         ended = bool(_WHOLE_END.search(piece))

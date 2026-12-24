@@ -105,3 +105,13 @@ def test_a_question_about_a_visit_gets_the_hours_not_the_owner(language: str) ->
     assert any(w in said for w in ("ఎనిమిదిన్నర", "साढ़े आठ", "ಎಂಟೂವರೆ", "8:30")) and not any(w in said for w in WHO), said
     said = " ".join(call(language, VISIT[language], REPLIES["never say"][language]))
     assert said.strip()
+
+
+@pytest.mark.parametrize("size", [1, 4, 8, 400])
+@pytest.mark.parametrize(("language", "reply"), [
+    ("en", "Sorry, after 7 pm it is not possible, our tailor leaves at six."), ("en", "After 7 pm it is not possible, the tailor leaves at six."), ("en", "It may be difficult after 7 pm, our tailor leaves early."),
+    ("hi", "सात बजे के बाद मुश्किल है जी, टेलर छह बजे चले जाते हैं।"), ("te", "ఏడు గంటల తర్వాత కష్టం అండీ, టైలర్ ఆరు గంటలకు వెళ్ళిపోతారు."), ("kn", "ಏಳು ಗಂಟೆ ನಂತರ ಕಷ್ಟ ರೀ, ಟೈಲರ್ ಆರು ಗಂಟೆಗೆ ಹೋಗ್ತಾರೆ."),
+])
+def test_a_real_reason_stays_whole_on_a_call(language: str, reply: str, size: int) -> None:
+    """The first piece ended at the comma, and the reason behind it came too late (review, 24 Dec 2026)."""
+    assert " ".join(call(language, VISIT[language], reply, size=size)) == reply
