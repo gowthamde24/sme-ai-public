@@ -41,7 +41,9 @@ Owner గారితో call చేయిస్తాం అండీ.
 ಅವರು ನಿಮಗೆ call ಮಾಡುತ್ತಾರೆ.
 ಓನರ್ ಹತ್ರ ಹೇಳಿ ನಿಮಗೆ ಕಾಲ್ ಮಾಡಿಸ್ತೀನಿ.
 ಮಾಲೀಕರಿಗೆ ಕಾಲ್ ಮಾಡಿ ಅಂತ ಹೇಳ್ತೀನಿ.
-ನಿಮಗೆ ಓನರ್ ಕಾಲ್ ಬರುತ್ತೆ ರೀ.""".split("\n")
+ನಿಮಗೆ ಓನರ್ ಕಾಲ್ ಬರುತ್ತೆ ರೀ.
+I'll ask the owner to call you, okay?
+The owner will call you back. Which day suits you?""".split("\n")
 
 NONE = """Shall I ask the owner to call you back?
 Shall I ask them to call you?
@@ -64,7 +66,10 @@ Owner గారు ఇప్పుడు లేరు అండీ, మీ వ�
 ಓನರ್ ನಿಮಗೆ ಕಾಲ್ ಮಾಡಬೇಕಾ?
 ಓನರ್‌ಗೆ ಕಾಲ್ ಮಾಡೋಕೆ ಹೇಳಲಾ?
 ಓನರ್ ಈಗ ಇಲ್ಲ, ಏನು ಬೇಕಿತ್ತು?
-ನೀವು ನಾಳೆ ಕಾಲ್ ಮಾಡಿ.""".split("\n")
+ನೀವು ನಾಳೆ ಕಾಲ್ ಮಾಡಿ.
+क्या मालिक आपको कॉल करेंगे?
+Will you get a call?
+ಮಾಲೀಕರು ನಿಮಗೆ ಕಾಲ್ ಮಾಡ್ತಾರೆ?""".split("\n")
 
 
 @pytest.mark.parametrize("line", PROMISES)

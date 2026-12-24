@@ -8,6 +8,7 @@ person speaks of their OWN owner, or will ask somebody and tell us. An incoming 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from app.telephony import triggers
 from app.text_rules import hindi_spellings
@@ -56,21 +57,30 @@ _FRONT = rf"(?:{_POLITE}\s+)*(?:(?:నేను|నాకు|मुझे|क्
 _BACK = rf"(?:\s+(?:about\s+(?:the\s+)?\S+(?:\s+\S+){{0,2}}|now|directly|once|{_POLITE}))*"
 _WISH = re.compile(rf"{_FRONT}(?:{'|'.join(_WISHES)}){_BACK}")
 
-# their own owner, or no wish, or it is over already: never a hand-over on a goal call, whatever the lists in triggers.py say ("I'll talk to them and tell you" is looked at there, for every call)
+# about their OWN owner, not wanting ours, or a talk that is over: never a hand-over on a goal call, whatever the lists in triggers.py say. Each names the owner or manager: "I do not want to talk to a MACHINE" is an annoyed person who does want one
 _OWN = re.compile(
-    rf"\b(?:my|our)\s+{_EN}\b|\bi(?:'ll|\s+will|\s+have\s+to|\s+must|\s+shall|\s+am\s+going\s+to)\s+(?:\w+\s+){{0,2}}(?:talk|speak|ask|check)\b|^(?:did|do|have|has)\s+(?:you|they|he|she)\b|\b(?:don'?t|do\s+not|no\s+need)\b|"
-    rf"(?<!\S)(?:మా|నా|మన)\s+{_TE}|చెప్తా(?:ను|ం|ము)?(?![\u0C00-\u0C7F])|చెబుతా(?:ను|ం|ము)?(?![\u0C00-\u0C7F])|"
-    rf"(?<!\S)(?:मेरे|हमारे)\s+{_HI}|(?<!\S)अपने\s+{_HI}\s+से\s+(?!(?:मेरी\s+)?बात\s+कर(?:ा|वा))|बता(?:ऊ|\s+दूँग|\s+दूंग)|बात\s+(?:हो\s+(?:गई|चुकी)|हुई|कर\s+ली|कर(?:ूँग|ूंग|ेंग|ने\s+की)|नहीं)|"
-    rf"(?<!\S)(?:ನಮ್ಮ|ನನ್ನ)\s+{_KN}|(?:ಮಾತಾಡಿ|ಮಾತನಾಡಿ)(?![\u0C80-\u0CFF])|ಹೇಳ್ತೀನಿ|ಹೇಳ್ತೇನೆ|ಹೇಳುತ್ತೇನೆ|ತಿಳಿಸ್ತೀನಿ|ಮಾತಾಡಿದ|ಮಾತಾಡ್ತ|ಮಾತಾಡಬೇಕಾಗಿಲ್ಲ|ಮಾತಾಡೋದು\s+ಬೇಡ")
+    rf"\b(?:my|our)\s+{_EN}\b|\b(?:don'?t|do\s+not|no\s+need)\b(?:\s+(?:want|need|have))?(?:\s+to)?\s+(?:talk|speak)\s+(?:to|with)\s+{_THE}{_EN}\b|^\W*(?:did|have|has)\s+(?:you|they|he|she)\s+(?:talk|speak|spoken)\b|"
+    rf"(?<!\S)(?:మా|నా|మన)\s+{_TE}|(?<!\S)(?:मेरे|हमारे)\s+{_HI}|(?<!\S)अपने\s+{_HI}\s+से\s+(?!(?:मेरी\s+)?बात\s+कर(?:ा|वा))|"
+    rf"{_HI}\s+से\s+(?:\S+\s+)?बात\s+(?:हो\s+(?:गई|चुकी)|हुई|कर\s+ली|कर(?:ूँग|ूंग|ेंग|ने\s+की)|नहीं)|"
+    rf"(?<!\S)(?:ನಮ್ಮ|ನನ್ನ)\s+{_KN}|{_KN}\s*(?:ಜೊತೆ|ಹತ್ತಿರ|ಹತ್ರ|ಬಳಿ)\s*(?:ಮಾತಾಡಿದ|ಮಾತಾಡ್ತ|ಮಾತಾಡಬೇಕಾಗಿಲ್ಲ|ಮಾತಾಡೋದು\s+ಬೇಡ)")
+_CLAUSE = re.compile(r"[.,?!।;]+|(?<!\S)(?:but|కానీ|लेकिन|मगर|पर|ಆದರೆ|ಆದ್ರೆ)(?!\S)")
 
 
-def speaks_of_their_own(text: str) -> bool:
-    """Their own owner, a talk that is over, or no wish at all: not a request to be put through."""
-    return any(_OWN.search(t) for t in hindi_spellings(triggers._norm(text)))
+def _clauses(text: str) -> list[str]:
+    return [" ".join(clause.split()) for clause in _CLAUSE.split(hindi_spellings(triggers._norm(text))[-1]) if clause.strip()]
 
 
 def wishes(text: str) -> bool:
     """One clause of the turn is a clear wish to be put through to the owner or the manager."""
-    if speaks_of_their_own(text) or triggers.will_ask_and_tell(text):
-        return False
-    return any(_WISH.fullmatch(" ".join(clause.split())) for t in hindi_spellings(triggers._norm(text)) for clause in re.split(r"[.?!।;,]", t) if clause.strip())
+    return any(_WISH.fullmatch(clause) and not _OWN.search(clause) for clause in _clauses(text))
+
+
+def heard(text: str, asked: Callable[[str], bool]) -> bool:
+    """On a goal call: a clear wish, or what `asked` (the lists every call uses) hears once the clauses about their own owner are left out."""
+    if wishes(text):
+        return True
+    clauses = _clauses(text)
+    own = [clause for clause in clauses if _OWN.search(clause)]
+    if not own:
+        return asked(text)
+    return asked(", ".join(clause for clause in clauses if clause not in own)) or (asked(text) and not any(asked(clause) for clause in own))

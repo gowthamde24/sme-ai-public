@@ -94,9 +94,7 @@ class PhoneLlm:
         return line
 
     def _wants_person(self, text: str, asked: Callable[[str], bool]) -> bool:
-        if not self.goal_call:
-            return asked(text)
-        return owner_wish.wishes(text) or (asked(text) and not owner_wish.speaks_of_their_own(text))
+        return owner_wish.heard(text, asked) if self.goal_call else asked(text)
 
     def _once_more(self, line: str) -> str:
         """A line the code adds that is NOT one of its fixed answers: the voice's guard looks at it like at the model's own words."""

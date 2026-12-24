@@ -127,6 +127,9 @@ _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नही
 _NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
 
 
+_QUESTION_MARK = re.compile(r"\W*\?")   # "Will the owner give you a call?": it is asked, not promised ("..., okay?" behind a promise is still one)
+
+
 def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
     """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
     patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL)
@@ -135,7 +138,7 @@ def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
             line = re.sub("|".join(re.escape(n) for n in hindi_spellings(_norm(name))), " § ", line, flags=re.IGNORECASE)
         for rx in patterns:
             for found in rx.finditer(line):
-                if not _NEGATED.search(found.group(0)) and not _NEGATED_JUST_BEFORE.search(line[:found.start()]):
+                if not _QUESTION_MARK.match(line[found.end():]) and not _NEGATED.search(found.group(0)) and not _NEGATED_JUST_BEFORE.search(line[:found.start()]):
                     return True
     return False
 

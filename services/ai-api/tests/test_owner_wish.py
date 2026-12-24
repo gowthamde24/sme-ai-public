@@ -148,7 +148,7 @@ can I talk to the owner tomorrow after I ask my wife and tell you?""",
 మా ఓనర్‌తో మాట్లాడాలి
 నా మేనేజర్‌తో మాట్లాడాలి
 ముందు ఓనర్ గారితో మాట్లాడాలి, తర్వాత చెప్తాను
-owner తో మాట్లాడాలి, చెప్తాను
+owner తో మాట్లాడి, తర్వాత చెప్తాను
 ఓనర్ ఆడవారా?
 మీరు ఓనరా?
 ఓనర్ నంబర్ ఏంటి?
@@ -190,14 +190,14 @@ owner తో మాట్లాడాలి, చెప్తాను
 पैसे मालिक को दीजिए
 मालिक ने दाम बताया था
 मेरे पति मालिक से बात करेंगे
-मुझे मालिक से बात करनी है, फिर आपको बताऊँगी""",
+मुझे मकान मालिक से बात करनी है""",
     "kn": """ನಮ್ಮ ಓನರ್ ಹತ್ರ ಕೇಳಿ ಹೇಳ್ತೀನಿ
 ನಮ್ಮ ಮಾಲೀಕರ ಜೊತೆ ಮಾತಾಡಿ ಹೇಳ್ತೀನಿ
 ಓನರ್ ಜೊತೆ ಮಾತಾಡಿ ಹೇಳ್ತೀನಿ
 ನಮ್ಮ ಓನರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು
 ನನ್ನ ಮ್ಯಾನೇಜರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು
 ಓನರ್ ಜೊತೆ ಮಾತಾಡ್ತೀನಿ
-ಓನರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು, ಆಮೇಲೆ ಹೇಳ್ತೀನಿ
+ಮನೆ ಓನರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು
 ಓನರ್ ಹೆಂಗಸಾ?
 ನೀವು ಓನರಾ?
 ಓನರ್ ನಂಬರ್ ಏನು?
@@ -263,7 +263,7 @@ def test_an_incoming_call_learns_no_new_words_for_the_wish(language: str, text: 
 # they talk to somebody THEMSELVES and come back: said on any call, it held the words of a wish and ended the call
 COMES_BACK = [
     ("hi", "मैं मालिक से बात करके बताऊँगा"), ("hi", "मालिक से बात करके बताती हूँ"), ("hi", "मैनेजर से बात करके आपको फोन करूँगा"), ("hi", "किसी आदमी से बात करके बता दूँगी"), ("hi", "manager se baat karke bataunga"),
-    ("te", "ఎవరైనా మనిషితో మాట్లాడాలి, మాట్లాడి చెప్తాను"), ("te", "ఓనర్ తో మాట్లాడాలి, అడిగి చెప్తాను"), ("te", "మేనేజర్‌తో మాట్లాడాలి, మాట్లాడి మీకు కాల్ చేస్తాను"),
+    ("te", "మేనేజర్ తో మాట్లాడి చెప్తాను"), ("te", "ఓనర్ తో మాట్లాడి, రేపు చెప్తాను"),
     ("kn", "ಓನರ್ ಜೊತೆ ಮಾತಾಡಿ ಹೇಳ್ತೀನಿ"), ("kn", "ಮಾಲೀಕರ ಜೊತೆ ಮಾತಾಡಿ ನಾಳೆ ಹೇಳ್ತೀನಿ"), ("kn", "ಮ್ಯಾನೇಜರ್ ಜೊತೆ ಮಾತಾಡಿ ಕಾಲ್ ಮಾಡ್ತೀನಿ"),
     ("en", "I'll talk to manager and tell you"), ("en", "I will speak to someone and let you know"), ("en", "let me talk to owner and then I will call you back"), ("en", "I'll talk with my boss and get back to you"),
 ]
@@ -281,14 +281,44 @@ def test_a_wish_in_another_sentence_still_counts(text: str) -> None:
     assert turn("en", text, goal_call=False)[1] == ["handover"]
 
 
-def test_every_wish_an_incoming_call_knew_still_counts() -> None:
-    """The whole present list (the words themselves), and every sentence the older tests hold."""
+LIVE = ("talk to a person", "talk to someone", "speak with a human", "talk to manager", "speak to owner", "connect me to a person", "connect me to someone", "transfer me to the owner", "i want a person", "give me the manager", "get me the owner",
+        "manager ko phone", "owner se baat", "manager se baat", "manishi tho matladali", "i want someone from your team", "talk to the team", "team తో మాట్లాడాలి", "team से बात करनी है", "team ಜೊತೆ ಮಾತಾಡಬೇಕು")
+AROUND = ("{}", "I don't want to talk to a machine, {}", "I don't understand you, {}", "I don't understand you {}", "I don't want to talk to a machine {}", "I'll tell you later but {}", "I'll ask my wife and tell you, {}", "I'll talk to my husband and tell you but {}",
+          "నేను తర్వాత చెప్తాను, ముందు {}", "అడిగి చెప్తాను కానీ {}", "ఇంట్లో అడిగి చెప్తాను {}", "మీతో కాదు, {}", "आपसे बात नहीं करनी, {}", "मुझे मशीन से बात नहीं करनी, {}", "मुझे मशीन से बात नहीं करनी {}", "पूछकर बताऊँगा लेकिन {}",
+          "ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡೋದು ಬೇಡ, {}", "ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡೋದು ಬೇಡ {}", "ಕೇಳಿ ಹೇಳ್ತೀನಿ ಆದರೆ {}", "{}, I'll tell you the rest later", "{}, తర్వాత చెప్తాను", "{}, बाद में बताऊँगा", "{}, ಆಮೇಲೆ ಹೇಳ್ತೀನಿ", "Hello, {} please")
+
+
+@pytest.mark.parametrize("goal_call", [False, True])
+@pytest.mark.parametrize("around", AROUND)
+def test_every_wish_known_before_still_counts_in_a_longer_turn(around: str, goal_call: bool) -> None:
+    """The whole list of before (its own words) and every sentence of the older tests, with what annoyed or busy people say around it."""
     from tests.test_ho_handover import ASKS
 
-    for text in [*triggers._PERSON_INDIAN, *(t for _, t in ASKS), "talk to a person", "speak with the owner please, talk to owner", "connect me to someone", "give me the manager", "manager se baat", "someone from your team please", "team తో మాట్లాడాలి", "team से बात करनी है"]:
-        assert turn("en", text, goal_call=False)[1] == ["handover"], text
+    def never_heard(text: str) -> bool:   # (the older rules: the team next to "do not", "my" or "at home" is theirs; a refusal next to "phone" is about calling)
+        return ("team" in text and any(word in around for word in ("don't", "my ", "ఇంట్లో"))) or ("phone" in text and any(word in around for word in ("don't want", "ಬೇಡ")))
+
+    lost = [text for text in (*LIVE, *triggers._PERSON_INDIAN, *(t for _, t in ASKS)) if not never_heard(text) and turn("en", around.format(text), goal_call=goal_call)[1] != ["handover"]]
+    assert lost == []
+
+
+@pytest.mark.parametrize(("language", "text"), [
+    ("en", "I don't want to talk to a machine, let me talk to a person"), ("en", "I don't understand you, connect me to a person"), ("te", "నేను తర్వాత చెప్తాను, ముందు ఓనర్ తో మాట్లాడాలి"), ("hi", "आपसे बात नहीं करनी, मालिक से बात करनी है"),
+    ("hi", "मुझे मशीन से बात नहीं करनी, किसी इंसान से बात करनी है"), ("kn", "ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡೋದು ಬೇಡ, ಓನರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು"), ("en", "My owner is away, let me talk to your manager"), ("en", "I don't want to talk to you, let me talk to the owner")])
+def test_annoyed_people_are_heard_on_a_goal_call(language: str, text: str) -> None:
+    assert turn(language, text, goal_call=True)[1] == ["handover"]
+
+
+@pytest.mark.parametrize("goal_call", [False, True])
+@pytest.mark.parametrize("text", ["ఇంటి ఓనర్ తో మాట్లాడాలి", "मकान मालिक से बात करनी है", "ಮನೆ ಓನರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು"])
+def test_a_landlord_is_not_the_shops_owner(text: str, goal_call: bool) -> None:
+    assert turn("te", text, goal_call=goal_call)[1] == []
 
 
 @pytest.mark.parametrize("text", ["Connect me to the owner.", "मालिक से बात कराइए", "మేనేజర్‌తో మాట్లాడాలి", "I want to speak with someone from your team", "manishi tho matladali", "ಮ್ಯಾನೇಜರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು", "किसी इंसान से बात करनी है"])
 def test_the_wishes_a_goal_call_knew_before_still_count(text: str) -> None:
     assert turn("en", text, goal_call=True)[1] == ["handover"]
+
+
+@pytest.mark.parametrize("text", ["మీతో కాదు, owner గారితో మాట్లాడాలి, తర్వాత చెప్తాను", "मुझे आपके मालिक से बात करनी है, फिर आपको बताऊँगी", "owner ಜೊತೆ ಮಾತಾಡಬೇಕು, ಆಮೇಲೆ ಹೇಳ್ತೀನಿ"])
+def test_a_clause_that_is_a_whole_wish_counts_whatever_comes_after_it(text: str) -> None:
+    assert turn("te", text, goal_call=True)[1] == ["handover"]
