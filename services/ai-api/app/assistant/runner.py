@@ -105,8 +105,10 @@ _MONEY = re.compile(
 
 
 def money_amounts(text: str) -> list[int]:
-    """Every rupee amount written in a text, as integer paise."""
-    found: list[int] = []
+    """Every rupee amount written in a text, as integer paise. "14 हजार रुपये", "15 వేలు", "Rs 15K" are read whole, as on a call (24 Dec 2026); one that cannot be read whole is -1, which no tool ever returned."""
+    from app.telephony import spoken_amounts
+
+    found, text = spoken_amounts.read(text)
     for m in _MONEY.finditer(text):
         raw = (m.group(1) or m.group(2)).replace(",", "")
         whole, _, frac = raw.partition(".")
