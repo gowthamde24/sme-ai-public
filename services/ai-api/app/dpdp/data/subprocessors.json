@@ -127,6 +127,18 @@
    "country": "India",
    "data": "For every payment: the number of your workspace in Stack19, the amount, what it is for and our order number. For a credit top-up also your sign-in e-mail, and your mobile number if you type it. The payment page is Cashfree's own: card, UPI and bank details are typed there and do not reach Stack19",
    "link": "https://www.cashfree.com/privacypolicy/"
+  },
+  {
+   "id": "cloudflare",
+   "public": {
+    "id": "web_protection",
+    "name": "Website protection partner"
+   },
+   "name": "Cloudflare",
+   "purpose": "Protects our website and app from attacks, and checks that a person sends a form",
+   "country": "Global",
+   "data": "The visitor's internet address (IP), technical details of the browser, and what is sent between the browser and our website or app",
+   "link": "https://www.cloudflare.com/cloudflare-customer-dpa/"
   }
  ]
 }

@@ -35,5 +35,6 @@ def test_who_writes_the_call_answers_matches_the_production_setting() -> None:
         assert "reply" not in india["data"].lower() and "words of the call" not in india["data"].lower(), india["data"]
     elif llm == "sarvam":
         assert "repl" in india["purpose"].lower() or "answer" in india["purpose"].lower(), "TELEPHONY_LLM=sarvam: the India row must say it writes the answers on calls"
+        assert "during calls" not in ai["purpose"], "TELEPHONY_LLM=sarvam: the AI row must not say it writes the answers during calls"
     else:
         raise AssertionError(f"TELEPHONY_LLM={llm!r} in production: decide which partner the list names for the answers on calls")

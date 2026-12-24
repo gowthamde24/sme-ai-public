@@ -71,7 +71,7 @@ def test_the_answer_time_in_the_api_is_the_one_the_database_sets() -> None:
 def test_the_subprocessors_are_data_in_a_fixed_order_with_a_country_and_a_purpose() -> None:
     client, _, _ = world()
     body = client.get("/v1/privacy/subprocessors").json()
-    assert [s["id"] for s in body["subprocessors"]] == ["hosting_servers", "hosting_database", "email_app", "email_mailboxes", "ai", "meta_whatsapp", "voice_india", "voice_abroad", "phone_service", "payments"]
+    assert [s["id"] for s in body["subprocessors"]] == ["hosting_servers", "hosting_database", "email_app", "email_mailboxes", "ai", "meta_whatsapp", "voice_india", "voice_abroad", "phone_service", "payments", "web_protection"]
     assert body["wording"] == "draft" and body["version"]
     for s in body["subprocessors"]:
         assert set(s) == {"id", "name", "purpose", "country", "data", "link"}, s["id"]   # the shape an older website reads too
@@ -84,8 +84,8 @@ def test_the_public_list_names_no_supplier_and_ours_still_does() -> None:
     client, _, _ = world()
     answer = client.get("/v1/privacy/subprocessors")
     internal = dpdp_routes.subprocessors_document()["subprocessors"]
-    assert [r["name"] for r in internal] == ["Google Cloud", "Supabase", "Resend", "Zoho", "Anthropic", META_NAME, "Sarvam AI", "Cartesia", "VoiceLink", CASHFREE_NAME]
-    for word in ("google", "supabase", "resend", "zoho", "anthropic", "claude", "sarvam", "cartesia", "voicelink", "plivo", "$comment"):
+    assert [r["name"] for r in internal] == ["Google Cloud", "Supabase", "Resend", "Zoho", "Anthropic", META_NAME, "Sarvam AI", "Cartesia", "VoiceLink", CASHFREE_NAME, "Cloudflare"]
+    for word in ("google", "supabase", "resend", "zoho", "anthropic", "claude", "sarvam", "cartesia", "voicelink", "plivo", "cloudflare", "$comment"):
         assert word not in answer.text.lower(), word
     # nothing else is lost: one public row for each company, with the same purpose, and a country wherever ours has one
     public = answer.json()["subprocessors"]
@@ -601,12 +601,14 @@ def test_the_notice_reports_the_purge_jobs_own_number_of_days_for_the_security_l
     assert f"older than {dpdp_runtime.SECURITY_LOG_DAYS} days" in (root / "docs" / "runbooks" / "dpdp-operations.md").read_text()
 
 
-def test_the_sarvam_entry_says_it_also_writes_the_replies_on_calls() -> None:
-    """28 Nov 2026: Sarvam 105B speaks first on phone calls (TELEPHONY_LLM=sarvam), so the call's words go to it too, and the list says so."""
+def test_the_ai_partner_writes_the_answers_on_calls_and_the_india_voice_partner_only_speaks_and_listens() -> None:
+    """24 Dec 2026 (owner approved the wording): production writes the answers on calls with the AI partner (TELEPHONY_LLM=haiku), so the call's words go to it; the voice partner in India only speaks and understands (test_subprocessors_match_settings.py ties this to the setting)."""
     client, _, _ = world()
     body = client.get("/v1/privacy/subprocessors").json()
+    ai = next(s for s in body["subprocessors"] if s["id"] == "ai")
     voice = next(s for s in body["subprocessors"] if s["id"] == "voice_india")
-    assert "writes the assistant's replies on calls" in voice["purpose"] and "the words of the call so far" in voice["data"]
+    assert "writes the assistant's answers during calls" in ai["purpose"] and "a call" in ai["data"]
+    assert "repl" not in voice["purpose"].lower() and "words of the call" not in voice["data"].lower()
     assert body["version"] == "2026-12-25"
 
 
