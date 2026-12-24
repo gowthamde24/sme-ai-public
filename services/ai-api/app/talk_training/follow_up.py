@@ -10,9 +10,9 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
-from app.packs.registry import follow_up_default
+from app.packs.registry import follow_up_default, walk_in
 
 VALUES = ("owner", "team", "name")
 NAME_MAX = 40
@@ -74,6 +74,7 @@ class FollowUp:
     value: str = "owner"
     name: str | None = None
     saved: bool = False   # somebody chose it (False: the default of the business type)
+    walk_in: bool = field(default=False, compare=False)   # a shop one simply walks into (app/telephony/visit_question.py)
 
     @property
     def label(self) -> str:
@@ -106,10 +107,8 @@ def job_choice(doc: object, job: str | None) -> FollowUp | None:
 
 
 def effective(doc: object, pack_id: str | None, job: str | None = None) -> FollowUp:
-    own = job_choice(doc, job)
-    if own is not None:
-        return own
-    return (_saved(doc.get("follow_up_with")) if isinstance(doc, Mapping) else None) or FollowUp(default_value(pack_id))
+    own = job_choice(doc, job) or (_saved(doc.get("follow_up_with")) if isinstance(doc, Mapping) else None) or FollowUp(default_value(pack_id))
+    return replace(own, walk_in=walk_in(pack_id))
 
 
 # ------------------------------------------------------------------------------------------------------------------ the words

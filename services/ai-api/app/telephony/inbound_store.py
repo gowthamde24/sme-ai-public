@@ -114,7 +114,12 @@ class InboundStore:
         return CallRow(self, tenant_id)
 
     def visit_slots(self, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        """Free visit slots for this call: up to four spread over each of three days (migration 20261231998812; an older database gives the earliest twelve). Empty without the visits module."""
+        """The next free visit slots for this call (empty without the visits module)."""
+        out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id)})
+        return [s for s in out if isinstance(s, dict)] if isinstance(out, list) else []
+
+    def visit_slots_over_the_day(self, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        """For a shop one walks into: up to four free slots spread over each of three days (migration 20261231998812; an older database gives the earliest twelve)."""
         out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id), "p_limit": 12})
         return [s for s in out if isinstance(s, dict)] if isinstance(out, list) else []
 

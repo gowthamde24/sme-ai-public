@@ -47,6 +47,7 @@ from app.errors import ApiError
 from app.logging_safety import one_line
 from app.opening import greeting
 from app.opening.source_phrase import number_from
+from app.packs.registry import walk_in
 from app.qualification import calls as qualification_calls
 from app.talk_training import follow_up as follow_up_mod
 from app.talk_training import introduce as introduce_mod
@@ -372,6 +373,8 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
         if orders:
             pack_raw = {**pack_raw, "orders": orders}
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
+    if slots and walk_in(stored.pack_id):   # the evening too; when it cannot be read, the earliest times stay
+        slots = await read("visit_slots_over_the_day", None) or slots
     return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee)
 
 

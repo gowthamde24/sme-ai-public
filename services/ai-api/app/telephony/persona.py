@@ -471,9 +471,13 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         lines.append("THE OWNER'S CORRECTIONS FROM RECENT CALLS. Follow them in this call:\n" + "\n".join(f"- {n}" for n in notes_fixed))
     if visit_slots:
         # visit booking (calls-like-a-pro part 5): the business's next FREE slots; the customer picks one, a person confirms it
-        lines.append("If the customer wants to visit, FIRST answer what they asked in a few words (whether they can come then, and until when you are open), then offer ONLY these free times, one or two at a time, those of the day and "
-                     "the part of the day they named (evening: 17:00 or later): " + "; ".join(visit_slots) + ". Never offer or agree to any other time: when none of these fits what they named and you are open then, note it as their wish and do not "
-                     "push another time. \"Okay\" to a choice of two times chooses neither. Ask which time suits at most twice; then say they can come whenever suits them while you are open. " + ours("Say the team will confirm the visit."))
+        if follow_up is not None and follow_up.walk_in:
+            lines.append("If the customer wants to visit, FIRST answer what they asked in a few words (whether they can come then, and until when you are open), then offer ONLY these free times, one or two at a time, those of the day and "
+                         "the part of the day they named (evening: 17:00 or later): " + "; ".join(visit_slots) + ". Never offer or agree to any other time: when none of these fits what they named and you are open then, note it as their wish and do "
+                         "not push another time. \"Okay\" to a choice of two times chooses neither. Ask which time suits at most twice; then say they can come whenever suits them while you are open. " + ours("Say the team will confirm the visit."))
+        else:
+            lines.append("If the customer wants to visit, offer ONLY these free times, one or two at a time: " + "; ".join(visit_slots)
+                         + ". Never offer or agree to any other time. " + ours("Say the team will confirm the visit."))
     lines.extend(ours(rule) for rule in unknown_rules(facts, language=language, visit_slots=visit_slots, purpose=purpose))
     if follow_up is not None:   # after the training and the employee's words: it is a platform rule
         lines.append(follow_up_mod.rule(follow_up, language))

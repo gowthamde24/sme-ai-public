@@ -1,17 +1,20 @@
 """A simulated call of 24 Dec 2026: "can I come tomorrow EVENING?" was answered with "noon or one o'clock?", and after "okay" and a misheard goodbye with the same question again. The model had only the day's earliest free times.
-Now the free times are spread over each day, a wish outside the list is noted, and which time to come is asked at most twice before the call lets it go. All words are invented."""
+Now, at a shop one simply walks into, the free times are spread over each day, a wish outside the list is noted, and which time to come is asked at most twice before the call lets it go. Every other business type is as before. All words are invented."""
 
 # ruff: noqa: E501
 
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from datetime import datetime
 from typing import Any
 
 import pytest
 
+from app.packs.registry import default_directory
+from app.talk_training import follow_up as follow_up_mod
 from app.talk_training.guard import GuardedTts
 from app.telephony import hours_guard, persona, shop_hours, visit_question
 from app.telephony.inbound_store import InboundStore
@@ -30,10 +33,30 @@ MISHEARD = {"te": "ఆ", "hi": "हम्म", "kn": "ಹಾಂ", "en": "hmm"}
 EVENING = {"te": "సాయంత్రం అయితే మంచిది", "hi": "शाम को", "kn": "ಸಂಜೆ", "en": "In the evening"}
 OTHER = {"te": "మా టీమ్ ఏ టైమ్‌కి కాల్ చేస్తే బాగుంటుంది?", "hi": "टीम किस समय कॉल करे तो ठीक रहेगा?", "kn": "ನಮ್ಮ ಟೀಮ್ ಯಾವ ಸಮಯಕ್ಕೆ ಕಾಲ್ ಮಾಡಿದ್ರೆ ಸರಿ?", "en": "What time suits you for the team's call?"}
 LET_GO = visit_question.LET_GO
+SHOP = follow_up_mod.effective(None, "textiles")
+PACKS = default_directory()
+assert PACKS is not None
+WALK_IN = json.loads((PACKS / "follow_up.json").read_text(encoding="utf-8"))["walk_in"]
+OTHER_TYPES = [*sorted(p.parent.name for p in PACKS.glob("*/pack.json") if p.parent.name not in WALK_IN), "no_such_type", None]
+CHOICES = {
+    "en": ("the second one", "The first one", "whichever is free", "after office", "later in the day", "next week", "twelve", "1"),
+    "te": ("రెండోది", "మొదటిది", "ఆఫీస్ అయ్యాక", "ఏదైనా పర్వాలేదు", "వచ్చే వారం", "పన్నెండు", "ఒంటి గంట"),
+    "hi": ("दूसरा वाला", "पहला वाला", "ऑफिस के बाद", "अगले हफ्ते", "कोई भी", "बारह बजे", "बारह"),
+    "kn": ("ಎರಡನೇದು", "ಮೊದಲನೇದು", "ಆಫೀಸ್ ಆದ್ಮೇಲೆ", "ಮುಂದಿನ ವಾರ", "ಯಾವುದಾದರೂ", "ಹನ್ನೆರಡು ಗಂಟೆ", "ಹನ್ನೆರಡು"),
+}
+CONFIRMS = {"en": "Shall I note your visit for Sunday at 4?", "te": "రేపు పన్నెండు గంటలకి వస్తారా?", "hi": "क्या आप कल बारह बजे आएंगे?", "kn": "ನಾಳೆ ಹನ್ನೆರಡು ಗಂಟೆಗೆ ಬರ್ತೀರಾ?"}
+NO_VISIT = {
+    "en": ("When was your last visit?", "When shall we come for the measurement?", "What time shall our technician come?", "When can someone visit your home?"),
+    "te": ("మీరు పోయినసారి ఎప్పుడు వచ్చారు?", "కొలతల కోసం మేము ఎప్పుడు రావాలి?", "మా వాళ్ళు ఏ టైమ్‌కి రావాలి?", "మీ ఇంటికి ఏ రోజు రావచ్చు?"),
+    "hi": ("पिछली बार आप कब आए थे?", "नाप के लिए हम कब आएँ?", "हमारा टेक्नीशियन किस समय आए?", "आपके घर पर किस दिन आना है?"),
+    "kn": ("ಕಳೆದ ಬಾರಿ ಯಾವಾಗ ಬಂದಿದ್ರಿ?", "ಅಳತೆಗೆ ನಾವು ಯಾವಾಗ ಬರಬೇಕು?", "ನಮ್ಮವರು ಯಾವ ಸಮಯಕ್ಕೆ ಬರಬೇಕು?", "ನಿಮ್ಮ ಮನೆಗೆ ಯಾವ ದಿನ ಬರಬೇಕು?"),
+}
+DELIVERY = {"en": ("When will you deliver my saree?", "What time works for you?"), "te": ("డెలివరీ ఎప్పుడు చేస్తారు?", "మీకు ఏ టైమ్ వీలవుతుంది?"), "hi": ("डिलीवरी कब होगी?", "आपको कौन सा समय ठीक रहेगा?"), "kn": ("ಡೆಲಿವರಿ ಯಾವಾಗ?", "ನಿಮಗೆ ಯಾವ ಸಮಯ ಸರಿ ಹೋಗುತ್ತೆ?")}
 
 
-def asked_twice(language: str) -> Talk:
+def asked_twice(language: str, business: follow_up_mod.FollowUp | None = SHOP) -> Talk:
     talk = Talk(language)
+    talk.llm.follow_up = business
     first, second, _ = ASKS[language]
     assert talk.says(COMES[language], first) == first
     assert talk.says(OKAY[language], second) == second, "the second time is still asked"
@@ -64,11 +87,41 @@ def test_who_names_a_time_or_a_visit_is_asked_as_before(language: str) -> None:
 
 
 @pytest.mark.parametrize("language", LANGS)
-def test_only_the_time_of_a_visit_counts(language: str) -> None:
+def test_who_chooses_never_hears_that_the_choice_does_not_matter(language: str) -> None:
+    for caller in CHOICES[language]:
+        for reply in ASKS[language]:
+            assert asked_twice(language).says(caller, reply) == reply, caller
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_a_question_with_one_time_is_a_confirmation(language: str) -> None:
+    line = CONFIRMS[language]
+    for caller in (OKAY[language], MISHEARD[language]):
+        assert asked_twice(language).says(caller, line) == line
+    talk = Talk(language)
+    talk.llm.follow_up = SHOP
+    for _ in range(4):
+        assert talk.says(OKAY[language], line) == line, "and it is not counted"
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_what_is_no_visit_to_the_shop_is_never_replaced(language: str) -> None:
+    for reply in (PRICE[language], OTHER[language], NEWS[language], *NO_VISIT[language]):
+        assert asked_twice(language).says(MISHEARD[language], reply) == reply
+        talk = Talk(language)
+        talk.llm.follow_up = SHOP
+        assert [talk.says(MISHEARD[language], reply) for _ in range(4)] == [reply] * 4
+    caller, reply = DELIVERY[language]
     talk = asked_twice(language)
-    for reply in (PRICE[language], OTHER[language], NEWS[language]):
-        assert talk.says(MISHEARD[language], reply) == reply
-    assert not visit_question.asks(OTHER[language]) and all(map(visit_question.asks, ASKS[language]))
+    assert [talk.says(said, reply) for said in (caller, OKAY[language], MISHEARD[language], OKAY[language])] == [reply] * 4
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_somebody_who_goes_to_the_caller_never_makes_it_come_to_us(language: str) -> None:
+    home = {"en": "Can someone come to my home to measure?", "te": "కొలతల కోసం మా ఇంటికి వస్తారా?", "hi": "नाप लेने घर पर आएंगे क्या?", "kn": "ಅಳತೆಗೆ ನಮ್ಮ ಮನೆಗೆ ಬರ್ತೀರಾ?"}[language]
+    talk = asked_twice(language)
+    for caller in (home, OKAY[language], MISHEARD[language], OKAY[language]):
+        assert LET_GO[language] not in talk.says(caller, ASKS[language][1])
 
 
 @pytest.mark.parametrize("language", LANGS)
@@ -90,38 +143,83 @@ def test_the_voice_says_the_line_that_lets_go(language: str) -> None:
     hours = shop_hours.of({"hours": {"weekly": week, "closed_dates": []}})
     assert hours is not None
     tts.hours_guard = hours_guard.Guard(hours, lambda: datetime(2026, 12, 26, 11, 0, tzinfo=IST))
-    for caller in (OKAY[language], COMES[language]):   # (tomorrow is a Sunday: closed)
+    for caller in (OKAY[language], MISHEARD[language]):
         tts.note_caller(caller)
         tts.stream(LET_GO[language], language)
-    assert said[0] == LET_GO[language]
+    assert said == [LET_GO[language]] * 2
 
 
-def test_the_instructions_answer_first_and_keep_a_wish_outside_the_list() -> None:
-    text = persona.system_prompt(business="X", assistant=None, language="te", purpose="inbound", facts=[], customer_first_name=None, visit_slots=("Fri 25 Dec 10:30", "Fri 25 Dec 19:00"))
+SLOTS = ("Fri 25 Dec 10:30", "Fri 25 Dec 19:00")
+
+
+def instructions(business: follow_up_mod.FollowUp | None) -> str:
+    return persona.system_prompt(business="X", assistant=None, language="te", purpose="inbound", facts=[], customer_first_name=None, visit_slots=SLOTS, follow_up=business)
+
+
+@pytest.mark.parametrize("pack", WALK_IN)
+def test_a_shop_one_walks_into_answers_first_and_keeps_a_wish_outside_the_list(pack: str) -> None:
+    text = instructions(follow_up_mod.effective(None, pack))
     assert "FIRST answer what they asked" in text and "the part of the day they named" in text and "note it as their wish" in text and "at most twice" in text
     assert "offer ONLY these free times" in text and "Never offer or agree to any other time" in text
 
 
-def test_the_call_reads_times_for_every_part_of_three_days(monkeypatch: Any) -> None:
-    asked: list[tuple[str, dict[str, Any]]] = []
-    store = object.__new__(InboundStore)
+@pytest.mark.parametrize("pack", OTHER_TYPES)
+def test_every_other_business_is_exactly_as_before(pack: str | None) -> None:
+    business = follow_up_mod.effective(None, pack)
+    who = "the team" if business.value == "team" else "the owner"
+    assert f"If the customer wants to visit, offer ONLY these free times, one or two at a time: {'; '.join(SLOTS)}. Never offer or agree to any other time. Say {who} will confirm the visit.\n\n" in instructions(business)
+    for language in LANGS:
+        for reply in ASKS[language]:
+            assert asked_twice(language, business).says(MISHEARD[language], reply) == reply
+        talk = asked_twice(language, business)
+        assert talk.says(OKAY[language], BYE[language]) == ASKS[language][1], "our question once more, as before"
+    assert reads(pack) == [{}]
 
-    def call(name: str, args: dict[str, Any]) -> list[dict[str, str]]:
-        asked.append((name, args))
-        return [{"date": "2026-12-25", "start": "19:00"}]
 
-    monkeypatch.setattr(store, "_call", call)
-    tenant = uuid.uuid4()
-    assert store.visit_slots(tenant) == [{"date": "2026-12-25", "start": "19:00"}]
-    assert asked == [("visit_slots_for_call", {"p_tenant_id": str(tenant), "p_limit": 12})]
+def reads(pack: str | None, wide: Any = None) -> list[dict[str, Any]]:
+    """What a call at this kind of business asks the database for."""
+    from types import SimpleNamespace
+
+    from app.telephony.inbound_routes import gather_call_inputs
+
+    asked: list[dict[str, Any]] = []
+
+    class Store(InboundStore):
+        def __init__(self) -> None:
+            pass
+
+        def _call(self, function: str, args: dict[str, Any]) -> Any:
+            if function == "call_sound_for_call":
+                return {"pack_id": pack}
+            if function != "visit_slots_for_call":
+                return None
+            asked.append({k: v for k, v in args.items() if k != "p_tenant_id"})
+            if "p_limit" in args and wide is not None:
+                raise wide
+            return [{"date": "2026-12-25", "start": "19:00" if "p_limit" in args else "10:30"}]
+
+    service: Any = SimpleNamespace(store=Store(), employees_on=False, monitor_allowed=False)
+    inputs = asyncio.run(gather_call_inputs(service, uuid.uuid4()))
+    assert inputs.slots == [{"date": "2026-12-25", "start": "19:00" if len(asked) > 1 and wide is None else "10:30"}]
+    return asked
+
+
+def test_a_shop_one_walks_into_reads_times_for_every_part_of_three_days() -> None:
+    assert all(reads(pack) == [{}, {"p_limit": 12}] for pack in WALK_IN)
+    assert reads("textiles", RuntimeError("down")) == [{}, {"p_limit": 12}], "the earliest times stay"
 
 
 def test_pieces_come_out_a_sentence_at_a_time() -> None:
-    async def pieces() -> Any:
-        for piece in ("We have silk ", "sarees. What time ", "will you come? ", "Is it for a wedding?"):
-            yield piece
+    def said(*pieces: str) -> list[str]:
+        async def stream() -> Any:
+            for piece in pieces:
+                yield piece
 
-    async def go() -> list[str]:
-        return [p async for p in visit_question.let_go(pieces(), "LINE.")]
+        async def go() -> list[str]:
+            return [p async for p in visit_question.let_go([], stream(), "LINE.")]
 
-    assert asyncio.run(go()) == ["We have silk sarees. ", "LINE. ", "Is it for a wedding?"]
+        return asyncio.run(go())
+
+    assert said("We have silk ", "sarees. What time ", "will you come? ", "Is it for a wedding?") == ["We have silk sarees. ", "LINE. ", "Is it for a wedding?"]
+    assert "".join(said("We have silk sarees.", " What time will you come?", " Is it for a wedding?")) == "We have silk sarees. LINE. Is it for a wedding?"
+    assert "".join(said("We have silk sarees, what time will you come? Which day will you come? Fine.")) == "We have silk sarees. LINE. Fine."

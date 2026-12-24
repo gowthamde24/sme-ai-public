@@ -130,6 +130,9 @@ class PhoneLlm:
     def _bye(self, lines: list[str]) -> str:
         return self._fixed(persona.CALL_BYE.get(closing.language_of(lines, self._language()), persona.CALL_BYE["en"]))
 
+    def _walk_in(self) -> bool:
+        return not self.goal_call and self.follow_up is not None and self.follow_up.walk_in
+
     def _event(self, name: str) -> None:
         if self._kept is not None:
             self._kept.append(name)   # after a bare "okay": `stream` decides what becomes of it
@@ -207,7 +210,7 @@ class PhoneLlm:
                 self._kept = None
         news = flow.said.strip()
         question = closing.last_question(ours[-1]) if self._in_the_calls_language(ours[-1:]) else None   # (never word for word in the language the call has left)
-        if question is not None and visit_question.asks(question) and visit_question.asked_enough(messages):
+        if question is not None and self._walk_in() and visit_question.asked_enough(messages) and visit_question.of_a_visit(messages, question):
             question = None   # asked twice already, in whatever words
         tried_to_close = flow.closing or bool({"invited", "end"} & set(events))
         if DECIDED & set(events) or not (raw.strip() or events) or (not tried_to_close and (question is None or closing.has_substance(news))):
@@ -338,8 +341,8 @@ class PhoneLlm:
         self._denied = False
         if about_goods and not admitted:
             model_pieces = self._about_goods(model_pieces)
-        if not self.goal_call and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
-            model_pieces = visit_question.let_go(model_pieces, visit_question.LET_GO.get(closing.language_of(ours[-1:], language), visit_question.LET_GO["en"]))
+        if self._walk_in() and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
+            model_pieces = visit_question.let_go(messages, model_pieces, visit_question.LET_GO.get(closing.language_of(ours[-1:], language), visit_question.LET_GO["en"]))
         async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
             if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):
                 if not admitted:   # (else it was said at the start of this reply)
