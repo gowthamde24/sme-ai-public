@@ -193,3 +193,75 @@ def test_what_a_reply_says_without_its_goodbye() -> None:
     assert closing.without_goodbye("సరే అండి, thank you.") == "" and not closing.has_substance("ठीक है जी।")
     assert closing.without_goodbye("Thank you, I noted Sunday at 4.") == "Thank you, I noted Sunday at 4."
     assert closing.without_goodbye("It is Rs. 900. Thank you.") == "It is Rs. 900."
+
+
+# ---- no silence after an okay (24 Dec 2026, second review): the reply was held until the model had written all of it ------------------------------
+SURE = {"te": "తప్పకుండా.", "hi": "ज़रूर।", "kn": "ಖಂಡಿತ.", "en": "Sure."}
+LONG = {"te": "మా shop ఉదయం పది గంటల నుంచి రాత్రి తొమ్మిది వరకు, వారం మొత్తం తెరిచి ఉంటుంది అండి, మీరు ఎప్పుడైనా రావచ్చు.", "hi": "हमारी दुकान सुबह दस बजे से रात नौ बजे तक, पूरे हफ़्ते खुली रहती है, आप कभी भी आ सकते हैं।",
+        "kn": "ನಮ್ಮ ಅಂಗಡಿ ಬೆಳಿಗ್ಗೆ ಹತ್ತರಿಂದ ರಾತ್ರಿ ಒಂಬತ್ತರವರೆಗೆ, ವಾರ ಪೂರ್ತಿ ತೆರೆದಿರುತ್ತೆ, ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ಬರಬಹುದು.", "en": "Our shop is open from ten in the morning to nine at night, all week, so you can come whenever it suits you."}
+SEND = {"te": "ఫోటోలు పంపనా?", "hi": "क्या मैं फोटो भेज दूँ?", "kn": "ಫೋಟೋ ಕಳಿಸಲಾ?", "en": "Shall I send the photos?"}
+
+
+def written_when_spoken(language: str, caller: str, reply: str) -> list[tuple[int, str]]:
+    """Each piece of the reply with how much of it the model had written by then."""
+    written = 0
+
+    class Model:
+        async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+            nonlocal written
+            for char in reply:
+                written += 1
+                yield char
+
+    llm = PhoneLlm(Model(), "Shop", lambda: language)
+
+    async def go() -> list[tuple[int, str]]:
+        history = [{"role": "assistant", "content": PRICE[language]}, {"role": "user", "content": caller}]
+        return [(written, p) async for p in llm.stream("S", history, "m")]
+
+    return asyncio.run(go())
+
+
+@pytest.mark.parametrize("tag", ["", "{q_day} "])   # (a goal call's replies start with a topic tag)
+@pytest.mark.parametrize("language", LANGS)
+def test_after_an_okay_no_word_is_spoken_later_than_after_any_other_turn(language: str, tag: str) -> None:
+    for reply in (f"{DONE[language]} {PRICE[language]} {WHICH_DAY[language]}", f"{SURE[language]} {DONE[language]} {PRICE[language]}", LONG[language], f"{LONG[language]} {DONE[language]}", f"{PRICE[language]} {LONG[language]}"):
+        okay, other = (written_when_spoken(language, said, tag + reply) for said in (OKAY[language], "Sunday?"))
+        assert okay[0][0] <= other[0][0] < len(tag + reply), reply
+        assert "".join(p for _, p in okay) == "".join(p for _, p in other) == tag + reply, "and the words are the same"
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_a_goodbye_later_in_a_reply_that_is_already_spoken_becomes_anything_else(language: str) -> None:
+    for goodbye in (" Thank you.", f" {BYE[language]}", " [END]", ", thank you, bye!"):
+        said = LONG[language][:-1] + goodbye if goodbye[0] == "," else LONG[language] + goodbye
+        talk = Talk(language, PRICE[language])
+        heard = talk.says(OKAY[language], said)
+        assert heard == f"{LONG[language][:-1]}{'.' if goodbye[0] == ',' else LONG[language][-1]} {MORE[language]}" and talk.events == ["invited"], goodbye
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_great_answers_a_yes_no_question_and_it_is_not_asked_again(language: str) -> None:
+    for word in (SURE[language], {"te": "సరే అండి.", "hi": "बढ़िया!", "kn": "ಆಯ್ತು ರೀ.", "en": "Perfect!"}[language]):
+        for goodbye in ("", " Thank you.", " [END]"):
+            assert Talk(language, SEND[language]).says(OKAY[language], word + goodbye) == f"{word} {MORE[language]}"
+            assert Talk(language, WHICH_DAY[language]).says(OKAY[language], word + goodbye) == f"{word} {WHICH_DAY[language]}", "a yes does not say which day"
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_a_bare_okay_of_ours_after_a_statement_stays_as_the_model_wrote_it(language: str) -> None:
+    talk = Talk(language, PRICE[language])
+    assert talk.says(OKAY[language], SURE[language]) == SURE[language] and talk.events == []
+
+
+def test_a_turn_that_was_talked_over_does_not_swallow_the_next_ones_events() -> None:
+    talk = Talk("en", PRICE["en"])
+    talk.reply = f"{LONG['en']} {DONE['en']}"
+
+    async def cut_off() -> None:
+        async for _ in talk.llm.stream("S", [*talk.history, {"role": "user", "content": "okay"}], "m"):
+            break   # (the generator is left open)
+
+    asyncio.run(cut_off())
+    talk.says("connect me to a person", "")
+    assert talk.events == ["handover"]

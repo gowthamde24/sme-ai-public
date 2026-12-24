@@ -43,6 +43,7 @@ def first_sentence(text: str) -> int:
             return m.end()
     return 0
 
+DECIDED = frozenset({"stop", "stop_unsure", "handover", "voicemail"})
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
 
@@ -66,6 +67,7 @@ class PhoneLlm:
         self._denied = False            # a reply about the goods ended on "it is not a machine" and named no goods
         self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
         self._offered = False           # "if you do not want our calls, tell me" was the last thing said
+        self._kept: list[str] | None = None   # events of the reply that is being looked at after a bare "okay"
         self._refused = False           # somebody who may not hear the subject was refused on this call (the {refusal} tag is seen only here: it is taken out before the history and the voice)
         self._invite_heard = False      # "anything else?" was heard by the caller at some point of this call
         self.invited = False            # "anything else?" was said once in this call
@@ -111,7 +113,9 @@ class PhoneLlm:
         return self._fixed(persona.CALL_BYE.get(closing.language_of(lines, self._language()), persona.CALL_BYE["en"]))
 
     def _event(self, name: str) -> None:
-        if self._on_event is not None:
+        if self._kept is not None:
+            self._kept.append(name)   # after a bare "okay": `stream` decides what becomes of it
+        elif self._on_event is not None:
             self._on_event(name)
 
     async def _after_admitting(self, system: str, messages: list[dict[str, str]], model: str, language: str, about_goods: bool) -> AsyncIterator[str]:
@@ -153,11 +157,13 @@ class PhoneLlm:
             yield held
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
-        """(24 Dec 2026, two synthetic calls ended after a plain "okay") A caller's bare polite word ("okay", "సరే", "ठीक है", "ಸರಿ") that is not the answer to "anything else?": the reply is short, so it
-        is held until it is whole. Did the model try to close (its end mark, a goodbye, or only a thank-you)?
-          * it also said something ("Sunday at four is noted. Thank you."): that is spoken, without the goodbye, and the one "anything else?" of the call after it, unless it asks something itself;
-          * it was nothing but a goodbye: the real question our last line ended on once more (once), else "anything else?", else (asked before, or somebody was refused on this call) one short goodbye.
+        """(24 Dec 2026, two synthetic calls ended after a plain "okay") A caller's bare polite word ("okay", "సరే", "ठीक है", "ಸರಿ") that is not the answer to "anything else?": every sentence of the reply is spoken
+        as soon as it would be after any other turn; only a goodbye, a thank-you or an "anything else?" of the model is kept back. Did the model try to close (its end mark, a goodbye, or only a thank-you)?
+          * it also said something ("Sunday at four is noted. Thank you."): the one "anything else?" of the call comes after it, unless it asks something itself;
+          * it was nothing but a goodbye: the real question our last line ended on once more (once), else "anything else?", else (asked before, or somebody was refused on this call) one short goodbye;
+          * nothing but "Great!" (to a question of ours) or "Sure! Thank you.": that word, and our question again only when a yes does not answer it ("which day?"), else "anything else?".
         Any other reply is spoken as the model wrote it."""
+        self._kept = None
         last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
         ours, asked_more, invited_before = self._heard_ours(messages)
         if asked_more or not closing.polite_only(last):
@@ -165,42 +171,48 @@ class PhoneLlm:
                 yield piece
             return
         events: list[str] = []
-        real, self._on_event = self._on_event, events.append
+        self._kept = events
+        flow = closing.WithoutGoodbye()
+        raw, decided = "", False   # `decided`: one of the code's own answers (do not call, hand-over, a mailbox): spoken whole, as it is
         try:
-            pieces = [piece async for piece in self._stream_once(system, messages, model)]
+            async for piece in self._stream_once(system, messages, model):
+                raw += piece
+                decided = decided or bool(DECIDED & set(events))
+                for out in (piece,) if decided else flow.feed(piece):
+                    yield out
+            for out in flow.rest():
+                yield out
         finally:
-            self._on_event = real
-        said = "".join(pieces).strip()
-        news = closing.without_goodbye(said)
-        closing_try = "invited" in events or "end" in events or news != " ".join(said.split())   # (its thanks or goodbye was taken out)
-        if not closing_try or {"stop", "stop_unsure", "handover", "voicemail"} & set(events):
+            if self._kept is events:   # (a turn that was talked over may be tidied up only after the next one has begun)
+                self._kept = None
+        news = flow.said.strip()
+        question = closing.last_question(ours[-1]) if ours else None
+        tried_to_close = flow.closing or bool({"invited", "end"} & set(events))
+        if DECIDED & set(events) or not (raw.strip() or events) or (not tried_to_close and (question is None or closing.has_substance(news))):
             for name in events:
                 self._event(name)
-            for piece in pieces:
-                yield piece
             return
         self.awaiting_more = False
-        lines = [said, *ours[-1:]]
+        lines = [raw, *ours[-1:]]
+        gap = " " if flow.said and not flow.said[-1].isspace() else ""
         if closing.has_substance(news):
-            yield news
             if closing.asks_something(news):
                 return   # their answer is waited for, as after any question
-            if not invited_before and not self._refused:
-                yield " " + self._anything_else(lines)
+            if not invited_before and not self._refused and not flow.invited:
+                yield gap + self._anything_else(lines)
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
-        question = closing.last_question(ours[-1]) if ours else None
-        if question is not None and closing.times_asked(question, ours) < 2:
-            yield self._once_more(question)   # the question they did not answer, once more, briefly (no thank-you)
+        if question is not None and closing.times_asked(question, ours) < 2 and (not news or closing.wants_more_than_yes(question)):
+            yield gap + self._once_more(question)   # the question they did not answer, once more, briefly (no thank-you)
             return
         if not invited_before and not self._refused:
             self.invited = self.awaiting_more = True
             self._event("invited")
-            yield self._anything_else(lines)
+            yield gap + self._anything_else(lines)
             return
         self._event("end")   # nothing is left to ask: one short goodbye now, not eight silent seconds first (they can still talk over it)
-        yield self._bye(lines)
+        yield gap + self._bye(lines)
 
     async def _stream_once(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below

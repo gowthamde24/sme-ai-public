@@ -382,6 +382,79 @@ def without_goodbye(reply: str) -> str:
     return " ".join(kept)
 
 
+# our question needs a word of its own ("which day?"): a yes does not answer it. "Shall I send the photos?" is answered by one
+_OPEN_QUESTION = re.compile(r"^(?:(?:okay|ok|so|and|sure)[, ]+)?(?:which|what|when|where|who|how|(?:at|on|in|for|from) (?:which|what))\b|"
+                            r"(?<!\S)(?:ఏ|ఏది|ఏం|ఏంటి|ఏమిటి|ఎప్పుడు|ఎన్ని|ఎంత|ఎలా|ఎక్కడ|ఎవరు|ఎవరికి|किस|कौन|कौनसा|कौनसी|कब|कितने|कितना|कितनी|कहाँ|कहां|कैसे|ಯಾವ|ಯಾವಾಗ|ಎಷ್ಟು|ಎಲ್ಲಿ|ಹೇಗೆ|ಏನು|ಯಾರು)(?![^\s?.!,।])", re.IGNORECASE)
+
+
+def wants_more_than_yes(question: str) -> bool:
+    return _OPEN_QUESTION.search(question) is not None
+
+
+_FINISHED = re.compile(r"[.!?\u0964]+[\"')”]*(?:\s+|$)|\n+")
+_AFTER_COMMA = re.compile(r"\s*[,;–—-]\s*([^,;–—-]*)$")
+_GLUED_WORDS = ("thank you", "thanks", "bye", "goodbye", "have a", "take care", "థాంక్స్", "థ్యాంక్స్", "థాంక్యూ", "ధన్యవాదాలు", "బై", "బాయ్", "धन्यवाद", "शुक्रिया", "बाय", "ಧನ್ಯವಾದ", "ಥ್ಯಾಂಕ್ಸ್", "ಬೈ")
+
+
+def _goodbye_may_start(text: str) -> int:
+    """Where a goodbye glued to this unfinished sentence starts, or may start (", tha"); its length when none does."""
+    glued = _GLUED_BYE.search(text)
+    if glued is not None:
+        return glued.start()
+    tail = _AFTER_COMMA.search(text)
+    return tail.start() if tail is not None and any(word.startswith(tail[1].casefold()) for word in _GLUED_WORDS) else len(text)
+
+
+class WithoutGoodbye:
+    """`without_goodbye` for a reply that is still arriving (it comes from GoodbyeStripper, a sentence at a time or, when long, as it is written): each sentence is passed on at once, a goodbye or an "anything else?" is not. Of a long
+    sentence only a goodbye glued to its end can still be kept back. `said`: what was passed on. `closing`: something was kept back. `invited`: "anything else?" was in a long sentence that was already being spoken."""
+
+    def __init__(self) -> None:
+        self.said, self.closing, self.invited = "", False, False
+        self._buf = ""
+        self._long = ""   # the long sentence being passed on, as far as it is spoken
+
+    def _pass(self, text: str) -> list[str]:
+        if text and self.said and not self.said[-1].isspace() and not text[0].isspace() and not self._long:
+            text = " " + text
+        self.said += text
+        return [text] if text else []
+
+    def _end(self, sentence: str) -> list[str]:
+        after = " " if sentence[-1:].isspace() else ""
+        if self._long:
+            glued = _GLUED_BYE.match(sentence)
+            if glued is not None and (_polite_only(sentence[glued.end():]) or _is_goodbye_sentence(sentence[glued.end():])):
+                self.closing, sentence = True, "." + after
+            self.invited = self.invited or has_invitation(self._long + sentence)
+            out = self._pass(sentence)
+            self._long = ""
+            return out
+        if not sentence.strip():
+            return []
+        kept = without_goodbye(sentence)
+        self.closing = self.closing or kept != " ".join(sentence.split())
+        return self._pass(kept + after) if kept else []
+
+    def feed(self, piece: str) -> list[str]:
+        self._buf += piece
+        out: list[str] = []
+        while (end := _FINISHED.search(self._buf)) is not None:
+            sentence, self._buf = self._buf[: end.end()], self._buf[end.end():]
+            out += self._end(sentence)
+        if self._long or len(self._buf) > GoodbyeStripper.HOLD_CHARS:
+            cut = _goodbye_may_start(self._buf)
+            if cut:
+                text, self._buf = self._buf[:cut], self._buf[cut:]
+                out += self._pass(text)
+                self._long += text
+        return out
+
+    def rest(self) -> list[str]:
+        sentence, self._buf = self._buf, ""
+        return self._end(sentence) if sentence or self._long else []
+
+
 def has_substance(text: str) -> bool:
     """Does it say anything beyond polite words ("okay", "సరే అండి", "you're welcome")?"""
     return any(_words(s) not in _EMPTY and not _polite_only(s) for s in _sentences(text) if _words(s))
