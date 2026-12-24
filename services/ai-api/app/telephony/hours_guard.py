@@ -256,6 +256,11 @@ def _joined(first: str, rest: str) -> str:
     return first + (rest[0].lower() + rest[1:] if rest.startswith("We ") else rest)
 
 
+def _no(base: str, language: str) -> str:
+    """"No, we are closed tomorrow." In Telugu అండీ only once: "లేదండీ, రేపు సెలవు." (the owner, 24 Dec 2026)."""
+    return _joined(_NO_SAID[language], base.replace("సెలవు అండీ.", "సెలవు."))
+
+
 def _opens_or_closes(minute: int, opens: bool, word: str, language: str) -> str:
     """"on Saturday we close at 2 in the afternoon.\""""
     at = clock_words.at(minute, language)
@@ -292,7 +297,7 @@ def answer(q: Asked, hours: ShopHours, now: datetime, language: str) -> str:
     spans = {hours.span_on(day)} if day is not None else {s for s in hours.spans if s is not None}
     base = about_day(hours, day, now, language, q.by_name) if day is not None else week
     if day is not None and None in spans:
-        said = base if not q.yes_no or q.shut else _joined(no, base)
+        said = base if not q.yes_no or q.shut else _no(base, language)
         return f"{said} {hours.week(language, only_open=True)}" if hours.spans[day.weekday()] is None else said
     if q.now and not q.times and (day is None or day == today):
         if hours.is_open(local):
