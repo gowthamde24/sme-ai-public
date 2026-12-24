@@ -233,5 +233,8 @@ describe("an amount with no money word, and what is left out", () => {
   it("what the assistant's reading left out: a part whose number and words are in no draft", () => {
     const cut = { style: "services" as const, id: "a", name: "Haircut", minutes: 60, pricePaise: 250_000, priceFrom: false, booking: "any_day" as const, place: null };
     for (const [said, left] of [["Haircut 2.5k 1 hour, beard trim 100", "beard trim 100"], ["Haircut 2500 rupees and beard trim 100", "beard trim 100"], ["హెయిర్ కట్ 2500, గడ్డం 100", "గడ్డం 100"], ["Haircut 2,500, 60 minutes", ""], ["Haircut 2500, any day", ""]]) expect(leftOfRead(said, [cut]), said).toBe(left);
+    // each line is a part of its own, and what the reading names always counts, even beside an item of the same name
+    expect(leftOfRead("Haircut 2500\nBeard trim 100\nShave 80", [cut])).toBe("Beard trim 100, Shave 80");
+    expect(leftOfRead("Haircut 2500\nHaircut 300 to 400\nShave 80", [cut], ["Haircut 300 to 400"])).toBe("Haircut 300 to 400, Shave 80");
   });
 });

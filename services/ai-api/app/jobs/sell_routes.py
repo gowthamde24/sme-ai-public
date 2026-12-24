@@ -117,10 +117,10 @@ def read_entries(style: str, body: ReadIn, ctx: OwnerAdmin, jobs: JobsDep, runti
     if body.kind == "talk":
         if not body.text or not body.text.strip():
             raise ApiError(422, "validation_error", "Say what you sell and the price.", extra={"fields": ["text"]})
-        reading = sell_read.drafts_from_table(kind, (sell_read.price_table_from_text if kind == "pricelist" else sell_read.table_from_text)(body.text))
+        reading = sell_read.read_words(kind, body.text)
     else:
         if body.file_id is None:
             raise ApiError(422, "validation_error", "Add the file first.", extra={"fields": ["file_id"]})
         reading = sell_read.read_file(runtime, ctx, kind, body.file_id)
-    out = {"style": kind, "drafts": reading.drafts, "unclear": reading.unclear, "notes": reading.notes}
+    out = {"style": kind, "drafts": reading.drafts, "unclear": reading.unclear, "notes": reading.notes, "left": reading.left}
     return JSONResponse(out, headers={"Cache-Control": "no-store"})

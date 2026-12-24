@@ -172,7 +172,7 @@ function parseDraft(style: SellStyle, row: unknown, id: string): SellEntry {
 }
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-export type SellReading = { entries: SellEntry[]; unclear: boolean; notes: SellNote[] };
+export type SellReading = { entries: SellEntry[]; unclear: boolean; notes: SellNote[]; /** the owner's own words that were not read, word for word (an API that names them; none: []) */ left: string[] };
 /** `{style, drafts[], unclear, notes[{code, row?}]}`: at most 20 drafts; a draft the web cannot read is left out, a note with a code the web has no sentence for is left out (never shown as a raw code). */
 export function parseSellReading(json: unknown, style: SellStyle): SellReading {
   const x = rec(json, "reading");
@@ -191,7 +191,8 @@ export function parseSellReading(json: unknown, style: SellStyle): SellReading {
     if (n.code === "unit_missing" && n.said === true) continue; // the row itself names the word (`unit_said`)
     notes.push({ code: n.code as SellNote["code"], row: typeof n.row === "number" && Number.isSafeInteger(n.row) && n.row >= 1 && n.row <= MAX_DRAFTS ? n.row : null });
   }
-  return { entries, unclear: x.unclear === true, notes };
+  const left = Array.isArray(x.left) ? x.left.filter((w): w is string => typeof w === "string" && w.trim() !== "").slice(0, MAX_DRAFTS).map((w) => w.slice(0, 120)) : [];
+  return { entries, unclear: x.unclear === true, notes, left };
 }
 
 /** What a write sends: the whole entry (never the id: it is in the path), closed words and whole paise. Products are never sent (the catalogue routes are theirs). */

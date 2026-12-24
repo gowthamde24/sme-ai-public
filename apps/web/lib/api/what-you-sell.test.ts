@@ -356,6 +356,8 @@ describe("the reading call: POST /what-you-sell/{style}/read", () => {
     const rate = [{ from_qty: 1, rate_paise: 38_000 }];
     const u = parseSellReading({ style: "pricelist", drafts: [{ name: "Cement", unit: "bag", moq: 1, rates: rate }, { name: "Wire", unit_said: "roll", moq: 1, rates: rate }, { name: "Yarn", unit: "bale", moq: 1, rates: rate }], unclear: false, notes: [{ code: "unit_missing", row: 2, said: true }] }, "pricelist");
     expect(u.notes).toEqual([]); // the row itself names the word
+    expect(u.left).toEqual([]);
+    expect(parseSellReading({ style: "pricelist", drafts: [], unclear: false, notes: [], left: ["Sand 2000 to 2200", 5, " "] }, "pricelist").left).toEqual(["Sand 2000 to 2200"]);
     expect(u.entries.map((e) => e.style === "pricelist" && [e.unit, e.unitSaid])).toEqual([["bag", undefined], [null, "roll"], [null, "bale"]]);
     expect(w.entries[1]).toMatchObject({ unit: "metre", rates: [{ fromQty: 50, ratePaise: 11_800 }] });
     const c = parseSellReading({ style: "courses", drafts: [{ name: "Maths", fee_paise: null }], unclear: false, notes: [] }, "courses");

@@ -6,7 +6,7 @@ import type { SellEntry, SellForm, SellNote, SellStyle } from "@/lib/sell/types"
 /** What the sheet knows of the entry it is changing that the form cannot say (a course's seats are the owner's own count) and the id it minted for a NEW entry (the same one again is a retry). */
 export type SaveExtra = { freshId?: string; /** a NEW saree made from a price list: the fabric read from its name */ fabric?: string; course?: { seats: { state: string; count: number | null }; total: number | null } };
 /** What the reading call answers (drafts have ids the web gave them; nothing is saved). */
-export type Reading = { entries: SellEntry[]; unclear: boolean; notes: SellNote[] };
+export type Reading = { entries: SellEntry[]; unclear: boolean; notes: SellNote[]; /** the owner's own words that were not read */ left?: string[] };
 
 /** What the section may ask its server (Owner and Admin; null for the others, who only read). Bound to the workspace by the page. */
 /** A list of the owner's own that an import can go into (the lists feature): its default price column and, when it has one, its Category column with the owner's words. */

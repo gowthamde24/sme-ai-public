@@ -417,7 +417,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setBusy(false);
       if (!r.ok) return refused(r);
       if (r.data.entries.length === 0) return setError(t(r.data.unclear ? "jobs.sell.u.unclear" : "jobs.sell.u.none"));
-      setView({ v: "understood", entries: r.data.entries, text, notes: r.data.notes, left: leftOfRead(text, r.data.entries) });
+      setView({ v: "understood", entries: r.data.entries, text, notes: r.data.notes, left: leftOfRead(text, r.data.entries, r.data.left) });
       return;
     }
     const r = await actions.understand(style, text);
@@ -626,8 +626,10 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setView({ v: "understood", entries: r.data.entries, text: null, notes: r.data.notes, photo: kind !== "sheet" });
   }
 
+  /** "25 kg", "100": the price is for all of it, so a unit alone would make it wrong. The owner writes the price of one. */
+  const wholeAmount = (e: SellEntry): boolean => e.style === "pricelist" && e.unit === null && /^\p{Nd}/u.test(e.unitSaid ?? "");
   /** A price that came from the owner's words, a photo or a PDF is a question until they answer it; one that cannot be saved is not asked, its reason is shown. */
-  const asks = (e: SellEntry): boolean => view.v === "understood" && (view.text !== null || view.photo === true) && priceProblem(style, formOf(e)) === null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
+  const asks = (e: SellEntry): boolean => view.v === "understood" && (view.text !== null || view.photo === true) && !wholeAmount(e) && priceProblem(style, formOf(e)) === null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
   /** One question for all prices, not one per row: every name and price stands in full in the list above it, and each row has its Change. */
   const asksAll = view.v === "understood" && view.entries.filter(asks).length > 1;
   const reasonOf = (e: SellEntry): string => {
@@ -635,15 +637,15 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     return p ? problemText(p) : "";
   };
   /** Why a price-list draft waits for its unit: the sheet's own word when we do not know it, else nothing was said. "" = it has one. */
-  const unitReason = (e: SellEntry): string => (e.style !== "pricelist" || e.unit !== null ? "" : e.unitSaid ? t("jobs.sell.u.unit_said", { word: e.unitSaid }) : t("jobs.sell.err.unit"));
+  const unitReason = (e: SellEntry): string => (e.style !== "pricelist" || e.unit !== null ? "" : wholeAmount(e) ? t("jobs.sell.u.unit_amount", { word: e.unitSaid ?? "" }) : e.unitSaid ? t("jobs.sell.u.unit_said", { word: e.unitSaid }) : t("jobs.sell.err.unit"));
   /** The rows that came without a unit we know, by the word that was there ("" = none): one choice for each word, still there with its value until Save. */
-  const unitWords = view.v === "understood" ? [...new Set(view.entries.flatMap((e) => (e.style === "pricelist" && e.unitSaid !== undefined ? [e.unitSaid.toLowerCase()] : [])))] : [];
+  const unitWords = view.v === "understood" ? [...new Set(view.entries.flatMap((e) => (e.style === "pricelist" && e.unitSaid !== undefined && !wholeAmount(e) ? [e.unitSaid.toLowerCase()] : [])))] : [];
   const saidUnit = (e: SellEntry, word: string): e is PriceEntry => e.style === "pricelist" && e.unitSaid?.toLowerCase() === word;
   /** One draft of the card in the form; a heard price that was not confirmed is left out, for the owner to type. */
   function changeOne(e: SellEntry) {
     if (view.v !== "understood") return;
     const form = formOf(e);
-    setView({ v: "form", id: null, fresh: e.id, form: asks(e) ? withoutPrice(style, form) : form, prior: null, hint: unitReason(e) || null, said: view.text, left: view.left, fullName: view.fullName, fullPrice: view.fullPrice, back: view.entries.filter((x) => x.id !== e.id), card: { text: view.text, yes: view.yes ?? [], photo: view.photo } });
+    setView({ v: "form", id: null, fresh: e.id, form: asks(e) || wholeAmount(e) ? withoutPrice(style, form) : form, prior: null, hint: unitReason(e) || null, said: view.text, left: view.left, fullName: view.fullName, fullPrice: view.fullPrice, back: view.entries.filter((x) => x.id !== e.id), card: { text: view.text, yes: view.yes ?? [], photo: view.photo } });
   }
 
   /** What the form cannot say of the entry being changed: a course's seats are the owner's own count (kept unless the total changed). */
@@ -737,7 +739,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
             <X aria-hidden="true" className="size-5" />
           </button>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-8 pt-2 md:px-5">
+        <div data-part="sell-scroll" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-8 pt-2 md:px-5">
           {view.v === "say" ? (
             <form onSubmit={(e) => void say(e)} data-part="say" className="flex flex-col gap-2.5">
               {ownLists ? chooser : null}
@@ -893,7 +895,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                 );
               })}
               {asksAll ? (
-                <HeardPrice amount={null} busy={busy} t={t} onYes={() => {
+                <HeardPrice amount={null} count={view.entries.filter(asks).reduce((n, e) => n + (e.style === "pricelist" ? e.rates.length : 1), 0)} busy={busy} t={t} onYes={() => {
                     setView({ ...view, yes: [...(view.yes ?? []), ...view.entries.filter(asks).map((e) => e.id)] });
                     focusNext();
                   }} />
