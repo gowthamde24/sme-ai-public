@@ -11,7 +11,7 @@ import { wireSell } from "./fixtures";
 import { EMPTY, bandOfPaise, buildEntry, buildPrice, buildProduct, followRates, formOf, priceProblem, productSaveInput, rupeesOf, heardPrice } from "./forms";
 import { understand } from "./say";
 import { bigMoneyText, countNumber, parseBigMoney, shortDay, wholeNumber } from "./text";
-import { SELL_STYLES, type PriceEntry, type ProductEntry, type SellForm } from "./types";
+import { QTY_UNITS, SELL_STYLES, type PriceEntry, type ProductEntry, type SellForm } from "./types";
 
 const t = makeT(Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("jobs.sell.") || k.startsWith("catalogue.colour."))));
 const entries = (s: (typeof SELL_STYLES)[number]) => parseSellList(wireSell(s), s);
@@ -79,7 +79,8 @@ describe("every entry has its words (the list, the I-understood card and the pic
     expect(row("bag")).toMatchObject({ line: "Minimum order 10 bags", rates: ["10 bags+ ₹380"] });
     expect(row("sq_ft")).toMatchObject({ line: "Minimum order 10 sq ft", rates: ["10 sq ft+ ₹380"] });
     expect(row(null)).toMatchObject({ line: "Minimum order 10 (unit not known)", rates: ["10+ ₹380"] });
-    for (const unit of SALE_UNITS) for (const n of ["", ".one"]) for (const lang of ["en", "te", "hi", "kn"] as const) expect((appDict(lang) as Record<string, string>)[`jobs.sell.unit.${unit}${n}`], `${unit}${n} ${lang}`).toBeTruthy();
+    expect(SALE_UNITS.every((u) => (QTY_UNITS as readonly string[]).includes(u))).toBe(true);
+    for (const unit of QTY_UNITS) for (const n of ["", ".one"]) for (const lang of ["en", "te", "hi", "kn"] as const) expect((appDict(lang) as Record<string, string>)[`jobs.sell.unit.${unit}${n}`], `${unit}${n} ${lang}`).toBeTruthy();
     expect([minutesText(t, 30), minutesText(t, 60), minutesText(t, 120)]).toEqual(["30 minutes", "1 hour", "2 hours"]);
   });
 });
@@ -123,8 +124,10 @@ describe("the sheet checks as the owner goes (a code and the field, never a sent
     expect(renamed.ok && productSaveInput(renamed.entry, true, "").stockStatus).toBe("out_of_stock");
   });
   it("price lists: rates go up in quantity, never up in price, and start at the smallest order", () => {
-    const base = { ...EMPTY.pricelist, name: "Towel", moq: "12", rates: [{ fromQty: "12", rate: "96" }, { fromQty: "60", rate: "88" }] };
+    const base = { ...EMPTY.pricelist, name: "Towel", moq: "12", unit: "bag" as const, rates: [{ fromQty: "12", rate: "96" }, { fromQty: "60", rate: "88" }] };
     expect(buildPrice("x", base).ok).toBe(true);
+    expect(EMPTY.pricelist.unit).toBeNull(); // nobody chooses "piece" for the owner
+    expect(buildPrice("x", { ...base, unit: null })).toMatchObject({ code: "unit", field: "unit" });
     expect(buildPrice("x", { ...base, rates: [{ fromQty: "12", rate: "96" }, { fromQty: "60", rate: "99" }] })).toMatchObject({ code: "rates" });
     expect(buildPrice("x", { ...base, rates: [{ fromQty: "6", rate: "96" }] })).toMatchObject({ code: "rates" });
     expect(buildPrice("x", { ...base, rates: [{ fromQty: "", rate: "" }] })).toMatchObject({ code: "rates" });

@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 from app.rpc_base import RpcClient
+from app.units import SellUnit
 
 Style = Literal["services", "courses", "properties", "pricelist"]
 STYLES: tuple[str, ...] = ("services", "courses", "properties", "pricelist")
@@ -98,7 +99,7 @@ class Rate(_Strict):
 class PriceIn(_Strict):
     name: Name
     moq: Annotated[int, Field(ge=1, le=10_000_000)]
-    unit: Literal["piece", "metre", "kg", "set", "dozen"]
+    unit: SellUnit   # always said: the API never fills one in
     rates: Annotated[list[Rate], Field(min_length=1, max_length=8)]
     good_until: Day | None = None
 

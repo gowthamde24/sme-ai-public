@@ -71,5 +71,5 @@ export function sellExamples(style: SellStyle, packId?: string | null): { say: s
 export const BATCH_EXAMPLE = "Mon to Fri, 6 pm";
 export const PLACE_EXAMPLE = "Kukatpally";
 export const NOTE_EXAMPLE = "3rd floor, corner plot";
-/** The short unit of a rate ("50 m+"); a piece has none ("24+"). Written as it is in every language, like "sq ft". */
-export const SHORT_UNIT: Record<QtyUnit, string> = { piece: "", metre: "m", kg: "kg", set: "set", dozen: "doz" };
+/** The short unit of a rate ("50 m+"); a piece has none ("24+"); a unit that is not here is said in full ("10 bags+"). Written as it is in every language, like "sq ft". */
+export const SHORT_UNIT: Partial<Record<QtyUnit, string>> = { piece: "", metre: "m", kg: "kg", set: "set", dozen: "doz" };

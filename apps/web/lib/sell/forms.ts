@@ -3,6 +3,7 @@ import { COLOURS, FABRICS, MAX_COLOURS, MAX_NAME, MAX_PRICE_PAISE, MIN_PRICE_PAI
 import type { SaveInput } from "@/components/v2/app/catalogue/catalogue-types";
 
 import { bigMoneyText, countNumber, dayFromShort, groupedNumber, MAX_BIG_PAISE, parseBigMoney, rupeeText, SHORT_UNIT, wholeNumber } from "./text";
+import { QTY_UNITS } from "./types";
 import type {
   CourseEntry, PriceEntry, ProductEntry, PropertyEntry, SellEntry, SellForm, SellStyle, ServiceEntry,
 } from "./types";
@@ -10,7 +11,7 @@ import type {
 /**
  * The sheet's choices and the entry they make (pure: the sheet checks as the owner goes, the server action checks again with the same function, so what is saved is what was shown). A refusal is a CODE and the field it is about; the sentence is `jobs.sell.err.<code>`.
  */
-export type Refusal = { ok: false; code: "name" | "price" | "band" | "minutes" | "colours" | "count" | "fee" | "seats" | "size" | "moq" | "rates" | "day"; field: string };
+export type Refusal = { ok: false; code: "name" | "price" | "band" | "minutes" | "colours" | "count" | "fee" | "seats" | "size" | "moq" | "unit" | "rates" | "day"; field: string };
 export type Built<E extends SellEntry> = { ok: true; entry: E } | Refusal;
 const no = (code: Refusal["code"], field: string): Refusal => ({ ok: false, code, field });
 
@@ -40,7 +41,7 @@ export const EMPTY: { [S in SellStyle]: SellForm[S] } = {
   services: { name: "", minutes: "30", price: "", priceFrom: false, booking: "any_day", place: "" },
   courses: { name: "", batch: "", startsOn: "", fee: "", seats: "", description: "" },
   properties: { name: "", location: "", size: "", sizeUnit: "sq_ft", price: "", status: "available", note: "" },
-  pricelist: { name: "", moq: "", unit: "piece", rates: [{ fromQty: "", rate: "" }], goodUntil: "" },
+  pricelist: { name: "", moq: "", unit: null, rates: [{ fromQty: "", rate: "" }], goodUntil: "" },
 };
 
 const plain = (paise: number): string => String(paise / 100);
@@ -134,6 +135,7 @@ export function buildPrice(id: string, f: SellForm["pricelist"]): Built<PriceEnt
   if (!name) return no("name", "name");
   const moq = wholeNumber(f.moq, 10_000_000);
   if (moq === null) return no("moq", "moq");
+  if (f.unit === null || !(QTY_UNITS as readonly string[]).includes(f.unit)) return no("unit", "unit");
   const rates: PriceEntry["rates"] = [];
   for (const r of f.rates) {
     if (r.fromQty.trim() === "" && r.rate.trim() === "") continue;
@@ -221,7 +223,7 @@ function amountText(style: SellStyle, text: string): string {
 export function heardPrice(style: SellStyle, form: SellForm[SellStyle]): string {
   if (style === "pricelist") {
     const f = form as SellForm["pricelist"];
-    const unit = (SHORT_UNIT as Partial<Record<string, string>>)[f.unit ?? ""];
+    const unit = f.unit === null ? "" : SHORT_UNIT[f.unit];
     return f.rates
       .filter((r) => r.rate.trim() !== "")
       .map((r) => {

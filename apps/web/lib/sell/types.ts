@@ -1,5 +1,4 @@
 import type { Colour, Fabric, Occasion, PriceBand, Zari } from "@/lib/api/catalogue";
-import type { SaleUnit } from "@/lib/sale-units";
 
 /**
  * WHAT YOU SELL (JOBS, owner 19 Nov; mock r3-04): one section per business, in one of five styles chosen by the business type's pack. The domain types the screens draw, one entry per style; the wire shapes they are read from are in
@@ -21,11 +20,11 @@ export const PROPERTY_STATUSES = ["available", "booked", "sold"] as const;
 export type PropertyStatus = (typeof PROPERTY_STATUSES)[number];
 export const SIZE_UNITS = ["sq_ft", "sq_yd", "acre", "cent"] as const;
 export type SizeUnit = (typeof SIZE_UNITS)[number];
-/** What a wholesale item is counted in. */
-export const QTY_UNITS = ["piece", "metre", "kg", "set", "dozen"] as const;
+/** What a wholesale item is counted in: the same words as the API (services/ai-api/app/units.py, SELL_UNITS), the usual ones first. */
+export const QTY_UNITS = ["piece", "metre", "kg", "set", "dozen", "bag", "box", "tonne", "sq_ft", "sq_m", "cft", "truckload"] as const;
 export type QtyUnit = (typeof QTY_UNITS)[number];
-/** The unit of a price-list row: also the units of an uploaded price list (a bag of cement, a box of tiles); null = not known, and said so: never shown as a piece. */
-export type RowUnit = QtyUnit | SaleUnit | null;
+/** The unit of a price-list row; null = not known, and said so: the owner chooses before it is saved, it is never a piece by itself. */
+export type RowUnit = QtyUnit | null;
 /** The seats of a batch: how many are left, or full. */
 export const SEAT_STATES = ["open", "left", "full"] as const;
 export type SeatState = (typeof SEAT_STATES)[number];
@@ -56,7 +55,7 @@ export type ServiceEntry = { style: "services"; id: string; name: string; minute
 export type CourseEntry = { style: "courses"; id: string; name: string; batch: string; startsOn: string | null; feePaise: number | null; seats: { state: SeatState; count: number | null }; total: number | null; /** One line about the batch (More choices), at most 200 characters. */ description?: string | null };
 export type PropertyEntry = { style: "properties"; id: string; name: string; location: string; size: number; sizeUnit: SizeUnit; note: string | null; pricePaise: number | null; status: PropertyStatus };
 export type PriceRate = { fromQty: number; ratePaise: number };
-export type PriceEntry = { style: "pricelist"; id: string; name: string; moq: number; unit: RowUnit; rates: PriceRate[]; goodUntil: string | null };
+export type PriceEntry = { style: "pricelist"; id: string; name: string; moq: number; unit: RowUnit; /** a draft only: the word of the owner's sheet that is no unit we know */ unitSaid?: string; rates: PriceRate[]; goodUntil: string | null };
 
 export type SellEntry = ProductEntry | ServiceEntry | CourseEntry | PropertyEntry | PriceEntry;
 export type EntryOf<S extends SellStyle> = Extract<SellEntry, { style: S }>;

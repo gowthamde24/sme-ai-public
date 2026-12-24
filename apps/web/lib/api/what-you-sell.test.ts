@@ -346,11 +346,15 @@ describe("the reading call: POST /what-you-sell/{style}/read", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(parseSellReading({ style: "services", drafts: [row, { name: "", minutes: 30 }], unclear: false, notes: [] }, "services").entries).toHaveLength(1);
   });
-  it("the other styles' drafts: properties and price items without a price, a missing unit is the plain one", () => {
+  it("the other styles' drafts: properties and price items without a price; a missing unit, or a word we do not know, stays empty and is never a piece", () => {
     const p = parseSellReading({ style: "properties", drafts: [{ name: "Plot", location: "Shamshabad", size: 200, price_paise: null }], unclear: false, notes: [{ code: "price_missing", row: 1 }] }, "properties");
     expect(p.entries[0]).toMatchObject({ style: "properties", pricePaise: null, sizeUnit: "sq_ft", status: "available" });
     const w = parseSellReading({ style: "pricelist", drafts: [{ name: "Towel", moq: 12, rates: [{ from_qty: 12, rate_paise: null }] }, { name: "Shirting", unit: "metre", moq: 50, rates: [{ from_qty: 50, rate_paise: 11_800 }] }], unclear: false, notes: [{ code: "unit_missing", row: 1 }] }, "pricelist");
-    expect(w.entries[0]).toMatchObject({ unit: "piece", rates: [] });
+    expect(w.entries[0]).toMatchObject({ unit: null, rates: [] });
+    expect(w.entries[0]).not.toHaveProperty("unitSaid");
+    const rate = [{ from_qty: 1, rate_paise: 38_000 }];
+    const u = parseSellReading({ style: "pricelist", drafts: [{ name: "Cement", unit: "bag", moq: 1, rates: rate }, { name: "Wire", unit_said: "roll", moq: 1, rates: rate }, { name: "Yarn", unit: "bale", moq: 1, rates: rate }], unclear: false, notes: [] }, "pricelist");
+    expect(u.entries.map((e) => e.style === "pricelist" && [e.unit, e.unitSaid])).toEqual([["bag", undefined], [null, "roll"], [null, "bale"]]);
     expect(w.entries[1]).toMatchObject({ unit: "metre", rates: [{ fromQty: 50, ratePaise: 11_800 }] });
     const c = parseSellReading({ style: "courses", drafts: [{ name: "Maths", fee_paise: null }], unclear: false, notes: [] }, "courses");
     expect(c.entries[0]).toMatchObject({ style: "courses", feePaise: null, seats: { state: "open" } });

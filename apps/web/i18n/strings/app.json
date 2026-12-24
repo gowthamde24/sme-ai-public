@@ -129782,6 +129782,72 @@
    "kn": "draft"
   }
  },
+ "jobs.sell.unit.pick": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.err.unit": {
+  "en": "Choose what it is counted in, like piece, kg or bag.",
+  "te": "ఇది ఎలా లెక్కిస్తారో ఎంచుకోండి, ఉదాహరణకు పీస్, కేజీ లేదా బ్యాగు.",
+  "hi": "चुनें कि इसे किसमें गिनते हैं, जैसे पीस, किलो या बोरी।",
+  "kn": "ಇದನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ ಎಂದು ಆರಿಸಿ, ಉದಾಹರಣೆಗೆ ಪೀಸ್, ಕೆಜಿ ಅಥವಾ ಚೀಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.u.unit_said": {
+  "en": "Your list says “{word}”. I do not know that unit. Choose what it is counted in.",
+  "te": "మీ లిస్ట్‌లో “{word}” అని ఉంది. ఆ యూనిట్ నాకు తెలియదు. ఇది ఎలా లెక్కిస్తారో ఎంచుకోండి.",
+  "hi": "आपकी लिस्ट में “{word}” लिखा है। मुझे यह यूनिट पता नहीं। चुनें कि इसे किसमें गिनते हैं।",
+  "kn": "ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ “{word}” ಎಂದಿದೆ. ಆ ಯೂನಿಟ್ ನನಗೆ ಗೊತ್ತಿಲ್ಲ. ಇದನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ ಎಂದು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.u.unit_all": {
+  "en": "{n} items have no unit. What are they counted in?",
+  "te": "{n} ఐటమ్‌లకు యూనిట్ లేదు. వాటిని ఎలా లెక్కిస్తారు?",
+  "hi": "{n} आइटम में यूनिट नहीं है। इन्हें किसमें गिनते हैं?",
+  "kn": "{n} ಐಟಮ್ಸ್‌ಗೆ ಯೂನಿಟ್ ಇಲ್ಲ. ಅವುಗಳನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.uploaded": {
+  "en": "This item comes from the price list you uploaded. You can change it on the Price list page.",
+  "te": "ఈ ఐటమ్ మీరు అప్‌లోడ్ చేసిన ప్రైస్ లిస్ట్‌లోనిది. దీన్ని ప్రైస్ లిస్ట్ పేజీలో మార్చవచ్చు.",
+  "hi": "यह आइटम आपकी अपलोड की हुई प्राइस लिस्ट से है। इसे प्राइस लिस्ट पेज पर बदल सकते हैं।",
+  "kn": "ಈ ಐಟಮ್ ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಪ್ರೈಸ್ ಲಿಸ್ಟ್‌ನದು. ಇದನ್ನು ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಪೇಜ್‌ನಲ್ಲಿ ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.uploaded.go": {
+  "en": "Open the price list",
+  "te": "ప్రైస్ లిస్ట్ తెరవండి",
+  "hi": "प्राइस लिस्ट खोलें",
+  "kn": "ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.err.name": {
   "en": "Please write a name.",
   "te": "పేరు రాయండి.",
@@ -130125,14 +130191,14 @@
   }
  },
  "jobs.sell.note.unit_missing": {
-  "en": "No unit was said (piece, metre, kg). I used piece. Change it if that is wrong.",
-  "te": "యూనిట్ చెప్పలేదు (పీస్, మీటర్, కేజీ). పీస్ అని తీసుకున్నాను. తప్పైతే మార్చండి.",
-  "hi": "यूनिट नहीं बताई गई (पीस, मीटर, किलो)। मैंने पीस लिया है। गलत हो तो बदलें।",
-  "kn": "ಯೂನಿಟ್ ಹೇಳಿಲ್ಲ (ಪೀಸ್, ಮೀಟರ್, ಕೆಜಿ). ಪೀಸ್ ಎಂದು ತೆಗೆದುಕೊಂಡಿದ್ದೇನೆ. ತಪ್ಪಾದರೆ ಬದಲಿಸಿ.",
+  "en": "No unit was said (piece, metre, kg), so I left it empty. Choose it before you save.",
+  "te": "యూనిట్ చెప్పలేదు (పీస్, మీటర్, కేజీ), అందుకే ఖాళీగా వదిలాను. సేవ్ చేసే ముందు ఎంచుకోండి.",
+  "hi": "यूनिट नहीं बताई गई (पीस, मीटर, किलो), इसलिए खाली छोड़ी है। सेव करने से पहले चुनें।",
+  "kn": "ಯೂನಿಟ್ ಹೇಳಿಲ್ಲ (ಪೀಸ್, ಮೀಟರ್, ಕೆಜಿ), ಅದಕ್ಕೇ ಖಾಲಿ ಬಿಟ್ಟಿದ್ದೇನೆ. ಸೇವ್ ಮಾಡುವ ಮೊದಲು ಆರಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.note.too_many": {

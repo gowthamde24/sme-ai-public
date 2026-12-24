@@ -16,8 +16,8 @@ export function minutesText(t: Say, minutes: number): string {
   return t("jobs.sell.minutes", { n: minutes });
 }
 export const unitWord = (t: Say, u: RowUnit, n: number): string => (u === null ? t("jobs.sell.unit.none") : n === 1 ? t(`jobs.sell.unit.${u}.one`) : t(`jobs.sell.unit.${u}`));
-/** The short word of a unit in a rate ("50 m+"); a piece has none ("24+"), and neither have the units of an uploaded price list. */
-export const shortUnit = (u: RowUnit): string => (SHORT_UNIT as Partial<Record<string, string>>)[u ?? ""] ?? "";
+/** The short word of a unit in a rate ("50 m+"); a piece has none ("24+"); the longer ones are said in full. */
+export const shortUnit = (u: RowUnit): string => (u === null ? "" : (SHORT_UNIT[u] ?? ""));
 export const rateLabel = (t: Say, u: RowUnit, qty: number): string => {
   const short = shortUnit(u) || (u === "piece" || u === null ? "" : unitWord(t, u, qty)); // "10 bags+"; an unknown unit is named in the line above the rates
   return `${groupedNumber(qty)}${short ? ` ${short}` : ""}+`;
