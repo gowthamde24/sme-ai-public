@@ -1,5 +1,5 @@
 """At a shop one simply walks into, which time to visit is asked at most twice (a simulated call of 24 Dec 2026: "noon or one o'clock?" three times to somebody who said "okay" and was not heard well). "Okay" to a choice chooses nothing, so
-it is asked once more; after that the call lets it go. Whoever names or chooses a time, a day or a visit starts the count again, and a question with ONE time in it ("Sunday at four, shall I note it?") is a confirmation: never counted, never
+it is asked once more; after that the call lets it go. ONLY plain acknowledgements count ("okay", "hmm", "yes", nothing heard): whatever else the caller says, understood by us or not, starts the count again. A question with ONE time in it ("Sunday at four, shall I note it?") is a confirmation: never counted, never
 replaced. A delivery, a call back or somebody coming to THEIR home is no visit. Every other business type is not touched. Pure functions and one stream filter; nothing is logged."""
 
 # ruff: noqa: E501
@@ -8,12 +8,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator
-from datetime import datetime
 
-from app.conversation import owner_note
+from app.conversation import owner_note, turntaking
 from app.telephony import clock_words, closing, hours_guard
 from app.telephony.clock_words import nfc
-from app.telephony.shop_hours import IST
 
 # te, hi and kn are DRAFTS for a native reader
 LET_GO = {
@@ -38,10 +36,14 @@ _ELSEWHERE = _rx(r"\bcall(?:s|ed|ing)?\b(?! at (?:our|the) (?:shop|store))|క�
                  r"\b(?:we|he|she|they|someone|somebody|technician|mechanic|tailor|carpenter|our (?:man|men|person|people|team|staff|boy))\b[^,.?!]{0,25}\b(?:come|visit|drop|reach)|\b(?:come|visit)\b[^,.?!]{0,12}\b(?:your|my) (?:home|house|place|site)|"
                  r"\bmeasur|\binstall|\brepair|\bpick[\s-]?up\b|కొలత|మీ ఇంటి|మా ఇంటి|రిపేర్|ఇన్‌?స్టా|(?:మేము|మేం|మా వాళ్ళు|మా వాళ్లు|మా టీమ్|మనిషి)[^,.?!]{0,25}(?:రా[వమ]|వస్)|"
                  r"(?<![\u0900-\u097f])नाप|घर (?:पर|आ|प)|रिपेयर|(?<![\u0900-\u097f])(?:हम|आदमी|टेक्नीशियन)(?![\u0900-\u097f])[^,.?!।]{0,25}(?<![\u0900-\u097f])(?:आए|आएँ|आएं|आ जा|आना)|ಅಳತೆ|ನಿಮ್ಮ ಮನೆ|ನಮ್ಮ ಮನೆ|ರಿಪೇರಿ|(?:ನಾವು|ನಮ್ಮವರು|ನಮ್ಮ ಟೀಮ್)[^,.?!]{0,25}ಬರ")
-# the caller chose, or named when, in words that hold no day and no hour
-_CHOSE = _rx(r"\b(?:first|1st|second|2nd|last|latter|former|either|whichever|whatever|any ?time|any|both|earlier|later|early|late|after|before|next|weekend|week|month|noon|midday|lunch|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|\d|"
-             r"మొదటి|మొదట|రెండో|రెండవ|రెండూ|రెండు|ఏదైనా|ఏదో ఒక|ఎప్పుడైనా|అయ్యాక|తర్వాత|తరువాత|తరవాత|ముందు|లేటు|లేట్|ఆఫీస్|వారం|నెల|మధ్యాహ్నం|ఒకటి|ఒంటి|మూడు|నాలుగు|ఐదు|ఆరు|ఏడు|ఎనిమిది|తొమ్మిది|పది|పదకొండు|పన్నెండు|"
-             r"पहल|दूसर|कोई भी|कोई सा|जो भी|कभी भी|दोनों|के बाद|बाद में|से पहले|देर|अगल|हफ्त|हफ़्त|महीन|दोपहर|(?<![\u0900-\u097f])(?:एक|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह)(?![\u0900-\u097f])|ಮೊದಲ|ಎರಡನ|ಎರಡೂ|ಯಾವುದಾದ|ಯಾವಾಗಲಾ|ಯಾವಾಗ ಬೇಕ|ಆದ್ಮೇಲೆ|ಆದ ಮೇಲೆ|ನಂತರ|ಮೇಲೆ|ಮುಂಚೆ|ಲೇಟ|ಮುಂದಿನ|ವಾರ|ತಿಂಗಳ|ಮಧ್ಯಾಹ್ನ|ಒಂದು|ಎರಡು|ಮೂರು|ನಾಲ್ಕು|ಐದು|ಆರು|ಏಳು|ಎಂಟು|ಒಂಬತ್ತು|ಹತ್ತು|ಹನ್ನೊಂದು|ಹನ್ನೆರಡು")
+# plain acknowledgements beside the polite words of closing.py; words that ask or tell something are not among them
+_ACK = (turntaking.BACKCHANNELS - {"saree", "ela", "cheppandi", "cheppu", "sollunga", "అవునా", "చెప్పండి", "बोलिए", "ಹೇಳಿ", "சொல்லுங்க", "പറയൂ"}) | {"ಹಾಂ", "ಹಾ", "ಹ್ಮ್"}
+
+
+def acknowledges(text: str) -> bool:
+    """Nothing but "okay", "hmm", "yes", "హా సరే", or nothing that was heard."""
+    rest = " ".join(w for w in closing._words(text).split() if w not in _ACK and not turntaking._is_filler_sound(w))
+    return not rest or closing.polite_only(rest)
 
 
 def _elsewhere(text: str) -> bool:
@@ -58,7 +60,7 @@ def _asks(sentence: str, visit: bool | None) -> bool:
 
 
 def _so_far(messages: list[dict[str, str]]) -> tuple[int, bool | None]:
-    """How often it was asked since the caller last named or chose a time, and whether the call is about a visit to the shop."""
+    """How often it was asked while the caller only acknowledged, and whether the call is about a visit to the shop."""
     count, visit = 0, None
     for message in messages:
         text = nfc(message.get("content", ""))
@@ -67,10 +69,8 @@ def _so_far(messages: list[dict[str, str]]) -> tuple[int, bool | None]:
             visit = False if _elsewhere(text) else True if visit is None and _COMES.search(text) else visit
             continue
         text = nfc(owner_note.caller_text(text))
-        said = hours_guard.asked(text, datetime.now(IST))
-        visit = False if _elsewhere(text) else True if said.visit else visit
-        if said.visit or said.about or said.named or _CHOSE.search(text) or clock_words.read(text) or _elsewhere(text):
-            count = 0
+        visit = False if _elsewhere(text) else True if hours_guard._COMES.search(text) else visit
+        count = count if acknowledges(text) else 0
     return count, visit
 
 

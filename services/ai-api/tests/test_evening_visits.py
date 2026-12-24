@@ -94,6 +94,19 @@ def test_who_chooses_never_hears_that_the_choice_does_not_matter(language: str) 
 
 
 @pytest.mark.parametrize("language", LANGS)
+def test_only_an_acknowledgement_is_let_go(language: str) -> None:
+    acks = {"en": ("okay", "Hmm.", "yes", "yeah okay", "sure", "", "..."), "te": ("సరే అండీ", "హా", "అవును", "హా సరే", "ఊ", ""), "hi": ("हाँ जी", "जी", "ठीक है", "हाँ ठीक है", ""), "kn": ("ಸರಿ ರೀ", "ಹೌದು", "ಹಾಂ ಸರಿ", "ಓಕೆ", "")}[language]
+    for caller in acks:
+        assert asked_twice(language).says(caller, ASKS[language][2]) == LET_GO[language], caller
+    anything = {"en": ("bye", "my husband decides", "the maroon one", "yes the second", "what?"), "te": ("బై", "మా ఆయన్ని అడగాలి", "హా రెండోది", "ఏంటి?"), "hi": ("बाय", "पति से पूछकर बताती हूँ", "हाँ दूसरा", "क्या?"), "kn": ("ಬೈ", "ಮನೆಯಲ್ಲಿ ಕೇಳ್ತೀನಿ", "ಹೌದು ಎರಡನೇದು", "ಏನು?")}[language]
+    for caller in anything:
+        assert not visit_question.acknowledges(caller), caller
+        talk = asked_twice(language)
+        assert LET_GO[language] not in talk.says(caller, ASKS[language][2]), "a third time at worst, never that it does not matter"
+        assert LET_GO[language] not in talk.says(OKAY[language], ASKS[language][1]), "nor at the next okay"
+
+
+@pytest.mark.parametrize("language", LANGS)
 def test_a_question_with_one_time_is_a_confirmation(language: str) -> None:
     line = CONFIRMS[language]
     for caller in (OKAY[language], MISHEARD[language]):
