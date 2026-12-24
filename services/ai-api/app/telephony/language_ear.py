@@ -86,11 +86,15 @@ _SMALL: dict[str, frozenset[str]] = {
     "te": frozenset("నాకు మాకు మీరు మీకు మీ మేము నేను నా మా ఎంత ఎంతా ఎప్పుడు ఎక్కడ ఎలా ఎందుకు ఏమైనా ఏంటి ఏమిటి ఏమి ఏం ఎవరు ఉంది ఉందా ఉన్నాయి ఉన్నాయా ఉన్నారా లేదు లేదా లేవు వద్దు కాదు అది ఇది అవి ఇవి ఈరోజు రోజు రేపు నుంచి నుండి గారి గారు కోసం అయితే అంటే".split()),
 }
 _ENDINGS: dict[str, re.Pattern[str]] = {
-    "kn": re.compile(r"(?:ತ್ತದೆ|ತ್ತದೆಯೇ|ತ್ತದೆಯಾ|ತ್ತೆ|ತ್ತಾ|ಬೇಕು|ಿಸಿ|ದ್ದೀನಿ|ದೀನಿ|ತೀನಿ|ತೀರಾ|ತಿದೀನಿ|ತಿದ್ದೀನಿ|ತಾ|ತಾರೆ|ಬಹುದಾ|ಕೊಡಿ|ತೋರಿಸಿ)$"),   # (24 Dec 2026: everyday endings, "ನೋಡ್ತಾ ಇದ್ದೀನಿ")
+    "kn": re.compile(r"(?:ತ್ತದೆ|ತ್ತದೆಯೇ|ತ್ತದೆಯಾ|ತ್ತೆ|ತ್ತಾ|ಬೇಕು|ಿಸಿ|ದ್ದೀನಿ|ದೀನಿ|ತೀನಿ|ತೀರಾ|ತಿದೀನಿ|ತಿದ್ದೀನಿ|್ತಾ|ತಾರೆ|ಬಹುದಾ|ಕೊಡಿ|ತೋರಿಸಿ)$"),   # (24 Dec 2026: everyday endings, "ನೋಡ್ತಾ ಇದ್ದೀನಿ")
     "te": re.compile(r"(?:ండి|ాలి|ుతుంది|స్తుంది|ుతుందా|స్తుందా|తాను|తారా|ుందా|ున్నాయి|ున్నాయా|చ్చాయా|చ్చాయి)$"),
 }
 # a request made through this ear must SAY "speak": "do you have hindi books" is not one. (The name alone, or with "please", is.)
-_SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|చెప్ప|\bbaat\b|\bbolo\b|\bboliye|बात|बोल|बताइ|maatan|mathad|ಮಾತನಾಡ|ಮಾತಾಡ|ಹೇಳಿ", re.IGNORECASE)   # (24 Dec 2026: "తెలుగు లో చెప్పండి", "tell me in Telugu")
+_SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|\bbaat\b|\bbolo\b|\bboliye|बात|बोल|maatan|mathad|ಮಾತನಾಡ|ಮಾತಾಡ", re.IGNORECASE)
+# (24 Dec 2026, third review) "tell" asks for a language only in the "in" form with nothing else asked: "తెలుగు లో చెప్పండి", "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ", "हिंदी में बताइए";
+# "హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి" (tell me the Hindi tuition fee) is not
+_TELL = re.compile(r"చెప్ప|ಹೇಳಿ|बताइ|बताओ|\btell\b", re.IGNORECASE)
+_IN = frozenset({"లో", "में", "lo", "in", "mein"})
 _NOT = re.compile(r"\b(?:not|don'?t|can'?t|cannot|never|nahi|nahin)\b|नहीं|मत\b|ಬೇಡ|ಬರಲ್ಲ|ಬರುವುದಿಲ್ಲ|వద్దు|రాదు", re.IGNORECASE)
 _PLEASE = frozenset({"please", "plz", "in", "ప్లీజ్", "प्लीज", "प्लीज़", "में", "ಪ್ಲೀಸ್", "ದಯವಿಟ್ಟು"})
 
@@ -181,6 +185,7 @@ class _Turn:
     pieces: list[_Piece] = field(default_factory=list)
     open: set[asyncio.Future[None]] = field(default_factory=set)   # pieces still being recognised
     whole: bool = True               # all of the turn's audio fitted
+    away: bool = False               # the call was not in the line's own language when this turn ended
     own: str = ""                    # what the call's own recogniser wrote
     n: int = 0                       # which turn of the call; 0: it is not over yet
 
@@ -253,8 +258,14 @@ def asked_for(text: str) -> str | None:
     named = [lang for lang, names in language_rule.NAMES.items() if any(n in low for n in names)]
     if len(named) != 1 or _NOT.search(low):
         return None
-    rest = [w for w in language_rule.content_words(low) if w not in _PLEASE and not any(n in w for n in language_rule.NAMES[named[0]])]
-    return named[0] if not rest or _SPEAK.search(low) else None
+    every = language_rule.content_words(low)
+    words = [w for w in every if w not in _PLEASE]
+    names = [w for w in words if any(n in w for n in language_rule.NAMES[named[0]])]
+    rest = [w for w in words if w not in names and w not in _IN]
+    if not rest or _SPEAK.search(low):
+        return named[0]
+    in_form = any(w in _IN for w in every) or any(w.endswith("ಲ್ಲಿ") for w in names)   # ("में" is also a word of _PLEASE)
+    return named[0] if in_form and all(_TELL.search(w) for w in rest) else None
 
 
 def speech_only(pcm: bytes, *, end: bool = True) -> bytes:
@@ -407,18 +418,22 @@ class LanguageEar:
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         if found is not None:
             now = turn.heard if not turn.open else None
-            if now is not None and now.sure and now.language == current:
+            if now is not None and now.sure and now.language == current and found.why != "heard_request" and says_something(current, now.text):
                 # (24 Dec review 1) the late answer (a television one turn back) loses to the caller's own turn now, surely in the call's language: no switch, and this turn is counted too
                 self._clear()
+                if found.why != "heard_home":
+                    self._heard_switches = max(0, self._heard_switches - 1)   # (a dropped switch does not count towards MAX_HEARD_SWITCHES)
                 self.counts["heard"] += 1
                 self._note_named(now)
                 self._note_home(now)
+                self._use_up(turn, now, current)
                 self._log_turn(turn, now, "late_dropped")
                 found = None
             else:
                 if now is not None:
                     self.counts["heard" if now.sure else "unsure"] += 1
                     self._note_named(now)
+                    self._use_up(turn, now, current)
                     self._log_turn(turn, now, "after_late")   # (24 Dec: before, the turn after a late switch was never looked at)
                 found = Verdict(found.switch_to, found.why, now.text if now is not None and now.sure and now.language == found.switch_to and turn.whole else None)
         elif turn.open:
@@ -437,9 +452,16 @@ class LanguageEar:
         turn.own, turn.n = own, self.turns_over
         if turn.pieces:
             self._listened += 1
-        if current is None or current == self._home or len(_words(own)) >= 2:   # (24 Dec review 2) away from the line's language, "అవును", "సరే", "ఎంత" use up no listening turn
+        turn.away = current is not None and current != self._home
+        if not turn.away:
             self._left = max(0, self._left - 1)
         return turn
+
+    def _use_up(self, turn: _Turn, heard: Heard | None, current: str) -> None:
+        """(24 Dec, third review) Away from the line's language a turn uses up a listening turn only when the detector was SURE of the call's current language (short answers heard as
+        unsure English, six times over, must not stop the ear before the caller's clear Telugu)."""
+        if turn.away and heard is not None and heard.sure and heard.language == current:
+            self._left = max(0, self._left - 1)
 
     def _take(self, turn: _Turn | None) -> tuple[tuple[Heard, ...], tuple[Late, ...]]:
         """What nobody has read yet: of this turn, and of the turns before it. Read once."""
@@ -453,6 +475,8 @@ class LanguageEar:
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         heard = turn.heard if not turn.open else None
         self._note_named(heard)
+        if current is not None:
+            self._use_up(turn, heard, current)
         self._log_turn(turn, heard, "rule")
         also, late = self._take(turn)
         return Verdict(also=also, late=late)
@@ -514,6 +538,7 @@ class LanguageEar:
             self.counts["heard" if heard.sure else "unsure"] += 1
         self._note_named(heard)
         self._note_home(heard)
+        self._use_up(turn, heard, current)
         found, result = self._decide(turn, heard, current)
         if found is not None and found.why not in ("heard_request", "heard_home"):   # (asking, and coming back to the line's language, always work)
             if self._heard_switches >= MAX_HEARD_SWITCHES:
@@ -531,7 +556,8 @@ class LanguageEar:
                 return None, "en_short_ends_run"
             return None, "en_short"
         self._en_gaps = 0
-        if heard is not None and heard.sure and heard.language == self._home and current != self._home and heard.language in self._allowed and _words(heard.text):
+        if (heard is not None and heard.sure and heard.language == self._home and current != self._home
+                and (says_a_sentence(self._home, heard.text) or (says_something(self._home, heard.text) >= 2 and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE))):   # (a name alone at 0.6 is not enough: then two turns)
             self._clear()   # (24 Dec 2026) back to the line's own language: one sure turn of the caller's own is enough
             return Verdict(self._home, "heard_home", heard.text if turn.whole else None), "switch"
         if heard is not None and heard.weak and self._run and self._run_in == heard.language and heard.language != current:

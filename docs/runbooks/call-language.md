@@ -73,6 +73,8 @@ Second review and the fresh set (24 Dec, later):
 | Limits | a run survives at most two short "en" readings in a row; at most 4 switches by hearing per call (a request, and coming back, always work). |
 | Accepted for now | the first reply is usually still in the line's language: the detector's answer for the first turn mostly arrives after that reply has begun, so the switch comes before the second reply. |
 
+Third review (24 Dec, later): "tell" words (చెప్పండి, ಹೇಳಿ, बताइए) ask for a language only in the "in" form with nothing else asked ("తెలుగు లో చెప్పండి" is a request, "హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి" is not); away from the line's language a turn uses up listening only when the detector was sure of the call's current language; coming back by one turn needs a small word or verb ending of the line's language, or two counted words at 0.8 (else two turns); a late switch is dropped only for a current turn with counted words, never a request, and a dropped one does not count towards the 4. With the setting at 0 the names list still works through the letter rule ("तेलुगू में", "ತೆಲುಗಲ್ಲಿ"). After the listening turns are used up, a second person speaking Kannada must ask by name.
+
 Kept as before (owner decisions 24 Dec): "మీరు కన్నడ మాట్లాడతారా?" is a request and switches at once; two turns of three or more Devanagari words switch to Hindi.
 
 Before asking people again: the phone-sound check with synthetic voices on staging (call-quality gate D).

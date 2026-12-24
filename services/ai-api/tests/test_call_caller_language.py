@@ -18,7 +18,7 @@ import pytest
 from app.conversation.fakes import FakeAudioSource, FakePlayout, FakeStt, FakeTts
 from app.conversation.pipeline import Conversation, voice_language
 from app.talk_training.guard import SAFE, GuardedTts
-from app.telephony.language_ear import caller_backs, script_of
+from app.telephony.language_ear import asked_for, caller_backs, script_of
 from tests.test_call_language_ear import KN, KN2, KN_AS_TE, TE, TE2, Phone, arun, heard
 
 # the real call's script counts (24 Dec 2026), as invented words: caller turn 1 had Telugu AND Kannada letters, the reply was Kannada
@@ -608,3 +608,69 @@ async def test_r2_5_a_mixed_speaker_switches_by_hearing_at_most_four_times_a_req
         await phone.turn("ನಾಕು ಆಕುಪಚ್ಚ ಚೀರ ಕಾವಾಲಿ", heard("te", TE, 0.95))
     assert to_kn == MAX_HEARD_SWITCHES, "no more switches by hearing (coming back to Telugu always works)"
     assert await phone.turn("x y", heard("kn", "ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ", 0.95)) == "kn", "a request always works"
+
+
+# ---- the third review (24 Dec 2026; each was a failing test first) ----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("said", ["హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి", "కన్నడ చీరలు గురించి చెప్పండి", "ఇంగ్లీష్ మీడియం అడ్మిషన్ ఫీజు చెప్పండి"])
+def test_r3_1_tell_me_about_something_named_after_a_language_is_no_request(said: str) -> None:
+    assert asked_for(said) is None
+
+
+@pytest.mark.parametrize(("said", "want"), [("తెలుగు లో చెప్పండి", "te"), ("ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ", "kn"), ("ತೆಲುಗಲ್ಲಿ ಹೇಳಿ", "te"), ("हिंदी में बताइए", "hi"), ("ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ", "kn")])
+def test_r3_1_tell_in_a_language_is_a_request(said: str, want: str) -> None:
+    assert asked_for(said) == want
+
+
+@arun
+async def test_r3_1_a_telugu_caller_asking_the_hindi_tuition_fee_stays_telugu() -> None:
+    phone = Phone()
+    assert await phone.turn("హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి", heard("te", "హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి", 0.95)) == "te"
+
+
+@arun
+async def test_r3_2_six_short_answers_heard_as_unsure_english_after_a_tv_line_never_stop_the_ear() -> None:
+    phone = Phone(turns=6)
+    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    for _ in range(6):
+        await phone.turn("ಚೀರ ಧರ", heard("en", "price", 0.4))
+    assert phone.ear.listening, "away from the line's language only a turn surely in the call's language uses up listening"
+    assert await phone.turn("ನಾಕು ಆಕುಪಚ್ಚ ಚೀರ ಧರ ತೆಲುಸುಕೋವಾಲಿ", heard("te", TE, 0.95)) == "te"
+
+
+@arun
+async def test_r3_3_names_ending_in_ta_are_no_sentence() -> None:
+    from app.telephony.language_ear import says_a_sentence
+
+    assert not says_a_sentence("kn", "ಲತಾ ಸೀತಾ ಗೀತಾ")
+    assert says_a_sentence("kn", "ನಾನು ಮದುವೆಗೆ ಸೀರೆ ನೋಡ್ತಾ ಇದ್ದೀನಿ")
+    phone = Phone()
+    assert await phone.turn("x y z", heard("kn", "ಲತಾ ಸೀತಾ ಗೀತಾ", 0.9)) == "te"
+
+
+@arun
+async def test_r3_4_a_name_heard_as_unsure_telugu_does_not_send_a_kannada_caller_back() -> None:
+    phone = Phone()
+    assert await phone.turn(KN_AS_TE, heard("kn", "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಹೇಳಿ", 0.9)) == "kn"
+    assert await phone.turn("ರವಿ", heard("te", "రవి కుమార్", 0.6)) == "kn", "one name at 0.6: not back to Telugu"
+
+
+@arun
+async def test_r3_5_a_short_yes_does_not_cancel_a_right_late_switch_and_a_late_request_is_never_dropped() -> None:
+    phone = Phone()
+    await phone.turn(KN_AS_TE, heard("kn", "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಹೇಳಿ", 0.9), delay=0.8)
+    await asyncio.sleep(0.9)
+    assert await phone.turn("హాం సరి", heard("te", "హాం సరి", 0.9)) == "kn", "'ಹಾಂ ಸರಿ' has no counted word: the late switch stands"
+    phone = Phone()
+    await phone.turn("నడదల్లి మాతాడి", heard("kn", "ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ", 0.9), delay=0.8)   # (the call's own recogniser missed the language's name: the request is the ear's, and late)
+    await asyncio.sleep(0.9)
+    assert await phone.turn(TE2, heard("te", TE2, 0.95)) == "kn", "a request is never dropped"
+
+
+@arun
+async def test_r3_6_a_dropped_late_switch_does_not_count_towards_the_cap() -> None:
+    phone = Phone()
+    await phone.turn(TE, heard("kn", TV_KN, 0.9), delay=0.8)
+    await asyncio.sleep(0.9)
+    assert await phone.turn(TE2, heard("te", TE2, 0.95)) == "te"
+    assert phone.ear.may_switch_by_hearing() and phone.ear._heard_switches == 0
