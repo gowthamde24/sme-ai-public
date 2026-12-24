@@ -85,6 +85,20 @@ _SMALL: dict[str, frozenset[str]] = {
     "kn": frozenset("ಇದೆ ಇದೆಯಾ ಇದೆಯೇ ಇದಿಯಾ ಇಲ್ಲ ಇಲ್ಲಾ ಬೇಕು ಬೇಕಾ ಬೇಕಿತ್ತು ಬೇಡ ಎಷ್ಟು ಯಾವಾಗ ಯಾವ ಯಾವುದು ಎಲ್ಲಿ ಹೇಗೆ ಹೆಂಗೆ ಏನು ಯಾಕೆ ಯಾರು ನನಗೆ ನಂಗೆ ನಮಗೆ ನಾನು ನಾವು ನೀವು ನಿಮ್ಮ ನನ್ನ ನಮ್ಮ ಇದು ಅದು ಅವರ ಅವರು ಅವರಿಗೆ ಮತ್ತು ಅಥವಾ ಮಾಡಿ ಹೇಳಿ ಕೊಡಿ ಬನ್ನಿ ಇವತ್ತು ನಾಳೆ ಎಲ್ಲಾ ಬಂದಿವೆ ಬರುತ್ತಾ".split()),
     "te": frozenset("నాకు మాకు మీరు మీకు మీ మేము నేను నా మా ఎంత ఎంతా ఎప్పుడు ఎక్కడ ఎలా ఎందుకు ఏమైనా ఏంటి ఏమిటి ఏమి ఏం ఎవరు ఉంది ఉందా ఉన్నాయి ఉన్నాయా ఉన్నారా లేదు లేదా లేవు వద్దు కాదు అది ఇది అవి ఇవి ఈరోజు రోజు రేపు నుంచి నుండి గారి గారు కోసం అయితే అంటే".split()),
 }
+# (24 Dec, fourth check) everyday shop words of a language: with them a two- or three-word answer ("చీర ధర", "పట్టు చీర") is the caller's own language, a name or a place is not
+_EVERYDAY: dict[str, frozenset[str]] = {
+    "te": frozenset("చీర చీరలు చీరా ధర ధరలు రేటు రేట్ పట్టు రంగు రంగులు షాప్ షాపు అంగడి కావాలి వద్దు సరే అవును ఎంత మీటర్ బ్లౌజ్ బార్డర్ కొంగు జరీ కాటన్ పెళ్లి ఈరోజు రేపు సాయంత్రం ఉదయం".split()),
+    "kn": frozenset("ಸೀರೆ ಸೀರೆಗಳು ಬೆಲೆ ರೇಟು ರೇಷ್ಮೆ ಬಣ್ಣ ಅಂಗಡಿ ಬೇಕು ಬೇಡ ಸರಿ ಹೌದು ಎಷ್ಟು ಮೀಟರ್ ಜರಿ ಮದುವೆ ಇವತ್ತು ನಾಳೆ ಸಂಜೆ ಬೆಳಿಗ್ಗೆ".split()),
+    "hi": frozenset("साड़ी साड़ियाँ दाम कीमत रेट रेशम रंग दुकान चाहिए नहीं ठीक हाँ कितना कितने मीटर ज़री शादी आज कल शाम सुबह".split()),
+}
+
+
+def home_words(language: str, text: str) -> bool:
+    """Two or more words (not greetings, fillers or numbers) and one of them an everyday word, a small word or a verb ending of the language: the caller's own speech, not a name."""
+    words = _words(text)
+    return len(words) >= 2 and (speaks(language, words) or any(w in _EVERYDAY.get(language, frozenset()) for w in words))
+
+
 _ENDINGS: dict[str, re.Pattern[str]] = {
     "kn": re.compile(r"(?:ತ್ತದೆ|ತ್ತದೆಯೇ|ತ್ತದೆಯಾ|ತ್ತೆ|ತ್ತಾ|ಬೇಕು|ಿಸಿ|ದ್ದೀನಿ|ದೀನಿ|ತೀನಿ|ತೀರಾ|ತಿದೀನಿ|ತಿದ್ದೀನಿ|್ತಾ|ತಾರೆ|ಬಹುದಾ|ಕೊಡಿ|ತೋರಿಸಿ)$"),   # (24 Dec 2026: everyday endings, "ನೋಡ್ತಾ ಇದ್ದೀನಿ")
     "te": re.compile(r"(?:ండి|ాలి|ుతుంది|స్తుంది|ుతుందా|స్తుందా|తాను|తారా|ుందా|ున్నాయి|ున్నాయా|చ్చాయా|చ్చాయి)$"),
@@ -264,7 +278,10 @@ def asked_for(text: str) -> str | None:
     rest = [w for w in words if w not in names and w not in _IN]
     if not rest or _SPEAK.search(low):
         return named[0]
-    in_form = any(w in _IN for w in every) or any(w.endswith("ಲ್ಲಿ") for w in names)   # ("में" is also a word of _PLEASE)
+    joined = any(w.endswith(("ಲ್ಲಿ", "లో", "ಲಿ")) for w in names)   # (the "in" written onto the name: "తెలుగులో", "ಕನ್ನಡದಲ್ಲಿ")
+    in_form = joined or any(w in _IN for w in every)   # ("में" is also a word of _PLEASE)
+    if joined and any(_TELL.search(w) for w in rest):
+        return named[0]   # (24 Dec, fourth check) "తెలుగులో ధర చెప్పండి", "ಕನ್ನಡದಲ್ಲಿ ಬೆಲೆ ಹೇಳಿ": tell me (something) in Telugu
     return named[0] if in_form and all(_TELL.search(w) for w in rest) else None
 
 
@@ -293,12 +310,13 @@ class LanguageEar:
         self._run_in: str | None = None
         self._passed_over = False         # the turn before said nothing about the language
         self._weak = 0                    # weak turns in a row in `_run_in` not yet counted (two make one)
-        self._recent: deque[tuple[str | None, float, int]] = deque(maxlen=2)
+        self._recent: deque[tuple[str | None, float, int]] = deque(maxlen=2)   # what the detector named in each of the caller's last two turns since the last switch, how sure, and its counted words
         self._home = home
         self.home_heard = False      # a SURE turn in the line's own language was heard in this call: from then on one turn alone never switches (a television, another person)
         self._listened = 0           # turns listened to in this call (MAX_LISTENED)
         self._heard_switches = 0     # switches by hearing in this call (MAX_HEARD_SWITCHES)
-        self._en_gaps = 0            # short "en" readings in a row inside a run   # what the detector named in each of the caller's last two turns since the last switch, and how sure: (None, 0.0) for nothing
+        self._en_gaps = 0            # short "en" readings in a row inside a run
+        self._home_run = 0           # sure turns in the line's language in a row while away from it (two of them with everyday words bring the call home)
         self._relistens = 0
         self._tasks: set[asyncio.Future[None]] = set()
         self.seconds = 0.0    # the audio the second recogniser was given (it is billed)
@@ -418,7 +436,7 @@ class LanguageEar:
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         if found is not None:
             now = turn.heard if not turn.open else None
-            if now is not None and now.sure and now.language == current and found.why != "heard_request" and says_something(current, now.text):
+            if now is not None and now.sure and now.language == current and found.why != "heard_request" and (says_something(current, now.text) or home_words(current, now.text)):
                 # (24 Dec review 1) the late answer (a television one turn back) loses to the caller's own turn now, surely in the call's language: no switch, and this turn is counted too
                 self._clear()
                 if found.why != "heard_home":
@@ -556,9 +574,12 @@ class LanguageEar:
                 return None, "en_short_ends_run"
             return None, "en_short"
         self._en_gaps = 0
-        if (heard is not None and heard.sure and heard.language == self._home and current != self._home
-                and (says_a_sentence(self._home, heard.text) or (says_something(self._home, heard.text) >= 2 and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE))):   # (a name alone at 0.6 is not enough: then two turns)
-            self._clear()   # (24 Dec 2026) back to the line's own language: one sure turn of the caller's own is enough
+        home_turn = heard is not None and heard.sure and heard.language == self._home and current != self._home
+        self._home_run = self._home_run + 1 if home_turn and home_words(self._home, heard.text if heard else "") else 0
+        if home_turn and heard is not None and (says_a_sentence(self._home, heard.text) or (says_something(self._home, heard.text) >= 2 and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE)
+                                                or self._home_run >= 2):   # (one sentence of the line's language; or two short answers in a row with its everyday words: "చీర ధర", "పట్టు చీర". A name or a place never)
+            self._clear()   # (24 Dec 2026) back to the line's own language
+            self._home_run = 0
             return Verdict(self._home, "heard_home", heard.text if turn.whole else None), "switch"
         if heard is not None and heard.weak and self._run and self._run_in == heard.language and heard.language != current:
             words = says_something(str(heard.language), heard.text)
@@ -615,6 +636,7 @@ class LanguageEar:
         while so the caller can go back, at most RELISTENS times in a call."""
         self._clear()
         self._recent.clear()
+        self._home_run = 0
         self._now, self._late = _Turn(), None
         if self._relistens < RELISTENS:
             self._relistens += 1

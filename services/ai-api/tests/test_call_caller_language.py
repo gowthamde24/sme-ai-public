@@ -674,3 +674,39 @@ async def test_r3_6_a_dropped_late_switch_does_not_count_towards_the_cap() -> No
     await asyncio.sleep(0.9)
     assert await phone.turn(TE2, heard("te", TE2, 0.95)) == "te"
     assert phone.ear.may_switch_by_hearing() and phone.ear._heard_switches == 0
+
+
+# ---- the fourth check (24 Dec 2026; each was a failing test first) --------------------------------------------------------------------------
+
+@arun
+async def test_r4_1_two_short_telugu_answers_in_a_row_bring_the_call_home_after_a_tv_line() -> None:
+    phone = Phone()
+    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    assert await phone.turn("ಚೀರ ಧರ", heard("te", "చీర ధర", 0.95)) == "kn", "one short answer: not yet"
+    assert await phone.turn("ಪಟ್ಟು ಚೀರ", heard("te", "పట్టు చీర", 0.95)) == "te", "the second in a row, both with everyday Telugu words: home"
+    assert phone.session.language_switches[-1]["why"] == "heard_home"
+
+
+@arun
+async def test_r4_1_a_late_tv_answer_loses_to_a_short_telugu_answer_of_the_callers_own() -> None:
+    phone = Phone()
+    await phone.turn(TE, heard("kn", TV_KN, 0.9), delay=0.8)
+    await asyncio.sleep(0.9)
+    assert await phone.turn("చీర ధర", heard("te", "చీర ధర", 0.95)) == "te"
+
+
+@arun
+async def test_r4_1_a_name_alone_never_brings_the_call_home_and_a_kannada_caller_giving_name_and_place_stays_kannada() -> None:
+    phone = Phone()
+    assert await phone.turn(KN_AS_TE, heard("kn", "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಹೇಳಿ", 0.9)) == "kn"
+    assert await phone.turn("ರವಿ ಕುಮಾರ್", heard("te", "రవి కుమార్", 0.9)) == "kn", "a name, even at 0.9"
+    assert await phone.turn("ಹುಬ್ಬಳ್ಳಿ ಧಾರವಾಡ", heard("te", "హుబ్బళ్ళి ధారవాడ", 0.9)) == "kn", "name, then place, two turns in a row: no everyday Telugu word in them, so Kannada stays"
+
+
+@pytest.mark.parametrize(("said", "want"), [("తెలుగులో చెప్పండి ప్లీజ్", "te"), ("తెలుగులో ధర చెప్పండి", "te"), ("ಕನ್ನಡದಲ್ಲಿ ಬೆಲೆ ಹೇಳಿ", "kn")])
+def test_r4_2_the_in_form_joined_to_the_name_with_another_word_is_a_request(said: str, want: str) -> None:
+    assert asked_for(said) == want
+
+
+def test_r4_2_still_no_request_without_the_in_form() -> None:
+    assert asked_for("హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి") is None and asked_for("కన్నడ చీరలు గురించి చెప్పండి") is None
