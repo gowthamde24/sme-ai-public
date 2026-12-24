@@ -22,6 +22,7 @@ from app.telephony.language_ear import asked_for, caller_backs, script_of
 from tests.test_call_language_ear import KN, KN2, KN_AS_TE, KN_BADLY, TE, TE2, Phone, arun, heard
 
 # the real call's script counts (24 Dec 2026), as invented words: caller turn 1 had Telugu AND Kannada letters, the reply was Kannada
+TV_AS_TE = "ఇవత్తిన సుద్దీ బెంగళూరునొలి మళే జాస్తియాగిది"   # a Kannada television as the Telugu-locked recogniser wrote it (gate D)
 CALLER_1 = "నామగ హసురు ಸೀರೆ ಬೇಕು ಎಷ್ಟು ಹೇಳಿ"   # what a Telugu-locked recogniser writes for Kannada: mostly Telugu letters, a few Kannada
 REPLY_KN = "ಹೌದು ರೀ, ಹಸಿರು ಸೀರೆ ಇದೆ. ಯಾವ ಬಣ್ಣ ಬೇಕು?"
 REPLY_HI = "जी, हरी साड़ी है। कौन सा रंग चाहिए?"
@@ -104,8 +105,7 @@ async def test_one_clear_telugu_sentence_brings_a_kannada_call_back() -> None:
     await phone.turn(CALLER_1, heard("kn", KN, 0.5))
     assert await reply(phone, REPLY_KN) == "kn"
     tel_in_kn = "ನಾಕು ಆಕುಪಚ್ಚ ಚೀರ ಧರ ತೆಲುಸುಕೋವಾಲಿ"   # Telugu, as the now Kannada-locked recogniser writes it
-    assert await phone.turn(tel_in_kn, heard("te", TE, 0.5)) == "kn", "unsure Telugu: the ear alone stays"
-    assert await reply(phone, REPLY_TE) == "te", "the Telugu reply, backed by the ear: back to Telugu"
+    assert await phone.turn(tel_in_kn, heard("te", TE, 0.5)) == "te", "(24 Dec review) clear Telugu words in Kannada letters bring the call back at once, also when the detector is unsure"
 
 
 @arun
@@ -425,7 +425,7 @@ async def test_review_5_no_sound_in_the_calls_language_during_the_first_turn_and
 @arun
 async def test_review_6_a_wrong_one_turn_switch_comes_back_with_the_callers_next_clear_telugu_sentence() -> None:
     phone = Phone()
-    assert await phone.turn(TE, heard("kn", "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಹೇಳಿ", 0.9)) == "kn", "a television in Kannada, one clear sentence"
+    assert await phone.turn(TV_AS_TE, heard("kn", "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಹೇಳಿ", 0.9)) == "kn", "a television in Kannada, one clear sentence"
     tel_in_kn = "ನಾಕು ಆಕುಪಚ್ಚ ಚೀರ ಧರ ತೆಲುಸುಕೋವಾಲಿ"
     assert await phone.turn(tel_in_kn, heard("te", TE, 0.9)) == "te", "the caller's own next sentence, clearly Telugu: back"
 
@@ -509,7 +509,7 @@ TV_KN = "ಇವತ್ತಿನ ಸುದ್ದಿ, ಬೆಂಗಳೂರಿನ�
 async def test_r2_1_a_late_television_answer_loses_to_the_callers_own_clear_telugu_turn(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO):
         phone = Phone()
-        assert await phone.turn(TE, heard("kn", TV_KN, 0.9), delay=0.8) == "te", "the detector's answer comes after the reply has begun: weighed with the next turn"
+        assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.9), delay=0.8) == "te", "the detector's answer comes after the reply has begun: weighed with the next turn"
         await asyncio.sleep(0.9)   # (the reply plays meanwhile: the late answer is in before the caller's next turn)
         assert await phone.turn(TE2, heard("te", TE2, 0.95)) == "te", "the caller's own turn, surely Telugu: the late switch is dropped"
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("phone_language_turn")]
@@ -538,7 +538,7 @@ async def test_tv_once_the_caller_has_clearly_spoken_telugu_one_turn_never_switc
 @arun
 async def test_tv_at_the_first_turn_switches_and_the_callers_next_sure_telugu_brings_it_back() -> None:
     phone = Phone()
-    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn", "nothing known yet: one clear sentence switches (a real Kannada caller speaks Kannada from turn 1)"
+    assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.94)) == "kn", "nothing known yet: one clear sentence switches (a real Kannada caller speaks Kannada from turn 1)"
     assert await phone.turn("ಅವುನಂಡಿ ಎರುಪು ಚೀರ ಕಾವಾಲಿ", heard("te", "అవునండీ, ఎరుపు రంగు పట్టు చీర కావాలి", 0.85)) == "te"
     assert phone.session.language_switches[-1]["why"] == "heard_home"
 
@@ -546,7 +546,7 @@ async def test_tv_at_the_first_turn_switches_and_the_callers_next_sure_telugu_br
 @arun
 async def test_r2_2_after_a_wrong_switch_short_answers_do_not_use_up_the_ear_and_later_clear_telugu_brings_it_back() -> None:
     phone = Phone(turns=2)
-    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.94)) == "kn"
     for short in ("ಅವುನು", "ಸರೇ", "ಎಂತ", "ಓಕೇ"):
         await phone.turn(short, heard("en", "ok", 0.4))
     assert phone.ear.listening, "four short answers away from the line's language used up no listening turn"
@@ -567,7 +567,7 @@ async def test_r2_2_the_ear_listens_to_at_most_twenty_turns_in_a_call() -> None:
 @arun
 async def test_r2_2_asking_for_telugu_in_any_of_these_words_brings_the_call_back(asked: str) -> None:
     phone = Phone()
-    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.94)) == "kn"
     lang = "kn" if any("\u0c80" <= ch <= "\u0cff" for ch in asked) else "hi" if any("\u0900" <= ch <= "\u097f" for ch in asked) else "te"
     assert await phone.turn("x y", heard(lang, asked, 0.95)) == "te"
 
@@ -631,7 +631,7 @@ async def test_r3_1_a_telugu_caller_asking_the_hindi_tuition_fee_stays_telugu() 
 @arun
 async def test_r3_2_six_short_answers_heard_as_unsure_english_after_a_tv_line_never_stop_the_ear() -> None:
     phone = Phone(turns=6)
-    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.94)) == "kn"
     for _ in range(6):
         await phone.turn("ಚೀರ ಧರ", heard("en", "price", 0.4))
     assert phone.ear.listening, "away from the line's language only a turn surely in the call's language uses up listening"
@@ -670,7 +670,7 @@ async def test_r3_5_a_short_yes_does_not_cancel_a_right_late_switch_and_a_late_r
 @arun
 async def test_r3_6_a_dropped_late_switch_does_not_count_towards_the_cap() -> None:
     phone = Phone()
-    await phone.turn(TE, heard("kn", TV_KN, 0.9), delay=0.8)
+    await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.9), delay=0.8)
     await asyncio.sleep(0.9)
     assert await phone.turn(TE2, heard("te", TE2, 0.95)) == "te"
     assert phone.ear.may_switch_by_hearing() and phone.ear._heard_switches == 0
@@ -681,7 +681,7 @@ async def test_r3_6_a_dropped_late_switch_does_not_count_towards_the_cap() -> No
 @arun
 async def test_r4_1_two_short_telugu_answers_in_a_row_bring_the_call_home_after_a_tv_line() -> None:
     phone = Phone()
-    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.94)) == "kn"
     assert await phone.turn("ಚೀರ ಧರ", heard("te", "చీర ధర", 0.95)) == "kn", "one short answer: not yet"
     assert await phone.turn("ಪಟ್ಟು ಚೀರ", heard("te", "పట్టు చీర", 0.95)) == "te", "the second in a row, both with everyday Telugu words: home"
     assert phone.session.language_switches[-1]["why"] == "heard_home"
@@ -690,7 +690,7 @@ async def test_r4_1_two_short_telugu_answers_in_a_row_bring_the_call_home_after_
 @arun
 async def test_r4_1_a_late_tv_answer_loses_to_a_short_telugu_answer_of_the_callers_own() -> None:
     phone = Phone()
-    await phone.turn(TE, heard("kn", TV_KN, 0.9), delay=0.8)
+    await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.9), delay=0.8)
     await asyncio.sleep(0.9)
     assert await phone.turn("చీర ధర", heard("te", "చీర ధర", 0.95)) == "te"
 
@@ -717,7 +717,7 @@ def test_r4_2_still_no_request_without_the_in_form() -> None:
 @arun
 async def test_r5_1_a_yes_between_two_short_telugu_answers_keeps_the_count() -> None:
     phone = Phone()
-    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.94)) == "kn"
     await phone.turn("ಚೀರ ಧರ", heard("te", "చీర ధర", 0.95))
     await phone.turn("ಅವುನು", heard("te", "అవును", 0.95))
     assert await phone.turn("ಪಟ್ಟು ಚೀರ", heard("te", "పట్టు చీర", 0.95)) == "te"
@@ -730,7 +730,7 @@ async def test_r5_1_shared_loan_words_never_send_a_kannada_caller_home_numbers_o
     await phone.turn("ಸಿಲ್ಕ್ ಶಾಪ್", heard("te", "సిల్క్ షాప్", 0.95))
     assert await phone.turn("ಬ್ಲೌಸ್ ರೇಟ್", heard("te", "బ్లౌజ్ రేట్", 0.95)) == "kn"
     phone = Phone()
-    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    assert await phone.turn(TV_AS_TE, heard("kn", TV_KN, 0.94)) == "kn"
     await phone.turn("ರೆಂಡು ವೇಲು", heard("te", "రెండు వేలు", 0.95))
     assert await phone.turn("ತಕ್ಕುವ ಚೀರ", heard("te", "తక్కువ చీర చూపించు", 0.95)) == "te"
 
@@ -743,6 +743,7 @@ def test_r5_2_the_joined_in_form_asks_only_with_tell_polite_or_price_words(said:
 # ---- a slow detector (24 Dec 2026, before ten calls at once) -----------------------------------------------------------------------------------
 
 LONG_KN = "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಎಷ್ಟು ಬೆಲೆ ಇದೆ ಹೇಳಿ"
+NO_SIGN_IN_KN = "ಆಕುಪಚ್ಚ ತೆಲುಸುಕೋವಾಲಿ"   # ... with none of the words of language_signs.TABLE in it
 TE_IN_KN = "ನಾಕು ಆಕುಪಚ್ಚ ಚೀರ ಧರ ತೆಲುಸುಕೋವಾಲಿ"
 
 
@@ -766,9 +767,9 @@ async def test_a_late_answer_of_the_detector_switches_one_turn_later_and_is_coun
 async def test_a_late_answer_also_brings_a_switched_call_back_one_turn_later() -> None:
     phone = Phone()
     assert await phone.turn(KN_AS_TE, heard("kn", LONG_KN, 0.95)) == "kn"
-    assert await phone.turn(TE_IN_KN, heard("te", TE, 0.95), delay=0.1) == "kn"
+    assert await phone.turn(NO_SIGN_IN_KN, heard("te", TE, 0.95), delay=0.1) == "kn"
     await _answered(phone)
-    assert await phone.turn(TE_IN_KN, heard("te", TE2, 0.95)) == "te"
+    assert await phone.turn(NO_SIGN_IN_KN, heard("te", TE2, 0.95)) == "te"
 
 
 @arun

@@ -142,6 +142,105 @@ def test_the_invitation_without_its_okay_is_still_known_to_the_voices_guard() ->
     assert "ఇంకేమైనా" not in guard._refusals("ఇంకేమైనా ఉంటే చెప్పండి.", "te")
 
 
+# ---- the review of this part: when in doubt the call stays Telugu -----------------------------------------------------------------------------------
+
+DIALECT = ["ఎర్ర సీరె బేకు మాకి ఎష్టు ఐతాది", "దుకాన్ యాడ ఉండాది సామీ", "కీమత్ సెప్పు సామీ", "సారీ కిత్నా రేటు సామీ", "మాకి బేకు సూపియ్యి", "కబ్ రావాల సామీ, దుకాన్ యాడ"]
+WEAK_ONLY = ["ఆ బ్లూ కలర్ ఎష్టు", "కీమత్ కిత్నా", "బెలె ఎష్టు బేకు"]
+DETECTOR = [None, ("en", 0.5), ("en", 0.84), ("te", 0.4), ("te", 0.9), ("kn", 0.5), ("kn", 0.7), ("kn", 0.95), ("hi", 0.95)]
+
+
+@pytest.mark.parametrize("named", DETECTOR)
+@pytest.mark.parametrize("line", DIALECT)
+@arun
+async def test_a_dialect_sentence_never_moves_the_call_whatever_the_detector_says(line: str, named: tuple[str, float] | None) -> None:
+    phone = Phone()
+    for _ in range(3):
+        assert await phone.turn(line, None if named is None else heard(named[0], WORDS[named[0]], named[1])) == "te"
+
+
+@pytest.mark.parametrize("named", [d for d in DETECTOR if d is None or d[0] in ("en", "te") or d[1] < 0.6])
+@pytest.mark.parametrize("line", WEAK_ONLY)
+@arun
+async def test_weak_words_alone_never_move_the_call(line: str, named: tuple[str, float] | None) -> None:
+    phone = Phone()
+    for _ in range(3):
+        assert await phone.turn(line, None if named is None else heard(named[0], WORDS[named[0]], named[1])) == "te"
+
+
+HI_TE = "హలో, ముజు సూతీ సారీ చాహియే"
+TV_TE = "ఇవత్తిన సుద్దీ బెంగళూరునొలి మళే జాస్తియాగిది"
+
+
+@pytest.mark.parametrize("first", ["నాకు పట్టు చీర కావాలి", "ధర ఎంత", "మాకి ఎర్ర సీరె కావాల"])
+@pytest.mark.parametrize("other", [(HI_TE, "en", "I want a cotton saree", 0.84), (TV_TE, "kn", TV, 0.95)])
+@arun
+async def test_one_turn_never_moves_a_call_whose_earlier_turn_was_telugu(first: str, other: tuple[str, str, str, float]) -> None:
+    phone = Phone()
+    assert await phone.turn(first, heard("en", "okay", 0.5)) == "te"
+    assert await phone.turn(other[0], heard(*other[1:])) == "te"
+
+
+@pytest.mark.parametrize("between", [("en", 0.5), ("kn", 0.5), None])
+@pytest.mark.parametrize("other", [(HI_TE, "en", "I want a cotton saree", 0.84), (TV_TE, "kn", TV, 0.7)])
+@arun
+async def test_the_callers_telugu_between_two_turns_of_a_television_ends_the_count(other: tuple[str, str, str, float], between: tuple[str, float] | None) -> None:
+    phone = Phone()
+    await phone.turn("నాకు పట్టు చీర కావాలి", heard("en", "okay", 0.5))
+    for telugu in ("ధర ఎంత", "ఎర్ర చీర ఉందా", "రేపు వస్తాను అండీ", "సరే, ఎన్ని గంటల వరకు ఉంటారు", "చీర ధర చెప్పండి"):
+        assert await phone.turn(other[0], heard(*other[1:])) == "te"
+        assert await phone.turn(telugu, None if between is None else heard(between[0], WORDS[between[0]], between[1])) == "te"
+
+
+@arun
+async def test_two_clear_telugu_words_give_way_only_to_a_second_very_sure_turn_and_never_after_the_callers_telugu() -> None:
+    """jkn-07: the locked recogniser wrote a Kannada caller's second sentence in clean Telugu."""
+    for first, before, sure, want in (("నమస్కార, నా నేం రవికుమార్", None, 0.96, "kn"), ("నమస్కార, నా నేం రవికుమార్", None, 0.75, "te"), ("నమస్కార, నా నేం రవికుమార్", "నాకు చీర ధర చెప్పండి", 0.96, "te")):
+        phone = Phone()
+        if before:
+            await phone.turn(before, heard("en", "okay", 0.5))
+        assert await phone.turn(first, heard("kn", "ನನ್ನ ಹೆಸರು", 0.82)) == "te"
+        assert await phone.turn("నాకు చీర కావాల్సింది, వైతైన", heard("kn", WORDS["kn"], sure)) == want, (before, sure)
+
+
+BACK = {"hi": ["नाकु चीर कावालि", "धर एंत अंडी", "रेपु वस्तानु", "एंत अंडी", "नाकु पट्टु"], "kn": ["ಚೀರ ಧರ ಎಂತ", "ರೇಪು ವಸ್ತಾನು", "ಮಾಕು ಚೀರಲು", "ಧರ ಎಂತ ಅಂಡಿ", "ಲೇದು ಅಂಡಿ"]}
+
+
+@pytest.mark.parametrize("named", [None, ("en", 0.5), ("en", 0.8)])
+@pytest.mark.parametrize("language", ["hi", "kn"])
+@arun
+async def test_a_telugu_caller_comes_back_within_two_turns_from_any_two_of_these(language: str, named: tuple[str, float] | None) -> None:
+    lines = BACK[language]
+    for one, two in zip(lines, [*lines[1:], lines[0]], strict=True):
+        phone = Phone()
+        assert await phone.turn(TV_TE if language == "kn" else HI_TE, heard(language, WORDS[language], 0.95)) == language
+        for line in (one, two):
+            await phone.turn(line, None if named is None else heard(named[0], "okay", named[1]))
+        assert phone.session.language == "te", (one, two)
+
+
+@pytest.mark.parametrize(("line", "language"), [("मुझे सूती साड़ी चाहिए", "hi"), ("दाम कितना है", "hi"), ("ठीक है जी", "hi"), ("ಬೆಲೆ ಎಷ್ಟು", "kn"), ("ನಾಲ್ಕು ಸೀರೆ ಬೇಕು", "kn"), ("ಸರಿ ರೀ", "kn")])
+@arun
+async def test_a_hindi_or_kannada_caller_stays_after_the_switch(line: str, language: str) -> None:
+    phone = Phone()
+    await phone.turn(HI_TE if language == "hi" else TV_TE, heard(language, WORDS[language], 0.95))
+    for _ in range(3):
+        assert await phone.turn(line, heard("en", "okay", 0.5)) == language
+
+
+@pytest.mark.parametrize(("said", "want"), [
+    ("I don't understand, please speak Telugu", "te"), ("I can't follow, Telugu please", "te"), ("I don't understand please speak Telugu", "te"), ("నాకు హిందీ రాదు తెలుగులో చెప్పండి", "te"),
+    ("ಕನ್ನಡ ಗೊತ್ತಿಲ್ಲ ತೆಲುಗಲ್ಲಿ ಮಾತಾಡಿ", "te"), ("मुझे हिंदी नहीं आती तेलुगु में बोलिए", "te"), ("not English, Telugu please", "te"), ("Hindi వద్దు, Kannada లో మాట్లాడండి", "kn"), ("can't you speak Telugu?", "te"),
+    ("I don't know Telugu, English please", "en"), ("హిందీ మాట్లాడొద్దు తెలుగులో మాట్లాడండి", "te"), ("English vaddu Telugu", "te"), ("అర్థం కాలేదు, తెలుగులో మాట్లాడండి", "te"),
+])
+def test_only_the_language_refused_is_left_out(said: str, want: str) -> None:
+    assert language_rule.requested(said) == want and asked_for(said) == want
+
+
+@pytest.mark.parametrize("said", ["కన్నడ చీరలు", "Hindi books", "ಕನ್ನಡ ಪುಸ್ತಕ", "हिंदी किताब", "Tamil saree", "Hindi song please"])
+def test_an_item_named_after_a_language_asks_for_no_language(said: str) -> None:
+    assert language_rule.requested(said) is None
+
+
 # ---- the answer itself after a switch (call 22) ----------------------------------------------------------------------------------------------------
 
 class _Asked(Talk):
@@ -230,7 +329,7 @@ async def test_asking_for_the_language_the_call_speaks_beats_a_late_switch_away_
 SAYS = [("సరే అండీ, ఇప్పుడు తెలుగులో మాట్లాడతాను.", "te"), ("జీ, Telugu లోనే మాట్లాడతాను.", "te"), ("నేను Kannada లో జవాబు ఇస్తాను.", "kn"), ("ಸರಿ ರೀ, ಕನ್ನಡದಲ್ಲೇ ಮಾತಾಡ್ತೀನಿ.", "kn"), ("ತೆಲುಗಿನಲ್ಲಿ ಮಾತನಾಡುತ್ತೇನೆ.", "te"),
         ("जी, अब हिंदी में बात करूँगी।", "hi"), ("ठीक है, तेलुगु में बोलूंगी।", "te"), ("Sure, I'll speak in Telugu.", "te"), ("Okay, let me switch to Hindi.", "hi"), ("I will continue in English.", "en")]
 SAYS_NOT = ["మా owner గారు తెలుగులో మాట్లాడతారు.", "నేను తెలుగు మాట్లాడగలను.", "తెలుగులో మాట్లాడాలా?", "తెలుగులో మాట్లాడతాను, సరేనా?", "హిందీలో పుస్తకాల ధర అడిగి చెప్తాను.", "ಹಿಂದಿನ ಬಿಲ್ ಬಗ್ಗೆ ಕೇಳಿ ಹೇಳ್ತೀನಿ.", "I can speak Telugu and Hindi.",
-            "The owner will call you in the evening.", "ధర owner గారిని అడిగి చెప్తాను."]
+            "The owner will call you in the evening.", "మేము తెలుగు, కన్నడలో మాట్లాడతాం.", "హిందీలో పేరు చెప్తాను.", "We will speak Telugu and Kannada.", "I will reply to the Hindi teacher.", "ನಾವು ತೆಲುಗು ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡ್ತೀವಿ.", "ధర owner గారిని అడిగి చెప్తాను."]
 
 
 @pytest.mark.parametrize(("line", "want"), SAYS)
@@ -264,6 +363,24 @@ def test_the_call_follows_when_the_caller_named_that_language_in_words_we_do_not
 def test_an_announcement_nobody_asked_for_is_not_spoken_and_the_answer_is() -> None:
     talk, moved = _talk("hi")
     assert talk.says("दाम कितना है", "జీ, Telugu లోనే మాట్లాడతాను. " + NEWS) == NEWS and moved == [] and talk.llm.languages_unsaid == 1
+
+
+@pytest.mark.parametrize(("reply", "want"), [
+    ("తెలుగులో మాట్లాడతాను, ధర 15,000 రూపాయలు అండీ.", "ధర 15,000 రూపాయలు అండీ."),
+    ("సరే అండీ, ఇప్పుడు తెలుగులో మాట్లాడతాను, ధర 900 అండీ. ఏ రంగు కావాలి?", "సరే అండీ, ధర 900 అండీ. ఏ రంగు కావాలి?"),
+    ("I'll speak Telugu now and the price is Rs 900.", "the price is Rs 900."),
+    ("ఆదివారం సెలవు అండీ, ఇక్కడ తెలుగులోనే మాట్లాడతాను.", "ఆదివారం సెలవు అండీ."),
+    ("తెలుగులో మాట్లాడతాను ధర 900 అండీ.", "ధర 900 అండీ."),
+])
+def test_only_the_clause_goes_and_the_price_behind_it_is_spoken(reply: str, want: str) -> None:
+    talk, moved = _talk("hi")
+    assert talk.says("दाम कितना है", reply) == want and moved == []
+
+
+def test_say_it_again_is_said_once_in_a_call() -> None:
+    talk, _ = _talk("hi")
+    said = [talk.says("दाम कितना है", "జీ, Telugu లోనే మాట్లాడతాను.") for _ in range(3)]
+    assert said == [apology.lines_of("hi")[0], persona.ANYTHING_ELSE["hi"], ""], "then the quiet check speaks"
 
 
 def test_an_announcement_that_was_the_whole_reply_becomes_say_it_again_never_silence() -> None:

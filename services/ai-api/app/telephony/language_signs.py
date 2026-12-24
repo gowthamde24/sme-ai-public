@@ -3,7 +3,9 @@ said English, and the caller was answered in Telugu). Each word here is one that
 
 THE TABLE is made for reading by the owner (Telugu, Kannada, Hindi): one line per word, how sure it is, and what it means.
   strong: alone it is one piece of evidence, like a turn the detector was sure of
-  weak:   border speakers mix it in ("ఆ చీర బేకు అండీ" is Telugu), so it counts only in twos, or when the detector heard something else than the call's language
+  weak:   border speakers mix it in ("ఆ చీర బేకు అండీ" is Telugu), so it counts only in twos, or when the detector heard something else than the call's language; weak words alone never move a call
+DIALECT: what people in and around Dharmavaram say; it is Telugu, whatever else is in the sentence ("ఎర్ర సీరె బేకు మాకి ఎష్టు ఐతాది").
+When in doubt the call stays in the line's language: a Hindi caller understood one turn later is the smaller harm.
 A turn with ONE clear word of the call's own language in it gives no sign at all (app/telephony/language_ear.py: sign_of).
 
 Left out on purpose, because Telugu speakers of Rayalaseema say or write them: ఎంత, చీర, సారీ, సాడీ, సీరె (the item itself); బహుత్, అచ్ఛా, ఠీక్ హై, క్యా బాత్ హై (said in Telugu); ఆప్ (an app), మేరీ (a name), హై (hi, high),
@@ -23,7 +25,7 @@ TABLE: tuple[tuple[str, str, str, str, str], ...] = (
     # ---- Hindi in Telugu letters
     ("te", "hi", STRONG, "చాహియే చాహిఏ చాహ్యే చాహియేథా చాహియేథీ", "चाहिए: want"),
     ("te", "hi", STRONG, "ముఝే ముజే ముజు ముఝు ముజ్జే ముఝ్కో ముజ్కో", "मुझे: to me"),
-    ("te", "hi", STRONG, "కితనా కితనే కితనీ కిత్నా కిత్నే కిత్నీ", "कितना / कितने / कितनी: how much"),
+    ("te", "hi", WEAK, "కితనా కితనే కితనీ కిత్నా కిత్నే కిత్నీ", "कितना / कितने / कितनी: how much (said inside Telugu too)"),
     ("te", "hi", STRONG, "దిఖాయియే దిఖాఇయే దిఖాఇఏ దిఖాయే దిఖాఓ దిఖావో", "दिखाइए: show"),
     ("te", "hi", STRONG, "బతాయియే బతాఇయే బతాఇఏ బతాయే బతాఓ బతావో", "बताइए: tell"),
     ("te", "hi", STRONG, "కీజియే కీజిఏ దీజియే దీజిఏ", "कीजिए / दीजिए: please do / give"),
@@ -46,7 +48,8 @@ TABLE: tuple[tuple[str, str, str, str, str], ...] = (
     ("te", "hi", WEAK, "కబ్ కైసే కైసా", "कब / कैसे: when, how"),
     ("te", "hi", WEAK, "ఔర్ లేకిన్", "और / लेकिन: and, but"),
     # ---- Kannada in Telugu letters
-    ("te", "kn", STRONG, "ఎష్టు ఎష్ట్ ఎష్టాగుత్తె", "ಎಷ್ಟು: how much"),
+    ("te", "kn", WEAK, "ఎష్టు ఎష్ట్", "ಎಷ್ಟು: how much (said by border speakers inside Telugu)"),
+    ("te", "kn", STRONG, "ఎష్టాగుత్తె", "ಎಷ್ಟಾಗುತ್ತೆ: how much will it be"),
     ("te", "kn", STRONG, "హేళి హేళ్తీరా హేళ్రి", "ಹೇಳಿ: tell"),
     ("te", "kn", STRONG, "నమగె నమగే ననగె ననగే నంగె", "ನಮಗೆ / ನನಗೆ: to us, to me"),
     ("te", "kn", STRONG, "బర్తీని బర్తీవి బరుత్తీని బరబహుదా బరబోదా", "ಬರ್ತೀನಿ / ಬರಬಹುದಾ: I come / may I come"),
@@ -69,6 +72,10 @@ TABLE: tuple[tuple[str, str, str, str, str], ...] = (
     ("kn", "te", STRONG, "ಉಂದಾ ಉಂದಿ ಉನ್ನಾಯಾ ಉನ್ನಾಯಿ ಉಂಟುಂದಾ ಉಂಟಾರಾ", "ఉందా / ఉన్నాయా: is there"),
     ("kn", "te", STRONG, "ಚೆಪ್ಪಂಡಿ ಚೂಪಿಂಚಂಡಿ", "చెప్పండి / చూపించండి: tell / show"),
     ("kn", "te", STRONG, "ಎಪ್ಪುಡು ರಾವಚ್ಚಾ ವಸ್ತಾನು", "ఎప్పుడు / రావచ్చా / వస్తాను: when / may I come / I will come"),
+    ("kn", "te", STRONG, "ಮಾಕು ಮೀಕು ನೇನು ಅಂಡಿ ಲೇದು ಅವುನು ತೆಲುಸು", "మాకు / మీకు / నేను / అండీ / లేదు / అవును / తెలుసు: to us / to you / I / (polite) / no / yes / know"),
+    ("kn", "te", STRONG, "ಚೀರ ಚೀರಲು ರೇಪು ಇಪ್ಪುಡು ಎಕ್ಕಡ ಚೆಪ್ಪು ಚೂಪಿಂಚು ವಸ್ತಾಮು ವಸ್ತಾರಾ ಉಂಟುಂದಿ", "చీర / రేపు / ఇప్పుడు / ఎక్కడ / చెప్పు / చూపించు / వస్తాము / ఉంటుంది: saree / tomorrow / now / where / tell / show / we will come / is"),
+    ("kn", "te", STRONG, "ಗಂಟಲಕು ಗಂಟಲಕಿ ವರಕು ನುಂಚಿ ಕೊಂಚೆಂ ಕೋಸಂ", "గంటలకు / వరకు / నుంచి / కొంచెం / కోసం: at ... o'clock / until / from / a little / for"),
+    ("kn", "te", WEAK, "ನಾಕು ಎಂತ ಧರ ಮೀರು", "నాకు / ఎంత / ధర / మీరు: to me / how much / price / you (close to Kannada words)"),
     ("kn", "hi", STRONG, "ಚಾಹಿಯೇ ಚಾಹಿಏ ಮುಝೇ ಮುಜೇ", "चाहिए / मुझे: want / to me"),
     ("kn", "hi", STRONG, "ಕಿತನಾ ಕಿತನೇ ಕಿತನೀ ಕಿತ್ನಾ ಕಿತ್ನೇ ಕಿತ್ನೀ", "कितना: how much"),
     ("kn", "hi", STRONG, "ದಿಖಾಯಿಯೇ ದಿಖಾಇಯೇ ಬತಾಯಿಯೇ ಬತಾಇಯೇ", "दिखाइए / बताइए: show / tell"),
@@ -77,20 +84,34 @@ TABLE: tuple[tuple[str, str, str, str, str], ...] = (
     ("hi", "te", STRONG, "कावाली कावालि", "కావాలి: want"),
     ("hi", "te", STRONG, "उन्नाया उन्नायि चेप्पंडी चेप्पंडि चूपिंचंडी", "ఉన్నాయా / చెప్పండి: are there / tell"),
     ("hi", "te", STRONG, "एप्पुडु रावच्चा", "ఎప్పుడు / రావచ్చా: when / may I come"),
+    ("hi", "te", STRONG, "नाकु माकु मीकु मीरु नेनु मेमु अंडी लेदु अवुनु कादु तेलुसु", "నాకు / మాకు / మీకు / మీరు / నేను / అండీ / లేదు / అవును / కాదు / తెలుసు: to me / to us / to you / you / I / (polite) / no / yes / not / know"),
+    ("hi", "te", STRONG, "एंत एंता धर चीर चीरा चीरलु रंगु पट्टु तक्कुव", "ఎంత / ధర / చీర / రంగు / పట్టు / తక్కువ: how much / price / saree / colour / silk / less"),
+    ("hi", "te", STRONG, "रेपु इप्पुडु ईरोजु एक्कड गंटलकु गंटलकि वरकु नुंचि कोंचेम कोंचें कोसम", "రేపు / ఇప్పుడు / ఈరోజు / ఎక్కడ / గంటలకు / వరకు / నుంచి / కొంచెం / కోసం: tomorrow / now / today / where / at ... o'clock / until / from / a little / for"),
+    ("hi", "te", STRONG, "वस्तानु वस्तामु वस्तारा उंदि उंदा उंटुंदा उंटुंदि उन्नारा चेप्पु चूपिंचु कावाल", "వస్తాను / వస్తారా / ఉంది / ఉందా / ఉంటుందా / ఉన్నారా / చెప్పు / చూపించు / కావాల: will come / is / are you there / tell / show / want"),
     ("hi", "kn", STRONG, "एष्टु नमगे ननगे", "ಎಷ್ಟು / ನಮಗೆ: how much / to us"),
     ("hi", "kn", STRONG, "बेकित्तु हेळि", "ಬೇಕಿತ್ತು / ಹೇಳಿ: wanted / tell"),
     ("hi", "kn", WEAK, "बेकु", "ಬೇಕು: want"),
 )
+# Telugu as it is spoken in Rayalaseema (for the owner to add to): one of these words makes the sentence Telugu. సీరె and అంగడి are not here: Kannada callers say them too, so they decide nothing
+DIALECT = ("మాకి నాకి మీకి వానికి ఐతాది అయితాది అయితది ఐతది అవుతాది అవుతది ఉండాది ఉండాయి ఉంటాది ఉంటది ఉంటదా ఉన్యాయి ఉండావా యాడ యాడికి యాడుంది ఏడ ఏడుంది సెప్పు సెప్పండి సెప్తా సెప్తారా సెప్పినా చెప్పు "
+           "సూపియ్యి సూపించు సూపించండి సూపీ చూపియ్యి సూడాల చూడాల సామీ కావాల కావల్ల గావాల ఇయ్యి ఇయ్యండి ఇస్తావా ఇస్తారా ఎట్ల ఎట్లా ఎంతకి ఏంది ఏమిటికి రావాల పోవాల తీసుకోవాల ఎర్ర ఎర్రటి పెండ్లి పెండ్లికి బాగుండాది వస్తా వస్తాం లేదే")
 # said by Telugu speakers as they are: taken out before anything is looked up
 SET_PHRASES = re.compile(r"క్యా\s+బాత్(?:\s+హై)?|ఠీక్\s+హై|బహుత్\s+అచ్ఛా(?:\s+హై)?")
 
-_LONG = str.maketrans({"ే": "ె", "ో": "ొ", "ీ": "ి", "ూ": "ు", "ఝ": "జ", "ఏ": "ఎ", "ఁ": None,
+_LONG = str.maketrans({"ే": "ె", "ో": "ొ", "ీ": "ి", "ూ": "ు", "ఝ": "జ", "ఏ": "ఎ", "ఁ": None, "ी": "ि", "ू": "ु", "ँ": "ं", "़": None,
                        "ೇ": "ೆ", "ೋ": "ೊ", "ೀ": "ಿ", "ೂ": "ು", "ಝ": "ಜ", "ಏ": "ಎ", "\u200c": None, "\u200d": None})
 
 
 def fold(word: str) -> str:
     """Long and short vowels, జ and ఝ: a recogniser writes them either way."""
     return unicodedata.normalize("NFC", word).translate(_LONG)
+
+
+_DIALECT = frozenset(fold(w) for w in DIALECT.split())
+
+
+def dialect(words: list[str]) -> bool:
+    return any(fold(w) in _DIALECT for w in words)
 
 
 _LOOK: dict[str, dict[str, tuple[str, str]]] = {}

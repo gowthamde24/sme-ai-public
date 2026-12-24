@@ -87,6 +87,7 @@ class PhoneLlm:
         self._spoke_in: str | None = None   # the call's language at the reply before this one, and whether it ever changed on this call
         self._switched = False
         self.speaks_now: Callable[[str, bool], bool] = lambda _language, named: named   # the reply says "I will speak Telugu now" (and: did the caller name Telugu in this turn?): may it say so? The call then follows (call_session.py: reply_says)
+        self._asked_again = False       # "sorry, say that again?" was said in place of such a sentence
         self.languages_unsaid = 0       # sentences that announced a language nobody had asked for, and were not spoken
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
@@ -280,7 +281,7 @@ class PhoneLlm:
             dropped = True
             self.languages_unsaid += 1
             logger.info("phone_language_unsaid language=%s", language)   # (a code, never the words)
-            return ""
+            return language_rule.without_announcement(sentence)   # (only that clause goes: a price behind it is spoken)
 
         async for piece in pieces:
             buf += piece
@@ -300,8 +301,15 @@ class PhoneLlm:
             passed += out
             if out:
                 yield out
-        if dropped and not closing.has_substance(passed.replace(persona.END_MARK, "")):   # nothing else was said: they are asked to say it again, never left with silence
-            yield (" " if passed and not passed[-1].isspace() else "") + self._fixed(apology.lines_of(self._language())[0])
+        if dropped and not closing.has_substance(passed.replace(persona.END_MARK, "")):   # nothing else was said: they are asked to say it again (once in a call), then whether there is anything else; after both the quiet check speaks
+            gap = " " if passed and not passed[-1].isspace() else ""
+            if not self._asked_again:
+                self._asked_again = True
+                yield gap + self._fixed(apology.lines_of(self._language())[0])
+            elif not self._invite_heard and not self._refused:
+                self.invited = self.awaiting_more = True
+                self._event("invited")
+                yield gap + self._anything_else([], passed)
 
     async def _stream_once(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below

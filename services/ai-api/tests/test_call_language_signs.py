@@ -66,7 +66,7 @@ async def test_the_same_with_a_late_detector_switches_at_the_next_turn() -> None
 async def test_one_strong_word_is_one_piece_of_evidence_two_turns_switch() -> None:
     phone = Phone()
     assert await phone.turn("లాల్ రంగ్ మే చాహియే", heard("en", "red", 0.5)) == "te", "one strong word alone: not yet"
-    assert await phone.turn("దామ్ కితనా", heard("en", "price", 0.4)) == "hi"
+    assert await phone.turn("దామ్ కితనా", heard("en", "price", 0.5)) == "hi"
     assert phone.session.language_switches[-1]["why"] == "words_turns"
 
 
@@ -80,7 +80,7 @@ async def test_one_strong_word_and_a_turn_the_detector_was_sure_of_switch() -> N
 @arun
 async def test_a_weak_word_alone_counts_only_when_the_detector_heard_something_else() -> None:
     assert sign_of("బేకు", "te") == ("kn", 0, 1)
-    for named, after in ((heard("te", "బేకు", 0.5), "te"), (heard("en", "baker", 0.4), "te"), (None, "te"), (heard("kn", "ಬೇಕು ಸೀರೆ", 0.5), "kn")):
+    for named, after in ((heard("te", "బేకు", 0.5), "te"), (heard("en", "baker", 0.4), "te"), (None, "te"), (heard("kn", "ಬೇಕು ಸೀರೆ", 0.5), "te")):   # (24 Dec review: weak words alone never move a call)
         phone = Phone()
         await phone.turn("హత్తి సీరె బేకు", named)
         assert await phone.turn("కెంపు సీరె బేకు", named) == after
@@ -154,6 +154,8 @@ def test_no_telugu_sentence_anywhere_in_our_tests_and_scripts_gives_a_sign() -> 
                 if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) < 400 and len(re.findall(r"[\u0c00-\u0c7f]+", node.value)) >= 2:
                     if path.name in ("test_hours_asked_time.py", "hours_guard.py") and re.search("బజే (?:దుకాన్|తక్|ఖులా|ఖులీ|ఆనా)|దుకాన్ ఖులీ|గంటెగ[ెే]|ఇరుత్తా", node.value):
                         continue   # (Hindi and Kannada questions about the hours: their signs are right; the Telugu lines of those files are checked)
+                    if path.name == "test_call_gate_d.py" and node.value in ("హలో, ముజు సూతీ సారీ చాహియే", "కీమత్ కిత్నా", "బెలె ఎష్టు బేకు"):
+                        continue   # (Hindi and Kannada as the locked recogniser wrote it)
                     checked += 1
                     sign = sign_of(node.value, "te")
                     if sign is not None and (sign[1] or sign[2] >= 2):
