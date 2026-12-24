@@ -111,6 +111,7 @@ select is(pg_temp.sc('a_owner', format($q$select public.queued_reply_cancel(%L, 
 select is((select m.status || '/' || m.reason from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid('cq_d1'))), 'blocked/owner_rejected', 'D4 its hello had not gone yet: it does not go either');
 select is(pg_temp.see('cq2') -> 'last' ->> 'status', 'cancelled', 'D5 ... and the page can say so');
 select is(pg_temp.q('cq2', 'Ready on Friday, sorry.', 'cq_d2')::jsonb ->> 'continue_chat', 'sent', 'D6 a NEW message may follow at once, with a hello of its own: the first one never went');
+update public.queued_replies set created_at = created_at - interval '1 minute' where client_id = tests.rid('cq_d1');   -- one transaction = one time: without this chance decides which one is the latest
 update public.outbox_messages set claimed_at = app.outbox_now() where id = (select template_message_id from public.queued_replies where client_id = tests.rid('cq_d2'));
 select pg_temp.sc('a_owner', format($q$select public.queued_reply_cancel(%L, %L)::text$q$, tests.tid('a'), (select id from public.queued_replies where client_id = tests.rid('cq_d2'))));
 select is((select m.status from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid('cq_d2'))), 'queued', 'D7 a hello that is being sent is not touched by Cancel');
