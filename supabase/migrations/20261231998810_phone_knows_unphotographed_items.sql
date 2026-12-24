@@ -9,7 +9,8 @@
 --   3. app.phone_exact_prices: its limit stood after the aggregate and never cut anything: a call read EVERY price of the shop (653 KB for 4,500). Now the first p_limit rows, in the order they had.
 -- Items not shown come AFTER the shown ones (the pack's 20 catalogue lines) and after every other price, so no shop loses a line it had.
 -- PATCHES of the live definitions: who may read, search_path and every earlier patch stay. Each stops if its line is not there exactly once.
--- Release: any order. The old API does not send the argument (hiding and showing still set the column); the new API sends it only when the web did, and reads "true" from a database without the column.
+-- Release: this migration, then the new API, then the web with the switch: a value the web sends reaches the save functions as p_assistant_may_tell, which only this migration adds. The old API works on it unchanged (hiding and showing
+-- still set the column). An item that loses its last photo is hidden by the app first, with the value it had: a value sent always wins, nothing is guessed here.
 -- WAY BACK: the statements of part G of supabase/tests/database/470_phone_knows_unphotographed_items.test.sql, which runs them.
 
 alter table public.catalogue_items add column assistant_may_tell boolean not null default true;
