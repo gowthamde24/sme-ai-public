@@ -11,16 +11,24 @@ import json
 import logging
 import re
 import socket
+import ssl
 import threading
 import time
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from ipaddress import ip_address
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 from pydantic import SecretStr
 
 from app import rpc_base
@@ -44,14 +52,15 @@ CATALOGUE_TEST = Path(__file__).resolve().parents[3] / "supabase" / "tests" / "d
 class Database:
     """A pretend database server on this machine: counts connections, keeps what it was asked, and can close a connection when a request arrives on it (answers per connection: `answers`)."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, tls: ssl.SSLContext | None = None, handshake_s: float = 0.0) -> None:
+        self._tls, self._handshake_s = tls, handshake_s
         self.connections = 0
         self.asked: list[tuple[str, dict[str, Any]]] = []
         self.answers: int | None = None   # after so many answers a connection is closed under the next request
         self.delay = 0.0
         self.silent = False   # ... or it stays open and never answers again
         self._socket = socket.create_server(("127.0.0.1", 0), backlog=64)
-        self.url = f"http://127.0.0.1:{self._socket.getsockname()[1]}"
+        self.url = f"{'https' if tls else 'http'}://127.0.0.1:{self._socket.getsockname()[1]}"
         threading.Thread(target=self._accept, daemon=True).start()
 
     def close(self) -> None:
@@ -68,6 +77,12 @@ class Database:
 
     def _serve(self, conn: socket.socket) -> None:
         given = 0
+        if self._tls is not None:
+            time.sleep(self._handshake_s)
+            try:
+                conn = self._tls.wrap_socket(conn, server_side=True)
+            except OSError:   # the client gave up during the handshake
+                return
         with conn, conn.makefile("rb") as lines:
             while first := lines.readline():
                 length = 0
@@ -168,7 +183,7 @@ async def test_the_warm_up_asks_what_a_call_asks_but_for_no_shop() -> None:
         await G.DatabaseWarmer(store).round()
         warmed = db.asked[:]
         db.asked.clear()
-        service: Any = SimpleNamespace(store=store, employees_on=False, monitor_allowed=False)
+        service: Any = SimpleNamespace(store=store, employees_on=True, monitor_allowed=False)
         tenant = uuid.uuid4()
         await R.gather_call_inputs(service, tenant)
         assert warmed[0] == ("phone_line_find", {"p_number": G.WARM_NUMBER})
@@ -259,7 +274,29 @@ def test_the_second_try_never_takes_a_kept_connection(database: Database, monkey
 def test_a_write_keeps_its_twenty_seconds() -> None:
     rpc = RpcClient("http://rest.invalid", "k", reads=CALL_READS)
     assert (rpc._client.timeout.read, rpc._client.timeout.connect) == (20.0, 5.0)
-    assert (rpc._read_client.timeout.read, rpc._new_client.timeout.read, rpc._read_client.timeout.connect) == (3.0, 5.0, 2.0)
+    assert (rpc._read_client.timeout.read, rpc._new_client.timeout.read, rpc._read_client.timeout.connect, rpc._new_client.timeout.connect) == (3.0, 5.0, 5.0, 5.0)
+
+
+def test_the_start_reads_are_answered_after_a_slow_handshake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The first minute after a start, a busy CPU: every TLS handshake takes 2.5 s and the answers are quick. No read is lost and none is asked twice."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
+    now = datetime.now(UTC)
+    made = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(1).not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=1))
+            .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ip_address("127.0.0.1"))]), critical=False).sign(key, hashes.SHA256()))
+    cert = tmp_path / "pretend.pem"
+    cert.write_bytes(made.public_bytes(serialization.Encoding.PEM) + key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    ours = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ours.load_cert_chain(cert)
+    monkeypatch.setattr(httpx, "create_ssl_context", lambda: ssl.create_default_context(cafile=str(cert)))
+    db = Database(tls=ours, handshake_s=2.5)
+    try:
+        asked: Any = SimpleNamespace(store=store_on(db), employees_on=True, monitor_allowed=False)
+        asyncio.run(R.gather_call_inputs(asked, uuid.uuid4()))
+        assert sorted(db.names()) == sorted(START_READS)
+        assert db.connections == len(START_READS)
+    finally:
+        db.close()
 
 
 def test_a_silent_write_is_sent_once(database: Database) -> None:
@@ -369,7 +406,35 @@ def test_a_call_goes_on_without_a_read_that_takes_too_long_and_names_it(monkeypa
     finally:
         let_go.set()
     assert got.pack_raw is None and got.training == {"note": "x"}
-    assert "fell_back=fact_pack,employee" in caplog.text and "fact_pack_unreadable TimeoutError" in caplog.text
+    assert re.search(r"fell_back=(fact_pack,employee|employee,fact_pack)$", caplog.text, re.M) and "fact_pack_unreadable TimeoutError" in caplog.text
+
+
+@pytest.mark.parametrize(("broken", "counted"), [("fact_pack", 1), ("employee_runtime", 1), ("monitored", 1), ("visit_slots", 0)])
+def test_a_missing_read_that_changes_what_a_call_says_is_counted_as_a_warning(broken: str, counted: int, caplog: pytest.LogCaptureFixture) -> None:
+    def fails(*_: Any) -> None:
+        raise UpstreamError("private words")
+
+    reads: dict[str, Any] = {name: (lambda *_: None) for name in ("fact_pack", "employee_runtime", "monitored", "visit_slots")}
+    svc: Any = SimpleNamespace(store=SimpleNamespace(**{**reads, broken: fails}), employees_on=True, monitor_allowed=False)
+    with caplog.at_level(logging.INFO):
+        asyncio.run(R.gather_call_inputs(svc, uuid.uuid4()))
+    lines = [r for r in caplog.records if r.getMessage().startswith("call_start_incomplete")]
+    assert len(lines) == counted and all(r.levelno == logging.WARNING for r in lines)
+    if counted:
+        assert lines[0].getMessage() == f"call_start_incomplete count=1 reads={broken.removesuffix('_runtime')}"
+    assert max(r.levelno for r in caplog.records) == logging.WARNING and "private" not in caplog.text
+
+
+def test_the_employee_is_asked_together_with_the_others() -> None:
+    """Asked last, it got no time when another read was slow: the wrong name, voice and opening, and its never-say words missing."""
+    together = threading.Barrier(2)
+
+    def meets(*_: Any) -> None:
+        together.wait(5)
+
+    svc: Any = SimpleNamespace(store=SimpleNamespace(fact_pack=meets, employee_runtime=meets), employees_on=True, monitor_allowed=False)
+    asyncio.run(R.gather_call_inputs(svc, uuid.uuid4()))
+    assert not together.broken
 
 
 def test_ten_calls_at_once_do_not_wait_for_each_other() -> None:

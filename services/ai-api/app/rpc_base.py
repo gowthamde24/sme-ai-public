@@ -19,7 +19,8 @@ logger = logging.getLogger("app.rpc")
 # How long an idle connection for READS stays open (httpx's own default is 5 s, so a call after a pause opened every connection anew). Supabase's edge closes an idle one after 400 s.
 READ_IDLE_S = 120.0
 # A kept connection can be dead without a word: a read waits this long on it, and then this long on a new one (a write keeps its 20 s and is never repeated).
-READ_CONNECT_S, READ_KEPT_S, READ_AGAIN_S = 2.0, 3.0, 5.0
+# Opening one (with its TLS handshake) has the same 5 s as everywhere: right after a start, or on a busy CPU, a handshake takes seconds.
+READ_CONNECT_S, READ_KEPT_S, READ_AGAIN_S = 5.0, 3.0, 5.0
 # no answer in time, or the other side closed the connection under the request: only a read may be asked again
 _ASK_AGAIN = (httpx.TimeoutException, httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError)
 # How loud a failure is: ERROR raises the "API errors" alert. The warm-up sets INFO for its own requests (nobody is waiting for them).

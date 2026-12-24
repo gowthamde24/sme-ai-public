@@ -313,9 +313,10 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     return parts, model
 
 
-# The reads a call starts with have threads of their own: ten calls at once ask 60 reads, and Python's shared pool has 5 threads on one CPU (the line lookup and the writes stay there).
+# The reads a call starts with have threads of their own: ten calls at once ask 70 reads, and Python's shared pool has 5 threads on one CPU (the line lookup and the writes stay there).
 CALL_READ_POOL = ThreadPoolExecutor(max_workers=24, thread_name_prefix="call-read")
 CALL_READS_S = 8.0   # after this the call goes on with what it has; each missing read falls back to its default and is named in the log
+SAID_READS = ("fact_pack", "employee", "monitored")   # without one of these the call says less or something else: the shop's facts, the employee's name, voice, opening and never-say words, the "may be monitored" line
 
 
 @dataclass
@@ -360,13 +361,19 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
             log.warning("exotel_inbound %s_unreadable %s", name, exc.__class__.__name__)
             return default
 
-    training, slots, corrections, sound_row, pack_raw, monitored_raw = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False))
-    employee: dict[str, Any] | None = None
-    if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
+    async def ask_employee() -> dict[str, Any] | None:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
+        if not service.employees_on:
+            return None
         try:
-            employee = await timed("employee", service.store.employee_runtime, tenant, getattr(outbound, "employee_id", None) or employee_id, line)
+            found: dict[str, Any] | None = await timed("employee", service.store.employee_runtime, tenant, getattr(outbound, "employee_id", None) or employee_id, line)
+            return found
         except Exception as exc:  # noqa: BLE001
             log.warning("exotel_inbound employee_unreadable %s", exc.__class__.__name__)
+            return None
+
+    # all at the same moment: none needs another's answer, and one asked last would get no time when another is slow
+    training, slots, corrections, sound_row, pack_raw, monitored_raw, employee = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False), ask_employee())
+    if service.employees_on:
         sound_row, training, assistant = employees_apply.apply(employee, sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None, assistant)
     monitored = bool(service.monitor_allowed and monitored_raw is True)   # only a workspace that can be listened to says so
     if commerce_facts.ENABLED and outbound is None and caller and isinstance(pack_raw, dict):   # the caller's own store orders (COMMERCE=on), looked up by their number
@@ -378,6 +385,9 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
         if orders:
             pack_raw = {**pack_raw, "orders": orders}
     log.info("call_reads total_ms=%d %s", round((time.monotonic() - started) * 1000), " ".join([*(f"{name}={ms}" for name, ms in took.items()), f"fell_back={','.join(fell_back) or '-'}"]))   # times and names only: no shop, no number, nothing read
+    missing = [name for name in fell_back if name in SAID_READS]
+    if missing:
+        log.warning("call_start_incomplete count=%d reads=%s", len(missing), ",".join(missing))   # one fixed line, so that an alert can count it
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
     return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee)
 

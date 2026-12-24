@@ -23,10 +23,10 @@ LINE_TTL_S = 300.0
 FACT_PACK_TTL_S = 60.0
 
 # What every call reads at the same moment while it is prepared (inbound_routes.gather_call_inputs); the warm-up asks the same, for no shop.
-START_READS = ("talk_training_for_call", "visit_slots_for_call", "call_corrections_for_call", "call_sound_for_call", "phone_fact_pack", "phone_monitored_for_call")
+START_READS = ("talk_training_for_call", "visit_slots_for_call", "call_corrections_for_call", "call_sound_for_call", "phone_fact_pack", "phone_monitored_for_call", "employee_runtime")
 # Functions that only read (STABLE in the database; tests hold them to it): on connections that stay open, and asked once more when one gave no answer. A function that writes must NEVER be added here.
 # phone_line_find is left out on purpose: a call whose line is not found in time is REFUSED, so it never uses a connection that may have died while idle (inbound.find_line_quick has its own second try).
-CALL_READS = frozenset({*START_READS, "employee_runtime", "phone_qualification_for_call", "commerce_order_facts"})
+CALL_READS = frozenset({*START_READS, "phone_qualification_for_call", "commerce_order_facts"})
 NO_SHOP = "00000000-0000-0000-0000-000000000000"
 
 
