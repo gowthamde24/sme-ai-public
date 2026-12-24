@@ -288,7 +288,7 @@ def test_a_small_price_beside_lakhs_in_the_text_is_left_out_alone_and_read_when_
     assert sell_read.read_said("Haircut 200\nLakh bangles 500", units=False)[1] == []
 
 
-@pytest.mark.parametrize("shop", ["Shop 50lakh", "Shop 50L", "Shop 50 L", "Shop 50 lacks", "Shop 50lacs", "Shop 50 laakh", "షాపు 50 లక్ష", "షాపు 50లక్షలు", "दुकान 50लाख", "ಅಂಗಡಿ 50ಲಕ್ಷ", "Shop 1 kodi", "दुकान 1 करोङ", "ಅಂಗಡಿ 2 ಕೋಟ್ಯ"])
+@pytest.mark.parametrize("shop", ["Shop 50lakh", "Shop 50L", "Shop 50 L", "Shop 50 lacks", "Shop 50lacs", "Shop 50 laakh", "Shop 50 laksha", "Shop 50laksha", "Shop 50 lakshalu", "Shop 50 laksham", "Shop 50 lakshala", "Shop 50 laksh", "Shop 50 lkh", "Shop 50lkhs", "Shop 50 lk", "Shop 50lks", "दुकान 50 लख", "दुकान 50लख", "షాపు 50 లక్ష", "షాపు 50లక్షలు", "दुकान 50लाख", "ಅಂಗಡಿ 50ಲಕ್ಷ", "Shop 1 kodi", "दुकान 1 करोङ", "ಅಂಗಡಿ 2 ಕೋಟ್ಯ"])
 def test_however_the_lakhs_are_written_a_flat_is_never_forty_five_rupees(shop: str) -> None:
     line, lines = f"Flat 45, {shop}", f"Flat 45\n{shop}"
     assert sell_read.read_said(line, units=False, lakh=True) == ([], [line])
@@ -298,7 +298,7 @@ def test_however_the_lakhs_are_written_a_flat_is_never_forty_five_rupees(shop: s
 def test_a_crore_word_beside_a_price_is_left_out_and_a_name_is_no_lakh() -> None:
     for said in ("Villa one kodi 500000", "Villa one kodi 20 lakh", "मकान एक करोङ 20 लाख", "ಮನೆ ಒಂದು ಕೋಟ್ಯ 20 ಲಕ್ಷ", "Flat 50L 45 lakh", "Flat in Koti 45 lakh"):   # "in koti 45 lakh" may be a crore and 45 lakhs too
         assert sell_read.read_said(said, units=False, lakh=True) == ([], [said]), said
-    assert sell_read.read_said("లక్ష్మి పార్కింగ్ 500\nಲಕ್ಷ್ಮಿ ಪಾರ್ಕಿಂಗ್ 500", units=False, lakh=True)[1] == []
+    assert sell_read.read_said("Lakshmi parking 500\nLaxmi parking 500\nలక్ష్మి పార్కింగ్ 500\nಲಕ್ಷ್ಮಿ ಪಾರ್ಕಿಂಗ್ 500\nलखनऊ पार्किंग 500", units=False, lakh=True)[1] == []
 
 
 @pytest.mark.parametrize(
@@ -354,13 +354,15 @@ def test_a_raised_two_is_no_smallest_order_and_very_long_words_stay_quick() -> N
     assert [d["moq"] for d in got.drafts] == [1, 12]
     assert sell_read.read_said("Class ² 500", units=False, plain=True)[0] in ([], [["Item", "Price"], ["Class ²", "500"]])
     started = time.perf_counter()
-    for bit in ("1", "1.", "1,", "half", "half ", " ", "a", "अ", "1a", "and ", "x and 1 ", "rs. ", "₹", ". ", "a1. ", "50 kg bag ", "grade 43 ", "per "):
+    for bit in ("1", "1.", "1,", "half", "half ", "la", "laksh", "1l", "1 l", "lk", "लख", "cr", "1 cr", "kot", " ", "a", "अ", "1a", "and ", "x and 1 ", "rs. ", "₹", ". ", "a1. ", "50 kg bag ", "grade 43 ", "per "):
         long = (bit * 8000)[:8000]
         for units in (True, False):
             for text in (long, long[:599], f"A{long}1", f"A {long[:500]} 1"):
                 sell_read.read_said(text, units=units, lakh=not units, plain=not units)
         sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], ["A", "10", long]])
-    assert time.perf_counter() - started < 4.0
+        for spaces in (long, f"1{long}", f"1{' ' * 8000}x"):   # the guard sees the whole text, uncut
+            sell_read._speaks_of_lakhs(spaces)
+    assert time.perf_counter() - started < 6.0
 
 
 def test_each_style_has_its_own_amount_field_and_more_than_twenty_rows_are_cut_with_a_note() -> None:

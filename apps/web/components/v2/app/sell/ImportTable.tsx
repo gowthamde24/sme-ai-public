@@ -21,7 +21,15 @@ const TONE: Record<RowStatus, string> = {
   too_cheap: "text-red-text",
   too_dear: "text-red-text",
   confirm: "text-amber-text",
+  exists: "text-amber-text",
 };
+/** The item is in the owner's list already: what saving does to its price, said before the Yes. */
+export function knownText(r: Pick<ImportRow, "known" | "price">, t: T): string {
+  if (!r.known?.updates) return "";
+  if (r.price === null || r.price === r.known.price) return t("jobs.sell.imp.known_same");
+  const now = rupeeText(Math.round(r.price * 100));
+  return r.known.price === null ? t("jobs.sell.imp.known_new", { new: now }) : t("jobs.sell.imp.known", { old: rupeeText(Math.round(r.known.price * 100)), new: now });
+}
 const field = "min-h-11 w-full min-w-0 rounded-xl border border-edge bg-surface px-3 text-[16px] text-ink";
 
 /**
@@ -85,6 +93,11 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
               {!listName && guessFabric(r.name) ? <span data-part="row-fabric" className="font-normal text-muted"> · {t(`catalogue.fabric.${guessFabric(r.name)}`)}</span> : null}
               {r.note ? <span data-part="row-note" className="font-normal text-muted"> · {r.note}</span> : null}
               {unsure(r) ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
+              {r.status === "exists" ? (
+                <button type="button" data-action="add-second" disabled={busy} onClick={() => set(r.id, { second: true })} className="jb-press min-h-11 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
+                  {t("jobs.sell.imp.second")}
+                </button>
+              ) : null}
               {r.status === "no_price" && asksPrice(r) ? (
                 <button type="button" data-action="no-price" disabled={busy} onClick={() => set(r.id, { optionalPrice: true })} className="jb-press min-h-11 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
                   {t("jobs.sell.imp.no_price")}
@@ -94,6 +107,7 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
             <button type="button" aria-label={t("jobs.sell.imp.remove", { n: i + 1 })} disabled={busy} onClick={() => onRows(restatus(rows.filter((x) => x.id !== r.id), added))} className="col-start-2 row-start-2 grid size-11 place-items-center justify-self-end rounded-md text-muted hover:bg-surface-2 md:col-start-auto md:row-start-auto">
               <X aria-hidden="true" className="size-4" />
             </button>
+            {knownText(r, t) && r.status !== "duplicate" ? <p data-part="row-known" className="col-span-full m-0 text-[14px] font-semibold leading-snug text-amber-text">{knownText(r, t)}</p> : null}
             <div className="col-span-full empty:hidden">
               <PutBack words={r.fullPrice === undefined ? null : takenFromName(r.name, r.fullName, r.price === rupeesFrom(r.fullPrice))} busy={busy} t={t} onPut={() => {
                   set(r.id, { name: r.fullName ?? r.name, fullName: null });

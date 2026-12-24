@@ -28,8 +28,8 @@ import { hasStarterLists } from "@/lib/lists/starter-packs";
 import { ENTRY_PATH, oldPagesOf, styleOfPack } from "@/lib/sell/style";
 import { SELL_STYLES, type SellStyle } from "@/lib/sell/types";
 
-import { commitListImportAction, createListAction, createStartersAction, previewListImportAction } from "./lists-actions";
-import { readAction, readProductsAction, readSheetAction, removeEntryAction, saveEntryAction, understandAction } from "./actions";
+import { commitListImportAction, createListAction, createStartersAction, knownRowsAction, previewListImportAction } from "./lists-actions";
+import { knownItemsAction, readAction, readProductsAction, readSheetAction, removeEntryAction, saveEntryAction, understandAction } from "./actions";
 
 export const metadata = { title: `What you sell · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -85,7 +85,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
   const paths = { photos: ENTRY_PATH[style].photos, sheet: mock || has("quotes") ? ENTRY_PATH[style].sheet : null }; // (the price list page is switched off, 403, for a type without quotes: its sheet is read here)
   const targets = (lists ?? []).filter((l) => !l.builtin).map(targetOf);
   const examples = ((packId) => { const own = sellExamples(style, packId); const price = exampleFor(packId, "price_from", lang); return { say: own.say, name: exampleFor(packId, "item_name", lang, lang === "en" ? { fallback: own.name } : {}) ?? own.name /* the style's own name example is English: other languages fall back to the file's "default" entry */, ...(price ? { price } : {}) }; })(sampleType || pick ? null : pack?.packId ?? null);
-  const actions = owns ? { save: saveEntryAction.bind(null, tenantId), remove: removeEntryAction.bind(null, tenantId), understand: understandAction.bind(null, tenantId), read: readAction.bind(null, tenantId), readSheet: readSheetAction.bind(null, tenantId), readProducts: readProductsAction.bind(null, tenantId), previewList: previewListImportAction.bind(null, tenantId), commitList: commitListImportAction.bind(null, tenantId), createList: createListAction.bind(null, tenantId) } : null;
+  const actions = owns ? { save: saveEntryAction.bind(null, tenantId), remove: removeEntryAction.bind(null, tenantId), knownItems: knownItemsAction.bind(null, tenantId), understand: understandAction.bind(null, tenantId), read: readAction.bind(null, tenantId), readSheet: readSheetAction.bind(null, tenantId), readProducts: readProductsAction.bind(null, tenantId), previewList: previewListImportAction.bind(null, tenantId), commitList: commitListImportAction.bind(null, tenantId), knownRows: knownRowsAction.bind(null, tenantId), createList: createListAction.bind(null, tenantId) } : null;
   const link = "inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4";
   return (
     <main className={pageMain} lang={lang}>

@@ -16,10 +16,15 @@ export type SaveInput = {
   priceBand: PriceBand | null;
   stockStatus: StockStatus;
   active: boolean;
+  /** Sent in ONE case: the last photo of a shown item goes, so it can no longer be shown, but the owner did not hide it. Then this is what the assistant knew before: photos change nothing. */
+  assistantMayTell?: boolean;
   /** Absent = keep the exact price. Only the Owner's form ever sends it. */
   price?: { rupees: number } | { clear: true };
 };
 export type ItemOutcome = { ok: true; item: Item } | Refused;
+
+/** "The assistant may talk about this", on or off (Owner and Admin). */
+export type SetTell = (on: boolean) => Promise<{ ok: true } | Refused>;
 
 export type EditorActions = {
   /** The extra fields of the business type (job CL), kept after the details are saved. Absent where the business type has none. */
