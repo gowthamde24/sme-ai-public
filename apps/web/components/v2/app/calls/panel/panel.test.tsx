@@ -101,17 +101,17 @@ describe("Calls at once", () => {
     const { container } = draw({ total: 2, inUse: 2, lines: [1, 2].map((n) => ({ n, state: "on_call" as const })) });
     const details = container.querySelector("details") as HTMLDetailsElement;
     expect(details.open).toBe(true);
-    expect(container.querySelector('[data-part="once-full"]')).toHaveTextContent("All lines are talking now. If one more person calls, they hear a busy tone.");
+    expect(container.querySelector('[data-part="once-full"]')).toHaveTextContent("All lines are talking now. If one more person calls, their call does not get through.");
     expect(container.querySelector('[data-part="once-note"]')).toBeNull();
     expect(container.querySelector('[data-part="add-line"]')).toBeNull();
     expect(container.textContent).not.toMatch(/₹|a month/);
   });
   it("one line (the shop's one included line): the sentences say one call at a time, never 'all are talking', and promise no line", () => {
     const { container, unmount } = draw({ total: 1, inUse: 0, lines: [{ n: 1, state: "open" as const }] });
-    expect(container.querySelector('[data-part="once-note"]')).toHaveTextContent("Your assistant takes one call at a time. If someone calls while it is on a call, they hear a busy tone.");
+    expect(container.querySelector('[data-part="once-note"]')).toHaveTextContent("Your assistant takes one call at a time. If someone calls while it is on a call, their call does not get through.");
     unmount();
     const busy = draw({ total: 1, inUse: 1, lines: [{ n: 1, state: "on_call" as const }] });
-    expect(busy.container.querySelector('[data-part="once-full"]')).toHaveTextContent("Your assistant is on a call now. If someone else calls, they hear a busy tone.");
+    expect(busy.container.querySelector('[data-part="once-full"]')).toHaveTextContent("Your assistant is on a call now. If someone else calls, their call does not get through.");
     expect(busy.container.textContent).not.toMatch(/Add one more line|₹/);
   });
   it("with no line at all the Owner gets 'Buy a number'; a member does not", () => {
@@ -149,7 +149,7 @@ describe("Calls at once", () => {
   it("the busy-tone sentence is a neutral notice: a grey dot and one sentence, no box", () => {
     const { container } = draw(MOCK_LINES);
     const note = container.querySelector('[data-part="once-note"]') as HTMLElement;
-    expect(note).toHaveTextContent("If one more person calls while all are talking, they hear a busy tone.");
+    expect(note).toHaveTextContent("If one more person calls while all are talking, their call does not get through.");
     expect(note.querySelector(".rounded-full")).not.toBeNull();
     expect(note.className).not.toMatch(/border|bg-(info|amber|red|green)|rounded-(lg|xl)/);
   });

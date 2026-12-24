@@ -107,17 +107,18 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
       ) : null}
       {overview.canAdd && !open ? (
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={primary ? `${btnMain} mt-2` : "inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
+          <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={`${primary ? btnMain : btnQuiet} mt-2`}>
             {t("cpn.once.add")}
           </button>
-          {/* the price is said beside the button, before anyone presses it (planner, 24 Dec 2026: the owner could not find what a line costs) */}
+          {/* a real button like "Add another number", with the price beside it, before anyone presses it (planner, 24 Dec 2026) */}
           <span data-part="add-line-price" className="text-[15px] text-muted">
             {t("ln.price", { price: overview.priceRupees })}
           </span>
         </div>
       ) : null}
+      {/* one divider only (planner, 24 Dec 2026): a line under the list of extra lines already separates it; without a list the confirm draws its own */}
       {open ? (
-        <div role="group" aria-labelledby="ln-add-h" data-part="add-line-confirm" className="mt-2 border-t border-line pt-3">
+        <div role="group" aria-labelledby="ln-add-h" data-part="add-line-confirm" className={overview.extra.length > 0 ? "mt-2 pt-1" : "mt-2 border-t border-line pt-3"}>
           <h3 id="ln-add-h" className="m-0 text-base font-semibold text-ink">
             {t("ln.add.title")}
           </h3>
