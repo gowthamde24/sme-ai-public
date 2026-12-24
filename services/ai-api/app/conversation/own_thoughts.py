@@ -98,6 +98,21 @@ def has_thoughts(text: str, language: str) -> bool:
 
 
 async def only_spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], None], *, owner: bool = False, keep: str = "") -> AsyncIterator[str]:
+    """`_spoken`, with every full stop passed on together with what follows it: the filters behind this one (the goodbye, the announced language) find the end of a sentence by its full stop AND the blank."""
+    held = ""
+    async for piece in _spoken(pieces, language, cut, owner=owner, keep=keep):
+        out = held + piece
+        stop = _ENDED.search(out)
+        held = out[stop.start():] if stop else ""
+        if stop:
+            out = out[: stop.start()]
+        if out:
+            yield out
+    if held:
+        yield held
+
+
+async def _spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], None], *, owner: bool = False, keep: str = "") -> AsyncIterator[str]:
     """The model's text without its own notes, sentence by sentence; `cut` is told once for each. A sentence flows from its first Indian letter on; an English one is held to its end (in an English call: for its first
     HOLD_CHARS). `keep`: a mark that stays also when its sentence goes."""
     buf, passing, dropping, cuts = "", False, False, 0
