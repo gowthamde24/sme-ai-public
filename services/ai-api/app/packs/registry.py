@@ -123,6 +123,17 @@ def follow_up_default(pack_id: str | None, directory: Path | None = None) -> str
     return str(word) if word in FOLLOW_UP_WORDS else "owner"
 
 
+def walk_in(pack_id: str | None, directory: Path | None = None) -> bool:
+    """Does a customer of this business type simply come in (packages/packs/follow_up.json `walk_in`)? Anything unknown or unreadable: no."""
+    folder = directory if directory is not None else default_directory()
+    try:
+        doc = json.loads((folder / "follow_up.json").read_text(encoding="utf-8")) if folder is not None and pack_id else None
+    except (OSError, ValueError):
+        return False
+    listed = doc.get("walk_in") if isinstance(doc, dict) else None
+    return isinstance(listed, list) and pack_id in listed
+
+
 DEFAULT_CALL_TONE = "friendly"
 CALL_TONES = ("respectful", "friendly")
 

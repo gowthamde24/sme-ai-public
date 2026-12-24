@@ -318,7 +318,10 @@ def check_follow_up(packs: dict[str, dict[str, Any]], packs_dir: Path = PACKS) -
             errs.append(f"follow_up.json: {pack_id!r} is not a pack")
         if word not in FOLLOW_UP_WORDS:
             errs.append(f"follow_up.json: {pack_id}: must be one of {FOLLOW_UP_WORDS}")
-    extra = sorted(set(doc) - {"$comment", "default", "by_pack"})
+    walk_in = doc.get("walk_in")
+    if not isinstance(walk_in, list) or [p for p in walk_in if p not in packs] or len(walk_in) != len(set(walk_in)):
+        errs.append("follow_up.json: walk_in must be a list of pack ids, each once")
+    extra = sorted(set(doc) - {"$comment", "$comment_walk_in", "default", "by_pack", "walk_in"})
     if extra:
         errs.append(f"follow_up.json: unknown keys {extra}")
     return errs

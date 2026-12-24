@@ -1,5 +1,7 @@
 {
   "$comment": "Who the assistant says will follow up when the business has not chosen (owner, 1 Dec 2026; docs/contracts/follow-up.md): the owner, as a small shop says it. A business type where \"the owner\" sounds wrong (a school, a clinic, an institution) starts with the team. SELECTED BY CODE from the workspace's pack (app/packs/registry.py follow_up_default); the business and each job can choose otherwise.",
+  "$comment_walk_in": "Business types where a customer simply comes into the shop while it is open (24 Dec 2026): a call offers visit times over the whole day, asks at most twice which one suits, then says to come whenever it suits. Every other type, and an unknown one, keeps the call as it was. SELECTED BY CODE (app/packs/registry.py walk_in).",
+  "walk_in": ["agri_nursery", "bakery_sweets", "electronics", "furniture", "hardware_paint", "jewellery", "kirana", "pharmacy", "stationery_gifts", "textiles"],
   "default": "owner",
   "by_pack": {
     "clinic": "team",
