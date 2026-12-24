@@ -11,6 +11,7 @@ import { MOCK_LINES } from "@/lib/phone-lines/types";
 import { expectNoSentenceForm } from "@/test/helpers/no-sentence-form";
 
 import { CallsAtOnce } from "./CallsAtOnce";
+import { ADDING_EVERY_MS, ADDING_WATCH_MS } from "./ExtraLines";
 
 const W = appDict("en") as Record<string, string>;
 const CREDITS = "/app/tenants/11111111-1111-4111-8111-111111111111/billing";
@@ -166,5 +167,38 @@ describe("the lines already bought", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep this line" }));
     await waitFor(() => expect(actions.keep).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000002"));
     expect(nav.refresh).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the block at the top of Phone numbers (planner, 24 Dec 2026)", () => {
+  it("with extra lines on the price is said beside the button, before anyone presses it", () => {
+    const { container } = draw(overview());
+    expect(container.querySelector('[data-part="add-line-price"]')).toHaveTextContent("₹199 a month for each extra line.");
+    expect(screen.getByRole("button", { name: "Add one more line" })).toBeInTheDocument();
+  });
+  it("with extra lines off: only how many calls come in at once, no button and no price", () => {
+    const { container } = render(<CallsAtOnce words={W} lines={MOCK_LINES} owner extra={null} />);
+    expect(container.querySelector('[data-part="once-count"]')).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
+    expect(container.textContent).not.toContain("₹");
+  });
+  it("'Being added' is read again every 20 s by itself, and stops after 5 minutes; a working line is not polled", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = draw(overview({ extra: [LINE({ working: false })] }));
+      vi.advanceTimersByTime(ADDING_EVERY_MS * 3);
+      expect(nav.refresh).toHaveBeenCalledTimes(3);
+      vi.advanceTimersByTime(ADDING_WATCH_MS);
+      const after = nav.refresh.mock.calls.length;
+      vi.advanceTimersByTime(ADDING_EVERY_MS * 5);
+      expect(nav.refresh.mock.calls.length).toBe(after);
+      unmount();
+      nav.refresh.mockReset();
+      draw(overview({ extra: [LINE({ working: true })] }));
+      vi.advanceTimersByTime(ADDING_EVERY_MS * 3);
+      expect(nav.refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

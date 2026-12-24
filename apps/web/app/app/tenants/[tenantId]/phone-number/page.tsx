@@ -77,7 +77,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // the WhatsApp number too (owner, 17 Dec 2026: the page said "No phone number yet" next to a connected WhatsApp number); started now, drawn under the numbers for calls; one that cannot be read is no row
   const waAsked = getWhatsappAccount(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
   waAsked.catch(() => undefined); // (a sign-in redirect that lands while the page is still reading the rest is not lost: the same promise is awaited below)
-  // CALLS_PANEL + PHONE_LINES_SCREENS: "Calls at once" under the number (C1's GET /phone-lines); the card is not there when the flag is off
+  // CALLS_PANEL + PHONE_LINES_SCREENS: "Calls at once" right under "Your numbers", its own block (planner, 24 Dec 2026: the owner could not find it below forwarding and WhatsApp) (C1's GET /phone-lines); the card is not there when the flag is off
   const read = callsPanel() ? await readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
   // EXTRA_LINES (26 Nov 2026): the Owner adds a line (the price shown first, paid from the credits) and cancels it; the total is the workspace's own (from the API; the test screen counts the lines it made up)
   const lines = extraLines() !== "off" && read.mode !== "off" && tenant.role === "owner" ? await readExtraLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
@@ -158,6 +158,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               <h2 className="m-0 text-base font-semibold text-ink">{t("phone.none.title")}</h2>
               <p className="mt-1 mb-0 text-[15px] text-muted">{t("phone.none.body")}</p>
             </section>
+            {once}
             <h2 className="mt-6 mb-0 text-lg font-semibold text-ink">{t("pick.buy.title")}</h2>
             <p className="mt-1 mb-0 text-[15px] text-muted">{t("pick.buy.sub")}</p>
             <div className="mt-4">
@@ -190,10 +191,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               />
             </div>
             {wa}
-            <div className="mt-6 flex min-w-0 flex-col gap-4">
-              {once}
-              {rules}
-            </div>
+            <div className="mt-6 flex min-w-0 flex-col gap-4">{rules}</div>
           </main>
         );
       }
@@ -201,6 +199,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         <main className={pageMain} lang={lang}>
           <PageTop title={t("pick.kyc.title")} sub={own ? `${own.display} · ${t(`pick.type.short.${own.type}` as "pick.type.short.mobile")}` : t("pick.kyc.sub.none")} action={refresh} />
           {rentLine(rent, rentMin)}
+          {once}
           <div className="mt-4">
             <VerifyBusiness
               words={wordsFor(lang, ["pick."])}
@@ -226,10 +225,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
           </div>
           {forwardCard(all.find((n) => n.takesRealCalls === true))}
           {wa}
-          <div className="mt-6 flex min-w-0 flex-col gap-4">
-            {once}
-            {rules}
-          </div>
+          <div className="mt-6 flex min-w-0 flex-col gap-4">{rules}</div>
         </main>
       );
     }
@@ -261,6 +257,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(done ? subOf(all) : "pick.sub")} action={refresh} />
         {rentLine(rent, rentMin)}
         {done ? rows : null}
+        {done ? once : null}
         <div className="mt-4">
           <PhonePicker
             words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])}
@@ -274,8 +271,8 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
           />
         </div>
         {done ? null : rows}
+        {done ? null : once}
         {wa}
-        {once}
         <div className="mt-4">{rules}</div>
         {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}
         {own && tenant.role === "owner" && numberRelease() !== "off" ? <ReleaseNumber words={wordsFor(lang, ["rel.", "pick.err."])} display={own.display} release={releaseNumberAction.bind(null, tenantId)} /> : null}
@@ -291,9 +288,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(subOf(numberRead.mode === "ok" && numberRead.own ? [numberRead.own] : []))} action={refresh} />
       {rentLine(simpleRent, simpleMin)}
       <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short.", "pick.paused"])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} proven={proven} />
+      {once}
       {forwardCard(numberRead.mode === "ok" ? numberRead.own : null)}
       {wa}
-      {once}
       <div className="mt-4">{rules}</div>
     </main>
   );
