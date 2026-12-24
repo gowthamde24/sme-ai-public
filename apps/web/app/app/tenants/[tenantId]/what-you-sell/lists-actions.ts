@@ -79,6 +79,30 @@ export async function previewListImportAction(tenantId: string, listId: string, 
     return asReply(Promise.resolve(refusalOf(error)));
   }
 }
+/** Which of these names a list has already, with their cells: an import changes those items, so the owner is told before saying yes. Read only, by the rows' own search. */
+export async function knownRowsAction(tenantId: string, listId: string, names: readonly unknown[]): Promise<Reply<{ name: string; cells: Record<string, Cell> }[]>> {
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role)) return asReply(Promise.resolve(no("forbidden")));
+  if (typeof listId !== "string" || !isCanonicalUuid(listId) || !Array.isArray(names) || names.length > 40) return asReply(Promise.resolve(no("validation_error")));
+  const asked = names.map((n) => clean(n, ROW_NAME_MAX)).filter((n): n is string => n !== null);
+  return asReply(
+    wrap(tenantId, async () => {
+      const found: { name: string; cells: Record<string, Cell> }[] = [];
+      const one = async (name: string) => {
+        const q = name.split(/[%_]/).sort((a, b) => b.length - a.length)[0].trim(); // (the search leaves these two signs out)
+        for (let cursor: string | null = null, page = 0; page < 20; page++) {
+          const r: RowPage = await getRows(me.token, tenantId, listId, { q, cursor });
+          const hit = r.items.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+          if (hit) return void found.push({ name: hit.name, cells: { ...hit.cells } });
+          cursor = r.nextCursor;
+          if (!cursor) return;
+        }
+      };
+      for (let i = 0; i < asked.length; i += 5) await Promise.all(asked.slice(i, i + 5).map(one));
+      return found;
+    }),
+  );
+}
 /** Save the owner's checked rows into the chosen list: at most 1,000, each a name and cells that are text, numbers, yes/no or nothing; the API checks every cell against its column. */
 export async function commitListImportAction(tenantId: string, listId: string, rows: readonly { name: unknown; cells: unknown }[]): Promise<Reply<{ created: number; updated: number }>> {
   return asReply(commitIntoList(tenantId, listId, rows));

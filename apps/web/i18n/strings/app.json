@@ -146877,6 +146877,72 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.imp.s.exists": {
+  "en": "Already in your list. It is not added again.",
+  "te": "మీ లిస్ట్‌లో ఇప్పటికే ఉంది. మళ్ళీ యాడ్ చేయము.",
+  "hi": "आपकी लिस्ट में पहले से है। दोबारा नहीं जुड़ेगा।",
+  "kn": "ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇದೆ. ಮತ್ತೆ ಸೇರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.second": {
+  "en": "Add a second one",
+  "te": "రెండోది యాడ్ చేయండి",
+  "hi": "दूसरा भी जोड़ें",
+  "kn": "ಎರಡನೆಯದನ್ನೂ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.known": {
+  "en": "Already in your list: the price changes from {old} to {new}",
+  "te": "మీ లిస్ట్‌లో ఇప్పటికే ఉంది: ధర {old} నుంచి {new} కి మారుతుంది",
+  "hi": "आपकी लिस्ट में पहले से है: कीमत {old} से {new} हो जाएगी",
+  "kn": "ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇದೆ: ಬೆಲೆ {old} ನಿಂದ {new} ಆಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.known_new": {
+  "en": "Already in your list: its price becomes {new}",
+  "te": "మీ లిస్ట్‌లో ఇప్పటికే ఉంది: ధర {new} అవుతుంది",
+  "hi": "आपकी लिस्ट में पहले से है: कीमत {new} हो जाएगी",
+  "kn": "ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇದೆ: ಬೆಲೆ {new} ಆಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.known_same": {
+  "en": "Already in your list: the price stays",
+  "te": "మీ లిస్ట్‌లో ఇప్పటికే ఉంది: ధర మారదు",
+  "hi": "आपकी लिस्ट में पहले से है: कीमत वही रहेगी",
+  "kn": "ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇದೆ: ಬೆಲೆ ಬದಲಾಗುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.known_form": {
+  "en": "You already have one with this name. Saving adds a second one.",
+  "te": "ఈ పేరుతో ఇప్పటికే ఒకటి ఉంది. సేవ్ చేస్తే రెండోది యాడ్ అవుతుంది.",
+  "hi": "इस नाम का एक पहले से है। सेव करने पर दूसरा जुड़ जाएगा।",
+  "kn": "ಈ ಹೆಸರಿನ ಒಂದು ಈಗಾಗಲೇ ಇದೆ. ಸೇವ್ ಮಾಡಿದರೆ ಎರಡನೆಯದು ಸೇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.imp.s.too_cheap": {
   "en": "A price starts at ₹1",
   "te": "ధర ₹1 నుంచి మొదలవుతుంది",

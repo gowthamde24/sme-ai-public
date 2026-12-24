@@ -5,6 +5,14 @@ import { manyIn } from "./say-many";
 const read = (said: string) => manyIn(said)?.items.map((x) => [x.form.name, x.form.price]);
 const parts = (said: string) => { const r = manyIn(said); return r && { items: r.items.map((x) => x.form.name), left: r.left }; };
 
+/** Every word that was said is in a product or named as left out. */
+const seen = (said: string) => {
+  const r = manyIn(said);
+  const all = [...(r?.items.map((x) => x.said) ?? []), ...(r?.left ?? [])].join(" ");
+  for (const w of said.replace(/(^|\s)[\d०-९]{1,2}[.)](?=\s)/g, " ").match(/[\p{L}\p{M}]{2,}/gu) ?? []) if (!["and", "और", "మరియు", "ಮತ್ತು"].includes(w)) expect(all, said).toContain(w);
+  expect(r?.again).toEqual(r?.left);
+};
+
 describe("several products in one breath", () => {
   it.each([
     ["Dharmavaram pattu saree 9000 rupees, maroon, 3 in stock. Cotton saree 800 rupees and Gadwal saree 4500 rupees.", ["Dharmavaram pattu saree", "Cotton saree", "Gadwal saree"]],
@@ -58,6 +66,80 @@ describe("several products in one breath", () => {
     const r = manyIn(Array.from({ length: 23 }, (_, i) => `Item${"abcdefghijklmnopqrstuvw"[i]}x ${100 + i} rupees`).join("\n"));
     expect(r?.items).toHaveLength(20);
     expect(r?.again).toHaveLength(3);
+  });
+  // the independent review of 24 Dec 2026: what is not exactly "name, one price, known details" is left out and named
+  it.each<[string, [string, string][]]>([
+    ["चीनी 45 रुपये, दाल 90 स्टॉक नहीं चावल 60 रुपये", [["चीनी", "45"]]],
+    ["పప్పు 45 రూపాయలు, చక్కెర 90 స్టాక్ లేదు బియ్యం 60 రూపాయలు", [["పప్పు", "45"]]],
+    ["ಬೇಳೆ 45 ರೂಪಾಯಿ, ಸಕ್ಕರೆ 90 ಸ್ಟಾಕ್ ಇಲ್ಲ ಅಕ್ಕಿ 60 ರೂಪಾಯಿ", [["ಬೇಳೆ", "45"]]],
+    ["Dal 45 rupees, sugar 90 no stock rice 60 rupees", [["Dal", "45"]]],
+    ["Dal 90 rupees basmati 3 in stock, sugar 45 rupees", [["sugar", "45"]]],
+    ["Rice, dal, 60 rupees. Sugar 45 rupees", [["Sugar", "45"]]],
+    ["60 rupees\nrice\n90 rupees\ndal", []],
+    ["60 rupees rice\ndal 90 rupees\nsugar 45 rupees", []],
+    ["Sugar 45 rupees\n60 rupees rice\ndal 90 rupees", [["Sugar", "45"], ["dal", "90"]]],
+    ["60 rupees rice, 90 rupees dal, 45 rupees sugar", [["rice", "60"], ["dal", "90"], ["sugar", "45"]]],
+    ["Rice 60 rupees dal 90 rupees sugar", []],
+    ["Dal 70 rupees, sugar 90 rupees salt and pepper 50 rupees", [["Dal", "70"]]],
+    ["दाल 70 रुपये, चीनी 90 रुपये नमक और मिर्च 50 रुपये", [["दाल", "70"]]],
+    ["Soap 60 rupees, 90, rice 45 rupees", [["rice", "45"]]],
+    ["Soap 60 rupees, 90 rice 45 rupees, dal 70 rupees", [["dal", "70"]]],
+    ["Shirt 500 rupees for kids 300 rupees, dal 70 rupees", [["dal", "70"]]],
+    ["साबुन, का दाम 60 रुपये, चावल 45 रुपये", [["चावल", "45"]]],
+    ["90 rupees salt and pepper, 60 rupees rice, 45 rupees dal", [["rice", "60"], ["dal", "45"]]],
+    ["Salt and pepper 305 to 320 rupees; salt and pepper 402 rupees; dal 70 rupees", [["dal", "70"]]],
+    ["Belt 774 rupees silk saree 866 rupees cement bag wholesale 1011 rupees. Dal 70 rupees", [["Dal", "70"]]],
+    ["Soap Rs 317 and 328 rupees rice 482 rupees dal now 869 rupees. Sugar 70 rupees", [["Sugar", "70"]]],
+    ["Sugar 357 rupees. Belt and sugar 1076 rupees. Dal 70 rupees", [["Dal", "70"]]],
+    ["Good quality 182 rupees soap 228 rupees shirt 511 rupees. Dal 70 rupees", [["Dal", "70"]]],
+    ["Soap Rs. 348, 637, dal Rs. 70, soap 1112 rupees", [["dal", "70"]]],
+    ["Pattu saree 9000 rupees, maroon and gold, 3 in stock. Cotton saree 800 rupees", [["Pattu saree", "9000"], ["Cotton saree", "800"]]],
+    ["చీర 900 రూపాయలు, ఎరుపు మరియు నీలం. పప్పు 70 రూపాయలు", [["చీర", "900"], ["పప్పు", "70"]]],
+    ["Sugar 90 rupees 17 in stock salt and pepper, 985 rupees. Dal 70 rupees", [["Dal", "70"]]],
+    ["Good quality soap 459 rupees. Soap 490 rupees. Dal 70 rupees", [["Dal", "70"]]],
+    ["Sugar, ninety rupees, 371 M8 bolt 513 rupees each. Dal 70 rupees", [["Dal", "70"]]],
+    ["1. Rice 60 rupees\n2. Dal 90 rupees\n3. Sugar 45 rupees", [["Rice", "60"], ["Dal", "90"], ["Sugar", "45"]]],
+    ["1) చక్కెర 45 రూపాయలు\n2) పప్పు 90 రూపాయలు", [["చక్కెర", "45"], ["పప్పు", "90"]]],
+    ["१. चीनी 45 रुपये\n२. दाल 90 रुपये", [["चीनी", "45"], ["दाल", "90"]]],
+    ["1. Rice 60 rupees 2. Dal 90 rupees", [["Rice", "60"], ["Dal", "90"]]],
+    ["- Rice 60 rupees\n- Dal 90 rupees", [["Rice", "60"], ["Dal", "90"]]],
+    ["Rice 60 rupees. Rice 65 rupees. Dal 90 rupees", [["Dal", "90"]]],
+    ["Rice 60 rupees. Rice 65 to 70 rupees. Dal 90 rupees", [["Dal", "90"]]],
+  ])("the review: %s", (said, want) => {
+    expect(read(said)).toEqual(want);
+    seen(said);
+  });
+  it.each([
+    "with blouse 900 rupees", "delivery 50 rupees", "home delivery 50 rupees", "dealers 700 rupees", "total 1700 rupees", "both 1700 rupees", "sale 700 rupees", "online 750 rupees", "very good quality 900 rupees", "cost 600 rupees", "stitching 200 rupees",
+    "బ్లౌజ్‌తో 900 రూపాయలు", "డెలివరీ 50 రూపాయలు", "డీలర్లకు 700 రూపాయలు", "మొత్తం 1700 రూపాయలు", "రెండూ 1700 రూపాయలు", "సేల్ 700 రూపాయలు", "ఆన్‌లైన్ 750 రూపాయలు", "చాలా మంచి క్వాలిటీ 900 రూపాయలు",
+    "ब्लाउज के साथ 900 रुपये", "डिलीवरी 50 रुपये", "डीलर 700 रुपये", "कुल 1700 रुपये", "दोनों 1700 रुपये", "सेल 700 रुपये", "ऑनलाइन 750 रुपये", "बहुत अच्छी क्वालिटी 900 रुपये",
+    "ಬ್ಲೌಸ್ ಜೊತೆ 900 ರೂಪಾಯಿ", "ಡೆಲಿವರಿ 50 ರೂಪಾಯಿ", "ಡೀಲರ್‌ಗೆ 700 ರೂಪಾಯಿ", "ಒಟ್ಟು 1700 ರೂಪಾಯಿ", "ಎರಡೂ 1700 ರೂಪಾಯಿ", "ಸೇಲ್ 700 ರೂಪಾಯಿ", "ಆನ್‌ಲೈನ್ 750 ರೂಪಾಯಿ", "ತುಂಬಾ ಒಳ್ಳೆಯ ಕ್ವಾಲಿಟಿ 900 ರೂಪಾಯಿ",
+  ])("a remark is never a product: %s", (remark) => {
+    const said = `Dal 90 rupees. Shirt 800 rupees, ${remark}. Sugar 45 rupees`;
+    const got = read(said) ?? [];
+    expect(got.filter((x) => !["Dal", "Shirt", "Sugar"].includes(x[0])), said).toEqual([]);
+    expect(got).toContainEqual(["Dal", "90"]);
+    expect(got).toContainEqual(["Sugar", "45"]);
+    seen(said);
+  });
+  it.each(["buying price 600 rupees", "bought for 600 rupees", "profit 200 rupees", "margin 200 rupees", "cost price 600 rupees", "my cost 600 rupees", "కొన్నది 600 రూపాయలు", "కొనుగోలు ధర 600 రూపాయలు", "లాభం 200 రూపాయలు", "खरीद 600 रुपये", "ख़रीदा 600 रुपये", "मुनाफा 200 रुपये", "लागत 600 रुपये", "ಖರೀದಿ 600 ರೂಪಾಯಿ", "ಕೊಂಡದ್ದು 600 ರೂಪಾಯಿ", "ಲಾಭ 200 ರೂಪಾಯಿ", "kharid 600 rupees"])("what the shop paid or earns stops the whole reading: %s", (remark) => {
+    for (const said of [`Saree 800 rupees, ${remark}, dhoti 300 rupees`, `${remark}, saree 800 rupees, dhoti 300 rupees`]) {
+      expect(read(said), said).toEqual([]);
+      seen(said);
+    }
+  });
+  it("a colour before the item is unclear for every item: left out and named", () => {
+    for (const [said, colours] of [["Red, cotton saree 800 rupees, green, silk saree 4500 rupees", ["Red", "green"]], ["लाल, साड़ी 800 रुपये, हरा, धोती 300 रुपये", ["लाल", "हरा"]], ["ఎరుపు, చీర 800 రూపాయలు, ఆకుపచ్చ, పంచె 300 రూపాయలు", ["ఎరుపు", "ఆకుపచ్చ"]], ["ಕೆಂಪು, ಸೀರೆ 800 ರೂಪಾಯಿ, ಹಸಿರು, ಪಂಚೆ 300 ರೂಪಾಯಿ", ["ಕೆಂಪು", "ಹಸಿರು"]]] as const) {
+      const r = manyIn(said);
+      expect(r?.items.map((x) => [x.form.colours, x.left]), said).toEqual([[[], ""], [[], ""]]);
+      expect(r?.left, said).toEqual(colours);
+    }
+    expect(manyIn("Saree 800 rupees, green, dhoti 300 rupees")?.left).toEqual(["green"]);
+    expect(manyIn("Saree 800 rupees, green, dhoti 300 rupees, blue")?.items.map((x) => x.form.colours)).toEqual([["green"], ["blue"]]);
+    expect(manyIn("Saree 800 rupees. Green, dhoti 300 rupees")?.items[0].form.colours).toEqual([]);
+  });
+  it("words with letters that are in no product always come back", () => {
+    for (const [said, left] of [["Rice 60 rupees, dal ninety, sugar 45 rupees", ["dal ninety"]], ["Rice 60 rupees, belt, sugar 45 rupees", ["belt"]]] as const) expect([manyIn(said)?.left, manyIn(said)?.again]).toEqual([left, left]);
   });
   it("the longest text the box takes is read quickly", () => {
     const started = performance.now();

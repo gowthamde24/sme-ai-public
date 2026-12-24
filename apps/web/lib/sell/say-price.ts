@@ -210,6 +210,17 @@ const OTHER_MONEY = new RegExp(
     ].join("|") +
     ")$",
 );
+/** What the shop itself paid or earns: never a price, and customers must never hear it. */
+export const OWN_MONEY = new RegExp(
+  "^(?:" +
+    [
+      "buy|buying|bought|purchas\\S*|procur\\S*|profits?|margins?|landing|invest\\S*|loss|paid|kharid\\S*|khareed\\S*|munafa|laabh|labham|laabham|laabha|labha|laagat|lagat|konn?a|konnadi|konnaru|konnanu|konugolu|asalu|kondiddu|kondu",
+      "కొన్న\\S*|కొను\\S*|కొని\\S*|ఖరీదు\\S*|లాభ\\S*|మార్జిన్\\S*|ప్రాఫిట్\\S*|నష్ట\\S*|పెట్టుబడి\\S*|అసలు",
+      "खरीद\\S*|मुनाफ\\S*|लाभ|फायदा|फायदे|मार्जिन|प्रॉफिट|लागत|नुकसान|असली",
+      "ಖರೀದಿ\\S*|ಕೊಂಡ\\S*|ಕೊಳ್ಳು\\S*|ಲಾಭ\\S*|ಮಾರ್ಜಿನ್\\S*|ಪ್ರಾಫಿಟ್\\S*|ನಷ್ಟ\\S*|ಅಸಲು",
+    ].join("|") +
+    ")$",
+);
 /** A price for a time, not for the thing: "per month", "నెలకి", "महीने का", "ದಿನಕ್ಕೆ". */
 const EVERY = set("per a every each ప్రతి हर प्रति ಪ್ರತಿ");
 const PERIOD = /^(?:minute|hour|day|week|month|year|నిమిషం|గంట|రోజు|వారం|నెల|మినట్|दिन|हफ्ते|हफ्ता|महीने|महीना|माह|साल|घंटे|घंटा|ದಿನ|ವಾರ|ತಿಂಗಳು|ವರ್ಷ|ಗಂಟೆ)$/;
@@ -244,8 +255,8 @@ const SAME_ITEM = set("offer now was selling special discount net final ఆఫ�
 /** How many there are, in the four languages: "4 in stock", "4 pieces in stock", "స్టాక్ 4", "4 ఉన్నాయి", "4 स्टॉक में", "4 ಸ್ಟಾಕ್ ಇದೆ". */
 const PIECES = "(?:(?:pieces?|pcs|bags?|boxes|packets?|పీస్\\S*|పీసులు|బస్తాలు|పెట్టెలు|पीस|नग|बोरी|बोरियां|बोरियाँ|ಪೀಸ್\\S*|ಚೀಲ|ಚೀಲಗಳು)\\s+)?";
 const COUNTS = [
-  new RegExp(`(\\d[\\d,]*)\\s*${PIECES}(?:in stock|left\\b|స్టాక్|ఉన్నాయి|స్టాకు|स्टॉक|स्टाक|ಸ್ಟಾಕ್|ಇವೆ)`, "i"),
-  /(?:\bhave|\bstock|స్టాక్(?:\u200c?లో)?|स्टॉक(?: में)?|ಸ್ಟಾಕ್(?:\u200c?ನಲ್ಲಿ)?)\s+(\d[\d,]*)(?![\d.])/i,
+  new RegExp(`(\\d[\\d,]*)\\s*${PIECES}(?:in stock|left\\b|స్టాక్|ఉన్నాయి|స్టాకు|स्टॉक|स्टाक|ಸ್ಟಾಕ್|ಇವೆ)(?!\\s*(?:में\\s*)?(?:లేదు|లేవు|नहीं|नही|ಇಲ್ಲ|no\\b|not\\b|nahi|ledu|illa))`, "i"), // ("90 स्टॉक नहीं" counts nothing)
+  /(?:\bhave|(?<!\b(?:no|of)\s)\bstock|స్టాక్(?:\u200c?లో)?|स्टॉक(?: में)?|ಸ್ಟಾಕ್(?:\u200c?ನಲ್ಲಿ)?)\s+(\d[\d,]*)(?![\d.])/i,
 ];
 /** The stock count (`money` = where the price stands: "in stock 850 rupees" is not a count of 850). */
 export function countIn(text: string, money: { from: number | null; to: number | null }): { count: string; at: number; num: number; end: number } | null {
@@ -482,6 +493,7 @@ export function priceIn(raw: string): Heard {
   // other money, a price for a time or for so many: "advance 500 rupees", "100 rupees for 5 pieces", "నెలకి 500 రూపాయలు"
   const other = toks.some((t, i) => {
     const prev = toks[i - 1];
+    if (OWN_MONEY.test(t.key) || (/^(?:cost|కాస్ట్|कॉस्ट|ಕಾಸ್ಟ್)$/.test(t.key) && (/^(?:price|to|me|us)$/.test(toks[i + 1]?.key ?? "") || /^(?:my|our)$/.test(prev?.key ?? "")))) return true;
     if (OTHER_MONEY.test(t.key)) return !/^(?:in|book)$/.test(prev?.key ?? ""); // ("book in advance" is no money)
     if (PERIODIC.test(t.key) || (PERIOD.test(t.key) && prev !== undefined && EVERY.has(prev.key)) || (PERIOD.test(t.key) && toks[i + 1] && OF.has(toks[i + 1].key) && !isNumber(prev))) return true;
     if (!UNIT.test(t.key) || !isNumber(prev) || prev.num === 1) return false;

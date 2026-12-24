@@ -144,7 +144,7 @@ export function SellSection({ examples, style, entries: first, words, base, acti
       </section>
       )}
 
-      {work && actions ? <LazyWork ownLists={ownLists} priceListHref={priceListHref} examples={examples} style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
+      {work && actions ? <LazyWork ownLists={ownLists} priceListHref={priceListHref} examples={examples} style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} entries={entries} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
     </div>
   );
 }
