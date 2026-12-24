@@ -16,7 +16,7 @@ import { HotLeads } from "./HotLeads";
 import { MOCK_POLICY, MOCK_TEMPLATES } from "@/lib/outreach/mock";
 import { RulesPanel } from "./RulesPanel";
 
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld)\./.test(k)));
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld|tk\.ms|chats6\.ns)\./.test(k)));
 const t0 = new Date("2026-10-27T10:00:00.000Z");
 const input: BatchInput = { batchId: "22222222-2222-4222-8222-222222222222", name: "IndiaMART leads", goal: "site_visit", channel: "call", language: "te", who: { kind: "source", source: "indiamart", status: "new", since: null }, questions: ["What is your budget?"], messageText: null, windowDays: 7, maxCallsPerDay: 50, maxTotalMinutes: null };
 const batch = newBatch(input, t0);
@@ -92,6 +92,19 @@ describe("one batch of leads (the plan card, then progress)", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Approve all/ })));
     expect(screen.getByRole("alert")).toHaveTextContent("second sign-in step");
     expect(screen.getByRole("link", { name: "Set it up" })).toHaveAttribute("href", "/app/security");
+  });
+  it("a person's message is what the outbox says now: never done or sent while it waits or failed, and why", () => {
+    const [one] = itemsOf(batch, t0);
+    const item = (n: number, over: Partial<typeof one>) => ({ ...one, id: `44444444-4444-4444-8444-44444444444${n}`, status: "done" as const, reason: null, ...over });
+    view({ items: [item(1, { messageStatus: "failed", messageReason: "template_required" }), item(2, { messageStatus: "needs_approval" }), item(3, { messageStatus: "sent" }), item(4, {})] });
+    const rows = [...document.querySelectorAll('[data-part="people"] li')].map((r) => r.textContent ?? "");
+    expect(rows[0]).toContain("WhatsApp messages: Did not go");
+    expect(rows[0]).toContain("no approved template matched this message, so nothing was sent");
+    expect(rows[1]).toContain("Waits for your OK in the outbox");
+    for (const r of rows.slice(0, 2)) expect(r).not.toMatch(/done|: Sent/);
+    expect(rows[2]).toMatch(/done.*: Sent/);
+    expect(rows[3]).toContain("done");
+    expect(rows[3]).not.toContain("WhatsApp");
   });
   it("a running batch shows 'N of M', a bar and pause; a paused one says why and can continue; cancel is the Owner's", async () => {
     const running = { ...batch, approvedAt: t0.toISOString() };

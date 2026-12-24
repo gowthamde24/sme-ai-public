@@ -105,7 +105,10 @@ export type ReportRow = {
   transcript: TranscriptLine[] | null;
   recording_url: string | null;
   simulated: boolean;
+  /** what the outbox says now, not when the message was handed over */
   message_status: string | null;
+  /** the closed word why it did not go (`chats6.ns.<word>`) */
+  message_reason?: string | null;
 };
 export type ReportOut = { task_id: string; status: TaskStatus; short_answer: string; short_answer_kind: (typeof SHORT_ANSWER_KINDS)[number]; totals: ReportTotals; rows: ReportRow[]; simulated: boolean; wording: "draft" };
 export type TemplateOut = { id: TaskTemplateId; label: string; channel_default: TaskChannel; needs_pack: string | null; promotional: boolean; example_instruction: string };

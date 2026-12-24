@@ -123007,6 +123007,17 @@
    "kn": "draft"
   }
  },
+ "chats6.q.hello.rejected": {
+  "en": "The hello was not approved, so nothing was sent.",
+  "te": "హలోకి ఓకే రాలేదు, అందుకే ఏమీ పంపలేదు.",
+  "hi": "हेलो को मंज़ूरी नहीं मिली, इसलिए कुछ नहीं भेजा गया।",
+  "kn": "ಹಲೋಗೆ ಒಪ್ಪಿಗೆ ಸಿಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಕಳುಹಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.q.hello.blocked": {
   "en": "We can't send the hello to this customer now. You can call instead.",
   "te": "ఈ కస్టమర్‌కి ఇప్పుడు హలో పంపలేం. బదులుగా కాల్ చేయవచ్చు.",

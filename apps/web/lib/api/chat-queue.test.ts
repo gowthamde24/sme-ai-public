@@ -61,7 +61,7 @@ describe("chat queue: the wire shape (real answers, parsed by the one adapter)",
     h.mode.v = "on";
     const next = { text: "Hi, reply here.", language: "en", needs_approval: true };
     h.req.mockResolvedValueOnce({ queued: null, hello: { next, why_not: null, last: null } });
-    expect(await readQueuedAndHello("tok", T, L)).toEqual({ queued: null, hello: { next: { text: "Hi, reply here.", needsApproval: true }, whyNot: null, last: null } });
+    expect(await readQueuedAndHello("tok", T, L)).toEqual({ queued: null, hello: { next: { text: "Hi, reply here.", language: "en", needsApproval: true }, whyNot: null, last: null } });
     h.req.mockResolvedValueOnce({ queued: QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "already", last: { text: "Hi", status: "needs_approval" } } });
     expect((await readQueued("tok", T, L))?.hello).toEqual({ next: null, whyNot: "already", last: "needs_approval" });
     h.req.mockResolvedValueOnce({ ...QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "already", last: { text: "Hi", status: "sending" } } });

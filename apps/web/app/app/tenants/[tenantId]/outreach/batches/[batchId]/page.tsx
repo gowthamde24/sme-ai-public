@@ -10,6 +10,7 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { readBatch, readItems } from "@/lib/outreach/source";
+import { notSentWords } from "@/lib/outbox/not-sent-words";
 import { channelNames } from "@/lib/outreach/words";
 import { outreachScreens } from "@/lib/screens/flag";
 
@@ -33,7 +34,7 @@ export default async function BatchPage({ params }: PageProps<"/app/tenants/[ten
   const [answer, items] = await Promise.all([readBatch(ctx, batchId), readItems(ctx, batchId)]);
   if (!answer) notFound();
   const lang = await getLang();
-  const words = withPackGoalWords(wordsFor(lang, ["ol.", "pc.", "ld.goal.", "ld.source."]), got.ctx.pack?.packId);
+  const words = withPackGoalWords({ ...wordsFor(lang, ["ol.", "pc.", "ld.goal.", "ld.source.", "tk.ms."]), ...notSentWords(lang) }, got.ctx.pack?.packId);
   const base = `/app/tenants/${tenantId}`;
   const { batch, plan } = answer;
   // a plan that has run has no days left to name: say the hours, never "to , in your calling hours"

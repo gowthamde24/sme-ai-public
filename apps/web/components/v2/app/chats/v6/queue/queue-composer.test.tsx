@@ -748,6 +748,26 @@ describe("the hello that goes first (the person's Send is its approval, so it is
     await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));
     expect(document.querySelector('[data-part="queue-line"]')).toHaveTextContent(sentence);
   });
+  it("a hello that was rejected in the approvals: nothing was sent, with Cancel and Call, and no approvals link", async () => {
+    render(convo({ queued: { ...Q("waiting"), hello: after("cancelled") } }));
+    expect(status()).toHaveTextContent("The hello was not approved, so nothing was sent.");
+    expect(status()).toHaveTextContent("Not sent");
+    expect(status()).not.toHaveTextContent("We sent");
+    expect(document.querySelector('[data-part="queue-cancel"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="queue-call"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="queue-approvals"]')).toBeNull();
+  });
+  it("the rejected hello of an earlier message says nothing about a new one", async () => {
+    render(convo({ hello: { ...next(), last: "cancelled" }, queue: qa({ queue: vi.fn(() => new Promise<never>(() => undefined)) }) }));
+    typeIn("It is in stock.");
+    await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-send"]') as HTMLElement));
+    expect(view()).toBe("waiting");
+    expect(status()).not.toHaveTextContent("not approved");
+  });
+  it("the hello carries the language of its own words", () => {
+    render(convo({ hello: { next: { text: HI, language: "te", needsApproval: false }, whyNot: null, last: null } }));
+    expect(card()!.querySelector('[lang="te"]')!.textContent).toBe(HI);
+  });
   it("Cancel, and the read does not come: nothing is said about the hello, and no old promise stays", async () => {
     render(convo({ queued: { ...Q("waiting"), hello: after("scheduled") }, queue: qa({ poll: vi.fn().mockRejectedValue(new Error("lost")) }) }));
     await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));

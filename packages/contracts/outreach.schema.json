@@ -640,6 +640,30 @@
           ],
           "title": "Last Result"
         },
+        "message_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message Status"
+        },
+        "message_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message Reason"
+        },
         "created_at": {
           "format": "date-time",
           "title": "Created At",

@@ -108,6 +108,8 @@ export function parseItems(json: unknown): { items: BatchItem[]; nextCursor: str
         nextAction: r.next_action === null || r.next_action === undefined ? null : oneOf(r.next_action, ["call", "whatsapp"] as const, "next_action"),
         nextAt: optIso(r.next_at, "next_at"),
         lastResult: optStr(r.last_result, "last_result", 80),
+        messageStatus: optStr(r.message_status, "message_status", 40),
+        messageReason: optStr(r.message_reason, "message_reason", 40),
       };
     }),
     nextCursor: optStr(x.next_cursor, "next_cursor", 300),

@@ -7,6 +7,7 @@ import { powersOf } from "@/components/v2/app/tasks/task-actions";
 import { link, mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
+import { notSentWords } from "@/lib/outbox/not-sent-words";
 import { getLang } from "@/i18n/get-lang";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { readAssignable } from "@/lib/employees/assign";
@@ -36,7 +37,7 @@ export default async function TaskRoute({ params }: PageProps<"/app/tenants/[ten
   const read = await readTask(ctx, taskId);
   if (!read.ok && read.error === "not_found") notFound();
   const lang = await getLang();
-  const words = wordsFor(lang, ["tk.", "pc.", "asst.lang.", "dst.af.", "dst.plan.ask_first"], ["frame.notyet"]);
+  const words = { ...wordsFor(lang, ["tk.", "pc.", "asst.lang.", "dst.af.", "dst.plan.ask_first"], ["frame.notyet"]), ...notSentWords(lang) };
   const base = `/app/tenants/${tenantId}`;
   if (!read.ok)
     return (

@@ -725,6 +725,18 @@
           ],
           "title": "Message Status"
         },
+        "message_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message Reason"
+        },
         "display_name": {
           "readOnly": true,
           "title": "Display Name",

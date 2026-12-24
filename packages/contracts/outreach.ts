@@ -87,6 +87,8 @@ export interface ItemOut {
   next_action: "call" | "whatsapp" | null;
   next_at: string | null;
   last_result: string | null;
+  message_status?: string | null;
+  message_reason?: string | null;
   created_at: string;
 }
 

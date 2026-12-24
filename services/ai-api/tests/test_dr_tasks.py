@@ -526,6 +526,13 @@ def test_the_short_answer_is_in_the_tasks_language_and_a_flag_is_not_an_amount()
     assert empty["short_answer"] and empty["totals"]["contacts"] == 0
 
 
+def test_a_report_row_says_what_became_of_its_message_and_why() -> None:
+    raw: dict[str, Any] = {"id": "t", "status": "done", "spent_paise": 0, "plan": {}, "rows": [{**ROW, "message_status": "failed", "message_reason": "template_required"}, ROW]}
+    rows = build_report(raw, "en")["rows"]
+    assert (rows[0]["message_status"], rows[0]["message_reason"]) == ("failed", "template_required")
+    assert rows[1]["message_reason"] is None   # a database from before migration 998806 does not send it
+
+
 def test_the_report_rows_name_waiting_failed_and_skipped_people() -> None:
     raw = {"id": "t", "status": "running", "spent_paise": 0, "plan": {}, "rows": [{**ROW, "status": "waiting", "outcome": None}, {**ROW, "status": "failed", "outcome": None}, {**ROW, "status": "skipped", "outcome": None}]}
     assert [r["outcome"] for r in build_report(raw, "en")["rows"]] == ["waiting", "failed", "skipped"]
