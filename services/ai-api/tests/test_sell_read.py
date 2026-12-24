@@ -288,6 +288,19 @@ def test_a_small_price_beside_lakhs_in_the_text_is_left_out_alone_and_read_when_
     assert sell_read.read_said("Haircut 200\nLakh bangles 500", units=False)[1] == []
 
 
+@pytest.mark.parametrize("shop", ["Shop 50lakh", "Shop 50L", "Shop 50 L", "Shop 50 lacks", "Shop 50lacs", "Shop 50 laakh", "షాపు 50 లక్ష", "షాపు 50లక్షలు", "दुकान 50लाख", "ಅಂಗಡಿ 50ಲಕ್ಷ", "Shop 1 kodi", "दुकान 1 करोङ", "ಅಂಗಡಿ 2 ಕೋಟ್ಯ"])
+def test_however_the_lakhs_are_written_a_flat_is_never_forty_five_rupees(shop: str) -> None:
+    line, lines = f"Flat 45, {shop}", f"Flat 45\n{shop}"
+    assert sell_read.read_said(line, units=False, lakh=True) == ([], [line])
+    assert sell_read.read_said(lines, units=False, lakh=True) == ([], ["Flat 45", shop])
+
+
+def test_a_crore_word_beside_a_price_is_left_out_and_a_name_is_no_lakh() -> None:
+    for said in ("Villa one kodi 500000", "Villa one kodi 20 lakh", "मकान एक करोङ 20 लाख", "ಮನೆ ಒಂದು ಕೋಟ್ಯ 20 ಲಕ್ಷ", "Flat 50L 45 lakh", "Flat in Koti 45 lakh"):   # "in koti 45 lakh" may be a crore and 45 lakhs too
+        assert sell_read.read_said(said, units=False, lakh=True) == ([], [said]), said
+    assert sell_read.read_said("లక్ష్మి పార్కింగ్ 500\nಲಕ್ಷ್ಮಿ ಪಾರ್ಕಿಂಗ್ 500", units=False, lakh=True)[1] == []
+
+
 @pytest.mark.parametrize(
     ("said", "name"),
     [

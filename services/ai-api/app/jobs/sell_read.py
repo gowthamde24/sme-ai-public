@@ -161,7 +161,9 @@ for with without from on after before per if in at of then than now was old new 
 _LAKH = {"lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000, "లక్షలు": 100_000, "లక్షల": 100_000, "लाख": 100_000, "ಲಕ್ಷ": 100_000}
 
 
-_CRORE = re.compile(r"crore|caror|karo[rd]|\bkot(?:i|la|lu)\b|\d\s?crs?\b|\bcrs?\b|కోటి|కోటీ|కోట్ల|करोड|कोटि|कोटी|ಕೋಟಿ", re.IGNORECASE)
+_CRORE = re.compile(r"crore|caror|karo[rd]|\bko(?:ti|tla|tlu|di)\b|\d\s?crs?\b|\bcrs?\b|కోటి|కోటీ|కోట్ల|करोड|करोङ|कोटि|कोटी|ಕೋಟಿ|ಕೋಟ್ಯ", re.IGNORECASE)
+# Only to see that a text speaks of lakhs, never to read a price: "50lakh", "50L", "50 lacks", 50 లక్ష; not the name Lakshmi (లక్ష్మి).
+_LAKHISH = re.compile(r"\d\s?l\b|(?:\b|\d)la+(?:kh|ck|c|k)s?\b|లక్ష(?!్మ)|लाख|ಲಕ್ಷ(?!್ಮ)", re.IGNORECASE)
 _LINE_NO = re.compile(r"^\(?\d{1,2}[.)]\s*(?=[^\W\d_])")   # "1. Haircut 200", "1) Haircut 200"; not "1.5 kg"
 _LINE_NO_ROOMS = re.compile(r"^\(?\d{1,2}(?:\.\s+|\)\s*)(?=\d)")
 _ROOM = frozenset("""
@@ -174,6 +176,11 @@ _BEFORE_PRICE = {"at", "from", "price", "prices", "rate", "rates", "is", "charge
 def _nfc(text: str) -> str:
     """One spelling for every letter: ड़ is typed as one character or as two (the word lists of this file hold the two)."""
     return unicodedata.normalize("NFC", text)
+
+
+def _speaks_of_lakhs(text: str) -> bool:
+    plain = text.replace("\u200c", "").replace("\u200d", "")
+    return bool(_LAKHISH.search(plain) or _CRORE.search(plain))
 
 
 def _number(word: str) -> bool:
@@ -319,7 +326,7 @@ def _whole_rupees(part: str) -> str:
     m = re.match(r"^(₹|rs\.?)?(\d{1,3}(?:\.\d{1,2})?)$", words[n - 2], re.IGNORECASE) if n > 2 else None
     by = _LAKH.get(_bare(words[n - 1])) if m else None
     before = words[: max(n - 2, 0)]
-    if m is None or by is None or any(_is_per(w) for w in words) or any(_bare(w) in _LAKH or _CRORE.search(_bare(w)) or (_bare(w) in _COUNTS and not _rooms(before, j)) for j, w in enumerate(before)) or _bare(before[-1]) in _ONE:   # "one koti 20 lakh"
+    if m is None or by is None or any(_is_per(w) for w in words) or any(_speaks_of_lakhs(w) or (_bare(w) in _COUNTS and not _rooms(before, j)) for j, w in enumerate(before)) or _bare(before[-1]) in _ONE:   # "one koti 20 lakh"
         return part
     return " ".join([*words[: n - 2], str(int(Decimal(m.group(2)) * by))])
 
@@ -467,11 +474,13 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
     commas, full stops or "and" between them. `units` (a price list): "380 per bag" carries its unit, in a third column. `lakh` (a property): "45 lakh" is a price. `plain` (a service, a course): see _run. A price is never guessed: a range,
     a choice or a smallest order is no item, and a part is taken into pieces only when EVERY piece is an item with one clear price by itself; else the whole part is left out."""
     text = _nfc(text)
-    in_lakhs = lakh and any(_bare(w) in _LAKH or _CRORE.search(_bare(w)) for w in text.split())
+    in_lakhs = lakh and _speaks_of_lakhs(text)
     rows: list[list[str]] = []
     unread: list[str] = []
 
     def one(part: str) -> list[str] | None:
+        if lakh and _CRORE.search(part):   # crores are not read; "Villa one kodi 500000" is not five lakhs
+            return None
         got = _split_per_unit(part) if units else None
         if got is None and not (units and any(_is_per(w) for w in part.split())):
             got = _split_said(_whole_rupees(part) if lakh else part, units)
@@ -555,7 +564,7 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
             if items:
                 items[-1] += f", {waiting}"
         read = [(p, several(p)) for p in items]
-        if lakh and any(_bare(w) in _LAKH or _CRORE.search(_bare(w)) for w in ln.split()) and any((paise_of(r[1]) or 0) < 100_000 for _, got in read for r in got or []):   # "Flat 45 and shop 50 lakh": 45 may be lakhs too
+        if lakh and _speaks_of_lakhs(ln) and any((paise_of(r[1]) or 0) < 100_000 for _, got in read for r in got or []):   # "Flat 45 and shop 50 lakh": 45 may be lakhs too
             unread.append(ln)
             continue
         unread += left

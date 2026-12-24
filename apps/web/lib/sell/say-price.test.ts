@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { asciiDigits } from "./digits";
-import { leftOfRead } from "./left-of-read";
+import { leftOfRead, leftParts } from "./left-of-read";
 import { readSaid, severalIn, understand } from "./say";
 import { priceIn } from "./say-price";
 
@@ -239,5 +239,12 @@ describe("an amount with no money word, and what is left out", () => {
     expect(leftOfRead("Haircut 2500\nFacial,gold 300 to 400", [cut], ["Facial, gold 300 to 400"])).toBe("Facial, gold 300 to 400"); // named once
     expect(leftOfRead("1. Haircut 2500\n2. Shave 80", [cut])).toBe("Shave 80"); // the number of the line is not a part
     expect(leftOfRead("Haircut 2500\nसाड़ी 300 से 400".normalize("NFD"), [cut], ["साड़ी 300 से 400".normalize("NFC")])).toBe("साड़ी 300 से 400".normalize("NFC"));
+    const home = (name: string, pricePaise: number) => ({ ...cut, name, pricePaise });
+    const homes = [home("2 BHK flat", 450_000_000), home("3 BHK villa", 900_000_000), home("3 BHK house", 600_000_000)];
+    const list = "1. 2 BHK flat 45 lakh\n2. 3 BHK villa 90 lakh\n3. 3 BHK house 60 lakh";
+    expect(leftParts(list, homes)).toEqual([]);
+    expect(leftParts(`${list}\n4. 2 BHK flat 40 to 50 lakh`, homes, ["2 BHK flat 40 to 50 lakh"])).toEqual(["2 BHK flat 40 to 50 lakh"]);
+    expect(leftParts("1. 5 kg 45 lakh", [], ["1. 5 kg 45 lakh"])).toEqual(["1. 5 kg 45 lakh"]); // a part the reading named with its number: once
+    expect(leftParts("Haircut 2500, 700", [cut])).toEqual([]); // no letters, no part
   });
 });
