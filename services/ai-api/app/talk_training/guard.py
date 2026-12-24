@@ -14,6 +14,7 @@ from typing import Any
 from app import percent_guard
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import reactions as reactions_mod
+from app.telephony.stock_words import cut_inside, without_stock
 
 logger = logging.getLogger("app.talk_training.guard")
 
@@ -95,6 +96,7 @@ class GuardedTts:
         self._price_turns = 0
         self._price_now = False     # ... this very turn
         self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
+        self._spoke = False         # was anything of this reply said already?
         self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
         self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
         self.amounts_blocked = 0
@@ -322,6 +324,7 @@ class GuardedTts:
         self._price_asked = self._price_turns > 0
         self._price_now = asks_price(no_time)
         self._safe_line_said = False
+        self._spoke = False
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
         if self.hours_guard is not None:
             self.hours_guard.owner_line = lambda language: self._who_finds_out(SAFE.get(language, SAFE["en"]), language)   # a festival nobody saved: the line that names who finds out (it opens the to-do)
@@ -382,6 +385,11 @@ class GuardedTts:
             if swapped:
                 self.i_will_call_swapped += swapped
                 logger.info("first-person call promise swapped: n=%d language=%s", swapped, language)   # a count, never the line
+        if self._goal_tone is None and said and code_line is None and self._safe_line_said is not None:   # (once a caller has spoken: the opening line is the shop's own)
+            said = without_stock(said, language, spoken=self._spoke)
+            if not said:
+                return _silence()
+        self._spoke = True
         if self.follow_up_gate is not None and self._goal_tone is None and said:
             from app.telephony import promises
 
@@ -394,7 +402,7 @@ class GuardedTts:
 
     def holds_piece(self, piece: str) -> bool:
         """Must the first words of a reply wait for the end of their sentence (a time that is not a saved one, app/telephony/hours_guard.py)?"""
-        return self.hours_guard is not None and self._goal_tone is None and bool(self.hours_guard.holds(piece))
+        return self._goal_tone is None and (cut_inside(piece) or self.hours_guard is not None and bool(self.hours_guard.holds(piece)))
 
     def ready_answer(self, language: str) -> str:
         """The code's own answer when the caller clearly asked about the opening hours, said before the model's words; "" otherwise."""

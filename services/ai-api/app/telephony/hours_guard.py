@@ -795,6 +795,11 @@ class _Slots:
         return {d for d, _ in self.taken}
 
 
+# "after seven it may be difficult", said of an hour at which the shop is open (gate C, 24 Dec 2026)
+_HARD_THEN = _rx(r"\b(?:difficult|hard|tough|not possible|not be possible|won't be possible|can't come|cannot come)\b", "కష్టం|కుదరదు|కుదరక|వీలు కాదు|వీలుకాదు|వీలు పడదు", "मुश्किल|मुमकिन नहीं|संभव नहीं|नहीं हो पा|नहीं आ सक", "ಕಷ್ಟ|ಆಗಲ್ಲ|ಆಗೋದಿಲ್ಲ|ಆಗುವುದಿಲ್ಲ|ಸಾಧ್ಯವಿಲ್ಲ|ಸಾಧ್ಯ ಇಲ್ಲ")
+_AFTER_T = _rx(r"\b(?:after|past|beyond|later than)\b", "తర్వాత|తరువాత|దాటితే|దాటాక|దాటిన", "के बाद|बाद में", "ನಂತರ|ಆದ್ಮೇಲೆ|ಆದಮೇಲೆ|ಮೇಲೆ|ಬಳಿಕ|ದಾಟಿದ")
+
+
 _WHOLE_END = re.compile(r"[.!?।,;:—]\s*$")
 
 
@@ -1071,6 +1076,8 @@ class Guard:
             return ""
         times = self._times(whole)
         claim, visit, negated = bool(_CLAIM.search(whole)), bool(_COMES.search(whole)), bool(_NOT.search(whole))
+        if len(times) == 1 and _HARD_THEN.search(whole) and _AFTER_T.search(whole) and "?" not in whole and (visit or self._asked.visit) and self._free_then(times[0], whole):
+            return "drop"
         if self._shut_stands(whole, times):
             return ""
         far = _SHUT.search(whole) and (_THAT_TIME.search(whole) or times and {t.minute for t in times} == {t.minute for t in self._asked.times}) and not self._may_be_the_break()   # "closed at that time", said of six o'clock, is no lunch break
@@ -1115,6 +1122,13 @@ class Guard:
         if pair and not visit and self._asked.hours and self._bare(whole):
             return "wrong" if not self._is_span(whole, times[0], times[1]) else ""
         return "" if all(self._inside([t], self._day_part(whole, times, t)) for t in times) else "wrong"
+
+    def _free_then(self, t: Time, whole: str) -> bool:
+        """An hour at least half an hour before closing; the notes say nothing else, and the calendar, when it gives the visit times, still has one from then on."""
+        n, days = self._notes, {d.weekday() for d in _dates_in(whole, self._today()) or self._asked.days}
+        if n.extra or n.closing or n.clocked or self._slots.taken and not any(m >= min(t.on_the_day(), key=lambda x: x < 720) and (not days or d in days) for d, m in self._slots.taken):
+            return False
+        return all(any(a <= m <= b - 30 for m in t.on_the_day()) for a, b in [s for s in self._span_choices(whole) or self._hours.spans if s is not None])
 
     def _too_few_days(self, whole: str) -> bool:
         """"We are open Monday to Friday", when Saturday has the same hours. Not when the caller named the days."""

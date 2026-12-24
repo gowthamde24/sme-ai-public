@@ -227,3 +227,32 @@ def test_ordinary_notes_keep_the_protection(notes: str) -> None:
         x = g(CALL_26, notes=notes, now=now)
         assert not x._notes.closing
         assert "మూసి" not in x.check(SAID_26, "te")
+
+
+HARD = [   # gate C, 24 Dec 2026: an invented "after seven it may be difficult" about a shop that is open till 8:30
+    ("ನಾಳೆ ಸಂಜೆ ಬರಬಹುದಾ?", "ನಾಳೆ ಸಂಜೆ ಬರಬಹುದು ರೀ, ಆದ್ರೆ ಸಂಜೆ ಏಳು ಗಂಟೆ ನಂತರ ಹೋಗೋದು ಕಷ್ಟ ಆಗಬಹುದು. ಯಾವ ಸಮಯಕ್ಕೆ ಬರ್ತೀರಾ?", "ನಾಳೆ ಸಂಜೆ ಬರಬಹುದು ರೀ. ಯಾವ ಸಮಯಕ್ಕೆ ಬರ್ತೀರಾ?", "kn"),
+    ("రేపు సాయంత్రం రావచ్చా?", "రేపు సాయంత్రం రావచ్చండీ, కానీ ఏడు గంటల తర్వాత కష్టం. ఎప్పుడు వస్తారు?", "రేపు సాయంత్రం రావచ్చండీ. ఎప్పుడు వస్తారు?", "te"),
+    ("क्या मैं कल शाम आ सकता हूँ?", "जी हाँ, कल शाम आइए, लेकिन सात बजे के बाद मुश्किल होगा। कब आएँगे?", "जी हाँ, कल शाम आइए। कब आएँगे?", "hi"),
+    ("Can I come tomorrow evening?", "Yes, please come, but after 7 PM it may be difficult. When will you come?", "Yes, please come. When will you come?", "en"),
+]
+
+
+@pytest.mark.parametrize(("caller", "said", "right", "language"), HARD)
+def test_no_invented_difficult_after_seven(caller: str, said: str, right: str, language: str) -> None:
+    assert nfc(g(caller, now=DAY).check(said, language)) == nfc(right)
+    assert g(caller, now=DAY, notes="Visits only till 7 pm").check(said, language) == said   # the owner wrote it
+
+
+@pytest.mark.parametrize("said", ["Yes, please come, but after 8:30 PM it is not possible.", "Yes, please come, but after 8:15 PM it may be difficult.", "Yes, please come, but parking is difficult after 7 PM."])
+def test_a_true_difficult_stays(said: str) -> None:
+    assert "not possible" in said and "8:30" in g("Can I come tomorrow evening?", now=DAY).check(said, "en") or g("Can I come tomorrow evening?", now=DAY).check(said, "en") == said
+
+
+def test_difficult_after_seven_and_the_visit_times_of_the_calendar() -> None:
+    from app.telephony.hours_guard import Guard
+
+    caller, said, right, language = HARD[-1]
+    for free, out in (("Fri 6 Nov 19:30", right), ("Fri 6 Nov 11:00", said)):
+        x = Guard(g(caller)._hours, lambda: DAY, slots=[free])
+        x.heard(caller)
+        assert x.check(said, language) == out
