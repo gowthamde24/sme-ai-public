@@ -25,7 +25,7 @@ export type TalkTraining = {
   /** "Introduce as" (C1, 11 Nov): how the assistant introduces itself on the Owner's own test call; null = the API predates the field, so it is neither shown nor sent */
   introduceAs: IntroduceAs | null;
 };
-export type TalkTrainingState = { training: TalkTraining; saved: boolean; defaults: TalkTraining; rules: string[]; updatedAt: string | null };
+export type TalkTrainingState = { training: TalkTraining; saved: boolean; defaults: TalkTraining; rules: string[]; updatedAt: string | null; /** C1 (24 Dec 2026): the language every incoming call starts in (GET only); null = no phone side or a word this app does not know; absent = an older API */ lineLanguage?: CallLang | null };
 
 export const LIMITS = {
   greeting: { min: 2, max: 200 },
