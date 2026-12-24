@@ -11,6 +11,9 @@
 create function pricing.spend_whole(p_tenant uuid, p_paise bigint) returns boolean language plpgsql set search_path = '' as
 $$
 begin
+  if p_paise is null or p_paise <= 0 then   -- nothing to take is a fault of the caller, never "paid"
+    raise exception 'invalid input' using errcode = '22023';
+  end if;
   begin
     if pricing.spend(p_tenant, p_paise) > 0 then
       raise exception 'not enough credits' using errcode = 'SM969';
