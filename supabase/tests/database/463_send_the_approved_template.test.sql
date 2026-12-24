@@ -116,8 +116,10 @@ select is(pg_temp.ctx('g3') -> 'template', 'null'::jsonb, 'G7 ... neither');
 select is(pg_temp.sub('g4', 'Your order is on its way.', 'order_status', 'system') like '{%', true, 'G8 (the setup) an automatic order update');
 select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'order_note', 'G9 ... takes the approved template of its kind, as before');
 select pg_temp.mk('t4', 'shop_news', 'utility', 'order_status', 'News from our shop: {{1}} Reply STOP to stop these messages.', '2026-10-04T10:00:00+05:30');
-select is(pg_temp.ctx('g1') -> 'template' ->> 'name', 'shop_news', 'G10 a template with one variable carries the shop''s own words: the link goes in it');
-select is(pg_temp.ctx('g1') -> 'template' ? 'variables', false, 'G11 ... as the message''s own text');
+select is(pg_temp.ctx('g1') -> 'template', 'null'::jsonb, 'G10 a template with one variable does not take the shop''s own words either');
+select pg_temp.mk('t5', 'payment_reminder', 'utility', 'info', 'Hello {{1}}, a small reminder that a payment is pending with us. Reply here if you have already paid.', '2026-10-05T10:00:00+05:30');
+select is(pg_temp.sub('g5', 'Yes, the blue saree is in stock.', 'info', 'assistant') like '{%', true, 'G11 (the setup) an answer in the assistant''s own words');
+select is(pg_temp.ctx('g5') -> 'template', 'null'::jsonb, 'G11b ... never becomes a payment reminder');
 select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'order_note', 'G12 ... an automatic one still takes the oldest');
 
 -- F. waiting since before the migration, and no template has its words: the empty id
