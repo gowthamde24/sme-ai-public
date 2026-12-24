@@ -3,6 +3,7 @@ Verify before you get a number.
 [button type=button: Refresh]
 {role=status}
 {label="How many calls at the same time"}
+details (open):
 summary:
 ## How many calls at the same time
 1 talking now, up to 2

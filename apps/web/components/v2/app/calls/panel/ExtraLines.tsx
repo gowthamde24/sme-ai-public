@@ -43,6 +43,10 @@ function Row({ n, line, locale, t, busy, onCancel, onKeep }: { n: number; line: 
   );
 }
 
+/** How often and how long a line that is being added is read again (planner, 24 Dec 2026). */
+export const ADDING_EVERY_MS = 20_000;
+export const ADDING_WATCH_MS = 5 * 60_000;
+
 export function ExtraLines({ words, overview, actions, creditsHref, locale = "en-IN", test = false, primary = false }: { words: Words; overview: Overview; actions: LineActions; creditsHref: string; locale?: string; test?: boolean; primary?: boolean }) {
   const t = makeT(words);
   const router = useRouter();
@@ -51,6 +55,17 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
   const [fail, setFail] = React.useState<string | null>(null);
   const [done, setDone] = React.useState(false);
   const key = React.useRef<string | null>(null);
+  // "Being added" turns into a working line by itself (planner, 24 Dec 2026): while a line is being added the page is read again every 20 s, for at most 5 minutes; nothing else polls
+  const adding = overview.extra.some((l) => !l.working && l.status !== "paused" && l.status !== "ended" && l.status !== "grace");
+  React.useEffect(() => {
+    if (!adding) return;
+    const started = Date.now();
+    const id = setInterval(() => {
+      if (Date.now() - started > ADDING_WATCH_MS) return clearInterval(id);
+      router.refresh();
+    }, ADDING_EVERY_MS);
+    return () => clearInterval(id);
+  }, [adding, router]);
 
   const run = async (move: LineMove, added: boolean) => {
     setBusy(true);
@@ -91,9 +106,15 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
         </>
       ) : null}
       {overview.canAdd && !open ? (
-        <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={primary ? `${btnMain} mt-3` : "mt-1 inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
-          {t("cpn.once.add")}
-        </button>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={primary ? `${btnMain} mt-2` : "inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
+            {t("cpn.once.add")}
+          </button>
+          {/* the price is said beside the button, before anyone presses it (planner, 24 Dec 2026: the owner could not find what a line costs) */}
+          <span data-part="add-line-price" className="text-[15px] text-muted">
+            {t("ln.price", { price: overview.priceRupees })}
+          </span>
+        </div>
       ) : null}
       {open ? (
         <div role="group" aria-labelledby="ln-add-h" data-part="add-line-confirm" className="mt-2 border-t border-line pt-3">

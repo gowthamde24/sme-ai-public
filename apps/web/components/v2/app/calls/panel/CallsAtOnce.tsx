@@ -21,7 +21,8 @@ export function CallsAtOnce({ words, lines, owner, test = false, extra = null, b
   const btn = btnMainLink;
   return (
     <section data-part="calls-at-once" aria-labelledby="cpn-once-h" className={`mt-4 ${cardBox}`}>
-      <details open={full} data-open={full ? "true" : "false"} className="group">
+      {/* always open (planner, 24 Dec 2026: the owner could not find how many calls come in at once); a person can still fold it */}
+      <details open data-open="true" className="group">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 [&::-webkit-details-marker]:hidden">
           <h2 id="cpn-once-h" className="m-0 font-display text-[17px] font-extrabold text-ink">
             {t("cpn.once.title")}

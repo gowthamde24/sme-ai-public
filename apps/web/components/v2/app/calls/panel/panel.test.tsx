@@ -83,9 +83,12 @@ describe("Hear it yourself", () => {
 
 describe("Calls at once", () => {
   const draw = (lines: Lines | null, owner = true, test = false) => render(<CallsAtOnce words={W} lines={lines} owner={owner} test={test} />);
-  it("is ONE collapsible Card: folded with '1 of 2 in use' in the summary while a line is free; the heading is inside the summary", () => {
+  it("is ONE Card, open from the start (planner, 24 Dec 2026: the owner could not find it): '1 of 2 in use' in the summary; the heading is inside the summary; a person can still fold it", () => {
     const { container } = draw(MOCK_LINES);
     const details = container.querySelector('[data-part="calls-at-once"] details') as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+    expect(within(details).getByText("Your assistant can talk to 2 callers at the same time, on all your numbers together.")).toBeInTheDocument();
+    fireEvent.click(details.querySelector("summary") as HTMLElement);
     expect(details.open).toBe(false);
     expect(container.querySelector('[data-part="calls-at-once"]')?.className).toContain(cardBox);
     expect(details.querySelector("summary h2")).toHaveTextContent("How many calls at the same time");
@@ -114,7 +117,7 @@ describe("Calls at once", () => {
   it("with no line at all the Owner gets 'Buy a number'; a member does not", () => {
     const none: Lines = { total: 0, inUse: 0, lines: [] };
     const a = render(<CallsAtOnce words={W} lines={none} owner buyHref="/b?buy=1" />);
-    expect(a.container.querySelector("details")).toHaveProperty("open", false);
+    expect(a.container.querySelector("details")).toHaveProperty("open", true); // open: "no number yet" is said at once
     expect(screen.getByRole("link", { name: "Buy a number" })).toHaveAttribute("href", "/b?buy=1");
     cleanup();
     render(<CallsAtOnce words={W} lines={none} owner={false} buyHref="/b?buy=1" />);
