@@ -268,7 +268,7 @@ def test_practice_end_to_end_gets_the_calls_facts_and_its_amount_guard() -> None
     assert out.status_code == 200 and out.json()["reply"] == "The Kanchi silk saree is Rs 12,500."
     assert repo.pack_reads == [str(TENANT_A.id)], "read for the signed-in owner's own workspace"
     system = voice.systems[0]
-    assert "Parking is behind the shop." in system and "Monday to Saturday, 9:00 to 19:00" in system and "Rs 12,500" in system, "the prompt holds the same facts a call has"
+    assert "Parking is behind the shop." in system and "We are open Monday to Saturday from 9 in the morning to 7 in the evening." in system and "Rs 12,500" in system, "the prompt holds the same facts a call has"
 
     voice2 = FakeVoice(["That one is Rs 9,999."])
     client2, _ = make_client(talk_training=_RepoWithPack(PACK), packs=FakePacks(), browser_voice=voice2)

@@ -74,7 +74,9 @@ class GuardedTts:
         self._allowed_percents = allowed_percents   # PERCENT_GUARD: the percent figures the owner wrote; a sentence with another one is never spoken (None: the guard is off)
         self.percents_blocked = 0
         self._price_asked = False   # the caller's last turn asked about a price: a bare "five hundred" in the next answer is an amount
+        self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
         self.amounts_blocked = 0
+        self.hours_guard: Any = None   # shop_hours.Guard on a call with the shop's saved opening hours, set where the call's parts are built
         self._goal_tone = goal_tone   # set on an OUTBOUND goal call: no promise is spoken, and the tone's particles are taken out (app/telephony/promises.py, tone.py)
         self._addressed_name = addressed_name  # the called person's own name (Lead Desk): the only name "గారు" may follow, and only in Respectful
         self._titles_gender = titles_gender    # "male" / "female" when the name is unknown and the gender is known: Respectful may use sir / madam, at most twice in the call
@@ -271,13 +273,20 @@ class GuardedTts:
 
     def note_caller(self, text: str) -> None:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
+        from app.telephony.clock_words import asks_a_time
         from app.telephony.fact_pack import asks_price
 
-        self._price_asked = asks_price(text)
+        self._price_asked, self._time_asked = asks_price(text), asks_a_time(text)
+        if self.hours_guard is not None:
+            self.hours_guard.heard(text)
         self._code_lines = []
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         code_line = self._code_line(text)
+        if self.hours_guard is not None and code_line is None and self._goal_tone is None:
+            text = self._right_hours(text, language)
+            if not text:
+                return _silence()
         said = text if code_line == "always" or self._refusal_words(text) else safe_line(text, self._never, language)
         if code_line is not None and said == text and self._goal_tone is not None:
             pass   # the code's own line: no promise to look for, no repeat to drop, no word to change (the never-say list was looked at above)
@@ -286,9 +295,10 @@ class GuardedTts:
             logger.info("percent blocked: language=%s", language)   # a closed line, never the figure or the sentence
             said = self._deflect(SAFE.get(language, SAFE["en"]), language)
         elif said == text and self._allowed_paise is not None and self._goal_tone is None:
+            from app.telephony.clock_words import without_times
             from app.telephony.fact_pack import all_amounts_paise
 
-            if any(a not in self._allowed_paise for a in all_amounts_paise(text, price_context=self._price_asked)):
+            if any(a not in self._allowed_paise for a in all_amounts_paise(without_times(text, price_asked=self._price_asked, time_asked=self._time_asked), price_context=self._price_asked)):
                 self.amounts_blocked += 1
                 logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
                 said = self._deflect(SAFE.get(language, SAFE["en"]), language)
@@ -329,6 +339,14 @@ class GuardedTts:
                 return self._once_written(said, language, args, kwargs)
         result: AsyncIterator[bytes] = self._inner.stream(said, language, *args, **kwargs)
         return result
+
+    def _right_hours(self, text: str, language: str) -> str:
+        """The piece with a wrong opening time or day replaced by the saved one (app/telephony/shop_hours.py)."""
+        before = self.hours_guard.wrong_times, self.hours_guard.dodges
+        said: str = self.hours_guard.check(text, language)
+        if (self.hours_guard.wrong_times, self.hours_guard.dodges) != before:
+            logger.info("opening hours put right: language=%s", language)   # a closed line, never the time or the sentence
+        return said
 
     def _deflect(self, team_line: str, language: str) -> str:
         """The safe line said instead of a blocked one: the long-standing team line, or the one naming who follows up."""

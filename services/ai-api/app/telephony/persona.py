@@ -18,6 +18,7 @@ from app.agents.register.address import call_address_rule
 from app.knowledge.prompt import facts_block
 from app.opening.render import compose_opening, fill
 from app.talk_training import follow_up as follow_up_mod
+from app.telephony import shop_hours
 from app.telephony import tone as tone_mod
 from app.telephony.fact_pack import HOURS_UNKNOWN
 
@@ -344,7 +345,7 @@ def _examples() -> dict[str, list[dict[str, Any]]]:
     return dict(data.get("languages") or {})
 
 
-def examples_block(language: str, business: str, ours: Callable[[str], str] | None = None) -> str:
+def examples_block(language: str, business: str, ours: Callable[[str], str] | None = None, facts: Sequence[dict[str, Any]] = ()) -> str:
     """Five short example calls in the call's language (owner, 6 Nov 2026), as few-shot STYLE: tone, length, acknowledgements, honesty. Never a source of facts."""
     calls = _examples().get(language) or _examples().get("en") or []
     if not calls:
@@ -352,7 +353,7 @@ def examples_block(language: str, business: str, ours: Callable[[str], str] | No
     out = [f"EXAMPLES of how calls in this language sound. Copy the STYLE only (tone, length, acknowledgements, honesty); never copy a fact, a name, a price or a promise from them. Here the business is {business}."]
     for n, call in enumerate(calls, 1):
         out.append(f"Example {n} ({PERSONA_WORDS.get(str(call.get('persona')), 'a caller')}):")
-        for turn in call.get("turns") or []:
+        for turn in shop_hours.example_turns(call.get("turns") or [], facts):
             for who, text in turn.items():
                 said = ours(str(text)) if ours is not None and who != "caller" else str(text)
                 out.append(f"{'Caller' if who == 'caller' else 'You'}: {said.replace('{business}', business).replace('{assistant}', DEFAULT_ASSISTANT)}")
@@ -397,6 +398,8 @@ def unknown_rules(facts: Sequence[dict[str, Any]], *, language: str, visit_slots
     lines: list[str] = []
     if any(f.get("text") == HOURS_UNKNOWN for f in facts):
         lines.append("OPENING HOURS are not known (see the facts)." + _said(HOURS_UNKNOWN_SAID, language))
+    if hours_rule := shop_hours.rule(facts):
+        lines.append(hours_rule)
     if not visit_slots and purpose == "inbound":
         lines.append("VISITS: you have no list of free visit times. If the customer wants to visit, take their WISH: ask which day and time suits them, and say the team will confirm the visit. "
                      "Never say that a time is free, booked or confirmed, and never say when the shop is open because of it." + _said(VISIT_WISH_SAID, language))
@@ -442,7 +445,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         f"ENDING WELL: a wrong number, \"no\" or \"not interested\", or someone who is busy gets one short, warm line (sorry for the trouble, or no problem), never a push and never a \"why\"; if they are busy you may ask once "
         f"when would suit them. Then a short goodbye and {END_MARK}. Never end without a goodbye, and never say the line or the call broke.",
         register_block(language, address_line=call_address_rule(language, (training or {}).get("caller_address"))),
-        examples_block(language, business, ours),
+        examples_block(language, business, ours, facts),
         facts_block(facts, allow_prices=allow_prices, ours=ours),
     ]
     if customer_first_name:
