@@ -77,8 +77,8 @@ def test_the_amount_is_read_whole(text: str, rupees: int) -> None:
 
 
 @pytest.mark.parametrize("text", [
-    "పది పదిహేను వేలు", "ten fifteen thousand", "पंद्रह बीस हजार", "fiften thousand rupees", "पंधरा हजार रुपये", "ಹದಿನೈದ ಸಾವಿರ", "పదిహేన్వేల రూపాయలు", "डेढ़ हजार रुपये", "साढ़े पंद्रह हजार", "పదిహేనున్నర వేలు", "one and a half thousand",
-    "ಒಂದೂವರೆ ಸಾವಿರ", "15 (thousand) rupees", "**15** thousand", "15/thousand", "15,000 thousand", "15 thousand 5000", "వేల రూపాయలు", "1 lakh 15 हजार", "एक लाख पंद्रह हजार रुपये", "ಒಂದು ಲಕ್ಷ ಹದಿನೈದು ಸಾವಿರ"])
+    "పది పదిహేను వేలు", "ten fifteen thousand", "पंद्रह बीस हजार", "fiften thousand rupees", "पंधरा हजार रुपये", "ಹದಿನೈದ ಸಾವಿರ", "పదిహేన్వేల రూపాయలు", "दो ढाई हजार", "डेढ़ दो हजार", "1.5 thousand 500", "रुपये डेढ़ हजार पांच सौ",
+    "15 (thousand) rupees", "**15** thousand", "15/thousand", "15,000 thousand", "15 thousand 5000", "వేల రూపాయలు", "1 lakh 15 हजार", "एक लाख पंद्रह हजार रुपये", "ಒಂದು ಲಕ್ಷ ಹದಿನೈದು ಸಾವಿರ"])
 def test_what_cannot_be_read_whole_is_unknown_never_a_part_of_itself(text: str) -> None:
     """With every part of it on the price list, the sentence is still blocked."""
     parts = frozenset(r * 100 for r in (1, 2, 5, 10, 15, 20, 25, 50, 100, 500, 1000, 5000, 10000, 15000, 20000, 25000, 100000))

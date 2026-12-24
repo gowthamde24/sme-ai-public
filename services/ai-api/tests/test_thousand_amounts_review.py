@@ -84,9 +84,39 @@ def test_a_half_metre_is_not_an_unclear_price(text: str) -> None:
     assert read(text) == [] and read(text, asked=True) == [], text
 
 
-def test_a_half_that_is_money_stays_blocked() -> None:
-    for text in ("one and a half lakh rupees", "డెబ్బైన్నర వేలు", "డేడ్ half thousand", "डेढ़ लाख", "half metre for one and a half lakh rupees"):
-        assert -1 in read(text), text
+HALVES = [
+    ("डेढ़ हजार रुपये", 1500), ("डेढ़ हज़ार", 1500), ("डेढ हजार रुपये", 1500), ("डे\u095d ह\u095bार रुपए", 1500), ("₹डेढ़ हजार", 1500), ("डेढ़ सौ रुपये", 150), ("डेढ़ लाख रुपये", 150000), ("डेढ लाख", 150000), ("ढाई हजार रुपये", 2500), ("ढाई सौ रुपये", 250), ("ढाई लाख", 250000),
+    ("साढ़े पंद्रह हजार", 15500), ("साढे पाँच हज़ार रुपये", 5500), ("साढ़े पाँच सौ रुपये", 550), ("साढ़े 5 हजार", 5500), ("साढ़े तीन लाख रुपये", 350000), ("सवा हजार रुपये", 1250), ("सवा दो हजार", 2250), ("सवा सौ रुपये", 125), ("सवा लाख रुपये", 125000), ("पौने दो हजार", 1750), ("पौने तीन सौ रुपये", 275), ("पौने दो लाख", 175000),
+    ("ఒకటిన్నర వేలు", 1500), ("రెండున్నర వేల రూపాయలు", 2500), ("రెండున్నరవేలు", 2500), ("పదిహేనున్నర వేలు", 15500), ("వెయ్యిన్నర రూపాయలు", 1500), ("లక్షన్నర", 150000), ("లక్షన్నర రూపాయలు", 150000), ("ఒకటిన్నర లక్ష రూపాయలు", 150000), ("రెండున్నర లక్షలు", 250000), ("అర లక్ష రూపాయలు", 50000), ("వందన్నర రూపాయలు", 150),
+    ("ಒಂದೂವರೆ ಸಾವಿರ", 1500), ("ಒಂದುವರೆ ಸಾವಿರ ರೂಪಾಯಿ", 1500), ("ಎರಡೂವರೆ ಸಾವಿರ ರೂಪಾಯಿ", 2500), ("ಒಂದೂವರೆ ಲಕ್ಷ ರೂಪಾಯಿ", 150000), ("ಎರಡೂವರೆ ಲಕ್ಷ", 250000), ("ಹದಿನೈದೂವರೆ ಸಾವಿರ", 15500), ("ಅರ್ಧ ಲಕ್ಷ ರೂಪಾಯಿ", 50000),
+    ("one and a half thousand", 1500), ("one and half thousand rupees", 1500), ("two and a half thousand", 2500), ("fifteen and a half thousand", 15500), ("1 and a half thousand", 1500), ("1½ thousand", 1500), ("one and a half lakh rupees", 150000), ("half a lakh rupees", 50000)]
+
+
+@pytest.mark.parametrize(("text", "rupees"), HALVES)
+def test_a_half_before_a_hundred_a_thousand_or_a_lakh_is_read(text: str, rupees: int) -> None:
+    """The owner's lowest price is Rs 1,500, and "डेढ़ हज़ार" is how Hindi says it."""
+    for asked in (False, True):
+        assert set(read(text, asked=asked)) == {rupees * 100}, (text, asked, read(text, asked=asked))
+
+
+@pytest.mark.parametrize(("text", "rupees"), HALVES)
+def test_a_half_amount_is_said_when_listed_and_blocked_when_not(text: str, rupees: int) -> None:
+    listed: list[str] = []
+    for allowed in (frozenset({rupees * 100}), frozenset(v * 100 for v in (1, 2, 5, 15, 50, 100, 200, 500, 1000, 2000, 5000, 15000, 100000, 200000, 300000) if v != rupees)):
+        voice = Voice()
+        GuardedTts(voice, [], allowed_paise=allowed).stream(text, "hi")
+        listed += voice.said
+    assert listed == [text, SAFE["hi"]]
+
+
+def test_a_range_that_starts_with_a_half() -> None:
+    assert set(read("डेढ़ से दो हजार")) == {150000, 200000} and set(read("डेढ़ हजार से ढाई हजार तक")) == {150000, 250000} and set(read("ఒకటిన్నర నుంచి రెండున్నర వేలు")) == {150000, 250000}
+
+
+@pytest.mark.parametrize("text", ["डेढ़ बजे", "साढ़े दस बजे खुलता है", "half past ten", "పదిన్నరకి తెరుస్తాము", "సాయంత్రం ఆరున్నర", "ಹತ್ತೂವರೆ ಗಂಟೆಗೆ", "half an hour", "सवा दस बजे"])
+def test_a_half_hour_is_never_an_amount_of_rupees(text: str) -> None:
+    """Whether a clock time is said is settled before the money check (planner/right-times); here it is never read as a sum."""
+    assert all(a == -1 for a in read(text, asked=True)), (text, read(text, asked=True))
 
 
 # ---- through the piece cutter: the model's words arrive a few letters at a time, are cut into pieces, and each piece passes the guard

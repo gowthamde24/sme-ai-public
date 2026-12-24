@@ -132,7 +132,7 @@ _LAKH_START = tuple(_fold(w) for w in ("లక్షల", "లక్ష", "ल�
 _LAKH_LATIN = {"lakh", "lakhs", "lac", "lacs", "crore", "crores"}
 _RUPEE_STEMS = tuple(_fold(w) for w in ("రూపాయ", "రుపాయ", "रुपय", "रुपए", "रूपय", "रूपए", "रुपैय", "रुपिय", "ರೂಪಾಯ", "ರುಪಾಯ"))
 _RUPEE_WORDS = {_fold(w) for w in ("₹", "rs", "inr", "rupee", "rupees", "రూ", "रु", "रू", "ರೂ", "/-")}
-_HALVES = {_fold(w) for w in ("half", "साढ़े", "सवा", "पौने", "पौन", "डेढ़", "ढाई", "अढ़ाई", "ఒకటిన్నర", "ಒಂದೂವರೆ", "ಎರಡೂವರೆ", "quarter")}
+_HALVES = {_fold(w) for w in ("half", "साढ़े", "सवा", "पौने", "पौन", "डेढ़", "ढाई", "अढ़ाई", "ఒకటిన్నర", "ಒಂದೂವರೆ", "ಎರಡೂವರೆ", "quarter", "आधा", "अर्ध", "సగం", "అర", "ಅರ್ಧ", "½", "¼", "¾")}
 _HALF_TAILS = ("న్నర", "ವರೆ")   # "పదిహేనున్నర వేలు", "ಎರಡೂವರೆ ಸಾವಿರ"
 _RANGE = {_fold(w) for w in ("to", "or", "up", "upto", "till", "until", "through", "నుంచి", "నుండి", "నించి", "లేదా", "లేక", "లేకపోతే", "से", "या", "लेकर", "ರಿಂದ", "ದಿಂದ", "ಅಥವಾ", "ಇಂದ", "/", "-", "\u2013", "\u2014", "~")}
 _DASHES = {"-", "\u2013", "\u2014", "\u2212", "~"}
@@ -321,11 +321,14 @@ class _Reader:
             total = (head if head is not None else 100) * 1000
             if self._kind() == AND:
                 self.i += 1
-            if self.i < len(self.items):
+            rest_said = self.i < len(self.items)
+            if rest_said:
                 rest = self._below()
                 if rest is None or not 0 < rest < 100000:
                     return None
                 total += rest
+            if rest_said and head is not None and head % 100:   # "1.5 thousand 500" is nobody's price
+                return None
             head = total
         return head if head and self.i == len(self.items) else None
 
@@ -477,9 +480,107 @@ def _low_end(low: int, high: int, unit: int) -> int:
     return low * unit if low * unit < high else low
 
 
+# ---- halves and quarters before a hundred, a thousand or a lakh: "डेढ़ हजार" is 1,500, "साढ़े पंद्रह हजार" 15,500, "రెండున్నర వేలు" 2,500, "లక్షన్నర" 1,50,000, "ಒಂದೂವರೆ ಸಾವಿರ" 1,500, "one and a half thousand" 1,500
+# (24 Dec 2026). Each is written out as a decimal before the reading starts, so "1.5 हजार" and "1.5 लाख" are read by the same rules as digits. A half before anything else stays as it is: a time, a length, or not clear.
+_HALF_ALONE = {_fold(w): v for w, v in (("डेढ़", 150), ("डेड़", 150), ("ढाई", 250), ("ढाइ", 250), ("अढ़ाई", 250), ("सवा", 125), ("पौन", 75), ("पौना", 75), ("आधा", 50), ("आधे", 50), ("అర", 50), ("ಅರ್ಧ", 50), ("half", 50))}
+_HALF_AND = {_fold(w): v for w, v in (("साढ़े", 50), ("साड़े", 50), ("सवा", 25), ("पौने", -25))}   # with the number after it
+_FRACTIONS = {"½": 50, "¼": 25, "¾": 75}
+_HALF_MARK = re.compile("half|[½¼¾]|న్నర|అర|ವರೆ|ಅರ್ಧ|डे[ढड]|ढा[ईइ]|सा[ढड]|सवा|पौन|आध", re.IGNORECASE)
+
+
+def _small_number(tokens: list[_Token], i: int) -> tuple[int, int]:
+    """(1 to 99 in words or digits, in hundredths, how many tokens it takes), or (0, 0)."""
+    if i >= len(tokens) or len(tokens[i].items) != 1 or tokens[i].items[0][0] not in (U, D):
+        return 0, 0
+    kind, n = tokens[i].items[0]
+    if kind == D:
+        return (n, 1) if n < 10000 and n % 100 == 0 else (0, 0)
+    if n >= 20 and n % 10 == 0 and i + 1 < len(tokens) and len(tokens[i + 1].items) == 1 and tokens[i + 1].items[0][0] == U and tokens[i + 1].items[0][1] < 10:
+        return (n + tokens[i + 1].items[0][1]) * 100, 2
+    return n * 100, 1
+
+
+def _half_word(word: str) -> int:
+    """ "రెండున్నర", "ಒಂದೂವರೆ": the number and a half in one word, in hundredths, or 0."""
+    if word.endswith("న్నర"):
+        got = _WORDS.get(word.removesuffix("న్నర"))
+    elif word.endswith("ವರೆ"):
+        stem = word.removesuffix("ವರೆ")
+        got = _WORDS.get(stem.rstrip("ೂು") + "ು")
+    else:
+        return 0
+    return got[0][1] * 100 + 50 if got is not None and len(got) == 1 and got[0][0] == U else 0
+
+
+def _half_at(tokens: list[_Token], i: int) -> tuple[int, int]:
+    """(the value of the half that starts at i, in hundredths, the place after it), or (0, i)."""
+    word = tokens[i].word
+    glued = _half_word(word)
+    if glued:
+        return glued, i + 1
+    if word in _HALF_AND:
+        n, took = _small_number(tokens, i + 1)
+        if n:
+            return n + _HALF_AND[word], i + 1 + took
+    if word in _HALF_ALONE:
+        after = i + 1
+        if word == "half" and after < len(tokens) and tokens[after].word in ("a", "an"):
+            after += 1
+        return _HALF_ALONE[word], after
+    if word in _FRACTIONS:
+        return _FRACTIONS[word], i + 1
+    n, took = _small_number(tokens, i)
+    if n:
+        j = i + took
+        if j < len(tokens) and tokens[j].word in _FRACTIONS:
+            return n + _FRACTIONS[tokens[j].word], j + 1
+        j += 1 if j < len(tokens) and tokens[j].word in ("and", "&") else 0
+        j += 1 if j < len(tokens) and tokens[j].word == "a" else 0
+        if j < len(tokens) and tokens[j].word == "half":
+            return n + 50, j + 1
+    return 0, i
+
+
+def _halves_written_out(text: str) -> str:
+    if not _HALF_MARK.search(text):
+        return text
+    # "రెండున్నరవేలు", "ఒకటిన్నరలక్ష", "ಒಂದೂವರೆಸಾವಿರ": the scale written together with the half; "లక్షన్నర", "వెయ్యిన్నర": the half after ONE lakh, thousand or hundred
+    text = _GLUED_SCALE.sub(lambda m: f"{m.group(1)} ", text)
+    text = _HALF_AFTER_ONE.sub(lambda m: f"1.5 {m.group(1)}", text)
+    tokens = _tokens(text)
+    out: list[str] = []
+    at = i = 0
+    while i < len(tokens):
+        value, end = _half_at(tokens, i)
+        if value and _scale_follows(tokens, end) and not (i and tokens[i - 1].items and tokens[i - 1].items[0][0] in (U, D)):   # ("दो ढाई हजार" is about two or two and a half: left as it is, so not read)
+            whole, part = divmod(value, 100)
+            out += [text[at: tokens[i].start], f"{whole}.{part:02d} "]
+            at = tokens[end].start
+            i = end
+        else:
+            i += 1
+    return "".join([*out, text[at:]])
+
+
+_GLUED_SCALE = re.compile("(న్నర|ವರೆ)(?=వేల|వంద|లక్ష|కోట|ಸಾವಿರ|ನೂರ|ಲಕ್ಷ)")
+_HALF_AFTER_ONE = re.compile(r"(?<![\d\u0c00-\u0c7f])(?<!\d\s)(లక్ష|వెయ్యి|వంద)న్నర")
+
+
+def _scale_follows(tokens: list[_Token], i: int) -> bool:
+    """Is a hundred, a thousand or a lakh next, or the high end of a range that has one ("डेढ़ से दो हजार")?"""
+    if i < len(tokens) and tokens[i].word in _RANGE:
+        i += 1
+        i += 1 if i < len(tokens) and tokens[i].word in _RANGE else 0
+        if i >= len(tokens):
+            return False
+        value, end = _half_at(tokens, i)
+        i = end if value else i + _small_number(tokens, i)[1]
+    return i < len(tokens) and (bool(tokens[i].items) and tokens[i].items[0][0] in (H, T, L) or bool(_stem(tokens[i].word)))
+
+
 def read(text: str, *, price_context: bool = False) -> tuple[list[int], str]:
     """(the amounts said with a hundred or a thousand, in paise, UNKNOWN for one that cannot be read; the text without them). The rest of the text is for the older readers."""
-    text = unicodedata.normalize("NFC", text)
+    text = _halves_written_out(unicodedata.normalize("NFC", text))
     tokens = _tokens(text)
     priced = price_context or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
     found: list[int] = []
