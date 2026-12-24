@@ -201,8 +201,8 @@ select pg_temp.sc('a_owner', format('select public.outbox_set_settings(%L, true,
 -- a customer who wrote just now (pinned 14:00 IST on the 5th): a lead with consent and a key
 select pg_temp.pin('2026-10-05T14:00:00+05:30');
 create temp table br_w as select pg_temp.inb('wamid.W1', '0091234567820', 'Can I visit tomorrow?')::jsonb as r;
-create function pg_temp.sub(p_msg text, p_lead uuid, p_text text, p_cat text) returns text language sql as $$
-  select pg_temp.sc('a_owner', format($q$select public.outbox_submit(%L, %L, %L, 'whatsapp', %L, 'en', %L, 'owner')$q$, tests.rid(p_msg), tests.tid('a'), p_lead, p_text, p_cat)) $$;
+create function pg_temp.sub(p_msg text, p_lead uuid, p_text text, p_cat text, p_source text default 'owner') returns text language sql as $$
+  select pg_temp.sc('a_owner', format($q$select public.outbox_submit(%L, %L, %L, 'whatsapp', %L, 'en', %L, %L)$q$, tests.rid(p_msg), tests.tid('a'), p_lead, p_text, p_cat, p_source)) $$;
 select is(pg_temp.j(pg_temp.sub('m1', (select (r ->> 'lead_id')::uuid from br_w), 'Yes, we are open tomorrow from ten.', 'reply_to_inbound'), 'reason'), 'auto_allowed', 'F: a reply inside the window to a customer who opted in goes by itself (the policy is the outbox''s, as before)');
 create temp table br_c1 as select pg_temp.sch(format('select public.scheduler_claim_due(%L, 10)', tests.tid('a')))::jsonb as r;
 select is((select jsonb_array_length(r) from br_c1), 1, 'F: the worker claims it');
@@ -216,7 +216,7 @@ select pg_temp.pin('2026-10-05T14:03:00+05:30');
 select is((select pg_temp.sch(format('select public.scheduler_claim_due(%L, 10)', tests.tid('a')))::jsonb -> 0 ->> 'attempts'), '2', 'F: a claim that lapsed is offered again with attempts 2');
 -- the window closes after 24 hours: a follow-up needs the approved template of its kind and language
 select pg_temp.pin('2026-10-06T15:30:00+05:30');
-select is(pg_temp.j(pg_temp.sub('m2', (select (r ->> 'lead_id')::uuid from br_w), 'We have new silk sarees this week.', 'followup'), 'reason'), 'auto_allowed', 'F: a follow-up without a price is allowed by the policy');
+select is(pg_temp.j(pg_temp.sub('m2', (select (r ->> 'lead_id')::uuid from br_w), 'We have new silk sarees this week.', 'followup', 'system'), 'reason'), 'auto_allowed', 'F: a follow-up without a price is allowed by the policy');
 create temp table br_c2 as select pg_temp.sch(format('select public.scheduler_claim_due(%L, 10)', tests.tid('a')))::jsonb as r;
 select is((select jsonb_array_length(r) from br_c2), 2, 'F: the worker claims it (and the first message again, still unmarked)');
 select is((select x -> 'wa' ->> 'window_open' from br_c2, jsonb_array_elements(r) x where x ->> 'id' = tests.rid('m2')::text), 'false', 'F: the window is closed 25 hours after the customer''s message');

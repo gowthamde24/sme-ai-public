@@ -261,7 +261,11 @@ select is(pg_temp.st('cq_k4'), 'needs_approval/auto_off', 'K10 ... but nothing w
 select is(pg_temp.q('cqk5', 'It is in stock.', 'cq_k5')::jsonb ->> 'status', 'waiting_for_reply', 'K11 (control) with the second factor passed');
 select is(pg_temp.st('cq_k5'), 'queued/owner_approved', 'K12 ... the press approves');
 delete from auth.mfa_factors where user_id = tests.uid('a_owner');
+select tests.as_no_factor(true);   -- (without it the test helper gives everybody at aal1 an authenticator)
+select is((pg_temp.sc('a_owner', format($q$select public.queued_reply_hello(%L, %L)::text$q$, tests.tid('a'), tests.rid('cqk6')), 'aal1')::jsonb -> 'next' ->> 'needs_approval')::boolean, false, 'K12a an Owner without an authenticator: the page does not say that the hello needs an OK');
 select pg_temp.q('cqk6', 'It is in stock.', 'cq_k6', 'a_owner', null, 'aal1');
+select is((select count(*)::int from auth.mfa_factors where user_id = tests.uid('a_owner')), 0, 'K12b (the setup) they really have none');
+select tests.as_no_factor(false);
 select is(pg_temp.st('cq_k6'), 'queued/owner_approved', 'K13 a person who uses no second factor is not asked for one');
 select pg_temp.q('cqk8', 'It is in stock.', 'cq_k8', 'a_sales');
 select pg_temp.q('cqk9', 'It is in stock.', 'cq_k9');

@@ -255,7 +255,7 @@ class _RepoWithPack(FakeRepo):
         return self.raw
 
 
-PACK = {"notes": "Parking is behind the shop.", "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140}, "faqs": [], "catalogue": [], "items": [], "holidays": [],
+PACK = {"notes": "Parking is behind the shop.", "hours": {"weekly": {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}}, "faqs": [], "catalogue": [], "items": [], "holidays": [],
         "prices": [{"name": "Kanchi silk saree", "unit": "piece", "paise": 1250000, "moq": 1, "tax_bps": None, "tier": False, "label": None, "period": None, "default": False}]}
 
 
