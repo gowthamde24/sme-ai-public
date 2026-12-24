@@ -7,7 +7,7 @@ import type { Say } from "../words";
 import { entryText } from "./sell-text";
 
 /** One entry of the list: 56 px at least, the name and its one line at the left, the price and the solid chip at the right (a price list shows its rates under the name). A product has its photo, or a plain square when it has none yet. */
-export function SellRowBody({ entry, t }: { entry: SellEntry; t: Say }) {
+export function SellRowBody({ entry, t, whole = false }: { entry: SellEntry; t: Say; /** the whole name, never cut: the owner is about to say Yes to it */ whole?: boolean }) {
   const x = entryText(t, entry);
   return (
     <>
@@ -22,7 +22,7 @@ export function SellRowBody({ entry, t }: { entry: SellEntry; t: Say }) {
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 block text-[16px] font-semibold leading-snug text-ink">{x.title}</span>
+        <span className={`${whole ? "[overflow-wrap:anywhere]" : "line-clamp-2"} block text-[16px] font-semibold leading-snug text-ink`}>{x.title}</span>
         <span className="block truncate text-[13px] leading-snug text-muted">{x.line}</span>
         {x.rates.length > 0 ? (
           <span data-part="rates" className="mt-1.5 flex flex-wrap gap-1.5">

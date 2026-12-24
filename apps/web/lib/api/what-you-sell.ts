@@ -165,7 +165,7 @@ function parseDraft(style: SellStyle, row: unknown, id: string): SellEntry {
     const moq = x.moq ?? 1;
     const unit = QTY_UNITS.find((q) => q === x.unit) ?? null;
     const said = unit === null ? [x.unit_said, x.unit].find((w): w is string => typeof w === "string" && w.trim() !== "") : undefined;
-    const e: PriceEntry = { ...parsePrice({ ...x, unit: unit ?? "piece", moq, rates: rates.length > 0 ? rates : [{ from_qty: moq, rate_paise: 0 }] }), unit, ...(said ? { unitSaid: said.trim().slice(0, 24) } : {}) };
+    const e: PriceEntry = { ...parsePrice({ ...x, unit: unit ?? "piece", moq, rates: rates.length > 0 ? rates : [{ from_qty: moq, rate_paise: 0 }] }), unit, ...(unit === null ? { unitSaid: (said ?? "").trim().slice(0, 24) } : {}) };
     return rates.length > 0 ? e : { ...e, rates: [] };
   }
   return bad("draft style");
@@ -188,6 +188,7 @@ export function parseSellReading(json: unknown, style: SellStyle): SellReading {
   const notes: SellNote[] = [];
   for (const n of Array.isArray(x.notes) ? x.notes.slice(0, 40) : []) {
     if (!isRecord(n) || !(NOTE_CODES as readonly unknown[]).includes(n.code)) continue;
+    if (n.code === "unit_missing" && n.said === true) continue; // the row itself names the word (`unit_said`)
     notes.push({ code: n.code as SellNote["code"], row: typeof n.row === "number" && Number.isSafeInteger(n.row) && n.row >= 1 && n.row <= MAX_DRAFTS ? n.row : null });
   }
   return { entries, unclear: x.unclear === true, notes };

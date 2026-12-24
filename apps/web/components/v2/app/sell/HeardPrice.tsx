@@ -25,7 +25,7 @@ export function PutBack({ words, busy, t, onPut }: { words: string | null; busy:
 
 /**
  * A price that was heard is a question until the owner answers it: "₹450. Is that the price?" with Yes and Change.
- * `amount` null = one question for the whole list above it, whose prices were read from a photo or a PDF ("Are these prices right?"); a wrong one is changed in its row.
+ * `amount` null = one question for the whole list above it, whose prices were said, or read from a photo or a PDF ("Are these prices right?"); a wrong one is changed in its row.
  * `prices` = several prices of one row ("Retail ₹1,500 · Wholesale ₹1,200"): all of them are named in the question.
  * When it appears, the first question gets the focus, so a screen reader says it; never while the owner is typing in a field.
  */

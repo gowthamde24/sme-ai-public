@@ -11,7 +11,7 @@ import { buildEntry, EMPTY, followRates, formOf, heardPrice, type PriceProblem, 
 import { isEntryId, newEntryId } from "@/lib/sell/ids";
 import { leftOfRead } from "@/lib/sell/left-of-read";
 import { BATCH_EXAMPLE, bigMoneyText, NAME_EXAMPLE, NOTE_EXAMPLE, PLACE_EXAMPLE, rupeeText, SAY_EXAMPLE, SIZE_SHORT } from "@/lib/sell/text";
-import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceForm, type QtyUnit, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
+import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceEntry, type PriceForm, type QtyUnit, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
 
 import { JobChip } from "../ds/JobChip";
 import { MoreBox } from "../jobs/pages/parts";
@@ -628,16 +628,17 @@ export default function SellWork({ style, work, words, base, actions, live, owne
 
   /** A price that came from the owner's words, a photo or a PDF is a question until they answer it; one that cannot be saved is not asked, its reason is shown. */
   const asks = (e: SellEntry): boolean => view.v === "understood" && (view.text !== null || view.photo === true) && priceProblem(style, formOf(e)) === null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
-  /** One question for all prices of a photo or a PDF, not one per row. */
-  const asksAll = view.v === "understood" && view.photo === true && view.entries.filter(asks).length > 1;
+  /** One question for all prices, not one per row: every name and price stands in full in the list above it, and each row has its Change. */
+  const asksAll = view.v === "understood" && view.entries.filter(asks).length > 1;
   const reasonOf = (e: SellEntry): string => {
     const p = priceProblem(style, formOf(e));
     return p ? problemText(p) : "";
   };
   /** Why a price-list draft waits for its unit: the sheet's own word when we do not know it, else nothing was said. "" = it has one. */
   const unitReason = (e: SellEntry): string => (e.style !== "pricelist" || e.unit !== null ? "" : e.unitSaid ? t("jobs.sell.u.unit_said", { word: e.unitSaid }) : t("jobs.sell.err.unit"));
-  /** Rows whose sheet said no unit at all: one choice can answer for all of them (a row with a word of its own is asked by itself). */
-  const noUnit = view.v === "understood" ? view.entries.filter((e) => e.style === "pricelist" && e.unit === null && !e.unitSaid) : [];
+  /** The rows that came without a unit we know, by the word that was there ("" = none): one choice for each word, still there with its value until Save. */
+  const unitWords = view.v === "understood" ? [...new Set(view.entries.flatMap((e) => (e.style === "pricelist" && e.unitSaid !== undefined ? [e.unitSaid.toLowerCase()] : [])))] : [];
+  const saidUnit = (e: SellEntry, word: string): e is PriceEntry => e.style === "pricelist" && e.unitSaid?.toLowerCase() === word;
   /** One draft of the card in the form; a heard price that was not confirmed is left out, for the owner to type. */
   function changeOne(e: SellEntry) {
     if (view.v !== "understood") return;
@@ -862,7 +863,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               <ul className="m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface p-0">
                 {view.entries.map((e, i) => (
                   <li key={e.id} className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2.5">
-                    <SellRowBody entry={e} t={t} />
+                    <SellRowBody entry={e} t={t} whole />
                     {e.style === "products" && e.keep.fabric !== "other" ? <span data-part="fabric-said" className="text-[14px] text-muted">{t(`catalogue.fabric.${e.keep.fabric}`)}</span> : null}
                     {reasonOf(e) ? <p data-part="price-problem" className="order-last m-0 basis-full text-[14px] font-semibold leading-snug text-red-text">{reasonOf(e)}</p> : null}
                     {unitReason(e) ? <p data-part="unit-problem" className="order-last m-0 basis-full text-[14px] font-semibold leading-snug text-amber-text">{unitReason(e)}</p> : null}
@@ -882,11 +883,15 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   </li>
                 ))}
               </ul>
-              {noUnit.length > 1 ? (
-                <Fld label={t("jobs.sell.u.unit_all", { n: noUnit.length })}>
-                  <Pick value="" onChange={(v) => v !== "" && setView({ ...view, entries: view.entries.map((e) => (noUnit.includes(e) ? ({ ...e, unit: v } as SellEntry) : e)) })} options={[{ id: "" as QtyUnit | "", text: t("jobs.sell.unit.pick") }, ...QTY_UNITS.map((id) => ({ id, text: t(`jobs.sell.unit.${id}`) }))]} label={t("jobs.sell.u.unit_all", { n: noUnit.length })} />
-                </Fld>
-              ) : null}
+              {unitWords.map((word) => {
+                const rows = view.entries.filter((e): e is PriceEntry => saidUnit(e, word));
+                const label = word === "" ? t("jobs.sell.u.unit_all") : t("jobs.sell.u.unit_word", { word: rows[0].unitSaid ?? word });
+                return (
+                  <Fld key={word} label={label}>
+                    <Pick value={rows.every((e) => e.unit === rows[0].unit) ? (rows[0].unit ?? "") : ""} onChange={(v) => setView({ ...view, entries: view.entries.map((e) => (saidUnit(e, word) ? { ...e, unit: v === "" ? null : v } : e)) })} options={[{ id: "" as QtyUnit | "", text: t("jobs.sell.unit.pick") }, ...QTY_UNITS.map((id) => ({ id, text: t(`jobs.sell.unit.${id}`) }))]} label={label} />
+                  </Fld>
+                );
+              })}
               {asksAll ? (
                 <HeardPrice amount={null} busy={busy} t={t} onYes={() => {
                     setView({ ...view, yes: [...(view.yes ?? []), ...view.entries.filter(asks).map((e) => e.id)] });

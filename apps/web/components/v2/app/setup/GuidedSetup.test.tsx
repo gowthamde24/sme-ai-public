@@ -191,6 +191,25 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(screen.queryByText(/starting price/)).toBeNull();
   });
 
+  it("5. a price list asks once what its items are counted in; nothing is chosen for the owner, nothing is saved before", async () => {
+    const act = guidedActions();
+    const names = ["Cement", "White cement"].map((name, i) => ({ name, id: `33333333-3333-4333-8333-33333333333${i}`, saved: false }));
+    at("prices", guided({ sell: { style: "pricelist", catalogue: false } }), act, { names });
+    const unit = screen.getByLabelText("What are these counted in?") as HTMLSelectElement;
+    expect(unit.selectedOptions[0].textContent).toBe("Choose");
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    for (const n of names) {
+      fireEvent.change(screen.getByLabelText(`Price (₹): ${n.name}`), { target: { value: "380" } });
+      fireEvent.change(screen.getByLabelText(`Smallest order: ${n.name}`), { target: { value: "10" } });
+    }
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose what it is counted in");
+    expect(act.calls).toEqual([]);
+    fireEvent.change(unit, { target: { value: "bag" } });
+    await saveAndGo();
+    expect(act.calls.map((c) => (c[3] as { unit: string }).unit)).toEqual(["bag", "bag"]);
+  });
+
   it("6. never say: the phrases already there are kept and shown; new ones, one per line, go into Voice & tone's WHOLE document", async () => {
     const act = guidedActions();
     at("promises", guided(), act);

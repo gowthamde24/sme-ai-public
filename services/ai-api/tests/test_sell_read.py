@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Any
 
@@ -49,7 +50,52 @@ def test_a_unit_is_the_word_of_the_sheet_one_we_do_not_know_is_named_and_none_is
     got = sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], ["Wire", "380", "Roll  of 90"], ["Rope", "20", ""], ["Net", "20", "x" * 60]])
     assert all("unit" not in d for d in got.drafts)
     assert got.drafts[0]["unit_said"] == "Roll of 90" and "unit_said" not in got.drafts[1] and len(got.drafts[2]["unit_said"]) == 24
-    assert got.notes == [{"code": "unit_missing", "row": 2}]
+    # (a web that does not read unit_said yet still tells the owner to look at the unit: once for each word)
+    assert got.notes == [{"code": "unit_missing", "row": 1, "said": True}, {"code": "unit_missing", "row": 2}, {"code": "unit_missing", "row": 3, "said": True}]
+    got = sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], ["Wire", "380", "Roll"], ["Yarn", "20", "roll"], ["Sand", "2000", "Tons"], ["Rice", "4000", "quintal"], ["Cloth", "118", "mt"]])
+    assert [(d.get("unit"), d.get("unit_said")) for d in got.drafts] == [(None, "Roll"), (None, "roll"), ("tonne", None), (None, "quintal"), (None, "mt")]
+    assert [n["row"] for n in got.notes] == [1, 4, 5]
+
+
+@pytest.mark.parametrize(
+    ("said", "name", "price", "unit"),
+    [
+        ("Cement 380 per bag", "Cement", "380", "bag"),
+        ("Cement per bag 380", "Cement", "380", "bag"),
+        ("Cement Rs. 380/- per bag.", "Cement", "380/-", "bag"),
+        ("Cement per bag Rs 1,380.50 only", "Cement", "1,380.50", "bag"),
+        ("Cement 380/bag", "Cement", "380", "bag"),
+        ("380 per bag cement", "cement", "380", "bag"),
+        ("Tiles per sq ft 55 rupees", "Tiles", "55", "sq_ft"),
+        ("Rope per metre nylon 40", "Rope nylon", "40", "metre"),
+        ("Cement 380 per bag, minimum 10", "Cement minimum 10", "380", "bag"),
+        ("Cement grade 43 380 per bag", "Cement grade 43", "380", "bag"),
+        ("Wire 90 per roll", "Wire", "90", "roll"),
+        ("Cement 380 per 50 kg bag", "Cement", "380", "50 kg bag"),
+        ("Nails per 100 380", "Nails", "380", "100"),
+        ("1/2 inch pipe 380", "1/2 inch pipe", "380", ""),
+        ("సిమెంట్ బస్తాకి 380", "సిమెంట్", "380", "bag"),
+        ("సిమెంట్ 380 రూపాయలు ప్రతి బస్తా", "సిమెంట్", "380", "bag"),
+        ("వైర్ మీటర్\u200cకి 40", "వైర్", "40", "metre"),
+        ("सीमेंट 380 रुपये प्रति बोरी", "सीमेंट", "380", "bag"),
+        ("ಸಿಮೆಂಟ್ ಚೀಲಕ್ಕೆ 380", "ಸಿಮೆಂಟ್", "380", "bag"),
+        ("ಬಟ್ಟೆ ಮೀಟರ್\u200cಗೆ 118", "ಬಟ್ಟೆ", "118", "metre"),
+    ],
+)
+def test_a_unit_that_was_said_is_used(said: str, name: str, price: str, unit: str) -> None:
+    table = sell_read.price_table_from_text(said)
+    assert table[1:] == [[name, price, unit] if unit else [name, price]]
+
+
+def test_two_numbers_beside_a_unit_are_never_guessed_and_several_items_are_taken_apart_at_the_commas() -> None:
+    for unclear in ("Cement grade 43 per bag 380", "Cement 380 per bag sand 2000 per tonne", "Cement per bag"):
+        assert sell_read.price_table_from_text(unclear) == [], unclear
+    assert sell_read.price_table_from_text("Cement 1,380 per bag, sand per tonne 2000\nChair 500")[1:] == [["Cement", "1,380", "bag"], ["sand", "2000", "tonne"], ["Chair", "500", ""]]
+    # the other styles read as before: "300 per hour" is not a plain price
+    assert sell_read.table_from_text("Room 300 per hour") == []
+    started = time.perf_counter()
+    sell_read.price_table_from_text("\n".join(["per " * 60, "9/" * 100, "1,1," * 50] * 60))
+    assert time.perf_counter() - started < 0.5
 
 
 def test_each_style_has_its_own_amount_field_and_more_than_twenty_rows_are_cut_with_a_note() -> None:
@@ -95,6 +141,13 @@ def test_a_csv_sheet_becomes_pricelist_drafts_and_nothing_is_saved(w: World) -> 
     body = r.json()
     assert body["style"] == "pricelist" and body["unclear"] is False and body["notes"] == [{"code": "unit_missing", "row": 1}]
     assert [d["name"] for d in body["drafts"]] == ["Cotton saree", "Silk saree"] and body["drafts"][1]["rates"] == [{"from_qty": 1, "rate_paise": 420_000}]
+
+
+def test_the_owners_words_carry_the_unit_and_no_untrue_note(w: World) -> None:
+    r = w.read("pricelist", {"kind": "talk", "text": "Cement 380 per bag\nWire per roll 90", "language": "en"})
+    assert r.status_code == 200, r.text
+    assert [(d["name"], d.get("unit"), d.get("unit_said")) for d in r.json()["drafts"]] == [("Cement", "bag", None), ("Wire", None, "roll")]
+    assert r.json()["notes"] == [{"code": "unit_missing", "row": 2, "said": True}]
 
 
 def test_a_printed_page_is_read_by_the_assistants_reader_and_an_unreadable_price_is_a_note(w: World) -> None:

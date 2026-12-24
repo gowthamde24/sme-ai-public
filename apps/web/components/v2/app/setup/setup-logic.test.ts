@@ -108,7 +108,8 @@ describe("guided setup v1: the pure parts of the questions", () => {
   it("a course, a property and a price-list line carry the other things their entry needs", () => {
     expect(sellFormOf("courses", "Spoken English", { low: "3000", batch: "Mornings" })).toMatchObject({ name: "Spoken English", batch: "Mornings", fee: "3000" });
     expect(sellFormOf("properties", "2 BHK", { low: "45 lakh", location: "Madhapur", size: "1200" })).toMatchObject({ location: "Madhapur", size: "1200", sizeUnit: "sq_ft", price: "45 lakh" });
-    expect(sellFormOf("pricelist", "Cotton saree", { low: "450", moq: "10" })).toMatchObject({ moq: "10", unit: "piece", rates: [{ fromQty: "10", rate: "450" }] });
+    expect(sellFormOf("pricelist", "Cotton saree", { low: "450", moq: "10" }, "bag")).toMatchObject({ moq: "10", unit: "bag", rates: [{ fromQty: "10", rate: "450" }] });
+    expect(sellFormOf("pricelist", "Cotton saree", { low: "450", moq: "10" })).toMatchObject({ unit: null }); // not chosen: refused, never a piece
   });
   it("a row is filled without the highest price; a highest below the lowest is caught", () => {
     expect(rowFilled("services", { low: "100" })).toBe(true);

@@ -1,4 +1,4 @@
-import type { SellForm, SellStyle } from "@/lib/sell/types";
+import type { QtyUnit, SellForm, SellStyle } from "@/lib/sell/types";
 import { LIMITS, sameWords, type Reason } from "@/lib/talk-training/types";
 
 import { MAX_NAMES, type SoldName, type StepId } from "./guided-steps";
@@ -29,7 +29,7 @@ export function withIds(names: readonly string[], before: readonly SoldName[], m
 /**
  * The fields the price question asks for each name, by style (no new API: only what the style's own entry holds). A service has ONE price and a "from" mark, so its lowest price is the price and a highest price above
  * it marks it "from" (the highest itself is not kept: the step says so). A course, a property and a price-list line cannot be saved with a price alone, so the one or two other things their entry needs are asked
- * beside it (the batch; where and how big; the smallest order), in the unit named in the label (sq ft, pieces).
+ * beside it (the batch; where and how big; the smallest order); a size is in sq ft (its label says so), and the unit of a price list is one choice of the owner for the whole step.
  */
 export type PriceField = "low" | "high" | "batch" | "location" | "size" | "moq";
 export const PRICE_FIELDS: Readonly<Record<Exclude<SellStyle, "products">, readonly PriceField[]>> = {
@@ -46,8 +46,8 @@ export function rupeesTyped(text: string | undefined): number | null {
   return /^\d{1,10}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
 }
 
-/** The form "What you sell" itself sends for one name and its row (the server action checks it with the same rules as the sheet and answers in words). */
-export function sellFormOf(style: Exclude<SellStyle, "products">, name: string, row: PriceRow): SellForm[Exclude<SellStyle, "products">] {
+/** `unit` = what the owner chose for the price-list lines; without it the save is refused: it is never a piece by itself. The form "What you sell" itself sends for one name and its row (the server action checks it with the same rules as the sheet and answers in words). */
+export function sellFormOf(style: Exclude<SellStyle, "products">, name: string, row: PriceRow, unit: QtyUnit | null = null): SellForm[Exclude<SellStyle, "products">] {
   const low = (row.low ?? "").trim();
   switch (style) {
     case "services": {
@@ -62,7 +62,7 @@ export function sellFormOf(style: Exclude<SellStyle, "products">, name: string, 
       return { name, location: (row.location ?? "").trim(), size: (row.size ?? "").trim(), sizeUnit: "sq_ft", price: low, status: "available", note: "" } satisfies SellForm["properties"];
     case "pricelist": {
       const moq = (row.moq ?? "").trim();
-      return { name, moq, unit: "piece", rates: [{ fromQty: moq, rate: low }], goodUntil: "" } satisfies SellForm["pricelist"];
+      return { name, moq, unit, rates: [{ fromQty: moq, rate: low }], goodUntil: "" } satisfies SellForm["pricelist"];
     }
   }
 }
