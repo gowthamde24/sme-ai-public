@@ -261,9 +261,12 @@ describe("Verify your business: the documents", () => {
     expect(send).toBeDisabled();
     fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "abcde1234f" } });
     fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
     fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
     fireEvent.click(send);
-    await waitFor(() => expect(a.pan).toHaveBeenCalledWith("ABCDE1234F", "Asha Rao"));
+    await waitFor(() => expect(a.pan).toHaveBeenCalledWith("ABCDE1234F", "Asha Rao", "1975-08-15"));
     await waitFor(() => expect(up).toHaveBeenCalledWith("/up", expect.objectContaining({ method: "POST" })));
     await waitFor(() => expect(document.querySelector('[data-doc="pan"]')).toHaveAttribute("data-done"));
     expect(document.querySelector('[data-doc="aadhaar"]')?.querySelector('[data-part="doc-aadhaar"]')).not.toBeNull();
@@ -276,6 +279,9 @@ describe("Verify your business: the documents", () => {
     drawVerify(STATUS({ state: "in_progress", step: "pan" }), a);
     fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "ABCDE1234F" } });
     fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
     fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The name does not match the PAN card. Type it exactly as on the card.");
@@ -287,6 +293,9 @@ describe("Verify your business: the documents", () => {
     drawVerify(STATUS({ state: "in_progress", step: "pan" }));
     fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "ABCDE1234F" } });
     fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
     const big = new File([new Uint8Array(1)], "big.pdf", { type: "application/pdf" });
     Object.defineProperty(big, "size", { value: 11 * 1024 * 1024 });
     fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [big] } });

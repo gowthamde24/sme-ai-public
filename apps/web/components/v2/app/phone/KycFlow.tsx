@@ -14,13 +14,13 @@ import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 import { refusalSentence } from "./kyc-shared";
 import { FieldError, RequiredField, describedBy } from "./kyc-field";
 import { Seg } from "./steps";
-import { API_FIELD, INDIAN_STATES, detailsProblems, fileProblem, gstProblem, holderProblem, panProblem, reasonProblem, type DetailsInput, type Problem } from "@/lib/phone-kyc/rules";
+import { API_FIELD, INDIAN_STATES, detailsProblems, fileProblem, gstProblem, holderProblem, panDobIso, panDobProblem, panProblem, reasonProblem, type DetailsInput, type Problem } from "@/lib/phone-kyc/rules";
 
 export type VerifyActions = {
   status: () => Promise<KycStatus | null>;
   start: (type: AccountType) => Promise<KycResult>;
   details: (input: Record<string, unknown>) => Promise<KycResult>;
-  pan: (panNumber: string, holderName: string) => Promise<KycResult>;
+  pan: (panNumber: string, holderName: string, panDob?: string) => Promise<KycResult>;
   gst: (gstNumber: string) => Promise<KycResult>;
   aadhaar: () => Promise<KycResult<{ url: string }>>;
   submit: () => Promise<KycResult>;
@@ -236,11 +236,14 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
   const [openedAt, setOpenedAt] = React.useState<number | null>(null);
   const [back, setBack] = React.useState(false);
   const [waited, setWaited] = React.useState(false);
-  const [seen, setSeen] = React.useState<{ number?: boolean; holder?: boolean; file?: boolean }>({});
+  const [seen, setSeen] = React.useState<{ number?: boolean; holder?: boolean; file?: boolean; dob?: boolean }>({});
   // the PAN that was refused, when the account is a person's and that PAN's 4th letter is not P (a firm's, a company's, a trust's): the person is told it is a business PAN
   const [businessPan, setBusinessPan] = React.useState<string | null>(null);
   const numberProblem = doc === "gst" ? gstProblem(number) : doc === "pan" ? panProblem(number) : null;
   const holderBad = doc === "pan" ? holderProblem(holder) : null;
+  // the date on the PAN card (VoiceLink, 25 Dec 2026): day, month, year as three short boxes (an old date is quick to type; no calendar a phone may fill with today)
+  const [dob, setDob] = React.useState({ day: "", month: "", year: "" });
+  const dobBad = doc === "pan" ? panDobProblem(dob.day, dob.month, dob.year) : null;
   const fileBad = fileProblem(file);
 
   React.useEffect(() => {
@@ -281,7 +284,7 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
       setBusinessPan(null);
       let refused = false;
       const sent = await run(async () => {
-        const r = await actions.pan(number, holder);
+        const r = await actions.pan(number, holder, panDobIso(dob.day, dob.month, dob.year) ?? undefined);
         refused = !r.ok && r.error === "refused" && (r.reason === "refused" || r.reason === "pan_invalid"); // not a name that does not match: that has its own sentence
         return r;
       });
@@ -357,7 +360,28 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
   }
   const numError = seen.number ? problemText(t, numberProblem) : null;
   const holderError = seen.holder ? problemText(t, holderBad) : null;
-  const filled = numberProblem === null && holderBad === null;
+  const dobError = seen.dob ? problemText(t, dobBad) : null;
+  const filled = numberProblem === null && holderBad === null && dobBad === null;
+  const dobBox = (part: "day" | "month" | "year", max: number) => (
+    <input
+      id={`kyc-dob-${part}`}
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      autoComplete="off"
+      required
+      aria-required="true"
+      aria-label={t(`pick.kyc.f.dob.${part}`)}
+      aria-invalid={dobError ? true : undefined}
+      aria-describedby={["kyc-dob-hint", describedBy("kyc-dob", dobError)].filter(Boolean).join(" ")}
+      maxLength={max}
+      placeholder={t(`pick.kyc.f.dob.${part}.ph`)}
+      value={dob[part]}
+      onChange={(e) => setDob((x) => ({ ...x, [part]: e.target.value.replace(/\D/g, "").slice(0, max) }))}
+      onBlur={() => part === "year" && setSeen((x) => ({ ...x, dob: true }))}
+      className={`${fieldInput} ${max === 4 ? "w-32" : "w-24"} text-center`}
+    />
+  );
   return (
     <div className="flex flex-col gap-4" data-part={`doc-${doc}`}>
       <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2">
@@ -370,6 +394,22 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
           </RequiredField>
         ) : null}
       </div>
+      {doc === "pan" ? (
+        <fieldset data-part="pan-dob" className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+          <legend className="mb-1.5 p-0 text-[15px] font-semibold text-ink">
+            {t(account === "business" ? "pick.kyc.f.dob.business" : "pick.kyc.f.dob")} <span className="font-normal text-muted">· {t("pick.kyc.req")}</span>
+          </legend>
+          <p id="kyc-dob-hint" className={`${fieldHelp} m-0`}>{t("pick.kyc.f.dob.hint")}</p>
+          <div className="flex items-center gap-2">
+            {dobBox("day", 2)}
+            <span aria-hidden="true" className="text-muted">/</span>
+            {dobBox("month", 2)}
+            <span aria-hidden="true" className="text-muted">/</span>
+            {dobBox("year", 4)}
+          </div>
+          {dobError ? <FieldError id="kyc-dob-err" text={dobError} /> : null}
+        </fieldset>
+      ) : null}
       {fileField}
       {businessPan !== null && businessPan === number ? (
         <p data-part="pan-business" className="m-0 text-[15px] font-semibold text-ink">

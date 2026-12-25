@@ -147,6 +147,9 @@ describe("a business PAN refused on a person's account says so", () => {
   const sendPan = (pan: string) => {
     fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: pan } });
     fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
     fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
   };

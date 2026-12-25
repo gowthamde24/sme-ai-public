@@ -73,9 +73,9 @@ export async function kycDetailsAction(tenantId: string, input: Record<string, u
   const who = await owner(tenantId);
   return who && !off() ? saveDetails(who.token, tenantId, input ?? {}) : forbidden;
 }
-export async function kycPanAction(tenantId: string, panNumber: unknown, holderName: unknown): Promise<KycResult> {
+export async function kycPanAction(tenantId: string, panNumber: unknown, holderName: unknown, panDob?: unknown): Promise<KycResult> {
   const who = await owner(tenantId);
-  return who && !off() ? checkPan(who.token, tenantId, panNumber, holderName) : forbidden;
+  return who && !off() ? checkPan(who.token, tenantId, panNumber, holderName, panDob) : forbidden;
 }
 export async function kycGstAction(tenantId: string, gstNumber: unknown): Promise<KycResult> {
   const who = await owner(tenantId);

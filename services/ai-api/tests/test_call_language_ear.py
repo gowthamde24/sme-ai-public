@@ -823,10 +823,10 @@ def test_a_practice_call_listens_too_and_closes_the_second_recogniser(monkeypatc
     ears: list[Any] = []
 
     class Ear(LanguageEar):
-        closed = False
+        was_closed = False
 
         async def close(self) -> None:
-            self.closed = True
+            self.was_closed = True
             await super().close()
 
     def ear(home: str) -> LanguageEar:
@@ -842,4 +842,4 @@ def test_a_practice_call_listens_too_and_closes_the_second_recogniser(monkeypatc
     with client.websocket_connect(f"/v1/tenants/{TENANT_A.id}/voice-chat", headers={"origin": "https://staging.stack19.com"}) as ws:
         ws.send_json({"type": "start", "access_token": token_of("a_owner"), "language": "te", "mode": "practice_call"})
         assert ws.receive_json()["type"] == "ready"
-    assert len(ears) == 1 and ears[0].closed
+    assert len(ears) == 1 and ears[0].was_closed
