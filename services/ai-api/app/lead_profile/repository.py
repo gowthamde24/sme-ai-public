@@ -32,7 +32,7 @@ class PostgrestLeadProfileRepository:
         self._rpc.close()
 
     def page(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
-        return self._rpc.object(token, "lead_desk_page", {"p_tenant_id": str(tenant_id), **args})
+        return self._rpc.object(token, "lead_desk_page2", {"p_tenant_id": str(tenant_id), **args})   # (migration 998822) the page with total, counts and offset
 
     def get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any] | None:
         result = self._rpc.call(token, "lead_desk_get", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})

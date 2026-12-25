@@ -1032,6 +1032,60 @@
       "title": "LeadOut",
       "type": "object"
     },
+    "LeadPage": {
+      "additionalProperties": false,
+      "description": "GET /leads: a page of the Lead Desk, plus how many there are. All additive: a client\nthat reads only `items` and `next_cursor` is unchanged.",
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/LeadOut"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total"
+        },
+        "counts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LeadStatusCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "title": "LeadPage",
+      "type": "object"
+    },
     "LeadProfileOut": {
       "additionalProperties": false,
       "properties": {
@@ -1304,6 +1358,46 @@
       ],
       "title": "LeadStatus",
       "type": "string"
+    },
+    "LeadStatusCounts": {
+      "additionalProperties": false,
+      "description": "The Lead Desk's status tabs: leads per status for the list's filters WITHOUT the\nstatus filter, and `all` (25 Dec 2026, migration 998822).",
+      "properties": {
+        "all": {
+          "minimum": 0,
+          "title": "All",
+          "type": "integer"
+        },
+        "new": {
+          "minimum": 0,
+          "title": "New",
+          "type": "integer"
+        },
+        "in_review": {
+          "minimum": 0,
+          "title": "In Review",
+          "type": "integer"
+        },
+        "qualified": {
+          "minimum": 0,
+          "title": "Qualified",
+          "type": "integer"
+        },
+        "disqualified": {
+          "minimum": 0,
+          "title": "Disqualified",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "all",
+        "new",
+        "in_review",
+        "qualified",
+        "disqualified"
+      ],
+      "title": "LeadStatusCounts",
+      "type": "object"
     },
     "LeadUpdate": {
       "additionalProperties": false,
