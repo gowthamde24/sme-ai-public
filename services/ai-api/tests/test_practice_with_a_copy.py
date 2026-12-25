@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections import defaultdict, deque
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from typing import Any
@@ -66,7 +67,7 @@ def runtime(says: str = "", *, copies_on: bool = True, down: bool = False) -> An
 
 @pytest.fixture(autouse=True)
 def fresh(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tt, "_practice_turns", tt.defaultdict(tt.deque))
+    monkeypatch.setattr(tt, "_practice_turns", defaultdict(deque))
     monkeypatch.setattr(bv_routes, "_saved_assistant_name", lambda runtime, ctx: "Vijaya")
 
 

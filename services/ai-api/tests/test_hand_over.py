@@ -229,7 +229,8 @@ def test_a_wrong_number_or_wrong_hours_are_refused_in_words() -> None:
         got = c.put(URL, json={**GOOD, "phone": phone}, headers=auth("a_owner"))
         assert got.status_code == 422 and got.json()["error"]["code"] == "not_a_mobile", phone
     assert c.put(URL, json={**GOOD, "from_minute": 1140, "to_minute": 600}, headers=auth("a_owner")).json()["error"]["code"] == "hours_wrong"
-    for bad in ({"days": []}, {"days": [0]}, {"days": [8]}, {"enabled": "yes"}, {"to_minute": 1441}, {"extra": 1}):
+    wrong: list[dict[str, object]] = [{"days": []}, {"days": [0]}, {"days": [8]}, {"enabled": "yes"}, {"to_minute": 1441}, {"extra": 1}]
+    for bad in wrong:
         assert c.put(URL, json={**GOOD, **bad}, headers=auth("a_owner")).status_code == 422, bad
     assert repo.saved == []
     assert c.put(URL, json={**GOOD, "enabled": False, "phone": None}, headers=auth("a_owner")).status_code == 200, "off needs no number"

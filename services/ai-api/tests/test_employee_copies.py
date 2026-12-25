@@ -64,7 +64,7 @@ def test_the_opening_names_the_copy_in_every_language_and_the_model_knows_it(lan
         parts, _ = phone_parts(voice(), "Padma Silks", language, "haiku", {}, assistant="Arjun", mention_ai=say_ai, employee=ea.block(copy()), own=copies.own(copy()))
         heard = parts.greeting_for(language)
         assert heard is not None and "Arjun" in heard and "Vijaya" not in heard and ("AI" in heard) is say_ai and heard in str(parts.system_for(language))
-    assert "रही हूँ" not in heard and "सकती" not in heard
+        assert "रही हूँ" not in heard and "सकती" not in heard
 
 
 @pytest.mark.parametrize(("woman", "man"), [
