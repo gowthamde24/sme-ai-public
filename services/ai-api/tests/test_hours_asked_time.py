@@ -8,6 +8,7 @@ from datetime import datetime
 
 import pytest
 
+from app.telephony import hours_guard
 from app.telephony.clock_words import nfc
 from app.telephony.hours_guard import _heard, asked, truth
 from app.telephony.shop_hours import IST
@@ -218,7 +219,7 @@ def test_every_way_to_note_a_closing(notes: str) -> None:
     now = datetime(2026, 12, 24, 11, 0, tzinfo=IST)
     for caller, said, language in (("I want to come at 6 pm, is the shop open?", "The shop is closed at that time.", "en"), ("Are you open now?", "No, we are closed today.", "en"), ("సాయంత్రం 6 కి వద్దామని షాప్ ఉంటుందా?", "ఈ రోజు షాప్ మూసి ఉంటుంది అండీ.", "te"), (CALL_26, "ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ.", "te")):
         x = g(caller, notes=notes, now=now)
-        assert x.ready_answer(language) == "" and x.check(said, language) == said
+        assert x.ready_answer(language) == "" and x.check(said, language) in (said, hours_guard._somebody_finds_out(language))   # its days could not be read whole: the owner answers, nobody says "open"
 
 
 @pytest.mark.parametrize("notes", ORDINARY)

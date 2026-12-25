@@ -102,7 +102,7 @@ def test_today_and_tomorrow_are_india_days_also_around_midnight() -> None:
     before = told("en", datetime(2026, 12, 24, 18, 25, tzinfo=UTC), raw)   # 23:55 in India, still the 24th
     assert "Now it is Thursday 24 December, 23:55" in before and "\"We are closed tomorrow.\"" in before and "after 0:00 today is Friday" in before
     after = told("en", datetime(2026, 12, 24, 18, 35, tzinfo=UTC), raw)   # 00:05 on the 25th in India; the cached rows are the same ones
-    assert "Now it is Friday 25 December, 0:05" in after and "\"We are closed today.\"" in after and "about tomorrow (saturday) say: \"we are open tomorrow from 10:30" in after.lower() and "after 0:00" not in after
+    assert "Now it is Friday 25 December, 00:05" in after and "\"We are closed today.\"" in after and "about tomorrow (saturday) say: \"we are open tomorrow from 10:30" in after.lower() and "after 0:00" not in after
     assert "Special closed dates (2026-12-25)" in after and "Special closed dates" not in told("en", datetime(2026, 12, 26, 9, 0, tzinfo=fp.IST), raw)
 
 

@@ -174,6 +174,20 @@ def of(raw: Mapping[str, Any]) -> ShopHours | None:
 
 
 # ------------------------------------------------------------------------------------------------ the instructions
+def _part_of_day(minute: int) -> str:
+    """In words: "4:46" alone was said to callers as "4:46 in the afternoon", in three languages (gate C, 25 Dec 2026)."""
+    return ("in the night, before dawn" if minute < 240 else "early in the MORNING, not the afternoon or evening" if minute < 420 else "in the MORNING" if minute < 720 else "in the AFTERNOON" if minute < 960 else "in the EVENING" if minute < 1200 else "at NIGHT")
+
+
+def _state(hours: ShopHours, local: datetime) -> str:
+    span, minute = hours.span_on(local.date()), local.hour * 60 + local.minute
+    if span is None:
+        return "CLOSED (all day today)"
+    if minute < span[0]:
+        return f"CLOSED now (by the saved hours it opens today at {span[0] // 60:02d}:{span[0] % 60:02d})"
+    return "OPEN" if hours.is_open(local) else "CLOSED now (today's hours are over)"
+
+
 def facts(plain: Sequence[dict[str, str]], hours: ShopHours | None, language: str, now: datetime | None = None) -> list[dict[str, str]]:
     """The pack's facts for a call in `language`: its hours lines (English, 24-hour digits) are replaced by the ready ones. Another language, or no saved hours: the facts as they are."""
     if hours is None or language not in _DAYS:
@@ -182,7 +196,7 @@ def facts(plain: Sequence[dict[str, str]], hours: ShopHours | None, language: st
     today, minute = local.date(), local.hour * 60 + local.minute
     lines = [f"{READY} Ready to say in {_LANGUAGE[language]}, already in words: \"{hours.week(language, today)}\""]
     now_lines = [   # changes every minute: `NOW` puts it at the very end of the instructions, so that everything before it can be cached
-        f"Now it is {_EN_DAYS[today.weekday()]} {today.day} {_MONTHS['en'][today.month - 1]}, {minute // 60}:{minute % 60:02d} India time, and the business is {'OPEN' if hours.is_open(local) else 'CLOSED'}. "
+        f"Now it is {_EN_DAYS[today.weekday()]} {today.day} {_MONTHS['en'][today.month - 1]}, {minute // 60:02d}:{minute % 60:02d} India time, {_part_of_day(minute)}, and the business is {_state(hours, local)}. "
         f"About today say: \"{hours.one_day(today, _TODAY[language], language)}\" About tomorrow ({_EN_DAYS[(today.weekday() + 1) % 7]}) say: \"{hours.one_day(today + timedelta(days=1), _TOMORROW[language], language)}\"",
     ]
     if minute >= MIDNIGHT_NEAR:   # a call that goes on after midnight: "today" has become tomorrow
