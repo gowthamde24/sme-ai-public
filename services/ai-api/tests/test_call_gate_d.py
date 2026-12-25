@@ -565,7 +565,7 @@ async def test_one_translated_english_sentence_alone_never_switches() -> None:
 
 
 @pytest.mark.parametrize(("own", "said", "sure"), [
-    (JEN_02[2][0], JEN_02[2][1], 0.94),                                        # not sure enough
+    (JEN_02[2][0], JEN_02[2][1], 0.96),                                        # not sure enough
     (JEN_02[2][0], "What is the price", 0.99),                                 # four words
     (JEN_02[2][0], "what is the price entha cheppandi please", 0.99),          # Telugu words in what the detector wrote
     (JEN_02[2][0], "what is the price అంటే ఎంత please", 0.99),
@@ -595,3 +595,21 @@ async def test_kannada_and_hindi_have_no_such_exception_border_telugu_is_heard_a
     phone = Phone()
     for _ in range(3):
         assert await phone.turn("ఆ చీర బేకు, ఎరుపు రంగులో", heard(language, WORDS[language], 0.98)) == "te"
+
+
+@pytest.mark.parametrize("first", ["మాకి సీరె కావాల", "నాకు పట్టు చీర కావాలి", "ధర ఎంత అండీ"])
+@pytest.mark.parametrize("named", [None, ("en", 0.5), ("te", 0.4)])
+@arun
+async def test_the_callers_earlier_clear_telugu_is_remembered_also_when_the_detector_missed_it(first: str, named: tuple[str, float] | None) -> None:
+    phone = Phone()
+    await phone.turn(first, None if named is None else heard(named[0], WORDS[named[0]], named[1]))
+    for _ in range(3):
+        assert await phone.turn("షాప్ ఎప్పుడు ఓపెన్ అది", heard("en", JEN_02[0][1], 0.97)) == "te"
+
+
+@pytest.mark.parametrize(("language", "own"), [("kn", "ಬೆಲೆ ಎಷ್ಟು"), ("kn", "ರೇಷ್ಮೆ ಸೀರೆ"), ("kn", "ಶಾಪ್ ಎಲ್ಲಿ ಇದೆ"), ("hi", "साड़ी चाहिए"), ("hi", "लाल रंग"), ("hi", "दुकान कब खुलेगी जी")])
+@arun
+async def test_a_kannada_or_hindi_line_has_no_such_exception(language: str, own: str) -> None:
+    phone = Phone(language)
+    for _ in range(4):
+        assert await phone.turn(own, heard("en", JEN_02[0][1], 0.97)) == language

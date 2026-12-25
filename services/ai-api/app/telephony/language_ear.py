@@ -47,7 +47,7 @@ ONE_TURN_CONFIDENCE = 0.8  # ... at this confidence or more (synthetic phone sou
 BACK_CONFIDENCE = 0.4      # what the detector named in one of the caller's last two turns backs a reply's script only at this confidence or more
 HOLD_CONFIDENCE = 0.4      # ... and holds the listening sounds back only at this confidence (English: two turns in a row at ENGLISH_HOLD)
 ENGLISH_HOLD = 0.8
-PLAIN_ENGLISH_CONFIDENCE = 0.95   # (25 Dec 2026, gate D, jen-02) English this sure ...
+PLAIN_ENGLISH_CONFIDENCE = 0.97   # (25 Dec 2026, gate D, jen-02) English this sure ...
 PLAIN_ENGLISH_WORDS = 5    # ... with this many counted words is English, whatever Telugu the locked recogniser made of it
 MAX_LISTENED = 20          # (24 Dec review 2) at most this many turns are ever listened to in a call
 MAX_HEARD_SWITCHES = 4     # (24 Dec review 5) switches by hearing in a call (a mixed speaker must not flip every turn); a request always works
@@ -280,6 +280,12 @@ _OWN_MORE = {"te": frozenset("అండి అండీ గారు గార�
 _NEVER_TRANSLATED = _EVERYDAY["te"] | frozenset("అండి అండీ గారు గారూ రంగులో".split())
 
 
+def _telugu_only(text: str) -> bool:
+    """A word is in it that only a Telugu speaker brings: dialect, or one of _NEVER_TRANSLATED."""
+    words = language_rule.content_words(text)
+    return language_signs.dialect(words) or any(w in _NEVER_TRANSLATED for w in words)
+
+
 def own_words(language: str, text: str) -> bool:
     """A clear word of the language is in it: a small word, a verb ending, an everyday word or a word of politeness."""
     words = language_rule.content_words(text)
@@ -365,6 +371,7 @@ class LanguageEar:
         self._home_strong = 0        # turns in a row with two strong words of the line's language in the call's letters, away from it
         self._own_clear = False      # ... with a dialect word or two clear words (one "నా" can be the locked recogniser's)
         self._own_seen = False       # the caller spoke the line's language in the call's own letters: one turn's words alone never switch any more
+        self._own_telugu = False     # ... surely, with a word the recogniser never puts into a translated English sentence: the caller speaks Telugu, whatever the detector said or missed
         self._listened = 0           # turns listened to in this call (MAX_LISTENED)
         self._heard_switches = 0     # switches by hearing in this call (MAX_HEARD_SWITCHES)
         self._en_gaps = 0            # short "en" readings in a row inside a run
@@ -642,6 +649,7 @@ class LanguageEar:
         if current == self._home and own_words(current, turn.own):
             self._own_seen = True
             self._own_clear = self._own_clear or surely_own(current, turn.own)
+            self._own_telugu = self._own_telugu or (surely_own(current, turn.own) and _telugu_only(turn.own))
         if found is not None and found.why not in ("heard_request", "heard_home"):   # (asking, and coming back to the line's language, always work)
             if self._heard_switches >= MAX_HEARD_SWITCHES:
                 found, result = None, "switch_cap"   # (24 Dec review 5) a mixed speaker: no more switches by hearing in this call (a request still works)
@@ -660,11 +668,12 @@ class LanguageEar:
     def _plain_english(self, turn: _Turn, heard: Heard) -> bool:
         """(25 Dec 2026, gate D, jen-02) The recogniser locked to Telugu TRANSLATES whole English sentences ("Hi, can I come to the shop tomorrow morning" was written "హాయ్, నేను అటు మొన్న రోజు షాప్ కి వెళ్ళవచ్చు"), so
         its Telugu words are not the caller's. They do not hold the call against a long English sentence the detector is very sure of, while it has not surely heard Telugu in this call and no dialect word, no everyday shop
-        word or politeness ("ధర ఎంత", "ఉందా అండీ": the translation keeps the nouns English, "ప్రైస్ ఏంటి") and no third clear word is there. The turn then counts as one turn, no more: English still needs two. Not for Kannada and Hindi: border Telugu is heard as those just as surely."""
-        words, own = _words(heard.text), language_rule.content_words(turn.own)
-        return (heard.language == "en" and float(heard.confidence or 0.0) >= PLAIN_ENGLISH_CONFIDENCE and says_something("en", heard.text) >= PLAIN_ENGLISH_WORDS
+        word or politeness ("ధర ఎంత", "ఉందా అండీ": the translation keeps the nouns English, "ప్రైస్ ఏంటి") and no third clear word is there, nor was in an earlier surely Telugu turn. The turn then counts as one turn, no more: English still needs two.
+        Only on a Telugu line (what the other recognisers do was not seen), and not for callers heard as Kannada or Hindi: border Telugu is heard as those just as surely."""
+        words = _words(heard.text)
+        return (self._home == "te" and heard.language == "en" and float(heard.confidence or 0.0) >= PLAIN_ENGLISH_CONFIDENCE and says_something("en", heard.text) >= PLAIN_ENGLISH_WORDS
                 and all(w.isascii() and w not in ROMAN_WORDS["te"] for w in words)
-                and not self.home_heard and not language_signs.dialect(own) and not any(w in _NEVER_TRANSLATED for w in own) and clear_words(self._home, turn.own) <= 2)
+                and not self.home_heard and not self._own_telugu and not _telugu_only(turn.own) and clear_words(self._home, turn.own) <= 2)
 
     def _words_of(self, turn: _Turn, current: str) -> tuple[str, int, int] | None:
         sign = sign_of(turn.own, current, self._home)
