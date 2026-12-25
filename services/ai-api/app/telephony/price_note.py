@@ -1,5 +1,6 @@
-"""Prices wait for the question: is the model reminded of it in THIS turn (25 Dec 2026)? The rule stands in the call's instructions (persona.PRICE_WHEN_ASKED), but a Telugu caller who only named one listed saree was told its price at once.
-So a short note rides beside the caller's words (conversation/owner_note.with_no_price) in every turn where nobody has spoken of money lately. This file only decides; it cuts nothing out of a reply. A doubt means: no note, the call is as before.
+"""Prices wait for the question: does the model read the rule once more in THIS turn (25 Dec 2026)? The rule stands in the call's instructions (persona.PRICE_WHEN_ASKED), but a Telugu caller who only named one listed saree was told its price at once.
+So the rule rides beside the caller's words (conversation/owner_note.with_price_check), and the MODEL judges whether they are about cost: no word list can know every way to ask. This file only leaves the note out where it is sure that a
+price is due (then the call is as before); it cuts nothing out of a reply.
 The voice's guard keeps its own check (fact_pack.asks_price): the wider words here must not make it take more numbers for prices."""
 
 # ruff: noqa: E501
@@ -12,8 +13,10 @@ from app.conversation import owner_note
 from app.telephony import persona
 from app.telephony.clock_words import nfc, without_how_late
 from app.telephony.fact_pack import all_amounts_paise, asks_price
+from app.telephony.spoken_amounts import bare_paise
 
 TURNS_BACK = 2   # the caller's turns before this one in which a price question still counts ("and the green one?")
+TOLD_BACK = 4    # our own lines in which a price that was told still counts
 
 
 def _words(pattern: str) -> re.Pattern[str]:
@@ -29,10 +32,10 @@ _HOW_MANY = _words(
 # what fact_pack.asks_price does not know: fees, a range, a discount, a budget, cheap or dear, money words, other spellings
 _MONEY = _words(
     r"\bfees?\b|\btariffs?\b|\bemis?\b|\bmrp\b|\bquot(?:e|es|ation|ations)\b|\bestimates?\b|\bprice\w*|\bbudgets?\b|\brange\b|\bdiscounts?\b|\bconcessions?\b|\bany (?:\w+ )?offers?\b|\bcheap\w*|\bexpensive\b|\bcostl(?:y|ier)\b|\baffordable\b|\brupees?\b|\brs\b|₹"
-    r"|\bmoney\b|\b(?:have|need) to pay\b|\bto pay for\b|\bhow (?:much|expensive)\b|\by[ae]nth?a\b|\bdhara entha?\b|\bbele\b|\brate\w*"
-    r"|యెంత|ఖరీద|ఫీజ|ఫీస|చార్జ|ఛార్జ|బడ్జెట్|రేంజ్|డిస్కౌంట్|తగ్గింపు|తగ్గిస్త|తగ్గించ|ఆఫర్|రూపాయ|డబ్బు|చవక|చౌక|ప్రైజ్|ఎస్టిమేట్|వెల ఎంత"
-    r"|क़ीमत|फीस|फ़ीस|शुल्क|मूल्य|बजट|रेंज|डिस्काउंट|छूट|ऑफर|ऑफ़र|रुपय|रुपए|रुपये|पैसे|पैसा|सस्त|महंग|महँग|प्राइज़|प्राइज|किराया"
-    r"|ಎಷ್ಟಾ|ಎಷ್ಟಕ್ಕ|ಎಷ್ಟಿದ|ಎಷ್ಟಂತ|ಫೀಸ್|ಫೀಸು|ಫೀಜು|ಶುಲ್ಕ|ಚಾರ್ಜ್|ಬಜೆಟ್|ರೇಂಜ್|ಡಿಸ್ಕೌಂಟ್|ರಿಯಾಯಿತಿ|ಆಫರ್|ರೂಪಾಯಿ|ದುಡ್ಡ|ಅಗ್ಗ|ದುಬಾರಿ|ಪ್ರೈಜ್")
+    r"|\bmoney\b|\b(?:have|need) to pay\b|\bto pay for\b|\bhow (?:much|expensive)\b|\by[ae]nth?a\b|\bdhara entha?\b|\bbele\b|\brate\w*|\brent(?:al|als|s)?\b|\bdeposits?\b|\bpackages?\b|\bamounts?\b"
+    r"|యెంత|రేట|హౌ మచ్|అద్దె|డిపాజిట్|ప్యాకేజ|అమౌంట్|ఈఎంఐ|ఫీ(?![\u0c00-\u0c7f])|ఖరీద|ఫీజ|ఫీస|చార్జ|ఛార్జ|బడ్జెట్|రేంజ్|డిస్కౌంట్|తగ్గింపు|తగ్గిస్త|తగ్గించ|ఆఫర్|రూపాయ|డబ్బు|చవక|చౌక|ప్రైజ్|ఎస్టిమేట్|వెల ఎంత"
+    r"|क़ीमत|किमत|हाउ मच|डिपॉज़िट|डिपॉजिट|पैकेज|अमाउंट|ईएमआई|(?<![\u0900-\u097f])फी(?![\u0900-\u097f])|फीस|फ़ीस|शुल्क|मूल्य|बजट|रेंज|डिस्काउंट|छूट|ऑफर|ऑफ़र|रुपय|रुपए|रुपये|पैसे|पैसा|सस्त|महंग|महँग|प्राइज़|प्राइज|किराया"
+    r"|ರೇಟ|ಹೌ ಮಚ್|ಬಾಡಿಗೆ|ಡೆಪಾಸಿಟ್|ಪ್ಯಾಕೇಜ್|ಅಮೌಂಟ್|ಇಎಂಐ|ಫೀ(?![\u0c80-\u0cff])|ಎಷ್ಟಾ|ಎಷ್ಟಕ್ಕ|ಎಷ್ಟಿದ|ಎಷ್ಟಂತ|ಫೀಸ್|ಫೀಸು|ಫೀಜು|ಶುಲ್ಕ|ಚಾರ್ಜ್|ಬಜೆಟ್|ರೇಂಜ್|ಡಿಸ್ಕೌಂಟ್|ರಿಯಾಯಿತಿ|ಆಫರ್|ರೂಪಾಯಿ|ದುಡ್ಡ|ಅಗ್ಗ|ದುಬಾರಿ|ಪ್ರೈಜ್")
 # their own order, parcel or payment: the amount in it is what they ask about ("I want to order a saree" is a wish, not an order)
 _OWN_ORDER = _words(
     r"\b(?:my|our) (?:\w+ ){0,2}(?:orders?|parcel|package|payment|bill|invoice|advance|balance|refund|booking|dues?)\b|\b(?:i|we)(?: have| had|'ve)?(?: already)? (?:ordered|paid|booked|bought|purchased)\b|\borders? (?:number|no|id|status)\b|\brefund|\bbalance\b|\bowe\b"
@@ -45,6 +48,21 @@ def of_money(text: str) -> bool:
     """Did the caller ask for a price, fee, range or discount, name a budget or an amount, or speak of their own order?"""
     text = _HOW_MANY.sub(" ", without_how_late(text))
     return asks_price(text) or _MONEY.search(text) is not None or _OWN_ORDER.search(text) is not None or bool(all_amounts_paise(text))
+
+
+# in OUR lines these are no money: "a wide range", "we offer"
+_NOT_IN_OURS = _words(r"\brange\b|రేంజ్|रेंज|ರೇಂಜ್|\bpackages?\b")
+
+
+def we_spoke_of_money(line: str) -> bool:
+    """Our last line offered the price or asked the budget: "shall I tell you the price?" -> "yes please"."""
+    text = _NOT_IN_OURS.sub(" ", _HOW_MANY.sub(" ", without_how_late(line)))
+    return asks_price(text) or _MONEY.search(text) is not None or told(line)
+
+
+def told(line: str) -> bool:
+    """A price stands in this line of ours."""
+    return bool(all_amounts_paise(line)) or bool(bare_paise(line, price_context=False))
 
 
 # the owner's own words "tell the price first" (notes, answers, training, the employee's instructions): one sentence that names a price, says "first" or "at once", says "tell", and does not say no
@@ -72,8 +90,11 @@ def waits(system: str) -> bool:
 
 
 def wanted(messages: Sequence[dict[str, str]], heard: Sequence[str] = ()) -> bool:
-    """Is the note given in this turn? `heard`: this turn as another recogniser wrote it. Not beside an instruction the owner whispered for this very reply ("tell them it is 9,000")."""
+    """Is the rule given in this turn? Not where a price is surely due: the caller spoke of money in one of their last turns, our last line did, or we told a price a moment ago ("and the Kanchi one?"). `heard`: this turn as another recogniser wrote it. Not beside an instruction the owner whispered for this very reply ("tell them it is 9,000")."""
     turns = [m.get("content", "") for m in messages if m.get("role") == "user"][-1 - TURNS_BACK :]
     if not turns or messages[-1].get("role") != "user" or owner_note.MARK in turns[-1]:
+        return False
+    ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
+    if (len(messages) > 1 and messages[-2].get("role") == "assistant" and we_spoke_of_money(ours[-1])) or any(told(line) for line in ours[-TOLD_BACK:]):
         return False
     return not any(of_money(text) for text in (*(owner_note.caller_text(t) for t in turns), *heard))
