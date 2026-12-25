@@ -262,7 +262,7 @@ describe("refusals of the connect say what helps (first-day walk, 25 Dec 2026)",
     ["whatsapp_number_pin", /Turn off two-step verification for it in WhatsApp Manager, then connect again/],
     ["whatsapp_number_wait", /Wait a while before you connect it again/],
     ["whatsapp_coexistence_off", /Use a number that is not in the app/],
-    ["conflict", /could not be connected to this shop\. If it is already connected to another shop in this app, disconnect it there first/],
+    ["conflict", /could not be connected to this business\. If it is already connected to another business in this app, disconnect it there first/],
   ])("%s", async (code, says) => {
     const box = await refused(code);
     expect(box).toHaveTextContent(says);

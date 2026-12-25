@@ -84,14 +84,15 @@ def keep(raw: object, said: Sequence[str], names: Iterable[str] = ()) -> list[di
 
 
 # ---- the same question
-_SMALL = frozenset("a an the is are do does did you your we i me my our have has there any to of for in on at and or can could will would please available availability details detail about information info sir madam ok hello shop store "
-                   "మీ మీరు మా నా నాకు అండి అండీ సార్ మేడం ఉందా ఉన్నాయా కి లో आप आपके आपकी मुझे है हैं क्या जी में का की के को ನೀವು ನಿಮ್ಮ ನನಗೆ ಇದೆಯಾ ಇದ್ಯಾ ಸರ್ ಮೇಡಂ ಅಲ್ಲಿ".split())
+_SMALL = frozenset("a an the is are do does did you your we i me my our have has there any to of for in on at and or can could will would please available availability details detail about information info ok hello shop store "
+                   "మీ మీరు మా నా నాకు అండి అండీ ఉందా ఉన్నాయా కి లో आप आपके आपकी मुझे है हैं क्या जी में का की के को ನೀವು ನಿಮ್ಮ ನನಗೆ ಇದೆಯಾ ಇದ್ಯಾ ಅಲ್ಲಿ".split())
+_TITLE = re.compile(r"sir|madam|సార్|మేడం|ಸರ್|ಮೇಡಂ")   # in a customer's question; a title does not count either
 
 
 def _words(text: str) -> frozenset[str]:
     every = _tokens(text)
     stems = [w[:-1] if w.isascii() and len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in every]
-    return frozenset(w for w in stems if w not in _SMALL) or frozenset(every)
+    return frozenset(w for w in stems if w not in _SMALL and not _TITLE.fullmatch(w)) or frozenset(every)
 
 
 def _alike(a: str, b: str) -> bool:

@@ -5,10 +5,14 @@
 import { parseBatchAnswer, parseHandoffs as parseOutreachHandoffs, parseItems as parseOutreachItems, parsePolicy as parseOutreachPolicy, parseReport as parseOutreachReport, parseRule as parseOutreachRule } from "@/lib/api/outreach";
 import type { ReactElement } from "react";
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { PreviewChoice } from "@/lib/screens/preview";
 
 import { ApiRequestError, parseMe } from "@/lib/api/client";
 import { parseHelpList, parseHelpTicket } from "@/lib/api/help-tickets";
+import { parseNewJobSheet } from "@/lib/api/job-templates";
 import { parseItemTypes } from "@/lib/api/item-types";
 import { parseQuotePolicyVersions } from "@/lib/api/quote-policies";
 import { parseRequest } from "@/lib/api/erasure";
@@ -40,7 +44,7 @@ import { DETAIL_JSON, MEMBERS_JSON, ORDER_JSON } from "@/lib/api/orders-fixtures
 import { parsePage } from "@/lib/api/crm";
 import { CLAIM, CLAIM_ACCEPTED, COMPANY, COMPANY2_JSON, COMPANY_JSON, CONTACT, CONTACT_JSON, ENQ, ENQUIRY, EVIDENCE_PAGE, LEAD, LEAD_JSON, OPPORTUNITY_JSON, PRODUCT_JSON, REQUIREMENT, REQUIREMENT_CONFIRMED, REQUIREMENT_DRAFT, TENANT, requirementJson } from "./fixtures";
 import { parsePolicyStatus } from "@/lib/api/policy";
-import { defaultPackId, otherPackIds, packFields, selectableIds, workspacePack } from "@/lib/packs/pack-test-kit";
+import { PACKS_DIR, defaultPackId, otherPackIds, packFields, selectableIds, workspacePack } from "@/lib/packs/pack-test-kit";
 import { parseMyProfile } from "@/lib/api/me";
 import { parsePackSummary } from "@/lib/api/pack";
 import { parseProfile } from "@/lib/api/profile";
@@ -1318,9 +1322,11 @@ add({
   render: async () => (await import("@/app/app/tenants/[tenantId]/jobs/loading")).default(),
   handlers: (role) => ({ ...cons(role) }),
 });
-add({ id: "jobs-new-mock", roles: ["owner", "admin", "sales"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy") }) });
-add({ id: "jobs-new-mock-construction", roles: ["owner"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(CONSTRUCTION) }) });
-add({ id: "jobs-new-mock-look-first", roles: ["owner"], render: jobsNew({ look: "followups" }), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy") }) });
+/** What `GET /jobs/templates` answers for a workspace of this business type: the templates of its OWN pack file, never another type's. */
+const sheetOf = (id: string) => () => parseNewJobSheet({ business_type: { pack: id, name: { en: id } }, own: JSON.parse(readFileSync(join(PACKS_DIR, id, "jobs.json"), "utf8")), others: [] });
+add({ id: "jobs-new-mock", roles: ["owner", "admin", "sales"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy"), readNewJobSheet: sheetOf(defaultPackId()) }) });
+add({ id: "jobs-new-mock-construction", roles: ["owner"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(CONSTRUCTION), readNewJobSheet: sheetOf(CONSTRUCTION) }) });
+add({ id: "jobs-new-mock-look-first", roles: ["owner"], render: jobsNew({ look: "followups" }), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy"), readNewJobSheet: sheetOf(defaultPackId()) }) });
 // JOBS (mock 08 part 2): the Do-Not-Call list in test mode; the Owner and an Admin add a number, only the Owner removes one, the others read
 add({
   id: "do-not-call-mock",
