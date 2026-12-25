@@ -745,57 +745,15 @@ async def test_the_same_for_two_hindi_words(own: str, said: str, want: str) -> N
     assert await Phone().turn(own, heard("hi", said, 0.9)) == want
 
 
-# ---- a turn in another language before any switch (final5, jhi-10) ---------------------------------------------------------------------------------
+# ---- a turn in another language before any switch ---------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("said", ["मैडम, छह बजे आ सकती हूँ", "ಮೇಡಂ, ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ"])
-def test_a_turn_in_another_language_before_a_switch_is_answered_not_talked_about(said: str) -> None:
-    """The call still stood on Telugu, the model wrote "I have understood your message. I am answering in Hindi." No switch, so it had no note at all."""
-    talk = _Asked("te")
-    talk.llm.starts_in("te")
-    talk.says(said, NEWS)
-    system, content = talk.shown[-1]
-    assert system == "S" and content == owner_note.answer_only(said) and owner_note.caller_text(content) == said
-    assert not any(name in content for name in persona.LANGUAGE_NAMES.values()), "the note names no language: it moves no call"
-    assert talk.llm.language_notes == 0 and owner_note.LANGUAGE_MARK not in str(talk.history)
-    assert talk.says(said, owner_note.answer_only("").strip() + " " + NEWS) == NEWS, "repeated by the model, it is not spoken"
-
-
-@pytest.mark.parametrize("said", ["आपको हिंदी आती है क्या", "क्या आप हिंदी समझती हैं", "आप कौन सी भाषा बोलती हैं", "ನಿಮಗೆ ಕನ್ನಡ ಬರುತ್ತಾ", "உங்களுக்கு தமிழ் தெரியுமா", "आपको समझ में आया क्या", "ನಾನು ಹೇಳಿದ್ದು ಅರ್ಥ ಆಯ್ತಾ",
-                                  "ನೀವು ಯಾವ ಭಾಷೆ ಮಾತಾಡ್ತೀರಾ", "நீங்க என்ன மொழி பேசுவீங்க", "நான் சொன்னது புரியுதா", "ഞാൻ പറഞ്ഞത് മനസ്സിലായോ", "तुम्हाला माझं बोलणं समजलं का", "kya aap meri baat samajh rahe ho"])
-def test_who_asks_about_the_language_or_being_understood_gets_no_such_note(said: str) -> None:
-    """(review) The note would forbid the very answer they asked for."""
+@pytest.mark.parametrize("said", ["मेडम 6 बजे आ सकती हूँ.", "नमस्ते जी, क्या मैं कल सुबह दुकान आ सकती हूँ?", "ಮೇಡಂ, ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ", "Can I come to the shop tomorrow evening?", "రేపు రావచ్చా అండీ?"])
+def test_the_model_is_shown_only_the_callers_words_before_a_switch(said: str) -> None:
+    """(final6, 25 Dec 2026) A note here ("begin with the answer, never say which language ...") made the model write its plans down, and four callers heard them. None goes with such a turn."""
     talk = _Asked("te")
     talk.llm.starts_in("te")
     talk.says(said, NEWS)
     assert talk.shown == [("S", said)]
-
-
-def test_the_other_recogniser_heard_them_ask_about_the_language() -> None:
-    talk = _Asked("te")
-    talk.llm.starts_in("te")
-    talk.llm.also_heard = lambda: ("Do you speak Hindi",)
-    talk.says("आपको ये आती है क्या", NEWS)
-    assert talk.shown == [("S", "आपको ये आती है क्या")]
-
-
-@pytest.mark.parametrize("said", ["मेरी माँ बेहोश हो गई है", "ठीक है फिर मिलते हैं"])
-def test_the_note_asks_for_an_answer_only_when_something_was_asked(said: str) -> None:
-    talk = _Asked("te")
-    talk.llm.starts_in("te")
-    talk.says(said, NEWS)
-    assert "If they asked something, begin with the answer." in talk.shown[-1][1]
-
-
-def test_a_telugu_caller_and_a_short_or_english_turn_get_no_such_note() -> None:
-    from tests.test_call_language_signs import _telugu_calls
-
-    lines = [line for call in _telugu_calls() for line in call] + ["ओके", "ಸರಿ ರೀ", "What is the price of this saree", "price enta andi"]
-    assert len(lines) > 100
-    for line in lines:
-        talk = _Asked("te")
-        talk.llm.starts_in("te")
-        talk.says(line, NEWS)
-        assert all(content == line for _, content in talk.shown), line
 
 
 def test_the_other_spelling_of_madam_in_hindi_is_a_word_of_address_too() -> None:
