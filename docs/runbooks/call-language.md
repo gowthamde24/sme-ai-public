@@ -29,6 +29,11 @@ Review of 25 Dec 2026, what changed:
 - Connections: Sarvam limits new connections per account (smallest plan 150 a minute, bursts less; how many are open at once is not limited in the docs). The ear opens only when this process opened no other recogniser connection in the last 0.3 s and fewer than 90 in the last minute; it waits up to 1 s for such a moment, then leaves the turn out (`gave_way`). Staging or another process on the same account is not seen.
 - `phone_language_ear` also has `no_answer=` (the service ended without a final) and `closed=` (its close codes, "1003:2" is a refused connection; numbers only).
 
+The call's own recogniser is refused or breaks (phone and practice calls):
+- It is tried again after 0.3 s and 0.6 s, each with up to 0.2 s more by chance; the caller's last 8 s of sound go to the next connection. Three failures in a row end the call. Log: `conversation_stt_retry`.
+- When only the rest of a sentence could not be heard, the words already understood are answered (`conversation_stt_rest_not_heard`).
+- Known, not solved: the kept sound goes out in one burst, so after TWO refusals the start of a quick second sentence can be cut. (Before, all of it was lost.)
+
 ## Until 25 Dec 2026
 
 `app/telephony/language_ear.py`, `TELEPHONY_LANGUAGE_LISTEN_TURNS` (off by default). Measured on 23 Dec 2026 against Sarvam's realtime speech to text with the scripted October comparison clips (six per language, 1.9 to 3.5 s, typed references; no caller's audio). "Telephone sound" is 300 to 3400 Hz, 8 kHz A-law, through the call's own decoder.

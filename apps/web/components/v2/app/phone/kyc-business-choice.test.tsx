@@ -126,11 +126,38 @@ describe("the account type chosen in step 2 is the one saved (owner's real shop,
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
     fillDetails(true);
-    expect(await screen.findByRole("alert")).toHaveTextContent("That could not be saved.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The phone service did not accept the new details. Your account stays as it was");
     expect(screen.getByLabelText("Business name")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keep it as it was" }));
     expect(docs()).toEqual(["pan", "aadhaar"]);
     expect(document.querySelector('[data-part="type-saved"]')).toHaveTextContent("Account type: Individual");
+  });
+
+  it("a 422 on the details sent again (step_order) says the details were not accepted, not 'finish the earlier step'", async () => {
+    const a = actionsFor({ details: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "step_order" as const })) });
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
+    fillDetails(true);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The phone service did not accept the new details.");
+    expect(alert).not.toHaveTextContent("earlier step");
+  });
+
+  it("switching the type inside Change keeps what was typed", () => {
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }));
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Ananthapuramu" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rao");
+    expect(screen.getByLabelText("City")).toHaveValue("Ananthapuramu");
+  });
+
+  it("no Change while the phone service's status could not be read (no steps, no step)", () => {
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: null, steps: {} }));
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
   });
 
   it("once a document is in (or Aadhaar is checked) the type can no longer be changed here", () => {
@@ -193,5 +220,52 @@ describe("a business PAN refused on a person's account says so", () => {
     await waitFor(() => expect(c.pan).toHaveBeenCalled());
     expect(document.querySelector('[data-part="pan-business"]')).toBeNull();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("the kept choice is drawn only in the browser (the server and the browser draw the same first page)", () => {
+  it("a server render ignores the tab's storage; the browser then uses it", async () => {
+    const { renderToString } = await import("react-dom/server");
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "business" }));
+    const html = renderToString(<VerifyBusiness words={WORDS} status={STATUS()} own={OWN} canEdit actions={actionsFor()} buyHref="/b?buy=1" />);
+    expect(html).toContain('data-part="ask-type"');
+    expect(html).not.toContain("Business name");
+    draw(STATUS());
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+  });
+});
+
+describe("the API's new refusals (#1780) have their own sentences", () => {
+  it("pan_is_business points to Change; account_type_fixed asks to contact us", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const file = () => new File([new Uint8Array([1, 2, 3])], "pan.png", { type: "image/png" });
+    for (const [reason, words] of [
+      ["pan_is_business", "This PAN belongs to a business, not a person. Tap “Change”"],
+      ["account_type_fixed", "The PAN is already verified for the account type you chose first."],
+    ] as const) {
+      const a = actionsFor({ pan: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason })) });
+      draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }), a);
+      fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "AAFCR1234K" } });
+      fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+      fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+      fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+      fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
+      fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(words);
+      cleanup();
+    }
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("English letters in the details and the PAN name (owner, 25 Dec 2026)", () => {
+  it("the hints say it; Telugu in a field is said at once, before anything is sent", () => {
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "business" }));
+    draw(STATUS());
+    expect(document.querySelector('[data-field="kyc-biz"]')).toHaveTextContent("Type in English letters, as on the card.");
+    expect(document.querySelector('[data-field="kyc-addr"]')).toHaveTextContent("Type in English letters, as on the certificate.");
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "ధర్మవరం" } });
+    expect(document.querySelector('[data-field="kyc-city"]') ?? document.body).toHaveTextContent("Please use English letters here.");
   });
 });

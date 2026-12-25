@@ -50,6 +50,12 @@ def test_the_forbidden_list_is_screen_only() -> None:
             assert not d.tool, t
 
 
+def test_the_files_of_the_verification_are_screen_only() -> None:
+    by = {catalog.tail(d.op.path): d for d in decisions() if d.op.method == "POST"}
+    for path in ("/phone-kyc/business/documents", "/phone-kyc/business/live-photo"):
+        assert not by[path].tool and by[path].screen_only == "binary_upload", path
+
+
 def test_every_spend_of_the_billing_gate_is_a_sensitive_tool() -> None:
     for d in decisions():
         concrete = re.sub(r"\{[^}]+\}", "x", catalog.tail(d.op.path))

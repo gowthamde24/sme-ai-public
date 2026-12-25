@@ -117,3 +117,54 @@ def test_other_missing_documents_come_first_and_only_known_labels_are_logged(cap
     r = client.post(f"{T}/submit", headers=OWNER)
     assert r.json()["error"]["reason"] == "missing_documents" and r.json()["error"]["missing"] == ["PAN Card", "Live Photo", "SECRET"]
     assert "submit_missing=other,pan,photo" in caplog.text and "SECRET" not in caplog.text
+
+
+@pytest.mark.parametrize("live", [{"pan_match_status": 3}, {"pan_verification_in_progress": True, "pan_match_status": 0}])
+def test_a_submit_while_the_pan_is_being_checked_is_never_stuck(live: dict[str, Any]) -> None:
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": "x", "data": {}})
+    client.post(f"{T}/pan", json=GOOD, headers=OWNER)
+    vl.status_doc = {"documents": {}, "kyc_status": 0, **live}
+    r = client.post(f"{T}/submit", headers=OWNER)
+    assert r.status_code == 422 and r.json()["error"]["reason"] == "pan_still_checking" and "try again later" in r.json()["error"]["message"]
+    assert repo.row is not None and repo.row["state"] == "in_progress" and client.get(T, headers=OWNER).json()["pan_check"] == "checking"
+
+
+def test_a_submit_refused_while_the_status_does_not_answer_is_a_503_and_not_stuck() -> None:
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": "x", "data": {}})
+    vl.fail["/reseller/kyc/status"] = (500, {})
+    assert client.post(f"{T}/submit", headers=OWNER).status_code == 503 and repo.row is not None and repo.row["state"] != "stuck"
+
+
+@pytest.mark.parametrize(("match", "check", "word"), [(2, "name_mismatch", "pan_mismatch"), (4, "date_mismatch", "pan_dob_mismatch")])
+@pytest.mark.parametrize("submitted", [False, True])
+def test_a_check_that_ends_badly_opens_the_pan_step_again(match: int, check: str, word: str, submitted: bool) -> None:
+    client, repo, vl, _ = world()
+    client.post(f"{T}/start", headers=OWNER)
+    vl.status_doc = {"documents": {}, "kyc_status": 0, "pan_match_status": 3}
+    first = client.post(f"{T}/pan", json=GOOD, headers=OWNER).json()
+    assert (first["state"], first["pan_check"], first["reason"]) == ("in_progress", "checking", None)
+    if submitted:
+        assert client.post(f"{T}/submit", headers=OWNER).json()["state"] == "submitted"
+    vl.status_doc = {"documents": {}, "kyc_status": 0, "pan_match_status": match}
+    got = client.get(T, headers=OWNER).json()
+    assert (got["state"], got["pan_check"], got["reason"]) == ("in_progress", check, word) and "exactly as on the card" in got["words"]
+    assert repo.row is not None and repo.row["state"] == "in_progress"
+    vl.status_doc = {"documents": {}, "kyc_status": 0, "pan_match_status": 1}
+    again = client.post(f"{T}/pan", json=GOOD, headers=OWNER).json()
+    assert (again["state"], again["pan_check"], again["reason"]) == ("in_progress", "matched", None)
+
+
+@pytest.mark.parametrize("live", [{"pan_verified": True}, {"pan_match_status": 3}])
+@pytest.mark.parametrize("message", ["PAN is already verified.", "PAN verification is already in progress.", "This PAN is already registered."])
+def test_a_pan_that_was_taken_before_is_done_and_never_stuck(message: str, live: dict[str, Any]) -> None:
+    client, repo, vl = answering(STEP, 422, {"status": False, "message": message, "data": {}})
+    vl.status_doc = {"documents": {}, "kyc_status": 0, **live}
+    assert client.post(f"{T}/pan", json=GOOD, headers=OWNER).status_code == 200
+    assert repo.row is not None and repo.row["state"] == "in_progress"
+
+
+@pytest.mark.parametrize("message", ["PAN is already verified.", "PAN verification is already in progress.", "The date of birth is already registered."])
+def test_these_words_never_make_a_shop_stuck(message: str) -> None:
+    client, repo, _ = answering(STEP, 422, {"status": False, "message": message, "data": {}})
+    r = client.post(f"{T}/pan", json=GOOD, headers=OWNER)
+    assert r.json()["error"]["reason"] == "pan_not_accepted" and repo.row is not None and repo.row["state"] != "stuck"

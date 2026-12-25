@@ -17,6 +17,7 @@ select app.operator_set_number_picker(true, 50);
 update pricing.settings set extra_number_paise = 49900;
 
 -- the first number: no charge (its first month is held at the calling-account step)
+insert into telephony.line_reserves (tenant_id, amount_paise, state, ref) values (tests.tid('a'), 49900, 'held', gen_random_uuid());   -- held at the calling-account step (since 998817 a first number without it is charged)
 create temp table t_bal0 as select pricing.balance_of(tests.tid('a')) as b;
 create temp table t_c1 as select pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '+919000000061', 'mobile')::text$q$, tests.tid('a'))) as id;
 select is((select charged_paise from ops.number_purchases where id = (select id::uuid from t_c1)), 0::bigint, 'A1 the first number is not charged here');

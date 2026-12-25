@@ -5,12 +5,14 @@
   POST .../business/details | pan | gst                  Owner          the steps (identity numbers go to VoiceLink and are dropped)
   POST .../business/aadhaar                              Owner          the DigiLocker address to open on the person's own phone
   POST .../business/documents                            Owner          a document (JSON with base64, up to 10 MB)
+  POST .../business/live-photo                           Owner          a photo of the person, taken now (JSON with base64, up to 5 MB)
   POST .../business/submit                               Owner          final submit
 
 NOTE: no `from __future__ import annotations` here (request models are attached at registration time)."""
 
 # ruff: noqa: E501
 
+import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
@@ -21,14 +23,17 @@ from app.business_kyc.models import (
     AadhaarOut,
     DetailsIn,
     GstIn,
+    LivePhotoIn,
     PanIn,
+    StartIn,
     StatusOut,
     UploadIn,
 )
 from app.business_kyc.service import BusinessKycService
-from app.errors import not_found
+from app.errors import ApiError, not_found
 from app.tenancy.models import Role
 
+log = logging.getLogger("app.business_kyc")
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/phone-kyc/business", tags=["business-kyc"])
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Reader = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
@@ -46,9 +51,23 @@ def status(ctx: Reader, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
     out = service.status(ctx.principal.token, ctx.tenant.id)
     if out["state"] == "waiting_for_line" and ctx.role == Role.OWNER:   # a channel may be free by now: the Owner's own screen retries (no worker needed)
-        out = service.retry_waiting(ctx.principal.token, ctx.tenant.id, ctx.principal.email or "", getattr(ctx.tenant, "name", "") or "")
+        out = _retry(service, ctx, out)
     reserve = service.reserve_info(ctx.principal.token, ctx.tenant.id)
-    return {**out, "reserve": reserve, **_hold(runtime, ctx, reserve)}
+    short = {"can_afford": False} if out.get("can_afford") is False else {}   # the hold itself was refused a moment ago: known, whatever the balance read says
+    return {**out, "reserve": reserve, **_hold(runtime, ctx, reserve), **short}
+
+
+def _retry(service: BusinessKycService, ctx: TenantContext, waiting: dict[str, Any]) -> dict[str, Any]:
+    """The retry is extra: whatever it answers, the read answers. Too little credit, or an e-mail VoiceLink refuses, is not "a short while": the page shows Start again (with `can_afford`), and Start says why."""
+    try:
+        return service.retry_waiting(ctx.principal.token, ctx.tenant.id, ctx.principal.email or "", getattr(ctx.tenant, "name", "") or "")
+    except ApiError as exc:
+        if exc.status_code in (402, 422):
+            return {**waiting, "state": "not_started", "reason": None, "words": None, "can_afford": exc.status_code != 402}
+        return waiting
+    except Exception as exc:  # noqa: BLE001 - only the class is logged; the next read tries again
+        log.warning("business_kyc retry_failed %s", exc.__class__.__name__)
+        return waiting
 
 
 def _hold(runtime: Runtime, ctx: TenantContext, reserve: dict[str, Any] | None) -> dict[str, Any]:
@@ -72,17 +91,21 @@ def _hold(runtime: Runtime, ctx: TenantContext, reserve: dict[str, Any] | None) 
 
 
 @router.post("/start", response_model=StatusOut, status_code=201)
-def start(ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
+def start(ctx: Owner, runtime: RuntimeDep, body: StartIn | None = None) -> dict[str, Any]:
+    account_type = body.account_type if body is not None else None
+    bad = rules.check_account_type(account_type)
+    if bad:
+        raise rules.refuse(bad)
     p = ctx.principal
     service = _service(runtime)
-    out = service.start(p.token, ctx.tenant.id, p.email or "", getattr(ctx.tenant, "name", "") or "", None)
+    out = service.start(p.token, ctx.tenant.id, p.email or "", getattr(ctx.tenant, "name", "") or "", None, account_type=account_type)
     reserve = service.reserve_info(p.token, ctx.tenant.id)
     return {**out, "reserve": reserve, **_hold(runtime, ctx, reserve)}
 
 
 @router.post("/cancel", response_model=StatusOut)
 def cancel(ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
-    """Stop before the number is bought: the first month is refunded, the unverified client is deleted (its channel returns) and the business can start again. Not for a verified business."""
+    """Stop before the number is bought: the first month is refunded and the business can start again (with the same VoiceLink client: see service.cancel). Not for a verified business."""
     service = _service(runtime)
     out = service.cancel(ctx.principal.token, ctx.tenant.id)
     return {**out, "reserve": service.reserve_info(ctx.principal.token, ctx.tenant.id)}
@@ -124,6 +147,14 @@ def documents(body: UploadIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]
     if bad:
         raise rules.refuse(bad)
     return _service(runtime).upload(ctx.principal.token, ctx.tenant.id, str(body.document_type), str(body.content_type), body.content_base64)
+
+
+@router.post("/live-photo", response_model=StatusOut)
+def live_photo(body: LivePhotoIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
+    bad = rules.check_photo(body.content_type)
+    if bad:
+        raise rules.refuse(bad)
+    return _service(runtime).upload(ctx.principal.token, ctx.tenant.id, rules.LIVE_PHOTO, str(body.content_type), body.content_base64)
 
 
 @router.post("/submit", response_model=StatusOut)

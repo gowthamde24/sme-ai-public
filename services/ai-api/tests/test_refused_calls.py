@@ -406,6 +406,33 @@ async def test_with_a_limit_of_two_there_is_no_nearly_full_warning() -> None:
 
 
 @arun
+async def test_the_warning_starts_at_the_number_that_is_set() -> None:
+    mail = FakeEmailSender()
+    a = alarm(mail, limit=10, warn_at=7)
+    a.started(6)
+    await asyncio.sleep(0.05)
+    assert mail.sent == []
+    a.started(7)
+    await until(lambda: len(mail.sent) == 1, 2)
+    assert mail.sent[0].subject == "[Stack19] Phone lines nearly full: 7 of 10"
+
+
+def test_the_warning_number_is_unset_by_default() -> None:
+    from app.config import Settings
+
+    assert Settings().capacity_warn_at is None and Settings(capacity_warn_at=7).capacity_warn_at == 7
+    assert alarm(None, limit=10)._warn_at == 8 and alarm(None, limit=2)._warn_at is None
+
+
+@arun
+async def test_a_notice_about_room_goes_to_the_same_people() -> None:
+    mail = FakeEmailSender()
+    alarm(mail).notice("4 extra lines are sold", "counts only")
+    await until(lambda: len(mail.sent) == 1, 2)
+    assert mail.sent[0].to == "owner@stack19.test" and mail.sent[0].subject == "[Stack19] 4 extra lines are sold" and mail.sent[0].body == "counts only"
+
+
+@arun
 async def test_the_first_refused_call_is_told_at_once_and_the_next_ones_together_and_none_is_lost() -> None:
     mail = FakeEmailSender()
     a = alarm(mail, limit=2, refused_every_s=0.4)

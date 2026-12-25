@@ -16,3 +16,10 @@ export function refusalSentence(t: Say, error: string, reason?: string): string 
   const known: Record<string, string> = { invalid: "pick.err.prefix", forbidden: "pick.err.forbidden", step_up: "pick.err.stepup", taken: "pick.err.taken", unavailable: "pick.err.now", down: "pick.err.down", refused: "pick.kyc.err.refused" };
   return t(known[error] ?? "pick.err.down");
 }
+
+/** The sentence of a refusal inside the verification steps: a lost connection and a bare "invalid" have words of their own (the number picker's "look up numbers" and "digits only" do not fit here; review, 25 Dec 2026). */
+export function kycSentence(t: Say, error: string, reason?: string): string {
+  if (!reason && error === "down") return t("pick.kyc.err.down");
+  if (!reason && error === "invalid") return t("pick.kyc.err.invalid");
+  return refusalSentence(t, error, reason);
+}

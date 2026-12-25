@@ -96,3 +96,101 @@ describe("the PAN step asks the date on the card", () => {
     }
   });
 });
+
+describe("the phone service's answer on the PAN (pan_check)", () => {
+  const withCheck = (panCheck: KycStatus["panCheck"], steps: KycStatus["steps"] = { pan: true, aadhaar: false }): KycStatus => ({ ...STATUS("individual"), step: "aadhaar", steps, panCheck });
+  it("a date or name mismatch opens the PAN step again even with its paper in, with the sentence", () => {
+    render(<VerifyBusiness words={WORDS} status={withCheck("date_mismatch")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    expect(document.querySelector('[data-part="pan-check"]')).toHaveTextContent("The date does not match the PAN records. Type it exactly as on the card.");
+    expect(document.querySelector('[data-doc="pan"] [data-part="doc-pan"]')).not.toBeNull();
+    cleanup();
+    render(<VerifyBusiness words={WORDS} status={withCheck("name_mismatch", { pan: true, aadhaar: true })} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    expect(document.querySelector('[data-part="pan-check"]')).toHaveTextContent("The name does not match the PAN card.");
+    expect(document.querySelector('[data-doc="pan"] [data-part="doc-pan"]')).not.toBeNull();
+  });
+  it("checking: said as being checked, and the next step stays open", () => {
+    render(<VerifyBusiness words={WORDS} status={withCheck("checking")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    expect(document.querySelector('[data-part="pan-check"]')).toHaveTextContent("Your PAN is being checked. You can go on with the next steps.");
+    expect(document.querySelector('[data-doc="aadhaar"] [data-part="doc-aadhaar"]')).not.toBeNull();
+  });
+  it("submit while the PAN is still checked: pan_still_checking has its sentence", async () => {
+    const a = actionsFor({ submit: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "pan_still_checking" as const })) });
+    render(<VerifyBusiness words={WORDS} status={withCheck("checking", { pan: true, aadhaar: true })} own={OWN} canEdit actions={a} buyHref="/b" />);
+    fireEvent.click(document.querySelector('[data-part="submit"]') as HTMLElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your PAN is still being checked. Please try again later.");
+  });
+});
+
+describe("pan_not_accepted on a person's account with a business PAN also gets the business hint", () => {
+  it("the hint points to Change", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const a = actionsFor({ pan: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "pan_not_accepted" as const })) });
+    render(<VerifyBusiness words={WORDS} status={STATUS("individual")} own={OWN} canEdit actions={a} buyHref="/b" />);
+    fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "AAFCR1234K" } });
+    fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
+    fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(document.querySelector('[data-part="pan-business"]')).not.toBeNull());
+    expect(document.querySelector('[data-part="pan-business"]')).toHaveTextContent("Change");
+  });
+});
+
+describe("review of a2846a45: an answer that opens another step first loses nothing", () => {
+  it("A4: the GST number typed is kept when a PAN mismatch opens the PAN step and then the GST step comes back", () => {
+    const biz = (panCheck: KycStatus["panCheck"]): KycStatus => ({ ...STATUS("business"), step: "gst", steps: { pan: true, aadhaar: true, gst: false }, panCheck });
+    const { rerender } = render(<VerifyBusiness words={WORDS} status={biz("matched")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    fireEvent.change(screen.getByLabelText("GST number"), { target: { value: "37ABCDE1234F1Z5" } });
+    rerender(<VerifyBusiness words={WORDS} status={biz("name_mismatch")} own={OWN} canEdit actions={actionsFor({ status: vi.fn(async () => biz("name_mismatch")) })} buyHref="/b" />);
+    window.dispatchEvent(new Event("focus"));
+    return waitFor(() => expect(document.querySelector('[data-doc="pan"] [data-part="doc-pan"]')).not.toBeNull()).then(async () => {
+      rerender(<VerifyBusiness words={WORDS} status={biz("matched")} own={OWN} canEdit actions={actionsFor({ status: vi.fn(async () => biz("matched")) })} buyHref="/b" />);
+      window.dispatchEvent(new Event("focus"));
+      await waitFor(() => expect(screen.getByLabelText("GST number")).toHaveValue("37ABCDE1234F1Z5"));
+    });
+  });
+});
+
+describe("review of 5d422330: a kept file is never sent unseen, and an old status answer never wins", () => {
+  const biz = (panCheck: KycStatus["panCheck"], gstDone = false): KycStatus => ({ ...STATUS("business"), step: "gst", steps: { pan: true, aadhaar: true, gst: gstDone }, panCheck });
+  it("A5 (GST): after a redone PAN the GST step shows the kept file by name with 'choose another'", async () => {
+    const { rerender } = render(<VerifyBusiness words={WORDS} status={biz("matched")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    fireEvent.change(screen.getByLabelText("GST number"), { target: { value: "37ABCDE1234F1Z5" } });
+    fireEvent.change(screen.getByLabelText("GST certificate (photo or PDF)"), { target: { files: [new File([new Uint8Array([1])], "gst-old.pdf", { type: "application/pdf" })] } });
+    expect(document.querySelector('[data-part="kept-file"]')).toBeNull();
+    rerender(<VerifyBusiness words={WORDS} status={biz("name_mismatch")} own={OWN} canEdit actions={actionsFor({ status: vi.fn(async () => biz("name_mismatch")) })} buyHref="/b" />);
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(document.querySelector('[data-doc="pan"] [data-part="doc-pan"]')).not.toBeNull());
+    rerender(<VerifyBusiness words={WORDS} status={biz("matched")} own={OWN} canEdit actions={actionsFor({ status: vi.fn(async () => biz("matched")) })} buyHref="/b" />);
+    window.dispatchEvent(new Event("focus"));
+    expect(await screen.findByText("Kept from before: gst-old.pdf. Choose another file to replace it.")).toBeInTheDocument();
+  });
+  it("A5 (PAN): a PAN step that went through and is opened again by a mismatch starts empty (no old picture can go out)", async () => {
+    const after = { ...STATUS("individual"), step: "aadhaar", steps: { pan: true, aadhaar: false }, panCheck: "name_mismatch" as const };
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, data: after }) })));
+    render(<VerifyBusiness words={WORDS} status={STATUS("individual")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    fill("15", "08", "1975");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(document.querySelector('[data-part="pan-check"]')).not.toBeNull());
+    expect(document.querySelector('[data-part="kept-file"]')).toBeNull();
+    expect(screen.getByLabelText("PAN number")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+  it("A6 (PAN): a status read asked before the PAN was saved, arriving after it, does not bring the PAN step back", async () => {
+    let answer: (s: KycStatus) => void = () => undefined;
+    const late = vi.fn(() => new Promise<KycStatus>((r) => (answer = r)));
+    const saved = { ...STATUS("individual"), step: "aadhaar", steps: { pan: true, aadhaar: false } };
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, data: saved }) })));
+    render(<VerifyBusiness words={WORDS} status={STATUS("individual")} own={OWN} canEdit actions={actionsFor({ status: late, pan: vi.fn(async () => ({ ok: true as const, data: STATUS("individual") })) })} buyHref="/b" />);
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(late).toHaveBeenCalled());
+    fill("15", "08", "1975");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(document.querySelector('[data-doc="pan"]')).toHaveAttribute("data-done"));
+    answer(STATUS("individual"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.querySelector('[data-doc="pan"]')).toHaveAttribute("data-done");
+  });
+});
