@@ -6461,6 +6461,28 @@
    "kn": "reviewed"
   }
  },
+ "visits.closed.pending": {
+  "en": "Press Add to close the shop on {date}, or clear it.",
+  "te": "{date} న షాప్ మూసి ఉంటే “యాడ్ చేయండి” నొక్కండి, లేదంటే ఆ తేదీ తీసేయండి.",
+  "hi": "{date} को दुकान बंद रखनी है तो “जोड़ें” दबाएँ, नहीं तो तारीख़ हटा दें।",
+  "kn": "{date} ರಂದು ಅಂಗಡಿ ಮುಚ್ಚಿದ್ದರೆ “ಸೇರಿಸಿ” ಒತ್ತಿ, ಇಲ್ಲದಿದ್ದರೆ ಆ ದಿನಾಂಕ ತೆಗೆದುಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "visits.closed.clear": {
+  "en": "Clear the date",
+  "te": "తేదీ తీసేయండి",
+  "hi": "तारीख़ हटाएँ",
+  "kn": "ದಿನಾಂಕ ತೆಗೆದುಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "visits.closed.remove": {
   "en": "Remove {date}",
   "te": "{date} తొలగించండి",
@@ -10606,6 +10628,17 @@
    "kn": "draft"
   }
  },
+ "catalogue.err.zari": {
+  "en": "Choose the zari",
+  "te": "జరీ ఎంచుకోండి",
+  "hi": "ज़री चुनें",
+  "kn": "ಜರಿ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.err.band": {
   "en": "Choose the price range",
   "te": "ధర రేంజ్ ఎంచుకోండి",
@@ -12813,6 +12846,28 @@
   "te": "ఇక్కడ 20 వరకు. ఇంకా కావాలంటే తర్వాత 'మీరు ఏమి అమ్ముతారు' పేజీలో వేయవచ్చు.",
   "hi": "यहाँ 20 तक। और चाहिए तो बाद में 'आप क्या बेचते हैं' पेज पर डाल सकते हैं।",
   "kn": "ಇಲ್ಲಿ 20 ರವರೆಗೆ. ಇನ್ನೂ ಬೇಕಾದರೆ ಆಮೇಲೆ 'ನೀವು ಏನು ಮಾರುತ್ತೀರಿ' ಪೇಜ್‌ನಲ್ಲಿ ಹಾಕಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.go": {
+  "en": "Go on to the prices",
+  "te": "ధరలకు వెళ్ళండి",
+  "hi": "दाम डालने के लिए आगे बढ़ें",
+  "kn": "ಬೆಲೆ ಹಾಕಲು ಮುಂದೆ ಹೋಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.kept": {
+  "en": "A name is saved only when it has a price. Add the prices on the next screen.",
+  "te": "ధర వేస్తేనే పేరు సేవ్ అవుతుంది. ధరలు తర్వాతి స్క్రీన్‌లో వేయండి.",
+  "hi": "दाम डालने पर ही नाम सेव होता है। दाम अगली स्क्रीन पर डालें।",
+  "kn": "ಬೆಲೆ ಹಾಕಿದ ಮೇಲೆಯೇ ಹೆಸರು ಸೇವ್ ಆಗುತ್ತದೆ. ಬೆಲೆಗಳನ್ನು ಮುಂದಿನ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಹಾಕಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -25166,14 +25221,14 @@
   }
  },
  "cust.this_workspace_does_not_accept_real": {
-  "en": "This workspace does not accept real phone numbers or e-mail addresses yet. Use a number that starts with +00 and an e-mail that ends in .test.",
-  "te": "ఈ వర్క్‌స్పేస్ ఇంకా నిజమైన ఫోన్ నంబర్లు, ఈమెయిల్ అడ్రస్‌లు తీసుకోదు. +00తో మొదలయ్యే నంబర్, .testతో ముగిసే ఈమెయిల్ వాడండి.",
-  "hi": "यह वर्कस्पेस अभी असली फ़ोन नंबर या ईमेल पते नहीं लेता। +00 से शुरू होने वाला नंबर और .test पर खत्म होने वाला ईमेल इस्तेमाल करें।",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಇನ್ನೂ ನಿಜವಾದ ಫೋನ್ ನಂಬರ್, ಇಮೇಲ್ ವಿಳಾಸ ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ. +00ಯಿಂದ ಶುರುವಾಗುವ ನಂಬರ್, .testನಲ್ಲಿ ಮುಗಿಯುವ ಇಮೇಲ್ ಬಳಸಿ.",
+  "en": "This shop is not open for real customers yet, so real phone numbers and e-mails cannot be saved. The Owner opens it with four ticks.",
+  "te": "ఈ షాప్ ఇంకా నిజమైన కస్టమర్ల కోసం ఓపెన్ కాలేదు, అందుకే నిజమైన ఫోన్ నంబర్లు, ఈమెయిల్‌లు సేవ్ కావు. ఓనర్ నాలుగు టిక్‌లు పెట్టి ఓపెన్ చేస్తారు.",
+  "hi": "यह दुकान अभी असली ग्राहकों के लिए खुली नहीं है, इसलिए असली फ़ोन नंबर और ईमेल सेव नहीं हो सकते। ओनर चार टिक लगाकर इसे खोलते हैं।",
+  "kn": "ಈ ಅಂಗಡಿ ಇನ್ನೂ ನಿಜವಾದ ಗ್ರಾಹಕರಿಗಾಗಿ ತೆರೆದಿಲ್ಲ, ಆದ್ದರಿಂದ ನಿಜವಾದ ಫೋನ್ ನಂಬರ್, ಇಮೇಲ್ ಸೇವ್ ಆಗುವುದಿಲ್ಲ. ಓನರ್ ನಾಲ್ಕು ಟಿಕ್ ಹಾಕಿ ತೆರೆಯುತ್ತಾರೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cust.this_customer_was_already_saved_with": {
@@ -38009,6 +38064,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "team.join.none": {
+  "en": "I have no code",
+  "te": "నా దగ్గర కోడ్ లేదు",
+  "hi": "मेरे पास कोड नहीं है",
+  "kn": "ನನ್ನ ಬಳಿ ಕೋಡ್ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "team.join.done": {
@@ -119699,6 +119765,17 @@
    "kn": "reviewed"
   }
  },
+ "wa.fb.slow": {
+  "en": "Meta has not finished yet. If its window is still open, finish there. Otherwise press the button again.",
+  "te": "Meta ఇంకా పూర్తి చేయలేదు. దాని విండో ఇంకా తెరిచి ఉంటే, అక్కడ పూర్తి చేయండి. లేదంటే బటన్ మళ్ళీ నొక్కండి.",
+  "hi": "Meta का काम अभी पूरा नहीं हुआ। उसकी विंडो अभी खुली है तो वहीं पूरा करें। नहीं तो बटन फिर दबाएँ।",
+  "kn": "ಮೆಟಾ ಇನ್ನೂ ಮುಗಿಸಿಲ್ಲ. ಅದರ ವಿಂಡೋ ಇನ್ನೂ ತೆರೆದಿದ್ದರೆ, ಅಲ್ಲಿ ಪೂರ್ಣಗೊಳಿಸಿ. ಇಲ್ಲದಿದ್ದರೆ ಮತ್ತೆ ಬಟನ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wa.fb.connected": {
   "en": "Connected: {phone} {name}",
   "te": "కనెక్ట్ అయింది: {phone} {name}",
@@ -119744,14 +119821,14 @@
   }
  },
  "wa.fb.tryagain": {
-  "en": "You can press the button again. If it keeps failing, use More choices below or ask us.",
-  "te": "బటన్ మళ్ళీ నొక్కవచ్చు. ఇంకా ఫెయిల్ అవుతుంటే, కింద ఉన్న మరిన్ని ఆప్షన్లు వాడండి లేదా మమ్మల్ని అడగండి.",
-  "hi": "आप बटन फिर दबा सकते हैं। बार-बार न चले तो नीचे और विकल्प इस्तेमाल करें या हमसे पूछें।",
-  "kn": "ಮತ್ತೆ ಬಟನ್ ಒತ್ತಬಹುದು. ಆದರೂ ಆಗದಿದ್ದರೆ ಕೆಳಗಿನ “ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು” ಬಳಸಿ ಅಥವಾ ನಮ್ಮನ್ನು ಕೇಳಿ.",
+  "en": "You can press the button again. If it keeps failing, ask us.",
+  "te": "బటన్ మళ్ళీ నొక్కవచ్చు. ఇంకా ఫెయిల్ అవుతుంటే మమ్మల్ని అడగండి.",
+  "hi": "आप बटन फिर दबा सकते हैं। बार-बार न चले तो हमसे पूछें।",
+  "kn": "ಮತ್ತೆ ಬಟನ್ ಒತ್ತಬಹುದು. ಆದರೂ ಆಗದಿದ್ದರೆ ನಮ್ಮನ್ನು ಕೇಳಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wa.fb.soon": {
@@ -119807,6 +119884,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wa.err.whatsapp_number_pin": {
+  "en": "This number already has a two-step verification PIN. Turn off two-step verification for it in WhatsApp Manager, then connect again.",
+  "te": "ఈ నంబర్‌కి ఇప్పటికే టూ-స్టెప్ వెరిఫికేషన్ PIN ఉంది. WhatsApp Manager లో ఈ నంబర్‌కి టూ-స్టెప్ వెరిఫికేషన్ ఆఫ్ చేసి, మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "इस नंबर पर पहले से टू-स्टेप वेरिफ़िकेशन का PIN लगा है। WhatsApp Manager में इस नंबर का टू-स्टेप वेरिफ़िकेशन बंद करें, फिर दोबारा जोड़ें।",
+  "kn": "ಈ ನಂಬರ್‌ಗೆ ಈಗಾಗಲೇ ಟು-ಸ್ಟೆಪ್ ವೆರಿಫಿಕೇಶನ್ ಪಿನ್ ಇದೆ. ವಾಟ್ಸಾಪ್ ಮ್ಯಾನೇಜರ್‌ನಲ್ಲಿ ಈ ನಂಬರ್‌ನ ಟು-ಸ್ಟೆಪ್ ವೆರಿಫಿಕೇಶನ್ ಆಫ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.err.whatsapp_number_wait": {
+  "en": "WhatsApp is not taking this number right now. Wait a while before you connect it again.",
+  "te": "WhatsApp ఇప్పుడు ఈ నంబర్‌ని తీసుకోవడం లేదు. కొంతసేపు ఆగి మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "WhatsApp अभी यह नंबर नहीं ले रहा। थोड़ी देर रुककर फिर जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಈಗ ಈ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.err.whatsapp_coexistence_off": {
+  "en": "This number is still in the WhatsApp Business app, and we cannot connect such a number yet. Use a number that is not in the app.",
+  "te": "ఈ నంబర్ ఇంకా WhatsApp Business యాప్‌లో ఉంది, అలాంటి నంబర్‌ని ఇంకా కనెక్ట్ చేయలేం. యాప్‌లో లేని నంబర్ వాడండి.",
+  "hi": "यह नंबर अभी WhatsApp Business ऐप में है, और ऐसा नंबर हम अभी नहीं जोड़ सकते। ऐसा नंबर इस्तेमाल करें जो ऐप में न हो।",
+  "kn": "ಈ ನಂಬರ್ ಇನ್ನೂ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್‌ನಲ್ಲಿದೆ, ಅಂಥ ನಂಬರ್ ಅನ್ನು ನಾವು ಇನ್ನೂ ಕನೆಕ್ಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಆ್ಯಪ್‌ನಲ್ಲಿ ಇಲ್ಲದ ನಂಬರ್ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.fb.conflict": {
+  "en": "This number could not be connected to this shop. If it is already connected to another shop in this app, disconnect it there first, then connect it here.",
+  "te": "ఈ నంబర్‌ని ఈ షాప్‌కి కనెక్ట్ చేయలేకపోయాం. ఇది ఈ యాప్‌లో ఇప్పటికే వేరే షాప్‌కి కనెక్ట్ అయి ఉంటే, ముందు అక్కడ డిస్‌కనెక్ట్ చేసి, తర్వాత ఇక్కడ కనెక్ట్ చేయండి.",
+  "hi": "यह नंबर इस दुकान से नहीं जुड़ पाया। अगर यह इस ऐप में पहले से किसी और दुकान से जुड़ा है, तो पहले वहाँ डिस्कनेक्ट करें, फिर यहाँ जोड़ें।",
+  "kn": "ಈ ನಂಬರ್ ಅನ್ನು ಈ ಅಂಗಡಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇದು ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಬೇರೆ ಅಂಗಡಿಗೆ ಕನೆಕ್ಟ್ ಆಗಿದ್ದರೆ, ಮೊದಲು ಅಲ್ಲಿ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ, ನಂತರ ಇಲ್ಲಿ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.new.when.start.today": {
