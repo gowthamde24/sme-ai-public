@@ -68,22 +68,22 @@ def test_fabric_other_and_colour_multi_are_never_read_out() -> None:
     def line(**row: Any) -> str:
         return next(f["text"] for f in fp.build({"catalogue": [{"name": "Festival saree", "occasions": [], "stock": "in_stock", **row}]}).facts if f["kind"] == "catalogue")
 
-    assert line(fabric="other", colours=["multi"]) == "Festival saree: in stock. (no price in the catalogue)"
-    assert line(fabric="soft_silk", colours=["red", "multi"]) == "Festival saree: soft silk, colours red, in stock. (no price in the catalogue)"
-    assert line(fabric="other", colours=["red"], occasions=["wedding"]) == "Festival saree: colours red, for wedding, in stock. (no price in the catalogue)"
+    assert line(fabric="other", colours=["multi"]) == "Festival saree: in stock. (no price given)"
+    assert line(fabric="soft_silk", colours=["red", "multi"]) == "Festival saree: soft silk, colours red, in stock. (no price given)"
+    assert line(fabric="other", colours=["red"], occasions=["wedding"]) == "Festival saree: colours red, for wedding, in stock. (no price given)"
 
 
 def test_an_item_with_a_known_price_never_carries_the_no_price_remark() -> None:
-    """24 Dec 2026: "Green saree: Rs 15,000" and "Green saree: in stock. (no price in the catalogue)" stood in one pack."""
+    """24 Dec 2026: "Green saree: Rs 15,000" and "Green saree: in stock. (no price given)" stood in one pack."""
     def lines(**extra: Any) -> list[str]:
         raw = {"catalogue": [{"name": "Green  Saree", "stock": "in_stock"}, {"name": "Red saree", "stock": "in_stock"}], **extra}
         return [f["text"] for f in fp.build(raw).facts if f["kind"] == "catalogue"]
 
     price = {"name": "Green saree", "unit": "piece", "paise": 1500000, "moq": 1}
-    without = "Red saree: in stock. (no price in the catalogue)"
+    without = "Red saree: in stock. (no price given)"
     assert lines(prices=[price]) == ["Green Saree: in stock.", without]
     assert lines(price_ranges=[{"name": "green saree", "from_paise": 100000, "up_to_paise": 200000}]) == ["Green Saree: in stock.", without]
-    assert lines() == ["Green Saree: in stock. (no price in the catalogue)", without]
+    assert lines() == ["Green Saree: in stock. (no price given)", without]
     # a price whose own line was cut for room is still a known price: the remark would be untrue
     many = [{"name": f"Collection number {i} with a long name", "unit": "piece", "paise": 100000 + i, "moq": 1} for i in range(39)]
     assert lines(prices=[*many, price])[0] == "Green Saree: in stock."

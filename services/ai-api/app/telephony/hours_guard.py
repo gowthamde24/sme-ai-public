@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from itertools import groupby
 from typing import Any
 
-from app.telephony import clock_words
+from app.telephony import clock_words, visit_week
 from app.telephony.clock_words import Time, nfc
 from app.telephony.heard_script import own_letters
 from app.telephony.shop_hours import (
@@ -879,6 +879,8 @@ class _Slots:
     @classmethod
     def of(cls, labels: Sequence[str]) -> _Slots:
         keys = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+        first: dict[str, str] = {}   # a whole week names the weekday of today twice: here a day of the week means the coming one, so only its first date counts (its time next week lies in the open hours anyway)
+        labels = [label for label in labels if (day := visit_week.day_of(str(label))) is None or first.setdefault(day[:3], day) == day]
         return cls(tuple((keys.index(str(label)[:3].lower()), int(m[1]) * 60 + int(m[2])) for label in labels if (m := re.search(r"(\d{1,2}):(\d{2})\s*$", str(label))) and str(label)[:3].lower() in keys))
 
     def has(self, t: Time, days: set[int]) -> bool:

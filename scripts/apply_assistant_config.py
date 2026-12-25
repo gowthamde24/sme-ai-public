@@ -8,8 +8,8 @@ list of what would change, and only with `--apply` writes it (the same routes, t
   services/ai-api/.venv/bin/python scripts/apply_assistant_config.py --workspace <slug> --supabase-url https://<ref>.supabase.co --api https://<api host> [--config deploy/customer-zero-assistant.json]
         [--days 1-6 --from 09:00 --to 19:00] [--greeting-te "..."] [--apply]
 
-Needs HOSTED_SUPABASE_PUBLISHABLE_KEY in the environment (the public key: `supabase projects api-keys`). Without `--apply` nothing is written (a dry run reads and prints). `may_answer_prices` is forced to false unless a price list is
-loaded (the assistant never states a price that is not in a list); everything else is the file's. Idempotent: a value already set is not written again."""
+Needs HOSTED_SUPABASE_PUBLISHABLE_KEY in the environment (the public key: `supabase projects api-keys`). Without `--apply` nothing is written (a dry run reads and prints). `may_answer_prices` is left as it is unless a price list is
+loaded (false would turn prices off on calls until somebody turns them on; without a list the assistant has no price to say anyway); everything else is the file's. Idempotent: a value already set is not written again."""
 
 # ruff: noqa: E501
 
@@ -88,7 +88,7 @@ def wanted(config: dict[str, Any], args: argparse.Namespace, prices_loaded: bool
     if args.end:
         sheet["call_to_minute"] = minutes(args.end)
     if not prices_loaded:
-        sheet["may_answer_prices"] = False   # never a price that is not in a list
+        sheet.pop("may_answer_prices", None)   # the owner's switch stays as it is (25 Dec 2026: a stored false is obeyed on calls)
     return {"ai_assistant": sheet, "voice": config["voice"], "how": config["how_assistant_speaks"],
             "training": {**{k: v for k, v in config["talk_training"].items()}, **({"greeting": {"te": args.greeting_te}} if args.greeting_te else {})}}
 
@@ -108,7 +108,7 @@ def run(args: argparse.Namespace, api: Api, out: Any = print) -> int:
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     want = wanted(config, args, loaded)
     if not loaded:
-        out("NOTE: no price list is loaded yet, so 'may answer prices' stays OFF; run this again after the price list is in.")
+        out("NOTE: no price list is loaded yet, so 'may answer prices' is left as it is; run this again after the price list is in.")
     plan: list[tuple[str, str, str, dict[str, Any]]] = []   # (label, method, path, body)
 
     now = api.call("GET", f"{base}/ai-assistant")

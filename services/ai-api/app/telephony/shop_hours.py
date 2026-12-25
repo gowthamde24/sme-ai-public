@@ -196,7 +196,7 @@ def facts(plain: Sequence[dict[str, str]], hours: ShopHours | None, language: st
     today, minute = local.date(), local.hour * 60 + local.minute
     lines = [f"{READY} Ready to say in {_LANGUAGE[language]}, already in words: \"{hours.week(language, today)}\""]
     now_lines = [   # changes every minute: `NOW` puts it at the very end of the instructions, so that everything before it can be cached
-        f"Now it is {_EN_DAYS[today.weekday()]} {today.day} {_MONTHS['en'][today.month - 1]}, {minute // 60:02d}:{minute % 60:02d} India time, {_part_of_day(minute)}, and the business is {_state(hours, local)}. "
+        f"Now it is {_EN_DAYS[today.weekday()]} {today.day} {_MONTHS['en'][today.month - 1]} {today.year}, {minute // 60:02d}:{minute % 60:02d} India time, {_part_of_day(minute)}, and the business is {_state(hours, local)}. "
         f"About today say: \"{hours.one_day(today, _TODAY[language], language)}\" About tomorrow ({_EN_DAYS[(today.weekday() + 1) % 7]}) say: \"{hours.one_day(today + timedelta(days=1), _TOMORROW[language], language)}\"",
     ]
     if minute >= MIDNIGHT_NEAR:   # a call that goes on after midnight: "today" has become tomorrow

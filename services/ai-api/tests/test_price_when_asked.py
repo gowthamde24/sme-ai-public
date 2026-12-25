@@ -100,6 +100,8 @@ ASKED = {"en": "How much is it?", "te": "ధర ఎంత?", "hi": "कीमत
 
 
 class Heard:
+    parts: Any = None
+
     def __init__(self) -> None:
         self.said: list[str] = []
 
@@ -113,13 +115,14 @@ class Heard:
         return none()
 
 
-def call(language: str, employee: dict[str, Any] | None, raw: dict[str, Any] | None = CLINIC, outbound: Any = None, business: str = "Test Clinic") -> tuple[str, Any, Heard]:
+def call(language: str, employee: dict[str, Any] | None, raw: dict[str, Any] | None = CLINIC, outbound: Any = None, business: str = "Test Clinic", inputs: Any = None) -> tuple[str, Any, Heard]:
     """The instructions and the guarded voice of a real call (and of a rehearsal: the same function builds both)."""
     bv = BrowserVoice(config=default_config(), factory=lambda choice, lang: None, sarvam_key="k", anthropic_key="k", fast_model="m", turn_model="claude", limits=Limits(), ledger=Ledger(Limits()), allowed_origins=(), client=httpx.AsyncClient())  # type: ignore[arg-type,return-value]
-    inputs: Any = SimpleNamespace(slots=[], pack_raw=raw, employee=employee, training=None, monitored=False, assistant=None, corrections=[], stored=Stored())
+    inputs = inputs or SimpleNamespace(slots=[], pack_raw=raw, employee=employee, training=None, monitored=False, assistant=None, corrections=[], main_prices_off=False, stored=Stored())
     service: Any = SimpleNamespace(llm_choice="haiku", first_token_s=1.0, recording_notice=False)
     parts, _ = inbound_routes.build_call_parts(service, bv, business, language, inputs, outbound)
     heard = Heard()
+    heard.parts = parts
     parts.tts._inner = heard  # noqa: SLF001
     return parts.system_for(language), parts.tts, heard
 

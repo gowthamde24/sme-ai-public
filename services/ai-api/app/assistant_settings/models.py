@@ -114,7 +114,7 @@ class AssistantOut(_Strict):
     voice_notes_follow: bool
     options: OptionsOut
     updated_at: datetime | None
-    # fields this business type may not change, with the value they are held at (the school rule: an education workspace's assistant never discusses dues, fees or marks, gives no discount and has no order
+    # fields this business type may not change, with the value they are held at (the school rule: an education workspace's assistant never discusses a child's dues or marks, gives no discount and has no order
     # limit; those go only as fixed template messages from the school's records). The screen shows them switched off; the API refuses a save that says otherwise.
     locked: dict[str, bool | int | None]
     # a draft wording awaiting native review

@@ -17,7 +17,7 @@ const MAYS = [
   ["mayTalkDues", "emp.page.may.dues"],
 ] as const satisfies readonly (readonly [keyof Autonomy, string])[];
 
-/** What it may do alone: the ask-first list of the seven actions, four may-do switches and the biggest discount it may give. `locked` = the main assistant (set in My assistant) or a reader. */
+/** What it may do alone: the ask-first list of the seven actions, four may-do switches and the biggest discount it may give. `locked` = the main assistant (set in My assistant) or a reader. The main assistant's prices switch is in Settings, so its two price rows are not shown here: they would always say "off". */
 export function AutonomyCard({ emp, words, actions, onChange, locked }: TabProps & { locked: boolean }) {
   const t = makeT(words);
   const a = emp.autonomy;
@@ -44,13 +44,13 @@ export function AutonomyCard({ emp, words, actions, onChange, locked }: TabProps
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className="mb-1 text-sm font-semibold">{t("emp.page.rules.ask")}</legend>
         <p className={`${fieldHelp} mb-1 mt-0`}>{t("emp.page.rules.ask_help")}</p>
-        {ASK_FIRST.map((x) => (
+        {ASK_FIRST.filter((x) => !(emp.isDefault && x === "share_price")).map((x) => (
           <Tick key={x} label={t(`emp.ask.${x}`)} checked={ask.includes(x)} disabled={locked} onChange={(e) => (setAsk((p) => (e.target.checked ? [...p, x] : p.filter((y) => y !== x))), touch())} />
         ))}
       </fieldset>
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className="mb-1 text-sm font-semibold">{t("emp.page.rules.may")}</legend>
-        {MAYS.map(([k, key]) => (
+        {MAYS.filter(([k]) => !(emp.isDefault && k === "mayAnswerPrices")).map(([k, key]) => (
           <Tick key={k} role="switch" label={t(key)} checked={may[k]} disabled={locked} onChange={(e) => (setMay((p) => ({ ...p, [k]: e.target.checked })), touch())} />
         ))}
       </fieldset>
