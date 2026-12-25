@@ -61,6 +61,7 @@ from app.telephony import (
     gate,
     hours_guard,
     inbound,
+    line_language,
     persona,
     shop_hours,
 )
@@ -340,6 +341,7 @@ class CallInputs:
     monitored: bool
     assistant: str | None
     employee: dict[str, Any] | None
+    start_language: str = ""   # the language an incoming call of this shop starts in (app/telephony/line_language.py)
 
 
 async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assistant: str | None = None, outbound: OutboundCall | None = None, caller: str | None = None, line: str | None = None, employee_id: Any = None) -> CallInputs:
@@ -357,6 +359,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
 
     training, slots, corrections, sound_row, pack_raw, monitored_raw, over_the_day = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False),
         read("visit_slots_over_the_day", None))   # together with the others: whether it is a walk-in shop is only known once call_sound is read, and nobody waits for a second round
+    start_language = line_language.shop_language(sound_row, service.language)   # before an AI employee's own voices replace the row: the shop's choice is for the whole line
     employee: dict[str, Any] | None = None
     if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
         try:
@@ -376,7 +379,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
     if slots and walk_in(stored.pack_id):   # the evening too; when it cannot be read, the earliest times stay
         slots = over_the_day or slots
-    return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee)
+    return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee, start_language=start_language)
 
 
 def build_call_parts(service: InboundService, bv: Any, business: str, language: str, inputs: CallInputs, outbound: OutboundCall | None = None) -> tuple[Any, str]:
@@ -402,6 +405,7 @@ class Prepared:
     ai_disclosed: bool = True   # whether the opening this call speaks really says it is an AI (stored on the call row, truthfully)
     employee_id: str | None = None   # the AI employee that took this call (None: the flag is off)
     listening_tts: Any = None   # the separate voice object for the listening sounds (None: no listening sounds on this call)
+    language: str = ""   # the language everything above was made in: the call starts in it, and nothing else decides it again
 
 
 def _listening_voice(bv: Any, stored: Stored) -> Any:
@@ -427,10 +431,10 @@ async def _prepare(service: InboundService, bv: Any, start: Any, outbound: Outbo
 
 async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, business: str | None = None, assistant: str | None = None, outbound: OutboundCall | None = None, caller: str | None = None, line: str | None = None) -> Prepared:
     """`business` and `assistant` are the workspace's own names (the line lookup; owner, 6 Nov 2026); without them the deployment's TELEPHONY_INBOUND_BUSINESS and the default assistant name."""
-    language = outbound.language if outbound else service.language
     business = (business or "").strip() or service.business
     assistant = (assistant or "").strip() or None
     inputs = await gather_call_inputs(service, tenant, assistant=assistant, outbound=outbound, caller=caller, line=line)
+    language = outbound.language if outbound else inputs.start_language or service.language
     training, stored, employee, assistant = inputs.training, inputs.stored, inputs.employee, inputs.assistant
     slots = inputs.slots
     if service.parts_for is None:
@@ -471,7 +475,7 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
             return kept
 
         parts.greeting_keep = keep_and_store
-    return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
+    return Prepared(tenant_id=tenant, language=language, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
                     background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
 
 
@@ -656,7 +660,6 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     if service.english_lines:
         line.translator = english_lines(bv, inbound=outbound is None)
     log.info("%s_inbound admitted rule=%s", provider, decision.rule)
-    language = outbound.language if outbound else service.language
     tenant = decision.tenant_id
     # our cap on Cartesia (app/voice/budget.py): the call's allowance is reserved now, AFTER admission (a refused call writes nothing), while the call is being set up and the greeting starts
     budget = service.budget
@@ -671,6 +674,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         again = await _prepare(service, bv, start, outbound)   # the workspace's names come with the line
         prepared = again if again is not None and again.tenant_id == tenant else await _prepare_for(service, bv, tenant, outbound=outbound)
     parts, model, slots = prepared.parts, prepared.model, prepared.slots
+    language = outbound.language if outbound else prepared.language or service.language
     with suppress(Exception):   # never a failed call because of the bed (no file, no bed)
         line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses

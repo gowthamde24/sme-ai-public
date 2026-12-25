@@ -328,7 +328,7 @@ def test_a_practice_call_without_a_language_starts_in_the_lines_language_a_picke
     from app.browser_voice import routes
 
     src = inspect.getsource(routes.voice_chat)
-    assert 'first.get("mode") == PRACTICE_MODE and first.get("language") in (None, "", "line")' in src and "line_language(runtime) or language" in src
+    assert 'first.get("mode") == PRACTICE_MODE and first.get("language") in (None, "", "line")' in src and "line_language, runtime, ctx.tenant.id) or language" in src
 
 
 # ---- the independent review of 24 Dec 2026 (each was a failing test first) -------------------------------------------------------------------

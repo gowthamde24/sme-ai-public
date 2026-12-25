@@ -25,6 +25,7 @@ from typing import Any
 
 from app.billing.mail import Email, EmailSender
 from app.telephony import caller_guard
+from app.telephony.line_language import read_shop_language
 from app.telephony.outcome import CallOutcome
 
 log = logging.getLogger("app.telephony.refused_calls")
@@ -116,7 +117,7 @@ class MissedCalls:
             log.error("missed_call not_recorded why=no_line")
             return
         tenant = uuid.UUID(str(found["tenant_id"]))
-        row = store.begin(tenant, call.language, call.provider, ai_disclosed=False)   # nothing was said on this call
+        row = store.begin(tenant, read_shop_language(store, tenant, call.language), call.provider, ai_disclosed=False)   # nothing was said on this call
         # from here on the row exists: whatever fails below, the call is never written a second time
         rows = store.for_call(tenant)
         captured = {"caller_number": caller_guard.HIDDEN} if call.hidden else {"caller_ending": call.ending} if call.ending else {}
