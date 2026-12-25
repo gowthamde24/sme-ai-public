@@ -73,3 +73,14 @@ describe("round two of the lists (26 Nov 2026)", () => {
   });
 });
 
+
+describe("lists: may the assistant tell a column (assistant_tell, 25 Dec 2026)", () => {
+  const withTell = (t: unknown) => ({ ...LIST, columns: [LIST.columns[0], { ...LIST.columns[1], assistant_tell: t }] });
+  it("reads it leniently: absent = none, an unknown reason = 'other', people and never are locked; never blocks the page", () => {
+    expect(parseList(LIST).columns[1].tell).toBeUndefined();
+    expect(parseList(withTell({ choice: null, tells: true, reason: null, locked: false })).columns[1].tell).toEqual({ choice: null, tells: true, reason: null, locked: false });
+    expect(parseList(withTell({ choice: false, tells: false, reason: "something_new", locked: false })).columns[1].tell).toMatchObject({ reason: "other", locked: false });
+    expect(parseList(withTell({ tells: false, reason: "people" })).columns[1].tell).toMatchObject({ locked: true });
+    expect(parseList(withTell("yes")).columns[1].tell).toBeUndefined();
+  });
+});

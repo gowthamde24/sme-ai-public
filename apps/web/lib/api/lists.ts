@@ -1,4 +1,4 @@
-import { BILLING_PERIODS, BUILTIN_LISTS, COLUMN_ROLES, EDIT_IN, COLUMN_TYPES, LIST_KINDS, REFUSALS, type Cell, type Column, type Fail, type ListKind, type Refusal, type Row, type RowPage, type SellList } from "@/lib/lists/types";
+import { BILLING_PERIODS, BUILTIN_LISTS, COLUMN_ROLES, EDIT_IN, COLUMN_TYPES, LIST_KINDS, REFUSALS, TELL_REASONS, type Cell, type Column, type ColumnTell, type Fail, type ListKind, type Refusal, type Row, type RowPage, type SellList } from "@/lib/lists/types";
 
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
@@ -28,7 +28,15 @@ export function parseColumn(row: unknown): Column {
     role: x.role === null || x.role === undefined ? null : oneOf(x.role, COLUMN_ROLES, "role"),
     billingPeriod: x.billing_period === null || x.billing_period === undefined ? null : oneOf(x.billing_period, BILLING_PERIODS, "billing_period"),
     quoteDefault: x.quote_default === true,
+    ...(parseTell(x.assistant_tell) ? { tell: parseTell(x.assistant_tell) as ColumnTell } : {}),
   };
+}
+/** Read leniently (never blocks the page or the save of the whole set): anything not an object = no switch; an unknown reason = "other" (a plain "not told"). */
+function parseTell(v: unknown): ColumnTell | null {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const reason = o.reason === null || o.reason === undefined ? null : (TELL_REASONS as readonly unknown[]).includes(o.reason) ? (o.reason as ColumnTell["reason"]) : "other";
+  return { choice: typeof o.choice === "boolean" ? o.choice : null, tells: o.tells === true, reason, locked: o.locked === true || reason === "people" || reason === "never" };
 }
 /** The columns are read STRICTLY: a column the web cannot read must not be left out, because saving the set sends back what was read and would delete it. */
 function strictColumns(v: unknown): Column[] {
@@ -76,9 +84,10 @@ export async function renameList(token: string, tenantId: string, id: string, in
 export async function removeList(token: string, tenantId: string, id: string): Promise<void> {
   await apiRequest(`${listPath(tenantId, id)}/remove`, token, { method: "POST", body: "{}" });
 }
-export type ColumnInput = { key?: string; label: string; type: string; choices?: readonly string[]; role?: string | null; billingPeriod?: string | null; quoteDefault?: boolean };
+/** `assistantMayTell` only for a column whose switch the owner touched: absent keeps the stored value (an old web never wipes it) */
+export type ColumnInput = { key?: string; label: string; type: string; choices?: readonly string[]; role?: string | null; billingPeriod?: string | null; quoteDefault?: boolean; assistantMayTell?: boolean };
 export async function putColumns(token: string, tenantId: string, id: string, columns: readonly ColumnInput[], confirm: boolean): Promise<SellList> {
-  const body = { columns: columns.map((c) => ({ ...(c.key ? { key: c.key } : {}), label: c.label, type: c.type, ...(c.type === "choice" ? { choices: c.choices ?? [] } : {}), ...(c.role ? { role: c.role } : {}), ...(c.role === "price" ? { billing_period: c.billingPeriod ?? "one_time", quote_default: c.quoteDefault === true } : {}) })), ...(confirm ? { confirm: true } : {}) };
+  const body = { columns: columns.map((c) => ({ ...(c.key ? { key: c.key } : {}), label: c.label, type: c.type, ...(c.type === "choice" ? { choices: c.choices ?? [] } : {}), ...(c.role ? { role: c.role } : {}), ...(c.role === "price" ? { billing_period: c.billingPeriod ?? "one_time", quote_default: c.quoteDefault === true } : {}), ...(typeof c.assistantMayTell === "boolean" ? { assistant_may_tell: c.assistantMayTell } : {}) })), ...(confirm ? { confirm: true } : {}) };
   return parseList(await apiRequest(`${listPath(tenantId, id)}/columns`, token, { method: "PUT", body: JSON.stringify(body) }));
 }
 export async function getRows(token: string, tenantId: string, id: string, query: { q?: string; cursor?: string | null; limit?: number } = {}): Promise<RowPage> {

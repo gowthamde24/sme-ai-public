@@ -27,7 +27,12 @@ export type Column = {
   readonly role: ColumnRole | null;
   readonly billingPeriod: BillingPeriod | null;
   readonly quoteDefault: boolean;
+  /** May the phone assistant tell this column to customers (API of 25 Dec 2026)? Absent = the API does not know it yet = no switch. The columns every call reads anyway (name, price, category, availability, description) carry none. */
+  readonly tell?: ColumnTell;
 };
+export const TELL_REASONS = ["free_text", "looks_private", "people", "never"] as const;
+/** choice = what the owner chose (null = not chosen); tells = what happens now; reason = why it is not told ("other" = a word this web does not know: a plain "not told"); locked = the owner cannot switch it on */
+export type ColumnTell = { readonly choice: boolean | null; readonly tells: boolean; readonly reason: (typeof TELL_REASONS)[number] | "other" | null; readonly locked: boolean };
 /** The stores that already exist, shown as READ-ONLY lists (slice 4): the owner edits them where `editIn` says. */
 export const BUILTIN_LISTS = ["catalogue", "services", "courses", "properties", "pricelist", "quote"] as const;
 export const EDIT_IN = ["catalogue", "what_you_sell", "price_list"] as const;
