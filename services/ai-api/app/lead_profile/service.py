@@ -18,7 +18,14 @@ from typing import TYPE_CHECKING, Any
 
 from app.agents.llm.interface import Block, ToolSpec, Trust
 from app.assistant_context import modelrun
-from app.crm.models import CursorError, LeadOut, Page, decode_cursor, encode_cursor
+from app.crm.models import (
+    CursorError,
+    LeadOut,
+    LeadPage,
+    LeadStatusCounts,
+    decode_cursor,
+    encode_cursor,
+)
 from app.errors import ApiError, not_found
 from app.lead_profile import rules
 from app.lead_profile.models import NormaliseOut
@@ -75,8 +82,8 @@ class LeadProfileService:
     # ----------------------------------------------------------------------------------------------------------------------------- reading
     def page(
         self, ctx: TenantContext, *, limit: int, cursor: str | None, include_archived: bool, status: str | None, source: str | None, urgency: str | None,
-        created_from: date | None, created_to: date | None, q: str | None, new: bool | None, junk: str | None,
-    ) -> Page[LeadOut]:
+        created_from: date | None, created_to: date | None, q: str | None, new: bool | None, junk: str | None, offset: int | None = None,
+    ) -> LeadPage:
         token, tenant = ctx.principal.token, ctx.tenant.id
         cursor_at, cursor_id = None, None
         if cursor is not None:
@@ -90,13 +97,20 @@ class LeadProfileService:
             "p_limit": limit, "p_cursor_at": cursor_at, "p_cursor_id": str(cursor_id) if cursor_id else None, "p_include_archived": include_archived, "p_status": status, "p_source": source,
             "p_urgency": urgency, "p_from": ist_day_start(created_from).isoformat() if created_from else None,
             "p_to": ist_day_start(created_to + timedelta(days=1)).isoformat() if created_to else None, "p_q": q, "p_new": new, "p_junk": junk,
+            "p_offset": offset,   # (25 Dec 2026, migration 998822) an alternative to the cursor; the route refuses both together
         }
         out = self._repo.page(token, tenant, args)
         items = [i for i in out.get("items", []) if isinstance(i, dict)]
         self._seed_page(token, tenant, items)
         leads = [LeadOut.model_validate(self._shape(i)) for i in items]
         more = bool(out.get("more")) and bool(leads)
-        return Page[LeadOut](items=leads, next_cursor=encode_cursor(leads[-1].created_at, leads[-1].id) if more else None)
+        total = out.get("total")
+        counts = out.get("counts")
+        return LeadPage(
+            items=leads, next_cursor=encode_cursor(leads[-1].created_at, leads[-1].id) if more else None,
+            total=int(total) if isinstance(total, int) and not isinstance(total, bool) else None,
+            counts=LeadStatusCounts.model_validate(counts) if isinstance(counts, dict) else None,
+        )
 
     def get(self, ctx: TenantContext, lead_id: uuid.UUID) -> LeadOut:
         token, tenant = ctx.principal.token, ctx.tenant.id

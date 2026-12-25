@@ -19,6 +19,13 @@ describe("Rules: what it may do alone", () => {
     expect(within(c).getAllByRole("switch")).toHaveLength(4);
   });
 
+  it("the main assistant's card leaves out the two price rows: that switch is in Settings", async () => {
+    show({ initialTab: "rules", employee: defaultEmployee() });
+    const c = await card("What it may do alone");
+    expect(within(c).getAllByRole("checkbox")).toHaveLength(6);
+    expect(within(c).getAllByRole("switch")).toHaveLength(3);
+  });
+
   it("saves exactly the ask-first list, the switches and the discount that changed", async () => {
     const { a } = show({ initialTab: "rules" });
     const c = await card("What it may do alone");

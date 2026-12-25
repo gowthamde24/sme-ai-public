@@ -217,7 +217,7 @@ def steps(run: sb.Run, a: argparse.Namespace, offers: list, claimed: str, verify
         for name, path, body in (
             ("3 start", "/start", None),
             ("4 details", "/details", {"account_type": "business", "business_name": "Smoke Textiles", "full_name": "Smoke Owner", "phone": "+919876500001", "billing_address": "12 Market Road, Hyderabad", "state": "Telangana", "city": "Hyderabad", "pincode": "500001", "accept_terms": True}),
-            ("5 pan", "/pan", {"pan_number": "ABCDE1234F", "holder_name": "Smoke Owner"}),
+            ("5 pan", "/pan", {"pan_number": "ABCDE1234F", "holder_name": "Smoke Owner", "pan_dob": "1990-01-15"}),
             ("6 aadhaar link", "/aadhaar", None),
             ("7a document pan", "/documents", {"document_type": "pan", "content_type": "image/png", "content_base64": PNG}),
             ("7b document aadhaar", "/documents", {"document_type": "aadhaar", "content_type": "image/png", "content_base64": PNG}),

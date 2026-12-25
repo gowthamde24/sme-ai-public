@@ -38,6 +38,7 @@ from app.turns import lead_finder as lf_turn
 from app.turns.intent import Intent, Kind, classify, is_identity_question, normalise
 from app.turns.models import AskConsentIn, AskConsentOut, ConfirmOut, TaskRef, TurnIn
 from app.turns.status import PLAN_MINUTES, action_status
+from app.turns.support import help_card, is_support_request, support_words
 
 logger = logging.getLogger("app.turns.service")
 
@@ -292,7 +293,7 @@ def _drop_pending(runtime: Runtime, ctx: TenantContext, task: TaskOut) -> None:
 def _is_light(text: str) -> bool:
     """Small talk and general help are LIGHT runs: one model call, no tools, no records. They do not count against the runs-per-hour allowance, so hands-free live talk cannot use it up.
     Judged on the words alone (the router, without the previous turn); `_dispatch` takes it back when the full decision says the turn reads or changes the business."""
-    return classify(text, None).kind in ("smalltalk", "general")
+    return classify(text, None).kind in ("smalltalk", "general") or is_support_request(text)   # (the fixed answer about our own support reads nothing: it is there when the hour's allowance is used up)
 
 
 def start_turn(
@@ -426,6 +427,15 @@ def _dispatch(
         emit("intent", {"type": "intent", "kind": "business"})
         logger.info("assistant turn: kind=business reason=outside_booking language=%s", language)
         return runner.finish_with(Reply(words.OUTSIDE_BOOKING[language], language, "answer"), reply_id, emit)
+    # Stack19's own support, or the app itself is broken: where to write, never an offer to send it (25 Dec 2026). The answer to a question that waits (words for a customer, perhaps) stays that answer.
+    help_page = ctx.role in (Role.OWNER, Role.ADMIN) and getattr(runtime, "help_tickets", None) is not None   # who may write there: app/support_requests/help.py
+    where = support_words(body.text, language, help_page=help_page, mail=getattr(runtime, "mail_reply_to", None)) if not body.attachment_ids and is_support_request(body.text) else None
+    if where is not None and ((waiting := _pending_question(runtime, ctx, last)) is None or is_fresh_instruction(body.text)):
+        if waiting is not None:
+            _drop_pending(runtime, ctx, waiting)   # (as below: a new request, not the answer to the question)
+        emit("intent", {"type": "intent", "kind": "general"})
+        logger.info("assistant turn: kind=general reason=stack19_support language=%s", language)
+        return runner.finish_with(Reply(where, language, "answer"), reply_id, emit, extra=(("work_card", {"card": help_card(language)}),) if help_page else ())
     # job assistant-does-the-work A2: files dropped with the message: what each is and what to propose, decided by code (no model call); nothing is written before the plan's OK
     from app.assistant_work.enabled import enabled
 

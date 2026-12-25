@@ -1,9 +1,9 @@
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
-import { DOC_TYPES, fieldReasons, kycAadhaar, kycCancel, kycDetails, kycDocument, kycGst, kycPan, kycStart, kycSubmit, readKyc, refusalReason, type AccountType, type DocType, type KycDetails, type KycReason, type KycStatus } from "@/lib/api/business-kyc";
+import { DOC_TYPES, LIVE_PHOTO_MAX_BYTES, LIVE_PHOTO_TYPES, fieldReasons, kycAadhaar, kycLivePhoto, kycCancel, kycDetails, kycDocument, kycGst, kycPan, kycStart, kycSubmit, readKyc, refusalReason, type AccountType, type DocType, type KycDetails, type KycReason, type KycStatus } from "@/lib/api/business-kyc";
 import { clearJar, readJar, writeJar } from "@/lib/mock/jar";
 import { kycPerClient } from "@/lib/screens/flag";
 
-import { FILE_TYPES as RULE_FILE_TYPES, MAX_FILE_BYTES as RULE_MAX_FILE_BYTES, addressProblem, cityProblem, gstProblem, holderProblem, mobileDigits, nameProblem, panProblem, pinProblem, stateProblem } from "./rules";
+import { FILE_TYPES as RULE_FILE_TYPES, MAX_FILE_BYTES as RULE_MAX_FILE_BYTES, addressProblem, businessNameProblem, cityProblem, gstProblem, holderProblem, mobileDigits, panDobIsoProblem, nameProblem, panProblem, pinProblem, stateProblem } from "./rules";
 
 /**
  * Where "Verify your business" gets its status and does its steps (KYC_PER_CLIENT; C1's docs/contracts/business-kyc.md). `mock` = a made-up status kept in ONE small cookie of the browser (nothing is sent, no document leaves the page; the check "finishes" a minute
@@ -52,13 +52,19 @@ export function refused(error: unknown): KycRefusal {
 
 /** Where the business's account stands; null when the part is not there (flag off, or the API answers 404). Never throws except for a lost session. */
 export async function readStatus(token: string, tenantId: string): Promise<KycStatus | null> {
+  const got = await readStatusOrUnread(token, tenantId);
+  return got === "unread" ? null : got;
+}
+
+/** The same, but a read that failed (not a 404: the API down, a 5xx, a bad answer) is `unread`, never "the part is not there": the page then says it could not read and offers no buying (review, 25 Dec 2026: a failed read fell to the old picker). */
+export async function readStatusOrUnread(token: string, tenantId: string): Promise<KycStatus | null | "unread"> {
   if (kycPerClient() === "off") return null;
   if (mock()) return mockStatus(await readJar(COOKIE, parseKept, NONE));
   try {
     return await readKyc(token, tenantId);
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
-    return null;
+    return error instanceof ApiRequestError && error.status === 404 ? null : "unread";
   }
 }
 
@@ -81,7 +87,7 @@ export async function saveDetails(token: string, tenantId: string, input: Record
   const str = (v: unknown): string => (typeof v === "string" ? v : "");
   // every field is mandatory (owner, 26 Nov 2026): the same rules as the form (lib/phone-kyc/rules.ts), checked again here
   const digits = mobileDigits(str(input.phone));
-  const businessName = text(input.businessName, 2, 120);
+  const businessName = businessNameProblem(str(input.businessName)) === null ? str(input.businessName).trim() : null;
   const fullName = nameProblem(str(input.fullName)) === null ? str(input.fullName).trim() : null;
   const address = addressProblem(str(input.billingAddress)) === null ? str(input.billingAddress).trim() : null;
   const city = cityProblem(str(input.city)) === null ? str(input.city).trim() : null;
@@ -103,9 +109,12 @@ export async function saveDetails(token: string, tenantId: string, input: Record
   }
 }
 
-export async function checkPan(token: string, tenantId: string, panNumber: unknown, holderName: unknown): Promise<KycResult> {
+export async function checkPan(token: string, tenantId: string, panNumber: unknown, holderName: unknown, panDob?: unknown): Promise<KycResult> {
   const name = typeof holderName === "string" && holderProblem(holderName) === null ? holderName.trim() : null;
   if (kycPerClient() === "off" || typeof panNumber !== "string" || panProblem(panNumber) !== null || !name) return { ok: false, error: "invalid" };
+  // the date on the card (VoiceLink, 25 Dec 2026): checked again here; a form without it (an old page still open) sends none, as before
+  if (panDob !== undefined && panDob !== null && panDobIsoProblem(panDob) !== null) return { ok: false, error: "invalid", fieldReasons: { pan_dob: "dob_invalid" } };
+  const dob = typeof panDob === "string" ? panDob : null;
   if (mock()) {
     const k = await readJar(COOKIE, parseKept, NONE);
     if (k.state !== "in_progress") return { ok: false, error: "refused", reason: "step_order" };
@@ -113,7 +122,7 @@ export async function checkPan(token: string, tenantId: string, panNumber: unkno
     return keep({ ...k, pc: true });
   }
   try {
-    return { ok: true, data: await kycPan(token, tenantId, panNumber.trim().toUpperCase(), name) };
+    return { ok: true, data: await kycPan(token, tenantId, panNumber.trim().toUpperCase(), name, dob) };
   } catch (error) {
     return refused(error);
   }
@@ -161,6 +170,19 @@ export async function sendDocument(token: string, tenantId: string, type: unknow
   }
   try {
     return { ok: true, data: await kycDocument(token, tenantId, doc, contentType, Buffer.from(bytes).toString("base64")) };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+/** The live photo (selfie), VoiceLink's last step: checked here again (type and size), then passed on and dropped. The test screen marks it pending. */
+export async function sendLivePhoto(token: string, tenantId: string, contentType: unknown, bytes: Uint8Array): Promise<KycResult> {
+  if (kycPerClient() === "off" || typeof contentType !== "string" || !(LIVE_PHOTO_TYPES as readonly string[]).includes(contentType)) return { ok: false, error: "refused", reason: "file_unreadable" };
+  if (bytes.length === 0) return { ok: false, error: "refused", reason: "file_unreadable" };
+  if (bytes.length > LIVE_PHOTO_MAX_BYTES) return { ok: false, error: "refused", reason: "file_too_big" };
+  if (mock()) return { ok: true, data: { ...mockStatus(await readJar(COOKIE, parseKept, NONE)), livePhoto: { state: "pending", reason: null } } };
+  try {
+    return { ok: true, data: await kycLivePhoto(token, tenantId, contentType, Buffer.from(bytes).toString("base64")) };
   } catch (error) {
     return refused(error);
   }

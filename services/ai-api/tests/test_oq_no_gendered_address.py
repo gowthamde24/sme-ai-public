@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import importlib
 import json
 import re
 from collections.abc import AsyncIterator
@@ -25,6 +26,12 @@ CASES = [json.loads(line) for line in (Path(__file__).resolve().parents[3] / "te
 # files that are ABOUT the words, not lines the assistant says: the guard itself, and the readers of what a CUSTOMER wrote to us ("Dear Sir", "talk to the owner sir")
 ABOUT_THE_WORDS = {"telephony/owner_wish.py", "agents/register/address.py", "autoreply/customer_words.py", "lead_profile/rules.py", "autoreply/rules.py", "telephony/tone.py", "telephony/translate.py", "opening/honesty.py", "telephony/reactions.py", "telephony/closing.py", "telephony/language_rule.py", "conversation/voice_options.py", "how_speaks/models.py", "how_speaks/routes.py", "talk_training/models.py", "conversation/picker.py", "telephony/clock_words.py", "telephony/hours_guard.py"}   # 2 Dec 2026: the business may FIX the title for every caller (the owner's choice): voice_options holds the sample's lines with each word; the others hold the setting's value names (sir, madam), never a spoken line   # tone.py: the Respectful tone may use sir / madam sparingly when the gender is known (owner, 11 Nov 2026); it only talks ABOUT the words   # closing.py (1 Dec 2026): reads whether a CALLER said "no, nothing sir"; it holds no spoken line   # language_rule.py (21 Dec 2026): hears "Telugu, madam" from a CALLER as a request for Telugu; it holds no spoken line   # clock_words.py, hours_guard.py (24 Dec 2026): recognise "yes sir" and "10 to 12, madam" beside a time; what hours_guard says itself is checked in test_hours_fourth_review.py   # translate.py (12 Nov 2026): the English line under a caption REMOVES sir / madam unless the line itself has such a word, and says so in its prompt
 
+# files that DO hold spoken lines: only the named pattern is about the words, everything else in the file is still checked
+READING_PATTERNS = {
+    "telephony/general_rules.py": {"_AFTER_EN": "reads the model's reply: is the number in \"call 112, sir\" the emergency number? It is never spoken"},
+    "telephony/outcome.py": {"_OFF_NOW": "reads a CALLER's \"okay madam, I will come\" as the end of a call, not a visit. It is never spoken"},
+}
+
 
 # an instruction that NAMES the words in order to forbid them is not a line the assistant says
 _FORBIDDING = ("Do not use 'ಸರ್'", "never call anyone sir", "ADDRESSING PEOPLE", "never a word that names a gender")
@@ -40,7 +47,9 @@ def _strings(path: Path) -> list[str]:
     else:
         tree = ast.parse(text)
         docstrings = {id(node.body[0].value) for node in ast.walk(tree) if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant)}
-        found = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstrings]
+        patterns = READING_PATTERNS.get(path.relative_to(APP).as_posix(), {}) if path.is_relative_to(APP) else {}
+        reading = {id(n) for node in tree.body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in patterns for t in node.targets) for n in ast.walk(node)}
+        found = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstrings and id(n) not in reading]
     return [t for t in found if not any(marker in t for marker in _FORBIDDING)]
 
 
@@ -63,6 +72,16 @@ def test_no_line_the_product_ships_says_sir_or_madam() -> None:
         if words:
             found[str(path.relative_to(APP))] = sorted(set(words))
     assert not found, f"gendered address in shipped lines: {found}"
+
+
+def test_an_excepted_pattern_is_a_compiled_pattern_and_the_spoken_lines_beside_it_are_checked() -> None:
+    from app.telephony import general_rules
+
+    for rel, names in READING_PATTERNS.items():
+        module = importlib.import_module("app." + rel.removesuffix(".py").replace("/", "."))
+        assert rel not in ABOUT_THE_WORDS and all(isinstance(getattr(module, name), re.Pattern) for name in names), rel
+    shipped = _strings(APP / "telephony" / "general_rules.py")
+    assert all(line in shipped for table in (general_rules.DANGER_CALL, general_rules.DANGER_BACK) for line in table.values()) and general_rules.RULES in shipped and general_rules.GOAL_DANGER in shipped
 
 
 @pytest.mark.parametrize("language", ["te", "hi", "kn", "ta", "ml", "en"])

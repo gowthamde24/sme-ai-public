@@ -33,8 +33,20 @@ CLOSED_STATUS = {401: "auth", 403: "auth", 422: "refused", 400: "refused", 404: 
 class VoicelinkError(PlivoError):
     """A refusal or a failure of VoiceLink (a subclass of PlivoError so the placer, the dialers and the routes that already catch it need no change). `reason` is a closed word."""
 
-    data: dict[str, Any] = {}   # the `data` object of a 4xx answer (closed fields only are read), empty otherwise
-    message: str = ""            # VoiceLink's own `message` of a 4xx answer, up to 200 characters: read only to tell one refusal from another, never logged or shown
+    data: dict[str, Any] = {}   # the `data` object of a refusal (a 4xx answer, or a 200 with `status: false`) (closed fields only are read), empty otherwise
+    fields: tuple[str, ...] = ()   # the NAMES of the fields a 422 answer complains about (`errors`), never their values
+    message: str = ""            # VoiceLink's own `message` of a refusal, up to 200 characters: read only to tell one refusal from another, never logged or shown
+
+
+def _refusal(reason: str, status: int, detail: Any) -> VoicelinkError:
+    """The error with what VoiceLink said about WHY (e.g. the list of missing documents): closed fields only are read by the caller, never logged."""
+    refused = VoicelinkError(reason, status)
+    if isinstance(detail, dict):
+        inner, errors = detail.get("data"), detail.get("errors")
+        refused.data = inner if isinstance(inner, dict) else {}
+        refused.message = str(detail.get("message") or "")[:200]
+        refused.fields = tuple(str(k) for k in errors) if isinstance(errors, dict) else ()
+    return refused
 
 
 @dataclass(frozen=True)
@@ -173,21 +185,17 @@ class VoicelinkApi:
                 raise VoicelinkError("server", r.status_code)
             if r.status_code >= 400:
                 log.warning("voicelink %s %s refused status=%s", method, path.split("?")[0], r.status_code)
-                refused = VoicelinkError(CLOSED_STATUS.get(r.status_code, "refused"), r.status_code)
-                try:   # what VoiceLink said about WHY (e.g. the list of missing documents): closed fields only are read by the caller, never logged
+                try:
                     detail = r.json()
-                    inner = detail.get("data") if isinstance(detail, dict) else None
-                    refused.data = inner if isinstance(inner, dict) else {}
-                    refused.message = str(detail.get("message") or "")[:200] if isinstance(detail, dict) else ""
                 except ValueError:
-                    refused.data = {}
-                raise refused
+                    detail = None
+                raise _refusal(CLOSED_STATUS.get(r.status_code, "refused"), r.status_code, detail)
             try:
                 body = r.json()
             except ValueError:
                 raise VoicelinkError("server") from None
             if isinstance(body, dict) and body.get("status") is False:
-                raise VoicelinkError("refused", r.status_code)
+                raise _refusal("refused", r.status_code, body)   # a refusal in an HTTP 200
             return body.get("data") if isinstance(body, dict) else body
         raise VoicelinkError("auth", 401)
 
@@ -351,6 +359,18 @@ class VoicelinkApi:
             if isinstance(row, dict) and isinstance(row.get("id"), int) and not isinstance(row.get("id"), bool):
                 out[int(row["id"])] = _profile_from_row(row)
         return out
+
+    def client_by_username(self, username: str) -> int | None:
+        """The id of OUR client with this login name, from the list of our clients (the documentation shows no pages); None when it is not listed or is switched off (a deleted client may still be listed)."""
+        data = self._request("GET", "/reseller/clients")
+        found = data if isinstance(data, list) else (data.get("data") if isinstance(data, dict) else None)
+        for row in found if isinstance(found, list) else []:
+            if not isinstance(row, dict) or str(row.get("username") or "").lower() != username.lower() or row.get("is_active") in (0, "0") or row.get("deleted_at"):
+                continue
+            client_id = row.get("id")
+            if isinstance(client_id, int) and not isinstance(client_id, bool) and client_id > 0:
+                return client_id
+        return None
 
     def set_client_channels(self, profile: ClientProfile, channel_count: int) -> None:
         """`POST /reseller/client/update/{id}` with the client's OWN profile as read back and a new channel count. Never sent: wallet_balance (its meaning is not documented),

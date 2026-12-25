@@ -38,6 +38,6 @@ export function DoorNote({ door, role, words, href }: { door: DoorState | null; 
 export async function doorNote({ token, tenantId, role, lang }: { token: string; tenantId: string; role: string; lang: Lang }): Promise<ReactElement | null> {
   if (role !== "owner") return null;
   const door = await fetchDoor(token, tenantId).catch(() => null);
-  const href = leadsScreens() === "off" ? null : `/app/tenants/${tenantId}/add-lead#door`;
+  const href = `/app/tenants/${tenantId}/${leadsScreens() === "off" ? "customers/new" : "add-lead"}#door`; // both pages have the box; Add one person needs the Leads screens
   return <DoorNote door={door} role={role} words={wordsFor(lang, ["door."])} href={href} />;
 }

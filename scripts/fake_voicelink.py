@@ -4,7 +4,7 @@ It answers the calls `app/telephony/voicelink_api.py` makes, with the shapes tha
 State is in memory and starts again with the process. Behaviour that mirrors the real one, on purpose:
   * a number bought for a client whose KYC is not complete is refused at `map-did` (the "buy first, verify after" path);
   * a KYC that was submitted is approved by `FAKE_VOICELINK_APPROVE_S` seconds later (default 20), or at once by `POST /_fake/approve/{client_id}`;
-  * PAN "MISMATCH" in the holder name answers `pan_match_status` 2; a GST number that is not 15 characters is refused;
+  * the PAN step needs `pan_dob` (YYYY-MM-DD); "MISMATCH" in the holder name answers `pan_match_status` 2, the date 1900-01-01 answers 4 (date of birth), "PENDING" in the name answers 3 (saved, still checking); a GST number that is not 15 characters is refused;
   * the number list is made from a fixed pattern, so a search by digits always finds something;
   * the KYC steps need only the client: no number has to be bought first (the order the planner chose, 26 Nov 2026: verify first, then buy); `POST /_fake/reset` forgets everything.
 `GET /_fake/state` shows what it holds. Run alone: `python scripts/fake_voicelink.py [port]` (default 8099).
@@ -202,6 +202,11 @@ async def create_client(request: Request) -> JSONResponse:
     return ok({"client_id": cid})
 
 
+@app.get("/reseller/clients")
+async def clients() -> JSONResponse:
+    return ok([{"id": k, "username": c.get("username"), "email": c.get("email"), "is_active": 1, "channels": {"allocated": c.get("channels", 0)}} for k, c in CLIENTS.items()])
+
+
 def _client(body_or_params: Any) -> dict[str, Any] | None:
     try:
         return CLIENTS.get(int(body_or_params.get("client_id")))
@@ -296,9 +301,16 @@ async def step2(request: Request) -> JSONResponse:
     pan = str(body.get("pan_number") or "")
     if len(pan) != 10:
         return refuse(422, {"error": "pan invalid"})
+    dob = str(body.get("pan_dob") or "")
+    if len(dob) != 10:
+        return refuse(422, {}, "The pan dob field is required.")
     if "MISMATCH" in str(body.get("pan_holder_name") or "").upper():
         return refuse(422, {"pan_match_status": 2})
+    if dob == "1900-01-01":
+        return refuse(422, {"pan_match_status": 4})
     c["steps"].append("pan")
+    if "PENDING" in str(body.get("pan_holder_name") or "").upper():
+        return ok({"pan_match_status": 3, "pan_verification_in_progress": True})
     return ok({"pan_match_status": 1})
 
 
@@ -320,8 +332,10 @@ async def upload(request: Request) -> JSONResponse:
     form = _multipart_fields(request.headers.get("content-type", ""), await request.body())   # no python-multipart in the image: a plain parse of the text fields
     c = _client(form)
     kind = str(form.get("document_type") or "")
-    if c is None or kind not in ("pan", "aadhaar", "gst"):
+    if c is None or kind not in ("pan", "aadhaar", "gst", "user_photo"):
         return refuse(422)
+    if kind == "user_photo" and kind in c["docs"]:
+        return refuse(422, {}, "The photo is under review.")
     c["docs"][kind] = True
     return ok({"document_type": kind, "uploaded": True})
 

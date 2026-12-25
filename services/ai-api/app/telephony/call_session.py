@@ -89,6 +89,7 @@ class CallStore(Protocol):
 
 # counted from the recogniser's final words; with the quiet that ends the caller's turn before it (about 0.3 s) this is about 2.5 s of silence. A normal answer starts to sound after about 1 s.
 CALL_FILLER_AFTER_MS = 2200
+STT_RETRY_S = (0.3, 0.6)   # the pauses before the call's recogniser is tried again; with the first try that makes MAX_STT_FAILURES, so a recogniser that stays away ends the call as before
 _CLAIMS_TO_CHECK = ("check", "look that up", "चेक")   # on a call nothing is being checked or looked up while it speaks: such a line is never said there
 
 
@@ -186,6 +187,7 @@ class CallVoiceSession(VoiceSession):
         self.conv.filler_never_twice = True
         self.conv.filler_wanted = filler_wanted
         self.conv.filler_line_ok = filler_line_ok
+        self.conv.stt_retry_s = STT_RETRY_S
         self.conv.before_reply = self._whispers_for_reply   # a whisper typed while a reply is being spoken is in the next reply, not only at the next caller turn
 
     @property
@@ -793,7 +795,7 @@ async def run_call(
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:
         try:
-            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal), SUMMARY_TIMEOUT_S)
+            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal, owed=plan.direction == "inbound"), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
     again = session.call_again

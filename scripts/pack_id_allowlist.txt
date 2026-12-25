@@ -3,3 +3,4 @@ services/ai-api/app/education/models.py the education pack's InstitutionType nam
 apps/web/components/v2/app/education/ProgrammesView.tsx the same list of institution kinds in the programmes screen (job DR; the web lane owns it)
 apps/web/lib/api/education.ts the same list of institution kinds in the web's API client (job DR; the web lane owns it)
 services/ai-api/app/workspace/other_type.py the one place that maps the screens' business type "other" to the generic Lead Desk pack (a pack called `other` would collide with the word in every file the lint scans) (job DT)
+services/ai-api/app/employees/apply.py the one name of the school pack beside a switch that is off (SCHOOL_TELLS_FEES = False, only tests turn it on); before it is ever used it must read a module flag instead (26 Dec release, planner)

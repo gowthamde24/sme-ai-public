@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { takeAfter } from "@/lib/auth/after-sign-in";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { parseConfirmType, parseTokenHash } from "@/lib/auth/otp";
 import { safeRedirectPath } from "@/lib/auth/redirect";
@@ -36,6 +37,7 @@ export async function confirmLink(
   });
   if (error) return { error: BAD_LINK };
 
-  if (type === "email") redirect(safeRedirectPath(field(formData, "next")));
+  // the mail always says next=/app: an invited person who signed up in this browser goes on to the invitation code (a closed list)
+  if (type === "email") redirect((await takeAfter()) ?? safeRedirectPath(field(formData, "next")));
   redirect(`/auth/set-password?type=${type}`);
 }

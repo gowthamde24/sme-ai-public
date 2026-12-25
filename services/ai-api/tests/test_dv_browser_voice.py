@@ -988,9 +988,9 @@ def test_a_rehearsal_is_built_from_the_same_reads_and_the_same_builder_as_a_real
         return fake_parts(), "model"
 
     monkeypatch.setattr(inbound, "phone_parts", fake_phone_parts)
-    monkeypatch.setattr("app.telephony.fact_pack.build", lambda raw: ("built", raw["marker"]))
+    monkeypatch.setattr("app.telephony.fact_pack.build", lambda raw, own_fees=False: ("built", raw["marker"]))
     store = _ReadsOnlyStore()
-    service: Any = SimpleNamespace(store=store, employees_on=True, monitor_allowed=True, recording_notice=True, llm_choice="haiku", first_token_s=1.2)
+    service: Any = SimpleNamespace(store=store, language="te", employees_on=True, monitor_allowed=True, recording_notice=True, llm_choice="haiku", first_token_s=1.2)
     runtime: Any = SimpleNamespace(phone_inbound=service, assistant_settings=SimpleNamespace(get=lambda token, tenant: SimpleNamespace(settings=SimpleNamespace(name="Meera"))))
     ctx: Any = SimpleNamespace(principal=SimpleNamespace(token="t"), tenant=SimpleNamespace(id=TENANT_A.id, name="Padma Silks"))
     chosen = uuid.UUID("33333333-3333-4333-8333-333333333333")

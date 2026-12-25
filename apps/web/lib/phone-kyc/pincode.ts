@@ -1,5 +1,6 @@
 import { kycPerClient } from "@/lib/screens/flag";
 
+import { voicelinkCity } from "./cities";
 import { stateFromPostal } from "./rules";
 
 /**
@@ -8,9 +9,11 @@ import { stateFromPostal } from "./rules";
  * Live: the public India Post directory (api.postalpincode.in), asked from THIS server only, with the PIN and nothing else (no name, no workspace, no token); a slow or unreadable answer is "not found" and the person types the two fields.
  * SERVER ONLY.
  */
-export type PinFound = { state: string | null; city: string | null };
+/** `city`: the district of the PIN, spelled as VoiceLink is known to want it; `names`: the other names the directory gives for the PIN (block, post offices), for the city list */
+export type PinFound = { state: string | null; city: string | null; names?: string[] };
 const MOCK: Readonly<Record<string, PinFound>> = {
   "515001": { state: "Andhra Pradesh", city: "Ananthapuramu" },
+  "515671": { state: "Andhra Pradesh", city: "Ananthapuramu", names: ["Dharmavaram", "Dharmavaram Bazar"] },
   "500001": { state: "Telangana", city: "Hyderabad" },
   "560001": { state: "Karnataka", city: "Bengaluru" },
   "400001": { state: "Maharashtra", city: "Mumbai" },
@@ -27,7 +30,9 @@ export function parsePostal(json: unknown): PinFound | null {
   if (!office) return null;
   const district = typeof office.District === "string" ? office.District.trim().slice(0, 60) : "";
   const state = typeof office.State === "string" ? stateFromPostal(office.State) : null;
-  return district || state ? { state, city: district || null } : null;
+  const names: string[] = [];
+  for (const o of first.PostOffice.filter(rec).slice(0, 20)) for (const n of [o.Block, o.Name]) if (typeof n === "string" && /^[A-Za-z][A-Za-z .'-]{1,59}$/.test(n.trim()) && n.trim() !== "NA" && !names.includes(n.trim())) names.push(n.trim());
+  return district || state ? { state, city: district ? voicelinkCity(district) : null, ...(names.length > 0 ? { names: names.slice(0, 8) } : {}) } : null;
 }
 
 const PIN = /^[1-9][0-9]{5}$/;

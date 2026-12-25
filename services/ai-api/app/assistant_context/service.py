@@ -159,7 +159,7 @@ class ContextService:
     def _check_school(self, runtime: Runtime, ctx: TenantContext, text: str) -> None:
         reason = rules.school_problem(text) if self._school(runtime, ctx) else None
         if reason is not None:
-            raise ApiError(422, "not_for_schools", rules.SCHOOL_MESSAGE, extra={"reason": reason})
+            raise ApiError(422, "not_for_schools", rules.school_message(), extra={"reason": reason})
 
     def save(self, runtime: Runtime, ctx: TenantContext, notes: str, expected: int, *, restored_from: int | None = None) -> ContextOut:
         self._check_school(runtime, ctx, notes)

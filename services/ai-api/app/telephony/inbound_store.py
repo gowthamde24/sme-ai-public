@@ -10,6 +10,7 @@ import uuid
 from typing import Any, Protocol
 
 from app.rpc_base import RpcClient
+from app.telephony import visit_week
 from app.telephony.line_limits import WorkspaceLines
 from app.telephony.outcome import CallOutcome
 
@@ -113,6 +114,12 @@ class InboundStore:
     def for_call(self, tenant_id: uuid.UUID) -> CallRow:
         return CallRow(self, tenant_id)
 
+    def visit_week(self, tenant_id: uuid.UUID) -> list[dict[str, Any]] | None:
+        """The free visit times of today and the next seven days (every one), and a row with `none` (closed | full | over) for each day without one. A database without migration 20261231998820 refuses: the caller of this
+        reads the short lists below."""
+        out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id), "p_days": visit_week.DAYS, "p_limit": visit_week.LIMIT})
+        return [s for s in out if isinstance(s, dict)] if isinstance(out, list) else None
+
     def visit_slots(self, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         """The next free visit slots for this call (empty without the visits module)."""
         out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id)})
@@ -138,7 +145,7 @@ class InboundStore:
         return self._call("phone_monitored_for_call", {"p_tenant_id": str(tenant_id)}) is True
 
     def call_sound(self, tenant_id: uuid.UUID) -> dict[str, Any] | None:
-        """The workspace's voice choices, voice gender, speed and style for this call (the scheduler account reads them; app/conversation/sound.py decides what they mean). None when unreadable."""
+        """The workspace's voice choices, voice gender, speed, style and main language (migration 998818) for this call (the scheduler account reads them; app/conversation/sound.py decides what they mean). None when unreadable."""
         out = self._call("call_sound_for_call", {"p_tenant_id": str(tenant_id)})
         return out if isinstance(out, dict) else None
 

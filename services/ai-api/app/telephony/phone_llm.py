@@ -30,9 +30,11 @@ from app.telephony import (
     apology,
     call_back_number,
     closing,
+    general_rules,
     language_rule,
     owner_wish,
     persona,
+    price_note,
     tone,
     triggers,
     visit_question,
@@ -90,6 +92,7 @@ class PhoneLlm:
         self.speaks_now: Callable[[str, bool], bool] = lambda _language, named: named   # the reply says "I will speak Telugu now" (and: did the caller name Telugu in this turn?): may it say so? The call then follows (call_session.py: reply_says)
         self._asked_again = False       # "sorry, say that again?" was said in place of such a sentence
         self.replies = self.language_notes = self.other_script = self.other_script_switched = self.notes_cut = self.thoughts_cut = 0   # (counts())
+        self._prices_wait: tuple[str, bool, str] = ("", False, "")   # these instructions, whether prices wait for the question in them, and the owner's own words about prices (price_note: read once per text)
         self.languages_unsaid = 0       # sentences that announced a language nobody had asked for, and were not spoken
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
@@ -111,6 +114,12 @@ class PhoneLlm:
         if self.no_number:
             return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
         return follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
+
+    def _calls_back(self, language: str) -> str:
+        """That somebody calls back, after the emergency number; "" where nobody can (no number, or a goal call, which promises nothing)."""
+        if self.goal_call or self.no_number:
+            return ""
+        return follow_up_mod.in_rules(general_rules.DANGER_BACK.get(language, general_rules.DANGER_BACK["en"]), self.follow_up or follow_up_mod.TEAM, language)
 
     def _fixed(self, line: str) -> str:
         """One of the code's own lines, on its way to the voice: the voice is told, so that it is not taken for the model's words."""
@@ -471,17 +480,21 @@ class PhoneLlm:
         stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
+        if self._prices_wait[0] != system:
+            self._prices_wait = (system, price_note.waits(system), price_note.owner_quote(system))
+        if self._prices_wait[1] and price_note.wanted(messages, both, self._prices_wait[2]):
+            logger.info("phone_price_note in_reply")   # (never the words)
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_price_check(messages[-1]["content"], persona.LANGUAGE_NAMES.get(language, ""), self._prices_wait[2])}]
         if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
             self.language_notes += 1
             messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]
-        elif not admitted and messages and messages[-1].get("role") == "user" and language_rule.other_indian_sentence(last, language) and not any(language_rule.about_language(text) for text in both):   # (no switch yet: nothing told the model how to take such a turn; behind the AI sentence it is shown the rest of the turn only, as before)
-            messages = [*messages[:-1], {**messages[-1], "content": owner_note.answer_only(messages[-1]["content"])}]
         model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._model(system, messages, model)
         self._denied = False
         if about_goods and not admitted:
             model_pieces = self._about_goods(model_pieces)
         if self._walk_in() and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
             model_pieces = visit_question.let_go(messages, model_pieces, visit_question.LET_GO.get(self._line_language(ours[-1:]), visit_question.LET_GO["en"]))
+        model_pieces = general_rules.only_the_emergency(model_pieces, self._calls_back(language))   # "call 112": nothing about medicine or first aid after it
         shown = invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces)
         async for piece in shown if stripper is None else self._true_about_language(shown, both):
             if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):

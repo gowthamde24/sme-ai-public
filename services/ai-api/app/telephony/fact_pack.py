@@ -13,13 +13,13 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.telephony import past_dates, spoken_amounts
 from app.telephony import shop_hours as shop_hours_mod
-from app.telephony import spoken_amounts
 from app.telephony.shop_hours import ShopHours
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -38,6 +38,7 @@ STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order":
 UNITS = {"piece": "piece", "metre": "metre", "meter": "metre", "kg": "kg", "set": "set", "dozen": "dozen", "pair": "pair", "service": "service", "course": "course", "listing": "listing",
          "sq_ft": "square foot", "sq_m": "square metre", "cft": "cubic foot"}   # box, bag, tonne and truckload are said as they are
 REMOVED = "(price: ask the price list)"
+TEAM_TELLS = "(price: the team will share it)"   # the same on a call whose AI employee may not state a price
 
 # a rupee amount in the words of an owner or of a model: a marker before or after the number
 _NUM = r"\d(?:[\d,]*\d)?(?:\.\d+)?"   # (the comma of "14-2-120, RS Road" is not a part of the number)
@@ -101,10 +102,62 @@ class FactPack:
     shop_hours: ShopHours | None = None   # the saved opening hours, for the words a call says and the check on them (app/telephony/shop_hours.py); None: not known
     names: frozenset[str] = frozenset()   # the shop's own items (small letters), so a bare number beside one of them is read as its price (spoken_amounts.bare_paise)
     own_numbers: frozenset[int] = frozenset()   # the numbers in what the owner wrote (notes, answers, hours, address): never taken for an invented price
+    priced_names: tuple[str, ...] = ()    # the items of the price lines, as the pack writes them, in its order
 
     @property
     def has_prices(self) -> bool:
         return bool(self.allowed_paise)
+
+
+LONGEST_READ = 1000   # characters of one sentence the strict price reading looks at
+_SENTENCE = re.compile(r"(?<=[.!?।])\s+")
+_CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
+
+
+def amounts_said(text: str) -> list[int]:
+    """Every number of a text that can be heard as a price, in paise (UNKNOWN: one that cannot be worked out). The strict reading: every reader, as if a price had just been asked."""
+    from app.telephony.clock_words import without_half_hours, without_times
+
+    if len(text) > LONGEST_READ:   # the readers' time grows with the square of the length (20,000 characters: seconds); such a line is treated as one that holds an amount
+        return [UNKNOWN]
+    timeless = without_times(without_half_hours(text, item_named=False, time_asked=False, price_before=True), price_asked=False, time_asked=False)
+    return [*all_amounts_paise(timeless, price_context=True), *spoken_amounts.bare_paise(timeless, price_context=True), *spoken_amounts.possible_prices(timeless, asked=True)]
+
+
+def says_an_amount(text: str) -> bool:
+    return bool(amounts_said(text))
+
+
+def _without_amounts(text: str) -> str:
+    """A note or an answered question without the sentences that hold an amount."""
+    head, answer, rest = text.partition(" Answer: ")
+    if answer:
+        kept = _without_amounts(rest)
+        return "" if says_an_amount(head) else f"{head}{answer}{kept or TEAM_TELLS}"
+    return " ".join(s for s in _SENTENCE.split(text) if not _CUT_AMOUNT.search(s) and not says_an_amount(s.replace(REMOVED, " ")))
+
+
+def without_prices(pack: FactPack) -> FactPack:
+    """The pack of a call whose AI employee may not state a price (owner's switch, 25 Dec 2026): the priced items by name only, no amount in any line, and no amount the voice may say. Also not one the owner typed in a note or an
+    answer: a bare number there ("consultation 400") is no longer a known number, so the voice's check stops it as a price."""
+    facts: list[dict[str, str]] = []
+    if names := list(dict.fromkeys(shown for n in pack.priced_names if (shown := list_name(n)))):
+        facts.append({"kind": "names", "text": f"The business offers {TEAM_TELLS}: {'; '.join(names)}."})
+    for fact in pack.facts:
+        kind, text = fact["kind"], fact["text"]
+        if kind == "price":
+            continue
+        if kind == "names":
+            text = _OF_RANGE.sub("", NAMES_NOTE if text.startswith(_RANGED_NOTE) else text)
+        if kind in ("notes", "faq"):   # "Consultation fee 400." has no rupee mark: the whole sentence goes
+            text = _without_amounts(text)
+            if not text:
+                continue
+        if kind not in ("address", "hours"):   # ("RS Road 12" is no amount)
+            text = strip_amounts(text).replace(REMOVED, TEAM_TELLS)
+        facts.append({**fact, "text": text})
+    own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] in ("address", "hours", "order")))
+    return replace(pack, facts=tuple(facts), allowed_paise=frozenset(), tokens=sum(tokens(f["text"]) for f in facts), own_numbers=own)
 
 
 def _clock(minute: int) -> str:
@@ -185,8 +238,8 @@ def address_fact(place: Any) -> str | None:
     shown = ", ".join(dict.fromkeys(x for x in (line, area, town) if x))[:ADDRESS_CHARS]
     if not shown:
         return None
-    search = f"say to search '{name}, {town}' on Google Maps" if name and town else "say to search the shop's name and town on Google Maps"
-    return f"Shop address: {shown}. If asked how to find the shop, give this address and {search}; never read out a link."
+    search = f"say to search '{name}, {town}' on Google Maps" if name and town else "say to search our name and town on Google Maps"
+    return f"Address: {shown}. If asked how to find us, give this address and {search}; never read out a link."
 
 
 # a list row that stands for everything ("Sarees, all collections"): whole words only ("सब" is not "सब्ज़ी")
@@ -290,9 +343,19 @@ def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
     return (known, BARE) if rule is not None and all(word in _FILLERS for word in re.split(r"[\s,/]+", label) if word) else None
 
 
-def note_lines(notes: str) -> list[str]:
-    """The owner's notes as a call reads them: the typed amounts out, one line each, no blank lines."""
-    return [" ".join(line.split()) for line in strip_amounts(notes).splitlines() if line.strip()]
+def _may_be_told(*texts: str) -> bool:
+    """A school's own words: a line (or a question with its answer) that holds an amount goes to a call only when it is a general fee, never one child's (app/assistant_context/rules.general_fee)."""
+    from app.assistant_context.rules import general_fee, one_childs
+
+    if any(says_an_amount(t) for t in texts):
+        return general_fee(*texts)
+    # a bare number is not read as an amount ("Ravi class 5 5000"), but beside one child's name it is
+    return not (any(re.search(r"\d{3}|\d,\d", t) for t in texts) and one_childs("\n".join(texts)) == "dues")
+
+
+def note_lines(notes: str, *, own_fees: bool = False) -> list[str]:
+    """The owner's notes as a call reads them: the typed amounts out (not a school's own fees), one line each, no blank lines."""
+    return [" ".join(line.split()) for line in (notes if own_fees else strip_amounts(notes)).splitlines() if line.strip() and (not own_fees or _may_be_told(line))]
 
 
 def _rule_sections(lines: list[str]) -> list[list[int]]:
@@ -366,10 +429,12 @@ def _sold(raw: dict[str, Any]) -> list[str]:
     return list(names.values())[:SOLD_MAX]
 
 
-NAMES_NOTE = "Also sold, price and stock NOT known: say the shop sells it, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
+NAMES_NOTE = "Also offered, price and stock NOT known: say it is offered, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
 # the same when a list has a range for everything of its own ("Sarees, all collections"): "never a price" would contradict it. That list's line names the range, so no other list borrows it
-NAMES_NOTE_RANGE = ("Also sold, stock NOT known: say the shop sells it, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the piece. "
+NAMES_NOTE_RANGE = ("Also offered, stock NOT known: say it is offered, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the choice. "
                     "Not named here is not \"we don't have it\":")
+_RANGED_NOTE = NAMES_NOTE_RANGE.split("{", 1)[0]
+_OF_RANGE = re.compile(r' \(price: only the range of ".*?"\)(?=: )')   # (written by _name_lines)
 
 # what was true only on the day it was typed into a name: a call never hears it. A count at the START of a name ("6 pcs set", "2 pieces suit") is what the thing is and stays, as does "Set of 6 pieces" and "out of stock"
 _ABOUT = r"(?:(?:about|approx\.?|approximately|around|nearly|only|just|total|qty|quantity|సుమారు|దాదాపు|కేవలం|मात्र|केवल|सिर्फ|लगभग|करीब|ಸುಮಾರು|ಕೇವಲ)\s*(?:[:=-]\s*)?|~\s*)"   # (never two \s* side by side in these: a repeated group with them takes seconds)
@@ -522,8 +587,10 @@ def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], own: li
     return ([note, *lines] if lines else []), named + sum(n or 0 for n in taken)
 
 
-def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPack:
-    """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say)."""
+def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: bool = False) -> FactPack:
+    """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say).
+    `own_fees`: a school whose noted general fees may be told (not used yet: app/employees/apply.SCHOOL_TELLS_FEES). Every other business's amounts come from its price list only."""
+    typed = str if own_fees else strip_amounts
     raw = raw if isinstance(raw, dict) else {}
     now = now or datetime.now(IST)
     facts: list[dict[str, str]] = []
@@ -592,14 +659,17 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
             used += tokens(line)
     merged = sum(rows - 1 for _, _, rows in range_lines)
     spoken |= {_name_key(n) for n in [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]}   # (the lines take the names in this order)
+    in_price_lines = [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]
     for (line, paise), name in zip(price_lines, price_names, strict=True):
         if used + tokens(line) > BUDGET["prices"]:
             break
         facts.append({"kind": "price", "text": line})
         allowed.add(paise)
         spoken.add(_name_key(name))
+        in_price_lines.append(name)
         used += tokens(line)
-    notes = note_lines(str(raw.get("notes") or ""))
+    day = now.astimezone(IST).date()   # an end that is over in the owner's own words is marked by code, before the budget is spent: the model does not compare dates reliably
+    notes = [n if n.rstrip().endswith(":") else past_dates.marked(n, day) for n in note_lines(str(raw.get("notes") or ""), own_fees=own_fees)]
     rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
 
     def section_room(name: str) -> int:
@@ -617,8 +687,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         fabric, known_colours = catalogue_words(row)
         colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
-        said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "ask the team about stock")]
-        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price in the catalogue)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
+        said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "the team tells whether it is available")]
+        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}
@@ -634,17 +704,20 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         av = " ".join(strip_amounts(str(row.get("availability") or "")).split())[:60]
         desc = " ".join(strip_amounts(str(row.get("description") or "")).split())[:200]
         if kind or av or desc:
-            item_lines.append(f"{name}" + (f" ({kind})" if kind else "") + (f": {av}" if av else "") + (f". {desc}" if desc else ""))
+            item_lines.append(f"{name}" + (f" ({kind})" if kind else "") + (f": {av}" if av else "") + (f". {past_dates.marked(desc, day)}" if desc else ""))
             item_names.append(str(row["name"]) + (f" ({row['category']})" if row.get("category") is not None else ""))
     item_lines = _take(item_lines, section_room("items"))
     spoken |= {_name_key(n) for n in item_names[:len(item_lines)]}
     facts += [{"kind": "item", "text": t} for t in item_lines]
-    faq = [f"Customers ask: {' '.join(strip_amounts(str(r.get('q') or '')).split())} Answer: {' '.join(strip_amounts(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
+    faq = [f"Customers ask: {' '.join(typed(str(r.get('q') or '')).split())} Answer: {' '.join(typed(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a") and (not own_fees or _may_be_told(str(r["q"]), str(r["a"])))]
+    faq = [past_dates.marked(line, day) for line in faq]
     facts += [{"kind": "faq", "text": t} for t in _take(faq, section_room("faq"))]
     used_tokens = sum(tokens(f["text"]) for f in facts)
     before_notes = len(facts)
     if notes and used_tokens < MAX_TOKENS:
         facts += [{"kind": "notes", "text": t} for t in _take_notes(notes, MAX_TOKENS - used_tokens)]
+    if own_fees:
+        allowed.update(a for f in facts if f["kind"] in ("notes", "faq") for a in amounts_said(f["text"]) if a > 0)
     list_items = len(item_lines)
     lists = _list_names(raw)
     if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place
@@ -656,7 +729,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
     own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
     return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items,
-                    shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own)
+                    shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own, priced_names=tuple(in_price_lines))
 
 
 # ---- an amount SAID IN WORDS (28 Nov 2026): the digits check cannot see "రెండు వేల ఐదు వందల రూపాయలు" or "two thousand rupees"; this reads Telugu and English number words next to a rupee word
@@ -780,7 +853,7 @@ def _with_scales_written_out(text: str, *, price_context: bool = False) -> tuple
     return out, unsure or bool(_UNSURE.search(out)) or spoken_amounts.half_is_unclear(_HALF_LENGTH.sub(" ", out), price_context=price_context)   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
 
 
-LONGEST_READ = 2000
+LONGEST_READ = 1000
 
 
 def half_left_on_a_call(text: str, *, pointed: bool) -> bool:

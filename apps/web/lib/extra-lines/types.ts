@@ -6,11 +6,11 @@ export const LINE_STATUSES = ["active", "grace", "paused", "ended"] as const;
 export type LineStatus = (typeof LINE_STATUSES)[number];
 /** One extra line: `working` = it counts as a call at once now (paid, and its channel is bought); `paidUntil` = the end of the paid month (an ISO time). */
 export type ExtraLine = { id: string; status: LineStatus; working: boolean; paidUntil: string; cancelAtEnd: boolean; graceUntil: string | null };
-export type ExtraLines = { enabled: boolean; priceRupees: number; cap: number; numbers: number; included: number; total: number; canAdd: boolean; extra: ExtraLine[] };
+export type ExtraLines = { enabled: boolean; priceRupees: number; cap: number; numbers: number; included: number; total: number; canAdd: boolean; extra: ExtraLine[]; /** the newest purchase of the last day got no channel and its money went back */ lastNotAdded?: boolean };
 
 /** Why a line could not be added or changed: closed words (`409 lines_unavailable`). */
 /** `not_added` (C1 #1736): the line of THIS press failed and was refunded; the next press is a fresh purchase (a new key). */
-export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "not_found", "unavailable", "not_added"] as const;
+export const REFUSAL_REASONS = ["paused", "at_limit", "no_number", "not_enough_credits", "server_full", "lines_coming", "lines_later", "not_found", "unavailable", "not_added"] as const;
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "unavailable" | "down"; reason?: RefusalReason };
 export type LineResult = { ok: true } | Refusal;
@@ -23,8 +23,8 @@ export type LineActions = { add: (key: string) => Promise<LineResult>; cancel: (
 export const isKey = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 export const isLineId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-/** The most lines a workspace is given by default; Stack19 raises it for one workspace (the API says the real number in `cap`). */
-export const DEFAULT_CAP = 20;
+/** The most lines a workspace is given by default, the included one counted (owner, 24 Dec 2026); Stack19 raises it for one workspace (the API says the real number in `cap`). */
+export const DEFAULT_CAP = 10;
 export const MOCK_PRICE = 199;
 export const MOCK_CREDITS = 600;   // the test screen's made-up credits: three lines are paid (3 x 199), the fourth is refused ("not enough credits")
 

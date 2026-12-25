@@ -1,5 +1,42 @@
 # Which language a caller speaks: what the detector really does
 
+## 25 Dec 2026: the detector is saaras:v4 (this replaces the model and the sound set-up below; the word rules below stay)
+
+A real Kannada caller on the Telugu line got 14 Telugu answers. The detector (v3-realtime) said "English" at 0.13 to 0.96 for five of six turns, and the one Kannada turn (0.62) lost to Telugu words the locked recogniser had written.
+Measured with 37 one-sentence caller lines (10 te, 10 kn, 10 hi, 7 en) and 24 answers of one to three words from the site's scripted sample calls, telephone sound, cost Rs 9.75. No caller's audio.
+
+| set-up | te | kn | hi | en |
+|---|---|---|---|---|
+| v3-realtime, auto, sound ends with the caller | 6/10 | 3/10 | 2/10 | 3/3 (4 not connected) |
+| v4, auto, sound ends with the caller | 6/10 | 3/10 | 2/10 | 7/7 |
+| v4, auto, quiet sent quickly up to 3.3 s | 9/10 | 9/10 | 9/10 | 7/7 |
+| v4, auto, as the call's own recogniser with the phone's 350 ms pause | 6/10 | 4/10 | 2/10 | 2/7 |
+
+- v4 decides after about 2.7 to 2.9 s of sound from the first word, quiet included. Before that it answers "English" in Latin letters with NO confidence. Every sentence it gave a confidence for was right. v3 was wrong at up to 0.99.
+- The three sentences still undecided began 0.8 to 1.2 s into the clip, so the sound now counts from the first word (`DECIDE_S` = 4.0 s with the 0.6 s lead-in). That exact value was not measured.
+- The answer is there 0.25 to 0.55 s after the caller's last sound.
+- Short turns alone: names are named English up to 1.0, "Thank you जी" Punjabi 0.99, "సరే, thank you" Kannada 0.97. So the words must still count. Two or three short turns joined together were named rightly every time (39 of 39).
+- In the second half of a run with four connections at once, 36 of 63 short and joined listenings ended without an answer; the same 36 one at a time all worked. The service's reason was not recorded (perhaps a limit on connections). Watch `silent` and `failed` in `phone_language_ear` when several calls run at once.
+- The call's own recogniser stays on the call's language: in auto it would write every short Telugu answer in Latin letters.
+
+Rules that changed: one decided sentence of 3 or more counted words in te, kn or hi moves the call also when the locked recogniser translated it into clear Telugu (a dialect word still holds it); English alone needs 5 counted words, else two turns;
+once the caller has spoken Telugu, any other language needs two turns; back to the line's language takes a sentence of 3 counted words, two short turns, or asking. Turns that decide nothing do not use up `TELEPHONY_LANGUAGE_LISTEN_TURNS`; at most 20 turns and 150 s of sound a call (Rs 1.25).
+A late answer moves the call at the caller's next turn. Not measured: real callers, noise, two people talking.
+
+Review of 25 Dec 2026, what changed:
+- Joined sound only says which language is spoken; its words are never read as the caller's (an earlier "call me", heard again with "all right", took a "do not call me" back). When a "do not call me" is in joined words, that turn is heard once more by itself; of the joined words only a clear "do not call me" within ONE turn's words is kept, as an unsure one that is asked about ("I want nothing" + "tell me the phone number" is no refusal; where the turns end is counted off in words). After a refusal, a "please call me" or a language named, nothing said before is heard again. While "shall we not call you again?" is open, nothing is joined.
+- A reply waits for the second ear at most 0.5 s a turn in all.
+- Connections: Sarvam limits new connections per account (smallest plan 150 a minute, bursts less; how many are open at once is not limited in the docs). The ear opens only when this process opened no other recogniser connection in the last 0.3 s and fewer than 90 in the last minute; it waits up to 1 s for such a moment, then leaves the turn out (`gave_way`). Staging or another process on the same account is not seen.
+- `phone_language_ear` also has `no_answer=` (the service ended without a final) and `closed=` (its close codes, "1003:2" is a refused connection; numbers only), `no_speech=` (how many of `no_answer` had no speech in them for the service; the others had speech but no words) and `slowest_ms=`.
+- How long the ear really takes: `ear_after_ms=` in `phone_language_turn` (from the end of the caller's turn to its answer; `-`: it did not listen, or never finished), and `open_wait_ms=` (how long it waited for a free moment to connect). Never read it from the time of the line: for a late turn the line is written only when the NEXT turn is over (25 Dec 2026, first real call: 17 of 20 late, lines 0.2 to 3.6 s after the reply, and nothing was wrong). Above 500 a switch can come a reply later.
+
+The call's own recogniser is refused or breaks (phone and practice calls):
+- It is tried again after 0.3 s and 0.6 s, each with up to 0.2 s more by chance; the caller's last 8 s of sound go to the next connection. Three failures in a row end the call. Log: `conversation_stt_retry`.
+- When only the rest of a sentence could not be heard, the words already understood are answered (`conversation_stt_rest_not_heard`).
+- Known, not solved: the kept sound goes out in one burst, so after TWO refusals the start of a quick second sentence can be cut. (Before, all of it was lost.)
+
+## Until 25 Dec 2026
+
 `app/telephony/language_ear.py`, `TELEPHONY_LANGUAGE_LISTEN_TURNS` (off by default). Measured on 23 Dec 2026 against Sarvam's realtime speech to text with the scripted October comparison clips (six per language, 1.9 to 3.5 s, typed references; no caller's audio). "Telephone sound" is 300 to 3400 Hz, 8 kHz A-law, through the call's own decoder.
 
 **First set-up: `language_code=auto`, the call's short pause rule (300 to 420 ms).** Right language out of six:
@@ -77,7 +114,7 @@ Changed (the language behaviour only while `TELEPHONY_LANGUAGE_LISTEN_TURNS` is 
 | Answers in the wrong language | `phone_language_replies replies= language_note= other_script= other_script_after_switch= unsaid= notes_cut= thoughts_cut=` at the end of every call (`practice=1` for a practice call), also with the ear off: numbers only. `language_note` is how many requests carried the call's language after a switch (0 on a call that never switched), `other_script` how many answers the model wrote in another language's letters than the call's, `notes_cut` how often it repeated a note of ours (never spoken: `owner_note.unspoken`), `thoughts_cut` how many sentences of its own notes were left out ("Caller is asking in Hindi, so I reply in Hindi": `app/conversation/own_thoughts.py`; nothing left: the model is asked once more, then "I will ask the owner"). |
 | English notes before a Telugu, Hindi or Kannada answer | (25 Dec 2026, gate D, jkn-04: the model spoke its notes) in a phone call in one of these languages, whole plain English sentences ("Also we don't stitch blouses ourselves.") that stand BEFORE the first words in an Indian script are not spoken and count in `thoughts_cut`. Names, items, prices, dates and opening days without a verb stay, and so does English after the answer. A reply that is English to its end is spoken unchanged, but it starts only when the model has finished writing it, because until then the answer may still follow. In English calls only "so I should say I'll / that ..." and "keep to two short sentences" go, besides the older list in `app/conversation/own_thoughts.py`. A true English sentence in front of the answer ("We are open on Monday. ...") is lost. |
 | After a switch | the lines the code adds ("anything else?", the goodbye) are in the call's new language, and a bare "okay" of the model in the old one is not spoken. The call's language is also written behind the caller's last words for the model (`owner_note.with_language`, that one request only). |
-| A slow detector | the same end-of-call line counts `late` (the reply was decided before the detector had finished: one or two per call is normal, that turn counts with the next one) and `lost` (still not finished at the end of the next turn: it decided nothing). `lost` above 0 in many calls: the server or the detector is too slow, and callers stay in the wrong language. `failed`: how often the detector was refused or broke; `again`: how often it was tried again (from the caller's next turn on, at most twice per call, never waited for). `failed=3 again=2`: off for the rest of that call. |
+| A slow detector | the same end-of-call line counts `late` (the detector had not finished when the reply was decided: nearly EVERY listened turn of a Telugu call, because its replies never wait; that turn counts with the next one) and `lost` (still not finished at the end of the next turn: it decided nothing). `lost` above 0 in many calls: the server or the detector is too slow, and callers stay in the wrong language. `failed`: how often the detector was refused or broke; `again`: how often it was tried again (from the caller's next turn on, at most twice per call, never waited for). `failed=3 again=2`: off for the rest of that call. |
 | Practice | GET talk-training has `line_language` (the language incoming calls start in; null without a phone side); a practice call that names no language starts there. |
 
 Second review and the fresh set (24 Dec, later):

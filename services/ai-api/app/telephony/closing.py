@@ -224,6 +224,7 @@ def is_question(text: str) -> bool:
 
 
 _BYE_SENTENCE_END = re.compile(r"(?:\bbye(?:\s+bye)?|\bgoodbye|\bhave an? (?:good|nice|great|lovely|wonderful) (?:day|evening|night|one)(?:,? [a-z'’]{1,12})?|\btake care|బై|బాయ్|అలవిదా|अलविदा|बाय|ಬೈ|பை|ബൈ)[\s!.\u0964,)\"']*$", re.IGNORECASE)
+_OPEN_STOP = re.compile(r"[.!?\u0964]+$")
 _TERMINATOR = re.compile(r"[.!?\u0964]+\s+|\n+")
 
 
@@ -287,8 +288,11 @@ class GoodbyeStripper:
                     if len(buf) > self.HOLD_CHARS and not passing:
                         passing = True
                     if passing and buf:
-                        yield thanks + buf
-                        thanks, buf, spoke = "", "", True
+                        stop = _OPEN_STOP.search(buf)   # a full stop whose blank comes with the next piece: held until then, else the goodbye behind it looks like a part of this long sentence
+                        ready, buf = (buf[: stop.start()], stop[0]) if stop else (buf, "")
+                        if ready:
+                            yield thanks + ready
+                            thanks, spoke = "", True
                     break
                 sentence, buf = buf[: end.end()], buf[end.end():]
                 if passing:

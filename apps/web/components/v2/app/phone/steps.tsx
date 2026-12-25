@@ -25,7 +25,7 @@ export function Step({ n, title, state, summary, children }: { n: number; title:
 }
 
 /** Two choices as one segmented control (Mobile | Landline, Individual | Business): real buttons, the chosen one pressed. */
-export function Seg<T extends string>({ label, value, options, onChange, disabled = false }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; disabled?: boolean }) {
+export function Seg<T extends string>({ label, value, options, onChange, disabled = false }: { label: string; value: T | null; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; disabled?: boolean }) {
   return (
     <div role="group" aria-label={label} className="inline-flex max-w-full rounded-md border border-line bg-surface p-1">
       {options.map((o) => (

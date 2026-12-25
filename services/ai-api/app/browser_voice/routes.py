@@ -449,7 +449,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
         return await _refuse(ws, ctx[0], ctx[1], "Not allowed.")
     language = first.get("language") if first.get("language") in LANGUAGES else "en"
     if first.get("mode") == PRACTICE_MODE and first.get("language") in (None, "", "line"):
-        language = line_language(runtime) or language   # (24 Dec 2026) a practice call starts where a real call starts: the phone line's language, unless a language was picked
+        language = await run_in_threadpool(line_language, runtime, ctx.tenant.id) or language   # (24 Dec 2026) a practice call starts where a real call starts: the shop's language on the phone line, unless a language was picked
     practice = first.get("mode") == PRACTICE_MODE   # app v4 [C1]: a practice CALL by voice: the owner plays the customer, the phone assistant answers (Owner, Admin)
     if practice and ctx.role not in (Role.OWNER, Role.ADMIN):
         return await _refuse(ws, 4403, "forbidden", "Not allowed.")

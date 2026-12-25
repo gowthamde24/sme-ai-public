@@ -21,6 +21,7 @@ from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 
 T = f"/v1/tenants/{TENANT_A.id}/phone-kyc/business"
 PAN = "ABCDE1234F"
+DOB = "1987-06-05"
 
 
 class Repo:
@@ -109,6 +110,8 @@ class FakeVoiceLink:
             return httpx.Response(200, json={"status": True, "data": {"client_id": 101}})
         if path == "/reseller/kyc/status":
             return httpx.Response(200, json={"status": True, "data": self.status_doc})
+        if path == "/reseller/kyc/step-2-pan-verify" and not (body or {}).get("pan_dob"):   # mandatory at VoiceLink since Dec 2026
+            return httpx.Response(422, json={"status": False, "message": "The pan dob field is required.", "errors": {"pan_dob": ["x"]}, "data": {}})
         if path == "/reseller/kyc/step-3-aadhaar-init":
             return httpx.Response(200, json={"status": True, "data": {"redirect_url": "https://digilocker.example/x"}})
         return httpx.Response(200, json={"status": True, "data": {"kyc_status": 0, "current_step": "pan"}})
@@ -132,14 +135,14 @@ def test_roles() -> None:
     assert client.get(T, headers=auth("a_sales")).status_code == 403
     assert client.get(T, headers=auth("a_admin")).status_code == 200
     assert client.post(f"{T}/start", headers=auth("a_admin")).status_code == 403
-    assert client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "A B"}, headers=auth("a_admin")).status_code == 403
+    assert client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "A B", "pan_dob": DOB}, headers=auth("a_admin")).status_code == 403
 
 
 def test_the_state_before_anything_is_started() -> None:
     client, *_ = world()
     out = client.get(T, headers=auth("a_owner")).json()
     assert out["state"] == "not_started" and out["steps"] == {}
-    r = client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "A B"}, headers=auth("a_owner"))
+    r = client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "A B", "pan_dob": DOB}, headers=auth("a_owner"))
     assert r.status_code == 422 and r.json()["error"]["reason"] == "not_started"
 
 
@@ -161,7 +164,7 @@ def test_the_steps_forward_the_numbers_and_never_echo_them(caplog: pytest.LogCap
     client.post(f"{T}/start", headers=auth("a_owner"))
     d = client.post(f"{T}/details", json={"account_type": "business", "business_name": "Padma Silks", "full_name": "Padma Devi", "phone": "9848012345", "billing_address": "12 Main Road, Guntur", "city": "Guntur", "state": "Andhra Pradesh", "pincode": "522001", "accept_terms": True}, headers=auth("a_owner"))
     assert d.status_code == 200 and repo.row["state"] == "in_progress" and repo.row["account_type"] == "business"  # type: ignore[index]
-    p = client.post(f"{T}/pan", json={"pan_number": PAN.lower(), "holder_name": "Padma Devi"}, headers=auth("a_owner"))
+    p = client.post(f"{T}/pan", json={"pan_number": PAN.lower(), "holder_name": "Padma Devi", "pan_dob": DOB}, headers=auth("a_owner"))
     g = client.post(f"{T}/gst", json={"gst_number": "37AAAAA0000A1Z5"}, headers=auth("a_owner"))
     assert p.status_code == 200 and g.status_code == 200
     sent = {c[1]: c[2] for c in vl.calls}
@@ -169,14 +172,15 @@ def test_the_steps_forward_the_numbers_and_never_echo_them(caplog: pytest.LogCap
     assert sent["/reseller/kyc/step-1-register-details"]["term_and_condition"] is True
     for out in (d.text, p.text, g.text):
         assert PAN not in out and "37AAAAA0000A1Z5" not in out and "9848012345" not in out
-    assert PAN not in caplog.text and "37AAAAA0000A1Z5" not in caplog.text
+    assert PAN not in caplog.text and "37AAAAA0000A1Z5" not in caplog.text and DOB not in caplog.text and DOB not in p.text
+    assert sent["/reseller/kyc/step-2-pan-verify"]["pan_dob"] == DOB
 
 
 def test_a_pan_mismatch_is_said_in_words() -> None:
     client, _, vl, _ = world()
     client.post(f"{T}/start", headers=auth("a_owner"))
     vl.fail["/reseller/kyc/step-2-pan-verify"] = (422, {"pan_match_status": 2})
-    r = client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "Wrong Name"}, headers=auth("a_owner"))
+    r = client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "Wrong Name", "pan_dob": DOB}, headers=auth("a_owner"))
     assert r.status_code == 422 and r.json()["error"]["reason"] == "pan_mismatch" and "exactly as on the card" in r.json()["error"]["message"]
 
 
@@ -203,17 +207,15 @@ def test_a_document_is_checked_forwarded_as_multipart_and_dropped() -> None:
     assert len([c for c in vl.calls if c[1] == "/reseller/kyc/upload-document"]) == 1
 
 
-def test_submit_lists_what_is_missing_and_a_strange_refusal_tells_the_team() -> None:
-    told: list[str] = []
-    client, repo, vl, service = world()
-    service._alert = told.append
+def test_submit_lists_what_is_missing_and_a_strange_refusal_is_stuck_for_the_team() -> None:
+    client, repo, vl, _ = world()
     client.post(f"{T}/start", headers=auth("a_owner"))
     vl.fail["/reseller/kyc/final-submit"] = (422, {"missing_documents": ["PAN Card", "Aadhaar"]})
     r = client.post(f"{T}/submit", headers=auth("a_owner"))
-    assert r.status_code == 422 and r.json()["error"]["missing"] == ["PAN Card", "Aadhaar"] and not told
+    assert r.status_code == 422 and r.json()["error"]["missing"] == ["PAN Card", "Aadhaar"] and repo.row["state"] != "stuck"  # type: ignore[index]
     vl.fail["/reseller/kyc/final-submit"] = (422, {})
     r = client.post(f"{T}/submit", headers=auth("a_owner"))
-    assert r.status_code == 409 and r.json()["error"]["reason"] == "stuck" and repo.row["state"] == "stuck" and len(told) == 1  # type: ignore[index]
+    assert r.status_code == 409 and r.json()["error"]["reason"] == "stuck" and repo.row["state"] == "stuck" and repo.row["reason"] == "submit_refused"  # type: ignore[index]   # the state is what tells the team (migration 998817)
     del vl.fail["/reseller/kyc/final-submit"]
     ok = client.post(f"{T}/submit", headers=auth("a_owner"))
     assert ok.status_code == 200 and repo.row["state"] == "submitted"  # type: ignore[index]
@@ -371,6 +373,25 @@ def test_the_worker_marks_the_businesses_voicelink_has_approved() -> None:
     assert kyc.refresh_pending("sys", rpc) == 1 and ("business_client_mark_verified", {"p_tenant_id": str(TENANT_A.id)}) in rpc.calls  # type: ignore[arg-type]
 
 
+def test_the_workers_look_at_a_stuck_shop_changes_nothing_until_voicelink_approves_it() -> None:
+    client, repo, vl, kyc = world()
+    client.post(f"{T}/start", headers=auth("a_owner"))
+    assert repo.row is not None
+    repo.row.update(state="stuck", reason="submit_refused")
+    calls: list[str] = []
+
+    class Rpc:
+        def call(self, token: str, function: str, args: dict[str, Any]) -> Any:
+            calls.append(function)
+            return [{"tenant_id": str(TENANT_A.id), "client_id": 101}] if function == "business_client_pending" else None
+
+    for doc in ({"documents": {}, "kyc_status": 0, "is_complete": True}, {"documents": {}, "kyc_status": 2, "pan_match_status": 2}, {}):   # waiting, refused, unreadable
+        vl.status_doc = doc
+        assert kyc.refresh_pending("sys", Rpc()) == 0 and "business_client_mark_verified" not in calls and (repo.row["state"], repo.row["reason"]) == ("stuck", "submit_refused")  # type: ignore[arg-type]
+    vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True}
+    assert kyc.refresh_pending("sys", Rpc()) == 1 and calls.count("business_client_mark_verified") == 1  # type: ignore[arg-type]
+
+
 # ------------------------------------------------------------------------------------------------ no free channel at VoiceLink (the probe of 25 Nov 2026)
 def test_with_no_free_channel_the_business_waits_for_its_line_instead_of_being_turned_away() -> None:
     client, repo, vl, _ = world()
@@ -473,12 +494,12 @@ def test_if_voicelink_refuses_after_the_debit_the_money_goes_straight_back() -> 
     assert refused.status_code == 422 and repo.balance == 100000 and repo.refunds == 1 and repo.reserve is not None and repo.reserve["state"] == "refunded"
 
 
-def test_cancel_refunds_deletes_the_client_and_lets_the_business_start_again_but_never_a_verified_one() -> None:
+def test_cancel_refunds_keeps_the_client_at_voicelink_and_lets_the_business_start_again_but_never_a_verified_one() -> None:
     client, repo, vl, _ = world()
     client.post(f"{T}/start", headers=auth("a_owner"))
     got = client.post(f"{T}/cancel", headers=auth("a_owner"))
     assert got.status_code == 200 and got.json()["state"] == "not_started" and repo.balance == 100000 and repo.refunds == 1 and repo.removed == 1
-    assert ("DELETE", "/reseller/client/delete/101", None) in vl.calls
+    assert not [c for c in vl.calls if c[0] == "DELETE"], "a deleted client could block the next start (its login name and e-mail stay taken)"
     assert client.post(f"{T}/cancel", headers=auth("a_admin")).status_code == 403
     client.post(f"{T}/start", headers=auth("a_owner"))
     vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True}
@@ -500,7 +521,6 @@ def test_the_workers_release_gives_back_a_reserve_held_too_long_and_is_idempoten
 
     assert kyc.release_due("sys", Rpc()) == 1 and kyc.release_due("sys", Rpc()) == 0
     assert ("scheduler_line_reserve_refund", {"p_tenant_id": str(TENANT_A.id), "p_reason": "expired"}) in calls
-    assert ("DELETE", "/reseller/client/delete/101", None) in vl.calls
     vl.free_channels = 1
     kyc.note_stock("sys", Rpc())
     assert ("scheduler_channel_stock_put", {"p_free": 1}) in calls

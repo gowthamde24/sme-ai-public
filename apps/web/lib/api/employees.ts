@@ -22,7 +22,7 @@ const strList = (v: unknown, what: string, max: number, len: number): string[] =
 function parseAutonomy(v: unknown): Autonomy {
   const x = v === undefined || v === null ? {} : rec(v, "autonomy");
   return {
-    mayAnswerPrices: x.may_answer_prices === true,
+    mayAnswerPrices: x.may_answer_prices !== false, // never set = prices are told, as on a call (app/employees/apply.py)
     mayBookVisits: x.may_book_visits === true,
     maySendMedia: x.may_send_media === true,
     mayTalkDues: x.may_talk_dues === true,

@@ -292,7 +292,7 @@ def _factory_wave2(run: Run, name: str, get: Callable[[str], Awaitable[Section |
 
     async def call_briefs() -> Section | None:
         items = _needs(await get("today"))
-        ids = [i for i in (_valid_id((it.get("target") or {}).get("id")) for it in (items or []) if it.get("kind") in ("person_requested", "visit_requested")) if i][:MAX_BRIEFS]
+        ids = [i for i in (_valid_id((it.get("target") or {}).get("id")) for it in (items or []) if it.get("kind") in ("person_requested", "visit_requested", "follow_up_owed")) if i][:MAX_BRIEFS]   # (25 Dec 2026: a follow-up owed too: a visit wished for a later date is one, and its day and time are in the brief)
         if not ids:
             return None
         if run.role not in STAFF:

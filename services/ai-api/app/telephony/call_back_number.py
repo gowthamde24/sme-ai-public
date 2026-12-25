@@ -34,7 +34,7 @@ NO_NUMBER_HANDOVER = {
 }
 # the instruction the model gets on such a call (English: the model reads English instructions best)
 NO_NUMBER_RULE = (
-    "YOU DO NOT HAVE THIS CALLER'S NUMBER (it is hidden or not shown). So nobody can call them back: never say that anyone will call, call back, confirm by phone, or find out and tell them. "
+    "YOU DO NOT HAVE THIS CALLER'S NUMBER (it is hidden or not shown). So nobody can call them back: never say that anyone will call, call back, confirm by phone, or find out and tell them, also not about a visit on a later date. "
     "If you cannot help with something, say plainly that you do not have it here, and that they can call again or send a WhatsApp message."
 )
 

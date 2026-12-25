@@ -98,10 +98,10 @@ select is(left(pg_temp.save('b_owner', 'b', pg_temp.edu() || '{"call_from_minute
 select is((select call_from_hour || '/' || call_to_hour from public.voice_settings where tenant_id = tests.tid('b')), '20/21', 'D11 ...and stay inside the voice notes'' own 9 to 21 rule');
 
 -- ============================================================================ D2. the school rule (owner, 25 Oct 2026)
-select is(pg_temp.get('b_owner', 'b', 'locked'), '{"may_talk_dues": false, "may_answer_prices": false, "max_discount_percent": 0, "handover_order_above_paise": null}', 'D11 a school''s answer says which fields are locked');
+select is(pg_temp.get('b_owner', 'b', 'locked'), '{"may_talk_dues": false, "max_discount_percent": 0, "handover_order_above_paise": null}', 'D11 a school''s answer says which fields are locked');
 select is(pg_temp.get('a_owner', 'a', 'locked'), '{}', 'D12 a textile shop has none locked');
 select is(pg_temp.save('b_owner', 'b', pg_temp.edu() || '{"may_talk_dues": true}'), 'ERR:22023', 'D13 a school''s assistant cannot be allowed to talk about dues');
-select is(pg_temp.save('b_owner', 'b', pg_temp.edu() || '{"may_answer_prices": true}'), 'ERR:22023', 'D14 ...nor about prices (fees)');
+select is(left(pg_temp.save('b_owner', 'b', pg_temp.edu() || '{"may_answer_prices": true}'), 12), '{"saved": tr', 'D14 ...but it may tell the general fees (owner, 25 Dec 2026), or not: both can be saved');
 select is(pg_temp.save('b_owner', 'b', pg_temp.edu() || '{"max_discount_percent": 1}'), 'ERR:22023', 'D15 ...nor offer a discount');
 select is(pg_temp.save('b_owner', 'b', pg_temp.edu() || '{"handover_order_above_paise": 100}'), 'ERR:22023', 'D16 ...nor have an order limit');
 select is(pg_temp.save('b_owner', 'b', pg_temp.base()), 'ERR:22023', 'D17 the ordinary defaults of a shop are refused for a school');
