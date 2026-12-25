@@ -12,7 +12,7 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { getCopyStart, readAnsweredLines } from "@/lib/api/employee-copy";
-import { getEmployee, getEmployees } from "@/lib/api/employees";
+import { getEmployee, getEmployees, getOwnNow } from "@/lib/api/employees";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { requireUser } from "@/lib/auth/session";
 import { pausedBy, teamOf } from "@/lib/employees/copy";
@@ -52,7 +52,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
   const lang = await getLang();
   const callsMode = outgoingCallScreens();
   const base = `/app/tenants/${tenantId}`;
-  const words = wordsFor(lang, ["emp.", "outcome.cat."], VOICE_WORDS);
+  const words = wordsFor(lang, ["emp.", "outcome.cat.", "otp.style."], VOICE_WORDS);
   const employee = await getEmployee(user.accessToken, tenantId, employeeId).catch((error) => {
     if (error instanceof ApiAuthError) redirect("/login");
     if (error instanceof ApiRequestError && (error.status === 404 || error.status === 422)) notFound();
@@ -76,7 +76,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
   const owns = role === "owner" || role === "admin";
   const tab = (await searchParams).tab;
   const copies = employeeCopyScreens();
-  const [list, picker, lines, answered, start, assistant, more] = await Promise.all([
+  const [list, picker, lines, answered, start, assistant, more, now] = await Promise.all([
     getEmployees(user.accessToken, tenantId).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readVoicePicker({ token: user.accessToken, tenantId }).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readEmployeeLines(user.accessToken, tenantId),
@@ -84,6 +84,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
     copies && owns ? getCopyStart(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
     copies ? readAssistantStatus(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
     copies && role === "owner" ? readExtraLines(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
+    owns && (employee.isDefault || employee.copy) ? getOwnNow(user.accessToken, tenantId, employeeId).catch((error) => soft<never>(error)) : null,
   ]);
   const catalogue: CatalogueVoice[] | null = picker && picker.mode === "ok" ? picker.data.voices.map((v) => ({ id: v.id, name: v.name, language: v.language, gender: v.gender, recommended: v.recommended })) : null;
   const takenBy: Record<string, string> = {};
@@ -128,6 +129,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
         lines={lines}
         takenBy={takenBy}
         own={employee.copy ? { start, save: updateCopyAction.bind(null, tenantId, employeeId) } : undefined}
+        now={now}
         who={
           answered && list
             ? {

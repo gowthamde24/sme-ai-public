@@ -58,11 +58,11 @@ describe("the member that answers calls (owner, 24 Dec 2026)", () => {
     window.addEventListener(ASK_EVENT, heard);
     show({ greetingHref: "/g?section=voice" });
     expect(part("says-say")).toBeNull(); // no assistant to ask: no button that does nothing
-    act(() => publishSession({ live: true, text: "", setText } as unknown as AskSession));
+    act(() => publishSession({ live: true, earlier: [], finished: 0, text: "", setText } as unknown as AskSession));
     fireEvent.click(screen.getByRole("button", { name: "Change by saying it" }));
     expect(setText).toHaveBeenCalledWith("Change what it says on calls: ");
     expect(heard).toHaveBeenCalledTimes(1);
-    act(() => publishSession({ live: true, text: "Who called today?", setText } as unknown as AskSession));
+    act(() => publishSession({ live: true, earlier: [], finished: 0, text: "Who called today?", setText } as unknown as AskSession));
     fireEvent.click(screen.getByRole("button", { name: "Change by saying it" }));
     expect(setText).toHaveBeenCalledTimes(1);
     act(() => publishSession(null));

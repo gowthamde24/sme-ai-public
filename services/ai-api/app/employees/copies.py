@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 RULES = ("prices", "discounts", "refunds")
+TONES = ("friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident")   # app/telephony/tone.py CHOICES (tests/test_employee_own.py holds them together)
 # what a rule keeps out of the VOICE (code, app/talk_training/guard.py), in the four languages the app has; "prices" is held by the check of amounts instead
 RULE_WORDS: dict[str, tuple[str, ...]] = {
     "discounts": ("discount", "concession", "డిస్కౌంట్", "తగ్గింపు", "डिस्काउंट", "छूट", "ಡಿಸ್ಕೌಂಟ್", "ರಿಯಾಯಿತಿ"),
@@ -52,6 +53,17 @@ def own(emp: Mapping[str, Any] | None) -> Own | None:
         return None
     mine = emp["copy"]
     return Own(name=str(emp.get("name") or "").strip(), man=mine.get("voice_gender") == "male", no_discounts="discounts" in _rules(mine))
+
+
+def record(main: Mapping[str, Any], emp: Mapping[str, Any]) -> dict[str, Any]:
+    """What `employee_runtime` answers for this copy, made from the rows a screen reads: for showing what a caller would hear before and after a change."""
+    mine: dict[str, Any] = {"main_id": main.get("id"), "main_name": main.get("name"), "voice_gender": emp.get("voice_gender"), "job": emp.get("extra_instructions"), "never_say": emp.get("never_say") or [],
+                            "rules": emp.get("copy_rules") or [], "voices": emp.get("voices") or {}}
+    if emp.get("opening_line"):
+        mine["greeting"] = emp["opening_line"]
+    if emp.get("style"):
+        mine["tone"] = emp["style"]
+    return {**main, "id": emp.get("id"), "name": emp.get("name"), "copy": mine}
 
 
 def _rules(mine: Mapping[str, Any]) -> list[str]:
@@ -125,6 +137,12 @@ def apply(emp: Mapping[str, Any], sound_row: dict[str, Any] | None, training: di
         main_name = str(mine.get("main_name") or "").strip()
         kept = {str(k): greeting_of(str(v), main_name, name) for k, v in said.items() if isinstance(v, str)}
         train["greeting"] = {k: v for k, v in kept.items() if v is not None and not violates(v, words)}   # (a kept opening is played without the voice's check)
+    own_greeting = mine.get("greeting")   # its own first sentence (migration 20261231998837): instead of the shop's in that language, as it is written
+    if isinstance(own_greeting, Mapping):
+        shops = train.get("greeting")
+        train["greeting"] = {**(shops if isinstance(shops, Mapping) else {}), **{str(k): v for k, v in own_greeting.items() if isinstance(v, str) and v.strip() and not violates(v, words)}}
+    if mine.get("tone") in TONES:
+        train["tone"] = mine["tone"]
     return row, train, name or None
 
 

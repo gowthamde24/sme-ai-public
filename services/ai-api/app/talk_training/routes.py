@@ -168,7 +168,7 @@ def _with_greeting(doc: dict[str, Any], language: str, text: str | None) -> dict
     return {**doc, "greeting": {**kept, **({language: text} if text is not None else {})}}
 
 
-def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage, doc: dict[str, Any]) -> CallGreetingOut:
+def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage, doc: dict[str, Any], *, assistant: str | None = None) -> CallGreetingOut:
     """What a caller hears first with this training, from the function the live call uses, with this line's own notices (recorded, may be listened to)."""
     from app.opening.resolve import saved_assistant_name
     from app.telephony.call_opening import call_opening
@@ -180,7 +180,7 @@ def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage,
             monitored = phone.store.monitored(ctx.tenant.id) is True   # type: ignore[union-attr]
         except Exception as exc:   # noqa: BLE001 - as on a call: what cannot be read is not said
             logger.warning("call greeting: monitored unreadable %s", exc.__class__.__name__)
-    spoken = call_opening(language, business=ctx.tenant.name, assistant=saved_assistant_name(runtime, ctx), training=doc, say_ai=greeting.resolved_for_job(doc, "answer_calls"),
+    spoken = call_opening(language, business=ctx.tenant.name, assistant=assistant or saved_assistant_name(runtime, ctx), training=doc, say_ai=greeting.resolved_for_job(doc, "answer_calls"),
                           recording_notice=bool(getattr(phone, "recording_notice", False)), monitor_notice=monitored)
     return CallGreetingOut(language=language, text=(doc.get("greeting") or {}).get(language), spoken=spoken, line_language=line_language(runtime, ctx.tenant.id))
 

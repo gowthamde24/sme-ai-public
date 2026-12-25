@@ -27,7 +27,7 @@ const MAX_BODY = 20_000;
  * The conversation endpoint when the API has it (`POST /assistant/turns`); an API that does not have it yet (404 or 405 before anything was said) answers the same question through the written Ask (`POST /assistant/messages`, which keeps working): the box never stops answering
  * because the two sides are deployed a few minutes apart. Anything else, or a failure after the answer began, is passed on as it is.
  */
-async function* turnOrMessage(token: string, tenantId: string, input: { messageId: string; conversationId: string | null; text: string; language?: ReplyLanguage | null; attachmentIds?: string[] }) {
+async function* turnOrMessage(token: string, tenantId: string, input: { messageId: string; conversationId: string | null; text: string; language?: ReplyLanguage | null; attachmentIds?: string[]; employeeId?: string }) {
   let began = false;
   try {
     for await (const event of sendTurn(token, tenantId, input)) {
@@ -36,7 +36,7 @@ async function* turnOrMessage(token: string, tenantId: string, input: { messageI
     }
     return;
   } catch (error) {
-    if (began || !(error instanceof ApiRequestError && (error.status === 404 || error.status === 405))) throw error;
+    if (began || input.employeeId || !(error instanceof ApiRequestError && (error.status === 404 || error.status === 405))) throw error;
   }
   yield* sendAssistantMessage(token, tenantId, { messageId: input.messageId, conversationId: input.conversationId ?? undefined, text: input.text });
 }
@@ -67,6 +67,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const language: ReplyLanguage | null = typeof b?.language === "string" && (REPLY_LANGUAGES as readonly string[]).includes(b.language) ? (b.language as ReplyLanguage) : null; // the pill; anything else is ignored
   // the files that go with the message (the assistant does the work; C1's contract, docs/contracts/assistant-tools.md): upload ids only, at most 5, each a canonical uuid; anything else is dropped
   const attachmentIds = Array.isArray(b?.attachmentIds) ? b.attachmentIds.filter((x): x is string => typeof x === "string" && isCanonicalUuid(x)).slice(0, 5) : [];
+  // said on the page of one AI employee: the API changes that one (it checks that the id is this workspace's own); an id that is not one is dropped with the whole request, never sent on as "nobody"
+  const employeeId = b?.employeeId;
+  if (employeeId !== undefined && employeeId !== null && (typeof employeeId !== "string" || !isCanonicalUuid(employeeId))) return new Response("Bad request", { status: 400 });
   if (!b || text.length < 1 || text.length > 4000 || typeof messageId !== "string" || !isCanonicalUuid(messageId) || (conversationId !== undefined && conversationId !== null && (typeof conversationId !== "string" || !isCanonicalUuid(conversationId)))) {
     return new Response("Bad request", { status: 400 });
   }
@@ -87,7 +90,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   // where the conversation panel is on (BROWSER_VOICE) the ONE conversation endpoint decides what the message is (answer, plan to confirm, one question); otherwise the written Ask as before
   const events = browserVoice()
-    ? toAskEvents(turnOrMessage(user.accessToken, tenantId, { messageId, conversationId: typeof conversationId === "string" ? conversationId : null, text, ...(language ? { language } : {}), ...(attachmentIds.length > 0 ? { attachmentIds } : {}) }), base, enquiryOfQuote, { individuals: await individualsWords(language) })
+    ? toAskEvents(turnOrMessage(user.accessToken, tenantId, { messageId, conversationId: typeof conversationId === "string" ? conversationId : null, text, ...(typeof employeeId === "string" ? { employeeId } : {}), ...(language ? { language } : {}), ...(attachmentIds.length > 0 ? { attachmentIds } : {}) }), base, enquiryOfQuote, { individuals: await individualsWords(language) })
     : toAskEvents(sendAssistantMessage(user.accessToken, tenantId, { messageId, conversationId: typeof conversationId === "string" ? conversationId : undefined, text }), base, enquiryOfQuote);
   return ndjsonResponse(events, (error) => (error instanceof ApiRequestError ? (error.status === 403 ? "forbidden" : refusalCode(error.code, error.extra?.payer === true)) : undefined));
 }

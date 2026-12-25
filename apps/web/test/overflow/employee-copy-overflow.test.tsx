@@ -12,7 +12,8 @@ import { WhoCard } from "@/components/v2/app/employees/copy/WhoCard";
 import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
 import { NumberRows } from "@/components/v2/app/phone/NumberRows";
 import type { BrowserVoice } from "@/components/v2/app/today/ask/browser-voice";
-import { AskVoiceContext } from "@/components/v2/app/today/ask/ask-store";
+import { TellBox } from "@/components/v2/app/employees/page/TellBox";
+import { AskVoiceContext, publishSession } from "@/components/v2/app/today/ask/ask-store";
 import { appDict } from "@/i18n/app";
 import type { Lang } from "@/i18n/lang";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
@@ -113,6 +114,18 @@ async function draw(lang: Lang) {
   const { container: edit } = render(<CopyForm start={START} words={words} sampleEndpoint="/s" edit={{ employee: { ...made, extraInstructions: "Bulk orders" }, save: no, onSaved: () => undefined }} />);
   take("10-edit", lang, edit);
   cleanup();
+  // "Tell Arjun what to change" on its page, with long texts
+  publishSession({ live: true, phase: "idle", mode: "ask", earlier: [], finished: 0, plan: null } as never);
+  const long = "Answer wholesale buyers and ask how many sarees a shop needs every month. ".repeat(3).trim();
+  const items = (["name", "voice", "greeting", "tone", "job", "never_say"] as const).map((part) => ({ part, shown: part === "tone" ? "calm_caring" : part === "never_say" ? ["freegiftwithoutanyspaceinthisverylongword", "discount"] : part === "name" ? "Arjun" : long, fromMain: part === "greeting" }));
+  const tell = render(
+    <AskVoiceContext.Provider value={voice}>
+      <TellBox id={NEW} name="Arjun" now={{ byChat: true, items }} words={words} />
+    </AskVoiceContext.Provider>,
+  );
+  take("11-tell", lang, tell.container);
+  cleanup();
+  publishSession(null);
 }
 beforeAll(async () => {
   for (const lang of ["en", "te", "hi", "kn"] as const) await draw(lang);
@@ -159,6 +172,6 @@ describe("no sideways overflow: New AI employee, Who answers which number", () =
     180_000,
   );
   it("has drawn every state it measures", () => {
-    expect(shots.length).toBe(4 * 10);
+    expect(shots.length).toBe(4 * 11);
   });
 });

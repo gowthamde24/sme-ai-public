@@ -24,6 +24,7 @@ ROUTE_WORDS = frozenset(
         "questions", "not-needed",   # /tenants/{t}/ai-assistant/questions (25 Dec 2026)
         "confirmation",   # /tenants/{t}/visits/confirmation (VISIT_CONFIRM_WHATSAPP)
         "copy",   # /tenants/{t}/employees/copy (EMPLOYEE_COPY)
+        "own", "never_say", "tone", "job",   # /tenants/{t}/employees/{id}/own/{part} (25 Dec 2026)
         "knows",   # GET /tenants/{t}/ai-assistant/knows (guided setup, 22 Dec 2026)
         # "Not a customer" (23 Dec 2026)
         "number-use", "customer", "not-a-customer", "ignored-numbers",

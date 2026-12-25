@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
+import type { OwnNow } from "@/lib/employees/own";
 import type { Employee, EmployeeStatus } from "@/lib/employees/types";
 
 import { pillAmber, pillGreen, pillNeutral } from "../../ui";
@@ -12,6 +13,7 @@ import type { WhoAnswers } from "../copy/WhoCard";
 import type { OwnThings } from "./OwnTab";
 import type { CallActions, CatalogueVoice, LineChoice, PageActions } from "./shared";
 import { tabsFor, type TabKey } from "./tabs";
+import { TellBox } from "./TellBox";
 
 const chip = (s: EmployeeStatus) => (s === "on" ? pillGreen : s === "paused" ? pillAmber : pillNeutral);
 
@@ -35,6 +37,8 @@ export type EmployeePageProps = {
   who?: WhoAnswers;
   /** a copy of the main assistant: its own things; absent = nothing of a copy can be changed here */
   own?: OwnThings;
+  /** what it has now and the box "Tell <name> what to change" (Owner and Admin); absent or null = not here */
+  now?: OwnNow | null;
   /** "Calls to people": absent = the tab is not there */
   calls?: { actions: CallActions; sample: boolean; isOwner: boolean };
 };
@@ -47,6 +51,16 @@ export function EmployeePage(props: EmployeePageProps) {
   const { words, base, canEdit, actions, lang } = props;
   const t = makeT(words);
   const [emp, setEmp] = React.useState<Employee>(props.employee);
+  // the page was read again (the assistant changed something here): what is saved now is shown, and the forms begin again from it. A page that reads the same as it shows is left alone, with whatever is half written in it
+  const [given, setGiven] = React.useState(props.employee);
+  const [round, setRound] = React.useState(0);
+  if (given !== props.employee) {
+    setGiven(props.employee);
+    if (JSON.stringify(props.employee) !== JSON.stringify(emp)) {
+      setEmp(props.employee);
+      setRound(round + 1);
+    }
+  }
   const keys = tabsFor(emp.copy !== undefined, props.calls !== undefined);
   const first: TabKey = keys.includes(props.initialTab) ? props.initialTab : "overview";
   const [on, setOn] = React.useState<TabKey>(first);
@@ -95,6 +109,7 @@ export function EmployeePage(props: EmployeePageProps) {
           {t("emp.only_owner")}
         </p>
       ) : null}
+      {props.now ? <TellBox id={emp.id} name={emp.name} now={props.now} words={words} /> : null}
       <div role="tablist" aria-label={t("emp.page.tabs")} className="-mx-4 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line px-4 md:mx-0 md:px-0">
         {keys.map((k, i) => (
           <button
@@ -122,7 +137,7 @@ export function EmployeePage(props: EmployeePageProps) {
         ))}
       </div>
       {keys.map((k) => (
-        <div key={k} role="tabpanel" id={`emp-panel-${k}`} aria-labelledby={`emp-tab-${k}`} hidden={on !== k} className={on === k ? "flex flex-col gap-4" : "hidden"}>
+        <div key={`${k}-${round}`} role="tabpanel" id={`emp-panel-${k}`} aria-labelledby={`emp-tab-${k}`} hidden={on !== k} className={on === k ? "flex flex-col gap-4" : "hidden"}>
           {seen.has(k) ? (
             k === "overview" ? (
               <OverviewTab {...common} />
