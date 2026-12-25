@@ -43,7 +43,7 @@ class Result:
 
 
 class AutoReplyRunner:
-    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, percent_guard: bool = False, lists_on: bool = False, keep_questions: bool = False) -> None:
+    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, percent_guard: bool = False, lists_on: bool = False, keep_questions: bool = False, visit_confirm: bool = False) -> None:
         self._repository, self._drafter, self._employees_on = repository, drafter, employees_on
         self._percent_guard = percent_guard   # PERCENT_GUARD: a reply with a percent figure the owner never wrote is held for the Owner
         self._keep_questions = keep_questions   # COULD_NOT_ANSWER: a question the facts do not answer is written down for the shop
@@ -51,7 +51,7 @@ class AutoReplyRunner:
         self._send_on_request = send_on_request   # SEND_ON_REQUEST: None = never looks (the flag is off)
         self._today = today or (lambda: (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date())   # India time
         # the Postgrest repository also speaks the booking calls (appointment booking); a repository without them (a test's) has no booking flow
-        self._booking: BookingFlow | None = booking if booking is not None else (BookingFlow(repository) if hasattr(repository, "offer_slots") else None)  # type: ignore[arg-type]
+        self._booking: BookingFlow | None = booking if booking is not None else (BookingFlow(repository, visit_confirm) if hasattr(repository, "offer_slots") else None)  # type: ignore[arg-type]
 
     def run(self, token: str) -> Result:
         result = Result()

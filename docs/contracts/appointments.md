@@ -48,3 +48,49 @@ Draw `source: "assistant"` visits with a small "booked by the assistant" mark.
 
 ## 6. Google Calendar
 `docs/contracts/google-calendar.md` (connect, status, settings `write_events` / `block_busy`, disconnect). When connected with `block_busy` on, busy times appear as `blocked: true` slots.
+
+## 7. The confirmation on WhatsApp (25 Dec 2026; branch `planner/visit-confirm`, migration `20261231998828`, not deployed; `VISIT_CONFIRM_WHATSAPP`, off by default)
+After a visit, appointment, table or site visit is booked, the customer gets one WhatsApp message: the business name, day, date and time, the address and map link when they are saved, and how to change it. No price. For every business type and for all three ways: booked on a call, booked in a WhatsApp chat, typed in by the business. **With the switch off everything is as in section 5**: no new query, route, field or word.
+
+**The setting.** `GET/PUT /scheduler/settings` has `visit_confirmation_enabled` (boolean, default `true`; Owner saves it, left out = unchanged) and, read only, `visit_confirmation_blocked_by`: `null | "whatsapp_not_connected" | "automatic_sending_off" | "first_message_not_approved"` (the last one: only customers inside the 24 hours get it). With the switch off both are absent and sending the field is a 422, as for any unknown field. Screen: Settings, Automation, Visit reminders, "Send a WhatsApp confirmation after a booking".
+
+**Before saving a booking.** `GET /visits/confirmation?lead_id=` (or `call_id=`, or `visit_id=`; exactly one, else 422; 404 with the switch off) -> `{will_send, reason, ticked, when}`. `will_send`: draw the box, first state `ticked`; else no box and the sentence of `reason`. `when`: `now | morning | done`. Send the box as `send_confirmation: true|false` in `POST /visits` and `POST /calls/{id}/book-visit`; left out = the business's setting.
+
+| Question | What happens |
+|---|---|
+| Customer wrote on WhatsApp in the last 24 hours | The text message below, at once |
+| Outside the 24 hours | An approved template of purpose `visit`: `visit_booked`, else the present `visit_confirmation`; in the customer's language, else English. None approved: no message, reason `first_message_not_approved` |
+| Night, 21:00 to 09:00 | Into a chat the customer has open: at once (they are being answered). Everybody else: in the morning. A morning that comes after the visit: nothing (`too_late`) |
+| Hidden number, landline | No message (`no_mobile`); on the call it is not offered |
+| WhatsApp not connected, automatic sending off | No message, the call does not offer one, the screens say why |
+| Do-not-contact, STOP, "Not a customer" | Never (`stopped`, `not_customer`) |
+| Permission | The customer wrote to the business on WhatsApp, agreed before, or said yes on this call. That yes is kept as given on this call, for service messages, not for marketing. Otherwise `no_permission` |
+| Moved | An unsent message is taken back; the new time is sent ("moved" when the first one had already gone) |
+| Cancelled | An unsent message is taken back. If it had gone, nothing is sent by itself, the business tells the customer (decided 25 Dec 2026: no automatic cancellation message for now) |
+| The same booking twice, two workers | One message per visit and time |
+| Only wished, not booked | There is no visit row, so there is no message. Nothing says "confirmed" |
+| An advance is asked for | No message (`advance`): a person tells the customer |
+| Booked more than 24 hours before the switch goes on | Never written to |
+
+The outcome is in `store_visits.confirmation_result` (`sent` = handed to the outbox, not "read").
+
+**On the call.** After a time was agreed, once, and only when a message could really go: "Shall we send you the visit details on WhatsApp?" After a yes: "Then the details come there once the visit is confirmed." Never "sent". A caller who has written on WhatsApp before is not asked. "On another number" is a to-do for the business (`captured.whatsapp = "other_number"`, `follow_up_owed`) and nothing is sent. The words are in `app/telephony/visit_message.py`; the te, hi and kn lines still need a native reader.
+
+**The text inside the 24 hours** (`app/visits/confirm_texts.py`; every sentence is taken from texts that were already approved):
+> City Dental
+> Your visit is confirmed for Wednesday, 4 November at 3:00 pm.
+> 12 Test Street, Testville
+> https://maps.app.goo.gl/...
+> To change it reply RESCHEDULE, to cancel reply CANCEL.
+
+**The template to submit at Meta, not submitted:** name `visit_booked`, category **utility**, purpose `visit`. `{{1}}` first name (sample "Ravi"), `{{2}}` business and address on one line (sample "City Dental, 12 Test Street, Testville"), `{{3}}` time (sample "Wed 04 Nov, 03:00 PM"). No map link: a template value here is plain text.
+* en: `Hello {{1}}, your booking with {{2}} is confirmed for {{3}}. To change the time or cancel, please reply here.`
+* te: `నమస్తే {{1}}, {{2}} లో మీ బుకింగ్ కన్ఫర్మ్ అయింది. సమయం: {{3}}. టైమ్ మార్చాలన్నా, క్యాన్సిల్ చేయాలన్నా ఇక్కడే రిప్లై ఇవ్వండి.`
+* hi: `नमस्ते {{1}}, {{2}} में आपकी बुकिंग कन्फ़र्म है। समय: {{3}}। समय बदलना या कैंसल करना हो तो यहीं रिप्लाई करें।`
+* kn: `ನಮಸ್ತೆ {{1}}, {{2}} ನಲ್ಲಿ ನಿಮ್ಮ ಬುಕಿಂಗ್ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ. ಸಮಯ: {{3}}. ಸಮಯ ಬದಲಿಸಲು ಅಥವಾ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಲು ಇಲ್ಲೇ ರಿಪ್ಲೈ ಮಾಡಿ.`
+
+These are drafts; te, hi and kn need a native reader before they are submitted.
+
+**Shared with "photos on WhatsApp during a call"** (`send-on-request.md`): the rules for the 24 hours, the mobile number and the spoken permission are `app.wa_window_open`, `app.wa_mobile`, `app.wa_wrote` and `app.wa_spoken_consent` in migration `20261231998828`, which also makes the photo function use them. So `20261231998826` goes first.
+
+**Order and way back.** Migrations 998826, 998828; then the switch on api **and** worker; then a real test with the owner's own number. Off again: the switch, on both; bookings are then confirmed as in section 5.

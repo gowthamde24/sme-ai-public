@@ -367,8 +367,10 @@ def book_visit_from_call(call_id: str, ctx: Reader, runtime: RuntimeDep, body: B
     workspace's call."""
     from app.crm.repository import NotFoundError
     from app.visits import service as visit_service
+    from app.visits.routes import confirmation_choice
 
     cid = _id(call_id)
+    confirmation_choice(body.model_fields_set, body.send_confirmation, runtime.visit_confirm)
     svc = _service(runtime)
     if runtime.visits is None:
         raise ApiError(503, "visits_unavailable", "Visits are not available right now.")

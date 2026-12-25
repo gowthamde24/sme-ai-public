@@ -53,6 +53,8 @@ class BookVisitFromCallIn(BaseModel):
     date: date
     slot_start: Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
+    # the box "Send a WhatsApp confirmation" (VISIT_CONFIRM_WHATSAPP; refused without it): as in POST /visits
+    send_confirmation: StrictBool | None = None
 
 
 class BookVisitFromCallOut(BaseModel):

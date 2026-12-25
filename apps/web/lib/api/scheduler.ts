@@ -36,9 +36,16 @@ export interface SchedulerSettings {
   no_show_enabled: boolean;
   /** 5 to 720 minutes after the slot ended. */
   no_show_after_minutes: number;
+  /** "Send a WhatsApp confirmation after a booking" (25 Dec 2026). Absent = the API has it switched off (VISIT_CONFIRM_WHATSAPP): then no screen shows it. */
+  visit_confirmation_enabled?: boolean;
+  /** Why none goes out although it is on; null = nothing in the way. Read only. */
+  visit_confirmation_blocked_by?: ConfirmationBlock | null;
   /** true until the Owner saves their own. */
   is_default: boolean;
 }
+
+export const CONFIRMATION_BLOCKS = ["whatsapp_not_connected", "automatic_sending_off", "first_message_not_approved"] as const;
+export type ConfirmationBlock = (typeof CONFIRMATION_BLOCKS)[number];
 
 export const EVENING_HOURS = { min: 9, max: 20 } as const;
 export const HEADS_UP_MINUTES = { min: 60, max: 480 } as const;
@@ -86,6 +93,12 @@ export function parseSchedulerSettings(json: unknown): SchedulerSettings {
     no_show_enabled: bool(json.no_show_enabled, "no_show_enabled"),
     no_show_after_minutes: ranged(json.no_show_after_minutes, "no_show_after_minutes", NO_SHOW_MINUTES),
     is_default: bool(json.is_default, "is_default"),
+    ...(json.visit_confirmation_enabled === undefined
+      ? {}
+      : {
+          visit_confirmation_enabled: bool(json.visit_confirmation_enabled, "visit_confirmation_enabled"),
+          visit_confirmation_blocked_by: CONFIRMATION_BLOCKS.find((b) => b === json.visit_confirmation_blocked_by) ?? null,
+        }),
   };
 }
 
@@ -103,7 +116,7 @@ export async function getSchedulerSettings(accessToken: string, tenantId: string
 }
 
 /** `PUT /scheduler/settings`: the whole set at once. The Owner only, with the second factor. */
-export async function putSchedulerSettings(accessToken: string, tenantId: string, s: Omit<SchedulerSettings, "is_default">): Promise<SchedulerSettings> {
+export async function putSchedulerSettings(accessToken: string, tenantId: string, s: Omit<SchedulerSettings, "is_default" | "visit_confirmation_blocked_by">): Promise<SchedulerSettings> {
   const body = {
     reminder_evening_enabled: s.reminder_evening_enabled,
     reminder_evening_hour: s.reminder_evening_hour,
@@ -111,6 +124,7 @@ export async function putSchedulerSettings(accessToken: string, tenantId: string
     reminder_heads_up_minutes: s.reminder_heads_up_minutes,
     no_show_enabled: s.no_show_enabled,
     no_show_after_minutes: s.no_show_after_minutes,
+    ...(s.visit_confirmation_enabled === undefined ? {} : { visit_confirmation_enabled: s.visit_confirmation_enabled }),
   };
   return parseSchedulerSettings(await apiRequest(path(tenantId, "settings"), accessToken, { method: "PUT", body: JSON.stringify(body) }));
 }

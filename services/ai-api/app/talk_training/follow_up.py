@@ -174,6 +174,13 @@ _PRICE = {   # said instead of a price that is not on the list (24 Dec 2026): DR
     "kn": "ಆ ಬೆಲೆ ನನಗೆ ಖಚಿತವಾಗಿ ಗೊತ್ತಿಲ್ಲ. {who} ಹತ್ರ ಕೇಳಿ ನಿಮಗೆ ಹೇಳ್ತೀವಿ.",
 }
 
+_PHOTOS = {   # said instead of "I have sent you the photos" (25 Dec 2026, app/telephony/photo_claims.py): DRAFTS in te, hi and kn; the other languages keep _DEFLECT
+    "en": "I cannot send photos myself on this call. {Who} can get back to you about it.",
+    "te": "ఈ call నుంచి photos నేను పంపలేను అండీ. {whom} అడిగి మీకు చెప్తాం అండీ.",
+    "hi": "इस call से मैं photos नहीं भेज पाती। {who} से पूछकर आपको बताएंगे।",
+    "kn": "ಈ ಕಾಲ್ ನಿಂದ ಫೋಟೋಸ್ ಕಳಿಸೋಕೆ ನನಗೆ ಆಗಲ್ಲ. {who} ಹತ್ರ ಕೇಳಿ ನಿಮಗೆ ಹೇಳ್ತೀವಿ.",
+}
+
 
 def _fill(table: Mapping[str, str], language: str, fu: FollowUp) -> str:
     language = language if language in table else "en"
@@ -195,6 +202,10 @@ def deflect_line(language: str, fu: FollowUp) -> str:
 
 def price_line(language: str, fu: FollowUp) -> str:
     return _fill(_PRICE if language in _PRICE else _DEFLECT, language, fu)
+
+
+def photo_line(language: str, fu: FollowUp) -> str:
+    return _fill(_PHOTOS if language in _PHOTOS else _DEFLECT, language, fu)
 
 
 def hand_over(language: str, fu: FollowUp | None, team_lines: Mapping[str, str]) -> str:

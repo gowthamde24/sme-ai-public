@@ -126,6 +126,24 @@ class FakeScheduler:
         self._log("scheduler_confirm_booking", token, args)
         return dict(self.queue_answer)
 
+    # VISIT_CONFIRM_WHATSAPP
+    def visit_confirmations_due(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        self._log("scheduler_visit_confirmations_due", token, {"tenant": str(tenant_id)}, tenant_id)
+        return list(getattr(self, "bookings", {}).get(tenant_id, []))
+
+    def visit_confirmation_send(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._log("scheduler_visit_confirmation_send", token, args)
+        return dict(self.queue_answer)
+
+    def visit_confirmation_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self._log("visit_confirmation_setting_get", token, {"tenant": str(tenant_id)})
+        return {"visit_confirmation_enabled": getattr(self, "confirmation_on", True), "visit_confirmation_blocked_by": None}
+
+    def visit_confirmation_set(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> dict[str, Any]:
+        self._log("visit_confirmation_setting_set", token, {"tenant": str(tenant_id), "enabled": enabled})
+        self.confirmation_on = enabled
+        return {"visit_confirmation_enabled": enabled, "visit_confirmation_blocked_by": "whatsapp_not_connected"}
+
     # job CV: the voice note of a claimed message
     def voice_plan(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID) -> dict[str, Any]:
         self._log("scheduler_voice_plan", token, {"tenant": str(tenant_id), "message": str(message_id)}, tenant_id)

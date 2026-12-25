@@ -17,6 +17,7 @@ import { ComplaintBox, type ReportComplaint } from "./ComplaintBox";
 import { useLiveLines } from "./live-lines";
 import { BookThisVisit } from "../BookThisVisit";
 import type { BookFromCall } from "../book-from-call-types";
+import type { AskConfirmation } from "../../visits/ConfirmationBox";
 import type { SlotsResult } from "../../visits/actions-types";
 import type { VisitAsked } from "@/lib/calls/visit-asked";
 
@@ -42,7 +43,7 @@ export type IslandsProps = {
   complaint?: ReportComplaint | null;
   liveControls: Omit<LiveControlsProps, "words"> | null;
   /** "Book this visit" (C1, 22 Dec 2026): the call's `visit_asked`, the caller's name to prefill, and the bound actions (null for a role that may not book). null = the API sent no `visit_asked`: nothing new is drawn. */
-  bookVisit?: { asked: VisitAsked; name: string | null; book: BookFromCall | null; slots: ((date: string) => Promise<SlotsResult>) | null } | null;
+  bookVisit?: { asked: VisitAsked; name: string | null; book: BookFromCall | null; slots: ((date: string) => Promise<SlotsResult>) | null; confirmation?: AskConfirmation } | null;
   lang?: string;
   now?: number;
 };
@@ -136,7 +137,7 @@ function Outcome({ p }: { p: IslandsProps }) {
 function Book({ p, className }: { p: IslandsProps; className: string }) {
   const b = p.bookVisit;
   if (!b) return null;
-  return <BookThisVisit words={p.words} lang={p.lang ?? "en"} base={p.base} callId={p.callId} asked={b.asked} name={b.name} book={b.book} slots={b.slots} now={p.now} quietBooked className={className} />;
+  return <BookThisVisit words={p.words} lang={p.lang ?? "en"} base={p.base} callId={p.callId} asked={b.asked} name={b.name} book={b.book} slots={b.slots} confirmation={b.confirmation} now={p.now} quietBooked className={className} />;
 }
 
 function Buttons({ p }: { p: IslandsProps }) {

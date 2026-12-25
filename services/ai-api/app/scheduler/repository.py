@@ -32,6 +32,8 @@ class SchedulerRepository(Protocol):
     def queue_reminder(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def due_confirmations(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def confirm_booking(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
+    def visit_confirmations_due(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
+    def visit_confirmation_send(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def mark_no_shows(self, token: str, tenant_id: uuid.UUID) -> int: ...
     def campaign_run(self, token: str, tenant_id: uuid.UUID) -> dict[str, int]: ...
     def voice_plan(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID) -> dict[str, Any]: ...
@@ -44,6 +46,8 @@ class SchedulerRepository(Protocol):
         self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]
     ) -> dict[str, Any]: ...
     def get_status(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def visit_confirmation_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def visit_confirmation_set(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> dict[str, Any]: ...
 
 
 class PostgrestSchedulerRepository:
@@ -136,6 +140,14 @@ class PostgrestSchedulerRepository:
     def confirm_booking(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         return self._object(token, "scheduler_confirm_booking", args)
 
+    def visit_confirmations_due(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        """VISIT_CONFIRM_WHATSAPP: the bookings whose customer is to get the confirmation now (migration 20261231998828)."""
+        rows = self._array(token, "scheduler_visit_confirmations_due", {"p_tenant_id": str(tenant_id)})
+        return [r for r in rows if isinstance(r, dict)]
+
+    def visit_confirmation_send(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        return self._object(token, "scheduler_visit_confirmation_send", args)
+
     def mark_no_shows(self, token: str, tenant_id: uuid.UUID) -> int:
         marked = self._object(token, "scheduler_mark_no_shows", {"p_tenant_id": str(tenant_id)})
         value = marked.get("marked")
@@ -185,3 +197,9 @@ class PostgrestSchedulerRepository:
 
     def get_status(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._object(token, "scheduler_status", {"p_tenant_id": str(tenant_id)})
+
+    def visit_confirmation_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "visit_confirmation_setting_get", {"p_tenant_id": str(tenant_id)})
+
+    def visit_confirmation_set(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> dict[str, Any]:
+        return self._object(token, "visit_confirmation_setting_set", {"p_tenant_id": str(tenant_id), "p_enabled": enabled})

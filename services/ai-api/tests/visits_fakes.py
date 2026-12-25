@@ -170,6 +170,14 @@ class FakeVisits:
         }
         return dict(self.settings)
 
+    def book_choice(self, token: str, args: dict[str, Any], send: bool) -> dict[str, Any]:
+        self._log("visit_book_choice", token, {"send": send})
+        return self.book(token, args)
+
+    def confirmation_preview(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._log("visit_confirmation_preview", token, args)
+        return {"will_send": False, "reason": "no_mobile", "ticked": True, "when": None}
+
     def book(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         self._log("visit_book", token, args)
         vid = args["p_visit_id"]

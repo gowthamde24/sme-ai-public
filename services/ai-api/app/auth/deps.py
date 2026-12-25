@@ -198,6 +198,8 @@ class Runtime:
     employees: Any = None   # EMPLOYEES: the repository; None: 404
     employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant; False: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
+    call_samples: bool = False   # CALL_SAMPLES: the settings show and take "on_call"
+    visit_confirm: bool = False   # VISIT_CONFIRM_WHATSAPP: the setting, the tick, the preview
     me_style: Any = None   # how the assistant talks to ME (per user); None = 404
     setup_flow: Any = None   # SETUP_FLOW: the SetupFlowService; None = off
     outgoing: Any = None   # EMPLOYEES: the call-list service; None = off
