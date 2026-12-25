@@ -22,7 +22,7 @@ export type MainAssistant = { status: AssistantStatus | null; act: GoLiveAct | n
 function Card({ e, base, words, actions, day = null, lang = "en", assistant, main: mainAssistant = null, only = false }: { main?: MainAssistant | null; e: Employee; base: string; words: Words; actions: EmployeeListActions | null; day?: MemberDay | null; lang?: string; assistant?: AssistantState | null; /** the only AI employee: its line does not speak of others */ only?: boolean }) {
   const t = makeT(words);
   const status = e.status;
-  const roleName = e.roleTitle ?? t(`emp.role.${e.roleCode}`);
+  const roleName = e.copy ? t("emp.copy.role") : (e.roleTitle ?? t(`emp.role.${e.roleCode}`));
   // the main assistant's languages are not what its calls start in (the card said English while calls start in Telugu): the language of the line, or nothing
   const langs = (e.isDefault ? (mainAssistant?.callsStart ? [mainAssistant.callsStart] : []) : e.languages).map((l) => CALL_LANG_NAMES[l as CallLang] ?? l).join(" · ");
   // the main assistant answers customers only when the assistant is live: until then it says what the menu says, never "On" (one source: assistant/status); a state that could not be read says so

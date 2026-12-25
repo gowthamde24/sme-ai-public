@@ -177,6 +177,17 @@ export async function createCopyAction(tenantId: string, id: unknown, input: Cop
   return out;
 }
 
+/** "Save" on a copy's own page: its name, voice, job, words and rules, all together. */
+export async function updateCopyAction(tenantId: string, id: unknown, input: CopyInput): Promise<Done<Employee>> {
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role) || !employeeCopyScreens()) return no("forbidden");
+  const own = copyInput(input);
+  if (!own || typeof id !== "string" || !isCanonicalUuid(id)) return no("validation_error");
+  const out = await wrap(() => updateCopy(me.token, tenantId, id, own));
+  if (out.ok) refresh(tenantId);
+  return out;
+}
+
 /** Who answers a number from the next call on (`null` = the main assistant); the answer is the list as it is now. */
 export async function answeredByAction(tenantId: string, lineId: unknown, employeeId: unknown): Promise<Done<AnsweredLines>> {
   const me = await who(tenantId);

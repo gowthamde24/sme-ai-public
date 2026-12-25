@@ -25,4 +25,4 @@ When an AI employee is off, Priya answers its numbers.
 <select label="Who should answer +91 90000 00002?">
   options: Priya= | Ravi=55555555-5555-4555-8555-555555555555*
 {role=status}
-All your numbers together take one call at a time. [Get another number](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number)
+Only one call at a time is answered, whichever number is called. [Get another number](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number)

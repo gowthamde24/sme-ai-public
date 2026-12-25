@@ -150584,7 +150584,18 @@
    "kn": "draft"
   }
  },
- "emp.copy.job.note": {
+ "emp.copy.job.note.f": {
+  "en": "This tells it how to talk when somebody calls. It answers calls only: it does not call people and does not reply on WhatsApp.",
+  "te": "ఎవరైనా కాల్ చేసినప్పుడు ఎలా మాట్లాడాలో ఇది చెబుతుంది. ఇది వచ్చే కాల్స్‌కి మాత్రమే జవాబిస్తుంది: ఎవరికీ కాల్ చేయదు, వాట్సాప్‌లో రిప్లై ఇవ్వదు.",
+  "hi": "कोई कॉल करे तो कैसे बात करनी है, यह उसके लिए है। यह सिर्फ़ आने वाली कॉल का जवाब देती है: किसी को कॉल नहीं करती और WhatsApp पर जवाब नहीं देती।",
+  "kn": "ಯಾರಾದರೂ ಕಾಲ್ ಮಾಡಿದಾಗ ಹೇಗೆ ಮಾತನಾಡಬೇಕು ಎಂದು ಇದು ಹೇಳುತ್ತದೆ. ಇದು ಬರುವ ಕಾಲ್‌ಗಳಿಗೆ ಮಾತ್ರ ಉತ್ತರಿಸುತ್ತದೆ: ಯಾರಿಗೂ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ, ವಾಟ್ಸ್ಆ್ಯಪ್‌ನಲ್ಲಿ ರಿಪ್ಲೈ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.job.note.m": {
   "en": "This tells it how to talk when somebody calls. It answers calls only: it does not call people and does not reply on WhatsApp.",
   "te": "ఎవరైనా కాల్ చేసినప్పుడు ఎలా మాట్లాడాలో ఇది చెబుతుంది. ఇది వచ్చే కాల్స్‌కి మాత్రమే జవాబిస్తుంది: ఎవరికీ కాల్ చేయదు, వాట్సాప్‌లో రిప్లై ఇవ్వదు.",
   "hi": "कोई कॉल करे तो कैसे बात करनी है, यह उसके लिए है। यह सिर्फ़ आने वाली कॉल का जवाब देता है: किसी को कॉल नहीं करता और WhatsApp पर जवाब नहीं देता।",
@@ -150915,10 +150926,10 @@
   }
  },
  "emp.copy.never.eg": {
-  "en": "For example: free, guarantee, same day. One at a time.",
-  "te": "ఉదాహరణకి: ఫ్రీ, గ్యారంటీ, ఈరోజే. ఒక్కొక్కటిగా చేర్చండి.",
-  "hi": "जैसे: फ़्री, गारंटी, आज ही। एक-एक करके जोड़ें।",
-  "kn": "ಉದಾಹರಣೆಗೆ: ಫ್ರೀ, ಗ್ಯಾರಂಟಿ, ಇವತ್ತೇ. ಒಂದೊಂದಾಗಿ ಸೇರಿಸಿ.",
+  "en": "For example: discount, refund, today itself. One at a time.",
+  "te": "ఉదాహరణకి: డిస్కౌంట్, రీఫండ్, ఈరోజే. ఒక్కొక్కటిగా చేర్చండి.",
+  "hi": "जैसे: डिस्काउंट, रिफ़ंड, आज ही। एक-एक करके जोड़ें।",
+  "kn": "ಉದಾಹರಣೆಗೆ: ಡಿಸ್ಕೌಂಟ್, ರೀಫಂಡ್, ಇವತ್ತೇ. ಒಂದೊಂದಾಗಿ ಸೇರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -150936,7 +150947,18 @@
    "kn": "draft"
   }
  },
- "emp.copy.create.what": {
+ "emp.copy.create.what.f": {
+  "en": "It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.",
+  "te": "క్రియేట్ చేయగానే ఇది ఆన్ అవుతుంది, కానీ ఇంకా ఎవరికీ జవాబివ్వదు. ముందు మీరే దానితో మాట్లాడి చూడండి, తర్వాత దాని నంబర్ ఎంచుకోండి.",
+  "hi": "बनाते ही यह चालू हो जाती है, पर अभी किसी को जवाब नहीं देती। पहले आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें।",
+  "kn": "ಕ್ರಿಯೇಟ್ ಮಾಡಿದ ತಕ್ಷಣ ಇದು ಆನ್ ಆಗುತ್ತದೆ, ಆದರೆ ಇನ್ನೂ ಯಾರಿಗೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಮೊದಲು ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ನಂತರ ಇದರ ನಂಬರ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.create.what.m": {
   "en": "It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.",
   "te": "క్రియేట్ చేయగానే ఇది ఆన్ అవుతుంది, కానీ ఇంకా ఎవరికీ జవాబివ్వదు. ముందు మీరే దానితో మాట్లాడి చూడండి, తర్వాత దాని నంబర్ ఎంచుకోండి.",
   "hi": "बनाते ही यह चालू हो जाता है, पर अभी किसी को जवाब नहीं देता। पहले आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें।",
@@ -150972,7 +150994,7 @@
  "emp.copy.creating": {
   "en": "Creating…",
   "te": "క్రియేట్ అవుతోంది…",
-  "hi": "बन रहा है…",
+  "hi": "बना रहे हैं…",
   "kn": "ಕ್ರಿಯೇಟ್ ಆಗುತ್ತಿದೆ…",
   "status": {
    "te": "draft",
@@ -150994,7 +151016,7 @@
  "emp.copy.err.lost": {
   "en": "No answer came back, so we do not know whether it was created. Press Create again: you will not get two.",
   "te": "జవాబు రాలేదు, కాబట్టి క్రియేట్ అయిందో లేదో తెలియదు. మళ్ళీ క్రియేట్ నొక్కండి: రెండు రావు.",
-  "hi": "जवाब नहीं आया, इसलिए पता नहीं कि यह बना या नहीं। फिर से बनाएँ दबाएँ: दो नहीं बनेंगे।",
+  "hi": "जवाब नहीं आया, इसलिए पता नहीं कि काम हुआ या नहीं। फिर से बनाएँ दबाएँ: दो नहीं बनेंगे।",
   "kn": "ಉತ್ತರ ಬರಲಿಲ್ಲ, ಹಾಗಾಗಿ ಕ್ರಿಯೇಟ್ ಆಯಿತೋ ಇಲ್ಲವೋ ಗೊತ್ತಿಲ್ಲ. ಮತ್ತೆ ಕ್ರಿಯೇಟ್ ಒತ್ತಿ: ಎರಡು ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
@@ -151137,6 +151159,28 @@
  "emp.copy.who.d": {
   "en": "When an AI employee is off, {main} answers its numbers.",
   "te": "AI ఎంప్లాయీ ఆఫ్‌లో ఉంటే, దాని నంబర్లకి {main} జవాబిస్తుంది.",
+  "hi": "कोई AI एम्प्लॉयी बंद हो, तो उसके नंबर पर जवाब: {main}।",
+  "kn": "ಎಐ ಎಂಪ್ಲಾಯಿ ಆಫ್ ಆಗಿದ್ದರೆ, ಅದರ ನಂಬರ್‌ಗಳಿಗೆ {main} ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.d.f": {
+  "en": "When an AI employee is off, {main} answers its numbers.",
+  "te": "AI ఎంప్లాయీ ఆఫ్‌లో ఉంటే, దాని నంబర్లకి {main} జవాబిస్తుంది.",
+  "hi": "कोई AI एम्प्लॉयी बंद हो, तो उसके नंबर पर {main} जवाब देती है।",
+  "kn": "ಎಐ ಎಂಪ್ಲಾಯಿ ಆಫ್ ಆಗಿದ್ದರೆ, ಅದರ ನಂಬರ್‌ಗಳಿಗೆ {main} ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.d.m": {
+  "en": "When an AI employee is off, {main} answers its numbers.",
+  "te": "AI ఎంప్లాయీ ఆఫ్‌లో ఉంటే, దాని నంబర్లకి {main} జవాబిస్తుంది.",
   "hi": "कोई AI एम्प्लॉयी बंद हो, तो उसके नंबर पर {main} जवाब देता है।",
   "kn": "ಎಐ ಎಂಪ್ಲಾಯಿ ಆಫ್ ಆಗಿದ್ದರೆ, ಅದರ ನಂಬರ್‌ಗಳಿಗೆ {main} ಉತ್ತರಿಸುತ್ತದೆ.",
   "status": {
@@ -151148,6 +151192,28 @@
  "emp.copy.who.now": {
   "en": "{name} answers now",
   "te": "ఇప్పుడు {name} జవాబిస్తుంది",
+  "hi": "अभी जवाब: {name}",
+  "kn": "ಈಗ {name} ಉತ್ತರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.now.f": {
+  "en": "{name} answers now",
+  "te": "ఇప్పుడు {name} జవాబిస్తుంది",
+  "hi": "अभी {name} जवाब देती है",
+  "kn": "ಈಗ {name} ಉತ್ತರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.now.m": {
+  "en": "{name} answers now",
+  "te": "ఇప్పుడు {name} జవాబిస్తుంది",
   "hi": "अभी {name} जवाब देता है",
   "kn": "ಈಗ {name} ಉತ್ತರಿಸುತ್ತದೆ",
   "status": {
@@ -151157,6 +151223,28 @@
   }
  },
  "emp.copy.who.off": {
+  "en": "{name} is off, so {main} answers now",
+  "te": "{name} ఆఫ్‌లో ఉంది, కాబట్టి ఇప్పుడు {main} జవాబిస్తుంది",
+  "hi": "{name} बंद है, इसलिए अभी जवाब: {main}",
+  "kn": "{name} ಆಫ್ ಆಗಿದೆ, ಹಾಗಾಗಿ ಈಗ {main} ಉತ್ತರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.off.f": {
+  "en": "{name} is off, so {main} answers now",
+  "te": "{name} ఆఫ్‌లో ఉంది, కాబట్టి ఇప్పుడు {main} జవాబిస్తుంది",
+  "hi": "{name} बंद है, इसलिए अभी {main} जवाब देती है",
+  "kn": "{name} ಆಫ್ ಆಗಿದೆ, ಹಾಗಾಗಿ ಈಗ {main} ಉತ್ತರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.off.m": {
   "en": "{name} is off, so {main} answers now",
   "te": "{name} ఆఫ్‌లో ఉంది, కాబట్టి ఇప్పుడు {main} జవాబిస్తుంది",
   "hi": "{name} बंद है, इसलिए अभी {main} जवाब देता है",
@@ -151214,7 +151302,29 @@
  "emp.copy.who.ask": {
   "en": "From the next call, {name} answers your customers on {number}. Now it is {now}. Change it?",
   "te": "తర్వాతి కాల్ నుంచి {number}‌లో మీ కస్టమర్లకి {name} జవాబిస్తుంది. ఇప్పుడు {now} ఇస్తోంది. మార్చాలా?",
-  "hi": "अगली कॉल से {number} पर आपके ग्राहकों को {name} जवाब देगा। अभी {now} देता है। बदलें?",
+  "hi": "अगली कॉल से {number} पर आपके ग्राहकों को जवाब: {name}। अभी यह काम {now} के पास है। बदलें?",
+  "kn": "ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ {number}‌ನಲ್ಲಿ ನಿಮ್ಮ ಕಸ್ಟಮರ್‌ಗಳಿಗೆ {name} ಉತ್ತರಿಸುತ್ತದೆ. ಈಗ {now} ಉತ್ತರಿಸುತ್ತಿದೆ. ಬದಲಿಸಬೇಕಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.ask.f": {
+  "en": "From the next call, {name} answers your customers on {number}. Now it is {now}. Change it?",
+  "te": "తర్వాతి కాల్ నుంచి {number}‌లో మీ కస్టమర్లకి {name} జవాబిస్తుంది. ఇప్పుడు {now} ఇస్తోంది. మార్చాలా?",
+  "hi": "अगली कॉल से {number} पर आपके ग्राहकों को {name} जवाब देगी। अभी यह काम {now} के पास है। बदलें?",
+  "kn": "ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ {number}‌ನಲ್ಲಿ ನಿಮ್ಮ ಕಸ್ಟಮರ್‌ಗಳಿಗೆ {name} ಉತ್ತರಿಸುತ್ತದೆ. ಈಗ {now} ಉತ್ತರಿಸುತ್ತಿದೆ. ಬದಲಿಸಬೇಕಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.ask.m": {
+  "en": "From the next call, {name} answers your customers on {number}. Now it is {now}. Change it?",
+  "te": "తర్వాతి కాల్ నుంచి {number}‌లో మీ కస్టమర్లకి {name} జవాబిస్తుంది. ఇప్పుడు {now} ఇస్తోంది. మార్చాలా?",
+  "hi": "अगली कॉल से {number} पर आपके ग्राहकों को {name} जवाब देगा। अभी यह काम {now} के पास है। बदलें?",
   "kn": "ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ {number}‌ನಲ್ಲಿ ನಿಮ್ಮ ಕಸ್ಟಮರ್‌ಗಳಿಗೆ {name} ಉತ್ತರಿಸುತ್ತದೆ. ಈಗ {now} ಉತ್ತರಿಸುತ್ತಿದೆ. ಬದಲಿಸಬೇಕಾ?",
   "status": {
    "te": "draft",
@@ -151234,6 +151344,28 @@
   }
  },
  "emp.copy.who.done": {
+  "en": "Done. {name} answers {number} from the next call.",
+  "te": "అయింది. తర్వాతి కాల్ నుంచి {number}‌కి {name} జవాబిస్తుంది.",
+  "hi": "हो गया। अगली कॉल से {number} पर जवाब: {name}।",
+  "kn": "ಆಯಿತು. ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ {number}‌ಗೆ {name} ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.done.f": {
+  "en": "Done. {name} answers {number} from the next call.",
+  "te": "అయింది. తర్వాతి కాల్ నుంచి {number}‌కి {name} జవాబిస్తుంది.",
+  "hi": "हो गया। अगली कॉल से {number} पर {name} जवाब देगी।",
+  "kn": "ಆಯಿತು. ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ {number}‌ಗೆ {name} ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.done.m": {
   "en": "Done. {name} answers {number} from the next call.",
   "te": "అయింది. తర్వాతి కాల్ నుంచి {number}‌కి {name} జవాబిస్తుంది.",
   "hi": "हो गया। अगली कॉल से {number} पर {name} जवाब देगा।",
@@ -151256,10 +151388,142 @@
   }
  },
  "emp.copy.who.share.one": {
-  "en": "All your numbers together take one call at a time.",
-  "te": "మీ నంబర్లన్నీ కలిపి ఒకసారికి ఒక్క కాల్ తీసుకుంటాయి.",
-  "hi": "आपके सभी नंबर मिलाकर एक बार में एक ही कॉल लेते हैं।",
-  "kn": "ನಿಮ್ಮ ಎಲ್ಲ ನಂಬರ್‌ಗಳು ಸೇರಿ ಒಂದು ಸಲಕ್ಕೆ ಒಂದೇ ಕಾಲ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ.",
+  "en": "Only one call at a time is answered, whichever number is called.",
+  "te": "ఏ నంబర్‌కి కాల్ వచ్చినా, ఒకసారికి ఒక్క కాల్‌కే జవాబు వస్తుంది.",
+  "hi": "किसी भी नंबर पर कॉल आए, एक बार में एक ही कॉल का जवाब मिलता है।",
+  "kn": "ಯಾವ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಬಂದರೂ, ಒಂದು ಸಲಕ್ಕೆ ಒಂದೇ ಕಾಲ್‌ಗೆ ಉತ್ತರ ಸಿಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.more": {
+  "en": "Answer more calls at once: extra line, ₹{price} a month",
+  "te": "ఒకేసారి ఎక్కువ కాల్స్ తీసుకోండి: ఎక్స్‌ట్రా లైన్, నెలకి ₹{price}",
+  "hi": "एक साथ ज़्यादा कॉल लें: एक्स्ट्रा लाइन, ₹{price} महीना",
+  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳಿ: ಎಕ್ಸ್‌ಟ್ರಾ ಲೈನ್, ತಿಂಗಳಿಗೆ ₹{price}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.paused": {
+  "en": "Your assistant is paused, so nobody answers calls on any of your numbers now. Callers are asked to call again later.",
+  "te": "మీ అసిస్టెంట్ పాజ్‌లో ఉంది, కాబట్టి ఇప్పుడు మీ ఏ నంబర్‌లోనూ కాల్స్‌కి ఎవరూ జవాబివ్వరు. కాల్ చేసినవాళ్ళని తర్వాత మళ్ళీ కాల్ చేయమని చెబుతాం.",
+  "hi": "आपका असिस्टेंट पॉज़ है, इसलिए अभी आपके किसी भी नंबर पर कॉल का जवाब कोई नहीं देता। कॉल करने वालों से बाद में फिर कॉल करने को कहा जाता है।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಪಾಸ್ ಆಗಿದೆ, ಹಾಗಾಗಿ ಈಗ ನಿಮ್ಮ ಯಾವ ನಂಬರ್‌ನಲ್ಲೂ ಕಾಲ್‌ಗಳಿಗೆ ಯಾರೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಕಾಲ್ ಮಾಡಿದವರಿಗೆ ಆಮೇಲೆ ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲು ಹೇಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.paused.support": {
+  "en": "Stack19 support has paused your assistant, so nobody answers calls on any of your numbers now. Only support can start it again.",
+  "te": "Stack19 సపోర్ట్ మీ అసిస్టెంట్‌ని పాజ్ చేసింది, కాబట్టి ఇప్పుడు మీ ఏ నంబర్‌లోనూ కాల్స్‌కి ఎవరూ జవాబివ్వరు. సపోర్ట్ మాత్రమే దాన్ని మళ్ళీ ఆన్ చేయగలదు.",
+  "hi": "Stack19 सपोर्ट ने आपका असिस्टेंट पॉज़ किया है, इसलिए अभी आपके किसी भी नंबर पर कॉल का जवाब कोई नहीं देता। इसे सिर्फ़ सपोर्ट ही फिर चालू कर सकता है।",
+  "kn": "Stack19 ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಪಾಸ್ ಮಾಡಿದೆ, ಹಾಗಾಗಿ ಈಗ ನಿಮ್ಮ ಯಾವ ನಂಬರ್‌ನಲ್ಲೂ ಕಾಲ್‌ಗಳಿಗೆ ಯಾರೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಸಪೋರ್ಟ್ ಮಾತ್ರ ಅದನ್ನು ಮತ್ತೆ ಆನ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.paused.go": {
+  "en": "Start it again in My assistant",
+  "te": "నా అసిస్టెంట్‌లో మళ్ళీ ఆన్ చేయండి",
+  "hi": "मेरा असिस्टेंट में इसे फिर चालू करें",
+  "kn": "ನನ್ನ ಅಸಿಸ್ಟೆಂಟ್‌ನಲ್ಲಿ ಮತ್ತೆ ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.now.paused": {
+  "en": "{name}, once your assistant is on again",
+  "te": "{name}, మీ అసిస్టెంట్ మళ్ళీ ఆన్ అయ్యాక",
+  "hi": "{name}, आपका असिस्टेंट फिर चालू होने पर",
+  "kn": "{name}, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮತ್ತೆ ಆನ್ ಆದ ಮೇಲೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.ask.paused": {
+  "en": "Choose {name} for {number}? Now it is {now}. Nobody answers until your assistant is on again.",
+  "te": "{number}కి {name}ని ఎంచుకోవాలా? ఇప్పుడు {now} ఉంది. మీ అసిస్టెంట్ మళ్ళీ ఆన్ అయ్యే వరకు ఎవరూ జవాబివ్వరు.",
+  "hi": "{number} के लिए {name} को चुनें? अभी {now} है। आपका असिस्टेंट फिर चालू होने तक कोई जवाब नहीं देगा।",
+  "kn": "{number}ಗೆ {name} ಆರಿಸಬೇಕಾ? ಈಗ {now} ಇದೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮತ್ತೆ ಆನ್ ಆಗುವವರೆಗೆ ಯಾರೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.done.paused": {
+  "en": "Done. {name} is chosen for {number}. Nobody answers until your assistant is on again.",
+  "te": "అయింది. {number}కి {name}ని ఎంచుకున్నారు. మీ అసిస్టెంట్ మళ్ళీ ఆన్ అయ్యే వరకు ఎవరూ జవాబివ్వరు.",
+  "hi": "हो गया। {number} के लिए अब {name} है। आपका असिस्टेंट फिर चालू होने तक कोई जवाब नहीं देगा।",
+  "kn": "ಆಯಿತು. {number}ಗೆ {name} ಆರಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮತ್ತೆ ಆನ್ ಆಗುವವರೆಗೆ ಯಾರೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.role": {
+  "en": "Answers calls",
+  "te": "కాల్స్‌కి జవాబు",
+  "hi": "कॉल का जवाब",
+  "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.page.tab.own": {
+  "en": "What it does",
+  "te": "ఏం చేస్తుంది",
+  "hi": "काम और आवाज़",
+  "kn": "ಏನು ಮಾಡುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.job.edit": {
+  "en": "What should {name} do?",
+  "te": "{name} ఏం చేయాలి?",
+  "hi": "{name} क्या करे?",
+  "kn": "{name} ಏನು ಮಾಡಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.job.none": {
+  "en": "Nothing special is written. It answers calls like your main assistant.",
+  "te": "ప్రత్యేకంగా ఏమీ రాయలేదు. మీ మెయిన్ అసిస్టెంట్ లాగే కాల్స్‌కి జవాబిస్తుంది.",
+  "hi": "कुछ खास नहीं लिखा है। कॉल का जवाब मुख्य असिस्टेंट की तरह ही मिलता है।",
+  "kn": "ವಿಶೇಷವಾಗಿ ಏನೂ ಬರೆದಿಲ್ಲ. ನಿಮ್ಮ ಮುಖ್ಯ ಅಸಿಸ್ಟೆಂಟ್ ತರಹವೇ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.err.save": {
+  "en": "No answer came back, so we do not know whether it was saved. Press Save again.",
+  "te": "జవాబు రాలేదు, కాబట్టి సేవ్ అయిందో లేదో తెలియదు. మళ్ళీ సేవ్ నొక్కండి.",
+  "hi": "जवाब नहीं आया, इसलिए पता नहीं कि सेव हुआ या नहीं। फिर से सेव दबाएँ।",
+  "kn": "ಉತ್ತರ ಬರಲಿಲ್ಲ, ಹಾಗಾಗಿ ಸೇವ್ ಆಯಿತೋ ಇಲ್ಲವೋ ಗೊತ್ತಿಲ್ಲ. ಮತ್ತೆ ಸೇವ್ ಒತ್ತಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

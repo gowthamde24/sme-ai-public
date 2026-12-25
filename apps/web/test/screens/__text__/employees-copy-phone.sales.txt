@@ -21,4 +21,4 @@ When an AI employee is off, Priya answers its numbers.
 {role=status}
 - +91 90000 00002 Ravi answers now
 {role=status}
-All your numbers together take one call at a time.
+Only one call at a time is answered, whichever number is called.

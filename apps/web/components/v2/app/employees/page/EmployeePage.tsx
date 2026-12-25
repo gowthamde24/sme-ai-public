@@ -7,12 +7,15 @@ import type { Employee, EmployeeStatus } from "@/lib/employees/types";
 
 import { pillAmber, pillGreen, pillNeutral } from "../../ui";
 import { makeT, type Words } from "../../words";
-import { ActivityTab, CallsTab, OverviewTab, PhoneTab, ResponsibilitiesTab, RulesTab, VoiceTab } from "./LazyTabs";
-import type { WhoAnswers } from "./PhoneTab";
+import { ActivityTab, CallsTab, OverviewTab, OwnTab, PhoneTab, ResponsibilitiesTab, RulesTab, VoiceTab } from "./LazyTabs";
+import type { WhoAnswers } from "../copy/WhoCard";
+import type { OwnThings } from "./OwnTab";
 import type { CallActions, CatalogueVoice, LineChoice, PageActions } from "./shared";
-import { TAB_KEYS, type TabKey } from "./tabs";
+import { tabsFor, type TabKey } from "./tabs";
 
 const chip = (s: EmployeeStatus) => (s === "on" ? pillGreen : s === "paused" ? pillAmber : pillNeutral);
+
+const NOTHING: OwnThings = { start: null, save: async () => ({ ok: false, error: "unavailable" }) };
 
 export type EmployeePageProps = {
   employee: Employee;
@@ -30,6 +33,8 @@ export type EmployeePageProps = {
   takenBy: Readonly<Record<string, string>>;
   /** "Who answers which number" (EMPLOYEE_COPY): absent = the Phone tab as it was */
   who?: WhoAnswers;
+  /** a copy of the main assistant: its own things; absent = nothing of a copy can be changed here */
+  own?: OwnThings;
   /** "Calls to people": absent = the tab is not there */
   calls?: { actions: CallActions; sample: boolean; isOwner: boolean };
 };
@@ -42,7 +47,7 @@ export function EmployeePage(props: EmployeePageProps) {
   const { words, base, canEdit, actions, lang } = props;
   const t = makeT(words);
   const [emp, setEmp] = React.useState<Employee>(props.employee);
-  const keys = TAB_KEYS.filter((k) => k !== "calls" || props.calls);
+  const keys = tabsFor(emp.copy !== undefined, props.calls !== undefined);
   const first: TabKey = keys.includes(props.initialTab) ? props.initialTab : "overview";
   const [on, setOn] = React.useState<TabKey>(first);
   const [seen, setSeen] = React.useState<ReadonlySet<TabKey>>(() => new Set([first]));
@@ -63,7 +68,7 @@ export function EmployeePage(props: EmployeePageProps) {
     open(keys[n]);
     refs.current[n]?.focus();
   };
-  const roleName = emp.roleTitle ?? t(`emp.role.${emp.roleCode}`);
+  const roleName = emp.copy ? t("emp.copy.role") : (emp.roleTitle ?? t(`emp.role.${emp.roleCode}`));
   const common = { emp, words, canEdit, actions, onChange: setEmp, base };
   return (
     <div data-part="emp-page" data-employee={emp.id} lang={lang} className="flex flex-col gap-5">
@@ -121,6 +126,8 @@ export function EmployeePage(props: EmployeePageProps) {
           {seen.has(k) ? (
             k === "overview" ? (
               <OverviewTab {...common} />
+            ) : k === "own" ? (
+              <OwnTab {...common} own={props.own ?? NOTHING} sampleEndpoint={props.sampleEndpoint} />
             ) : k === "voice" ? (
               <VoiceTab {...common} catalogue={props.catalogue} sampleEndpoint={props.sampleEndpoint} />
             ) : k === "rules" ? (

@@ -1,0 +1,58 @@
+[Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) A
+# Arjun
+Answers calls On
+{role=tablist label="Parts of this AI employee"}
+[button type=button: Overview]
+[button type=button: What it does]
+[button type=button: Activity]
+[button type=button: Phone]
+[hidden element <div>]
+{role=tabpanel label="What it does"}
+form:
+It knows what Priya knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.
+{label="1. What should Arjun do?"}
+## 1 . What should Arjun do?
+Write it in your own words. You can also leave this empty.
+<textarea label="What should Arjun do?" maxlength=500 value="Ask how many sarees a shop needs." described-by="Write it in your own words. You can also leave this empty. This tells it how to talk when somebody calls. It answers calls only: it does not call people and does not reply on WhatsApp.">
+Tap what fits:
+[button type=button: Answer questions about what we sell and when we are open.]
+[button type=button: Help people book a visit.]
+[button type=button: When a shop wants to buy in bulk, ask what they need and how many.]
+[button type=button: Ask what the customer needs, so that we can call back.]
+This tells it how to talk when somebody calls. It answers calls only: it does not call people and does not reply on WhatsApp.
+{label="2. Name and voice"}
+## 2 . Name and voice
+legend: A woman's or a man's voice
+<radio name=copy-gender label="Woman">
+Woman
+<radio name=copy-gender label="Man" checked>
+Man
+Name
+<text label="Name" maxlength=24 autocomplete=off value=Arjun>
+{role=group label="Names to choose from"}
+[button type=button: Arjun]
+[button type=button: Kiran]
+[button type=button: Suresh]
+Voice
+<select label="Voice" described-by="This is its voice in తెలుగు. In other languages it gets another voice of the same kind.">
+  options: Arun=te-arun*
+[button type=button: Hear it]
+This is its voice in తెలుగు. In other languages it gets another voice of the same kind.
+{label="3. What must it never say or promise?"}
+## 3 . What must it never say or promise?
+The rules you already gave Priya hold for it too.
+legend: What must it never say or promise?
+<checkbox label="Never say a price">
+Never say a price
+<checkbox label="Never talk about discounts" checked>
+Never talk about discounts
+<checkbox label="Never talk about giving money back">
+Never talk about giving money back
+Other words it must never say
+<text label="Other words it must never say" maxlength=60 autocomplete=off described-by="For example: free, guarantee, same day. One at a time.">
+[button type=button disabled: Add]
+For example: free, guarantee, same day. One at a time.
+[button type=submit: Save]
+{role=status}
+[hidden element <div>]
+[hidden element <div>]
