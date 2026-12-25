@@ -6461,6 +6461,28 @@
    "kn": "reviewed"
   }
  },
+ "visits.closed.pending": {
+  "en": "Press Add to close the shop on {date}, or clear it.",
+  "te": "{date} న షాప్ మూసి ఉంటే “యాడ్ చేయండి” నొక్కండి, లేదంటే ఆ తేదీ తీసేయండి.",
+  "hi": "{date} को दुकान बंद रखनी है तो “जोड़ें” दबाएँ, नहीं तो तारीख़ हटा दें।",
+  "kn": "{date} ರಂದು ಅಂಗಡಿ ಮುಚ್ಚಿದ್ದರೆ “ಸೇರಿಸಿ” ಒತ್ತಿ, ಇಲ್ಲದಿದ್ದರೆ ಆ ದಿನಾಂಕ ತೆಗೆದುಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "visits.closed.clear": {
+  "en": "Clear the date",
+  "te": "తేదీ తీసేయండి",
+  "hi": "तारीख़ हटाएँ",
+  "kn": "ದಿನಾಂಕ ತೆಗೆದುಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "visits.closed.remove": {
   "en": "Remove {date}",
   "te": "{date} తొలగించండి",
@@ -38042,6 +38064,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "team.join.none": {
+  "en": "I have no code",
+  "te": "నా దగ్గర కోడ్ లేదు",
+  "hi": "मेरे पास कोड नहीं है",
+  "kn": "ನನ್ನ ಬಳಿ ಕೋಡ್ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "team.join.done": {
@@ -119730,6 +119763,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wa.fb.slow": {
+  "en": "Meta has not finished yet. If its window is still open, finish there. Otherwise press the button again.",
+  "te": "Meta ఇంకా పూర్తి చేయలేదు. దాని విండో ఇంకా తెరిచి ఉంటే, అక్కడ పూర్తి చేయండి. లేదంటే బటన్ మళ్ళీ నొక్కండి.",
+  "hi": "Meta का काम अभी पूरा नहीं हुआ। उसकी विंडो अभी खुली है तो वहीं पूरा करें। नहीं तो बटन फिर दबाएँ।",
+  "kn": "ಮೆಟಾ ಇನ್ನೂ ಮುಗಿಸಿಲ್ಲ. ಅದರ ವಿಂಡೋ ಇನ್ನೂ ತೆರೆದಿದ್ದರೆ, ಅಲ್ಲಿ ಪೂರ್ಣಗೊಳಿಸಿ. ಇಲ್ಲದಿದ್ದರೆ ಮತ್ತೆ ಬಟನ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wa.fb.connected": {

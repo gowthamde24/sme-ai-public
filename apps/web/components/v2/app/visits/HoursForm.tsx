@@ -51,7 +51,9 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
   const parallelNumber = Number(parallel);
   const parallelOk = Number.isInteger(parallelNumber) && parallelNumber >= 1 && parallelNumber <= 50;
   const timesOk = WEEKDAYS.every((d) => week[d] === null || week[d]!.open < week[d]!.close);
-  const ready = canEdit && parallelOk && timesOk && !busy;
+  // a date in the box that was not added is never sent, and the save waits until it is added or cleared: iOS Safari writes today into an empty date box on a mere tap (WebKit bug 223465), so it may be a day nobody chose
+  const pending = isDay(adding) && !closed.includes(adding);
+  const ready = canEdit && parallelOk && timesOk && !pending && !busy;
 
   const setDay = (d: Weekday, v: DayHours | null) => setWeek((w) => ({ ...w, [d]: v }));
 
@@ -61,11 +63,9 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
     setBusy(true);
     setProblem(null);
     setDone(null);
-    // a day that was picked but not "Added" is meant too: it goes with the save (it was dropped while the page said "Hours saved", 25 Dec 2026)
-    const dates = isDay(adding) && !closed.includes(adding) ? [...closed, adding].sort() : closed;
     let result: HoursResult;
     try {
-      result = await save({ weekly_hours: week, closed_dates: dates, slot_minutes: Number(slot), max_parallel: parallelNumber });
+      result = await save({ weekly_hours: week, closed_dates: closed, slot_minutes: Number(slot), max_parallel: parallelNumber });
     } catch {
       result = { ok: false, error: say(words, "today.err.generic") };
     }
@@ -73,8 +73,6 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
     if (result.ok) {
       setDone(result.message);
       setIsDefault(false);
-      setClosed(dates);
-      setAdding("");
     } else setProblem(result.error);
   }
 
@@ -181,6 +179,16 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
               className={secondary}
             >
               {say(words, "visits.closed.add")}
+            </button>
+          </div>
+        ) : null}
+        {canEdit && pending ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-text bg-amber-bg px-3 py-2 text-sm font-medium text-amber-text">
+            <p role="status" className="min-w-48 flex-1">
+              {say(words, "visits.closed.pending", { date: `${dayShort(adding, lang)} ${adding.slice(0, 4)}` })}
+            </p>
+            <button type="button" onClick={() => setAdding("")} className={secondary}>
+              {say(words, "visits.closed.clear")}
             </button>
           </div>
         ) : null}

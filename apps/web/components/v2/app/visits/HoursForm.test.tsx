@@ -52,26 +52,33 @@ describe("the store hours", () => {
     await click("Save the hours");
     expect(save.mock.calls[0][0].closed_dates).toEqual(["2026-10-12"]);
   });
-  it("a closed day that was picked but not added is saved too, and shows in the list (first-day walk, 25 Dec 2026)", async () => {
+  it("a date in the box that was not added is never sent: the save waits, the page says which day and how, and it can be cleared (iOS writes today on a mere tap; first-day walk, 25 Dec 2026)", async () => {
     const save = await show();
-    fireEvent.change(screen.getByLabelText("Add a closed day"), { target: { value: "2026-10-12" } });
-    await click("Save the hours");
-    expect(save.mock.calls[0][0].closed_dates).toEqual(["2026-10-12", "2026-10-20"]);
-    expect(screen.getByRole("button", { name: "Remove 2026-10-12" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Add a closed day")).toHaveValue("");
-  });
-  it("a refused save keeps the picked day in its box; a day already in the list is not sent twice; 'Undo my changes' forgets it", async () => {
-    const save = vi.fn(async (_s: { closed_dates: string[] }) => ({ ok: false as const, error: "No." }));
-    await show({ save: save as never });
     const box = screen.getByLabelText("Add a closed day");
     fireEvent.change(box, { target: { value: "2026-10-12" } });
-    await click("Save the hours");
-    expect(box).toHaveValue("2026-10-12");
-    await click("Undo my changes");
+    expect(screen.getByText(/^Press Add to close the shop on .*12.* 2026, or clear it\.$/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save the hours" })).toBeDisabled();
+    fireEvent.submit(box.closest("form")!); // Enter in a field
+    expect(save).not.toHaveBeenCalled();
+    await click("Clear the date");
     expect(box).toHaveValue("");
+    expect(screen.queryByText(/^Press Add/)).toBeNull();
+    await click("Save the hours");
+    expect(save.mock.calls[0][0].closed_dates).toEqual(["2026-10-20"]);
+  });
+  it("added with the button, the day is sent; a day already in the list does not hold the save; 'Undo my changes' clears the box", async () => {
+    const save = await show();
+    const box = screen.getByLabelText("Add a closed day");
+    fireEvent.change(box, { target: { value: "2026-10-12" } });
+    await click("Add");
+    await click("Save the hours");
+    expect(save.mock.calls[0][0].closed_dates).toEqual(["2026-10-12", "2026-10-20"]);
     fireEvent.change(box, { target: { value: "2026-10-20" } });
     await click("Save the hours");
-    expect(save.mock.calls[1][0].closed_dates).toEqual(["2026-10-20"]);
+    expect(save.mock.calls[1][0].closed_dates).toEqual(["2026-10-12", "2026-10-20"]);
+    fireEvent.change(box, { target: { value: "2026-10-13" } });
+    await click("Undo my changes");
+    expect(box).toHaveValue("");
   });
   it("will not save a closing time that is not after the opening time", async () => {
     await show();

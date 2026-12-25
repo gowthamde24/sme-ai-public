@@ -15,7 +15,7 @@ import { waSentence } from "./wa-model";
 export type SignupConfig = { appId: string; configId: string; graphVersion: string; /** The `extras` of `FB.login` ready-made by the API for its Embedded Signup version (v5), passed to Meta as they are; null = the v4 ones. */ launchExtras?: Record<string, unknown> | null; /** The API can record a number that stays on the WhatsApp Business app (its `onboarding_types` has "coexistence"). */ coexistence?: boolean };
 /** How long the second half of Meta's answer may take after the first. Both come within seconds when the window is done; while NOTHING has come the shop is still in Meta's window and there is no limit. */
 export const HALF_ANSWER_MS = 60_000;
-type State = "idle" | "connecting" | "saving" | "connected" | "cancelled" | "failed";
+type State = "idle" | "connecting" | "saving" | "connected" | "slow" | "cancelled" | "failed";
 
 /**
  * "Connect with Facebook" (Meta Embedded Signup, Customer Zero): the Owner presses one button, Meta's window opens, the shop picks its WhatsApp Business account and number (a number on the WhatsApp Business app can stay on it), and we record it.
@@ -50,11 +50,9 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, door 
     if (g.sent) return;
     if (!g.code || !g.ids) {
       if (!listener.current) return; // Meta's window already said cancel or error: that answer stands
-      // one half is here: the other gets a minute, then the page says that it did not work and the button is on again. It keeps listening: a half that comes even later still connects
+      // one half is here: the other gets a minute, then the page says that Meta has not finished and the button is on again. It keeps listening: a half that comes even later still connects
       timer.current ??= setTimeout(() => {
-        setReason("");
-        setFailure(null);
-        setState("failed");
+        setState("slow");
       }, HALF_ANSWER_MS);
       return;
     }
@@ -164,6 +162,11 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, door 
       {state === "connecting" ? (
         <p role="status" className={help}>
           {t("wa.fb.waiting")}
+        </p>
+      ) : null}
+      {state === "slow" ? (
+        <p role="status" className={help} data-part="fb-slow">
+          {t("wa.fb.slow")}
         </p>
       ) : null}
       {state === "cancelled" ? (

@@ -285,16 +285,18 @@ describe("when only one half of Meta's answer arrives (first-day walk, 25 Dec 20
     return { f, c };
   };
   const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const slow = () => document.querySelector('[data-part="fb-slow"]');
   const failed = () => document.querySelector('[data-part="fb-failed"]');
 
-  it.each(["the code", "the account"])("only %s: after a minute it says that it did not work and the button is on again", async (half) => {
+  it.each(["the code", "the account"])("only %s: after a minute it says that Meta has not finished and the button is on again", async (half) => {
     const { f, c } = await open();
     if (half === "the code") f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
     else await post(finish);
     await wait(HALF_ANSWER_MS - 1000);
-    expect(failed()).toBeNull();
+    expect(slow()).toBeNull();
     await wait(1000);
-    expect(failed()).toHaveTextContent("It did not work. Nothing was connected.");
+    expect(slow()).toHaveTextContent("Meta has not finished yet. If its window is still open, finish there. Otherwise press the button again.");
+    expect(failed()).toBeNull();
     expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled();
     expect(c).not.toHaveBeenCalled();
   });
@@ -303,7 +305,7 @@ describe("when only one half of Meta's answer arrives (first-day walk, 25 Dec 20
     await post(finish);
     f.answer({ authResponse: null, status: "unknown" });
     await wait(HALF_ANSWER_MS);
-    expect(failed()).not.toBeNull();
+    expect(slow()).not.toBeNull();
   });
   it("Meta's own reason stands when a code still comes after it", async () => {
     const { f } = await open();
@@ -315,6 +317,7 @@ describe("when only one half of Meta's answer arrives (first-day walk, 25 Dec 20
   it("nothing yet (the shop is still in Meta's window): no time limit", async () => {
     await open();
     await wait(30 * 60_000);
+    expect(slow()).toBeNull();
     expect(failed()).toBeNull();
     expect(screen.getByRole("button", { name: "Opening Meta…" })).toBeDisabled();
   });
@@ -328,6 +331,7 @@ describe("when only one half of Meta's answer arrives (first-day walk, 25 Dec 20
       expect(c).toHaveBeenCalledTimes(1);
       expect(screen.getByText(/^Connected: /)).toBeInTheDocument();
       await wait(HALF_ANSWER_MS * 2);
+      expect(slow()).toBeNull();
       expect(failed()).toBeNull();
       vi.useRealTimers();
       cleanup();
