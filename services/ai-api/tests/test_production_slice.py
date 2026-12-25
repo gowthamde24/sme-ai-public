@@ -255,6 +255,25 @@ def test_the_declared_finisher_lines_are_what_the_numbers_switch_passes(tmp_path
         assert declared[name] == "true" and f"{name}=true" in channels, name
 
 
+def test_the_extra_lines_reach_the_worker_with_the_same_limits_as_the_api(tmp_path: Path) -> None:
+    """EXTRA-LINES-ON (draft, 24 Dec 2026): without EXTRA_LINES on the worker every line bought through the API is refunded after 15 minutes; the pool's limits are the API's own values."""
+    declared = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in row and not row.startswith("#"))  # noqa: E501
+    api = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "api.env").read_text().splitlines() if "=" in row and not row.startswith("#"))  # noqa: E501
+    for name, value in (("EXTRA_LINES", "true"), ("VOICELINK_CHANNEL_SUPPLY", "true"), ("VOICELINK_CHANNEL_BUY", "true"), ("VOICELINK_CHANNEL_BUYS_PER_DAY", "5"), ("VOICELINK_CHANNEL_MONTHLY_MAX", "20")):
+        assert declared[name] == api[name] == value, name
+    assert api["CAPACITY_WARN_AT"] == "7"
+    channels = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_VL_CHANNELS="1"))
+    assert "VOICELINK_CHANNEL_BUYS_PER_DAY=5" in channels and "VOICELINK_CHANNEL_MONTHLY_MAX=20" in channels and "EXTRA_LINES" not in channels
+    alone = run(tmp_path, "deploy", "worker", PROD_WORKER_EXTRA_LINES="1")
+    assert alone.returncode != 0 and "PROD_WORKER_VL_CHANNELS=1 and PROD_VOICELINK=1" in alone.stdout + alone.stderr and "gcloud run jobs deploy" not in alone.stdout
+    everything = run(tmp_path, "deploy", "all", PROD_WORKER_EXTRA_LINES="1", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_LIVE_OK="yes", PROD_OUTBOUND_OK="yes")   # the half-set state stops BEFORE the API is moved (review of #1775)
+    assert everything.returncode != 0 and "PROD_WORKER_VL_CHANNELS=1 and PROD_VOICELINK=1" in everything.stdout + everything.stderr
+    assert "gcloud run deploy sme-api" not in everything.stdout and "gcloud run jobs deploy" not in everything.stdout
+    on = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_EXTRA_LINES="1", PROD_WORKER_VL_CHANNELS="1", PROD_VOICELINK="1"))
+    assert "EXTRA_LINES=true" in on and "VOICELINK_CHANNEL_BUY=true" in on and "VOICELINK_USERNAME=sme-voicelink-username:latest" in on
+    assert "EXTRA_LINES" not in worker_line(run(tmp_path, "deploy", "worker"))
+
+
 def test_the_declared_live_mode_is_refused_without_the_owners_go_live_word(tmp_path: Path) -> None:
     done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_OUTBOUND_OK="yes")
     assert done.returncode != 0 and "PROD_LIVE_OK" in done.stderr
