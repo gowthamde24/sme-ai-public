@@ -53,6 +53,14 @@ select is((select string_agg(c, ', ' order by n) from unnest(array['Child age:nu
     'Max marks:number|Student discount:number|Attendance required:yes_no', 'Student id proof|Phone', 'Aadhaar documents|Date of birth:date', 'Father name|Mother name', 'Customer name|Due date:date', 'Client|Phone', 'Aadhaar|Mobile number']) with ordinality u(c, n) where pg_temp.of_people('Things', c)), null, 'B3: nor do several of those together');
 select is((select string_agg(s.name, ', ') from public.sell_list_starters s where app.sell_title_of_people(s.name) is not null), null, 'B4: no starter list of ours is one');
 
+-- ---- B5-B7: what nobody sells closes a list beside a person's name, also with filled prices
+select is((select string_agg(c, ', ' order by n) from unnest(array['Customer name|Aadhaar number', 'Guest name|Aadhaar no', 'Name|PAN number', 'Client name|Passport no', 'Patient name|Prescription', 'Employee name|Salary:rupees', 'Employee name|Wages:rupees', 'కస్టమర్ పేరు|ఆధార్ నంబర్', 'ग्राहक नाम|आधार नंबर', 'ಗ್ರಾಹಕರ ಹೆಸರು|ಆಧಾರ್ ಸಂಖ್ಯೆ']) with ordinality u(c, n)
+  where not pg_temp.of_people('December', c)), null, 'B5: a government number, a prescription or a salary beside a person''s name');
+select is((select string_agg(t, ', ' order by n) from unnest(array['Staff', 'Employees', 'Workers', 'Our staff', 'Staff list', 'సిబ్బంది', 'कर्मचारी', 'ಸಿಬ್ಬಂದಿ']) with ordinality u(t, n) where not pg_temp.of_people(t, 'Salary:rupees') or pg_temp.of_people(t, 'Day rate:rupees')), null, 'B6: a salary in a list of staff closes it; a day rate does not');
+select is((select string_agg(t || ': ' || c, ', ' order by n) from unnest(array['Services', 'Loans', 'Jobs', 'Staff vacancies', 'Medicines', 'Medicines', 'Medicines', 'Kitchen', 'Services', 'Visas', 'Loans', 'December'],
+    array['Aadhaar number|Phone', 'Customer name|Minimum salary:rupees', 'Name|Salary:rupees', 'Salary:rupees', 'Name|Prescription', 'Prescription required:yes_no|Patient age', 'Customer name|Prescription:yes_no', 'Name|Pan size', 'Name|Aadhaar required:yes_no', 'Name|Passport fee:rupees', 'Name|Salary range', 'Salary:rupees']) with ordinality u(t, c, n)
+  where pg_temp.of_people(t, c)), null, 'B7: a service, a loan, a job, a medicine or a frying pan stays, and so does one column alone');
+
 -- ---- C: the pack
 select pg_temp.add_list('a', 'Goods', 'Sarees', 'Weaver name|Doctor name');
 create temp table before_people as select pg_temp.pack('a') as p;

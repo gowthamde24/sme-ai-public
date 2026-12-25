@@ -107,7 +107,8 @@ $$;
 revoke all on function app.sell_title_of_people(text) from public, anon, authenticated, service_role;
 
 -- What a column says about a person: 'parent' (father's name: many forms ask for both parents, so the two together say nothing), 'id' (admission no., roll no., patient id), 'who' (a person's name or number), 'reach' (a phone number of nobody in particular), 'record' (marks, attendance,
--- date of birth ...), 'owes' (what a person still has to pay), 'name' (a plain "Name") or null.
+-- date of birth ...), 'owes' (what a person still has to pay), 'name' (a plain "Name"),
+-- 'gov' (Aadhaar, PAN, passport number), 'rx' (a prescription), 'pay' (salary, wages) or null.
 create function app.sell_column_of_person(p_label text, p_type text) returns text
 language plpgsql
 immutable
@@ -126,12 +127,25 @@ declare
   c_record constant text[] := string_to_array('marks|marks obtained|attendance|date of birth|birth date|dob|d o b|diagnosis|medical history|fee paid|fees paid|last visit|home address|'
                            || 'మార్కులు|హాజరు|పుట్టిన తేదీ|अंक|मार्क्स|हाजिरी|हाज़िरी|उपस्थिति|जन्म तिथि|जन्मतिथि|जन्म तारीख|ಅಂಕಗಳು|ಹಾಜರಾತಿ|ಹುಟ್ಟಿದ ದಿನಾಂಕ|ಜನ್ಮ ದಿನಾಂಕ', '|');
   c_owes   constant text[] := string_to_array('due|dues|fee pending|fees pending|pending amount|pending fee|pending fees|udhaar|udhar|udhari|baki|bakaya|credit amount|బకాయి|బాకీ|ఉద్దెర|बकाया|बाकी|उधार|उधारी|ಬಾಕಿ|ಉದ್ರಿ', '|');
+  -- nobody sells these: beside a person's name they close a list, also one with prices
+  c_gov    constant text[] := string_to_array('aadhaar no|aadhaar number|aadhar no|aadhar number|aadhaar card no|aadhaar card number|pan no|pan number|pan card no|pan card number|passport no|passport number|voter id|voter id no|ఆధార్ నంబర్|పాన్ నంబర్|పాస్పోర్ట్ నంబర్|आधार नंबर|पैन नंबर|पासपोर्ट नंबर|ಆಧಾರ್ ನಂಬರ್|ಆಧಾರ್ ಸಂಖ್ಯೆ|ಪ್ಯಾನ್ ನಂಬರ್|ಪಾಸ್ಪೋರ್ಟ್ ನಂಬರ್', '|');
+  c_pay    constant text[] := string_to_array('salary|salaries|wage|wages|జీతం|జీతాలు|వేతనం|वेतन|सैलरी|तनख्वाह|तनख़्वाह|मजदूरी|ಸಂಬಳ|ವೇತನ', '|');
+  c_rx     constant text[] := string_to_array('prescription|prescriptions|ప్రిస్క్రిప్షన్|प्रिस्क्रिप्शन|ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್', '|');
 begin
   if g && array['proof', 'proofs', 'document', 'documents'] or g && array['date'] and not g && array['date of birth', 'birth date'] then
     return null;   -- (what to bring, and "Due date")
   end if;
   if g && c_owes and p_type in ('text', 'number', 'rupees') and not g && array['per', 'required', 'max', 'maximum', 'min', 'minimum'] then
     return 'owes';   -- (also "Total due")
+  end if;
+  if p_type in ('text', 'number', 'rupees') and not g && array['required', 'needed', 'accepted', 'min', 'minimum', 'max', 'maximum', 'range', 'limit', 'type', 'loan', 'expected', 'service', 'fee', 'fees', 'charge', 'charges'] then
+    if g && c_gov or array_to_string(t, ' ') in ('aadhaar', 'aadhar', 'passport', 'pan card', 'ఆధార్', 'आधार', 'ಆಧಾರ್') then
+      return 'gov';
+    elsif g && c_pay then
+      return 'pay';
+    elsif g && c_rx and p_type = 'text' then
+      return 'rx';
+    end if;
   end if;
   if g && c_not then
     return null;
@@ -170,13 +184,16 @@ as $$
   select coalesce(array_agg(l.id), '{}'::uuid[])
     from public.sell_lists l
    cross join lateral (select app.sell_title_of_people(l.name) as title offset 0) x
-   cross join lateral (select count(*) filter (where k.k = 'id') as ids, count(*) filter (where k.k = 'parent') as parents, count(*) filter (where k.k = 'who') as who, count(*) filter (where k.k = 'reach') as reach, count(*) filter (where k.k = 'record') as records, count(*) filter (where k.k = 'owes') as owes, count(*) filter (where k.k = 'name') as names
-                         from (select app.sell_column_of_person(c.label, c.type) as k from public.sell_list_columns c where c.tenant_id = p_tenant and c.list_id = l.id and c.removed_at is null) k) n
+   cross join lateral (select count(*) filter (where k.k = 'id') as ids, count(*) filter (where k.k = 'parent') as parents, count(*) filter (where k.k = 'who') as who, count(*) filter (where k.k = 'reach') as reach, count(*) filter (where k.k = 'record') as records, count(*) filter (where k.k = 'owes') as owes, count(*) filter (where k.k = 'name') as names, count(*) filter (where k.k = 'gov') as gov, count(*) filter (where k.k = 'pay') as pay, count(*) filter (where k.k = 'rx') as rx
+                         from (select app.sell_column_of_person(c.label, c.type) as k from public.sell_list_columns c where c.tenant_id = p_tenant and c.list_id = l.id and c.removed_at is null offset 0) k) n   -- (offset 0: the rule runs once per column, not once per count)
    where l.tenant_id = p_tenant and l.removed_at is null
      and (x.title = 'yes'
           or x.title = 'unless_priced' and not exists (select 1 from public.sell_list_columns c join public.sell_list_rows r on r.tenant_id = p_tenant and r.list_id = l.id and r.removed_at is null and r.active
                                                         where c.tenant_id = p_tenant and c.list_id = l.id and c.removed_at is null and c.role = 'price' and (r.cells ->> c.key) ~ '[1-9]')
-          or n.ids >= 2 or n.ids + least(n.parents, 1) > 0 and n.who + n.reach + n.records + n.owes > 0 or n.ids > 0 and n.parents > 0 or n.who > 0 and n.reach + n.records + n.owes > 0 or n.owes > 0 and n.reach + n.names > 0)
+          or n.ids >= 2 or n.ids + least(n.parents, 1) > 0 and n.who + n.reach + n.records + n.owes > 0 or n.ids > 0 and n.parents > 0 or n.who > 0 and n.reach + n.records + n.owes > 0 or n.owes > 0 and n.reach + n.names > 0
+          or n.who > 0 and n.gov + n.pay + n.rx > 0 or n.names > 0 and n.gov > 0
+          or n.pay > 0 and app.sell_words(l.name) && array['staff', 'employee', 'employees', 'worker', 'workers', 'సిబ్బంది', 'స్టాఫ్', 'ఉద్యోగులు', 'ఉద్యోగుల', 'स्टाफ', 'कर्मचारी', 'कर्मचारियों', 'ಸಿಬ್ಬಂದಿ', 'ಸ್ಟಾಫ್', 'ಉದ್ಯೋಗಿಗಳು', 'ಉದ್ಯೋಗಿಗಳ']
+             and not app.sell_words(l.name) && array['job', 'jobs', 'vacancy', 'vacancies', 'opening', 'openings', 'hiring', 'recruitment', 'placement', 'placements'])
 $$;
 revoke all on function app.sell_people_lists(uuid) from public, anon, authenticated, service_role;
 
