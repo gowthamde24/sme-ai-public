@@ -1,11 +1,12 @@
 -- "Questions I couldn't answer" (25 Dec 2026; switch COULD_NOT_ANSWER in the API and the web, off by default). A caller's or a WhatsApp customer's question the assistant had no answer to is kept here in the customer's own words,
 -- so that the shop can answer it once. The ANSWER is not kept here: it goes into the shop's own notes (public.assistant_context_save), which calls, WhatsApp and Talk now already read.
---   * public.unanswered_questions: the words (cleaned by the API: no name, number or address), a short topic in English for grouping, where and when it was asked. `source_id` is the call or the enquiry it came from; no contact is named.
+--   * public.unanswered_questions: the words (the API leaves out numbers, addresses and a name as far as it recognises them), a short topic in English for grouping, where and when it was asked. `source_id` is the call or the enquiry it came from; no contact is named.
 --   * unanswered_question_record  the phone server's and the reply worker's own account only
 --   * unanswered_question_list    Owner, Admin: the rows of the last 90 days, also the closed ones (the API shows an answered one again when its line has left the notes)
 --   * unanswered_question_close   Owner, Admin: answered | not_needed
+--   * scheduler_purge_unanswered_questions  the worker, every hour (also while the switch is off): deletes the rows of every business that are older than 90 days, open and closed ones
 -- A question goes when the words it came from go: the call's transcript is emptied (a person's erasure, the "delete the words of my calls" setting) or the enquiry's text is changed by an erasure.
--- Additive; nothing reads or writes the table while the switch is off. Way back: drop the two triggers, the four functions and the table.
+-- Additive; nothing reads or writes the table while the switch is off. Way back: drop the two triggers, the five functions and the table (the worker does without the purge function).
 create table public.unanswered_questions (
   id         uuid primary key default gen_random_uuid(),
   tenant_id  uuid not null references public.tenants (id) on delete restrict,
@@ -20,9 +21,10 @@ create table public.unanswered_questions (
   check ((state = 'open') = (closed_at is null))
 );
 create index unanswered_questions_latest_idx on public.unanswered_questions (tenant_id, asked_at desc);
+create index unanswered_questions_age_idx on public.unanswered_questions (asked_at);
 create index unanswered_questions_source_idx on public.unanswered_questions (tenant_id, source_id);
 comment on table public.unanswered_questions is '25 Dec 2026: questions of customers the assistant could not answer, for the shop to answer once. Written only by the unanswered_question_* functions. The answers are in the notes.';
-comment on column public.unanswered_questions.question is 'PII: the customer''s own words (the API leaves out names, numbers and addresses). Erased with the workspace, and with the call or message it came from.';
+comment on column public.unanswered_questions.question is 'PII: the customer''s own words (the API leaves out numbers, addresses and names as far as it recognises them). Deleted after 90 days, erased with the workspace, and with the call or message it came from.';
 comment on column public.unanswered_questions.topic is 'PII: two to five English words naming what was asked, made from the customer''s words. Erased like the question.';
 comment on column public.unanswered_questions.source is 'SAFE: a closed word. CLEAN-EXEMPT: closed CHECK list';
 comment on column public.unanswered_questions.source_id is 'SAFE: the id of the call or the enquiry. CLEAN-EXEMPT: uuid';
@@ -64,7 +66,6 @@ begin
     return 0;
   end if;
   perform pg_advisory_xact_lock(hashtextextended('unanswered_question:' || p_tenant_id::text, 0));
-  delete from public.unanswered_questions q where q.tenant_id = p_tenant_id and q.asked_at < now() - interval '90 days';
   for i in select value from jsonb_array_elements(p_items) loop
     v_question := btrim(regexp_replace(coalesce(i ->> 'question', ''), '\s+', ' ', 'g'));
     v_topic := nullif(btrim(regexp_replace(coalesce(i ->> 'topic', ''), '\s+', ' ', 'g')), '');
@@ -123,6 +124,27 @@ end;
 $$;
 revoke all on function public.unanswered_question_close(uuid, uuid[], text) from public, anon;
 grant execute on function public.unanswered_question_close(uuid, uuid[], text) to authenticated;
+
+-- after 90 days a question is deleted, whether or not that business ever gets another one
+create function public.scheduler_purge_unanswered_questions() returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_n integer;
+begin
+  if auth.uid() is null or not app.is_scheduler() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  delete from public.unanswered_questions q where q.asked_at < now() - interval '90 days';
+  get diagnostics v_n = row_count;
+  return jsonb_build_object('unanswered_questions', v_n);
+end;
+$$;
+revoke all on function public.scheduler_purge_unanswered_questions() from public, anon;
+grant execute on function public.scheduler_purge_unanswered_questions() to authenticated;
+comment on function public.scheduler_purge_unanswered_questions() is '25 Dec 2026: deletes the questions of every business that are older than 90 days. The scheduler account only.';
 
 -- the words it came from are gone: so is the question
 create function app.unanswered_questions_follow_source() returns trigger

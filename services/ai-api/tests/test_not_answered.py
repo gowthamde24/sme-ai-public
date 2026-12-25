@@ -300,3 +300,30 @@ def test_at_most_twenty_and_nothing_while_the_switch_is_off() -> None:
     assert off.value.status_code == 404
     with pytest.raises(ApiError):
         routes.not_needed(uuid.uuid4(), CTX, world(many))
+
+
+def test_the_worker_deletes_the_old_ones_every_hour_whatever_the_switch_says(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.telephony.housekeeping as hk
+    from app.privacy.export_builder import WORKSPACE_TABLES
+    from app.tenancy.repository import TokenRejected
+
+    seen: list[str] = []
+    problem: list[Exception] = []
+
+    class Rpc:
+        def call(self, token: str, name: str, args: dict[str, Any]) -> dict[str, int]:
+            seen.append(name)
+            if name == "scheduler_purge_unanswered_questions" and problem:
+                raise problem[0]
+            return {"unanswered_questions": 2} if name == "scheduler_purge_unanswered_questions" else {name: 1}
+
+    monkeypatch.setattr(hk, "RpcClient", lambda *a, **k: Rpc())
+    done = hk.NumberPurge.over_rpc("http://x", "k").run("t")
+    assert done is not None and done["unanswered_questions"] == 2 and seen.count("scheduler_purge_unanswered_questions") == 1
+    problem.append(RuntimeError("an older database has no such function"))
+    still = hk.NumberPurge.over_rpc("http://x", "k").run("t")
+    assert still is not None and "unanswered_questions" not in still and "scheduler_purge_caller_numbers" in still and seen[-1] == "scheduler_developer_purge", "the steps after it still run"
+    problem[0] = TokenRejected()
+    with pytest.raises(TokenRejected):
+        hk.NumberPurge.over_rpc("http://x", "k").run("t")
+    assert "unanswered_questions" in WORKSPACE_TABLES, "and they are in the workspace's data export"

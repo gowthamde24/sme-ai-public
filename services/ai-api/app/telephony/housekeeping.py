@@ -101,6 +101,12 @@ class NumberPurge:
                 raise
             except Exception:  # noqa: BLE001
                 logger.warning("housekeeping: the call text was not purged")
+            try:   # the questions the assistant could not answer: 90 days, also while COULD_NOT_ANSWER is off (an older database has no such function: never fails the tick)
+                done.update(dict(rpc.call(token, "scheduler_purge_unanswered_questions", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the unanswered questions were not purged")
             try:   # the developer sandbox (leads, simulated calls, the activity log, usage) after 30 days: the retention the developer contract promises (a database without the function never fails the tick)
                 done.update({f"developer_{k}": v for k, v in dict(rpc.call(token, "scheduler_developer_purge", {}) or {}).items()})
             except TokenRejected:
