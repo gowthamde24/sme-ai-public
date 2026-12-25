@@ -222,6 +222,15 @@ def other_indian_sentence(text: str, current: str) -> bool:
     return len(words) >= 3 and heard not in (None, "en", current) and {heard, current} != {"hi", "mr"}   # (Marathi is written in the letters of Hindi)
 
 
+# "which language do you speak?", "did you understand me?" in the languages of the phone (stems: in doubt it is about that)
+_ABOUT_LANGUAGE = re.compile(r"\blanguage|\bunderst|\bbhasha|\bbhaasha|\bsamajh|\bsamjh|\bartha|భాష|అర్థ|అర్ధ|भाषा|समझ|समज|ಭಾಷೆ|ಭಾಷ|ಅರ್ಥ|ತಿಳಿ|மொழி|புரி|ഭാഷ|മനസ്സില|മനസില", re.IGNORECASE)
+
+
+def about_language(text: str) -> bool:
+    """Does the caller name a language, or ask about language or being understood?"""
+    return names_one(text) or _ABOUT_LANGUAGE.search(text) is not None
+
+
 def decide(current: str, text: str, streak: tuple[str | None, int] = (None, 0)) -> Decision:
     asked = requested(text)
     if asked is not None and asked in SUPPORTED:

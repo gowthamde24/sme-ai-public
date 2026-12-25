@@ -20,7 +20,7 @@ def with_language(content: str, language: str) -> str:
 def answer_only(content: str) -> str:
     """The caller's turn is in another language than the call and the call has not changed (25 Dec 2026, a Hindi caller on a Telugu line heard "I have understood your message. I am answering in Hindi."). It names no language and
     asks for none: which one to answer in stays with the instructions."""
-    return f"{content}\n\n{LANGUAGE_MARK} Begin with the answer to what they asked. Never say which language you speak or answer in, and never say that you understood them or their message.]"
+    return f"{content}\n\n{LANGUAGE_MARK} If they asked something, begin with the answer. Never say which language you speak or answer in, and never say that you understood them or their message.]"
 
 
 def caller_text(content: str) -> str:

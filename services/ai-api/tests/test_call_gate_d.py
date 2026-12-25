@@ -760,6 +760,32 @@ def test_a_turn_in_another_language_before_a_switch_is_answered_not_talked_about
     assert talk.says(said, owner_note.answer_only("").strip() + " " + NEWS) == NEWS, "repeated by the model, it is not spoken"
 
 
+@pytest.mark.parametrize("said", ["आपको हिंदी आती है क्या", "क्या आप हिंदी समझती हैं", "आप कौन सी भाषा बोलती हैं", "ನಿಮಗೆ ಕನ್ನಡ ಬರುತ್ತಾ", "உங்களுக்கு தமிழ் தெரியுமா", "आपको समझ में आया क्या", "ನಾನು ಹೇಳಿದ್ದು ಅರ್ಥ ಆಯ್ತಾ",
+                                  "ನೀವು ಯಾವ ಭಾಷೆ ಮಾತಾಡ್ತೀರಾ", "நீங்க என்ன மொழி பேசுவீங்க", "நான் சொன்னது புரியுதா", "ഞാൻ പറഞ്ഞത് മനസ്സിലായോ", "तुम्हाला माझं बोलणं समजलं का", "kya aap meri baat samajh rahe ho"])
+def test_who_asks_about_the_language_or_being_understood_gets_no_such_note(said: str) -> None:
+    """(review) The note would forbid the very answer they asked for."""
+    talk = _Asked("te")
+    talk.llm.starts_in("te")
+    talk.says(said, NEWS)
+    assert talk.shown == [("S", said)]
+
+
+def test_the_other_recogniser_heard_them_ask_about_the_language() -> None:
+    talk = _Asked("te")
+    talk.llm.starts_in("te")
+    talk.llm.also_heard = lambda: ("Do you speak Hindi",)
+    talk.says("आपको ये आती है क्या", NEWS)
+    assert talk.shown == [("S", "आपको ये आती है क्या")]
+
+
+@pytest.mark.parametrize("said", ["मेरी माँ बेहोश हो गई है", "ठीक है फिर मिलते हैं"])
+def test_the_note_asks_for_an_answer_only_when_something_was_asked(said: str) -> None:
+    talk = _Asked("te")
+    talk.llm.starts_in("te")
+    talk.says(said, NEWS)
+    assert "If they asked something, begin with the answer." in talk.shown[-1][1]
+
+
 def test_a_telugu_caller_and_a_short_or_english_turn_get_no_such_note() -> None:
     from tests.test_call_language_signs import _telugu_calls
 
