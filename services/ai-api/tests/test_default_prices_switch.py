@@ -95,7 +95,7 @@ def test_settings_that_cannot_be_read_are_not_off() -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------ "off": nothing gets out
-BARE = {"en": ["The fee is 400.", "It is 400.", "Tea is 20.", "Twenty.", "Around 15K."], "te": ["ఫీజు 400 అండి.", "టీ 20 అండి.", "ఇరవై అండి."], "hi": ["फीस 400 है।", "चाय 20 की है।", "बीस।"], "kn": ["ಫೀಸ್ 400.", "ಟೀ 20.", "ಇಪ್ಪತ್ತು."]}
+BARE = {"en": ["The fee is 400.", "It is 400.", "Tea is 20.", "Twenty.", "Around 15K.", "It starts from 400 onwards.", "You pay 400 when you come.", "Around 400 depending on the case.", "The EMI is 999 a month.", "It is just 5."], "te": ["ఫీజు 400 అండి.", "టీ 20 అండి.", "ఇరవై అండి.", "400 దాకా ఉంటుంది."], "hi": ["फीस 400 है।", "चाय 20 की है।", "बीस।", "400 के आसपास होगा।"], "kn": ["ಫೀಸ್ 400.", "ಟೀ 20.", "ಇಪ್ಪತ್ತು.", "400 ಹತ್ತಿರ ಆಗುತ್ತೆ."]}
 FEE_ASKED = {"en": "What is the consultation fee?", "te": "ఫీజు చెప్పండి", "hi": "फीस बताइए", "kn": "ಫೀಸ್ ಹೇಳಿ"}
 
 
@@ -111,7 +111,7 @@ def test_small_and_bare_amounts_are_not_said_either(language: str) -> None:
 
 def test_other_numbers_are_still_said_with_prices_off() -> None:
     for asked in ("What is the fee?", "Hello"):
-        for said in ("Class 5 has 40 seats.", "Class 5 starts at 9 am.", "Call 9876543210.", "Admissions open on 15 June 2027.", "Room 204 is on the left.", "We have 2 doctors."):
+        for said in ("Class 5 has 40 seats.", "Class 5 starts at 9 am.", "Call 9876543210.", "Admissions open on 15 June 2027.", "Room 204 is on the left.", "We have 2 doctors.", "We are open 10 to 6 on Monday.", "Delivery takes 3 to 4 days.", "Classes 1 to 10 are there.", "We were founded in 1998.", "The fee must be paid before the 10th.", "The fee can be paid in 3 parts."):
             _, tts, heard = call("en", NO_PRICE)
             tts.note_caller(asked)
             tts.stream(said, "en")
@@ -123,6 +123,20 @@ def test_the_sentence_with_a_bare_amount_leaves_the_notes_and_the_answers() -> N
     kept = "\n".join(f["text"] for f in fact_pack.without_prices(fact_pack.build(raw)).facts)
     assert "400" not in kept and "Tea" not in kept
     assert all(t in kept for t in ("Parking behind the building.", "Class 5 starts 9 am.", "9876543210", "Bring the old report.", "40 seats."))
+
+
+def test_useful_notes_with_other_numbers_stay() -> None:
+    kept = ["Delivery in 5 to 7 days.", "Classes 1 to 10.", "Batch size is 30.", "We have 25 years of experience.", "Opening hours 10 to 8.", "Open since 1995 near the bus stand.", "Bring 2 photos.", "School from Nursery to 10.", "తరగతులు 1 నుంచి 10 వరకు."]
+    gone = ["EMI of 999 a month.", "Silk starts from 400 onwards.", "Consultation 400, follow up free within 7 days.", "Tea twenty rupees.", "400"]
+    facts = fact_pack.without_prices(fact_pack.build({"notes": "\n".join(kept + gone)})).facts
+    assert [f["text"] for f in facts if f["kind"] == "notes"] == kept
+
+
+def test_the_owners_opening_of_a_goal_call_stays_when_its_amounts_are_the_goals() -> None:
+    line = "Hello, I am the AI assistant of {business}. Your term fee of Rs 5,000 is due on Monday."
+    for goal, stays in (("Remind: the term fee of Rs 5,000 is due", True), ("Remind them of the visit", False)):
+        placed = inbound_routes.OutboundCall(row_id=uuid.uuid4(), language="en", purpose="reminder", goal=goal, opening_line=line)
+        assert ("5,000" in call("en", NO_PRICE, outbound=placed)[2].parts.greeting_for("en")) is stays
 
 
 def test_an_opening_line_with_an_amount_becomes_the_standard_one_before_any_kept_audio_is_looked_up() -> None:
@@ -153,10 +167,10 @@ def test_with_prices_on_none_of_the_strict_reading_is_used(monkeypatch: Any, lan
 
 # ------------------------------------------------------------------------------------------------------------------ a school
 OWES = {
-    "en": ["What does my child owe?", "How much is still pending?", "Did I pay the fee?", "What is the balance?"],
-    "te": ["మా బాబు బకాయి ఎంత?", "ఇంకా ఎంత కట్టాలి?", "ఫీజు పెండింగ్ ఎంత?"],
-    "hi": ["मेरे बच्चे की फीस कितनी बाकी है?", "कितना बकाया है?", "फीस पेंडिंग है?"],
-    "kn": ["ನನ್ನ ಮಗನ ಫೀಸ್ ಎಷ್ಟು ಬಾಕಿ ಇದೆ?", "ಇನ್ನೂ ಎಷ್ಟು ಕಟ್ಟಬೇಕು?"],
+    "en": ["What does my child owe?", "How much is still pending?", "Did I pay the fee?", "What is the balance?", "What is my son's fee?", "How much more do I need to pay?", "How much fee is left?", "Any unpaid fee?", "Is the fee of Class 5 paid?", "How much have I paid so far?", "Mera kitna baaki hai?"],
+    "te": ["మా బాబు బకాయి ఎంత?", "ఇంకా ఎంత కట్టాలి?", "ఫీజు పెండింగ్ ఎంత?", "మిగతా ఫీజు ఎంత?", "నేను ఎంత కట్టాను?", "మా బాబు ఫీజు ఎంత మిగిలింది?"],
+    "hi": ["मेरे बच्चे की फीस कितनी बाकी है?", "कितना बकाया है?", "फीस पेंडिंग है?", "कितनी फीस बची है?", "मुझे कितना देना है?", "मेरे बेटे की फीस कितनी है?"],
+    "kn": ["ನನ್ನ ಮಗನ ಫೀಸ್ ಎಷ್ಟು ಬಾಕಿ ಇದೆ?", "ಇನ್ನೂ ಎಷ್ಟು ಕಟ್ಟಬೇಕು?", "ಎಷ್ಟು ಉಳಿದಿದೆ?", "ನನ್ನ ಮಗನ ಫೀಸ್ ಎಷ್ಟು?"],
 }
 
 
@@ -170,16 +184,27 @@ def test_a_school_never_gives_the_general_fee_as_what_one_child_owes(language: s
         assert heard.said == [CHILD_ACCOUNT_SAFE[language]], asked
 
 
-def test_so_how_much_after_it_is_still_the_childs_account_and_a_named_fee_is_a_new_question() -> None:
-    _, tts, heard, _ = answered(row("education", True))
-    said = SAID["en"][0]
-    tts.note_caller("What does my child owe?")
-    tts.note_caller("So how much is it?")
-    tts.stream(said, "en")
-    assert heard.said == [CHILD_ACCOUNT_SAFE["en"]]
-    tts.note_caller("And what is the consultation fee in general?")
-    tts.stream(said, "en")
-    assert heard.said[-1] == said
+@pytest.mark.parametrize(("language", "turns"), [
+    ("en", ["So how much?"]), ("en", ["So how much fee is it?"]), ("en", ["He is in class 5, how much?"]), ("en", ["Class 5."]), ("en", ["Just tell me the amount."]), ("en", ["okay", "yes", "hello", "So how much?"]),
+    ("te", ["ఫీజు ఎంత?"]), ("te", ["5వ తరగతి"]), ("hi", ["फीस कितनी?"]), ("kn", ["ಫೀಸ್ ಎಷ್ಟು?"])])
+def test_the_next_four_turns_are_still_about_the_child(language: str, turns: list[str]) -> None:
+    _, tts, heard, _ = answered(row("education", True), language)
+    for text in [OWES[language][0], *turns]:
+        tts.note_caller(text)
+    tts.stream(SAID[language][0], language)
+    assert heard.said == [CHILD_ACCOUNT_SAFE[language]]
+
+
+@pytest.mark.parametrize(("language", "turns"), [
+    ("en", [OWES["en"][0], "And what is the fee in general?"]), ("en", [OWES["en"][0], "What is the fee for a new student?"]), ("en", [OWES["en"][0], "a", "b", "c", "d", "What is the consultation fee?"]),
+    ("en", ["How many seats are remaining in class 5 and what is the fee?"]), ("en", ["What is the fee for class 5?"]), ("en", ["I want admission for my son, what is the fee?"]), ("en", ["When is the fee due for class 5, and how much is it?"]),
+    ("te", [OWES["te"][0], "కొత్త అడ్మిషన్ ఫీజు ఎంత?"]), ("hi", [OWES["hi"][0], "नए एडमिशन की फीस कितनी है?"]), ("kn", [OWES["kn"][0], "ಹೊಸ ಅಡ್ಮಿಷನ್ ಫೀಸ್ ಎಷ್ಟು?"])])
+def test_a_question_about_anybody_gets_the_general_fee(language: str, turns: list[str]) -> None:
+    _, tts, heard, _ = answered(row("education", True), language)
+    for text in turns:
+        tts.note_caller(text)
+    tts.stream(SAID[language][0], language)
+    assert heard.said == [SAID[language][0]]
 
 
 @pytest.mark.parametrize("raw", [{"notes": "Class 5 fee is Rs 18,000 a year."}, {"notes": "Class 5 fee 18000 a year."}, {"faqs": [{"q": "What is the Class 5 fee?", "a": "It is 18,000 a year."}]}])

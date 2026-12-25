@@ -290,7 +290,8 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
             return call_opening(lang, business=business, assistant=assistant, training=words, say_ai=say_ai, outbound=placed, introduction=introduction(), recording_notice=recording_notice, monitor_notice=monitor_notice)
 
         said = made(training, outbound)
-        if no_prices and fact_pack.says_an_amount(said.replace(business, " ")):   # an opening with a price: the standard one, chosen before a kept recording is looked up (that is played without the voice's check)
+        amounts = [a for a in fact_pack.amounts_said(said.replace(business, " ")) if outbound is None or a not in goal_amounts(outbound.goal or "")] if no_prices else []   # (the goal's own amount may be said)
+        if amounts:   # an opening with a price: the standard one, chosen before a kept recording is looked up (that is played without the voice's check)
             return made({k: v for k, v in (training or {}).items() if k != "greeting"}, replace(outbound, opening_line=None) if outbound is not None else None)
         return said
 
@@ -406,7 +407,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
 def build_call_parts(service: InboundService, bv: Any, business: str, language: str, inputs: CallInputs, outbound: OutboundCall | None = None) -> tuple[Any, str]:
     """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
     labels = tuple(visit_label(sl) for sl in inputs.slots)
-    pack = fact_pack.build(inputs.pack_raw, own_fees=inputs.stored.pack_id == employees_apply.SCHOOL) if outbound is None and inputs.pack_raw is not None else None
+    pack = fact_pack.build(inputs.pack_raw, own_fees=inputs.stored is not None and inputs.stored.pack_id == employees_apply.SCHOOL) if outbound is None and inputs.pack_raw is not None else None
     goal_pack = fact_pack.build(inputs.pack_raw) if outbound is not None and outbound.goal and inputs.pack_raw is not None else None   # for the voice's price check only
     return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee, main_prices_off=inputs.main_prices_off), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
