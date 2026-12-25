@@ -29,7 +29,7 @@ const INSPECT = {
   ],
   suggested_mapping: { company_name: 0, contact_phone: 1 },
   fields: [
-    { field: "company_name", label: "Customer or shop name", required: true },
+    { field: "company_name", label: "Customer or business name", required: true },
     { field: "contact_phone", label: "Phone or WhatsApp number", required: false },
   ],
   sample: [["Ravi Silks", "98765 43210", "x"]],
@@ -53,7 +53,7 @@ describe("reading the import's answers", () => {
     const r = parseInspected(INSPECT);
     expect(r.columns[0]).toEqual({ index: 0, header: "Party Name", suggested_field: "company_name", confidence: "exact" });
     expect(r.suggested_mapping).toEqual({ company_name: 0, contact_phone: 1 });
-    expect(r.fields[0]).toEqual({ field: "company_name", label: "Customer or shop name", required: true });
+    expect(r.fields[0]).toEqual({ field: "company_name", label: "Customer or business name", required: true });
     expect(r.sample).toEqual([["Ravi Silks", "98765 43210", "x"]]);
   });
   it("reads a preview: the job, the counts, a verdict per row, the problems", () => {

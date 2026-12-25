@@ -132,7 +132,7 @@ def _mapping(raw: str | None, kind: str, grid: Grid, defs: dict[str, dict[str, A
 
 _MISSING_TEXT = {
     "customers": "Say which column holds the customer name.",
-    "stock": "Say which column holds the saree name.",
+    "stock": "Say which column holds the product name.",
     "students": "Say which columns hold the parent's name, the parent's WhatsApp number and the class or course.",
 }
 

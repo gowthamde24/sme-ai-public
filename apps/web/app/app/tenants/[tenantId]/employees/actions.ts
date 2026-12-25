@@ -193,7 +193,9 @@ export async function answeredByAction(tenantId: string, lineId: unknown, employ
   const me = await who(tenantId);
   if (!me || !canWrite(me.role) || !employeeCopyScreens()) return no("forbidden");
   if (typeof lineId !== "string" || !isCanonicalUuid(lineId) || (employeeId !== null && (typeof employeeId !== "string" || !isCanonicalUuid(employeeId)))) return no("validation_error");
-  return wrap(() => setAnsweredBy(me.token, tenantId, lineId, employeeId as string | null));
+  const out = await wrap(() => setAnsweredBy(me.token, tenantId, lineId, employeeId as string | null));
+  if (out.ok) revalidatePath(`/app/tenants/${tenantId}/phone-number`); // the numbers' own rows say who answers
+  return out;
 }
 
 /** The list read again: after an answer that never came. */

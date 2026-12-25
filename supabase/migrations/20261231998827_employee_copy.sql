@@ -182,7 +182,8 @@ begin
     perform app.employee_error('deny');
   end if;
   return jsonb_build_object(
-    'lines', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'number', n.number, 'employee_id', n.ai_employee_id, 'answering', coalesce(e.status = 'on', false)) order by n.created_at, n.id)
+    'lines', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'number', n.number, 'employee_id', n.ai_employee_id, 'answering', coalesce(e.status = 'on', false),
+                                                                       'calls_on', n.inbound_on and not (n.activated_at is null and exists (select 1 from ops.number_purchases x where x.number = n.number and x.state = 'attached'))) order by n.created_at, n.id)
                          from public.phone_numbers n left join public.ai_employees e on e.tenant_id = n.tenant_id and e.id = n.ai_employee_id
                         where n.tenant_id = p_tenant_id), '[]'::jsonb),
     'calls_at_once', app.workspace_lines(p_tenant_id));
@@ -268,4 +269,4 @@ grant execute on function public.employee_copy_update(uuid, uuid, text, text, js
 comment on function public.employee_copy_create(uuid, uuid, text, text, jsonb, text, text[], text[], uuid) is 'Owner/Admin: a copy of the main assistant with its own name, voice, job and never-say rules, on at once; no limit on how many. The same id again is a retry.';
 comment on function public.employee_copy_update(uuid, uuid, text, text, jsonb, text, text[], text[]) is 'Owner/Admin: what is a copy''s own, all of it together.';
 comment on function public.number_answered_by_set(uuid, uuid, uuid) is 'Owner/Admin: which AI employee answers a number of the shop; null or the main assistant''s id = the main assistant.';
-comment on function public.employee_lines(uuid) is 'Any member: the shop''s numbers, which employee answers each (null = the main assistant), and how many calls the shop takes at once over all its numbers.';
+comment on function public.employee_lines(uuid) is 'Any member: the shop''s numbers, which employee answers each (null = the main assistant), whether its calls are on, and how many calls the shop takes at once over all its numbers.';

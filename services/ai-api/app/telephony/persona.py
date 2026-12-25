@@ -47,16 +47,16 @@ STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you.
 # rule in its instructions (sorry, only what a fact says, the offer to stop). To take one back, remove it here.
 NUMBER_LINES_ON = frozenset({"en", "te", "hi", "kn"})
 NUMBER_FROM = {
-    "en": {"enquiry": "This is {business}. You sent us an enquiry, and your number came with it.", "visit": "This is {business}. You gave us your number when you spoke to our shop.",
+    "en": {"enquiry": "This is {business}. You sent us an enquiry, and your number came with it.", "visit": "This is {business}. You gave us your number when you spoke to us.",
            "unknown": "This is {business}. Sorry, I can't see here who gave us your number.",
            "incoming": "You have called {business}. I can see your number because you called us.", "hidden": "You have called {business}. Your number is not shown to me."},
-    "te": {"enquiry": "ఇది {business}. మీరు మాకు ఎంక్వైరీ పంపారు, మీ నంబర్ అందులోనే వచ్చింది.", "visit": "ఇది {business}. మీరు మా షాప్ వాళ్ళతో మాట్లాడినప్పుడు మీ నంబర్ ఇచ్చారు.",
+    "te": {"enquiry": "ఇది {business}. మీరు మాకు ఎంక్వైరీ పంపారు, మీ నంబర్ అందులోనే వచ్చింది.", "visit": "ఇది {business}. మీరు మాతో మాట్లాడినప్పుడు మీ నంబర్ ఇచ్చారు.",
            "unknown": "ఇది {business}. సారీ అండీ, మీ నంబర్ ఎవరు ఇచ్చారో నాకు ఇక్కడ కనిపించట్లేదు.",
            "incoming": "మీరు {business} కి కాల్ చేశారు. మీరు కాల్ చేశారు కాబట్టి మీ నంబర్ నాకు కనిపిస్తోంది.", "hidden": "మీరు {business} కి కాల్ చేశారు. మీ నంబర్ నాకు కనిపించట్లేదు."},
-    "hi": {"enquiry": "यह {business} है। आपने हमें पूछताछ भेजी थी, आपका नंबर उसी में आया था।", "visit": "यह {business} है। आपने हमारी shop से बात करते समय अपना नंबर दिया था।",
+    "hi": {"enquiry": "यह {business} है। आपने हमें पूछताछ भेजी थी, आपका नंबर उसी में आया था।", "visit": "यह {business} है। आपने हमसे बात करते समय अपना नंबर दिया था।",
            "unknown": "यह {business} है। सॉरी जी, आपका नंबर किसने दिया, यह मुझे यहाँ दिख नहीं रहा।",
            "incoming": "आपने {business} को कॉल किया है। आपने कॉल किया, इसलिए आपका नंबर मुझे दिख रहा है।", "hidden": "आपने {business} को कॉल किया है। आपका नंबर मुझे दिख नहीं रहा।"},
-    "kn": {"enquiry": "ಇದು {business}. ನೀವು ನಮಗೆ ವಿಚಾರಣೆ ಕಳಿಸಿದ್ರಿ, ನಿಮ್ಮ ನಂಬರ್ ಅದರಲ್ಲೇ ಬಂತು.", "visit": "ಇದು {business}. ನೀವು ನಮ್ಮ ಶಾಪ್‌ನವರ ಜೊತೆ ಮಾತಾಡಿದಾಗ ನಿಮ್ಮ ನಂಬರ್ ಕೊಟ್ಟಿದ್ರಿ.",
+    "kn": {"enquiry": "ಇದು {business}. ನೀವು ನಮಗೆ ವಿಚಾರಣೆ ಕಳಿಸಿದ್ರಿ, ನಿಮ್ಮ ನಂಬರ್ ಅದರಲ್ಲೇ ಬಂತು.", "visit": "ಇದು {business}. ನೀವು ನಮ್ಮ ಜೊತೆ ಮಾತಾಡಿದಾಗ ನಿಮ್ಮ ನಂಬರ್ ಕೊಟ್ಟಿದ್ರಿ.",
            "unknown": "ಇದು {business}. ಸಾರಿ, ನಿಮ್ಮ ನಂಬರ್ ಯಾರು ಕೊಟ್ಟರು ಅಂತ ನನಗೆ ಇಲ್ಲಿ ಕಾಣ್ತಿಲ್ಲ.",
            "incoming": "ನೀವು {business} ಗೆ ಕಾಲ್ ಮಾಡಿದ್ದೀರಿ. ನೀವು ಕಾಲ್ ಮಾಡಿದ್ರಿಂದ ನಿಮ್ಮ ನಂಬರ್ ನನಗೆ ಕಾಣ್ತಿದೆ.", "hidden": "ನೀವು {business} ಗೆ ಕಾಲ್ ಮಾಡಿದ್ದೀರಿ. ನಿಮ್ಮ ನಂಬರ್ ನನಗೆ ಕಾಣ್ತಿಲ್ಲ."},
 }

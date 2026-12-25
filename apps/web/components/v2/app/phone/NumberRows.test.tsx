@@ -41,6 +41,20 @@ describe("Your numbers: one row per number (C1's PR 1b, 18 Dec 2026)", () => {
     expect(container.querySelector('[data-part="add-number"]')).toBeNull();
   });
 
+  it("says who answers when it is not the main assistant, and that nobody does while the business is paused; a number that is not on keeps its own words", () => {
+    const state = (answer: { key: string; name?: string } | null, proven?: boolean) => {
+      const { container, unmount } = render(<NumberRows words={words} locale="en-IN" fallbackPrice="₹499" addHref={null} proven={proven} answer={() => answer} numbers={[row("+919429492465"), row("+919429492466", { state: "calls_off" })]} />);
+      const said = [...container.querySelectorAll('[data-part="row-state"]')].map((x) => x.textContent);
+      unmount();
+      return said;
+    };
+    const off = "Off. Calls are not answered yet.";
+    expect(state({ key: "phn.calls.on.by.m", name: "Arjun" })).toEqual(["On. Arjun answers.", off]);
+    expect(state({ key: "phn.calls.on.by.m", name: "Arjun" }, false)).toEqual(["On. Checking it with a first call.", off]);
+    expect(state({ key: "phn.calls.paused" }, false)).toEqual(["Your assistant is paused. Nobody answers now.", off]);
+    expect(state(null)).toEqual(["On. Your assistant answers.", off]);
+  });
+
   it("draws nothing when there is no number", () => {
     const { container } = render(<NumberRows words={words} locale="en-IN" fallbackPrice="₹499" addHref="/p?add=1" numbers={[]} />);
     expect(container.innerHTML).toBe("");

@@ -83,7 +83,7 @@ describe("the GSTIN form", () => {
   it("without the right to change it, it only reads", () => {
     render(<GstinForm words={WORDS} title="Our GSTIN" initial={{ gstin: GOOD, state: "Maharashtra" }} canEdit={false} save={ok(null)} />);
     expect(screen.queryByRole("button", { name: "Save GSTIN" })).toBeNull();
-    expect(screen.getByText("Only an owner or an admin can change the shop's GSTIN.")).toBeInTheDocument();
+    expect(screen.getByText("Only an owner or an admin can change the business's GSTIN.")).toBeInTheDocument();
     expect(screen.getByText(GOOD)).toBeInTheDocument();
   });
 });

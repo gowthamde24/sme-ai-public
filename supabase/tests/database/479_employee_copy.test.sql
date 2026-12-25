@@ -77,6 +77,11 @@ select is((select ai_employee_id::text from public.phone_numbers where id = test
 select is(pg_temp.line('+00100000001') ->> 'name', 'Vijaya', 'E7: the next call is the main assistant''s');
 select is(pg_temp.at('b_owner', format('select public.employee_lines(%L)::text', tests.tid('a'))), 'ERR:42501', 'E8: another workspace does not see the numbers');
 select ok((pg_temp.at('a_viewer', format('select public.employee_lines(%L)::text', tests.tid('a')))::jsonb ->> 'calls_at_once')::integer >= 1, 'E9: and how many calls at once');
+create function pg_temp.calls_on() returns text language sql as $$ select pg_temp.at('a_viewer', format('select string_agg((l ->> ''calls_on''), '','' order by l ->> ''number'') from jsonb_array_elements(public.employee_lines(%L) -> ''lines'') l', tests.tid('a'))) $$;
+select is(pg_temp.calls_on(), 'true,true', 'E10: the list says that calls are on');
+update public.phone_numbers set inbound_on = false where id = tests.rid('n1');
+select is(pg_temp.calls_on(), 'false,true', 'E11: and on which number they are off: nobody answers that one');
+update public.phone_numbers set inbound_on = true where id = tests.rid('n1');
 
 -- F. as many as they want; the older role type keeps its limit and does not count copies
 select is((select count(*)::text from generate_series(1, 25) g where (pg_temp.at('a_owner', format($q$select public.employee_copy_create(%L, gen_random_uuid(), %L, 'female', '{}')::text$q$, tests.tid('a'), 'Helper ' || g)))::jsonb ->> 'copy_of_main' = 'true'), '25', 'F1: 25 more copies, on a workspace whose plan allows one');

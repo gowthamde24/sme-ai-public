@@ -29,7 +29,7 @@ const INSPECT = {
   ],
   suggested_mapping: { company_name: 0, contact_phone: 1, city: 2 },
   fields: [
-    { field: "company_name", label: "Customer or shop name", required: true },
+    { field: "company_name", label: "Customer or business name", required: true },
     { field: "contact_phone", label: "Phone or WhatsApp number", required: false },
     { field: "city", label: "City", required: false },
   ],
@@ -78,7 +78,7 @@ describe("the import: a file, the columns, the preview, then the import", () => 
   it("goes through every step with the same file, sends the chosen columns, and shows what happened", async () => {
     const calls = mockRoutes({ "/import/inspect": () => json({ ok: true, data: INSPECT }), "/import/preview": () => json({ ok: true, data: PREVIEW }), "/import/confirm": () => json({ ok: true, data: DONE }) });
     render(<DataImport tenantId={T} words={WORDS} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Saree stock" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Product list" }));
     fireEvent.click(screen.getByRole("radio", { name: "Customers" }));
     pickFile();
     expect(screen.getByText(/parties\.csv/)).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("the import: a file, the columns, the preview, then the import", () => 
 
     // the mapping step: the API's guess is filled in, with how sure it is
     expect(screen.getByRole("heading", { name: "Which column is which?" })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Customer or shop name/)).toHaveValue("0");
+    expect(screen.getByLabelText(/Customer or business name/)).toHaveValue("0");
     expect(screen.getByText("sure")).toBeInTheDocument();
     expect(screen.getByText("a guess")).toBeInTheDocument();
     expect(screen.getByText("A customer needs a name and a phone number or an e-mail. A phone number alone is fine.")).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("the import: a file, the columns, the preview, then the import", () => 
     expect(screen.getByText("Nothing is saved yet. Look at the rows, then press Import.")).toBeInTheDocument();
     const rows = within(screen.getByRole("table"));
     expect(rows.getByText("Would be added")).toBeInTheDocument();
-    expect(rows.getByText("No phone number or e-mail: the shop is added without a person.")).toBeInTheDocument();
+    expect(rows.getByText("No phone number or e-mail: the business is added without a person.")).toBeInTheDocument();
     expect(rows.getByText(/looks real\. Until real customer details are allowed/)).toBeInTheDocument();
     expect(screen.getByText("Line 3: A cell holds a formula. Formulas are not read.")).toBeInTheDocument();
     expect(screen.getByText(/Importing needs your two-step code/)).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe("the import: a file, the columns, the preview, then the import", () => 
     pickFile();
     await press("Check the file");
     await press("Show what would happen");
-    expect(screen.getByRole("alert")).toHaveTextContent('Choose a column for "Customer or shop name" first.');
+    expect(screen.getByRole("alert")).toHaveTextContent('Choose a column for "Customer or business name" first.');
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -139,7 +139,7 @@ describe("the import: a file, the columns, the preview, then the import", () => 
     pickFile();
     await press("Check the file");
     fireEvent.change(screen.getByLabelText("City"), { target: { value: "0" } });
-    expect(screen.getByLabelText(/Customer or shop name/)).toHaveValue("");
+    expect(screen.getByLabelText(/Customer or business name/)).toHaveValue("");
   });
 
   it("checks the file before sending it: empty, over 2 MB, a CSV over 1 MB", () => {
@@ -349,7 +349,7 @@ describe("the Data part of Settings", () => {
   it("an admin sees the import, the recent imports, the export and the calendar", () => {
     render(<DataSection tenantId={T} words={WORDS} admin formats={{ ok: true, data: ["csv"] }} jobs={{ ok: true, data: [{ id: JOB, kind: "stock", status: "completed", counts: {}, created_at: "2026-10-12T10:00:00Z", completed_at: null }] }} feed={feed} makeFeed={none} revokeFeed={none} />);
     for (const name of ["Bring in a spreadsheet", "Recent imports", "Send your books to your accountant", "Visits in your phone's calendar"]) expect(screen.getByRole("heading", { name })).toBeInTheDocument();
-    expect(within(screen.getByRole("table")).getByText("Saree stock")).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getByText("Product list")).toBeInTheDocument();
     expect(screen.getByText("Done")).toBeInTheDocument();
   });
   it("a salesperson sees only the calendar, with a sentence about why", () => {

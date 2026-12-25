@@ -44,7 +44,7 @@ export function parseLines(json: unknown): AnsweredLines {
   return {
     lines: readRows(x.lines, "lines", (row) => {
       const l = rec(row, "line");
-      return { id: uuid(l.id, "line id"), display: displayNumber(nstr(l.number, "number", 30)), employeeId: l.employee_id === null ? null : uuid(l.employee_id, "employee_id"), answering: bool(l.answering, "answering") };
+      return { id: uuid(l.id, "line id"), display: displayNumber(nstr(l.number, "number", 30)), employeeId: l.employee_id === null ? null : uuid(l.employee_id, "employee_id"), answering: bool(l.answering, "answering"), ...(typeof l.calls_on === "boolean" ? { callsOn: l.calls_on } : {}) };
     }),
     callsAtOnce: int(x.calls_at_once, "calls_at_once", 0, 1000),
   };

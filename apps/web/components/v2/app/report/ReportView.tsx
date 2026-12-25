@@ -16,7 +16,7 @@ export function minutesText(labels: Labels, minutes: number): string {
 }
 
 function unmatchedText(labels: Labels, n: number): string {
-  return n === 1 ? word(labels, "report.sarees.unmatched.one", "1 sent message had photos we could not match to a saree in your catalogue.") : word(labels, "report.sarees.unmatched", "{n} sent messages had photos we could not match to a saree in your catalogue.", { n });
+  return n === 1 ? word(labels, "report.sarees.unmatched.one", "1 sent message had photos we could not match to a product in your catalogue.") : word(labels, "report.sarees.unmatched", "{n} sent messages had photos we could not match to a product in your catalogue.", { n });
 }
 
 function Unreadable({ labels }: { labels: Labels }) {
@@ -129,13 +129,13 @@ export function ReportView({ title = null, data, labels, lang, catalogue = true,
         {catalogue ? (
         <section aria-labelledby="rp-sarees" className={surface}>
           <h2 id="rp-sarees" className={h2}>
-            {word(labels, "report.sarees.title", "Sarees sent most")}
+            {word(labels, "report.sarees.title", "Products sent most")}
           </h2>
           {data.sarees === "error" ? (
             <Unreadable labels={labels} />
           ) : data.sarees.top.length === 0 ? (
             <>
-              <Empty text={word(labels, "report.sarees.empty", "No saree photos were sent this week yet.")} />
+              <Empty text={word(labels, "report.sarees.empty", "No product photos were sent this week yet.")} />
               {data.sarees.unmatched > 0 ? <p className={mutedText}>{unmatchedText(labels, data.sarees.unmatched)}</p> : null}
             </>
           ) : (

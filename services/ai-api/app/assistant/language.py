@@ -245,15 +245,15 @@ NO_MONEY_PENDING: dict[Language, str] = {
 
 # owner, 15 Nov 2026 (his own words in en and te): when the answer still states an amount no tool returned after ONE retry, this fixed sentence is spoken at once (no more model calls). It is TRUE because the
 # runner writes "Price asked: <item>" down (public.price_asks) and Today shows it as something to answer. Hindi, Kannada, Tamil, Malayalam and Marathi are drafts for a native reader.
-# A native reader of the languages other than English and Telugu should check the words.
+# 25 Dec 2026 (owner: Stack19 is for every business): "the shop" became "our team" in all of them, so te is a draft again too. A native reader of the languages other than English should check the words.
 MONEY_NOT_CONFIRMED: dict[Language, str] = {
-    "en": "I don't want to give you a wrong price. The shop will confirm the exact price and get back to you.",
-    "te": "తప్పు ధర చెప్పకూడదు. Exact ధర షాప్ వాళ్ళు confirm చేసి మీకు చెప్తారు.",
-    "hi": "मैं आपको गलत कीमत नहीं बताना चाहता। दुकान वाले सही कीमत पक्की करके आपको बताएँगे।",
-    "kn": "ತಪ್ಪು ಬೆಲೆ ಹೇಳಲು ಇಷ್ಟವಿಲ್ಲ. ಅಂಗಡಿಯವರು ನಿಖರವಾದ ಬೆಲೆ confirm ಮಾಡಿ ನಿಮಗೆ ತಿಳಿಸುತ್ತಾರೆ.",
-    "ta": "தவறான விலையைச் சொல்ல விரும்பவில்லை. கடைக்காரர்கள் சரியான விலையை உறுதிப்படுத்தி உங்களுக்குத் தெரிவிப்பார்கள்.",
-    "ml": "തെറ്റായ വില പറയാൻ ആഗ്രഹിക്കുന്നില്ല. കടക്കാർ കൃത്യമായ വില ഉറപ്പിച്ച് നിങ്ങളെ അറിയിക്കും.",
-    "mr": "चुकीची किंमत सांगायची नाही. दुकानातील लोक अचूक किंमत पक्की करून तुम्हाला कळवतील.",
+    "en": "I don't want to give you a wrong price. Our team will confirm the exact price and get back to you.",
+    "te": "తప్పు ధర చెప్పకూడదు. Exact ధర మా టీమ్ confirm చేసి మీకు చెప్తారు.",
+    "hi": "मैं आपको गलत कीमत नहीं बताना चाहता। हमारी टीम सही कीमत पक्की करके आपको बताएगी।",
+    "kn": "ತಪ್ಪು ಬೆಲೆ ಹೇಳಲು ಇಷ್ಟವಿಲ್ಲ. ನಮ್ಮ ಟೀಮ್ ನಿಖರವಾದ ಬೆಲೆ confirm ಮಾಡಿ ನಿಮಗೆ ತಿಳಿಸುತ್ತದೆ.",
+    "ta": "தவறான விலையைச் சொல்ல விரும்பவில்லை. எங்க டீம் சரியான விலையை உறுதிப்படுத்தி உங்களுக்குத் தெரிவிப்பார்கள்.",
+    "ml": "തെറ്റായ വില പറയാൻ ആഗ്രഹിക്കുന്നില്ല. ഞങ്ങളുടെ ടീം കൃത്യമായ വില ഉറപ്പിച്ച് നിങ്ങളെ അറിയിക്കും.",
+    "mr": "चुकीची किंमत सांगायची नाही. आमची टीम अचूक किंमत पक्की करून तुम्हाला कळवेल.",
 }
 
 # job EA: the conversational assistant says this, not the bare NO_ANSWER, when a question about the business's own records found nothing: plainly "no record", then ONE way forward. Not model output.

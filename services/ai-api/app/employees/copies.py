@@ -134,7 +134,7 @@ def lines(emp: Mapping[str, Any], own_words_mark: str) -> list[str]:
     name, main_name = str(emp.get("name") or "").strip(), str(mine.get("main_name") or "").strip()
     out = []
     if main_name and main_name != name:
-        out.append(f"{main_name} is the shop's main assistant, not you: where a text of the shop calls the assistant {main_name}, you are {name}. You know everything {main_name} knows.")
+        out.append(f"{main_name} is the main assistant of this business, not you: where a text of the business calls the assistant {main_name}, you are {name}. You know everything {main_name} knows.")
     if mine.get("voice_gender") == "male":
         out.append("You speak with a man's voice: in Hindi always use a man's forms for yourself (करता हूँ, कर सकता हूँ, बता दूँगा, बोल रहा हूँ), never a woman's.")
     job = " ".join(str(mine.get("job") or "").split())

@@ -148,14 +148,14 @@ def test_what_is_not_a_location_request_is_left_alone(text: str) -> None:
 def test_the_reply_is_the_address_the_hours_and_the_saved_link() -> None:
     got = location.reply_for("send location", PLACE)
     assert got is not None and got.language == "en" and got.gloss_en is None
-    assert got.text == f"Our shop address: 4-5 Example Road, Market Street, Exampletown - 500001\nTimings: Monday - Saturday, 10 AM - 8 PM\nClosed: Sunday\nGoogle Maps: {LINK}"
+    assert got.text == f"Our address: 4-5 Example Road, Market Street, Exampletown - 500001\nTimings: Monday - Saturday, 10 AM - 8 PM\nClosed: Sunday\nGoogle Maps: {LINK}"
 
 
-@pytest.mark.parametrize(("text", "lang", "word"), [("లొకేషన్ పంపండి", "te", "మా shop address"), ("लोकेशन भेजो", "hi", "हमारी shop का address"), ("ಲೊಕೇಶನ್ ಕಳುಹಿಸಿ", "kn", "ನಮ್ಮ shop address"), ("shop ekkada undi", "en", "Our shop address")])
+@pytest.mark.parametrize(("text", "lang", "word"), [("లొకేషన్ పంపండి", "te", "మా address"), ("लोकेशन भेजो", "hi", "हमारा address"), ("ಲೊಕೇಶನ್ ಕಳುಹಿಸಿ", "kn", "ನಮ್ಮ address"), ("shop ekkada undi", "en", "Our address")])
 def test_the_reply_is_in_the_customers_script_with_an_english_gloss(text: str, lang: str, word: str) -> None:
     got = location.reply_for(text, PLACE)
     assert got is not None and got.language == lang and word in got.text and got.text.endswith(LINK)
-    assert (got.gloss_en is None) == (lang == "en") and (got.gloss_en is None or got.gloss_en.startswith("Our shop address"))
+    assert (got.gloss_en is None) == (lang == "en") and (got.gloss_en is None or got.gloss_en.startswith("Our address"))
 
 
 def test_no_link_a_bad_link_or_an_unsure_message_gives_no_fixed_reply() -> None:
@@ -167,7 +167,7 @@ def test_no_link_a_bad_link_or_an_unsure_message_gives_no_fixed_reply() -> None:
 
 def test_without_an_address_or_hours_the_link_still_goes() -> None:
     got = location.reply_for("location?", {"maps_url": LINK, "hours": None})
-    assert got is not None and got.text == f"Here is our shop on Google Maps: {LINK}"
+    assert got is not None and got.text == f"Here we are on Google Maps: {LINK}"
     week = {d: {"open": "09:30", "close": "21:30"} for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}
     assert location.hours_text({"weekly": week}, "te") == "ప్రతి రోజు, 9:30 AM - 9:30 PM"
     for language in ("en", "te", "hi", "kn"):   # the outgoing calling hours are never said as opening hours
@@ -261,7 +261,7 @@ def test_try_it_shows_the_same_fixed_reply_even_before_any_notes() -> None:
     expected = location.reply_for("where is the shop", PLACE)
     assert expected is not None and r.json() == {"answer": expected.text, "language": "en", "used": [], "would_hand_over": False, "reason": None}
     te = client.post(f"{BASE}/ai-assistant/context/test", json={"question": "షాప్ ఎక్కడ ఉంది?"}, headers=auth("a_owner")).json()
-    assert te["language"] == "te" and te["answer"].startswith("మా shop address") and te["answer"].endswith(LINK)
+    assert te["language"] == "te" and te["answer"].startswith("మా address") and te["answer"].endswith(LINK)
 
 
 def test_try_it_without_a_saved_link_answers_from_the_notes_as_before() -> None:
