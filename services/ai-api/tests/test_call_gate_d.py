@@ -666,7 +666,7 @@ async def test_hindi_named_english_never_opens_an_english_run() -> None:
     assert await phone.turn("ప్రైస్ ఏంటి", heard("en", "What would the price be", 0.99)) == "te", "one English turn, not two"
 
 
-@pytest.mark.parametrize("own", ["బజే రావచ్చా", "క్యా ప్రైస్", "హూ ఈజ్ దిస్", "దుర్గా సక్తి శారీస్", "హిందీ సక్తి హై అండీ", "సక్తి హై స్కూల్ దగ్గర", "దుర్గా సక్తి హై", "నాకు క్యా సక్తి హూ కావాలి"])
+@pytest.mark.parametrize("own", ["బజే రావచ్చా", "క్యా ప్రైస్", "హూ ఈజ్ దిస్", "దుర్గా సక్తి శారీస్", "హిందీ సక్తి హై అండీ", "సక్తి హై స్కూల్ దగ్గర", "దుర్గా సక్తి హై", "కర్తా హై స్కూల్ పక్కన", "మిల్తా హై టెక్ సిటీ", "కర్తా హై వే పక్కన", "నాకు క్యా సక్తి హూ కావాలి"])
 @arun
 async def test_one_hindi_looking_word_or_one_beside_telugu_is_no_hindi(own: str) -> None:
     phone = Phone()
@@ -732,7 +732,8 @@ async def test_a_late_request_for_a_language_still_works_beside_clear_telugu() -
 
 @pytest.mark.parametrize(("own", "said"), [
     ("గద్వాల్ చీరలుంటాయా", "ಗದ್ವಾಲ್ ಸೀರೆ ಇರುತ್ತಾ"), ("ఉప్పాడ దొరుకుతాయా", "ಉಪ್ಪಾಡ ಸಿಗುತ್ತಾ ಇಲ್ಲಿ"), ("ఎన్నింటికి తీస్తారు", "ಯಾವಾಗ ತೆರೆಯುತ್ತೆ"), ("షాప్ తెరిచుంటారా", "ಅಂಗಡಿ ಇರುತ್ತಾ"), ("వచ్చేదా", "ನಾವು ಬರಬಹುದಾ"), ("బాగున్నారా", "ಹೇಗಿದ್ದೀರಾ ಬರ್ತೀನಿ"),
-    ("బ్లౌజ్ రేట్", "ಗಂಟೆಗೆ ಬರಬಹುದಾ"), ("రవి కుమార్", "ಗಂಟೆಗೆ ಬರಬಹುದಾ")])
+    ("బ్లౌజ్ రేట్", "ಗಂಟೆಗೆ ಬರಬಹುದಾ"), ("రవి కుమార్", "ಗಂಟೆಗೆ ಬರಬಹುದಾ"),
+    ("బహుదా కాలనీ", "ಬಹುದಾ ಕಾಲೋನಿ"), ("హలో బహుదా నది", "ಹಲೋ ಬಹುದಾ ನದಿ"), ("కాలనీ బహుదా", "ಕಾಲೋನಿ ಬಹುದಾ")])
 @arun
 async def test_a_kannada_only_form_that_only_the_detector_wrote_is_not_enough(own: str, said: str) -> None:
     assert await Phone().turn(own, heard("kn", said, 0.92)) == "te"
