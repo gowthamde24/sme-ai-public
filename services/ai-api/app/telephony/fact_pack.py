@@ -387,9 +387,9 @@ def _sold(raw: dict[str, Any]) -> list[str]:
     return list(names.values())[:SOLD_MAX]
 
 
-NAMES_NOTE = "Also sold, price and stock NOT known: say the shop sells it, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
+NAMES_NOTE = "Also offered, price and stock NOT known: say it is offered, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
 # the same when a list has a range for everything of its own ("Sarees, all collections"): "never a price" would contradict it. That list's line names the range, so no other list borrows it
-NAMES_NOTE_RANGE = ("Also sold, stock NOT known: say the shop sells it, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the piece. "
+NAMES_NOTE_RANGE = ("Also offered, stock NOT known: say it is offered, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the choice. "
                     "Not named here is not \"we don't have it\":")
 _RANGED_NOTE = NAMES_NOTE_RANGE.split("{", 1)[0]
 _OF_RANGE = re.compile(r' \(price: only the range of ".*?"\)(?=: )')   # (written by _name_lines)
@@ -642,8 +642,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         fabric, known_colours = catalogue_words(row)
         colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
-        said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "ask the team about stock")]
-        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price in the catalogue)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
+        said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "the team tells whether it is available")]
+        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}

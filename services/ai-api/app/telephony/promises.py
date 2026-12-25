@@ -122,6 +122,14 @@ _ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
     r"(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*(?:ಮಾಡಿಸ್ತೀನಿ|ಮಾಡಿಸ್ತೀವಿ|ಮಾಡಿಸುತ್ತೇನೆ)",
     r"ನಿಮಗೆ[^.?!]{0,20}(?:ಕಾಲ್|ಫೋನ್|call)\s*(?:ಬರುತ್ತೆ|ಬರುತ್ತದೆ)",
 ))
+# "someone from the clinic will be in touch", "I have noted it" (25 Dec 2026: such lines made no to-do). What is noted is a wish somebody must answer. For incoming calls only, whatever the business is; a wrong match costs one extra to-do
+_SAID_NOTED = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
+    r"(?:\bwill\b|\bshall\b|'ll\b|\bgoing\s+to\b)[^.?!]{0,25}\b(?:be\s+in\s+touch|get\s+in\s+touch|reach\s+(?:out|you)|follow\s*up|revert|come\s+back\s+to\s+you|call\s+(?:you|back)|contact\s+you|get\s+back)\b",
+    r"\b(?:I|we)(?:'ve|\s+have|'ll|\s+will|'m|\s+am)?\s+(?:just\s+|now\s+)?(?:not(?:ed|ing|e)\b(?!\s+that\s+(?:we|the\s+shop)\b)|written?\s+(?:it|that|this)\s+down|wr(?:ote|ite)\s+(?:it|that|this)\s+down|(?:made|taken|took|make|take)\s+a\s+note)|\bis\s+noted\b|^\W*noted\b",
+    r"(?:note|నోట్)\s*(?:చేసు|చేశా|చేసా|చేస్త|చేస్తున్న|పెట్టుకు)|రాసుకు(?:న్నా|ంటా|ంటున్నా)|రాశా(?:ను|ం)|రాసి\s*పెట్ట",
+    r"(?:note|नोट)\s*(?:कर|किया|हो\s*गया)|लिख\s*(?:लिया|ली|लेत|लूँ|लूं|रह|दिया)",
+    r"(?:note|ನೋಟ್)\s*(?:ಮಾಡ|ಆಯ್ತು)|ಬರೆದು\s*ಕೊ|ಬರ್ಕೊ|ಬರೆದಿದ್ದ",
+))
 # a match that says it will NOT happen ("we will not call you again") is no promise
 _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
 _NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
@@ -132,7 +140,7 @@ _QUESTION_MARK = re.compile(r"\W*\?")   # "Will the owner give you a call?": it 
 
 def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
     """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
-    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL)
+    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL, *_SAID_NOTED)
     for line in (spelled for text in lines for spelled in hindi_spellings(_norm(text))):
         if name:   # the typed name of who follows up counts as that person
             line = re.sub("|".join(re.escape(n) for n in hindi_spellings(_norm(name))), " § ", line, flags=re.IGNORECASE)

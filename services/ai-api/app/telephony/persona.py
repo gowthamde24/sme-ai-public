@@ -20,7 +20,7 @@ from app.employees.apply import may_say_prices
 from app.knowledge.prompt import facts_block
 from app.opening.render import compose_opening, fill
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import shop_hours
+from app.telephony import general_rules, shop_hours
 from app.telephony import tone as tone_mod
 from app.telephony.fact_pack import HOURS_UNKNOWN
 
@@ -326,7 +326,7 @@ def conversation_rules(language: str, business: str, tone: str | None = None) ->
         "Callers mix English words in (\"price\", \"booking\", \"hello\"): that is still their language, keep replying in it. If the caller asks for another of these languages, reply in that language.",
         f"THE BUSINESS NAME is written exactly \"{business}\". Never translate it, never transliterate it, never write it in Telugu, Hindi or any other script, never write its number as a word.",
         f"HONESTY: you are an AI assistant and say so warmly if asked whether you are a person or a robot (for example: \"{honest}\"). Never claim to be human.",
-        f"TONE: a friendly shop assistant: polite but relaxed, like a helpful person at the counter, not an official. Use the respectful word ({RESPECT.get(language, RESPECT['en'])}) now and then, NOT in "
+        f"TONE: a friendly person of this business: polite but relaxed, not an official. Use the respectful word ({RESPECT.get(language, RESPECT['en'])}) now and then, NOT in "
         "every sentence. Mirror the caller: a casual, friendly caller gets a casual, friendly reply; a formal or elderly caller gets a formal one. Never rude, never over-familiar first. If they are annoyed "
         "(for example \"who gave my number?\"), apologise briefly, say how the business has their number only if a fact says so, and offer to stop.",
         f"INTERRUPTED: if your last message in the history is cut off, the caller cut in. Start with a very short acknowledgement (like \"{interrupted}\"), then answer "
@@ -387,12 +387,12 @@ SOLD_SAID = {
     "kn": "ಅದು ಈಗಾಗಲೇ ಮಾರಾಟ ಆಗಿದೆ ರೀ, ಈಗ ಲಭ್ಯ ಇಲ್ಲ.",
 }
 
-# an item of the shop's lists with only a name (24 Dec 2026): sold here, but nobody knows whether it is there now. The way to say it beside "అవునండీ, ఉన్నాయ్" of the spoken Telugu above. te, hi and kn are DRAFTS for a native reader
+# an item of the shop's lists with only a name (24 Dec 2026): offered here, but nobody knows whether it is there now. In words that fit a shop, a clinic and a school (25 Dec 2026). The way to say it beside "అవునండీ, ఉన్నాయ్" of the spoken Telugu above. te, hi and kn are DRAFTS for a native reader
 NAME_ONLY_SAID = {
-    "en": "Yes, we sell those. I'll check whether we have it now and let you know.",
-    "te": "అవునండీ, అవి అమ్ముతాం. ఇప్పుడు ఉందో లేదో అడిగి చెప్తాం అండీ.",
-    "hi": "हाँ जी, वो हम बेचते हैं। अभी है या नहीं, पूछकर बताते हैं जी।",
-    "kn": "ಹೌದು ರೀ, ಅದನ್ನ ನಾವು ಮಾರ್ತೀವಿ. ಈಗ ಇದೆಯೋ ಇಲ್ವೋ ಕೇಳಿ ಹೇಳ್ತೀವಿ ರೀ.",
+    "en": "Yes, we do offer that. I'll check the details and let you know.",
+    "te": "అవునండీ, అది మా దగ్గర ఉంటుంది. మిగతా details అడిగి చెప్తాం అండీ.",
+    "hi": "हाँ जी, वो हमारे यहाँ होता है। बाकी details पूछकर बताते हैं जी।",
+    "kn": "ಹೌದು ರೀ, ಅದು ನಮ್ಮಲ್ಲಿ ಇರುತ್ತೆ. ಉಳಿದ ಡೀಟೇಲ್ಸ್ ಕೇಳಿ ಹೇಳ್ತೀವಿ ರೀ.",
 }
 
 
@@ -422,7 +422,7 @@ def unknown_rules(facts: Sequence[dict[str, Any]], *, language: str, visit_slots
     if any(f.get("kind") == "sold" for f in facts):
         lines.append("SOLD: if they ask about something in the facts that is already sold, say it is no longer available and give no price." + _said(SOLD_SAID, language))
     if any(f.get("kind") == "names" for f in facts):
-        lines.append("ALSO SOLD: if they ask whether you have something from an \"Also sold\" list, say that you sell it, never that it is there now." + _said(NAME_ONLY_SAID, language))
+        lines.append("ALSO OFFERED: if they ask whether you have something from an \"Also offered\" list, say that you offer it, never that it is there or free now." + _said(NAME_ONLY_SAID, language))
     return lines
 
 
@@ -492,6 +492,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
             lines.append("If the customer wants to visit, offer ONLY these free times, one or two at a time: " + "; ".join(visit_slots)
                          + ". Never offer or agree to any other time. " + ours("Say the team will confirm the visit."))
     lines.extend(ours(rule) for rule in unknown_rules(facts, language=language, visit_slots=visit_slots, purpose=purpose))
+    lines.append(ours(general_rules.rules(language)))
     if prices_listed:
         lines.append(PRICE_WHEN_ASKED)
     if follow_up is not None:   # after the training and the employee's words: it is a platform rule
@@ -500,7 +501,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
     lines.append("BEFORE YOU ANSWER, COUNT YOUR SENTENCES. Two at most, about 25 words in all. If you have three (an acknowledgement, an answer and a question), join them with commas into two. "
                  "Never repeat the introduction or greet again.")
     lines.append(own_thoughts.RULE)
-    lines.extend(now_lines)   # the clock of this call: last, so that everything before it is the same text from call to call
+    lines.extend(now_lines or [general_rules.today_line()])   # the clock of this call: last, so that everything before it is the same text from call to call
     return "\n\n".join(lines)
 
 
@@ -552,6 +553,7 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
         # (a question, not "we will not call you again": those words are a promise and end the call as "do not call")
         "15. WHO GAVE THEIR NUMBER. If they ask who gave you their number or how you got it: say sorry briefly and say only what the goal itself states about that; if it states nothing, say you do not have that on this call. NEVER name or guess a person or a source. "
         f"Then offer not to call again, with this question and nothing after it: \"{DNC_CONFIRM.get(language, DNC_CONFIRM['en'])}\" (this offer is true: rule 1 does not forbid it).",
+        general_rules.GOAL_DANGER,
         *rules,
         *([f"ALREADY SAID: the call opened with this line, and the person has heard it: \"{opening}\" Never greet again, never introduce yourself again, never repeat the opening or its question: answer what they say, or go straight to the next point of the goal."] if opening else []),
         register,
