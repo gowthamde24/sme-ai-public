@@ -13,6 +13,7 @@ import { formatRupeesShort } from "@/lib/money";
 import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 import { refusalSentence } from "./kyc-shared";
 import { FieldError, RequiredField, describedBy } from "./kyc-field";
+import { Seg } from "./steps";
 import { API_FIELD, INDIAN_STATES, detailsProblems, fileProblem, gstProblem, holderProblem, panProblem, reasonProblem, type DetailsInput, type Problem } from "@/lib/phone-kyc/rules";
 
 export type VerifyActions = {
@@ -33,6 +34,7 @@ export type VerifyActions = {
   uploadUrl: string;
 };
 export type Fail = { error: string; reason?: string; missing?: string[]; fieldReasons?: Record<string, string>; needed?: string };
+const DOC_TYPES_ALL: readonly DocType[] = ["pan", "aadhaar", "gst"];
 const DOCS: Record<AccountType, readonly DocType[]> = { individual: ["pan", "aadhaar"], business: ["pan", "aadhaar", "gst"] };
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "application/pdf"];
@@ -44,15 +46,24 @@ export type FlowProps = {
 
 /** The real steps, one in hand at a time: the details, then each document (PAN, Aadhaar, and for a business the GST), then "Send for checking". */
 export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, refresh }: FlowProps) {
-  const account: AccountType = status.accountType ?? prefill?.accountType ?? "individual";
-  const needs = DOCS[account];
+  // the type comes from the server, else from step 2 of this page or of "Get a phone number"; with neither (a reload, another tab) the person is asked again: never "Individual" by default (owner's real shop, 24 Dec 2026)
+  const known: AccountType | null = status.accountType ?? prefill?.accountType ?? null;
+  const [asked, setAsked] = React.useState<AccountType | null>(null);
+  const account: AccountType | null = known ?? asked;
+  const needs = DOCS[account ?? "individual"];
   const details = status.state === "created";
   // A document step is done when its document is in. For Aadhaar the DigiLocker check (`aadhaar_verified`) only OPENS the upload: the document still goes up, then "Send for checking", and only `verified` ends it (real run, 26 Nov 2026)
   const isDone = (d: DocType): boolean => status.steps[d] === true;
   const next = needs.find((d) => !isDone(d)) ?? null;
+  // "Change" (planner, 25 Dec 2026): the details are saved and nothing is verified yet (no document in, Aadhaar not checked): the type can be chosen again and the details are sent once more for the SAME account.
+  // Nothing is deleted and no new Start is made (a new account at the phone service may refuse the same e-mail). A refusal keeps the account as it was, says why, and the form stays open.
+  const canChange = status.state === "in_progress" && status.accountType !== null && !DOC_TYPES_ALL.some(isDone) && status.aadhaarVerified !== true;
+  const [changeTo, setChangeTo] = React.useState<AccountType | null>(null);
+  const changing = canChange && changeTo !== null;
+  const editing = details || changing;
   const problem = fail ? (
     <div role="alert" data-part="verify-error" data-error={fail.error}>
-      {fail.fieldReasons && !details ? (
+      {fail.fieldReasons && !editing ? (
         [...new Set(Object.values(fail.fieldReasons).map((w) => problemText(t, reasonProblem(w))))].map((x) => <p key={x} className="m-0 text-[15px] text-ink">{x}</p>)
       ) : fail.fieldReasons ? null : (
         <p className="m-0 text-[15px] text-ink">{refusalSentence(t, fail.error, fail.reason)}</p>
@@ -62,8 +73,36 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
   ) : null;
   return (
     <div className="mt-4 flex flex-col gap-5" data-part="verify-flow">
-      {details ? <Details t={t} account={account} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input))} /> : null}
-      {!details ? (
+      {details && known === null ? (
+        <div className="flex flex-col gap-2" data-part="ask-type">
+          <p className="m-0 text-[15px] text-ink">{t("pick.kyc.type.again")}</p>
+          <Seg label={t("pick.buy.type")} value={asked} options={[{ value: "individual", label: t("pick.buy.type.individual") }, { value: "business", label: t("pick.buy.type.business") }]} onChange={setAsked} disabled={busy} />
+        </div>
+      ) : null}
+      {details && account !== null ? <Details key={account} t={t} account={account} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input))} /> : null}
+      {canChange && !changing && status.accountType ? (
+        <p data-part="type-saved" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink">
+          <span>
+            {t("pick.buy.type")}: <b>{t(`pick.buy.type.${status.accountType}`)}</b>
+          </span>
+          <button type="button" data-part="type-change" disabled={busy} onClick={() => (setFail(null), setChangeTo(status.accountType))} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+            {t("pick.kyc.type.change")}
+          </button>
+        </p>
+      ) : null}
+      {canChange && changeTo !== null ? (
+        <div className="flex flex-col gap-4" data-part="type-changing">
+          <p className="m-0 text-[15px] text-muted">{t("pick.kyc.type.change.note")}</p>
+          <Seg label={t("pick.buy.type")} value={changeTo} options={[{ value: "individual", label: t("pick.buy.type.individual") }, { value: "business", label: t("pick.buy.type.business") }]} onChange={setChangeTo} disabled={busy} />
+          <Details key={`change-${changeTo}`} t={t} account={changeTo} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input)).then((s) => (s ? setChangeTo(null) : undefined))} />
+          <div>
+            <button type="button" data-part="type-keep" disabled={busy} onClick={() => (setFail(null), setChangeTo(null))} className={btnQuiet}>
+              {t("pick.kyc.type.keep")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {!editing ? (
         <ul className="m-0 flex list-none flex-col p-0">
           {needs.map((d) => {
             const done = isDone(d);
@@ -73,14 +112,14 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
                   <b className="text-base text-ink">{t(`pick.kyc.doc.${d}`)}</b>
                   <span className="text-sm text-muted">{done ? t("pick.kyc.uploaded") : d === next ? t("pick.kyc.chip.waiting") : ""}</span>
                 </div>
-                {d === next ? <DocStep t={t} doc={d} prefill={prefill} actions={actions} busy={busy} run={run} setFail={setFail} refresh={refresh} aadhaarChecked={status.aadhaarVerified === true} /> : null}
+                {d === next ? <DocStep t={t} doc={d} account={account} canChange={canChange} prefill={prefill} actions={actions} busy={busy} run={run} setFail={setFail} refresh={refresh} aadhaarChecked={status.aadhaarVerified === true} /> : null}
               </li>
             );
           })}
         </ul>
       ) : null}
       {problem}
-      {!details && next === null ? (
+      {!editing && next === null ? (
         <div>
           <button type="button" data-part="submit" disabled={busy} onClick={() => void run(actions.submit)} className={btnMain}>
             {t("pick.kyc.submit")}
@@ -187,7 +226,7 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
   );
 }
 
-function DocStep({ t, doc, prefill, actions, busy, run, setFail, refresh, aadhaarChecked = false }: { t: Say; doc: DocType; prefill: FlowProps["prefill"]; actions: VerifyActions; busy: boolean; run: FlowProps["run"]; setFail: FlowProps["setFail"]; refresh?: FlowProps["refresh"]; aadhaarChecked?: boolean }) {
+function DocStep({ t, doc, account = null, canChange = false, prefill, actions, busy, run, setFail, refresh, aadhaarChecked = false }: { t: Say; doc: DocType; account?: AccountType | null; canChange?: boolean; prefill: FlowProps["prefill"]; actions: VerifyActions; busy: boolean; run: FlowProps["run"]; setFail: FlowProps["setFail"]; refresh?: FlowProps["refresh"]; aadhaarChecked?: boolean }) {
   const [number, setNumber] = React.useState("");
   const [holder, setHolder] = React.useState(prefill?.fullName ?? "");
   const [link, setLink] = React.useState<string | null>(null);
@@ -198,6 +237,8 @@ function DocStep({ t, doc, prefill, actions, busy, run, setFail, refresh, aadhaa
   const [back, setBack] = React.useState(false);
   const [waited, setWaited] = React.useState(false);
   const [seen, setSeen] = React.useState<{ number?: boolean; holder?: boolean; file?: boolean }>({});
+  // the PAN that was refused, when the account is a person's and that PAN's 4th letter is not P (a firm's, a company's, a trust's): the person is told it is a business PAN
+  const [businessPan, setBusinessPan] = React.useState<string | null>(null);
   const numberProblem = doc === "gst" ? gstProblem(number) : doc === "pan" ? panProblem(number) : null;
   const holderBad = doc === "pan" ? holderProblem(holder) : null;
   const fileBad = fileProblem(file);
@@ -237,7 +278,17 @@ function DocStep({ t, doc, prefill, actions, busy, run, setFail, refresh, aadhaa
     setFail(null);
     // PAN and GST: the number is checked first, then the file goes; Aadhaar: the file goes once the link was opened
     if (doc === "pan") {
-      if ((await run(() => actions.pan(number, holder))) === null) return setSending(false);
+      setBusinessPan(null);
+      let refused = false;
+      const sent = await run(async () => {
+        const r = await actions.pan(number, holder);
+        refused = !r.ok && r.error === "refused" && (r.reason === "refused" || r.reason === "pan_invalid"); // not a name that does not match: that has its own sentence
+        return r;
+      });
+      if (sent === null) {
+        if (refused && account === "individual" && /^[A-Z]{3}[A-OQ-Z][A-Z][0-9]{4}[A-Z]$/.test(number)) setBusinessPan(number);
+        return setSending(false);
+      }
     } else if (doc === "gst") {
       if ((await run(() => actions.gst(number))) === null) return setSending(false);
     }
@@ -320,6 +371,11 @@ function DocStep({ t, doc, prefill, actions, busy, run, setFail, refresh, aadhaa
         ) : null}
       </div>
       {fileField}
+      {businessPan !== null && businessPan === number ? (
+        <p data-part="pan-business" className="m-0 text-[15px] font-semibold text-ink">
+          {t(canChange ? "pick.kyc.pan.business" : "pick.kyc.pan.business.help", { change: t("pick.kyc.type.change"), business: t("pick.buy.type.business") })}
+        </p>
+      ) : null}
       <div>
         <button type="button" data-part="send-doc" disabled={disabled || !filled || fileBad !== null} onClick={() => void send()} className={btnMain}>
           {t("pick.kyc.send")}
