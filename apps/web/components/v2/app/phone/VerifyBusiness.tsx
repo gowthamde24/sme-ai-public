@@ -13,8 +13,8 @@ import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 
 import { btnMain, fieldHelp } from "../ui";
 import { makeT, type Words } from "../words";
-import { CreditsNeeded, Flow, HoldShort, LivePhotoStep, ReserveNote, holdShort, type Fail, type VerifyActions } from "./KycFlow";
-import { prefillKey, refusalSentence } from "./kyc-shared";
+import { CreditsNeeded, Flow, HoldShort, LivePhotoStep, Refusal, ReserveNote, holdShort, type Fail, type VerifyActions } from "./KycFlow";
+import { prefillKey } from "./kyc-shared";
 import { Notice, Seg, Step } from "./steps";
 import { cardBox } from "../Card";
 
@@ -166,7 +166,10 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
                   </button>
                 </div>
               ) : null}
-              {fail?.error === "credits_needed" ? <CreditsNeeded t={t} needed={fail.needed} href={actions.creditsHref} /> : null}
+              {/* every refusal of Start is said (review, 25 Dec 2026: e-mail in use, the service down, a second code showed nothing) */}
+              {fail?.error === "credits_needed" ? <CreditsNeeded t={t} needed={fail.needed} href={actions.creditsHref} /> : fail ? <Refusal t={t} fail={fail} /> : null}
+              {/* after "Stop and get my credits back": the money that went back is said here too */}
+              <ReserveNote t={t} status={status} canEdit={canEdit} busy={busy} />
               {/* nothing is held (the API's hold_paise is 0, e.g. a free shop): no line about a hold */}
               {status.holdPaise === 0 ? null : <p className={`${fieldHelp} m-0`}>{t("pick.kyc.reserve.note", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>}
             </div>
@@ -187,6 +190,8 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
           ) : null}
           {working && !canEdit ? <p className="m-0 mt-2 text-[15px] text-muted">{t("pick.err.forbidden")}</p> : null}
           {started ? <div className="mt-2"><ReserveNote t={t} status={status} canEdit={canEdit} busy={busy} onCancel={actions.cancel ? () => void run(actions.cancel as () => Promise<KycResult>) : undefined} /></div> : null}
+          {/* a refusal outside the open steps (Stop refused, or the steps not open): said here, never lost */}
+          {started && fail && !(working && canEdit && open) ? <div className="mt-2"><Refusal t={t} fail={fail} /></div> : null}
           {waitingLine ? (
             <p role="status" data-part="waiting-line" className="m-0 mt-2 text-[15px] text-muted">
               {t("pick.kyc.waiting")}
@@ -204,7 +209,6 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
           {(submitted || waitingLine || verified) && status.livePhoto && canEdit ? (
             <div className="mt-3 flex flex-col gap-2">
               <LivePhotoStep t={t} photo={status.livePhoto} uploadUrl={actions.uploadUrl} busy={busy} run={run} />
-              {fail ? <p role="alert" data-part="verify-error" className="m-0 text-[15px] text-ink">{refusalSentence(t, fail.error, fail.reason)}</p> : null}
             </div>
           ) : null}
         </Step>

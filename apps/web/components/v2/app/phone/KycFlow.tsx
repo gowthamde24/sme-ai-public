@@ -456,6 +456,14 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
   const prefill = React.useMemo(() => ({ accountType: account, fullName }), [account, fullName]);
   React.useEffect(() => onState(status.state), [status.state, onState]);
   React.useEffect(() => onStatus?.(status), [status, onStatus]);
+  // the step is drawn again after Back then Continue: the status the page was drawn with may be old (review, 25 Dec 2026: it showed "not started" after a Start), so it is read once when the step opens
+  React.useEffect(() => {
+    let live = true;
+    void actions.status().then((s) => (live && s ? setStatus(s) : undefined));
+    return () => {
+      live = false;
+    };
+  }, [actions]);
   const run = async (go: () => Promise<KycResult>) => {
     setBusy(true);
     setFail(null);
@@ -489,11 +497,9 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
               {t("pick.kyc.start")}
             </button>
           </div>
-          {fail?.error === "credits_needed" ? <CreditsNeeded t={t} needed={fail.needed} href={actions.creditsHref} /> : fail ? (
-            <p role="alert" data-part="verify-error" data-error={fail.error} className="m-0 text-[15px] text-ink">
-              {refusalSentence(t, fail.error, fail.reason)}
-            </p>
-          ) : null}
+          {fail?.error === "credits_needed" ? <CreditsNeeded t={t} needed={fail.needed} href={actions.creditsHref} /> : fail ? <Refusal t={t} fail={fail} /> : null}
+          {/* after "Stop and get my credits back": the money that went back is said */}
+          <ReserveNote t={t} status={status} canEdit={canEdit} busy={busy} />
         </div>
       ) : null}
       {state !== "not_started" ? <ReserveNote t={t} status={status} canEdit={canEdit} busy={busy} onCancel={actions.cancel ? () => void run(actions.cancel as () => Promise<KycResult>) : undefined} /> : null}
@@ -564,22 +570,36 @@ export function CreditsNeeded({ t, needed, href }: { t: Say; needed?: string; hr
 }
 
 /** The held first month of the number: what is held and that it comes back, with "Stop and get my credits back" (asks once). Nothing is drawn when nothing is held or refunded. */
+/** One refusal in one plain sentence (`role="alert"`). */
+export function Refusal({ t, fail }: { t: Say; fail: Fail }) {
+  return (
+    <p role="alert" data-part="verify-error" data-error={fail.error} className="m-0 text-[15px] text-ink">
+      {refusalSentence(t, fail.error, fail.reason)}
+    </p>
+  );
+}
+
 export function ReserveNote({ t, status, canEdit, busy, onCancel }: { t: Say; status: KycStatus; canEdit: boolean; busy: boolean; onCancel?: () => void }) {
   const [asking, setAsking] = React.useState(false);
   const r = status.reserve;
   if (!r || (r.state !== "held" && r.state !== "refunded")) return null;
+  // nothing was held (a free shop: the owner's shop saw "₹0 is held"): no sentence about money, but Stop stays, in words without credits (review of #1781)
+  const free = r.amountPaise === 0 || (r.amountPaise === undefined && status.holdPaise === 0);
+  // "given back" is said only after a Start went through and was stopped; before any Start (not_started without a refund) nothing
+  if (status.state === "not_started" && (r.state !== "refunded" || free)) return null;
+  if (r.state === "refunded" && free) return null;
   const amount = r.amountText ?? r.priceText ?? formatRupeesShort(EXTRA_NUMBER_PAISE);
   if (r.state === "refunded") return <p role="status" data-part="reserve" className="m-0 text-[15px] text-muted">{t("pick.kyc.reserve.refunded", { amount })}</p>;
   return (
-    <div data-part="reserve" data-state="held" className="flex flex-col gap-2">
-      <p className="m-0 text-[15px] text-muted">{t("pick.kyc.reserve.held", { amount })}</p>
+    <div data-part="reserve" data-state="held" data-free={free ? "" : undefined} className="flex flex-col gap-2">
+      {free ? null : <p className="m-0 text-[15px] text-muted">{t("pick.kyc.reserve.held", { amount })}</p>}
       {canEdit && onCancel && status.state !== "verified" ? (
         asking ? (
-          <div role="group" aria-label={t("pick.kyc.reserve.stop")} className="flex flex-col gap-2">
-            <p className="m-0 text-[15px] text-ink">{t("pick.kyc.reserve.ask", { amount })}</p>
+          <div role="group" aria-label={t(free ? "pick.kyc.reserve.stop.free" : "pick.kyc.reserve.stop")} className="flex flex-col gap-2">
+            <p className="m-0 text-[15px] text-ink">{free ? t("pick.kyc.reserve.ask.free") : t("pick.kyc.reserve.ask", { amount })}</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" data-part="reserve-yes" disabled={busy} onClick={() => (setAsking(false), onCancel())} className={btnMain}>
-                {t("pick.kyc.reserve.yes")}
+                {t(free ? "pick.kyc.reserve.yes.free" : "pick.kyc.reserve.yes")}
               </button>
               <button type="button" disabled={busy} onClick={() => setAsking(false)} className={btnQuiet}>
                 {t("pick.kyc.reserve.no")}
@@ -589,7 +609,7 @@ export function ReserveNote({ t, status, canEdit, busy, onCancel }: { t: Say; st
         ) : (
           <p className="m-0">
             <button type="button" data-part="reserve-stop" disabled={busy} onClick={() => setAsking(true)} className="min-h-11 text-[15px] text-muted underline underline-offset-4">
-              {t("pick.kyc.reserve.stop")}
+              {t(free ? "pick.kyc.reserve.stop.free" : "pick.kyc.reserve.stop")}
             </button>
           </p>
         )

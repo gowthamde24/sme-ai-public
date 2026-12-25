@@ -22,7 +22,7 @@ export type DocType = (typeof DOC_TYPES)[number];
 
 /** The first month of the number, held from the credits when the account is made (business-kyc.md, "The first month of the number"). */
 export const RESERVE_STATES = ["none", "held", "refunded", "applied"] as const;
-export type Reserve = { state: (typeof RESERVE_STATES)[number]; amountText: string | null; priceText: string | null; dueAt: string | null };
+export type Reserve = { state: (typeof RESERVE_STATES)[number]; amountText: string | null; priceText: string | null; dueAt: string | null; /** the amount in paise when the API sends it (0 = nothing was held) */ amountPaise?: number };
 export type KycStatus = {
   state: KycState;
   accountType: AccountType | null;
@@ -59,7 +59,8 @@ const kycState = (v: unknown): KycState => ((KYC_STATES as readonly unknown[]).i
 function parseReserve(v: unknown): Reserve | null {
   if (!isRec(v) || !(RESERVE_STATES as readonly unknown[]).includes(v.state)) return null;
   const t = (x: unknown): string | null => (typeof x === "string" && x.length > 0 && x.length <= 40 ? x : null);
-  return { state: v.state as Reserve["state"], amountText: t(v.amount_text), priceText: t(v.price_text), dueAt: typeof v.due_at === "string" ? v.due_at.slice(0, 40) : null };
+  const paise = typeof v.amount_paise === "number" && Number.isInteger(v.amount_paise) && v.amount_paise >= 0 ? v.amount_paise : undefined;
+  return { state: v.state as Reserve["state"], amountText: t(v.amount_text), priceText: t(v.price_text), dueAt: typeof v.due_at === "string" ? v.due_at.slice(0, 40) : null, ...(paise === undefined ? {} : { amountPaise: paise }) };
 }
 export function parseStatus(json: unknown): KycStatus {
   const x = rec(json, "kyc");
