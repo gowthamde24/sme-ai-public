@@ -29,6 +29,7 @@ from app.talk_training import follow_up as follow_up_mod
 from app.telephony import (
     apology,
     call_back_number,
+    call_samples,
     closing,
     general_rules,
     language_rule,
@@ -77,6 +78,7 @@ class PhoneLlm:
         self.asks_again: Callable[[str], None] = lambda _line: None   # a question of ours that is said once more, or "anything else?": checked like the model's words, but not dropped as a repeat (guard.py)
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
+        self.samples: call_samples.CallSamples | None = None   # photos on WhatsApp during the call (CALL_SAMPLES and the business's own choice); None or not on: nothing here changes
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
@@ -471,6 +473,19 @@ class PhoneLlm:
             self._event("handover")
             yield self._fixed(self._handover(language))
             return
+        if self.samples is not None and self.samples.on:
+            system = f"{system}\n\n{call_samples.RULE}"
+            photos = self.samples.asked(both, ours_last, language)
+            if photos is not None:   # the code sends them and says what became of it; the model answers whatever else was asked in the same breath
+                earlier = [owner_note.caller_text(m["content"]) for m in reversed(messages[:-1]) if isinstance(m.get("content"), str)][:4]
+                async for line in self.samples.lines([photos], earlier, language):
+                    yield self._fixed(line) + " "
+                rest = call_samples.beside(photos)
+                content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
+                if rest is None or not content or call_samples.accepts(photos, ours_last):
+                    return
+                messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
+                last, admitted = rest, True
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK

@@ -38,3 +38,36 @@ Always: only what was asked; nothing invented and nothing from the internet; Wha
 * **The matcher**: a word that is no name word or colour of the chosen item blocks ("banarasi silk green" is not "Mysore Silk Green"); a refused colour blocks ("not maroon", "maroon kadu", "మెరూన్ కాదు"); colours in Telugu, Hindi and Kannada (script and Latin: lal, hara, neela, pacha, nalla, tella, kala, safed ...) are colours the item must have; a number is never a name hit (an item named only by a number can no longer be matched; "sarees around 5000" gives none); a second thing that is not in the catalogue blocks.
 * **"More / other / wrong"** in Hindi, Telugu, Kannada (aur dikhao, inka pampandi, marinni, vere, alag, galat photo, idi kadu, వేరే, మరిన్ని, दूसरा, ಬೇರೆ ...) and "not matching" are not a fresh request: the same photos are never re-sent.
 * Known and kept: a business item whose name looks like a money word (Payal, Dhara) is held at the gate (a safe false hold, the Owner decides); "green border" matches an item literally named "Green Border ...".
+
+## Asked for on a call (25 Dec 2026; branch `planner/call-samples`, migration `20261231998826`, not deployed; `CALL_SAMPLES`, off by default)
+A caller asks on the phone to see photos ("send me photos of the green ones"). For every business type: the photos are those of the business's own items. The caller is answered during the call and the call goes on.
+
+**The business chooses.** `GET ""` has `on_call`: `null` while `CALL_SAMPLES` is off, else `{"samples": "todo" | "whatsapp", "blocked_by": null | "whatsapp_not_connected" | "automatic_sending_off" | "first_message_not_approved"}`. `PUT ""` takes `{"on_call": {"samples": "whatsapp"}}` (Owner; alone or with the other fields; 422 `call_samples_off` while the switch is off). The default is `todo`: then a call is exactly what it was before. `blocked_by` says why photos could not go even with "whatsapp" (they become a to-do, except that `automatic_sending_off` holds the message for approval and `first_message_not_approved` stops only callers whose WhatsApp window is closed). An AI employee with `may_send_media: false` never sends.
+Second factor: as for every Owner setting, only a person who turned the authenticator on is asked for the code (ADR 0115). An Owner without one saves with no extra step.
+
+**How it runs.** Code hears the wish (English, Telugu, Hindi, Kannada; script and Latin letters), not the model. The call says "One moment, let me look at the photos" at once, then the database decides, then the call says what is true. No line says "sent". Anything else asked in the same breath is answered by the model after it.
+* Which photos: at most 4, one per item, only items that are shown, that the assistant may tell and that are not sold out. The caller's words choose (item, material, colour, "3 bhk"); nothing named: what was just spoken about, else the newest items.
+* Named but not found: nothing is sent, no line says the business does not have it, and the business gets a to-do with their words (`captured.samples_asked`, for example "green patola").
+* At most 3 messages per call; the same photos are not sent twice in a call; `daily_limit_per_customer` counts too.
+
+| situation | what happens | what the call says |
+|---|---|---|
+| the caller wrote on WhatsApp in the last 24 hours | the photos go at once, at night too | "I am putting the photos on WhatsApp for you now" |
+| they did not | an approved first message goes; the photos follow when they answer | "A short WhatsApp message is coming ... please reply to it" |
+| the same between 21:00 and 09:00 | that first message waits until 9 | "In the morning a short WhatsApp message comes" |
+| automatic sending is off, or a rule holds the message | it waits for approval | "The shop has your request" |
+| do-not-contact list, "Not a customer", a chat not confirmed or taken over by a person, landline or foreign number, WhatsApp not connected, no approved first message | nothing is sent; a to-do with the number | "I cannot put the photos on WhatsApp myself just now. The shop has your request." |
+| hidden number | nothing | "Please write to us on WhatsApp and ask for the photos there" |
+
+* The answer that opens the window: the waiting photos go if they are still shown and the call was at most 7 days ago; else the business gets an open ask ("Photos: ..."). "No" or "stop" sends nothing.
+* The message: one fixed sentence and the item names. No price. The AI line is added as on any first automatic message.
+* Kept: consent event (WhatsApp, explicit, spoken, `call:<id>`; never marketing; an earlier stop is not lifted), the lead's note, a row in this log, an audit event without words.
+* Turning `CALL_SAMPLES` off stops new sends. Photos that already wait still go when that customer answers; the migration's header has the line that stops those too.
+
+**Works without a new Meta template:** callers with an open window, and everybody else in a workspace whose `continue_chat` template is approved.
+
+**Better first message (TEXT ONLY, not submitted to Meta).** Name `call_samples`, category UTILITY, purpose `followup`, one quick-reply button. It is used before `continue_chat` as soon as an approved template of this name exists. Meta may put it in MARKETING: then our own rule stops it for people without marketing consent, and `continue_chat` is used. Drafts other than English need a native speaker. The button is read as any reply; sending the button itself is not built (our templates have only the stop button), so without it the text must say "Reply YES".
+* en: `Hello {{1}}, you asked {{2}} for photos on the phone just now. Tap the button below and we will send them here.` Button `Send photos`
+* te: `నమస్తే {{1}}, మీరు ఇప్పుడే phone లో {{2}} ని photos అడిగారు. కింద ఉన్న button నొక్కండి, ఇక్కడే పంపిస్తాం.` Button `ఫోటోలు పంపండి`
+* hi: `नमस्ते {{1}}, आपने अभी phone पर {{2}} से photos माँगे थे। नीचे का button दबाइए, हम यहीं भेज देंगे।` Button `फ़ोटो भेजें`
+* kn: `ನಮಸ್ಕಾರ {{1}}, ನೀವು ಈಗಷ್ಟೇ ಫೋನ್ ನಲ್ಲಿ {{2}} ಅವರನ್ನು ಫೋಟೋಸ್ ಕೇಳಿದ್ರಿ. ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ, ಇಲ್ಲೇ ಕಳಿಸ್ತೀವಿ.` Button `ಫೋಟೋ ಕಳುಹಿಸಿ`

@@ -56,6 +56,7 @@ from app.telephony import (
     ambience,
     backchannel,
     call_back_number,
+    call_samples,
     caller_guard,
     exotel,
     fact_pack,
@@ -125,6 +126,7 @@ class InboundService:
     charge: Any = None   # app/billing/call_charge.CallCharger: the wallet's charge at the end of a call (BILLING_CHARGE_CALLS); None: no charge
     percent_guard: bool = False   # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers) is never spoken (app/percent_guard.py); off: as before
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
+    call_samples: bool = False   # CALL_SAMPLES (25 Dec 2026): photos on WhatsApp while the caller is on the phone, for a business that chose it (app/telephony/call_samples.py); off: as before
     qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
@@ -429,6 +431,7 @@ class Prepared:
     respectful: bool = True   # the reactions and the listening sounds are respectful full words (the casual tone is the only exception)
     ai_disclosed: bool = True   # whether the opening this call speaks really says it is an AI (stored on the call row, truthfully)
     employee_id: str | None = None   # the AI employee that took this call (None: the flag is off)
+    may_send_media: bool = True   # False: the owner said that this AI employee sends no photos
     listening_tts: Any = None   # the separate voice object for the listening sounds (None: no listening sounds on this call)
     language: str = ""   # the language everything above was made in: the call starts in it, and nothing else decides it again
 
@@ -500,7 +503,7 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
             return kept
 
         parts.greeting_keep = keep_and_store
-    return Prepared(tenant_id=tenant, language=language, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
+    return Prepared(tenant_id=tenant, may_send_media=employees_apply.may_send_media(employee), language=language, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
                     background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
 
 
@@ -534,6 +537,20 @@ def _number_keeper(service: InboundService, tenant: uuid.UUID, number: str | Non
         return made if made.get("phone") else None
 
     return call_back_number.NumberKeeper(service.store, tenant, number, keys)
+
+
+def _samples_for(service: InboundService, tenant: uuid.UUID, number: str | None, may_send_media: bool) -> call_samples.CallSamples | None:
+    """Photos on WhatsApp during this incoming call; None while CALL_SAMPLES is off or the AI employee that answers may not send photos. Whether the business wants it is read by the object itself."""
+    if not service.call_samples or not may_send_media:
+        return None
+
+    def keys(phone: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        if service.key_ring is None:
+            return None
+        made, also = service.key_ring.keys_of(None, phone)
+        return (made, also) if made.get("phone") else None
+
+    return call_samples.CallSamples(service.store, tenant, number, keys)
 
 
 def _do_not_call_recorder(service: InboundService, tenant: uuid.UUID, number: str, hidden: bool) -> Callable[[Any, uuid.UUID | None], Any]:
@@ -758,7 +775,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         summary_llm, summary_model = text_model(bv, max_tokens=1000) if service.call_summaries else (None, model)
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
-                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper)
+                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper,
+                                samples=_samples_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), prepared.may_send_media) if outbound is None else None)
         outcome_name, cost = result.outcome or result.state, result.cost_paise
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         log.error("phone_inbound crashed %s", exc.__class__.__name__)
