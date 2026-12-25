@@ -18,6 +18,7 @@ already_member
 already_queued
 already_sent
 already_voided
+answer_not_allowed
 approval_needed
 archived
 asked_too_soon
@@ -366,6 +367,7 @@ not_staff
 not_switchable
 not_waiting
 not_yet
+notes_full
 nothing_found
 nothing_to_add
 nothing_to_cancel

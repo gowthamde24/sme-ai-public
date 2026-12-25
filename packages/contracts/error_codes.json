@@ -247,6 +247,18 @@
       "extras": []
     },
     {
+      "code": "answer_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "not_answered"
+      ],
+      "default_message": "The assistant may not say that. It never asks for an OTP, a password or a card number, and never says that it is not an AI.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "approval_needed",
       "statuses": [
         409
@@ -294,7 +306,8 @@
         503
       ],
       "areas": [
-        "assistant_context"
+        "assistant_context",
+        "not_answered"
       ],
       "default_message": "The assistant's notes are not available right now.",
       "wait": false,
@@ -4595,6 +4608,18 @@
       "extras": []
     },
     {
+      "code": "notes_full",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "not_answered"
+      ],
+      "default_message": "Your notes are full (20,000 characters). Shorten them, then save the answer again.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "nothing_found",
       "statuses": [
         422
@@ -7647,6 +7672,7 @@
         "lead_sources",
         "main",
         "materials",
+        "not_answered",
         "numbers",
         "opening",
         "orders",
