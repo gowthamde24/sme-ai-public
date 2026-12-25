@@ -50,6 +50,11 @@ def of_money(text: str) -> bool:
     return asks_price(text) or _MONEY.search(text) is not None or _OWN_ORDER.search(text) is not None or bool(all_amounts_paise(text))
 
 
+def own_order(text: str) -> bool:
+    """Do they speak of their own order, parcel, payment or balance?"""
+    return _OWN_ORDER.search(text) is not None
+
+
 # in OUR lines these are no money: "a wide range", "we offer"
 _NOT_IN_OURS = _words(r"\brange\b|రేంజ్|रेंज|ರೇಂಜ್|\bpackages?\b")
 

@@ -125,6 +125,7 @@ class InboundService:
     charge: Any = None   # app/billing/call_charge.CallCharger: the wallet's charge at the end of a call (BILLING_CHARGE_CALLS); None: no charge
     percent_guard: bool = False   # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers) is never spoken (app/percent_guard.py); off: as before
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
+    keep_questions: bool = False   # COULD_NOT_ANSWER: questions the assistant had no answer to are written down for the shop (app/not_answered); off: the summary is asked exactly what it was asked before
     qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
@@ -741,7 +742,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         parts.system_for = lambda lang, _shown=shown_q, _asked=asked: _shown(lang) + "\n\n" + _asked
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="outbound" if outbound else "inbound", language=language, business=service.business, max_call_s=max_call_s,
                     cost_paise_per_minute=(service.cost_paise_per_minute_inbound if outbound is None and service.cost_paise_per_minute_inbound is not None else service.cost_paise_per_minute), cost_pulse_s=service.cost_pulse_s, visit_slots=tuple(str(sl.get("starts_at")) for sl in slots if sl.get("starts_at")),
-                    number_from=number_from(outbound.source_tag) if outbound is not None else "incoming", carrier=provider, caller_ending=ending, caller_hidden=hidden, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), qualify=qualify, assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
+                    number_from=number_from(outbound.source_tag) if outbound is not None else "incoming", carrier=provider, caller_ending=ending, caller_hidden=hidden, keep_questions=service.keep_questions, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), qualify=qualify, assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
     if live is not None:
         live.add(tenant, call_id, line)
         registry, temp_id = live, call_id

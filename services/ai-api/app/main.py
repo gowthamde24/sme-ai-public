@@ -258,6 +258,8 @@ from app.materials import errors as material_errors
 from app.materials.repository import PostgrestMaterialsRepository
 from app.materials.routes import public_router as materials_public_router
 from app.materials.routes import router as materials_router
+from app.not_answered.repository import PostgrestNotAnsweredRepository
+from app.not_answered.routes import router as not_answered_router
 from app.notices.routes import admin_router as notices_admin_router
 from app.notices.routes import public_router as notices_public_router
 from app.notices.routes import tenant_router as notices_tenant_router
@@ -1097,6 +1099,11 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestAssistantSettingsRepository(config.rest_url, config.anon_key)
         ),
         price_asks=PostgrestPriceAsksRepository(config.rest_url, config.anon_key),
+        not_answered=(
+            PostgrestNotAnsweredRepository(config.rest_url, config.anon_key)
+            if settings.could_not_answer
+            else None
+        ),
         assistant_context=ContextService(
             PostgrestContextRepository(config.rest_url, config.anon_key), _signing_key(settings)
         ),
@@ -2339,6 +2346,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(setup_flow_router)
     app.include_router(me_style_router)
     app.include_router(price_asks_router)
+    app.include_router(not_answered_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)
     app.include_router(materials_router)

@@ -19,6 +19,7 @@ from app import speakable
 from app.assistant.language import Language, detect_language, reply_matches
 from app.conversation import own_thoughts
 from app.knowledge.prompt import facts_block
+from app.not_answered.questions import CHAT_RULE
 from app.opening.honesty import HONESTY_RULE
 
 logger = logging.getLogger("app.autoreply.drafter")
@@ -43,6 +44,7 @@ class Draft:
     wants_person: bool
     interested_in: str | None = None   # the product or collection the customer asks about, in a few words (owner, 16 Nov 2026): "Semi silk tissue", never the whole message
     promises: bool = False   # the reply says the shop will check, confirm, send or get back (the code checks the words too: rules.promises_follow_up)
+    not_answered: tuple[Any, ...] = ()   # COULD_NOT_ANSWER: the questions of this message the facts do not answer, as the model named them (app/not_answered/questions.keep checks them)
 
 
 class Drafter(Protocol):
@@ -74,6 +76,7 @@ def build_prompt(context: dict[str, Any], language: Language) -> tuple[str, str]
             '"wants_person": true if the customer asked for a person or is upset, '
             '"interested_in": the product or collection the customer is asking about as a short noun phrase of at most 5 words in English (for example "Semi silk tissue"), never a sentence, never a price or a date, leave it out if there is none, '
             '"promises": true if your reply says the owner, the team or the shop will check, confirm, send, reply, call or get back to the customer, or that you will pass something on to the team}.',
+            *([CHAT_RULE] if context.get("keep_questions") else []),
             own_thoughts.RULE + ' (This is about "text".)',
         ]
     )
@@ -119,7 +122,8 @@ def parse(raw: str, language: Language) -> Draft | None:
         return None   # the rule is one or two questions; a list of questions is not a reply
     if draft_amounts(text):
         return None   # an amount is never written by the model; the question is handed to the Owner by the rules (asks_about_money)
-    return Draft(text, language, gloss[:1500], max(0.0, min(1.0, confidence)), bool(data.get("wants_person")), _product(data.get("interested_in")), data.get("promises") is True)
+    return Draft(text, language, gloss[:1500], max(0.0, min(1.0, confidence)), bool(data.get("wants_person")), _product(data.get("interested_in")), data.get("promises") is True,
+                 tuple(asked) if isinstance(asked := data.get("not_answered"), list) else ())
 
 
 def _product(value: Any) -> str | None:
@@ -155,7 +159,7 @@ class AnthropicDrafter:
         language = detect_language(str(context.get("text", "")))
         system, user = build_prompt(context, language)
         for form in ("disabled", "between_tools"):   # these models think unless told not to; some want the other form
-            body = {"model": self._model, "max_tokens": self._max_tokens, "system": system, "messages": [{"role": "user", "content": user}], "thinking": {"type": form}}
+            body = {"model": self._model, "max_tokens": self._max_tokens + (300 if context.get("keep_questions") else 0), "system": system, "messages": [{"role": "user", "content": user}], "thinking": {"type": form}}
             try:
                 r = self._client.post(ANTHROPIC, headers={"x-api-key": self._key, "anthropic-version": "2023-06-01"}, json=body)
             except httpx.HTTPError:

@@ -236,6 +236,10 @@ class CallRow:
     def record_follow_up(self, call_id: uuid.UUID, why: str) -> bool:
         return self._store.record_follow_up(self._tenant, call_id, why)
 
+    def keep_questions(self, call_id: uuid.UUID, items: list[dict[str, str]]) -> None:
+        """The questions the assistant had no answer to (migration 20261231998830), for the shop to answer once."""
+        self._store._call("unanswered_question_record", {"p_tenant_id": str(self._tenant), "p_source": "call", "p_source_id": str(call_id), "p_items": items})
+
     def set_qualification(self, call_id: uuid.UUID, answers: dict[str, Any], qualification: str | None, labelled: list[dict[str, Any]] | None = None) -> None:
         """The checked answers to the job's questions, the rule's result and the snapshot of the question words as they were on this call, written while the call is still on (migration 20261231997921)."""
         self._store._call("phone_call_qualify", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id), "p_answers": answers or None, "p_qualification": qualification, "p_labelled": labelled or None})

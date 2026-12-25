@@ -45,6 +45,10 @@ class PostgrestAutoReplyRepository:
         """The shop's name, town, street address, saved Google Maps link and the assistant's hours, for the fixed location reply (migration 20261231998680; the scheduler account, one workspace)."""
         return self._rpc.object(token, "scheduler_shop_place", {"p_tenant_id": str(tenant_id)})
 
+    def keep_questions(self, token: str, tenant_id: uuid.UUID, enquiry_id: uuid.UUID, items: list[dict[str, str]]) -> None:
+        """The questions of this message that had no answer (migration 20261231998830), for the shop to answer once."""
+        self._rpc.call(token, "unanswered_question_record", {"p_tenant_id": str(tenant_id), "p_source": "whatsapp", "p_source_id": str(enquiry_id), "p_items": items})
+
     def notes(self, token: str, tenant_id: uuid.UUID) -> str:
         """The owner's notes about the business (job EB), for the workspace this message belongs to; empty when there are none."""
         result = self._rpc.call(token, "scheduler_assistant_context", {"p_tenant_id": str(tenant_id)})

@@ -502,6 +502,9 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('price_asks',
    $$insert into public.price_asks (id, tenant_id, item, source) values (%2$L, %1$L, 'Generic price question', 'assistant')$$,
    'item = item', $$delete from public.price_asks where id = %2$L$$, false),
+  ('unanswered_questions',
+   $$insert into public.unanswered_questions (id, tenant_id, question, source, source_id) values (%2$L, %1$L, 'Generic question', 'call', %2$L)$$,
+   'question = question', $$delete from public.unanswered_questions where id = %2$L$$, false),
   -- owner 19 Nov 2026: what the owner typed while a chat's 24-hour window was closed (written only by the queued_reply_* functions)
   ('queued_replies',
    $$insert into public.queued_replies (id, tenant_id, lead_id, client_id, body, language, status, continue_chat, created_by) select %2$L, %1$L, l.id, %2$L, 'Generic queued message', 'en', 'cancelled', 'already', %5$L from public.leads l where l.tenant_id = %1$L order by l.id limit 1$$,
@@ -1215,6 +1218,8 @@ select t, r, s, i, u, d from (values
   ('queued_replies', 'sales', true, false, false, false), ('queued_replies', 'viewer', false, false, false, false),
   ('price_asks', 'owner', true, false, false, false), ('price_asks', 'admin', true, false, false, false),
   ('price_asks', 'sales', true, false, false, false), ('price_asks', 'viewer', false, false, false, false),
+  ('unanswered_questions', 'owner', true, false, false, false), ('unanswered_questions', 'admin', true, false, false, false),
+  ('unanswered_questions', 'sales', false, false, false, false), ('unanswered_questions', 'viewer', false, false, false, false),
   ('assistant_settings', 'owner', true, false, false, false), ('assistant_settings', 'admin', true, false, false, false),
   ('assistant_settings', 'sales', false, false, false, false), ('assistant_settings', 'viewer', false, false, false, false),
   ('own_voices', 'owner', true, false, false, false), ('own_voices', 'admin', true, false, false, false),
