@@ -387,7 +387,7 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     expect(within(section()).getByRole("switch", { name: "Also bring new leads from Zoho" })).toHaveAttribute("aria-checked", "false");
     expect(within(section()).getByText("They arrive without permission to contact. You decide in Leads.")).toBeInTheDocument();
   });
-  it("the on/off is the app's own switch (not a tick box), and the 30-day choice is a round tick box that is EMPTY by default and shown only while the switch is off", async () => {
+  it("the on/off is the app's own switch (not a tick box), and the 30-day choice is a tick box that is EMPTY by default and shown only while the switch is off", async () => {
     view(actions(), pageOf(zoho()));
     openCard("zoho_crm");
     await pullReady();

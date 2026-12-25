@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 
 /**
- * A ROUND tick box or radio with its label (Jobs design system, owner 19 Nov: no square checkboxes anywhere). The input is the real native one (the form, the keyboard and the screen reader work as always); design/jobs.css draws it round under JOBS.
+ * A SQUARE tick box (several can be chosen) or a ROUND radio (one) with its label. The input is the real native one (the form, the keyboard and the screen reader work as always); design/jobs.css draws it under JOBS.
  * The whole row is the tap area (44px high). `sub` is one short help line under the label.
  */
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "children"> & { label: ReactNode; sub?: ReactNode };

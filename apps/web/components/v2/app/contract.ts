@@ -34,7 +34,7 @@ export type FrameData = {
   free?: string;
   /** SETTINGS_OPEN: Settings is one page of hairline sections, no Settings | Team tab row. Absent = off. */
   settingsOpen?: boolean;
-  /** JOBS is on (the one design system: round ticks, solid status chips, the branded loading; jobs on Today). Absent = off. */
+  /** JOBS is on (the one design system: square ticks, round radios, solid status chips, the branded loading; jobs on Today). Absent = off. */
   jobs?: boolean;
   /** CONNECT_V2_SCREENS is on: the side row "Connectors" and its first tab are ONE page. The value is the name of that tab ("Connect your tools" in the person's language: it travels as plain data, not as a word of the frame's dictionary). Absent = off. */
   connect?: string;
