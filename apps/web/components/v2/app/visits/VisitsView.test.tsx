@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // app v4's day picker opens the day with the router
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("./LazyHoursForm", async () => ({ HoursForm: (await import("./HoursForm")).HoursForm }));
 
 import { LEAD_A, SETTINGS, VISIT_1, VISIT_2, VISIT_3, slotsJson, visit } from "@/lib/api/visits-fixtures";
 

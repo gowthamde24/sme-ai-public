@@ -6,9 +6,11 @@ Say it, or type it
 [button type=submit: Show me the plan]
 {label="Examples to try"}
 -
-[button type=button: Ask last month’s customers how they liked it]
+[button type=button: Call every new material enquiry right away]
 -
-[button type=button: Call yesterday’s missed calls]
+[button type=button: Answer my calls when I am busy at the yard or a site]
+-
+[button type=button: Follow up on the quotes I sent that nobody replied to]
 {label="Team members to start with"}
 ## Team members to start with
 Picked from your business’s details and last week’s numbers. One tap starts one. You can change anything after.

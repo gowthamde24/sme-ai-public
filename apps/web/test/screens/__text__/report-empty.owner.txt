@@ -9,9 +9,9 @@ No messages this week yet.
 {label="How fast you say OK"}
 ## How fast you say OK
 No message you approved was sent this week yet. How fast customers hear back from you is not available yet.
-{label="Sarees sent most"}
-## Sarees sent most
-No saree photos were sent this week yet.
+{label="Products sent most"}
+## Products sent most
+No product photos were sent this week yet.
 {label="Your assistant this week"}
 ## Your assistant this week
 0% used

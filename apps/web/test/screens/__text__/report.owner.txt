@@ -17,9 +17,9 @@ Mon, 5 Oct to Sun, 11 Oct What happened in your business this week, Monday to Su
 {label="How fast you say OK"}
 ## How fast you say OK
 20 min Half of the messages you approved went within this time of starting to wait. Counted from 1 approved message. How fast customers hear back from you is not available yet.
-{label="Sarees sent most"}
-## Sarees sent most
-No saree photos were sent this week yet.
+{label="Products sent most"}
+## Products sent most
+No product photos were sent this week yet.
 {label="Your assistant this week"}
 ## Your assistant this week
 37% used

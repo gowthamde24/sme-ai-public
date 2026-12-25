@@ -56,7 +56,7 @@ describe("the store hours", () => {
     const save = await show();
     const box = screen.getByLabelText("Add a closed day");
     fireEvent.change(box, { target: { value: "2026-10-12" } });
-    expect(screen.getByText(/^Press Add to close the shop on .*12.* 2026, or clear it\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Press Add to close on .*12.* 2026, or clear it\.$/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save the hours" })).toBeDisabled();
     fireEvent.submit(box.closest("form")!); // Enter in a field
     expect(save).not.toHaveBeenCalled();

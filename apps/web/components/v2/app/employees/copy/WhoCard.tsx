@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { BRAND_NAME } from "@/design/brand";
 import { byVoice, type AnsweredLines, type MoreLines, type PausedBy, type Teammate } from "@/lib/employees/copy";
 
 import { btnQuiet } from "../../ui";
@@ -17,7 +18,7 @@ export function PausedNote({ by, words, base }: { by: PausedBy | undefined; word
   if (!by) return null;
   return (
     <div data-part="copy-paused" className="rounded-xl border border-amber-text bg-amber-bg p-3 text-amber-text">
-      <p className="m-0 font-medium">{t(by === "support" ? "emp.copy.paused.support" : "emp.copy.paused")}</p>
+      <p className="m-0 font-medium">{by === "support" ? t("emp.copy.paused.support", { brand: BRAND_NAME }) : t("emp.copy.paused")}</p>
       {by === "support" ? null : (
         <Link href={`${base}/my-assistant`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
           {t("emp.copy.paused.go")}
