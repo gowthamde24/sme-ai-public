@@ -11,7 +11,7 @@ import { LinkSentence } from "../../jobs/pages/LazyLinkSentence";
 import { MoreBox, pgCard } from "../../jobs/pages/parts";
 import { cardBox } from "../../Card";
 
-export type CallsFiltersSimpleProps = { words: Words; base: string; query: CallsQuery; counts: Record<CallStatusWord | "all", number>; lines: readonly { id: string; label: string }[]; shown: number; total: number };
+export type CallsFiltersSimpleProps = { words: Words; base: string; query: CallsQuery; /** null = no numbers (the page holds only part of the calls) */ counts: Record<CallStatusWord | "all", number> | null; lines: readonly { id: string; label: string }[]; shown: number; total: number };
 
 /**
  * The top of the Calls page under JOBS (the simplicity pass): ONE card with the sentence "Show [all] calls from [any time]." (the status and the date, each a choice inside the sentence, the count of each next to its name), the search box, and the one line that says what is
@@ -32,7 +32,7 @@ export function CallsFiltersSimple({ words, base, query, counts, lines, shown, t
         line="calls"
         template={t("jobs.pg.calls.line")}
         choices={{
-          status: { label: t("jobs.pg.calls.status"), value: query.status, options: statuses.map((s) => ({ value: s, text: `${t(`jobs.pg.calls.st.${s}`)} (${num(counts[s])})`, href: callsHref(base, { ...query, status: s }) })) },
+          status: { label: t("jobs.pg.calls.status"), value: query.status, options: statuses.map((s) => ({ value: s, text: counts ? `${t(`jobs.pg.calls.st.${s}`)} (${num(counts[s])})` : t(`jobs.pg.calls.st.${s}`), href: callsHref(base, { ...query, status: s }) })) },
           when: { label: t("calls6.when.label"), value: query.when, options: WHEN_RANGES.map((w: WhenRange) => ({ value: w, text: t(`jobs.pg.calls.when.${w}`), href: callsHref(base, { ...query, when: w }) })) },
         }}
       />

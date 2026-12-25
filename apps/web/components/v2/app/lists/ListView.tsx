@@ -37,6 +37,9 @@ export function cellText(col: Column, v: Cell | undefined, t: Say): string {
  * One list as a table (owner's idea, 29 Nov 2026; mock "What you sell" lists): search, a dropdown filter for each choice column, a Sort, hairline rows (on a phone each row stacks as "column: value"), Add an item and tap a row to change it. Prices are the Owner's
  * alone to change (an Admin sees them read-only); every refusal is a closed word drawn as a plain sentence.
  */
+/** how many rows a filter or a sort loads by itself (the page size is 50) */
+const LOAD_LIMIT = 500;
+
 export function ListView({ list, initial, owner, canEdit, words, base, actions, paste }: { list: SellList; initial: RowPage; owner: boolean; canEdit: boolean; words: Words; base: string; actions: ListActions; /** paste a list of names, one per line, into this list (Owner and Admin) */ paste?: (rows: { name: string; cells: Record<string, string> }[]) => Promise<PasteReply> }) {
   const t = makeT(words);
   const [rows, setRows] = React.useState<readonly Row[]>(initial.items);
@@ -84,6 +87,34 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
       setCursor(r.data.nextCursor);
     } else setProblem(say(r.error));
   };
+  // A filter or a sort works on the rows that are loaded: while more follow, the rest is loaded first (up to LOAD_LIMIT rows), so a filter never shows "nothing" while matching rows wait on the server; past the limit it says so (review, 25 Dec 2026)
+  const loadRest = async () => {
+    if (!cursor) return;
+    let all = rows;
+    let cur: string | null = cursor;
+    setBusy(true);
+    while (cur && all.length < LOAD_LIMIT) {
+      const r = await actions.load(q, cur);
+      if (!r.ok) {
+        setProblem(say(r.error));
+        break;
+      }
+      all = [...all, ...r.data.items];
+      cur = r.data.nextCursor;
+      setRows(all);
+      setCursor(cur);
+    }
+    setBusy(false);
+  };
+  const changeFilter = (key: string, value: string) => {
+    setFilters((f) => ({ ...f, [key]: value }));
+    if (value !== "") void loadRest();
+  };
+  const changeSort = (value: string) => {
+    setSort(value);
+    if (value !== "new") void loadRest();
+  };
+  const narrowed = Object.values(filters).some((v) => v !== "") || sort !== "new";
   const open = (id: string) => {
     setProblem(null);
     setEditing(id);
@@ -140,13 +171,13 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
             // a filter chip row: All, then each word of the column (the Category column first); a pressed chip filters the loaded items
             <div key={c.key} role="group" aria-label={c.label} data-part="chips" className="flex flex-wrap gap-2">
               {["", ...c.choices].map((w) => (
-                <button key={w || "all"} type="button" aria-pressed={(filters[c.key as string] ?? "") === w} onClick={() => setFilters((f) => ({ ...f, [c.key as string]: w }))} className={`min-h-11 rounded-md border px-4 text-[15px] font-semibold ${(filters[c.key as string] ?? "") === w ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink"}`}>
+                <button key={w || "all"} type="button" aria-pressed={(filters[c.key as string] ?? "") === w} onClick={() => changeFilter(c.key as string, w)} className={`min-h-11 rounded-md border px-4 text-[15px] font-semibold ${(filters[c.key as string] ?? "") === w ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink"}`}>
                   {w === "" ? t("wls.all", { name: c.label }) : w}
                 </button>
               ))}
             </div>
           ) : (
-            <select key={c.key} aria-label={c.label} value={filters[c.key as string] ?? ""} onChange={(e) => setFilters((f) => ({ ...f, [c.key as string]: e.target.value }))} className={`${fieldInput} w-auto`}>
+            <select key={c.key} aria-label={c.label} value={filters[c.key as string] ?? ""} onChange={(e) => changeFilter(c.key as string, e.target.value)} className={`${fieldInput} w-auto`}>
               <option value="">{t("wls.all", { name: c.label })}</option>
               {c.choices.map((w) => (
                 <option key={w} value={w}>
@@ -162,7 +193,7 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
             {t("wls.group", { name: category.label })}
           </label>
         ) : null}
-        <select aria-label={t("wls.sort")} value={sort} onChange={(e) => setSort(e.target.value)} className={`${fieldInput} w-auto`}>
+        <select aria-label={t("wls.sort")} value={sort} onChange={(e) => changeSort(e.target.value)} className={`${fieldInput} w-auto`}>
           <option value="new">{t("wls.sort.new")}</option>
           <option value="az">{t("wls.sort.az")}</option>
           {price ? <option value="price">{t("wls.sort.price", { name: price.label })}</option> : null}
@@ -221,6 +252,11 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
         ))}
       </ul>
       {shown.length === 0 && editing !== "new" ? <p className="m-0 mt-4 text-[15px] text-muted">{t("wls.none")}</p> : null}
+      {narrowed && cursor && !busy ? (
+        <p data-part="first-n" className="m-0 mt-3 text-[14px] text-muted">
+          {t("wls.first.n", { n: rows.length, total: list.rowCount })}
+        </p>
+      ) : null}
       {cursor ? (
         <button type="button" disabled={busy} onClick={() => void more()} className="mt-3 self-start text-sm text-muted underline underline-offset-4">
           {t("wls.more")}

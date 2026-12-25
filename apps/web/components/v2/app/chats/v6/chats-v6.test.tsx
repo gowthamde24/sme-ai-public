@@ -897,3 +897,15 @@ describe("the Chats page", () => {
 });
 
 void waitFor;
+
+describe("honest counts (review, 25 Dec 2026): a list that is only part of the chats shows no numbers", () => {
+  const list = (over: Partial<React.ComponentProps<typeof ChatList>> = {}) => render(<ChatList words={W} base={BASE} filter="all" q="" chats={CHATS} waiting={new Set([L1])} selectedId={null} now={NOW} olderHref={null} {...over} />);
+  it("with an Older page (or reached through it) the chips carry no numbers; whole list: as before", () => {
+    list({ olderHref: `${BASE}/chats?before=x`, partial: true });
+    expect(document.querySelector('[data-filter="all"]')?.textContent).toBe("All");
+    expect(document.querySelector('[data-filter="all"] .tabular-nums')).toBeNull();
+    cleanup();
+    list();
+    expect(document.querySelector('[data-filter="all"] .tabular-nums')).not.toBeNull();
+  });
+});
