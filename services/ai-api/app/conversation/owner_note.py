@@ -18,15 +18,16 @@ def with_language(content: str, language: str) -> str:
     return f"{content}\n\n{LANGUAGE_MARK} The call is in {language} now, whatever language the lines above are in. Write the whole answer in {language}, in its own letters (everyday English words may stay), unless the caller asks here for another language.]"
 
 
+MORE = " \u2026"   # at the end of the owner's quoted words: they wrote more about prices than fits here
 _PRICE_END = "and only the answer itself."
 
 
 def with_price_check(content: str, language: str = "", owner: str = "") -> str:
     """The rule about prices beside the caller's words (25 Dec 2026: a price was told at once to somebody who only named an item, although the call's instructions say to wait). It asks the model to judge, it does not claim that no price was asked:
     a word our lists never heard of is still a price question. `language`: its English pulled one reply out of the call's language, so it names it. `owner`: the owner's own sentences about prices (app/telephony/price_note.owner_words); far away in
-    the instructions they were passed over in 6 of 6 replies, and at the end of this note a "do not tell the price" in 2 of 2: so it stands first, as an order. For this request only: never in the history. When it is added: app/telephony/price_note.py."""
+    the instructions they were passed over in 6 of 6 replies, and at the end of this note a "do not tell the price" in 2 of 2: so it stands first, as an order. When something they wrote about prices did not fit (MORE), the note says that their other notes win. For this request only: never in the history. When it is added: app/telephony/price_note.py."""
     first = f' The owner\'s rule about prices, it decides: "{owner}" Follow it in this reply, even when the caller asks for the price. Only where it leaves it open:' if owner else ""
-    wins = "" if owner else " The owner's own notes about prices win."
+    wins = " The owner's own notes about prices win." if not owner else " The owner's other notes about prices win." if owner.endswith(MORE) else ""
     return (
         f"{content}\n\n{PRICE_MARK}{first} Are the caller's words, or your own last question to them, about cost in any way (price, fee, rent, package, offer, discount, budget, cheaper), or do they go on from a price to another item? "
         "Then give the listed amount for what they asked. If not: no price or amount; if they say what they want, say whether you have it and ask one helpful question."

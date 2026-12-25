@@ -243,10 +243,52 @@ def test_no_sentence_about_prices_no_line_and_the_note_as_it_is() -> None:
 
 
 def test_the_quote_keeps_a_heading_drops_amounts_and_stays_short() -> None:
-    assert price_note.owner_words(["## Never say\nExact price\n## About\nPrice is Rs 500 for all [new]"]) == "Never say: Exact price. About: Price is for all new."
+    assert price_note.owner_words(["## Never say\nExact price\n## About\nPrice is Rs 500 for all [new]"]) == "Never say: Exact price." + owner_note.MORE   # (the heading tells; the price of "About" is no rule)
     many = price_note.owner_words([f"Say the price of item {i} only when the customer comes to the shop" for i in range(9)])
-    assert len(many) <= 200 and many.endswith("shop.") and many.count("Say the price") == 3
-    assert len(price_note.owner_words(["price " + "word " * 90])) <= 200
+    assert len(many) <= 200 + len(owner_note.MORE) and many.endswith("shop." + owner_note.MORE) and many.count("Say the price") == 3
+    assert len(price_note.owner_words(["say the price " + "word " * 90])) <= 300 + len(owner_note.MORE)
+
+
+LONG = "We say the price with a smile to every customer who comes to our shop in the market near the old bus stand on every working day of the whole long year and also on the days before a festival"
+BANS = ["Never tell saree prices on the phone", "Don\u2019t give the rate on calls", "ఫోన్ లో ధర చెప్పకండి", "ఫోన్ లో ధర చెప్పొద్దు", "फोन पर दाम मत बताओ", "फ़ोन पर कीमत नहीं बताना", "ಫೋನ್ ನಲ್ಲಿ ಬೆಲೆ ಹೇಳಬೇಡಿ"]
+
+
+@pytest.mark.parametrize("ban", BANS)
+def test_what_the_owner_forbids_stands_first_and_no_long_sentence_pushes_it_out(ban: str) -> None:
+    assert price_note.owner_words([f"{LONG}. {ban}."]) == f"{ban}." + owner_note.MORE
+    assert price_note.owner_words([f"Tell the price with the colour. {ban}."]) == f"{ban}. Tell the price with the colour."
+    assert price_note.owner_words([f"{LONG}, never on Sunday. {ban}."]).endswith(f"{ban}."), "a long one that forbids too: both fit"
+    one = price_note.owner_words([f"{LONG}, {LONG}, {ban}."])
+    assert f"{ban}." in one and len(one) <= 300 + len(owner_note.MORE), "one very long sentence with the ban at its end"
+
+
+def test_the_other_notes_win_when_something_was_left_out() -> None:
+    wins = "The owner's other notes about prices win."
+    system = call("te", None, raw={**SHOP, "notes": f"{LONG}. {BANS[0]}."})[0]
+    assert wins in shown(system, NAMED["te"][0])[0] and f'it decides: "{BANS[0]}.' in shown(system, ASKED["te"][0])[0]
+    system = call("te", None, raw={**SHOP, "notes": f"{BANS[0]}."})[0]
+    assert "win." not in shown(system, NAMED["te"][0])[0].split(owner_note.PRICE_MARK)[1]
+
+
+PRICE_LISTS = ["Dharmavaram pattu saree price Rs. 9,000. Kanchi rate Rs 15,000/-.", "ధర్మవరం ధర ₹9,000లు. కంచి ధర పదిహేను వేలు.", "धर्मावरम का दाम 9,000 रुपये। कांची का रेट ₹15,000/-", "ಧರ್ಮಾವರಂ ಬೆಲೆ ರೂ. 9,000. ಕಂಚಿ ದರ ₹15,000", "## What to tell about prices\nKanchi rate Rs 15,000/-"]
+
+
+@pytest.mark.parametrize("notes", PRICE_LISTS)
+def test_a_price_list_in_the_notes_is_no_rule_of_the_owner(notes: str) -> None:
+    system = call("te", None, raw={**SHOP, "notes": notes})[0]
+    assert price_note.owner_words([notes]) == price_note.owner_quote(system) == ""
+    assert "The owner's own notes about prices win." in shown(system, NAMED["te"][0])[0] and price_note.wanted([{"role": "user", "content": ASKED["te"][0]}]) is False
+
+
+def test_a_rule_beside_a_price_list_is_quoted_alone_and_whole() -> None:
+    assert price_note.owner_words([f"{PRICE_LISTS[0]} {BANS[0]}."]) == f"{BANS[0]}." + owner_note.MORE
+    assert price_note.owner_words(["Tell the price Rs 9,000/- first."]) == "Tell the price first."
+    assert price_note.owner_words(["ధర ₹9,000లు అని చెప్పండి."]) == "ధర అని చెప్పండి."
+
+
+def test_a_short_form_ends_no_sentence() -> None:
+    for note in ("For silk, e.g. Kanchi, tell the price only in the shop.", "For big orders (approx. twenty pieces) say the rate after asking me."):
+        assert price_note.owner_words([note]) == note.replace("(", "").replace(")", "")
 
 
 def test_an_employees_and_a_corrections_words_count_and_our_own_lines_do_not() -> None:

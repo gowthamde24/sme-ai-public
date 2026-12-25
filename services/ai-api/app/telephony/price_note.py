@@ -67,36 +67,82 @@ def told(line: str) -> bool:
 
 # the owner writes about a price, fee, rate or cost
 _PRICE = _words(r"\b(?:prices?|fees?|rates?|costs?|charges?)\b|ధర(?!్)|రేట|ఫీజ|ఫీస|ఖరీద|ప్రైస్|कीमत|क़ीमत|दाम|रेट|फीस|फ़ीस|भाव|ಬೆಲೆ|ದರ(?!್)|ರೇಟ್|ಫೀಸ್|ಶುಲ್ಕ")
-_SENTENCES = re.compile(r"[.!?।;\n]+")
-
-
+# ... and says what to do with it. A price list typed into the notes ("Kanchi rate Rs 15,000/-") has a price word and none of these: it is no rule
+_TELL = _words(
+    r"\b(?:tell(?:s|ing)?|told|say(?:s|ing)?|said|quot(?:e|es|ed|ing)|shar(?:e|es|ed|ing)|giv(?:e|es|en|ing)|mention\w*|inform\w*|disclos\w*|reveal\w*|stat(?:e|ed|ing)|speak\w*|talk\w*|discuss\w*|answer\w*|repl(?:y|ies|ied)|explain\w*)\b"
+    r"|\bno (?:prices?|fees?|rates?|costs?|charges?)\b|\bchep\w+|\bbata\w*|\bbol(?:o|na|iye|do)\b|\bhel(?:i|\w*bed\w*)\b"
+    r"|చెప్ప|చెప్త|చెప్పు|చెబ|తెలియజే|తెలప|తెలుప|ఇవ్వ|ఇచ్చ|बता|बोल|कह|मत द|नहीं द|न द|ಹೇಳ|ತಿಳಿಸ|ಕೊಡಬೇ|ಕೊಡಿ")
+_BAN = _words(
+    r"\bnever\b|\b(?:do|does|should|must|can|could|may|will|would|shall)\s?n(?:o|['\u2019])?t\b|\bcannot\b|\bnot (?:to )?(?:be )?(?:tell|told|say|said|give|given|quote|quoted|share|shared|mention)|\bavoid\b|\bno (?:prices?|fees?|rates?|costs?|charges?)\b"
+    r"|\bchep\w*(?:oddu|vaddu|kandi|kudadu|koodadu|ku)\b|\bmat\b|\bnahi\w*|\bhel\w*bed\w*"
+    r"|వద్దు|ొద్దు|కూడదు|(?:ప్ప|వ్వ|ప|య|చ్చ)కండి|(?:ప్ప|వ్వ|ప)కు(?![\u0c00-\u0c7f])|ప్పరాదు"
+    r"|(?<!\S)(?:मत|नहीं|नही|ना|न)(?!\S)|ಬೇಡ|ಬಾರದು|ಕೂಡದು")
+_SENTENCES = re.compile(r"(?<!\d)\.+|\.+(?!\d)|[!?।;\n]+")
+_SHORT = _words(r"\b(?:e\.?\s?g|i\.?\s?e|rs|approx|incl|excl|min|max|dr|mr|mrs)\.|(?:రూ|रु|रू|ರೂ)\.")   # a dot that ends no sentence
+_DOT = "\u2024"
+# an amount that was cut out, with what clung to it: "Rs 15,000/-", "₹9,000లు"
+_CUT = re.compile(r"\s*" + re.escape(REMOVED) + r"(?:/-|/=)?[\u0900-\u0dff]*(?:\s*(?:రూపాయ|रुपय|रुपए|ರೂಪಾಯ)[\u0900-\u0dff]*|\s*rupees?\b)?", re.IGNORECASE)
 _BRACKETS = re.compile(r'[\[\](){}"\u201c\u201d]+')
 OWNER_ROOM = 200
+BAN_ROOM = 300   # ... when a "never tell" needs it
 
 
-def owner_words(texts: Iterable[str]) -> str:
-    """The owner's own sentences that speak of a price, fee, rate or cost at all ("Always say the price along with the item", "Exact price is told in the shop"), in their order, about 200 characters: the model reads them beside the caller's words
-    and judges what they ask for. A line under a heading of the notes ("## Never tell") keeps the heading: without it the line can say the opposite. Amounts the owner typed are out (a price comes from the price list only)."""
-    found: list[str] = []
+def _pieces(texts: Iterable[str]) -> list[tuple[str, bool, bool]]:
+    """The owner's sentences about prices, in their order: (the sentence, is it a rule about telling them, does it forbid)."""
+    found: list[tuple[str, bool, bool]] = []
     for text in texts:
         heading = ""
         for line in nfc(text).splitlines():
             if line.lstrip().startswith("#"):
                 heading = line.strip(" #:")
                 continue
-            for sentence in _SENTENCES.split(strip_amounts(line).replace(REMOVED, " ")):
-                sentence = " ".join(_BRACKETS.sub(" ", sentence).split()).strip(" -*,:")
+            for part in _SENTENCES.split(_SHORT.sub(lambda m: m[0].replace(".", _DOT), strip_amounts(line))):
+                listed = REMOVED in part
+                sentence = " ".join(_BRACKETS.sub(" ", _CUT.sub(" ", part)).split()).strip(" -*,:/").replace(_DOT, ".")
                 if len(sentence.split()) < 2 or not (_PRICE.search(sentence) or asks_price(_HOW_MANY.sub(" ", sentence))):
                     continue
-                said = f"{heading}: {sentence}." if heading else f"{sentence}."
-                if said not in found:
-                    found.append(said)
-    out = ""
-    for said in found:
-        if out and len(out) + 1 + len(said) > OWNER_ROOM:
-            break
-        out = f"{out} {said}".strip()
-    return out if len(out) <= OWNER_ROOM else out[: out.rfind(" ", 0, OWNER_ROOM)]   # (one sentence longer than the room: its beginning)
+                bans = _BAN.search(sentence) is not None or _BAN.search(heading) is not None
+                # the heading's telling word counts for its lines, but a line of a price list under "What to tell about prices" stays a price list
+                rule = _TELL.search(sentence) is not None or _TELL.search(heading) is not None and (bans or not listed)
+                if rule and not bans and (all_amounts_paise(sentence) or bare_paise(sentence, price_context=True)):   # "కంచి ధర పదిహేను వేలు అని చెప్పండి": an amount in words
+                    rule = False
+                piece = (f"{heading}: {sentence}." if heading else f"{sentence}.", rule, bans)
+                if piece[0] not in [said for said, _, _ in found]:
+                    found.append(piece)
+    return found
+
+
+def _clipped(said: str) -> str:
+    """The part of one very long sentence that holds the ban (in Telugu, Hindi and Kannada it stands at the end), else its beginning."""
+    ban = _BAN.search(said)
+    end = min(len(said), max(BAN_ROOM, ban.end() + 40 if ban else 0))
+    start = max(0, end - BAN_ROOM)
+    part = said[start:end]
+    if start:
+        part = part.partition(" ")[2]
+    return part if end == len(said) else part.rpartition(" ")[0]
+
+
+def owner_words(texts: Iterable[str]) -> str:
+    """The owner's own rules about telling a price, fee, rate or cost ("Always say the price along with the item", "Exact price is told in the shop"), about 200 characters: the model reads them beside the caller's words and judges what they ask for.
+    What forbids ("Never tell fees on the phone") is chosen first and stands first. A line under a heading of the notes ("## Never tell") keeps the heading: without it the line can say the opposite. Amounts the owner typed are out (a price comes from
+    the price list only). Ends with `owner_note.MORE` when another sentence about prices was left out: the note then does not claim that these words are all."""
+    found = _pieces(texts)
+    bans, others = [said for said, rule, ban in found if rule and ban], [said for said, rule, ban in found if rule and not ban]
+    taken: list[str] = []
+
+    def take(said: str, room: int) -> None:
+        if sum(len(t) + 1 for t in taken) + len(said) <= room:
+            taken.append(said)
+
+    for said in sorted(bans, key=len):   # the short ones first, so that a long one pushes none out
+        take(said, BAN_ROOM)
+    taken.sort(key=bans.index)
+    for said in others:
+        take(said, OWNER_ROOM)
+    if not taken and (long := bans or others):   # each is longer than the room
+        return _clipped(min(long, key=len)) + owner_note.MORE
+    return " ".join(taken) + (owner_note.MORE if taken and len(taken) < len(found) else "")
 
 
 _OWNER_LINE = re.compile("^" + re.escape(persona.OWNER_ON_PRICES) + '"([^"\\n]+)"$', re.MULTILINE)
