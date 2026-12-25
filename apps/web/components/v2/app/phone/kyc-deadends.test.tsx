@@ -41,7 +41,7 @@ describe("1. every refusal of Start or Stop is said", () => {
     for (const [error, reason, words] of [
       ["refused", "email_in_use", "That e-mail address is already used for another phone-service account."],
       ["step_up", undefined, "Sign in again with your second code"],
-      ["down", undefined, "Try again in a minute."],
+      ["down", undefined, "We could not reach the server just now."],
     ] as const) {
       const a = actionsFor({ start: vi.fn(async () => ({ ok: false as const, error, ...(reason ? { reason } : {}) })) });
       draw(STATUS({ state: "not_started", accountType: null }), a);
@@ -55,7 +55,7 @@ describe("1. every refusal of Start or Stop is said", () => {
     draw(STATUS({ state: "in_progress", step: "pan", reserve: HELD }), a);
     fireEvent.click(screen.getByRole("button", { name: "Stop and get my credits back" }));
     fireEvent.click(await screen.findByRole("button", { name: "Yes, stop and give it back" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Try again in a minute.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not reach the server just now.");
     expect(document.querySelector('[data-part="reserve"]')).toHaveTextContent("₹499 is held");
   });
 });
@@ -170,5 +170,22 @@ describe("review: the refund line above the steps follows the verification as it
     await waitFor(() => expect(actions.start).toHaveBeenCalled());
     fireEvent.click(await screen.findByRole("button", { name: "Back" }));
     expect(document.querySelector('[data-part="phone-buy"] > [data-part="reserve"]')).toBeNull();
+  });
+});
+
+describe("review of the batch: a lost connection never freezes the page", () => {
+  it("2. Start and Stop that cannot reach the server: busy clears, the sentence says try again, the buttons work again", async () => {
+    const a = actionsFor({ start: vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))) });
+    draw(STATUS({ state: "not_started", accountType: null }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not reach the server just now. Check your connection and try again; what you typed is kept.");
+    expect(screen.getByRole("button", { name: "Start verification" })).toBeEnabled();
+    cleanup();
+    const b = actionsFor({ cancel: vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))) });
+    draw(STATUS({ state: "in_progress", step: "pan", reserve: HELD }), b);
+    fireEvent.click(screen.getByRole("button", { name: "Stop and get my credits back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, stop and give it back" }));
+    expect(await screen.findByText(/We could not reach the server just now/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop and get my credits back" })).toBeEnabled();
   });
 });

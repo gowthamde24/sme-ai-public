@@ -85,7 +85,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
   const run = async (go: () => Promise<KycResult>) => {
     setBusy(true);
     setFail(null);
-    const r = await go();
+    const r = await go().catch((): KycResult => ({ ok: false, error: "down" })); // a lost connection: busy clears (Stop too), what was typed stays, the sentence says try again
     setBusy(false);
     if (!r.ok) {
       // the phone service asks for the live photo although the status names none (an API without live_photo): the photo step is offered from now on
@@ -112,7 +112,8 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
       if (busyRef.current) return;
       void actions.status().then((s) => {
         if (!live || !s || busyRef.current) return;
-        setStatus((was) => (was.state === s.state && was.step === s.step && JSON.stringify(was.steps) === JSON.stringify(s.steps) && was.accountType === s.accountType && was.canAfford === s.canAfford && was.holdPaise === s.holdPaise ? was : s));
+        // the whole answer is compared (a photo rejected, a PAN mismatch, a reason, the reserve or the missing papers is drawn at once, not after a reload; review, 25 Dec 2026)
+        setStatus((was) => (JSON.stringify(was) === JSON.stringify(s) ? was : s));
         if (s.state === "verified") router.refresh();
       });
     };

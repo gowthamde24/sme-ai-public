@@ -176162,10 +176162,10 @@
   }
  },
  "pick.kyc.selfie.file": {
-  "en": "Take or choose the photo (JPEG, PNG or WebP, up to 5 MB)",
-  "te": "ఫోటో తీయండి లేదా ఎంచుకోండి (JPEG, PNG లేదా WebP, 5 MB వరకు)",
-  "hi": "फ़ोटो लें या चुनें (JPEG, PNG या WebP, 5 MB तक)",
-  "kn": "ಫೋಟೋ ತೆಗೆಯಿರಿ ಅಥವಾ ಆರಿಸಿ (JPEG, PNG ಅಥವಾ WebP, 5 MB ವರೆಗೆ)",
+  "en": "Take the photo now (front camera)",
+  "te": "ఇప్పుడే ఫోటో తీయండి (ముందు కెమెరా)",
+  "hi": "अभी फ़ोटो लें (सामने वाला कैमरा)",
+  "kn": "ಈಗಲೇ ಫೋಟೋ ತೆಗೆಯಿರಿ (ಮುಂದಿನ ಕ್ಯಾಮೆರಾ)",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -176441,6 +176441,83 @@
   "te": "నా ఊరు ఇక్కడ లేదు",
   "hi": "मेरा शहर यहाँ नहीं है",
   "kn": "ನನ್ನ ಊರು ಇಲ್ಲಿ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.choose": {
+  "en": "Or choose a photo you already have (JPEG, PNG or WebP)",
+  "te": "లేదా మీ దగ్గర ఉన్న ఫోటో ఎంచుకోండి (JPEG, PNG లేదా WebP)",
+  "hi": "या पहले से ली गई फ़ोटो चुनें (JPEG, PNG या WebP)",
+  "kn": "ಅಥವಾ ನಿಮ್ಮ ಬಳಿ ಇರುವ ಫೋಟೋ ಆರಿಸಿ (JPEG, PNG ಅಥವಾ WebP)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.preparing": {
+  "en": "Preparing the photo…",
+  "te": "ఫోటో సిద్ధం చేస్తున్నాం…",
+  "hi": "फ़ोटो तैयार हो रही है…",
+  "kn": "ಫೋಟೋ ಸಿದ್ಧ ಮಾಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.down": {
+  "en": "We could not reach the server just now. Check your connection and try again; what you typed is kept.",
+  "te": "ఇప్పుడు సర్వర్‌ని చేరలేకపోయాం. మీ కనెక్షన్ చెక్ చేసి మళ్లీ ప్రయత్నించండి; మీరు టైప్ చేసింది అలాగే ఉంటుంది.",
+  "hi": "अभी सर्वर तक नहीं पहुँच पाए। अपना कनेक्शन जाँचकर फिर कोशिश करें; आपने जो लिखा है वह रहेगा।",
+  "kn": "ಈಗ ಸರ್ವರ್ ತಲುಪಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಕನೆಕ್ಷನ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ; ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದು ಹಾಗೆಯೇ ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.invalid": {
+  "en": "Some details were not accepted. Check them and try again.",
+  "te": "కొన్ని వివరాలు ఒప్పుకోలేదు. చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "कुछ जानकारी स्वीकार नहीं हुई। जाँचकर फिर कोशिश करें।",
+  "kn": "ಕೆಲವು ವಿವರ ಒಪ್ಪಿಗೆಯಾಗಲಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.e.server": {
+  "en": "The phone service did not accept this. Check it and try again.",
+  "te": "ఫోన్ సర్వీస్ దీన్ని ఒప్పుకోలేదు. చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "फ़ोन सर्विस ने इसे स्वीकार नहीं किया। जाँचकर फिर कोशिश करें।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಇದನ್ನು ಒಪ್ಪಲಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.e.chars": {
+  "en": "Remove these characters: | < > { } \\",
+  "te": "ఈ గుర్తులు తీసేయండి: | < > { } \\",
+  "hi": "ये चिह्न हटाएँ: | < > { } \\",
+  "kn": "ಈ ಚಿಹ್ನೆಗಳನ್ನು ತೆಗೆಯಿರಿ: | < > { } \\",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.pin.none": {
+  "en": "We could not find this PIN code. Choose the state and type the city yourself.",
+  "te": "ఈ PIN కోడ్ దొరకలేదు. రాష్ట్రం ఎంచుకుని, ఊరు మీరే టైప్ చేయండి.",
+  "hi": "यह PIN कोड नहीं मिला। राज्य चुनें और शहर खुद लिखें।",
+  "kn": "ಈ PIN ಕೋಡ್ ಸಿಗಲಿಲ್ಲ. ರಾಜ್ಯ ಆರಿಸಿ, ಊರು ನೀವೇ ಟೈಪ್ ಮಾಡಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

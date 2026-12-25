@@ -68,3 +68,23 @@ describe("the city is a pick list after the PIN (owner, 25 Dec 2026)", () => {
     expect(screen.getByLabelText("Billing address")).toHaveValue("12 Main Road, Dharmavaram");
   });
 });
+
+describe("review of the batch: after a refused city", () => {
+  it("3. 'My city is not here' opens the free field again", async () => {
+    const a = actionsFor({ details: vi.fn(async () => ({ ok: false as const, error: "invalid" as const, fieldReasons: { city: "city_not_found" } })) });
+    render(<VerifyBusiness words={WORDS} status={CREATED} own={OWN} canEdit actions={a} buyHref="/b" />);
+    fireEvent.change(screen.getByLabelText("PIN code"), { target: { value: "515671" } });
+    await waitFor(() => expect(screen.getByLabelText("City")).toHaveValue("Ananthapuramu"));
+    fillRest();
+    fireEvent.click(screen.getByText("Save and continue"));
+    await waitFor(() => expect(a.details).toHaveBeenCalled());
+    expect((screen.getByLabelText("City") as HTMLElement).tagName).toBe("SELECT");
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "__other" } });
+    expect((screen.getByLabelText("City") as HTMLElement).tagName).toBe("INPUT");
+  });
+  it("10. a PIN the directory does not know: one sentence", async () => {
+    render(<VerifyBusiness words={WORDS} status={CREATED} own={OWN} canEdit actions={actionsFor({ pin: vi.fn(async () => null) })} buyHref="/b" />);
+    fireEvent.change(screen.getByLabelText("PIN code"), { target: { value: "999999" } });
+    expect(await screen.findByText("We could not find this PIN code. Choose the state and type the city yourself.")).toBeInTheDocument();
+  });
+});

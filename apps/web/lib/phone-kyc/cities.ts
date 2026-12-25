@@ -107,7 +107,7 @@ export const DISTRICTS: Readonly<Record<string, readonly District[]>> = {
 };
 
 /** Spellings VoiceLink is known to want for what the PIN directory or a person writes (probe of 25 Nov 2026). */
-export const VOICELINK_SPELLING: Readonly<Record<string, string>> = { anantapur: "Ananthapuramu", ananthapur: "Ananthapuramu", anantapuramu: "Ananthapuramu", ananthapuram: "Ananthapuramu", anantapuram: "Ananthapuramu" };
+export const VOICELINK_SPELLING: Readonly<Record<string, string>> = { anantapur: "Ananthapuramu", ananthapur: "Ananthapuramu", anantapuramu: "Ananthapuramu", ananthapuram: "Ananthapuramu", anantapuram: "Ananthapuramu", cuddapah: "YSR Kadapa", kadapa: "YSR Kadapa", ysr: "YSR Kadapa", "y.s.r.": "YSR Kadapa", "y.s.r. kadapa": "YSR Kadapa" };
 export const voicelinkCity = (name: string): string => VOICELINK_SPELLING[name.trim().toLowerCase()] ?? name.trim();
 
 const key = (s: string): string => s.trim().toLowerCase();

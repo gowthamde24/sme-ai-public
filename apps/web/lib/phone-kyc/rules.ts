@@ -7,7 +7,7 @@ export const INDIAN_STATES = [
   "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
 ] as const;
 
-export type Problem = "city_lookup" | "gst_business" | "required" | "name" | "phone" | "address" | "city" | "state" | "pin" | "terms" | "pan" | "holder" | "gst" | "email" | "file_type" | "file_size" | "file_empty" | "dob" | "dob_today" | "latin";
+export type Problem = "city_lookup" | "gst_business" | "required" | "name" | "phone" | "address" | "city" | "state" | "pin" | "terms" | "pan" | "holder" | "gst" | "email" | "file_type" | "file_size" | "file_empty" | "dob" | "dob_today" | "latin" | "chars" | "server";
 
 const letters = (s: string): number => (s.match(/\p{L}/gu) ?? []).length;
 export const MIN_ADDRESS = 8;
@@ -19,8 +19,10 @@ export const FILE_TYPES = ["image/jpeg", "image/png", "application/pdf"] as cons
  * What people TYPE in the verification form is in English letters (owner, 25 Dec 2026): it is compared with the PAN card and the GST certificate. A letter or vowel sign of another script (Telugu, Hindi, Kannada, ...) is "latin"; digits,
  * spaces, . , - / & ( ) ' # : and accented Latin letters are fine. Nothing is converted.
  */
-const NOT_LATIN = /(?=[\p{L}\p{M}])[^\p{Script=Latin}\p{Script=Inherited}]/u;
-export const latinProblem = (v: string): Problem | null => (NOT_LATIN.test(v) ? "latin" : null);
+const NOT_LATIN = /(?=[\p{L}\p{M}])[^\p{Script=Latin}\p{Script=Inherited}\p{Script=Common}]/u;
+/** | < > { } \ are refused by the phone service (it answers address_required): said by name (review, 25 Dec 2026); the apostrophe ʼ (U+02BC) is fine */
+export const BANNED_CHARS = /[|<>{}\\]/;
+export const latinProblem = (v: string): Problem | null => (NOT_LATIN.test(v) ? "latin" : BANNED_CHARS.test(v) ? "chars" : null);
 export const businessNameProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : latinProblem(v) ?? (v.trim().length < 2 || v.trim().length > 120 ? "name" : null));
 export const nameProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : latinProblem(v) ?? (letters(v) < 2 || v.trim().length > 120 ? "name" : null));
 
@@ -98,7 +100,8 @@ export const REASON_PROBLEM: Readonly<Record<string, Problem>> = {
   account_type_required: "required", name_required: "name", business_name_required: "name", mobile_invalid: "phone", address_required: "address", city_required: "city", state_invalid: "state", pincode_invalid: "pin",
   terms_required: "terms", city_not_found: "city_lookup", pan_invalid: "pan", dob_required: "required", dob_invalid: "dob", gstin_invalid: "gst", gstin_business_only: "gst_business", document_type_invalid: "required", file_type_invalid: "file_type", photo_type_invalid: "file_type",
 };
-export const reasonProblem = (word: string): Problem => REASON_PROBLEM[word] ?? "required";
+/** a word this screen does not know: the phone service did not accept the field (never "required" on a filled field; review, 25 Dec 2026) */
+export const reasonProblem = (word: string): Problem => REASON_PROBLEM[word] ?? "server";
 /** The form field (of the details form) each API field name belongs to. */
 export const API_FIELD: Readonly<Record<string, keyof DetailsInput>> = { full_name: "fullName", business_name: "businessName", phone: "phone", billing_address: "billingAddress", city: "city", state: "state", pincode: "pincode", accept_terms: "terms" };
 

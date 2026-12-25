@@ -49,16 +49,17 @@ describe("the live photo step", () => {
     const up = vi.fn(async () => ({ json: async () => ({ ok: true, data: DONE({ state: "pending", reason: null }) }) }));
     vi.stubGlobal("fetch", up);
     draw(DONE({ state: "none", reason: null }));
-    const input = screen.getByLabelText("Take or choose the photo (JPEG, PNG or WebP, up to 5 MB)");
+    const input = screen.getByLabelText("Take the photo now (front camera)");
     expect(input).toHaveAttribute("capture", "user");
-    expect(input).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
+    expect(screen.getByLabelText("Or choose a photo you already have (JPEG, PNG or WebP)")).not.toHaveAttribute("capture");
     fireEvent.change(input, { target: { files: [new File([new Uint8Array(1)], "a.pdf", { type: "application/pdf" })] } });
-    expect(screen.getByText("Choose a photo: JPEG, PNG or WebP (not a PDF).")).toBeInTheDocument();
+    expect(await screen.findByText("Choose a photo: JPEG, PNG or WebP (not a PDF).")).toBeInTheDocument();
     const big = new File([new Uint8Array(1)], "big.jpg", { type: "image/jpeg" });
     Object.defineProperty(big, "size", { value: 6 * 1024 * 1024 });
-    fireEvent.change(input, { target: { files: [big] } });
-    expect(screen.getByText("That photo is bigger than 5 MB.")).toBeInTheDocument();
+    fireEvent.change(input, { target: { files: [big] } }); // this test browser cannot draw a picture: the file stays as it is and the size check speaks
+    expect(await screen.findByText("That photo is bigger than 5 MB.")).toBeInTheDocument();
     fireEvent.change(input, { target: { files: [new File([new Uint8Array([1, 2])], "me.webp", { type: "image/webp" })] } });
+    await waitFor(() => expect(document.querySelector('[data-part="send-selfie"]')).toBeEnabled());
     fireEvent.click(document.querySelector('[data-part="send-selfie"]') as HTMLElement);
     await waitFor(() => expect(up).toHaveBeenCalledWith("/up", expect.objectContaining({ method: "POST" })));
     const form = (up.mock.calls[0] as unknown as [string, { body: FormData }])[1].body;
@@ -100,5 +101,40 @@ describe("submit's new answers (C1, 25 Dec 2026)", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The phone service does not answer right now. Please try again in a few minutes. Nothing is lost.");
     expect(alert.textContent).not.toMatch(/VoiceLink/);
+  });
+});
+
+describe("review of the batch: no way to get stuck", () => {
+  it("1. after a photo went through, 'being checked' holds even if the answer still says none (no loop)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, data: DONE({ state: "none", reason: null }) }) })));
+    draw(DONE({ state: "none", reason: null }));
+    fireEvent.change(screen.getByLabelText("Take the photo now (front camera)"), { target: { files: [new File([new Uint8Array([1])], "me.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(document.querySelector('[data-part="send-selfie"]')).toBeEnabled());
+    fireEvent.click(document.querySelector('[data-part="send-selfie"]') as HTMLElement);
+    expect(await screen.findByText("Your live photo is being checked. You can go on meanwhile; nothing waits for it.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Take the photo now (front camera)")).toBeNull();
+  });
+  it("4. a later answer with only the photo changed (rejected) is drawn at once, without a reload", async () => {
+    const a = { ...actionsFor(), status: vi.fn(async () => DONE({ state: "rejected", reason: "too_dark" }, "submitted")) } as unknown as VerifyActions;
+    render(<VerifyBusiness words={WORDS} status={DONE({ state: "pending", reason: null }, "submitted")} own={OWN} canEdit actions={a} buyHref="/b" />);
+    window.dispatchEvent(new Event("focus"));
+    expect(await screen.findByText(/It was too dark/)).toBeInTheDocument();
+  });
+  it("5. the picture is made smaller in the browser before it is sent", async () => {
+    const { shrinkPhoto } = await import("./KycFlow");
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 4000, height: 3000 })));
+    const ctx = { drawImage: vi.fn() };
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback) {
+      cb(new Blob([new Uint8Array(10)], { type: "image/jpeg" }));
+    });
+    const big = new File([new Uint8Array(1)], "IMG_1.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 9 * 1024 * 1024 });
+    const out = await shrinkPhoto(big);
+    expect(out.type).toBe("image/jpeg");
+    expect(out.size).toBe(10);
+    expect(ctx.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1600, 1200);
+    getContext.mockRestore();
+    toBlob.mockRestore();
   });
 });

@@ -21,3 +21,11 @@ describe("English letters only in the typed fields", () => {
     expect(holderProblem("A. ASHA RAO")).toBeNull();
   });
 });
+
+describe("review of the batch", () => {
+  it("| < > { } \\ are named; the apostrophe ʼ (U+02BC) is fine", () => {
+    expect(addressProblem("12 Main Road | Anantapur")).toBe("chars");
+    expect(nameProblem("Asha <Rao>")).toBe("chars");
+    expect(nameProblem("Asha Raoʼs")).toBeNull();
+  });
+});

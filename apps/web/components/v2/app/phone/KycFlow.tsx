@@ -12,7 +12,7 @@ import type { Say } from "../words";
 import { formatRupeesShort } from "@/lib/money";
 import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 import { cityChoices } from "@/lib/phone-kyc/cities";
-import { refusalSentence } from "./kyc-shared";
+import { kycSentence, refusalSentence } from "./kyc-shared";
 import { FieldError, RequiredField, describedBy } from "./kyc-field";
 import { Seg } from "./steps";
 import { API_FIELD, INDIAN_STATES, detailsProblems, fileProblem, gstProblem, holderProblem, panDobIso, panDobProblem, panProblem, reasonProblem, type DetailsInput, type Problem } from "@/lib/phone-kyc/rules";
@@ -68,13 +68,14 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
   const editing = details || changing;
   const problem = fail ? (
     <div role={fail.reason === "photo_already_sent" ? "status" : "alert"} data-part="verify-error" data-error={fail.error}>
-      {fail.fieldReasons && !editing ? (
-        [...new Set(Object.values(fail.fieldReasons).map((w) => problemText(t, reasonProblem(w))))].map((x) => <p key={x} className="m-0 text-[15px] text-ink">{x}</p>)
+      {fail.fieldReasons && (!editing || Object.keys(fail.fieldReasons).some((f) => !API_FIELD[f])) ? (
+        // while the details form is open its own fields say their words; a word for a field the form does not have is said here (never nothing)
+        [...new Set(Object.entries(fail.fieldReasons).filter(([f]) => !editing || !API_FIELD[f]).map(([, w]) => problemText(t, reasonProblem(w))))].map((x) => <p key={x} className="m-0 text-[15px] text-ink">{x}</p>)
       ) : fail.fieldReasons ? null : changing && fail.error === "refused" && (fail.reason === "step_order" || fail.reason === "refused") ? (
         // the phone service refused the details sent again (a 422 reads as "finish the earlier step first", which is not what happened): the details were not accepted, the account stays as it was (review of #1778)
         <p className="m-0 text-[15px] text-ink">{t("pick.kyc.type.change.refused")}</p>
       ) : (
-        <p className="m-0 text-[15px] text-ink">{refusalSentence(t, fail.error, fail.reason)}</p>
+        <p className="m-0 text-[15px] text-ink">{kycSentence(t, fail.error, fail.reason)}</p>
       )}
       {fail.missing && fail.missing.length > 0 ? <p className="m-0 mt-1 text-[15px] text-ink">{t("pick.kyc.missing", { list: fail.missing.join(", ") })}</p> : null}
     </div>
@@ -87,7 +88,7 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
           <Seg label={t("pick.buy.type")} value={asked} options={[{ value: "individual", label: t("pick.buy.type.individual") }, { value: "business", label: t("pick.buy.type.business") }]} onChange={setAsked} disabled={busy} />
         </div>
       ) : null}
-      {details && account !== null ? <Details key={account} t={t} account={account} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input))} /> : null}
+      {details && account !== null ? <Details t={t} account={account} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input))} /> : null}
       {canChange && !changing && status.accountType ? (
         <p data-part="type-saved" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink">
           <span>
@@ -159,7 +160,7 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
   const [sent, setSent] = React.useState(false);
   // a complete PIN fills the state and the city (the person can correct them; a field the person typed in is never overwritten)
   const typed = React.useRef<{ state?: boolean; city?: boolean }>({});
-  const [pinNote, setPinNote] = React.useState<"looking" | "filled" | null>(null);
+  const [pinNote, setPinNote] = React.useState<"looking" | "filled" | "none" | null>(null);
   const pinAsked = React.useRef(0);
   // asked when the 6th digit is typed (not in an effect); an older answer that arrives late is dropped
   const onPin = (value: string) => {
@@ -168,15 +169,18 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
     setPinNote("looking");
     void lookup(value).then((found) => {
       if (mine !== pinAsked.current) return;
-      if (!found) return setPinNote(null);
+      if (!found) return setPinNote("none");
       setV((x) => ({ ...x, state: typed.current.state || !found.state ? x.state : found.state, city: typed.current.city || !found.city ? x.city : found.city }));
       setPinNames({ district: found.city, names: found.names ?? [] });
       setPinNote(found.state || found.city ? "filled" : null);
-    });
+    }, () => (mine === pinAsked.current ? setPinNote("none") : undefined));
   };
   // the city as a pick list (owner, 25 Dec 2026): the PIN's own names, then the state's districts; "My city is not here" opens the free field; a city the phone service refused opens the list again, with what was typed kept
   const [pinNames, setPinNames] = React.useState<{ district: string | null; names: readonly string[] } | null>(null);
-  const [freeCity, setFreeCity] = React.useState(false);
+  // "My city is not here" holds for the answer of the server at that moment: a NEW refusal of the city opens the list again; after it the button opens the free field again (review, 25 Dec 2026)
+  const [freeFor, setFreeFor] = React.useState<Record<string, string> | null | undefined>(undefined);
+  const freeCity = freeFor !== undefined && freeFor === server;
+  const setFreeCity = (on: boolean) => setFreeFor(on ? server : undefined);
   const cities = cityChoices(v.state, pinNames);
   const problems = detailsProblems(v, account === "business");
   const valid = Object.keys(problems).length === 0;
@@ -191,7 +195,7 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
   const cityRefused = !edited.city && !!server && Object.entries(server).some(([field, word]) => API_FIELD[field] === "city" && word === "city_not_found");
   // a city the person typed that is not on the list keeps the free field (it is never hidden behind a list); after a refusal the typed name stays visible at the top of the list
   const onList = v.city === "" || cities.options.includes(v.city);
-  const cityList = cities.options.length > 0 && ((!freeCity && onList) || cityRefused);
+  const cityList = cities.options.length > 0 && !freeCity && (onList || cityRefused);
   const cityOptions = cityRefused && !onList ? [v.city, ...cities.options] : cities.options;
   const set = (k: keyof DetailsInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => (setEdited((x) => ({ ...x, [k]: true })), setV((x) => ({ ...x, [k]: e.target.value })));
   const touch = (k: keyof DetailsInput) => () => setTouched((x) => ({ ...x, [k]: true }));
@@ -261,7 +265,7 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
             ))}
           </select>
         </RequiredField>
-        <RequiredField t={t} id="kyc-pin" label={t("pick.kyc.f.pin")} hint={pinNote === "looking" ? t("pick.kyc.pin.looking") : pinNote === "filled" ? t("pick.kyc.pin.filled") : undefined} error={shown("pincode")}>
+        <RequiredField t={t} id="kyc-pin" label={t("pick.kyc.f.pin")} hint={pinNote === "looking" ? t("pick.kyc.pin.looking") : pinNote === "filled" ? t("pick.kyc.pin.filled") : pinNote === "none" ? t("pick.kyc.pin.none") : undefined} error={shown("pincode")}>
           <input {...ctl("pincode", "kyc-pin")} type="text" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={v.pincode} onChange={(e) => { const digits = e.target.value.replace(/\D/g, ""); setEdited((x) => ({ ...x, pincode: true })); setV((x) => ({ ...x, pincode: digits })); onPin(digits); }} />
         </RequiredField>
       </div>
@@ -359,7 +363,8 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
   const disabled = busy || sending;
   async function getLink() {
     setFail(null);
-    const r = await actions.aadhaar();
+    // a lost connection is a refusal like any other (it never leaves the page stuck; review, 25 Dec 2026)
+    const r = await actions.aadhaar().catch((): KycResult<{ url: string }> => ({ ok: false, error: "down" }));
     if (!r.ok) return setFail({ error: r.error, reason: r.reason });
     setLink(r.data.url);
     setOpenedAt(Date.now());
@@ -501,7 +506,7 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
   const run = async (go: () => Promise<KycResult>) => {
     setBusy(true);
     setFail(null);
-    const r = await go();
+    const r = await go().catch((): KycResult => ({ ok: false, error: "down" })); // a lost connection: busy clears, what was typed stays, the sentence says try again
     setBusy(false);
     if (!r.ok) {
       if (r.reason === "live_photo_needed") setPhotoAsked(true);
@@ -612,7 +617,7 @@ export const withPhoto = (s: KycStatus, asked: boolean): KycStatus => (asked && 
 export function Refusal({ t, fail }: { t: Say; fail: Fail }) {
   return (
     <p role={fail.reason === "photo_already_sent" ? "status" : "alert"} data-part="verify-error" data-error={fail.error} className="m-0 text-[15px] text-ink">
-      {refusalSentence(t, fail.error, fail.reason)}
+      {kycSentence(t, fail.error, fail.reason)}
     </p>
   );
 }
@@ -661,16 +666,48 @@ export function ReserveNote({ t, status, canEdit, busy, onCancel }: { t: Say; st
  * The live photo (selfie), VoiceLink's last step (25 Dec 2026): on a phone the front camera opens (`capture="user"`), on a computer a file is chosen; JPEG, PNG or WebP, at most 5 MB (no PDF). The shop is not held up while it is checked.
  * none / rejected: take one (rejected says why in plain words); pending: being checked; approved: done. Goes through the same upload address as the documents (`type=live_photo`), held in memory there and dropped.
  */
+/**
+ * A photo from a phone camera is often bigger than 5 MB: it is made smaller here before it is sent (at most 1600 pixels on the long side, JPEG), when the browser can draw it; otherwise the file goes as it is and the size
+ * check below speaks. A small JPEG, PNG or WebP is sent unchanged.
+ */
+export async function shrinkPhoto(file: File): Promise<File> {
+  if (file.size <= 2_500_000 && (LIVE_PHOTO_TYPES as readonly string[]).includes(file.type)) return file;
+  if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
+  try {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const g = canvas.getContext("2d");
+    if (!g) return file;
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+    return blob ? new File([blob], "selfie.jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
 export function LivePhotoStep({ t, photo, uploadUrl, busy, run }: { t: Say; photo: LivePhoto; uploadUrl: string; busy: boolean; run: FlowProps["run"] }) {
   const [file, setFile] = React.useState<File | null>(null);
+  const [preparing, setPreparing] = React.useState(false);
   const [sending, setSending] = React.useState(false);
+  // after a photo went through, "being checked" holds until the server says something else (it is never offered again in a loop; review, 25 Dec 2026)
+  const [sentFrom, setSentFrom] = React.useState<LivePhoto["state"] | null>(null);
   const bad = file === null ? null : file.size > LIVE_PHOTO_MAX_BYTES ? "pick.kyc.selfie.too_big" : !(LIVE_PHOTO_TYPES as readonly string[]).includes(file.type) ? "pick.kyc.selfie.type" : null;
   if (photo.state === "approved") return <p data-part="live-photo" data-state="approved" className="m-0 text-[15px] font-semibold text-ink">{t("pick.kyc.selfie.approved")}</p>;
-  if (photo.state === "pending") return <p role="status" data-part="live-photo" data-state="pending" className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.pending")}</p>;
+  if (photo.state === "pending" || (sentFrom !== null && sentFrom === photo.state)) return <p role="status" data-part="live-photo" data-state="pending" className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.pending")}</p>;
+  const pick = (chosen: File | null | undefined) => {
+    if (!chosen) return setFile(null);
+    setPreparing(true);
+    void shrinkPhoto(chosen).then((f) => (setFile(f), setPreparing(false)));
+  };
   async function send() {
     if (!file || bad) return;
     setSending(true);
-    await run(async () => {
+    const from = photo.state;
+    const done = await run(async () => {
       const form = new FormData();
       form.set("type", "live_photo");
       form.set("file", file);
@@ -683,7 +720,9 @@ export function LivePhotoStep({ t, photo, uploadUrl, busy, run }: { t: Say; phot
       }
     });
     setSending(false);
+    if (done) setSentFrom(done.livePhoto?.state ?? from);
   }
+  const fileClass = "min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-ink";
   return (
     <div data-part="live-photo" data-state={photo.state} className="flex flex-col gap-3 border-t border-line pt-4">
       <b className="text-base text-ink">{t("pick.kyc.selfie.t")}</b>
@@ -696,10 +735,16 @@ export function LivePhotoStep({ t, photo, uploadUrl, busy, run }: { t: Say; phot
       <label htmlFor="kyc-selfie" className="text-[15px] font-semibold text-ink">
         {t("pick.kyc.selfie.file")}
       </label>
-      <input id="kyc-selfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" aria-invalid={bad ? true : undefined} aria-describedby={bad ? "kyc-selfie-err" : undefined} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-ink" />
+      <input id="kyc-selfie" type="file" accept="image/*" capture="user" aria-invalid={bad ? true : undefined} aria-describedby={bad ? "kyc-selfie-err" : undefined} onChange={(e) => pick(e.target.files?.[0])} className={fileClass} />
+      {/* a phone that opens no camera, or a photo taken before: chosen from the gallery or the computer (no capture) */}
+      <label htmlFor="kyc-selfie-file" className="text-[15px] font-semibold text-ink">
+        {t("pick.kyc.selfie.choose")}
+      </label>
+      <input id="kyc-selfie-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={(e) => pick(e.target.files?.[0])} className={fileClass} />
+      {preparing ? <p role="status" className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.preparing")}</p> : null}
       {bad ? <FieldError id="kyc-selfie-err" text={t(bad)} /> : null}
       <div>
-        <button type="button" data-part="send-selfie" disabled={busy || sending || file === null || bad !== null} onClick={() => void send()} className={btnMain}>
+        <button type="button" data-part="send-selfie" disabled={busy || sending || preparing || file === null || bad !== null} onClick={() => void send()} className={btnMain}>
           {t("pick.kyc.send")}
         </button>
       </div>

@@ -27,3 +27,9 @@ describe("the city list of the verification form (owner, 25 Dec 2026)", () => {
     expect(cityChoices("Tamil Nadu", null).options).toEqual([]);
   });
 });
+
+describe("review of the batch", () => {
+  it("Cuddapah and Kadapa are YSR Kadapa", () => {
+    for (const s of ["Cuddapah", "kadapa", "YSR"]) expect(voicelinkCity(s)).toBe("YSR Kadapa");
+  });
+});

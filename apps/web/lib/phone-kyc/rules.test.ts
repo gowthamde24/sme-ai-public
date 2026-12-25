@@ -42,10 +42,10 @@ describe("the rules of the verification forms (owner, 26 Nov 2026)", () => {
     expect(fileProblem({ type: "application/pdf", size: 0 })).toBe("file_empty");
     expect(fileProblem({ type: "application/pdf", size: 11 * 1024 * 1024 })).toBe("file_size");
   });
-  it("the API's closed words have the sentence of the same field here; an unknown word is 'required'", () => {
+  it("the API's closed words have the sentence of the same field here; an unknown word is 'server' (not accepted; never 'required' on a filled field)", () => {
     expect(reasonProblem("mobile_invalid")).toBe("phone");
     expect(reasonProblem("pincode_invalid")).toBe("pin");
     expect(reasonProblem("gstin_business_only")).toBe("gst_business");
-    expect(reasonProblem("something_new")).toBe("required");
+    expect(reasonProblem("something_new")).toBe("server");
   });
 });
