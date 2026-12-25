@@ -28,6 +28,12 @@ class StatusOut(_Strict):
     reserve: dict[str, object] | None = None   # the first month of the number held on the wallet: {state: none|held|refunded|applied, amount_paise, amount_text, price_paise, price_text, due_at}
 
 
+class StartIn(_Strict):
+    """Optional: a caller that sends no body or `{}` starts as before."""
+
+    account_type: str | None = None   # individual | business: kept with the verification, so a reload shows the choice (checked by rules.check_account_type)
+
+
 class DetailsIn(_Strict):
     """Lenient on purpose: every rule is checked by app/business_kyc/rules.py, which answers 422 `kyc_fields_invalid` with a closed word per field (`reasons`), never the value."""
 

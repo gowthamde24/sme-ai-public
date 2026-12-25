@@ -202,6 +202,11 @@ async def create_client(request: Request) -> JSONResponse:
     return ok({"client_id": cid})
 
 
+@app.get("/reseller/clients")
+async def clients() -> JSONResponse:
+    return ok([{"id": k, "username": c.get("username"), "email": c.get("email"), "is_active": 1, "channels": {"allocated": c.get("channels", 0)}} for k, c in CLIENTS.items()])
+
+
 def _client(body_or_params: Any) -> dict[str, Any] | None:
     try:
         return CLIENTS.get(int(body_or_params.get("client_id")))

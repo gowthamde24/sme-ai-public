@@ -1,0 +1,48 @@
+-- A verification that needs a person is kept until a person has looked (migration 20261231998817): the first month goes back after 14 days whatever the state and once, a stuck or submitted verification stays, the staff are told.
+begin;
+select no_plan();
+select tests.seed_two_tenants();
+select app.operator_register_scheduler('outsider@test.local');
+create function pg_temp.sch(p_sql text) returns text language plpgsql as $$
+begin perform tests.as_aal('aal2'); return tests.scalar_as(tests.uid('outsider'), p_sql);
+exception when others then return 'ERR:' || sqlstate;
+end $$;
+create function pg_temp.due() returns text language sql as $$ select coalesce((select string_agg(e ->> 'tenant_id' || ':' || coalesce(e ->> 'client_id', 'none'), ',') from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text')::jsonb) e where e ->> 'tenant_id' = tests.tid('a')::text), '') $$;
+create function pg_temp.told() returns bigint language sql as $$ select count(*) from jsonb_array_elements(admin.computed_alerts('support')) x where x ->> 'id' = md5('kyc_stuck')::uuid::text $$;
+
+-- A. stuck: not before the 14 days, then the money only
+insert into telephony.business_clients (tenant_id, client_id, account_type, state, created_by) values (tests.tid('a'), 7401, 'individual', 'in_progress', tests.uid('a_owner'));
+insert into telephony.line_reserves (tenant_id, amount_paise, state, ref, due_at) values (tests.tid('a'), 49900, 'held', gen_random_uuid(), app.outbox_now() + interval '13 days');
+select is(pg_temp.told(), 0::bigint, 'A1: nobody is stuck: no alert');
+update telephony.business_clients set state = 'stuck', reason = 'pan_already_used', updated_at = now() where tenant_id = tests.tid('a');
+select is(pg_temp.due(), '', 'A2: a stuck verification is not taken away by the next pass');
+update telephony.line_reserves set due_at = app.outbox_now() - interval '1 minute' where tenant_id = tests.tid('a');
+select is(pg_temp.due(), tests.tid('a')::text || ':none', 'A3: after the 14 days its money is due, and no client is named to be deleted');
+select is(pg_temp.sch(format($q$select (public.scheduler_line_reserve_refund(%L, 'expired') ->> 'refunded')$q$, tests.tid('a'))), 'true', 'A4: the money goes back');
+select is(pg_temp.sch(format($q$select (public.scheduler_line_reserve_refund(%L, 'expired') ->> 'refunded')$q$, tests.tid('a'))), 'false', 'A5: once');
+select is(pricing.balance_of(tests.tid('a')), 49900::bigint, 'A6: the whole first month');
+select is((select state from telephony.business_clients where tenant_id = tests.tid('a')), 'stuck', 'A7: and the verification is kept');
+select is(pg_temp.due(), '', 'A8: nothing is due any more');
+
+-- B. the other states after the 14 days
+update telephony.business_clients set state = 'submitted' where tenant_id = tests.tid('a');
+select is(pg_temp.sch(format($q$select public.scheduler_line_reserve_refund(%L, 'expired')::text$q$, tests.tid('a'))) like 'ERR%', false, 'B1: a submitted one');
+select is((select count(*) from telephony.business_clients where tenant_id = tests.tid('a')), 1::bigint, 'B2: is kept');
+update telephony.business_clients set state = 'in_progress' where tenant_id = tests.tid('a');
+select is(pg_temp.sch(format($q$select public.scheduler_line_reserve_refund(%L, 'expired')::text$q$, tests.tid('a'))) like 'ERR%', false, 'B3: one that was begun and left');
+select is((select count(*) from telephony.business_clients where tenant_id = tests.tid('a')), 0::bigint, 'B4: is forgotten, as before');
+
+-- C. the staff are told, without a name
+insert into telephony.business_clients (tenant_id, client_id, account_type, state, reason, created_by) values (tests.tid('a'), 7401, 'individual', 'stuck', 'submit_refused', tests.uid('a_owner'));
+select is(pg_temp.told(), 1::bigint, 'C1: an alert for support');
+select is((select count(*) from jsonb_array_elements(admin.computed_alerts('finance')) x where x ->> 'id' = md5('kyc_stuck')::uuid::text), 0::bigint, 'C2: not for finance');
+select is((select x ->> 'kind' from jsonb_array_elements(admin.computed_alerts('owner')) x where x ->> 'id' = md5('kyc_stuck')::uuid::text), 'kyc_pending', 'C3: a kind that every API version knows');
+select is((select (x ->> 'detail') like '1 business(es)%client 7401)%' and position((select t.name from public.tenants t where t.id = tests.tid('a')) in x ->> 'detail') = 0 from jsonb_array_elements(admin.computed_alerts('owner')) x where x ->> 'id' = md5('kyc_stuck')::uuid::text), true, 'C4: a count and the client id, no name');
+select is(pg_temp.sch($q$select (public.scheduler_staff_notice_due() -> 'kyc_stuck_ids')::text$q$), jsonb_build_array(tests.tid('a'))::text, 'C5: and for the e-mail');
+update telephony.business_clients set updated_at = now() - interval '4 days' where tenant_id = tests.tid('a');
+select is(pg_temp.sch($q$select (public.scheduler_staff_notice_due() ->> 'kyc_stuck_ids')$q$), '[]', 'C6: for three days');
+select is(pg_temp.told(), 1::bigint, 'C7: the console keeps saying it');
+select is(tests.scalar_as(tests.uid('a_owner'), $q$select has_function_privilege('anon', 'public.scheduler_line_reserves_due(integer)', 'execute')::text$q$), 'false', 'C8: the grants are as they were');
+
+select * from finish();
+rollback;

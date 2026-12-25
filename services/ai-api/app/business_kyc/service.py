@@ -14,7 +14,6 @@ import re
 import secrets
 import uuid
 from collections.abc import Callable
-from contextlib import suppress
 from typing import Any, Protocol
 
 from app.business_kyc import rules
@@ -45,12 +44,19 @@ WORDS = {
     "file_too_big": "That file is bigger than 10 MB.",
     "missing_documents": "Some documents are still missing.",
     "live_photo_needed": "One more step is needed: a live photo. Please contact us and we will help you finish.",
+    "pan_is_business": "This is the PAN of a business. Choose Business as the account type, or enter the owner's own PAN.",
+    "account_type_fixed": "The PAN is already verified for the account type you chose first. To change the type, stop the verification and start again.",
     "refused": "That could not be saved. Please check the details and try again.",
     "not_started": "Start the verification first.",
     "no_line_yet": "We are setting up your line. This takes a short while.",
     "credits_needed": "Add credits to set up your phone number: the first month is taken from your credits now and given back if you do not finish.",
     "stuck": "We could not finish. Our team has been told; your details are kept as they were.",
 }
+
+
+DOCUMENTS = {"pan": "PAN Card", "aadhaar": "Aadhaar", "gst": "GST Certificate"}   # in the words of VoiceLink's own list of missing documents
+NEEDED = {"individual": ("pan", "aadhaar"), "business": ("pan", "aadhaar", "gst")}   # what its final submit wants of each account type
+DETAIL_FIELDS = ("account_type", "business_name", "full_name", "phone", "billing_address", "state", "city", "pincode", "term_and_condition", "email", "client_id")
 
 
 class Repo(Protocol):
@@ -171,6 +177,18 @@ def document_kind(label: str) -> str:
     return "photo" if kind == "selfie" else kind
 
 
+def refused_fields(exc: VoicelinkError) -> str:
+    """The names of OUR fields that VoiceLink's refusal speaks of, for the log: words of a closed list, so no value can be among them."""
+    text = exc.message.lower().replace("_", " ")
+    named = (f for f in DETAIL_FIELDS if f in exc.fields or f in exc.data or re.search(rf"\b{f.replace('_', ' ')}\b", text))
+    return ",".join(named) or "unknown"
+
+
+def username_for(tenant_id: uuid.UUID) -> str:
+    """The login name of a workspace's VoiceLink client: always the same, so the client is found again."""
+    return "s19-" + tenant_id.hex[:12]
+
+
 def is_verified(live: dict[str, Any]) -> bool:
     """VoiceLink's own word that the business is verified: `kyc_status == 1` AND `is_complete`. NEVER `is_complete` alone: on the real account it became true right after the Aadhaar check while `kyc_status` stayed 0 (Pending) until the Aadhaar document upload and the final submit (26 Nov 2026)."""
     return live.get("kyc_status") == 1 and live.get("is_complete") is True
@@ -181,8 +199,8 @@ def _unavailable(exc: VoicelinkError) -> bool:
 
 
 class BusinessKycService:
-    def __init__(self, repo: Repo, api: VoicelinkApi, *, return_url: str, alert: Callable[[str], None] | None = None) -> None:
-        self._repo, self._api, self._return_url, self._alert = repo, api, return_url, alert
+    def __init__(self, repo: Repo, api: VoicelinkApi, *, return_url: str) -> None:
+        self._repo, self._api, self._return_url = repo, api, return_url
 
     # ------------------------------------------------------------------------------------------ reads
     def _row(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
@@ -201,6 +219,8 @@ class BusinessKycService:
                 return {"state": "waiting_for_line", "account_type": None, "step": None, "steps": {}, "missing": [], "reason": "no_line_yet", "words": WORDS["no_line_yet"]}
             return {"state": "not_started", "account_type": None, "step": None, "steps": {}, "missing": [], "reason": None, "words": None}
         out: dict[str, Any] = {"state": row["state"], "account_type": row.get("account_type"), "step": None, "steps": {}, "missing": [], "reason": row.get("reason"), "words": WORDS.get(str(row.get("reason") or ""))}
+        if row["state"] == "stuck" and out["words"] is None:
+            out["words"] = WORDS["stuck"]
         if row["state"] == "verified":
             return out
         try:
@@ -212,6 +232,7 @@ class BusinessKycService:
         raw_docs = live.get("documents")
         docs: dict[str, Any] = raw_docs if isinstance(raw_docs, dict) else {}
         out["steps"] = {k: bool(isinstance(v, dict) and v.get("uploaded")) for k, v in docs.items() if k in ("pan", "aadhaar", "gst")}
+        out["missing"] = [DOCUMENTS[d] for d in NEEDED.get(str(row.get("account_type")), ()) if not out["steps"].get(d)]
         verified_flag = live.get("aadhaar_verified")
         out["aadhaar_verified"] = verified_flag if isinstance(verified_flag, bool) else None
         out["pan_check"] = pan_check(live)
@@ -223,7 +244,7 @@ class BusinessKycService:
         step = live.get("current_step")
         out["step"] = step if isinstance(step, str) and step.isalpha() and len(step) < 20 else None
         if is_verified(live):
-            out["state"] = "verified"
+            out.update(state="verified", missing=[])
             self._repo.put(token, tenant_id, int(row["client_id"]), None, "verified", None)
         return out
 
@@ -320,20 +341,25 @@ class BusinessKycService:
         price, amount = int(got.get("price_paise") or 0), int(got.get("amount_paise") or 0)
         return {"state": got.get("state") or "none", "amount_paise": amount, "amount_text": _inr(amount), "price_paise": price, "price_text": _inr(price), "due_at": got.get("due_at")}
 
+    def hold_again(self, token: str, tenant_id: uuid.UUID) -> bool:
+        """Before the FIRST number is bought: a first month that went back meanwhile (14 days, or a number that failed) is held again, else that number would cost nothing. True when THIS call debited it. 402 `credits_needed`."""
+        get = getattr(self._repo, "reserve_get", None)
+        return get is not None and get(token, tenant_id).get("state") == "refunded" and self._reserve(token, tenant_id)
+
+    def give_back(self, token: str, tenant_id: uuid.UUID) -> None:
+        self._repo_close(token, tenant_id, "refunded")
+
     def reserve_applied(self, token: str, tenant_id: uuid.UUID) -> None:
         """The number was bought: the held first month is now the number fee (no money moves)."""
         self._repo_close(token, tenant_id, "applied")
 
     def cancel(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
-        """The Owner stops before the number is bought: the first month is refunded, the unverified client is deleted at VoiceLink (its channel returns) and the business can start again."""
+        """The Owner stops before the number is bought: the first month is refunded (once: only a held one goes back) and the business can start again.
+        The VoiceLink client is NOT deleted: their delete is a soft one, and the login name and e-mail of a client are unique, so a deleted client could block every later Start. The next Start finds it by its login name.
+        (It keeps its one channel meanwhile, about Rs 99 a month of ours. It may also be the client that the Owner's other workspace uses.)"""
         row = self._row(token, tenant_id)
         if row is not None and row["state"] == "verified":
             raise refusal("refused")
-        if row is not None:
-            try:
-                self._api.delete_client(int(row["client_id"]))
-            except VoicelinkError:
-                log.warning("business_kyc client_delete_failed tenant_fp=%s", str(tenant_id)[:8])
         self._repo_close(token, tenant_id, "refunded")
         remove = getattr(self._repo, "client_remove", None)
         if remove is not None:
@@ -341,16 +367,12 @@ class BusinessKycService:
         return self.status(token, tenant_id)
 
     def release_due(self, system_token: str, rpc: Any) -> int:
-        """The worker's pass: a first month held for 14 days without a verified business, or for a KYC that is stuck, goes back, and the abandoned client is deleted so its channel returns. Idempotent: a refunded reserve is not listed again."""
+        """The worker's pass: a first month held for 14 days without a verified business goes back, whatever the state (the database then forgets an unfinished verification and keeps one that is stuck or submitted; migration 998817).
+        The VoiceLink client stays, as in `cancel`. Idempotent: a refunded reserve is not listed again."""
         released = 0
         due = rpc.call(system_token, "scheduler_line_reserves_due", {"p_limit": 50})
         for item in due if isinstance(due, list) else []:
             try:
-                if item.get("client_id"):
-                    try:
-                        self._api.delete_client(int(item["client_id"]))
-                    except VoicelinkError:
-                        log.warning("business_kyc client_delete_failed")
                 rpc.call(system_token, "scheduler_line_reserve_refund", {"p_tenant_id": str(item["tenant_id"]), "p_reason": "expired"})
                 released += 1
             except TokenRejected:
@@ -366,20 +388,27 @@ class BusinessKycService:
             rpc.call(system_token, "scheduler_channel_stock_put", {"p_free": max(int(free), 0)})
 
     # ------------------------------------------------------------------------------------------ steps
-    def start(self, token: str, tenant_id: uuid.UUID, email: str, name: str, phone: str | None) -> dict[str, Any]:
-        if self._row(token, tenant_id) is not None:
+    def start(self, token: str, tenant_id: uuid.UUID, email: str, name: str, phone: str | None, account_type: str | None = None) -> dict[str, Any]:
+        row = self._row(token, tenant_id)
+        if row is not None:
+            if account_type and row["state"] == "created" and row.get("account_type") != account_type:   # no details sent yet: the choice may still change
+                self._repo.put(token, tenant_id, int(row["client_id"]), account_type, "created", row.get("reason"))
             return self.status(token, tenant_id)
         reused = self._reuse(token, tenant_id)
         if reused is not None:
             return reused
-        free = self._api.free_channels()
+        kept = self._kept_client(tenant_id)
+        free = self._api.free_channels() if kept is None else None   # (a client that exists has its channel already)
         if free is not None and free < 1:   # known to be empty: do not even ask (VoiceLink would refuse)
             return self._set_waiting(token, tenant_id)
         placed = self._reserve(token, tenant_id)   # the first month of the number leaves the balance now (only when a channel is free); too little credit: nothing is created
+        if kept is not None:
+            log.info("business_kyc client_found_again")
+            return self._started(token, tenant_id, kept, account_type)
         first, _, last = (name.strip() or "Business owner").partition(" ")
         try:
             client_id = self._api.create_client(
-                username="s19-" + tenant_id.hex[:12], email=email, first_name=first[:40] or "Business", last_name=(last or "Owner")[:40], password=secrets.token_urlsafe(18), phone=phone, channel_count=1,
+                username=username_for(tenant_id), email=email, first_name=first[:40] or "Business", last_name=(last or "Owner")[:40], password=secrets.token_urlsafe(18), phone=phone, channel_count=1,
             )
         except VoicelinkError as exc:
             if placed:
@@ -389,7 +418,19 @@ class BusinessKycService:
             if _unavailable(exc):
                 raise refusal("unavailable", status=503) from None
             raise refusal("email_in_use") from None
-        self._repo.put(token, tenant_id, client_id, None, "created", None)
+        return self._started(token, tenant_id, client_id, account_type)
+
+    def _kept_client(self, tenant_id: uuid.UUID) -> int | None:
+        """The client this workspace already has at VoiceLink though we hold no row of it: after a Stop, after the 14 days, or when the answer to `create` was lost."""
+        try:
+            return self._api.client_by_username(username_for(tenant_id))
+        except VoicelinkError as exc:
+            if _unavailable(exc):
+                raise refusal("unavailable", status=503) from None
+            return None   # the list was refused: `create` decides
+
+    def _started(self, token: str, tenant_id: uuid.UUID, client_id: int, account_type: str | None) -> dict[str, Any]:
+        self._repo.put(token, tenant_id, client_id, account_type, "created", None)
         wait_clear = getattr(self._repo, "wait_clear", None)
         if wait_clear is not None:
             wait_clear(token, tenant_id)
@@ -432,10 +473,15 @@ class BusinessKycService:
                     self._repo.put(token, tenant_id, client_id, account_type, "in_progress", None)
                     return data
                 if kind == "duplicate":
-                    with suppress(Exception):   # the team sees the stuck verification; the worker gives the first month back and removes the empty client
+                    try:   # `stuck` is what tells the team: the staff alert and e-mail read it (migration 998817)
                         self._repo.put(token, tenant_id, client_id, account_type, "stuck", "pan_already_used")
+                    except Exception as err:  # noqa: BLE001 - the person still gets the answer; the ERROR line is for us
+                        log.error("business_kyc stuck_not_recorded %s", err.__class__.__name__)
                     raise refusal("pan_already_used") from None
                 raise refusal("pan_invalid" if kind == "invalid" else "pan_not_accepted") from None
+            if step == "register-details":   # the first step: no earlier one can be missing, so it is the details
+                log.warning("business_kyc details_refused status=%s fields=%s", exc.status, refused_fields(exc))
+                raise refusal("refused") from None
             raise refusal({"gst-verify": "gst_invalid"}.get(step, "step_order" if exc.status == 422 else "refused")) from None
         if step == "pan-verify" and data.get("pan_match_status") in PAN_MISMATCH:   # (3, their PAN source does not answer now, is no failure: the PAN is saved and the shop goes on)
             raise refusal(PAN_MISMATCH[data["pan_match_status"]])
@@ -452,11 +498,18 @@ class BusinessKycService:
             return {}
 
     def details(self, token: str, tenant_id: uuid.UUID, fields: dict[str, Any]) -> dict[str, Any]:
+        """May be sent again for the same client, also with the other account type, until the PAN is verified."""
+        client_id, row = self._need_client(token, tenant_id)
+        if row.get("account_type") not in (None, fields.get("account_type")) and self._live(client_id).get("pan_verified") is True:
+            raise refusal("account_type_fixed")
         self._step(token, tenant_id, "register-details", {**fields, "term_and_condition": True}, account_type=str(fields.get("account_type")))
         return self.status(token, tenant_id)
 
     def pan(self, token: str, tenant_id: uuid.UUID, pan_number: str, holder_name: str, pan_dob: str) -> dict[str, Any]:
         """The date goes to VoiceLink like the PAN itself: never stored, never logged."""
+        _, row = self._need_client(token, tenant_id)
+        if row.get("account_type") == "individual" and rules.business_pan(pan_number):
+            raise refusal("pan_is_business")
         self._step(token, tenant_id, "pan-verify", {"pan_number": pan_number.upper(), "pan_holder_name": holder_name, "pan_dob": pan_dob})
         return self.status(token, tenant_id)
 
@@ -487,7 +540,13 @@ class BusinessKycService:
         except VoicelinkError as exc:
             if _unavailable(exc):
                 raise refusal("unavailable", status=503) from None
-            raise refusal("step_order") from None
+            if exc.status == 413:
+                raise refusal("file_too_big") from None
+            live = self._live(client_id)
+            if live.get(f"{document_type}_verified") is False and not (document_type == "pan" and pan_check(live) == "checking"):   # VoiceLink takes a document only after its number is verified
+                raise refusal("step_order") from None
+            log.warning("business_kyc upload_refused type=%s status=%s", document_type, exc.status)
+            raise refusal("file_unreadable") from None
         finally:
             del content
         return self.status(token, tenant_id)
@@ -515,12 +574,7 @@ class BusinessKycService:
                 raise refusal("pan_still_checking") from None
             if check in PAN_CHECK_REASON:
                 raise refusal(PAN_CHECK_REASON[check]) from None
-            self._repo.put(token, tenant_id, client_id, None, "stuck", "submit_refused")   # not a missing document: a person at Stack19 looks
-            if self._alert is not None:
-                try:
-                    self._alert("Business KYC: VoiceLink refused a final submit that lists no missing document (client submit may not be supported). Check the client in the VoiceLink portal.")
-                except Exception as err:  # noqa: BLE001
-                    log.warning("business_kyc alert_failed %s", err.__class__.__name__)
+            self._repo.put(token, tenant_id, client_id, None, "stuck", "submit_refused")   # not a missing document: a person at Stack19 looks (`stuck` tells the team, as above)
             raise refusal("stuck", status=409) from None
         self._repo.put(token, tenant_id, client_id, None, "submitted", None)
         return self.status(token, tenant_id)

@@ -355,6 +355,18 @@ class VoicelinkApi:
                 out[int(row["id"])] = _profile_from_row(row)
         return out
 
+    def client_by_username(self, username: str) -> int | None:
+        """The id of OUR client with this login name, from the list of our clients (the documentation shows no pages); None when it is not listed or is switched off (a deleted client may still be listed)."""
+        data = self._request("GET", "/reseller/clients")
+        found = data if isinstance(data, list) else (data.get("data") if isinstance(data, dict) else None)
+        for row in found if isinstance(found, list) else []:
+            if not isinstance(row, dict) or str(row.get("username") or "").lower() != username.lower() or row.get("is_active") in (0, "0") or row.get("deleted_at"):
+                continue
+            client_id = row.get("id")
+            if isinstance(client_id, int) and not isinstance(client_id, bool) and client_id > 0:
+                return client_id
+        return None
+
     def set_client_channels(self, profile: ClientProfile, channel_count: int) -> None:
         """`POST /reseller/client/update/{id}` with the client's OWN profile as read back and a new channel count. Never sent: wallet_balance (its meaning is not documented),
         password, phone, wallet_bypass, plan_type and the rates (each "omit to keep current"; our clients are on the default plan, where the rates are not asked)."""

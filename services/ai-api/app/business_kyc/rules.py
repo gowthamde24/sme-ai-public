@@ -70,6 +70,16 @@ def national_mobile(value: Any) -> str | None:
     return digits if MOBILE.fullmatch(digits) else None
 
 
+def check_account_type(value: Any) -> dict[str, str]:
+    """The type sent with Start: absent is fine."""
+    return {} if value in (None, "individual", "business") else {"account_type": "account_type_required"}
+
+
+def business_pan(pan: str) -> bool:
+    """The 4th character of a PAN says whose it is: P is a person; any other letter is a firm, a company, a family (HUF), a trust and so on."""
+    return len(pan) == 10 and pan[3].upper() != "P"
+
+
 def check_details(raw: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     """(the cleaned fields to send, the refusals by field). Every field the owner listed is mandatory; the business name is mandatory for a business."""
     bad: dict[str, str] = {}
