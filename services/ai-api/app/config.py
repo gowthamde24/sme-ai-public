@@ -729,7 +729,7 @@ class Settings(BaseSettings):
     # a call task. Off: the routes answer 404 and the worker makes nothing.
     recurring_reminders: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
-    employee_copy: bool = False   # EMPLOYEE_COPY: "another assistant like <the main one>" with its own name, voice and number (needs EMPLOYEES)
+    employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant (needs EMPLOYEES)
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
     wa_provider_interakt: bool = False

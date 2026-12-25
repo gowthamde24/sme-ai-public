@@ -544,6 +544,10 @@ POST /v1/tenants/{tenant_id}/dues/payments/{payment_id}/void
 GET /v1/tenants/{tenant_id}/employees
 POST /v1/tenants/{tenant_id}/employees
 POST /v1/tenants/{tenant_id}/employees/assign
+GET /v1/tenants/{tenant_id}/employees/copy
+POST /v1/tenants/{tenant_id}/employees/copy
+GET /v1/tenants/{tenant_id}/employees/lines
+PUT /v1/tenants/{tenant_id}/employees/lines/{phone_number_id:uuid}
 GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}
 GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/activity
@@ -552,6 +556,7 @@ POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people
 DELETE /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people/{person_id:uuid}
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people/{person_id:uuid}
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/start
+PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/copy
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/phone
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/preview
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/status
