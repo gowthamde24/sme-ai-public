@@ -107,8 +107,9 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
     player.stop();
     setBusy(true);
     setError(null);
-    const answers = await asks.save();
+    const answers = asks.answered ? await asks.save() : { kept: null };
     if ("stop" in answers) {
+      fix.current = answers.stop;
       running.current = false;
       fix.current = answers.stop;
       setBusy(false);
