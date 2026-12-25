@@ -21,7 +21,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.catalogue import service as catalogue_service
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
-from app.outbox import service
+from app.outbox import night, service
 from app.outbox.errors import ComposerRefused, OutboxStateError
 from app.outbox.models import (
     CallRequestOut,
@@ -49,6 +49,7 @@ from app.outbox.models import (
     QueuedGetOut,
     QueuedHelloOut,
     QueuedMessageIn,
+    SendNowOut,
     SubmitMessageIn,
     SubmitResultOut,
     TemplateSendIn,
@@ -434,6 +435,28 @@ def unsend_message(message_id: str, ctx: OwnerAdmin, runtime: RuntimeDep) -> Out
     _message(runtime, ctx, row_id)  # 404 unless it is visible to this caller
     _repo(runtime).unsend_said(ctx.principal.token, ctx.tenant.id, row_id)
     return _message(runtime, ctx, row_id)
+
+
+def send_now(runtime: Runtime, ctx: TenantContext, message_id: uuid.UUID) -> SendNowOut:
+    """"Send now": the message is made due and the usual claim hands it over (every block is checked again there, and one dispatcher gets it), so twice, or together with the timer, is one message. By night it stays
+    for the morning. The route and the chat ("send it now") both come here; the caller is the Owner or an Admin."""
+    row = _repo(runtime).send_now(ctx.principal.token, ctx.tenant.id, message_id)
+    if row.get("status") == "queued" and night.goes_at("queued", row.get("scheduled_for")) is None and row.get("replayed") is not True:
+        _dispatch(runtime, ctx)
+    message = _message(runtime, ctx, message_id)
+    result: Literal["sent", "sending", "waiting", "not_sent"] = (
+        "sent" if message.status == "sent" else "waiting" if message.goes_at is not None else "sending" if message.status == "queued" else "not_sent"
+    )
+    return SendNowOut(result=result, goes_at=message.goes_at, message=message)
+
+
+@router.post("/outbox/messages/{message_id}/send-now", response_model=SendNowOut)
+def send_message_now(message_id: str, ctx: OwnerAdmin, runtime: RuntimeDep) -> SendNowOut:
+    """Beside Undo (owner, 25 Dec 2026): nobody has to wait out the 30 seconds. The same people as Undo. By night the quiet hours are NOT skipped: `waiting`, and `goes_at` says when. Pressed twice, or as the timer ends:
+    200 and one message. 409 `outbox_state` for a message that was undone, still waits for approval or is held for the owner's own WhatsApp."""
+    row_id = _row_id(message_id)
+    _message(runtime, ctx, row_id)  # 404 unless it is visible to this caller
+    return send_now(runtime, ctx, row_id)
 
 
 @router.post("/outbox/messages/{message_id}/reject", response_model=DecisionOut)

@@ -74,6 +74,7 @@ class FakeOutbox:
             "quiet_hours_end": 9,
         }
         self.events: list[dict[str, Any]] = []
+        self.night_until: str | None = None
         self.people: dict[str, str] = {}
         self.summary_answer: dict[str, Any] = {
             "waiting": 0,
@@ -191,6 +192,24 @@ class FakeOutbox:
         row = self.messages[str(message_id)]
         row["status"], row["reason"] = "blocked", "owner_rejected"
         return {}
+
+    def send_now(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID) -> dict[str, Any]:
+        self._log("outbox_send_now", token, {"tenant": str(tenant_id), "id": str(message_id)})
+        row = self.messages[str(message_id)]
+        if row["status"] in ("sent", "failed") or (row["status"] == "blocked" and row["reason"] != "owner_rejected"):
+            return {"status": row["status"], "replayed": True}
+        if row["status"] != "queued":
+            raise OutboxStateError("SM501")
+        row["scheduled_for"] = self.night_until
+        return {"status": "queued", "scheduled_for": self.night_until, "replayed": False}
+
+    def quiet_until(self, token: str, tenant_id: uuid.UUID) -> str | None:
+        self._log("outbox_quiet_until", token, {"tenant": str(tenant_id)})
+        return self.night_until
+
+    def recent(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        self._log("recent", token, {"tenant": str(tenant_id), "limit": limit})
+        return list(reversed(self.messages.values()))[:limit]
 
     def decide(
         self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID, decision: str

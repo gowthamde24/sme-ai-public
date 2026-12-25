@@ -885,6 +885,7 @@ POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/approve
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/edit
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/mark-sent
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/reject
+POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/send-now
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/unsend
 GET /v1/tenants/{tenant_id}/outbox/settings
 PUT /v1/tenants/{tenant_id}/outbox/settings

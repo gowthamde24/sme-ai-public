@@ -16,6 +16,7 @@ from typing import Any, Protocol
 from app.catalogue.storage import CHANNEL_URL_SECONDS, StorageClient
 from app.display_name import real_name
 from app.errors import ApiError
+from app.outbox import night
 from app.outbox.adapter import (
     AudioClip,
     ChannelAdapter,
@@ -190,6 +191,7 @@ def message_out(
             uncertain=row["uncertain"],
             disclosure_added=row["disclosure_added"],
             scheduled_for=row.get("scheduled_for"),
+            goes_at=night.goes_at(row["status"], row.get("scheduled_for")),
             created_at=row["created_at"],
             edited_at=row.get("edited_at"),
             decided_at=row.get("decided_at"),

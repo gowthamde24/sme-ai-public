@@ -309,6 +309,8 @@ class OutboxMessageOut(_Strict):
     uncertain: bool
     disclosure_added: bool
     scheduled_for: datetime | None
+    # the end of the quiet hours this message waits for ("goes tomorrow at 9:00"); null when it does not wait for the morning
+    goes_at: datetime | None = None
     created_at: datetime
     edited_at: datetime | None
     decided_at: datetime | None
@@ -370,6 +372,14 @@ class DecisionOut(_Strict):
 
     message: OutboxMessageOut
     dispatched: DispatchOut | None = None
+
+
+class SendNowOut(_Strict):
+    """What "send now" did. sent; sending = it is being handed over (read the message again); waiting = the quiet hours are not skipped, it goes at `goes_at`; not_sent = it was refused or failed (`message.reason`, `message.failure_code`)."""
+
+    result: Literal["sent", "sending", "waiting", "not_sent"]
+    goes_at: datetime | None
+    message: OutboxMessageOut
 
 
 class OutboxPageOut(_Strict):

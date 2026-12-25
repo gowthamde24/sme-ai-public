@@ -363,6 +363,18 @@ class FakeOutbox:
         self.rows: dict[str, dict[str, Any]] = {}
         self.approved: list[tuple[str, int]] = []
         self.status, self.fail = status, fail
+        self.night_until: str | None = None   # by night: the end of the quiet hours (migration 20261231998825)
+        self.released: list[str] = []
+        self.events: list[dict[str, Any]] = []
+
+    def quiet_until(self, token: str, tenant_id: uuid.UUID) -> str | None:
+        return self.night_until
+
+    def recent(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        return list(reversed(self.rows.values()))[:limit]
+
+    def list_events(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+        return [e for e in self.events if e["message_id"] in {str(m) for m in message_ids}]
 
     def submit(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         if self.fail is not None:
@@ -376,8 +388,8 @@ class FakeOutbox:
 
     def approve_said(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID, hold_seconds: int) -> dict[str, Any]:
         self.approved.append((str(message_id), hold_seconds))
-        self.rows[str(message_id)]["status"] = "queued"
-        return {"id": str(message_id), "status": "queued"}
+        self.rows[str(message_id)].update(status="queued", reason="owner_approved", scheduled_for=self.night_until)
+        return {"id": str(message_id), "status": "queued", "scheduled_for": self.night_until}
 
 
 __all__ = ["ApiError"]
