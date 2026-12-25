@@ -20,7 +20,7 @@ from app.employees.apply import may_say_prices
 from app.knowledge.prompt import facts_block
 from app.opening.render import compose_opening, fill
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import shop_hours
+from app.telephony import shop_hours, visit_week
 from app.telephony import tone as tone_mod
 from app.telephony.fact_pack import HOURS_UNKNOWN
 
@@ -482,7 +482,9 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
     if notes_fixed:
         # app v4 [C1]: "Feed the corrections into how it talks": the owner's notes after recent calls (about how to talk; never facts about a caller)
         lines.append("THE OWNER'S CORRECTIONS FROM RECENT CALLS. Follow them in this call:\n" + "\n".join(f"- {n}" for n in notes_fixed))
-    if visit_slots:
+    if week := visit_week.rule(visit_slots, walk_in=follow_up is not None and follow_up.walk_in, inbound=purpose == "inbound"):   # the whole coming week, day by day (25 Dec 2026)
+        lines.append(ours(week + (_said(visit_week.LATER_SAID, language) if purpose == "inbound" else "")))
+    elif visit_slots:
         # visit booking (calls-like-a-pro part 5): the business's next FREE slots; the customer picks one, a person confirms it
         if follow_up is not None and follow_up.walk_in:
             lines.append("If the customer wants to visit, FIRST answer what they asked in a few words (whether they can come then, and until when you are open), then offer ONLY these free times, one or two at a time, those of the day and "

@@ -65,6 +65,7 @@ from app.telephony import (
     line_language,
     persona,
     shop_hours,
+    visit_week,
 )
 from app.telephony.call_opening import call_opening
 from app.telephony.call_session import CallPlan, run_call
@@ -237,12 +238,12 @@ async def stream_url(request: Request) -> Response:
 
 
 def visit_label(slot: dict[str, Any]) -> str:
-    """A slot as the assistant says it: "Tue 3 Nov 10:00" (India time)."""
+    """A slot as the assistant says it: "Tue 3 Nov 10:00" (India time); a day without a free time: "Sun 8 Nov closed"."""
     from datetime import date
 
     try:
         day = date.fromisoformat(str(slot.get("date")))
-        return f"{day.strftime('%a')} {day.day} {day.strftime('%b')} {slot.get('start')}"
+        return f"{day.strftime('%a')} {day.day} {day.strftime('%b')} {slot.get('start') or visit_week.NONE.get(str(slot.get('none')), visit_week.NONE['full'])}"
     except ValueError:
         return str(slot.get("start") or "")
 
@@ -366,8 +367,10 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
             log.warning("exotel_inbound %s_unreadable %s", name, exc.__class__.__name__)
             return default
 
-    training, slots, corrections, sound_row, pack_raw, monitored_raw, over_the_day = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False),
-        read("visit_slots_over_the_day", None))   # together with the others: whether it is a walk-in shop is only known once call_sound is read, and nobody waits for a second round
+    training, week, corrections, sound_row, pack_raw, monitored_raw = await asyncio.gather(read("talk_training", None), read("visit_week", None), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False))
+    slots, over_the_day = week, None
+    if week is None:   # a database without the whole week (before migration 20261231998820), or a read that failed: the short lists as before, both at once (whether it is a walk-in shop is known, but one may fail)
+        slots, over_the_day = await asyncio.gather(read("visit_slots", []), read("visit_slots_over_the_day", None))
     start_language = line_language.shop_language(sound_row, service.language)   # before an AI employee's own voices replace the row: the shop's choice is for the whole line
     employee: dict[str, Any] | None = None
     if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
@@ -386,7 +389,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
         if orders:
             pack_raw = {**pack_raw, "orders": orders}
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
-    if slots and walk_in(stored.pack_id):   # the evening too; when it cannot be read, the earliest times stay
+    if week is None and slots and walk_in(stored.pack_id):   # the evening too; when it cannot be read, the earliest times stay
         slots = over_the_day or slots
     return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee, start_language=start_language)
 
