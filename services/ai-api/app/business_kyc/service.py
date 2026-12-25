@@ -672,17 +672,20 @@ class BusinessKycService:
         except VoicelinkError as exc:
             if _unavailable(exc):
                 raise refusal("unavailable", status=503) from None
-            missing = exc.data.get("missing_documents")
+            missing, only_photo = exc.data.get("missing_documents"), False
             if isinstance(missing, list):
                 labels = [m for m in missing if isinstance(m, str) and len(m) < 40][:5]
                 kinds = {document_kind(m) for m in labels}
                 log.warning("business_kyc submit_missing=%s", ",".join(sorted(kinds)) or "none")
-                if kinds == {"photo"}:
+                only_photo = kinds == {"photo"}
+                if not only_photo:
+                    raise refusal("missing_documents", extra={"missing": labels}) from None
+                if kept_reason(row) is None:
                     raise refusal("live_photo_needed", extra={"missing": labels}) from None
-                raise refusal("missing_documents", extra={"missing": labels}) from None
+                # VoiceLink took a photo from us and still misses it: its status decides below, never "send it again" for ever
             live = self._readable(client_id)   # once, and before anything is called stuck
             check, photo, text = pan_check(live), live_photo(live), exc.message.lower().replace("_", " ")
-            about_photo = re.search(r"\b(photo|selfie|image|picture)\b", text) is not None
+            about_photo = only_photo or re.search(r"\b(photo|selfie|image|picture)\b", text) is not None
             sent = photo is None and kept_reason(row) is not None   # the status does not name the photo, but VoiceLink took one from us
             if is_verified(live):
                 self._record(token, tenant_id, client_id, "verified", None)
@@ -696,7 +699,7 @@ class BusinessKycService:
                 raise refusal("pan_still_checking") from None
             if photo is not None and photo["state"] == "pending":   # waiting for VoiceLink's approval, whatever the words say
                 raise refusal("photo_already_sent") from None
-            if any(live.get(k) in (False, "0") for k in ("pan_verified", "aadhaar_verified")):
+            if any(live.get(k) in (False, "0") for k in ("pan_verified", "aadhaar_verified", *(("gst_verified",) if row.get("account_type") == "business" else ()))):   # (an individual has no GST)
                 raise refusal("step_order") from None
             if live.get("is_complete") is True and re.search(r"\balready (been )?submitted\b|\bunder review\b", text):   # never on is_complete alone: it is true before the submit too (see is_verified)
                 self._repo.put(token, tenant_id, client_id, None, "submitted", kept_reason(row))

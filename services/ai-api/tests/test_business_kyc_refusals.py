@@ -166,6 +166,31 @@ def test_a_photo_that_was_sent_is_not_asked_for_again(message: str, hours: int, 
     assert (r.status_code, r.json()["error"]["reason"]) == (code, word) and (repo.row["state"] == "stuck") is (word == "stuck")
 
 
+@pytest.mark.parametrize(("hours", "live", "code", "word"), [
+    (1, EMPTY, 422, "photo_already_sent"), (25, EMPTY, 409, "stuck"), (1, PHOTO_REJECTED, 422, "live_photo_needed"), (25, PHOTO_PENDING, 422, "photo_already_sent"), (25, {**EMPTY, "aadhaar_verified": False}, 422, "step_order"), (1, {}, 503, "unavailable"),
+])
+def test_a_missing_list_with_only_the_photo_does_not_ask_twice(hours: int, live: dict[str, Any], code: int, word: str) -> None:
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": "x", "data": {"missing_documents": ["Live Photo"]}})
+    vl.status_doc = live
+    assert client.post(f"{T}/submit", headers=OWNER).json()["error"]["reason"] == "live_photo_needed", "none was sent yet"
+    vl.status_doc = EMPTY
+    assert photo(client).status_code == 200 and repo.row is not None
+    repo.row["updated_at"] = (datetime.now(UTC) - timedelta(hours=hours)).isoformat()
+    vl.status_doc = live
+    r = client.post(f"{T}/submit", headers=OWNER)
+    assert (r.status_code, r.json()["error"]["reason"]) == (code, word) and (repo.row["state"] == "stuck") is (word == "stuck")
+
+
+@pytest.mark.parametrize(("account_type", "gst", "word"), [("business", False, "step_order"), ("business", "0", "step_order"), ("business", True, "live_photo_needed"), ("business", None, "live_photo_needed"), ("individual", False, "live_photo_needed")])
+def test_only_a_business_must_have_its_gst_verified(account_type: str, gst: Any, word: str) -> None:
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": ALL_STEPS, "data": {}})
+    assert repo.row is not None
+    repo.row["account_type"] = account_type
+    vl.status_doc = {**EMPTY, "pan_verified": True, "aadhaar_verified": True, "gst_verified": gst}
+    r = client.post(f"{T}/submit", headers=OWNER)
+    assert (r.status_code, r.json()["error"]["reason"]) == (422, word) and repo.row["state"] != "stuck"
+
+
 @pytest.mark.parametrize("when", [None, "x", "2026-12-25T10:00:00"])
 def test_an_unreadable_time_never_makes_it_stuck(when: str | None) -> None:
     client, repo, _ = sent(ALL_STEPS)
