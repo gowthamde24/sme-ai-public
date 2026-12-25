@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ role: "owner", facts: {} as Record<string, unknown>, progress: "none", knows: { available: true, items: [], notesFit: true, setupDraft: true } as unknown, knowsCalls: 0 }));
+const h = vi.hoisted(() => ({ pack: { packId: "clinic" } as { packId: string } | null, role: "owner", facts: {} as Record<string, unknown>, progress: "none", knows: { available: true, items: [], notesFit: true, setupDraft: true } as unknown, knowsCalls: 0 }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirect ${to}`);
@@ -13,6 +13,7 @@ vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: 
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: async () => ({ role: h.role, name: "Asha" }) }));
 vi.mock("../setup-data", () => ({ readSetupFacts: async () => h.facts }));
+vi.mock("@/lib/packs/read", () => ({ readPackCached: async () => h.pack }));
 vi.mock("../setup-progress", () => ({ readSetupProgress: async () => h.progress }));
 vi.mock("../setup-bind", () => ({ setupActionsFor: () => ({}) }));
 vi.mock("../setup-actions", () => ({ markSetupAction: async () => ({ ok: true }) }));
@@ -37,6 +38,7 @@ const open = (q?: string) => SetupRoute({ params: Promise.resolve({ tenantId: T 
 const propsOf = (el: unknown) => (el as { props: { children: { props: Record<string, unknown> } } }).props.children.props;
 
 beforeEach(() => {
+  h.pack = { packId: "clinic" };
   fetchDoor.mockReset().mockRejectedValue(new Error("down"));
   h.role = "owner";
   h.facts = guided();
@@ -66,6 +68,21 @@ describe("/setup (guided setup v1)", () => {
     fetchDoor.mockResolvedValue(closed);
     h.role = "admin";
     expect(await shown()).toBe("");
+  });
+  it("the Owner's never-say question gets the business type's ready phrases, in the shop's calling languages in their order (the type comes from the registry)", async () => {
+    const facts = propsOf(await open("promises")).facts as { neverIdeas: Record<string, string[]> };
+    expect(Object.keys(facts.neverIdeas)).toEqual(["te", "en"]); // guided(): languages te, en
+    expect(facts.neverIdeas.en).toContain("guaranteed cure");
+    expect(facts.neverIdeas.te.length).toBeGreaterThanOrEqual(4);
+  });
+  it("a business type that cannot be read gets the plain phrases; an Admin is not asked the question, so nothing is read for it", async () => {
+    h.pack = null;
+    const plain = (propsOf(await open("promises")).facts as { neverIdeas: Record<string, string[]> }).neverIdeas.en;
+    expect(plain).toContain("free delivery");
+    expect(plain).not.toContain("guaranteed cure");
+    h.role = "admin";
+    h.facts = guided({ role: "admin", talk: null });
+    expect((propsOf(await open()).facts as { neverIdeas?: unknown }).neverIdeas).toBeUndefined();
   });
   it("a textile shop's 'what you sell' is the saree step", async () => {
     h.facts = guided({ sell: { style: "products", catalogue: true } });
@@ -100,7 +117,7 @@ describe("/setup (guided setup v1)", () => {
     h.knows = { available: true, items: [], notesFit: true };
     const p = propsOf(await open());
     expect(p.start).toBeNull();
-    expect(p.facts).toEqual(h.facts);
+    expect(p.facts).toEqual({ ...h.facts, neverIdeas: expect.any(Object) }); // the facts as read, and the ready never-say phrases beside them
     expect(h.knowsCalls).toBe(1);
   });
   it("setup_draft also counts in an available=false answer; knows unreadable (null) or failing = unknown: the start stays (a 404 from the draft takes it away later), never a broken page", async () => {

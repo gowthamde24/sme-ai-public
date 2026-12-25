@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: vi.fn(), refresh: vi.fn() }) }));
+// the New job sheet's one read (the shop's own examples): nothing unless a test says
+const sheet = vi.hoisted(() => ({ load: vi.fn<(tenantId: string) => Promise<unknown>>(async () => ({ ok: true, data: null })) }));
+vi.mock("@/app/app/tenants/[tenantId]/jobs/sheet-actions", () => ({ loadNewJobSheetAction: sheet.load }));
 
 import { appDict } from "@/i18n/app";
 import { expectNoSentenceForm } from "../../../../../test/helpers/no-sentence-form";
@@ -11,7 +14,10 @@ import { mockDraft, type TellDraft } from "@/lib/jobs/tell";
 import { TellAssistant, type TellActions } from "./TellAssistant";
 
 afterEach(cleanup);
-beforeEach(() => nav.push.mockClear());
+beforeEach(() => {
+  nav.push.mockClear();
+  sheet.load.mockClear();
+});
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(jobs\.(tell|kind|f|opt|new)\.)/.test(k)));
 const BASE = "/app/tenants/t";
 const SAY = "Call everyone who asks about a saree and book a visit";
@@ -45,25 +51,52 @@ describe("step 1: say it", () => {
     expectNoSentenceForm(container);
     expect(container.textContent).not.toMatch(/₹|price/i);
   });
-  it("the example in the empty box changes every few seconds: English, English, Telugu; words in the box keep still", () => {
+  it("with nothing read of the shop's business type: one neutral line in the box, no examples to tap, nothing rotates", () => {
     vi.useFakeTimers();
     try {
-      render(<TellAssistant words={words} base={BASE} actions={acts()} />);
-      const seen = [screen.getByRole("textbox").getAttribute("placeholder")];
-      for (let i = 0; i < 2; i += 1) {
-        act(() => void vi.advanceTimersByTime(4500));
-        seen.push(screen.getByRole("textbox").getAttribute("placeholder"));
-      }
-      expect(seen[0]).toBe(words["jobs.tell.ph.1"]);
-      expect(seen[1]).toBe(words["jobs.tell.ph.2"]);
-      expect(seen[2]).toMatch(/[ఀ-౿]/);
-      type("hello there");
-      const kept = screen.getByRole("textbox").getAttribute("placeholder");
+      render(<TellAssistant words={words} base={BASE} actions={acts()} loadIdeas={async () => []} />);
       act(() => void vi.advanceTimersByTime(9000));
-      expect(screen.getByRole("textbox").getAttribute("placeholder")).toBe(kept);
+      expect(screen.getByRole("textbox").getAttribute("placeholder")).toBe(words["jobs.tell.ph.1"]);
+      expect(screen.queryByRole("list", { name: "Try one of these" })).toBeNull();
+      expect(document.body.textContent).not.toMatch(/saree|చీర/i);
     } finally {
       vi.useRealTimers();
     }
+  });
+  it("the shop's own examples fill the empty box in turn and can be tapped into it; words in the box keep still", async () => {
+    vi.useFakeTimers();
+    try {
+      const mine = ["Call every new patient enquiry right away", "Remind patients the day before their visit"];
+      render(<TellAssistant words={words} base={BASE} actions={acts()} loadIdeas={async () => mine} />);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+      const seen = [screen.getByRole("textbox").getAttribute("placeholder")];
+      act(() => void vi.advanceTimersByTime(4500));
+      seen.push(screen.getByRole("textbox").getAttribute("placeholder"));
+      expect(seen).toEqual(mine);
+      expect(screen.getAllByRole("button").filter((b) => b.hasAttribute("data-idea")).map((b) => b.textContent)).toEqual(mine);
+      fireEvent.click(screen.getByRole("button", { name: mine[1] }));
+      expect(screen.getByRole("textbox")).toHaveValue(mine[1]);
+      expect(document.activeElement).toBe(screen.getByRole("textbox"));
+      act(() => void vi.advanceTimersByTime(9000));
+      expect(screen.getByRole("textbox")).toHaveValue(mine[1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("by default the examples are the shop's job templates read through the New job sheet (the tenant is the last part of the address): the shop's kind of jobs, in the person's language", async () => {
+    const t = (over: object) => ({ id: "x", kind: "followups", goal: "bring_customers_back", popular: true, season: "none", ask: { en: "Ask patients how they feel" }, ...over });
+    sheet.load.mockResolvedValueOnce({ ok: true, data: { lang: "te", data: { own: { pack: "p", status: "draft", version: 1, templates: [t({ ask: { en: "Ask patients how they feel", te: "పేషెంట్లు ఎలా ఉన్నారో అడగండి" } }), t({ kind: "custom", ask: { en: "Tell patients the report is ready" } })] } } } });
+    render(<TellAssistant words={words} base="/app/tenants/tenant-1" actions={acts()} />);
+    await screen.findByRole("list", { name: "Try one of these" });
+    expect(sheet.load).toHaveBeenCalledWith("tenant-1");
+    expect(screen.getAllByRole("button").filter((b) => b.hasAttribute("data-idea")).map((b) => b.textContent)).toEqual(["పేషెంట్లు ఎలా ఉన్నారో అడగండి"]); // the kind nothing starts is not offered
+  });
+  it("a refused or failed read leaves the neutral line, never an error", async () => {
+    sheet.load.mockRejectedValueOnce(new Error("down"));
+    render(<TellAssistant words={words} base={BASE} actions={acts()} />);
+    await act(async () => void (await Promise.resolve()));
+    expect(screen.getByRole("textbox").getAttribute("placeholder")).toBe(words["jobs.tell.ph.1"]);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
   it("too little written: one plain sentence and nothing is asked", () => {
     const a = acts();

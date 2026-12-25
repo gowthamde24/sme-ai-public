@@ -1,17 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import * as React from "react";
 
-import type { AnsweredLines, Teammate } from "@/lib/employees/copy";
-
 import { Radio } from "../../ds/Tick";
-import { btnQuiet } from "../../ui";
 import { makeT } from "../../words";
-import { NumbersList, type LineActions } from "../copy/NumbersList";
+import { WhoCard, type WhoAnswers } from "../copy/WhoCard";
 import { Card, SaveBar, useSave, type LineChoice, type TabProps } from "./shared";
-
-export type WhoAnswers = { lines: AnsweredLines; team: readonly Teammate[]; actions: LineActions };
 
 /**
  * Phone: the workspace's lines; pick the one this AI employee answers, or None. A line has one employee; a line with none goes to the main assistant. The main assistant answers every line that has no employee, so it has nothing to pick.
@@ -21,19 +15,7 @@ export function PhoneTab({ emp, words, base, canEdit, actions, onChange, lines, 
   const t = makeT(words);
   const [pick, setPick] = React.useState<string | null>(emp.phoneNumberId);
   const save = useSave(onChange);
-  if (who) {
-    const mainName = who.team.find((p) => p.isDefault)?.name ?? t("emp.default");
-    return (
-      <Card title={t("emp.copy.who.h")} desc={t("emp.copy.who.d", { main: mainName })}>
-        {who.lines.lines.length > 0 ? <NumbersList first={who.lines} team={who.team.map((p) => (p.id === emp.id ? { ...p, on: emp.status === "on" } : p))} mainName={mainName} words={words} canEdit={canEdit} actions={who.actions} /> : <p className="m-0 text-base text-ink">{t("emp.copy.num.none")}</p>}
-        {canEdit ? (
-          <Link href={`${base}/phone-number`} prefetch={false} className={`${btnQuiet} self-start`}>
-            {t("emp.copy.num.another")}
-          </Link>
-        ) : null}
-      </Card>
-    );
-  }
+  if (who) return <WhoCard who={{ ...who, team: who.team.map((p) => (p.id === emp.id ? { ...p, name: emp.name, on: emp.status === "on", gender: emp.copy?.gender ?? p.gender } : p)) }} words={words} base={base} canEdit={canEdit} another />;
   if (emp.isDefault) {
     return (
       <Card title={t("emp.page.phone")}>

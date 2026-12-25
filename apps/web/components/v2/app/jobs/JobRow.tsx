@@ -11,7 +11,7 @@ import { JobChip } from "../ds/JobChip";
 import { StatusSwitch } from "../ds/StatusSwitch";
 import type { Reply } from "../cc/kit";
 import { makeT, type Say, type Words } from "../words";
-import { ASKS, AskOn, LostNote } from "./AskOn";
+import { ASKS, asksOff, AskOn, LostNote } from "./AskOn";
 import { GateNote } from "./GateNote";
 import { useJobSwitch } from "./useJobSwitch";
 
@@ -108,7 +108,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
           </button>
         ) : null
       ) : actions && !stays ? (
-        <StatusSwitch label={name} on={now.enabled} busy={busy || ask} onChange={(next) => (next && ASKS.includes(job.kind) ? setAsk(true) : void change(next))} onText={t("jobs.sw.on")} offText={t("jobs.sw.off")} />
+        <StatusSwitch label={name} on={now.enabled} busy={busy || ask} onChange={(next) => ((next ? ASKS.includes(job.kind) : asksOff(job.kind)) ? setAsk(true) : void change(next))} onText={t("jobs.sw.on")} offText={t("jobs.sw.off")} />
       ) : (
         <span data-part="job-state" className={`shrink-0 text-sm font-semibold ${now.enabled ? "text-green-text" : "text-muted"}`}>{t(now.enabled ? "jobs.sw.on" : "jobs.sw.off")}</span>
       )}
@@ -122,6 +122,19 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
           onYes={() => {
             close();
             void change(true);
+          }}
+          onNo={close}
+        />
+      ) : null}
+      {ask && now.enabled && !some && asksOff(job.kind) ? (
+        <AskOn
+          name={name}
+          question={t("jobs.line.off.ask")}
+          yes={t("jobs.line.off.yes")}
+          no={t("jobs.line.off.no")}
+          onYes={() => {
+            close();
+            void change(false);
           }}
           onNo={close}
         />
