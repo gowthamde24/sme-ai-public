@@ -13281,6 +13281,39 @@
    "kn": "draft"
   }
  },
+ "gs.promises.idea.title": {
+  "en": "Tap a ready phrase to add it",
+  "te": "తయారుగా ఉన్న మాటను నొక్కి చేర్చండి",
+  "hi": "तैयार शब्द पर टैप करके जोड़ें",
+  "kn": "ತಯಾರಿರುವ ಮಾತನ್ನು ಒತ್ತಿ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.idea.lang": {
+  "en": "Language of the phrases",
+  "te": "మాటల భాష",
+  "hi": "शब्दों की भाषा",
+  "kn": "ಮಾತುಗಳ ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.idea.note": {
+  "en": "Made for your kind of business. A tap only adds it to the box below; nothing is saved until you press Save. The assistant avoids these exact words only, so pick the language your customers speak.",
+  "te": "మీ రకం వ్యాపారానికి తయారుచేసినవి. నొక్కితే మాట కింద బాక్స్‌లోకి వెళ్తుంది; సేవ్ చేసే వరకు ఏదీ సేవ్ అవ్వదు. అసిస్టెంట్ ఈ మాటలనే ఆపుతుంది, కాబట్టి మీ కస్టమర్లు మాట్లాడే భాష ఎంచుకోండి.",
+  "hi": "आपके तरह के कारोबार के लिए बनाए गए। टैप करने पर शब्द नीचे के बॉक्स में जाता है; सेव दबाने तक कुछ सेव नहीं होता। असिस्टेंट सिर्फ़ यही शब्द रोकता है, इसलिए वह भाषा चुनिए जो आपके ग्राहक बोलते हैं।",
+  "kn": "ನಿಮ್ಮ ರೀತಿಯ ವ್ಯಾಪಾರಕ್ಕೆ ಮಾಡಿದ್ದು. ಒತ್ತಿದರೆ ಮಾತು ಕೆಳಗಿನ ಬಾಕ್ಸ್‌ಗೆ ಹೋಗುತ್ತದೆ; ಸೇವ್ ಒತ್ತುವವರೆಗೆ ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಈ ಮಾತುಗಳನ್ನು ಮಾತ್ರ ತಡೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಗ್ರಾಹಕರು ಮಾತಾಡುವ ಭಾಷೆ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "gs.callback.text": {
   "en": "Your assistant does the work. This is only for a customer who asks for a person. You can skip it.",
   "te": "పని అంతా మీ అసిస్టెంట్ చేస్తుంది. కస్టమర్ మనిషి కావాలని అడిగితేనే ఇది. కావాలంటే వదిలేయొచ్చు.",
@@ -139878,6 +139911,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.tell.idea.title": {
+  "en": "Try one of these",
+  "te": "వీటిలో ఒకటి ట్రై చేయండి",
+  "hi": "इनमें से एक आज़माइए",
+  "kn": "ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.tell.lang": {
