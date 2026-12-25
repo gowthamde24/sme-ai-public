@@ -76,7 +76,7 @@ def _out(runtime: Runtime, ctx: TenantContext, row: dict[str, Any] | None) -> Ta
     defaults = _defaults(runtime, ctx)
     saved = row is not None and isinstance(row.get("doc"), dict)
     training = TalkTraining.model_validate(row["doc"]) if saved and row is not None else defaults
-    return TalkTrainingOut(training=training, saved=saved, defaults=defaults, rules=list(RULES), updated_at=row.get("updated_at") if saved and row is not None else None, line_language=line_language(runtime))
+    return TalkTrainingOut(training=training, saved=saved, defaults=defaults, rules=list(RULES), updated_at=row.get("updated_at") if saved and row is not None else None, line_language=line_language(runtime, ctx.tenant.id))
 
 
 def _legacy_greetings(runtime: Runtime, ctx: TenantContext) -> dict[str, str]:

@@ -28,6 +28,7 @@ from app.conversation.providers import SarvamRealtimeStt
 from app.telephony import voicelink
 from app.telephony.language_ear import (
     DETECTOR_SILENCE_MS,
+    EAR_MODEL,
     PRODUCT_LANGUAGES,
     LanguageEar,
 )
@@ -70,7 +71,7 @@ async def until_done(turn: Any) -> float:
 
 
 async def call(key: str, line: str, turns: list[tuple[str, bytes]]) -> None:
-    ear = LanguageEar(lambda: SarvamRealtimeStt(key, language="auto", model="saaras:v3-realtime", silence_ms=DETECTOR_SILENCE_MS, end=True), PRODUCT_LANGUAGES, line, turns=len(turns))
+    ear = LanguageEar(lambda: SarvamRealtimeStt(key, language="auto", model=EAR_MODEL, silence_ms=DETECTOR_SILENCE_MS, end=True), PRODUCT_LANGUAGES, line, turns=len(turns), decides=True)
     ear.usage = Usage()
     for name, pcm in turns:
         locked = ear.over(SarvamRealtimeStt(key, language=line, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(line)))
