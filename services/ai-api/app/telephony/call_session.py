@@ -89,6 +89,7 @@ class CallStore(Protocol):
 
 # counted from the recogniser's final words; with the quiet that ends the caller's turn before it (about 0.3 s) this is about 2.5 s of silence. A normal answer starts to sound after about 1 s.
 CALL_FILLER_AFTER_MS = 2200
+STT_RETRY_S = (0.3, 0.6)   # the pauses before the call's recogniser is tried again; with the first try that makes MAX_STT_FAILURES, so a recogniser that stays away ends the call as before
 _CLAIMS_TO_CHECK = ("check", "look that up", "चेक")   # on a call nothing is being checked or looked up while it speaks: such a line is never said there
 
 
@@ -186,6 +187,7 @@ class CallVoiceSession(VoiceSession):
         self.conv.filler_never_twice = True
         self.conv.filler_wanted = filler_wanted
         self.conv.filler_line_ok = filler_line_ok
+        self.conv.stt_retry_s = STT_RETRY_S
         self.conv.before_reply = self._whispers_for_reply   # a whisper typed while a reply is being spoken is in the next reply, not only at the next caller turn
 
     @property

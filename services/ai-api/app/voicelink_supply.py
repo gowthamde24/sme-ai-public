@@ -50,6 +50,7 @@ WORDS = {
     "channels_bought": "{n} VoiceLink channel(s) were bought for new businesses.",
     "channels_refused": "A channel purchase was stopped ({reason}). Check VoiceLink.",
     "channels_capped": "The channel purchase limit for this month is reached and a business is waiting. Buy a channel in VoiceLink.",
+    "channels_day_used": "Today's channel orders are used up and a business is waiting, or no channel is free for the next one. Buy a channel in VoiceLink, or allow more orders a day.",
     "channels_unread": "The number of free VoiceLink channels could not be read.",
 }
 SEVERE = frozenset({"wallet_short_3d", "renew_wallet_low", "renew_failed", "channels_capped"})   # shown in red; the rest are warnings
@@ -210,13 +211,17 @@ class ChannelSupply:
             return told
         stats = self._rpc.object(token, "scheduler_channel_buy_stats", {})
         if int(stats.get("today") or 0) >= self._s.buys_per_day:
-            return told   # the day's purchases are made (counted in the database, so a restart never lifts it)
+            # the day's purchases are made (counted in the database, so a restart never lifts it). A business waits, or no channel is left (the next press for a line is refused): the team
+            # hears it as the month's limit does (the same alert kind)
+            if long_ids or free == 0:
+                told += int(self._team.tell(token, "channels_capped:day", "VoiceLink channels", _say("channels_day_used")))
+            return told
         room = self._s.monthly_max - int(stats.get("month_channels") or 0)
         if room <= 0:
             return told + int(self._team.tell(token, "channels_capped", "VoiceLink channels", _say("channels_capped")))
         want = max(1, min(3, room, (self._s.min_free - free) if free is not None and free < self._s.min_free else 1))
         try:
-            bought = buy_channels(self._api, self._s.buy, want)   # THE PURCHASE, under the buyer's own guards
+            bought = buy_channels(self._api, self._s.buy, want, or_fewer=True)   # THE PURCHASE, under the buyer's own guards; as many as the price cap of one order allows
         except ChannelBuyRefused as refused:
             return told + int(self._team.tell(token, f"channels_refused:{refused.reason}", "VoiceLink channels", _say("channels_refused", reason=refused.reason)))
         self._rpc.call(token, "scheduler_channel_buy_note", {"p_channels": bought.count})

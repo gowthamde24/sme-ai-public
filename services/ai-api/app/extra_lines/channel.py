@@ -149,7 +149,9 @@ class VoicelinkChannels:
                 if self._api.wallet().balance < self._floor:
                     raise ChannelRefused("wallet_low")
                 free = self._api.free_channels()
-                if free is None or free < need:
+                if free is None:   # the pool could not be read: not known to be empty
+                    raise ChannelRefused("vendor_unavailable")
+                if free < need:
                     raise ChannelRefused("no_free_channel")
         except VoicelinkError as exc:
             log.info("channel precheck vendor reason=%s", exc.reason)

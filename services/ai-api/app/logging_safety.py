@@ -105,7 +105,7 @@ ROUTE_WORDS = frozenset(
         "canned", "notes", "money", "summary", "failed-payments", "invoices.csv",   # admin 14 Nov
         "call-limit", "ask-consent", "ask-first", "dismiss", "rows", "unsend",   # tasks, imports
         "alerts", "ack", "google",   # admin usage and alerts (14 Nov)
-        "phone-kyc", "options",   # /phone-kyc (14 Nov)
+        "phone-kyc", "options", "live-photo",   # /phone-kyc (14 Nov; the live photo, 25 Dec)
         "business", "aadhaar", "pan", "gst", "documents", "details",   # /phone-kyc/business steps
         "describe",   # POST /jobs/describe (24 Nov)
         "guides",   # GET /lead-sources/guides (24 Nov)

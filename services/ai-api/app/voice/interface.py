@@ -27,6 +27,7 @@ class VoiceError(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+        self.tries = 1   # how many tries in a row this error stands for
 
 
 @dataclass(frozen=True)

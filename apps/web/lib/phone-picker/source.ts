@@ -92,8 +92,8 @@ export async function readOwn(token: string, tenantId: string): Promise<OwnNumbe
 export async function readOwnAll(token: string, tenantId: string): Promise<OwnNumber[]> {
   return (await readOwnAllAndRent(token, tenantId)).numbers;
 }
-/** The same, with the next rent that will not fit the balance from the top of the same answer (C1's #1709; null = no warning, and always null in the test screen). */
-export async function readOwnAllAndRent(token: string, tenantId: string): Promise<{ numbers: OwnNumber[]; rent: RentDue | null }> {
+/** The same, with the next rent that will not fit the balance from the top of the same answer (C1's #1709; null = no warning, and always null in the test screen). `unread`: the API could not answer, which is NOT "no number" (a page must then offer no buying: review, 25 Dec 2026). */
+export async function readOwnAllAndRent(token: string, tenantId: string): Promise<{ numbers: OwnNumber[]; rent: RentDue | null; unread?: true }> {
   const mode = phonePicker();
   if (mode === "off") return { numbers: [], rent: null };
   if (mode === "mock") {
@@ -107,7 +107,7 @@ export async function readOwnAllAndRent(token: string, tenantId: string): Promis
     return await listOwnAndRent(token, tenantId);
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
-    return { numbers: [], rent: null };
+    return { numbers: [], rent: null, unread: true };
   }
 }
 

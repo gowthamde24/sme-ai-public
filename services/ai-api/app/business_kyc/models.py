@@ -4,11 +4,16 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class LivePhotoOut(_Strict):
+    state: Literal["none", "pending", "approved", "rejected"]
+    reason: Literal["unclear", "too_dark", "face_not_visible", "no_match", "other"] | None   # of a rejected photo only
 
 
 class StatusOut(_Strict):
@@ -17,6 +22,8 @@ class StatusOut(_Strict):
     step: str | None
     steps: dict[str, bool]
     aadhaar_verified: bool | None = None   # the DigiLocker check reached VoiceLink (None until VoiceLink says; false while it is still pending)
+    pan_check: Literal["matched", "checking", "name_mismatch", "date_mismatch"] | None = None   # what VoiceLink says about the PAN now; the two mismatches open the PAN step again (`reason` says it too); null when it does not say
+    live_photo: LivePhotoOut | None = Field(default=None, exclude_if=lambda v: v is None)   # the person's live photo at VoiceLink (its team looks at it; nothing waits for that); ABSENT when VoiceLink was not asked, did not answer or does not name it
     missing: list[str]
     reason: str | None
     words: str | None
@@ -25,6 +32,12 @@ class StatusOut(_Strict):
     hold_paise: int | None = None
     can_afford: bool = True
     reserve: dict[str, object] | None = None   # the first month of the number held on the wallet: {state: none|held|refunded|applied, amount_paise, amount_text, price_paise, price_text, due_at}
+
+
+class StartIn(_Strict):
+    """Optional: a caller that sends no body or `{}` starts as before."""
+
+    account_type: str | None = None   # individual | business: kept with the verification, so a reload shows the choice (checked by rules.check_account_type)
 
 
 class DetailsIn(_Strict):
@@ -58,4 +71,9 @@ class AadhaarOut(_Strict):
 class UploadIn(_Strict):
     document_type: str | None = None   # pan | aadhaar | gst (checked by rules.check_document)
     content_type: str | None = None    # image/jpeg | image/png | application/pdf
+    content_base64: str
+
+
+class LivePhotoIn(_Strict):
+    content_type: str | None = None    # image/jpeg | image/png | image/webp (checked by rules.check_photo)
     content_base64: str

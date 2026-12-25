@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -133,10 +134,11 @@ def test_the_labels_are_the_ones_the_app_writes() -> None:
 
 
 def test_notes_without_a_rules_heading_are_cut_as_before() -> None:
+    now = datetime(2026, 12, 24, 11, 0, tzinfo=UTC)   # one moment for both packs: "Right now it is ..." must not change between them
     for text in (ABOUT, ABOUT.replace("## మేము ఏమి అమ్ముతాం\n", ""), "Never promise a discount.\n" + "We sell sarees and take orders.\n" * 300):
-        pack = fp.build({**SHOP, "notes": text})
+        pack = fp.build({**SHOP, "notes": text}, now=now)
         lines = fp.note_lines(text)
-        others = fp.build({**SHOP, "notes": ""})
+        others = fp.build({**SHOP, "notes": ""}, now=now)
         assert [f for f in pack.facts if f["kind"] != "notes"] == list(others.facts), "the other facts give nothing"
         assert of(pack, "notes") == fp._take(lines, max(0, fp.MAX_TOKENS - others.tokens))
 

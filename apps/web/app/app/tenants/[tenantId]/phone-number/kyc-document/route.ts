@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
-import { FILE_TYPES, MAX_FILE_BYTES, sendDocument } from "@/lib/phone-kyc/source";
+import { LIVE_PHOTO_MAX_BYTES, LIVE_PHOTO_TYPES } from "@/lib/api/business-kyc";
+import { FILE_TYPES, MAX_FILE_BYTES, sendDocument, sendLivePhoto } from "@/lib/phone-kyc/source";
 import { kycPerClient, phonePicker } from "@/lib/screens/flag";
 
 import { fromThisSite } from "../../ask/ask-response";
@@ -35,12 +36,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return refuse(415, "invalid");
   }
   const file = form.get("file");
+  // `type=live_photo`: the selfie of VoiceLink's last step (JPEG, PNG or WebP, at most 5 MB, no PDF)
+  const selfie = form.get("type") === "live_photo";
   if (!isBlob(file) || file.size === 0) return refuse(422, "refused", "file_unreadable");
-  if (file.size > MAX_FILE_BYTES) return refuse(413, "refused", "file_too_big");
-  if (!(FILE_TYPES as readonly string[]).includes(file.type)) return refuse(415, "refused", "file_unreadable");
+  if (file.size > (selfie ? LIVE_PHOTO_MAX_BYTES : MAX_FILE_BYTES)) return refuse(413, "refused", "file_too_big");
+  if (!((selfie ? LIVE_PHOTO_TYPES : FILE_TYPES) as readonly string[]).includes(file.type)) return refuse(415, "refused", "file_unreadable");
   try {
     if ((await fetchTenant(user.accessToken, tenantId)).role !== "owner") return refuse(403, "forbidden");
-    const out = await sendDocument(user.accessToken, tenantId, form.get("type"), file.type, new Uint8Array(await file.arrayBuffer()));
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const out = selfie ? await sendLivePhoto(user.accessToken, tenantId, file.type, bytes) : await sendDocument(user.accessToken, tenantId, form.get("type"), file.type, bytes);
     return NextResponse.json(out, { status: out.ok ? 200 : out.error === "invalid" ? 422 : out.error === "forbidden" ? 403 : out.error === "step_up" ? 403 : out.error === "down" ? 503 : 422, headers });
   } catch (error) {
     if (error instanceof ApiAuthError) return new NextResponse(null, { status: 401, headers });

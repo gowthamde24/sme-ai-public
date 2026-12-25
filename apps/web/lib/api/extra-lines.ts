@@ -31,7 +31,7 @@ export function parseOverview(json: unknown): ExtraLines {
     canAdd: bool(x.can_add, "can_add"),
     extra: list(x.extra, "extra", 100).map(parseLine),   // a line that does not read is an answer that does not add up: never drawn, never guessed
   };
-  return out;
+  return x.last_not_added === true ? { ...out, lastNotAdded: true } : out;   // an older server does not send it
 }
 
 export async function readOverview(accessToken: string, tenantId: string): Promise<ExtraLines> {

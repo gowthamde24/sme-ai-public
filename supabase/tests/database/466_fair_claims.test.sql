@@ -113,13 +113,13 @@ select is((select got[3] from scene_3), 'a0 b1', 'C2: a read that gave nothing w
 select is((select got[5] from scene_3), 'a1 b1', 'C3: and is offered again');
 select is((select got[8] from scene_3), '03:00:00', 'C4: a read waits three hours at most');
 
--- D. held first months: 55 older ones of verified shops, one of a shop whose papers are stuck, one that is over its time
+-- D. held first months: 55 older ones of verified shops, and two that are over their time, one of them of a shop whose papers are stuck (since 998817 a stuck one waits for its 14 days like the others)
 insert into public.tenants (id, name, slug) select tests.rid('t' || n), 'Shop ' || n, 'fair-shop-' || n from generate_series(1, 57) n;
 insert into telephony.line_reserves (tenant_id, amount_paise, state, ref, placed_at, due_at)
-select tests.rid('t' || n), 49900, 'held', tests.rid('ref' || n), app.outbox_now() - interval '30 days', case when n = 56 then app.outbox_now() + interval '5 days' else app.outbox_now() - interval '20 days' + make_interval(mins => n) end from generate_series(1, 57) n;
+select tests.rid('t' || n), 49900, 'held', tests.rid('ref' || n), app.outbox_now() - interval '30 days', app.outbox_now() - interval '20 days' + make_interval(mins => case when n = 56 then 90 else n end) from generate_series(1, 57) n;
 insert into telephony.business_clients (tenant_id, client_id, state, created_by) select tests.rid('t' || n), 1000 + n, case when n = 56 then 'stuck' else 'verified' end, tests.uid('a_owner') from generate_series(1, 56) n;
 select is((select string_agg(e ->> 'tenant_id', ',') from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text')::jsonb) e), tests.rid('t57') || ',' || tests.rid('t56'), 'D1: 55 verified shops take no place; exactly the two that are due, the oldest first');
-select is((select e ->> 'client_id' from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text')::jsonb) e where e ->> 'tenant_id' = tests.rid('t56')::text), '1056', 'D2: with the client, as before');
+select is((select e ->> 'client_id' from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text')::jsonb) e where e ->> 'tenant_id' = tests.rid('t56')::text), null, 'D2: without the client: none is deleted at VoiceLink (998817)');
 select is(pg_temp.failed('line_refund', tests.rid('t57'))::jsonb ->> 'tries', '1', 'D2a: a refund that failed is written down');
 select is((select string_agg(e ->> 'tenant_id', ',') from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(1)::text')::jsonb) e), tests.rid('t56')::text, 'D2b: it waits and the one place goes to the next');
 select pg_temp.pin(now() + interval '3 minutes');
