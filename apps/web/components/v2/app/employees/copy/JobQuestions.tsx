@@ -87,6 +87,8 @@ export function useJobQuestions(job: string, actions: QuestionActions | null) {
   };
   return {
     shown,
+    /** Is there anything to save before the employee is made? */
+    answered: shown.some((q) => hasWords(typed[q.code])),
     typed,
     problems,
     save,

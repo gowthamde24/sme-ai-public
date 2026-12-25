@@ -67,12 +67,12 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
   const player = usePlayer();
   const asks = useJobQuestions(job, (!mode.edit && mode.questions) || null);
   const [kept, setKept] = React.useState<AnswersKept | null>(null); // the answers, for the screen after Create
-  const [fix, setFix] = React.useState<string | null>(null); // the question whose answer was refused: its box, once it can be typed in again
+  const fix = React.useRef<string | null>(null); // the question whose answer was refused: its box, once it can be typed in again
   React.useEffect(() => {
-    if (fix === null || busy) return;
-    document.getElementById(questionBox(fid, fix))?.focus();
-    setFix(null);
-  }, [fix, busy, fid]);
+    if (fix.current === null || busy) return;
+    document.getElementById(questionBox(fid, fix.current))?.focus();
+    fix.current = null;
+  }, [busy, fid]);
   const hasMic = React.useContext(AskVoiceContext) !== null;
 
   const name = typed ?? start.names[gender][0] ?? "";
@@ -107,11 +107,11 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
     player.stop();
     setBusy(true);
     setError(null);
-    const answers = await asks.save();
+    const answers = asks.answered ? await asks.save() : { kept: null };
     if ("stop" in answers) {
+      fix.current = answers.stop;
       running.current = false;
       setBusy(false);
-      setFix(answers.stop);
       return;
     }
     setKept(answers.kept);

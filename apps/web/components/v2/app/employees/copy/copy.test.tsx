@@ -17,6 +17,7 @@ import { AskVoiceContext } from "../../today/ask/ask-store";
 import { EmployeeList } from "../EmployeeList";
 import { CopyForm, withExample, type CopyActions } from "./CopyForm";
 import { NumbersList } from "./NumbersList";
+import type { JobAnswer } from "@/lib/employees/questions";
 import type { QuestionActions } from "./JobQuestions";
 import { PausedNote } from "./WhoCard";
 import { EmployeePage } from "../page/EmployeePage";
@@ -433,7 +434,7 @@ describe("questions made from the job", () => {
     { code: "who_decides", kind: "text", question: "Who decides in the end?", example: "Example: The manager" },
   ] as const;
   const kept = (code: string, calls: "yes" | "price_list" | "no_room" = "yes") => ({ code, saved: true, reason: null, calls });
-  const asks = (over: Partial<QuestionActions> = {}): QuestionActions => ({ ask: vi.fn(async () => Q), save: vi.fn(async (a) => ok(a.map((x) => kept(x.code)))), ...over });
+  const asks = (over: Partial<QuestionActions> = {}): QuestionActions => ({ ask: vi.fn(async () => Q), save: vi.fn(async (a) => ok(a.map((x: JobAnswer) => kept(x.code)))), ...over });
   const open = async (q: QuestionActions, a = acts()) => {
     draw(a, START(), LINES(), true, { questions: q });
     fireEvent.change(screen.getByRole("textbox", { name: /What should your new AI employee do/ }), { target: { value: "Answers parents about admission" } });
@@ -474,7 +475,7 @@ describe("questions made from the job", () => {
   });
   it("answers are saved first, then the employee is made", async () => {
     const order: string[] = [];
-    const q = asks({ save: vi.fn(async (a) => (order.push("save"), ok(a.map((x) => kept(x.code))))) });
+    const q = asks({ save: vi.fn(async (a) => (order.push("save"), ok(a.map((x: JobAnswer) => kept(x.code))))) });
     await open(q, acts({ create: vi.fn(async () => (order.push("create"), ok(made))) }));
     type("What does it cost?", "Class 5");
     type("Rupees", "1,500");
