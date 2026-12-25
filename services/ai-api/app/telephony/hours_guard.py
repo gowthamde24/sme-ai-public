@@ -169,6 +169,11 @@ _N_DAYS = re.compile(r"\bopen\s+(?:for\s+|on\s+)?(?:only\s+)?(?P<n>one|two|three
 _COMES = _rx(r"\bvisit|\bcom(?:e|ing)\b|\bwalk in\b|\bdrop (?:in|by)\b|\bstop by\b|\breach\b|\bsee you\b|\bwelcome\b", "విజిట్|రండి|వచ్చేయ|రావచ్చ|రావడ|రావాల|రాగల|రావొచ్చ|వస్తా|వచ్చే|వస్తే|రమ్మ",
              f"विज़िट|विजिट|{_B}आ(?:इए|इये|इएगा|ना|जाइए|ने|एँ|एं|ओ|ते|ती|ऊँ|ऊंगा|ऊंगी|ऊँगा|ऊँगी|एंगे|एँगे|\\s+सकत\\S*|\\s+जाइए|\\s+जाऊँ|\\s+जाना){_E}", "ವಿಸಿಟ್|ಬನ್ನಿ|ಬನ್ರಿ|ಬಂದ್ಬಿಡಿ|ಬಂದುಬಿಡಿ|ಬರಬಹು|ಬರ್ತ|ಬರುತ್ತ|ಬರೋ|ಬರಲು|ಬರಬೇಕು|ಬಂದ್ರೆ|ಬಂದರೆ")
 _MAY_COME = _rx(r"\b(?:you can|please|do|yes,?|sure,?|you may|you could) (?:come|visit|drop)\b|^\W*(?:come|visit)\b|\bwelcome\b|\bsee you\b", "రావచ్చు|రావొచ్చు|రండి|వచ్చేయండి|వచ్చేయొచ్చు", f"{_B}(?:आइए|आइये|आइएगा|आ सकते|आ सकती|आ जाइए|आ जाइएगा|आ जाओ|चले आइए){_E}", "ಬನ್ನಿ|ಬನ್ರಿ|ಬಂದ್ಬಿಡಿ|ಬಂದುಬಿಡಿ|ಬರಬಹುದು")
+# our own question which time they will come; the times offered behind it ("at ten, or at twelve?") are about that visit
+_WHICH_TIME = _rx(r"\b(?:what|which) time\b|\bwhen (?:would|will|can|do|are) you\b", "ఏ (?:సమయ|టైమ్|టైం)|ఎన్ని గంటలకి|ఎన్ని గంటలకు|ఎప్పుడు", "(?:कौन|कौनसा|कौन-सा)(?: सा| से)? (?:time|टाइम|समय|वक्त)|कितने बजे|किस (?:समय|टाइम|time)|कब", "ಯಾವ (?:ಸಮಯ|ಟೈಮ್)|ಎಷ್ಟು ಗಂಟೆಗೆ|ಎಷ್ಟೊತ್ತಿಗೆ|ಯಾವಾಗ")
+_OR_ELSE = _rx(r"\b(?:or|and|at|in|the|maybe|around|about|say|perhaps|otherwise|o'clock)\b", f"లేక|లేదా|లేకపోతే|గంటలకా|గంటలకి|గంటలకు|{_B}(?:కా|కి|కు){_E}", f"{_B}(?:या|फिर|तो|को|बजे){_E}", "ಅಥವಾ|ಇಲ್ಲಾ|ಇಲ್ಲವಾ|ಗಂಟೆಗಾ|ಗಂಟೆಗೆ")
+# the owner's notes let people in outside the hours, or may do so: no offered time is changed then
+_EARLIER = _rx(r"\bearl(?:y|ier)\b|\bbefore (?:we )?open|\brequest|\bappointment|\barrange|\bprior\b|\bin advance\b|\bcall (?:us )?(?:first|before)", "త్వరగా|తొందరగా|ముందుగా|ముందే|అపాయింట్|అడిగితే", "जल्दी|पहले|अपॉइंट|अपाइंट|अनुरोध", "ಬೇಗ|ಮೊದಲೇ|ಮುಂಚೆ|ಮುಂಚಿತ|ಅಪಾಯಿಂಟ್|ಕೇಳಿದರೆ")
 # somebody or something ELSE comes, reaches or is ready ("your parcel will reach you at 5"): told by the form of the verb, never by a list of things. Such a clause is not about the shop's hours
 _COMES_ITSELF = _rx(r"\b(?:reach(?:es)?|arrives?|arriving|comes)\b|\b(?:will|'ll|’ll|should|may|might|can)\s+(?:also\s+)?(?:come|be ready|be done|be delivered|be sent|be finished|get (?:it|them|there))\b|\b(?:is|are) (?:ready|coming|arriving)\b",
                     "వస్తుంది|వస్తుందా|వస్తది|వస్తాయి|వస్తాడు|వచ్చేస్తుంది|వచ్చేస్తాయి|చేరుతు|చేరుకుం|అందుతు|రెడీ|తయార", f"{_B}(?:आ\\s*जाए?ग[ाी]|आ\\s*जाती|आएग[ाी]|आयेग[ाी]|आएँ?गी|आता है|आती है|आ रह[ाी] है){_E}|पहुँच|पहुंच|मिल जाए|तैयार", "ಬರುತ್ತ(?!ೀ|ೇ|ಾರ)|ಬರತ್ತ|ಬರ್ತದೆ|ಬರ್ತವೆ|ಬರ್ತಾನೆ|ಬರ್ತಾಳೆ|ತಲುಪ|ಸಿಗುತ್ತ|ರೆಡಿ|ತಯಾರ")
@@ -933,6 +938,8 @@ class _Reply:
     told: bool = False        # the opening hours, both ends, were said and are right
     time_gone: bool = False   # such a sentence was left out
     first: bool = True        # nothing but fillers was said yet
+    which: str = ""           # our question which time they will come, while only offered times follow it
+    elsewhere: bool = False   # ... or which time suits for something else, a delivery: those times are not about the shop
 
 
 def _without_torsos(parts: list[tuple[str, bool]]) -> list[tuple[str, bool]]:
@@ -964,6 +971,7 @@ class Guard:
         self.owner_line: Callable[[str], str] = _somebody_finds_out   # said about a festival nobody knows: the voice puts the line that names who follows up here (it opens the business's to-do)
         self._festive = False     # a festival or a holiday was spoken of, by the caller now or a turn ago or in this reply
         self._festive_said = False
+        self._visiting = False    # they spoke of a visit, now or in an earlier turn, and of nothing else since
         self._said = ""           # the caller's last words, for the festival they named; never kept longer than the turn
 
     def _today(self) -> date:
@@ -974,6 +982,7 @@ class Guard:
         now, last = self._clock(), self._asked
         self._asked, self._reply, self._listening = follows(asked(text, now), self._asked, text, self._last, now), _Reply(), True
         q = self._asked
+        self._visiting = q.visit or self._visiting and not (q.other or _OTHERS.search(_heard(text)))
         self._before = last.days if (last.days or last.unknown_day) and not (q.days or q.many or q.now or q.festival) else None
         self._said = _heard(text)
         spoken = bool(_FESTIVAL.search(self._said) or _HOLIDAYS.search(self._said) or q.holiday)
@@ -1096,6 +1105,15 @@ class Guard:
                     reply.skip, changed = not ended, True
                     continue
                 verdict = self._answered(whole) if ours else self._judge(whole)
+                if not verdict and not ours and reply.which and self._offered_outside(whole):
+                    verdict, whole = "wrong", f"{reply.which} {whole}"   # with the day of the question
+                if verdict == "wrong" and reply.elsewhere and self._only_offers(whole):
+                    verdict = ""
+                reply.elsewhere = _WHICH_TIME.search(whole) is not None and _OTHERS.search(whole) is not None or reply.elsewhere and self._only_offers(whole)
+                if _WHICH_TIME.search(whole) and not _OTHERS.search(whole) and not verdict and (self._visiting or _COMES.search(whole) or _COMES.search(nfc(piece))):
+                    reply.which = whole
+                elif not self._only_offers(whole):
+                    reply.which = ""
                 spoken_part = reply.part or (out_already and reply.context)
                 reply.part = "" if ended else nfc(f"{reply.part} {unit}".strip())
                 out_already = False
@@ -1351,6 +1369,28 @@ class Guard:
         if pair and not visit and self._asked.hours and self._bare(whole):
             return "wrong" if not self._is_span(whole, times[0], times[1]) else ""
         return "" if all(self._inside([t], self._day_part(whole, times, t)) for t in times) else "wrong"
+
+    def _only_offers(self, whole: str) -> bool:
+        """"In the morning at ten, at twelve, or at five in the evening?": times, and not one word that is not read."""
+        rest = _no_dates(whole, self._today())
+        times = clock_words.read(rest)
+        for t in reversed(times):
+            rest = rest[: t.start] + " " + rest[t.end:]
+        for rx in (_OR_ELSE, _PARTICLE, _DAY, _IS_TODAY, _IS_TOMORROW, *(p for _, _, p in _PARTS_OF_DAY)):
+            rest = rx.sub(" ", rest)
+        return bool(times) and all(t.role == "at" for t in times) and not re.search(_L, rest)
+
+    def _offered_outside(self, whole: str) -> bool:
+        """After our question which time they will come: a time is offered at which the shop is surely shut. Not a time the caller named, and not when the notes speak of other hours: in doubt the model's words stay."""
+        n = self._notes
+        if n.extra or n.clocked or n.closing or n.open_days or self._topic_other or self._asked.other or not self._only_offers(whole):
+            return False
+        opening = min((s[0] for s in self._hours.spans if s is not None), default=0)
+        noted = nfc("\n".join(self._hours.noted))
+        if _EARLIER.search(noted) or any(t.half != "pm" and t.role != "to" and 360 <= t.minute < opening for t in clock_words.read(noted)):
+            return False   # "early visits by appointment", "from nine on request"
+        known = {t.minute for t in self._asked.times} | set(n.times)   # "on request we open at 10"
+        return any(t.minute not in known and not self._inside([t], f"{self._reply.which} {whole}") for t in clock_words.read(_no_dates(whole, self._today())))
 
     def _free_then(self, t: Time, whole: str) -> bool:
         """An hour at least half an hour before closing; the notes say nothing else, and the calendar, when it gives the visit times, still has one from then on."""
