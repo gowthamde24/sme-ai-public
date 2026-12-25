@@ -39,12 +39,18 @@ export function parseSaved(json: unknown): SavedAnswer {
   return { question: o.question, answer: o.answer, calls: o.calls === "yes" || o.calls === "price_list" || o.calls === "no_room" ? o.calls : "unknown" };
 }
 
-const path = (tenantId: string, id?: string, act?: "answer" | "not-needed"): string => {
-  if (!isCanonicalUuid(tenantId) || (id !== undefined && !isCanonicalUuid(id))) throw new ApiContractError("id");
-  return `/v1/tenants/${tenantId}/ai-assistant/questions${id ? `/${id}/${act}` : ""}`;
+const checked = (...ids: string[]): void => {
+  if (!ids.every(isCanonicalUuid)) throw new ApiContractError("id");
 };
-export const listQuestions = async (token: string, tenantId: string): Promise<OpenQuestion[]> => parseQuestions(await apiRequest(path(tenantId), token));
-export const answerQuestion = async (token: string, tenantId: string, id: string, answer: string, language: string): Promise<SavedAnswer> => parseSaved(await apiRequest(path(tenantId, id, "answer"), token, { method: "POST", body: JSON.stringify({ answer, language }) }));
+export const listQuestions = async (token: string, tenantId: string): Promise<OpenQuestion[]> => {
+  checked(tenantId);
+  return parseQuestions(await apiRequest(`/v1/tenants/${tenantId}/ai-assistant/questions`, token));
+};
+export const answerQuestion = async (token: string, tenantId: string, id: string, answer: string, language: string): Promise<SavedAnswer> => {
+  checked(tenantId, id);
+  return parseSaved(await apiRequest(`/v1/tenants/${tenantId}/ai-assistant/questions/${id}/answer`, token, { method: "POST", body: JSON.stringify({ answer, language }) }));
+};
 export async function questionNotNeeded(token: string, tenantId: string, id: string): Promise<void> {
-  await apiRequest(path(tenantId, id, "not-needed"), token, { method: "POST" });
+  checked(tenantId, id);
+  await apiRequest(`/v1/tenants/${tenantId}/ai-assistant/questions/${id}/not-needed`, token, { method: "POST" });
 }

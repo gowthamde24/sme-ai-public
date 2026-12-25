@@ -29,6 +29,7 @@ from app.employees.routes import (
 )
 from app.errors import ApiError, not_found
 from app.plain_label import plain
+from app.workspace.other_type import GENERIC_PACK
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/employees", tags=["employees"])
 Gender = Literal["female", "male"]
@@ -85,11 +86,11 @@ def _shop(runtime: Runtime, ctx: TenantContext) -> tuple[str, str, list[str]]:
     """(business type, language, the rules the main assistant already has); what cannot be read is left out."""
     service = getattr(runtime, "assistant_settings", None)
     if service is None:
-        return "general_business", "en", []
+        return GENERIC_PACK, "en", []
     try:
         got = service.get(ctx.principal.token, ctx.tenant.id)
     except Exception:  # noqa: BLE001 - the form still opens: every rule is offered
-        return "general_business", "en", []
+        return GENERIC_PACK, "en", []
     held = [rule for rule, off in (("prices", got.saved and got.settings.may_answer_prices is False), ("discounts", got.saved and got.settings.max_discount_percent == 0)) if off]
     return str(got.business_type), str(got.settings.main_language or "en"), held
 
