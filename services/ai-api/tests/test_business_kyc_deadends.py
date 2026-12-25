@@ -197,7 +197,7 @@ def test_a_refused_upload_says_the_file_could_not_be_read_unless_the_step_before
 # ------------------------------------------------------------------------------------------------ 4. the same PAN sent again
 @pytest.mark.parametrize(("message", "verified", "stuck"), [
     ("PAN is already verified.", True, False), ("This PAN is already registered.", True, False),
-    ("This PAN is already verified with another account.", True, True), ("This PAN is already registered.", False, True),
+    ("This PAN is already verified with another account.", True, False), ("This PAN is already verified with another account.", False, True),   # VoiceLink's status decides before its words
 ])
 def test_a_pan_already_verified_for_this_client_is_done_and_not_a_duplicate(message: str, verified: bool, stuck: bool) -> None:
     client, repo, vl, _ = world()

@@ -120,9 +120,23 @@ def _inr(paise: int) -> str:
     return f"₹{paise // 100:,}" if paise % 100 == 0 else f"₹{paise / 100:,.2f}"
 
 
-def names_another_account(message: str) -> bool:
-    """VoiceLink's PAN refusal speaks of somebody else's account (not merely "already verified")."""
-    return re.search(r"another|other|different|duplicate|(with|by|to|for) (a |the )?(client|account|user)", (message or "").lower()) is not None
+def names_another_account(message: str, own_client: int | None = None) -> bool:
+    """VoiceLink's PAN refusal clearly names SOMEBODY ELSE'S account: "another client", "a different account", "client 77" (a number that is not this client's own). "already registered", "duplicate" or "for the client" alone do not: they may be about this very client."""
+    text = (message or "").lower()
+    if re.search(r"\b(another|other|different)\s+(\w+\s+)?(client|account|user|customer|reseller|business|company|person)s?\b|\bsomeone else\b", text):
+        return True
+    return any(int(n) != own_client for n in re.findall(r"\b(?:client|account|user)\s*(?:id\b)?\s*[:#]?\s*(\d{1,12})\b", text))
+
+
+def looks_like_a_duplicate(message: str) -> bool:
+    """Words that may mean "used by another account" but as well "you did this already": VoiceLink's status decides, not the words."""
+    text = (message or "").lower()
+    return names_another_account(text) or any(w in text for w in DUPLICATE_WORDS) or any(w in text for w in ("verified", "in progress"))
+
+
+def _match(data: dict[str, Any]) -> str:
+    """VoiceLink's pan_match_status as text: it may come as a number or as text."""
+    return str(data.get("pan_match_status")).strip()
 
 
 def pan_check(live: dict[str, Any]) -> str | None:
@@ -131,23 +145,28 @@ def pan_check(live: dict[str, Any]) -> str | None:
         return "matched"
     if live.get("pan_verification_in_progress") is True:
         return "checking"
-    return {"1": "matched", "2": "name_mismatch", "3": "checking", "4": "date_mismatch"}.get(str(live.get("pan_match_status")))
+    return {"1": "matched", "2": "name_mismatch", "3": "checking", "4": "date_mismatch"}.get(_match(live))
 
 
 PAN_CHECK_REASON = {"name_mismatch": "pan_mismatch", "date_mismatch": "pan_dob_mismatch"}
-PAN_MISMATCH = {2: "pan_mismatch", 4: "pan_dob_mismatch"}   # VoiceLink's pan_match_status: 0 not checked, 1 matched, 2 the name, 3 still checking, 4 the date of birth
+PAN_MISMATCH = {"2": "pan_mismatch", "4": "pan_dob_mismatch"}   # VoiceLink's pan_match_status: 0 not checked, 1 matched, 2 the name, 3 still checking, 4 the date of birth
+
+
+DUPLICATE_WORDS = ("already", "duplicate", "exists", "registered", "in use", "another")
 
 
 def pan_refusal_class(message: str) -> str:
-    """Which kind of refusal VoiceLink's own PAN answer is, read from its words and never logged: `duplicate` (the PAN is already used by another account), `repeat` (this account's own PAN was sent before: already verified, or in progress), `mismatch`, `invalid` (only when it says that the PAN is invalid or has a wrong format) or `other`."""
+    """Which kind of refusal VoiceLink's own PAN answer is, read from its words and never logged: `duplicate` (words of a PAN that is taken; whose it is, VoiceLink's status and `names_another_account` say), `repeat` (this account's own PAN was sent before: already verified, or in progress), `mismatch`, `invalid` (only when it says that the PAN is invalid or has a wrong format) or `other`."""
     text = (message or "").lower()
     if any(w in text for w in ("dob", "date of birth", "birth date", "incorporation")):   # first: "invalid" or "already" is then said of the date
         return "other"
+    if any(w in text for w in ("mismatch", "does not match")):   # before "registered": "does not match the registered name"
+        return "mismatch"
     if not names_another_account(text) and any(w in text for w in ("already verified", "verified already", "in progress")):
         return "repeat"
-    if any(w in text for w in ("already", "duplicate", "exists", "registered", "in use", "another")):
+    if any(w in text for w in DUPLICATE_WORDS):
         return "duplicate"
-    if any(w in text for w in ("mismatch", "does not match", "name")):
+    if "name" in text:
         return "mismatch"
     if any(w in text for w in ("invalid", "format", "incorrect", "not valid")):
         return "invalid"
@@ -282,13 +301,20 @@ class BusinessKycService:
         if reopen and row["state"] in ("in_progress", "submitted") and not is_verified(live):   # the check that was still running ended badly: the Owner sends the PAN again
             out.update(state="in_progress", reason=reopen, words=WORDS[reopen])
             if row["state"] == "submitted":
-                self._repo.put(token, tenant_id, int(row["client_id"]), None, "in_progress", reopen)
+                self._record(token, tenant_id, int(row["client_id"]), "in_progress", reopen)
         step = live.get("current_step")
         out["step"] = step if isinstance(step, str) and step.isalpha() and len(step) < 20 else None
         if is_verified(live):
             out.update(state="verified", missing=[])
-            self._repo.put(token, tenant_id, int(row["client_id"]), None, "verified", None)
+            self._record(token, tenant_id, int(row["client_id"]), "verified", None)
         return out
+
+    def _record(self, token: str, tenant_id: uuid.UUID, client_id: int, state: str, reason: str | None) -> None:
+        """What a READ found out. An Admin may read but not write (403), and the database may be busy: neither may fail the read; the Owner's next look or the worker writes it."""
+        try:
+            self._repo.put(token, tenant_id, client_id, None, state, reason)
+        except Exception as err:  # noqa: BLE001
+            log.warning("business_kyc status_not_recorded %s", err.__class__.__name__)
 
     def ensure_client(self, token: str, tenant_id: uuid.UUID, email: str, name: str) -> int:
         """The workspace's own VoiceLink client: made now if it has none (the account details are the signed-in Owner's e-mail and the business name). Raises the plain refusal of `start` when VoiceLink cannot."""
@@ -498,16 +524,19 @@ class BusinessKycService:
             data = exc.data
             if step == "register-details" and "city" in exc.message.lower() and "not found" in exc.message.lower():   # VoiceLink's own list of cities per state: "City 'Anantapur' was not found in the selected state."
                 raise rules.refuse({"city": "city_not_found"}) from None
-            if step == "pan-verify" and data.get("pan_match_status") in PAN_MISMATCH:
-                raise refusal(PAN_MISMATCH[data["pan_match_status"]]) from None
+            if step == "pan-verify" and _match(data) in PAN_MISMATCH:
+                raise refusal(PAN_MISMATCH[_match(data)]) from None
             if step == "pan-verify":
                 kind = pan_refusal_class(exc.message)
                 log.warning("business_kyc pan_refused=%s status=%s words=%s fields=%s", kind, exc.status, log_words(exc.message, fields), ",".join(f for f in PAN_FIELDS if f in exc.fields) or "none")   # closed words only: never VoiceLink's text, a number or a name
-                if kind in ("repeat", "duplicate") and not names_another_account(exc.message) and pan_check(self._live(client_id)) in ("matched", "checking"):   # sent again after it was taken (the photo failed, say): the step is done
+                check = pan_check(self._live(client_id)) if looks_like_a_duplicate(exc.message) else None   # the status is asked first, whatever the words say
+                if check in ("matched", "checking"):   # sent again after it was taken (the photo failed, say): the step is done
                     log.info("business_kyc pan_taken_before")
                     self._repo.put(token, tenant_id, client_id, account_type, "in_progress", None)
                     return data
-                if kind == "duplicate":
+                if check in PAN_CHECK_REASON:
+                    raise refusal(PAN_CHECK_REASON[check]) from None
+                if kind == "duplicate" and names_another_account(exc.message, client_id):   # only when the words name another account AND the status says nothing else
                     try:   # `stuck` is what tells the team: the staff alert and e-mail read it (migration 998817)
                         self._repo.put(token, tenant_id, client_id, account_type, "stuck", "pan_already_used")
                     except Exception as err:  # noqa: BLE001 - the person still gets the answer; the ERROR line is for us
@@ -518,8 +547,8 @@ class BusinessKycService:
                 log.warning("business_kyc details_refused status=%s fields=%s", exc.status, refused_fields(exc))
                 raise refusal("refused") from None
             raise refusal({"gst-verify": "gst_invalid"}.get(step, "step_order" if exc.status == 422 else "refused")) from None
-        if step == "pan-verify" and data.get("pan_match_status") in PAN_MISMATCH:   # (3, their PAN source does not answer now, is no failure: the PAN is saved and the shop goes on)
-            raise refusal(PAN_MISMATCH[data["pan_match_status"]])
+        if step == "pan-verify" and _match(data) in PAN_MISMATCH:   # (3, their PAN source does not answer now, is no failure: the PAN is saved and the shop goes on)
+            raise refusal(PAN_MISMATCH[_match(data)])
         self._repo.put(token, tenant_id, client_id, account_type, "in_progress", None)
         return data
 
@@ -611,14 +640,24 @@ class BusinessKycService:
                 if kinds == {"photo"}:
                     raise refusal("live_photo_needed", extra={"missing": labels}) from None
                 raise refusal("missing_documents", extra={"missing": labels}) from None
-            if re.search(r"\b(photo|selfie)\b", exc.message.lower().replace("_", " ")):   # the same said in words only
-                log.warning("business_kyc submit_missing=photo")
-                raise refusal("live_photo_needed") from None
-            check = pan_check(self._live(client_id))
-            if check == "checking":   # nothing is wrong and nobody must look: the Owner submits again when the PAN is checked
-                raise refusal("pan_still_checking") from None
+            live = self._live(client_id)   # once, and before anything is called stuck
+            if not any(k in live for k in STATUS_KEYS):   # no status, no verdict: the Owner tries again
+                log.warning("business_kyc submit_refused_without_status")
+                raise refusal("unavailable", status=503) from None
+            check, photo, text = pan_check(live), live_photo(live), exc.message.lower().replace("_", " ")
+            about_photo = re.search(r"\b(photo|selfie|image|picture)\b", text) is not None
             if check in PAN_CHECK_REASON:
                 raise refusal(PAN_CHECK_REASON[check]) from None
+            if (photo is not None and photo["state"] in ("none", "rejected")) or (photo is None and about_photo):
+                log.warning("business_kyc submit_missing=photo")
+                raise refusal("live_photo_needed") from None
+            if check == "checking":   # nothing is wrong and nobody must look: the Owner submits again when the PAN is checked
+                raise refusal("pan_still_checking") from None
+            if photo is None and re.search(r"\ball (the )?(\w+ )?steps\b", text):   # VoiceLink's status does not name the photo at all: it is the one step we cannot see
+                log.warning("business_kyc submit_missing=photo_unseen")
+                raise refusal("live_photo_needed") from None
+            if photo is not None and photo["state"] == "pending" and about_photo:   # sent and waiting for VoiceLink's approval
+                raise refusal("photo_already_sent") from None
             self._repo.put(token, tenant_id, client_id, None, "stuck", "submit_refused")   # not a missing document: a person at Stack19 looks (`stuck` tells the team, as above)
             raise refusal("stuck", status=409) from None
         self._repo.put(token, tenant_id, client_id, None, "submitted", None)
