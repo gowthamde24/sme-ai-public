@@ -7,7 +7,7 @@ describe("the rules of the verification forms (owner, 26 Nov 2026)", () => {
     expect(nameProblem("")).toBe("required");
     expect(nameProblem("A")).toBe("name");
     expect(nameProblem("12")).toBe("name");
-    expect(nameProblem("అఆ")).toBeNull();
+    expect(nameProblem("అఆ")).toBe("latin"); // owner, 25 Dec 2026: English letters only (compared with the PAN card)
     expect(nameProblem("Asha Rao")).toBeNull();
   });
   it("a mobile number: ten digits starting 6 to 9; +91, 91, 0, spaces and dashes are stripped", () => {

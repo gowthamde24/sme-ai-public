@@ -7,6 +7,9 @@ import * as React from "react";
 import type { AccountType, KycStatus } from "@/lib/api/business-kyc";
 import { NUMBER_TYPES, type NumberType, type PickNumber, type SearchResult } from "@/lib/phone-picker/types";
 
+import { formatRupeesShort } from "@/lib/money";
+import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
+
 import { Tick } from "../ds/Tick";
 import { btnMain, btnQuiet, fieldHelp, fieldInput } from "../ui";
 import { makeT, type Words } from "../words";
@@ -52,6 +55,11 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
   const [verifyWhen, setVerifyWhen] = React.useState<"now" | "later">(kyc && canEdit ? "now" : "later");
   const [kycState, setKycState] = React.useState<KycStatus["state"]>(kyc?.status.state ?? "not_started");
   const verified = kycState === "verified";
+  // the status as the verification step last read it (the page's own may be older: a Start holds the first month)
+  const [kycLive, setKycLive] = React.useState<KycStatus | null>(null);
+  const kycNow = kycLive ?? kyc?.status ?? null;
+  // no first month held for this shop (and the shop pays for numbers): the price leaves the credits when the number is confirmed, so it is said before the button (planner, 25 Dec 2026)
+  const takenNow = kycNow ? kycNow.reserve?.state !== "held" && kycNow.holdPaise !== 0 : true;
   const nameShown = nameError && nameProblem(name) !== null;
   const accountOk = nameProblem(name) === null && emailProblem(email) === null;
 
@@ -189,7 +197,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
                   <p className="m-0 mt-1.5 text-[15px] text-muted">{t("pick.buy.s3.body")}</p>
                 </div>
               )}
-              {kyc && (first || verifyWhen === "now") ? <KycInline t={t} status={kyc.status} actions={kyc.actions} canEdit={canEdit} account={account} fullName={name.trim()} onState={setKycState} /> : null}
+              {kyc && (first || verifyWhen === "now") ? <KycInline t={t} status={kyc.status} actions={kyc.actions} canEdit={canEdit} account={account} fullName={name.trim()} onState={setKycState} onStatus={setKycLive} /> : null}
               <div className="flex flex-wrap gap-3">
                 <button type="button" data-part="next-3" disabled={(first || verifyWhen === "now") && kyc !== null && !verified} onClick={() => setNow(4)} className={btnMain}>
                   {t("pick.buy.next")}
@@ -209,6 +217,11 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
                 <Tick id="buy-agree" name="agree" checked={agree} onChange={(e) => setAgree(e.target.checked)} required aria-required="true" label={t("pick.buy.s4.ack")} />
               </div>
               {error}
+              {canEdit && takenNow ? (
+                <p data-part="taken-now" className="m-0 text-[15px] font-semibold text-ink">
+                  {t("pick.buy.s4.taken", { price: price ?? formatRupeesShort(EXTRA_NUMBER_PAISE) })}
+                </p>
+              ) : null}
               {canEdit ? (
                 <div className="flex flex-wrap gap-3">
                   <button type="button" data-part="confirm" disabled={busy || !agree || (first && !verified)} onClick={() => void confirm()} className={btnMain}>

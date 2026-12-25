@@ -3,7 +3,7 @@ import { DOC_TYPES, LIVE_PHOTO_MAX_BYTES, LIVE_PHOTO_TYPES, fieldReasons, kycAad
 import { clearJar, readJar, writeJar } from "@/lib/mock/jar";
 import { kycPerClient } from "@/lib/screens/flag";
 
-import { FILE_TYPES as RULE_FILE_TYPES, MAX_FILE_BYTES as RULE_MAX_FILE_BYTES, addressProblem, cityProblem, gstProblem, holderProblem, mobileDigits, panDobIsoProblem, nameProblem, panProblem, pinProblem, stateProblem } from "./rules";
+import { FILE_TYPES as RULE_FILE_TYPES, MAX_FILE_BYTES as RULE_MAX_FILE_BYTES, addressProblem, businessNameProblem, cityProblem, gstProblem, holderProblem, mobileDigits, panDobIsoProblem, nameProblem, panProblem, pinProblem, stateProblem } from "./rules";
 
 /**
  * Where "Verify your business" gets its status and does its steps (KYC_PER_CLIENT; C1's docs/contracts/business-kyc.md). `mock` = a made-up status kept in ONE small cookie of the browser (nothing is sent, no document leaves the page; the check "finishes" a minute
@@ -81,7 +81,7 @@ export async function saveDetails(token: string, tenantId: string, input: Record
   const str = (v: unknown): string => (typeof v === "string" ? v : "");
   // every field is mandatory (owner, 26 Nov 2026): the same rules as the form (lib/phone-kyc/rules.ts), checked again here
   const digits = mobileDigits(str(input.phone));
-  const businessName = text(input.businessName, 2, 120);
+  const businessName = businessNameProblem(str(input.businessName)) === null ? str(input.businessName).trim() : null;
   const fullName = nameProblem(str(input.fullName)) === null ? str(input.fullName).trim() : null;
   const address = addressProblem(str(input.billingAddress)) === null ? str(input.billingAddress).trim() : null;
   const city = cityProblem(str(input.city)) === null ? str(input.city).trim() : null;

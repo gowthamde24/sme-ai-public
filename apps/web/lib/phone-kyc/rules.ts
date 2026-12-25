@@ -7,7 +7,7 @@ export const INDIAN_STATES = [
   "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
 ] as const;
 
-export type Problem = "city_lookup" | "gst_business" | "required" | "name" | "phone" | "address" | "city" | "state" | "pin" | "terms" | "pan" | "holder" | "gst" | "email" | "file_type" | "file_size" | "file_empty" | "dob" | "dob_today";
+export type Problem = "city_lookup" | "gst_business" | "required" | "name" | "phone" | "address" | "city" | "state" | "pin" | "terms" | "pan" | "holder" | "gst" | "email" | "file_type" | "file_size" | "file_empty" | "dob" | "dob_today" | "latin";
 
 const letters = (s: string): number => (s.match(/\p{L}/gu) ?? []).length;
 export const MIN_ADDRESS = 8;
@@ -15,7 +15,14 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const FILE_TYPES = ["image/jpeg", "image/png", "application/pdf"] as const;
 
 /** A name: at least two letters (digits and marks alone are not a name). */
-export const nameProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : letters(v) < 2 || v.trim().length > 120 ? "name" : null);
+/**
+ * What people TYPE in the verification form is in English letters (owner, 25 Dec 2026): it is compared with the PAN card and the GST certificate. A letter or vowel sign of another script (Telugu, Hindi, Kannada, ...) is "latin"; digits,
+ * spaces, . , - / & ( ) ' # : and accented Latin letters are fine. Nothing is converted.
+ */
+const NOT_LATIN = /(?=[\p{L}\p{M}])[^\p{Script=Latin}\p{Script=Inherited}]/u;
+export const latinProblem = (v: string): Problem | null => (NOT_LATIN.test(v) ? "latin" : null);
+export const businessNameProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : latinProblem(v) ?? (v.trim().length < 2 || v.trim().length > 120 ? "name" : null));
+export const nameProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : latinProblem(v) ?? (letters(v) < 2 || v.trim().length > 120 ? "name" : null));
 
 /** An Indian mobile number as people type it ("98480 12345", "+91 98480-12345", "091 98480 12345") as its ten digits, or null. Starts with 6, 7, 8 or 9. */
 export function mobileDigits(v: string): string | null {
@@ -29,8 +36,8 @@ export function mobileDigits(v: string): string | null {
 }
 export const phoneProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : mobileDigits(v) === null ? "phone" : null);
 
-export const addressProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : v.trim().length < MIN_ADDRESS || v.trim().length > 300 ? "address" : null);
-export const cityProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : letters(v) < 2 || v.trim().length > 60 ? "city" : null);
+export const addressProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : latinProblem(v) ?? (v.trim().length < MIN_ADDRESS || v.trim().length > 300 ? "address" : null));
+export const cityProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : latinProblem(v) ?? (letters(v) < 2 || v.trim().length > 60 ? "city" : null));
 export const stateProblem = (v: string): Problem | null => (v === "" ? "required" : (INDIAN_STATES as readonly string[]).includes(v) ? null : "state");
 /** Six digits, the first one 1 to 9. */
 export const pinProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : /^[1-9][0-9]{5}$/.test(v.trim()) ? null : "pin");
@@ -65,7 +72,7 @@ export const panDobIsoProblem = (v: unknown, now: Date = new Date()): Problem | 
   const [y, m, d] = v.split("-");
   return panDobProblem(d, m, y, now);
 };
-export const holderProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : letters(v) < 2 ? "holder" : null);
+export const holderProblem = (v: string): Problem | null => (v.trim() === "" ? "required" : latinProblem(v) ?? (letters(v) < 2 ? "holder" : null));
 export const emailProblem = (v: string | null): Problem | null => (!v || v.trim() === "" ? "required" : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : "email");
 /** A document: a photo (JPEG, PNG) or a PDF, not empty, at most 10 MB. */
 export const fileProblem = (f: { type: string; size: number } | null): Problem | null => (f === null ? "required" : !(FILE_TYPES as readonly string[]).includes(f.type) ? "file_type" : f.size <= 0 ? "file_empty" : f.size > MAX_FILE_BYTES ? "file_size" : null);
@@ -75,7 +82,7 @@ export type DetailsInput = { businessName: string; fullName: string; phone: stri
 export function detailsProblems(v: DetailsInput, business: boolean): Partial<Record<keyof DetailsInput, Problem>> {
   const out: Partial<Record<keyof DetailsInput, Problem>> = {};
   const set = (k: keyof DetailsInput, p: Problem | null) => void (p && (out[k] = p));
-  if (business) set("businessName", v.businessName.trim().length < 2 ? (v.businessName.trim() === "" ? "required" : "name") : null);
+  if (business) set("businessName", businessNameProblem(v.businessName));
   set("fullName", nameProblem(v.fullName));
   set("phone", phoneProblem(v.phone));
   set("billingAddress", addressProblem(v.billingAddress));

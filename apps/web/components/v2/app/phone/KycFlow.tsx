@@ -59,7 +59,9 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
   const next = needs.find((d) => !isDone(d)) ?? null;
   // "Change" (planner, 25 Dec 2026): the details are saved and nothing is verified yet (no document in, Aadhaar not checked): the type can be chosen again and the details are sent once more for the SAME account.
   // Nothing is deleted and no new Start is made (a new account at the phone service may refuse the same e-mail). A refusal keeps the account as it was, says why, and the form stays open.
-  const canChange = status.state === "in_progress" && status.accountType !== null && !DOC_TYPES_ALL.some(isDone) && status.aadhaarVerified !== true;
+  // not while the phone service's status could not be read (no steps and no step: review of #1778), when a document might already be in
+  const statusRead = Object.keys(status.steps).length > 0 || status.step !== null;
+  const canChange = status.state === "in_progress" && statusRead && status.accountType !== null && !DOC_TYPES_ALL.some(isDone) && status.aadhaarVerified !== true;
   const [changeTo, setChangeTo] = React.useState<AccountType | null>(null);
   const changing = canChange && changeTo !== null;
   const editing = details || changing;
@@ -67,7 +69,10 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
     <div role="alert" data-part="verify-error" data-error={fail.error}>
       {fail.fieldReasons && !editing ? (
         [...new Set(Object.values(fail.fieldReasons).map((w) => problemText(t, reasonProblem(w))))].map((x) => <p key={x} className="m-0 text-[15px] text-ink">{x}</p>)
-      ) : fail.fieldReasons ? null : (
+      ) : fail.fieldReasons ? null : changing && fail.error === "refused" && (fail.reason === "step_order" || fail.reason === "refused") ? (
+        // the phone service refused the details sent again (a 422 reads as "finish the earlier step first", which is not what happened): the details were not accepted, the account stays as it was (review of #1778)
+        <p className="m-0 text-[15px] text-ink">{t("pick.kyc.type.change.refused")}</p>
+      ) : (
         <p className="m-0 text-[15px] text-ink">{refusalSentence(t, fail.error, fail.reason)}</p>
       )}
       {fail.missing && fail.missing.length > 0 ? <p className="m-0 mt-1 text-[15px] text-ink">{t("pick.kyc.missing", { list: fail.missing.join(", ") })}</p> : null}
@@ -96,7 +101,7 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
         <div className="flex flex-col gap-4" data-part="type-changing">
           <p className="m-0 text-[15px] text-muted">{t("pick.kyc.type.change.note")}</p>
           <Seg label={t("pick.buy.type")} value={changeTo} options={[{ value: "individual", label: t("pick.buy.type.individual") }, { value: "business", label: t("pick.buy.type.business") }]} onChange={setChangeTo} disabled={busy} />
-          <Details key={`change-${changeTo}`} t={t} account={changeTo} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input)).then((s) => (s ? setChangeTo(null) : undefined))} />
+          <Details key="change" t={t} account={changeTo} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input)).then((s) => (s ? setChangeTo(null) : undefined))} />
           <div>
             <button type="button" data-part="type-keep" disabled={busy} onClick={() => (setFail(null), setChangeTo(null))} className={btnQuiet}>
               {t("pick.kyc.type.keep")}
@@ -175,7 +180,8 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
     const word = server ? Object.entries(server).find(([field]) => API_FIELD[field] === k)?.[1] : undefined;
     return word && !edited[k] ? problemText(t, reasonProblem(word)) : null;
   };
-  const shown = (k: keyof DetailsInput): string | null => (touched[k] || sent ? problemText(t, problems[k]) : null) ?? fromServer(k);
+  // letters of another script are said at once, before anything is sent (owner, 25 Dec 2026); the other sentences once the field was left or the form sent
+  const shown = (k: keyof DetailsInput): string | null => (touched[k] || sent || problems[k] === "latin" ? problemText(t, problems[k]) : null) ?? fromServer(k);
   const set = (k: keyof DetailsInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => (setEdited((x) => ({ ...x, [k]: true })), setV((x) => ({ ...x, [k]: e.target.value })));
   const touch = (k: keyof DetailsInput) => () => setTouched((x) => ({ ...x, [k]: true }));
   const ctl = (k: keyof DetailsInput, id: string) => ({ id, required: true, "aria-required": true as const, "aria-invalid": shown(k) ? true : undefined, "aria-describedby": describedBy(id, shown(k)), onBlur: touch(k), className: fieldInput });
@@ -193,19 +199,19 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
       }}
     >
       {account === "business" ? (
-        <RequiredField t={t} id="kyc-biz" label={t("pick.kyc.f.business")} error={shown("businessName")}>
+        <RequiredField t={t} id="kyc-biz" label={t("pick.kyc.f.business")} hint={t("pick.kyc.f.latin.card")} error={shown("businessName")}>
           <input {...ctl("businessName", "kyc-biz")} type="text" maxLength={120} value={v.businessName} onChange={set("businessName")} />
         </RequiredField>
       ) : null}
       <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2">
-        <RequiredField t={t} id="kyc-name" label={t("pick.buy.name")} error={shown("fullName")}>
+        <RequiredField t={t} id="kyc-name" label={t("pick.buy.name")} hint={account === "business" ? undefined : t("pick.kyc.f.latin.card")} error={shown("fullName")}>
           <input {...ctl("fullName", "kyc-name")} type="text" autoComplete="name" maxLength={120} value={v.fullName} onChange={set("fullName")} />
         </RequiredField>
         <RequiredField t={t} id="kyc-phone" label={t("pick.kyc.f.phone")} hint={t("pick.kyc.f.phone.hint")} error={shown("phone")}>
           <input {...ctl("phone", "kyc-phone")} type="tel" autoComplete="tel" inputMode="tel" maxLength={18} value={v.phone} onChange={set("phone")} />
         </RequiredField>
       </div>
-      <RequiredField t={t} id="kyc-addr" label={t("pick.kyc.f.address")} error={shown("billingAddress")}>
+      <RequiredField t={t} id="kyc-addr" label={t("pick.kyc.f.address")} hint={t("pick.kyc.f.latin.certificate")} error={shown("billingAddress")}>
         <input {...ctl("billingAddress", "kyc-addr")} type="text" autoComplete="street-address" maxLength={300} value={v.billingAddress} onChange={set("billingAddress")} />
       </RequiredField>
       <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-3">
@@ -372,7 +378,7 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
     );
   }
   const numError = seen.number ? problemText(t, numberProblem) : null;
-  const holderError = seen.holder ? problemText(t, holderBad) : null;
+  const holderError = seen.holder || holderBad === "latin" ? problemText(t, holderBad) : null;
   const dobError = seen.dob ? problemText(t, dobBad) : null;
   const filled = numberProblem === null && holderBad === null && dobBad === null;
   const dobBox = (part: "day" | "month" | "year", max: number) => (
@@ -443,12 +449,13 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
  * them, not us, who confirm it), the GST papers for a business, "Send for checking", then the status, asked again every ten seconds while it is checked. It never reloads the page (a reload would swap this page for the verification page);
  * the parent hears each state through `onState` and goes on when it is `verified`.
  */
-export function KycInline({ t, status: first, actions, canEdit, account, fullName, onState }: { t: Say; status: KycStatus; actions: VerifyActions; canEdit: boolean; account: AccountType; fullName: string; onState: (state: KycStatus["state"]) => void }) {
+export function KycInline({ t, status: first, actions, canEdit, account, fullName, onState, onStatus }: { t: Say; status: KycStatus; actions: VerifyActions; canEdit: boolean; account: AccountType; fullName: string; onState: (state: KycStatus["state"]) => void; /** the whole status as it is now (the buy step says whether the first month is already held) */ onStatus?: (s: KycStatus) => void }) {
   const [status, setStatus] = React.useState(first);
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<Fail | null>(null);
   const prefill = React.useMemo(() => ({ accountType: account, fullName }), [account, fullName]);
   React.useEffect(() => onState(status.state), [status.state, onState]);
+  React.useEffect(() => onStatus?.(status), [status, onStatus]);
   const run = async (go: () => Promise<KycResult>) => {
     setBusy(true);
     setFail(null);
