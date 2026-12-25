@@ -175766,10 +175766,54 @@
   }
  },
  "pick.kyc.pan.business": {
-  "en": "This PAN belongs to a business, not a person: its 4th letter is not P. To verify as a business, tap “{stop}”, then start again and choose {business}.",
-  "te": "ఈ PAN ఒక బిజినెస్‌ది, ఒక వ్యక్తిది కాదు: దీని 4వ అక్షరం P కాదు. బిజినెస్‌గా వెరిఫై చేయడానికి “{stop}” నొక్కండి, తర్వాత మళ్లీ మొదలుపెట్టి {business} ఎంచుకోండి.",
-  "hi": "यह PAN किसी बिज़नेस का है, किसी व्यक्ति का नहीं: इसका चौथा अक्षर P नहीं है। बिज़नेस के तौर पर वेरिफ़ाई करने के लिए “{stop}” दबाएँ, फिर दोबारा शुरू करके {business} चुनें।",
-  "kn": "ಈ ಪ್ಯಾನ್ ಒಂದು ಬಿಸಿನೆಸ್‌ದು, ಒಬ್ಬ ವ್ಯಕ್ತಿಯದಲ್ಲ: ಇದರ 4ನೇ ಅಕ್ಷರ P ಅಲ್ಲ. ಬಿಸಿನೆಸ್ ಆಗಿ ವೆರಿಫೈ ಮಾಡಲು “{stop}” ಒತ್ತಿ, ನಂತರ ಮತ್ತೆ ಶುರು ಮಾಡಿ {business} ಆರಿಸಿ.",
+  "en": "This PAN belongs to a business, not a person: its 4th letter is not P. Tap “{change}” beside the account type above, choose {business} and fill in the details again.",
+  "te": "ఈ PAN ఒక బిజినెస్‌ది, ఒక వ్యక్తిది కాదు: దీని 4వ అక్షరం P కాదు. పైన అకౌంట్ రకం పక్కన “{change}” నొక్కి, {business} ఎంచుకుని వివరాలు మళ్లీ నింపండి.",
+  "hi": "यह PAN किसी बिज़नेस का है, किसी व्यक्ति का नहीं: इसका चौथा अक्षर P नहीं है। ऊपर अकाउंट के प्रकार के पास “{change}” दबाएँ, {business} चुनें और जानकारी फिर से भरें।",
+  "kn": "ಈ ಪ್ಯಾನ್ ಒಂದು ಬಿಸಿನೆಸ್‌ದು, ಒಬ್ಬ ವ್ಯಕ್ತಿಯದಲ್ಲ: ಇದರ 4ನೇ ಅಕ್ಷರ P ಅಲ್ಲ. ಮೇಲೆ ಅಕೌಂಟ್ ಪ್ರಕಾರದ ಪಕ್ಕ “{change}” ಒತ್ತಿ, {business} ಆರಿಸಿ, ವಿವರ ಮತ್ತೆ ತುಂಬಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.type.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.type.keep": {
+  "en": "Keep it as it was",
+  "te": "ఉన్నట్టే ఉంచండి",
+  "hi": "जैसा था वैसा रखें",
+  "kn": "ಇದ್ದ ಹಾಗೆಯೇ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.type.change.note": {
+  "en": "Choose the type and fill in the details again. The same account is updated; nothing is deleted.",
+  "te": "రకం ఎంచుకుని వివరాలు మళ్లీ నింపండి. అదే అకౌంట్ అప్‌డేట్ అవుతుంది, ఏదీ డిలీట్ కాదు.",
+  "hi": "प्रकार चुनें और जानकारी फिर से भरें। वही अकाउंट अपडेट होगा, कुछ भी डिलीट नहीं होगा।",
+  "kn": "ಪ್ರಕಾರ ಆರಿಸಿ, ವಿವರ ಮತ್ತೆ ತುಂಬಿ. ಅದೇ ಅಕೌಂಟ್ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ, ಏನೂ ಡಿಲೀಟ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.pan.business.help": {
+  "en": "This PAN belongs to a business, not a person: its 4th letter is not P. Your account is saved for a person; write to us and we will help you change it.",
+  "te": "ఈ PAN ఒక బిజినెస్‌ది, ఒక వ్యక్తిది కాదు: దీని 4వ అక్షరం P కాదు. మీ అకౌంట్ వ్యక్తి పేరు మీద సేవ్ అయింది; మాకు రాయండి, మార్చడంలో సహాయం చేస్తాం.",
+  "hi": "यह PAN किसी बिज़नेस का है, किसी व्यक्ति का नहीं: इसका चौथा अक्षर P नहीं है। आपका अकाउंट व्यक्ति के नाम पर सेव है; हमें लिखें, हम इसे बदलने में मदद करेंगे।",
+  "kn": "ಈ ಪ್ಯಾನ್ ಒಂದು ಬಿಸಿನೆಸ್‌ದು, ಒಬ್ಬ ವ್ಯಕ್ತಿಯದಲ್ಲ: ಇದರ 4ನೇ ಅಕ್ಷರ P ಅಲ್ಲ. ನಿಮ್ಮ ಅಕೌಂಟ್ ವ್ಯಕ್ತಿಯ ಹೆಸರಿನಲ್ಲಿ ಸೇವ್ ಆಗಿದೆ; ನಮಗೆ ಬರೆಯಿರಿ, ಬದಲಾಯಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -105,17 +105,40 @@ describe("the account type chosen in step 2 is the one saved (owner's real shop,
     expect(screen.getByLabelText("Business name")).toBeInTheDocument();
   });
 
-  it("the way back for an account saved wrongly: Stop and get my credits back, then Start with Business", async () => {
-    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "individual" }));
+  it("Individual saved, nothing verified: Change to Business sends the details again for the same account, then PAN, Aadhaar and GST", async () => {
     const a = actionsFor();
-    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", reserve: { state: "held", amountText: "₹499", priceText: "₹499", dueAt: "2027-01-07T00:00:00Z" } }), a);
-    fireEvent.click(screen.getByRole("button", { name: "Stop and get my credits back" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Yes, stop and give it back" }));
-    await waitFor(() => expect(a.cancel).toHaveBeenCalled());
-    fireEvent.click(await screen.findByRole("button", { name: "Business" }));
-    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
-    await waitFor(() => expect(a.start).toHaveBeenCalledWith("business"));
-    expect(await screen.findByLabelText("Business name")).toBeInTheDocument();
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }), a);
+    expect(document.querySelector('[data-part="type-saved"]')).toHaveTextContent("Account type: Individual");
+    expect(docs()).toEqual(["pan", "aadhaar"]);
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
+    fillDetails(true);
+    await waitFor(() => expect(a.details).toHaveBeenCalledWith(expect.objectContaining({ accountType: "business", businessName: "Rao Textiles" })));
+    await waitFor(() => expect(docs()).toEqual(["pan", "aadhaar", "gst"]));
+    expect(document.querySelector('[data-part="type-saved"]')).toHaveTextContent("Account type: Business");
+    expect(a.start).not.toHaveBeenCalled();
+    expect(a.cancel).not.toHaveBeenCalled();
+  });
+
+  it("the phone service refuses the second details: the refusal is said, the form stays, and 'Keep it as it was' gives back the Individual steps", async () => {
+    const a = actionsFor({ details: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "refused" as const })) });
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
+    fillDetails(true);
+    expect(await screen.findByRole("alert")).toHaveTextContent("That could not be saved.");
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it as it was" }));
+    expect(docs()).toEqual(["pan", "aadhaar"]);
+    expect(document.querySelector('[data-part="type-saved"]')).toHaveTextContent("Account type: Individual");
+  });
+
+  it("once a document is in (or Aadhaar is checked) the type can no longer be changed here", () => {
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "aadhaar", steps: { pan: true, aadhaar: false } }));
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    cleanup();
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false }, aadhaarVerified: true }));
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
   });
 });
 
@@ -136,7 +159,8 @@ describe("a business PAN refused on a person's account says so", () => {
     await waitFor(() => expect(document.querySelector('[data-part="pan-business"]')).not.toBeNull());
     const hint = document.querySelector('[data-part="pan-business"]') as HTMLElement;
     expect(hint).toHaveTextContent("This PAN belongs to a business, not a person");
-    expect(hint).toHaveTextContent("Stop and get my credits back");
+    expect(hint).toHaveTextContent("Tap “Change” beside the account type above, choose Business");
+    expect(hint).not.toHaveTextContent("Stop");
     vi.unstubAllGlobals();
   });
 
