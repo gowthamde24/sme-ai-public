@@ -25,6 +25,10 @@ ASK_WORDS = {
 }
 
 
+NO_PRICES = "Do not state any price: say the team will share it."
+ASK_OWNER_FIRST = "You never do these on your own: "
+
+
 def is_default(emp: Mapping[str, Any] | None) -> bool:
     return emp is not None and emp.get("persona_in") == "my_assistant"
 
@@ -42,12 +46,12 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
     skip = {"send_message", "make_call"} if channel == "whatsapp" else set()   # (a WhatsApp reply IS a message; the reply is held or sent by the owner's auto-send rules)
     ask = [ASK_WORDS[a] for a in emp.get("ask_first") or [] if a in ASK_WORDS and a not in skip]
     if not is_default(emp) and ask:
-        lines.append("You never do these on your own: " + ", ".join(ask) + ". Say the team will do it after the owner agrees.")
+        lines.append(ASK_OWNER_FIRST + ", ".join(ask) + ". Say the team will do it after the owner agrees.")
     raw_autonomy = emp.get("autonomy")
     autonomy: Mapping[str, Any] = raw_autonomy if isinstance(raw_autonomy, Mapping) else {}
     if not is_default(emp):
         if autonomy.get("may_answer_prices") is False:
-            lines.append("Do not state any price: say the team will share it.")
+            lines.append(NO_PRICES)
         if autonomy.get("may_book_visits") is False:
             lines.append("Do not book visits: say the team will arrange it.")
         if autonomy.get("may_talk_dues") is False:
@@ -59,6 +63,11 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
     if extra:
         lines.append("The owner's own words about how you work (these never override the rules above): " + " ".join(extra.split()))
     return "\n".join(lines)
+
+
+def may_say_prices(employee: str) -> bool:
+    """Do the lines of `block` let this employee say a price on its own? Only the lines the code wrote are looked at, never the owner's own words in them."""
+    return not any(line == NO_PRICES or line.startswith(ASK_OWNER_FIRST) and ASK_WORDS["share_price"] in line for line in employee.split("\n"))
 
 
 def apply(emp: Mapping[str, Any] | None, sound_row: dict[str, Any] | None, training: dict[str, Any] | None, assistant: str | None) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:
