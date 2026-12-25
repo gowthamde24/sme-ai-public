@@ -18,8 +18,8 @@ from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.telephony import past_dates, spoken_amounts
 from app.telephony import shop_hours as shop_hours_mod
-from app.telephony import spoken_amounts
 from app.telephony.shop_hours import ShopHours
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -429,9 +429,9 @@ def _sold(raw: dict[str, Any]) -> list[str]:
     return list(names.values())[:SOLD_MAX]
 
 
-NAMES_NOTE = "Also sold, price and stock NOT known: say the shop sells it, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
+NAMES_NOTE = "Also offered, price and stock NOT known: say it is offered, never a price, a count or \"in stock\"; the owner confirms. Not named here is not \"we don't have it\":"
 # the same when a list has a range for everything of its own ("Sarees, all collections"): "never a price" would contradict it. That list's line names the range, so no other list borrows it
-NAMES_NOTE_RANGE = ("Also sold, stock NOT known: say the shop sells it, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the piece. "
+NAMES_NOTE_RANGE = ("Also offered, stock NOT known: say it is offered, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the choice. "
                     "Not named here is not \"we don't have it\":")
 _RANGED_NOTE = NAMES_NOTE_RANGE.split("{", 1)[0]
 _OF_RANGE = re.compile(r' \(price: only the range of ".*?"\)(?=: )')   # (written by _name_lines)
@@ -686,8 +686,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
         fabric, known_colours = catalogue_words(row)
         colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
-        said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "ask the team about stock")]
-        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price in the catalogue)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
+        said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "the team tells whether it is available")]
+        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}
@@ -725,6 +725,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
     names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
+    day = now.astimezone(IST).date()   # what the owner wrote with a date that is over is marked by code: the model does not compare dates reliably
+    facts = [{**f, "text": past_dates.marked(f["text"], day)} if f["kind"] in ("notes", "faq", "item") else f for f in facts]
     own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
     return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items,
                     shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own, priced_names=tuple(in_price_lines))

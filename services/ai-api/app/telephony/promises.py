@@ -126,6 +126,22 @@ _ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
     r"(?:§|team|टीम|owner|ओनर|मालिक)[^.?!।]{0,30}(?:whatsapp|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप)[^.?!।]{0,30}(?:बताएगी|बताएगा|बताएंगे|बताएँगे|करेगी|करेगा|करेंगे|(?:बता|कर|भेज)\s*(?:देगी|देगा|देंगे))",
     r"(?:§|team|ಟೀಮ್|owner|ಓನರ್)[^.?!]{0,30}(?:whatsapp|ವಾಟ್ಸಾಪ್|ವಾಟ್ಸಪ್|ವಾಟ್ಸ್‌?ಆಪ್)[^.?!]{0,30}(?:ಹೇಳ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ತಿಳಿಸುತ್ತಾರೆ|ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಕಳಿಸ್ತಾರೆ)",
 ))
+# "someone from the clinic will be in touch", "I have noted it" (25 Dec 2026: such lines made no to-do). What is noted is a wish somebody must answer. For incoming calls only, whatever the business is; a wrong match costs one extra to-do
+_SAID_NOTED = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
+    r"(?:\bwill\b(?!\s+you\b)|\bshall\b(?!\s+(?:I|we)\b)|'ll\b|\bgoing\s+to\b)[^.?!]{0,25}\b(?:be\s+in\s+touch|get\s+in\s+touch|reach\s+(?:out|you)|follow\s*up|revert|come\s+back\s+to\s+you|call\s+(?:you|back)|contact\s+you|get\s+back)\b",
+    r"\b(?:I|we)(?:'ve|\s+have|'ll|\s+will|'m|\s+am)?\s+(?:just\s+|now\s+)?(?:not(?:ed|ing|e)\b(?!\s+that\s+(?:we|the\s+shop)\b)|written?\s+(?:it|that|this)\s+down|wr(?:ote|ite)\s+(?:it|that|this)\s+down|(?:made|taken|took|make|take)\s+a\s+note)|\bis\s+noted\b|^\W*noted\b",
+    r"(?:note|నోట్)\s*(?:చేసు|చేశా|చేసా|చేస్త|చేస్తున్న|పెట్టుకు)|రాసుకు(?:న్నా|ంటా|ంటున్నా)|రాశా(?:ను|ం)|రాసి\s*పెట్ట",
+    r"(?:note|नोट)\s*(?:कर|किया|हो\s*गया)|लिख\s*(?:लिया|ली|लेत|लूँ|लूं|रह|दिया)",
+    r"(?:note|ನೋಟ್)\s*(?:ಮಾಡ|ಆಯ್ತು)|ಬರೆದು\s*ಕೊ|ಬರ್ಕೊ|ಬರೆದಿದ್ದ",
+))
+# WHO of the business + WHAT they will do for the caller, in one sentence, whatever stands between: "the team will call this number and tell you" was heard by none of the patterns above in Hindi and Kannada (25 Dec 2026)
+_WHO_EN = r"\bowner\b|\bteam\b|\bstaff\b|\bmanager\b|§"
+_THEY_WILL = tuple(re.compile(rf"(?:{who})[^.?!।]{{0,60}}?(?:{does})", re.IGNORECASE | re.DOTALL) for who, does in (
+    (_WHO_EN, r"(?:\b(?:will|can|shall|must|should|has\s+to|have\s+to)\b|'ll\b)[^.?!]{0,25}?\b(?:call|check|confirm|tell|let\s+you|get\s+back|advise|reply|contact|message|find\s+out|explain)\b"),
+    (_WHO_EN + r"|ఓనర్|టీమ్|వాళ్ళు|వాళ్లు|వారు|వారే|వాళ్ళే|వాళ్లే", r"(?:కాల్|call|ఫోన్|phone|మెసేజ్|message|confirm|కన్ఫర్మ్|check|చెక్)\s*చేస్తారు|చెప్తారు|చెబుతారు|చెప్పాలి|మాట్లాడతారు|మాట్లాడుతారు|తెలియజేస్తారు"),
+    (_WHO_EN + r"|ओनर|टीम|मालिक|(?<![\u0900-\u097f])(?:वो|वे|वही)(?![\u0900-\u097f])", r"(?:बता|कॉल|call|फ़ोन|फोन|phone|बात|संपर्क|confirm|कन्फर्म|check|चेक|message|मैसेज)[^.?!।]{0,15}?(?:गी|गे|गा)(?![\u0900-\u0963\u0966-\u097f])"),
+    (_WHO_EN + r"|ಓನರ್|ಟೀಮ್|ಮಾಲೀಕ|ಅವರು|ಅವರೇ", r"(?:ಕಾಲ್|ಕರೆ|call|ಫೋನ್|phone|ಮೆಸೇಜ್|message|confirm|ಕನ್ಫರ್ಮ್|check|ಚೆಕ್)\s*(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಮಾಡಿ)|ಹೇಳ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ|ಹೇಳಬೇಕು|ಮಾತಾಡ್ತಾರೆ|ಮಾತನಾಡುತ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ತಿಳಿಸುತ್ತಾರೆ"),
+))
 # a match that says it will NOT happen ("we will not call you again") is no promise
 _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
 _NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
@@ -136,7 +152,7 @@ _QUESTION_MARK = re.compile(r"\W*\?")   # "Will the owner give you a call?": it 
 
 def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
     """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
-    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL)
+    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL, *_SAID_NOTED, *_THEY_WILL)
     for line in (spelled for text in lines for spelled in hindi_spellings(_norm(text))):
         if name:   # the typed name of who follows up counts as that person
             line = re.sub("|".join(re.escape(n) for n in hindi_spellings(_norm(name))), " § ", line, flags=re.IGNORECASE)
