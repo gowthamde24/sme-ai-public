@@ -5,6 +5,9 @@ import { appDict } from "@/i18n/app";
 import { mockJobDetail } from "@/lib/jobs/detail-mock";
 import { MOCK_JOBS } from "@/lib/jobs/mock";
 
+import { ASK_EVENT } from "../../today/ask/ask-event";
+import { publishSession } from "../../today/ask/ask-store";
+import type { AskSession } from "../../today/ask/use-ask-session";
 import { JobPage } from "./JobPage";
 import type { JobPageActions } from "./types";
 
@@ -13,6 +16,7 @@ vi.mock("./LazyJobLists", async () => ({
   ...(await import("./JobLists")),
   FailureCard: (await import("./JobFailure")).FailureCard,
   JobRenameForm: (await import("./JobRenameForm")).JobRenameForm,
+  SayChange: (await import("./SayChange")).SayChange,
   TryCard: (await import("./JobTry")).TryCard,
   WhoTalks: (await import("./WhoTalks")).WhoTalks,
 }));
@@ -44,6 +48,22 @@ describe("the member that answers calls (owner, 24 Dec 2026)", () => {
     show();
     expect(part("job-power")).toHaveTextContent("Ready, waiting for calls");
     expect(part("job-power")).not.toHaveTextContent(/Running|Has not run yet/);
+  });
+  it("'Change by saying it' opens the assistant with the words already written, and keeps what somebody was typing", () => {
+    const setText = vi.fn();
+    const heard = vi.fn();
+    window.addEventListener(ASK_EVENT, heard);
+    show({ greetingHref: "/g?section=voice" });
+    expect(part("says-say")).toBeNull(); // no assistant to ask: no button that does nothing
+    act(() => publishSession({ live: true, text: "", setText } as unknown as AskSession));
+    fireEvent.click(screen.getByRole("button", { name: "Change by saying it" }));
+    expect(setText).toHaveBeenCalledWith("Change what it says on calls: ");
+    expect(heard).toHaveBeenCalledTimes(1);
+    act(() => publishSession({ live: true, text: "Who called today?", setText } as unknown as AskSession));
+    fireEvent.click(screen.getByRole("button", { name: "Change by saying it" }));
+    expect(setText).toHaveBeenCalledTimes(1);
+    act(() => publishSession(null));
+    window.removeEventListener(ASK_EVENT, heard);
   });
   it("after the first call: the last call's time", () => {
     show({ lastCall: "24 Dec, 6:14 pm" });
@@ -362,6 +382,17 @@ describe("the job page: the switch says and asks the same as the list (second re
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(true));
     expect(part("job-power")).toHaveFocus();
     expect(await screen.findByText("Switched on")).toBeInTheDocument();
+  });
+  it("turning the member that answers calls off is asked once", async () => {
+    const a = acts();
+    render(<JobPage detail={detailOf("answer_calls")} words={words} base={BASE} lang="en" ago={null} actions={a} />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(part("job-ask")).toHaveTextContent("Calls to your number will not be answered while your assistant is off.");
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Keep it on" }));
+    expect(a.setEnabled).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Turn off calls" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(false));
   });
   it("On that changes nothing: still off and why, never 'Switched off' with an Undo", async () => {
     draw(offJob("followups", "paused_by_owner"), acts({ setEnabled: vi.fn(async () => ({ ok: true as const, data: { id: "x", enabled: false, status: "paused" as const, result: { code: "paused_by_support", params: {} }, planGate: null } })) }));

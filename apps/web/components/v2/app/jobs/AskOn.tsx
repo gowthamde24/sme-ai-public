@@ -7,6 +7,9 @@ import type { Job, PlanGate } from "@/lib/jobs/types";
 /** Turning these on makes real calls, answers customers or lets messages go out (Offers goes on with EVERY paused offer), so it is asked once first (owner's review, 23 Dec 2026). The words: `jobs.line.ask.<kind>`. */
 export const ASKS: readonly Job["kind"][] = ["speed_to_lead", "answer_calls", "offers"];
 
+/** Turning this one off is asked once too: it is the same as the main assistant's switch, the calls to the number stop being answered (owner, 25 Dec 2026). The words: `jobs.line.off.*`. */
+export const asksOff = (kind: Job["kind"]): boolean => kind === "answer_calls";
+
 /** Where what is missing is fixed; the words of the link: `jobs.line.act.<gate>`. */
 export const gateHref = (base: string, gate: PlanGate): string => `${base}/${gate === "no_name" ? "settings?section=business" : gate === "no_number" ? "phone-number" : gate === "no_whatsapp" ? "integrations" : "billing"}`;
 
