@@ -86,13 +86,12 @@ describe("the switch", () => {
     expect(extraLines("mock")).toBe("mock");
     for (const v of [undefined, "", "0", "true", "on"]) expect(extraLines(v), String(v)).toBe("off");
   });
-  it("is declared like the others: on as a made-up answer in staging, absent from production", () => {
+  it("is declared like the others: a made-up answer in staging, on (1) in production after the owner's EXTRA-LINES-ON line", () => {
     const DEPLOY = path.resolve(__dirname, "../../../../deploy");
     const flags = (file: string): Record<string, string> =>
       Object.fromEntries(fs.readFileSync(path.join(DEPLOY, file), "utf8").split("\n").filter((l) => /^[A-Z0-9_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
     expect(flags("staging-web-flags.env").EXTRA_LINES).toBe("mock");
-    for (const file of ["production-web-flags.env", "settings/production/web.env"]) expect(Object.keys(flags(file)), file).not.toContain("EXTRA_LINES");
-    for (const file of ["settings/production/api.env"]) expect(Object.keys(flags(file)), file).not.toContain("EXTRA_LINES");
+    for (const file of ["production-web-flags.env", "settings/production/web.env"]) expect(flags(file).EXTRA_LINES, file).toBe("1"); // the API's and worker's own value is C1's settings PR
   });
 });
 

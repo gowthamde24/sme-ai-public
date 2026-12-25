@@ -154,6 +154,11 @@ FLAGS_BEFORE=""
 if $do_api; then guard_before "$PROJECT_ID" "$REGION"; fi   # (read-only: a dry run too)
 # the WEB and the WORKER are declared too (deploy/settings/production/web.env, worker.env; deploy/drift.py, 20 Nov 2026). Before they exist there is nothing to compare (the check says so and passes); after the first deploy
 # there, `python3 deploy/drift.py snapshot production web|worker ...` writes the files and every later deploy is checked first.
+# EXTRA-LINES-ON: the worker refuses to start with EXTRA_LINES but without the channel buyer and the VoiceLink login. Checked here, before ANY service is deployed
+# (deploy all would otherwise move the API first and stop at the worker).
+if $do_worker && [ "${PROD_WORKER_EXTRA_LINES:-0}" = 1 ]; then
+  { [ "${PROD_WORKER_VL_CHANNELS:-0}" = 1 ] && [ "${PROD_VOICELINK:-0}" = 1 ]; } || { echo "STOP: PROD_WORKER_EXTRA_LINES=1 needs PROD_WORKER_VL_CHANNELS=1 and PROD_VOICELINK=1 (the worker would refuse to start)"; exit 1; }
+fi
 if $do_web && [ "$slice" != waitlist ]; then python3 deploy/drift.py check production web "$PROJECT_ID" "$REGION" --allow "${ALLOW_FLAG_CHANGE:-}" || { echo "STOP: the declared settings of the production web and the live web differ (see above)." >&2; exit 3; }; fi
 if $do_worker && [ "$slice" != waitlist ]; then python3 deploy/drift.py check production worker "$PROJECT_ID" "$REGION" --allow "${ALLOW_FLAG_CHANGE:-}" || { echo "STOP: the declared settings of the production worker and the live worker differ (see above)." >&2; exit 3; }; fi
 
@@ -198,9 +203,9 @@ if $do_worker; then
     [ "${PROD_WORKER_TOKEN_EXPIRY:-0}" != 1 ] || W_ENV="$W_ENV,TOKEN_EXPIRY_CHECK=true"
     [ "${PROD_WORKER_TEMPLATE_SYNC:-0}" != 1 ] || W_ENV="$W_ENV,TEMPLATE_SYNC=true"
   fi
-  # VoiceLink (owner, 24 Nov 2026: the only telephony provider): the worker reads its wallet once a day (a "Needs you" item below the limit). Off unless PROD_VOICELINK=1 (the login secrets exist); PROD_VOICELINK_MIN_INR sets the limit (default 500).
+  # VoiceLink (owner, 24 Nov 2026: the only telephony provider): the worker reads its wallet once a day (a "Needs you" item below the limit). Off unless PROD_VOICELINK=1 (the login secrets exist); PROD_VOICELINK_MIN_INR sets the limit (default 1500 since EXTRA-LINES-ON: a shop's extra line is refused below Rs 1,000 in the wallet and the check runs once a day, so the team hears a day early).
   if [ "$slice" != waitlist ] && [ "${PROD_VOICELINK:-0}" = 1 ]; then
-    W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-500}"
+    W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-1500}"
     W_SECRETS="$W_SECRETS,VOICELINK_USERNAME=sme-voicelink-username:latest,VOICELINK_PASSWORD=sme-voicelink-password:latest"
   fi
   # Numbers finish by themselves (18 Dec 2026; reports/number-routing-auto-spec-18dec.md): OFF unless set, one reviewed release per switch, each deployed with ALLOW_FLAG_CHANGE naming exactly the new names (and the same lines then go into deploy/settings/production/worker.env).
@@ -222,6 +227,19 @@ if $do_worker; then
   esac
   if [ "$slice" != waitlist ] && [ "${PROD_WORKER_VL_CHANNELS:-0}" = 1 ]; then
     W_ENV="$W_ENV,VOICELINK_CHANNEL_SUPPLY=true,VOICELINK_CHANNEL_BUY=true"
+    # The pool's order limits (EXTRA-LINES-ON): read from the API's declared settings, so the API's promised time and the worker's orders cannot differ. Absent there: the code's defaults (1 a day, 3 a month).
+    for name in VOICELINK_CHANNEL_BUYS_PER_DAY VOICELINK_CHANNEL_MONTHLY_MAX; do
+      v="$(grep -E "^$name=" deploy/settings/production/api.env | head -1 | cut -d= -f2-)"
+      [ -z "$v" ] || W_ENV="$W_ENV,$name=$v"
+    done
+  fi
+  # Extra lines (owner's typed line EXTRA-LINES-ON; the half-set state is refused at the top, before anything is deployed): the worker's monthly pass renews, pauses and ends
+  # the lines and is the ONE writer of a shop's channels at VoiceLink. Without EXTRA_LINES on the worker, a line bought through the API is refunded after 15 minutes.
+  # WAY BACK: a deploy WITHOUT this switch does NOT turn it off (cloudrun.sh uses --update-env-vars, the old values stay on the job). Remove the names and read the job back:
+  #   gcloud run jobs update sme-worker --remove-env-vars EXTRA_LINES,VOICELINK_CHANNEL_BUYS_PER_DAY,VOICELINK_CHANNEL_MONTHLY_MAX --update-env-vars PLIVO_BALANCE_MIN_INR=500
+  # (reports/releaseC.sh worker-lines-back), and revert the settings PR on main so the files say what runs.
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_EXTRA_LINES:-0}" = 1 ]; then
+    W_ENV="$W_ENV,EXTRA_LINES=true"
   fi
   # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
   # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy
