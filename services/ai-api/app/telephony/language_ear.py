@@ -376,6 +376,7 @@ class LanguageEar:
         self._own_seen = False       # the caller spoke the line's language in the call's own letters: one turn's words alone never switch any more
         self._own_telugu = False     # ... surely, with a word the recogniser never puts into a translated English sentence: the caller speaks Telugu, whatever the detector said or missed
         self._listened = 0           # turns listened to in this call (MAX_LISTENED)
+        self._late_dropped = False   # a late switch was dropped for the turn whose log line comes next
         self._heard_switches = 0     # switches by hearing in this call (MAX_HEARD_SWITCHES)
         self._en_gaps = 0            # short "en" readings in a row inside a run
         self._home_run = 0           # sure turns in the line's language in a row while away from it (two of them with everyday words bring the call home)
@@ -506,6 +507,7 @@ class LanguageEar:
             # (25 Dec 2026, review) the late answer moves the call, but the caller now speaks clear Telugu: no switch, and nothing heard before counts any more
             self._clear()
             self._heard_switches = max(0, self._heard_switches - 1)
+            self._late_dropped = True
             found = None
         if turn.open and (self._run or found is not None or self.needed() or self._words_of(turn, current) is not None):
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
@@ -612,6 +614,9 @@ class LanguageEar:
 
     def _log_turn(self, turn: _Turn, heard: Heard | None, result: str) -> None:
         """One line per listened turn: codes and numbers only, never a word (what decided it: the bar, the word filter, or the detector's own choice)."""
+        if self._late_dropped and result != "switch":
+            result = "late_dropped"
+        self._late_dropped = False
         if heard is None:
             said, conf, words = ("open" if turn.open else "none"), "-", 0
         else:
