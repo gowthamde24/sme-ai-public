@@ -791,6 +791,11 @@ def _closed_dates_of(said: str, today: date) -> frozenset[date] | None:
             named.append(day.replace(day=loose[0]))
         except ValueError:
             return None
+    far = (today.replace(day=1) + timedelta(days=70)).replace(day=1)   # read from there, a date without a month falls in another month
+    if len(named) > 1 and (re.search(r"\bsince\b", said, re.IGNORECASE) or _OPEN.search(said) and not _DO_NOT_OPEN.search(said) or [d.month for _, _, d in clock_words.dates(said, today)] != [d.month for _, _, d in clock_words.dates(said, far)]):
+        return None   # "from 16th till 19th": on the 18th the next 16th is in January; "since 15th, open from 20th"
+    if len(named) == 2 and not loose and named[0] > named[1]:
+        named[0] -= timedelta(days=365)   # "16 December to 19 December", on the 18th: it has begun
     first, last = min(named), max(named)
     if (last - first).days > 60:
         return None
