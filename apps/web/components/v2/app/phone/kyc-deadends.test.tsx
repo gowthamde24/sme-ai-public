@@ -200,3 +200,25 @@ describe("review of a2846a45: the verification step inside Get a phone number re
     vi.useRealTimers();
   });
 });
+
+describe("review of ed28e7bd", () => {
+  it("(1) a slow first status read inside Get a phone number never puts the page back to 'Start verification' after a Start", async () => {
+    let answer: (s: KycStatus) => void = () => undefined;
+    const status = vi.fn(() => new Promise<KycStatus>((r) => (answer = r)));
+    const actions = actionsFor({ status, start: vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "created" }) })) });
+    await toStep3({ kyc: { status: STATUS({ state: "not_started", accountType: null }), actions } });
+    await waitFor(() => expect(status).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    expect(await screen.findByLabelText("Phone number")).toBeInTheDocument();
+    answer(STATUS({ state: "not_started", accountType: null }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByRole("button", { name: "Start verification" })).toBeNull();
+  });
+  it("(2) a step that throws at once (not even a promise) leaves no button blocked", async () => {
+    const a = actionsFor({ start: vi.fn(() => { throw new Error("boom"); }) as unknown as VerifyActions["start"] });
+    draw(STATUS({ state: "not_started", accountType: null }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not reach the server just now.");
+    expect(screen.getByRole("button", { name: "Start verification" })).toBeEnabled();
+  });
+});
