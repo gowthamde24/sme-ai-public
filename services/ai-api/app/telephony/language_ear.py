@@ -231,7 +231,7 @@ class Late:
 @dataclass(frozen=True)
 class Verdict:
     switch_to: str | None = None
-    why: str = ""             # heard_request | heard_turns
+    why: str = ""             # heard_request | heard_turns | heard_one | heard_short | heard_home | words_one | words_turns
     text: str | None = None   # the turn as the detector wrote it, when it has all of it in the new language: what the reply answers (the call's own recogniser wrote it in the old language's letters)
     also: tuple[Heard, ...] = ()              # what the detector heard of THIS turn, piece by piece
     late: tuple[Late, ...] = ()               # what it said about EARLIER turns after their reply had begun: only "do not call me" and "please call" in it still matter
@@ -307,6 +307,9 @@ def sign_of(text: str, written_in: str, home: str | None = None) -> tuple[str, i
     word of the call's own language is in it too ("ఆ చీర బేకు అండీ" is Telugu)."""
     text = language_signs.SET_PHRASES.sub(" ", text)
     signs = language_signs.found(language_rule.content_words(text), written_in)
+    if written_in == "te" and any(verb := language_signs.hindi_verb(text)):
+        had = signs.get("hi", (0, 0))
+        signs["hi"] = (had[0] + verb[0], had[1] + verb[1])
     if len(signs) != 1:
         return None
     (language, (strong, weak)), = signs.items()
@@ -499,6 +502,11 @@ class LanguageEar:
         turn = self._turn_over(own, current)
         late, self._late = self._late, None
         found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
+        if found is not None and found.why != "heard_request" and current == self._home and surely_own(current, own):
+            # (25 Dec 2026, review) the late answer moves the call, but the caller now speaks clear Telugu: no switch, and nothing heard before counts any more
+            self._clear()
+            self._heard_switches = max(0, self._heard_switches - 1)
+            found = None
         if turn.open and (self._run or found is not None or self.needed() or self._words_of(turn, current) is not None):
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         self.counts["late"] += bool(turn.open)
@@ -684,9 +692,11 @@ class LanguageEar:
         that heard something else, count as one turn of that language. A sentence with two of them, one strong, switches alone, like `heard_one`: only while the caller has said nothing in the line's language, and
         only when the detector has answered and did not say the call's language."""
         sign = self._words_of(turn, current)
-        if sign is None or (heard is not None and heard.sure):   # (English at 0.9 or more too: other languages were heard as English up to 0.84 only)
+        if sign is None:
             return None
         language, strong, weak = sign
+        if heard is not None and heard.sure and not (self._home == current == "te" and language == "hi" and heard.language == "en" and strong + weak >= 2 and asked_for(heard.text) is None):
+            return None   # (25 Dec 2026, gate D, jhi-10: "ఛే బజే ఆ సక్తి హూ" was named English at 0.96. Two clear Hindi words in the call's letters: the turn is Hindi and never opens an English run)
         other = heard is not None and heard.language != current
         if not strong and weak < 2 and not (other and heard is not None and heard.language in (language, "en") and float(heard.confidence or 0.0) >= OTHER_CONFIDENCE):
             return None
@@ -763,7 +773,16 @@ class LanguageEar:
         if (language != "en" and not self.home_heard and not self._own_seen and words >= ONE_TURN_WORDS and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE
                 and says_a_sentence(language, heard.text)):   # (24 Dec 2026, gate D) one clear SENTENCE in te/kn/hi is enough, but only until the caller has clearly spoken the line's language; English never alone
             return Verdict(language, "heard_one", text), "switch"
+        if self._short_sentence(language, words, heard, turn):
+            return Verdict(language, "heard_short", text), "switch"
         return None, result
+
+    def _short_sentence(self, language: str, words: int, heard: Heard, turn: _Turn) -> bool:
+        """(25 Dec 2026, gate D, jkn-11: "ಸಾರ್, ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ", written "సార్ ఆరు గంటెకి బరబహుదా", then only "ok" and "bye") Two counted words are enough for one turn alone when a form only Kannada or Hindi speakers use
+        (language_signs.only) stands in BOTH: what the detector wrote and the call's own words. Only on a Telugu line, and with no clear Telugu word but a number in the call's own words."""
+        return (self._home == "te" and language in ("kn", "hi") and words == 2 and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE and not self.home_heard and not self._own_seen
+                and language_signs.only(language, heard.text) and language_signs.only(language, turn.own)
+                and not own_words("te", " ".join(w for w in language_rule.content_words(turn.own) if w not in _NUMBERS)))
 
     def _pass_over(self) -> None:
         """Nothing in this turn: a run may go on after ONE of these."""
