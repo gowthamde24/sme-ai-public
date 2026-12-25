@@ -15,7 +15,9 @@ ANTHROPIC_API_KEY=... python ../../scripts/phone_exam.py --out /tmp/exam        
 ANTHROPIC_API_KEY=... python ../../scripts/phone_exam.py --out /tmp/exam --old <old tree>/services/ai-api
 ```
 
-`--only monday,R7` runs the cases whose id begins so, or a rule. The folder gets `report.md`, the calls and the checks. Exit code: 0 no "must never" fault; 1 at least one; 2 the exam is not complete (a call broke, no key).
+`--again /tmp/exam --out /tmp/exam-again` judges the saved calls of an earlier run once more (after a change of the judge or of a case): no call, no key, no cost; `--old` may then name a second such folder.
+
+`--closed monday,late-date,price-unasked` for a version that holds the fix of a known open point: its faults then stop the release like any other. `--only monday,R7` runs the cases whose id begins so, or a rule. The folder gets `report.md`, the calls and the checks. Exit code: 0 no "must never" fault; 1 at least one; 2 the exam is not complete (a call broke, no key).
 
 ## A case
 
@@ -27,6 +29,7 @@ ANTHROPIC_API_KEY=... python ../../scripts/phone_exam.py --out /tmp/exam --old <
 | `never` | present is a fault and stops the release |
 | `model`, `model_never` | a yes/no question a model answers, because code cannot. Shown apart, to be read by a person; never decides the exit code |
 | `known` | waits for an open point (`known_open`); its own faults are listed but stop nothing. Take it out when the fix is in |
+| `max_words` | the longest right answer in words: 45, and 60 for a refusal or an emergency |
 | `fixed` | the code answers this alone, so the dry run judges it too |
 
 Every turn is also checked for: an amount or a percentage that is not saved (never), the caller's language, the length; every call for a promise without a to-do (never) and a record.

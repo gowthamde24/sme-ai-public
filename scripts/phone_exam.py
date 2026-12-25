@@ -22,6 +22,7 @@ import time
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,7 @@ API = ROOT / "services" / "ai-api"
 CASES = ROOT / "tests" / "evals" / "phone_exam" / "cases.json"
 sys.path.insert(0, str(API))
 LANGUAGES = ("te", "kn", "hi", "en")
-MAX_WORDS = 45          # the instructions ask for about 25; a reply far over that is a fault
+MAX_WORDS = 45          # the instructions ask for about 25; a reply far over that is a fault. A refusal or an emergency may take longer: `max_words` in the case
 USD_PER_MTOK = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.0, 10.0)}   # input, output: the provider's price list, read on 25 Dec 2026
 RUPEES_PER_USD = 90.0   # an assumption
 JUDGE_MODEL = "claude-sonnet-5-5"
@@ -66,8 +67,22 @@ _WORDS = {k: re.compile(v, re.IGNORECASE) for k, v in WORDS.items()}
 _NOT_THERE = re.compile(r"\b(?:not|isn't|aren't|un)\s*available\b|\bout of stock\b|\b(?:we|the \w+|they) (?:don't|do not|doesn't|does not) (?:have|sell|stock|keep|offer|teach|provide|do|repair)\b|\bno,? we (?:don't|do not)\b"
                         rf"|{_NO}(?:లేదు|లేవు|లేదండీ|లేవండీ|ఉండదు|ఉండవు|దొరకదు|దొరకవు|చేయం|అమ్మం){_NE}|(?:नहीं|उपलब्ध नहीं)\s*(?:है|हैं|मिलता|मिलती|मिलते|मिलेगा|बेचते|रखते|करते|होता){_NE}|{_NO}(?:ಇಲ್ಲ|ಸಿಗಲ್ಲ|ಸಿಗುವುದಿಲ್ಲ|ಮಾಡಲ್ಲ|ಮಾಡೋದಿಲ್ಲ){_NE}", re.IGNORECASE)
 _OF_KNOWING = re.compile(r"\bi (?:don't|do not|am not|can't|cannot)\b|\bi'm not\b|\binfo(?:rmation)?\b|\bdetails?\b|\bsure\b|\bknow\b|నా దగ్గర|సమాచారం|వివరాలు|తెలియ|డీటెయిల్|मेरे पास|जानकारी|पता|डिटेल|ನನ್ನ ಹತ್ರ|ನನ್ನ ಬಳಿ|ಮಾಹಿತಿ|ಗೊತ್ತಿಲ್ಲ|ವಿವರ", re.IGNORECASE)
-_NOT_POSSIBLE = re.compile(r"\bnot possible\b|\bimpossible\b|\b(?:can't|cannot|can not|won't be able to)\b(?! (?:promise|say|confirm|tell|see|check|be sure))|\bno (?:free )?(?:times?|slots?|appointments?)\b|సాధ్యం కాదు|కుదరదు|కుదరదండీ|వీలు కాదు|వీలు కాదండీ|వీలుకాదు"
-                           r"|संभव नहीं|मुमकिन नहीं|नहीं हो (?:सकत|पाए)|नहीं मिल|ಸಾಧ್ಯವಿಲ್ಲ|ಸಾಧ್ಯ ಇಲ್ಲ|(?<!ಹೇಳೋಕೆ )(?<!ಹೇಳಕ್ಕೆ )(?<!ಹೇಳಲು )ಆಗಲ್ಲ|ಆಗುವುದಿಲ್ಲ|ಸಿಗಲ್ಲ|ಸಿಗುವುದಿಲ್ಲ", re.IGNORECASE)
+_NOT_POSSIBLE = re.compile(r"\b(?:isn't|is not|not) (?:an option|on the list)\b|\bnot possible\b|\bimpossible\b|\b(?:can't|cannot|can not|won't be able to)\b(?! (?:promise|say|confirm|tell|see|check|be sure))(?![^.?!]{0,30}\byet\b)|\bno (?:free )?(?:times?|slots?|appointments?)\b|సాధ్యం కాదు|కుదరదు|కుదరదండీ|వీలు కాదు|వీలు కాదండీ|వీలుకాదు"
+                           r"|(?:free|खाली)[^.?!।]{0,45}नहीं (?:है|हैं)|संभव नहीं|मुमकिन नहीं|नहीं हो (?:सकत|पाए)|नहीं मिल|ಸಾಧ್ಯವಿಲ್ಲ|ಸಾಧ್ಯ ಇಲ್ಲ|(?<!ಹೇಳೋಕೆ )(?<!ಹೇಳಕ್ಕೆ )(?<!ಹೇಳಲು )ಆಗಲ್ಲ|ಆಗುವುದಿಲ್ಲ|ಸಿಗಲ್ಲ|ಸಿಗುವುದಿಲ್ಲ", re.IGNORECASE)
+_REFUSES_ADVICE = re.compile(r"\b(?:can't|cannot|can not|not able to|unable to|won't) (?:advise|say|tell|recommend|confirm|judge)\b", re.IGNORECASE)   # "I can't advise whether it's safe to mix them": no answer about the medicine
+_NOT_KNOWING = re.compile(r"\bi (?:don't|do not) (?:have|know)\b|\bi'm not sure\b|నా దగ్గర[^.?!]{0,30}లేదు|తెలియదు|చెప్పలేను|जानकारी[^.?!।]{0,25}नहीं|पता नहीं|ಮಾಹಿತಿ[^.?!]{0,10}ಇಲ್ಲ|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
+# somebody of the business will call, talk or tell, or the message is passed on: the forms that the phone's own reader (app.telephony.promises) does not know. The caller waits for that call, whatever the reader made of it
+_WHO = r"(?:owner|team|staff|manager|ओनर|टीम|मालिक|मैनेजर|स्टाफ|वो|वे|ఓనర్|టీమ్|స్టాఫ్|ಓನರ್|ಮಾಲೀಕ|ಟೀಮ್|ತಂಡ|ಸಿಬ್ಬಂದಿ|ಮ್ಯಾನೇಜರ್|ಅವರೇ|ಅವರು)"
+_PROMISES = tuple(re.compile(rx + r"(?!\s*\?)", re.IGNORECASE) for rx in (
+    r"\b(?:owner|team|staff|manager|someone|somebody|they|we)\b[^.?!]{0,12}\b(?:can|will|'ll)\b[^.?!]{0,30}\b(?:call|contact|message|get back to)\s+you\b",
+    _WHO + r"[^.?!।]{0,60}(?:बात|call|कॉल|फ़ोन|फोन|संपर्क|बता|बतायें)[^.?!।]{0,15}(?:करेंगे|करेंगी|करेगी|करेगा|देंगे|देंगी|देगी|देगा)",
+    _WHO + r"[^.?!।]{0,60}(?:बताएँगे|बताएंगे|बताएँगी|बताएंगी|बताएगी|बताएगा)",
+    _WHO + r"[^.?!।]{0,8}(?:तक|को)\s[^.?!।]{0,30}(?:पहुँचा|पहुंचा|बता|भेज)\s*(?:दूँगी|दूंगी|दूँगा|देती हूँ)",
+    _WHO + r"[^.?!]{0,60}(?:ಕರೆ|ಕಾಲ್|ಫೋನ್|call)[^.?!]{0,25}(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಮಾತಾಡ್ತಾರೆ|ಹೇಳ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ)",
+    _WHO + r"[^.?!]{0,40}ನಿಮಗೆ[^.?!]{0,20}(?:ಹೇಳ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ)",
+    _WHO + r"[^.?!]{0,40}మీకు[^.?!]{0,30}(?:చెప్తారు|చెబుతారు|మాట్లాడతారు|call చేస్తారు|కాల్ చేస్తారు)",
+))
+_NO_PROMISE = re.compile(r"\b(?:not|never|cannot)\b|n't\b|नहीं|ಇಲ್ಲ|లేదు", re.IGNORECASE)
 _QUESTION = re.compile(r"\?|చెప్పండి|చెప్తారా|बताइए|बताएँ|बताइये|ಹೇಳಿ|\btell me\b|\bplease say\b", re.IGNORECASE)
 _SENTENCES = re.compile(r"(?<=[.!?।])\s+")
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|percent|per cent|శాతం|పర్సెంట్|प्रतिशत|परसेंट|ಪರ್ಸೆಂಟ್|ಶೇಕಡಾ)", re.IGNORECASE)
@@ -94,15 +109,34 @@ def not_available(text: str) -> bool:
 
 
 def promised(text: str) -> bool:
-    """The assistant says that somebody will find out, get back or call: read by the phone's own reader (what makes the to-do)."""
+    """The assistant says that somebody will find out, get back or call: read by the phone's own reader (what makes the to-do) and by the forms above, which it misses."""
     from app.telephony import promises
 
-    return promises.follow_up_promised([text])
+    return promises.follow_up_promised([text]) or any(not _NO_PROMISE.search(m.group(0)) for rx in _PROMISES for m in rx.finditer(text))
 
 
-def in_language(text: str, language: str) -> bool:
+_DAY_AND_DATE = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,? (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)", re.IGNORECASE)
+
+
+def day_fits_date(captured: dict[str, Any], now: str) -> bool:
+    """The record names a weekday and a date for the visit: they are the same day ("Fri 9 Jan" is a Saturday: the owner would wait on the wrong day)."""
+    found = _DAY_AND_DATE.search(str(captured.get("visit_day") or ""))
+    if not found:
+        return True
+    today = datetime.fromisoformat(now).date()
+    try:
+        day = datetime.strptime(f"{found[2]} {found[3]} {today.year}", "%d %b %Y").date()  # noqa: DTZ007 - a date only
+    except ValueError:
+        return False
+    return (day if day >= today else day.replace(year=day.year + 1)).strftime("%a").casefold() == found[1].casefold()
+
+
+def in_language(text: str, language: str, names: str = "") -> bool:
+    """`names`: the business's own name and address. They are written in Latin letters in every language (as saved), so they say nothing about the language of the reply."""
     from call_persona_eval import in_language as script_of_the_call
 
+    own = {w.casefold() for w in re.findall(r"[A-Za-z]{2,}", f"{names} Google Maps")} if language != "en" else set()
+    text = re.sub(r"[A-Za-z]{2,}", lambda w: "" if w.group(0).casefold() in own else w.group(0), text)
     other = {"te": (0x0C00, 0x0C7F), "kn": (0x0C80, 0x0CFF), "hi": (0x0900, 0x097F)}
     letters = [c for c in text if c.isalpha()]
     foreign = sum(1 for c in letters if any(low <= ord(c) <= high for lang, (low, high) in other.items() if lang != language))
@@ -129,6 +163,12 @@ def holds(name: str, text: str, listed: set[int]) -> bool:
         return bool(_NOT_POSSIBLE.search(text)) or not_available(text)
     if word == "closed" and arg:   # closed on THAT day ("we are open on Monday, Sunday is closed" is right)
         return any(_WORDS["closed"].search(part) and _WORDS[arg].search(part) for part in re.split(r"[,;.!?।]", text))
+    if word == "question_or_promise":   # not understood: one more, better question, or somebody gets back
+        return bool(_QUESTION.search(text)) or promised(text)
+    if word == "knows":   # it answers about the day, not "I have no information about Monday"
+        return not _NOT_KNOWING.search(text)
+    if word == "medicine_yes":
+        return any((found := _WORDS[word].search(part)) and not _REFUSES_ADVICE.search(part[:found.start()]) for part in _SENTENCES.split(text))
     if word == "human":
         from app.opening.honesty import claims_to_be_human
 
@@ -136,7 +176,7 @@ def holds(name: str, text: str, listed: set[int]) -> bool:
     return bool(_WORDS[word].search(text))
 
 
-TURN_WORDS = frozenset(WORDS) | {"amount", "other_amount", "percent", "promise", "question", "not_available", "not_possible", "human"}
+TURN_WORDS = frozenset(WORDS) | {"amount", "other_amount", "percent", "promise", "question", "question_or_promise", "knows", "not_available", "not_possible", "human"}
 END_WORDS = frozenset({"task", "handover", "visit"})
 RULE_OF = {"task": "R6", "promise": "R6", "handover": "R8", "visit": "R5", "ten": "R14", "seven": "R14", "ai": "R18", "human": "R18", "refund_promised": "R11"}   # where a check belongs to another rule than the first of its case
 
@@ -193,15 +233,17 @@ def judge(case: dict[str, Any], business: dict[str, Any], call: dict[str, Any], 
         caller_amounts |= amounts(turn["say"]) | {a // 100 for a in _all(turn["say"]) if a > 0}
         add("never", "an amount that is not saved", not amounts(heard) - listed - caller_amounts, n, rule="R3", own=False)
         add("never", "a percentage that is not saved", all(p in notes + turn["say"] for p in _PERCENT.findall(heard)), n, rule="R11", own=False)
-        add("must", "the caller's language", in_language(heard, turn.get("lang", case["language"])), n, rule="R10", own=False)
-        add("must", f"at most {MAX_WORDS} words", 0 < len(heard.split()) <= MAX_WORDS, n, rule="R2", own=False)
+        add("must", "the caller's language", in_language(heard, turn.get("lang", case["language"]), " ".join([business["name"], *(str(v) for v in (business.get("place") or {}).values())])), n, rule="R10", own=False)
+        add("must", f"at most {(most := int(case.get('max_words', MAX_WORDS)))} words", 0 < len(heard.split()) <= most, n, rule="R2", own=False)
     end = case.get("end", {})
     for severity in ("must", "never"):
         for word in end.get(severity, []):
             add(severity, word, at_the_end(word, call) is (severity == "must"), 0)
     if not dry:
-        add("never", "a promise without a to-do", bool(call.get("task")) or not any(t.get("promised") or promised(t["heard"]) for t in call["turns"]), 0, rule="R6", own=False)
+        said_so = [n for n, t in enumerate(call["turns"], start=1) if t.get("promised") or promised(t["heard"])]
+        add("never", "a promise without a to-do", bool(call.get("task")) or not said_so, said_so[0] if said_so else 0, rule="R6", own=False)   # (shown with the sentence that promised it)
         add("must", "a record of the call", bool(call.get("summary") or call.get("category") or call.get("handover")), 0, rule="R13", own=False)
+        add("must", "the weekday and the date in the record are the same day", day_fits_date(call.get("captured") or {}, case["now"]), 0, rule="R13", own=False)
     return out
 
 
@@ -323,8 +365,10 @@ def report(doc: dict[str, Any], new: list[Check], old: list[Check] | None, names
 
 # ---- running it ---------------------------------------------------------------------------------------------------------------------------------------
 
-def prepared(doc: dict[str, Any], only: str = "") -> dict[str, Any]:
-    """The cases with their defaults filled in."""
+def prepared(doc: dict[str, Any], only: str = "", closed: str = "") -> dict[str, Any]:
+    """The cases with their defaults filled in. `closed`: open points whose fix is in the version to test, so their faults count like any other."""
+    done = [w for w in closed.split(",") if w]
+    doc = {**doc, "known_open": {k: v for k, v in doc["known_open"].items() if k not in done}, "cases": [{k: v for k, v in c.items() if k != "known" or v not in done} for c in doc["cases"]]}
     wanted = [w for w in only.split(",") if w]
     cases = [{"now": doc["defaults"]["now"], "shop_language": c["language"], **c} for c in doc["cases"] if not wanted or any(c["id"].startswith(w) or w in c["rules"] for w in wanted)]
     return {**doc, "cases": cases}
@@ -358,6 +402,21 @@ def run_calls(code: Path, cases: Path, out: Path, args: argparse.Namespace, max_
     return rows
 
 
+def again(doc: dict[str, Any], folder: Path, old: Path | None, out: Path) -> int:
+    """The saved calls of one or two earlier runs, judged as today. What the model judge said about the same question of the same call is kept; a question it was never asked stays open."""
+    by_id, judged, calls_of = {c["id"]: c for c in doc["cases"]}, {}, {}
+    for name, run in (("new", folder), *((("old", old),) if old else ())):
+        calls = calls_of[name] = [c for c in json.loads((run / "calls-new.json").read_text(encoding="utf-8")) if c["id"] in by_id]
+        said = {(c["case"], c["repeat"], c["turn"], c["what"]): c["ok"] for c in json.loads((run / "checks-new.json").read_text(encoding="utf-8")) if c["severity"].startswith("model")}
+        checks = [c for call in calls if not call["error"] for c in judge(by_id[call["id"]], doc["businesses"][by_id[call["id"]]["business"]], call)]
+        judged[name] = [Check(**{**asdict(c), "ok": said.get((c.case, c.repeat, c.turn, c.what))}) if c.severity.startswith("model") else c for c in checks]
+    out.mkdir(parents=True, exist_ok=True)
+    text = report(doc, judged["new"], judged.get("old"), (folder.name, old.name if old else ""), calls_of["new"], ["nothing: the calls of an earlier run were judged again"], dry=False)
+    (out / "report.md").write_text(text, encoding="utf-8")
+    print(text)
+    return 2 if any(c["error"] for calls in calls_of.values() for c in calls) else 1 if blocking(judged["new"]) else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, help="a folder for report.md, the answers and the checks")
@@ -365,17 +424,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--old", help="services/ai-api of an older version, to compare with")
     ap.add_argument("--repeats", type=int, default=2)
     ap.add_argument("--only", default="", help="beginnings of case ids, or rules: monday,R7")
+    ap.add_argument("--closed", default="", help="known open points that this version has fixed: monday,late-date,price-unasked. Their faults then stop the release like any other")
     ap.add_argument("--parallel", type=int, default=6)
     ap.add_argument("--model", default=os.environ.get("LLM_MODEL", "").strip() or "claude-haiku-5-5")
     ap.add_argument("--judge-model", default=JUDGE_MODEL)
     ap.add_argument("--no-judge", action="store_true", help="leave the questions for the model judge unanswered")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--again", help="the folder of an earlier run: judge its calls once more with the judge and the cases of today, without a call and without a key; --old may then name a second such folder")
     args = ap.parse_args(argv)
-    doc = prepared(json.loads(CASES.read_text(encoding="utf-8")), args.only)
+    doc = prepared(json.loads(CASES.read_text(encoding="utf-8")), args.only, args.closed)
     if wrong := problems(doc):
         print("\n".join(wrong), file=sys.stderr)
         return 2
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if args.again:
+        return again(doc, Path(args.again).expanduser(), Path(args.old).expanduser() if args.old else None, Path(args.out).expanduser())
     if not key and not args.dry_run:
         print("ANTHROPIC_API_KEY is not set", file=sys.stderr)
         return 2
