@@ -23,7 +23,7 @@ function statusRead(v: unknown): LeadStatusRead {
   return "unknown";
 }
 
-export function parseLeadPage(json: unknown): { rows: { id: string; contactId: string | null; displayName: string | null; source: string | null; status: LeadStatusRead; ownerUserId: string | null; createdAt: string; profile: LeadProfile | null; isNew: boolean }[]; nextCursor: string | null } {
+export function parseLeadPage(json: unknown): { rows: { id: string; contactId: string | null; displayName: string | null; source: string | null; status: LeadStatusRead; ownerUserId: string | null; createdAt: string; profile: LeadProfile | null; isNew: boolean }[]; nextCursor: string | null; total: number | null } {
   const x = rec(json, "leads");
   return {
     rows: readRows(x.items, "leads", (row) => {
@@ -35,13 +35,18 @@ export function parseLeadPage(json: unknown): { rows: { id: string; contactId: s
       return { id, contactId: contact, displayName: optStr(r.display_name, "display_name", 200), source: optStr(r.source, "source", 100), status: statusRead(r.status), ownerUserId: owner, createdAt: optIso(r.created_at, "created_at") ?? "", profile: parseProfile(r.profile), isNew: r.is_new === true };
     }, 200),
     nextCursor: optStr(x.next_cursor, "next_cursor", 300),
+    // how many leads match the same filters (C1, 25 Dec 2026); absent = an API from before it: the page falls back to Next / First page
+    total: typeof x.total === "number" && Number.isInteger(x.total) && x.total >= 0 && x.total <= 1_000_000 ? x.total : null,
   };
 }
 
 /** One page of leads with the contact's name (contacts that cannot be read show no name: the screen says "Lead"). */
-export async function listDeskLeads(token: string, tenantId: string, cursor?: string | null, filter?: DeskFilter): Promise<{ leads: DeskLead[]; nextCursor: string | null }> {
-  const q = new URLSearchParams({ limit: "25" });
-  if (cursor) q.set("cursor", cursor);
+export const DESK_PAGE = 25;
+/** One page of leads: by `cursor` (the next page) or by `offset` (a numbered page; an API without it answers as from the start, and its `total` is then absent); never both (the API refuses that). */
+export async function listDeskLeads(token: string, tenantId: string, cursor?: string | null, filter?: DeskFilter, offset?: number | null): Promise<{ leads: DeskLead[]; nextCursor: string | null; total: number | null }> {
+  const q = new URLSearchParams({ limit: String(DESK_PAGE) });
+  if (typeof offset === "number" && offset > 0) q.set("offset", String(Math.floor(offset)));
+  else if (cursor) q.set("cursor", cursor);
   // the API narrows the list itself (so a page is never spent on leads the person filtered out); "mine" and "hot" are this app's own
   if (filter) {
     if (filter.status) q.set("status", filter.status);
@@ -60,6 +65,7 @@ export async function listDeskLeads(token: string, tenantId: string, cursor?: st
       return { ...lead, name: displayName ?? (contact ? contact.full_name : NAME_FALLBACK), phone: contact?.phone ?? null, hot: false };
     }),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 

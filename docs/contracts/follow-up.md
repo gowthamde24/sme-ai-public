@@ -34,3 +34,10 @@ The summary says why (asked to be called back, with the time when one was said; 
 
 ## Practice
 Once per rehearsal, after the first turn where a real call would write one: `{type: "practice_outcome", follow_up: "question", with: "owner" | "team" | "<name>"}` (the same message type as the `do_not_call` one; read each field on its own). The type allows `asked_to_be_called` too (Today uses both); a rehearsal sends `question` today. Nothing is saved by a rehearsal.
+
+## Photos on a call (25 Dec 2026)
+
+An incoming call's model cannot send anything. So a sentence that says photos (pictures, a catalogue, samples on WhatsApp) were sent, are being sent or will be sent is never spoken, whatever the business type and
+whatever the switches are (`app/telephony/photo_claims.py`, used by the voice's guard). Said instead: "I cannot send photos myself on this call. The owner can get back to you about it." with the name that is set
+above, and only after the to-do is written, like every promise. "The team will send you the photos" is such a promise too. When the caller asks "have you sent them?" or says that they did not come, the code gives the
+same answer and the model is not asked. An offer ("shall I send you photos?") is not touched. English, Telugu, Hindi and Kannada; the last three are drafts until a native speaker has read them.

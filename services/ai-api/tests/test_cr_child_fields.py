@@ -40,8 +40,14 @@ ALLOWED = {
     "dues/models.py": "the statement of a student's own ledger account carries a student_id: an id, never a label",
     "logging_safety.py": "route words only",
     "telephony/spoken_amounts.py": "a word that is counted and is no money (\"500 students\"): a word, never a label",
+    "assistant_context/rules.py": "a word of a school's fee lines in patterns that are not used yet (SCHOOL_TELLS_FEES is off): a word, never a label",
+    "talk_training/guard.py": "a word a CALLER may say (\"the fee for a new student\") in patterns that are not used yet (SCHOOL_TELLS_FEES is off): a word, never a label",
     "marksmessages/": "marks messages to guardians (job DP part 2, ADR 0096): a child's first name is read from the school's own file in memory for one request and put into a fixed template; never stored, never logged, never given to a model (tests/test_dp_marks_send.py)",
 }
+
+
+# allowed for the plain word alone: a child column, the tables or the education package may not be named here either
+WORD_ONLY = ("telephony/spoken_amounts.py", "assistant_context/rules.py", "talk_training/guard.py")
 
 
 def python_files() -> list[Path]:
@@ -62,6 +68,12 @@ def test_no_module_outside_the_doors_can_name_a_child_or_the_education_repositor
         if hits:
             offenders[rel] = hits[:3]
     assert offenders == {}, f"a module outside the doors names a child column or the education repository: {offenders}"
+
+
+def test_a_file_allowed_for_a_word_names_nothing_else() -> None:
+    for rel in WORD_ONLY:
+        found = {m.group(0).casefold() for m in FORBIDDEN.finditer((APP / rel).read_text(encoding="utf-8"))}
+        assert found <= {"student", "students"}, (rel, found)
 
 
 def test_the_agents_and_the_assistant_hold_no_education_repository() -> None:

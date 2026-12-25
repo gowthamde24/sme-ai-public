@@ -743,6 +743,7 @@ async def run_call(
     phone_llm.goal_call = plan.goal is not None
     phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
+    phone_llm.photo_line = getattr(parts.tts, "photo_line", None)
     phone_llm.starts_in(session.language)
     phone_llm.speaks_now = session.reply_says
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal

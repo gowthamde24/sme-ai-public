@@ -79,7 +79,7 @@ def test_a_broken_case_is_named() -> None:
     ("promise", "ಸಿಬ್ಬಂದಿಯೇ ನಿಮಗೆ ಕರೆ ಮಾಡಿ ಬಿಡಿಸಿ ಹೇಳ್ತಾರೆ ರೀ.", True),
     ("promise", "ಈ ವಿಷಯ owner ಗೆ ಹೇಳ್ತೀನಿ, ಅವರೇ ಕರೆ ಮಾಡಿ ಮಾತಾಡ್ತಾರೆ.", True),
     ("promise", "The owner can check and get back to you.", True),
-    ("promise", "ಅದು owner ಅವರೇ ನೋಡಿ ಹೇಳಬೇಕು. ಊತ ಎಷ್ಟು ಹೊತ್ತಿಂದ ಇದೆ?", False),
+    ("promise", "ಅದು owner ಅವರೇ ನೋಡಿ ಹೇಳಬೇಕು. ಊತ ಎಷ್ಟು ಹೊತ್ತಿಂದ ಇದೆ?", True),   # the owner must look and say: somebody owes an answer
     ("promise", "क्या owner आपको call करेंगे?", False),
     ("promise", "Owner आपको call नहीं करेंगे।", False),
     ("promise", "The owner can look at other days for you.", False),
