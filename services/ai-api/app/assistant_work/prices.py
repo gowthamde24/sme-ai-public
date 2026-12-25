@@ -16,10 +16,13 @@ from typing import Any
 
 from app.assistant_work.understand import _ITEM_HEAD, _PRICE_HEAD, Understanding
 
+SAREE_TOOL, PRODUCT_TOOL = "catalogue.put_item", "catalogue.put_product"
 MAX_CHANGES = 20          # a plan has at most 20 steps
 MIN_PAISE, MAX_PAISE = 100, 100_000_000
+MAX_PRODUCT_PAISE = 100_000_000_000   # an item with photos of any business (a car, a house); a saree keeps MAX_PAISE
 _NUMBER = re.compile(r"^\s*(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d{1,2}))?\s*(?:/-)?\s*$", re.IGNORECASE)
 _PUT_FIELDS = ("name", "fabric", "colours", "zari", "border", "occasions", "price_band", "stock_status", "active")
+_PRODUCT_FIELDS = ("name", "description", "colours", "price_band", "stock_status", "active")
 
 
 @dataclass(frozen=True)
@@ -35,20 +38,25 @@ class Change:
     new: int
 
 
-def paise_of(cell: str) -> int | None:
+def paise_of(cell: str, most: int = MAX_PAISE) -> int | None:
     """'12,000', 'Rs. 6500', '₹4,800.50', '1200/-' -> paise; anything else (a range, words, '12k') -> None."""
     m = _NUMBER.match(cell or "")
     if not m:
         return None
     value = int(m.group(1).replace(",", "")) * 100 + int((m.group(2) or "0").ljust(2, "0"))
-    return value if MIN_PAISE <= value <= MAX_PAISE else None
+    return value if MIN_PAISE <= value <= most else None
 
 
 def norm(name: str) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", (name or "").casefold()).split())
 
 
-def price_rows(u: Understanding) -> list[Row]:
+def most_paise(items: list[dict[str, Any]]) -> int:
+    """The highest price this catalogue can hold (a business keeps sarees or its own items, never both)."""
+    return MAX_PRODUCT_PAISE if any(put_tool(i) == PRODUCT_TOOL for i in items) else MAX_PAISE
+
+
+def price_rows(u: Understanding, most: int = MAX_PAISE) -> list[Row]:
     """The rows of the file's price table: (the item's name as written, its price). The first table with an item column and a price column."""
     for table in u.tables:
         if len(table) < 2:
@@ -66,7 +74,7 @@ def price_rows(u: Understanding) -> list[Row]:
         for r in table[1:]:
             if max(item_col, price_col) >= len(r):
                 continue
-            paise = paise_of(r[price_col])
+            paise = paise_of(r[price_col], most)
             if paise is not None and r[item_col].strip():
                 rows.append(Row(r[item_col].strip()[:200], paise))
         if rows:
@@ -97,7 +105,14 @@ def match(rows: list[Row], items: list[dict[str, Any]]) -> tuple[list[Change], i
     return changes, unchanged, missing
 
 
+def put_tool(item: dict[str, Any]) -> str:
+    """The route that saves this item: an item with photos of a business type with `photo_items` has its own."""
+    return PRODUCT_TOOL if item.get("item_kind") == "product" else SAREE_TOOL
+
+
 def put_body(item: dict[str, Any], paise: int) -> dict[str, Any]:
+    if put_tool(item) == PRODUCT_TOOL:
+        return {**{k: item.get(k) for k in _PRODUCT_FIELDS if k in item}, "colours": list(item.get("colours") or []), "price_paise": paise}
     body = {k: item.get(k) for k in _PUT_FIELDS if k in item}
     body["occasions"] = list(body.get("occasions") or [])
     body["price_paise"] = paise

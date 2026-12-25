@@ -76,9 +76,11 @@ def _base(row: dict[str, Any]) -> dict[str, Any]:
         return {
             "id": row["id"],
             "name": row["name"],
+            "item_kind": row.get("item_kind") or "saree",
+            "description": row.get("description"),
             "fabric": row["fabric"],
-            "fabric_label": FABRIC_LABEL[row["fabric"]],
-            "colours": row["colours"],
+            "fabric_label": None if row.get("item_kind") == "product" else FABRIC_LABEL[row["fabric"]],
+            "colours": row["colours"] or [],
             "zari": row["zari"],
             "border": row.get("border"),
             "occasions": row["occasions"],

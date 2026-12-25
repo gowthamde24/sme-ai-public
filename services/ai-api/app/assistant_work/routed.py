@@ -495,7 +495,7 @@ class RouteTurn:
             before = item.get("price_paise")
             if before == new:
                 return w("same", language, summary=cw.say("price_same", language, name=name, price=pr.rupees(new))), None
-            return plan(f"{name}: {pr.rupees(before) if before else cw.say('no_price', language)} -> {pr.rupees(new)}", {"tool": "catalogue.put_item", "undoable": True, "call": {"path": {"item_id": str(row["id"])}, "body": pr.put_body(item, new)}},
+            return plan(f"{name}: {pr.rupees(before) if before else cw.say('no_price', language)} -> {pr.rupees(new)}", {"tool": pr.put_tool(item), "undoable": True, "call": {"path": {"item_id": str(row["id"])}, "body": pr.put_body(item, new)}},
                         owner_only=True)   # one card, ONE tap (owner, 14 Nov 2026): no second factor, no second confirm
         if action == "consent_record":
             body = {"channel": args["channel"], "status": "granted", "basis": "explicit_consent", "evidence_type": "verbal", "evidence_ref": "owner:said-in-chat"}

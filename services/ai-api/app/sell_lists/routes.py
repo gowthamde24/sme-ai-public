@@ -113,7 +113,7 @@ def _json(body: Any, status: int = 200) -> JSONResponse:
 
 def _named_for_the_business(out: Any, ctx: TenantContext, runtime: Runtime) -> Any:
     """The database calls the built-in catalogue list "Sarees (catalogue)" for everybody (migration 990200). A business that sells materials keeps its materials in that catalogue, so for the `materials` module
-    it is "Materials (catalogue)" (8 Dec 2026). If the business type cannot be read, the name stays as it is: the lists are never held back for a title."""
+    it is "Materials (catalogue)" (8 Dec 2026), and for `photo_items` "Items with photos" (25 Dec 2026). If the business type cannot be read, the name stays as it is: the lists are never held back for a title."""
     items = out.get("lists") if isinstance(out, dict) else None
     catalogue = [item for item in items or [] if isinstance(item, dict) and item.get("builtin") == "catalogue"]
     if not catalogue or runtime.packs is None:
@@ -126,6 +126,10 @@ def _named_for_the_business(out: Any, ctx: TenantContext, runtime: Runtime) -> A
     if isinstance(modules, list) and "materials" in modules:
         for item in catalogue:
             item["name"] = "Materials (catalogue)"
+    elif isinstance(modules, list) and "photo_items" in modules:   # items in the business's own words: they have no fabric (25 Dec 2026)
+        for item in catalogue:
+            item["name"] = "Items with photos"
+            item["columns"] = [c for c in item.get("columns") or [] if not (isinstance(c, dict) and c.get("key") == "fabric")]
     return out
 
 

@@ -4,7 +4,7 @@
 --   1. catalogue_items.description (new, products only) and the shape of a product: no fabric, zari, border, occasion or unit. A product's price may go to Rs 100 crore (a car, a house); a saree or a material keeps Rs 10 lakh.
 --   2. app.catalogue_kind_guard: a product needs `photo_items`, and a business type with `photo_items` takes products only (it had no catalogue before, so SM701 is the answer it always had to a saree).
 --   3. public.catalogue_product_save: like catalogue_item_save (Owner or Admin; the exact price only the Owner with the second factor; "needs a photo" to be shown; the same rule for assistant_may_tell). It never touches an item of another kind.
---   4. Readers: catalogue_search ('saree' = the photo catalogue, everything but materials), app.catalogue_item_json (description), phone_fact_pack and scheduler_send_on_request_items (a product's kind, and its description for a call).
+--   4. Readers: catalogue_search ('saree' = the photo catalogue, everything but materials), app.catalogue_item_json (description), phone_fact_pack and scheduler_send_on_request_items (a product's kind, and its description for a call; a product that is sold out is not sent).
 --      FOR A SAREE THE ANSWERS OF THE LAST TWO ARE THE SAME, KEY FOR KEY.
 --   5. app.pack_is_deep: `catalogue` alone made a business type "deep" (it cannot be left once there is data). With `photo_items` it does not: those types could always be changed, and still can.
 -- NO ROW OF ANY TABLE IS CHANGED. Existing workspaces keep the version of their business type, so nothing changes for them until they are moved to the new one.
@@ -110,7 +110,8 @@ begin
     (5, 'public.phone_fact_pack(uuid)', 'x.occasions, x.stock_status, x.updated_at,', 'x.occasions, x.stock_status, x.item_kind, x.description, x.updated_at,'),
     (6, 'public.scheduler_send_on_request_items(uuid)', '''photos'', x.photos) order by', '''photos'', x.photos) || case when x.item_kind = ''product'' then jsonb_build_object(''kind'', x.item_kind) else ''{}''::jsonb end order by'),
     (7, 'public.scheduler_send_on_request_items(uuid)', 'i.occasions, i.updated_at,', 'i.occasions, i.item_kind, i.updated_at,'),
-    (8, 'app.pack_is_deep(text,integer)', 'm.module in (''catalogue'', ''orders'', ''fees''))', '(m.module in (''orders'', ''fees'') or (m.module = ''catalogue'' and not exists (select 1 from packs.pack_modules o where o.code = p_code and o.version = p_version and o.module = ''photo_items''))))')
+    (8, 'public.scheduler_send_on_request_items(uuid)', 'where i.tenant_id = p_tenant_id and i.active and exists', 'where i.tenant_id = p_tenant_id and i.active and (i.item_kind <> ''product'' or i.stock_status <> ''out_of_stock'') and exists'),
+    (9, 'app.pack_is_deep(text,integer)', 'm.module in (''catalogue'', ''orders'', ''fees''))', '(m.module in (''orders'', ''fees'') or (m.module = ''catalogue'' and not exists (select 1 from packs.pack_modules o where o.code = p_code and o.version = p_version and o.module = ''photo_items''))))')
   ) t (n, fn, was, becomes) order by t.n
   loop
     v_def := pg_get_functiondef(p.fn::regprocedure);

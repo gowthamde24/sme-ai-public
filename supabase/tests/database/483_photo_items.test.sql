@@ -75,6 +75,9 @@ select is((select e from jsonb_array_elements(pg_temp.scheduler('phone_fact_pack
 select is((select count(*) from jsonb_array_elements(pg_temp.scheduler('phone_fact_pack', 'b') -> 'prices') e where (e ->> 'paise')::bigint in (6500000, 2500000000)), 2::bigint, 'D4 and its exact price');
 select is(jsonb_array_length(pg_temp.scheduler('scheduler_send_on_request_items', 'b')), 1, 'D5 only the item with a photo that is shown can be sent');
 select is(pg_temp.scheduler('scheduler_send_on_request_items', 'b') -> 0 ->> 'kind', 'product', 'D6 and it says that it is a product');
+update public.catalogue_items set stock_status = 'out_of_stock' where id = tests.rid('sofa');
+select is(pg_temp.scheduler('scheduler_send_on_request_items', 'b'), '[]'::jsonb, 'D6b a sold-out product is not sent');
+update public.catalogue_items set stock_status = 'in_stock' where id = tests.rid('sofa');
 create function pg_temp.found(p_user text, p_tenant text, p_more text) returns text language sql as $$
   select coalesce((select string_agg(e ->> 'name' || coalesce(' (' || (e ->> 'description') || ')', ''), ', ' order by e ->> 'name') from jsonb_array_elements(tests.scalar_as(tests.uid(p_user), format('select public.catalogue_search(%L, p_include_inactive => true%s)::text', tests.tid(p_tenant), p_more))::jsonb) e), '') $$;
 select is(pg_temp.found('b_owner', 'b', ', p_item_kind => ''saree'''), 'Teak sofa, 3 seats (Solid teak.), Villa', 'D7 the photo catalogue lists products');
@@ -108,7 +111,8 @@ begin
     (5, 'public.phone_fact_pack(uuid)', 'x.occasions, x.stock_status, x.updated_at,', 'x.occasions, x.stock_status, x.item_kind, x.description, x.updated_at,'),
     (6, 'public.scheduler_send_on_request_items(uuid)', '''photos'', x.photos) order by', '''photos'', x.photos) || case when x.item_kind = ''product'' then jsonb_build_object(''kind'', x.item_kind) else ''{}''::jsonb end order by'),
     (7, 'public.scheduler_send_on_request_items(uuid)', 'i.occasions, i.updated_at,', 'i.occasions, i.item_kind, i.updated_at,'),
-    (8, 'app.pack_is_deep(text,integer)', 'm.module in (''catalogue'', ''orders'', ''fees''))', '(m.module in (''orders'', ''fees'') or (m.module = ''catalogue'' and not exists (select 1 from packs.pack_modules o where o.code = p_code and o.version = p_version and o.module = ''photo_items''))))')
+    (8, 'public.scheduler_send_on_request_items(uuid)', 'where i.tenant_id = p_tenant_id and i.active and exists', 'where i.tenant_id = p_tenant_id and i.active and (i.item_kind <> ''product'' or i.stock_status <> ''out_of_stock'') and exists'),
+    (9, 'app.pack_is_deep(text,integer)', 'm.module in (''catalogue'', ''orders'', ''fees''))', '(m.module in (''orders'', ''fees'') or (m.module = ''catalogue'' and not exists (select 1 from packs.pack_modules o where o.code = p_code and o.version = p_version and o.module = ''photo_items''))))')
   ) t (n, fn, was, becomes) order by t.n desc
   loop
     v_def := pg_get_functiondef(p.fn::regprocedure);
