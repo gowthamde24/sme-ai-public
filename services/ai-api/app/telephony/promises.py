@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Sequence
+from typing import Any
 
 from app.telephony import tone as tone_mod
 from app.text_rules import hindi_spellings
@@ -171,6 +173,40 @@ _NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|n
 _QUESTION_MARK = re.compile(r"\W*\?")   # "Will the owner give you a call?": it is asked, not promised ("..., okay?" behind a promise is still one)
 
 
+# "Shall the owner call you back about it?" is an offer: a promise only when the caller says yes to it (25 Dec 2026)
+_OFFER_EN = re.compile(r"^\W*(?:(?:so|then|or|okay|ok|sorry)\W+)*(?:shall|should|may|can|could|would\s+you\s+(?:like|want)|do\s+you\s+want)\b", re.IGNORECASE)
+_OFFER_REACHES_EN = re.compile(r"\b(?:call|ring|message|contact)\s+you\b|\bget\s+back\b|\blet\s+you\s+know\b|\bcall\s*-?\s*back\b|\bask\s+(?:the\s+)?(?:owner|team)\b", re.IGNORECASE)
+_OFFER_INDIC = re.compile(
+    r"(?:కాల్|ఫోన్|మెసేజ్|call|phone|message|అడిగి)[^.?!।]{0,30}(?:మంటారా|మనా|మననా|చేయనా|చెయ్యనా|చేయించనా|చెప్పనా|చేయాలా)"
+    r"|(?:कॉल|फ़ोन|फोन|मैसेज|call|phone|message|पूछ)[^.?!।]{0,30}(?:करें|करूँ|करूं|करवाऊँ|करवाऊं|करवा\s*दूँ|करवा\s*दूं|बताऊँ|बताऊं|बोलूँ|बोलूं|कहूँ|कहूं)"
+    r"|(?:ಕಾಲ್|ಕರೆ|ಫೋನ್|ಮೆಸೇಜ್|call|phone|message|ಕೇಳಿ)[^.?!।]{0,30}(?:ಮಾಡಬೇಕಾ|ಮಾಡಲಾ|ಮಾಡ್ಲಾ|ಮಾಡಿಸಲಾ|ಮಾಡಿಸ್ಲಾ|ಹೇಳಲಾ|ಹೇಳ್ಲಾ)", re.IGNORECASE)
+_AGREES = re.compile(r"^\W*(?:(?:yes|yeah|yep|ok|okay|sure|please|fine)\b|అవును|సరే|ఓకే|హా(?![\u0c00-\u0c7f])|చేయండి|చెయ్యండి|చేయమనండి|चलेगा|हाँ|हां|हा(?![\u0900-\u097f])|जी|ठीक|ओके|कर\s*दीजिए|ಹೌದು|ಸರಿ|ಓಕೆ|ಹೂಂ|ಹಾ(?![\u0c80-\u0cff])|ಮಾಡಿ)", re.IGNORECASE)
+_REFUSES = re.compile(r"\b(?:no|not|don't)\b|వద్దు|అక్కర్లేదు|అవసరం\s*లేదు|नहीं|मत(?![\u0900-\u097f])|ಬೇಡ", re.IGNORECASE)
+
+
+def _is_offer(sentence: str) -> bool:
+    """One sentence that ends as a question and offers a call or an answer."""
+    return sentence.rstrip().endswith("?") and bool((_OFFER_EN.search(sentence) and _OFFER_REACHES_EN.search(sentence)) or _OFFER_INDIC.search(sentence))
+
+
+def _inside_an_offer(line: str, found: re.Match[str]) -> bool:
+    start = max(line.rfind(mark, 0, found.start()) for mark in ".?!।") + 1
+    end = re.search(r"[.?!।]", line[found.end() :])
+    return end is not None and _is_offer(line[start : found.end() + end.end()])
+
+
+def offer_accepted(transcript: Sequence[dict[str, Any]] | None) -> bool:
+    """The assistant offered a call or an answer as the last thing it said, and the caller's next words are a yes."""
+    said = [t for t in transcript or [] if isinstance(t, dict) and str(t.get("text", "")).strip()]
+    for mine, theirs in zip(said, said[1:], strict=False):
+        if mine.get("who") == "assistant" and theirs.get("who") == "caller":
+            last = re.split(r"(?<=[.?!।])\s+", _norm(str(mine["text"])).strip())[-1]
+            answer = _norm(str(theirs["text"]))
+            if _is_offer(last) and _AGREES.search(answer) and not _REFUSES.search(answer):
+                return True
+    return False
+
+
 def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
     """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
     patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL, *_SAID_NOTED, *_WE_WILL, *_THEY_WILL)
@@ -181,7 +217,7 @@ def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
             for found in rx.finditer(line):
                 if rx in _SAID_NOTED and _OFFERED.search(line[: found.start()]) and _ENDS_AS_QUESTION.search(line[found.end() :]):
                     continue
-                if rx in _THEY_WILL and _nothing_to_do(line, found):
+                if (rx in _THEY_WILL and _nothing_to_do(line, found)) or _inside_an_offer(line, found):
                     continue
                 if not _QUESTION_MARK.match(line[found.end():]) and not _NEGATED.search(found.group(0)) and not _NEGATED_JUST_BEFORE.search(line[:found.start()]):
                     return True

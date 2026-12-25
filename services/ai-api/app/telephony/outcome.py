@@ -87,7 +87,31 @@ _NOT_KNOWN = re.compile(
     r"\b(?:do\s*n't|do\s+not|does\s*n't)\s+(?:know\b|have\s+(?:that|the|any|this|exact|those)?\s*(?:exact\s+)?(?:details?|information|info|figures?|timings?|answer)\b)|\bnot\s+sure\s+(?:about|whether|if)\b"
     r"|(?:నాకు|నా\s*దగ్గర)[^.?!]{0,60}(?:తెలియ(?:దు|దండీ)|సమాచారం\s*లేదు|వివరాలు\s*లేవు)|(?:मुझे|मेरे\s*पास)[^.?!।]{0,60}(?:पता\s*नहीं|मालूम\s*नहीं|जानकारी\s*नहीं)|(?:ನನಗೆ|ನನ್ನ\s*(?:ಹತ್ತಿರ|ಬಳಿ))[^.?!]{0,60}(?:ಗೊತ್ತಿಲ್ಲ|ಮಾಹಿತಿ\s*ಇಲ್ಲ)", re.IGNORECASE)
 _MONEY_BACK = re.compile(r"\bmoney\b.*\b(?:back|return\w*)\b|\b(?:return|give)\b.*\bmoney\b|(?:డబ్బు|పైసలు)\S*[^.?!]{0,30}(?:ఇవ్వండి|ఇచ్చే|వాపస్|తిరిగి)|(?:వాపస్|తిరిగి)[^.?!]{0,20}డబ్బు|(?:पैसे|पैसा)[^.?!।]{0,30}(?:वापस|लौटा|दो(?!\S)|दीजिए)|(?:ದುಡ್ಡು|ಹಣ)[^.?!]{0,30}(?:ವಾಪಸ್|ಕೊಡಿ|ಹಿಂದಿರುಗಿಸ)", re.IGNORECASE)
-_MONEY = re.compile(r"\bmoney\b|డబ్బు|పైసలు|पैसे|पैसा|ದುಡ್ಡು|ಹಣ", re.IGNORECASE)
+# a complaint by itself. Not `_UNHAPPY` (that one only makes a refusal unsure): "I'll call back later", "do you promise it won't fade?" and "my fridge is broken, do you repair fridges?" are no complaints
+_COMPLAINT = re.compile(
+    r"\b(?:refund\w*|cheat\w*|thie(?:f|ves)|fraud\w*|useless|complain\w*|idiots?|liars?)\b"
+    r"|రిఫండ్|రీఫండ్|మోసం|దొంగ|కంప్లైంట్|ఫిర్యాదు|పనికిరా|रिफंड|रिफ़ंड|धोखा|चोर|शिकायत|कंप्लेंट|बेकार|ರಿಫಂಡ್|ಮೋಸ|ಕಳ್ಳ|ದೂರು|ಕಂಪ್ಲೇಂಟ್", re.IGNORECASE)
+# something went wrong with a thing ...
+_BROKE = re.compile(
+    r"\b(?:broke|broken|damaged|tore|torn|ripped|faded|stopped\s+working|colou?rs?\s+(?:ran|came\s+off|is\s+gone))\b"
+    r"|పాడై|పాడయ్|చిరిగి|రంగు\s*(?:పోయి|వదిలి|దిగి)|खराब|ख़राब|फट\s*ग|रंग\s*(?:निकल|उतर|छूट)\s*ग|ಹಾಳಾ|ಹರಿದು?\s*ಹೋ|ಹರಿದಿ|ಬಣ್ಣ\s*(?:ಹೋಯ್ತು|ಹೋಗಿದೆ|ಬಿಟ್ಟಿ)", re.IGNORECASE)
+# ... that this business sold, made or repaired (it is done: not "do you repair fridges?")
+_FROM_US = re.compile(
+    r"(?<!have\s)(?<!did\s)\byou\s+(?:have\s+|had\s+|just\s+)?(?:sold|repaired|fixed|made|gave|sent|delivered|stitched|installed)\b|\b(?:bought|purchased|got|took|ordered)\b[^.?!]{0,40}\b(?:from\s+you|your\s+shop|your\s+store|here)\b"
+    r"|\bafter\s+your\b|\byour\s+(?:people|men|man|guy|technician|staff|team|tailor)\b|\b(?:repaired|serviced|fixed)\s+(?:only\s+)?(?:yesterday|today|last|just|this)\b"
+    r"|మీరు\s*(?:\S+\s+){0,2}?(?:ఇచ్చిన|అమ్మిన|చేసిన|కుట్టిన|పంపిన)|మీ\s*(?:వాళ్ళు|వాళ్లు|దగ్గర|షాప్\S*)\s*(?:\S+\s+){0,3}?(?:కొన్న|తీసుకున్న|చేసిన|ఇచ్చిన)|రిపేర్\s*చేసిన"
+    r"|(?:आपने|आप\s*लोगों\s*ने)|आप(?:के\s*(?:यहाँ|यहां|पास|दुकान)|की\s*दुकान)?\s*(?:से|में)\s*(?:\S+\s+){0,3}?(?:ली|लिया|लिए|खरीद\S*|ख़रीद\S*|बनवा\S*)"
+    r"|ನೀವು\s*(?:\S+\s+){0,2}?(?:ಕೊಟ್ಟ|ಮಾರಿದ|ಮಾಡಿದ|ಹೊಲಿದ|ಕಳಿಸಿದ)|ನಿಮ್ಮ\s*(?:ಹತ್ತಿರ|ಅಂಗಡಿ\S*|ಬಳಿ|ಜನ|ಕಡೆಯವರು)\s*(?:\S+\s+){0,3}?(?:ತಗೊಂಡ|ತೆಗೆದುಕೊಂಡ|ಕೊಂಡ|ಮಾಡಿದ|ಕೊಟ್ಟ)|ರಿಪೇರಿ\s*ಮಾಡಿದ", re.IGNORECASE)
+_AT_ONCE = re.compile(r"\bfirst\s+(?:\w+\s+)?(?:day|wash|use|week|time)\b|(?:మొదటి|ఫస్ట్|first)\s*(?:రోజు|రోజే|వాష్|wash|ఉతుకు|సారి)|(?:पहले|पहली|फर्स्ट|first)\s*(?:ही\s*)?(?:दिन|धुलाई|वॉश|wash|बार)|(?:ಮೊದಲ|ಮೊದಲನೇ|ಫಸ್ಟ್|first)\s*(?:ದಿನ|ವಾಶ್|wash|ಸಲ|ಬಾರಿ)", re.IGNORECASE)
+_MAYBE = re.compile(r"\b(?:will|won't|would|can|could|if|does)\b|होगा|होगी|जाएगा|जाएगी|ಆಗುತ್ತಾ", re.IGNORECASE)
+# "సరే అండీ, వస్తాను.", "ಸರಿ, ಬರ್ತೀನಿ": how a call is ended, not a visit, unless a day, a time or a place is named with it
+_OFF_NOW = re.compile(
+    r"(?:సరే(?:నండీ|నండి|నమ్మా)?|ఓకే|అలాగే|మంచిది|\bok(?:ay)?\b)[\s,.]*(?:(?:అండీ|అండి|మేడం|మేడమ్|సార్|అమ్మా|మరి|ఇక|నేను)[\s,.]*){0,3}(?:వస్తాను|వస్తాం|వస్తాము)(?![\u0c00-\u0c7f])"
+    r"|(?:ಸರಿ|ಓಕೆ|ಆಯ್ತು|\bok(?:ay)?\b)[\s,.]*(?:(?:ರೀ|ಸರ್|ಮೇಡಂ|ಮೇಡಮ್|ಅಮ್ಮ|ನಾನು|ನಾವು)[\s,.]*){0,3}(?:ಬರ್ತೀನಿ|ಬರ್ತೇನೆ|ಬರ್ತೀವಿ)(?![\u0c80-\u0cff])", re.IGNORECASE)
+_WHEN_OR_WHERE = re.compile(
+    r"\d|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:today|tomorrow|morning|evening|afternoon|shop|store|clinic|office|week)\b"
+    r"|(?:సోమ|మంగళ|బుధ|గురు|శుక్ర|శని|ఆది)వారం|ఈరోజు|ఈ\s*రోజు|ఇవాళ|రేపు|ఎల్లుండి|ఉదయం|పొద్దున|మధ్యాహ్నం|సాయంత్రం|రాత్రి|గంట|వారం|షాప్|షాపు|దుకాణ|క్లినిక్|ఆఫీస్|అక్కడ"
+    r"|ಸೋಮವಾರ|ಮಂಗಳವಾರ|ಬುಧವಾರ|ಗುರುವಾರ|ಶುಕ್ರವಾರ|ಶನಿವಾರ|ಭಾನುವಾರ|ಇವತ್ತು|ಇಂದು|ನಾಳೆ|ನಾಡಿದ್ದು|ಬೆಳಿಗ್ಗೆ|ಬೆಳಗ್ಗೆ|ಮಧ್ಯಾಹ್ನ|ಸಂಜೆ|ರಾತ್ರಿ|ಗಂಟೆ|ವಾರ|ಶಾಪ್|ಅಂಗಡಿ|ಕ್ಲಿನಿಕ್|ಆಫೀಸ್|ಅಲ್ಲಿ", re.IGNORECASE)
 
 
 def _lines(transcript: Sequence[dict[str, Any]] | None, who: str) -> list[str]:
@@ -95,8 +119,13 @@ def _lines(transcript: Sequence[dict[str, Any]] | None, who: str) -> list[str]:
 
 
 def _complains(line: str) -> bool:
-    """A complaint, a refund wish or an insult in the caller's words. "How much money is it?" is none."""
-    return bool(_MONEY_BACK.search(line) or _UNHAPPY.search(_MONEY.sub(" ", line)))
+    """A complaint, a refund wish or an insult in the caller's words. A broken thing is one only when it came from this business, or broke at once."""
+    broke = bool(_BROKE.search(line))
+    return bool(_MONEY_BACK.search(line) or _COMPLAINT.search(line) or (broke and (_FROM_US.search(line) or (_AT_ONCE.search(line) and not _MAYBE.search(line)))))
+
+
+def _wishes(line: str) -> bool:
+    return bool(_WISHES.search(line if _WHEN_OR_WHERE.search(line) else _OFF_NOW.sub(" ", line)))
 
 
 def _only_asked_when_open(transcript: Sequence[dict[str, Any]] | None) -> bool:
@@ -109,7 +138,7 @@ def _owed_by_their_words(transcript: Sequence[dict[str, Any]] | None, visit_know
     said = _lines(transcript, "caller")
     if any(_complains(line) for line in said):
         return {"what": "A complaint: read the call", "reason": "complaint"}
-    if not visit_known and any(_WISHES.search(line) for line in said):
+    if not visit_known and any(_wishes(line) for line in said):
         return {"what": "They want to come or to book: confirm it", "reason": "visit"}
     if any(_NOT_KNOWN.search(line) for line in _lines(transcript, "assistant")):
         return {"what": "A question had no answer: read the call", "reason": "question"}
@@ -134,7 +163,7 @@ def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None)
     if direction == "inbound" and not result.do_not_call and result.category != "do_not_call" and not result.handover and "visit_at" not in captured:
         if result.category == "call_back_later" or result.callback_at is not None:
             why = "asked_to_be_called"
-        elif promises.follow_up_promised([str(t.get("text", "")) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant"], name):
+        elif promises.follow_up_promised([str(t.get("text", "")) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant"], name) or promises.offer_accepted(result.transcript):
             why = "question"
         elif owed or result.visit_wish or "visit_day" in captured or _SUMMARY_OWES.search(result.summary or ""):   # a wish somebody must answer, whatever words the assistant used
             why = "question"

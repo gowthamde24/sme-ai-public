@@ -233,6 +233,34 @@ def test_the_callers_own_words_count_also_when_the_summary_failed() -> None:
     assert "follow_up" not in after("not json", "It is 400 rupees.", caller="How much money is it?").captured
 
 
+@pytest.mark.parametrize("caller", [
+    "Okay, I will call back later.", "I'll call back after asking my husband.", "My fridge is broken, do you repair fridges?", "మా ఏసీ పాడైపోయింది, రిపేర్ చేస్తారా?", "मेरा फ्रिज खराब है, आप ठीक करते हैं?",
+    "ನಮ್ಮ ಫ್ರಿಜ್ ಹಾಳಾಗಿದೆ, ನೀವು ರಿಪೇರಿ ಮಾಡ್ತೀರಾ?", "Do you promise it won't fade?", "Will it be damaged in the first wash?", "Is the box damaged ones cheaper?", "సరే అండీ, వస్తాను.", "సరే, వస్తాను. థాంక్యూ.", "अच्छा, चलता हूँ।", "अच्छा, चलती हूँ।", "ಸರಿ, ಬರ್ತೀನಿ.", "ಸರಿ ರೀ, ಬರ್ತೀನಿ.",
+])
+def test_a_broken_thing_to_repair_and_a_goodbye_are_no_task(caller: str) -> None:
+    for raw in ("not json", json.dumps({"summary": "x", "outcome": "neutral", "category": None, "captured": {}, "owed": None})):
+        assert "follow_up" not in after(raw, "It is open until 8.", caller=caller).captured
+
+
+@pytest.mark.parametrize("caller", [
+    "My mixer broke, I want my money back.", "The AC you repaired yesterday broke again.", "The AC was repaired yesterday and it broke again.", "The saree tore on the first day.", "The colour ran in the first wash.", "I bought a saree from you and it is torn.",
+    "మీరు నిన్న రిపేర్ చేసిన ఏసీ మళ్ళీ పాడైపోయింది.", "చీర మొదటి రోజే చిరిగిపోయింది.", "మొదటి వాష్ లోనే రంగు పోయింది.", "आपने कल जो AC ठीक किया वो फिर खराब हो गया।", "साड़ी पहले ही दिन फट गई।", "पहली धुलाई में रंग निकल गया।",
+    "ನೀವು ನಿನ್ನೆ ರಿಪೇರಿ ಮಾಡಿದ AC ಮತ್ತೆ ಹಾಳಾಗಿದೆ.", "ಸೀರೆ ಮೊದಲ ದಿನವೇ ಹರಿದು ಹೋಯ್ತು.", "ಮೊದಲ ವಾಶ್ ನಲ್ಲೇ ಬಣ್ಣ ಹೋಯ್ತು.", "You are cheats!",
+])
+def test_a_thing_from_us_that_broke_is_a_complaint(caller: str) -> None:
+    assert after("not json", "When was that?", caller=caller).captured["next_step_reason"] == "complaint"
+
+
+def test_a_question_in_the_summary_stays_a_question() -> None:
+    for caller in ("Can you call me back about the price?", "My fridge is broken, do you repair fridges?"):
+        assert read(caller, category=None, owed={"what": "Tell them the price", "reason": "unanswered"}).captured["next_step_reason"] == "question"
+
+
+@pytest.mark.parametrize("caller", ["సరే అండీ, రేపు వస్తాను.", "సరే అండీ, వస్తాను రేపు.", "సరే, షాప్ కి వస్తాను.", "ಸರಿ, ನಾಳೆ ಬರ್ತೀನಿ.", "ಸರಿ, ಅಂಗಡಿಗೆ ಬರ್ತೀನಿ."])
+def test_a_goodbye_that_names_a_day_or_a_place_is_a_visit(caller: str) -> None:
+    assert after("not json", "సరే అండీ.", caller=caller).captured["next_step_reason"] == "visit"
+
+
 def test_a_question_about_the_hours_with_a_day_stays_without_a_task() -> None:
     for owed in (None, {"reason": "answered"}, {"what": "Answered", "reason": "answered"}):
         done = read("Are you open on Wednesday?", said="No, we are closed on Wednesday.", category=None, captured={"visit_day": "Wed"}, owed=owed)
