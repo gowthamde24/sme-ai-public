@@ -8,8 +8,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock("@/components/v2/app/ds/talk/use-talk-live", () => ({ useTalkLive: () => ({ active: false, finished: false, outcome: null, followUp: null, start: vi.fn(), end: vi.fn() }) }));
 
 import { CopyForm } from "@/components/v2/app/employees/copy/CopyForm";
-import { NumbersList } from "@/components/v2/app/employees/copy/NumbersList";
-import { Card } from "@/components/v2/app/employees/page/shared";
+import { WhoCard } from "@/components/v2/app/employees/copy/WhoCard";
+import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
+import { NumberRows } from "@/components/v2/app/phone/NumberRows";
 import type { BrowserVoice } from "@/components/v2/app/today/ask/browser-voice";
 import { AskVoiceContext } from "@/components/v2/app/today/ask/ask-store";
 import { appDict } from "@/i18n/app";
@@ -40,10 +41,11 @@ const BROWSER = chromiumPath();
 const MAIN = "66666666-6666-4666-8666-666666666666";
 const NEW = "11111111-2222-4333-8444-555555555555";
 const RAVI = "55555555-5555-4555-8555-555555555555";
-const START = parseCopyStart({ main: { id: MAIN, name: "Vijaya" }, language: "te", business_type: "textiles", gender: "male", names: { male: ["Arjun", "Kiran", "Suresh"], female: ["Anjali", "Priya", "Meera"] }, voices: [{ id: "te-arun", name: "Arun", gender: "male", language: "te", suggested: true }], rules: ["prices", "discounts", "refunds"] });
+const START = parseCopyStart({ main: { id: MAIN, name: "Vijaya", gender: "female" }, language: "te", business_type: "textiles", gender: "male", names: { male: ["Arjun", "Kiran", "Suresh"], female: ["Anjali", "Priya", "Meera"] }, voices: [{ id: "te-arun", name: "Arun", gender: "male", language: "te", suggested: true }], rules: ["prices", "discounts", "refunds"] });
 const LINES = parseLines({ lines: [{ id: "77777777-7777-4777-8777-777777777771", number: "+919000000001", employee_id: null, answering: false }, { id: "77777777-7777-4777-8777-777777777772", number: "+919000000002", employee_id: RAVI, answering: false }], calls_at_once: 1 });
-const team = [{ id: MAIN, name: "Vijaya", isDefault: true, on: true }, { id: RAVI, name: "Ravi", isDefault: false, on: false }];
-const made = parseEmployee({ id: NEW, name: "Arjun", role_code: "custom", status: "on", is_default: false });
+const team = [{ id: MAIN, name: "Vijaya", isDefault: true, on: true, gender: "female" as const }, { id: RAVI, name: "Ravi", isDefault: false, on: false, gender: "male" as const }];
+const made = parseEmployee({ id: NEW, name: "Arjun", role_code: "custom", status: "on", is_default: false, copy_of_main: true, voice_gender: "male", copy_rules: ["discounts"], voices: { te: "te-arun" } });
+const MORE = { href: "/b/phone-number#cpn-once-h", price: 199 };
 const no = async () => ({ ok: false as const, error: "unavailable" as const });
 
 type Shot = { name: string; lang: Lang; html: string };
@@ -64,7 +66,7 @@ async function draw(lang: Lang) {
     render(
       <AskVoiceContext.Provider value={voice}>
         <h1 className="m-0 mb-5 font-display text-3xl font-bold">{words["emp.new"]}</h1>
-        <CopyForm start={START} lines={LINES} team={team} words={words} base="/b" sampleEndpoint="/s" actions={{ create: create as never, answeredBy: no, look: no }} />
+        <CopyForm start={START} lines={LINES} team={team} words={words} base="/b" sampleEndpoint="/s" actions={{ create: create as never, answeredBy: no, look: no }} more={MORE} />
       </AskVoiceContext.Provider>,
     );
   const a = form(async () => ({ ok: true, data: made }));
@@ -89,14 +91,27 @@ async function draw(lang: Lang) {
   await screen.findByRole("alert");
   take("5-form-lost-answer", lang, b.container);
   cleanup();
-  const c = render(
-    <Card title={words["emp.copy.who.h"]} desc={words["emp.copy.who.d"].replace("{main}", "Vijaya")}>
-      <NumbersList first={LINES} team={[...team, { id: NEW, name: "Arjun", isDefault: false, on: true }]} mainName="Vijaya" words={words} canEdit actions={{ answeredBy: no, look: no }} />
-    </Card>,
-  );
+  const card = (paused: "shop" | null) => <WhoCard who={{ lines: LINES, team: [...team, { id: NEW, name: "Arjun", isDefault: false, on: true, gender: "male" }], actions: { answeredBy: no, look: no }, paused, more: MORE }} words={words} base="/b" canEdit />;
+  const c = render(card(null));
   take("6-numbers", lang, c.container);
   fireEvent.change(c.container.querySelectorAll("select")[0], { target: { value: NEW } });
   take("7-numbers-ask", lang, c.container);
+  cleanup();
+  // the Phone numbers page's own blocks, in its order
+  const own = [["1", "+919000000001"], ["2", "+919000000002"]].map(([n, number]) => ({ id: `n${n}`, number, display: number.replace(/^\+91(\d{5})/, "+91 $1 "), type: "mobile" as const, state: "calls_on" as const, priceRupees: 499, paidUntil: null }));
+  const p = render(
+    <>
+      <h1 className="m-0 mb-5 font-display text-3xl font-bold">{words["nav.phone"] ?? words["phone.title"]}</h1>
+      <NumberRows words={words} numbers={own as never} addHref="/b?add=1" locale="en-IN" fallbackPrice="₹499" proven after={<CallsAtOnce words={words} lines={{ total: 1, inUse: 0, lines: [{ n: 1, state: "open" }] } as never} owner />} />
+      <div className="mt-4 max-w-3xl">{card(null)}</div>
+    </>,
+  );
+  take("8-phone-numbers", lang, p.container);
+  cleanup();
+  take("9-numbers-paused", lang, render(card("shop")).container);
+  cleanup();
+  const { container: edit } = render(<CopyForm start={START} words={words} sampleEndpoint="/s" edit={{ employee: { ...made, extraInstructions: "Bulk orders" }, save: no, onSaved: () => undefined }} />);
+  take("10-edit", lang, edit);
   cleanup();
 }
 beforeAll(async () => {
@@ -144,6 +159,6 @@ describe("no sideways overflow: New AI employee, Who answers which number", () =
     180_000,
   );
   it("has drawn every state it measures", () => {
-    expect(shots.length).toBe(4 * 7);
+    expect(shots.length).toBe(4 * 10);
   });
 });

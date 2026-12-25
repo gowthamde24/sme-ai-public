@@ -14,10 +14,13 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { getCopyStart, readAnsweredLines } from "@/lib/api/employee-copy";
 import { getEmployees } from "@/lib/api/employees";
+import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { requireUser } from "@/lib/auth/session";
 import { plansSold } from "@/lib/billing-v6/pricing";
 import { readPricing } from "@/lib/billing-v6/source";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
+import { pausedBy, teamOf } from "@/lib/employees/copy";
+import { moreLines, readExtraLines } from "@/lib/extra-lines/source";
 import { earlyAccess, employeeCopyScreens, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
@@ -88,7 +91,11 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
     );
   }
   if (copy) {
-    const lines = await readAnsweredLines(user.accessToken, tenantId).catch(lost);
+    const [lines, status, more] = await Promise.all([
+      readAnsweredLines(user.accessToken, tenantId).catch(lost),
+      readAssistantStatus(user.accessToken, tenantId).catch(lost),
+      role === "owner" ? readExtraLines(user.accessToken, tenantId).catch(lost) : null,
+    ]);
     return (
       <main className={pageMain} lang={lang}>
         {top}
@@ -96,7 +103,9 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
           <CopyForm
             start={copy}
             lines={lines}
-            team={list.employees.map((e) => ({ id: e.id, name: e.name, isDefault: e.isDefault, on: e.status === "on" }))}
+            team={teamOf(list.employees, copy.main.gender)}
+            paused={pausedBy(status)}
+            more={more && moreLines(more, tenantId)}
             words={wordsFor(lang, ["emp.", ...TALK_WORDS], ["vc.woman", "vc.man", "vt.stop"])}
             base={base}
             sampleEndpoint={`${base}/voice-pick`}
