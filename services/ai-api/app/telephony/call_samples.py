@@ -2,6 +2,7 @@
 
 Who decides what:
   * whether anything may be sent at all: the business ("When a caller asks for photos": a to-do, the default, or WhatsApp). With a to-do nothing here acts and the call is what it was before this file existed;
+  * a business without published photos offers nothing and is asked nothing: `on` stays off, and the call is the usual one;
   * whether THIS person may get a message, and which message can go first: the database (migration 20261231998826), in one call that answers with one closed word;
   * that the caller asked, which photos they mean, and what the call says: this file, by code. The model never decides that something is sent and never says so.
 
@@ -37,6 +38,8 @@ TO_DO_WAIT_S = 3.0
 
 LINES: dict[str, dict[str, str]] = {
     "en": {
+        "ask": "Shall I send photos on WhatsApp?",
+        "not_yet": "No photos have gone to you yet. Shall I send photos on WhatsApp?",
         "first": "One moment, let me look at the photos.",
         "sending": "I am putting the photos on WhatsApp for you now, on the number you are calling from.",
         "later": "The photos will come to you on WhatsApp in the morning, on the number you are calling from.",
@@ -44,14 +47,16 @@ LINES: dict[str, dict[str, str]] = {
         "greeting_later": "In the morning a short WhatsApp message comes to the number you are calling from. Please reply to it, and the photos will follow.",
         "greeted": "Please reply to our WhatsApp message on this number, and the photos will follow.",
         "already": "Those photos are already on their way to you on WhatsApp.",
-        "held": "The shop has your request for the photos now, on WhatsApp.",
-        "todo": "I cannot put the photos on WhatsApp myself just now. The shop has your request.",
-        "noted": "The shop now knows which photos you want.",
+        "held": "We have your request for the photos now.",
+        "todo": "I cannot put the photos on WhatsApp myself just now. We have your request.",
+        "noted": "We now know which photos you want.",
         "slow": "I am trying to put the photos on WhatsApp for you now.",
         "hidden": "I cannot see your number on this call. Please write to us on WhatsApp and ask for the photos there.",
         "cannot": "I cannot put photos on WhatsApp just now. Please write to us on WhatsApp and ask for them there.",
     },
     "te": {
+        "ask": "Photos WhatsApp లో పంపమంటారా అండీ?",
+        "not_yet": "Photos ఇంకా మీకు వెళ్ళలేదు అండీ. WhatsApp లో photos పంపమంటారా?",
         "first": "ఒక్క నిమిషం అండీ, photos చూస్తాను.",
         "sending": "మీరు call చేస్తున్న ఈ number కి, WhatsApp లో photos ఇప్పుడే పెడుతున్నాను అండీ.",
         "later": "Photos రేపు పొద్దున మీ WhatsApp కి వస్తాయి అండీ, ఈ number కే.",
@@ -59,14 +64,16 @@ LINES: dict[str, dict[str, str]] = {
         "greeting_later": "రేపు పొద్దున ఈ number కి WhatsApp లో ఒక చిన్న message వస్తుంది అండీ. దానికి reply ఇవ్వండి, photos వస్తాయి.",
         "greeted": "ఈ number కి వచ్చే మా WhatsApp message కి reply ఇవ్వండి అండీ, photos వస్తాయి.",
         "already": "ఆ photos ఇప్పటికే మీ WhatsApp కి వస్తున్నాయి అండీ.",
-        "held": "Photos కావాలని మీరు అడిగింది shop వాళ్ళకి చేరింది అండీ.",
-        "todo": "ఇప్పుడు photos నేను WhatsApp లో పెట్టలేకపోతున్నాను అండీ. మీరు అడిగింది shop వాళ్ళకి చేరింది.",
-        "noted": "మీకు ఏ photos కావాలో shop వాళ్ళకి చేరింది అండీ.",
+        "held": "Photos కావాలని మీరు అడిగింది మా వాళ్ళకి చేరింది అండీ.",
+        "todo": "ఇప్పుడు photos నేను WhatsApp లో పెట్టలేకపోతున్నాను అండీ. మీరు అడిగింది మా వాళ్ళకి చేరింది.",
+        "noted": "మీకు ఏ photos కావాలో మా వాళ్ళకి చేరింది అండీ.",
         "slow": "Photos మీ WhatsApp లో పెట్టడానికి try చేస్తున్నాను అండీ.",
         "hidden": "ఈ call లో మీ number నాకు కనిపించడం లేదు అండీ. మా WhatsApp కి message పెట్టి photos అడగండి.",
         "cannot": "ఇప్పుడు photos WhatsApp లో పెట్టలేకపోతున్నాను అండీ. మా WhatsApp కి message పెట్టి అడగండి.",
     },
     "hi": {
+        "ask": "क्या मैं photos WhatsApp पर भेज दूँ?",
+        "not_yet": "Photos अभी तक आपको नहीं गए हैं। क्या मैं photos WhatsApp पर भेज दूँ?",
         "first": "एक मिनट, मैं photos देखती हूँ।",
         "sending": "जिस number से आप call कर रहे हैं, उसी के WhatsApp पर photos अभी डाल रही हूँ।",
         "later": "Photos सुबह आपके WhatsApp पर आ जाएँगे, इसी number पर।",
@@ -74,14 +81,16 @@ LINES: dict[str, dict[str, str]] = {
         "greeting_later": "सुबह इसी number पर WhatsApp में एक छोटा सा message आएगा। उसका reply कर दीजिए, फिर photos आ जाएँगे।",
         "greeted": "इस number पर हमारे WhatsApp message का reply कर दीजिए, फिर photos आ जाएँगे।",
         "already": "वो photos आपके WhatsApp पर पहले से आ रहे हैं।",
-        "held": "Photos की आपकी request shop तक पहुँच गई है।",
-        "todo": "अभी मैं photos WhatsApp पर नहीं डाल पा रही हूँ। आपकी request shop तक पहुँच गई है।",
-        "noted": "आपको कौन से photos चाहिए, ये shop तक पहुँच गया है।",
+        "held": "Photos की आपकी request हम तक पहुँच गई है।",
+        "todo": "अभी मैं photos WhatsApp पर नहीं डाल पा रही हूँ। आपकी request हम तक पहुँच गई है।",
+        "noted": "आपको कौन से photos चाहिए, ये हम तक पहुँच गया है।",
         "slow": "मैं photos आपके WhatsApp पर डालने की कोशिश कर रही हूँ।",
         "hidden": "इस call पर मुझे आपका number नहीं दिख रहा। हमारे WhatsApp पर message करके photos माँग लीजिए।",
         "cannot": "अभी photos WhatsApp पर नहीं डाल पा रही हूँ। हमारे WhatsApp पर message करके माँग लीजिए।",
     },
     "kn": {   # Kannada letters for every word, technical ones too (the owner's rule of 14 Dec 2026)
+        "ask": "ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+        "not_yet": "ಫೋಟೋಸ್ ಇನ್ನೂ ನಿಮಗೆ ಬಂದಿಲ್ಲ. ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಕಳಿಸಲಾ?",
         "first": "ಒಂದು ನಿಮಿಷ, ಫೋಟೋಸ್ ನೋಡ್ತೀನಿ.",
         "sending": "ನೀವು ಕಾಲ್ ಮಾಡ್ತಿರೋ ಇದೇ ನಂಬರ್ ಗೆ, ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಈಗ ಹಾಕ್ತಿದ್ದೀನಿ.",
         "later": "ಫೋಟೋಸ್ ಬೆಳಿಗ್ಗೆ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಗೆ ಬರುತ್ತೆ, ಇದೇ ನಂಬರ್ ಗೆ.",
@@ -89,9 +98,9 @@ LINES: dict[str, dict[str, str]] = {
         "greeting_later": "ಬೆಳಿಗ್ಗೆ ಇದೇ ನಂಬರ್ ಗೆ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಒಂದು ಚಿಕ್ಕ ಮೆಸೇಜ್ ಬರುತ್ತೆ. ಅದಕ್ಕೆ ರಿಪ್ಲೈ ಮಾಡಿ, ಫೋಟೋಸ್ ಬರುತ್ತೆ.",
         "greeted": "ಈ ನಂಬರ್ ಗೆ ಬರುವ ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಗೆ ರಿಪ್ಲೈ ಮಾಡಿ, ಫೋಟೋಸ್ ಬರುತ್ತೆ.",
         "already": "ಆ ಫೋಟೋಸ್ ಈಗಾಗಲೇ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಗೆ ಬರ್ತಿದೆ.",
-        "held": "ಫೋಟೋಸ್ ಬೇಕು ಅಂತ ನೀವು ಕೇಳಿದ್ದು ಶಾಪ್ ನವರಿಗೆ ತಲುಪಿದೆ.",
-        "todo": "ಈಗ ಫೋಟೋಸ್ ನಾನು ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಹಾಕೋಕೆ ಆಗ್ತಿಲ್ಲ. ನೀವು ಕೇಳಿದ್ದು ಶಾಪ್ ನವರಿಗೆ ತಲುಪಿದೆ.",
-        "noted": "ನಿಮಗೆ ಯಾವ ಫೋಟೋಸ್ ಬೇಕು ಅನ್ನೋದು ಶಾಪ್ ನವರಿಗೆ ತಲುಪಿದೆ.",
+        "held": "ಫೋಟೋಸ್ ಬೇಕು ಅಂತ ನೀವು ಕೇಳಿದ್ದು ನಮ್ಮವರಿಗೆ ತಲುಪಿದೆ.",
+        "todo": "ಈಗ ಫೋಟೋಸ್ ನಾನು ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಹಾಕೋಕೆ ಆಗ್ತಿಲ್ಲ. ನೀವು ಕೇಳಿದ್ದು ನಮ್ಮವರಿಗೆ ತಲುಪಿದೆ.",
+        "noted": "ನಿಮಗೆ ಯಾವ ಫೋಟೋಸ್ ಬೇಕು ಅನ್ನೋದು ನಮ್ಮವರಿಗೆ ತಲುಪಿದೆ.",
         "slow": "ಫೋಟೋಸ್ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಹಾಕೋಕೆ ಪ್ರಯತ್ನ ಮಾಡ್ತಿದ್ದೀನಿ.",
         "hidden": "ಈ ಕಾಲ್ ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ನನಗೆ ಕಾಣ್ತಿಲ್ಲ. ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಗೆ ಮೆಸೇಜ್ ಮಾಡಿ ಫೋಟೋಸ್ ಕೇಳಿ.",
         "cannot": "ಈಗ ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಹಾಕೋಕೆ ಆಗ್ತಿಲ್ಲ. ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಗೆ ಮೆಸೇಜ್ ಮಾಡಿ ಕೇಳಿ.",
@@ -160,29 +169,56 @@ def _plain(text: str) -> str:
     return " ".join(out.replace("'", " ").replace("\u2019", " ").split())
 
 
+# a compound that names a thing or a service, not photos to look at: taken out before the words are read ("send me photos of your photo frames" still asks for photos)
+_COMPOUND = re.compile(
+    r"\b(?:photo|picture|pic) ?(?:frame|album|book|shoot|graphy|grapher|studio|print|copy|copies|session|editing|lamination|mug|gift|tube|stat)\w*|\b(?:passport|visa|stamp|id|pan|aadhaar|aadhar)(?: card)?(?: ?size[ds]?)? (?:photo|pic|picture)\w*|"
+    r"\bsamples? (?:flat|house|villa|apartment|home|paper|question|test)s?\b|"   # a show flat one visits, an exam paper
+    r"\b(?:wedding|marriage|birthday|baby|pre ?wedding|engagement) (?:photo )?(?:album|shoot|video)\w*|"
+    r"(?:ఫోటో|ఫొటో|photo) ?(?:ఫ్రేమ్|ఫ్రేము|ఆల్బమ్|షూట్|స్టూడియో|ప్రింట్|కాపీ)\S*|(?:పాస్ ?పోర్ట్|passport)\S*(?: సైజ్| size)? (?:ఫోటో|ఫొటో|photo)\S*|"
+    r"(?:फोटो|photo) ?(?:फ्रेम|एल्बम|एलबम|शूट|स्टूडियो|प्रिंट|कॉपी)\S*|(?:पासपोर्ट|passport)\S*(?: साइज| size)?(?: की| का)? (?:फोटो|photo)\S*|"
+    r"(?:ಫೋಟೋ|ಫೊಟೋ|photo) ?(?:ಫ್ರೇಮ್|ಆಲ್ಬಮ್|ಶೂಟ್|ಸ್ಟುಡಿಯೋ|ಪ್ರಿಂಟ್|ಕಾಪಿ)\S*|(?:ಪಾಸ್ ?ಪೋರ್ಟ್|passport)\S*(?: ಸೈಜ್| size)? (?:ಫೋಟೋ|ಫೊಟೋ|photo)\S*"
+)
+# a sample that is taken, not shown (a lab, a clinic, water, soil)
+_SAMPLE = re.compile(r"samples?|(?:శాంపిల్|సాంపిల్|శ్యాంపిల్|సాంపుల్)[\u0c00-\u0c7f]*|(?:सैंपल|सैम्पल|सेंपल)[\u0900-\u097f]*|(?:ಸ್ಯಾಂಪಲ್)[\u0c80-\u0cff]*")
+_LAB = re.compile(
+    r"\b(?:blood|urine|stool|sputum|saliva|semen|swab|tissue|lab|laborator\w+|test|tests|testing|scan|report|reports|water|soil|milk|collect|collects|collected|collecting|collection|pick ?up|picked up|home visit|doctor|patient|fasting|sugar|thyroid|raktam|raktham|rakta|khoon|khun|peshab|mutram|mutra)\b|"
+    r"బ్లడ్|రక్త|యూరిన్|మూత్ర|టెస్ట్|పరీక్ష|కలెక్|ల్యాబ్|రిపోర్ట్|తీసుకోవ|తీసుకెళ్|ब्लड|खून|यूरिन|पेशाब|टेस्ट|जांच|जाँच|कलेक्|लैब|रिपोर्ट|लेने|ಬ್ಲಡ್|ರಕ್ತ|ಯೂರಿನ್|ಮೂತ್ರ|ಟೆಸ್ಟ್|ಪರೀಕ್ಷೆ|ಕಲೆಕ್|ಲ್ಯಾಬ್|ರಿಪೋರ್ಟ್|ತಗೊಂಡು"
+)
+
+
 def _is_photo(token: str) -> bool:
     return _NOUN.fullmatch(token) is not None
 
 
-def wanted(text: str) -> bool:
-    """Does the caller ask US to show or send photos? Decided per sentence. In doubt no: then the model answers, as it always did."""
-    plain = _POLITE_IF.sub(" ", _plain(text))
+def wish(text: str) -> str | None:
+    """"send": the caller asks US to show or send photos, or names WhatsApp with them. "ask": they only want photos ("I want to see photos"), so they are first asked whether to send them on WhatsApp. None: in doubt; then the
+    model answers, as it always did. Decided per sentence. A sample counts only with a word of sending or showing, or with WhatsApp, and never where it is one that a lab takes."""
+    plain = _COMPOUND.sub(" ", _POLITE_IF.sub(" ", _plain(text)))
     if not plain or _NOT_THIS.search(plain):
-        return False
+        return None
+    asks: str | None = None
     for sentence in _SENTENCES.split(plain):
         clauses = [matcher.tokens(part) for part in sentence.split(",")]
         toks = [t for part in clauses for t in part]
-        noun = any(_is_photo(t) for t in toks)
+        sample = any(_SAMPLE.fullmatch(t) for t in toks) and not _LAB.search(plain)
+        photo = any(_is_photo(t) and not _SAMPLE.fullmatch(t) for t in toks)
         whatsapp = any(_WHATSAPP.fullmatch(t) for t in toks)
         shown = whatsapp and any(t in _SHOWN for t in toks)
-        if not (noun or shown):
+        if not (photo or sample or shown):
             continue
         if any(_NEVER & set(part) or "no need" in " ".join(part) for part in clauses if any(_is_photo(t) or t in _SHOWN or _SEND.fullmatch(t) for t in part)):
             continue
-        sends = any(_SEND.fullmatch(t) for t in toks) or "whatsapp me" in " ".join(toks)
-        if sends or (noun and not _HERE.search(plain) and (any(_WANT.fullmatch(t) for t in toks) or _MAY_I_HAVE.search(sentence))):
-            return True
-    return False
+        if any(_SEND.fullmatch(t) for t in toks) or "whatsapp me" in " ".join(toks):
+            return "send"
+        if (photo or (sample and whatsapp)) and not _HERE.search(plain) and (any(_WANT.fullmatch(t) for t in toks) or _MAY_I_HAVE.search(sentence)):
+            if whatsapp:
+                return "send"
+            asks = "ask"
+    return asks
+
+
+def wanted(text: str) -> bool:
+    return wish(text) is not None
 
 
 _AND = re.compile(r"\s(?:and|also|plus|aur|mariyu|inka|alage|మరియు|ఇంకా|అలాగే|और|ಮತ್ತು|ಹಾಗೆ)\s")
@@ -202,13 +238,33 @@ def beside(text: str) -> str | None:
     return " ".join(others) + "?" if len(parts) > 1 and others else None
 
 
-def accepts(text: str, ours_last: str) -> bool:
-    """A plain yes to our own "shall I send you photos on WhatsApp?"."""
+_YES = re.compile(r"^\W*(?:yes|yeah|yep|sure|ok|okay|haan|haa|ha|ji|avunu|sare|howdu|haudu|sari|అవును\S*|సరే\S*|हाँ|हां|जी|ठीक|ಹೌದು|ಸರಿ)(?![\w\u0900-\u0963\u0c00-\u0c7f\u0c80-\u0cff])", re.IGNORECASE)
+
+
+def offered(ours_last: str) -> bool:
+    """Did our last sentence ask whether to send photos on WhatsApp?"""
     parts = [p for p in re.split(r"(?<=[.?!\u0964])\s+", (ours_last or "").strip()) if p]
     if not parts or not parts[-1].rstrip().endswith("?"):
         return False
     toks = matcher.tokens(parts[-1])
-    return any(_is_photo(t) for t in toks) and any(_WHATSAPP.fullmatch(t) or _SEND.match(t) for t in toks) and triggers.bare_yes(text)
+    return any(_is_photo(t) for t in toks) and any(_WHATSAPP.fullmatch(t) or _SEND.match(t) for t in toks)
+
+
+def accepts(text: str, ours_last: str) -> bool:
+    """A yes to our own "shall I send photos on WhatsApp?": a plain one, "send", or a yes with more behind it ("yes, the maroon one", "yes, and how much is it?"), as long as no "no" is in it."""
+    if not offered(ours_last):
+        return False
+    toks = matcher.tokens(_plain(text))
+    return triggers.bare_yes(text) or (not _NEVER & set(toks) and "no" not in toks and (_YES.match(_plain(text)) is not None or any(_SEND.fullmatch(t) for t in toks)) and not _NOT_THIS.search(_plain(text)))
+
+
+def rest_of(text: str) -> str | None:
+    """What the model still has to answer of a turn the photos were said to."""
+    if wanted(text):
+        return beside(text)
+    if not _ASKS & set(matcher.tokens(_plain(text))):
+        return None
+    return re.sub(r"^\W*(?:and|aur|mariyu|और)\s+", "", _YES.sub("", text, count=1).strip(" ,.!"), flags=re.IGNORECASE) or None
 
 
 # ---- which photos ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -400,6 +456,7 @@ class CallSamples:
         self._work: asyncio.Future[str] | None = None
         self._noting = False
         self._before = "sending"              # what the last message of this call came to
+        self._said: str | None = None         # the last outcome the caller was told; None: no photos were asked for yet
 
     def begin(self, call_id: Callable[[], Awaitable[uuid.UUID]], to_do: Callable[[], Awaitable[bool]]) -> None:
         """Reads the choice and the photos beside the greeting. Nothing waits for it: until it is read the call goes on as it always did."""
@@ -410,7 +467,7 @@ class CallSamples:
         try:
             got = await asyncio.to_thread(self._store.call_samples, self._tenant)
             self._items = [i for i in got.get("items") or [] if isinstance(i, dict)]
-            self.on = got.get("samples") == "whatsapp"
+            self.on = got.get("samples") == "whatsapp" and any(isinstance(i.get("photo_id"), str) for i in self._items)   # a business with nothing to show (a lab, a school) offers nothing
         except Exception as exc:  # noqa: BLE001 - not readable (an older database too): the call is as before
             log.warning("call_samples not_read why=%s", exc.__class__.__name__)
 
@@ -430,14 +487,33 @@ class CallSamples:
         """The text of this turn that asks for photos, or None: then nothing here acts."""
         if not self.on or language not in LINES:
             return None
-        return next((t for t in texts if wanted(t) or accepts(t, ours_last)), None)
+        for t in texts:
+            if accepts(t, ours_last) or (kind := wish(t)) == "send" or (kind == "ask" and beside(t) is None):   # ("I want to see photos, and what is the price?": the model answers and may offer the photos itself)
+                return t
+        return None
 
-    async def lines(self, texts: list[str], context: list[str], language: str) -> AsyncIterator[str]:
+    def nothing_yet(self) -> bool:
+        return self._said is None
+
+    def state(self, language: str) -> str | None:
+        """What really became of the photos, for "have you sent them?" and for a sentence of the model that claims more (app/telephony/photo_claims.py). None: this call cannot send any."""
+        if not self.on or language not in LINES:
+            return None
+        if self._phone is None:
+            return LINES[language]["hidden"]
+        name = {None: "not_yet", "sending": "already", "slow": "slow", "greeting": "greeted"}.get(self._said, self._said)
+        return LINES[language][str(name)]
+
+    async def lines(self, texts: list[str], context: list[str], language: str, *, ask: bool = False) -> AsyncIterator[str]:
         """What the call says to the wish, line by line."""
         words = LINES.get(language, LINES["en"])
         if self._phone is None:
             log.info("call_samples outcome=hidden")
             yield words["hidden"]
+            return
+        if ask:
+            log.info("call_samples outcome=ask")
+            yield words["ask"]
             return
         choice = choose(texts, context, self._items)
         yield words["first"]
@@ -447,6 +523,7 @@ class CallSamples:
             done, _ = await asyncio.wait({self._work}, timeout=TO_DO_WAIT_S)
         outcome = self._work.result() if done else ("cannot" if self._noting else "slow")
         log.info("call_samples outcome=%s photos=%d", outcome, len(choice.photo_ids))   # a closed word and a count, never the words or the number
+        self._said = outcome
         yield words[outcome]
 
     async def _do(self, choice: Choice, language: str) -> str:

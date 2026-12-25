@@ -89,6 +89,7 @@ _NOT_KNOWN = re.compile(
 _MONEY_BACK = re.compile(r"\bmoney\b.*\b(?:back|return\w*)\b|\b(?:return|give)\b.*\bmoney\b|(?:డబ్బు|పైసలు)\S*[^.?!]{0,30}(?:ఇవ్వండి|ఇచ్చే|వాపస్|తిరిగి)|(?:వాపస్|తిరిగి)[^.?!]{0,20}డబ్బు|(?:पैसे|पैसा)[^.?!।]{0,30}(?:वापस|लौटा|दो(?!\S)|दीजिए)|(?:ದುಡ್ಡು|ಹಣ)[^.?!]{0,30}(?:ವಾಪಸ್|ಕೊಡಿ|ಹಿಂದಿರುಗಿಸ)", re.IGNORECASE)
 # a complaint by itself. Not `_UNHAPPY` (that one only makes a refusal unsure): "I'll call back later", "do you promise it won't fade?" and "my fridge is broken, do you repair fridges?" are no complaints
 _COMPLAINT = re.compile(
+    r"\b(?:never|nobody|no\s+one|did\s*n't|did\s+not)\s+(?:\w+\s+){0,2}?call(?:ed)?\s+(?:me\s+)?back\b|\byou\s+(?:had\s+)?promised\b|\b(?:arrived|came|received|delivered|got)\b[^.?!]{0,25}\b(?:damaged|broken|torn)\b|(?:सर्विस|service|खाना|काम)[^.?!।]{0,15}(?:खराब|ख़राब)|(?:खराब|ख़राब)\s*निकल|(?:నిన్న|మొన్న|కొత్తగా)[^.?!]{0,20}(?:తీసుకున్న|కొన్న)[^.?!]{0,25}పాడ|(?:कल|परसों|नया|नई)[^.?!।]{0,15}(?:लिया|ली|खरीदा|खरीदी)(?![\u0900-\u097f])[^.?!।]{0,25}(?:खराब|ख़राब|फट)|(?:ನಿನ್ನೆ|ಮೊನ್ನೆ|ಹೊಸ)[^.?!]{0,20}(?:ತಗೊಂಡ|ಕೊಂಡ)[^.?!]{0,25}(?:ಹಾಳಾ|ಹರಿದ)|"
     r"\b(?:refund\w*|cheat\w*|thie(?:f|ves)|fraud\w*|useless|complain\w*|idiots?|liars?)\b"
     r"|రిఫండ్|రీఫండ్|మోసం|దొంగ|కంప్లైంట్|ఫిర్యాదు|పనికిరా|रिफंड|रिफ़ंड|धोखा|चोर|शिकायत|कंप्लेंट|बेकार|ರಿಫಂಡ್|ಮೋಸ|ಕಳ್ಳ|ದೂರು|ಕಂಪ್ಲೇಂಟ್", re.IGNORECASE)
 # something went wrong with a thing ...
@@ -108,6 +109,7 @@ _MAYBE = re.compile(r"\b(?:will|won't|would|can|could|if|does)\b|होगा|�
 _OFF_NOW = re.compile(
     r"(?:సరే(?:నండీ|నండి|నమ్మా)?|ఓకే|అలాగే|మంచిది|\bok(?:ay)?\b)[\s,.]*(?:(?:అండీ|అండి|మేడం|మేడమ్|సార్|అమ్మా|మరి|ఇక|నేను)[\s,.]*){0,3}(?:వస్తాను|వస్తాం|వస్తాము)(?![\u0c00-\u0c7f])"
     r"|(?:ಸರಿ|ಓಕೆ|ಆಯ್ತು|\bok(?:ay)?\b)[\s,.]*(?:(?:ರೀ|ಸರ್|ಮೇಡಂ|ಮೇಡಮ್|ಅಮ್ಮ|ನಾನು|ನಾವು)[\s,.]*){0,3}(?:ಬರ್ತೀನಿ|ಬರ್ತೇನೆ|ಬರ್ತೀವಿ)(?![\u0c80-\u0cff])", re.IGNORECASE)
+_BYE_ONLY = re.compile(r"[\s,.!]*(?:(?:థాంక్యూ|థాంక్స్|ధన్యవాదాలు|బై|ಥ್ಯಾಂಕ್ಯೂ|ಥ್ಯಾಂಕ್ಸ್|ಧನ್ಯವಾದ\S*|ಬೈ|thank\s*you|thanks|bye)[\s,.!]*)*", re.IGNORECASE)
 _WHEN_OR_WHERE = re.compile(
     r"\d|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:today|tomorrow|morning|evening|afternoon|shop|store|clinic|office|week)\b"
     r"|(?:సోమ|మంగళ|బుధ|గురు|శుక్ర|శని|ఆది)వారం|ఈరోజు|ఈ\s*రోజు|ఇవాళ|రేపు|ఎల్లుండి|ఉదయం|పొద్దున|మధ్యాహ్నం|సాయంత్రం|రాత్రి|గంట|వారం|షాప్|షాపు|దుకాణ|క్లినిక్|ఆఫీస్|అక్కడ"
@@ -125,7 +127,16 @@ def _complains(line: str) -> bool:
 
 
 def _wishes(line: str) -> bool:
-    return bool(_WISHES.search(line if _WHEN_OR_WHERE.search(line) else _OFF_NOW.sub(" ", line)))
+    return bool(_WISHES.search(line)) and not (_OFF_NOW.match(line.strip()) and _BYE_ONLY.fullmatch(_OFF_NOW.sub('', line.strip(), count=1)))
+
+
+_WILL_YOU_COME = re.compile(r"వస్తారా|రాగలరా|ಬರ್ತೀರಾ|ಬರುತ್ತೀರಾ|ಬರಬಹುದಾ", re.IGNORECASE)
+
+
+def _said_they_come(transcript: Sequence[dict[str, Any]] | None) -> bool:
+    """"సోమవారం వస్తారా?" - "సరే, వస్తాను.": an answer, not a goodbye."""
+    said = [t for t in transcript or [] if isinstance(t, dict)]
+    return any(a.get("who") == "assistant" and b.get("who") == "caller" and _WILL_YOU_COME.search(str(a.get("text", ""))) and _WISHES.search(str(b.get("text", ""))) for a, b in zip(said, said[1:], strict=False))
 
 
 def _only_asked_when_open(transcript: Sequence[dict[str, Any]] | None) -> bool:
@@ -138,7 +149,7 @@ def _owed_by_their_words(transcript: Sequence[dict[str, Any]] | None, visit_know
     said = _lines(transcript, "caller")
     if any(_complains(line) for line in said):
         return {"what": "A complaint: read the call", "reason": "complaint"}
-    if not visit_known and any(_wishes(line) for line in said):
+    if not visit_known and (any(_wishes(line) for line in said) or _said_they_come(transcript)):
         return {"what": "They want to come or to book: confirm it", "reason": "visit"}
     if any(_NOT_KNOWN.search(line) for line in _lines(transcript, "assistant")):
         return {"what": "A question had no answer: read the call", "reason": "question"}

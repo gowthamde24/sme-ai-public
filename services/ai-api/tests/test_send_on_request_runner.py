@@ -219,3 +219,14 @@ def test_a_photo_request_that_asks_for_a_person_complains_or_asks_a_price_sends_
     ):
         flow = sor.SendOnRequestFlow(object()).handle("tok", {"text": text, "lead_id": str(uuid.uuid4()), "tenant_id": str(uuid.uuid4())}, sources=object())   # type: ignore[arg-type]
         assert flow.sent is False and flow.hold is True, text
+
+
+def test_photos_that_went_because_of_a_phone_call_are_not_sent_or_answered_again() -> None:
+    """Migration 20261231998826: the database answers "already" (25 Dec 2026)."""
+    sor = SorRepo(on=("photos",))
+    sor.items = [MAROON]
+    repo = FakeRepo([msg("please send photos of the kanjivaram maroon saree")])
+    sor.answer = {"outcome": "already"}
+    drafter = FakeDrafter(DRAFT)
+    AutoReplyRunner(repo, drafter, send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
+    assert not drafter.asked and sor.logged[0][2:] == ("not_sent", "nothing_to_send")

@@ -745,6 +745,7 @@ async def run_call(
     phone_llm.goal_call = plan.goal is not None
     phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
+    phone_llm.photo_line = getattr(parts.tts, "photo_line", None)
     phone_llm.starts_in(session.language)
     phone_llm.speaks_now = session.reply_says
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
@@ -763,6 +764,8 @@ async def run_call(
 
         samples.begin(lambda: asyncio.wait_for(asyncio.shield(marking), 2.0), samples_to_do)
         phone_llm.samples = samples
+        if hasattr(parts.tts, "photo_state"):
+            parts.tts.photo_state = samples.state   # "I have sent them" and "have you sent them?": what really became of them
     if visit_message is not None:
         def instructions_again() -> None:
             session.conv.session.system = parts.system_for(session.language)

@@ -108,7 +108,7 @@ select is((select count(*)::int from public.outbox_messages where lead_id = pg_t
 select is((select whatsapp_consent::text || '/' || coalesce(marketing_consent::text, 'none') from public.contacts where id = pg_temp.who('+00987650003')) like 'granted/%', true, 'C10 their request is WhatsApp consent');
 select isnt((select marketing_consent::text from public.contacts where id = pg_temp.who('+00987650003')), 'granted', 'C11 never marketing');
 select is((select evidence_type::text || '/' || evidence_ref from public.consent_events where contact_id = pg_temp.who('+00987650003')), 'verbal/call:' || tests.rid('c3')::text, 'C12 with the call as evidence');
-select is((select notes from public.lead_profiles where lead_id = pg_temp.lead('+00987650003')), 'Asked for samples on a call on 05 Oct 2026', 'C13 the lead says so');
+select is((select notes from public.lead_profiles where lead_id = pg_temp.lead('+00987650003')), 'Asked for photos on a call on 05 Oct 2026', 'C13 the lead says so');
 
 -- D. never wrote: an approved first message, then the answer opens the window
 insert into integrations.wa_templates (id, tenant_id, name, language, category, purpose, body, status) values
@@ -117,7 +117,7 @@ select is(pg_temp.sc('a_owner', format($q$select public.send_on_request_get(%L) 
 select is(pg_temp.j(pg_temp.send('c4', '+00987650004', array['ph1', 'ph2']), 'outcome'), 'greeting_later', 'D2 at night the first message waits for the morning');
 select is((select to_char(scheduled_for at time zone 'Asia/Kolkata', 'DD HH24:MI') from public.outbox_messages where lead_id = pg_temp.lead('+00987650004')), '06 09:00', 'D3 at nine');
 select is((select full_name from public.contacts where id = pg_temp.who('+00987650004')), 'Caller ending 004', 'D4 an unknown caller becomes a contact');
-select is((select notes from public.lead_profiles where lead_id = pg_temp.lead('+00987650004')), 'Asked for samples on a call on 05 Oct 2026', 'D5 and it is visible why');
+select is((select notes from public.lead_profiles where lead_id = pg_temp.lead('+00987650004')), 'Asked for photos on a call on 05 Oct 2026', 'D5 and it is visible why');
 select pg_temp.pin('2026-10-06T10:00:00+05:30');
 select is(pg_temp.j(pg_temp.send('c5', '+00987650005', array['ph1', 'ph2']), 'outcome'), 'greeting', 'D6 by day it goes now');
 select is((select (wa_template_id = tests.rid('t_cc'))::text || '/' || source || '/' || category from public.outbox_messages where lead_id = pg_temp.lead('+00987650005')), 'true/system/followup', 'D7 exactly that template');
@@ -174,6 +174,80 @@ select is(pg_temp.j(pg_temp.send('c13', '+00987650015'), 'reason'), 'call_over',
 select ok(not has_table_privilege('authenticated', 'workspace.call_samples', 'select'), 'G1 nobody reads the table');
 select ok(not has_function_privilege('anon', 'public.scheduler_call_samples_send(uuid, uuid, text, jsonb, jsonb, uuid[], text, text)', 'execute'), 'G2 not without a sign-in');
 select ok(not has_function_privilege('authenticated', 'app.call_samples_release()', 'execute'), 'G3 the release is the database''s own');
+
+-- H. what the customer's answer says: a "no" or a stop word ANYWHERE sends nothing (every form the reply worker's own check knows, mentions_opt_out)
+select is((select string_agg(x, ' | ') from unnest(array[
+  'Please don''t send me anything', 'Who is this? please stop messaging me', 'STOP', 's.t.o.p', 'S T O P', 'stop', 'and please stop', 'unsubscribe me', 'opt-out', 'I want to quit', 'remove me from your list', 'delete my number', 'block this',
+  'i will block you', 'don’t call', 'DON''T TEXT ME', 'do not contact me', 'never call me', 'no more messages', 'leave me alone', 'DND', 'call mat karo', 'mat bhejo', 'photo mat bhejna', 'band karo', 'aapandi', 'message aapu', 'pampakandi', 'photos pampoddu',
+  'cheyyakandi', 'vaddu', 'photos vaddu andi', 'nillisi', 'kalisabedi', 'beda', 'మెసేజ్ చేయకండి', 'ఫోటోలు పంపకండి', 'పంపొద్దు', 'నాకు వద్దు', 'ఆపండి', 'స్టాప్', 'దయచేసి ఇబ్బంది పెట్టకండి', 'मुझे मत भेजो', 'कृपया बंद करो', 'नहीं चाहिए', 'रुको', 'स्टॉप', 'परेशान मत करो',
+  'ಕಳಿಸಬೇಡಿ', 'ನಿಲ್ಲಿಸಿ', 'ನನಗೆ ಬೇಡ', 'ಮೆಸೇಜ್ ಮಾಡಬೇಡಿ', 'No', 'no thanks', 'I do not need them now', 'cancel it', 'Wrong number', 'who are you?', 'ఎవరు మీరు?', 'कौन है ये?', 'ಯಾರು ಇದು?', 'not that one, the other flat', '🚫', '👎', '', '[audio]']) x
+   where app.call_samples_answer(x) = 'go'), null, 'H1 none of these lets the photos go');
+select is((select string_agg(x || ' -> ' || app.call_samples_answer(x), ' | ') from unnest(array[
+  'Yes', 'Send photos', 'ok 👍', 'Hi', 'Where is your shop?', 'Yes please send me the photos of the 3 BHK flat', 'No problem, send them', 'why not', 'I have not received the photos', 'avunu pampandi', 'అవును, పంపండి', 'सरे', 'हाँ भेज दो', 'ಹೌದು, ಕಳಿಸಿ', 'What is the price of the paneer tikka?', 'stock?', 'Is the noon slot open?']) x
+   where app.call_samples_answer(x) <> 'go'), null, 'H2 these do');
+select is((select string_agg(x || ' -> ' || app.call_samples_answer(x), ' | ') from unnest(array['No', 'No, thank you', 'STOP', 'Please don''t send me anything', 'Who is this? please stop messaging me', 'వద్దు అండీ', 'नहीं चाहिए', 'ಬೇಡ', 'unsubscribe', 'wrong number']) x
+   where app.call_samples_answer(x) <> 'no'), null, 'H3 a clear refusal is nobody''s work');
+select is((select string_agg(x || ' -> ' || app.call_samples_answer(x), ' | ') from unnest(array['who are you?', 'not that one, the other flat', '[audio]', 'I will look at them later', 'when does the bus stop there']) x
+   where app.call_samples_answer(x) <> 'doubt'), null, 'H4 in doubt the business looks');
+select is((select string_agg(x, ' | ') from unnest(array['Yes', 'send photos', 'ok 👍', 'Yes please send me the photos of maroon kanjivaram', 'maroon photos please', 'అవును, పంపండి', 'हाँ भेज दो', 'ಹೌದು ಕಳಿಸಿ']) x where not app.call_samples_only_photos(x, array['Kanjivaram Maroon', 'kanchi_pattu', 'maroon'])), null, 'H5 only the photos are asked for');
+select is((select string_agg(x, ' | ') from unnest(array['Yes, and what is the price?', 'send the green one too', 'Where is your shop?', 'yes, are you open on Sunday', '']) x where app.call_samples_only_photos(x, array['Kanjivaram Maroon', 'maroon'])), null, 'H6 something else is asked as well');
+select ok(not has_function_privilege('authenticated', 'app.call_samples_answer(text)', 'execute'), 'H7 the reading is the database''s own');
+
+-- I. the same through a real message, and the reply worker behind it (a restaurant and a builder here: any business)
+select pg_temp.pin('2026-10-14T11:00:00+05:30');
+insert into public.catalogue_items (id, tenant_id, name, fabric, colours, price_paise, stock_status, assistant_may_tell, created_by) values
+  (tests.rid('it7'), tests.tid('a'), 'Paneer Tikka', 'other', array['orange'], 25000, 'in_stock', true, tests.uid('a_owner')), (tests.rid('it8'), tests.tid('a'), '3 BHK Flat Lake View', 'other', array['white'], 500000, 'in_stock', true, tests.uid('a_owner'));
+insert into public.catalogue_photos (id, tenant_id, item_id, position, bucket, path, thumb_path, width, height, bytes, thumb_bytes, created_by)
+select tests.rid('ph' || n), tests.tid('a'), tests.rid('it' || n), 1, app.catalogue_bucket(tests.tid('a')), tests.rid('it' || n)::text || '/' || tests.rid('ph' || n)::text || '.jpg', tests.rid('it' || n)::text || '/' || tests.rid('ph' || n)::text || '_t.jpg', 640, 640, 1000, 100, tests.uid('a_owner')
+  from unnest(array['7', '8']) n;
+update public.catalogue_items set active = true where id in (tests.rid('it7'), tests.rid('it8'));
+select pg_temp.call(x) from unnest(array['i1', 'i2', 'i3', 'i4', 'i5', 'i6']) x;
+select pg_temp.send('i1', '+00987650021', array['ph7']);
+select pg_temp.writes('+00987650021', '2026-10-14T11:00:00+05:30', 'Please don''t send me anything');
+select is((select state from workspace.call_samples where call_id = tests.rid('i1')) || '/' || (select count(*) from public.outbox_messages where lead_id = pg_temp.lead('+00987650021') and category = 'reply_to_inbound')::text, 'unwanted/0', 'I1 a "don''t" in the middle: no photo goes');
+select pg_temp.send('i2', '+00987650022', array['ph7']);
+select pg_temp.writes('+00987650022', '2026-10-14T11:00:00+05:30', 'Who are you?');
+select is((select state from workspace.call_samples where call_id = tests.rid('i2')) || '/' || (select count(*) from public.outbox_messages where lead_id = pg_temp.lead('+00987650022') and category = 'reply_to_inbound')::text, 'unsure/0', 'I2 in doubt nothing goes');
+select is((select item from public.price_asks where lead_id = pg_temp.lead('+00987650022')), 'Photos: Paneer Tikka', 'I3 and the business has a to-do');
+
+update public.platform_flags set enabled = true where key in ('agents_enabled', (select requires_flag from public.agent_definitions where agent_name = 'assistant'));
+update public.agent_definitions set allowed_tenants = array[tests.tid('a')] where agent_name = 'assistant';
+insert into public.tenant_agent_settings (tenant_id, enabled) values (tests.tid('a'), true) on conflict (tenant_id) do update set enabled = true;
+insert into workspace.auto_reply (workspace_id, enabled) values (tests.tid('a'), true) on conflict (workspace_id) do update set enabled = true;
+create function pg_temp.door(p_enquiry uuid, p_photos text[]) returns text language sql as $$
+  select pg_temp.sc('outsider', format($q$select public.scheduler_send_on_request_submit(%L, 'photos', 'Here you go.', 'en', null, %L::uuid[])::text$q$, p_enquiry, (select array_agg(tests.rid(x)) from unnest(p_photos) x)::text)) $$;
+create function pg_temp.pending(p_enquiry uuid) returns boolean language sql as $$
+  select coalesce((select bool_or(x ->> 'enquiry_id' = p_enquiry::text) from jsonb_array_elements(pg_temp.sc('outsider', 'select public.scheduler_auto_reply_pending(20)::text')::jsonb) x), false) $$;
+select pg_temp.send('i3', '+00987650023', array['ph8']);
+create temp table i3 as select pg_temp.writes('+00987650023', '2026-10-14T10:59:30+05:30', 'Yes please send me the photos of 3 BHK flat') as id;
+select is((select result || '/' || note from workspace.auto_reply_done where enquiry_id = (select id from i3)), 'answered/call_samples', 'I4 only the photos were asked for: answered by them');
+select is(pg_temp.j(pg_temp.door((select id from i3), array['ph8']), 'outcome'), 'not_pending', 'I5 the reply worker cannot answer it again');
+select ok(not pg_temp.pending((select id from i3)), 'I6 nor sees it');
+create temp table i3b as select pg_temp.writes('+00987650023', '2026-10-14T11:00:00+05:30', 'flat photos') as id;
+select is(pg_temp.j(pg_temp.door((select id from i3b), array['ph8']), 'outcome'), 'already', 'I7 the same photo a moment later is refused');
+select is((select result from workspace.auto_reply_done where enquiry_id = (select id from i3b)), 'answered', 'I8 and that message is answered');
+select is((select count(*)::int from public.outbox_message_media m join public.outbox_messages o on o.id = m.message_id where o.lead_id = pg_temp.lead('+00987650023')), 1, 'I9 the photo goes once');
+create temp table i3c as select pg_temp.writes('+00987650023', '2026-10-14T11:00:00+05:30', 'and the paneer tikka photo') as id;
+select is(pg_temp.j(pg_temp.door((select id from i3c), array['ph8', 'ph7']), 'outcome'), 'submitted', 'I10 another photo still goes');
+select is((select string_agg(m.photo_id::text, ',') from public.outbox_message_media m where m.message_id = (select outbox_message_id from workspace.auto_reply_done where enquiry_id = (select id from i3c))), tests.rid('ph7')::text, 'I11 without the one that went before');
+select pg_temp.send('i4', '+00987650024', array['ph7']);
+create temp table i4 as select pg_temp.writes('+00987650024', '2026-10-14T10:59:30+05:30', 'Yes. Where are you?') as id;
+select is((select state from workspace.call_samples where call_id = tests.rid('i4')), 'released', 'I12 a yes with a question: the photos go');
+-- (the test's clock is pinned, created_at is not: the first message is put before the answer, as it is in life)
+alter table public.outbox_messages disable trigger outbox_messages_guard_update;
+update public.outbox_messages set created_at = '2026-10-14T10:58:00+05:30' where id = (select hello_message_id from workspace.call_samples where call_id = tests.rid('i4'));
+alter table public.outbox_messages enable trigger outbox_messages_guard_update;
+select ok(pg_temp.pending((select id from i4)), 'I13 and the question is still answered');
+
+-- J. a first message that waits for approval has not gone
+update public.outbox_settings set auto_send_enabled = false where tenant_id = tests.tid('a');
+select is(pg_temp.j(pg_temp.send('i5', '+00987650025', array['ph7']), 'outcome'), 'held', 'J1 the first message waits for a person');
+select is(pg_temp.j(pg_temp.send('i5', '+00987650025', array['ph8']), 'outcome'), 'held', 'J2 another item: still held, never "reply to our message"');
+select is((select string_agg(outcome || '/' || coalesce(reason, '-'), ',') from public.send_on_request_log where lead_id = pg_temp.lead('+00987650025')), 'asked_you/-,asked_you/-', 'J3 and logged so');
+update public.outbox_settings set auto_send_enabled = true where tenant_id = tests.tid('a');
+select pg_temp.pin('2026-10-14T22:00:00+05:30');
+select pg_temp.send('i6', '+00987650026', array['ph7']);
+select is(pg_temp.j(pg_temp.send('i6', '+00987650026', array['ph8']), 'outcome'), 'greeting_later', 'J4 one that goes in the morning has not gone either');
 
 select * from finish();
 rollback;

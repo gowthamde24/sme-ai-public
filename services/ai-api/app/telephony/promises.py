@@ -180,8 +180,9 @@ _OFFER_INDIC = re.compile(
     r"(?:కాల్|ఫోన్|మెసేజ్|call|phone|message|అడిగి)[^.?!।]{0,30}(?:మంటారా|మనా|మననా|చేయనా|చెయ్యనా|చేయించనా|చెప్పనా|చేయాలా)"
     r"|(?:कॉल|फ़ोन|फोन|मैसेज|call|phone|message|पूछ)[^.?!।]{0,30}(?:करें|करूँ|करूं|करवाऊँ|करवाऊं|करवा\s*दूँ|करवा\s*दूं|बताऊँ|बताऊं|बोलूँ|बोलूं|कहूँ|कहूं)"
     r"|(?:ಕಾಲ್|ಕರೆ|ಫೋನ್|ಮೆಸೇಜ್|call|phone|message|ಕೇಳಿ)[^.?!।]{0,30}(?:ಮಾಡಬೇಕಾ|ಮಾಡಲಾ|ಮಾಡ್ಲಾ|ಮಾಡಿಸಲಾ|ಮಾಡಿಸ್ಲಾ|ಹೇಳಲಾ|ಹೇಳ್ಲಾ)", re.IGNORECASE)
-_AGREES = re.compile(r"^\W*(?:(?:yes|yeah|yep|ok|okay|sure|please|fine)\b|అవును|సరే|ఓకే|హా(?![\u0c00-\u0c7f])|చేయండి|చెయ్యండి|చేయమనండి|चलेगा|हाँ|हां|हा(?![\u0900-\u097f])|जी|ठीक|ओके|कर\s*दीजिए|ಹೌದು|ಸರಿ|ಓಕೆ|ಹೂಂ|ಹಾ(?![\u0c80-\u0cff])|ಮಾಡಿ)", re.IGNORECASE)
-_REFUSES = re.compile(r"\b(?:no|not|don't)\b|వద్దు|అక్కర్లేదు|అవసరం\s*లేదు|नहीं|मत(?![\u0900-\u097f])|ಬೇಡ", re.IGNORECASE)
+_REFUSES = re.compile(
+    r"^\W*(?:(?:oh|sorry|hmm|ok|okay|um|uh)\W+)*(?:no|nope|nah)\b(?!\W+(?:problem|issue)s?\b)|\bno\s+(?:need|thanks?|thank\s+you)\b|\bnot\s+(?:needed|necessary|required|interested)\b|\b(?:do\s*n't|do\s+not)\s+(?:call|ring|want|need|bother)\b(?!\s+(?:me\s+)?(?:after|before|at|on|in|now)\b)|\bleave\s+it\b"
+    r"|వద్దు|అక్కర్లేదు|అవసరం\s*లేదు|(?<!बात )(?:नहीं|नही|मत)(?![\u0900-\u0963])|ज़?जरूरत\s*नहीं|ज़रूरत\s*नहीं|रहने\s*(?:दो|दीजिए)|ಬೇಡ", re.IGNORECASE)
 
 
 def _is_offer(sentence: str) -> bool:
@@ -196,13 +197,12 @@ def _inside_an_offer(line: str, found: re.Match[str]) -> bool:
 
 
 def offer_accepted(transcript: Sequence[dict[str, Any]] | None) -> bool:
-    """The assistant offered a call or an answer as the last thing it said, and the caller's next words are a yes."""
+    """The assistant offered a call or an answer and the caller did not refuse it. In doubt (another question, a hang-up) somebody calls: a call too many is better than one that never comes."""
     said = [t for t in transcript or [] if isinstance(t, dict) and str(t.get("text", "")).strip()]
-    for mine, theirs in zip(said, said[1:], strict=False):
-        if mine.get("who") == "assistant" and theirs.get("who") == "caller":
-            last = re.split(r"(?<=[.?!।])\s+", _norm(str(mine["text"])).strip())[-1]
-            answer = _norm(str(theirs["text"]))
-            if _is_offer(last) and _AGREES.search(answer) and not _REFUSES.search(answer):
+    for n, mine in enumerate(said):
+        if mine.get("who") == "assistant" and any(_is_offer(x) for x in re.split(r"(?<=[.?!।])\s+", _norm(str(mine["text"])).strip())):
+            answers = [_norm(str(t["text"])) for t in said[n + 1 :] if t.get("who") == "caller"][:2]
+            if not any(_REFUSES.search(x) for x in answers):
                 return True
     return False
 
