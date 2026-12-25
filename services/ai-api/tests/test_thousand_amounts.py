@@ -141,7 +141,7 @@ def test_a_hostile_sentence_costs_what_a_long_sentence_costs(name: str) -> None:
 
     def took(t: str) -> float:
         best = 9.0
-        for _ in range(3):
+        for _ in range(9):  # the best of nine: a busy CI machine once made 27 ms out of 14 (25 Dec 2026)
             start = time.process_time()
             sa.read(t, price_context=True)
             best = min(best, time.process_time() - start)
