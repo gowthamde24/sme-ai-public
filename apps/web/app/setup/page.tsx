@@ -3,13 +3,14 @@ import { authLang } from "@/i18n/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { authAlert, authH1, authLead, authMain, authSubmit } from "@/components/v2/auth/ui";
+import { authAlert, authH1, authLead, authLink, authMain, authSubmit } from "@/components/v2/auth/ui";
 import { getLang } from "@/i18n/get-lang";
 import { signupT } from "@/i18n/signup";
 import { ApiAuthError } from "@/lib/api/client";
 import { fetchAccountSetup, type AccountSetup } from "@/lib/api/account";
 import { readSignupState } from "@/lib/api/signup-open";
 import { SignupSteps } from "@/components/v2/auth/SignupSteps";
+import { JOIN_PATH } from "@/lib/auth/after-sign-in";
 import { requireUser } from "@/lib/auth/session";
 import { listPacks } from "@/lib/api/pack";
 import { parseSignupPack, pickSignupPack, signupCards, SIGNUP_PACK_COOKIE } from "@/lib/packs/signup";
@@ -59,6 +60,14 @@ export default async function SetupPage() {
   if (state !== null && state !== "needed") redirect("/app");
   const lang = await getLang();
   const t = signupT(lang);
+  // an invited employee has no business to set up: the way to the code, whatever this screen shows (25 Dec 2026: they were pushed into making a shop of their own)
+  const invited = (
+    <p className="mt-4" data-part="invite-link">
+      <Link href={JOIN_PATH} prefetch={false} className={authLink}>
+        {t("setup.invite")}
+      </Link>
+    </p>
+  );
   // opening sign-up (C1's docs/contracts/signup.md): while the API has it on, the next missing check (terms, privacy and acceptable use, then the phone code) comes before the business is made. Closed (the API says so) = the set-up as
   // it was. Unreadable = we do not know whether the checks are needed: no form, only "try again" (review C3, 1 Dec 2026; `completeSetup` checks the consent again)
   const signup = await readSignupState(user.accessToken);
@@ -74,6 +83,7 @@ export default async function SetupPage() {
             {t("su.retry")}
           </Link>
         </p>
+        {invited}
       </main>
     );
   const status = signup.kind === "status" ? signup.status : null;
@@ -87,6 +97,7 @@ export default async function SetupPage() {
         <h1 className={authH1}>{t("su.title")}</h1>
         <p className={authLead}>{t(status && !status.phoneRequired ? "su.sub.nophone" : "su.sub")}</p>
         <SignupSteps words={words} step={pending} versions={{ terms: status.termsVersion, privacy: status.privacyVersion, aup: status.aupVersion }} links={{ terms: "/terms", privacy: "/privacy", aup: "/acceptable-use/policy" }} actions={{ consent: acceptConsentAction, start: startPhoneAction, verify: verifyPhoneAction }} />
+        {invited}
       </main>
     );
   }
@@ -116,6 +127,7 @@ export default async function SetupPage() {
         otherId={packs.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null}
         words={{ made: t("setup.made"), type: typeWords(t), known: t("setup.type.known"), change: t("setup.type.change"), name: t("setup.name.label"), nameHelp: t("setup.name.help"), language: t("setup.language"), submit: t("setup.submit"), error: t("setup.err.unknown"), quick: { what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") } }}
       />
+      {invited}
     </main>
   );
 }

@@ -439,6 +439,28 @@
    "kn": "reviewed"
   }
  },
+ "form.signin.invite": {
+  "en": "I have an invitation code",
+  "te": "నా దగ్గర ఆహ్వాన కోడ్ ఉంది",
+  "hi": "मेरे पास न्योते का कोड है",
+  "kn": "ನನ್ನ ಬಳಿ ಆಹ್ವಾನ ಕೋಡ್ ಇದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "form.signin.invite.next": {
+  "en": "After you sign in, we ask for your invitation code.",
+  "te": "మీరు సైన్ ఇన్ అయ్యాక, మీ ఆహ్వాన కోడ్ అడుగుతాం.",
+  "hi": "साइन इन करने के बाद हम आपसे न्योते का कोड पूछेंगे।",
+  "kn": "ನೀವು ಸೈನ್ ಇನ್ ಆದ ಮೇಲೆ ನಿಮ್ಮ ಆಹ್ವಾನ ಕೋಡ್ ಕೇಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "form.email": {
   "en": "Email",
   "te": "ఈమెయిల్",

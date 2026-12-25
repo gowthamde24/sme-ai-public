@@ -167,7 +167,7 @@ export function SellStep({ words, style, names, onSaved }: { words: TodayWords; 
       <Problem text={problem} />
       <div>
         <button type="submit" className={primary}>
-          {say(words, "gs.save")}
+          {say(words, "gs.sell.go")}
         </button>
       </div>
     </form>

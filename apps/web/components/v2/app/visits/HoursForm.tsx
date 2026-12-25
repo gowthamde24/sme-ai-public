@@ -51,7 +51,9 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
   const parallelNumber = Number(parallel);
   const parallelOk = Number.isInteger(parallelNumber) && parallelNumber >= 1 && parallelNumber <= 50;
   const timesOk = WEEKDAYS.every((d) => week[d] === null || week[d]!.open < week[d]!.close);
-  const ready = canEdit && parallelOk && timesOk && !busy;
+  // a date in the box that was not added is never sent, and the save waits until it is added or cleared: iOS Safari writes today into an empty date box on a mere tap (WebKit bug 223465), so it may be a day nobody chose
+  const pending = isDay(adding) && !closed.includes(adding);
+  const ready = canEdit && parallelOk && timesOk && !pending && !busy;
 
   const setDay = (d: Weekday, v: DayHours | null) => setWeek((w) => ({ ...w, [d]: v }));
 
@@ -180,6 +182,16 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
             </button>
           </div>
         ) : null}
+        {canEdit && pending ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-text bg-amber-bg px-3 py-2 text-sm font-medium text-amber-text">
+            <p role="status" className="min-w-48 flex-1">
+              {say(words, "visits.closed.pending", { date: `${dayShort(adding, lang)} ${adding.slice(0, 4)}` })}
+            </p>
+            <button type="button" onClick={() => setAdding("")} className={secondary}>
+              {say(words, "visits.closed.clear")}
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {problem ? <p role="alert" className={errorLine}>{problem}</p> : null}
@@ -197,6 +209,7 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
               setSlot(String(settings.slot_minutes));
               setParallel(String(settings.max_parallel));
               setClosed(settings.closed_dates);
+              setAdding("");
               setProblem(null);
               setDone(null);
             }}

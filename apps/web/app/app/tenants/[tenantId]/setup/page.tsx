@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
+import { doorNote } from "@/components/v2/app/door/DoorNote";
 import { ApiDownV2 } from "@/components/v2/app/parts";
 import { GuidedSetup } from "@/components/v2/app/setup/GuidedSetup";
 import { ONEGO_WORDS } from "@/components/v2/app/setup/onego/logic";
@@ -65,6 +66,7 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
   // is there a draft for "talk once, confirm"? The assistant's own list says so (C1 #1709: knows `setup_draft: true`); a knows answer WITHOUT it = an older API = no start.
   // Asked beside the facts, at most 1.5 s: a failed, unreadable or slow read is "unknown" and keeps the start; a draft that then answers 404 still takes it away (draftRefusalOf)
   const draftThere = Promise.race([readKnows(user.accessToken, tenantId).then((k) => k === null || k.setupDraft === true, () => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 1500))]);
+  const doorAsked = doorNote({ token: user.accessToken, tenantId, role: tenant.role, lang }); // the four ticks, for the last screen (never throws)
   let facts;
   try {
     facts = await readSetupFacts(user.accessToken, tenantId, tenant.name, { role: tenant.role, lang });
@@ -95,7 +97,7 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
   ) : null;
   return (
     <main className={pageMain} lang={lang}>
-      <GuidedSetup tenantId={tenantId} base={base} lang={lang} facts={facts} words={setupWords(lang)} actions={setupActionsFor(tenantId)} q={q && steps.includes(q) ? q : null} progress={progress} mark={markSetupAction.bind(null, tenantId)} start={start} />
+      <GuidedSetup tenantId={tenantId} base={base} lang={lang} facts={facts} words={setupWords(lang)} actions={setupActionsFor(tenantId)} q={q && steps.includes(q) ? q : null} progress={progress} mark={markSetupAction.bind(null, tenantId)} start={start} door={await doorAsked} />
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { wordsFor } from "@/i18n/app-words";
 import type { FbLoginResponse, FbSdk } from "@/lib/whatsapp/embedded-signup";
 
-import { ConnectWithFacebook } from "./ConnectWithFacebook";
+import { ConnectWithFacebook, HALF_ANSWER_MS } from "./ConnectWithFacebook";
 import { needsFullLoad, reloadDue } from "./ConnectWithFacebook";
 
 afterEach(cleanup);
@@ -245,5 +245,125 @@ describe("once this document has started its reload, the button stays off (plann
     render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={vi.fn()} sdk={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled();
     expect(needsFullLoad("/app/tenants/t/lead-sources/whatsapp", "https://app.stack19.com/app/tenants/t", null)).toBe(false); // storage blocked: no reload
+  });
+});
+
+describe("refusals of the connect say what helps (first-day walk, 25 Dec 2026)", () => {
+  const refused = async (code: string) => {
+    const f = fake();
+    const c = vi.fn(async () => ({ ok: false as const, kind: "conflict" as const, code, error: WORDS["apierr.conflict"] }));
+    render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={c as never} sdk={f.sdk} />);
+    await press();
+    f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
+    await post(finish);
+    return (await waitFor(() => document.querySelector('[data-part="fb-failed"]')!)) as HTMLElement;
+  };
+  it.each([
+    ["whatsapp_number_pin", /Turn off two-step verification for it in WhatsApp Manager, then connect again/],
+    ["whatsapp_number_wait", /Wait a while before you connect it again/],
+    ["whatsapp_coexistence_off", /Use a number that is not in the app/],
+    ["conflict", /could not be connected to this shop\. If it is already connected to another shop in this app, disconnect it there first/],
+  ])("%s", async (code, says) => {
+    const box = await refused(code);
+    expect(box).toHaveTextContent(says);
+    expect(box).not.toHaveTextContent(/Reload the page/);
+    expect(box).not.toHaveTextContent(/More choices/);
+  });
+  it("'wait a while' is not followed by 'press the button again'", async () => {
+    expect(await refused("whatsapp_number_wait")).not.toHaveTextContent(/press the button again/);
+  });
+});
+
+describe("when only one half of Meta's answer arrives (first-day walk, 25 Dec 2026)", () => {
+  afterEach(() => void vi.useRealTimers());
+  const open = async () => {
+    const f = fake();
+    const c = connect();
+    view(f, c);
+    await press();
+    vi.useFakeTimers();
+    return { f, c };
+  };
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const slow = () => document.querySelector('[data-part="fb-slow"]');
+  const failed = () => document.querySelector('[data-part="fb-failed"]');
+
+  it.each(["the code", "the account"])("only %s: after a minute it says that Meta has not finished and the button is on again", async (half) => {
+    const { f, c } = await open();
+    if (half === "the code") f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
+    else await post(finish);
+    await wait(HALF_ANSWER_MS - 1000);
+    expect(slow()).toBeNull();
+    await wait(1000);
+    expect(slow()).toHaveTextContent("Meta has not finished yet. If its window is still open, finish there. Otherwise press the button again.");
+    expect(failed()).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled();
+    expect(c).not.toHaveBeenCalled();
+  });
+  it("the account, then a login answer without a code: the same", async () => {
+    const { f } = await open();
+    await post(finish);
+    f.answer({ authResponse: null, status: "unknown" });
+    await wait(HALF_ANSWER_MS);
+    expect(slow()).not.toBeNull();
+  });
+  it("Meta's own reason stands when a code still comes after it", async () => {
+    const { f } = await open();
+    await post({ type: "WA_EMBEDDED_SIGNUP", event: "ERROR", data: { error_message: "This number is already registered" } });
+    f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
+    await wait(HALF_ANSWER_MS * 2);
+    expect(failed()).toHaveTextContent("Meta said: This number is already registered");
+  });
+  it("nothing yet (the shop is still in Meta's window): no time limit", async () => {
+    await open();
+    await wait(30 * 60_000);
+    expect(slow()).toBeNull();
+    expect(failed()).toBeNull();
+    expect(screen.getByRole("button", { name: "Opening Meta…" })).toBeDisabled();
+  });
+  it("a slow second half still connects, before the limit and also after it", async () => {
+    for (const late of [HALF_ANSWER_MS - 1000, HALF_ANSWER_MS + 90_000]) {
+      const { f, c } = await open();
+      await post(finish);
+      await wait(late);
+      f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
+      await wait(0);
+      expect(c).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/^Connected: /)).toBeInTheDocument();
+      await wait(HALF_ANSWER_MS * 2);
+      expect(slow()).toBeNull();
+      expect(failed()).toBeNull();
+      vi.useRealTimers();
+      cleanup();
+    }
+  });
+  it("after a new press, a late answer of the first try is not mixed into the second", async () => {
+    const { f, c } = await open();
+    await post(finish);
+    await wait(HALF_ANSWER_MS);
+    const first = f.login.mock.calls[0][0];
+    fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
+    await wait(0);
+    expect(f.login).toHaveBeenCalledTimes(2);
+    act(() => first({ authResponse: { code: "OLDcodecodecode1234" } }));
+    await post(finish);
+    await wait(0);
+    expect(c).not.toHaveBeenCalled();
+    f.answer({ authResponse: { code: "NEWcodecodecode1234" } });
+    await wait(0);
+    expect(c).toHaveBeenCalledWith(expect.objectContaining({ code: "NEWcodecodecode1234" }));
+  });
+});
+
+describe("after Connected: the way to the four ticks while the shop is not open for real customers (first-day walk, 25 Dec 2026)", () => {
+  it("shown only once the number is connected, and only when given", async () => {
+    const f = fake();
+    render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={connect()} sdk={f.sdk} door={<a href="https://shop.test/ticks">Open it for my real customers</a>} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    await press();
+    f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
+    await post(finish);
+    expect(await screen.findByText(/^Connected: /)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open it for my real customers" })).toHaveAttribute("href", "https://shop.test/ticks");
   });
 });

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 
 import { DEFAULT_BUSINESS_NAME } from "@/lib/packs/signup";
 
+import { rememberAfter } from "@/lib/auth/after-sign-in";
 import { clientIp, sharedSignupLimiter } from "@/lib/auth/signup-limit";
 import { signupOpen } from "@/lib/launch/launch";
 import { signupMailCookie, readSignupMail } from "@/lib/auth/signup-mail";
@@ -53,6 +54,7 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     limiter: sharedSignupLimiter(),
     ip: clientIp(await headers()),
   });
+  if (result.ok) await rememberAfter(input?.next); // an invited person: the confirmation link then goes on to the invitation code
   // SIGNUP_BOUNCES_SCREENS: keep the address for an hour in this browser's own cookie, so the check-your-e-mail page can offer "Send it again" (a person has no session before the mail is confirmed)
   const typed = readSignupMail(typeof input?.email === "string" ? input.email : null);
   if (result.ok && typed && signupBouncesScreens() === "on") {
