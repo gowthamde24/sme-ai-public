@@ -119744,14 +119744,14 @@
   }
  },
  "wa.fb.tryagain": {
-  "en": "You can press the button again. If it keeps failing, use More choices below or ask us.",
-  "te": "బటన్ మళ్ళీ నొక్కవచ్చు. ఇంకా ఫెయిల్ అవుతుంటే, కింద ఉన్న మరిన్ని ఆప్షన్లు వాడండి లేదా మమ్మల్ని అడగండి.",
-  "hi": "आप बटन फिर दबा सकते हैं। बार-बार न चले तो नीचे और विकल्प इस्तेमाल करें या हमसे पूछें।",
-  "kn": "ಮತ್ತೆ ಬಟನ್ ಒತ್ತಬಹುದು. ಆದರೂ ಆಗದಿದ್ದರೆ ಕೆಳಗಿನ “ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು” ಬಳಸಿ ಅಥವಾ ನಮ್ಮನ್ನು ಕೇಳಿ.",
+  "en": "You can press the button again. If it keeps failing, ask us.",
+  "te": "బటన్ మళ్ళీ నొక్కవచ్చు. ఇంకా ఫెయిల్ అవుతుంటే మమ్మల్ని అడగండి.",
+  "hi": "आप बटन फिर दबा सकते हैं। बार-बार न चले तो हमसे पूछें।",
+  "kn": "ಮತ್ತೆ ಬಟನ್ ಒತ್ತಬಹುದು. ಆದರೂ ಆಗದಿದ್ದರೆ ನಮ್ಮನ್ನು ಕೇಳಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wa.fb.soon": {
@@ -119807,6 +119807,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wa.err.whatsapp_number_pin": {
+  "en": "This number already has a two-step verification PIN. Turn off two-step verification for it in WhatsApp Manager, then connect again.",
+  "te": "ఈ నంబర్‌కి ఇప్పటికే టూ-స్టెప్ వెరిఫికేషన్ PIN ఉంది. WhatsApp Manager లో ఈ నంబర్‌కి టూ-స్టెప్ వెరిఫికేషన్ ఆఫ్ చేసి, మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "इस नंबर पर पहले से टू-स्टेप वेरिफ़िकेशन का PIN लगा है। WhatsApp Manager में इस नंबर का टू-स्टेप वेरिफ़िकेशन बंद करें, फिर दोबारा जोड़ें।",
+  "kn": "ಈ ನಂಬರ್‌ಗೆ ಈಗಾಗಲೇ ಟು-ಸ್ಟೆಪ್ ವೆರಿಫಿಕೇಶನ್ ಪಿನ್ ಇದೆ. ವಾಟ್ಸಾಪ್ ಮ್ಯಾನೇಜರ್‌ನಲ್ಲಿ ಈ ನಂಬರ್‌ನ ಟು-ಸ್ಟೆಪ್ ವೆರಿಫಿಕೇಶನ್ ಆಫ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.err.whatsapp_number_wait": {
+  "en": "WhatsApp is not taking this number right now. Wait a while before you connect it again.",
+  "te": "WhatsApp ఇప్పుడు ఈ నంబర్‌ని తీసుకోవడం లేదు. కొంతసేపు ఆగి మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "WhatsApp अभी यह नंबर नहीं ले रहा। थोड़ी देर रुककर फिर जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಈಗ ಈ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.err.whatsapp_coexistence_off": {
+  "en": "This number is still in the WhatsApp Business app, and we cannot connect such a number yet. Use a number that is not in the app.",
+  "te": "ఈ నంబర్ ఇంకా WhatsApp Business యాప్‌లో ఉంది, అలాంటి నంబర్‌ని ఇంకా కనెక్ట్ చేయలేం. యాప్‌లో లేని నంబర్ వాడండి.",
+  "hi": "यह नंबर अभी WhatsApp Business ऐप में है, और ऐसा नंबर हम अभी नहीं जोड़ सकते। ऐसा नंबर इस्तेमाल करें जो ऐप में न हो।",
+  "kn": "ಈ ನಂಬರ್ ಇನ್ನೂ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್‌ನಲ್ಲಿದೆ, ಅಂಥ ನಂಬರ್ ಅನ್ನು ನಾವು ಇನ್ನೂ ಕನೆಕ್ಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಆ್ಯಪ್‌ನಲ್ಲಿ ಇಲ್ಲದ ನಂಬರ್ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.fb.conflict": {
+  "en": "This number could not be connected to this shop. If it is already connected to another shop in this app, disconnect it there first, then connect it here.",
+  "te": "ఈ నంబర్‌ని ఈ షాప్‌కి కనెక్ట్ చేయలేకపోయాం. ఇది ఈ యాప్‌లో ఇప్పటికే వేరే షాప్‌కి కనెక్ట్ అయి ఉంటే, ముందు అక్కడ డిస్‌కనెక్ట్ చేసి, తర్వాత ఇక్కడ కనెక్ట్ చేయండి.",
+  "hi": "यह नंबर इस दुकान से नहीं जुड़ पाया। अगर यह इस ऐप में पहले से किसी और दुकान से जुड़ा है, तो पहले वहाँ डिस्कनेक्ट करें, फिर यहाँ जोड़ें।",
+  "kn": "ಈ ನಂಬರ್ ಅನ್ನು ಈ ಅಂಗಡಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಇದು ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಬೇರೆ ಅಂಗಡಿಗೆ ಕನೆಕ್ಟ್ ಆಗಿದ್ದರೆ, ಮೊದಲು ಅಲ್ಲಿ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ, ನಂತರ ಇಲ್ಲಿ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.new.when.start.today": {

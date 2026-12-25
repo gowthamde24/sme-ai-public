@@ -13,6 +13,8 @@ import type { Out } from "./wa-types";
 import { waSentence } from "./wa-model";
 
 export type SignupConfig = { appId: string; configId: string; graphVersion: string; /** The `extras` of `FB.login` ready-made by the API for its Embedded Signup version (v5), passed to Meta as they are; null = the v4 ones. */ launchExtras?: Record<string, unknown> | null; /** The API can record a number that stays on the WhatsApp Business app (its `onboarding_types` has "coexistence"). */ coexistence?: boolean };
+/** How long the second half of Meta's answer may take after the first. Both come within seconds when the window is done; while NOTHING has come the shop is still in Meta's window and there is no limit. */
+export const HALF_ANSWER_MS = 60_000;
 type State = "idle" | "connecting" | "saving" | "connected" | "cancelled" | "failed";
 
 /**
@@ -27,6 +29,7 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
   const [failure, setFailure] = useState<Failed | null>(null);
   const [done, setDone] = useState<Connected | null>(null);
   const got = useRef<{ code: string | null; ids: { wabaId: string | null; messagingAccountIds: string[]; phoneNumberId: string | null; coexistence: boolean; isOnBizApp: boolean | null } | null; sent: boolean }>({ code: null, ids: null, sent: false });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listener = useRef<((e: MessageEvent) => void) | null>(null);
   // the popup can answer back only if THIS document was loaded on a page with the popup-friendly opener policy (next.config.ts); an in-app move from another page keeps that page's policy. Then the page is loaded
   // once more, for real, before the button can be pressed (FullLoadGuard, also drawn here). `ready` is read without a timer: "not ready" in the server's snapshot, and on the client ready unless that reload is due,
@@ -36,6 +39,7 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
 
   useEffect(
     () => () => {
+      if (timer.current) clearTimeout(timer.current);
       if (listener.current) window.removeEventListener("message", listener.current);
     },
     [],
@@ -43,8 +47,19 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
 
   async function finishIfReady() {
     const g = got.current;
-    if (g.sent || !g.code || !g.ids) return;
+    if (g.sent) return;
+    if (!g.code || !g.ids) {
+      if (!listener.current) return; // Meta's window already said cancel or error: that answer stands
+      // one half is here: the other gets a minute, then the page says that it did not work and the button is on again. It keeps listening: a half that comes even later still connects
+      timer.current ??= setTimeout(() => {
+        setReason("");
+        setFailure(null);
+        setState("failed");
+      }, HALF_ANSWER_MS);
+      return;
+    }
     g.sent = true;
+    stopTimer();
     setState("saving");
     const ids = g.ids;
     // version 4 names the account `waba_id`, version 5 `messaging_account_ids` (and may not name the number): the API takes either; `coexistence` (the v4 field) only where the API said it can record it; `is_on_biz_app` is v5's own fact
@@ -65,7 +80,12 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
     setState("connected");
     onConnected?.(r.data);
   }
+  function stopTimer() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }
   function stopListening() {
+    stopTimer();
     if (listener.current) window.removeEventListener("message", listener.current);
     listener.current = null;
   }
@@ -77,7 +97,9 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
   }
 
   async function start() {
-    got.current = { code: null, ids: null, sent: false };
+    stopListening();
+    const mine: typeof got.current = { code: null, ids: null, sent: false };
+    got.current = mine;
     setReason("");
     setFailure(null);
     setDone(null);
@@ -103,6 +125,7 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
     };
     window.addEventListener("message", listener.current);
     fb.login((r) => {
+      if (got.current !== mine) return; // an answer to an earlier press
       const code = r.authResponse?.code;
       if (!code) {
         if (!got.current.ids) {
@@ -147,8 +170,9 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
       ) : null}
       {state === "failed" ? (
         <div role="alert" className="flex flex-col gap-1" data-part="fb-failed">
-          {failure ? <FailureNote failure={failure} words={words} own={(code) => waSentence(code, t)} /> : <p className="m-0 text-sm font-medium text-red-text">{reason ? t("wa.fb.failed.why", { why: reason }) : t("wa.fb.failed")}</p>}
-          <p className={help}>{t("wa.fb.tryagain")}</p>
+          {failure ? <FailureNote failure={failure} words={words} own={(code) => (code === "conflict" ? t("wa.fb.conflict") : waSentence(code, t))} /> : <p className="m-0 text-sm font-medium text-red-text">{reason ? t("wa.fb.failed.why", { why: reason }) : t("wa.fb.failed")}</p>}
+          {/* "wait a while" is not followed by "press the button again" */}
+          {failure?.code === "whatsapp_number_wait" ? null : <p className={help}>{t("wa.fb.tryagain")}</p>}
         </div>
       ) : null}
     </section>
