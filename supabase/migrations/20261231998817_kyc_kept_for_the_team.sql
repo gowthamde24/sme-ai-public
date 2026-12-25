@@ -9,6 +9,7 @@
 -- Functions only: no table, no column, no grant and no row changes. The API and worker before this one work with it. Way back: scheduler_line_reserves_due and scheduler_line_reserve_refund as 20261231998806 and 20261231992650 leave them,
 -- and the two replacements below turned around.
 
+-- patched-in-place-ok: public.scheduler_line_reserves_due (written from 20261231992650 with the whole patch of 20261231998806, the only one: conditions before the limit, the wait after a failure, the order; changed on purpose: no `or c.state = 'stuck'`, client_id null)
 create or replace function public.scheduler_line_reserves_due(p_limit integer default 50) returns jsonb
 language plpgsql stable security definer set search_path = '' as
 $$
