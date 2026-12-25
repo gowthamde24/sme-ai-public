@@ -19,6 +19,9 @@ def row(name: str, main: bool) -> dict[str, Any]:
     return {"employee_id": name, "is_default": main, "today": DAY, "days_7": DAY, "days_30": DAY}
 
 
+ON = object()   # the service of the questions, when its switch is on
+
+
 class Repo:
     def __init__(self) -> None:
         self.calls: list[tuple[str, ...]] = []
@@ -28,7 +31,7 @@ class Repo:
         return {"employees": [row("main", True), row("copy", False)]}
 
 
-def client(*, asked: Any = object(), **kw: Any) -> tuple[Any, Repo]:
+def client(*, asked: Any = ON, **kw: Any) -> tuple[Any, Repo]:
     repo = Repo()
     made, _ = make_client(**{"employees": repo, "employee_copy": True, **kw})
     made.app.state.runtime.not_answered = asked

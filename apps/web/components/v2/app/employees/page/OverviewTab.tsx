@@ -128,7 +128,7 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange, results }:
 
       <Card title={t("emp.page.ov.today")}>
         <p className="m-0 text-base text-ink" data-part="emp-today">
-          {emp.callsToday === 0 ? t("emp.no_calls") : emp.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: emp.callsToday })}
+          {emp.callsToday === 0 ? t("emp.no_calls") : results ? t("emp.res.all", { n: emp.callsToday }) : emp.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: emp.callsToday })}
         </p>
         {/* a copy speaks the shop's languages and has no list of work of its own */}
         {emp.copy ? null : (

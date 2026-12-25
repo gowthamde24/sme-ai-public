@@ -28,6 +28,9 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
   const langs = (e.isDefault ? (mainAssistant?.callsStart ? [mainAssistant.callsStart] : []) : e.languages).map((l) => CALL_LANG_NAMES[l as CallLang] ?? l).join(" · ");
   // the main assistant answers customers only when the assistant is live: until then it says what the menu says, never "On" (one source: assistant/status); a state that could not be read says so
   const main = e.isDefault && status === "on";
+  // beside "calls answered" (incoming, no tests) the older number says what it is: every call, tests too; said once, on the line of the day when there is one
+  const today = e.callsToday === 0 ? t("emp.no_calls") : week ? (day && day.calls > 0 ? "" : t("emp.res.all", { n: e.callsToday })) : e.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: e.callsToday });
+  const line = [langs, today].filter(Boolean).join(" · ");
   const top = (
     <>
       <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-bg text-lg font-bold text-brand-text">
@@ -46,11 +49,7 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
   );
   const rest = (
     <>
-      <p className="m-0 text-sm text-muted">
-        {langs}
-        {langs ? " · " : ""}
-        {e.callsToday === 0 ? t("emp.no_calls") : e.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: e.callsToday })}
-      </p>
+      {line ? <p className="m-0 text-sm text-muted">{line}</p> : null}
       {week ? (
         <p data-part="emp-week" className="m-0 text-[15px] text-ink">
           {t("emp.res.week", { calls: week.callsAnswered, visits: week.visitsBooked })}
@@ -58,7 +57,7 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
       ) : null}
       {day && day.calls > 0 ? (
         <>
-          <p data-part="emp-today" className="m-0 text-[15px] font-semibold text-ink">{t("emp.m.today", { calls: day.calls, answered: day.answered, interested: day.interested, minutes: day.minutes })}</p>
+          <p data-part="emp-today" className="m-0 text-[15px] font-semibold text-ink">{t(week ? "emp.res.all_day" : "emp.m.today", { calls: day.calls, answered: day.answered, interested: day.interested, minutes: day.minutes })}</p>
           {day.last.length > 0 ? (
             <ul data-part="emp-last" aria-label={t("emp.m.last")} className="m-0 flex list-none flex-col divide-y divide-line p-0 text-[14px]">
               {day.last.map((c, i) => (

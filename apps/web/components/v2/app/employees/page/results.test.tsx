@@ -67,6 +67,29 @@ describe("Results on an employee's page", () => {
   });
 });
 
+describe("the older number of calls says what it is beside the results", () => {
+  const card = (over: object) => {
+    const days = { [ID]: { calls: 7, answered: 5, interested: 2, minutes: 11, last: [] } };
+    vi.stubEnv("EMPLOYEES", "1");
+    vi.stubEnv("EMPLOYEE_COPY", "1");
+    render(<EmployeeList employees={[employee()]} limit={5} words={words} base="/b" actions={null} canAdd={false} days={days} {...over} />);
+    return (document.querySelector('[data-part="emp-card"]') as HTMLElement).textContent ?? "";
+  };
+  it("on the AI Team page: once, on the line of the day; as before without results", () => {
+    expect(card({ results: team })).toContain("All calls today, tests included: 7 · 5 answered · 2 interested · 11 min");
+    expect(document.body).not.toHaveTextContent("calls today");
+    cleanup();
+    expect(card({ results: team, days: null })).toContain("All calls today, tests included: 3");
+    cleanup();
+    expect(card({ results: null })).toMatch(/3 calls today.*Today: 7 calls/);
+  });
+  it("on its own page", async () => {
+    show({ results: { of: team[ID], beside: true } });
+    expect(await screen.findByText("All calls today, tests included: 3")).toBeInTheDocument();
+    expect(screen.queryByText("3 calls today")).toBeNull();
+  });
+});
+
 describe("the AI Team page: one line for each employee", () => {
   beforeEach(() => vi.stubEnv("EMPLOYEES", "1"));
   const lines = (results: typeof team | null) => {

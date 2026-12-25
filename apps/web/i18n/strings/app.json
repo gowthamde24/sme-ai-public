@@ -179585,5 +179585,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "emp.res.all": {
+  "en": "All calls today, tests included: {n}",
+  "te": "ఈ రోజు అన్ని కాల్స్, టెస్ట్ కాల్స్‌తో కలిపి: {n}",
+  "hi": "आज के सभी कॉल, टेस्ट कॉल मिलाकर: {n}",
+  "kn": "ಇಂದಿನ ಎಲ್ಲಾ ಕಾಲ್ಸ್, ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಸೇರಿ: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.all_day": {
+  "en": "All calls today, tests included: {calls} · {answered} answered · {interested} interested · {minutes} min",
+  "te": "ఈ రోజు అన్ని కాల్స్, టెస్ట్ కాల్స్‌తో కలిపి: {calls} · {answered} ఎత్తారు · {interested} ఆసక్తి · {minutes} నిమిషాలు",
+  "hi": "आज के सभी कॉल, टेस्ट कॉल मिलाकर: {calls} · {answered} उठाए · {interested} रुचि वाले · {minutes} मिनट",
+  "kn": "ಇಂದಿನ ಎಲ್ಲಾ ಕಾಲ್ಸ್, ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಸೇರಿ: {calls} · {answered} ಉತ್ತರಿಸಿದ್ದು · {interested} ಆಸಕ್ತಿ · {minutes} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
