@@ -237,6 +237,7 @@ class Runtime:
     # OUTREACH_DIAL_ROUTE: the API side of the worker's speed-to-lead calls (None = 404)
     outreach_dial: Any = None
     visit_lists: Any = None  # RC-VISIT1; None = 404 (VISIT_CALLS off)
+    return_calls: Any = None  # the worker's step for people who hung up; None = 404
     task_calls: Any = None  # the worker's step for call lists; None = 404 (TASKS_DIALER empty)
     # job DR B1: "Ask the assistant to do it" (plan, approve once, run, report)
     tasks: TasksService | None = None

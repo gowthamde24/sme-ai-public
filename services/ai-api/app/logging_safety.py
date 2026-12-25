@@ -72,6 +72,7 @@ ROUTE_WORDS = frozenset(
         "sheets",   # /lead-sources/sheets/share-address and /check (connectors v2, 5 Dec)
         "share-address",   # GET /lead-sources/sheets/share-address (connectors v2, 5 Dec)
         "hand-over",   # GET|PUT /calls/hand-over (26 Dec)
+        "return-call", "return-calls",   # GET|PUT /calls/return-call; the worker's step (25 Dec)
         "text-retention",   # GET|PUT /calls/text-retention (2 Dec)
         "autonomy",   # GET|PUT /assistant/autonomy (3 Dec)
         "check",

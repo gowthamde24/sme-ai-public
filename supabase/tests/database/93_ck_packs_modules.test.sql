@@ -175,6 +175,7 @@ insert into exempt (tbl, why) values
   ('public.tenant_data_policy', 'the real-data gate'), ('suppression.contact_keys', 'suppression applies to every business'), ('suppression.key_events', 'suppression'),
   ('team.invitations', 'the team'), ('workspace.profiles', 'the workspace profile'),
   ('workspace.call_samples', 'photos asked for on a call: every business type with items and photos (25 Dec 2026)'),
+  ('workspace.return_call_settings', 'the assistant calls a person back who hung up: every business type (25 Dec 2026)'), ('workspace.return_calls', 'the same: at most one call to one person in 7 days'),
   ('workspace.customer_checks', 'Is this a customer?: every business with a shared WhatsApp number (23 Dec 2026)'), ('workspace.ignored_numbers', 'Not a customer: privacy, every business type (23 Dec 2026)'),
   ('public.call_settings', 'call settings: every business type has calls (job DP)'),
   ('public.lead_playbooks', 'the lead playbook: every business type (job DR)'), ('public.knowledge_sources', 'the knowledge base: every business type (job DR)'), ('public.knowledge_facts', 'the knowledge base: every business type (job DR)'),

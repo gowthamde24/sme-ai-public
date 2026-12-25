@@ -63,6 +63,7 @@ calendar_vendor_unavailable
 call_not_allowed
 call_not_here
 call_provider_failed
+call_samples_off
 call_settings_unavailable
 call_state
 calling_check_unavailable
@@ -381,6 +382,7 @@ notifications_unavailable
 notify_out_unavailable
 number_not_available
 number_not_found
+number_not_possible
 number_on_dnd
 number_provider_unavailable
 number_release_refused
@@ -516,6 +518,7 @@ reports_unavailable
 requirement_confirmed
 requirement_not_confirmed
 requirement_not_draft
+return_call_unavailable
 role_not_allowed
 run_limit_reached
 run_not_running

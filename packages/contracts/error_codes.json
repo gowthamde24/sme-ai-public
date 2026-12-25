@@ -816,6 +816,18 @@
       ]
     },
     {
+      "code": "call_samples_off",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "send_on_request"
+      ],
+      "default_message": "Photos on WhatsApp during a call are not available here yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "call_settings_unavailable",
       "statuses": [
         503
@@ -2099,6 +2111,7 @@
         "main",
         "outreach",
         "tasks",
+        "telephony",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
@@ -4780,6 +4793,18 @@
       "extras": []
     },
     {
+      "code": "number_not_possible",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Callers cannot be connected to this number. Give your own mobile number.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "number_on_dnd",
       "statuses": [
         422
@@ -6466,6 +6491,18 @@
       "extras": []
     },
     {
+      "code": "return_call_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Your assistant cannot call people back by itself yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "role_not_allowed",
       "statuses": [
         403
@@ -7727,6 +7764,7 @@
         "outbox",
         "outcomes",
         "real_data_door",
+        "scheduler",
         "search",
         "signup",
         "signup_bounces",

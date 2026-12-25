@@ -386,6 +386,7 @@ from app.telephony.repository import (
     SandboxCallError,
     VisitCancelledError,
 )
+from app.telephony.return_calls_routes import router as return_calls_router
 from app.telephony.routes import router as calls_router
 from app.telephony.service import CallsService
 from app.telephony.settings import gate_settings
@@ -866,6 +867,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         outreach_dial=_outreach_dial_service(settings, config, phone_inbound),
         tasks=_tasks_service(settings, config, phone_inbound, key_ring),
         task_calls=_task_calls_step(settings, config, phone_inbound),
+        return_calls=_return_calls_step(settings, config, phone_inbound),
         visit_lists=_visit_lists(settings, config, phone_inbound),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
@@ -931,6 +933,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             takeover_allowed=settings.takeover_allowed,
             search_enabled=settings.call_search,
             hand_over_on=settings.call_hand_over,
+            return_calls_on=settings.hung_up_auto_call and settings.hung_up_call_back,
         ),
         live_calls=live_calls,
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),
@@ -1930,6 +1933,27 @@ def _task_calls_step(settings: Settings, config: AuthConfig, phone_inbound: Any)
     return TaskCallsStep(RpcClient(config.rest_url, config.anon_key), dialer)
 
 
+def _return_calls_step(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """The worker's step for people who hung up; None (404) unless HUNG_UP_AUTO_CALL (with
+    HUNG_UP_CALL_BACK) is on and this deployment places calls over VoiceLink."""
+    if not (settings.hung_up_auto_call and settings.hung_up_call_back):
+        return None
+    placer = getattr(phone_inbound, "outbound", None)
+    key_ring = getattr(phone_inbound, "key_ring", None)
+    if placer is None or key_ring is None or placer.provider != "voicelink":
+        logger.warning("HUNG_UP_AUTO_CALL is on but no call can be placed here: nobody is called")
+        return None
+    from app.telephony.return_calls import ReturnCallsStep
+
+    return ReturnCallsStep(
+        RpcClient(config.rest_url, config.anon_key),
+        placer,
+        key_ring,
+        shop_numbers=phone_inbound.gate_settings.shop_numbers,
+        say_ai_for=call_greeting_lookup(config.rest_url, config.anon_key),
+    )
+
+
 def _visit_lists(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
     """RC-VISIT1: uploads of people who visited the shop; None (404) while VISIT_CALLS is off."""
     if not settings.visit_calls:
@@ -2428,6 +2452,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(outreach_router)
     app.include_router(outreach_internal_router)
     app.include_router(tasks_internal_router)
+    app.include_router(return_calls_router)
     app.include_router(visit_lists_router)
     app.include_router(tasks_router)
     app.include_router(lead_finder_router)

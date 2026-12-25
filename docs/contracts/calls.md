@@ -192,6 +192,9 @@ A call nobody answers ends by itself: `busy`, `no_answer`, `failed` or `cancelle
 - After the request nothing the caller says is listened to or written down. The log has `phone_transfer requested` and one `phone_transfer_event name=… after_ms=…` for whatever VoiceLink sends (names and times only).
 - **Not yet seen on a real call:** whether the transfer works on a line with one channel, what the caller hears, which number the owner sees, and whether our stream closes when somebody picks up. If it stays open during the talk, the 30-second sentence would be heard in it. **The switch stays off until one real transfer call of more than 60 seconds has passed** (docs/runbooks/call-hand-over.md).
 
+## The assistant calls back a person who hung up (25 Dec 2026, `HUNG_UP_AUTO_CALL`, off by default)
+`GET /calls/return-call` (Owner, Admin) and `PUT` (Owner, `{"enabled": true|false}`) -> `{"available": bool, "enabled": bool, "updated_at": "... | null"}`; `409 return_call_unavailable` while the platform's switch is off. The outgoing call's `purpose` is `return_call`. All rules: `hung-up-auto-call.md`.
+
 ## The take-over switch (job 1, 10 Nov 2026)
 **Legal status: the lawyer's answer that an owner may listen in on or take over a live call was VERBAL on 10 Nov 2026 and is not confirmed in writing.** The owner proceeds on it; the safeguards stay on whatever the switch says.
 - `GET /v1/tenants/{t}/calls/take-over-setting` (Owner, Admin, Sales; `Cache-Control: no-store`) -> `{"enabled": bool, "updated_at": string | null, "announces": bool}`. **Default `enabled: false`** (no row).

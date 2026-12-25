@@ -295,6 +295,20 @@ class HandOverIn(BaseModel):
     to_minute: Annotated[int, Field(strict=True, ge=1, le=1440)]
 
 
+class ReturnCallOut(BaseModel):
+    """May the assistant itself call a person back, once, who hung up or could not get through (HUNG_UP_AUTO_CALL)? `enabled` false is the default. `available`: this deployment can do it at all."""
+
+    model_config = ConfigDict(extra="forbid")
+    available: bool = False
+    enabled: bool = False
+    updated_at: datetime | None = None
+
+
+class ReturnCallIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
+
+
 class TakeOverSettingOut(BaseModel):
     """The business's switch for live take-over (job TO). `announces`: the deployment plays a short spoken announcement to the caller when a person takes over (a flag, off by default)."""
 
