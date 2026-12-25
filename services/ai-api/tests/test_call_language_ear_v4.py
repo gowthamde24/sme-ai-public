@@ -745,3 +745,47 @@ async def test_a_turn_that_was_left_out_does_not_use_up_the_listening() -> None:
     wait.set()
     await asyncio.sleep(0.01)
     assert ear._listened == 0
+
+
+# ---- (25 Dec 2026, fourth review) the call's own recogniser wrote a word more than was said ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("how", ["answers", "refused", "nothing", "slow"])
+@pytest.mark.parametrize("own", ["నాకు ఏమీ వద్దు అండి", "నా కు ఏమీ వద్దు"])
+@arun
+async def test_a_word_too_many_in_the_calls_own_words_makes_no_do_not_call_me(own: str, how: str) -> None:
+    texts = {1: undecided("నాకు ఏమీ వద్దు"), 2: undecided("ఫోన్ నంబర్ చెప్పండి")}
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, own)
+    await second_listening(p, texts, got, how, "ఫోన్ నంబర్ చెప్పండి")
+    assert (1, 2) in got and not p.session.refusal_open() and p.session.take_late_refusal() is None
+    assert await p.at_hang_up() is None
+
+
+@pytest.mark.parametrize("how", ["answers", "refused", "nothing", "slow"])
+@arun
+async def test_a_real_do_not_call_me_is_kept_with_a_word_too_many_in_the_calls_own_words(how: str) -> None:
+    texts = {1: undecided("Naku malli call"), 2: undecided("ఫోన్ నంబర్ చెప్పండి")}   # (by itself it was read badly, with a word too few)
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, "నో కాల్స్ ఇట్ అది అండి")
+    texts[1] = undecided(DO_NOT)
+    await second_listening(p, texts, got, how, "ఫోన్ నంబర్ చెప్పండి")
+    assert p.session.take_late_refusal() == ("unsure" if how == "answers" else None), "the known price: the detector's own count is a word short AND the second listening gave nothing"
+    texts = {1: SttEvent("final", ""), 2: undecided("ఫోన్ నంబర్ చెప్పండి")}   # the detector heard nothing of it: the call's own count is all there is
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, "నో కాల్స్ ఇట్ అది")
+    texts[1] = undecided(DO_NOT)
+    await second_listening(p, texts, got, how, "ఫోన్ నంబర్ చెప్పండి")
+    assert p.session.take_late_refusal() == "unsure"
+    await p.ear.close()
+
+
+@arun
+async def test_a_stop_kept_from_the_count_is_dropped_when_the_turn_by_itself_shows_another_end() -> None:
+    """The detector heard nothing of the first turn, and the call's own recogniser wrote a word too many."""
+    texts = {1: SttEvent("final", ""), 2: undecided("ఫోన్ నంబర్ చెప్పండి")}
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, "నాకు ఏమీ వద్దు అండి")
+    texts[1] = undecided("నాకు ఏమీ వద్దు")
+    await second_listening(p, texts, got, "answers", "ఫోన్ నంబర్ చెప్పండి")
+    assert not p.session.refusal_open() and p.session.take_late_refusal() is None and len(p.ear._undecided) == 2

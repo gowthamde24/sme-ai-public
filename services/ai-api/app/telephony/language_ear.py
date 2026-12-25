@@ -378,19 +378,16 @@ def stop_in_one_turn(text: str, before: list[tuple[int, int]], last: int | None 
     from app.telephony import triggers
 
     words = text.split()
-    for reading in (0, 1):
-        cuts, at = [0], 0
-        for one in before:
-            at += one[reading] or one[1 - reading]
-            cuts.append(at)
-        for ends in ([*cuts], [*cuts[:-1], len(words) - last] if last else []):
-            if not ends or ends != sorted(ends) or ends[-1] > len(words):
-                continue
-            for a, b in zip(ends, [*ends[1:], len(words)], strict=True):
-                part = " ".join(words[a:b])
-                if part and triggers.refusal_kind(part) == "stop":
-                    return part
-    return None
+    cuts = [0]
+    for by_the_detector, by_the_call in before:   # (the detector's own count: the call's recogniser often writes a word more, and the first word of the next turn would complete a refusal: fourth review)
+        cuts.append(cuts[-1] + (by_the_detector or by_the_call))
+    if last:
+        cuts[-1] = len(words) - last   # (known, not counted off)
+    if not 0 <= cuts[-1] <= len(words):
+        return None
+    cuts = [min(cut, cuts[-1]) for cut in cuts]
+    parts = (" ".join(words[a:b]) for a, b in zip(cuts, [*cuts[1:], len(words)], strict=True))
+    return next((part for part in parts if part and triggers.refusal_kind(part) == "stop"), None)
 
 
 def speech_only(pcm: bytes, *, end: bool = True) -> bytes:
@@ -498,9 +495,13 @@ class LanguageEar:
         return audio[-limit:]
 
     def _keep_stop(self, piece: _Piece, turn: _Turn, heard: Heard, last: int | None, kept: tuple[_Turn, Heard] | None) -> tuple[_Turn, Heard] | None:
-        """The clear "do not call me" in joined words, for the caller's next reply to ask about; once."""
-        if kept is None and piece.before and (part := stop_in_one_turn(heard.text, piece.before, last)) is not None:
-            piece.said_once = True
+        """The clear "do not call me" in joined words, for the caller's next reply to ask about; once. With `last` (the turn was heard by itself) only what fits that counts: one kept before that does not is dropped."""
+        part = stop_in_one_turn(heard.text, piece.before, last) if piece.before else None
+        piece.said_once = part is not None or bool(language_rule.names_one(heard.text))
+        if part is None:
+            self._unread = [one for one in self._unread if one is not kept]
+            return None
+        if kept is None:
             kept = (turn, Heard(heard.language, None, part))
             self._unread.append(kept)
         return kept
