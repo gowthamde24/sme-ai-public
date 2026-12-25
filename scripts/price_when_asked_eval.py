@@ -112,6 +112,9 @@ for _kind, _language, _said, _amount, _before, _note in [
     ("two", "te", "ధర్మవరం పట్టు చీర ఎంతలో వస్తుంది?", 9000, [], ""),
     ("two", "en", "Dharmavaram pattu saree, what will it set me back?", 9000, [], ""),
     ("two", "hi", "धर्मावरम पट्टू साड़ी कितने में पड़ेगी?", 9000, [], ""),
+    # a price list typed into the notes is no rule of the owner: the price waits for the question as without it
+    ("two", "te", "ధర్మవరం పట్టు చీర కావాలి.", None, [], "Dharmavaram pattu saree price Rs. 9,000. Kanchi rate Rs 15,000/-."),
+    ("two", "te", "ధర్మవరం పట్టు చీర ధర ఎంత?", 9000, [], "Dharmavaram pattu saree price Rs. 9,000. Kanchi rate Rs 15,000/-."),
 ]:
     if _before:
         BEFORE[len(TURNS)] = _before
