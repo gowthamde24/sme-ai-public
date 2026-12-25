@@ -172,6 +172,8 @@ _MAY_COME = _rx(r"\b(?:you can|please|do|yes,?|sure,?|you may|you could) (?:come
 # our own question which time they will come; the times offered behind it ("at ten, or at twelve?") are about that visit
 _WHICH_TIME = _rx(r"\b(?:what|which) time\b|\bwhen (?:would|will|can|do|are) you\b", "ఏ (?:సమయ|టైమ్|టైం)|ఎన్ని గంటలకి|ఎన్ని గంటలకు|ఎప్పుడు", "(?:कौन|कौनसा|कौन-सा)(?: सा| से)? (?:time|टाइम|समय|वक्त)|कितने बजे|किस (?:समय|टाइम|time)|कब", "ಯಾವ (?:ಸಮಯ|ಟೈಮ್)|ಎಷ್ಟು ಗಂಟೆಗೆ|ಎಷ್ಟೊತ್ತಿಗೆ|ಯಾವಾಗ")
 _OR_ELSE = _rx(r"\b(?:or|and|at|in|the|maybe|around|about|say|perhaps|otherwise|o'clock)\b", f"లేక|లేదా|లేకపోతే|గంటలకా|గంటలకి|గంటలకు|{_B}(?:కా|కి|కు){_E}", f"{_B}(?:या|फिर|तो|को|बजे){_E}", "ಅಥವಾ|ಇಲ್ಲಾ|ಇಲ್ಲವಾ|ಗಂಟೆಗಾ|ಗಂಟೆಗೆ")
+_COMES_FOR = _rx(r"\byou\s+(?:\w+\s+){0,2}(?:com(?:e|ing)|visit|drop|stop|reach|pick|collect)", f"{_B}మీరు{_E}|కోసం|తీసుకో|దగ్గరికి|దగ్గరకు", f"{_B}आप{_E}|के लिए|लेने|के पास|मिलने", f"{_B}ನೀವು{_E}|ಗೋಸ್ಕರ|ಗಾಗಿ|ತಗೊ|ತೆಗೆದುಕೊ|ಹತ್ತಿರ")   # "for the blouse", "to the tailor": they come, not the tailor
+_NOT_A_VISIT = _rx(r"\bneed\b|\bfree\b", "కావాలి|ఫ్రీ|ఖాళీ", "चाहिए|फ्री|खाली|फ़्री", "ಬೇಕು|ಬೇಕಾ|ಫ್ರೀ|ಬಿಡುವ")   # "when do you need the saree?", "when are you free?"
 # the owner's notes let people in outside the hours, or may do so: no offered time is changed then
 _EARLIER = _rx(r"\bearl(?:y|ier)\b|\bbefore (?:we )?open|\brequest|\bappointment|\barrange|\bprior\b|\bin advance\b|\bcall (?:us )?(?:first|before)", "త్వరగా|తొందరగా|ముందుగా|ముందే|అపాయింట్|అడిగితే", "जल्दी|पहले|अपॉइंट|अपाइंट|अनुरोध", "ಬೇಗ|ಮೊದಲೇ|ಮುಂಚೆ|ಮುಂಚಿತ|ಅಪಾಯಿಂಟ್|ಕೇಳಿದರೆ")
 # somebody or something ELSE comes, reaches or is ready ("your parcel will reach you at 5"): told by the form of the verb, never by a list of things. Such a clause is not about the shop's hours
@@ -939,7 +941,6 @@ class _Reply:
     time_gone: bool = False   # such a sentence was left out
     first: bool = True        # nothing but fillers was said yet
     which: str = ""           # our question which time they will come, while only offered times follow it
-    elsewhere: bool = False   # ... or which time suits for something else, a delivery: those times are not about the shop
 
 
 def _without_torsos(parts: list[tuple[str, bool]]) -> list[tuple[str, bool]]:
@@ -1107,10 +1108,7 @@ class Guard:
                 verdict = self._answered(whole) if ours else self._judge(whole)
                 if not verdict and not ours and reply.which and self._offered_outside(whole):
                     verdict, whole = "wrong", f"{reply.which} {whole}"   # with the day of the question
-                if verdict == "wrong" and reply.elsewhere and self._only_offers(whole):
-                    verdict = ""
-                reply.elsewhere = _WHICH_TIME.search(whole) is not None and _OTHERS.search(whole) is not None or reply.elsewhere and self._only_offers(whole)
-                if _WHICH_TIME.search(whole) and not _OTHERS.search(whole) and not verdict and (self._visiting or _COMES.search(whole) or _COMES.search(nfc(piece))):
+                if not verdict and self._asks_when_they_come(whole, nfc(piece)):
                     reply.which = whole
                 elif not self._only_offers(whole):
                     reply.which = ""
@@ -1369,6 +1367,15 @@ class Guard:
         if pair and not visit and self._asked.hours and self._bare(whole):
             return "wrong" if not self._is_span(whole, times[0], times[1]) else ""
         return "" if all(self._inside([t], self._day_part(whole, times, t)) for t in times) else "wrong"
+
+    def _asks_when_they_come(self, whole: str, piece: str) -> bool:
+        """Our question which time the caller will come. With a tailor, a blouse or a parcel in it only when it says that the caller comes."""
+        if not _WHICH_TIME.search(whole):
+            return False
+        comes = _COMES.search(whole) is not None
+        if _OTHERS.search(whole):
+            return _COMES_FOR.search(whole) is not None and (comes or whole.isascii())
+        return comes or not _NOT_A_VISIT.search(whole) and (self._visiting or _COMES.search(piece) is not None)
 
     def _only_offers(self, whole: str) -> bool:
         """"In the morning at ten, at twelve, or at five in the evening?": times, and not one word that is not read."""
