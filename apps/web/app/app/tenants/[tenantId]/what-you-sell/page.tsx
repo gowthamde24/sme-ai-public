@@ -19,6 +19,7 @@ import { getLists } from "@/lib/api/lists";
 import { readWhatYouSell } from "@/lib/api/what-you-sell";
 import { requireUser } from "@/lib/auth/session";
 import { personaOf } from "@/lib/jobs/sample-fixtures";
+import { PHOTO_ITEMS } from "@/lib/packs/item-words";
 import { readPackCached } from "@/lib/packs/read";
 import { jobsScreens, whatYouSellLists } from "@/lib/screens/flag";
 import { previewSample } from "@/lib/screens/preview";
@@ -109,6 +110,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
             </div>
           )}
           <SellSection
+            item={has(PHOTO_ITEMS) && read.data.live && style === "products"}
             examples={examples}
             style={style}
             entries={read.data.entries}

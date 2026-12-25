@@ -15,6 +15,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { hasModule } from "@/lib/packs/has";
 import { rawQuery } from "@/lib/packs/materials-redirect";
+import { sellsPhotoItems } from "@/lib/packs/item-words";
 import { readPackCached } from "@/lib/packs/read";
 
 import { readLeadLabel } from "../visits/visits-data";
@@ -23,6 +24,7 @@ import { catalogueWords } from "./catalogue-words";
 import { setStockCountAction } from "./stock-actions";
 import { wordsFor } from "@/i18n/app-words";
 import { partsWords } from "@/i18n/app-words";
+import { withModuleWords } from "@/lib/packs/module-words";
 import { BRAND_NAME } from "@/design/brand";
 import { menuTitle } from "../menu-title";
 
@@ -52,7 +54,8 @@ export default async function CataloguePage({ params, searchParams }: PageProps<
     return <ApiDownV2 words={await partsWords()} />;
   }
   // a business that sells by area, weight or piece (module `materials`, job CO) sees its products here, not the saree photo catalogue
-  if (hasModule(await readPackCached(user.accessToken, tenantId).catch(() => null), "materials")) redirect(`/app/tenants/${tenantId}/materials${rawQuery(raw)}`);
+  const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
+  if (hasModule(pack, "materials")) redirect(`/app/tenants/${tenantId}/materials${rawQuery(raw)}`);
   const lang = await getLang();
   const query = parseQuery(raw);
   const rawAfter = pick(raw.after);
@@ -79,11 +82,11 @@ export default async function CataloguePage({ params, searchParams }: PageProps<
       lowUnread = true;
     }
   }
-  const lw = wordsFor(lang, ["ls."]);
+  const lw = withModuleWords(wordsFor(lang, ["ls."]), pack);
   const top = low ? <LowStock items={low.items} countsAvailable={low.countsAvailable} canCount={admin} base={`/app/tenants/${tenantId}`} words={lw} count={setStockCountAction.bind(null, tenantId)} /> : lowUnread ? <p className="m-0 text-sm text-muted">{lw["ls.unread"]}</p> : null;
   return (
     <main className={pageMain} lang={lang}>
-      <CatalogueView ds={designV6()} top={top} title={await menuTitle("catalogue", lang, user.accessToken, tenantId)} help={helpTipFor(lang, `/app/tenants/${tenantId}`, "catalogue", designV6())} base={`/app/tenants/${tenantId}`} words={catalogueWords(lang, jobsScreens() !== "off")} role={tenant.role} query={query} items={data.items} more={data.more} paged={after !== null} lead={lead} simple={jobsScreens() !== "off"} />
+      <CatalogueView ds={designV6()} top={top} title={await menuTitle("catalogue", lang, user.accessToken, tenantId)} help={helpTipFor(lang, `/app/tenants/${tenantId}`, "catalogue", designV6(), pack)} base={`/app/tenants/${tenantId}`} words={catalogueWords(lang, jobsScreens() !== "off", pack)} role={tenant.role} query={query} items={data.items} more={data.more} paged={after !== null} lead={lead} simple={jobsScreens() !== "off"} product={sellsPhotoItems(pack)} />
     </main>
   );
 }

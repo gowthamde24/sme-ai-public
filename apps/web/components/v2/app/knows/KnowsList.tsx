@@ -117,7 +117,11 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
           <ul className="m-0 mt-1 flex list-none flex-col divide-y divide-line p-0">
             {missing.map(({ key }) => (
               <li key={key} data-item={key} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 break-words text-base text-ink">{t(`knows.item.${key}`)}</span>
+                <span className="min-w-0 break-words text-base text-ink">
+                  {t(`knows.item.${key}`)}
+                  {/* the full list has one heading, "What your assistant knows": a line it does NOT know says so itself */}
+                  {full ? <span className="block text-sm text-muted">{t("knows.missing.one")}</span> : null}
+                </span>
                 {owner || !OWNER_ONLY.has(key) ? (
                   <Link href={knowsHref(key, base, hasCatalogue)} aria-label={`${t("knows.add")}: ${t(`knows.item.${key}`)}`} className={`${btnQuiet} shrink-0`}>
                     {t("knows.add")}

@@ -10,6 +10,7 @@ import { FABRICS, getCatalogueItem, listCatalogueItems, putQuantity, type ItemPa
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { failureOf } from "@/lib/api/failure";
 import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, stockOf, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
+import { PHOTO_ITEMS } from "@/lib/packs/item-words";
 import { readPackCached } from "@/lib/packs/read";
 import { backByCount, buildEntry, productSaveInput } from "@/lib/sell/forms";
 import { readSaid, severalIn } from "@/lib/sell/say";
@@ -90,9 +91,10 @@ export async function saveEntryAction(tenantId: string, style: SellStyle, id: st
     }
   }
   const f = form as SellForm["products"];
-  const built = buildEntry("products", entryId, f, before, owner);
+  const item = (modules ?? []).includes(PHOTO_ITEMS); // its products are saved as items of its own words, not as sarees
+  const built = buildEntry("products", entryId, f, before, owner, item);
   if (!built.ok || built.entry.style !== "products") return { ok: false, kind: "invalid", error: built.ok ? ctx.t("apierr.invalid") : ctx.t(`jobs.sell.err.${built.code}` as Parameters<typeof ctx.t>[0]), ...(built.ok ? {} : { fields: [built.field] }) };
-  const fabric = id === null && typeof extra?.fabric === "string" ? FABRICS.find((x) => x === extra.fabric) : undefined;
+  const fabric = !item && id === null && typeof extra?.fabric === "string" ? FABRICS.find((x) => x === extra.fabric) : undefined;
   const entryToSave = fabric ? { ...built.entry, keep: { ...built.entry.keep, fabric } } : built.entry;
   const back = backByCount(built.entry, before);
   const input = productSaveInput(entryToSave, owner, f.price);

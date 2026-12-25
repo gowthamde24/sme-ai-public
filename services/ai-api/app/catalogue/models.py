@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StringConstraints
 
@@ -41,6 +41,19 @@ class CatalogueItemIn(_Strict):
     assistant_may_tell: StrictBool | None = None
 
 
+class CatalogueProductIn(_Strict):
+    """An item with photos in a business's own words (module `photo_items`, 25 Dec 2026): a name is enough. Like CatalogueItemIn, without the saree fields; `price_paise` the same way (left out = kept, null = cleared), up to Rs 100 crore."""
+
+    name: Name
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+    colours: Annotated[list[Colour], Field(max_length=4)] = []
+    price_band: PriceBand | None = None
+    stock_status: Stock = "in_stock"
+    active: StrictBool = False
+    price_paise: Annotated[int, Field(ge=100, le=100_000_000_000)] | None = None
+    assistant_may_tell: StrictBool | None = None
+
+
 class ReorderIn(_Strict):
     photo_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=8)]
 
@@ -60,8 +73,11 @@ class PhotoOut(_Strict):
 class ItemBase(_Strict):
     id: uuid.UUID
     name: str
-    fabric: Fabric
-    fabric_label: str
+    # "product" = an item of a business type with `photo_items`: no fabric, zari, border or occasion, and maybe a description
+    item_kind: Literal["saree", "product"] = "saree"
+    description: str | None = None
+    fabric: Fabric | None
+    fabric_label: str | None
     colours: list[Colour]
     zari: Zari
     border: str | None

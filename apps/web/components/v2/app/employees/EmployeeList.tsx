@@ -41,9 +41,8 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
           <Link href={`${base}/employees/${e.id}`} prefetch={false} className="text-ink no-underline hover:underline">
             {e.name}
           </Link>
-          {e.isDefault ? <span className="font-normal text-muted"> · {t("emp.default")}</span> : null}
         </h2>
-        {e.isDefault ? null : <p className="m-0 text-[15px] text-muted">{roleName}</p>}
+        <p className="m-0 text-[15px] text-muted">{e.isDefault ? t("emp.default") : roleName}</p>
       </div>
     </>
   );
@@ -72,7 +71,8 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
           ) : null}
         </>
       ) : null}
-      {e.isDefault ? <p className="m-0 text-sm text-muted">{t(only && words[`emp.role.${e.roleCode}.d`] ? `emp.role.${e.roleCode}.d` : "emp.default.d")}</p> : null}
+      {/* never "answers every call" under a switch that is off */}
+      {e.isDefault && (!main || !assistant || assistant === "live") ? <p className="m-0 text-sm text-muted">{t(only && words[`emp.role.${e.roleCode}.d`] ? `emp.role.${e.roleCode}.d` : "emp.default.d")}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`${base}/employees/${e.id}`} prefetch={false} className={btnQuiet}>
           {t("emp.open")}

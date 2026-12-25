@@ -8,7 +8,7 @@ import { indiaClock } from "@/components/v2/app/today/time";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
-import { getCatalogueItem, COLOURS, FABRICS, MAX_BORDER, MAX_COLOURS, MAX_NAME, MAX_OCCASIONS, MAX_PRICE_PAISE, MIN_PRICE_PAISE, OCCASIONS, PRICE_BANDS, STOCK_STATUSES, ZARIS, putCatalogueItem, removeCataloguePhoto, reorderCataloguePhotos, type ItemInput } from "@/lib/api/catalogue";
+import { getCatalogueItem, COLOURS, FABRICS, MAX_ABOUT, MAX_BORDER, MAX_COLOURS, MAX_NAME, MAX_OCCASIONS, MAX_PRICE_PAISE, MAX_PRODUCT_PAISE, MIN_PRICE_PAISE, OCCASIONS, PRICE_BANDS, STOCK_STATUSES, ZARIS, putCatalogueItem, putCatalogueProduct, removeCataloguePhoto, reorderCataloguePhotos, type Item, type ItemInput } from "@/lib/api/catalogue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listCustomFields, putCatalogueCustom } from "@/lib/api/custom-fields";
 import { normaliseValues } from "@/lib/packs/field-values";
@@ -18,6 +18,9 @@ import { sendIfPlain } from "@/lib/outbox/one-press";
 import { getThread } from "@/lib/api/whatsapp";
 import { requireUser } from "@/lib/auth/session";
 
+import { readPackCached } from "@/lib/packs/read";
+
+import { catalogueWords } from "./catalogue-words";
 import { BLOCK_REASONS, WHY_REASONS } from "./catalogue-actions-words";
 import { refusalOf, type Context } from "./catalogue-refusals";
 
@@ -34,11 +37,26 @@ type Ctx = Awaited<ReturnType<typeof context>>;
 
 const subset = <T extends string>(list: readonly T[], all: readonly T[], min: number, max: number) => Array.isArray(list) && list.length >= min && list.length <= max && new Set(list).size === list.length && list.every((x) => (all as readonly string[]).includes(x));
 
+/** One of our sentences about an item, in the business type's own words (a dish, a vehicle) where it has them. */
+async function itemSentence(token: string, tenantId: string, key: string): Promise<string> {
+  const lang = await getLang();
+  const pack = await readPackCached(token, tenantId).catch(() => null);
+  return catalogueWords(lang, false, pack)[key] ?? appT(lang)(key as "catalogue.err.price");
+}
+const ITEM_REFUSALS = ["catalogue.err.needs_photo", "catalogue.err.last_photo"];
+
+/** The item as it was just read, saved again with one thing changed: by its own kind, so a saree goes the way it always went. */
+function saveAsIs(token: string, tenantId: string, it: Item, change: { active: boolean; assistantMayTell?: boolean }) {
+  const same = { name: it.name, colours: it.colours, priceBand: it.price_band, stockStatus: it.stock_status, ...change };
+  if (it.item_kind === "product" || it.fabric === null) return putCatalogueProduct(token, tenantId, it.id, { ...same, description: it.description ?? null });
+  return putCatalogueItem(token, tenantId, it.id, { ...same, fabric: it.fabric, zari: it.zari, border: it.border, occasions: it.occasions });
+}
+
 /** A refusal as OUR sentence. A rejected session goes to sign-in. */
-function refused(error: unknown, t: Ctx["t"], ctx: Context = "save"): Refused {
+async function refused(error: unknown, t: Ctx["t"], ctx: Context = "save", at?: { token: string; tenantId: string }): Promise<Refused> {
   try {
     const r = refusalOf(error, ctx);
-    return { ok: false, error: t(r.key as "today.err.generic"), ...(r.mfa ? { mfa: true } : {}), ...(r.stale ? { stale: true } : {}) };
+    return { ok: false, error: at && ITEM_REFUSALS.includes(r.key) ? await itemSentence(at.token, at.tenantId, r.key) : t(r.key as "today.err.generic"), ...(r.mfa ? { mfa: true } : {}), ...(r.stale ? { stale: true } : {}) };
   } catch (e) {
     if (e instanceof ApiAuthError) redirect("/login");
     throw e;
@@ -55,9 +73,10 @@ export async function saveItemAction(tenantId: string, itemId: string, input: Sa
   const { user, t } = await context();
   const name = typeof input?.name === "string" ? input.name.trim() : "";
   const border = input?.border === null || input?.border === undefined ? null : typeof input.border === "string" ? input.border.trim() : "";
+  const about = input?.product ? (typeof input.product.description === "string" ? input.product.description.trim() : input.product.description === null ? null : undefined) : null;
   const ok =
-    isCanonicalUuid(tenantId) && isCanonicalUuid(itemId) && name.length >= 1 && name.length <= MAX_NAME && (FABRICS as readonly string[]).includes(input.fabric) &&
-    subset(input.colours, COLOURS, 1, MAX_COLOURS) && (ZARIS as readonly string[]).includes(input.zari) && (border === null || (border.length >= 1 && border.length <= MAX_BORDER)) &&
+    about !== undefined && (about === null || about.length <= MAX_ABOUT) && isCanonicalUuid(tenantId) && isCanonicalUuid(itemId) && name.length >= 1 && name.length <= MAX_NAME && (FABRICS as readonly string[]).includes(input.fabric) &&
+    subset(input.colours, COLOURS, input.product ? 0 : 1, MAX_COLOURS) && (ZARIS as readonly string[]).includes(input.zari) && (border === null || (border.length >= 1 && border.length <= MAX_BORDER)) &&
     subset(input.occasions, OCCASIONS, 0, MAX_OCCASIONS) && (input.priceBand === null || (PRICE_BANDS as readonly string[]).includes(input.priceBand)) && (STOCK_STATUSES as readonly string[]).includes(input.stockStatus) && typeof input.active === "boolean";
   if (!ok) return { ok: false, error: t("catalogue.err.invalid") };
   let price: ItemInput["price"];
@@ -67,16 +86,19 @@ export async function saveItemAction(tenantId: string, itemId: string, input: Sa
       price = { clear: true };
     } else {
       const paise = Math.round(Number(input.price.rupees) * 100);
-      if (!Number.isFinite(paise) || paise < MIN_PRICE_PAISE || paise > MAX_PRICE_PAISE) return { ok: false, error: t("catalogue.err.price") };
+      if (!Number.isFinite(paise) || paise < MIN_PRICE_PAISE || paise > (input.product ? MAX_PRODUCT_PAISE : MAX_PRICE_PAISE)) return { ok: false, error: await itemSentence(user.accessToken, tenantId, "catalogue.err.price") };
       price = { paise };
     }
   }
   try {
-    const { item } = await putCatalogueItem(user.accessToken, tenantId, itemId, { name, fabric: input.fabric, colours: input.colours, zari: input.zari, border: border === "" ? null : border, occasions: input.occasions, priceBand: input.priceBand, stockStatus: input.stockStatus, active: input.active, ...(typeof input.assistantMayTell === "boolean" ? { assistantMayTell: input.assistantMayTell } : {}), ...(price ? { price } : {}) });
+    const extra = { ...(typeof input.assistantMayTell === "boolean" ? { assistantMayTell: input.assistantMayTell } : {}), ...(price ? { price } : {}) };
+    const { item } = input.product
+      ? await putCatalogueProduct(user.accessToken, tenantId, itemId, { name, description: about || null, colours: input.colours, priceBand: input.priceBand, stockStatus: input.stockStatus, active: input.active, ...extra })
+      : await putCatalogueItem(user.accessToken, tenantId, itemId, { name, fabric: input.fabric, colours: input.colours, zari: input.zari, border: border === "" ? null : border, occasions: input.occasions, priceBand: input.priceBand, stockStatus: input.stockStatus, active: input.active, ...extra });
     refresh(tenantId, itemId);
     return { ok: true, item };
   } catch (error) {
-    return refused(error, t, price ? "price" : "save");
+    return refused(error, t, price ? "price" : "save", { token: user.accessToken, tenantId });
   }
 }
 
@@ -86,11 +108,11 @@ export async function showItemAction(tenantId: string, itemId: string): Promise<
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(itemId)) return { ok: false, error: t("catalogue.err.invalid") };
   try {
     const it = await getCatalogueItem(user.accessToken, tenantId, itemId);
-    const { item } = await putCatalogueItem(user.accessToken, tenantId, itemId, { name: it.name, fabric: it.fabric, colours: it.colours, zari: it.zari, border: it.border, occasions: it.occasions, priceBand: it.price_band, stockStatus: it.stock_status, active: true });
+    const { item } = await saveAsIs(user.accessToken, tenantId, it, { active: true });
     refresh(tenantId, itemId);
     return { ok: true, item };
   } catch (error) {
-    return refused(error, t);
+    return refused(error, t, "save", { token: user.accessToken, tenantId });
   }
 }
 
@@ -101,7 +123,7 @@ export async function setAssistantAction(tenantId: string, itemId: string, on: b
   try {
     const it = await getCatalogueItem(user.accessToken, tenantId, itemId);
     if (it.assistant_may_tell === undefined) return { ok: false, error: t("today.err.state"), stale: true };
-    const { item } = await putCatalogueItem(user.accessToken, tenantId, itemId, { name: it.name, fabric: it.fabric, colours: it.colours, zari: it.zari, border: it.border, occasions: it.occasions, priceBand: it.price_band, stockStatus: it.stock_status, active: it.active, assistantMayTell: on });
+    const { item } = await saveAsIs(user.accessToken, tenantId, it, { active: it.active, assistantMayTell: on });
     refresh(tenantId, itemId);
     return item.assistant_may_tell === on ? { ok: true } : { ok: false, error: t("today.err.generic") };
   } catch (error) {
@@ -118,7 +140,7 @@ export async function removePhotoAction(tenantId: string, photoId: string): Prom
     refresh(tenantId, item.id);
     return { ok: true, item };
   } catch (error) {
-    return refused(error, t, "remove");
+    return refused(error, t, "remove", { token: user.accessToken, tenantId });
   }
 }
 

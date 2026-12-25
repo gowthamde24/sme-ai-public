@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "catering_tiffin",
-  "version": 1,
+  "version": 2,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -19,6 +19,8 @@
     "inbox",
     "contacts",
     "enquiries",
+    "catalogue",
+    "photo_items",
     "followups",
     "visits",
     "campaigns",
@@ -28,8 +30,8 @@
     "office",
     "integrations"
   ],
-  "units": [],
-  "default_unit": null,
+  "units": ["piece", "set", "box"],
+  "default_unit": "piece",
   "labels": {
     "en": {
       "nav.item.today": "Today",
@@ -38,7 +40,7 @@
       "nav.item.orders": "Orders",
       "nav.item.customers": "Customers",
       "nav.item.catalogue": "Menus",
-      "nav.item.sarees": "Menus",
+      "nav.item.sarees": "Dishes",
       "nav.item.visits": "Tastings",
       "nav.tab.visits": "Tastings",
       "nav.item.chats": "Customer chats",
@@ -60,8 +62,8 @@
       "word.leads": "Leads",
       "word.enquiry": "Enquiry",
       "word.enquiries": "Enquiries",
-      "word.item": "Menu",
-      "word.items": "Menus",
+      "word.item": "Dish",
+      "word.items": "Dishes",
       "word.quote": "Quote",
       "word.quotes": "Quotes",
       "word.order": "Order",

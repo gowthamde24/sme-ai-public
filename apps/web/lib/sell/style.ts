@@ -88,11 +88,13 @@ export const OLD_PAGE: Readonly<Record<SellStyle, string | null>> = { products: 
  * The old pages a business is still offered from here, in the order they are shown ("Open the old page", and for a business that quotes, "Open the price list for quotes": the Catalogue row of the menu held both, so neither is lost). A real workspace gets only the pages its business
  * type has (the old pages answer 403 otherwise); test mode (`mock`) offers the style's own, so the link can be seen.
  */
-export type OldLink = { path: string; word: "old" | "old_prices" };
+export type OldLink = { path: string; word: "old" | "old_prices" | "photos" };
 export function oldPagesOf(style: SellStyle, modules: readonly string[] | null, mock: boolean): OldLink[] {
   const has = (m: string) => (modules ?? []).includes(m);
   const own = OLD_PAGE[style];
   const out: OldLink[] = [];
+  // a business type of another style that shows things with photos too (properties, a wholesaler's price list): the way to its photo items
+  if (style !== "products" && has("photo_items") && !mock) out.push({ path: "/catalogue", word: "photos" });
   if (own && (mock || (style === "products" ? has("catalogue") || has("materials") : style === "courses" ? has("programmes") : has("quotes")))) out.push({ path: own, word: "old" });
   if (style !== "pricelist" && has("quotes") && !mock) out.push({ path: "/price-list", word: "old_prices" });
   return out;

@@ -9,6 +9,7 @@ import { getTalkTraining } from "@/lib/api/talk-training";
 import { BUSINESS_LANGUAGES } from "@/lib/api/profile";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { contextMode } from "@/lib/context/server";
+import { sellsPhotoItems } from "@/lib/packs/item-words";
 import { readPackCached } from "@/lib/packs/read";
 import { jobsScreens, speaksPanelScreens, talkTrainingScreens } from "@/lib/screens/flag";
 import { liveSource, styleOfPack } from "@/lib/sell/style";
@@ -66,7 +67,7 @@ export async function readGuidedFacts(accessToken: string, tenantId: string, gui
   const own = profile ? profile.languages.filter((l) => (BUSINESS_LANGUAGES as readonly string[]).includes(l)) : [];
   const languages = own.length > 0 ? own : (BUSINESS_LANGUAGES as readonly string[]).includes(guided.lang) ? [guided.lang] : ["en"];
   const style = pack ? styleOfPack(pack.packId, pack.sellStyle) : null;
-  const sell: SetupFacts["sell"] = pack === null || style === null ? undefined : style === "products" ? { style, catalogue: liveSource("products", pack.modules) === "catalogue" } : jobsScreens() === "off" ? null : { style, catalogue: false };
+  const sell: SetupFacts["sell"] = pack === null || style === null ? undefined : style === "products" ? { style, /* the first-item step of the setup is the saree's own: a business type with `photo_items` adds its first item from the checklist */ catalogue: liveSource("products", pack.modules) === "catalogue" && !sellsPhotoItems(pack) } : jobsScreens() === "off" ? null : { style, catalogue: false };
   return {
     role: guided.role,
     profile: profile ? { name: profile.name, town: profile.city ?? "", languages, address: { line: profile.addressLine ?? "", area: profile.area ?? "", pincode: profile.pincode ?? "" } } : null,

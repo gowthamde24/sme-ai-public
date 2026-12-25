@@ -35,6 +35,9 @@ export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 /** The least and most the exact price may be, in paise (₹1 to ₹10,00,000). */
 export const MIN_PRICE_PAISE = 100;
 export const MAX_PRICE_PAISE = 100_000_000;
+/** The most an item of a business type with `photo_items` may cost (₹100 crore: a house, a machine), and the length of its description. */
+export const MAX_PRODUCT_PAISE = 100_000_000_000;
+export const MAX_ABOUT = 500;
 
 export interface Photo {
   id: string;
@@ -51,8 +54,12 @@ export interface Photo {
 export interface ItemBase {
   id: string;
   name: string;
-  fabric: Fabric;
-  fabric_label: string;
+  /** "product" = an item of a business type with `photo_items`: no fabric, zari, border or occasion, and maybe a description. Left out by an older API: a saree. */
+  item_kind?: "saree" | "product";
+  description?: string | null;
+  /** null only on a product */
+  fabric: Fabric | null;
+  fabric_label: string | null;
   colours: Colour[];
   zari: Zari;
   border: string | null;
@@ -101,6 +108,18 @@ export interface ItemInput {
   /** ONLY when the owner used that switch. Left out, hiding a shown item turns it off and showing it turns it on (the API does that); an older API refuses the field. */
   assistantMayTell?: boolean;
   price?: { paise: number } | { clear: true };
+}
+
+/** An item of a business type with `photo_items` for a save (`PUT /catalogue/products/{id}`): a name is enough. The price is left out, set or cleared as in `ItemInput`. */
+export interface ProductInput {
+  name: string;
+  description: string | null;
+  colours: Colour[];
+  priceBand: PriceBand | null;
+  stockStatus: StockStatus;
+  active: boolean;
+  assistantMayTell?: boolean;
+  price?: ItemInput["price"];
 }
 
 export interface ItemFilters {
@@ -157,18 +176,20 @@ export function parsePhoto(json: unknown): Photo {
 
 function parseBase(json: Rec): ItemBase {
   const price = json.price_paise;
+  const product = json.item_kind === "product";
   return {
     id: uuid(json.id, "id"),
     name: str(json.name, "name", MAX_NAME),
-    fabric: oneOf(FABRICS, json.fabric, "fabric"),
-    fabric_label: str(json.fabric_label, "fabric_label", 60),
+    ...(product ? { item_kind: "product" as const, description: nullableStr(json.description ?? null, "description", MAX_ABOUT) } : {}),
+    fabric: product && json.fabric === null ? null : oneOf(FABRICS, json.fabric, "fabric"),
+    fabric_label: product && json.fabric_label === null ? null : str(json.fabric_label, "fabric_label", 60),
     colours: list(json.colours, COLOURS, "colour", MAX_COLOURS),
     zari: oneOf(ZARIS, json.zari, "zari"),
     border: nullableStr(json.border, "border", MAX_BORDER),
     occasions: list(json.occasions, OCCASIONS, "occasion", MAX_OCCASIONS),
     price_band: json.price_band === null ? null : oneOf(PRICE_BANDS, json.price_band, "price_band"),
     price_band_label: json.price_band === null ? null : str(json.price_band_label, "price_band_label", 60),
-    price_paise: price === null ? null : int(price, "price_paise", MIN_PRICE_PAISE, MAX_PRICE_PAISE),
+    price_paise: price === null ? null : int(price, "price_paise", MIN_PRICE_PAISE, product ? MAX_PRODUCT_PAISE : MAX_PRICE_PAISE),
     price_text: nullableStr(json.price_text, "price_text", 40),
     stock_status: oneOf(STOCK_STATUSES, json.stock_status, "stock_status"),
     stock_label: str(json.stock_label, "stock_label", 40),
@@ -253,6 +274,14 @@ export async function putCatalogueItem(accessToken: string, tenantId: string, id
   if (input.assistantMayTell !== undefined) body.assistant_may_tell = input.assistantMayTell;
   if (input.price) body.price_paise = "clear" in input.price ? null : input.price.paise;
   return parseSave(await apiRequest(tenantPath(tenantId, `items/${idOf(id)}`), accessToken, { method: "PUT", body: JSON.stringify(body) }));
+}
+
+/** `PUT /catalogue/products/{id}`: the same save for an item of a business type with `photo_items`, without the saree's fields. */
+export async function putCatalogueProduct(accessToken: string, tenantId: string, id: string, input: ProductInput): Promise<{ item: Item; created: boolean }> {
+  const body: Record<string, unknown> = { name: input.name, description: input.description, colours: input.colours, price_band: input.priceBand, stock_status: input.stockStatus, active: input.active };
+  if (input.assistantMayTell !== undefined) body.assistant_may_tell = input.assistantMayTell;
+  if (input.price) body.price_paise = "clear" in input.price ? null : input.price.paise;
+  return parseSave(await apiRequest(tenantPath(tenantId, `products/${idOf(id)}`), accessToken, { method: "PUT", body: JSON.stringify(body) }));
 }
 
 /** `POST /catalogue/items/{id}/photos?photo_id=`: the photo is the raw body with its own type. The same `photoId` is a retry and replays. Owner and Admin. */

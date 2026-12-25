@@ -18,7 +18,7 @@ const chipClass = (on: boolean) => `inline-flex min-h-11 items-center gap-1.5 ro
  * The search and the filters of the catalogue under JOBS (the simplicity pass): ONE card with "Show [all sarees], made of [any fabric]." (the stock and the fabric, each a choice inside the sentence), the search box, and the one line that says what is shown now.
  * The colour, the occasion and the price are under "More choices" (the same chips as before, each a link). Every choice goes to the SAME address as the old chips (`hrefFor` / `toggled`, the customer being chosen for is kept), so nothing was removed.
  */
-export function CatalogueFiltersSimple({ base, words, query, leadId, effect }: { base: string; words: TodayWords; query: CatalogueQuery; leadId: string | null; /** what is on the screen now, in words (null while there is nothing to count) */ effect: string | null }) {
+export function CatalogueFiltersSimple({ base, words, query, leadId, effect, product = false }: { /** a business type with `photo_items`: no fabric and no occasion */ product?: boolean; base: string; words: TodayWords; query: CatalogueQuery; leadId: string | null; /** what is on the screen now, in words (null while there is nothing to count) */ effect: string | null }) {
   const plain = filtersOpen();
   const link = (q: CatalogueQuery) => hrefFor(base, q, { lead: leadId });
   const moreOn = query.colours.length > 0 || query.occasions.length > 0 || query.bands.length > 0;
@@ -37,7 +37,7 @@ export function CatalogueFiltersSimple({ base, words, query, leadId, effect }: {
   const groups = (
     <>
       {group("colour", "catalogue.filter.colour", COLOURS.map((c) => chip(query.colours.includes(c), link(toggled(query, "colour", c)), vocab(words, "colour", c, c))))}
-      {group("occasion", "catalogue.filter.occasion", OCCASIONS.map((o) => chip(query.occasions.includes(o), link(toggled(query, "occasion", o)), vocab(words, "occasion", o, o))))}
+      {product ? null : group("occasion", "catalogue.filter.occasion", OCCASIONS.map((o) => chip(query.occasions.includes(o), link(toggled(query, "occasion", o)), vocab(words, "occasion", o, o))))}
       {group("band", "catalogue.filter.band", PRICE_BANDS.map((b) => chip(query.bands.includes(b), link(toggled(query, "band", b)), bandText(words, b))))}
     </>
   );
@@ -49,11 +49,11 @@ export function CatalogueFiltersSimple({ base, words, query, leadId, effect }: {
         template={say(words, "jobs.pg.cat.line")}
         choices={{
           stock: { label: say(words, "catalogue.filter.stock"), value: query.stock ?? "all", options: [{ value: "all", text: say(words, "jobs.pg.cat.st.all"), href: link({ ...query, stock: null }) }, ...STOCK_CHOICES.map((s) => ({ value: s, text: say(words, `jobs.pg.cat.st.${s}`), href: link({ ...query, stock: s }) }))] },
-          fabric: { label: say(words, "catalogue.filter.fabric"), value: query.fabric ?? "any", options: [{ value: "any", text: say(words, "jobs.pg.cat.fab.any"), href: link({ ...query, fabric: null }) }, ...FABRICS.map((f) => ({ value: f, text: vocab(words, "fabric", f, f), href: link({ ...query, fabric: f }) }))] },
+          ...(product ? {} : { fabric: { label: say(words, "catalogue.filter.fabric"), value: query.fabric ?? "any", options: [{ value: "any", text: say(words, "jobs.pg.cat.fab.any"), href: link({ ...query, fabric: null }) }, ...FABRICS.map((f) => ({ value: f, text: vocab(words, "fabric", f, f), href: link({ ...query, fabric: f }) }))] } }),
           ...(plain
             ? {
                 colour: { label: say(words, "catalogue.filter.colour"), value: query.colours[0] ?? "any", options: [{ value: "any", text: say(words, "catalogue.f.any_colour"), href: link({ ...query, colours: [] }) }, ...COLOURS.map((c) => ({ value: c, text: vocab(words, "colour", c, c), href: link({ ...query, colours: [c] }) }))] },
-                occasion: { label: say(words, "catalogue.filter.occasion"), value: query.occasions[0] ?? "any", options: [{ value: "any", text: say(words, "catalogue.f.any_occasion"), href: link({ ...query, occasions: [] }) }, ...OCCASIONS.map((o) => ({ value: o, text: vocab(words, "occasion", o, o), href: link({ ...query, occasions: [o] }) }))] },
+                ...(product ? {} : { occasion: { label: say(words, "catalogue.filter.occasion"), value: query.occasions[0] ?? "any", options: [{ value: "any", text: say(words, "catalogue.f.any_occasion"), href: link({ ...query, occasions: [] }) }, ...OCCASIONS.map((o) => ({ value: o, text: vocab(words, "occasion", o, o), href: link({ ...query, occasions: [o] }) }))] } }),
                 price: { label: say(words, "catalogue.filter.band"), value: query.bands[0] ?? "any", options: [{ value: "any", text: say(words, "catalogue.f.any_price"), href: link({ ...query, bands: [] }) }, ...PRICE_BANDS.map((b) => ({ value: b, text: bandText(words, b), href: link({ ...query, bands: [b] }) }))] },
               }
             : {}),

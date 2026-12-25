@@ -14,16 +14,19 @@ import { escalate } from "@/lib/api/failure";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { hasModule } from "@/lib/packs/has";
+import { sellsPhotoItems } from "@/lib/packs/item-words";
 import { readPackCached } from "@/lib/packs/read";
 
 import { removePhotoAction, reorderPhotosAction, saveItemAction, saveItemCustomAction } from "../../catalogue-actions";
 import { catalogueWords } from "../../catalogue-words";
+import { formTitle } from "../../form-title";
 import { partsWords } from "@/i18n/app-words";
 import { getCatalogueCustom, listCustomFields } from "@/lib/api/custom-fields";
 import { formFields } from "@/lib/packs/form-fields";
-import { BRAND_NAME } from "@/design/brand";
 
-export const metadata = { title: `Edit a saree · ${BRAND_NAME}` };
+export async function generateMetadata({ params }: PageProps<"/app/tenants/[tenantId]/catalogue/[itemId]/edit">) {
+  return { title: await formTitle((await params).tenantId, "Edit a saree", "catalogue.item.edit") };
+}
 export const dynamic = "force-dynamic";
 
 /** /app/tenants/[tenantId]/catalogue/[itemId]/edit: change a saree and its photos (Owner and Admin; anyone else is sent to the saree's page). */
@@ -41,7 +44,8 @@ export default async function EditCatalogueItemPage({ params }: PageProps<"/app/
     return <ApiDownV2 words={await partsWords()} />;
   }
   const base = `/app/tenants/${tenantId}`;
-  if (hasModule(await readPackCached(user.accessToken, tenantId).catch(() => null), "materials")) redirect(`/app/tenants/${tenantId}/materials/${itemId}/edit`);
+  const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
+  if (hasModule(pack, "materials")) redirect(`/app/tenants/${tenantId}/materials/${itemId}/edit`);
   if (tenant.role !== "owner" && tenant.role !== "admin") redirect(`${base}/catalogue/${itemId}`);
   let item;
   try {
@@ -54,6 +58,8 @@ export default async function EditCatalogueItemPage({ params }: PageProps<"/app/
   }
   const lang = await getLang();
   const t = appT(lang);
+  const product = item.item_kind === "product" || sellsPhotoItems(pack);
+  const words = catalogueWords(lang, jobsScreens() !== "off" && !settingsOpen(), pack, product);
   // the extra fields of the business (job CL): drawn only when the server can list them
   const fields = formFields(await listCustomFields(user.accessToken, tenantId, "catalogue_item").catch((e) => (e instanceof ApiAuthError ? redirect("/login") : [])), "catalogue_item", lang);
   const custom = fields.length > 0 ? await getCatalogueCustom(user.accessToken, tenantId, itemId).catch(() => ({})) : {};
@@ -66,7 +72,7 @@ export default async function EditCatalogueItemPage({ params }: PageProps<"/app/
         </Link>
       </p>
       <h1 className="mb-4 mt-2 font-display text-[26px] font-semibold leading-[1.15] [overflow-wrap:anywhere] md:text-4xl">{t("catalogue.edit.title", { name: item.name })}</h1>
-      <ItemEditor v6={designV6()} base={base} itemId={itemId} item={item} role={tenant.role} words={catalogueWords(lang, jobsScreens() !== "off" && !settingsOpen())} simple={jobsScreens() !== "off" && !settingsOpen()} actions={actions} fields={fields} custom={custom} uploadUrl={`${base}/catalogue/${itemId}/photos`} />
+      <ItemEditor product={product} v6={designV6()} base={base} itemId={itemId} item={item} role={tenant.role} words={words} simple={jobsScreens() !== "off" && !settingsOpen()} actions={actions} fields={fields} custom={custom} uploadUrl={`${base}/catalogue/${itemId}/photos`} />
     </main>
   );
 }

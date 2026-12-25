@@ -4,7 +4,7 @@ import { KNOWS_WORDS, KnowsCard } from "@/components/v2/app/knows/KnowsList";
 import { JobsToday } from "@/components/v2/app/jobs/JobsToday";
 import { GetStartedCard } from "@/components/v2/app/today/v6/day-one/GetStartedCard";
 import { MorningSection } from "@/components/v2/app/today/v6/MorningSection";
-import { doneCount, extraStepViews, showChecklist, showChip, stepViews } from "@/components/v2/app/today/v6/day-one/steps";
+import { doneCount, extraStepViews, pastFirstDay, showChecklist, showChip, stepViews } from "@/components/v2/app/today/v6/day-one/steps";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { callStatus } from "@/lib/calls/status";
 import { todayOpen } from "@/lib/screens/flag";
@@ -125,7 +125,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       const [status, choice, profile, progress] = await Promise.all([readAssistantStatus(token, tenantId), readChoice(tenantId), profileAsked, role === "owner" ? readSetupProgress(tenantId) : Promise.resolve<SetupProgress>("done")]);
       const missing = (await missingFor(status, shop)) ?? [];
       // an assistant whose status cannot be known is taken as live: no checklist is drawn on a guess
-      const isLive = status === null || status.state === "live";
+      const isLive = pastFirstDay(status?.state ?? null);
       const checklist = showChecklist({ live: isLive, choice, reopen: setup === "1", manages });
       const wantDone = status !== null && manages && (checklist || choice !== "dismissed");
       const done = wantDone && status ? await readDone(token, tenantId, shop, modules, status, missing) : null;

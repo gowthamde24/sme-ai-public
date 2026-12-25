@@ -1,4 +1,5 @@
 import { COLOURS, FABRICS, OCCASIONS, PRICE_BANDS, type Colour, type Fabric, type Item, type ItemFilters, type ItemSummary, type Occasion, type PriceBand } from "@/lib/api/catalogue";
+import { parseBigMoney } from "@/lib/sell/big-money";
 
 /**
  * The catalogue's list page, as pure functions (job BC): what the address asks for, which of it the API does and which the page does, how an item is badged and priced, how a photo is moved. No React, no
@@ -115,7 +116,7 @@ export function narrow(items: readonly ItemSummary[], q: CatalogueQuery): ItemSu
     if (q.stock === "made_to_order" && i.stock_status !== "made_to_order") return false;
     if (q.stock === "out_of_stock" && i.stock_status !== "out_of_stock") return false;
     if (terms.length === 0) return true;
-    const hay = fold(`${i.name} ${i.border ?? ""} ${i.fabric_label}`);
+    const hay = fold(`${i.name} ${i.border ?? ""} ${i.fabric_label ?? ""} ${i.description ?? ""}`);
     return terms.every((t) => hay.includes(t));
   });
 }
@@ -170,6 +171,9 @@ export function rupeesToPaise(text: string): number | null {
   const paise = Math.round(Number(t) * 100);
   return paise >= 100 && paise <= 100_000_000 ? paise : null;
 }
+
+/** The same for an item that may cost more than a saree ("68,50,000", or "68.5 lakh"): ₹1 to ₹100 crore. */
+export const itemRupeesToPaise = (text: string): number | null => parseBigMoney(text);
 
 /** The price bands in English (the fallback, and what the tests pin). The words a person reads are the string store's `catalogue.band.<band>` (owner, 29 Nov: Telugu too, reviewed by him); a page that did not load them shows these. */
 export const BAND_WORDS: Record<PriceBand, string> = {

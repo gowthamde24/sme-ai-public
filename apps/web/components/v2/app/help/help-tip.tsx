@@ -1,5 +1,8 @@
-import { appT, type AppKey } from "@/i18n/app";
+import { appDict, appT, type AppKey } from "@/i18n/app";
 import type { Lang } from "@/i18n/lang";
+
+import { withModuleT } from "@/lib/packs/module-words";
+import type { WorkspacePack } from "@/lib/packs/types";
 
 import { HelpTip } from "./HelpTip";
 import { TIP_LINES, TIP_SCREENS, type TipScreen } from "./guides";
@@ -10,8 +13,8 @@ import { TIP_LINES, TIP_SCREENS, type TipScreen } from "./guides";
  */
 /** The screens of design system v6 that offer the support chat on WhatsApp from their "?". */
 const WITH_SUPPORT: readonly TipScreen[] = ["myassistant", "calls", "chats", "leads", "campaigns", "reports", "billing", "phone", "today", "catalogue", "settings"];
-export function helpTipFor(lang: Lang, base: string, screen: TipScreen, support = false) {
-  const t = appT(lang);
+export function helpTipFor(lang: Lang, base: string, screen: TipScreen, support = false, /** the words of this business type, where a tip has them (`help.tip.catalogue.1@photo_items`) */ pack: Pick<WorkspacePack, "modules"> | null = null) {
+  const t = withModuleT(appT(lang), pack, appDict(lang));
   const guide = TIP_SCREENS[screen];
   const lines = Array.from({ length: TIP_LINES }, (_, i) => t(`help.tip.${screen}.${i + 1}` as AppKey));
   return (

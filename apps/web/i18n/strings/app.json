@@ -22646,9 +22646,9 @@
  },
  "qp.a_published_version_never_changes_a": {
   "en": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
-  "te": "పబ్లిష్ చేసిన వెర్షన్ ఎప్పుడూ మారదు. కొత్త వెర్షన్ దాని మొదలయ్యే తేదీ నుంచి, అమల్లో ఉన్నదాని ప్లేస్‌లోకి వస్తుంది. ప్రతి ఫీల్డ్ కావాలనే ఖాళీగా ఉంటుంది: బిజినెస్ సొంత నంబర్లు టైప్ చేయండి.",
-  "hi": "पब्लिश हुआ वर्शन कभी नहीं बदलता। नया वर्शन अपनी शुरू होने की तारीख़ से पुराने की जगह लेता है। हर फ़ील्ड जान-बूझकर खाली रखा गया है: बिज़नेस के अपने नंबर टाइप करें।",
-  "kn": "ಪಬ್ಲಿಷ್ ಮಾಡಿದ ವರ್ಷನ್ ಎಂದಿಗೂ ಬದಲಾಗುವುದಿಲ್ಲ. ಹೊಸ ವರ್ಷನ್, ಅದರ ಶುರು ತಾರೀಖಿನಿಂದ ಈಗ ಚಾಲ್ತಿಯಲ್ಲಿರುವ ವರ್ಷನ್ ಅನ್ನು ಬದಲಿಸುತ್ತದೆ. ಪ್ರತಿ ಫೀಲ್ಡ್ ಬೇಕೆಂದೇ ಖಾಲಿ ಇರುತ್ತದೆ: ಬಿಸಿನೆಸ್‌ನ ಸ್ವಂತ ನಂಬರ್ಸ್ ಅನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+  "te": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
+  "hi": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
+  "kn": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -22814,9 +22814,9 @@
  },
  "qp.state_where_the_shop_is_two": {
   "en": "State where the business is (two capital letters)",
-  "te": "బిజినెస్ ఉన్న రాష్ట్రం (రెండు క్యాపిటల్ లెటర్స్)",
-  "hi": "बिज़नेस किस राज्य में है (दो कैपिटल लेटर)",
-  "kn": "ಬಿಸಿನೆಸ್ ಇರುವ ರಾಜ್ಯ (ಎರಡು ಕ್ಯಾಪಿಟಲ್ ಅಕ್ಷರಗಳು)",
+  "te": "State where the business is (two capital letters)",
+  "hi": "State where the business is (two capital letters)",
+  "kn": "State where the business is (two capital letters)",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -23012,9 +23012,9 @@
  },
  "qp.state_where_the_shop_is": {
   "en": "State where the business is",
-  "te": "బిజినెస్ ఉన్న రాష్ట్రం",
-  "hi": "बिज़नेस किस राज्य में है",
-  "kn": "ಬಿಸಿನೆಸ್ ಇರುವ ರಾಜ್ಯ",
+  "te": "State where the business is",
+  "hi": "State where the business is",
+  "kn": "State where the business is",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -122813,9 +122813,9 @@
  },
  "jobs.set.b.q.state.line": {
   "en": "The business is in the state with the code {n}.",
-  "te": "బిజినెస్ {n} కోడ్ ఉన్న రాష్ట్రంలో ఉంది.",
-  "hi": "बिज़नेस उस राज्य में है जिसका कोड {n} है।",
-  "kn": "ಬಿಸಿನೆಸ್ ಇರುವ ರಾಜ್ಯದ ಕೋಡ್ {n}.",
+  "te": "The business is in the state with the code {n}.",
+  "hi": "The business is in the state with the code {n}.",
+  "kn": "The business is in the state with the code {n}.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -135639,6 +135639,17 @@
   "te": "ఇంకా చెప్పాల్సినవి",
   "hi": "अभी यह बताना बाकी है",
   "kn": "ಇನ್ನೂ ಹೇಳಬೇಕಾದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.missing.one": {
+  "en": "Not told yet",
+  "te": "ఇంకా చెప్పలేదు",
+  "hi": "अभी नहीं बताया",
+  "kn": "ಇನ್ನೂ ಹೇಳಿಲ್ಲ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -150728,10 +150739,10 @@
   }
  },
  "emp.copy.knows.d": {
-  "en": "It knows what {main} knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.",
-  "te": "{main}‌కి తెలిసినవన్నీ దీనికీ తెలుసు: మీరు అమ్మేవి, మీ టైమింగ్స్, మీ నోట్స్, మీ రూల్స్. మీరు ఏదైనా మార్చితే, తర్వాతి కాల్ నుంచి ఇద్దరికీ తెలుస్తుంది.",
-  "hi": "जो {main} को पता है, वह सब इसे भी पता है: आप क्या बेचते हैं, आपके खुलने का समय, आपके नोट्स और आपके नियम। आप कुछ बदलें, तो अगली कॉल से दोनों को पता होगा।",
-  "kn": "{main}‌ಗೆ ಗೊತ್ತಿರುವುದೆಲ್ಲ ಇದಕ್ಕೂ ಗೊತ್ತು: ನೀವು ಮಾರುವುದು, ನಿಮ್ಮ ಟೈಮಿಂಗ್ಸ್, ನಿಮ್ಮ ನೋಟ್ಸ್, ನಿಮ್ಮ ರೂಲ್ಸ್. ನೀವು ಏನಾದರೂ ಬದಲಿಸಿದರೆ, ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ ಇಬ್ಬರಿಗೂ ಗೊತ್ತಾಗುತ್ತದೆ.",
+  "en": "It knows what {main} knows: what you offer, your opening hours, your notes and your rules. When you change something, both know it from the next call.",
+  "te": "{main}‌కి తెలిసినవన్నీ దీనికీ తెలుసు: మీ దగ్గర దొరికేవి, మీ టైమింగ్స్, మీ నోట్స్, మీ రూల్స్. మీరు ఏదైనా మార్చితే, తర్వాతి కాల్ నుంచి ఇద్దరికీ తెలుస్తుంది.",
+  "hi": "जो {main} को पता है, वह सब इसे भी पता है: आपके यहाँ क्या मिलता है, आपका समय, आपके नोट्स और आपके नियम। आप कुछ बदलें, तो अगली कॉल से दोनों को पता होगा।",
+  "kn": "{main}‌ಗೆ ಗೊತ್ತಿರುವುದೆಲ್ಲ ಇದಕ್ಕೂ ಗೊತ್ತು: ನಿಮ್ಮಲ್ಲಿ ಸಿಗುವುದು, ನಿಮ್ಮ ಟೈಮಿಂಗ್ಸ್, ನಿಮ್ಮ ನೋಟ್ಸ್, ನಿಮ್ಮ ರೂಲ್ಸ್. ನೀವು ಏನಾದರೂ ಬದಲಿಸಿದರೆ, ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ ಇಬ್ಬರಿಗೂ ಗೊತ್ತಾಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -151135,10 +151146,10 @@
   }
  },
  "emp.copy.create.what.f": {
-  "en": "It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.",
-  "te": "క్రియేట్ చేయగానే ఇది ఆన్ అవుతుంది, కానీ ఇంకా ఎవరికీ జవాబివ్వదు. ముందు మీరే దానితో మాట్లాడి చూడండి, తర్వాత దాని నంబర్ ఎంచుకోండి.",
-  "hi": "बनाते ही यह चालू हो जाती है, पर अभी किसी को जवाब नहीं देती। पहले आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें।",
-  "kn": "ಕ್ರಿಯೇಟ್ ಮಾಡಿದ ತಕ್ಷಣ ಇದು ಆನ್ ಆಗುತ್ತದೆ, ಆದರೆ ಇನ್ನೂ ಯಾರಿಗೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಮೊದಲು ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ನಂತರ ಇದರ ನಂಬರ್ ಆರಿಸಿ.",
+  "en": "Next you try it yourself, then you choose its number. Until then no customer reaches it.",
+  "te": "తర్వాత మీరే దానితో మాట్లాడి చూడండి, ఆ తర్వాత దాని నంబర్ ఎంచుకోండి. అప్పటివరకు ఏ కస్టమర్ కాల్ దీనికి రాదు.",
+  "hi": "इसके बाद आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें। तब तक यह किसी ग्राहक को जवाब नहीं देती।",
+  "kn": "ನಂತರ ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ಆಮೇಲೆ ಇದರ ನಂಬರ್ ಆರಿಸಿ. ಅಲ್ಲಿಯವರೆಗೆ ಯಾವ ಕಸ್ಟಮರ್ ಕಾಲ್ ಕೂಡ ಇದಕ್ಕೆ ಬರುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -151146,10 +151157,10 @@
   }
  },
  "emp.copy.create.what.m": {
-  "en": "It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.",
-  "te": "క్రియేట్ చేయగానే ఇది ఆన్ అవుతుంది, కానీ ఇంకా ఎవరికీ జవాబివ్వదు. ముందు మీరే దానితో మాట్లాడి చూడండి, తర్వాత దాని నంబర్ ఎంచుకోండి.",
-  "hi": "बनाते ही यह चालू हो जाता है, पर अभी किसी को जवाब नहीं देता। पहले आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें।",
-  "kn": "ಕ್ರಿಯೇಟ್ ಮಾಡಿದ ತಕ್ಷಣ ಇದು ಆನ್ ಆಗುತ್ತದೆ, ಆದರೆ ಇನ್ನೂ ಯಾರಿಗೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಮೊದಲು ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ನಂತರ ಇದರ ನಂಬರ್ ಆರಿಸಿ.",
+  "en": "Next you try it yourself, then you choose its number. Until then no customer reaches it.",
+  "te": "తర్వాత మీరే దానితో మాట్లాడి చూడండి, ఆ తర్వాత దాని నంబర్ ఎంచుకోండి. అప్పటివరకు ఏ కస్టమర్ కాల్ దీనికి రాదు.",
+  "hi": "इसके बाद आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें। तब तक यह किसी ग्राहक को जवाब नहीं देता।",
+  "kn": "ನಂತರ ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ಆಮೇಲೆ ಇದರ ನಂಬರ್ ಆರಿಸಿ. ಅಲ್ಲಿಯವರೆಗೆ ಯಾವ ಕಸ್ಟಮರ್ ಕಾಲ್ ಕೂಡ ಇದಕ್ಕೆ ಬರುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -178186,10 +178197,10 @@
   }
  },
  "bv.work.msg.night.today": {
-  "en": "Goes to {name} today at {time}.",
-  "te": "{name}కి ఈరోజు {time}కి వెళ్తుంది.",
-  "hi": "{name} को आज {time} बजे जाएगा।",
-  "kn": "{name}ಗೆ ಇವತ್ತು {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "en": "No messages go out at night. This one goes to {name} today at {time}.",
+  "te": "రాత్రి మెసేజ్‌లు వెళ్లవు. ఇది {name}కి ఈరోజు {time}కి వెళ్తుంది.",
+  "hi": "रात में मैसेज नहीं जाते। यह {name} को आज {time} बजे जाएगा।",
+  "kn": "ರಾತ್ರಿ ಮೆಸೇಜಸ್ ಹೋಗುವುದಿಲ್ಲ. ಇದು {name}ಗೆ ಇವತ್ತು {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -178197,10 +178208,10 @@
   }
  },
  "bv.work.msg.night.tomorrow": {
-  "en": "Goes to {name} tomorrow at {time}.",
-  "te": "{name}కి రేపు {time}కి వెళ్తుంది.",
-  "hi": "{name} को कल {time} बजे जाएगा।",
-  "kn": "{name}ಗೆ ನಾಳೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "en": "No messages go out at night. This one goes to {name} tomorrow at {time}.",
+  "te": "రాత్రి మెసేజ్‌లు వెళ్లవు. ఇది {name}కి రేపు {time}కి వెళ్తుంది.",
+  "hi": "रात में मैसेज नहीं जाते। यह {name} को कल {time} बजे जाएगा।",
+  "kn": "ರಾತ್ರಿ ಮೆಸೇಜಸ್ ಹೋಗುವುದಿಲ್ಲ. ಇದು {name}ಗೆ ನಾಳೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -179409,6 +179420,732 @@
    "kn": "draft"
   },
   "note": "owner approved unread, 24 Dec 2026"
+ },
+ "catalogue.word.item": {
+  "en": "item",
+  "te": "ఐటమ్",
+  "hi": "आइटम",
+  "kn": "ಐಟಂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.word.items": {
+  "en": "items",
+  "te": "ఐటమ్స్",
+  "hi": "आइटम",
+  "kn": "ಐಟಮ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.word.an_item": {
+  "en": "an item",
+  "te": "ఐటమ్",
+  "hi": "आइटम",
+  "kn": "ಐಟಂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sub@photo_items": {
+  "en": "Your {items}, with photos. Show them to customers or send them in a message.",
+  "te": "మీ {items}, ఫోటోలతో. కస్టమర్‌కి చూపించండి లేదా మెసేజ్‌లో పంపండి.",
+  "hi": "आपके {items}, फोटो के साथ। ग्राहक को दिखाएँ या मैसेज में भेजें।",
+  "kn": "ನಿಮ್ಮ {items}, ಫೋಟೋಸ್‌ನೊಂದಿಗೆ. ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಿ ಅಥವಾ ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.v6.sub@photo_items": {
+  "en": "Your {items} with photos and prices. Customers see the ones you have published.",
+  "te": "ఫోటోలు, ధరలతో మీ {items}. మీరు పబ్లిష్ చేసినవే కస్టమర్లకు కనిపిస్తాయి.",
+  "hi": "फ़ोटो और दामों के साथ आपके {items}। ग्राहकों को वही दिखते हैं जो आपने पब्लिश किए हैं।",
+  "kn": "ಫೋಟೋ ಮತ್ತು ಬೆಲೆಗಳೊಂದಿಗೆ ನಿಮ್ಮ {items}. ನೀವು ಪ್ರಕಟಿಸಿದವು ಮಾತ್ರ ಗ್ರಾಹಕರಿಗೆ ಕಾಣುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.add@photo_items": {
+  "en": "Add {an_item}",
+  "te": "{an_item} చేర్చండి",
+  "hi": "{an_item} जोड़ें",
+  "kn": "{an_item} ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.new.title@photo_items": {
+  "en": "Add {an_item}",
+  "te": "{an_item} చేర్చండి",
+  "hi": "{an_item} जोड़ें",
+  "kn": "{an_item} ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.search.placeholder@photo_items": {
+  "en": "Name or description",
+  "te": "పేరు లేదా వివరణ",
+  "hi": "नाम या विवरण",
+  "kn": "ಹೆಸರು ಅಥವಾ ವಿವರಣೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.results.one@photo_items": {
+  "en": "1 {item}",
+  "te": "మొత్తం 1 {item}",
+  "hi": "कुल 1 {item}",
+  "kn": "ಒಟ್ಟು 1 {item}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.results.other@photo_items": {
+  "en": "{n} {items}",
+  "te": "మొత్తం {n} {items}",
+  "hi": "कुल {n} {items}",
+  "kn": "ಒಟ್ಟು {n} {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.results.more@photo_items": {
+  "en": "These {n} {items}",
+  "te": "ఈ {n} {items}",
+  "hi": "ये {n} {items}",
+  "kn": "ಈ {n} {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.more@photo_items": {
+  "en": "Show more {items}",
+  "te": "ఇంకా {items} చూపించండి",
+  "hi": "और {items} दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು {items} ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.empty.title@photo_items": {
+  "en": "Add your first {item}",
+  "te": "మీ మొదటి {item} చేర్చండి",
+  "hi": "अपना पहला {item} जोड़ें",
+  "kn": "ನಿಮ್ಮ ಮೊದಲ {item} ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.empty.admin@photo_items": {
+  "en": "Take a photo, write the name and the price. Then your assistant can tell customers about it and send the photo.",
+  "te": "ఫోటో తీయండి, పేరు, ధర రాయండి. అప్పుడు మీ అసిస్టెంట్ దాని గురించి కస్టమర్లకు చెప్పి, ఫోటో పంపగలదు.",
+  "hi": "फोटो लें, नाम और दाम लिखें। फिर आपका असिस्टेंट ग्राहकों को इसके बारे में बता सकता है और फोटो भेज सकता है।",
+  "kn": "ಫೋಟೋ ತೆಗೆಯಿರಿ, ಹೆಸರು ಮತ್ತು ಬೆಲೆ ಬರೆಯಿರಿ. ಆಗ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅದರ ಬಗ್ಗೆ ಗ್ರಾಹಕರಿಗೆ ಹೇಳಿ, ಫೋಟೋ ಕಳುಹಿಸಬಲ್ಲದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.empty.other@photo_items": {
+  "en": "There are no {items} here yet. The owner or an admin can add them.",
+  "te": "ఇక్కడ ఇంకా {items} లేవు. ఓనర్ లేదా అడ్మిన్ చేర్చగలరు.",
+  "hi": "यहाँ अभी {items} नहीं हैं। ओनर या एडमिन जोड़ सकते हैं।",
+  "kn": "ಇಲ್ಲಿ ಇನ್ನೂ {items} ಇಲ್ಲ. ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.nomatch.title@photo_items": {
+  "en": "No {item} matches",
+  "te": "సరిపోయే {item} లేదు",
+  "hi": "कोई {item} मेल नहीं खाता",
+  "kn": "ಹೊಂದುವ {item} ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.item.back@photo_items": {
+  "en": "All {items}",
+  "te": "అన్ని {items}",
+  "hi": "सभी {items}",
+  "kn": "ಎಲ್ಲಾ {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.item.edit@photo_items": {
+  "en": "Edit this {item}",
+  "te": "ఈ {item} మార్చండి",
+  "hi": "यह {item} बदलें",
+  "kn": "ಈ {item} ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.item.hidden@photo_items": {
+  "en": "This {item} is hidden. Customers and sales staff do not see it, and it cannot be sent.",
+  "te": "ఈ {item} దాచి ఉంది. కస్టమర్లకు, సేల్స్ వారికి కనిపించదు, పంపలేరు.",
+  "hi": "यह {item} छिपा है। ग्राहकों और सेल्स स्टाफ को नहीं दिखता, और भेजा नहीं जा सकता।",
+  "kn": "ಈ {item} ಮರೆಯಾಗಿದೆ. ಗ್ರಾಹಕರಿಗೆ, ಸೇಲ್ಸ್ ಸಿಬ್ಬಂದಿಗೆ ಕಾಣುವುದಿಲ್ಲ, ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.gallery.none@photo_items": {
+  "en": "This {item} has no photo yet.",
+  "te": "ఈ {item}‌కి ఇంకా ఫోటో లేదు.",
+  "hi": "इस {item} का अभी कोई फोटो नहीं है।",
+  "kn": "ಈ {item}ಗೆ ಇನ್ನೂ ಫೋಟೋ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.name.help@photo_items": {
+  "en": "The name your customers use.",
+  "te": "మీ కస్టమర్లు వాడే పేరు.",
+  "hi": "वह नाम जो आपके ग्राहक बोलते हैं।",
+  "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರು ಬಳಸುವ ಹೆಸರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.active@photo_items": {
+  "en": "Show this {item} to customers",
+  "te": "ఈ {item} కస్టమర్లకు చూపించండి",
+  "hi": "यह {item} ग्राहकों को दिखाएँ",
+  "kn": "ಈ {item} ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.active.help@photo_items": {
+  "en": "If you turn this off, only the owner and admins see the {item}, it cannot be sent, and the assistant stops telling callers about it.",
+  "te": "ఇది ఆఫ్ చేస్తే ఈ {item} ఓనర్, అడ్మిన్ మాత్రమే చూస్తారు, పంపలేరు, అసిస్టెంట్ కూడా కాల్ చేసేవారికి దీని గురించి చెప్పడం ఆపేస్తుంది.",
+  "hi": "इसे बंद करने पर यह {item} सिर्फ ओनर और एडमिन देखते हैं, भेजा नहीं जा सकता, और असिस्टेंट भी कॉल करने वालों को इसके बारे में बताना बंद कर देता है।",
+  "kn": "ಇದನ್ನು ಆಫ್ ಮಾಡಿದರೆ ಈ {item} ಓನರ್, ಅಡ್ಮಿನ್ ಮಾತ್ರ ನೋಡುತ್ತಾರೆ, ಕಳುಹಿಸಲಾಗದು, ಮತ್ತು ಅಸಿಸ್ಟೆಂಟ್ ಕೂಡ ಕಾಲ್ ಮಾಡುವವರಿಗೆ ಇದರ ಬಗ್ಗೆ ಹೇಳುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.active.needs@photo_items": {
+  "en": "Add a photo to show this {item} and send it. Without a photo the assistant can still tell customers about it.",
+  "te": "ఈ {item} చూపించడానికి, పంపడానికి ఒక ఫోటో చేర్చండి. ఫోటో లేకపోయినా అసిస్టెంట్ దీని గురించి కస్టమర్లకు చెప్పగలదు.",
+  "hi": "यह {item} दिखाने और भेजने के लिए एक फोटो जोड़ें। फोटो न हो तब भी असिस्टेंट ग्राहकों को इसके बारे में बता सकता है।",
+  "kn": "ಈ {item} ತೋರಿಸಲು, ಕಳುಹಿಸಲು ಒಂದು ಫೋಟೋ ಸೇರಿಸಿ. ಫೋಟೋ ಇಲ್ಲದಿದ್ದರೂ ಅಸಿಸ್ಟೆಂಟ್ ಇದರ ಬಗ್ಗೆ ಗ್ರಾಹಕರಿಗೆ ಹೇಳಬಲ್ಲದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.save.show@photo_items": {
+  "en": "Switching the {item} on…",
+  "te": "ఈ {item} చూపించేలా పెడుతున్నాం…",
+  "hi": "यह {item} दिखाने के लिए चालू किया जा रहा है…",
+  "kn": "ಈ {item} ತೋರಿಸುವಂತೆ ಮಾಡಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.saved.open@photo_items": {
+  "en": "Open the {item}",
+  "te": "ఈ {item} తెరవండి",
+  "hi": "यह {item} खोलें",
+  "kn": "ಈ {item} ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.name@photo_items": {
+  "en": "Write a name for the {item}.",
+  "te": "ఈ {item}‌కి ఒక పేరు రాయండి.",
+  "hi": "इस {item} का नाम लिखें।",
+  "kn": "ಈ {item}ಗೆ ಹೆಸರು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.price@photo_items": {
+  "en": "The exact price must be between ₹1 and ₹100 crore.",
+  "te": "కచ్చితమైన ధర ₹1 నుంచి ₹100 కోట్ల మధ్య ఉండాలి.",
+  "hi": "पक्का दाम ₹1 से ₹100 करोड़ के बीच होना चाहिए।",
+  "kn": "ಸರಿಯಾದ ಬೆಲೆ ₹1 ರಿಂದ ₹100 ಕೋಟಿ ಒಳಗೆ ಇರಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.needs_photo@photo_items": {
+  "en": "Your {item} needs at least one photo before customers can see it. Add a photo and save again.",
+  "te": "కస్టమర్లకు చూపించాలంటే ఈ {item}‌కి కనీసం ఒక ఫోటో ఉండాలి. ఫోటో చేర్చి మళ్ళీ సేవ్ చేయండి.",
+  "hi": "ग्राहकों को दिखाने से पहले इस {item} में कम से कम एक फोटो चाहिए। फोटो जोड़कर फिर सेव करें।",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಲು ಈ {item}ಗೆ ಕನಿಷ್ಠ ಒಂದು ಫೋಟೋ ಬೇಕು. ಫೋಟೋ ಸೇರಿಸಿ ಮತ್ತೆ ಸೇವ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.last_photo@photo_items": {
+  "en": "This is the last photo of {an_item} that customers can see, so it cannot be removed. Hide it first, or add another photo.",
+  "te": "కస్టమర్లకు కనిపిస్తున్న {an_item} చివరి ఫోటో ఇది, తీయలేరు. ముందు దాన్ని దాచండి, లేదా మరో ఫోటో చేర్చండి.",
+  "hi": "यह ग्राहकों को दिख रहे {an_item} का आख़िरी फोटो है, इसे हटाया नहीं जा सकता। पहले उसे छिपाएँ या दूसरा फोटो जोड़ें।",
+  "kn": "ಇದು ಗ್ರಾಹಕರಿಗೆ ಕಾಣುತ್ತಿರುವ {an_item} ನ ಕೊನೆಯ ಫೋಟೋ, ತೆಗೆಯಲಾಗದು. ಮೊದಲು ಅದನ್ನು ಮರೆಮಾಡಿ ಅಥವಾ ಇನ್ನೊಂದು ಫೋಟೋ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.send.inactive@photo_items": {
+  "en": "Show this {item} to customers before you send it.",
+  "te": "పంపే ముందు ఈ {item} కస్టమర్లకు కనిపించేలా చేయండి.",
+  "hi": "भेजने से पहले इस {item} को ग्राहकों के लिए दिखने वाला करें।",
+  "kn": "ಕಳುಹಿಸುವ ಮೊದಲು ಈ {item} ಗ್ರಾಹಕರಿಗೆ ಕಾಣುವಂತೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.send.hidden@photo_items": {
+  "en": "This {item} is hidden, so it cannot be sent. Nothing was sent.",
+  "te": "ఈ {item} దాచి ఉంది, అందుకే పంపలేం. ఏమీ పంపలేదు.",
+  "hi": "यह {item} छिपा हुआ है, इसलिए भेजा नहीं जा सकता। कुछ नहीं भेजा गया।",
+  "kn": "ಈ {item} ಮರೆಯಾಗಿದೆ, ಹಾಗಾಗಿ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ಏನೂ ಕಳುಹಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.fromlead@photo_items": {
+  "en": "Send {an_item}",
+  "te": "{an_item} పంపండి",
+  "hi": "{an_item} भेजें",
+  "kn": "{an_item} ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.picking@photo_items": {
+  "en": "Choose {an_item} to send to {who}.",
+  "te": "{who}కి పంపడానికి {an_item} ఎంచుకోండి.",
+  "hi": "{who} को भेजने के लिए {an_item} चुनें।",
+  "kn": "{who} ಅವರಿಗೆ ಕಳುಹಿಸಲು {an_item} ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.view.label@photo_items": {
+  "en": "How to show the {items}",
+  "te": "ఈ {items} ఎలా చూపాలి",
+  "hi": "{items} कैसे दिखाएँ",
+  "kn": "{items} ಹೇಗೆ ತೋರಿಸಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.field.about": {
+  "en": "Description",
+  "te": "వివరణ",
+  "hi": "विवरण",
+  "kn": "ವಿವರಣೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.about.help": {
+  "en": "Optional. A few words the assistant can say: size, material, what is included.",
+  "te": "ఆప్షనల్. అసిస్టెంట్ చెప్పగల కొన్ని మాటలు: సైజు, మెటీరియల్, ఏమేమి వస్తాయి.",
+  "hi": "ज़रूरी नहीं। कुछ शब्द जो असिस्टेंट बता सके: साइज़, मटीरियल, क्या-क्या शामिल है।",
+  "kn": "ಬೇಕಾದರೆ ಮಾತ್ರ. ಅಸಿಸ್ಟೆಂಟ್ ಹೇಳಬಹುದಾದ ಕೆಲವು ಮಾತು: ಸೈಜ್, ಮೆಟೀರಿಯಲ್, ಏನೇನು ಸೇರಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.price.item": {
+  "en": "Optional. The assistant tells customers this price. Leave it empty to keep what is there, or choose a price range.",
+  "te": "ఆప్షనల్. అసిస్టెంట్ కస్టమర్లకు ఈ ధర చెబుతుంది. ఉన్నది అలాగే ఉంచాలంటే ఖాళీగా వదిలేయండి, లేదా ధర రేంజ్ ఎంచుకోండి.",
+  "hi": "ज़रूरी नहीं। असिस्टेंट ग्राहकों को यही दाम बताता है। जैसा है वैसा रखना हो तो खाली छोड़ दें, या दाम की रेंज चुनें।",
+  "kn": "ಬೇಕಾದರೆ ಮಾತ್ರ. ಅಸಿಸ್ಟೆಂಟ್ ಗ್ರಾಹಕರಿಗೆ ಈ ಬೆಲೆ ಹೇಳುತ್ತದೆ. ಇದ್ದದ್ದು ಹಾಗೇ ಇರಬೇಕಾದರೆ ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಬೆಲೆಯ ರೇಂಜ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.more.item": {
+  "en": "Stock and colours.",
+  "te": "స్టాక్, రంగులు.",
+  "hi": "स्टॉक और रंग।",
+  "kn": "ಸ್ಟಾಕ್ ಮತ್ತು ಬಣ್ಣಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.form.colours.item": {
+  "en": "Optional. Up to 4 colours.",
+  "te": "ఆప్షనల్. 4 రంగుల వరకు.",
+  "hi": "ज़रूरी नहीं। चार रंगों तक।",
+  "kn": "ಬೇಕಾದರೆ ಮಾತ್ರ. ನಾಲ್ಕು ಬಣ್ಣಗಳವರೆಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.photo.shows@photo_items": {
+  "en": "Customers will see this {item} when you save.",
+  "te": "సేవ్ చేయగానే కస్టమర్లకు ఈ {item} కనిపిస్తుంది.",
+  "hi": "सेव करते ही ग्राहकों को यह {item} दिखेगा।",
+  "kn": "ಸೇವ್ ಮಾಡಿದ ತಕ್ಷಣ ಗ್ರಾಹಕರು ಈ {item} ನೋಡುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.cat.line@photo_items": {
+  "en": "Show {stock}.",
+  "te": "{stock} చూపించు.",
+  "hi": "{stock} दिखाओ।",
+  "kn": "{stock} ತೋರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.cat.more.sub@photo_items": {
+  "en": "Colour and price.",
+  "te": "రంగు, ధర.",
+  "hi": "रंग और कीमत।",
+  "kn": "ಬಣ್ಣ ಮತ್ತು ಬೆಲೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.cat.st.all@photo_items": {
+  "en": "all {items}",
+  "te": "అన్ని {items}",
+  "hi": "सभी {items}",
+  "kn": "ಎಲ್ಲಾ {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.cat.st.available@photo_items": {
+  "en": "{items} in stock",
+  "te": "స్టాక్‌లో ఉన్న {items}",
+  "hi": "स्टॉक वाले {items}",
+  "kn": "ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.cat.st.few_left@photo_items": {
+  "en": "{items} with few left",
+  "te": "కొన్నే మిగిలిన {items}",
+  "hi": "कुछ ही बचे {items}",
+  "kn": "ಕೆಲವೇ ಉಳಿದ {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.cat.st.made_to_order@photo_items": {
+  "en": "made-to-order {items}",
+  "te": "ఆర్డర్ మీద చేసే {items}",
+  "hi": "ऑर्डर पर बनने वाले {items}",
+  "kn": "ಆರ್ಡರ್ ಮೇಲೆ ಮಾಡುವ {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.cat.st.out_of_stock@photo_items": {
+  "en": "{items} out of stock",
+  "te": "స్టాక్ లేని {items}",
+  "hi": "स्टॉक में नहीं वाले {items}",
+  "kn": "ಸ್ಟಾಕ್ ಇಲ್ಲದ {items}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.item.card@photo_items": {
+  "en": "About this {item}",
+  "te": "ఈ {item} గురించి",
+  "hi": "इस {item} के बारे में",
+  "kn": "ಈ {item} ಬಗ್ಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.catalogue.1@photo_items": {
+  "en": "Open What you sell, then Open the full list, and press the Add button. Take a photo, write the name and the price.",
+  "te": "మీరు ఏమి అమ్ముతారు తెరిచి, “పూర్తి లిస్ట్ తెరవండి” నొక్కి, చేర్చే బటన్ నొక్కండి. ఫోటో తీసి, పేరు, ధర రాయండి.",
+  "hi": "आप क्या बेचते हैं खोलें, फिर पूरी लिस्ट खोलें और जोड़ने वाला बटन दबाएँ। फोटो लें, नाम और दाम लिखें।",
+  "kn": "ನೀವು ಏನು ಮಾರುತ್ತೀರಿ ತೆರೆದು, “ಪೂರ್ಣ ಪಟ್ಟಿ ತೆರೆಯಿರಿ” ಒತ್ತಿ, ಸೇರಿಸುವ ಬಟನ್ ಒತ್ತಿ. ಫೋಟೋ ತೆಗೆದು, ಹೆಸರು ಮತ್ತು ಬೆಲೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.catalogue.2@photo_items": {
+  "en": "With a photo, tick that customers may see it, and save. An item without a photo is told to customers, but no photo can be sent.",
+  "te": "ఫోటో ఉంటే, కస్టమర్లకు చూపించండి అని టిక్ చేసి సేవ్ చేయండి. ఫోటో లేని ఐటమ్ గురించి కస్టమర్లకు చెబుతుంది, కానీ ఫోటో పంపలేదు.",
+  "hi": "फोटो हो तो ग्राहकों को दिखाएँ पर टिक करके सेव करें। बिना फोटो वाले आइटम के बारे में ग्राहकों को बताया जाता है, पर फोटो नहीं भेजा जा सकता।",
+  "kn": "ಫೋಟೋ ಇದ್ದರೆ, ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಿ ಎಂದು ಟಿಕ್ ಮಾಡಿ ಸೇವ್ ಮಾಡಿ. ಫೋಟೋ ಇಲ್ಲದ ಐಟಂ ಬಗ್ಗೆ ಗ್ರಾಹಕರಿಗೆ ಹೇಳುತ್ತದೆ, ಆದರೆ ಫೋಟೋ ಕಳುಹಿಸಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.catalogue.4@photo_items": {
+  "en": "To send an item to a customer, open it, choose the customer and check the message before it goes.",
+  "te": "ఐటమ్‌ని కస్టమర్‌కి పంపాలంటే, దాన్ని తెరిచి, కస్టమర్‌ని ఎంచుకుని, వెళ్లే ముందు మెసేజ్ చూడండి.",
+  "hi": "ग्राहक को आइटम भेजने के लिए उसे खोलें, ग्राहक चुनें और जाने से पहले मैसेज देख लें।",
+  "kn": "ಐಟಂ ಅನ್ನು ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಲು, ಅದನ್ನು ತೆರೆದು, ಗ್ರಾಹಕರನ್ನು ಆರಿಸಿ, ಹೋಗುವ ಮೊದಲು ಮೆಸೇಜ್ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.tip.catalogue.1@photo_items": {
+  "en": "Add an item with a photo, its name and price. Tick to show it, and the assistant can send the photo to customers.",
+  "te": "ఫోటో, పేరు, ధరతో ఐటమ్ చేర్చండి. చూపించడానికి టిక్ చేస్తే, అసిస్టెంట్ ఫోటోను కస్టమర్లకు పంపగలదు.",
+  "hi": "फोटो, नाम और दाम के साथ आइटम जोड़ें। दिखाने पर टिक करें, फिर असिस्टेंट ग्राहकों को फोटो भेज सकता है।",
+  "kn": "ಫೋಟೋ, ಹೆಸರು ಮತ್ತು ಬೆಲೆಯೊಂದಿಗೆ ಐಟಂ ಸೇರಿಸಿ. ತೋರಿಸಲು ಟಿಕ್ ಮಾಡಿದರೆ, ಅಸಿಸ್ಟೆಂಟ್ ಫೋಟೋವನ್ನು ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಬಲ್ಲದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.tip.catalogue.2@photo_items": {
+  "en": "Open an item to edit it, add photos or send it to a customer.",
+  "te": "ఐటమ్‌ని ఎడిట్ చేయడానికి, ఫోటోలు చేర్చడానికి లేదా కస్టమర్‌కి పంపడానికి దాన్ని తెరవండి.",
+  "hi": "आइटम बदलने, फोटो जोड़ने या ग्राहक को भेजने के लिए उसे खोलें।",
+  "kn": "ಐಟಂ ಎಡಿಟ್ ಮಾಡಲು, ಫೋಟೋ ಸೇರಿಸಲು ಅಥವಾ ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಲು ಅದನ್ನು ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.tip.catalogue.3@photo_items": {
+  "en": "Use the filters (colour, price, stock) to find one quickly.",
+  "te": "ఒకటి త్వరగా వెతకడానికి ఫిల్టర్లు (రంగు, ధర, స్టాక్) వాడండి.",
+  "hi": "एक को जल्दी ढूँढने के लिए फ़िल्टर (रंग, दाम, स्टॉक) इस्तेमाल करें।",
+  "kn": "ಒಂದನ್ನು ಬೇಗ ಹುಡುಕಲು ಫಿಲ್ಟರ್ಸ್ ಅನ್ನು (ಬಣ್ಣ, ಬೆಲೆ, ಸ್ಟಾಕ್) ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "report.sarees.title@photo_items": {
+  "en": "Items sent most",
+  "te": "ఎక్కువగా పంపిన ఐటమ్స్",
+  "hi": "सबसे ज़्यादा भेजे गए आइटम",
+  "kn": "ಹೆಚ್ಚು ಕಳುಹಿಸಿದ ಐಟಮ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "report.sarees.empty@photo_items": {
+  "en": "No item photos were sent this week yet.",
+  "te": "ఈ వారం ఇంకా ఐటమ్స్ ఫొటోలు పంపలేదు.",
+  "hi": "इस हफ़्ते अभी किसी आइटम का फोटो नहीं भेजा गया।",
+  "kn": "ಈ ವಾರ ಇನ್ನೂ ಐಟಮ್ಸ್ ಫೋಟೋ ಕಳುಹಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "report.sarees.unmatched@photo_items": {
+  "en": "{n} sent messages had photos we could not match to an item in your list.",
+  "te": "పంపిన {n} మెసేజ్‌ల ఫొటోలను మీ లిస్ట్‌లోని ఐటమ్‌తో కలపలేకపోయాను.",
+  "hi": "भेजे गए {n} मैसेज के फोटो आपकी लिस्ट के किसी आइटम से नहीं मिले।",
+  "kn": "ಕಳುಹಿಸಿದ {n} ಮೆಸೇಜಸ್‌ನಲ್ಲಿ ಫೋಟೋಸ್ ಇದ್ದವು, ಅವನ್ನು ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನ ಐಟಂಗೆ ಹೊಂದಿಸಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "report.sarees.unmatched.one@photo_items": {
+  "en": "1 sent message had photos we could not match to an item in your list.",
+  "te": "పంపిన 1 మెసేజ్ ఫొటోలను మీ లిస్ట్‌లోని ఐటమ్‌తో కలపలేకపోయాను.",
+  "hi": "भेजे गए 1 मैसेज के फोटो आपकी लिस्ट के किसी आइटम से नहीं मिले।",
+  "kn": "ಕಳುಹಿಸಿದ 1 ಮೆಸೇಜ್‌ನಲ್ಲಿ ಫೋಟೋಸ್ ಇದ್ದವು, ಅವನ್ನು ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನ ಐಟಂಗೆ ಹೊಂದಿಸಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dta.kind.stock@photo_items": {
+  "en": "Item stock",
+  "te": "ఐటమ్స్ స్టాక్",
+  "hi": "आइटम का स्टॉक",
+  "kn": "ಐಟಮ್ಸ್ ಸ್ಟಾಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dta.issue.item_name_missing@photo_items": {
+  "en": "The item name is missing.",
+  "te": "ఐటమ్ పేరు లేదు.",
+  "hi": "आइटम का नाम नहीं है।",
+  "kn": "ಐಟಂ ಹೆಸರು ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dta.field.item_name@photo_items": {
+  "en": "Item name",
+  "te": "ఐటమ్ పేరు",
+  "hi": "आइटम का नाम",
+  "kn": "ಐಟಂ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dta.import.intro@photo_items": {
+  "en": "Add customers or update item stock from a CSV or Excel file. You see every row before anything is saved. People and items already in your list are never changed.",
+  "te": "CSV లేదా Excel ఫైల్ నుంచి కస్టమర్లను చేర్చండి లేదా ఐటమ్స్ స్టాక్‌ను అప్‌డేట్ చేయండి. ఏదైనా సేవ్ అయ్యే ముందు ప్రతి వరుసా మీకు కనిపిస్తుంది. మీ లిస్ట్‌లో ఉన్నవారు, ఐటమ్స్ ఎప్పటికీ మారవు.",
+  "hi": "CSV या Excel फ़ाइल से ग्राहक जोड़ें या आइटम का स्टॉक अपडेट करें। कुछ भी सेव होने से पहले हर लाइन आपको दिखती है। आपकी लिस्ट में पहले से मौजूद लोग और आइटम कभी नहीं बदलते।",
+  "kn": "ಸಿಎಸ್‌ವಿ ಅಥವಾ ಎಕ್ಸೆಲ್ ಫೈಲ್‌ನಿಂದ ಕಸ್ಟಮರ್ಸ್ ಅನ್ನು ಸೇರಿಸಿ ಅಥವಾ ಐಟಮ್ಸ್ ಸ್ಟಾಕ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ. ಏನಾದರೂ ಸೇವ್ ಆಗುವ ಮೊದಲು ಪ್ರತಿ ಸಾಲೂ ನಿಮಗೆ ಕಾಣುತ್ತದೆ. ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವವರು, ಐಟಮ್ಸ್ ಎಂದೂ ಬದಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ls.err.gone@photo_items": {
+  "en": "That item is no longer here.",
+  "te": "ఆ ఐటమ్ ఇక్కడ లేదు.",
+  "hi": "वह आइटम अब यहाँ नहीं है।",
+  "kn": "ಆ ಐಟಂ ಈಗ ಇಲ್ಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.photos": {
+  "en": "Open the items with photos",
+  "te": "ఫోటోలు ఉన్న ఐటమ్స్ తెరవండి",
+  "hi": "फोटो वाले आइटम खोलें",
+  "kn": "ಫೋಟೋ ಇರುವ ಐಟಮ್ಸ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.photo.full@photo_items": {
+  "en": "An item can have 8 photos at most.",
+  "te": "ఒక ఐటమ్‌కు 8 ఫోటోల వరకే పెట్టవచ్చు.",
+  "hi": "एक आइटम में आठ फोटो तक ही लग सकते हैं।",
+  "kn": "ಒಂದು ಐಟಂಗೆ ಎಂಟು ಫೋಟೋ ಮಾತ್ರ ಹಾಕಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "emp.res.title": {
   "en": "Results",

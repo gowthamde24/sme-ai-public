@@ -24,12 +24,18 @@ const draw = (over: Partial<AssistantStatus> = {}, owner = true, callsStart: str
 const card = () => document.querySelector('[data-part="emp-card"]') as HTMLElement;
 
 describe("the main assistant's card (owner, 24 Dec 2026)", () => {
-  it("is titled 'Vijaya · Main assistant', without 'Receptionist', and names the language calls start in", () => {
+  it("says 'Main assistant' on its own line (a phone left a loose dot after the name), without 'Receptionist', and names the language calls start in", () => {
     draw();
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Vijaya · Main assistant");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^Vijaya$/);
+    expect(card()).toHaveTextContent("Main assistant");
+    expect(card()).toHaveTextContent(String(words["emp.role.receptionist.d"]));
     expect(card()).not.toHaveTextContent("Receptionist");
     expect(card()).toHaveTextContent("తెలుగు · No calls today");
     expect(card()).not.toHaveTextContent("English");
+  });
+  it("while it is off, it does not say that it answers every call", () => {
+    draw({ state: "paused" });
+    expect(card()).not.toHaveTextContent(String(words["emp.role.receptionist.d"]));
   });
   it("names no language when it is not known where calls start", () => {
     draw({}, true, null);
