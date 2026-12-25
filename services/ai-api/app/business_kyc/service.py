@@ -264,6 +264,15 @@ def older_than(row: dict[str, Any], age: timedelta) -> bool:
         return False
 
 
+def says_submitted(message: str) -> bool:
+    """VoiceLink says that the KYC AS A WHOLE is with them ("KYC has already been submitted", "Your verification is under review"). Not when it speaks of one document or the photo, and not when the words before say no or later. In doubt False: a person looks, and no shop waits for a review that never began."""
+    text = message.lower().replace("_", " ")
+    found = re.search(r"\b(kyc|verification|application)\b.{0,30}?\b(already (been )?submitted|under review)\b", text)
+    if found is None or re.search(r"\b(photo|selfie|image|picture|documents?|aadhaar|aadhar|pan|gst|gstin)\b", text):
+        return False
+    return re.search(r"\b(not|no|never|cannot|will|once|until|before|after|unless|if|when)\b|n[\u2019']t\b", text[:found.end()]) is None
+
+
 def is_verified(live: dict[str, Any]) -> bool:
     """VoiceLink's own word that the business is verified: `kyc_status == 1` AND `is_complete`. NEVER `is_complete` alone: on the real account it became true right after the Aadhaar check while `kyc_status` stayed 0 (Pending) until the Aadhaar document upload and the final submit (26 Nov 2026)."""
     return live.get("kyc_status") == 1 and live.get("is_complete") is True
@@ -295,7 +304,7 @@ class BusinessKycService:
             return {"state": "not_started", "account_type": None, "step": None, "steps": {}, "missing": [], "reason": None, "words": None}
         out: dict[str, Any] = {"state": row["state"], "account_type": row.get("account_type"), "step": None, "steps": {}, "missing": [], "reason": row.get("reason"), "words": WORDS.get(str(row.get("reason") or ""))}
         if out["reason"] == PHOTO_SENT:
-            out["reason"] = None
+            out["reason"] = "submit_refused" if row["state"] == "stuck" else None
         if row["state"] == "stuck" and out["words"] is None:
             out["words"] = WORDS["stuck"]
         if row["state"] == "verified":
@@ -657,10 +666,10 @@ class BusinessKycService:
         return self.status(token, tenant_id)
 
     def _note_photo(self, token: str, tenant_id: uuid.UUID) -> None:
-        """VoiceLink took the live photo: kept as a closed word. The photo is sent, so a failed save must not fail the upload. A `stuck` shop keeps its reason (staff read it) and a verified one needs no note."""
+        """VoiceLink took the live photo: kept as a closed word. The photo is sent, so a failed save must not fail the upload. A shop that is `stuck` stays so, and keeps a reason that staff need (`pan_already_used`); a verified one needs no note."""
         try:
             row = self._row(token, tenant_id)   # read again: the upload took its time
-            if row is not None and row["state"] in ("created", "in_progress", "submitted"):
+            if row is not None and (row["state"] in ("created", "in_progress", "submitted") or (row["state"] == "stuck" and row.get("reason") == "submit_refused")):
                 self._repo.put(token, tenant_id, int(row["client_id"]), None, "in_progress" if row["state"] == "created" else row["state"], PHOTO_SENT)
         except Exception as err:  # noqa: BLE001
             log.warning("business_kyc photo_not_recorded %s", err.__class__.__name__)
@@ -673,7 +682,7 @@ class BusinessKycService:
             if _unavailable(exc):
                 raise refusal("unavailable", status=503) from None
             missing, only_photo = exc.data.get("missing_documents"), False
-            if isinstance(missing, list):
+            if isinstance(missing, list) and missing:   # (an empty list says nothing)
                 labels = [m for m in missing if isinstance(m, str) and len(m) < 40][:5]
                 kinds = {document_kind(m) for m in labels}
                 log.warning("business_kyc submit_missing=%s", ",".join(sorted(kinds)) or "none")
@@ -686,7 +695,7 @@ class BusinessKycService:
             live = self._readable(client_id)   # once, and before anything is called stuck
             check, photo, text = pan_check(live), live_photo(live), exc.message.lower().replace("_", " ")
             about_photo = only_photo or re.search(r"\b(photo|selfie|image|picture)\b", text) is not None
-            sent = photo is None and kept_reason(row) is not None   # the status does not name the photo, but VoiceLink took one from us
+            sent = photo is None and (kept_reason(row) is not None or (about_photo and re.search(r"\bunder review\b", text) is not None))   # the status does not name the photo, but VoiceLink took one from us, or says that it looks at it
             if is_verified(live):
                 self._record(token, tenant_id, client_id, "verified", None)
                 return self.status(token, tenant_id)
@@ -701,15 +710,19 @@ class BusinessKycService:
                 raise refusal("photo_already_sent") from None
             if any(live.get(k) in (False, "0") for k in ("pan_verified", "aadhaar_verified", *(("gst_verified",) if row.get("account_type") == "business" else ()))):   # (an individual has no GST)
                 raise refusal("step_order") from None
-            if live.get("is_complete") is True and re.search(r"\balready (been )?submitted\b|\bunder review\b", text):   # never on is_complete alone: it is true before the submit too (see is_verified)
+            docs, needed = live.get("documents"), NEEDED.get(str(row.get("account_type")), NEEDED["individual"])
+            gone = [DOCUMENTS[d] for d in needed if isinstance(docs, dict) and isinstance(docs.get(d), dict) and docs[d].get("uploaded") is False]
+            if gone:   # named by the status as not uploaded
+                raise refusal("missing_documents", extra={"missing": gone}) from None
+            if live.get("is_complete") is True and says_submitted(exc.message):   # never on is_complete alone: it is true before the submit too (see is_verified)
                 self._repo.put(token, tenant_id, client_id, None, "submitted", kept_reason(row))
                 return self.status(token, tenant_id)
-            if sent and not older_than(row, PHOTO_WAIT):
+            if sent and row["state"] != "stuck" and not older_than(row, PHOTO_WAIT):   # (a stuck one stays with the person who looks)
                 raise refusal("photo_already_sent") from None
             if photo is None and not sent and re.search(r"\ball (the )?(\w+ )?steps\b", text):   # VoiceLink's status does not name the photo at all: it is the one step we cannot see
                 log.warning("business_kyc submit_missing=photo_unseen")
                 raise refusal("live_photo_needed") from None
-            self._repo.put(token, tenant_id, client_id, None, "stuck", "submit_refused")   # not a missing document: a person at Stack19 looks (`stuck` tells the team, as above)
+            self._repo.put(token, tenant_id, client_id, None, "stuck", kept_reason(row) or "submit_refused")   # not a missing document: a person at Stack19 looks (`stuck` tells the team, as above)
             raise refusal("stuck", status=409) from None
         self._repo.put(token, tenant_id, client_id, None, "submitted", kept_reason(row))
         return self.status(token, tenant_id)

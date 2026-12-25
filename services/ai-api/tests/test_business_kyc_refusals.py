@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from app.business_kyc.service import names_another_account
+from app.business_kyc.service import names_another_account, says_submitted
 from app.errors import ApiError
 from tests.fakes import auth
 from tests.test_business_kyc import FakeVoiceLink, Repo, T, world
@@ -115,6 +115,59 @@ def test_a_submit_refused_because_it_is_done_already_is_no_failure(message: str,
     vl.status_doc = live
     r = client.post(f"{T}/submit", headers=OWNER)
     assert r.status_code == 200 and r.json()["state"] == state and repo.row is not None and repo.row["state"] == state
+
+
+@pytest.mark.parametrize(("message", "said"), [
+    ("KYC has already been submitted.", True), ("KYC already submitted", True), ("Your verification is under review", True), ("The application is currently under review. We will write to you when it is done, if needed.", True),
+    ("Your live photo is under review", False), ("Aadhaar document is under review", False), ("Details not already submitted", False), ("KYC is not under review", False), ("KYC isn't under review yet", False), ("KYC not already submitted", False),
+    ("KYC will be under review after the last step", False), ("KYC photo already submitted", False), ("The PAN verification is under review", False), ("GST verification is under review", False), ("KYC documents are under review", False), ("Already submitted", False), ("", False),
+])
+def test_only_a_sentence_about_the_whole_kyc_is_a_submitted_one(message: str, said: bool) -> None:
+    assert says_submitted(message) is said
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": message, "data": {}})
+    vl.status_doc = {**PHOTO_APPROVED, "is_complete": True}
+    r = client.post(f"{T}/submit", headers=OWNER)
+    assert repo.row is not None and (r.status_code, repo.row["state"]) == ((200, "submitted") if said else (409, "stuck"))
+
+
+def test_a_photo_under_review_that_the_status_does_not_name_was_sent() -> None:
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": "Your live photo is under review", "data": {}})
+    vl.status_doc = {**EMPTY, "is_complete": True}
+    r = client.post(f"{T}/submit", headers=OWNER)
+    assert r.status_code == 422 and r.json()["error"]["reason"] == "photo_already_sent" and repo.row is not None and repo.row["state"] == "created"
+
+
+@pytest.mark.parametrize(("live", "code", "word"), [({"documents": {}, "kyc_status": 1, "is_complete": True}, 200, None), (PHOTO_NONE, 422, "live_photo_needed"), (EMPTY, 409, "stuck")])
+def test_an_empty_missing_list_is_no_list(live: dict[str, Any], code: int, word: str | None) -> None:
+    client, _, vl = answering("/final-submit", 422, {"status": False, "message": "x", "data": {"missing_documents": []}})
+    vl.status_doc = live
+    r = client.post(f"{T}/submit", headers=OWNER)
+    assert (r.status_code, r.json().get("error", {}).get("reason")) == (code, word)
+
+
+@pytest.mark.parametrize(("account_type", "docs", "missing"), [
+    (None, {"aadhaar": {"uploaded": False}, "pan": {"uploaded": True}}, ["Aadhaar"]), ("individual", {"aadhaar": {"uploaded": False}, "gst": {"uploaded": False}}, ["Aadhaar"]), ("business", {"aadhaar": {"uploaded": True}, "gst": {"uploaded": False}}, ["GST Certificate"]),
+])
+def test_a_document_the_status_names_as_not_uploaded_is_said(account_type: str | None, docs: dict[str, Any], missing: list[str]) -> None:
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": ALL_STEPS, "data": {}})
+    assert repo.row is not None
+    repo.row["account_type"] = account_type
+    vl.status_doc = {"documents": {**PHOTO_APPROVED["documents"], **docs}, "kyc_status": 0}   # type: ignore[dict-item]
+    r = client.post(f"{T}/submit", headers=OWNER)
+    assert r.status_code == 422 and (r.json()["error"]["reason"], r.json()["error"]["missing"]) == ("missing_documents", missing) and repo.row["state"] != "stuck"
+
+
+@pytest.mark.parametrize("data", [{}, {"missing_documents": ["Live Photo"]}])
+def test_a_stuck_shop_that_sends_its_photo_is_not_asked_again(data: dict[str, Any]) -> None:
+    client, repo, vl = answering("/final-submit", 422, {"status": False, "message": ALL_STEPS, "data": data})
+    assert repo.row is not None
+    repo.row.update(state="stuck", reason="submit_refused")
+    r = photo(client)
+    assert r.status_code == 200 and (r.json()["state"], r.json()["reason"]) == ("stuck", "submit_refused") and repo.row["reason"] == "photo_sent"
+    for _ in range(2):
+        assert client.post(f"{T}/submit", headers=OWNER).status_code == 409 and (repo.row["state"], repo.row["reason"]) == ("stuck", "photo_sent")
+    vl.fail[UPLOAD] = (422, {})
+    assert photo(client).json()["error"]["reason"] == "photo_already_sent"
 
 
 @pytest.mark.parametrize(("path", "message", "data", "reason"), [
