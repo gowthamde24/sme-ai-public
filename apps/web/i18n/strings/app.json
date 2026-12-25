@@ -175863,5 +175863,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pick.kyc.err.live_photo_needed": {
+  "en": "The phone service also needs a live photo (selfie) of you. Please contact us and we will finish this step with you.",
+  "te": "ఫోన్ సర్వీస్‌కి మీ లైవ్ ఫోటో (సెల్ఫీ) కూడా కావాలి. మాకు చెప్పండి, ఈ స్టెప్ మీతో కలిసి పూర్తి చేస్తాం.",
+  "hi": "फ़ोन सर्विस को आपकी एक लाइव फ़ोटो (सेल्फ़ी) भी चाहिए। हमसे संपर्क करें, हम यह स्टेप आपके साथ पूरा करेंगे।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್‌ಗೆ ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ (ಸೆಲ್ಫಿ) ಕೂಡ ಬೇಕು. ನಮಗೆ ತಿಳಿಸಿ, ಈ ಸ್ಟೆಪ್ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಮುಗಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
