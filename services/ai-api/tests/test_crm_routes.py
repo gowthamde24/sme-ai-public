@@ -40,7 +40,8 @@ OUT_DEF = {
     "leads": "LeadOut",
     "opportunities": "OpportunityOut",
 }
-PAGE_DEF = {k: f"Page_{v}_" for k, v in OUT_DEF.items()}
+# (25 Dec 2026) the Lead Desk page adds total and counts: its own schema, LeadPage
+PAGE_DEF = {k: f"Page_{v}_" for k, v in OUT_DEF.items()} | {"leads": "LeadPage"}
 COMPANY_ID = str(uuid.uuid4())
 
 
