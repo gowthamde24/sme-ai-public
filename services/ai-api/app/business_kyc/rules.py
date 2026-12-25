@@ -7,6 +7,7 @@ Pure: no network, no database. A refusal is a closed word per field (`reasons`),
 from __future__ import annotations
 
 import re
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from app.errors import ApiError
@@ -39,6 +40,8 @@ REASONS: dict[str, str] = {
     "pincode_invalid": "Enter the 6-digit PIN code.",
     "terms_required": "Please accept the terms to continue.",
     "pan_invalid": "A PAN has 5 letters, 4 digits and 1 letter, like AAAAA9999A.",
+    "dob_required": "Enter the date of birth on the PAN, or the date the business was registered.",
+    "dob_invalid": "Enter a real date that is not in the future.",
     "gstin_invalid": "A GSTIN has 15 characters, like 22AAAAA0000A1Z5.",
     "gstin_business_only": "A GSTIN is only for a business account.",
     "document_type_invalid": "Choose PAN, Aadhaar or GST.",
@@ -102,7 +105,19 @@ def check_details(raw: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     return clean, bad
 
 
-def check_pan(raw: dict[str, Any]) -> tuple[str, str, dict[str, str]]:
+def _pan_date(value: str) -> bool:
+    """YYYY-MM-DD, a real day from 1900 to today (in India)."""
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return False
+    try:
+        day = date.fromisoformat(value)
+    except ValueError:
+        return False
+    return date(1900, 1, 1) <= day <= (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date()
+
+
+def check_pan(raw: dict[str, Any]) -> tuple[str, str, str, dict[str, str]]:
+    """(PAN, holder's name, date of birth or incorporation, the refusals by field). VoiceLink refuses every PAN without the date (Dec 2026)."""
     bad: dict[str, str] = {}
     pan = _text(raw.get("pan_number")).upper()
     if not PAN.fullmatch(pan):
@@ -110,7 +125,12 @@ def check_pan(raw: dict[str, Any]) -> tuple[str, str, dict[str, str]]:
     holder = _text(raw.get("holder_name"))
     if not 2 <= len(holder) <= 120 or not CLEAN.match(holder):
         bad["holder_name"] = "name_required"
-    return pan, holder, bad
+    dob = _text(raw.get("pan_dob"))
+    if not dob:
+        bad["pan_dob"] = "dob_required"
+    elif not _pan_date(dob):
+        bad["pan_dob"] = "dob_invalid"
+    return pan, holder, dob, bad
 
 
 def check_gstin(raw: dict[str, Any], account_type: str | None) -> tuple[str, dict[str, str]]:
