@@ -107,8 +107,9 @@ class Shop:
     def create(self, token: str, tenant: uuid.UUID, list_id: uuid.UUID, name: str, kind: str) -> dict[str, Any]:
         if self.refuse:
             raise ListRefused(self.refuse)
-        self.lists_.append(a_list(name, id=str(list_id)))
-        return self.lists_[-1]
+        made: dict[str, Any] = a_list(name, id=str(list_id))
+        self.lists_.append(made)
+        return made
 
     def rows_import(self, token: str, tenant: uuid.UUID, list_id: uuid.UUID, rows: list[dict[str, Any]], label: Any, mapping: Any) -> dict[str, Any]:
         self.rows.append((str(list_id), rows))

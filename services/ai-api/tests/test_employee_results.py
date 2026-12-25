@@ -35,7 +35,8 @@ class Repo:
 def client(*, asked: Any = ON, **kw: Any) -> tuple[Any, Repo]:
     repo = Repo()
     made, _ = make_client(**{"employees": repo, "employee_copy": True, **kw})
-    made.app.state.runtime = dataclasses.replace(made.app.state.runtime, not_answered=asked)
+    app: Any = made.app
+    app.state.runtime = dataclasses.replace(app.state.runtime, not_answered=asked)
     return made, repo
 
 

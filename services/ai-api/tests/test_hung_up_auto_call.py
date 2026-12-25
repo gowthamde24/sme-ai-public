@@ -35,8 +35,9 @@ from app.telephony.settings import gate_settings
 from app.telephony.voicelink_routes import _known_call
 from tests.fakes import TENANT_A, auth, make_client
 from tests.suppression_fakes import CLEAR
-from tests.test_hand_over import FakeCallsRepo
-from tests.test_pl_outbound import BASE, INDIA_10AM, TENANT, FakeRepo
+from tests.test_ph_calls_api import FakeCallsRepo
+from tests.test_pl_inbound import BASE
+from tests.test_pl_outbound import INDIA_10AM, TENANT, FakeRepo
 
 PHONE = "+919000000011"
 CALL, CONTACT = uuid.UUID(int=0xCA11), uuid.UUID(int=0xC0)
@@ -168,7 +169,7 @@ def test_what_the_database_says_alone_refuses_and_nothing_is_dialled(over: dict[
 
 def test_off_or_at_night_or_without_the_persons_keys_or_when_unread_or_no_longer_ours_nobody_is_dialled() -> None:
     for kw, settings, now, reason in (({}, {"return_calls": False}, INDIA_10AM, "not_approved"), ({}, {}, INDIA_10AM - timedelta(hours=2), "outside_window"), ({"returning": None}, {}, INDIA_10AM, "not_approved")):
-        out, api = placer(Repo(), now=cast(datetime, now), **cast(Any, settings))
+        out, api = placer(Repo(), now=now, **cast(Any, settings))
         with pytest.raises(OutboundRefused) as why:
             back(out, **cast(Any, kw))
         assert why.value.reason == reason and api.placed == []
@@ -317,11 +318,16 @@ def test_only_the_owner_turns_it_on_it_is_off_by_default_and_off_in_a_deployment
 
 def test_the_worker_asks_only_with_both_switches_on_and_the_door_is_closed_while_it_is_off() -> None:
     on = {"hung_up_auto_call": True, "hung_up_call_back": True, "outreach_dialer": "voicelink", "outreach_api_url": "https://api.example.com", "public_base_url": "https://api.example.com"}
-    assert build_return_calls_pass(Settings(_env_file=None, **{**on, "hung_up_auto_call": False})) is None  # type: ignore[arg-type]
-    assert build_return_calls_pass(Settings(_env_file=None, **{**on, "hung_up_call_back": False})) is None  # type: ignore[arg-type]
-    made = build_return_calls_pass(Settings(_env_file=None, **on))  # type: ignore[arg-type]
+    assert build_return_calls_pass(Settings(_env_file=None, **{**on, "hung_up_auto_call": False})) is None  # type: ignore[call-arg, arg-type]
+    assert build_return_calls_pass(Settings(_env_file=None, **{**on, "hung_up_call_back": False})) is None  # type: ignore[call-arg, arg-type]
+    made = build_return_calls_pass(Settings(_env_file=None, **on))  # type: ignore[call-arg, arg-type]
     seen: list[httpx.Request] = []
-    made._client = httpx.Client(transport=httpx.MockTransport(lambda r: (seen.append(r), httpx.Response(404))[1]))
+
+    def closed(r: httpx.Request) -> httpx.Response:
+        seen.append(r)
+        return httpx.Response(404)
+
+    made._client = httpx.Client(transport=httpx.MockTransport(closed))
     assert made.run("tok") is None and str(seen[0].url) == "https://api.example.com/v1/internal/telephony/return-calls"
     c, _ = make_client()
     assert c.post("/v1/internal/telephony/return-calls", json={"limit": 1}, headers=auth("a_owner")).status_code == 404

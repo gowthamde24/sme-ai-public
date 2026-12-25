@@ -115,6 +115,13 @@ class FakeRepo:
             raise RuntimeError("data layer down")
         return self.approval_answer
 
+    # the one call back to a person who hung up (HUNG_UP_AUTO_CALL): this stand-in knows no such person, so it is refused; tests/test_hung_up_auto_call.py has the one that does
+    def return_call_facts(self, token: str, tenant_id: uuid.UUID, incoming: uuid.UUID, number: str, keys: dict[str, Any], also: dict[str, Any]) -> dict[str, Any]:
+        return {"approved": False}
+
+    def return_call_dialled(self, token: str, tenant_id: uuid.UUID, incoming: uuid.UUID, call_id: uuid.UUID) -> bool:
+        return False
+
 
 def placer(*, mode: str = "sandbox", numbers: frozenset[str] = frozenset({OWNER}), now: datetime = INDIA_10AM, repo: FakeRepo | None = None, api: FakePlivoApi | None = None,
            confirmed: bool = False, active: int = 0, do_not_contact: Any = lambda token, tenant, number: "clear") -> tuple[PlivoOutbound, FakeRepo, FakePlivoApi]:
