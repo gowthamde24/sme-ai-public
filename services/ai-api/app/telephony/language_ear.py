@@ -431,6 +431,7 @@ class LanguageEar:
         self._own_seen = False       # the caller spoke the line's language in the call's own letters: one turn's words alone never switch any more
         self._own_telugu = False     # ... surely, with a word the recogniser never puts into a translated English sentence: the caller speaks Telugu, whatever the detector said or missed
         self._listened = 0           # turns listened to in this call (MAX_LISTENED)
+        self._put_off: str | None = None   # the language of a late switch that was dropped one turn ago for Telugu words the detector had not heard yet
         self._late_dropped = False   # a late switch was dropped for the turn whose log line comes next
         self._heard_switches = 0     # switches by hearing in this call (MAX_HEARD_SWITCHES)
         self._en_gaps = 0            # short "en" readings in a row inside a run
@@ -676,15 +677,19 @@ class LanguageEar:
                 left -= clock() - began
 
         late, self._late = self._late, None
+        put_off, self._put_off = self._put_off, None
         found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
         if self.decides and found is not None and turn.open:
             await finished()   # (the late answer moves the call: is it still that language now?)
         if found is not None and found.why != "heard_request" and current == self._home and surely_own(current, own) and not self._decided_other(turn, turn.heard if not turn.open else None, current):
             # (25 Dec 2026, review) the late answer moves the call, but the caller now speaks clear Telugu: no switch, and nothing heard before counts any more
-            self._clear()
-            self._heard_switches = max(0, self._heard_switches - 1)
-            self._late_dropped = True
-            found = None
+            decided = turn.open and late is not None and self._decided_other(late, late.heard, current) and not language_signs.dialect(language_rule.content_words(own))
+            if not (decided and (put_off == found.switch_to or found.why == "heard_turns")):   # (these words may be the locked recogniser's TRANSLATION: a second whole sentence decided in the same language, in a row, moves the call without waiting for this turn's answer)
+                self._put_off = found.switch_to if decided else None
+                self._clear()
+                self._heard_switches = max(0, self._heard_switches - 1)
+                self._late_dropped = True
+                found = None
         if turn.open and (self._run or found is not None or self.needed() or self._words_of(turn, current) is not None):
             await finished()
         self.counts["late"] += bool(turn.open)
@@ -1023,12 +1028,13 @@ class LanguageEar:
         self._clear()
         self._recent.clear()
         self._undecided = []
-        self._late = None
+        self._late = self._put_off = None
 
     def switched(self) -> None:
         """The call changed its language (by this ear or by the rule): what was heard before speaks no more (24 Dec review: an old sign undid a right switch), and the ear listens again for a
         while so the caller can go back, at most RELISTENS times in a call."""
         self._clear()
+        self._put_off = None
         self._undecided = []   # (heard under the old language: it must not speak for or against the new one)
         self._recent.clear()
         self._home_run = self._home_strong = 0
