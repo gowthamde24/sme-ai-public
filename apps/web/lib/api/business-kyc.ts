@@ -37,6 +37,8 @@ export type KycStatus = {
   reserve?: Reserve | null;
   /** the DigiLocker check reached the phone service: true; still pending: false; the service does not say: null (the old `steps.aadhaar` is only about an uploaded document) */
   aadhaarVerified?: boolean | null;
+  /** VoiceLink's last step, a live photo (selfie) of the person (25 Dec 2026): absent = the API does not have the step yet (names to be confirmed with planner/kyc-live-photo) */
+  livePhoto?: LivePhoto;
   /** C1's #1709 (app audit item 13): what pressing Start holds now, in paise (the API's number); absent when the API does not send a whole amount */
   holdPaise?: number;
   /** C1's #1709: the balance covers the hold; absent when the API does not send a real true/false (then the page is as it was) */
@@ -73,6 +75,7 @@ export function parseStatus(json: unknown): KycStatus {
     reason: statusReason(x.reason),
     reserve: parseReserve(x.reserve),
     aadhaarVerified: typeof x.aadhaar_verified === "boolean" ? x.aadhaar_verified : null,
+    ...(parseLivePhoto(x.live_photo) ? { livePhoto: parseLivePhoto(x.live_photo) as LivePhoto } : {}),
     ...(typeof x.hold_paise === "number" && Number.isSafeInteger(x.hold_paise) && x.hold_paise >= 0 && x.hold_paise <= 100_000_000_00 ? { holdPaise: x.hold_paise } : {}),
     ...(typeof x.can_afford === "boolean" ? { canAfford: x.can_afford } : {}),
   };
@@ -132,4 +135,16 @@ export async function kycAadhaar(token: string, tenantId: string): Promise<strin
 }
 export const kycDocument = async (token: string, tenantId: string, type: DocType, contentType: string, base64: string): Promise<KycStatus> =>
   parseStatus(await post(token, tenantId, "documents", { document_type: oneOf(type, DOC_TYPES, "document_type"), content_type: oneOf(contentType, ["image/jpeg", "image/png", "application/pdf"] as const, "content_type"), content_base64: base64 }));
+export const LIVE_PHOTO_STATES = ["none", "pending", "approved", "rejected"] as const;
+export const LIVE_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const LIVE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+/** `reason`: a closed word of the phone service's refusal (rejected only), never free text */
+export type LivePhoto = { state: (typeof LIVE_PHOTO_STATES)[number]; reason: string | null };
+function parseLivePhoto(v: unknown): LivePhoto | null {
+  if (!isRec(v) || !(LIVE_PHOTO_STATES as readonly unknown[]).includes(v.state)) return null;
+  return { state: v.state as LivePhoto["state"], reason: v.state === "rejected" && typeof v.reason === "string" && /^[a-z][a-z_]{1,40}$/.test(v.reason) ? v.reason : null };
+}
+/** The live photo (selfie): JPEG, PNG or WebP, at most 5 MB, base64 like the documents (POST .../business/live-photo; names to be confirmed with planner/kyc-live-photo). */
+export const kycLivePhoto = async (token: string, tenantId: string, contentType: string, base64: string): Promise<KycStatus> =>
+  parseStatus(await post(token, tenantId, "live-photo", { content_type: oneOf(contentType, LIVE_PHOTO_TYPES, "content_type"), content_base64: base64 }));
 export const kycSubmit = async (token: string, tenantId: string): Promise<KycStatus> => parseStatus(await post(token, tenantId, "submit", {}));

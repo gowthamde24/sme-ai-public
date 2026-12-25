@@ -1,5 +1,5 @@
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
-import { DOC_TYPES, fieldReasons, kycAadhaar, kycCancel, kycDetails, kycDocument, kycGst, kycPan, kycStart, kycSubmit, readKyc, refusalReason, type AccountType, type DocType, type KycDetails, type KycReason, type KycStatus } from "@/lib/api/business-kyc";
+import { DOC_TYPES, LIVE_PHOTO_MAX_BYTES, LIVE_PHOTO_TYPES, fieldReasons, kycAadhaar, kycLivePhoto, kycCancel, kycDetails, kycDocument, kycGst, kycPan, kycStart, kycSubmit, readKyc, refusalReason, type AccountType, type DocType, type KycDetails, type KycReason, type KycStatus } from "@/lib/api/business-kyc";
 import { clearJar, readJar, writeJar } from "@/lib/mock/jar";
 import { kycPerClient } from "@/lib/screens/flag";
 
@@ -164,6 +164,19 @@ export async function sendDocument(token: string, tenantId: string, type: unknow
   }
   try {
     return { ok: true, data: await kycDocument(token, tenantId, doc, contentType, Buffer.from(bytes).toString("base64")) };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+/** The live photo (selfie), VoiceLink's last step: checked here again (type and size), then passed on and dropped. The test screen marks it pending. */
+export async function sendLivePhoto(token: string, tenantId: string, contentType: unknown, bytes: Uint8Array): Promise<KycResult> {
+  if (kycPerClient() === "off" || typeof contentType !== "string" || !(LIVE_PHOTO_TYPES as readonly string[]).includes(contentType)) return { ok: false, error: "refused", reason: "file_unreadable" };
+  if (bytes.length === 0) return { ok: false, error: "refused", reason: "file_unreadable" };
+  if (bytes.length > LIVE_PHOTO_MAX_BYTES) return { ok: false, error: "refused", reason: "file_too_big" };
+  if (mock()) return { ok: true, data: { ...mockStatus(await readJar(COOKIE, parseKept, NONE)), livePhoto: { state: "pending", reason: null } } };
+  try {
+    return { ok: true, data: await kycLivePhoto(token, tenantId, contentType, Buffer.from(bytes).toString("base64")) };
   } catch (error) {
     return refused(error);
   }

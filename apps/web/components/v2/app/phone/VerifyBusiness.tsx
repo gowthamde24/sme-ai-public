@@ -13,8 +13,8 @@ import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 
 import { btnMain, fieldHelp } from "../ui";
 import { makeT, type Words } from "../words";
-import { CreditsNeeded, Flow, HoldShort, ReserveNote, holdShort, type Fail, type VerifyActions } from "./KycFlow";
-import { prefillKey } from "./kyc-shared";
+import { CreditsNeeded, Flow, HoldShort, LivePhotoStep, ReserveNote, holdShort, type Fail, type VerifyActions } from "./KycFlow";
+import { prefillKey, refusalSentence } from "./kyc-shared";
 import { Notice, Seg, Step } from "./steps";
 import { cardBox } from "../Card";
 
@@ -179,6 +179,13 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
         </Step>
         <Step n={4} title={t("pick.kyc.s4.t")} state={verified ? "done" : submitted ? "now" : "off"}>
           <p className="m-0 mt-1 text-[15px] text-muted">{verified ? t("pick.kyc.s4.done") : submitted ? t("pick.kyc.s4.checking") : t("pick.kyc.s4.body")}</p>
+          {/* the live photo (selfie), VoiceLink's last step, also after the papers were sent: the shop is not held up while it is checked */}
+          {(submitted || waitingLine || verified) && status.livePhoto && canEdit ? (
+            <div className="mt-3 flex flex-col gap-2">
+              <LivePhotoStep t={t} photo={status.livePhoto} uploadUrl={actions.uploadUrl} busy={busy} run={run} />
+              {fail ? <p role="alert" data-part="verify-error" className="m-0 text-[15px] text-ink">{refusalSentence(t, fail.error, fail.reason)}</p> : null}
+            </div>
+          ) : null}
         </Step>
       </ol>
       <p data-part="verify-chip" data-chip={chip} className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-ink">

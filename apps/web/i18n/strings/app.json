@@ -175962,5 +175962,93 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pick.kyc.selfie.t": {
+  "en": "Live photo of you (selfie)",
+  "te": "మీ లైవ్ ఫోటో (సెల్ఫీ)",
+  "hi": "आपकी लाइव फ़ोटो (सेल्फ़ी)",
+  "kn": "ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ (ಸೆಲ್ಫಿ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.body": {
+  "en": "The phone service needs a photo of your face, taken now. On a phone the front camera opens. Your face clearly, in good light, without a cap or dark glasses.",
+  "te": "ఫోన్ సర్వీస్‌కి ఇప్పుడు తీసిన మీ ముఖం ఫోటో కావాలి. ఫోన్‌లో ముందు కెమెరా తెరుచుకుంటుంది. ముఖం స్పష్టంగా, మంచి వెలుతురులో, టోపీ లేదా నల్ల కళ్లద్దాలు లేకుండా.",
+  "hi": "फ़ोन सर्विस को अभी ली गई आपके चेहरे की फ़ोटो चाहिए। फ़ोन पर सामने वाला कैमरा खुलेगा। चेहरा साफ़, अच्छी रोशनी में, बिना टोपी या काले चश्मे के।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್‌ಗೆ ಈಗ ತೆಗೆದ ನಿಮ್ಮ ಮುಖದ ಫೋಟೋ ಬೇಕು. ಫೋನ್‌ನಲ್ಲಿ ಮುಂದಿನ ಕ್ಯಾಮೆರಾ ತೆರೆಯುತ್ತದೆ. ಮುಖ ಸ್ಪಷ್ಟವಾಗಿ, ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ, ಟೋಪಿ ಅಥವಾ ಕಪ್ಪು ಕನ್ನಡಕ ಇಲ್ಲದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.file": {
+  "en": "Take or choose the photo (JPEG, PNG or WebP, up to 5 MB)",
+  "te": "ఫోటో తీయండి లేదా ఎంచుకోండి (JPEG, PNG లేదా WebP, 5 MB వరకు)",
+  "hi": "फ़ोटो लें या चुनें (JPEG, PNG या WebP, 5 MB तक)",
+  "kn": "ಫೋಟೋ ತೆಗೆಯಿರಿ ಅಥವಾ ಆರಿಸಿ (JPEG, PNG ಅಥವಾ WebP, 5 MB ವರೆಗೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.too_big": {
+  "en": "That photo is bigger than 5 MB.",
+  "te": "ఆ ఫోటో 5 MB కంటే పెద్దది.",
+  "hi": "यह फ़ोटो 5 MB से बड़ी है।",
+  "kn": "ಆ ಫೋಟೋ 5 MB ಗಿಂತ ದೊಡ್ಡದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.type": {
+  "en": "Choose a photo: JPEG, PNG or WebP (not a PDF).",
+  "te": "ఫోటో ఎంచుకోండి: JPEG, PNG లేదా WebP (PDF కాదు).",
+  "hi": "फ़ोटो चुनें: JPEG, PNG या WebP (PDF नहीं)।",
+  "kn": "ಫೋಟೋ ಆರಿಸಿ: JPEG, PNG ಅಥವಾ WebP (PDF ಅಲ್ಲ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.pending": {
+  "en": "Your live photo is being checked. You can go on meanwhile; nothing waits for it.",
+  "te": "మీ లైవ్ ఫోటో చెక్ అవుతోంది. ఈలోపు మీరు కొనసాగించవచ్చు; దాని కోసం ఏదీ ఆగదు.",
+  "hi": "आपकी लाइव फ़ोटो जाँची जा रही है। तब तक आप आगे बढ़ सकते हैं; इसके लिए कुछ नहीं रुकता।",
+  "kn": "ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಅಷ್ಟರಲ್ಲಿ ಮುಂದುವರಿಸಬಹುದು; ಅದಕ್ಕಾಗಿ ಏನೂ ನಿಲ್ಲುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.approved": {
+  "en": "Your live photo is accepted.",
+  "te": "మీ లైవ్ ఫోటో ఒప్పుకున్నారు.",
+  "hi": "आपकी लाइव फ़ोटो स्वीकार हो गई।",
+  "kn": "ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ ಒಪ್ಪಿಗೆಯಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.rejected": {
+  "en": "The phone service did not accept the photo. Please take a new one: your face clearly, in good light.",
+  "te": "ఫోన్ సర్వీస్ ఆ ఫోటో ఒప్పుకోలేదు. కొత్తది తీయండి: ముఖం స్పష్టంగా, మంచి వెలుతురులో.",
+  "hi": "फ़ोन सर्विस ने फ़ोटो स्वीकार नहीं की। नई फ़ोटो लें: चेहरा साफ़, अच्छी रोशनी में।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಆ ಫೋಟೋ ಒಪ್ಪಲಿಲ್ಲ. ಹೊಸದು ತೆಗೆಯಿರಿ: ಮುಖ ಸ್ಪಷ್ಟವಾಗಿ, ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

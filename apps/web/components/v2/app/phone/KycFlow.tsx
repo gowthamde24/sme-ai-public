@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
-import type { AccountType, DocType, KycStatus } from "@/lib/api/business-kyc";
+import { LIVE_PHOTO_MAX_BYTES, LIVE_PHOTO_TYPES, type AccountType, type DocType, type KycStatus, type LivePhoto } from "@/lib/api/business-kyc";
 import type { KycResult } from "@/lib/phone-kyc/source";
 
 import { Tick } from "../ds/Tick";
@@ -118,6 +118,7 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
           })}
         </ul>
       ) : null}
+      {status.livePhoto && next === null && !editing ? <LivePhotoStep t={t} photo={status.livePhoto} uploadUrl={actions.uploadUrl} busy={busy} run={run} /> : null}
       {problem}
       {!editing && next === null ? (
         <div>
@@ -574,6 +575,53 @@ export function ReserveNote({ t, status, canEdit, busy, onCancel }: { t: Say; st
           </p>
         )
       ) : null}
+    </div>
+  );
+}
+
+
+/**
+ * The live photo (selfie), VoiceLink's last step (25 Dec 2026): on a phone the front camera opens (`capture="user"`), on a computer a file is chosen; JPEG, PNG or WebP, at most 5 MB (no PDF). The shop is not held up while it is checked.
+ * none / rejected: take one (rejected says why in plain words); pending: being checked; approved: done. Goes through the same upload address as the documents (`type=live_photo`), held in memory there and dropped.
+ */
+export function LivePhotoStep({ t, photo, uploadUrl, busy, run }: { t: Say; photo: LivePhoto; uploadUrl: string; busy: boolean; run: FlowProps["run"] }) {
+  const [file, setFile] = React.useState<File | null>(null);
+  const [sending, setSending] = React.useState(false);
+  const bad = file === null ? null : file.size > LIVE_PHOTO_MAX_BYTES ? "pick.kyc.selfie.too_big" : !(LIVE_PHOTO_TYPES as readonly string[]).includes(file.type) ? "pick.kyc.selfie.type" : null;
+  if (photo.state === "approved") return <p data-part="live-photo" data-state="approved" className="m-0 text-[15px] font-semibold text-ink">{t("pick.kyc.selfie.approved")}</p>;
+  if (photo.state === "pending") return <p role="status" data-part="live-photo" data-state="pending" className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.pending")}</p>;
+  async function send() {
+    if (!file || bad) return;
+    setSending(true);
+    await run(async () => {
+      const form = new FormData();
+      form.set("type", "live_photo");
+      form.set("file", file);
+      try {
+        const res = await fetch(uploadUrl, { method: "POST", body: form, credentials: "same-origin", cache: "no-store" });
+        const json = (await res.json().catch(() => null)) as KycResult | null;
+        return json && typeof json === "object" && "ok" in json ? json : { ok: false, error: "down" };
+      } catch {
+        return { ok: false, error: "down" };
+      }
+    });
+    setSending(false);
+  }
+  return (
+    <div data-part="live-photo" data-state={photo.state} className="flex flex-col gap-3 border-t border-line pt-4">
+      <b className="text-base text-ink">{t("pick.kyc.selfie.t")}</b>
+      {photo.state === "rejected" ? <p role="alert" className="m-0 text-[15px] font-semibold text-ink">{t("pick.kyc.selfie.rejected")}</p> : null}
+      <p className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.body")}</p>
+      <label htmlFor="kyc-selfie" className="text-[15px] font-semibold text-ink">
+        {t("pick.kyc.selfie.file")}
+      </label>
+      <input id="kyc-selfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" aria-invalid={bad ? true : undefined} aria-describedby={bad ? "kyc-selfie-err" : undefined} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-ink" />
+      {bad ? <FieldError id="kyc-selfie-err" text={t(bad)} /> : null}
+      <div>
+        <button type="button" data-part="send-selfie" disabled={busy || sending || file === null || bad !== null} onClick={() => void send()} className={btnMain}>
+          {t("pick.kyc.send")}
+        </button>
+      </div>
     </div>
   );
 }
