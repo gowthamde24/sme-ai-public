@@ -154,6 +154,7 @@ from app.education.repository import PostgrestEducationRepository
 from app.education.routes import router as education_router
 from app.employees.copy_routes import router as employee_copy_router
 from app.employees.lookup import task_employee_lookup
+from app.employees.question_routes import router as employee_question_router
 from app.employees.repository import EmployeeRepository
 from app.employees.routes import channels_router
 from app.employees.routes import router as employees_router
@@ -1077,6 +1078,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             else None
         ),
         employee_copy=settings.employee_copy,
+        employee_questions=settings.employee_questions,
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
         admin_outbound=_admin_outbound_service(config, settings),
@@ -2335,6 +2337,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)
     app.include_router(sell_lists_router)
+    app.include_router(employee_question_router)
     app.include_router(employee_copy_router)   # (before /employees/{id})
     app.include_router(employees_router)
     app.include_router(channels_router)

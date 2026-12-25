@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -113,6 +113,18 @@ async function draw(lang: Lang) {
   const { container: edit } = render(<CopyForm start={START} words={words} sampleEndpoint="/s" edit={{ employee: { ...made, extraInstructions: "Bulk orders" }, save: no, onSaved: () => undefined }} />);
   take("10-edit", lang, edit);
   cleanup();
+  // the questions made from the job: the price and the two longest ones of the real list, one of them refused
+  const topics = (JSON.parse(fs.readFileSync(path.resolve("../../packages/packs/job_questions.json"), "utf8")) as { topics: { code: string; ask: Record<Lang, string>; eg: Record<Lang, string> }[] }).topics;
+  const long = topics.slice(1).sort((x, y) => y.ask[lang].length - x.ask[lang].length).slice(0, 2);
+  const three = [topics[0], ...long].map((q) => ({ code: q.code, kind: q.code === "price" ? ("price" as const) : ("text" as const), question: q.ask[lang], example: q.eg[lang] }));
+  const q = render(<CopyForm start={START} lines={LINES} team={team} words={words} base="/b" sampleEndpoint="/s" actions={{ create: no, answeredBy: no, look: no }} questions={{ ask: async () => three, save: async () => ({ ok: true, data: [{ code: long[0].code, saved: false, reason: "not_for_schools", calls: null }] }) }} />);
+  fireEvent.change(q.container.querySelector("textarea") as HTMLTextAreaElement, { target: { value: "Admission" } });
+  const box = await waitFor(() => { const el = q.container.querySelector(`[data-part="copy-q-${long[0].code}"] input`); if (!el) throw new Error("not asked yet"); return el as HTMLInputElement; }, { timeout: 4000 });
+  fireEvent.change(box, { target: { value: "x" } });
+  fireEvent.click(q.container.querySelector('[data-part="copy-create"]') as HTMLElement);
+  await screen.findByRole("alert");
+  take("11-questions", lang, q.container);
+  cleanup();
 }
 beforeAll(async () => {
   for (const lang of ["en", "te", "hi", "kn"] as const) await draw(lang);
@@ -159,6 +171,6 @@ describe("no sideways overflow: New AI employee, Who answers which number", () =
     180_000,
   );
   it("has drawn every state it measures", () => {
-    expect(shots.length).toBe(4 * 10);
+    expect(shots.length).toBe(4 * 11);
   });
 });

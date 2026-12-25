@@ -307,6 +307,7 @@
       ],
       "areas": [
         "assistant_context",
+        "employees",
         "not_answered"
       ],
       "default_message": "The assistant's notes are not available right now.",
@@ -7730,6 +7731,7 @@
         "crm_push",
         "dues",
         "education",
+        "employees",
         "erasure",
         "errors",
         "evidence",

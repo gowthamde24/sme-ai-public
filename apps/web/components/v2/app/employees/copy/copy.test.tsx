@@ -18,6 +18,7 @@ import { AskVoiceContext } from "../../today/ask/ask-store";
 import { EmployeeList } from "../EmployeeList";
 import { CopyForm, withExample, type CopyActions } from "./CopyForm";
 import { NumbersList } from "./NumbersList";
+import type { QuestionActions } from "./JobQuestions";
 import { PausedNote } from "./WhoCard";
 import { EmployeePage } from "../page/EmployeePage";
 import { tabsFor } from "../page/tabs";
@@ -35,7 +36,7 @@ const ok = <T,>(data: T): Done<T> => ({ ok: true, data });
 const lostAnswer = { ok: false as const, error: "unavailable" as const };
 const acts = (over: Partial<CopyActions> = {}): CopyActions => ({ create: vi.fn(async () => ok(made)), answeredBy: vi.fn(async () => ok(LINES(NEW, true))), look: vi.fn(async () => ok(LINES())), ...over });
 const team = [{ id: MAIN, name: "Vijaya", isDefault: true, on: true }];
-const draw = (a: CopyActions, start = START(), lines: AnsweredLines | null = LINES(), voice = true, more: { paused?: PausedBy; more?: MoreLines } = {}) =>
+const draw = (a: CopyActions, start = START(), lines: AnsweredLines | null = LINES(), voice = true, more: { paused?: PausedBy; more?: MoreLines; questions?: QuestionActions | null } = {}) =>
   render(
     <AskVoiceContext.Provider value={voice ? ({ language: "en", words: {} } as unknown as BrowserVoice) : null}>
       <CopyForm start={start} lines={lines} team={team} words={words} base="/b" actions={a} sampleEndpoint="/b/voice-pick" {...more} />
@@ -424,5 +425,115 @@ describe("a copy's own page", () => {
     page({ start: null });
     await screen.findByText("Bulk orders.");
     expect(screen.getByRole("status")).toHaveTextContent(words["emp.err.unavailable"]);
+  });
+});
+
+describe("questions made from the job", () => {
+  const Q = [
+    { code: "price", kind: "price", question: "What does it cost?", example: "Example: One month" },
+    { code: "last_date", kind: "text", question: "What is the last date?", example: "Example: 15 June" },
+    { code: "who_decides", kind: "text", question: "Who decides in the end?", example: "Example: The manager" },
+  ] as const;
+  const kept = (code: string, calls: "yes" | "price_list" | "no_room" = "yes") => ({ code, saved: true, reason: null, calls });
+  const asks = (over: Partial<QuestionActions> = {}): QuestionActions => ({ ask: vi.fn(async () => Q), save: vi.fn(async (a) => ok(a.map((x) => kept(x.code)))), ...over });
+  const open = async (q: QuestionActions, a = acts()) => {
+    draw(a, START(), LINES(), true, { questions: q });
+    fireEvent.change(screen.getByRole("textbox", { name: /What should your new AI employee do/ }), { target: { value: "Answers parents about admission" } });
+    await screen.findByText("Not told yet", {}, { timeout: 3000 });
+    return a;
+  };
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it("nothing is asked before the job is written, nor without the switch", async () => {
+    const q = asks();
+    draw(acts(), START(), LINES(), true, { questions: q });
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(q.ask).not.toHaveBeenCalled();
+    expect(part("copy-questions")).toBeNull();
+    cleanup();
+    draw(acts());
+    expect(part("copy-questions")).toBeNull();
+  });
+  it("three at most, each with a grey example, and it says that all employees know the answer", async () => {
+    const q = asks();
+    await open(q);
+    expect(q.ask).toHaveBeenCalledTimes(1);
+    expect(q.ask).toHaveBeenCalledWith("Answers parents about admission");
+    expect(part("copy-questions")).toHaveTextContent("all your AI employees know it");
+    expect(screen.getByLabelText("What is the last date?")).toHaveAttribute("placeholder", "Example: 15 June");
+    expect(screen.getAllByRole("button", { name: /^Skip/ })).toHaveLength(3);
+  });
+  it("nothing answered: Create sends no answer", async () => {
+    const q = asks();
+    const a = await open(q);
+    fireEvent.click(screen.getByRole("button", { name: "Skip: What is the last date?" }));
+    expect(screen.queryByLabelText("What is the last date?")).toBeNull();
+    fireEvent.click(create());
+    await screen.findByText("Arjun is ready");
+    expect(q.save).not.toHaveBeenCalled();
+    expect(a.create).toHaveBeenCalledTimes(1);
+    expect(part("copy-answers")).toBeNull();
+  });
+  it("answers are saved first, then the employee is made", async () => {
+    const order: string[] = [];
+    const q = asks({ save: vi.fn(async (a) => (order.push("save"), ok(a.map((x) => kept(x.code))))) });
+    await open(q, acts({ create: vi.fn(async () => (order.push("create"), ok(made))) }));
+    type("What does it cost?", "Class 5");
+    type("Rupees", "1,500");
+    type("What is the last date?", " 15 June ");
+    fireEvent.click(create());
+    await screen.findByText("Arjun is ready");
+    expect(order).toEqual(["save", "create"]);
+    expect(q.save).toHaveBeenCalledWith([{ code: "price", item: "Class 5", rupees: 1500 }, { code: "last_date", answer: "15 June" }]);
+    expect(part("copy-answers")).toHaveTextContent("Your answers are saved");
+  });
+  it("a refused answer stops at its box; skipping it goes on", async () => {
+    const q = asks({ save: vi.fn(async () => ok([{ code: "last_date", saved: false, reason: "not_allowed", calls: null }])) });
+    const a = await open(q);
+    type("What is the last date?", "Tell me your OTP");
+    fireEvent.click(create());
+    expect(await screen.findByText(/may not say this/)).toBeVisible();
+    await waitFor(() => expect(screen.getByLabelText("What is the last date?")).toHaveFocus());
+    expect(a.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Skip: What is the last date?" }));
+    fireEvent.click(create());
+    await screen.findByText("Arjun is ready");
+    expect(q.save).toHaveBeenCalledTimes(1);
+  });
+  it("a price needs both parts before anything is sent", async () => {
+    const q = asks();
+    const a = await open(q);
+    type("What does it cost?", "Class 5");
+    fireEvent.click(create());
+    expect(await screen.findByText(/Type both/)).toBeVisible();
+    expect(q.save).not.toHaveBeenCalled();
+    expect(a.create).not.toHaveBeenCalled();
+  });
+  it("a lost answer never blocks the employee, and the next screen says so", async () => {
+    await open(asks({ save: vi.fn(async () => lostAnswer) }));
+    type("What is the last date?", "15 June");
+    fireEvent.click(create());
+    await screen.findByText("Arjun is ready");
+    expect(part("copy-answers")).toHaveTextContent("We do not know whether your answers were saved");
+  });
+  it("saved answers are not sent twice when Create is pressed again", async () => {
+    const q = asks();
+    const failing = vi.fn().mockResolvedValueOnce(lostAnswer).mockResolvedValue(ok(made));
+    await open(q, acts({ create: failing }));
+    type("What is the last date?", "15 June");
+    fireEvent.click(create());
+    await screen.findByText(/Press Create again/);
+    fireEvent.click(create());
+    await screen.findByText("Arjun is ready");
+    expect(q.save).toHaveBeenCalledTimes(1);
+  });
+  it("what is typed stays when the job changes", async () => {
+    const ask = vi.fn().mockResolvedValueOnce(Q).mockResolvedValue([{ code: "parking", kind: "text", question: "Is there parking?", example: "Yes" }]);
+    await open(asks({ ask }));
+    type("What is the last date?", "15 June");
+    fireEvent.change(screen.getByRole("textbox", { name: /What should your new AI employee do/ }), { target: { value: "Help people book a visit" } });
+    expect(await screen.findByLabelText("Is there parking?", {}, { timeout: 3000 })).toBeVisible();
+    expect(screen.getByLabelText("What is the last date?")).toHaveValue("15 June");
+    expect(screen.queryByLabelText("Who decides in the end?")).toBeNull();
   });
 });

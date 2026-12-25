@@ -553,6 +553,8 @@ POST /v1/tenants/{tenant_id}/employees
 POST /v1/tenants/{tenant_id}/employees/assign
 GET /v1/tenants/{tenant_id}/employees/copy
 POST /v1/tenants/{tenant_id}/employees/copy
+POST /v1/tenants/{tenant_id}/employees/copy/answers
+POST /v1/tenants/{tenant_id}/employees/copy/questions
 GET /v1/tenants/{tenant_id}/employees/lines
 PUT /v1/tenants/{tenant_id}/employees/lines/{phone_number_id:uuid}
 GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}
