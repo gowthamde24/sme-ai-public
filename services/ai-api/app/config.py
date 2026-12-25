@@ -613,6 +613,10 @@ class Settings(BaseSettings):
     # written as a missed call with the caller's number. Off (default): nothing about it is written.
     # Turn on only after the public privacy text says that such a number is kept.
     refused_calls_record: bool = False
+    # CALL_HAND_OVER (26 Dec 2026): a shop can choose that a caller who asks for a person is
+    # connected to the owner's own phone (VoiceLink's `transfer`; not yet seen on a real call).
+    # Off (default): no shop sees the setting, nothing is read, everybody is called back.
+    call_hand_over: bool = False
     # TELEPHONY_FAKE_PROVIDERS (23 Dec 2026): a load test's switch (scripts/voicelink_load.py).
     # Calls are answered by a pretend recogniser, voice and model (no provider is asked) and no call
     # is placed. Off by default; refused at start with TELEPHONY_MODE=live.
@@ -729,6 +733,7 @@ class Settings(BaseSettings):
     # a call task. Off: the routes answer 404 and the worker makes nothing.
     recurring_reminders: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
+    employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant (needs EMPLOYEES)
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
     wa_provider_interakt: bool = False

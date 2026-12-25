@@ -30,7 +30,7 @@ from app.telephony.exotel import (  # noqa: F401 - re-exported: one set of event
     event_name,
 )
 
-__all__ = ["Connected", "Dtmf", "Event", "Mark", "Media", "Start", "Stop", "Unknown", "closed_word", "event_name", "parse", "chunk_bytes", "media_message", "mark_message", "clear_message", "valid_out_chunk", "alaw_to_pcm", "pcm_to_alaw"]
+__all__ = ["Connected", "Dtmf", "Event", "Mark", "Media", "Start", "Stop", "Unknown", "closed_word", "event_name", "parse", "chunk_bytes", "media_message", "mark_message", "clear_message", "transfer_message", "valid_out_chunk", "alaw_to_pcm", "pcm_to_alaw"]
 
 NAME = "voicelink"
 RATES = (8000,)
@@ -166,6 +166,11 @@ def mark_message(stream_sid: str, name: str) -> str:
 
 def clear_message(stream_sid: str) -> str:
     return json.dumps({"event": "clear", "stream_sid": stream_sid}, separators=(",", ":"))
+
+
+def transfer_message(number: str) -> str:
+    """Asks VoiceLink to send the call on to a mobile number: the documented shape, ten digits without the country code as in its example (whether +91 would do is not documented)."""
+    return json.dumps({"event": "transfer", "target": number.removeprefix("+91")}, separators=(",", ":"))
 
 
 def valid_out_chunk(pcm: bytes) -> bool:

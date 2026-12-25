@@ -11,6 +11,6 @@ services/ai-api/.venv/bin/python scripts/apply_assistant_config.py --workspace <
 ```
 1. First run = a DRY RUN: it prints what would change ("assistant.style: 'warm' -> 'respectful'", ...). Read it with the planner. Nothing is written.
 2. Add `--apply` and run again: it writes the assistant settings, the Telugu voice, how the assistant speaks (tone, AI mention off), the never-say list and the first questions. A value already set is not written again.
-3. `may_answer_prices` stays OFF until a price list is loaded (the script checks `GET /price-lists/current`); run it again after the price list is in.
+3. `may_answer_prices` is left as it is until a price list is loaded (the script checks `GET /price-lists/current`); run it again after the price list is in. (It used to write OFF; calls obey that since 25 Dec 2026.)
 4. The Telugu greeting is written ONLY with `--greeting-te "..."` after the owner has said yes to the wording.
 Not covered (the owner or planner does them once): the workspace's name/address/hours/GST (Settings > About my business), the 500 free minutes and the plan (operator statements), the shop numbers secret. Undo: every value can be changed on the My assistant screens; the dry run shows the difference again.

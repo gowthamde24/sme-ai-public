@@ -177,4 +177,23 @@ def test_a_goodbye_behind_a_long_answer_goes_whatever_size_the_pieces_arrive_in(
     assert said.strip().endswith("అక్కడే చూడొచ్చు.") and "bye" not in said
 
 
+@pytest.mark.parametrize("cut", ["చూడొచ్చు|. సరే", "చూడొచ్చు.| సరే", "చూడొచ్చు|.| |సరే"])
+def test_the_stripper_itself_finds_the_goodbye_when_the_stop_comes_without_its_blank(cut: str) -> None:
+    """26 Dec 2026: the emergency check (general_rules.only_the_emergency) hands a sentence on up to its full stop; the blank came in the next piece and the goodbye was spoken."""
+    async def parts() -> AsyncIterator[str]:
+        for piece in LONG_THEN_BYE.replace(cut.replace("|", ""), cut).split("|"):
+            yield piece
+
+    stripper = closing.GoodbyeStripper()
+    said = run(collect(stripper.run(parts())))
+    assert stripper.stripped and said.strip().endswith("అక్కడే చూడొచ్చు.") and "bye" not in said
+
+
+@pytest.mark.parametrize("size", [1, 3, 50])
+def test_a_long_reply_keeps_its_last_stop_and_its_decimals(size: int) -> None:
+    text = "The blouse stitching takes three days and it is one of the things most people ask about, 4.5 metres of cloth is enough for it."
+    stripper = closing.GoodbyeStripper()
+    assert run(collect(stripper.run(pieces_of(text, size)))) == text and not stripper.stripped
+
+
 LONG_THEN_BYE = "ప్రైస్ డీటెయిల్స్ ఈ కాల్ లో చెప్పలేనండీ, shop కి వస్తే అక్కడే చూడొచ్చు. సరే, thank you, bye! [END]"

@@ -269,6 +269,29 @@ class TextRetentionIn(BaseModel):
     days: Literal[30, 90, 180, 365] | None
 
 
+class HandOverOut(BaseModel):
+    """What happens when a caller asks for a person (26 Dec 2026). `enabled` false (the default): somebody calls back. True: the caller is connected to `phone` on these days (1 = Monday) between these minutes of the day in India;
+    a to-do is kept either way. `available`: this deployment can connect calls (CALL_HAND_OVER)."""
+
+    model_config = ConfigDict(extra="forbid")
+    available: bool = False
+    enabled: bool = False
+    phone: str | None = None
+    days: list[int] = [1, 2, 3, 4, 5, 6]
+    from_minute: int = 600
+    to_minute: int = 1140
+    updated_at: datetime | None = None
+
+
+class HandOverIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
+    phone: Annotated[str, StringConstraints(max_length=20)] | None = None
+    days: Annotated[list[Annotated[int, Field(strict=True, ge=1, le=7)]], Field(min_length=1, max_length=7)]
+    from_minute: Annotated[int, Field(strict=True, ge=0, le=1439)]
+    to_minute: Annotated[int, Field(strict=True, ge=1, le=1440)]
+
+
 class TakeOverSettingOut(BaseModel):
     """The business's switch for live take-over (job TO). `announces`: the deployment plays a short spoken announcement to the caller when a person takes over (a flag, off by default)."""
 

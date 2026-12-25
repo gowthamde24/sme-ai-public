@@ -42,7 +42,7 @@ What it will do: Padma asks a price at 4 pm → a message is ready for you at 10
 - 4 pm price question
 - 10 am message ready
 ## What it says
-[Change by saying it](/app/tenants/22222222-2222-2222-2222-222222222222?say=About%20%E2%80%9CFollow-up%20helper%E2%80%9D%3A%20) WhatsApp message · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about a price. Shall I send you the details? ”
+WhatsApp message · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about a price. Shall I send you the details? ”
 ## What it finds out
 <checkbox label="Which item and price they asked about" checked>
 Which item and price they asked about

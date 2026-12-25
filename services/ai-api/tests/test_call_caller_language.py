@@ -795,4 +795,4 @@ def test_the_end_of_call_line_shows_the_slow_answers_and_no_words() -> None:
 
     ear = LanguageEar(lambda: FakeStt(""), ("te", "kn"), "te", turns=6)
     ear.counts.update(heard=3, late=2, lost=1)
-    assert ear.summary() == "seconds=0.0 heard=3 unsure=0 silent=0 failed=0 again=0 late=2 lost=1 no_answer=0 gave_way=0 closed=-"
+    assert ear.summary() == "seconds=0.0 heard=3 unsure=0 silent=0 failed=0 again=0 late=2 lost=1 no_answer=0 gave_way=0 closed=- slowest_ms=0 no_speech=0"

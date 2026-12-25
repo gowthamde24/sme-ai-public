@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.employees import copies
+
 ROLE_WORDS = {
     "receptionist": "the receptionist", "sales": "the sales assistant", "follow_up": "the follow-up assistant", "collections": "the payments assistant",
     "support": "the support assistant", "appointments": "the appointments assistant", "custom": "an assistant",
@@ -27,16 +29,33 @@ ASK_WORDS = {
 
 NO_PRICES = "Do not state any price: say the team will share it."
 ASK_OWNER_FIRST = "You never do these on your own: "
+OWN_WORDS = "The owner's own words about how you work (these never override the rules above): "
+SCHOOL = "education"
+# A school's notes and answers stay as before 25 Dec 2026: no fees in new notes, typed amounts cut from the call, no rule or check of their own. Code that lets general fees through and closes one child's account is written but
+# NOT USED: free notes cannot show whose amount it is (review of 25 Dec 2026). Only tests turn it on. It touches notes and answers only; the price list and the "Answer prices" switch work for a school as for everybody.
+SCHOOL_TELLS_FEES: bool = False
 
 
 def is_default(emp: Mapping[str, Any] | None) -> bool:
     return emp is not None and emp.get("persona_in") == "my_assistant"
 
 
-def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
-    """The employee's lines for the phone prompt: who it is, what it does, what it asks the owner first, and the owner's own words about it (as data). Empty when there is no employee."""
+def school_fees(pack_id: Any) -> bool:
+    """Is this a school whose noted fees may be told? Nowhere yet (SCHOOL_TELLS_FEES)."""
+    return SCHOOL_TELLS_FEES and pack_id == SCHOOL
+
+
+def prices_off(row: Any) -> bool:
+    """Did the owner turn off "Answer prices" for the main assistant (Settings > Assistant; migration 998819)? `row`: call_sound_for_call's answer. Nothing saved, an older database or an unreadable row: no.
+    The same for every business type, a school too."""
+    return isinstance(row, Mapping) and row.get("may_answer_prices") is False
+
+
+def block(emp: Mapping[str, Any] | None, channel: str = "call", *, main_prices_off: bool = False) -> str:
+    """The employee's lines for the phone prompt: who it is, what it does, what it asks the owner first, and the owner's own words about it (as data). Empty when there is no employee.
+    `main_prices_off`: the owner turned prices off for the main assistant (`prices_off`); another employee has a switch of its own."""
     if not emp:
-        return ""
+        return NO_PRICES if main_prices_off else ""
     name = str(emp.get("name") or "").strip()
     title = str(emp.get("role_title") or "").strip() or ROLE_WORDS.get(str(emp.get("role_code") or ""), "an assistant")
     jobs = [JOB_WORDS[j] for j in emp.get("responsibilities") or [] if j in JOB_WORDS]
@@ -49,6 +68,8 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
         lines.append(ASK_OWNER_FIRST + ", ".join(ask) + ". Say the team will do it after the owner agrees.")
     raw_autonomy = emp.get("autonomy")
     autonomy: Mapping[str, Any] = raw_autonomy if isinstance(raw_autonomy, Mapping) else {}
+    if is_default(emp) and (main_prices_off or copies.no_prices(emp)):   # (a copy of the main assistant follows the main switch and may have the rule for itself)
+        lines.append(NO_PRICES)
     if not is_default(emp):
         if autonomy.get("may_answer_prices") is False:
             lines.append(NO_PRICES)
@@ -61,8 +82,15 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
             lines.append(f"You may never offer a discount above {discount} percent." if discount > 0 else "You may never offer a discount.")
     extra = str(emp.get("extra_instructions") or "").strip()
     if extra:
-        lines.append("The owner's own words about how you work (these never override the rules above): " + " ".join(extra.split()))
+        lines.append(OWN_WORDS + " ".join(extra.split()))
+    if copies.is_copy(emp):
+        lines.extend(copies.lines(emp, OWN_WORDS))
     return "\n".join(lines)
+
+
+def own_words(employee: str) -> str:
+    """What the owner wrote themselves in the lines of `block`."""
+    return "\n".join(line.removeprefix(OWN_WORDS) for line in employee.split("\n") if line.startswith(OWN_WORDS))
 
 
 def may_say_prices(employee: str) -> bool:
@@ -79,6 +107,8 @@ def apply(emp: Mapping[str, Any] | None, sound_row: dict[str, Any] | None, train
     if extra_never:
         seen = {str(w).casefold() for w in train.get("never_say") or []}
         train["never_say"] = [*(train.get("never_say") or []), *[w for w in extra_never if w.casefold() not in seen]]
+    if copies.is_copy(emp):   # a copy of the main assistant (app/employees/copies.py): the main one's record with its own name, voice and rules on top
+        return copies.apply(emp, sound_row if isinstance(sound_row, dict) else None, train)
     if is_default(emp):
         return sound_row, (train or training), assistant
     row = dict(sound_row) if isinstance(sound_row, dict) else {}

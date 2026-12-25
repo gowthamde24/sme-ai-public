@@ -38,7 +38,7 @@ What it will do: Lakshmi books a visit at 11 am → reminder at 10 am → visit 
 - 10 am reminder
 - 4 pm visit
 ## What it says
-[Change by saying it](/app/tenants/22222222-2222-2222-2222-222222222222?say=About%20%E2%80%9CPriya%E2%80%9D%3A%20) WhatsApp message · English “ Namaskaram Ravi garu, this is Priya, the AI assistant of Neelambari Silks. A reminder: your visit is tomorrow at 11 am. ”
+WhatsApp message · English “ Namaskaram Ravi garu, this is Priya, the AI assistant of Neelambari Silks. A reminder: your visit is tomorrow at 11 am. ”
 ## What it finds out
 <checkbox label="Whether they are still coming" checked>
 Whether they are still coming
