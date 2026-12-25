@@ -127,6 +127,7 @@ async def test_both_numbers_ring_at_once_and_each_is_answered_by_its_own_employe
     calls = await asyncio.gather(ring(svc, live, ONE, CALLERS[0]), ring(svc, live, TWO, CALLERS[1]))
     await until(lambda: all(sim.heard.marks for sim, _ in calls), 10)
     assert live.count() == 2, "both calls run at the same moment"
+    await until(lambda: len(store.notes) == 2, 5)  # the name is written beside the greeting, not before it
     assert sorted(str(n) for n in store.notes.values()) == ["Arjun", "Vijaya"], "the live bar names who really answers, while the call runs"
     await until(lambda: any(e == COPY_ID for _, e in store.tags), 5)
     assert not store.finished, "the copy is on the record from the start, not only after the call"
