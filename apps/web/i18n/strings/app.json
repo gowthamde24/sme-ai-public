@@ -141201,14 +141201,14 @@
   }
  },
  "pick.kyc.f.holder.hint": {
-  "en": "Type it exactly as on the card.",
-  "te": "కార్డ్‌లో ఉన్నట్లే టైప్ చేయండి.",
-  "hi": "कार्ड पर जैसा लिखा है वैसा ही टाइप करें।",
-  "kn": "ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವಂತೆಯೇ ಟೈಪ್ ಮಾಡಿ.",
+  "en": "Type in English letters, exactly as on the card.",
+  "te": "ఇంగ్లీష్ అక్షరాల్లో, కార్డ్‌పై ఉన్నట్టే టైప్ చేయండి.",
+  "hi": "अंग्रेज़ी अक्षरों में, बिल्कुल वैसा लिखें जैसा कार्ड पर है।",
+  "kn": "ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ, ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವಂತೆಯೇ ಟೈಪ್ ಮಾಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.f.gst": {
@@ -141355,14 +141355,14 @@
   }
  },
  "pick.kyc.err.unavailable": {
-  "en": "We could not reach the verification service. Please try again in a few minutes.",
-  "te": "వెరిఫికేషన్ సర్వీస్‌కి కనెక్ట్ కాలేకపోయాం. కొన్ని నిమిషాల్లో మళ్లీ ప్రయత్నించండి.",
-  "hi": "वेरिफ़िकेशन सेवा से कनेक्ट नहीं हो पाए। कुछ मिनट बाद फिर कोशिश करें।",
-  "kn": "ವೆರಿಫಿಕೇಶನ್ ಸೇವೆಗೆ ಕನೆಕ್ಟ್ ಆಗಲಿಲ್ಲ. ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "en": "The phone service does not answer right now. Please try again in a few minutes. Nothing is lost.",
+  "te": "ఫోన్ సర్వీస్ ఇప్పుడు స్పందించడం లేదు. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి. ఏదీ పోదు.",
+  "hi": "फ़ोन सर्विस अभी जवाब नहीं दे रही। कुछ मिनट बाद फिर कोशिश करें। कुछ भी नहीं खोया।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಈಗ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ. ಕೆಲವು ನಿಮಿಷ ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಏನೂ ಕಳೆದುಹೋಗುವುದಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.err.email_in_use": {
@@ -146229,14 +146229,14 @@
   }
  },
  "pick.kyc.e.city_lookup": {
-  "en": "Pick the city name as your post office writes it.",
-  "te": "మీ పోస్టాఫీస్ రాసే విధంగా సిటీ పేరు ఎంచుకోండి.",
-  "hi": "शहर का नाम वैसा चुनें जैसा आपका डाकघर लिखता है।",
-  "kn": "ನಿಮ್ಮ ಪೋಸ್ಟ್ ಆಫೀಸ್ ಬರೆಯುವಂತೆ ಸಿಟಿ ಹೆಸರು ಆರಿಸಿ.",
+  "en": "The phone service did not know that city. Choose the nearest big city or your district. Your full address stays as you wrote it.",
+  "te": "ఫోన్ సర్వీస్‌కి ఆ ఊరు తెలియదు. దగ్గర్లోని పెద్ద ఊరు లేదా మీ జిల్లా ఎంచుకోండి. మీ పూర్తి అడ్రస్ మీరు రాసినట్టే ఉంటుంది.",
+  "hi": "फ़ोन सर्विस उस शहर को नहीं जानती। पास का बड़ा शहर या अपना ज़िला चुनें। आपका पूरा पता वैसा ही रहेगा जैसा आपने लिखा।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್‌ಗೆ ಆ ಊರು ಗೊತ್ತಿಲ್ಲ. ಹತ್ತಿರದ ದೊಡ್ಡ ಊರು ಅಥವಾ ನಿಮ್ಮ ಜಿಲ್ಲೆ ಆರಿಸಿ. ನಿಮ್ಮ ಪೂರ್ತಿ ಅಡ್ರೆಸ್ ನೀವು ಬರೆದ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.reserve.held": {
@@ -175908,6 +175908,61 @@
    "kn": "reviewed"
   }
  },
+ "pick.unread": {
+  "en": "We could not read your phone numbers just now. Try again in a moment.",
+  "te": "మీ ఫోన్ నంబర్ల వివరాలు ఇప్పుడు చదవలేకపోయాం. కాసేపాగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी आपके फ़ोन नंबरों की जानकारी पढ़ नहीं पाए। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್‌ಗಳ ವಿವರ ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.unread.kyc": {
+  "en": "We could not read where your verification stands just now. Your numbers are below. Try again in a moment.",
+  "te": "మీ వెరిఫికేషన్ ఎక్కడి వరకు వచ్చిందో ఇప్పుడు చదవలేకపోయాం. మీ నంబర్లు కింద ఉన్నాయి. కాసేపాగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "आपका वेरिफ़िकेशन कहाँ तक पहुँचा, यह अभी पढ़ नहीं पाए। आपके नंबर नीचे हैं। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ವೆರಿಫಿಕೇಶನ್ ಎಲ್ಲಿಯವರೆಗೆ ಬಂದಿದೆ ಎಂದು ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ನಂಬರ್‌ಗಳು ಕೆಳಗಿವೆ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.reserve.stop.free": {
+  "en": "Stop and start again later",
+  "te": "ఆపి తర్వాత మళ్లీ మొదలుపెట్టండి",
+  "hi": "रोकें और बाद में फिर शुरू करें",
+  "kn": "ನಿಲ್ಲಿಸಿ, ನಂತರ ಮತ್ತೆ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.reserve.ask.free": {
+  "en": "This stops the verification. You can start again later.",
+  "te": "ఇది వెరిఫికేషన్‌ని ఆపుతుంది. తర్వాత మళ్లీ మొదలుపెట్టవచ్చు.",
+  "hi": "इससे वेरिफ़िकेशन रुक जाएगा। बाद में फिर शुरू कर सकते हैं।",
+  "kn": "ಇದು ವೆರಿಫಿಕೇಶನ್ ನಿಲ್ಲಿಸುತ್ತದೆ. ನಂತರ ಮತ್ತೆ ಶುರು ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.reserve.yes.free": {
+  "en": "Yes, stop",
+  "te": "అవును, ఆపండి",
+  "hi": "हाँ, रोकें",
+  "kn": "ಹೌದು, ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.kyc.type.again": {
   "en": "Is this number in your own name or in your business's name? Choose one to go on.",
   "te": "ఈ నంబర్ మీ పేరు మీదనా, మీ బిజినెస్ పేరు మీదనా? ఒకటి ఎంచుకుని కొనసాగించండి.",
@@ -176111,6 +176166,402 @@
   "te": "ఫోన్ సర్వీస్ ఈ PAN ఒప్పుకోలేదు. నంబర్ సరైనదే అయి ఉండవచ్చు. మాకు చెప్పండి, మేము చెక్ చేస్తాం.",
   "hi": "फ़ोन सर्विस ने यह PAN स्वीकार नहीं किया। नंबर फिर भी सही हो सकता है। हमसे संपर्क करें, हम जाँच करेंगे।",
   "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಈ ಪ್ಯಾನ್ ಒಪ್ಪಲಿಲ್ಲ. ನಂಬರ್ ಸರಿಯಾಗಿಯೇ ಇರಬಹುದು. ನಮಗೆ ತಿಳಿಸಿ, ನಾವು ಪರಿಶೀಲಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.t": {
+  "en": "Live photo of you (selfie)",
+  "te": "మీ లైవ్ ఫోటో (సెల్ఫీ)",
+  "hi": "आपकी लाइव फ़ोटो (सेल्फ़ी)",
+  "kn": "ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ (ಸೆಲ್ಫಿ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.body": {
+  "en": "The phone service needs a photo of your face, taken now. On a phone the front camera opens. Your face clearly, in good light, without a cap or dark glasses.",
+  "te": "ఫోన్ సర్వీస్‌కి ఇప్పుడు తీసిన మీ ముఖం ఫోటో కావాలి. ఫోన్‌లో ముందు కెమెరా తెరుచుకుంటుంది. ముఖం స్పష్టంగా, మంచి వెలుతురులో, టోపీ లేదా నల్ల కళ్లద్దాలు లేకుండా.",
+  "hi": "फ़ोन सर्विस को अभी ली गई आपके चेहरे की फ़ोटो चाहिए। फ़ोन पर सामने वाला कैमरा खुलेगा। चेहरा साफ़, अच्छी रोशनी में, बिना टोपी या काले चश्मे के।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್‌ಗೆ ಈಗ ತೆಗೆದ ನಿಮ್ಮ ಮುಖದ ಫೋಟೋ ಬೇಕು. ಫೋನ್‌ನಲ್ಲಿ ಮುಂದಿನ ಕ್ಯಾಮೆರಾ ತೆರೆಯುತ್ತದೆ. ಮುಖ ಸ್ಪಷ್ಟವಾಗಿ, ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ, ಟೋಪಿ ಅಥವಾ ಕಪ್ಪು ಕನ್ನಡಕ ಇಲ್ಲದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.file": {
+  "en": "Take the photo now (front camera)",
+  "te": "ఇప్పుడే ఫోటో తీయండి (ముందు కెమెరా)",
+  "hi": "अभी फ़ोटो लें (सामने वाला कैमरा)",
+  "kn": "ಈಗಲೇ ಫೋಟೋ ತೆಗೆಯಿರಿ (ಮುಂದಿನ ಕ್ಯಾಮೆರಾ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.too_big": {
+  "en": "That photo is bigger than 5 MB.",
+  "te": "ఆ ఫోటో 5 MB కంటే పెద్దది.",
+  "hi": "यह फ़ोटो 5 MB से बड़ी है।",
+  "kn": "ಆ ಫೋಟೋ 5 MB ಗಿಂತ ದೊಡ್ಡದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.type": {
+  "en": "Choose a photo: JPEG, PNG or WebP (not a PDF).",
+  "te": "ఫోటో ఎంచుకోండి: JPEG, PNG లేదా WebP (PDF కాదు).",
+  "hi": "फ़ोटो चुनें: JPEG, PNG या WebP (PDF नहीं)।",
+  "kn": "ಫೋಟೋ ಆರಿಸಿ: JPEG, PNG ಅಥವಾ WebP (PDF ಅಲ್ಲ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.pending": {
+  "en": "Your live photo is being checked. You can go on meanwhile; nothing waits for it.",
+  "te": "మీ లైవ్ ఫోటో చెక్ అవుతోంది. ఈలోపు మీరు కొనసాగించవచ్చు; దాని కోసం ఏదీ ఆగదు.",
+  "hi": "आपकी लाइव फ़ोटो जाँची जा रही है। तब तक आप आगे बढ़ सकते हैं; इसके लिए कुछ नहीं रुकता।",
+  "kn": "ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಅಷ್ಟರಲ್ಲಿ ಮುಂದುವರಿಸಬಹುದು; ಅದಕ್ಕಾಗಿ ಏನೂ ನಿಲ್ಲುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.approved": {
+  "en": "Your live photo is accepted.",
+  "te": "మీ లైవ్ ఫోటో ఒప్పుకున్నారు.",
+  "hi": "आपकी लाइव फ़ोटो स्वीकार हो गई।",
+  "kn": "ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ ಒಪ್ಪಿಗೆಯಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.rejected": {
+  "en": "The phone service did not accept the photo. Please take a new one.",
+  "te": "ఫోన్ సర్వీస్ ఆ ఫోటో ఒప్పుకోలేదు. కొత్తది తీయండి.",
+  "hi": "फ़ोन सर्विस ने फ़ोटो स्वीकार नहीं की। नई फ़ोटो लें।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಆ ಫೋಟೋ ಒಪ್ಪಲಿಲ್ಲ. ಹೊಸದು ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.unclear": {
+  "en": "It was not sharp: hold the phone still.",
+  "te": "ఫోటో స్పష్టంగా లేదు: ఫోన్ కదలకుండా పట్టుకోండి.",
+  "hi": "फ़ोटो साफ़ नहीं थी: फ़ोन को स्थिर रखें।",
+  "kn": "ಫೋಟೋ ಸ್ಪಷ್ಟವಾಗಿರಲಿಲ್ಲ: ಫೋನ್ ಅಲುಗಾಡದಂತೆ ಹಿಡಿಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.too_dark": {
+  "en": "It was too dark: stand facing a window or a light.",
+  "te": "ఫోటో చాలా చీకటిగా ఉంది: కిటికీ లేదా లైట్ వైపు తిరిగి నిలబడండి.",
+  "hi": "फ़ोटो बहुत अँधेरी थी: खिड़की या रोशनी की ओर मुँह करके खड़े हों।",
+  "kn": "ಫೋಟೋ ತುಂಬಾ ಕತ್ತಲಾಗಿತ್ತು: ಕಿಟಕಿ ಅಥವಾ ಲೈಟ್ ಕಡೆ ಮುಖ ಮಾಡಿ ನಿಲ್ಲಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.face_not_visible": {
+  "en": "Your face was not fully seen: look at the camera, no cap or dark glasses.",
+  "te": "మీ ముఖం పూర్తిగా కనిపించలేదు: కెమెరా వైపు చూడండి, టోపీ లేదా నల్ల కళ్లద్దాలు వద్దు.",
+  "hi": "आपका चेहरा पूरा नहीं दिखा: कैमरे की ओर देखें, टोपी या काला चश्मा न पहनें।",
+  "kn": "ನಿಮ್ಮ ಮುಖ ಪೂರ್ತಿ ಕಾಣಲಿಲ್ಲ: ಕ್ಯಾಮೆರಾ ಕಡೆ ನೋಡಿ, ಟೋಪಿ ಅಥವಾ ಕಪ್ಪು ಕನ್ನಡಕ ಬೇಡ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.no_match": {
+  "en": "It did not match the photo on your documents: the person on the PAN card should take it.",
+  "te": "అది మీ డాక్యుమెంట్లలోని ఫోటోతో సరిపోలలేదు: PAN కార్డ్‌లో ఉన్న వ్యక్తే తీయాలి.",
+  "hi": "यह आपके डॉक्यूमेंट की फ़ोटो से मेल नहीं खाई: PAN कार्ड वाले व्यक्ति ही फ़ोटो लें।",
+  "kn": "ಅದು ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳ ಫೋಟೋಗೆ ಹೊಂದಲಿಲ್ಲ: ಪ್ಯಾನ್ ಕಾರ್ಡ್‌ನಲ್ಲಿರುವ ವ್ಯಕ್ತಿಯೇ ತೆಗೆಯಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.other": {
+  "en": "Please try once more in good light.",
+  "te": "మంచి వెలుతురులో ఇంకోసారి ప్రయత్నించండి.",
+  "hi": "अच्छी रोशनी में एक बार फिर कोशिश करें।",
+  "kn": "ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ ಇನ್ನೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.photo_too_big": {
+  "en": "That photo is bigger than 5 MB.",
+  "te": "ఆ ఫోటో 5 MB కంటే పెద్దది.",
+  "hi": "यह फ़ोटो 5 MB से बड़ी है।",
+  "kn": "ಆ ಫೋಟೋ 5 MB ಗಿಂತ ದೊಡ್ಡದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.photo_already_sent": {
+  "en": "Your photo was already sent and is being checked. Nothing more to do now.",
+  "te": "మీ ఫోటో ఇప్పటికే పంపారు, చెక్ అవుతోంది. ఇప్పుడు ఇంకేమీ చేయక్కర్లేదు.",
+  "hi": "आपकी फ़ोटो पहले ही भेजी जा चुकी है और जाँची जा रही है। अभी और कुछ नहीं करना है।",
+  "kn": "ನಿಮ್ಮ ಫೋಟೋ ಈಗಾಗಲೇ ಕಳಿಸಲಾಗಿದೆ, ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಈಗ ಇನ್ನೇನೂ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.pan.checking": {
+  "en": "Your PAN is being checked. You can go on with the next steps.",
+  "te": "మీ PAN చెక్ అవుతోంది. మీరు తర్వాతి స్టెప్స్ కొనసాగించవచ్చు.",
+  "hi": "आपका PAN जाँचा जा रहा है। आप अगले स्टेप जारी रख सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಪ್ಯಾನ್ ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಮುಂದಿನ ಸ್ಟೆಪ್‌ಗಳನ್ನು ಮುಂದುವರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_still_checking": {
+  "en": "Your PAN is still being checked. Please try again later.",
+  "te": "మీ PAN ఇంకా చెక్ అవుతోంది. కాసేపాగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "आपका PAN अभी भी जाँचा जा रहा है। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ಪ್ಯಾನ್ ಇನ್ನೂ ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.type.change.refused": {
+  "en": "The phone service did not accept the new details. Your account stays as it was; you can try again or keep it as it was.",
+  "te": "కొత్త వివరాలను ఫోన్ సర్వీస్ ఒప్పుకోలేదు. మీ అకౌంట్ ఉన్నట్టే ఉంటుంది; మళ్లీ ప్రయత్నించవచ్చు లేదా ఉన్నట్టే ఉంచవచ్చు.",
+  "hi": "फ़ोन सर्विस ने नई जानकारी स्वीकार नहीं की। आपका अकाउंट जैसा था वैसा ही है; आप फिर कोशिश कर सकते हैं या उसे वैसा ही रख सकते हैं।",
+  "kn": "ಹೊಸ ವಿವರವನ್ನು ಫೋನ್ ಸರ್ವಿಸ್ ಒಪ್ಪಲಿಲ್ಲ. ನಿಮ್ಮ ಅಕೌಂಟ್ ಇದ್ದ ಹಾಗೆಯೇ ಇದೆ; ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು ಅಥವಾ ಇದ್ದ ಹಾಗೆಯೇ ಇಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.buy.s4.taken": {
+  "en": "{price} for the first month is taken from your credits now, when you confirm.",
+  "te": "మీరు కన్ఫర్మ్ చేయగానే మొదటి నెలకి {price} మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "कन्फ़र्म करते ही पहले महीने के {price} आपके क्रेडिट से लिए जाएँगे।",
+  "kn": "ನೀವು ಕನ್ಫರ್ಮ್ ಮಾಡಿದ ತಕ್ಷಣ ಮೊದಲ ತಿಂಗಳಿಗೆ {price} ನಿಮ್ಮ ಕ್ರೆಡಿಟ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_is_business": {
+  "en": "This PAN belongs to a business, not a person. Tap “Change” beside the account type above and choose Business.",
+  "te": "ఈ PAN ఒక బిజినెస్‌ది, ఒక వ్యక్తిది కాదు. పైన అకౌంట్ రకం పక్కన “మార్చండి” నొక్కి బిజినెస్ ఎంచుకోండి.",
+  "hi": "यह PAN किसी बिज़नेस का है, किसी व्यक्ति का नहीं। ऊपर अकाउंट के प्रकार के पास “बदलें” दबाएँ और बिज़नेस चुनें।",
+  "kn": "ಈ ಪ್ಯಾನ್ ಒಂದು ಬಿಸಿನೆಸ್‌ದು, ಒಬ್ಬ ವ್ಯಕ್ತಿಯದಲ್ಲ. ಮೇಲೆ ಅಕೌಂಟ್ ಪ್ರಕಾರದ ಪಕ್ಕ “ಬದಲಾಯಿಸಿ” ಒತ್ತಿ ಬಿಸಿನೆಸ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.account_type_fixed": {
+  "en": "The PAN is already verified for the account type you chose first. Please contact us and we will change it for you.",
+  "te": "మీరు మొదట ఎంచుకున్న అకౌంట్ రకానికి PAN ఇప్పటికే వెరిఫై అయింది. మాకు చెప్పండి, మేమే మార్చి ఇస్తాం.",
+  "hi": "आपने पहले जो अकाउंट का प्रकार चुना था, उसके लिए PAN पहले ही वेरिफ़ाई हो चुका है। हमसे संपर्क करें, हम इसे बदल देंगे।",
+  "kn": "ನೀವು ಮೊದಲು ಆರಿಸಿದ ಅಕೌಂಟ್ ಪ್ರಕಾರಕ್ಕೆ ಪ್ಯಾನ್ ಈಗಾಗಲೇ ವೆರಿಫೈ ಆಗಿದೆ. ನಮಗೆ ತಿಳಿಸಿ, ನಾವೇ ಬದಲಾಯಿಸಿ ಕೊಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.live_photo_needed": {
+  "en": "The phone service also needs a live photo (selfie) of you. Take it below.",
+  "te": "ఫోన్ సర్వీస్‌కి మీ లైవ్ ఫోటో (సెల్ఫీ) కూడా కావాలి. కింద తీయండి.",
+  "hi": "फ़ोन सर्विस को आपकी एक लाइव फ़ोटो (सेल्फ़ी) भी चाहिए। नीचे लें।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್‌ಗೆ ನಿಮ್ಮ ಲೈವ್ ಫೋಟೋ (ಸೆಲ್ಫಿ) ಕೂಡ ಬೇಕು. ಕೆಳಗೆ ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.latin.card": {
+  "en": "Type in English letters, as on the card.",
+  "te": "ఇంగ్లీష్ అక్షరాల్లో టైప్ చేయండి, కార్డ్‌పై ఉన్నట్టు.",
+  "hi": "अंग्रेज़ी अक्षरों में लिखें, जैसा कार्ड पर है।",
+  "kn": "ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ, ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವಂತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.latin.certificate": {
+  "en": "Type in English letters, as on the certificate.",
+  "te": "ఇంగ్లీష్ అక్షరాల్లో టైప్ చేయండి, సర్టిఫికెట్‌పై ఉన్నట్టు.",
+  "hi": "अंग्रेज़ी अक्षरों में लिखें, जैसा सर्टिफ़िकेट पर है।",
+  "kn": "ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ, ಸರ್ಟಿಫಿಕೇಟ್‌ನಲ್ಲಿ ಇರುವಂತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.e.latin": {
+  "en": "Please use English letters here.",
+  "te": "ఇక్కడ ఇంగ్లీష్ అక్షరాలు వాడండి.",
+  "hi": "यहाँ अंग्रेज़ी अक्षर इस्तेमाल करें।",
+  "kn": "ಇಲ್ಲಿ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.city.hint": {
+  "en": "Your district or the nearest big city, not the village or small town.",
+  "te": "మీ జిల్లా లేదా దగ్గర్లోని పెద్ద ఊరు, గ్రామం లేదా చిన్న ఊరు కాదు.",
+  "hi": "आपका ज़िला या पास का बड़ा शहर, गाँव या छोटा कस्बा नहीं।",
+  "kn": "ನಿಮ್ಮ ಜಿಲ್ಲೆ ಅಥವಾ ಹತ್ತಿರದ ದೊಡ್ಡ ಊರು, ಹಳ್ಳಿ ಅಥವಾ ಸಣ್ಣ ಊರು ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.city.choose": {
+  "en": "Choose your district or nearest big city",
+  "te": "మీ జిల్లా లేదా దగ్గర్లోని పెద్ద ఊరు ఎంచుకోండి",
+  "hi": "अपना ज़िला या पास का बड़ा शहर चुनें",
+  "kn": "ನಿಮ್ಮ ಜಿಲ್ಲೆ ಅಥವಾ ಹತ್ತಿರದ ದೊಡ್ಡ ಊರು ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.city.other": {
+  "en": "My city is not here",
+  "te": "నా ఊరు ఇక్కడ లేదు",
+  "hi": "मेरा शहर यहाँ नहीं है",
+  "kn": "ನನ್ನ ಊರು ಇಲ್ಲಿ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.choose": {
+  "en": "Or choose a photo you already have (JPEG, PNG or WebP)",
+  "te": "లేదా మీ దగ్గర ఉన్న ఫోటో ఎంచుకోండి (JPEG, PNG లేదా WebP)",
+  "hi": "या पहले से ली गई फ़ोटो चुनें (JPEG, PNG या WebP)",
+  "kn": "ಅಥವಾ ನಿಮ್ಮ ಬಳಿ ಇರುವ ಫೋಟೋ ಆರಿಸಿ (JPEG, PNG ಅಥವಾ WebP)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.preparing": {
+  "en": "Preparing the photo…",
+  "te": "ఫోటో సిద్ధం చేస్తున్నాం…",
+  "hi": "फ़ोटो तैयार हो रही है…",
+  "kn": "ಫೋಟೋ ಸಿದ್ಧ ಮಾಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.down": {
+  "en": "We could not reach the server just now. Check your connection and try again; what you typed is kept.",
+  "te": "ఇప్పుడు సర్వర్‌ని చేరలేకపోయాం. మీ కనెక్షన్ చెక్ చేసి మళ్లీ ప్రయత్నించండి; మీరు టైప్ చేసింది అలాగే ఉంటుంది.",
+  "hi": "अभी सर्वर तक नहीं पहुँच पाए। अपना कनेक्शन जाँचकर फिर कोशिश करें; आपने जो लिखा है वह रहेगा।",
+  "kn": "ಈಗ ಸರ್ವರ್ ತಲುಪಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಕನೆಕ್ಷನ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ; ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದು ಹಾಗೆಯೇ ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.invalid": {
+  "en": "Some details were not accepted. Check them and try again.",
+  "te": "కొన్ని వివరాలు ఒప్పుకోలేదు. చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "कुछ जानकारी स्वीकार नहीं हुई। जाँचकर फिर कोशिश करें।",
+  "kn": "ಕೆಲವು ವಿವರ ಒಪ್ಪಿಗೆಯಾಗಲಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.e.server": {
+  "en": "The phone service did not accept this. Check it and try again.",
+  "te": "ఫోన్ సర్వీస్ దీన్ని ఒప్పుకోలేదు. చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "फ़ोन सर्विस ने इसे स्वीकार नहीं किया। जाँचकर फिर कोशिश करें।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಇದನ್ನು ಒಪ್ಪಲಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.e.chars": {
+  "en": "Remove these characters: | < > { } \\",
+  "te": "ఈ గుర్తులు తీసేయండి: | < > { } \\",
+  "hi": "ये चिह्न हटाएँ: | < > { } \\",
+  "kn": "ಈ ಚಿಹ್ನೆಗಳನ್ನು ತೆಗೆಯಿರಿ: | < > { } \\",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.pin.none": {
+  "en": "We could not find this PIN code. Choose the state and type the city yourself.",
+  "te": "ఈ PIN కోడ్ దొరకలేదు. రాష్ట్రం ఎంచుకుని, ఊరు మీరే టైప్ చేయండి.",
+  "hi": "यह PIN कोड नहीं मिला। राज्य चुनें और शहर खुद लिखें।",
+  "kn": "ಈ PIN ಕೋಡ್ ಸಿಗಲಿಲ್ಲ. ರಾಜ್ಯ ಆರಿಸಿ, ಊರು ನೀವೇ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.file.kept": {
+  "en": "Kept from before: {name}. Choose another file to replace it.",
+  "te": "ముందు ఎంచుకున్నది ఉంచాం: {name}. మార్చడానికి వేరే ఫైల్ ఎంచుకోండి.",
+  "hi": "पहले वाली फ़ाइल रखी है: {name}। बदलने के लिए दूसरी फ़ाइल चुनें।",
+  "kn": "ಹಿಂದೆ ಆರಿಸಿದ್ದು ಇಟ್ಟಿದ್ದೇವೆ: {name}. ಬದಲಾಯಿಸಲು ಬೇರೆ ಫೈಲ್ ಆರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
