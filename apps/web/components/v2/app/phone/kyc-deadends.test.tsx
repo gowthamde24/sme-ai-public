@@ -189,3 +189,14 @@ describe("review of the batch: a lost connection never freezes the page", () => 
     expect(screen.getByRole("button", { name: "Stop and get my credits back" })).toBeEnabled();
   });
 });
+
+describe("review of a2846a45: the verification step inside Get a phone number reads the status while papers are filled in", () => {
+  it("A2: in_progress is read again (every 30 s): a PAN that does not match shows without a reload", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const status = vi.fn(async () => STATUS({ state: "in_progress", step: "pan", steps: { pan: true, aadhaar: false }, panCheck: "name_mismatch" }));
+    await toStep3({ kyc: { status: STATUS({ state: "in_progress", step: "aadhaar", steps: { pan: true, aadhaar: false } }), actions: actionsFor({ status }) } });
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(await screen.findByText("The name does not match the PAN card. Type it exactly as on the card.")).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+});

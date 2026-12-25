@@ -42,11 +42,13 @@ const TYPES = ["image/jpeg", "image/png", "application/pdf"];
 
 
 export type FlowProps = {
+  /** how many times the phone service asked for the live photo (live_photo_needed): a new ask ends a local "being checked" */
+  photoAsks?: number;
   /** a status read while a link is open (DigiLocker): the page takes it as the new status */
   refresh?: (s: KycStatus) => void; t: Say; status: KycStatus; actions: VerifyActions; prefill: { accountType?: AccountType; fullName?: string } | null; busy: boolean; run: (go: () => Promise<KycResult>) => Promise<KycStatus | null>; fail: Fail | null; setFail: (f: Fail | null) => void };
 
 /** The real steps, one in hand at a time: the details, then each document (PAN, Aadhaar, and for a business the GST), then "Send for checking". */
-export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, refresh }: FlowProps) {
+export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, refresh, photoAsks = 0 }: FlowProps) {
   // the type comes from the server, else from step 2 of this page or of "Get a phone number"; with neither (a reload, another tab) the person is asked again: never "Individual" by default (owner's real shop, 24 Dec 2026)
   const known: AccountType | null = status.accountType ?? prefill?.accountType ?? null;
   const [asked, setAsked] = React.useState<AccountType | null>(null);
@@ -64,6 +66,8 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
   const statusRead = Object.keys(status.steps).length > 0 || status.step !== null;
   const canChange = status.state === "in_progress" && statusRead && status.accountType !== null && !DOC_TYPES_ALL.some(isDone) && status.aadhaarVerified !== true;
   const [changeTo, setChangeTo] = React.useState<AccountType | null>(null);
+  // what was typed or chosen in a document step is kept here: an answer that opens another step first (a PAN mismatch while the GST is typed) loses nothing (review, 25 Dec 2026)
+  const [drafts, setDrafts] = React.useState<Partial<Record<DocType, Draft>>>({});
   const changing = canChange && changeTo !== null;
   const editing = details || changing;
   const problem = fail ? (
@@ -131,13 +135,13 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
                     {t("pick.kyc.pan.checking")}
                   </p>
                 ) : null}
-                {d === next ? <DocStep t={t} doc={d} account={account} canChange={canChange} prefill={prefill} actions={actions} busy={busy} run={run} setFail={setFail} refresh={refresh} aadhaarChecked={status.aadhaarVerified === true} /> : null}
+                {d === next ? <DocStep key={d} t={t} doc={d} draft={drafts[d]} onDraft={(x) => setDrafts((all) => ({ ...all, [d]: { ...all[d], ...x } }))} account={account} canChange={canChange} prefill={prefill} actions={actions} busy={busy} run={run} setFail={setFail} refresh={refresh} aadhaarChecked={status.aadhaarVerified === true} /> : null}
               </li>
             );
           })}
         </ul>
       ) : null}
-      {status.livePhoto && next === null && !editing ? <LivePhotoStep t={t} photo={status.livePhoto} uploadUrl={actions.uploadUrl} busy={busy} run={run} /> : null}
+      {status.livePhoto && next === null && !editing ? <LivePhotoStep t={t} photo={status.livePhoto} asks={photoAsks} uploadUrl={actions.uploadUrl} busy={busy} run={run} /> : null}
       {problem}
       {!editing && next === null ? (
         <div>
@@ -282,11 +286,14 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
   );
 }
 
-function DocStep({ t, doc, account = null, canChange = false, prefill, actions, busy, run, setFail, refresh, aadhaarChecked = false }: { t: Say; doc: DocType; account?: AccountType | null; canChange?: boolean; prefill: FlowProps["prefill"]; actions: VerifyActions; busy: boolean; run: FlowProps["run"]; setFail: FlowProps["setFail"]; refresh?: FlowProps["refresh"]; aadhaarChecked?: boolean }) {
-  const [number, setNumber] = React.useState("");
+type Draft = { number?: string; file?: File | null };
+function DocStep({ t, doc, draft, onDraft, account = null, canChange = false, prefill, actions, busy, run, setFail, refresh, aadhaarChecked = false }: { t: Say; doc: DocType; draft?: Draft; onDraft?: (x: Draft) => void; account?: AccountType | null; canChange?: boolean; prefill: FlowProps["prefill"]; actions: VerifyActions; busy: boolean; run: FlowProps["run"]; setFail: FlowProps["setFail"]; refresh?: FlowProps["refresh"]; aadhaarChecked?: boolean }) {
+  const [number, setNumberHere] = React.useState(draft?.number ?? "");
+  const setNumber = (v: string) => (setNumberHere(v), onDraft?.({ number: v }));
   const [holder, setHolder] = React.useState(prefill?.fullName ?? "");
   const [link, setLink] = React.useState<string | null>(null);
-  const [file, setFile] = React.useState<File | null>(null);
+  const [file, setFileHere] = React.useState<File | null>(draft?.file ?? null);
+  const setFile = (f: File | null) => (setFileHere(f), onDraft?.({ file: f }));
   const [sending, setSending] = React.useState(false);
   // Aadhaar (DigiLocker): the result reaches the phone service only if the redirect after "Allow" completes, so the person is told to stay, the status is read every 7 seconds while the link is open, and when the person is back (or about 2 minutes passed) and it is still not done the check can be started again (a new link; nothing is lost or charged)
   const [openedAt, setOpenedAt] = React.useState<number | null>(null);
@@ -492,7 +499,7 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<Fail | null>(null);
   const prefill = React.useMemo(() => ({ accountType: account, fullName }), [account, fullName]);
-  const [photoAsked, setPhotoAsked] = React.useState(false);
+  const [photoAsks, setPhotoAsks] = React.useState(0);
   React.useEffect(() => onState(status.state), [status.state, onState]);
   React.useEffect(() => onStatus?.(status), [status, onStatus]);
   // the step is drawn again after Back then Continue: the status the page was drawn with may be old (review, 25 Dec 2026: it showed "not started" after a Start), so it is read once when the step opens
@@ -509,7 +516,7 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
     const r = await go().catch((): KycResult => ({ ok: false, error: "down" })); // a lost connection: busy clears, what was typed stays, the sentence says try again
     setBusy(false);
     if (!r.ok) {
-      if (r.reason === "live_photo_needed") setPhotoAsked(true);
+      if (r.reason === "live_photo_needed") setPhotoAsks((n) => n + 1);
       setFail({ error: r.error, reason: r.reason, missing: r.missing, fieldReasons: r.fieldReasons, needed: r.needed });
       return null;
     }
@@ -517,8 +524,9 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
     return r.data;
   };
   React.useEffect(() => {
-    if (status.state !== "submitted" && status.state !== "waiting_for_line") return;
-    const id = setInterval(() => void actions.status().then((s) => (s ? setStatus(s) : undefined)), status.state === "submitted" ? 10_000 : 15_000);
+    // also while the papers are being filled in (in_progress), as the verification page does: a photo refused or a PAN that does not match is seen without a reload (review, 25 Dec 2026)
+    if (status.state !== "submitted" && status.state !== "waiting_for_line" && status.state !== "in_progress") return;
+    const id = setInterval(() => void actions.status().then((s) => (s ? setStatus((was) => (JSON.stringify(was) === JSON.stringify(s) ? was : s)) : undefined), () => undefined), status.state === "submitted" ? 10_000 : status.state === "in_progress" ? 30_000 : 15_000);
     return () => clearInterval(id);
   }, [status.state, actions]);
   const state = status.state;
@@ -543,7 +551,7 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
         </div>
       ) : null}
       {state !== "not_started" ? <ReserveNote t={t} status={status} canEdit={canEdit} busy={busy} onCancel={actions.cancel ? () => void run(actions.cancel as () => Promise<KycResult>) : undefined} /> : null}
-      {state === "created" || state === "in_progress" ? <Flow t={t} status={withPhoto(status, photoAsked)} actions={actions} prefill={prefill} busy={busy} run={run} fail={fail} setFail={setFail} refresh={setStatus} /> : null}
+      {state === "created" || state === "in_progress" ? <Flow t={t} status={withPhoto(status, photoAsks > 0)} photoAsks={photoAsks} actions={actions} prefill={prefill} busy={busy} run={run} fail={fail} setFail={setFail} refresh={setStatus} /> : null}
       {state === "waiting_for_line" ? (
         <p role="status" data-part="waiting-line" className="m-0 text-[15px] text-muted">
           {t("pick.kyc.waiting")}
@@ -674,7 +682,7 @@ export async function shrinkPhoto(file: File): Promise<File> {
   if (file.size <= 2_500_000 && (LIVE_PHOTO_TYPES as readonly string[]).includes(file.type)) return file;
   if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
   try {
-    const img = await createImageBitmap(file);
+    const img = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.width * scale);
@@ -682,6 +690,7 @@ export async function shrinkPhoto(file: File): Promise<File> {
     const g = canvas.getContext("2d");
     if (!g) return file;
     g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.close?.();
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
     return blob ? new File([blob], "selfie.jpg", { type: "image/jpeg" }) : file;
   } catch {
@@ -689,24 +698,36 @@ export async function shrinkPhoto(file: File): Promise<File> {
   }
 }
 
-export function LivePhotoStep({ t, photo, uploadUrl, busy, run }: { t: Say; photo: LivePhoto; uploadUrl: string; busy: boolean; run: FlowProps["run"] }) {
+export function LivePhotoStep({ t, photo, asks = 0, uploadUrl, busy, run }: { t: Say; photo: LivePhoto; asks?: number; uploadUrl: string; busy: boolean; run: FlowProps["run"] }) {
   const [file, setFile] = React.useState<File | null>(null);
   const [preparing, setPreparing] = React.useState(false);
   const [sending, setSending] = React.useState(false);
-  // after a photo went through, "being checked" holds until the server says something else (it is never offered again in a loop; review, 25 Dec 2026)
-  const [sentFrom, setSentFrom] = React.useState<LivePhoto["state"] | null>(null);
+  // after a photo went through, "being checked" holds until the server says anything new: another photo state or reason, or a new ask for the photo (live_photo_needed); then the server's word is followed (review, 25 Dec 2026)
+  const key = `${photo.state}:${photo.reason ?? ""}:${asks}`;
+  const [sentKey, setSentKey] = React.useState<string | null>(null);
+  const [seenKey, setSeenKey] = React.useState(key);
+  if (seenKey !== key) {
+    setSeenKey(key);
+    setSentKey(null);
+  }
+  const picks = React.useRef(0);
   const bad = file === null ? null : file.size > LIVE_PHOTO_MAX_BYTES ? "pick.kyc.selfie.too_big" : !(LIVE_PHOTO_TYPES as readonly string[]).includes(file.type) ? "pick.kyc.selfie.type" : null;
   if (photo.state === "approved") return <p data-part="live-photo" data-state="approved" className="m-0 text-[15px] font-semibold text-ink">{t("pick.kyc.selfie.approved")}</p>;
-  if (photo.state === "pending" || (sentFrom !== null && sentFrom === photo.state)) return <p role="status" data-part="live-photo" data-state="pending" className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.pending")}</p>;
+  if (photo.state === "pending" || sentKey === key) return <p role="status" data-part="live-photo" data-state="pending" className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.pending")}</p>;
+  // each choice is numbered: a big photo still being made smaller never replaces a later choice (review, 25 Dec 2026)
   const pick = (chosen: File | null | undefined) => {
-    if (!chosen) return setFile(null);
+    const mine = ++picks.current;
+    if (!chosen) return (setFile(null), setPreparing(false));
     setPreparing(true);
-    void shrinkPhoto(chosen).then((f) => (setFile(f), setPreparing(false)));
+    void shrinkPhoto(chosen).then((f) => {
+      if (mine !== picks.current) return;
+      setFile(f);
+      setPreparing(false);
+    });
   };
   async function send() {
     if (!file || bad) return;
     setSending(true);
-    const from = photo.state;
     const done = await run(async () => {
       const form = new FormData();
       form.set("type", "live_photo");
@@ -720,7 +741,8 @@ export function LivePhotoStep({ t, photo, uploadUrl, busy, run }: { t: Say; phot
       }
     });
     setSending(false);
-    if (done) setSentFrom(done.livePhoto?.state ?? from);
+    // the key the answer will carry: "being checked" until it changes
+    if (done) setSentKey(done.livePhoto ? `${done.livePhoto.state}:${done.livePhoto.reason ?? ""}:${asks}` : key);
   }
   const fileClass = "min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-ink";
   return (

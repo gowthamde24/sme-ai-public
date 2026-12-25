@@ -137,3 +137,18 @@ describe("pan_not_accepted on a person's account with a business PAN also gets t
     expect(document.querySelector('[data-part="pan-business"]')).toHaveTextContent("Change");
   });
 });
+
+describe("review of a2846a45: an answer that opens another step first loses nothing", () => {
+  it("A4: the GST number typed is kept when a PAN mismatch opens the PAN step and then the GST step comes back", () => {
+    const biz = (panCheck: KycStatus["panCheck"]): KycStatus => ({ ...STATUS("business"), step: "gst", steps: { pan: true, aadhaar: true, gst: false }, panCheck });
+    const { rerender } = render(<VerifyBusiness words={WORDS} status={biz("matched")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    fireEvent.change(screen.getByLabelText("GST number"), { target: { value: "37ABCDE1234F1Z5" } });
+    rerender(<VerifyBusiness words={WORDS} status={biz("name_mismatch")} own={OWN} canEdit actions={actionsFor({ status: vi.fn(async () => biz("name_mismatch")) })} buyHref="/b" />);
+    window.dispatchEvent(new Event("focus"));
+    return waitFor(() => expect(document.querySelector('[data-doc="pan"] [data-part="doc-pan"]')).not.toBeNull()).then(async () => {
+      rerender(<VerifyBusiness words={WORDS} status={biz("matched")} own={OWN} canEdit actions={actionsFor({ status: vi.fn(async () => biz("matched")) })} buyHref="/b" />);
+      window.dispatchEvent(new Event("focus"));
+      await waitFor(() => expect(screen.getByLabelText("GST number")).toHaveValue("37ABCDE1234F1Z5"));
+    });
+  });
+});

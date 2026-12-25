@@ -138,3 +138,63 @@ describe("review of the batch: no way to get stuck", () => {
     toBlob.mockRestore();
   });
 });
+
+describe("review of a2846a45: the photo step never gets stuck in 'being checked'", () => {
+  const jpg = (name = "me.jpg") => new File([new Uint8Array([1])], name, { type: "image/jpeg" });
+  const sendPhoto = async () => {
+    fireEvent.change(screen.getByLabelText("Take the photo now (front camera)"), { target: { files: [jpg()] } });
+    await waitFor(() => expect(document.querySelector('[data-part="send-selfie"]')).toBeEnabled());
+    fireEvent.click(document.querySelector('[data-part="send-selfie"]') as HTMLElement);
+    await screen.findByText("Your live photo is being checked. You can go on meanwhile; nothing waits for it.");
+  };
+  it("A1a: the status never names the photo; submit asks for it again: the upload is offered again", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, data: DONE(undefined) }) })));
+    const a = { ...actionsFor(), submit: vi.fn(async () => ({ ok: false, error: "refused", reason: "live_photo_needed" })) } as unknown as VerifyActions;
+    render(<VerifyBusiness words={WORDS} status={DONE(undefined)} own={OWN} canEdit actions={a} buyHref="/b" />);
+    fireEvent.click(document.querySelector('[data-part="submit"]') as HTMLElement);
+    await screen.findByLabelText("Take the photo now (front camera)");
+    await sendPhoto();
+    fireEvent.click(document.querySelector('[data-part="submit"]') as HTMLElement);
+    expect(await screen.findByLabelText("Take the photo now (front camera)")).toBeInTheDocument();
+  });
+  it("A1b: rejected, a new photo sent, the answer still says the old rejected, then pending, then rejected again: the refusal shows", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, data: DONE({ state: "rejected", reason: "too_dark" }) }) })));
+    const { rerender } = render(<VerifyBusiness words={WORDS} status={DONE({ state: "rejected", reason: "too_dark" })} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    await sendPhoto();
+    const poll = (s: KycStatus) => {
+      const a = { ...actionsFor(), status: vi.fn(async () => s) } as unknown as VerifyActions;
+      rerender(<VerifyBusiness words={WORDS} status={DONE({ state: "rejected", reason: "too_dark" })} own={OWN} canEdit actions={a} buyHref="/b" />);
+      window.dispatchEvent(new Event("focus"));
+    };
+    poll(DONE({ state: "pending", reason: null }));
+    await waitFor(() => expect(document.querySelector('[data-part="live-photo"]')).toHaveAttribute("data-state", "pending"));
+    poll(DONE({ state: "rejected", reason: "too_dark" }));
+    expect(await screen.findByText(/It was too dark/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Take the photo now (front camera)")).toBeInTheDocument();
+  });
+  it("A3: a big photo still being made smaller never replaces a later, small choice", async () => {
+    let release: (v: unknown) => void = () => undefined;
+    vi.stubGlobal("createImageBitmap", vi.fn(() => new Promise((r) => (release = r))));
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback) {
+      cb(new Blob([new Uint8Array(99)], { type: "image/jpeg" }));
+    });
+    const up = vi.fn(async () => ({ json: async () => ({ ok: true, data: DONE({ state: "pending", reason: null }) }) }));
+    vi.stubGlobal("fetch", up);
+    draw(DONE({ state: "none", reason: null }));
+    const big = new File([new Uint8Array(1)], "big.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 9 * 1024 * 1024 });
+    const input = screen.getByLabelText("Or choose a photo you already have (JPEG, PNG or WebP)");
+    fireEvent.change(input, { target: { files: [big] } });
+    fireEvent.change(input, { target: { files: [jpg("small.jpg")] } });
+    await waitFor(() => expect(document.querySelector('[data-part="send-selfie"]')).toBeEnabled());
+    release({ width: 4000, height: 3000, close: vi.fn() });
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.click(document.querySelector('[data-part="send-selfie"]') as HTMLElement);
+    await waitFor(() => expect(up).toHaveBeenCalled());
+    const sent = ((up.mock.calls[0] as unknown as [string, { body: FormData }])[1].body.get("file") as File).name;
+    expect(sent).toBe("small.jpg");
+    getContext.mockRestore();
+    toBlob.mockRestore();
+  });
+});
