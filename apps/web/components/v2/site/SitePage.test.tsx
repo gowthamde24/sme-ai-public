@@ -221,7 +221,7 @@ describe("The assistant's flow on the business pages and the other pages (night 
     const { block } = flow("textiles");
     expect(text(block)).toContain("How your assistant works for sarees");
     expect(block.match(/<li/g)).toHaveLength(4);
-    for (const x of ["Meta lead ad or WhatsApp", "calls right away", "Photos of the sarees go on WhatsApp", "store visit"]) expect(text(block), x).toContain(x);
+    for (const x of ["Meta lead ad (soon) or WhatsApp", "calls right away", "Photos of the sarees go on WhatsApp", "store visit"]) expect(text(block), x).toContain(x);
   });
   it("building materials: website and WhatsApp enquiries, a call, a quote the owner approves, delivery follow-up", () => {
     const { block } = flow("construction_materials");

@@ -18,7 +18,7 @@ import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
 import type { LeadResult } from "@/lib/site/lead";
 import { startEntry } from "@/lib/site/entry";
-import { launchedData } from "@/lib/site/launch-words";
+import { PACK_CLAIM_LEVEL, launchedData } from "@/lib/site/launch-words";
 import { websiteOnly } from "@/lib/site/mode";
 import { owlName, say, textIn } from "@/lib/site/packs";
 import { sitePath } from "@/lib/site/paths";
@@ -32,7 +32,7 @@ type Actions = { quoteChat: (input: unknown) => Promise<LeadResult>; chatAvailab
  */
 export function PackPage({ pack: packWords, t, lang, actions, signup }: { pack: SitePack; t: SiteT; lang: SiteLang; actions: Actions; /** after LAUNCH (M3, M6, 16 Dec 2026): the sign-up address; the page then has no "(soon)", no "not checked" line and no waiting-list form */ signup?: string }) {
   const launched = signup !== undefined;
-  const pack = launched ? launchedData(packWords) : packWords;
+  const pack = launched ? launchedData(packWords, PACK_CLAIM_LEVEL[packWords.id] ?? {}) : packWords;
   const faq = pack.faq.map((f) => ({ q: say(f.q, lang), a: say(f.a, lang) }));
   const start = startEntry(t, lang, t("hero.cta"), { hasForm: hasWaitlist(actions.waitlist), start: signup });
   // the section before the prices is grey (features, children's promise) or white (calculator); prices and questions alternate after it

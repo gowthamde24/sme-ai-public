@@ -181,7 +181,7 @@ const Light = ({ path, r }: { path: string; r: number }) => (
 export function V9Works({ t, lang }: { t: SiteT; lang: SiteLang }) {
   const sources: Node[] = [
     { key: "form", name: t("v9.how.4"), mark: <MarkForms /> },
-    { key: "meta", name: t("v9.hub.meta"), mark: <MarkMeta />, note: t("v9.conn.setup.short") },
+    { key: "meta", name: t("v9.hub.meta"), mark: <MarkMeta /> }, // "Facebook leads (soon)": not "set up with you" until Meta approves (owner, 22 Dec 2026)
     { key: "uploads", name: t("v9.how.6"), mark: <MarkUpload /> },
     { key: "sheets-in", name: "Google Sheets", mark: <MarkSheets /> },
   ];

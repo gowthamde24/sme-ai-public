@@ -125,27 +125,28 @@ describe("works with what you already use", () => {
     const names = (side: string) => [...flow.querySelectorAll(`[data-side="${side}"] li`)].map((l) => l.getAttribute("data-tool"));
     expect(names("in")).toEqual(["form", "meta", "uploads", "sheets-in"]);
     expect(names("out")).toEqual(["today", "whatsapp", "sheets-out", "zoho", "hubspot"]);
-    // honest labels (14 Dec 2026): Facebook leads and WhatsApp are set up with the business
-    expect(flow.querySelector('[data-tool="meta"]')).toHaveTextContent("set up with you");
+    // honest labels (14 Dec 2026): WhatsApp is set up with the business; Facebook leads says "(soon)" and nothing else until Meta approves (owner, 22 Dec 2026)
+    expect(flow.querySelector('[data-tool="meta"]')).toHaveTextContent("Facebook leads (soon)");
+    expect(flow.querySelector('[data-tool="meta"]')).not.toHaveTextContent("set up with you");
     expect(flow.querySelector('[data-tool="whatsapp"]')).toHaveTextContent("set up with you");
     expect(flow.querySelector('[data-tool="zoho"]')).not.toHaveTextContent("set up with you");
     // the strip: two rows, every name once to a screen reader (the second copy is hidden), "and more" at the end, one quiet note, the webhook line; never "all connectors" or "any tool"
     const strip = container.querySelector("[data-part='connector-strip']") as HTMLElement;
     expect(strip.querySelectorAll(".conn9-row")).toHaveLength(2);
     const heard = [...strip.querySelectorAll("ul:not([aria-hidden]) li")].map((l) => l.textContent);
-    for (const name of ["Zoho CRM", "HubSpot", "Pipedrive", "Google Sheets", "Google Calendar", "Zapier", "Make", "n8n", "Pabbly Connect", "LeadSquared", "Sell.Do", "Website forms", "Excel/CSV lists", "Webhooks", "Google Ads lead forms", "Facebook lead forms", "WhatsApp", "IndiaMART", "JustDial", "Sulekha", "TradeIndia", "99acres", "MagicBricks", "Housing.com"]) expect(heard.filter((x) => x === name), name).toHaveLength(1);
+    for (const name of ["Zoho CRM", "HubSpot", "Pipedrive", "Google Sheets", "Google Calendar", "Zapier", "Make", "n8n", "Pabbly Connect", "LeadSquared", "Sell.Do", "Website forms", "Excel/CSV lists", "Webhooks", "Google Ads lead forms", "Facebook lead forms (soon)", "WhatsApp", "IndiaMART", "JustDial", "Sulekha", "TradeIndia", "99acres", "MagicBricks", "Housing.com"]) expect(heard.filter((x) => x === name), name).toHaveLength(1);
     // "Works with" names only what is proven on real accounts (C1, 14 Dec 2026); everything else is "Set up with you"; Outlook is not named
     const rows = [...strip.querySelectorAll(".conn9-row")].map((r) => [...r.querySelectorAll("ul:not([aria-hidden]) li")].map((l) => l.textContent));
     expect(strip.querySelector('[data-row="works"]')).toHaveTextContent("Works with");
     expect(strip.querySelector('[data-row="setup"]')).toHaveTextContent("Set up with you");
     expect(rows[0]).toEqual(["Zoho CRM", "HubSpot", "Pipedrive", "Google Sheets", "Google Calendar", "Website forms", "Excel/CSV lists", "Webhooks", "Google Ads lead forms"]);
-    for (const unproven of ["Zapier", "Make", "n8n", "LeadSquared", "Sell.Do", "Facebook lead forms", "WhatsApp", "IndiaMART"]) expect(rows[1], unproven).toContain(unproven);
+    for (const unproven of ["Zapier", "Make", "n8n", "LeadSquared", "Sell.Do", "Facebook lead forms (soon)", "WhatsApp", "IndiaMART"]) expect(rows[1], unproven).toContain(unproven);
     expect(heard.filter((x) => x === "and more")).toHaveLength(1);
     expect(strip.textContent).not.toMatch(/Outlook|Salesforce/);
     expect(strip.textContent).toContain("If your tool can send a webhook, it can send us leads.");
     expect(strip.textContent).toContain("“Works with” is tested on real accounts.");
     expect(strip.textContent).not.toMatch(/all connectors|any tool/i);
-    expect(flow.textContent).not.toContain("(soon)");
+    expect(flow.textContent?.match(/\(soon\)/g)).toHaveLength(1); // only Facebook leads
     for (const svg of flow.querySelectorAll("svg.flow9-lines")) expect(svg.querySelectorAll("path")).toHaveLength(9);
     expect(container.textContent).toContain("Zapier, Make or n8n: we set them up with you.");
     expect(container.querySelector("[data-part='dev-guide-link']")?.getAttribute("href")).toBe("/for/developers");

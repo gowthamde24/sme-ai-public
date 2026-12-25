@@ -13,12 +13,13 @@ const SOON = /\s?\((?:opening soon|soon|త్వరలో|जल्द|ಬೇ�
  *   send        a message goes out because a person pressed send (proof: RC-WA-SEND (a) and (b) passed)
  *   auto        a text answer goes out with nobody pressing anything (proof: RC-WA-SEND (c) passed AND the worker setting stays on)
  *   photos      the automatic answer itself sends catalogue photos or one's booking details when the customer asks (SEND_ON_REQUEST, off in production; needs auto and its own proof)
- * A claim with a level in CLAIM_LEVEL loses its "(soon)" when that level is true. A text with no key (trade pages, business types) keeps "(soon)" until every level is true.
+ * A claim with a level in CLAIM_LEVEL (site words) or PACK_CLAIM_LEVEL (a business type's own words) loses its "(soon)" when that level is true. A text with no level keeps "(soon)" until every level is true.
+ * Before the LAUNCH button only the Meta mark is drawn (claimBeforeLaunch; owner, 22 Dec 2026: only Meta lead ads may say "(soon)", everywhere it is named).
  * PROVEN LIVE LATER: set the level to true here and release the app and the site; nothing else changes.
  */
 export type WhatsappLevel = "receive" | "send" | "auto" | "photos";
 export const WHATSAPP_LEVELS: readonly WhatsappLevel[] = ["receive", "send", "auto", "photos"];
-export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: false, send: false, auto: false, photos: false }, meta: false };
+export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: true, send: true, auto: true, photos: false }, meta: false }; // receive + send: RC-WA-APP and RC-WA-SEND (a)+(b); auto: RC-WA-SEND (c) with the worker setting on (planner, in writing)
 const whatsappLive = (level?: WhatsappLevel): boolean => (level ? LIVE.whatsapp[level] : WHATSAPP_LEVELS.every((l) => LIVE.whatsapp[l]));
 const SOON_IN = { te: "(త్వరలో)", hi: "(जल्द)", kn: "(ಬೇಗ ಬರಲಿದೆ)", ta: "(விரைவில்)", en: "(soon)" };
 const soonFor = (text: string): string =>
@@ -60,6 +61,16 @@ export function claimAfterLaunch(key: string, text: string): string {
   return marked === text && !(key in CLAIM_LEVEL) && !new RegExp(SOON.source).test(text) && !LIVE.meta && /Meta|Facebook/.test(text) ? `${text} ${soonFor(text)}` : marked;
 }
 
+/**
+ * BEFORE the LAUNCH button (22 Dec 2026, owner: only Meta lead ads may say "(soon)", and everywhere it is named): a product claim that names Meta lead ads gets its "(soon)" already. The WhatsApp
+ * claims keep their pre-launch words ("set up with you in early access") until the button; their levels apply after it.
+ */
+export function claimBeforeLaunch(key: string, text: string): string {
+  if (!PRODUCT_CLAIMS.has(key) || LIVE.meta || new RegExp(SOON.source).test(text)) return text;
+  const marked = text.replace(META, (name) => `${name} ${soonFor(text)}`);
+  return marked === text && !(key in CLAIM_LEVEL) && /Meta|Facebook/.test(text) ? `${text} ${soonFor(text)}` : marked;
+}
+
 const SETTING_UP = /^(?:Being set up|ఇంకా సెటప్ అవుతోంది|अभी सेटअप हो रहा है|ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ):\s*/;
 
 /** One text with the markers taken out (and the first letter of what follows "Being set up:" made a capital); what is not live yet keeps or gets its "(soon)" (`markNotLive`). */
@@ -77,7 +88,37 @@ export const hasPrelaunchMarker = (text: string): boolean => {
   return new RegExp(SOON.source).test(rest) || SETTING_UP.test(rest);
 };
 
-/** Every string of a plain data object (a business type's landing words) with the markers taken out. */
-export function launchedData<T>(data: T): T {
-  return JSON.parse(JSON.stringify(data), (_k, v: unknown) => (typeof v === "string" ? launchedText(v) : v)) as T;
+/**
+ * The WhatsApp level each business type's own WhatsApp claim needs (22 Dec 2026): `"<pack id>": { "<path in landing.json>": level }`. A pack text that is not listed keeps "(soon)" until EVERY level is live
+ * (the safe default), so only claims whose proof is named here can clear: an enquiry arriving (receive), drafts a person sends (send), automatic text answers (auto). Not listed on purpose: the lines that promise
+ * photos or a brochure sent BY ITSELF when the customer asks (not built: SEND_ON_REQUEST is off) and the schools' fee-reminder templates (their own proof: approved templates sent by a campaign).
+ */
+export const PACK_CLAIM_LEVEL: Readonly<Record<string, Readonly<Record<string, WhatsappLevel>>>> = {
+  textiles: { "meta.title": "receive", "meta.description": "auto" },
+  construction_materials: { "meta.title": "send" },
+  education: { "steps.1.text": "receive" },
+};
+
+/** One text with the markers taken out, when its WhatsApp claim needs only `level` (see PACK_CLAIM_LEVEL). */
+export function launchedTextAt(text: string, level: WhatsappLevel | undefined): string {
+  if (!level) return launchedText(text);
+  const rest = text.replace(SOON, "");
+  const set = rest.match(SETTING_UP);
+  const body = set ? rest.slice(set[0].length).replace(/^./, (c) => c.toUpperCase()) : rest;
+  return markNotLive(body, level);
+}
+
+/** Every string of a plain data object (a business type's landing words) with the markers taken out. `levels`: the pack's own claim levels by path (PACK_CLAIM_LEVEL), so "steps.1.text" in any language uses one level. */
+export function launchedData<T>(data: T, levels: Readonly<Record<string, WhatsappLevel>> = {}): T {
+  const walk = (v: unknown, path: string, level: WhatsappLevel | undefined): unknown => {
+    if (typeof v === "string") return launchedTextAt(v, level);
+    if (Array.isArray(v)) return v.map((x, i) => walk(x, path ? `${path}.${i}` : String(i), level));
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      const isText = typeof o.en === "string";
+      return Object.fromEntries(Object.entries(o).map(([k, x]) => (isText ? [k, walk(x, path, levels[path] ?? level)] : [k, walk(x, path ? `${path}.${k}` : k, levels[path ? `${path}.${k}` : k] ?? level)])));
+    }
+    return v;
+  };
+  return walk(JSON.parse(JSON.stringify(data)), "", undefined) as T;
 }
