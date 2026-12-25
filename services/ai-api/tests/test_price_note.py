@@ -133,8 +133,10 @@ NOT_FIRST = ["Never tell the price first.", "First ask what they need, then tell
 
 
 @pytest.mark.parametrize("note", FIRST)
-def test_an_owner_who_wants_prices_told_first_gets_that(note: str) -> None:
-    assert not noted(NAMED["te"][0], raw={**SHOP, "notes": f"We are near the bus stand.\n{note}"})
+def test_an_owner_who_wants_prices_told_first_is_quoted_as_the_rule_that_decides(note: str) -> None:
+    system = call("te", None, raw={**SHOP, "notes": f"We are near the bus stand.\n{note}"})[0]
+    content = shown(system, NAMED["te"][0])[0]
+    assert f'it decides: "{note.rstrip(".।")}."' in content and "bus stand" not in content.split(owner_note.PRICE_MARK)[1]
 
 
 @pytest.mark.parametrize("note", NOT_FIRST)
@@ -145,7 +147,7 @@ def test_other_words_about_prices_in_the_notes_change_nothing(note: str) -> None
 @pytest.mark.parametrize("language", LANGS)
 def test_our_own_instructions_never_read_as_the_owners_wish(language: str) -> None:
     system = call(language, None, raw=SHOP)[0]
-    assert persona.PRICE_WHEN_ASKED in system and not price_note.owner_tells_first(system)
+    assert persona.PRICE_WHEN_ASKED in system and price_note.owner_quote(system) == ""
 
 
 def test_an_instruction_the_owner_whispered_for_this_reply_stands_alone() -> None:
@@ -156,7 +158,7 @@ def test_an_instruction_the_owner_whispered_for_this_reply_stands_alone() -> Non
 
 @pytest.mark.parametrize("language", LANGS)
 def test_the_note_is_not_kept_and_not_spoken_when_the_model_repeats_it(language: str) -> None:
-    note = owner_note.with_price_check("").strip()
+    note = owner_note.with_price_check("", persona.LANGUAGE_NAMES[language]).strip()
     content, spoken, history = shown(call(language, None, raw=SHOP)[0], NAMED[language][0], NAMED[language][1], language=language, reply=f"{note} Yes, we have it.")
     assert content.endswith(note) and spoken.strip() == "Yes, we have it."
     assert "PRICE CHECK" not in str(history) and "about cost in any way" not in str(history)
@@ -181,7 +183,7 @@ def test_a_repeated_note_is_cut_in_round_brackets_and_without_its_end_too(size: 
     assert asyncio.run(go()).strip() == "Yes (we have it) [now]." and cut == [1]
 
 
-@pytest.mark.parametrize("text", ["(Price check done.) It is there.", "Yes (price depends).", "[PRICE", "a (b [c] d) e"])
+@pytest.mark.parametrize("text", ["(We checked the price.) It is there.", "Yes (price depends).", "[PRICE", "a (b [c] d) e"])
 def test_any_other_bracket_is_spoken(text: str) -> None:
     async def go() -> str:
         return "".join([p async for p in owner_note.unspoken(_pieces(text, 2), lambda: None)])
@@ -243,7 +245,7 @@ def test_no_sentence_about_prices_no_line_and_the_note_as_it_is() -> None:
 def test_the_quote_keeps_a_heading_drops_amounts_and_stays_short() -> None:
     assert price_note.owner_words(["## Never say\nExact price\n## About\nPrice is Rs 500 for all [new]"]) == "Never say: Exact price. About: Price is for all new."
     many = price_note.owner_words([f"Say the price of item {i} only when the customer comes to the shop" for i in range(9)])
-    assert len(many) <= 200 and many.endswith("shop.") and many.count("Say the price") == 2
+    assert len(many) <= 200 and many.endswith("shop.") and many.count("Say the price") == 3
     assert len(price_note.owner_words(["price " + "word " * 90])) <= 200
 
 
