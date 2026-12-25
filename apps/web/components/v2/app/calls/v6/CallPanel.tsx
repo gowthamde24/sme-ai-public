@@ -19,10 +19,11 @@ import { PanelIslands } from "./Lazy";
 import type { ReportComplaint } from "./ComplaintBox";
 import type { LiveControlsProps } from "./LiveControls";
 import type { BookFromCall } from "../book-from-call-types";
+import type { AskConfirmation } from "../../visits/ConfirmationBox";
 import type { SlotsResult } from "../../visits/actions-types";
 
 /** "Book this visit" (C1, 22 Dec 2026): the bound server actions, given only to the roles that may book (Owner, Admin, Sales). */
-export type BookVisitBits = { book: BookFromCall; slots: (date: string) => Promise<SlotsResult> };
+export type BookVisitBits = { book: BookFromCall; slots: (date: string) => Promise<SlotsResult>; confirmation?: AskConfirmation };
 
 export type CallPanelProps = {
   /** the person's language (the date of the number's expiry is written in it) */
@@ -131,7 +132,7 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
         approve={approve}
         lang={lang}
         now={now}
-        bookVisit={!call.live && call.visitAsked ? { asked: call.visitAsked, name: call.name ?? null, book: bookVisit?.book ?? null, slots: bookVisit?.slots ?? null } : null}
+        bookVisit={!call.live && call.visitAsked ? { asked: call.visitAsked, name: call.name ?? null, book: bookVisit?.book ?? null, slots: bookVisit?.slots ?? null, confirmation: bookVisit?.confirmation } : null}
         teach={teach}
         complaint={complaint}
         liveControls={liveControls}

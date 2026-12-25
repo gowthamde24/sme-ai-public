@@ -24,6 +24,7 @@ from typing import Any, Protocol
 from app.assistant.language import detect_owner_language
 from app.tenancy.repository import RepositoryError, TokenRejected
 from app.visits import booking_texts as bt
+from app.visits import confirm_texts
 
 logger = logging.getLogger("app.autoreply.booking")
 
@@ -69,8 +70,9 @@ def _parse(value: Any) -> datetime:
 
 
 class BookingFlow:
-    def __init__(self, repository: BookingRepository) -> None:
+    def __init__(self, repository: BookingRepository, visit_confirm: bool = False) -> None:
         self._repo = repository
+        self._visit_confirm = visit_confirm   # VISIT_CONFIRM_WHATSAPP: the confirmation is a message of its own (or cannot go): the answer in the chat promises none
 
     def handle(self, token: str, item: dict[str, Any]) -> BookingReply | None:
         text = str(item.get("text") or "")
@@ -95,6 +97,9 @@ class BookingFlow:
     def _say(self, kind: bt.Kind, language: str, **kw: Any) -> BookingReply:
         text = bt.render(kind, language, **kw)
         gloss = bt.render(kind, "en", **kw) if language != "en" else None
+        if self._visit_confirm and kind in ("booked", "moved"):
+            text = confirm_texts.without_promise(text, language)
+            gloss = confirm_texts.without_promise(gloss, "en") if gloss is not None else None
         return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_approved(language))
 
     def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, moving: bool, kind: bt.Kind = "offer", cannot: bool = False) -> BookingReply | None:

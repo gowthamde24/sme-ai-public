@@ -58,9 +58,9 @@ SETTINGS: dict[str, Setting] = {
         "PUT", keep=("auto_send_enabled", "per_customer_daily_limit", "quiet_hours_start", "quiet_hours_end"), sensitive="sending",
     ),
     "opening_line": Setting(
-        "The opening line of calls", "ai-assistant.get_opening", "ai-assistant.put_opening",
-        {"text": Field("text", min_len=10, max_len=300, label="the sentence"), "language": Field("choice", choices=("en", "te", "hi", "kn", "ta", "ml", "mr"), label="its language")},
-        "PUT", keep=("language",), fixed={"campaign_id": None},
+        "The first sentence callers hear on incoming calls (the greeting)", "talk-training.get_call_greeting", "talk-training.put_call_greeting",
+        {"text": Field("text", min_len=2, max_len=1000, label="the sentence"), "language": Field("choice", choices=("en", "te", "hi", "kn"), label="its language, only when the owner names one")},
+        "PUT",   # (25 Dec 2026) the greeting of Voice & tone, the one incoming calls speak (routed._call_greeting). Before, this wrote the old opening line, which no call reads: "changed", and the calls stayed as they were
     ),
     "call_behaviour": Setting(
         "How calls behave", "call-settings.get_settings", "call-settings.put_settings",
@@ -187,7 +187,29 @@ def check(setting: str, changes: dict[str, Any], text: str) -> dict[str, Any] | 
             if not f.min_len <= len(clean) <= f.max_len or (f.pattern and not re.fullmatch(f.pattern, clean)) or not _in_words(clean, text):
                 return name   # a name, a city or a sentence must be the owner's own words
             out[name] = clean
+    if setting == "opening_line":
+        if "text" not in out:
+            return "text"
+        around = _flat(text).replace(_flat(out["text"]), " ")   # the request without the sentence itself ("we speak English" inside it names nothing)
+        if out.get("language") and not LANGUAGE_WORDS[out["language"]].search(around):
+            del out["language"]
     return out
+
+
+# the owner names the language of the greeting ("in English: ..."): only then is it theirs; what the model fills in by itself is not
+LANGUAGE_WORDS = {
+    "en": re.compile(r"(?i)\benglish\b|ఇంగ్లీ|ఆంగ్ల|अंग्रेज|इंग्लिश|ಇಂಗ್ಲಿಷ್|ಇಂಗ್ಲೀಷ್"), "te": re.compile(r"(?i)\btelugu\b|తెలుగు|तेलुगु|तेलुगू|ತೆಲುಗು"),
+    "hi": re.compile(r"(?i)\bhindi\b|హిందీ|हिंदी|हिन्दी|ಹಿಂದಿ"), "kn": re.compile(r"(?i)\bkannada\b|కన్నడ|कन्नड़|ಕನ್ನಡ"),
+}
+
+
+def greeting_language(text: str, named: str | None, starts_in: str | None) -> str:
+    """The language a new greeting is saved in: the one the owner named, else the sentence's own script (Telugu, Hindi, Kannada), else the language this shop's calls start in (a sentence in Latin letters
+    is what callers will hear there), else English."""
+    from app.assistant.language import detect_language
+
+    written = detect_language(text)
+    return named or (written if written in ("te", "hi", "kn") else starts_in or "en")
 
 
 def current_of(spec: Setting, answer: Any) -> dict[str, Any] | None:
@@ -196,21 +218,6 @@ def current_of(spec: Setting, answer: Any) -> dict[str, Any] | None:
         return None
     inner = answer.get(spec.wrapper) if spec.wrapper else None
     return inner if isinstance(inner, dict) else answer
-
-
-def prepare(name: str, current: dict[str, Any], changes: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Settings whose read does not look like their write: the opening line is read as a list of lines but written as ONE line in ONE language (taken from the sentence's own script when the owner named
-    none; the old sentence shown is the saved one for that language, not for a campaign). Returns (current, changes) in the shape of the write."""
-    if name != "opening_line":
-        return current, changes
-    from app.assistant.language import detect_language
-
-    text = str(changes.get("text") or "")
-    language = str(changes.get("language") or detect_language(text))
-    raw_lines = current.get("lines")
-    lines: list[Any] = raw_lines if isinstance(raw_lines, list) else []
-    old = next((str(x.get("text") or "") for x in lines if isinstance(x, dict) and x.get("language") == language and not x.get("campaign_id")), None)
-    return {"language": language, "text": old}, {**changes, "language": language}
 
 
 def body_for(spec: Setting, current: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:

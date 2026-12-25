@@ -67,7 +67,7 @@ def explain(item: dict[str, Any]) -> dict[str, str] | None:
         return _out(reason or "blocked", BLOCKED.get(reason) or ("It could not be sent.", "Ask support if you are not sure why.", "none"))
     if status == "needs_approval":
         return _out("needs_approval", ("It is waiting for a person to approve it.", "Open Approvals and approve, edit or reject it.", "open_approvals"))
-    if status == "queued" and reason == "quiet_hours":
+    if status == "queued" and (reason == "quiet_hours" or item.get("goes_at")):   # an approved message keeps its own reason at night; only its time says so (migration 20261231998825)
         return _out("quiet_hours", ("It is waiting for the morning: this business sends no messages at night.", "Nothing to do: it goes by itself.", "wait"))
     return None
 

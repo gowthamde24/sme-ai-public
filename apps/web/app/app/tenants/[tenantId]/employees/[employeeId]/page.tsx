@@ -11,21 +11,25 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { getCopyStart, readAnsweredLines } from "@/lib/api/employee-copy";
 import { getEmployee, getEmployees } from "@/lib/api/employees";
+import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { requireUser } from "@/lib/auth/session";
+import { pausedBy, teamOf } from "@/lib/employees/copy";
 import { readEmployeeLines } from "@/lib/employees/lines";
-import { employeeScreens, jobsScreens, outgoingCallScreens } from "@/lib/screens/flag";
+import { moreLines, readExtraLines } from "@/lib/extra-lines/source";
+import { employeeCopyScreens, employeeScreens, jobsScreens, outgoingCallScreens } from "@/lib/screens/flag";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
-import { loadActivityAction, loadEmployeeAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
+import { answeredByAction, loadActivityAction, loadEmployeeAction, loadLinesAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction, updateCopyAction } from "../actions";
 import { addCallPersonAction, loadCallListAction, releaseCallPersonAction, saveOutgoingGoalAction, setCallAgreementAction, startCallsAction } from "../outgoing-actions";
 
 export const metadata = { title: `AI employee · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /** The words this page names beyond the `emp.` family: the shared voice sentences and the play buttons of the voice picker. */
-const VOICE_WORDS = ["vc.per_language", "vc.saved.for", "vc.play_sample", "vc.play.aria", "vc.stop.aria", "vt.play", "vt.stop"] as const;
+const VOICE_WORDS = ["vc.per_language", "vc.saved.for", "vc.play_sample", "vc.play.aria", "vc.stop.aria", "vt.play", "vt.stop", "vc.woman", "vc.man"] as const;
 
 const soft = <T,>(error: unknown): T | null => {
   if (error instanceof ApiAuthError) redirect("/login");
@@ -71,10 +75,15 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
   }
   const owns = role === "owner" || role === "admin";
   const tab = (await searchParams).tab;
-  const [list, picker, lines] = await Promise.all([
+  const copies = employeeCopyScreens();
+  const [list, picker, lines, answered, start, assistant, more] = await Promise.all([
     getEmployees(user.accessToken, tenantId).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readVoicePicker({ token: user.accessToken, tenantId }).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readEmployeeLines(user.accessToken, tenantId),
+    copies ? readAnsweredLines(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
+    copies && owns ? getCopyStart(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
+    copies ? readAssistantStatus(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
+    copies && role === "owner" ? readExtraLines(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
   ]);
   const catalogue: CatalogueVoice[] | null = picker && picker.mode === "ok" ? picker.data.voices.map((v) => ({ id: v.id, name: v.name, language: v.language, gender: v.gender, recommended: v.recommended })) : null;
   const takenBy: Record<string, string> = {};
@@ -118,6 +127,18 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
         sampleEndpoint={`${base}/voice-pick`}
         lines={lines}
         takenBy={takenBy}
+        own={employee.copy ? { start, save: updateCopyAction.bind(null, tenantId, employeeId) } : undefined}
+        who={
+          answered && list
+            ? {
+                lines: answered,
+                team: teamOf(list.employees, start?.main.gender ?? null),
+                paused: pausedBy(assistant),
+                more: more && moreLines(more, tenantId),
+                actions: { answeredBy: answeredByAction.bind(null, tenantId), look: loadLinesAction.bind(null, tenantId) },
+              }
+            : undefined
+        }
       />
     </main>
   );

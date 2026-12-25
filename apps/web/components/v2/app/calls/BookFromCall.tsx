@@ -7,6 +7,7 @@ import * as React from "react";
 import { saidWords, type VisitAsked } from "@/lib/calls/visit-asked";
 
 import { todayInIndia } from "../visits/dates";
+import { ConfirmationBox, useConfirmation, type AskConfirmation } from "../visits/ConfirmationBox";
 import { SlotPicker, type SlotChoice } from "../visits/SlotPicker";
 import type { SlotsResult } from "../visits/actions-types";
 import { indiaClock, indiaDay } from "../today/time";
@@ -23,6 +24,8 @@ export type BookFromCallFormProps = {
   name: string | null;
   book: BookFromCall;
   slots: (date: string) => Promise<SlotsResult>;
+  /** will this caller get the WhatsApp confirmation? absent = nothing is said about it */
+  confirmation?: AskConfirmation;
   /** the moment the page was drawn (today's India date is the first day that can be picked); absent = when the form opens */
   now?: number;
   onCancel: () => void;
@@ -42,7 +45,7 @@ const quiet = "inline-flex min-h-11 items-center justify-center rounded-xl borde
 
 /**
  * "Book this visit" (C1, 22 Dec 2026), the form that opens when the person presses the button on a call (the Calls panel or Today): the name (prefilled with the caller's name when the call has one), the day and a free time
- * (the caller's agreed time preselected, else picked from the day's free times), and "Book visit". ONE press books the visit and saves the caller as a customer; nothing is sent to the caller. Loaded as a chunk of its own
+ * (the caller's agreed time preselected, else picked from the day's free times), and "Book visit". ONE press books the visit and saves the caller as a customer; whether the caller gets a WhatsApp confirmation stands beside the button and can be unticked. Loaded as a chunk of its own
  * only when the button is pressed (LazyBookFromCall), so neither page's first load carries it.
  */
 export function BookFromCallForm(p: BookFromCallFormProps) {
@@ -52,6 +55,7 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
   const [name, setName] = React.useState(p.name ?? "");
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<BookFromCallResult | null>(null);
+  const wa = useConfirmation(p.confirmation, p.callId);
   const said = saidWords(p.asked);
   const id = `bv-${p.callId.slice(0, 8)}`;
   // the form opens only on a press of "Book this visit": the keyboard (and a screen reader) lands on its first field, the name
@@ -60,11 +64,11 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || !choice.slot) return;
+    if (busy || !choice.slot || wa.checking) return;
     setBusy(true);
     let r: BookFromCallResult;
     try {
-      r = await p.book({ callId: p.callId, date: choice.date, slot: choice.slot, name });
+      r = await p.book({ callId: p.callId, date: choice.date, slot: choice.slot, name, ...(wa.send === undefined ? {} : { sendConfirmation: wa.send }) });
     } catch {
       r = { ok: false, error: say(p.words, "today.err.generic") };
     }
@@ -99,13 +103,14 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
         <input ref={nameRef} id={`${id}-name`} name="name" type="text" autoComplete="off" maxLength={120} value={name} placeholder={say(p.words, "calls6.bv.name.hint")} onChange={(e) => setName(e.target.value)} className={field} />
       </div>
       <SlotPicker words={p.words} lang={p.lang} min={todayInIndia(now)} value={choice} onChange={setChoice} load={p.slots} idPrefix={id} />
+      <ConfirmationBox words={p.words} c={wa} />
       {result && !result.ok ? (
         <p role="alert" className="m-0 text-sm font-medium text-red-text" data-part="book-visit-error">
           {result.error}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy || !choice.slot} className={primary}>
+        <button type="submit" disabled={busy || !choice.slot || wa.checking} className={primary}>
           {busy ? say(p.words, "calls6.bv.working") : say(p.words, "calls6.bv.confirm")}
         </button>
         <button type="button" onClick={p.onCancel} disabled={busy} className={quiet}>

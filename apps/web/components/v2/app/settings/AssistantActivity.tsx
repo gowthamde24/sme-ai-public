@@ -3,7 +3,7 @@
 import { Undo2 } from "lucide-react";
 import * as React from "react";
 
-import { fixtureTransport, routeTransport, type WorkTransport } from "@/lib/assistant-work/client";
+import type { WorkTransport } from "@/lib/assistant-work/client";
 import type { ActivityEntry } from "@/lib/assistant-work/types";
 
 import { dayText } from "../date-words";
@@ -27,14 +27,20 @@ const pillOf = { done: "border-green-text bg-green-bg text-green-text", failed: 
  */
 export function AssistantActivity({ entries, range, words, lang, base, canUndo, mode, transport: given }: { entries: readonly ActivityEntry[] | null; range: "today" | "week"; words: Words; lang: string; base: string; canUndo: boolean; mode: "on" | "mock"; transport?: WorkTransport }) {
   const t = React.useMemo(() => makeT(words), [words]);
-  const transport = React.useMemo(() => given ?? (mode === "on" ? routeTransport(base) : fixtureTransport()), [given, mode, base]);
+  // the assistant's requests load with the first Undo: the page's first load does not carry them. One set of made-up answers for the whole visit: it remembers what was undone.
+  const made = React.useRef<WorkTransport | null>(null);
+  const load = async (): Promise<WorkTransport> => {
+    if (given) return given;
+    const m = await import("@/lib/assistant-work/client");
+    return mode === "on" ? m.routeTransport(base) : (made.current ??= m.fixtureTransport());
+  };
   const [changed, setChanged] = React.useState<Record<string, ActivityEntry>>({});
   const [busy, setBusy] = React.useState<string | null>(null);
   const [problem, setProblem] = React.useState<{ id: string; key: string } | null>(null);
   const undo = async (id: string) => {
     setBusy(id);
     setProblem(null);
-    const out = await transport.undoAction(id);
+    const out = await load().then((transport) => transport.undoAction(id)).catch(() => ({ ok: false, error: "down" }) as const);
     setBusy(null);
     if (out.ok) setChanged((m) => ({ ...m, [id]: out.entry }));
     else setProblem({ id, key: out.error === "expired" ? "asstact.undo.expired" : out.error === "forbidden" ? "asstact.undo.forbidden" : "asstact.undo.err" });

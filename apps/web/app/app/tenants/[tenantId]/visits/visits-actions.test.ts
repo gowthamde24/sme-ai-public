@@ -10,6 +10,7 @@ const completeVisit = vi.fn();
 const getSlots = vi.fn();
 const putVisitSettings = vi.fn();
 const searchCustomers = vi.fn();
+const getVisitConfirmation = vi.fn();
 const revalidatePath = vi.fn();
 const redirectMock = vi.fn((to: string) => {
   throw new Error(`NEXT_REDIRECT:${to}`);
@@ -27,9 +28,10 @@ vi.mock("@/lib/api/visits", async (importOriginal) => ({
   getSlots: (...a: unknown[]) => getSlots(...a),
   putVisitSettings: (...a: unknown[]) => putVisitSettings(...a),
 }));
+vi.mock("@/lib/api/visit-confirmation", () => ({ getVisitConfirmation: (...a: unknown[]) => getVisitConfirmation(...a) }));
 vi.mock("./visits-data", () => ({ searchCustomers: (...a: unknown[]) => searchCustomers(...a) }));
 
-import { arriveVisitAction, bookVisitAction, cancelVisitAction, completeVisitAction, confirmVisitAction, customersAction, moveVisitAction, noShowVisitAction, saveHoursAction, slotsAction } from "./visits-actions";
+import { arriveVisitAction, bookVisitAction, cancelVisitAction, completeVisitAction, confirmVisitAction, confirmationAction, customersAction, moveVisitAction, noShowVisitAction, saveHoursAction, slotsAction } from "./visits-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const V = "d894bfa2-0aaf-4700-85a9-70e4fa125fc1";
@@ -39,7 +41,10 @@ const visit = parseVisitFixture(visitJson());
 const refusal = (status: number, code: string) => new ApiRequestError(status, code, "the API's own English sentence that must never reach the person");
 const book = { visitId: V, leadId: L, date: "2026-10-14", slot: "11:00", partySize: 3, purpose: "Bridal sarees", note: "", advanceRupees: null };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  getVisitConfirmation.mockReset().mockResolvedValue(null); // switched off
+});
 
 describe("book", () => {
   it("books with the person's token, turns the advance into paise, leaves out what is empty, and says nothing was sent", async () => {
@@ -195,5 +200,34 @@ describe("slots, customers and the hours", () => {
     const { is_default: _d, ...settings } = SETTINGS;
     void _d;
     expect(await saveHoursAction(T, settings)).toEqual({ ok: false, error: "Your role does not allow this. Nothing was changed." });
+  });
+});
+
+describe("the WhatsApp confirmation (25 Dec 2026)", () => {
+  const goes = { willSend: true, reason: null, ticked: true, when: "now" };
+  it("the box's answer: off, known, or an error that claims nothing", async () => {
+    expect(await confirmationAction(T, "leadId", L)).toEqual({ state: "off" });
+    getVisitConfirmation.mockResolvedValue(goes);
+    expect(await confirmationAction(T, "leadId", L)).toEqual({ state: "known", ...goes });
+    expect(getVisitConfirmation).toHaveBeenLastCalledWith("tok", T, { leadId: L });
+    getVisitConfirmation.mockRejectedValue(refusal(503, "down"));
+    expect(await confirmationAction(T, "leadId", L)).toEqual({ state: "error" });
+    expect(await confirmationAction(T, "leadId", "x")).toEqual({ state: "error" });
+  });
+  it("a ticked booking says the confirmation goes out; an unticked one says nothing was sent", async () => {
+    bookVisit.mockResolvedValue({ visit, replayed: false });
+    expect(await bookVisitAction(T, { ...book, sendConfirmation: true })).toMatchObject({ message: "Booked: Priya S., Wed, 14 Oct, 10:30. The confirmation goes to the customer on WhatsApp." });
+    expect(bookVisit.mock.calls[0][2].sendConfirmation).toBe(true);
+    expect(await bookVisitAction(T, { ...book, sendConfirmation: false })).toMatchObject({ message: expect.stringContaining("Nothing was sent to the customer.") });
+    expect(await bookVisitAction(T, { ...book, sendConfirmation: "yes" as never })).toMatchObject({ ok: false });
+  });
+  it("after a move and a confirm the screen never says 'nothing was sent' when a message goes or went", async () => {
+    changeVisit.mockResolvedValue({ visit, moved: true });
+    stepVisit.mockResolvedValue({ visit });
+    getVisitConfirmation.mockResolvedValue(goes);
+    expect(await moveVisitAction(T, V, "2026-10-14", "11:00")).toMatchObject({ message: "Moved to Wed, 14 Oct, 10:30. The new time goes to the customer on WhatsApp." });
+    expect(await confirmVisitAction(T, V)).toMatchObject({ message: "Confirmed for Priya S.." });
+    getVisitConfirmation.mockResolvedValue({ ...goes, willSend: false, reason: "not_connected", when: null });
+    expect(await moveVisitAction(T, V, "2026-10-14", "11:00")).toMatchObject({ message: expect.stringContaining("Nothing was sent.") });
   });
 });

@@ -22,6 +22,7 @@ from app.errors import ApiError, not_found
 from app.send_on_request.models import (
     LogItemOut,
     LogOut,
+    OnCallOut,
     SendingOut,
     SettingsOut,
     SettingsPatch,
@@ -44,7 +45,7 @@ def _repo(runtime: Runtime) -> Any:
     return repo
 
 
-def settings_out(raw: dict[str, Any], connected: bool) -> SettingsOut:
+def settings_out(raw: dict[str, Any], connected: bool, call_samples: bool = False) -> SettingsOut:
     types = raw.get("types") or {}
     on = {k: bool((types.get(k) or {}).get("on")) for k in ("photos", "catalogue", "booking_details", "quote")}
     any_on = any(on.values())
@@ -53,6 +54,7 @@ def settings_out(raw: dict[str, Any], connected: bool) -> SettingsOut:
         types=TypesOut(**{k: TypeOn(on=v) for k, v in on.items()}),
         daily_limit_per_customer=int(raw.get("daily_limit_per_customer") or 5),
         sending=SendingOut(connected=connected and any_on, reason=reason),
+        on_call=OnCallOut(**raw["on_call"]) if call_samples and isinstance(raw.get("on_call"), dict) else None,
     )
 
 
@@ -71,14 +73,16 @@ def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
 @router.get("", response_model=SettingsOut)
 def get_settings(ctx: OwnerAdmin, runtime: RuntimeDep) -> SettingsOut:
     repo = _repo(runtime)
-    return settings_out(repo.get(ctx.principal.token, ctx.tenant.id), repo.whatsapp_connected(ctx.principal.token, ctx.tenant.id))
+    return settings_out(repo.get(ctx.principal.token, ctx.tenant.id), repo.whatsapp_connected(ctx.principal.token, ctx.tenant.id), runtime.call_samples)
 
 
 @router.put("", response_model=SettingsOut)
 def put_settings(body: SettingsPatch, ctx: OwnerStrong, runtime: RuntimeDep) -> SettingsOut:
     repo = _repo(runtime)
+    if body.on_call is not None and not runtime.call_samples:
+        raise ApiError(422, "call_samples_off", "Photos on WhatsApp during a call are not available here yet.")
     patch = body.model_dump(exclude_none=True)
-    return settings_out(repo.save(ctx.principal.token, ctx.tenant.id, patch), repo.whatsapp_connected(ctx.principal.token, ctx.tenant.id))
+    return settings_out(repo.save(ctx.principal.token, ctx.tenant.id, patch), repo.whatsapp_connected(ctx.principal.token, ctx.tenant.id), runtime.call_samples)
 
 
 @router.get("/log", response_model=LogOut)

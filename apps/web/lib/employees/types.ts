@@ -68,6 +68,8 @@ export type Employee = {
   readonly callsToday: number;
   /** calls to people the owner chose (outgoing-employee.md): present only when the API sends it, so absent = this API cannot do it (the screen then offers neither the goal nor the practice) */
   readonly outgoing?: { readonly goal: string | null };
+  /** a copy of the main assistant (C1, `copy_of_main`): what is its own beside the name, the job and the words; everything else is the shop's */
+  readonly copy?: { readonly gender: "female" | "male" | null; readonly rules: readonly string[] };
   /** this employee's own channels, and what is still needed for them (C1, migration 992780) */
   readonly channels: { readonly phone: boolean; readonly whatsapp: boolean; readonly webChat: boolean };
   readonly needs: readonly ChannelNeed[];

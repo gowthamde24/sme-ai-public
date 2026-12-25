@@ -41,6 +41,8 @@ from app.telephony.models import (
     CallsOut,
     CorrectionIn,
     CorrectionOut,
+    HandOverIn,
+    HandOverOut,
     PlaceIn,
     PlaceOut,
     SearchIn,
@@ -228,6 +230,20 @@ def place_call(ctx: OwnerOnly, runtime: RuntimeDep, body: PlaceIn) -> PlaceOut:
     return PlaceOut(call_id=str(placed.call_id), state=placed.state)
 
 
+@router.get("/hand-over", response_model=HandOverOut)
+def get_hand_over(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> HandOverOut:
+    """What happens when a caller asks for a person: somebody calls back (the default), or the caller is connected to the owner's phone in these hours. Owner and Admin read it."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).hand_over(ctx.principal.token, ctx.tenant.id)
+
+
+@router.put("/hand-over", response_model=HandOverOut)
+def put_hand_over(ctx: OwnerOnly, runtime: RuntimeDep, response: Response, body: HandOverIn) -> HandOverOut:
+    """The Owner chooses it, with the number and the hours: an Indian mobile, never a number the shop is answered on (409 own_line). The number is never logged or in the audit trail."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).set_hand_over(ctx.principal.token, ctx.tenant.id, body)
+
+
 @router.get("/take-over-setting", response_model=TakeOverSettingOut)
 def get_takeover_setting(ctx: Reader, runtime: RuntimeDep, response: Response) -> TakeOverSettingOut:
     """Is live take-over switched on for this business? Default OFF. Owner, Admin and Sales read it; only the Owner changes it."""
@@ -351,8 +367,10 @@ def book_visit_from_call(call_id: str, ctx: Reader, runtime: RuntimeDep, body: B
     workspace's call."""
     from app.crm.repository import NotFoundError
     from app.visits import service as visit_service
+    from app.visits.routes import confirmation_choice
 
     cid = _id(call_id)
+    confirmation_choice(body.model_fields_set, body.send_confirmation, runtime.visit_confirm)
     svc = _service(runtime)
     if runtime.visits is None:
         raise ApiError(503, "visits_unavailable", "Visits are not available right now.")

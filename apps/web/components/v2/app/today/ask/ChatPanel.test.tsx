@@ -430,7 +430,7 @@ describe("the conversation panel", () => {
     const form = document.querySelector('[data-chat="form"]') as HTMLElement;
     expect(empty.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it("a suggested prompt asks at once; the answer shows with its list and a copy button; New conversation empties the thread", async () => {
+  it("a suggested prompt asks at once; the answer shows with its list and no copy button (owner, 25 Dec 2026: wasted space); New conversation empties the thread", async () => {
     draw();
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Draft a follow-up for today's leads" })));
     expect(asked).toEqual(["Draft a follow-up for today's leads"]);
@@ -438,9 +438,7 @@ describe("the conversation panel", () => {
     expect(within(thread).getByText("Draft a follow-up for today's leads")).toBeInTheDocument();
     expect(thread.querySelector("strong")?.textContent).toBe("five");
     expect(thread.querySelectorAll("li li")).toHaveLength(2);
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Copy" })));
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("It is **five** pieces.\n- Silk\n- Cotton");
-    expect(screen.getByRole("button", { name: "Copy" })).toHaveTextContent("Copied");
+    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "New conversation" })));
     expect(document.querySelector('[data-chat="exchange"]')).toBeNull();
     expect(screen.getByText(/Ask anything about your business/)).toBeInTheDocument();

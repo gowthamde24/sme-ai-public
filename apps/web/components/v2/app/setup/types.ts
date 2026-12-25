@@ -30,6 +30,8 @@ export type SetupFacts = {
   talk?: { training: TalkTraining } | null;
   /** Voice & tone's "who should the assistant say it will check with" (`follow_up_with`, the Owner's). */
   callback?: { /** null: the API did not say (nothing is preselected) */ value: "owner" | "team" | "name" | null; name: string | null; /** somebody chose it (false: the business type's default) */ saved?: boolean } | null;
+  /** Ready "never say" phrases to tap (guided setup question 6), by the language of the phrase: the shop's own calling languages, the first one shown first. Made on the server from the business type (lib/examples/never-ideas.ts); left out = none offered. */
+  neverIdeas?: Partial<Record<"en" | "te" | "hi" | "kn", readonly string[]>>;
   /** The assistant's notes test (`POST /ai-assistant/context/test`) is on: the "try it" question is offered. */
   canAsk?: boolean;
 };

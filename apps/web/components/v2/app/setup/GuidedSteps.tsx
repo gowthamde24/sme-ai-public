@@ -1,14 +1,16 @@
 "use client";
 
+import { Check } from "lucide-react";
 import * as React from "react";
 
+import { LANGUAGE_NAMES, type Lang } from "@/i18n/lang";
 import { QTY_UNITS, type QtyUnit, type SellStyle } from "@/lib/sell/types";
 
 import { say, type TodayWords } from "../today/today-words";
 import { DictInput, DictTextarea } from "../voice-input/Dictatable";
 import { errorLine, field, help, label, okLine, primary, secondary } from "../visits/styles";
 import { FOLLOW_UP_NAME_MAX, followUpName } from "@/lib/talk-training/speaks";
-import { LIMITS } from "@/lib/talk-training/types";
+import { LIMITS, sameWords } from "@/lib/talk-training/types";
 
 import { PRICE_FIELDS, namesOf, neverSayProblem, phrasesOf, rangeBackwards, rowFilled, sellFormOf, withIds, type PriceField, type PriceRow } from "./guided-logic";
 import type { SoldName } from "./guided-steps";
@@ -280,9 +282,20 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
  * Question 6: what the assistant must never say, as PHRASES ("free delivery", "extra discount"): Voice & tone's never-say list (talk training), which the assistant matches word for word. The phrases already there are
  * shown and kept; new ones are typed one per line. Its save sends the WHOLE document back (the rest as it was read), so nothing else of Voice & tone changes. The Owner's (the API may also ask for the second factor).
  */
-export function PromisesStep({ words, talk, save, onSaved }: { words: TodayWords; talk: NonNullable<SetupFacts["talk"]>; save: NonNullable<SetupActions["saveTalk"]>; onSaved: (talk: NonNullable<SetupFacts["talk"]>) => void }) {
+export function PromisesStep({ words, talk, ideas, save, onSaved }: { words: TodayWords; talk: NonNullable<SetupFacts["talk"]>; /** ready phrases to tap, by language of the phrase (the shop's calling languages; the first is shown first) */ ideas?: SetupFacts["neverIdeas"]; save: NonNullable<SetupActions["saveTalk"]>; onSaved: (talk: NonNullable<SetupFacts["talk"]>) => void }) {
   const current = talk.training.neverSay;
   const [text, setText] = React.useState("");
+  const langs = ideas ? (Object.keys(ideas) as Lang[]).filter((l) => (ideas[l]?.length ?? 0) > 0) : [];
+  const [ideaLang, setIdeaLang] = React.useState<Lang | null>(langs[0] ?? null);
+  const typed = phrasesOf(text);
+  const typedKeys = typed.map(sameWords);
+  const savedKeys = current.map(sameWords);
+  const full = current.length + typed.length >= LIMITS.neverSay.count;
+  // a tap only puts the phrase in the box (a second tap takes it out again); nothing is saved until Save
+  function tap(phrase: string) {
+    const key = sameWords(phrase);
+    setText((typedKeys.includes(key) ? typed.filter((p) => sameWords(p) !== key) : [...typed, phrase]).join("\n"));
+  }
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
   async function submit(e: React.FormEvent) {
@@ -312,6 +325,36 @@ export function PromisesStep({ words, talk, save, onSaved }: { words: TodayWords
               </li>
             ))}
           </ul>
+        </div>
+      ) : null}
+      {ideaLang !== null && ideas?.[ideaLang] ? (
+        <div data-part="ideas">
+          <p id="gs-never-ideas" className={label}>
+            {say(words, "gs.promises.idea.title")}
+          </p>
+          {langs.length > 1 ? (
+            <div role="radiogroup" aria-label={say(words, "gs.promises.idea.lang")} className="mb-2 flex flex-wrap gap-2" data-part="idea-langs">
+              {langs.map((l) => (
+                <button key={l} type="button" role="radio" aria-checked={ideaLang === l} lang={l} disabled={busy} onClick={() => setIdeaLang(l)} className={`min-h-11 rounded-md border px-3 text-sm ${ideaLang === l ? "border-ink bg-surface-2 font-semibold" : "border-line bg-surface"}`}>
+                  {LANGUAGE_NAMES[l].native}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <ul aria-labelledby="gs-never-ideas" lang={ideaLang} className="m-0 flex list-none flex-wrap gap-2 p-0" data-part="idea-list">
+            {ideas[ideaLang].filter((p) => !savedKeys.includes(sameWords(p))).map((p) => {
+              const on = typedKeys.includes(sameWords(p));
+              return (
+                <li key={p}>
+                  <button type="button" aria-pressed={on} data-idea={p} disabled={busy || (!on && full)} onClick={() => tap(p)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm [overflow-wrap:anywhere] disabled:opacity-60 ${on ? "border-ink bg-surface-2 font-semibold" : "border-line bg-surface"}`}>
+                    {on ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
+                    {p}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className={help}>{say(words, "gs.promises.idea.note")}</p>
         </div>
       ) : null}
       <div>

@@ -9,6 +9,8 @@ Until now an incoming call kept only the last 3 digits of the caller's number ("
 * Emptied the moment somebody marks the call done (`POST /v1/tenants/{t}/calls/{id}/handled`, as today). Removed in any case 14 days after the call (the worker, hourly).
 * Seen only by Owner, Admin and Sales. No dialer, campaign, rule, WhatsApp send, webhook or model reads it. This covers the placeholder names made from it too ("Caller ending 998"): the assistant's model reads "a caller" (`app/display_name.py` `without_number`), the screens keep the name. The only other reader is the database's own "Book this visit" function (above), on a person's press.
 
+* **Exception, off by default (25 Dec 2026, `CALL_SAMPLES`, migration `20261231998826`):** when the business chose "send photos on WhatsApp" and a caller asks for photos, the number is used for that message: the caller becomes a contact with a lead (note "Asked for samples on a call on <day>"), and their request is recorded as WhatsApp consent (spoken, `call:<id>`), never as marketing consent. A refusal leaves nothing behind. The public privacy text does not say this yet: **change it before the switch is turned on**.
+
 ## What the API adds (additive; nothing existing changes)
 `call_back` is `null` or `{ "phone": "+919876543210", "on_do_not_call": false, "expires_at": "2026-12-15T…Z" }`.
 * `GET /v1/tenants/{t}/calls/{call_id}` (the call page): new field `call_back` (Owner, Admin, Sales; null for anything else, and when no number was kept).

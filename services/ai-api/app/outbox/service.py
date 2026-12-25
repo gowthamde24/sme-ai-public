@@ -16,6 +16,7 @@ from typing import Any, Protocol
 from app.catalogue.storage import CHANNEL_URL_SECONDS, StorageClient
 from app.display_name import real_name
 from app.errors import ApiError
+from app.outbox import night
 from app.outbox.adapter import (
     AudioClip,
     ChannelAdapter,
@@ -168,7 +169,9 @@ def message_out(
     row: dict[str, Any],
     urls: dict[str, str] | None = None,
     events: list[EventOut] | None = None,
+    stopped: str | None = None,
 ) -> OutboxMessageOut:
+    """`stopped`: why the message cannot go at its time (the database's outbox_outlook): then no time is told."""
     customer, city = _customer(row)
     try:
         return OutboxMessageOut(
@@ -190,6 +193,8 @@ def message_out(
             uncertain=row["uncertain"],
             disclosure_added=row["disclosure_added"],
             scheduled_for=row.get("scheduled_for"),
+            goes_at=(goes := None if stopped else night.goes_at(row["status"], row.get("scheduled_for"))),
+            hold_reason=night.hold_reason(row["status"], row.get("failure_code"), goes, stopped),
             created_at=row["created_at"],
             edited_at=row.get("edited_at"),
             decided_at=row.get("decided_at"),

@@ -44,6 +44,7 @@ from app.conversation.providers import (
 )
 from app.conversation.sound import Stored, clamp_speed, resolve_sound, tone_of
 from app.employees import apply as employees_apply
+from app.employees import copies
 from app.errors import ApiError
 from app.logging_safety import one_line
 from app.opening import greeting
@@ -56,15 +57,18 @@ from app.telephony import (
     ambience,
     backchannel,
     call_back_number,
+    call_samples,
     caller_guard,
     exotel,
     fact_pack,
     gate,
+    hand_over,
     hours_guard,
     inbound,
     line_language,
     persona,
     shop_hours,
+    visit_message,
     visit_week,
 )
 from app.telephony.call_opening import call_opening
@@ -125,7 +129,12 @@ class InboundService:
     charge: Any = None   # app/billing/call_charge.CallCharger: the wallet's charge at the end of a call (BILLING_CHARGE_CALLS); None: no charge
     percent_guard: bool = False   # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers) is never spoken (app/percent_guard.py); off: as before
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
+    call_samples: bool = False   # CALL_SAMPLES (25 Dec 2026): photos on WhatsApp while the caller is on the phone, for a business that chose it (app/telephony/call_samples.py); off: as before
+    visit_confirm: bool = False   # VISIT_CONFIRM_WHATSAPP (25 Dec 2026): after a visit time is agreed, one question about the details on WhatsApp (app/telephony/visit_message.py); off: as before
+    keep_questions: bool = False   # COULD_NOT_ANSWER: questions the assistant had no answer to are written down for the shop (app/not_answered); off: the summary is asked exactly what it was asked before
+    employee_copies: bool = False   # EMPLOYEE_COPY (25 Dec 2026): a copy of the main assistant answers its own numbers (app/employees/copies.py); off: the main assistant answers them
     qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
+    hand_over_on: bool = False   # CALL_HAND_OVER: a shop may have a caller who asks for a person connected to the owner's phone (app/telephony/hand_over.py); off: nothing is read, somebody calls back
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
     capacity: CapacityAlarm | None = None   # tells the staff that the lines are nearly full or that calls were refused; None: nobody is told (tests)
@@ -254,7 +263,7 @@ def goal_amounts(text: str) -> frozenset[int]:
 
 
 def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str, training: dict[str, Any] | None = None, visit_labels: tuple[str, ...] = (), assistant: str | None = None,
-                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "", listen_turns: int = 0, languages: frozenset[str] = frozenset(), goal_pack: FactPack | None = None) -> tuple[Parts, str]:
+                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "", listen_turns: int = 0, languages: frozenset[str] = frozenset(), goal_pack: FactPack | None = None, own: copies.Own | None = None) -> tuple[Parts, str]:
     """The Live-talk parts for a phone caller: the recogniser in the CALL's language (te-IN on a Telugu line; owner, 6 Nov 2026: "auto" let a caller's "hello" turn a Telugu call English),
     following the call when it switches (app/telephony/language_rule.py), the workspace's default voices, the phone model (Haiku unless TELEPHONY_LLM=sarvam),
     the phone persona's system prompt (approved facts only: none yet for an inbound sandbox call, so it answers what it can and offers to pass on the rest) and the inbound opening line, which says it is an AI."""
@@ -293,7 +302,10 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
         said = made(training, outbound)
         amounts = [a for a in fact_pack.amounts_said(said.replace(business, " ")) if outbound is None or a not in goal_amounts(outbound.goal or "")] if no_prices else []   # (the goal's own amount may be said)
         if amounts:   # an opening with a price: the standard one, chosen before a kept recording is looked up (that is played without the voice's check)
-            return made({k: v for k, v in (training or {}).items() if k != "greeting"}, replace(outbound, opening_line=None) if outbound is not None else None)
+            said = made({k: v for k, v in (training or {}).items() if k != "greeting"}, replace(outbound, opening_line=None) if outbound is not None else None)
+        if own is not None:   # a copy of the main assistant says its own name, and a man speaks as a man
+            said = copies.named_opening(said, lang, business, own.name)
+            return copies.as_a_man(said) if own.man else said
         return said
 
     @persona.stable_per_language
@@ -325,8 +337,9 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
-                          allowed_paise=allowed_paise, allowed_percents=pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
+                          allowed_paise=allowed_paise, allowed_percents=frozenset() if own is not None and own.no_discounts else pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
+    tts.speaks_as_a_man = own is not None and own.man
     tts.no_prices = no_prices
     tts.school = school
     tts.hours_guard = hours_guard.guard_for(pack, visit_labels)   # a wrong opening time or day is never spoken (None on a call without the shop's saved hours)
@@ -391,6 +404,8 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
             employee = await asyncio.to_thread(service.store.employee_runtime, tenant, getattr(outbound, "employee_id", None) or employee_id, line)
         except Exception as exc:  # noqa: BLE001
             log.warning("exotel_inbound employee_unreadable %s", exc.__class__.__name__)
+        if not service.employee_copies:
+            employee = copies.main_again(employee)
         sound_row, training, assistant = employees_apply.apply(employee, sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None, assistant)
     monitored = bool(service.monitor_allowed and monitored_raw is True)   # only a workspace that can be listened to says so
     if commerce_facts.ENABLED and outbound is None and caller and isinstance(pack_raw, dict):   # the caller's own store orders (COMMERCE=on), looked up by their number
@@ -412,7 +427,7 @@ def build_call_parts(service: InboundService, bv: Any, business: str, language: 
     labels = tuple(visit_label(sl) for sl in inputs.slots)
     pack = fact_pack.build(inputs.pack_raw, own_fees=inputs.stored is not None and employees_apply.school_fees(inputs.stored.pack_id)) if outbound is None and inputs.pack_raw is not None else None
     goal_pack = fact_pack.build(inputs.pack_raw) if outbound is not None and outbound.goal and inputs.pack_raw is not None else None   # for the voice's price check only
-    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee, main_prices_off=inputs.main_prices_off), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee, main_prices_off=inputs.main_prices_off), own=copies.own(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
 
 @dataclass
@@ -429,6 +444,8 @@ class Prepared:
     respectful: bool = True   # the reactions and the listening sounds are respectful full words (the casual tone is the only exception)
     ai_disclosed: bool = True   # whether the opening this call speaks really says it is an AI (stored on the call row, truthfully)
     employee_id: str | None = None   # the AI employee that took this call (None: the flag is off)
+    may_send_media: bool = True   # False: the owner said that this AI employee sends no photos
+    copy_name: str | None = None   # a copy of the main assistant takes this call: its name, for the live bar and the call's record from the first second (None: anybody else, as before)
     listening_tts: Any = None   # the separate voice object for the listening sounds (None: no listening sounds on this call)
     language: str = ""   # the language everything above was made in: the call starts in it, and nothing else decides it again
 
@@ -500,8 +517,9 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
             return kept
 
         parts.greeting_keep = keep_and_store
-    return Prepared(tenant_id=tenant, language=language, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
-                    background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
+    return Prepared(tenant_id=tenant, may_send_media=employees_apply.may_send_media(employee), language=language, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
+                    background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None,
+                    copy_name=assistant if copies.is_copy(employee) else None)
 
 
 def assistant_of(info: dict[str, Any] | None) -> str | None:
@@ -534,6 +552,34 @@ def _number_keeper(service: InboundService, tenant: uuid.UUID, number: str | Non
         return made if made.get("phone") else None
 
     return call_back_number.NumberKeeper(service.store, tenant, number, keys)
+
+
+def _samples_for(service: InboundService, tenant: uuid.UUID, number: str | None, may_send_media: bool) -> call_samples.CallSamples | None:
+    """Photos on WhatsApp during this incoming call; None while CALL_SAMPLES is off or the AI employee that answers may not send photos. Whether the business wants it is read by the object itself."""
+    if not service.call_samples or not may_send_media:
+        return None
+
+    def keys(phone: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        if service.key_ring is None:
+            return None
+        made, also = service.key_ring.keys_of(None, phone)
+        return (made, also) if made.get("phone") else None
+
+    return call_samples.CallSamples(service.store, tenant, number, keys)
+
+
+def _visit_message_for(service: InboundService, tenant: uuid.UUID, number: str | None, slots: Any, goal: bool) -> visit_message.VisitMessage | None:
+    """The one question about the visit's details on WhatsApp; None while VISIT_CONFIRM_WHATSAPP is off, for a hidden number, without free times and on a goal call."""
+    if not service.visit_confirm or number is None or not slots or goal:
+        return None
+
+    def keys(phone: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        if service.key_ring is None:
+            return None
+        made, also = service.key_ring.keys_of(None, phone)
+        return (made, also) if made.get("phone") else None
+
+    return visit_message.VisitMessage(service.store, tenant, number, keys)
 
 
 def _do_not_call_recorder(service: InboundService, tenant: uuid.UUID, number: str, hidden: bool) -> Callable[[Any, uuid.UUID | None], Any]:
@@ -650,6 +696,27 @@ async def handle(service: InboundService | None, bv: Any, live: Any, token: str,
     await run_admitted(service, bv, live, wire, line, start, decision, preparing, provider="exotel")
 
 
+def _transfer_to(service: InboundService, tenant: uuid.UUID, start: Any, outbound: OutboundCall | None) -> Callable[[], str | None] | None:
+    """Which phone a caller who asks for a person is connected to, asked when they ask. The shop's choice is read beside the call from its start: nobody waits for it, and a read that failed or is not back is a call-back."""
+    if not service.hand_over_on or outbound is not None:
+        return None
+    reading = asyncio.ensure_future(asyncio.to_thread(service.store.hand_over, tenant))
+
+    def target() -> str | None:
+        if not reading.done() or reading.cancelled():
+            return None
+        if (exc := reading.exception()) is not None:
+            log.warning("phone hand_over_unreadable %s", exc.__class__.__name__)
+            return None
+        phone = hand_over.target(reading.result(), inbound.now_utc(), caller=normalise(getattr(start, "from_number", None)), line=normalise_line(start.to_number))
+        if phone is not None and not hand_over.RECENT.take(phone):   # somebody was just sent there: perhaps this very caller, forwarded back to us
+            log.info("phone hand_over again_too_soon")
+            return None
+        return phone
+
+    return target
+
+
 async def _qualification_for(service: InboundService, tenant: uuid.UUID, outbound: OutboundCall | None) -> Any:
     """The questions of the job this call belongs to: an incoming call is the answer-calls job, a call a standing rule placed is speed to lead. A goal call, a Lead Desk task call and every other job's call have their own
     questions or none. Any failure is no questions: a call is never held up by this."""
@@ -739,9 +806,12 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         shown_q = parts.system_for
         asked = qualification_calls.prompt_rule(qualify)
         parts.system_for = lambda lang, _shown=shown_q, _asked=asked: _shown(lang) + "\n\n" + _asked
+    asks_whatsapp = _visit_message_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), slots, outbound is not None and bool(outbound.goal))
+    if asks_whatsapp is not None:
+        parts.system_for = asks_whatsapp.wrap(parts.system_for)
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="outbound" if outbound else "inbound", language=language, business=service.business, max_call_s=max_call_s,
                     cost_paise_per_minute=(service.cost_paise_per_minute_inbound if outbound is None and service.cost_paise_per_minute_inbound is not None else service.cost_paise_per_minute), cost_pulse_s=service.cost_pulse_s, visit_slots=tuple(str(sl.get("starts_at")) for sl in slots if sl.get("starts_at")),
-                    number_from=number_from(outbound.source_tag) if outbound is not None else "incoming", carrier=provider, caller_ending=ending, caller_hidden=hidden, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), qualify=qualify, assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
+                    number_from=number_from(outbound.source_tag) if outbound is not None else "incoming", carrier=provider, caller_ending=ending, caller_hidden=hidden, keep_questions=service.keep_questions, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), qualify=qualify, assistant_name=prepared.copy_name or assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
     if live is not None:
         live.add(tenant, call_id, line)
         registry, temp_id = live, call_id
@@ -751,6 +821,15 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
                 registry.also_known_as(temp_id, fut.result())
 
         begin_row.add_done_callback(known)
+    if prepared.copy_name and prepared.employee_id:   # the record names the copy while the call runs, not only after it (once: the mark at the end finds it there)
+        employee_id = uuid.UUID(prepared.employee_id)
+
+        def mark(fut: asyncio.Future[uuid.UUID]) -> None:
+            if not fut.cancelled() and fut.exception() is None:
+                marking = asyncio.ensure_future(asyncio.to_thread(service.store.employee_tag, tenant, fut.result(), employee_id))
+                marking.add_done_callback(lambda done: done.cancelled() or done.exception())   # best effort
+
+        begin_row.add_done_callback(mark)
     began = inbound.monotonic()
     outcome_name: str | None = None
     cost = 0
@@ -758,7 +837,10 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         summary_llm, summary_model = text_model(bv, max_tokens=1000) if service.call_summaries else (None, model)
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
-                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper)
+                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper,
+                                samples=_samples_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), prepared.may_send_media) if outbound is None else None,
+                                visit_message=asks_whatsapp,
+                                transfer_to=_transfer_to(service, tenant, start, outbound))
         outcome_name, cost = result.outcome or result.state, result.cost_paise
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         log.error("phone_inbound crashed %s", exc.__class__.__name__)

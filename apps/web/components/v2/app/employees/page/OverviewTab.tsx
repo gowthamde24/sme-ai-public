@@ -126,31 +126,39 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
         <p className="m-0 text-base text-ink" data-part="emp-today">
           {emp.callsToday === 0 ? t("emp.no_calls") : emp.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: emp.callsToday })}
         </p>
-        <p className="m-0 text-[15px] text-muted" data-part="emp-langs">
-          {langs ? t("emp.page.ov.speaks", { languages: langs }) : t("emp.page.ov.no_language")}
-        </p>
-        <p className="m-0 text-[15px] text-muted" data-part="emp-summary">
-          {t("emp.page.ov.summary", { name: emp.name, role: emp.roleTitle ?? t(`emp.role.${emp.roleCode}`), n: emp.responsibilities.length })}
-        </p>
+        {/* a copy speaks the shop's languages and has no list of work of its own */}
+        {emp.copy ? null : (
+          <>
+            <p className="m-0 text-[15px] text-muted" data-part="emp-langs">
+              {langs ? t("emp.page.ov.speaks", { languages: langs }) : t("emp.page.ov.no_language")}
+            </p>
+            <p className="m-0 text-[15px] text-muted" data-part="emp-summary">
+              {t("emp.page.ov.summary", { name: emp.name, role: emp.roleTitle ?? t(`emp.role.${emp.roleCode}`), n: emp.responsibilities.length })}
+            </p>
+          </>
+        )}
       </Card>
 
-      <Card title={t("emp.page.ov.about")}>
-        <TextField id="emp-name" label={t("emp.page.ov.name")} value={name} max={NAME_MAX} disabled={!canEdit} onChange={(v) => (setName(v), details.clear())} />
-        <div>
-          <label htmlFor="emp-role" className={fieldLabel}>
-            {t("emp.page.ov.role")}
-          </label>
-          <select id="emp-role" value={role} disabled={!canEdit} onChange={(e) => (setRole(e.target.value), details.clear())} className={fieldInput}>
-            {ROLE_CODES.map((r) => (
-              <option key={r} value={r}>
-                {t(`emp.role.${r}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <TextField id="emp-title" label={t("emp.page.ov.title")} help={t("emp.page.ov.title_help", { min: ROLE_TITLE_MIN, max: ROLE_TITLE_MAX })} value={title} max={ROLE_TITLE_MAX} disabled={!canEdit} onChange={(v) => (setTitle(v), details.clear())} />
-        {canEdit ? <SaveBar words={words} state={details} onSave={save} disabled={patch() === null} /> : null}
-      </Card>
+      {/* a copy's name is changed with its voice and job, in "What it does" */}
+      {emp.copy ? null : (
+        <Card title={t("emp.page.ov.about")}>
+          <TextField id="emp-name" label={t("emp.page.ov.name")} value={name} max={NAME_MAX} disabled={!canEdit} onChange={(v) => (setName(v), details.clear())} />
+          <div>
+            <label htmlFor="emp-role" className={fieldLabel}>
+              {t("emp.page.ov.role")}
+            </label>
+            <select id="emp-role" value={role} disabled={!canEdit} onChange={(e) => (setRole(e.target.value), details.clear())} className={fieldInput}>
+              {ROLE_CODES.map((r) => (
+                <option key={r} value={r}>
+                  {t(`emp.role.${r}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <TextField id="emp-title" label={t("emp.page.ov.title")} help={t("emp.page.ov.title_help", { min: ROLE_TITLE_MIN, max: ROLE_TITLE_MAX })} value={title} max={ROLE_TITLE_MAX} disabled={!canEdit} onChange={(v) => (setTitle(v), details.clear())} />
+          {canEdit ? <SaveBar words={words} state={details} onSave={save} disabled={patch() === null} /> : null}
+        </Card>
+      )}
     </>
   );
 }

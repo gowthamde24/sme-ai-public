@@ -128,3 +128,32 @@ describe("the form", () => {
     expect(startChoice(asked(), NOW)).toEqual({ date: "2026-12-22", slot: null });
   });
 });
+
+describe("the WhatsApp confirmation beside the button (25 Dec 2026)", () => {
+  const at = "2026-12-27T05:30:00Z";
+  const withBox = async (answer: object) => {
+    const book = okBook();
+    const confirmation = vi.fn(async () => answer as never);
+    render(<BookThisVisit words={WORDS} lang="en" base={BASE} callId={C} asked={asked({ at })} name={null} book={book} slots={slots} confirmation={confirmation} now={NOW} />);
+    await press("Book this visit");
+    return { book, confirmation };
+  };
+  it("shown and ticked: the person sees it before saving and may untick it", async () => {
+    const { book, confirmation } = await withBox({ state: "known", willSend: true, reason: null, ticked: true, when: "now" });
+    expect(confirmation).toHaveBeenCalledWith(C);
+    fireEvent.click(screen.getByLabelText("Send the customer a confirmation on WhatsApp"));
+    await press("Book visit");
+    expect(book).toHaveBeenCalledWith({ callId: C, date: "2026-12-27", slot: "11:00", name: "", sendConfirmation: false });
+  });
+  it.each([
+    [{ state: "off" }, null],
+    [{ state: "known", willSend: false, reason: "no_permission", ticked: true, when: null }, "No WhatsApp message will go out. The customer has not agreed to WhatsApp messages."],
+  ])("off, or none can go: no box and the booking of before", async (answer, line) => {
+    const { book } = await withBox(answer);
+    expect(screen.queryByLabelText(/confirmation on WhatsApp/)).toBeNull();
+    if (line) expect(screen.getByText(line)).toBeInTheDocument();
+    else expect(screen.queryByText(/WhatsApp/)).toBeNull();
+    await press("Book visit");
+    expect(book).toHaveBeenCalledWith({ callId: C, date: "2026-12-27", slot: "11:00", name: "" });
+  });
+});

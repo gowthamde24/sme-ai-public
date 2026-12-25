@@ -9,43 +9,12 @@ For example: Maroon Kanchi pattu with temple border Fabric
 Price range
 <select label="Price range">
   options: No price yet= | Under ₹5,000=under_5k | ₹5,000 to ₹10,000=5k_10k | ₹10,000 to ₹25,000=10k_25k | ₹25,000 to ₹50,000=25k_50k* | Above ₹50,000=above_50k
-A Kanchi pattu saree, about ₹25,000 to ₹50,000 .
-summary: In these colours: Maroon, Gold
-legend: Colours
-<checkbox label="Red">
-Red
-<checkbox label="Maroon" checked>
-Maroon
-<checkbox label="Pink">
-Pink
-<checkbox label="Orange">
-Orange
-<checkbox label="Yellow">
-Yellow
-<checkbox label="Green">
-Green
-<checkbox label="Blue">
-Blue
-<checkbox label="Navy blue">
-Navy blue
-<checkbox label="Purple">
-Purple
-<checkbox label="Black">
-Black
-<checkbox label="White">
-White
-<checkbox label="Cream">
-Cream
-<checkbox label="Gold" checked>
+A Kanchi pattu saree, about ₹25,000 to ₹50,000 . Colours Maroon
+[button type=button: Remove Maroon]
 Gold
-<checkbox label="Silver">
-Silver
-<checkbox label="Brown">
-Brown
-<checkbox label="Grey">
-Grey
-<checkbox label="Many colours">
-Many colours Pick one to four.
+[button type=button: Remove Gold]
+[button type=button: Choose]
+Pick one to four.
 {role=status} What customers see: “DEMO Maroon Kanchi pattu”, Kanchi pattu, about ₹25,000 to ₹50,000.
 summary: More choices Zari, border, occasion, stock and the exact price.
 Zari:
@@ -56,17 +25,12 @@ Zari:
   options: In stock=in_stock* | Few left=few_left | Made to order=made_to_order | Out of stock=out_of_stock
 . Border
 <text label="Border" maxlength=120 value=Temple border in gold zari described-by="Optional. A few words, for example: Temple border in gold zari.">
-Optional. A few words, for example: Temple border in gold zari.
-legend: Occasions
-<checkbox label="Wedding" checked>
+Optional. A few words, for example: Temple border in gold zari. Occasions Festival
+[button type=button: Remove Festival]
 Wedding
-<checkbox label="Festival" checked>
-Festival
-<checkbox label="Every day">
-Every day
-<checkbox label="Party">
-Party Optional. Pick up to four.
-Exact price (₹)
+[button type=button: Remove Wedding]
+[button type=button: Choose]
+Optional. Pick up to four. Exact price (₹)
 <text label="Exact price (₹)" inputmode=decimal autocomplete=off described-by="Optional. Only the owner can set this. Leave it empty to keep it as it is.">
 Optional. Only the owner can set this. Leave it empty to keep it as it is. Exact price now: ₹38,500.00
 <checkbox label="Remove the exact price">

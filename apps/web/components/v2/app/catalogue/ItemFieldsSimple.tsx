@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { COLOUR_DOT, MultiPick } from "./MultiPick";
 
 import { COLOURS, FABRICS, MAX_BORDER, MAX_COLOURS, MAX_NAME, MAX_OCCASIONS, OCCASIONS, PRICE_BANDS, STOCK_STATUSES, ZARIS, type Colour, type Fabric, type Item, type Occasion, type PriceBand, type StockStatus, type Zari } from "@/lib/api/catalogue";
 import type { FormField } from "@/lib/packs/form-fields";
@@ -59,7 +59,7 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
   const { words, busy } = p;
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
   const fabricName = (f: string) => (f === "" ? t("catalogue.err.fabric") : vocab(words, "fabric", f, f));
-  const colourNames = p.colours.map((c) => vocab(words, "colour", c, c)).join(", ");
+  const pickWords = { choose: t("catalogue.pick.choose"), done: t("catalogue.pick.done"), remove: (name: string) => t("catalogue.pick.remove", { name }), none: t("catalogue.pick.none"), count: (n: number, max: number) => t("catalogue.pick.count", { n, max }) };
   const nameShown = p.name.trim() || t("jobs.pg.item.noname");
   return (
     <div className="flex flex-col gap-4" data-part="item-fields" data-simple="">
@@ -106,24 +106,8 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
         </div>
         {/* the sentence only once both are chosen: with a gap in it, it reads as nonsense ("A Choose the fabric saree") */}
         {p.fabric !== "" && p.band !== "" ? <Sentence line="item" template={t("jobs.pg.item.line")} parts={{ fabric: () => <b>{fabricName(p.fabric)}</b>, band: () => <b>{bandText(words, p.band)}</b> }} /> : null}
-        <details data-part="colours" open={p.colours.length === 0} className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 text-[16px] text-ink [&::-webkit-details-marker]:hidden">
-            <span>{t("jobs.pg.item.colours")}</span>
-            <b className="inline-flex items-center gap-1.5 rounded-md bg-brand-bg py-1 pl-3.5 pr-2.5 text-[16px] font-semibold text-brand-text">
-              {colourNames || t("jobs.pg.item.colours.none")}
-              <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
-            </b>
-          </summary>
-          <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 pt-2">
-            <legend className="sr-only">{t("catalogue.field.colours")}</legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-0">
-              {COLOURS.map((c) => (
-                <Tick key={c} label={vocab(words, "colour", c, c)} checked={p.colours.includes(c)} disabled={busy || (!p.colours.includes(c) && p.colours.length >= MAX_COLOURS)} onChange={(e) => p.setColours((cur) => (e.target.checked ? [...cur, c] : cur.filter((x) => x !== c)))} />
-              ))}
-            </div>
-            <p className={help}>{t("catalogue.form.colours.help")}</p>
-          </fieldset>
-        </details>
+        {/* one compact field instead of 17 tick boxes (owner, 25 Dec 2026): the picked colours as small tags, the list opens below with a colour dot beside each name */}
+        <MultiPick id="cat-colours" label={t("catalogue.field.colours")} help={t("catalogue.form.colours.help")} options={COLOURS} value={p.colours} max={MAX_COLOURS} text={(c) => vocab(words, "colour", c, c)} dot={(c) => COLOUR_DOT[c] ?? null} disabled={busy} onChange={(next) => p.setColours(() => next)} words={pickWords} />
         <EffectLine part="item-effect" label={t("jobs.pg.item.effect.label")} text={p.shown && p.fabric === "" ? t("catalogue.err.fabric") : p.shown && p.band === "" ? t("jobs.pg.item.effect.no_price", { name: nameShown, fabric: fabricName(p.fabric) }) : p.shown ? t("jobs.pg.item.effect.shown", { name: nameShown, fabric: fabricName(p.fabric), band: bandText(words, p.band) }) : t("jobs.pg.item.effect.hidden", { name: nameShown })} />
       </section>
       <MoreBox title={t("jobs.pg.more")} sub={t("jobs.pg.item.more.sub")}>
@@ -138,15 +122,7 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
             {t("catalogue.form.border.help")}
           </p>
         </div>
-        <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-          <legend className="mb-1 text-sm font-semibold">{t("catalogue.field.occasions")}</legend>
-          <div className="flex flex-wrap gap-x-4">
-            {OCCASIONS.map((o) => (
-              <Tick key={o} label={vocab(words, "occasion", o, o)} checked={p.occasions.includes(o)} disabled={busy || (!p.occasions.includes(o) && p.occasions.length >= MAX_OCCASIONS)} onChange={(e) => p.setOccasions((cur) => (e.target.checked ? [...cur, o] : cur.filter((x) => x !== o)))} />
-            ))}
-          </div>
-          <p className={help}>{t("catalogue.form.occasions.help")}</p>
-        </fieldset>
+        <MultiPick id="cat-occasions" label={t("catalogue.field.occasions")} help={t("catalogue.form.occasions.help")} options={OCCASIONS} value={p.occasions} max={MAX_OCCASIONS} text={(o) => vocab(words, "occasion", o, o)} disabled={busy} onChange={(next) => p.setOccasions(() => next)} words={pickWords} />
         {p.fields && p.fields.length > 0 ? <CustomFieldsInputs fields={p.fields} values={p.custom} onChange={p.setCustom} words={{ title: t("fields.form.title"), yes: t("fields.form.yes"), no: t("fields.form.no"), pick: t("fields.form.pick") }} idPrefix="cat-cf" disabled={busy} /> : null}
         <div data-part="exact-price" className="rounded-xl border border-line p-3.5">
           {p.owner ? (

@@ -65,28 +65,39 @@ def get_status(ctx: OwnerAdmin, runtime: RuntimeDep) -> SchedulerStatusOut:
     return status_out(_repo(runtime).get_status(ctx.principal.token, ctx.tenant.id))
 
 
-@router.get("/settings", response_model=SchedulerSettingsOut)
+@router.get("/settings", response_model=SchedulerSettingsOut, response_model_exclude_unset=True)
 def get_settings(ctx: OwnerAdmin, runtime: RuntimeDep) -> SchedulerSettingsOut:
     """When the reminders go and whether a missed visit is marked automatically. Owner and Admin read; a business that never saved its own has the defaults (`is_default`)."""
-    return settings_out(_repo(runtime).get_settings(ctx.principal.token, ctx.tenant.id))
+    raw = _repo(runtime).get_settings(ctx.principal.token, ctx.tenant.id)
+    if runtime.visit_confirm:
+        raw = {**raw, **_repo(runtime).visit_confirmation_get(ctx.principal.token, ctx.tenant.id)}
+    return settings_out(raw)
 
 
-@router.put("/settings", response_model=SchedulerSettingsOut)
+@router.put("/settings", response_model=SchedulerSettingsOut, response_model_exclude_unset=True)
 def put_settings(
     body: SchedulerSettingsIn, ctx: OwnerStrong, runtime: RuntimeDep
 ) -> SchedulerSettingsOut:
     """Owner, with a second factor. The whole set at once. It changes no message that is already queued."""
-    return settings_out(
-        _repo(runtime).set_settings(
-            ctx.principal.token,
-            ctx.tenant.id,
-            {
-                "p_evening_enabled": body.reminder_evening_enabled,
-                "p_evening_hour": body.reminder_evening_hour,
-                "p_heads_up_enabled": body.reminder_heads_up_enabled,
-                "p_heads_up_minutes": body.reminder_heads_up_minutes,
-                "p_no_show_enabled": body.no_show_enabled,
-                "p_no_show_after_minutes": body.no_show_after_minutes,
-            },
-        )
+    if "visit_confirmation_enabled" in body.model_fields_set and (not runtime.visit_confirm or body.visit_confirmation_enabled is None):
+        raise ApiError(422, "validation_error", "Invalid input: visit_confirmation_enabled", extra={"fields": ["visit_confirmation_enabled"]})   # (without the switch: the refusal of an unknown field, as before)
+    raw = _repo(runtime).set_settings(
+        ctx.principal.token,
+        ctx.tenant.id,
+        {
+            "p_evening_enabled": body.reminder_evening_enabled,
+            "p_evening_hour": body.reminder_evening_hour,
+            "p_heads_up_enabled": body.reminder_heads_up_enabled,
+            "p_heads_up_minutes": body.reminder_heads_up_minutes,
+            "p_no_show_enabled": body.no_show_enabled,
+            "p_no_show_after_minutes": body.no_show_after_minutes,
+        },
     )
+    if runtime.visit_confirm:
+        repo = _repo(runtime)
+        if body.visit_confirmation_enabled is None:
+            chosen = repo.visit_confirmation_get(ctx.principal.token, ctx.tenant.id)
+        else:
+            chosen = repo.visit_confirmation_set(ctx.principal.token, ctx.tenant.id, body.visit_confirmation_enabled)
+        raw = {**raw, **chosen}
+    return settings_out(raw)

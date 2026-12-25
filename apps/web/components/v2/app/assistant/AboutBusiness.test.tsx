@@ -28,6 +28,18 @@ afterEach(() => {
 });
 
 describe("About my business", () => {
+  it("notes saved from another part of the page are shown; words that are not saved yet stay", async () => {
+    const page = (initial: ContextState) => <AboutBusiness initial={initial} endpoint="/e" canEdit lang="en" sourcesHref="/s" post={post} />;
+    const { rerender } = render(page(STATE));
+    const box = screen.getByLabelText("Your notes");
+    rerender(page({ ...STATE, version: 3, notes: "We sell paver blocks.\n- Q: Parking? A: Yes" }));
+    expect(box).toHaveValue("We sell paver blocks.\n- Q: Parking? A: Yes");
+    fireEvent.change(box, { target: { value: "Typing" } });
+    rerender(page({ ...STATE, version: 4, notes: "Another" }));
+    expect(box).toHaveValue("Typing");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1300)));
+    expect(calls).toEqual([{ op: "put", notes: "Typing", version: 3 }]); // (the API then says somebody else saved, and the person chooses)
+  });
   it("saves by itself a moment after the person stops typing, with the version it started from, and says so", async () => {
     show();
     const box = screen.getByLabelText("Your notes");

@@ -8,6 +8,7 @@ export type BackTarget = { to: string; name: string };
 /** [pattern, parent (with $1 for a captured part), the name word `bk.n.<name>`], first match wins. */
 export const BACK_TABLE: readonly (readonly [RegExp, string, string])[] = [
   [/^\/settings\/(?:account|all|assistant|business|calls|money)$/, "/settings", "settings"],
+  [/^\/settings\/calls\/hand-over$/, "/settings/calls", "calls_settings"],
   [/^\/settings\/calls\/text-retention$/, "/settings/calls", "calls_settings"],
   [/^\/admissions\/new$/, "/admissions", "admissions"],
   [/^\/announcements\/new$/, "/announcements", "announcements"],

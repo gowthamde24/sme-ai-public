@@ -274,6 +274,9 @@ POST /v1/tenants/{tenant_id}/ai-assistant/pronunciation
 PUT /v1/tenants/{tenant_id}/ai-assistant/pronunciation
 POST /v1/tenants/{tenant_id}/ai-assistant/pronunciation/preview
 POST /v1/tenants/{tenant_id}/ai-assistant/pronunciation/{item_id:uuid}/delete
+GET /v1/tenants/{tenant_id}/ai-assistant/questions
+POST /v1/tenants/{tenant_id}/ai-assistant/questions/{question_id:uuid}/answer
+POST /v1/tenants/{tenant_id}/ai-assistant/questions/{question_id:uuid}/not-needed
 POST /v1/tenants/{tenant_id}/ai-assistant/setup/confirm
 POST /v1/tenants/{tenant_id}/ai-assistant/setup/draft
 POST /v1/tenants/{tenant_id}/ai-assistant/test-call
@@ -398,6 +401,8 @@ GET /v1/tenants/{tenant_id}/calls
 GET /v1/tenants/{tenant_id}/calls/counts
 POST /v1/tenants/{tenant_id}/calls/demo/end
 POST /v1/tenants/{tenant_id}/calls/demo/start
+GET /v1/tenants/{tenant_id}/calls/hand-over
+PUT /v1/tenants/{tenant_id}/calls/hand-over
 POST /v1/tenants/{tenant_id}/calls/place
 POST /v1/tenants/{tenant_id}/calls/search
 GET /v1/tenants/{tenant_id}/calls/take-over-setting
@@ -546,6 +551,10 @@ POST /v1/tenants/{tenant_id}/dues/payments/{payment_id}/void
 GET /v1/tenants/{tenant_id}/employees
 POST /v1/tenants/{tenant_id}/employees
 POST /v1/tenants/{tenant_id}/employees/assign
+GET /v1/tenants/{tenant_id}/employees/copy
+POST /v1/tenants/{tenant_id}/employees/copy
+GET /v1/tenants/{tenant_id}/employees/lines
+PUT /v1/tenants/{tenant_id}/employees/lines/{phone_number_id:uuid}
 GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}
 GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/activity
@@ -554,6 +563,7 @@ POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people
 DELETE /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people/{person_id:uuid}
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people/{person_id:uuid}
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/start
+PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/copy
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/phone
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/preview
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/status
@@ -887,6 +897,7 @@ POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/approve
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/edit
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/mark-sent
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/reject
+POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/send-now
 POST /v1/tenants/{tenant_id}/outbox/messages/{message_id}/unsend
 GET /v1/tenants/{tenant_id}/outbox/settings
 PUT /v1/tenants/{tenant_id}/outbox/settings
@@ -1041,6 +1052,9 @@ PUT /v1/tenants/{tenant_id}/talk-training
 GET /v1/tenants/{tenant_id}/talk-training/ai-undertaking
 POST /v1/tenants/{tenant_id}/talk-training/ai-undertaking
 POST /v1/tenants/{tenant_id}/talk-training/draft
+GET /v1/tenants/{tenant_id}/talk-training/greeting/{language:en|hi|kn|te}
+PUT /v1/tenants/{tenant_id}/talk-training/greeting/{language:en|hi|kn|te}
+POST /v1/tenants/{tenant_id}/talk-training/greeting/{language:en|hi|kn|te}/check
 POST /v1/tenants/{tenant_id}/talk-training/practice
 POST /v1/tenants/{tenant_id}/talk-training/reset
 GET /v1/tenants/{tenant_id}/tasks
@@ -1080,6 +1094,7 @@ GET /v1/tenants/{tenant_id}/visit-lists/settings
 POST /v1/tenants/{tenant_id}/visit-lists/{list_id:uuid}/plan
 GET /v1/tenants/{tenant_id}/visits
 POST /v1/tenants/{tenant_id}/visits
+GET /v1/tenants/{tenant_id}/visits/confirmation
 GET /v1/tenants/{tenant_id}/visits/settings
 PUT /v1/tenants/{tenant_id}/visits/settings
 GET /v1/tenants/{tenant_id}/visits/slots

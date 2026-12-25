@@ -46,6 +46,31 @@ WORDS: dict[str, dict[str, str]] = {
         "hi": "बदलाव यह है: {summary}। कर दूँ? कार्ड पर एक बार देख लें।",
         "kn": "ಬದಲಾವಣೆ ಇದು: {summary}. ಮಾಡಲೇ? ಕಾರ್ಡ್‌ನಲ್ಲಿ ಒಮ್ಮೆ ನೋಡಿ.",
     },
+    # DRAFT te / hi / kn (owner approved unread, 24 Dec 2026): the four about what it says on calls
+    "greeting_price": {
+        "en": "A price or a promise can't be in the first sentence of a call. Say it again without it.",
+        "te": "కాల్ మొదటి మాటలో ధర గానీ, హామీ గానీ ఉండకూడదు. అవి లేకుండా మళ్ళీ చెప్పండి.",
+        "hi": "कॉल के पहले वाक्य में कीमत या वादा नहीं हो सकता। उसके बिना फिर से कहिए।",
+        "kn": "ಕಾಲ್‌ನ ಮೊದಲ ವಾಕ್ಯದಲ್ಲಿ ಬೆಲೆ ಅಥವಾ ಭರವಸೆ ಇರಬಾರದು. ಅದಿಲ್ಲದೆ ಮತ್ತೆ ಹೇಳಿ.",
+    },
+    "greeting_long": {
+        "en": "That is too long for the first sentence of a call: at most 200 letters. Say it shorter.",
+        "te": "కాల్ మొదటి మాటకి ఇది చాలా పొడవు: 200 అక్షరాల లోపు ఉండాలి. చిన్నగా చెప్పండి.",
+        "hi": "कॉल के पहले वाक्य के लिए यह बहुत लंबा है: 200 अक्षर तक ही। छोटा करके कहिए।",
+        "kn": "ಕಾಲ್‌ನ ಮೊದಲ ವಾಕ್ಯಕ್ಕೆ ಇದು ತುಂಬಾ ಉದ್ದ: 200 ಅಕ್ಷರಗಳೊಳಗೆ ಇರಬೇಕು. ಚಿಕ್ಕದಾಗಿ ಹೇಳಿ.",
+    },
+    "greeting_screen": {
+        "en": "I can't change what it says on calls from here right now. Nothing was changed. You can change it in My assistant > Train how it talks > Voice & tone.",
+        "te": "కాల్స్‌లో చెప్పే మాటను ఇప్పుడు ఇక్కడి నుండి మార్చలేను. ఏమీ మారలేదు. My assistant > Train how it talks > Voice & tone లో మార్చవచ్చు.",
+        "hi": "कॉल पर जो बोलता है, उसे अभी यहाँ से नहीं बदल सकती। कुछ नहीं बदला। My assistant > Train how it talks > Voice & tone में बदल सकते हैं।",
+        "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಹೇಳುವುದನ್ನು ಈಗ ಇಲ್ಲಿಂದ ಬದಲಿಸಲಾರೆ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. My assistant > Train how it talks > Voice & tone ನಲ್ಲಿ ಬದಲಿಸಬಹುದು.",
+    },
+    "greeting_other": {
+        "en": "Your calls start in {starts_in}, so callers do not hear this {language_name} sentence first. To change what they hear, say the sentence in {starts_in}.",
+        "te": "మీ కాల్స్ {starts_in}లో మొదలవుతాయి, కాబట్టి ఈ {language_name} మాట కాలర్స్‌కి మొదట వినిపించదు. వాళ్ళు వినేది మార్చాలంటే {starts_in}లో చెప్పండి.",
+        "hi": "आपकी कॉल {starts_in} में शुरू होती हैं, इसलिए कॉल करने वालों को यह {language_name} वाक्य पहले नहीं सुनाई देगा। जो वे सुनते हैं उसे बदलने के लिए वाक्य {starts_in} में कहिए।",
+        "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್ {starts_in} ನಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ, ಹಾಗಾಗಿ ಈ {language_name} ವಾಕ್ಯ ಕಾಲ್ ಮಾಡುವವರಿಗೆ ಮೊದಲು ಕೇಳಿಸುವುದಿಲ್ಲ. ಅವರು ಕೇಳುವುದನ್ನು ಬದಲಿಸಲು ವಾಕ್ಯವನ್ನು {starts_in} ನಲ್ಲಿ ಹೇಳಿ.",
+    },
     "no_voice": {
         "en": "I could not find a voice called {name} for {language_name}. Open Settings > My assistant > Voice to hear the ones there are.",
         "te": "{language_name} కి {name} అనే వాయిస్ దొరకలేదు. ఉన్నవి వినడానికి Settings > My assistant > Voice తెరవండి.",
@@ -244,16 +269,54 @@ class RouteTurn:
             return self._call_speed(token, tenant_id, changes, message_id, conversation_id, language)
         if name == "assistant_voice":
             return self._assistant_voice(token, tenant_id, changes, message_id, conversation_id, language)
+        if name == "opening_line":
+            return self._call_greeting(token, tenant_id, changes, message_id, conversation_id, language)
         current = sa.current_of(spec, self._read(tenant_id, token, spec.get, message_id))
         if current is None:
             return w("unavailable", language), None
-        current, changes = sa.prepare(name, current, changes)
         if all(current.get(k) == v for k, v in changes.items()):
             return w("same", language, summary=sa.summary(spec, current, changes).split(": ", 1)[-1]), None
         text = sa.summary(spec, current, changes)
         plan = self._plan(token, tenant_id, message_id, conversation_id, text, {"tool": spec.put, "summary": text, "undoable": True, "call": {"path": {}, "body": sa.body_for(spec, current, changes)}},
                           sensitive=spec.sensitive, owner_only=True, second_factor=spec.second_factor)
         return w("offer", language, summary=text), card_of_plan(plan)
+
+    def _call_greeting(self, token: str, tenant_id: uuid.UUID, changes: dict[str, Any], message_id: uuid.UUID, conversation_id: uuid.UUID | None, language: Language) -> tuple[str, dict[str, Any] | None]:
+        """"Change what it says on calls: ..." (owner, 25 Dec 2026): the greeting incoming calls really speak (Voice & tone), in the language the shop's calls start in unless the owner names another or writes in
+        another script. The rules of a save check the words BEFORE the card; the card shows the whole sentence a caller hears now and would hear (the AI mention and the recording notice stay in by themselves)."""
+        from app.assistant_work import settings_actions as sa
+
+        spec = sa.SETTINGS["opening_line"]
+        said = str(changes.get("text") or "")
+
+        def ask(tool: str, lang: str, body: dict[str, Any] | None = None) -> executor.Result:
+            try:
+                return asyncio.run(self.tools.run(tenant_id, token, executor.Call(tool=tool, path={"language": lang}, body=body), message_id))
+            except Exception as exc:   # noqa: BLE001 - the answer then says where to change it, and claims nothing
+                logger.warning("assistant call greeting: %s failed %s", tool, exc.__class__.__name__)
+                return executor.Result(ok=False, status=503, error="down", answer=None, undo=None)
+
+        now = ask(spec.get, "en")   # any language says where the shop's calls start
+        if not now.ok or not isinstance(now.answer, dict):
+            return w("greeting_screen", language), None
+        starts_in = now.answer.get("line_language")
+        lang = sa.greeting_language(said, changes.get("language"), starts_in)
+        if lang != "en":
+            now = ask(spec.get, lang)
+        new = ask("talk-training.check_call_greeting", lang, {"text": said}) if now.ok else now
+        if not new.ok or not isinstance(now.answer, dict) or not isinstance(new.answer, dict):
+            error = new.answer.get("error") if isinstance(new.answer, dict) else None
+            if new.error == "invalid" and isinstance(error, dict):
+                return w("greeting_price" if error.get("reason") == "price_or_promise" else "greeting_long" if len(said) > 200 else "clarify", language), None
+            return w("greeting_screen", language), None
+        name = cw.word(cw.VOICE_LANGUAGES, lang, language)
+        if now.answer.get("text") == new.answer.get("text"):
+            return w("same", language, summary=f"\"{now.answer.get('spoken')}\""), None
+        text = cw.say("greeting", language, language_name=name, old=now.answer.get("spoken"), new=new.answer.get("spoken"))
+        plan = self._plan(token, tenant_id, message_id, conversation_id, cw.say("greeting_title", language, language_name=name),
+                          {"tool": spec.put, "summary": text, "undoable": True, "call": {"path": {"language": lang}, "body": {"text": new.answer.get("text")}}}, sensitive=spec.sensitive, owner_only=True, second_factor=spec.second_factor)
+        other = " " + w("greeting_other", language, starts_in=cw.word(cw.VOICE_LANGUAGES, starts_in, language), language_name=name) if starts_in and starts_in != lang else ""
+        return w("offer", language, summary=text) + other, card_of_plan(plan)
 
     def _assistant_voice(self, token: str, tenant_id: uuid.UUID, changes: dict[str, Any], message_id: uuid.UUID, conversation_id: uuid.UUID | None, language: Language) -> tuple[str, dict[str, Any] | None]:
         """"Change your voice to Ramya" (owner, 26 Nov 2026): the voice is found BY NAME in the catalogue for the language (the owner's own, else the language of the chat); a card shows old -> new; the owner's OK

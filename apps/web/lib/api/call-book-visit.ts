@@ -12,7 +12,7 @@ import { parseVisit, type Visit } from "./visits";
  * A number that belongs to a customer keeps the customer's saved name (a typed name never overwrites it). Refusals: 409 test_call | no_number | do_not_call | already_booked | visit_cancelled | call_state and the
  * visit's own codes (slot_full, shop_closed, slot_invalid, date_past, visit_state, customer_erased); 404 for an unknown or outgoing call (or an API without the route); 403 for a role that may not book.
  */
-export type BookFromCallIn = { date: string; slot: string; name: string | null };
+export type BookFromCallIn = { date: string; slot: string; name: string | null; sendConfirmation?: boolean };
 /** `contactExisted` (C1 #1709): true = the number matched a contact the workspace already had, false = this press made it, null = the API could not read it, undefined = an older API without the field (the screen keeps its own inference for null and undefined). */
 export type BookFromCallOut = { visit: Visit; leadId: string; contactId: string; replayed: boolean; contactExisted?: boolean | null };
 
@@ -20,10 +20,10 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SLOT = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** The body sent: `name` only when one was typed (trimmed, at most 120 characters, as the API allows). */
-export function bookFromCallBody(input: BookFromCallIn): Record<string, string> {
+export function bookFromCallBody(input: BookFromCallIn): Record<string, string | boolean> {
   if (!DAY.test(input.date) || !SLOT.test(input.slot)) throw new ApiContractError("date");
   const name = (input.name ?? "").trim().replace(/\s+/g, " ").slice(0, 120);
-  return { date: input.date, slot_start: input.slot, ...(name ? { name } : {}) };
+  return { date: input.date, slot_start: input.slot, ...(name ? { name } : {}), ...(input.sendConfirmation === undefined ? {} : { send_confirmation: input.sendConfirmation }) };
 }
 
 export function parseBookFromCall(json: unknown): BookFromCallOut {
