@@ -28,7 +28,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
   const { now, held, busy, error, lost, stuck, change, look } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)), actions?.look && (() => actions.look!(job.id)));
   const box = useRef<HTMLDivElement>(null);
   const [ask, setAsk] = useState(false);
-  const name = job.customName ?? t(jobNameKey(job.kind));
+  const called = job.customName ?? t(jobNameKey(job.kind));
   const href = `${base}/jobs/${job.id}`;
   const blocked = now.planGate !== null; // something is missing: the job cannot run, so it is never plain Paused
   const some = now.someOn; // it reads as off, but part of it still runs
@@ -65,7 +65,10 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
         : result;
   const status = stuck && off ? t("jobs.line.still_off", { why: said }) : some ? `${gate ? `${said}. ` : ""}${t(`jobs.line.some_on.${some}`)}` : said;
 
+  // the AI Team page: the JOB is the title ("Call every new enquiry right away") and who does it stands under it, so a job never looks like an AI employee, whose card carries a person's name (planner, 25 Dec 2026)
   const does = plain ? words[`jobs.sentence.${job.kind}`] : undefined; // (a job the owner made in own words has no such line: its state line stays)
+
+  const name = does ?? called;
 
   return (
     <div
@@ -83,8 +86,8 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
         <Link href={href} prefetch={false} className="flex min-w-0 flex-1 flex-col items-start gap-1 no-underline">
           <span className="block text-[17px] font-semibold leading-snug text-ink">{name}</span>
           {does ? (
-            <span data-part="job-does" className="block text-[15px] leading-snug text-muted">
-              {does}
+            <span data-part="job-who" className="block text-[15px] leading-snug text-muted">
+              {called}
             </span>
           ) : null}
           {(does && !needs && !off && !some) || (lost && off) ? null : (

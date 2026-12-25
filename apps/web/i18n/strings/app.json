@@ -114188,15 +114188,26 @@
    "kn": "reviewed"
   }
  },
- "jobs.page.start": {
-  "en": "New team member",
-  "te": "కొత్త టీమ్ మెంబర్",
-  "hi": "नया टीम मेंबर",
-  "kn": "ಹೊಸ ಟೀಮ್ ಮೆಂಬರ್",
+ "jobs.page.does": {
+  "en": "What they do",
+  "te": "వీళ్ళు చేసే పనులు",
+  "hi": "ये क्या करते हैं",
+  "kn": "ಇವರು ಮಾಡುವ ಕೆಲಸಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.page.start": {
+  "en": "Give a new job",
+  "te": "కొత్త పని ఇవ్వండి",
+  "hi": "नया काम दें",
+  "kn": "ಹೊಸ ಕೆಲಸ ಕೊಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.page.filters": {
@@ -114211,14 +114222,14 @@
   }
  },
  "jobs.page.empty": {
-  "en": "No team members here.",
-  "te": "ఇక్కడ టీమ్ మెంబర్లు లేరు.",
-  "hi": "यहाँ कोई टीम मेंबर नहीं।",
-  "kn": "ಇಲ್ಲಿ ಟೀಮ್ ಮೆಂಬರ್ಸ್ ಇಲ್ಲ.",
+  "en": "No jobs here.",
+  "te": "ఇక్కడ పనులు లేవు.",
+  "hi": "यहाँ कोई काम नहीं है।",
+  "kn": "ಇಲ್ಲಿ ಕೆಲಸಗಳಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.page.na": {
@@ -115135,25 +115146,25 @@
   }
  },
  "jobs.new.empty.title": {
-  "en": "No team members yet",
-  "te": "ఇంకా టీమ్ మెంబర్లు లేరు",
-  "hi": "अभी कोई टीम मेंबर नहीं",
-  "kn": "ಇನ್ನೂ ಟೀಮ್ ಮೆಂಬರ್ಸ್ ಇಲ್ಲ",
+  "en": "No jobs yet",
+  "te": "ఇంకా పనులు లేవు",
+  "hi": "अभी कोई काम नहीं",
+  "kn": "ಇನ್ನೂ ಕೆಲಸಗಳಿಲ್ಲ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.new.empty.sub": {
-  "en": "A team member does one thing for you, like calling every new enquiry. Add one to start.",
-  "te": "టీమ్ మెంబర్ మీ కోసం ఒక పని చేస్తుంది, ప్రతి కొత్త ఎంక్వైరీకి కాల్ చేయడం లాంటిది. ఒకదానితో మొదలుపెట్టండి.",
-  "hi": "टीम मेंबर आपके लिए एक काम करता है, जैसे हर नई इन्क्वायरी को कॉल करना। एक से शुरू कीजिए।",
-  "kn": "ಟೀಮ್ ಮೆಂಬರ್ ನಿಮಗಾಗಿ ಒಂದು ಕೆಲಸ ಮಾಡುತ್ತದೆ, ಪ್ರತಿ ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗೆ ಕಾಲ್ ಮಾಡುವಂತೆ. ಒಂದರಿಂದ ಶುರು ಮಾಡಿ.",
+  "en": "Your assistant can do jobs for you, like calling every new enquiry. Give one to start.",
+  "te": "మీ అసిస్టెంట్ మీ కోసం పనులు చేయగలదు, ప్రతి కొత్త ఎంక్వైరీకి కాల్ చేయడం లాంటివి. ఒకటి ఇచ్చి మొదలుపెట్టండి.",
+  "hi": "आपका असिस्टेंट आपके लिए काम कर सकता है, जैसे हर नई पूछताछ पर कॉल करना। एक काम देकर शुरू करें।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ನಿಮಗಾಗಿ ಕೆಲಸ ಮಾಡಬಲ್ಲದು, ಪ್ರತಿ ಹೊಸ ಎಂಕ್ವೈರಿಗೆ ಕಾಲ್ ಮಾಡುವ ಹಾಗೆ. ಒಂದು ಕೆಲಸ ಕೊಟ್ಟು ಶುರು ಮಾಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.new.empty.say": {
@@ -123744,14 +123755,14 @@
   }
  },
  "jobs.tpl.title": {
-  "en": "New team member",
-  "te": "కొత్త టీమ్ మెంబర్",
-  "hi": "नया टीम मेंबर",
-  "kn": "ಹೊಸ ಟೀಮ್ ಮೆಂಬರ್",
+  "en": "Give a new job",
+  "te": "కొత్త పని ఇవ్వండి",
+  "hi": "नया काम दें",
+  "kn": "ಹೊಸ ಕೆಲಸ ಕೊಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.tpl.close": {

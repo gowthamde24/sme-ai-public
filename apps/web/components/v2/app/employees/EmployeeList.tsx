@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
@@ -7,7 +8,7 @@ import { callCategoryKey } from "@/lib/calls/category-word";
 import type { Employee, EmployeeStatus } from "@/lib/employees/types";
 import { employeeCopyScreens } from "@/lib/screens/flag";
 
-import { pillGreen, pillAmber, pillNeutral, btnQuiet, surface } from "../ui";
+import { btnMainLink, pillGreen, pillAmber, pillNeutral, btnQuiet, surface } from "../ui";
 import { makeT, type Words } from "../words";
 import type { GoLiveAct } from "../my-assistant/GoLiveButton";
 import { MainSwitch } from "./MainSwitch";
@@ -117,7 +118,8 @@ export function EmployeeList({ employees, limit, words, base, actions, canAdd, d
   return (
     <div data-part="emp-list" className="flex flex-col gap-4">
       {copies && canAdd ? (
-        <Link href={`${base}/employees/new`} prefetch={false} data-part="emp-new" className={`${btnQuiet} self-end`}>
+        <Link href={`${base}/employees/new`} prefetch={false} data-part="emp-new" className={`${btnMainLink} w-full justify-center gap-2 sm:w-auto sm:self-start`}>
+          <Plus aria-hidden="true" className="size-4" />
           {t("emp.new")}
         </Link>
       ) : null}

@@ -6,14 +6,15 @@ Main assistant 4 calls today Answers every call and chat unless another AI emplo
 - R
 ## [Ravi](/app/tenants/22222222-2222-2222-2222-222222222222/employees/55555555-5555-4555-8555-555555555555)
 Follow-up helper On తెలుగు · English · No calls today [Open](/app/tenants/22222222-2222-2222-2222-222222222222/employees/55555555-5555-4555-8555-555555555555)
+## What they do
 {label="Filter your team"} [All 8](/app/tenants/22222222-2222-2222-2222-222222222222/jobs current=true) [Running 5](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=running) [Needs you 2](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=needs_you) [Off 1](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=paused)
 {label="Needs you"}
-## Needs you 2
-[Follow-up helper Follow up on price questions and promises 2 messages need a template to go out](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Offer sender Send the festival offer to customers who said yes Ready to send to 38 customers](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604)
+### Needs you 2
+[Follow up on price questions and promises Follow-up helper 2 messages need a template to go out](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Send the festival offer to customers who said yes Offer sender Ready to send to 38 customers](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604)
 {label="Running"}
-## Running 5
-[Quick responder Call every new enquiry right away](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666601) On [Receptionist Answer my calls when I can’t](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666602) On [Priya Book and remind store visits](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666605) On [Lead finder Find new businesses that could buy from me](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666606) On [Ravi Today: answered 2 calls · 0 missed · 1 message sent](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666609) On
+### Running 5
+[Call every new enquiry right away Quick responder](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666601) On [Answer my calls when I can’t Receptionist](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666602) On [Book and remind store visits Priya](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666605) On [Find new businesses that could buy from me Lead finder](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666606) On [Ravi Today: answered 2 calls · 0 missed · 1 message sent](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666609) On
 {label="Off"}
-## Off 1
+### Off 1
 [Diwali calls Paused on 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
 [Do-Not-Call list Numbers your assistant leaves out of calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)

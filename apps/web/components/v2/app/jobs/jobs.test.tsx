@@ -126,7 +126,7 @@ describe("Today's Running now and the Jobs page", () => {
     const { container, rerender } = render(<JobsList jobs={MOCK_JOBS} filter="all" words={words} base={BASE} actions={acts()} />);
     expect(screen.getByRole("link", { name: "All 6" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Needs you 2" })).toHaveAttribute("href", `${BASE}/jobs?filter=needs_you`);
-    expect(screen.getByRole("link", { name: "New team member" })).toHaveAttribute("href", `${BASE}/jobs/new`);
+    expect(screen.getByRole("link", { name: "Give a new job" })).toHaveAttribute("href", `${BASE}/jobs/new`);
     expect(container.querySelectorAll("[data-job]")).toHaveLength(6);
     // the six of the demo are all on; a paused job (a variant) is the one Paused shows
     const paused = parseJob(WIRE_JOB_VARIANTS.find((j) => (j.result as { code: string }).code === "paused_on")!);
@@ -134,6 +134,13 @@ describe("Today's Running now and the Jobs page", () => {
     expect(container.querySelectorAll("[data-job]")).toHaveLength(1);
     rerender(<JobsList jobs={[]} filter="all" words={words} base={BASE} actions={acts()} />);
     expect(container.querySelector('[data-empty="jobs"]')).not.toBeNull();
+  });
+  it("the page says What they do over the jobs; Give a new job is the main button, and the quiet one where New AI employee stands on top", () => {
+    const { rerender } = render(<JobsList jobs={MOCK_JOBS} filter="all" words={words} base={BASE} actions={acts()} />);
+    expect(screen.getByRole("heading", { level: 2, name: "What they do" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Give a new job" })).toHaveClass("bg-brand");
+    rerender(<JobsList second jobs={MOCK_JOBS} filter="all" words={words} base={BASE} actions={acts()} />);
+    expect(screen.getByRole("link", { name: "Give a new job" })).not.toHaveClass("bg-brand");
   });
 });
 

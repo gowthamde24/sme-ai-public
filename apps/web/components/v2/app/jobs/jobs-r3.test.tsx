@@ -74,11 +74,11 @@ describe("the Jobs page, the renamed Office", () => {
     expect(f.container.querySelectorAll("[data-group]")).toHaveLength(0); // a filter is plain rows
     expect(f.container.querySelectorAll("[data-job]")).toHaveLength(2);
   });
-  it("each job has ONE plain line that says what it does; a running job says no more, one that needs the owner or is paused also says so; no results, voice or number (owner, 23 Dec 2026)", () => {
+  it("each job has what it does as its title and who does it under it; a running job says no more, one that needs the owner or is paused also says so; no results, voice or number (owner, 23 Dec 2026)", () => {
     const { container } = render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={null} />);
     const of = (kind: string) => container.querySelector(`[data-job-kind="${kind}"]`) as HTMLElement;
-    expect(of("speed_to_lead").querySelector("a")?.textContent).toBe("Quick responderCall every new enquiry right away");
-    expect(of("followups").querySelector('[data-part="job-does"]')).toHaveTextContent("Follow up on price questions and promises");
+    expect(of("speed_to_lead").querySelector("a")?.textContent).toBe("Call every new enquiry right awayQuick responder");
+    expect(of("followups").querySelector("a > span")).toHaveTextContent("Follow up on price questions and promises");
     expect(of("followups").querySelector('[data-part="job-status"]')).toHaveTextContent("2 messages need a template to go out");
     expect(container.querySelector('[data-part="job-speaks"]')).toBeNull();
     expect(of("custom").querySelector('[data-part="job-status"]')).not.toBeNull(); // a job in the owner's own words has no fixed line: its state stays
@@ -125,16 +125,16 @@ describe("the Jobs page, the renamed Office", () => {
   });
   it("New job opens the sheet; Sales and Viewer (no actions) have no New job button", async () => {
     render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={{ actions: sheetActions(), load: null, open: false }} />);
-    fireEvent.click(screen.getByRole("button", { name: "New team member" }));
-    expect(await screen.findByRole("dialog", { name: "New team member" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Give a new job" }));
+    expect(await screen.findByRole("dialog", { name: "Give a new job" })).toBeInTheDocument();
     cleanup();
     render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={null} sheet={{ actions: null, load: null, open: false }} />);
-    expect(screen.queryByRole("button", { name: "New team member" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Give a new job" })).toBeNull();
   });
   it("New job with no ideas read by the page (load null: a shop with jobs, or the read failed) asks for them when the sheet opens", async () => {
     const a = sheetActions();
     render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={{ actions: a, load: null, open: false }} />);
-    fireEvent.click(screen.getByRole("button", { name: "New team member" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give a new job" }));
     await waitFor(() => expect(a.load).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole("heading", { name: "Popular for saree shops" })).toBeInTheDocument();
   });
@@ -147,7 +147,7 @@ describe("the Jobs page, the renamed Office", () => {
   });
   it("empty for a role that cannot start jobs, or with no ideas yet: the old plain empty state still works", () => {
     const { container } = render(<JobsList jobs={[]} filter="all" words={words} base={BASE} actions={null} sheet={{ actions: null, load: null, open: false }} />);
-    expect(container.querySelector('[data-empty="jobs"]')).toHaveTextContent("No team members here.");
+    expect(container.querySelector('[data-empty="jobs"]')).toHaveTextContent("No jobs here.");
   });
   it("Needs you with nothing in it says so in plain words", () => {
     const calm = MOCK_PAGE_JOBS.filter((j) => j.status === "running");
@@ -156,7 +156,7 @@ describe("the Jobs page, the renamed Office", () => {
   });
   it("without a sheet (the old flow) New job is still the link to Start a job", () => {
     render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} />);
-    expect(screen.getByRole("link", { name: "New team member" })).toHaveAttribute("href", `${BASE}/jobs/new`);
+    expect(screen.getByRole("link", { name: "Give a new job" })).toHaveAttribute("href", `${BASE}/jobs/new`);
   });
   it("the words of the page: heading sub line and Paused", () => {
     expect(words["jobs.page.title"]).toBe("Your AI team");
@@ -168,19 +168,19 @@ describe("the Jobs page, the renamed Office", () => {
 describe("Today: JOBS off or no sheet changes nothing", () => {
   it("without a sheet there is no New job button and no suggestion", () => {
     const { container } = render(<JobsToday jobs={MOCK_JOBS} words={words} base={BASE} actions={switches} />);
-    expect(screen.queryByRole("button", { name: "New team member" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Give a new job" })).toBeNull();
     expect(container.querySelector('[data-part="festival-suggestion"]')).toBeNull();
     expect(screen.getByRole("link", { name: "See your whole team" })).toHaveAttribute("href", `${BASE}/jobs`);
   });
   it("with a sheet: New job next to Running now, and the festival suggestion only when the calendar has one", async () => {
     const hint = festivalHint([{ season: "diwali", name: { en: "Diwali" }, date: "2026-12-03" }], "en", new Date("2026-11-19T10:00:00"));
     const { container, rerender } = render(<JobsToday jobs={MOCK_JOBS} words={words} base={BASE} actions={switches} sheet={{ actions: sheetActions(), festival: hint }} />);
-    expect(screen.getByRole("button", { name: "New team member" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Give a new job" })).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector('[data-part="festival-suggestion"]')).not.toBeNull());
     rerender(<JobsToday jobs={MOCK_JOBS} words={words} base={BASE} actions={switches} sheet={{ actions: sheetActions(), festival: null }} />);
     expect(container.querySelector('[data-part="festival-suggestion"]')).toBeNull();
     rerender(<JobsToday jobs={MOCK_JOBS} words={words} base={BASE} actions={null} sheet={{ actions: null, festival: hint }} />);
-    expect(screen.queryByRole("button", { name: "New team member" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Give a new job" })).toBeNull();
     expect(container.querySelector('[data-part="festival-suggestion"]')).toBeNull();
   });
 });
