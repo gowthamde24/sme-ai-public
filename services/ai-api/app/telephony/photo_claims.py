@@ -91,11 +91,12 @@ _OFFER = re.compile(r"\b(?:shall|should|may|can)\s+(?:i|we)\b|\b(?:do|would)\s+y
 # what may stand beside the sending when the photos are not named: "yes, I have already sent them to your WhatsApp". Any other word names another thing ("we will send the saree home")
 _SMALL = frozenset(
     "yes yeah ok okay sure i i've i'll i'm we we've we'll we're you you'll your have has had just already now them it those these that this they they're they'll are is was were been be being on the way their its to whats app whatsapp number same phone right away over "
-    "a moment ago few minutes few please check see look at open sir madam of course will shall can let me also definitely surely again all both everything there here and so then am get receive should do did "
+    "a moment ago few minutes few please check see look at open of course will shall can let me also definitely surely again all both everything there here and so then am get receive should do did "
     "అవును అవునండీ అవునండి అండీ అండి సరే సరేనండీ నేను మేము మీకు మీ ఈ ఇప్పుడే ఇప్పటికే ఇప్పుడు అవి అది అన్నీ కి కే లో లోనే నంబర్ నెంబర్ నంబర్‌కి "
-    "जी हाँ हां मैंने मैं हमने हम आपको आपके आपका पर अभी वो वे वह सब इस इसी उसी नंबर हैं है हूँ हूं तो ही भी में पहले ठीक सर मैडम "
+    "जी हाँ हां मैंने मैं हमने हम आपको आपके आपका पर अभी वो वे वह सब इस इसी उसी नंबर हैं है हूँ हूं तो ही भी में पहले ठीक "
     "ಹೌದು ರೀ ಸರಿ ನಾನು ನಾವು ನಿಮಗೆ ನಿಮ್ಮ ಈಗ ಈಗಲೇ ಈಗಾಗಲೇ ಅದನ್ನು ಅವನ್ನು ಅದು ಅವು ಗೆ ಈ ಇದೇ ನಂಬರ್ ನಲ್ಲಿ ಎಲ್ಲಾ చూడండి చూసుకోండి ఒకసారి देखिए देख लीजिए लीजिये बार एक ನೋಡಿ ಒಂದ್ಸಲ".split()
 )
+_TITLE = re.compile(r"sir|madam|सर|मैडम")   # may stand in the reply that is read here; our own lines never hold it
 
 
 def _nothing_else_named(line: str) -> bool:
@@ -104,7 +105,7 @@ def _nothing_else_named(line: str) -> bool:
         return False
     for rx in (_WHATSAPP, *_OURS):
         line = rx.sub(" ", line)
-    return all(w in _SMALL for w in re.sub(r"[^\w'\u0900-\u0963\u0c00-\u0c7f\u0c80-\u0cff]+", " ", line.casefold()).split())
+    return all(w in _SMALL or _TITLE.fullmatch(w) for w in re.sub(r"[^\w'\u0900-\u0963\u0c00-\u0c7f\u0c80-\u0cff]+", " ", line.casefold()).split())
 
 
 def names_photos(text: str) -> bool:
