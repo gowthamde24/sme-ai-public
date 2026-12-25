@@ -713,7 +713,7 @@ class VoiceSession:
             except asyncio.CancelledError:
                 raise
             except Exception as err:
-                failures += 1
+                failures += int(getattr(err, "tries", 1))   # (a phone call has tried again by itself, with a pause: MAX_STT_FAILURES in a row are the end either way)
                 self.usage.errors += 1
                 log.warning("browser_voice_stt_failed code=%s", getattr(err, "code", type(err).__name__))
                 await self._send({"type": "error", "code": "stt_unavailable", "message": "I could not hear that. Please try again.", "fatal": failures >= MAX_STT_FAILURES})
