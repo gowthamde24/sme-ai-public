@@ -394,7 +394,8 @@ async def test_a_yes_with_a_question_gets_both() -> None:
 @arun
 async def test_a_business_without_photos_offers_nothing_and_its_call_is_the_usual_one() -> None:
     """A lab, a clinic, a school, a repair service: WhatsApp was chosen, but nothing is published. The model gets the same words as with no switch at all, for every sentence."""
-    for items in ([], [{"item_id": "x", "name": "Blood test at home", "fabric": None, "colours": [], "photo_id": None}]):
+    lists: list[list[dict[str, Any]]] = [[], [{"item_id": "x", "name": "Blood test at home", "fabric": None, "colours": [], "photo_id": None}]]
+    for items in lists:
         empty, _ = await ready(Db(items=items))
         assert not empty.on and empty.state("en") is None
         for text in ("I want sample collection at home", "send me photos", "send someone to collect the sample", "what are your timings?"):
@@ -425,7 +426,7 @@ async def test_have_you_sent_it_gets_the_real_state() -> None:
         s, _ = await ready(Db(items=FLATS, outcomes=(outcome,)))
         llm = PhoneLlm(Recording(), "Any Business", lambda: "en")
         llm.samples = s
-        llm.photo_line = lambda language, s=s: s.state(language) or ""  # type: ignore[misc]
+        llm.photo_line = lambda language, s=s: s.state(language) or ""
         assert (await reply(llm, "did the photos come?", history)).strip() == cs.LINES["en"]["not_yet"], outcome
         await said(s, "send photos of the villa")
         assert (await reply(llm, "Have you sent it?", history)).strip() == cs.LINES["en"][line], outcome

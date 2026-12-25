@@ -157,6 +157,7 @@ def test_a_yes_to_photos_is_no_yes_to_the_visit_details(language: str) -> None:
 @arun
 async def test_with_every_new_switch_on_a_caller_who_asks_for_a_person_is_still_connected() -> None:
     from tests import test_hand_over as ho
+    from tests import test_voicelink_route as vl
 
     class Everything(ho.Store):
         def visit_confirmation_ask(self, *_: Any) -> dict[str, Any]:
@@ -166,10 +167,10 @@ async def test_with_every_new_switch_on_a_caller_who_asks_for_a_person_is_still_
             return {"samples": "whatsapp", "items": []}
 
     store = Everything(ho.SETTING)
-    svc = ho.service(store=store)
+    svc = vl.service(store=store)
     svc.parts_for = ho.asks_for_a_person
     svc.hand_over_on = svc.call_samples = svc.visit_confirm = svc.employee_copies = svc.keep_questions = True
-    sim, task = await ho._call(svc, ho.TOKEN)
+    sim, task = await vl._call(svc, vl.TOKEN)
     await until(lambda: bool(sim.heard.marks), 5)
     await sim.speak_for(600)
     await sim.quiet_for(700)
@@ -186,8 +187,8 @@ def test_every_switch_reaches_the_phone_server_and_all_are_off_by_default() -> N
 
     base: dict[str, Any] = {"exotel_stream_secret": "x" * 40, "public_base_url": "https://api.example.test", "scheduler_email": "s@example.test", "scheduler_password": "p" * 20, "telephony_mode": "sandbox"}
     names = {"call_samples": "call_samples", "visit_confirm_whatsapp": "visit_confirm", "employee_copy": "employee_copies", "call_hand_over": "hand_over_on", "could_not_answer": "keep_questions"}
-    off = build_phone_inbound(Settings(_env_file=None, **base), "http://rest", "http://sb", "anon")
-    on = build_phone_inbound(Settings(_env_file=None, **base, **dict.fromkeys(names, True)), "http://rest", "http://sb", "anon")
+    off = build_phone_inbound(Settings(_env_file=None, **base), "http://rest", "http://sb", "anon")  # type: ignore[call-arg]
+    on = build_phone_inbound(Settings(_env_file=None, **base, **dict.fromkeys(names, True)), "http://rest", "http://sb", "anon")  # type: ignore[call-arg, arg-type]
     assert off is not None and on is not None
     assert [getattr(off, n) for n in names.values()] == [False] * 5 and [getattr(on, n) for n in names.values()] == [True] * 5
 
