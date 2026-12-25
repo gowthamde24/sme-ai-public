@@ -5,14 +5,16 @@ import { StatusSwitch } from "../../ds/StatusSwitch";
 import * as React from "react";
 
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
+import type { EmployeeResults } from "@/lib/api/employee-results";
 import { NAME_MAX, ROLE_CODES, ROLE_TITLE_MAX, ROLE_TITLE_MIN, isRole, type EmployeePatch } from "@/lib/employees/types";
 
 import { btnQuiet, fieldInput, fieldLabel, pillAmber, pillGreen, pillNeutral } from "../../ui";
 import { makeT } from "../../words";
+import { ResultsCard } from "./ResultsCard";
 import { Card, SaveBar, TextField, useSave, type TabProps } from "./shared";
 
 /** Overview: the status with Turn on, Pause and Archive (Archive asks first), the name and the role, today's calls, the languages and one short summary. */
-export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps) {
+export function OverviewTab({ emp, words, canEdit, actions, onChange, results }: TabProps & { /** absent = nothing to show */ results?: { of: EmployeeResults | "unread"; beside: boolean; openCalls: () => void } }) {
   const t = makeT(words);
   const [name, setName] = React.useState(emp.name);
   const [role, setRole] = React.useState<string>(emp.roleCode);
@@ -121,6 +123,8 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
           </p>
         ) : null}
       </Card>
+
+      {results ? <ResultsCard results={results.of} words={words} main={emp.isDefault && results.beside} openCalls={results.openCalls} /> : null}
 
       <Card title={t("emp.page.ov.today")}>
         <p className="m-0 text-base text-ink" data-part="emp-today">

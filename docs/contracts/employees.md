@@ -46,6 +46,17 @@ WhatsApp, the phone and website chat are CHANNELS: responsibilities `channel_pho
 * The call record and the live bar name the copy from the first second (`phone_calls.assistant_name`, `ai_employee_id`).
 * Not yet: calls the shop MAKES and WhatsApp use the shop's own number and the main assistant.
 
+## Results (25 Dec 2026; migration 20261231998836; read only)
+`GET /employees/results` (any member) -> `{employees: [{employee_id, is_default, today, days_7, days_30}]}`; each of the three is `{calls_answered, visits_booked, call_backs, not_answered | null, average_seconds | null}`. Counts of stored rows only: no estimate, no percentage, no name, number or word of a caller.
+* **Which calls:** incoming, answered, not a test (`sandbox` or `simulated`). Calls the business makes, missed calls and WhatsApp are not in it: no WhatsApp reply says which employee wrote it.
+* **Whose call:** `phone_calls.ai_employee_id`. **A call with none belongs to the main assistant**: every call taken before the copies existed, while `EMPLOYEES` was off, or whose mark could not be written (the same rule as `GET /{id}/activity`). An archived employee keeps its calls and is still listed.
+* **Days** are India days by the start of the call: `days_7` is today and the 6 days before it, `days_30` today and the 29 before.
+* `visits_booked`: calls whose one visit (its id is made from the call's id) is not cancelled now, booked by the assistant or by a person from the call. A visit typed in by hand, booked on WhatsApp or read from the calendar has no call and is not counted. It counts on the day of the call.
+* `call_backs`: the caller asked to be called back (`follow_up` = `asked_to_be_called`, or the category `call_back_later`). A caller who asked for a person (`end_reason` = `handover`) is not one.
+* `not_answered`: the questions written down from these calls (could-not-answer.md), answered since or not; they are deleted with the words of the call. `null` = not known to this reader: `COULD_NOT_ANSWER` is off, or the reader is not the Owner or an Admin.
+* `average_seconds`: `null` when no such call has a length yet, never 0.
+* With `EMPLOYEE_COPY` off the answer has the main assistant only. An API from before this route answers 422 (it reads `results` as an employee's id): the web then shows no results.
+
 ## Closed refusals (`error.code`, also `error.reason`)
 409 `employee_limit` (the plan's number of employees), `name_taken` (case-insensitive, among live employees), `last_default`, `settings_elsewhere`; 422 `hours_wider`, `validation_error` (shape or value); 403/404 as usual.
 

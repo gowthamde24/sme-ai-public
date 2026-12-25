@@ -61,6 +61,7 @@ import { parsePerformance } from "@/lib/api/performance";
 import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
 import { parseBalance as parseMenuBalance } from "@/lib/balance/source";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
+import { parseResults } from "@/lib/api/employee-results";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
@@ -103,6 +104,7 @@ export const base = (role: Role): Record<string, Handler> => ({
   getCards: () => [],
   readPlan: () => null,
   readVisitSettings: () => null, // people who visited (RC-VISIT1): switched off unless a scenario says otherwise
+  readEmployeeResults: () => null, // results per employee: an API without them unless a scenario says otherwise
   fetchTenant: () => tenantOf(role),
   fetchDoor: () => null, // the real-data door: not told (no line, no box); the door's own tests draw it
   getPlan: () => parsePlan({ plan: "free_trial", workspace_limit: 1, trial_started_at: "2026-10-01T05:00:00Z" }),
@@ -1910,6 +1912,11 @@ add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => em
 add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(2) });
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
+// what each employee's calls came to (GET /employees/results); every other scenario has an API without it (null, scenarios' base)
+const EMP_NUMBERS = (n: number, asked: number | null) => ({ calls_answered: n, visits_booked: Math.floor(n / 4), call_backs: Math.floor(n / 3), not_answered: asked, average_seconds: n === 0 ? null : 80 });
+const EMP_RESULTS = (role: Role) => parseResults({ employees: EMP_LIST.map((e, i) => ({ employee_id: e.id, is_default: e.is_default, today: EMP_NUMBERS(3 * i, role === "sales" ? null : i), days_7: EMP_NUMBERS(12 + i, role === "sales" ? null : 2), days_30: EMP_NUMBERS(40 + i, role === "sales" ? null : 5) })) });
+add({ id: "employees-results", until: "Visits booked", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, {}))), handlers: (role) => ({ ...copyHandlers(true)(role), readEmployeeResults: () => EMP_RESULTS(role) }) });
+add({ id: "employees-results-list", until: "Last 7 days", roles: ["owner"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(true)(role), readEmployeeResults: () => EMP_RESULTS(role) }) });
 // EMPLOYEE_COPY (25 Dec 2026): the one short form, who answers which number; an API without it (404) keeps the wizard
 const COPY_START = { main: { id: "66666666-6666-4666-8666-666666666666", name: "Priya", gender: "female" }, language: "te", business_type: "textiles", gender: "male", names: { male: ["Arjun", "Kiran", "Suresh"], female: ["Anjali", "Lakshmi", "Meera"] }, voices: [{ id: "te-arun", name: "Arun", gender: "male", language: "te", suggested: true }, { id: "te-ramya", name: "Ramya", gender: "female", language: "te", suggested: true }], rules: ["prices", "discounts", "refunds"] };
 const COPY_LINES = { lines: [{ id: "77777777-7777-4777-8777-777777777771", number: "+919000000001", employee_id: null, answering: false }, { id: "77777777-7777-4777-8777-777777777772", number: "+919000000002", employee_id: EMP_ID, answering: true }], calls_at_once: 1 };
