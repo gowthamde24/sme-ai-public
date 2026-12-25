@@ -181,6 +181,40 @@ def test_a_wrong_open_is_not_put_right_with_an_open_of_ours_on_a_closed_day(at: 
                 assert "open" not in PATHS[path](caller, reply, "en", notes), (now, notes, reply)
 
 
+NO_MONTH = ["Closed from 16th till 19th.", "Closed from 16th until 19th.", "Closed from 16th to 19.", "Closed from 16th until 19th December.", "Closed since 15th, open from 20th.", "16 tarikh se 19 tarikh tak band.", "16 తేదీ నుంచి 19 తేదీ వరకు సెలవు.", "16వ తేదీ నుంచి 19వ తేదీ వరకు సెలవు.",
+            "16 తారీఖు నుంచి 19 తారీఖు వరకు సెలవు.", "16 తేదీ నుంచి 19 తేదీ వరకు ఊరికి వెళ్తున్నాం.", "16 तारीख से 19 तारीख तक बंद।", "16 ತಾರೀಖಿನಿಂದ 19 ತಾರೀಖಿನವರೆಗೆ ರಜೆ."]
+BOTH_MONTHS = ["Closed from 16 December till 19 December.", "Closed 16 December until 19 December.", "16 December to 19 December closed.", "16 to 19 December closed.", "16 డిసెంబర్ నుంచి 19 డిసెంబర్ వరకు సెలవు.", "16 दिसंबर से 19 दिसंबर तक बंद।", "16 ಡಿಸೆಂಬರ್ ನಿಂದ 19 ಡಿಸೆಂಬರ್ ವರೆಗೆ ರಜೆ."]
+
+
+@pytest.mark.parametrize("path", PATHS)
+@pytest.mark.parametrize("notes", [*NO_MONTH, *BOTH_MONTHS])
+def test_a_closing_from_one_day_to_another_on_each_of_its_days(at: Any, notes: str, path: str) -> None:
+    """On the 18th the next "16th" is in January: asking on the first and the last day alone does not show it."""
+    for day in (16, 17, 18, 19):
+        at(datetime(2026, 12, day, 11, 0, tzinfo=IST))
+        for language, (caller, replies) in CLOSED_TODAY.items():
+            for reply in replies:
+                said = nfc(PATHS[path](caller, reply, language, notes))
+                assert said == nfc(reply) if notes in BOTH_MONTHS else said and not any(nfc(w) in said for w in OPEN_WORDS[language].split("|")), (day, reply, said)
+        if day < 19:
+            assert "open" not in PATHS[path]("Are you open tomorrow?", "We are closed tomorrow.", "en", notes), day
+
+
+def test_the_day_after_a_closing() -> None:
+    spans = pack_of("").shop_hours.spans
+    for notes in NO_MONTH:
+        for day in range(14, 23):
+            assert hours_guard._Notes.of((nfc(notes),), date(2026, 12, day), spans, frozenset()).closed_perhaps, (notes, day)
+    for notes in BOTH_MONTHS:
+        for day in range(14, 23):
+            noted = hours_guard._Notes.of((nfc(notes),), date(2026, 12, day), spans, frozenset())
+            assert (date(2026, 12, day) in noted.closed_on) == (16 <= day <= 19) and not (noted.closed_perhaps or noted.closed_any), (notes, day)
+    for today, shut in ((date(2026, 12, 30), True), (date(2026, 12, 31), True), (date(2027, 1, 1), True), (date(2027, 1, 2), True), (date(2027, 1, 3), False)):
+        for notes in ("Closed 30 December to 2 January.", "30 డిసెంబర్ నుంచి 2 జనవరి వరకు సెలవు.", "30 दिसंबर से 2 जनवरी तक बंद।", "30 ಡಿಸೆಂಬರ್ ನಿಂದ 2 ಜನವರಿ ವರೆಗೆ ರಜೆ."):
+            noted = hours_guard._Notes.of((nfc(notes),), today, spans, frozenset())
+            assert (today in noted.closed_on) == shut and not (noted.closed_perhaps or noted.closed_any), (notes, today)
+
+
 def test_days_over_the_end_of_a_month() -> None:
     hours = pack_of("").shop_hours
     for notes in ("Closed 30 December to 2.", "30 to 2 January closed.", "30 दिसंबर से 2 तक बंद।"):
