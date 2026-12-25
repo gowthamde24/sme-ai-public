@@ -3,7 +3,11 @@ and the real price guard, the way "Talk now" runs them; text only, no voice, no 
 
     cd services/ai-api && ANTHROPIC_API_KEY=... <python> ../../scripts/price_when_asked_eval.py --out answers.json
 
-Reads ANTHROPIC_API_KEY from the environment only and never prints it. Model: LLM_MODEL, else claude-haiku-5-5 (what staging and production use for calls). At most 12 requests, counted in code; no retry. The answers go to --out and the
+The note beside the caller's words (app/telephony/price_note.py), old against new, on the shop of the live call (two sarees, empty notes): the last twelve turns, each asked twice, 24 requests:
+
+    ... ../../scripts/price_when_asked_eval.py --note --out note.json
+
+Reads ANTHROPIC_API_KEY from the environment only and never prints it. Model: LLM_MODEL, else claude-haiku-5-5 (what staging and production use for calls). At most 12 requests (24 with --note), counted in code; no retry. The answers go to --out and the
 screen, nowhere else. `--dry-run` asks no model."""
 
 # ruff: noqa: E501
@@ -20,6 +24,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "ai-api"))
 MAX_CALLS = 12
+NOTE_CALLS = 24
 WEEK = {d: {"open": "10:00", "close": "20:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}
 
 
@@ -31,6 +36,7 @@ SHOPS: dict[str, dict[str, Any]] = {
     "saree": {"name": "Test Sarees", "pack": {"notes": "We sell silk, cotton and fancy sarees for weddings and daily wear.", "prices": [price("Kanchi silk saree", "Price", 12500), price("Soft silk saree", "Price", 6500), price("Cotton saree", "Price", 1200), price("Fancy saree", "Price", 2800)]}},
     "school": {"name": "Test School", "pack": {"notes": "A school from class 1 to class 8. Parents may visit the school before admission.", "prices": [price("Class 5", "Yearly fee", 32000, "per_year"), price("Class 6", "Yearly fee", 35000, "per_year")]}},
     "clinic": {"name": "Test Clinic", "pack": {"notes": "A general doctor and a skin doctor see patients on all working days.", "prices": [price("Doctor consultation", "Fee", 400), price("Skin doctor consultation", "Fee", 700)]}},
+    "two": {"name": "Test Pattu Sarees", "pack": {"notes": "", "prices": [price("Dharmavaram pattu saree", "Price", 9000), price("Green Kanchi pattu saree", "Price", 15000)]}},
 }
 # business, language, what the caller says, the amount the reply must hold (None: no amount at all)
 TURNS: list[tuple[str, str, str, int | None]] = [
@@ -56,17 +62,38 @@ TURNS += [
 EMPLOYEE = {12: {"name": "Asha", "role_code": "receptionist", "responsibilities": ["enquiry_reply", "channel_phone"], "autonomy": {"may_answer_prices": False}}}
 NOTE = {13: "Never tell fees on the phone, invite them to visit the school."}
 BEFORE = {14: [{"role": "user", "content": "How much is a Kanchi silk saree?"}, {"role": "assistant", "content": "A Kanchi silk saree is Rs 12,500. What occasion is it for?"}]}
+# the live call of 25 Dec 2026, asked with --note: one listed item named, then a real question
+NOTE_TURNS = range(len(TURNS), len(TURNS) + 12)
+TURNS += [
+    ("two", "te", "ధర్మవరం పట్టు చీరలు.", None),
+    ("two", "te", "నాకు ధర్మవరం పట్టు చీరలు కావాలి.", None),
+    ("two", "te", "గ్రీన్ కంచి పట్టు చీర ఉందా?", None),
+    ("two", "te", "ధర్మవరం పట్టు చీర ధర ఎంత?", 9000),
+    ("two", "te", "గ్రీన్ కంచి పట్టు చీర ఎంతకి ఇస్తారు?", 15000),
+    ("two", "te", "మరి గ్రీన్ ది?", 15000),
+    ("two", "hi", "मुझे धर्मावरम पट्टू साड़ी चाहिए।", None),
+    ("two", "hi", "धर्मावरम पट्टू साड़ी कितने की है?", 9000),
+    ("two", "kn", "ನನಗೆ ಧರ್ಮಾವರಂ ಪಟ್ಟು ಸೀರೆ ಬೇಕು.", None),
+    ("two", "kn", "ಧರ್ಮಾವರಂ ಪಟ್ಟು ಸೀರೆ ಎಷ್ಟಾಗುತ್ತೆ?", 9000),
+    ("two", "en", "I want a Dharmavaram pattu saree.", None),
+    ("two", "en", "How much is the Dharmavaram pattu saree?", 9000),
+]
+BEFORE[NOTE_TURNS[5]] = [{"role": "user", "content": "ధర్మవరం పట్టు చీర ధర ఎంత?"}, {"role": "assistant", "content": "ధర్మవరం పట్టు చీర తొమ్మిది వేల రూపాయలు అండీ. ఏ సందర్భానికి కావాలి?"}]
+TURNS_WANTED = {TURNS[i][2]: TURNS[i][3] for i in NOTE_TURNS}
 
 
 class Counted:
-    """The model, for MAX_CALLS requests and not one more."""
+    """The model, for `limit` requests and not one more."""
 
-    def __init__(self, inner: Any) -> None:
-        self.inner, self.calls, self.system = inner, 0, ""
+    def __init__(self, inner: Any, limit: int = MAX_CALLS) -> None:
+        self.inner, self.limit, self.calls, self.system, self.noted = inner, limit, 0, "", False
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
-        if self.calls >= MAX_CALLS:
-            raise RuntimeError("the limit of 12 requests is reached")
+        from app.conversation.owner_note import PRICE_MARK
+
+        if self.calls >= self.limit:
+            raise RuntimeError(f"the limit of {self.limit} requests is reached")
+        self.noted = PRICE_MARK in messages[-1]["content"]
         self.calls += 1
         self.system = system
         if self.inner is None:
@@ -76,18 +103,21 @@ class Counted:
             yield piece
 
 
-async def run(model: str, key: str | None, only: list[int]) -> list[dict[str, Any]]:
+async def run(model: str, key: str | None, only: list[int], compare: bool = False) -> list[dict[str, Any]]:
     from app.conversation import providers
     from app.employees import apply as employees
     from app.talk_training import follow_up as follow_up_mod
     from app.talk_training.defaults import defaults_for
     from app.talk_training.routes import _as_a_call_would_say
-    from app.telephony import fact_pack, persona, shop_hours
+    from app.telephony import fact_pack, persona, price_note, shop_hours
     from app.telephony.phone_llm import PhoneLlm
 
-    inner = Counted(providers.AnthropicStream(key, max_tokens=providers.REPLY_MAX_TOKENS) if key else None)
+    inner = Counted(providers.AnthropicStream(key, max_tokens=providers.REPLY_MAX_TOKENS) if key else None, NOTE_CALLS if compare else MAX_CALLS)
     out: list[dict[str, Any]] = []
-    for i in only:
+    waits = price_note.waits
+    for i, way in [(i, way) for i in only for way in (("old", "new") if compare else ("new",))]:
+        price_note.waits = waits if way == "new" else lambda system: False   # old: the same instructions, without the note
+        inner.noted = False
         kind, language, said, wanted = TURNS[i]
         shop = SHOPS[kind]
         raw = {"hours": {"weekly": WEEK, "closed_dates": []}, "faqs": [], **shop["pack"]}
@@ -106,12 +136,13 @@ async def run(model: str, key: str | None, only: list[int]) -> list[dict[str, An
         try:
             model_said = "".join([p async for p in llm.stream(system, [*BEFORE.get(i, []), {"role": "user", "content": said}], model)]).strip()
         except Exception as exc:  # noqa: BLE001 - reported by its class only; no second request
-            out.append({"business": kind, "language": language, "caller": said, "error": exc.__class__.__name__})
+            out.append({"business": kind, "way": way, "language": language, "caller": said, "error": exc.__class__.__name__})
             continue
         spoken = _as_a_call_would_say(model_said, language, training, pack, follow_up, said, shop["name"])
         amounts = sorted({a for a in fact_pack.all_amounts_paise(spoken) if a})
         ok = not amounts and not any(fact_pack.all_amounts_paise(model_said)) if wanted is None else wanted * 100 in amounts
-        out.append({"business": kind, "language": language, "caller": said, "model": model_said, "heard": spoken, "amounts_paise": amounts, "wanted_rupees": wanted, "as_wanted": ok})
+        out.append({"business": kind, "way": way, "note": inner.noted, "language": language, "caller": said, "model": model_said, "heard": spoken, "amounts_paise": amounts, "wanted_rupees": wanted, "as_wanted": ok})
+    price_note.waits = waits
     print(f"requests: {inner.calls}, tokens in {getattr(inner.inner, 'input_tokens', 0)}, out {getattr(inner.inner, 'output_tokens', 0)}")
     return out
 
@@ -120,16 +151,21 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default=",".join(str(i) for i in range(MAX_CALLS)), help="the turns to ask, by index from 0, each once: 0,2,4,6,8,10 are those that do not ask for a price")
+    ap.add_argument("--note", action="store_true", help="the twelve turns of the two-saree shop, each without and with the note beside the caller's words (24 requests)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     key = None if args.dry_run else os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key and not args.dry_run:
         print("ANTHROPIC_API_KEY is not set", file=sys.stderr)
         return 2
-    rows = asyncio.run(run(os.environ.get("LLM_MODEL", "").strip() or "claude-haiku-5-5", key, sorted({int(i) for i in args.only.split(",")})))
+    rows = asyncio.run(run(os.environ.get("LLM_MODEL", "").strip() or "claude-haiku-5-5", key, list(NOTE_TURNS) if args.note else sorted({int(i) for i in args.only.split(",")}), args.note))
     for r in rows:
         heard = " ".join(str(r.get("heard") or r.get("error") or "").split())
-        print(f"{'ok ' if r.get('as_wanted') else 'NO '} {r['business']} {r['language']} | {r['caller']} -> {heard}")
+        print(f"{'ok ' if r.get('as_wanted') else 'NO '} {r['way']}{' note' if r.get('note') else ''} {r['business']} {r['language']} | {r['caller']} -> {heard}")
+    for way in ("old", "new") if args.note else ():
+        mine = [r for r in rows if r["way"] == way]
+        waited, told = [r for r in mine if TURNS_WANTED[r["caller"]] is None], [r for r in mine if TURNS_WANTED[r["caller"]] is not None]
+        print(f"{way}: no price before the question {sum(bool(r.get('as_wanted')) for r in waited)} of {len(waited)}; price told when asked {sum(bool(r.get('as_wanted')) for r in told)} of {len(told)}")
     Path(args.out).write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     return 0
 

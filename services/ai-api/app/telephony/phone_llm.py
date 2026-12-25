@@ -33,6 +33,7 @@ from app.telephony import (
     language_rule,
     owner_wish,
     persona,
+    price_note,
     tone,
     triggers,
     visit_question,
@@ -90,6 +91,7 @@ class PhoneLlm:
         self.speaks_now: Callable[[str, bool], bool] = lambda _language, named: named   # the reply says "I will speak Telugu now" (and: did the caller name Telugu in this turn?): may it say so? The call then follows (call_session.py: reply_says)
         self._asked_again = False       # "sorry, say that again?" was said in place of such a sentence
         self.replies = self.language_notes = self.other_script = self.other_script_switched = self.notes_cut = self.thoughts_cut = 0   # (counts())
+        self._prices_wait: tuple[str, bool] = ("", False)   # these instructions, and whether prices wait for the question in them (price_note.waits: read once per text)
         self.languages_unsaid = 0       # sentences that announced a language nobody had asked for, and were not spoken
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
@@ -471,6 +473,11 @@ class PhoneLlm:
         stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
+        if self._prices_wait[0] != system:
+            self._prices_wait = (system, price_note.waits(system))
+        if self._prices_wait[1] and price_note.wanted(messages, both):
+            logger.info("phone_price_note in_reply")   # (never the words)
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_no_price(messages[-1]["content"])}]
         if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
             self.language_notes += 1
             messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]

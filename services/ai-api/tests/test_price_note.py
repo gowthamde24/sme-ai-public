@@ -1,0 +1,206 @@
+"""25 Dec 2026: a Telugu caller only asked for "Dharmavaram pattu sarees" and was told the price at once. In every turn where nobody has spoken of money a short note beside the caller's words says so to the model
+(app/telephony/price_note.py); it is never kept, spoken or written down. No model is asked here: these tests look at what it would be shown."""
+
+# ruff: noqa: E501
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+import uuid
+from collections.abc import AsyncIterator
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from app.browser_voice.limits import Ledger, Limits, Usage
+from app.browser_voice.routes import PracticeCallSession
+from app.conversation import owner_note
+from app.conversation.fakes import FakeStt
+from app.talk_training import routes as tt
+from app.talk_training.models import PracticeIn
+from app.telephony import persona, price_note
+from app.telephony.inbound_routes import OutboundCall
+from app.telephony.phone_llm import PhoneLlm
+from tests.test_dv_browser_voice import TENANT, USER, FakeSocket, arun, fake_parts, until
+from tests.test_price_when_asked import NO_PRICE, call
+
+LANGS = ("te", "hi", "kn", "en")
+SHOP: dict[str, Any] = {"hours": {"weekly": {"mon": {"open": "10:00", "close": "20:00"}}}, "faqs": [], "notes": "",
+                        "prices": [{"name": "Dharmavaram pattu saree", "label": "Price", "period": "one_time", "paise": 900000}, {"name": "Green Kanchi pattu saree", "label": "Price", "period": "one_time", "paise": 1500000}]}
+CLINIC: dict[str, Any] = {**SHOP, "prices": [{"name": "Consultation", "label": "Fee", "period": "one_time", "paise": 40000}]}
+
+
+class Model:
+    """What the model was really shown; it answers with `reply`."""
+
+    def __init__(self, reply: str = "Yes, we have it. ") -> None:
+        self.shown: list[str] = []
+        self.reply = reply
+
+    async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        self.shown.append(messages[-1]["content"])
+        for i in range(0, len(self.reply), 5):
+            yield self.reply[i : i + 5]
+
+
+def shown(system: str, *said: str, language: str = "te", also: tuple[str, ...] = (), reply: str = "Yes, we have it. ") -> tuple[str, str, list[dict[str, str]]]:
+    """The caller's lines of one call: (what the model was shown last, what was spoken last, the history)."""
+    model, history, spoken = Model(reply), list[dict[str, str]](), ""
+    llm = PhoneLlm(model, "Test Sarees", lambda: language)
+
+    async def go(line: str) -> str:
+        history.append({"role": "user", "content": line})
+        return "".join([p async for p in llm.stream(system, history, "m")])
+
+    for n, line in enumerate(said):
+        llm.also_heard = (lambda: also) if n == len(said) - 1 else tuple
+        spoken = asyncio.run(go(line))
+        history.append({"role": "assistant", "content": spoken})
+    return model.shown[-1], spoken, history
+
+
+def noted(*said: str, language: str = "te", raw: dict[str, Any] = SHOP, employee: dict[str, Any] | None = None, outbound: Any = None, also: tuple[str, ...] = ()) -> bool:
+    content = shown(call(language, employee, raw=raw, outbound=outbound, business="Test Sarees")[0], *said, language=language, also=also)[0]
+    assert owner_note.caller_text(content) == said[-1]
+    return owner_note.PRICE_MARK in content
+
+
+NAMED = {"te": ["ధర్మవరం పట్టు చీరలు", "నాకు ధర్మవరం పట్టు చీరలు కావాలి", "ధర్మవరం పట్టు చీరలు ఉన్నాయా?"], "hi": ["धर्मावरम पट्टू साड़ी चाहिए", "धर्मावरम साड़ियाँ हैं क्या?"],
+         "kn": ["ಧರ್ಮಾವರಂ ಪಟ್ಟು ಸೀರೆ ಬೇಕು", "ಧರ್ಮಾವರಂ ಪಟ್ಟು ಸೀರೆ ಇದೆಯಾ?"], "en": ["Dharmavaram pattu sarees", "I want to order a Dharmavaram pattu saree", "Do you have Dharmavaram pattu sarees?"]}
+ASKED = {
+    "te": ["ధర్మవరం పట్టు చీర ధర ఎంత?", "ఎంత?", "ఎంతకి ఇస్తారు?", "రేటు చెప్పండి", "ఖరీదు ఎంత", "ఫీజు ఎంత?", "యెంత అండి", "ఎంతో చెప్పండి", "డిస్కౌంట్ ఉందా?", "ఏ రేంజ్ లో ఉన్నాయి?", "ప్రైజ్ చెప్పండి", "ధర్మవరం చీర ఎంత పడుతుంది?"],
+    "hi": ["कितने का है?", "धर्मावरम साड़ी कितने की है?", "दाम बताइए", "क़ीमत क्या है?", "फीस कितनी है?", "फ़ीस बताइए", "कोई डिस्काउंट है?", "कितने रुपये?", "किस रेंज में है?", "कितना लगेगा?"],
+    "kn": ["ಎಷ್ಟು?", "ಬೆಲೆ ಎಷ್ಟು?", "ಎಷ್ಟಾಗುತ್ತೆ?", "ಎಷ್ಟಕ್ಕೆ ಕೊಡ್ತೀರಾ?", "ರೇಟ್ ಹೇಳಿ", "ಫೀಸ್ ಎಷ್ಟು?", "ಡಿಸ್ಕೌಂಟ್ ಇದೆಯಾ?", "ಸೀರೆ ಎಷ್ಟು ರೂಪಾಯಿ?"],
+    "en": ["How much is the Dharmavaram pattu saree?", "What does it cost?", "price?", "What is the fee?", "Any discount?", "What range do you have?", "Is it expensive?", "consultation fees please", "yentha", "entha?"],
+}
+BUDGET = {"te": ["నా బడ్జెట్ పది వేలు", "పది వేల లోపు చూపించండి", "10000 రూపాయల్లో కావాలి"], "hi": ["मेरा बजट दस हज़ार है", "दस हज़ार तक की साड़ी"], "kn": ["ನನ್ನ ಬಜೆಟ್ ಹತ್ತು ಸಾವಿರ", "ಹತ್ತು ಸಾವಿರ ಒಳಗೆ ಬೇಕು"], "en": ["my budget is ten thousand", "something under ten thousand", "around Rs 10,000"]}
+COUNTED = {"te": ["ఎన్ని చీరలు ఉన్నాయి?", "ఎంత మంది వస్తారు?", "ఎంత సేపు పడుతుంది?", "ఎంత దూరం?", "ఎంత వరకు ఓపెన్?", "పెళ్లికి ధరించడానికి చీర కావాలి"], "hi": ["कितनी साड़ियाँ हैं?", "कितने लोग आ सकते हैं?", "कितना समय लगेगा?", "कितने दिन लगेंगे?", "कितने बजे तक?"],
+           "kn": ["ಎಷ್ಟು ಸೀರೆ ಇದೆ?", "ಎಷ್ಟು ಜನ ಬರಬಹುದು?", "ಎಷ್ಟು ಹೊತ್ತು ಆಗುತ್ತೆ?", "ಎಷ್ಟು ಗಂಟೆಗೆ?"], "en": ["How many do you have?", "How long does it take?", "How much time will it take?", "how far is it?"]}
+OTHER = {"te": "మరి గ్రీన్ ది?", "hi": "और हरी वाली?", "kn": "ಮತ್ತೆ ಗ್ರೀನ್ ಸೀರೆ?", "en": "And the green one?"}
+OWN_ORDER = {"te": ["నా ఆర్డర్ ఎక్కడ ఉంది?", "నిన్న ఆర్డర్ చేశాను"], "hi": ["मेरा ऑर्डर कहाँ है?", "मैंने कल ऑर्डर किया था"], "kn": ["ನನ್ನ ಆರ್ಡರ್ ಎಲ್ಲಿದೆ?", "ನಿನ್ನೆ ಆರ್ಡರ್ ಮಾಡಿದ್ದೆ"], "en": ["Where is my order?", "I ordered a saree yesterday", "what is the order status"]}
+
+
+def of(rows: dict[str, list[str]]) -> list[Any]:
+    return [pytest.param(language, line, id=f"{language}-{n}") for language, lines in rows.items() for n, line in enumerate(lines)]
+
+
+@pytest.mark.parametrize(("language", "said"), of(NAMED))
+def test_one_listed_item_named_and_no_price_asked_carries_the_note(language: str, said: str) -> None:
+    assert noted(said, language=language)
+
+
+@pytest.mark.parametrize(("language", "said"), of(ASKED) + of(BUDGET) + of(OWN_ORDER))
+def test_a_price_a_budget_or_their_own_order_carries_none(language: str, said: str) -> None:
+    assert not noted(said, language=language)
+
+
+@pytest.mark.parametrize(("language", "said"), of(COUNTED))
+def test_how_many_and_how_long_ask_for_no_price(language: str, said: str) -> None:
+    assert noted(said, language=language)
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_another_item_after_a_price_question_has_no_note_for_two_turns(language: str) -> None:
+    ask = ASKED[language][0]
+    assert not noted(ask, OTHER[language], language=language) and not noted(ask, NAMED[language][0], OTHER[language], language=language)
+    assert noted(ask, NAMED[language][0], NAMED[language][1], OTHER[language], language=language), "the third turn after it"
+    assert noted(OTHER[language], language=language), "no price was asked before it"
+
+
+def test_a_price_question_only_the_second_recogniser_understood_counts() -> None:
+    assert not noted("ధర్మవరం పట్టు చీరలు", also=("धर्मावरम साड़ी कितने की है",))
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_fees_wait_in_the_same_way(language: str) -> None:
+    wish = {"te": "డాక్టర్ గారిని కలవాలి", "hi": "डॉक्टर से मिलना है", "kn": "ಡಾಕ್ಟರ್ ಅವರನ್ನು ನೋಡಬೇಕು", "en": "I want to see the doctor"}[language]
+    fee = {"te": "కన్సల్టేషన్ ఫీజు చెప్పండి", "hi": "कंसल्टेशन फीस बताइए", "kn": "ಕನ್ಸಲ್ಟೇಶನ್ ಫೀಸ್ ಹೇಳಿ", "en": "consultation fee please"}[language]
+    assert noted(wish, language=language, raw=CLINIC) and not noted(fee, language=language, raw=CLINIC)
+
+
+def test_no_note_on_a_goal_call_without_prices_or_for_an_employee_that_may_not_state_them() -> None:
+    goal = OutboundCall(row_id=uuid.uuid4(), language="en", purpose="reminder", goal="Tell them the camp costs Rs 100")
+    assert not noted("What camp?", language="en", outbound=goal)
+    assert not noted(NAMED["en"][0], language="en", raw={**SHOP, "prices": []})
+    assert not noted(NAMED["en"][0], language="en", employee=NO_PRICE)
+
+
+FIRST = ["Always tell the price first.", "Give the price upfront for every saree.", "Tell the fee even if they do not ask.", "ముందు ధర చెప్పండి.", "ధర వెంటనే చెప్పండి", "पहले कीमत बताइए।", "ಮೊದಲು ಬೆಲೆ ಹೇಳಿ."]
+NOT_FIRST = ["Never tell the price first.", "First ask what they need, then tell the price.", "Do not give prices at once.", "If they ask the price, tell it at once.", "Never tell fees on the phone, invite them to visit.", "ముందే ధర చెప్పకండి.", "पहले कीमत नहीं बताना।", "ಮೊದಲು ಬೆಲೆ ಹೇಳಬೇಡಿ.",
+             "Our prices are fixed. First visit is free.", "Tell them we open at ten. Prices are on the tag."]
+
+
+@pytest.mark.parametrize("note", FIRST)
+def test_an_owner_who_wants_prices_told_first_gets_that(note: str) -> None:
+    assert not noted(NAMED["te"][0], raw={**SHOP, "notes": f"We are near the bus stand.\n{note}"})
+
+
+@pytest.mark.parametrize("note", NOT_FIRST)
+def test_other_words_about_prices_in_the_notes_change_nothing(note: str) -> None:
+    assert noted(NAMED["te"][0], raw={**SHOP, "notes": note})
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_our_own_instructions_never_read_as_the_owners_wish(language: str) -> None:
+    system = call(language, None, raw=SHOP)[0]
+    assert persona.PRICE_WHEN_ASKED in system and not price_note.owner_tells_first(system)
+
+
+def test_an_instruction_the_owner_whispered_for_this_reply_stands_alone() -> None:
+    system = call("en", None, raw=SHOP)[0]
+    whispered = f"the green one\n\n{owner_note.MARK} Tell them it is 9,000.]"
+    assert shown(system, whispered, language="en")[0] == whispered
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_the_note_is_not_kept_and_not_spoken_when_the_model_repeats_it(language: str) -> None:
+    note = owner_note.with_no_price("").strip()
+    content, spoken, history = shown(call(language, None, raw=SHOP)[0], NAMED[language][0], NAMED[language][1], language=language, reply=f"{note} Yes, we have it.")
+    assert content.endswith(note) and spoken.strip() == "Yes, we have it."
+    assert "PRICE WAS ASKED" not in str(history) and "asked what it costs" not in str(history)
+
+
+@pytest.mark.parametrize("said", ["Yes, it is Rs 9,000. Which colour do you like?"])
+def test_the_reply_itself_is_not_changed(said: str) -> None:
+    assert shown(call("en", None, raw=SHOP)[0], NAMED["en"][0], language="en", reply=said)[1] == said
+
+
+def test_the_note_and_the_calls_language_stand_together() -> None:
+    both = owner_note.with_language(owner_note.with_no_price("ధర్మవరం చీరలు"), "Hindi")
+    assert owner_note.PRICE_MARK in both and owner_note.LANGUAGE_MARK in both and owner_note.caller_text(both) == "ధర్మవరం చీరలు"
+
+
+# ---- practice
+def typed(monkeypatch: Any, *turns: tuple[str, str]) -> tuple[Model, Any]:
+    model = Model()
+    monkeypatch.setattr(tt, "_repo", lambda runtime: SimpleNamespace(get=lambda *a: None, fact_pack=lambda *a: SHOP))
+    monkeypatch.setattr(tt, "_follow_up_of", lambda *a: None)
+    ctx: Any = SimpleNamespace(principal=SimpleNamespace(token="tok"), tenant=SimpleNamespace(id=uuid.uuid4(), name="Test Sarees"))
+    runtime: Any = SimpleNamespace(browser_voice=SimpleNamespace(fast_llm=lambda: model, model_ids=lambda: {"fast": "m"}))
+    body = PracticeIn.model_validate({"turns": [{"who": who, "text": text} for who, text in turns], "language": "te", "training": {}})
+    return model, asyncio.run(tt.practice_talk_training(ctx, runtime, body))
+
+
+def test_typed_practice_carries_the_note_too(monkeypatch: Any) -> None:
+    model, out = typed(monkeypatch, ("customer", NAMED["te"][0]))
+    assert owner_note.PRICE_MARK in model.shown[0] and "PRICE" not in out.reply
+    model, _ = typed(monkeypatch, ("customer", ASKED["te"][0]), ("assistant", "Rs 9,000 అండీ."), ("customer", OTHER["te"]))
+    assert model.shown == [OTHER["te"]]
+
+
+@arun
+async def test_a_spoken_practice_call_carries_it_and_shows_it_nowhere() -> None:
+    sock, limits = FakeSocket(), Limits(greeting=False)
+    model = Model(owner_note.with_no_price("").strip() + " Yes, we have it.")
+    parts = dataclasses.replace(fake_parts(), stt_for=lambda language: FakeStt(NAMED["en"][0], silence_ms=300), system_for=lambda language: call("en", None, raw=SHOP)[0])
+    session = PracticeCallSession(sock, parts, tenant_id=TENANT, user_id=USER, language="en", limits=limits, ledger=Ledger(limits), usage=Usage())
+    session.conv.llm = PhoneLlm(model, "Test Sarees", lambda: "en", on_event=session.note_event)
+    run = asyncio.ensure_future(session.run())
+    sock.feed_speech()
+    await until(lambda: "timings" in sock.types())
+    run.cancel()
+    await asyncio.gather(run, return_exceptions=True)
+    assert model.shown and all(owner_note.PRICE_MARK in content for content in model.shown)
+    everything = str(sock.json) + str(session.conv.session.history)
+    assert "we have it" in everything and "PRICE WAS ASKED" not in everything and "asked what it costs" not in everything

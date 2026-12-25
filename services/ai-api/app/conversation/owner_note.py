@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator, Callable
 
 MARK = "[THE OWNER'S INSTRUCTION FOR THIS REPLY ONLY."
 LANGUAGE_MARK = "[THE CALL'S LANGUAGE."
+PRICE_MARK = "[NO PRICE WAS ASKED."
 
 
 def with_language(content: str, language: str) -> str:
@@ -17,13 +18,20 @@ def with_language(content: str, language: str) -> str:
     return f"{content}\n\n{LANGUAGE_MARK} The call is in {language} now, whatever language the lines above are in. Write the whole answer in {language}, in its own letters (everyday English words may stay), unless the caller asks here for another language.]"
 
 
+def with_no_price(content: str) -> str:
+    """The caller named what they want and nobody has spoken of money (25 Dec 2026: a price was told at once, although the call's instructions say to wait). The last sentence is for a question our own word check did not know.
+    For this request only: never in the history. When it is added: app/telephony/price_note.py."""
+    return (f"{content}\n\n{PRICE_MARK} The caller has not asked what it costs. Give no price or amount in this reply; if they say what they want, say whether you have it and ask one helpful question. "
+            "If their words do ask for a price, tell it, unless the owner's notes say not to.]")
+
+
 def caller_text(content: str) -> str:
     """The caller's own words of a user message that may carry notes for this one reply after them."""
-    cuts = [at for at in (content.find(MARK), content.find(LANGUAGE_MARK)) if at >= 0]
+    cuts = [at for at in (content.find(MARK), content.find(LANGUAGE_MARK), content.find(PRICE_MARK)) if at >= 0]
     return content[: min(cuts)].rstrip() if cuts else content
 
 
-_STARTS = tuple(" ".join(m.rstrip(".").casefold().split()) for m in ("[THE OWNER'S INSTRUCTION", LANGUAGE_MARK))
+_STARTS = tuple(" ".join(m.rstrip(".").casefold().split()) for m in ("[THE OWNER'S INSTRUCTION", LANGUAGE_MARK, PRICE_MARK))
 
 
 def _plain(text: str) -> str:
@@ -31,7 +39,7 @@ def _plain(text: str) -> str:
 
 
 async def unspoken(pieces: AsyncIterator[str], cut: Callable[[], None]) -> AsyncIterator[str]:
-    """The model's text without a note of ours it repeats: a bracket that starts with one of the two marks goes, up to its end (or the end of the reply), before anything is spoken or written down. Any other
+    """The model's text without a note of ours it repeats: a bracket that starts with one of the marks goes, up to its end (or the end of the reply), before anything is spoken or written down. Any other
     bracket passes. `cut` is told once for each. Text is held back only from a "[" on, and only while it may still become one of the marks."""
     held, depth = "", 0
     async for piece in pieces:
