@@ -9170,14 +9170,14 @@
   }
  },
  "catalogue.results.more": {
-  "en": "{n} sarees so far",
-  "te": "ఇప్పటివరకు {n} చీరలు",
-  "hi": "अब तक {n} साड़ियाँ",
-  "kn": "ಇಲ್ಲಿಯವರೆಗೆ {n} ಸೀರೆಗಳು",
+  "en": "These {n} sarees",
+  "te": "ఈ {n} చీరలు",
+  "hi": "ये {n} साड़ियाँ",
+  "kn": "ಈ {n} ಸೀರೆಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "catalogue.more": {
@@ -177046,6 +177046,39 @@
   "te": "← {page}కి వెనక్కి",
   "hi": "← {page} पर वापस",
   "kn": "← {page}ಗೆ ಹಿಂದಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.scope": {
+  "en": "Searches the chats on this page.",
+  "te": "ఈ పేజీలోని చాట్లలో వెతుకుతుంది.",
+  "hi": "इस पेज की चैट में खोजता है।",
+  "kn": "ಈ ಪುಟದ ಚಾಟ್‌ಗಳಲ್ಲಿ ಹುಡುಕುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.v6.drafts.page": {
+  "en": "Drafts among these: {n}. Customers cannot see them in the catalogue yet. Open one with Edit, show it to customers and press Publish.",
+  "te": "వీటిలో డ్రాఫ్ట్‌లు: {n}. ఇవి కేటలాగ్‌లో కస్టమర్లకు ఇంకా కనిపించవు. మార్చండి నొక్కి, కస్టమర్లకు చూపించేలా చేసి పబ్లిష్ చేయండి.",
+  "hi": "इनमें ड्राफ़्ट: {n}। ये कैटलॉग में ग्राहकों को अभी नहीं दिखते। बदलें दबाएँ, ग्राहकों को दिखाना चुनें और पब्लिश करें।",
+  "kn": "ಇವುಗಳಲ್ಲಿ ಡ್ರಾಫ್ಟ್ಸ್: {n}. ಇವು ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಗ್ರಾಹಕರಿಗೆ ಇನ್ನೂ ಕಾಣುವುದಿಲ್ಲ. ಬದಲಿಸಿ ಒತ್ತಿ, ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಲು ಆರಿಸಿ ಮತ್ತು ಪ್ರಕಟಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.first.n": {
+  "en": "The filter and the order use the first {n} of {total} items. Press Show more for the rest.",
+  "te": "ఫిల్టర్, ఆర్డర్ {total} ఐటమ్స్‌లో మొదటి {n}కి మాత్రమే పనిచేస్తున్నాయి. మిగతావి కోసం “ఇంకా చూపించండి” నొక్కండి.",
+  "hi": "फ़िल्टर और क्रम {total} आइटम में से पहले {n} पर चल रहे हैं। बाकी के लिए “और दिखाइए” दबाएँ।",
+  "kn": "ಫಿಲ್ಟರ್ ಮತ್ತು ಕ್ರಮ {total} ಐಟಂಗಳಲ್ಲಿ ಮೊದಲ {n}ಕ್ಕೆ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತಿವೆ. ಉಳಿದವಕ್ಕೆ “ಇನ್ನಷ್ಟು ತೋರಿಸಿ” ಒತ್ತಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

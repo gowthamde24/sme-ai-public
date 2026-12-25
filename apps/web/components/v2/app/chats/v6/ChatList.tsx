@@ -8,7 +8,7 @@ import { leadTitle } from "@/lib/lead-desk/leads";
 
 import { makeT, type Words } from "../../words";
 
-export type ChatListProps = { words: Words; base: string; filter: ChatFilter; q: string; chats: readonly Conversation[]; waiting: ReadonlySet<string>; selectedId: string | null; now: number; olderHref: string | null };
+export type ChatListProps = { words: Words; base: string; filter: ChatFilter; q: string; chats: readonly Conversation[]; waiting: ReadonlySet<string>; selectedId: string | null; now: number; olderHref: string | null; /** the list is only part of the chats (an Older page exists, or this page was reached through it): the chips then show no numbers, and the search says it looks here only */ partial?: boolean };
 
 const TONE: Record<Handling, string> = { reply_ready: "text-brand-text", needs_you: "text-red-text", assistant: "text-brand-text", answered: "text-muted", done: "text-green-text" };
 const chip = "inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded border px-2.5 text-xs max-md:shrink-0 max-md:whitespace-nowrap";
@@ -25,7 +25,7 @@ const href = (base: string, filter: ChatFilter, q: string, id: string | null) =>
  * The left column of the Chats page (approved mock): the filters (All 18 · Needs you 2 · By assistant 14 · Done) in one row, then the chats newest first, each with a coloured avatar, the name, the time ("9:44", "Yesterday", "Mon"), the last words and who handled it: "Reply ready for you"
  * (orange), "Answered by assistant" (orange), "Needs you" (red), or how it ended ("Visit booked", green). The open chat is peach. A dot marks something new. The customer's number is not shown. Plain links, no script.
  */
-export function ChatList({ words, base, filter, q, chats, waiting, selectedId, now, olderHref }: ChatListProps) {
+export function ChatList({ words, base, filter, q, chats, waiting, selectedId, now, olderHref, partial = false }: ChatListProps) {
   const t = makeT(words);
   const rows = chats.map((c) => ({ c, h: chatHandling(c, waiting.has(c.lead_id)) }));
   const counts = filterCounts(rows.map((r) => r.h.state));
@@ -36,7 +36,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
         {CHAT_FILTERS.map((f) => (
           <Link key={f} href={href(base, f, q, selectedId)} aria-current={filter === f ? "true" : undefined} data-filter={f} className={`${chip} ${filter === f ? "border-ink bg-transparent font-semibold text-ink shadow-[0_0_0_1px_var(--v2-ink)]" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
             {t(`chats6.f.${f}`)}
-            {f !== "done" || counts.done > 0 ? <span className="tabular-nums">{counts[f].toLocaleString("en-IN")}</span> : null}
+            {!partial && (f !== "done" || counts.done > 0) ? <span className="tabular-nums">{counts[f].toLocaleString("en-IN")}</span> : null}
           </Link>
         ))}
       </nav>

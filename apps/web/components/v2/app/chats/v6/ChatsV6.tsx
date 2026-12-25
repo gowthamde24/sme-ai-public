@@ -29,6 +29,8 @@ export type ChatsV6Props = {
   waiting: ReadonlySet<string>;
   now: number;
   olderHref: string | null;
+  /** only part of the chats is on this page (see ChatList) */
+  partial?: boolean;
   selectedId: string | null;
   /** the chat was chosen by the page, not by the person (a wide screen shows it beside the list; a phone shows the list) */
   defaultOpen?: boolean;
@@ -60,6 +62,7 @@ export function ChatsV6(p: ChatsV6Props) {
         <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input type="search" name="q" defaultValue={p.q} maxLength={80} placeholder={t("chats6.search.placeholder")} className="min-h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-[14px] text-ink placeholder:text-muted focus:border-brand-edge" />
       </label>
+      {p.partial ? <p data-part="search-scope" className="m-0 mt-1 text-[13px] text-muted">{t("chats6.search.scope")}</p> : null}
       <button type="submit" className="sr-only">
         {t("chats6.search.go")}
       </button>
@@ -89,7 +92,7 @@ export function ChatsV6(p: ChatsV6Props) {
               {t("chats6.unread")}
             </p>
           ) : (
-            <ChatList words={p.words} base={p.base} filter={p.filter} q={p.q} chats={p.chats} waiting={p.waiting} selectedId={p.selectedId} now={p.now} olderHref={p.olderHref} />
+            <ChatList words={p.words} base={p.base} filter={p.filter} q={p.q} chats={p.chats} waiting={p.waiting} selectedId={p.selectedId} now={p.now} olderHref={p.olderHref} partial={p.partial === true} />
           )}
         </div>
         <div className={`${open && !p.card ? "flex" : "hidden"} min-h-0 min-w-0 flex-col lg:flex`}>

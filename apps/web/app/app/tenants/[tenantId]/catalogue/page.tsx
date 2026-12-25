@@ -83,7 +83,7 @@ export default async function CataloguePage({ params, searchParams }: PageProps<
   const top = low ? <LowStock items={low.items} countsAvailable={low.countsAvailable} canCount={admin} base={`/app/tenants/${tenantId}`} words={lw} count={setStockCountAction.bind(null, tenantId)} /> : lowUnread ? <p className="m-0 text-sm text-muted">{lw["ls.unread"]}</p> : null;
   return (
     <main className={pageMain} lang={lang}>
-      <CatalogueView ds={designV6()} top={top} title={await menuTitle("catalogue", lang, user.accessToken, tenantId)} help={helpTipFor(lang, `/app/tenants/${tenantId}`, "catalogue", designV6())} base={`/app/tenants/${tenantId}`} words={catalogueWords(lang, jobsScreens() !== "off")} role={tenant.role} query={query} items={data.items} more={data.more} lead={lead} simple={jobsScreens() !== "off"} />
+      <CatalogueView ds={designV6()} top={top} title={await menuTitle("catalogue", lang, user.accessToken, tenantId)} help={helpTipFor(lang, `/app/tenants/${tenantId}`, "catalogue", designV6())} base={`/app/tenants/${tenantId}`} words={catalogueWords(lang, jobsScreens() !== "off")} role={tenant.role} query={query} items={data.items} more={data.more} paged={after !== null} lead={lead} simple={jobsScreens() !== "off"} />
     </main>
   );
 }

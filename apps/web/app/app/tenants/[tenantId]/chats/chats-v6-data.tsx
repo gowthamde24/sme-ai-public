@@ -138,6 +138,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
       waiting={new Set(waitingBy.keys())}
       now={now}
       olderHref={olderHref}
+      partial={olderHref !== null || before !== null}
       selectedId={leadId}
       defaultOpen={asked === null && leadId !== null}
       card={first(o.searchParams.card) === "1"}
