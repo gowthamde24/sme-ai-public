@@ -14,7 +14,9 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { readKnows } from "@/lib/api/assistant-knows";
+import { neverIdeasByLang } from "@/lib/examples/never-ideas";
 import { requireUser } from "@/lib/auth/session";
+import { readPackCached } from "@/lib/packs/read";
 
 import { markSetupAction } from "../setup-actions";
 import { setupActionsFor } from "../setup-bind";
@@ -74,6 +76,14 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
     if (error instanceof ApiAuthError) redirect("/login");
     escalate(error);
     throw error;
+  }
+  // the ready "never say" phrases of the guided question 6: the business type's own, in the shop's calling languages (the registry gives the type; nothing here names one). Only the Owner has that question.
+  if (facts.talk) {
+    const pack = await readPackCached(user.accessToken, tenantId).catch((error) => {
+      if (error instanceof ApiAuthError) redirect("/login");
+      return null;
+    });
+    facts = { ...facts, neverIdeas: neverIdeasByLang(pack?.packId ?? null, facts.profile?.languages ?? [], lang) };
   }
   // `?q=<step id>` (Today's checklist): open that question; one this workspace does not ask goes to the page that holds it
   const asked = typeof rawQ === "string" ? (STEP_IDS as readonly string[]).find((s) => s === rawQ) as StepId | undefined : undefined;
