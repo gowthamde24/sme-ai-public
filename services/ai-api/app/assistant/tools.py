@@ -935,7 +935,7 @@ def _word(raw: str) -> str:
 
 
 class FindCatalogueArgs(_Args):
-    """Find the shop's sarees (fabric such as kanchi pattu or soft silk; colour; occasion; price band). Every field is optional; only active items with a photo are found. (Small on purpose: every tool is
+    """Find the shop's sarees or other items with photos (fabric such as kanchi pattu or soft silk; colour; occasion; price band). Every field is optional; only active items with a photo are found. (Small on purpose: every tool is
     sent to the model with every question, so fabric and colour are plain words that the code matches to its closed lists.)"""
 
     fabric: Annotated[str, StringConstraints(max_length=24)] | None = None
@@ -1033,8 +1033,9 @@ def find_catalogue_items(ctx: Ctx, args: FindCatalogueArgs) -> Output:
         listed = ranges.get(_plain(str(row["name"]))) if exact is None and row["price_band"] is None else None   # the range the shop wrote in its own price list
         fields: dict[str, str | int | None] = {
             # "other" and "multi" are also what an import without the column wrote: not known, so never written into a message to a customer
-            "fabric": None if row["fabric"] == "other" else FABRIC_LABEL.get(str(row["fabric"]), str(row["fabric"])),
-            "colours": ", ".join(c for c in row["colours"] if c != "multi") or None,
+            "fabric": None if row["fabric"] in (None, "other") else FABRIC_LABEL.get(str(row["fabric"]), str(row["fabric"])),
+            **({"description": str(row["description"])[:200]} if row.get("description") else {}),   # a product's own words (module photo_items)
+            "colours": ", ".join(c for c in row["colours"] or [] if c != "multi") or None,
             "occasions": ", ".join(row["occasions"]) or None,
             "price_band": BAND_LABEL.get(str(row["price_band"]), str(row["price_band"])) if row["price_band"] is not None else None,
             # no price and no range: a message says that the shop tells the price, never a made-up one
@@ -1183,7 +1184,7 @@ READ_TOOLS: tuple[Tool, ...] = (
     ),
     Tool(
         "find_catalogue_items",
-        "Find sarees in the shop's catalogue (fabric, colour, occasion, price band, in stock).",
+        "Find sarees or other items in the shop's catalogue (fabric, colour, occasion, price band, in stock).",
         FindCatalogueArgs,
         find_catalogue_items,
     ),
@@ -1226,7 +1227,7 @@ ACTION_TOOLS: tuple[Tool, ...] = (
     ),
     Tool(
         "send_catalogue_items",
-        "Queue a WhatsApp message with 1-4 catalogue sarees' photos and a short caption to a lead; the sending policy decides.",
+        "Queue a WhatsApp message with 1-4 catalogue items' photos and a short caption to a lead; the sending policy decides.",
         SendCatalogueArgs,
         send_catalogue_items,
         True,

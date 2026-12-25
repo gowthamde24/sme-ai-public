@@ -23,6 +23,7 @@ from app.catalogue.models import (
     CatalogueItemIn,
     CatalogueItemOut,
     CatalogueListOut,
+    CatalogueProductIn,
     PhotoResultOut,
     QuantityIn,
     ReorderIn,
@@ -144,6 +145,41 @@ def put_item(
             "p_price_paise": body.price_paise if change_price else None,
             "p_change_price": change_price,
             **({} if body.assistant_may_tell is None else {"p_assistant_may_tell": body.assistant_may_tell}),   # only when it was sent: a database without the switch still saves the item
+        },
+    )
+    return SaveResultOut(item=_item(runtime, ctx, iid), created=saved.get("created") is True)
+
+
+@router.get("/products/{item_id}", response_model=CatalogueItemOut)
+def get_product(item_id: str, ctx: AnyMember, runtime: RuntimeDep) -> CatalogueItemOut:
+    """One item with photos of a business type with `photo_items` (the same answer as /items/{item_id}); a saree is not one."""
+    item = _item(runtime, ctx, _row_id(item_id))
+    if item.item_kind != "product":
+        raise not_found()
+    return item
+
+
+@router.put("/products/{item_id}", response_model=SaveResultOut)
+def put_product(
+    item_id: str, body: CatalogueProductIn, ctx: OwnerAdmin, runtime: RuntimeDep
+) -> SaveResultOut:
+    """Create or change an item with photos: a name, and what the business wants to say about it. The rules of PUT /items/{item_id} (the caller's id, Owner and Admin, the exact price the Owner's). 409 module_off for a business type without `photo_items`."""
+    iid = _row_id(item_id)
+    change_price = "price_paise" in body.model_fields_set
+    saved = _repo(runtime).save_product(
+        ctx.principal.token,
+        {
+            "p_item_id": str(iid),
+            "p_tenant_id": str(ctx.tenant.id),
+            "p_name": body.name,
+            "p_description": body.description or None,
+            "p_colours": body.colours or None,
+            "p_price_band": body.price_band,
+            "p_stock_status": body.stock_status,
+            "p_active": body.active,
+            "p_price_paise": body.price_paise if change_price else None,
+            "p_change_price": change_price,
+            "p_assistant_may_tell": body.assistant_may_tell,
         },
     )
     return SaveResultOut(item=_item(runtime, ctx, iid), created=saved.get("created") is True)

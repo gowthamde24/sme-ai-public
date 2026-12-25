@@ -15,10 +15,11 @@ import { errorLine, help, okLine, primary, quiet } from "../visits/styles";
 import { Tick } from "../ds/Tick";
 import { FreshPhotos } from "./FreshPhotos";
 import { ItemFieldsClassic } from "./LazyItemFieldsClassic";
+import { ItemFieldsProduct } from "./LazyItemFieldsProduct";
 import { ItemFieldsSimple } from "./LazyItemFieldsSimple";
 import { PhotoDrop } from "./PhotoDrop";
 import { PhotoTray, type TraySlot } from "./PhotoTray";
-import { bandForPaise, moveItem, rupeesToPaise, soonestExpiry } from "./catalogue-logic";
+import { bandForPaise, itemRupeesToPaise, moveItem, rupeesToPaise, soonestExpiry } from "./catalogue-logic";
 import type { EditorActions, ItemOutcome, SaveInput, Uploader } from "./catalogue-types";
 import { photoErrorKey } from "./photo-errors";
 import type { preparePhoto } from "./prepare-photo";
@@ -50,6 +51,8 @@ export type ItemEditorProps = {
   custom?: FieldValues;
   /** JOBS (the simplicity pass): the form is the name, one sentence with the choices inside it and the colours, and "More choices"; the saving is the same */
   simple?: boolean;
+  /** The business type has `photo_items`: the short form in its own words (the photo first, name, price, description; the rest folded away) and the save without the saree's fields. */
+  product?: boolean;
 };
 
 let slotSeq = 0;
@@ -74,11 +77,14 @@ export function ItemEditor(p: ItemEditorProps) {
   );
   const prepare: typeof preparePhoto = p.prepare ?? ((file) => import("./prepare-photo").then((m) => m.preparePhoto(file)).catch(() => ({ ok: false as const, code: "photo_type_unsupported" as const })));
   const owner = p.role === "owner";
+  const product = p.product === true;
+  const paiseOf = product ? itemRupeesToPaise : rupeesToPaise;
+  const [about, setAbout] = React.useState(item?.description ?? "");
 
   const [name, setNameRaw] = React.useState(item?.name ?? "");
   const setName = (v: string) => {
     setNameRaw(v);
-    if (!item && !chosen.fabric) setFabric(guessFabric(v) ?? "");
+    if (!product && !item && !chosen.fabric) setFabric(guessFabric(v) ?? "");
   };
   // a NEW saree starts with no fabric (Save asks for it) and no price range (it may stay empty: then the assistant says that the shop tells the price): both are told to customers, so neither is ever filled in for the owner
   const [fabric, setFabric] = React.useState<Fabric | "">(item?.fabric ?? "");
@@ -101,7 +107,7 @@ export function ItemEditor(p: ItemEditorProps) {
   // the range follows the exact price, so the two never contradict each other; taking the price away takes its range away too
   const typePrice = (v: string) => {
     setPriceText(v);
-    const paise = rupeesToPaise(v);
+    const paise = paiseOf(v);
     setBand(paise !== null ? bandForPaise(paise) : ownBand);
   };
   const [clearPrice, setClearPrice] = React.useState(false);
@@ -206,17 +212,17 @@ export function ItemEditor(p: ItemEditorProps) {
     setNote(null);
     const trimmed = name.trim();
     if (trimmed.length < 1 || trimmed.length > MAX_NAME) return setProblem({ text: say(words, "catalogue.err.name") });
-    if (fabric === "") return setProblem({ text: say(words, "catalogue.err.fabric") });
-    if (colours.length < 1 || colours.length > MAX_COLOURS) return setProblem({ text: say(words, "catalogue.err.colours") });
+    if (!product && fabric === "") return setProblem({ text: say(words, "catalogue.err.fabric") });
+    if (colours.length < (product ? 0 : 1) || colours.length > MAX_COLOURS) return setProblem({ text: say(words, "catalogue.err.colours") });
     let price: SaveInput["price"];
     if (owner && clearPrice) price = { clear: true };
     else if (owner && priceText.trim() !== "") {
-      const paise = rupeesToPaise(priceText);
+      const paise = paiseOf(priceText);
       if (paise === null) return setProblem({ text: say(words, "catalogue.err.price") });
       price = { rupees: paise / 100 };
     }
     setBusy(true);
-    const base: Omit<SaveInput, "active" | "price"> = { name: trimmed, fabric, colours, zari, border: border.trim() === "" ? null : border.trim(), occasions, priceBand: band === "" ? null : band, stockStatus: stock };
+    const base: Omit<SaveInput, "active" | "price"> = { name: trimmed, ...(product ? { product: { description: about.trim() === "" ? null : about.trim() } } : {}), fabric: fabric === "" ? "other" : fabric, colours, zari, border: border.trim() === "" ? null : border.trim(), occasions, priceBand: band === "" ? null : band, stockStatus: stock };
     const wantShown = showActive;
     const shownNow = server?.active === true && wantShown; // keep it shown only if it already is; otherwise it is shown last, once a photo is there
 
@@ -297,6 +303,54 @@ export function ItemEditor(p: ItemEditorProps) {
   const backHref = item ? `${p.base}/catalogue/${p.itemId}` : `${p.base}/catalogue`;
   const Fields = p.simple ? ItemFieldsSimple : ItemFieldsClassic;
 
+  const photos = (
+    <PhotoDrop labelledBy="cat-photos" disabled={busy} onFiles={(files) => void addFiles(files)}>
+      <div>
+        <h2 id="cat-photos" className="font-display text-xl font-bold">
+          {say(words, "catalogue.form.photos")}
+        </h2>
+        <p className={help}>{say(words, "catalogue.form.photos.help")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || slots.length >= MAX_PHOTOS} onClick={() => takeRef.current?.click()} className={primary}>
+          {say(words, "catalogue.photo.take")}
+        </button>
+        <button type="button" disabled={busy || slots.length >= MAX_PHOTOS} onClick={() => chooseRef.current?.click()} className="inline-flex min-h-11 items-center justify-center rounded-md border border-edge px-[18px] text-[15px] font-semibold hover:bg-surface-2 disabled:opacity-60">
+          {say(words, "catalogue.photo.choose")}
+        </button>
+        <input ref={takeRef} type="file" accept={PHOTO_TYPES.join(",")} capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" data-input="take" onChange={(e) => void addFiles(e.target.files)} />
+        <input ref={chooseRef} type="file" accept={PHOTO_TYPES.join(",")} multiple className="sr-only" tabIndex={-1} aria-hidden="true" data-input="choose" onChange={(e) => void addFiles(e.target.files)} />
+      </div>
+      {picked.length ? (
+        <ul className={`${errorLine} list-none`} role="alert">
+          {picked.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      ) : null}
+      {slots.length > 0 ? (
+        <PhotoTray
+          slots={trayRows}
+          words={words}
+          name={name.trim() || say(words, "catalogue.new.title")}
+          disabled={busy}
+          onMove={(from, to) => setSlots((cur) => moveItem(cur, from, to))}
+          onRemove={removeAt}
+          onRetry={() => void save()}
+        />
+      ) : null}
+      {/* a photo makes the saree ready to be shown and the button says Publish: said here, beside the photo, with the way to keep it hidden (owner, 25 Dec 2026) */}
+      {showActive && !item?.active ? (
+        <p data-part="photo-shows" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink">
+          <span>{say(words, "catalogue.photo.shows")}</span>
+          <button type="button" disabled={busy} onClick={() => (setChosen((c) => ({ ...c, shown: true })), setActive(false))} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+            {say(words, "catalogue.photo.hide")}
+          </button>
+        </p>
+      ) : null}
+    </PhotoDrop>
+  );
+
   return (
     <FreshPhotos seconds={item ? soonestExpiry([item]) : null}>
       <form
@@ -308,6 +362,12 @@ export function ItemEditor(p: ItemEditorProps) {
         }}
         className="flex max-w-3xl flex-col gap-5"
       >
+        {product ? (
+          <>
+            {photos}
+            <ItemFieldsProduct words={words} busy={busy} owner={owner} item={item} name={name} about={about} colours={colours} band={band} stock={stock} fields={p.fields} custom={custom} priceText={priceText} clearPrice={clearPrice} setName={setName} setAbout={setAbout} setColours={setColours} setBand={chooseBand} setStock={setStock} setCustom={setCustom} setPriceText={typePrice} setClearPrice={setClearPrice} />
+          </>
+        ) : (
         <Fields
           words={words}
           busy={busy}
@@ -341,54 +401,11 @@ export function ItemEditor(p: ItemEditorProps) {
           setPriceText={typePrice}
           setClearPrice={setClearPrice}
         />
+        )}
 
-        <PhotoDrop labelledBy="cat-photos" disabled={busy} onFiles={(files) => void addFiles(files)}>
-          <div>
-            <h2 id="cat-photos" className="font-display text-xl font-bold">
-              {say(words, "catalogue.form.photos")}
-            </h2>
-            <p className={help}>{say(words, "catalogue.form.photos.help")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || slots.length >= MAX_PHOTOS} onClick={() => takeRef.current?.click()} className={primary}>
-              {say(words, "catalogue.photo.take")}
-            </button>
-            <button type="button" disabled={busy || slots.length >= MAX_PHOTOS} onClick={() => chooseRef.current?.click()} className="inline-flex min-h-11 items-center justify-center rounded-md border border-edge px-[18px] text-[15px] font-semibold hover:bg-surface-2 disabled:opacity-60">
-              {say(words, "catalogue.photo.choose")}
-            </button>
-            <input ref={takeRef} type="file" accept={PHOTO_TYPES.join(",")} capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" data-input="take" onChange={(e) => void addFiles(e.target.files)} />
-            <input ref={chooseRef} type="file" accept={PHOTO_TYPES.join(",")} multiple className="sr-only" tabIndex={-1} aria-hidden="true" data-input="choose" onChange={(e) => void addFiles(e.target.files)} />
-          </div>
-          {picked.length ? (
-            <ul className={`${errorLine} list-none`} role="alert">
-              {picked.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          ) : null}
-          {slots.length > 0 ? (
-            <PhotoTray
-              slots={trayRows}
-              words={words}
-              name={name.trim() || say(words, "catalogue.new.title")}
-              disabled={busy}
-              onMove={(from, to) => setSlots((cur) => moveItem(cur, from, to))}
-              onRemove={removeAt}
-              onRetry={() => void save()}
-            />
-          ) : null}
-          {/* a photo makes the saree ready to be shown and the button says Publish: said here, beside the photo, with the way to keep it hidden (owner, 25 Dec 2026) */}
-          {showActive && !item?.active ? (
-            <p data-part="photo-shows" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink">
-              <span>{say(words, "catalogue.photo.shows")}</span>
-              <button type="button" disabled={busy} onClick={() => (setChosen((c) => ({ ...c, shown: true })), setActive(false))} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
-                {say(words, "catalogue.photo.hide")}
-              </button>
-            </p>
-          ) : null}
-        </PhotoDrop>
+        {product ? null : photos}
 
-        {p.simple ? (
+        {p.simple || product ? (
           <div className="rounded-xl border border-line p-4">
             <Tick label={<b className="font-semibold">{say(words, "catalogue.form.active")}</b>} sub={liveCount === 0 ? say(words, "catalogue.form.active.needs") : say(words, "catalogue.form.active.help")} checked={showActive} disabled={busy || liveCount === 0} onChange={(e) => {
                 setChosen((c) => ({ ...c, shown: true }));

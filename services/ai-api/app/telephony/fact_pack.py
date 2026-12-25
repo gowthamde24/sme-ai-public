@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -25,6 +25,7 @@ from app.telephony.shop_hours import ShopHours
 
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
+ABOUT_CHARS = 160          # what a call hears of the owner's description of an item with photos: one or two sentences, so twenty items still fit their section
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
 MAX_TOKENS_WITH_NAMES = 1900   # the whole pack of a shop with names in its own lists: they get only what is above the pack it had without them, so no note, answer or item is ever lost to a name
 RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
@@ -224,6 +225,14 @@ def catalogue_words(row: dict[str, Any]) -> tuple[str, list[str]]:
     """The fabric and the colours a customer may hear. "other" says nothing, and "multi" is also what an import without a colour column wrote (the two cannot be told apart): both count as not known."""
     fabric = str(row.get("fabric") or "")
     return "" if fabric == "other" else fabric.replace("_", " "), [str(c) for c in row.get("colours") or [] if str(c) != "multi"]
+
+
+def _about_product(row: dict[str, Any], day: date) -> str:
+    """The owner's own words about an item with photos, short enough for one line; an amount in them is taken out (a price has its own line) and an end that is over is marked."""
+    text = " ".join(strip_amounts(str(row.get("description") or "")).split())
+    if len(text) > ABOUT_CHARS:
+        text = text[:ABOUT_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:.") + " ..."
+    return past_dates.marked(text, day) if text else ""
 
 
 def address_fact(place: Any) -> str | None:
@@ -697,8 +706,9 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
         fabric, known_colours = catalogue_words(row)
         colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
+        about = _about_product(row, day) if row.get("kind") == "product" else ""
         said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "the team tells whether it is available")]
-        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
+        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)") + (f" About it: {about}" if about else ""))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}

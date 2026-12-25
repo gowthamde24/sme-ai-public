@@ -137,9 +137,9 @@ def check(raw: dict[str, Any], understanding: Understanding, request: str) -> Pl
                 dropped.append("no_order_lines")
                 continue
         if name == "update_prices":
-            from app.assistant_work.prices import price_rows
+            from app.assistant_work.prices import MAX_PRODUCT_PAISE, price_rows
 
-            if not price_rows(understanding):
+            if not price_rows(understanding, MAX_PRODUCT_PAISE):
                 dropped.append("no_prices")
                 continue
         actions.append({"action": str(name), "title": " ".join(str(a.get("title") or "").split())[:120]})

@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "hotel_homestay",
-  "version": 1,
+  "version": 2,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -19,6 +19,8 @@
     "inbox",
     "contacts",
     "enquiries",
+    "catalogue",
+    "photo_items",
     "followups",
     "visits",
     "campaigns",
@@ -28,8 +30,8 @@
     "office",
     "integrations"
   ],
-  "units": [],
-  "default_unit": null,
+  "units": ["piece"],
+  "default_unit": "piece",
   "labels": {
     "en": {
       "nav.item.today": "Today",

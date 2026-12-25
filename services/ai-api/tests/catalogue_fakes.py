@@ -94,6 +94,16 @@ class FakeCatalogue:
         )
         return {"id": args["p_item_id"], "active": args["p_active"], "created": created}
 
+    def save_product(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._log("catalogue_product_save", token, args)
+        old = self.items.get(args["p_item_id"], {})
+        self.items[args["p_item_id"]] = item_row(
+            args["p_item_id"], old.get("photos", []), item_kind="product", name=args["p_name"], description=args["p_description"], fabric=None, colours=args["p_colours"], zari="none", border=None, occasions=[],
+            price_band=args["p_price_band"], stock_status=args["p_stock_status"], active=args["p_active"], assistant_may_tell=args["p_assistant_may_tell"] is not False,
+            price_paise=args["p_price_paise"] if args["p_change_price"] else old.get("price_paise"),
+        )
+        return {"id": args["p_item_id"], "active": args["p_active"], "created": not old}
+
     def add_photo(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         self._log("catalogue_photo_add", token, args)
         if args["p_item_id"] not in self.items:

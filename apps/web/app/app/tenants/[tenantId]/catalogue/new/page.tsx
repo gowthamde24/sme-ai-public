@@ -8,23 +8,25 @@ import { designV6, jobsScreens, settingsOpen } from "@/lib/screens/flag";
 import type { EditorActions } from "@/components/v2/app/catalogue/catalogue-types";
 import { ApiDownV2 } from "@/components/v2/app/parts";
 import { backLink, pageMain } from "@/components/v2/app/ui";
-import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { hasModule } from "@/lib/packs/has";
+import { sellsPhotoItems } from "@/lib/packs/item-words";
 import { readPackCached } from "@/lib/packs/read";
 
 import { removePhotoAction, reorderPhotosAction, saveItemAction, saveItemCustomAction } from "../catalogue-actions";
 import { catalogueWords } from "../catalogue-words";
+import { formTitle } from "../form-title";
 import { partsWords } from "@/i18n/app-words";
 import { formFields } from "@/lib/packs/form-fields";
 import { listCustomFields } from "@/lib/api/custom-fields";
-import { BRAND_NAME } from "@/design/brand";
 
-export const metadata = { title: `Add a saree · ${BRAND_NAME}` };
+export async function generateMetadata({ params }: PageProps<"/app/tenants/[tenantId]/catalogue/new">) {
+  return { title: await formTitle((await params).tenantId, "Add a saree", "catalogue.new.title") };
+}
 export const dynamic = "force-dynamic";
 
 /** /app/tenants/[tenantId]/catalogue/new: add a saree (Owner and Admin; anyone else goes to the catalogue). The page makes the saree's id, so pressing Save twice is a retry and never a second saree. */
@@ -42,10 +44,12 @@ export default async function NewCatalogueItemPage({ params }: PageProps<"/app/t
     return <ApiDownV2 words={await partsWords()} />;
   }
   const base = `/app/tenants/${tenantId}`;
-  if (hasModule(await readPackCached(user.accessToken, tenantId).catch(() => null), "materials")) redirect(`/app/tenants/${tenantId}/materials/new`);
+  const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
+  if (hasModule(pack, "materials")) redirect(`/app/tenants/${tenantId}/materials/new`);
   if (tenant.role !== "owner" && tenant.role !== "admin") redirect(`${base}/catalogue`);
   const lang = await getLang();
-  const t = appT(lang);
+  const product = sellsPhotoItems(pack);
+  const words = catalogueWords(lang, jobsScreens() !== "off" && !settingsOpen(), pack);
   const itemId = randomUUID();
   // the extra fields of the business (job CL): drawn only when the server can list them
   const fields = formFields(await listCustomFields(user.accessToken, tenantId, "catalogue_item").catch((e) => (e instanceof ApiAuthError ? redirect("/login") : [])), "catalogue_item", lang);
@@ -54,11 +58,11 @@ export default async function NewCatalogueItemPage({ params }: PageProps<"/app/t
     <main className={pageMain} lang={lang}>
       <p>
         <Link href={`${base}/catalogue`} className={backLink}>
-          ← {t("catalogue.item.back")}
+          ← {words["catalogue.item.back"]}
         </Link>
       </p>
-      <h1 className="mb-4 mt-2 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{t("catalogue.new.title")}</h1>
-      <ItemEditor v6={designV6()} base={base} itemId={itemId} item={null} role={tenant.role} words={catalogueWords(lang, jobsScreens() !== "off" && !settingsOpen())} simple={jobsScreens() !== "off" && !settingsOpen()} actions={actions} fields={fields} uploadUrl={`${base}/catalogue/${itemId}/photos`} />
+      <h1 className="mb-4 mt-2 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{words["catalogue.new.title"]}</h1>
+      <ItemEditor product={product} v6={designV6()} base={base} itemId={itemId} item={null} role={tenant.role} words={words} simple={jobsScreens() !== "off" && !settingsOpen()} actions={actions} fields={fields} uploadUrl={`${base}/catalogue/${itemId}/photos`} />
     </main>
   );
 }

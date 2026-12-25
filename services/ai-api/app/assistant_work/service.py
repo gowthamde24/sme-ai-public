@@ -249,7 +249,6 @@ KNOWLEDGE_TOOL = "knowledge.add_source"
 LOOKUP_TOOL = "contacts.contact_by_phone"
 ENQUIRY_TOOL = "leads.capture_enquiry"
 CATALOGUE_LIST_TOOL = "catalogue.list_items"
-PRICE_TOOL = "catalogue.put_item"
 MAX_KNOWLEDGE_CHARS = 60_000
 STEP = {"en": "Add {n} new leads ({existing} already exist, left as they are)"}
 
@@ -524,8 +523,8 @@ class FileTurn:
         from app.assistant_work import prices as pr
 
         screen = {"label": "Catalogue", "href": "/catalogue"}
-        rows = pr.price_rows(u)
         items = self._catalogue_items(token, tenant_id, message_id)
+        rows = pr.price_rows(u, pr.most_paise(items or []))
         if items is None:
             return words("cant", language, name=name, what=what("update_prices", language)), cant_do("not_yet", what("update_prices", language), screen)
         changes, unchanged, missing = pr.match(rows, items)
@@ -540,7 +539,7 @@ class FileTurn:
                 "columns": ["Item", "Now", "New"], "rows": [], "plan": None}
         if len(changes) > pr.MAX_CHANGES:
             return words("cant", language, name=name, what=what("too_many_prices", language)), cant_do("not_yet", what("too_many_prices", language), screen)
-        steps = [{"tool": PRICE_TOOL, "summary": f"{str(c.item.get('name') or '')[:120]}: {pr.rupees(c.old)} → {pr.rupees(c.new)}", "undoable": True, "status": "proposed", "error": None,
+        steps = [{"tool": pr.put_tool(c.item), "summary": f"{str(c.item.get('name') or '')[:120]}: {pr.rupees(c.old)} → {pr.rupees(c.new)}", "undoable": True, "status": "proposed", "error": None,
                   "call": {"path": {"item_id": str(c.item["id"])}, "body": pr.put_body(c.item, c.new)}} for c in changes]
         plan = self.store.plan_put(token, tenant_id, {
             "plan_id": str(plan_id), "message_id": str(message_id), "conversation_id": str(conversation_id) if conversation_id else None, "file_id": str(file_id) if kind in READ_KIND_OF else None,

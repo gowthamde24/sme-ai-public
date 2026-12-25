@@ -170,7 +170,7 @@ describe("the activation checklist of a workspace", () => {
 
 describe("the Lead Desk steps of a business that has leads (night 4 clean-up)", () => {
   const t = appT("en");
-  const leadsPack = () => workspacePack(selectableIds().find((i) => workspacePack(i).modules.includes("campaigns") && !workspacePack(i).modules.includes("fees") && !workspacePack(i).modules.includes("quotes"))!);
+  const leadsPack = () => workspacePack(selectableIds().find((i) => workspacePack(i).modules.includes("campaigns") && !workspacePack(i).modules.includes("fees") && !workspacePack(i).modules.includes("quotes") && !workspacePack(i).modules.includes("catalogue"))!);
   it("a business with campaigns but no fees has no fee-reminder step: it has the Lead Desk steps it is given, after the second step and WhatsApp", () => {
     const m = leadsPack().modules;
     expect(stepChecks(m)).toEqual(["business_profile", "second_factor_set", "whatsapp_connected"]);

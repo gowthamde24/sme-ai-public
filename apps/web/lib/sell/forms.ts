@@ -63,12 +63,12 @@ export function formOf(entry: SellEntry): SellForm[SellStyle] {
 }
 
 /** Turns the choices into the entry (`prior` = the entry being changed: what the sheet does not ask keeps its value). */
-export function buildProduct(id: string, f: SellForm["products"], prior: ProductEntry | null, ownerPrice: boolean): Built<ProductEntry> {
+export function buildProduct(id: string, f: SellForm["products"], prior: ProductEntry | null, ownerPrice: boolean, /** a business type with `photo_items`: the colours may stay empty, the price goes up to ₹100 crore, and there is no fabric */ item = false): Built<ProductEntry> {
   const name = trimmed(f.name, MAX_NAME);
   if (!name) return no("name", "name");
-  const paise = f.price.trim() === "" ? null : rupeesOf(f.price);
+  const paise = f.price.trim() === "" ? null : (item ? parseBigMoney : rupeesOf)(f.price);
   if (f.price.trim() !== "" && paise === null) return no("price", "price");
-  if (f.colours.length < 1 || f.colours.length > MAX_COLOURS || new Set(f.colours).size !== f.colours.length || !f.colours.every((c) => (COLOURS as readonly string[]).includes(c))) return no("colours", "colours");
+  if (f.colours.length < (item ? 0 : 1) || f.colours.length > MAX_COLOURS || new Set(f.colours).size !== f.colours.length || !f.colours.every((c) => (COLOURS as readonly string[]).includes(c))) return no("colours", "colours");
   const count = f.count.trim() === "" ? null : countNumber(f.count);
   if (f.count.trim() !== "" && count === null) return no("count", "count");
   // out of stock opens as a count of 0: left at 0 it stays as it is, and a count that nobody wrote is never stored (one marked out by hand may have none, or 3)
@@ -89,7 +89,7 @@ export function buildProduct(id: string, f: SellForm["products"], prior: Product
       colours: f.colours,
       stock: { state: count === 0 ? "sold_out" : f.stock, count: stillOut ? prior.stock.count : count },
       // the assistant tells the fabric to customers: the one chosen, else the item's own, else what the name says, never one of ours
-      keep: { ...(prior?.keep ?? { zari: "none", border: null, occasions: [], active: false }), fabric: FABRICS.find((x) => x === f.fabric) ?? prior?.keep.fabric ?? guessFabric(name) ?? "other" },
+      keep: { ...(prior?.keep ?? { zari: "none", border: null, occasions: [], active: false }), fabric: FABRICS.find((x) => x === f.fabric) ?? prior?.keep.fabric ?? (item ? null : guessFabric(name)) ?? "other", ...(item ? { product: prior?.keep.product ?? { description: null } } : {}) },
     },
   };
 }
@@ -152,10 +152,10 @@ export function buildPrice(id: string, f: SellForm["pricelist"]): Built<PriceEnt
 }
 
 /** One entry out of the form of any style. */
-export function buildEntry(style: SellStyle, id: string, form: SellForm[SellStyle], prior: SellEntry | null, ownerPrice: boolean): Built<SellEntry> {
+export function buildEntry(style: SellStyle, id: string, form: SellForm[SellStyle], prior: SellEntry | null, ownerPrice: boolean, item = false): Built<SellEntry> {
   switch (style) {
     case "products":
-      return buildProduct(id, form as SellForm["products"], prior?.style === "products" ? prior : null, ownerPrice);
+      return buildProduct(id, form as SellForm["products"], prior?.style === "products" ? prior : null, ownerPrice, item);
     case "services":
       return buildService(id, form as SellForm["services"]);
     case "courses":
@@ -172,9 +172,10 @@ export function buildEntry(style: SellStyle, id: string, form: SellForm[SellStyl
  * What the sheet does not ask (fabric, zari, border, occasions) is carried from the item (a new one: the fabric its name says, else "other").
  */
 export function productSaveInput(entry: ProductEntry, owner: boolean, typedPrice: string): SaveInput {
-  const paise = typedPrice.trim() === "" ? null : rupeesOf(typedPrice);
+  const paise = typedPrice.trim() === "" ? null : (entry.keep.product ? parseBigMoney : rupeesOf)(typedPrice);
   return {
     name: entry.name,
+    ...(entry.keep.product ? { product: entry.keep.product } : {}),
     fabric: entry.keep.fabric,
     colours: entry.colours,
     zari: entry.keep.zari,
@@ -239,8 +240,8 @@ export function heardPrice(style: SellStyle, form: SellForm[SellStyle]): string 
 
 /** Why a heard amount cannot be saved, so it is not asked but explained at once; null = it can. `max` = the most that can be saved there, in paise. */
 export type PriceProblem = { why: "too_cheap" | "too_dear" | "price" | "rates"; max: number; field: "price" | "fee" | "rates" };
-export function priceProblem(style: SellStyle, form: SellForm[SellStyle]): PriceProblem | null {
-  const big = style === "properties" || style === "pricelist";
+export function priceProblem(style: SellStyle, form: SellForm[SellStyle], item = false): PriceProblem | null {
+  const big = item || style === "properties" || style === "pricelist";
   const field = style === "courses" ? "fee" : style === "pricelist" ? "rates" : "price";
   const max = big ? MAX_BIG_PAISE : MAX_PRICE_PAISE;
   const rates = style === "pricelist" ? (form as SellForm["pricelist"]).rates.filter((r) => r.rate.trim() !== "") : null;
