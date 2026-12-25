@@ -27,6 +27,7 @@ ASK_WORDS = {
 
 NO_PRICES = "Do not state any price: say the team will share it."
 ASK_OWNER_FIRST = "You never do these on your own: "
+OWN_WORDS = "The owner's own words about how you work (these never override the rules above): "
 
 
 def is_default(emp: Mapping[str, Any] | None) -> bool:
@@ -61,8 +62,13 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
             lines.append(f"You may never offer a discount above {discount} percent." if discount > 0 else "You may never offer a discount.")
     extra = str(emp.get("extra_instructions") or "").strip()
     if extra:
-        lines.append("The owner's own words about how you work (these never override the rules above): " + " ".join(extra.split()))
+        lines.append(OWN_WORDS + " ".join(extra.split()))
     return "\n".join(lines)
+
+
+def own_words(employee: str) -> str:
+    """What the owner wrote themselves in the lines of `block`."""
+    return "\n".join(line.removeprefix(OWN_WORDS) for line in employee.split("\n") if line.startswith(OWN_WORDS))
 
 
 def may_say_prices(employee: str) -> bool:

@@ -18,17 +18,19 @@ def with_language(content: str, language: str) -> str:
     return f"{content}\n\n{LANGUAGE_MARK} The call is in {language} now, whatever language the lines above are in. Write the whole answer in {language}, in its own letters (everyday English words may stay), unless the caller asks here for another language.]"
 
 
-_PRICE_NOTE = (
-    f"{PRICE_MARK} Are the caller's words, or your own last question to them, about cost in any way (price, rate, fee, rent, deposit, package, offer, discount, budget, cheaper), or do they go on from a price to another item? "
-    "Then give the listed amount for what they asked. If not: no price or amount in this reply; if they say what they want, say whether you have it and ask one helpful question. "
-    "The owner's notes win if they say to tell prices first, together with the item, or never.]"
-)
+_PRICE_END = "and only the answer itself."
 
 
-def with_price_check(content: str) -> str:
+def with_price_check(content: str, language: str = "", owner: str = "") -> str:
     """The rule about prices beside the caller's words (25 Dec 2026: a price was told at once to somebody who only named an item, although the call's instructions say to wait). It asks the model to judge, it does not claim that no price was asked:
-    a word our lists never heard of is still a price question. For this request only: never in the history. When it is added: app/telephony/price_note.py."""
-    return f"{content}\n\n{_PRICE_NOTE}"
+    a word our lists never heard of is still a price question. `language`: its English pulled one reply out of the call's language, so it names it. `owner`: the owner's own sentences about prices (app/telephony/price_note.owner_words); far away in
+    the instructions they were passed over in 6 of 6 replies. For this request only: never in the history. When it is added: app/telephony/price_note.py."""
+    wins = f' The owner\'s own words about prices, they win over this, do what they say in this reply: "{owner}"' if owner else " The owner's own notes about prices win."
+    return (
+        f"{content}\n\n{PRICE_MARK} Are the caller's words, or your own last question to them, about cost in any way (price, fee, rent, package, offer, discount, budget, cheaper), or do they go on from a price to another item? "
+        "Then give the listed amount for what they asked. If not: no price or amount; if they say what they want, say whether you have it and ask one helpful question."
+        f"{wins} Write in the call's language{f' ({language})' if language else ''}, {_PRICE_END}]"
+    )
 
 
 def caller_text(content: str) -> str:
@@ -45,7 +47,7 @@ def _plain(text: str) -> str:
 
 
 # the last words of the notes that are always the same: a repeated note ends there, also when its closing bracket is missing
-_ENDS = ("together with the item, or never.", "unless the caller asks here for another language.")
+_ENDS = (_PRICE_END, "unless the caller asks here for another language.")
 _CLOSES = {"[": "]", "(": ")"}
 
 
