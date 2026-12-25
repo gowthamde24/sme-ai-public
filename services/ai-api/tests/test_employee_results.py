@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import uuid
 from typing import Any
 
@@ -34,7 +35,7 @@ class Repo:
 def client(*, asked: Any = ON, **kw: Any) -> tuple[Any, Repo]:
     repo = Repo()
     made, _ = make_client(**{"employees": repo, "employee_copy": True, **kw})
-    made.app.state.runtime.not_answered = asked
+    made.app.state.runtime = dataclasses.replace(made.app.state.runtime, not_answered=asked)
     return made, repo
 
 

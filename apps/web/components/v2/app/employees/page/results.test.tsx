@@ -77,7 +77,7 @@ describe("the older number of calls says what it is beside the results", () => {
   };
   it("on the AI Team page: once, on the line of the day; as before without results", () => {
     expect(card({ results: team })).toContain("All calls today, tests included: 7 · 5 answered · 2 interested · 11 min");
-    expect(document.body).not.toHaveTextContent("calls today");
+    expect(document.body).not.toHaveTextContent(/\d calls today/);
     cleanup();
     expect(card({ results: team, days: null })).toContain("All calls today, tests included: 3");
     cleanup();

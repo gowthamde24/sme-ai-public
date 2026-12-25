@@ -20,11 +20,12 @@ create function pg_temp.call(p_label text, p_tenant text, p_employee uuid, p_at 
   values (tests.rid(p_label), tests.tid(p_tenant), coalesce(p_more ->> 'direction', 'inbound'), 'sandbox', coalesce((p_more ->> 'sandbox')::boolean, false), coalesce((p_more ->> 'simulated')::boolean, false), 'inbound', 'te',
           case when p_more ? 'missed' then 'no_answer' else 'completed' end, p_employee, p_at, case when p_more ? 'missed' then null else p_at end, p_at, p_seconds, p_more ->> 'end', p_more ->> 'category', p_more -> 'captured', p_more ->> 'follow_up') $$;
 create function pg_temp.visit(p_call text, p_tenant text, p_status text, p_hour integer) returns void language sql as $$
-  insert into public.store_visits (id, tenant_id, lead_id, contact_id, visit_date, starts_at, ends_at, request_sha256, created_by, status, source, cancel_reason, closed_at)
+  insert into public.store_visits (id, tenant_id, lead_id, contact_id, visit_date, starts_at, ends_at, request_sha256, created_by, source)
   select extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment-call:' || tests.tid(p_tenant)::text || ':' || tests.rid(p_call)::text), tests.tid(p_tenant), l.id, l.contact_id, date '2027-03-01',
-         timestamptz '2027-03-01 00:00+05:30' + make_interval(hours => p_hour), timestamptz '2027-03-01 00:30+05:30' + make_interval(hours => p_hour), repeat('4', 64), tests.uid(p_tenant || '_owner'), p_status, 'assistant',
-         case when p_status = 'cancelled' then 'Not coming' end, case when p_status = 'cancelled' then now() end
-    from public.leads l where l.id = tests.rid(p_tenant || '_lead') $$;
+         timestamptz '2027-03-01 00:00+05:30' + make_interval(hours => p_hour), timestamptz '2027-03-01 00:30+05:30' + make_interval(hours => p_hour), repeat('4', 64), tests.uid(p_tenant || '_owner'), 'assistant'
+    from public.leads l where l.id = tests.rid(p_tenant || '_lead');
+  update public.store_visits set status = 'cancelled', cancel_reason = 'Not coming', closed_at = now(), updated_by = tests.uid(p_tenant || '_owner')
+   where p_status = 'cancelled' and id = extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment-call:' || tests.tid(p_tenant)::text || ':' || tests.rid(p_call)::text) $$;
 
 select pg_temp.at('a_owner', format('select public.employees_list(%L)::text', tests.tid('a')));
 select pg_temp.at('b_owner', format('select public.employees_list(%L)::text', tests.tid('b')));

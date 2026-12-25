@@ -61,7 +61,7 @@ import { parsePerformance } from "@/lib/api/performance";
 import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
 import { parseBalance as parseMenuBalance } from "@/lib/balance/source";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
-import { parseResults } from "@/lib/api/employee-results";
+import { parseResults as parseEmployeeResults } from "@/lib/api/employee-results";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
@@ -1914,7 +1914,7 @@ add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
 // what each employee's calls came to (GET /employees/results); every other scenario has an API without it (null, scenarios' base)
 const EMP_NUMBERS = (n: number, asked: number | null) => ({ calls_answered: n, visits_booked: Math.floor(n / 4), call_backs: Math.floor(n / 3), not_answered: asked, average_seconds: n === 0 ? null : 80 });
-const EMP_RESULTS = (role: Role) => parseResults({ employees: EMP_LIST.map((e, i) => ({ employee_id: e.id, is_default: e.is_default, today: EMP_NUMBERS(3 * i, role === "sales" ? null : i), days_7: EMP_NUMBERS(12 + i, role === "sales" ? null : 2), days_30: EMP_NUMBERS(40 + i, role === "sales" ? null : 5) })) });
+const EMP_RESULTS = (role: Role) => parseEmployeeResults({ employees: EMP_LIST.map((e, i) => ({ employee_id: e.id, is_default: e.is_default, today: EMP_NUMBERS(3 * i, role === "sales" ? null : i), days_7: EMP_NUMBERS(12 + i, role === "sales" ? null : 2), days_30: EMP_NUMBERS(40 + i, role === "sales" ? null : 5) })) });
 add({ id: "employees-results", until: "Visits booked", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, {}))), handlers: (role) => ({ ...copyHandlers(true)(role), readEmployeeResults: () => EMP_RESULTS(role) }) });
 add({ id: "employees-results-list", until: "Last 7 days", roles: ["owner"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(true)(role), readEmployeeResults: () => EMP_RESULTS(role) }) });
 // EMPLOYEE_COPY (25 Dec 2026): the one short form, who answers which number; an API without it (404) keeps the wizard
