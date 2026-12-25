@@ -51,6 +51,7 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
           words={words}
           account={account.data}
           canEdit={role === "owner"}
+          door={door}
           signup={{ config, connect: connectWithFacebookAction.bind(null, tenantId) }}
           actions={{ save: saveWhatsappAction.bind(null, tenantId), activate: activateWhatsappAction.bind(null, tenantId), disable: disableWhatsappAction.bind(null, tenantId), disconnect: disconnectWhatsappAction.bind(null, tenantId) }}
         />

@@ -252,6 +252,11 @@ describe("joining with a code", () => {
     await waitFor(() => expect(screen.getByLabelText("Invitation code")).toHaveValue("7QX2K-M9R4D-0A1B2-C3D4E"));
     expect(window.location.hash).toBe("");
   });
+  it("a person without a code has a way on: /app (their business, or setting one up)", () => {
+    window.history.replaceState(null, "", "/app/join");
+    render(<JoinForm words={WORDS} accept={vi.fn()} />);
+    expect(screen.getByRole("link", { name: "I have no code" })).toHaveAttribute("href", "/app");
+  });
   it("sends the code as typed and goes to the business", async () => {
     window.history.replaceState(null, "", "/app/join");
     const accept = vi.fn(async () => ok);

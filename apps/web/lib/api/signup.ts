@@ -34,6 +34,8 @@ export type SignUpInput = {
   marketingOptIn?: boolean;
   /** the `utm_*` tags the person arrived with (lib/site/utm.ts); kept with the account only while SIGNUP_SOURCE is on */
   utm?: Record<string, string> | null;
+  /** Where the person goes after confirming the address: only a path of the closed list of lib/auth/after-sign-in.ts counts (an invited person: the invitation code). */
+  next?: string;
   /** The Turnstile token of the form (AUTH_CAPTCHA on): checked by our server, never passed to the Auth server (15 Dec 2026). */
   captchaToken?: string;
   /** SIGNUP_TICKET: the one-time sign-up ticket our API gave for this address after its Turnstile check (C1's "before user created" hook refuses an e-mail sign-up without it). Set by the server action only. */

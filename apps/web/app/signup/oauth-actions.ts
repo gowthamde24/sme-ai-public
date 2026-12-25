@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { afterQuery, rememberAfter } from "@/lib/auth/after-sign-in";
 import { signupOpen } from "@/lib/launch/launch";
 import { SIGNUP_MARKETING_COOKIE } from "@/lib/dpdp/cookie";
 import { dpdpScreens } from "@/lib/screens/flag";
@@ -30,11 +31,13 @@ export async function continueWithProvider(formData: FormData): Promise<void> {
   // the separate, unticked box for news and offers (job DQ part 2): only a ticked one counts, only while the consent API is on; remembered for the first sign-in, which records it
   if (formData.get("marketing") === "on" && dpdpScreens() !== "off") jar.set(SIGNUP_MARKETING_COOKIE, provider, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60, path: "/" });
   else jar.delete(SIGNUP_MARKETING_COOKIE);
+  await rememberAfter(formData.get("next")); // an invited person goes on to the invitation code
+  const after = afterQuery(formData.get("next")) ? `&${afterQuery(formData.get("next"))}` : "";
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({ provider: provider as SocialProvider, options: { redirectTo: `${SITE_URL}/auth/callback`, skipBrowserRedirect: true } });
-  if (error || !data?.url) redirect(`/signup?type=${pack}&error=provider`);
+  if (error || !data?.url) redirect(`/signup?type=${pack}&error=provider${after}`);
   // `signInWithOAuth` only BUILDS the address: whether the Auth server has the provider switched on shows when the address is followed (found by the real-stack run: the browser landed on a JSON 400 page). So the address is
   // asked once from here, without following it: a provider that is on answers with a redirect to the provider, one that is off with a refusal, and the person goes back to step 2 with one sentence instead.
-  if (!(await providerIsOn(data.url))) redirect(`/signup?type=${pack}&error=provider`);
+  if (!(await providerIsOn(data.url))) redirect(`/signup?type=${pack}&error=provider${after}`);
   redirect(data.url);
 }

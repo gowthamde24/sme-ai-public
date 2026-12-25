@@ -62,7 +62,7 @@ def test_without_another_verified_workspace_a_new_client_is_made_as_before() -> 
 
 @pytest.mark.parametrize(("message", "kind"), [
     ("PAN already registered with another client", "duplicate"), ("Duplicate PAN", "duplicate"), ("This PAN is already in use", "duplicate"),
-    ("Name does not match", "mismatch"), ("Invalid PAN format", "invalid"), ("PAN not found", "invalid"), ("Something else", "other"), ("", "other"),
+    ("Name does not match", "mismatch"), ("Invalid PAN format", "invalid"), ("PAN not found", "other"), ("The pan dob field must match the format Y-m-d", "other"), ("Something else", "other"), ("", "other"),
 ])
 def test_the_pan_refusal_is_read_into_a_closed_class(message: str, kind: str) -> None:
     assert pan_refusal_class(message) == kind
@@ -79,7 +79,7 @@ def test_a_pan_already_used_gets_its_own_words_the_stuck_state_and_no_text_in_th
     client = build(repo, handler)
     client.post(f"{T}/start", headers=auth("a_owner"))
     with caplog.at_level(logging.INFO):
-        r = client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "A B"}, headers=auth("a_owner"))
+        r = client.post(f"{T}/pan", json={"pan_number": PAN, "holder_name": "A B", "pan_dob": "1987-06-05"}, headers=auth("a_owner"))
     assert r.status_code == 422 and r.json()["error"]["reason"] == "pan_already_used" and "already registered with another account" in r.json()["error"]["message"]
     assert repo.row is not None and repo.row["state"] == "stuck" and repo.row["reason"] == "pan_already_used"
     assert "pan_refused=duplicate" in caplog.text and "SECRETWORDS" not in caplog.text and PAN not in caplog.text and "client 77" not in caplog.text

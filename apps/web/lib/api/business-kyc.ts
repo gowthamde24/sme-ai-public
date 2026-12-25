@@ -15,7 +15,7 @@ export const ACCOUNT_TYPES = ["individual", "business"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 /** The closed reasons of a refusal (`kyc_refused` / `kyc_unavailable`), each with a sentence of ours; a word outside the list reads as `refused`. */
 /** (18 Dec 2026, C1) `pan_already_used`: the PAN is registered with the phone service for another account (a 422 at the PAN step); `pan_reused`: the same person's verification from another workspace is used again (a reason on the status, never a refusal). */
-export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "pan_already_used", "pan_reused", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck"] as const;
+export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "pan_already_used", "pan_reused", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck", "pan_dob_mismatch", "pan_not_accepted"] as const;
 export type KycReason = (typeof KYC_REASONS)[number];
 export const DOC_TYPES = ["pan", "aadhaar", "gst"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
@@ -112,7 +112,17 @@ export const kycDetails = async (token: string, tenantId: string, d: KycDetails)
       accept_terms: true,
     }),
   );
-export const kycPan = async (token: string, tenantId: string, panNumber: string, holderName: string): Promise<KycStatus> => parseStatus(await post(token, tenantId, "pan", { pan_number: panNumber, holder_name: holderName }));
+/** The PAN step. `pan_dob` ("YYYY-MM-DD", VoiceLink's new required date, 25 Dec 2026) is sent; an API from before it refuses the unknown field (422 `validation_error` naming `pan_dob`), and then the step is sent once more without it, as before. */
+export const kycPan = async (token: string, tenantId: string, panNumber: string, holderName: string, panDob: string | null = null): Promise<KycStatus> => {
+  const send = (dob: string | null) => post(token, tenantId, "pan", { pan_number: panNumber, holder_name: holderName, ...(dob ? { pan_dob: dob } : {}) });
+  try {
+    return parseStatus(await send(panDob));
+  } catch (error) {
+    const fields = error instanceof ApiRequestError ? error.extra?.fields : undefined;
+    if (panDob && error instanceof ApiRequestError && error.status === 422 && error.code === "validation_error" && Array.isArray(fields) && fields.some((f) => String(f).includes("pan_dob"))) return parseStatus(await send(null));
+    throw error;
+  }
+};
 export const kycGst = async (token: string, tenantId: string, gstNumber: string): Promise<KycStatus> => parseStatus(await post(token, tenantId, "gst", { gst_number: gstNumber }));
 /** `{redirect_url}`: the DigiLocker address to open on the person's own phone. Only an https address is accepted. */
 export async function kycAadhaar(token: string, tenantId: string): Promise<string> {
