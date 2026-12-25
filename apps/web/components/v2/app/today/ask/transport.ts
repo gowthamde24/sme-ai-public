@@ -1,4 +1,5 @@
 import type { ConfirmAction } from "@/lib/api/turns";
+import { pageEmployee } from "@/lib/assistant-work/page-employee";
 
 import { isFinderCard } from "./lead-finder-cards";
 
@@ -102,7 +103,7 @@ export function makeAskTransport(endpoint: string, fetcher: typeof fetch = (...a
       response = await fetcher(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: question, messageId: crypto.randomUUID(), conversationId: given === undefined ? conversationId : given, ...(replyLanguage ? { language: replyLanguage } : {}), ...(attachmentIds && attachmentIds.length > 0 ? { attachmentIds } : {}) }),
+        body: JSON.stringify({ text: question, messageId: crypto.randomUUID(), conversationId: given === undefined ? conversationId : given, ...(replyLanguage ? { language: replyLanguage } : {}), ...(pageEmployee() ? { employeeId: pageEmployee() } : {}), ...(attachmentIds && attachmentIds.length > 0 ? { attachmentIds } : {}) }),
         signal,
         cache: "no-store",
         credentials: "same-origin",

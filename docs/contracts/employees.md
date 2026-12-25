@@ -67,6 +67,14 @@ The owner writes "answers parents about admission": the form asks at most three 
 * `average_seconds`: `null` when no such call has a length yet, never 0.
 * With `EMPLOYEE_COPY` off the answer has the main assistant only. An API from before this route answers 422 (it reads `results` as an employee's id): the web then shows no results.
 
+## One thing at a time (25 Dec 2026; behind `EMPLOYEES`; a copy's greeting and tone need migration 20261231998837)
+The page of the main assistant and of each copy has one box: "Tell <name> what to change", by typing or by voice.
+* `GET /employees/{id}/own` (Owner/Admin) -> `{id, name, main, language, by_chat, items: [{part, value, shown, from?, language?, spoken?}]}`: what is in force now. `part`: `name | voice | greeting | tone | job | never_say`. `shown` is what a caller gets (the whole first sentence, the voice's name, the tone in force); `value` is what is saved (null = nothing of its own); `from: "shops"`: this copy has none of its own and speaks as the main assistant does. `by_chat`: the box may be drawn. A part that cannot be changed yet is not in the list.
+* `GET` and `PUT /employees/{id}/own/{part}?language=` (Owner/Admin; the PUT with the second factor) `{value, language?, restore?}` -> the same shape as the GET. `restore` is only for Undo: it takes back exactly what the GET gave. The main assistant's `greeting` and `tone` are the Owner's, as in My assistant (403 `owner_only`). Refusals: 409 `not_yet` (the older role type, or a copy's greeting and tone before the migration), 409 `name_taken`, 422 `invalid | too_long | never_say | instructions_not_allowed | price_or_promise`; 404 for an id of another workspace.
+* `POST /assistant/turns` takes `employee_id`, and so does the start message of the live voice. It is the id of the PAGE: the server changes that employee and no other, whatever the words or the model say; 403 for Sales and Viewer, 404 for an employee that is not this workspace's, both before anything is stored. The answer is a plan card for `employees.set_own_part` that names the employee and shows old and new; nothing is written before the yes. The yes may be the button, typed or spoken; Undo as on every card.
+* A request about another employee is sent to that employee's page. Prices, opening hours and notes belong to all: the assistant says so and asks; a yes carries on with the request the ordinary way. What has no such door answers "This can't be changed yet; nothing was changed."
+* The next call has it: `employee_runtime.copy` also has `greeting` ({language: text}) and `tone`, each only when the copy has its own.
+
 ## Closed refusals (`error.code`, also `error.reason`)
 409 `employee_limit` (the plan's number of employees), `name_taken` (case-insensitive, among live employees), `last_default`, `settings_elsewhere`; 422 `hours_wider`, `validation_error` (shape or value); 403/404 as usual.
 

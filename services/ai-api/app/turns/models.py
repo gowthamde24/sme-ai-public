@@ -28,6 +28,8 @@ class TurnIn(_Strict):
     # job assistant-does-the-work A2: files dropped in the chat with this message (each a `file_id` of POST /assistant/files, the caller's own, not expired). The router reads what each is and answers
     # with a `work_card` (a file's preview with its plan, or "can't do yet"); nothing is written before the plan's OK
     attachment_ids: Annotated[list[uuid.UUID], Field(max_length=5)] = Field(default_factory=list)
+    # said on the page of one AI employee (25 Dec 2026, docs/contracts/employees.md "One thing at a time"): what it changes, it changes for THIS employee; Owner and Admin, an employee of this workspace
+    employee_id: uuid.UUID | None = None
 
 
 class ConfirmIn(_Strict):

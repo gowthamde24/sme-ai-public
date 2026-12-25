@@ -570,6 +570,9 @@ DELETE /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people/{pe
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/people/{person_id:uuid}
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/call-list/start
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/copy
+GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/own
+GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/own/{part:greeting|job|name|never_say|tone|voice}
+PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/own/{part:greeting|job|name|never_say|tone|voice}
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/phone
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/preview
 POST /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/status

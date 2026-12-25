@@ -154,6 +154,7 @@ from app.education.repository import PostgrestEducationRepository
 from app.education.routes import router as education_router
 from app.employees.copy_routes import router as employee_copy_router
 from app.employees.lookup import task_employee_lookup
+from app.employees.own_routes import router as employee_own_router
 from app.employees.question_routes import router as employee_question_router
 from app.employees.repository import EmployeeRepository
 from app.employees.routes import channels_router
@@ -2364,6 +2365,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(employee_question_router)
     app.include_router(employee_copy_router)   # (before /employees/{id})
     app.include_router(employees_router)
+    app.include_router(employee_own_router)
     app.include_router(channels_router)
     app.include_router(outcomes_router)
     app.include_router(outcomes_customers_router)

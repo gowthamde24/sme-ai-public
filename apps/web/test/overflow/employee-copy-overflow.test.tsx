@@ -14,7 +14,8 @@ import { EmployeeList } from "@/components/v2/app/employees/EmployeeList";
 import { ResultsCard } from "@/components/v2/app/employees/page/ResultsCard";
 import { NumberRows } from "@/components/v2/app/phone/NumberRows";
 import type { BrowserVoice } from "@/components/v2/app/today/ask/browser-voice";
-import { AskVoiceContext } from "@/components/v2/app/today/ask/ask-store";
+import { TellBox } from "@/components/v2/app/employees/page/TellBox";
+import { AskVoiceContext, publishSession } from "@/components/v2/app/today/ask/ask-store";
 import { appDict } from "@/i18n/app";
 import type { Lang } from "@/i18n/lang";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
@@ -127,7 +128,7 @@ async function draw(lang: Lang) {
   fireEvent.click(q.container.querySelector('[data-part="copy-create"]') as HTMLElement);
   await screen.findByRole("alert");
   take("11-questions", lang, q.container);
-    cleanup();
+  cleanup();
   // what its calls came to: large numbers and long times
   const day = { calls_answered: 1240, visits_booked: 312, call_backs: 108, not_answered: 97, average_seconds: 725 };
   const results = parseResults({ employees: [{ employee_id: NEW, is_default: true, today: day, days_7: day, days_30: day }] });
@@ -135,6 +136,18 @@ async function draw(lang: Lang) {
   cleanup();
   take("13-results-line", lang, render(<EmployeeList employees={[{ ...made, isDefault: true }]} limit={1} words={words} base="/b" actions={null} canAdd={false} results={results} lang={lang} />).container);
   cleanup();
+  // "Tell Arjun what to change" on its page, with long texts
+  publishSession({ live: true, phase: "idle", mode: "ask", earlier: [], finished: 0, plan: null } as never);
+  const longText = "Answer wholesale buyers and ask how many sarees a shop needs every month. ".repeat(3).trim();
+  const items = (["name", "voice", "greeting", "tone", "job", "never_say"] as const).map((part) => ({ part, shown: part === "tone" ? "calm_caring" : part === "never_say" ? ["freegiftwithoutanyspaceinthisverylongword", "discount"] : part === "name" ? "Arjun" : longText, fromMain: part === "greeting" }));
+  const tell = render(
+    <AskVoiceContext.Provider value={voice}>
+      <TellBox id={NEW} name="Arjun" now={{ byChat: true, items }} words={words} />
+    </AskVoiceContext.Provider>,
+  );
+  take("14-tell", lang, tell.container);
+  cleanup();
+  publishSession(null);
 }
 beforeAll(async () => {
   for (const lang of ["en", "te", "hi", "kn"] as const) await draw(lang);
@@ -181,6 +194,6 @@ describe("no sideways overflow: New AI employee, Who answers which number", () =
     180_000,
   );
   it("has drawn every state it measures", () => {
-    expect(shots.length).toBe(4 * 13);
+    expect(shots.length).toBe(4 * 14);
   });
 });

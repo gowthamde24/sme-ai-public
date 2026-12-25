@@ -28,8 +28,7 @@ import { listTemplates } from "@/lib/api/whatsapp";
 import { clock } from "@/lib/clock";
 import { hasModule } from "@/lib/packs/has";
 import { LAUNCH_LANGS, withKept } from "@/lib/languages";
-import { readCampaignCalls } from "@/lib/call-settings/campaign-source";
-import { callSettingsScreens, designV6, offerScreens } from "@/lib/screens/flag";
+import { designV6, offerScreens } from "@/lib/screens/flag";
 import { CampaignsV6 } from "@/components/v2/app/campaigns/CampaignsV6";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { wordsFor } from "@/i18n/app-words";
@@ -210,9 +209,6 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     return signedOut(error);
   }
   const canEdit = campaign.status === "draft" || campaign.status === "approved";
-  // the campaign's own call settings (job DQ part 3): the overview says which fields differ from the assistant's, for the people who run the business, while that part is on
-  const callsRead = admin && tab === "overview" && callSettingsScreens() !== "off" ? await readCampaignCalls({ token: accessToken, tenantId }, campaignId, pack?.modules ?? null) : null;
-  const calls = callsRead?.mode === "ok" ? { overridden: callsRead.overridden } : null;
   type Data = { tab: "overview" } | { tab: "audience"; rows: Awaited<ReturnType<typeof listRecipients>>; programmes: Awaited<ReturnType<typeof listProgrammes>> } | { tab: "approve"; preview: Awaited<ReturnType<typeof getPreview>> } | { tab: "results"; results: Awaited<ReturnType<typeof getResults>> };
   let data: Data | null;
   try {
@@ -242,7 +238,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     data === null ? (
       <p role="alert" className="rounded-xl border border-line p-4 text-base">{words["camp.loaderr"]}</p>
     ) : data.tab === "overview" ? (
-      <CampaignOverview base={base} campaign={campaign} words={words} canEdit={canEdit && hasForm(campaign.kind, offerScreens())} calls={calls} business={tenant.name ?? null} />
+      <CampaignOverview base={base} campaign={campaign} words={words} canEdit={canEdit && hasForm(campaign.kind, offerScreens())} business={tenant.name ?? null} />
     ) : data.tab === "audience" ? (
       <>
       {campaign.kind === "offer" && offerScreens() !== "off" ? <OfferAudience words={words} base={base} canEdit={canEdit} today={todayInIndia(clock())} action={addConsentedAction.bind(null, tenantId, campaignId)} /> : null}

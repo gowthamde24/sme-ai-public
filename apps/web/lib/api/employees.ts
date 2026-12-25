@@ -1,5 +1,7 @@
 import { ASK_FIRST, EMPLOYEE_LANGUAGES, type ChannelNeed, type Channels, REFUSALS, STATUSES, STYLES, isRole, type ActivityCall, type Autonomy, type Employee, type EmployeeList, type EmployeePatch, type EmployeeStatus, type Fail, type Hours, type Refusal } from "@/lib/employees/types";
 
+import { OWN_PARTS, type OwnNow } from "../employees/own";
+
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { bad, bool, int, oneOf, optInt, optStr, readRows, rec, str } from "./shape";
@@ -194,3 +196,22 @@ export async function assignEmployee(token: string, tenantId: string, input: { k
   return { kind: input.kind, id: str(x.id, "id", 64), employeeId: x.employee_id === null || x.employee_id === undefined ? null : str(x.employee_id, "employee_id", 64) };
 }
 
+export function parseOwnNow(raw: unknown): OwnNow {
+  const x = rec(raw, "own");
+  const items = readRows(x.items, "own items", (v) => {
+    const i = rec(v, "own item");
+    const shown = Array.isArray(i.shown) ? strList(i.shown, "own words", 60, 200) : optStr(i.shown, "own value", 2000);
+    return { part: oneOf(i.part, OWN_PARTS, "own part"), shown, fromMain: i.from === "shops" };
+  });
+  return { byChat: x.by_chat === true, items };
+}
+
+/** What this employee has now, for the box "Tell <name> what to change" of its page (Owner and Admin). null = an API that does not have it yet, or cannot read it now: the page is then as before. */
+export async function getOwnNow(token: string, tenantId: string, id: string): Promise<OwnNow | null> {
+  try {
+    return parseOwnNow(await apiRequest(`${path(tenantId, id)}/own`, token));
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    return null;
+  }
+}

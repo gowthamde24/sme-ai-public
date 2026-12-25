@@ -228,7 +228,6 @@ export function rulesTab({ lang, t, tenantId, base, owner, data }: Common & { da
         <CallSettingsAdvanced
           words={wordsFor(lang, ["calls.", ...(jobsScreens() !== "off" ? ["jobs.rules."] : [])], ["asst.hours.from", "asst.hours.to", "asst.hours.t", ...["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => `asst.day.${d}`), "today.err.mfa", "today.err.mfa.link"])}
           initial={callSettings.settings}
-          locked={callSettings.lockedPurposes}
           canEdit={owner}
           mock={callSettingsScreens() === "mock"}
           simple={sentenceForms()}

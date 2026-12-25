@@ -119381,10 +119381,10 @@
   }
  },
  "jobs.rules.cs.more_sub": {
-  "en": "Names, holidays and who takes over a call.",
-  "te": "పేర్లు, సెలవులు, కాల్‌ని ఎవరు తీసుకుంటారు.",
-  "hi": "नाम, छुट्टियाँ और कॉल कौन संभालेगा।",
-  "kn": "ಹೆಸರುಗಳು, ರಜೆಗಳು, ಕಾಲ್ ಅನ್ನು ಯಾರು ತೆಗೆದುಕೊಳ್ಳುತ್ತಾರೆ.",
+  "en": "Holidays and who takes over a call.",
+  "te": "సెలవులు, కాల్‌ని ఎవరు తీసుకుంటారు.",
+  "hi": "छुट्टियाँ और कॉल कौन संभालेगा।",
+  "kn": "ರಜೆಗಳು, ಕಾಲ್ ಅನ್ನು ಯಾರು ತೆಗೆದುಕೊಳ್ಳುತ್ತಾರೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -151997,6 +151997,149 @@
   "te": "ఏం చేస్తుంది",
   "hi": "काम और आवाज़",
   "kn": "ಏನು ಮಾಡುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.h": {
+  "en": "Tell {name} what to change",
+  "te": "{name}‌కి ఏం మార్చాలో చెప్పండి",
+  "hi": "{name} को बताइए क्या बदलना है",
+  "kn": "{name}‌ಗೆ ಏನು ಬದಲಿಸಬೇಕು ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.note": {
+  "en": "Type or speak. You see the old and the new first; nothing changes before your yes.",
+  "te": "టైప్ చేయండి లేదా మాట్లాడండి. ముందు పాతది, కొత్తది చూపిస్తాం; మీరు అవును అనే వరకు ఏమీ మారదు.",
+  "hi": "टाइप कीजिए या बोलिए। पहले पुराना और नया दिखेगा; आपके हाँ कहने तक कुछ नहीं बदलेगा।",
+  "kn": "ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮಾತನಾಡಿ. ಮೊದಲು ಹಳೆಯದು, ಹೊಸದು ಕಾಣುತ್ತದೆ; ನೀವು ಹೌದು ಅನ್ನುವವರೆಗೆ ಏನೂ ಬದಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.ph": {
+  "en": "For example: also ask which city they are from",
+  "te": "ఉదాహరణకి: ఏ ఊరి నుండి అని కూడా అడుగు",
+  "hi": "जैसे: यह भी पूछो कि किस शहर से हैं",
+  "kn": "ಉದಾಹರಣೆಗೆ: ಯಾವ ಊರಿನಿಂದ ಎಂದೂ ಕೇಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.send": {
+  "en": "Send",
+  "te": "పంపండి",
+  "hi": "भेजिए",
+  "kn": "ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.now": {
+  "en": "As it is now",
+  "te": "ఇప్పుడు ఇలా ఉంది",
+  "hi": "अभी ऐसा है",
+  "kn": "ಈಗ ಹೀಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.part.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.part.voice": {
+  "en": "Voice",
+  "te": "వాయిస్",
+  "hi": "आवाज़",
+  "kn": "ಧ್ವನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.part.greeting": {
+  "en": "First sentence on calls",
+  "te": "కాల్స్‌లో మొదటి మాట",
+  "hi": "कॉल का पहला वाक्य",
+  "kn": "ಕಾಲ್ಸ್‌ನ ಮೊದಲ ವಾಕ್ಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.part.tone": {
+  "en": "How it talks",
+  "te": "మాట్లాడే తీరు",
+  "hi": "बोलने का अंदाज़",
+  "kn": "ಮಾತನಾಡುವ ರೀತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.part.job": {
+  "en": "What it does",
+  "te": "చేసే పని",
+  "hi": "क्या काम करना है",
+  "kn": "ಮಾಡುವ ಕೆಲಸ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.part.never_say": {
+  "en": "Never says",
+  "te": "ఎప్పుడూ చెప్పకూడనివి",
+  "hi": "कभी नहीं बोलना है",
+  "kn": "ಯಾವತ್ತೂ ಹೇಳಬಾರದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.same": {
+  "en": "same as your main assistant",
+  "te": "మీ మెయిన్ అసిస్టెంట్ లాగే",
+  "hi": "आपके मुख्य असिस्टेंट जैसा ही",
+  "kn": "ನಿಮ್ಮ ಮುಖ್ಯ ಅಸಿಸ್ಟೆಂಟ್ ತರಹವೇ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.tell.none": {
+  "en": "Nothing written yet",
+  "te": "ఇంకా ఏమీ రాయలేదు",
+  "hi": "अभी कुछ नहीं लिखा",
+  "kn": "ಇನ್ನೂ ಏನೂ ಬರೆದಿಲ್ಲ",
   "status": {
    "te": "draft",
    "hi": "draft",

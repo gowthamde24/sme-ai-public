@@ -2113,6 +2113,7 @@
         "outreach",
         "tasks",
         "telephony",
+        "turns",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
@@ -4648,12 +4649,14 @@
     {
       "code": "not_yet",
       "statuses": [
+        409,
         422
       ],
       "areas": [
-        "assistant_work"
+        "assistant_work",
+        "turns"
       ],
-      "default_message": "New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have.",
+      "default_message": "This can't be changed here yet; nothing was changed.",
       "wait": false,
       "extras": []
     },

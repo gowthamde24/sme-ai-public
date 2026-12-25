@@ -185,7 +185,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_failed` | 502 | followups |  |  | The follow-up rules could not be run. Nothing was recorded. |
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
-| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, telephony, whatsapp |  |  | Not allowed. |
+| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, telephony, turns, whatsapp |  |  | Not allowed. |
 | `forbidden_field` | 403 | assistant_context |  |  | Only the Owner can set this. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
@@ -388,7 +388,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_staff` | 403 | admin |  |  | This is for Stack19 staff only. |
 | `not_switchable` | 409 | today |  |  | This helper has no switch of its own yet. |
 | `not_waiting` | 409 | outbox |  |  | That message is no longer waiting. |
-| `not_yet` | 422 | assistant_work |  |  | New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have. |
+| `not_yet` | 409, 422 | assistant_work, turns |  |  | This can't be changed here yet; nothing was changed. |
 | `notes_full` | 422 | not_answered |  |  | Your notes are full (20,000 characters). Shorten them, then save the answer again. |
 | `nothing_found` | 422 | assistant_context |  |  | Nothing could be read from that. Tell me a little more about the business. |
 | `nothing_to_add` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
