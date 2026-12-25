@@ -167,7 +167,8 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
     const word = server ? Object.entries(server).find(([field]) => API_FIELD[field] === k)?.[1] : undefined;
     return word && !edited[k] ? problemText(t, reasonProblem(word)) : null;
   };
-  const shown = (k: keyof DetailsInput): string | null => (touched[k] || sent ? problemText(t, problems[k]) : null) ?? fromServer(k);
+  // letters of another script are said at once, before anything is sent (owner, 25 Dec 2026); the other sentences once the field was left or the form sent
+  const shown = (k: keyof DetailsInput): string | null => (touched[k] || sent || problems[k] === "latin" ? problemText(t, problems[k]) : null) ?? fromServer(k);
   const set = (k: keyof DetailsInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => (setEdited((x) => ({ ...x, [k]: true })), setV((x) => ({ ...x, [k]: e.target.value })));
   const touch = (k: keyof DetailsInput) => () => setTouched((x) => ({ ...x, [k]: true }));
   const ctl = (k: keyof DetailsInput, id: string) => ({ id, required: true, "aria-required": true as const, "aria-invalid": shown(k) ? true : undefined, "aria-describedby": describedBy(id, shown(k)), onBlur: touch(k), className: fieldInput });
@@ -185,19 +186,19 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
       }}
     >
       {account === "business" ? (
-        <RequiredField t={t} id="kyc-biz" label={t("pick.kyc.f.business")} error={shown("businessName")}>
+        <RequiredField t={t} id="kyc-biz" label={t("pick.kyc.f.business")} hint={t("pick.kyc.f.latin.card")} error={shown("businessName")}>
           <input {...ctl("businessName", "kyc-biz")} type="text" maxLength={120} value={v.businessName} onChange={set("businessName")} />
         </RequiredField>
       ) : null}
       <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2">
-        <RequiredField t={t} id="kyc-name" label={t("pick.buy.name")} error={shown("fullName")}>
+        <RequiredField t={t} id="kyc-name" label={t("pick.buy.name")} hint={account === "business" ? undefined : t("pick.kyc.f.latin.card")} error={shown("fullName")}>
           <input {...ctl("fullName", "kyc-name")} type="text" autoComplete="name" maxLength={120} value={v.fullName} onChange={set("fullName")} />
         </RequiredField>
         <RequiredField t={t} id="kyc-phone" label={t("pick.kyc.f.phone")} hint={t("pick.kyc.f.phone.hint")} error={shown("phone")}>
           <input {...ctl("phone", "kyc-phone")} type="tel" autoComplete="tel" inputMode="tel" maxLength={18} value={v.phone} onChange={set("phone")} />
         </RequiredField>
       </div>
-      <RequiredField t={t} id="kyc-addr" label={t("pick.kyc.f.address")} error={shown("billingAddress")}>
+      <RequiredField t={t} id="kyc-addr" label={t("pick.kyc.f.address")} hint={t("pick.kyc.f.latin.certificate")} error={shown("billingAddress")}>
         <input {...ctl("billingAddress", "kyc-addr")} type="text" autoComplete="street-address" maxLength={300} value={v.billingAddress} onChange={set("billingAddress")} />
       </RequiredField>
       <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-3">
@@ -361,7 +362,7 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
     );
   }
   const numError = seen.number ? problemText(t, numberProblem) : null;
-  const holderError = seen.holder ? problemText(t, holderBad) : null;
+  const holderError = seen.holder || holderBad === "latin" ? problemText(t, holderBad) : null;
   const filled = numberProblem === null && holderBad === null;
   return (
     <div className="flex flex-col gap-4" data-part={`doc-${doc}`}>

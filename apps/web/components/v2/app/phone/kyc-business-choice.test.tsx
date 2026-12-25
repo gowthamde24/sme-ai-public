@@ -252,3 +252,14 @@ describe("the API's new refusals (#1780) have their own sentences", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("English letters in the details and the PAN name (owner, 25 Dec 2026)", () => {
+  it("the hints say it; Telugu in a field is said at once, before anything is sent", () => {
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "business" }));
+    draw(STATUS());
+    expect(document.querySelector('[data-field="kyc-biz"]')).toHaveTextContent("Type in English letters, as on the card.");
+    expect(document.querySelector('[data-field="kyc-addr"]')).toHaveTextContent("Type in English letters, as on the certificate.");
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "ధర్మవరం" } });
+    expect(document.querySelector('[data-field="kyc-city"]') ?? document.body).toHaveTextContent("Please use English letters here.");
+  });
+});
