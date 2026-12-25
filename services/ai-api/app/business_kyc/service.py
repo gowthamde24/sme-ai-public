@@ -264,13 +264,19 @@ def older_than(row: dict[str, Any], age: timedelta) -> bool:
         return False
 
 
+NAMED_PART = re.compile(r"\b(photo|selfie|image|picture|documents?|aadhaar|aadhar|pan|gst|gstin|address|bank)\b")
+WHOLE_KYC = re.compile(r"\b(kyc|verification|application)\b.{0,30}?\b(already (been )?submitted|under review)\b|\balready submitted (your|the) (kyc|verification|application)\b")
+NOT_NOW = re.compile(r"\b(not|no|never|cannot|will|once|until|before|after|unless|if|when|previously|was|incomplete|rejected|failed|steps?)\b|n[\u2019']t\b")
+
+
 def says_submitted(message: str) -> bool:
-    """VoiceLink says that the KYC AS A WHOLE is with them ("KYC has already been submitted", "Your verification is under review"). Not when it speaks of one document or the photo, and not when the words before say no or later. In doubt False: a person looks, and no shop waits for a review that never began."""
+    """VoiceLink says that the KYC AS A WHOLE is with them ("KYC has already been submitted", "Cannot submit. Your verification is under review"). Not when the message speaks of one part of it, and not when the SAME sentence says no, later or formerly before those words.
+    In doubt False: a person looks, and no shop waits for a review that never began."""
     text = message.lower().replace("_", " ")
-    found = re.search(r"\b(kyc|verification|application)\b.{0,30}?\b(already (been )?submitted|under review)\b", text)
-    if found is None or re.search(r"\b(photo|selfie|image|picture|documents?|aadhaar|aadhar|pan|gst|gstin)\b", text):
+    if NAMED_PART.search(text):
         return False
-    return re.search(r"\b(not|no|never|cannot|will|once|until|before|after|unless|if|when)\b|n[\u2019']t\b", text[:found.end()]) is None
+    found = ((WHOLE_KYC.search(sentence), sentence) for sentence in re.split(r"[.!?:;\n]", text))
+    return any(hit is not None and NOT_NOW.search(sentence[:hit.end()]) is None for hit, sentence in found)
 
 
 def is_verified(live: dict[str, Any]) -> bool:

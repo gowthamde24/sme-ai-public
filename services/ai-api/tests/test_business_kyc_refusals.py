@@ -119,6 +119,10 @@ def test_a_submit_refused_because_it_is_done_already_is_no_failure(message: str,
 
 @pytest.mark.parametrize(("message", "said"), [
     ("KYC has already been submitted.", True), ("KYC already submitted", True), ("Your verification is under review", True), ("The application is currently under review. We will write to you when it is done, if needed.", True),
+    ("Cannot submit. KYC is already under review.", True), ("Final submit not allowed: KYC already submitted", True), ("You cannot submit again. Your application is under review.", True), ("No action needed. Your KYC is under review.", True),
+    ("You have already submitted your KYC", True), ("Submit failed; KYC already submitted!", True),
+    ("Address verification is under review", False), ("Bank verification is under review", False), ("KYC incomplete, step 3 is under review", False), ("KYC rejected. Previously under review", False), ("KYC was previously under review", False), ("You have not already submitted your KYC", False),
+    ("KYC is not open. Not under review", False),
     ("Your live photo is under review", False), ("Aadhaar document is under review", False), ("Details not already submitted", False), ("KYC is not under review", False), ("KYC isn't under review yet", False), ("KYC not already submitted", False),
     ("KYC will be under review after the last step", False), ("KYC photo already submitted", False), ("The PAN verification is under review", False), ("GST verification is under review", False), ("KYC documents are under review", False), ("Already submitted", False), ("", False),
 ])
