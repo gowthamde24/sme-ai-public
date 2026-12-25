@@ -41,8 +41,19 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
   const [now, setNow] = React.useState(1);
   const [reload, setReload] = React.useState(0);
   const [picked, setPicked] = React.useState<PickNumber | null>(null);
-  const [account, setAccount] = React.useState<AccountType>("individual");
+  // the type chosen before (review, 25 Dec 2026: it started on Individual after Business had been chosen): the server's type first, then what this tab kept from step 2 (read after the first draw, so the server and the browser draw the same page)
+  const [account, setAccount] = React.useState<AccountType>(kyc?.status.accountType ?? "individual");
   const [name, setName] = React.useState("");
+  React.useEffect(() => {
+    if (kyc?.status.accountType) return;
+    try {
+      const kept = JSON.parse(window.sessionStorage.getItem(prefillKey()) ?? "null") as { accountType?: unknown; fullName?: unknown } | null;
+      if (kept?.accountType === "business" || kept?.accountType === "individual") setAccount(kept.accountType);
+      if (typeof kept?.fullName === "string") setName((was) => was || (kept.fullName as string).slice(0, 120));
+    } catch {
+      // nothing kept: Individual, as before
+    }
+  }, [kyc]);
   const [agree, setAgree] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<{ error: string; reason?: string; needed?: string } | null>(null);

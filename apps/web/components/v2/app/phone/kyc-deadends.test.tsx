@@ -8,7 +8,7 @@ import { appDict } from "@/i18n/app";
 import type { KycStatus, Reserve } from "@/lib/api/business-kyc";
 import type { OwnNumber, SearchResult } from "@/lib/phone-picker/types";
 
-import { PhoneBuy, type BuyActions, type BuyAnswer } from "./PhoneBuy";
+import { PhoneBuy, prefillKey, type BuyActions, type BuyAnswer } from "./PhoneBuy";
 import { VerifyBusiness, type VerifyActions } from "./VerifyBusiness";
 
 /** Dead ends in the number verification found by reading the code (review, 25 Dec 2026): refusals that showed nothing, money given back never said (or "₹0 is held"), a Buy button that woke up after a purchase, a step drawn from an old status. */
@@ -120,5 +120,24 @@ describe("6. the verification step reads the status when it opens", () => {
     await waitFor(() => expect(actions.status).toHaveBeenCalled());
     expect(await screen.findByLabelText("Phone number")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start verification" })).toBeNull();
+  });
+});
+
+describe("review: Get a phone number starts on the type chosen before", () => {
+  it("Business kept in this tab: step 2 opens on Business with the name; nothing kept: Individual as before", async () => {
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "business", fullName: "Asha Rao" }));
+    render(<PhoneBuy words={WORDS} actions={buyActions()} canEdit email="asha@shop.in" verifyHref="/v?verify=1" />);
+    await screen.findByText("+91 94294 92465");
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Business" })).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rao");
+    cleanup();
+    window.sessionStorage.clear();
+    render(<PhoneBuy words={WORDS} actions={buyActions()} canEdit email="asha@shop.in" verifyHref="/v?verify=1" />);
+    await screen.findByText("+91 94294 92465");
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("button", { name: "Individual" })).toHaveAttribute("aria-pressed", "true");
   });
 });
