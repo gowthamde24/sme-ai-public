@@ -52,7 +52,7 @@ export default function PullSwitch({ card, conn, words, busy, actions, run, setC
             onChange={(next) => void run(() => actions.pull(card.type, next, next && back ? 30 : undefined), (r) => setConn(r.connection))}
           />
         </div>
-        {/* a choice made WITH the switch (the API reads the days back when it is switched on): a tick box, empty until the shop ticks it, shown while the switch is off */}
+        {/* a choice made WITH the switch (the API reads the days back when it is switched on): a round tick box, empty until the shop ticks it, shown while the switch is off */}
         {!on ? <Tick label={t("crm.pull.back")} checked={back} disabled={busy} onChange={(e) => setBack(e.target.checked)} /> : null}
         <p className="m-0 text-[15px] text-ink">{t("crm.pull.note")}</p>
         {words[`crm.pull.only.${card.type}`] !== undefined ? <p className="m-0 text-[15px] text-muted">{t(`crm.pull.only.${card.type}` as "crm.pull.note")}</p> : null}

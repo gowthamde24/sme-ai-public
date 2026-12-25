@@ -48,7 +48,7 @@ export function SelectField({ label, hint, value, options, onChange, disabled = 
   );
 }
 
-/** Several of a few (languages): tick boxes in two columns; the last tick cannot be switched off. */
+/** Several of a few (languages): round ticks in two columns, no box; the last tick cannot be switched off. */
 export function TickGroup({ legend, hint, options, values, onChange, disabled = false }: { legend: string; hint?: string | null; options: readonly { value: string; label: string }[]; values: readonly string[]; onChange: (next: string[]) => void; disabled?: boolean }) {
   return (
     <fieldset data-field="" className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">

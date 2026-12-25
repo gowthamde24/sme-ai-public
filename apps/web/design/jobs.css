@@ -2,7 +2,7 @@
    JOBS design foundation (decision-ai-team.md "Visual quality rules", owner 19 Nov 2026; mocks: mocks/jobs, sheet 07 and 07b). Scoped to [data-ui="v2"][data-jobs="1"] (V2Root sets data-jobs only with DESIGN_V6 and JOBS on),
    so with the flag off nothing here applies. One theme, light and dark first-class:
    - SOLID status chips: Done = green with a check, Waiting = amber, Failed = red, Info = neutral; ONE shape (28px high, a pill, an icon and the word) on cards, plan cards, toasts and lists.
-   - Tick boxes are SQUARE (several can be chosen), radios are ROUND (one can be chosen), so a person sees which it is (planner, 25 Dec 2026; before that both were round, owner 19 Nov 2026); the fill and the tick animate with transform and opacity only.
+   - ROUND tick boxes and radios everywhere (no square checkbox): every native checkbox and radio under the flag is drawn round; the fill and the tick animate with transform and opacity only.
    - Motion: only transform and opacity, a gentle spring of about 200-300 ms, a skeleton instead of a spinner, an instant press (scale) on a tap, prefers-reduced-motion respected.
    - The branded loading: the floating orb breathes while the next page loads (after 300 ms, never for a fast page); the brand mark once on the first open.
    Every colour is a plain #rrggbb on its own line: design/jobs.test.ts reads them and keeps chip text at WCAG AA (4.5:1) in both themes.
@@ -88,7 +88,7 @@
 [data-ui="v2"][data-jobs="1"] .jb-chip[data-tone="fail"] { background: var(--jb-fail-bg); color: var(--jb-fail-fg); }
 [data-ui="v2"][data-jobs="1"] .jb-chip[data-tone="info"] { background: var(--jb-info-bg); color: var(--jb-info-fg); }
 
-/* ---- square tick boxes and round radios (every native checkbox and radio; components/v2/app/ds/Tick.tsx wraps them with a label) ---- */
+/* ---- round tick boxes and radios (every native checkbox and radio; components/v2/app/ds/Tick.tsx wraps them with a label) ---- */
 [data-ui="v2"][data-jobs="1"] input[type="checkbox"],
 [data-ui="v2"][data-jobs="1"] input[type="radio"] {
   appearance: none;
@@ -107,7 +107,6 @@
   isolation: isolate;
   overflow: hidden;
 }
-[data-ui="v2"][data-jobs="1"] input[type="checkbox"] { border-radius: var(--jb-r-sm); }
 /* the fill grows from the middle (transform), the tick/dot fades in (opacity + transform) */
 [data-ui="v2"][data-jobs="1"] input[type="checkbox"]::before,
 [data-ui="v2"][data-jobs="1"] input[type="radio"]::before {
@@ -119,7 +118,6 @@
   transform: scale(0);
   z-index: -1;
 }
-[data-ui="v2"][data-jobs="1"] input[type="checkbox"]::before { border-radius: 0; } /* the box itself cuts the corners */
 [data-ui="v2"][data-jobs="1"] input[type="checkbox"]::after {
   content: "";
   inline-size: 11px;

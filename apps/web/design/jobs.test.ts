@@ -64,13 +64,10 @@ describe("scope and motion", () => {
     expect(outside).not.toMatch(/\banimation\s*:/);
     expect(outside).not.toMatch(/\btransition\s*:/);
   });
-  it("a tick box is a square with small corners (several can be chosen), a radio is a circle (one can be chosen)", () => {
-    // the last rule of a kind wins (the same strength): the shared circle comes first, the tick box's own corner after it
-    const each = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1], body: m[2] })); // every rule (`plain` skips one that follows another directly)
-    const corner = (end: string) => each.filter((r) => r.sel.split(",").some((s) => s.trim().endsWith(end)) && /border-radius/.test(r.body)).at(-1)?.body.match(/border-radius:\s*([^;}]+)/)?.[1].trim();
-    expect(corner('input[type="checkbox"]')).toBe("var(--jb-r-sm)");
-    expect(corner('input[type="checkbox"]::before')).toBe("0");
-    for (const end of ['input[type="radio"]', 'input[type="radio"]::before', 'input[type="radio"]::after']) expect(corner(end), end).toBe("50%");
+  it("the round tick boxes and radios are drawn round, with no square corner", () => {
+    const boxes = plain.filter((r) => /input\[type="(checkbox|radio)"\](:|,|$)/.test(r.sel) && /border-radius/.test(r.body));
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const r of boxes) expect(r.body, r.sel).toMatch(/border-radius:\s*50%/);
   });
   it("is imported with the other design files", () => {
     expect(readFileSync(path.resolve(import.meta.dirname, "v2.css"), "utf8")).toMatch(/@import "\.\/jobs\.css"/);
