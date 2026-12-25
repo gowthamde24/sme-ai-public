@@ -398,6 +398,8 @@ GET /v1/tenants/{tenant_id}/calls
 GET /v1/tenants/{tenant_id}/calls/counts
 POST /v1/tenants/{tenant_id}/calls/demo/end
 POST /v1/tenants/{tenant_id}/calls/demo/start
+GET /v1/tenants/{tenant_id}/calls/hand-over
+PUT /v1/tenants/{tenant_id}/calls/hand-over
 POST /v1/tenants/{tenant_id}/calls/place
 POST /v1/tenants/{tenant_id}/calls/search
 GET /v1/tenants/{tenant_id}/calls/take-over-setting

@@ -84,6 +84,7 @@ class PhoneLlm:
         self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
         self._offered = False           # "if you do not want our calls, tell me" was the last thing said
         self._kept: list[str] | None = None   # events of the reply that is being looked at after a bare "okay"
+        self.connecting: Callable[[str], str | None] | None = None   # set by the call: what is said when the caller is being connected to a person, None when they are not
         self.goal_call = False          # an outgoing goal call: a wish for the owner is heard in more words there (nothing else writes it down: owner_wish.py)
         self._refused = False           # somebody who may not hear the subject was refused on this call (the {refusal} tag is seen only here: it is taken out before the history and the voice)
         self._invite_heard = False      # "anything else?" was heard by the caller at some point of this call
@@ -111,6 +112,8 @@ class PhoneLlm:
         return (self._honest_line(language) if self._honest_line is not None else None) or persona.HONEST_AI.get(language, persona.HONEST_AI["en"])   # the owner's short, warm words (6 Nov 2026): honest, never claims to be human
 
     def _handover(self, language: str) -> str:
+        if self.connecting is not None and (line := self.connecting(language)) is not None:   # a person's phone is being tried (hand_over.py)
+            return line
         if self.no_number:
             return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
         return follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
