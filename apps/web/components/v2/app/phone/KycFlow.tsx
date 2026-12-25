@@ -11,6 +11,7 @@ import { btnMain, btnQuiet, fieldHelp, fieldInput } from "../ui";
 import type { Say } from "../words";
 import { formatRupeesShort } from "@/lib/money";
 import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
+import { cityChoices } from "@/lib/phone-kyc/cities";
 import { refusalSentence } from "./kyc-shared";
 import { FieldError, RequiredField, describedBy } from "./kyc-field";
 import { Seg } from "./steps";
@@ -29,7 +30,7 @@ export type VerifyActions = {
   cancel?: () => Promise<KycResult>;
   /** where the credits are added (the Billing page) */
   creditsHref?: string;
-  pin?: (pin: string) => Promise<{ state: string | null; city: string | null } | null>;
+  pin?: (pin: string) => Promise<{ state: string | null; city: string | null; names?: string[] } | null>;
   /** the address that takes one document (multipart `type` + `file`); answers the same words as the actions */
   uploadUrl: string;
 };
@@ -151,9 +152,14 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
       if (mine !== pinAsked.current) return;
       if (!found) return setPinNote(null);
       setV((x) => ({ ...x, state: typed.current.state || !found.state ? x.state : found.state, city: typed.current.city || !found.city ? x.city : found.city }));
+      setPinNames({ district: found.city, names: found.names ?? [] });
       setPinNote(found.state || found.city ? "filled" : null);
     });
   };
+  // the city as a pick list (owner, 25 Dec 2026): the PIN's own names, then the state's districts; "My city is not here" opens the free field; a city the phone service refused opens the list again, with what was typed kept
+  const [pinNames, setPinNames] = React.useState<{ district: string | null; names: readonly string[] } | null>(null);
+  const [freeCity, setFreeCity] = React.useState(false);
+  const cities = cityChoices(v.state, pinNames);
   const problems = detailsProblems(v, account === "business");
   const valid = Object.keys(problems).length === 0;
   // the API's own word for a bad field (a `422 kyc_fields_invalid`) is said with the same sentence as the screen's check, until that field is changed
@@ -163,6 +169,11 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
     return word && !edited[k] ? problemText(t, reasonProblem(word)) : null;
   };
   const shown = (k: keyof DetailsInput): string | null => (touched[k] || sent ? problemText(t, problems[k]) : null) ?? fromServer(k);
+  const cityRefused = !edited.city && !!server && Object.entries(server).some(([field, word]) => API_FIELD[field] === "city" && word === "city_not_found");
+  // a city the person typed that is not on the list keeps the free field (it is never hidden behind a list); after a refusal the typed name stays visible at the top of the list
+  const onList = v.city === "" || cities.options.includes(v.city);
+  const cityList = cities.options.length > 0 && ((!freeCity && onList) || cityRefused);
+  const cityOptions = cityRefused && !onList ? [v.city, ...cities.options] : cities.options;
   const set = (k: keyof DetailsInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => (setEdited((x) => ({ ...x, [k]: true })), setV((x) => ({ ...x, [k]: e.target.value })));
   const touch = (k: keyof DetailsInput) => () => setTouched((x) => ({ ...x, [k]: true }));
   const ctl = (k: keyof DetailsInput, id: string) => ({ id, required: true, "aria-required": true as const, "aria-invalid": shown(k) ? true : undefined, "aria-describedby": describedBy(id, shown(k)), onBlur: touch(k), className: fieldInput });
@@ -196,8 +207,30 @@ function Details({ t, account, prefill, busy, server, lookup, onSave }: { t: Say
         <input {...ctl("billingAddress", "kyc-addr")} type="text" autoComplete="street-address" maxLength={300} value={v.billingAddress} onChange={set("billingAddress")} />
       </RequiredField>
       <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-3">
-        <RequiredField t={t} id="kyc-city" label={t("pick.kyc.f.city")} error={shown("city")}>
-          <input {...ctl("city", "kyc-city")} type="text" autoComplete="address-level2" maxLength={60} value={v.city} onChange={(e) => ((typed.current.city = true), set("city")(e))} />
+        <RequiredField t={t} id="kyc-city" label={t("pick.kyc.f.city")} hint={t("pick.kyc.f.city.hint")} error={shown("city")}>
+          {cityList ? (
+            <select
+              {...ctl("city", "kyc-city")}
+              data-part="city-list"
+              value={cityOptions.includes(v.city) ? v.city : ""}
+              onChange={(e) => {
+                typed.current.city = true;
+                if (e.target.value === "__other") return setFreeCity(true);
+                setFreeCity(false);
+                set("city")(e);
+              }}
+            >
+              <option value="">{t("pick.kyc.f.city.choose")}</option>
+              {cityOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+              <option value="__other">{t("pick.kyc.f.city.other")}</option>
+            </select>
+          ) : (
+            <input {...ctl("city", "kyc-city")} type="text" autoComplete="address-level2" maxLength={60} value={v.city} onChange={(e) => ((typed.current.city = true), set("city")(e))} />
+          )}
         </RequiredField>
         <RequiredField t={t} id="kyc-state" label={t("pick.kyc.f.state")} error={shown("state")}>
           <select {...ctl("state", "kyc-state")} autoComplete="address-level1" value={v.state} onChange={(e) => ((typed.current.state = true), set("state")(e))}>

@@ -15,7 +15,9 @@ const GOOD = [{ Message: "Number of pincode(s) found:2", Status: "Success", Post
 
 describe("the PIN code lookup of the verification form", () => {
   it("reads the district of the first post office as the city and the state as one of ours", () => {
-    expect(parsePostal(GOOD)).toEqual({ state: "Andhra Pradesh", city: "Ananthapuramu" });
+    expect(parsePostal(GOOD)).toEqual({ state: "Andhra Pradesh", city: "Ananthapuramu", names: ["Anantapur H.O"] });
+    // the directory's own spelling for 515671 (Dharmavaram) is "Ananthapur": it ends as the spelling VoiceLink accepts
+    expect(parsePostal([{ Status: "Success", PostOffice: [{ Name: "Dharmavaram", Block: "Dharmavaram", District: "Ananthapur", State: "Andhra Pradesh" }, { Name: "Dharmavaram Bazar", Block: "Dharmavaram", District: "Ananthapur", State: "Andhra Pradesh" }] }])).toEqual({ state: "Andhra Pradesh", city: "Ananthapuramu", names: ["Dharmavaram", "Dharmavaram Bazar"] });
     expect(parsePostal([{ Status: "Error", PostOffice: null }])).toBeNull();
     expect(parsePostal({})).toBeNull();
     expect(stateFromPostal("Jammu & Kashmir")).toBe("Jammu and Kashmir");
@@ -33,7 +35,7 @@ describe("the PIN code lookup of the verification form", () => {
     flag.mode = "1";
     const net = vi.fn(async () => ({ ok: true, text: async () => JSON.stringify(GOOD) }));
     vi.stubGlobal("fetch", net);
-    expect(await lookupPin("515001")).toEqual({ state: "Andhra Pradesh", city: "Ananthapuramu" });
+    expect(await lookupPin("515001")).toEqual({ state: "Andhra Pradesh", city: "Ananthapuramu", names: ["Anantapur H.O"] });
     expect(net).toHaveBeenCalledTimes(1);
     expect(String((net.mock.calls[0] as unknown as [URL, RequestInit])[0])).toBe("https://api.postalpincode.in/pincode/515001");
     expect((net.mock.calls[0] as unknown as [URL, RequestInit])[1]).toMatchObject({ redirect: "error" }); // never follows a redirect elsewhere
