@@ -172,7 +172,7 @@ OWED_RULE = (
     "Also add \"owed\": null ONLY when nobody of the business has anything left to do for this customer, else {\"what\": at most 12 words in English, what somebody must do or find out (with the number of people or the place, if said), "
     "\"reason\": one of " + str(list(OWED_REASONS)) + ", \"day\": the day the customer named, in English, else null, \"time\": the time they named, else null}. Something IS owed when the assistant said, in any words, that somebody will call, find out, "
     "tell, confirm, be in touch or that it noted something; when a question stayed without an answer; when the customer wished a visit, an appointment, a table, a room, a service at their place or any other booking; when they asked for a "
-    "certain person; when they complained; or when it is urgent or somebody is in danger. Reasons in this order: urgent, complaint, person, visit (coming to the business), booking (anything else for a day or time), question. If you are not sure, it is owed."
+    "certain person; when they complained; or were harmed or let down by the business's own work, treatment or goods (that is a complaint, also when they only ask what to do about it); or when it is urgent or somebody is in danger. Reasons in this order: urgent, complaint, person, visit (coming to the business), booking (anything else for a day or time), question. If you are not sure, it is owed."
 )
 
 
@@ -288,6 +288,7 @@ def prompt(transcript: Sequence[dict[str, Any]], language: str, today: str, offe
         f"You write the record of a phone call between a business's AI assistant and a customer. Today is {today}. Use ONLY what the transcript says: never add a fact, a price, a name, a date or a promise that is not in it.",
         f"Answer with ONLY a JSON object: {{\"summary\": one short line of at most 14 words in English for the owner's list of calls, saying what the customer wanted and what happens next (the conversation may be in {LANGUAGE_NAMES.get(language, 'English')}), "
         f"\"outcome\": one of {list(OUTCOMES[:3])} (positive: the customer showed interest, asked about products or prices, or wants a visit or a call back; negative: they said they are not interested; unclear: ONLY when neither can be told), \"category\": one of {list(CATEGORIES)} or null, "
+        "\"stop_words\": the customer's own words, copied exactly, with which they asked not to be called or contacted again, else null. The category do_not_call is ONLY for a customer who asked that: a complaint, a refund wish, anger or an insult is never do_not_call, "
         "\"caller_name\": the name the customer gave for THEMSELVES, in Latin letters, else null (never the assistant's or the business's name), "
         "\"callback_at\": an ISO 8601 date-time if the customer asked to be called back at a time (resolve words like 'tomorrow evening' from today's date, evening = 18:00, morning = 10:00), else null, "
         f"\"captured\": an object of at most {MAX_CAPTURED_KEYS} short string facts the customer gave (for example budget, area, product, visit_day), else {{}}, "
@@ -325,6 +326,8 @@ def validate(raw: str) -> dict[str, Any] | None:
         agreed = data.get("agreed")
         if isinstance(agreed, str) and agreed.strip():
             out["agreed"] = " ".join(agreed.split())[:MAX_CAPTURED_VALUE]
+    if isinstance(data.get("stop_words"), str):
+        out["stop_words"] = data["stop_words"]
     if data.get("category") in CATEGORIES:
         out["category"] = data["category"]
     cb = data.get("callback_at")
@@ -357,6 +360,21 @@ def validate(raw: str) -> dict[str, Any] | None:
     return out or None
 
 
+# what a wish not to be contacted speaks about: an insult or a refund wish quoted by the summary is not one
+_CONTACT = re.compile(r"\b(?:call|phone|ring|contact|message|messages|text|whatsapp|sms|number|disturb|dial)|కాల్|ఫోన్|ఫోను|మెసేజ్|నంబర్|నెంబర్|డిస్టర్బ్|कॉल|काल|फोन|फ़ोन|मैसेज|मेसेज|नंबर|नम्बर|संपर्क|परेशान|डिस्टर्ब|ಕಾಲ್|ಕರೆ|ಫೋನ್|ಮೆಸೇಜ್|ನಂಬರ್|ಸಂಪರ್ಕ|ಡಿಸ್ಟರ್ಬ್", re.IGNORECASE)
+
+
+def _asked_not_to_be_called(transcript: Sequence[dict[str, Any]], quote: object) -> str:
+    """Did the caller ask not to be called again, as the summary says? "yes": the call's own reader (triggers.py) hears it in one of their lines, or in two that follow each other; "maybe": it does not, but the words the summary quotes were really said and speak of calls, messages or the number; "no": neither."""
+    from app.telephony import triggers
+
+    lines = [" ".join(str(t.get("text", "")).split()) for t in transcript if t.get("who") == "caller"]
+    if any(triggers.refusal_kind(line) for line in (*lines, *(f"{a} {b}" for a, b in zip(lines, lines[1:], strict=False)))):
+        return "yes"
+    words = _plain(str(quote or ""))
+    return "maybe" if words and _CONTACT.search(str(quote)) and any(words in _plain(line) for line in lines) else "no"
+
+
 async def from_model(llm: StreamingLlm, model: str, base: CallOutcome, language: str, today: str, *, offered_slots: Sequence[str] = (), questions: Sequence[dict[str, Any]] = (), goal: str | None = None, owed: bool = False) -> CallOutcome:
     """Add the model's summary and answers to a conversation that really happened (someone spoke). Any failure leaves `base` as it is. `owed`: also read what the business still has to do (an incoming call)."""
     if base.state != "completed" or not any(t.get("who") == "caller" for t in base.transcript) or base.do_not_call:
@@ -375,6 +393,18 @@ async def from_model(llm: StreamingLlm, model: str, base: CallOutcome, language:
         base.owed = data.get("owed", {})
     if "outcome" in data:
         base.outcome = data["outcome"]
+    if data.get("category") == "do_not_call":
+        heard = _asked_not_to_be_called(base.transcript, data.get("stop_words"))
+        if heard == "no":   # (25 Dec 2026) an angry caller and one who wanted a refund were put on the do-not-call list, and nobody heard of their complaint
+            del data["category"]
+            if owed and not base.owed:   # the summary read trouble into it and named nothing to do: somebody looks at it
+                base.owed = {"what": "An unhappy caller: read the call", "reason": "complaint"}
+        elif heard == "maybe" and owed:   # an incoming call: a person reads it and decides, and nothing is lost either way
+            del data["category"]
+            base.owed = {"reason": "question", **base.owed, "what": "; ".join(x for x in ("May have asked not to be called: read the call first", base.owed.get("what")) if x)[:MAX_CAPTURED_VALUE]}
+        elif heard == "maybe":   # an outgoing call: nobody dials again before the Owner has looked
+            base.do_not_call_unsure = True
+            base.captured = {**base.captured, "do_not_call": "not sure: please check before calling again"}
     if "category" in data:
         base.category = data["category"]
         if data["category"] == "wrong_person":   # the right number, a person who may not hear it: the call did not reach its goal

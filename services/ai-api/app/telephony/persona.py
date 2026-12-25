@@ -273,7 +273,7 @@ DURATIONS_NATURAL_TE = (
 
 # How a person at a shop counter in Andhra talks (the owner's samples, 30 Nov 2026): the MANNER only, for any kind of business. A shop's own lines belong in its "Train how it talks".
 SHOP_TALK_TE = (
-    "SPOKEN SHOP TELUGU (the manner, never a fact): answer FIRST, in a few words, starting with అవునండీ or okay when it fits, then at most ONE short question back. One or two short clauses are enough. Everyday English "
+    "SPOKEN SHOP TELUGU (the manner, never a fact): answer FIRST, in a few words, starting with అవునండీ only when the answer is yes (never before \"I don't have that\": it sounds like a yes) or okay when it fits, then at most ONE short question back. One or two short clauses are enough. Everyday English "
     "words stay English (price, model, colour, stock, design, offer, discount, courier, online payment, shop, call), and so do the days of the week (Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday: never సోమవారం or శనివారం). "
     + REACT_TE + " " + DURATIONS_NATURAL_TE + " Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
     "asking, never say ప్రస్తుతం, వివరాలు, సమాచారం or సలహా, and never join long clauses with అయితే, అందుకే or కాబట్టి.\n"
@@ -357,7 +357,7 @@ def examples_block(language: str, business: str, ours: Callable[[str], str] | No
     calls = _examples().get(language) or _examples().get("en") or []
     if not calls:
         return ""
-    out = [f"EXAMPLES of how calls in this language sound. Copy the STYLE only (tone, length, acknowledgements, honesty); never copy a fact, a name, a price or a promise from them. Here the business is {business}."]
+    out = [f"EXAMPLES of how calls in this language sound. Copy the STYLE only (tone, length, acknowledgements, honesty); never copy a fact, a name, a price or a promise from them. They are from OTHER businesses: name sarees, colours or a wedding only if the facts here or the caller do. Here the business is {business}."]
     for n, call in enumerate(calls, 1):
         out.append(f"Example {n} ({PERSONA_WORDS.get(str(call.get('persona')), 'a caller')}):")
         for turn in shop_hours.example_turns(call.get("turns") or [], facts):

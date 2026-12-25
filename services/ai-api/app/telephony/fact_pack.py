@@ -206,8 +206,8 @@ def address_fact(place: Any) -> str | None:
     shown = ", ".join(dict.fromkeys(x for x in (line, area, town) if x))[:ADDRESS_CHARS]
     if not shown:
         return None
-    search = f"say to search '{name}, {town}' on Google Maps" if name and town else "say to search the shop's name and town on Google Maps"
-    return f"Shop address: {shown}. If asked how to find the shop, give this address and {search}; never read out a link."
+    search = f"say to search '{name}, {town}' on Google Maps" if name and town else "say to search our name and town on Google Maps"
+    return f"Address: {shown}. If asked how to find us, give this address and {search}; never read out a link."
 
 
 # a list row that stands for everything ("Sarees, all collections"): whole words only ("सब" is not "सब्ज़ी")

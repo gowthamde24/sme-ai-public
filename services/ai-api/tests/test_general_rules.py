@@ -78,8 +78,59 @@ def test_beside_a_visit_time_or_a_hand_over_what_else_is_owed_is_kept_without_a_
     assert after({"summary": "x", "owed": owed}, handover=True).captured == {"next_step": "Price of the bridal set", "next_step_reason": "question"}
 
 
-def test_do_not_call_owes_nothing() -> None:
-    assert after({"summary": "x", "category": "do_not_call", "owed": True}).captured == {}
+def read(caller: str, *, said: str = "Okay.", owed_too: bool = True, **reply: Any) -> outcome.CallOutcome:
+    base = outcome.CallOutcome("completed", "goodbye", "unclear", None, transcript=[{"who": "caller", "text": caller}, {"who": "assistant", "text": said}])
+    raw = json.dumps({"summary": "x", "category": "do_not_call", **reply})
+    return outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((raw,)), "m", base, "en", "2026-12-25", owed=owed_too)), "inbound" if owed_too else "outbound")
+
+
+STOP = ["Don't call me again.", "నాకు మళ్ళీ కాల్ చేయొద్దు", "मुझे दोबारा कॉल मत करना", "ನನಗೆ ಮತ್ತೆ ಕಾಲ್ ಮಾಡಬೇಡಿ."]
+
+
+@pytest.mark.parametrize("words", STOP)
+@pytest.mark.parametrize("inbound", [True, False])
+def test_a_clear_do_not_call_me_is_one_and_owes_nothing(words: str, inbound: bool) -> None:
+    replies: list[dict[str, Any]] = [{}, {"owed": True}, {"stop_words": words}]
+    for more in replies:
+        done = read(words, owed_too=inbound, **more)
+        assert done.do_not_call and done.category == "do_not_call" and not done.do_not_call_unsure and done.captured == {}
+
+
+ANGRY = [
+    ("నిన్న మీ వాళ్ళు రిపేర్ చేసిన ఏసీ మళ్ళీ పాడైపోయింది, నా డబ్బులు తిరిగి ఇవ్వండి.", "owner గారే మీకు call చేస్తారు. మీ పేరు చెప్తారా?"),   # both from the exam of 25 Dec 2026
+    ("तुम लोग बेकार हो, एकदम चोर हो।", "आपकी बात owner तक पहुँचा दूँगी, वो आपसे खुद बात करेंगे।"),
+    ("ನಿಮ್ಮ ಕೆಲಸ ಸರಿ ಇಲ್ಲ, ದುಡ್ಡು ವಾಪಸ್ ಕೊಡಿ.", "owner ನಿಮಗೆ ಕಾಲ್ ಮಾಡ್ತಾರೆ."),
+    ("I called three times and nobody answers. You are cheats, I want my money back!", "The owner will call you back."),
+]
+
+
+@pytest.mark.parametrize(("caller", "said"), ANGRY)
+def test_anger_or_a_refund_wish_is_never_do_not_call_and_is_a_task(caller: str, said: str) -> None:
+    replies: list[dict[str, Any]] = [{}, {"owed": {"what": "Refund", "reason": "complaint"}}, {"stop_words": "do not call me"}]   # (the last: words nobody said)
+    for more in replies:
+        done = read(caller, said=said, **more)
+        assert not done.do_not_call and done.category is None and done.captured["follow_up"]
+    assert not read(caller, said=said, owed_too=False).do_not_call, "nor on an outgoing call"
+
+
+def test_words_our_reader_does_not_know_are_looked_at_by_a_person() -> None:
+    odd = "Lose my contact forever, good people."
+    inbound = read(odd, stop_words="Lose my contact forever")
+    assert not inbound.do_not_call and inbound.captured["follow_up"] and "May have asked not to be called" in inbound.captured["next_step"]
+    outbound = read(odd, owed_too=False, stop_words="Lose my contact forever")
+    assert outbound.do_not_call and outbound.do_not_call_unsure, "nobody dials again before the owner has looked"
+    kept = read(odd, stop_words="lose my contact forever.", owed={"what": "Refund of 500", "reason": "complaint"})
+    assert "Refund of 500" in kept.captured["next_step"] and kept.captured["next_step_reason"] == "complaint"
+
+
+def test_an_insult_the_summary_quotes_as_a_refusal_is_not_one() -> None:
+    assert not read("You are all thieves!", owed_too=False, stop_words="You are all thieves").do_not_call
+    assert read("You are all thieves!", stop_words="You are all thieves").captured["next_step_reason"] == "complaint", "and somebody hears of it, though nothing was promised"
+
+
+def test_harm_after_our_own_work_is_named_as_a_complaint_in_the_records_rule() -> None:
+    assert "harmed or let down by the business's own work, treatment or goods" in outcome.OWED_RULE
+    assert "a complaint, a refund wish, anger or an insult is never do_not_call" in outcome.prompt([], "en", "2026-12-25")[0]
 
 
 @pytest.mark.parametrize("line", ["Someone from the clinic will be in touch.", "The doctor will get in touch with you.", "I have noted it.", "Noted, Sunday at four.", "I've made a note of that.", "We'll follow up on this.", "The principal will reach you tomorrow.",
@@ -93,7 +144,9 @@ def test_ordinary_lines_are_none(line: str) -> None:
     assert not promises.follow_up_promised([line])
 
 
-@pytest.mark.parametrize("line", ["Team आपको इसी नंबर पर call करके बता देगी।", "इसकी पूरी जानकारी owner ही देंगी, वो आपसे खुद बात करेंगी।", "ಈ ವಿಷಯ owner ಗೆ ಹೇಳ್ತೀನಿ, ಅವರೇ ಕರೆ ಮಾಡಿ ಮಾತಾಡ್ತಾರೆ.", "ಅದು owner ಅವರೇ ನೋಡಿ ಹೇಳಬೇಕು.", "The owner can check and call you back."])
+@pytest.mark.parametrize("line", ["Team आपको इसी नंबर पर call करके बता देगी।", "इसकी पूरी जानकारी owner ही देंगी, वो आपसे खुद बात करेंगी।", "ಈ ವಿಷಯ owner ಗೆ ಹೇಳ್ತೀನಿ, ಅವರೇ ಕರೆ ಮಾಡಿ ಮಾತಾಡ್ತಾರೆ.", "ಅದು owner ಅವರೇ ನೋಡಿ ಹೇಳಬೇಕು.", "The owner can check and call you back.",
+                                  "Owner जी इस पर बात करेंगे", "हमारी टीम आपको जल्दी बता देगी", "आपकी बात owner तक पहुँचा दूँगी", "मैं owner तक पहुँचा देती हूँ", "ಸಿಬ್ಬಂದಿಯೇ ನಿಮಗೆ ಕರೆ ಮಾಡಿ ಎಲ್ಲಾ ಹೇಳ್ತಾರೆ", "ಅವರೇ ಕರೆ ಮಾಡಿ ಮಾತಾಡ್ತಾರೆ", "The owner can check and get back to you",
+                                  "ಈ ವಿಷಯ owner ಗೆ ತಿಳಿಸ್ತೀನಿ", "ఈ విషయం owner గారికి చేరవేస్తాను", "మా సిబ్బంది కాల్ చేస్తారు"])
 def test_who_and_what_in_one_sentence_is_a_promise(line: str) -> None:   # said in the exam of 25 Dec 2026, no to-do
     assert promises.follow_up_promised([line])
 
@@ -182,7 +235,7 @@ def test_the_rules_stand_once_on_every_kind_of_business_and_stay_short(language:
     assert len(general_rules.GOAL_DANGER) < 150 and len(text) + len(general_rules.today_line()) < 900
     for business in BUSINESSES:
         told = call(language, None, raw=FACTS, business=business)[0]
-        assert told.count("FOR EVERY CALL.") == 1 and "Not in the facts is not a no" in told
+        assert told.count("FOR EVERY CALL.") == 1 and "Not in the facts is not a no" in told and "had harm from our work" in told
     assert not any(w in text.lower() for w in ("saree", "shop", "clinic", "school", "stock"))
 
 
@@ -224,6 +277,16 @@ def test_our_own_words_fit_every_business(language: str) -> None:
     told = call(language, None, raw=raw, business="Asha Clinic")[0]
     assert "Also offered" in told and "ALSO OFFERED" in told and persona.NAME_ONLY_SAID[language] in told
     assert not any(w in told for w in ("shop assistant", "at the counter", "the shop sells", "Also sold", "about stock", "in the catalogue"))
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_the_example_calls_are_said_to_be_from_other_businesses(language: str) -> None:   # (a school's unclear caller was asked whether they want to see sarees)
+    told = call(language, None, raw=FACTS, business="Test School")[0]
+    assert told.count("They are from OTHER businesses: name sarees, colours or a wedding only if the facts here or the caller do.") == 1
+
+
+def test_a_telugu_reply_starts_with_yes_only_for_a_yes() -> None:
+    assert "అవునండీ only when the answer is yes" in call("te", None, raw=FACTS, business="Test School")[0]
 
 
 def test_the_exam_cases_are_whole_and_cover_the_rules_in_four_languages() -> None:

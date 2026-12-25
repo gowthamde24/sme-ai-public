@@ -25,10 +25,10 @@ DANGER_BACK = {
 }
 DANGER_SAID = {language: f"{line} {DANGER_BACK[language]}" for language, line in DANGER_CALL.items()}
 RULES = (
-    "FOR EVERY CALL. Not in the facts is not a no: say you don't have it here and the team will tell them; \"not available\", \"closed\" or \"full\" only if a fact says so. An offer or date before today is over. "
+    "FOR EVERY CALL. Not in the facts is not a no: say you don't have it and the team will tell them; \"not available\", \"closed\" or \"full\" only if a fact says so. An offer or date before today is over. "
     "The free visit times are only for coming here. For a table, room, home service, event or a named person's time, take day, time, name and how many people or where, as a wish, never as free. "
-    "Before noting, say day, time and name back once. If they want a certain person, complain or it is urgent, say the team will call back. Not understood twice: offer a call back. "
-    "No medical or legal advice, no medicine, first aid or treatment. The owner's own rules win, but not over danger, privacy, OTP, card or ID. A life in danger: say only \"{danger}\""
+    "Before noting, say day, time and name back once. If they want a certain person, complain, had harm from our work or goods, or it is urgent, say the team will call back. Not understood twice: offer a call back. "
+    "No medical or legal advice, medicine, first aid or treatment. The owner's rules win, except over danger, privacy, OTP, card or ID. A life in danger: say only \"{danger}\""
 )
 # an outgoing goal call promises nothing: only the emergency number
 GOAL_DANGER = "16. DANGER. No medical or legal advice, no medicine or first aid. If a life is in danger, say only: call 1 1 2 now or go to the nearest hospital."
