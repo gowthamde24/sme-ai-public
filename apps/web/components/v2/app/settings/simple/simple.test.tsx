@@ -158,7 +158,7 @@ describe("Business as sentences (JOBS)", () => {
     cleanup();
     const save = vi.fn(async () => ({ ok: true as const }));
     render(<BusinessSimple variant="card" words={words} action={save} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={addr} />);
-    expect(said(line("address"))).toBe("My shop is at 12-4-56, Gandhi Road in Brodipet, PIN code 522002.");
+    expect(said(line("address"))).toBe("My business is at 12-4-56, Gandhi Road in Brodipet, PIN code 522002.");
     expect(line("langs")).toBeNull(); // the card keeps the languages as they are
     await type(/My business is called/, "Glow Salon");
     await type(/PIN code …\. \(3\)/, "522003");
@@ -169,8 +169,8 @@ describe("Business as sentences (JOBS)", () => {
   });
   it("on the card only the Owner has the address to change; an Admin reads it", () => {
     draw({ variant: "card", choices: BUSINESS_LANGUAGES, address: addr, canEditAddress: false, owner: null });
-    expect(screen.queryByLabelText(/My shop is at/)).toBeNull();
-    expect(said(line("address"))).toBe("My shop is at 12-4-56, Gandhi Road in Brodipet, PIN code 522002.");
+    expect(screen.queryByLabelText(/My business is at/)).toBeNull();
+    expect(said(line("address"))).toBe("My business is at 12-4-56, Gandhi Road in Brodipet, PIN code 522002.");
   });
   it("the rows given to the card are under More choices", () => {
     draw({ variant: "card", choices: BUSINESS_LANGUAGES, owner: null, children: <p>Opening hours row</p> });

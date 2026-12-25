@@ -52,7 +52,7 @@ export function CallsAtOnce({ words, lines, owner, test = false, extra = null, b
           </>
         ) : (
           <>
-            <p className="m-0 mt-1 text-[15px] text-muted">{t("cpn.once.shared", { total: lines.total })}</p>
+            <p className="m-0 mt-1 text-[15px] text-muted">{lines.total === 1 ? t("cpn.once.shared.one") : t("cpn.once.shared", { total: lines.total })}</p>
             <ul role="list" data-part="once-lines" className="m-0 mt-3 grid list-none grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2.5 p-0">
               {lines.lines.map((l) => (
                 <li key={l.n} data-line={l.n} data-state={l.state} className={`flex min-h-14 min-w-0 flex-col justify-center rounded-md border px-3.5 py-2 font-semibold text-ink ${l.state === "open" ? "border-dashed border-line bg-transparent" : "border-ink bg-surface"}`}>

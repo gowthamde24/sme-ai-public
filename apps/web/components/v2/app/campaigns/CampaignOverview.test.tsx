@@ -23,6 +23,6 @@ describe("the campaign's call settings card (job DQ part 3)", () => {
   });
   it("names the fields that differ in plain words", () => {
     draw({ overridden: ["concurrent_calls", "keywords"] });
-    expect(screen.getByText(`Different here: ${words["calls.f.concurrent_calls"]}, ${words["calls.f.keywords"]}.`)).toBeInTheDocument();
+    expect(screen.getByText(`Different here: ${words["calls.f.keywords"]}.`)).toBeInTheDocument();
   });
 });

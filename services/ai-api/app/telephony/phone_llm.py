@@ -29,11 +29,13 @@ from app.talk_training import follow_up as follow_up_mod
 from app.telephony import (
     apology,
     call_back_number,
+    call_samples,
     closing,
     general_rules,
     language_rule,
     owner_wish,
     persona,
+    photo_claims,
     price_note,
     tone,
     triggers,
@@ -75,8 +77,10 @@ class PhoneLlm:
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.code_says: Callable[[str], None] = lambda _line: None   # tells the voice's guard that the next words are the code's own (app/talk_training/guard.py)
         self.asks_again: Callable[[str], None] = lambda _line: None   # a question of ours that is said once more, or "anything else?": checked like the model's words, but not dropped as a repeat (guard.py)
+        self.photo_line: Callable[[str], str] | None = None   # the true line about photos on an incoming call (the voice guard's, app/telephony/photo_claims.py); None: "did you send them?" goes to the model
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
+        self.samples: call_samples.CallSamples | None = None   # photos on WhatsApp during the call (CALL_SAMPLES and the business's own choice); None or not on: nothing here changes
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
@@ -84,6 +88,7 @@ class PhoneLlm:
         self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
         self._offered = False           # "if you do not want our calls, tell me" was the last thing said
         self._kept: list[str] | None = None   # events of the reply that is being looked at after a bare "okay"
+        self.connecting: Callable[[str], str | None] | None = None   # set by the call: what is said when the caller is being connected to a person, None when they are not
         self.goal_call = False          # an outgoing goal call: a wish for the owner is heard in more words there (nothing else writes it down: owner_wish.py)
         self._refused = False           # somebody who may not hear the subject was refused on this call (the {refusal} tag is seen only here: it is taken out before the history and the voice)
         self._invite_heard = False      # "anything else?" was heard by the caller at some point of this call
@@ -111,6 +116,8 @@ class PhoneLlm:
         return (self._honest_line(language) if self._honest_line is not None else None) or persona.HONEST_AI.get(language, persona.HONEST_AI["en"])   # the owner's short, warm words (6 Nov 2026): honest, never claims to be human
 
     def _handover(self, language: str) -> str:
+        if self.connecting is not None and (line := self.connecting(language)) is not None:   # a person's phone is being tried (hand_over.py)
+            return line
         if self.no_number:
             return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
         return follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
@@ -471,6 +478,33 @@ class PhoneLlm:
             self._event("handover")
             yield self._fixed(self._handover(language))
             return
+        sends = self.samples is not None and self.samples.on
+        photos_there = None
+        if self.photo_line is not None and not self.goal_call and not (sends and self.samples is not None and self.samples.nothing_yet() and any(call_samples.wish(text) == "send" for text in both)):
+            about = any(photo_claims.names_photos(owner_note.caller_text(m["content"])) for m in messages[-5:-1] if isinstance(m.get("content"), str))
+            photos_there = next((text for text in both if photo_claims.asks_if_sent(text, about=about)), None)
+            if photos_there is not None:   # "have you sent the photos?", "they did not come": the code knows, the model would guess
+                rest = asked_beside(photos_there, lambda part: photo_claims.asks_if_sent(part, about=True))
+                yield self._fixed(self.photo_line(language)) + " "
+                content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
+                if rest is None or not content:
+                    return
+                messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
+                last, admitted = rest, True
+        if self.samples is not None and self.samples.on:
+            system = f"{system}\n\n{call_samples.RULE}"
+            photos = self.samples.asked(both, ours_last, language) if photos_there is None else None
+            if photos is not None:   # the code sends them and says what became of it; the model answers whatever else was asked in the same breath
+                earlier = [owner_note.caller_text(m["content"]) for m in reversed(messages[:-1]) if isinstance(m.get("content"), str)][:4]
+                ask = call_samples.wish(photos) == "ask" and not call_samples.accepts(photos, ours_last)
+                async for line in self.samples.lines([photos], earlier, language, ask=ask):
+                    yield self._fixed(line) + " "
+                rest = None if ask else call_samples.rest_of(photos)   # (asked "shall I send them?": their yes comes first)
+                content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
+                if rest is None or not content:
+                    return
+                messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
+                last, admitted = rest, True
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK

@@ -26,7 +26,7 @@ type Toast = { id: number; text: string; undo: () => Promise<void> };
 const PART_WORD = { says: "jobs.job.part.says", settings: "jobs.job.part.settings", results: "jobs.job.part.results", faqs: "jobs.job.part.faqs", cost: "jobs.job.part.cost", findsOut: "jobs.job.part.finds" } as const;
 const PART_KEYS = Object.keys(PART_WORD) as (keyof typeof PART_WORD)[];
 
-export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHref = null, setupHref = null, whoExtra = null }: { detail: JobDetail; words: Words; base: string; lang: string; ago: Ago | null; actions: JobPageActions | null; /** Where a job that is not set up yet is set up. */ setupHref?: string | null; /** The old page that holds every setting of this job (JOBS on: Rules and Campaigns redirect to the job, this link opens them with ?all=1), or null. */ allSettingsHref?: string | null; /** The Who talks card's extras (the voice sample route, the other job the command offers, the change of any job); null = no play buttons and no command. */ whoExtra?: WhoExtra | null }) {
+export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHref = null, setupHref = null, whoExtra = null, greetingHref = null, lastCall = null }: { /** the greeting box of My assistant (the Owner, incoming calls); null = no "Change" */ greetingHref?: string | null; /** when the last incoming call came, in words; null = none, or not known */ lastCall?: string | null; detail: JobDetail; words: Words; base: string; lang: string; ago: Ago | null; actions: JobPageActions | null; /** Where a job that is not set up yet is set up. */ setupHref?: string | null; /** The old page that holds every setting of this job (JOBS on: Rules and Campaigns redirect to the job, this link opens them with ?all=1), or null. */ allSettingsHref?: string | null; /** The Who talks card's extras (the voice sample route, the other job the command offers, the change of any job); null = no play buttons and no command. */ whoExtra?: WhoExtra | null }) {
   const t = makeT(words);
   const { job } = detail;
   const canChange = actions !== null;
@@ -35,6 +35,11 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
   const [finds, setFinds] = useState<Record<string, boolean>>(() => Object.fromEntries(detail.findsOut.map((f) => [f.key, f.enabled])));
   const [faqs, setFaqs] = useState<readonly JobFaq[]>(detail.faqs);
   const [says, setSays] = useState<readonly JobSays[]>(detail.says);
+  const [read, setRead] = useState(detail.says);
+  if (read !== detail.says) {
+    setRead(detail.says); // the page was read again (a change by chat): the words of the server, not the ones of before
+    setSays(detail.says);
+  }
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   // the settings the API refused (`setting_invalid` names them in `fields`): marked until the next change
   const [badKeys, setBadKeys] = useState<readonly string[]>([]);
@@ -157,7 +162,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
           error={errors.header ?? null}
           onRename={(name) => renameTo(name)}
         >
-          <JobPower base={base} job={job} name={shownName} ago={ago} t={t} setEnabled={actions && actions.setEnabled} look={actions?.look} setupHref={setupHref} say={say} />
+          <JobPower base={base} job={job} name={shownName} ago={ago} lastCall={lastCall} t={t} setEnabled={actions && actions.setEnabled} look={actions?.look} setupHref={setupHref} say={say} />
         </JobHeader>
         {detail.who && detail.says.length ? (
           <WhoTalks
@@ -219,7 +224,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
             ))}
           </ul>
         ) : null}
-        {says.length > 0 ? <JobSaysCard says={says} language={detail.who ? undefined : language} values={values} t={t} disabled={!canChange} byKey={byKey} jobName={shownName} base={base} onChange={(k, v) => void choose(k, v)} /> : null}
+        {says.length > 0 ? <JobSaysCard says={says} language={detail.who ? undefined : language} values={values} t={t} disabled={!canChange} byKey={byKey} greetingHref={greetingHref} fixed={job.kind === "speed_to_lead"} onChange={(k, v) => void choose(k, v)} /> : null}
 
         <FindsOutCard items={detail.findsOut} enabled={finds} t={t} disabled={!canChange} onChange={(k, on) => void tick(k, on)} />
         {errors.finds ? (

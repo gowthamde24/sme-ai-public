@@ -373,7 +373,7 @@ def included_leads(state: dict[str, Any]) -> list[list[str]]:
 
 
 CONSENT_BODY: dict[str, dict[str, str]] = {
-    "walk_in": {"basis": "explicit_consent", "purpose": "To contact them about what they asked for in the shop", "how_collected": "They walked in and gave their number"},
+    "walk_in": {"basis": "explicit_consent", "purpose": "To contact them about what they asked for", "how_collected": "They walked in and gave their number"},
     "asked_us": {"basis": "explicit_consent", "purpose": "To reply to what they asked us", "how_collected": "They asked us to contact them"},
     "existing_customer": {"basis": "contractual", "purpose": "To serve an existing customer", "how_collected": "They are an existing customer of the business"},
 }

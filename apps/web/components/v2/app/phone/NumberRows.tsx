@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type * as React from "react";
 
+import type { RowAnswer } from "@/lib/employees/copy";
 import type { OwnNumber } from "@/lib/phone-picker/types";
 
 import { makeT, type Words } from "../words";
@@ -16,7 +17,7 @@ const day = (iso: string, locale: string): string => new Date(iso).toLocaleDateS
  * (never "ready" before a working call proved it), its rent a month from the credits, and "Renews on <date>" only once the rent job has set it. "Add another number" for the Owner of a
  * verified business: the second and later numbers skip the account and verification steps (choose, confirm). `fallbackPrice`: the price we show when an older API sends none.
  */
-export function NumberRows({ words, numbers, addHref, locale, fallbackPrice, proven, after = null }: { /** shown under the numbers, above "Add another number": how many calls come in at once (planner, 24 Dec 2026) */ after?: React.ReactNode; words: Words; numbers: readonly OwnNumber[]; addHref: string | null; locale: string; fallbackPrice: string; /** C1's phone_number_state is "ready" (a working call proved the number); false = calls are on but not proven yet ("On. Checking it with a first call."); undefined = an older API (as before) */ proven?: boolean }) {
+export function NumberRows({ words, numbers, addHref, locale, fallbackPrice, proven, after = null, answer }: { /** shown under the numbers, above "Add another number": how many calls come in at once (planner, 24 Dec 2026) */ after?: React.ReactNode; /** who answers a number whose calls are on, when that is not "your assistant" (a paused business, another AI employee) */ answer?: (n: OwnNumber) => RowAnswer; words: Words; numbers: readonly OwnNumber[]; addHref: string | null; locale: string; fallbackPrice: string; /** C1's phone_number_state is "ready" (a working call proved the number); false = calls are on but not proven yet ("On. Checking it with a first call."); undefined = an older API (as before) */ proven?: boolean }) {
   const t = makeT(words);
   if (numbers.length === 0) return null;
   return (
@@ -29,6 +30,7 @@ export function NumberRows({ words, numbers, addHref, locale, fallbackPrice, pro
           const calls = n.state === "getting_ready" ? "getting" : n.state === "kyc_pending" ? "pending" : n.state === "calls_on" ? "on" : "off";
           // ONE phone rule (planner, 19 Dec 2026): everything follows phone_number_state; "answers" only once a call proved it
           const stateKey = calls === "getting" && n.readyHint ? `phn.calls.getting.${n.readyHint}` : calls === "on" && proven === false ? "phn.calls.checking" : `phn.calls.${calls}`;
+          const by = calls === "on" ? (answer?.(n) ?? null) : null;
           const price = typeof n.monthlyPricePaise === "number" ? rupees(n.monthlyPricePaise) : fallbackPrice;
           return (
             <li key={n.number} data-number={n.number} data-state={n.state} className="border-b border-line py-3 last:border-b-0">
@@ -36,7 +38,7 @@ export function NumberRows({ words, numbers, addHref, locale, fallbackPrice, pro
                 {n.display} <small className="text-sm font-normal text-muted">{t(`pick.type.short.${n.type}` as "pick.type.short.mobile")}</small>
               </p>
               <p className="m-0 mt-1 text-[15px] text-ink" data-part="row-state">
-                {t(stateKey as "phn.calls.on")}
+                {by && (proven !== false || !by.name) ? t(by.key, { name: by.name ?? "" }) : t(stateKey as "phn.calls.on")}
               </p>
               {/* a number our support stopped renewing (C1's PR-3) is not charged again: no "a month from your credits", no "Renews on"; it says until when it stays on */}
               {n.renews === false ? (

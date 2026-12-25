@@ -195,7 +195,7 @@ export default async function LeadPage({
         <>
         {WRITE_ROLES.includes(tenant.role) ? (
           <ContactLead
-            words={contactWords(await getLang())}
+            words={contactWords(await getLang(), pack)}
             actions={{ whatsapp: contactWhatsAppAction.bind(null, tenantId, leadId), call: requestCallAction.bind(null, tenantId, leadId) }}
             bookHref={`/app/tenants/${tenantId}/visits?lead=${leadId}#book`}
             sareeHref={pack === null || hasModule(pack, "catalogue") ? `/app/tenants/${tenantId}/catalogue?lead=${leadId}` : undefined}

@@ -13,7 +13,7 @@ import { card, field, primary, secondary } from "../visits/styles";
 import { CatalogueFiltersSimple } from "./CatalogueFiltersSimple";
 import { FreshPhotos } from "./FreshPhotos";
 import { Photo } from "./Photo";
-import { ItemCard, vocab } from "./ItemCard";
+import { ItemCard, aboutLine, vocab } from "./ItemCard";
 import { bandText, STOCK_CHOICES, activeFilters, badgesOf, priceOf, hrefFor, isFiltered, soonestExpiry, toggled, type CatalogueQuery } from "./catalogue-logic";
 
 export type CatalogueViewProps = { /** Design system v6 (DESIGN_V6): the page header with the "?" and the main button, a line about drafts, an Edit link on each saree and an empty page that shows its next step. */ ds?: boolean; /** The page's H1: its menu row's word (owner rule, 6 Nov: the H1 is the menu's word); null = the view's own. */ title?: string | null;
@@ -27,12 +27,16 @@ export type CatalogueViewProps = { /** Design system v6 (DESIGN_V6): the page he
   items: readonly ItemSummary[] | null;
   /** More items exist: the API's cursor for the link (also null when the page has read as many as it will). */
   more: string | null;
+  /** this page was reached through "Show more": the numbers below count the sarees on the page only */
+  paged?: boolean;
   /** app v4 (part 6): what is running low, drawn under the heading (the page reads and builds it). */
   top?: React.ReactNode;
   /** The customer a saree is being chosen for (the lead page's "Send a saree"), kept on every link. */
   lead: { leadId: string; label: string } | null;
   /** JOBS (the simplicity pass): the search and the filters are one card of plain sentences ("Show all sarees, made of any fabric."), the colour, occasion and price under "More choices" */
   simple?: boolean;
+  /** A business type with `photo_items`: no fabric and no occasion to filter by. */
+  product?: boolean;
 };
 
 const chipClass = (on: boolean) =>
@@ -48,7 +52,7 @@ function Chip({ href, on, children, words }: { href: string; on: boolean; childr
 }
 
 /** The catalogue page (job BC): search, filters as chips, the photo grid. It only draws what the server read; a catalogue that could not be read says so in its place. */
-export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, lead, help, top = null, simple = false }: CatalogueViewProps) {
+export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, paged = false, lead, help, top = null, simple = false, product = false }: CatalogueViewProps) {
   const admin = role === "owner" || role === "admin";
   const leadId = lead?.leadId ?? null;
   const link = (q: CatalogueQuery) => hrefFor(base, q, { lead: leadId });
@@ -56,6 +60,8 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
   // the first-saree call to action stands alone: the header button would only say the same thing twice
   const firstSaree = items !== null && items.length === 0 && !isFiltered(query);
   const drafts = ds && admin && items !== null ? items.filter((i) => !i.active).length : 0;
+  // the list is only part of the sarees (more follow, or this page came through "Show more"): the numbers say "these", never "so far" or all
+  const partial = more !== null || paged;
   const told = drafts > 0 ? (items ?? []).filter((i) => !i.active && i.assistant_may_tell === true).length : 0;
   const addButton = admin && !firstSaree ? (
     <Link href={`${base}/catalogue/new`} className={primary}>
@@ -87,7 +93,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         {top}
         {drafts > 0 ? (
           <p data-note="drafts" className="rounded-xl bg-surface-2 px-4 py-3 text-base">
-            {say(words, "catalogue.v6.drafts", { n: drafts })}
+            {say(words, partial ? "catalogue.v6.drafts.page" : "catalogue.v6.drafts", { n: drafts })}
             {told > 0 ? ` ${say(words, "catalogue.v6.drafts.told", { n: told })}` : ""}
           </p>
         ) : null}
@@ -99,7 +105,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         ) : null}
 
         {simple ? (
-          <CatalogueFiltersSimple base={base} words={words} query={query} leadId={leadId} effect={items && items.length > 0 ? say(words, "jobs.pg.cat.effect", { what: more ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length }) }) : null} />
+          <CatalogueFiltersSimple product={product} base={base} words={words} query={query} leadId={leadId} effect={items && items.length > 0 ? say(words, "jobs.pg.cat.effect", { what: partial ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length }) }) : null} />
         ) : (
           <>
         <form method="get" action={`${base}/catalogue`} role="search" className="flex flex-wrap items-end gap-3">
@@ -132,7 +138,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
                 </Chip>
               )),
             )}
-            {group(
+            {product ? null : group(
               "fabric",
               "catalogue.filter.fabric",
               FABRICS.map((f) => (
@@ -150,7 +156,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
                 </Chip>
               )),
             )}
-            {group(
+            {product ? null : group(
               "occasion",
               "catalogue.filter.occasion",
               OCCASIONS.map((o) => (
@@ -216,7 +222,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         ) : (
           <>
             {simple ? null : <p className="text-sm text-muted" aria-live="polite">
-              {more ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length })}
+              {partial ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length })}
             </p>}
             {filtersOpen() ? (
               <nav aria-label={say(words, "catalogue.view.label")} data-part="view-switch" className="flex gap-1 text-[15px]">
@@ -240,7 +246,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[17px] font-semibold text-ink">{item.name}</span>
-                        <span className="block truncate text-[15px] text-muted">{vocab(words, "fabric", item.fabric, item.fabric_label)}</span>
+                        <span className="block truncate text-[15px] text-muted">{aboutLine(words, item)}</span>
                       </span>
                       <span className="shrink-0 text-right text-[15px]">
                         <span className="block font-semibold text-ink">{priceOf(item, words)}</span>

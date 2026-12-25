@@ -22,7 +22,7 @@ from app.telephony.gate import IST, VISIT_DAYS
 STATEMENT = "These people visited or spoke to us and agreed to a call."
 STATEMENT_VERSION = "visit-2026-12-21"
 MAX_PEOPLE = 200
-GOAL = "Talk with each person about what they asked at the shop."
+GOAL = "Talk with each person about what they asked."
 # what a shop may not put in "what they asked": an offer or a link (the call is about their question, never a sales message)
 _NOT_ALLOWED = re.compile(r"https?:|www\.|\b(?:offers?|discounts?|sale|coupons?|cashback|free gift|limited time)\b|ఆఫర్|డిస్కౌంట్|కూపన్|ऑफर|ऑफ़र|डिस्काउंट|छूट|ಆಫರ್|ಡಿಸ್ಕೌಂಟ್|ರಿಯಾಯಿತಿ|சலுகை|ഓഫർ", re.IGNORECASE)
 

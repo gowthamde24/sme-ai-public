@@ -44,6 +44,33 @@ afterEach(() => {
   nav.refresh.mockReset();
 });
 
+describe("the chat list: our reply that has not gone yet, and deleted messages (owner, 25 Dec 2026)", () => {
+  it("'Answered' only for a sent reply: waiting for the morning says so; no reply_state = as before; a deleted message says 'Message deleted'", () => {
+    const rows = parseConversationPage({
+      conversations: [
+        conv(L1, { name: "Asha Rao", last_direction: "out", preview: "Thank you", last_by: "owner", reply_state: "waiting_morning" }),
+        conv(L2, { name: "Meena", last_direction: "out", preview: "Sure", last_by: "owner", reply_state: "sent" }),
+        conv(L3, { name: "Sunil", last_direction: "out", preview: "Ok", last_by: "owner" }),
+        conv(L4, { name: "Ravi", last_direction: "in", preview: "[revoke]" }),
+      ],
+      next_before: null,
+    }).conversations;
+    render(<ChatList words={W} base={BASE} filter="all" q="" chats={rows} waiting={new Set()} selectedId={null} now={NOW} olderHref={null} />);
+    const said = [...document.querySelectorAll('[data-part="handled-by"]')].map((e) => e.textContent);
+    expect(said.slice(0, 3)).toEqual(["Waits for the morning", "Answered", "Answered"]);
+    expect(document.body.textContent).toContain("Message deleted");
+    expect(document.body.textContent).not.toContain("[revoke]");
+  });
+});
+
+describe("hold_reason on a chat row (C1, 25 Dec 2026)", () => {
+  it("window_closed does not say 'Waits for the morning': it says it needs the owner", () => {
+    const rows = parseConversationPage({ conversations: [conv(L1, { name: "Asha Rao", last_direction: "out", preview: "Thank you", last_by: "owner", reply_state: "waiting_morning", hold_reason: "window_closed" })], next_before: null }).conversations;
+    render(<ChatList words={W} base={BASE} filter="all" q="" chats={rows} waiting={new Set()} selectedId={null} now={NOW} olderHref={null} />);
+    expect(document.querySelector('[data-part="handled-by"]')?.textContent).toBe("Needs you: it will not go by itself");
+  });
+});
+
 describe("the chat list", () => {
   const list = (over: Partial<React.ComponentProps<typeof ChatList>> = {}) => render(<ChatList words={W} base={BASE} filter="all" q="" chats={CHATS} waiting={new Set([L1])} selectedId={null} now={NOW} olderHref={null} {...over} />);
   it("each row says who handled it: Reply ready for you, Answered by assistant, the outcome, or Done", () => {
@@ -144,7 +171,7 @@ describe("the conversation", () => {
     expect(bubbles.map((b) => b.getAttribute("data-by")).sort()).toEqual(["owner", "phone", "system", "unknown"]);
     expect(by("owner")).toHaveTextContent(/sent from .+/);
     expect(by("owner")).not.toHaveTextContent("sent by you");
-    expect(by("phone")).toHaveTextContent("sent from the shop phone");
+    expect(by("phone")).toHaveTextContent("sent from the business phone");
     expect(by("system")).toHaveTextContent("automatic message");
     expect(by("unknown")).not.toHaveTextContent(/sent (by|from)|written by|automatic/);
     for (const b of bubbles) {
@@ -651,14 +678,14 @@ describe("photos in the chat (owner, 23 Dec 2026)", () => {
     const thread = withItems({ direction: "in", id: M(2), at, text: "[image]" });
     const line = () => document.querySelector('[data-part="photo-elsewhere"]');
     render(convo({ thread, waiting: null, phoneApp: true }));
-    expect(line()).toHaveTextContent("Photo received. Open it in WhatsApp on the shop's phone.");
+    expect(line()).toHaveTextContent("Photo received. Open it in WhatsApp on the business's phone.");
     expect(document.body).not.toHaveTextContent("[image]");
     cleanup();
     render(convo({ thread, waiting: null }));
     expect(line()).toHaveTextContent("Photo received. It cannot be shown here.");
     cleanup();
     render(convo({ thread: withItems({ direction: "out", id: M(2), at, text: "[image]", status: "sent", by: "phone" }), waiting: null }));
-    expect(line()).toHaveTextContent("Photo sent from the shop's phone.");
+    expect(line()).toHaveTextContent("Photo sent from the business's phone.");
   });
 });
 
@@ -897,3 +924,15 @@ describe("the Chats page", () => {
 });
 
 void waitFor;
+
+describe("honest counts (review, 25 Dec 2026): a list that is only part of the chats shows no numbers", () => {
+  const list = (over: Partial<React.ComponentProps<typeof ChatList>> = {}) => render(<ChatList words={W} base={BASE} filter="all" q="" chats={CHATS} waiting={new Set([L1])} selectedId={null} now={NOW} olderHref={null} {...over} />);
+  it("with an Older page (or reached through it) the chips carry no numbers; whole list: as before", () => {
+    list({ olderHref: `${BASE}/chats?before=x`, partial: true });
+    expect(document.querySelector('[data-filter="all"]')?.textContent).toBe("All");
+    expect(document.querySelector('[data-filter="all"] .tabular-nums')).toBeNull();
+    cleanup();
+    list();
+    expect(document.querySelector('[data-filter="all"] .tabular-nums')).not.toBeNull();
+  });
+});

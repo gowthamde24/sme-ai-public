@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { fmtDay, offReason, resultSentence } from "@/lib/jobs/result";
 import { jobGateKey, jobNameKey, jobState, jobStatusWords, type Job } from "@/lib/jobs/types";
 
-import { ASKS, AskOn, LostNote, gateHref } from "./AskOn";
+import { ASKS, asksOff, AskOn, LostNote, gateHref } from "./AskOn";
 import { ICON, SpeaksChips, type JobActions } from "./JobRow";
 import { useJobSwitch } from "./useJobSwitch";
 import { makeT, type Words } from "../words";
@@ -121,7 +121,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
             </button>
           )
         ) : (
-          <StatusSwitch on label={name} onText={t("jobs.sw.on")} offText={t("jobs.sw.off")} busy={busy} onChange={() => void change(false)} />
+          <StatusSwitch on label={name} onText={t("jobs.sw.on")} offText={t("jobs.sw.off")} busy={busy || ask} onChange={() => (asksOff(job.kind) ? setAsk(true) : void change(false))} />
         )}
         {(some || (off && why === "pause" && !held)) && actions && !ask ? (
           <button type="button" disabled={busy} onClick={() => void change(false)} data-part="job-pause-all" className={`write-ctl ${act} border-ink disabled:opacity-60`}>
@@ -139,6 +139,23 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
             box.current?.focus(); // the button goes away: the focus stays in this row
             setAsk(false);
             void change(true);
+          }}
+          onNo={() => {
+            box.current?.focus();
+            setAsk(false);
+          }}
+        />
+      ) : null}
+      {ask && !off && !some && !needs && asksOff(job.kind) ? (
+        <AskOn
+          name={name}
+          question={t("jobs.line.off.ask")}
+          yes={t("jobs.line.off.yes")}
+          no={t("jobs.line.off.no")}
+          onYes={() => {
+            box.current?.focus();
+            setAsk(false);
+            void change(false);
           }}
           onNo={() => {
             box.current?.focus();

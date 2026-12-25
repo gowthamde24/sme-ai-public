@@ -12,6 +12,7 @@ import { CALL_BUCKETS } from "@/lib/calls/buckets";
 import type { TimelineItem } from "@/lib/api/customer-timeline";
 import { byStatus, callsHref, lineOptions, narrow, type CallsQuery } from "@/lib/calls/filter";
 import { statusCounts } from "@/lib/calls/status";
+import type { CallStatusWord } from "@/lib/api/calls";
 import { refuseWhy } from "@/lib/calls/view";
 
 import { btnQuiet, pageMain } from "../../ui";
@@ -34,6 +35,8 @@ export type CallsV6Props = {
   calls: readonly CallRow[] | null;
   now: number;
   olderHref: string | null;
+  /** the calls on this page are only part of them (an Older page exists, or this page was reached through it) */
+  partial?: boolean;
   selectedId: string | null;
   /** the call was picked in the address: on a phone the panel then replaces the list (a call chosen by default does not) */
   phoneOpen: boolean;
@@ -75,7 +78,10 @@ export function CallsV6(p: CallsV6Props) {
   const why = (reason: string | null) => p.words[`ph.why.${refuseWhy(reason)}`] ?? "";
   const all = p.calls ?? [];
   const narrowed = narrow(all, p.query, p.now, p.words, why);
-  const counts = statusCounts(narrowed);
+  // The numbers on the status chips (review, 25 Dec 2026): the whole workspace's numbers from the API while nothing narrows the list; the rows on the page when the page holds every call; else none (they would count this page only)
+  const plainList = p.query.bucket === "all" && p.query.when === "any" && p.query.line === null && p.query.q === "";
+  const counts: Record<CallStatusWord | "all", number> | null =
+    plainList && p.counts ? { ...p.counts.statuses, all: p.counts.buckets.all } : p.partial ? null : statusCounts(narrowed);
   const shown = byStatus(narrowed, p.query.status);
   const live = all.filter((c) => c.live);
   const open = p.phoneOpen;

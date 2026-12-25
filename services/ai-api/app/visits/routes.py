@@ -22,6 +22,7 @@ from app.outbox import service as outbox_service
 from app.outbox.models import CallRequestOut, DispatchOut, OutboxMessageOut
 from app.suppression.exit_check import exit_check
 from app.tenancy.models import Role
+from app.tenancy.repository import UpstreamError
 from app.visits import service, texts
 from app.visits.models import (
     BookVisitIn,
@@ -41,6 +42,7 @@ from app.visits.models import (
     TodayVisitsOut,
     VisitChangeOut,
     VisitCompleteOut,
+    VisitConfirmationOut,
     VisitListOut,
     VisitOut,
     VisitResultOut,
@@ -196,6 +198,28 @@ def list_visits(
     return service.list_out(raw)
 
 
+@router.get("/visits/confirmation", response_model=VisitConfirmationOut)
+def confirmation_preview(ctx: SalesPlus, runtime: RuntimeDep, lead_id: str | None = None, call_id: str | None = None, visit_id: str | None = None) -> VisitConfirmationOut:
+    """Before saving: will this customer get a WhatsApp confirmation, and if not, why (exactly one of lead_id, call_id, visit_id)? 404 while VISIT_CONFIRM_WHATSAPP is off. Owner, Admin and Sales."""
+    if not runtime.visit_confirm:
+        raise not_found()
+    asked = {"p_lead_id": lead_id, "p_call_id": call_id, "p_visit_id": visit_id}
+    if sum(v is not None for v in asked.values()) != 1:
+        raise ApiError(422, "validation_error", "Invalid input.")
+    raw = _repo(runtime).confirmation_preview(ctx.principal.token, {"p_tenant_id": str(ctx.tenant.id), **{k: str(_row_id(v)) for k, v in asked.items() if v is not None}})
+    try:
+        return VisitConfirmationOut(**raw)
+    except (TypeError, ValueError):
+        raise UpstreamError("unexpected confirmation answer") from None
+
+
+def confirmation_choice(sent: set[str], value: bool | None, on: bool) -> bool | None:
+    """The box beside a booking; without the switch the field is refused like any unknown one."""
+    if "send_confirmation" in sent and not on:
+        raise ApiError(422, "validation_error", "Invalid input: send_confirmation", extra={"fields": ["send_confirmation"]})
+    return value
+
+
 @router.get("/visits/{visit_id}", response_model=VisitOut)
 def get_visit(visit_id: str, ctx: AnyMember, runtime: RuntimeDep) -> VisitOut:
     return _visit(runtime, ctx, _row_id(visit_id))
@@ -204,23 +228,24 @@ def get_visit(visit_id: str, ctx: AnyMember, runtime: RuntimeDep) -> VisitOut:
 # ------------------------------------------------------------------------------------------------ booking and the steps
 @router.post("/visits", response_model=VisitResultOut)
 def book_visit(body: BookVisitIn, ctx: SalesPlus, runtime: RuntimeDep) -> VisitResultOut:
-    """Book a visit in a slot of an India date. Retrying with the same visit_id replays. The visit starts `booked`; nothing is sent."""
-    result = _repo(runtime).book(
-        ctx.principal.token,
-        {
-            "p_visit_id": str(body.visit_id),
-            "p_tenant_id": str(ctx.tenant.id),
-            "p_lead_id": str(body.lead_id),
-            "p_date": body.date.isoformat(),
-            "p_slot_start": body.slot_start,
-            "p_party_size": body.party_size,
-            "p_purpose": body.purpose,
-            "p_note": body.note,
-            "p_advance_paise": body.advance_paise,
-            "p_source": "staff",
-            "p_staff_id": str(body.staff_id) if body.staff_id else None,
-        },
-    )
+    """Book a visit in a slot of an India date. Retrying with the same visit_id replays. The visit starts `booked`; nothing is sent here
+    (with VISIT_CONFIRM_WHATSAPP the worker sends the confirmation within a minute or two, unless `send_confirmation` is false or it cannot go)."""
+    choice = confirmation_choice(body.model_fields_set, body.send_confirmation, runtime.visit_confirm)
+    args = {
+        "p_visit_id": str(body.visit_id),
+        "p_tenant_id": str(ctx.tenant.id),
+        "p_lead_id": str(body.lead_id),
+        "p_date": body.date.isoformat(),
+        "p_slot_start": body.slot_start,
+        "p_party_size": body.party_size,
+        "p_purpose": body.purpose,
+        "p_note": body.note,
+        "p_advance_paise": body.advance_paise,
+        "p_source": "staff",
+        "p_staff_id": str(body.staff_id) if body.staff_id else None,
+    }
+    repo = _repo(runtime)
+    result = repo.book(ctx.principal.token, args) if choice is None else repo.book_choice(ctx.principal.token, args, choice)
     return VisitResultOut(
         visit=_visit(runtime, ctx, body.visit_id), replayed=result.get("replayed") is True
     )

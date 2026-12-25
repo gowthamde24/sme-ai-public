@@ -4,6 +4,7 @@ together. Before this day "15 వేలు" was read as Rs 15 and Rs 1,000 (a li
 # ruff: noqa: E501
 from __future__ import annotations
 
+import gc
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -139,14 +140,19 @@ def test_a_hostile_sentence_costs_what_a_long_sentence_costs(name: str) -> None:
     """The new reader on 12,000 characters and more (a spoken sentence is about 150): well under a second, and twice the text is about twice the time, not four times."""
     text = HOSTILE[name]
 
-    def took(t: str) -> float:
-        best = 9.0
-        for _ in range(3):
-            start = time.process_time()
-            sa.read(t, price_context=True)
-            best = min(best, time.process_time() - start)
-        return best
+    def once(t: str) -> float:
+        start = time.process_time()
+        sa.read(t, price_context=True)
+        return time.process_time() - start
 
-    whole, half = took(text), took(text[: len(text) // 2])
+    # in turn, not first one and then the other: a slow moment of a shared machine (18 ms against 65 on 25 Dec 2026, for a reader that takes twice the time for twice the text) then slows both
+    whole = half = 9.0
+    gc.collect()
+    gc.disable()  # Python's memory cleaning walks the whole test run's objects: it made 29 ms out of 12 (25 Dec 2026)
+    try:
+        for _ in range(9):
+            whole, half = min(whole, once(text)), min(half, once(text[: len(text) // 2]))
+    finally:
+        gc.enable()
     assert whole < 0.6, (name, whole)
     assert whole < 0.02 or whole < half * 3.2, (name, half, whole)

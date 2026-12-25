@@ -174,7 +174,8 @@ export type TalkPrefsCard = { kind: "talk_prefs"; id: string; changed: string[];
  */
 export const MESSAGE_STATES = ["queued", "sent", "failed", "manual"] as const;
 export type MessageState = (typeof MESSAGE_STATES)[number];
-export type MessageCard = { kind: "message"; id: string; messageId: string | null; recipient: string; text: string; state: MessageState; undoUntil: string | null; manualReason: "test_recipient_only" | null; delivery: "sent" | "delivered" | "read" | null };
+/** `goesAt`: set while the message waits for the end of the shop's quiet hours (C1, 25 Dec 2026: no "On its way", no countdown, Undo until then); `quiet`: it waits for the night without a time (an API from before goes_at) */
+export type MessageCard = { kind: "message"; id: string; messageId: string | null; recipient: string; text: string; state: MessageState; undoUntil: string | null; manualReason: "test_recipient_only" | null; delivery: "sent" | "delivered" | "read" | null; goesAt?: string | null; quiet?: boolean; /** `hold_reason: "window_closed"`: WhatsApp will not take it in the morning (the customer last wrote more than 24 hours ago), so it does NOT go by itself */ windowClosed?: boolean };
 
 /** "Which Kalyani?" as buttons (C1, 14 Nov): tapping an option sends its `value` as the next message of the same conversation, which answers the waiting question. Two to six options. */
 export type ChooseCard = { kind: "choose"; id: string; question: string; options: { label: string; value: string }[] };
@@ -379,7 +380,10 @@ export function parseWorkCard(json: unknown, base: string): WorkCard | null {
       const messageId = json.message_id === null || json.message_id === undefined ? null : id(json.message_id);
       if (!state || !recipient || !text || (json.message_id != null && messageId === null)) return null;
       const until = isRec(json.undo) && typeof json.undo.until === "string" && !Number.isNaN(Date.parse(json.undo.until)) ? json.undo.until.slice(0, 40) : null;
-      return { kind: "message", id: cardId, messageId, recipient, text, state, undoUntil: state === "queued" || state === "sent" ? until : null, manualReason: json.manual_reason === "test_recipient_only" ? "test_recipient_only" : null, delivery: one(["sent", "delivered", "read"] as const, json.delivery) };
+      // C1, 25 Dec 2026: hold_reason = quiet_hours (goes by itself at goes_at) | window_closed (will not go by itself) | null; an unknown word promises nothing; `reason` is the older way to say quiet hours
+      const hold = typeof json.hold_reason === "string" ? json.hold_reason : null;
+      const goesAt = typeof json.goes_at === "string" && !Number.isNaN(Date.parse(json.goes_at)) ? json.goes_at.slice(0, 40) : null;
+      return { kind: "message", id: cardId, messageId, recipient, text, state, undoUntil: state === "queued" || state === "sent" ? until : null, manualReason: json.manual_reason === "test_recipient_only" ? "test_recipient_only" : null, delivery: one(["sent", "delivered", "read"] as const, json.delivery), goesAt: state === "queued" ? goesAt : null, quiet: state === "queued" && (hold === "quiet_hours" || (hold === null && json.reason === "quiet_hours")), windowClosed: (state === "queued" || state === "failed") && hold === "window_closed" };
     }
     case "plan": {
       const plan = parsePlan(json.plan);

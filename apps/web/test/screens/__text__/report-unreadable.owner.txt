@@ -10,8 +10,8 @@ Mon, 5 Oct to Sun, 11 Oct What happened in your business this week, Monday to Su
 ## How fast you say OK
 {role=status} Could not read this part. Reload the page to try again.
 How fast customers hear back from you is not available yet.
-{label="Sarees sent most"}
-## Sarees sent most
+{label="Products sent most"}
+## Products sent most
 {role=status} Could not read this part. Reload the page to try again.
 {label="Your assistant this week"}
 ## Your assistant this week

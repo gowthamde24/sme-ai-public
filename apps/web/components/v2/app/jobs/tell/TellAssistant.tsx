@@ -7,6 +7,7 @@ import * as React from "react";
 
 import type { Reply } from "@/components/v2/app/cc/kit";
 import { JOB_NAME_MAX, KIND_KEYS, TELL_KINDS, TELL_LANGS, TELL_MODES, TELL_TEXT_MAX, TELL_TEXT_MIN, optionsOf, settingsPatch, startValues, stillUnclear, type TellDraft, type TellLang, type TellMode } from "@/lib/jobs/tell";
+import { jobIdeasFrom } from "@/lib/examples/job-ideas";
 import type { JobKind } from "@/lib/jobs/types";
 
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../../ui";
@@ -24,7 +25,19 @@ export type TellActions = {
   turnOn: (input: { kind: JobKind; name: string; settings: Record<string, string | boolean> }) => Promise<Reply<{ jobId: string | null; waiting: boolean; /** the page where the OK is given */ href?: string | null; saved: boolean }>>;
 };
 
-const EXAMPLES = ["jobs.tell.ph.1", "jobs.tell.ph.2", "jobs.tell.ph.3"] as const;
+/** The one neutral line of the empty box, shown when the shop's own business type has nothing readable (jobs.tell.ph.2 and .3 are no longer drawn: a clinic saw a saree line). */
+const NEUTRAL = "jobs.tell.ph.1";
+/** The shop's own example sentences: its business type's job templates, read through the New job sheet's one read (an Owner/Admin action; the tenant is the last part of `base`). Anything that goes wrong = none, so the box keeps its neutral line. */
+async function readIdeas(base: string): Promise<string[]> {
+  try {
+    const tenantId = base.split("/").filter(Boolean).pop() ?? "";
+    const { loadNewJobSheetAction } = await import("@/app/app/tenants/[tenantId]/jobs/sheet-actions");
+    const r = await loadNewJobSheetAction(tenantId);
+    return r.ok && r.data ? jobIdeasFrom(r.data.data, r.data.lang) : [];
+  } catch {
+    return [];
+  }
+}
 const MODE_ICON = { enquiry: Zap, list: List, incoming: PhoneIncoming } as const;
 const MODE_TONE = { enquiry: "call", list: "chat", incoming: "visit" } as const;
 /** The language names in their own scripts (never translated). */
@@ -80,7 +93,7 @@ function Fixed({ label, children, part }: { label: string; children: React.React
   );
 }
 
-export function TellAssistant({ words, base, actions }: { words: Words; base: string; actions: TellActions }) {
+export function TellAssistant({ words, base, actions, loadIdeas }: { words: Words; base: string; actions: TellActions; /** the example sentences of the shop's business type (tests give their own); by default the New job sheet's read */ loadIdeas?: () => Promise<readonly string[]> }) {
   const t = makeT(words);
   const router = useRouter();
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
@@ -96,13 +109,27 @@ export function TellAssistant({ words, base, actions }: { words: Words; base: st
   const [name, setName] = React.useState("");
   const [note, setNote] = React.useState<string | null>(null);
   const [okHref, setOkHref] = React.useState<string | null>(null);
+  const [ideas, setIdeas] = React.useState<readonly string[]>([]);
 
-  // the example in the empty box changes every few seconds (English, English, Telugu); a box with words in it keeps still
+  // the shop's own examples (its business type's job templates); until they arrive, or when there are none, the box shows one neutral line
   React.useEffect(() => {
-    if (text !== "" || draft) return;
-    const id = setInterval(() => setExample((n) => (n + 1) % EXAMPLES.length), 4500);
+    let live = true;
+    void (loadIdeas ? loadIdeas() : readIdeas(base)).then(
+      (list) => live && setIdeas(list),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [base, loadIdeas]);
+  const examples = ideas.length > 0 ? ideas : [t(NEUTRAL)];
+
+  // with more than one example, the one in the empty box changes every few seconds; a box with words in it keeps still
+  React.useEffect(() => {
+    if (text !== "" || draft || examples.length < 2) return;
+    const id = setInterval(() => setExample((n) => (n + 1) % examples.length), 4500);
     return () => clearInterval(id);
-  }, [text, draft]);
+  }, [text, draft, examples.length]);
 
   async function read() {
     const said = text.trim();
@@ -261,7 +288,7 @@ export function TellAssistant({ words, base, actions }: { words: Words; base: st
             value={text}
             disabled={busy}
             data-voice="allow"
-            placeholder={t(EXAMPLES[example])}
+            placeholder={examples[example % examples.length]}
             onChange={(e) => setText(e.target.value)}
             className="block min-h-[92px] w-full resize-y border-0 bg-transparent p-0 text-lg text-ink outline-none placeholder:text-muted"
           />
@@ -276,6 +303,26 @@ export function TellAssistant({ words, base, actions }: { words: Words; base: st
             </select>
           </div>
         </div>
+        {ideas.length > 0 ? (
+          <ul aria-label={t("jobs.tell.idea.title")} data-part="tell-ideas" className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
+            {ideas.map((idea) => (
+              <li key={idea}>
+                <button
+                  type="button"
+                  data-idea={idea}
+                  disabled={busy}
+                  onClick={() => {
+                    setText(idea);
+                    boxRef.current?.focus();
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface-2 px-3.5 text-left text-[14px] font-semibold text-ink"
+                >
+                  {idea}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <h2 className="m-0 mb-2 mt-6 text-[15px] font-semibold text-muted">{t("jobs.tell.mode.title")}</h2>
         <div role="radiogroup" aria-label={t("jobs.tell.mode.title")} className="grid grid-cols-1 gap-3 min-[561px]:grid-cols-3">
           {TELL_MODES.map((m) => {

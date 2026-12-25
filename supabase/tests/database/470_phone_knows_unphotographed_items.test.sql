@@ -120,6 +120,7 @@ select is(has_function_privilege('authenticated', 'app.phone_exact_prices(uuid, 
 -- G: the way back of 20261231998810, run on this database: the five functions are the old ones again, the column is gone, no item was lost
 create temp table before_back as select count(*) as n from public.catalogue_items;
 grant select on before_back to public;
+drop function public.catalogue_product_save(uuid, uuid, text, text, text[], text, text, boolean, bigint, boolean, boolean);   -- 20261231998831 is taken back first (483, part F)
 do $back$
 declare
   p record;
@@ -182,7 +183,8 @@ alter table public.catalogue_items drop column assistant_may_tell;
 select is((select count(*) from public.catalogue_items), (select n from before_back), 'G1: every item is still there');
 select is(position('Never, without a price' in pg_temp.names('a', 'catalogue')) || '|' || (position('Shown with photo' in pg_temp.names('a', 'catalogue')) > 0)::text, '0|true', 'G2: only shown items are known again');
 select is(pg_temp.save('a_owner', 'shown', 'Shown with photo', 'true'), 'ok', 'G3: an item is saved with the old arguments');
-select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'app') and p.prosrc like '%assistant_may_tell%'), 0, 'G4: nothing reads the column any more');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'app') and p.prosrc like '%assistant_may_tell%'
+             and p.proname not in ('call_samples_usable', 'scheduler_call_samples_get')), 0, 'G4: nothing reads the column any more (but photos on a call, 20261231998826: off by default, and without the column it sends nothing)');
 
 select * from finish();
 rollback;

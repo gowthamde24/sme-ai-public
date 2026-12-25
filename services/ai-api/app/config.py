@@ -613,6 +613,10 @@ class Settings(BaseSettings):
     # written as a missed call with the caller's number. Off (default): nothing about it is written.
     # Turn on only after the public privacy text says that such a number is kept.
     refused_calls_record: bool = False
+    # CALL_HAND_OVER (26 Dec 2026): a shop can choose that a caller who asks for a person is
+    # connected to the owner's own phone (VoiceLink's `transfer`; not yet seen on a real call).
+    # Off (default): no shop sees the setting, nothing is read, everybody is called back.
+    call_hand_over: bool = False
     # TELEPHONY_FAKE_PROVIDERS (23 Dec 2026): a load test's switch (scripts/voicelink_load.py).
     # Calls are answered by a pretend recogniser, voice and model (no provider is asked) and no call
     # is placed. Off by default; refused at start with TELEPHONY_MODE=live.
@@ -729,7 +733,9 @@ class Settings(BaseSettings):
     # a call task. Off: the routes answer 404 and the worker makes nothing.
     recurring_reminders: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
+    employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant (needs EMPLOYEES)
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
+    could_not_answer: bool = False   # COULD_NOT_ANSWER (25 Dec 2026): app/not_answered; off = 404
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
     wa_provider_interakt: bool = False
     wa_provider_aisensy: bool = False
@@ -880,6 +886,13 @@ class Settings(BaseSettings):
     # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers,
     # approved facts) is never spoken on a call and holds a WhatsApp reply for the Owner. Off.
     percent_guard: bool = False
+    # CALL_SAMPLES (25 Dec 2026): a caller who asks for photos gets them on WhatsApp during the
+    # call, for the businesses whose Owner chose it. Needs migration 20261231998826. Off.
+    call_samples: bool = False
+    # VISIT_CONFIRM_WHATSAPP (25 Dec 2026): after a visit is booked (chat, call or by a person of
+    # the business) the customer gets a WhatsApp confirmation. Needs migration 20261231998828 in
+    # the database, and the same value on the API and the worker. Off.
+    visit_confirm_whatsapp: bool = False
     spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

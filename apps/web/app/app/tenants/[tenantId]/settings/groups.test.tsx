@@ -118,10 +118,10 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("Saree shop");
     expect(html).toContain("3 people");
     expect(html).toContain("ravi@example.test");
-    expect(html).toContain(`href="${B}/settings/all?section=business"`); // (the name's Change: the name and town are there)
-    expect(html).toContain(`href="${B}/settings/all?section=members"`);
-    expect(html).toContain(`href="${B}/settings/all?section=profile"`);
-    expect(rowHrefs(html)).toEqual({ hours: `${B}/visits?view=hours`, shop: `${B}/settings/all`, fields: `${B}/settings/all?section=fields` }); // the hours are the Visits hours; the address, GST and logo are on the page with no section (app audit 22 Dec, item 1)
+    expect(html).toContain(`href="${B}/settings/all?from=business&amp;section=business"`); // (the name's Change: the name and town are there)
+    expect(html).toContain(`href="${B}/settings/all?from=business&amp;section=members"`);
+    expect(html).toContain(`href="${B}/settings/all?from=business&amp;section=profile"`);
+    expect(rowHrefs(html)).toEqual({ hours: `${B}/visits?view=hours`, shop: `${B}/settings/all?from=business`, fields: `${B}/settings/all?from=business&amp;section=fields` }); // the hours are the Visits hours; the address, GST and logo are on the page with no section (app audit 22 Dec, item 1)
     expect(html).toContain("Opening hours");
     h.role = "sales";
     html = await draw(BusinessGroup as never);
@@ -190,11 +190,11 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     h.outbox.mockResolvedValue({ platform_switch_on: true, auto_send_enabled: false, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 });
     let html = await draw(AssistantGroup as never);
     expect(html).toContain("Automatic WhatsApp sending is off, so its replies wait for your OK.");
-    expect(html).toContain(`href="${B}/settings/all?section=agent"`);
+    expect(html).toContain(`href="${B}/settings/all?from=assistant&amp;section=agent"`);
     h.role = "admin";
     html = await draw(AssistantGroup as never);
     expect(html).toContain('data-part="auto-send-off"');
-    expect(html).not.toContain(`href="${B}/settings/all?section=agent"`);
+    expect(html).not.toContain(`href="${B}/settings/all?from=assistant&amp;section=agent"`);
     h.role = "owner";
     h.auto.mockResolvedValue({ mode: "ok", data: { enabled: false } }); // replies off + visits wait = "ask me about everything"
     expect(await draw(AssistantGroup as never)).not.toContain('data-part="auto-send-off"');
@@ -238,7 +238,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("+91 40 1234 5678"); // the number itself (app audit 22 Dec, item 37)
     expect(html).toContain("Only while the app is open");
     expect(html).toContain(`href="${B}/phone-number"`);
-    expect(html).toContain(`href="${B}/settings/all?section=agent"`); // the Owner's one editor for the window and the daily number
+    expect(html).toContain(`href="${B}/settings/all?from=calls&amp;section=agent"`); // the Owner's one editor for the window and the daily number
     expect(Object.keys(rowHrefs(html))).toEqual(["limits", "calls_hours", "keep", "dnc"]);
     expect(html).toContain("More (4)");
   });
@@ -249,7 +249,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("At most 5 a day");
     expect(html).toContain("Changed from the usual");
     expect(html).not.toContain("Recommended");
-    expect(html).toContain(`href="${B}/settings/all?section=limits"`);
+    expect(html).toContain(`href="${B}/settings/all?from=calls&amp;section=limits"`);
     expect(html).not.toContain(`section=agent`);
     h.limits.mockRejectedValue(new Error("down"));
     html = await draw(CallsGroup as never);

@@ -53,6 +53,8 @@ class BookVisitFromCallIn(BaseModel):
     date: date
     slot_start: Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
+    # the box "Send a WhatsApp confirmation" (VISIT_CONFIRM_WHATSAPP; refused without it): as in POST /visits
+    send_confirmation: StrictBool | None = None
 
 
 class BookVisitFromCallOut(BaseModel):
@@ -267,6 +269,29 @@ class TextRetentionOut(BaseModel):
 class TextRetentionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     days: Literal[30, 90, 180, 365] | None
+
+
+class HandOverOut(BaseModel):
+    """What happens when a caller asks for a person (26 Dec 2026). `enabled` false (the default): somebody calls back. True: the caller is connected to `phone` on these days (1 = Monday) between these minutes of the day in India;
+    a to-do is kept either way. `available`: this deployment can connect calls (CALL_HAND_OVER)."""
+
+    model_config = ConfigDict(extra="forbid")
+    available: bool = False
+    enabled: bool = False
+    phone: str | None = None
+    days: list[int] = [1, 2, 3, 4, 5, 6]
+    from_minute: int = 600
+    to_minute: int = 1140
+    updated_at: datetime | None = None
+
+
+class HandOverIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
+    phone: Annotated[str, StringConstraints(max_length=20)] | None = None
+    days: Annotated[list[Annotated[int, Field(strict=True, ge=1, le=7)]], Field(min_length=1, max_length=7)]
+    from_minute: Annotated[int, Field(strict=True, ge=0, le=1439)]
+    to_minute: Annotated[int, Field(strict=True, ge=1, le=1440)]
 
 
 class TakeOverSettingOut(BaseModel):

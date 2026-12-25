@@ -15,14 +15,14 @@ Customers hear: “the assistant of Neelambari Silks”
 in a
 <select label="This team member speaks … in a … voice from …. (2)">
   options: friendly* | respectful | short and quick=quick
-voice from the shop number .
+voice from the business number .
 friendly “Hi Suresh, …” · +91 98480 xxx10
 legend: Voice
 <radio name=who-voice-66666666-6666-4666-8666-666666666601 label="RamyaRecommended" value=te-ramya checked>
 Ramya Recommended
 <radio name=who-voice-66666666-6666-4666-8666-666666666601 label="Kavitha" value=te-kavitha>
 Kavitha
-What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am → call at 9:30 am. Quick responder talks in Telugu from the shop number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone. Or just ask your assistant
+What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am → call at 9:30 am. Quick responder talks in Telugu from the business number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone. Or just ask your assistant
 [button type=button: “Make Visit booker speak Telugu.”]
 ## When
 Call new enquiries
@@ -42,7 +42,7 @@ What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am 
 - 9 am WhatsApp
 - 9:30 am call
 ## What it says
-[Change by saying it](/app/tenants/22222222-2222-2222-2222-222222222222?say=About%20%E2%80%9CQuick%20responder%E2%80%9D%3A%20) On a call · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about our silk sarees. Which occasion is it for? ”
+On a call · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about our silk sarees. Which occasion is it for? ” This first line is fixed for the calls it makes. You can change its name at the top of this page.
 ## What it finds out
 <checkbox label="Which occasion it is for" checked>
 Which occasion it is for

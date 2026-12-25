@@ -11,6 +11,9 @@ import { Photo } from "./Photo";
 /** The words of a closed list in the person's language, else the API's own English label. */
 export const vocab = (words: TodayWords, kind: string, code: string, fallback: string): string => words[`catalogue.${kind}.${code}`] ?? fallback;
 
+/** The second line of an item: a saree's fabric, else the description the owner wrote ("" = none). */
+export const aboutLine = (words: TodayWords, i: Pick<ItemSummary, "fabric" | "fabric_label" | "description">): string => (i.fabric !== null ? vocab(words, "fabric", i.fabric, i.fabric_label ?? "") : (i.description ?? ""));
+
 const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text", out_of_stock: "border border-ink font-bold text-ink" } as const;
 
 /**
@@ -46,7 +49,7 @@ export function ItemCard({ item, href, words, eager = false, edit = null }: { it
         )}
         <span className="flex flex-1 flex-col gap-1 p-3">
           <span className="line-clamp-2 text-base font-semibold leading-snug [overflow-wrap:anywhere]">{item.name}</span>
-          <span className="text-sm text-muted">{vocab(words, "fabric", item.fabric, item.fabric_label)}</span>
+          {aboutLine(words, item) ? <span className="line-clamp-2 text-sm text-muted">{aboutLine(words, item)}</span> : null}
           <span className="text-sm font-semibold">{priceOf(item, words)}</span>
           {badgesOf(item).length > 0 || tellWord(item) ? (
             <span className="mt-1 flex flex-wrap gap-1.5">

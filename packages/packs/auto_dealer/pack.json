@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "auto_dealer",
-  "version": 2,
+  "version": 3,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -25,6 +25,8 @@
     "inbox",
     "contacts",
     "enquiries",
+    "catalogue",
+    "photo_items",
     "followups",
     "visits",
     "campaigns",
@@ -34,8 +36,8 @@
     "office",
     "integrations"
   ],
-  "units": [],
-  "default_unit": null,
+  "units": ["piece"],
+  "default_unit": "piece",
   "labels": {
     "en": {
       "nav.item.today": "Today",
@@ -44,7 +46,7 @@
       "nav.item.orders": "Orders",
       "nav.item.customers": "Customers",
       "nav.item.catalogue": "Offers",
-      "nav.item.sarees": "Offers",
+      "nav.item.sarees": "Vehicles",
       "nav.item.visits": "Test drives",
       "nav.tab.visits": "Test drives",
       "nav.item.chats": "Customer chats",
@@ -66,8 +68,8 @@
       "word.leads": "Leads",
       "word.enquiry": "Enquiry",
       "word.enquiries": "Enquiries",
-      "word.item": "Offer",
-      "word.items": "Offers",
+      "word.item": "Vehicle",
+      "word.items": "Vehicles",
       "word.quote": "Quote",
       "word.quotes": "Quotes",
       "word.order": "Order",

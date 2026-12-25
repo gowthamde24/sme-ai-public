@@ -31,6 +31,7 @@ _ERRORS: dict[str, type[RepositoryError]] = {
 class CatalogueRepository(Protocol):
     def ensure_bucket(self, token: str, tenant_id: uuid.UUID) -> str: ...
     def save_item(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
+    def save_product(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def add_photo(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def remove_photo(
         self, token: str, tenant_id: uuid.UUID, photo_id: uuid.UUID
@@ -105,6 +106,9 @@ class PostgrestCatalogueRepository:
     def save_item(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         return self._object(token, "catalogue_item_save", args)
 
+    def save_product(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        return self._object(token, "catalogue_product_save", args)
+
     def add_photo(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         return self._object(token, "catalogue_photo_add", args)
 
@@ -148,7 +152,7 @@ class PostgrestCatalogueRepository:
     def search(
         self, token: str, tenant_id: uuid.UUID, args: dict[str, Any], kind: str = "saree"
     ) -> list[dict[str, Any]]:
-        # job CN: the catalogue holds two kinds of item; the saree screens and the assistant's tool ask for sarees, the materials screens for materials
+        # job CN: the photo catalogue and the assistant's tool ask for "saree" (which also finds the products of a business type with photo_items), the materials screens for "material"
         result = self._rpc(
             token, "catalogue_search", {"p_tenant_id": str(tenant_id), "p_item_kind": kind, **args}
         )

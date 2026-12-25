@@ -3,16 +3,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
 import { mockJobDetail } from "@/lib/jobs/detail-mock";
+import { WORK_DONE_EVENT } from "@/lib/assistant-work/done-event";
 import { MOCK_JOBS } from "@/lib/jobs/mock";
 
+import { ASK_EVENT } from "../../today/ask/ask-event";
+import { publishSession } from "../../today/ask/ask-store";
+import type { AskSession } from "../../today/ask/use-ask-session";
 import { JobPage } from "./JobPage";
 import type { JobPageActions } from "./types";
 
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./LazyJobLists", async () => ({
   JobPower: (await import("./JobPower")).JobPower,
   ...(await import("./JobLists")),
   FailureCard: (await import("./JobFailure")).FailureCard,
   JobRenameForm: (await import("./JobRenameForm")).JobRenameForm,
+  SayChange: (await import("./SayChange")).SayChange,
   TryCard: (await import("./JobTry")).TryCard,
   WhoTalks: (await import("./WhoTalks")).WhoTalks,
 }));
@@ -38,6 +45,58 @@ const acts = (over: Partial<JobPageActions> = {}): JobPageActions => ({
 const view = (kind = "speed_to_lead", a: JobPageActions | null = acts()) => render(<JobPage detail={detailOf(kind)} words={words} base={BASE} lang="en" ago={{ unit: "min", n: 9 }} actions={a} />);
 const part = (name: string) => document.querySelector(`[data-part="${name}"]`) as HTMLElement;
 
+describe("the member that answers calls (owner, 24 Dec 2026)", () => {
+  const show = (over: Partial<Parameters<typeof JobPage>[0]> = {}) => render(<JobPage detail={detailOf("answer_calls")} words={words} base={BASE} lang="en" ago={null} actions={acts()} {...over} />);
+  it("on and no call yet: 'Ready, waiting for calls', never 'Running' beside 'Has not run yet'", () => {
+    show();
+    expect(part("job-power")).toHaveTextContent("Ready, waiting for calls");
+    expect(part("job-power")).not.toHaveTextContent(/Running|Has not run yet/);
+  });
+  it("'Change by saying it' opens the assistant with the words already written, and keeps what somebody was typing", () => {
+    const setText = vi.fn();
+    const heard = vi.fn();
+    window.addEventListener(ASK_EVENT, heard);
+    show({ greetingHref: "/g?section=voice" });
+    expect(part("says-say")).toBeNull(); // no assistant to ask: no button that does nothing
+    act(() => publishSession({ live: true, text: "", setText } as unknown as AskSession));
+    fireEvent.click(screen.getByRole("button", { name: "Change by saying it" }));
+    expect(setText).toHaveBeenCalledWith("Change what it says on calls: ");
+    expect(heard).toHaveBeenCalledTimes(1);
+    act(() => publishSession({ live: true, text: "Who called today?", setText } as unknown as AskSession));
+    fireEvent.click(screen.getByRole("button", { name: "Change by saying it" }));
+    expect(setText).toHaveBeenCalledTimes(1);
+    act(() => publishSession(null));
+    window.removeEventListener(ASK_EVENT, heard);
+  });
+  it("after a change by chat the page reads itself again and shows the new sentence", () => {
+    const d = detailOf("answer_calls");
+    const page = (detail: typeof d) => <JobPage detail={detail} words={words} base={BASE} lang="en" ago={null} actions={acts()} greetingHref="/g?section=voice" />;
+    const { rerender, unmount } = render(page(d));
+    act(() => void window.dispatchEvent(new Event(WORK_DONE_EVENT)));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    rerender(page({ ...d, says: d.says.map((s) => ({ ...s, text: "Welcome, how can I help?" })) }));
+    expect(part("bubble")).toHaveTextContent("Welcome, how can I help?");
+    unmount();
+    act(() => void window.dispatchEvent(new Event(WORK_DONE_EVENT)));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+  it("after the first call: the last call's time", () => {
+    show({ lastCall: "24 Dec, 6:14 pm" });
+    expect(part("last-run")).toHaveTextContent("Last call: 24 Dec, 6:14 pm");
+    expect(part("job-power")).not.toHaveTextContent("waiting for calls");
+  });
+  it("'Change' opens the greeting box in the language shown; without the right it is not there", () => {
+    const greetingHref = `${BASE}/ai-team/training?section=voice&from=j1`;
+    show({ greetingHref });
+    const lang = detailOf("answer_calls").says[0].language;
+    expect(within(part("job-says")).getByRole("link", { name: "Change" })).toHaveAttribute("href", `${greetingHref}&greeting=${lang}`);
+    expect(part("says-fixed")).toBeNull();
+    cleanup();
+    show();
+    expect(within(part("job-says")).queryByRole("link")).toBeNull();
+  });
+});
+
 describe("the job page: the parts", () => {
   it("shows the name, what it does, the solid chip, the last run, the switch; When as plain labelled dropdowns (owner, 29 Nov: no sentences), at most four", () => {
     view();
@@ -61,16 +120,16 @@ describe("the job page: the parts", () => {
     fireEvent.change(within(part("job-when")).getByRole("combobox", { name: "Calls start at" }), { target: { value: "10:30" } });
     expect(effect).toHaveTextContent("thank-you WhatsApp at 10 am → call at 10:30 am");
   });
-  it("What it says: the preview has the business name and the AI line; the language choice is there; Change by saying it opens the assistant with a sentence", () => {
+  it("What it says: the preview has the business name and the AI line; the language choice is there; the fixed first line says so", () => {
     view();
     const says = part("job-says");
     expect(within(says).getByText(/the AI assistant of Neelambari Silks/)).toBeInTheDocument();
     // the language moved to the Who talks card (one place for it); the card is drawn for a job that talks
     expect(within(says).queryByRole("combobox", { name: "Language of the call" })).toBeNull();
     expect(within(part("who-talks")).getAllByRole("combobox")[0]).toHaveValue("te");
-    const href = within(says).getByRole("link", { name: "Change by saying it" }).getAttribute("href")!;
-    expect(href.startsWith(`${BASE}?say=`)).toBe(true);
-    expect(decodeURIComponent(href)).toContain("Quick responder");
+    // a call it makes opens with a standard line: no "Change", and the card says so; the assistant's box cannot change what calls say
+    expect(within(says).queryByRole("link")).toBeNull();
+    expect(part("says-fixed")).toHaveTextContent("This first line is fixed for the calls it makes.");
   });
   it("What it finds out (round ticks), FAQs, More choices as details, Results with the four solid chips", () => {
     view();
@@ -338,6 +397,17 @@ describe("the job page: the switch says and asks the same as the list (second re
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(true));
     expect(part("job-power")).toHaveFocus();
     expect(await screen.findByText("Switched on")).toBeInTheDocument();
+  });
+  it("turning the member that answers calls off is asked once", async () => {
+    const a = acts();
+    render(<JobPage detail={detailOf("answer_calls")} words={words} base={BASE} lang="en" ago={null} actions={a} />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(part("job-ask")).toHaveTextContent("Calls to your number will not be answered while your assistant is off.");
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Keep it on" }));
+    expect(a.setEnabled).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Turn off calls" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(false));
   });
   it("On that changes nothing: still off and why, never 'Switched off' with an Undo", async () => {
     draw(offJob("followups", "paused_by_owner"), acts({ setEnabled: vi.fn(async () => ({ ok: true as const, data: { id: "x", enabled: false, status: "paused" as const, result: { code: "paused_by_support", params: {} }, planGate: null } })) }));

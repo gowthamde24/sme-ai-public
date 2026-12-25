@@ -10,7 +10,9 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { planForScreen } from "@/lib/jobs/test-call";
+import { readNewJobSheet } from "@/lib/api/job-templates";
 import { listSuggestions, planJob } from "@/lib/api/jobs";
+import { jobIdeasFrom } from "@/lib/examples/job-ideas";
 import { requireUser } from "@/lib/auth/session";
 import { JOB_KINDS, type JobKind } from "@/lib/jobs/types";
 import type { JobPlan } from "@/lib/jobs/plan";
@@ -54,7 +56,8 @@ export default async function NewJobRoute({ params, searchParams }: PageProps<"/
     );
   }
   const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
-  const all = await listSuggestions(user.accessToken, tenantId, pack?.modules ?? null);
+  // the example sentences come from the shop's own business type (its job templates' "sentence to say"); nothing readable = the box's two neutral ones
+  const [all, sheet] = await Promise.all([listSuggestions(user.accessToken, tenantId, pack?.modules ?? null), readNewJobSheet(user.accessToken, tenantId).catch(() => null)]);
   const suggested = all && { ...all, items: all.items.filter((x) => x.kind !== "researcher") }; // the Lead finder is not offered at launch (owner, 23 Dec 2026)
   const wanted = typeof look === "string" && (JOB_KINDS as readonly string[]).includes(look) ? (look as JobKind) : null;
   let initialPlan: JobPlan | null = null;
@@ -80,6 +83,7 @@ export default async function NewJobRoute({ params, searchParams }: PageProps<"/
           suggestions={suggested?.items ?? []}
           heading={suggested?.heading ?? null}
           initialPlan={initialPlan}
+          examples={jobIdeasFrom(sheet, lang)}
           actions={{
             plan: planJobAction.bind(null, tenantId),
             start: startPlanAction.bind(null, tenantId),

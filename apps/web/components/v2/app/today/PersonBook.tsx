@@ -39,5 +39,5 @@ export function PersonBook({ c, ctx, can, onOpen, className, startOpen }: Person
   }
   const book = can ? (ctx.actions?.bookFromCall ?? null) : null;
   const slots = can ? (ctx.actions?.visit?.slots ?? null) : null;
-  return <BookThisVisit words={ctx.words} lang={ctx.lang} base={b.base} callId={c.id} asked={b.asked} name={b.name} book={book} slots={slots} now={ctx.now} startOpen={startOpen} onBooked={(m) => store.notify(m)} />;
+  return <BookThisVisit words={ctx.words} lang={ctx.lang} base={b.base} callId={c.id} asked={b.asked} name={b.name} book={book} slots={slots} confirmation={ctx.actions?.callConfirmation} now={ctx.now} startOpen={startOpen} onBooked={(m) => store.notify(m)} />;
 }

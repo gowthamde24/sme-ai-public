@@ -50,13 +50,13 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(title()).toBe("Welcome to Asha Silks");
     expect(screen.getAllByText("Step 1 of 10").length).toBeGreaterThan(0);
     click("Next");
-    expect(title()).toBe("What is your shop called?");
+    expect(title()).toBe("What is your business called?");
     const seen: string[] = [];
     for (let i = 0; i < 7; i++) {
       seen.push(title() ?? "");
       click("Skip for now");
     }
-    expect(seen).toEqual(["What is your shop called?", "Where is your shop?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never say?", "If a customer asks to speak to a person, who should call back?"]);
+    expect(seen).toEqual(["What is your business called?", "Where is your business?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never say?", "If a customer asks to speak to a person, who should call back?"]);
     expect(title()).toBe("Try it: ask your assistant something");
     click("Next");
     expect(title()).toBe("Meet your assistant");
@@ -67,31 +67,31 @@ describe("guided setup v1: one plain question at a time", () => {
   it("1. name and town save through Settings > Business's save, with the languages as they are", async () => {
     const act = guidedActions();
     at("name", guided(), act);
-    expect(screen.getByLabelText("Shop name")).toHaveValue("Asha Salon");
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: "  Asha Beauty  " } });
+    expect(screen.getByLabelText("Business name")).toHaveValue("Asha Salon");
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "  Asha Beauty  " } });
     fireEvent.change(screen.getByLabelText("Town or city"), { target: { value: "Guntur" } });
     await saveAndGo();
     expect(act.calls[0]).toEqual(["business", { name: "Asha Beauty", town: "Guntur", languages: ["te", "en"] }]);
-    expect(title()).toBe("Where is your shop?");
+    expect(title()).toBe("Where is your business?");
     expect(readGuided(T).saved).toContain("name");
   });
 
   it("1. an empty name is refused in words and nothing is sent; a refusal of the API is shown and the step stays", async () => {
     const act = guidedActions({ saveBusiness: async () => ({ ok: false, error: "role" }) });
     at("name", guided(), act);
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: " " } });
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: " " } });
     await saveAndGo();
-    expect(screen.getByRole("alert")).toHaveTextContent("Type the shop's name.");
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: "Asha" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Type the business's name.");
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Asha" } });
     await saveAndGo();
     expect(screen.getByRole("alert")).toHaveTextContent("You can't change this. Ask the owner.");
-    expect(title()).toBe("What is your shop called?");
+    expect(title()).toBe("What is your business called?");
   });
 
   it("2. the address (Owner only) is sent with the name the name step just saved; a bad PIN code is refused first", async () => {
     const act = guidedActions();
     at("name", guided(), act);
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: "Asha Beauty" } });
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Asha Beauty" } });
     await saveAndGo();
     fireEvent.change(screen.getByLabelText("Door number and street"), { target: { value: "12-4, Main Road" } });
     fireEvent.change(screen.getByLabelText("Area"), { target: { value: "Benz Circle" } });
@@ -224,6 +224,86 @@ describe("guided setup v1: one plain question at a time", () => {
     await saveAndGo();
     expect(act.calls).toEqual([["talk", { ...TALK, neverSay: ["guaranteed delivery", "free delivery", "extra discount"] }]]);
     expect(title()).toBe("If a customer asks to speak to a person, who should call back?");
+  });
+
+  describe("6. ready phrases to tap", () => {
+    const IDEAS = { te: ["ఫ్రీ డెలివరీ", "ఎక్స్‌ట్రా డిస్కౌంట్", "మనీ బ్యాక్"], en: ["free delivery", "guaranteed delivery", "extra discount"] };
+    const box = () => screen.getByLabelText("New phrases, one phrase per line");
+    const chip = (name: string) => screen.getByRole("button", { name });
+
+    it("none offered (an older page, a business with none): nothing new on the screen", () => {
+      at("promises", guided(), guidedActions());
+      expect(screen.queryByText("Tap a ready phrase to add it")).toBeNull();
+      cleanup();
+      at("promises", guided({ neverIdeas: {} }), guidedActions());
+      expect(screen.queryByText("Tap a ready phrase to add it")).toBeNull();
+    });
+
+    it("the first language of the shop is shown first; a tap only puts the phrase in the box, a second tap takes it out, and nothing is sent", () => {
+      const act = guidedActions();
+      at("promises", guided({ neverIdeas: IDEAS }), act);
+      expect(screen.getByText("Tap a ready phrase to add it")).toBeInTheDocument();
+      expect(screen.getByRole("list", { name: "Tap a ready phrase to add it" })).toHaveAttribute("lang", "te");
+      expect(screen.getAllByRole("listitem").map((l) => l.textContent).slice(-3)).toEqual(IDEAS.te);
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      fireEvent.click(chip("మనీ బ్యాక్"));
+      expect(box()).toHaveValue("ఫ్రీ డెలివరీ\nమనీ బ్యాక్");
+      expect(chip("ఫ్రీ డెలివరీ")).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      expect(box()).toHaveValue("మనీ బ్యాక్");
+      expect(chip("ఫ్రీ డెలివరీ")).toHaveAttribute("aria-pressed", "false");
+      expect(act.calls).toEqual([]);
+    });
+
+    it("the typed free text and the taps work together; Save sends both, once, in Voice & tone's WHOLE document; the saved ones are kept and no longer offered", async () => {
+      const act = guidedActions();
+      at("promises", guided({ neverIdeas: IDEAS }), act);
+      fireEvent.change(box(), { target: { value: "my own phrase" } });
+      fireEvent.click(chip("ఎక్స్‌ట్రా డిస్కౌంట్"));
+      expect(box()).toHaveValue("my own phrase\nఎక్స్‌ట్రా డిస్కౌంట్");
+      await saveAndGo();
+      expect(act.calls).toEqual([["talk", { ...TALK, neverSay: ["guaranteed delivery", "my own phrase", "ఎక్స్‌ట్రా డిస్కౌంట్"] }]]);
+    });
+
+    it("a phrase already on the list is not offered again (the same words, any case)", () => {
+      at("promises", guided({ neverIdeas: { en: IDEAS.en } }), guidedActions());
+      expect(screen.queryByRole("button", { name: "guaranteed delivery" })).toBeNull();
+      expect(chip("free delivery")).toBeInTheDocument();
+      expect(screen.getByText("guaranteed delivery")).toBeInTheDocument(); // in the kept list only
+    });
+
+    it("more than one language: a choice of language, in each language's own letters, shows that language's phrases; one language has no choice", () => {
+      at("promises", guided({ neverIdeas: IDEAS }), guidedActions());
+      const langs = screen.getByRole("radiogroup", { name: "Language of the phrases" });
+      expect(within(langs).getAllByRole("radio").map((r) => r.textContent)).toEqual(["తెలుగు", "English"]);
+      fireEvent.click(within(langs).getByRole("radio", { name: "English" }));
+      expect(screen.getByRole("list", { name: "Tap a ready phrase to add it" })).toHaveAttribute("lang", "en");
+      expect(chip("free delivery")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "ఫ్రీ డెలివరీ" })).toBeNull();
+      cleanup();
+      at("promises", guided({ neverIdeas: { hi: ["फ्री डिलीवरी", "मनी बैक"] } }), guidedActions());
+      expect(screen.queryByRole("radiogroup")).toBeNull();
+      expect(chip("फ्री डिलीवरी")).toBeInTheDocument();
+    });
+
+    it("when the list is full (20 with the box), an untapped phrase is off; a tapped one can still be taken out", () => {
+      const full = { ...TALK, neverSay: Array.from({ length: 19 }, (_, i) => `phrase ${i}`) };
+      at("promises", guided({ talk: { training: full }, neverIdeas: IDEAS }), guidedActions());
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      expect(chip("మనీ బ్యాక్")).toBeDisabled();
+      expect(chip("ఫ్రీ డెలివరీ")).toBeEnabled();
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      expect(chip("మనీ బ్యాక్")).toBeEnabled();
+    });
+
+    it("a refused save keeps the taps in the box (nothing is lost)", async () => {
+      at("promises", guided({ neverIdeas: IDEAS }), guidedActions({ saveTalk: async () => ({ ok: false, error: "price_or_promise" }) }));
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      await saveAndGo();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(box()).toHaveValue("ఫ్రీ డెలివరీ");
+      expect(chip("ఫ్రీ డెలివరీ")).toHaveAttribute("aria-pressed", "true");
+    });
   });
 
   it("6. a repeated or too short phrase is refused in words before anything is sent; the API's refusals are said in words", async () => {
@@ -406,7 +486,7 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     expect(title()).toBe("Welcome to Asha Silks");
     click("Next");
     click("Skip for now");
-    expect(title()).toBe("Where is your shop?");
+    expect(title()).toBe("Where is your business?");
     expect(readLocal(T).state).toBe("done");
     expect(mark).not.toHaveBeenCalled(); // already done: never "started" again
   });

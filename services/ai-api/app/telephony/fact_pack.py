@@ -14,16 +14,18 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.not_answered.questions import is_answer
 from app.telephony import past_dates, spoken_amounts
 from app.telephony import shop_hours as shop_hours_mod
 from app.telephony.shop_hours import ShopHours
 
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
+ABOUT_CHARS = 160          # what a call hears of the owner's description of an item with photos: one or two sentences, so twenty items still fit their section
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
 MAX_TOKENS_WITH_NAMES = 1900   # the whole pack of a shop with names in its own lists: they get only what is above the pack it had without them, so no note, answer or item is ever lost to a name
 RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
@@ -225,6 +227,14 @@ def catalogue_words(row: dict[str, Any]) -> tuple[str, list[str]]:
     return "" if fabric == "other" else fabric.replace("_", " "), [str(c) for c in row.get("colours") or [] if str(c) != "multi"]
 
 
+def _about_product(row: dict[str, Any], day: date) -> str:
+    """The owner's own words about an item with photos, short enough for one line; an amount in them is taken out (a price has its own line) and an end that is over is marked."""
+    text = " ".join(strip_amounts(str(row.get("description") or "")).split())
+    if len(text) > ABOUT_CHARS:
+        text = text[:ABOUT_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:.") + " ..."
+    return past_dates.marked(text, day) if text else ""
+
+
 def address_fact(place: Any) -> str | None:
     """The shop's street address as a fact a call may say, with the words to search on Google Maps ("<name>, <town>"). Never a link: the pack never holds one, and anything that looks like one is dropped."""
     if not isinstance(place, dict):
@@ -343,6 +353,10 @@ def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
     return (known, BARE) if rule is not None and all(word in _FILLERS for word in re.split(r"[\s,/]+", label) if word) else None
 
 
+def is_heading(line: str) -> bool:
+    return _heading(line) is not None
+
+
 def _may_be_told(*texts: str) -> bool:
     """A school's own words: a line (or a question with its answer) that holds an amount goes to a call only when it is a general fee, never one child's (app/assistant_context/rules.general_fee)."""
     from app.assistant_context.rules import general_fee, one_childs
@@ -382,7 +396,8 @@ def _rule_sections(lines: list[str]) -> list[list[int]]:
 
 def _take_notes(lines: list[str], budget: int) -> list[str]:
     """The notes that fit, in the owner's order. The rules are chosen first, then the other lines from the top until one does not fit: without a rules heading exactly `_take`. A rule line that is too long is left out and the
-    next one is tried; a rule never stays without its heading, because under another heading it could mean something else."""
+    next one is tried; a rule never stays without its heading, because under another heading it could mean something else.
+    After the rules come the answers the shop gave to a customer's question ("- Q: ... A: ...", app/not_answered/questions.py): somebody asked for exactly these. Notes without such a line are read as before."""
     kept: set[int] = set()
     used = 0
     rules = _rule_sections(lines)
@@ -395,7 +410,11 @@ def _take_notes(lines: list[str], budget: int) -> list[str]:
                 used += cost
     in_rules = {i for section in rules for i in section}
     for i, line in enumerate(lines):
-        if i in in_rules:
+        if i not in in_rules and is_answer(line) and used + tokens(line) <= budget:
+            kept.add(i)
+            used += tokens(line)
+    for i, line in enumerate(lines):
+        if i in in_rules or i in kept or is_answer(line):
             continue
         if used + tokens(line) > budget:
             break
@@ -670,7 +689,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
         used += tokens(line)
     day = now.astimezone(IST).date()   # an end that is over in the owner's own words is marked by code, before the budget is spent: the model does not compare dates reliably
     notes = [n if n.rstrip().endswith(":") else past_dates.marked(n, day) for n in note_lines(str(raw.get("notes") or ""), own_fees=own_fees)]
-    rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
+    rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for i in {i for section in _rule_sections(notes) for i in section} | {i for i, line in enumerate(notes) if is_answer(line)}))   # (and the answers to customers' questions)
 
     def section_room(name: str) -> int:
         """The section's own budget, or what is left of the whole pack once the owner's rules have their room (0 kept when the notes have no rules heading: as before)."""
@@ -687,8 +706,9 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
         fabric, known_colours = catalogue_words(row)
         colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
+        about = _about_product(row, day) if row.get("kind") == "product" else ""
         said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "the team tells whether it is available")]
-        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
+        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)") + (f" About it: {about}" if about else ""))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}

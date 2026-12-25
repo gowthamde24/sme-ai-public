@@ -11,7 +11,7 @@ import { makeT, type Words } from "../../words";
  * The top of the Calls page (design system v6): the search box, the status chips with their counts (All · Completed · Transferred · No answer · Rejected · Spam · Live) and the date and number dropdowns. All of it is plain links and one GET form, so it works
  * without a script and every state is in the address (lib/calls/filter.ts). A dropdown is a `<details>` with a list of links; it is keyed by the address, so choosing one draws the page again with the dropdown closed.
  */
-export type CallsFiltersProps = { words: Words; base: string; query: CallsQuery; counts: Record<CallStatusWord | "all", number>; lines: readonly { id: string; label: string }[] };
+export type CallsFiltersProps = { words: Words; base: string; query: CallsQuery; /** null = no numbers (the page holds only part of the calls) */ counts: Record<CallStatusWord | "all", number> | null; lines: readonly { id: string; label: string }[] };
 
 const chip = "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-[13px] whitespace-nowrap";
 const chipOff = `${chip} border-line bg-surface text-ink hover:bg-surface-2`;
@@ -35,7 +35,7 @@ export function CallsFilters({ words, base, query, counts, lines }: CallsFilters
                 </span>
               ) : null}
               {t(`calls6.st.${s}`)}
-              <b className="font-bold tabular-nums">{counts[s].toLocaleString("en-IN")}</b>
+              {counts ? <b className="font-bold tabular-nums">{counts[s].toLocaleString("en-IN")}</b> : null}
             </Link>
           ))}
         </nav>

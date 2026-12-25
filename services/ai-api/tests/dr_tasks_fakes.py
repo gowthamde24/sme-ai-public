@@ -363,6 +363,22 @@ class FakeOutbox:
         self.rows: dict[str, dict[str, Any]] = {}
         self.approved: list[tuple[str, int]] = []
         self.status, self.fail = status, fail
+        self.night_until: str | None = None   # by night: the end of the quiet hours (migration 20261231998825)
+        self.stopped: str | None = None       # why nothing can go at its time (public.outbox_approve_said, public.outbox_outlook)
+        self.window_now = self.send_now_ok = False
+        self.events: list[dict[str, Any]] = []
+
+    def quiet_until(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return {"goes_at": self.night_until, "stopped": "billing" if self.stopped == "billing" else None}
+
+    def outlook(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> dict[str, str]:
+        return {str(m): self.stopped for m in message_ids} if self.stopped else {}
+
+    def recent(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        return list(reversed(self.rows.values()))[:limit]
+
+    def list_events(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+        return [e for e in self.events if e["message_id"] in {str(m) for m in message_ids}]
 
     def submit(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         if self.fail is not None:
@@ -376,8 +392,12 @@ class FakeOutbox:
 
     def approve_said(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID, hold_seconds: int) -> dict[str, Any]:
         self.approved.append((str(message_id), hold_seconds))
-        self.rows[str(message_id)]["status"] = "queued"
-        return {"id": str(message_id), "status": "queued"}
+        row = self.rows[str(message_id)]
+        if self.stopped in ("template_required", "window_closed") and not self.send_now_ok:
+            row.update(status="failed", reason="send_failed", failure_code=self.stopped, scheduled_for=None)
+        else:
+            row.update(status="queued", reason="owner_approved", scheduled_for=self.night_until)
+        return {"id": str(message_id), "status": row["status"], "scheduled_for": row["scheduled_for"], "stopped": self.stopped, "send_now": self.send_now_ok, "window_now": self.window_now}
 
 
 __all__ = ["ApiError"]

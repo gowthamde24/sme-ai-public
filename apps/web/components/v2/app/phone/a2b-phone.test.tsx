@@ -56,7 +56,7 @@ describe("GET /numbers takes_real_calls (C1's #1709, app audit item 15): read on
   });
 });
 
-describe("the forwarding codes ('Keep your shop number too')", () => {
+describe("the forwarding codes ('Keep your business number too')", () => {
   it("shows the code for the number and the switch-off code; Jio says where to look", () => {
     render(<Forwarding words={WORDS} number="+919429492465" />);
     expect(document.querySelector('[data-part="code-on"]')?.textContent).toBe("**61*+919429492465#");

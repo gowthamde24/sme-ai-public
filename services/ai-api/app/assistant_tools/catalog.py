@@ -41,6 +41,7 @@ SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
     ("W", re.compile(r"^/deletion-requests"), "workspace_deletion"),                         # deleting the workspace
     ("W", re.compile(r"^/erasure-requests"), "erasure"),                                     # erasing a person's data (DPDP): a person decides, with a reason
     ("W", re.compile(r"^/calls/take-over-setting$"), "safety_switch"),                     # the switch that lets a person listen in on or take over a live call: only the Owner, on a screen, never by the assistant (job 1)
+    ("W", re.compile(r"^/calls/hand-over$"), "safety_switch"),   # 26 Dec 2026: whose phone the shop's callers are connected to: only the Owner, on a screen
     ("W", re.compile(r"^/support-access(/|$)"), "safety_switch"),                            # "Require my OK before support views my account" and the OK itself: the owner, on a screen, never by the assistant (admin console, 13 Nov)
     ("W", re.compile(r"^/do-not-call(/|$)"), "safety_switch"),                                # adding a number to the do-not-call list or taking one off: the owner, on a screen (the rule that a customer's own stop can never be removed is the database's; the assistant does not touch the list)
     ("W", re.compile(r"^/outbox/messages/[^/]+/mark-sent$"), "owner_says_so"),               # "I sent it": the owner's own word that THEY pressed send in their own WhatsApp; the assistant cannot know it, so it never says it
@@ -61,6 +62,7 @@ SENSITIVE_RULES: tuple[tuple[re.Pattern[str], Sensitive], ...] = (
     (re.compile(r"(/payment-links|/record-payment|/payments?(/|$)|/refunds?(/|$)|/ledger(/|$)|/price-lists|/pricelists|/quotes/[^/]+/approve|/orders/[^/]+/(accept|advance|payment|refund|cancel)|/fees?/|/fee-|/dues/)"), "money"),
     (re.compile(r"(/remove$|/delete$|/archive$|/erase$|/purge$|/example-data/(remove|reset)$)"), "deleting"),
     (re.compile(r"^/phone-line$"), "money"),   # taking a number rents it at the provider (a monthly rent), giving it back ends it
+    (re.compile(r"^/outbox/messages/[^/]+/send-now$"), "sending"),   # hands an approved message over at once
     (re.compile(r"^/visits/[^/]+/confirm$"), "sending"),
     (re.compile(r"^/recurring-reminders$"), "sending"),   # making a reminder that repeats starts messages to the customers on its list, every period (each still goes through the outbox rules); the assistant asks the person first
     (re.compile(r"^/leads/[^/]+/consent-ask$"), "sending"),   # the consent ask goes to the customer's WhatsApp (the GET of the same path is the preview and stays a read)   # confirming a visit sends the customer its confirmation (through the outbox policy)

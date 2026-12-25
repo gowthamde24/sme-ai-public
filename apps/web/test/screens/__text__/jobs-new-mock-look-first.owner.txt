@@ -6,9 +6,11 @@ Say it, or type it
 [button type=submit: Show me the plan]
 {label="Examples to try"}
 -
-[button type=button: Ask last month’s customers how they liked it]
+[button type=button: Call every new saree enquiry right away]
 -
-[button type=button: Call yesterday’s missed calls]
+[button type=button: Answer my shop calls when I cannot pick up]
+-
+[button type=button: Tell my customers the new collection has arrived]
 {label="Follow up on price questions and promises"} The plan · nothing has started Draft
 ## Follow up on price questions and promises
 ### Who
@@ -18,7 +20,7 @@ Say it, or type it
 ### When
 Tomorrow, 10 am to 6 pm, Mon to Sat, about 20 messages an hour
 ### What it finds out
-Are they still interested · Would they like to visit the store
+Are they still interested · Would they like to visit you
 ### Cost
 Uses no call minutes. 5 messages.
 [button type=button: Start]

@@ -59,7 +59,7 @@ export function productOf(row: ItemBase & { cover?: Photo | null }, stockCountAr
     priceBand: row.price_band,
     colours: row.colours,
     stock: { state: stockOf(row.stock_status, stockCount), count: stockCount },
-    keep: { fabric: row.fabric, zari: row.zari, border: row.border, occasions: row.occasions, active: row.active },
+    keep: { fabric: row.fabric ?? "other", zari: row.zari, border: row.border, occasions: row.occasions, active: row.active, ...(row.item_kind === "product" ? { product: { description: row.description ?? null } } : {}) },
   };
 }
 

@@ -10,6 +10,7 @@ import { say, type TodayWords } from "../today/today-words";
 import { indiaClock } from "../today/time";
 import type { Role } from "../today/types";
 import type { StepResult, VisitsActions } from "./actions-types";
+import { useConfirmation } from "./ConfirmationBox";
 import { SlotPicker, type SlotChoice } from "./SlotPicker";
 import { badge, card, danger, errorLine, field, help, label, okLine, primary, quiet, secondary } from "./styles";
 
@@ -88,6 +89,8 @@ export function VisitCard({ visit: v, role, actions, words, lang, now, today, ba
     }
   }
 
+  // before the move is saved: does the customer hear of the new time on WhatsApp? (asked only when the move form opens)
+  const heard = useConfirmation(actions.moveConfirmation, mode === "move" ? v.id : null).result;
   const statusWord = say(words, `visits.status.${v.status}`);
   return (
     <article aria-labelledby={`visit-${v.id}`} data-write data-status={v.status} className={card}>
@@ -141,7 +144,7 @@ export function VisitCard({ visit: v, role, actions, words, lang, now, today, ba
         <div className="flex flex-col gap-3 rounded-xl bg-surface-2 p-3.5">
           <p className="font-semibold">{say(words, "visits.move.title")}</p>
           <SlotPicker words={words} lang={lang} min={slotsMin} value={pick} onChange={setPick} load={actions.slots} idPrefix={`move-${v.id}`} />
-          <p className="text-sm text-muted">{say(words, "visits.move.hint")}</p>
+          <p className="text-sm text-muted">{say(words, heard?.state === "known" && heard.willSend ? "visits.wa.move" : "visits.move.hint")}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy || pick.slot === null} onClick={() => void run(() => actions.move(v.id, pick.date, pick.slot as string))} className={primary}>
               {busy ? say(words, "today.act.working") : say(words, "visits.act.move")}

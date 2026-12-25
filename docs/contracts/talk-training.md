@@ -6,6 +6,9 @@ Settings -> AI assistant -> "How I talk to customers". The Owner trains how the 
 |---|---|---|
 | `GET /talk-training` | Owner, Admin | `TalkTrainingOut` |
 | `PUT /talk-training` | Owner, second factor (`403 mfa_required`) | body = `TalkTraining` (the whole document) -> `TalkTrainingOut`. `422 talk_training_invalid` with `reason`: `price_or_promise`, `too_many_questions`, `too_many_never_say`, `too_many_objections`, `too_many_examples`, `duplicate`, `invalid` |
+| `GET /talk-training/greeting/{en\|te\|hi\|kn}` | Owner, Admin | the greeting of incoming calls in one language: `{language, text (null = none saved), spoken (the whole sentence a caller hears: AI mention and recording notice included), line_language}` |
+| `POST /talk-training/greeting/{language}/check` | Owner, Admin | `{text}` -> the same answer for words not saved yet; `422 talk_training_invalid` as for a save; nothing is saved |
+| `PUT /talk-training/greeting/{language}` | Owner, second factor | `{text \| null}` -> saves that one greeting; the other languages and every other part stay |
 | `POST /talk-training/reset` | Owner, second factor | back to the defaults -> `TalkTrainingOut` |
 
 `TalkTrainingOut`: `{ training: TalkTraining (in force: the saved one, else the defaults), saved: bool, defaults: TalkTraining, rules: [string] (the platform's own rules, always on, not editable: show them read-only), updated_at: ts | null, wording: "draft" }`
@@ -49,6 +52,7 @@ Not yet: the practice call with "What I'd change" (next part), recorded example 
 - **Response:** `{"reply": "…", "ended": false, "handover": false, "simulated": true}`. Send the next request with the reply appended as an `assistant` turn.
 - **Same as a real call:** the same call prompt, honesty, stop and hand-over rules. A "bye" is answered with the fixed closing line and `ended: true`.
 - **Draft training:** `training` lets the owner try unsaved changes. Without it, the saved training (or the defaults) is used.
+- **A copy of the main assistant** (25 Dec 2026, `EMPLOYEE_COPY`): optional `employee_id` = the copy answers with its own name, job and "never say" rules, a man with a man's words. Without it, with the switch off, or for a paused copy or another kind of employee: the main assistant answers. A copy that cannot be read is 503 `practice_unavailable`, never the main assistant in its place.
 - **Nothing is stored or sent, and there is no voice.**
 - **Errors:** 503 `practice_unavailable` when no model is configured or it did not answer; 429 `practice_busy` past 120 turns an hour in a workspace.
 

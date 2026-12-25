@@ -73,6 +73,8 @@ describe("the What you sell page", () => {
       vi.stubEnv("WHAT_YOU_SELL_LISTS", "1");
       request.mockImplementation(async (path: string) => (path.includes("/catalogue/items") ? pageJson(items) : { lists, max_lists: 10 }));
     };
+    /** The business type as a workspace has it that is still on the version from before the photo items (25 Dec): no catalogue, everything in its own lists. */
+    const listsOnly = (type: string) => { const p = workspacePack(type); return { ...p, modules: p.modules.filter((m) => m !== "catalogue" && m !== "photo_items") }; };
     const starters = () => screen.queryByRole("button", { name: "Add my starter lists" });
     const at = (part: string) => document.querySelector(`[data-part="${part}"]`) as HTMLElement;
 
@@ -136,7 +138,7 @@ describe("the What you sell page", () => {
     it("every shop works: a type without the catalogue gets the three ways and its own lists, never 'not ready', and nothing that is switched off for it (hardware, jewellery, a bakery)", async () => {
       for (const type of ["hardware_paint", "jewellery", "bakery_sweets"]) {
         shop([], []);
-        readPack.mockResolvedValue(workspacePack(type));
+        readPack.mockResolvedValue(listsOnly(type));
         await draw();
         expect([...at("fill").querySelectorAll("button[data-way]")].map((b) => b.getAttribute("data-way")), type).toEqual(["say", "photos", "sheet"]); // buttons that open the sheet, not links to pages this type does not have
         expect(starters(), type).toBeInTheDocument();
@@ -155,7 +157,7 @@ describe("the What you sell page", () => {
     });
     it("Viewer: reads the lists, adds nothing; with nothing saved one sentence says so", async () => {
       shop([], [list(1, { name: "Paints" }), SERVICES]);
-      readPack.mockResolvedValue(workspacePack("hardware_paint"));
+      readPack.mockResolvedValue(listsOnly("hardware_paint"));
       fetchTenant.mockResolvedValue({ id: T, name: "Acme", slug: "acme", role: "viewer" });
       await draw();
       expect(at("fill")).toBeNull();
@@ -172,7 +174,7 @@ describe("the What you sell page", () => {
       shop([], [SERVICES]);
       const lists = request.getMockImplementation() as (p: string) => Promise<unknown>;
       request.mockImplementation(async (path: string) => (path.includes("/what-you-sell?style=services") ? { style: "services", items: [{ id: "5e110002-0000-4000-8000-000000000001", name: "Consultation", minutes: 15, price_paise: 30_000, price_from: false, booking: "any_day", place: null }], next_cursor: null } : lists(path)));
-      readPack.mockResolvedValue(workspacePack("hardware_paint"));
+      readPack.mockResolvedValue(listsOnly("hardware_paint"));
       await draw();
       expect(screen.getByRole("link", { name: /Services.*Open and edit/ })).toHaveAttribute("href", `/app/tenants/${T}/what-you-sell?style=services`);
       cleanup();
@@ -211,12 +213,38 @@ describe("the What you sell page", () => {
       expect(at("lists-unread")).toHaveTextContent("Your lists could not be read just now.");
       expect(at("fill")).toBeInTheDocument();
       cleanup();
-      readPack.mockResolvedValue(workspacePack("jewellery"));
+      readPack.mockResolvedValue(listsOnly("jewellery"));
       await draw();
       expect(at("lists-unread")).toBeInTheDocument();
       expect(at("fill")).toBeNull();
       expect(starters()).toBeNull();
       expect(document.body).not.toHaveTextContent(/not ready/);
+    });
+    it("a shop that shows items with photos: its own items first, 'Take photos' opens its form, the starter lists and its own lists stay, and no word about sarees", async () => {
+      for (const type of ["hardware_paint", "jewellery", "bakery_sweets", "restaurant", "furniture"]) {
+        shop([], []);
+        readPack.mockResolvedValue(workspacePack(type));
+        await draw();
+        expect([...at("fill").querySelectorAll("[data-way]")].map((b) => b.getAttribute("data-way")), type).toEqual(["say", "photos", "sheet"]);
+        expect(at("fill").querySelector('a[data-way="photos"]'), type).toHaveAttribute("href", `/app/tenants/${T}/catalogue/new`);
+        expect(starters(), type).toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent(/not ready|could not|saree|silk|fabric/i);
+        cleanup();
+        shop([summaryJson({ item_kind: "product", name: "Teak bed", description: "Queen size", fabric: null, fabric_label: null, colours: [], occasions: [] })], [list(1, { name: "Paints" })]);
+        await draw();
+        expect(document.querySelector("[data-entry]"), type).toHaveTextContent(/Teak bed.*Queen size/);
+        expect(document.body).not.toHaveTextContent(/0 colour/);
+        expect(screen.getByRole("link", { name: /Paints/ })).toBeInTheDocument();
+        cleanup();
+      }
+    });
+    it("a real estate office keeps its property list and gets the way to its properties with photos", async () => {
+      shop([], []);
+      const lists = request.getMockImplementation() as (p: string) => Promise<unknown>;
+      request.mockImplementation(async (path: string) => (path.includes("/what-you-sell?") ? { style: "properties", items: [], next_cursor: null } : lists(path)));
+      readPack.mockResolvedValue(workspacePack("real_estate"));
+      await draw();
+      expect(screen.getByRole("link", { name: "Open the items with photos" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
     });
     it("a wholesale shop with a price list for quotes saved earlier: the card stays, and nothing leads to a page that is switched off for it", async () => {
       shop([], [QUOTE]);

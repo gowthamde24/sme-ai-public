@@ -215,7 +215,7 @@ def patch_business(body: BusinessPatch, ctx: OwnerOnly, runtime: RuntimeDep) -> 
     if "maps_url" in patch:
         patch["maps_url"] = patch["maps_url"] or None   # an emptied field clears the link
         if patch["maps_url"] is not None and not is_maps_url(patch["maps_url"]):
-            raise ApiError(422, "maps_url_invalid", "Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps).", extra={"fields": ["maps_url"]})
+            raise ApiError(422, "maps_url_invalid", "Paste the Google Maps link of your business (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps).", extra={"fields": ["maps_url"]})
     try:
         row = _repo(runtime).save_business(ctx.principal.token, ctx.tenant.id, patch)
     except TypeChangeRefusedError as exc:

@@ -10,8 +10,8 @@ Says it is an AI if asked Q Quick responder Customers hear: “the assistant of 
 in a
 <select label="This team member speaks … in a … voice from …. (2)" disabled>
   options: friendly* | respectful | short and quick=quick
-voice from the shop number .
-friendly “Hi Suresh, …” · +91 98480 xxx10 What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am → call at 9:30 am. Quick responder talks in Telugu from the shop number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
+voice from the business number .
+friendly “Hi Suresh, …” · +91 98480 xxx10 What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am → call at 9:30 am. Quick responder talks in Telugu from the business number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
 ## When
 Call new enquiries
 <select label="Call new enquiries" disabled>

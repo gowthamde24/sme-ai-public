@@ -1,7 +1,7 @@
 {
   "$schema": "../leads.schema.json",
   "pack": "wholesale_b2b",
-  "version": 2,
+  "version": 3,
   "goal": {
     "code": "wholesale_quote",
     "label": {

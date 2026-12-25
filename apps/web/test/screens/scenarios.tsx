@@ -5,10 +5,14 @@
 import { parseBatchAnswer, parseHandoffs as parseOutreachHandoffs, parseItems as parseOutreachItems, parsePolicy as parseOutreachPolicy, parseReport as parseOutreachReport, parseRule as parseOutreachRule } from "@/lib/api/outreach";
 import type { ReactElement } from "react";
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { PreviewChoice } from "@/lib/screens/preview";
 
 import { ApiRequestError, parseMe } from "@/lib/api/client";
 import { parseHelpList, parseHelpTicket } from "@/lib/api/help-tickets";
+import { parseNewJobSheet } from "@/lib/api/job-templates";
 import { parseItemTypes } from "@/lib/api/item-types";
 import { parseQuotePolicyVersions } from "@/lib/api/quote-policies";
 import { parseRequest } from "@/lib/api/erasure";
@@ -40,7 +44,7 @@ import { DETAIL_JSON, MEMBERS_JSON, ORDER_JSON } from "@/lib/api/orders-fixtures
 import { parsePage } from "@/lib/api/crm";
 import { CLAIM, CLAIM_ACCEPTED, COMPANY, COMPANY2_JSON, COMPANY_JSON, CONTACT, CONTACT_JSON, ENQ, ENQUIRY, EVIDENCE_PAGE, LEAD, LEAD_JSON, OPPORTUNITY_JSON, PRODUCT_JSON, REQUIREMENT, REQUIREMENT_CONFIRMED, REQUIREMENT_DRAFT, TENANT, requirementJson } from "./fixtures";
 import { parsePolicyStatus } from "@/lib/api/policy";
-import { defaultPackId, otherPackIds, packFields, selectableIds, workspacePack } from "@/lib/packs/pack-test-kit";
+import { PACKS_DIR, defaultPackId, otherPackIds, packFields, selectableIds, workspacePack } from "@/lib/packs/pack-test-kit";
 import { parseMyProfile } from "@/lib/api/me";
 import { parsePackSummary } from "@/lib/api/pack";
 import { parseProfile } from "@/lib/api/profile";
@@ -62,6 +66,7 @@ import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
 import { parseBalance as parseMenuBalance } from "@/lib/balance/source";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
+import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
 import { parseOwnList, parseOwnListAndRent } from "@/lib/api/numbers";
 import { parseCatalogue, parseReport } from "@/lib/api/reports";
@@ -801,6 +806,7 @@ add({ id: "settings-group-business", roles: ["owner", "sales"], render: async ()
 add({ id: "settings-group-assistant", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/assistant/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-calls", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-calls-text-retention", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/text-retention/page")).default(props({}, {})), handlers: (role) => ({ ...base(role), getTextRetention: () => ({ days: 90, options: [30, 90, 180, 365] }) }) });
+add({ id: "settings-calls-hand-over", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/hand-over/page")).default(props({}, {})), handlers: (role) => ({ ...base(role), getHandOver: () => ({ available: true, enabled: true, phone: "+919000000011", days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140 }) }) });
 add({ id: "call-search", roles: ["owner", "admin"], env: { CALL_SEARCH_SCREENS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/calls/search/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-money", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/money/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-account", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/account/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
@@ -1314,9 +1320,11 @@ add({
   render: async () => (await import("@/app/app/tenants/[tenantId]/jobs/loading")).default(),
   handlers: (role) => ({ ...cons(role) }),
 });
-add({ id: "jobs-new-mock", roles: ["owner", "admin", "sales"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy") }) });
-add({ id: "jobs-new-mock-construction", roles: ["owner"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(CONSTRUCTION) }) });
-add({ id: "jobs-new-mock-look-first", roles: ["owner"], render: jobsNew({ look: "followups" }), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy") }) });
+/** What `GET /jobs/templates` answers for a workspace of this business type: the templates of its OWN pack file, never another type's. */
+const sheetOf = (id: string) => () => parseNewJobSheet({ business_type: { pack: id, name: { en: id } }, own: JSON.parse(readFileSync(join(PACKS_DIR, id, "jobs.json"), "utf8")), others: [] });
+add({ id: "jobs-new-mock", roles: ["owner", "admin", "sales"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy"), readNewJobSheet: sheetOf(defaultPackId()) }) });
+add({ id: "jobs-new-mock-construction", roles: ["owner"], render: jobsNew(), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(CONSTRUCTION), readNewJobSheet: sheetOf(CONSTRUCTION) }) });
+add({ id: "jobs-new-mock-look-first", roles: ["owner"], render: jobsNew({ look: "followups" }), handlers: (role) => ({ ...cons(role), getWorkspacePack: packOf(defaultPackId(), "legacy"), readNewJobSheet: sheetOf(defaultPackId()) }) });
 // JOBS (mock 08 part 2): the Do-Not-Call list in test mode; the Owner and an Admin add a number, only the Owner removes one, the others read
 add({
   id: "do-not-call-mock",
@@ -1908,6 +1916,16 @@ add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => em
 add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(2) });
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
+// EMPLOYEE_COPY (25 Dec 2026): the one short form, who answers which number; an API without it (404) keeps the wizard
+const COPY_START = { main: { id: "66666666-6666-4666-8666-666666666666", name: "Priya", gender: "female" }, language: "te", business_type: "textiles", gender: "male", names: { male: ["Arjun", "Kiran", "Suresh"], female: ["Anjali", "Lakshmi", "Meera"] }, voices: [{ id: "te-arun", name: "Arun", gender: "male", language: "te", suggested: true }, { id: "te-ramya", name: "Ramya", gender: "female", language: "te", suggested: true }], rules: ["prices", "discounts", "refunds"] };
+const COPY_LINES = { lines: [{ id: "77777777-7777-4777-8777-777777777771", number: "+919000000001", employee_id: null, answering: false }, { id: "77777777-7777-4777-8777-777777777772", number: "+919000000002", employee_id: EMP_ID, answering: true }], calls_at_once: 1 };
+const copyEnv = <T,>(run: () => Promise<T>) => withEnv({ JOBS: "mock", EMPLOYEES: "1", EMPLOYEE_COPY: "1" }, run);
+const copyHandlers = (has: boolean) => (role: Role): Record<string, Handler> => ({ ...empHandlers(2)(role), getCopyStart: () => (has ? parseCopyStart(COPY_START) : null), readAnsweredLines: () => (has ? parseLines(COPY_LINES) : null) });
+add({ id: "employees-copy-new", until: "It already knows your business.", roles: ["owner", "admin"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: copyHandlers(true) });
+add({ id: "employees-copy-new-old-api", until: "Step 1 of 7", roles: ["owner"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(false)(role), ...{ getEmployees: empHandlers(5)(role).getEmployees } }) });
+add({ id: "employees-copy-phone", until: "Who answers which number", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "phone" }))), handlers: copyHandlers(true) });
+add({ id: "employees-copy-own", until: "should Arjun do?", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "own" }))), handlers: (role) => ({ ...copyHandlers(true)(role), getEmployee: () => parseEmployee({ ...(EMP_LIST[1] as object), name: "Arjun", copy_of_main: true, voice_gender: "male", copy_rules: ["discounts"], extra_instructions: "Ask how many sarees a shop needs." }) }) });
+add({ id: "employees-copy-numbers", until: "Only one call at a time", roles: ["owner", "admin"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/phone-number/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(true)(role), ...ownNumbers([{ number: "+919000000001", display: "+91 90000 00001", type: "mobile", state: "calls_on", label: null }]) }) });
 add({ id: "developers", roles: ["owner", "admin"], render: () => withEnv({ DEVELOPER_KEYS_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({}, { tab: "keys" }))), handlers: base });
 // Instant leads, Activity and Queue (C1's instant-leads.md): the made-up rows of mock mode, so the words of both pages are on record
 for (const [id, view] of [["instant-leads", "activity"], ["instant-leads-queue", "queue"]] as const)

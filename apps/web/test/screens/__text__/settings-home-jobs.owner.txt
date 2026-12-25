@@ -3,7 +3,7 @@ Your business, your team and how it all connects. Press Edit on a card to change
 {label="Business"}
 ## Business
 My business is called Demo Silks (synthetic) . It is in Not set yet .
-summary: More choices Shop timings, GST number and logo
+summary: More choices Business timings, GST number and logo
 Opening hours
 - Mon 10:00-20:30
 - Tue 10:00-20:30

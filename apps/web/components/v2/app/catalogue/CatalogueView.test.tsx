@@ -77,7 +77,7 @@ describe("the catalogue grid", () => {
   it("has a link to older sarees when the API has more, keeping the filters", () => {
     show({ query: parseQuery({ fabric: "soft_silk" }), more: "CUR" });
     expect(screen.getByRole("link", { name: "Show more sarees" })).toHaveAttribute("href", `${BASE}/catalogue?fabric=soft_silk&after=CUR`);
-    expect(screen.getByText("4 sarees so far")).toBeInTheDocument();
+    expect(screen.getByText("These 4 sarees")).toBeInTheDocument(); // honest counts: only the sarees on the page, never "so far" or all
   });
 });
 
@@ -145,5 +145,25 @@ describe("empty, no match, and unreadable", () => {
     show({ items: null });
     expect(screen.getByRole("alert")).toHaveTextContent("Not available yet");
     expect(screen.getByRole("search")).toBeInTheDocument();
+  });
+});
+
+describe("honest counts (review, 25 Dec 2026): the numbers say 'these' while more sarees follow or this is a later page", () => {
+  it("more follow: 'These N sarees'; a later page says it too; the whole list says its number", () => {
+    show({ more: "c1" });
+    expect(screen.getByText(/^These \d+ sarees$/)).toBeInTheDocument();
+    cleanup();
+    show({ paged: true });
+    expect(screen.getByText(/^These \d+ sarees$/)).toBeInTheDocument();
+    cleanup();
+    show();
+    expect(screen.queryByText(/^These \d+ sarees$/)).toBeNull();
+  });
+  it("drafts: 'among these' while it is only part of the list", () => {
+    show({ ds: true, more: "c1" });
+    expect(document.querySelector('[data-note="drafts"]')?.textContent ?? "").toMatch(/^Drafts among these: \d+\./);
+    cleanup();
+    show({ ds: true });
+    expect(document.querySelector('[data-note="drafts"]')?.textContent ?? "").toMatch(/^Drafts: \d+\./);
   });
 });

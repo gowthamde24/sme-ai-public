@@ -1,7 +1,7 @@
 {
   "$schema": "../leads.schema.json",
   "pack": "hotel_homestay",
-  "version": 1,
+  "version": 2,
   "goal": {
     "code": "appointment",
     "label": {

@@ -21,12 +21,20 @@ const changedAt = (iso: string): string => new Date(iso).toLocaleString("en-IN",
 /** The saree's page (job BC): the big photos, the details in words, and, for the people who may, "Send to a customer" and Edit. A hidden saree is said to be hidden and cannot be sent. */
 export function ItemView({ base, item, role, words, lead, saved, send, undo = null, show = null, tell = null }: { /** "The assistant may talk about this" (Owner and Admin, and only when the API sent the field) */ tell?: SetTell | null; /** "Show to customers" (Owner and Admin), offered on a hidden item that has a photo */ show?: (() => Promise<ItemOutcome>) | null; base: string; item: Item; role: Role; words: TodayWords; lead: { leadId: string; label: string } | null; saved: boolean; send: SendActions | null ; /** "Undo price change" (the Owner only; the page passes it when the API says who last changed the item) */ undo?: (() => Promise<{ ok: true } | { ok: false; error: "nothing_to_undo" | "forbidden" | "invalid" | "mfa_required" | "down" }>) | null}) {
   const admin = role === "owner" || role === "admin";
+  const product = item.item_kind === "product";
   const rows: [string, React.ReactNode][] = [
-    [say(words, "catalogue.field.fabric"), vocab(words, "fabric", item.fabric, item.fabric_label)],
-    [say(words, "catalogue.field.colours"), item.colours.map((c) => vocab(words, "colour", c, c)).join(", ")],
-    [say(words, "catalogue.field.zari"), say(words, `catalogue.zari.${item.zari}`)],
-    [say(words, "catalogue.field.border"), item.border ?? say(words, "catalogue.field.none")],
-    [say(words, "catalogue.field.occasions"), item.occasions.length ? item.occasions.map((o) => vocab(words, "occasion", o, o)).join(", ") : say(words, "catalogue.field.none")],
+    ...(item.fabric !== null ? ([[say(words, "catalogue.field.fabric"), vocab(words, "fabric", item.fabric, item.fabric_label ?? "")]] as [string, React.ReactNode][]) : []),
+    ...(product
+      ? ([
+          ...(item.description ? [[say(words, "catalogue.field.about"), item.description]] : []),
+          ...(item.colours.length ? [[say(words, "catalogue.field.colours"), item.colours.map((c) => vocab(words, "colour", c, c)).join(", ")]] : []),
+        ] as [string, React.ReactNode][])
+      : ([
+          [say(words, "catalogue.field.colours"), item.colours.map((c) => vocab(words, "colour", c, c)).join(", ")],
+          [say(words, "catalogue.field.zari"), say(words, `catalogue.zari.${item.zari}`)],
+          [say(words, "catalogue.field.border"), item.border ?? say(words, "catalogue.field.none")],
+          [say(words, "catalogue.field.occasions"), item.occasions.length ? item.occasions.map((o) => vocab(words, "occasion", o, o)).join(", ") : say(words, "catalogue.field.none")],
+        ] as [string, React.ReactNode][])),
     [say(words, "catalogue.field.stock"), vocab(words, "stock", item.stock_status, item.stock_label)],
     [say(words, "catalogue.field.price_band"), item.price_band_label ?? say(words, "catalogue.field.none")],
   ];

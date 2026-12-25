@@ -25,7 +25,7 @@ describe("This week", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "This week" })).toBeInTheDocument();
     expect(screen.getByText(/Mon, 12 Oct to Sun, 18 Oct/)).toBeInTheDocument();
-    for (const name of ["Visits", "WhatsApp messages", "How fast you say OK", "Sarees sent most", "This week with your assistant"]) expect(section(name)).toBeInTheDocument();
+    for (const name of ["Visits", "WhatsApp messages", "How fast you say OK", "Products sent most", "This week with your assistant"]) expect(section(name)).toBeInTheDocument();
   });
   it("writes every visit number in words beside its bar, not by length alone", () => {
     view(full);
@@ -58,11 +58,11 @@ describe("This week", () => {
   it("says one message, not 1 messages", () => {
     view({ ...full, approval: { medianMinutes: 5, count: 1 }, sarees: { top: [], unmatched: 1, withPhotos: 1, capped: false } });
     expect(section("How fast you say OK")).toHaveTextContent("Counted from 1 approved message.");
-    expect(section("Sarees sent most")).toHaveTextContent("1 sent message had photos");
+    expect(section("Products sent most")).toHaveTextContent("1 sent message had photos");
   });
   it("lists the sarees with their count and says what could not be matched", () => {
     view(full);
-    const s = section("Sarees sent most");
+    const s = section("Products sent most");
     expect(within(s).getByText("Kanchi Red").closest("li")).toHaveTextContent("4 times");
     expect(within(s).getByText("Mysore Blue").closest("li")).toHaveTextContent("1 time");
     expect(s).toHaveTextContent(/2 sent messages had photos we could not match/);
@@ -77,7 +77,7 @@ describe("This week", () => {
     expect(section("Visits")).toHaveTextContent("No visits booked this week yet.");
     expect(section("WhatsApp messages")).toHaveTextContent("No messages this week yet.");
     expect(section("How fast you say OK")).toHaveTextContent("No message you approved was sent this week yet.");
-    expect(section("Sarees sent most")).toHaveTextContent("No saree photos were sent this week yet.");
+    expect(section("Products sent most")).toHaveTextContent("No product photos were sent this week yet.");
   });
   it("a part that could not be read says so in its own card and draws no zero", () => {
     view({ ...full, visits: "error", messages: "error", approval: "error", sarees: "error", aiPercent: "error" });
@@ -88,7 +88,7 @@ describe("This week", () => {
   it("says when a list was cut short", () => {
     view({ ...full, visits: { ...(full.visits as Exclude<ReportData["visits"], "error">), capped: true }, sarees: { ...(full.sarees as Exclude<ReportData["sarees"], "error">), capped: true } });
     expect(section("Visits")).toHaveTextContent(/first 300 visits/);
-    expect(section("Sarees sent most")).toHaveTextContent(/first 300 sent messages/);
+    expect(section("Products sent most")).toHaveTextContent(/first 300 sent messages/);
   });
   it("speaks the person's language from the labels and the day names", () => {
     view(full, { "report.title": "ఈ వారం", "report.visits.title": "షాప్ విజిట్లు" }, "te");

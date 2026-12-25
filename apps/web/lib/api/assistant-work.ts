@@ -1,4 +1,4 @@
-import { ApiContractError, apiRequest } from "./client";
+import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { DESTINATIONS, LIVE_TESTS, parseActivity, parseActivityEntry, parseImportDraft, parsePlan, parseTestResult, parseUploadedFile, type ActivityEntry, type ConsentSource, type Destination, type ImportCounts, type ImportDraft, type LiveTest, type TestResult, type UploadedFile, type WorkPlan } from "@/lib/assistant-work/types";
 
@@ -112,7 +112,7 @@ export async function unsendOutboxMessage(token: string, tenantId: string, messa
 /**
  * Where a message is now, read leniently on purpose: only the status and the newest receipt are kept (the text, the number and the reasons stay in the API), and an event kind this web does not know is ignored, never a failure.
  */
-export async function readMessageProgress(token: string, tenantId: string, messageId: string): Promise<{ status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null }> {
+export async function readMessageProgress(token: string, tenantId: string, messageId: string): Promise<{ status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt: string | null; quiet: boolean; windowClosed: boolean }> {
   base(tenantId);
   const json = await apiRequest(`/v1/tenants/${tenantId}/outbox/messages/${uuid(messageId)}`, token);
   const r = typeof json === "object" && json !== null ? (json as Record<string, unknown>) : null;
@@ -124,5 +124,29 @@ export async function readMessageProgress(token: string, tenantId: string, messa
     if (kind === "read") delivery = "read";
     else if (kind === "delivered" && delivery !== "read") delivery = "delivered";
   }
-  return { status, delivery };
+  // waiting for the end of the shop's quiet hours (C1, 25 Dec 2026): the time it goes, or only the reason (an API from before goes_at)
+  const goesAt = typeof r.goes_at === "string" && !Number.isNaN(Date.parse(r.goes_at)) ? r.goes_at.slice(0, 40) : null;
+  const hold = typeof r.hold_reason === "string" ? r.hold_reason : null;
+  return { status, delivery, goesAt, quiet: hold === "quiet_hours" || (hold === null && r.reason === "quiet_hours"), windowClosed: hold === "window_closed" };
+}
+
+/** "Send now" (C1, 25 Dec 2026): POST /outbox/messages/{id}/send-now, no body; twice is safe. `missing` = an API without the route (a 404 that is not ours). */
+export type SendNowResult = { result: "sent" | "sending" | "waiting" | "not_sent"; goesAt: string | null } | { error: "late" | "forbidden" | "missing" | "down" };
+export async function sendOutboxNow(token: string, tenantId: string, messageId: string): Promise<SendNowResult> {
+  base(tenantId);
+  try {
+    const json = await apiRequest(`/v1/tenants/${tenantId}/outbox/messages/${uuid(messageId)}/send-now`, token, { method: "POST", body: JSON.stringify({}) });
+    const r = typeof json === "object" && json !== null ? (json as Record<string, unknown>) : {};
+    const result = r.result === "sent" || r.result === "sending" || r.result === "waiting" || r.result === "not_sent" ? r.result : "sending";
+    const goesAt = typeof r.goes_at === "string" && !Number.isNaN(Date.parse(r.goes_at)) ? r.goes_at.slice(0, 40) : null;
+    return { result, goesAt };
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    // a route this API does not have answers 404 "Request failed." (the framework's own); an unknown message answers our "Not found."
+    if (error instanceof ApiRequestError && error.status === 404 && error.message !== "Not found.") return { error: "missing" };
+    if (error instanceof ApiRequestError && error.status === 404) return { error: "late" };
+    if (error instanceof ApiRequestError && (error.status === 409 || error.code === "outbox_state")) return { error: "late" };
+    if (error instanceof ApiRequestError && error.status === 403) return { error: "forbidden" };
+    return { error: "down" };
+  }
 }

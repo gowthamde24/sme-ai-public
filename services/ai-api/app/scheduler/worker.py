@@ -126,6 +126,7 @@ class Worker:
         session: TokenSource,
         *,
         interval_seconds: int = 60,
+        visit_confirm: bool = False,
         monotonic: Callable[[], float] = time.monotonic,
         storage: StorageClient | None = None,
         housekeeping: Housekeeping | None = None,
@@ -261,6 +262,7 @@ class Worker:
         self._meta_leads = meta_leads
         # recurring reminders (None unless RECURRING_REMINDERS is on): the campaign of each due date that has come up is made BEFORE the campaign steps of the tick run
         self._recurring = recurring
+        self._visit_confirm = visit_confirm   # VISIT_CONFIRM_WHATSAPP: every booking gets its WhatsApp confirmation (app/scheduler/tick.py); off: only the assistant's, as before
 
     def tick_once(self) -> TickResult | None:
         """One tick. Never raises: a failed tick is logged (by class name only) and answered with None."""
@@ -278,6 +280,7 @@ class Worker:
                 sign_media=self._sign_media,
                 voice=self._voice.clip_for if self._voice is not None else None,
                 do_not_contact=self._do_not_contact,
+                visit_confirm=self._visit_confirm,
             )
             self._privacy_housekeeping(token)
             if self._places_expiry is not None:
@@ -827,6 +830,7 @@ def build_worker(settings: Settings) -> Worker:
         session,
         do_not_contact=exit_check(PostgrestSuppressionRepository(config.rest_url, config.anon_key), build_key_ring(settings)),
         interval_seconds=settings.scheduler_interval_seconds,
+        visit_confirm=settings.visit_confirm_whatsapp,
         billing_mail=BillingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         billing_pending_mail=PendingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         billing_trial_mail=TrialReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),

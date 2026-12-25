@@ -32,8 +32,8 @@ function acts(over: Partial<NewJobActions> = {}): NewJobActions {
     ...over,
   };
 }
-const draw = (a: NewJobActions, over: { initialPlan?: JobPlan | null; saree?: boolean } = {}) =>
-  render(<NewJob words={words} base={BASE} actions={a} suggestions={mockSuggestions(over.saree === false ? null : SAREE).items} heading={over.saree === false ? null : "saree"} initialPlan={over.initialPlan ?? null} />);
+const draw = (a: NewJobActions, over: { initialPlan?: JobPlan | null; saree?: boolean; examples?: string[] } = {}) =>
+  render(<NewJob words={words} base={BASE} actions={a} suggestions={mockSuggestions(over.saree === false ? null : SAREE).items} heading={over.saree === false ? null : "saree"} initialPlan={over.initialPlan ?? null} examples={over.examples} />);
 const say = (text: string) => {
   fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
   fireEvent.click(screen.getByRole("button", { name: "Show me the plan" }));
@@ -47,6 +47,21 @@ describe("the command box and the plan card", () => {
     expect(screen.getByRole("button", { name: "Ask last month’s customers how they liked it" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Call yesterday’s missed calls" })).toBeInTheDocument();
     expect(screen.queryByRole("article")).toBeNull();
+  });
+  it("the shop's own examples (its business type's job templates) replace the two neutral ones; a tap runs the planner with that sentence", async () => {
+    const mine = ["Call every new patient enquiry right away", "Remind patients the day before their visit", "Answer the clinic calls when we cannot pick up"];
+    const a = acts();
+    draw(a, { examples: mine });
+    expect(screen.getAllByRole("button").filter((b) => b.hasAttribute("data-example")).map((b) => b.textContent)).toEqual(mine);
+    expect(screen.queryByRole("button", { name: "Ask last month’s customers how they liked it" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: mine[1] }));
+    await card();
+    expect(a.plan).toHaveBeenCalledWith({ text: mine[1] });
+  });
+  it("no example readable for the business type (an empty list): the two neutral ones", () => {
+    draw(acts(), { examples: [] });
+    expect(screen.getByRole("button", { name: "Ask last month’s customers how they liked it" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Call yesterday’s missed calls" })).toBeInTheDocument();
   });
   it("the silk-saree sentence: a plan with who (38 of 42), who is left out and why, the AI line, when, what it finds out, the free minutes; NOTHING has started", async () => {
     const a = acts();

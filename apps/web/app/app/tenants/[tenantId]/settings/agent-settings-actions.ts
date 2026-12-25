@@ -61,7 +61,7 @@ export async function saveQuietHoursAction(tenantId: string, input: { quiet_hour
 }
 
 /** The reminders and the automatic no-show, the whole set at once. The Owner only, with the second factor. It changes no message that is already queued. */
-export async function saveRemindersAction(tenantId: string, input: Omit<SchedulerSettings, "is_default">): Promise<AgentResult> {
+export async function saveRemindersAction(tenantId: string, input: Omit<SchedulerSettings, "is_default" | "visit_confirmation_blocked_by">): Promise<AgentResult> {
   const user = await requireUser();
   const t = appT(await getLang());
   const ok =
@@ -69,6 +69,7 @@ export async function saveRemindersAction(tenantId: string, input: Omit<Schedule
     typeof input?.reminder_evening_enabled === "boolean" &&
     typeof input.reminder_heads_up_enabled === "boolean" &&
     typeof input.no_show_enabled === "boolean" &&
+    (input.visit_confirmation_enabled === undefined || typeof input.visit_confirmation_enabled === "boolean") &&
     within(input.reminder_evening_hour, EVENING_HOURS) &&
     within(input.reminder_heads_up_minutes, HEADS_UP_MINUTES) &&
     within(input.no_show_after_minutes, NO_SHOW_MINUTES);

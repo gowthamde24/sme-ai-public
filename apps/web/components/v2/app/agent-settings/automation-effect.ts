@@ -14,6 +14,8 @@ export type AutoValues = {
   headsMinutes: string;
   noShow: boolean;
   noShowMinutes: string;
+  /** "Send a WhatsApp confirmation after a booking"; absent = the API has it switched off (not drawn, not sent) */
+  confirm?: boolean;
 };
 
 /** "9 pm" for an hour of the day. */

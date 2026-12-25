@@ -23,6 +23,7 @@ vi.mock("@/components/v2/app/connectors-commerce/LazyCommerceConnectors", async 
 vi.mock("@/components/v2/app/jobs/rules/LazyRulesSimple", async () => ({ RulesSimple: (await import("@/components/v2/app/jobs/rules/RulesSimple")).RulesSimple }));
 vi.mock("@/components/v2/app/settings/LazyAssistantNameCard", async () => ({ AssistantNameCard: (await import("@/components/v2/app/settings/AssistantNameCard")).AssistantNameCard }));
 vi.mock("@/components/v2/app/credits/LazyBillingAddressForm", async () => ({ BillingAddressForm: (await import("@/components/v2/app/credits/BillingAddressForm")).BillingAddressForm }));
+vi.mock("@/components/v2/app/visits/LazyHoursForm", async () => ({ HoursForm: (await import("@/components/v2/app/visits/HoursForm")).HoursForm }));
 vi.mock("@/components/v2/app/settings/LazyDeveloperKeys", async () => ({ DeveloperKeysCard: (await import("@/components/v2/app/settings/DeveloperKeysCard")).DeveloperKeysCard }));
 // the plain-sentence pages (JOBS, the simplicity pass): their lazy chunks are drawn at once in the snapshot
 vi.mock("@/components/v2/app/jobs/pages/LazyLinkSentence", async () => ({ LinkSentence: (await import("@/components/v2/app/jobs/pages/LinkSentence")).LinkSentence }));
@@ -33,8 +34,8 @@ vi.mock("@/components/v2/app/jobs/rules/LazyPolicySentences", async () => ({ Pol
 vi.mock("@/components/v2/app/sell/LazySection", async () => ({ SellSection: (await import("@/components/v2/app/sell/SellSection")).SellSection }));
 // the AI employee page's tabs are lazy chunks: with them mocked to the real parts the screen text does not depend on which other test file loaded a chunk first in the same worker (the "employees-page as sales" snapshot used to differ then)
 vi.mock("@/components/v2/app/employees/page/LazyTabs", async () => {
-  const [o, v, r, re, a, p, c] = await Promise.all([import("@/components/v2/app/employees/page/OverviewTab"), import("@/components/v2/app/employees/page/VoiceTab"), import("@/components/v2/app/employees/page/RulesTab"), import("@/components/v2/app/employees/page/ResponsibilitiesTab"), import("@/components/v2/app/employees/page/ActivityTab"), import("@/components/v2/app/employees/page/PhoneTab"), import("@/components/v2/app/employees/page/CallsTab")]);
-  return { OverviewTab: o.OverviewTab, VoiceTab: v.VoiceTab, RulesTab: r.RulesTab, ResponsibilitiesTab: re.ResponsibilitiesTab, ActivityTab: a.ActivityTab, PhoneTab: p.PhoneTab, CallsTab: c.CallsTab };
+  const [o, own, v, r, re, a, p, c] = await Promise.all([import("@/components/v2/app/employees/page/OverviewTab"), import("@/components/v2/app/employees/page/OwnTab"), import("@/components/v2/app/employees/page/VoiceTab"), import("@/components/v2/app/employees/page/RulesTab"), import("@/components/v2/app/employees/page/ResponsibilitiesTab"), import("@/components/v2/app/employees/page/ActivityTab"), import("@/components/v2/app/employees/page/PhoneTab"), import("@/components/v2/app/employees/page/CallsTab")]);
+  return { OverviewTab: o.OverviewTab, OwnTab: own.OwnTab, VoiceTab: v.VoiceTab, RulesTab: r.RulesTab, ResponsibilitiesTab: re.ResponsibilitiesTab, ActivityTab: a.ActivityTab, PhoneTab: p.PhoneTab, CallsTab: c.CallsTab };
 });
 vi.mock("@/components/v2/app/tasks/LazyTaskReport", async () => ({ TaskReport: (await import("@/components/v2/app/tasks/TaskReport")).TaskReport }));
 vi.mock("@/components/v2/app/jobs/LazyJobRow", async () => ({ JobRow: (await import("@/components/v2/app/jobs/JobRow")).JobRow }));
@@ -90,6 +91,7 @@ vi.mock("@/components/v2/app/materials/LazyPolicyForm", async () => ({ PolicyFor
 vi.mock("@/app/app/tenants/[tenantId]/quote-policy/LazyQuotePolicyForm", async () => ({ QuotePolicyForm: (await import("@/app/app/tenants/[tenantId]/quote-policy/quote-policy-form")).QuotePolicyForm }));
 vi.mock("@/components/v2/app/assistant/LazyAboutBusiness", async () => ({ AboutBusiness: (await import("@/components/v2/app/assistant/AboutBusiness")).AboutBusiness }));
 vi.mock("@/components/v2/app/assistant/LazyAutoReply", async () => ({ AutoReply: (await import("@/components/v2/app/assistant/AutoReply")).AutoReply }));
+vi.mock("@/components/v2/app/hand-over/LazyHandOverChoice", async () => ({ HandOverChoice: (await import("@/components/v2/app/hand-over/HandOverChoice")).HandOverChoice }));
 vi.mock("@/components/v2/app/assistant/LazyTakeOverSwitch", async () => ({ TakeOverSwitch: (await import("@/components/v2/app/assistant/TakeOverSwitch")).TakeOverSwitch }));
 vi.mock("@/components/v2/app/assistant/LazyTalkTraining", async () => ({ TalkTraining: (await import("@/components/v2/app/assistant/TalkTraining")).TalkTraining }));
 vi.mock("@/components/v2/app/lead-desk/LazyLeadSources", async () => ({ LazyLeadSources: (await import("@/components/v2/app/lead-desk/LeadSources")).LeadSources }));
@@ -130,6 +132,13 @@ vi.mock("@/lib/api/customer-timeline", async (orig) => (await import("./state"))
 vi.mock("@/lib/api/enquiries", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/enquiries")>(), ["fetchLeadEnquiries", "fetchEnquiry", "fetchRequirement"]));
 vi.mock("@/lib/api/source-cards", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/source-cards")>(), ["getCards"]));
 vi.mock("@/lib/api/jobs", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/jobs")>(), ["readPlan"]));
+// the job templates: a scenario that names its business type answers with THAT type's own templates, as GET /jobs/templates does; the others keep the mock's one shop
+vi.mock("@/lib/api/job-templates", async (orig) => {
+  const real = await orig<typeof import("@/lib/api/job-templates")>();
+  const asked = (await import("./state")).wrap(real, ["readNewJobSheet"]);
+  const { handlers } = await import("./state");
+  return { ...real, readNewJobSheet: (...a: Parameters<typeof real.readNewJobSheet>) => (handlers.readNewJobSheet ? asked : real).readNewJobSheet(...a) };
+});
 vi.mock("@/lib/api/visit-lists", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/visit-lists")>(), ["readVisitSettings", "addVisitList", "planVisitList"]));
 vi.mock("@/lib/api/real-data-door", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/real-data-door")>(), ["fetchDoor", "acceptDoor"]));
 vi.mock("@/lib/api/erasure", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/erasure")>(), ["fetchErasureRequests", "fetchDataPolicy", "confirmationPhrase"]));
@@ -147,6 +156,7 @@ vi.mock("@/lib/api/outbox", async (orig) => (await import("./state")).wrap(await
 vi.mock("@/lib/api/visits", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/visits")>(), ["getTodayVisits", "getSlots", "getVisitSettings", "listVisits", "getAiUsageWeek"]));
 vi.mock("@/lib/api/catalogue", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/catalogue")>(), ["listCatalogueItems", "getCatalogueItem", "getLowStock"]));
 vi.mock("@/lib/api/scheduler", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/scheduler")>(), ["getSchedulerStatus", "getSchedulerSettings"]));
+vi.mock("@/lib/api/hand-over", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/hand-over")>(), ["getHandOver"]));
 vi.mock("@/lib/api/text-retention", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/text-retention")>(), ["getTextRetention"]));
 vi.mock("@/lib/api/ai-usage", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/ai-usage")>(), ["getAiUsage"]));
 vi.mock("@/lib/api/quote-policies", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/quote-policies")>(), ["fetchQuotePolicyVersions"]));
@@ -158,6 +168,7 @@ vi.mock("@/lib/api/lead-finder", async (orig) => (await import("./state")).wrap(
 vi.mock("@/lib/api/team", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/team")>(), ["getTeam", "listInvitations"]));
 vi.mock("@/lib/api/whatsapp", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/whatsapp")>(), ["getWhatsappAccount", "getConnectConfig", "listTemplates", "listConversations", "getThread", "listChatTemplates", "listIgnoredNumbers"]));
 vi.mock("@/lib/api/employees", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/employees")>(), ["getEmployees", "getEmployee", "getEmployeeActivity"]));
+vi.mock("@/lib/api/employee-copy", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/employee-copy")>(), ["getCopyStart", "readAnsweredLines"]));
 vi.mock("@/lib/api/lists", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/lists")>(), ["getLists", "getList", "getRows"]));
 vi.mock("@/lib/api/performance", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/performance")>(), ["getPerformance"]));
 vi.mock("@/lib/api/usage-by-employee", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/usage-by-employee")>(), ["getUsageByEmployee"]));
