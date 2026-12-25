@@ -3,16 +3,19 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { BILLING_PERIODS, COLUMN_ROLES, COLUMN_TYPES, MAX_COLUMNS, type Column, type ColumnRole, type Done, type SellList } from "@/lib/lists/types";
+import { BILLING_PERIODS, COLUMN_ROLES, COLUMN_TYPES, MAX_COLUMNS, type Column, type ColumnRole, type ColumnTell, type Done, type SellList } from "@/lib/lists/types";
 import type { ColumnInput } from "@/lib/api/lists";
 
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
 
-type Draft = { key: string | null; label: string; type: string; choices: string; role: ColumnRole | ""; billing: string; quote: boolean; open: boolean; uid: string };
-const toDraft = (c: Column): Draft => ({ key: c.key, label: c.label, type: c.type, choices: c.choices.join(", "), role: c.role ?? "", billing: c.billingPeriod ?? "one_time", quote: c.quoteDefault, open: false, uid: crypto.randomUUID() });
-const toInput = (d: Draft): ColumnInput => ({ ...(d.key ? { key: d.key } : {}), label: d.label.trim(), type: d.type, choices: d.type === "choice" ? d.choices.split(",").map((w) => w.trim()).filter((w) => w !== "").slice(0, 20) : [], role: d.role || null, billingPeriod: d.role === "price" ? d.billing : null, quoteDefault: d.role === "price" && d.quote });
+/** `tell`: what the API said about telling the column (absent = no switch); `may`: the switch as the owner set it here (absent = untouched, nothing is sent); `asking`: "Customers will hear this." waits for a yes (a column that looks private) */
+type Draft = { key: string | null; label: string; type: string; choices: string; role: ColumnRole | ""; billing: string; quote: boolean; open: boolean; uid: string; tell?: ColumnTell; may?: boolean; asking?: boolean; /** the name as read: a renamed column with a stored yes sends its yes again (the API would reset it for a private-looking name) */ was?: string };
+const toDraft = (c: Column): Draft => ({ key: c.key, label: c.label, type: c.type, choices: c.choices.join(", "), role: c.role ?? "", billing: c.billingPeriod ?? "one_time", quote: c.quoteDefault, open: false, uid: crypto.randomUUID(), was: c.label, ...(c.tell ? { tell: c.tell } : {}) });
+const toInput = (d: Draft): ColumnInput => ({ ...(d.key ? { key: d.key } : {}), label: d.label.trim(), type: d.type, choices: d.type === "choice" ? d.choices.split(",").map((w) => w.trim()).filter((w) => w !== "").slice(0, 20) : [], role: d.role || null, billingPeriod: d.role === "price" ? d.billing : null, quoteDefault: d.role === "price" && d.quote, ...(d.tell && typeof d.may === "boolean" ? { assistantMayTell: d.may } : d.tell?.choice === true && d.was !== undefined && d.label.trim() !== d.was ? { assistantMayTell: true } : {}) });
+/** the switch as shown: the owner's touch here, else what happens now; a locked column is always off */
+const shownTell = (d: Draft): boolean => (d.tell?.locked ? false : (d.may ?? d.tell?.tells ?? false));
 
 /**
  * Edit columns (mock "Edit columns"): for each column its name, Type and Meaning as plain labelled fields, up and down buttons (a phone has no dragging), Remove; a price column also shows Billing and "Quote this price by default", a choice column its words. On a phone the extra
@@ -43,6 +46,8 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
     const marked = prices.some((c) => c.quote) ? prices.find((c) => c.quote)?.uid : prices[0]?.uid;
     const r = await save(cols.map((c) => toInput({ ...c, quote: c.role === "price" && c.uid === marked })), confirm);
     setBusy(false);
+    // the answer of the save says what is told now: a new column (such as "Student name") can make the whole list one about people; then the page stays and shows it (review, 25 Dec 2026)
+    if (r.ok && r.data.columns.some((c) => c.tell?.reason === "people") && !cols.some((c) => c.tell?.reason === "people")) return setCols(r.data.columns.map(toDraft));
     if (r.ok) return router.push(back);
     if (r.error === "column_has_data") return setNeedsYes(true);
     setProblem(t(`wls.err.${r.error}` as "wls.err.unavailable"));
@@ -51,6 +56,12 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
   return (
     <div data-part="columns-editor" className={`${cardBox} flex flex-col`}>
       <p className="m-0 pb-1 text-[15px] text-muted">{t("wls.cols.hint")}</p>
+      {cols.some((c) => c.tell?.reason === "people") ? (
+        <p role="status" data-part="tell-people" className="m-0 mt-2 border-y border-line py-3 text-[15px] font-semibold text-ink">
+          {t("wls.tell.people")}
+        </p>
+      ) : null}
+      {cols.some((c) => c.tell) ? <p data-part="tell-help" className="m-0 mt-1 text-[14px] text-muted">{t("wls.tell.help")}</p> : null}
       <ol className="m-0 mt-2 flex list-none flex-col border-t border-line p-0">
         {cols.map((c, i) => (
           <li key={c.uid} data-column={c.key ?? "new"} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-line py-4 md:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] md:items-end">
@@ -136,6 +147,41 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
                   ) : null}
                 </div>
               </>
+            ) : null}
+            {/* may the phone assistant tell this column to customers (API of 25 Dec 2026)? only when the API says something about it */}
+            {c.tell ? (
+              <div data-part="tell" data-tells={shownTell(c) ? "yes" : "no"} className="col-start-2 flex flex-col gap-1.5 md:col-span-4 md:col-start-2">
+                <label className={`flex min-h-11 items-center gap-3 text-[15px] ${c.tell.locked ? "text-muted" : "text-ink"}`}>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-checked={shownTell(c)}
+                    checked={shownTell(c)}
+                    disabled={c.tell.locked}
+                    aria-describedby={shownTell(c) ? undefined : id(c, "why")}
+                    onChange={(e) => (e.target.checked && c.tell?.reason === "looks_private" && c.may !== true ? set(c.uid, { asking: true }) : set(c.uid, { may: e.target.checked, asking: false }))}
+                    className="size-5 accent-ink"
+                  />
+                  {t("wls.tell.label")}
+                </label>
+                {!shownTell(c) && !c.asking ? (
+                  <p id={id(c, "why")} className="m-0 text-[14px] text-muted">
+                    {/* a number column named like a price ("Rate", "Fare") is never told as a number: it belongs in a price column (API builder, 25 Dec 2026) */}
+                    {t(c.tell.reason === "never" && c.type === "number" ? "wls.tell.why.price" : (`wls.tell.why.${c.tell.reason ?? "off"}` as "wls.tell.why.off"))}
+                  </p>
+                ) : null}
+                {c.asking ? (
+                  <p role="group" aria-label={t("wls.tell.private")} className="m-0 flex flex-wrap items-center gap-3 text-[15px] font-semibold text-ink">
+                    {t("wls.tell.private")}
+                    <button type="button" onClick={() => set(c.uid, { may: true, asking: false })} className={btnQuiet}>
+                      {t("wls.tell.private.yes")}
+                    </button>
+                    <button type="button" onClick={() => set(c.uid, { asking: false })} className="min-h-11 text-sm text-muted underline underline-offset-4">
+                      {t("wls.cancel")}
+                    </button>
+                  </p>
+                ) : null}
+              </div>
             ) : null}
           </li>
         ))}

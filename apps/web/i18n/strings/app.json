@@ -176567,5 +176567,137 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "wls.tell.label": {
+  "en": "Your assistant may tell this to customers",
+  "te": "మీ అసిస్టెంట్ దీన్ని కస్టమర్లకు చెప్పవచ్చు",
+  "hi": "आपका असिस्टेंट यह ग्राहकों को बता सकता है",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇದನ್ನು ಗ್ರಾಹಕರಿಗೆ ಹೇಳಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.why.free_text": {
+  "en": "Free text: switch on if customers may hear it.",
+  "te": "మీరు రాసే మాటలు: కస్టమర్లు వినవచ్చు అంటే ఆన్ చేయండి.",
+  "hi": "खुला लिखा हुआ: अगर ग्राहक सुन सकते हैं तो चालू करें।",
+  "kn": "ನೀವು ಬರೆಯುವ ಮಾತು: ಗ್ರಾಹಕರು ಕೇಳಬಹುದು ಎಂದರೆ ಆನ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.why.looks_private": {
+  "en": "Looks private.",
+  "te": "ఇది ప్రైవేట్‌గా కనిపిస్తోంది.",
+  "hi": "यह निजी लगता है।",
+  "kn": "ಇದು ಖಾಸಗಿ ಎಂದು ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.why.people": {
+  "en": "This list is about people: never told.",
+  "te": "ఈ లిస్ట్ వ్యక్తుల గురించి: ఎప్పుడూ చెప్పదు.",
+  "hi": "यह लिस्ट लोगों के बारे में है: कभी नहीं बताया जाता।",
+  "kn": "ಈ ಲಿಸ್ಟ್ ವ್ಯಕ್ತಿಗಳ ಬಗ್ಗೆ: ಎಂದಿಗೂ ಹೇಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.why.never": {
+  "en": "Never told: photos, links, quantities and costs stay with you.",
+  "te": "ఎప్పుడూ చెప్పదు: ఫోటోలు, లింక్‌లు, క్వాంటిటీలు, ఖర్చులు మీ దగ్గరే ఉంటాయి.",
+  "hi": "कभी नहीं बताया जाता: फ़ोटो, लिंक, मात्रा और लागत आपके पास रहती हैं।",
+  "kn": "ಎಂದಿಗೂ ಹೇಳುವುದಿಲ್ಲ: ಫೋಟೋ, ಲಿಂಕ್, ಪ್ರಮಾಣ, ಖರ್ಚು ನಿಮ್ಮ ಬಳಿಯೇ ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.why.other": {
+  "en": "Not told.",
+  "te": "చెప్పదు.",
+  "hi": "नहीं बताया जाता।",
+  "kn": "ಹೇಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.why.off": {
+  "en": "Not told.",
+  "te": "చెప్పదు.",
+  "hi": "नहीं बताया जाता।",
+  "kn": "ಹೇಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.private": {
+  "en": "Customers will hear this.",
+  "te": "కస్టమర్లు దీన్ని వింటారు.",
+  "hi": "ग्राहक यह सुनेंगे।",
+  "kn": "ಗ್ರಾಹಕರು ಇದನ್ನು ಕೇಳುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.private.yes": {
+  "en": "Yes, switch on",
+  "te": "అవును, ఆన్ చేయండి",
+  "hi": "हाँ, चालू करें",
+  "kn": "ಹೌದು, ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.people": {
+  "en": "This list looks like it is about people, so your assistant does not use it on calls.",
+  "te": "ఈ లిస్ట్ వ్యక్తుల గురించి ఉన్నట్టు ఉంది, అందుకే మీ అసిస్టెంట్ దీన్ని కాల్స్‌లో వాడదు.",
+  "hi": "यह लिस्ट लोगों के बारे में लगती है, इसलिए आपका असिस्टेंट इसे कॉल पर इस्तेमाल नहीं करता।",
+  "kn": "ಈ ಲಿಸ್ಟ್ ವ್ಯಕ್ತಿಗಳ ಬಗ್ಗೆ ಇರುವಂತೆ ಕಾಣುತ್ತದೆ, ಅದಕ್ಕೇ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇದನ್ನು ಕಾಲ್‌ಗಳಲ್ಲಿ ಬಳಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.help": {
+  "en": "Phone numbers and e-mail addresses are never told.",
+  "te": "ఫోన్ నంబర్లు, ఈ-మెయిల్ అడ్రస్‌లు ఎప్పుడూ చెప్పదు.",
+  "hi": "फ़ोन नंबर और ई-मेल पते कभी नहीं बताए जाते।",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು, ಇ-ಮೇಲ್ ಅಡ್ರೆಸ್‌ಗಳನ್ನು ಎಂದಿಗೂ ಹೇಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.tell.why.price": {
+  "en": "This looks like a price: make it a price column (type “Rupees”, meaning “This is a price”) so customers can hear it.",
+  "te": "ఇది ధరలా ఉంది: కస్టమర్లు వినాలంటే దీన్ని ధర కాలమ్‌గా మార్చండి (రకం రూపాయలు, అర్థం ధర).",
+  "hi": "यह कीमत जैसा लगता है: ग्राहक सुन सकें, इसके लिए इसे कीमत वाला कॉलम बनाएँ (प्रकार रुपये, मतलब कीमत)।",
+  "kn": "ಇದು ಬೆಲೆಯಂತೆ ಕಾಣುತ್ತದೆ: ಗ್ರಾಹಕರು ಕೇಳಲು ಇದನ್ನು ಬೆಲೆ ಕಾಲಮ್ ಮಾಡಿ (ಪ್ರಕಾರ ರೂಪಾಯಿ, ಅರ್ಥ ಬೆಲೆ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
