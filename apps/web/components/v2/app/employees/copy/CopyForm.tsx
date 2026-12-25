@@ -111,7 +111,6 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
     if ("stop" in answers) {
       fix.current = answers.stop;
       running.current = false;
-      fix.current = answers.stop;
       setBusy(false);
       return;
     }
