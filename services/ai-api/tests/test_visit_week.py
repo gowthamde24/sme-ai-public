@@ -14,7 +14,15 @@ from typing import Any
 import pytest
 
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import call_back_number, hours_guard, persona, promises, shop_hours, visit_week
+from app.telephony import (
+    call_back_number,
+    call_days,
+    hours_guard,
+    persona,
+    promises,
+    shop_hours,
+    visit_week,
+)
 from app.telephony import outcome as outcome_mod
 from app.telephony.inbound_routes import build_call_parts, gather_call_inputs, visit_label
 from app.telephony.inbound_store import InboundStore
@@ -23,7 +31,8 @@ from app.telephony.shop_hours import IST
 LANGS = ("te", "hi", "kn", "en")
 FRIDAY = date(2026, 12, 25)
 SHOP, CLINIC = follow_up_mod.effective(None, "textiles"), follow_up_mod.effective(None, "clinic")
-TIMES = ("10:00", "12:00", "17:00", "19:00")
+TIMES = tuple(f"{m // 60:02d}:{m % 60:02d}" for m in range(600, 1201, 30))   # 10:00 to 20:00, every half hour
+TAKEN = FRIDAY + timedelta(days=5)    # Wednesday: 11:00 is taken
 FULL = FRIDAY + timedelta(days=4)   # Tuesday
 
 
@@ -35,7 +44,7 @@ def rows() -> list[dict[str, Any]]:
         if day.weekday() == 6 or day == FULL:
             out.append({"date": day.isoformat(), "none": "closed" if day != FULL else "full"})
             continue
-        out += [{"date": day.isoformat(), "start": t, "starts_at": f"{day}T{t}:00+05:30"} for t in (("19:30",) if i == 0 else TIMES)]
+        out += [{"date": day.isoformat(), "start": t, "starts_at": f"{day}T{t}:00+05:30"} for t in (("19:30", "20:00") if i == 0 else TIMES) if (day, t) != (TAKEN, "11:00")]
     return out
 
 
@@ -50,9 +59,9 @@ def instructions(language: str = "en", business: follow_up_mod.FollowUp = CLINIC
 @pytest.mark.parametrize("language", LANGS)
 def test_every_day_of_the_week_is_known_with_its_date(language: str, business: follow_up_mod.FollowUp) -> None:
     text = instructions(language, business)
-    assert ("Fri 25 Dec (today): 19:30; Sat 26 Dec (tomorrow): 10:00, 12:00, 17:00, 19:00; Sun 27 Dec: closed; Mon 28 Dec: 10:00, 12:00, 17:00, 19:00; Tue 29 Dec: no free time; "
-            "Wed 30 Dec: 10:00, 12:00, 17:00, 19:00; Thu 31 Dec: 10:00, 12:00, 17:00, 19:00; Fri 1 Jan: 10:00, 12:00, 17:00, 19:00.") in text
-    assert "answer about THAT day" in text and "never say that another hour of an open day is not available" in text and "Never offer or agree to any other time" in text
+    assert ("Fri 25 Dec (today): FREE 19:30, 20:00; Sat 26 Dec (tomorrow): FREE 10:00 to 20:00; Sun 27 Dec: CLOSED; Mon 28 Dec: FREE 10:00 to 20:00; Tue 29 Dec: FULL; "
+            "Wed 30 Dec: FREE 10:00, 10:30, 11:30 to 20:00; Thu 31 Dec: FREE 10:00 to 20:00; Fri 1 Jan: FREE 10:00 to 20:00 (\"09:00 to 12:00\" means a free start every 30 minutes") in text
+    assert "never say that it has none or is full" in text and "answer about THAT day" in text and "is FREE: agree to it at once" in text and "Never agree to a time that is not in the list" in text and visit_week.MORE not in text
     assert ("at most twice" in text) is business.walk_in
     assert persona.VISIT_WISH_SAID[language] not in text, "that line is for a business without a list"
 
@@ -107,8 +116,124 @@ def test_a_time_on_monday_is_kept_and_a_later_wish_is_a_to_do_whatever_was_said(
     for answer in ('{"captured": {"visit_day": "Fri 8 Jan", "visit_time": "17:00"}, "visit_wish": true}', '{"captured": {"visit_day": "Fri 8 Jan", "visit_time": "17:00", "visit_wish": true}}'):
         later, _ = after(answer)
         assert later.captured == {"visit_day": "Fri 8 Jan", "visit_time": "17:00", "follow_up": "question"}
+    assert after('{"captured": {"visit_day": "Friday"}, "visit_wish": "no"}')[0].captured == {"visit_day": "Friday"}
     assert after('{"captured": {"visit_day": "Fri 8 Jan"}, "visit_wish": "no"}')[0].captured == {"visit_day": "Fri 8 Jan"}
     assert "follow_up" not in after('{"outcome": "positive"}')[0].captured
+
+
+def test_a_free_time_is_accepted_and_one_that_is_not_free_never() -> None:
+    got, system = after('{"visit_at": "2026-12-30T10:30:00+05:30", "visit_wish": true}')
+    assert got.captured == {"visit_at": "2026-12-30T10:30:00+05:30"}, "free: a visit, whatever else the record says"
+    assert "2026-12-30 (Wed): FREE 10:00, 10:30, 11:30 to 20:00" in system and "T10:30" not in system
+    for at, day, time in (("2026-12-30T11:00:00+05:30", "Wed 30 Dec", "11:00"), ("2026-12-29T10:00:00+05:30", "Tue 29 Dec", "10:00"), ("2027-01-09T04:30:00+00:00", "Sat 9 Jan", "10:00"), ("2026-12-28T10:10:00+05:30", "Mon 28 Dec", "10:10")):
+        assert after(f'{{"visit_at": "{at}"}}')[0].captured == {"visit_day": day, "visit_time": time, "follow_up": "question"}, "taken, full, later, between two times"
+    for nothing in ("2026-12-20T10:00:00+05:30", "2026-12-30T11:00:00", "tomorrow"):
+        assert after(f'{{"visit_at": "{nothing}"}}')[0].captured == {}
+
+
+def exam(day: date, opens: int, closes: int) -> list[dict[str, Any]]:
+    """The free half hours of a business open Monday to Saturday, read on `day` in the evening."""
+    out: list[dict[str, Any]] = [{"date": day.isoformat(), "none": "over"}]
+    for i in range(1, visit_week.DAYS):
+        d = day + timedelta(days=i)
+        out += [{"date": d.isoformat(), "none": "closed"}] if d.weekday() == 6 else [
+            {"date": d.isoformat(), "start": f"{m // 60:02d}:{m % 60:02d}", "starts_at": f"{d}T{m // 60:02d}:{m % 60:02d}:00+05:30"} for m in range(opens, closes, 30)]
+    return out
+
+
+@pytest.mark.parametrize(("language", "said"), [("te", "పది గంటలకి వస్తాను, నా పేరు టెస్ట్ రాజు."), ("hi", "दस बजे ठीक है, मेरा नाम टेस्ट कुमार है।")])
+def test_tomorrow_at_ten_is_booked_as_before(language: str, said: str) -> None:   # book-clinic-te and book-repair-hi of the exam, Friday 8 January 2027, 18:30
+    slots = exam(date(2027, 1, 8), 540, 1080)
+    text = instructions(language, CLINIC, tuple(visit_label(s) for s in slots))
+    assert "Fri 8 Jan (today): OVER for today; Sat 9 Jan (tomorrow): FREE 09:00 to 17:30; Sun 10 Jan: CLOSED; Mon 11 Jan: FREE 09:00 to 17:30;" in text and "agree to it at once" in text
+    base = outcome_mod.CallOutcome("completed", "goodbye", "unclear", None, transcript=[{"who": "caller", "text": said}])
+    offered = tuple(str(s["starts_at"]) for s in slots if "starts_at" in s)
+    got = asyncio.run(outcome_mod.from_model(Model('{"summary": "Wants a visit on Fri 9 Jan at 10.", "visit_at": "2027-01-09T10:00:00+05:30"}'), "m", base, language, "2027-01-08", offered_slots=offered))
+    assert got.captured == {"visit_at": "2027-01-09T10:00:00+05:30"} and got.summary == "Wants a visit on Sat 9 Jan at 10." and not got.visit_wish
+
+
+def named(*turns: str, today: str = "2027-01-08") -> call_days.Named:
+    """The turns by turns, the caller first."""
+    got = call_days.named([{"who": "assistant" if i % 2 else "caller", "text": t} for i, t in enumerate(turns)], today)
+    assert got is not None
+    return got
+
+
+def record(turns: list[str], answer: str) -> outcome_mod.CallOutcome:
+    slots = exam(date(2027, 1, 8), 540, 1080)
+    base = outcome_mod.CallOutcome("completed", "goodbye", "unclear", None, transcript=[{"who": "assistant" if i % 2 else "caller", "text": t} for i, t in enumerate(turns)])
+    got = asyncio.run(outcome_mod.from_model(Model(answer), "m", base, "en", "2027-01-08", offered_slots=tuple(str(s["starts_at"]) for s in slots if "starts_at" in s)))
+    return outcome_mod.mark_follow_up(got, "inbound")
+
+
+@pytest.mark.parametrize(("wrote", "right"), [("Fri 9 Jan", "Sat 9 Jan"), ("2027-01-09", "Sat 9 Jan"), ("Friday, 9 January", "Saturday, 9 January"), ("Friday the 9th of January", "Saturday the 9th of January"), ("Friday, January 9", "Saturday, January 9"),
+                                              ("Thu 29 Jan", "Fri 29 Jan"), ("Fri 30 Jan", "Sat 30 Jan"), ("Thu 31 Dec", "Thu 31 Dec"), ("Friday", "Friday"), ("Sat 30 Feb", "Sat 30 Feb"), ("next Friday evening", "next Friday evening"), ("Tue 14 Dec", "Mon 14 Dec")])
+def test_the_weekday_comes_from_the_date(wrote: str, right: str) -> None:
+    assert named("x").text(wrote) == right
+    assert call_days.named([], "") is None
+
+
+@pytest.mark.parametrize("said", ["సోమవారం అపాయింట్మెంట్ కావాలి", "Monday appointment కావాలి", "सोमवार को आ सकती हूँ?", "ಸೋಮವಾರ ಬರಬಹುದಾ?", "Can I come on Monday?"])
+def test_who_only_says_monday_gets_mondays_date(said: str) -> None:   # the exam: "Mon 9 Jan" (a Saturday)
+    assert named(said).text("Mon 9 Jan") == "Mon 11 Jan"
+    assert record([said], '{"captured": {"visit_day": "Mon 9 Jan"}, "visit_wish": true}').captured["visit_day"] == "Mon 11 Jan"
+    wrong = record([said, "10?", "ok"], '{"visit_at": "2027-01-09T10:00:00+05:30"}').captured
+    assert wrong == {"visit_day": "Mon 11 Jan", "visit_time": "10:00", "follow_up": "question"}, "Saturday was free, but nobody spoke of Saturday"
+    assert record([said, "10?", "ok"], '{"visit_at": "2027-01-11T10:00:00+05:30"}').captured == {"visit_at": "2027-01-11T10:00:00+05:30"}
+
+
+CLASH = "Friday, 9 Jan? (9 Jan is a Saturday: ask them)"
+
+
+@pytest.mark.parametrize("said", ["I will come on Friday, 9 January at 10.", "శుక్రవారం జనవరి తొమ్మిది పది గంటలకి వస్తాను", "शुक्रवार 9 जनवरी को दस बजे आऊँगा", "ಶುಕ್ರವಾರ ಜನವರಿ 9 ಹತ್ತು ಗಂಟೆಗೆ ಬರ್ತೀನಿ"])
+def test_a_weekday_and_a_date_that_do_not_fit_are_a_question_and_never_a_visit(said: str) -> None:
+    for answer in ('{"visit_at": "2027-01-09T10:00:00+05:30"}', '{"captured": {"visit_day": "Fri 9 Jan", "visit_time": "10:00"}, "visit_wish": true}', '{"captured": {"visit_day": "Sat 9 Jan", "visit_time": "10:00"}}'):
+        assert record([said], answer).captured == {"visit_day": CLASH, "visit_time": "10:00", "follow_up": "question"}
+    assert len(CLASH) <= outcome_mod.MAX_CAPTURED_VALUE
+
+
+def test_cleared_up_on_the_call_it_is_no_question() -> None:
+    said, answer = "I will come on Friday, 9 January at 10.", '{"visit_at": "2027-01-09T10:00:00+05:30"}'
+    booked = {"visit_at": "2027-01-09T10:00:00+05:30"}
+    assert record([said, "9 January is a Saturday. Do you mean Saturday?", "Yes, at 10."], answer).captured == booked
+    assert record([said, "Which day do you mean?", "Saturday."], answer).captured == booked
+    assert "visit_at" not in record([said, "Friday, 9 January at 10, noted.", "Thanks."], answer).captured, "said back as wrong as it came"
+    assert "visit_at" not in record([said, "9 January is a Saturday. Do you mean Saturday?"], answer).captured, "they hung up"
+    other = record(["My sister's wedding is on Friday, 20 January.", "Congratulations!", "Can I come tomorrow at 10?"], answer).captured
+    assert other == booked, "the day they contradicted themselves on is not the visit"
+
+
+def test_only_the_text_is_cut_never_what_is_free() -> None:
+    clock = [f"{m // 60:02d}:{m % 60:02d}" for m in range(0, 1440, 15)]
+    whole = [{"date": (FRIDAY + timedelta(days=i)).isoformat(), "start": t, "starts_at": f"{FRIDAY + timedelta(days=i)}T{t}:00+05:30"} for i in range(8) for t in clock]
+    text = visit_week.rule([visit_label(s) for s in whole], walk_in=True) or ""
+    assert "Fri 25 Dec (today): FREE 00:00 to 23:45;" in text and "every 15 minutes" in text and "before 06:00 only when they ask" in text and len(text) < 2400
+    holes = [s for s in whole if int(s["start"][:2]) % 2 or s["start"].endswith("00")]   # twelve pieces and more a day
+    text = visit_week.rule([visit_label(s) for s in holes], walk_in=False) or ""
+    assert text.count(visit_week.MORE) == 9 and "there never say that a time is not free" in text and len(text) < 3200
+    offered = tuple(s["starts_at"] for s in holes)
+    base = outcome_mod.CallOutcome("completed", "goodbye", "unclear", None, transcript=[{"who": "caller", "text": "x"}])
+    got = asyncio.run(outcome_mod.from_model(Model('{"visit_at": "2026-12-28T23:45:00+05:30"}'), "m", base, "en", FRIDAY.isoformat(), offered_slots=offered))
+    assert got.captured == {"visit_at": "2026-12-28T23:45:00+05:30"}, "not written, but free"
+
+
+def test_every_time_said_is_free_and_every_free_time_is_said() -> None:
+    import random
+
+    rng = random.Random(7)   # noqa: S311 - a test's own dice
+    for _ in range(300):
+        step = rng.choice((15, 20, 30, 45, 60))
+        free = [m for m in range(540, 1200, step) if rng.random() < 0.9]
+        times = [f"{m // 60:02d}:{m % 60:02d}" for m in free]
+        real = visit_week.step_of([times])
+        pieces = visit_week.ranges(times, real)
+        read: list[int] = []
+        for p in pieces:
+            if p == visit_week.MORE:
+                continue
+            ends = [int(x[:2]) * 60 + int(x[3:]) for x in p.split(" to ")]
+            read += range(ends[0], ends[-1] + 1, real or 1)
+        assert set(read) <= set(free) and (visit_week.MORE in pieces or read == free)
 
 
 def guard(at: datetime, closed: list[str] | None = None) -> hours_guard.Guard:
@@ -137,7 +262,7 @@ def test_the_check_of_the_hours_lets_the_true_answers_through(language: str) -> 
 
 
 def test_next_fridays_times_do_not_open_a_closed_today() -> None:
-    slots = hours_guard._Slots.of(("Fri 25 Dec closed", "Sat 26 Dec 10:00", "Fri 1 Jan 10:00"))
+    slots = hours_guard._Slots.of(("Fri 25 Dec CLOSED", "Sat 26 Dec 10:00", "Fri 1 Jan 10:00"))
     assert slots.days == {5}
     assert hours_guard._Slots.of(("Tue 3 Nov 10:00", "Tue 3 Nov 12:00")).taken == ((1, 600), (1, 720))
 
@@ -165,13 +290,13 @@ def read(week: Any) -> tuple[Any, Store]:
 
 def test_a_call_asks_once_for_the_whole_week_and_an_older_database_gives_the_short_list() -> None:
     inputs, store = read(rows())
-    assert store.asked == [(8, 32)] and inputs.slots == rows()
+    assert store.asked == [(8, 800)] and inputs.slots == rows()
     inputs, store = read(RuntimeError("invalid input"))
-    assert sorted(store.asked) == [(3, 6), (3, 12), (8, 32)] and len(inputs.slots) == 1
+    assert sorted(store.asked) == [(3, 6), (3, 12), (8, 800)] and len(inputs.slots) == 1
     old = tuple(visit_label(s) for s in inputs.slots)
     assert "offer ONLY these free times, one or two at a time: Sat 26 Dec 10:00. Never offer" in instructions(labels=old), "the instructions of before"
     inputs, store = read([])
-    assert store.asked == [(8, 32)] and inputs.slots == [], "no visits here: nothing more is asked"
+    assert store.asked == [(8, 800)] and inputs.slots == [], "no visits here: nothing more is asked"
 
 
 def test_the_call_and_the_practice_call_get_the_same_list(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -187,4 +312,4 @@ def test_the_call_and_the_practice_call_get_the_same_list(monkeypatch: pytest.Mo
 
 def test_the_longer_list_stays_small() -> None:
     old = instructions(labels=LABELS[:6])
-    assert len(instructions()) - len(old) < 1400, "about 350 tokens more in the instructions"
+    assert len(instructions()) - len(old) < 1700, "about 400 tokens more in the instructions"

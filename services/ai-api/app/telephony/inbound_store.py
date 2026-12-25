@@ -115,7 +115,7 @@ class InboundStore:
         return CallRow(self, tenant_id)
 
     def visit_week(self, tenant_id: uuid.UUID) -> list[dict[str, Any]] | None:
-        """The free visit times of today and the next seven days (four a day at most), and a row with `none` (closed | full | over) for each day without one. A database without migration 20261231998820 refuses: the caller of this
+        """The free visit times of today and the next seven days (every one), and a row with `none` (closed | full | over) for each day without one. A database without migration 20261231998820 refuses: the caller of this
         reads the short lists below."""
         out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id), "p_days": visit_week.DAYS, "p_limit": visit_week.LIMIT})
         return [s for s in out if isinstance(s, dict)] if isinstance(out, list) else None
