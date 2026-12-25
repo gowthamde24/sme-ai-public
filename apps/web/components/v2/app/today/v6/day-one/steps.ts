@@ -66,6 +66,8 @@ export type SetupChoice = "open" | "skipped" | "dismissed";
 /**
  * Whether Today shows the checklist instead of the command band: until the assistant is live, unless it was skipped or the chip dismissed; `reopen` (the chip's link) shows it again whatever the state, once. Only for the people who set the business up (owner, admin).
  */
+/** Whether the assistant is, or was, live. A paused one was live before: Today keeps its band with "Your assistant is off" (the first-day checklist would take the band's place and hide that line). null = not known, taken as live. */
+export const pastFirstDay = (state: string | null): boolean => state === null || state === "live" || state === "paused";
 export function showChecklist({ live, choice, reopen, manages }: { live: boolean; choice: SetupChoice; reopen: boolean; manages: boolean }): boolean {
   if (!manages) return false;
   if (reopen) return true;

@@ -117,7 +117,7 @@ describe("the links and the words", () => {
     const script = { te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/, kn: /[ಀ-೿]/ } as const;
     const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
     const entries = Object.entries(app as unknown as Record<string, Record<"en" | "te" | "hi" | "kn", string> & { status: Record<string, string> }>).filter(([k]) => k.startsWith("knows."));
-    expect(entries).toHaveLength(34); // + knows.title.missing, knows.title.full, knows.notes.line (planner, 25 Dec 2026)
+    expect(entries).toHaveLength(35); // + knows.title.missing, knows.title.full, knows.notes.line (planner, 25 Dec 2026)
     for (const [k, e] of entries)
       for (const l of ["te", "hi", "kn"] as const) {
         expect(e[l], `${l}:${k}`).toMatch(script[l]);
@@ -205,6 +205,7 @@ describe("My assistant's Overview: the whole list (planner, 25 Dec 2026)", () =>
   it("one heading; missing things first; every known line with Change; the notes as one line with Change; no count beside what you sell and the prices", async () => {
     const { KnowsOverview } = await import("./KnowsList");
     render(<KnowsOverview {...props(knows(["hours"]))} />);
+    expect(row("hours")).toHaveTextContent("Not told yet"); // (under "What your assistant knows" a missing line says so itself)
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["What your assistant knows"]);
     const items = [...document.querySelectorAll("[data-item]")].map((e) => e.getAttribute("data-item"));
     expect(items[0]).toBe("hours");

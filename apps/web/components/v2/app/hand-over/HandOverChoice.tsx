@@ -61,7 +61,7 @@ export function HandOverChoice({ words, lang, initial, canEdit, save }: { words:
   const locked = !canEdit || busy;
   return (
     <fieldset data-part="hand-over" className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0" disabled={!canEdit}>
-      <legend className="mb-1 p-0 text-[16px] font-semibold text-ink">{t("sg.ho.title")}</legend>
+      <legend className="sr-only">{t("sg.ho.title")}</legend>
       <div role="radiogroup" aria-label={t("sg.ho.title")} className="flex flex-col gap-2">
         {([false, true] as const).map((v) => (
           <label key={String(v)} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${on === v ? "border-ink bg-surface-2" : "border-line bg-surface"}`}>

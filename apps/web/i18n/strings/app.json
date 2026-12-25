@@ -22646,9 +22646,9 @@
  },
  "qp.a_published_version_never_changes_a": {
   "en": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
-  "te": "పబ్లిష్ చేసిన వెర్షన్ ఎప్పుడూ మారదు. కొత్త వెర్షన్ దాని మొదలయ్యే తేదీ నుంచి, అమల్లో ఉన్నదాని ప్లేస్‌లోకి వస్తుంది. ప్రతి ఫీల్డ్ కావాలనే ఖాళీగా ఉంటుంది: బిజినెస్ సొంత నంబర్లు టైప్ చేయండి.",
-  "hi": "पब्लिश हुआ वर्शन कभी नहीं बदलता। नया वर्शन अपनी शुरू होने की तारीख़ से पुराने की जगह लेता है। हर फ़ील्ड जान-बूझकर खाली रखा गया है: बिज़नेस के अपने नंबर टाइप करें।",
-  "kn": "ಪಬ್ಲಿಷ್ ಮಾಡಿದ ವರ್ಷನ್ ಎಂದಿಗೂ ಬದಲಾಗುವುದಿಲ್ಲ. ಹೊಸ ವರ್ಷನ್, ಅದರ ಶುರು ತಾರೀಖಿನಿಂದ ಈಗ ಚಾಲ್ತಿಯಲ್ಲಿರುವ ವರ್ಷನ್ ಅನ್ನು ಬದಲಿಸುತ್ತದೆ. ಪ್ರತಿ ಫೀಲ್ಡ್ ಬೇಕೆಂದೇ ಖಾಲಿ ಇರುತ್ತದೆ: ಬಿಸಿನೆಸ್‌ನ ಸ್ವಂತ ನಂಬರ್ಸ್ ಅನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+  "te": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
+  "hi": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
+  "kn": "A published version never changes. A new version replaces the one in force from its start date. Every field starts empty on purpose: type the business's own numbers.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -22814,9 +22814,9 @@
  },
  "qp.state_where_the_shop_is_two": {
   "en": "State where the business is (two capital letters)",
-  "te": "బిజినెస్ ఉన్న రాష్ట్రం (రెండు క్యాపిటల్ లెటర్స్)",
-  "hi": "बिज़नेस किस राज्य में है (दो कैपिटल लेटर)",
-  "kn": "ಬಿಸಿನೆಸ್ ಇರುವ ರಾಜ್ಯ (ಎರಡು ಕ್ಯಾಪಿಟಲ್ ಅಕ್ಷರಗಳು)",
+  "te": "State where the business is (two capital letters)",
+  "hi": "State where the business is (two capital letters)",
+  "kn": "State where the business is (two capital letters)",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -23012,9 +23012,9 @@
  },
  "qp.state_where_the_shop_is": {
   "en": "State where the business is",
-  "te": "బిజినెస్ ఉన్న రాష్ట్రం",
-  "hi": "बिज़नेस किस राज्य में है",
-  "kn": "ಬಿಸಿನೆಸ್ ಇರುವ ರಾಜ್ಯ",
+  "te": "State where the business is",
+  "hi": "State where the business is",
+  "kn": "State where the business is",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -122813,9 +122813,9 @@
  },
  "jobs.set.b.q.state.line": {
   "en": "The business is in the state with the code {n}.",
-  "te": "బిజినెస్ {n} కోడ్ ఉన్న రాష్ట్రంలో ఉంది.",
-  "hi": "बिज़नेस उस राज्य में है जिसका कोड {n} है।",
-  "kn": "ಬಿಸಿನೆಸ್ ಇರುವ ರಾಜ್ಯದ ಕೋಡ್ {n}.",
+  "te": "The business is in the state with the code {n}.",
+  "hi": "The business is in the state with the code {n}.",
+  "kn": "The business is in the state with the code {n}.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -135639,6 +135639,17 @@
   "te": "ఇంకా చెప్పాల్సినవి",
   "hi": "अभी यह बताना बाकी है",
   "kn": "ಇನ್ನೂ ಹೇಳಬೇಕಾದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.missing.one": {
+  "en": "Not told yet",
+  "te": "ఇంకా చెప్పలేదు",
+  "hi": "अभी नहीं बताया",
+  "kn": "ಇನ್ನೂ ಹೇಳಿಲ್ಲ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -150728,10 +150739,10 @@
   }
  },
  "emp.copy.knows.d": {
-  "en": "It knows what {main} knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.",
-  "te": "{main}‌కి తెలిసినవన్నీ దీనికీ తెలుసు: మీరు అమ్మేవి, మీ టైమింగ్స్, మీ నోట్స్, మీ రూల్స్. మీరు ఏదైనా మార్చితే, తర్వాతి కాల్ నుంచి ఇద్దరికీ తెలుస్తుంది.",
-  "hi": "जो {main} को पता है, वह सब इसे भी पता है: आप क्या बेचते हैं, आपके खुलने का समय, आपके नोट्स और आपके नियम। आप कुछ बदलें, तो अगली कॉल से दोनों को पता होगा।",
-  "kn": "{main}‌ಗೆ ಗೊತ್ತಿರುವುದೆಲ್ಲ ಇದಕ್ಕೂ ಗೊತ್ತು: ನೀವು ಮಾರುವುದು, ನಿಮ್ಮ ಟೈಮಿಂಗ್ಸ್, ನಿಮ್ಮ ನೋಟ್ಸ್, ನಿಮ್ಮ ರೂಲ್ಸ್. ನೀವು ಏನಾದರೂ ಬದಲಿಸಿದರೆ, ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ ಇಬ್ಬರಿಗೂ ಗೊತ್ತಾಗುತ್ತದೆ.",
+  "en": "It knows what {main} knows: what you offer, your opening hours, your notes and your rules. When you change something, both know it from the next call.",
+  "te": "{main}‌కి తెలిసినవన్నీ దీనికీ తెలుసు: మీ దగ్గర దొరికేవి, మీ టైమింగ్స్, మీ నోట్స్, మీ రూల్స్. మీరు ఏదైనా మార్చితే, తర్వాతి కాల్ నుంచి ఇద్దరికీ తెలుస్తుంది.",
+  "hi": "जो {main} को पता है, वह सब इसे भी पता है: आपके यहाँ क्या मिलता है, आपका समय, आपके नोट्स और आपके नियम। आप कुछ बदलें, तो अगली कॉल से दोनों को पता होगा।",
+  "kn": "{main}‌ಗೆ ಗೊತ್ತಿರುವುದೆಲ್ಲ ಇದಕ್ಕೂ ಗೊತ್ತು: ನಿಮ್ಮಲ್ಲಿ ಸಿಗುವುದು, ನಿಮ್ಮ ಟೈಮಿಂಗ್ಸ್, ನಿಮ್ಮ ನೋಟ್ಸ್, ನಿಮ್ಮ ರೂಲ್ಸ್. ನೀವು ಏನಾದರೂ ಬದಲಿಸಿದರೆ, ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ ಇಬ್ಬರಿಗೂ ಗೊತ್ತಾಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -151135,10 +151146,10 @@
   }
  },
  "emp.copy.create.what.f": {
-  "en": "It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.",
-  "te": "క్రియేట్ చేయగానే ఇది ఆన్ అవుతుంది, కానీ ఇంకా ఎవరికీ జవాబివ్వదు. ముందు మీరే దానితో మాట్లాడి చూడండి, తర్వాత దాని నంబర్ ఎంచుకోండి.",
-  "hi": "बनाते ही यह चालू हो जाती है, पर अभी किसी को जवाब नहीं देती। पहले आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें।",
-  "kn": "ಕ್ರಿಯೇಟ್ ಮಾಡಿದ ತಕ್ಷಣ ಇದು ಆನ್ ಆಗುತ್ತದೆ, ಆದರೆ ಇನ್ನೂ ಯಾರಿಗೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಮೊದಲು ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ನಂತರ ಇದರ ನಂಬರ್ ಆರಿಸಿ.",
+  "en": "Next you try it yourself, then you choose its number. Until then no customer reaches it.",
+  "te": "తర్వాత మీరే దానితో మాట్లాడి చూడండి, ఆ తర్వాత దాని నంబర్ ఎంచుకోండి. అప్పటివరకు ఏ కస్టమర్ కాల్ దీనికి రాదు.",
+  "hi": "इसके बाद आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें। तब तक यह किसी ग्राहक को जवाब नहीं देती।",
+  "kn": "ನಂತರ ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ಆಮೇಲೆ ಇದರ ನಂಬರ್ ಆರಿಸಿ. ಅಲ್ಲಿಯವರೆಗೆ ಯಾವ ಕಸ್ಟಮರ್ ಕಾಲ್ ಕೂಡ ಇದಕ್ಕೆ ಬರುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -151146,10 +151157,10 @@
   }
  },
  "emp.copy.create.what.m": {
-  "en": "It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.",
-  "te": "క్రియేట్ చేయగానే ఇది ఆన్ అవుతుంది, కానీ ఇంకా ఎవరికీ జవాబివ్వదు. ముందు మీరే దానితో మాట్లాడి చూడండి, తర్వాత దాని నంబర్ ఎంచుకోండి.",
-  "hi": "बनाते ही यह चालू हो जाता है, पर अभी किसी को जवाब नहीं देता। पहले आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें।",
-  "kn": "ಕ್ರಿಯೇಟ್ ಮಾಡಿದ ತಕ್ಷಣ ಇದು ಆನ್ ಆಗುತ್ತದೆ, ಆದರೆ ಇನ್ನೂ ಯಾರಿಗೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಮೊದಲು ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ನಂತರ ಇದರ ನಂಬರ್ ಆರಿಸಿ.",
+  "en": "Next you try it yourself, then you choose its number. Until then no customer reaches it.",
+  "te": "తర్వాత మీరే దానితో మాట్లాడి చూడండి, ఆ తర్వాత దాని నంబర్ ఎంచుకోండి. అప్పటివరకు ఏ కస్టమర్ కాల్ దీనికి రాదు.",
+  "hi": "इसके बाद आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें। तब तक यह किसी ग्राहक को जवाब नहीं देता।",
+  "kn": "ನಂತರ ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ಆಮೇಲೆ ಇದರ ನಂಬರ್ ಆರಿಸಿ. ಅಲ್ಲಿಯವರೆಗೆ ಯಾವ ಕಸ್ಟಮರ್ ಕಾಲ್ ಕೂಡ ಇದಕ್ಕೆ ಬರುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -178186,10 +178197,10 @@
   }
  },
  "bv.work.msg.night.today": {
-  "en": "Goes to {name} today at {time}.",
-  "te": "{name}కి ఈరోజు {time}కి వెళ్తుంది.",
-  "hi": "{name} को आज {time} बजे जाएगा।",
-  "kn": "{name}ಗೆ ಇವತ್ತು {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "en": "No messages go out at night. This one goes to {name} today at {time}.",
+  "te": "రాత్రి మెసేజ్‌లు వెళ్లవు. ఇది {name}కి ఈరోజు {time}కి వెళ్తుంది.",
+  "hi": "रात में मैसेज नहीं जाते। यह {name} को आज {time} बजे जाएगा।",
+  "kn": "ರಾತ್ರಿ ಮೆಸೇಜಸ್ ಹೋಗುವುದಿಲ್ಲ. ಇದು {name}ಗೆ ಇವತ್ತು {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -178197,10 +178208,10 @@
   }
  },
  "bv.work.msg.night.tomorrow": {
-  "en": "Goes to {name} tomorrow at {time}.",
-  "te": "{name}కి రేపు {time}కి వెళ్తుంది.",
-  "hi": "{name} को कल {time} बजे जाएगा।",
-  "kn": "{name}ಗೆ ನಾಳೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "en": "No messages go out at night. This one goes to {name} tomorrow at {time}.",
+  "te": "రాత్రి మెసేజ్‌లు వెళ్లవు. ఇది {name}కి రేపు {time}కి వెళ్తుంది.",
+  "hi": "रात में मैसेज नहीं जाते। यह {name} को कल {time} बजे जाएगा।",
+  "kn": "ರಾತ್ರಿ ಮೆಸೇಜಸ್ ಹೋಗುವುದಿಲ್ಲ. ಇದು {name}ಗೆ ನಾಳೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
