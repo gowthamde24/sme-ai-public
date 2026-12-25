@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from app.extra_lines.channel import ChannelRefused, FakeChannels, VoicelinkChannels
-from app.extra_lines.service import ExtraLinesService, LinesBlocked
+from app.extra_lines.service import ExtraLinesService, LineRoom, LinesBlocked, PoolOrders
 from app.telephony import gate
 from app.telephony.line_limits import WorkspaceLines
 from app.telephony.live import LiveCalls
@@ -154,6 +154,22 @@ class Repo:
         self.price = 19900   # Rs 199 a month (owner, 23 Dec 2026)
         self.renew_answer: dict[str, Any] = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0}
         self.renew_fails = False
+        self.sold_max: int | None = None   # migration 998815: None = no server account said it yet
+        self.sold_elsewhere = 0            # the extra lines of the other shops
+        self.open_alerts: set[str] = set()
+        self.room_fails = False
+        self.orders: dict[str, Any] = {"orders_today": 0, "channels_month": 0}
+
+    def room(self, token: str, room: LineRoom, refused: bool = False) -> dict[str, Any]:
+        if self.room_fails:
+            raise RuntimeError("database down")
+        self.sold_max = room.most
+        sold = self.sold_elsewhere + len([r for r in self.rows.values() if r["status"] != "ended"])
+        word = "full" if refused else "near" if sold >= room.warn_at else None
+        told = word is not None and word not in self.open_alerts
+        if word is not None:
+            self.open_alerts.add(word)
+        return {"sold": sold, "max": room.most, "told": told, **self.orders}
 
     def _json(self, r: dict[str, Any], replayed: bool = False) -> dict[str, Any]:
         return {**r, "working": r["status"] in ("active", "grace") and r["channel_state"] == "bought", "replayed": replayed}
@@ -173,6 +189,8 @@ class Repo:
             raise LinesBlocked("no_number")
         if 2 * self.numbers + len([r for r in self.rows.values() if r["status"] != "ended"]) + 1 > self.cap:
             raise LinesBlocked("at_limit")
+        if self.sold_max is not None and self.sold_elsewhere + len([r for r in self.rows.values() if r["status"] != "ended"]) + 1 > self.sold_max:
+            raise LinesBlocked("server_full")
         if self.balance < self.price:
             raise LinesBlocked("not_enough_credits")
         self.balance -= self.price
@@ -215,7 +233,7 @@ def world(repo: Repo | None = None, channels: FakeChannels | None = None, forgot
 def test_the_overview_gives_the_price_in_rupees_the_limit_and_the_lines() -> None:
     client, *_ = world()
     r = client.get(URL, headers=auth("a_owner"))
-    assert r.status_code == 200 and r.json() == {"enabled": True, "price_rupees": 199, "cap": 20, "numbers": 1, "included": 2, "total": 2, "can_add": True, "extra": []}
+    assert r.status_code == 200 and r.json() == {"enabled": True, "price_rupees": 199, "cap": 20, "numbers": 1, "included": 2, "total": 2, "can_add": True, "last_not_added": False, "extra": []}
     assert r.headers["cache-control"] == "no-store"
     assert client.get(URL, headers=auth("a_admin")).status_code == 200
     for user in ("a_sales", "a_viewer"):
@@ -270,9 +288,134 @@ def test_every_other_refusal_is_a_closed_word_with_a_sentence(repo: Repo, reason
     assert r.status_code == 409 and r.json()["error"]["reason"] == reason and r.json()["error"]["message"]
 
 
+@pytest.mark.parametrize(("code", "word", "status"), [("SM954", "paused", 409), ("SM955", "at_limit", 409), ("SM956", "no_number", 409), ("SM957", "not_enough_credits", 409), ("SM958", "not_found", 404), ("SM959", "server_full", 409)])
+def test_a_refusal_of_the_real_database_client_keeps_its_word(code: str, word: str, status: int) -> None:
+    """Through the real client, not the fake repository: the SQL code must never be the reason (found by the integration run of 24 Dec 2026)."""
+    import httpx
+
+    from app.extra_lines.routes import WORDS, _blocked
+    from app.extra_lines.service import PostgrestLinesRepository
+
+    http = httpx.Client(base_url="https://db.test", transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"code": code, "message": "x"})))
+    with pytest.raises(LinesBlocked) as refused:
+        PostgrestLinesRepository("https://db.test", "anon", client=http).buy("tok", TENANT, KEY)
+    answer = _blocked(refused.value)
+    assert refused.value.reason == word and answer.status_code == status and answer.message == WORDS[word]
+
+
+@pytest.mark.parametrize(("why", "word"), [("no_free_channel", "lines_later"), ("vendor_unavailable", "unavailable"), ("wallet_low", "unavailable"), ("held", "unavailable")])
+def test_an_empty_pool_has_its_own_words_and_nothing_is_charged(why: str, word: str) -> None:
+    class Refusing(FakeChannels):
+        def precheck(self, **kw: Any) -> None:
+            raise ChannelRefused(why)
+
+    client, repo, *_ = world(channels=Refusing())
+    r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    assert r.status_code == 409 and r.json()["error"]["reason"] == word and repo.balance == 50000 and not repo.rows
+    assert ("getting more lines ready" in r.json()["error"]["message"]) == (word == "lines_later") and "minutes" not in r.json()["error"]["message"]
+
+
+@pytest.mark.parametrize(("said", "limits", "word"), [
+    ({"orders_today": 0, "channels_month": 1}, PoolOrders(1, 3), "lines_coming"),
+    ({"orders_today": 1, "channels_month": 2}, PoolOrders(1, 3), "lines_later"),   # today's order is made
+    ({"orders_today": 0, "channels_month": 3}, PoolOrders(1, 3), "lines_later"),   # the month's channels are bought
+    ({"orders_today": 0, "channels_month": 0}, None, "lines_later"),               # the pool is not filled by itself (or the API doesn't know)
+    ({}, PoolOrders(1, 3), "lines_later"),                                         # an older database gives no counts
+    (None, PoolOrders(1, 3), "lines_later"),                                       # the database can't be asked
+])
+def test_15_minutes_is_said_only_while_an_order_is_still_possible(said: dict[str, Any] | None, limits: PoolOrders | None, word: str) -> None:
+    repo = Repo()
+    repo.orders, repo.room_fails = said or {}, said is None
+    client, _ = make_client(extra_lines=ExtraLinesService(repo, FakeChannels(refuse="no_free_channel"), room=LineRoom(7, 4), orders=limits))
+    r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    message = r.json()["error"]["message"]
+    assert r.status_code == 409 and r.json()["error"]["reason"] == word and repo.balance == 50000 and not repo.rows
+    assert message == ("We're getting more lines ready. Please try again in about 15 minutes. You were not charged." if word == "lines_coming"
+                       else "We're getting more lines ready. Please try again later. You were not charged.")
+
+
+def test_the_pools_limits_come_from_the_workers_settings() -> None:
+    from app.config import Settings
+    from app.extra_lines.wiring import pool_orders
+
+    on: dict[str, Any] = {"voicelink_channel_supply": True, "voicelink_channel_buy": True}
+    assert pool_orders(Settings()) == PoolOrders(0, 0) and pool_orders(Settings(**on)) == PoolOrders(1, 3)
+    for off in ({"voicelink_channel_supply": False}, {"voicelink_channel_buy": False}, {"voicelink_channel_min_free": 0}):
+        assert pool_orders(Settings(**{**on, **off})) == PoolOrders(0, 0), off
+
+
+def test_the_overview_says_when_the_newest_purchase_was_refunded() -> None:
+    client, repo, *_ = world()
+    was = repo.get
+    repo.get = lambda token, tenant_id: {**was(token, tenant_id), "last_not_added": True}  # type: ignore[method-assign]
+    assert client.get(URL, headers=auth("a_owner")).json()["last_not_added"] is True
+
+
+def roomy(repo: Repo, most: int, warn_at: int = 4) -> tuple[Any, list[tuple[str, str]]]:
+    mails: list[tuple[str, str]] = []
+    client, _ = make_client(extra_lines=ExtraLinesService(repo, FakeChannels(), room=LineRoom(most, warn_at), mail=lambda s, d: mails.append((s, d))))
+    return client, mails
+
+
+def test_no_line_is_sold_beyond_what_the_server_carries_and_nothing_is_charged() -> None:
+    repo = Repo()
+    repo.sold_elsewhere = 6
+    client, mails = roomy(repo, most=7)
+    assert client.post(URL, json={"key": KEY}, headers=auth("a_owner")).status_code == 201, "the last place"
+    paid = repo.balance
+    for n in (2, 3):
+        r = client.post(URL, json={"key": f"press-000{n}-abcdef"}, headers=auth("a_owner"))
+        assert r.status_code == 409 and r.json()["error"]["message"] == "We can't add a line right now. Write to us and we'll make room for you."
+        assert r.json()["error"]["reason"] == "server_full"
+    assert repo.balance == paid and len(repo.rows) == 1
+    assert [s for s, _ in mails] == ["6 extra lines are sold", "An extra line could not be sold: no room"], "each told once"
+    assert all("Padma" not in s + d and "+91" not in s + d and str(TENANT) not in s + d for s, d in mails)
+
+
+def test_the_team_is_told_when_the_fourth_extra_line_is_sold() -> None:
+    repo = Repo()
+    client, mails = roomy(repo, most=7)
+    repo.balance = 1_000_000
+    for n in range(1, 6):
+        assert client.post(URL, json={"key": f"press-000{n}-abcdef"}, headers=auth("a_owner")).status_code == 201
+        assert len(mails) == (0 if n < 4 else 1), n
+    assert mails[0][0] == "4 extra lines are sold" and "the most is 7" in mails[0][1]
+
+
+def test_when_the_room_cannot_be_written_nothing_is_charged() -> None:
+    repo = Repo()
+    repo.room_fails = True
+    client, mails = roomy(repo, most=7)
+    r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    assert r.status_code == 409 and r.json()["error"]["reason"] == "unavailable" and repo.balance == 50000 and mails == []
+
+
+def test_a_message_that_fails_never_spoils_a_purchase() -> None:
+    def broken(subject: str, detail: str) -> None:
+        raise RuntimeError("mail down")
+
+    repo = Repo()
+    repo.sold_elsewhere = 1   # told already before the purchase
+    client, _ = make_client(extra_lines=ExtraLinesService(repo, FakeChannels(), room=LineRoom(7, 1), mail=broken))
+    assert client.post(URL, json={"key": KEY}, headers=auth("a_owner")).status_code == 201
+
+
+def test_the_room_is_the_servers_limit_minus_the_reserve() -> None:
+    from app.config import Settings
+    from app.extra_lines.wiring import build_extra_lines, line_room
+
+    assert line_room(Settings(telephony_max_concurrent=10)) == LineRoom(most=7, warn_at=4)
+    assert line_room(Settings()) == LineRoom(most=0, warn_at=4), "today's limit of 2 leaves no room at all"
+    assert line_room(Settings(telephony_max_concurrent=10, extra_lines_reserve=5, extra_lines_warn_at=2)) == LineRoom(most=5, warn_at=2)
+    told: list[tuple[str, str]] = []
+    phone = SimpleNamespace(store=None, capacity=SimpleNamespace(notice=lambda s, d: told.append((s, d))))
+    service = build_extra_lines(Settings(extra_lines=True, telephony_max_concurrent=10), "http://rest", "anon", phone=phone)
+    assert service is not None and service._room == LineRoom(7, 4) and service._mail is phone.capacity.notice
+
+
 def test_a_purchase_that_is_not_possible_charges_nothing_and_tells_nobody() -> None:
     alerts: list[str] = []
-    client, repo, _, _ = world(channels=FakeChannels(refuse="no_free_channel"), alerts=alerts)
+    client, repo, _, _ = world(channels=FakeChannels(refuse="wallet_low"), alerts=alerts)
     r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
     assert r.status_code == 409 and r.json()["error"]["reason"] == "unavailable" and r.json()["error"]["message"] == "Not possible right now. You were not charged. Please try again later."
     assert repo.balance == 50000 and repo.rows == {}, "checked before the charge: nothing taken, no line"
@@ -402,7 +545,7 @@ def test_the_wiring_refuses_to_start_rather_than_fake_a_channel() -> None:
     from app.extra_lines.wiring import ChannelSetupError, build_extra_lines, build_extra_lines_pass
 
     def s(**kw: Any) -> Any:
-        return SimpleNamespace(**{**VL_BASE, "admin_environment": "staging", "is_development": True, "extra_lines": True, "voicelink_channel_buy": False, **kw})
+        return SimpleNamespace(**{**VL_BASE, "admin_environment": "staging", "is_development": True, "extra_lines": True, "voicelink_channel_buy": False, "voicelink_channel_supply": False, "telephony_max_concurrent": 2, "extra_lines_reserve": 3, "extra_lines_warn_at": 4, **kw})
 
     assert build_extra_lines(s(extra_lines=False), "https://db.test/rest/v1", "anon") is None
     staging = build_extra_lines(s(), "https://db.test/rest/v1", "anon")

@@ -45,13 +45,18 @@ class ChannelsBought:
     total_inr: float   # for our audit; never shown to a customer
 
 
-def buy_channels(api: VoicelinkApi, settings: ChannelBuySettings, count: int = 1) -> ChannelsBought:
+def buy_channels(api: VoicelinkApi, settings: ChannelBuySettings, count: int = 1, *, or_fewer: bool = False) -> ChannelsBought:
+    """`or_fewer` (the pool's own purchases): a draft above the price cap is asked once more for as many channels as the cap allows; not even one: refused, as without it."""
     if not settings.enabled:
         raise ChannelBuyRefused("switch_off")
     if isinstance(count, bool) or not 1 <= count <= MAX_COUNT:
         raise ChannelBuyRefused("bad_count")
     try:
         draft = api.add_channel(count=count, months=settings.months)
+        fits = int(settings.max_total_inr // (draft.total / count)) if draft.total > 0 else count
+        if or_fewer and 1 <= fits < count:   # the first draft stays unpaid
+            count = fits
+            draft = api.add_channel(count=count, months=settings.months)
         if draft.total > settings.max_total_inr:
             raise ChannelBuyRefused("price_too_high")
         summary = api.order_summary(draft.order_id)

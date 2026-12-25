@@ -90,6 +90,13 @@ describe("Add one more line (EXTRA_LINES on)", () => {
     await waitFor(() => expect(add).toHaveBeenCalledTimes(2));
     expect(add.mock.calls[1]?.[0]).not.toBe(add.mock.calls[0]?.[0]);
   });
+  it("a line that was charged and then got no channel: the card says the money came back, in place of 'Done'", () => {
+    draw(overview({ lastNotAdded: true }));
+    expect(screen.getByRole("status")).toHaveTextContent("That line could not be added and you got your money back. You can try again.");
+    cleanup();
+    draw(overview());
+    expect(screen.queryByRole("status")).toBeNull();
+  });
   it("not_added (that press's line failed and was refunded): its own sentence, and the next press is a NEW purchase", async () => {
     const add = vi.fn<(key: string) => Promise<LineResult>>().mockResolvedValueOnce({ ok: false, error: "unavailable", reason: "not_added" }).mockResolvedValue(OK);
     draw(overview(), { add });
@@ -117,6 +124,9 @@ describe("Add one more line (EXTRA_LINES on)", () => {
   });
   it.each([
     [{ ok: false, error: "unavailable", reason: "at_limit" }, "You have the most lines a workspace can have."],
+    [{ ok: false, error: "unavailable", reason: "server_full" }, "We can't add a line right now. Write to us and we'll make room for you."],
+    [{ ok: false, error: "unavailable", reason: "lines_coming" }, "We're getting more lines ready. Please try again in about 15 minutes. You were not charged."],
+    [{ ok: false, error: "unavailable", reason: "lines_later" }, "We're getting more lines ready. Please try again later. You were not charged."],
     [{ ok: false, error: "unavailable", reason: "no_number" }, "Get a phone number first."],
     [{ ok: false, error: "unavailable" }, "Not possible right now. You were not charged. Please try again later."],
     [{ ok: false, error: "forbidden" }, "Only the Owner can add or cancel a line."],
@@ -131,7 +141,7 @@ describe("Add one more line (EXTRA_LINES on)", () => {
     draw(overview(), {}, false);
     expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
     cleanup();
-    draw(overview({ canAdd: false, total: 20, cap: 20 }));
+    draw(overview({ canAdd: false, total: 10, cap: 10 }));
     expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
     expect(screen.getByText(/most lines a workspace can have/)).toBeInTheDocument();
   });
@@ -154,10 +164,16 @@ describe("the lines already bought", () => {
     expect(rows[1]).toHaveTextContent("Ends on 12 Dec. It works until then.");
     expect(within(rows[1] as HTMLElement).getByRole("button", { name: "Keep this line" })).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent("Not paid yet. Add credits before 15 Dec or it pauses.");
-    expect(rows[3]).toHaveTextContent("Paused. Add credits and it starts again.");
-    expect(within(rows[3] as HTMLElement).queryByRole("button")).toBeNull();
+    expect(rows[3]).toHaveTextContent("Paused. When you add credits, the line starts again and ₹199 is taken from them.");
+    expect(within(rows[3] as HTMLElement).getByRole("button", { name: "Cancel this line" })).toBeInTheDocument();
     expect(rows[4]).toHaveTextContent("Being added. This usually takes a minute or two.");
     expect(container.querySelector('[data-part="extra-list"]')?.className ?? "").not.toMatch(/rounded|shadow/);
+  });
+  it("a paused line can be cancelled, so the next credits don't start and pay it again (money review, 24 Dec 2026)", async () => {
+    const { actions } = draw(overview({ extra: [LINE({ status: "paused", working: false })] }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this line" }));
+    await waitFor(() => expect(actions.cancel).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000001"));
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
   });
   it("cancel and keep ask the server for that line and refresh the page", async () => {
     const o = overview({ extra: [LINE(), LINE({ id: "00000000-0000-4000-8000-000000000002", cancelAtEnd: true })] });

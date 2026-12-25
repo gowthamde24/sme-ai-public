@@ -109,7 +109,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         plivo=PlivoConfig(auth_token=plivo_token, public_base=base, token_for=tokens) if len(plivo_token) >= 16 else None,
         voicelink=VoicelinkConfig(ws_token=vl_token, public_base=base) if len(vl_token) >= 32 else None,
         missed=MissedCalls() if record_refused else None,
-        capacity=CapacityAlarm(RpcClient(rest_url, anon_key), principal.token, mail_sender, gs.max_concurrent, recorded=record_refused),
+        capacity=CapacityAlarm(RpcClient(rest_url, anon_key), principal.token, mail_sender, gs.max_concurrent, recorded=record_refused, warn_at=getattr(settings, "capacity_warn_at", None)),
         usage=None if fakes else PostgrestUsageRecorder(RpcClient(rest_url, anon_key, timeout=USAGE_TIMEOUT_S), principal),   # the provider usage ledger, as the same scheduler account
         outbound=placer, outbound_repo=outbound_repo, key_ring=key_ring,
         trial=trial_rule(settings.exotel_trial_number, settings.exotel_trial_caller, settings.exotel_sid, settings.exotel_trial_app_id,
