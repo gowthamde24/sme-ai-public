@@ -379,7 +379,7 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
       value={dob[part]}
       onChange={(e) => setDob((x) => ({ ...x, [part]: e.target.value.replace(/\D/g, "").slice(0, max) }))}
       onBlur={() => part === "year" && setSeen((x) => ({ ...x, dob: true }))}
-      className={`${fieldInput} ${max === 4 ? "w-24" : "w-16"} text-center`}
+      className={`${fieldInput} ${max === 4 ? "w-32" : "w-24"} text-center`}
     />
   );
   return (

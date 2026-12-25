@@ -175888,9 +175888,9 @@
  },
  "pick.kyc.f.dob.day.ph": {
   "en": "DD",
-  "te": "DD",
-  "hi": "DD",
-  "kn": "DD",
+  "te": "రోజు",
+  "hi": "दिन",
+  "kn": "ದಿನ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -175899,9 +175899,9 @@
  },
  "pick.kyc.f.dob.month.ph": {
   "en": "MM",
-  "te": "MM",
-  "hi": "MM",
-  "kn": "MM",
+  "te": "నెల",
+  "hi": "महीना",
+  "kn": "ತಿಂಗಳು",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -175910,9 +175910,9 @@
  },
  "pick.kyc.f.dob.year.ph": {
   "en": "YYYY",
-  "te": "YYYY",
-  "hi": "YYYY",
-  "kn": "YYYY",
+  "te": "సంవత్సరం",
+  "hi": "साल",
+  "kn": "ವರ್ಷ",
   "status": {
    "te": "draft",
    "hi": "draft",
