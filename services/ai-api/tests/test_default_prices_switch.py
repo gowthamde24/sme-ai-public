@@ -244,3 +244,13 @@ def test_typed_practice_of_a_school_has_the_same_rule(monkeypatch: Any) -> None:
     reply, prompts = _practise(monkeypatch, "What does my child owe?", "It is Rs 15,000.")
     assert reply == CHILD_ACCOUNT_SAFE["en"] and persona.SCHOOL_FEES in prompts[0]
     assert PACK["prices"]
+
+
+def test_no_word_list_of_the_amount_reader_is_defined_twice() -> None:
+    """A second list with the same name silently changed how a year is read with prices ON (25 Dec 2026)."""
+    import ast
+    from pathlib import Path
+
+    body = ast.parse(Path(spoken_amounts.__file__).read_text(encoding="utf-8")).body
+    names = [t.id for n in body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)] + [n.name for n in body if isinstance(n, ast.FunctionDef | ast.ClassDef)]
+    assert len(names) == len(set(names))

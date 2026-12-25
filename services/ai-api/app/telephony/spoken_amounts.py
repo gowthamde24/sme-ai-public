@@ -1054,8 +1054,8 @@ _NAMED_BY = _set("class classes grade grades standard std nursery lkg ukg room f
                  "తరగతి తరగతులు క్లాస్ క్లాసులు రూమ్ ఫ్లోర్ నంబర్ ఆర్డర్ బ్యాచ్ కక్ష్య సైజు సైజ్ कक्षा कक्षाएं कक्षाएँ क्लास रूम कमरा नंबर ऑर्डर बैच मंजिल साइज ತರಗತಿ ತರಗತಿಗಳು ಕ್ಲಾಸ್ ರೂಮ್ ನಂಬರ್ ಆರ್ಡರ್ ಬ್ಯಾಚ್ ಮಹಡಿ ಸೈಜ್")
 _IS = _set("is are was : = of about around upto up హై है हैं")   # "batch size is 30", "ages: 5"
 _JOINS = _set("to and - – — or till until నుంచి నుండి వరకు మరియు లేదా से और या तक ರಿಂದ ಇಂದ ಮತ್ತು ವರೆಗೆ")   # "10 to 6", "5 to 7 days": both numbers are of one kind
-_YEAR_BEFORE = _set("in since from year established founded batch session until till by of sinc")
-_COUNTS = _set("km kms kilometre kilometres kilometer kilometers part parts instalment instalments installment installments person people patient patients doctor doctors staff minutes min mins feet mg "
+_BEFORE_A_YEAR = _set("in since from year established founded batch session until till by of sinc")
+_THINGS = _set("km kms kilometre kilometres kilometer kilometers part parts instalment instalments installment installments person people patient patients doctor doctors staff minutes min mins feet mg "
                "భాగాలు కాపీలు ఫోటోలు డాక్టర్లు టీచర్లు పిల్లలు विद्यार्थी डॉक्टर टीचर किस्तों किस्त कॉपी फोटो ಡಾಕ್ಟರ್ ಟೀಚರ್ ಕಂತು ಕಂತುಗಳು ಫೋಟೋ ವಿದ್ಯಾರ್ಥಿಗಳು")
 _NO_PLURAL = _set("rupees bucks onwards towards upwards always plus less this thus as is was has does depends includes covers starts begins goes comes gets costs applies means works makes needs takes becomes stays remains varies besides perhaps "
                   "yes ours yours its his hers theirs unless across discounts charges fees taxes extras paise")
@@ -1109,11 +1109,11 @@ def _known_kind(text: str, tokens: list[_Token], i: int, end: int, value: int | 
         return True   # "class 5", "room 204", "batch size is 30"
     if i >= 2 and tokens[i - 1].word in _JOINS and tokens[i - 2].word in _NAMED_BY:
         return True   # "nursery to 10"
-    if before is not None and before.word.startswith(_MONTH) or after is not None and (after.word.startswith(_MONTH) or after.word in _PERCENT or after.word in _COUNTS or _counted(after)):
+    if before is not None and before.word.startswith(_MONTH) or after is not None and (after.word.startswith(_MONTH) or after.word in _PERCENT or after.word in _THINGS or _counted(after)):
         return True   # "15 June", "50 percent", "40 seats", "the 10th"
     if after is not None and after.start > tokens[end - 1].end and after.word.isascii() and after.word.isalpha() and len(after.word) > 3 and after.word.endswith("s") and after.word not in _NO_PLURAL:
         return True   # "2 photos", "10 classes"
-    return value is not None and 190000 <= value <= 209900 and before is not None and before.word in _YEAR_BEFORE and "," not in digits and "." not in digits   # "since 1998"
+    return value is not None and 190000 <= value <= 209900 and before is not None and before.word in _BEFORE_A_YEAR and "," not in digits and "." not in digits   # "since 1998"
 
 
 _SIZES = _set("size capacity strength quantity minimum order rating score ages age classes code సైజు సైజ్ साइज ಸೈಜ್")
