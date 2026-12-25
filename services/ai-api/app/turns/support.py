@@ -3,15 +3,16 @@ working, schedule a Google Meet" with "there is nothing to show for that yet"). 
 
 Both ways in use it: the written chat (`app/turns/service.py`) and Talk live (`app/browser_voice/session.py`, which sends such a turn through the written chat's path). A customer's phone call never does.
 
-CLOSED on purpose (review of 25 Dec 2026): a sentence is ours only when EVERY word of it is in the small list below. A name, a customer, a company, a thing of the shop, an hour, a reminder: any word that is not in
-the list means it is not this, and the turn goes on as before. Missing a request for support costs little; taking the shop's own work for one means that work is not done. So: never add a word that can stand for
-somebody else (he, someone, sir, the team, back) or that hands words on (ask, give, say, remind).
+CLOSED on purpose (two reviews, 25 Dec 2026). First a few whole PHRASES are read as one word each: a request that reaches the support team ("mail to support team"), and the app's fault ("the app is not working"). Then every
+word that is left must be in a small list of harmless words. A name, a company, a thing of the shop, an hour, a later day, a "not", "set", "when", a bare "call" or "support": any of them means it is not this, and the
+turn goes on as before. Missing a request for support costs little; taking the shop's own work for one means that work is not done. So when in doubt, do not add a word.
 The te / hi / kn sentences and word lists are DRAFTS: no native speaker has read them. The names of the screen and the button are the app's own (apps/web/i18n/strings/app.json `help.title`, `help.req.card.t`;
 tests/test_support_answer.py fails when they differ)."""
 
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
 from typing import Any
 
@@ -44,106 +45,92 @@ SUPPORT_NO_MEETING: dict[str, str] = {
     "kn": "ಕಾಲ್ ಅಥವಾ ಮೀಟಿಂಗ್ ಬುಕ್ ಮಾಡಲು ನನ್ನಿಂದ ಆಗುವುದಿಲ್ಲ, ಆದರೆ ನಿಮಗೆ ಕಾಲ್ ಬೇಕು ಎಂದು ಅದರಲ್ಲಿ ಬರೆಯಬಹುದು.",
 }
 
-_BRAND = re.compile(r"(?:\bstack\s*-?\s*(?:19|nineteen)\b(?:'s)?|స్టాక్\s*19|स्टैक\s*19|ಸ್ಟ್ಯಾಕ್\s*19)")
+_US, _ASKS, _CALLS, _FAULT, _TROUBLE, _MEETING = "zzsupport", "zzasks", "zzcalls", "zzfault", "zztrouble", "zzmeeting"
+_BE_TE, _BE_HI, _BE_KN = r"(?![\u0C00-\u0C7F])", r"(?![\u0900-\u097F])", r"(?![\u0C80-\u0CFF])"
+_AT_TE, _AT_HI, _AT_KN = r"(?<![\u0C00-\u0C7F])", r"(?<![\u0900-\u097F])", r"(?<![\u0C80-\u0CFF])"
+_TEAM_TE = rf"{_AT_TE}(?:(?:మీ |stack19 )?సపోర్ట్(?: టీ(?:మ్|ం))?|(?:మీ|stack19) టీ(?:మ్|ం))"
+_TEAM_HI = rf"{_AT_HI}(?:(?:आपकी |stack19 (?:की )?)?सपोर्ट(?: टीम)?|(?:आपकी|stack19)(?: की)? टीम)"
+_TEAM_KN = rf"{_AT_KN}(?:(?:ನಿಮ್ಮ |stack19 )?ಸಪೋರ್ಟ್(?: ಟೀ(?:ಮ್|ಂ))?|(?:ನಿಮ್ಮ|stack19) ಟೀ(?:ಮ್|ಂ))"
+_DO_TE = r"(?:చేయాలి|చెయ్యాలి|చేయండి|చెయ్యండి)"
+_DO_HI = r"(?:करना है|करनी है|करना चाहता हूँ|करना चाहता हूं|करना चाहती हूँ|करना चाहती हूं|करो|करें|कीजिए)"
+_DO_KN = r"(?:ಮಾಡಬೇಕು|ಮಾಡಿ)"
+_APP_EN = r"(?:\b(?:my|the|this|your|stack19) (?:stack19 )?(?:app|application)|^app|(?<=[.!?,] )app|\bstack19)"
 
-# ---- phrases that count as one word (after the brand is "stack19"). US = the support team: the only way "team", "tell" and "inform" are known at all
-_US = "zzsupport"
-_TE_END, _KN_END = r"(?:కి|కు|తో|ని|కే)?(?![\u0C00-\u0C7F])", r"(?:ಗೆ|ಗೇ|ನ|ಅನ್ನು)?(?![\u0C80-\u0CFF])"
-_PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(re.escape(SUPPORT_EMAIL)), _US),
-    (_BRAND, " stack19 "),
-    (re.compile(r"\s+"), " "),
-    (re.compile(r"\b(?:the |your )?(?:stack19 )?(?:technical |tech |app )?support(?: team)?\b"), _US),
-    (re.compile(r"\b(?:your|(?:the )?stack19) (?:technical |tech )?team\b"), _US),
-    (re.compile(r"\b(contact|call|phone|e-?mail|mail|message|reach|with|(?:write|talk|speak|complain) (?:to|with)) (?:the )?stack19\b"), rf"\1 {_US}"),
-    (re.compile(rf"\b(?:tell|inform) {_US}\b"), f"contact {_US}"),
-    (re.compile(r"\bcall (me|us) back\b"), r"call \1"),
-    (re.compile(r"\b(?:google ?|g-?)meet\b|గూగుల్ మీట్|गूगल मीट|ಗೂಗಲ್ ಮೀಟ್"), "meeting"),
-    (re.compile(r"\b(to|can|could|we) meet\b"), r"\1 meeting"),   # ("Meet" alone is also a person's name)
-    (re.compile(rf"(?:(?:మీ|stack19) )?(?:టెక్నికల్ )?సపోర్టు?్?(?: టీ(?:మ్|ం))?{_TE_END}|(?:మీ|stack19) టీ(?:మ్|ం){_TE_END}"), f" {_US} "),
-    (re.compile(r"(?:(?:आपकी|आपके|stack19)(?: की)? )?(?:टेक्निकल )?सपोर्ट(?: टीम)?(?![\u0900-\u097F])|(?:आपकी|stack19)(?: की)? टीम(?![\u0900-\u097F])"), f" {_US} "),
-    (re.compile(rf"(?:(?:ನಿಮ್ಮ|stack19) )?(?:ಟೆಕ್ನಿಕಲ್ )?ಸಪೋರ್ಟ್(?: ಟೀ(?:ಮ್|ಂ))?{_KN_END}|(?:ನಿಮ್ಮ|stack19) ಟೀ(?:ಮ್|ಂ){_KN_END}"), f" {_US} "),
+# read in this order; each becomes one word. "support" that is left over (a support call, the support number, my support) is no known word
+_PHRASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(unicodedata.normalize("NFC", pattern)), word)
+    for pattern, word in (
+        (re.escape(SUPPORT_EMAIL), _US),
+        (r"\bstack\s*-?\s*(?:19|nineteen)\b(?:'s)?|స్టాక్\s*19|स्टैक\s*19|ಸ್ಟ್ಯಾಕ್\s*19", " stack19 "),
+        (r"\s+", " "),
+        # English: the team, then what reaches it
+        (r"\b(?:(?:the |your |the stack19 |stack19 )?support team|(?:the )?(?:stack19 )?support|(?:your|(?:the )?stack19) team)\b", _US),
+        (r"\b(contact|call|mail to|e-?mail to|e-?mail|mail|write to|talk to|speak to|speak with|call with|meeting with) (?:the )?stack19\b", rf"\1 {_US}"),
+        (rf"^(?:(?:hi|hello|please) )?what(?:'s| is) {_US} (?:e-?mail|mail|e-?mail address|mail address|number|phone number|contact number)(?= ?\??$)", _ASKS),
+        (rf"\b(?:call|phone|(?:talk|speak) (?:to|with)|(?:a |quick |phone |video )*(?:call|meeting) with|(?:google ?|g-?)?meet with) {_US}(?! (?:call|mail|e-?mail|message|meeting|number)\b)", _CALLS),
+        (rf"\b(?:contact|reach|reach out to|connect me (?:to|with)|tell|(?:e-?mail|mail|message)(?: to)?|write to|(?:write|send) (?:a |an )?(?:e-?mail|mail|message) to|(?:i|we) (?:need|want)) {_US}(?! (?:call|mail|e-?mail|message|meeting|number)\b)", _ASKS),
+        (r"\b(?:google ?|g-?)meet\b|\bmeeting\b|\bcall (?:me|us)\b|\b(?:we|you) can call\b|\ba (?:quick |phone |video )?call\b", _MEETING),
+        # English: the app and its fault, always together
+        (
+            rf"{_APP_EN} (?:(?:is|has|just|still|also|keeps|suddenly|completely) ){{0,3}}(?:(?:not|isn't|won't|doesn't|stopped) (?:working|work|opening|open|loading|load|responding|respond|starting|start)(?: properly)?"
+            r"|crashed|crashes|crashing|hangs|hanging|hung|down|broken|stuck|frozen|freezing|(?:has|got|gives|giving|shows|showing) (?:me )?(?:an?|some) (?:issues?|problems?|errors?|bugs?))\b", _FAULT,
+        ),
+        (r"\b(?:issues?|problems?|errors?|bugs?|trouble) (?:in|with) (?:the|my|this|your) (?:stack19 )?(?:app|application)\b", _FAULT),
+        # Telugu, Hindi, Kannada: the team WITH its "to / with" ending, then what is to be done
+        (rf"{_TEAM_TE}(?:కి|కు|తో) (?:(?:కాల్|ఫోన్) {_DO_TE}|మాట్లాడాలి){_BE_TE}", _CALLS),
+        (rf"{_TEAM_TE}(?:కి|కు) (?:(?:మెయిల్|ఇమెయిల్|ఈమెయిల్) (?:{_DO_TE}|పంపాలి)|రాయాలి){_BE_TE}|{_TEAM_TE}ని (?:కాంటాక్ట్ {_DO_TE}|సంప్రదించాలి){_BE_TE}|{_AT_TE}సపోర్ట్ కావాలి{_BE_TE}", _ASKS),
+        (rf"{_TEAM_HI} (?:को|से) (?:(?:कॉल|फोन|फ़ोन) {_DO_HI}|बात {_DO_HI}){_BE_HI}", _CALLS),
+        (rf"{_TEAM_HI} (?:को|से) (?:(?:मेल|ईमेल|संपर्क|सम्पर्क) {_DO_HI}|लिखना है){_BE_HI}|{_AT_HI}सपोर्ट चाहिए{_BE_HI}", _ASKS),
+        (rf"{_TEAM_KN}(?:ಗೆ| ಜೊತೆ|ಜೊತೆ) (?:(?:ಕಾಲ್|ಕರೆ|ಫೋನ್) {_DO_KN}|ಮಾತನಾಡಬೇಕು|ಮಾತಾಡಬೇಕು){_BE_KN}", _CALLS),
+        (rf"{_TEAM_KN}ಗೆ (?:(?:ಮೇಲ್|ಇಮೇಲ್) {_DO_KN}|ಬರೆಯಬೇಕು){_BE_KN}|{_AT_KN}ಸಪೋರ್ಟ್ ಬೇಕು{_BE_KN}", _ASKS),
+        (rf"(?:{_AT_TE}(?:గూగుల్ మీట్|మీటింగ్) కావాలి{_BE_TE}|{_AT_HI}(?:गूगल मीट|मीटिंग) चाहिए{_BE_HI}|{_AT_KN}(?:ಗೂಗಲ್ ಮೀಟ್|ಮೀಟಿಂಗ್) ಬೇಕು{_BE_KN})", _MEETING),
+        # the fault and the trouble (they count only beside the word for the app)
+        (rf"{_AT_TE}(?:పని ?(?:చేయడం|చెయ్యడం) లేదు|పని ?(?:చేయట్లేదు|చెయ్యట్లేదు)|(?:ఓపెన్|లోడ్) (?:(?:అవ్వడం|అవడం|కావడం) లేదు|అవ్వట్లేదు|కావట్లేదు)|(?:క్రాష్|హ్యాంగ్) (?:అవుతోంది|అవుతుంది)|ఆగిపోయింది|ఆగిపోతోంది){_BE_TE}", _TROUBLE),
+        (rf"{_AT_TE}(?:సమస్య|ప్రాబ్లమ్|ప్రాబ్లం|ఎర్రర్) (?:ఉంది|వస్తోంది){_BE_TE}", _TROUBLE),
+        (rf"{_AT_HI}(?:काम (?:ही )?नहीं कर (?:रहा|रही)|नहीं (?:चल|खुल) (?:रहा|रही)|(?:चल|खुल) (?:ही )?नहीं (?:रहा|रही)|(?:बंद|क्रैश|हैंग) हो (?:गया|जाता|रहा)|अटक (?:गया|जाता|रहा))(?: है)?{_BE_HI}", _TROUBLE),
+        (rf"{_AT_HI}(?:दिक्कत|दिक़्क़त|समस्या|प्रॉब्लम|एरर) (?:आ (?:रही|रहा) )?है{_BE_HI}", _TROUBLE),
+        (rf"{_AT_KN}(?:ಕೆಲಸ (?:ಮಾಡುತ್ತಿಲ್ಲ|ಮಾಡ್ತಿಲ್ಲ|ಮಾಡ್ತಾ ಇಲ್ಲ|ಮಾಡುತ್ತಾ ಇಲ್ಲ)|(?:ಓಪನ್|ಲೋಡ್) (?:ಆಗುತ್ತಿಲ್ಲ|ಆಗ್ತಿಲ್ಲ|ಆಗ್ತಾ ಇಲ್ಲ)|(?:ಕ್ರ್ಯಾಶ್|ಹ್ಯಾಂಗ್) (?:ಆಗುತ್ತಿದೆ|ಆಗ್ತಿದೆ)){_BE_KN}", _TROUBLE),
+        (rf"{_AT_KN}(?:ಸಮಸ್ಯೆ|ತೊಂದರೆ|ಪ್ರಾಬ್ಲಮ್|ಎರರ್) (?:ಇದೆ|ಬರುತ್ತಿದೆ|ಬರ್ತಿದೆ){_BE_KN}", _TROUBLE),
+    )
 )
-_OWN_SUPPORT = re.compile(rf"(?:\b(?:my|our)|మా|నా|మన|मेरी|मेरे|हमारी|हमारे|ನಮ್ಮ|ನನ್ನ) +{_US}")
 
 
 def _set(words: str) -> frozenset[str]:
     return frozenset(normalise(words).split())
 
 
-# ---- the closed list ------------------------------------------------------------------------------------------------------------------------------------------
-_MEETING = _set("call meeting talk speak zoom కాల్ ఫోన్ మీటింగ్ మాట్లాడాలి మాట్లాడండి మాట్లాడాలనుకుంటున్నాను कॉल फोन फ़ोन मीटिंग बात ಕಾಲ್ ಕರೆ ಫೋನ್ ಮೀಟಿಂಗ್ ಮಾತನಾಡಬೇಕು ಮಾತಾಡಬೇಕು ಮಾತನಾಡಿ")
-_HAND_ON = _set("send పంపు పంపండి పంపాలి भेजना भेजो भेजें ಕಳುಹಿಸಿ ಕಳುಹಿಸಬೇಕು")
-_WRITE = _HAND_ON | _set("mail email e-mail message text write draft మెయిల్ ఇమెయిల్ ఈమెయిల్ రాయాలి రాయండి मेल ईमेल लिखना लिखूँ लिखूं लिखो लिखें ಮೇಲ್ ಇಮೇಲ್ ಬರೆಯಬೇಕು ಬರೆಯಿರಿ")
-_NUMBER = _set("number నంబర్ నెంబర్ नंबर ನಂಬರ್")
-_REACH = _MEETING | _WRITE | _NUMBER | _set("contact reach phone connect complain complaint raise ticket సంప్రదించాలి సంప్రదించండి కాంటాక్ట్ కనెక్ట్ ఫిర్యాదు संपर्क सम्पर्क कॉन्टैक्ट शिकायत ಸಂಪರ್ಕ ಸಂಪರ್ಕಿಸಬೇಕು ಸಂಪರ್ಕಿಸಿ ಕಾಂಟ್ಯಾಕ್ಟ್ ದೂರು")
-_KNOWN = _REACH | _set(
-    f"{_US} stack19 "
-    # I, we, you (the assistant) and small words
-    "i i'm i've im we we're we've me us my our you your a an the this that it it's is are am was be been do does have has had got get gets getting can can't cannot could would should like want wanted wanna need to in on at with "
-    "for from about and or so but because since when what what's how why where there something some any just also again still please pls kindly hi hello hey ok okay yes thanks thank uh um uhh umm hmm actually "
-    "schedule book arrange set up out sort solve fix resolve help quick "
-    # the app and its fault
-    "app apps application software mobile whole issue issues problem problems error errors bug bugs trouble report not isn't won't doesn't didn't don't never stopped keeps keep working work works opening open opens loading load loads "
-    "responding respond starting start crash crashed crashes crashing hang hangs hanging hung down broken stuck froze frozen freezing suddenly completely properly correctly giving gives showing shows "
-    "today yesterday tomorrow now morning evening afternoon night always "
-    # Telugu
-    "నేను నాకు నా మేము మాకు మా మీరు మీకు మీ ఒక ఈ ఏదో ఏంటి ఏమిటి ఎలా ఎందుకు ఉంది ఉన్నాయి వచ్చింది వస్తోంది వస్తుంది సమస్య సమస్యలు ప్రాబ్లమ్ ప్రాబ్లం ఇష్యూ ఎర్రర్ చేయాలి చెయ్యాలి చేయండి చెయ్యండి చేయి చెయ్యి "
-    "చేయాలనుకుంటున్నాను పెట్టండి పెట్టు పెట్టాలి షెడ్యూల్ బుక్ కావాలి యాప్ యాప్లో అప్లికేషన్ పని చేయడం చెయ్యడం చేయట్లేదు చెయ్యట్లేదు పనిచేయడం పనిచేయట్లేదు పనిచెయ్యట్లేదు లేదు ఓపెన్ లోడ్ అవ్వట్లేదు అవ్వడం అవడం కావడం "
-    "కావట్లేదు తెరుచుకోవడం తెరుచుకోవట్లేదు క్రాష్ హ్యాంగ్ అవుతోంది అవుతుంది ఆగిపోయింది ఆగిపోతోంది ఈరోజు రోజు నిన్న నిన్నటి నుంచి నుండి ఇప్పుడు ఉదయం పొద్దున రేపు దయచేసి ప్లీజ్ హలో నమస్తే సరే అందుకే కాబట్టి కానీ మళ్ళీ మళ్లీ సహాయం కి తో లో "
-    # Hindi
-    "मैं मैंने मुझे मुझको मेरा मेरी मेरे हम हमें हमारा हमारी हमारे आप आपको आपका आपकी आपके एक यह ये इस कुछ कोई क्या कैसे क्यों है हैं था रहा रही रहे हो गया गई जाता जाती आ को से में का की के पर और तो इसलिए लेकिन "
-    "दिक्कत दिक़्क़त समस्या प्रॉब्लम एरर इश्यू करना करनी करो करें कीजिए करिए कर चाहता चाहती चाहते चाहिए हूँ हूं शेड्यूल बुक रख रखो रखें रखना दो दीजिए ऐप एप ऐप्प एप्लिकेशन काम नहीं ही चल चलता खुल खुलता बंद क्रैश हैंग अटक "
-    "खराब ख़राब लोड ओपन आज कल अभी सुबह बार कृपया प्लीज प्लीज़ हेलो हैलो नमस्ते मदद "
-    # Kannada
-    "ನಾನು ನನಗೆ ನನ್ನ ನಾವು ನಮಗೆ ನಮ್ಮ ನೀವು ನಿಮ್ಮ ಒಂದು ಈ ಏನೋ ಏನು ಹೇಗೆ ಯಾಕೆ ಇದೆ ಇಲ್ಲ ಬರುತ್ತಿದೆ ಬರ್ತಿದೆ ಬಂದಿದೆ ಸಮಸ್ಯೆ ತೊಂದರೆ ಪ್ರಾಬ್ಲಮ್ ಎರರ್ ಮಾಡಬೇಕು ಮಾಡಿ ಮಾಡು ಇಡಿ ಇಡು ಇಡಬೇಕು ಶೆಡ್ಯೂಲ್ ಬುಕ್ ಬೇಕು "
-    "ಆ್ಯಪ್ ಆಪ್ ಆ್ಯಪ್ನಲ್ಲಿ ಆಪ್ನಲ್ಲಿ ಅಪ್ಲಿಕೇಶನ್ ಅಪ್ಲಿಕೇಷನ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ ಮಾಡ್ತಿಲ್ಲ ಮಾಡುತ್ತಾ ಮಾಡ್ತಾ ಓಪನ್ ಲೋಡ್ ಆಗುತ್ತಿಲ್ಲ ಆಗ್ತಿಲ್ಲ ಆಗ್ತಾ ತೆರೆಯುತ್ತಿಲ್ಲ ಕ್ರ್ಯಾಶ್ ಹ್ಯಾಂಗ್ ಆಗುತ್ತಿದೆ ಆಗ್ತಿದೆ ಇಂದು ಇವತ್ತು ನಿನ್ನೆ ನಿನ್ನೆಯಿಂದ ಈಗ "
-    "ಬೆಳಿಗ್ಗೆ ಬೆಳಿಗ್ಗೆಯಿಂದ ನಾಳೆ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಹಲೋ ನಮಸ್ಕಾರ ಸರಿ ಹಾಗಾಗಿ ಆದರೆ ಮತ್ತೆ ಸಹಾಯ ಜೊತೆ ಗೆ"
+_APP_INDIAN = _set("app యాప్ యాప్లో ऐप एप ऐप्प ಆ್ಯಪ್ ಆಪ್ ಆ್ಯಪ್ನಲ್ಲಿ ಆಪ್ನಲ್ಲಿ")
+# the closed list: words that can stand for nobody and ask for nothing by themselves
+_KNOWN = _APP_INDIAN | _set(
+    f"{_ASKS} {_CALLS} {_FAULT} {_TROUBLE} {_MEETING} "
+    "i i'm we my you a an the this that it is do have got can could would like want need to with about and or so but because since how why there something some just also again still please pls kindly hi hello hey ok okay "
+    "yes thanks uh um schedule book arrange sort out solve fix resolve help me us issue issues problem problems error today yesterday now morning "
+    "నేను నాకు నా మేము మాకు మీ ఒక ఈ ఏదో ఎందుకు ఎలా ఈరోజు రోజు నిన్న నిన్నటి నుంచి నుండి ఇప్పుడు ఉదయం పొద్దున దయచేసి ప్లీజ్ హలో నమస్తే సరే అందుకే కానీ మళ్ళీ మళ్లీ సహాయం "
+    "मैं मुझे मेरा मेरे हम हमें एक यह ये इस कुछ कोई क्यों कैसे में से और इसलिए लेकिन आज अभी सुबह कृपया प्लीज प्लीज़ हेलो हैलो नमस्ते मदद "
+    "ನಾನು ನನಗೆ ನನ್ನ ನಾವು ನಮಗೆ ಒಂದು ಈ ಏನೋ ಯಾಕೆ ಹೇಗೆ ಇಂದು ಇವತ್ತು ನಿನ್ನೆ ನಿನ್ನೆಯಿಂದ ಈಗ ಬೆಳಿಗ್ಗೆ ಬೆಳಿಗ್ಗೆಯಿಂದ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಹಲೋ ನಮಸ್ಕಾರ ಸರಿ ಹಾಗಾಗಿ ಆದರೆ ಮತ್ತೆ ಸಹಾಯ"
 )
 _CUT = re.compile(r"[\s,;.!?()\"“”‘।/…-]+")
 
-# ---- the app is broken (read only when every word is known) -----------------------------------------------------------------------------------------------------
-_NEAR = r"[^.!?।\n]{0,45}?"
-_APP_EN = r"(?:\b(?:my|the|this|your|our|whole|stack19)(?: (?:stack19|mobile|whole))? (?:app|application|software)|^app|(?<=[.!?,] )app|\bstack19)"
-_BROKEN = (
-    re.compile(
-        rf"{_APP_EN}\s+(?:(?:is|has been|has|just|still|also|keeps?|suddenly|completely)\s+){{0,3}}(?:(?:not|isn't|won't|doesn't|stopped|never)\s+(?:work(?:ing)?|open(?:ing)?|load(?:ing)?|respond(?:ing)?|start(?:ing)?)"
-        r"|crash(?:ed|es|ing)?|hang(?:s|ing)?|hung|down|broken|stuck|froze|frozen|freezing|(?:has|have|got|gives?|giving|shows?|showing)\s+(?:me\s+)?(?:an?|some)\s+(?:issues?|problems?|errors?|bugs?))\b"
-    ),
-    re.compile(r"\b(?:issues?|problems?|errors?|bugs?|trouble)\s+(?:in|with|on)\s+(?:the|my|this|your|our)\s+(?:stack19 )?(?:app|application|software)\b|\breport (?:a|this) bug\b"),
-    re.compile(rf"(?:యాప్|అప్లికేషన్|\bapp\b){_NEAR}(?:పని\s*చ\S*(?:\s+లేదు|లేదు)|(?:ఓపెన్|లోడ్)\s+\S*(?:\s+లేదు|లేదు)|తెరుచుకో\S*(?:\s+లేదు|లేదు)|క్రాష్|హ్యాంగ్|ఆగిపో|ఎర్రర్|సమస్య|ప్రాబ్లమ్|ప్రాబ్లం)"),
-    re.compile(rf"(?:ऐप|एप|एप्लिकेशन|\bapp\b){_NEAR}(?:काम\s+(?:ही\s+)?नहीं|नहीं\s+(?:चल|खुल)|(?:चल|खुल)\s+(?:ही\s+)?नहीं|बंद\s+हो|क्रैश|हैंग|अटक|खराब|ख़राब|एरर|दिक्कत|दिक़्क़त|समस्या|प्रॉब्लम)"),
-    re.compile(rf"(?:ಆ್ಯಪ್|ಆಪ್|ಅಪ್ಲಿಕೇಶನ್|ಅಪ್ಲಿಕೇಷನ್|\bapp\b){_NEAR}(?:ಕೆಲಸ\s*ಮಾಡ\S*(?:\s+ಇಲ್ಲ|ಿಲ್ಲ)|(?:ಓಪನ್|ಲೋಡ್)\s+ಆಗ\S*(?:\s+ಇಲ್ಲ|ಿಲ್ಲ)|ತೆರೆಯ\S*ಿಲ್ಲ|ಕ್ರ್ಯಾಶ್|ಹ್ಯಾಂಗ್|ಸಮಸ್ಯೆ|ತೊಂದರೆ|ಪ್ರಾಬ್ಲಮ್|ಎರರ್)"),
-)
 
-
-def _read(text: str) -> tuple[str, frozenset[str]]:
-    """The sentence with its phrases as single words, and its words."""
+def _read(text: str) -> frozenset[str]:
+    """The words of the sentence, each phrase as one word."""
     norm = normalise(text or "").replace("’", "'")
     for pattern, word in _PHRASES:
-        norm = pattern.sub(word, norm)
-    norm = " ".join(norm.split())
-    return norm, frozenset(w.strip("'") for w in _CUT.split(norm) if w.strip("'"))
+        norm = pattern.sub(word, norm).strip()
+    return frozenset(w for w in _CUT.split(norm) if w)
 
 
 def is_support_request(text: str) -> bool:
-    """Does the owner ask for Stack19's own support, or say that the app itself is broken? Words only; False as soon as one word is not in the closed list (a colon too: what follows it is for somebody)."""
-    norm, said = _read(text)
-    if not said or ":" in norm or not said <= _KNOWN or _OWN_SUPPORT.search(norm):
+    """Does the owner ask for Stack19's own support, or say that the app itself is broken? Words only; False as soon as one word is not in the closed list."""
+    said = _read(text)
+    if not said <= _KNOWN:
         return False
-    if said & _NUMBER and said & _HAND_ON:   # "send the support number": to somebody
-        return False
-    if _US in said:
-        if said & _REACH:
-            return True
-    elif said & _WRITE:   # "send a message that the app is not working": to somebody, nobody said it is us
-        return False
-    return any(p.search(norm) for p in _BROKEN)
+    return bool(said & {_ASKS, _CALLS, _FAULT}) or (_TROUBLE in said and bool(said & _APP_INDIAN))
 
 
 def wants_meeting(text: str) -> bool:
     """A call or a meeting was asked for (only read after `is_support_request`)."""
-    return bool(_read(text)[1] & _MEETING)
+    return bool(_read(text) & {_CALLS, _MEETING})
 
 
 def support_words(text: str, language: Language, *, help_page: bool) -> str:
