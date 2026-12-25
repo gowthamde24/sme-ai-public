@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "clinic",
-  "version": 2,
+  "version": 3,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -78,6 +78,24 @@
       "word.contacts": "Contacts",
       "pack.core_tab": "Campaigns",
       "pack.not_validated": "Not validated by a real owner yet"
+    },
+    "te": {
+      "nav.item.visits": "అపాయింట్‌మెంట్‌లు",
+      "nav.tab.visits": "అపాయింట్‌మెంట్‌లు",
+      "word.visit": "అపాయింట్‌మెంట్",
+      "word.visits": "అపాయింట్‌మెంట్‌లు"
+    },
+    "hi": {
+      "nav.item.visits": "अपॉइंटमेंट",
+      "nav.tab.visits": "अपॉइंटमेंट",
+      "word.visit": "अपॉइंटमेंट",
+      "word.visits": "अपॉइंटमेंट"
+    },
+    "kn": {
+      "nav.item.visits": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು",
+      "nav.tab.visits": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು",
+      "word.visit": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್",
+      "word.visits": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು"
     }
   },
   "language_review": {

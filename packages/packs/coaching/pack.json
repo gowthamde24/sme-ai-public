@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "coaching",
-  "version": 2,
+  "version": 3,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -78,6 +78,24 @@
       "word.contacts": "Contacts",
       "pack.core_tab": "Campaigns",
       "pack.not_validated": "Not validated by a real owner yet"
+    },
+    "te": {
+      "nav.item.visits": "కౌన్సెలింగ్",
+      "nav.tab.visits": "కౌన్సెలింగ్",
+      "word.visit": "కౌన్సెలింగ్ సెషన్",
+      "word.visits": "కౌన్సెలింగ్"
+    },
+    "hi": {
+      "nav.item.visits": "काउंसलिंग",
+      "nav.tab.visits": "काउंसलिंग",
+      "word.visit": "काउंसलिंग सेशन",
+      "word.visits": "काउंसलिंग"
+    },
+    "kn": {
+      "nav.item.visits": "ಕೌನ್ಸೆಲಿಂಗ್",
+      "nav.tab.visits": "ಕೌನ್ಸೆಲಿಂಗ್",
+      "word.visit": "ಕೌನ್ಸೆಲಿಂಗ್ ಸೆಷನ್",
+      "word.visits": "ಕೌನ್ಸೆಲಿಂಗ್"
     }
   },
   "language_review": {

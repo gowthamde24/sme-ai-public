@@ -1,7 +1,7 @@
 {
   "$schema": "../leads.schema.json",
   "pack": "clinic",
-  "version": 2,
+  "version": 3,
   "goal": {
     "code": "appointment",
     "label": {
