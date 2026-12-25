@@ -143,9 +143,19 @@ def _visit_of(base: CallOutcome, data: dict[str, Any], offered_slots: Sequence[s
         base.captured = {**(wished or {}), **base.captured, "visit_day": question}
         base.visit_wish = True
         return
-    if picked is not None and wished is not None and days is not None and not days.spoken_of(datetime.fromisoformat(picked).astimezone(IST).date()):   # a day nobody named: the model's own mistake
+    if picked is not None and days is not None and not days.spoken_of(datetime.fromisoformat(picked).astimezone(IST).date()):   # a day nobody named: the model's own mistake
         picked = None
-        wished = {**wished, "visit_day": call_days.dated(days.coming(days.weekday))} if days.weekday is not None else wished
+    if picked is None and days is not None and (wished or "visit_day" in base.captured or "visit_time" in base.captured):
+        wish = {**(wished or {}), **{k: v for k, v in base.captured.items() if k in ("visit_day", "visit_time")}}
+        right = days.settled(wish.get("visit_day", ""))
+        if right is not None:   # "tomorrow" was said, and the record has today
+            wish["visit_day"] = call_days.dated(right)
+        elif wished and days.weekday is not None and not days.spoken_of(days.day_in(wish["visit_day"]) or days.today):
+            wish["visit_day"] = call_days.dated(days.coming(days.weekday))
+        base.captured = {**base.captured, **wish}
+        picked = _free_and_agreed(base, days, wish, offered_slots, today)
+        if offered_slots and picked is None and days.day_in(days.text(wish.get("visit_day", ""))) is not None and call_days.minutes_of(wish.get("visit_time", ""), days.today):
+            base.visit_wish = True   # a day and a time, and no visit: somebody answers it
     if picked is not None:
         base.captured = {**base.captured, "visit_at": picked}
     elif wished:   # a time that is not free, or a later date: never a visit, but somebody answers it
@@ -156,6 +166,20 @@ def _visit_of(base: CallOutcome, data: dict[str, Any], offered_slots: Sequence[s
         base.captured = {k: v if k in ("name", "visit_at") or not isinstance(v, str) else days.text(v)[:MAX_CAPTURED_VALUE] for k, v in base.captured.items()}
         if base.summary:
             base.summary = days.text(base.summary)[:MAX_SUMMARY]
+
+
+def _free_and_agreed(base: CallOutcome, days: Any, wish: dict[str, str], offered_slots: Sequence[str], today: str) -> str | None:
+    """The one free time that the record's day and time are together, when the caller clearly agreed to it (read from the call's words); None: it stays a wish."""
+    from app.telephony import call_days
+    from app.telephony.shop_hours import IST
+
+    day = days.day_in(days.text(wish.get("visit_day", "")))
+    if day is None or day != days.day or base.category in ("not_interested", "wrong_number", "wrong_person", "do_not_call"):
+        return None
+    minutes = call_days.minutes_of(wish.get("visit_time", ""), days.today)
+    free = [(o, at.hour * 60 + at.minute) for o in offered_slots if (at := datetime.fromisoformat(o).astimezone(IST)).date() == day]
+    fits = [(o, minute) for o, minute in free if minute in minutes]
+    return fits[0][0] if len(fits) == 1 and call_days.agreed(base.transcript, fits[0][1], today) else None
 
 
 def _wished(chosen: object, today: str) -> dict[str, str] | None:

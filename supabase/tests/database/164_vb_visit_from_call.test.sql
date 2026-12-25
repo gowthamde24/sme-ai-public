@@ -56,8 +56,7 @@ select pg_temp.pin('2026-11-01T23:29:00+05:30'::timestamptz);
 create temp table t_week as select clock_timestamp() as t0, pg_temp.week(8, 800) as w, null::timestamptz as t1;
 update t_week set t1 = clock_timestamp();
 select ok((select w like 'Sun 01 over; Mon 02 00:00-23:45(96); %; Sun 08 00:00-23:45(96)' from t_week), 'A14 open day and night, 15 minutes: all 96 times of each day');
-select diag('A14 took ' || extract(milliseconds from t1 - t0)::integer || ' ms') from t_week;
-select ok((select t1 - t0 < interval '3 seconds' from t_week), 'A15 and it is read while the call is answered');
+select ok((select t1 - t0 < interval '3 seconds' from t_week), 'A15 and it is read while the call is answered (' || (select extract(milliseconds from t1 - t0)::integer from t_week) || ' ms)');
 update public.store_settings set slot_minutes = 30 where tenant_id = tests.tid('a');
 select pg_temp.pin('2026-11-02T11:00:00+05:30'::timestamptz);
 
