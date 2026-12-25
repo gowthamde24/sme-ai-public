@@ -222,9 +222,11 @@ def test_a_written_automatic_reply_with_thoughts_is_asked_again_and_never_sent(t
 JKN_04 = "Blouse fabric price per metre isn't in my facts, so I should say I'll ask the owner. Also we don't stitch blouses ourselves. Keep to two short sentences."
 ANSWER = {"te": "నమస్కారం అండీ. బ్లౌజ్ బట్ట మీటర్ ధర owner గారిని అడిగి చెప్తాం.", "hi": "नमस्ते जी। दाम owner जी से पूछकर बताते हैं।", "kn": "ನಮಸ್ಕಾರ ರೀ. ಬೆಲೆ owner ಅವರನ್ನ ಕೇಳಿ ಹೇಳ್ತೀವಿ."}
 OF_A_SHOP = ["Pochampally pattu saree.", "Sarees, all collections.", "Okay andi.", "Monday to Saturday.", "Monday to Saturday, 10:30 in the morning to 8:30 in the evening.", "Monday to Saturday, 10:30 am to 8:30 pm.",
-             "Monday to Saturday, 10:30 AM to 8:30 PM.", "Open 10 am to 8 pm, Sunday closed.", "Sale from 12 May to 20 May.", "Exhibition on 12 May at Dharmavaram.", "Sale from May 12 to May 20.", "Can can skirts for girls.",
-             "Rs. 1,500 to Rs. 1,00,000.", "Gadwal silk saree with temple border.", "Thank you for calling us.", "Sri Lakshmi Silks and Sarees, Dharmavaram.", "Cash, card or UPI.", "Next to the bus stand, near the temple, Dharmavaram.",
+             "Monday to Saturday, 10:30 AM to 8:30 PM.", 
+             "Rs. 1,500 to Rs. 1,00,000.", "Thank you for calling us.", "Sri Lakshmi Silks and Sarees, Dharmavaram.", "Cash, card or UPI.", "Next to the bus stand, near the temple, Dharmavaram.",
              "UPI ID is shop@ybl."]
+# (25 Dec 2026, final6) five words and more, no name, price, opening days or address: beside an answer in Indian letters they go (no real reply has one), alone they are spoken
+LONG_ONES = ["Open 10 am to 8 pm, Sunday closed.", "Sale from 12 May to 20 May.", "Exhibition on 12 May at Dharmavaram.", "Sale from May 12 to May 20.", "Can can skirts for girls.", "Gadwal silk saree with temple border."]
 IN_ENGLISH = ["We are open from Monday to Saturday. I will ask the owner about the price.", "The price is 900 rupees.", "Cotton sarees start at 900 rupees. We have them in many colours.", "I will ask the owner about the price. Okay andi.",
               "Our website is www.srilakshmi.com.", "Sorry, I did not catch that."]
 
@@ -250,7 +252,7 @@ def on_a_call(language: str, reply: str, size: int, caller: str = "ధర ఎం
 def test_the_notes_of_the_gate_call_are_not_spoken(language: str, size: int) -> None:
     for gap in (" ", "\n\n"):
         assert on_a_call(language, f"{JKN_04}{gap}{ANSWER[language]}", size) == (ANSWER[language], 3, 1)
-    assert on_a_call(language, f"Okay andi. {JKN_04} Gadwal silk saree. {ANSWER[language]}", size) == (f"Okay andi. Gadwal silk saree. {ANSWER[language]}", 3, 1), "what is no sentence stays, in its order"
+    assert on_a_call(language, f"Okay andi. {JKN_04} Gadwal silk saree. {ANSWER[language]}", size) == (f"Okay andi. {ANSWER[language]}", 4, 1), "the opening stays; what waited together with notes goes with them"
 
 
 @pytest.mark.parametrize("size", [1, 5, 1000])
@@ -339,3 +341,109 @@ def test_ordinary_english_near_those_notes_is_spoken_on_an_english_call(line: st
 def test_talk_now_with_the_owner_is_as_before(language: str, line: str) -> None:
     for reply in (line, f"{line} {ANSWER['te']}"):
         assert through(reply, language, owner=True) == (reply, 0)
+
+
+# ---- 25 Dec 2026, final6 (jhi-10): notes in telegram style, without a verb. A Hindi caller heard them. Now the SCRIPT decides ---------------------------------
+
+FINAL6_A = "[Hindi call. free slots offered only for Friday 25 Dec 17:00/19:00, Saturday 26 Dec 10:30/12:00/17:00/19:00. "
+FINAL6_B = "Hindi reply in Devanagari. Free slots: Fri 17:00, Fri 19:00 today. 6 pm not exactly available; offer 5 pm or 7 pm? Free times listed: Fri 25 Dec 17:00 and 19:00. Offer 17:00 (5 pm) and 19:00 (7 pm)."
+FINAL6_E = "Hindi caller; reply in Hindi (Devanagari). Today is Friday 25 Dec evening. Tomorrow Saturday 26 Dec: open 10:30 to 20:30. Evening visit: offer 17:00 or 19:00 on Saturday. "
+SAID = {"hi": "जी, आज शाम 6 बजे की जगह पाँच बजे या सात बजे आ सकती हैं। कौन सा ठीक लगेगा?", "te": "అండీ, ఈరోజు ఆరు గంటలకు కాకుండా ఐదు లేదా ఏడు గంటలకు రండి. ఏది బాగుంటుంది?", "kn": "ರೀ, ಇವತ್ತು ಆರು ಗಂಟೆ ಬದಲು ಐದು ಅಥವಾ ಏಳು ಗಂಟೆಗೆ ಬನ್ನಿ. ಯಾವುದು ಸರಿ?"}
+SIZES = pytest.mark.parametrize("size", [1, 3, 4, 17, 1000])
+SCRIPTS = pytest.mark.parametrize("language", ["te", "hi", "kn"])
+
+
+@SIZES
+@SCRIPTS
+@pytest.mark.parametrize("notes", [FINAL6_A, FINAL6_B, FINAL6_B + " ", FINAL6_B + "\n\n", FINAL6_E, JKN_04 + " ", "Hindi reply, offer five or seven today, six not in list ", "[Hindi call] ", "Free slots. Fri 17:00, 19:00. ", "Evening slots available: five and seven, not six. "])
+def test_notes_in_telegram_style_are_not_spoken_before_behind_or_inside_the_answer(notes: str, language: str, size: int) -> None:
+    answer = SAID[language]
+    said, cuts, asked = on_a_call(language, notes + answer, size)
+    assert said == answer and cuts and asked == 1
+    said, cuts, _ = on_a_call(language, f"{answer} {notes}", size)
+    assert said == answer and cuts, "at the end"
+    said, cuts, _ = on_a_call(language, f"{answer} {notes}{answer}", size)
+    assert " ".join(said.split()) == f"{answer} {answer}" and cuts, "in the middle"
+
+
+@SIZES
+@SCRIPTS
+def test_the_voice_is_given_none_of_the_final6_notes(language: str, size: int) -> None:
+    from tests.test_never_silence import OTHER, call
+
+    for notes in (FINAL6_A, FINAL6_B):
+        said = " ".join(call(language, OTHER[language], notes + ANSWER[language], size=size))
+        assert ANSWER[language].split()[0] in said and not any(w in said for w in ("slots", "Hindi", "17:00", "Offer", "listed", "["))
+
+
+@pytest.mark.parametrize("size", [1, 4, 1000])
+@SCRIPTS
+@pytest.mark.parametrize("line", ["Okay,", "Okay.", "Yes,", "Sure!", "Hello.", "Hello, thank you for calling.", "Thank you.", "Sri Lakshmi Silks,", "Sri Lakshmi Silks and Sarees, Dharmavaram.", "Kanchi pattu saree.", "Rs 1,500.", "Rs. 1,500 to Rs. 1,00,000.",
+                                  "Gadwal, Kanchi pattu, Banarasi silk", "Saturday", "Price:", "Monday to Saturday 10:30 in the morning to 8:30 in the evening"])
+def test_short_openings_names_and_prices_stay_in_front_of_the_answer(line: str, language: str, size: int) -> None:
+    reply = f"{line} {SAID[language]}"
+    assert on_a_call(language, reply, size) == (reply, 0, 1)
+
+
+@pytest.mark.parametrize("line", LONG_ONES)
+@SCRIPTS
+def test_a_long_english_line_goes_beside_an_answer_and_is_spoken_alone(line: str, language: str) -> None:
+    for size in (1, 4, 1000):
+        assert on_a_call(language, line, size) == (line, 0, 1)
+        for reply in (f"{line} {ANSWER[language]}", f"{ANSWER[language]} {line}"):
+            assert on_a_call(language, reply, size) == (ANSWER[language], 1, 1)
+
+
+FINAL6_D = 'Morning 10:30 is within hours. Offer only the free slots on Saturday: 10:30, 12:00, 17:00, 19:00. Two sentences max, about 25 words. Begin with the answer.Reply in Devanagari Hindi, plain spoken, polite "जी".'
+D_ANSWER = "Yes, you can come tomorrow morning. We are open from 10:30 to 8:30. Would 10:30 or 12:00 suit you?"
+
+
+@SIZES
+@SCRIPTS
+def test_a_plan_before_an_answer_that_is_english_itself_goes_and_the_answer_stays(language: str, size: int) -> None:
+    for gap in ("", " ", "\n"):
+        said, cuts, asked = on_a_call(language, FINAL6_D + gap + D_ANSWER, size)
+        assert (said, asked) == (D_ANSWER, 1) and cuts >= 5
+        assert on_a_call(language, FINAL6_D + gap + SAID[language], size)[0] == SAID[language]
+
+
+@SIZES
+@SCRIPTS
+def test_a_reply_that_is_only_a_plan_asks_the_model_again_and_is_never_silence(language: str, size: int) -> None:
+    for notes in (FINAL6_A, FINAL6_B, FINAL6_D):
+        said, cuts, asked = on_a_call(language, notes, size)
+        assert said and asked == 2 and cuts and not any(w in said for w in ("slots", "Offer", "Hindi", "17:00"))
+
+
+@SIZES
+def test_english_without_a_sure_note_is_spoken_whole_and_an_english_call_is_as_before(size: int) -> None:
+    for line in (*IN_ENGLISH, D_ANSWER, "The shop closes at 17:00.", "We are open until 20:30. Would you like to come?"):
+        for language in ("te", "hi", "kn", "en"):
+            assert on_a_call(language, line, size) == (line, 0, 1), "never silence"
+    for notes in (FINAL6_A.strip(), FINAL6_B):
+        assert on_a_call("en", f"{notes} We are open at five.", size)[0] == f"{notes} We are open at five."
+
+
+def test_a_stop_without_a_blank_changes_no_answer() -> None:
+    for language, reply in (("te", "డా.Reddy గారు ఉన్నారు.రేపు రండి."), ("te", "M.రెడ్డి గారు owner అండీ. Rs.900 అండీ."), ("hi", "ठीक है।Saturday को आइए। WhatsApp पर भेजूँ? Okay जी।"), ("kn", "ಸರಿ.Monday ಬನ್ನಿ. ಬೆಲೆ Rs 900.")):
+        for size in (1, 3, 1000):
+            assert on_a_call(language, reply, size) == (reply, 0, 1)
+
+
+@pytest.mark.parametrize("reply", ["Saturday ఉదయం పదిన్నర నుంచి.", "Okay అండీ, రండి.", "Gadwal, Kanchi pattu సారీస్ ఉన్నాయి.", "సరే అండీ. Saturday రండి."])
+def test_an_answer_starts_with_the_letter_it_started_with(reply: str) -> None:
+    async def go() -> int:
+        read = 0
+
+        async def letters() -> AsyncIterator[str]:
+            nonlocal read
+            for ch in reply:
+                read += 1
+                yield ch
+
+        async for _ in own_thoughts.only_spoken(letters(), "te", lambda: None, phone=True):
+            return read
+        return -1
+
+    first = next(i for i, ch in enumerate(reply, 1) if "\u0c00" <= ch <= "\u0c7f")
+    assert asyncio.run(go()) == first
