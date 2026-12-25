@@ -8,6 +8,7 @@ import type { Employee, EmployeeStatus } from "@/lib/employees/types";
 import { pillAmber, pillGreen, pillNeutral } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { ActivityTab, CallsTab, OverviewTab, PhoneTab, ResponsibilitiesTab, RulesTab, VoiceTab } from "./LazyTabs";
+import type { WhoAnswers } from "./PhoneTab";
 import type { CallActions, CatalogueVoice, LineChoice, PageActions } from "./shared";
 import { TAB_KEYS, type TabKey } from "./tabs";
 
@@ -27,6 +28,8 @@ export type EmployeePageProps = {
   /** the workspace's phone lines and the other employees' names by line id */
   lines: readonly LineChoice[] | null;
   takenBy: Readonly<Record<string, string>>;
+  /** "Who answers which number" (EMPLOYEE_COPY): absent = the Phone tab as it was */
+  who?: WhoAnswers;
   /** "Calls to people": absent = the tab is not there */
   calls?: { actions: CallActions; sample: boolean; isOwner: boolean };
 };
@@ -128,7 +131,7 @@ export function EmployeePage(props: EmployeePageProps) {
             ) : k === "calls" && props.calls ? (
               <CallsTab {...common} calls={props.calls.actions} sample={props.calls.sample} isOwner={props.calls.isOwner} lang={lang} />
             ) : (
-              <PhoneTab {...common} lines={props.lines} takenBy={props.takenBy} />
+              <PhoneTab {...common} lines={props.lines} takenBy={props.takenBy} who={props.who} />
             )
           ) : null}
         </div>

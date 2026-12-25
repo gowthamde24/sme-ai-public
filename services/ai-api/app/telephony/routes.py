@@ -41,6 +41,8 @@ from app.telephony.models import (
     CallsOut,
     CorrectionIn,
     CorrectionOut,
+    HandOverIn,
+    HandOverOut,
     PlaceIn,
     PlaceOut,
     SearchIn,
@@ -226,6 +228,20 @@ def place_call(ctx: OwnerOnly, runtime: RuntimeDep, body: PlaceIn) -> PlaceOut:
         # a refused login is its own closed word (the Owner and the planner see what to fix), any other failure stays the general one (28 Nov 2026)
         raise ApiError(502, "call_provider_failed", "The call could not be placed.", extra={"reason": "voicelink_auth" if failure.reason == "auth" else "provider_failed"}) from None
     return PlaceOut(call_id=str(placed.call_id), state=placed.state)
+
+
+@router.get("/hand-over", response_model=HandOverOut)
+def get_hand_over(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> HandOverOut:
+    """What happens when a caller asks for a person: somebody calls back (the default), or the caller is connected to the owner's phone in these hours. Owner and Admin read it."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).hand_over(ctx.principal.token, ctx.tenant.id)
+
+
+@router.put("/hand-over", response_model=HandOverOut)
+def put_hand_over(ctx: OwnerOnly, runtime: RuntimeDep, response: Response, body: HandOverIn) -> HandOverOut:
+    """The Owner chooses it, with the number and the hours: an Indian mobile, never a number the shop is answered on (409 own_line). The number is never logged or in the audit trail."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).set_hand_over(ctx.principal.token, ctx.tenant.id, body)
 
 
 @router.get("/take-over-setting", response_model=TakeOverSettingOut)

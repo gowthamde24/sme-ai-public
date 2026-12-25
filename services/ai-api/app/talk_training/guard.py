@@ -173,6 +173,7 @@ class GuardedTts:
         self._photo_turns = 0
         self._photo_line_said = False
         self._refusal_closed = False
+        self.speaks_as_a_man = False            # an AI employee made with a man's voice (set by the call; False: every line as it is written)
         self.said_lines: list[str] = []         # every line the voice was really given on a goal call, in order (after the guards): the call's transcript shows THESE, not the model's raw reply (12 Nov 2026)
         self.particles = 0                      # the polite particle (అండి / అండీ) spoken, and the sentences it was spoken in: particles per sentence
         self.sentences = 0
@@ -182,6 +183,14 @@ class GuardedTts:
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._inner, name)
+
+    def _as_spoken(self, text: str) -> str:
+        """The speaker's own grammar: a copy of the assistant with a man's voice says "करता हूँ" (app/employees/copies.py); everybody else speaks the line as it is."""
+        if not self.speaks_as_a_man:
+            return text
+        from app.employees.copies import as_a_man
+
+        return as_a_man(text)
 
     def code_says(self, text: str) -> None:
         """The next words are one of the code's own fixed lines ("shall we not call you again?", 24 Dec 2026), not the model's: a goal call speaks them as they are, every time they are due. On an English goal call
@@ -446,6 +455,7 @@ class GuardedTts:
                 logger.info("bare interjection taken out: n=%d", self.reactions.stripped - before)   # a count, never the line
             if not said:
                 return _silence()
+        said = self._as_spoken(said)
         if self._goal_tone is not None and said:
             self.said_lines.append(said)
         if self.follow_up is not None and self._goal_tone is None and said:
@@ -457,6 +467,7 @@ class GuardedTts:
             said = without_stock(said, language, spoken=self._spoke)
             if not said:
                 return _silence()
+        said = self._as_spoken(said)   # (once more: a line put in after the first time)
         self._spoke = True
         if self.follow_up_gate is not None and self._goal_tone is None and said:
             from app.telephony import promises
@@ -583,12 +594,14 @@ class GuardedTts:
             self.follow_ups_refused += 1
             logger.warning("follow_up not_recorded: the promise was not spoken language=%s", language)   # never the line
             said = promises.safe_line(language, "friendly")
+        said = self._as_spoken(said)
         self.last_said = said
         async for chunk in self._inner.stream(said, language, *args, **kwargs):
             yield chunk
 
     def as_said(self, text: str, language: str) -> str:
         """A piece of the model's reply (for example what was heard of it before a barge-in) the way the guards would have spoken it: no honorific where it is not allowed, no topic tag. No counter moves."""
+        text = self._as_spoken(text)
         if self._goal_tone is None:
             return text
         from app.telephony import tone

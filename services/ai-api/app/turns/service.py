@@ -33,7 +33,7 @@ from app.display_name import without_number
 from app.errors import ApiError
 from app.tasks.models import AnswerIn, PlanIn, TaskOut
 from app.tenancy.models import Role
-from app.turns import act, words
+from app.turns import act, message_when, words
 from app.turns import lead_finder as lf_turn
 from app.turns.intent import Intent, Kind, classify, is_identity_question, normalise
 from app.turns.models import AskConsentIn, AskConsentOut, ConfirmOut, TaskRef, TurnIn
@@ -293,7 +293,7 @@ def _drop_pending(runtime: Runtime, ctx: TenantContext, task: TaskOut) -> None:
 def _is_light(text: str) -> bool:
     """Small talk and general help are LIGHT runs: one model call, no tools, no records. They do not count against the runs-per-hour allowance, so hands-free live talk cannot use it up.
     Judged on the words alone (the router, without the previous turn); `_dispatch` takes it back when the full decision says the turn reads or changes the business."""
-    return classify(text, None).kind in ("smalltalk", "general") or is_support_request(text)   # (the fixed answer about our own support reads nothing: it is there when the hour's allowance is used up)
+    return classify(text, None).kind in ("smalltalk", "general") or is_support_request(text) or message_when.is_message_question(text) or message_when.wants_send_now(text)   # (these need no model: they are there when the hour's allowance is used up)
 
 
 def start_turn(
@@ -462,6 +462,15 @@ def _dispatch(
     if pending is not None and is_fresh_instruction(body.text):   # "call Yashwanth Reddy" or "send Kalyani: hi" is a NEW instruction, never the answer to a question left waiting (owner thread, 14 Nov 2026)
         _drop_pending(runtime, ctx, pending)
         pending = None
+    # "when will that message reach him?", "did it go?", "send it now" (owner, 25 Dec 2026): from the message's own state, no model call; anything it cannot place goes on as before
+    if pending is None and not body.attachment_ids and not chained and ctx.role != Role.VIEWER:   # a Viewer reads no message
+        told = message_when.answer(runtime, ctx.principal.token, ctx.tenant.id, body.text, history, language)
+        released = message_when.send_now(runtime, ctx, history, language) if told is None and message_when.wants_send_now(body.text) and ctx.role in (Role.OWNER, Role.ADMIN) else None
+        if told is not None or released is not None:
+            emit("intent", {"type": "intent", "kind": "business" if told is not None else "action"})
+            logger.info("assistant turn: kind=business reason=%s language=%s", "message_state" if told is not None else "send_now", language)
+            sentence, card = (told, None) if told is not None else released or ("", None)
+            return runner.finish_with(Reply(sentence, language, "answer"), reply_id, emit, extra=(("work_card", {"card": card}),) if card is not None else ())
     # a pick of a record "which one?": the original request is read again and applied to the one picked
     if work_on and not chained and pending is None and app is not None and getattr(runtime, "assistant_work", None) is not None and not (last or {}).get("task_id"):
         from app.assistant_work.choices import tapped
@@ -754,6 +763,9 @@ def _say_ok(runtime: Runtime, ctx: TenantContext, last: dict[str, Any], language
     pretend = getattr(tasks, "pretend_call", None)
     if task.plan.channel in ("call", "both") and pretend is not None and pretend(task):
         sentence = f"{sentence} {act.PRETEND_PLAN.get(language, act.PRETEND_PLAN['en'])}"
+    later = act.night_line(runtime, ctx.principal.token, ctx.tenant.id, language) if task.plan.channel == "whatsapp" else None
+    if later is not None:
+        sentence = f"{sentence} {later}"
     return runner.finish_with(Reply(sentence, language, "answer"), reply_id, emit)
 
 
@@ -847,6 +859,9 @@ def _run_action(
             return done
     if task.status == "planned" and task.plan is not None:
         payload = confirm_payload(task, language, business=ctx.tenant.name, plan_rows=plan_people(runtime, ctx, task), opening=plan_opening(runtime, ctx, task), needs_second_factor=_needs_second_factor(runtime, ctx), can_confirm=ctx.role == Role.OWNER, proposed_at=datetime.now(UTC), skipped_sample=skipped_people(runtime, ctx, task), daily_cap=day_cap(runtime, ctx, task))
+        later = act.night_line(runtime, token, tenant, language) if task.plan.channel == "whatsapp" else None
+        if later is not None:   # said before the yes: the messages wait for the end of the quiet hours
+            payload["steps"] = [*payload["steps"], later]
         return runner.finish_with(Reply(str(payload["summary"]), language, "confirm_action", task_id=task.id), reply_id, emit, extra=(("confirm_action", payload),))
     return runner.finish_with(Reply(failed, language, "clarify"), reply_id, emit)
 

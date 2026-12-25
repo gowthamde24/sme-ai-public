@@ -15,6 +15,7 @@ from app.autoreply.booking import BookingFlow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
+    asks_about_money,
     is_about_price,
     must_hand_over,
     needed_by_of,
@@ -23,6 +24,7 @@ from app.autoreply.rules import (
 )
 from app.autoreply.send_on_request import SendOnRequestFlow
 from app.claim_waits import put_back
+from app.not_answered import questions as not_answered
 from app.opening.honesty import ensure_honest
 from app.tenancy.repository import RepositoryError, TokenRejected
 
@@ -41,9 +43,10 @@ class Result:
 
 
 class AutoReplyRunner:
-    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, percent_guard: bool = False, lists_on: bool = False, visit_confirm: bool = False) -> None:
+    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, percent_guard: bool = False, lists_on: bool = False, keep_questions: bool = False, visit_confirm: bool = False) -> None:
         self._repository, self._drafter, self._employees_on = repository, drafter, employees_on
         self._percent_guard = percent_guard   # PERCENT_GUARD: a reply with a percent figure the owner never wrote is held for the Owner
+        self._keep_questions = keep_questions   # COULD_NOT_ANSWER: a question the facts do not answer is written down for the shop
         self._lists_on = lists_on   # AUTO_REPLY_LISTS: the catalogue and the owner's lists are facts the reply may state (names, categories, availability; never a price)
         self._send_on_request = send_on_request   # SEND_ON_REQUEST: None = never looks (the flag is off)
         self._today = today or (lambda: (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date())   # India time
@@ -74,7 +77,11 @@ class AutoReplyRunner:
             notes = self._repository.notes(token, uuid.UUID(str(item["tenant_id"])))
         except (KeyError, ValueError, RepositoryError):
             return item
-        lines = [" ".join(line.split())[:300] for line in notes.splitlines() if line.strip()][:NOTE_LINES]
+        every = [" ".join(line.split()) for line in notes.splitlines() if line.strip()]
+        # an answer the shop gave to a customer's question is one line with the question: whole, and also when it stands at the end of long notes
+        answers = {i for i, line in enumerate(every) if not_answered.is_answer(line)}
+        chosen = sorted([*sorted(answers)[:NOTE_LINES], *[i for i in range(len(every)) if i not in answers][: max(0, NOTE_LINES - len(answers))]])
+        lines = [every[i][: 500 if i in answers else 300] for i in chosen]
         if not lines:
             return item
         return {**item, "facts": [*(item.get("facts") or []), *({"kind": "notes", "text": line} for line in lines)]}
@@ -133,7 +140,7 @@ class AutoReplyRunner:
             result.answered += 1
             return
         request_held = flow is not None and flow.hold
-        draft = self._drafter.draft(item)
+        draft = self._drafter.draft({**item, "keep_questions": True} if self._keep_questions else item)
         if draft is None:
             self._repository.skip(token, enquiry, "model unavailable or unusable")
             result.skipped += 1
@@ -161,9 +168,13 @@ class AutoReplyRunner:
         elif reason is not None or message.get("status") == "needs_approval":
             result.held += 1
             self._note(token, enquiry, item, draft)
+            if self._keep_questions:
+                self._write_down(token, enquiry, item, draft)
         else:
             result.answered += 1
             self._note(token, enquiry, item, draft)
+            if self._keep_questions:
+                self._write_down(token, enquiry, item, draft)
 
     def _location(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> bool:
         """True when the message was a sure location request and the fixed reply went to the outbox (or was refused there). A repository without the call (a test's), a read that fails or a workspace without a
@@ -196,6 +207,19 @@ class AutoReplyRunner:
         else:
             result.answered += 1
         return True
+
+    def _write_down(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], draft: Any) -> None:
+        """The questions the facts do not answer, for the shop to answer once (app/not_answered). Not about money: a price is never told by this reply, the owner answers it (rules.py). Never breaks the reply."""
+        text = str(item.get("text", ""))
+        items = [q for q in not_answered.keep(list(draft.not_answered), [text], [str(item.get("customer_name") or "")]) if not asks_about_money(q["question"])]
+        if not items:
+            return
+        try:
+            self._repository.keep_questions(token, uuid.UUID(str(item["tenant_id"])), enquiry, items)  # type: ignore[attr-defined]
+        except TokenRejected:
+            raise
+        except (AttributeError, KeyError, ValueError, RepositoryError) as exc:
+            logger.warning("autoreply: a question could not be written down (%s)", exc.__class__.__name__)
 
     def _note(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], draft: Any) -> None:
         """A promise made in a chat is written down AT ONCE (owner, 16 Nov 2026): what the reply promised, by when the customer needs it, and the product they asked about. Never breaks the reply: a failure is a log line."""

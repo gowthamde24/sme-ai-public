@@ -196,6 +196,7 @@ class Runtime:
     number_listing: Any = None   # reads a workspace's own numbers: no picker, no VoiceLink login
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
+    employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant; False: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
     call_samples: bool = False   # CALL_SAMPLES: the settings show and take "on_call"
     visit_confirm: bool = False   # VISIT_CONFIRM_WHATSAPP: the setting, the tick, the preview
@@ -217,6 +218,7 @@ class Runtime:
     assistant_settings: AssistantSettingsService | None = None
     assistant_context: ContextService | None = None   # job EB: the owner's notes
     assistant_knows: Any = None   # guided setup: phone_fact_pack read with the caller's token
+    not_answered: Any = None   # COULD_NOT_ANSWER (app/not_answered); None: 404
     price_asks: Any = None   # owner 15 Nov 2026: "Price asked: <item>"
     # job DP: marks and report messages to guardians from a file that is never stored
     marks_messages: MarksSendService | None = None

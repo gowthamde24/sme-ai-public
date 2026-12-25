@@ -72,6 +72,21 @@ describe("Voice & tone, the second card: the greeting and More choices (owner, 1
     expect(root().querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
   });
 
+  it("opened from a team member's page (?greeting=te): the greeting in that language, its closed part opened and the box ready to type in (owner, 24 Dec 2026)", () => {
+    window.history.replaceState(null, "", "/?section=voice&greeting=te");
+    const holder = document.createElement("details");
+    document.body.append(holder);
+    const { props, view } = setup();
+    view.unmount();
+    render(<VoiceTone {...props} />, { container: holder });
+    expect(screen.getByRole("button", { name: /తెలుగు/ })).toHaveAttribute("aria-pressed", "true");
+    expect(holder.open).toBe(true);
+    expect(box().contains(document.activeElement)).toBe(true);
+    cleanup();
+    holder.remove();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("the greeting is ONE box with our suggestion in it, names as plain-word pills, a Hear it button and no curly braces anywhere", () => {
     setup();
     expect(box()).toHaveTextContent("Hello the customer's name, this is your assistant's name, the AI assistant of your business name. Do you have a minute?");

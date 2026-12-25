@@ -36,6 +36,7 @@ from app.telephony import (
     call_samples,
     call_usage,
     caller_guard,
+    hand_over,
     language_rule,
     persona,
     triggers,
@@ -73,6 +74,7 @@ class CallPlan:
     line_id: str | None = None          # the platform line (public.phone_numbers) the call came in on
     task_questions: tuple[dict[str, str], ...] = ()   # a Lead Desk task call: the plan's questions; the record carries a checked answer to each the customer gave
     goal_tone: str | None = None        # an outbound GOAL call: its tone (respectful | friendly | casual); None for every other call
+    keep_questions: bool = False        # COULD_NOT_ANSWER: the questions the assistant had no answer to are written down for the shop (incoming calls only)
     caller_ending: str | None = None   # the caller's last three digits, for the Calls list ("Caller ending 998"); never the whole number
     goal: str | None = None            # an outbound GOAL call: the goal's words, so the record is judged against its points (done / partly / not done, what the person agreed to)
     caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
@@ -532,14 +534,18 @@ class CallVoiceSession(VoiceSession):
         await self._set_language(target)
         return True
 
-    async def speak_and_hang_up(self, text: str, reason: str) -> None:
-        """Stop whatever is being said, say one fixed line, let it finish playing, close the line."""
+    async def speak_line(self, text: str) -> None:
+        """Stop whatever is being said and say one fixed line."""
         await self._barge_in(verify=False)
         self._turn_active = True
         try:
             await self._say(text)
         finally:
             await self._end_turn()
+
+    async def speak_and_hang_up(self, text: str, reason: str) -> None:
+        """Stop whatever is being said, say one fixed line, let it finish playing, close the line."""
+        await self.speak_line(text)
         await self.socket.hang_up(reason)   # type: ignore[attr-defined]
 
 
@@ -602,6 +608,7 @@ async def run_call(
     call_charger: Any = None,
     samples: call_samples.CallSamples | None = None,   # an incoming call with CALL_SAMPLES on: photos on WhatsApp while the caller is on the phone (call_samples.py)
     visit_message: visit_message_mod.VisitMessage | None = None,   # with VISIT_CONFIRM_WHATSAPP: one question about the visit's details on WhatsApp (visit_message.py)
+    transfer_to: Callable[[], str | None] | None = None,   # CALL_HAND_OVER: the phone a caller who asks for a person is connected to right now (None: nobody, the team calls back)
 ) -> CallOutcome:
     """`call_id_ready` (owner, 6 Nov 2026: the first word must not wait for the database): the call's row is still being written; the greeting starts at once and the row is marked in progress
     (and finished) with the id when it is ready. If the row cannot be written, the call is ended: no row, no call."""
@@ -655,7 +662,40 @@ async def run_call(
 
     no_number = plan.direction == "inbound" and number_keeper is not None and not number_keeper.known   # an incoming call whose number was hidden: nobody can call back
 
+    connecting: dict[str, str] = {}
+
+    def connect_to_a_person() -> bool:
+        """The caller asked for a person: may they be connected now? Then the line asks for it once the sentence has been said, and this call waits for what comes."""
+        if connecting.get("to"):
+            return True   # (asked again while it is being tried)
+        number = None if "over" in connecting else transfer_to() if transfer_to is not None and plan.direction == "inbound" and line.can_transfer() else None
+        if number is None:
+            return False
+        connecting["to"] = number
+        line.transfer_after_next_turn(number)
+        act(nobody_took_it())
+        return True
+
+    async def nobody_took_it() -> None:
+        """Still our call some time after the request (or the request failed): say so, honestly, and end it. The to-do is there either way."""
+        asked = asyncio.get_running_loop().time()
+        since: float | None = None
+        while not line.closed():
+            now = asyncio.get_running_loop().time()
+            if line.transfer == "requested" and since is None:
+                since = now
+            if line.transfer == "failed" or (since is not None and now - since >= hand_over.BACK_AFTER_S) or (since is None and now - asked >= hand_over.BACK_AFTER_S):
+                line.transfer_is_over()
+                connecting.clear()
+                connecting["over"] = "yes"   # one try per call
+                log.info("phone_transfer nobody_took_it")
+                await holder["s"].speak_and_hang_up(hand_over.not_connected(holder["s"].language, no_number=no_number), "handover")
+                return
+            await asyncio.sleep(0.1)
+
     def handover_words(language: str) -> str:
+        if connecting.get("to"):
+            return hand_over.trying(language, no_number=no_number)
         if no_number:
             return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])   # promises no call-back
         return follow_up_mod.hand_over(language, parts.follow_up, persona.HANDOVER_ACK)
@@ -675,7 +715,8 @@ async def run_call(
             line.hang_up_after_next_turn("goodbye")
         elif name == "handover":
             flags["handover"] = True
-            line.hang_up_after_next_turn("handover")
+            if not connect_to_a_person():
+                line.hang_up_after_next_turn("handover")
         elif name == "end":
             line.hang_up_after_next_turn("goodbye", interruptible=True)   # the closing line plays IN FULL, then the line closes (owner, 6 Nov 2026); if the caller speaks over it the call goes on (12 Nov 2026)
             if "s" in holder:
@@ -697,7 +738,10 @@ async def run_call(
             act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(holder["s"].language, persona.STOP_ACK["en"]), "goodbye"))
         elif digit == "1":
             flags["handover"] = True
-            act(holder["s"].speak_and_hang_up(handover_words(holder["s"].language), "handover"))
+            if connect_to_a_person():
+                act(holder["s"].speak_line(handover_words(holder["s"].language)))
+            else:
+                act(holder["s"].speak_and_hang_up(handover_words(holder["s"].language), "handover"))
 
     limits = Limits(session_seconds=plan.max_call_s, greeting=True)
     usage = Usage()
@@ -743,6 +787,7 @@ async def run_call(
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
     phone_llm.no_number, phone_llm.number_from = no_number, plan.number_from
     phone_llm.goal_call = plan.goal is not None
+    phone_llm.connecting = lambda lang: hand_over.trying(lang, no_number=no_number) if connecting.get("to") else None
     phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
     phone_llm.photo_line = getattr(parts.tts, "photo_line", None)
@@ -816,10 +861,12 @@ async def run_call(
     # "shall we not call you again?" left unanswered (they hung up or said nothing): do not call, for the Owner to check
     unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm) or (not flags["stop"] and not session.call_again.changed_their_mind and _asked_and_left(line.transcript))
     result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"] and not flags.get("stop_unsure"), handover=flags["handover"], stop_unsure=unsure)
+    if line.transfer is not None:
+        result.captured = {**result.captured, "your_phone": "we tried to connect the caller: please check whether somebody answered" if line.transfer == "requested" else "we could not connect the caller"}
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:
         try:
-            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal, owed=plan.direction == "inbound"), SUMMARY_TIMEOUT_S)
+            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal, owed=plan.direction == "inbound", not_answered=plan.keep_questions and plan.direction == "inbound"), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
     again = session.call_again
@@ -859,6 +906,12 @@ async def run_call(
         await asyncio.to_thread(store.finish, call_id, result, duration)
     except Exception:   # noqa: BLE001 - the call is over either way; the worker's sweep closes a row that stayed open
         log.warning("phone_call_finish_failed")
+    write_down = getattr(store, "keep_questions", None)
+    if write_down is not None and row_id is not None and result.not_answered:   # for the shop to answer once (My assistant); never breaks the call
+        try:
+            await asyncio.to_thread(write_down, row_id, result.not_answered)
+        except Exception as exc:  # noqa: BLE001 - only the class is logged (never the words)
+            log.warning("phone_call_questions_not_stored %s", exc.__class__.__name__)
     book = getattr(store, "book_from_call", None)
     if book is not None and row_id is not None and result.captured.get("visit_at"):   # the time the caller agreed to is booked now when the call is a customer's (appointment booking); never breaks the call
         with suppress(Exception):

@@ -11,9 +11,10 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
+from app.connectors.phone import normalise
 from app.display_name import lead_title, real_name
 from app.errors import ApiError
-from app.telephony import call_words, caller_guard
+from app.telephony import call_words, caller_guard, hand_over
 from app.telephony.models import (
     AnswerLabelledOut,
     BookVisitFromCallIn,
@@ -23,10 +24,13 @@ from app.telephony.models import (
     CallsOut,
     CorrectionIn,
     CorrectionOut,
+    HandOverIn,
+    HandOverOut,
     TakeOverSettingOut,
     VisitAskedOut,
 )
 from app.telephony.persona import DEFAULT_ASSISTANT
+from app.telephony.repository import OwnLineError
 
 LIVE = ("queued", "ringing", "in_progress")
 LIVE_MAX_S = 600   # a call is never shown as live for longer than 10 minutes (owner, 9 Nov 2026)
@@ -146,7 +150,8 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
 
 
 class CallsService:
-    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False) -> None:
+    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False, hand_over_on: bool = False) -> None:
+        self.hand_over_on = hand_over_on   # CALL_HAND_OVER (off): a caller who asks for a person can be connected to the owner's phone
         self._repo, self._clock = repo, clock
         self.search_enabled = search_enabled   # CALL_SEARCH (off): the search of the words said on calls; 404 while off
         self.takeover_allowed = takeover_allowed   # TAKEOVER_ALLOWED (off): listening in on a live call is not available at launch; a business's own switch cannot turn it on
@@ -184,6 +189,24 @@ class CallsService:
     def set_text_retention(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]:
         raw = self._repo.text_retention_set(token, tenant_id, days)
         return {"days": raw.get("days"), "updated_at": raw.get("updated_at")}
+
+    def hand_over(self, token: str, tenant_id: uuid.UUID) -> HandOverOut:
+        """While the deployment cannot connect calls, nothing is read: every shop calls back."""
+        return HandOverOut(available=True, **self._repo.hand_over_get(token, tenant_id)) if self.hand_over_on else HandOverOut()
+
+    def set_hand_over(self, token: str, tenant_id: uuid.UUID, body: HandOverIn) -> HandOverOut:
+        if not self.hand_over_on:
+            raise ApiError(409, "hand_over_unavailable", "Connecting a caller to your phone is not available yet.")
+        phone = normalise(body.phone) if body.phone and body.phone.strip() else None
+        if (phone is None and (body.enabled or (body.phone or "").strip())) or (phone is not None and not hand_over.INDIAN_MOBILE.fullmatch(phone)):
+            raise ApiError(422, "not_a_mobile", "Give an Indian mobile number with ten digits.")
+        if body.from_minute >= body.to_minute:
+            raise ApiError(422, "hours_wrong", "The end must be after the start.")
+        try:
+            got = self._repo.hand_over_set(token, tenant_id, body.enabled, phone, sorted(set(body.days)), body.from_minute, body.to_minute)
+        except OwnLineError:
+            raise ApiError(409, "own_line", "This number is answered by your assistant. Give your own mobile number.") from None
+        return HandOverOut(available=True, **got)
 
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, **detail: int) -> None:
         """One audit entry for a take-over session event (start, whisper, hang_up, end). Numbers only: never a word that was said."""

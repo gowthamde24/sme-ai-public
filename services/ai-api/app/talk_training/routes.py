@@ -14,6 +14,7 @@ NOTE: no `from __future__ import annotations` here (FastAPI reads the endpoint s
 import asyncio
 import logging
 import time
+import uuid
 from collections import defaultdict, deque
 from typing import Annotated, Any, Literal, get_args
 
@@ -252,6 +253,7 @@ async def draft_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: Draf
 async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: PracticeIn) -> PracticeOut:
     from app.conversation.turntaking import is_goodbye
     from app.employees import apply as employees_apply
+    from app.employees import copies
     from app.telephony import fact_pack, persona, shop_hours
     from app.telephony.phone_llm import PhoneLlm
 
@@ -265,18 +267,24 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     else:
         row = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
         training = TalkTraining.model_validate(row["doc"]) if row is not None and isinstance(row.get("doc"), dict) else _defaults(runtime, ctx)
+    copy = await _copy_of(runtime, ctx, body.employee_id)   # a copy of the main assistant answers as itself, the same way as on a call
+    own = copies.own(copy)
+    if copy is not None:
+        _, doc, _ = employees_apply.apply(copy, None, training.model_dump(mode="json"), None)
+        training = training.model_copy(update={"never_say": (doc or {}).get("never_say") or []})
     last = body.turns[-1].text
     language = _typed_language(last, body.language)
     if is_goodbye(last):   # as on a call: a bye is answered by the fixed closing line, and the call ends
-        return PracticeOut(reply=persona.CALL_BYE.get(language, persona.CALL_BYE["en"]), ended=True, handover=False)
+        bye = persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
+        return PracticeOut(reply=copies.as_a_man(bye) if own is not None and own.man else bye, ended=True, handover=False)
     business = ctx.tenant.name
     follow_up = _follow_up_of(runtime, ctx, training)
     school = employees_apply.school_fees(_pack_id(runtime, ctx))
     pack = _practice_pack(runtime, ctx, school=school)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
-    employee = employees_apply.block(None, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
+    employee = employees_apply.block(copy, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
     if not employees_apply.may_say_prices(employee):
         pack = fact_pack.without_prices(pack if pack is not None else fact_pack.build(None))
-    system = persona.system_prompt(business=business, assistant=persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language) if pack is not None else [], customer_first_name=None,
+    system = persona.system_prompt(business=business, assistant=own.name if own is not None else persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language) if pack is not None else [], customer_first_name=None,
                                    training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices), school=school, employee=employee)   # (as an inbound call: the listed prices may be said)
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
@@ -291,8 +299,24 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         said = await asyncio.wait_for(reply(), 25.0)
     except Exception:   # noqa: BLE001 - the model did not answer: a plain retry message, never a half reply
         raise ApiError(503, "practice_unavailable", "The assistant didn't answer just now. Try again.") from None
-    said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business, no_prices=not employees_apply.may_say_prices(employee), school=school)
+    said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business, no_prices=not employees_apply.may_say_prices(employee), school=school, own=own)
     return PracticeOut(reply=said, ended=any(e in ("end", "stop") for e in events), handover="handover" in events)
+
+
+async def _copy_of(runtime: Any, ctx: Any, employee_id: uuid.UUID | None) -> dict[str, Any] | None:
+    """The copy of the main assistant to practise with, read as a call reads it. None (the main assistant answers, as before): none is named, EMPLOYEE_COPY is off, it is paused, or it is another kind of employee.
+    One that cannot be read is an error: the owner must not take the main assistant's answers for the new one's."""
+    from app.employees import copies
+
+    service = getattr(runtime, "phone_inbound", None)
+    if employee_id is None or service is None or not getattr(service, "employee_copies", False) or not service.employees_on:
+        return None
+    try:
+        found = await asyncio.to_thread(service.store.employee_runtime, ctx.tenant.id, employee_id, None)
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        logger.warning("practice: the employee could not be read: %s", exc.__class__.__name__)
+        raise ApiError(503, "practice_unavailable", "Practice is not available right now.") from None
+    return found if copies.is_copy(found) else None
 
 
 def _typed_language(typed: str, chosen: str) -> str:
@@ -338,7 +362,7 @@ def _practice_pack(runtime: Any, ctx: Any, *, school: bool = False) -> Any:
     return fact_pack.build(raw, own_fees=school) if raw is not None else None
 
 
-def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "", *, no_prices: bool = False, school: bool = False) -> str:
+def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "", *, no_prices: bool = False, school: bool = False, own: Any = None) -> str:
     """The reply the way a real call would SPEAK it: the call's own voice guard (app/talk_training/guard.GuardedTts: never-say words, amounts that are not in the price list, percents with PERCENT_GUARD, the
     follow-up promise swap), run over a voice that only keeps the text. Practice is one written reply, so the whole reply is checked at once (a call checks it as it is spoken)."""
     from app.agents.register import address
@@ -362,8 +386,9 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
     choice = doc.get("caller_address")   # సార్ / మేడం as on a call (app/telephony/inbound_routes.phone_parts)
     # (the free visit times are the one thing a call has and practice has not: the practice's instructions do not offer them either)
     tts = GuardedTts(_Keep(), doc.get("never_say") or [], call_titles=address.call_titles(choice), fixed_title=address.fixed_title(choice),
-                     allowed_paise=pack.allowed_paise | goal_amounts(business) if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
+                     allowed_paise=pack.allowed_paise | goal_amounts(business) if pack is not None else None, allowed_percents=frozenset() if own is not None and own.no_discounts else pack.allowed_percents if pack is not None and _percent_guard_on() else None)
     tts.follow_up = follow_up
+    tts.speaks_as_a_man = own is not None and own.man
     tts.no_prices = no_prices
     tts.school = school
     tts.hours_guard = hours_guard.guard_for(pack)

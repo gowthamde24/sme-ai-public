@@ -44,7 +44,22 @@ export const dynamic = "force-dynamic";
 export default async function TrainingPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/ai-team/training">) {
   const { tenantId } = await params;
   // design system v6 (owner, 18 Nov 2026): Train how it talks is the one place for Knowledge, Voice & tone, Rules and Practice, as sections (?section=); the older page below stays for a workspace without the design system
-  if (designV6() && isCanonicalUuid(tenantId)) return renderMyAssistant(tenantId, sectionOf((await searchParams).section));
+  if (designV6() && isCanonicalUuid(tenantId)) {
+    const { section, from } = await searchParams;
+    const page = await renderMyAssistant(tenantId, sectionOf(section));
+    // opened from a team member's page ("Change" under What it says): the way back to it
+    if (typeof from !== "string" || !isCanonicalUuid(from)) return page;
+    return (
+      <>
+        <p data-part="training-back" className="mx-auto w-full max-w-[1200px] px-4 pt-4 md:px-8">
+          <Link href={`/app/tenants/${tenantId}/jobs/${from}`} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+            {appT(await getLang())("jobs.job.says_back")}
+          </Link>
+        </p>
+        {page}
+      </>
+    );
+  }
   const user = await requireUser();
   if (!isCanonicalUuid(tenantId)) notFound();
   let tenant;

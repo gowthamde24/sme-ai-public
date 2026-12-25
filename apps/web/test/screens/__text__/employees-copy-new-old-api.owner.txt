@@ -1,0 +1,30 @@
+# New AI employee
+{label="What will this AI employee do?"}
+{label="Steps"}
+- 1 Role
+- 2 Name
+- 3 Voice
+- 4 Rules
+- 5 Work
+- 6 Preview
+- 7 Turn on
+Step 1 of 7
+## What will this AI employee do?
+legend: Role
+<radio name=wiz-role label="ReceptionistAnswers calls and chats from customers, and passes on what you need to see." value=receptionist>
+Receptionist Answers calls and chats from customers, and passes on what you need to see.
+<radio name=wiz-role label="Sales helperHandles new enquiries, prices and quotes." value=sales>
+Sales helper Handles new enquiries, prices and quotes.
+<radio name=wiz-role label="Follow-up helperGets back to customers who have not decided yet." value=follow_up>
+Follow-up helper Gets back to customers who have not decided yet.
+<radio name=wiz-role label="Payment reminderReminds customers politely about money they owe." value=collections>
+Payment reminder Reminds customers politely about money they owe.
+<radio name=wiz-role label="Support helperAnswers questions from customers who already bought." value=support>
+Support helper Answers questions from customers who already bought.
+<radio name=wiz-role label="Visit bookerBooks and reminds visits and appointments." value=appointments>
+Visit booker Books and reminds visits and appointments.
+<radio name=wiz-role label="Your own roleYou decide what this AI employee does." value=custom>
+Your own role You decide what this AI employee does.
+{role=alert}
+[Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs)
+[button type=button: Next]

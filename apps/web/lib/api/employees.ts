@@ -96,7 +96,7 @@ export function parseChannels(json: unknown): Channels {
 }
 export function parseEmployees(json: unknown): EmployeeList {
   const x = rec(json, "employees");
-  return { employees: readRows(x.employees, "employees", parseEmployee, 20), limit: int(x.limit, "limit", 1, 100), channels: x.channels === undefined || x.channels === null ? null : parseChannels(x.channels) };
+  return { employees: readRows(x.employees, "employees", parseEmployee), limit: int(x.limit, "limit", 1, 100), channels: x.channels === undefined || x.channels === null ? null : parseChannels(x.channels) };
 }
 export function parseActivity(json: unknown): ActivityCall[] {
   const x = rec(json, "activity");
