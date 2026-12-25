@@ -245,7 +245,7 @@ def offers(pack: str | None, wide: Any = None) -> str:
                 raise wide
             return [{"date": "2026-12-25", "start": "19:00" if "p_limit" in args else "10:30"}]
 
-    service: Any = SimpleNamespace(store=Store(), employees_on=False, monitor_allowed=False)
+    service: Any = SimpleNamespace(store=Store(), language="te", employees_on=False, monitor_allowed=False)
     inputs = asyncio.run(gather_call_inputs(service, uuid.uuid4()))
     assert len(inputs.slots) == 1
     return str(inputs.slots[0]["start"])
