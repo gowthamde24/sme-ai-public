@@ -66,6 +66,7 @@ from app.telephony import (
     line_language,
     persona,
     shop_hours,
+    visit_message,
     visit_week,
 )
 from app.telephony.call_opening import call_opening
@@ -127,6 +128,7 @@ class InboundService:
     percent_guard: bool = False   # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers) is never spoken (app/percent_guard.py); off: as before
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
     call_samples: bool = False   # CALL_SAMPLES (25 Dec 2026): photos on WhatsApp while the caller is on the phone, for a business that chose it (app/telephony/call_samples.py); off: as before
+    visit_confirm: bool = False   # VISIT_CONFIRM_WHATSAPP (25 Dec 2026): after a visit time is agreed, one question about the details on WhatsApp (app/telephony/visit_message.py); off: as before
     qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
@@ -553,6 +555,20 @@ def _samples_for(service: InboundService, tenant: uuid.UUID, number: str | None,
     return call_samples.CallSamples(service.store, tenant, number, keys)
 
 
+def _visit_message_for(service: InboundService, tenant: uuid.UUID, number: str | None, slots: Any, goal: bool) -> visit_message.VisitMessage | None:
+    """The one question about the visit's details on WhatsApp; None while VISIT_CONFIRM_WHATSAPP is off, for a hidden number, without free times and on a goal call."""
+    if not service.visit_confirm or number is None or not slots or goal:
+        return None
+
+    def keys(phone: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        if service.key_ring is None:
+            return None
+        made, also = service.key_ring.keys_of(None, phone)
+        return (made, also) if made.get("phone") else None
+
+    return visit_message.VisitMessage(service.store, tenant, number, keys)
+
+
 def _do_not_call_recorder(service: InboundService, tenant: uuid.UUID, number: str, hidden: bool) -> Callable[[Any, uuid.UUID | None], Any]:
     """Puts the other person's number on the do-not-call list when the call says so (`start.from_number` is THE PERSON on every provider, also on a call we placed). A caller hidden by forwarding cannot be
     listed (the number shown is the shop's own): the call's row says do_not_call and the log says why nothing was listed."""
@@ -756,6 +772,9 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         shown_q = parts.system_for
         asked = qualification_calls.prompt_rule(qualify)
         parts.system_for = lambda lang, _shown=shown_q, _asked=asked: _shown(lang) + "\n\n" + _asked
+    asks_whatsapp = _visit_message_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), slots, outbound is not None and bool(outbound.goal))
+    if asks_whatsapp is not None:
+        parts.system_for = asks_whatsapp.wrap(parts.system_for)
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="outbound" if outbound else "inbound", language=language, business=service.business, max_call_s=max_call_s,
                     cost_paise_per_minute=(service.cost_paise_per_minute_inbound if outbound is None and service.cost_paise_per_minute_inbound is not None else service.cost_paise_per_minute), cost_pulse_s=service.cost_pulse_s, visit_slots=tuple(str(sl.get("starts_at")) for sl in slots if sl.get("starts_at")),
                     number_from=number_from(outbound.source_tag) if outbound is not None else "incoming", carrier=provider, caller_ending=ending, caller_hidden=hidden, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), qualify=qualify, assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
@@ -776,7 +795,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
                                 on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper,
-                                samples=_samples_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), prepared.may_send_media) if outbound is None else None)
+                                samples=_samples_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), prepared.may_send_media) if outbound is None else None,
+                                visit_message=asks_whatsapp)
         outcome_name, cost = result.outcome or result.state, result.cost_paise
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         log.error("phone_inbound crashed %s", exc.__class__.__name__)

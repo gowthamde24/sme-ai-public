@@ -121,6 +121,11 @@ class InboundStore:
         out = self._call("scheduler_call_samples_send", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_keys": keys, "p_also": also, "p_photo_ids": photo_ids, "p_intro": intro, "p_language": language})
         return out if isinstance(out, dict) else {}
 
+    def visit_confirmation_ask(self, tenant_id: uuid.UUID, phone: str, keys: dict[str, Any], also: dict[str, Any]) -> dict[str, Any]:
+        """May this caller be asked whether the shop shall send the visit's details on WhatsApp (migration 20261231998828)? {ask, reason}. Never logged."""
+        out = self._call("scheduler_visit_confirmation_ask", {"p_tenant_id": str(tenant_id), "p_phone": phone, "p_keys": keys, "p_also": also})
+        return out if isinstance(out, dict) else {}
+
     def for_call(self, tenant_id: uuid.UUID) -> CallRow:
         return CallRow(self, tenant_id)
 

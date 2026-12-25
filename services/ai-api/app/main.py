@@ -1088,6 +1088,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         setup_flow=_setup_flow_service(settings, config),
         me_style=MeStyleRepository(config.rest_url, config.anon_key),
         call_samples=settings.call_samples,
+        visit_confirm=settings.visit_confirm_whatsapp,
         send_on_request=(
             PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
             if settings.send_on_request

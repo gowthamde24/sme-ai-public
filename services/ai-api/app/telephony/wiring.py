@@ -102,6 +102,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)),
         english_lines=not fakes, call_summaries=not fakes, backchannels=not fakes, parts_for=fake_parts if fakes else None, employees_on=bool(getattr(settings, "employees", False)), percent_guard=bool(getattr(settings, "percent_guard", False)),
         call_samples=bool(getattr(settings, "call_samples", False)),
+        visit_confirm=bool(getattr(settings, "visit_confirm_whatsapp", False)),
         qualification_on=bool(getattr(settings, "qualification", False)),
         url_format="text" if settings.exotel_stream_url_format == "text" else "json",
         our_sid=settings.exotel_sid or None,

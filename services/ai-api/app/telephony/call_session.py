@@ -43,6 +43,7 @@ from app.telephony import (
 from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
+from app.telephony import visit_message as visit_message_mod
 from app.telephony.handover import FINISHED
 from app.telephony.language_ear import Heard, LanguageEar, Verdict, caller_backs, script_of
 from app.telephony.line import PhoneLine
@@ -600,6 +601,7 @@ async def run_call(
     usage_recorder: UsageRecorder | None = None,
     call_charger: Any = None,
     samples: call_samples.CallSamples | None = None,   # an incoming call with CALL_SAMPLES on: photos on WhatsApp while the caller is on the phone (call_samples.py)
+    visit_message: visit_message_mod.VisitMessage | None = None,   # with VISIT_CONFIRM_WHATSAPP: one question about the visit's details on WhatsApp (visit_message.py)
 ) -> CallOutcome:
     """`call_id_ready` (owner, 6 Nov 2026: the first word must not wait for the database): the call's row is still being written; the greeting starts at once and the row is marked in progress
     (and finished) with the id when it is ready. If the row cannot be written, the call is ended: no row, no call."""
@@ -761,6 +763,11 @@ async def run_call(
 
         samples.begin(lambda: asyncio.wait_for(asyncio.shield(marking), 2.0), samples_to_do)
         phone_llm.samples = samples
+    if visit_message is not None:
+        def instructions_again() -> None:
+            session.conv.session.system = parts.system_for(session.language)
+
+        visit_message.begin(instructions_again)
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
     try:
@@ -820,6 +827,9 @@ async def run_call(
         await samples.settle()
         if samples.asked_for is not None and not result.do_not_call:   # photos that could not go: the shop sees which ones, and the call stays a to-do
             result.captured = {**result.captured, "samples_asked": samples.asked_for or "photos", "follow_up": result.captured.get("follow_up") or "question"}
+    if visit_message is not None:
+        visit_message.close()
+        result.captured = visit_message.note(result.captured, line.transcript, result.do_not_call)
     if plan.qualify is not None:   # the rule's result, decided here by code from the checked answers (never by the model)
         with suppress(Exception):
             qualification_calls.apply_to_outcome(plan.qualify, result)
