@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { CopyForm } from "@/components/v2/app/employees/copy/LazyCopy";
 import { EmployeeWizard } from "@/components/v2/app/employees/wizard/LazyEmployeeWizard";
 import { WIZARD_LANGS, type WizardActions, type WizardVoice } from "@/components/v2/app/employees/wizard/draft";
 import { PageTop } from "@/components/v2/app/parts";
@@ -11,14 +12,16 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { getCopyStart, readAnsweredLines } from "@/lib/api/employee-copy";
 import { getEmployees } from "@/lib/api/employees";
 import { requireUser } from "@/lib/auth/session";
 import { plansSold } from "@/lib/billing-v6/pricing";
 import { readPricing } from "@/lib/billing-v6/source";
-import { earlyAccess, employeeScreens, jobsScreens } from "@/lib/screens/flag";
+import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
+import { earlyAccess, employeeCopyScreens, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
-import { createEmployeeAction, patchEmployeeAction, previewEmployeeAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
+import { answeredByAction, createCopyAction, createEmployeeAction, loadLinesAction, patchEmployeeAction, previewEmployeeAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
 
 export const metadata = { title: `New AI employee · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -27,6 +30,7 @@ const box = "m-0 mt-4 rounded-xl border border-line bg-surface p-5 text-ink";
 
 /**
  * /app/tenants/[tenantId]/employees/new (EMPLOYEES, owner 26 Nov 2026): the "New AI employee" wizard, seven screens (role, name, voice, rules, work, preview, turn on). Owner and Admin only; at the plan's limit the page says so instead of the wizard.
+ * With EMPLOYEE_COPY on (and an API that has it) it is one short form instead, a copy of the main assistant, and no limit is spoken of; an API without it (404) keeps the wizard.
  * The voices come from the workspace's voice picker (the same catalogue as My assistant). Not there (404) while EMPLOYEES or JOBS is off.
  */
 export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenants/[tenantId]/employees/new">) {
@@ -64,11 +68,15 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
       </main>
     );
   }
-  const list = await getEmployees(user.accessToken, tenantId).catch((error) => {
+  const lost = (error: unknown): null => {
     if (error instanceof ApiAuthError) redirect("/login");
     return null;
-  });
-  if (!list) {
+  };
+  const [list, copy] = await Promise.all([
+    getEmployees(user.accessToken, tenantId).catch(lost),
+    employeeCopyScreens() ? getCopyStart(user.accessToken, tenantId).catch((error) => lost(error) ?? ("unread" as const)) : null,
+  ]);
+  if (!list || copy === "unread") {
     return (
       <main className={pageMain} lang={lang}>
         {top}
@@ -76,6 +84,25 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
           {words["emp.na"]}
         </p>
         {back}
+      </main>
+    );
+  }
+  if (copy) {
+    const lines = await readAnsweredLines(user.accessToken, tenantId).catch(lost);
+    return (
+      <main className={pageMain} lang={lang}>
+        {top}
+        <div className="mt-5">
+          <CopyForm
+            start={copy}
+            lines={lines}
+            team={list.employees.map((e) => ({ id: e.id, name: e.name, isDefault: e.isDefault, on: e.status === "on" }))}
+            words={wordsFor(lang, ["emp.", ...TALK_WORDS], ["vc.woman", "vc.man", "vt.stop"])}
+            base={base}
+            sampleEndpoint={`${base}/voice-pick`}
+            actions={{ create: createCopyAction.bind(null, tenantId), answeredBy: answeredByAction.bind(null, tenantId), look: loadLinesAction.bind(null, tenantId) }}
+          />
+        </div>
       </main>
     );
   }

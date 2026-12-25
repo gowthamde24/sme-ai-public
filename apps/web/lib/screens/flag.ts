@@ -344,6 +344,8 @@ export const kycPerClient = (value: string | undefined = process.env.KYC_PER_CLI
 
 /** AI employees (owner, 26 Nov 2026; C1's docs/contracts/employees.md, API flag EMPLOYEES): the AI Team page lists the employees, "New AI employee" is a wizard, each employee has its own page. `1` = the API; unset = off (the menu keeps the jobs page). */
 export const employeeScreens = (value: string | undefined = process.env.EMPLOYEES): ScreenMode => screenMode(value);
+/** "Another assistant like the main one" (25 Dec 2026; C1's docs/contracts/employees.md, API flag EMPLOYEE_COPY): "New AI employee" is one short form, there is no limit on how many, and "Who answers which number" is on the Phone tab. Needs EMPLOYEES. `1` = the API; unset = every page as it was. */
+export const employeeCopyScreens = (value: string | undefined = process.env.EMPLOYEE_COPY): boolean => value === "1" && employeeScreens() !== "off";
 /** "Connect your tools" (docs/contracts/connectors-v2.md): ONE simple page over the lead sources, the results connectors and the calendars. `1` = the page `/connect` and its step screens, and the old Sources and Connectors pages lead to it (they stay reachable with `?classic=1`); unset = nothing changes. It reads the same APIs as the old pages (SOURCE_CARDS_SCREENS, CRM_PUSH_SCREENS), so a group whose own switch is off is simply not drawn. */
 export const connectV2Screens = (value: string | undefined = process.env.CONNECT_V2_SCREENS): boolean => value === "1";
 /** The notice board (owner, 15 Dec 2026; C1's Release C): the slim bar at the top of the app and the sign-in pages, and the console's Notices page. `mock` = one sample notice (nothing is asked), `1` = the API, unset = nothing. */
