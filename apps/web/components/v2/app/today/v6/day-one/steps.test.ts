@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { OPTIONAL_STEPS, STEP_IDS, STEP_MINUTES, TOTAL_MINUTES, doneCount, showChecklist, showChip, stepHref, stepViews } from "./steps";
+import { OPTIONAL_STEPS, STEP_IDS, STEP_MINUTES, TOTAL_MINUTES, doneCount, pastFirstDay, showChecklist, showChip, stepHref, stepViews } from "./steps";
+
+describe("a paused assistant", () => {
+  it("is past its first day: Today shows 'Your assistant is off', not the checklist", () => {
+    expect(["live", "paused", null].map(pastFirstDay)).toEqual([true, true, true]);
+    expect(["not_live", "in_training"].map(pastFirstDay)).toEqual([false, false]);
+  });
+});
 
 describe("the seven steps", () => {
   it("are shop details, catalogue and prices, how it speaks, rules, practise, phone number, enquiry sources: about 15 minutes", () => {

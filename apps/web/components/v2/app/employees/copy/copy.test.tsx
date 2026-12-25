@@ -52,8 +52,8 @@ describe("the one short form", () => {
   it("one press of Create with nothing typed: the suggested name and voice, and never a phone number", async () => {
     const a = acts();
     draw(a);
-    expect(screen.getByText("It already knows your shop.")).toBeVisible();
-    expect(part("copy-what")).toHaveTextContent("switched on as soon as you create it, but it answers nobody yet");
+    expect(screen.getByText("It already knows your business.")).toBeVisible();
+    expect(part("copy-what")).toHaveTextContent("Until then no customer reaches it");
     fireEvent.click(create());
     await screen.findByText("Arjun is ready");
     expect(a.create).toHaveBeenCalledWith(NEW, { name: "Arjun", gender: "male", voiceId: "te-dev", job: "", neverSay: [], rules: [] }, false);

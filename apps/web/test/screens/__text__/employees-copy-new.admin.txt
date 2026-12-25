@@ -1,6 +1,6 @@
 # New AI employee
 form:
-It already knows your shop. It knows what Priya knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.
+It already knows your business. It knows what Priya knows: what you offer, your opening hours, your notes and your rules. When you change something, both know it from the next call.
 {label="1. What should your new AI employee do?"}
 ## 1 . What should your new AI employee do?
 Write it in your own words. You can also leave this empty.
@@ -43,5 +43,5 @@ Other words it must never say
 <text label="Other words it must never say" maxlength=60 autocomplete=off described-by="For example: free, guarantee, same day. One at a time.">
 [button type=button disabled: Add]
 For example: free, guarantee, same day. One at a time.
-It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.
+Next you try it yourself, then you choose its number. Until then no customer reaches it.
 [button type=submit: Create Arjun]
