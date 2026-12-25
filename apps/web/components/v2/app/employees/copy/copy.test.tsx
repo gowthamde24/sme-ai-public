@@ -121,9 +121,10 @@ describe("the one short form", () => {
     const form = part("copy-form") as HTMLFormElement;
     fireEvent.submit(form);
     fireEvent.submit(form);
-    expect(a.create).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(a.create).toHaveBeenCalled()); // the answers to the short questions go first
     answer(ok(made));
     await screen.findByText("Arjun is ready");
+    expect(a.create).toHaveBeenCalledTimes(1);
   });
   it("an answer that never came: says it is not known, keeps the form, and the next press has the same id; edited in between = written again", async () => {
     const create1 = vi.fn<CopyActions["create"]>().mockResolvedValueOnce(lostAnswer).mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(ok(made));
