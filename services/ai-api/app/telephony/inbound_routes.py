@@ -238,7 +238,7 @@ async def stream_url(request: Request) -> Response:
 
 
 def visit_label(slot: dict[str, Any]) -> str:
-    """A slot as the assistant says it: "Tue 3 Nov 10:00" (India time); a day without a free time: "Sun 8 Nov closed"."""
+    """A slot as the assistant says it: "Tue 3 Nov 10:00" (India time); a day without a free time: "Sun 8 Nov CLOSED"."""
     from datetime import date
 
     try:
