@@ -176699,5 +176699,291 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "visits.wa.box": {
+  "en": "Send the customer a confirmation on WhatsApp",
+  "te": "కస్టమర్‌కి WhatsAppలో కన్ఫర్మేషన్ పంపండి",
+  "hi": "ग्राहक को WhatsApp पर कन्फ़र्मेशन भेजें",
+  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕನ್ಫರ್ಮೇಷನ್ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.morning": {
+  "en": "It is quiet time now. The message goes out in the morning.",
+  "te": "ఇప్పుడు క్వైట్ అవర్స్. మెసేజ్ ఉదయం వెళ్తుంది.",
+  "hi": "अभी क्वाइट आवर्स हैं। मैसेज सुबह जाएगा।",
+  "kn": "ಈಗ ಕ್ವೈಟ್ ಅವರ್ಸ್. ಮೆಸೇಜ್ ಬೆಳಿಗ್ಗೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.going": {
+  "en": "The confirmation goes to the customer on WhatsApp.",
+  "te": "కన్ఫర్మేషన్ కస్టమర్‌కి WhatsAppలో వెళ్తుంది.",
+  "hi": "कन्फ़र्मेशन ग्राहक को WhatsApp पर जाएगा।",
+  "kn": "ಕನ್ಫರ್ಮೇಷನ್ ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.checking": {
+  "en": "Checking whether a WhatsApp message will go out…",
+  "te": "WhatsApp మెసేజ్ వెళ్తుందో లేదో చూస్తున్నాం…",
+  "hi": "देख रहे हैं कि WhatsApp मैसेज जाएगा या नहीं…",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆಯೇ ಎಂದು ನೋಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.unknown": {
+  "en": "We could not check whether a WhatsApp message will go out. Your saved setting applies.",
+  "te": "WhatsApp మెసేజ్ వెళ్తుందో లేదో చూడలేకపోయాం. మీరు సేవ్ చేసిన సెట్టింగ్ వర్తిస్తుంది.",
+  "hi": "हम देख नहीं पाए कि WhatsApp मैसेज जाएगा या नहीं। आपकी सेव की हुई सेटिंग लागू होगी।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು ಆಗಲಿಲ್ಲ. ನೀವು ಸೇವ್ ಮಾಡಿದ ಸೆಟ್ಟಿಂಗ್ ಅನ್ವಯಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.none": {
+  "en": "No WhatsApp message will go out.",
+  "te": "WhatsApp మెసేజ్ వెళ్ళదు.",
+  "hi": "WhatsApp मैसेज नहीं जाएगा।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.not_connected": {
+  "en": "WhatsApp is not connected.",
+  "te": "WhatsApp కనెక్ట్ కాలేదు.",
+  "hi": "WhatsApp कनेक्ट नहीं है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.automatic_sending_off": {
+  "en": "Automatic sending is off.",
+  "te": "ఆటోమేటిక్ సెండింగ్ ఆఫ్‌లో ఉంది.",
+  "hi": "ऑटोमैटिक सेंडिंग बंद है।",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ಸೆಂಡಿಂಗ್ ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.no_mobile": {
+  "en": "There is no mobile number for this customer.",
+  "te": "ఈ కస్టమర్‌కి మొబైల్ నంబర్ లేదు.",
+  "hi": "इस ग्राहक का मोबाइल नंबर नहीं है।",
+  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಮೊಬೈಲ್ ನಂಬರ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.stopped": {
+  "en": "This customer asked not to get messages.",
+  "te": "ఈ కస్టమర్ మెసేజ్‌లు వద్దన్నారు.",
+  "hi": "इस ग्राहक ने मैसेज न भेजने को कहा है।",
+  "kn": "ಈ ಕಸ್ಟಮರ್ ಮೆಸೇಜಸ್ ಬೇಡ ಎಂದಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.not_customer": {
+  "en": "This number is marked as not a customer.",
+  "te": "ఈ నంబర్ కస్టమర్ కాదని మార్క్ చేశారు.",
+  "hi": "इस नंबर पर ‘ग्राहक नहीं’ का निशान है।",
+  "kn": "ಈ ನಂಬರ್ ಕಸ್ಟಮರ್ ಅಲ್ಲ ಎಂದು ಮಾರ್ಕ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.not_confirmed": {
+  "en": "This customer is not confirmed yet.",
+  "te": "ఈ కస్టమర్ ఇంకా కన్ఫర్మ్ కాలేదు.",
+  "hi": "यह ग्राहक अभी कन्फ़र्म नहीं है।",
+  "kn": "ಈ ಕಸ್ಟಮರ್ ಇನ್ನೂ ಕನ್ಫರ್ಮ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.no_permission": {
+  "en": "The customer has not agreed to WhatsApp messages.",
+  "te": "కస్టమర్ WhatsApp మెసేజ్‌లకి ఓకే చెప్పలేదు.",
+  "hi": "ग्राहक ने WhatsApp मैसेज के लिए हाँ नहीं कहा है।",
+  "kn": "ಕಸ್ಟಮರ್ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್‌ಗೆ ಒಪ್ಪಿಗೆ ಕೊಟ್ಟಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.other_number": {
+  "en": "The caller wants it on another number.",
+  "te": "కాలర్ వేరే నంబర్‌కి కావాలన్నారు.",
+  "hi": "कॉलर इसे दूसरे नंबर पर चाहते हैं।",
+  "kn": "ಕಾಲರ್‌ಗೆ ಇದು ಬೇರೆ ನಂಬರ್‌ನಲ್ಲಿ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.first_message_not_approved": {
+  "en": "WhatsApp has not approved the message yet.",
+  "te": "WhatsApp ఈ మెసేజ్‌ని ఇంకా అప్రూవ్ చేయలేదు.",
+  "hi": "WhatsApp ने इस मैसेज को अभी मंज़ूर नहीं किया है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಈ ಮೆಸೇಜ್ ಅನ್ನು ಇನ್ನೂ ಅಪ್ರೂವ್ ಮಾಡಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.r.advance": {
+  "en": "You asked for an advance, so please tell the customer yourself.",
+  "te": "మీరు అడ్వాన్స్ అడిగారు, కాబట్టి కస్టమర్‌కి మీరే చెప్పండి.",
+  "hi": "आपने एडवांस माँगा है, इसलिए ग्राहक को खुद बता दें।",
+  "kn": "ನೀವು ಅಡ್ವಾನ್ಸ್ ಕೇಳಿದ್ದೀರಿ, ಆದ್ದರಿಂದ ಕಸ್ಟಮರ್‌ಗೆ ನೀವೇ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.wa.move": {
+  "en": "After a move the customer gets the new time on WhatsApp.",
+  "te": "టైమ్ మార్చాక కస్టమర్‌కి కొత్త టైమ్ WhatsAppలో వెళ్తుంది.",
+  "hi": "समय बदलने के बाद ग्राहक को नया समय WhatsApp पर जाएगा।",
+  "kn": "ಸಮಯ ಬದಲಿಸಿದ ಮೇಲೆ ಕಸ್ಟಮರ್‌ಗೆ ಹೊಸ ಸಮಯ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.book.note.wa": {
+  "en": "You see below whether the customer gets a WhatsApp confirmation.",
+  "te": "కస్టమర్‌కి WhatsApp కన్ఫర్మేషన్ వెళ్తుందో లేదో కింద కనిపిస్తుంది.",
+  "hi": "ग्राहक को WhatsApp कन्फ़र्मेशन जाएगा या नहीं, यह नीचे दिखता है।",
+  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್ ಕನ್ಫರ್ಮೇಷನ್ ಹೋಗುತ್ತದೆಯೇ ಎಂದು ಕೆಳಗೆ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.toast.booked.wa": {
+  "en": "Booked: {who}, {when}. The confirmation goes to the customer on WhatsApp.",
+  "te": "బుక్ అయింది: {who}, {when}. కన్ఫర్మేషన్ కస్టమర్‌కి WhatsAppలో వెళ్తుంది.",
+  "hi": "बुक हुई: {who}, {when}। कन्फ़र्मेशन ग्राहक को WhatsApp पर जाएगा।",
+  "kn": "ಬುಕ್ ಆಯಿತು: {who}, {when}. ಕನ್ಫರ್ಮೇಷನ್ ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.toast.moved.wa": {
+  "en": "Moved to {when}. The new time goes to the customer on WhatsApp.",
+  "te": "{when}కి మార్చాం. కొత్త టైమ్ కస్టమర్‌కి WhatsAppలో వెళ్తుంది.",
+  "hi": "{when} पर खिसका दी गई। नया समय ग्राहक को WhatsApp पर जाएगा।",
+  "kn": "{when} ಗೆ ಬದಲಿಸಿದೆ. ಹೊಸ ಸಮಯ ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "visits.toast.confirmed.wa": {
+  "en": "Confirmed for {who}.",
+  "te": "{who}కి కన్ఫర్మ్ అయింది.",
+  "hi": "{who} के लिए कन्फ़र्म हुई।",
+  "kn": "{who} ಅವರ ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "agentset.confirm.label": {
+  "en": "Send a WhatsApp confirmation after a booking",
+  "te": "బుకింగ్ తర్వాత WhatsApp కన్ఫర్మేషన్ పంపండి",
+  "hi": "बुकिंग के बाद WhatsApp कन्फ़र्मेशन भेजें",
+  "kn": "ಬುಕಿಂಗ್ ಆದ ಮೇಲೆ ವಾಟ್ಸಾಪ್ ಕನ್ಫರ್ಮೇಷನ್ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "agentset.confirm.sub": {
+  "en": "The customer gets the day, the time and your address. At night it goes only into a chat the customer has open; otherwise in the morning.",
+  "te": "కస్టమర్‌కి రోజు, టైమ్, మీ అడ్రస్ వెళ్తాయి. రాత్రి, కస్టమర్ మాట్లాడుతున్న చాట్‌కి మాత్రమే వెళ్తుంది; లేకపోతే ఉదయం.",
+  "hi": "ग्राहक को दिन, समय और आपका पता जाता है। रात में सिर्फ़ उसी चैट में जाता है जो ग्राहक ने खोली हो; नहीं तो सुबह।",
+  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ದಿನ, ಸಮಯ ಮತ್ತು ನಿಮ್ಮ ಅಡ್ರೆಸ್ ಹೋಗುತ್ತದೆ. ರಾತ್ರಿ ಕಸ್ಟಮರ್ ತೆರೆದಿರುವ ಚಾಟ್‌ಗೆ ಮಾತ್ರ ಹೋಗುತ್ತದೆ; ಇಲ್ಲದಿದ್ದರೆ ಬೆಳಿಗ್ಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "agentset.confirm.b.whatsapp_not_connected": {
+  "en": "No confirmation goes out yet: WhatsApp is not connected.",
+  "te": "ఇంకా కన్ఫర్మేషన్ వెళ్ళదు: WhatsApp కనెక్ట్ కాలేదు.",
+  "hi": "अभी कोई कन्फ़र्मेशन नहीं जाता: WhatsApp कनेक्ट नहीं है।",
+  "kn": "ಇನ್ನೂ ಕನ್ಫರ್ಮೇಷನ್ ಹೋಗುವುದಿಲ್ಲ: ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "agentset.confirm.b.automatic_sending_off": {
+  "en": "No confirmation goes out yet: automatic sending is off.",
+  "te": "ఇంకా కన్ఫర్మేషన్ వెళ్ళదు: ఆటోమేటిక్ సెండింగ్ ఆఫ్‌లో ఉంది.",
+  "hi": "अभी कोई कन्फ़र्मेशन नहीं जाता: ऑटोमैटिक सेंडिंग बंद है।",
+  "kn": "ಇನ್ನೂ ಕನ್ಫರ್ಮೇಷನ್ ಹೋಗುವುದಿಲ್ಲ: ಆಟೋಮ್ಯಾಟಿಕ್ ಸೆಂಡಿಂಗ್ ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "agentset.confirm.b.first_message_not_approved": {
+  "en": "Only customers who wrote to you in the last 24 hours get it: WhatsApp has not approved the message for the others yet.",
+  "te": "గత 24 గంటల్లో మీకు రాసిన కస్టమర్లకి మాత్రమే వెళ్తుంది: మిగతావాళ్ళ మెసేజ్‌ని WhatsApp ఇంకా అప్రూవ్ చేయలేదు.",
+  "hi": "यह सिर्फ़ उन ग्राहकों को जाता है जिन्होंने पिछले 24 घंटे में आपको लिखा: बाकी के लिए मैसेज WhatsApp ने अभी मंज़ूर नहीं किया है।",
+  "kn": "ಕಳೆದ 24 ಗಂಟೆಗಳಲ್ಲಿ ನಿಮಗೆ ಬರೆದ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಮಾತ್ರ ಹೋಗುತ್ತದೆ: ಉಳಿದವರ ಮೆಸೇಜ್ ಅನ್ನು ವಾಟ್ಸಾಪ್ ಇನ್ನೂ ಅಪ್ರೂವ್ ಮಾಡಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

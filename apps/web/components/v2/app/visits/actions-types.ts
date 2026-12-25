@@ -1,5 +1,7 @@
 import type { Slots, StoreSettings, VisitOutcome } from "@/lib/api/visits";
 
+import type { AskConfirmation } from "./ConfirmationBox";
+
 /**
  * What the Visits page and the visit cards on Today ask of the server and what they get back. The functions are server actions bound to the workspace (app/app/tenants/[tenantId]/visits/visits-actions.ts);
  * the screens only see this shape, so a test hands them plain functions. A result carries OUR sentence (never text from the API): `message` for a success, `error` for a refusal, with `mfa` when the
@@ -11,7 +13,7 @@ export type CustomerHit = { leadId: string; label: string; city: string | null }
 export type CustomersResult = { ok: true; items: CustomerHit[] } | { ok: false; error: string };
 export type HoursResult = { ok: true; message: string; settings: StoreSettings } | { ok: false; error: string };
 
-export type BookInput = { visitId: string; leadId: string; date: string; slot: string; partySize: number; purpose: string; note: string; advanceRupees: number | null };
+export type BookInput = { visitId: string; leadId: string; date: string; slot: string; partySize: number; purpose: string; note: string; advanceRupees: number | null; sendConfirmation?: boolean };
 
 export type VisitsActions = {
   book: (input: BookInput) => Promise<StepResult>;
@@ -23,6 +25,10 @@ export type VisitsActions = {
   complete: (id: string, outcome: VisitOutcome, orderId: string | null) => Promise<StepResult>;
   slots: (date: string) => Promise<SlotsResult>;
   customers: (query: string) => Promise<CustomersResult>;
+  /** will the customer of this lead get the WhatsApp confirmation? (asked when a customer is chosen); absent = nothing is said about it */
+  confirmation?: AskConfirmation;
+  /** the same for a visit that is about to be moved */
+  moveConfirmation?: AskConfirmation;
   saveHours: (settings: Omit<StoreSettings, "is_default">) => Promise<HoursResult>;
 };
 

@@ -434,3 +434,26 @@ describe("ONE Save: only what changed, through the same three actions", () => {
     expect(a.saveReminders).not.toHaveBeenCalled();
   });
 });
+
+describe("Send a WhatsApp confirmation after a booking (25 Dec 2026)", () => {
+  const NAME = /Send a WhatsApp confirmation after a booking/;
+  it("the API has it switched off: not drawn and not sent", async () => {
+    const a = view();
+    expect(screen.queryByLabelText(NAME)).toBeNull();
+    fireEvent.change(document.querySelector('[data-setting-line="evening"] select')!, { target: { value: "off" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^save/i })));
+    expect(a.saveReminders).toHaveBeenCalledTimes(1);
+    expect(a.saveReminders.mock.calls[0][0]).not.toHaveProperty("visit_confirmation_enabled");
+  });
+  it("drawn with what stands in the way, and unticking it saves only the visit part", async () => {
+    const a = view(actions(), {}, schedulerSettings({ visit_confirmation_enabled: true, visit_confirmation_blocked_by: "whatsapp_not_connected" }));
+    const box = screen.getByLabelText(NAME);
+    expect(box).toBeChecked();
+    expect(screen.getByText("No confirmation goes out yet: WhatsApp is not connected.")).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(screen.queryByText(/No confirmation goes out yet/)).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^save/i })));
+    expect(a.saveReminders).toHaveBeenCalledWith(expect.objectContaining({ visit_confirmation_enabled: false, reminder_evening_hour: 18 }));
+    expect(a.saveSending).not.toHaveBeenCalled();
+  });
+});

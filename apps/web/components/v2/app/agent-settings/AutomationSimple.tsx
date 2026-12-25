@@ -124,6 +124,7 @@ function fromRecord(
     headsMinutes: String(reminders?.reminder_heads_up_minutes ?? 120),
     noShow: reminders?.no_show_enabled ?? false,
     noShowMinutes: String(reminders?.no_show_after_minutes ?? 30),
+    ...(reminders?.visit_confirmation_enabled === undefined ? {} : { confirm: reminders.visit_confirmation_enabled }),
   };
 }
 
@@ -175,7 +176,8 @@ export function AutomationSimple({
       v.heads !== base.heads ||
       v.headsMinutes !== base.headsMinutes ||
       v.noShow !== base.noShow ||
-      v.noShowMinutes !== base.noShowMinutes);
+      v.noShowMinutes !== base.noShowMinutes ||
+      v.confirm !== base.confirm);
   const dirty = sendingDirty || quietDirty || remindersDirty;
 
   async function run(call: () => Promise<AgentResult>): Promise<AgentResult> {
@@ -227,6 +229,7 @@ export function AutomationSimple({
           reminder_heads_up_minutes: Number(v.headsMinutes),
           no_show_enabled: v.noShow,
           no_show_after_minutes: Number(v.noShowMinutes),
+          ...(v.confirm === undefined ? {} : { visit_confirmation_enabled: v.confirm }),
         }),
       );
       out.push(r);
@@ -239,6 +242,7 @@ export function AutomationSimple({
           headsMinutes: v.headsMinutes,
           noShow: v.noShow,
           noShowMinutes: v.noShowMinutes,
+          ...(v.confirm === undefined ? {} : { confirm: v.confirm }),
         };
         setIsDefault(false);
       }
@@ -357,6 +361,14 @@ export function AutomationSimple({
         </div>
         {reminders ? (
           <>
+            {v.confirm !== undefined ? (
+              <div data-part="visit-confirmation">
+                <Tick label={t("agentset.confirm.label")} sub={t("agentset.confirm.sub")} checked={v.confirm} onChange={(e) => set({ confirm: e.target.checked })} />
+                {v.confirm && reminders.visit_confirmation_blocked_by ? (
+                  <p role="note" className="m-0 text-[14px] text-muted">{t(`agentset.confirm.b.${reminders.visit_confirmation_blocked_by}`)}</p>
+                ) : null}
+              </div>
+            ) : null}
             <Sentence
               id="evening"
               labels={{ evening: t("auto.f.evening") }}

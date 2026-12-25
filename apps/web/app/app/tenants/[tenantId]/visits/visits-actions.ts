@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { BookInput, CustomersResult, HoursResult, SlotsResult, StepResult } from "@/components/v2/app/visits/actions-types";
+import type { ConfirmationResult } from "@/components/v2/app/visits/ConfirmationBox";
 import { dayShort, isDay } from "@/components/v2/app/visits/dates";
 import { indiaClock } from "@/components/v2/app/today/time";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { getVisitConfirmation, type ConfirmationOf, type VisitConfirmation } from "@/lib/api/visit-confirmation";
 import { VISIT_OUTCOMES, WEEKDAYS, bookVisit, changeVisit, completeVisit, getSlots, putVisitSettings, stepVisit, type StoreSettings, type Visit, type VisitOutcome, type VisitStep } from "@/lib/api/visits";
 import { requireUser } from "@/lib/auth/session";
 
@@ -44,10 +46,26 @@ function refused(error: unknown, t: Ctx["t"]): Extract<StepResult, { ok: false }
 
 const whenOf = (v: Visit, lang: Ctx["lang"]) => `${dayShort(v.date, lang)}, ${indiaClock(v.starts_at)}`;
 
-/** Book. The page's `visitId` makes a second press a retry. Nothing is sent to the customer. Owner, Admin, Sales. */
+/** Will a WhatsApp confirmation go out? "off" = the API has the feature switched off. Asked by the box beside a booking, before saving. */
+export async function confirmationAction(tenantId: string, of: "leadId" | "callId" | "visitId", id: string): Promise<ConfirmationResult> {
+  const { user, valid } = await context(tenantId);
+  if (!valid || !isCanonicalUuid(id) || !["leadId", "callId", "visitId"].includes(of)) return { state: "error" };
+  try {
+    const c = await getVisitConfirmation(user.accessToken, tenantId, { [of]: id } as ConfirmationOf);
+    return c ? { state: "known", ...c } : { state: "off" };
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+    return { state: "error" };
+  }
+}
+
+/** After a change that is already saved: what the customer hears about it. null = switched off, or it could not be read (then the screen claims no message). */
+const heardOf = (token: string, tenantId: string, visitId: string): Promise<VisitConfirmation | null> => getVisitConfirmation(token, tenantId, { visitId }).catch(() => null);
+
+/** Book. The page's `visitId` makes a second press a retry. The customer gets a WhatsApp confirmation only when the box beside it was shown and ticked. Owner, Admin, Sales. */
 export async function bookVisitAction(tenantId: string, input: BookInput): Promise<StepResult> {
   const { user, t, lang, valid } = await context(tenantId);
-  const ok = valid && isCanonicalUuid(input.visitId) && isCanonicalUuid(input.leadId) && isDay(input.date) && SLOT.test(input.slot) && Number.isInteger(input.partySize) && input.partySize >= 1 && input.partySize <= 50;
+  const ok = valid && isCanonicalUuid(input.visitId) && isCanonicalUuid(input.leadId) && isDay(input.date) && SLOT.test(input.slot) && Number.isInteger(input.partySize) && input.partySize >= 1 && input.partySize <= 50 && (input.sendConfirmation === undefined || typeof input.sendConfirmation === "boolean");
   if (!ok || input.purpose.length > 200 || input.note.length > 1000) return { ok: false, error: t("visits.err.invalid") };
   const advanceRupees = input.advanceRupees;
   if (advanceRupees !== null && !(Number.isFinite(advanceRupees) && advanceRupees >= 1 && advanceRupees <= 1_000_000)) return { ok: false, error: t("visits.err.invalid") };
@@ -61,9 +79,10 @@ export async function bookVisitAction(tenantId: string, input: BookInput): Promi
       purpose: input.purpose || null,
       note: input.note || null,
       advancePaise: advanceRupees === null ? null : Math.round(advanceRupees * 100),
+      ...(input.sendConfirmation === undefined ? {} : { sendConfirmation: input.sendConfirmation }),
     });
     refresh(tenantId);
-    return { ok: true, message: t("visits.toast.booked", { who: visit.who, when: whenOf(visit, lang) }) };
+    return { ok: true, message: t(input.sendConfirmation === true ? "visits.toast.booked.wa" : "visits.toast.booked", { who: visit.who, when: whenOf(visit, lang) }) };
   } catch (error) {
     return refused(error, t);
   }
@@ -76,7 +95,8 @@ export async function moveVisitAction(tenantId: string, id: string, date: string
   try {
     const { visit } = await changeVisit(user.accessToken, tenantId, id, { date, slot });
     refresh(tenantId);
-    return { ok: true, message: t("visits.toast.moved", { when: whenOf(visit, lang) }) };
+    const heard = await heardOf(user.accessToken, tenantId, id);
+    return { ok: true, message: t(heard?.willSend && heard.when !== "done" ? "visits.toast.moved.wa" : "visits.toast.moved", { when: whenOf(visit, lang) }) };
   } catch (error) {
     return refused(error, t);
   }
@@ -95,7 +115,9 @@ async function step(tenantId: string, id: string, which: VisitStep, reason?: str
   try {
     const { visit } = await stepVisit(user.accessToken, tenantId, id, which, reason && reason.length <= 200 ? reason : undefined);
     refresh(tenantId);
-    return { ok: true, message: t(STEP_TOAST[which], { who: visit.who }) };
+    // with confirmations on, "nothing was sent" may be untrue of a visit the customer already heard about: then only what the press did is said
+    const quiet = which === "confirm" && (await heardOf(user.accessToken, tenantId, id)) !== null;
+    return { ok: true, message: t(quiet ? "visits.toast.confirmed.wa" : STEP_TOAST[which], { who: visit.who }) };
   } catch (error) {
     return refused(error, t);
   }

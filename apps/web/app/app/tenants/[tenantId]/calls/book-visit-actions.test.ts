@@ -139,3 +139,11 @@ describe("refusals: one plain sentence for each code", () => {
     await expect(bookVisitFromCallAction(T, input)).rejects.toThrow("redirect:/login");
   });
 });
+
+describe("the WhatsApp confirmation (25 Dec 2026)", () => {
+  it("goes along only when the box was on the screen, and is said only when it was ticked", async () => {
+    expect(await bookVisitFromCallAction(T, { ...input, sendConfirmation: true })).toMatchObject({ ok: true, message: "Visit booked: Sun, 27 Dec, 11:00. The confirmation goes to the customer on WhatsApp." });
+    expect(h.book).toHaveBeenLastCalledWith("tok", T, C, { date: "2026-12-27", slot: "11:00", name: null, sendConfirmation: true });
+    expect(await bookVisitFromCallAction(T, { ...input, sendConfirmation: false })).toMatchObject({ ok: true, message: "Visit booked: Sun, 27 Dec, 11:00" });
+  });
+});
