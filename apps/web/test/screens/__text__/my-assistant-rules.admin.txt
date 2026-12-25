@@ -32,26 +32,11 @@ Asked to call later (no time given) Tries (0 = never again)
 <number label="Tries (0 = never again)" min=0 max=5 inputmode=numeric step=1 value=2>
 Minutes between tries
 <number label="Minutes between tries" min=5 max=1440 inputmode=numeric step=5 value=60>
-Calls at the same time (1 to 20)
-<number label="Calls at the same time (1 to 20)" min=1 max=20 inputmode=numeric step=1 value=1>
 legend: On the line
-<checkbox label="Recognise voicemail" checked>
-Recognise voicemail When it is voicemail
-<select label="When it is voicemail">
-  options: Hang up=hang_up | Leave a short message (never prices)=leave_message | Try again later=retry_later*
 <checkbox label="Recognise phone menus" checked>
 Recognise phone menus When it is a phone menu
 <select label="When it is a phone menu">
   options: Hang up=hang_up* | Try again later=retry_later
-Silence before it speaks again (3 to 30 seconds)
-<number label="Silence before it speaks again (3 to 30 seconds)" min=3 max=30 inputmode=numeric step=1 value=8>
-Longest call (seconds, steps of 30)
-<number label="Longest call (seconds, steps of 30)" min=30 max=1800 inputmode=numeric step=30 value=300>
-How easily the customer can interrupt
-<select label="How easily the customer can interrupt">
-  options: Not easily=low | Normal=medium* | Very easily=high
-<checkbox label="Say "hmm" and "okay" while listening" checked>
-Say "hmm" and "okay" while listening
 legend: Names and words
 How to say names (business and product names)
 [button type=button: Add]
@@ -70,9 +55,7 @@ Never pause by itself Pause by itself when the phone company refuses this many c
 legend: Who takes over a call
 When a customer asks for a person, the call goes to the phone you give for that topic. Up to 8 people, one for each topic. Only the Owner and Admin see these names and numbers.
 [button type=button: Add a person]
-legend: Memory and what it may call about
-<checkbox label="Remember earlier conversations with this customer" checked>
-Remember earlier conversations with this customer What it may call about
+legend: What it may call about
 <checkbox label="Sales follow-up" checked>
 Sales follow-up
 <checkbox label="Payment reminder" checked>

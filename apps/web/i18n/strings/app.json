@@ -119106,14 +119106,14 @@
   }
  },
  "jobs.rules.cs.more_sub": {
-  "en": "Voicemail, call length, names, holidays and memory.",
-  "te": "వాయిస్‌మెయిల్, కాల్ నిడివి, పేర్లు, సెలవులు, గుర్తుంచుకోవడం.",
-  "hi": "वॉइसमेल, कॉल की लंबाई, नाम, छुट्टियाँ और याददाश्त।",
-  "kn": "ವಾಯ್ಸ್‌ಮೇಲ್, ಕಾಲ್ ಅವಧಿ, ಹೆಸರುಗಳು, ರಜೆಗಳು, ನೆನಪು.",
+  "en": "Names, holidays and who takes over a call.",
+  "te": "పేర్లు, సెలవులు, కాల్‌ని ఎవరు తీసుకుంటారు.",
+  "hi": "नाम, छुट्टियाँ और कॉल कौन संभालेगा।",
+  "kn": "ಹೆಸರುಗಳು, ರಜೆಗಳು, ಕಾಲ್ ಅನ್ನು ಯಾರು ತೆಗೆದುಕೊಳ್ಳುತ್ತಾರೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.rules.cs.effect.tries": {

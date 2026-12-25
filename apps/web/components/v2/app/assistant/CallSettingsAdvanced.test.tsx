@@ -5,6 +5,7 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: () => undefined }) }));
 
 import { appDict } from "@/i18n/app";
+import { NOT_USED_YET } from "@/lib/call-settings/campaign";
 import { defaultCallSettings, purposesFor, type CallSettings } from "@/lib/call-settings/types";
 
 import { CallSettingsAdvanced } from "./CallSettingsAdvanced";
@@ -27,9 +28,10 @@ describe("Settings > AI assistant > Advanced (call settings)", () => {
     const part = document.querySelector("details[data-settings='call-settings']")!;
     expect(part).not.toHaveAttribute("open");
     expect(within(part as HTMLElement).getByText("Advanced: how calls behave")).toBeInTheDocument();
-    for (const g of ["Trying again", "On the line", "Names and words", "When it calls", "Safety", "Who takes over a call", "Memory and what it may call about"]) expect(screen.getByText(g)).toBeInTheDocument();
+    for (const g of ["Trying again", "On the line", "Names and words", "When it calls", "Safety", "Who takes over a call", "What it may call about"]) expect(screen.getByText(g)).toBeInTheDocument();
     expect(screen.getAllByLabelText("Tries (0 = never again)").map((i) => (i as HTMLInputElement).value)).toEqual(["2", "3", "2"]);
-    expect(screen.getByLabelText("Calls at the same time (1 to 20)")).toHaveValue(1);
+    // what no call reads is not offered (owner's rule for the launch, 25 Dec 2026)
+    expect(document.querySelector("form")!.textContent).not.toMatch(/same time|voicemail|Silence|Longest call|interrupt|hmm|Remember/i);
     expect(screen.getByLabelText("Same hours as your assistant")).toBeChecked();
     expect(screen.queryByLabelText("From")).toBeNull(); // own hours only when chosen
   });
@@ -52,6 +54,8 @@ describe("Settings > AI assistant > Advanced (call settings)", () => {
     expect(sent.keywords).toEqual(["pattu", "border"]);
     expect(sent.hours).toMatchObject({ from_minute: 615, to_minute: 1140, days: [1, 2, 3, 4, 5, 6] });
     expect(sent.auto_pause_refusals_per_hour).toBeNull();
+    const was = defaultCallSettings(null);
+    for (const k of NOT_USED_YET) expect(sent[k], k).toEqual(was[k]); // not drawn, and sent as it was
     expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
     expect(refresh).toHaveBeenCalled();
   });
@@ -80,7 +84,7 @@ describe("Settings > AI assistant > Advanced (call settings)", () => {
   it("only the Owner saves: for anyone else every field and Save are off", () => {
     draw({ canEdit: false });
     expect(screen.getByRole("button", { name: "Save call settings" })).toBeDisabled();
-    expect(screen.getByLabelText("Calls at the same time (1 to 20)")).toBeDisabled();
+    expect(screen.getAllByLabelText("Tries (0 = never again)")[0]).toBeDisabled();
   });
   it("a refusal is said in our words: the second factor (with the way to Security), a locked call, a closed plan, anything else", async () => {
     for (const [error, text] of [["mfa", /authenticator app/], ["locked", /A school cannot switch that on/], ["read_only", /read-only/], ["invalid", /That did not save/]] as const) {

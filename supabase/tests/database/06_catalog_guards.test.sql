@@ -493,7 +493,7 @@ select is(
         -- job DQ part 3: every member reads the assistant's name
         'public.assistant_name_get',
         'public.assistant_name_set',
-        'public.unanswered_question_record', 'public.unanswered_question_list', 'public.unanswered_question_close', 'public.price_ask_record',
+        'public.unanswered_question_record', 'public.unanswered_question_list', 'public.unanswered_question_close', 'public.scheduler_purge_unanswered_questions', 'public.price_ask_record',
         'public.queued_reply_create', 'public.queued_reply_get', 'public.queued_reply_hello', 'public.queued_reply_cancel', 'public.queued_reply_attention',
         'public.price_ask_answer',
         'public.price_ask_list',
@@ -643,7 +643,7 @@ select is(
                      -- job DQ part 3: every member reads the assistant's name
                      'public.assistant_name_get',
                      'public.assistant_name_set',
-                     'public.unanswered_question_record', 'public.unanswered_question_list', 'public.unanswered_question_close', 'public.price_ask_record',
+                     'public.unanswered_question_record', 'public.unanswered_question_list', 'public.unanswered_question_close', 'public.scheduler_purge_unanswered_questions', 'public.price_ask_record',
                      'public.queued_reply_create', 'public.queued_reply_get', 'public.queued_reply_hello', 'public.queued_reply_cancel', 'public.queued_reply_attention',
                      'public.price_ask_answer',
                      'public.price_ask_list',

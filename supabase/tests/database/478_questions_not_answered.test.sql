@@ -63,7 +63,17 @@ set local session_replication_role = replica;
 update public.unanswered_questions set asked_at = now() - interval '91 days' where tenant_id = tests.tid('a');
 set local session_replication_role = origin;
 select is(pg_temp.list('a_owner', 'a'), '[]', 'D4 after 90 days it is not listed');
-select is(pg_temp.rec('outsider', 'a', 'open', '[{"question": "Is there a lift?"}]') || (select count(*) from public.unanswered_questions where tenant_id = tests.tid('a')), '11', 'D5 and it is deleted when the next one comes');
+select is(pg_temp.q('a_owner', 'select public.scheduler_purge_unanswered_questions()::text'), 'ERR:42501', 'D5 an Owner cannot purge');
+select is(pg_temp.q('anon', 'select public.scheduler_purge_unanswered_questions()::text') like 'ERR:%', true, 'D6 nor somebody who is not signed in');
+set local session_replication_role = replica;
+insert into public.unanswered_questions (tenant_id, question, source, source_id, asked_at, state, closed_at) values
+  (tests.tid('a'), 'Closed and old?', 'call', pg_temp.id('open'), now() - interval '91 days', 'not_needed', now()),
+  (tests.tid('a'), 'Nearly old?', 'call', pg_temp.id('open'), now() - interval '89 days', 'open', null),
+  (tests.tid('b'), 'Old in b?', 'call', pg_temp.id('b'), now() - interval '91 days', 'open', null);
+set local session_replication_role = origin;
+select is(pg_temp.q('outsider', 'select public.scheduler_purge_unanswered_questions()::text'), '{"unanswered_questions": 3}', 'D7 the worker deletes what is older than 90 days, of every business, open or closed, without a new question');
+select is((select string_agg(question, ',' order by question) from public.unanswered_questions), 'Is Sunday open?,Nearly old?', 'D8 the rows are really gone; the younger ones stay');
+select is(pg_temp.q('outsider', 'select public.scheduler_purge_unanswered_questions()::text'), '{"unanswered_questions": 0}', 'D9 and nothing more the next time');
 
 -- E. WhatsApp: the enquiry, and its erasure
 select tests.seed_t008();

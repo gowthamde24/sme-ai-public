@@ -43,6 +43,7 @@ _TOUCHES = re.compile(
     r"(show|open|pull up|take me to|go to)\b.{0,40}\b(chat|conversation|thread)\b|"
     r"\b(add|create|make)\b.{0,20}\b(product|saree|sari|item)s?\b|(open|show)\b.{0,20}\b(catalogue|catalog|sarees|products)\b|"
     r"\b(price lists?|price ranges?|quote (settings|policy|rules))\b|"
+    r"(change|set|switch|turn|make|let|leave|stop|allow|limit|end|cut|keep|hang up|take|handle)\b.{0,60}\b(voicemail|voice mail|answering machine|longest call|call (length|duration)|calls? at (the same time|once)|calls? together|parallel calls|(seconds|minutes) of silence|silence|listening sounds?|hmm|interrupt\w*|memory)\b|"
     r"(change|set|switch|use|pick|choose|make)\b.{0,40}\b(voice|accent)\b(?!\s*(note|mail|message|call))|"
     r"invite\b.{0,30}\b(team|staff|member|people)|add\b.{0,20}\b(staff|member|team member)|google sheet|(set ?up|setup|connect)\b.{0,30}\b(voice|language|follow-?up|sheet)|"
     r"add\b.{0,40}\b(as a |as )?(lead|customer|contact)|new lead|example data|sample data|demo data|delete (my |the )?(workspace|account)|billing|subscription|cancel (my )?plan|real[- ]data)\b"
@@ -232,6 +233,8 @@ def check(raw: dict[str, Any], text: str) -> Routed:
     elif action == "setting":
         name = str(args.get("setting") or "")
         checked = settings_actions.check(name, args.get("changes") or {}, text)
+        if checked == settings_actions.NOT_YET:
+            return Routed("do", action=action, args={"setting": name, "changes": {}, "not_yet": True})   # the answer says so; nothing is read or saved
         if isinstance(checked, str):
             return Routed("clarify", action=action, dropped=[checked])
         out = {"setting": name, "changes": checked}

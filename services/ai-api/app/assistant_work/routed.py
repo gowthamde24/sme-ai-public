@@ -65,6 +65,12 @@ WORDS: dict[str, dict[str, str]] = {
         "hi": "कॉल पर जो बोलता है, उसे अभी यहाँ से नहीं बदल सकती। कुछ नहीं बदला। My assistant > Train how it talks > Voice & tone में बदल सकते हैं।",
         "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಹೇಳುವುದನ್ನು ಈಗ ಇಲ್ಲಿಂದ ಬದಲಿಸಲಾರೆ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. My assistant > Train how it talks > Voice & tone ನಲ್ಲಿ ಬದಲಿಸಬಹುದು.",
     },
+    "setting_not_yet": {   # DRAFT te / hi / kn (owner approved unread, 24 Dec 2026)
+        "en": "This can't be changed yet; nothing was changed.",
+        "te": "దీన్ని ఇంకా మార్చలేం; ఏమీ మారలేదు.",
+        "hi": "इसे अभी बदला नहीं जा सकता; कुछ नहीं बदला।",
+        "kn": "ಇದನ್ನು ಇನ್ನೂ ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ; ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+    },
     "greeting_other": {
         "en": "Your calls start in {starts_in}, so callers do not hear this {language_name} sentence first. To change what they hear, say the sentence in {starts_in}.",
         "te": "మీ కాల్స్ {starts_in}లో మొదలవుతాయి, కాబట్టి ఈ {language_name} మాట కాలర్స్‌కి మొదట వినిపించదు. వాళ్ళు వినేది మార్చాలంటే {starts_in}లో చెప్పండి.",
@@ -256,6 +262,8 @@ class RouteTurn:
                 said = w("period_dropped", language)
                 return said, ca.card(str(routed.args["client_action"]), dict(routed.args["client_args"]), said)
             return w("client_done", language), ca.card(str(routed.args["client_action"]), dict(routed.args["client_args"]))
+        if a == "setting" and routed.args.get("not_yet"):
+            return w("setting_not_yet", language), None
         if a == "setting":
             return self._setting(token, tenant_id, str(routed.args["setting"]), dict(routed.args["changes"]), message_id, conversation_id, language)
         return w("clarify", language), None
@@ -319,13 +327,17 @@ class RouteTurn:
         return w("offer", language, summary=text) + other, card_of_plan(plan)
 
     def _assistant_voice(self, token: str, tenant_id: uuid.UUID, changes: dict[str, Any], message_id: uuid.UUID, conversation_id: uuid.UUID | None, language: Language) -> tuple[str, dict[str, Any] | None]:
-        """"Change your voice to Ramya" (owner, 26 Nov 2026): the voice is found BY NAME in the catalogue for the language (the owner's own, else the language of the chat); a card shows old -> new; the owner's OK
+        """"Change your voice to Ramya" (owner, 26 Nov 2026): the voice is found BY NAME in the catalogue for the language (the owner's own, else the one the shop's calls start in, and the card says so: 25 Dec 2026); a card shows old -> new; the owner's OK
         saves it through the screen's own route (PUT /ai-assistant/voices). A voice that is not in the catalogue for that language is never guessed: the answer names what it could not find."""
         from app.assistant_work import settings_actions as sa
         from app.conversation.voices import default_config
 
         spec = sa.SETTINGS["assistant_voice"]
-        lang = str(changes.get("language") or language)
+        starts_in = None
+        if not changes.get("language"):
+            training = self._read(tenant_id, token, "talk-training.get_talk_training", message_id)
+            starts_in = training.get("line_language") if isinstance(training, dict) else None
+        lang = str(changes.get("language") or starts_in or language)   # (no phone side here: the language of the chat, as before)
         wanted = " ".join(str(changes.get("voice") or "").split()).casefold()
         catalogue = default_config().catalogue
         found = [c for c in catalogue.values() if c.language == lang and wanted and (c.name.casefold() == wanted or c.id.casefold() == wanted)]
@@ -341,7 +353,7 @@ class RouteTurn:
         if old_code == new.id:
             return w("same", language, summary=cw.say("voice_same", language, language_name=cw.word(cw.VOICE_LANGUAGES, lang, language), name=new.name)), None
         old_name = catalogue[old_code].name if old_code in catalogue else cw.say("standard_voice", language)
-        text = cw.say("voice", language, language_name=cw.word(cw.VOICE_LANGUAGES, lang, language), old=old_name, new=new.name)
+        text = cw.say("voice_calls" if starts_in else "voice", language, language_name=cw.word(cw.VOICE_LANGUAGES, lang, language), old=old_name, new=new.name)
         plan = self._plan(token, tenant_id, message_id, conversation_id, text, {"tool": spec.put, "summary": text, "undoable": True, "call": {"path": {}, "body": {"language": lang, "voice_id": new.id}}},
                           sensitive=spec.sensitive, owner_only=True, second_factor=spec.second_factor)
         return w("offer", language, summary=text), card_of_plan(plan)

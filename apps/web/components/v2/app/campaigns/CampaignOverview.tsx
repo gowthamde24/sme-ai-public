@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import type { CampaignDetailOut } from "@contracts";
 
+import { shownFields } from "@/lib/call-settings/campaign";
+
 import { say, type TodayWords } from "../today/today-words";
 import { card, secondary } from "../visits/styles";
 import { exampleText, stepPhrase, type Field } from "./campaign-logic";
@@ -45,7 +47,7 @@ export function CampaignOverview({ base, campaign, words, canEdit, calls = null,
       {calls ? (
         <section className={card} data-part="campaign-calls" aria-labelledby="ov-calls">
           <h2 id="ov-calls" className="font-display text-lg font-bold">{say(words, "calls.c.card.title")}</h2>
-          <p className="text-base">{calls.overridden.length > 0 ? say(words, "calls.c.summary", { fields: calls.overridden.map((f) => say(words, `calls.f.${f}`)).join(", ") }) : say(words, "calls.c.same")}</p>
+          <p className="text-base">{shownFields(calls.overridden).length > 0 ? say(words, "calls.c.summary", { fields: shownFields(calls.overridden).map((f) => say(words, `calls.f.${f}`)).join(", ") }) : say(words, "calls.c.same")}</p>
           <p><Link href={`${base}/campaigns/${campaign.id}/call-settings`} className={secondary}>{say(words, "calls.c.link")}</Link></p>
         </section>
       ) : null}

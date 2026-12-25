@@ -32,6 +32,9 @@ LINES: dict[str, Row] = {
                  "hi": "कॉल का पहला वाक्य ({language_name}), अभी: \"{old}\" -> नया: \"{new}\"", "kn": "ಕಾಲ್ಸ್‌ನ ಮೊದಲ ವಾಕ್ಯ ({language_name}), ಈಗ: \"{old}\" -> ಹೊಸದು: \"{new}\""},
     "voice_same": {"en": "your {language_name} voice is already {name}", "te": "మీ {language_name} వాయిస్ ఇప్పటికే {name}", "hi": "आपकी {language_name} आवाज़ पहले से {name} है", "kn": "ನಿಮ್ಮ {language_name} ಧ್ವನಿ ಈಗಾಗಲೇ {name}"},
     "voice": {"en": "The assistant's voice ({language_name}): {old} -> {new}", "te": "అసిస్టెంట్ వాయిస్ ({language_name}): {old} -> {new}", "hi": "असिस्टेंट की आवाज़ ({language_name}): {old} -> {new}", "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಧ್ವನಿ ({language_name}): {old} -> {new}"},
+    # DRAFT te / hi / kn (owner approved unread, 24 Dec 2026)
+    "voice_calls": {"en": "The assistant's voice in {language_name}, the language your calls start in: {old} -> {new}", "te": "మీ కాల్స్ మొదలయ్యే భాష {language_name}లో అసిస్టెంట్ వాయిస్: {old} -> {new}",
+                    "hi": "आपकी कॉल जिस भाषा में शुरू होती हैं, {language_name}, उसमें असिस्टेंट की आवाज़: {old} -> {new}", "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್ ಶುರುವಾಗುವ ಭಾಷೆ {language_name} ನಲ್ಲಿ ಅಸಿಸ್ಟೆಂಟ್ ಧ್ವನಿ: {old} -> {new}"},
     "standard_voice": {"en": "the standard voice", "te": "మామూలు వాయిస్", "hi": "सामान्य आवाज़", "kn": "ಸಾಮಾನ್ಯ ಧ್ವನಿ"},
     "first_call_part": {"en": "{source}: first call within {old} -> {new} minutes", "te": "{source}: మొదటి కాల్ {old} -> {new} నిమిషాల్లో", "hi": "{source}: पहली कॉल {old} -> {new} मिनट में", "kn": "{source}: ಮೊದಲ ಕರೆ {old} -> {new} ನಿಮಿಷಗಳಲ್ಲಿ"},
     "first_call": {"en": "First call to new leads: {parts}", "te": "కొత్త లీడ్స్‌కు మొదటి కాల్: {parts}", "hi": "नई लीड को पहली कॉल: {parts}", "kn": "ಹೊಸ ಲೀಡ್‌ಗಳಿಗೆ ಮೊದಲ ಕರೆ: {parts}"},
