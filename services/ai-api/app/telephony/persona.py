@@ -475,7 +475,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         f"when would suit them. Then a short goodbye and {END_MARK}. Never end without a goodbye, and never say the line or the call broke.",
         register_block(language, address_line=call_address_rule(language, (training or {}).get("caller_address"))),
         examples_block(language, business, ours, facts),
-        facts_block(facts, allow_prices=allow_prices, ours=ours),
+        facts_block(facts, allow_prices=allow_prices, ours=ours, on_a_call=True),
     ]
     if customer_first_name:
         lines.append(f"The customer's first name is {customer_first_name}. Use it at most once.")

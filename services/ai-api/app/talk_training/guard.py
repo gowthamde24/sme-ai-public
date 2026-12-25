@@ -13,6 +13,7 @@ from typing import Any
 
 from app import percent_guard
 from app.talk_training import follow_up as follow_up_mod
+from app.telephony import false_yes
 from app.telephony import reactions as reactions_mod
 from app.telephony.stock_words import cut_inside, without_stock
 
@@ -376,6 +377,7 @@ class GuardedTts:
                 self._child_turns = max(0, self._child_turns - 1)
         self._safe_line_said = False
         self._spoke = False
+        self._caller_said = text   # (this turn only, for `false_yes`; never logged)
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
         if self.hours_guard is not None:
             self.hours_guard.owner_line = lambda language: self._who_finds_out(SAFE.get(language, SAFE["en"]), language)   # a festival nobody saved: the line that names who finds out (it opens the to-do)
@@ -385,6 +387,8 @@ class GuardedTts:
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         self.replaced = False
         code_line = self._code_line(text)
+        if code_line is None:
+            text = false_yes.checked(text, language, first=not self._spoke and self._goal_tone is None, caller=getattr(self, "_caller_said", ""))   # no "yes" in front of "I don't know"
         if self._goal_tone is None:
             self.last_said = ""
         if self.hours_guard is not None and code_line is None and self._goal_tone is None:
