@@ -5,19 +5,21 @@ import type { Item } from "@/lib/api/catalogue";
 import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { badge, card, okLine, primary, secondary } from "../visits/styles";
+import { AssistantSwitch } from "./AssistantSwitch";
 import { FreshPhotos } from "./FreshPhotos";
 import { Gallery } from "./Gallery";
 import { vocab } from "./ItemCard";
 import { SendToCustomer } from "./SendToCustomer";
+import { ShowItem } from "./ShowItem";
 import { UndoPrice } from "./UndoPrice";
-import type { SendActions } from "./catalogue-types";
-import { priceOf, soonestExpiry } from "./catalogue-logic";
+import type { ItemOutcome, SendActions, SetTell } from "./catalogue-types";
+import { inactiveWord, priceOf, soonestExpiry, tellWord } from "./catalogue-logic";
 
 /** "9 Nov, 3:40 pm" in the shop's own time (India). */
 const changedAt = (iso: string): string => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 /** The saree's page (job BC): the big photos, the details in words, and, for the people who may, "Send to a customer" and Edit. A hidden saree is said to be hidden and cannot be sent. */
-export function ItemView({ base, item, role, words, lead, saved, send, undo = null }: { base: string; item: Item; role: Role; words: TodayWords; lead: { leadId: string; label: string } | null; saved: boolean; send: SendActions | null ; /** "Undo price change" (the Owner only; the page passes it when the API says who last changed the item) */ undo?: (() => Promise<{ ok: true } | { ok: false; error: "nothing_to_undo" | "forbidden" | "invalid" | "mfa_required" | "down" }>) | null}) {
+export function ItemView({ base, item, role, words, lead, saved, send, undo = null, show = null, tell = null }: { /** "The assistant may talk about this" (Owner and Admin, and only when the API sent the field) */ tell?: SetTell | null; /** "Show to customers" (Owner and Admin), offered on a hidden item that has a photo */ show?: (() => Promise<ItemOutcome>) | null; base: string; item: Item; role: Role; words: TodayWords; lead: { leadId: string; label: string } | null; saved: boolean; send: SendActions | null ; /** "Undo price change" (the Owner only; the page passes it when the API says who last changed the item) */ undo?: (() => Promise<{ ok: true } | { ok: false; error: "nothing_to_undo" | "forbidden" | "invalid" | "mfa_required" | "down" }>) | null}) {
   const admin = role === "owner" || role === "admin";
   const rows: [string, React.ReactNode][] = [
     [say(words, "catalogue.field.fabric"), vocab(words, "fabric", item.fabric, item.fabric_label)],
@@ -39,14 +41,15 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
         </p>
         {saved ? (
           <p role="status" className={okLine}>
-            {say(words, item.active ? "catalogue.saved.shown" : "catalogue.saved.hidden", { name: item.name })}
+            {say(words, item.active ? "catalogue.saved.shown" : item.photo_count === 0 ? "catalogue.saved.nophoto" : "catalogue.saved.hidden", { name: item.name })}
           </p>
         ) : null}
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="font-display text-[26px] font-semibold leading-[1.15] [overflow-wrap:anywhere] md:text-4xl md:leading-[1.1]">{item.name}</h1>
             <p className="flex flex-wrap gap-2">
-              {!item.active ? <span data-badge="inactive" className={`${badge} border border-edge bg-surface-2 text-ink`}>{say(words, "catalogue.badge.inactive")}</span> : null}
+              {!item.active ? <span data-badge="inactive" className={`${badge} border border-edge bg-surface-2 text-ink`}>{say(words, inactiveWord(item))}</span> : null}
+              {!tell && tellWord(item) ? <span data-badge="assistant" className={`${badge} border border-edge bg-surface-2 text-ink`}>{say(words, tellWord(item) ?? "")}</span> : null}
               {item.stock_status === "few_left" ? <span data-badge="few_left" className={`${badge} bg-amber-bg text-amber-text`}>{say(words, "catalogue.stock.few_left")}</span> : null}
               {item.stock_status === "out_of_stock" ? <span data-badge="out_of_stock" className={`${badge} border border-ink font-bold text-ink`}>{say(words, "catalogue.stock.out_of_stock")}</span> : null}
               {item.stock_status === "made_to_order" ? <span data-badge="made_to_order" className={`${badge} bg-info-bg text-info-text`}>{say(words, "catalogue.stock.made_to_order")}</span> : null}
@@ -68,10 +71,22 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
         </header>
 
         {!item.active ? (
-          <p role="note" className="rounded-xl bg-surface-2 px-4 py-3 text-base">
-            {say(words, "catalogue.item.hidden")}
-          </p>
+          <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-2 px-4 py-3">
+            <p role="note" className="m-0 text-base">
+              {say(words, item.photo_count === 0 ? "catalogue.item.nophoto" : "catalogue.item.hidden")}
+              {item.assistant_may_tell === undefined ? "" : ` ${say(words, item.assistant_may_tell ? "catalogue.item.told" : "catalogue.item.untold")}`}
+            </p>
+            {admin && item.photos.length === 0 ? (
+              <Link href={`${base}/catalogue/${item.id}/edit`} data-part="add-photo" className={primary}>
+                {say(words, "catalogue.v6.addphoto")}
+              </Link>
+            ) : admin && show ? (
+              <ShowItem show={show} words={words} href={`${base}/catalogue/${item.id}`} />
+            ) : null}
+          </div>
         ) : null}
+
+        {tell && item.assistant_may_tell !== undefined ? <AssistantSwitch key={String(item.assistant_may_tell)} on={item.assistant_may_tell} set={tell} words={words} /> : null}
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
           <Gallery photos={item.photos} name={item.name} words={words} />

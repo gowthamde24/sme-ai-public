@@ -191,19 +191,19 @@ async def invited(call: Call) -> None:
 
 
 @arun
-async def test_phone_five_quiet_seconds_after_the_invitation_one_goodbye_then_the_line_closes() -> None:
+async def test_phone_eight_quiet_seconds_after_the_invitation_one_goodbye_then_the_line_closes() -> None:   # (24 Dec 2026: 5 s before)
     call = phone_call(ScriptLlm(INVITE_EN), "I have noted it")
     await invited(call)
     asked = time.monotonic()
     assert assistant_lines(call)[-1] == "Anything else you would like to say?", "no goodbye with the question"
-    await asyncio.sleep(2.0)
-    assert call.line.end_reason is None and not call.task.done(), "the line is open while they think"  # type: ignore[union-attr]
+    await asyncio.sleep(6.0)
+    assert call.line.end_reason is None and not call.task.done(), "the line is open while they think (6 s: before, it had closed)"  # type: ignore[union-attr]
     out = await call.result(15)
     waited = time.monotonic() - asked
     lines = [t["text"] for t in out.transcript if t["who"] == "assistant"]
     assert lines[-2:] == ["Anything else you would like to say?", persona.CALL_BYE["en"]], lines
     assert not any("are you there" in line.lower() for line in lines)
-    assert out.end_reason == "goodbye" and 4.5 <= waited <= 9, waited
+    assert out.end_reason == "goodbye" and 7.5 <= waited <= 12, waited
 
 
 @arun
@@ -259,6 +259,43 @@ async def test_phone_talking_over_the_goodbye_after_the_quiet_keeps_the_call_ope
     assert call.line.goodbye_interrupted == 1 and call.line.end_reason is None and llm.asked == 2
     await call.sim.hang_up()
     assert (await call.result()).end_reason == "caller_hung_up"
+
+
+@arun
+async def test_phone_speaking_right_after_the_goodbye_has_played_keeps_the_call_open() -> None:
+    """(24 Dec 2026) Before, the hang-up waited out the goodbye's playing and a short pause whatever the caller did: speaking over most of the goodbye, or just after it, closed the line anyway."""
+    llm = ScriptLlm(INVITE_EN, "Yes, tell me.")
+    call = phone_call(llm, "I have noted it", "wait I have one more doubt")
+    await call.start()
+    call.line.close_pause_s = 2.0   # (a loaded test machine reaches the line late: the pause after the goodbye is made long enough that "right after it" never depends on the machine's speed)
+    await call.after_opening()
+    await call.say()
+    await until(lambda: getattr(call.line, "_closing_wait", False), 25)   # the goodbye was sent: the line is about to close
+    await until(lambda: not call.line.playing(), 6)                       # ... and it has played
+    await call.sim.speak_for(1200)                                         # they start right after it, in the pause before the line closes
+    await call.sim.quiet_for(700)
+    await until(lambda: any("tell me" in line for line in assistant_lines(call)), 20)
+    assert call.line.goodbye_interrupted == 1 and call.line.end_reason is None and llm.asked == 2
+    await call.sim.hang_up()
+    assert (await call.result()).end_reason == "caller_hung_up"
+
+
+@arun
+async def test_phone_a_short_sound_after_the_goodbye_does_not_keep_the_line() -> None:
+    call = phone_call(ScriptLlm(INVITE_EN, "Yes, tell me."), "I have noted it", "hmm")
+    await call.start()
+    call.line.close_pause_s = 2.0
+    await call.after_opening()
+    await call.say()
+    await until(lambda: getattr(call.line, "_closing_wait", False), 25)
+    await until(lambda: not call.line.playing(), 6)
+    await call.sim.speak_for(300)   # a cough, a breath: under 800 ms
+    out = await call.result(8)
+    assert out.end_reason == "goodbye" and call.line.goodbye_interrupted == 0
+
+
+def test_the_wait_after_anything_else_is_eight_seconds() -> None:
+    assert closing.INVITE_WAIT_S == 8.0
 
 
 def _saying_goodbye(call: Call) -> bool:

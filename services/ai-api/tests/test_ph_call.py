@@ -115,6 +115,22 @@ async def test_the_assistant_opens_by_saying_it_is_an_ai_and_the_call_is_recorde
     assert len(call.store.finished) == 1 and call.store.progress == [(CALL, "CAsim0001")]
 
 
+def test_the_end_of_a_call_logs_the_counts_of_its_answers_language_and_no_words(caplog: pytest.LogCaptureFixture) -> None:
+    @arun
+    async def one_call() -> None:
+        call = await Call(parts_for()).start()
+        await call.after_opening()
+        await call.say()
+        await until(lambda: sum(1 for t in call.line.transcript if t["who"] == "assistant") >= 2, 5)
+        await call.sim.hang_up()
+        await call.result()
+
+    with caplog.at_level("INFO"):
+        one_call()
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("phone_language_replies")]
+    assert lines == ["phone_language_replies replies=1 language_note=0 other_script=0 other_script_after_switch=0 unsaid=0 notes_cut=0 thoughts_cut=0"]
+
+
 @arun
 async def test_do_not_call_me_again_is_acknowledged_the_line_closed_and_the_number_flagged() -> None:
     call = await Call(parts_for("please do not call me again")).start()

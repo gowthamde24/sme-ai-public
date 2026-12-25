@@ -68,6 +68,8 @@ export interface ItemBase {
   /** `stock_count` (C1 contract 1.1 part 1, W3): the quantity written by `PUT .../quantity`. null = not counted, 0 = sold out. Left out by an older API (then undefined). */
   stock_count?: number | null;
   active: boolean;
+  /** Does the assistant know this item on calls? This alone decides, shown to customers or not. Left out by an older API (then undefined: the switch is not drawn and never sent). */
+  assistant_may_tell?: boolean;
   photo_count: number;
   created_at: string;
   updated_at: string;
@@ -96,6 +98,8 @@ export interface ItemInput {
   priceBand: PriceBand | null;
   stockStatus: StockStatus;
   active: boolean;
+  /** ONLY when the owner used that switch. Left out, hiding a shown item turns it off and showing it turns it on (the API does that); an older API refuses the field. */
+  assistantMayTell?: boolean;
   price?: { paise: number } | { clear: true };
 }
 
@@ -171,6 +175,7 @@ function parseBase(json: Rec): ItemBase {
     // lenient: a count that is not a whole number >= 0 reads as "not counted" (the catalogue must never fail for this extra)
     ...(json.stock_count !== undefined ? { stock_count: typeof json.stock_count === "number" && Number.isSafeInteger(json.stock_count) && json.stock_count >= 0 && json.stock_count <= 1_000_000 ? json.stock_count : null } : {}),
     active: bool(json.active, "active"),
+    ...(typeof json.assistant_may_tell === "boolean" ? { assistant_may_tell: json.assistant_may_tell } : {}),
     photo_count: int(json.photo_count, "photo_count", 0, MAX_PHOTOS),
     created_at: when(json.created_at, "created_at"),
     updated_at: when(json.updated_at, "updated_at"),
@@ -245,6 +250,7 @@ export async function putCatalogueItem(accessToken: string, tenantId: string, id
     stock_status: input.stockStatus,
     active: input.active,
   };
+  if (input.assistantMayTell !== undefined) body.assistant_may_tell = input.assistantMayTell;
   if (input.price) body.price_paise = "clear" in input.price ? null : input.price.paise;
   return parseSave(await apiRequest(tenantPath(tenantId, `items/${idOf(id)}`), accessToken, { method: "PUT", body: JSON.stringify(body) }));
 }

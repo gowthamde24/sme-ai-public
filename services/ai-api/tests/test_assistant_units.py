@@ -71,6 +71,13 @@ def test_reply_matches_allows_latin_names_inside_an_indian_reply() -> None:
         ("2 rupees", [200]),
         ("ధర రూ. 750", [75000]),
         ("no amounts here, order 12", []),
+        # with a thousand word (24 Dec 2026): these were not seen, or seen as Rs 14
+        ("14 हजार रुपये", [1400000]),
+        ("ధర 14 వేలు", [1400000]),
+        ("Rs 14K", [1400000]),
+        ("ಹದಿನಾಲ್ಕು ಸಾವಿರ ರೂಪಾಯಿ", [1400000]),
+        ("fiften thousand rupees", [-1]),
+        ("14 thousand customers", []),
     ],
 )
 def test_money_amounts_reads_every_rupee_amount_as_paise(text: str, paise: list[int]) -> None:

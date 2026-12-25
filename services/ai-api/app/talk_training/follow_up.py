@@ -10,9 +10,9 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
-from app.packs.registry import follow_up_default
+from app.packs.registry import follow_up_default, walk_in
 
 VALUES = ("owner", "team", "name")
 NAME_MAX = 40
@@ -74,6 +74,7 @@ class FollowUp:
     value: str = "owner"
     name: str | None = None
     saved: bool = False   # somebody chose it (False: the default of the business type)
+    walk_in: bool = field(default=False, compare=False)   # a shop one simply walks into (app/telephony/visit_question.py)
 
     @property
     def label(self) -> str:
@@ -106,10 +107,8 @@ def job_choice(doc: object, job: str | None) -> FollowUp | None:
 
 
 def effective(doc: object, pack_id: str | None, job: str | None = None) -> FollowUp:
-    own = job_choice(doc, job)
-    if own is not None:
-        return own
-    return (_saved(doc.get("follow_up_with")) if isinstance(doc, Mapping) else None) or FollowUp(default_value(pack_id))
+    own = job_choice(doc, job) or (_saved(doc.get("follow_up_with")) if isinstance(doc, Mapping) else None) or FollowUp(default_value(pack_id))
+    return replace(own, walk_in=walk_in(pack_id))
 
 
 # ------------------------------------------------------------------------------------------------------------------ the words
@@ -168,6 +167,13 @@ _DEFLECT = {   # said instead of a line the business never wants said, or a pric
     "mr": "याबद्दल {who} यांना विचारून तुम्हाला सांगू.",
 }
 
+_PRICE = {   # said instead of a price that is not on the list (24 Dec 2026): DRAFTS in te, hi and kn; the other languages keep _DEFLECT
+    "en": "I'm not sure of that price. {Who} can get back to you about it.",
+    "te": "ఆ ధర నాకు కచ్చితంగా తెలియదండీ. {whom} అడిగి మీకు చెప్తాం అండీ.",
+    "hi": "इस दाम का मुझे पक्का पता नहीं है। {who} से पूछकर आपको बताएंगे।",
+    "kn": "ಆ ಬೆಲೆ ನನಗೆ ಖಚಿತವಾಗಿ ಗೊತ್ತಿಲ್ಲ. {who} ಹತ್ರ ಕೇಳಿ ನಿಮಗೆ ಹೇಳ್ತೀವಿ.",
+}
+
 
 def _fill(table: Mapping[str, str], language: str, fu: FollowUp) -> str:
     language = language if language in table else "en"
@@ -185,6 +191,10 @@ def handover_line(language: str, fu: FollowUp) -> str:
 
 def deflect_line(language: str, fu: FollowUp) -> str:
     return _fill(_DEFLECT, language, fu)
+
+
+def price_line(language: str, fu: FollowUp) -> str:
+    return _fill(_PRICE if language in _PRICE else _DEFLECT, language, fu)
 
 
 def hand_over(language: str, fu: FollowUp | None, team_lines: Mapping[str, str]) -> str:

@@ -118,6 +118,11 @@ class InboundStore:
         out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id)})
         return [s for s in out if isinstance(s, dict)] if isinstance(out, list) else []
 
+    def visit_slots_over_the_day(self, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        """For a shop one walks into: up to four free slots spread over each of three days (migration 20261231998812; an older database gives the earliest twelve)."""
+        out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id), "p_limit": 12})
+        return [s for s in out if isinstance(s, dict)] if isinstance(out, list) else []
+
     def call_corrections(self, tenant_id: uuid.UUID) -> list[str]:
         """The owner's latest notes from "Correct it" (app v4; migration 20261231330000): how to talk, never a caller's details; at most five, newest first."""
         out = self._call("call_corrections_for_call", {"p_tenant_id": str(tenant_id)})

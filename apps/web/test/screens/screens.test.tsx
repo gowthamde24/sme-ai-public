@@ -26,6 +26,7 @@ vi.mock("@/components/v2/app/credits/LazyBillingAddressForm", async () => ({ Bil
 vi.mock("@/components/v2/app/settings/LazyDeveloperKeys", async () => ({ DeveloperKeysCard: (await import("@/components/v2/app/settings/DeveloperKeysCard")).DeveloperKeysCard }));
 // the plain-sentence pages (JOBS, the simplicity pass): their lazy chunks are drawn at once in the snapshot
 vi.mock("@/components/v2/app/jobs/pages/LazyLinkSentence", async () => ({ LinkSentence: (await import("@/components/v2/app/jobs/pages/LinkSentence")).LinkSentence }));
+vi.mock("@/components/v2/app/catalogue/LazyItemFieldsClassic", async () => ({ ItemFieldsClassic: (await import("@/components/v2/app/catalogue/ItemFieldsClassic")).ItemFieldsClassic }));
 vi.mock("@/components/v2/app/catalogue/LazyItemFieldsSimple", async () => ({ ItemFieldsSimple: (await import("@/components/v2/app/catalogue/ItemFieldsSimple")).ItemFieldsSimple }));
 vi.mock("@/components/v2/app/jobs/rules/LazyPolicySentences", async () => ({ PolicySentences: (await import("@/components/v2/app/jobs/rules/PolicySentences")).PolicySentences }));
 // JOBS (What you sell): the list and its sheet are lazy chunks on a real page; the snapshot draws the list at once

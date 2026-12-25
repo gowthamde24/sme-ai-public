@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { MaterialItemSummaryOut } from "@contracts";
+import type { MaterialItemSummary } from "@/lib/api/materials";
 
 import { FreshPhotos } from "../catalogue/FreshPhotos";
 import { Photo } from "../catalogue/Photo";
@@ -9,6 +9,7 @@ import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { badge, card, primary, secondary } from "../visits/styles";
 import { badgesOf, perUnit, soonest } from "./mat-logic";
+import { inactiveWord, tellWord } from "../catalogue/catalogue-logic";
 
 const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text", out_of_stock: "bg-amber-bg text-amber-text" } as const;
 
@@ -18,7 +19,7 @@ export type ProductsViewProps = { /** The page's H1: its menu row's word (owner 
   words: TodayWords;
   role: Role;
   /** null = the products could not be read. */
-  items: readonly MaterialItemSummaryOut[] | null;
+  items: readonly MaterialItemSummary[] | null;
   more: string | null;
   inStockOnly: boolean;
 };
@@ -85,13 +86,14 @@ export function ProductsView({ title = null, base, words, role, items, more, inS
                       <span className="line-clamp-2 text-base font-semibold leading-snug [overflow-wrap:anywhere]">{item.name}</span>
                       <span className="text-sm text-muted">{perUnit(words, item.sell_unit)}</span>
                       <span className="text-sm font-semibold">{item.price_text ?? say(words, "mat.products.noprice")}</span>
-                      {badgesOf(item).length > 0 ? (
+                      {badgesOf(item).length > 0 || tellWord(item) ? (
                         <span className="mt-1 flex flex-wrap gap-1.5">
                           {badgesOf(item).map((b) => (
                             <span key={b} data-badge={b} className={`${badge} ${BADGE_TONE[b]}`}>
-                              {say(words, b === "inactive" ? "catalogue.badge.inactive" : `catalogue.stock.${b}`)}
+                              {say(words, b === "inactive" ? inactiveWord(item) : `catalogue.stock.${b}`)}
                             </span>
                           ))}
+                          {tellWord(item) ? <span data-badge="assistant" className={`${badge} ${BADGE_TONE.inactive}`}>{say(words, tellWord(item) ?? "")}</span> : null}
                         </span>
                       ) : null}
                     </span>

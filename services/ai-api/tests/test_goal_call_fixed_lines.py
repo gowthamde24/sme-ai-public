@@ -26,6 +26,12 @@ REFUSED = "don't call me again"
 MAYBE = "WhatsApp వద్దు, call చేయండి"
 ROBOT = "are you a robot?"
 PERSON = "connect me to a person"
+ANYTHING_ELSE = {
+    **persona.ANYTHING_ELSE,
+    "ta": "வேற ஏதாவது இருந்தா சொல்லுங்க.",
+    "ml": "വേറെ എന്തെങ്കിലും ഉണ്ടോ?",
+    "mr": "आणखी काही असेल तर सांगा.",
+}
 
 
 class Voice:
@@ -39,7 +45,7 @@ class Voice:
         yield b"\x00\x00"
 
 
-def _heard(guard: GuardedTts, llm: PhoneLlm, language: str, said: str) -> str:
+def _heard(guard: GuardedTts, llm: PhoneLlm, language: str, said: str, ours: str = "") -> str:
     """One turn the way the call runs it: the reply is cut in pieces, each goes to the voice."""
     voice = guard._inner  # noqa: SLF001
     before = len(voice.said)
@@ -48,7 +54,8 @@ def _heard(guard: GuardedTts, llm: PhoneLlm, language: str, said: str) -> str:
         guard.note_caller(said)
         buf = ClauseBuffer()
         pieces: list[str] = []
-        async for delta in llm.stream("s", [{"role": "user", "content": said}], "m"):
+        before = [{"role": "assistant", "content": ours}] if ours else []
+        async for delta in llm.stream("s", [*before, {"role": "user", "content": said}], "m"):
             pieces += buf.feed(delta)
         for piece in [*pieces, *buf.flush()]:
             async for _ in guard.stream(piece, language):
@@ -81,8 +88,8 @@ def test_every_fixed_reply_is_heard_as_written_twice_in_one_call(
         assert _heard(guard, llm, language, "yes") == persona.STOP_ACK[language]
         assert _heard(guard, llm, language, ROBOT) == honest
         assert _heard(guard, llm, language, PERSON) == persona.HANDOVER_ACK[language]
-        llm.awaiting_more = True
-        assert _heard(guard, llm, language, "no, nothing else") == persona.CALL_BYE[language]
+        bye = _heard(guard, llm, language, "no, nothing else", ANYTHING_ELSE[language])
+        assert bye == persona.CALL_BYE[language]
     assert guard.promises_blocked == guard.repeats_blocked == 0
 
 

@@ -143,6 +143,7 @@ def put_item(
             "p_active": body.active,
             "p_price_paise": body.price_paise if change_price else None,
             "p_change_price": change_price,
+            **({} if body.assistant_may_tell is None else {"p_assistant_may_tell": body.assistant_may_tell}),   # only when it was sent: a database without the switch still saves the item
         },
     )
     return SaveResultOut(item=_item(runtime, ctx, iid), created=saved.get("created") is True)

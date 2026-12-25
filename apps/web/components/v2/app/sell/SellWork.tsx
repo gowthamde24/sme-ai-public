@@ -20,7 +20,7 @@ import { makeT, type Say, type Words } from "../words";
 import { focusNext, HeardPrice, PutBack } from "./HeardPrice";
 import { SellRowBody } from "./SellRow";
 import { postSellFile } from "./upload-post";
-import { ImportTable } from "./ImportTable";
+import { ImportTable, knownText } from "./ImportTable";
 import { parseSheetText, rowsFromCells, rowsFromDrafts, restatus, takenFromName, fabricIn, LIST_MAX_RUPEES, type ImportRow, type Parsed } from "@/lib/sell/sheet-parse";
 import { xlsxCells } from "@/lib/sell/xlsx-cells";
 import { targetOf } from "@/lib/lists/target";
@@ -38,14 +38,18 @@ const nameBox = "min-h-12 w-full rounded-xl border border-edge bg-surface px-3.5
 const btnMain = "jb-press inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-brand-edge bg-brand px-6 text-[16px] font-bold text-on-brand disabled:opacity-60";
 const btnQuiet = "jb-press inline-flex min-h-12 items-center justify-center rounded-md border border-edge bg-surface px-5 text-[16px] font-semibold text-ink";
 
+/** What the owner must still hear of what was just saved: where its photos go (`null` = nothing waits for one), and that a count was not kept. */
+type Kept = { photos: { path: string; many: boolean } | null; noCount: boolean };
+/** The names that were looked up in the list or the catalogue: the price that is there (null = none), or `false` = no such item. */
+type Looked = ReadonlyMap<string, { price: number | null } | false>;
 type View =
-  | { v: "say"; /** the box holds the words that were left out of what was just saved */ again?: true }
+  | { v: "say"; /** the box holds the words that were left out of what was just saved */ again?: true; saved?: Kept }
   /** `fresh` = the id of a NEW entry (minted once per opening, or the draft's own): the same one again is a retry, never a second row. */
-  | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[]; /** the card behind it: its words and the prices already confirmed */ card?: { text: string | null; yes: readonly string[]; photo?: boolean }; /** what was said, shown above the form */ said?: string | null; /** the part of it that is kept nowhere */ left?: string; /** the form with the price that was heard: a question until it is answered */ heard?: SellForm[SellStyle] | null; /** the name with the number that was taken as the price ("Honda Activa 125"): a button puts it back once the price is not `fullPrice` */ fullName?: string | null; fullPrice?: string }
+  | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[]; /** the card behind it: its words and the prices already confirmed */ card?: { text: string | null; yes: readonly string[]; photo?: boolean; notes: SellNote[]; second?: readonly string[] }; /** what was said, shown above the form */ said?: string | null; /** the part of it that is kept nowhere */ left?: string; /** the form with the price that was heard: a question until it is answered */ heard?: SellForm[SellStyle] | null; /** the name with the number that was taken as the price ("Honda Activa 125"): a button puts it back once the price is not `fullPrice` */ fullName?: string | null; fullPrice?: string }
   | { v: "pick"; from: "photos" | "sheet" }
   /** A saree shop's price list, read and waiting for the owner to check it: nothing is added until the button. */
-  | { v: "import"; rows: ImportRow[]; /** the owner's own words, shown above the row they became */ said?: string; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
-  | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[]; /** the entries whose heard price the owner confirmed */ yes?: readonly string[]; /** what was said and is kept nowhere */ left?: string; /** read from a photo or a PDF: its prices are asked too, in one question */ photo?: boolean; fullName?: string | null; fullPrice?: string }
+  | { v: "import"; rows: ImportRow[]; /** the owner's own words, shown above the row they became */ said?: string; /** what of them is in no row */ left?: string; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** what was saved and still needs a photo or its count */ kept?: Kept; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
+  | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[]; /** the entries whose heard price the owner confirmed */ yes?: readonly string[]; /** the owner asked for a second one of the same name */ second?: readonly string[]; /** what was said and is kept nowhere */ left?: string; /** read from a photo or a PDF: its prices are asked too, in one question */ photo?: boolean; fullName?: string | null; fullPrice?: string }
   | { v: "done"; entry: SellEntry; photosPath: string | null; note: boolean }
   /** A row of an uploaded price list: it has no id of its own, so it is shown and changed on the Price list page. */
   | { v: "uploaded"; entry: SellEntry }
@@ -313,7 +317,7 @@ function MoreFields({ style, form, set, t, base, entry, live }: { style: SellSty
  * THE WORK SHEET (one lazy chunk; a bottom sheet on the phone, a side panel from 768 px): Say it (a box and the app's own microphone), the add/change form in plain sentences with the choices inside (max 4 choices, the rest under More choices), the "I understood" card
  * (nothing is saved until Save) and the answer to Photos / Sheet in test mode. Every save goes through `actions.save`, which for a product of a real workspace is the OLD catalogue form's save.
  */
-export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved, priceListHref = null, ownLists = false }: { /** no catalogue: everything goes into one of the owner's lists (its first one is made with the first item) */ ownLists?: boolean; /** the price list import (rates by quantity, for quotes): reached from "Import a sheet" (owner's walkthrough, 23 Dec) */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
+export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], entries: have = [], examples, onClose, onSaved, onRemoved, priceListHref = null, ownLists = false }: { /** no catalogue: everything goes into one of the owner's lists (its first one is made with the first item) */ ownLists?: boolean; /** the price list import (rates by quantity, for quotes): reached from "Import a sheet" (owner's walkthrough, 23 Dec) */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** what the shop has already: a name that is there is said before it is saved again */ entries?: readonly SellEntry[]; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
   const t = makeT(words);
   void paths;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -339,6 +343,53 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     }
     made.current = targetOf(r.data);
     return made.current;
+  }
+  const [looked, setLooked] = useState<Looked>(new Map());
+  const low = (name: string) => name.trim().toLowerCase();
+  const inCatalogue = live && !ownLists && style === "products";
+  /** The item of this name that is there already: in the catalogue a second one would be made, in a list of the owner's own the item is changed. */
+  const knownOf = (name: string, map: Looked = looked): ImportRow["known"] => {
+    const row = map.get(low(name));
+    if (ownLists) return row ? { price: row.price, updates: true } : null;
+    if (!inCatalogue || name.trim() === "") return null;
+    const e = have.find((x) => x.style === "products" && low(x.name) === low(name)); // (one that was just saved here)
+    if (e?.style === "products") return { price: e.pricePaise === null ? null : e.pricePaise / 100, updates: false };
+    return row ? { price: row.price, updates: false } : null;
+  };
+  /** Looks up names in the list they will go into, or in the whole catalogue; null = it could not be read (the sheet says why), and nothing is added on a guess. */
+  async function lookUp(list: { id: string; priceKey: string | null } | null | undefined, names: string[], from: Looked = looked): Promise<Looked | null> {
+    const ask = [...new Set(names.map((n) => n.trim()))].filter((n) => n !== "" && !from.has(low(n)));
+    const map = new Map(from);
+    if (ask.length > 0 && ownLists && list && actions.knownRows) {
+      const r = await actions.knownRows(list.id, ask);
+      if (!r.ok) return refused(r), null;
+      for (const n of ask) map.set(low(n), false);
+      for (const row of r.data) {
+        const paise = list.priceKey ? row.cells[list.priceKey] : null;
+        map.set(low(row.name), { price: typeof paise === "number" ? paise / 100 : null });
+      }
+    } else if (ask.length > 0 && inCatalogue && actions.knownItems) {
+      const r = await actions.knownItems(ask);
+      if (!r.ok) return refused(r), null;
+      for (const n of ask) map.set(low(n), false);
+      for (const x of r.data) map.set(low(x.name), { price: x.pricePaise === null ? null : x.pricePaise / 100 });
+    }
+    setLooked(map);
+    return map;
+  }
+  const withKnown = (rows: readonly ImportRow[], added: ReadonlySet<string> = new Set(), map: Looked = looked) => restatus(rows.map((r) => (r.said ? { ...r, known: knownOf(r.name, map) } : r)), added);
+  /** A name that was typed into a said row since: what is there already is said before anything is saved. True = go on. */
+  async function namesChecked(v: Extract<View, { v: "import" }>): Promise<boolean> {
+    const names = v.rows.filter((r) => r.said && r.status === "ok").map((r) => r.name);
+    if (names.every((n) => looked.has(low(n)))) return true;
+    const map = await lookUp(targets.some((x) => x.id === v.list?.id) ? v.list : null, names);
+    if (!map) return false;
+    const rows = withKnown(v.rows, new Set(v.added ?? []), map);
+    const now = rows.find((r) => r.known && !v.rows.find((x) => x.id === r.id)?.known);
+    if (!now) return true;
+    setView({ ...v, rows });
+    setError(`${now.name.trim()}: ${knownText(now, t) || t("jobs.sell.imp.s.exists")}`);
+    return false;
   }
   const saveIds = useRef(new Map<string, string>());
   // the id of a NEW entry is minted ONCE per opening of the sheet: a retry after a failure sends the same id (the API never makes a second row)
@@ -412,6 +463,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
+    setAgain("");
     if (reading) {
       // a real workspace: the assistant reads the owner's own words (any language), up to 20 drafts and plain notes; nothing is saved
       const r = await actions.read(style, { kind: "talk", text });
@@ -430,6 +482,25 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setError(r.error);
       return;
     }
+    if (r.data.many) {
+      // several products in one breath: the table to check that a price list uses, with one question for all prices; nothing is saved before Add
+      const { items, left: out, again: back } = r.data.many;
+      if (items.length === 0) return setError(`${t("jobs.sell.say.apart")} ${t("jobs.sell.say.left", { words: out.join(", ") })}`);
+      const list = ownLists ? targets.find((x) => x.id === target) : undefined;
+      const rows = items.map(({ form: p, left: l, fullName: whole }): ImportRow => {
+        const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
+        const colours = p.colours.map((c) => t(`catalogue.colour.${c}`)).join(", ");
+        const lost = [l, ownLists && !p.colours.every((c) => p.name.toLowerCase().includes(c)) ? colours : ""].filter(Boolean).join(", "); // (a list of the owner's own has no colour column)
+        return { id: newEntryId(), said: true, name: p.name.trim(), priceText: p.price, price: null, count, colour: null, colours: p.colours, stock: p.stock, status: "ok", askPrice: true, heard: true, together: true, max: ownLists ? LIST_MAX_RUPEES : undefined, fullName: whole, fullPrice: p.price, note: [ownLists ? "" : colours, count === null ? "" : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }), lost ? t("jobs.sell.say.left", { words: lost }) : ""].filter(Boolean).join(" · ") || null };
+      });
+      setBusy(true);
+      const map = await lookUp(list, rows.map((x) => x.name), new Map()); // (afresh: another list may be chosen now)
+      setBusy(false);
+      if (!map) return;
+      setAgain(back.join("\n"));
+      setView({ v: "import", said: text.trim(), left: out.join(", "), rows: withKnown(rows, new Set(), map), file: "", cut: false, saved: 0, ...(ownLists ? { listLater: true as const, list: viewList(list) } : {}) });
+      return;
+    }
     if (r.data.several) return setError(t("jobs.sell.say.one")); // (what was said stays in the box)
     const left = r.data.left ?? "";
     const fullName = r.data.fullName ?? null;
@@ -442,9 +513,19 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       const p = r.data.form as SellForm["products"];
       const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
       const list = targets.find((x) => x.id === target);
-      const row: ImportRow = { id: "said", name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", askPrice: true, heard: p.price !== "", max: LIST_MAX_RUPEES, fullName, fullPrice: p.price, note: [count === null ? "" : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }), left ? t("jobs.sell.say.left", { words: left }) : ""].filter(Boolean).join(" · ") || null };
-      setView({ v: "import", listLater: true, said: text.trim(), rows: restatus([row]), file: "", cut: false, saved: 0, list: viewList(list) });
+      const row: ImportRow = { id: "said", said: true, name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", askPrice: true, heard: p.price !== "", max: LIST_MAX_RUPEES, fullName, fullPrice: p.price, note: [count === null ? "" : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }), left ? t("jobs.sell.say.left", { words: left }) : ""].filter(Boolean).join(" · ") || null };
+      setBusy(true);
+      const map = await lookUp(list, [row.name], new Map());
+      setBusy(false);
+      if (!map) return;
+      setView({ v: "import", listLater: true, said: text.trim(), rows: withKnown([row], new Set(), map), file: "", cut: false, saved: 0, list: viewList(list) });
       return;
+    }
+    if (inCatalogue) {
+      setBusy(true);
+      const map = await lookUp(null, [f.name], new Map());
+      setBusy(false);
+      if (!map) return;
     }
     const built = buildEntry(style, freshId, r.data.form, null, ownerPrice);
     const noPrice = style === "products" && ((r.data.form as SellForm["products"]).price === "" || !ownerPrice); // no sure price: the form asks, the card never says "I understood". An Admin's price is kept only as a range, so the card could not show it: the form asks about it
@@ -557,6 +638,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
+    if (view.said && !(await namesChecked(view))) return setBusy(false);
     // (the first list of a shop is made only now, with its first items)
     const into = view.listLater ? await chosenList() : null;
     if (view.listLater && !into) return setBusy(false);
@@ -572,8 +654,9 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(false);
     if (!r.ok) return refused(r);
     const names = new Set([...(view.added ?? []), ...ready.map((x) => x.name.trim().toLowerCase())]);
-    const left = view.rows.filter((x) => x.status !== "ok");
-    setView({ ...view, list, rows: restatus(left, names), added: [...names], saved: view.saved + r.data.created + r.data.updated });
+    const left = restatus(view.rows.filter((x) => x.status !== "ok"), names);
+    if (allDone(left)) return finish();
+    setView({ ...view, list, rows: left, added: [...names], saved: view.saved + r.data.created + r.data.updated });
   }
 
   /** The ready rows, one by one, each as the form of a typed saree (the same save, the same refusals); a refusal stops the run and keeps what is left on the screen. */
@@ -582,29 +665,34 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
+    if (view.v === "import" && view.said && !(await namesChecked(view))) return setBusy(false);
     let left = rows;
     let saved = 0;
     const names = new Set(addedBefore);
+    let kept: Kept = (view.v === "import" ? view.kept : undefined) ?? { photos: null, noCount: false };
     for (const row of ready) {
       setProgress({ done: saved, total: ready.length });
       const id = saveIds.current.get(row.id) ?? newEntryId();
       saveIds.current.set(row.id, id);
-      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: [row.colour ?? "multi"], stock: "in_stock", count: row.count === null ? "" : String(row.count) };
+      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: row.colours?.length ? [...row.colours] : [row.colour ?? "multi"], stock: row.stock ?? "in_stock", count: row.count === null ? "" : String(row.count) };
       const r = await actions.save("products", null, form, { freshId: id, fabric: fabricIn(row.name) });
       if (!r.ok) {
         setBusy(false);
         setProgress(null);
-        setView((v) => (v.v === "import" ? { ...v, rows: restatus(left, names), added: [...names], saved: v.saved + saved } : v));
+        setView((v) => (v.v === "import" ? { ...v, kept, rows: restatus(left, names), added: [...names], saved: v.saved + saved } : v));
         return refused(r);
       }
       onSaved(r.data.entry);
+      kept = { photos: r.data.photosPath ? { path: "/catalogue", many: true } : kept.photos, noCount: kept.noCount || r.data.note === "count" };
       names.add(row.name.trim().toLowerCase());
       left = left.filter((x) => x.id !== row.id);
       saved++;
     }
     setBusy(false);
     setProgress(null);
-    setView((v) => (v.v === "import" ? { ...v, rows: restatus(left, names), added: [...names], saved: v.saved + saved } : v));
+    const rest = restatus(left, names);
+    if (saved > 0 && allDone(rest)) return finish(kept);
+    setView((v) => (v.v === "import" ? { ...v, kept, rows: rest, added: [...names], saved: v.saved + saved } : v));
   }
 
   async function pick(file: File | undefined, from: "photos" | "sheet") {
@@ -634,6 +722,8 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   const wholeAmount = (e: SellEntry): boolean => e.style === "pricelist" && e.unit === null && e.whole === true;
   /** A price that came from the owner's words, a photo or a PDF is a question until they answer it; one that cannot be saved is not asked, its reason is shown. */
   const asks = (e: SellEntry): boolean => view.v === "understood" && (view.text !== null || view.photo === true) && !wholeAmount(e) && priceProblem(style, formOf(e)) === null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
+  /** The catalogue has one of this name and the owner has not asked for a second one. */
+  const there = (e: SellEntry): boolean => view.v === "understood" && !(view.second ?? []).includes(e.id) && Boolean(knownOf(e.name));
   /** One question for all prices, not one per row: every name and price stands in full in the list above it, and each row has its Change. */
   const asksAll = view.v === "understood" && view.entries.filter(asks).length > 1;
   const reasonOf = (e: SellEntry): string => {
@@ -649,7 +739,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   function changeOne(e: SellEntry) {
     if (view.v !== "understood") return;
     const form = formOf(e);
-    setView({ v: "form", id: null, fresh: e.id, form: asks(e) || wholeAmount(e) ? withoutPrice(style, form) : form, prior: null, hint: unitReason(e) || null, said: view.text, left: view.left, fullName: view.fullName, fullPrice: view.fullPrice, back: view.entries.filter((x) => x.id !== e.id), card: { text: view.text, yes: view.yes ?? [], photo: view.photo } });
+    setView({ v: "form", id: null, fresh: e.id, form: asks(e) || wholeAmount(e) ? withoutPrice(style, form) : form, prior: null, hint: unitReason(e) || null, said: view.text, left: view.left, fullName: view.fullName, fullPrice: view.fullPrice, back: view.entries.filter((x) => x.id !== e.id), card: { text: view.text, yes: view.yes ?? [], photo: view.photo, notes: view.notes, second: view.second } });
   }
 
   /** What the form cannot say of the entry being changed: a course's seats are the owner's own count (kept unless the total changed). */
@@ -667,23 +757,36 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
+    const called = (view.form as { name?: string }).name ?? "";
+    if (inCatalogue && view.id === null && view.said && !looked.has(low(called))) {
+      const map = await lookUp(null, [called]);
+      if (!map || (knownOf(called, map) && !knownOf(called))) {
+        setBusy(false);
+        return map ? setError(t("jobs.sell.imp.known_form")) : undefined;
+      }
+    }
     const r = await actions.save(style, view.id, view.form, extraOf(view));
     setBusy(false);
     if (!r.ok) return refused(r);
     onSaved(r.data.entry);
-    if (r.data.photosPath) setView({ v: "done", entry: r.data.entry, photosPath: r.data.photosPath, note: r.data.note === "count" });
-    else if (view.back && view.back.length > 0) setView({ v: "understood", entries: view.back, text: view.card?.text ?? null, notes: [], yes: view.card?.yes, photo: view.card?.photo, left: view.left });
+    const kept: Kept = { photos: r.data.photosPath ? { path: r.data.photosPath, many: false } : null, noCount: r.data.note === "count" };
+    if (again !== "" && !(view.back && view.back.length > 0)) finish(kept);
+    else if (view.back && view.back.length > 0) setView({ v: "understood", entries: view.back, text: view.card?.text ?? null, notes: view.card?.notes ?? [], yes: view.card?.yes, second: view.card?.second, photo: view.card?.photo, left: view.left });
+    else if (kept.photos || kept.noCount) setView({ v: "done", entry: r.data.entry, photosPath: r.data.photosPath, note: r.data.note === "count" });
     else if (view.fresh && view.card?.text) finish();
     else onClose();
   }
 
   /** All that was understood is saved. Words that were left out go back into the box, so the owner only has to correct them. */
-  function finish() {
+  function finish(saved?: Kept) {
     if (again === "") return onClose();
     setText(again);
     setAgain("");
-    setView({ v: "say", again: true });
+    setView({ v: "say", again: true, ...(saved && (saved.photos || saved.noCount) ? { saved } : {}) });
   }
+
+  /** Every row is added (a name that came twice is not waiting for anything) and words wait for the box. */
+  const allDone = (rest: readonly ImportRow[]): boolean => again !== "" && rest.every((r) => r.status === "duplicate" || r.status === "exists");
 
   /** Save the drafts one by one with the id each already has (a retry sends the same ids). A draft that is not complete yet (no price: it is never guessed) stays on the card for the owner to finish with Change. */
   async function saveAll(entries: SellEntry[], notes: SellNote[]) {
@@ -691,6 +794,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setError(null);
     setMfa(false);
     let left = entries;
+    let last: Extract<View, { v: "done" }> | null = null; // what was saved without a photo or without its count: said before the sheet closes
     for (const entry of entries) {
       if (!buildEntry(style, entry.id, formOf(entry), null, ownerPrice).ok) continue;
       const r = await actions.save(style, null, formOf(entry), { freshId: entry.id });
@@ -700,10 +804,12 @@ export default function SellWork({ style, work, words, base, actions, live, owne
         return refused(r);
       }
       onSaved(r.data.entry);
+      if (r.data.photosPath || r.data.note === "count") last = { v: "done", entry: r.data.entry, photosPath: r.data.photosPath, note: r.data.note === "count" };
       left = left.filter((x) => x.id !== entry.id);
     }
     setBusy(false);
-    if (left.length === 0) return finish();
+    if (left.length === 0 && last && again === "") return setView(last);
+    if (left.length === 0) return finish(last ? { photos: last.photosPath ? { path: last.photosPath, many: false } : null, noCount: last.note } : undefined);
     setView((v) => (v.v === "understood" ? { ...v, entries: left, notes: [] } : v));
     setError(t("jobs.sell.u.left"));
   }
@@ -764,6 +870,19 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   {t("jobs.sell.say.again")} {t("jobs.sell.say.apart")}
                 </p>
               ) : null}
+              {view.saved ? (
+                <div role="status" data-part="say-saved" className="flex flex-col gap-1 rounded-xl bg-[var(--jb-info-soft)] px-3.5 py-3 text-[14px] leading-snug text-ink">
+                  {view.saved.photos ? (
+                    <p className="m-0">
+                      {t(view.saved.photos.many ? "jobs.sell.imp.photo" : "jobs.sell.done.photos")}{" "}
+                      <Link href={`${base}${view.saved.photos.path}`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+                        {t("jobs.sell.done.add")}
+                      </Link>
+                    </p>
+                  ) : null}
+                  {view.saved.noCount ? <p className="m-0">{t("jobs.sell.done.count")}</p> : null}
+                </div>
+              ) : null}
               <div className="rounded-xl border border-brand-edge bg-surface p-2 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--v2-brand)_25%,transparent)]">
                 <textarea ref={boxRef} id="sell-say" name="sell-say" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={eg.say} data-voice="allow" autoFocus className="block w-full resize-none rounded-xl border-0 bg-transparent px-2 py-1.5 text-[16px] leading-snug text-ink outline-none placeholder:text-muted" />
                 <div className="flex items-center justify-end gap-2">
@@ -792,7 +911,8 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   {t("jobs.sell.u.after")}: <q className="text-ink">{view.said}</q>
                 </p>
               ) : null}
-              {view.left ? <p data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left })}</p> : null}
+              {view.left ? <p role="status" data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left })}</p> : null}
+              {view.said && knownOf((view.form as { name: string }).name) ? <p role="status" data-part="known" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.imp.known_form")}</p> : null}
               {view.heard ? (
                 <HeardPrice
                   amount={heardPrice(style, view.heard)}
@@ -857,18 +977,25 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               <JobChip tone="done">{t("jobs.sell.done.chip")}</JobChip>
               <p className="m-0 text-[16px] font-semibold leading-snug text-ink">{view.list ? t("jobs.sell.imp.done_list", { n: view.saved, name: view.list.name }) : t("jobs.sell.imp.done", { n: view.saved })}</p>
               {view.list ? null : <p className="m-0 text-[15px] leading-snug text-muted">{t("jobs.sell.imp.photo")}</p>}
-              {view.rows.some((r) => r.status !== "duplicate") ? <p className="m-0 text-[14px] text-muted">{t("jobs.sell.imp.left", { n: view.rows.filter((r) => r.status !== "duplicate").length })}</p> : null}
+              {view.kept?.noCount ? <p className="m-0 text-[14px] text-muted">{t("jobs.sell.done.count")}</p> : null}
+              {view.rows.some((r) => r.status !== "duplicate" && r.status !== "exists") ? <p className="m-0 text-[14px] text-muted">{t("jobs.sell.imp.left", { n: view.rows.filter((r) => r.status !== "duplicate" && r.status !== "exists").length })}</p> : null}
+              {again ? <p role="status" data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left ?? again })}</p> : null}
               <div className="flex flex-wrap gap-2.5">
                 <Link href={view.list ? `${base}/what-you-sell/lists/${view.list.id}` : `${base}/catalogue`} prefetch={false} className={`${btnMain} no-underline`}>
                   {view.list ? t("jobs.sell.imp.open_list", { name: view.list.name }) : t("jobs.sell.imp.photos_go")}
                 </Link>
-                <button type="button" onClick={onClose} className={btnQuiet}>
+                <button type="button" onClick={() => finish(view.kept)} className={btnQuiet}>
                   {t("jobs.sell.done.later")}
                 </button>
               </div>
             </div>
           ) : view.v === "import" ? (
-            <ImportTable said={view.said} listName={view.list?.name} fillCategory={view.list?.categoryKey ? { label: t("jobs.sell.imp.cat_fill"), none: t("jobs.sell.imp.cat_none"), choices: view.list.choices, value: view.list.fill, onChange: (v: string) => setView((cur) => (cur.v === "import" && cur.list ? { ...cur, list: { ...cur.list, fill: v } } : cur)) } : undefined} rows={view.rows} added={new Set(view.added ?? [])} file={view.file} cut={view.cut} reading={view.reading ?? null} unreadable={view.unreadable === true} t={t} busy={busy} progress={progress} onRows={(rows) => setView((v) => (v.v === "import" ? { ...v, rows } : v))} onAdd={() => void (view.list ? addToList(view) : addImported(view.rows, view.added ?? []))} onCancel={onClose} />
+            <>
+              {/* (each row has an id of its own: the words that come back into the box are other products, never the ones just saved) */}
+              {view.left ? <p role="status" data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left })}</p> : null}
+              {!view.list && !ownerPrice ? <p data-part="admin-price" className="m-0 text-[14px] leading-snug text-muted">{t("jobs.sell.p.admin")}</p> : null}
+            <ImportTable said={view.said} listName={view.list?.name} fillCategory={view.list?.categoryKey ? { label: t("jobs.sell.imp.cat_fill"), none: t("jobs.sell.imp.cat_none"), choices: view.list.choices, value: view.list.fill, onChange: (v: string) => setView((cur) => (cur.v === "import" && cur.list ? { ...cur, list: { ...cur.list, fill: v } } : cur)) } : undefined} rows={view.rows} added={new Set(view.added ?? [])} file={view.file} cut={view.cut} reading={view.reading ?? null} unreadable={view.unreadable === true} t={t} busy={busy} progress={progress} onRows={(rows) => setView((v) => (v.v === "import" ? { ...v, rows: withKnown(rows, new Set(v.added ?? [])) } : v))} onAdd={() => void (view.list ? addToList(view) : addImported(view.rows, view.added ?? []))} onCancel={onClose} />
+            </>
           ) : null}
 
           {view.v === "understood" ? (
@@ -879,7 +1006,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   <q className="text-[15px] leading-snug text-ink">{view.text}</q>
                 </div>
               ) : null}
-              {view.left ? <p data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left })}</p> : null}
+              {view.left ? <p role="status" data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left })}</p> : null}
               <ul className="m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface p-0">
                 {view.entries.map((e, i) => (
                   <li key={e.id} className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2.5">
@@ -887,6 +1014,14 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                     {e.style === "products" && e.keep.fabric !== "other" ? <span data-part="fabric-said" className="text-[14px] text-muted">{t(`catalogue.fabric.${e.keep.fabric}`)}</span> : null}
                     {reasonOf(e) ? <p data-part="price-problem" className="order-last m-0 basis-full text-[14px] font-semibold leading-snug text-red-text">{reasonOf(e)}</p> : null}
                     {unitReason(e) ? <p data-part="unit-problem" className="order-last m-0 basis-full text-[14px] font-semibold leading-snug text-amber-text">{unitReason(e)}</p> : null}
+                    {there(e) ? (
+                      <div data-part="known" className="order-last flex basis-full flex-wrap items-center gap-2 text-[14px] font-semibold leading-snug text-amber-text">
+                        {t("jobs.sell.imp.s.exists")}
+                        <button type="button" data-action="add-second" disabled={busy} onClick={() => setView({ ...view, second: [...(view.second ?? []), e.id] })} className="jb-press min-h-11 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
+                          {t("jobs.sell.imp.second")}
+                        </button>
+                      </div>
+                    ) : null}
                     {asks(e) && !asksAll ? (
                       <div className="order-last basis-full pb-1">
                         <HeardPrice amount={heardPrice(style, formOf(e))} busy={busy} t={t} onYes={() => {
@@ -930,7 +1065,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               ) : null}
               <p className="m-0 text-[13.5px] leading-snug text-muted">{t("jobs.sell.u.note")}</p>
               <div className="flex flex-wrap gap-2.5">
-                <button type="button" data-action="save-all" disabled={busy || view.entries.some(asks)} onClick={() => void saveAll((view as Extract<View, { v: "understood" }>).entries, (view as Extract<View, { v: "understood" }>).notes)} className={btnMain}>
+                <button type="button" data-action="save-all" disabled={busy || view.entries.some(asks) || view.entries.some(there)} onClick={() => void saveAll((view as Extract<View, { v: "understood" }>).entries, (view as Extract<View, { v: "understood" }>).notes)} className={btnMain}>
                   <Check aria-hidden="true" className="size-4" />
                   {view.entries.length > 1 ? t("jobs.sell.u.save_all") : t("jobs.sell.u.save")}
                 </button>
@@ -950,7 +1085,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
           {view.v === "done" ? (
             <div data-part="done" className="flex flex-col gap-3">
               <JobChip tone="done">{t("jobs.sell.done.chip")}</JobChip>
-              <p className="m-0 text-[15px] leading-snug text-ink">{t("jobs.sell.done.photos")}</p>
+              {view.photosPath ? <p className="m-0 text-[15px] leading-snug text-ink">{t("jobs.sell.done.photos")}</p> : null}
               {view.note ? <p className="m-0 text-[14px] text-muted">{t("jobs.sell.done.count")}</p> : null}
               <div className="flex flex-wrap gap-2.5">
                 {view.photosPath ? (
@@ -959,7 +1094,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   </Link>
                 ) : null}
                 <button type="button" onClick={onClose} className={btnQuiet}>
-                  {t("jobs.sell.done.later")}
+                  {t(view.photosPath ? "jobs.sell.done.later" : "jobs.sell.close")}
                 </button>
               </div>
             </div>

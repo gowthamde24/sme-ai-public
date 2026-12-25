@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -11,6 +11,7 @@ import { ProductEditor, type EditorActions } from "./ProductEditor";
 import { BASE, WORDS } from "./mat-test-kit";
 
 const item = parseItem(ITEM_JSON);
+const one = parseItem({ ...ITEM_JSON, active: true, assistant_may_tell: true, photo_count: 1, photos: [PHOTO_JSON] });
 const mocked = (f: unknown) => f as ReturnType<typeof vi.fn>;
 function acts(over: Partial<EditorActions> = {}) {
   return {
@@ -117,6 +118,18 @@ describe("photos and the extra details", () => {
 });
 
 describe("changing a product", () => {
+  it("the last photo of a shown product goes: the assistant keeps what it knew; hiding it does not send that", async () => {
+    const first = show({ item: one });
+    fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+    await save();
+    expect(mocked(first.a.save).mock.calls[0][1]).toMatchObject({ active: false, assistantMayTell: true });
+    cleanup();
+    const second = show({ item: one });
+    fireEvent.click(screen.getByLabelText("Show this product to customers"));
+    await save();
+    expect(mocked(second.a.save).mock.calls[0][1]).toMatchObject({ active: false });
+    expect(mocked(second.a.save).mock.calls[0][1]).not.toHaveProperty("assistantMayTell");
+  });
   it("starts from what is saved and offers to clear the price (Owner)", async () => {
     const { a } = show({ item });
     expect(screen.getByLabelText("Name")).toHaveValue(item.name);
