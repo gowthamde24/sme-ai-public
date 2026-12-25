@@ -9,54 +9,13 @@ For example: Maroon Kanchi pattu with temple border Fabric
 Zari
 <select label="Zari">
   options: No zari=none* | Light zari=light | Rich zari=rich
-legend: Colours
-<checkbox label="Red">
-Red
-<checkbox label="Maroon">
-Maroon
-<checkbox label="Pink">
-Pink
-<checkbox label="Orange">
-Orange
-<checkbox label="Yellow">
-Yellow
-<checkbox label="Green">
-Green
-<checkbox label="Blue">
-Blue
-<checkbox label="Navy blue">
-Navy blue
-<checkbox label="Purple">
-Purple
-<checkbox label="Black">
-Black
-<checkbox label="White">
-White
-<checkbox label="Cream">
-Cream
-<checkbox label="Gold">
-Gold
-<checkbox label="Silver">
-Silver
-<checkbox label="Brown">
-Brown
-<checkbox label="Grey">
-Grey
-<checkbox label="Many colours">
-Many colours Pick one to four.
-Border
+Colours None chosen yet
+[button type=button: Choose]
+Pick one to four. Border
 <text label="Border" maxlength=120 described-by="Optional. A few words, for example: Temple border in gold zari.">
-Optional. A few words, for example: Temple border in gold zari.
-legend: Occasions
-<checkbox label="Wedding">
-Wedding
-<checkbox label="Festival">
-Festival
-<checkbox label="Every day">
-Every day
-<checkbox label="Party">
-Party Optional. Pick up to four.
-Price range
+Optional. A few words, for example: Temple border in gold zari. Occasions None chosen yet
+[button type=button: Choose]
+Optional. Pick up to four. Price range
 <select label="Price range" described-by="Customers are told this range. It is not an exact price.">
   options: No price yet=* | Under ₹5,000=under_5k | ₹5,000 to ₹10,000=5k_10k | ₹10,000 to ₹25,000=10k_25k | ₹25,000 to ₹50,000=25k_50k | Above ₹50,000=above_50k
 Customers are told this range. It is not an exact price. Stock

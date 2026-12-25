@@ -1,5 +1,6 @@
 "use client";
 
+import { COLOUR_DOT, MultiPick } from "./MultiPick";
 import { COLOURS, FABRICS, MAX_BORDER, MAX_COLOURS, MAX_NAME, MAX_OCCASIONS, OCCASIONS, PRICE_BANDS, STOCK_STATUSES, ZARIS, type Fabric, type PriceBand, type StockStatus, type Zari } from "@/lib/api/catalogue";
 
 import { CustomFieldsInputs } from "../fields/CustomFieldsInputs";
@@ -9,13 +10,12 @@ import { vocab } from "./ItemCard";
 import type { ItemFormSetters, ItemFormValues } from "./ItemFieldsSimple";
 import { bandText } from "./catalogue-logic";
 
-const CHECK_CHIP =
-  "inline-flex min-h-11 items-center gap-2 rounded-md border border-edge px-4 text-base has-[:checked]:border-brand-edge has-[:checked]:bg-brand-bg has-[:checked]:font-semibold has-[:checked]:text-brand-text has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:disabled]:opacity-60";
 const checkBox = "size-5 shrink-0 accent-brand-text";
 
 /** The fields of the add or change form of a saree without JOBS: every field in the open, one under the other. The editor holds the values and does the saving. */
 export function ItemFieldsClassic(p: ItemFormValues & ItemFormSetters) {
   const { words, busy, owner, item, name, fabric, colours, zari, border, occasions, band, stock, custom, priceText, clearPrice } = p;
+  const pickWords = { choose: say(words, "catalogue.pick.choose"), done: say(words, "catalogue.pick.done"), remove: (name: string) => say(words, "catalogue.pick.remove", { name }), none: say(words, "catalogue.pick.none"), count: (n: number, max: number) => say(words, "catalogue.pick.count", { n, max }) };
   return (
     <>
       <div>
@@ -60,18 +60,7 @@ export function ItemFieldsClassic(p: ItemFormValues & ItemFormSetters) {
         </div>
       </div>
 
-      <fieldset className="flex min-w-0 flex-col gap-2 border-0 p-0">
-        <legend className="mb-1 text-sm font-semibold">{say(words, "catalogue.field.colours")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {COLOURS.map((c) => (
-            <label key={c} className={CHECK_CHIP}>
-              <input type="checkbox" className={checkBox} checked={colours.includes(c)} disabled={busy || (!colours.includes(c) && colours.length >= MAX_COLOURS)} onChange={(e) => p.setColours((cur) => (e.target.checked ? [...cur, c] : cur.filter((x) => x !== c)))} />
-              {vocab(words, "colour", c, c)}
-            </label>
-          ))}
-        </div>
-        <p className={help}>{say(words, "catalogue.form.colours.help")}</p>
-      </fieldset>
+      <MultiPick id="cat-colours" label={say(words, "catalogue.field.colours")} help={say(words, "catalogue.form.colours.help")} options={COLOURS} value={colours} max={MAX_COLOURS} text={(c) => vocab(words, "colour", c, c)} dot={(c) => COLOUR_DOT[c] ?? null} disabled={busy} onChange={(next) => p.setColours(() => next)} words={pickWords} />
 
       <div>
         <label htmlFor="cat-border" className={label}>
@@ -83,18 +72,7 @@ export function ItemFieldsClassic(p: ItemFormValues & ItemFormSetters) {
         </p>
       </div>
 
-      <fieldset className="flex min-w-0 flex-col gap-2 border-0 p-0">
-        <legend className="mb-1 text-sm font-semibold">{say(words, "catalogue.field.occasions")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {OCCASIONS.map((o) => (
-            <label key={o} className={CHECK_CHIP}>
-              <input type="checkbox" className={checkBox} checked={occasions.includes(o)} disabled={busy || (!occasions.includes(o) && occasions.length >= MAX_OCCASIONS)} onChange={(e) => p.setOccasions((cur) => (e.target.checked ? [...cur, o] : cur.filter((x) => x !== o)))} />
-              {vocab(words, "occasion", o, o)}
-            </label>
-          ))}
-        </div>
-        <p className={help}>{say(words, "catalogue.form.occasions.help")}</p>
-      </fieldset>
+      <MultiPick id="cat-occasions" label={say(words, "catalogue.field.occasions")} help={say(words, "catalogue.form.occasions.help")} options={OCCASIONS} value={occasions} max={MAX_OCCASIONS} text={(o) => vocab(words, "occasion", o, o)} disabled={busy} onChange={(next) => p.setOccasions(() => next)} words={pickWords} />
 
       <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
         <div>
