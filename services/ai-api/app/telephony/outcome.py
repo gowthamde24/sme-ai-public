@@ -69,21 +69,27 @@ def cost_paise(duration_s: float, per_minute_paise: int, pulse_s: int = 60) -> i
     return math.ceil(duration_s / pulse) * per_pulse
 
 
+# the record itself says that somebody has something to do ("owner to check and call back") although `owed` was left out
+_SUMMARY_OWES = re.compile(r"\b(?:owner|team|staff|manager|somebody|someone)\s+(?:to|will|should|must|needs?\s+to)\s+[a-z]+", re.IGNORECASE)
+
+
 def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None) -> CallOutcome:
     """An INCOMING call after which a person owes the caller something: they asked to be called back, or the assistant said somebody would find out or get back. Written as `captured.follow_up`, which puts the
     call on Today until it is marked done. Only this code sets it (whatever the summary model answered is removed). Not for do-not-call, and not where Today has its own item (asked for a person, a visit time).
     (25 Dec 2026) Owed when the summary says so (`owed`, in whatever words and for whatever business) OR the word lists heard a promise: a to-do too many is acceptable, one too few is not. What is owed is written beside it."""
-    from app.telephony import promises
+    from app.telephony import general_rules, promises
 
     captured = {k: v for k, v in result.captured.items() if k != "follow_up" and not k.startswith(OWED_KEY)}
     owed = result.owed if direction == "inbound" and not result.do_not_call and result.category != "do_not_call" else {}
+    if direction == "inbound" and not result.do_not_call and any(general_rules.says_emergency(s) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant" for s in re.split(r"[.!?।\n]", str(t.get("text", "")))):
+        owed = {"what": "Somebody may be in danger: call back at once", **owed, "reason": "urgent"}   # the assistant sent them to the emergency number: urgent also when the summary failed
     why = ""
     if direction == "inbound" and not result.do_not_call and result.category != "do_not_call" and not result.handover and "visit_at" not in captured:
         if result.category == "call_back_later" or result.callback_at is not None:
             why = "asked_to_be_called"
         elif promises.follow_up_promised([str(t.get("text", "")) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant"], name):
             why = "question"
-        elif owed or result.visit_wish:   # a wish somebody must answer, whatever words the assistant used
+        elif owed or result.visit_wish or _SUMMARY_OWES.search(result.summary or ""):   # a wish somebody must answer, whatever words the assistant used
             why = "question"
         if owed:   # a caller who wants a person, complains or is in trouble is called; that is said first
             why = "asked_to_be_called" if "asked_to_be_called" in (why, OWED_REASONS[owed["reason"]]) else why

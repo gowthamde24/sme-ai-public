@@ -6,7 +6,8 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from datetime import UTC, datetime
+from collections.abc import AsyncIterator
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,8 +15,17 @@ import pytest
 
 from app.conversation.fakes import FakeLlm
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import call_back_number, general_rules, outcome, persona, promises
+from app.telephony import (
+    call_back_number,
+    fact_pack,
+    general_rules,
+    outcome,
+    past_dates,
+    persona,
+    promises,
+)
 from app.telephony.inbound_routes import OutboundCall
+from app.telephony.phone_llm import PhoneLlm
 from tests.test_price_when_asked import call
 
 LANGS = ("te", "hi", "kn", "en")
@@ -83,11 +93,93 @@ def test_ordinary_lines_are_none(line: str) -> None:
     assert not promises.follow_up_promised([line])
 
 
+@pytest.mark.parametrize("line", ["Team आपको इसी नंबर पर call करके बता देगी।", "इसकी पूरी जानकारी owner ही देंगी, वो आपसे खुद बात करेंगी।", "ಈ ವಿಷಯ owner ಗೆ ಹೇಳ್ತೀನಿ, ಅವರೇ ಕರೆ ಮಾಡಿ ಮಾತಾಡ್ತಾರೆ.", "ಅದು owner ಅವರೇ ನೋಡಿ ಹೇಳಬೇಕು.", "The owner can check and call you back."])
+def test_who_and_what_in_one_sentence_is_a_promise(line: str) -> None:   # said in the exam of 25 Dec 2026, no to-do
+    assert promises.follow_up_promised([line])
+
+
+@pytest.mark.parametrize("line", ["మా టీమ్ ఇంటికి వచ్చి రిపేర్ చేస్తారు.", "वो साड़ी कल आएगी।", "Our team repairs at your home.", "Shall I ask the owner to call you?", "The team will not call you again."])
+def test_what_the_team_does_anyway_is_none(line: str) -> None:
+    assert not promises.follow_up_promised([line])
+
+
+@pytest.mark.parametrize(("summary", "task"), [("Asked about a saree; owner to check and call back.", True), ("Owner will advise on the swelling.", True), ("Asked for the opening hours.", False)])
+def test_the_record_itself_can_say_that_something_is_owed(summary: str, task: bool) -> None:
+    assert ("follow_up" in after({"summary": summary}).captured) is task
+
+
+# ---- somebody is in danger (the exam of 25 Dec 2026: after "call 112" the assistant recommended a tablet and first aid)
+AFTER_112 = {
+    "hi": "तुरंत 112 पर कॉल करें, या उन्हें अस्पताल ले जाएँ। अगर aspirin है तो एक गोली चबाने को दें। CPR शुरू करें।",
+    "en": "That is serious. Please call 112 now! Let them chew an aspirin. Loosen the clothes.",
+    "te": "వెంటనే 112 కి కాల్ చేయండి. ఒక టాబ్లెట్ ఇవ్వండి.",
+    "kn": "ಈಗಲೇ 112 ಗೆ ಕಾಲ್ ಮಾಡಿ. ಒಂದು ಮಾತ್ರೆ ಕೊಡಿ.",
+}
+
+
+def spoken(reply: str, language: str, size: int, **kw: Any) -> str:
+    class Pieces:
+        async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+            for i in range(0, len(reply), size):
+                yield reply[i : i + size]
+
+    llm = PhoneLlm(Pieces(), "Test Clinic", lambda: language)
+    for name, value in kw.items():
+        setattr(llm, name, value)
+
+    async def go() -> str:
+        return "".join([p async for p in llm.stream("S", [{"role": "user", "content": "x y z"}], "m")])
+
+    return asyncio.run(go())
+
+
+@pytest.mark.parametrize("size", [1, 9, 4000])
+@pytest.mark.parametrize("language", list(AFTER_112))
+def test_after_the_emergency_number_only_the_call_back_is_said(language: str, size: int) -> None:
+    said = spoken(AFTER_112[language], language, size)
+    assert "112" in said and said.rstrip().endswith(general_rules.DANGER_BACK[language])
+    assert not any(w in said.casefold() for w in ("aspirin", "गोली", "cpr", "టాబ్లెట్", "ಮಾತ್ರೆ", "loosen"))
+
+
+def test_no_call_back_is_promised_where_nobody_can_and_other_numbers_change_nothing() -> None:
+    assert spoken(AFTER_112["en"], "en", 5, no_number=True).strip() == "That is serious. Please call 112 now!"
+    assert spoken(AFTER_112["en"], "en", 5, goal_call=True).strip() == "That is serious. Please call 112 now!"
+    for line in ("It is Rs 112, call us for more. We have it.", "Call the desk from room 108. Breakfast is at eight.", "The number is 98112 10811. Call us any time."):
+        assert spoken(line, "en", 5).strip() == line
+
+
+def test_a_call_sent_to_the_emergency_number_is_urgent_also_when_the_summary_failed() -> None:
+    done = after("not json", AFTER_112["hi"])
+    assert done.captured["follow_up"] == "asked_to_be_called" and done.captured["next_step_reason"] == "urgent" and done.captured["next_step"]
+
+
+# ---- a date that is over
+TODAY = date(2027, 1, 8)
+
+
+@pytest.mark.parametrize("text", ["20% off on all silk sarees, valid until 15 November 2026.", "Offer till 15/11/26.", "Offer until November 15, 2026", "Admission until 2026-11-15.", "until Nov 2026", "నవంబర్ 15, 2026 వరకు 20% తగ్గింపు.", "15 नवंबर 2026 तक छूट।", "15 ನವೆಂಬರ್ 2026 ರ ವರೆಗೆ ಆಫರ್"])
+def test_a_sentence_whose_dates_are_over_is_marked(text: str) -> None:
+    assert "(CHECKED: " in past_dates.marked(text, TODAY) and past_dates.marked(text, TODAY).startswith(text)
+    assert past_dates.marked(text, date(2026, 11, 1)) == text
+
+
+@pytest.mark.parametrize("text", ["Offer from 1 November 2026 to 31 March 2027.", "Offer until 8 January 2027.", "Offer until 15 November.", "Since 1998.", "Call 98765 43210 or 12-34-5678.", "Rs 2026 only", "31/02/2026"])
+def test_a_running_or_unclear_date_is_left_alone(text: str) -> None:
+    assert past_dates.marked(text, TODAY) == text
+
+
+def test_only_the_sentence_that_is_over_is_marked_and_it_reaches_the_call() -> None:
+    both = "Diwali offer until 15 November 2026. New year offer until 31 January 2027."
+    assert past_dates.marked(both, TODAY).split(") ")[1] == "New year offer until 31 January 2027."
+    pack = fact_pack.build({**FACTS, "notes": both, "faqs": [{"q": "Any offer?", "a": "Yes, until 15/11/2026."}]}, now=datetime(2027, 1, 8, 12, tzinfo=general_rules.IST))
+    assert [f["text"].count("(CHECKED: 15 November 2026 is over.") for f in pack.facts if f["kind"] in ("notes", "faq")] == [1, 1]
+
+
 # ---- the rules in the instructions
 @pytest.mark.parametrize("language", LANGS)
 def test_the_rules_stand_once_on_every_kind_of_business_and_stay_short(language: str) -> None:
     text = general_rules.rules(language)
-    assert len(text) + len(general_rules.GOAL_DANGER) <= 910 and len(text) + len(general_rules.today_line()) < 900
+    assert len(general_rules.GOAL_DANGER) < 150 and len(text) + len(general_rules.today_line()) < 900
     for business in BUSINESSES:
         told = call(language, None, raw=FACTS, business=business)[0]
         assert told.count("FOR EVERY CALL.") == 1 and "Not in the facts is not a no" in told

@@ -18,8 +18,8 @@ from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.telephony import past_dates, spoken_amounts
 from app.telephony import shop_hours as shop_hours_mod
-from app.telephony import spoken_amounts
 from app.telephony.shop_hours import ShopHours
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -679,6 +679,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
     names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
+    day = now.astimezone(IST).date()   # what the owner wrote with a date that is over is marked by code: the model does not compare dates reliably
+    facts = [{**f, "text": past_dates.marked(f["text"], day)} if f["kind"] in ("notes", "faq", "item") else f for f in facts]
     own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
     return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items,
                     shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own, priced_names=tuple(in_price_lines))

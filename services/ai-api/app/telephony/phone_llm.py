@@ -30,6 +30,7 @@ from app.telephony import (
     apology,
     call_back_number,
     closing,
+    general_rules,
     language_rule,
     owner_wish,
     persona,
@@ -113,6 +114,12 @@ class PhoneLlm:
         if self.no_number:
             return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
         return follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
+
+    def _calls_back(self, language: str) -> str:
+        """That somebody calls back, after the emergency number; "" where nobody can (no number, or a goal call, which promises nothing)."""
+        if self.goal_call or self.no_number:
+            return ""
+        return follow_up_mod.in_rules(general_rules.DANGER_BACK.get(language, general_rules.DANGER_BACK["en"]), self.follow_up or follow_up_mod.TEAM, language)
 
     def _fixed(self, line: str) -> str:
         """One of the code's own lines, on its way to the voice: the voice is told, so that it is not taken for the model's words."""
@@ -487,6 +494,7 @@ class PhoneLlm:
             model_pieces = self._about_goods(model_pieces)
         if self._walk_in() and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
             model_pieces = visit_question.let_go(messages, model_pieces, visit_question.LET_GO.get(self._line_language(ours[-1:]), visit_question.LET_GO["en"]))
+        model_pieces = general_rules.only_the_emergency(model_pieces, self._calls_back(language))   # "call 112": nothing about medicine or first aid after it
         shown = invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces)
         async for piece in shown if stripper is None else self._true_about_language(shown, both):
             if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):
