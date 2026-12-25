@@ -99,7 +99,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
         <p role="note" data-part="auto-send-off" className="m-0 text-[15px] text-ink">
           {t("sg.v.auto.sendoff")}{" "}
           {role === "owner" && sending?.platform_switch_on ? (
-            <Link href={`${base}/settings/all?section=agent`} className="font-semibold text-brand-text underline underline-offset-4">
+            <Link href={`${base}/settings/all?from=assistant&section=agent`} className="font-semibold text-brand-text underline underline-offset-4">
               {t("sg.v.turnon")}
             </Link>
           ) : null}
