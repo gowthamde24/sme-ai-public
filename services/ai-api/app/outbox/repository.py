@@ -58,6 +58,10 @@ class OutboxRepository(Protocol):
     def unsend_said(
         self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID
     ) -> dict[str, Any]: ...
+    def send_now(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID) -> dict[str, Any]: ...
+    def quiet_until(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def outlook(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> dict[str, str]: ...
+    def recent(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]: ...
     def claim_due(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]: ...
     def mark(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def set_settings(
@@ -283,6 +287,35 @@ class PostgrestOutboxRepository:
     ) -> dict[str, Any]:
         return self._rpc_object(
             token, "outbox_unsend_said", {"p_tenant_id": str(tenant_id), "p_message_id": str(message_id)}
+        )
+
+    def send_now(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID) -> dict[str, Any]:
+        """Makes an approved message due now, or by night leaves it for the morning (migration 20261231998825). It hands nothing over: the claim does, to one dispatcher only."""
+        return self._rpc_object(token, "outbox_send_now", {"p_tenant_id": str(tenant_id), "p_message_id": str(message_id)})
+
+    def quiet_until(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """`goes_at`: the end of the quiet hours this business is in, or null by day; `stopped`: "billing" when its plan lets no message go, else null."""
+        return self._rpc_object(token, "outbox_quiet_until", {"p_tenant_id": str(tenant_id)})
+
+    def outlook(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> dict[str, str]:
+        """Which of these waiting messages cannot go at their time, and why (billing, template_required, window_closed). One that can go is not in it."""
+        if not message_ids:
+            return {}
+        found = self._rpc_object(token, "outbox_outlook", {"p_tenant_id": str(tenant_id), "p_ids": [str(m) for m in message_ids]})
+        return {str(k): str(v) for k, v in found.items()}
+
+    def recent(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        """The newest messages the assistant or a person made (never the automatic ones), with the person's name: what "did it go?" is about."""
+        return self._rows(
+            "/outbox_messages",
+            token,
+            {
+                "select": "id,contact_id,status,reason,scheduled_for,claimed_at,sent_at,failure_code,body,created_at,contact:contacts(full_name)",
+                "tenant_id": f"eq.{tenant_id}",
+                "source": "in.(assistant,owner)",
+                "order": "created_at.desc,id.desc",
+                "limit": str(limit),
+            },
         )
 
     def decide(

@@ -105,6 +105,7 @@ ROUTE_WORDS = frozenset(
         "goodwill-credit", "unmask",   # POST /admin/businesses/{id}/goodwill-credit (14 Nov)
         "canned", "notes", "money", "summary", "failed-payments", "invoices.csv",   # admin 14 Nov
         "call-limit", "ask-consent", "ask-first", "dismiss", "rows", "unsend",   # tasks, imports
+        "send-now",   # beside Undo (25 Dec)
         "alerts", "ack", "google",   # admin usage and alerts (14 Nov)
         "phone-kyc", "options", "live-photo",   # /phone-kyc (14 Nov; the live photo, 25 Dec)
         "business", "aadhaar", "pan", "gst", "documents", "details",   # /phone-kyc/business steps

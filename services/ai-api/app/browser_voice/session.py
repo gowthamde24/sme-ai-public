@@ -61,6 +61,7 @@ from app.turns.intent import (
 )
 from app.turns.intent import Kind as TurnKind
 from app.turns.lead_finder import is_answer as lf_is_answer
+from app.turns.message_when import asked, wants_send_now
 from app.turns.support import is_support_request
 from app.turns.words import about_words
 from app.voice.interface import VoiceError
@@ -335,8 +336,9 @@ class VoiceSession:
         return bool(self.parts.fast_smalltalk) and not self._asks_our_support(text) and classify(text, self._previous).kind in ("smalltalk", "general") and not self.pending_action and not self.pending_search
 
     def _asks_our_support(self, text: str) -> bool:
-        """The owner in Live talk asks for Stack19's own support (app/turns/support.py): the written chat's turn gives its fixed answer. Never on a phone call or its rehearsal (`one_thread` is Live talk only)."""
-        return self.parts.one_thread and is_support_request(text)
+        """The owner in Live talk asks for Stack19's own support (app/turns/support.py), or what became of a message ("did it go?", "send it now": app/turns/message_when.py): the written chat's turn gives its fixed answer.
+        Never on a phone call or its rehearsal (`one_thread` is Live talk only)."""
+        return self.parts.one_thread and (is_support_request(text) or asked(text) is not None or wants_send_now(text))
 
     # ---- the router: the SAME one as the written chat (job EA) -------------------------------------------------------------------------------------
 
