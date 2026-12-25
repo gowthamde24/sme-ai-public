@@ -762,6 +762,8 @@ async def run_call(
 
         samples.begin(lambda: asyncio.wait_for(asyncio.shield(marking), 2.0), samples_to_do)
         phone_llm.samples = samples
+        if hasattr(parts.tts, "photo_state"):
+            parts.tts.photo_state = samples.state   # "I have sent them" and "have you sent them?": what really became of them
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
     try:

@@ -475,7 +475,9 @@ class PhoneLlm:
             self._event("handover")
             yield self._fixed(self._handover(language))
             return
-        if self.photo_line is not None and not self.goal_call:
+        sends = self.samples is not None and self.samples.on
+        photos_there = None
+        if self.photo_line is not None and not self.goal_call and not (sends and self.samples is not None and self.samples.nothing_yet() and any(call_samples.wish(text) == "send" for text in both)):
             about = any(photo_claims.names_photos(owner_note.caller_text(m["content"])) for m in messages[-5:-1] if isinstance(m.get("content"), str))
             photos_there = next((text for text in both if photo_claims.asks_if_sent(text, about=about)), None)
             if photos_there is not None:   # "have you sent the photos?", "they did not come": the code knows, the model would guess
@@ -488,14 +490,15 @@ class PhoneLlm:
                 last, admitted = rest, True
         if self.samples is not None and self.samples.on:
             system = f"{system}\n\n{call_samples.RULE}"
-            photos = self.samples.asked(both, ours_last, language)
+            photos = self.samples.asked(both, ours_last, language) if photos_there is None else None
             if photos is not None:   # the code sends them and says what became of it; the model answers whatever else was asked in the same breath
                 earlier = [owner_note.caller_text(m["content"]) for m in reversed(messages[:-1]) if isinstance(m.get("content"), str)][:4]
-                async for line in self.samples.lines([photos], earlier, language):
+                ask = call_samples.wish(photos) == "ask" and not call_samples.accepts(photos, ours_last)
+                async for line in self.samples.lines([photos], earlier, language, ask=ask):
                     yield self._fixed(line) + " "
-                rest = call_samples.beside(photos)
+                rest = None if ask else call_samples.rest_of(photos)   # (asked "shall I send them?": their yes comes first)
                 content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
-                if rest is None or not content or call_samples.accepts(photos, ours_last):
+                if rest is None or not content:
                     return
                 messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
                 last, admitted = rest, True

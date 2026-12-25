@@ -328,6 +328,114 @@ async def test_do_not_call_and_a_person_come_before_photos() -> None:
     assert db.sent == []
 
 
+# ---- want first asks, and "sample" and "photo" that are something else (the review of 25 Dec 2026) ------------------------------------------------------
+@pytest.mark.parametrize("text", ["I want to see photos of the flats", "can i get some pics", "నాకు ఫోటోలు కావాలి", "मुझे फोटो चाहिए", "ನನಗೆ ಫೋಟೋ ಬೇಕು", "can I have photos of the sofa", "naku photos kavali"])
+def test_only_wanting_photos_is_asked_back_first(text: str) -> None:
+    assert cs.wish(text) == "ask", text
+
+
+@pytest.mark.parametrize("text", ["send me photos", "I want photos on WhatsApp", "Please send some samples.", "samples on WhatsApp kavali", "show me photos of the dining table", "ఫోటోలు పంపండి", "फोटो भेज दीजिए", "ಸ್ಯಾಂಪಲ್ ತೋರಿಸಿ", "send me photos of your photo frames"])
+def test_a_word_of_sending_or_whatsapp_sends(text: str) -> None:
+    assert cs.wish(text) == "send", text
+
+
+@pytest.mark.parametrize("text", [
+    "I want sample collection at home", "can you send someone to collect the blood sample", "please send someone for sample collection", "I need to give a urine sample", "send me the blood sample report", "I want a sample", "do you test water samples, I need one tested",
+    "బ్లడ్ శాంపిల్ కోసం ఎవరినైనా పంపండి", "ఇంటికి వచ్చి శాంపిల్ కలెక్షన్ కావాలి", "ब्लड सैंपल लेने किसी को भेजिए", "घर से सैंपल कलेक्शन चाहिए", "ಬ್ಲಡ್ ಸ್ಯಾಂಪಲ್ ತಗೊಂಡು ಹೋಗೋಕೆ ಯಾರನ್ನಾದ್ರೂ ಕಳಿಸಿ",
+    "can you show me the sample flat", "send me the sample papers for class ten",
+    "I want a photo frame", "send me a photo frame", "I need passport size photos", "I want passport photo", "I want a wedding album", "I need a photo album for my daughter", "I want a photo shoot", "ఫోటో ఫ్రేమ్ కావాలి", "పాస్‌పోర్ట్ సైజ్ ఫోటోలు కావాలి",
+    "फोटो फ्रेम चाहिए", "पासपोर्ट साइज फोटो चाहिए", "ಫೋಟೋ ಫ್ರೇಮ್ ಬೇಕು", "ಪಾಸ್‌ಪೋರ್ಟ್ ಸೈಜ್ ಫೋಟೋ ಬೇಕು",
+])
+def test_a_sample_a_lab_takes_and_a_thing_made_of_photos_are_no_wish(text: str) -> None:
+    assert cs.wish(text) is None, text
+
+
+@pytest.mark.parametrize("text", ["yes", "Yes, the 3 BHK one", "ok send", "yes, and how much is it?", "అవును", "हाँ भेज दीजिए", "ಸರಿ"])
+def test_a_yes_to_our_question_counts_with_more_behind_it(text: str) -> None:
+    for language in cs.LINES:
+        for key in ("ask", "not_yet"):
+            assert cs.accepts(text, cs.LINES[language][key]), (language, key)
+    assert not cs.accepts(text, "Shall I book a visit?")
+
+
+def test_a_no_to_our_question_sends_nothing() -> None:
+    assert not any(cs.accepts(t, cs.LINES["en"]["ask"]) for t in ("no", "no need", "yes but don't send now", "వద్దు", "नहीं", "ಬೇಡ", "What time do you open?"))
+
+
+TILES = [item("Sofa Milano", "s1", "grey"), item("Dining Table Oak", "s2", "brown")]
+
+
+@arun
+async def test_any_business_asks_first_and_sends_what_was_meant() -> None:
+    """A builder, a restaurant and a furniture shop: "I want to see ..." is asked back, the yes sends the items named before."""
+    for items, want, photo in ((FLATS, "I want to see photos of the 3 BHK flat", "f2"), (MENU, "I want to see photos of the paneer tikka", "m2"), (TILES, "can I get photos of the dining table", "s2")):
+        db = Db(items=items)
+        s, notes = await ready(db)
+        model = Recording()
+        llm = PhoneLlm(model, "Any Business", lambda: "en")
+        llm.samples = s
+        first = (await reply(llm, want)).strip()
+        assert first == cs.LINES["en"]["ask"] and db.sent == [] and model.asked == []
+        out = await reply(llm, "yes please", [{"role": "user", "content": want}, {"role": "assistant", "content": first}])
+        assert cs.LINES["en"]["sending"] in out and [x["photos"] for x in db.sent] == [[photo]] and notes == []
+
+
+@arun
+async def test_a_yes_with_a_question_gets_both() -> None:
+    db = Db(items=MENU)
+    s, _ = await ready(db)
+    model = Recording()
+    llm = PhoneLlm(model, "Any Business", lambda: "en")
+    llm.samples = s
+    out = await reply(llm, "yes, and how much is it?", [{"role": "user", "content": "I want photos of the veg biryani"}, {"role": "assistant", "content": cs.LINES["en"]["ask"]}])
+    assert cs.LINES["en"]["sending"] in out and "nine hundred" in out and "how much" in model.asked[0][1][-1]["content"] and db.sent[0]["photos"] == ["m3"]
+
+
+@arun
+async def test_a_business_without_photos_offers_nothing_and_its_call_is_the_usual_one() -> None:
+    """A lab, a clinic, a school, a repair service: WhatsApp was chosen, but nothing is published. The model gets the same words as with no switch at all, for every sentence."""
+    for items in ([], [{"item_id": "x", "name": "Blood test at home", "fabric": None, "colours": [], "photo_id": None}]):
+        empty, _ = await ready(Db(items=items))
+        assert not empty.on and empty.state("en") is None
+        for text in ("I want sample collection at home", "send me photos", "send someone to collect the sample", "what are your timings?"):
+            seen = []
+            for samples in (None, empty):
+                model = Recording()
+                llm = PhoneLlm(model, "City Lab", lambda: "en")
+                llm.samples = samples
+                seen.append((await reply(llm, text), model.asked))
+            assert seen[0] == seen[1] and "PHOTOS" not in seen[0][1][0][0], text
+
+
+@arun
+async def test_a_lab_that_shows_photos_still_understands_a_blood_sample() -> None:
+    db = Db(items=[item("Reception and waiting room", "l1")])
+    s, _ = await ready(db)
+    model = Recording()
+    llm = PhoneLlm(model, "City Lab", lambda: "en")
+    llm.samples = s
+    await reply(llm, "please send someone home to collect the blood sample")
+    assert db.sent == [] and len(model.asked) == 1
+
+
+@arun
+async def test_have_you_sent_it_gets_the_real_state() -> None:
+    history = [{"role": "user", "content": "photos of the flats please"}, {"role": "assistant", "content": "One moment."}]
+    for outcome, line in (("sending", "already"), ("later", "later"), ("greeting", "greeted"), ("held", "held"), ("no", "todo")):
+        s, _ = await ready(Db(items=FLATS, outcomes=(outcome,)))
+        llm = PhoneLlm(Recording(), "Any Business", lambda: "en")
+        llm.samples = s
+        llm.photo_line = lambda language, s=s: s.state(language) or ""  # type: ignore[misc]
+        assert (await reply(llm, "did the photos come?", history)).strip() == cs.LINES["en"]["not_yet"], outcome
+        await said(s, "send photos of the villa")
+        assert (await reply(llm, "Have you sent it?", history)).strip() == cs.LINES["en"][line], outcome
+
+
+def test_no_line_the_caller_hears_and_no_instruction_names_a_kind_of_business() -> None:
+    words = " ".join([*(line for lines in cs.LINES.values() for line in lines.values()), *cs.INTRO.values(), cs.RULE]).lower()
+    assert not [w for w in ("shop", "saree", "sari", "silk", "cloth", "షాప్", "చీర", "दुकान", "साड़ी", "ಶಾಪ್", "ಅಂಗಡಿ", "ಸೀರೆ") if w in words]
+
+
 # ---- through a whole call -------------------------------------------------------------------------------------------------------------------------
 class Store(FakeCallStore):
     def __init__(self) -> None:
