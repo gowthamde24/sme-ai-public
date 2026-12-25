@@ -1046,6 +1046,83 @@ def bare_paise(text: str, *, price_context: bool = False, names: frozenset[str] 
 _NAMES_IT = _set("booking reference ref count order token account house ward roll serial thread member బుకింగ్ రిఫరెన్స్ రెఫరెన్స్ ఆర్డర్ ఇంటి అకౌంట్ కౌంట్ मकान बुकिंग रेफरेंस रेफरन्स ऑर्डर अकाउंट काउंट खाता ಬುಕಿಂಗ್ ರೆಫರೆನ್ಸ್ ಆರ್ಡರ್ ಮನೆ ಅಕೌಂಟ್ ಕೌಂಟ್")
 
 
+# ---- a call whose AI employee may not state a price (25 Dec 2026): every number that can be one counts, also a small one ("Tea is 20.") and one beside a fee word. Read only then: with prices on nothing here is asked
+FEE_WORDS = re.compile(r"\bfees?\b|\bemis?\b|\bcharges?\b|ఫీజు|ఫీజ్|ఫీస్|ఛార్జ|చార్జ|फ़ीस|फीस|फ़ीस|शुल्क|चार्ज|ಫೀಸ್|ಫೀಸು|ಫೀಜು|ಶುಲ್ಕ|ಚಾರ್ಜ್", re.IGNORECASE)
+# with prices off a number is a price UNLESS it is one of the known kinds below (review, 25 Dec 2026: "It starts from 400 onwards", "You pay 400 when you come" got out while only some next words made a price)
+_NAMED_BY = _set("class classes grade grades standard std nursery lkg ukg room floor door house flat plot shop no number phone mobile order booking token batch section route bus platform gate lane street road blocks block sector page step part level age ages aged "
+                 "counter extension version size capacity strength quantity minimum rating score code pin pincode "
+                 "తరగతి తరగతులు క్లాస్ క్లాసులు రూమ్ ఫ్లోర్ నంబర్ ఆర్డర్ బ్యాచ్ కక్ష్య సైజు సైజ్ कक्षा कक्षाएं कक्षाएँ क्लास रूम कमरा नंबर ऑर्डर बैच मंजिल साइज ತರಗತಿ ತರಗತಿಗಳು ಕ್ಲಾಸ್ ರೂಮ್ ನಂಬರ್ ಆರ್ಡರ್ ಬ್ಯಾಚ್ ಮಹಡಿ ಸೈಜ್")
+_IS = _set("is are was : = of about around upto up హై है हैं")   # "batch size is 30", "ages: 5"
+_JOINS = _set("to and - – — or till until నుంచి నుండి వరకు మరియు లేదా से और या तक ರಿಂದ ಇಂದ ಮತ್ತು ವರೆಗೆ")   # "10 to 6", "5 to 7 days": both numbers are of one kind
+_BEFORE_A_YEAR = _set("in since from year established founded batch session until till by of sinc")
+_THINGS = _set("km kms kilometre kilometres kilometer kilometers part parts instalment instalments installment installments person people patient patients doctor doctors staff minutes min mins feet mg "
+               "భాగాలు కాపీలు ఫోటోలు డాక్టర్లు టీచర్లు పిల్లలు विद्यार्थी डॉक्टर टीचर किस्तों किस्त कॉपी फोटो ಡಾಕ್ಟರ್ ಟೀಚರ್ ಕಂತು ಕಂತುಗಳು ಫೋಟೋ ವಿದ್ಯಾರ್ಥಿಗಳು")
+_NO_PLURAL = _set("rupees bucks onwards towards upwards always plus less this thus as is was has does depends includes covers starts begins goes comes gets costs applies means works makes needs takes becomes stays remains varies besides perhaps "
+                  "yes ours yours its his hers theirs unless across discounts charges fees taxes extras paise")
+_OPENING = re.compile(r"\bopen|\bclos|\btimings?\b|\bhours?\b|\blunch\b|\bbreak\b|\bcome\b|\bbetween\b|\bmorning|\bevening|\bvisit|day\b|days\b|\bweekend|తెరి|ఓపెన్|టైమ్|గంట|వారం|खुल|बंद|समय|बजे|वार\b|ತೆರೆ|ಓಪನ್|ಸಮಯ|ಗಂಟೆ|ವಾರ", re.IGNORECASE)
+
+
+def possible_prices(text: str, *, asked: bool) -> list[int]:
+    """The numbers of a sentence (its clock times taken out) that may be a price, in paise: every number that is not a phone number, a date, a year, a time, a count with its unit, a class, a room, an order or a percentage. `asked`: a price
+    was asked, or a note is cleaned; without that only in a sentence with a price or fee word."""
+    if len(text) > 2000:
+        return [a for part in parts(text, 2000) if part is not None for a in possible_prices(part, asked=asked)]
+    text = " ".join(text.split())
+    tokens = _tokens(text)
+    cue = FEE_WORDS.search(text) is not None or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
+    if not cue and not asked:
+        return []
+    found: list[tuple[int, int, bool, int]] = []   # (first token, the one after the last, of a known kind?, paise)
+    i = 0
+    while i < len(tokens):
+        if not tokens[i].items or tokens[i].items[0][0] in (AND, A):
+            i += 1
+            continue
+        end = i + 1
+        while end < len(tokens) and tokens[end].items and tokens[end].items[0][0] not in (AND, A):
+            end += 1
+        value = _value(_split_items(tokens[i:end]))   # (in paise)
+        if any(c.isdigit() for c in text_of(tokens[i:end])) or value is None or value >= 1000:   # (not "this one", "both the two")
+            found.append((i, end, _known_kind(text, tokens, i, end, value), UNKNOWN if value is None else value))
+        i = end
+    known = [k for _, _, k, _ in found]
+    for n in range(1, len(found)):   # "5 to 7 days", "10 to 6 on Monday", "14-2-120"
+        (first, stop, _, one), (then, _, _, two) = found[n - 1], found[n]
+        if then - stop == 1 and tokens[stop].word in _JOINS:
+            hours = max(one, two) <= 1200 and min(one, two) > 0 and not cue and _OPENING.search(text) is not None
+            if known[n - 1] and (tokens[stop].word == "-" or not cue or first and tokens[first - 1].word in _NAMED_BY) or known[n] or hours:
+                known[n - 1] = known[n] = True
+    return [value for (_, _, _, value), k in zip(found, known, strict=True) if not k]
+
+
+def _known_kind(text: str, tokens: list[_Token], i: int, end: int, value: int | None) -> bool:
+    digits = text_of(tokens[i:end])
+    before, after = tokens[i - 1] if i else None, tokens[end] if end < len(tokens) else None
+    if sum(c.isdigit() for c in digits) >= 7 and "," not in digits:
+        return True   # a phone number
+    if tokens[i].start and text[tokens[i].start - 1].isalpha() and tokens[i].word.isascii() or after is not None and after.start == tokens[end - 1].end and after.word.isascii() and after.word.isalpha() and len(after.word) > 2 and any(c.isdigit() for c in digits):
+        return True   # a part of a code: "37ABCDE1234F1Z5"
+    j = i - 1
+    while j >= 0 and j >= i - 2 and tokens[j].word in _IS:
+        j -= 1
+    if j >= 0 and tokens[j].word in _NAMED_BY and (j == i - 1 or tokens[j].word in _SIZES):
+        return True   # "class 5", "room 204", "batch size is 30"
+    if i >= 2 and tokens[i - 1].word in _JOINS and tokens[i - 2].word in _NAMED_BY:
+        return True   # "nursery to 10"
+    if before is not None and before.word.startswith(_MONTH) or after is not None and (after.word.startswith(_MONTH) or after.word in _PERCENT or after.word in _THINGS or _counted(after)):
+        return True   # "15 June", "50 percent", "40 seats", "the 10th"
+    if after is not None and after.start > tokens[end - 1].end and after.word.isascii() and after.word.isalpha() and len(after.word) > 3 and after.word.endswith("s") and after.word not in _NO_PLURAL:
+        return True   # "2 photos", "10 classes"
+    return value is not None and 190000 <= value <= 209900 and before is not None and before.word in _BEFORE_A_YEAR and "," not in digits and "." not in digits   # "since 1998"
+
+
+_SIZES = _set("size capacity strength quantity minimum order rating score ages age classes code సైజు సైజ్ साइज ಸೈಜ್")
+
+
+def text_of(run: list[_Token]) -> str:
+    return " ".join(t.word for t in run)
+
+
 def _named_or_had(tokens: list[_Token], i: int) -> bool:
     return any(t.word in _NAMES_IT for t in tokens[max(0, i - 3): i]) or any(t.word in _HAVE for t in tokens[max(0, i - 1): i])
 

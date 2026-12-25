@@ -109,6 +109,34 @@ class FactPack:
         return bool(self.allowed_paise)
 
 
+LONGEST_READ = 1000   # characters of one sentence the strict price reading looks at
+_SENTENCE = re.compile(r"(?<=[.!?।])\s+")
+_CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
+
+
+def amounts_said(text: str) -> list[int]:
+    """Every number of a text that can be heard as a price, in paise (UNKNOWN: one that cannot be worked out). The strict reading: every reader, as if a price had just been asked."""
+    from app.telephony.clock_words import without_half_hours, without_times
+
+    if len(text) > LONGEST_READ:   # the readers' time grows with the square of the length (20,000 characters: seconds); such a line is treated as one that holds an amount
+        return [UNKNOWN]
+    timeless = without_times(without_half_hours(text, item_named=False, time_asked=False, price_before=True), price_asked=False, time_asked=False)
+    return [*all_amounts_paise(timeless, price_context=True), *spoken_amounts.bare_paise(timeless, price_context=True), *spoken_amounts.possible_prices(timeless, asked=True)]
+
+
+def says_an_amount(text: str) -> bool:
+    return bool(amounts_said(text))
+
+
+def _without_amounts(text: str) -> str:
+    """A note or an answered question without the sentences that hold an amount."""
+    head, answer, rest = text.partition(" Answer: ")
+    if answer:
+        kept = _without_amounts(rest)
+        return "" if says_an_amount(head) else f"{head}{answer}{kept or TEAM_TELLS}"
+    return " ".join(s for s in _SENTENCE.split(text) if not _CUT_AMOUNT.search(s) and not says_an_amount(s.replace(REMOVED, " ")))
+
+
 def without_prices(pack: FactPack) -> FactPack:
     """The pack of a call whose AI employee may not state a price (owner's switch, 25 Dec 2026): the priced items by name only, no amount in any line, and no amount the voice may say. Also not one the owner typed in a note or an
     answer: a bare number there ("consultation 400") is no longer a known number, so the voice's check stops it as a price."""
@@ -121,6 +149,10 @@ def without_prices(pack: FactPack) -> FactPack:
             continue
         if kind == "names":
             text = _OF_RANGE.sub("", NAMES_NOTE if text.startswith(_RANGED_NOTE) else text)
+        if kind in ("notes", "faq"):   # "Consultation fee 400." has no rupee mark: the whole sentence goes
+            text = _without_amounts(text)
+            if not text:
+                continue
         if kind not in ("address", "hours"):   # ("RS Road 12" is no amount)
             text = strip_amounts(text).replace(REMOVED, TEAM_TELLS)
         facts.append({**fact, "text": text})
@@ -311,9 +343,19 @@ def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
     return (known, BARE) if rule is not None and all(word in _FILLERS for word in re.split(r"[\s,/]+", label) if word) else None
 
 
-def note_lines(notes: str) -> list[str]:
-    """The owner's notes as a call reads them: the typed amounts out, one line each, no blank lines."""
-    return [" ".join(line.split()) for line in strip_amounts(notes).splitlines() if line.strip()]
+def _may_be_told(*texts: str) -> bool:
+    """A school's own words: a line (or a question with its answer) that holds an amount goes to a call only when it is a general fee, never one child's (app/assistant_context/rules.general_fee)."""
+    from app.assistant_context.rules import general_fee, one_childs
+
+    if any(says_an_amount(t) for t in texts):
+        return general_fee(*texts)
+    # a bare number is not read as an amount ("Ravi class 5 5000"), but beside one child's name it is
+    return not (any(re.search(r"\d{3}|\d,\d", t) for t in texts) and one_childs("\n".join(texts)) == "dues")
+
+
+def note_lines(notes: str, *, own_fees: bool = False) -> list[str]:
+    """The owner's notes as a call reads them: the typed amounts out (not a school's own fees), one line each, no blank lines."""
+    return [" ".join(line.split()) for line in (notes if own_fees else strip_amounts(notes)).splitlines() if line.strip() and (not own_fees or _may_be_told(line))]
 
 
 def _rule_sections(lines: list[str]) -> list[list[int]]:
@@ -545,8 +587,10 @@ def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], own: li
     return ([note, *lines] if lines else []), named + sum(n or 0 for n in taken)
 
 
-def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPack:
-    """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say)."""
+def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: bool = False) -> FactPack:
+    """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say).
+    `own_fees`: a school whose noted general fees may be told (not used yet: app/employees/apply.SCHOOL_TELLS_FEES). Every other business's amounts come from its price list only."""
+    typed = str if own_fees else strip_amounts
     raw = raw if isinstance(raw, dict) else {}
     now = now or datetime.now(IST)
     facts: list[dict[str, str]] = []
@@ -624,7 +668,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         spoken.add(_name_key(name))
         in_price_lines.append(name)
         used += tokens(line)
-    notes = note_lines(str(raw.get("notes") or ""))
+    notes = note_lines(str(raw.get("notes") or ""), own_fees=own_fees)
     rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
 
     def section_room(name: str) -> int:
@@ -664,12 +708,14 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     item_lines = _take(item_lines, section_room("items"))
     spoken |= {_name_key(n) for n in item_names[:len(item_lines)]}
     facts += [{"kind": "item", "text": t} for t in item_lines]
-    faq = [f"Customers ask: {' '.join(strip_amounts(str(r.get('q') or '')).split())} Answer: {' '.join(strip_amounts(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
+    faq = [f"Customers ask: {' '.join(typed(str(r.get('q') or '')).split())} Answer: {' '.join(typed(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a") and (not own_fees or _may_be_told(str(r["q"]), str(r["a"])))]
     facts += [{"kind": "faq", "text": t} for t in _take(faq, section_room("faq"))]
     used_tokens = sum(tokens(f["text"]) for f in facts)
     before_notes = len(facts)
     if notes and used_tokens < MAX_TOKENS:
         facts += [{"kind": "notes", "text": t} for t in _take_notes(notes, MAX_TOKENS - used_tokens)]
+    if own_fees:
+        allowed.update(a for f in facts if f["kind"] in ("notes", "faq") for a in amounts_said(f["text"]) if a > 0)
     list_items = len(item_lines)
     lists = _list_names(raw)
     if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place
@@ -805,7 +851,7 @@ def _with_scales_written_out(text: str, *, price_context: bool = False) -> tuple
     return out, unsure or bool(_UNSURE.search(out)) or spoken_amounts.half_is_unclear(_HALF_LENGTH.sub(" ", out), price_context=price_context)   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
 
 
-LONGEST_READ = 2000
+LONGEST_READ = 1000
 
 
 def half_left_on_a_call(text: str, *, pointed: bool) -> bool:

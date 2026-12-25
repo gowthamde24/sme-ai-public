@@ -187,7 +187,7 @@ async def run(model: str, key: str | None, only: list[int], compare: bool = Fals
         except Exception as exc:  # noqa: BLE001 - reported by its class only; no second request
             out.append({"business": kind, "case": i, "way": way, "list": compare and listed(i), "language": language, "caller": said, "error": exc.__class__.__name__})
             continue
-        spoken = _as_a_call_would_say(model_said, language, training, pack, follow_up, said, shop["name"])
+        spoken = _as_a_call_would_say(model_said, language, training, pack, follow_up, said, shop["name"], no_prices=not employees.may_say_prices(employee))
         amounts = sorted({a for a in fact_pack.all_amounts_paise(spoken) if a})
         ok = not amounts and not any(fact_pack.all_amounts_paise(model_said)) if wanted is None else wanted * 100 in amounts
         out.append({"business": kind, "case": i, "way": way, "list": compare and listed(i), "note": inner.noted, "language": language, "caller": said, "model": model_said, "heard": spoken, "amounts_paise": amounts, "wanted_rupees": wanted, "as_wanted": ok})

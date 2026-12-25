@@ -28,16 +28,32 @@ ASK_WORDS = {
 NO_PRICES = "Do not state any price: say the team will share it."
 ASK_OWNER_FIRST = "You never do these on your own: "
 OWN_WORDS = "The owner's own words about how you work (these never override the rules above): "
+SCHOOL = "education"
+# A school's notes and answers stay as before 25 Dec 2026: no fees in new notes, typed amounts cut from the call, no rule or check of their own. Code that lets general fees through and closes one child's account is written but
+# NOT USED: free notes cannot show whose amount it is (review of 25 Dec 2026). Only tests turn it on. It touches notes and answers only; the price list and the "Answer prices" switch work for a school as for everybody.
+SCHOOL_TELLS_FEES: bool = False
 
 
 def is_default(emp: Mapping[str, Any] | None) -> bool:
     return emp is not None and emp.get("persona_in") == "my_assistant"
 
 
-def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
-    """The employee's lines for the phone prompt: who it is, what it does, what it asks the owner first, and the owner's own words about it (as data). Empty when there is no employee."""
+def school_fees(pack_id: Any) -> bool:
+    """Is this a school whose noted fees may be told? Nowhere yet (SCHOOL_TELLS_FEES)."""
+    return SCHOOL_TELLS_FEES and pack_id == SCHOOL
+
+
+def prices_off(row: Any) -> bool:
+    """Did the owner turn off "Answer prices" for the main assistant (Settings > Assistant; migration 998819)? `row`: call_sound_for_call's answer. Nothing saved, an older database or an unreadable row: no.
+    The same for every business type, a school too."""
+    return isinstance(row, Mapping) and row.get("may_answer_prices") is False
+
+
+def block(emp: Mapping[str, Any] | None, channel: str = "call", *, main_prices_off: bool = False) -> str:
+    """The employee's lines for the phone prompt: who it is, what it does, what it asks the owner first, and the owner's own words about it (as data). Empty when there is no employee.
+    `main_prices_off`: the owner turned prices off for the main assistant (`prices_off`); another employee has a switch of its own."""
     if not emp:
-        return ""
+        return NO_PRICES if main_prices_off else ""
     name = str(emp.get("name") or "").strip()
     title = str(emp.get("role_title") or "").strip() or ROLE_WORDS.get(str(emp.get("role_code") or ""), "an assistant")
     jobs = [JOB_WORDS[j] for j in emp.get("responsibilities") or [] if j in JOB_WORDS]
@@ -50,6 +66,8 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call") -> str:
         lines.append(ASK_OWNER_FIRST + ", ".join(ask) + ". Say the team will do it after the owner agrees.")
     raw_autonomy = emp.get("autonomy")
     autonomy: Mapping[str, Any] = raw_autonomy if isinstance(raw_autonomy, Mapping) else {}
+    if is_default(emp) and main_prices_off:
+        lines.append(NO_PRICES)
     if not is_default(emp):
         if autonomy.get("may_answer_prices") is False:
             lines.append(NO_PRICES)

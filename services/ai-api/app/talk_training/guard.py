@@ -64,6 +64,42 @@ def safe_line(text: str, never_say: Sequence[str], language: str) -> str:
     return text
 
 
+# a parent asks about their own child's account ("how much do I still owe?", "ఇంకా ఎంత కట్టాలి", "what is my son's fee?"): the general fee is no answer to that (owner, 25 Dec 2026)
+# the money words of an account: they always win, whatever else is said
+CHILD_MONEY = re.compile(
+    r"\bow(?:e|es|ed|ing)\b|\bdues?\b|\bpending\b|\boutstanding\b|\bunpaid\b|\bbalance\b(?! between)|\barrears\b|\bremaining\b|\bleft\b(?! (?:to do|side|turn|hand))|\bstill (?:have to |need to |to )?pay\b|\byet to pay\b|\bmore to pay\b|\bmore (?:do|should|must|to) .{0,20}\bpay\b"
+    r"|\b(?:have|did|has|had) (?:i|we|he|she) (?:already )?pa(?:id|y)\b|\b(?:i|we|he|she) (?:have |has |had )?(?:already )?paid\b|\bpaid (?:so far|till now|until now|already)\b|\b(?:is|are|was) .{0,40}\bpaid\b|\bba+ki\b|\bbakaya\b"
+    r"|బకాయి|బాకీ|బాకి|పెండింగ్|బ్యాలెన్స్|డ్యూ|మిగతా|మిగిలి|ఇంకా ఎంత(?! ?మంది)|ఎంత కట్టా(?:ను|ం|ము|డు)"
+    r"|बकाया|बाकी|बाक़ी|बची|बचा|बचे|पेंडिंग|बैलेंस|ड्यू|और कितन[ाीे]|कितन[ाीे] (?:फीस |फ़ीस )?(?:भर|दे|जमा)\S* ?(?:दी|दिया|चुके|की|हो)(?!\S)"
+    r"|ಬಾಕಿ|ಉಳಿದ|ಪೆಂಡಿಂಗ್|ಬ್ಯಾಲೆನ್ಸ್|ಡ್ಯೂ|ಇನ್ನೂ ಎಷ್ಟು(?! ?ಜನ)|ಇನ್ನು ಎಷ್ಟು(?! ?ಜನ)|ಎಷ್ಟು ಕಟ್ಟಿದ್ದೇ", re.IGNORECASE)
+# somebody's own child: the account too, unless the turn names a class or asks about joining
+OWN_CHILD = re.compile(
+    r"\b(?:my|our) (?:\w+ )?(?:child(?:ren)?|sons?|daughters?|kids?|boys?|girls?|wards?|brother|sister|grandson|granddaughter|baby)(?:['’]s|s['’])|\b(?:for|of|does|must|should|will) (?:my|our) (?:\w+ )?(?:child(?:ren)?|sons?|daughters?|kids?|boys?|girls?|wards?|brother|sister|grandson|granddaughter|baby)\b|\b(?:my|our) (?:sons|daughters|childs|kids) (?:\w+ )?fees?\b"
+    r"|\b(?!(?:school|class|today|month|year|teacher|it|what|that|there|here|who|let|he|she)\b)[a-z]{3,}['’]s fees?\b|\b(?:does|do) (?!(?:i|we|you|one|it|parents|students|people|everyone|a|an|each|every|new|the)\b)\w+ (?:have|need) to pay\b"
+    r"|(?:మా|నా) (?:\S+ )?(?:బాబు|పాప|అబ్బాయి|అమ్మాయి|కొడుకు|కూతురు|పిల్ల|వాడి|బిడ్డ)"
+    r"|कितन[ाीे][^?।]{0,15}(?:देना|देनी|देने|भरना|भरनी|भरने|जमा करनी|जमा करना) (?:है|हैं|होगा|होगी)|(?:मेर[ेीा]|हमार[ेीा]|अपन[ेीा]) (?:बेट|बच्च|लड़क|बाबू|पोत)"
+    r"|(?:ನನ್ನ|ನಮ್ಮ) (?:ಮಗ|ಮಕ್ಕಳ|ಹುಡುಗ|ಪಾಪು|ಪಾಪ)", re.IGNORECASE)
+# places that are left, the day a fee falls due, and what is still "to be paid" are nobody's account
+_NO_ACCOUNT = re.compile(r"\bseats?\b[^,.?]{0,20}?\b(?:remaining|left|pending|available)\b|\b(?:remaining|balance) seats?\b|\bwhen (?:is|are|will)\b[^?.,]{0,30}\bdue\b|\bdue date\b|\b(?:to )?be paid\b"
+                         r"|సీట్[^,.?]{0,15}?(?:మిగిలి\S*|బాకీ)|(?:మిగతా|మిగిలిన) సీట్|सीट[^,.?।]{0,15}?(?:बाकी|बची|बचे)|(?:बाकी|बची) सीट|ಸೀಟ್[^,.?]{0,15}?(?:ಉಳಿದ\S*|ಬಾಕಿ)|ಉಳಿದ ಸೀಟ್", re.IGNORECASE)
+# asks for the fee anybody pays: only this ends the turns after a question about a child's account ("he got admission last year" does not)
+ASKS_GENERAL = re.compile(r"\bin general\b|\bgenerally\b|\bgeneral fees?\b|\bfee structure\b|\bnew (?:admission|student|joining)s?\b|\bfor (?:a |any )?(?:new child|anyone|everyone|all|others)\b|\b(?:every|each|per|any) (?:child|student)\b"
+                          r"|జనరల్|సాధారణ|మామూలుగా|అందరికీ|కొత్త (?:అడ్మిషన్|స్టూడెంట్|విద్యార్థి|పిల్ల)|जनरल|सामान्य|आम तौर|सबकी|सभी (?:बच्च|के लिए)|(?:नए|नये|नया|नई) (?:एडमिशन|स्टूडेंट|छात्र|विद्यार्थी|बच्च|दाखिल|प्रवेश)|ಜನರಲ್|ಸಾಮಾನ್ಯ|ಎಲ್ಲರಿಗೂ|ಹೊಸ (?:ಅಡ್ಮಿಷನ್|ವಿದ್ಯಾರ್ಥಿ|ಸ್ಟೂಡೆಂಟ್|ಪ್ರವೇಶ)", re.IGNORECASE)
+# a parent who is choosing a school, or names the class: the general fee, although it is "for my son"
+_JOINS_SCHOOL = re.compile(r"\badmissions?\b|\badmit|\bjoin(?:ing|s)?\b|\benrol|\blooking for (?:a |an |any |some )?(?:\w+ )?school|\bwants? to (?:study|join|come|put|send|get|admit)|\b(?:put|send|shift|change|move) (?:him|her|my|our)\b|\bmoving to\b|\bnext year\b"
+                           r"|అడ్మిషన్|చేర్|చేరా|చేరు|జాయిన్|వేయాల|వేద్దా|పంపాల|చదివించ|एडमिशन|दाखिल|प्रवेश|जॉइन|पढ़ना चाह|पढ़ना चाह|पढ़ाना|पढ़ाना|डालना|भेजना|भर्ती|ಅಡ್ಮಿಷನ್|ಪ್ರವೇಶ|ಸೇರ|ಜಾಯಿನ್|ಹಾಕಬೇಕು|ಕಳಿಸಬೇಕು|ಕಳುಹಿಸಬೇಕು|ಓದಿಸ", re.IGNORECASE)
+_CLASS_NAMED = re.compile(r"\b(?:class|grade|std|standard)\.? ?(?:\d{1,2}|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten)\b|\b(?:\d{1,2}(?:st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) (?:class|grade|std|standard)\b|\b(?:lkg|ukg|nursery)\b"
+                          r"|(?:\d{1,2}\s?\S{0,3}|మొదటి|రెండ\S*|మూడ\S*|నాలుగ\S*|ఐద\S*|ఆర\S*|ఏడ\S*|ఎనిమిద\S*|తొమ్మిద\S*|పద\S*) ?(?:తరగతి|క్లాస్)|నర్సరీ|ఎల్\s?కే\s?జీ"
+                          r"|(?:कक्षा|क्लास) (?:\d{1,2}|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस)|(?:\d{1,2}\s?\S{0,3}|पहली|दूसरी|तीसरी|चौथी|पांचवीं|पाँचवीं|छठी|सातवीं|आठवीं|नौवीं|दसवीं) (?:कक्षा|क्लास)|नर्सरी"
+                          r"|(?:\d{1,2}\s?\S{0,3}|ಒಂದ\S*|ಎರಡ\S*|ಮೂರ\S*|ನಾಲ್ಕ\S*|ಐದ\S*|ಆರ\S*|ಏಳ\S*|ಎಂಟ\S*|ಒಂಬತ್ತ\S*|ಹತ್ತ\S*) ?(?:ತರಗತಿ|ಕ್ಲಾಸ್)|ನರ್ಸರಿ", re.IGNORECASE)
+CHILD_ACCOUNT_TURNS = 5   # the question itself and the caller's next four turns
+CHILD_ACCOUNT_SAFE = {   # drafts for native review
+    "en": "The school will tell you about your child's account.",
+    "te": "మీ పిల్లల fees account గురించి school వాళ్ళు చెప్తారండీ.",
+    "hi": "आपके बच्चे के fees account के बारे में school आपको बताएगा।",
+    "kn": "ನಿಮ್ಮ ಮಗುವಿನ ಫೀಸ್ ಅಕೌಂಟ್ ಬಗ್ಗೆ ಶಾಲೆಯವರು ನಿಮಗೆ ಹೇಳ್ತಾರೆ.",
+}
+
 TAG = re.compile(r"\{(?!refusal\})[A-Za-z][A-Za-z0-9_]{0,40}\}\s*", re.IGNORECASE)   # a topic tag the model puts before a question: {q_parent}. ANY name counts (2 Dec 2026: the model wrote {ask_visit}, and only q_ tags were removed: the voice said them)
 REFUSAL_TAG = re.compile(r"\{refusal\}\s*", re.IGNORECASE)   # the model starts every refusal to a person who may not hear the subject with this tag (counted and removed here, never spoken)
 LOOSE_TAG = re.compile(r"\{(?!refusal\})[A-Za-z_][A-Za-z0-9_]*\}?|\{[A-Za-z_][A-Za-z0-9_]*$|[{}]", re.IGNORECASE)   # a tag cut in pieces, and any brace left over (never spoken)
@@ -93,6 +129,9 @@ class GuardedTts:
         self.item_names: frozenset[str] | None = None   # set with a fact pack (knows()): bare numbers said as a price are checked too
         self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
+        self.no_prices = False      # this call's AI employee may not state a price: small and bare numbers count too, and a fee word is a price word (25 Dec 2026)
+        self.school = False         # a school's incoming call: no amount answers a question about one child's account
+        self._child_turns = 0
         self._price_turns = 0
         self._price_now = False     # ... this very turn
         self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
@@ -315,14 +354,26 @@ class GuardedTts:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
         from app.telephony.clock_words import asks_a_time, without_how_late
         from app.telephony.fact_pack import asks_price
+        from app.telephony.spoken_amounts import FEE_WORDS
 
         no_time = without_how_late(text)   # ("at how many hours" asks for no price)
-        if asks_price(no_time):
+        asked = asks_price(no_time) or self.no_prices and FEE_WORDS.search(no_time) is not None
+        if asked:
             self._price_turns = 2   # this answer and the next one: "ధర ఎంత?", then "మెరూన్ ది" (24 Dec 2026)
         else:
             self._price_turns = max(0, self._price_turns - 1)
         self._price_asked = self._price_turns > 0
-        self._price_now = asks_price(no_time)
+        self._price_now = asked
+        if self.school:
+            asked_of = _NO_ACCOUNT.sub(" ", text)
+            if CHILD_MONEY.search(asked_of):
+                self._child_turns = CHILD_ACCOUNT_TURNS
+            elif ASKS_GENERAL.search(text):
+                self._child_turns = 0
+            elif OWN_CHILD.search(asked_of) and not _JOINS_SCHOOL.search(text) and not _CLASS_NAMED.search(text):
+                self._child_turns = CHILD_ACCOUNT_TURNS
+            else:
+                self._child_turns = max(0, self._child_turns - 1)
         self._safe_line_said = False
         self._spoke = False
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
@@ -349,7 +400,7 @@ class GuardedTts:
             said = self._deflect(SAFE.get(language, SAFE["en"]), language)
         elif said == text and self._allowed_paise is not None and self._goal_tone is None:
             if self._unlisted_amount(text, language):
-                said = self._deflect(PRICE_SAFE.get(language, SAFE.get(language, SAFE["en"])), language, price=True)
+                said = self._once(CHILD_ACCOUNT_SAFE.get(language, CHILD_ACCOUNT_SAFE["en"])) if self._child_turns else self._deflect(PRICE_SAFE.get(language, SAFE.get(language, SAFE["en"])), language, price=True)
         elif said != text:
             self.blocked += 1
             if self._goal_tone is not None:   # (the usual safe line says "I will check with the team and get back to you": a promise a goal call cannot keep)
@@ -436,7 +487,7 @@ class GuardedTts:
         """Does the sentence hold a rupee amount that is not allowed, or one that cannot be read?"""
         from app.telephony.clock_words import without_half_hours, without_times
         from app.telephony.fact_pack import UNKNOWN, all_amounts_paise, half_left_on_a_call
-        from app.telephony.spoken_amounts import bare_paise
+        from app.telephony.spoken_amounts import bare_paise, possible_prices
 
         assert self._allowed_paise is not None  # noqa: S101 - the caller checks
         # both readers get the text without its clock times. "This turn asked the price" (not the two-turn memory) keeps a doubtful one as an amount: "how much?" "ten and a half"; one turn later "come at half past ten" is a time
@@ -446,9 +497,11 @@ class GuardedTts:
         amounts = all_amounts_paise(text, price_context=self._price_asked)
         if self.item_names is not None:   # a bare "14,000" said as a price
             amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
+        if self.no_prices:
+            amounts += possible_prices(text, asked=self._price_asked)
         if half_left_on_a_call(text, pointed=named or self._price_asked):
             amounts.append(UNKNOWN)
-        if all(a in self._allowed_paise for a in amounts):
+        if all(a in self._allowed_paise for a in amounts) and not (amounts and self._child_turns):
             return False
         self.amounts_blocked += 1
         logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
