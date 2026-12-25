@@ -6,6 +6,7 @@ import { MOCK_JOBS } from "@/lib/jobs/mock";
 import type { Job, JobSwitched } from "@/lib/jobs/types";
 
 import { JobLine } from "./JobLine";
+import { JobRow } from "./JobRow";
 
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("jobs.")));
@@ -70,6 +71,26 @@ describe("Turn on asks once where it makes real calls or answers customers", () 
     await waitFor(() => expect(setEnabled).toHaveBeenCalledTimes(1));
     expect(setEnabled).toHaveBeenCalledWith(ID, true);
     expect(document.querySelector("[data-job]")).toHaveFocus(); // the question is gone: the focus stays in the row
+  });
+  it.each([["AI Team", JobLine], ["Today", JobRow]] as const)("%s: turning the member that answers calls off asks the same question as the main assistant's switch", async (_, Row) => {
+    const all = appDict("en") as Record<string, string>;
+    for (const k of ["ask", "yes", "no"]) expect(all[`jobs.line.off.${k}`]).toBe(all[`mya.pause.${k}`]);
+    const setEnabled = vi.fn(async (id: string, enabled: boolean) => ({ ok: true as const, data: { id, enabled, status: "paused" as const } }));
+    render(<Row job={off("", { kind: "answer_calls", enabled: true, status: "running" })} words={words} base="/b" actions={{ setEnabled }} />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByText(all["mya.pause.ask"])).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it on" }));
+    expect(setEnabled).not.toHaveBeenCalled();
+    expect(screen.queryByText(all["mya.pause.ask"])).toBeNull();
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off calls" }));
+    await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, false));
+    expect(setEnabled).toHaveBeenCalledTimes(1);
+  });
+  it("another member is still turned off at once", async () => {
+    const setEnabled = draw(off("", { enabled: true, status: "running" }));
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, false));
   });
   it("who may not change the jobs reads the reason only, without 'Set up'", () => {
     render(<JobLine job={off("not_set_up")} words={words} base="/b" actions={null} plain />);

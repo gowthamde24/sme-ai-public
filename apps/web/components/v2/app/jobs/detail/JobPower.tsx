@@ -9,7 +9,7 @@ import { CHIP_TONE, jobGateKey, jobStatusWords, type Job } from "@/lib/jobs/type
 
 import { JobChip } from "../../ds/JobChip";
 import type { Say } from "../../words";
-import { ASKS, AskOn, LostNote, gateHref } from "../AskOn";
+import { ASKS, asksOff, AskOn, LostNote, gateHref } from "../AskOn";
 import { GateNote } from "../GateNote";
 import { useJobSwitch } from "../useJobSwitch";
 import { jobBtnQuiet, type JobPageActions } from "./types";
@@ -92,7 +92,7 @@ export function JobPower({ base, job, name, ago, lastCall = null, t, setEnabled,
             ) : (
               <>
                 {now.enabled ? t("jobs.job.on") : lost ? null : t("jobs.job.off")}
-                <button type="button" role="switch" aria-checked={now.enabled} aria-label={name} disabled={busy || ask} onClick={() => (!now.enabled && ASKS.includes(job.kind) ? setAsk(true) : void switchTo(!now.enabled))} className="jb-switch-hit write-ctl -my-2 -mr-2 grid min-h-11 min-w-11 shrink-0 place-items-center disabled:opacity-60">
+                <button type="button" role="switch" aria-checked={now.enabled} aria-label={name} disabled={busy || ask} onClick={() => ((now.enabled ? asksOff(job.kind) : ASKS.includes(job.kind)) ? setAsk(true) : void switchTo(!now.enabled))} className="jb-switch-hit write-ctl -my-2 -mr-2 grid min-h-11 min-w-11 shrink-0 place-items-center disabled:opacity-60">
                   <span className="jb-switch" aria-hidden="true" data-on={now.enabled ? "" : undefined} />
                 </button>
               </>
@@ -114,6 +114,19 @@ export function JobPower({ base, job, name, ago, lastCall = null, t, setEnabled,
           onYes={() => {
             close();
             void switchTo(true);
+          }}
+          onNo={close}
+        />
+      ) : null}
+      {ask && now.enabled && !gate && asksOff(job.kind) ? (
+        <AskOn
+          name={name}
+          question={t("jobs.line.off.ask")}
+          yes={t("jobs.line.off.yes")}
+          no={t("jobs.line.off.no")}
+          onYes={() => {
+            close();
+            void switchTo(false);
           }}
           onNo={close}
         />

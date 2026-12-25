@@ -82,8 +82,9 @@ export function EmployeePage(props: EmployeePageProps) {
         <div className="min-w-0 flex-1">
           <h1 className="m-0 break-words font-display text-2xl font-bold leading-tight text-ink sm:text-3xl" data-part="emp-name">
             {emp.name}
+            {emp.isDefault ? <span className="font-normal text-muted"> · {t("emp.default")}</span> : null}
           </h1>
-          <p className="m-0 text-[15px] text-muted">{emp.isDefault ? `${roleName} · ${t("emp.default")}` : roleName}</p>
+          {emp.isDefault ? null : <p className="m-0 text-[15px] text-muted">{roleName}</p>}
         </div>
         <span className={chip(emp.status)} data-part="emp-status">
           {t(`emp.status.${emp.status}`)}
