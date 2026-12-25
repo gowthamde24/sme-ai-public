@@ -176688,5 +176688,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "wls.tell.why.price": {
+  "en": "This looks like a price: make it a price column (type “Rupees”, meaning “This is a price”) so customers can hear it.",
+  "te": "ఇది ధరలా ఉంది: కస్టమర్లు వినాలంటే దీన్ని ధర కాలమ్‌గా మార్చండి (రకం రూపాయలు, అర్థం ధర).",
+  "hi": "यह कीमत जैसा लगता है: ग्राहक सुन सकें, इसके लिए इसे कीमत वाला कॉलम बनाएँ (प्रकार रुपये, मतलब कीमत)।",
+  "kn": "ಇದು ಬೆಲೆಯಂತೆ ಕಾಣುತ್ತದೆ: ಗ್ರಾಹಕರು ಕೇಳಲು ಇದನ್ನು ಬೆಲೆ ಕಾಲಮ್ ಮಾಡಿ (ಪ್ರಕಾರ ರೂಪಾಯಿ, ಅರ್ಥ ಬೆಲೆ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

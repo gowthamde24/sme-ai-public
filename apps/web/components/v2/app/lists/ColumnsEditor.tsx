@@ -11,9 +11,9 @@ import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
 
 /** `tell`: what the API said about telling the column (absent = no switch); `may`: the switch as the owner set it here (absent = untouched, nothing is sent); `asking`: "Customers will hear this." waits for a yes (a column that looks private) */
-type Draft = { key: string | null; label: string; type: string; choices: string; role: ColumnRole | ""; billing: string; quote: boolean; open: boolean; uid: string; tell?: ColumnTell; may?: boolean; asking?: boolean };
-const toDraft = (c: Column): Draft => ({ key: c.key, label: c.label, type: c.type, choices: c.choices.join(", "), role: c.role ?? "", billing: c.billingPeriod ?? "one_time", quote: c.quoteDefault, open: false, uid: crypto.randomUUID(), ...(c.tell ? { tell: c.tell } : {}) });
-const toInput = (d: Draft): ColumnInput => ({ ...(d.key ? { key: d.key } : {}), label: d.label.trim(), type: d.type, choices: d.type === "choice" ? d.choices.split(",").map((w) => w.trim()).filter((w) => w !== "").slice(0, 20) : [], role: d.role || null, billingPeriod: d.role === "price" ? d.billing : null, quoteDefault: d.role === "price" && d.quote, ...(d.tell && typeof d.may === "boolean" ? { assistantMayTell: d.may } : {}) });
+type Draft = { key: string | null; label: string; type: string; choices: string; role: ColumnRole | ""; billing: string; quote: boolean; open: boolean; uid: string; tell?: ColumnTell; may?: boolean; asking?: boolean; /** the name as read: a renamed column with a stored yes sends its yes again (the API would reset it for a private-looking name) */ was?: string };
+const toDraft = (c: Column): Draft => ({ key: c.key, label: c.label, type: c.type, choices: c.choices.join(", "), role: c.role ?? "", billing: c.billingPeriod ?? "one_time", quote: c.quoteDefault, open: false, uid: crypto.randomUUID(), was: c.label, ...(c.tell ? { tell: c.tell } : {}) });
+const toInput = (d: Draft): ColumnInput => ({ ...(d.key ? { key: d.key } : {}), label: d.label.trim(), type: d.type, choices: d.type === "choice" ? d.choices.split(",").map((w) => w.trim()).filter((w) => w !== "").slice(0, 20) : [], role: d.role || null, billingPeriod: d.role === "price" ? d.billing : null, quoteDefault: d.role === "price" && d.quote, ...(d.tell && typeof d.may === "boolean" ? { assistantMayTell: d.may } : d.tell?.choice === true && d.was !== undefined && d.label.trim() !== d.was ? { assistantMayTell: true } : {}) });
 /** the switch as shown: the owner's touch here, else what happens now; a locked column is always off */
 const shownTell = (d: Draft): boolean => (d.tell?.locked ? false : (d.may ?? d.tell?.tells ?? false));
 
@@ -166,7 +166,8 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
                 </label>
                 {!shownTell(c) && !c.asking ? (
                   <p id={id(c, "why")} className="m-0 text-[14px] text-muted">
-                    {t(`wls.tell.why.${c.tell.reason ?? "off"}` as "wls.tell.why.off")}
+                    {/* a number column named like a price ("Rate", "Fare") is never told as a number: it belongs in a price column (API builder, 25 Dec 2026) */}
+                    {t(c.tell.reason === "never" && c.type === "number" ? "wls.tell.why.price" : (`wls.tell.why.${c.tell.reason ?? "off"}` as "wls.tell.why.off"))}
                   </p>
                 ) : null}
                 {c.asking ? (

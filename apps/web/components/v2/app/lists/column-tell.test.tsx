@@ -97,3 +97,22 @@ describe("review: after a save, and person lists", () => {
     for (const c of (save.mock.calls[0] as unknown as [Record<string, unknown>[]])[0]) expect(c).not.toHaveProperty("assistantMayTell");
   });
 });
+
+describe("review: #1788 additions from the API builder", () => {
+  it("a number column named like a price (never) says it belongs in a price column", () => {
+    const l: SellList = { ...LIST, columns: [col("rate", "Rate", "number", { tell: tell({ reason: "never", locked: true }) })] };
+    render(<ColumnsEditor list={l} words={words} back="/b" save={vi.fn() as never} />);
+    expect(row("rate")).toHaveTextContent("This looks like a price: make it a price column");
+  });
+  it("a renamed column with a stored yes sends its yes again; an untouched, unrenamed one sends nothing", async () => {
+    const l: SellList = { ...LIST, columns: [col("notes", "Notes", "text", { tell: tell({ choice: true, tells: true, reason: null }) }), col("bhk", "BHK", "number", { tell: tell({ choice: true, tells: true }) })] };
+    const save = vi.fn(async () => ({ ok: true as const, data: l }));
+    render(<ColumnsEditor list={l} words={words} back="/b" save={save} />);
+    fireEvent.change(within(row("notes")).getByLabelText("Column name"), { target: { value: "Owner notes" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save columns" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    const sent = (save.mock.calls[0] as unknown as [{ key: string; assistantMayTell?: boolean }[]])[0];
+    expect(sent.find((c) => c.key === "notes")).toMatchObject({ assistantMayTell: true });
+    expect(sent.find((c) => c.key === "bhk")).not.toHaveProperty("assistantMayTell");
+  });
+});
