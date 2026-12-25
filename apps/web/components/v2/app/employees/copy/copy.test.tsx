@@ -9,6 +9,7 @@ vi.mock("@/lib/browser-voice/audio-io", () => ({ primeAudio: vi.fn() }));
 import { wordsFor } from "@/i18n/app-words";
 import { parseEmployee } from "@/lib/api/employees";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
+import { BRAND_NAME } from "@/design/brand";
 import { byVoice, examplesFor, pausedBy, rowAnswer, teamOf, type AnsweredLines, type MoreLines, type PausedBy } from "@/lib/employees/copy";
 import type { Done } from "@/lib/employees/types";
 
@@ -281,6 +282,7 @@ describe("a shop that is paused", () => {
   });
   it("held by support: no way to start it is offered", () => {
     render(<PausedNote by="support" words={words} base="/b" />);
+    expect(part("copy-paused")).toHaveTextContent(`${BRAND_NAME} support has paused your assistant`);
     expect(part("copy-paused")).toHaveTextContent("Only support can start it again.");
     expect(screen.queryByRole("link")).toBeNull();
   });

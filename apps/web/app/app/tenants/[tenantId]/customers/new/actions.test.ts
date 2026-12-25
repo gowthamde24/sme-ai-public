@@ -114,7 +114,7 @@ describe("addCustomerAction", () => {
   it.each([
     [new ApiRequestError(403, "forbidden", CANARY), /Your role cannot add customers/],
     [new ApiRequestError(404, "not_found", CANARY), /workspace is not available/],
-    [new ApiRequestError(409, "real_data_gate_closed", CANARY), /^This shop is not open for real customers yet/],
+    [new ApiRequestError(409, "real_data_gate_closed", CANARY), /^This business is not open for real customers yet/],
     [new ApiRequestError(409, "conflict", CANARY), /already saved with different details/],
     [new ApiRequestError(422, "validation_error", CANARY), /Check the name/],
     [new ApiRequestError(503, "api_unreachable", CANARY), /Could not save/],
@@ -131,7 +131,7 @@ describe("addCustomerAction", () => {
   it("a refusal at the contact step (the gate) says nothing is added twice, and the lead is not tried", async () => {
     api.createContact.mockRejectedValue(new ApiRequestError(409, "real_data_gate_closed", CANARY));
     const r = await run({ phone: "+91 98765 43210" });
-    expect(r?.error).toMatch(/^This shop is not open for real customers yet/);
+    expect(r?.error).toMatch(/^This business is not open for real customers yet/);
     expect(r?.error).toMatch(/Nothing is added twice if you press the button again/);
     expect(JSON.stringify(r)).not.toContain("98765");
     expect(api.createLead).not.toHaveBeenCalled();
@@ -139,7 +139,7 @@ describe("addCustomerAction", () => {
   it.each([
     [new ApiRequestError(409, "duplicate_value", CANARY), /^Another person already has that e-mail\./],
     [new ApiRequestError(409, "conflict", CANARY), /^This customer was already saved with different details\./],
-    [new ApiRequestError(409, "real_data_gate_closed", CANARY), /^This shop is not open for real customers yet(?!.*(\+00|\.test))/],
+    [new ApiRequestError(409, "real_data_gate_closed", CANARY), /^This business is not open for real customers yet(?!.*(\+00|\.test))/],
     [new ApiRequestError(409, "contact_suppressed", CANARY), /^This person is on the do-not-contact list/],
     [new ApiRequestError(409, "token_expiring", CANARY), /^Your session is about to expire\. Sign in again/],
     [new ApiRequestError(409, "archived", CANARY), /^This could not be saved right now\./],
