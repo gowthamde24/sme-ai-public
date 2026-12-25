@@ -17,6 +17,7 @@ class StatusOut(_Strict):
     step: str | None
     steps: dict[str, bool]
     aadhaar_verified: bool | None = None   # the DigiLocker check reached VoiceLink (None until VoiceLink says; false while it is still pending)
+    pan_check: Literal["matched", "checking", "name_mismatch", "date_mismatch"] | None = None   # what VoiceLink says about the PAN now; the two mismatches open the PAN step again (`reason` says it too); null when it does not say
     missing: list[str]
     reason: str | None
     words: str | None

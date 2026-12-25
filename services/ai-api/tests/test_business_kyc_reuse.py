@@ -62,7 +62,8 @@ def test_without_another_verified_workspace_a_new_client_is_made_as_before() -> 
 
 @pytest.mark.parametrize(("message", "kind"), [
     ("PAN already registered with another client", "duplicate"), ("Duplicate PAN", "duplicate"), ("This PAN is already in use", "duplicate"),
-    ("Name does not match", "mismatch"), ("Invalid PAN format", "invalid"), ("PAN not found", "other"), ("The pan dob field must match the format Y-m-d", "other"), ("Something else", "other"), ("", "other"),
+    ("Name does not match", "mismatch"), ("Invalid PAN format", "invalid"), ("PAN not found", "other"), ("PAN is already verified.", "repeat"), ("PAN verification already in progress", "repeat"), ("PAN already verified with another client", "duplicate"),
+    ("Date of birth already registered", "other"), ("PAN already verified by the client 77", "duplicate"), ("The pan dob field must match the format Y-m-d", "other"), ("Something else", "other"), ("", "other"),
 ])
 def test_the_pan_refusal_is_read_into_a_closed_class(message: str, kind: str) -> None:
     assert pan_refusal_class(message) == kind

@@ -5,7 +5,7 @@ Identity numbers (PAN, GSTIN) and documents pass through the API to VoiceLink an
 Roles: Owner and Admin read; the Owner writes.
 
 ## GET /v1/tenants/{t}/phone-kyc/business
-`{ state, account_type, step, steps:{pan,aadhaar,gst: uploaded?}, aadhaar_verified, missing:[...], reason, words, reserve }`. `aadhaar_verified`: true when the DigiLocker check reached VoiceLink, false while it is pending, null when VoiceLink does not say. `state`: `not_started`, `created`, `in_progress`, `submitted`, `verified`, `stuck`. `words` is a plain sentence for `reason` when there is one.
+`{ state, account_type, step, steps:{pan,aadhaar,gst: uploaded?}, aadhaar_verified, pan_check, missing:[...], reason, words, reserve }`. `pan_check`: `matched`, `checking`, `name_mismatch`, `date_mismatch`, or null when VoiceLink does not say. With one of the two mismatches the state is `in_progress` and `reason` is `pan_mismatch` / `pan_dob_mismatch`, also after a submit: open the PAN step again. `aadhaar_verified`: true when the DigiLocker check reached VoiceLink, false while it is pending, null when VoiceLink does not say. `state`: `not_started`, `created`, `in_progress`, `submitted`, `verified`, `stuck`. `words` is a plain sentence for `reason` when there is one.
 
 ## The steps (Owner), each answers the same status shape
 * `POST .../business/start` 201: makes the business's own VoiceLink client (once; its e-mail is the Owner's; one channel; billing on OUR wallet). 422 `email_in_use`.
@@ -14,7 +14,7 @@ Roles: Owner and Admin read; the Owner writes.
 * `POST .../business/aadhaar` -> `{ redirect_url }`: open it on the PERSON'S OWN PHONE (DigiLocker). Say so on the screen.
 * `POST .../business/documents` `{ document_type: pan|aadhaar|gst, content_type: image/jpeg|image/png|application/pdf, content_base64 }` up to 10 MB -> 422 `file_unreadable` / `file_too_big` / `step_order`.
 * `POST .../business/gst` `{ gst_number }` (businesses only) -> 422 `gst_invalid`.
-* `POST .../business/submit` -> `submitted`; 422 `missing_documents` with `missing: ["PAN Card", ...]`; 422 `live_photo_needed` when only the live photo is missing (contact us: the app cannot send it yet); 409 `stuck` (our team has been told; nothing is lost).
+* `POST .../business/submit` -> `submitted`; 422 `missing_documents` with `missing: ["PAN Card", ...]`; 422 `live_photo_needed` when only the live photo is missing (contact us: the app cannot send it yet); 422 `pan_still_checking` when VoiceLink refuses because the PAN is still being checked (submit again later; `pan_mismatch` / `pan_dob_mismatch` when that check ended badly); 409 `stuck` (our team has been told; nothing is lost).
 Refusals are `{ error: { code: "kyc_refused" | "kyc_unavailable", reason, message, ... } }`; 503 `kyc_unavailable` when VoiceLink does not answer.
 
 ## The number picker: verify first, then buy (26 Nov 2026, the owner's decision: the ONLY path for a new number)
