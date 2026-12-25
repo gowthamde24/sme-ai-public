@@ -13,6 +13,7 @@ from typing import Any, cast
 import pytest
 
 from app.browser_voice.limits import Limits
+from app.conversation.fakes import FakeLlm, FakeStt
 from app.conversation.voices import default_config
 from app.telephony import gate, inbound_routes
 from app.telephony.inbound_routes import InboundService
@@ -20,7 +21,7 @@ from app.telephony.live import LiveCalls
 from app.telephony.simulator import QueueWire, SimulatedVoicelink
 from app.telephony.voicelink_routes import VoicelinkConfig, handle
 from tests.test_call_start_language import arun
-from tests.test_dv_browser_voice import FakeLlm, FakeStt, until
+from tests.test_dv_browser_voice import until
 from tests.test_ph_inbound import FakeStore
 from tests.test_tg_phone_greeting import voice
 from tests.test_voicelink_route import TOKEN

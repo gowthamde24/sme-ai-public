@@ -109,9 +109,14 @@ def test_the_form_starts_with_the_other_voice_free_names_and_only_the_rules_the_
 
 def test_the_repository_sends_what_the_database_functions_take() -> None:
     sent: list[Any] = []
-    rpc = SimpleNamespace(object=lambda token, fn, args: sent.append((fn, args)) or {})
+
+    def record(token: str, fn: str, args: Any) -> dict[str, Any]:
+        sent.append((fn, args))
+        return {}
+
+    rpc = SimpleNamespace(object=record)
     repo = EmployeeRepository("", "", rpc=rpc)  # type: ignore[arg-type]
-    own = {"name": "A", "gender": "male", "voices": {}, "job": None, "never_say": [], "rules": []}
+    own: dict[str, Any] = {"name": "A", "gender": "male", "voices": {}, "job": None, "never_say": [], "rules": []}
     repo.copy_create("t", TENANT_A.id, uuid.UUID(EID), own, None)
     repo.answered_by("t", TENANT_A.id, uuid.UUID(NUMBER), None)
     assert [fn for fn, _ in sent] == ["employee_copy_create", "number_answered_by_set"]

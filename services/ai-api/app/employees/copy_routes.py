@@ -101,7 +101,7 @@ def copy_form(ctx: OwnerAdmin, runtime: RuntimeDep) -> JSONResponse:
 
     repo = _on(runtime)
     listed = _run(repo.employees, ctx.principal.token, ctx.tenant.id).get("employees") or []
-    main = next((e for e in listed if e.get("is_default")), {})
+    main: dict[str, Any] = next((e for e in listed if e.get("is_default")), {})
     taken = {str(e.get("name") or "").casefold() for e in listed}
     business, language, held = _shop(runtime, ctx)
     _, gender = voice_state(runtime, ctx) if runtime.workspace is not None else ({}, "female")

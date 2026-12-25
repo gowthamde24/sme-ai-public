@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -63,7 +63,7 @@ def test_the_opening_names_the_copy_in_every_language_and_the_model_knows_it(lan
     for say_ai in (True, False):
         parts, _ = phone_parts(voice(), "Padma Silks", language, "haiku", {}, assistant="Arjun", mention_ai=say_ai, employee=ea.block(copy()), own=copies.own(copy()))
         heard = parts.greeting_for(language)
-        assert heard is not None and "Arjun" in heard and "Vijaya" not in heard and ("AI" in heard) is say_ai and heard in parts.system_for(language)
+        assert heard is not None and "Arjun" in heard and "Vijaya" not in heard and ("AI" in heard) is say_ai and heard in str(parts.system_for(language))
     assert "रही हूँ" not in heard and "सकती" not in heard
 
 
@@ -109,7 +109,7 @@ def _spoken(parts: Any, text: str, language: str) -> str:
 @arun
 async def test_the_voice_puts_a_mans_words_right_also_in_our_own_lines_and_the_record_shows_what_was_said() -> None:
     parts, _ = phone_parts(voice(), "Padma Silks", "hi", "haiku", {}, assistant="Arjun", employee=ea.block(copy()), own=copies.own(copy()))
-    assert _spoken(parts, "जी, मैं अभी बता देती हूँ।", "hi") == "जी, मैं अभी बता देता हूँ।" and parts.tts.last_said == "जी, मैं अभी बता देता हूँ।"
+    assert _spoken(parts, "जी, मैं अभी बता देती हूँ।", "hi") == "जी, मैं अभी बता देता हूँ।" and cast(Any, parts.tts).last_said == "जी, मैं अभी बता देता हूँ।"
     woman, _ = phone_parts(voice(), "Padma Silks", "hi", "haiku", {}, assistant="Vijaya", employee=ea.block(MAIN), own=None)
     assert _spoken(woman, "जी, मैं अभी बता देती हूँ।", "hi") == "जी, मैं अभी बता देती हूँ।"
 
