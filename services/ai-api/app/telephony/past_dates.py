@@ -55,7 +55,7 @@ _END_BEFORE = re.compile(
 _END_BEHIND = re.compile(
     r"^\s*(?:(?:వ\s*)?(?:తేదీ|తారీఖు)?\s*(?:వరకు|వరకూ|దాకా|లోపు|లోగా|లోపల)|(?:तारीख)?\s*(?:तक|से\s*पहले|के\s*पहले)(?![\u0900-\u0963])|(?:ರ|ನೇ|ಕ್ಕೆ)?\s*(?:ತಾರೀಕಿನ|ದಿನಾಂಕದ)?\s*(?:ವರೆಗ|ವರೆಗೂ|ತನಕ|ಒಳಗೆ)|is\s+the\s+(?:last|closing)\b)", re.IGNORECASE)
 _LONGER = re.compile(r"\bextend|పొడిగ|बढ़ा|ವಿಸ್ತರಿ", re.IGNORECASE)
-REMARK = " (CHECKED: this is over.)"
+REMARK = " (CHECKED: this is over)"
 
 
 def over(sentence: str, today: date) -> date | None:
@@ -68,5 +68,11 @@ def over(sentence: str, today: date) -> date | None:
 
 
 def marked(text: str, today: date) -> str:
-    """The owner's text with a short remark behind each sentence whose end is over."""
-    return _SENTENCE.sub(lambda m: m[0] if over(m[0], today) is None else f"{m[0].rstrip()}{REMARK}{m[0][len(m[0].rstrip()) :]}", text)
+    """The owner's text with a short remark in each sentence whose end is over: in front of its full stop, so that whoever takes sentences out later (a call without prices) never parts the two."""
+    def remark(m: re.Match[str]) -> str:
+        if over(m[0], today) is None:
+            return m[0]
+        said = m[0].rstrip().rstrip(".!?।;")
+        return f"{said}{REMARK}{m[0][len(said) :]}"
+
+    return _SENTENCE.sub(remark, text)

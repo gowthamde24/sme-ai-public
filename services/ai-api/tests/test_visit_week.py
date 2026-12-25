@@ -116,8 +116,8 @@ def test_a_time_on_monday_is_kept_and_a_later_wish_is_a_to_do_whatever_was_said(
     for answer in ('{"captured": {"visit_day": "Fri 8 Jan", "visit_time": "17:00"}, "visit_wish": true}', '{"captured": {"visit_day": "Fri 8 Jan", "visit_time": "17:00", "visit_wish": true}}'):
         later, _ = after(answer)
         assert later.captured == {"visit_day": "Fri 8 Jan", "visit_time": "17:00", "follow_up": "question"}
-    assert after('{"captured": {"visit_day": "Friday"}, "visit_wish": "no"}')[0].captured == {"visit_day": "Friday"}
-    assert after('{"captured": {"visit_day": "Fri 8 Jan"}, "visit_wish": "no"}')[0].captured == {"visit_day": "Fri 8 Jan"}
+    assert after('{"captured": {"visit_day": "Friday"}, "visit_wish": "no"}')[0].captured == {"visit_day": "Friday", "follow_up": "question"}   # (a day is never lost: 25 Dec 2026)
+    assert after('{"captured": {"visit_day": "Fri 8 Jan"}, "visit_wish": "no"}')[0].captured == {"visit_day": "Fri 8 Jan", "follow_up": "question"}
     assert "follow_up" not in after('{"outcome": "positive"}')[0].captured
 
 

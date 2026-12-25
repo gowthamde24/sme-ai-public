@@ -74,6 +74,48 @@ def cost_paise(duration_s: float, per_minute_paise: int, pulse_s: int = 60) -> i
 _SUMMARY_OWES = re.compile(r"\b(?:owner|team|staff|manager|somebody|someone)\s+(?:to|will|should|must|needs?\s+to)\s+(?:[a-z]+\s+(?:and\s+)?){0,2}?(?:call|check|tell|confirm|find\s+out|advise)\b", re.IGNORECASE)
 
 
+# the caller's own words, for what the summary did not name (25 Dec 2026: "I will come on Wednesday" and "my mixer broke, I want my money back" left nothing when it said null)
+_WISHES = re.compile(
+    r"\b(?:i|we)(?:'ll|\s+will|\s+shall|\s+want\s+to|\s+would\s+like\s+to|'d\s+like\s+to|'m\s+going\s+to)\s+(?:come|visit|book|reserve|order)\b"
+    r"|\b(?:want|need|book|reserve|(?:would|'d)\s+like)\s+(?:to\s+(?:book|reserve)\s+)?(?:an?|the|one|two|this)?\s*(?:\w+\s+)?(?:table|appointment|room|slot|booking|visit|reservation)\b"
+    r"|వస్తాను|వస్తాం|వస్తాము|రావాలనుకుంటు|(?:టేబుల్|table|అపాయింట్\u200c?మెంట్|appointment|(?<!బెడ్)(?<!బెడ్ )రూమ్|(?<!bed)(?<!bed )room|బుకింగ్|booking)\s*(?:\S+\s+){0,2}?(?:కావాలి|బుక్|book)"
+    r"|(?<![\u0900-\u097f])(?:आऊँगा|आऊंगा|आऊँगी|आऊंगी|आएँगे|आएंगे|आयेंगे|आना\s+चाहत\S*)(?![\u0900-\u097f])|(?:टेबल|table|अपॉइंटमेंट|अपॉइन्टमेंट|appointment|कमरा|(?<!बेड)(?<!बेड )रूम|(?<!bed)(?<!bed )room|बुकिंग|booking)\s*(?:\S+\s+){0,2}?(?:चाहिए|बुक|book)"
+    r"|ಬರ್ತೀನಿ|ಬರ್ತೇನೆ|ಬರ್ತೀವಿ|ಬರುತ್ತೇನೆ|ಬರುತ್ತೇವೆ|(?:ಟೇಬಲ್|table|ಅಪಾಯಿಂಟ್\u200c?ಮೆಂಟ್|appointment|(?<!ಬೆಡ್)(?<!ಬೆಡ್ )ರೂಮ್|(?<!bed)(?<!bed )room|ಬುಕಿಂಗ್|booking)\s*(?:\S+\s+){0,2}?(?:ಬೇಕು|ಬುಕ್|book)", re.IGNORECASE)
+_WHEN_OPEN = re.compile(r"\b(?:open|closed?|closing|timings?|hours)\b|ఓపెన్|తెరిచి|తెరిచే|టైమింగ్|మూసి|खुला|खुली|खुलत|खुले|ओपन|बंद|टाइमिंग|ಓಪನ್|ತೆರೆದ|ತೆಗೆದ|ಟೈಮಿಂಗ್|ರಜೆ", re.IGNORECASE)
+# the assistant could not answer (not: "we don't have that saree", and not a price the owner keeps back)
+_NOT_KNOWN = re.compile(
+    r"\b(?:do\s*n't|do\s+not|does\s*n't)\s+(?:know\b|have\s+(?:that|the|any|this|exact|those)?\s*(?:exact\s+)?(?:details?|information|info|figures?|timings?|answer)\b)|\bnot\s+sure\s+(?:about|whether|if)\b"
+    r"|(?:నాకు|నా\s*దగ్గర)[^.?!]{0,60}(?:తెలియ(?:దు|దండీ)|సమాచారం\s*లేదు|వివరాలు\s*లేవు)|(?:मुझे|मेरे\s*पास)[^.?!।]{0,60}(?:पता\s*नहीं|मालूम\s*नहीं|जानकारी\s*नहीं)|(?:ನನಗೆ|ನನ್ನ\s*(?:ಹತ್ತಿರ|ಬಳಿ))[^.?!]{0,60}(?:ಗೊತ್ತಿಲ್ಲ|ಮಾಹಿತಿ\s*ಇಲ್ಲ)", re.IGNORECASE)
+_MONEY_BACK = re.compile(r"\bmoney\b.*\b(?:back|return\w*)\b|\b(?:return|give)\b.*\bmoney\b|(?:డబ్బు|పైసలు)\S*[^.?!]{0,30}(?:ఇవ్వండి|ఇచ్చే|వాపస్|తిరిగి)|(?:వాపస్|తిరిగి)[^.?!]{0,20}డబ్బు|(?:पैसे|पैसा)[^.?!।]{0,30}(?:वापस|लौटा|दो(?!\S)|दीजिए)|(?:ದುಡ್ಡು|ಹಣ)[^.?!]{0,30}(?:ವಾಪಸ್|ಕೊಡಿ|ಹಿಂದಿರುಗಿಸ)", re.IGNORECASE)
+_MONEY = re.compile(r"\bmoney\b|డబ్బు|పైసలు|पैसे|पैसा|ದುಡ್ಡು|ಹಣ", re.IGNORECASE)
+
+
+def _lines(transcript: Sequence[dict[str, Any]] | None, who: str) -> list[str]:
+    return [" ".join(str(t.get("text", "")).split()) for t in transcript or [] if isinstance(t, dict) and t.get("who") == who]
+
+
+def _complains(line: str) -> bool:
+    """A complaint, a refund wish or an insult in the caller's words. "How much money is it?" is none."""
+    return bool(_MONEY_BACK.search(line) or _UNHAPPY.search(_MONEY.sub(" ", line)))
+
+
+def _only_asked_when_open(transcript: Sequence[dict[str, Any]] | None) -> bool:
+    said = _lines(transcript, "caller")
+    return any(_WHEN_OPEN.search(line) for line in said) and not any(_WISHES.search(line) for line in said)
+
+
+def _owed_by_their_words(transcript: Sequence[dict[str, Any]] | None, visit_known: bool) -> dict[str, str]:
+    """What an incoming call leaves to do by its own words, also when the summary failed or named nothing. `visit_known`: the visit or its day is in the record already."""
+    said = _lines(transcript, "caller")
+    if any(_complains(line) for line in said):
+        return {"what": "A complaint: read the call", "reason": "complaint"}
+    if not visit_known and any(_WISHES.search(line) for line in said):
+        return {"what": "They want to come or to book: confirm it", "reason": "visit"}
+    if any(_NOT_KNOWN.search(line) for line in _lines(transcript, "assistant")):
+        return {"what": "A question had no answer: read the call", "reason": "question"}
+    return {}
+
+
 def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None) -> CallOutcome:
     """An INCOMING call after which a person owes the caller something: they asked to be called back, or the assistant said somebody would find out or get back. Written as `captured.follow_up`, which puts the
     call on Today until it is marked done. Only this code sets it (whatever the summary model answered is removed). Not for do-not-call, and not where Today has its own item (asked for a person, a visit time).
@@ -81,7 +123,11 @@ def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None)
     from app.telephony import general_rules, promises
 
     captured = {k: v for k, v in result.captured.items() if k != "follow_up" and not k.startswith(OWED_KEY)}
-    owed = result.owed if direction == "inbound" and not result.do_not_call and result.category != "do_not_call" else {}
+    counts = direction == "inbound" and not result.do_not_call and result.category != "do_not_call"
+    heard = _owed_by_their_words(result.transcript, "visit_at" in captured or "visit_day" in captured or result.visit_wish) if counts else {}
+    owed = (result.owed or heard) if counts else {}
+    if heard.get("reason") == "complaint" and owed.get("reason") == "question":   # the summary named it only as something open
+        owed = {**heard, **owed, "reason": "complaint"}
     if direction == "inbound" and not result.do_not_call and any(general_rules.says_emergency(s) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant" for s in re.split(r"[.!?।\n]", str(t.get("text", "")))):
         owed = {"what": "Somebody may be in danger: call back at once", **owed, "reason": "urgent"}   # the assistant sent them to the emergency number: urgent also when the summary failed
     why = ""
@@ -90,7 +136,7 @@ def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None)
             why = "asked_to_be_called"
         elif promises.follow_up_promised([str(t.get("text", "")) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant"], name):
             why = "question"
-        elif owed or result.visit_wish or _SUMMARY_OWES.search(result.summary or ""):   # a wish somebody must answer, whatever words the assistant used
+        elif owed or result.visit_wish or "visit_day" in captured or _SUMMARY_OWES.search(result.summary or ""):   # a wish somebody must answer, whatever words the assistant used
             why = "question"
         if owed:   # a caller who wants a person, complains or is in trouble is called; that is said first
             why = "asked_to_be_called" if "asked_to_be_called" in (why, OWED_REASONS[owed["reason"]]) else why
@@ -248,8 +294,9 @@ OWED_RULE = (
     "\"person\" (they asked for a certain person or to be called back); \"visit\" (they want to come to the business); \"booking\" (they want an appointment, a table, a room, an order, a service at their place or anything else for a day or time); "
     "\"request\" (they asked for something to be sent, kept aside or checked); \"promise\" (the assistant said, in any words, that somebody will call, find out, tell, confirm or be in touch, or that it noted something); "
     "\"unanswered\" (the assistant did not know the answer to their question). "
-    "It is null (or the reason \"answered\", \"waiting\" or \"interest\") when every question was answered and nothing was promised, when the assistant asked something back and the customer did not answer, and when they only showed interest: "
-    "asking a price, the opening hours, the address, whether something is sold, or whether this is a robot leaves nothing to do once it is answered."
+    "It is null when every question was answered and nothing was promised, and when they only showed interest: asking a price, the address, whether something is sold, or whether this is a robot leaves nothing to do once it is answered. "
+    "A question about the opening hours that was answered: {\"reason\": \"answered\"}. {\"reason\": \"waiting\"} without a \"what\" ONLY when the assistant asked something back and the customer had not yet wished, complained about or asked for anything: "
+    "a wish or a complaint that broke off halfway (they hung up at \"May I have your name?\") is owed."
 )
 
 
@@ -261,7 +308,7 @@ def clean_owed(raw: object) -> dict[str, str]:
         return {}
     said = {k: " ".join(str(raw[k]).split())[:MAX_CAPTURED_VALUE] for k in ("what", "day", "time") if isinstance(raw.get(k), str | int) and not isinstance(raw.get(k), bool) and str(raw[k]).strip()}
     reason = str(raw.get("reason") or "").strip().casefold()
-    if reason in _NOTHING:
+    if reason == "answered" or (reason in _NOTHING and "what" not in said):   # with something to do beside it, "waiting" is a wish that broke off, and that is owed
         return {}
     if not said and reason not in OWED_REASONS:
         return {}
@@ -419,13 +466,13 @@ def _whole_parts(raw: str) -> Any:
 
 def validate(raw: str) -> dict[str, Any] | None:
     """The model's answer, kept only if every part of it is valid. None: use the deterministic outcome."""
-    match, cut = _JSON.search(raw or ""), False
+    match = _JSON.search(raw or "")
     try:
         data = json.loads(match.group(0)) if match else None
     except ValueError:
         data = None
     if data is None:   # the answer was cut off at its length limit: every part that is whole is used
-        data, cut = _whole_parts(raw or ""), True
+        data = _whole_parts(raw or "")
     if not isinstance(data, dict):
         return None
     out: dict[str, Any] = {}
@@ -468,8 +515,10 @@ def validate(raw: str) -> dict[str, Any] | None:
         out["visit_wish"] = True
     if owed := clean_owed(data.get("owed")):
         out["owed"] = owed
-    elif cut and "owed" not in data:   # not known whether something is owed: then it is
+    elif "owed" not in data:   # left out, or cut off: not known whether something is owed, so it is (read only on an incoming call)
         out["owed"] = {"reason": "question"}
+    elif isinstance(data["owed"], dict) and str(data["owed"].get("reason") or "").strip().casefold() == "answered":
+        out["answered"] = True
     if data.get("whatsapp") in WHATSAPP_WORDS:
         out["captured"] = {**out.get("captured", {}), "whatsapp": data["whatsapp"]}
     return out or None
@@ -552,6 +601,6 @@ async def from_model(llm: StreamingLlm, model: str, base: CallOutcome, language:
     if questions and "answers_raw" in data:
         base.answers, base.answers_how = clean_answers(questions, data["answers_raw"], base.transcript, today)
     _visit_of(base, data, offered_slots, today)
-    if owed and not (base.visit_wish or data.get("visit_wish") is True or data.get("category") == "visit_booked" or base.owed.get("reason") in ("visit", "booking") or "visit_at" in base.captured):   # "are you open on Wednesday?" names a day and asks for no visit: a day alone would stand on Today as one
+    if owed and (data.get("answered") is True or _only_asked_when_open(base.transcript)) and not (base.visit_wish or data.get("visit_wish") is True or data.get("category") == "visit_booked" or base.owed.get("reason") in ("visit", "booking") or "visit_at" in base.captured):   # "are you open on Wednesday?" names a day and asks for no visit: a day alone would stand on Today as one
         base.captured = {k: v for k, v in base.captured.items() if k not in ("visit_day", "visit_time")}
     return base

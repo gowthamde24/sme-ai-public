@@ -53,12 +53,18 @@ _ONE_ONE_TWO = (
     r"|నూట\s*(?:పన్నెండు|ఎనిమిది)|ఒకటి\s+ఒకటి\s+రెండు|ఒకటి\s+(?:సున్నా|జీరో)\s+ఎనిమిది|వన్\s+వన్\s+టూ|వన్\s+జీరో\s+ఎయిట్"
     r"|ನೂರಾ?\s*(?:ಹನ್ನೆರಡು|ಹನ್ನೆರಡ|ಎಂಟು|ಎಂಟ)|ಒಂದು\s+ಒಂದು\s+ಎರಡು|ಒಂದು\s+(?:ಸೊನ್ನೆ|ಜೀರೋ)\s+ಎಂಟು|ಒನ್\s+ಒನ್\s+ಟೂ|ಒನ್\s+(?:ಜೀರೋ|ಝೀರೋ)\s+ಎಯ್ಟ್")
 _NUMBER = re.compile(rf"(?<![\w,.])(?:{_ONE_ONE_TWO})(?:\s*(?:/|,|\bor\b|\band\b|या|లేదా|ಅಥವಾ)\s*(?:{_ONE_ONE_TWO})(?!\d))?(?!\d|[\s,.-]*\d)", re.IGNORECASE)
-_CALL = r"(?:call|dial|phone|ring|కాల్|ఫోన్|డయల్|कॉल|काल|फोन|फ़ोन|डायल|ಕಾಲ್|ಕರೆ|ಫೋನ್|ಡಯಲ್)"
+_CALL = r"(?:call|dial|phone|ring|కాల్|ఫోన్|డయల్|कॉल|काल|फोन|फ़ोन|डायल|ಕಾಲ್|ಕರೆ|ಫೋನ್|ಡಯಲ್|संपर्क|సంప్రదింపు|ಸಂಪರ್ಕ)"
+# what may stand between the number and the call word: "108 ambulance को", "112 నంబర్‌కి"
+_ITS_NAME = r"(?:number|నంబర్|నెంబర్|नंबर|नम्बर|ನಂಬರ್|ambulance|అంబులెన్స్|అంబులెన్సు|एम्बुलेंस|एंबुलेंस|ऐम्बुलेंस|ಆಂಬ್ಯುಲೆನ್ಸ್|ಆಂಬುಲೆನ್ಸ್|emergency|ఎమర్జెన్సీ|इमरजेंसी|आपातकालीन|ಎಮರ್ಜೆನ್ಸಿ|ತುರ್ತು)"
+_TO = r"(?:కి|కు|ని|కే|లో|पर|को|ಗೆ|ಕ್ಕೆ|ಗೇ)"
 _PLEASE = r"(?:చేయండి|చెయ్యండి|చేయాలి|చెయ్యాలి|చేసి|కొట్టండి|करें|करे|करो|कीजिए|कीजिये|करिए|करिये|करना|करके|कर\W|लगाइए|लगाएँ|लगाएं|लगाओ|मिलाइए|मिलाएँ|मिलाएं|ಮಾಡಿ|ಮಾಡಬೇಕು|ಮಾಡು\W|ಹಚ್ಚಿ)"
-_BEFORE_EN = re.compile(r"\b(?:call|calling|dial|dialling|dialing|phone|ring)(?:[\s:,-]+(?:up|for|now|immediately|right|away|straight|at|once|first|the|an|your|ambulance|ambulances|emergency|medical|services?|police|helpline|number|on|to))*[\s:,-]*$", re.IGNORECASE)
-_AFTER_EN = re.compile(r"^\s*(?:$|[^\w\s%₹]|(?:now|right|immediately|straight|at|or|and|first|as|if|please|without|before|to|quickly|urgently|so|because|while|directly|from|this|then|also|yourself|today|again|sir|madam)\b|for\s+(?:(?:an?|the|any)\s+)?(?:immediate|urgent|emergency|medical|ambulance|help|police|assistance)\b)", re.IGNORECASE)
-_AFTER_IN = re.compile(rf"^\s*(?:number|నంబర్|నెంబర్|नंबर|नम्बर|ನಂಬರ್)?\s*(?:కి|కు|ని|కే|లో|पर|को|ಗೆ|ಕ್ಕೆ|ಗೇ)?\s*(?:(?:వెంటనే|ఇప్పుడే|తక్షణమే|తక్షణం|ముందు|తప్పకుండా|ఒకసారి|तुरंत|तुरन्त|फौरन|फ़ौरन|अभी|जल्दी|पहले|ज़रूर|ಈಗಲೇ|ತಕ್ಷಣವೇ|ತಕ್ಷಣ|ಕೂಡಲೇ|ಬೇಗ|ಮೊದಲು|now|immediately|please|प्लीज़|ప్లీజ్|ಪ್ಲೀಸ್)\s*,?\s*){{0,3}}{_CALL}\s*{_PLEASE}", re.IGNORECASE)
+_BEFORE_EN = re.compile(r"\b(?:call|calling|dial|dialling|dialing|phone|ring|contact)(?:[\s:,-]+(?:up|for|now|immediately|right|away|straight|at|once|first|the|an|your|ambulance|ambulances|emergency|medical|services?|police|helpline|number|on|to))*[\s:,-]*$", re.IGNORECASE)
+_AFTER_EN = re.compile(r"^\s*(?:$|[^\w\s%₹]|(?:now|right|immediately|straight|at|or|and|first|as|if|please|without|before|to|quickly|urgently|so|because|while|directly|from|this|then|also|yourself|today|again|sir|madam|emergency|ambulance)\b|for\s+(?:(?:an?|the|any)\s+)?(?:immediate|urgent|emergency|medical|ambulance|help|police|assistance)\b)", re.IGNORECASE)
+_AFTER_IN = re.compile(rf"^[\s\u200c]*{_TO}?\s*(?:{_ITS_NAME}[\s\u200c]*{_TO}?\s*){{0,3}}(?:(?:వెంటనే|ఇప్పుడే|తక్షణమే|తక్షణం|ముందు|తప్పకుండా|ఒకసారి|तुरंत|तुरन्त|फौरन|फ़ौरन|अभी|जल्दी|पहले|ज़रूर|ಈಗಲೇ|ತಕ್ಷಣವೇ|ತಕ್ಷಣ|ಕೂಡಲೇ|ಬೇಗ|ಮೊದಲು|now|immediately|please|प्लीज़|ప్లీజ్|ಪ್ಲೀಸ್)\s*,?\s*){{0,3}}(?:{_CALL}\s*{_PLEASE}|సంప్రదించండి|ಸಂಪರ್ಕಿಸಿ)", re.IGNORECASE)
 _BEFORE_IN = re.compile(rf"{_CALL}\s*{_PLEASE}\s*[:,-]?\s*$", re.IGNORECASE)
+# "112 is the emergency number, call it now" and "the emergency number is 112, please call"
+_IS_THE_NUMBER = re.compile(r"^\s*is\s+(?:(?:the|an|our|your|india's)\s+)?(?:national\s+)?(?:emergency|ambulance)\b.*\b(?:call|dial|phone|ring)\b", re.IGNORECASE)
+_THE_NUMBER_IS = re.compile(r"\b(?:emergency|ambulance)\s+(?:number|helpline)\s+is\s*$", re.IGNORECASE)
 _THEN_IN = re.compile(r"^\s*(?:కి|కు|पर|को|ಗೆ|ಕ್ಕೆ|\W*$)")
 _A_NAME = re.compile(
     r"(?:\b(?:room|flat|plot|shop|door|house|order|token|bus|extension|ext|bill|invoice|ticket|seat|table|rs|size|code|counter)|₹|రూమ్|గది|ఆర్డర్|టోకెన్|బస్|ఎక్స్\u200c?టెన్షన్|రూ|టేబుల్|रूम|कमरा|कमरे|ऑर्डर|टोकन|बस|एक्सटेंशन|टेबल|रु"
@@ -78,7 +84,7 @@ def _the_number(sentence: str) -> int | None:
         before, after = text[: found.start()], text[found.end() :]
         if re.search(r"\d[\s,.-]*$", before) or _A_NAME.search(before):   # the end of a longer number, or the name of a thing
             continue
-        if (_BEFORE_EN.search(before) and _AFTER_EN.search(after)) or _AFTER_IN.search(after) or (_BEFORE_IN.search(before) and _THEN_IN.search(after)):
+        if (_BEFORE_EN.search(before) and _AFTER_EN.search(after)) or _AFTER_IN.search(after) or (_BEFORE_IN.search(before) and _THEN_IN.search(after)) or _IS_THE_NUMBER.search(after) or (_THE_NUMBER_IS.search(before) and re.search(r"\b(?:call|dial)\b", after, re.IGNORECASE)):
             return found.end()
     return None
 

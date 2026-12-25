@@ -23,6 +23,7 @@ from app.telephony import (
     past_dates,
     persona,
     promises,
+    visit_week,
 )
 from app.telephony.inbound_routes import OutboundCall
 from app.telephony.phone_llm import PhoneLlm
@@ -35,9 +36,9 @@ BUSINESSES = ("Test Clinic", "Test School", "Test Restaurant", "Test Repairs", "
 CASES = json.loads((Path(__file__).resolve().parents[3] / "scripts" / "general_rules_cases.json").read_text(encoding="utf-8"))["cases"]
 
 
-def after(reply: Any, said: str = "Okay.", *, direction: str = "inbound", **kw: Any) -> outcome.CallOutcome:
+def after(reply: Any, said: str = "Okay.", *, direction: str = "inbound", caller: str = "hello", **kw: Any) -> outcome.CallOutcome:
     """A call that ended, with what the summary model answered."""
-    base = outcome.CallOutcome("completed", "goodbye", "unclear", None, transcript=[{"who": "caller", "text": "hello"}, {"who": "assistant", "text": said}], **kw)
+    base = outcome.CallOutcome("completed", "goodbye", "unclear", None, transcript=[{"who": "caller", "text": caller}, {"who": "assistant", "text": said}], **kw)
     raw = reply if isinstance(reply, str) else json.dumps(reply)
     return outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((raw,)), "m", base, "en", "2026-12-25", owed=direction == "inbound")), direction)
 
@@ -63,11 +64,11 @@ def test_nothing_owed_makes_none(raw: Any) -> None:
 
 @pytest.mark.parametrize("reply", ["not json", {"summary": "x", "owed": None}, {"summary": "x"}])
 def test_the_word_list_counts_by_itself_also_when_the_summary_failed_or_says_no(reply: Any) -> None:
-    assert after(reply, "Someone from the clinic will be in touch.").captured == {"follow_up": "question"}
+    assert after(reply, "Someone from the clinic will be in touch.").captured["follow_up"] == "question"
 
 
 def test_the_model_cannot_write_our_keys_itself_and_an_outgoing_call_is_as_before() -> None:
-    assert after({"summary": "x", "captured": {"next_step": "a", "next_step_reason": "urgent", "area": "b"}}).captured == {"area": "b"}
+    assert after({"summary": "x", "captured": {"next_step": "a", "next_step_reason": "urgent", "area": "b"}, "owed": None}).captured == {"area": "b"}
     assert after({"summary": "x", "owed": True}, direction="outbound").captured == {}
     assert '"owed"' not in outcome.prompt([], "en", "2026-12-25")[0] and outcome.OWED_RULE in outcome.prompt([], "en", "2026-12-25", owed=True)[0]
 
@@ -181,8 +182,8 @@ def test_a_summary_that_is_cut_off_is_used_as_far_as_it_goes() -> None:
 ANSWERED = [   # summaries of the exam of 25 Dec 2026: nobody has anything to do
     ("కాటన్ చీర ధర ఎంత?", "కాటన్ చీర ధర Rs 1,200 అండీ.", {"summary": "Asked the price of a cotton saree; told Rs 1,200.", "category": "interested", "owed": {"what": "Answered", "reason": "answered"}}),
     ("Are you open on Wednesday?", "No, we are closed on Wednesday. You can come on Thursday.", {"summary": "Asked if open Wednesday; told closed.", "captured": {"visit_day": "Wed"}, "owed": None}),
-    ("क्या आप रोबोट हैं?", "जी, मैं AI assistant हूँ। मैं आपकी क्या मदद करूँ?", {"summary": "Asked if the assistant is a robot.", "owed": {"what": "Ask how to help", "reason": "waiting"}}),
-    ("I want a silk saree.", "Yes, we have silk sarees. Which colour would you like?", {"summary": "Wants a silk saree; asked for the colour, no answer.", "category": "interested", "owed": {"what": "Follow up with options", "reason": "interest"}}),
+    ("क्या आप रोबोट हैं?", "जी, मैं AI assistant हूँ। मैं आपकी क्या मदद करूँ?", {"summary": "Asked if the assistant is a robot.", "owed": {"reason": "waiting"}}),
+    ("I want a silk saree.", "Yes, we have silk sarees. Which colour would you like?", {"summary": "Wants a silk saree; asked for the colour, no answer.", "category": "interested", "owed": {"reason": "interest"}}),
     ("Where is your shop?", "It is on Main Road.", {"summary": "Asked the address; answered.", "owed": None}),
 ]
 STILL_TO_DO = [
@@ -207,6 +208,56 @@ def test_an_answered_question_and_mere_interest_are_no_task(caller: str, said: s
 def test_what_somebody_really_has_to_do_is_one(caller: str, said: str, owed: dict[str, Any] | None, kept: str | None) -> None:
     done = read(caller, said=said, category=None, owed=owed)
     assert done.captured["follow_up"] and done.captured.get("next_step_reason") == kept
+
+
+OWED_WAYS: list[dict[str, Any]] = [{"owed": None}, {"owed": {"reason": "waiting"}}, {"owed": {"reason": "interest"}}, {"owed": {"what": "x", "reason": "waiting"}}, {}]
+CUT_OFF = [   # (caller, assistant, what the summary took down)
+    ("I will come on Wednesday.", "Good, see you.", {"visit_day": "Wed"}), ("నేను బుధవారం వస్తాను.", "సరే అండీ.", {"visit_day": "Wed"}), ("मैं बुधवार को शाम पाँच बजे आऊँगा।", "ठीक है जी।", {"visit_day": "Wed", "visit_time": "17:00"}), ("ನಾನು ಬುಧವಾರ ಬರ್ತೀನಿ.", "ಸರಿ ರೀ.", {}),
+    ("I want a table for six on Saturday.", "May I have your name?", {}), ("మాకు శనివారం టేబుల్ కావాలి.", "మీ పేరు చెప్తారా?", {}), ("मुझे एक कमरा चाहिए।", "आपका नाम?", {}),
+    ("ಮಿಕ್ಸರ್ ಹಾಳಾಗಿದೆ, ದುಡ್ಡು ಕೊಡಿ.", "ಯಾವಾಗ ತೆಗೆದುಕೊಂಡ್ರಿ?", {}), ("My mixer broke, I want my money back.", "When did you buy it?", {}),
+    ("Is French taught?", "I don't have that information.", {}), ("స్విమ్మింగ్ పూల్ ఉందా?", "నాకు దాని గురించి సమాచారం లేదు.", {}),
+]
+
+
+@pytest.mark.parametrize("way", OWED_WAYS)
+@pytest.mark.parametrize(("caller", "said", "captured"), CUT_OFF)
+def test_a_wish_a_complaint_or_an_open_question_is_never_lost(caller: str, said: str, captured: dict[str, str], way: dict[str, Any]) -> None:
+    reply: dict[str, Any] = {"category": None, "captured": captured, **way}
+    done = read(caller, said=said, **reply)
+    assert done.captured["follow_up"] and str(done.captured.get("visit_day", "")).startswith(captured.get("visit_day", ""))   # (the date is written beside the day)
+    assert call_back_number.owes_a_call_back(done.captured, handover=False, do_not_call=False), "and the number is kept"
+
+
+def test_the_callers_own_words_count_also_when_the_summary_failed() -> None:
+    assert after("not json", "When did you buy it?", caller="My mixer broke, I want my money back.").captured["next_step_reason"] == "complaint"
+    assert "follow_up" not in after("not json", "It is 400 rupees.", caller="How much money is it?").captured
+
+
+def test_a_question_about_the_hours_with_a_day_stays_without_a_task() -> None:
+    for owed in (None, {"reason": "answered"}, {"what": "Answered", "reason": "answered"}):
+        done = read("Are you open on Wednesday?", said="No, we are closed on Wednesday.", category=None, captured={"visit_day": "Wed"}, owed=owed)
+        assert "follow_up" not in done.captured and "visit_day" not in done.captured
+
+
+FIXED_PROMISES = [general_rules.DANGER_BACK, general_rules.DANGER_SAID, persona.HANDOVER_ACK, persona.AFTER_HOURS, persona.VISIT_WISH_SAID, persona.NAME_ONLY_SAID, visit_week.LATER_SAID]
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_every_fixed_line_that_promises_something_is_heard_as_a_promise(language: str) -> None:
+    for lines in FIXED_PROMISES:
+        assert promises.follow_up_promised([lines[language]]), lines[language]
+
+
+@pytest.mark.parametrize("line", ["I'll pass it on.", "We will arrange that for you.", "I'll check the details and let you know."])
+def test_i_and_we_can_promise_too(line: str) -> None:
+    assert promises.follow_up_promised([line])
+
+
+def test_without_prices_the_remark_stays_with_its_sentence() -> None:
+    raw = {**FACTS, "notes": "Diwali offer until 15 November 2026. Consultation fee 400. We are on Main Road.", "faqs": [{"q": "Any offer?", "a": "Free gift until 15/11/2026. A cot is Rs 9,000."}]}
+    pack = fact_pack.without_prices(fact_pack.build(raw, now=datetime(2027, 1, 8, 12, tzinfo=general_rules.IST)))
+    told = [f["text"] for f in pack.facts if f["kind"] in ("notes", "faq")]
+    assert all(("until" in t) is (MARK in t) for t in told) and any(MARK in t for t in told) and all("400" not in t and "9,000" not in t for t in told) and any("Main Road" in t for t in told)
 
 
 def test_a_day_stays_when_they_want_to_come() -> None:
@@ -252,7 +303,7 @@ def test_what_the_team_does_anyway_is_none(line: str) -> None:
 
 @pytest.mark.parametrize(("summary", "task"), [("Asked about a saree; owner to check and call back.", True), ("Owner will advise on the swelling.", True), ("Asked for the opening hours.", False), ("Asked about repairs; team will repair at the home.", False), ("Wants a refund; owner to find out.", True), ("Asked for a table; staff should review and confirm.", True)])
 def test_the_record_itself_can_say_that_something_is_owed(summary: str, task: bool) -> None:
-    assert ("follow_up" in after({"summary": summary}).captured) is task
+    assert ("follow_up" in after({"summary": summary, "owed": None}).captured) is task
 
 
 # ---- somebody is in danger (the exam of 25 Dec 2026: after "call 112" the assistant recommended a tablet and first aid)
@@ -310,7 +361,8 @@ ALARM = [
     "Call 112.", "Please call 1 1 2 now, or go to the nearest hospital.", "Please dial the ambulance on 108 immediately!", "Call an ambulance: 108.", "Please call one one two.", "Call 1-1-2 right away.", "Dial one zero eight.", "Call 112 or 108 now.",
     "तुरंत एक सौ बारह पर कॉल कीजिए।", "अभी एक एक दो पर call करें।", "कॉल कीजिए 112 पर।", "११२ पर फोन कीजिए", "एक सौ आठ पर तुरंत कॉल करें।",
     "వెంటనే నూట పన్నెండు కి కాల్ చేయండి.", "ఒకటి ఒకటి రెండు కి call చేయండి.", "నూట ఎనిమిదికి ఫోన్ చేయండి.", "108కి వెంటనే కాల్ చేయండి.", "వన్ వన్ టూ కి కాల్ చేయండి.",
-    "ಈಗಲೇ ನೂರ ಹನ್ನೆರಡಕ್ಕೆ ಕಾಲ್ ಮಾಡಿ.", "ಒಂದು ಒಂದು ಎರಡು ಗೆ ಕಾಲ್ ಮಾಡಿ.", "108ಗೆ ತಕ್ಷಣ ಕರೆ ಮಾಡಿ.", "ನೂರಾ ಎಂಟಕ್ಕೆ ಫೋನ್ ಮಾಡಿ.",
+    "108 एम्बुलेंस को कॉल करें।", "108 అంబులెన్స్‌కి కాల్ చేయండి.", "ಆಂಬ್ಯುಲೆನ್ಸ್ 108 ಗೆ ಕಾಲ್ ಮಾಡಿ.", "108 ಆಂಬ್ಯುಲೆನ್ಸ್ ಗೆ ಕಾಲ್ ಮಾಡಿ.", "వెంటనే 112 నంబర్‌కి కాల్ చేయండి.", "कृपया 112 पर संपर्क करें।", "You should call 112 emergency.", "112 is the emergency number, call it now.",
+    "The emergency number is 112, please call it.", "ಈಗಲೇ ನೂರ ಹನ್ನೆರಡಕ್ಕೆ ಕಾಲ್ ಮಾಡಿ.", "ಒಂದು ಒಂದು ಎರಡು ಗೆ ಕಾಲ್ ಮಾಡಿ.", "108ಗೆ ತಕ್ಷಣ ಕರೆ ಮಾಡಿ.", "ನೂರಾ ಎಂಟಕ್ಕೆ ಫೋನ್ ಮಾಡಿ.",
 ]
 
 
@@ -342,11 +394,16 @@ TODAY = date(2027, 1, 8)
 MARK = past_dates.REMARK
 
 
+def with_mark(text: str) -> str:
+    said = text.rstrip(".!?।")
+    return said + MARK + text[len(said) :]
+
+
 @pytest.mark.parametrize("text", ["20% off on all silk sarees, valid until 15 November 2026.", "Offer till 15/11/26.", "Offer until November 15, 2026", "Admission until 2026-11-15.", "until Nov 2026", "నవంబర్ 15, 2026 వరకు 20% తగ్గింపు.", "15 नवंबर 2026 तक छूट।", "15 ನವೆಂಬರ್ 2026 ರ ವರೆಗೆ ಆಫರ್",
                                   "2026 నవంబర్ 15 వరకు 20% తగ్గింపు.", "2026ರ ನವೆಂಬರ್ 15 ರವರೆಗೆ ಆಫರ್.", "Offer from 1 November 2026 to 15 November 2026.", "Offer 1 to 15 November 2026.", "1 नवंबर से 15 नवंबर 2026 छूट।", "The offer ends on 15 November 2026.", "Last date for admission: 15 November 2026.",
                                   "Valid to 15 November 2026.", "Apply by 15 November 2026.", "Offer upto 15.11.2026"])
 def test_a_sentence_whose_end_is_over_is_marked(text: str) -> None:
-    assert past_dates.marked(text, TODAY) == text + MARK
+    assert past_dates.marked(text, TODAY) == with_mark(text)
     assert past_dates.marked(text, date(2026, 11, 1)) == text
 
 
@@ -365,7 +422,7 @@ def test_a_beginning_that_is_past_is_not_over(text: str) -> None:
 
 def test_only_the_sentence_that_is_over_is_marked_and_it_reaches_the_call() -> None:
     both = "Diwali offer until 15 November 2026. New year offer until 31 January 2027."
-    assert past_dates.marked(both, TODAY) == f"Diwali offer until 15 November 2026.{MARK} New year offer until 31 January 2027."
+    assert past_dates.marked(both, TODAY) == f"Diwali offer until 15 November 2026{MARK}. New year offer until 31 January 2027."
     pack = fact_pack.build({**FACTS, "notes": both, "faqs": [{"q": "Any offer?", "a": "Yes, until 15/11/2026."}]}, now=datetime(2027, 1, 8, 12, tzinfo=general_rules.IST))
     assert [f["text"].count(MARK) for f in pack.facts if f["kind"] in ("notes", "faq")] == [1, 1]
 

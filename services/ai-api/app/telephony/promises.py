@@ -161,6 +161,8 @@ def _nothing_to_do(line: str, found: re.Match[str]) -> bool:
     return bool(_DAILY.search(found.group(0)) or (_THERE.search(sentence) and not _REACH.search(sentence)))
 
 
+# "I" or "we" and what follows without a name: "I'll check the details and let you know", "I'll pass it on", "we will arrange that for you" (our own fixed line for a listed item was not heard)
+_WE_WILL = (re.compile(r"\b(?:i|we)(?:'ll|\s+will|\s+shall)\s+(?:[a-z']+\s+){0,5}?(?:let\s+you\s+know|get\s+back\s+to\s+you|pass\s+(?:it|this|that|your\s+\w+)\s+on|arrange\s+(?:it|this|that|one|for)\b|find\s+out|check\s+(?:and|with)\b)", re.IGNORECASE),)
 # a match that says it will NOT happen ("we will not call you again") is no promise
 _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
 _NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
@@ -171,7 +173,7 @@ _QUESTION_MARK = re.compile(r"\W*\?")   # "Will the owner give you a call?": it 
 
 def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
     """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
-    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL, *_SAID_NOTED, *_THEY_WILL)
+    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL, *_SAID_NOTED, *_WE_WILL, *_THEY_WILL)
     for line in (spelled for text in lines for spelled in hindi_spellings(_norm(text))):
         if name:   # the typed name of who follows up counts as that person
             line = re.sub("|".join(re.escape(n) for n in hindi_spellings(_norm(name))), " § ", line, flags=re.IGNORECASE)
