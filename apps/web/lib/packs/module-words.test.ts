@@ -46,6 +46,14 @@ describe("a translation function by module (job CU)", () => {
     expect(withModuleT(t, null, dict)).toBe(t);
     expect(withModuleT(t, { modules: ["today"] }, dict)).toBe(t);
   });
+  it("the import and the weekly report say product; saree only for the business type that sells them (it has the catalogue and no materials)", () => {
+    const en = appDict("en") as Record<string, string>;
+    for (const k of ["dta.kind.stock", "dta.issue.item_name_missing", "dta.field.item_name", "dta.import.intro", "report.sarees.title", "report.sarees.empty", "report.sarees.unmatched", "report.sarees.unmatched.one"]) {
+      expect(en[k], k).toMatch(/product/i);
+      expect(withModuleWords(en, { modules: ["catalogue"] })[k], k).toMatch(/saree/i);
+      expect(withModuleWords(en, { modules: ["catalogue", "materials"] })[k], k).toMatch(/product/i);
+    }
+  });
   it("the real store: nobody hears about sarees from your assistant by default (the old saree sentence is gone)", () => {
     const en = appDict("en") as Record<string, string>;
     const real = (modules: string[]) => withModuleT(((k: string) => en[k]) as never, { modules }, en) as unknown as (k: string) => string;

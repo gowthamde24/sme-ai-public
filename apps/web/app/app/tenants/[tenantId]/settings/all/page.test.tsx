@@ -409,7 +409,7 @@ describe("Settings > Business: the shop's GSTIN (job CC)", () => {
     render(await SettingsPage(props()));
     expect(screen.getByText("27AAPFU0939F1ZV")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save GSTIN" })).toBeNull();
-    expect(screen.getByText("Only an owner or an admin can change the shop's GSTIN.")).toBeInTheDocument();
+    expect(screen.getByText("Only an owner or an admin can change the business's GSTIN.")).toBeInTheDocument();
   });
   it("a number that cannot be read says so in its place and the rest of the business tab stays", async () => {
     getBusinessProfile.mockRejectedValue(new ApiRequestError(429, "rate_limited", "x", undefined, undefined, 12));

@@ -1680,7 +1680,7 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
     visit_errors.CustomerErasedError: ApiError(
         409, "customer_erased", "This customer's record was erased. No visit can be booked."
     ),
-    visit_errors.ShopClosedError: ApiError(409, "shop_closed", "The shop is closed that day."),
+    visit_errors.ShopClosedError: ApiError(409, "shop_closed", "The business is closed that day."),
     visit_errors.SlotInvalidError: ApiError(
         409, "slot_invalid", "That is not one of the day's visit times."
     ),

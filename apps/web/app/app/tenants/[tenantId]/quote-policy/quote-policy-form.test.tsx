@@ -24,7 +24,7 @@ const LABELS = {
   repeat_net_days: /^Repeat customers \(days\)$/,
   gst_rate: /^GST rate \(percent\)$/,
   credit_limit: /^Most credit for one repeat customer/,
-  seller_state: /^State where the shop is/,
+  seller_state: /^State where the business is/,
   discount_ceiling: /^Discount ceiling/,
 } as const;
 type Name = keyof typeof LABELS;

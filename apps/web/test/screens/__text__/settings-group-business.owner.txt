@@ -7,5 +7,5 @@ These are about your business. You can leave them as they are.
 - My profile owner@example.test [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?from=business&section=profile)
 summary: More (2)
 {label="More settings"}
-- [Address, GST number and logo Your shop's address, GST number and logo](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?from=business)
+- [Address, GST number and logo Your business's address, GST number and logo](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?from=business)
 - [Fields for customers and products Extra details you keep about people and items](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?from=business&section=fields)

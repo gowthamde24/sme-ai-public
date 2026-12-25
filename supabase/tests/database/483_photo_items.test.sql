@@ -1,4 +1,4 @@
--- Migration 20261231998831: items with photos for every business. A furniture shop keeps its items in the one catalogue, and NOTHING changes for a saree shop: the same rows, the same answers, the same refusals.
+-- Migration 20261231998833: items with photos for every business. A furniture shop keeps its items in the one catalogue, and NOTHING changes for a saree shop: the same rows, the same answers, the same refusals.
 begin;
 select no_plan();
 select tests.seed_two_tenants();

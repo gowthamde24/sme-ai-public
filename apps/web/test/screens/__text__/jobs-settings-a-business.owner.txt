@@ -37,7 +37,7 @@ URL name
 demo-silks
 {label="Our GSTIN"}
 ## Our GSTIN
-The shop's GST registration number. It is shown on quotes and orders and goes into the files for your accountant. 27AAPFU0939F1ZV State: Maharashtra
+The business's GST registration number. It is shown on quotes and orders and goes into the files for your accountant. 27AAPFU0939F1ZV State: Maharashtra
 form:
 GSTIN (15 characters)
 <text label="GSTIN (15 characters)" maxlength=30 autocomplete=off value=27AAPFU0939F1ZV described-by="For example 27AAPFU0939F1ZV. Spaces, dashes and small letters are fine.">

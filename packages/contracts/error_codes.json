@@ -3628,7 +3628,7 @@
       "areas": [
         "workspace"
       ],
-      "default_message": "Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps).",
+      "default_message": "Paste the Google Maps link of your business (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps).",
       "wait": false,
       "extras": [
         "fields"
@@ -6882,7 +6882,7 @@
       "areas": [
         "main"
       ],
-      "default_message": "The shop is closed that day.",
+      "default_message": "The business is closed that day.",
       "wait": false,
       "extras": []
     },

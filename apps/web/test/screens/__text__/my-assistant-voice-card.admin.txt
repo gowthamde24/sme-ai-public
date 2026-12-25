@@ -40,7 +40,7 @@ Friendly Relaxed and warm.
 Respectful Polite, a little more formal.
 <radio name=vc-tone label="Short and quickThe answer first, in a few words." value=quick>
 Short and quick The answer first, in a few words.
-An example only, not your shop's details
+An example only, not your business's details
 - Customer హాయ్, మీ సర్వీసుల గురించి అడగొచ్చా?
 - Your assistant అడగండి అండీ! ఏం తెలుసుకోవాలి?
 - Customer రేట్లు ఎంత?

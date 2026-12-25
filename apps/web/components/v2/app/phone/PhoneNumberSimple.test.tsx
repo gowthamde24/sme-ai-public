@@ -14,6 +14,17 @@ describe("PhoneNumberSimple", () => {
     expect(container.querySelector('[data-part="calls-state"]')?.getAttribute("data-calls")).toBe("on");
   });
 
+  it("names another AI employee that answers, and says nobody does while the business is paused", () => {
+    const said = (key: string, name?: string) => {
+      const { container, unmount } = render(<PhoneNumberSimple words={words} own={own} answer={() => ({ key, name })} />);
+      const text = container.querySelector('[data-part="calls-state"]')?.textContent;
+      unmount();
+      return text;
+    };
+    expect(said("phn.calls.on.by.m", "Arjun")).toBe("On. Arjun answers.");
+    expect(said("phn.calls.paused")).toBe("Your assistant is paused. Nobody answers now.");
+  });
+
   it("says 'No phone number for calls yet' only when there is none", () => {
     render(<PhoneNumberSimple words={words} own={null} />);
     expect(screen.getByText("No phone number for calls yet")).toBeTruthy();

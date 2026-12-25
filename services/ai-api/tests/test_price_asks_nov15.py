@@ -50,8 +50,8 @@ def test_staff_write_read_and_answer_and_a_viewer_does_not() -> None:
 
 
 def test_the_fixed_sentence_is_the_owners_words_and_says_the_shop_will_get_back() -> None:
-    assert MONEY_NOT_CONFIRMED["en"] == "I don't want to give you a wrong price. The shop will confirm the exact price and get back to you."
-    assert MONEY_NOT_CONFIRMED["te"] == "తప్పు ధర చెప్పకూడదు. Exact ధర షాప్ వాళ్ళు confirm చేసి మీకు చెప్తారు."
+    assert MONEY_NOT_CONFIRMED["en"] == "I don't want to give you a wrong price. Our team will confirm the exact price and get back to you."
+    assert MONEY_NOT_CONFIRMED["te"] == "తప్పు ధర చెప్పకూడదు. Exact ధర మా టీమ్ confirm చేసి మీకు చెప్తారు."
     assert set(MONEY_NOT_CONFIRMED) == {"en", "te", "hi", "kn", "ta", "ml", "mr"}
 
 

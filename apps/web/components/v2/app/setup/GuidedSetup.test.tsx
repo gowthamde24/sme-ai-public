@@ -50,13 +50,13 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(title()).toBe("Welcome to Asha Silks");
     expect(screen.getAllByText("Step 1 of 10").length).toBeGreaterThan(0);
     click("Next");
-    expect(title()).toBe("What is your shop called?");
+    expect(title()).toBe("What is your business called?");
     const seen: string[] = [];
     for (let i = 0; i < 7; i++) {
       seen.push(title() ?? "");
       click("Skip for now");
     }
-    expect(seen).toEqual(["What is your shop called?", "Where is your shop?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never say?", "If a customer asks to speak to a person, who should call back?"]);
+    expect(seen).toEqual(["What is your business called?", "Where is your business?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never say?", "If a customer asks to speak to a person, who should call back?"]);
     expect(title()).toBe("Try it: ask your assistant something");
     click("Next");
     expect(title()).toBe("Meet your assistant");
@@ -67,31 +67,31 @@ describe("guided setup v1: one plain question at a time", () => {
   it("1. name and town save through Settings > Business's save, with the languages as they are", async () => {
     const act = guidedActions();
     at("name", guided(), act);
-    expect(screen.getByLabelText("Shop name")).toHaveValue("Asha Salon");
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: "  Asha Beauty  " } });
+    expect(screen.getByLabelText("Business name")).toHaveValue("Asha Salon");
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "  Asha Beauty  " } });
     fireEvent.change(screen.getByLabelText("Town or city"), { target: { value: "Guntur" } });
     await saveAndGo();
     expect(act.calls[0]).toEqual(["business", { name: "Asha Beauty", town: "Guntur", languages: ["te", "en"] }]);
-    expect(title()).toBe("Where is your shop?");
+    expect(title()).toBe("Where is your business?");
     expect(readGuided(T).saved).toContain("name");
   });
 
   it("1. an empty name is refused in words and nothing is sent; a refusal of the API is shown and the step stays", async () => {
     const act = guidedActions({ saveBusiness: async () => ({ ok: false, error: "role" }) });
     at("name", guided(), act);
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: " " } });
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: " " } });
     await saveAndGo();
-    expect(screen.getByRole("alert")).toHaveTextContent("Type the shop's name.");
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: "Asha" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Type the business's name.");
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Asha" } });
     await saveAndGo();
     expect(screen.getByRole("alert")).toHaveTextContent("You can't change this. Ask the owner.");
-    expect(title()).toBe("What is your shop called?");
+    expect(title()).toBe("What is your business called?");
   });
 
   it("2. the address (Owner only) is sent with the name the name step just saved; a bad PIN code is refused first", async () => {
     const act = guidedActions();
     at("name", guided(), act);
-    fireEvent.change(screen.getByLabelText("Shop name"), { target: { value: "Asha Beauty" } });
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Asha Beauty" } });
     await saveAndGo();
     fireEvent.change(screen.getByLabelText("Door number and street"), { target: { value: "12-4, Main Road" } });
     fireEvent.change(screen.getByLabelText("Area"), { target: { value: "Benz Circle" } });
@@ -486,7 +486,7 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     expect(title()).toBe("Welcome to Asha Silks");
     click("Next");
     click("Skip for now");
-    expect(title()).toBe("Where is your shop?");
+    expect(title()).toBe("Where is your business?");
     expect(readLocal(T).state).toBe("done");
     expect(mark).not.toHaveBeenCalled(); // already done: never "started" again
   });

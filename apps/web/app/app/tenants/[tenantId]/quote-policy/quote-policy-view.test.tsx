@@ -68,7 +68,7 @@ describe("QuotePolicyView: the versions", () => {
       ["Days to pay the balance, new customer", "10"],
       ["Days to pay the balance, repeat customer", "45"],
       ["Most credit for one repeat customer", "₹2,500.50"],
-      ["State where the shop is", "XX"],
+      ["State where the business is", "XX"],
       ["Discount ceiling", "0%"],
       ["Shipping", "none (no courier charge)"],
     ] as const) {

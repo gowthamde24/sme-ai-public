@@ -6,7 +6,7 @@ Link the business's WhatsApp number, so messages to customers can go out and the
 Not connected No WhatsApp number is connected yet, so messages to customers cannot go out from here.
 {label="Connect your WhatsApp number"}
 ## Connect your WhatsApp number
-Press the button. A Meta window opens: choose your WhatsApp Business account and your number, and follow the steps. It takes about two minutes. If your shop already uses the WhatsApp Business app on this number, you can keep using it: the app and your assistant work on the same number.
+Press the button. A Meta window opens: choose your WhatsApp Business account and your number, and follow the steps. It takes about two minutes. If your business already uses the WhatsApp Business app on this number, you can keep using it: the app and your assistant work on the same number.
 [button type=button: Connect with Facebook]
 {label="Numbers you ignore"}
 ## Numbers you ignore

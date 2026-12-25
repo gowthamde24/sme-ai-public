@@ -35,6 +35,10 @@ describe("a copy of the main assistant (contract employees.md)", () => {
     expect(await setAnsweredBy("t", T, L, null)).toEqual({ lines: [{ id: L, display: "+91 90000 00001", employeeId: null, answering: false }], callsAtOnce: 2 });
     expect(JSON.parse(api.ask.mock.calls[0][2].body)).toEqual({ employee_id: null });
   });
+  it("whether calls are on is read when the API says it, and is unknown (not off) when it does not", () => {
+    const one = (calls_on?: unknown) => parseLines({ lines: [{ id: L, number: "+919000000001", employee_id: null, answering: false, calls_on }], calls_at_once: 1 }).lines[0].callsOn;
+    expect([one(true), one(false), one(), one("no")]).toEqual([true, false, undefined, undefined]);
+  });
   it("a list that cannot be read is null, a lost session is not", async () => {
     api.ask.mockRejectedValueOnce(new Error("down"));
     expect(await readAnsweredLines("t", T)).toBeNull();
