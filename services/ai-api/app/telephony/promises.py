@@ -137,14 +137,30 @@ _SAID_NOTED = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
 # WHO of the business + WHAT they will do for the caller, in one sentence, whatever stands between: "the team will call this number and tell you" was heard by none of the patterns above in Hindi and Kannada (25 Dec 2026)
 _WHO_EN = r"\bowner\b|\bteam\b|\bstaff\b|\bmanager\b|§"
 _THEY_WILL = tuple(re.compile(rf"(?:{who})[^.?!।]{{0,60}}?(?:{does})", re.IGNORECASE | re.DOTALL) for who, does in (
-    (_WHO_EN, r"(?:\b(?:will|can|shall|must|should|has\s+to|have\s+to)\b|'ll\b)[^.?!]{0,25}?\b(?:call|check|confirm|tell|let\s+you|get\s+back|advise|reply|contact|message|find\s+out|explain)\b"),
+    (_WHO_EN, r"(?:\b(?:will|can|shall|must|should|has\s+to|have\s+to)\b|'ll\b)[^.?!]{0,25}?\b(?:call|check|confirm|tell|let\s+you|get\s+back|advise|reply|contact|message|find\s+out)\b"),
     (_WHO_EN + r"|ఓనర్|టీమ్|సిబ్బంది|స్టాఫ్|వాళ్ళు|వాళ్లు|వారు|వారే|వాళ్ళే|వాళ్లే", r"(?:కాల్|call|ఫోన్|phone|మెసేజ్|message|confirm|కన్ఫర్మ్|check|చెక్)\s*చేస్తారు|చెప్తారు|చెబుతారు|చెప్పాలి|మాట్లాడతారు|మాట్లాడుతారు|తెలియజేస్తారు"),
-    (_WHO_EN + r"|ओनर|टीम|मालिक|स्टाफ|कर्मचारी|(?<![\u0900-\u097f])(?:वो|वे|वही)(?![\u0900-\u097f])", r"(?:बता|कॉल|call|फ़ोन|फोन|phone|बात|संपर्क|confirm|कन्फर्म|check|चेक|message|मैसेज)[^.?!।]{0,15}?(?:गी|गे|गा)(?![\u0900-\u0963\u0966-\u097f])"),
-    (_WHO_EN + r"|ಓನರ್|ಟೀಮ್|ಮಾಲೀಕ|ಸಿಬ್ಬಂದಿ|ಸ್ಟಾಫ್|ಅವರು|ಅವರೇ", r"(?:ಕಾಲ್|ಕರೆ|call|ಫೋನ್|phone|ಮೆಸೇಜ್|message|confirm|ಕನ್ಫರ್ಮ್|check|ಚೆಕ್)\s*(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಮಾಡಿ)|ಹೇಳ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ|ಹೇಳಬೇಕು|ಮಾತಾಡ್ತಾರೆ|ಮಾತನಾಡುತ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ತಿಳಿಸುತ್ತಾರೆ"),
+    (_WHO_EN + r"|ओनर|टीम|मालिक|स्टाफ|कर्मचारी|(?<![\u0900-\u097f])(?:वो|वे|वही)(?![\u0900-\u097f])", r"(?:बता|कॉल|call|फ़ोन|फोन|phone|बात|संपर्क|confirm|कन्फर्म|check|चेक|message|मैसेज)[^.?!।]{0,15}?(?<!िए)(?<!िये)(?<!इए)(?<!इये)(?<!हो)(?:गी|गे|गा)(?![\u0900-\u0963\u0966-\u097f])"),
+    (_WHO_EN + r"|ಓನರ್|ಟೀಮ್|ಮಾಲೀಕ|ಸಿಬ್ಬಂದಿ|ಸ್ಟಾಫ್|ಅವರು|ಅವರೇ", r"(?:ಕಾಲ್|ಕರೆ|call|ಫೋನ್|phone|ಮೆಸೇಜ್|message|confirm|ಕನ್ಫರ್ಮ್|check|ಚೆಕ್)\s*(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ)|ಹೇಳ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ|ಹೇಳಬೇಕು|ಮಾತಾಡ್ತಾರೆ|ಮಾತನಾಡುತ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ತಿಳಿಸುತ್ತಾರೆ"),
     (_WHO_EN + r"|ओनर|टीम|मालिक|स्टाफ", r"(?:तक|को)[^.?!।]{0,30}(?:पहुँचा|पहुंचा|बता|भेज|बोल)\s*(?:दूँग|दूंग|देत|दी\b|दिया|रही|रहा)"),   # "I will pass it on to the owner"
     (_WHO_EN + r"|ఓనర్|టీమ్|సిబ్బంది", r"(?:కి|కు)(?![\u0c00-\u0c7f])[^.?!।]{0,30}(?:చెప్తా|చెబుతా|చేరవేస్తా|తెలియజేస్తా)(?:ను|ం|మ)"),
     (_WHO_EN + r"|ಓನರ್|ಟೀಮ್|ಮಾಲೀಕ|ಸಿಬ್ಬಂದಿ", r"(?:ಗೆ|ಅವರಿಗೆ)(?![\u0c80-\u0cff])[^.?!।]{0,30}(?:ಹೇಳ್ತೀ|ಹೇಳುತ್ತೇ|ತಿಳಿಸ್ತೀ|ತಿಳಿಸುತ್ತೇ|ತಲುಪಿಸ್ತೀ)"),
 ))
+# told when the caller is there, or done every day: nothing to do for THIS caller (a call or a message still is)
+_THERE = re.compile(r"\bwhen\s+you\s+(?:visit|come|arrive|are\s+here)\b|\bat\s+the\s+(?:counter|desk|reception)\b|వచ్చినప్పుడు|కౌంటర్|काउंटर|आने\s*पर|ಬಂದಾಗ|ಕೌಂಟರ್", re.IGNORECASE)
+_REACH = re.compile(r"\b(?:call|phone|contact|message|get\s+back)\b|కాల్|ఫోన్|మెసేజ్|कॉल|फोन|फ़ोन|मैसेज|संपर्क|ಕಾಲ್|ಕರೆ|ಫೋನ್|ಮೆಸೇಜ್", re.IGNORECASE)
+_DAILY = re.compile(r"రోజూ|ఎప్పుడూ|ప్రతి\s*రోజు|\b(?:every\s+day|daily|always)\b|रोज़|रोज|हमेशा|ಪ್ರತಿ\s*ದಿನ|ದಿನಾ|ಯಾವಾಗಲೂ", re.IGNORECASE)
+
+
+# "Shall I note the details for the team?": it is offered; what is said when they agree counts
+_OFFERED = re.compile(r"\b(?:shall|should|may|can|do\s+you\s+want\s+me\s+to|would\s+you\s+like\s+me\s+to)\b(?:\s+(?:i|we))?[^.?!,]*$", re.IGNORECASE)
+_ENDS_AS_QUESTION = re.compile(r"^[^.?!।]*\?")
+
+
+def _nothing_to_do(line: str, found: re.Match[str]) -> bool:
+    sentence = found.group(0) + re.split(r"[.?!।]", line[found.end() :], maxsplit=1)[0]
+    return bool(_DAILY.search(found.group(0)) or (_THERE.search(sentence) and not _REACH.search(sentence)))
+
+
 # a match that says it will NOT happen ("we will not call you again") is no promise
 _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
 _NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
@@ -161,6 +177,10 @@ def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
             line = re.sub("|".join(re.escape(n) for n in hindi_spellings(_norm(name))), " § ", line, flags=re.IGNORECASE)
         for rx in patterns:
             for found in rx.finditer(line):
+                if rx in _SAID_NOTED and _OFFERED.search(line[: found.start()]) and _ENDS_AS_QUESTION.search(line[found.end() :]):
+                    continue
+                if rx in _THEY_WILL and _nothing_to_do(line, found):
+                    continue
                 if not _QUESTION_MARK.match(line[found.end():]) and not _NEGATED.search(found.group(0)) and not _NEGATED_JUST_BEFORE.search(line[:found.start()]):
                     return True
     return False

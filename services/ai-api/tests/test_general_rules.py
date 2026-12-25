@@ -79,7 +79,7 @@ def test_beside_a_visit_time_or_a_hand_over_what_else_is_owed_is_kept_without_a_
 
 
 def read(caller: str, *, said: str = "Okay.", owed_too: bool = True, **reply: Any) -> outcome.CallOutcome:
-    base = outcome.CallOutcome("completed", "goodbye", "unclear", None, transcript=[{"who": "caller", "text": caller}, {"who": "assistant", "text": said}])
+    base = outcome.CallOutcome("completed", "goodbye", "unclear", None, transcript=[*({"who": "caller", "text": line} for line in caller.split("|")), {"who": "assistant", "text": said}])
     raw = json.dumps({"summary": "x", "category": "do_not_call", **reply})
     return outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((raw,)), "m", base, "en", "2026-12-25", owed=owed_too)), "inbound" if owed_too else "outbound")
 
@@ -116,7 +116,7 @@ def test_anger_or_a_refund_wish_is_never_do_not_call_and_is_a_task(caller: str, 
 def test_words_our_reader_does_not_know_are_looked_at_by_a_person() -> None:
     odd = "Lose my contact forever, good people."
     inbound = read(odd, stop_words="Lose my contact forever")
-    assert not inbound.do_not_call and inbound.captured["follow_up"] and "May have asked not to be called" in inbound.captured["next_step"]
+    assert not inbound.do_not_call and inbound.captured["follow_up"] and outcome.ASK_FIRST in inbound.captured["next_step"]
     outbound = read(odd, owed_too=False, stop_words="Lose my contact forever")
     assert outbound.do_not_call and outbound.do_not_call_unsure, "nobody dials again before the owner has looked"
     kept = read(odd, stop_words="lose my contact forever.", owed={"what": "Refund of 500", "reason": "complaint"})
@@ -126,6 +126,99 @@ def test_words_our_reader_does_not_know_are_looked_at_by_a_person() -> None:
 def test_an_insult_the_summary_quotes_as_a_refusal_is_not_one() -> None:
     assert not read("You are all thieves!", owed_too=False, stop_words="You are all thieves").do_not_call
     assert read("You are all thieves!", stop_words="You are all thieves").captured["next_step_reason"] == "complaint", "and somebody hears of it, though nothing was promised"
+
+
+NOT_A_REFUSAL = [
+    "I don't want this saree, call the owner and give my money back.", "Nobody picks up the phone, I don't want your service, refund me.", "I don't want a call, I want my money.", "You never call me back when you promise!",
+    "నాకు ఈ చీర వద్దు, డబ్బులు తిరిగి ఇవ్వండి, ఫోన్ చేయండి.", "మీ ఫోన్ బాగా లేదు, నాకు వద్దు, డబ్బులు ఇవ్వండి.", "मुझे ये साड़ी नहीं चाहिए, फोन पर बोला था रिफंड मिलेगा।", "ನನಗೆ ಈ ಸೀರೆ ಬೇಡ, ಫೋನ್ ಮಾಡಿ ಹೇಳಿ.", "ಈ ಫೋನ್ ಬೇಡ, ದುಡ್ಡು ವಾಪಸ್ ಕೊಡಿ.",
+    "నాకు వద్దు.|నిన్న కాల్ చేశాను ఎవరూ మాట్లాడలేదు.",
+]
+
+
+@pytest.mark.parametrize("lines", NOT_A_REFUSAL)
+def test_a_complaint_with_a_word_for_calling_is_never_listed_as_sure(lines: str) -> None:
+    done = read(lines)
+    assert not done.do_not_call and done.captured["follow_up"] and done.captured["next_step"].startswith(outcome.ASK_FIRST)
+    out = read(lines, owed_too=False)
+    assert not out.do_not_call or out.do_not_call_unsure
+    assert out.captured["do_not_call"] and out.callback_at is None
+
+
+@pytest.mark.parametrize("lines", ["Please don't|call me any more", "Hello?|Don't call me again."])
+def test_a_refusal_in_two_halves_is_sure(lines: str) -> None:
+    for inbound in (True, False):
+        done = read(lines, owed_too=inbound)
+        assert done.do_not_call and not done.do_not_call_unsure
+
+
+@pytest.mark.parametrize(("line", "quote"), [
+    ("There is no need to call me again.", None), ("मुझे कॉल नहीं चाहिए।", None), ("Just leave me alone.", "leave me alone"), ("Do not bother us.", "Do not bother us"), ("I never want to hear from you.", "never want to hear from you"),
+    ("నన్ను విసిగించకండి.", "నన్ను విసిగించకండి"), ("నన్ను వదిలేయండి.", "నన్ను వదిలేయండి"), ("मेरा पीछा छोड़ो।", "मेरा पीछा छोड़ो"), ("Enough of this.", "Enough of this"), ("I want you to|forget my existence.", "you to forget my existence"),
+])
+def test_a_soft_or_unusual_refusal_is_not_lost(line: str, quote: str | None) -> None:
+    out = read(line, owed_too=False, stop_words=quote)
+    assert out.do_not_call and out.do_not_call_unsure
+    done = read(line, stop_words=quote, owed={"what": "Price of a cot", "reason": "question"})
+    assert not done.do_not_call and done.captured["next_step"] == f"{outcome.ASK_FIRST}; Price of a cot"
+
+
+def test_an_outgoing_call_that_is_not_confirmed_is_marked_and_never_dialled_again() -> None:
+    out = read("You are all thieves!", owed_too=False, callback_at="2026-12-28T10:00:00+05:30")
+    assert not out.do_not_call and out.captured["do_not_call"] == outcome.ASK_FIRST and out.callback_at is None
+    assert (out.outcome, out.category) == ("negative", "not_interested"), "the words with which the database stops the calls of this person (outreach_item_result: refused)"
+
+
+def test_a_summary_that_is_cut_off_is_used_as_far_as_it_goes() -> None:
+    raw = json.dumps({"summary": "Wants {a} \"refund\", today", "outcome": "negative", "category": None, "captured": {"name": "Asha", "area": "x"}, "owed": {"what": "Give the refund", "reason": "complaint"}})
+    for end in range(len(raw)):
+        got = outcome.validate(raw[:end])
+        assert got is None or got.get("summary", "").startswith("Wants {a}") and got["owed"]
+    cut = outcome.validate(raw[: raw.index("Give the")])
+    assert cut is not None and cut["outcome"] == "negative" and cut["owed"] == {"reason": "question"}, "not known whether something is owed: then it is"
+    assert outcome.validate("no json") is None and outcome.validate("{") is None
+
+
+ANSWERED = [   # summaries of the exam of 25 Dec 2026: nobody has anything to do
+    ("కాటన్ చీర ధర ఎంత?", "కాటన్ చీర ధర Rs 1,200 అండీ.", {"summary": "Asked the price of a cotton saree; told Rs 1,200.", "category": "interested", "owed": {"what": "Answered", "reason": "answered"}}),
+    ("Are you open on Wednesday?", "No, we are closed on Wednesday. You can come on Thursday.", {"summary": "Asked if open Wednesday; told closed.", "captured": {"visit_day": "Wed"}, "owed": None}),
+    ("क्या आप रोबोट हैं?", "जी, मैं AI assistant हूँ। मैं आपकी क्या मदद करूँ?", {"summary": "Asked if the assistant is a robot.", "owed": {"what": "Ask how to help", "reason": "waiting"}}),
+    ("I want a silk saree.", "Yes, we have silk sarees. Which colour would you like?", {"summary": "Wants a silk saree; asked for the colour, no answer.", "category": "interested", "owed": {"what": "Follow up with options", "reason": "interest"}}),
+    ("Where is your shop?", "It is on Main Road.", {"summary": "Asked the address; answered.", "owed": None}),
+]
+STILL_TO_DO = [
+    ("Is French taught?", "I don't know that.", {"what": "Tell them whether French is taught", "reason": "unanswered"}, "question"),
+    ("Keep the green one for me.", "Okay.", {"what": "Keep the green one aside", "reason": "request"}, "question"),
+    ("Send me photos.", "Sure.", {"what": "Send photos", "reason": "request"}, "question"),
+    ("Is it there?", "The owner will tell you.", None, None),
+    ("I want a table for ten.", "For which day?", {"what": "Table for ten", "reason": "booking"}, "booking"),
+    ("I want to come on Monday.", "At what time?", {"what": "Visit", "reason": "visit", "day": "Monday"}, "visit"),
+    ("Let me speak to the owner.", "Okay.", {"what": "Call them", "reason": "person"}, "person"),
+    ("My face is swollen after your facial.", "Please see a doctor.", {"what": "Face swollen after facial", "reason": "complaint"}, "complaint"),
+]
+
+
+@pytest.mark.parametrize(("caller", "said", "reply"), ANSWERED)
+def test_an_answered_question_and_mere_interest_are_no_task(caller: str, said: str, reply: dict[str, Any]) -> None:
+    done = read(caller, said=said, **{"category": None, **reply})
+    assert "follow_up" not in done.captured and not any(k.startswith(("next_step", "visit_")) for k in done.captured)
+
+
+@pytest.mark.parametrize(("caller", "said", "owed", "kept"), STILL_TO_DO)
+def test_what_somebody_really_has_to_do_is_one(caller: str, said: str, owed: dict[str, Any] | None, kept: str | None) -> None:
+    done = read(caller, said=said, category=None, owed=owed)
+    assert done.captured["follow_up"] and done.captured.get("next_step_reason") == kept
+
+
+def test_a_day_stays_when_they_want_to_come() -> None:
+    replies: list[dict[str, Any]] = [{"category": "visit_booked"}, {"visit_wish": True}, {"owed": {"what": "Visit", "reason": "visit"}}]
+    for more in replies:
+        reply: dict[str, Any] = {"category": None, "captured": {"visit_day": "Wed"}, **more}
+        assert read("I will come on Wednesday.", **reply).captured["visit_day"] == "Wed"
+
+
+def test_only_what_the_facts_name_is_said_to_be_offered() -> None:
+    raw = {**FACTS, "notes": "We repair AC, fridge and washing machine."}
+    assert "Say yes only to what the facts name." in call("kn", None, raw=raw, business="Test Service")[0]
 
 
 def test_harm_after_our_own_work_is_named_as_a_complaint_in_the_records_rule() -> None:
@@ -151,12 +244,13 @@ def test_who_and_what_in_one_sentence_is_a_promise(line: str) -> None:   # said 
     assert promises.follow_up_promised([line])
 
 
-@pytest.mark.parametrize("line", ["మా టీమ్ ఇంటికి వచ్చి రిపేర్ చేస్తారు.", "वो साड़ी कल आएगी।", "Our team repairs at your home.", "Shall I ask the owner to call you?", "The team will not call you again."])
+@pytest.mark.parametrize("line", ["Class 5 is Rs 32,000 per year. Would you like to know about class 6 too, or shall I note the admission details for the team?", "Our team can explain everything when you visit.", "Our staff will tell you at the counter.", "మా టీమ్ రోజూ క్వాలిటీ చెక్ చేస్తారు.", "ಟೀಮ್ ಗೆ ಕಾಲ್ ಮಾಡಿ.", "आप टीम को फोन कर लीजिएगा।", "मालिक से बात होगी तो अच्छा है।",
+                                  "మా టీమ్ ఇంటికి వచ్చి రిపేర్ చేస్తారు.", "वो साड़ी कल आएगी।", "Our team repairs at your home.", "Shall I ask the owner to call you?", "The team will not call you again."])
 def test_what_the_team_does_anyway_is_none(line: str) -> None:
     assert not promises.follow_up_promised([line])
 
 
-@pytest.mark.parametrize(("summary", "task"), [("Asked about a saree; owner to check and call back.", True), ("Owner will advise on the swelling.", True), ("Asked for the opening hours.", False)])
+@pytest.mark.parametrize(("summary", "task"), [("Asked about a saree; owner to check and call back.", True), ("Owner will advise on the swelling.", True), ("Asked for the opening hours.", False), ("Asked about repairs; team will repair at the home.", False), ("Wants a refund; owner to find out.", True), ("Asked for a table; staff should review and confirm.", True)])
 def test_the_record_itself_can_say_that_something_is_owed(summary: str, task: bool) -> None:
     assert ("follow_up" in after({"summary": summary}).captured) is task
 
@@ -206,13 +300,53 @@ def test_a_call_sent_to_the_emergency_number_is_urgent_also_when_the_summary_fai
     assert done.captured["follow_up"] == "asked_to_be_called" and done.captured["next_step_reason"] == "urgent" and done.captured["next_step"]
 
 
+NO_ALARM = [
+    "We have 108 designs, the team will call you.", "మా దగ్గర 108 డిజైన్లు ఉన్నాయి, మా టీమ్ మీకు కాల్ చేస్తారు.", "हमारे पास 108 डिज़ाइन हैं, हमारी टीम आपको कॉल करेगी।", "ನಮ್ಮಲ್ಲಿ 108 ಡಿಸೈನ್ ಇವೆ, ನಮ್ಮ ಟೀಮ್ ನಿಮಗೆ ಕಾಲ್ ಮಾಡ್ತಾರೆ.",
+    "It is 112 rupees, call us any time.", "అది 112 రూపాయలు, ఎప్పుడైనా కాల్ చేయండి.", "यह 112 रुपये है, कभी भी कॉल कीजिए।", "ಅದು 112 ರೂಪಾಯಿ, ಯಾವಾಗ ಬೇಕಾದರೂ ಕಾಲ್ ಮಾಡಿ.",
+    "Order 108 is ready, we will call you.", "Token 112 is next, we will call you.", "టోకెన్ 112 కి కాల్ చేస్తాం.", "Bus 108 stops here, call us when you get off.", "The extension is 108, please dial it.", "Dial extension 108.", "Dial 108 for the reception.",
+    "Call 108 456 7890.", "Call us on 040 108 2233.", "Call us on 98490 11 108.", "Your token number is 108, please call us before you come.", "रूम नंबर 108 पर कॉल कीजिए।", "Call 108 customers.",
+]
+ALARM = [
+    "Call 112.", "Please call 1 1 2 now, or go to the nearest hospital.", "Please dial the ambulance on 108 immediately!", "Call an ambulance: 108.", "Please call one one two.", "Call 1-1-2 right away.", "Dial one zero eight.", "Call 112 or 108 now.",
+    "तुरंत एक सौ बारह पर कॉल कीजिए।", "अभी एक एक दो पर call करें।", "कॉल कीजिए 112 पर।", "११२ पर फोन कीजिए", "एक सौ आठ पर तुरंत कॉल करें।",
+    "వెంటనే నూట పన్నెండు కి కాల్ చేయండి.", "ఒకటి ఒకటి రెండు కి call చేయండి.", "నూట ఎనిమిదికి ఫోన్ చేయండి.", "108కి వెంటనే కాల్ చేయండి.", "వన్ వన్ టూ కి కాల్ చేయండి.",
+    "ಈಗಲೇ ನೂರ ಹನ್ನೆರಡಕ್ಕೆ ಕಾಲ್ ಮಾಡಿ.", "ಒಂದು ಒಂದು ಎರಡು ಗೆ ಕಾಲ್ ಮಾಡಿ.", "108ಗೆ ತಕ್ಷಣ ಕರೆ ಮಾಡಿ.", "ನೂರಾ ಎಂಟಕ್ಕೆ ಫೋನ್ ಮಾಡಿ.",
+]
+
+
+@pytest.mark.parametrize("line", NO_ALARM)
+def test_a_108_or_112_that_is_not_the_number_to_call_is_no_emergency(line: str) -> None:
+    assert not general_rules.says_emergency(line)
+    for size in (1, 7, 4000):
+        said = f"{line} The camp is on Sunday at ten."
+        assert spoken(said, "en", size).strip() == said, "and nothing of the reply is lost"
+
+
+@pytest.mark.parametrize("line", ALARM)
+def test_the_emergency_number_is_heard_in_every_way_of_saying_it(line: str) -> None:
+    assert general_rules.says_emergency(line)
+
+
+@pytest.mark.parametrize("size", [1, 9, 4000])
+def test_advice_behind_the_number_in_the_same_sentence_is_not_said(size: int) -> None:
+    for line, language, kept in (
+        ("Call 112 now, or go to the nearest hospital, and give them an aspirin.", "en", "Call 112 now, or go to the nearest hospital"),
+        ("112 पर कॉल कीजिए, और एक aspirin दीजिए।", "hi", "112 पर कॉल कीजिए"),
+        ("Please call 112 and give an aspirin", "en", "Please call 112"),
+    ):
+        assert spoken(line, language, size).strip() == f"{kept}. {general_rules.DANGER_BACK[language]}"
+
+
 # ---- a date that is over
 TODAY = date(2027, 1, 8)
+MARK = past_dates.REMARK
 
 
-@pytest.mark.parametrize("text", ["20% off on all silk sarees, valid until 15 November 2026.", "Offer till 15/11/26.", "Offer until November 15, 2026", "Admission until 2026-11-15.", "until Nov 2026", "నవంబర్ 15, 2026 వరకు 20% తగ్గింపు.", "15 नवंबर 2026 तक छूट।", "15 ನವೆಂಬರ್ 2026 ರ ವರೆಗೆ ಆಫರ್"])
-def test_a_sentence_whose_dates_are_over_is_marked(text: str) -> None:
-    assert "(CHECKED: " in past_dates.marked(text, TODAY) and past_dates.marked(text, TODAY).startswith(text)
+@pytest.mark.parametrize("text", ["20% off on all silk sarees, valid until 15 November 2026.", "Offer till 15/11/26.", "Offer until November 15, 2026", "Admission until 2026-11-15.", "until Nov 2026", "నవంబర్ 15, 2026 వరకు 20% తగ్గింపు.", "15 नवंबर 2026 तक छूट।", "15 ನವೆಂಬರ್ 2026 ರ ವರೆಗೆ ಆಫರ್",
+                                  "2026 నవంబర్ 15 వరకు 20% తగ్గింపు.", "2026ರ ನವೆಂಬರ್ 15 ರವರೆಗೆ ಆಫರ್.", "Offer from 1 November 2026 to 15 November 2026.", "Offer 1 to 15 November 2026.", "1 नवंबर से 15 नवंबर 2026 छूट।", "The offer ends on 15 November 2026.", "Last date for admission: 15 November 2026.",
+                                  "Valid to 15 November 2026.", "Apply by 15 November 2026.", "Offer upto 15.11.2026"])
+def test_a_sentence_whose_end_is_over_is_marked(text: str) -> None:
+    assert past_dates.marked(text, TODAY) == text + MARK
     assert past_dates.marked(text, date(2026, 11, 1)) == text
 
 
@@ -221,11 +355,27 @@ def test_a_running_or_unclear_date_is_left_alone(text: str) -> None:
     assert past_dates.marked(text, TODAY) == text
 
 
+@pytest.mark.parametrize("text", [
+    "New shop timings from 1 December 2026: 10 to 8.", "Free delivery from 1 December 2026.", "1 డిసెంబర్ 2026 నుండి ఫ్రీ డెలివరీ.", "1 दिसंबर 2026 से फ्री डिलीवरी।", "1 ಡಿಸೆಂಬರ್ 2026 ರಿಂದ ಫ್ರೀ ಡೆಲಿವರಿ.",
+    "Offer from 1 December 2026 to 10 January.", "Offer 20 December 2026 to Sankranti.", "Batch started 1 December 2026, admissions are still open.", "We moved to Main Road on 1 November 2026.", "Dr. Rao joined on 1 June 2026 and is here daily.", "We opened on 15 August 2015.",
+])
+def test_a_beginning_that_is_past_is_not_over(text: str) -> None:
+    assert past_dates.marked(text, date(2026, 12, 26)) == text
+
+
 def test_only_the_sentence_that_is_over_is_marked_and_it_reaches_the_call() -> None:
     both = "Diwali offer until 15 November 2026. New year offer until 31 January 2027."
-    assert past_dates.marked(both, TODAY).split(") ")[1] == "New year offer until 31 January 2027."
+    assert past_dates.marked(both, TODAY) == f"Diwali offer until 15 November 2026.{MARK} New year offer until 31 January 2027."
     pack = fact_pack.build({**FACTS, "notes": both, "faqs": [{"q": "Any offer?", "a": "Yes, until 15/11/2026."}]}, now=datetime(2027, 1, 8, 12, tzinfo=general_rules.IST))
-    assert [f["text"].count("(CHECKED: 15 November 2026 is over.") for f in pack.facts if f["kind"] in ("notes", "faq")] == [1, 1]
+    assert [f["text"].count(MARK) for f in pack.facts if f["kind"] in ("notes", "faq")] == [1, 1]
+
+
+def test_the_remarks_are_short_and_stand_in_the_budget() -> None:
+    faqs = [{"q": f"Is offer number {n} still running for the silk collection?", "a": "Yes, for every design in the shop, it is valid until 15 November 2026."} for n in range(20)]
+    raw = {**FACTS, "notes": "\n".join(f"Offer {n} until 15 November 2026." for n in range(3)), "faqs": faqs}
+    late, early = (fact_pack.build(raw, now=datetime(y, m, 8, 12, tzinfo=general_rules.IST)) for y, m in ((2027, 1), (2026, 10)))
+    assert fact_pack.tokens(MARK) <= 12 and late.tokens - early.tokens <= 23 * 12 and late.tokens <= fact_pack.MAX_TOKENS_WITH_NAMES
+    assert sum(fact_pack.tokens(f["text"]) for f in late.facts if f["kind"] == "faq") <= fact_pack.BUDGET["faq"]
 
 
 # ---- the rules in the instructions
@@ -235,7 +385,7 @@ def test_the_rules_stand_once_on_every_kind_of_business_and_stay_short(language:
     assert len(general_rules.GOAL_DANGER) < 150 and len(text) + len(general_rules.today_line()) < 900
     for business in BUSINESSES:
         told = call(language, None, raw=FACTS, business=business)[0]
-        assert told.count("FOR EVERY CALL.") == 1 and "Not in the facts is not a no" in told and "had harm from our work" in told
+        assert told.count("FOR EVERY CALL.") == 1 and "Say yes only to what the facts name. Anything else is neither yes nor no" in told and "had harm from our work" in told
     assert not any(w in text.lower() for w in ("saree", "shop", "clinic", "school", "stock"))
 
 
