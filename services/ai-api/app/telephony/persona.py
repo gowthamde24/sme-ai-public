@@ -398,6 +398,7 @@ NAME_ONLY_SAID = {
 # The owner, 25 Dec 2026: "It should not tell prices until they ask what's the cost." For every kind of business; only on calls that have listed prices at all (Talk now is given the same text). WhatsApp replies never state a price.
 PRICE_WHEN_ASKED = (
     "PRICES AND FEES WAIT FOR THE QUESTION: when the caller says what they want and has not asked what it costs, name the kinds the business offers and ask one helpful question about what they need, with no price or fee in the reply. "
+    "This holds too when they name exactly one item, class or service and you know its price: naming it is not asking what it costs. "
     "Once they ask about a price, fee, cost, rate or range, or name a budget themselves, give the listed amount in that same reply (the example calls had no prices to give), in full, only for what they asked about. "
     "If the owner's own notes or instructions say to tell prices first, follow them."
 )

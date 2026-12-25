@@ -67,7 +67,7 @@ class Counted:
             yield piece
 
 
-async def run(model: str, key: str | None) -> list[dict[str, Any]]:
+async def run(model: str, key: str | None, only: list[int]) -> list[dict[str, Any]]:
     from app.conversation import providers
     from app.talk_training import follow_up as follow_up_mod
     from app.talk_training.defaults import defaults_for
@@ -77,7 +77,7 @@ async def run(model: str, key: str | None) -> list[dict[str, Any]]:
 
     inner = Counted(providers.AnthropicStream(key, max_tokens=providers.REPLY_MAX_TOKENS) if key else None)
     out: list[dict[str, Any]] = []
-    for kind, language, said, wanted in TURNS:
+    for kind, language, said, wanted in (TURNS[i] for i in only):
         shop = SHOPS[kind]
         pack = fact_pack.build({"hours": {"weekly": WEEK, "closed_dates": []}, "faqs": [], **shop["pack"]})
         training = defaults_for(None)
@@ -104,13 +104,14 @@ async def run(model: str, key: str | None) -> list[dict[str, Any]]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--only", default=",".join(str(i) for i in range(len(TURNS))), help="the turns to ask, by index from 0, each once: 0,2,4,6,8,10 are those that do not ask for a price")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     key = None if args.dry_run else os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key and not args.dry_run:
         print("ANTHROPIC_API_KEY is not set", file=sys.stderr)
         return 2
-    rows = asyncio.run(run(os.environ.get("LLM_MODEL", "").strip() or "claude-haiku-5-5", key))
+    rows = asyncio.run(run(os.environ.get("LLM_MODEL", "").strip() or "claude-haiku-5-5", key, sorted({int(i) for i in args.only.split(",")})))
     for r in rows:
         heard = " ".join(str(r.get("heard") or r.get("error") or "").split())
         print(f"{'ok ' if r.get('as_wanted') else 'NO '} {r['business']} {r['language']} | {r['caller']} -> {heard}")
