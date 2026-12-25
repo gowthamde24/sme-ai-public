@@ -79,3 +79,26 @@ describe("the live photo step", () => {
     expect(document.querySelector('[data-step="4"] [data-part="live-photo"]')).toHaveAttribute("data-state", "pending");
   });
 });
+
+describe("submit's new answers (C1, 25 Dec 2026)", () => {
+  const submitWith = (r: unknown) => ({ ...actionsFor(), submit: vi.fn(async () => r) }) as unknown as VerifyActions;
+  it("live_photo_needed with no live_photo in the status: the photo step is offered", async () => {
+    render(<VerifyBusiness words={WORDS} status={DONE(undefined)} own={OWN} canEdit actions={submitWith({ ok: false, error: "refused", reason: "live_photo_needed" })} buyHref="/b" />);
+    fireEvent.click(document.querySelector('[data-part="submit"]') as HTMLElement);
+    expect(await screen.findByText("The phone service also needs a live photo (selfie) of you. Take it below.")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="live-photo"]')).toHaveAttribute("data-state", "none");
+  });
+  it("photo_already_sent is said as being checked, not as a fault; unavailable says try again, nothing lost, no supplier name", async () => {
+    render(<VerifyBusiness words={WORDS} status={DONE(undefined)} own={OWN} canEdit actions={submitWith({ ok: false, error: "refused", reason: "photo_already_sent" })} buyHref="/b" />);
+    fireEvent.click(document.querySelector('[data-part="submit"]') as HTMLElement);
+    const note = await screen.findByText("Your photo was already sent and is being checked. Nothing more to do now.");
+    expect(note.closest('[role="status"]')).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    cleanup();
+    render(<VerifyBusiness words={WORDS} status={DONE(undefined)} own={OWN} canEdit actions={submitWith({ ok: false, error: "down", reason: "unavailable" })} buyHref="/b" />);
+    fireEvent.click(document.querySelector('[data-part="submit"]') as HTMLElement);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The phone service does not answer right now. Please try again in a few minutes. Nothing is lost.");
+    expect(alert.textContent).not.toMatch(/VoiceLink/);
+  });
+});

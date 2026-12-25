@@ -13,7 +13,7 @@ import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 
 import { btnMain, fieldHelp } from "../ui";
 import { makeT, type Words } from "../words";
-import { CreditsNeeded, Flow, HoldShort, LivePhotoStep, Refusal, ReserveNote, holdShort, type Fail, type VerifyActions } from "./KycFlow";
+import { CreditsNeeded, Flow, HoldShort, LivePhotoStep, Refusal, withPhoto, ReserveNote, holdShort, type Fail, type VerifyActions } from "./KycFlow";
 import { prefillKey } from "./kyc-shared";
 import { Notice, Seg, Step } from "./steps";
 import { cardBox } from "../Card";
@@ -81,18 +81,22 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
   };
   const known: AccountType | null = status.accountType ?? prefill?.accountType ?? null;
 
+  const [photoAsked, setPhotoAsked] = React.useState(false);
   const run = async (go: () => Promise<KycResult>) => {
     setBusy(true);
     setFail(null);
     const r = await go();
     setBusy(false);
     if (!r.ok) {
+      // the phone service asks for the live photo although the status names none (an API without live_photo): the photo step is offered from now on
+      if (r.reason === "live_photo_needed") setPhotoAsked(true);
       setFail({ error: r.error, reason: r.reason, missing: r.missing, fieldReasons: r.fieldReasons });
       return null;
     }
     setStatus(r.data);
     return r.data;
   };
+  const shown = withPhoto(status, photoAsked);
 
   // The page follows the server, never an old form (owner, 18 Dec 2026: our team fixed the business's account and the page kept the empty "Calling account" step until Refresh). Until it is verified it asks
   // again: every 10 s while the check runs, 15 s while we set up the line at the phone service (C1's `waiting_for_line`), 30 s otherwise; and at once when the person comes back to the tab. A new answer is
@@ -179,7 +183,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
           {working || stuck ? <p className="m-0 mt-1 text-[15px] text-muted">{t(known === "business" ? "pick.kyc.s3.body.business" : "pick.kyc.s3.body")}</p> : null}
           {working && canEdit ? (
             open ? (
-              <Flow t={t} status={status} actions={actions} prefill={prefill} busy={busy} run={run} fail={fail} setFail={setFail} refresh={setStatus} />
+              <Flow t={t} status={shown} actions={actions} prefill={prefill} busy={busy} run={run} fail={fail} setFail={setFail} refresh={setStatus} />
             ) : (
               <div className="mt-3">
                 <button type="button" data-part="start-verification" onClick={() => setOpen(true)} className={btnMain}>
@@ -206,9 +210,9 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
         <Step n={4} title={t("pick.kyc.s4.t")} state={verified ? "done" : submitted ? "now" : "off"}>
           <p className="m-0 mt-1 text-[15px] text-muted">{verified ? t("pick.kyc.s4.done") : submitted ? t("pick.kyc.s4.checking") : t("pick.kyc.s4.body")}</p>
           {/* the live photo (selfie), VoiceLink's last step, also after the papers were sent: the shop is not held up while it is checked */}
-          {(submitted || waitingLine || verified) && status.livePhoto && canEdit ? (
+          {(submitted || waitingLine || verified) && shown.livePhoto && canEdit ? (
             <div className="mt-3 flex flex-col gap-2">
-              <LivePhotoStep t={t} photo={status.livePhoto} uploadUrl={actions.uploadUrl} busy={busy} run={run} />
+              <LivePhotoStep t={t} photo={shown.livePhoto} uploadUrl={actions.uploadUrl} busy={busy} run={run} />
             </div>
           ) : null}
         </Step>

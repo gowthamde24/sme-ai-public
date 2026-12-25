@@ -67,7 +67,7 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
   const changing = canChange && changeTo !== null;
   const editing = details || changing;
   const problem = fail ? (
-    <div role="alert" data-part="verify-error" data-error={fail.error}>
+    <div role={fail.reason === "photo_already_sent" ? "status" : "alert"} data-part="verify-error" data-error={fail.error}>
       {fail.fieldReasons && !editing ? (
         [...new Set(Object.values(fail.fieldReasons).map((w) => problemText(t, reasonProblem(w))))].map((x) => <p key={x} className="m-0 text-[15px] text-ink">{x}</p>)
       ) : fail.fieldReasons ? null : changing && fail.error === "refused" && (fail.reason === "step_order" || fail.reason === "refused") ? (
@@ -487,6 +487,7 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<Fail | null>(null);
   const prefill = React.useMemo(() => ({ accountType: account, fullName }), [account, fullName]);
+  const [photoAsked, setPhotoAsked] = React.useState(false);
   React.useEffect(() => onState(status.state), [status.state, onState]);
   React.useEffect(() => onStatus?.(status), [status, onStatus]);
   // the step is drawn again after Back then Continue: the status the page was drawn with may be old (review, 25 Dec 2026: it showed "not started" after a Start), so it is read once when the step opens
@@ -503,6 +504,7 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
     const r = await go();
     setBusy(false);
     if (!r.ok) {
+      if (r.reason === "live_photo_needed") setPhotoAsked(true);
       setFail({ error: r.error, reason: r.reason, missing: r.missing, fieldReasons: r.fieldReasons, needed: r.needed });
       return null;
     }
@@ -536,7 +538,7 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
         </div>
       ) : null}
       {state !== "not_started" ? <ReserveNote t={t} status={status} canEdit={canEdit} busy={busy} onCancel={actions.cancel ? () => void run(actions.cancel as () => Promise<KycResult>) : undefined} /> : null}
-      {state === "created" || state === "in_progress" ? <Flow t={t} status={status} actions={actions} prefill={prefill} busy={busy} run={run} fail={fail} setFail={setFail} refresh={setStatus} /> : null}
+      {state === "created" || state === "in_progress" ? <Flow t={t} status={withPhoto(status, photoAsked)} actions={actions} prefill={prefill} busy={busy} run={run} fail={fail} setFail={setFail} refresh={setStatus} /> : null}
       {state === "waiting_for_line" ? (
         <p role="status" data-part="waiting-line" className="m-0 text-[15px] text-muted">
           {t("pick.kyc.waiting")}
@@ -603,10 +605,13 @@ export function CreditsNeeded({ t, needed, href }: { t: Say; needed?: string; hr
 }
 
 /** The held first month of the number: what is held and that it comes back, with "Stop and get my credits back" (asks once). Nothing is drawn when nothing is held or refunded. */
-/** One refusal in one plain sentence (`role="alert"`). */
+/** The status with the live photo step offered (state none) when the phone service asked for it (live_photo_needed) but the status names no live photo. */
+export const withPhoto = (s: KycStatus, asked: boolean): KycStatus => (asked && !s.livePhoto ? { ...s, livePhoto: { state: "none", reason: null } } : s);
+
+/** One refusal in one plain sentence (`role="alert"`); "the photo is already sent" is not a fault and is said as a status. */
 export function Refusal({ t, fail }: { t: Say; fail: Fail }) {
   return (
-    <p role="alert" data-part="verify-error" data-error={fail.error} className="m-0 text-[15px] text-ink">
+    <p role={fail.reason === "photo_already_sent" ? "status" : "alert"} data-part="verify-error" data-error={fail.error} className="m-0 text-[15px] text-ink">
       {refusalSentence(t, fail.error, fail.reason)}
     </p>
   );
