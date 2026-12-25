@@ -1,0 +1,170 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
+
+import { appDict } from "@/i18n/app";
+import type { AccountType, KycStatus } from "@/lib/api/business-kyc";
+import type { OwnNumber } from "@/lib/phone-picker/types";
+
+import { prefillKey } from "./kyc-shared";
+import { VerifyBusiness, type VerifyActions } from "./VerifyBusiness";
+
+/**
+ * The owner's real shop, 24 Dec 2026: on a number the shop already owned, "Business" was chosen in step 2, Start went through, and the details form had no "Business name" and saved "Individual"
+ * (the API has no type until the details are saved, and nothing was kept in this tab). The real API is copied here: Start answers `account_type: null`.
+ */
+const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("pick.")));
+const STATUS = (over: Partial<KycStatus> = {}): KycStatus => ({ state: "created", accountType: null, step: null, steps: {}, missing: [], reason: null, ...over });
+const OWN: OwnNumber = { number: "+919429492465", display: "+91 94294 92465", type: "mobile", state: "calls_off", label: null };
+const actionsFor = (over: Partial<VerifyActions> = {}): VerifyActions => ({
+  status: vi.fn(async () => null),
+  start: vi.fn(async () => ({ ok: true as const, data: STATUS() })),
+  details: vi.fn(async (input: Record<string, unknown>) => ({ ok: true as const, data: STATUS({ state: "in_progress", accountType: input.accountType as AccountType, step: "pan", steps: {} }) })),
+  pan: vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "in_progress", step: "pan" }) })),
+  gst: vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "in_progress" }) })),
+  aadhaar: vi.fn(async () => ({ ok: true as const, data: { url: "https://digilocker.example/x" } })),
+  submit: vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "submitted" }) })),
+  cancel: vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "not_started" }) })),
+  uploadUrl: "/up",
+  ...over,
+});
+const draw = (status: KycStatus, a = actionsFor()) => render(<VerifyBusiness words={WORDS} status={status} own={OWN} canEdit actions={a} buyHref="/b?buy=1" />);
+const step2 = () => document.querySelector('[data-step="2"]') as HTMLElement;
+const docs = () => [...document.querySelectorAll("[data-doc]")].map((e) => e.getAttribute("data-doc"));
+
+function fillDetails(business: boolean) {
+  if (business) fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Rao Textiles" } });
+  fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
+  fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "+91 98765 43210" } });
+  fireEvent.change(screen.getByLabelText("Billing address"), { target: { value: "12 Main Road, Anantapur" } });
+  fireEvent.change(screen.getByLabelText("City"), { target: { value: "Anantapur" } });
+  fireEvent.change(screen.getByLabelText("State"), { target: { value: "Andhra Pradesh" } });
+  fireEvent.change(screen.getByLabelText("PIN code"), { target: { value: "515001" } });
+  fireEvent.click(document.querySelector('input[type="checkbox"]') as HTMLElement);
+  fireEvent.click(screen.getByText("Save and continue"));
+}
+
+afterEach(cleanup);
+beforeEach(() => window.sessionStorage.clear());
+
+describe("the account type chosen in step 2 is the one saved (owner's real shop, 24 Dec 2026)", () => {
+  it("Business on a number already owned: Start, the Business name field, account_type business in the details, then PAN, Aadhaar and GST", async () => {
+    const a = actionsFor();
+    draw(STATUS({ state: "not_started" }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Business" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    await waitFor(() => expect(a.start).toHaveBeenCalledWith("business"));
+    expect(await screen.findByLabelText("Business name")).toBeInTheDocument();
+    expect(step2()).toHaveTextContent("Business");
+    expect(step2()).not.toHaveTextContent("Individual");
+    fillDetails(true);
+    await waitFor(() => expect(a.details).toHaveBeenCalledWith(expect.objectContaining({ accountType: "business", businessName: "Rao Textiles" })));
+    await waitFor(() => expect(docs()).toEqual(["pan", "aadhaar", "gst"]));
+  });
+
+  it("Individual stays as it was: no Business name, account_type individual, then PAN and Aadhaar", async () => {
+    const a = actionsFor();
+    draw(STATUS({ state: "not_started" }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    await waitFor(() => expect(a.start).toHaveBeenCalledWith("individual"));
+    expect(await screen.findByLabelText("Full name")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Business name")).toBeNull();
+    fillDetails(false);
+    await waitFor(() => expect(a.details).toHaveBeenCalledWith(expect.objectContaining({ accountType: "individual", businessName: "" })));
+    await waitFor(() => expect(docs()).toEqual(["pan", "aadhaar"]));
+  });
+
+  it("a reload between Start and the details keeps the choice (this tab remembers it)", async () => {
+    const a = actionsFor();
+    draw(STATUS({ state: "not_started" }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Business" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    await screen.findByLabelText("Business name");
+    expect(JSON.parse(window.sessionStorage.getItem(prefillKey()) ?? "{}")).toMatchObject({ accountType: "business" });
+    cleanup();
+    draw(STATUS());
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="ask-type"]')).toBeNull();
+  });
+
+  it("with no type known (another tab, storage gone) the person is asked again, never 'Individual' by default", async () => {
+    draw(STATUS());
+    expect(document.querySelector('[data-part="ask-type"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="details"]')).toBeNull();
+    expect(step2()).not.toHaveTextContent("Individual");
+    fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Individual" }).at(-1) as HTMLElement);
+    expect(screen.queryByLabelText("Business name")).toBeNull();
+  });
+
+  it("the server's type wins over an old choice in this tab", () => {
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "individual" }));
+    draw(STATUS({ accountType: "business" }));
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+  });
+
+  it("the way back for an account saved wrongly: Stop and get my credits back, then Start with Business", async () => {
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "individual" }));
+    const a = actionsFor();
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", reserve: { state: "held", amountText: "₹499", priceText: "₹499", dueAt: "2027-01-07T00:00:00Z" } }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Stop and get my credits back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, stop and give it back" }));
+    await waitFor(() => expect(a.cancel).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("button", { name: "Business" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    await waitFor(() => expect(a.start).toHaveBeenCalledWith("business"));
+    expect(await screen.findByLabelText("Business name")).toBeInTheDocument();
+  });
+});
+
+describe("a business PAN refused on a person's account says so", () => {
+  const file = () => new File([new Uint8Array([1, 2, 3])], "pan.png", { type: "image/png" });
+  const sendPan = (pan: string) => {
+    fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: pan } });
+    fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  };
+  const refusing = () => actionsFor({ pan: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "refused" as const })) });
+
+  it("4th letter not P on an Individual account: the hint names Business and the way to it", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan" }), refusing());
+    sendPan("AAFCR1234K");
+    await waitFor(() => expect(document.querySelector('[data-part="pan-business"]')).not.toBeNull());
+    const hint = document.querySelector('[data-part="pan-business"]') as HTMLElement;
+    expect(hint).toHaveTextContent("This PAN belongs to a business, not a person");
+    expect(hint).toHaveTextContent("Stop and get my credits back");
+    vi.unstubAllGlobals();
+  });
+
+  it("a person's PAN (4th letter P), a business account, a name that does not match, or a network failure: no hint", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const a = refusing();
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan" }), a);
+    sendPan("ABCPR1234K");
+    await waitFor(() => expect(a.pan).toHaveBeenCalled());
+    expect(document.querySelector('[data-part="pan-business"]')).toBeNull();
+    cleanup();
+    const b = refusing();
+    draw(STATUS({ state: "in_progress", accountType: "business", step: "pan" }), b);
+    sendPan("AAFCR1234K");
+    await waitFor(() => expect(b.pan).toHaveBeenCalled());
+    expect(document.querySelector('[data-part="pan-business"]')).toBeNull();
+    cleanup();
+    const m = actionsFor({ pan: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "pan_mismatch" as const })) });
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan" }), m);
+    sendPan("AAFCR1234K");
+    await waitFor(() => expect(m.pan).toHaveBeenCalled());
+    expect(document.querySelector('[data-part="pan-business"]')).toBeNull();
+    cleanup();
+    const c = actionsFor({ pan: vi.fn(async () => ({ ok: false as const, error: "down" as const })) });
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan" }), c);
+    sendPan("AAFCR1234K");
+    await waitFor(() => expect(c.pan).toHaveBeenCalled());
+    expect(document.querySelector('[data-part="pan-business"]')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});

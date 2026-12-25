@@ -175753,5 +175753,27 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "pick.kyc.type.again": {
+  "en": "Is this number in your own name or in your business's name? Choose one to go on.",
+  "te": "ఈ నంబర్ మీ పేరు మీదనా, మీ బిజినెస్ పేరు మీదనా? ఒకటి ఎంచుకుని కొనసాగించండి.",
+  "hi": "यह नंबर आपके अपने नाम पर है या आपके बिज़नेस के नाम पर? एक चुनकर आगे बढ़ें।",
+  "kn": "ಈ ನಂಬರ್ ನಿಮ್ಮ ಹೆಸರಿನಲ್ಲಾ, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರಿನಲ್ಲಾ? ಒಂದನ್ನು ಆರಿಸಿ ಮುಂದುವರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.pan.business": {
+  "en": "This PAN belongs to a business, not a person: its 4th letter is not P. To verify as a business, tap “{stop}”, then start again and choose {business}.",
+  "te": "ఈ PAN ఒక బిజినెస్‌ది, ఒక వ్యక్తిది కాదు: దీని 4వ అక్షరం P కాదు. బిజినెస్‌గా వెరిఫై చేయడానికి “{stop}” నొక్కండి, తర్వాత మళ్లీ మొదలుపెట్టి {business} ఎంచుకోండి.",
+  "hi": "यह PAN किसी बिज़नेस का है, किसी व्यक्ति का नहीं: इसका चौथा अक्षर P नहीं है। बिज़नेस के तौर पर वेरिफ़ाई करने के लिए “{stop}” दबाएँ, फिर दोबारा शुरू करके {business} चुनें।",
+  "kn": "ಈ ಪ್ಯಾನ್ ಒಂದು ಬಿಸಿನೆಸ್‌ದು, ಒಬ್ಬ ವ್ಯಕ್ತಿಯದಲ್ಲ: ಇದರ 4ನೇ ಅಕ್ಷರ P ಅಲ್ಲ. ಬಿಸಿನೆಸ್ ಆಗಿ ವೆರಿಫೈ ಮಾಡಲು “{stop}” ಒತ್ತಿ, ನಂತರ ಮತ್ತೆ ಶುರು ಮಾಡಿ {business} ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
