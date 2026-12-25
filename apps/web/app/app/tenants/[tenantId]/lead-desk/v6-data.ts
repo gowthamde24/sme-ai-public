@@ -7,7 +7,7 @@ import { applyFilter, NO_FILTER, type DeskLead } from "@/lib/lead-desk/leads";
 import { readDeskLeads, readTouches, type Ctx } from "@/lib/lead-desk/leads-source";
 import { finderAccess, type Prospect } from "@/lib/lead-finder/types";
 import type { LeadSignals } from "@/lib/leads-v6/chips";
-import { rowFromLead, rowFromProspect, signalsFromVisits, sortRows, type LeadRow } from "@/lib/leads-v6/rows";
+import { rowFromLead, rowFromProspect, signalsFromVisits, sortRows, sourcesOf, type LeadRow } from "@/lib/leads-v6/rows";
 import type { Handoff } from "@/lib/outreach/types";
 import { leadsScreens } from "@/lib/screens/flag";
 
@@ -16,7 +16,7 @@ import { leadsScreens } from "@/lib/screens/flag";
  * on for this workspace). A part that cannot be read leaves its rows out; only a rejected session is thrown. `mock` (LEADS_SCREENS=mock) gives made-up signals and two made-up businesses found nearby. SERVER ONLY.
  */
 /** `total`: the leads that match (the API's count; absent = an API from before it); `leadCount`: the leads of THIS page (never the Lead Finder's businesses, which are not in the total); `offset`: where this page starts */
-export type LeadsRead = { rows: LeadRow[]; nextCursor: string | null; unavailable: boolean; mock: boolean; total?: number | null; leadCount?: number; offset?: number };
+export type LeadsRead = { rows: LeadRow[]; nextCursor: string | null; unavailable: boolean; mock: boolean; total?: number | null; leadCount?: number; offset?: number; /** the places leads came from, for the "from" choice while a source filter is asked of the API (the page itself then holds one place only) */ sources?: string[] };
 
 /** Made-up chips for the test screens: the third lead has a visit, the fourth a quote, the sixth is won. */
 export function mockSignals(leads: readonly DeskLead[]): Map<string, LeadSignals> {
@@ -54,6 +54,8 @@ export async function readLeadsV6(ctx: Ctx, o: { handoffs: readonly Handoff[] | 
   const mock = leadsScreens() === "mock";
   const filter = { ...NO_FILTER, q: o.q, ...(o.source && o.source !== "finder" && o.source !== "none" ? { source: o.source } : {}) };
   const offset = o.page && o.page > 1 ? (o.page - 1) * DESK_PAGE : null;
+  // with a source asked of the API, the first page without it is read too (leads only, no visits): the "from" choice keeps every place, not just the chosen one
+  const everyAsked = filter.source ? readDeskLeads(ctx, null, null, o.now, { ...filter, source: null }) : Promise.resolve(null);
   const page = await readDeskLeads(ctx, o.handoffs, offset === null ? o.after : null, o.now, filter, offset);
   if (page === null) return { rows: [], nextCursor: null, unavailable: true, mock };
   const leads = applyFilter(page.leads, filter, ctx.userId);
@@ -73,7 +75,9 @@ export async function readLeadsV6(ctx: Ctx, o: { handoffs: readonly Handoff[] | 
   const leadRows = leads.map((l) => rowFromLead(l, signals.get(l.id) ?? {}, o.newEnquiry));
   const q = o.q.toLowerCase();
   const foundShown = q === "" ? found : found.filter((r) => `${r.name} ${r.line}`.toLowerCase().includes(q));
-  return { rows: sortRows([...leadRows, ...foundShown]), nextCursor: page.nextCursor, unavailable: false, mock, total: page.total ?? null, leadCount: page.leads.length, offset: offset ?? 0 };
+  const every = await everyAsked;
+  const sources = every ? sourcesOf(sortRows([...every.leads.map((l) => rowFromLead(l, {}, o.newEnquiry)), ...foundShown])) : undefined;
+  return { rows: sortRows([...leadRows, ...foundShown]), nextCursor: page.nextCursor, unavailable: false, mock, total: page.total ?? null, leadCount: page.leads.length, offset: offset ?? 0, ...(sources ? { sources } : {}) };
 }
 
 export { readTouches };

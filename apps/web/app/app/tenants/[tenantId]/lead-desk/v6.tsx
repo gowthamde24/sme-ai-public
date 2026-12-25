@@ -122,7 +122,7 @@ export async function LeadsV6Page({ ctx, query }: { ctx: LeadContext; query: Que
             simple
               ? {
                   source,
-                  sources: [...sourcesOf(searched), ...(source && !sourcesOf(searched).includes(source) ? [source] : [])].map((key) => ({ key, label: key === "finder" ? (words["lv6.finder"] ?? key) : key === "none" ? (words["lv6.nosource"] ?? key) : (sourceNames(words)[key] ?? key.replace(/_/g, " ")) })),
+                  sources: [...(read.sources ?? sourcesOf(searched)), ...(source && !(read.sources ?? sourcesOf(searched)).includes(source) ? [source] : [])].map((key) => ({ key, label: key === "finder" ? (words["lv6.finder"] ?? key) : key === "none" ? (words["lv6.nosource"] ?? key) : (sourceNames(words)[key] ?? key.replace(/_/g, " ")) })),
                   sourceHref: (s) => href({ source: s, open: null }),
                 }
               : undefined
