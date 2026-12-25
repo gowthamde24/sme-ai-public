@@ -6,7 +6,9 @@ Nothing here reads the network, a key or the database; the providers are in prov
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import time
+from collections import deque
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
@@ -129,6 +131,31 @@ class AudioSource(Protocol):
     speech_ended_at: float | None
 
     def frames(self) -> AsyncIterator[bytes]: ...
+
+
+class Opens:
+    """When this process opened its connections to one service, over the last minute."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._at: deque[float] = deque()
+
+    def note(self) -> None:
+        now = self._clock()
+        self._at.append(now)
+        while self._at[0] <= now - 60.0:
+            self._at.popleft()
+
+    def take(self, apart_s: float, most: int) -> float:
+        """0: one more may be opened now (and is counted). Else how long to wait before asking again: until `apart_s` after the last one, or until fewer than `most` were opened in a minute."""
+        now = self._clock()
+        while self._at and self._at[0] <= now - 60.0:
+            self._at.popleft()
+        wait = max(self._at[-1] + apart_s - now if self._at else 0.0, self._at[-most] + 60.0 - now if len(self._at) >= most else 0.0)
+        if wait <= 0:
+            self._at.append(now)
+            return 0.0
+        return wait
 
 
 class StreamingStt(Protocol):

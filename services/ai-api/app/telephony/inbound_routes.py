@@ -37,6 +37,7 @@ from app.conversation.fallback import FallbackTts
 from app.conversation.pronounce import default_pronunciations
 from app.conversation.providers import (
     REPLY_MAX_TOKENS,
+    STT_OPENS,
     AnthropicStream,
     SarvamChatStream,
     SarvamRealtimeStt,
@@ -319,7 +320,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     parts = Parts(
         follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
-        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=EAR_MODEL, silence_ms=DETECTOR_SILENCE_MS, end=True), languages, home, turns=listen_turns, decides=True)) if listen_turns > 0 else None,   # (its own model whatever the calls use: language_ear.EAR_MODEL)
+        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=EAR_MODEL, silence_ms=DETECTOR_SILENCE_MS, end=True, counted=True), languages, home, turns=listen_turns, decides=True, opens=STT_OPENS)) if listen_turns > 0 else None,   # (its own model whatever the calls use: language_ear.EAR_MODEL)
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=shop_hours.facts_for(pack, lang) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,

@@ -22,13 +22,14 @@ import httpx
 import websockets
 
 from app import speakable
-from app.conversation.parts import SttEvent
+from app.conversation.parts import Opens, SttEvent
 from app.voice.interface import TAGS, VoiceError
 
 log = logging.getLogger(__name__)
 _SAFE_REASON = re.compile(r"[A-Za-z0-9 .,:;'\"()_/-]{1,160}")   # a provider's own reason, logged only when it is plain words (never the caller's text)
 
 SARVAM_WS = "wss://api.sarvam.ai"
+STT_OPENS = Opens()   # every realtime recogniser connection of this process (Sarvam limits how many an account opens in a minute, and refuses bursts): the second ear of a call gives way to the others
 CARTESIA = "https://api.cartesia.ai"
 ANTHROPIC = "https://api.anthropic.com/v1/messages"
 STT_RATE = 16000
@@ -57,7 +58,9 @@ class SarvamRealtimeStt:
 
     sample_rate = STT_RATE
 
-    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False) -> None:
+    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False, counted: bool = False) -> None:
+        self._counted = counted   # already in STT_OPENS (the second ear asks there before it opens)
+        self.close_code: int | None = None   # how the last connection was closed by the service, a number only
         self._end = end   # when the frames end, say so: the words so far are finished at once and not after the pause (the second ear of a call)
         self._key, self._language, self._model, self._stream_type, self._silence_ms, self._min_speech_ms = key, language, model, stream_type, silence_ms, min_speech_ms
         self._mode = mode   # what the final transcript is: transcribe (default), verbatim, translit, codemix ("translate" would turn the owner's Telugu into English, which is never wanted)
@@ -71,6 +74,9 @@ class SarvamRealtimeStt:
 
     async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
         query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": self._model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": STT_RATE, **({"mode": self._mode} if self._mode else {}), "encoding": "linear16"})
+        self.close_code = None
+        if not self._counted:
+            STT_OPENS.note()
         try:
             async with websockets.connect(f"{SARVAM_WS}/speech-to-text-realtime/ws?{query}", additional_headers={"api-subscription-key": self._key}, max_size=None) as ws:
 
@@ -81,6 +87,7 @@ class SarvamRealtimeStt:
                         await ws.send(json.dumps({"event": "end"}))
 
                 sender = asyncio.ensure_future(send())
+                told: Any = None
                 try:
                     async for raw in ws:
                         msg = json.loads(raw)
@@ -98,12 +105,16 @@ class SarvamRealtimeStt:
                         elif name == "session.end":
                             return
                         elif name == "error":
+                            told = msg.get("status_code")
                             raise VoiceError(f"stt_{msg.get('code', 'error')}")
                 finally:
+                    self.close_code = getattr(ws, "close_code", None) or (told if isinstance(told, int) else None)
                     sender.cancel()
                     with contextlib.suppress(asyncio.CancelledError, Exception):
                         await sender
-        except (OSError, websockets.WebSocketException):
+        except (OSError, websockets.WebSocketException) as err:
+            refused = getattr(getattr(err, "response", None), "status_code", None)   # (refused before it was open)
+            self.close_code = self.close_code or (refused if isinstance(refused, int) else None)
             raise VoiceError("unreachable") from None
 
 

@@ -23,6 +23,12 @@ Rules that changed: one decided sentence of 3 or more counted words in te, kn or
 once the caller has spoken Telugu, any other language needs two turns; back to the line's language takes a sentence of 3 counted words, two short turns, or asking. Turns that decide nothing do not use up `TELEPHONY_LANGUAGE_LISTEN_TURNS`; at most 20 turns and 150 s of sound a call (Rs 1.25).
 A late answer moves the call at the caller's next turn. Not measured: real callers, noise, two people talking.
 
+Review of 25 Dec 2026, what changed:
+- Joined sound only says which language is spoken; its words are never read as the caller's (an earlier "call me", heard again with "all right", took a "do not call me" back). When a "do not call me" is in joined words, that turn is heard once more by itself; until that is there, or when it cannot be had, the refusal counts as unsure and is asked about. After a refusal, a "please call me" or a language named, nothing said before is heard again. While "shall we not call you again?" is open, nothing is joined.
+- A reply waits for the second ear at most 0.5 s a turn in all.
+- Connections: Sarvam limits new connections per account (smallest plan 150 a minute, bursts less; how many are open at once is not limited in the docs). The ear opens only when this process opened no other recogniser connection in the last 0.3 s and fewer than 90 in the last minute; it waits up to 1 s for such a moment, then leaves the turn out (`gave_way`). Staging or another process on the same account is not seen.
+- `phone_language_ear` also has `no_answer=` (the service ended without a final) and `closed=` (its close codes, "1003:2" is a refused connection; numbers only).
+
 ## Until 25 Dec 2026
 
 `app/telephony/language_ear.py`, `TELEPHONY_LANGUAGE_LISTEN_TURNS` (off by default). Measured on 23 Dec 2026 against Sarvam's realtime speech to text with the scripted October comparison clips (six per language, 1.9 to 3.5 s, typed references; no caller's audio). "Telephone sound" is 300 to 3400 Hz, 8 kHz A-law, through the call's own decoder.
