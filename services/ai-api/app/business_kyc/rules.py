@@ -7,6 +7,7 @@ Pure: no network, no database. A refusal is a closed word per field (`reasons`),
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -34,6 +35,7 @@ REASONS: dict[str, str] = {
     "account_type_required": "Choose whether this is for an individual or a business.",
     "business_name_required": "Enter the business name.",
     "name_required": "Enter the full name (2 to 120 characters).",
+    "latin": "Please type this in English letters.",
     "mobile_invalid": "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
     "address_required": "Enter the billing address (at least 8 characters).",
     "city_required": "Enter the city.",
@@ -54,6 +56,25 @@ REASONS: dict[str, str] = {
 
 def _text(value: Any) -> str:
     return re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else ""
+
+
+def other_script(text: str) -> bool:
+    """A letter or vowel sign that is not Latin (Telugu, Hindi, Kannada, ...). What is typed is compared with the PAN card, so it is in English letters (owner, 25 Dec 2026); the web checks the same (its word is `latin` too).
+    Fine: accented Latin letters, also as letter + accent, the apostrophe U+02BC, and everything that is no letter (digits, spaces, . , - / & ( ) ' # : and curly quotes). Nothing is converted."""
+    for ch in text:
+        kind = unicodedata.category(ch)[0]
+        if kind == "L" and ch != "\u02bc" and not unicodedata.name(ch, "").startswith("LATIN "):
+            return True
+        if kind == "M" and not "\u0300" <= ch <= "\u036f":   # the accents of Latin letters
+            return True
+    return False
+
+
+def _typed(field: str, text: str, least: int, most: int, word: str) -> dict[str, str]:
+    """The refusal of one free-text field: other letters first, then its length and markup."""
+    if other_script(text):
+        return {field: "latin"}
+    return {} if least <= len(text) <= most and CLEAN.match(text) else {field: word}
 
 
 def refuse(reasons: dict[str, str]) -> ApiError:
@@ -90,20 +111,17 @@ def check_details(raw: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     if account_type not in ("individual", "business"):
         bad["account_type"] = "account_type_required"
     full_name = _text(raw.get("full_name"))
-    if not 2 <= len(full_name) <= 120 or not CLEAN.match(full_name):
-        bad["full_name"] = "name_required"
+    bad |= _typed("full_name", full_name, 2, 120, "name_required")
     business_name = _text(raw.get("business_name"))
-    if account_type == "business" and (not 2 <= len(business_name) <= 120 or not CLEAN.match(business_name)):
-        bad["business_name"] = "business_name_required"
+    if account_type == "business":
+        bad |= _typed("business_name", business_name, 2, 120, "business_name_required")
     phone = national_mobile(raw.get("phone"))
     if phone is None:
         bad["phone"] = "mobile_invalid"
     address = _text(raw.get("billing_address"))
-    if not 8 <= len(address) <= 300 or not CLEAN.match(address):
-        bad["billing_address"] = "address_required"
+    bad |= _typed("billing_address", address, 8, 300, "address_required")
     city = _text(raw.get("city"))
-    if not 1 <= len(city) <= 60 or not CLEAN.match(city):
-        bad["city"] = "city_required"
+    bad |= _typed("city", city, 1, 60, "city_required")
     state = _STATE_BY_KEY.get(re.sub(r"\s+", " ", _text(raw.get("state"))).casefold())
     if state is None:
         bad["state"] = "state_invalid"
@@ -136,8 +154,7 @@ def check_pan(raw: dict[str, Any]) -> tuple[str, str, str, dict[str, str]]:
     if not PAN.fullmatch(pan):
         bad["pan_number"] = "pan_invalid"
     holder = _text(raw.get("holder_name"))
-    if not 2 <= len(holder) <= 120 or not CLEAN.match(holder):
-        bad["holder_name"] = "name_required"
+    bad |= _typed("holder_name", holder, 2, 120, "name_required")
     dob = _text(raw.get("pan_dob"))
     if not dob:
         bad["pan_dob"] = "dob_required"

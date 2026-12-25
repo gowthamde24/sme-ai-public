@@ -79,6 +79,25 @@ def test_good_details_are_cleaned_and_every_other_field_is_a_closed_word() -> No
     assert rules.check_details({**GOOD, "account_type": "individual", "business_name": ""})[1] == {}, "an individual needs no business name"
 
 
+@pytest.mark.parametrize("typed", ["ఆశా రావు", "आशा राव", "ಆಶಾ ರಾವ್", "Asha రావు", "Rao Silks ಅಂಗಡಿ", "అ", "Test Roadि 12", "Анна Rao", "Test Road \u0c3e 12"])
+@pytest.mark.parametrize("field", ["full_name", "business_name", "billing_address", "city", "holder_name"])
+def test_letters_of_another_script_are_refused_with_the_webs_word(field: str, typed: str) -> None:
+    bad = rules.check_pan({"pan_number": MADE_UP_PAN, "holder_name": typed, "pan_dob": "1987-06-05"})[3] if field == "holder_name" else rules.check_details({**GOOD, field: typed})[1]
+    assert bad == {field: "latin"}
+
+
+@pytest.mark.parametrize("typed", ["José Müller-Łukasz", "Jose\u0301 Mu\u0308ller", "D\u2019Souza & Sons (P) Ltd.", "D\u02bcSouza Rao", "\u201cRao\u201d Silks", "S/o Rao, D.No: 12-3/4 #5", "Rao\u00a0Silks", "O'Brien & Co 24"])
+def test_accents_and_the_signs_of_names_and_addresses_are_fine(typed: str) -> None:
+    assert rules.check_details({**GOOD, "full_name": typed, "business_name": typed, "billing_address": typed, "city": typed})[1] == {}
+    assert rules.check_pan({"pan_number": MADE_UP_PAN, "holder_name": typed, "pan_dob": "1987-06-05"})[3] == {}
+
+
+def test_the_word_reaches_the_screen_and_the_value_does_not() -> None:
+    client, stub = world()
+    r = client.post(f"{T}/details", json={**GOOD, "city": "ధర్మవరం"}, headers=auth("a_owner"))
+    assert r.status_code == 422 and r.json()["error"]["reasons"] == {"city": "latin"} and "ధర్మవరం" not in r.text and stub.calls == []
+
+
 def test_every_state_and_territory_of_the_list_is_accepted() -> None:
     assert len(rules.INDIAN_STATES) == 36
     for name in rules.INDIAN_STATES:

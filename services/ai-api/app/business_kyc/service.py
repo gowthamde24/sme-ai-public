@@ -14,6 +14,7 @@ import re
 import secrets
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from app.business_kyc import rules
@@ -121,11 +122,11 @@ def _inr(paise: int) -> str:
 
 
 def names_another_account(message: str, own_client: int | None = None) -> bool:
-    """VoiceLink's PAN refusal clearly names SOMEBODY ELSE'S account: "another client", "a different account", "client 77" (a number that is not this client's own). "already registered", "duplicate" or "for the client" alone do not: they may be about this very client."""
+    """VoiceLink's PAN refusal clearly names SOMEBODY ELSE'S account: "another client", "a different account", "client 77" (a number after "client" that is not this client's own; other numbers mean nothing). "already registered", "duplicate" or "for the client" alone do not: they may be about this very client."""
     text = (message or "").lower()
-    if re.search(r"\b(another|other|different)\s+(\w+\s+)?(client|account|user|customer|reseller|business|company|person)s?\b|\bsomeone else\b", text):
+    if re.search(r"\b(another|other|different)\s+(\w+\s+)?(client|account|user|customer|reseller)s?\b|\bsomeone else\b", text):
         return True
-    return any(int(n) != own_client for n in re.findall(r"\b(?:client|account|user)\s*(?:id\b)?\s*[:#]?\s*(\d{1,12})\b", text))
+    return any(int(n) != own_client for n in re.findall(r"\bclient\s*(?:id\b)?\s*[:#]?\s*(\d{1,12})\b", text))
 
 
 def looks_like_a_duplicate(message: str) -> bool:
@@ -246,6 +247,23 @@ def username_for(tenant_id: uuid.UUID) -> str:
     return "s19-" + tenant_id.hex[:12]
 
 
+PHOTO_SENT = "photo_sent"   # our own closed word in the row's reason: VoiceLink took the live photo. Never shown: its status may not name the photo, and this is then all we know of it
+PHOTO_WAIT = timedelta(hours=24)
+
+
+def kept_reason(row: dict[str, Any]) -> str | None:
+    """What a later step leaves in the row's reason: only that the live photo was sent."""
+    return PHOTO_SENT if row.get("reason") == PHOTO_SENT else None
+
+
+def older_than(row: dict[str, Any], age: timedelta) -> bool:
+    """The row's last change is longer ago than `age`; False when its time cannot be read."""
+    try:
+        return datetime.now(UTC) - datetime.fromisoformat(str(row.get("updated_at"))) > age
+    except (ValueError, TypeError):
+        return False
+
+
 def is_verified(live: dict[str, Any]) -> bool:
     """VoiceLink's own word that the business is verified: `kyc_status == 1` AND `is_complete`. NEVER `is_complete` alone: on the real account it became true right after the Aadhaar check while `kyc_status` stayed 0 (Pending) until the Aadhaar document upload and the final submit (26 Nov 2026)."""
     return live.get("kyc_status") == 1 and live.get("is_complete") is True
@@ -276,6 +294,8 @@ class BusinessKycService:
                 return {"state": "waiting_for_line", "account_type": None, "step": None, "steps": {}, "missing": [], "reason": "no_line_yet", "words": WORDS["no_line_yet"]}
             return {"state": "not_started", "account_type": None, "step": None, "steps": {}, "missing": [], "reason": None, "words": None}
         out: dict[str, Any] = {"state": row["state"], "account_type": row.get("account_type"), "step": None, "steps": {}, "missing": [], "reason": row.get("reason"), "words": WORDS.get(str(row.get("reason") or ""))}
+        if out["reason"] == PHOTO_SENT:
+            out["reason"] = None
         if row["state"] == "stuck" and out["words"] is None:
             out["words"] = WORDS["stuck"]
         if row["state"] == "verified":
@@ -301,7 +321,7 @@ class BusinessKycService:
         if reopen and row["state"] in ("in_progress", "submitted") and not is_verified(live):   # the check that was still running ended badly: the Owner sends the PAN again
             out.update(state="in_progress", reason=reopen, words=WORDS[reopen])
             if row["state"] == "submitted":
-                self._record(token, tenant_id, int(row["client_id"]), "in_progress", reopen)
+                self._record(token, tenant_id, int(row["client_id"]), "in_progress", kept_reason(row) or reopen)
         step = live.get("current_step")
         out["step"] = step if isinstance(step, str) and step.isalpha() and len(step) < 20 else None
         if is_verified(live):
@@ -515,7 +535,7 @@ class BusinessKycService:
         return {**out, "reason": "pan_reused", "words": WORDS["pan_reused"]}
 
     def _step(self, token: str, tenant_id: uuid.UUID, step: str, fields: dict[str, Any], *, account_type: str | None = None) -> dict[str, Any]:
-        client_id, _ = self._need_client(token, tenant_id)
+        client_id, row = self._need_client(token, tenant_id)
         try:
             data = self._api.kyc_step(step, client_id, fields)
         except VoicelinkError as exc:
@@ -529,10 +549,10 @@ class BusinessKycService:
             if step == "pan-verify":
                 kind = pan_refusal_class(exc.message)
                 log.warning("business_kyc pan_refused=%s status=%s words=%s fields=%s", kind, exc.status, log_words(exc.message, fields), ",".join(f for f in PAN_FIELDS if f in exc.fields) or "none")   # closed words only: never VoiceLink's text, a number or a name
-                check = pan_check(self._live(client_id)) if looks_like_a_duplicate(exc.message) else None   # the status is asked first, whatever the words say
+                check = pan_check(self._readable(client_id)) if looks_like_a_duplicate(exc.message) else None   # the status is asked first, whatever the words say
                 if check in ("matched", "checking"):   # sent again after it was taken (the photo failed, say): the step is done
                     log.info("business_kyc pan_taken_before")
-                    self._repo.put(token, tenant_id, client_id, account_type, "in_progress", None)
+                    self._repo.put(token, tenant_id, client_id, account_type, "in_progress", kept_reason(row))
                     return data
                 if check in PAN_CHECK_REASON:
                     raise refusal(PAN_CHECK_REASON[check]) from None
@@ -549,7 +569,7 @@ class BusinessKycService:
             raise refusal({"gst-verify": "gst_invalid"}.get(step, "step_order" if exc.status == 422 else "refused")) from None
         if step == "pan-verify" and _match(data) in PAN_MISMATCH:   # (3, their PAN source does not answer now, is no failure: the PAN is saved and the shop goes on)
             raise refusal(PAN_MISMATCH[_match(data)])
-        self._repo.put(token, tenant_id, client_id, account_type, "in_progress", None)
+        self._repo.put(token, tenant_id, client_id, account_type, "in_progress", kept_reason(row))
         return data
 
     def _live(self, client_id: int) -> dict[str, Any]:
@@ -560,6 +580,14 @@ class BusinessKycService:
             if _unavailable(exc):
                 raise refusal("unavailable", status=503) from None
             return {}
+
+    def _readable(self, client_id: int) -> dict[str, Any]:
+        """The same where a shop could be called stuck: a status we cannot read (refused, or none of its known names) is no verdict but "try again later"."""
+        live = self._live(client_id)
+        if not any(k in live for k in STATUS_KEYS):
+            log.warning("business_kyc refused_without_status")
+            raise refusal("unavailable", status=503)
+        return live
 
     def details(self, token: str, tenant_id: uuid.UUID, fields: dict[str, Any]) -> dict[str, Any]:
         """May be sent again for the same client, also with the other account type, until the PAN is verified."""
@@ -596,7 +624,7 @@ class BusinessKycService:
             return None
 
     def upload(self, token: str, tenant_id: uuid.UUID, document_type: str, content_type: str, content_base64: str) -> dict[str, Any]:
-        client_id, _ = self._need_client(token, tenant_id)
+        client_id, row = self._need_client(token, tenant_id)
         photo = document_type == rules.LIVE_PHOTO
         types, most, too_big = (PHOTO_TYPES, MAX_PHOTO, "photo_too_big") if photo else (TYPES, MAX_FILE, "file_too_big")
         if content_type not in types or document_type not in (*rules.DOCUMENT_TYPES, rules.LIVE_PHOTO) or len(content_base64) > most * 4 // 3 + 16:
@@ -615,7 +643,8 @@ class BusinessKycService:
             if exc.status == 413:
                 raise refusal(too_big) from None
             if photo:   # VoiceLink takes no second photo while one is waiting or approved
-                raise refusal("photo_already_sent" if self._photo_state(client_id) in ("pending", "approved") else "file_unreadable") from None
+                state = self._photo_state(client_id)
+                raise refusal("photo_already_sent" if state in ("pending", "approved") or (state is None and kept_reason(row)) else "file_unreadable") from None
             live = self._live(client_id)
             if live.get(f"{document_type}_verified") is False and not (document_type == "pan" and pan_check(live) == "checking"):   # VoiceLink takes a document only after its number is verified
                 raise refusal("step_order") from None
@@ -623,10 +652,21 @@ class BusinessKycService:
             raise refusal("file_unreadable") from None
         finally:
             del content
+        if photo:
+            self._note_photo(token, tenant_id)
         return self.status(token, tenant_id)
 
+    def _note_photo(self, token: str, tenant_id: uuid.UUID) -> None:
+        """VoiceLink took the live photo: kept as a closed word. The photo is sent, so a failed save must not fail the upload. A `stuck` shop keeps its reason (staff read it) and a verified one needs no note."""
+        try:
+            row = self._row(token, tenant_id)   # read again: the upload took its time
+            if row is not None and row["state"] in ("created", "in_progress", "submitted"):
+                self._repo.put(token, tenant_id, int(row["client_id"]), None, "in_progress" if row["state"] == "created" else row["state"], PHOTO_SENT)
+        except Exception as err:  # noqa: BLE001
+            log.warning("business_kyc photo_not_recorded %s", err.__class__.__name__)
+
     def submit(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
-        client_id, _ = self._need_client(token, tenant_id)
+        client_id, row = self._need_client(token, tenant_id)
         try:
             self._api.kyc_final_submit(client_id)
         except VoicelinkError as exc:
@@ -640,25 +680,33 @@ class BusinessKycService:
                 if kinds == {"photo"}:
                     raise refusal("live_photo_needed", extra={"missing": labels}) from None
                 raise refusal("missing_documents", extra={"missing": labels}) from None
-            live = self._live(client_id)   # once, and before anything is called stuck
-            if not any(k in live for k in STATUS_KEYS):   # no status, no verdict: the Owner tries again
-                log.warning("business_kyc submit_refused_without_status")
-                raise refusal("unavailable", status=503) from None
+            live = self._readable(client_id)   # once, and before anything is called stuck
             check, photo, text = pan_check(live), live_photo(live), exc.message.lower().replace("_", " ")
             about_photo = re.search(r"\b(photo|selfie|image|picture)\b", text) is not None
+            sent = photo is None and kept_reason(row) is not None   # the status does not name the photo, but VoiceLink took one from us
+            if is_verified(live):
+                self._record(token, tenant_id, client_id, "verified", None)
+                return self.status(token, tenant_id)
             if check in PAN_CHECK_REASON:
                 raise refusal(PAN_CHECK_REASON[check]) from None
-            if (photo is not None and photo["state"] in ("none", "rejected")) or (photo is None and about_photo):
+            if (photo is not None and photo["state"] in ("none", "rejected")) or (photo is None and about_photo and not sent):
                 log.warning("business_kyc submit_missing=photo")
                 raise refusal("live_photo_needed") from None
             if check == "checking":   # nothing is wrong and nobody must look: the Owner submits again when the PAN is checked
                 raise refusal("pan_still_checking") from None
-            if photo is None and re.search(r"\ball (the )?(\w+ )?steps\b", text):   # VoiceLink's status does not name the photo at all: it is the one step we cannot see
+            if photo is not None and photo["state"] == "pending":   # waiting for VoiceLink's approval, whatever the words say
+                raise refusal("photo_already_sent") from None
+            if any(live.get(k) in (False, "0") for k in ("pan_verified", "aadhaar_verified")):
+                raise refusal("step_order") from None
+            if live.get("is_complete") is True and re.search(r"\balready (been )?submitted\b|\bunder review\b", text):   # never on is_complete alone: it is true before the submit too (see is_verified)
+                self._repo.put(token, tenant_id, client_id, None, "submitted", kept_reason(row))
+                return self.status(token, tenant_id)
+            if sent and not older_than(row, PHOTO_WAIT):
+                raise refusal("photo_already_sent") from None
+            if photo is None and not sent and re.search(r"\ball (the )?(\w+ )?steps\b", text):   # VoiceLink's status does not name the photo at all: it is the one step we cannot see
                 log.warning("business_kyc submit_missing=photo_unseen")
                 raise refusal("live_photo_needed") from None
-            if photo is not None and photo["state"] == "pending" and about_photo:   # sent and waiting for VoiceLink's approval
-                raise refusal("photo_already_sent") from None
             self._repo.put(token, tenant_id, client_id, None, "stuck", "submit_refused")   # not a missing document: a person at Stack19 looks (`stuck` tells the team, as above)
             raise refusal("stuck", status=409) from None
-        self._repo.put(token, tenant_id, client_id, None, "submitted", None)
+        self._repo.put(token, tenant_id, client_id, None, "submitted", kept_reason(row))
         return self.status(token, tenant_id)
