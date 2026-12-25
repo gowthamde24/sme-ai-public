@@ -136,6 +136,39 @@ def test_the_cap_counts_per_number_and_minute_and_two_at_once() -> None:
     assert cap.take("a", 0, 10) and list(cap._at) == ["a"], "and old numbers are forgotten"
 
 
+def test_one_number_gets_two_hundred_sentences_a_day() -> None:
+    now = [100.0]
+    cap = closed_line.Cap(lambda: now[0])
+
+    def said(line: str, tries: int) -> int:
+        count = 0
+        for _ in range(tries):
+            now[0] += 11   # under six a minute
+            if cap.take(line, 0, 10):
+                cap.give_back()
+                count += 1
+        return count
+
+    assert closed_line.PER_DAY == 200 and said("a", 260) == 200
+    assert said("b", 5) == 5, "another number has its own day"
+    now[0] = 99.0 + closed_line.DAY_S   # the first sentence was at 111
+    assert said("a", 1) == 0, "refused until 24 hours after its first sentence"
+    assert said("a", 3) == 3, "then it speaks again"
+    now[0] += 2 * closed_line.DAY_S
+    assert said("c", 1) == 1 and list(cap._day) == ["c"], "and old numbers are forgotten"
+
+
+@arun
+async def test_after_the_days_sentences_the_call_ends_without_a_word() -> None:
+    voice = Voice()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(closed_line, "PER_DAY", 1)
+        first, _, _ = await ring(voice, PAUSED)
+        second, store, _ = await ring(voice, PAUSED)
+    assert first.heard.audio_bytes > 0 and second.heard.audio_bytes == 0
+    assert len(voice.said) == 1 and store.begun == [] and closed_line.CAP._now == 0
+
+
 @pytest.mark.parametrize("language", ["en", "te", "hi", "kn"])
 def test_the_calls_own_voice_check_lets_the_sentence_through(language: str) -> None:
     from app.telephony import promises

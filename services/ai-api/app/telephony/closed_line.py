@@ -1,7 +1,7 @@
 """One polite sentence for a caller whose call we do not take because the business paused its assistant (or its number is not active yet, or its balance is used up) (26 Dec 2026). Until then the caller heard silence and the
 line dropped. Spoken live by the business's own call voice, with its name and without a reason; nobody is listened to, nothing is promised, no call row is written, so nothing is charged to the business.
 
-It must never take the place of a real call or run up money: only a few of these at once, only while there is room beside the live calls, and only so many a minute for one number. Above that, and whenever the voice does not
+It must never take the place of a real call or run up money: only a few of these at once, only while there is room beside the live calls, and only so many a minute and a day for one number (the voice's allowance is shared by all businesses). Above that, and whenever the voice does not
 start in time, the call is ended without a word, as before."""
 
 # ruff: noqa: E501
@@ -28,6 +28,8 @@ SAID = {
 }
 AT_ONCE = 2            # such sentences at the same time, over all businesses
 PER_MINUTE = 6         # and for one of our numbers
+PER_DAY = 200          # and for one of our numbers in 24 hours, so that nobody can use up the shared voice allowance by calling a paused shop
+DAY_S = 86_400.0
 VOICE_WAIT_S = 4.0     # the voice has this long to start, and to go on
 WHOLE_S = 20.0
 
@@ -41,19 +43,24 @@ class Cap:
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock, self._at, self._now = clock, dict[str, deque[float]](), 0
+        self._day: dict[str, tuple[float, int]] = {}   # number: when its 24 hours began, sentences since
 
     def take(self, line: str, live: int, limit: int) -> bool:
         """`live` calls are on, `limit` is the most there may be: one place always stays free for a real call."""
         now = self._clock()
         for key in [k for k, times in self._at.items() if now - times[-1] >= 60.0]:
             del self._at[key]
+        for key in [k for k, (began, _) in self._day.items() if now - began >= DAY_S]:
+            del self._day[key]
         times = self._at.get(line, deque())
         while times and now - times[0] >= 60.0:
             times.popleft()
-        if self._now >= AT_ONCE or live + self._now + 1 >= limit or len(times) >= PER_MINUTE:
+        began, said = self._day.get(line, (now, 0))
+        if self._now >= AT_ONCE or live + self._now + 1 >= limit or len(times) >= PER_MINUTE or said >= PER_DAY:
             return False
         times.append(now)
         self._at[line] = times
+        self._day[line] = (began, said + 1)
         self._now += 1
         return True
 
