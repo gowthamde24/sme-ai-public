@@ -20,9 +20,10 @@ create function pg_temp.line(p_line text) returns jsonb language sql as $$ selec
 create function pg_temp.main() returns uuid language sql as $$ select id from public.ai_employees where tenant_id = tests.tid('a') and is_default $$;
 
 insert into public.phone_numbers (id, tenant_id, number, label, inbound_on) values (tests.rid('n1'), tests.tid('a'), '+00100000001', 'One', true), (tests.rid('n2'), tests.tid('a'), '+00100000002', 'Two', true), (tests.rid('n9'), tests.tid('b'), '+00100000009', 'B', true);
+insert into public.assistant_settings (tenant_id, assistant_name, voice_persona, main_language, auto_switch_language, allow_english_mixing, style, speed, may_answer_prices, may_book_visits, may_send_media,
+                                      may_talk_dues, max_discount_percent, handover_owner_asked, handover_upset, call_days, call_from_minute, call_to_minute)
+select tests.tid('a'), 'Vijaya', 'female_warm', 'te', true, true, 'warm', 1.0, true, true, false, false, 0, true, true, array[1, 2, 3, 4, 5, 6]::smallint[], 600, 1140 where not exists (select 1 from public.assistant_settings where tenant_id = tests.tid('a'));
 select pg_temp.at('a_viewer', format('select public.employees_list(%L)::text', tests.tid('a')));
-insert into public.assistant_settings (tenant_id, assistant_name) select tests.tid('a'), 'Vijaya' where not exists (select 1 from public.assistant_settings where tenant_id = tests.tid('a'));
-update public.assistant_settings set assistant_name = 'Vijaya' where tenant_id = tests.tid('a');
 update public.ai_employees set extra_instructions = 'Always ask the fabric first.' where id = pg_temp.main();
 create temp table before as select pg_temp.line('+00100000001') as main;
 grant select on before to public;
