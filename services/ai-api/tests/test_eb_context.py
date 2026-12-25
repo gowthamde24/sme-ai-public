@@ -105,16 +105,13 @@ def test_the_history_lists_versions_newest_first_and_restore_makes_a_new_one() -
     assert client.post(f"{BASE}/versions/1/restore", json={"expected_version": 2}, headers=auth("a_owner")).status_code == 409
 
 
-def test_a_schools_notes_carry_its_general_fees_and_never_marks_dues_or_children() -> None:
+def test_a_schools_notes_cannot_carry_fees_marks_dues_or_children() -> None:
     client, repo, _, _ = world(school=True)
-    refused = [("Tell parents their marks are ready.", "marks"), ("Outstanding dues must be paid.", "dues"), ("Asha owes 5,000.", "dues"), ("Pending fee of 5,000.", "dues"), ("Asha's fee is 5,000.", "dues"), ("Asha has not paid.", "dues"),
-               ("ఆశా ఫీజు బాకీ 5,000", "dues"), ("आशा की फीस बाकी है", "dues"), ("ಆಶಾ ಫೀಸ್ ಬಾಕಿ", "dues"), ("Never share a child's details.", "children")]
-    for text, reason in refused:
+    for text, reason in (("Fees are due on the 5th.", "fees"), ("Tell parents their marks are ready.", "marks"), ("Outstanding dues must be paid.", "dues"), ("Never share a child's details.", "children")):
         r = put(client, text, 0)
         assert r.status_code == 422 and r.json()["error"]["code"] == "not_for_schools" and r.json()["error"]["reason"] == reason, (text, r.text)
-    assert TENANT_A.id not in repo.rows
-    for n, text in enumerate(("We are open 9 to 4.", "Class 5 fee is Rs 18,000 a year.", "Admission fee 2,000. The School's bus fee is 500 a month.", "The fee is due by 10 June.", "Grade 5 fee 18,000", "5వ తరగతి ఫీజు 18,000", "कक्षा 5 की फीस 18,000", "5ನೇ ತರಗತಿ ಫೀಸ್ 18,000")):
-        assert put(client, text, n).status_code == 200, text
+    assert put(client, "We are open 9 to 4. Visit the office for the prospectus.", 0).status_code == 200
+    assert TENANT_A.id in repo.rows
 
 
 # ============================================================================ understand
@@ -148,9 +145,9 @@ def test_a_list_of_people_is_not_context_and_never_reaches_the_model() -> None:
     assert llm.requests == []
 
 
-def test_a_school_document_with_dues_is_refused_before_a_model_sees_it() -> None:
+def test_a_school_document_with_fees_is_refused_before_a_model_sees_it() -> None:
     client, _, llm, _ = world(school=True)
-    r = client.post(f"{BASE}/understand", json={"kind": "paste", "text": "Pending fees: 40000 from Class 5."}, headers=auth("a_owner"))
+    r = client.post(f"{BASE}/understand", json={"kind": "paste", "text": "Class 5 fees are 40000 a year."}, headers=auth("a_owner"))
     assert r.status_code == 422 and r.json()["error"]["code"] == "not_for_schools" and llm.requests == []
 
 

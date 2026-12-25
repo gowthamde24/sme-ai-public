@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 import uuid
 from dataclasses import replace
 from types import SimpleNamespace
@@ -11,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from app.assistant_context import rules
 from app.employees import apply
 from app.talk_training import routes as tt
 from app.talk_training.guard import CHILD_ACCOUNT_SAFE, PRICE_SAFE
@@ -20,6 +22,12 @@ from tests.test_price_when_asked import ASKED, CLINIC, NO_PRICE, RECEPTIONIST, S
 
 LANGUAGES = ["en", "te", "hi", "kn"]
 MAIN = {**RECEPTIONIST, "persona_in": "my_assistant"}
+
+
+@pytest.fixture
+def fees_told(monkeypatch: Any) -> None:
+    """The code for a school's noted fees, which nothing uses yet."""
+    monkeypatch.setattr(apply, "SCHOOL_TELLS_FEES", True)
 
 
 def row(pack: str | None, prices: Any = "missing") -> dict[str, Any]:
@@ -175,6 +183,7 @@ OWES = {
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.usefixtures("fees_told")
 def test_a_school_never_gives_the_general_fee_as_what_one_child_owes(language: str) -> None:
     for asked in OWES[language]:
         told, tts, heard, _ = answered(row("education", True), language)
@@ -187,6 +196,7 @@ def test_a_school_never_gives_the_general_fee_as_what_one_child_owes(language: s
 @pytest.mark.parametrize(("language", "turns"), [
     ("en", ["So how much?"]), ("en", ["So how much fee is it?"]), ("en", ["He is in class 5, how much?"]), ("en", ["Class 5."]), ("en", ["Just tell me the amount."]), ("en", ["okay", "yes", "hello", "So how much?"]),
     ("te", ["ఫీజు ఎంత?"]), ("te", ["5వ తరగతి"]), ("hi", ["फीस कितनी?"]), ("kn", ["ಫೀಸ್ ಎಷ್ಟು?"])])
+@pytest.mark.usefixtures("fees_told")
 def test_the_next_four_turns_are_still_about_the_child(language: str, turns: list[str]) -> None:
     _, tts, heard, _ = answered(row("education", True), language)
     for text in [OWES[language][0], *turns]:
@@ -199,6 +209,7 @@ def test_the_next_four_turns_are_still_about_the_child(language: str, turns: lis
     ("en", [OWES["en"][0], "And what is the fee in general?"]), ("en", [OWES["en"][0], "What is the fee for a new student?"]), ("en", [OWES["en"][0], "a", "b", "c", "d", "What is the consultation fee?"]),
     ("en", ["How many seats are remaining in class 5 and what is the fee?"]), ("en", ["What is the fee for class 5?"]), ("en", ["I want admission for my son, what is the fee?"]), ("en", ["When is the fee due for class 5, and how much is it?"]),
     ("te", [OWES["te"][0], "కొత్త అడ్మిషన్ ఫీజు ఎంత?"]), ("hi", [OWES["hi"][0], "नए एडमिशन की फीस कितनी है?"]), ("kn", [OWES["kn"][0], "ಹೊಸ ಅಡ್ಮಿಷನ್ ಫೀಸ್ ಎಷ್ಟು?"])])
+@pytest.mark.usefixtures("fees_told")
 def test_a_question_about_anybody_gets_the_general_fee(language: str, turns: list[str]) -> None:
     _, tts, heard, _ = answered(row("education", True), language)
     for text in turns:
@@ -209,6 +220,7 @@ def test_a_question_about_anybody_gets_the_general_fee(language: str, turns: lis
 
 @pytest.mark.parametrize("raw", [{"notes": "Class 5 fee is Rs 18,000 a year."}, {"notes": "Class 5 fee 18000 a year."}, {"faqs": [{"q": "What is the Class 5 fee?", "a": "It is 18,000 a year."}]}])
 @pytest.mark.parametrize("said", ["The Class 5 fee is Rs 18,000 a year.", "It is eighteen thousand rupees."])
+@pytest.mark.usefixtures("fees_told")
 def test_the_general_fees_in_a_schools_notes_are_told_when_asked_and_obey_the_switch(raw: dict[str, Any], said: str) -> None:
     told, tts, heard, _ = answered(row("education", True), raw=raw)
     assert "Class 5 fee" in told and "18" in told and persona.PRICE_WHEN_ASKED in told
@@ -239,6 +251,7 @@ def test_a_shop_that_is_no_school_has_neither_the_rule_nor_the_line() -> None:
     assert persona.SCHOOL_FEES not in told and heard.said == [SAID["en"][0]]
 
 
+@pytest.mark.usefixtures("fees_told")
 def test_typed_practice_of_a_school_has_the_same_rule(monkeypatch: Any) -> None:
     monkeypatch.setattr(tt, "_pack_id", lambda *a: "education")
     reply, prompts = _practise(monkeypatch, "What does my child owe?", "It is Rs 15,000.")
@@ -326,16 +339,19 @@ EVERYBODYS = [
 
 
 @pytest.mark.parametrize("line", ONE_CHILDS)
+@pytest.mark.usefixtures("fees_told")
 def test_one_childs_amount_in_a_schools_notes_never_reaches_a_call(line: str) -> None:
     pack = fact_pack.build({"notes": f"{line}\nWe have a playground."}, own_fees=True)
     assert [f["text"] for f in pack.facts if f["kind"] == "notes"] == ["We have a playground."], line
 
 
 @pytest.mark.parametrize("line", EVERYBODYS)
+@pytest.mark.usefixtures("fees_told")
 def test_a_schools_general_fee_and_other_lines_stay(line: str) -> None:
     assert [f["text"] for f in fact_pack.build({"notes": line}, own_fees=True).facts if f["kind"] == "notes"] == [" ".join(line.split())]
 
 
+@pytest.mark.usefixtures("fees_told")
 def test_a_question_and_its_answer_are_read_together() -> None:
     faqs = [{"q": "How much is Meena's fee?", "a": "7,500 a year."}, {"q": "How much for Meena?", "a": "Rs 7,500"}, {"q": "LKG fee?", "a": "Rs 12,000 a year."}]
     told, tts, heard, _ = answered(row("education", True), raw={"faqs": faqs, "notes": "Meena fee 5000"})
@@ -404,6 +420,7 @@ CHOOSING = {
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.usefixtures("fees_told")
 def test_the_money_words_of_an_account_win_over_a_general_word(language: str) -> None:
     for asked in ACCOUNT_WITH_A_GENERAL_WORD[language]:
         _, tts, heard, _ = answered(row("education", True), language)
@@ -412,6 +429,7 @@ def test_the_money_words_of_an_account_win_over_a_general_word(language: str) ->
         assert heard.said == [CHILD_ACCOUNT_SAFE[language]], asked
 
 
+@pytest.mark.usefixtures("fees_told")
 def test_admission_alone_does_not_end_the_turns_about_a_child() -> None:
     for asked in ("He got admission last year, how much?", "He joined class 5 in June, how much?"):
         _, tts, heard, _ = answered(row("education", True))
@@ -422,12 +440,50 @@ def test_admission_alone_does_not_end_the_turns_about_a_child() -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.usefixtures("fees_told")
 def test_a_parent_who_is_choosing_a_school_or_names_a_class_gets_the_general_fee(language: str) -> None:
     for asked in CHOOSING[language]:
         _, tts, heard, _ = answered(row("education", True), language)
         tts.note_caller(asked)
         tts.stream(SAID[language][0], language)
         assert heard.said == [SAID[language][0]], asked
+
+
+def test_the_code_for_noted_fees_is_not_used() -> None:
+    assert apply.SCHOOL_TELLS_FEES is False and not apply.school_fees(apply.SCHOOL)
+
+
+@pytest.mark.parametrize("line", [*ONE_CHILDS, *EVERYBODYS])
+def test_a_schools_notes_are_read_like_any_shops(line: str) -> None:
+    raw = {"notes": line, "faqs": [{"q": "The fee?", "a": line}]}
+    told, tts, heard, _ = answered(row("education", True), raw=raw)
+    other, shop, heard_there, _ = answered(row("textiles", True), raw=raw)
+    assert persona.SCHOOL_FEES not in told and tts._allowed_paise == shop._allowed_paise and tts.school is False
+    assert [f for f in told.splitlines() if f.startswith("- ")] == [f for f in other.splitlines() if f.startswith("- ")]
+    for voice, says in ((tts, heard), (shop, heard_there)):
+        voice.note_caller(OWES["en"][0])
+        voice.stream("The fee is Rs 5,000.", "en")
+        assert len(says.said) == 1 and says.said[0].startswith("I'm not sure of that price.")   # (then the owner or the team, as set for the type)
+
+
+@pytest.mark.parametrize(("line", "reason"), [("Class 5 fee is Rs 18,000 a year.", "fees"), ("5వ తరగతి ఫీజు 18,000", "fees"), ("Results are out.", "marks"), ("Outstanding of 5,000", "dues"), ("For children", "children")])
+def test_new_notes_with_fees_are_refused_for_a_school(line: str, reason: str) -> None:
+    assert rules.school_problem(line) == reason and "fees" in rules.school_message()
+
+
+@pytest.mark.usefixtures("fees_told")
+def test_the_unused_rule_lets_general_fees_through_and_names_the_rest() -> None:
+    for line, reason in (("Class 5 fee is Rs 18,000 a year.", None), ("The fee is due by 10 June.", None), ("Asha owes 5,000.", "dues"), ("Asha's fee is 5,000.", "dues"), ("Tell parents their marks are ready.", "marks"), ("Never share a child's details.", "children")):
+        assert rules.school_problem(line) == reason, line
+    assert rules.school_message() == rules.SCHOOL_MESSAGE_WITH_FEES
+
+
+def test_a_very_long_line_is_not_read_for_minutes_with_prices_off() -> None:
+    long = "one hundred and five sarees 1,200 of 5 " * 500
+    began = time.perf_counter()
+    assert fact_pack.amounts_said(long) == [fact_pack.UNKNOWN]
+    pack = fact_pack.without_prices(fact_pack.FactPack(({"kind": "notes", "text": long},), frozenset(), 0))
+    assert not pack.facts and time.perf_counter() - began < 1
 
 
 def test_no_word_list_of_the_amount_reader_is_defined_twice() -> None:

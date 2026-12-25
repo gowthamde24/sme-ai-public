@@ -1,5 +1,5 @@
 """The owner's notes (job EB part A): read, save a version, the history, restore, "Here is what I understood" (paste, file, voice) and "Test it". The words are the owner's; the code decides what is kept:
-a number the model wrote that is not in the document is dropped, a school's notes never carry marks, one child's dues or children's details, and a list of people is not context."""
+a number the model wrote that is not in the document is dropped, a school's notes never carry fees, marks, dues or children's details, and a list of people is not context."""
 
 from __future__ import annotations
 
@@ -159,7 +159,7 @@ class ContextService:
     def _check_school(self, runtime: Runtime, ctx: TenantContext, text: str) -> None:
         reason = rules.school_problem(text) if self._school(runtime, ctx) else None
         if reason is not None:
-            raise ApiError(422, "not_for_schools", rules.SCHOOL_MESSAGE, extra={"reason": reason})
+            raise ApiError(422, "not_for_schools", rules.school_message(), extra={"reason": reason})
 
     def save(self, runtime: Runtime, ctx: TenantContext, notes: str, expected: int, *, restored_from: int | None = None) -> ContextOut:
         self._check_school(runtime, ctx, notes)

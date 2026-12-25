@@ -271,7 +271,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         return PracticeOut(reply=persona.CALL_BYE.get(language, persona.CALL_BYE["en"]), ended=True, handover=False)
     business = ctx.tenant.name
     follow_up = _follow_up_of(runtime, ctx, training)
-    school = _pack_id(runtime, ctx) == employees_apply.SCHOOL
+    school = employees_apply.school_fees(_pack_id(runtime, ctx))
     pack = _practice_pack(runtime, ctx, school=school)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
     employee = employees_apply.block(None, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
     if not employees_apply.may_say_prices(employee):

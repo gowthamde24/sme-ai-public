@@ -282,7 +282,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     if not say_ai:   # the lawyer's opinion (25 Nov 2026): every call that does not open with the AI mention is logged (a closed line; the call row keeps ai_disclosed = false)
         log.info("telephony ai_mention_off direction=%s job=%s", "outbound" if outbound is not None else "inbound", job)
 
-    school = outbound is None and stored is not None and stored.pack_id == employees_apply.SCHOOL
+    school = outbound is None and stored is not None and employees_apply.school_fees(stored.pack_id)
     no_prices = not employees_apply.may_say_prices(employee)   # the owner's switch (25 Dec 2026): no listed price reaches the model, and the voice says no amount at all (a goal call: only the goal's own)
 
     def opening_for(lang: str) -> str:
@@ -407,7 +407,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
 def build_call_parts(service: InboundService, bv: Any, business: str, language: str, inputs: CallInputs, outbound: OutboundCall | None = None) -> tuple[Any, str]:
     """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
     labels = tuple(visit_label(sl) for sl in inputs.slots)
-    pack = fact_pack.build(inputs.pack_raw, own_fees=inputs.stored is not None and inputs.stored.pack_id == employees_apply.SCHOOL) if outbound is None and inputs.pack_raw is not None else None
+    pack = fact_pack.build(inputs.pack_raw, own_fees=inputs.stored is not None and employees_apply.school_fees(inputs.stored.pack_id)) if outbound is None and inputs.pack_raw is not None else None
     goal_pack = fact_pack.build(inputs.pack_raw) if outbound is not None and outbound.goal and inputs.pack_raw is not None else None   # for the voice's price check only
     return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee, main_prices_off=inputs.main_prices_off), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 

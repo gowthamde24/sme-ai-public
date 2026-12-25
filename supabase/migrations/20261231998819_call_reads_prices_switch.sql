@@ -5,7 +5,7 @@
 --   2. public.employee_update(tenant, id, patch)   an `autonomy` patch is laid over the saved object instead of replacing it. The app sends only the keys that changed, so any later save (a discount, a hand-over rule)
 --      deleted an earlier "prices off". The definition of 20261231992750 word for word, with that one line changed.
 --   3. app.assistant_locked(tenant)   a school's `may_answer_prices` is no longer held at false (owner, 25 Dec 2026; changes the school rule of 25 Oct 2026 in this ONE point): a school's assistant may tell the
---      GENERAL fees the school's staff has entered, when a parent asks. Everything else of the rule stays: no dues, marks or details of one child on calls or chats, no discount, no order limit, no sales or dues calls.
+--      general fees in the school's price list, when a parent asks (fees in its notes stay out). Everything else of the rule stays: no dues, marks or details of one child on calls or chats, no discount, no order limit, no sales or dues calls.
 -- Same signatures, owner, security definer, search_path and rights (create or replace keeps them; nothing is granted). No table and no data change, no extra read.
 -- Run it before the newer API: that one suggests prices ON to a school, which the old lock would refuse on save. For every other business type any order works (an older API does not look at the key; a newer one without this
 -- migration says prices as before).

@@ -109,6 +109,7 @@ class FactPack:
         return bool(self.allowed_paise)
 
 
+LONGEST_READ = 1000   # characters of one sentence the strict price reading looks at
 _SENTENCE = re.compile(r"(?<=[.!?।])\s+")
 _CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
 
@@ -117,6 +118,8 @@ def amounts_said(text: str) -> list[int]:
     """Every number of a text that can be heard as a price, in paise (UNKNOWN: one that cannot be worked out). The strict reading: every reader, as if a price had just been asked."""
     from app.telephony.clock_words import without_half_hours, without_times
 
+    if len(text) > LONGEST_READ:   # the readers' time grows with the square of the length (20,000 characters: seconds); such a line is treated as one that holds an amount
+        return [UNKNOWN]
     timeless = without_times(without_half_hours(text, item_named=False, time_asked=False, price_before=True), price_asked=False, time_asked=False)
     return [*all_amounts_paise(timeless, price_context=True), *spoken_amounts.bare_paise(timeless, price_context=True), *spoken_amounts.possible_prices(timeless, asked=True)]
 
@@ -342,12 +345,12 @@ def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
 
 def _may_be_told(*texts: str) -> bool:
     """A school's own words: a line (or a question with its answer) that holds an amount goes to a call only when it is a general fee, never one child's (app/assistant_context/rules.general_fee)."""
-    from app.assistant_context.rules import general_fee, school_problem
+    from app.assistant_context.rules import general_fee, one_childs
 
     if any(says_an_amount(t) for t in texts):
         return general_fee(*texts)
     # a bare number is not read as an amount ("Ravi class 5 5000"), but beside one child's name it is
-    return not (any(re.search(r"\d{3}|\d,\d", t) for t in texts) and school_problem("\n".join(texts)) == "dues")
+    return not (any(re.search(r"\d{3}|\d,\d", t) for t in texts) and one_childs("\n".join(texts)) == "dues")
 
 
 def note_lines(notes: str, *, own_fees: bool = False) -> list[str]:
@@ -586,7 +589,7 @@ def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], own: li
 
 def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: bool = False) -> FactPack:
     """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say).
-    `own_fees`: a school (owner, 25 Dec 2026): the general fees its staff wrote in the notes and answers stay in and may be said. Every other business's amounts come from its price list only."""
+    `own_fees`: a school whose noted general fees may be told (not used yet: app/employees/apply.SCHOOL_TELLS_FEES). Every other business's amounts come from its price list only."""
     typed = str if own_fees else strip_amounts
     raw = raw if isinstance(raw, dict) else {}
     now = now or datetime.now(IST)
@@ -848,7 +851,7 @@ def _with_scales_written_out(text: str, *, price_context: bool = False) -> tuple
     return out, unsure or bool(_UNSURE.search(out)) or spoken_amounts.half_is_unclear(_HALF_LENGTH.sub(" ", out), price_context=price_context)   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
 
 
-LONGEST_READ = 2000
+LONGEST_READ = 1000
 
 
 def half_left_on_a_call(text: str, *, pointed: bool) -> bool:

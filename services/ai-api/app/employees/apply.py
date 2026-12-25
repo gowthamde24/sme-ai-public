@@ -28,15 +28,23 @@ ASK_WORDS = {
 NO_PRICES = "Do not state any price: say the team will share it."
 ASK_OWNER_FIRST = "You never do these on your own: "
 SCHOOL = "education"
+# A school's notes and answers stay as before 25 Dec 2026: no fees in new notes, typed amounts cut from the call, no rule or check of their own. Code that lets general fees through and closes one child's account is written but
+# NOT USED: free notes cannot show whose amount it is (review of 25 Dec 2026). Only tests turn it on. It touches notes and answers only; the price list and the "Answer prices" switch work for a school as for everybody.
+SCHOOL_TELLS_FEES: bool = False
 
 
 def is_default(emp: Mapping[str, Any] | None) -> bool:
     return emp is not None and emp.get("persona_in") == "my_assistant"
 
 
+def school_fees(pack_id: Any) -> bool:
+    """Is this a school whose noted fees may be told? Nowhere yet (SCHOOL_TELLS_FEES)."""
+    return SCHOOL_TELLS_FEES and pack_id == SCHOOL
+
+
 def prices_off(row: Any) -> bool:
     """Did the owner turn off "Answer prices" for the main assistant (Settings > Assistant; migration 998819)? `row`: call_sound_for_call's answer. Nothing saved, an older database or an unreadable row: no.
-    The same for every business type, a school too (owner, 25 Dec 2026: it may tell its general fees)."""
+    The same for every business type, a school too."""
     return isinstance(row, Mapping) and row.get("may_answer_prices") is False
 
 

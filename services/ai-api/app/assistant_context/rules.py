@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from app.employees import apply
+
 MAX_NOTES = 20_000
 USED_BY = ("chats", "calls", "ask", "drafts", "replies")
 
@@ -22,10 +24,19 @@ PROMPTS: tuple[tuple[str, str, str], ...] = (
     ("faq", "Questions customers ask", "A question and your answer, one after another."),
 )
 
-# what a school's notes may not make the assistant discuss (the child-data rule): marks and results, one child's dues, and children's details. The GENERAL fees may be there ("Class 5 fee is Rs 18,000 a year", "the fee is due by
-# 10 June"; owner, 25 Dec 2026): the assistant tells them when a parent asks. Words in English, Telugu, Hindi and Kannada.
-_FEE = r"(?:fees?|amounts?|payments?|balance|money)"
+# what a school's notes may not make the assistant discuss (the child-data rule): fees, marks and results, dues, and children's details. Words in English, Telugu, Hindi and Kannada.
 _SCHOOL = {
+    "fees": re.compile(r"\bfees?\b|ఫీజు|फीस|शुल्क|ಶುಲ್ಕ", re.IGNORECASE),
+    "marks": re.compile(r"\bmarks?\b|\bgrades?\b|\bresults?\b|\brank(?:s|ing)?\b|\breport cards?\b|మార్కు|ఫలిత|अंक|नतीजे|परिणाम|ಅಂಕ|ಫಲಿತಾಂಶ", re.IGNORECASE),
+    "dues": re.compile(r"\bdues?\b|\boutstanding\b|\bpending amount\b|బకాయి|बकाया|ಬಾಕಿ", re.IGNORECASE),
+    "children": re.compile(r"\bchild(?:ren)?(?:'s)?\b|\bpupils?\b|\bkids?\b|\bwards?\b|పిల్ల|बच्च|ಮಕ್ಕಳ", re.IGNORECASE),
+}
+SCHOOL_MESSAGE = "In a school's notes the assistant cannot be told to talk about fees, marks, dues or children's details. Take that part out; the school's own screens keep those."
+
+
+# ---- from here to `general_fee`: NOT USED yet (app/employees/apply.SCHOOL_TELLS_FEES). With it the general fees may be in the notes ("Class 5 fee is Rs 18,000 a year", "the fee is due by 10 June"), one child's never.
+_FEE = r"(?:fees?|amounts?|payments?|balance|money)"
+_SCHOOL_WITH_FEES = {
     "marks": re.compile(r"\bmarks?\b|\bgrades\b|\bgrades? (?:card|sheet|report)s?\b|\b(?:his|her|their) grade\b|\bresults?\b|\brank(?:s|ing)?\b|\breport cards?\b|మార్కు|ఫలిత|अंक|नतीजे|परिणाम|ಅಂಕ|ಫಲಿತಾಂಶ", re.IGNORECASE),
     "dues": re.compile(r"\bdues\b|\bdue (?:from|amount|fees?|is|of|till|until|since)\b|\bow(?:e|es|ed|ing)\b|\barrears\b|\boutstanding\b|\bunpaid\b|\bdefaulters?\b"
                        rf"|\bpending {_FEE}\b|\b{_FEE} (?:\w+ )?(?:is |are |still )*(?:pending|overdue)\b|\bbalance {_FEE}\b|\bfee balance\b|\bremaining\b(?! (?:seats?|places?|days?|vacanc))"
@@ -85,7 +96,7 @@ def general_fee(*texts: str) -> bool:
     """May this line of a school's notes, or a question and its answer together, reach a call WITH its amount? Only when it names a general thing (a class, admission, the bus, a year), breaks no rule above, and holds no word that may be a
     child's name: a word with a capital, or the first word of a sentence, that a school's fee lines do not use. When in doubt it does not: the assistant then says the school will tell."""
     whole = "\n".join(texts)
-    if school_problem(whole) is not None or not any(_GENERAL.search(t) for t in texts):
+    if one_childs(whole) is not None or not any(_GENERAL.search(t) for t in texts):
         return False
     for sentence in re.split(r"(?<=[.?!।])\s+|\n", _PLACE.sub(" ", _SCHOOL_NAME.sub("", whole))):
         words = [w for w in _WORD.findall(sentence) if w.casefold() not in _SMALL]
@@ -100,16 +111,30 @@ def general_fee(*texts: str) -> bool:
     return True
 
 
-SCHOOL_MESSAGE = "A school's notes may hold its general fees, but not marks, one child's dues or children's details. Take that part out; the school's own screens keep those."
+SCHOOL_MESSAGE_WITH_FEES = "A school's notes may hold its general fees, but not marks, one child's dues or children's details. Take that part out; the school's own screens keep those."
 _PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 _EMAIL = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}")   # (bounded: no backtracking blow-up on a long line)
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
+def school_message() -> str:
+    return SCHOOL_MESSAGE_WITH_FEES if apply.SCHOOL_TELLS_FEES else SCHOOL_MESSAGE
+
+
 def school_problem(text: str) -> str | None:
-    """`marks` | `dues` | `children` when a school's notes name such a thing, else None (the general fees are allowed)."""
-    said = _EVERYBODY.sub(" ", text)
+    """`fees` | `marks` | `dues` | `children` when a school's notes name such a thing, else None."""
+    if apply.SCHOOL_TELLS_FEES:
+        return one_childs(text)
     for reason, pattern in _SCHOOL.items():
+        if pattern.search(text):
+            return reason
+    return None
+
+
+def one_childs(text: str) -> str | None:
+    """`marks` | `dues` | `children`: the rule that lets the general fees through (not used yet)."""
+    said = _EVERYBODY.sub(" ", text)
+    for reason, pattern in _SCHOOL_WITH_FEES.items():
         if pattern.search(said):
             return reason
     return "dues" if _names_somebody(text) else None
