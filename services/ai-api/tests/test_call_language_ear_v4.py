@@ -586,7 +586,7 @@ async def test_a_connection_that_ends_without_an_answer_is_counted_with_its_clos
     ear._detector = lambda: ends.pop(0)
     for _ in range(3):
         await one_turn(ear, TE, 0.5)
-    assert (ear.counts["no_answer"], ear.counts["failed"]) == (2, 1) and ear.summary().endswith("closed=1000:1,1003:1")
+    assert (ear.counts["no_answer"], ear.counts["failed"]) == (2, 1) and "closed=1000:1,1003:1 " in ear.summary()
 
 
 @pytest.mark.parametrize("how", ["closed", "handshake", "told"])
@@ -789,3 +789,58 @@ async def test_a_stop_kept_from_the_count_is_dropped_when_the_turn_by_itself_sho
     texts[1] = undecided("నాకు ఏమీ వద్దు")
     await second_listening(p, texts, got, "answers", "ఫోన్ నంబర్ చెప్పండి")
     assert not p.session.refusal_open() and p.session.take_late_refusal() is None and len(p.ear._undecided) == 2
+
+
+# ---- (25 Dec 2026, first real call) the ear's real delay, not the time of the log line -------------------------------------------------------------------------------
+
+
+@arun
+async def test_the_log_says_how_long_the_detector_really_took(caplog: pytest.LogCaptureFixture) -> None:
+    import logging
+    import re
+
+    caplog.set_level(logging.INFO, logger="app.telephony.call")
+    p = phone()
+    await p.turn(TE, said("te", TE), delay=0.1)
+    await asyncio.sleep(0.6)   # (the reply is spoken, the caller thinks: the line of the first turn is written only after that)
+    await p.turn(TE, said("te", TE))
+    p.ear._left = 0
+    await p.turn(TE)
+    took = [m.group(1) for r in caplog.records if (m := re.search(r"phone_language_turn n=\d .* ear_after_ms=(\S+) open_wait_ms=0$", r.getMessage()))]
+    assert len(took) == 3 and 50 <= int(took[0]) < 400 and int(took[1]) < 100 and took[2] == "-", took
+    assert p.ear.slowest_ms == int(took[0]) and p.ear.counts["late"] == 1
+    p.ear._left = 6
+    await p.turn(TE, said("te", TE), delay=30)
+    await p.ear.close()
+    assert p.ear.slowest_ms == int(took[0]), "one that was broken off at the end of the call says nothing"
+
+
+@arun
+async def test_the_log_says_how_long_it_waited_to_connect_and_whether_there_was_speech(caplog: pytest.LogCaptureFixture) -> None:
+    import logging
+    import re
+
+    caplog.set_level(logging.INFO, logger="app.telephony.call")
+
+    class Silent:
+        sample_rate = RATE
+
+        def __init__(self, *kinds: Any) -> None:
+            self.kinds = kinds
+
+        async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
+            async for _ in frames:
+                pass
+            for kind in self.kinds:
+                yield SttEvent(kind)
+
+    ear, _ = ear_with([])
+    ear._opens = opens = Opens()
+    opens.note()
+    detectors = [Silent(), Silent("speech_start", "speech_end")]
+    ear._detector = lambda: detectors.pop(0)
+    await one_turn(ear, TE, 0.5)
+    await one_turn(ear, TE, 0.5)
+    assert ear.counts["no_answer"] == 2 and ear.summary().endswith("no_speech=1")
+    waited = [int(m.group(1)) for r in caplog.records if (m := re.search(r"open_wait_ms=(\d+)$", r.getMessage()))]
+    assert len(waited) == 2 and 200 <= waited[0] <= 600

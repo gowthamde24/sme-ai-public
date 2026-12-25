@@ -227,6 +227,9 @@ class _Turn:
     whole: bool = True               # all of the turn's audio fitted, and nothing of an earlier turn was joined to it
     away: bool = False               # the call was not in the line's own language when this turn ended
     own: str = ""                    # what the call's own recogniser wrote
+    over_at: float | None = None     # when the caller's turn was over (the reply is decided from here on) ...
+    done_at: float | None = None     # ... and when its last detector had finished
+    held_ms: int = 0                 # how long its detector waited for a free moment to connect (GIVE_WAY_S)
     opened: bool = False             # a detector was connected for it
     counted: bool = False            # it uses up one of MAX_LISTENED
     n: int = 0                       # which turn of the call; 0: it is not over yet
@@ -434,6 +437,8 @@ class LanguageEar:
         self._home_run = 0           # sure turns in the line's language in a row while away from it (two of them with everyday words bring the call home)
         self._relistens = 0
         self._tasks: set[asyncio.Future[None]] = set()
+        self.no_speech = 0    # of `no_answer`: the service noticed no speech in the sound at all (the others: speech, but no words)
+        self.slowest_ms = 0   # the longest a detector took after the caller's turn was over
         self.closed: dict[int, int] = {}   # the close codes of connections that failed or gave no answer
         self.seconds = 0.0    # the audio the second recogniser was given (it is billed)
         self.usage: Any = None   # the call's own counter (Usage.stt_seconds), for the ledger
@@ -442,7 +447,7 @@ class LanguageEar:
 
     def summary(self) -> str:
         """For the one log line at the end of a call: numbers only (closed: how the service ended the connections that failed or gave no answer, "1003:2")."""
-        return f"seconds={self.seconds:.1f} " + " ".join(f"{name}={n}" for name, n in self.counts.items()) + f" closed={','.join(f'{code}:{n}' for code, n in sorted(self.closed.items())) or '-'}"
+        return f"seconds={self.seconds:.1f} " + " ".join(f"{name}={n}" for name, n in self.counts.items()) + f" closed={','.join(f'{code}:{n}' for code, n in sorted(self.closed.items())) or '-'} slowest_ms={self.slowest_ms} no_speech={self.no_speech}"
 
     @property
     def home(self) -> str:
@@ -472,6 +477,7 @@ class LanguageEar:
         turn.open.add(task)
         self._tasks.add(task)
         task.add_done_callback(turn.open.discard)
+        task.add_done_callback(lambda done: None if done.cancelled() else self._note_done(turn))
         task.add_done_callback(self._tasks.discard)
 
         def drop() -> None:
@@ -548,15 +554,17 @@ class LanguageEar:
         async def hear(audio: AsyncIterator[bytes]) -> AsyncIterator[Heard]:
             detector = self._detector()
             events = detector.events(audio)
-            final = False
+            final = spoke = False
             try:
                 async for ev in events:
+                    spoke = spoke or ev.kind in ("speech_start", "partial")
                     if ev.kind == "final":
                         final = True
                         if ev.text.strip():
                             yield Heard(ev.language, ev.confidence, ev.text.strip())
                 if not final:
                     self.counts["no_answer"] += 1
+                    self.no_speech += not spoke
                     self._note_closed(detector)
             except Exception:
                 self._note_closed(detector)
@@ -594,7 +602,10 @@ class LanguageEar:
             await asyncio.sleep(max(0.0, piece.opened + self._open_after_s - asyncio.get_running_loop().time()))
             if self._failed:
                 return
-            if not await self._may_open():
+            asked_at = asyncio.get_running_loop().time()
+            may = await self._may_open()
+            turn.held_ms += round((asyncio.get_running_loop().time() - asked_at) * 1000)
+            if not may:
                 if turn.counted and not turn.opened:   # (left out: it uses up none of the turns that may be listened to)
                     turn.counted = False
                     self._listened -= 1
@@ -617,6 +628,18 @@ class LanguageEar:
             for fut in (reading, ending):
                 if fut is not None:
                     fut.cancel()
+
+    def _note_done(self, turn: _Turn) -> None:
+        turn.done_at = asyncio.get_running_loop().time()
+        if turn.opened and not turn.open and (after := self._after_ms(turn)) is not None:
+            self.slowest_ms = max(self.slowest_ms, after)
+
+    @staticmethod
+    def _after_ms(turn: _Turn) -> int | None:
+        """How long after the caller's turn the detector had its answer: its REAL delay (0: before the turn was over). The log line itself comes only when the next turn is over, and `late` counts every turn whose reply did not wait."""
+        if turn.over_at is None or turn.done_at is None or turn.open or not turn.opened:
+            return None
+        return max(0, round((turn.done_at - turn.over_at) * 1000))
 
     def _note_closed(self, detector: Any) -> None:
         code = getattr(detector, "close_code", None)
@@ -701,7 +724,7 @@ class LanguageEar:
         self.turns_over += 1
         if self._failed and self.counts["again"] < MAX_RECONNECTS:
             self._failed, self._again = False, True
-        turn.own, turn.n = own, self.turns_over
+        turn.own, turn.n, turn.over_at = own, self.turns_over, asyncio.get_running_loop().time()
         turn.counted = bool(turn.pieces) and (turn.opened or bool(turn.open))
         self._listened += turn.counted
         turn.away = current is not None and current != self._home
@@ -818,7 +841,7 @@ class LanguageEar:
             said = heard.language or "other"
             conf = "-" if heard.confidence is None else f"{heard.confidence:.2f}"
             words = says_something(heard.language, heard.text) if heard.language is not None else 0
-        log.info("phone_language_turn n=%d said=%s conf=%s words=%d own_words=%d result=%s run=%s:%d weak=%d", turn.n, said, conf, words, len(_words(turn.own)), result, self._run_in or "-", len(self._run), self._weak)
+        log.info("phone_language_turn n=%d said=%s conf=%s words=%d own_words=%d result=%s run=%s:%d weak=%d ear_after_ms=%s open_wait_ms=%d", turn.n, said, conf, words, len(_words(turn.own)), result, self._run_in or "-", len(self._run), self._weak, "-" if (after := self._after_ms(turn)) is None else after, turn.held_ms)
 
     @property
     def unread(self) -> tuple[str, ...]:
