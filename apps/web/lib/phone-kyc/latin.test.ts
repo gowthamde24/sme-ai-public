@@ -29,3 +29,10 @@ describe("review of the batch", () => {
     expect(nameProblem("Asha Raoʼs")).toBeNull();
   });
 });
+
+describe("the API's own word for English letters", () => {
+  it("latin from the server has the same sentence as the screen's check", async () => {
+    const { reasonProblem } = await import("./rules");
+    expect(reasonProblem("latin")).toBe("latin");
+  });
+});
