@@ -86067,6 +86067,28 @@
    "kn": "reviewed"
   }
  },
+ "tt.practice.err.employee_off": {
+  "en": "This AI employee is switched off. Switch it on, then practise.",
+  "te": "ఈ AI ఎంప్లాయీ ఆఫ్‌లో ఉంది. ముందు ఆన్ చేసి, తర్వాత ప్రాక్టీస్ చేయండి.",
+  "hi": "यह AI एम्प्लॉयी बंद है। पहले चालू करें, फिर प्रैक्टिस करें।",
+  "kn": "ಈ ಎಐ ಎಂಪ್ಲಾಯಿ ಆಫ್ ಆಗಿದೆ. ಮೊದಲು ಆನ್ ಮಾಡಿ, ನಂತರ ಅಭ್ಯಾಸ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tt.practice.err.employee_gone": {
+  "en": "This AI employee is no longer there. Reload the page and choose another one.",
+  "te": "ఈ AI ఎంప్లాయీ ఇప్పుడు లేదు. పేజీని రీలోడ్ చేసి వేరొకటి ఎంచుకోండి.",
+  "hi": "यह AI एम्प्लॉयी अब नहीं है। पेज रीलोड करके दूसरा चुनें।",
+  "kn": "ಈ ಎಐ ಎಂಪ್ಲಾಯಿ ಈಗ ಇಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಬೇರೊಂದನ್ನು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "nav.item.phonecalls": {
   "en": "Phone calls",
   "te": "ఫోన్ కాల్స్",
@@ -95501,6 +95523,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "dst.teach.shared": {
+  "en": "This is shared knowledge: it changes the answers of all your AI employees.",
+  "te": "ఇది అందరికీ ఉమ్మడి సమాచారం: మీ AI ఎంప్లాయీలందరి జవాబులూ మారతాయి.",
+  "hi": "यह सबकी साझा जानकारी है: इससे आपके सभी AI एम्प्लॉयी के जवाब बदलेंगे।",
+  "kn": "ಇದು ಎಲ್ಲರಿಗೂ ಸೇರಿದ ಮಾಹಿತಿ: ನಿಮ್ಮ ಎಲ್ಲಾ ಎಐ ಎಂಪ್ಲಾಯಿಗಳ ಉತ್ತರಗಳು ಬದಲಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "dst.teach.err.invalid": {
@@ -155059,6 +155092,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pr.typed.by": {
+  "en": "{name} answers what you type here.",
+  "te": "ఇక్కడ మీరు టైప్ చేసినదానికి {name} జవాబిస్తారు.",
+  "hi": "यहाँ आप जो टाइप करेंगे, उसका जवाब {name} की तरफ़ से आएगा।",
+  "kn": "ಇಲ್ಲಿ ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದಕ್ಕೆ {name} ಉತ್ತರಿಸುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "dst.expand": {

@@ -13,7 +13,7 @@ export type TeachActions = { save: (input: { source: Source; sourceId: string; l
 /**
  * "✎ Teach this" under a line the ASSISTANT said (calls, chats, practice; owner 13 Nov 2026): the owner writes what it should have said, it is saved into Knowledge ("Saved to Knowledge") and can be undone at once. The text starts as the line itself. Only the Owner and Admin are offered it (`actions` null = not drawn).
  */
-export function TeachThis({ words, source, sourceId, lineIndex, line, actions }: { words?: Words; source: Source; sourceId: string; lineIndex: number; line: string; actions: TeachActions | null }) {
+export function TeachThis({ words, source, sourceId, lineIndex, line, actions, note = null }: { /** one line above Save: who else learns this */ note?: string | null; words?: Words; source: Source; sourceId: string; lineIndex: number; line: string; actions: TeachActions | null }) {
   const t = makeT(words);
   const [open, setOpen] = React.useState(false);
   const [text, setText] = React.useState(line);
@@ -50,6 +50,11 @@ export function TeachThis({ words, source, sourceId, lineIndex, line, actions }:
             {t("dst.teach.label")}
           </label>
           <textarea id={`teach-${source}-${sourceId}-${lineIndex}`} rows={3} maxLength={ANSWER_MAX} value={text} onChange={(e) => setText(e.target.value)} className={`${fieldTextarea} min-h-20`} />
+          {note ? (
+            <p className="m-0 text-sm text-muted" data-part="teach-shared">
+              {note}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

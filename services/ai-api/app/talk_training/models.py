@@ -249,7 +249,7 @@ class PracticeIn(_Strict):
     language: Language = "te"
     turns: Annotated[list[PracticeTurn], Field(min_length=1, max_length=20)]
     training: TalkTraining | None = None
-    employee_id: uuid.UUID | None = None   # a copy of the main assistant (EMPLOYEE_COPY) answers, with its own name, job and rules; absent or anybody else: the main assistant
+    employee_id: uuid.UUID | None = None   # this AI employee of the business answers (EMPLOYEE_COPY), with its own name, job, tone and rules; absent, or the switch off: the main assistant
 
     @field_validator("turns")
     @classmethod
@@ -264,3 +264,4 @@ class PracticeOut(_Strict):
     ended: bool        # the assistant closed the call (a bye, or the conversation was over)
     handover: bool     # the customer asked for a person: on a real call the team calls back
     simulated: Literal[True] = True
+    employee_id: uuid.UUID | None = None   # the AI employee that gave this answer; absent = the main assistant (the body is then the one of before)

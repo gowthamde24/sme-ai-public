@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (657)
+## Codes (658)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -469,6 +469,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `policy_acceptance_required` | 403 | privacy |  | privacy, terms | The terms or the privacy notice changed. Read and accept the new version to continue. |
 | `policy_version_outdated` | 409 | dpdp, integrations |  |  | The privacy notice has changed. Please read it again and send the form again. |
 | `practice_busy` | 429 | talk_training | yes |  | That's a lot of practice for one hour. Try again a little later. |
+| `practice_employee_off` | 409 | talk_training |  |  | This AI employee is switched off. Switch it on to practise with it. |
 | `practice_unavailable` | 503 | talk_training |  |  | Practice is not available right now. |
 | `preview_expired` | 410 | assistant_context |  |  | That preview is too old. Read the file again. |
 | `preview_unavailable` | 503 | conversation |  |  | Voice preview is not available right now. |

@@ -39,13 +39,13 @@ export const resetTalkTraining = async (token: string, tenantId: string): Promis
 
 /** One line of a practice call: the Owner plays the customer, the assistant answers. 1 to 20 turns, each 1 to 400 characters; the last is the customer's. */
 export type PracticeTurn = { who: "customer" | "assistant"; text: string };
-export type PracticeReply = { reply: string; ended: boolean; handover: boolean };
+export type PracticeReply = { reply: string; ended: boolean; handover: boolean; /** the AI employee that gave this answer; not there = the main assistant */ employeeId?: string };
 export const PRACTICE = { turns: 20, text: 400 } as const;
 
 export function parsePracticeReply(json: unknown): PracticeReply {
   if (!isRecord(json) || typeof json.reply !== "string" || json.reply.trim() === "" || typeof json.ended !== "boolean") throw new ApiContractError("Unexpected practice body.");
-  return { reply: json.reply.slice(0, 1000), ended: json.ended, handover: json.handover === true };
+  return { reply: json.reply.slice(0, 1000), ended: json.ended, handover: json.handover === true, ...(typeof json.employee_id === "string" ? { employeeId: json.employee_id } : {}) };
 }
 /** `training` = the Owner's unsaved changes, to try them before saving; null = the saved training (or the defaults). */
-export const practiceCall = async (token: string, tenantId: string, language: CallLang, turns: readonly PracticeTurn[], training: TalkTraining | null): Promise<PracticeReply> =>
-  parsePracticeReply(await apiRequest(`${base(tenantId)}/practice`, token, { method: "POST", body: JSON.stringify({ language, turns, ...(training ? { training: toApi(training) } : {}) }) }));
+export const practiceCall = async (token: string, tenantId: string, language: CallLang, turns: readonly PracticeTurn[], training: TalkTraining | null, employeeId: string | null = null): Promise<PracticeReply> =>
+  parsePracticeReply(await apiRequest(`${base(tenantId)}/practice`, token, { method: "POST", body: JSON.stringify({ language, turns, ...(training ? { training: toApi(training) } : {}), ...(employeeId ? { employee_id: employeeId } : {}) }) }));
