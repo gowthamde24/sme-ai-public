@@ -90955,6 +90955,138 @@
    "kn": "reviewed"
   }
  },
+ "rcs.title": {
+  "en": "Call back people who hung up",
+  "te": "ఫోన్ పెట్టేసిన వారికి తిరిగి కాల్ చేయడం",
+  "hi": "फ़ोन काट देने वालों को वापस कॉल करना",
+  "kn": "ಫೋನ್ ಕಟ್ ಮಾಡಿದವರಿಗೆ ಮತ್ತೆ ಕಾಲ್ ಮಾಡುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.on": {
+  "en": "On",
+  "te": "ఆన్",
+  "hi": "चालू",
+  "kn": "ಆನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.off": {
+  "en": "Off",
+  "te": "ఆఫ్",
+  "hi": "बंद",
+  "kn": "ಆಫ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.what": {
+  "en": "When someone calls your number and the call ends before they were helped, your assistant calls that person back once, within 2 hours, between 10 in the morning and 9 at night, and asks how it can help.",
+  "te": "ఎవరైనా మీ నంబర్‌కు కాల్ చేసి, సహాయం అందకముందే కాల్ ముగిస్తే, మీ అసిస్టెంట్ వారికి 2 గంటల్లోపు, ఉదయం 10 నుండి రాత్రి 9 మధ్య, ఒక్కసారి తిరిగి కాల్ చేసి ఎలా సహాయం చేయాలో అడుగుతుంది.",
+  "hi": "जब कोई आपके नंबर पर कॉल करे और मदद मिलने से पहले कॉल कट जाए, तो आपका असिस्टेंट 2 घंटे के अंदर, सुबह 10 से रात 9 बजे के बीच, उन्हें एक बार वापस कॉल करके पूछता है कि क्या मदद चाहिए।",
+  "kn": "ಯಾರಾದರೂ ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಮಾಡಿ, ಸಹಾಯ ಸಿಗುವ ಮೊದಲೇ ಕಾಲ್ ಮುಗಿದರೆ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ 2 ಗಂಟೆಯೊಳಗೆ, ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರ ನಡುವೆ, ಅವರಿಗೆ ಒಮ್ಮೆ ಮಾತ್ರ ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ ಎಂದು ಕೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.never": {
+  "en": "At most one such call to a person in 7 days, never after a second hang-up, and never to someone who asked not to be called. It makes no offers. Each call uses your credits.",
+  "te": "ఒక వ్యక్తికి 7 రోజుల్లో ఇలాంటి కాల్ ఒక్కటి మాత్రమే. రెండోసారి ఫోన్ పెట్టేస్తే మళ్ళీ చేయదు, కాల్ చేయవద్దన్న వారికి ఎప్పుడూ చేయదు. ఆఫర్లు చెప్పదు. ప్రతి కాల్‌కు మీ క్రెడిట్లు వాడతారు.",
+  "hi": "एक व्यक्ति को 7 दिन में ऐसी सिर्फ़ एक कॉल। दूसरी बार फ़ोन काटने पर दोबारा नहीं, और जिन्होंने कॉल करने से मना किया है उन्हें कभी नहीं। यह कोई ऑफ़र नहीं देता। हर कॉल में आपके क्रेडिट लगते हैं।",
+  "kn": "ಒಬ್ಬರಿಗೆ 7 ದಿನಗಳಲ್ಲಿ ಇಂತಹ ಒಂದೇ ಕಾಲ್. ಎರಡನೇ ಬಾರಿ ಕಟ್ ಮಾಡಿದರೆ ಮತ್ತೆ ಮಾಡುವುದಿಲ್ಲ, ಕಾಲ್ ಮಾಡಬೇಡಿ ಎಂದವರಿಗೆ ಎಂದಿಗೂ ಮಾಡುವುದಿಲ್ಲ. ಯಾವ ಆಫರ್ಸ್ ಹೇಳುವುದಿಲ್ಲ. ಪ್ರತಿ ಕಾಲ್‌ಗೆ ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್ ಬಳಕೆಯಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.turnon": {
+  "en": "Turn on",
+  "te": "ఆన్ చేయండి",
+  "hi": "चालू करें",
+  "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.turnoff": {
+  "en": "Turn off",
+  "te": "ఆఫ్ చేయండి",
+  "hi": "बंद करें",
+  "kn": "ಆಫ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.done.on": {
+  "en": "Turned on.",
+  "te": "ఆన్ అయింది.",
+  "hi": "चालू हो गया।",
+  "kn": "ಆನ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.done.off": {
+  "en": "Turned off. No more such calls.",
+  "te": "ఆఫ్ అయింది. ఇకపై ఇలాంటి కాల్స్ ఉండవు.",
+  "hi": "बंद हो गया। अब ऐसी कॉल नहीं होंगी।",
+  "kn": "ಆಫ್ ಆಗಿದೆ. ಇನ್ನು ಇಂತಹ ಕಾಲ್ಸ್ ಇರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.err.forbidden": {
+  "en": "Only the owner can change this.",
+  "te": "దీన్ని యజమాని మాత్రమే మార్చగలరు.",
+  "hi": "इसे सिर्फ़ मालिक बदल सकते हैं।",
+  "kn": "ಇದನ್ನು ಮಾಲೀಕರು ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.err.not_available": {
+  "en": "This is not available yet. Nothing was changed.",
+  "te": "ఇది ఇంకా అందుబాటులో లేదు. ఏమీ మారలేదు.",
+  "hi": "यह अभी उपलब्ध नहीं है। कुछ नहीं बदला।",
+  "kn": "ಇದು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rcs.err.down": {
+  "en": "That did not work. Please try again.",
+  "te": "అది పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो पाया। कृपया फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "tov.title": {
   "en": "Listening in and taking over",
   "te": "కాల్‌లో వినడం, మాట్లాడటం",

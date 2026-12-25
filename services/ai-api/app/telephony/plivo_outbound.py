@@ -22,7 +22,7 @@ import time
 import uuid
 from collections.abc import Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, NoReturn, Protocol
 
@@ -31,7 +31,7 @@ from app.opening.source_phrase import ANY_ENQUIRY, WRITTEN_ENQUIRY, asked_of, vi
 from app.rpc_base import RpcClient
 from app.suppression.exit_check import ExitCheck
 from app.talk_training import introduce as introduce_mod
-from app.telephony import gate, persona
+from app.telephony import gate, persona, return_words
 from app.telephony import tone as tone_mod
 from app.telephony.call_start_gap import CallStartGap, StartSlot
 from app.telephony.line_limits import WorkspaceLines
@@ -80,6 +80,9 @@ def opening_for(kind: str, language: str, tone: str = tone_mod.DEFAULT_TONE, int
     is English; a goal or task call opens in its language, in its tone, with the plain 'is this a good time' line."""
     from app.opening import greeting
     from app.tasks.dialer import OPENERS
+
+    if kind == return_words.KIND:
+        return return_words.opening(language, say_ai)
 
     if (source_tag in WRITTEN_ENQUIRY or asked_of(source_tag) is not None) and kind in ("goal", "task") and introduce is None:
         # a call-back to an ENQUIRY (speed to lead) says where the enquiry was sent (owner, 15 Dec 2026): the default enquiry line of app/opening/render.py, which keeps the AI mention (or the name only) and the "good time" question; a place or a language with no phrase says "your enquiry" (21 Dec 2026: it said no reason at all); a sheet or a list, where nobody enquired, keeps the usual opening
@@ -227,6 +230,8 @@ class OutboundRepo(Protocol):
     def prospect(self, token: str, tenant_id: uuid.UUID, number: str) -> bool: ...
     def approved(self, token: str, tenant_id: uuid.UUID, kind: str, ref: uuid.UUID | None, number: str | None) -> bool: ...
     def facts(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, number: str) -> dict[str, Any]: ...
+    def return_call_facts(self, token: str, tenant_id: uuid.UUID, incoming: uuid.UUID, number: str, keys: dict[str, Any], also: dict[str, Any]) -> dict[str, Any]: ...
+    def return_call_dialled(self, token: str, tenant_id: uuid.UUID, incoming: uuid.UUID, call_id: uuid.UUID) -> bool: ...
 
 
 class PostgrestOutboundRepo:
@@ -299,6 +304,14 @@ class PostgrestOutboundRepo:
         """Everything the gate needs about this call from the database in one answer (consent, STOP, archive, proof of request, prospect, counts, hours): the same for the sandbox and the live path."""
         return self._rpc.object(token, "call_facts", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_number": number})
 
+    def return_call_facts(self, token: str, tenant_id: uuid.UUID, incoming: uuid.UUID, number: str, keys: dict[str, Any], also: dict[str, Any]) -> dict[str, Any]:
+        """What the gate reads for the call back to a person who hung up (migration 20261231998839): `return_call_minutes` only when every condition of that kind holds now."""
+        return self._rpc.object(token, "return_call_facts", {"p_tenant_id": str(tenant_id), "p_call_id": str(incoming), "p_phone": number, "p_keys": keys, "p_also": also})
+
+    def return_call_dialled(self, token: str, tenant_id: uuid.UUID, incoming: uuid.UUID, call_id: uuid.UUID) -> bool:
+        """Writes the proof (the incoming call) on the row of the call we are about to place. False: the person is not ours to call any more."""
+        return self._rpc.call(token, "return_call_dialled", {"p_tenant_id": str(tenant_id), "p_call_id": str(incoming), "p_out_call_id": str(call_id)}) is True
+
 
 class PlivoCaller(Protocol):
     def place_call(self, *, from_number: str, to_number: str, answer_url: str, hangup_url: str, ring_timeout: int = 30, time_limit: int = 180) -> str: ...
@@ -312,6 +325,14 @@ class PlacedCall:
     provider_call_id: str
     state: str = "ringing"
     source_tag: str | None = None   # where the enquiry behind this call was sent (a speed-to-lead call only), for the opening
+
+
+@dataclass(frozen=True)
+class ReturnOf:
+    """The keys of the person who hung up (app/suppression/keys.py): the database compares them, it cannot make them. The incoming call itself is the call's `approval_ref`."""
+
+    keys: dict[str, Any]
+    also: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -425,7 +446,7 @@ class PlivoOutbound:
         return None
 
     def place(self, token: str, tenant_id: uuid.UUID, to_number: str, *, lead_id: uuid.UUID | None = None, approval_kind: gate.Approval | None = None, approval_ref: uuid.UUID | None = None, language: str = "en", purpose: str = TEST_PURPOSE, kind: str = "test", business: str = "the business", goal: str | None = None, tone: str | None = None, owner_test: bool = False, introduce: tuple[str, str | None] | None = None, person_name: str | None = None, person_gender: str | None = None, questions: tuple[dict[str, str], ...] = (), say_ai: bool = True, job: str | None = None, employee_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None, outreach_item_id: uuid.UUID | None = None, visit: dict[str, Any] | None = None,
-              still_ok: Callable[[], None] | None = None) -> PlacedCall:
+              returning: ReturnOf | None = None, still_ok: Callable[[], None] | None = None) -> PlacedCall:
         """`still_ok`: a rule of the caller's own that must still hold after waiting for a start time (it raises when it does not)."""
         language = language if language in LANGUAGES else "en"
         if goal and kind == "test":
@@ -447,7 +468,7 @@ class PlivoOutbound:
         use_tone = (tone if tone in tone_mod.TONES else tone_mod.DEFAULT_TONE) if owner_test else tone_mod.for_task_call(tone)
         # every rule is asked at the moment the call is placed: when the call had to wait for its start time, all of them are asked again (a stop, the end of the calling hours, a limit reached or the last credits spent in
         # the meantime end it here). Nothing is held while waiting, and normally no row of this call exists yet, so a process that dies while waiting leaves nothing behind.
-        by_worker = approval_kind in ("task", "standing_rule", "plan")   # a list, a rule, a batch: an answer that could not be read lets the person wait; it never closes them with a word about them
+        by_worker = approval_kind in ("task", "standing_rule", "plan", "return_call")   # a list, a rule, a batch: an answer that could not be read lets the person wait; it never closes them with a word about them
 
         def ask(written: _Written | None = None) -> _Checked:
             try:
@@ -464,7 +485,7 @@ class PlivoOutbound:
 
         def check(written: _Written | None) -> _Checked:
             return self._check(token, tenant_id, number, lead_id=lead_id, approval_kind=approval_kind, approval_ref=approval_ref, language=language, purpose=purpose, kind=kind, business=business, use_tone=use_tone, owner_test=owner_test,
-                               introduce=introduce, say_ai=say_ai, job=job, visit=visit, written=written)
+                               introduce=introduce, say_ai=say_ai, job=job, visit=visit, written=written, returning=returning)
 
         checked, slot = ask(), None
         if checked.reason is None and self._start_gap is not None:
@@ -480,7 +501,16 @@ class PlivoOutbound:
             call_id = self._repo.begin(token, tenant_id, purpose, language, ai_disclosed=checked.disclosed, **link)   # (when only the answer was lost the row exists: it keeps its person taken until the clean-up lets it go)
         except RepositoryError as exc:
             self._not_written(exc, by_worker)
-        if self._gate.mode == "live":
+        if returning is not None:   # the proof of this kind: the incoming call, on the call's own row, before anything is dialled
+            try:
+                mine = approval_ref is not None and self._repo.return_call_dialled(token, tenant_id, approval_ref, call_id)
+            except RepositoryError as exc:
+                self._not_dialled(token, tenant_id, call_id, None)
+                self._not_written(exc, by_worker)
+            if not mine:
+                self._not_dialled(token, tenant_id, call_id, "not_approved")
+                raise OutboundRefused("not_approved")
+        elif self._gate.mode == "live":
             try:
                 self._repo.set_proof(token, tenant_id, call_id)   # the row keeps which request this call answers (the database finds it again)
             except RepositoryError as exc:
@@ -604,7 +634,7 @@ class PlivoOutbound:
 
     def _check(self, token: str, tenant_id: uuid.UUID, number: str | None, *, lead_id: uuid.UUID | None, approval_kind: gate.Approval | None, approval_ref: uuid.UUID | None, language: str, purpose: str, kind: str, business: str, use_tone: str,
                owner_test: bool, introduce: tuple[str, str | None] | None, say_ai: bool, job: str | None, visit: dict[str, Any] | None,
-               written: _Written | None = None) -> _Checked:
+               written: _Written | None = None, returning: ReturnOf | None = None) -> _Checked:
         """Every rule of a call, read now. It writes nothing. `written`: the call's own row exists already."""
         if written is not None:
             own = self._repo.state(token, tenant_id, written.call_id)
@@ -616,7 +646,15 @@ class PlivoOutbound:
         sandbox_own = self._gate.mode == "sandbox" and number is not None and number in self._gate.sandbox_numbers
         facts: dict[str, Any] | None = None
         facts_unread = False
-        if lead_id is not None and number is not None and line is not None and self._gate.mode != "off" and not sandbox_own:
+        if approval_kind == gate.RETURN_CALL:   # a person who hung up: facts of their own, in the sandbox too (its list says only which phones may ring)
+            sandbox_own = False
+            if returning is not None and approval_ref is not None and number is not None and line is not None and self._gate.mode != "off":
+                try:
+                    facts = self._repo.return_call_facts(token, tenant_id, approval_ref, number, returning.keys, returning.also)
+                except Exception as exc:  # noqa: BLE001 - fail closed, never into the caller
+                    log.warning("plivo_outbound return call facts not read: %s", exc.__class__.__name__)
+                    facts_unread = True
+        elif lead_id is not None and number is not None and line is not None and self._gate.mode != "off" and not sandbox_own:
             try:
                 facts = self._repo.facts(token, tenant_id, lead_id, number)
             except Exception as exc:  # noqa: BLE001 - fail closed, never into the caller
@@ -639,7 +677,9 @@ class PlivoOutbound:
                 log.warning("plivo_outbound prospect check not read: %s", exc.__class__.__name__)
                 prospect = unread = True
         approved = False   # the Owner's approval of THIS call (their own press, an approved task, a rule that is on, an approved batch, for THIS person's number): found by the database, never assumed; no kind given = not approved
-        if approval_kind is not None and number is not None and line is not None and self._gate.mode != "off":
+        if approval_kind == gate.RETURN_CALL:   # the business's own switch and the person taken for this call, read with the facts
+            approved = facts is not None and facts.get("approved") is True
+        elif approval_kind is not None and number is not None and line is not None and self._gate.mode != "off":
             try:
                 approved = self._repo.approved(token, tenant_id, approval_kind, approval_ref, number)
             except Exception as exc:  # noqa: BLE001 - an answer we could not get is a refusal (a refused row with its closed word), never an escape into the caller
@@ -703,7 +743,8 @@ class PlivoOutbound:
             return "bad_number"
         if not have_line:
             return "no_such_line"
-        own = self._gate.mode == "sandbox" and number in self._gate.sandbox_numbers   # an owner's own phone: the only consent a SANDBOX call has (a test call to oneself). `live` has no consent path yet: it refuses (no_consent)
+        returning = purpose == gate.RETURN_CALL
+        own = not returning and self._gate.mode == "sandbox" and number in self._gate.sandbox_numbers   # an owner's own phone: the only consent a SANDBOX call has (a test call to oneself). `live` has no consent path yet: it refuses (no_consent)
         opening = self._opening(kind, language, tone, business, say_ai)
         hours = gate.Hours(days=ALL_DAYS, from_minute=gate.WINDOW_FROM_MINUTE, to_minute=gate.WINDOW_TO_MINUTE)
         extra: dict[str, Any] = {}
@@ -715,6 +756,7 @@ class PlivoOutbound:
                      "calls_to_contact_this_week": int(facts.get("weekly_calls") or 0), "weekly_limit": max(1, int(facts.get("weekly_limit") or 1)), "calls_today": int(facts.get("calls_today") or 0),
                      "minutes_today": float(facts.get("minutes_today") or 0), "holidays": tuple(str(h) for h in (facts.get("holidays") or [])), "active_calls_to_number": int(facts.get("active_to_number") or 0), "recent_complaints": int(facts.get("complaints_10d") or 0),
                      "visit_age_days": float(facts["visit_age_days"]) if facts.get("visit_age_days") is not None else None,
+                     **({"return_call_minutes": float(facts["return_call_minutes"]) if facts.get("return_call_minutes") is not None else None} if returning else {}),
                      "enquiry_age_days": float(facts["enquiry_age_days"]) if facts.get("enquiry_age_days") is not None else None, "registered_consent": facts.get("registered_consent") is True,
                      "own_number_verified": facts.get("own_number_verified") is True, "usage_ack": facts.get("usage_ack") is True, "logged_complaints": int(facts.get("logged_complaints_10d") or 0),
                      "platform_paused": facts.get("platform_paused") is not False,   # fail closed: only an explicit false lets a live call go
@@ -723,6 +765,8 @@ class PlivoOutbound:
                                        approval=approval, approval_valid=True, **{"can_contact": own, "dnd": "no" if own else "unknown", **extra}, opening_line=opening, say_ai=say_ai, active_calls_total=self._active(),
                                        billing_ok=billing_ok, proof_of_request=proof, prospect=prospect,
                                        workspace_lines=workspace[0] if workspace else None, active_calls_workspace=workspace[1] if workspace else 0)
+        if returning:
+            out_facts = replace(out_facts, allowed_purposes=(gate.RETURN_CALL,))   # (no list of purposes a business can set holds this kind)
         decision = gate.check_outbound(self._gate, out_facts)
         return decision.reason if isinstance(decision, gate.Refused) else None
 

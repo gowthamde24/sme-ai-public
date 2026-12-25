@@ -20,7 +20,7 @@ from app.employees.apply import may_say_prices, own_words
 from app.knowledge.prompt import facts_block
 from app.opening.render import compose_opening, fill
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import general_rules, shop_hours, visit_week
+from app.telephony import general_rules, return_words, shop_hours, visit_week
 from app.telephony import tone as tone_mod
 from app.telephony.fact_pack import HOURS_UNKNOWN, says_an_amount
 
@@ -32,8 +32,11 @@ GOALS: dict[str, str] = {
     "admission_followup": "Ask whether they are still interested in the admission they enquired about and offer a visit to the school.",
     "visit_reminder": "Remind them of the visit they planned and confirm they are still coming.",
     "event_reminder": "Remind them about the event and ask whether they will attend.",
+    "return_call": return_words.GOAL,   # HUNG_UP_AUTO_CALL: they rang first
     "inbound": "Greet the caller, find out what they need, answer only from the approved facts, and say the team will get back to them for anything else.",
 }
+
+THEY_RANG = ("inbound", "return_call")   # the person rang the business: they may ask anything, so what is told about visits is the same
 
 # one short question when a refusal and "call" are mixed up (30 Nov 2026); a yes, a refusal or no clear answer means: do not call again
 DNC_CONFIRM = {"en": "Sorry, shall we not call you again?", "te": "సారీ అండీ, మళ్ళీ call చేయొద్దా?", "hi": "सॉरी जी, दोबारा call न करें?", "kn": "ಸಾರಿ, ಮತ್ತೆ call ಮಾಡಬಾರದಾ?",
@@ -423,7 +426,7 @@ def unknown_rules(facts: Sequence[dict[str, Any]], *, language: str, visit_slots
         lines.append("OPENING HOURS are not known (see the facts)." + _said(HOURS_UNKNOWN_SAID, language))
     if hours_rule := shop_hours.rule(facts):
         lines.append(hours_rule)
-    if not visit_slots and purpose == "inbound":
+    if not visit_slots and purpose in THEY_RANG:
         lines.append("VISITS: you have no list of free visit times. If the customer wants to visit, take their WISH: ask which day and time suits them, and say the team will confirm the visit. "
                      "Never say that a time is free, booked or confirmed, and never say when the shop is open because of it." + _said(VISIT_WISH_SAID, language))
     if any(f.get("kind") == "sold" for f in facts):
@@ -469,7 +472,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         ours("NOTHING HAPPENS WHILE YOU SPEAK: during this call you cannot check, look anything up or ask anyone. Never say you are checking, looking into it or asking the team now; say plainly that you do not have it here "
              "and that the team can get back to them."),
         "EARLIER TURNS ARE ABOVE: use what they told you (a time, a name, what they want) and never ask for it again; never say you may have missed it. If their new words are unclear, ask only about those.",
-        *(["WHY THEY WERE CALLED: this call came IN to the business. You have no reason for any earlier call here. If they ask why you called them, say so honestly, then ask how you can help."] if purpose == "inbound" else []),
+        *(["WHY THEY WERE CALLED: this call came IN to the business. You have no reason for any earlier call here. If they ask why you called them, say so honestly, then ask how you can help."] if purpose == "inbound" else [return_words.WHY_CALLED] if purpose == "return_call" else []),
         "If they ask you not to call again, say you will not and end politely. When the goal is done or they want to go, say a short goodbye.",
         f"ENDING WELL: a wrong number, \"no\" or \"not interested\", or someone who is busy gets one short, warm line (sorry for the trouble, or no problem), never a push and never a \"why\"; if they are busy you may ask once "
         f"when would suit them. Then a short goodbye and {END_MARK}. Never end without a goodbye, and never say the line or the call broke.",
@@ -491,8 +494,8 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
     if notes_fixed:
         # app v4 [C1]: "Feed the corrections into how it talks": the owner's notes after recent calls (about how to talk; never facts about a caller)
         lines.append("THE OWNER'S CORRECTIONS FROM RECENT CALLS. Follow them in this call:\n" + "\n".join(f"- {n}" for n in notes_fixed))
-    if week := visit_week.rule(visit_slots, walk_in=follow_up is not None and follow_up.walk_in, inbound=purpose == "inbound"):   # the whole coming week, day by day (25 Dec 2026)
-        lines.append(ours(week + (_said(visit_week.LATER_SAID, language) if purpose == "inbound" else "")))
+    if week := visit_week.rule(visit_slots, walk_in=follow_up is not None and follow_up.walk_in, inbound=purpose in THEY_RANG):   # the whole coming week, day by day (25 Dec 2026)
+        lines.append(ours(week + (_said(visit_week.LATER_SAID, language) if purpose in THEY_RANG else "")))
     elif visit_slots:
         # visit booking (calls-like-a-pro part 5): the business's next FREE slots; the customer picks one, a person confirms it
         if follow_up is not None and follow_up.walk_in:

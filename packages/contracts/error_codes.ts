@@ -520,6 +520,7 @@ export const API_ERROR_CODES = [
   "requirement_confirmed",
   "requirement_not_confirmed",
   "requirement_not_draft",
+  "return_call_unavailable",
   "role_not_allowed",
   "run_limit_reached",
   "run_not_running",

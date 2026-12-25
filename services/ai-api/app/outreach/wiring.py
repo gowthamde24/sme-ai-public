@@ -59,6 +59,16 @@ def build_outreach_runner(settings: Settings, rest_url: str, anon_key: str) -> O
     return OutreachRunner(PostgrestOutreachRepository(rest_url, anon_key), dialer, run_limit=limit)
 
 
+def build_return_calls_pass(settings: Settings) -> Any:
+    """HUNG_UP_AUTO_CALL: the worker's request for the people who hung up, over the same checked address. None unless both switches are on and this worker already asks the API to place calls."""
+    from app.outreach.remote_dialer import RemoteDialer
+    from app.tasks.worker_calls import ReturnCallsPass
+
+    if not (settings.hung_up_auto_call and settings.hung_up_call_back) or not isinstance(build_dialer(settings), RemoteDialer):
+        return None
+    return ReturnCallsPass(settings.outreach_api_url.strip(), limit=min(5, max(1, int(settings.outreach_calls_per_run))))
+
+
 def build_task_calls_pass(settings: Settings) -> Any:
     """The worker's request for the approved call lists: only where this worker already asks the API to place calls (the real dialer with its checked address). None otherwise."""
     from app.outreach.remote_dialer import RemoteDialer

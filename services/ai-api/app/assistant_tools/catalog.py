@@ -42,6 +42,7 @@ SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
     ("W", re.compile(r"^/deletion-requests"), "workspace_deletion"),                         # deleting the workspace
     ("W", re.compile(r"^/erasure-requests"), "erasure"),                                     # erasing a person's data (DPDP): a person decides, with a reason
     ("W", re.compile(r"^/calls/take-over-setting$"), "safety_switch"),                     # the switch that lets a person listen in on or take over a live call: only the Owner, on a screen, never by the assistant (job 1)
+    ("W", re.compile(r"^/calls/return-call$"), "safety_switch"),   # 25 Dec 2026: may the assistant itself call people back who hung up: only the Owner, on a screen
     ("W", re.compile(r"^/calls/hand-over$"), "safety_switch"),   # 26 Dec 2026: whose phone the shop's callers are connected to: only the Owner, on a screen
     ("W", re.compile(r"^/support-access(/|$)"), "safety_switch"),                            # "Require my OK before support views my account" and the OK itself: the owner, on a screen, never by the assistant (admin console, 13 Nov)
     ("W", re.compile(r"^/do-not-call(/|$)"), "safety_switch"),                                # adding a number to the do-not-call list or taking one off: the owner, on a screen (the rule that a customer's own stop can never be removed is the database's; the assistant does not touch the list)

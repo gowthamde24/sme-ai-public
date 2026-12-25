@@ -45,6 +45,8 @@ from app.telephony.models import (
     HandOverOut,
     PlaceIn,
     PlaceOut,
+    ReturnCallIn,
+    ReturnCallOut,
     SearchIn,
     SearchOut,
     TakeOverSettingIn,
@@ -235,6 +237,20 @@ def get_hand_over(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> H
     """What happens when a caller asks for a person: somebody calls back (the default), or the caller is connected to the owner's phone in these hours. Owner and Admin read it."""
     response.headers["Cache-Control"] = "no-store"
     return _service(runtime).hand_over(ctx.principal.token, ctx.tenant.id)
+
+
+@router.get("/return-call", response_model=ReturnCallOut)
+def get_return_call(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> ReturnCallOut:
+    """May the assistant itself call a person back, once, who hung up or could not get through? Off by default. Owner and Admin read it."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).return_call(ctx.principal.token, ctx.tenant.id)
+
+
+@router.put("/return-call", response_model=ReturnCallOut)
+def put_return_call(ctx: OwnerOnly, runtime: RuntimeDep, response: Response, body: ReturnCallIn) -> ReturnCallOut:
+    """The Owner alone turns it on or off."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).set_return_call(ctx.principal.token, ctx.tenant.id, body.enabled)
 
 
 @router.put("/hand-over", response_model=HandOverOut)

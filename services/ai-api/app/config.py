@@ -618,6 +618,13 @@ class Settings(BaseSettings):
     # person to call back (migration 20261231998838). Nothing is dialled. Off (default): nothing
     # about it is written. Turn on only after the public privacy text says so.
     hung_up_call_back: bool = False
+    # HUNG_UP_AUTO_CALL (25 Dec 2026; docs/contracts/hung-up-auto-call.md; migration
+    # 20261231998839): the assistant calls such a person back ONCE by itself, within two hours,
+    # for a business whose Owner switched it on. It also needs HUNG_UP_CALL_BACK, everything a
+    # real outgoing call needs (OUTBOUND_REAL and the rest of the gate), VoiceLink, and the same
+    # value in the worker, which asks the API over OUTREACH_API_URL. Off (default): the kind of
+    # call does not exist.
+    hung_up_auto_call: bool = False
     # CALL_HAND_OVER (26 Dec 2026): a shop can choose that a caller who asks for a person is
     # connected to the owner's own phone (VoiceLink's `transfer`; not yet seen on a real call).
     # Off (default): no shop sees the setting, nothing is read, everybody is called back.

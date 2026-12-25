@@ -2112,6 +2112,7 @@
         "main",
         "outreach",
         "tasks",
+        "telephony",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
@@ -6487,6 +6488,18 @@
         "main"
       ],
       "default_message": "That requirement is no longer a draft.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "return_call_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Your assistant cannot call people back by itself yet.",
       "wait": false,
       "extras": []
     },

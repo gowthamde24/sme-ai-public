@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (657)
+## Codes (658)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -185,7 +185,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_failed` | 502 | followups |  |  | The follow-up rules could not be run. Nothing was recorded. |
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
-| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, whatsapp |  |  | Not allowed. |
+| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, telephony, whatsapp |  |  | Not allowed. |
 | `forbidden_field` | 403 | assistant_context |  |  | Only the Owner can set this. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
@@ -536,6 +536,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `requirement_confirmed` | 409 | main |  |  | This enquiry already has a confirmed requirement. Discard it first. |
 | `requirement_not_confirmed` | 409 | main, quotes |  |  | Confirm the requirement before quoting it. |
 | `requirement_not_draft` | 409 | main |  |  | That requirement is no longer a draft. |
+| `return_call_unavailable` | 409 | telephony |  |  | Your assistant cannot call people back by itself yet. |
 | `role_not_allowed` | 403 | main |  |  | You cannot give or change that role. Owners are added by the operator. |
 | `run_limit_reached` | 429 | assistant, main | yes |  | Too many agent runs. Try again later. |
 | `run_not_running` | 409 | main |  |  | That run is not running. |

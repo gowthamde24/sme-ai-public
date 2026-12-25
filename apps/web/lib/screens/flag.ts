@@ -370,3 +370,5 @@ export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS
 export const couldNotAnswer = (value: string | undefined = process.env.COULD_NOT_ANSWER): ScreenMode => screenMode(value);
 /** "Call back people who hung up" (owner, 25 Dec 2026; docs/contracts/caller-number.md): on Today, one card per number for a caller who hung up before they were helped, or whom we could not take, with the number for a PERSON to call from their own phone. `1` = shown (the API and the worker have the same switch name); unset = such an item is left out. */
 export const hungUpCallBack = (value: string | undefined = process.env.HUNG_UP_CALL_BACK): boolean => value === "1";
+/** "The assistant calls back people who hung up" (owner, 25 Dec 2026; docs/contracts/hung-up-auto-call.md): the Owner's switch in Settings > AI assistant. `1` = shown, and only where the API says it can place such calls (its switch has the same name); unset = not there. */
+export const hungUpAutoCall = (value: string | undefined = process.env.HUNG_UP_AUTO_CALL): boolean => value === "1";

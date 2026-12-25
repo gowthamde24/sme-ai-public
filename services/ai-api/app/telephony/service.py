@@ -26,6 +26,7 @@ from app.telephony.models import (
     CorrectionOut,
     HandOverIn,
     HandOverOut,
+    ReturnCallOut,
     TakeOverSettingOut,
     VisitAskedOut,
 )
@@ -150,7 +151,8 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
 
 
 class CallsService:
-    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False, hand_over_on: bool = False) -> None:
+    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False, hand_over_on: bool = False, return_calls_on: bool = False) -> None:
+        self.return_calls_on = return_calls_on   # HUNG_UP_AUTO_CALL (off): the assistant itself may call back, once, a person who hung up
         self.hand_over_on = hand_over_on   # CALL_HAND_OVER (off): a caller who asks for a person can be connected to the owner's phone
         self._repo, self._clock = repo, clock
         self.search_enabled = search_enabled   # CALL_SEARCH (off): the search of the words said on calls; 404 while off
@@ -209,6 +211,15 @@ class CallsService:
         except NotPossibleError:   # a line of another shop: refused, and not said why
             raise ApiError(409, "number_not_possible", "Callers cannot be connected to this number. Give your own mobile number.") from None
         return HandOverOut(available=True, **got)
+
+    def return_call(self, token: str, tenant_id: uuid.UUID) -> ReturnCallOut:
+        """While the deployment cannot do it, nothing is read: the assistant calls nobody back."""
+        return ReturnCallOut(available=True, **self._repo.return_call_get(token, tenant_id)) if self.return_calls_on else ReturnCallOut()
+
+    def set_return_call(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> ReturnCallOut:
+        if not self.return_calls_on:
+            raise ApiError(409, "return_call_unavailable", "Your assistant cannot call people back by itself yet.")
+        return ReturnCallOut(available=True, **self._repo.return_call_set(token, tenant_id, enabled))
 
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, **detail: int) -> None:
         """One audit entry for a take-over session event (start, whisper, hang_up, end). Numbers only: never a word that was said."""
