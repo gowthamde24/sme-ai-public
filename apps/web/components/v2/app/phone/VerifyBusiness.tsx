@@ -38,8 +38,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
   const [open, setOpen] = React.useState(first.state === "created" || first.state === "in_progress");
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<Fail | null>(null);
-  const [type, setType] = React.useState<AccountType>(first.accountType ?? "individual");
-  const [prefill] = React.useState<{ accountType?: AccountType; fullName?: string } | null>(() => {
+  const [prefill, setPrefill] = React.useState<{ accountType?: AccountType; fullName?: string } | null>(() => {
     try {
       const raw = typeof window === "undefined" ? null : window.sessionStorage.getItem(prefillKey());
       return raw ? (JSON.parse(raw) as { accountType?: AccountType; fullName?: string }) : null;
@@ -47,6 +46,19 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
       return null;
     }
   });
+  const [type, setType] = React.useState<AccountType>(first.accountType ?? prefill?.accountType ?? "individual");
+  // The type chosen in step 2 is kept once Start went through (owner's real shop, 24 Dec 2026: "Business" was chosen, the API has no type until the details are saved, and the details form took "Individual").
+  // It is kept in this tab too, so a reload between Start and the details still knows it; with nothing known the details step asks again (never "Individual" by default).
+  const remember = (chosen: AccountType) => {
+    const next = { ...(prefill ?? {}), accountType: chosen };
+    setPrefill(next);
+    try {
+      window.sessionStorage.setItem(prefillKey(), JSON.stringify(next));
+    } catch {
+      // a tab without storage: the choice still holds until the page is left
+    }
+  };
+  const known: AccountType | null = status.accountType ?? prefill?.accountType ?? null;
 
   const run = async (go: () => Promise<KycResult>) => {
     setBusy(true);
@@ -119,7 +131,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
             </p>
           )}
         </Step>
-        <Step n={2} title={t("pick.kyc.s2.t")} state={started ? "done" : "now"} summary={started ? t(`pick.buy.type.${status.accountType ?? type}`) : undefined}>
+        <Step n={2} title={t("pick.kyc.s2.t")} state={started ? "done" : "now"} summary={started && known ? t(`pick.buy.type.${known}`) : undefined}>
           {started ? null : (
             <div className="mt-3 flex flex-col gap-4">
               <p className="m-0 text-[15px] text-muted">{t("pick.buy.s2.body")}</p>
@@ -128,7 +140,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
               {canEdit && holdShort(status) !== null ? <HoldShort t={t} holdPaise={holdShort(status) as number} href={actions.creditsHref} /> : null}
               {canEdit ? (
                 <div>
-                  <button type="button" data-part="start-account" disabled={busy} onClick={() => void run(() => actions.start(type)).then((s) => s && setOpen(true))} className={btnMain}>
+                  <button type="button" data-part="start-account" disabled={busy} onClick={() => void run(() => actions.start(type)).then((s) => s && (remember(type), setOpen(true)))} className={btnMain}>
                     {t("pick.kyc.start")}
                   </button>
                 </div>
@@ -140,7 +152,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
           )}
         </Step>
         <Step n={3} title={t("pick.kyc.s3.t")} state={verified || submitted ? "done" : working || stuck || waitingLine ? "now" : "off"}>
-          {working || stuck ? <p className="m-0 mt-1 text-[15px] text-muted">{t(status.accountType === "business" || type === "business" ? "pick.kyc.s3.body.business" : "pick.kyc.s3.body")}</p> : null}
+          {working || stuck ? <p className="m-0 mt-1 text-[15px] text-muted">{t(known === "business" ? "pick.kyc.s3.body.business" : "pick.kyc.s3.body")}</p> : null}
           {working && canEdit ? (
             open ? (
               <Flow t={t} status={status} actions={actions} prefill={prefill} busy={busy} run={run} fail={fail} setFail={setFail} refresh={setStatus} />
