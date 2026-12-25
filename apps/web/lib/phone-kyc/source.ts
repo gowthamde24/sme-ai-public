@@ -52,13 +52,19 @@ export function refused(error: unknown): KycRefusal {
 
 /** Where the business's account stands; null when the part is not there (flag off, or the API answers 404). Never throws except for a lost session. */
 export async function readStatus(token: string, tenantId: string): Promise<KycStatus | null> {
+  const got = await readStatusOrUnread(token, tenantId);
+  return got === "unread" ? null : got;
+}
+
+/** The same, but a read that failed (not a 404: the API down, a 5xx, a bad answer) is `unread`, never "the part is not there": the page then says it could not read and offers no buying (review, 25 Dec 2026: a failed read fell to the old picker). */
+export async function readStatusOrUnread(token: string, tenantId: string): Promise<KycStatus | null | "unread"> {
   if (kycPerClient() === "off") return null;
   if (mock()) return mockStatus(await readJar(COOKIE, parseKept, NONE));
   try {
     return await readKyc(token, tenantId);
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
-    return null;
+    return error instanceof ApiRequestError && error.status === 404 ? null : "unread";
   }
 }
 

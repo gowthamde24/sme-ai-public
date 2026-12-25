@@ -60,8 +60,8 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
     setBusy(true);
     setFail(null);
     const r = await actions.buy({ number: picked.number, type: picked.type, accountType: account, agree: true });
-    setBusy(false);
     if (!r.ok) {
+      setBusy(false);
       if (r.error === "taken") {
         setNow(1);
         setReload((n) => n + 1);
@@ -74,6 +74,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
     } catch {
       // a browser that keeps nothing: the verification page simply starts empty
     }
+    // the button stays busy until the page has changed (review, 25 Dec 2026: it woke up after a purchase that had gone through, inviting a second press)
     router.refresh();
   }
 

@@ -27,7 +27,7 @@ import { getWhatsappAccount } from "@/lib/api/whatsapp";
 import { PhonePicker } from "@/components/v2/app/phone/LazyPhonePicker";
 import { PhoneBuy } from "@/components/v2/app/phone/LazyPhoneBuy";
 import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
-import { readStatus } from "@/lib/phone-kyc/source";
+import { readStatusOrUnread } from "@/lib/phone-kyc/source";
 import { readNumber, readOwnAllAndRent } from "@/lib/phone-picker/source";
 import type { RentDue as RentDueData } from "@/lib/billing/rent-due";
 import { setupDone, type OwnNumber } from "@/lib/phone-picker/types";
@@ -131,7 +131,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     // ALL the business's numbers (C1's PR 1b: a business may hold many); the steps below follow the first, the rows list every one
-    const { numbers: all, rent } = await readOwnAllAndRent(user.accessToken, tenantId);
+    const { numbers: all, rent, unread: numbersUnread } = await readOwnAllAndRent(user.accessToken, tenantId);
     const rentMin = await topupMin(rent);
     const own = all[0] ?? null;
     // NUMBER_RENEWAL (owner, 15 Dec 2026; C1's Release D): each number's renewal, "Get another number" during the overlap, the mobile stock alert; null = the page as it was
@@ -142,7 +142,19 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     const myNumbers = plan && plan.numbers.length > 0 ? <MyNumbers history={history} words={wordsFor(lang, ["ren.", "hist.", "pick.err.", "pick.type.short."])} numbers={plan.numbers} canAdd={plan.canAdd} buyHref={`/app/tenants/${tenantId}/phone-number?buy=1`} owner={tenant.role === "owner"} locale={LOCALE[lang] ?? "en-IN"} renew={renewalAction.bind(null, tenantId)} /> : null;
     // KYC_PER_CLIENT (owner, 29 Nov 2026; C1's Model B): with the picker, the business has its OWN account. No number yet = "Get a phone number" in four steps; a number (or an account started) that is not verified yet = "Verify your business". When the API
     // does not have the part (404) or the number is verified, the picker below is drawn as it was.
-    const status = kycPerClient() !== "off" ? await readStatus(user.accessToken, tenantId) : null;
+    const read = kycPerClient() !== "off" ? await readStatusOrUnread(user.accessToken, tenantId) : null;
+    // a read that failed is not "no number" and not "nothing started" (review, 25 Dec 2026: a failed list offered buying a second number; a failed status fell to the old picker): say so, offer nothing to buy
+    if (numbersUnread || read === "unread") {
+      return (
+        <main className={pageMain} lang={lang}>
+          <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} action={refresh} />
+          <p role="status" data-part="phone-unread" className="mt-4 mb-0 border-y border-line py-4 text-[15px] text-ink">
+            {t("pick.unread")}
+          </p>
+        </main>
+      );
+    }
+    const status = read;
     if (status && !(own && status.state === "verified")) {
       const { verify, buy } = await searchParams;
       const here = `/app/tenants/${tenantId}/phone-number`;
