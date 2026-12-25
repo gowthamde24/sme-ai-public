@@ -20,30 +20,38 @@ begin
     (gen_random_uuid(), tests.tid(p_tenant), v_list, p_mark || ' exact', '{"p": 123400}', true, now(), tests.uid(p_tenant || '_owner')), (gen_random_uuid(), tests.tid(p_tenant), v_list, p_mark || ' range', '{"f": 567800, "u": 667800}', true, now(), tests.uid(p_tenant || '_owner')),
     (gen_random_uuid(), tests.tid(p_tenant), v_list, p_mark || ' about', '{"d": "words"}', true, now(), tests.uid(p_tenant || '_owner')), (gen_random_uuid(), tests.tid(p_tenant), v_list, p_mark || ' bare', '{}', true, now(), tests.uid(p_tenant || '_owner'));
 end $$;
-create function pg_temp.of_people(p_title text, p_columns text default '') returns boolean language plpgsql as $$   -- through the tables, one list at a time
-declare v boolean;
+create function pg_temp.of_people(p_title text, p_columns text default '', p_priced boolean default true) returns boolean language plpgsql as $$   -- through the tables, one list at a time
 begin
   delete from public.sell_list_rows where tenant_id = tests.tid('b'); delete from public.sell_list_columns where tenant_id = tests.tid('b'); delete from public.sell_lists where tenant_id = tests.tid('b');
   perform pg_temp.add_list('b', 'Mark', p_title, p_columns);
+  if not p_priced then
+    update public.sell_list_rows set cells = cells - 'p' - 'f' - 'u' where tenant_id = tests.tid('b');
+  end if;
   return cardinality(app.sell_people_lists(tests.tid('b'))) = 1;
 end $$;
 set local session_replication_role = replica;   -- test data
 
--- ---- A: the title
-select is((select string_agg(t, ', ' order by n) from unnest(array['Students', 'Patients', 'Members', 'Customers', 'Guests', 'Tenants', 'Staff', 'Leads', 'Admissions', 'Appointments', 'Visitors', 'Contacts', 'Udhaar list', 'Credit list', '10th class students', 'VIP customers', 'Hostel students',
-    'Students (hostel)', 'Students of 10th class', 'Customer list 2026', 'Contact list', 'vidyarthulu list', 'విద్యార్థుల జాబితా', 'కస్టమర్లు', 'ఉద్దెర లిస్ట్', 'छात्रों की सूची', 'ग्राहक लिस्ट', 'उधार लिस्ट', 'ವಿದ್ಯಾರ್ಥಿಗಳ ಪಟ್ಟಿ', 'ಗ್ರಾಹಕರು', 'ಉದ್ರಿ ಪಟ್ಟಿ']) with ordinality u(t, n)
-  where not pg_temp.of_people(t)), null, 'A1: a title that ends in a word for people, in four languages and in Latin letters');
-select is((select string_agg(t, ', ' order by n) from unnest(array['Guest rooms', 'Student kits', 'Customer favourites', 'Kids wear', 'Gifts for customers', 'Courses for students', 'Staff uniforms', 'Student hostel', 'Membership plans', 'Contact lenses', 'Credit cards', 'Appointment types', 'Sarees', 'Flats', 'Class 10', 'List',
-    'విద్యార్థుల పుస్తకాలు', 'పిల్లల బట్టలు', 'छात्रों की किताबें', 'छात्रों के लिए कोर्स', 'ಮಕ್ಕಳ ಬಟ್ಟೆ']) with ordinality u(t, n) where pg_temp.of_people(t)), null, 'A2: a title with goods after that word, or for people, is no list of people');
+-- ---- A: the title (review of 25 Dec 2026). In doubt the list stays
+select is((select string_agg(t, ', ' order by n) from unnest(array['Students', 'Patients', 'Members', 'Customers', 'Guests', 'Tenants', 'Residents', 'Inmates', 'Devotees', 'Beneficiaries', 'Passengers', 'Vendors', 'Suppliers', '10th class students', 'Class 10 students', 'VIP customers', 'Regular customers', 'Hostel students',
+    'Gym members', 'Students (hostel)', 'Students of 10th class', 'Customer list 2026', 'Patients Dec', 'Customers January 2027', 'vidyarthulu list', 'పేషెంట్స్', 'కస్టమర్స్', 'పేషెంట్స్ డిసెంబర్', 'విద్యార్థుల జాబితా', 'కస్టమర్ లిస్ట్', 'పేషెంట్ లిస్ట్', 'కస్టమర్ల ఫోన్ నంబర్లు', 'छात्रों की सूची', 'ग्राहक लिस्ट',
+    'ग्राहकों के फोन नंबर', 'मरीज़ दिसंबर', 'ವಿದ್ಯಾರ್ಥಿಗಳ ಪಟ್ಟಿ', 'ಗ್ರಾಹಕರು', 'ಗ್ರಾಹಕ ಪಟ್ಟಿ', 'ಕಸ್ಟಮರ್ ಲಿಸ್ಟ್', 'ರೋಗಿಗಳು ಡಿಸೆಂಬರ್']) with ordinality u(t, n) where not pg_temp.of_people(t)), null, 'A1: a title that ends in a word for people, also with filled prices (a fee is in many a student sheet)');
+select is((select string_agg(t, ', ' order by n) from unnest(array['Udhaar list', 'Udhaar book', 'Udhaar customers', 'Credit list', 'Due list', 'Fees due', 'Pending fees', 'Fee defaulters', 'Facebook leads', 'Borrowers', 'appu khata', 'ఉద్దెర లిస్ట్', 'బాకీ లిస్ట్', 'उधार लिस्ट', 'फीस बकाया', 'बाकी', 'ಉದ್ರಿ ಪಟ್ಟಿ']) with ordinality u(t, n)
+  where not pg_temp.of_people(t)), null, 'A2: who owes money');
+select is((select string_agg(t, ', ' order by n) from unnest(array['Meals 100 members', 'Catering 100 guests', 'Rooms 2 guests', 'थाली 50 मेहमान', 'Fees - new students', 'Bus fees staff', 'ఫీజు కొత్త విద్యార్థులు', 'फीस नए छात्र', 'Health packages patients', 'Offers new customers', 'Rates wholesale customers', 'Laptops students', 'Extra guest', 'New members',
+    'A khata', 'Plots A khata', 'Savings khata', 'Security staff', 'Our staff', 'Doctor appointments', 'Dog leads', 'Visa visitor', 'Guest rooms', 'Student kits', 'Student book', 'Customer favourites', 'Kids wear', 'Gifts for customers', 'Courses for students', 'Staff uniforms', 'Student hostel', 'Membership plans', 'Contact lenses',
+    'Credit cards', 'Khata books', 'Appointment types', 'Bookings', 'Customer orders', 'Resident parking', 'Passenger tyres', 'Vendor stalls', 'December offers', 'Sarees', 'Flats', 'Class 10', 'List', 'విద్యార్థుల పుస్తకాలు', 'పిల్లల బట్టలు', 'छात्रों की किताबें', 'छात्रों के लिए कोर्स', 'ಮಕ್ಕಳ ಬಟ್ಟೆ']) with ordinality u(t, n)
+  where pg_temp.of_people(t)), null, 'A3: goods, sizes, services and price tables stay');
+select is((select string_agg(t || case when pg_temp.of_people(t) then ' (priced: gone)' else ' (without prices: still read)' end, ', ' order by n) from unnest(array['Staff', 'Khata', 'Khatabook', 'Admissions', 'Admissions 2026-27', 'Appointments', 'Leads', 'Workers', 'Visitors', 'Contacts', 'Phone numbers', 'WhatsApp numbers', 'New members', 'Wholesale customers',
+    'అప్పు', 'कर्ज', 'ಸಾಲ']) with ordinality u(t, n) where pg_temp.of_people(t) or not pg_temp.of_people(t, '', false)), null, 'A4: a word that is people or a thing: about people without filled prices, a price list with them');
 
 -- ---- B: the columns
-select is((select string_agg(c, ', ' order by n) from unnest(array['Father''s name|Phone', 'Father''s name|Admission no.', 'Patient ID|Diagnosis', 'Student name|Marks:number', 'Customer name|Due amount:rupees', 'Student|Attendance:number', 'విద్యార్థి పేరు|మార్కులు:number', 'कस्टमर नाम|बकाया:rupees', 'ಗ್ರಾಹಕರ ಹೆಸರು|ಬಾಕಿ:rupees']) with ordinality u(c, n)
-  where not pg_temp.of_people('10th A', c)), null, 'B1: a record of a person beside who it is');
-select is((select string_agg(c, ', ' order by n) from unnest(array['Child age:number', 'Staff name', 'Guest entry', 'Member only:yes_no', 'Customer care number', 'Weaver name', 'Doctor name', 'Blood group', 'Father''s name', 'Marks:number', 'Student name', 'Due amount:rupees']) with ordinality u(c, n)
+select is((select string_agg(c, ', ' order by n) from unnest(array['Customer name|Phone', 'Student name|Phone', 'Tenant name|Phone', 'Father''s name|Phone', 'Father''s name|Admission no.', 'Admission no.|Marks:number', 'Patient ID|Diagnosis', 'Student name|Marks:number', 'Customer name|Due amount:rupees', 'Customer name|Total due:rupees', 'Phone|Udhaar:rupees',
+    'Name|Due amount:rupees', 'Father|Phone', 'విద్యార్థి పేరు|మార్కులు:number', 'कस्टमर नाम|बकाया:rupees', 'ಗ್ರಾಹಕರ ಹೆಸರು|ಬಾಕಿ:rupees']) with ordinality u(c, n) where not pg_temp.of_people('10th A', c)), null, 'B1: a record of a person or a phone beside who it is, or what is owed beside a phone or a name');
+select is((select string_agg(c, ', ' order by n) from unnest(array['Child age:number', 'Staff name', 'Guest entry', 'Member only:yes_no', 'Customer care number', 'Weaver name', 'Doctor name', 'Blood group', 'Father''s name', 'Marks:number', 'Student name', 'Due amount:rupees', 'Phone', 'Name']) with ordinality u(c, n)
   where pg_temp.of_people('Things', c)), null, 'B2: one column alone never removes a list');
 select is((select string_agg(c, ', ' order by n) from unnest(array['Child age:number|Staff name|Guest entry|Member only:yes_no|Customer care number|Weaver name|Doctor name|Blood group', 'Owner phone|Balance amount:rupees', 'Customer care number|Balance:number', 'Weaver name|Phone|Balance:number', 'Patient age:number|Blood group|Report time:duration',
-    'Max marks:number|Student discount:number|Attendance required:yes_no']) with ordinality u(c, n) where pg_temp.of_people('Things', c)), null, 'B3: nor do several of those together');
-select is((select string_agg(s.name, ', ') from public.sell_list_starters s where app.sell_title_is_people(s.name)), null, 'B4: no starter list of ours is one');
+    'Max marks:number|Student discount:number|Attendance required:yes_no', 'Student id proof|Phone', 'Aadhaar documents|Date of birth:date', 'Father name|Mother name', 'Customer name|Due date:date', 'Client|Phone', 'Aadhaar|Mobile number']) with ordinality u(c, n) where pg_temp.of_people('Things', c)), null, 'B3: nor do several of those together');
+select is((select string_agg(s.name, ', ') from public.sell_list_starters s where app.sell_title_of_people(s.name) is not null), null, 'B4: no starter list of ours is one');
 
 -- ---- C: the pack
 select pg_temp.add_list('a', 'Goods', 'Sarees', 'Weaver name|Doctor name');
