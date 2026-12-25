@@ -59,6 +59,27 @@ _MORE_TO_SELF = [
 _TO_THEM = re.compile(r"\b(?:you|your|yours|please|owner|team|ai)\b|\?", re.IGNORECASE)
 
 
+# (25 Dec 2026, gate D, jkn-04: "Blouse fabric price per metre isn't in my facts, so I should say I'll ask the owner. Also we don't stitch blouses ourselves. Keep to two short sentences. నమస్కారం అండీ. ...") Notes that no
+# phrase knows stand BEFORE the answer: in a Telugu, Hindi or Kannada phone call whole sentences of plain English go when words in an Indian script follow them. Four words, two of these little ones, one of the two a pronoun
+# or a verb: names, items, prices, opening days ("Monday to Saturday, 10:30 am to 8:30 pm.") have none
+SCRIPT_LANGUAGES = frozenset({"te", "hi", "kn"})
+_SAYING = frozenset("i we you they he she it is are am was were be been should must will would shall can cannot could may might do does did have has had don doesn didn isn aren wasn won need keep let".split())
+_LITTLE = _SAYING | frozenset("the a an so to of in on at for and or but not no my our your their its this that these those there with from by if as also about what when which who how because any then per".split())
+_CLOCK_AND_MONTH = re.compile(r"\d\s*[ap]m\b|\d(?:st|nd|rd|th)?\s+may\b|\bmay\s+\d|\bcan\W+can\b", re.IGNORECASE)   # "10:30 am", "12 May", a can-can skirt: no verbs
+_FAREWELL = re.compile(r"^\W*(?:(?:okay|ok|sure|alright)\W+)?(?:thank|thanks|have an?\s+(?:good|nice|great|lovely|wonderful)|good\s+(?:morning|afternoon|evening|night|day)|see you)\b", re.IGNORECASE)
+# the same notes in an English phone call: these two only ("it isn't in my facts" alone may be said to a customer)
+_ENGLISH_CALL = re.compile(r"\bso,?\s+i\s+should\s+say\s+(?:i'll|that)\b(?!.*\?)|^\W*(?:so,?\s+|also,?\s+)?keep\s+(?:it\s+)?to\s+(?:\w+\s+){0,2}short\s+sentences?\b", re.IGNORECASE)
+_ENGLISH_CALL_BEGUN = re.compile(r"\bso?,?$|\bso,?\s+(?:i(?:\s+(?:s\w*(?:\s+(?:s\w*(?:\s+\S*)?)?)?)?)?)?$", re.IGNORECASE)   # "so I should say I'l": held a few letters longer than HOLD_CHARS
+
+
+def plain_english(sentence: str) -> bool:
+    """A whole sentence in Latin letters only that SAYS something in English (not a name, an item, a price, opening days, a thank-you)."""
+    if any(ch.isalpha() and not ch.isascii() for ch in sentence) or _FAREWELL.search(sentence):
+        return False
+    words = [w.split("'")[0].lower() for w in re.findall(r"[A-Za-z][A-Za-z']*", _CLOCK_AND_MONTH.sub(" ", sentence.replace("\u2019", "'")))]
+    return len(words) >= MIN_WORDS and sum(w in _LITTLE for w in words) >= 2 and any(w in _SAYING for w in words)
+
+
 def _rx(parts: list[str]) -> re.Pattern[str]:
     return re.compile("|".join(parts), re.IGNORECASE)
 
@@ -67,8 +88,8 @@ _SURE, _SURE_OWNER, _SELF, _SELF_WIDE = _rx(_NOTES + _CALLER), _rx(_NOTES), _rx(
 _SHORT = re.compile(r"^\W*(?:so,?\s+)?(?:reply|respond|answer)(?:ing)?\s+(?:only\s+)?in\s+" + _LANGUAGE + r"[\s.!\u2026]*$", re.IGNORECASE)
 
 
-def is_thought(sentence: str, language: str, *, owner: bool = False) -> bool:
-    """A sentence of four or more words, none in an Indian letter, that talks ABOUT the call. `owner`: the listener is the shop's own team, who may well hear about customers and callers."""
+def is_thought(sentence: str, language: str, *, owner: bool = False, phone: bool = False) -> bool:
+    """A sentence of four or more words, none in an Indian letter, that talks ABOUT the call. `owner`: the listener is the shop's own team, who may well hear about customers and callers. `phone`: a call."""
     if _INDIAN.search(sentence):
         return False
     plain = sentence.replace("\u2019", "'")
@@ -76,7 +97,7 @@ def is_thought(sentence: str, language: str, *, owner: bool = False) -> bool:
         return True
     if len(re.findall(r"[A-Za-z][A-Za-z']*", plain)) < MIN_WORDS:
         return False
-    if (_SURE_OWNER if owner else _SURE).search(plain):
+    if (_SURE_OWNER if owner else _SURE).search(plain) or (phone and language == "en" and _ENGLISH_CALL.search(plain)):
         return True
     return _TO_THEM.search(plain) is None and (_SELF if language == "en" or owner else _SELF_WIDE).search(plain) is not None
 
@@ -99,10 +120,11 @@ def has_thoughts(text: str, language: str) -> bool:
     return is_thought(text, language)
 
 
-async def only_spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], None], *, owner: bool = False, keep: str = "") -> AsyncIterator[str]:
+async def only_spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], None], *, owner: bool = False, keep: str = "", phone: bool = False) -> AsyncIterator[str]:
     """`_spoken`, with every full stop passed on together with what follows it: the filters behind this one (the goodbye, the announced language) find the end of a sentence by its full stop AND the blank."""
     held = ""
-    async for piece in _spoken(pieces, language, cut, owner=owner, keep=keep):
+    sentences = _spoken(pieces, language, cut, owner=owner, keep=keep, phone=phone)
+    async for piece in _before_the_answer(sentences, cut, keep) if phone and language in SCRIPT_LANGUAGES else sentences:
         out = held + piece
         stop = _ENDED.search(out)
         held = out[stop.start():] if stop else ""
@@ -114,7 +136,31 @@ async def only_spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[
         yield held
 
 
-async def _spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], None], *, owner: bool = False, keep: str = "") -> AsyncIterator[str]:
+async def _before_the_answer(sentences: AsyncIterator[str], cut: Callable[[], None], keep: str) -> AsyncIterator[str]:
+    """`_spoken` gives an English sentence whole and an Indian one from its first letters on. The first plain English sentence, and what comes behind it, waits for the first Indian letter: then the plain English ones are left out.
+    None comes: the reply is English to its end, and is spoken unchanged. Whatever follows the first Indian letter flows as before."""
+    waiting: list[str] = []
+    answered = False
+    async for piece in sentences:
+        if not answered and _INDIAN.search(piece):
+            answered = True
+            for sentence in waiting:
+                if not plain_english(sentence.replace(keep, "") if keep else sentence):
+                    yield sentence
+                    continue
+                cut()
+                if keep and keep in sentence:
+                    yield keep
+            waiting = []
+        if answered or not (waiting or plain_english(piece)):
+            yield piece
+        else:
+            waiting.append(piece)
+    for sentence in waiting:
+        yield sentence
+
+
+async def _spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], None], *, owner: bool = False, keep: str = "", phone: bool = False) -> AsyncIterator[str]:
     """The model's text without its own notes, sentence by sentence; `cut` is told once for each. A sentence flows from its first Indian letter on; an English one is held to its end (in an English call: for its first
     HOLD_CHARS). `keep`: a mark that stays also when its sentence goes."""
     buf, passing, dropping, cuts = "", False, False, 0
@@ -124,7 +170,7 @@ async def _spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], N
         nonlocal cuts
         if passing:
             return sentence
-        if dropping or is_thought(sentence, language, owner=owner):
+        if dropping or is_thought(sentence, language, owner=owner, phone=phone):
             cuts += 1
             cut()
             return keep if keep and keep in sentence else ""
@@ -150,7 +196,7 @@ async def _spoken(pieces: AsyncIterator[str], language: str, cut: Callable[[], N
                 dropping = (_SURE_OWNER if owner else _SURE).search(before) is not None and len(before.split()) >= 3
                 passing = not dropping
             elif language == "en" and len(buf) > HOLD_CHARS:
-                passing = not is_thought(buf, language, owner=owner)
+                passing = not is_thought(buf, language, owner=owner, phone=phone) and not (phone and _ENGLISH_CALL_BEGUN.search(buf))
         if passing:
             yield buf
             gone, buf = (gone + buf)[-12:], ""

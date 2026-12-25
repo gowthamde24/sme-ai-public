@@ -215,3 +215,127 @@ def test_a_written_automatic_reply_with_thoughts_is_asked_again_and_never_sent(t
 
     draft = AnthropicDrafter("k", "m", client=httpx.Client(transport=httpx.MockTransport(answer))).draft({"text": "Are you open on Sunday?", "business": "Shop"})
     assert (draft.text if draft else None) == want and len(seen) == asked
+
+
+# ---- 25 Dec 2026, gate D (jkn-04): notes no phrase knew, in front of the answer. There the SCRIPT decides ----------------------------------------------------
+
+JKN_04 = "Blouse fabric price per metre isn't in my facts, so I should say I'll ask the owner. Also we don't stitch blouses ourselves. Keep to two short sentences."
+ANSWER = {"te": "నమస్కారం అండీ. బ్లౌజ్ బట్ట మీటర్ ధర owner గారిని అడిగి చెప్తాం.", "hi": "नमस्ते जी। दाम owner जी से पूछकर बताते हैं।", "kn": "ನಮಸ್ಕಾರ ರೀ. ಬೆಲೆ owner ಅವರನ್ನ ಕೇಳಿ ಹೇಳ್ತೀವಿ."}
+OF_A_SHOP = ["Pochampally pattu saree.", "Sarees, all collections.", "Okay andi.", "Monday to Saturday.", "Monday to Saturday, 10:30 in the morning to 8:30 in the evening.", "Monday to Saturday, 10:30 am to 8:30 pm.",
+             "Monday to Saturday, 10:30 AM to 8:30 PM.", "Open 10 am to 8 pm, Sunday closed.", "Sale from 12 May to 20 May.", "Exhibition on 12 May at Dharmavaram.", "Sale from May 12 to May 20.", "Can can skirts for girls.",
+             "Rs. 1,500 to Rs. 1,00,000.", "Gadwal silk saree with temple border.", "Thank you for calling us.", "Sri Lakshmi Silks and Sarees, Dharmavaram.", "Cash, card or UPI.", "Next to the bus stand, near the temple, Dharmavaram.",
+             "UPI ID is shop@ybl."]
+IN_ENGLISH = ["We are open from Monday to Saturday. I will ask the owner about the price.", "The price is 900 rupees.", "Cotton sarees start at 900 rupees. We have them in many colours.", "I will ask the owner about the price. Okay andi.",
+              "Our website is www.srilakshmi.com.", "Sorry, I did not catch that."]
+
+
+def on_a_call(language: str, reply: str, size: int, caller: str = "ధర ఎంత?") -> tuple[str, int, int]:
+    class Sized(Model):
+        async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+            self.asked += 1
+            for i in range(0, len(reply), size):
+                yield reply[i : i + size]
+
+    model = Sized()
+    llm = PhoneLlm(model, "Shop", lambda: language)
+
+    async def go() -> str:
+        return "".join([p async for p in llm.stream("S", [{"role": "user", "content": caller}], "m")]).strip()
+
+    return asyncio.run(go()), llm.thoughts_cut, model.asked
+
+
+@pytest.mark.parametrize("size", [1, 4, 17, 1000])
+@pytest.mark.parametrize("language", ["te", "hi", "kn"])
+def test_the_notes_of_the_gate_call_are_not_spoken(language: str, size: int) -> None:
+    for gap in (" ", "\n\n"):
+        assert on_a_call(language, f"{JKN_04}{gap}{ANSWER[language]}", size) == (ANSWER[language], 3, 1)
+    assert on_a_call(language, f"Okay andi. {JKN_04} Gadwal silk saree. {ANSWER[language]}", size) == (f"Okay andi. Gadwal silk saree. {ANSWER[language]}", 3, 1), "what is no sentence stays, in its order"
+
+
+@pytest.mark.parametrize("size", [1, 5, 1000])
+@pytest.mark.parametrize("language", ["te", "hi", "kn"])
+def test_the_voice_says_only_the_answer_through_the_whole_path(language: str, size: int) -> None:
+    from tests.test_never_silence import OTHER, call
+
+    said = " ".join(call(language, OTHER[language], f"{JKN_04} {ANSWER[language]}", size=size))
+    assert ANSWER[language].split()[0] in said and "owner" in said and not any(w in said for w in ("Blouse", "stitch", "Keep", "facts"))
+
+
+@pytest.mark.parametrize("language", ["te", "hi", "kn"])
+@pytest.mark.parametrize("line", OF_A_SHOP)
+def test_names_items_prices_dates_and_days_in_english_are_spoken_also_before_the_answer(language: str, line: str) -> None:
+    for size in (1, 4, 1000):
+        for reply in (line, f"{ANSWER[language]} {line}", f"{line} {ANSWER[language]}"):
+            assert on_a_call(language, reply, size) == (reply, 0, 1)
+    mixed = "So the price is, 900 అండీ."
+    assert on_a_call("te", mixed, 4) == (mixed, 0, 1), "an Indian letter in it: an answer"
+
+
+@pytest.mark.parametrize("language", ["te", "hi", "kn", "en"])
+@pytest.mark.parametrize("line", IN_ENGLISH)
+def test_a_reply_that_is_english_to_its_end_is_spoken_unchanged_whatever_the_caller_said(language: str, line: str) -> None:
+    for caller in ("ధర ఎంత?", "price please", "cotton sarees", "ప్రైస్ ఏంటి అంటే?"):
+        for size in (1, 4, 1000):
+            assert on_a_call(language, line, size, caller) == (line, 0, 1)
+    if language != "en":
+        after = f"{ANSWER[language]} {line}"
+        assert on_a_call(language, after, 4) == (after, 0, 1), "English after the answer: as before"
+
+
+@pytest.mark.parametrize("reply", ["We are open on Monday. [END] సరే అండీ.", "We are open on Monday [END]. సరే అండీ."])
+def test_the_end_mark_among_the_notes_is_kept(reply: str) -> None:
+    async def go() -> str:
+        async def pieces() -> AsyncIterator[str]:
+            for ch in reply:
+                yield ch
+
+        return "".join([p async for p in own_thoughts.only_spoken(pieces(), "te", lambda: None, keep=persona.END_MARK, phone=True)])
+
+    assert persona.END_MARK in asyncio.run(go()) and "Monday" not in asyncio.run(go())
+
+
+def test_only_a_reply_that_begins_with_an_english_sentence_waits() -> None:
+    async def read_before(reply: list[str], language: str) -> int:
+        read = 0
+
+        async def pieces() -> AsyncIterator[str]:
+            nonlocal read
+            for piece in reply:
+                read += 1
+                yield piece
+
+        async for _ in own_thoughts.only_spoken(pieces(), language, lambda: None, phone=True):
+            break
+        return read
+
+    assert asyncio.run(read_before(["Saturday ", "ఉ", "దయం ", "పదిన్నర."], "te")) == 2, "the first Indian letter"
+    assert asyncio.run(read_before(["Okay ", "andi. ", "We ", "are ", "open. ", "రండి."], "te")) == 2, "no English sentence: as before"
+    assert asyncio.run(read_before(["We ", "are ", "open now. ", "Please ", "come. ", "ర", "ండి."], "te")) == 6, "the answer's first letter"
+    assert asyncio.run(read_before(["We ", "are ", "open now. ", "Please ", "come."], "te")) == 5, "English to its end: the end"
+
+
+@pytest.mark.parametrize("size", [1, 4, 17, 1000])
+@pytest.mark.parametrize("thought", ["Blouse fabric price per metre isn't in my facts, so I should say I'll ask the owner.", "So I should say I\u2019ll ask the owner.", "So I should say that the owner will confirm.",
+                                     "Keep to two short sentences.", "Keep it to two short sentences.", "Also keep to short sentences."])
+def test_two_notes_go_on_an_english_call(thought: str, size: int) -> None:
+    said, cuts, _ = on_a_call("en", f"{thought} The price is Rs. 900.", size)
+    assert (said, cuts) == ("The price is Rs. 900.", 1)
+
+
+FOR_THE_OWNER = ["That is not in my facts yet, please add it.", "Okay, I'll keep it to two short sentences.", "So I should say 900 rupees when they ask?", "So I will say that the shop is closed on Sunday, is that right?",
+                 "So I should say that the shop is closed?", "Keep to two short sentences."]
+
+
+@pytest.mark.parametrize("line", ["That colour isn't in the facts I have.", "It is not in my facts, but the owner can tell you.", "So I will say it again, we close at 8.", "One short sentence can be printed on the box.", "The price isn't in my facts.",
+                                  "Keep to the left after the bus stand.", "Keep it in two bags.", "Say it in two words.", "So I will ask the owner to call you.", *FOR_THE_OWNER[:5]])
+def test_ordinary_english_near_those_notes_is_spoken_on_an_english_call(line: str) -> None:
+    for size in (1, 4, 1000):
+        assert on_a_call("en", line, size) == (line, 0, 1)
+
+
+@pytest.mark.parametrize("language", ["te", "hi", "kn", "en"])
+@pytest.mark.parametrize("line", FOR_THE_OWNER)
+def test_talk_now_with_the_owner_is_as_before(language: str, line: str) -> None:
+    for reply in (line, f"{line} {ANSWER['te']}"):
+        assert through(reply, language, owner=True) == (reply, 0)

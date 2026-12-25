@@ -209,7 +209,7 @@ class PhoneLlm:
         for attempt in range(2):
             wrote, waiting = False, ""   # (blanks and the end mark wait for a word: a reply of nothing but notes must not end the call)
             try:
-                async for piece in own_thoughts.only_spoken(owner_note.unspoken(self._inner.stream(system, messages, model), note), language, thought, keep=persona.END_MARK):
+                async for piece in own_thoughts.only_spoken(owner_note.unspoken(self._inner.stream(system, messages, model), note), language, thought, keep=persona.END_MARK, phone=True):
                     if not wrote:
                         waiting += piece
                         words = waiting.replace(persona.END_MARK, "").strip()
