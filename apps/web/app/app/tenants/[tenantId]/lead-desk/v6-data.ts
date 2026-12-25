@@ -1,3 +1,4 @@
+import { DESK_PAGE } from "@/lib/api/lead-desk";
 import { shiftDay, todayInIndia } from "@/components/v2/app/visits/dates";
 import { ApiAuthError } from "@/lib/api/client";
 import { listProspects, readAvailability } from "@/lib/api/lead-finder";
@@ -14,7 +15,8 @@ import { leadsScreens } from "@/lib/screens/flag";
  * The reads of the design-system-v6 Leads page: Lead Desk's leads (one page), the chips a visit tells (visits of the last 45 and the next 16 days), and the businesses the Lead Finder found nearby (the first page, where the Lead Finder is
  * on for this workspace). A part that cannot be read leaves its rows out; only a rejected session is thrown. `mock` (LEADS_SCREENS=mock) gives made-up signals and two made-up businesses found nearby. SERVER ONLY.
  */
-export type LeadsRead = { rows: LeadRow[]; nextCursor: string | null; unavailable: boolean; mock: boolean };
+/** `total`: the leads that match (the API's count; absent = an API from before it); `leadCount`: the leads of THIS page (never the Lead Finder's businesses, which are not in the total); `offset`: where this page starts */
+export type LeadsRead = { rows: LeadRow[]; nextCursor: string | null; unavailable: boolean; mock: boolean; total?: number | null; leadCount?: number; offset?: number };
 
 /** Made-up chips for the test screens: the third lead has a visit, the fourth a quote, the sixth is won. */
 export function mockSignals(leads: readonly DeskLead[]): Map<string, LeadSignals> {
@@ -48,10 +50,11 @@ async function foundRows(token: string, tenantId: string, unavailable: string): 
   }
 }
 
-export async function readLeadsV6(ctx: Ctx, o: { handoffs: readonly Handoff[] | null; after: string | null; q: string; now: Date; newEnquiry: string; unavailable: string }): Promise<LeadsRead> {
+export async function readLeadsV6(ctx: Ctx, o: { handoffs: readonly Handoff[] | null; after: string | null; q: string; now: Date; newEnquiry: string; unavailable: string; /** a numbered page (from 1); with it the cursor is not used */ page?: number | null; /** a place the leads came from, asked of the API so it spans all pages (the app's own "finder" and "none" stay on the page) */ source?: string | null }): Promise<LeadsRead> {
   const mock = leadsScreens() === "mock";
-  const filter = { ...NO_FILTER, q: o.q };
-  const page = await readDeskLeads(ctx, o.handoffs, o.after, o.now, filter);
+  const filter = { ...NO_FILTER, q: o.q, ...(o.source && o.source !== "finder" && o.source !== "none" ? { source: o.source } : {}) };
+  const offset = o.page && o.page > 1 ? (o.page - 1) * DESK_PAGE : null;
+  const page = await readDeskLeads(ctx, o.handoffs, offset === null ? o.after : null, o.now, filter, offset);
   if (page === null) return { rows: [], nextCursor: null, unavailable: true, mock };
   const leads = applyFilter(page.leads, filter, ctx.userId);
   // the chips a visit tells and the businesses found nearby do not need each other: both are asked now, together (they were asked one after the other); each is asked exactly when it was before (not at all when the leads could not be read)
@@ -65,12 +68,12 @@ export async function readLeadsV6(ctx: Ctx, o: { handoffs: readonly Handoff[] | 
       return new Map();
     }
   })();
-  const foundAsked = o.after === null ? foundRows(ctx.token, ctx.tenantId, o.unavailable) : Promise.resolve<LeadRow[]>([]);
+  const foundAsked = o.after === null && offset === null ? foundRows(ctx.token, ctx.tenantId, o.unavailable) : Promise.resolve<LeadRow[]>([]);
   const [signals, found] = await Promise.all([signalsAsked, foundAsked]);
   const leadRows = leads.map((l) => rowFromLead(l, signals.get(l.id) ?? {}, o.newEnquiry));
   const q = o.q.toLowerCase();
   const foundShown = q === "" ? found : found.filter((r) => `${r.name} ${r.line}`.toLowerCase().includes(q));
-  return { rows: sortRows([...leadRows, ...foundShown]), nextCursor: page.nextCursor, unavailable: false, mock };
+  return { rows: sortRows([...leadRows, ...foundShown]), nextCursor: page.nextCursor, unavailable: false, mock, total: page.total ?? null, leadCount: page.leads.length, offset: offset ?? 0 };
 }
 
 export { readTouches };

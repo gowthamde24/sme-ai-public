@@ -176567,5 +176567,137 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "lv6.page.label": {
+  "en": "Pages of leads",
+  "te": "లీడ్‌ల పేజీలు",
+  "hi": "लीड के पेज",
+  "kn": "ಲೀಡ್‌ಗಳ ಪುಟಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.range.of": {
+  "en": "{from} to {to} of {total}",
+  "te": "{total}లో {from} నుంచి {to}",
+  "hi": "{total} में से {from} से {to}",
+  "kn": "{total}ರಲ್ಲಿ {from} ರಿಂದ {to}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.range": {
+  "en": "{from} to {to}",
+  "te": "{from} నుంచి {to}",
+  "hi": "{from} से {to}",
+  "kn": "{from} ರಿಂದ {to}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.prev": {
+  "en": "Previous",
+  "te": "వెనక్కి",
+  "hi": "पिछला",
+  "kn": "ಹಿಂದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.next": {
+  "en": "Next",
+  "te": "తర్వాత",
+  "hi": "अगला",
+  "kn": "ಮುಂದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.next25": {
+  "en": "Next 25",
+  "te": "తర్వాతి 25",
+  "hi": "अगले 25",
+  "kn": "ಮುಂದಿನ 25",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.first": {
+  "en": "First page",
+  "te": "మొదటి పేజీ",
+  "hi": "पहला पेज",
+  "kn": "ಮೊದಲ ಪುಟ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.n": {
+  "en": "Page {n}",
+  "te": "పేజీ {n}",
+  "hi": "पेज {n}",
+  "kn": "ಪುಟ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lv6.page.chip": {
+  "en": "This shows the matching leads on this page. Use the pages below to see the others.",
+  "te": "ఇది ఈ పేజీలో సరిపోయే లీడ్‌లను చూపిస్తుంది. మిగతావి చూడటానికి కింద పేజీలు వాడండి.",
+  "hi": "यह इस पेज पर मिलती-जुलती लीड दिखाता है। बाकी देखने के लिए नीचे के पेज इस्तेमाल करें।",
+  "kn": "ಇದು ಈ ಪುಟದಲ್ಲಿ ಹೊಂದುವ ಲೀಡ್‌ಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಉಳಿದವು ನೋಡಲು ಕೆಳಗಿನ ಪುಟಗಳನ್ನು ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.leads.effect.range.of": {
+  "en": "Leads {from} to {to} of {total}.",
+  "te": "మొత్తం {total} లీడ్‌లలో {from} నుంచి {to}.",
+  "hi": "कुल {total} लीड में से {from} से {to}।",
+  "kn": "ಒಟ್ಟು {total} ಲೀಡ್‌ಗಳಲ್ಲಿ {from} ರಿಂದ {to}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.leads.effect.range": {
+  "en": "Leads {from} to {to}.",
+  "te": "లీడ్‌లు {from} నుంచి {to}.",
+  "hi": "लीड {from} से {to}।",
+  "kn": "ಲೀಡ್‌ಗಳು {from} ರಿಂದ {to}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.leads.effect.match": {
+  "en": "Matching “{q}”.",
+  "te": "“{q}”కి సరిపోయేవి.",
+  "hi": "“{q}” से मिलती-जुलती।",
+  "kn": "“{q}”ಗೆ ಹೊಂದುವವು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
