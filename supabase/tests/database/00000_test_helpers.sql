@@ -662,6 +662,7 @@ begin
     (tests.rid(p || '_er_cchk'), t, tests.rid(p || '_er_cconn'), 'cmq7-chk-1', now() + interval '1 hour', '+919845012398', 'Cmq7 Shopper');
   -- the number kept for a call-back (1 Dec 2026): the planted call's caller
   insert into public.call_back_numbers (tenant_id, call_id, caller_phone) values (t, tests.rid(p || '_er_call'), '+919845012397');
+  insert into public.call_hand_over_settings (tenant_id, phone) values (t, '+919845012396');
   -- the call list of an employee that calls chosen people (2 Dec 2026)
   insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (tests.rid(p || '_er_emp'), t, 'Rnbd Employee', 'custom', tests.uid(p || '_owner'));
   insert into public.employee_call_people (id, tenant_id, employee_id, name, phone, agreed_how, agreed_on, agreed_words, result_state, result_note)
