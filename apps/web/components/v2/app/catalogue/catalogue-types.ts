@@ -8,6 +8,8 @@ export type Refused = { ok: false; error: string; mfa?: boolean; stale?: boolean
 
 export type SaveInput = {
   name: string;
+  /** An item of a business type with `photo_items` (not a saree): its description; fabric, zari, border and occasions are then not sent. Absent = a saree. */
+  product?: { description: string | null };
   fabric: Fabric;
   colours: Colour[];
   zari: Zari;

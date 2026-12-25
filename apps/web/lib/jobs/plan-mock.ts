@@ -60,7 +60,7 @@ export const MOCK_SUGGESTIONS_GENERIC: readonly Suggestion[] = parseSuggestions(
  * A saree and fabric shop, told by what its business type switches on (no business type is named in code): the product catalogue and quotes, and not the by-area, by-weight materials of a building-materials shop.
  * Mock only: the real API chooses the suggestions (and the heading) by the business itself.
  */
-export const sellsSarees = (modules: readonly string[] | null): boolean => modules !== null && modules.includes("catalogue") && modules.includes("quotes") && !modules.includes("materials");
+export const sellsSarees = (modules: readonly string[] | null): boolean => modules !== null && modules.includes("catalogue") && modules.includes("quotes") && !modules.includes("materials") && !modules.includes("photo_items");
 export const mockSuggestions = (modules: readonly string[] | null, type: SampleType | null = previewSample()): SuggestionList => {
   // a SAMPLE business (the staging picker) is told by its own word, not by modules: the saree shop gets its four, the others the plain three with their own names
   if (type !== null && type !== "saree") return { items: parseSuggestions(localize(WIRE_SUGGESTIONS_GENERIC, personaOf(type))), heading: parseSuggestionHeading(WIRE_SUGGESTIONS_GENERIC) };

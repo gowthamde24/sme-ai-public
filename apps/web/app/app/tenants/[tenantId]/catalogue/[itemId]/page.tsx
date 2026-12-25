@@ -13,6 +13,7 @@ import { take } from "@/lib/api/settled";
 import { requireUser } from "@/lib/auth/session";
 import { hasModule } from "@/lib/packs/has";
 import { rawQuery } from "@/lib/packs/materials-redirect";
+import { sellsPhotoItems } from "@/lib/packs/item-words";
 import { readPackCached } from "@/lib/packs/read";
 
 import { readLeadLabel } from "../../visits/visits-data";
@@ -45,7 +46,8 @@ export default async function CatalogueItemPage({ params, searchParams }: PagePr
     escalate(error);
     return <ApiDownV2 words={await partsWords()} />;
   }
-  if (hasModule(await readPackCached(user.accessToken, tenantId).catch(() => null), "materials")) redirect(`/app/tenants/${tenantId}/materials/${itemId}${rawQuery(raw)}`);
+  const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
+  if (hasModule(pack, "materials")) redirect(`/app/tenants/${tenantId}/materials/${itemId}${rawQuery(raw)}`);
   // the saree and (for a role that may send it) the customer it is being chosen for are asked at the same time (job CH): the role is known from the workspace read above
   const leadParam = pick(raw.lead);
   const writer = tenant.role !== "viewer";
@@ -74,7 +76,7 @@ export default async function CatalogueItemPage({ params, searchParams }: PagePr
   const send: SendActions | null = writer ? { search: searchLeadsAction.bind(null, tenantId), send: sendCatalogueAction.bind(null, tenantId) } : null;
   return (
     <main className={pageMain} lang={lang}>
-      <ItemView base={`/app/tenants/${tenantId}`} item={item} role={tenant.role} words={catalogueWords(lang)} lead={lead} saved={pick(raw.saved) === "1"} send={send} undo={tenant.role === "owner" ? undoPriceAction.bind(null, tenantId, itemId) : null} tell={admin && item.assistant_may_tell !== undefined ? setAssistantAction.bind(null, tenantId, itemId) : null} show={admin && !item.active ? showItemAction.bind(null, tenantId, itemId) : null} />
+      <ItemView base={`/app/tenants/${tenantId}`} item={item} role={tenant.role} words={catalogueWords(lang, false, pack, item.item_kind === "product" || sellsPhotoItems(pack))} lead={lead} saved={pick(raw.saved) === "1"} send={send} undo={tenant.role === "owner" ? undoPriceAction.bind(null, tenantId, itemId) : null} tell={admin && item.assistant_may_tell !== undefined ? setAssistantAction.bind(null, tenantId, itemId) : null} show={admin && !item.active ? showItemAction.bind(null, tenantId, itemId) : null} />
     </main>
   );
 }

@@ -26,7 +26,7 @@ describe("words by module", () => {
       for (const key of Object.keys(dict).filter((k) => k.includes("@"))) {
         const base = key.slice(0, key.lastIndexOf("@"));
         expect(base in dict, `${lang}: ${key} has no word to replace`).toBe(true);
-        const ph = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+        const ph = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((x) => !(key.endsWith("@photo_items") && ["item", "items", "an_item"].includes(x))).sort(); // the business type's own noun: filled by withItemWords (lib/packs/item-words.ts)
         expect(ph(dict[key]), `${lang}:${key}`).toEqual(ph(en[base]));
       }
     }
