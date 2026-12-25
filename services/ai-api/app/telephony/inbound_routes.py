@@ -287,6 +287,9 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
                                            introduced_as=introduce_mod.phrase(lang, introduction()), person_name=outbound.person_name, person_gender=outbound.person_gender,
                                            caller_address=(training or {}).get("caller_address"))
 
+    no_prices = not employees_apply.may_say_prices(employee)   # the owner's switch on this AI employee (25 Dec 2026): no listed price reaches the model, and the voice says no amount at all (a goal call: only the goal's own)
+    if no_prices:
+        pack, goal_pack = (fact_pack.without_prices(p) if p is not None else None for p in (pack, goal_pack))
     # the never-say list is a HARD rule: every sentence is checked by code before the voice speaks it; on an outbound goal call a sentence that PROMISES an action is replaced by a true line, and the tone's particles are taken out
     stored = stored or Stored(training=training)
     base_tts = FallbackTts(bv.config, bv.factory, chosen=dict(stored.choices), gender=stored.gender, pronunciations=default_pronunciations(), strict=True)   # the workspace's chosen voice and gender (before 21 Nov 2026 a call always spoke the default woman's voice)
@@ -299,7 +302,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     base_tts.style = tone_of(stored)[0]   # the speaking style's real voice settings (pitch, loudness, volume ...; friendly sends nothing extra)
     # who the assistant says will follow up: the job's own choice, else the business's, else the business type's default (docs/contracts/follow-up.md)
     follow_up = follow_up_mod.effective(training, stored.pack_id, job)
-    allowed_paise = pack.allowed_paise | goal_amounts(business) if pack is not None else None   # (the greeting says the shop's name: "Rs 499 Sarees")
+    allowed_paise = (pack.allowed_paise if pack is not None else frozenset()) | goal_amounts(business) if pack is not None or no_prices else None   # (the greeting says the shop's name: "Rs 499 Sarees")
     goal_call = bool(outbound is not None and outbound.goal)
     if outbound is not None and outbound.goal:   # a goal call's model gets no price list, but its voice is checked too (24 Dec 2026): the listed prices, and what the goal itself says
         allowed_paise = (goal_pack.allowed_paise if goal_pack is not None else frozenset()) | goal_amounts(outbound.goal) | goal_amounts(business)
@@ -309,7 +312,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
                           allowed_paise=allowed_paise, allowed_percents=pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
     tts.hours_guard = hours_guard.guard_for(pack, visit_labels)   # a wrong opening time or day is never spoken (None on a call without the shop's saved hours)
-    tts.knows(goal_pack or fact_pack.build(None) if goal_call else pack)   # a bare "14,000" said as a price is checked like "Rs 14,000"
+    tts.knows(goal_pack or fact_pack.build(None) if goal_call else pack or (fact_pack.build(None) if no_prices else None))   # a bare "14,000" said as a price is checked like "Rs 14,000"
     if outbound is not None and outbound.goal:
         tts.own_numbers |= numbers_in(outbound.goal)   # an order number in the goal is no invented price
     parts = Parts(

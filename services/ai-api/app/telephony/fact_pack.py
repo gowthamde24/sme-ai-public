@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -38,6 +38,7 @@ STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order":
 UNITS = {"piece": "piece", "metre": "metre", "meter": "metre", "kg": "kg", "set": "set", "dozen": "dozen", "pair": "pair", "service": "service", "course": "course", "listing": "listing",
          "sq_ft": "square foot", "sq_m": "square metre", "cft": "cubic foot"}   # box, bag, tonne and truckload are said as they are
 REMOVED = "(price: ask the price list)"
+TEAM_TELLS = "(price: the team will share it)"   # the same on a call whose AI employee may not state a price
 
 # a rupee amount in the words of an owner or of a model: a marker before or after the number
 _NUM = r"\d(?:[\d,]*\d)?(?:\.\d+)?"   # (the comma of "14-2-120, RS Road" is not a part of the number)
@@ -101,10 +102,30 @@ class FactPack:
     shop_hours: ShopHours | None = None   # the saved opening hours, for the words a call says and the check on them (app/telephony/shop_hours.py); None: not known
     names: frozenset[str] = frozenset()   # the shop's own items (small letters), so a bare number beside one of them is read as its price (spoken_amounts.bare_paise)
     own_numbers: frozenset[int] = frozenset()   # the numbers in what the owner wrote (notes, answers, hours, address): never taken for an invented price
+    priced_names: tuple[str, ...] = ()    # the items of the price lines, as the pack writes them, in its order
 
     @property
     def has_prices(self) -> bool:
         return bool(self.allowed_paise)
+
+
+def without_prices(pack: FactPack) -> FactPack:
+    """The pack of a call whose AI employee may not state a price (owner's switch, 25 Dec 2026): the priced items by name only, no amount in any line, and no amount the voice may say. Also not one the owner typed in a note or an
+    answer: a bare number there ("consultation 400") is no longer a known number, so the voice's check stops it as a price."""
+    facts: list[dict[str, str]] = []
+    if names := list(dict.fromkeys(shown for n in pack.priced_names if (shown := list_name(n)))):
+        facts.append({"kind": "names", "text": f"The business offers {TEAM_TELLS}: {'; '.join(names)}."})
+    for fact in pack.facts:
+        kind, text = fact["kind"], fact["text"]
+        if kind == "price":
+            continue
+        if kind == "names":
+            text = _OF_RANGE.sub("", NAMES_NOTE if text.startswith(_RANGED_NOTE) else text)
+        if kind not in ("address", "hours"):   # ("RS Road 12" is no amount)
+            text = strip_amounts(text).replace(REMOVED, TEAM_TELLS)
+        facts.append({**fact, "text": text})
+    own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] in ("address", "hours", "order")))
+    return replace(pack, facts=tuple(facts), allowed_paise=frozenset(), tokens=sum(tokens(f["text"]) for f in facts), own_numbers=own)
 
 
 def _clock(minute: int) -> str:
@@ -370,6 +391,8 @@ NAMES_NOTE = "Also sold, price and stock NOT known: say the shop sells it, never
 # the same when a list has a range for everything of its own ("Sarees, all collections"): "never a price" would contradict it. That list's line names the range, so no other list borrows it
 NAMES_NOTE_RANGE = ("Also sold, stock NOT known: say the shop sells it, never a count or \"in stock\"; the owner confirms. Never a price, except where the line names a range above: then only that range, {amounts}, and say it depends on the piece. "
                     "Not named here is not \"we don't have it\":")
+_RANGED_NOTE = NAMES_NOTE_RANGE.split("{", 1)[0]
+_OF_RANGE = re.compile(r' \(price: only the range of ".*?"\)(?=: )')   # (written by _name_lines)
 
 # what was true only on the day it was typed into a name: a call never hears it. A count at the START of a name ("6 pcs set", "2 pieces suit") is what the thing is and stays, as does "Set of 6 pieces" and "out of stock"
 _ABOUT = r"(?:(?:about|approx\.?|approximately|around|nearly|only|just|total|qty|quantity|సుమారు|దాదాపు|కేవలం|मात्र|केवल|सिर्फ|लगभग|करीब|ಸುಮಾರು|ಕೇವಲ)\s*(?:[:=-]\s*)?|~\s*)"   # (never two \s* side by side in these: a repeated group with them takes seconds)
@@ -592,12 +615,14 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
             used += tokens(line)
     merged = sum(rows - 1 for _, _, rows in range_lines)
     spoken |= {_name_key(n) for n in [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]}   # (the lines take the names in this order)
+    in_price_lines = [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]
     for (line, paise), name in zip(price_lines, price_names, strict=True):
         if used + tokens(line) > BUDGET["prices"]:
             break
         facts.append({"kind": "price", "text": line})
         allowed.add(paise)
         spoken.add(_name_key(name))
+        in_price_lines.append(name)
         used += tokens(line)
     notes = note_lines(str(raw.get("notes") or ""))
     rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
@@ -656,7 +681,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
     own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
     return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items,
-                    shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own)
+                    shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own, priced_names=tuple(in_price_lines))
 
 
 # ---- an amount SAID IN WORDS (28 Nov 2026): the digits check cannot see "రెండు వేల ఐదు వందల రూపాయలు" or "two thousand rupees"; this reads Telugu and English number words next to a rupee word

@@ -93,6 +93,8 @@ async def run(model: str, key: str | None, only: list[int]) -> list[dict[str, An
         raw = {"hours": {"weekly": WEEK, "closed_dates": []}, "faqs": [], **shop["pack"]}
         pack = fact_pack.build({**raw, "notes": f"{NOTE[i]} {raw['notes']}"} if i in NOTE else raw)
         employee = employees.block(EMPLOYEE.get(i))
+        if not employees.may_say_prices(employee):   # as a call does (app/telephony/inbound_routes.phone_parts)
+            pack = fact_pack.without_prices(pack)
         training = defaults_for(None)
         follow_up = follow_up_mod.effective(training.model_dump(mode="json"), None, "answer_calls")
         system = persona.system_prompt(business=shop["name"], assistant=persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language), customer_first_name=None,
