@@ -12,8 +12,9 @@ import pytest
 
 from app.conversation.chunker import ClauseBuffer
 from app.telephony import hours_guard
-from app.telephony.hours_guard import nfc
-from tests.test_hours_before_opening import IST, PATHS, SHOP_NOTES, at, pack_of  # noqa: F401
+from app.telephony.clock_words import nfc
+from app.telephony.shop_hours import IST
+from tests.test_hours_before_opening import PATHS, SHOP_NOTES, at, pack_of  # noqa: F401
 
 FRIDAY = [datetime(2026, 12, 17, h, m, tzinfo=IST) for h, m in ((4, 35), (11, 0), (19, 0), (22, 49))]   # (a Thursday: tomorrow is an ordinary day)
 OKAY = {"te": "సరే", "hi": "ठीक है", "kn": "ಸರಿ", "en": "Okay"}
