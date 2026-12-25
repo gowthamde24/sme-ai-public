@@ -127,6 +127,13 @@ export interface LeadOut {
   display_name: string;
 }
 
+export interface LeadPage {
+  items: LeadOut[];
+  next_cursor: string | null;
+  total?: number | null;
+  counts?: LeadStatusCounts | null;
+}
+
 export interface LeadProfileOut {
   name?: string | null;
   phone_e164?: string | null;
@@ -152,6 +159,14 @@ export interface LeadProfileOut {
 }
 
 export type LeadStatus = "new" | "in_review" | "qualified" | "disqualified";
+
+export interface LeadStatusCounts {
+  all: number;
+  new: number;
+  in_review: number;
+  qualified: number;
+  disqualified: number;
+}
 
 export interface LeadUpdate {
   company_id?: string | null;

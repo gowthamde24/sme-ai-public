@@ -48,7 +48,9 @@ def test_role_matrix_for_every_user_of_both_tenants(world: World, entity: str) -
 
         listing = w.call(user, "GET", own, entity)
         assert listing.status_code == 200, label
-        check_schema(listing.json(), f"Page_{OUT_DEF[entity]}_")
+        # (25 Dec 2026) the Lead Desk page adds total and counts: its own schema, LeadPage
+        page_def = "LeadPage" if entity == "leads" else f"Page_{OUT_DEF[entity]}_"
+        check_schema(listing.json(), page_def)
         got = w.call(user, "GET", own, entity, f"/{base}")
         assert got.status_code == 200, label
         check_schema(got.json(), OUT_DEF[entity])
