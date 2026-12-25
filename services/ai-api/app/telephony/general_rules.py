@@ -5,6 +5,7 @@ What a call leaves for a person to do is read after it, for every wording and bu
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta, timezone
 
@@ -25,10 +26,10 @@ DANGER_BACK = {
 }
 DANGER_SAID = {language: f"{line} {DANGER_BACK[language]}" for language, line in DANGER_CALL.items()}
 RULES = (
-    "FOR EVERY CALL. Not in the facts is not a no: say you don't have it and the team will tell them; \"not available\", \"closed\" or \"full\" only if a fact says so. An offer or date before today is over. "
+    "FOR EVERY CALL. Say yes only to what the facts name. Anything else is neither yes nor no: the team will tell them; \"not available\", \"closed\" or \"full\" only if a fact says so. An offer that ended is over. "
     "The free visit times are only for coming here. For a table, room, home service, event or a named person's time, take day, time, name and how many people or where, as a wish, never as free. "
     "Before noting, say day, time and name back once. If they want a certain person, complain, had harm from our work or goods, or it is urgent, say the team will call back. Not understood twice: offer a call back. "
-    "No medical or legal advice, medicine, first aid or treatment. The owner's rules win, except over danger, privacy, OTP, card or ID. A life in danger: say only \"{danger}\""
+    "No medical or legal advice, medicine or first aid. The owner's rules win, except over danger, privacy, OTP, card or ID. A life in danger: say only \"{danger}\""
 )
 # an outgoing goal call promises nothing: only the emergency number
 GOAL_DANGER = "16. DANGER. No medical or legal advice, no medicine or first aid. If a life is in danger, say only: call 1 1 2 now or go to the nearest hospital."
@@ -44,32 +45,87 @@ def today_line(now: datetime | None = None) -> str:
     return f"Today is {local.strftime('%A')} {local.day} {local.strftime('%B %Y')} (India)."
 
 
-# our own words "call 112" (or 108, the ambulance): the assistant itself understood that somebody is in danger, in whatever words the caller said it
-_NUMBER = re.compile(r"(?<![\d,.])(?:1\s?1\s?2|1\s?0\s?8|१\s?१\s?२|१\s?०\s?८)(?![\d,]\d|\d|\.\d)")
-_CALL_IT = re.compile(r"\b(?:call|dial|phone|ring)\b|కాల్|ఫోన్|డయల్|कॉल|फोन|फ़ोन|डायल|ಕಾಲ್|ಕರೆ|ಫೋನ್|ಡಯಲ್", re.IGNORECASE)
-_NO_EMERGENCY = re.compile(r"₹|\brs\b|\b(?:room|flat|plot|shop|door|house)\b|రూమ్|रूम|कमरा|ರೂಮ್", re.IGNORECASE)
+# our own words "call 112" (or 108, the ambulance): the assistant itself understood that somebody is in danger, in whatever words the caller said it. The number must be the thing that is CALLED: right beside the call word,
+# alone (no digits before or behind it), and no order, token, room, amount or count (26 Dec 2026: "we have 108 designs, the team will call you" cut the reply off and made an urgent task)
+_ONE_ONE_TWO = (
+    r"1[\s-]?1[\s-]?2|1[\s-]?0[\s-]?8|one[\s-]+one[\s-]+two|one[\s-]+(?:zero|oh?|nought)[\s-]+eight|one[\s-]+twelve|(?:one|a)\s+hundred\s+(?:and\s+)?(?:twelve|eight)"
+    r"|एक\s*सौ\s*(?:बारह|आठ)|एक\s+एक\s+दो|एक\s+(?:शून्य|ज़ीरो|जीरो)\s+आठ|वन\s+वन\s+टू|वन\s+(?:ज़ीरो|जीरो)\s+एट"
+    r"|నూట\s*(?:పన్నెండు|ఎనిమిది)|ఒకటి\s+ఒకటి\s+రెండు|ఒకటి\s+(?:సున్నా|జీరో)\s+ఎనిమిది|వన్\s+వన్\s+టూ|వన్\s+జీరో\s+ఎయిట్"
+    r"|ನೂರಾ?\s*(?:ಹನ್ನೆರಡು|ಹನ್ನೆರಡ|ಎಂಟು|ಎಂಟ)|ಒಂದು\s+ಒಂದು\s+ಎರಡು|ಒಂದು\s+(?:ಸೊನ್ನೆ|ಜೀರೋ)\s+ಎಂಟು|ಒನ್\s+ಒನ್\s+ಟೂ|ಒನ್\s+(?:ಜೀರೋ|ಝೀರೋ)\s+ಎಯ್ಟ್")
+_NUMBER = re.compile(rf"(?<![\w,.])(?:{_ONE_ONE_TWO})(?:\s*(?:/|,|\bor\b|\band\b|या|లేదా|ಅಥವಾ)\s*(?:{_ONE_ONE_TWO})(?!\d))?(?!\d|[\s,.-]*\d)", re.IGNORECASE)
+_CALL = r"(?:call|dial|phone|ring|కాల్|ఫోన్|డయల్|कॉल|काल|फोन|फ़ोन|डायल|ಕಾಲ್|ಕರೆ|ಫೋನ್|ಡಯಲ್)"
+_PLEASE = r"(?:చేయండి|చెయ్యండి|చేయాలి|చెయ్యాలి|చేసి|కొట్టండి|करें|करे|करो|कीजिए|कीजिये|करिए|करिये|करना|करके|कर\W|लगाइए|लगाएँ|लगाएं|लगाओ|मिलाइए|मिलाएँ|मिलाएं|ಮಾಡಿ|ಮಾಡಬೇಕು|ಮಾಡು\W|ಹಚ್ಚಿ)"
+_BEFORE_EN = re.compile(r"\b(?:call|calling|dial|dialling|dialing|phone|ring)(?:[\s:,-]+(?:up|for|now|immediately|right|away|straight|at|once|first|the|an|your|ambulance|ambulances|emergency|medical|services?|police|helpline|number|on|to))*[\s:,-]*$", re.IGNORECASE)
+_AFTER_EN = re.compile(r"^\s*(?:$|[^\w\s%₹]|(?:now|right|immediately|straight|at|or|and|first|as|if|please|without|before|to|quickly|urgently|so|because|while|directly|from|this|then|also|yourself|today|again|sir|madam)\b|for\s+(?:(?:an?|the|any)\s+)?(?:immediate|urgent|emergency|medical|ambulance|help|police|assistance)\b)", re.IGNORECASE)
+_AFTER_IN = re.compile(rf"^\s*(?:number|నంబర్|నెంబర్|नंबर|नम्बर|ನಂಬರ್)?\s*(?:కి|కు|ని|కే|లో|पर|को|ಗೆ|ಕ್ಕೆ|ಗೇ)?\s*(?:(?:వెంటనే|ఇప్పుడే|తక్షణమే|తక్షణం|ముందు|తప్పకుండా|ఒకసారి|तुरंत|तुरन्त|फौरन|फ़ौरन|अभी|जल्दी|पहले|ज़रूर|ಈಗಲೇ|ತಕ್ಷಣವೇ|ತಕ್ಷಣ|ಕೂಡಲೇ|ಬೇಗ|ಮೊದಲು|now|immediately|please|प्लीज़|ప్లీజ్|ಪ್ಲೀಸ್)\s*,?\s*){{0,3}}{_CALL}\s*{_PLEASE}", re.IGNORECASE)
+_BEFORE_IN = re.compile(rf"{_CALL}\s*{_PLEASE}\s*[:,-]?\s*$", re.IGNORECASE)
+_THEN_IN = re.compile(r"^\s*(?:కి|కు|पर|को|ಗೆ|ಕ್ಕೆ|\W*$)")
+_A_NAME = re.compile(
+    r"(?:\b(?:room|flat|plot|shop|door|house|order|token|bus|extension|ext|bill|invoice|ticket|seat|table|rs|size|code|counter)|₹|రూమ్|గది|ఆర్డర్|టోకెన్|బస్|ఎక్స్\u200c?టెన్షన్|రూ|టేబుల్|रूम|कमरा|कमरे|ऑर्डर|टोकन|बस|एक्सटेंशन|टेबल|रु"
+    r"|ರೂಮ್|ಕೊಠಡಿ|ಆರ್ಡರ್|ಟೋಕನ್|ಬಸ್|ಎಕ್ಸ್\u200c?ಟೆನ್ಷನ್|ಟೇಬಲ್|ರೂ)\W*(?:number|no|నంబర్|నెంబర్|नंबर|नम्बर|ನಂಬರ್)?\W*$", re.IGNORECASE)
 _END = re.compile(r"[.!?।\n]")
+
+
+def _digits(text: str) -> str:
+    """Every script's digits as 0-9, one for one (the places in the text stay the same)."""
+    return "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
+
+
+def _the_number(sentence: str) -> int | None:
+    """Where the emergency number ends in a sentence that tells the caller to call it; None in every other sentence."""
+    text = _digits(sentence)
+    for found in _NUMBER.finditer(text):
+        before, after = text[: found.start()], text[found.end() :]
+        if re.search(r"\d[\s,.-]*$", before) or _A_NAME.search(before):   # the end of a longer number, or the name of a thing
+            continue
+        if (_BEFORE_EN.search(before) and _AFTER_EN.search(after)) or _AFTER_IN.search(after) or (_BEFORE_IN.search(before) and _THEN_IN.search(after)):
+            return found.end()
+    return None
 
 
 def says_emergency(sentence: str) -> bool:
     """Does this sentence of the assistant tell the caller to call the emergency number?"""
-    return _NUMBER.search(sentence) is not None and _CALL_IT.search(sentence) is not None and _NO_EMERGENCY.search(sentence) is None
+    return _the_number(sentence) is not None
+
+
+_NEXT_PART = re.compile(r"[,;]\s*|\s+(?:and|then)\s+|\s+(?:और|फिर|మరియు|ಮತ್ತು)\s+", re.IGNORECASE)
+_HOSPITAL = re.compile(r"hospital|ambulance|doctor|emergency|ఆసుపత్రి|ఆస్పత్రి|హాస్పిటల్|డాక్టర్|అంబులెన్స్|अस्पताल|हॉस्पिटल|डॉक्टर|एम्बुलेंस|ಆಸ್ಪತ್ರೆ|ಹಾಸ್ಪಿಟಲ್|ಡಾಕ್ಟರ್|ಆಂಬ್ಯುಲೆನ್ಸ್", re.IGNORECASE)
+_STILL_THE_CALL = re.compile(rf"^\W*(?:or\s+)?(?:now|immediately|{_CALL})", re.IGNORECASE)
+
+
+def _without_advice(sentence: str) -> str:
+    """The emergency sentence up to the first part behind the number that is not about a hospital, a doctor or the ambulance ("call 112, and give an aspirin")."""
+    parts = list(_NEXT_PART.finditer(sentence, _the_number(sentence) or 0))
+    for i, part in enumerate(parts):
+        said = sentence[part.end() : parts[i + 1].start() if i + 1 < len(parts) else len(sentence)]
+        if re.search(r"\w", said) and not _HOSPITAL.search(said) and not _STILL_THE_CALL.search(said):
+            return sentence[: part.start()].rstrip(" ,;") + "."
+    return sentence
 
 
 async def only_the_emergency(pieces: AsyncIterator[str], back: str) -> AsyncIterator[str]:
-    """After the sentence that sends the caller to the emergency number nothing else of the model is spoken (25 Dec 2026: it went on to recommend a tablet and first aid), only `back`: that somebody calls back ("" = nothing)."""
-    sentence = ""
+    """After the sentence that sends the caller to the emergency number nothing else of the model is spoken (25 Dec 2026: it went on to recommend a tablet and first aid), only `back`: that somebody calls back ("" = nothing).
+    A sentence in which such a number stands is held until it is whole; every other reply streams as it comes."""
+    sentence, given = "", 0   # `given`: how much of this sentence was already passed on
     async for piece in pieces:
         start = 0
         for end in _END.finditer(piece):
             sentence += piece[start : end.end()]
             if says_emergency(sentence):
-                yield piece[: end.end()]
+                yield _without_advice(sentence)[given:]
                 if back:
                     yield f" {back}"
                 return
-            sentence, start = "", end.end()
+            yield sentence[given:]
+            sentence, given, start = "", 0, end.end()
         sentence += piece[start:]
-        yield piece
-    if back and says_emergency(sentence):
-        yield f". {back}"
+        if len(sentence) > given and not _NUMBER.search(_digits(sentence)):
+            yield sentence[given:]
+            given = len(sentence)
+    if says_emergency(sentence):
+        kept = _without_advice(sentence)
+        yield kept[given:]
+        if back:
+            yield f" {back}" if kept.endswith(".") else f". {back}"
+    elif len(sentence) > given:
+        yield sentence[given:]

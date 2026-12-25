@@ -425,7 +425,7 @@ def unknown_rules(facts: Sequence[dict[str, Any]], *, language: str, visit_slots
     if any(f.get("kind") == "sold" for f in facts):
         lines.append("SOLD: if they ask about something in the facts that is already sold, say it is no longer available and give no price." + _said(SOLD_SAID, language))
     if any(f.get("kind") == "names" for f in facts):
-        lines.append("ALSO OFFERED: if they ask whether you have something from an \"Also offered\" list, say that you offer it, never that it is there or free now." + _said(NAME_ONLY_SAID, language))
+        lines.append("ALSO OFFERED: if they ask whether you have something from an \"Also offered\" list, say that you offer it, never that it is there or free now. Only for a name on such a list: about anything else say that you will ask and the team will tell them." + _said(NAME_ONLY_SAID, language))
     return lines
 
 

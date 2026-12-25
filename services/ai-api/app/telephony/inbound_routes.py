@@ -742,7 +742,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     outcome_name: str | None = None
     cost = 0
     try:
-        summary_llm, summary_model = text_model(bv, max_tokens=600) if service.call_summaries else (None, model)
+        summary_llm, summary_model = text_model(bv, max_tokens=1000) if service.call_summaries else (None, model)
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
                                 on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper)

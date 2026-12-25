@@ -624,7 +624,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         spoken.add(_name_key(name))
         in_price_lines.append(name)
         used += tokens(line)
-    notes = note_lines(str(raw.get("notes") or ""))
+    day = now.astimezone(IST).date()   # an end that is over in the owner's own words is marked by code, before the budget is spent: the model does not compare dates reliably
+    notes = [n if n.rstrip().endswith(":") else past_dates.marked(n, day) for n in note_lines(str(raw.get("notes") or ""))]
     rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
 
     def section_room(name: str) -> int:
@@ -659,12 +660,13 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         av = " ".join(strip_amounts(str(row.get("availability") or "")).split())[:60]
         desc = " ".join(strip_amounts(str(row.get("description") or "")).split())[:200]
         if kind or av or desc:
-            item_lines.append(f"{name}" + (f" ({kind})" if kind else "") + (f": {av}" if av else "") + (f". {desc}" if desc else ""))
+            item_lines.append(f"{name}" + (f" ({kind})" if kind else "") + (f": {av}" if av else "") + (f". {past_dates.marked(desc, day)}" if desc else ""))
             item_names.append(str(row["name"]) + (f" ({row['category']})" if row.get("category") is not None else ""))
     item_lines = _take(item_lines, section_room("items"))
     spoken |= {_name_key(n) for n in item_names[:len(item_lines)]}
     facts += [{"kind": "item", "text": t} for t in item_lines]
     faq = [f"Customers ask: {' '.join(strip_amounts(str(r.get('q') or '')).split())} Answer: {' '.join(strip_amounts(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
+    faq = [past_dates.marked(line, day) for line in faq]
     facts += [{"kind": "faq", "text": t} for t in _take(faq, section_room("faq"))]
     used_tokens = sum(tokens(f["text"]) for f in facts)
     before_notes = len(facts)
@@ -679,8 +681,6 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
     names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
-    day = now.astimezone(IST).date()   # what the owner wrote with a date that is over is marked by code: the model does not compare dates reliably
-    facts = [{**f, "text": past_dates.marked(f["text"], day)} if f["kind"] in ("notes", "faq", "item") else f for f in facts]
     own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
     return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items,
                     shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own, priced_names=tuple(in_price_lines))

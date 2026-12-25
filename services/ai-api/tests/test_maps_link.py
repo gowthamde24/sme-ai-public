@@ -334,8 +334,8 @@ def test_review_the_calls_pack_says_the_address_and_what_to_search_and_never_a_l
     assert address == ["Address: 4-5 Example Road, Market Street, Exampletown. If asked how to find us, give this address and say to search 'Example Silks, Exampletown' on Google Maps; never read out a link."]
     assert pack.facts[0]["kind"] == "address" and pack.tokens <= fact_pack.MAX_TOKENS + 1, "it comes before the notes, which only get what is left"
     no_name = fact_pack.address_fact({"address_line": "4-5 Example Road"})
-    assert no_name is not None and "search the shop's name and town on Google Maps" in no_name
-    assert fact_pack.address_fact({"address_line": "https://maps.app.goo.gl/x", "town": "Exampletown"}) == "Address: Exampletown. If asked how to find us, give this address and say to search the shop's name and town on Google Maps; never read out a link."
+    assert no_name is not None and "search our name and town on Google Maps" in no_name
+    assert fact_pack.address_fact({"address_line": "https://maps.app.goo.gl/x", "town": "Exampletown"}) == "Address: Exampletown. If asked how to find us, give this address and say to search our name and town on Google Maps; never read out a link."
     assert fact_pack.address_fact(None) is None and fact_pack.address_fact({"name": "Example Silks"}) is None
     assert not any("maps.app" in f["text"] or "http" in f["text"] for f in fact_pack.build({"place": {"town": "Exampletown"}, "maps_url": LINK}).facts)
     assert len(fact_pack.address_fact({"address_line": "x" * 160, "area": "y" * 80, "town": "z" * 80}) or "") < 400, "a fixed size"

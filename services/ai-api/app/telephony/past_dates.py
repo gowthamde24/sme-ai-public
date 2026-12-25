@@ -1,5 +1,6 @@
 """A date in the owner's words that is over (25 Dec 2026: "20% off until 15 November 2026" was offered on a call in January). The model does not compare dates reliably, so the code does, and says it right behind the sentence.
-Every sentence whose dates (day, month and YEAR written) all lie before today is marked, whatever it is about: no list of words for offers. A date without a year is left alone: nobody can say which year is meant. Pure functions."""
+Only an END is over ("until", "last date", "వరకు", the second date of a range), whatever it is about: a beginning that is past ("free delivery from 1 December 2026") is true today (26 Dec 2026). A date without a year is left alone: nobody can
+say which year is meant. Pure functions."""
 
 # ruff: noqa: E501
 from __future__ import annotations
@@ -18,7 +19,8 @@ _MONTH = "(" + "|".join(sorted(map(re.escape, _MONTH_OF), key=len, reverse=True)
 _YEAR = r"(20\d\d)(?!\d)"
 _DAY = r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?"
 _DATES = re.compile(
-    rf"(?:{_DAY}\s*(?:of\s+)?[-\s]?{_MONTH}\.?[-,\s]*{_YEAR})"
+    rf"(?:(?<!\d){_YEAR}\s*(?:ರ|లో|के|की)?\s*{_MONTH}\s*(\d{{1,2}})(?![\d:]))"   # "2026 నవంబర్ 15", "2026ರ ನವೆಂಬರ್ 15"
+    rf"|(?:{_DAY}\s*(?:of\s+)?[-\s]?{_MONTH}\.?[-,\s]*{_YEAR})"
     rf"|(?:(?<![^\W\d_]){_MONTH}\.?\s+{_DAY},?\s+{_YEAR})"
     r"|(?:(?<![\d/.-])(\d{1,2})[/.-](\d{1,2})[/.-]((?:20)?\d\d)(?![\d/.-]?\d))"
     r"|(?:(?<!\d)(20\d\d)-(\d\d)-(\d\d)(?!\d))"
@@ -27,8 +29,10 @@ _SENTENCE = re.compile(r"[^\n]+?(?:[!?।;](?=\s|$)|(?<!\bRs)\.(?=\s|$)|\n|$)")
 
 
 def _date(m: re.Match[str]) -> date | None:
-    d1, m1, y1, m2, d2, y2, d3, m3, y3, y4, m4, d4, m5, y5 = m.groups()
+    y0, m0, d0, d1, m1, y1, m2, d2, y2, d3, m3, y3, y4, m4, d4, m5, y5 = m.groups()
     try:
+        if m0:
+            return date(int(y0), _MONTH_OF[m0.casefold()], int(d0))
         if m1:
             return date(int(y1), _MONTH_OF[m1.casefold()], int(d1))
         if m2:
@@ -43,19 +47,26 @@ def _date(m: re.Match[str]) -> date | None:
         return None
 
 
+# what stands in front of a date that is an end, and behind it
+_END_BEFORE = re.compile(
+    r"(?:\b(?:until|till|til|up\s*to|through|by|before|valid\s+to|end(?:s|ed|ing)?(?:\s+on)?|expir(?:es|ed|y)(?:\s+on)?|clos(?:es|ed|ing)(?:\s+on)?|deadline)\s*(?:the\s+)?(?:end\s+of\s+)?[:\s]*"
+    r"|(?:\b(?:last|closing|end|expiry)\s+(?:date|day)\b|ఆఖరి\s*తేదీ|చివరి\s*తేదీ|अंतिम\s*(?:तिथि|तारीख)|आखिरी\s*(?:तिथि|तारीख)|ಕೊನೆಯ?\s*(?:ದಿನಾಂಕ|ದಿನ|ತಾರೀಕು))[^.\d]{0,40}"
+    rf"|(?:\d|{_MONTH})\S{{0,2}}\s*(?:to|-|–|—|నుండి|నుంచి|से|ರಿಂದ)\s*)$", re.IGNORECASE)   # (the last line: the second date of a range)
+_END_BEHIND = re.compile(
+    r"^\s*(?:(?:వ\s*)?(?:తేదీ|తారీఖు)?\s*(?:వరకు|వరకూ|దాకా|లోపు|లోగా|లోపల)|(?:तारीख)?\s*(?:तक|से\s*पहले|के\s*पहले)(?![\u0900-\u0963])|(?:ರ|ನೇ|ಕ್ಕೆ)?\s*(?:ತಾರೀಕಿನ|ದಿನಾಂಕದ)?\s*(?:ವರೆಗ|ವರೆಗೂ|ತನಕ|ಒಳಗೆ)|is\s+the\s+(?:last|closing)\b)", re.IGNORECASE)
+_LONGER = re.compile(r"\bextend|పొడిగ|बढ़ा|ವಿಸ್ತರಿ", re.IGNORECASE)
+REMARK = " (CHECKED: this is over.)"
+
+
 def over(sentence: str, today: date) -> date | None:
-    """The last date of this sentence when all of its dates are before today; None when it has none, or one that is not over."""
-    dates = [_date(m) for m in _DATES.finditer(sentence)]
-    known = [d for d in dates if d is not None]
-    return max(known) if known and len(known) == len(dates) and max(known) < today else None
+    """The end this sentence names, when it is before today; None when it names none, or any date in it is not past."""
+    found = [(m, _date(m)) for m in _DATES.finditer(sentence)]
+    if any(d is None or d >= today for _, d in found):
+        return None
+    ends = [(m, d) for m, d in found if d is not None and (_END_BEFORE.search(sentence[: m.start()]) or _END_BEHIND.search(sentence[m.end() :]))]
+    return max(d for _, d in ends) if ends and not _LONGER.search(sentence[ends[-1][0].end() :]) else None
 
 
 def marked(text: str, today: date) -> str:
-    """The owner's text with a remark behind each sentence whose dates are over."""
-    def remark(m: re.Match[str]) -> str:
-        sentence = m[0]
-        if (last := over(sentence, today)) is None:
-            return sentence
-        return f"{sentence.rstrip()} (CHECKED: {last.day} {last.strftime('%B %Y')} is over. An offer, event or course that ended then is over too: if asked, say it is over, without its discount; never offer it.)"
-
-    return _SENTENCE.sub(remark, text)
+    """The owner's text with a short remark behind each sentence whose end is over."""
+    return _SENTENCE.sub(lambda m: m[0] if over(m[0], today) is None else f"{m[0].rstrip()}{REMARK}{m[0][len(m[0].rstrip()) :]}", text)
