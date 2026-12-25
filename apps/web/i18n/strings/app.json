@@ -175819,5 +175819,148 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pick.kyc.f.dob": {
+  "en": "Date of birth (as on the PAN card)",
+  "te": "పుట్టిన తేదీ (PAN కార్డ్‌పై ఉన్నట్టు)",
+  "hi": "जन्म तिथि (PAN कार्ड पर जैसी है)",
+  "kn": "ಹುಟ್ಟಿದ ದಿನಾಂಕ (ಪ್ಯಾನ್ ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವಂತೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.business": {
+  "en": "Date of incorporation (as on the PAN card)",
+  "te": "బిజినెస్ మొదలైన తేదీ (PAN కార్డ్‌పై ఉన్నట్టు)",
+  "hi": "बिज़नेस बनने की तारीख़ (PAN कार्ड पर जैसी है)",
+  "kn": "ಬಿಸಿನೆಸ್ ಶುರುವಾದ ದಿನಾಂಕ (ಪ್ಯಾನ್ ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವಂತೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.hint": {
+  "en": "Printed on the card under the name. Day, month, year.",
+  "te": "కార్డ్‌పై పేరు కింద ఉంటుంది. రోజు, నెల, సంవత్సరం.",
+  "hi": "कार्ड पर नाम के नीचे छपी होती है। दिन, महीना, साल।",
+  "kn": "ಕಾರ್ಡ್‌ನಲ್ಲಿ ಹೆಸರಿನ ಕೆಳಗೆ ಇರುತ್ತದೆ. ದಿನ, ತಿಂಗಳು, ವರ್ಷ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.day": {
+  "en": "Day",
+  "te": "రోజు",
+  "hi": "दिन",
+  "kn": "ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.month": {
+  "en": "Month",
+  "te": "నెల",
+  "hi": "महीना",
+  "kn": "ತಿಂಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.year": {
+  "en": "Year",
+  "te": "సంవత్సరం",
+  "hi": "साल",
+  "kn": "ವರ್ಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.day.ph": {
+  "en": "DD",
+  "te": "DD",
+  "hi": "DD",
+  "kn": "DD",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.month.ph": {
+  "en": "MM",
+  "te": "MM",
+  "hi": "MM",
+  "kn": "MM",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.dob.year.ph": {
+  "en": "YYYY",
+  "te": "YYYY",
+  "hi": "YYYY",
+  "kn": "YYYY",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.e.dob": {
+  "en": "Type the date as on the card: day, month and year, for example 15 / 08 / 1975.",
+  "te": "కార్డ్‌పై ఉన్నట్టు తేదీ టైప్ చేయండి: రోజు, నెల, సంవత్సరం, ఉదాహరణకు 15 / 08 / 1975.",
+  "hi": "कार्ड पर जैसी है वैसी तारीख़ लिखें: दिन, महीना और साल, जैसे 15 / 08 / 1975।",
+  "kn": "ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವಂತೆ ದಿನಾಂಕ ಟೈಪ್ ಮಾಡಿ: ದಿನ, ತಿಂಗಳು, ವರ್ಷ, ಉದಾಹರಣೆಗೆ 15 / 08 / 1975.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.e.dob_today": {
+  "en": "Today's date cannot be right here. Type the date printed on the card.",
+  "te": "ఇక్కడ ఈరోజు తేదీ సరైనది కాదు. కార్డ్‌పై ఉన్న తేదీ టైప్ చేయండి.",
+  "hi": "यहाँ आज की तारीख़ सही नहीं हो सकती। कार्ड पर छपी तारीख़ लिखें।",
+  "kn": "ಇಲ್ಲಿ ಇವತ್ತಿನ ದಿನಾಂಕ ಸರಿ ಇರಲು ಸಾಧ್ಯವಿಲ್ಲ. ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವ ದಿನಾಂಕ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_dob_mismatch": {
+  "en": "The date does not match the PAN records. Type it exactly as on the card.",
+  "te": "ఈ తేదీ PAN రికార్డ్‌లతో సరిపోలలేదు. కార్డ్‌పై ఉన్నట్టే టైప్ చేయండి.",
+  "hi": "यह तारीख़ PAN रिकॉर्ड से मेल नहीं खाती। कार्ड पर जैसी है बिल्कुल वैसी लिखें।",
+  "kn": "ಈ ದಿನಾಂಕ ಪ್ಯಾನ್ ರೆಕಾರ್ಡ್‌ಗೆ ಹೊಂದುತ್ತಿಲ್ಲ. ಕಾರ್ಡ್‌ನಲ್ಲಿ ಇರುವಂತೆಯೇ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_not_accepted": {
+  "en": "The phone service did not accept this PAN. The number may still be right. Please contact us and we will check it.",
+  "te": "ఫోన్ సర్వీస్ ఈ PAN ఒప్పుకోలేదు. నంబర్ సరైనదే అయి ఉండవచ్చు. మాకు చెప్పండి, మేము చెక్ చేస్తాం.",
+  "hi": "फ़ोन सर्विस ने यह PAN स्वीकार नहीं किया। नंबर फिर भी सही हो सकता है। हमसे संपर्क करें, हम जाँच करेंगे।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಈ ಪ್ಯಾನ್ ಒಪ್ಪಲಿಲ್ಲ. ನಂಬರ್ ಸರಿಯಾಗಿಯೇ ಇರಬಹುದು. ನಮಗೆ ತಿಳಿಸಿ, ನಾವು ಪರಿಶೀಲಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
