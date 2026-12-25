@@ -61,9 +61,11 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
     setBusy(true);
     setProblem(null);
     setDone(null);
+    // a day that was picked but not "Added" is meant too: it goes with the save (it was dropped while the page said "Hours saved", 25 Dec 2026)
+    const dates = isDay(adding) && !closed.includes(adding) ? [...closed, adding].sort() : closed;
     let result: HoursResult;
     try {
-      result = await save({ weekly_hours: week, closed_dates: closed, slot_minutes: Number(slot), max_parallel: parallelNumber });
+      result = await save({ weekly_hours: week, closed_dates: dates, slot_minutes: Number(slot), max_parallel: parallelNumber });
     } catch {
       result = { ok: false, error: say(words, "today.err.generic") };
     }
@@ -71,6 +73,8 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
     if (result.ok) {
       setDone(result.message);
       setIsDefault(false);
+      setClosed(dates);
+      setAdding("");
     } else setProblem(result.error);
   }
 
@@ -197,6 +201,7 @@ export function HoursForm({ words, lang, settings, canEdit, save }: { words: Tod
               setSlot(String(settings.slot_minutes));
               setParallel(String(settings.max_parallel));
               setClosed(settings.closed_dates);
+              setAdding("");
               setProblem(null);
               setDone(null);
             }}
