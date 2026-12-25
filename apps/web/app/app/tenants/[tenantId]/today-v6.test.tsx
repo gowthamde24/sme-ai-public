@@ -112,7 +112,7 @@ describe("what the page gives Today for the design system v6", () => {
     expect(readFacts).toHaveBeenCalledTimes(1); // only the Admin's page read the facts
   });
 
-  it("what the phone assistant knows: Owner and Admin get the card, Sales and Viewer never ask; not there = no card; all known (who calls back never counts) = the one-line card", async () => {
+  it("what the phone assistant knows: Owner and Admin get the card, Sales and Viewer never ask; not there = no card; all known (who calls back never counts) = no card, the whole list is on My assistant (planner, 25 Dec 2026)", async () => {
     const keys = ["name_town", "address_map", "hours", "sells", "prices", "never_promise", "call_back"];
     const answer = (missing: string[]) => (path: string) => (path === `/v1/tenants/${T}/ai-assistant/knows` ? Promise.resolve({ available: true, reason: null, items: keys.map((key) => ({ key, known: !missing.includes(key), summary: null, data: null })), notes_fit: true }) : Promise.reject(new Error("not asked here")));
     const asked = () => request.mock.calls.filter(([p]) => String(p).endsWith("/ai-assistant/knows")).length;
@@ -124,10 +124,7 @@ describe("what the page gives Today for the design system v6", () => {
     expect(asked()).toBe(2);
     for (const missing of [[], ["call_back"]]) {
       request.mockImplementation(answer(missing));
-      const small = await html("owner");
-      expect(small).toContain('data-part="knows-card-small"');
-      expect(small).toContain("Your assistant has everything it needs.");
-      expect(small).not.toContain("Still missing");
+      expect(await html("owner")).toBe("");
     }
     request.mockImplementation(() => Promise.reject(new Error("404")));
     expect(await html("owner")).toBe("");
