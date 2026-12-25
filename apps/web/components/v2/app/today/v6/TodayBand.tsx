@@ -2,6 +2,8 @@
 
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
+
+import { goLiveAction } from "@/app/app/tenants/[tenantId]/my-assistant-actions";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -14,7 +16,7 @@ import type { Availability } from "../ask/ask-types";
 import type { AskWords } from "../ask/ask-words";
 import { CHAT_LANGS } from "../ask/chat-language";
 import { PhoneConversation } from "./PhoneConversation";
-import type { BandFacts, TopDecision } from "./band-data";
+import type { BandFacts, BandHints, TopDecision } from "./band-data";
 import { Briefing } from "./Briefing";
 import { sendsOnEnter } from "../composer-keys";
 import { LightNote, useLightUntil } from "./LightNote";
@@ -66,6 +68,8 @@ export type BandProps = {
   businessLang?: string | null;
   /** What the business type can do (quotes, Lead Finder): the composer's examples and chips follow it. Absent = everything. */
   can?: { quotes?: boolean; finder?: boolean };
+  /** What the page knows that chooses the box's examples (people waiting, the business type). */
+  hints?: BandHints;
   /** What the header says about answering (the assistant's status, `answerWord`): "Ready to answer" only while it is live. Absent = `ready`. */
   answer?: AnswerWord;
 };
@@ -188,12 +192,40 @@ function BigOrb({ words }: { words: Words }) {
  * Today's dark band (design system v6, the final design; behind DESIGN_V6): glossy dark in both themes. The eyebrow, the 38px greeting, the 17px briefing with the link to the top decision, the real orb with its halo and "Tap to talk", and the composer (ghost completion, three chips, language, mic, "Do it").
  * On a phone it is compact: the greeting, the briefing and a small orb (tap = talk live); the composer is the bottom bar. It is a lazy chunk (`LazyTodayBand`): Today's first paint does not carry it.
  */
+/**
+ * While the assistant is off (paused), one clear line on top of Today (planner, 25 Dec 2026): calls to the number are not answered; "Turn on" is the same Go live as My assistant (the Owner's; anybody else is sent to My assistant). It can take a few minutes until calls follow.
+ */
+function AssistantOffLine({ base, tenantId, t }: { base: string; tenantId: string; t: (k: string, v?: Record<string, string | number>) => string }) {
+  const router = useRouter();
+  const [busy, setBusy] = React.useState(false);
+  const [problem, setProblem] = React.useState<string | null>(null);
+  const turnOn = async () => {
+    setBusy(true);
+    setProblem(null);
+    const out = await goLiveAction(tenantId).catch(() => ({ ok: false as const, error: "down" as const }));
+    setBusy(false);
+    if (out.ok) return router.refresh();
+    if (out.error === "forbidden" || out.error === "missing") return router.push(`${base}/my-assistant`);
+    setProblem(t("tv6.off.err"));
+  };
+  return (
+    <div role="status" data-part="assistant-off" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-brand-edge bg-brand-bg px-3 py-2 text-[15px] font-semibold text-ink">
+      <span>{t("tv6.off.line")}</span>
+      <button type="button" disabled={busy} onClick={() => void turnOn()} className="inline-flex min-h-11 items-center rounded-md bg-ink px-3 text-[15px] font-semibold text-surface disabled:opacity-60">
+        {t("tv6.off.on")}
+      </button>
+      {problem ? <span role="alert" className="font-normal">{problem}</span> : null}
+    </div>
+  );
+}
+
 export function TodayBand(p: BandProps) {
   const t = makeT(p.words);
   const talking = useTalking();
   const desktop = useIsDesktop();
   return (
     <section data-part="band" aria-label={p.greeting} className="ds-hero min-w-0">
+      {p.answer === "paused" ? <AssistantOffLine base={p.base} tenantId={p.tenantId} t={t} /> : null}
       <Eyebrow p={p} />
       <div className="relative">
         <h2 data-part="greeting" className="ds-greet mt-1.5 pr-20 font-display font-extrabold text-ink md:pr-0">
@@ -217,7 +249,7 @@ export function TodayBand(p: BandProps) {
       ) : null}
       <div className="mt-[22px] flex items-center gap-[22px] max-md:hidden">
         <BigOrb words={p.words} />
-        <CommandBar6 lang={p.lang} base={p.base} availability={p.availability} words={p.words} askWords={p.askWords} chips={p.chips} businessLang={p.businessLang ?? null} can={p.can} />
+        <CommandBar6 lang={p.lang} base={p.base} availability={p.availability} words={p.words} askWords={p.askWords} chips={p.chips} businessLang={p.businessLang ?? null} can={p.can} hints={p.hints} />
       </div>
     </section>
   );

@@ -103,3 +103,79 @@ describe("the message card (the assistant sent it on the owner's own words)", ()
     expect(document.body.textContent).not.toMatch(/\+?\d{10}/);
   });
 });
+
+describe("the night and Send now (C1, 25 Dec 2026)", () => {
+  const night = (goes: string) => json({ goes_at: goes, undo: { until: new Date(Date.now() + 30_000).toISOString() } });
+  const t0 = Date.now();
+  it("a message waiting for the morning says when it goes, in India time, with Undo and no countdown or Send now", async () => {
+    const { whenInIndia } = await import("./MessageCard");
+    const goes = new Date(t0 + 6 * 3600_000).toISOString();
+    draw(night(goes));
+    const w = whenInIndia(goes, Date.now());
+    expect(line()).toBe(`Goes to Kalyani ${w.day} at ${w.time}.`);
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
+    expect(line()).not.toMatch(/On its way|\d+ s/);
+  });
+  it("today or tomorrow, in India: 9:00 the next day says tomorrow; later the same day says today", async () => {
+    const { whenInIndia } = await import("./MessageCard");
+    const now = Date.parse("2026-12-25T17:00:00Z"); // 22:30 in India
+    expect(whenInIndia("2026-12-26T03:30:00Z", now)).toEqual({ day: "tomorrow", time: "09:00" });
+    expect(whenInIndia("2026-12-26T03:30:00Z", Date.parse("2026-12-25T19:00:00Z"))).toEqual({ day: "today", time: "09:00" }); // 00:30 in India
+  });
+  it("quiet hours without a time: waits for the morning, then goes by itself", () => {
+    draw(json({ reason: "quiet_hours", undo: null }));
+    expect(line()).toBe("Waits for the morning, then goes to Kalyani by itself.");
+  });
+  it("Send now during the hold: sent says so; an API without the route hides the button", async () => {
+    const base = fixtureTransport({ delay: 0 });
+    let calls = 0;
+    const t: WorkTransport = { ...base, messageSendNow: async () => (calls++, { ok: true, result: "sent", goesAt: null }) };
+    draw(json(), t);
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+    await waitFor(() => expect(line()).toMatch(/Sent/));
+    expect(calls).toBe(1);
+    cleanup();
+    const missing: WorkTransport = { ...base, messageSendNow: async () => ({ ok: false, error: "missing" }) };
+    draw(json(), missing);
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Send now" })).toBeNull());
+  });
+  it("Send now at night: the answer 'waiting' shows when it goes", async () => {
+    const goes = new Date(t0 + 8 * 3600_000).toISOString();
+    const t: WorkTransport = { ...fixtureTransport({ delay: 0 }), messageSendNow: async () => ({ ok: true, result: "waiting", goesAt: goes }) };
+    draw(json(), t);
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+    await waitFor(() => expect(line()).toMatch(/^Goes to Kalyani (today|tomorrow) at/));
+  });
+});
+
+describe("hold_reason (C1, 25 Dec 2026): window_closed does not go by itself", () => {
+  const until = () => new Date(Date.now() + 30_000).toISOString();
+  it("quiet_hours by the new word still says it goes by itself; an unknown word promises nothing", () => {
+    draw(json({ hold_reason: "quiet_hours", undo: null }));
+    expect(line()).toBe("Waits for the morning, then goes to Kalyani by itself.");
+    cleanup();
+    draw(json({ hold_reason: "something_new", undo: null }));
+    expect(line()).not.toMatch(/by itself|morning/);
+  });
+  it("window_closed during the hold: the sentence with 'Press Send now', and the button is there", () => {
+    draw(json({ hold_reason: "window_closed", undo: { until: until() } }));
+    expect(line()).toBe("WhatsApp won't allow this message to Kalyani in the morning, because the customer last wrote more than 24 hours ago. Press Send now, or write from your phone.");
+    expect(screen.getByRole("button", { name: "Send now" })).toBeTruthy();
+  });
+  it("window_closed with no button (after the hold, or already failed): no 'Press Send now'", () => {
+    draw(json({ hold_reason: "window_closed", undo: null }));
+    expect(line()).toBe("WhatsApp won't allow this message to Kalyani in the morning, because the customer last wrote more than 24 hours ago. Write from your phone.");
+    expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
+    cleanup();
+    draw(json({ state: "failed", hold_reason: "window_closed", undo: null }));
+    expect(line()).toMatch(/Write from your phone\.$/);
+  });
+  it("Send now answers 'waiting' with no time (the billing stop): it says so and promises no time", async () => {
+    const t: WorkTransport = { ...fixtureTransport({ delay: 0 }), messageSendNow: async () => ({ ok: true, result: "waiting", goesAt: null }) };
+    draw(json(), t);
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+    expect(await screen.findByText("This message is waiting and has not gone yet.")).toBeTruthy();
+  });
+});

@@ -5,6 +5,7 @@ the lead playbook); the never-say list is enforced by code on every spoken line 
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -248,6 +249,7 @@ class PracticeIn(_Strict):
     language: Language = "te"
     turns: Annotated[list[PracticeTurn], Field(min_length=1, max_length=20)]
     training: TalkTraining | None = None
+    employee_id: uuid.UUID | None = None   # a copy of the main assistant (EMPLOYEE_COPY) answers, with its own name, job and rules; absent or anybody else: the main assistant
 
     @field_validator("turns")
     @classmethod

@@ -10,6 +10,8 @@ import { card, danger, field, h2, help, label as labelClass, okLine, pillClass, 
 import { indiaClock, indiaDay } from "../today/time";
 import { makeT, type Say, type Words } from "../words";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "./wa-model";
+import { nightLine } from "./night-line";
+import { isDeleted } from "@/lib/chats/when";
 import type { ChatActions, ReplyResult } from "./wa-types";
 
 const REFRESH_MS = 20_000;
@@ -182,14 +184,14 @@ function Message({ m, t, words, now, canApprove, busy, onDecide }: { m: ThreadIt
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction}>
       <div className={`max-w-[85%] rounded-xl border px-3 py-2 text-base ${mine ? "border-brand-edge bg-brand-bg text-ink" : "border-line bg-surface-2 text-ink"}`}>
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
+        {isDeleted(m.kind, m.text) ? <p className="italic text-muted" data-part="deleted">{t("wa.deleted")}</p> : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>}
         {m.photos > 0 ? <p className="mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p> : null}
       </div>
       <div className={`flex max-w-[85%] flex-wrap items-center gap-2 text-sm text-muted ${mine ? "justify-end" : ""}`}>
         <span>
           {indiaDay(m.at).slice(5)} {indiaClock(m.at)}
         </span>
-        {mine && state ? <span className={pillClass(OUT_TONE[state])}>{t(`wa.out.${state}`)}</span> : null}
+        {mine && state ? <span className={pillClass(OUT_TONE[state])}>{nightLine(m, t) ?? t(`wa.out.${state}`)}</span> : null}
       </div>
       {why ? <p className="max-w-[85%] text-sm text-muted">{why}</p> : null}
       {bad ? <p className="max-w-[85%] text-sm font-medium text-red-text">{bad}</p> : null}

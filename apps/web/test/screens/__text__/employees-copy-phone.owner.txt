@@ -1,0 +1,28 @@
+[Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) R
+# Ravi
+Follow-up helper On
+{role=tablist label="Parts of this AI employee"}
+[button type=button: Overview]
+[button type=button: Voice and language]
+[button type=button: Rules]
+[button type=button: Responsibilities]
+[button type=button: Activity]
+[button type=button: Phone]
+[hidden element <div>]
+[hidden element <div>]
+[hidden element <div>]
+[hidden element <div>]
+[hidden element <div>]
+{role=tabpanel label="Phone"}
+{label="Who answers which number"}
+## Who answers which number
+When an AI employee is off, Priya answers its numbers.
+- +91 90000 00001 Priya answers now Who should answer?
+<select label="Who should answer +91 90000 00001?">
+  options: Priya=* | Ravi=55555555-5555-4555-8555-555555555555
+{role=status}
+- +91 90000 00002 Ravi answers now Who should answer?
+<select label="Who should answer +91 90000 00002?">
+  options: Priya= | Ravi=55555555-5555-4555-8555-555555555555*
+{role=status}
+All your numbers together take one call at a time. [Get another number](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number)

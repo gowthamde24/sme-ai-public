@@ -144,3 +144,21 @@ def test_today_shows_one_server_sentence_only_when_something_went_and_only_to_th
     assert client.get(today, headers=auth("a_owner")).status_code == 200, "a failing count never breaks Today"
     off, _ = make_client(today=today_repo)
     assert off.get(today, headers=auth("a_owner")).json()["sent_on_request"] is None, "flag off: no line"
+
+
+def test_what_happens_when_a_caller_asks_for_photos_on_a_call() -> None:
+    """25 Dec 2026: shown and saved only while CALL_SAMPLES is on; two words, the Owner only."""
+    client, repo = world()
+    repo.state["on_call"] = {"samples": "todo", "blocked_by": "whatsapp_not_connected"}
+    assert client.get(URL, headers=auth("a_owner")).json()["on_call"] is None, "the switch is off"
+    off = client.put(URL, json={"on_call": {"samples": "whatsapp"}}, headers=auth("a_owner", aal="aal2"))
+    assert off.status_code == 422 and repo.calls == []
+    repo = Repo()
+    repo.state["on_call"] = {"samples": "todo", "blocked_by": "whatsapp_not_connected"}
+    client, _ = make_client(send_on_request=repo, call_samples=True)
+    assert client.get(URL, headers=auth("a_owner")).json()["on_call"] == {"samples": "todo", "blocked_by": "whatsapp_not_connected"}
+    assert client.put(URL, json={"on_call": {"samples": "whatsapp"}}, headers=auth("a_owner", aal="aal2")).status_code == 200
+    assert repo.calls[0] == ("save", {"on_call": {"samples": "whatsapp"}})
+    for bad in ({"samples": "always"}, {"samples": "whatsapp", "blocked_by": None}, "whatsapp", {}):
+        assert client.put(URL, json={"on_call": bad}, headers=auth("a_owner", aal="aal2")).status_code == 422, bad
+    assert client.put(URL, json={"on_call": {"samples": "whatsapp"}}, headers=auth("a_admin", aal="aal2")).status_code == 403

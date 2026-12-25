@@ -32,6 +32,8 @@ import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
 import { NEVER_MADE } from "./queue/queue-model";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../whatsapp/wa-model";
+import { nightLine } from "../../whatsapp/night-line";
+import { isDeleted } from "@/lib/chats/when";
 import type { ReplyResult, ReplyState } from "../../whatsapp/wa-types";
 
 /** The reply of the assistant that waits for the owner's OK (an outbox message with status needs_approval for this chat). */
@@ -666,6 +668,9 @@ function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; 
           <p className="m-0 text-muted" data-part="photo-elsewhere">
             {t(mine ? "chats6.photo.out.phone" : phoneApp ? "chats6.photo.in.phone" : "chats6.photo.in")}
           </p>
+        ) : isDeleted(m.kind, m.text) ? (
+          // the customer deleted it: our own words, never the placeholder ("[revoke]") (owner, 25 Dec 2026)
+          <p className="m-0 italic text-muted" data-part="deleted">{t("wa.deleted")}</p>
         ) : (
           <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
         )}
@@ -681,7 +686,7 @@ function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; 
             </>
           ) : null}
           {ticks ? ` ${ticks}` : null}
-          {mine && state && !ticks ? <span className={`ml-1 ${pillClass(OUT_TONE[state])}`}>{t(`wa.out.${state}`)}</span> : null}
+          {mine && state && !ticks ? <span className={`ml-1 ${pillClass(OUT_TONE[state])}`}>{nightLine(m, t) ?? t(`wa.out.${state}`)}</span> : null}
         </p>
       </div>
       {bad ? (

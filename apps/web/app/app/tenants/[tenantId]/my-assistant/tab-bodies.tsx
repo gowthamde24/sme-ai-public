@@ -5,17 +5,17 @@ import { AwayReply } from "@/components/v2/app/assistant/LazyAwayReply";
 import { CallSettingsAdvanced } from "@/components/v2/app/assistant/LazyCallSettingsAdvanced";
 import { EmptyNext } from "@/components/v2/app/ds/EmptyNext";
 import { sentenceForms, settingsOpen } from "@/lib/screens/flag";
-import { CallLimitCard, KnowledgeStep, TalkToYou, VoiceCard, VoiceTone } from "@/components/v2/app/my-assistant/LazyMyAssistant";
+import { CallLimitCard, KnowledgeStep, QuestionsNotAnswered, TalkToYou, VoiceCard, VoiceTone } from "@/components/v2/app/my-assistant/LazyMyAssistant";
 import { Section } from "@/components/v2/app/my-assistant/Section";
 import { tabHref } from "@/components/v2/app/my-assistant/tabs";
 import { surface } from "@/components/v2/app/ui";
 import { appDict } from "@/i18n/app";
 import { wordsFor } from "@/i18n/app-words";
 import type { Lang } from "@/i18n/lang";
-import { CALL_LANG_NAMES } from "@/lib/assistant/types";
+import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 import { offeredLangs } from "@/lib/languages";
 import { currentAssistantName } from "@/lib/assistant/name";
-import { appV4, moreLanguages, autoReplyScreens, awayReplyScreens, callSettingsScreens, jobsScreens, openingLineScreens, voicePickerScreens, myAssistantOpen } from "@/lib/screens/flag";
+import { appV4, moreLanguages, talkTrainingScreens, autoReplyScreens, awayReplyScreens, callSettingsScreens, jobsScreens, openingLineScreens, voicePickerScreens, myAssistantOpen } from "@/lib/screens/flag";
 import { OpenTabs } from "@/components/v2/app/my-assistant/OpenTabs";
 import { exampleByLang, examplesFor } from "@/lib/examples/examples";
 import { LANGS } from "@/i18n/lang";
@@ -24,9 +24,10 @@ import { setAutoReplyAction } from "../auto-reply-actions";
 import { setAwayReplyAction } from "../away-reply-actions";
 import { saveCallSettingsAction } from "../call-settings-actions";
 import { previewOpeningLineAction } from "../opening-line-actions";
-import { saveTalkTrainingAction, resetTalkTrainingAction } from "../talk-training-actions";
+import { practiceCallAction, saveTalkTrainingAction, resetTalkTrainingAction } from "../talk-training-actions";
 import { chooseVoiceAction, hearOptionsAction, hearVoiceAction, toneExampleAction, useVoiceOptionsAction } from "../voice-picker-actions";
 import { saveCallLimitAction } from "../call-limit-actions";
+import { answerQuestionAction, questionNotNeededAction } from "../not-answered-actions";
 import { loadTalkPrefsAction, previewTalkPrefsAction, saveTalkPrefsAction, undoTalkPrefsAction } from "../talk-prefs-actions";
 import { addFactAction, addFileAction, addPasteAction, decideFactAction, discardSourceAction, draftFactsAction, editFactAction } from "../lead-setup-actions";
 import { readUndertakingAction, saveSpeaksAction } from "../ai-team/training/speaks-actions";
@@ -37,12 +38,24 @@ type Common = { lang: Lang; t: Say; tenantId: string; base: string; owner: boole
 
 /** (These are plain functions the page CALLS, not components: they read the screen flags, and a flag is read when the page is built.)
  * Knowledge: business details, catalogue and prices, questions and answers, price list, website. The cards of parts that live on their own page link there; the rest are the working parts of Settings and the Lead Desk setup, reused as they are. */
-export function knowledgeTab({ lang, t, tenantId, base, owner, data, business, notesExample = null }: Common & { data: Awaited<ReturnType<typeof readKnowledgeTab>>; business: string; /** the notes box's greyed example for this business type (lib/examples) */ notesExample?: string | null }) {
+export function knowledgeTab({ lang, t, tenantId, base, owner, data, business, practiceLang, notesExample = null }: Common & { /** the language a customer writes in when the letters do not say it (as in the practice panel) */ practiceLang: CallLang; data: Awaited<ReturnType<typeof readKnowledgeTab>>; business: string; /** the notes box's greyed example for this business type (lib/examples) */ notesExample?: string | null }) {
   const nothing = !data.about && !data.knowledge;
   return (
     <div className="flex flex-col gap-4" data-part="mya-knowledge">
       <p className="m-0 text-base text-muted">{t("mya.k.sub")}</p>
       {nothing ? <EmptyNext title={t("mya.k.empty.t")} text={t("mya.k.empty.d")} action={{ href: `${base}/catalogue`, label: t("mya.k.empty.go") }} /> : null}
+      {data.questions ? (
+        <QuestionsNotAnswered
+          words={wordsFor(lang, ["na.", "tt.practice."], ["mya.k.pricelist.go"])}
+          initial={data.questions === "down" ? [] : data.questions.items.map((q) => ({ ...q, when: new Date(q.askedAt).toLocaleString(lang === "en" ? "en-IN" : `${lang}-IN`, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) }))}
+          down={data.questions === "down"}
+          mock={data.questions !== "down" && data.questions.mock}
+          actions={{ answer: answerQuestionAction.bind(null, tenantId, lang), notNeeded: questionNotNeededAction.bind(null, tenantId) }}
+          practice={talkTrainingScreens() ? practiceCallAction.bind(null, tenantId) : null}
+          language={practiceLang}
+          priceListHref={`${base}/price-list`}
+        />
+      ) : null}
       <Section id="profile" title={t("mya.k.profile.t")} text={t("mya.k.profile.d")} link={{ href: `${base}/settings?section=business`, label: t("mya.k.profile.go") }} />
       {data.about ? (
         <div id="about">

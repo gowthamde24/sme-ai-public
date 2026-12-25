@@ -197,6 +197,7 @@ export function RemindersForm({ words, settings, save: saveAction, mfa = true }:
   const [mins, setMins] = React.useState(String(settings.reminder_heads_up_minutes));
   const [noShow, setNoShow] = React.useState(settings.no_show_enabled);
   const [after, setAfter] = React.useState(String(settings.no_show_after_minutes));
+  const [confirm, setConfirm] = React.useState(settings.visit_confirmation_enabled);
   const { busy, result, save } = useSave(words);
   return (
     <form
@@ -211,6 +212,7 @@ export function RemindersForm({ words, settings, save: saveAction, mfa = true }:
               reminder_heads_up_minutes: Number(mins),
               no_show_enabled: noShow,
               no_show_after_minutes: Number(after),
+              ...(confirm === undefined ? {} : { visit_confirmation_enabled: confirm }),
             }),
           );
       }}
@@ -222,6 +224,16 @@ export function RemindersForm({ words, settings, save: saveAction, mfa = true }:
       </h2>
       {settings.is_default ? <p className="rounded-lg bg-info-bg px-3 py-2 text-sm font-medium text-info-text">{say(words, "agentset.rem.default")}</p> : null}
       <p className="text-sm text-muted">{say(words, "agentset.rem.note")}</p>
+
+      {confirm !== undefined ? (
+        <fieldset className="flex flex-col gap-2 border-0 p-0">
+          <Switch id="rem-confirm" checked={confirm} onChange={setConfirm}>
+            {say(words, "agentset.confirm.label")}
+          </Switch>
+          <p className={help}>{say(words, "agentset.confirm.sub")}</p>
+          {confirm && settings.visit_confirmation_blocked_by ? <p className={help}>{say(words, `agentset.confirm.b.${settings.visit_confirmation_blocked_by}`)}</p> : null}
+        </fieldset>
+      ) : null}
 
       <fieldset className="flex flex-col gap-2 border-0 p-0">
         <Switch id="rem-evening" checked={evening} onChange={setEvening}>

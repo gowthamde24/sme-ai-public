@@ -145,3 +145,71 @@ describe("Book a visit: booking", () => {
     expect(document.body.textContent).not.toMatch(/\+?\d[\d ]{9,}/);
   });
 });
+
+describe("the WhatsApp confirmation beside the booking (25 Dec 2026)", () => {
+  type Answer = Awaited<ReturnType<import("./ConfirmationBox").AskConfirmation>>;
+  const known = (over: object = {}): Answer => ({ state: "known", willSend: true, reason: null, ticked: true, when: "now", ...over });
+  const open = async (answer: Answer | (() => Promise<Answer>)) => {
+    const confirmation = vi.fn(async () => (typeof answer === "function" ? answer() : answer));
+    const actions = { ...fakeVisitsActions(), confirmation };
+    await show({ lead: { leadId: LEAD_A, label: "Priya S." } }, actions);
+    await click(/^11:00/);
+    return actions;
+  };
+  const sent = (a: { book: ReturnType<typeof vi.fn> }) => a.book.mock.calls[0][0] as Record<string, unknown>;
+
+  it("switched off (no question on the page): the words and the booking of before", async () => {
+    const actions = await show({ lead: { leadId: LEAD_A, label: "Priya S." } });
+    expect(screen.getByText(/Booking does not message the customer/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/confirmation on WhatsApp/)).toBeNull();
+    await click(/^11:00/);
+    await click("Book the visit");
+    expect(sent(actions as never)).not.toHaveProperty("sendConfirmation");
+  });
+  it("is ticked as the business chose, asked for this customer, and the booking carries it", async () => {
+    const actions = await open(known());
+    expect(actions.confirmation).toHaveBeenCalledWith(LEAD_A);
+    expect(actions.confirmation).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Send the customer a confirmation on WhatsApp")).toBeChecked();
+    expect(screen.queryByText(/Booking does not message the customer/)).toBeNull();
+    await click("Book the visit");
+    expect(sent(actions as never).sendConfirmation).toBe(true);
+  });
+  it("can be unticked for this one booking", async () => {
+    const actions = await open(known());
+    fireEvent.click(screen.getByLabelText("Send the customer a confirmation on WhatsApp"));
+    await click("Book the visit");
+    expect(sent(actions as never).sendConfirmation).toBe(false);
+  });
+  it("a business that has it off sees it unticked and may tick it; at night it says when it goes", async () => {
+    const actions = await open(known({ ticked: false, when: "morning" }));
+    const box = screen.getByLabelText("Send the customer a confirmation on WhatsApp");
+    expect(box).not.toBeChecked();
+    expect(screen.queryByText(/goes out in the morning/)).toBeNull();
+    fireEvent.click(box);
+    expect(screen.getByText(/goes out in the morning/)).toBeInTheDocument();
+    await click("Book the visit");
+    expect(sent(actions as never).sendConfirmation).toBe(true);
+  });
+  it("none can go: no box, the reason in one line, and nothing is claimed with the booking", async () => {
+    const actions = await open(known({ willSend: false, reason: "not_connected", when: null }));
+    expect(screen.getByText("No WhatsApp message will go out. WhatsApp is not connected.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/confirmation on WhatsApp/)).toBeNull();
+    await click("Book the visit");
+    expect(sent(actions as never)).not.toHaveProperty("sendConfirmation");
+  });
+  it("an advance is asked for: the person tells the customer themselves", async () => {
+    await open(known());
+    fireEvent.click(screen.getByLabelText("Ask for an advance"));
+    expect(screen.queryByLabelText(/confirmation on WhatsApp/)).toBeNull();
+    expect(screen.getByText(/You asked for an advance, so please tell the customer yourself/)).toBeInTheDocument();
+  });
+  it("the booking waits until it is known; a question that fails says so and does not stop the booking", async () => {
+    let fail: () => void = () => undefined;
+    await open(() => new Promise<Answer>((_, no) => { fail = () => no(new Error("x")); }));
+    expect(screen.getByRole("button", { name: "Book the visit" })).toBeDisabled();
+    await act(async () => fail());
+    expect(screen.getByText(/We could not check/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book the visit" })).toBeEnabled();
+  });
+});

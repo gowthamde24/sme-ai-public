@@ -33,10 +33,23 @@ class SendingOut(BaseModel):
     reason: Literal["whatsapp_not_connected", "sending_off"] | None = None
 
 
+class OnCallOut(BaseModel):
+    """What happens when a caller asks for photos on a call, and why photos could not go now (null: they can)."""
+
+    samples: Literal["todo", "whatsapp"]
+    blocked_by: Literal["whatsapp_not_connected", "automatic_sending_off", "first_message_not_approved"] | None = None
+
+
+class OnCallPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    samples: Literal["todo", "whatsapp"]
+
+
 class SettingsOut(BaseModel):
     types: TypesOut
     daily_limit_per_customer: int
     sending: SendingOut
+    on_call: OnCallOut | None = None   # null while CALL_SAMPLES is off
 
 
 class TypesPatch(BaseModel):
@@ -53,6 +66,7 @@ class SettingsPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     types: TypesPatch | None = None
     daily_limit_per_customer: Annotated[StrictInt, Field(ge=1, le=20)] | None = None
+    on_call: OnCallPatch | None = None
 
 
 class LogItemOut(BaseModel):

@@ -11,14 +11,15 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { readAnsweredLines } from "@/lib/api/employee-copy";
 import { getEmployee, getEmployees } from "@/lib/api/employees";
 import { requireUser } from "@/lib/auth/session";
 import { readEmployeeLines } from "@/lib/employees/lines";
-import { employeeScreens, jobsScreens, outgoingCallScreens } from "@/lib/screens/flag";
+import { employeeCopyScreens, employeeScreens, jobsScreens, outgoingCallScreens } from "@/lib/screens/flag";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
-import { loadActivityAction, loadEmployeeAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
+import { answeredByAction, loadActivityAction, loadEmployeeAction, loadLinesAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
 import { addCallPersonAction, loadCallListAction, releaseCallPersonAction, saveOutgoingGoalAction, setCallAgreementAction, startCallsAction } from "../outgoing-actions";
 
 export const metadata = { title: `AI employee · ${BRAND_NAME}` };
@@ -71,10 +72,11 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
   }
   const owns = role === "owner" || role === "admin";
   const tab = (await searchParams).tab;
-  const [list, picker, lines] = await Promise.all([
+  const [list, picker, lines, answered] = await Promise.all([
     getEmployees(user.accessToken, tenantId).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readVoicePicker({ token: user.accessToken, tenantId }).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readEmployeeLines(user.accessToken, tenantId),
+    employeeCopyScreens() ? readAnsweredLines(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
   ]);
   const catalogue: CatalogueVoice[] | null = picker && picker.mode === "ok" ? picker.data.voices.map((v) => ({ id: v.id, name: v.name, language: v.language, gender: v.gender, recommended: v.recommended })) : null;
   const takenBy: Record<string, string> = {};
@@ -118,6 +120,15 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
         sampleEndpoint={`${base}/voice-pick`}
         lines={lines}
         takenBy={takenBy}
+        who={
+          answered && list
+            ? {
+                lines: answered,
+                team: list.employees.map((e) => ({ id: e.id, name: e.name, isDefault: e.isDefault, on: e.status === "on" })),
+                actions: { answeredBy: answeredByAction.bind(null, tenantId), look: loadLinesAction.bind(null, tenantId) },
+              }
+            : undefined
+        }
       />
     </main>
   );

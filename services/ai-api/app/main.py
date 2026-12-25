@@ -152,6 +152,7 @@ from app.dues.routes import router as dues_router
 from app.education import errors as education_errors
 from app.education.repository import PostgrestEducationRepository
 from app.education.routes import router as education_router
+from app.employees.copy_routes import router as employee_copy_router
 from app.employees.lookup import task_employee_lookup
 from app.employees.repository import EmployeeRepository
 from app.employees.routes import channels_router
@@ -258,6 +259,8 @@ from app.materials import errors as material_errors
 from app.materials.repository import PostgrestMaterialsRepository
 from app.materials.routes import public_router as materials_public_router
 from app.materials.routes import router as materials_router
+from app.not_answered.repository import PostgrestNotAnsweredRepository
+from app.not_answered.routes import router as not_answered_router
 from app.notices.routes import admin_router as notices_admin_router
 from app.notices.routes import public_router as notices_public_router
 from app.notices.routes import tenant_router as notices_tenant_router
@@ -927,6 +930,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             announce_takeover=settings.takeover_announce,
             takeover_allowed=settings.takeover_allowed,
             search_enabled=settings.call_search,
+            hand_over_on=settings.call_hand_over,
         ),
         live_calls=live_calls,
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),
@@ -1072,6 +1076,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             if settings.employees
             else None
         ),
+        employee_copy=settings.employee_copy,
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
         admin_outbound=_admin_outbound_service(config, settings),
@@ -1087,6 +1092,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
         me_style=MeStyleRepository(config.rest_url, config.anon_key),
+        call_samples=settings.call_samples,
+        visit_confirm=settings.visit_confirm_whatsapp,
         send_on_request=(
             PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
             if settings.send_on_request
@@ -1097,6 +1104,11 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestAssistantSettingsRepository(config.rest_url, config.anon_key)
         ),
         price_asks=PostgrestPriceAsksRepository(config.rest_url, config.anon_key),
+        not_answered=(
+            PostgrestNotAnsweredRepository(config.rest_url, config.anon_key)
+            if settings.could_not_answer
+            else None
+        ),
         assistant_context=ContextService(
             PostgrestContextRepository(config.rest_url, config.anon_key), _signing_key(settings)
         ),
@@ -2323,6 +2335,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)
     app.include_router(sell_lists_router)
+    app.include_router(employee_copy_router)   # (before /employees/{id})
     app.include_router(employees_router)
     app.include_router(channels_router)
     app.include_router(outcomes_router)
@@ -2339,6 +2352,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(setup_flow_router)
     app.include_router(me_style_router)
     app.include_router(price_asks_router)
+    app.include_router(not_answered_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)
     app.include_router(materials_router)

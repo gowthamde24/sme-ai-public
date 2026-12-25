@@ -637,3 +637,25 @@ describe("Calls as a list (CALLS_OPEN)", () => {
     expect(container.querySelector("[data-open]")).not.toBeNull();
   });
 });
+
+describe("honest counts on the status chips (review, 25 Dec 2026)", () => {
+  const COUNTS = { buckets: { all: 71, incoming: 40, outgoing: 31, missed: 5, test: 1, other: 0 }, statuses: { completed: 50, asked_person: 0, cut_short: 0, transferred: 2, no_answer: 15, rejected: 4, spam: 0, live: 0 } };
+  const props = (over: Partial<React.ComponentProps<typeof CallsV6>> = {}): React.ComponentProps<typeof CallsV6> => ({
+    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null, help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,
+  } as React.ComponentProps<typeof CallsV6>);
+  const chipText = (s: string) => document.querySelector(`[data-chip="${s}"]`)?.textContent ?? "";
+  it("nothing narrows the list: the workspace's own numbers from the API (71, 50 completed), not the rows on the page", () => {
+    render(<CallsV6 {...props({ olderHref: `${BASE}/calls?cursor=x`, partial: true })} />);
+    expect(chipText("all")).toMatch(/71$/);
+    expect(chipText("completed")).toMatch(/50$/);
+  });
+  it("a date narrows it and more calls follow: no numbers on the chips", () => {
+    render(<CallsV6 {...props({ query: parseCallsQuery({ when: "7d" }), olderHref: `${BASE}/calls?cursor=x`, partial: true })} />);
+    expect(chipText("all")).toBe("All");
+    expect(document.querySelector('[data-chip="completed"] b')).toBeNull();
+  });
+  it("the page holds every call and a date narrows it: the numbers of the rows shown", () => {
+    render(<CallsV6 {...props({ query: parseCallsQuery({ when: "7d" }) })} />);
+    expect(document.querySelector('[data-chip="all"] b')).not.toBeNull();
+  });
+});

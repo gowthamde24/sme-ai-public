@@ -23,7 +23,9 @@ export type ImportCancelOutcome = { ok: true } | { ok: false; error: ImportError
 /** Taking a message back inside its hold (`POST /outbox/messages/{id}/unsend`): `late` = it is already on its way (409 outbox_state). */
 export type MessageUndoOutcome = { ok: true } | { ok: false; error: "late" | "forbidden" | "down" };
 /** Where a message is now, read from the outbox: `delivery` is the newest receipt the outbox has (sent, delivered, read). */
-export type MessageStatusOutcome = { ok: true; status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null } | { ok: false };
+export type MessageStatusOutcome = { ok: true; status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt?: string | null; quiet?: boolean; windowClosed?: boolean } | { ok: false };
+/** "Send now": sent / sending (read again) / waiting for the morning (goesAt) / not sent; `missing` = the API has no such route yet (the button goes away) */
+export type MessageSendNowOutcome = { ok: true; result: "sent" | "sending" | "waiting" | "not_sent"; goesAt: string | null } | { ok: false; error: "late" | "forbidden" | "missing" | "down" };
 export type ImportEdits = { edits: { rowId: string; cell: string; value: string }[]; include: { rowId: string; include: boolean }[] };
 
 export type WorkTransport = {
@@ -46,6 +48,7 @@ export type WorkTransport = {
   /** The message card: take it back inside its hold, and read where it is now. */
   messageUndo(messageId: string): Promise<MessageUndoOutcome>;
   messageStatus(messageId: string): Promise<MessageStatusOutcome>;
+  messageSendNow?(messageId: string): Promise<MessageSendNowOutcome>;
 };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -154,7 +157,13 @@ export function routeTransport(base: string, fetcher: typeof fetch = (...a) => f
       const json = await op(base, { op: "message_status", messageId }, fetcher);
       const status = json?.status;
       if (json?.ok !== true || !(status === "queued" || status === "sent" || status === "blocked" || status === "failed" || status === "waiting")) return { ok: false };
-      return { ok: true, status, delivery: json.delivery === "sent" || json.delivery === "delivered" || json.delivery === "read" ? json.delivery : null };
+      return { ok: true, status, delivery: json.delivery === "sent" || json.delivery === "delivered" || json.delivery === "read" ? json.delivery : null, goesAt: typeof json.goesAt === "string" ? json.goesAt : null, quiet: json.quiet === true, windowClosed: json.windowClosed === true };
+    },
+    messageSendNow: async (messageId) => {
+      const json = await op(base, { op: "message_send_now", messageId }, fetcher);
+      const r = json?.result;
+      if (json?.ok === true && (r === "sent" || r === "sending" || r === "waiting" || r === "not_sent")) return { ok: true, result: r, goesAt: typeof json.goesAt === "string" ? json.goesAt : null };
+      return { ok: false, error: json?.error === "late" || json?.error === "forbidden" || json?.error === "missing" ? json.error : "down" };
     },
     importDestination: async (importId, destination) => {
       const json = await op(base, { op: "import_destination", importId, destination }, fetcher);
@@ -197,6 +206,7 @@ export function fixtureTransport(options: FixtureOptions = {}, plans?: readonly 
     importDestination: async (importId, destination) => (await get()).importDestination(importId, destination),
     messageUndo: async (messageId) => (await get()).messageUndo(messageId),
     messageStatus: async (messageId) => (await get()).messageStatus(messageId),
+    messageSendNow: async (messageId) => ((await get()).messageSendNow?.(messageId) ?? { ok: false, error: "missing" }),
   };
 }
 

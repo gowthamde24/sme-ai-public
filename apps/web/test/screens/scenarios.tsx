@@ -62,6 +62,7 @@ import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
 import { parseBalance as parseMenuBalance } from "@/lib/balance/source";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
+import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
 import { parseOwnList, parseOwnListAndRent } from "@/lib/api/numbers";
 import { parseCatalogue, parseReport } from "@/lib/api/reports";
@@ -801,6 +802,7 @@ add({ id: "settings-group-business", roles: ["owner", "sales"], render: async ()
 add({ id: "settings-group-assistant", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/assistant/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-calls", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-calls-text-retention", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/text-retention/page")).default(props({}, {})), handlers: (role) => ({ ...base(role), getTextRetention: () => ({ days: 90, options: [30, 90, 180, 365] }) }) });
+add({ id: "settings-calls-hand-over", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/hand-over/page")).default(props({}, {})), handlers: (role) => ({ ...base(role), getHandOver: () => ({ available: true, enabled: true, phone: "+919000000011", days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140 }) }) });
 add({ id: "call-search", roles: ["owner", "admin"], env: { CALL_SEARCH_SCREENS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/calls/search/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-money", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/money/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-account", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/account/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
@@ -1908,6 +1910,14 @@ add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => em
 add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(2) });
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
+// EMPLOYEE_COPY (25 Dec 2026): the one short form, who answers which number; an API without it (404) keeps the wizard
+const COPY_START = { main: { id: "66666666-6666-4666-8666-666666666666", name: "Priya", gender: "female" }, language: "te", business_type: "textiles", gender: "male", names: { male: ["Arjun", "Kiran", "Suresh"], female: ["Anjali", "Lakshmi", "Meera"] }, voices: [{ id: "te-arun", name: "Arun", gender: "male", language: "te", suggested: true }, { id: "te-ramya", name: "Ramya", gender: "female", language: "te", suggested: true }], rules: ["prices", "discounts", "refunds"] };
+const COPY_LINES = { lines: [{ id: "77777777-7777-4777-8777-777777777771", number: "+919000000001", employee_id: null, answering: false }, { id: "77777777-7777-4777-8777-777777777772", number: "+919000000002", employee_id: EMP_ID, answering: true }], calls_at_once: 1 };
+const copyEnv = <T,>(run: () => Promise<T>) => withEnv({ JOBS: "mock", EMPLOYEES: "1", EMPLOYEE_COPY: "1" }, run);
+const copyHandlers = (has: boolean) => (role: Role): Record<string, Handler> => ({ ...empHandlers(2)(role), getCopyStart: () => (has ? parseCopyStart(COPY_START) : null), readAnsweredLines: () => (has ? parseLines(COPY_LINES) : null) });
+add({ id: "employees-copy-new", until: "It already knows your shop.", roles: ["owner", "admin"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: copyHandlers(true) });
+add({ id: "employees-copy-new-old-api", until: "Step 1 of 7", roles: ["owner"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(false)(role), ...{ getEmployees: empHandlers(5)(role).getEmployees } }) });
+add({ id: "employees-copy-phone", until: "Who answers which number", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "phone" }))), handlers: copyHandlers(true) });
 add({ id: "developers", roles: ["owner", "admin"], render: () => withEnv({ DEVELOPER_KEYS_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({}, { tab: "keys" }))), handlers: base });
 // Instant leads, Activity and Queue (C1's instant-leads.md): the made-up rows of mock mode, so the words of both pages are on record
 for (const [id, view] of [["instant-leads", "activity"], ["instant-leads-queue", "queue"]] as const)

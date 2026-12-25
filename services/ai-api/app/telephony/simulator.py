@@ -245,6 +245,7 @@ class SimulatedVoicelink:
         self._start = {"event": "start", "sequence_number": 0, "stream_sid": stream_id, "start": {"stream_sid": stream_id, "call_sid": call_id, "account_sid": "42", "from": caller, "to": to,
                        "custom_parameters": custom or {}, "media_format": {"encoding": encoding, "sample_rate": "8000"}}}
         self.heard = Heard()
+        self.transfers: list[str] = []   # the numbers we asked it to send the call on to
         self._t0 = time.monotonic()
         self._chunk = 0
         self._reader: asyncio.Task[None] | None = None
@@ -280,6 +281,11 @@ class SimulatedVoicelink:
                 self.heard.order.append("mark")
                 if self.echo_marks:
                     await self._wire.send_text(json.dumps({"event": "mark", "mark": {"name": name}}))
+            elif event == "transfer":
+                self.transfers.append(str(msg.get("target", "")))
+                self.heard.order.append("transfer")
+                if set(msg) != {"event", "target"}:
+                    self.heard.problems.append("transfer not in the documented shape")
             elif event == "clear":
                 self.heard.clears.append(now)
                 self.heard.order.append("clear")

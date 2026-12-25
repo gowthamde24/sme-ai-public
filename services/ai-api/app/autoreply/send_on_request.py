@@ -139,6 +139,8 @@ class SendOnRequestFlow:
         language = detect_owner_language(text)
         line, lang, gloss = texts.caption(kind, language, match.name)
         answer = self._repo.worker_submit(token, uuid.UUID(str(item["enquiry_id"])), kind, line, lang, gloss or None, list(match.photo_ids))
+        if answer.get("outcome") == "already":
+            return "not_sent", "nothing_to_send", True   # these photos went to this person a moment ago, because of a phone call (migration 20261231998826): the message is answered, nothing more is written
         if answer.get("outcome") != "submitted":
             if answer.get("outcome") in ("refused", "skipped"):
                 return "not_sent", "no_permission", False   # the outbox refused the photos (consent, STOP, a removed photo): nothing is marked done, so the usual reply path still runs

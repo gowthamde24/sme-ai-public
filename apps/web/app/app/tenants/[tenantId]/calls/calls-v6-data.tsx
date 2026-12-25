@@ -22,7 +22,7 @@ import { browserVoice, callSearchScreens, callsPanel, jobsScreens, teachScreens,
 import { hangUpCallAction } from "./actions";
 import { approveCallQuoteAction, reportComplaintAction, whisperCallAction } from "./v6-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
-import { slotsAction } from "../visits/visits-actions";
+import { confirmationAction, slotsAction } from "../visits/visits-actions";
 import { bookVisitFromCallAction } from "./book-visit-actions";
 import { mayBookFromCall } from "@/lib/calls/visit-asked";
 
@@ -57,7 +57,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
   const practising = hear ? await practiceEmployees(token, tenantId) : [];
-  const words = wordsFor(lang, ["calls6.", "cpl.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(mayBookFromCall(role) ? ["visits.slot.", "visits.closed."] : []), ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["cs.open", "li.reload", "dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
+  const words = wordsFor(lang, ["calls6.", "cpl.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(mayBookFromCall(role) ? ["visits.slot.", "visits.closed.", "visits.wa."] : []), ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["cs.open", "li.reload", "dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
@@ -116,6 +116,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       calls={page?.items ?? null}
       now={now}
       olderHref={olderHref}
+      partial={olderHref !== null || cursor !== null}
       selectedId={shownId}
       phoneOpen={callId !== null}
       selected={shownId ? { call, timeline } : null}
@@ -125,7 +126,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       canRead={writer}
       teach={writer && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null}
       approve={writer ? approveCallQuoteAction.bind(null, tenantId) : null}
-      bookVisit={mayBookFromCall(role) && call?.visitAsked?.bookable ? { book: bookVisitFromCallAction.bind(null, tenantId), slots: slotsAction.bind(null, tenantId) } : null}
+      bookVisit={mayBookFromCall(role) && call?.visitAsked?.bookable ? { book: bookVisitFromCallAction.bind(null, tenantId), slots: slotsAction.bind(null, tenantId), confirmation: confirmationAction.bind(null, tenantId, "callId") } : null}
       complaint={writer && call ? reportComplaintAction.bind(null, tenantId, call.id) : null}
       liveControls={liveControls}
       help={helpTipFor(lang, base, "calls", true)}

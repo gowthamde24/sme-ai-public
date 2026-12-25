@@ -22,12 +22,13 @@ export default async function AccountGroup({ params }: PageProps<"/app/tenants/[
   const { words, admin, base, lang } = await groupContext(tenantId);
   const user = await requireUser();
   const t = (k: string, vars?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => vars?.[n] ?? "");
-  const all = `${base}/settings/all`;
+  // opened from this card page: the old settings page shows only the asked form, with the way back here (owner, 25 Dec 2026)
+  const all = `${base}/settings/all?from=account`;
   const rows: ValueRow[] = [
     { id: "security", label: t("sg.row.security"), value: t(user.hasSecondFactor ? "sg.v.mfa.on" : "sg.v.mfa.off"), action: { label: t(user.hasSecondFactor ? "sg.v.manage" : "sg.v.turnon"), href: "/app/security" } },
-    { id: "privacy", label: t("sg.row.privacy"), action: { label: t("sg.v.open"), href: `${all}?section=privacy` } },
-    { id: "data", label: t("sg.row.data"), action: { label: t("sg.v.open"), href: `${all}?section=data` } },
-    { id: "language", label: t("sg.row.language"), value: CALL_LANG_NAMES[lang as CallLang] ?? lang, action: { label: t("sg.v.change"), href: `${all}?section=language` } },
+    { id: "privacy", label: t("sg.row.privacy"), action: { label: t("sg.v.open"), href: `${all}&section=privacy` } },
+    { id: "data", label: t("sg.row.data"), action: { label: t("sg.v.open"), href: `${all}&section=data` } },
+    { id: "language", label: t("sg.row.language"), value: CALL_LANG_NAMES[lang as CallLang] ?? lang, action: { label: t("sg.v.change"), href: `${all}&section=language` } },
   ];
   // no "Integrations" row while "Connect your tools" is on (it replaces that page)
   const more = admin ? [rowOf(words, "developers", `${base}/developers`), ...(connectV2Screens() ? [] : [rowOf(words, "integrations", `${base}/integrations`)])] : [];

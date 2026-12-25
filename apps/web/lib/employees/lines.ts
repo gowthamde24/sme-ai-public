@@ -15,7 +15,7 @@ export async function readEmployeeLines(token: string, tenantId: string): Promis
   try {
     const json = await apiRequest(`/v1/tenants/${tenantId}/numbers`, token);
     if (!isRec(json)) return null;
-    const rows = Array.isArray(json.numbers) ? json.numbers.slice(0, 20) : [];
+    const rows = Array.isArray(json.numbers) ? json.numbers : [];
     const out: EmployeeLine[] = [];
     for (const row of rows) {
       if (!isRec(row) || typeof row.id !== "string" || !isCanonicalUuid(row.id) || !isLine(row.number)) continue;

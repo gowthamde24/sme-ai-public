@@ -170,6 +170,9 @@ const surface = settingsOpen() ? cardBox : boxedSurface;
  * person's sign-in, and privacy (the way to the erasure and suppression pages). The plan and the AI usage come from getPlan() / getAiUsage() of lib/api (Job AD); one that cannot be read says "Not available yet", and the
  * AI usage is shown to Owner and Admin only (the API refuses the others). The security and privacy words stay English until a person reviews them.
  */
+/** the card pages that open one form here ("Change" / "Open"): the way back goes to /settings/<from> */
+const FOCUS_FROM = ["business", "account", "calls", "assistant"] as const;
+
 export default async function SettingsPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/settings/all">) {
   const user = await requireUser();
   const { tenantId } = await params;
@@ -510,11 +513,22 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                       </>
                     ) : null,
                 };
+  // opened from a settings card ("Change" / "Open" on Your business, Account, Calls, Your assistant): only the asked form, under its own name, with the way back to that card page; no tab rows (owner, 25 Dec 2026). "All settings" opened on purpose keeps the tabs.
+  const fromRaw = typeof query.from === "string" ? query.from : null;
+  const from = fromRaw && (FOCUS_FROM as readonly string[]).includes(fromRaw) ? (fromRaw as (typeof FOCUS_FROM)[number]) : null;
+  const focusTitle = from ? (tabs.find((x) => x.key === section)?.label ?? t("nav.item.settings")) : null;
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={t("nav.item.settings")} />
-      {helpTipFor(lang, base, "settings")}
-      {settingsOpen() ? (
+      {from ? (
+        <p className="m-0 mb-2" data-part="settings-back">
+          <Link href={`${base}/settings/${from}`} className="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-ink underline underline-offset-4">
+            {t("settings.focus.back", { page: t(`sg.g.${from}`) })}
+          </Link>
+        </p>
+      ) : null}
+      <PageTop title={focusTitle ?? t("nav.item.settings")} />
+      {from ? null : helpTipFor(lang, base, "settings")}
+      {from ? null : settingsOpen() ? (
         <SettingsSections
           label={t("settings.parts_label")}
           selectLabel={t("set.g.section")}
