@@ -176798,5 +176798,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "tv6.off.line": {
+  "en": "Your assistant is off. Calls are not answered.",
+  "te": "మీ అసిస్టెంట్ ఆఫ్‌లో ఉంది. కాల్స్‌కి జవాబు రాదు.",
+  "hi": "आपका असिस्टेंट बंद है। कॉल का जवाब नहीं दिया जा रहा।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆಫ್ ಆಗಿದೆ. ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ ಸಿಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.off.on": {
+  "en": "Turn on",
+  "te": "ఆన్ చేయండి",
+  "hi": "चालू करें",
+  "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.off.err": {
+  "en": "It could not be turned on just now. Try again in a moment.",
+  "te": "ఇప్పుడు ఆన్ కాలేదు. కాసేపాగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी चालू नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ಆನ್ ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

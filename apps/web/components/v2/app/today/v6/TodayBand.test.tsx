@@ -10,6 +10,8 @@ beforeAll(async () => {
   await import("../ask/work/PlanView");
   await import("../ask/work/SecretBox");
 });
+const goLive = vi.hoisted(() => vi.fn(async () => ({ ok: true, state: "live" })));
+vi.mock("@/app/app/tenants/[tenantId]/my-assistant-actions", () => ({ goLiveAction: (...a: unknown[]) => goLive(...(a as [])) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/tenants/22222222-2222-2222-2222-222222222222", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const polled = vi.hoisted(() => ({ state: { calls: [] as unknown[], at: 0, status: "ok" }, poke: vi.fn() }));
 vi.mock("../../live/live-calls-store", () => ({ useLiveCalls: () => polled.state, pokeLiveCalls: (...a: unknown[]) => polled.poke(...a) }));
@@ -348,5 +350,20 @@ describe("Today on a phone (below 768 px)", () => {
     await act(async () => void fireEvent.submit(screen.getByPlaceholderText("Tell me what to do…").closest("form") as HTMLFormElement));
     await waitFor(() => expect(planAction).toHaveBeenCalledTimes(1));
     expect((planAction.mock.calls[0] as unknown[])[1]).toBe("Call my new enquiries");
+  });
+});
+
+
+describe("the assistant is off (planner, 25 Dec 2026)", () => {
+  it("one clear line on top while paused, and Turn on is My assistant's Go live", async () => {
+    render(<TodayBand {...props({ answer: "paused" })} />);
+    const line = document.querySelector('[data-part="assistant-off"]') as HTMLElement;
+    expect(line).toHaveTextContent("Your assistant is off. Calls are not answered.");
+    fireEvent.click(within(line).getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(goLive).toHaveBeenCalled());
+  });
+  it("no such line while it answers", () => {
+    render(<TodayBand {...props({ answer: "ready" })} />);
+    expect(document.querySelector('[data-part="assistant-off"]')).toBeNull();
   });
 });
