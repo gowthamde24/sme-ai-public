@@ -176567,5 +176567,49 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "bv.work.msg.night.today": {
+  "en": "Goes to {name} today at {time}.",
+  "te": "{name}కి ఈరోజు {time}కి వెళ్తుంది.",
+  "hi": "{name} को आज {time} बजे जाएगा।",
+  "kn": "{name}ಗೆ ಇವತ್ತು {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.night.tomorrow": {
+  "en": "Goes to {name} tomorrow at {time}.",
+  "te": "{name}కి రేపు {time}కి వెళ్తుంది.",
+  "hi": "{name} को कल {time} बजे जाएगा।",
+  "kn": "{name}ಗೆ ನಾಳೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.morning": {
+  "en": "Waits for the morning, then goes to {name} by itself.",
+  "te": "ఉదయం వరకు ఆగి, తర్వాత {name}కి తనంతట తానే వెళ్తుంది.",
+  "hi": "सुबह तक रुकेगा, फिर {name} को अपने-आप चला जाएगा।",
+  "kn": "ಬೆಳಗಿನವರೆಗೆ ಕಾಯುತ್ತದೆ, ನಂತರ {name}ಗೆ ತಾನಾಗಿಯೇ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.sendnow": {
+  "en": "Send now",
+  "te": "ఇప్పుడే పంపండి",
+  "hi": "अभी भेजें",
+  "kn": "ಈಗಲೇ ಕಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
