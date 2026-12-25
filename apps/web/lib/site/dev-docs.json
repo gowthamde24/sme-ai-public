@@ -34,7 +34,7 @@
       {
         "id": "what",
         "title": "What the API is for",
-        "text": "Your server sends us a lead with the person's consent. We handle it like any lead in your workspace: the assistant's call-first rule, your calling hours and the Do-Not-Disturb list all apply. The call and its outcome come back to your system as a signed webhook. Every request uses JSON (snake_case) and times are ISO 8601 in UTC."
+        "text": "Your server sends us a lead with the person's consent. We handle it like any lead in your workspace: the assistant's call-first rule and your calling hours apply, and a number marked as Do-Not-Disturb is not called. The call and its outcome come back to your system as a signed webhook. Every request uses JSON (snake_case) and times are ISO 8601 in UTC."
       },
       {
         "id": "key",
@@ -169,7 +169,7 @@
       {
         "id": "what",
         "title": "API దేనికి",
-        "text": "మీ server మాకు ఒక lead పంపుతుంది, ఆ వ్యక్తి consent తో. మీ workspace లో ఏ lead లాగానే దీన్ని చూస్తాం: assistant call-first rule, మీ calling hours, Do-Not-Disturb list అన్నీ వర్తిస్తాయి. Call, దాని result signed webhook గా మీ system కి తిరిగి వస్తాయి. ప్రతి request JSON (snake_case), times ISO 8601 లో UTC."
+        "text": "మీ server మాకు ఒక lead పంపుతుంది, ఆ వ్యక్తి consent తో. మీ workspace లో ఏ lead లాగానే దీన్ని చూస్తాం: assistant call-first rule, మీ calling hours వర్తిస్తాయి. Do-Not-Disturb అని mark అయిన number కి call వెళ్ళదు. Call, దాని result signed webhook గా మీ system కి తిరిగి వస్తాయి. ప్రతి request JSON (snake_case), times ISO 8601 లో UTC."
       },
       {
         "id": "key",
@@ -304,7 +304,7 @@
       {
         "id": "what",
         "title": "API किसलिए है",
-        "text": "आपका server हमें उस व्यक्ति की consent के साथ एक lead भेजता है। हम उसे आपके workspace की किसी भी lead की तरह संभालते हैं: assistant का call-first rule, आपके calling hours और Do-Not-Disturb list सब लागू होते हैं। Call और उसका result signed webhook बनकर आपके system में वापस आते हैं। हर request JSON (snake_case) में है और times ISO 8601 में UTC हैं।"
+        "text": "आपका server हमें उस व्यक्ति की consent के साथ एक lead भेजता है। हम उसे आपके workspace की किसी भी lead की तरह संभालते हैं: assistant का call-first rule और आपके calling hours लागू होते हैं। Do-Not-Disturb mark किए गए number पर call नहीं होती। Call और उसका result signed webhook बनकर आपके system में वापस आते हैं। हर request JSON (snake_case) में है और times ISO 8601 में UTC हैं।"
       },
       {
         "id": "key",
@@ -439,7 +439,7 @@
       {
         "id": "what",
         "title": "ಎಪಿಐ ಯಾವುದಕ್ಕೆ",
-        "text": "ನಿಮ್ಮ ಸರ್ವರ್ ಆ ವ್ಯಕ್ತಿಯ ಕನ್ಸೆಂಟ್ ಜೊತೆ ನಮಗೆ ಒಂದು ಲೀಡ್ ಕಳುಹಿಸುತ್ತದೆ. ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನ ಯಾವುದೇ ಲೀಡ್ ತರಹ ಇದನ್ನು ನೋಡಿಕೊಳ್ಳುತ್ತೇವೆ: ಅಸಿಸ್ಟೆಂಟ್ ನ ಕಾಲ್-ಫಸ್ಟ್ ರೂಲ್, ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಮತ್ತು ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ಎಲ್ಲವೂ ಅನ್ವಯಿಸುತ್ತವೆ. ಕಾಲ್ ಮತ್ತು ಅದರ ರಿಸಲ್ಟ್ ಸೈನ್ಡ್ ವೆಬ್‌ಹುಕ್ ಆಗಿ ನಿಮ್ಮ ಸಿಸ್ಟಮ್ ಗೆ ವಾಪಸ್ ಬರುತ್ತವೆ. ಪ್ರತಿ ರಿಕ್ವೆಸ್ಟ್ JSON (snake_case) ನಲ್ಲಿ, ಸಮಯಗಳು ISO 8601 ನಲ್ಲಿ UTC."
+        "text": "ನಿಮ್ಮ ಸರ್ವರ್ ಆ ವ್ಯಕ್ತಿಯ ಕನ್ಸೆಂಟ್ ಜೊತೆ ನಮಗೆ ಒಂದು ಲೀಡ್ ಕಳುಹಿಸುತ್ತದೆ. ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನ ಯಾವುದೇ ಲೀಡ್ ತರಹ ಇದನ್ನು ನೋಡಿಕೊಳ್ಳುತ್ತೇವೆ: ಅಸಿಸ್ಟೆಂಟ್ ನ ಕಾಲ್-ಫಸ್ಟ್ ರೂಲ್ ಮತ್ತು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಅನ್ವಯಿಸುತ್ತವೆ. ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಎಂದು ಮಾರ್ಕ್ ಆದ ನಂಬರ್ ಗೆ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. ಕಾಲ್ ಮತ್ತು ಅದರ ರಿಸಲ್ಟ್ ಸೈನ್ಡ್ ವೆಬ್‌ಹುಕ್ ಆಗಿ ನಿಮ್ಮ ಸಿಸ್ಟಮ್ ಗೆ ವಾಪಸ್ ಬರುತ್ತವೆ. ಪ್ರತಿ ರಿಕ್ವೆಸ್ಟ್ JSON (snake_case) ನಲ್ಲಿ, ಸಮಯಗಳು ISO 8601 ನಲ್ಲಿ UTC."
       },
       {
         "id": "key",

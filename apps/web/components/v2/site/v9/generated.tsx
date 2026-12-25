@@ -7,6 +7,7 @@ import { WAITLIST_FORM_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
 import Link from "next/link";
 
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
+import { LegalLink } from "@/components/v2/legal/LegalLink";
 import type { SiteLang } from "@/i18n/lang";
 import { legalT } from "@/i18n/legal";
 import type { SiteT } from "@/i18n/site";
@@ -618,11 +619,15 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
                 {t("v9.ftr.6")}
               </h3>
               <ul>
-                {picks.footer.map(({ label, slug }) => (
-                  <li key={slug}>
-                    <Link href={industryPath(trade, slug)}>{t(label as Parameters<SiteT>[0])}</Link>
+                {(picks.footer as readonly { label: string; slug?: string; pack?: string }[]).map((x) => (
+                  <li key={x.label}>
+                    <Link href={x.pack ? sitePath(lang, { kind: "pack", slug: x.pack }) : industryPath(trade, x.slug ?? "")}>{t(x.label as Parameters<SiteT>[0])}</Link>
                   </li>
                 ))}
+                <li>
+                  {/* the page for every other business carries the full list */}
+                  <Link href={`${industryPath(trade, "small-business")}#ind-all-h`}>{t("v9.ftr.all")}</Link>
+                </li>
               </ul>
             </div>
           ) : null}
@@ -688,19 +693,19 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
                 </a>
               </li>
               <li>
-                <Link href="/privacy" prefetch={false}>
+                <LegalLink lang={lang} href="/privacy">
                   {t("v9.ftr.23")}
-                </Link>
+                </LegalLink>
               </li>
               <li>
-                <Link href="/terms" prefetch={false}>
+                <LegalLink lang={lang} href="/terms">
                   {t("v9.ftr.24")}
-                </Link>
+                </LegalLink>
               </li>
               <li>
-                <Link href="/data-deletion" prefetch={false}>
+                <LegalLink lang={lang} href="/data-deletion">
                   {t("v9.ftr.25")}
-                </Link>
+                </LegalLink>
               </li>
               <li>
                 <Link href={sitePath(lang, { kind: "page", page: "acceptable-use" })} prefetch={false}>

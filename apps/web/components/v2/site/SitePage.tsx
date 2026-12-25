@@ -36,7 +36,7 @@ export function SitePage({ lang, target, actions, launched = false }: { /** the 
   else if (target.page === "pricing") body = <PricingPublic t={t} p={p} lang={lang} launched={launched} />;
   else if (target.page === "how-it-works") body = <HowPage t={t} lang={lang} launched={launched} />;
   else if (target.page === "security") body = <SecurityPage t={t} lang={lang} />;
-  else if (target.page === "contact") body = <ContactPage t={t} lang={lang} chatAvailable={actions.chatAvailable} action={actions.contactChat} waitlist={start ? undefined : actions.waitlist} />;
+  else if (target.page === "contact") body = <ContactPage t={t} p={p} lang={lang} chatAvailable={actions.chatAvailable} action={actions.contactChat} waitlist={start ? undefined : actions.waitlist} />;
   else if (target.page === "status") body = <StatusPublic p={p} health={actions.health} />;
   else if (target.page === "acceptable-use") body = <RulesPage t={t} p={p} kind="aup" />;
   else if (target.page === "refunds") body = <RulesPage t={t} p={p} kind="refund" />;

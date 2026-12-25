@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { adMeasurementOffer } from "@/app/ad-measurement-actions";
 import { readUtm } from "@/lib/site/utm";
 
+import { keepLang } from "@/components/v2/controls/open-in-language";
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
 import { loadPixel, newEventId, revokePixel, trackLead } from "@/lib/ads/meta-pixel";
@@ -77,11 +78,11 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
     );
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setProblem(null);
-    if (!consent) {
-      setProblem(words.errConsent);
-      return;
-    }
+    // the button is never grey without a reason: what is missing is named, top to bottom (site audit, 22 Dec 2026); the server checks everything again
+    const robot = turnstile !== null && token === null;
+    const missing = name.trim() === "" ? words.errName : city.trim() === "" ? words.errCity : contact.trim() === "" ? words.errContact : !consent ? words.errConsent : robot ? words.errCheck : null;
+    setProblem(missing);
+    if (missing) return;
     // with the ad tick: ONE id for the server's event and the pixel's, so Meta counts them as one; the page address and the fbclid the visitor arrived with (the server adds the rest from the request)
     const eventId = ads && adOffer ? newEventId() : null;
     const adMeasurement = eventId ? { consent: true, eventId, pageUrl: window.location.href, fbclid: new URLSearchParams(window.location.search).get("fbclid"), arrivalMs: Math.round(performance.timeOrigin) } : undefined;
@@ -141,7 +142,7 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
             <span className={small}>{words.city}</span>
             <input id={`${idPrefix}-city`} autoComplete="address-level2" maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} className={input} />
           </label>
-          <button type="submit" disabled={pending || (turnstile !== null && token === null)} className="m-1 inline-flex min-h-[60px] items-center justify-center gap-2 rounded-md bg-[#c2410c] px-[30px] text-[17px] font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(194,65,12,.8)] disabled:opacity-60">
+          <button type="submit" disabled={pending} className="m-1 inline-flex min-h-[60px] items-center justify-center gap-2 rounded-md bg-[#c2410c] px-[30px] text-[17px] font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(194,65,12,.8)] disabled:opacity-60">
             {words.submit}
           </button>
         </div>
@@ -162,7 +163,7 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
         {turnstile ? <Turnstile siteKey={turnstile} lang={lang} onToken={setToken} again={again} /> : null}
         <p className="m-0 text-[13px] text-muted">
           {words.notice}{" "}
-          <a href={privacyHref} target="_blank" rel="noopener" className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
+          <a href={privacyHref} target="_blank" rel="noopener" onClick={() => keepLang(lang)} className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
         </p>
       </form>
     );
@@ -230,11 +231,11 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
       ) : null}
       <p className="text-sm text-muted">
         {words.notice}{" "}
-        <a href={privacyHref} target="_blank" rel="noopener" className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
+        <a href={privacyHref} target="_blank" rel="noopener" onClick={() => keepLang(lang)} className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
       </p>
       {problem ? <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger-text">{problem}</p> : null}
       {turnstile ? <Turnstile siteKey={turnstile} lang={lang} onToken={setToken} again={again} /> : null}
-      <button type="submit" disabled={pending || (turnstile !== null && token === null)} className={`${btnPrimary} self-start disabled:opacity-60`}>
+      <button type="submit" disabled={pending} className={`${btnPrimary} self-start disabled:opacity-60`}>
         {words.submit}
       </button>
     </form>

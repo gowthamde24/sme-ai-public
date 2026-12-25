@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { consented, oneLine, readSiteLang } from "./lead";
 import { parseLeadLimit } from "./lead-limit";
-import { chatAddress, ourWhatsappDigits } from "./whatsapp";
+import { chatAddress, ourWhatsappDigits, siteWhatsappHref } from "./whatsapp";
 
 describe("what a visitor typed is checked, never trusted", () => {
   it("makes one clean line: control characters, line breaks and direction marks become spaces, spaces collapse, a length limit holds", () => {
@@ -36,6 +36,9 @@ describe("our WhatsApp number and the chat address", () => {
     expect(ourWhatsappDigits("919876543210")).toBe("919876543210");
     expect(ourWhatsappDigits()).toBe("919502380998"); // by default: ours (SITE_WHATSAPP)
     for (const bad of ["", "abc", "0123456789", "12345", "+91 98765 4321012345678"]) expect(ourWhatsappDigits(bad), String(bad)).toBeNull();
+  });
+  it("the site's own chat link starts a message for anyone, not only for early access (site audit, 22 Dec 2026)", () => {
+    expect(decodeURIComponent(siteWhatsappHref())).toBe("https://wa.me/919502380998?text=Hi Stack19, I'd like to know more.");
   });
   it("builds a wa.me address with the whole text percent-encoded, and refuses a text that is empty or too long", () => {
     expect(chatAddress("919876543210", "Hello & bye")).toBe("https://wa.me/919876543210?text=Hello%20%26%20bye");

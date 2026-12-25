@@ -83,6 +83,10 @@ describe("website mode: the public pages (job DQ)", () => {
     expect(html.match(/<form[\s>]/g)).toHaveLength(1);
     expect(hrefs(html)).toContain(`${sitePath(lang, { kind: "home" })}#early-access`);
     expect(text(html)).toContain(siteDict(lang)["demo.title"]);
+    // the button the title promises stands above the form (site audit, 22 Dec 2026)
+    const button = /<a[^>]*data-part="contact-whatsapp"[\s\S]*?<\/a>/.exec(html);
+    expect(button?.[0], lang).toContain('href="https://wa.me/919502380998?text=Hi%20Stack19%2C%20I');
+    expect(button?.index ?? Infinity).toBeLessThan(html.indexOf("<form"));
   });
 
   it("the footer lists only the pages that are served; the pages that are not are not linked from anywhere", () => {

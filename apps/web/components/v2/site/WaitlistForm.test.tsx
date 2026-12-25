@@ -152,6 +152,27 @@ describe("Book a demo / join the waitlist (job DQ)", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: t("demo.submit") })).toBeEnabled());
   });
 
+  it("the button is on from the start and names what is missing, top to bottom, the robot check last; nothing is sent before (site audit, 22 Dec 2026)", async () => {
+    const t = siteT("te");
+    const action = vi.fn(async () => ({ ok: true }) as const);
+    render(<WaitlistForm lang="te" types={[{ slug: "other", name: t("contact.type.other") }]} langs={[{ code: "te", name: "తెలుగు" }]} words={waitlistWords(t)} action={action} privacyHref="/privacy" turnstile="site-key" />);
+    const button = screen.getByRole("button", { name: t("demo.submit") });
+    const steps = [
+      ["demo.err.name", () => fireEvent.change(screen.getByLabelText(t("demo.name")), { target: { value: "Lakshmi" } })],
+      ["demo.err.city", () => fireEvent.change(screen.getByLabelText(t("demo.city")), { target: { value: "Guntur" } })],
+      ["demo.err.contact", () => fireEvent.change(screen.getByLabelText(t("demo.contact")), { target: { value: "9876543210" } })],
+      ["demo.err.consent", () => fireEvent.click(document.querySelector('[data-part="consent"]') as HTMLElement)],
+      ["contact.err.check", () => undefined],
+    ] as const;
+    for (const [missing, fix] of steps) {
+      expect(button).toBeEnabled();
+      fireEvent.click(button);
+      expect(await screen.findByRole("alert"), missing).toHaveTextContent(t(missing));
+      fix();
+    }
+    expect(action).not.toHaveBeenCalled();
+  });
+
   it("without the consent box ticked nothing is sent, and the form says so in the page's language", async () => {
     const { t, action } = draw("te");
     fireEvent.change(screen.getByLabelText(t("demo.name")), { target: { value: "Lakshmi" } });

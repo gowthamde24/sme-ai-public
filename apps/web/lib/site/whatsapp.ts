@@ -2,7 +2,7 @@ import { BRAND_NAME } from "@/design/brand";
 
 /**
  * OUR WhatsApp number (owner, 6 Nov 2026): the ONE place it is set, for the whole public site. The home page shows it in its footer and closing line (the strings say `{whatsapp}`), and the contact form and the
- * business pages' calculator open a chat to it. On those two the number goes into the chat link only after the visitor has ticked consent and asked for the chat (job CM: the server action builds the link). No
+ * business pages' calculator open a chat to it. On those two forms the number goes into the chat link only after the visitor has ticked consent and asked for the chat (job CM: the server action builds the link); the Contact page and Talk to us also have a plain button to it. No
  * structured data or meta tag carries it. It replaced the STACK19_WHATSAPP setting, which was never set on any service. This file is not the number rule of the quote screen (lib/whatsapp/link.ts, which only its
  * redirect route may import): that one turns a customer's stored number into a link; this one holds our own public number.
  */
@@ -26,8 +26,8 @@ export function chatAddress(digits: string, text: string): string | null {
 /** Is the chat button available at all? (Always, while SITE_WHATSAPP is a number.) */
 export const chatAvailable = (): boolean => ourWhatsappDigits() !== null;
 
-/** The footer's chat link: our number, with "Hi <brand>, I'd like early access." filled in. */
+/** The chat link of the footer, the Contact page and Talk to us: our number, with "Hi <brand>, I'd like to know more." filled in. */
 export function siteWhatsappHref(): string {
   const digits = ourWhatsappDigits() ?? SITE_WHATSAPP.replace(/\D/g, "");
-  return chatAddress(digits, `Hi ${BRAND_NAME}, I'd like early access.`) ?? `https://wa.me/${digits}`;
+  return chatAddress(digits, `Hi ${BRAND_NAME}, I'd like to know more.`) ?? `https://wa.me/${digits}`;
 }

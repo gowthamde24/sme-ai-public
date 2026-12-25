@@ -3,6 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { keepLang } from "@/components/v2/controls/open-in-language";
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
 import type { LeadResult } from "@/lib/site/lead";
@@ -33,7 +34,10 @@ export function ContactForm({ lang, types, words, action, privacyHref, chatAvail
       className="flex max-w-xl flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        setProblem(null);
+        // the button is never grey without a reason: what is missing is named, top to bottom (site audit, 22 Dec 2026)
+        const missing = name.trim() === "" ? words.errName : !consent ? words.errConsent : turnstile !== null && token === null ? words.errCheck : null;
+        setProblem(missing);
+        if (missing) return;
         start(async () => {
           try {
             const out = await action({ lang, name, type, question, consent, turnstileToken: token });
@@ -71,12 +75,12 @@ export function ContactForm({ lang, types, words, action, privacyHref, chatAvail
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand-text" />
         <span>
-          {words.consent} <a href={privacyHref} target="_blank" rel="noopener" className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
+          {words.consent} <a href={privacyHref} target="_blank" rel="noopener" onClick={() => keepLang(lang)} className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
         </span>
       </label>
       {problem ? <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger-text">{problem}</p> : null}
       {turnstile ? <Turnstile siteKey={turnstile} lang={lang} onToken={setToken} again={again} /> : null}
-      <button type="submit" disabled={pending || (turnstile !== null && token === null)} className={`${btnPrimary} self-start disabled:opacity-60`}>
+      <button type="submit" disabled={pending} className={`${btnPrimary} self-start disabled:opacity-60`}>
         <MessageCircle className="size-5" aria-hidden="true" />
         {words.submit}
       </button>

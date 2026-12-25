@@ -7,6 +7,7 @@ import { LangSelect } from "@/components/v2/controls/LangSelect";
 import { ThemeButton } from "@/components/v2/controls/ThemeButton";
 import { container } from "@/components/v2/landing/ui";
 import { LegalLinks } from "@/components/v2/legal/LegalLinks";
+import { LegalLink } from "@/components/v2/legal/LegalLink";
 import { NoticeBar } from "@/components/v2/notices/NoticeBar";
 import { noticeProps } from "@/components/v2/notices/NoticeSlot";
 import { readPublicNotices } from "@/lib/notices/notices";
@@ -74,7 +75,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
           </div>
         </div>
         <footer className="border-t border-line">
-          <LegalLinks lang={lang} className={`${container} py-2`} />
+          <LegalLinks lang={lang} Anchor={LegalLink} className={`${container} py-2`} />
         </footer>
       </div>
     </V2Root>

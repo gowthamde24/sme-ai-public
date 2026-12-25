@@ -70,7 +70,7 @@ describe("M3: the pre-launch markers go after the LAUNCH button, and stay before
     expect(before).toContain('data-part="not-checked"');
     const after = page({ kind: "pack", slug: "construction" }, true);
     expect(after).not.toContain('data-part="not-checked"');
-    expect(textOf(after)).not.toMatch(/early access|No owner of this kind/i);
+    expect(textOf(after)).not.toMatch(/early access|No owner of this kind|Do you run this kind of business/i);
     expect(hasPrelaunchMarker(textOf(after))).toBe(false);
     expect(after).toMatch(/href="\/signup"/);
     for (const p of SITE_PACKS) expect(hasPrelaunchMarker(JSON.stringify(launchedData(p))), p.slug).toBe(false);

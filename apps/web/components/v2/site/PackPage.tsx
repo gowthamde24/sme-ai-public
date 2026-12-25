@@ -64,7 +64,7 @@ export function PackPage({ pack: packWords, t, lang, actions, signup }: { pack: 
             </div>
             <p className="mt-5 text-[14.5px] text-muted">{websiteOnly() ? t("demo.note") : t("hero.note")}</p>
             {!pack.validated && !launched ? (
-              // the owner's wording, 7 Dec 2026: honest, and the second sentence is a way to reach us (the contact page; the Talk to us form is there once it is open)
+              // before launch only: an invitation to owners of this kind of business (site audit, 22 Dec 2026), with a way to reach us (the contact page)
               <p className="mt-2 text-sm font-medium text-pack-text" data-accent={pack.accent} data-part="not-checked">
                 {t("packs.notValidated")}{" "}
                 <Link href={sitePath(lang, { kind: "page", page: "contact" })} className="underline underline-offset-4">

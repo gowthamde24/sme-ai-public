@@ -15,6 +15,7 @@ import { LANG_COOKIE } from "@/i18n/preferences";
 import { readSiteLangCookie, shownLangs } from "@/i18n/site-lang";
 
 import { LegalLinks } from "./LegalLinks";
+import { LegalLink } from "./LegalLink";
 
 /**
  * The frame of the Privacy and Terms pages (job BH): skip link, header (wordmark, language, theme), the page, and a footer with the legal links. Rendered ONLY by the route layout (app/(legal)/layout.tsx),
@@ -52,7 +53,7 @@ export async function LegalFrame({ children }: { children: ReactNode }) {
           </p>
         </main>
         <footer className="border-t border-line bg-surface">
-          <LegalLinks lang={lang} className={`${container} py-4`} />
+          <LegalLinks lang={lang} Anchor={LegalLink} className={`${container} py-4`} />
         </footer>
       </div>
     </V2Root>

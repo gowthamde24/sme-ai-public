@@ -61,7 +61,7 @@
     "Can I get an appointment this evening?",
     "Yes, I have a slot at 5:15 or 6. Which one is better for you?",
     "5:15, please.",
-    "Done! 5:15 this evening. I'll send the clinic address on WhatsApp."
+    "I have noted 5:15 this evening. The clinic will confirm it with you."
    ]
   },
   {
@@ -119,7 +119,7 @@
     "Can I see the 2BHK flat this Saturday?",
     "Yes, of course! Saturday morning is free. Would 11 o'clock be good?",
     "11 is fine. Where do we meet?",
-    "At the project gate. I'll send the location on WhatsApp right now."
+    "At the project gate. I have noted 11 on Saturday, and the office will confirm it with you."
    ]
   },
   {
@@ -148,7 +148,7 @@
     "I'd like to test drive the hatchback this week.",
     "Great choice! I have Thursday or Friday afternoon. Which one is better?",
     "Friday at 3.",
-    "Friday at 3 it is. I'll send the showroom location on WhatsApp."
+    "I have noted Friday at 3. The showroom will confirm it with you."
    ]
   },
   {
@@ -175,7 +175,7 @@
    "metaDescription": "Being set up: it will answer buyer calls and WhatsApp in Telugu, Hindi, Kannada and English, share your price list and show you who asked for a quote.",
    "call": [
     "Do you have 80 mm paver blocks in grey?",
-    "Yes, we have them in stock. Shall I send the price list on WhatsApp?",
+    "Yes, we have them in stock. Shall I ask the shop to send you the price list?",
     "Can you deliver to Kukatpally?",
     "We can! Tell me the day you want it, and I'll check the truck for you."
    ]
@@ -272,7 +272,7 @@
    "pack": "fashion_tailor",
    "label": "For boutiques and tailors",
    "headline": "Help with fittings and design enquiries while you stitch.",
-   "sub": "Your assistant will take calls and WhatsApp while your hands are busy, tell people what you make and how long it takes, and book fitting slots you can see on Today.",
+   "sub": "Your assistant will take calls and WhatsApp while your hands are busy, tell people what you make and how long it takes, and note fitting requests for you to confirm on Today.",
    "sections": [
     {
      "title": "What your customers ask",
@@ -288,7 +288,7 @@
     }
    ],
    "metaTitle": "AI assistant for boutiques and tailors (opening soon) | Stack19",
-   "metaDescription": "Being set up: it will answer boutique and tailoring calls and WhatsApp in Telugu, Hindi, Kannada and English, book fitting slots, and share what you make.",
+   "metaDescription": "Being set up: it will answer boutique and tailoring calls and WhatsApp in Telugu, Hindi, Kannada and English, note fitting requests, and share what you make.",
    "call": [
     "Can I book a fitting for this week?",
     "Yes, I can note a fitting for you. Which day and time suit you?",
@@ -417,7 +417,7 @@
    "pack": "gym",
    "label": "For gyms and fitness studios",
    "headline": "Help with the \"what are the fees?\" call while you train.",
-   "sub": "Your assistant will answer calls and WhatsApp while you train members, tell people your plans and timings, and book trial sessions you can see on Today.",
+   "sub": "Your assistant will answer calls and WhatsApp while you train members, tell people your plans and timings, and note trial requests for you to confirm on Today.",
    "sections": [
     {
      "title": "What your customers ask",
@@ -433,7 +433,7 @@
     }
    ],
    "metaTitle": "AI assistant for gyms and fitness studios (opening soon) | Stack19",
-   "metaDescription": "Being set up: it will answer gym calls and WhatsApp in Telugu, Hindi, Kannada and English, share plans and timings, and book trial sessions.",
+   "metaDescription": "Being set up: it will answer gym calls and WhatsApp in Telugu, Hindi, Kannada and English, share plans and timings, and note trial requests.",
    "call": [
     "Can I try a session before I join?",
     "Yes, you can ask for a trial session. Which day would you like to come?",

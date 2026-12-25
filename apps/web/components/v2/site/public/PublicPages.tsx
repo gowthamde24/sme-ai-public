@@ -83,7 +83,7 @@ const textOf = (p: PubT, a: (typeof HELP_ARTICLES)[number]): string => articleKe
 export function HelpCenter({ t, p, lang }: Props) {
   const items: HelpItem[] = HELP_ARTICLES.map((a) => {
     const k = articleKeys(a);
-    return { slug: a.slug, href: sitePath(lang, { kind: "article", slug: a.slug }), title: p(k.title), summary: p(k.summary), text: textOf(p, a), draft: a.draft ? p("pub.c.draft") : undefined };
+    return { slug: a.slug, href: sitePath(lang, { kind: "article", slug: a.slug }), title: p(k.title), summary: p(k.summary), text: `${textOf(p, a)} ${a.find ?? ""}`, draft: a.draft ? p("pub.c.draft") : undefined };
   });
   return (
     <>
@@ -107,6 +107,11 @@ export function HelpArticlePage({ t, p, lang, slug }: Props & { slug: string }) 
       <PubHead title={p(k.title)} sub={p(k.summary)} draft={a.draft ? p("pub.c.draft") : undefined} />
       <PubBody>
         <Steps items={k.body.map((key) => ({ text: p(key, v) }))} />
+        {a.more ? (
+          <p className="mt-6" data-part="help-more">
+            <Link href={sitePath(lang, { kind: "page", page: a.more })} className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">{t("nav.refunds")}</Link>
+          </p>
+        ) : null}
         <p className="mt-6">
           <Link href={sitePath(lang, { kind: "page", page: "help" })} className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">← {p("pub.help.back")}</Link>
         </p>
