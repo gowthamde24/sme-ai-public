@@ -202,6 +202,11 @@ async def create_client(request: Request) -> JSONResponse:
     return ok({"client_id": cid})
 
 
+@app.get("/reseller/clients")
+async def clients() -> JSONResponse:
+    return ok([{"id": k, "username": c.get("username"), "email": c.get("email"), "is_active": 1, "channels": {"allocated": c.get("channels", 0)}} for k, c in CLIENTS.items()])
+
+
 def _client(body_or_params: Any) -> dict[str, Any] | None:
     try:
         return CLIENTS.get(int(body_or_params.get("client_id")))
@@ -327,8 +332,10 @@ async def upload(request: Request) -> JSONResponse:
     form = _multipart_fields(request.headers.get("content-type", ""), await request.body())   # no python-multipart in the image: a plain parse of the text fields
     c = _client(form)
     kind = str(form.get("document_type") or "")
-    if c is None or kind not in ("pan", "aadhaar", "gst"):
+    if c is None or kind not in ("pan", "aadhaar", "gst", "user_photo"):
         return refuse(422)
+    if kind == "user_photo" and kind in c["docs"]:
+        return refuse(422, {}, "The photo is under review.")
     c["docs"][kind] = True
     return ok({"document_type": kind, "uploaded": True})
 
