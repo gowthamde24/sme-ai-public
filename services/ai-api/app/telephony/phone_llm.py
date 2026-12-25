@@ -474,6 +474,8 @@ class PhoneLlm:
         if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
             self.language_notes += 1
             messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]
+        elif not admitted and messages and messages[-1].get("role") == "user" and language_rule.other_indian_sentence(last, language):   # (no switch yet: nothing told the model how to take such a turn; behind the AI sentence it is shown the rest of the turn only, as before)
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.answer_only(messages[-1]["content"])}]
         model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._model(system, messages, model)
         self._denied = False
         if about_goods and not admitted:

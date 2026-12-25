@@ -215,6 +215,13 @@ def main_language(words: list[str]) -> str | None:
     return "en"
 
 
+def other_indian_sentence(text: str, current: str) -> bool:
+    """Three words or more, mainly in another Indian language than the call's, as the call's own recogniser wrote them (English says nothing: every caller mixes it in)."""
+    words = content_words(text)
+    heard = main_language(words)
+    return len(words) >= 3 and heard not in (None, "en", current) and {heard, current} != {"hi", "mr"}   # (Marathi is written in the letters of Hindi)
+
+
 def decide(current: str, text: str, streak: tuple[str | None, int] = (None, 0)) -> Decision:
     asked = requested(text)
     if asked is not None and asked in SUPPORTED:

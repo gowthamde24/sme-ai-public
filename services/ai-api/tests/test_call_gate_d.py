@@ -743,3 +743,36 @@ async def test_a_kannada_only_form_that_only_the_detector_wrote_is_not_enough(ow
 @arun
 async def test_the_same_for_two_hindi_words(own: str, said: str, want: str) -> None:
     assert await Phone().turn(own, heard("hi", said, 0.9)) == want
+
+
+# ---- a turn in another language before any switch (final5, jhi-10) ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("said", ["मैडम, छह बजे आ सकती हूँ", "ಮೇಡಂ, ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ"])
+def test_a_turn_in_another_language_before_a_switch_is_answered_not_talked_about(said: str) -> None:
+    """The call still stood on Telugu, the model wrote "I have understood your message. I am answering in Hindi." No switch, so it had no note at all."""
+    talk = _Asked("te")
+    talk.llm.starts_in("te")
+    talk.says(said, NEWS)
+    system, content = talk.shown[-1]
+    assert system == "S" and content == owner_note.answer_only(said) and owner_note.caller_text(content) == said
+    assert not any(name in content for name in persona.LANGUAGE_NAMES.values()), "the note names no language: it moves no call"
+    assert talk.llm.language_notes == 0 and owner_note.LANGUAGE_MARK not in str(talk.history)
+    assert talk.says(said, owner_note.answer_only("").strip() + " " + NEWS) == NEWS, "repeated by the model, it is not spoken"
+
+
+def test_a_telugu_caller_and_a_short_or_english_turn_get_no_such_note() -> None:
+    from tests.test_call_language_signs import _telugu_calls
+
+    lines = [line for call in _telugu_calls() for line in call] + ["ओके", "ಸರಿ ರೀ", "What is the price of this saree", "price enta andi"]
+    assert len(lines) > 100
+    for line in lines:
+        talk = _Asked("te")
+        talk.llm.starts_in("te")
+        talk.says(line, NEWS)
+        assert all(content == line for _, content in talk.shown), line
+
+
+def test_the_other_spelling_of_madam_in_hindi_is_a_word_of_address_too() -> None:
+    from app.agents.register import address
+
+    assert address.clean("मेडम, आप शाम 6 बजे आ सकती हैं?", address.CALL_TITLES_TE) == "आप शाम 6 बजे आ सकती हैं?"
