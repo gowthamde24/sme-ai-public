@@ -9,7 +9,7 @@ Answers calls On
 [hidden element <div>]
 {role=tabpanel label="What it does"}
 form:
-It knows what Priya knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.
+It knows what Priya knows: what you offer, your opening hours, your notes and your rules. When you change something, both know it from the next call.
 {label="1. What should Arjun do?"}
 ## 1 . What should Arjun do?
 Write it in your own words. You can also leave this empty.
