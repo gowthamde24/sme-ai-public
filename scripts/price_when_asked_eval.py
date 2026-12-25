@@ -156,7 +156,7 @@ async def run(model: str, key: str | None, only: list[int], compare: bool = Fals
     def listed(i: int) -> bool:   # does the code already take the rule away in this turn?
         if price_note.owner_words([NOTE.get(i, "")]):
             return False   # the owner wrote about prices: the rule rides in every turn
-        return not decide([*BEFORE.get(i, []), {"role": "user", "content": TURNS[i][2]}]) or price_note.owner_tells_first(NOTE.get(i, ""))
+        return not decide([*BEFORE.get(i, []), {"role": "user", "content": TURNS[i][2]}])
 
     asked = [(i, way) for i in only for way in ((("old",) if old else ()) + ("new",) + (("rule",) if listed(i) else ()) if compare else ("new",))]
     if compare:

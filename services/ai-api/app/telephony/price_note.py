@@ -65,23 +65,9 @@ def told(line: str) -> bool:
     return bool(all_amounts_paise(line)) or bool(bare_paise(line, price_context=False))
 
 
-# the owner's own words "tell the price first" (notes, answers, training, the employee's instructions): one sentence that names a price, says "first" or "at once", says "tell", and does not say no
+# the owner writes about a price, fee, rate or cost
 _PRICE = _words(r"\b(?:prices?|fees?|rates?|costs?|charges?)\b|ధర(?!్)|రేట|ఫీజ|ఫీస|ఖరీద|ప్రైస్|कीमत|क़ीमत|दाम|रेट|फीस|फ़ीस|भाव|ಬೆಲೆ|ದರ(?!್)|ರೇಟ್|ಫೀಸ್|ಶುಲ್ಕ")
-_FIRST = _words(r"\bfirst\b|\bup ?-?front\b|\bat once\b|\bstraight ?away\b|\bright away\b|\bimmediately\b|\bbefore (?:they|the \w+|any\w+) asks?\b|\bwithout (?:being asked|waiting)\b|\beven (?:if|when) (?:they|the \w+) (?:do|does|did|have|has)(?: not|n't)\b"
-                r"|ముందు|ముందే|మొదట|మొదటే|వెంటనే|पहले|तुरंत|ಮೊದಲ|ಮೊದಲು|ತಕ್ಷಣ")
-_TELL = _words(r"\b(?:tell|say|give|mention|state|quote|share|start with|begin with|open with|include)\b|చెప్ప|చెప్తు|ఇవ్వ|बता|बोल|कह|ಹೇಳ|ತಿಳಿಸ")
-_NOT_SO = _words(r"\b(?:never|not|don'?t|only|until|unless|then|after)\b(?! (?:asked|waiting))|\bask\w* (?:for |about |what )?(?:the |a |its |our )?(?:price|cost|fee|rate|charge)|\bfirst ask\b"
-                 r"|చెప్పవద్దు|చెప్పొద్దు|చెప్పకండి|చెప్పకూడదు|చెప్పకు|తర్వాత|తరువాత|(?:ధర|రేటు|ఫీజు)\S* అడిగి|नहीं|(?<![\u0900-\u097f])(?:मत |ना? बता)|बाद|फिर|(?:कीमत|दाम|रेट|फीस) पूछ|ಹೇಳಬೇಡ|ಹೇಳಬಾರದು|ನಂತರ|ಆಮೇಲೆ|(?:ಬೆಲೆ|ರೇಟ್|ಫೀಸ್) ಕೇಳಿದ")
-_EVEN_UNASKED = _words(r"\beven (?:if|when) (?:they|the \w+) (?:do|does|did|have|has)(?: not|n't) ask\w*(?: for| about)?(?: it| the \w+)?")
 _SENTENCES = re.compile(r"[.!?।;\n]+")
-
-
-def owner_tells_first(system: str) -> bool:
-    """Do the owner's words in these instructions say to tell prices before anybody asks?"""
-    for sentence in _SENTENCES.split(nfc(system.replace(persona.PRICE_WHEN_ASKED, " "))):
-        if _PRICE.search(sentence) and _FIRST.search(sentence) and _TELL.search(sentence) and not _NOT_SO.search(_EVEN_UNASKED.sub(" ", sentence)):
-            return True
-    return False
 
 
 _BRACKETS = re.compile(r'[\[\](){}"\u201c\u201d]+')
@@ -124,7 +110,7 @@ def owner_quote(system: str) -> str:
 
 def waits(system: str) -> bool:
     """Do prices wait for the question on this call? Only where its instructions hold the rule: not on a goal call (its amount is in the goal), not for an employee that may not state prices, not without listed prices."""
-    return persona.PRICE_WHEN_ASKED in system and (bool(owner_quote(system)) or not owner_tells_first(system))
+    return persona.PRICE_WHEN_ASKED in system
 
 
 def wanted(messages: Sequence[dict[str, str]], heard: Sequence[str] = (), owner: str = "") -> bool:
