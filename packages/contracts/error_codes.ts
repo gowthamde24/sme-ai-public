@@ -453,6 +453,7 @@ export const API_ERROR_CODES = [
   "policy_acceptance_required",
   "policy_version_outdated",
   "practice_busy",
+  "practice_employee_off",
   "practice_unavailable",
   "preview_expired",
   "preview_unavailable",

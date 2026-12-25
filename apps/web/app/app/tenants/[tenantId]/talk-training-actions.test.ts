@@ -86,6 +86,27 @@ describe("How I talk to customers: the Owner's moves", () => {
     vi.stubEnv("TALK_TRAINING_SCREENS", "");
     expect(await practiceCallAction(T, "te", turns, null)).toEqual({ ok: false, error: "not_available" });
   });
+  it("typed practice with an AI employee: sent only with EMPLOYEE_COPY on, and its refusals are closed words", async () => {
+    const ID = "77777777-7777-4777-8777-777777777777";
+    const turns = [{ who: "customer", text: "Hello" }];
+    h.practice.mockReset().mockResolvedValue({ reply: "Hi", ended: false, handover: false, employeeId: ID });
+    vi.stubEnv("EMPLOYEES", "1");
+    vi.stubEnv("EMPLOYEE_COPY", "");
+    await practiceCallAction(T, "te", turns, null, ID);
+    expect(h.practice).toHaveBeenLastCalledWith("tok", T, "te", turns, null);
+    vi.stubEnv("EMPLOYEE_COPY", "1");
+    expect(await practiceCallAction(T, "te", turns, null, ID)).toMatchObject({ ok: true, data: { employeeId: ID } });
+    expect(h.practice).toHaveBeenLastCalledWith("tok", T, "te", turns, null, ID);
+    await practiceCallAction(T, "te", turns, null, null);
+    expect(h.practice).toHaveBeenLastCalledWith("tok", T, "te", turns, null);
+    h.practice.mockClear();
+    for (const bad of ["../x", 7, ""]) expect(await practiceCallAction(T, "te", turns, null, bad)).toEqual({ ok: false, error: "invalid" });
+    expect(h.practice).not.toHaveBeenCalled();
+    h.practice.mockRejectedValueOnce(new ApiRequestError(409, "practice_employee_off", "x"));
+    expect(await practiceCallAction(T, "te", turns, null, ID)).toEqual({ ok: false, error: "employee_off" });
+    h.practice.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "x"));
+    expect(await practiceCallAction(T, "te", turns, null, ID)).toEqual({ ok: false, error: "employee_gone" });
+  });
   it("a lapsed sign-in sends the person to sign in", async () => {
     h.put.mockRejectedValue(new ApiAuthError("out"));
     await expect(saveTalkTrainingAction(T, EDIT)).rejects.toThrow("redirect:/login");

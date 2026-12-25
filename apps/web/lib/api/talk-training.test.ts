@@ -87,6 +87,10 @@ describe("the three calls", () => {
     expect(String(calls[0][0])).toMatch(new RegExp(`/v1/tenants/${T}/talk-training/practice$`));
     expect(JSON.parse(String(calls[0][1].body))).toEqual({ language: "te", turns: [{ who: "customer", text: "Hello" }], training: toApi(draft) });
     expect(JSON.parse(String(calls[1][1].body))).not.toHaveProperty("training");
+    expect(JSON.parse(String(calls[1][1].body))).not.toHaveProperty("employee_id");
+    await practiceCall("tok", T, "en", [{ who: "customer", text: "Hi" }], null, "e1");
+    expect(JSON.parse(String(calls[2][1].body)).employee_id).toBe("e1");
+    expect(parsePracticeReply({ reply: "ok", ended: false, handover: false, employee_id: "e1" })).toEqual({ reply: "ok", ended: false, handover: false, employeeId: "e1" });
     expect(() => parsePracticeReply({ reply: "", ended: false })).toThrow();
     expect(() => parsePracticeReply({ reply: "ok" })).toThrow();
   });
