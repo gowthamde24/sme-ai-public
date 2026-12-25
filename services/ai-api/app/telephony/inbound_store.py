@@ -5,14 +5,19 @@ session runs it in a thread. The caller's number is never written here: an inbou
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from typing import Any, Protocol
 
 from app.rpc_base import RpcClient
 from app.telephony import visit_week
 from app.telephony.line_limits import WorkspaceLines
 from app.telephony.outcome import CallOutcome
+
+log = logging.getLogger("app.telephony.inbound_store")
 
 
 class Principal(Protocol):
@@ -21,6 +26,8 @@ class Principal(Protocol):
 
 
 LINE_TTL_S = 300.0
+LINE_FRESH_S = 15.0        # older than this the row is read again beside the call's admission: Pause and Go live reach the next call
+LINE_FRESH_WAIT_S = 0.5    # ... which waits this long for it at most, then goes on with the row it has
 FACT_PACK_TTL_S = 60.0
 
 
@@ -32,6 +39,8 @@ class InboundStore:
         self._wallet = wallet_enforced   # BILLING_CHARGE_CALLS: an inbound call past the wallet's floor is refused (see app.wallet_gate)
         self._live = live   # TELEPHONY_MODE=live: a caller is a real caller, so the call is charged and counted. A sandbox deployment's calls are tests: free, and marked as tests
         self._lines: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._asked: dict[str, float] = {}   # when a kept row was last read again
+        self._again = ThreadPoolExecutor(max_workers=4, thread_name_prefix="line-row")
         self._packs: dict[uuid.UUID, tuple[float, dict[str, Any]]] = {}
 
     def scheduler_token(self) -> str:
@@ -52,24 +61,34 @@ class InboundStore:
     def line_find(self, number: str) -> dict[str, Any] | None:
         """The line's row (its workspace, whether it answers, the names a call says), with `lines` (how many calls the workspace may have at once) when EXTRA_LINES is on and it could be read. The lines
         come from their own, shorter memory (line_limits.py), so a line bought or paused applies within seconds, not within the minutes the row is kept."""
+        hit = self._lines.get(number)
+        now = time.monotonic()
+        again = None
+        if hit is not None and now - hit[0] < LINE_TTL_S and now - max(hit[0], self._asked.get(number, 0.0)) >= LINE_FRESH_S:
+            self._asked[number] = now
+            again = self._again.submit(self._read_line_row, number)   # beside the read of the lines below, which is as old: the call does not wait for two reads after each other
         found = self._line_row(number)
+        total = None
         if found is not None and self.workspace_lines is not None:
+            with suppress(ValueError):
+                total = self.workspace_lines.total(uuid.UUID(str(found.get("tenant_id"))))
+        if again is not None:
             try:
-                tenant = uuid.UUID(str(found.get("tenant_id")))
-            except ValueError:
-                return found
-            total = self.workspace_lines.total(tenant)
-            if total is not None:
-                found = {**found, "lines": total}
-        return found
+                found = again.result(LINE_FRESH_WAIT_S)
+            except Exception as exc:  # noqa: BLE001 - slow or failed: the row we have, as before (a late answer is there for the next call)
+                log.warning("line_row not_fresh %s", exc.__class__.__name__)
+        return {**found, "lines": total} if found is not None and total is not None else found
 
     def _line_row(self, number: str) -> dict[str, Any] | None:
         """A found line is remembered for LINE_TTL_S, so a call's admission does not wait for the database
-        (owner, 6 Nov 2026: first sound under a second); a change to a line (switched off, renamed) applies within that time."""
-        now = time.monotonic()
+        (owner, 6 Nov 2026: first sound under a second); a change to a line (paused, renamed) applies within LINE_FRESH_S (`line_find`)."""
         hit = self._lines.get(number)
-        if hit is not None and now - hit[0] < LINE_TTL_S:
+        if hit is not None and time.monotonic() - hit[0] < LINE_TTL_S:
             return dict(hit[1])
+        return self._read_line_row(number)
+
+    def _read_line_row(self, number: str) -> dict[str, Any] | None:
+        now = time.monotonic()
         out = self._call("phone_line_find", {"p_number": number})
         found = out if isinstance(out, dict) else None
         blocked = False
@@ -147,6 +166,11 @@ class InboundStore:
     def call_sound(self, tenant_id: uuid.UUID) -> dict[str, Any] | None:
         """The workspace's voice choices, voice gender, speed, style and main language (migration 998818) for this call (the scheduler account reads them; app/conversation/sound.py decides what they mean). None when unreadable."""
         out = self._call("call_sound_for_call", {"p_tenant_id": str(tenant_id)})
+        return out if isinstance(out, dict) else None
+
+    def hand_over(self, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        """The phone a caller who asks for a person is connected to, and when (public.call_hand_over_for_call); None: the shop did not choose it. Never logged."""
+        out = self._call("call_hand_over_for_call", {"p_tenant_id": str(tenant_id)})
         return out if isinstance(out, dict) else None
 
     def employee_runtime(self, tenant_id: uuid.UUID, employee_id: uuid.UUID | None, line: str | None) -> dict[str, Any] | None:

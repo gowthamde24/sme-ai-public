@@ -2258,6 +2258,18 @@
       "extras": []
     },
     {
+      "code": "hand_over_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Connecting a caller to your phone is not available yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "has_business_records",
       "statuses": [
         409
@@ -2303,6 +2315,18 @@
         "support_requests"
       ],
       "default_message": "This request is closed. Start a new one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "hours_wrong",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "The end must be after the start.",
       "wait": false,
       "extras": []
     },
@@ -4261,6 +4285,18 @@
       "extras": []
     },
     {
+      "code": "not_a_mobile",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Give an Indian mobile number with ten digits.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "not_a_search",
       "statuses": [
         422
@@ -5051,6 +5087,18 @@
         "connectors"
       ],
       "default_message": "Calls are made only between 9 am and 9 pm India time.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "own_line",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "This number is answered by your assistant. Give your own mobile number.",
       "wait": false,
       "extras": []
     },

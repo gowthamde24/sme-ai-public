@@ -196,6 +196,7 @@ class Runtime:
     number_listing: Any = None   # reads a workspace's own numbers: no picker, no VoiceLink login
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
+    employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant; False: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
     me_style: Any = None   # how the assistant talks to ME (per user); None = 404
     setup_flow: Any = None   # SETUP_FLOW: the SetupFlowService; None = off

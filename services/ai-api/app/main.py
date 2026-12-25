@@ -152,6 +152,7 @@ from app.dues.routes import router as dues_router
 from app.education import errors as education_errors
 from app.education.repository import PostgrestEducationRepository
 from app.education.routes import router as education_router
+from app.employees.copy_routes import router as employee_copy_router
 from app.employees.lookup import task_employee_lookup
 from app.employees.repository import EmployeeRepository
 from app.employees.routes import channels_router
@@ -929,6 +930,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             announce_takeover=settings.takeover_announce,
             takeover_allowed=settings.takeover_allowed,
             search_enabled=settings.call_search,
+            hand_over_on=settings.call_hand_over,
         ),
         live_calls=live_calls,
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),
@@ -1074,6 +1076,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             if settings.employees
             else None
         ),
+        employee_copy=settings.employee_copy,
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
         admin_outbound=_admin_outbound_service(config, settings),
@@ -2330,6 +2333,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)
     app.include_router(sell_lists_router)
+    app.include_router(employee_copy_router)   # (before /employees/{id})
     app.include_router(employees_router)
     app.include_router(channels_router)
     app.include_router(outcomes_router)

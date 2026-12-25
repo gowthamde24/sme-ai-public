@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.employees import copies
+
 ROLE_WORDS = {
     "receptionist": "the receptionist", "sales": "the sales assistant", "follow_up": "the follow-up assistant", "collections": "the payments assistant",
     "support": "the support assistant", "appointments": "the appointments assistant", "custom": "an assistant",
@@ -66,7 +68,7 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call", *, main_prices_o
         lines.append(ASK_OWNER_FIRST + ", ".join(ask) + ". Say the team will do it after the owner agrees.")
     raw_autonomy = emp.get("autonomy")
     autonomy: Mapping[str, Any] = raw_autonomy if isinstance(raw_autonomy, Mapping) else {}
-    if is_default(emp) and main_prices_off:
+    if is_default(emp) and (main_prices_off or copies.no_prices(emp)):   # (a copy of the main assistant follows the main switch and may have the rule for itself)
         lines.append(NO_PRICES)
     if not is_default(emp):
         if autonomy.get("may_answer_prices") is False:
@@ -81,6 +83,8 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call", *, main_prices_o
     extra = str(emp.get("extra_instructions") or "").strip()
     if extra:
         lines.append(OWN_WORDS + " ".join(extra.split()))
+    if copies.is_copy(emp):
+        lines.extend(copies.lines(emp, OWN_WORDS))
     return "\n".join(lines)
 
 
@@ -103,6 +107,8 @@ def apply(emp: Mapping[str, Any] | None, sound_row: dict[str, Any] | None, train
     if extra_never:
         seen = {str(w).casefold() for w in train.get("never_say") or []}
         train["never_say"] = [*(train.get("never_say") or []), *[w for w in extra_never if w.casefold() not in seen]]
+    if copies.is_copy(emp):   # a copy of the main assistant (app/employees/copies.py): the main one's record with its own name, voice and rules on top
+        return copies.apply(emp, sound_row if isinstance(sound_row, dict) else None, train)
     if is_default(emp):
         return sound_row, (train or training), assistant
     row = dict(sound_row) if isinstance(sound_row, dict) else {}

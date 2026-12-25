@@ -98736,6 +98736,39 @@
    "kn": "reviewed"
   }
  },
+ "mya.pause.no": {
+  "en": "Keep it on",
+  "te": "ఆన్‌లోనే ఉంచండి",
+  "hi": "चालू रखें",
+  "kn": "ಆನ್ ಇರಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.pause.yes": {
+  "en": "Turn off calls",
+  "te": "కాల్స్ ఆఫ్ చేయండి",
+  "hi": "कॉल बंद करें",
+  "kn": "ಕಾಲ್ಸ್ ಆಫ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.pause.ask": {
+  "en": "Calls to your number will not be answered while your assistant is off. WhatsApp and website messages continue as set. It takes a few minutes.",
+  "te": "మీ అసిస్టెంట్ ఆఫ్‌లో ఉన్నప్పుడు మీ నంబర్‌కి వచ్చే కాల్స్‌కి జవాబు ఉండదు. WhatsApp, వెబ్‌సైట్ మెసేజ్‌లు ఇప్పుడు ఉన్నట్టే కొనసాగుతాయి. దీనికి కొన్ని నిమిషాలు పడుతుంది.",
+  "hi": "असिस्टेंट बंद रहने पर आपके नंबर पर आने वाली कॉल का जवाब नहीं दिया जाएगा। WhatsApp और वेबसाइट के मैसेज पहले की तरह चलते रहेंगे। इसमें कुछ मिनट लगते हैं।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆಫ್ ಆಗಿರುವಾಗ ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಬರುವ ಕಾಲ್ಸ್‌ಗೆ ಉತ್ತರ ಸಿಗುವುದಿಲ್ಲ. ವಾಟ್ಸಾಪ್ ಮತ್ತು ವೆಬ್‌ಸೈಟ್ ಮೆಸೇಜಸ್ ಈಗಿನಂತೆಯೇ ಮುಂದುವರಿಯುತ್ತವೆ. ಇದಕ್ಕೆ ಕೆಲವು ನಿಮಿಷ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "mya.missing.title": {
   "en": "Needed before it can go live",
   "te": "లైవ్‌కు వెళ్లే ముందు కావాల్సినవి",
@@ -115629,6 +115662,28 @@
    "kn": "reviewed"
   }
  },
+ "jobs.page.says_fixed": {
+  "en": "This first line is fixed for the calls it makes. You can change its name at the top of this page.",
+  "te": "ఇది చేసే కాల్స్‌లో మొదటి మాట మారదు. దీని పేరును ఈ పేజీ పైన మార్చవచ్చు.",
+  "hi": "यह जो कॉल करता है, उनकी पहली लाइन तय है। इसका नाम आप इस पेज पर ऊपर बदल सकते हैं।",
+  "kn": "ಇದು ಮಾಡುವ ಕಾಲ್ಸ್‌ನ ಮೊದಲ ಮಾತು ಬದಲಾಗುವುದಿಲ್ಲ. ಇದರ ಹೆಸರನ್ನು ಈ ಪೇಜ್‌ನ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.page.says_edit": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.page.finds": {
   "en": "What it finds out",
   "te": "ఏం తెలుసుకుంటుంది",
@@ -115825,6 +115880,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.job.last.call": {
+  "en": "Last call: {when}",
+  "te": "చివరి కాల్: {when}",
+  "hi": "आखिरी कॉल: {when}",
+  "kn": "ಕೊನೆಯ ಕಾಲ್: {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.job.says_back": {
+  "en": "← Back to the team member",
+  "te": "← టీమ్ మెంబర్ పేజీకి వెనక్కి",
+  "hi": "← टीम मेंबर के पेज पर वापस",
+  "kn": "← ಟೀಮ್ ಮೆಂಬರ್ ಪೇಜ್‌ಗೆ ಹಿಂದಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.job.on": {
@@ -175664,6 +175741,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.status.waits_calls": {
+  "en": "Ready, waiting for calls",
+  "te": "సిద్ధంగా ఉంది, కాల్స్ కోసం చూస్తోంది",
+  "hi": "तैयार है, कॉल का इंतज़ार है",
+  "kn": "ಸಿದ್ಧವಾಗಿದೆ, ಕಾಲ್ಸ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cx.fb.off": {

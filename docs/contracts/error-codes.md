@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (651)
+## Codes (655)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -197,10 +197,12 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `google_calendar_unavailable` | 502 | google_calendar |  |  | Google did not answer. Try again in a moment. |
 | `google_contacts_refused` | 409 | google_contacts |  |  | Google did not let us read your contacts. Check that you allowed it, and try again. |
 | `google_contacts_try_later` | 503 | google_contacts | yes |  | Google did not answer. Try again in a moment. |
+| `hand_over_unavailable` | 409 | telephony |  |  | Connecting a caller to your phone is not available yet. |
 | `has_business_records` | 409 | main |  |  | This person has orders, quotes, money or school records, so they cannot be removed as not a customer. |
 | `held_by_support` | 409 | assistant_status, jobs |  |  | Stack19 support paused your assistant. Ask support to resume it. |
 | `hello_not_approved` | 409 | outbox |  |  | The hello message is not approved by WhatsApp yet, so your message cannot wait. Call instead. |
 | `help_closed` | 409 | support_requests |  |  | This request is closed. Start a new one. |
+| `hours_wrong` | 422 | telephony |  |  | The end must be after the start. |
 | `http_error` | 400 | errors |  |  | Request failed. |
 | `idempotency_conflict` | 409 | developer_api |  |  | This Idempotency-Key was used with a different body. Use a new key for a new lead. |
 | `idempotency_key_required` | 400 | developer_api |  |  | Send an Idempotency-Key header (1 to 100 characters), the same one when you retry. |
@@ -358,6 +360,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `nobody_ready` | 409 | outgoing, setup_flow |  |  | Nobody on the list is ready: each person needs an agreement and a number that may be called. |
 | `nobody_to_ask` | 422 | turns |  |  | Nobody left out needs asking. |
 | `nobody_to_call` | 422 | visit_lists |  |  | Nobody on this list can be called. |
+| `not_a_mobile` | 422 | telephony |  |  | Give an Indian mobile number with ten digits. |
 | `not_a_search` | 422 | lead_finder |  |  | Say what to find and where, for example: find new retailers in Jayanagar. |
 | `not_allowed_target` | 409 | admin |  |  | That person or login cannot be changed this way. |
 | `not_an_answer` | 422 | knowledge |  |  | Only a line the assistant said can be corrected. |
@@ -421,6 +424,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `outreach_state` | 409 | main |  |  | That is not possible in the state it is in now. |
 | `outreach_unavailable` | 503 | outreach |  |  | This is not available right now. |
 | `outside_calling_hours` | 409 | connectors |  |  | Calls are made only between 9 am and 9 pm India time. |
+| `own_line` | 409 | telephony |  |  | This number is answered by your assistant. Give your own mobile number. |
 | `own_role` | 409 | main |  |  | You cannot change your own role. Ask another Owner or Admin. |
 | `own_voice_unavailable` | 503 | ownvoice |  |  | Your own voice is not available right now. |
 | `owner_approval_required` | 403 | main |  |  | This quote needs the Owner's approval. |

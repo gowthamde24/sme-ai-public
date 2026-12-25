@@ -27,7 +27,7 @@ from fastapi.responses import JSONResponse
 
 from app.connectors.phone import normalise, normalise_line
 from app.errors import not_found
-from app.telephony import gate, inbound, voicelink
+from app.telephony import closed_line, gate, inbound, voicelink
 from app.telephony.inbound_routes import (
     InboundService,
     OutboundCall,
@@ -35,6 +35,7 @@ from app.telephony.inbound_routes import (
     _close,
     _number_keeper,
     _prepare,
+    _prepare_for,
     _service,
     caller_marks,
     run_admitted,
@@ -135,6 +136,8 @@ async def handle(service: InboundService | None, bv: Any, live: Any, token: str,
         if decision.reason == "too_many_calls":
             _missed(service, start, key)
             _lines_full(service, live)
+        if decision.reason in closed_line.REASONS:
+            await _say_closed(service, bv, live, line, start)
         return await _refuse(wire, line, decision.reason)
     if service.missed is not None:
         service.missed.answered(_call_key(key, start))
@@ -526,6 +529,24 @@ async def inbound_call(request: Request, token: str) -> JSONResponse:
     ws_base = base.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
     log.info("voicelink_inbound_call call_fp=%s", inbound.fingerprint(config.fingerprint_key(), call_id))
     return JSONResponse({"ws_url": f"{ws_base}/v1/telephony/voicelink/ws/{token}?call_id={call_id}", "webhook_url": f"{base}/v1/telephony/voicelink/webhook/{token}"})
+
+
+async def _say_closed(service: InboundService, bv: Any, live: Any, line: Any, start: Any) -> None:
+    """A paused business: one polite sentence in its own voice before the call ends (closed_line.py). Never fails the refusal."""
+    number = normalise_line(start.to_number)
+    if number is None or not closed_line.CAP.take(number, live.count() if live is not None else 0, service.gate_settings.max_concurrent):
+        return log.info("closed_line said=no why=cap")
+    try:
+        found = await inbound.find_line_quick(service.store.line_find, number) or {}
+        shop = str(found.get("business") or "").strip() or service.business
+        prepared = await asyncio.wait_for(_prepare_for(service, bv, uuid.UUID(str(found["tenant_id"])), business=shop, line=number), closed_line.VOICE_WAIT_S)
+        language = prepared.language or service.language
+        said = await closed_line.say(line, prepared.parts.tts, closed_line.sentence(language, shop), language, service.budget)
+        log.info("closed_line said=%s language=%s", "yes" if said else "no", language)
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        log.warning("closed_line failed %s", exc.__class__.__name__)
+    finally:
+        closed_line.CAP.give_back()
 
 
 async def _refuse(wire: Any, line: Any, reason: str) -> None:

@@ -562,6 +562,10 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('call_text_retention',
    $$insert into public.call_text_retention (tenant_id) values (%1$L) on conflict (tenant_id) do update set days = null$$,
    'days = days', $$delete from public.call_text_retention where tenant_id = %1$L$$, false),
+  -- 26 Dec 2026: whether a caller who asks for a person is connected to the owner's phone (one row per workspace; no row = never)
+  ('call_hand_over_settings',
+   $$insert into public.call_hand_over_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set enabled = false$$,
+   'enabled = enabled', $$delete from public.call_hand_over_settings where tenant_id = %1$L$$, false),
   -- 1 Dec 2026: send on request: the Owner's switches (one row per workspace) and the log of what was sent when a customer asked
   ('send_on_request_settings',
    $$insert into public.send_on_request_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set daily_limit = 5$$,
@@ -1101,6 +1105,8 @@ select t, r, s, i, u, d from (values
   ('call_back_numbers', 'sales', true, false, false, false), ('call_back_numbers', 'viewer', false, false, false, false),
   ('call_text_retention', 'owner', true, false, false, false), ('call_text_retention', 'admin', true, false, false, false),
   ('call_text_retention', 'sales', false, false, false, false), ('call_text_retention', 'viewer', false, false, false, false),
+  ('call_hand_over_settings', 'owner', true, false, false, false), ('call_hand_over_settings', 'admin', true, false, false, false),
+  ('call_hand_over_settings', 'sales', false, false, false, false), ('call_hand_over_settings', 'viewer', false, false, false, false),
   ('send_on_request_settings', 'owner', true, false, false, false), ('send_on_request_settings', 'admin', true, false, false, false),
   ('send_on_request_settings', 'sales', false, false, false, false), ('send_on_request_settings', 'viewer', false, false, false, false),
   ('send_on_request_log', 'owner', true, false, false, false), ('send_on_request_log', 'admin', true, false, false, false),
