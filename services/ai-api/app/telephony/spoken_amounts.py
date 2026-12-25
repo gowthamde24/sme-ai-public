@@ -1046,6 +1046,51 @@ def bare_paise(text: str, *, price_context: bool = False, names: frozenset[str] 
 _NAMES_IT = _set("booking reference ref count order token account house ward roll serial thread member బుకింగ్ రిఫరెన్స్ రెఫరెన్స్ ఆర్డర్ ఇంటి అకౌంట్ కౌంట్ मकान बुकिंग रेफरेंस रेफरन्स ऑर्डर अकाउंट काउंट खाता ಬುಕಿಂಗ್ ರೆಫರೆನ್ಸ್ ಆರ್ಡರ್ ಮನೆ ಅಕೌಂಟ್ ಕೌಂಟ್")
 
 
+# ---- a call whose AI employee may not state a price (25 Dec 2026): every number that can be one counts, also a small one ("Tea is 20.") and one beside a fee word. Read only then: with prices on nothing here is asked
+FEE_WORDS = re.compile(r"\bfees?\b|ఫీజు|ఫీజ్|ఫీస్|फ़ीस|फीस|फ़ीस|शुल्क|ಫೀಸ್|ಫೀಸು|ಫೀಜು|ಶುಲ್ಕ", re.IGNORECASE)
+_NAMED_BY = _set("class grade standard std room floor door house flat plot shop no number phone mobile order booking token batch section route bus platform gate lane street road block sector page step part level age ages counter extension "
+                 "తరగతి క్లాస్ రూమ్ ఫ్లోర్ నంబర్ ఆర్డర్ బ్యాచ్ కక్ష్య कक्षा क्लास रूम कमरा नंबर ऑर्डर बैच मंजिल ತರಗತಿ ಕ್ಲಾಸ್ ರೂಮ್ ನಂಬರ್ ಆರ್ಡರ್ ಬ್ಯಾಚ್ ಮಹಡಿ")
+
+
+def possible_prices(text: str, *, asked: bool) -> list[int]:
+    """The numbers of a sentence (its clock times taken out) that may be a price, in paise. `asked`: a price was asked, so a number that ends its phrase is one ("It is 400."); without that only beside a price or fee word."""
+    if len(text) > 2000:
+        return [a for part in parts(text, 2000) if part is not None for a in possible_prices(part, asked=asked)]
+    tokens = _tokens(" ".join(text.split()))
+    cue = FEE_WORDS.search(text) is not None or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
+    if not cue and not asked:
+        return []
+    found: list[int] = []
+    i = 0
+    while i < len(tokens):
+        if not tokens[i].items or tokens[i].items[0][0] in (AND, A):
+            i += 1
+            continue
+        end = i + 1
+        while end < len(tokens) and tokens[end].items and tokens[end].items[0][0] not in (AND, A):
+            end += 1
+        run, before = tokens[i:end], tokens[i - 1] if i else None
+        after = tokens[end] if end < len(tokens) else None
+        i = end
+        digits = "".join(c for c in text_of(run) if c.isdigit())
+        if len(digits) >= 7 and "," not in text_of(run) or before is not None and before.word in _NAMED_BY:
+            continue   # a phone number; "class 5", "room 204"
+        if after is not None and (_counted(after) or after.word.startswith(_MONTH) or after.word in _PERCENT) or before is not None and before.word.startswith(_MONTH):
+            continue   # "40 seats", "15 June", "50 percent"
+        value = _value(_split_items(run))   # (in paise)
+        if not digits and value is not None and value < 1000:
+            continue   # "this one", "both the two"
+        if value is not None and 190000 <= value <= 209900 and not cue:
+            continue   # a year
+        if cue or after is None or not _is_word(after) or _ends_a_price(after):
+            found.append(UNKNOWN if value is None else value)
+    return found
+
+
+def text_of(run: list[_Token]) -> str:
+    return " ".join(t.word for t in run)
+
+
 def _named_or_had(tokens: list[_Token], i: int) -> bool:
     return any(t.word in _NAMES_IT for t in tokens[max(0, i - 3): i]) or any(t.word in _HAVE for t in tokens[max(0, i - 1): i])
 

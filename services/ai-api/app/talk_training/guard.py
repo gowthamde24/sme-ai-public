@@ -64,6 +64,17 @@ def safe_line(text: str, never_say: Sequence[str], language: str) -> str:
     return text
 
 
+# a parent asks about their own child's account ("how much do I still owe?", "ఇంకా ఎంత కట్టాలి"): the general fee is no answer to that (owner, 25 Dec 2026)
+CHILD_ACCOUNT = re.compile(r"\bow(?:e|es|ed|ing)\b|\bdues?\b|\bpending\b|\boutstanding\b|\bbalance\b|\barrears\b|\bremaining\b|\bstill (?:have to |need to |to )?pay\b|\b(?:left|yet) to pay\b|\b(?:have|did|has) (?:i|we|he|she) (?:already )?pa(?:id|y)\b"
+                           r"|బకాయి|బాకీ|బాకి|పెండింగ్|బ్యాలెన్స్|డ్యూ|ఇంకా ఎంత|ఎంత కట్టాం|ఎంత కట్టాము|बकाया|बाकी|बाक़ी|पेंडिंग|बैलेंस|ड्यू|और कितन[ाीे]|कितन[ाीे] (?:फीस )?भर[ाीे]? (?:दी|दिया|चुके)"
+                           r"|ಬಾಕಿ|ಪೆಂಡಿಂಗ್|ಬ್ಯಾಲೆನ್ಸ್|ಡ್ಯೂ|ಇನ್ನೂ ಎಷ್ಟು|ಇನ್ನು ಎಷ್ಟು", re.IGNORECASE)
+CHILD_ACCOUNT_SAFE = {   # drafts for native review
+    "en": "The school will tell you about your child's account.",
+    "te": "మీ పిల్లల fees account గురించి school వాళ్ళు చెప్తారండీ.",
+    "hi": "आपके बच्चे के fees account के बारे में school आपको बताएगा।",
+    "kn": "ನಿಮ್ಮ ಮಗುವಿನ ಫೀಸ್ ಅಕೌಂಟ್ ಬಗ್ಗೆ ಶಾಲೆಯವರು ನಿಮಗೆ ಹೇಳ್ತಾರೆ.",
+}
+
 TAG = re.compile(r"\{(?!refusal\})[A-Za-z][A-Za-z0-9_]{0,40}\}\s*", re.IGNORECASE)   # a topic tag the model puts before a question: {q_parent}. ANY name counts (2 Dec 2026: the model wrote {ask_visit}, and only q_ tags were removed: the voice said them)
 REFUSAL_TAG = re.compile(r"\{refusal\}\s*", re.IGNORECASE)   # the model starts every refusal to a person who may not hear the subject with this tag (counted and removed here, never spoken)
 LOOSE_TAG = re.compile(r"\{(?!refusal\})[A-Za-z_][A-Za-z0-9_]*\}?|\{[A-Za-z_][A-Za-z0-9_]*$|[{}]", re.IGNORECASE)   # a tag cut in pieces, and any brace left over (never spoken)
@@ -93,6 +104,9 @@ class GuardedTts:
         self.item_names: frozenset[str] | None = None   # set with a fact pack (knows()): bare numbers said as a price are checked too
         self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
+        self.no_prices = False      # this call's AI employee may not state a price: small and bare numbers count too, and a fee word is a price word (25 Dec 2026)
+        self.school = False         # a school's incoming call: no amount answers a question about one child's account
+        self._child_account = False
         self._price_turns = 0
         self._price_now = False     # ... this very turn
         self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
@@ -315,14 +329,20 @@ class GuardedTts:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
         from app.telephony.clock_words import asks_a_time, without_how_late
         from app.telephony.fact_pack import asks_price
+        from app.telephony.spoken_amounts import FEE_WORDS
 
         no_time = without_how_late(text)   # ("at how many hours" asks for no price)
-        if asks_price(no_time):
+        asked = asks_price(no_time) or self.no_prices and FEE_WORDS.search(no_time) is not None
+        if asked:
             self._price_turns = 2   # this answer and the next one: "ధర ఎంత?", then "మెరూన్ ది" (24 Dec 2026)
         else:
             self._price_turns = max(0, self._price_turns - 1)
         self._price_asked = self._price_turns > 0
-        self._price_now = asks_price(no_time)
+        self._price_now = asked
+        if self.school:   # this answer; and the next one when "so how much?" follows, until a fee or an item is named
+            low = " ".join(text.split()).casefold()
+            named = FEE_WORDS.search(text) is not None or any(len(n) >= 4 and n in low for n in self.item_names or ())
+            self._child_account = CHILD_ACCOUNT.search(text) is not None or self._child_account and asked and not named
         self._safe_line_said = False
         self._spoke = False
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
@@ -349,7 +369,7 @@ class GuardedTts:
             said = self._deflect(SAFE.get(language, SAFE["en"]), language)
         elif said == text and self._allowed_paise is not None and self._goal_tone is None:
             if self._unlisted_amount(text, language):
-                said = self._deflect(PRICE_SAFE.get(language, SAFE.get(language, SAFE["en"])), language, price=True)
+                said = self._once(CHILD_ACCOUNT_SAFE.get(language, CHILD_ACCOUNT_SAFE["en"])) if self._child_account else self._deflect(PRICE_SAFE.get(language, SAFE.get(language, SAFE["en"])), language, price=True)
         elif said != text:
             self.blocked += 1
             if self._goal_tone is not None:   # (the usual safe line says "I will check with the team and get back to you": a promise a goal call cannot keep)
@@ -436,7 +456,7 @@ class GuardedTts:
         """Does the sentence hold a rupee amount that is not allowed, or one that cannot be read?"""
         from app.telephony.clock_words import without_half_hours, without_times
         from app.telephony.fact_pack import UNKNOWN, all_amounts_paise, half_left_on_a_call
-        from app.telephony.spoken_amounts import bare_paise
+        from app.telephony.spoken_amounts import bare_paise, possible_prices
 
         assert self._allowed_paise is not None  # noqa: S101 - the caller checks
         # both readers get the text without its clock times. "This turn asked the price" (not the two-turn memory) keeps a doubtful one as an amount: "how much?" "ten and a half"; one turn later "come at half past ten" is a time
@@ -446,9 +466,11 @@ class GuardedTts:
         amounts = all_amounts_paise(text, price_context=self._price_asked)
         if self.item_names is not None:   # a bare "14,000" said as a price
             amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
+        if self.no_prices:
+            amounts += possible_prices(text, asked=self._price_asked)
         if half_left_on_a_call(text, pointed=named or self._price_asked):
             amounts.append(UNKNOWN)
-        if all(a in self._allowed_paise for a in amounts):
+        if all(a in self._allowed_paise for a in amounts) and not (amounts and self._child_account):
             return False
         self.amounts_blocked += 1
         logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence

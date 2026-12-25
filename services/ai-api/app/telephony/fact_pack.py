@@ -109,6 +109,27 @@ class FactPack:
         return bool(self.allowed_paise)
 
 
+_SENTENCE = re.compile(r"(?<=[.!?।])\s+")
+_CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
+
+
+def says_an_amount(text: str) -> bool:
+    """Can this sentence be heard as a price? The strict reading of a call without prices: every reader, as if a price had just been asked."""
+    from app.telephony.clock_words import without_half_hours, without_times
+
+    timeless = without_times(without_half_hours(text, item_named=False, time_asked=False, price_before=True), price_asked=False, time_asked=False)
+    return bool(all_amounts_paise(timeless, price_context=True) or spoken_amounts.bare_paise(timeless, price_context=True) or spoken_amounts.possible_prices(timeless, asked=True))
+
+
+def _without_amounts(text: str) -> str:
+    """A note or an answered question without the sentences that hold an amount."""
+    head, answer, rest = text.partition(" Answer: ")
+    if answer:
+        kept = _without_amounts(rest)
+        return "" if says_an_amount(head) else f"{head}{answer}{kept or TEAM_TELLS}"
+    return " ".join(s for s in _SENTENCE.split(text) if not _CUT_AMOUNT.search(s) and not says_an_amount(s.replace(REMOVED, " ")))
+
+
 def without_prices(pack: FactPack) -> FactPack:
     """The pack of a call whose AI employee may not state a price (owner's switch, 25 Dec 2026): the priced items by name only, no amount in any line, and no amount the voice may say. Also not one the owner typed in a note or an
     answer: a bare number there ("consultation 400") is no longer a known number, so the voice's check stops it as a price."""
@@ -121,6 +142,10 @@ def without_prices(pack: FactPack) -> FactPack:
             continue
         if kind == "names":
             text = _OF_RANGE.sub("", NAMES_NOTE if text.startswith(_RANGED_NOTE) else text)
+        if kind in ("notes", "faq"):   # "Consultation fee 400." has no rupee mark: the whole sentence goes
+            text = _without_amounts(text)
+            if not text:
+                continue
         if kind not in ("address", "hours"):   # ("RS Road 12" is no amount)
             text = strip_amounts(text).replace(REMOVED, TEAM_TELLS)
         facts.append({**fact, "text": text})

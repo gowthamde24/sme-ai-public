@@ -111,13 +111,16 @@ def get_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> TalkTrainingOut
 
 
 def _follow_up_of(runtime: Runtime, ctx: TenantContext, training: TalkTraining) -> follow_up_mod.FollowUp:
-    pack_id: str | None = None
+    return follow_up_mod.effective(training.model_dump(mode="json"), _pack_id(runtime, ctx), "answer_calls")
+
+
+def _pack_id(runtime: Runtime, ctx: TenantContext) -> str | None:
     try:
         if runtime.packs is not None:
-            pack_id = str(runtime.packs.workspace_pack(ctx.principal.token, ctx.tenant.id).get("pack_id") or "") or None
+            return str(runtime.packs.workspace_pack(ctx.principal.token, ctx.tenant.id).get("pack_id") or "") or None
     except Exception:  # noqa: BLE001 - no business type: the owner
-        pack_id = None
-    return follow_up_mod.effective(training.model_dump(mode="json"), pack_id, "answer_calls")
+        return None
+    return None
 
 
 @router.put("/talk-training", response_model=TalkTrainingOut)
@@ -248,7 +251,8 @@ async def draft_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: Draf
 @router.post("/talk-training/practice", response_model=PracticeOut)
 async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: PracticeIn) -> PracticeOut:
     from app.conversation.turntaking import is_goodbye
-    from app.telephony import persona, shop_hours
+    from app.employees import apply as employees_apply
+    from app.telephony import fact_pack, persona, shop_hours
     from app.telephony.phone_llm import PhoneLlm
 
     bv = getattr(runtime, "browser_voice", None)
@@ -267,9 +271,13 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         return PracticeOut(reply=persona.CALL_BYE.get(language, persona.CALL_BYE["en"]), ended=True, handover=False)
     business = ctx.tenant.name
     follow_up = _follow_up_of(runtime, ctx, training)
+    school = _pack_id(runtime, ctx) == employees_apply.SCHOOL
     pack = _practice_pack(runtime, ctx)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
+    employee = employees_apply.block(None, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
+    if not employees_apply.may_say_prices(employee):
+        pack = fact_pack.without_prices(pack if pack is not None else fact_pack.build(None))
     system = persona.system_prompt(business=business, assistant=persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language) if pack is not None else [], customer_first_name=None,
-                                   training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices))   # (as an inbound call: the listed prices may be said)
+                                   training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices), school=school, employee=employee)   # (as an inbound call: the listed prices may be said)
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
     llm = PhoneLlm(bv.fast_llm(), business, lambda: language, on_event=events.append)
@@ -282,7 +290,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         said = await asyncio.wait_for(reply(), 25.0)
     except Exception:   # noqa: BLE001 - the model did not answer: a plain retry message, never a half reply
         raise ApiError(503, "practice_unavailable", "The assistant didn't answer just now. Try again.") from None
-    said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business)
+    said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business, no_prices=not employees_apply.may_say_prices(employee), school=school)
     return PracticeOut(reply=said, ended=any(e in ("end", "stop") for e in events), handover="handover" in events)
 
 
@@ -297,6 +305,21 @@ def _typed_language(typed: str, chosen: str) -> str:
     if written == "hi" and chosen == "mr" and devanagari_scores(typed)[1] == 0:
         return chosen
     return written
+
+
+def _main_prices_off(runtime: Any, ctx: Any) -> bool:
+    """Did the owner turn off "Answer prices" for the main assistant? The same rule as a call (app/employees/apply.prices_off); what cannot be read is not off."""
+    from app.employees import apply as employees_apply
+
+    settings = getattr(runtime, "assistant_settings", None)
+    if settings is None:
+        return False
+    try:
+        got = settings.get(ctx.principal.token, ctx.tenant.id)
+        return bool(got.saved) and employees_apply.prices_off({"may_answer_prices": got.settings.may_answer_prices, "pack_id": got.business_type})
+    except Exception as exc:  # noqa: BLE001 - only the class is logged; practice still answers
+        logger.warning("practice: the assistant's settings could not be read: %s", exc.__class__.__name__)
+        return False
 
 
 def _practice_pack(runtime: Any, ctx: Any) -> Any:
@@ -314,7 +337,7 @@ def _practice_pack(runtime: Any, ctx: Any) -> Any:
     return fact_pack.build(raw) if raw is not None else None
 
 
-def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "") -> str:
+def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "", *, no_prices: bool = False, school: bool = False) -> str:
     """The reply the way a real call would SPEAK it: the call's own voice guard (app/talk_training/guard.GuardedTts: never-say words, amounts that are not in the price list, percents with PERCENT_GUARD, the
     follow-up promise swap), run over a voice that only keeps the text. Practice is one written reply, so the whole reply is checked at once (a call checks it as it is spoken)."""
     from app.agents.register import address
@@ -340,6 +363,8 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
     tts = GuardedTts(_Keep(), doc.get("never_say") or [], call_titles=address.call_titles(choice), fixed_title=address.fixed_title(choice),
                      allowed_paise=pack.allowed_paise | goal_amounts(business) if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
     tts.follow_up = follow_up
+    tts.no_prices = no_prices
+    tts.school = school
     tts.hours_guard = hours_guard.guard_for(pack)
     tts.knows(pack)
     tts.note_caller(caller_words)

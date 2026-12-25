@@ -69,8 +69,8 @@ class AssistantSettingsService:
         locked = self._repo.get(token, tenant_id).get("locked") or {}
         held = settings.model_dump()
         if any(held.get(field) != value for field, value in locked.items()):
-            # the school rule (owner, 25 Oct 2026): the database refuses it too; this answers in plain words
-            raise ApiError(422, "locked_for_business_type", "This business type does not allow that: the assistant does not talk about dues, fees or marks, gives no discount and has no order limit.")
+            # the school rule (owner, 25 Oct 2026; since 25 Dec 2026 the general fees may be told): the database refuses it too; this answers in plain words
+            raise ApiError(422, "locked_for_business_type", "This business type does not allow that: the assistant does not talk about a child's dues or marks, gives no discount and has no order limit.")
         self._repo.save(token, tenant_id, held)
         return self.get(token, tenant_id)
 

@@ -14,7 +14,7 @@ import time
 import uuid
 from collections.abc import Callable
 from contextlib import suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta, timezone
 from functools import partial
 from typing import Any, cast
@@ -276,8 +276,17 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     if not say_ai:   # the lawyer's opinion (25 Nov 2026): every call that does not open with the AI mention is logged (a closed line; the call row keeps ai_disclosed = false)
         log.info("telephony ai_mention_off direction=%s job=%s", "outbound" if outbound is not None else "inbound", job)
 
+    school = outbound is None and stored is not None and stored.pack_id == employees_apply.SCHOOL
+    no_prices = not employees_apply.may_say_prices(employee)   # the owner's switch (25 Dec 2026): no listed price reaches the model, and the voice says no amount at all (a goal call: only the goal's own)
+
     def opening_for(lang: str) -> str:
-        return call_opening(lang, business=business, assistant=assistant, training=training, say_ai=say_ai, outbound=outbound, introduction=introduction(), recording_notice=recording_notice, monitor_notice=monitor_notice)
+        def made(words: dict[str, Any] | None, placed: OutboundCall | None) -> str:
+            return call_opening(lang, business=business, assistant=assistant, training=words, say_ai=say_ai, outbound=placed, introduction=introduction(), recording_notice=recording_notice, monitor_notice=monitor_notice)
+
+        said = made(training, outbound)
+        if no_prices and fact_pack.says_an_amount(said.replace(business, " ")):   # an opening with a price: the standard one, chosen before a kept recording is looked up (that is played without the voice's check)
+            return made({k: v for k, v in (training or {}).items() if k != "greeting"}, replace(outbound, opening_line=None) if outbound is not None else None)
+        return said
 
     @persona.stable_per_language
     def goal_prompt(lang: str) -> str:
@@ -287,7 +296,6 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
                                            introduced_as=introduce_mod.phrase(lang, introduction()), person_name=outbound.person_name, person_gender=outbound.person_gender,
                                            caller_address=(training or {}).get("caller_address"))
 
-    no_prices = not employees_apply.may_say_prices(employee)   # the owner's switch on this AI employee (25 Dec 2026): no listed price reaches the model, and the voice says no amount at all (a goal call: only the goal's own)
     if no_prices:
         pack, goal_pack = (fact_pack.without_prices(p) if p is not None else None for p in (pack, goal_pack))
     # the never-say list is a HARD rule: every sentence is checked by code before the voice speaks it; on an outbound goal call a sentence that PROMISES an action is replaced by a true line, and the tone's particles are taken out
@@ -311,6 +319,8 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
                           allowed_paise=allowed_paise, allowed_percents=pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
+    tts.no_prices = no_prices
+    tts.school = school
     tts.hours_guard = hours_guard.guard_for(pack, visit_labels)   # a wrong opening time or day is never spoken (None on a call without the shop's saved hours)
     tts.knows(goal_pack or fact_pack.build(None) if goal_call else pack or (fact_pack.build(None) if no_prices else None))   # a bare "14,000" said as a price is checked like "Rs 14,000"
     if outbound is not None and outbound.goal:
@@ -321,7 +331,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
         language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model="saaras:v3-realtime", silence_ms=DETECTOR_SILENCE_MS, end=True), languages, home, turns=listen_turns)) if listen_turns > 0 else None,   # (v3 whatever the calls use: saaras:v4 does not say how sure it is, measured 23 Dec 2026)
         tts=tts,
         llm=llm,
-        system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=shop_hours.facts_for(pack, lang) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,
+        system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=shop_hours.facts_for(pack, lang) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), school=school, customer_first_name=None, training=training, visit_slots=visit_labels,
                                                       corrections=corrections, opening=opening_for(lang), opening_says_ai=gate.has_ai_disclosure(opening_for(lang)), tone=tone_of(stored)[0], employee=employee, follow_up=follow_up),
         greeting_for=opening_for,
         models={"fast": model, "strong": model},
@@ -345,6 +355,7 @@ class CallInputs:
     assistant: str | None
     employee: dict[str, Any] | None
     start_language: str = ""   # the language an incoming call of this shop starts in (app/telephony/line_language.py)
+    main_prices_off: bool = False   # the owner turned "Answer prices" off for the main assistant
 
 
 async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assistant: str | None = None, outbound: OutboundCall | None = None, caller: str | None = None, line: str | None = None, employee_id: Any = None) -> CallInputs:
@@ -363,6 +374,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
     training, slots, corrections, sound_row, pack_raw, monitored_raw, over_the_day = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False),
         read("visit_slots_over_the_day", None))   # together with the others: whether it is a walk-in shop is only known once call_sound is read, and nobody waits for a second round
     start_language = line_language.shop_language(sound_row, service.language)   # before an AI employee's own voices replace the row: the shop's choice is for the whole line
+    main_prices_off = employees_apply.prices_off(sound_row)
     employee: dict[str, Any] | None = None
     if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
         try:
@@ -382,7 +394,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
     if slots and walk_in(stored.pack_id):   # the evening too; when it cannot be read, the earliest times stay
         slots = over_the_day or slots
-    return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee, start_language=start_language)
+    return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee, start_language=start_language, main_prices_off=main_prices_off)
 
 
 def build_call_parts(service: InboundService, bv: Any, business: str, language: str, inputs: CallInputs, outbound: OutboundCall | None = None) -> tuple[Any, str]:
@@ -390,7 +402,7 @@ def build_call_parts(service: InboundService, bv: Any, business: str, language: 
     labels = tuple(visit_label(sl) for sl in inputs.slots)
     pack = fact_pack.build(inputs.pack_raw) if outbound is None and inputs.pack_raw is not None else None
     goal_pack = fact_pack.build(inputs.pack_raw) if outbound is not None and outbound.goal and inputs.pack_raw is not None else None   # for the voice's price check only
-    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee, main_prices_off=inputs.main_prices_off), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
 
 @dataclass
