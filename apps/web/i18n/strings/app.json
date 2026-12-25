@@ -3570,6 +3570,116 @@
    "kn": "reviewed"
   }
  },
+ "cb.kept.hungup": {
+  "en": "Kept so you can call them back. It is removed when you mark this done, when they call again and are helped, and after 7 days (by {date} at the latest).",
+  "te": "మీరు తిరిగి కాల్ చేయడానికి మాత్రమే ఈ నంబర్ ఉంచాం. మీరు \"అయింది\" నొక్కగానే, వారు మళ్ళీ కాల్ చేసి మాట్లాడగానే, లేదా 7 రోజుల తర్వాత ({date} లోపు) ఇది తీసేస్తాం.",
+  "hi": "वापस कॉल करने के लिए रखा गया है। \"हो गया\" दबाते ही, उनके दोबारा कॉल करके बात कर लेने पर, या 7 दिन बाद (ज़्यादा से ज़्यादा {date} तक) हटा दिया जाएगा।",
+  "kn": "ನೀವು ಮರಳಿ ಕಾಲ್ ಮಾಡಲು ಮಾತ್ರ ಈ ನಂಬರ್ ಇಟ್ಟಿದ್ದೇವೆ. ನೀವು \"ಆಯಿತು\" ಒತ್ತಿದ ತಕ್ಷಣ, ಅವರು ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ ಮಾತಾಡಿದ ಮೇಲೆ, ಅಥವಾ 7 ದಿನಗಳ ನಂತರ ({date} ಒಳಗೆ) ಇದನ್ನು ತೆಗೆಯುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.badge.hungup": {
+  "en": "Call back",
+  "te": "తిరిగి కాల్ చేయండి",
+  "hi": "वापस कॉल करें",
+  "kn": "ಮರಳಿ ಕಾಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.badge.hungup.row": {
+  "en": "Call back",
+  "te": "తిరిగి కాల్",
+  "hi": "वापस कॉल",
+  "kn": "ಮರಳಿ ಕಾಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.title.hungup": {
+  "en": "{customer} called and was not helped",
+  "te": "{customer} కాల్ చేశారు, మాట్లాడటం కుదరలేదు",
+  "hi": "{customer} ने कॉल किया, बात नहीं हो पाई",
+  "kn": "{customer} ಕಾಲ್ ಮಾಡಿದ್ದರು, ಮಾತಾಡಲು ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.hungup.after": {
+  "en": "Hung up after {n} seconds",
+  "te": "{n} సెకన్లలో కాల్ పెట్టేశారు",
+  "hi": "{n} सेकंड में कॉल काट दिया",
+  "kn": "{n} ಸೆಕೆಂಡ್ ನಲ್ಲಿ ಕಾಲ್ ಕಟ್ ಮಾಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.hungup.after.one": {
+  "en": "Hung up after 1 second",
+  "te": "ఒక్క సెకన్‌లోనే కాల్ పెట్టేశారు",
+  "hi": "1 सेकंड में कॉल काट दिया",
+  "kn": "1 ಸೆಕೆಂಡ್ ನಲ್ಲಿ ಕಾಲ್ ಕಟ್ ಮಾಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.hungup.busy": {
+  "en": "Could not get through",
+  "te": "కాల్ కలవలేదు",
+  "hi": "कॉल नहीं लग पाया",
+  "kn": "ಕಾಲ್ ಕನೆಕ್ಟ್ ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.hungup.calls": {
+  "en": "Called {n} times",
+  "te": "{n} సార్లు కాల్ చేశారు",
+  "hi": "{n} बार कॉल किया",
+  "kn": "{n} ಸಲ ಕಾಲ್ ಮಾಡಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.hungup.ending": {
+  "en": "Number ending {n}",
+  "te": "నంబర్ చివర {n}",
+  "hi": "नंबर के आख़िरी अंक {n}",
+  "kn": "ನಂಬರ್ ಕೊನೆಯ ಅಂಕೆಗಳು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.hungup.hint": {
+  "en": "Call them from your own phone, then press Done. If they call again and are helped, this goes away by itself.",
+  "te": "మీ ఫోన్ నుంచి వారికి కాల్ చేసి, తర్వాత \"అయింది\" నొక్కండి. వారు మళ్ళీ కాల్ చేసి మాట్లాడితే, ఇది దానంతట అదే పోతుంది.",
+  "hi": "अपने फ़ोन से उन्हें कॉल करें, फिर \"हो गया\" दबाएँ। वे दोबारा कॉल करके बात कर लें, तो यह अपने आप हट जाएगा।",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ನಿಂದ ಅವರಿಗೆ ಕಾಲ್ ಮಾಡಿ, ನಂತರ \"ಆಯಿತು\" ಒತ್ತಿ. ಅವರು ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ ಮಾತಾಡಿದರೆ, ಇದು ತಾನಾಗಿಯೇ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.title.owed": {
   "en": "Follow up with {customer}",
   "te": "{customer} కి ఫాలో అప్ చేయాలి",

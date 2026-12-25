@@ -10,7 +10,7 @@ import { readTodayCached } from "../today-read";
 type Role = "owner" | "admin" | "sales" | "viewer";
 
 /** A caller's call-back on Today is said with the bell's existing sentences (its words travel on every page, so no new ones): a call-back or a person asked for is "A follow-up is due", a visit asked for is "A visit waits for you to confirm". */
-const CALLER_CODE: Readonly<Record<string, NoticeCode>> = { person_requested: "followup_due", follow_up_owed: "followup_due", visit_requested: "visit_proposed" };
+const CALLER_CODE: Readonly<Record<string, NoticeCode>> = { person_requested: "followup_due", follow_up_owed: "followup_due", hung_up: "followup_due", visit_requested: "visit_proposed" };
 
 /** Blocked messages are news for a day, then history. */
 const BLOCKED_WINDOW_MS = 24 * 3600 * 1000;

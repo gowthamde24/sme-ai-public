@@ -136,6 +136,7 @@ class InboundService:
     qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
     hand_over_on: bool = False   # CALL_HAND_OVER: a shop may have a caller who asks for a person connected to the owner's phone (app/telephony/hand_over.py); off: nothing is read, somebody calls back
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
+    hung_up_call_back: bool = False   # HUNG_UP_CALL_BACK: a caller who hung up before they were helped (or whom we could not take) is an entry in "Needs you" with the number, 7 days, for a person to call; off: nothing about it is written
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
     capacity: CapacityAlarm | None = None   # tells the staff that the lines are nearly full or that calls were refused; None: nobody is told (tests)
     backchannels: bool = True   # the assistant's small listening sounds; off with TELEPHONY_FAKE_PROVIDERS (the real voice makes them)
@@ -551,7 +552,11 @@ def _number_keeper(service: InboundService, tenant: uuid.UUID, number: str | Non
         made, _ = service.key_ring.keys_of(None, phone)
         return made if made.get("phone") else None
 
-    return call_back_number.NumberKeeper(service.store, tenant, number, keys)
+    def with_older(phone: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        made, also = service.key_ring.keys_of(None, phone) if service.key_ring is not None else ({}, {})
+        return (made, dict(also)) if made.get("phone") else None
+
+    return call_back_number.NumberKeeper(service.store, tenant, number, keys, hung_up_keys=with_older if getattr(service, "hung_up_call_back", False) else None)
 
 
 def _samples_for(service: InboundService, tenant: uuid.UUID, number: str | None, may_send_media: bool) -> call_samples.CallSamples | None:

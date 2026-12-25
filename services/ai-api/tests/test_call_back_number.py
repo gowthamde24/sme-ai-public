@@ -181,7 +181,7 @@ def test_the_call_page_carries_the_number_for_the_roles_that_may_read_it_and_not
     c, _ = make_client(calls=CallsService(repo, clock=lambda: NOW, takeover_allowed=True), live_calls=LiveCalls())
     url = f"/v1/tenants/{TENANT_A.id}/calls/{DONE_ID}"
     body = c.get(url, headers=auth("a_owner")).json()
-    assert body["call_back"] == {"phone": NUMBER, "on_do_not_call": True, "expires_at": "2026-11-17T00:00:00Z"}
+    assert body["call_back"] == {"phone": NUMBER, "on_do_not_call": True, "expires_at": "2026-11-17T00:00:00Z", "why": None}
     assert "call_back" in c.get(url, headers=auth("a_sales")).json() and c.get(url, headers=auth("a_sales")).json()["call_back"]["phone"] == NUMBER
     listing = c.get(f"/v1/tenants/{TENANT_A.id}/calls", headers=auth("a_owner")).text
     assert NUMBER not in listing, "the list never carries the number"

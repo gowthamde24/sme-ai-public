@@ -18,7 +18,7 @@ logger = logging.getLogger("app.jobs")
 # Today's `kind` words per job (anything not listed here is on the list for the web, and counted by no job)
 NEEDS_OF: dict[str, tuple[str, ...]] = {
     "speed_to_lead": ("hot_lead_waiting", "outreach_paused", "call_approval"),
-    "answer_calls": ("person_requested",),
+    "answer_calls": ("person_requested", "hung_up"),
     "followups": ("followup_due", "enquired_again", "message_needs_change"),
     "store_visits": ("visit_requested",),
     "offers": ("campaign_approval",),

@@ -301,7 +301,7 @@ class CallsService:
         out: dict[uuid.UUID, CallBackOut] = {}
         for row in rows:
             try:
-                out[uuid.UUID(str(row["call_id"]))] = CallBackOut(phone=str(row["phone"]), on_do_not_call=bool(row.get("on_do_not_call")), expires_at=row["expires_at"])
+                out[uuid.UUID(str(row["call_id"]))] = CallBackOut(phone=str(row["phone"]), on_do_not_call=bool(row.get("on_do_not_call")), expires_at=row["expires_at"], why=row.get("why"))
             except (KeyError, ValueError):
                 continue
         return out
