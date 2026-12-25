@@ -100,6 +100,9 @@ def check_pack(name: str, pack: dict[str, Any], modules: dict[str, bool], keys: 
     units = pack.get("units", [])
     if has_catalogue and not units:
         errs.append(f"{name}: a pack with the catalogue module must offer units")
+    # items with photos in a business's own words: a form of the catalogue, never beside the building-material one
+    if "photo_items" in mods and (not has_catalogue or "materials" in mods):
+        errs.append(f"{name}: photo_items needs the catalogue module and cannot stand beside materials")
     if not has_catalogue and units:
         errs.append(f"{name}: a pack without the catalogue module must not offer units")
     default_unit = pack.get("default_unit")

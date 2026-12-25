@@ -106,6 +106,11 @@ _CUES_SCRIPT = """
 """
 ALLOWED: frozenset[str] = frozenset(_prep(w) for w in (_CUES_EN + _CUES_LATIN_INDIC + _CUES_SCRIPT).split())
 # noun stems with their endings: "ఫోటోలు", "ఫోటోలను", "फोटोज", "తస్వీరें", "ಫೋಟೋಗಳು", "కేటలాగ్‌లు"
+# what customers call the things of any other business (items of kind "product", module photo_items): the word for "it", never a second thing. A saree shop's messages are read without them, as before
+PRODUCT_WORDS: frozenset[str] = frozenset(_prep(w) for w in """
+item items product products piece pieces thing things design designs model models variety varieties range menu menus dish dishes vehicle vehicles room rooms property properties material materials
+ఐటమ్ ఐటమ్స్ ఐటం ప్రోడక్ట్ ప్రొడక్ట్ ప్రోడక్ట్స్ డిజైన్ డిజైన్లు डिज़ाइन आइटम आइटम्स प्रोडक्ट ಐಟಂ ಐಟಮ್ ಐಟಮ್ಸ್ ಪ್ರಾಡಕ್ಟ್ ಡಿಸೈನ್
+""".split())
 _ALLOWED_STEMS = re.compile(
     r"(ఫ[ోొ]టో|పిక్చర్|పిక్స్|పిక్|ఇమేజ్|కేటలాగ్|కాటలాగ్)[ఀ-౿]*|"
     r"(फोटो|तस्वीर|चित्र|कैटलॉग|कैटलोग|कैटलाग|पिक्चर)[ऀ-ॿ]*|"
@@ -175,6 +180,10 @@ def _item_colours(item: dict[str, Any]) -> set[str]:
     return out
 
 
+def _own_words(items: list[dict[str, Any]]) -> frozenset[str]:
+    return PRODUCT_WORDS if items and all(item.get("kind") == "product" for item in items) else frozenset()
+
+
 def _fits(item: dict[str, Any], text: str, toks: list[str], asked: set[str]) -> bool:
     """True when this item is what the words name: at least half of the words of its NAME (and at least one that is neither a colour nor a number) are in the message, every colour in the message (in any of the four
     languages) is a colour of the item and none is refused ("not maroon"), a number never counts as a name hit, and NOTHING else is left over (see `residue`). A first name, a greeting or one shared word is not enough
@@ -188,7 +197,7 @@ def _fits(item: dict[str, Any], text: str, toks: list[str], asked: set[str]) -> 
     hits = asked & name_words
     if not (hits - COLOURS) or len(hits) * 2 < len(name_words):
         return False
-    return not residue(text, frozenset(tokens(str(item.get("name") or ""))), colours_ok=True)
+    return not residue(text, frozenset(tokens(str(item.get("name") or ""))) | _own_words([item]), colours_ok=True)
 
 
 def match_item(text: str, items: list[dict[str, Any]]) -> Match | None:
@@ -211,7 +220,7 @@ def match_item(text: str, items: list[dict[str, Any]]) -> Match | None:
 def catalogue_picks(items: list[dict[str, Any]], text: str | None = None) -> Match | None:
     """The first photo of up to four different active items (the newest first), for "send me your catalogue". None when nothing has a photo, or when the message (`text`, when given) asks for anything beyond the
     catalogue itself (the same allow-list as `match_item`, cue words only)."""
-    if text is not None and residue(text):
+    if text is not None and residue(text, _own_words(items)):
         return None
     picks: list[str] = []
     names: list[str] = []

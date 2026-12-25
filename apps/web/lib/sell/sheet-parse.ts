@@ -141,6 +141,8 @@ const MIN_RUPEES = 1;
 /** The catalogue's limit; the lists of the owner's own keep up to `LIST_MAX_RUPEES`. */
 export const MAX_RUPEES = 1_000_000;
 export const LIST_MAX_RUPEES = 10_000_000;
+/** An item of a business type with `photo_items` (a car, a flat): ₹100 crore. */
+export const ITEM_MAX_RUPEES = 1_000_000_000;
 let seq = 0;
 const rowId = () => `r${Date.now().toString(36)}${(seq++).toString(36)}`;
 

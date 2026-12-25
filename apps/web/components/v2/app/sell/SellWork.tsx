@@ -21,7 +21,7 @@ import { focusNext, HeardPrice, PutBack } from "./HeardPrice";
 import { SellRowBody } from "./SellRow";
 import { postSellFile } from "./upload-post";
 import { ImportTable, knownText } from "./ImportTable";
-import { parseSheetText, rowsFromCells, rowsFromDrafts, restatus, takenFromName, fabricIn, LIST_MAX_RUPEES, type ImportRow, type Parsed } from "@/lib/sell/sheet-parse";
+import { parseSheetText, rowsFromCells, rowsFromDrafts, restatus, takenFromName, fabricIn, ITEM_MAX_RUPEES, LIST_MAX_RUPEES, type ImportRow, type Parsed } from "@/lib/sell/sheet-parse";
 import { xlsxCells } from "@/lib/sell/xlsx-cells";
 import { targetOf } from "@/lib/lists/target";
 import { shortUnit, unitWord as wordOf } from "./sell-text";
@@ -103,9 +103,9 @@ function ColourPanel({ chosen, onChange, t }: { chosen: readonly string[]; onCha
   );
 }
 
-function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name for this business type */ eg: SellExamples; style: SellStyle; form: SellForm[SellStyle]; set: (f: SellForm[SellStyle]) => void; t: Say; bad: Refusal | null; owner: boolean }) {
+function Fields({ style, form, set, t, bad, owner, eg, item = false }: { /** `photo_items`: no fabric, and the colours may stay empty */ item?: boolean; /** the example name for this business type */ eg: SellExamples; style: SellStyle; form: SellForm[SellStyle]; set: (f: SellForm[SellStyle]) => void; t: Say; bad: Refusal | null; owner: boolean }) {
   const inv = (field: string) => bad?.field === field;
-  const [coloursOpen, setColoursOpen] = useState(style === "products" && (form as SellForm["products"]).colours.length === 0);
+  const [coloursOpen, setColoursOpen] = useState(style === "products" && !item && (form as SellForm["products"]).colours.length === 0);
   const u = <K extends string>(k: K, v: unknown) => set({ ...form, [k]: v } as SellForm[SellStyle]);
   const name = (
     <label className="flex flex-col gap-1.5">
@@ -128,9 +128,9 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
             <Pick value={f.band ?? ""} onChange={(v) => u("band", v)} options={[{ id: "" as const, text: t("catalogue.band.none") }, ...options(PRICE_BANDS, "catalogue.band")]} label={t("catalogue.field.price_band")} />
           </Fld>
         ) : null}
-        <Fld label={t("catalogue.field.fabric")}>
+        {item ? null : <Fld label={t("catalogue.field.fabric")}>
           <Pick value={f.fabric || (guessFabric(f.name) ?? "other")} onChange={(v) => u("fabric", v)} options={options(FABRICS, "catalogue.fabric")} label={t("catalogue.field.fabric")} />
-        </Fld>
+        </Fld>}
         <div role="group" aria-label={t("jobs.sell.p.colours")} className="flex flex-col gap-1.5">
           <span className="text-[15px] font-bold text-ink">{t("jobs.sell.p.colours")}</span>
           <ColourButton chosen={f.colours} open={coloursOpen} onToggle={() => setColoursOpen((o) => !o)} t={t} invalid={inv("colours")} />
@@ -317,7 +317,7 @@ function MoreFields({ style, form, set, t, base, entry, live }: { style: SellSty
  * THE WORK SHEET (one lazy chunk; a bottom sheet on the phone, a side panel from 768 px): Say it (a box and the app's own microphone), the add/change form in plain sentences with the choices inside (max 4 choices, the rest under More choices), the "I understood" card
  * (nothing is saved until Save) and the answer to Photos / Sheet in test mode. Every save goes through `actions.save`, which for a product of a real workspace is the OLD catalogue form's save.
  */
-export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], entries: have = [], examples, onClose, onSaved, onRemoved, priceListHref = null, ownLists = false }: { /** no catalogue: everything goes into one of the owner's lists (its first one is made with the first item) */ ownLists?: boolean; /** the price list import (rates by quantity, for quotes): reached from "Import a sheet" (owner's walkthrough, 23 Dec) */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** what the shop has already: a name that is there is said before it is saved again */ entries?: readonly SellEntry[]; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
+export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], entries: have = [], examples, onClose, onSaved, onRemoved, priceListHref = null, ownLists = false, item = false }: { /** a business type with `photo_items` */ item?: boolean; /** no catalogue: everything goes into one of the owner's lists (its first one is made with the first item) */ ownLists?: boolean; /** the price list import (rates by quantity, for quotes): reached from "Import a sheet" (owner's walkthrough, 23 Dec) */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** what the shop has already: a name that is there is said before it is saved again */ entries?: readonly SellEntry[]; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
   const t = makeT(words);
   void paths;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -491,7 +491,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
         const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
         const colours = p.colours.map((c) => t(`catalogue.colour.${c}`)).join(", ");
         const lost = [l, ownLists && !p.colours.every((c) => p.name.toLowerCase().includes(c)) ? colours : ""].filter(Boolean).join(", "); // (a list of the owner's own has no colour column)
-        return { id: newEntryId(), said: true, name: p.name.trim(), priceText: p.price, price: null, count, colour: null, colours: p.colours, stock: p.stock, status: "ok", askPrice: true, heard: true, together: true, max: ownLists ? LIST_MAX_RUPEES : undefined, fullName: whole, fullPrice: p.price, note: [ownLists ? "" : colours, count === null ? "" : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }), lost ? t("jobs.sell.say.left", { words: lost }) : ""].filter(Boolean).join(" · ") || null };
+        return { id: newEntryId(), said: true, name: p.name.trim(), priceText: p.price, price: null, count, colour: null, colours: p.colours, stock: p.stock, status: "ok", askPrice: true, heard: true, together: true, max: ownLists ? LIST_MAX_RUPEES : item ? ITEM_MAX_RUPEES : undefined, fullName: whole, fullPrice: p.price, note: [ownLists ? "" : colours, count === null ? "" : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }), lost ? t("jobs.sell.say.left", { words: lost }) : ""].filter(Boolean).join(" · ") || null };
       });
       setBusy(true);
       const map = await lookUp(list, rows.map((x) => x.name), new Map()); // (afresh: another list may be chosen now)
@@ -527,12 +527,12 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setBusy(false);
       if (!map) return;
     }
-    const built = buildEntry(style, freshId, r.data.form, null, ownerPrice);
+    const built = buildEntry(style, freshId, r.data.form, null, ownerPrice, item);
     const noPrice = style === "products" && ((r.data.form as SellForm["products"]).price === "" || !ownerPrice); // no sure price: the form asks, the card never says "I understood". An Admin's price is kept only as a range, so the card could not show it: the form asks about it
     if (built.ok && !noPrice) setView({ v: "understood", entries: [built.entry], text, notes: [], left, fullName, fullPrice: heardPrice(style, r.data.form) });
     else {
       // an amount that cannot be saved is not asked: it stands in its field with the reason
-      const problem = priceProblem(style, r.data.form);
+      const problem = priceProblem(style, r.data.form, item);
       if (problem) {
         setBad({ ok: false, code: problem.field, field: problem.field });
         setError(problemText(problem));
@@ -594,7 +594,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     }
     setBusy(false);
     if (parsed.error) return setError(t(parsed.error === "empty" ? "jobs.sell.imp.err.empty" : "jobs.sell.imp.err.no_rows"));
-    const rows = ownLists ? restatus(parsed.rows.map((x) => ({ ...x, max: LIST_MAX_RUPEES, optionalPrice: !x.askPrice, note: x.note ?? (x.count !== null ? t("jobs.sell.stock.in", { n: x.count }) : null) }))) : parsed.rows;
+    const rows = ownLists ? restatus(parsed.rows.map((x) => ({ ...x, max: LIST_MAX_RUPEES, optionalPrice: !x.askPrice, note: x.note ?? (x.count !== null ? t("jobs.sell.stock.in", { n: x.count }) : null) }))) : item ? restatus(parsed.rows.map((x) => ({ ...x, max: ITEM_MAX_RUPEES }))) : parsed.rows;
     setView({ v: "import", rows, file: file.name, cut: parsed.cut, saved: 0, reading: readBy, unreadable, ...(ownLists ? { listLater: true, list: viewList(null) } : {}) });
   }
 
@@ -674,8 +674,8 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setProgress({ done: saved, total: ready.length });
       const id = saveIds.current.get(row.id) ?? newEntryId();
       saveIds.current.set(row.id, id);
-      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: row.colours?.length ? [...row.colours] : [row.colour ?? "multi"], stock: row.stock ?? "in_stock", count: row.count === null ? "" : String(row.count) };
-      const r = await actions.save("products", null, form, { freshId: id, fabric: fabricIn(row.name) });
+      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: row.colours?.length ? [...row.colours] : row.colour ? [row.colour] : item ? [] : ["multi"], stock: row.stock ?? "in_stock", count: row.count === null ? "" : String(row.count) };
+      const r = await actions.save("products", null, form, { freshId: id, ...(item ? {} : { fabric: fabricIn(row.name) }) });
       if (!r.ok) {
         setBusy(false);
         setProgress(null);
@@ -721,13 +721,13 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   /** "25 kg", "100": the price is for all of it, so a unit alone would make it wrong. The owner writes the price of one. */
   const wholeAmount = (e: SellEntry): boolean => e.style === "pricelist" && e.unit === null && e.whole === true;
   /** A price that came from the owner's words, a photo or a PDF is a question until they answer it; one that cannot be saved is not asked, its reason is shown. */
-  const asks = (e: SellEntry): boolean => view.v === "understood" && (view.text !== null || view.photo === true) && !wholeAmount(e) && priceProblem(style, formOf(e)) === null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
+  const asks = (e: SellEntry): boolean => view.v === "understood" && (view.text !== null || view.photo === true) && !wholeAmount(e) && priceProblem(style, formOf(e), item) === null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
   /** The catalogue has one of this name and the owner has not asked for a second one. */
   const there = (e: SellEntry): boolean => view.v === "understood" && !(view.second ?? []).includes(e.id) && Boolean(knownOf(e.name));
   /** One question for all prices, not one per row: every name and price stands in full in the list above it, and each row has its Change. */
   const asksAll = view.v === "understood" && view.entries.filter(asks).length > 1;
   const reasonOf = (e: SellEntry): string => {
-    const p = priceProblem(style, formOf(e));
+    const p = priceProblem(style, formOf(e), item);
     return p ? problemText(p) : "";
   };
   /** Why a price-list draft waits for its unit: the sheet's own word when we do not know it, else nothing was said. "" = it has one. */
@@ -747,7 +747,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
 
   async function saveForm() {
     if (view.v !== "form") return;
-    const built = buildEntry(style, view.id ?? view.fresh ?? "draft", view.form, view.prior, ownerPrice);
+    const built = buildEntry(style, view.id ?? view.fresh ?? "draft", view.form, view.prior, ownerPrice, item);
     if (!built.ok) {
       setBad(built);
       setError(t(`jobs.sell.err.${built.code}`));
@@ -796,7 +796,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     let left = entries;
     let last: Extract<View, { v: "done" }> | null = null; // what was saved without a photo or without its count: said before the sheet closes
     for (const entry of entries) {
-      if (!buildEntry(style, entry.id, formOf(entry), null, ownerPrice).ok) continue;
+      if (!buildEntry(style, entry.id, formOf(entry), null, ownerPrice, item).ok) continue;
       const r = await actions.save(style, null, formOf(entry), { freshId: entry.id });
       if (!r.ok) {
         setBusy(false);
@@ -921,7 +921,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   onYes={() => {
                     const form = withPriceOf(style, view.form, view.heard ?? view.form);
                     setView({ ...view, form, heard: null });
-                    const built = buildEntry(style, view.fresh ?? "draft", form, view.prior, ownerPrice);
+                    const built = buildEntry(style, view.fresh ?? "draft", form, view.prior, ownerPrice, item);
                     setBad(built.ok ? null : built);
                     focusNext();
                   }}
@@ -935,7 +935,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   setView({ ...view, form: { ...view.form, name: view.fullName ?? view.form.name }, fullName: null });
                   focusNext();
                 }} />
-              <Fields eg={eg} style={style} form={view.form} set={(f) => {
+              <Fields item={item} eg={eg} style={style} form={view.form} set={(f) => {
                   setView({ ...view, form: f, heard: view.heard && heardPrice(style, f) === "" ? followRates(style, view.form, f, view.heard) : null });
                 }} t={t} bad={bad} owner={ownerPrice} />
               <MoreFields style={style} form={view.form} set={(f) => setView({ ...view, form: f })} t={t} base={base} entry={view.prior} live={live} />
@@ -994,7 +994,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               {/* (each row has an id of its own: the words that come back into the box are other products, never the ones just saved) */}
               {view.left ? <p role="status" data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left })}</p> : null}
               {!view.list && !ownerPrice ? <p data-part="admin-price" className="m-0 text-[14px] leading-snug text-muted">{t("jobs.sell.p.admin")}</p> : null}
-            <ImportTable said={view.said} listName={view.list?.name} fillCategory={view.list?.categoryKey ? { label: t("jobs.sell.imp.cat_fill"), none: t("jobs.sell.imp.cat_none"), choices: view.list.choices, value: view.list.fill, onChange: (v: string) => setView((cur) => (cur.v === "import" && cur.list ? { ...cur, list: { ...cur.list, fill: v } } : cur)) } : undefined} rows={view.rows} added={new Set(view.added ?? [])} file={view.file} cut={view.cut} reading={view.reading ?? null} unreadable={view.unreadable === true} t={t} busy={busy} progress={progress} onRows={(rows) => setView((v) => (v.v === "import" ? { ...v, rows: withKnown(rows, new Set(v.added ?? [])) } : v))} onAdd={() => void (view.list ? addToList(view) : addImported(view.rows, view.added ?? []))} onCancel={onClose} />
+            <ImportTable item={item} said={view.said} listName={view.list?.name} fillCategory={view.list?.categoryKey ? { label: t("jobs.sell.imp.cat_fill"), none: t("jobs.sell.imp.cat_none"), choices: view.list.choices, value: view.list.fill, onChange: (v: string) => setView((cur) => (cur.v === "import" && cur.list ? { ...cur, list: { ...cur.list, fill: v } } : cur)) } : undefined} rows={view.rows} added={new Set(view.added ?? [])} file={view.file} cut={view.cut} reading={view.reading ?? null} unreadable={view.unreadable === true} t={t} busy={busy} progress={progress} onRows={(rows) => setView((v) => (v.v === "import" ? { ...v, rows: withKnown(rows, new Set(v.added ?? [])) } : v))} onAdd={() => void (view.list ? addToList(view) : addImported(view.rows, view.added ?? []))} onCancel={onClose} />
             </>
           ) : null}
 

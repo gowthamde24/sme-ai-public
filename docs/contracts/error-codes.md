@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (655)
+## Codes (657)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -81,6 +81,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `call_not_allowed` | 409 | telephony |  | reason | That call is not allowed. |
 | `call_not_here` | 409 | admin, telephony |  |  | That call is not on this server, or it has already ended. |
 | `call_provider_failed` | 502 | connectors, jobs, telephony |  | reason | The call could not be placed. |
+| `call_samples_off` | 422 | send_on_request |  |  | Photos on WhatsApp during a call are not available here yet. |
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
 | `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
@@ -399,6 +400,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `notify_out_unavailable` | 503 | notify_out | yes |  | Notifications are not available right now. Try again in a minute. |
 | `number_not_available` | 409 | phone_numbers |  |  | That number is not available any more. Choose another. |
 | `number_not_found` | 404 | admin |  |  | That number is not one of this business's numbers. |
+| `number_not_possible` | 409 | telephony |  |  | Callers cannot be connected to this number. Give your own mobile number. |
 | `number_on_dnd` | 422 | developer_api |  |  | This number is on the Do-Not-Disturb list. We don't call it. |
 | `number_provider_unavailable` | 502, 503 | admin, phone_numbers |  |  | VoiceLink is not set up here. Nothing changed. |
 | `number_release_refused` | 422 | admin |  |  | This number cannot be released here: it is not an attached number of this business, or it had calls in the last 14 days (type RELEASE-ACTIVE to release it anyway). Nothing changed. |
@@ -631,7 +633,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
 | `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, telephony, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
-| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, not_answered, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
+| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, not_answered, numbers, opening, orders, outbox, outcomes, real_data_door, scheduler, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_cancelled` | 409 | main |  |  | This visit was cancelled. Book again in Visits. |

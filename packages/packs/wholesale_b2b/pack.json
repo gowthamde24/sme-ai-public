@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "wholesale_b2b",
-  "version": 2,
+  "version": 3,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -25,6 +25,8 @@
     "inbox",
     "contacts",
     "enquiries",
+    "catalogue",
+    "photo_items",
     "followups",
     "visits",
     "campaigns",
@@ -35,8 +37,8 @@
     "integrations",
     "companies"
   ],
-  "units": [],
-  "default_unit": null,
+  "units": ["piece", "set", "box"],
+  "default_unit": "piece",
   "labels": {
     "en": {
       "nav.item.today": "Today",
@@ -45,7 +47,7 @@
       "nav.item.orders": "Orders",
       "nav.item.customers": "Buyers",
       "nav.item.catalogue": "Offers",
-      "nav.item.sarees": "Offers",
+      "nav.item.sarees": "Products",
       "nav.item.visits": "Buyer meetings",
       "nav.tab.visits": "Buyer meetings",
       "nav.item.chats": "Customer chats",
@@ -67,8 +69,8 @@
       "word.leads": "Leads",
       "word.enquiry": "Enquiry",
       "word.enquiries": "Enquiries",
-      "word.item": "Offer",
-      "word.items": "Offers",
+      "word.item": "Product",
+      "word.items": "Products",
       "word.quote": "Quote",
       "word.quotes": "Quotes",
       "word.order": "Order",

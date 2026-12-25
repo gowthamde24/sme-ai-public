@@ -441,6 +441,8 @@ PUT /v1/tenants/{tenant_id}/catalogue/items/{item_id}/quantity
 POST /v1/tenants/{tenant_id}/catalogue/items/{item_id}/undo-price
 GET /v1/tenants/{tenant_id}/catalogue/low-stock
 POST /v1/tenants/{tenant_id}/catalogue/photos/{photo_id}/remove
+GET /v1/tenants/{tenant_id}/catalogue/products/{item_id}
+PUT /v1/tenants/{tenant_id}/catalogue/products/{item_id}
 GET /v1/tenants/{tenant_id}/catalogue/{item_id}/custom
 PUT /v1/tenants/{tenant_id}/catalogue/{item_id}/custom
 GET /v1/tenants/{tenant_id}/channels

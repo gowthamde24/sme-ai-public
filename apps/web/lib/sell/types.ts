@@ -48,7 +48,7 @@ export type ProductEntry = {
   colours: Colour[];
   stock: { state: StockState; count: number | null };
   /** What the catalogue keeps and the sheet does not ask: a save sends the WHOLE item, so these are carried as they are (the same payload the old form sends). */
-  keep: { fabric: Fabric; zari: Zari; border: string | null; occasions: Occasion[]; active: boolean };
+  keep: { fabric: Fabric; zari: Zari; border: string | null; occasions: Occasion[]; active: boolean; /** an item of a business type with `photo_items` (not a saree): its description, kept as it is; the fields before it are then not sent */ product?: { description: string | null } };
 };
 /** `minutes` null = no fixed time (a membership); `pricePaise` null only in a DRAFT the assistant read without a stated price (a price is never guessed: the owner fills it before Save). */
 export type ServiceEntry = { style: "services"; id: string; name: string; minutes: number | null; pricePaise: number | null; priceFrom: boolean; booking: Booking; place: Place | null };
