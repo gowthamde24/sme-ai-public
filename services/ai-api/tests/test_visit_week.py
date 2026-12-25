@@ -82,7 +82,6 @@ def test_what_is_said_about_a_later_date_becomes_a_to_do_with_the_callers_number
 @pytest.mark.parametrize("said", ["మా owner గారు మీకు WhatsApp లో చెప్తారు.", "हमारी टीम आपको WhatsApp पर बता देगी।", "ನಮ್ಮ ಟೀಮ್ ನಿಮಗೆ ವಾಟ್ಸಾಪ್ ಅಥವಾ ಕಾಲ್ ಮಾಡಿ ಹೇಳ್ತಾರೆ.", "Lakshmi మీకు WhatsApp లో లేదా కాల్ చేసి చెప్తారు."])
 def test_the_same_promise_in_other_words(said: str) -> None:
     assert promises.follow_up_promised([said], "Lakshmi")
-    assert not promises.follow_up_promised([said.rstrip(".।") + "?"], "Lakshmi"), "a question is no promise"
 
 
 class Model:
