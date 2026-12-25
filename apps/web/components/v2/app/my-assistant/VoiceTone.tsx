@@ -61,7 +61,20 @@ type Msg = { ok: true } | { ok: false; from: "doc"; error: TalkError } | { ok: f
  */
 export function VoiceTone({ words, voiceNames, first, training, actions, canEdit, securityHref, speaks, offered = LAUNCH_LANGS, langNames, business, assistantName, hearIt, sayAi = null, suggested = null, v4 = false, examples = {}, greetingExamples = {} }: VoiceToneProps) {
   const t = makeT(words);
-  const [lang, setLang] = React.useState<CallLang>(first);
+  const [picked, setLang] = React.useState<CallLang | null>(null);
+  // `?greeting=te` ("Change" on a team member's page): the greeting box in that language, in view and ready to type in (read on the client only, like `?for=` in OpenTabs)
+  const asked = React.useSyncExternalStore(
+    () => () => undefined,
+    () => new URLSearchParams(window.location.search).get("greeting"),
+    () => null,
+  );
+  React.useEffect(() => {
+    const box = asked ? document.getElementById("vt-greeting") : null;
+    if (!box) return;
+    box.closest("details")?.setAttribute("open", "");
+    box.scrollIntoView?.({ block: "center" });
+    box.focus();
+  }, [asked]);
   // the greeting and the rest of Talk training
   const [state, setState] = React.useState<TalkTrainingState | null>(training);
   const [doc, setDoc] = React.useState(training?.training ?? null);
@@ -82,6 +95,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
   React.useEffect(() => () => audio.current?.pause(), []);
 
   const chips: CallLang[] = [...new Set<CallLang>(withKept(offered, ...Object.keys(doc?.greeting ?? {}), first))];
+  const lang: CallLang = picked ?? chips.find((l) => l === asked) ?? first;
 
   // ---- the document ----
   const change = (next: Partial<NonNullable<typeof doc>>) => {

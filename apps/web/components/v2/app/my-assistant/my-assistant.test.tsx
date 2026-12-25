@@ -74,6 +74,12 @@ describe("Go live and Pause", () => {
   it("while live the button is Pause", async () => {
     const act = draw({ state: "live" }, ok("in_training"));
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    // asked once first (owner, 24 Dec 2026): "Keep it on" changes nothing
+    expect(screen.getByText(/^Calls to your number will not be answered while your assistant is off\..*It takes a few minutes\.$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it on" }));
+    expect(act).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off calls" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your assistant is paused."));
     expect(act).toHaveBeenCalledWith("pause");
   });
