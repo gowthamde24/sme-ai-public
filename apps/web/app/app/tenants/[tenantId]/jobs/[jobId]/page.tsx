@@ -13,6 +13,8 @@ import { mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
+import { whenIn } from "@/lib/ai-team/members";
+import { listCalls } from "@/lib/api/calls";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { readWhoTarget, readWhoVoices } from "@/lib/api/job-who";
@@ -23,7 +25,7 @@ import { detailForScreen } from "@/lib/jobs/test-call";
 import { setupPlace } from "@/lib/jobs/ok-place";
 import { agoOf } from "@/lib/jobs/detail";
 import { jobNameKey } from "@/lib/jobs/types";
-import { jobsScreens, voicePickerScreens } from "@/lib/screens/flag";
+import { designV6, jobsScreens, talkTrainingScreens, voicePickerScreens } from "@/lib/screens/flag";
 
 import { assignEmployeeAction } from "../../assign-actions";
 import { readJobSwitchAction, setJobEnabledAction } from "../actions";
@@ -88,6 +90,11 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
       ? { sampleEndpoint: voicePickerScreens() === "off" ? null : `${base}/voice-pick`, target: await readWhoTarget(token, tenantId, detail), changeJob: setJobSpeaksAction.bind(null, tenantId), voices: await readWhoVoices(token, tenantId) }
       : null;
   const name = detail.job.customName ?? words[jobNameKey(detail.job.kind)] ?? "";
+  const answers = detail.job.kind === "answer_calls";
+  // the API keeps no run time for this member: its last run is the shop's last incoming call (tests left out). A read that fails says nothing.
+  const lastAt = answers && !detail.job.lastRunAt ? await listCalls(token, tenantId, null, "incoming").then((p) => p.items.find((c) => c.direction === "inbound" && !c.testCall && !c.sandbox && !c.simulated)?.createdAt ?? null, (error) => (error instanceof ApiAuthError ? redirect("/login") : null)) : null;
+  // an incoming call opens with the greeting of My assistant (app/telephony/call_opening.py): the Owner changes it there and comes back here
+  const greetingHref = answers && role === "owner" && designV6() && talkTrainingScreens() ? `${base}/ai-team/training?section=voice&from=${jobId}` : null;
   // Who does it: only the Owner or an Admin, only when the workspace has an AI employee besides the main assistant that is on
   const assignable = decides ? await readAssignable(token, tenantId) : null;
   return (
@@ -102,7 +109,7 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
         </span>
         {detail.job.sample ? <SampleChip words={words} note className="ml-2" /> : null}
       </nav>
-      <JobPage detail={detailForScreen(detail)} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} setupHref={setupPlace(base, detail.job.kind)} whoExtra={whoExtra} />
+      <JobPage detail={detailForScreen(detail)} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} setupHref={setupPlace(base, detail.job.kind)} whoExtra={whoExtra} greetingHref={greetingHref} lastCall={lastAt ? whenIn(lastAt, lang) : null} />
       {assignable && detail.job.assignId ? (
         <div className="mt-6 max-w-3xl">
           <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "job", detail.job.assignId)} current={detail.job.employeeId} />

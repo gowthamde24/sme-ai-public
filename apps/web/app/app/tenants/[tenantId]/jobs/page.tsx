@@ -64,7 +64,7 @@ export default async function JobsRoute({ params, searchParams }: PageProps<"/ap
   const modules = async () => (await readPackCached(user.accessToken, tenantId).catch(() => null))?.modules ?? null;
   const [read, top, calls] = await Promise.all([
     readJobs(user.accessToken, tenantId),
-    employeeScreens() !== "off" ? assistantTop({ token: user.accessToken, tenantId, base, lang, owns }) : null,
+    employeeScreens() !== "off" ? assistantTop({ token: user.accessToken, tenantId, base, lang, owns, owner: role === "owner" }) : null,
     // the call list is a full row only when somebody is on it (owner, 23 Dec 2026); else a small link, which also says when it could not be read
     role !== "viewer" && (await modules())?.includes("campaigns") ? getCallList(user.accessToken, tenantId, { limit: 1 }).then((r) => (r.items.length > 0 ? "open" : "empty"), () => "unread") : null,
   ]);
