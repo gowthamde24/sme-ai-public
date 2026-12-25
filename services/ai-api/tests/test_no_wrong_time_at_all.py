@@ -360,7 +360,7 @@ def test_the_clock_is_the_last_block_of_the_instructions() -> None:
         return persona.system_prompt(business="Example Shop", assistant="Asha", language="en", purpose="inbound", facts=sh.facts(pack.facts, pack.shop_hours, "en", now), customer_first_name=None).split("\n\n")
 
     first, later = told(NOW), told(NOW.replace(minute=45))
-    assert first[-1].startswith("Now it is Thursday 24 December, 11:20") and later[-1].startswith("Now it is Thursday 24 December, 11:45")
+    assert first[-1].startswith("Now it is Thursday 24 December 2026, 11:20") and later[-1].startswith("Now it is Thursday 24 December 2026, 11:45")
     assert sum(a != b for a, b in zip(first[:-1], later[:-1], strict=True)) <= 1 and not any("Now it is" in b for b in first[:-1]), "only the call's own random delimiter differs before it"
 
 
