@@ -36,6 +36,21 @@ select is(pg_temp.times(3), '02 11:30, 02 12:00, 02 12:30', 'A7 the WhatsApp off
 update public.store_settings set weekly_hours = (select jsonb_object_agg(d, '{"open": "00:00", "close": "24:00"}'::jsonb) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d) where tenant_id = tests.tid('a');
 select ok(pg_temp.times(12) like '%, 03 06:00, 03 12:00, 03 17:00, 03 19:00, %', 'A8 a shop that never closes: the morning starts at 06:00');
 
+-- migration 20261231998820: the whole week (eight days, up to 32 times), a day without a free time named; a practice shop as the owner's: Monday to Saturday 10:00 to 20:30, closed on Sunday
+update public.store_settings set weekly_hours = (select jsonb_object_agg(d, '{"open": "10:00", "close": "20:30"}'::jsonb) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat']) d) || '{"sun": null}', closed_dates = array['2026-11-12'::date], max_parallel = 1 where tenant_id = tests.tid('a');
+create function pg_temp.week(p_days integer, p_limit integer) returns text language sql as $$
+  select string_agg(d || ' ' || t, '; ' order by o) from (select to_char((x ->> 'date')::date, 'Dy DD') as d, string_agg(coalesce(x ->> 'start', x ->> 'none'), ' ' order by n) as t, min(n) as o
+    from jsonb_array_elements(pg_temp.q('x5', format('select public.visit_slots_for_call(%%L, %s, %s)::text', p_days, p_limit))::jsonb) with ordinality e(x, n) group by 1) z $$;
+select pg_temp.pin('2026-11-06T20:45:00+05:30'::timestamptz);   -- a Friday evening, after closing
+select is(pg_temp.week(3, 12), 'Sat 07 10:00 12:00 17:00 19:00', 'A9 three days, as before: Monday is not in the list and nothing says so (what the caller of 25 Dec 2026 met)');
+select is(pg_temp.week(8, 32), 'Fri 06 over; Sat 07 10:00 12:00 17:00 19:00; Sun 08 closed; Mon 09 10:00 12:00 17:00 19:00; Tue 10 10:00 12:00 17:00 19:00; Wed 11 10:00 12:00 17:00 19:00; Thu 12 closed; Fri 13 10:00 12:00 17:00 19:00', 'A10 the whole week: Monday has its times, Sunday and the closed date are closed, today is over, next Friday is in it');
+create or replace function app.calendar_busy_overlaps(p_tenant uuid, p_from timestamptz, p_to timestamptz) returns boolean language sql stable security definer set search_path = '' as $b$ select p_from >= timestamptz '2026-11-10T00:00:00+05:30' and p_from < timestamptz '2026-11-11T00:00:00+05:30' $b$;   -- the owner's calendar is busy all Tuesday
+select ok(pg_temp.week(8, 32) like '%; Tue 10 full; Wed 11 10:00%', 'A11 an open day with every place taken is full, not closed');
+select is(pg_temp.q('x5', $q$select public.visit_slots_for_call(%L, 8, 33)::text$q$), 'ERR:22023', 'A12 at most 32 times');
+select is(pg_temp.q('x5', $q$select (public.visit_slots_for_call(%L, 8, 12)::text like '%%none%%')::text$q$), 'false', 'A13 twelve or fewer never hold a day without a time');
+create or replace function app.calendar_busy_overlaps(p_tenant uuid, p_from timestamptz, p_to timestamptz) returns boolean language sql stable security definer set search_path = '' as $b$ select false $b$;
+select pg_temp.pin('2026-11-02T11:00:00+05:30'::timestamptz);
+
 insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, end_reason, answered_at, ended_at, captured)
 values (tests.rid('v1'), tests.tid('a'), 'inbound', 'exotel', true, 'inbound', 'te', true, 'completed', 'goodbye', now() - interval '3 minutes', now() - interval '2 minutes', '{"visit_at": "2026-11-03T10:00:00+05:30"}');
 select is(pg_temp.q('a_sales', $q$select (select x ->> 'kind' from jsonb_array_elements(public.today_summary(%L) -> 'needs_you') x where x ->> 'kind' = 'visit_requested')$q$), 'visit_requested', 'B1 the caller''s visit is on Today');

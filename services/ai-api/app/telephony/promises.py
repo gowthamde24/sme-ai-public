@@ -121,6 +121,10 @@ _ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
     r"(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*(?:ಮಾಡೋಕೆ|ಮಾಡಕ್ಕೆ|ಮಾಡಲು|ಮಾಡುವಂತೆ|ಮಾಡಿ\s*ಅಂತ)\s*(?:[^\s.?!]+\s+)?(?:ಹೇಳ್ತೀನಿ|ಹೇಳ್ತೀವಿ|ಹೇಳುತ್ತೇನೆ|ಹೇಳ್ತೇನೆ|ತಿಳಿಸ್ತೀನಿ)",
     r"(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*(?:ಮಾಡಿಸ್ತೀನಿ|ಮಾಡಿಸ್ತೀವಿ|ಮಾಡಿಸುತ್ತೇನೆ)",
     r"ನಿಮಗೆ[^.?!]{0,20}(?:ಕಾಲ್|ಫೋನ್|call)\s*(?:ಬರುತ್ತೆ|ಬರುತ್ತದೆ)",
+    # "the team / the owner / <name> will tell you on WhatsApp (or with a call)" (25 Dec 2026: what is said about a visit on a later date, app/telephony/visit_week.py)
+    r"(?:§|team|టీమ్|owner|ఓనర్|గారు)[^.?!]{0,30}(?:whatsapp|వాట్సాప్|వాట్సప్)[^.?!]{0,30}(?:చెప్తారు|చెబుతారు|తెలియజేస్తారు|చేస్తారు|పెడతారు|పంపిస్తారు)",
+    r"(?:§|team|टीम|owner|ओनर|मालिक)[^.?!।]{0,30}(?:whatsapp|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप)[^.?!।]{0,30}(?:बताएगी|बताएगा|बताएंगे|बताएँगे|करेगी|करेगा|करेंगे|(?:बता|कर|भेज)\s*(?:देगी|देगा|देंगे))",
+    r"(?:§|team|ಟೀಮ್|owner|ಓನರ್)[^.?!]{0,30}(?:whatsapp|ವಾಟ್ಸಾಪ್|ವಾಟ್ಸಪ್|ವಾಟ್ಸ್‌?ಆಪ್)[^.?!]{0,30}(?:ಹೇಳ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ತಿಳಿಸುತ್ತಾರೆ|ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಕಳಿಸ್ತಾರೆ)",
 ))
 # a match that says it will NOT happen ("we will not call you again") is no promise
 _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
