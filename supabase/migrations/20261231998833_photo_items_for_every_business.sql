@@ -12,6 +12,8 @@
 -- Release: this migration, the pack data, the new API, then the web. The old API and worker work on it unchanged.
 -- WAY BACK: the statements of part F of supabase/tests/database/483_photo_items.test.sql, which runs them (only while no product exists).
 
+-- If somebody is saving an item at that moment, give up after 5 seconds with nothing changed instead of making every request wait behind it.
+set local lock_timeout = '5s';
 alter table public.catalogue_items add column description text;
 comment on column public.catalogue_items.description is 'SAFE: a few plain sentences about a product, written by the owner for customers; null for sarees and materials';
 alter table public.catalogue_items add constraint catalogue_items_description_check check (char_length(description) between 1 and 500 and app.text_is_clean(description));
