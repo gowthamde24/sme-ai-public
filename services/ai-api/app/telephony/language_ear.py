@@ -227,6 +227,9 @@ class _Turn:
     whole: bool = True               # all of the turn's audio fitted, and nothing of an earlier turn was joined to it
     away: bool = False               # the call was not in the line's own language when this turn ended
     own: str = ""                    # what the call's own recogniser wrote
+    over_at: float | None = None     # when the caller's turn was over (the reply is decided from here on) ...
+    done_at: float | None = None     # ... and when its last detector had finished
+    held_ms: int = 0                 # how long its detector waited for a free moment to connect (GIVE_WAY_S)
     opened: bool = False             # a detector was connected for it
     counted: bool = False            # it uses up one of MAX_LISTENED
     n: int = 0                       # which turn of the call; 0: it is not over yet
@@ -428,12 +431,15 @@ class LanguageEar:
         self._own_seen = False       # the caller spoke the line's language in the call's own letters: one turn's words alone never switch any more
         self._own_telugu = False     # ... surely, with a word the recogniser never puts into a translated English sentence: the caller speaks Telugu, whatever the detector said or missed
         self._listened = 0           # turns listened to in this call (MAX_LISTENED)
+        self._put_off: str | None = None   # the language of a late switch that was dropped one turn ago for Telugu words the detector had not heard yet
         self._late_dropped = False   # a late switch was dropped for the turn whose log line comes next
         self._heard_switches = 0     # switches by hearing in this call (MAX_HEARD_SWITCHES)
         self._en_gaps = 0            # short "en" readings in a row inside a run
         self._home_run = 0           # sure turns in the line's language in a row while away from it (two of them with everyday words bring the call home)
         self._relistens = 0
         self._tasks: set[asyncio.Future[None]] = set()
+        self.no_speech = 0    # of `no_answer`: the service noticed no speech in the sound at all (the others: speech, but no words)
+        self.slowest_ms = 0   # the longest a detector took after the caller's turn was over
         self.closed: dict[int, int] = {}   # the close codes of connections that failed or gave no answer
         self.seconds = 0.0    # the audio the second recogniser was given (it is billed)
         self.usage: Any = None   # the call's own counter (Usage.stt_seconds), for the ledger
@@ -442,7 +448,7 @@ class LanguageEar:
 
     def summary(self) -> str:
         """For the one log line at the end of a call: numbers only (closed: how the service ended the connections that failed or gave no answer, "1003:2")."""
-        return f"seconds={self.seconds:.1f} " + " ".join(f"{name}={n}" for name, n in self.counts.items()) + f" closed={','.join(f'{code}:{n}' for code, n in sorted(self.closed.items())) or '-'}"
+        return f"seconds={self.seconds:.1f} " + " ".join(f"{name}={n}" for name, n in self.counts.items()) + f" closed={','.join(f'{code}:{n}' for code, n in sorted(self.closed.items())) or '-'} slowest_ms={self.slowest_ms} no_speech={self.no_speech}"
 
     @property
     def home(self) -> str:
@@ -472,6 +478,7 @@ class LanguageEar:
         turn.open.add(task)
         self._tasks.add(task)
         task.add_done_callback(turn.open.discard)
+        task.add_done_callback(lambda done: None if done.cancelled() else self._note_done(turn))
         task.add_done_callback(self._tasks.discard)
 
         def drop() -> None:
@@ -548,15 +555,17 @@ class LanguageEar:
         async def hear(audio: AsyncIterator[bytes]) -> AsyncIterator[Heard]:
             detector = self._detector()
             events = detector.events(audio)
-            final = False
+            final = spoke = False
             try:
                 async for ev in events:
+                    spoke = spoke or ev.kind in ("speech_start", "partial")
                     if ev.kind == "final":
                         final = True
                         if ev.text.strip():
                             yield Heard(ev.language, ev.confidence, ev.text.strip())
                 if not final:
                     self.counts["no_answer"] += 1
+                    self.no_speech += not spoke
                     self._note_closed(detector)
             except Exception:
                 self._note_closed(detector)
@@ -594,7 +603,10 @@ class LanguageEar:
             await asyncio.sleep(max(0.0, piece.opened + self._open_after_s - asyncio.get_running_loop().time()))
             if self._failed:
                 return
-            if not await self._may_open():
+            asked_at = asyncio.get_running_loop().time()
+            may = await self._may_open()
+            turn.held_ms += round((asyncio.get_running_loop().time() - asked_at) * 1000)
+            if not may:
                 if turn.counted and not turn.opened:   # (left out: it uses up none of the turns that may be listened to)
                     turn.counted = False
                     self._listened -= 1
@@ -617,6 +629,18 @@ class LanguageEar:
             for fut in (reading, ending):
                 if fut is not None:
                     fut.cancel()
+
+    def _note_done(self, turn: _Turn) -> None:
+        turn.done_at = asyncio.get_running_loop().time()
+        if turn.opened and not turn.open and (after := self._after_ms(turn)) is not None:
+            self.slowest_ms = max(self.slowest_ms, after)
+
+    @staticmethod
+    def _after_ms(turn: _Turn) -> int | None:
+        """How long after the caller's turn the detector had its answer: its REAL delay (0: before the turn was over). The log line itself comes only when the next turn is over, and `late` counts every turn whose reply did not wait."""
+        if turn.over_at is None or turn.done_at is None or turn.open or not turn.opened:
+            return None
+        return max(0, round((turn.done_at - turn.over_at) * 1000))
 
     def _note_closed(self, detector: Any) -> None:
         code = getattr(detector, "close_code", None)
@@ -653,15 +677,19 @@ class LanguageEar:
                 left -= clock() - began
 
         late, self._late = self._late, None
+        put_off, self._put_off = self._put_off, None
         found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
         if self.decides and found is not None and turn.open:
             await finished()   # (the late answer moves the call: is it still that language now?)
         if found is not None and found.why != "heard_request" and current == self._home and surely_own(current, own) and not self._decided_other(turn, turn.heard if not turn.open else None, current):
             # (25 Dec 2026, review) the late answer moves the call, but the caller now speaks clear Telugu: no switch, and nothing heard before counts any more
-            self._clear()
-            self._heard_switches = max(0, self._heard_switches - 1)
-            self._late_dropped = True
-            found = None
+            decided = turn.open and late is not None and self._decided_other(late, late.heard, current) and not language_signs.dialect(language_rule.content_words(own))
+            if not (decided and (put_off == found.switch_to or found.why == "heard_turns")):   # (these words may be the locked recogniser's TRANSLATION: a second whole sentence decided in the same language, in a row, moves the call without waiting for this turn's answer)
+                self._put_off = found.switch_to if decided else None
+                self._clear()
+                self._heard_switches = max(0, self._heard_switches - 1)
+                self._late_dropped = True
+                found = None
         if turn.open and (self._run or found is not None or self.needed() or self._words_of(turn, current) is not None):
             await finished()
         self.counts["late"] += bool(turn.open)
@@ -701,7 +729,7 @@ class LanguageEar:
         self.turns_over += 1
         if self._failed and self.counts["again"] < MAX_RECONNECTS:
             self._failed, self._again = False, True
-        turn.own, turn.n = own, self.turns_over
+        turn.own, turn.n, turn.over_at = own, self.turns_over, asyncio.get_running_loop().time()
         turn.counted = bool(turn.pieces) and (turn.opened or bool(turn.open))
         self._listened += turn.counted
         turn.away = current is not None and current != self._home
@@ -818,7 +846,7 @@ class LanguageEar:
             said = heard.language or "other"
             conf = "-" if heard.confidence is None else f"{heard.confidence:.2f}"
             words = says_something(heard.language, heard.text) if heard.language is not None else 0
-        log.info("phone_language_turn n=%d said=%s conf=%s words=%d own_words=%d result=%s run=%s:%d weak=%d", turn.n, said, conf, words, len(_words(turn.own)), result, self._run_in or "-", len(self._run), self._weak)
+        log.info("phone_language_turn n=%d said=%s conf=%s words=%d own_words=%d result=%s run=%s:%d weak=%d ear_after_ms=%s open_wait_ms=%d", turn.n, said, conf, words, len(_words(turn.own)), result, self._run_in or "-", len(self._run), self._weak, "-" if (after := self._after_ms(turn)) is None else after, turn.held_ms)
 
     @property
     def unread(self) -> tuple[str, ...]:
@@ -1000,12 +1028,13 @@ class LanguageEar:
         self._clear()
         self._recent.clear()
         self._undecided = []
-        self._late = None
+        self._late = self._put_off = None
 
     def switched(self) -> None:
         """The call changed its language (by this ear or by the rule): what was heard before speaks no more (24 Dec review: an old sign undid a right switch), and the ear listens again for a
         while so the caller can go back, at most RELISTENS times in a call."""
         self._clear()
+        self._put_off = None
         self._undecided = []   # (heard under the old language: it must not speak for or against the new one)
         self._recent.clear()
         self._home_run = self._home_strong = 0
