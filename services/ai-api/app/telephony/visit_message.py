@@ -16,7 +16,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from app.telephony import triggers
+from app.telephony import photo_claims, triggers
 
 log = logging.getLogger("app.telephony.visit_message")
 
@@ -71,7 +71,7 @@ def answer(transcript: Sequence[dict[str, Any]]) -> str | None:
         text = str(line.get("text") or "")
         if line.get("who") == "assistant":
             if "?" in text:   # another question of ours in between takes the yes away from this one
-                asked = _WHATSAPP.search(text) is not None
+                asked = _WHATSAPP.search(text) is not None and not photo_claims.names_photos(text)   # ("shall I send photos on WhatsApp?" is the other question, call_samples.py)
             continue
         if line.get("who") != "caller" or not asked or not text.strip():
             continue

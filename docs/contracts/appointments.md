@@ -66,7 +66,7 @@ After a visit, appointment, table or site visit is booked, the customer gets one
 | Do-not-contact, STOP, "Not a customer" | Never (`stopped`, `not_customer`) |
 | Permission | The customer wrote to the business on WhatsApp, agreed before, or said yes on this call. That yes is kept as given on this call, for service messages, not for marketing. Otherwise `no_permission` |
 | Moved | An unsent message is taken back; the new time is sent ("moved" when the first one had already gone) |
-| Cancelled | An unsent message is taken back. If it had gone, nothing is sent by itself (the business tells the customer) |
+| Cancelled | An unsent message is taken back. If it had gone, nothing is sent by itself, the business tells the customer (decided 25 Dec 2026: no automatic cancellation message for now) |
 | The same booking twice, two workers | One message per visit and time |
 | Only wished, not booked | There is no visit row, so there is no message. Nothing says "confirmed" |
 | An advance is asked for | No message (`advance`): a person tells the customer |

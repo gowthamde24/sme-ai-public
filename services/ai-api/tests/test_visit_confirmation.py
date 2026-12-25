@@ -19,7 +19,7 @@ import pytest
 from app.autoreply.booking import BookingFlow
 from app.outbox.adapter import LocalFakeAdapter
 from app.scheduler.tick import run_tick, visit_confirmation_id
-from app.telephony import inbound_routes, promises
+from app.telephony import call_samples, inbound_routes, photo_claims, promises
 from app.telephony import visit_message as vm
 from app.telephony.call_back_number import NumberKeeper
 from app.telephony.call_session import run_call
@@ -144,6 +144,52 @@ def test_what_the_call_says_claims_nothing_was_sent_and_the_guard_lets_it_throug
     for words in (vm.ASK, vm.YES, vm.OTHER):
         assert promises.find(words[language]) is None and words[language] in vm.rule(language)
     assert "sent" not in vm.YES["en"] and "Only AFTER the caller agreed" in vm.rule(language) and "only once" in vm.rule(language)
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_a_yes_to_photos_is_no_yes_to_the_visit_details(language: str) -> None:
+    """Both features on: the two questions name WhatsApp, each yes belongs to its own."""
+    assert vm.answer(said(("assistant", call_samples.LINES[language]["ask"]), ("caller", "yes"))) is None
+    assert vm.answer(said(("assistant", call_samples.LINES[language]["ask"]), ("caller", "yes"), ("assistant", vm.ASK[language]), ("caller", "yes"))) == "agreed"
+    assert call_samples.wish(vm.ASK[language]) != "send" and photo_claims.claims(vm.YES[language]) is None
+
+
+@arun
+async def test_with_every_new_switch_on_a_caller_who_asks_for_a_person_is_still_connected() -> None:
+    from tests import test_hand_over as ho
+
+    class Everything(ho.Store):
+        def visit_confirmation_ask(self, *_: Any) -> dict[str, Any]:
+            return {"ask": True}
+
+        def call_samples(self, *_: Any) -> dict[str, Any]:
+            return {"samples": "whatsapp", "items": []}
+
+    store = Everything(ho.SETTING)
+    svc = ho.service(store=store)
+    svc.parts_for = ho.asks_for_a_person
+    svc.hand_over_on = svc.call_samples = svc.visit_confirm = svc.employee_copies = svc.keep_questions = True
+    sim, task = await ho._call(svc, ho.TOKEN)
+    await until(lambda: bool(sim.heard.marks), 5)
+    await sim.speak_for(600)
+    await sim.quiet_for(700)
+    await until(lambda: bool(sim.transfers), 10)
+    await sim.hang_up()
+    await asyncio.wait_for(task, 10)
+    result = store.finished[0][1]
+    assert sim.transfers == ["9000000011"] and result.handover and "whatsapp" not in result.captured
+
+
+def test_every_switch_reaches_the_phone_server_and_all_are_off_by_default() -> None:
+    from app.config import Settings
+    from app.telephony.wiring import build_phone_inbound
+
+    base: dict[str, Any] = {"exotel_stream_secret": "x" * 40, "public_base_url": "https://api.example.test", "scheduler_email": "s@example.test", "scheduler_password": "p" * 20, "telephony_mode": "sandbox"}
+    names = {"call_samples": "call_samples", "visit_confirm_whatsapp": "visit_confirm", "employee_copy": "employee_copies", "call_hand_over": "hand_over_on", "could_not_answer": "keep_questions"}
+    off = build_phone_inbound(Settings(_env_file=None, **base), "http://rest", "http://sb", "anon")
+    on = build_phone_inbound(Settings(_env_file=None, **base, **dict.fromkeys(names, True)), "http://rest", "http://sb", "anon")
+    assert off is not None and on is not None
+    assert [getattr(off, n) for n in names.values()] == [False] * 5 and [getattr(on, n) for n in names.values()] == [True] * 5
 
 
 class Db:
