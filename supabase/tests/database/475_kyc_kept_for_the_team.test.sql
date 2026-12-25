@@ -72,5 +72,30 @@ select pg_temp.gone();
 update public.tenants set billing_exempt = true where id = tests.tid('b');
 select is(pg_temp.claim('+919000000075'), '0 0', 'D6: a billing-exempt shop pays nothing');
 
+-- E. the worker asks also about a refused final submit, last, and an approval closes the alert
+create function pg_temp.asked(p_limit int) returns text language sql as $$ select coalesce(string_agg(e ->> 'client_id', ',' order by n), '') from jsonb_array_elements(pg_temp.sch(format('select public.business_client_pending(%s)::text', p_limit))::jsonb) with ordinality x(e, n) $$;
+delete from telephony.business_clients where tenant_id in (tests.tid('a'), tests.tid('b'));
+insert into telephony.business_clients (tenant_id, client_id, account_type, state, reason, created_by, updated_at) values
+  (tests.tid('a'), 7501, 'individual', 'stuck', 'submit_refused', tests.uid('a_owner'), now() - interval '9 days'), (tests.tid('b'), 7502, 'individual', 'submitted', null, tests.uid('b_owner'), now() - interval '1 hour');
+select is(pg_temp.asked(50), '7502,7501', 'E1: a refused submit is asked about, after the submitted one though it is older');
+select is(pg_temp.asked(1), '7502', 'E2: and never takes its place');
+update telephony.business_clients set reason = 'photo_sent' where client_id = 7501;
+select is(pg_temp.asked(50), '7502,7501', 'E3: also when its photo was sent');
+update telephony.business_clients set reason = 'pan_already_used' where client_id = 7501;
+select is(pg_temp.asked(50), '7502', 'E4: not a PAN of another account');
+update telephony.business_clients set reason = null where client_id = 7501;
+select is(pg_temp.asked(50), '7502', 'E5: nor a stuck one without a reason');
+update telephony.business_clients set reason = 'submit_refused', updated_at = now() - interval '61 days' where client_id = 7501;
+select is(pg_temp.asked(50), '7502', 'E6: for 60 days, like the others');
+update telephony.business_clients set updated_at = now() where client_id = 7501;
+select is((select state || ':' || reason from telephony.business_clients where client_id = 7501), 'stuck:submit_refused', 'E7: being asked about changes nothing');
+select is(pg_temp.told(), 1::bigint, 'E8: the team is still told');
+select pg_temp.sch(format($q$select public.business_client_mark_verified(%L)::text$q$, tests.tid('a')));
+select is((select state || ':' || coalesce(reason, 'none') from telephony.business_clients where client_id = 7501), 'verified:none', 'E9: an approval makes it verified');
+select is(pg_temp.told(), 0::bigint, 'E10: and closes the alert');
+select is(pg_temp.sch($q$select (public.scheduler_staff_notice_due() ->> 'kyc_stuck_ids')$q$), '[]', 'E11: and the e-mail');
+select is(pg_temp.asked(50), '7502', 'E12: it is not asked about again');
+select is((select has_function_privilege('anon', 'public.business_client_pending(integer)', 'execute')), false, 'E13: the grants are as they were');
+
 select * from finish();
 rollback;

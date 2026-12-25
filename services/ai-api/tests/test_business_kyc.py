@@ -373,6 +373,25 @@ def test_the_worker_marks_the_businesses_voicelink_has_approved() -> None:
     assert kyc.refresh_pending("sys", rpc) == 1 and ("business_client_mark_verified", {"p_tenant_id": str(TENANT_A.id)}) in rpc.calls  # type: ignore[arg-type]
 
 
+def test_the_workers_look_at_a_stuck_shop_changes_nothing_until_voicelink_approves_it() -> None:
+    client, repo, vl, kyc = world()
+    client.post(f"{T}/start", headers=auth("a_owner"))
+    assert repo.row is not None
+    repo.row.update(state="stuck", reason="submit_refused")
+    calls: list[str] = []
+
+    class Rpc:
+        def call(self, token: str, function: str, args: dict[str, Any]) -> Any:
+            calls.append(function)
+            return [{"tenant_id": str(TENANT_A.id), "client_id": 101}] if function == "business_client_pending" else None
+
+    for doc in ({"documents": {}, "kyc_status": 0, "is_complete": True}, {"documents": {}, "kyc_status": 2, "pan_match_status": 2}, {}):   # waiting, refused, unreadable
+        vl.status_doc = doc
+        assert kyc.refresh_pending("sys", Rpc()) == 0 and "business_client_mark_verified" not in calls and (repo.row["state"], repo.row["reason"]) == ("stuck", "submit_refused")  # type: ignore[arg-type]
+    vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True}
+    assert kyc.refresh_pending("sys", Rpc()) == 1 and calls.count("business_client_mark_verified") == 1  # type: ignore[arg-type]
+
+
 # ------------------------------------------------------------------------------------------------ no free channel at VoiceLink (the probe of 25 Nov 2026)
 def test_with_no_free_channel_the_business_waits_for_its_line_instead_of_being_turned_away() -> None:
     client, repo, vl, _ = world()

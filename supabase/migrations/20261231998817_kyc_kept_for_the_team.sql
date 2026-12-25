@@ -8,7 +8,9 @@
 --     the shop's next start. The new API finds the client again by its login name.
 --   * THE TEAM: an alert in the staff console while a verification is stuck (kind `kyc_pending`, which every API version knows; counts and VoiceLink client ids only), and the shops that got stuck in the last 3 days for the worker's e-mail to the staff
 --     owners (scheduler_staff_notice_due gains `kyc_stuck_ids`; the mail holds the count only).
--- Functions only: no table, no column, no grant and no row changes. The API and worker before this one work with it. Way back: scheduler_line_reserves_due and scheduler_line_reserve_refund as 20261231998806 and 20261231992650 leave them,
+--   * AN APPROVAL IS NOT MISSED: the worker asks VoiceLink also about a verification that is stuck because its final submit was refused (reasons submit_refused, photo_sent), after all the others, so it never takes their place. When VoiceLink has
+--     approved it, business_client_mark_verified (as it is) makes it verified, and the alert goes with the state. pan_already_used is not asked: a person must look at it.
+-- Functions only: no table, no column, no grant and no row changes. The API and worker before this one work with it. Way back: scheduler_line_reserves_due and scheduler_line_reserve_refund as 20261231998806 and 20261231992650 leave them, business_client_pending as 20261231991900 leaves it,
 -- and the three replacements below turned around.
 
 -- patched-in-place-ok: public.scheduler_line_reserves_due (written from 20261231992650 with the whole patch of 20261231998806, the only one: conditions before the limit, the wait after a failure, the order; changed on purpose: no `or c.state = 'stuck'`, client_id null)
@@ -40,6 +42,16 @@ begin
   ok := app.line_reserve_refund(p_tenant_id, p_reason);
   delete from telephony.business_clients where tenant_id = p_tenant_id and state in ('created', 'in_progress');
   return jsonb_build_object('refunded', ok);
+end $$;
+
+create or replace function public.business_client_pending(p_limit integer default 50) returns jsonb language plpgsql stable security definer set search_path = '' as
+$$
+begin
+  perform ops.system_only();
+  return coalesce((select jsonb_agg(jsonb_build_object('tenant_id', b.tenant_id, 'client_id', b.client_id) order by b.state = 'stuck', b.updated_at)
+                     from (select * from telephony.business_clients x
+                            where (x.state in ('created', 'in_progress', 'submitted') or (x.state = 'stuck' and x.reason in ('submit_refused', 'photo_sent'))) and x.updated_at > now() - interval '60 days'
+                            order by x.state = 'stuck', x.updated_at limit least(greatest(coalesce(p_limit, 50), 1), 200)) b), '[]'::jsonb);
 end $$;
 
 -- the staff alert
