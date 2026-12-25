@@ -938,6 +938,13 @@ async def run_call(
                 await asyncio.to_thread(number_keeper.clear, row_id)
             elif call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False):
                 await asyncio.to_thread(number_keeper.keep, row_id)
+            if number_keeper.hung_up_on:
+                owed = result.do_not_call or call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False)
+                why = None if owed else call_back_number.not_helped(result.end_reason, result.transcript, duration)
+                if why is not None:
+                    await asyncio.to_thread(number_keeper.keep_not_helped, row_id, why, duration)
+                elif owed or call_back_number.was_helped(result.transcript):   # helped, or a to-do of their own now stands: an older "hung up" entry of this number goes
+                    await asyncio.to_thread(number_keeper.helped)
     if result.handover and on_handover is not None:
         with suppress(Exception):
             out = on_handover()

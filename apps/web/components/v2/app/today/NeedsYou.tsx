@@ -621,14 +621,17 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const tone = visit ? "bg-amber-bg text-amber-text" : "bg-red-bg text-red-text";
   const when = c.visitAt ? `${dayShort(indiaDayOf(c.visitAt), ctx.lang)}, ${indiaClock(c.visitAt)}` : null;
   const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
-  const title = titled(owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
-  const badge = owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
+  const hung = c.hungUp ?? null; // nobody could help this caller: a PERSON calls back from their own phone, the assistant never does
+  const lost = c.hungUp !== undefined;
+  const why = hung ? [hung.through ? (hung.seconds === 1 ? say(words, "today.hungup.after.one") : say(words, "today.hungup.after", { n: String(hung.seconds) })) : say(words, "today.hungup.busy"), ...(hung.calls > 1 ? [say(words, "today.hungup.calls", { n: String(hung.calls) })] : []), ...(c.callBack ? [say(words, "today.hungup.ending", { n: c.callBack.phone.slice(-3) })] : [])].join(" · ") : (owed?.why ?? "");
+  const title = titled(lost ? say(words, "today.title.hungup", { customer }) : owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
+  const badge = lost ? "today.badge.hungup" : owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
   // a to-do from a TEST call (C1 #1709, item 25): marked, so nobody rings a tester
   const test = c.test ? say(words, "today.fromtest") : null;
   const first = visitsLink ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? owed.why : gist} tag={test} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? why : gist} tag={test} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {c.callBack ? (
           // the caller's number (C1, 1 Dec 2026): the way to call them back, right in the row (Owner, Admin, Sales only: the API sends it to nobody else)
           <a href={telHref(c.callBack.phone)} data-part="row-call" className={rowPrimary} aria-label={say(words, "cb.call", { number: c.callBack.phone })}>
@@ -656,8 +659,8 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
         {title}
         {c.city ? <span className="font-normal text-muted"> · {c.city}</span> : null}
       </h3>
-      {owed ? <p lang="en" data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{owed.why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
-      <p className="text-sm text-muted">{say(words, owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
+      {owed ? <p lang={hung ? undefined : "en"} data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
+      <p className="text-sm text-muted">{say(words, lost ? "today.hungup.hint" : owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
       {test ? <p data-part="from-test" className="text-sm font-semibold text-amber-text">{test}</p> : null}
       <CallBackBox words={words} value={c.callBack} todo lang={ctx.lang} />
       {asked ? <PersonBook c={c} ctx={ctx} can={canBook} startOpen={booking} /> : null}
@@ -670,7 +673,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
         ) : null}
         {done ? (
           <button type="button" onClick={() => void decide(() => done(c.id), { safe: true })} className={secondary}>
-            {say(words, owed ? "today.owed.done" : "today.act.handled")}
+            {say(words, owed && !lost ? "today.owed.done" : "today.act.handled")}
           </button>
         ) : null}
       </div>

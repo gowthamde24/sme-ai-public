@@ -575,6 +575,28 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
     expect(screen.queryByText(/No number/)).toBeNull();
     expect(document.querySelector('[data-part="callback"]')).toBeNull();
   });
+  it("a caller who hung up (25 Dec 2026): how long, how often, the last digits and one button to call from the person's own phone; never that the assistant calls", async () => {
+    const callBack = { phone: "+919876543210", onDoNotCall: false, expiresAt: "2026-12-15T10:00:00Z", hungUp: true as const };
+    const lost = (over: object = {}) => person({ customer: "A caller", city: null, gist: null, leadHref: null, followUp: { why: "A caller hung up after 8 seconds.", callHref: "/app/tenants/t/calls/c" }, hungUp: { through: true, seconds: 8, calls: 3 }, callBack, ...over });
+    const { actions, unmount } = board([lost()]);
+    const a = cardOf(/^A caller called and was not helped/);
+    expect(a).toHaveTextContent("Hung up after 8 seconds · Called 3 times · Number ending 210");
+    expect(within(a).getByRole("link", { name: "Call +91 98765 43210" })).toHaveAttribute("href", "tel:+919876543210");
+    expect(a).toHaveTextContent("Call them from your own phone");
+    expect(a).toHaveTextContent("after 7 days");
+    expect(a.textContent).not.toMatch(/14 days|assistant/i);
+    await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Done, we called back" })));
+    expect(actions.callHandled).toHaveBeenCalledWith(CALL_ID);
+    unmount();
+    compactNext = true;
+    const row = board([lost({ hungUp: { through: false, seconds: 1, calls: 1 } })]);
+    compactNext = false;
+    expect(row.container).toHaveTextContent("Could not get through · Number ending 210");
+    expect(row.container.querySelector('[data-part="row-call"]')).toHaveAttribute("href", "tel:+919876543210");
+    row.unmount();
+    board([lost({ hungUp: null, callBack: undefined })]);
+    expect(cardOf(/called and was not helped/)).toHaveTextContent("A caller hung up after 8 seconds.");
+  });
   it("a to-do from a test call (C1 #1709, item 25) says so on the card and on its row; a real one does not", () => {
     const { unmount } = board([person({ test: true })]);
     expect(within(cardOf(/asked to talk to a person/)).getByText("From a test call")).toHaveAttribute("data-part", "from-test");

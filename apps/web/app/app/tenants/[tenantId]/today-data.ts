@@ -1,3 +1,4 @@
+import { parseHungUp } from "@/lib/calls/call-back";
 import { readMyProfileCached } from "../../me-read";
 import type { ClassicKind, NeedsCard, NeedsYouItem, RecentItem, Role, TodayData } from "@/components/v2/app/today/types";
 import { NOTHING_TODAY, weightOf } from "@/components/v2/app/today/types";
@@ -82,6 +83,9 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
       if (i.kind === "outbox_approval") {
         const m = messages?.get(i.id);
         return { type: "outbox", key, at: i.at, id: i.id, customer, city: i.city, message: m ? { text: m.text, language: m.language, category: m.category, flags: m.flags, reason: m.reason, reasonText: m.reason_text, gloss: m.gloss_en, media: m.media.map((x) => ({ position: x.position, thumb_url: x.thumb_url })) } : null };
+      }
+      if (i.kind === "hung_up") {
+        return { type: "person", key, at: i.at, id: i.target.id, ...(i.fromTestCall ? { test: true as const } : {}), followUp: { why: i.summary, callHref: `/app/tenants/${tenantId}/calls/${i.target.id}` }, hungUp: parseHungUp(i.ref), customer, city: i.city, ...(i.callBack !== undefined ? { callBack: i.callBack } : {}), leadHref: null, gist: null, visitAt: null, bookHref: null };
       }
       if (i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed") {
         const b = briefs.get(i.id);

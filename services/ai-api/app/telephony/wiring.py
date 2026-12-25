@@ -93,7 +93,8 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
     if fakes:
         logging.getLogger("app.telephony.inbound").warning("TELEPHONY_FAKE_PROVIDERS is on: calls are answered by a pretend assistant and no call is placed")
         placer = None
-    record_refused = bool(getattr(settings, "refused_calls_record", False))
+    hung_up = bool(getattr(settings, "hung_up_call_back", False))
+    record_refused = bool(getattr(settings, "refused_calls_record", False)) or hung_up   # a call we could not take is in "Needs you" too, so its row must be written
     return InboundService(
         secret=secret.encode("utf-8") if len(secret) >= 32 and choice != "voicelink" else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits, live=gs.mode == "live"), calls=calls,
         charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) and not fakes else None,
@@ -103,6 +104,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         english_lines=not fakes, call_summaries=not fakes, backchannels=not fakes, parts_for=fake_parts if fakes else None, employees_on=bool(getattr(settings, "employees", False)), employee_copies=bool(getattr(settings, "employee_copy", False)), percent_guard=bool(getattr(settings, "percent_guard", False)),
         qualification_on=bool(getattr(settings, "qualification", False)), keep_questions=bool(getattr(settings, "could_not_answer", False)),
         hand_over_on=bool(getattr(settings, "call_hand_over", False)),
+        hung_up_call_back=hung_up,
         call_samples=bool(getattr(settings, "call_samples", False)),
         visit_confirm=bool(getattr(settings, "visit_confirm_whatsapp", False)),
         url_format="text" if settings.exotel_stream_url_format == "text" else "json",
