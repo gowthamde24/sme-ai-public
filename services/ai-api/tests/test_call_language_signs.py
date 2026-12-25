@@ -154,7 +154,7 @@ def test_no_telugu_sentence_anywhere_in_our_tests_and_scripts_gives_a_sign() -> 
                 if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) < 400 and len(re.findall(r"[\u0c00-\u0c7f]+", node.value)) >= 2:
                     if path.name in ("test_hours_asked_time.py", "test_hours_whole_sentences.py", "hours_guard.py") and re.search("బజే (?:దుకాన్|తక్|ఖులా|ఖులీ|ఆనా)|దుకాన్ ఖులీ|గంటెగ[ెే]|ఇరుత్తా", node.value):
                         continue   # (Hindi and Kannada questions about the hours: their signs are right; the Telugu lines of those files are checked)
-                    if path.name == "test_call_gate_d.py" and node.value in ("హలో, ముజు సూతీ సారీ చాహియే", "కీమత్ కిత్నా", "బెలె ఎష్టు బేకు"):
+                    if path.name == "test_call_gate_d.py" and (node.value in ("హలో, ముజు సూతీ సారీ చాహియే", "కీమత్ కిత్నా", "బెలె ఎష్టు బేకు", "మిల్తా హై టెక్ సిటీ") or re.search("సక్తి హూ|చాహియే|బరబహుదా|ఇరుత్తా|మాడ్తీరా|ధర హేళి|దల్లి మాతాడి|తోరిస్తీరా", node.value)):
                         continue   # (Hindi and Kannada as the locked recogniser wrote it)
                     checked += 1
                     sign = sign_of(node.value, "te")

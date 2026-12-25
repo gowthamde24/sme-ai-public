@@ -129,3 +129,35 @@ def found(words: list[str], written_in: str) -> dict[str, tuple[int, int]]:
             strong, weak = out.get(hit[0], (0, 0))
             out[hit[0]] = (strong + 1, weak) if hit[1] == STRONG else (strong, weak + 1)
     return out
+
+
+# (25 Dec 2026, gate D, jhi-10) "आ सकती हूँ" is written "ఆ సక్తి హూ": neither word is a sign alone (సక్తి: power, a name; హూ: the English "who"), the two side by side are two clear words of Hindi. సక్తి only before హూ: "సక్తి హై స్కూల్" is a school; హై (also "high") only at the end of the sentence: "కర్తా హై వే పక్కన"
+_HINDI_VERB = re.compile(r"(?<!\S)(?:(సక్తి|సక్తీ)\s+(?:హూ|హూం|హూఁ)|(సక్తా|సక్తే|సకతి|సకతీ|సకతా|సకతే|కర్తి|కర్తీ|కర్తా|కర్తే|కరతీ|కరతా|కరతే|చాహ్తి|చాహ్తీ|చాహ్తా|చాహ్తే|చాహతీ|చాహతా|చాహతే|చాహియే|చాహిఏ|మిల్తి|మిల్తీ|మిల్తా|మిలతీ|మిలతా|రఖ్తే|రఖతే|బేచ్తే|బేచతే)\s+(?:హూ|హూం|హూఁ|హైం|హో|హై(?=\s*(?:[.,!?।]|$))))(?![\w\u0c00-\u0c7f])")
+
+
+def hindi_verb(text: str) -> tuple[int, int]:
+    """(strong, weak) that a Hindi verb with its "am / is / are" adds to `found`, in Telugu letters: two clear words, the verb itself only when the table does not know it."""
+    hit = _HINDI_VERB.search(text)
+    return (0, 0) if hit is None else (int(fold(hit[1] or hit[2]) not in _LOOK["te"]), 1)
+
+
+# (25 Dec 2026, gate D, jkn-11) forms that no Telugu speaker says, also not near the border: with one of them two counted words of a sure detector are a sentence. NOT here: words border Telugu borrows (ಬೇಕು, ಎಷ್ಟು, ಹೇಳಿ, ಕೊಡ್ತೀರಾ),
+# ಇದೆಯಾ (sounds like Telugu ఇదేయా, "only this?"), and endings Telugu has too (వస్తీని, చేస్తీరా). Kannada in folded letters; ಬಹುದಾ only as an ending (బహుదా is a river and a place name)
+_ONLY = {
+    "kn": re.compile(r"(?:(?<=\S)ಬಹುದಾ|(?:ಬರ|ನೊಡ|ಮಾಡ|ತಗೊ|ಸಿಗ)ಬೊದಾ|(?:ಮಾಡ್|ಹೆಳ್|ಬರ್|ಇರ್|ತೊರಿಸ್|ನೊಡ್|ತಗೊಳ್|ಕಳಿಸ್)ತಿರಾ|(?:ಮಾಡು|ಹೆಳು|ಬರು|ಇರು|ತೊರಿಸು|ನೊಡು|ಕಳಿಸು)ತ್ತಿರಾ|(?:ಇರು|ಿರು|ಆಗು|ಾಗು|ಸಿಗು|ಬರು|ತೆರೆಯು)ತ್ತ[ಾೆ]|(?:ಬರ್|ಮಾಡ್|ನೊಡ್)ತಿನಿ|(?:ಬರು|ಮಾಡು|ನೊಡು)ತ್ತೆನೆ|ಇದ್ದಿನಿ)$"),
+    "hi": re.compile(r"(?:सकता|सकति|सकते|करता|करति|करते|चाहता|चाहति|चाहते|मिलता|मिलति|मिलते|रखते|बेचते) (?:हुं|है|हैं|हो)$|(?:चाहिए|चाहिये|मिलेगा|मिलेगि|खुलेगा|खुलेगि)$"),
+}
+_TO_KANNADA = {code: code + 0x80 for code in range(0x0c00, 0x0c80)}
+
+
+def only(language: str, text: str) -> bool:
+    """A form that only a speaker of Kannada or Hindi uses is in the text (also in Telugu letters)."""
+    rule = _ONLY.get(language)
+    if rule is None:
+        return False
+    if language == "hi" and (found(re.findall(r"[\u0c00-\u0c7f]+", text), "te").get("hi", (0, 0))[0] or hindi_verb(text)[1]):
+        return True
+    words = [fold(w) for w in re.findall(r"[\w\u0900-\u0cff\u200c\u200d]+", text)]
+    if language == "kn":
+        words = [fold(w.translate(_TO_KANNADA)) for w in words]
+    return any(rule.search(w) or rule.search(f"{before} {w}") for before, w in zip(["", *words], words, strict=False))

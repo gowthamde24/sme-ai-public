@@ -613,3 +613,133 @@ async def test_a_kannada_or_hindi_line_has_no_such_exception(language: str, own:
     phone = Phone(language)
     for _ in range(4):
         assert await phone.turn(own, heard("en", JEN_02[0][1], 0.97)) == language
+
+
+# ---- 25 Dec 2026, gate D on c1d7d12d: short callers (jkn-11, jhi-10) -----------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("late", [False, True])
+@pytest.mark.parametrize(("own", "said", "sure"), [
+    ("సార్ ఆరు గంటెకి బరబహుదా?", "ಸಾರ್, ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.83), ("రేష్మె తోరిస్తీరా", "ಸೀರೆ ತೋರಿಸ್ತೀರಾ", 0.9), ("సండే ఇరుత్తా", "ಭಾನುವಾರ ಇರುತ್ತಾ", 0.85), ("బ్లౌస్ మాడ్తీరా", "ಹೊಲಿಗೆ ಮಾಡ್ತೀರಾ", 0.88),
+    ("సండే ఇరుత్తా", "ಭಾನುವಾರ ಅಂಗಡಿ", 0.0)])
+@arun
+async def test_a_short_kannada_question_with_a_kannada_only_form_is_understood_at_once(own: str, said: str, sure: float, late: bool) -> None:
+    phone = Phone()
+    phone.ear._wait_s = 0.0 if late else 0.3
+    for line, detected in ((own, heard("kn", said, sure)), ("ఓకే", heard("en", "okay", 0.5)), ("సరి బాయ్", heard("en", "bye", 0.4))):
+        await phone.turn(line, detected, delay=0.02 if late else 0.0)
+        while phone.ear._tasks:
+            await asyncio.wait(set(phone.ear._tasks))
+    assert phone.session.language == ("kn" if sure >= 0.8 else "te")
+
+
+@pytest.mark.parametrize(("own", "said", "sure"), [
+    ("సార్ ఆరు గంటెకి బరబహుదా?", "ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.79),                                                   # not sure enough
+    ("సీరె బేకు", "ಸೀರೆ ಬೇಕು", 0.95), ("సీరె ఎష్టు", "ಸೀರೆ ಎಷ್ಟು", 0.95), ("ధర హేళి", "ಬೆಲೆ ಹೇಳಿ", 0.95), ("రేటు ఇదేయా", "ರೇಟು ಇದೆಯಾ", 0.95),   # border Telugu says these too
+    ("సార్ ఆరు గంటలకి రావచ్చా", "ಆರು ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.95), ("చీర ఉందా", "ಸೀರೆ ಇರುತ್ತಾ", 0.95), ("మాకి సూపిస్తారా", "ಸೀರೆ ತೋರಿಸ್ತೀರಾ", 0.95), ("అవును", "ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.95), ("సరే బై", "ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.95), ("ఓకే", "ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.95), ("ఆ బ్లూ కలర్ ఎష్టు", "ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.95),   # the call's own words are Telugu
+])
+@arun
+async def test_two_words_without_a_kannada_only_form_or_beside_telugu_never_move_a_call_alone(own: str, said: str, sure: float) -> None:
+    assert await Phone().turn(own, heard("kn", said, sure)) == "te"
+
+
+@arun
+async def test_a_short_kannada_line_never_moves_a_call_after_the_callers_telugu() -> None:
+    for before, named in (("నాకు పట్టు చీర కావాలి", ("en", 0.5)), ("మైసూర్ సిల్క్", ("te", 0.9))):
+        phone = Phone()
+        await phone.turn(before, heard(named[0], WORDS[named[0]], named[1]))
+        assert await phone.turn("సార్ గంటెకి బరబహుదా?", heard("kn", "ಗಂಟೆಗೆ ಬರಬಹುದಾ", 0.95)) == "te", before
+
+
+@pytest.mark.parametrize("sure", [0.67, 0.9, 0.96, 0.99])
+@pytest.mark.parametrize("own", ["మేడం ఛే బజే ఆ సక్తి హూ.", "నమస్తే, క్యా మ్యా కల్ శాం ఆ సక్తి హూం?", "సిల్క్ సారీ చాహియే హై", "ముఝే సూతీ సారీ చాహియే"])
+@arun
+async def test_clear_hindi_in_the_calls_letters_is_hindi_however_sure_the_detector_is_of_english(own: str, sure: float) -> None:
+    assert await Phone().turn(own, heard("en", WORDS["en"], sure)) == "hi"
+
+
+@arun
+async def test_hindi_named_english_never_opens_an_english_run() -> None:
+    phone = Phone()
+    await phone.turn("నాకు పట్టు చీర కావాలి", heard("en", "okay", 0.5))   # (the caller has spoken Telugu: one Hindi turn alone moves nothing)
+    assert await phone.turn("ఛే బజే ఆ సక్తి హూ", heard("en", WORDS["en"], 0.96)) == "te"
+    assert phone.ear._run_in == "hi"
+    assert await phone.turn("ప్రైస్ ఏంటి", heard("en", "What would the price be", 0.99)) == "te", "one English turn, not two"
+
+
+@pytest.mark.parametrize("own", ["బజే రావచ్చా", "క్యా ప్రైస్", "హూ ఈజ్ దిస్", "దుర్గా సక్తి శారీస్", "హిందీ సక్తి హై అండీ", "సక్తి హై స్కూల్ దగ్గర", "దుర్గా సక్తి హై", "కర్తా హై స్కూల్ పక్కన", "మిల్తా హై టెక్ సిటీ", "కర్తా హై వే పక్కన", "నాకు క్యా సక్తి హూ కావాలి"])
+@arun
+async def test_one_hindi_looking_word_or_one_beside_telugu_is_no_hindi(own: str) -> None:
+    phone = Phone()
+    await phone.turn(own, heard("en", WORDS["en"], 0.96))
+    assert phone.session.language == "te" and phone.ear._run_in != "hi"
+
+
+JKN_13 = ("హలో, రెండు మీటర్ బ్లౌజ్ బట్ట ఎంత అవుతుంది?", "ಹಲೋ, ಎರಡು ಮೀಟರ್ ಬ್ಲೌಸ್ ಬಟ್ಟೆ ಎಷ್ಟಾಗುತ್ತೆ")
+
+
+async def _late_or_not(phone: Phone, own: str, detected: Any, late: bool) -> str:
+    phone.ear._wait_s = 0.0 if late else 0.3
+    language = await phone.turn(own, detected, delay=0.02 if late else 0.0)
+    while phone.ear._tasks:
+        await asyncio.wait(set(phone.ear._tasks))
+    return language
+
+
+@pytest.mark.parametrize("late", [False, True])
+@arun
+async def test_a_kannada_sentence_translated_into_clean_telugu_holds_the_call_known_limit(late: bool) -> None:
+    """jkn-13: nothing in the call's own words tells it from a Telugu caller beside a Kannada television. Counting it as one Kannada turn moved scripted Telugu calls whose first two turns had such a television."""
+    phone = Phone()
+    assert await _late_or_not(phone, JKN_13[0], heard("kn", JKN_13[1], 0.92), late) == "te"
+    assert phone.ear._run == []
+    assert await _late_or_not(phone, "రవి కుమార్ అండ్ లక్ష్మి పేరు మీద బుక్ చేయండి", heard("kn", TV_WEATHER, 0.95), late) == "te"
+    assert await _late_or_not(phone, "ఓకే", None, late) == "te"
+
+
+# the review of 321ed6d9: a television or a second person beside the caller's clear Telugu
+TV_WEATHER = "ನಾಳೆ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮಳೆ ಬರುತ್ತೆ"
+FIRST_LINES = ["నాకు పట్టు చీర కావాలి అండీ", "నమస్కారం అండీ, రేపు షాప్ ఉంటుందా", "మీరు ఎప్పుడు తెరుస్తారు అండీ", "ధర ఎంత అండీ", "షాప్ ఎక్కడ ఉంది", "నేను రేపు వస్తాను అండీ, ఎన్ని గంటలకి రావాలి", "సండే షాప్ ఉంటుందా అండీ"]
+
+
+@pytest.mark.parametrize("late", [False, True])
+@pytest.mark.parametrize("said", [TV_WEATHER, JKN_13[1]])
+@pytest.mark.parametrize("own", FIRST_LINES)
+@arun
+async def test_a_television_in_the_first_turn_never_moves_a_caller_who_speaks_telugu(own: str, said: str, late: bool) -> None:
+    phone = Phone()
+    for line in (own, "మాకి ఎర్ర సీరె కావాల", own):   # (the television speaks in every turn)
+        assert await _late_or_not(phone, line, heard("kn", said, 0.95), late) == "te"
+
+
+@pytest.mark.parametrize("now", [None, ("en", 0.5)])
+@pytest.mark.parametrize("second", ["మాకి ఎర్ర సీరె కావాల", "నాకు పట్టు చీర కావాలి అండీ"])
+@pytest.mark.parametrize(("first", "said"), [("రెండు మీటర్ బట్ట ఎంత అవుతుంది", TV_WEATHER), ("సండే షాప్", "ಭಾನುವಾರ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ ಹೇಳಿ"), ("ముజు సూతీ సారీ చాహియే", "")])
+@arun
+async def test_a_late_switch_is_dropped_when_the_caller_now_speaks_clear_telugu(first: str, said: str, second: str, now: tuple[str, float] | None) -> None:
+    phone = Phone()
+    assert await _late_or_not(phone, first, heard("kn", said, 0.93) if said else heard("en", WORDS["en"], 0.95), True) == "te"
+    assert await phone.turn(second, None if now is None else heard(now[0], "okay", now[1])) == "te"
+    assert phone.ear._heard_switches == 0
+    assert await phone.turn("ఓకే", None) == "te"
+
+
+@arun
+async def test_a_late_request_for_a_language_still_works_beside_clear_telugu() -> None:
+    phone = Phone()
+    assert await _late_or_not(phone, "కనడదల్లి మాతాడి", heard("kn", "ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ", 0.93), True) == "te"
+    assert await phone.turn("నాకు పట్టు చీర కావాలి అండీ", None) == "kn"
+
+
+@pytest.mark.parametrize(("own", "said"), [
+    ("గద్వాల్ చీరలుంటాయా", "ಗದ್ವಾಲ್ ಸೀರೆ ಇರುತ್ತಾ"), ("ఉప్పాడ దొరుకుతాయా", "ಉಪ್ಪಾಡ ಸಿಗುತ್ತಾ ಇಲ್ಲಿ"), ("ఎన్నింటికి తీస్తారు", "ಯಾವಾಗ ತೆರೆಯುತ್ತೆ"), ("షాప్ తెరిచుంటారా", "ಅಂಗಡಿ ಇರುತ್ತಾ"), ("వచ్చేదా", "ನಾವು ಬರಬಹುದಾ"), ("బాగున్నారా", "ಹೇಗಿದ್ದೀರಾ ಬರ್ತೀನಿ"),
+    ("బ్లౌజ్ రేట్", "ಗಂಟೆಗೆ ಬರಬಹುದಾ"), ("రవి కుమార్", "ಗಂಟೆಗೆ ಬರಬಹುದಾ"),
+    ("బహుదా కాలనీ", "ಬಹುದಾ ಕಾಲೋನಿ"), ("హలో బహుదా నది", "ಹಲೋ ಬಹುದಾ ನದಿ"), ("కాలనీ బహుదా", "ಕಾಲೋನಿ ಬಹುದಾ")])
+@arun
+async def test_a_kannada_only_form_that_only_the_detector_wrote_is_not_enough(own: str, said: str) -> None:
+    assert await Phone().turn(own, heard("kn", said, 0.92)) == "te"
+
+
+@pytest.mark.parametrize(("own", "said", "want"), [("సారీ చాహియే", "साड़ी चाहिए", "hi"), ("బ్లౌజ్ రేట్", "साड़ी चाहिए", "te")])
+@arun
+async def test_the_same_for_two_hindi_words(own: str, said: str, want: str) -> None:
+    assert await Phone().turn(own, heard("hi", said, 0.9)) == want
