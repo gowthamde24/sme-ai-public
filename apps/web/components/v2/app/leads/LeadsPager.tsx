@@ -12,6 +12,8 @@ export type LeadsPager = {
   total: number | null;
   page: number | null;
   pages: number | null;
+  /** the highest page a number may jump to (the API's offset limit); past it only Next by the cursor */
+  maxJump?: number;
   pageHref: ((n: number) => string) | null;
   nextHref: string | null;
   prevHref: string | null;
@@ -50,7 +52,7 @@ export function LeadsPagerBar({ pager, words }: { pager: LeadsPager; words: Word
         </Link>
       ) : null}
       {pager.page !== null && pager.pages !== null && pager.pageHref
-        ? pageNumbers(pager.page, pager.pages).map((n, i) =>
+        ? pageNumbers(pager.page, Math.min(pager.pages, Math.max(pager.page, pager.maxJump ?? pager.pages))).map((n, i) =>
             n === null ? (
               <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-muted">
                 …
@@ -59,7 +61,7 @@ export function LeadsPagerBar({ pager, words }: { pager: LeadsPager; words: Word
               <span key={n} aria-current="page" className={`${link} border-ink bg-ink text-surface hover:bg-ink`}>
                 {n}
               </span>
-            ) : (
+            ) : n > (pager.maxJump ?? Infinity) ? null : (
               <Link key={n} href={(pager.pageHref as (n: number) => string)(n)} prefetch={false} aria-label={t("lv6.page.n", { n })} className={link}>
                 {n}
               </Link>

@@ -43,12 +43,13 @@ describe("the page numbers and the bar's logic", () => {
   });
   it("with the API's total: 1 to 25 of 71, three pages, Next; page 3 says 51 to 71", () => {
     const p1 = pagerOf({ total: 71, leadCount: 25, offset: 0, nextCursor: "c", after: null, page: null, href });
-    expect(p1).toMatchObject({ from: 1, to: 25, total: 71, page: 1, pages: 3, partial: true, nextHref: "/l?page=2", prevHref: null });
+    // Next goes by the cursor (offset pages shift when leads come in), with the page number as its label
+    expect(p1).toMatchObject({ from: 1, to: 25, total: 71, page: 1, pages: 3, partial: true, nextHref: "/l?page=2after=c", prevHref: null });
     const p3 = pagerOf({ total: 71, leadCount: 21, offset: 50, nextCursor: null, after: null, page: 3, href });
     expect(p3).toMatchObject({ from: 51, to: 71, page: 3, nextHref: null, prevHref: "/l?page=2" });
   });
   it("without a total: Next 25 by the cursor and First page from page 2; one page is not partial", () => {
-    expect(pagerOf({ total: null, leadCount: 25, offset: 0, nextCursor: "abc", after: null, page: null, href })).toMatchObject({ total: null, partial: true, nextHref: "/l?after=abc", firstHref: null });
+    expect(pagerOf({ total: null, leadCount: 25, offset: 0, nextCursor: "abc", after: null, page: null, href })).toMatchObject({ total: null, partial: true, nextHref: "/l?page=2after=abc", firstHref: null });
     expect(pagerOf({ total: null, leadCount: 25, offset: 0, nextCursor: null, after: "abc", page: null, href })).toMatchObject({ partial: true, nextHref: null, firstHref: "/l?" });
     expect(pagerOf({ total: 12, leadCount: 12, offset: 0, nextCursor: null, after: null, page: null, href }).partial).toBe(false);
   });
@@ -63,7 +64,7 @@ describe("the Leads page with more than one page", () => {
     const bar = screen.getByRole("navigation", { name: "Pages of leads" });
     expect(bar).toHaveTextContent("1 to 25 of 71");
     expect(within(bar).getByRole("link", { name: "Page 2" })).toHaveAttribute("href", "/l?page=2");
-    expect(within(bar).getByRole("link", { name: "Next" })).toHaveAttribute("href", "/l?page=2");
+    expect(within(bar).getByRole("link", { name: "Next" })).toHaveAttribute("href", "/l?page=2after=c");
     expect(within(bar).getByText("1")).toHaveAttribute("aria-current", "page");
   });
   it("a chip other than All says it filters this page", () => {
@@ -76,5 +77,17 @@ describe("the Leads page with more than one page", () => {
     render(<LeadsV6 {...props({ pager, counts: chipCounts(ROWS) })} />);
     expect(screen.queryByRole("navigation", { name: "Pages of leads" })).toBeNull();
     expect(within(screen.getByRole("navigation", { name: "Filter by status" })).getAllByRole("link")[1].textContent).toMatch(/New\d+/);
+  });
+});
+
+describe("planner's points on #1790", () => {
+  it("past the API's offset limit (page 401) there are no page numbers to jump to, only Next by the cursor", () => {
+    const p = pagerOf({ total: 20000, leadCount: 25, offset: 401 * 25, nextCursor: "z", after: "y", page: 402, href });
+    expect(p.nextHref).toBe("/l?page=403after=z");
+    expect(p.prevHref).toBe("/l?page=401"); // offset 10000 is the last one the API takes
+    render(<LeadsV6 {...props({ pager: p })} />);
+    const bar = screen.getByRole("navigation", { name: "Pages of leads" });
+    expect(within(bar).queryByRole("link", { name: "Page 402" })).toBeNull();
+    expect(within(bar).queryByRole("link", { name: "Page 800" })).toBeNull();
   });
 });
