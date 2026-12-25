@@ -176567,5 +176567,82 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "catalogue.photo.shows": {
+  "en": "Customers will see this saree when you save.",
+  "te": "సేవ్ చేయగానే కస్టమర్లు ఈ చీర చూస్తారు.",
+  "hi": "सेव करते ही ग्राहक यह साड़ी देखेंगे।",
+  "kn": "ಸೇವ್ ಮಾಡಿದ ತಕ್ಷಣ ಗ್ರಾಹಕರು ಈ ಸೀರೆ ನೋಡುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.photo.hide": {
+  "en": "Don't show it yet",
+  "te": "ఇంకా చూపించవద్దు",
+  "hi": "अभी न दिखाएँ",
+  "kn": "ಇನ್ನೂ ತೋರಿಸಬೇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.choose": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.done": {
+  "en": "Done",
+  "te": "అయిపోయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.remove": {
+  "en": "Remove {name}",
+  "te": "{name} తీసేయండి",
+  "hi": "{name} हटाएँ",
+  "kn": "{name} ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.none": {
+  "en": "None chosen yet",
+  "te": "ఇంకా ఏదీ ఎంచుకోలేదు",
+  "hi": "अभी कुछ नहीं चुना",
+  "kn": "ಇನ್ನೂ ಯಾವುದೂ ಆರಿಸಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.count": {
+  "en": "{n} of {max} chosen",
+  "te": "{max}లో {n} ఎంచుకున్నారు",
+  "hi": "{max} में से {n} चुने",
+  "kn": "{max}ರಲ್ಲಿ {n} ಆರಿಸಿದ್ದೀರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
