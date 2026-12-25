@@ -21,7 +21,7 @@ export type SignUpWords = { email: string; password: string; passwordHint: strin
  * checklist step asks the real business name). The terms are not a tick box any more: the page says "By continuing you agree to the Terms and the Privacy Policy" under all three ways in, and `acceptTerms` here is
  * what pressing the button means (the versions shown are recorded, job CF). `action` is the server action `signUp`; a refusal shows the sentence of its error code. Success goes to "check your email".
  */
-export function SignUpForm({ action, words, businessType, policyVersions, utm, captcha = null }: { /** the Turnstile site key while AUTH_CAPTCHA is on */ captcha?: string | null; action: SignUpAction; words: SignUpWords; businessType: string; policyVersions?: { terms: string; privacy: string }; /** the utm_* tags the person arrived with (the server keeps them only while SIGNUP_SOURCE is on) */ utm?: Record<string, string> | null }) {
+export function SignUpForm({ action, words, businessType, policyVersions, utm, captcha = null, next }: { /** an invited person: the page of the invitation code comes after the confirmation */ next?: string; /** the Turnstile site key while AUTH_CAPTCHA is on */ captcha?: string | null; action: SignUpAction; words: SignUpWords; businessType: string; policyVersions?: { terms: string; privacy: string }; /** the utm_* tags the person arrived with (the server keeps them only while SIGNUP_SOURCE is on) */ utm?: Record<string, string> | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -37,7 +37,7 @@ export function SignUpForm({ action, words, businessType, policyVersions, utm, c
         start(async () => {
           try {
             const token = await hold.wait(); // the box may not have its token yet (a fast press): wait a few seconds for it
-            const result = await action({ email: String(form.get("email") ?? "").trim(), password: String(form.get("password") ?? ""), businessType, acceptTerms: true, ...(token ? { captchaToken: token } : {}), marketingOptIn: (document.getElementById("signup-marketing") as HTMLInputElement | null)?.checked === true, ...(policyVersions ? { policyVersions } : {}), ...(utm ? { utm } : {}) });
+            const result = await action({ email: String(form.get("email") ?? "").trim(), password: String(form.get("password") ?? ""), businessType, acceptTerms: true, ...(token ? { captchaToken: token } : {}), marketingOptIn: (document.getElementById("signup-marketing") as HTMLInputElement | null)?.checked === true, ...(policyVersions ? { policyVersions } : {}), ...(utm ? { utm } : {}), ...(next ? { next } : {}) });
             if (result.ok) router.push(`/signup/${result.next}`);
             else {
               setError(words.errors[result.error] ?? words.errors.unknown);
