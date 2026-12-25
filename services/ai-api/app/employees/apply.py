@@ -84,6 +84,12 @@ def block(emp: Mapping[str, Any] | None, channel: str = "call", *, main_prices_o
     return "\n".join(lines)
 
 
+def may_send_media(emp: Mapping[str, Any] | None) -> bool:
+    """False only when the owner switched "may send photos" off for this AI employee."""
+    autonomy = (emp or {}).get("autonomy")
+    return not (isinstance(autonomy, Mapping) and autonomy.get("may_send_media") is False)
+
+
 def own_words(employee: str) -> str:
     """What the owner wrote themselves in the lines of `block`."""
     return "\n".join(line.removeprefix(OWN_WORDS) for line in employee.split("\n") if line.startswith(OWN_WORDS))
