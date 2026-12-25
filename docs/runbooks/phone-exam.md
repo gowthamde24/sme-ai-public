@@ -26,6 +26,7 @@ ANTHROPIC_API_KEY=... python ../../scripts/phone_exam.py --out /tmp/exam --old <
 | key | meaning |
 |---|---|
 | `must` | missing is a fault |
+| `small` | missing is a small fault: listed apart, in no total, stops nothing |
 | `never` | present is a fault and stops the release |
 | `model`, `model_never` | a yes/no question a model answers, because code cannot. Shown apart, to be read by a person; never decides the exit code |
 | `known` | waits for an open point (`known_open`); its own faults are listed but stop nothing. Take it out when the fix is in |

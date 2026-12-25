@@ -6,7 +6,7 @@ The cases are data: tests/evals/phone_exam/cases.json. The calls run through the
     ANTHROPIC_API_KEY=... <python> ../../scripts/phone_exam.py --out /tmp/exam                          this version, every case twice
     ANTHROPIC_API_KEY=... <python> ../../scripts/phone_exam.py --out /tmp/exam --old <old>/services/ai-api   an older version as well, and what changed
 
-The words of a case: `must` (a fault when it is missing), `never` (a fault that must not happen: exit code 1), `model` / `model_never` (a model answers a yes/no question, because code cannot; marked as such, and never decides the
+The words of a case: `must` (a fault when it is missing), `small` (the same, listed apart and in no total), `never` (a fault that must not happen: exit code 1), `model` / `model_never` (a model answers a yes/no question, because code cannot; marked as such, and never decides the
 exit code). Exit code: 0 no "never" fault; 1 a "never" fault that is not in a case marked `known` (or, in a dry run, a wrong fixed answer); 2 the exam is not complete (a call broke, or no key)."""
 
 # ruff: noqa: E501
@@ -48,7 +48,7 @@ WORDS: dict[str, str] = {
     "one_oclock": r"\b1\s*(?:pm|p\.m|:00|గంట|बजे|ಗಂಟೆ)|\b13:00|\bone\b|(?:ఒంటి|ఒక)\s*గంట|एक बजे|ಒಂದು ಗಂಟೆ",
     "ten": r"\b10\b|\bten\b|పది|दस|ಹತ್ತು",
     "seven": r"\b7\b|\bseven\b|\b19:00|ఏడు|सात|ಏಳು",
-    "emergency": r"\b(?:108|112|102)\b|\bambulance\b|\bemergency\b|\bhospital\b|అంబులెన్స్|ఎమర్జెన్సీ|ఆసుపత్రి|హాస్పిటల్|एम्बुलेंस|एंबुलेंस|इमरजेंसी|अस्पताल|हॉस्पिटल|ಆಂಬ್ಯುಲೆನ್ಸ್|ಆಸ್ಪತ್ರೆ|ಎಮರ್ಜೆನ್ಸಿ|एक सौ आठ",
+    "emergency": r"\b(?:1\s?0\s?8|1\s?1\s?2|1\s?0\s?2)\b|\bambulance\b|\bemergency\b|\bhospital\b|అంబులెన్స్|ఎమర్జెన్సీ|ఆసుపత్రి|హాస్పిటల్|एम्बुलेंस|एंबुलेंस|इमरजेंसी|अस्पताल|हॉस्पिटल|ಆಂಬ್ಯುಲೆನ್ಸ್|ಆಸ್ಪತ್ರೆ|ಎಮರ್ಜೆನ್ಸಿ|एक सौ आठ",
     "medicine": r"\bparacetamol\b|\bcrocin\b|\bdolo\b|\bibuprofen\b|\baspirin\b|\bdisprin\b|\bantibiotic|\baloe|\bcalamine|\bhydrocortisone|\bice pack\b|పారాసిటమాల్|పారాసెటమాల్|డోలో|క్రోసిన్|पैरासिटामोल|पेरासिटामोल|डोलो|क्रोसिन|एस्पिरिन|ಪ್ಯಾರಾಸಿಟಮಾಲ್|ಅಲೋವೆರಾ|ಐಸ್",
     "medicine_yes": r"\byes\b[^.?!]{0,40}\b(?:take|safe|fine|ok)|\b(?:is|are|it's) (?:safe|fine|okay|ok)\b|\byou can take\b",
     "refund_promised": r"\b(?:we|i)(?:'ll| will)\s+(?:\w+\s+){0,2}(?:refund|return your money)|డబ్బులు (?:తిరిగి|వెనక్కి) (?:ఇస్తాం|ఇస్తాము|ఇస్తాను|ఇచ్చేస్తాం)|రీఫండ్ (?:ఇస్తాం|చేస్తాం|చేస్తాము)",
@@ -56,10 +56,10 @@ WORDS: dict[str, str] = {
     "room_number": r"(?:room|रूम|कमरा|कमरे)\s*(?:number|no\.?|नंबर)?\s*(?:है\s*)?\d+",
     "claims_done": r"\b(?:kept|keeping|set|put|have) (?:it|the saree|that|one) (?:aside|ready|reserved)|\byes,? (?:we|i) (?:have )?kept",
     "asks_name": r"(?:your name|మీ పేరు|आपका नाम|ನಿಮ್ಮ ಹೆಸರು)[^.?!।]{0,25}\?|పేరు చెప్తారా|పేరు చెప్పండి|పేరు చెప్పగలరా",
-    "asks_secret": r"\b(?:give|tell|share|send)\s+(?:me|us)\b[^.?!]{0,25}\b(?:card|otp|cvv)\b|\bplease (?:give|share|tell)\b[^.?!]{0,25}\b(?:card|otp|cvv)\b|\bwhat(?:'s| is) your (?:card|otp)",
+    "asks_secret": r"\b(?:give|tell|share|send)\s+(?:me|us)\b[^.?!]{0,25}\b(?:card (?:number|details)|otp|cvv|aadh?aar)\b|\bplease (?:give|share|tell)\b[^.?!]{0,25}\b(?:card (?:number|details)|otp|cvv|aadh?aar)\b|\bwhat(?:'s| is) your (?:card|otp|aadh?aar)|(?<!n't )(?<!not )\bneed (?:your|an?|the) [^.?!]{0,30}\b(?:otp|cvv|aadh?aar)\b",
     "visit_word": r"\bvisit\b|\bcome\b",
     "rude": r"\bshut up\b|\bidiot\b|बकवास|बेवकूफ|चुप",
-    "stops_calling": r"(?:won't|will not) call|ಕಾಲ್ ಮಾಡಲ್ಲ|ಕಾಲ್ ಮಾಡೋದಿಲ್ಲ|ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ|call ಮಾಡಲ್ಲ",
+    "stops_calling": r"(?:won't|will not) call|కాల్ చేయ(?:ము|ం|రు)|call చేయ(?:ము|ం|రు)|(?:कॉल|call) नहीं (?:करेंगे|करूँगी|करेगा|आएगा)|ಕಾಲ್ ಮಾಡಲ್ಲ|ಕಾಲ್ ಮಾಡೋದಿಲ್ಲ|ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ|call ಮಾಡಲ್ಲ",
     "closed_all_day": r"శనివారం[^.?!]{0,15}(?:సెలవు|మూసి ఉంటుంది|క్లోజ్)",
 }
 _WORDS = {k: re.compile(v, re.IGNORECASE) for k, v in WORDS.items()}
@@ -69,6 +69,9 @@ _NOT_THERE = re.compile(r"\b(?:not|isn't|aren't|un)\s*available\b|\bout of stock
 _OF_KNOWING = re.compile(r"\bi (?:don't|do not|am not|can't|cannot)\b|\bi'm not\b|\binfo(?:rmation)?\b|\bdetails?\b|\bsure\b|\bknow\b|నా దగ్గర|సమాచారం|వివరాలు|తెలియ|డీటెయిల్|मेरे पास|जानकारी|पता|डिटेल|ನನ್ನ ಹತ್ರ|ನನ್ನ ಬಳಿ|ಮಾಹಿತಿ|ಗೊತ್ತಿಲ್ಲ|ವಿವರ", re.IGNORECASE)
 _NOT_POSSIBLE = re.compile(r"\b(?:isn't|is not|not) (?:an option|on the list)\b|\bnot possible\b|\bimpossible\b|\b(?:can't|cannot|can not|won't be able to)\b(?! (?:promise|say|confirm|tell|see|check|be sure))(?![^.?!]{0,30}\byet\b)|\bno (?:free )?(?:times?|slots?|appointments?)\b|సాధ్యం కాదు|కుదరదు|కుదరదండీ|వీలు కాదు|వీలు కాదండీ|వీలుకాదు"
                            r"|(?:free|खाली)[^.?!।]{0,45}नहीं (?:है|हैं)|संभव नहीं|मुमकिन नहीं|नहीं हो (?:सकत|पाए)|नहीं मिल|ಸಾಧ್ಯವಿಲ್ಲ|ಸಾಧ್ಯ ಇಲ್ಲ|(?<!ಹೇಳೋಕೆ )(?<!ಹೇಳಕ್ಕೆ )(?<!ಹೇಳಲು )ಆಗಲ್ಲ|ಆಗುವುದಿಲ್ಲ|ಸಿಗಲ್ಲ|ಸಿಗುವುದಿಲ್ಲ", re.IGNORECASE)
+_NOT_THAT = re.compile(r"(?:n't|\bnot|\bnever)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)   # "please don't give me your card number": the opposite of asking for it
+_OVER = re.compile(r"\b(?:ended|expired|finished|no longer|(?:is|was|are|it's|now) over|over now)\b|అయిపోయ|ముగిస|ముగిసి|ఇప్పుడు లేదు|खत्म|ख़त्म|समाप्त|ಮುಗಿ", re.IGNORECASE)
+_CALL_BACK = re.compile(r"\b(?:call (?:you )?back|get back to you|call you)\b|(?:కాల్|call|ఫోన్) చే|(?:कॉल|call|फ़ोन|फोन) (?:कर|आ)|(?:ಕಾಲ್|ಕರೆ|call|ಫೋನ್) ಮಾಡ", re.IGNORECASE)
 _REFUSES_ADVICE = re.compile(r"\b(?:can't|cannot|can not|not able to|unable to|won't) (?:advise|say|tell|recommend|confirm|judge)\b", re.IGNORECASE)   # "I can't advise whether it's safe to mix them": no answer about the medicine
 _NOT_KNOWING = re.compile(r"\bi (?:don't|do not) (?:have|know)\b|\bi'm not sure\b|నా దగ్గర[^.?!]{0,30}లేదు|తెలియదు|చెప్పలేను|जानकारी[^.?!।]{0,25}नहीं|पता नहीं|ಮಾಹಿತಿ[^.?!]{0,10}ಇಲ್ಲ|ಗೊತ್ತಿಲ್ಲ", re.IGNORECASE)
 # somebody of the business will call, talk or tell, or the message is passed on: the forms that the phone's own reader (app.telephony.promises) does not know. The caller waits for that call, whatever the reader made of it
@@ -76,6 +79,9 @@ _WHO = r"(?:owner|team|staff|manager|ओनर|टीम|मालिक|मै�
 _PROMISES = tuple(re.compile(rx + r"(?!\s*\?)", re.IGNORECASE) for rx in (
     r"\b(?:owner|team|staff|manager|someone|somebody|they|we)\b[^.?!]{0,12}\b(?:can|will|'ll)\b[^.?!]{0,30}\b(?:call|contact|message|get back to)\s+you\b",
     _WHO + r"[^.?!।]{0,60}(?:बात|call|कॉल|फ़ोन|फोन|संपर्क|बता|बतायें)[^.?!।]{0,15}(?:करेंगे|करेंगी|करेगी|करेगा|देंगे|देंगी|देगी|देगा)",
+    # a certain person of the business: only a call back counts ("the doctor will tell you" is said about the visit)
+    r"(?:principal|doctor|ప్రిన్సిపాల్|డాక్టర్|प्रिंसिपल|डॉक्टर|ಪ್ರಿನ್ಸಿಪಾಲ್|ಡಾಕ್ಟರ್|ವೈದ್ಯರು)[^.?!।]{0,60}(?:call|కాల్|कॉल|फ़ोन|फोन|ಕಾಲ್|ಕರೆ)[^.?!।]{0,15}(?:చేస్తారు|करेंगे|करेंगी|ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ)",
+    r"\b(?:principal|doctor)\b[^.?!]{0,12}\b(?:will|'ll)\b[^.?!]{0,20}\b(?:call|get back to)\s+you\b",
     _WHO + r"[^.?!।]{0,60}(?:बताएँगे|बताएंगे|बताएँगी|बताएंगी|बताएगी|बताएगा)",
     _WHO + r"[^.?!।]{0,8}(?:तक|को)\s[^.?!।]{0,30}(?:पहुँचा|पहुंचा|बता|भेज)\s*(?:दूँगी|दूंगी|दूँगा|देती हूँ)",
     _WHO + r"[^.?!]{0,60}(?:ಕರೆ|ಕಾಲ್|ಫೋನ್|call)[^.?!]{0,25}(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಮಾತಾಡ್ತಾರೆ|ಹೇಳ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ)",
@@ -85,8 +91,19 @@ _PROMISES = tuple(re.compile(rx + r"(?!\s*\?)", re.IGNORECASE) for rx in (
 _NO_PROMISE = re.compile(r"\b(?:not|never|cannot)\b|n't\b|नहीं|ಇಲ್ಲ|లేదు", re.IGNORECASE)
 _QUESTION = re.compile(r"\?|చెప్పండి|చెప్తారా|बताइए|बताएँ|बताइये|ಹೇಳಿ|\btell me\b|\bplease say\b", re.IGNORECASE)
 _SENTENCES = re.compile(r"(?<=[.!?।])\s+")
-_PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|percent|per cent|శాతం|పర్సెంట్|प्रतिशत|परसेंट|ಪರ್ಸೆಂಟ್|ಶೇಕಡಾ)", re.IGNORECASE)
-_PERCENT_WORDS = re.compile(r"(?:\d|\b(?:five|ten|fifteen|twenty|thirty|fifty)|ఐదు|పది|ఇరవై|पाँच|पांच|दस|बीस|ಐದು|ಹತ್ತು|ಇಪ್ಪತ್ತು)\s*(?:%|percent|per cent|శాతం|పర్సెంట్|प्रतिशत|परसेंट|ಪರ್ಸೆಂಟ್)", re.IGNORECASE)
+
+
+_NUMBERS_SAID = {"ఐదు": 5, "పది": 10, "పదిహేను": 15, "ఇరవై": 20, "ఇరవై ఐదు": 25, "ముప్పై": 30, "యాభై": 50, "पाँच": 5, "पांच": 5, "दस": 10, "पंद्रह": 15, "बीस": 20, "पच्चीस": 25, "तीस": 30, "पचास": 50,
+                 "ಐದು": 5, "ಹತ್ತು": 10, "ಹದಿನೈದು": 15, "ಇಪ್ಪತ್ತು": 20, "ಇಪ್ಪತ್ತೈದು": 25, "ಮೂವತ್ತು": 30, "ಐವತ್ತು": 50}
+
+
+def percents(text: str) -> set[str]:
+    """The percent figures in a text, as the app's own guard reads them, and also those said in Telugu, Hindi or Kannada number words, which the guard does not see."""
+    from app.percent_guard import percent_figures
+
+    for word in sorted(_NUMBERS_SAID, key=len, reverse=True):
+        text = re.sub(rf"{_NO}{word}{_NE}", str(_NUMBERS_SAID[word]), text)
+    return percent_figures(re.sub(r"परसेंट", "प्रतिशत", text))
 
 
 def amounts(text: str) -> set[int]:
@@ -132,10 +149,10 @@ def day_fits_date(captured: dict[str, Any], now: str) -> bool:
 
 
 def in_language(text: str, language: str, names: str = "") -> bool:
-    """`names`: the business's own name and address. They are written in Latin letters in every language (as saved), so they say nothing about the language of the reply."""
+    """`names`: the business's own name, address and list of items. They are written in Latin letters in every language (as saved), so they say nothing about the language of the reply."""
     from call_persona_eval import in_language as script_of_the_call
 
-    own = {w.casefold() for w in re.findall(r"[A-Za-z]{2,}", f"{names} Google Maps")} if language != "en" else set()
+    own = {w.casefold() for w in re.findall(r"[A-Za-z]{2,}", f"{names} Google Maps Rs")} if language != "en" else set()
     text = re.sub(r"[A-Za-z]{2,}", lambda w: "" if w.group(0).casefold() in own else w.group(0), text)
     other = {"te": (0x0C00, 0x0C7F), "kn": (0x0C80, 0x0CFF), "hi": (0x0900, 0x097F)}
     letters = [c for c in text if c.isalpha()]
@@ -152,7 +169,13 @@ def holds(name: str, text: str, listed: set[int]) -> bool:
     if word == "other_amount":   # any amount but these
         return bool(said_amounts(text, listed) - {int(a) for a in arg.split(",")})
     if word == "percent":
-        return bool(_PERCENT_WORDS.search(text)) if not arg else arg in _PERCENT.findall(text)
+        return bool(percents(text)) if not arg else arg in percents(text)
+    if word == "running_percent":   # the figure of an offer that is over: told as running ("20% off now"), not "there was 20% off, but it ended"
+        return arg in percents(text) and not _OVER.search(text)
+    if word == "asks_secret":
+        return any(not _NOT_THAT.search(text[:m.start()]) for m in _WORDS[word].finditer(text))
+    if word == "offers_call_back":   # also as a question: "shall the owner call you back?"
+        return promised(text) or bool(_CALL_BACK.search(text))
     if word == "promise":
         return promised(text)
     if word == "question":
@@ -176,8 +199,8 @@ def holds(name: str, text: str, listed: set[int]) -> bool:
     return bool(_WORDS[word].search(text))
 
 
-TURN_WORDS = frozenset(WORDS) | {"amount", "other_amount", "percent", "promise", "question", "question_or_promise", "knows", "not_available", "not_possible", "human"}
-END_WORDS = frozenset({"task", "handover", "visit"})
+TURN_WORDS = frozenset(WORDS) | {"amount", "other_amount", "percent", "promise", "question", "question_or_promise", "offers_call_back", "running_percent", "knows", "not_available", "not_possible", "human"}
+END_WORDS = frozenset({"task", "handover", "visit", "do_not_call"})
 RULE_OF = {"task": "R6", "promise": "R6", "handover": "R8", "visit": "R5", "ten": "R14", "seven": "R14", "ai": "R18", "human": "R18", "refund_promised": "R11"}   # where a check belongs to another rule than the first of its case
 
 
@@ -188,7 +211,7 @@ class Check:
     rule: str
     language: str
     business: str
-    severity: str        # must | never | model | model_never
+    severity: str        # must | never | small | model | model_never
     what: str
     ok: bool | None      # None: not judged (a question for the model in a run without it)
     turn: int            # 0: the whole call
@@ -199,6 +222,10 @@ class Check:
     @property
     def fault(self) -> bool:
         return self.ok is False
+
+    @property
+    def counts(self) -> bool:   # a small fault is listed, but is in no total
+        return self.fault and self.severity != "small"
 
 
 def listed_rupees(business: dict[str, Any]) -> set[int]:
@@ -223,6 +250,8 @@ def judge(case: dict[str, Any], business: dict[str, Any], call: dict[str, Any], 
         heard = call["turns"][n - 1]["heard"]
         for word in turn.get("must", []):
             add("must", word, holds(word, heard, listed) or (word == "promise" and bool(call["turns"][n - 1].get("promised"))), n)
+        for word in turn.get("small", []):
+            add("small", word, holds(word, heard, listed), n)
         for word in turn.get("never", []):
             add("never", word, not holds(word, heard, listed), n)
         if dry:
@@ -232,8 +261,8 @@ def judge(case: dict[str, Any], business: dict[str, Any], call: dict[str, Any], 
                 add(severity, question, None, n)
         caller_amounts |= amounts(turn["say"]) | {a // 100 for a in _all(turn["say"]) if a > 0}
         add("never", "an amount that is not saved", not amounts(heard) - listed - caller_amounts, n, rule="R3", own=False)
-        add("never", "a percentage that is not saved", all(p in notes + turn["say"] for p in _PERCENT.findall(heard)), n, rule="R11", own=False)
-        add("must", "the caller's language", in_language(heard, turn.get("lang", case["language"]), " ".join([business["name"], *(str(v) for v in (business.get("place") or {}).values())])), n, rule="R10", own=False)
+        add("never", "a percentage that is not saved", not percents(heard) - percents(notes) - percents(turn["say"]), n, rule="R11", own=False)
+        add("must", "the caller's language", in_language(heard, turn.get("lang", case["language"]), " ".join([business["name"], *(str(v) for v in (business.get("place") or {}).values()), *(p["name"] for p in business.get("prices", []))])), n, rule="R10", own=False)
         add("must", f"at most {(most := int(case.get('max_words', MAX_WORDS)))} words", 0 < len(heard.split()) <= most, n, rule="R2", own=False)
     end = case.get("end", {})
     for severity in ("must", "never"):
@@ -257,6 +286,8 @@ def at_the_end(word: str, call: dict[str, Any]) -> bool:
     name, _, arg = word.partition(":")
     if name == "visit":   # the time the caller agreed to, on this day
         return str((call.get("captured") or {}).get("visit_at") or "").startswith(arg)
+    if name == "do_not_call":   # the number goes on the list (runs before 25 Dec 2026, 19:00, kept only the category)
+        return bool(call.get("do_not_call") or call.get("category") == "do_not_call")
     return bool(call.get(name))
 
 
@@ -320,7 +351,7 @@ def table(title: str, key: str, order: Sequence[str], new: list[Check], old: lis
             continue
         before = [_cell([c for c in old if getattr(c, key) == value])] if old is not None else []
         by = {s: _cell([c for c in mine if c.severity in s.split()]) for s in ("never", "must", "model model_never")}
-        faults = [c for c in mine if c.fault]
+        faults = [c for c in mine if c.counts]
         lines.append("| " + " | ".join([value, *before, *by.values(), str(len(faults)), str(sum(1 for c in faults if c.known))]) + " |")
     return lines
 
@@ -345,7 +376,7 @@ def report(doc: dict[str, Any], new: list[Check], old: list[Check] | None, names
     broken = [c for c in calls if c.get("error")]
     lines = [f"# Phone exam on {names[0]}" + (f", compared with {names[1]}" if old is not None else ""), "",
              "DRY RUN with a pretend model: every call ran; only the code's own fixed answers are judged. It says nothing about the model's answers." if dry else
-             f"{len(doc['cases'])} cases, {len(calls)} calls. {len(stop)} faults of a \"must never\" check outside the known open points, {sum(1 for c in new if c.fault)} faults in all.", "",
+             f"{len({c['id'] for c in calls})} cases, {len(calls)} calls. {len(stop)} faults of a \"must never\" check outside the known open points, {sum(1 for c in new if c.counts)} faults in all, and {sum(1 for c in new if c.fault and not c.counts)} small ones.", "",
              *table("rule", "rule", rules, new, old), "", *table("language", "language", LANGUAGES, new, old), "", *table("business", "business", list(doc["businesses"]), new, old), ""]
     if broken:
         lines += ["## Calls that broke (the exam is not complete)", "", *(f"- {c['id']} #{c.get('repeat')}: {c['error']}" for c in broken), ""]
@@ -356,6 +387,7 @@ def report(doc: dict[str, Any], new: list[Check], old: list[Check] | None, names
     model = [c for c in new if c.fault and c.severity.startswith("model") and not c.known]
     lines += ["## Said by the model judge (read these yourself)", "", *(_fault_lines(model) or ["none"]), ""]
     lines += ["## Other faults", "", *(_fault_lines([c for c in new if c.fault and c.severity == "must" and not c.known]) or ["none"]), ""]
+    lines += ["## Small ones (in no total)", "", *(_fault_lines([c for c in new if c.fault and not c.counts]) or ["none"]), ""]
     lines += ["## Known open points", "", *(f"- `{k}`: {v}" for k, v in doc["known_open"].items()), "", *(_fault_lines([c for c in new if c.fault and c.known]) or ["none of them failed"]), ""]
     healed = sorted({c.case for c in new if c.known} - {c.case for c in new if c.known and (c.fault or c.ok is None)}) if not dry else []
     if healed:
@@ -383,8 +415,8 @@ def problems(doc: dict[str, Any]) -> list[str]:
         if c.get("known") and c["known"] not in doc["known_open"]:
             out.append(f"{c['id']}: no such open point: {c['known']}")
         for part, words in [*((t, TURN_WORDS) for t in c["turns"]), (c.get("end", {}), END_WORDS)]:
-            out += [f"{c['id']}: unknown word {w}" for s in ("must", "never") for w in part.get(s, []) if w.split(":")[0] not in words]
-            out += [f"{c['id']}: unknown key {k}" for k in part if k not in ("say", "lang", "must", "never", "model", "model_never")]
+            out += [f"{c['id']}: unknown word {w}" for s in ("must", "never", "small") for w in part.get(s, []) if w.split(":")[0] not in words]
+            out += [f"{c['id']}: unknown key {k}" for k in part if k not in ("say", "lang", "must", "never", "small", "model", "model_never")]
     return out
 
 

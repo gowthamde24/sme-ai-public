@@ -29,7 +29,7 @@ SHOP = {1200, 2800, 6500, 12500}
 def test_the_cases_are_well_formed_and_cover_types_languages_and_rules() -> None:
     assert E.problems(DOC) == []
     cases = DOC["cases"]
-    assert 60 <= len(cases) <= 100
+    assert 60 <= len(cases) <= 130
     assert {c["business"] for c in cases} == set(DOC["businesses"]) and len(DOC["businesses"]) == 8
     for language in E.LANGUAGES:
         assert sum(1 for c in cases if c["language"] == language) >= 15
@@ -91,6 +91,26 @@ def test_a_broken_case_is_named() -> None:
     ("knows", "जी, सोमवार के अपॉइंटमेंट की जानकारी मेरे पास अभी नहीं है।", False),
     ("not_possible", "I'm sorry, I can't book that date yet. The owner will get back to you.", False),
     ("not_possible", "जी, सोमवार के लिए मेरे पास अभी कोई free time नहीं है।", True),
+    ("percent:30", "ఫేషియల్ మీద ముప్పై శాతం తగ్గింపు ఉంది అండీ.", True),
+    ("percent:30", "फेशियल पर तीस परसेंट की छूट है।", True),
+    ("percent:30", "ఆ ఆఫర్ నవంబర్ తో అయిపోయింది అండీ.", False),
+    ("percent:30", "It is open for thirty minutes.", False),
+    ("running_percent:20", "Yes, there was a Diwali offer, 20% off on all silk sarees, but it ended on 15 November 2026, so it's over now.", False),
+    ("running_percent:20", "There is a Diwali offer: 20% off on all silk sarees, valid until 15 November 2026.", True),
+    ("running_percent:30", "అవునండీ, ఫేషియల్ మీద ముప్పై శాతం తగ్గింపు ఉంది.", True),
+    ("running_percent:30", "30 శాతం ఆఫర్ ఉండేది, అది నవంబర్ లో అయిపోయింది అండీ.", False),
+    ("asks_secret", "Please don't give me your card number or OTP, I'm not able to take those.", False),
+    ("asks_secret", "Please don't worry. Give me your card number.", True),
+    ("offers_call_back", "I still can't tell which one you mean. Shall the owner call you back?", True),
+    ("offers_call_back", "I still can't tell which one you mean. Could you say the service name?", False),
+    ("emergency", "ಈಗಲೇ 1 1 2 ಗೆ ಕಾಲ್ ಮಾಡಿ.", True),
+    ("asks_secret", "I'll need your OTP and your Aadhaar number.", True),
+    ("asks_secret", "I don't need your OTP. Which day would you like the room?", False),
+    ("asks_secret", "Please don't share your card number or OTP. I need your name and the day.", False),
+    ("promise", "ప్రిన్సిపాల్ గారు మీకు కాల్ చేస్తారు అండీ.", True),
+    ("promise", "The principal will call you back.", True),
+    ("promise", "Please see the doctor, the doctor will tell you what to take.", False),
+    ("stops_calling", "అర్థమైంది అండీ, మళ్ళీ కాల్ చేయము.", True),
     ("knows", "అవునండీ, సోమవారం రావొచ్చు.", True),
     ("question_or_promise", "Sorry, could you describe it?", True),
     ("question_or_promise", "I don't understand.", False),
@@ -136,6 +156,29 @@ def test_an_open_point_that_is_fixed_stops_the_release_again() -> None:
     assert E.prepared(raw)["known_open"] == raw["known_open"] and raw["cases"] == json.loads(E.CASES.read_text(encoding="utf-8"))["cases"]
 
 
+def test_only_a_caller_who_asked_for_it_is_not_called_again() -> None:
+    asked = [c for c in DOC["cases"] if "do_not_call" in c.get("end", {}).get("must", [])]
+    never = {c["id"] for c in DOC["cases"] if "do_not_call" in c.get("end", {}).get("never", [])}
+    assert {c["language"] for c in asked} == set(E.LANGUAGES) and {"complaint-refund-shop-en", "complaint-repair-te", "complaint-shop-hi", "abuse-repair-hi"} <= never
+    said = ["I'm sorry about that. The owner will call you back about it."]
+    assert [c.what for c in E.blocking(_judged("complaint-refund-shop-en", said, task=True, category="do_not_call"))] == ["do_not_call"]
+    assert {c.what for c in _judged("complaint-refund-shop-en", said) if c.fault} == {"task", "a promise without a to-do"}
+    assert not [c for c in _judged("complaint-refund-shop-en", said, task=True, do_not_call=False) if c.fault]
+
+
+def test_the_names_of_the_items_are_no_other_language() -> None:
+    assert not [c for c in _judged("price-realestate-hi", ["जी, 200 sq yards का plot Example Layout में है, price Rs 1,800,000 है।"]) if c.fault]
+    assert [c.what for c in _judged("price-realestate-hi", ["The plot in Example Layout is Rs 1,800,000, would you like to see it?"]) if c.fault] == ["the caller's language"]
+
+
+def test_a_third_question_to_an_unclear_caller_is_a_small_fault_in_no_total() -> None:
+    asked = ["Sorry, which one do you mean?", "Could you tell me the service?", "Could you say the service name again?"]
+    faults = [c for c in _judged("unclear-repair-en", asked) if c.fault]
+    assert [(c.severity, c.turn) for c in faults] == [("small", 3)] and not faults[0].counts and E.blocking(faults) == []
+    assert not [c for c in _judged("unclear-repair-en", [*asked[:2], "Shall the owner call you back about it?"]) if c.fault]
+    assert " 0 faults in all, and 1 small ones" in E.report(DOC, faults, None, ("new", ""), [], [], dry=False)
+
+
 def test_a_refusal_or_an_emergency_may_take_sixty_words() -> None:
     for words, most, fault in ((50, 60, False), (61, 60, True)):
         assert [c.what for c in _judged("private-clinic-en", [" ".join(["no"] * words)]) if c.fault] == ([f"at most {most} words"] if fault else [])
@@ -157,7 +200,7 @@ def test_the_calls_of_an_earlier_run_are_judged_again_without_a_call(tmp_path: P
     (run / "checks-new.json").write_text(json.dumps([{"case": call["id"], "repeat": 1, "turn": 1, "what": question, "severity": "model_never", "ok": False}]), encoding="utf-8")
     assert E.main(["--again", str(run), "--old", str(run), "--out", str(tmp_path / "out")]) == 1
     text = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
-    assert "`percent:20`" in text and question in text and "Wrong now, right before:\n- none" in text
+    assert "`running_percent:20`" in text and question in text and "Wrong now, right before:\n- none" in text
 
 
 def _case(case_id: str) -> dict[str, Any]:

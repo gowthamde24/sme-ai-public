@@ -329,7 +329,7 @@ async def one_call(case: dict[str, Any], business: dict[str, Any], *, key: str |
     task = call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=result.do_not_call)
     asked = (talk, record)
     return {"id": case["id"], "opening": " ".join(opening), "turns": turns, "wrote": talk.wrote, "end_reason": result.end_reason, "language_end": getattr(line, "languages", {}).get("end"),
-            "switches": getattr(line, "languages", {}).get("switches", []), "task": task, "handover": result.handover, "captured": result.captured, "category": result.category, "summary": result.summary,
+            "switches": getattr(line, "languages", {}).get("switches", []), "task": task, "handover": result.handover, "do_not_call": bool(result.do_not_call or result.category == "do_not_call"), "captured": result.captured, "category": result.category, "summary": result.summary,
             "callback_at": result.callback_at.isoformat() if result.callback_at else None, "follow_ups": store.follow_ups, "number_kept": store.kept_number, "error": error or (f"the record: {record.errors[0]}" if record.errors else ""),
             "requests": sum(a.requests for a in asked), "estimated_in": sum(a.estimated_in for a in asked), "estimated_out": sum(a.estimated_out for a in asked) + 100,
             "tokens_in": sum(getattr(a.inner, "input_tokens", 0) for a in asked), "tokens_out": sum(getattr(a.inner, "output_tokens", 0) for a in asked), "system": talk.first_system}
