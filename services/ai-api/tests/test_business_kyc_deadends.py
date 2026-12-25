@@ -197,14 +197,14 @@ def test_a_refused_upload_says_the_file_could_not_be_read_unless_the_step_before
 # ------------------------------------------------------------------------------------------------ 4. the same PAN sent again
 @pytest.mark.parametrize(("message", "verified", "stuck"), [
     ("PAN is already verified.", True, False), ("This PAN is already registered.", True, False),
-    ("This PAN is already verified with another account.", True, True), ("PAN is already verified.", False, True),
+    ("This PAN is already verified with another account.", True, True), ("This PAN is already registered.", False, True),
 ])
 def test_a_pan_already_verified_for_this_client_is_done_and_not_a_duplicate(message: str, verified: bool, stuck: bool) -> None:
     client, repo, vl, _ = world()
     client.post(f"{T}/start", headers=OWNER)
     vl.say["/step-2-pan-verify"] = (422, {"message": message})
     vl.status_doc = {"documents": {}, "kyc_status": 0, "current_step": "pan", "pan_verified": verified}
-    r = client.post(f"{T}/pan", json={"pan_number": PERSON, "holder_name": "A B"}, headers=OWNER)
+    r = client.post(f"{T}/pan", json={"pan_number": PERSON, "holder_name": "A B", "pan_dob": "1987-06-05"}, headers=OWNER)
     assert repo.row is not None
     if stuck:
         assert reason(r) == (422, "pan_already_used") and repo.row["state"] == "stuck"
@@ -217,12 +217,12 @@ def test_a_business_pan_on_an_individual_account_is_said_before_voicelink_is_ask
     client, _, vl, _ = world()
     client.post(f"{T}/start", headers=OWNER)
     client.post(f"{T}/details", json=DETAILS, headers=OWNER)
-    r = client.post(f"{T}/pan", json={"pan_number": FIRM, "holder_name": "Test Silks"}, headers=OWNER)
+    r = client.post(f"{T}/pan", json={"pan_number": FIRM, "holder_name": "Test Silks", "pan_dob": "1987-06-05"}, headers=OWNER)
     assert reason(r) == (422, "pan_is_business") and FIRM not in r.text and not [c for c in vl.calls if c[1].endswith("pan-verify")]
-    assert client.post(f"{T}/pan", json={"pan_number": PERSON, "holder_name": "A B"}, headers=OWNER).status_code == 200
+    assert client.post(f"{T}/pan", json={"pan_number": PERSON, "holder_name": "A B", "pan_dob": "1987-06-05"}, headers=OWNER).status_code == 200
     assert client.post(f"{T}/details", json=BUSINESS, headers=OWNER).status_code == 200
     for pan in (FIRM, PERSON, PAN):   # a proprietor's business has a person's PAN
-        assert client.post(f"{T}/pan", json={"pan_number": pan, "holder_name": "Test Silks"}, headers=OWNER).status_code == 200
+        assert client.post(f"{T}/pan", json={"pan_number": pan, "holder_name": "Test Silks", "pan_dob": "1987-06-05"}, headers=OWNER).status_code == 200
 
 
 # ------------------------------------------------------------------------------------------------ 6. the account type
@@ -311,3 +311,12 @@ def test_a_type_that_is_fixed_sends_the_shop_to_us_and_not_round_in_a_circle() -
     from app.business_kyc.service import WORDS
 
     assert "contact us" in WORDS["account_type_fixed"] and "start again" not in WORDS["account_type_fixed"]
+
+
+def test_a_refused_pan_photo_while_the_pan_is_still_checked_is_about_the_file() -> None:
+    client, _, vl, _ = world()
+    client.post(f"{T}/start", headers=OWNER)
+    vl.say["/upload-document"] = (422, {"message": "The document failed to upload."})
+    vl.status_doc = {"documents": {}, "pan_verified": False, "pan_match_status": 3}
+    r = client.post(f"{T}/documents", json={"document_type": "pan", "content_type": "application/pdf", "content_base64": PDF}, headers=OWNER)
+    assert reason(r) == (422, "file_unreadable")
