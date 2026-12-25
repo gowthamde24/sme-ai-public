@@ -176162,10 +176162,87 @@
   }
  },
  "pick.kyc.selfie.rejected": {
-  "en": "The phone service did not accept the photo. Please take a new one: your face clearly, in good light.",
-  "te": "ఫోన్ సర్వీస్ ఆ ఫోటో ఒప్పుకోలేదు. కొత్తది తీయండి: ముఖం స్పష్టంగా, మంచి వెలుతురులో.",
-  "hi": "फ़ोन सर्विस ने फ़ोटो स्वीकार नहीं की। नई फ़ोटो लें: चेहरा साफ़, अच्छी रोशनी में।",
-  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಆ ಫೋಟೋ ಒಪ್ಪಲಿಲ್ಲ. ಹೊಸದು ತೆಗೆಯಿರಿ: ಮುಖ ಸ್ಪಷ್ಟವಾಗಿ, ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ.",
+  "en": "The phone service did not accept the photo. Please take a new one.",
+  "te": "ఫోన్ సర్వీస్ ఆ ఫోటో ఒప్పుకోలేదు. కొత్తది తీయండి.",
+  "hi": "फ़ोन सर्विस ने फ़ोटो स्वीकार नहीं की। नई फ़ोटो लें।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್ ಆ ಫೋಟೋ ಒಪ್ಪಲಿಲ್ಲ. ಹೊಸದು ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.unclear": {
+  "en": "It was not sharp: hold the phone still.",
+  "te": "ఫోటో స్పష్టంగా లేదు: ఫోన్ కదలకుండా పట్టుకోండి.",
+  "hi": "फ़ोटो साफ़ नहीं थी: फ़ोन को स्थिर रखें।",
+  "kn": "ಫೋಟೋ ಸ್ಪಷ್ಟವಾಗಿರಲಿಲ್ಲ: ಫೋನ್ ಅಲುಗಾಡದಂತೆ ಹಿಡಿಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.too_dark": {
+  "en": "It was too dark: stand facing a window or a light.",
+  "te": "ఫోటో చాలా చీకటిగా ఉంది: కిటికీ లేదా లైట్ వైపు తిరిగి నిలబడండి.",
+  "hi": "फ़ोटो बहुत अँधेरी थी: खिड़की या रोशनी की ओर मुँह करके खड़े हों।",
+  "kn": "ಫೋಟೋ ತುಂಬಾ ಕತ್ತಲಾಗಿತ್ತು: ಕಿಟಕಿ ಅಥವಾ ಲೈಟ್ ಕಡೆ ಮುಖ ಮಾಡಿ ನಿಲ್ಲಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.face_not_visible": {
+  "en": "Your face was not fully seen: look at the camera, no cap or dark glasses.",
+  "te": "మీ ముఖం పూర్తిగా కనిపించలేదు: కెమెరా వైపు చూడండి, టోపీ లేదా నల్ల కళ్లద్దాలు వద్దు.",
+  "hi": "आपका चेहरा पूरा नहीं दिखा: कैमरे की ओर देखें, टोपी या काला चश्मा न पहनें।",
+  "kn": "ನಿಮ್ಮ ಮುಖ ಪೂರ್ತಿ ಕಾಣಲಿಲ್ಲ: ಕ್ಯಾಮೆರಾ ಕಡೆ ನೋಡಿ, ಟೋಪಿ ಅಥವಾ ಕಪ್ಪು ಕನ್ನಡಕ ಬೇಡ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.no_match": {
+  "en": "It did not match the photo on your documents: the person on the PAN card should take it.",
+  "te": "అది మీ డాక్యుమెంట్లలోని ఫోటోతో సరిపోలలేదు: PAN కార్డ్‌లో ఉన్న వ్యక్తే తీయాలి.",
+  "hi": "यह आपके डॉक्यूमेंट की फ़ोटो से मेल नहीं खाई: PAN कार्ड वाले व्यक्ति ही फ़ोटो लें।",
+  "kn": "ಅದು ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳ ಫೋಟೋಗೆ ಹೊಂದಲಿಲ್ಲ: ಪ್ಯಾನ್ ಕಾರ್ಡ್‌ನಲ್ಲಿರುವ ವ್ಯಕ್ತಿಯೇ ತೆಗೆಯಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.selfie.why.other": {
+  "en": "Please try once more in good light.",
+  "te": "మంచి వెలుతురులో ఇంకోసారి ప్రయత్నించండి.",
+  "hi": "अच्छी रोशनी में एक बार फिर कोशिश करें।",
+  "kn": "ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ ಇನ್ನೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.photo_too_big": {
+  "en": "That photo is bigger than 5 MB.",
+  "te": "ఆ ఫోటో 5 MB కంటే పెద్దది.",
+  "hi": "यह फ़ोटो 5 MB से बड़ी है।",
+  "kn": "ಆ ಫೋಟೋ 5 MB ಗಿಂತ ದೊಡ್ಡದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.photo_already_sent": {
+  "en": "Your photo was already sent and is being checked. Nothing more to do now.",
+  "te": "మీ ఫోటో ఇప్పటికే పంపారు, చెక్ అవుతోంది. ఇప్పుడు ఇంకేమీ చేయక్కర్లేదు.",
+  "hi": "आपकी फ़ोटो पहले ही भेजी जा चुकी है और जाँची जा रही है। अभी और कुछ नहीं करना है।",
+  "kn": "ನಿಮ್ಮ ಫೋಟೋ ಈಗಾಗಲೇ ಕಳಿಸಲಾಗಿದೆ, ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಈಗ ಇನ್ನೇನೂ ಮಾಡಬೇಕಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",

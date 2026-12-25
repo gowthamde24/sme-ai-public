@@ -32,7 +32,8 @@ afterEach(() => {
 describe("the live photo status from the API", () => {
   it("reads live_photo {state, reason}; an unknown state or a free-text reason is dropped", () => {
     const base = { state: "in_progress", account_type: "individual", step: "complete", steps: {}, missing: [], reason: null };
-    expect(parseStatus({ ...base, live_photo: { state: "rejected", reason: "face_not_clear" } }).livePhoto).toEqual({ state: "rejected", reason: "face_not_clear" });
+    expect(parseStatus({ ...base, live_photo: { state: "rejected", reason: "no_match" } }).livePhoto).toEqual({ state: "rejected", reason: "no_match" });
+    expect(parseStatus({ ...base, live_photo: { state: "rejected", reason: "face_not_clear" } }).livePhoto).toEqual({ state: "rejected", reason: null });
     expect(parseStatus({ ...base, live_photo: { state: "pending", reason: "x" } }).livePhoto).toEqual({ state: "pending", reason: null });
     expect(parseStatus({ ...base, live_photo: { state: "weird" } }).livePhoto).toBeUndefined();
     expect(parseStatus(base).livePhoto).toBeUndefined();
@@ -68,8 +69,11 @@ describe("the live photo step", () => {
     draw(DONE({ state: "approved", reason: null }));
     expect(screen.getByText("Your live photo is accepted.")).toBeInTheDocument();
     cleanup();
-    draw(DONE({ state: "rejected", reason: "face_not_clear" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("The phone service did not accept the photo.");
+    draw(DONE({ state: "rejected", reason: null }));
+    expect(screen.getByRole("alert")).toHaveTextContent("The phone service did not accept the photo. Please take a new one. Please try once more in good light.");
+    cleanup();
+    draw(DONE({ state: "rejected", reason: "too_dark" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("It was too dark: stand facing a window or a light.");
     cleanup();
     draw(DONE({ state: "pending", reason: null }, "submitted"));
     expect(document.querySelector('[data-step="4"] [data-part="live-photo"]')).toHaveAttribute("data-state", "pending");

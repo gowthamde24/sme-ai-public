@@ -89,7 +89,7 @@ export function detailsProblems(v: DetailsInput, business: boolean): Partial<Rec
 /** The API's closed word for a bad field (business-kyc.md) as the sentence of the same field here, so the server and the screen say the same thing. A word this screen does not know is "required". */
 export const REASON_PROBLEM: Readonly<Record<string, Problem>> = {
   account_type_required: "required", name_required: "name", business_name_required: "name", mobile_invalid: "phone", address_required: "address", city_required: "city", state_invalid: "state", pincode_invalid: "pin",
-  terms_required: "terms", city_not_found: "city_lookup", pan_invalid: "pan", dob_required: "required", dob_invalid: "dob", gstin_invalid: "gst", gstin_business_only: "gst_business", document_type_invalid: "required", file_type_invalid: "file_type",
+  terms_required: "terms", city_not_found: "city_lookup", pan_invalid: "pan", dob_required: "required", dob_invalid: "dob", gstin_invalid: "gst", gstin_business_only: "gst_business", document_type_invalid: "required", file_type_invalid: "file_type", photo_type_invalid: "file_type",
 };
 export const reasonProblem = (word: string): Problem => REASON_PROBLEM[word] ?? "required";
 /** The form field (of the details form) each API field name belongs to. */

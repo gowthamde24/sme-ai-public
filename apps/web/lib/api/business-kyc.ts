@@ -15,7 +15,7 @@ export const ACCOUNT_TYPES = ["individual", "business"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 /** The closed reasons of a refusal (`kyc_refused` / `kyc_unavailable`), each with a sentence of ours; a word outside the list reads as `refused`. */
 /** (18 Dec 2026, C1) `pan_already_used`: the PAN is registered with the phone service for another account (a 422 at the PAN step); `pan_reused`: the same person's verification from another workspace is used again (a reason on the status, never a refusal). */
-export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "pan_already_used", "pan_reused", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck", "pan_dob_mismatch", "pan_not_accepted"] as const;
+export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "pan_already_used", "pan_reused", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck", "pan_dob_mismatch", "pan_not_accepted", "photo_too_big", "photo_already_sent"] as const;
 export type KycReason = (typeof KYC_REASONS)[number];
 export const DOC_TYPES = ["pan", "aadhaar", "gst"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
@@ -37,7 +37,7 @@ export type KycStatus = {
   reserve?: Reserve | null;
   /** the DigiLocker check reached the phone service: true; still pending: false; the service does not say: null (the old `steps.aadhaar` is only about an uploaded document) */
   aadhaarVerified?: boolean | null;
-  /** VoiceLink's last step, a live photo (selfie) of the person (25 Dec 2026): absent = the API does not have the step yet (names to be confirmed with planner/kyc-live-photo) */
+  /** VoiceLink's last step, a live photo (selfie) of the person (25 Dec 2026): absent = the API does not have the step yet (names as in planner/kyc-live-photo) */
   livePhoto?: LivePhoto;
   /** C1's #1709 (app audit item 13): what pressing Start holds now, in paise (the API's number); absent when the API does not send a whole amount */
   holdPaise?: number;
@@ -139,12 +139,15 @@ export const LIVE_PHOTO_STATES = ["none", "pending", "approved", "rejected"] as 
 export const LIVE_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const LIVE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 /** `reason`: a closed word of the phone service's refusal (rejected only), never free text */
-export type LivePhoto = { state: (typeof LIVE_PHOTO_STATES)[number]; reason: string | null };
+/** why the phone service did not accept the photo (rejected only; C1's API, 25 Dec 2026) */
+export const LIVE_PHOTO_REASONS = ["unclear", "too_dark", "face_not_visible", "no_match", "other"] as const;
+export type LivePhotoReason = (typeof LIVE_PHOTO_REASONS)[number];
+export type LivePhoto = { state: (typeof LIVE_PHOTO_STATES)[number]; reason: LivePhotoReason | null };
 function parseLivePhoto(v: unknown): LivePhoto | null {
   if (!isRec(v) || !(LIVE_PHOTO_STATES as readonly unknown[]).includes(v.state)) return null;
-  return { state: v.state as LivePhoto["state"], reason: v.state === "rejected" && typeof v.reason === "string" && /^[a-z][a-z_]{1,40}$/.test(v.reason) ? v.reason : null };
+  return { state: v.state as LivePhoto["state"], reason: v.state === "rejected" && typeof v.reason === "string" && (LIVE_PHOTO_REASONS as readonly string[]).includes(v.reason) ? (v.reason as LivePhotoReason) : null };
 }
-/** The live photo (selfie): JPEG, PNG or WebP, at most 5 MB, base64 like the documents (POST .../business/live-photo; names to be confirmed with planner/kyc-live-photo). */
+/** The live photo (selfie): JPEG, PNG or WebP, at most 5 MB, base64 like the documents (POST .../business/live-photo). */
 export const kycLivePhoto = async (token: string, tenantId: string, contentType: string, base64: string): Promise<KycStatus> =>
   parseStatus(await post(token, tenantId, "live-photo", { content_type: oneOf(contentType, LIVE_PHOTO_TYPES, "content_type"), content_base64: base64 }));
 export const kycSubmit = async (token: string, tenantId: string): Promise<KycStatus> => parseStatus(await post(token, tenantId, "submit", {}));

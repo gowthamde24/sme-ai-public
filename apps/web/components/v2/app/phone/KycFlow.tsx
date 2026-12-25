@@ -610,7 +610,11 @@ export function LivePhotoStep({ t, photo, uploadUrl, busy, run }: { t: Say; phot
   return (
     <div data-part="live-photo" data-state={photo.state} className="flex flex-col gap-3 border-t border-line pt-4">
       <b className="text-base text-ink">{t("pick.kyc.selfie.t")}</b>
-      {photo.state === "rejected" ? <p role="alert" className="m-0 text-[15px] font-semibold text-ink">{t("pick.kyc.selfie.rejected")}</p> : null}
+      {photo.state === "rejected" ? (
+        <p role="alert" className="m-0 text-[15px] font-semibold text-ink">
+          {t("pick.kyc.selfie.rejected")} {t(`pick.kyc.selfie.why.${photo.reason ?? "other"}`)}
+        </p>
+      ) : null}
       <p className="m-0 text-[15px] text-muted">{t("pick.kyc.selfie.body")}</p>
       <label htmlFor="kyc-selfie" className="text-[15px] font-semibold text-ink">
         {t("pick.kyc.selfie.file")}
