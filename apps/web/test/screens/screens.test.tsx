@@ -132,6 +132,13 @@ vi.mock("@/lib/api/customer-timeline", async (orig) => (await import("./state"))
 vi.mock("@/lib/api/enquiries", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/enquiries")>(), ["fetchLeadEnquiries", "fetchEnquiry", "fetchRequirement"]));
 vi.mock("@/lib/api/source-cards", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/source-cards")>(), ["getCards"]));
 vi.mock("@/lib/api/jobs", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/jobs")>(), ["readPlan"]));
+// the job templates: a scenario that names its business type answers with THAT type's own templates, as GET /jobs/templates does; the others keep the mock's one shop
+vi.mock("@/lib/api/job-templates", async (orig) => {
+  const real = await orig<typeof import("@/lib/api/job-templates")>();
+  const asked = (await import("./state")).wrap(real, ["readNewJobSheet"]);
+  const { handlers } = await import("./state");
+  return { ...real, readNewJobSheet: (...a: Parameters<typeof real.readNewJobSheet>) => (handlers.readNewJobSheet ? asked : real).readNewJobSheet(...a) };
+});
 vi.mock("@/lib/api/visit-lists", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/visit-lists")>(), ["readVisitSettings", "addVisitList", "planVisitList"]));
 vi.mock("@/lib/api/real-data-door", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/real-data-door")>(), ["fetchDoor", "acceptDoor"]));
 vi.mock("@/lib/api/erasure", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/erasure")>(), ["fetchErasureRequests", "fetchDataPolicy", "confirmationPhrase"]));
