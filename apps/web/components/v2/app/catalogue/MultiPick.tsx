@@ -44,7 +44,12 @@ export function MultiPick<T extends string>({ id, label, help, options, value, m
   const toggle = (v: T, on: boolean) => onChange(on ? (value.includes(v) || value.length >= max ? [...value] : [...value, v]) : value.filter((x) => x !== v));
   const Dot = ({ v }: { v: T }) => {
     const c = dot?.(v);
-    return c ? <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-edge" style={{ background: c }} /> : null;
+    // the frame carries the classes, the swatch inside only its colour (a style and classes never share one element: the source check)
+    return c ? (
+      <span aria-hidden="true" className="size-3.5 shrink-0 overflow-hidden rounded-full border border-edge">
+        <span style={{ display: "block", width: "100%", height: "100%", background: c }} />
+      </span>
+    ) : null;
   };
   return (
     <div ref={box} data-part={`pick-${id}`} className="flex min-w-0 flex-col gap-1.5">
