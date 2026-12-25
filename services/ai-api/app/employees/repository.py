@@ -48,6 +48,23 @@ class EmployeeRepository:
     def phone(self, token: str, tenant_id: uuid.UUID, employee_id: uuid.UUID, phone_number_id: uuid.UUID | None) -> dict[str, Any]:
         return self._rpc.object(token, "employee_phone_set", {"p_tenant_id": str(tenant_id), "p_id": str(employee_id), "p_phone_number_id": str(phone_number_id) if phone_number_id else None})
 
+    def copy_create(self, token: str, tenant_id: uuid.UUID, employee_id: uuid.UUID, own: dict[str, Any], phone_number_id: uuid.UUID | None) -> dict[str, Any]:
+        """A copy of the main assistant (migration 20261231998827): on at once; the same id again is a retry."""
+        return self._rpc.object(token, "employee_copy_create", {**self._own(tenant_id, employee_id, own), "p_phone_number_id": str(phone_number_id) if phone_number_id else None})
+
+    def copy_update(self, token: str, tenant_id: uuid.UUID, employee_id: uuid.UUID, own: dict[str, Any]) -> dict[str, Any]:
+        return self._rpc.object(token, "employee_copy_update", self._own(tenant_id, employee_id, own))
+
+    @staticmethod
+    def _own(tenant_id: uuid.UUID, employee_id: uuid.UUID, own: dict[str, Any]) -> dict[str, Any]:
+        return {"p_tenant_id": str(tenant_id), "p_id": str(employee_id), "p_name": own["name"], "p_voice_gender": own["gender"], "p_voices": own["voices"], "p_job": own["job"], "p_never_say": own["never_say"], "p_rules": own["rules"]}
+
+    def lines(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "employee_lines", {"p_tenant_id": str(tenant_id)})
+
+    def answered_by(self, token: str, tenant_id: uuid.UUID, phone_number_id: uuid.UUID, employee_id: uuid.UUID | None) -> dict[str, Any]:
+        return self._rpc.object(token, "number_answered_by_set", {"p_tenant_id": str(tenant_id), "p_phone_number_id": str(phone_number_id), "p_employee_id": str(employee_id) if employee_id else None})
+
     def activity(self, token: str, tenant_id: uuid.UUID, employee_id: uuid.UUID, limit: int, before: str | None) -> dict[str, Any]:
         return self._rpc.object(token, "employee_activity", {"p_tenant_id": str(tenant_id), "p_id": str(employee_id), "p_limit": limit, "p_before": before})
 
