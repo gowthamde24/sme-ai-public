@@ -39,21 +39,31 @@ MEET = "My app is not working. So schedule and Google Meet or something like tha
 
 ASKS: dict[str, tuple[str, ...]] = {
     "en": (
-        MAIL, MEET, "How do I contact Stack19 support?", "can i talk to your support team", "The app keeps crashing", "Please call customer care, the app is stuck", "there is a problem with the app",
-        "Write a mail to the support team about my bill", "I want to schedule a call with support", "what is the support email", "Stack 19 is not working", "app not working",
-        "hello, my app is not opening since morning", "Why is the app not loading?", "send a mail to support@stack19.com", "send mail to the support team", "it says error, my app is not working",
+        MAIL, MEET, "How do I contact Stack19 support?", "can i talk to your support team", "The app keeps crashing", "Please call support, the app is stuck", "there is a problem with the app",
+        "Write a mail to the support team about this problem", "I want to schedule a call with support", "what is the support email", "Stack 19 is not working", "app not working",
+        "hello, my app is not opening since morning", "Why is the app not loading?", "send a mail to support@stack19.com", "send mail to the support team", "it gives an error, my app is not working",
     ),
     "te": (
-        "సపోర్ట్ టీమ్‌కి మెయిల్ చేయాలి", "నా యాప్ పని చేయడం లేదు", "యాప్ ఓపెన్ అవ్వట్లేదు, ఒక మీటింగ్ పెట్టండి", "Stack19 సపోర్ట్‌తో మాట్లాడాలి", "యాప్‌లో ఏదో సమస్య వస్తోంది", "కస్టమర్ కేర్‌కి కాల్ చేయాలి", "app పనిచేయట్లేదు",
+        "సపోర్ట్ టీమ్‌కి మెయిల్ చేయాలి", "నా యాప్ పని చేయడం లేదు", "యాప్ ఓపెన్ అవ్వట్లేదు, ఒక మీటింగ్ పెట్టండి", "Stack19 సపోర్ట్‌తో మాట్లాడాలి", "యాప్‌లో ఏదో సమస్య వస్తోంది", "సపోర్ట్‌కి కాల్ చేయాలి", "app పనిచేయట్లేదు",
     ),
     "hi": (
-        "मुझे सपोर्ट टीम को मेल करना है", "मेरा ऐप काम नहीं कर रहा है", "ऐप नहीं खुल रहा, एक मीटिंग रख दो", "Stack19 सपोर्ट से बात करनी है", "ऐप में कुछ दिक्कत आ रही है", "कस्टमर केयर को कॉल करना है", "ऐप सुबह से बंद हो जाता है",
+        "मुझे सपोर्ट टीम को मेल करना है", "मेरा ऐप काम नहीं कर रहा है", "ऐप नहीं खुल रहा, एक मीटिंग रख दो", "Stack19 सपोर्ट से बात करनी है", "ऐप में कुछ दिक्कत आ रही है", "सपोर्ट को कॉल करना है", "ऐप सुबह से बंद हो जाता है",
     ),
     "kn": (
-        "ಸಪೋರ್ಟ್ ಟೀಮ್‌ಗೆ ಮೇಲ್ ಮಾಡಬೇಕು", "ನನ್ನ ಆ್ಯಪ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ", "ಆ್ಯಪ್ ಓಪನ್ ಆಗ್ತಿಲ್ಲ, ಒಂದು ಮೀಟಿಂಗ್ ಇಡಿ", "Stack19 ಸಪೋರ್ಟ್ ಜೊತೆ ಮಾತನಾಡಬೇಕು", "ಆ್ಯಪ್‌ನಲ್ಲಿ ಏನೋ ಸಮಸ್ಯೆ ಇದೆ", "ಕಸ್ಟಮರ್ ಕೇರ್‌ಗೆ ಕಾಲ್ ಮಾಡಬೇಕು",
+        "ಸಪೋರ್ಟ್ ಟೀಮ್‌ಗೆ ಮೇಲ್ ಮಾಡಬೇಕು", "ನನ್ನ ಆ್ಯಪ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ", "ಆ್ಯಪ್ ಓಪನ್ ಆಗ್ತಿಲ್ಲ, ಒಂದು ಮೀಟಿಂಗ್ ಇಡಿ", "Stack19 ಸಪೋರ್ಟ್ ಜೊತೆ ಮಾತನಾಡಬೇಕು", "ಆ್ಯಪ್‌ನಲ್ಲಿ ಏನೋ ಸಮಸ್ಯೆ ಇದೆ", "ಸಪೋರ್ಟ್‌ಗೆ ಕಾಲ್ ಮಾಡಬೇಕು",
     ),
 }
 OTHERS = (
+    # the review of 25 Dec 2026
+    "call back the lady who asked for support", "schedule a meeting with support for lakshmi", "when lakshmi calls, give the support number", "remind me to call support tomorrow at 10", "remind me to call support", "call customer care of hdfc bank",
+    "లక్ష్మి గారు సపోర్ట్ నంబర్ అడిగారు", "లక్ష్మి యాప్ పని చేయడం లేదు అంటోంది", "लक्ष्मी ने सपोर्ट नंबर मांगा", "एयरटेल कस्टमर केयर को कॉल करो", "ಲಕ್ಷ್ಮಿ ಸಪೋರ್ಟ್ ನಂಬರ್ ಕೇಳಿದರು", "ಲಕ್ಷ್ಮಿ ಅವರ ಆ್ಯಪ್ ಓಪನ್ ಆಗ್ತಿಲ್ಲ", "lakshmi ki support number pampu",
+    # names in small letters, as the first word, and in the Indian scripts
+    "ravi wants to talk to support", "suresh my app is not working", "lakshmi's app is not working", "anita called, the app is not working", "meet wants a call with support", "call meet, the app is not working", "kiran needs support, call",
+    "mail support team details to ramesh", "tell priya the app is not working", "schedule a call with sunita about the app problem", "contact manoj from the support team", "write to geetha that the app is not working",
+    "support ravi with the call", "call the team, the app is not working", "send a message that the app is not working", "send the support number", "jio support call me",
+    "రమేష్ యాప్ పని చేయడం లేదు", "సునీత సపోర్ట్‌కి కాల్ చేయాలి", "కిరణ్‌కి కాల్ చేయండి, యాప్ పని చేయడం లేదు", "సపోర్ట్ నంబర్ పంపండి", "అనిత సపోర్ట్ టీమ్‌తో మాట్లాడాలి", "రేపు సపోర్ట్‌కి కాల్ చేయాలని గుర్తు చేయి",
+    "रमेश का ऐप काम नहीं कर रहा है", "सुनीता को सपोर्ट से बात करनी है", "किरण को कॉल करो, ऐप नहीं खुल रहा", "अनिता सपोर्ट टीम को मेल करो", "मुझे कल सपोर्ट को कॉल करने की याद दिलाना", "जियो सपोर्ट को कॉल करो",
+    "ರಮೇಶ್ ಆ್ಯಪ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ", "ಸುನೀತಾ ಸಪೋರ್ಟ್ ಜೊತೆ ಮಾತನಾಡಬೇಕು", "ಕಿರಣ್‌ಗೆ ಕಾಲ್ ಮಾಡಿ, ಆ್ಯಪ್ ಓಪನ್ ಆಗ್ತಿಲ್ಲ", "ಅನಿತಾ ಸಪೋರ್ಟ್ ಟೀಮ್‌ಗೆ ಮೇಲ್ ಮಾಡಿ", "ನಾಳೆ ಸಪೋರ್ಟ್‌ಗೆ ಕಾಲ್ ಮಾಡಲು ನೆನಪಿಸಿ",
     "Mail this customer", "Schedule a call with Ravi", "A customer has a problem with a saree", "schedule a google meet with ravi tomorrow", "call ravi, the app is not working", "Send Kalyani: my app is not working",
     "ask ravi to contact support", "Ask Suresh to call the support team", "customer says the app is not working", "tell him that the app is not working", "Call Suresh from support", "send the customer care number to Ravi",
     "call airtel customer care", "contact Samsung support", "our support team needs a phone number", "Did anyone call support?", "my whatsapp app is not working", "the payment app is not working",
@@ -85,6 +95,15 @@ def test_asking_for_our_support_or_a_broken_app_is_caught(text: str) -> None:
 @pytest.mark.parametrize("text", OTHERS)
 def test_the_shops_own_people_and_other_things_are_not(text: str) -> None:
     assert not is_support_request(text)
+
+
+@pytest.mark.parametrize("somebody", ["lakshmi", "Ravi", "he", "customer", "hdfc", "10", "లక్ష్మి", "రవికి", "लक्ष्मी", "रवि", "ಲಕ್ಷ್ಮಿ", "ರವಿಗೆ"])
+def test_one_unknown_word_anywhere_in_a_caught_sentence_lets_it_go(somebody: str) -> None:
+    for text in (t for asks in ASKS.values() for t in asks):
+        words = text.split()
+        for at in range(len(words) + 1):
+            changed = " ".join([*words[:at], somebody, *words[at:]])
+            assert not is_support_request(changed), changed
 
 
 def test_a_call_or_a_meeting_is_answered_as_one_that_cannot_be_booked() -> None:
