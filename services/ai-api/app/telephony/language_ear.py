@@ -29,6 +29,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.assistant.language import ROMAN_WORDS
 from app.conversation.endpointing import rms
 from app.conversation.parts import StreamingStt, SttEvent
 from app.telephony import language_rule, language_signs
@@ -46,6 +47,8 @@ ONE_TURN_CONFIDENCE = 0.8  # ... at this confidence or more (synthetic phone sou
 BACK_CONFIDENCE = 0.4      # what the detector named in one of the caller's last two turns backs a reply's script only at this confidence or more
 HOLD_CONFIDENCE = 0.4      # ... and holds the listening sounds back only at this confidence (English: two turns in a row at ENGLISH_HOLD)
 ENGLISH_HOLD = 0.8
+PLAIN_ENGLISH_CONFIDENCE = 0.95   # (25 Dec 2026, gate D, jen-02) English this sure ...
+PLAIN_ENGLISH_WORDS = 5    # ... with this many counted words is English, whatever Telugu the locked recogniser made of it
 MAX_LISTENED = 20          # (24 Dec review 2) at most this many turns are ever listened to in a call
 MAX_HEARD_SWITCHES = 4     # (24 Dec review 5) switches by hearing in a call (a mixed speaker must not flip every turn); a request always works
 MAX_EN_GAPS = 2            # (24 Dec review 4) a run survives at most this many short "en" readings in a row
@@ -272,6 +275,9 @@ def says_a_sentence(language: str, text: str) -> bool:
 
 
 _OWN_MORE = {"te": frozenset("అండి అండీ గారు గారూ రాదు కాదు అంటే అన్నారు తెలుసు తెలియదు కూడా మాత్రమే ఇంకా రంగులో".split()), "kn": frozenset("ರೀ ಅಂತ ಗೊತ್ತಿಲ್ಲ".split()), "hi": frozenset("जी नहीं".split())}
+
+# (25 Dec 2026) what the Telugu-locked recogniser does not put into an English sentence it translates: the shop's everyday words ("What would the price be" became "ప్రైస్ ఏంటి అంటే") and Telugu politeness
+_NEVER_TRANSLATED = _EVERYDAY["te"] | frozenset("అండి అండీ గారు గారూ రంగులో".split())
 
 
 def own_words(language: str, text: str) -> bool:
@@ -618,7 +624,7 @@ class LanguageEar:
         own = current == self._home and own_words(current, turn.own)
         other = heard is not None and heard.sure and heard.language != current   # (a locked recogniser puts an everyday word of its own into another language's sentence: one word against a sure detector decides nothing)
         surely = own and surely_own(current, turn.own)
-        if surely and other and heard is not None and self._backed(turn, heard):
+        if surely and other and heard is not None and (self._backed(turn, heard) or self._plain_english(turn, heard)):
             surely = False
         if surely or (own and not other):
             self._clear()   # (24 Dec review) the caller's own clear Telugu, also between two turns of a television or a second person: what was counted is gone, whatever the detector says
@@ -650,6 +656,15 @@ class LanguageEar:
         return (heard.language == self._run_in and len(self._run) >= 1 and self._run_strong and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE
                 and not self._own_clear and not self.home_heard and not language_signs.dialect(language_rule.content_words(turn.own))
                 and clear_words(self._home, turn.own) <= 2)
+
+    def _plain_english(self, turn: _Turn, heard: Heard) -> bool:
+        """(25 Dec 2026, gate D, jen-02) The recogniser locked to Telugu TRANSLATES whole English sentences ("Hi, can I come to the shop tomorrow morning" was written "హాయ్, నేను అటు మొన్న రోజు షాప్ కి వెళ్ళవచ్చు"), so
+        its Telugu words are not the caller's. They do not hold the call against a long English sentence the detector is very sure of, while it has not surely heard Telugu in this call and no dialect word, no everyday shop
+        word or politeness ("ధర ఎంత", "ఉందా అండీ": the translation keeps the nouns English, "ప్రైస్ ఏంటి") and no third clear word is there. The turn then counts as one turn, no more: English still needs two. Not for Kannada and Hindi: border Telugu is heard as those just as surely."""
+        words, own = _words(heard.text), language_rule.content_words(turn.own)
+        return (heard.language == "en" and float(heard.confidence or 0.0) >= PLAIN_ENGLISH_CONFIDENCE and says_something("en", heard.text) >= PLAIN_ENGLISH_WORDS
+                and all(w.isascii() and w not in ROMAN_WORDS["te"] for w in words)
+                and not self.home_heard and not language_signs.dialect(own) and not any(w in _NEVER_TRANSLATED for w in own) and clear_words(self._home, turn.own) <= 2)
 
     def _words_of(self, turn: _Turn, current: str) -> tuple[str, int, int] | None:
         sign = sign_of(turn.own, current, self._home)

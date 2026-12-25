@@ -536,3 +536,62 @@ def test_both_ways_of_calling_wire_it() -> None:
         text = (root / file).read_text(encoding="utf-8")
         assert f"phone_llm.speaks_now = {session}.reply_says" in text and f"phone_llm.starts_in({session}.language)" in text
     assert PhoneLlm(None, "Shop", lambda: "te").speaks_now("kn", False) is False  # type: ignore[arg-type]
+
+
+# ---- 25 Dec 2026, gate D on f0d6d94a: the locked recogniser TRANSLATES an English caller's sentences (jen-02) ------------------------------------------
+
+JEN_02 = [("హాయ్, నేను అటు మొన్న రోజు షాప్ కి వెళ్ళవచ్చు.", "Hi, can I come to the shop tomorrow morning", 0.98), ("ఓకే.", "okay", 0.99), ("ప్రైస్ ఏంటి అంటే?", "What would the price be", 0.99)]
+
+
+@pytest.mark.parametrize("late", [False, True])
+@arun
+async def test_an_english_caller_whose_sentences_were_translated_into_telugu_gets_english(late: bool) -> None:
+    phone = Phone()
+    phone.ear._wait_s = 0.0 if late else 0.3
+    after = []
+    for own, said, sure in [*JEN_02, ("Nothing else, thanks.", "Nothing else, thanks", 0.99)]:
+        after.append(await phone.turn(own, heard("en", said, sure), delay=0.02 if late else 0.0))
+        while phone.ear._tasks:
+            await asyncio.wait(set(phone.ear._tasks))
+    assert after == (["te", "te", "te", "en"] if late else ["te", "te", "en", "en"])
+    assert [s["why"] for s in phone.session.language_switches] == ["heard_turns"]
+
+
+@arun
+async def test_one_translated_english_sentence_alone_never_switches() -> None:
+    phone = Phone()
+    for own, said, sure in (JEN_02[0], JEN_02[1], ("థాంక్స్ బాయ్", "Thanks, bye", 0.91)):
+        assert await phone.turn(own, heard("en", said, sure)) == "te"
+
+
+@pytest.mark.parametrize(("own", "said", "sure"), [
+    (JEN_02[2][0], JEN_02[2][1], 0.94),                                        # not sure enough
+    (JEN_02[2][0], "What is the price", 0.99),                                 # four words
+    (JEN_02[2][0], "what is the price entha cheppandi please", 0.99),          # Telugu words in what the detector wrote
+    (JEN_02[2][0], "what is the price అంటే ఎంత please", 0.99),
+    ("మాకి ప్రైస్ సెప్పు", JEN_02[2][1], 0.99),                                    # dialect
+    ("నాకు పట్టు చీర కావాలి", JEN_02[0][1], 0.99),                                # three clear words and more
+    ("షాప్ టైమింగ్ ఏంటి అండీ", "shop timing enti andi", 0.99), ("ప్రైస్ ఎంత అండీ", "price entha andi", 0.99),
+    ("ధర ఎంత", JEN_02[2][1], 0.99), ("దాని ధర ఏంటి", JEN_02[2][1], 0.99), ("నేను రేపు వస్తాను", JEN_02[0][1], 0.99), ("మైసూర్ సిల్క్ ఉందా అండీ", JEN_02[0][1], 0.99),   # an everyday shop word: or politeness: the caller's own Telugu
+])
+@arun
+async def test_telugu_with_english_words_still_holds_the_call(own: str, said: str, sure: float) -> None:
+    phone = Phone()
+    for _ in range(4):
+        assert await phone.turn(own, heard("en", said, sure)) == "te"
+
+
+@arun
+async def test_after_surely_heard_telugu_the_callers_telugu_words_hold_against_sure_english() -> None:
+    phone = Phone()
+    assert await phone.turn("నాకు పట్టు చీర కావాలి", heard("te", WORDS["te"], 0.9)) == "te"
+    for own, said, sure in (JEN_02[0], JEN_02[2], JEN_02[0]):
+        assert await phone.turn(own, heard("en", said, sure)) == "te"
+
+
+@pytest.mark.parametrize("language", ["kn", "hi"])
+@arun
+async def test_kannada_and_hindi_have_no_such_exception_border_telugu_is_heard_as_those(language: str) -> None:
+    phone = Phone()
+    for _ in range(3):
+        assert await phone.turn("ఆ చీర బేకు, ఎరుపు రంగులో", heard(language, WORDS[language], 0.98)) == "te"
