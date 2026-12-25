@@ -145,7 +145,7 @@ export function CopyForm({ start, lines, team, words, base, actions, sampleEndpo
             {GENDERS.map((g) => (
               <Radio
                 key={g}
-                name={`${fid}-gender`}
+                name="copy-gender"
                 label={t(g === "female" ? "vc.woman" : "vc.man")}
                 checked={gender === g}
                 onChange={() => {

@@ -14,6 +14,7 @@ import type { Done } from "@/lib/employees/types";
 
 import type { BrowserVoice } from "../../today/ask/browser-voice";
 import { AskVoiceContext } from "../../today/ask/ask-store";
+import { EmployeeList } from "../EmployeeList";
 import { CopyForm, withExample, type CopyActions } from "./CopyForm";
 import { NumbersList } from "./NumbersList";
 
@@ -230,5 +231,28 @@ describe("who answers which number", () => {
     cleanup();
     list(LINES(NEW, true));
     expect(part("who-now")).toHaveTextContent("Another AI employee answers now");
+  });
+});
+
+describe("the AI Team list", () => {
+  const show = (canAdd: boolean) => render(<EmployeeList employees={[made]} limit={1} words={words} base="/b" actions={null} canAdd={canAdd} />);
+  afterEach(() => vi.unstubAllEnvs());
+  it("with the switch on: New AI employee whatever the plan's limit, and no count or limit; only for those who may add", () => {
+    vi.stubEnv("EMPLOYEES", "1");
+    vi.stubEnv("EMPLOYEE_COPY", "1");
+    show(true);
+    expect(part("emp-new")).toHaveAttribute("href", "/b/employees/new");
+    for (const p of ["emp-count", "emp-limit"]) expect(part(p), p).toBeNull();
+    cleanup();
+    show(false);
+    expect(part("emp-new")).toBeNull();
+  });
+  it("with the switch off, or without the AI employees themselves, the list is as it was", () => {
+    show(true);
+    expect(part("emp-new")).toBeNull();
+    cleanup();
+    vi.stubEnv("EMPLOYEE_COPY", "1");
+    show(true);
+    expect(part("emp-new")).toBeNull();
   });
 });
