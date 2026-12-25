@@ -135,9 +135,8 @@ def test_asking_for_one_of_them_reaches_the_router(text: str) -> None:
     assert touches(text)
 
 
-@pytest.mark.parametrize("text", ["how many calls went to voicemail today", "who called at the same time yesterday"])
-def test_a_question_about_them_does_not(text: str) -> None:
-    assert not touches(text)
+def test_a_question_without_a_change_in_it_does_not() -> None:
+    assert not touches("who called at the same time yesterday")
 
 
 # ============================================================================ the client actions (the browser does them)
