@@ -1,3 +1,4 @@
+import { LeadsPagerBar, type LeadsPager } from "./LeadsPager";
 import { ProspectContact } from "@/components/v2/app/prospects/ProspectContact";
 import Link from "next/link";
 
@@ -40,6 +41,8 @@ export type LeadsV6Props = {
   chipHref: (chip: LeadChip | "all") => string;
   rowHref: (row: LeadRow) => string;
   moreHref: string | null;
+  /** the page bar (numbered pages with the API's total, else Next / First page); absent = the old "Show more" link */
+  pager?: LeadsPager;
   canAdd: boolean;
   /** True when the Leads could not be read at all. */
   unavailable: boolean;
@@ -73,7 +76,7 @@ export function LeadsV6Shell({ words, lang, base, help, canAdd, children }: { wo
 }
 
 /** The leads themselves (a message when they could not be read, the first steps when there are none, else the search, the chips, the table and the customer's panel): the part of the page that waits for the data. */
-export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNames, selected, touches, chipHref, rowHref, moreHref, canAdd, unavailable, mock, simple, finder = false }: Omit<LeadsV6Props, "help"> & { /** the shop uses the Lead finder, so the empty page may speak of it */ finder?: boolean }) {
+export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNames, selected, touches, chipHref, rowHref, moreHref, pager, canAdd, unavailable, mock, simple, finder = false }: Omit<LeadsV6Props, "help"> & { /** the shop uses the Lead finder, so the empty page may speak of it */ finder?: boolean }) {
   const t = makeT(words);
   const sourceOf = (r: LeadRow): string => (r.kind === "found" ? t("lv6.finder") : r.source ? (sourceNames[r.source] ?? r.source.replace(/_/g, " ")) : t("lv6.nosource"));
   if (unavailable) return <InlineError text={t("lv6.na")} retry={t("lv6.retry")} />;
@@ -84,7 +87,9 @@ export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNa
       </div>
     );
   }
-  const chips = [{ id: "all", label: t("lv6.chip.all"), count: counts.all, href: chipHref("all") }, ...LEAD_CHIPS.map((c) => ({ id: c, label: t(`lv6.chip.${c}`), count: counts[c], href: chipHref(c) }))];
+  // more than one page: only "all" keeps a number (the API's total); the other chips would count this page only, so they show none
+  const partial = pager?.partial === true;
+  const chips = [{ id: "all", label: t("lv6.chip.all"), count: counts.all, href: chipHref("all") }, ...LEAD_CHIPS.map((c) => ({ id: c, label: t(`lv6.chip.${c}`), ...(partial ? {} : { count: counts[c] }), href: chipHref(c) }))];
   return (
     <>
       <AssistantNote />
@@ -95,7 +100,7 @@ export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNa
       ) : null}
       {simple ? (
         <div className="mt-5">
-          <LeadsFiltersSimple words={words} base={base} chip={chip} q={q} counts={counts} shown={rows.length} chipHref={chipHref} {...simple} />
+          <LeadsFiltersSimple words={words} base={base} chip={chip} q={q} counts={counts} shown={rows.length} chipHref={chipHref} pager={pager} {...simple} />
         </div>
       ) : (
         <>
@@ -157,6 +162,9 @@ export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNa
               </tbody>
             </table>
           )}
+          {/* a chip other than All on a list of several pages filters THIS page: said once, the pages lead on */}
+          {partial && chip !== "all" ? <p data-part="chip-page" className="m-0 mt-3 text-[14px] text-muted">{t("lv6.page.chip")}</p> : null}
+          {pager ? <LeadsPagerBar pager={pager} words={words} /> : null}
           {moreHref ? (
             <p className="mt-3">
               <Link href={moreHref} className={btnQuiet}>

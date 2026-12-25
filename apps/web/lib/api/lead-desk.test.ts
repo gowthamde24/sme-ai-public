@@ -49,3 +49,25 @@ describe("the Lead Desk's list from the API", () => {
     await expect(fixLeadField("tok", T, "../x", "city", "x")).rejects.toBeInstanceOf(ApiContractError);
   });
 });
+
+describe("the leads page answer: total (C1, 25 Dec 2026)", () => {
+  it("reads total when the API sends it; absent or odd = null", async () => {
+    const { parseLeadPage } = await import("./lead-desk");
+    expect(parseLeadPage({ items: [], next_cursor: null, total: 71 }).total).toBe(71);
+    expect(parseLeadPage({ items: [], next_cursor: null }).total).toBeNull();
+    expect(parseLeadPage({ items: [], next_cursor: null, total: "71" }).total).toBeNull();
+  });
+});
+
+describe("a numbered page asks offset, never together with the cursor", () => {
+  it("offset 50 replaces the cursor; no offset keeps the cursor", async () => {
+    const { listDeskLeads } = await import("./lead-desk");
+    request.mockResolvedValue({ items: [], next_cursor: null, total: 71 });
+    await listDeskLeads("tok", "55555555-5555-4555-8555-555555555555", "abc", undefined, 50);
+    expect(String(request.mock.calls.at(-1)?.[0])).toContain("offset=50");
+    expect(String(request.mock.calls.at(-1)?.[0])).not.toContain("cursor=");
+    await listDeskLeads("tok", "55555555-5555-4555-8555-555555555555", "abc");
+    expect(String(request.mock.calls.at(-1)?.[0])).toContain("cursor=abc");
+    expect(String(request.mock.calls.at(-1)?.[0])).not.toContain("offset=");
+  });
+});
