@@ -57,7 +57,9 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
   const next = needs.find((d) => !isDone(d)) ?? null;
   // "Change" (planner, 25 Dec 2026): the details are saved and nothing is verified yet (no document in, Aadhaar not checked): the type can be chosen again and the details are sent once more for the SAME account.
   // Nothing is deleted and no new Start is made (a new account at the phone service may refuse the same e-mail). A refusal keeps the account as it was, says why, and the form stays open.
-  const canChange = status.state === "in_progress" && status.accountType !== null && !DOC_TYPES_ALL.some(isDone) && status.aadhaarVerified !== true;
+  // not while the phone service's status could not be read (no steps and no step: review of #1778), when a document might already be in
+  const statusRead = Object.keys(status.steps).length > 0 || status.step !== null;
+  const canChange = status.state === "in_progress" && statusRead && status.accountType !== null && !DOC_TYPES_ALL.some(isDone) && status.aadhaarVerified !== true;
   const [changeTo, setChangeTo] = React.useState<AccountType | null>(null);
   const changing = canChange && changeTo !== null;
   const editing = details || changing;
@@ -65,7 +67,10 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
     <div role="alert" data-part="verify-error" data-error={fail.error}>
       {fail.fieldReasons && !editing ? (
         [...new Set(Object.values(fail.fieldReasons).map((w) => problemText(t, reasonProblem(w))))].map((x) => <p key={x} className="m-0 text-[15px] text-ink">{x}</p>)
-      ) : fail.fieldReasons ? null : (
+      ) : fail.fieldReasons ? null : changing && fail.error === "refused" && (fail.reason === "step_order" || fail.reason === "refused") ? (
+        // the phone service refused the details sent again (a 422 reads as "finish the earlier step first", which is not what happened): the details were not accepted, the account stays as it was (review of #1778)
+        <p className="m-0 text-[15px] text-ink">{t("pick.kyc.type.change.refused")}</p>
+      ) : (
         <p className="m-0 text-[15px] text-ink">{refusalSentence(t, fail.error, fail.reason)}</p>
       )}
       {fail.missing && fail.missing.length > 0 ? <p className="m-0 mt-1 text-[15px] text-ink">{t("pick.kyc.missing", { list: fail.missing.join(", ") })}</p> : null}
@@ -94,7 +99,7 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
         <div className="flex flex-col gap-4" data-part="type-changing">
           <p className="m-0 text-[15px] text-muted">{t("pick.kyc.type.change.note")}</p>
           <Seg label={t("pick.buy.type")} value={changeTo} options={[{ value: "individual", label: t("pick.buy.type.individual") }, { value: "business", label: t("pick.buy.type.business") }]} onChange={setChangeTo} disabled={busy} />
-          <Details key={`change-${changeTo}`} t={t} account={changeTo} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input)).then((s) => (s ? setChangeTo(null) : undefined))} />
+          <Details key="change" t={t} account={changeTo} prefill={prefill} busy={busy} server={fail?.fieldReasons ?? null} lookup={actions.pin} onSave={(input) => void run(() => actions.details(input)).then((s) => (s ? setChangeTo(null) : undefined))} />
           <div>
             <button type="button" data-part="type-keep" disabled={busy} onClick={() => (setFail(null), setChangeTo(null))} className={btnQuiet}>
               {t("pick.kyc.type.keep")}

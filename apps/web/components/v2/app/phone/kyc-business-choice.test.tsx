@@ -126,11 +126,38 @@ describe("the account type chosen in step 2 is the one saved (owner's real shop,
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
     fillDetails(true);
-    expect(await screen.findByRole("alert")).toHaveTextContent("That could not be saved.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The phone service did not accept the new details. Your account stays as it was");
     expect(screen.getByLabelText("Business name")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keep it as it was" }));
     expect(docs()).toEqual(["pan", "aadhaar"]);
     expect(document.querySelector('[data-part="type-saved"]')).toHaveTextContent("Account type: Individual");
+  });
+
+  it("a 422 on the details sent again (step_order) says the details were not accepted, not 'finish the earlier step'", async () => {
+    const a = actionsFor({ details: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "step_order" as const })) });
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }), a);
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
+    fillDetails(true);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The phone service did not accept the new details.");
+    expect(alert).not.toHaveTextContent("earlier step");
+  });
+
+  it("switching the type inside Change keeps what was typed", () => {
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }));
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Ananthapuramu" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Business" }).at(-1) as HTMLElement);
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rao");
+    expect(screen.getByLabelText("City")).toHaveValue("Ananthapuramu");
+  });
+
+  it("no Change while the phone service's status could not be read (no steps, no step)", () => {
+    draw(STATUS({ state: "in_progress", accountType: "individual", step: null, steps: {} }));
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
   });
 
   it("once a document is in (or Aadhaar is checked) the type can no longer be changed here", () => {
