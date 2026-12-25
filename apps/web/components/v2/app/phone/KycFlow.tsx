@@ -53,7 +53,9 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
   const needs = DOCS[account ?? "individual"];
   const details = status.state === "created";
   // A document step is done when its document is in. For Aadhaar the DigiLocker check (`aadhaar_verified`) only OPENS the upload: the document still goes up, then "Send for checking", and only `verified` ends it (real run, 26 Nov 2026)
-  const isDone = (d: DocType): boolean => status.steps[d] === true;
+  // a PAN the phone service says does not match (name or date) is open again, even with its paper in and after a submit (C1's pan_check, 25 Dec 2026)
+  const panMismatch = status.panCheck === "name_mismatch" || status.panCheck === "date_mismatch";
+  const isDone = (d: DocType): boolean => status.steps[d] === true && !(d === "pan" && panMismatch);
   const next = needs.find((d) => !isDone(d)) ?? null;
   // "Change" (planner, 25 Dec 2026): the details are saved and nothing is verified yet (no document in, Aadhaar not checked): the type can be chosen again and the details are sent once more for the SAME account.
   // Nothing is deleted and no new Start is made (a new account at the phone service may refuse the same e-mail). A refusal keeps the account as it was, says why, and the form stays open.
@@ -112,6 +114,16 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
                   <b className="text-base text-ink">{t(`pick.kyc.doc.${d}`)}</b>
                   <span className="text-sm text-muted">{done ? t("pick.kyc.uploaded") : d === next ? t("pick.kyc.chip.waiting") : ""}</span>
                 </div>
+                {d === "pan" && panMismatch ? (
+                  <p role="alert" data-part="pan-check" data-check={status.panCheck} className="m-0 text-[15px] font-semibold text-ink">
+                    {t(status.panCheck === "date_mismatch" ? "pick.kyc.err.pan_dob_mismatch" : "pick.kyc.err.pan_mismatch")}
+                  </p>
+                ) : null}
+                {d === "pan" && status.panCheck === "checking" && done ? (
+                  <p role="status" data-part="pan-check" data-check="checking" className="m-0 text-[15px] text-muted">
+                    {t("pick.kyc.pan.checking")}
+                  </p>
+                ) : null}
                 {d === next ? <DocStep t={t} doc={d} account={account} canChange={canChange} prefill={prefill} actions={actions} busy={busy} run={run} setFail={setFail} refresh={refresh} aadhaarChecked={status.aadhaarVerified === true} /> : null}
               </li>
             );

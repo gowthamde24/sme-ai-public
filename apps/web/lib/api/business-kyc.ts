@@ -15,7 +15,7 @@ export const ACCOUNT_TYPES = ["individual", "business"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 /** The closed reasons of a refusal (`kyc_refused` / `kyc_unavailable`), each with a sentence of ours; a word outside the list reads as `refused`. */
 /** (18 Dec 2026, C1) `pan_already_used`: the PAN is registered with the phone service for another account (a 422 at the PAN step); `pan_reused`: the same person's verification from another workspace is used again (a reason on the status, never a refusal). */
-export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "pan_already_used", "pan_reused", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck", "pan_dob_mismatch", "pan_not_accepted", "photo_too_big", "photo_already_sent"] as const;
+export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "pan_already_used", "pan_reused", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck", "pan_dob_mismatch", "pan_not_accepted", "photo_too_big", "photo_already_sent", "pan_still_checking"] as const;
 export type KycReason = (typeof KYC_REASONS)[number];
 export const DOC_TYPES = ["pan", "aadhaar", "gst"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
@@ -39,6 +39,8 @@ export type KycStatus = {
   aadhaarVerified?: boolean | null;
   /** VoiceLink's last step, a live photo (selfie) of the person (25 Dec 2026): absent = the API does not have the step yet (names as in planner/kyc-live-photo) */
   livePhoto?: LivePhoto;
+  /** the phone service's answer on the PAN (C1, 25 Dec 2026): matched, checking (being checked; the next steps stay open), or a mismatch of the name or the date (the PAN step opens again, even after a submit); absent/null = not said */
+  panCheck?: PanCheck | null;
   /** C1's #1709 (app audit item 13): what pressing Start holds now, in paise (the API's number); absent when the API does not send a whole amount */
   holdPaise?: number;
   /** C1's #1709: the balance covers the hold; absent when the API does not send a real true/false (then the page is as it was) */
@@ -76,6 +78,7 @@ export function parseStatus(json: unknown): KycStatus {
     reserve: parseReserve(x.reserve),
     aadhaarVerified: typeof x.aadhaar_verified === "boolean" ? x.aadhaar_verified : null,
     ...(parseLivePhoto(x.live_photo) ? { livePhoto: parseLivePhoto(x.live_photo) as LivePhoto } : {}),
+    ...((PAN_CHECKS as readonly unknown[]).includes(x.pan_check) ? { panCheck: x.pan_check as PanCheck } : {}),
     ...(typeof x.hold_paise === "number" && Number.isSafeInteger(x.hold_paise) && x.hold_paise >= 0 && x.hold_paise <= 100_000_000_00 ? { holdPaise: x.hold_paise } : {}),
     ...(typeof x.can_afford === "boolean" ? { canAfford: x.can_afford } : {}),
   };
@@ -135,6 +138,8 @@ export async function kycAadhaar(token: string, tenantId: string): Promise<strin
 }
 export const kycDocument = async (token: string, tenantId: string, type: DocType, contentType: string, base64: string): Promise<KycStatus> =>
   parseStatus(await post(token, tenantId, "documents", { document_type: oneOf(type, DOC_TYPES, "document_type"), content_type: oneOf(contentType, ["image/jpeg", "image/png", "application/pdf"] as const, "content_type"), content_base64: base64 }));
+export const PAN_CHECKS = ["matched", "checking", "name_mismatch", "date_mismatch"] as const;
+export type PanCheck = (typeof PAN_CHECKS)[number];
 export const LIVE_PHOTO_STATES = ["none", "pending", "approved", "rejected"] as const;
 export const LIVE_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const LIVE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;

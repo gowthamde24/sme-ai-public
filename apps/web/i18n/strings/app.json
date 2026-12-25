@@ -176248,5 +176248,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pick.kyc.pan.checking": {
+  "en": "Your PAN is being checked. You can go on with the next steps.",
+  "te": "మీ PAN చెక్ అవుతోంది. మీరు తర్వాతి స్టెప్స్ కొనసాగించవచ్చు.",
+  "hi": "आपका PAN जाँचा जा रहा है। आप अगले स्टेप जारी रख सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಪ್ಯಾನ್ ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಮುಂದಿನ ಸ್ಟೆಪ್‌ಗಳನ್ನು ಮುಂದುವರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_still_checking": {
+  "en": "Your PAN is still being checked. Please try again later.",
+  "te": "మీ PAN ఇంకా చెక్ అవుతోంది. కాసేపాగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "आपका PAN अभी भी जाँचा जा रहा है। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ಪ್ಯಾನ್ ಇನ್ನೂ ಪರಿಶೀಲನೆ ಆಗುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

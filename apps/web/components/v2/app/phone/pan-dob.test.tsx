@@ -96,3 +96,27 @@ describe("the PAN step asks the date on the card", () => {
     }
   });
 });
+
+describe("the phone service's answer on the PAN (pan_check)", () => {
+  const withCheck = (panCheck: KycStatus["panCheck"], steps: KycStatus["steps"] = { pan: true, aadhaar: false }): KycStatus => ({ ...STATUS("individual"), step: "aadhaar", steps, panCheck });
+  it("a date or name mismatch opens the PAN step again even with its paper in, with the sentence", () => {
+    render(<VerifyBusiness words={WORDS} status={withCheck("date_mismatch")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    expect(document.querySelector('[data-part="pan-check"]')).toHaveTextContent("The date does not match the PAN records. Type it exactly as on the card.");
+    expect(document.querySelector('[data-doc="pan"] [data-part="doc-pan"]')).not.toBeNull();
+    cleanup();
+    render(<VerifyBusiness words={WORDS} status={withCheck("name_mismatch", { pan: true, aadhaar: true })} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    expect(document.querySelector('[data-part="pan-check"]')).toHaveTextContent("The name does not match the PAN card.");
+    expect(document.querySelector('[data-doc="pan"] [data-part="doc-pan"]')).not.toBeNull();
+  });
+  it("checking: said as being checked, and the next step stays open", () => {
+    render(<VerifyBusiness words={WORDS} status={withCheck("checking")} own={OWN} canEdit actions={actionsFor()} buyHref="/b" />);
+    expect(document.querySelector('[data-part="pan-check"]')).toHaveTextContent("Your PAN is being checked. You can go on with the next steps.");
+    expect(document.querySelector('[data-doc="aadhaar"] [data-part="doc-aadhaar"]')).not.toBeNull();
+  });
+  it("submit while the PAN is still checked: pan_still_checking has its sentence", async () => {
+    const a = actionsFor({ submit: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "pan_still_checking" as const })) });
+    render(<VerifyBusiness words={WORDS} status={withCheck("checking", { pan: true, aadhaar: true })} own={OWN} canEdit actions={a} buyHref="/b" />);
+    fireEvent.click(document.querySelector('[data-part="submit"]') as HTMLElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your PAN is still being checked. Please try again later.");
+  });
+});
