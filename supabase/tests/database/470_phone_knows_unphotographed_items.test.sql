@@ -120,6 +120,7 @@ select is(has_function_privilege('authenticated', 'app.phone_exact_prices(uuid, 
 -- G: the way back of 20261231998810, run on this database: the five functions are the old ones again, the column is gone, no item was lost
 create temp table before_back as select count(*) as n from public.catalogue_items;
 grant select on before_back to public;
+drop function public.catalogue_product_save(uuid, uuid, text, text, text[], text, text, boolean, bigint, boolean, boolean);   -- 20261231998831 is taken back first (483, part F)
 do $back$
 declare
   p record;

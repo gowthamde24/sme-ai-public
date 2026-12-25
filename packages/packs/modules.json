@@ -38,6 +38,12 @@
       "guard": "tables"
     },
     {
+      "code": "photo_items",
+      "exists_today": false,
+      "description": "Items with photos for any business: name, price, a short description and photos in the catalogue, without the saree fields (fabric, zari, border, occasion). Only beside catalogue",
+      "guard": "flag"
+    },
+    {
       "code": "quotes",
       "exists_today": true,
       "description": "Deterministic quotes, price lists and quote policy",

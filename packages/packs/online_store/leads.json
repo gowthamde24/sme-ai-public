@@ -1,7 +1,7 @@
 {
   "$schema": "../leads.schema.json",
   "pack": "online_store",
-  "version": 1,
+  "version": 2,
   "goal": {
     "code": "appointment",
     "label": {
