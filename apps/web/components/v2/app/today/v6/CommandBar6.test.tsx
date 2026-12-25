@@ -108,7 +108,7 @@ describe("Today's composer (the final design)", () => {
     await waitFor(() => expect(asked).toEqual(["send Kalyani: how are you?"]));
   });
 
-  it("on a touch screen Enter is a new line and 'Do it' sends", async () => {
+  it("on a touch screen Enter is a new line and the Send arrow sends", async () => {
     const original = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((q: string) => ({ matches: q.includes("min-width") || q.includes("coarse"), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     render(bar());
@@ -116,7 +116,7 @@ describe("Today's composer (the final design)", () => {
     fireEvent.change(input(), { target: { value: "hello" } });
     expect(fireEvent.keyDown(input(), { key: "Enter" })).toBe(true); // the new line is left to the browser
     expect(asked).toEqual([]);
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Do it/ })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send" })));
     await waitFor(() => expect(asked).toEqual(["hello"]));
     window.matchMedia = original;
   });
@@ -151,15 +151,17 @@ describe("Today's composer (the final design)", () => {
     expect(ghost()).not.toMatch(/quote|Anantapur/i);
   });
 
-  it("row 2 has THREE chips (Call people, WhatsApp, Quote), the language dropdown, the mic and 'Do it ↵'", async () => {
+  it("row 2 has THREE chips (Call people, WhatsApp, Quote), the language dropdown, the mic and the orange Send arrow", async () => {
     render(bar());
     await ready();
     const row2 = document.querySelector('[data-part="band-row2"]') as HTMLElement;
     expect([...row2.querySelectorAll("[data-chip]")].map((b) => b.textContent)).toEqual(["Call people", "WhatsApp", "Quote"]);
     expect(within(row2).getByRole("combobox", { name: "Language" })).toBeInTheDocument();
-    const doIt = within(row2).getByRole("button", { name: /Do it/ });
-    expect(doIt).toHaveClass("ds-do");
-    expect(doIt.querySelector("kbd")).toHaveTextContent("↵");
+    const send = within(row2).getByRole("button", { name: "Send" });
+    expect(send).toHaveClass("ds-do");
+    expect(send).toHaveAttribute("type", "submit");
+    expect(send.textContent).toBe(""); // an arrow only: no words, no Enter sign (owner, 25 Dec 2026)
+    expect(send.querySelector("kbd")).toBeNull();
   });
 
   it("shows the cycling example as GHOST text when empty, and keeps the first with reduced motion", async () => {
@@ -246,7 +248,7 @@ describe("Today's composer (the final design)", () => {
     render(bar({ doIt: doIt(a), businessLang: "te" }));
     await ready();
     fireEvent.change(input(), { target: { value: "పెళ్లి చీరల గురించి అడిగిన వారికి కాల్ చెయ్యండి" } });
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Do it/ })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send" })));
     const card = await waitFor(() => {
       const c = document.querySelector("[data-part=plan-card]");
       expect(c).not.toBeNull();
@@ -254,7 +256,7 @@ describe("Today's composer (the final design)", () => {
     });
     expect(within(card).getByRole("button", { name: "Yes, call them (14)" })).toBeInTheDocument();
     expect(card.textContent).not.toMatch(/సరే, కాల్ చేయండి/);
-    expect(screen.getByRole("button", { name: /Do it/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
   });
 
   it("Enter is 'Do it' (where there is no plan mode the instruction is asked as a question)", async () => {

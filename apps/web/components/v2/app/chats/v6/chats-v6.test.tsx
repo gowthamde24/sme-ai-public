@@ -44,6 +44,25 @@ afterEach(() => {
   nav.refresh.mockReset();
 });
 
+describe("the chat list: our reply that has not gone yet, and deleted messages (owner, 25 Dec 2026)", () => {
+  it("'Answered' only for a sent reply: waiting for the morning says so; no reply_state = as before; a deleted message says 'Message deleted'", () => {
+    const rows = parseConversationPage({
+      conversations: [
+        conv(L1, { name: "Asha Rao", last_direction: "out", preview: "Thank you", last_by: "owner", reply_state: "waiting_morning" }),
+        conv(L2, { name: "Meena", last_direction: "out", preview: "Sure", last_by: "owner", reply_state: "sent" }),
+        conv(L3, { name: "Sunil", last_direction: "out", preview: "Ok", last_by: "owner" }),
+        conv(L4, { name: "Ravi", last_direction: "in", preview: "[revoke]" }),
+      ],
+      next_before: null,
+    }).conversations;
+    render(<ChatList words={W} base={BASE} filter="all" q="" chats={rows} waiting={new Set()} selectedId={null} now={NOW} olderHref={null} />);
+    const said = [...document.querySelectorAll('[data-part="handled-by"]')].map((e) => e.textContent);
+    expect(said.slice(0, 3)).toEqual(["Waits for the morning", "Answered", "Answered"]);
+    expect(document.body.textContent).toContain("Message deleted");
+    expect(document.body.textContent).not.toContain("[revoke]");
+  });
+});
+
 describe("the chat list", () => {
   const list = (over: Partial<React.ComponentProps<typeof ChatList>> = {}) => render(<ChatList words={W} base={BASE} filter="all" q="" chats={CHATS} waiting={new Set([L1])} selectedId={null} now={NOW} olderHref={null} {...over} />);
   it("each row says who handled it: Reply ready for you, Answered by assistant, the outcome, or Done", () => {

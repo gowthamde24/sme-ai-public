@@ -163,7 +163,7 @@ export function streamedToday(i: StreamIn): ReactElement {
 
   // ---- the band (or the day-one checklist) ----
   const bandNode = settle(
-    Promise.all([v6.band, nameAsked, agentsAsked.catch(orNull), finderShown]).then(([b, name, agents, finder]): ReactNode => {
+    Promise.all([v6.band, nameAsked, agentsAsked.catch(orNull), finderShown, Promise.resolve(briefingAsked).catch(orNull)]).then(([b, name, agents, finder, fast]): ReactNode => {
       if (b.dayOne)
         return (
           <>
@@ -194,6 +194,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           language={b.language}
           businessLang={b.businessLang}
           can={{ quotes: !pack || hasModule(pack, "quotes"), finder }}
+          hints={{ waiting: fast?.needsYou ?? null, packId: pack?.packId ?? null }}
           briefing={<Part of={briefNode} fallback={<BriefingPlaceholder lines={(campusMay ? 0 : (fastEarly?.quotesWaiting ?? 1)) > 0 ? 4 : 2} />} />}
         />
         {b.started}

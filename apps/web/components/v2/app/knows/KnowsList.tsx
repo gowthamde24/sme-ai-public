@@ -92,13 +92,13 @@ export const missingOf = (items: readonly KnowsItem[]): KnowsItem[] => items.fil
 
 /** What only the Owner may change (the address and its map link, what not to promise, who calls back): an Admin sees the item and "Ask the owner", no button (and on who calls back, no "Change"). */
 const OWNER_ONLY: ReadonlySet<KnowsKey> = new Set(["address_map", "never_promise", "call_back"]);
-type Props = { knows: Knows | null; words: Words; lang: string; base: string; hasCatalogue?: boolean; /** false for an Admin (default true) */ owner?: boolean };
+type Props = { knows: Knows | null; words: Words; lang: string; base: string; hasCatalogue?: boolean; /** false for an Admin (default true) */ owner?: boolean; /** Today: only what is missing, under the card's one heading (planner, 25 Dec 2026) */ onlyMissing?: boolean; /** My assistant's Overview: every line with its Change link, the notes line, under the section's one heading */ full?: boolean };
 
 /**
  * "Still missing / Your assistant knows" (22 Dec 2026): what a phone call can already answer from, and one button for each thing that is missing. No box and no main heading of its own, so the last screen of the guided setup can hold it.
  * Nothing at all when there is no answer (`knows` null); a plain "can't check now" line when the API says it cannot tell. No state and no server import: it draws on the server and in a client screen. The caller shows it to Owner and Admin only.
  */
-export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owner = true }: Props) {
+export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owner = true, onlyMissing = false, full = false }: Props) {
   const t = makeT(words);
   if (!knows) return null;
   if (!knows.available)
@@ -113,7 +113,7 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
     <div data-part="knows-list" className="flex min-w-0 flex-col gap-4">
       {missing.length > 0 ? (
         <div data-part="knows-missing">
-          <h3 className="m-0 text-base font-bold text-ink">{t("knows.missing")}</h3>
+          {onlyMissing || full ? null : <h3 className="m-0 text-base font-bold text-ink">{t("knows.missing")}</h3>}
           <ul className="m-0 mt-1 flex list-none flex-col divide-y divide-line p-0">
             {missing.map(({ key }) => (
               <li key={key} data-item={key} className="flex items-center justify-between gap-3 py-2">
@@ -132,9 +132,9 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
           </ul>
         </div>
       ) : null}
-      {known.length > 0 ? (
+      {known.length > 0 && !onlyMissing ? (
         <div data-part="knows-known">
-          <h3 className="m-0 text-base font-bold text-ink">{t("knows.known")}</h3>
+          {full ? null : <h3 className="m-0 text-base font-bold text-ink">{t("knows.known")}</h3>}
           <ul className="m-0 mt-1 flex list-none flex-col gap-1.5 p-0">
             {known.map((item) => {
               if (item.key === "call_back") {
@@ -153,7 +153,8 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
                   </li>
                 );
               }
-              const fact = factText(item, t, lang);
+              // no count beside what you sell and the prices (two reads counted differently: "20 items" here, "42 items" there; planner, 25 Dec 2026)
+              const fact = item.key === "sells" || item.key === "prices" ? null : factText(item, t, lang);
               // the map link is said to be there only when the API says so
               const mapSet = item.fact?.kind === "address" ? item.fact.mapSet : null;
               const name = item.key === "address_map" && mapSet !== true ? "knows.item.address" : `knows.item.${item.key}`;
@@ -167,6 +168,10 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
                       <Link href={knowsHref("address_map", base)} data-part="knows-map" className={ownLine}>
                         {t("knows.map.add")}
                       </Link>
+                    ) : full && (owner || !OWNER_ONLY.has(item.key)) ? (
+                      <Link href={knowsHref(item.key, base, hasCatalogue)} data-part="knows-change" aria-label={`${t("knows.change")}: ${t(name)}`} className={ownLine}>
+                        {t("knows.change")}
+                      </Link>
                     ) : null}
                   </div>
                 </li>
@@ -175,7 +180,22 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
           </ul>
         </div>
       ) : null}
-      {knows.notesFit ? null : (
+      {knows.notesFit ? (
+        full ? (
+          // the notes as one plain line with its Change link (never a count of characters)
+          <p data-part="knows-notes-line" className="m-0 flex items-start gap-2 text-[15px]">
+            <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-green-text" />
+            <span className="min-w-0">
+              <span className="text-ink">{t("knows.notes.line")}</span>
+              {owner ? (
+                <Link href={`${tabHref(base, "knowledge")}#about`} data-part="knows-change" aria-label={`${t("knows.change")}: ${t("knows.notes.line")}`} className={ownLine}>
+                  {t("knows.change")}
+                </Link>
+              ) : null}
+            </span>
+          </p>
+        ) : null
+      ) : (
         <Link href={`${tabHref(base, "knowledge")}#about`} data-part="knows-notes" className={link}>
           {t("knows.notes")}
         </Link>
@@ -185,33 +205,32 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
 }
 
 /**
- * The same on Today, in a card, while something is missing (or the notes are too long for a call). When nothing is missing (23 Dec 2026): one short line, and the list opens under it (a plain <details>: drawn on the
- * server, no script). Nothing when it cannot be told.
+ * Today's card (planner, 25 Dec 2026: it stayed for ever, also with every line ticked): only while something is missing (a missing item, or notes too long for calls), and then only those lines with their links, under ONE heading.
+ * When nothing is missing it is gone; the full list is on My assistant.
  */
 export function KnowsCard(props: Props) {
   const { knows, words } = props;
   if (!knows?.available) return null;
-  if (knows.notesFit && missingOf(knows.items).length === 0) {
-    const t = makeT(words);
-    return (
-      <details data-part="knows-card-small" className={`${cardBox} group mt-4 py-2 md:py-2`}>
-        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 text-base [&::-webkit-details-marker]:hidden">
-          <Check aria-hidden="true" className="size-5 shrink-0 text-green-text" />
-          <span className="font-semibold text-ink">{t("knows.all_known")}</span>
-          <span className="font-semibold text-brand-text group-open:hidden">{t("knows.see")}</span>
-        </summary>
-        <div className="pb-2 pt-1">
-          <KnowsList {...props} />
-        </div>
-      </details>
-    );
-  }
+  if (knows.notesFit && missingOf(knows.items).length === 0) return null;
   return (
     <section data-part="knows-card" aria-labelledby="knows-h" className={`${cardBox} mt-4 flex flex-col gap-3`}>
       <h2 id="knows-h" className="m-0 text-[20px] font-bold text-ink">
-        {makeT(words)("knows.title")}
+        {makeT(words)("knows.title.missing")}
       </h2>
-      <KnowsList {...props} />
+      <KnowsList {...props} onlyMissing />
+    </section>
+  );
+}
+
+/** My assistant's Overview (planner, 25 Dec 2026): the whole list under ONE heading, the missing things first, every line with its Change link, the notes as one line. */
+export function KnowsOverview(props: Props) {
+  if (!props.knows?.available) return null;
+  return (
+    <section data-part="knows-overview" aria-labelledby="knows-all-h" className="flex flex-col gap-3 border-y border-line py-4">
+      <h2 id="knows-all-h" className="m-0 text-[18px] font-bold text-ink">
+        {makeT(props.words)("knows.title.full")}
+      </h2>
+      <KnowsList {...props} full />
     </section>
   );
 }

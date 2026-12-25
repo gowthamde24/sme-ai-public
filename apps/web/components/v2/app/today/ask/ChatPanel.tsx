@@ -1,7 +1,7 @@
 "use client";
 
 import { needsSecondStep } from "@/lib/api/plan-extras";
-import { ArrowUp, ChevronDown, ChevronUp, Copy, History, Mic, Plus, Square, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, History, Mic, Plus, Square, X } from "lucide-react";
 import * as React from "react";
 
 import { Orb } from "@/components/v2/Orb";
@@ -100,10 +100,6 @@ function PlanCard({ plan, c, base, onStatus, onSay }: { plan: ConfirmAction; c: 
 }
 
 function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onRetry, finder, words, onSearch, work, upsell }: { /** Sends a message into this conversation (changing a call plan's questions in words). */ onSay?: (text: string) => void; /** The newest reply of a several-step request: "Next" does the next step (sends "next"). */ onNext?: () => void; /** Plan tiers: draw "Finding new customers is part of AI Workforce" in place of a Lead Finder card (`on`), and where the upgrade link goes. */ upsell?: { on: boolean; planHref: string | null } | undefined; /** The assistant does the work: the environment of the work cards (null = the feature is off). */ work?: WorkEnv | null; /** The way to ask the same question again, for the exchange that is on screen and failed. */ onRetry?: (() => void) | undefined; mis: { endpoint: string; language: VoiceLang } | null; x: Exchange; w: (k: string) => string; c: (k: string) => string; onEdit: (text: string) => void; base: string; onStatus: (id: string, status: ConfirmAction["status"]) => void; /** The Lead Finder's card this exchange draws (one per search: see lead-finder-cards.ts), or null. */ finder: LeadFinderCard | null; words: Words; onSearch: (search: Search) => void }) {
-  const [copied, setCopied] = React.useState(false);
-  const copy = () => {
-    void navigator.clipboard?.writeText(x.answer).then(() => setCopied(true), () => undefined);
-  };
   return (
     <li data-chat="exchange" className="flex flex-col gap-2">
       {x.asked ? (
@@ -120,10 +116,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
         <div data-chat="assistant" className={`${bubble} self-start border border-line bg-surface-2`}>
           <MarkdownLite text={x.answer} />
           {x.interrupted ? <p data-chat="interrupted" className="mt-1 text-xs font-semibold text-muted">{c("bv.live.interrupted")}</p> : null}
-          <button type="button" data-chat="copy" onClick={copy} aria-label={c("bv.chat.copy")} className="mt-1 inline-flex min-h-8 max-md:min-h-11 items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
-            <Copy className="size-3.5" aria-hidden="true" />
-            {copied ? c("bv.chat.copied") : c("bv.chat.copy")}
-          </button>
+          {/* no Copy under a plain answer (owner, 25 Dec 2026: wasted space; selecting the text by hand still works); a text meant for elsewhere (a draft) keeps its own copy in Drafts */}
           {mis && x.heardByVoice ? <Mispronounced text={x.answer} language={mis.language} endpoint={mis.endpoint} c={c} /> : null}
           <Sources sources={x.sources} w={w} />
           <Drafts drafts={x.drafts} w={w} />

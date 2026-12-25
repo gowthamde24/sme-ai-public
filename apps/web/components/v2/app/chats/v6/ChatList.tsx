@@ -1,3 +1,4 @@
+import { goesWhen, isDeleted } from "@/lib/chats/when";
 import Link from "next/link";
 
 import type { Conversation } from "@/lib/api/whatsapp";
@@ -47,7 +48,9 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
         <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
           {shown.map(({ c, h }) => {
             const name = leadTitle(c.display_name ?? c.name ?? c.company, null, t("wa.chats.customer"));
-            const label = h.state === "done" && h.outcome ? (words[`outcome.cat.${h.outcome}`] ?? t("chats6.row.done")) : t(`chats6.row.${h.state}`);
+            // "Answered" only when our reply really went (C1's reply_state, 25 Dec 2026): a reply that waits for the morning says so; no reply_state = as before
+            const waitingWord = (h.state === "answered" || h.state === "assistant") && c.replyState && c.replyState !== "sent" ? replyWord(c, t) : null;
+            const label = waitingWord ?? (h.state === "done" && h.outcome ? (words[`outcome.cat.${h.outcome}`] ?? t("chats6.row.done")) : t(`chats6.row.${h.state}`));
             const open = selectedId === c.lead_id;
             const av = avatarOf(name);
             return (
@@ -68,7 +71,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
                     </span>
                     <span className="mt-[3px] block truncate text-[12.5px] text-muted max-md:mt-0">
                       {c.last_direction === "out" ? `${t("wa.chats.you")} ` : ""}
-                      {c.preview === PHOTO_ONLY ? t("chats6.photo") : c.preview}
+                      {c.preview === PHOTO_ONLY ? t("chats6.photo") : isDeleted(c.lastKind, c.preview) ? t("wa.deleted") : c.preview}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-x-2 max-md:mt-0">
                       <span className={`text-[11px] font-bold ${TONE[h.state]}`} data-part="handled-by">
@@ -90,4 +93,13 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
       ) : null}
     </section>
   );
+}
+
+/** The row's word for our reply that has not gone yet (C1's reply_state): the night (with the time when the API gives it), on its way, or waiting for an OK. */
+function replyWord(c: { replyState?: string | null; goesAt?: string | null }, t: (k: string, v?: Record<string, string | number>) => string): string {
+  if (c.replyState === "waiting_morning") {
+    const when = c.goesAt ? goesWhen(c.goesAt) : null;
+    return when ? t(when.day === "today" ? "wa.goes.today" : when.day === "tomorrow" ? "wa.goes.tomorrow" : "wa.goes.at", { time: when.time }) : t("chats6.row.morning");
+  }
+  return c.replyState === "waiting_approval" ? t("chats6.row.reply_ready") : t("chats6.row.sending");
 }

@@ -55,3 +55,13 @@ describe("the examples and the chips", () => {
     expect(placeholderKeys({ quotes: false, finder: false })).toEqual(["tv6.ph.1", "tv6.ph.2"]);
   });
 });
+
+describe("the box's examples from what the page knows (planner, 25 Dec 2026)", () => {
+  it("starts with the calm line; people waiting, sarees and schools add their own; never visits, appointments or tables (no tool for them)", async () => {
+    const { exampleKeys } = await import("./band-data");
+    expect(exampleKeys({})).toEqual(["tv6.ex.lead", "tv6.ex.today", "tv6.ex.message", "tv6.ex.quote"]);
+    expect(exampleKeys({ waiting: 3, packId: "textiles" })).toEqual(["tv6.ex.lead", "tv6.ex.waiting", "tv6.ex.sarees", "tv6.ex.today", "tv6.ex.message", "tv6.ex.quote"]);
+    expect(exampleKeys({ packId: "coaching" }, { quotes: false })).toEqual(["tv6.ex.lead", "tv6.ex.admission", "tv6.ex.today", "tv6.ex.message"]);
+    expect(exampleKeys({ waiting: 0, packId: "restaurant" }).join(" ")).not.toMatch(/table|visit|appointment/);
+  });
+});
