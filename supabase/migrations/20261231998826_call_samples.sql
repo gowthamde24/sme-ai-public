@@ -6,7 +6,7 @@
 --     'continue_chat'); the photos wait and go when the customer answers, at most 7 days after the call and only while the items are still shown; otherwise the business gets a to-do;
 --   * never sent to: a number on the do-not-contact list, a contact who said stop, a "Not a customer" number, a chat nobody confirmed yet, a chat a person has taken over, a landline or a hidden number, a rehearsal;
 --   * the caller's request is recorded as consent to WhatsApp (spoken, "call:<id>"), never as consent to marketing. A stop given earlier is never lifted by it;
---   * a contact and a lead are made for an unknown caller ONLY here, with the note "Asked for samples on a call on <day>".
+--   * a contact and a lead are made for an unknown caller ONLY here, with the note "Asked for photos on a call on <day>".
 -- Needs CALL_SAMPLES=true on the API as well. WAY BACK: set CALL_SAMPLES off (no call sends any more). Photos already waiting still go when that customer answers; to stop those too:
 --   update workspace.call_samples set state = 'cancelled' where state = 'waiting';   The migration itself can stay: the old API works on it unchanged.
 -- Taking 20261231998810 back (it drops catalogue_items.assistant_may_tell) needs CALL_SAMPLES off first: the two reading functions here use that column and would then answer with an error, which sends nothing.
@@ -116,7 +116,7 @@ create table workspace.call_samples (
   photo_ids        uuid[] not null check (cardinality(photo_ids) between 1 and 4),
   intro            text not null check (char_length(intro) between 2 and 200 and app.text_is_clean(intro)),
   language         text not null check (language in ('en', 'te', 'hi', 'kn', 'ta', 'ml', 'mr')),
-  state            text not null check (state in ('sent', 'waiting', 'released', 'expired', 'unavailable', 'unwanted', 'cancelled')),
+  state            text not null check (state in ('sent', 'waiting', 'released', 'expired', 'unavailable', 'unwanted', 'unsure', 'cancelled')),
   message_id       uuid not null default gen_random_uuid(),   -- the outbox message that carries (or will carry) the photos
   hello_message_id uuid,                                      -- the approved template that went first, when one was needed
   created_by       uuid not null,
@@ -316,7 +316,7 @@ begin
       insert into public.consent_events (tenant_id, contact_id, event_type, channel, basis, evidence_type, evidence_ref, recorded_by)
       values (p_tenant_id, v_contact.id, 'granted', 'whatsapp', 'explicit_consent', 'verbal', 'call:' || p_call_id::text, v_uid);
     end if;
-    v_note := 'Asked for samples on a call on ' || to_char(v_now at time zone 'Asia/Kolkata', 'DD Mon YYYY');
+    v_note := 'Asked for photos on a call on ' || to_char(v_now at time zone 'Asia/Kolkata', 'DD Mon YYYY');
     insert into public.lead_profiles as p (tenant_id, lead_id, notes) values (p_tenant_id, v_lead, v_note)
     on conflict (tenant_id, lead_id) do update
        set notes = case when p.notes is null then excluded.notes when position(excluded.notes in p.notes) > 0 then p.notes
@@ -329,10 +329,13 @@ begin
       v_row := app.outbox_submit_core(v_uid, v_msg, p_tenant_id, v_lead, 'whatsapp', p_intro || E'\n' || array_to_string(v_names, ', '), p_language, 'reply_to_inbound', 'assistant', false, false, v_photos, false, null);
       v_out := case when v_row ->> 'status' = 'needs_approval' then 'held' when v_row ->> 'status' <> 'queued' then 'no'
                     when nullif(v_row ->> 'scheduled_for', '')::timestamptz > v_now + interval '5 minutes' then 'later' else 'sending' end;
-    elsif exists (select 1 from workspace.call_samples s join public.outbox_messages o on o.tenant_id = s.tenant_id and o.id = s.hello_message_id
-                   where s.tenant_id = p_tenant_id and s.lead_id = v_lead and o.status in ('queued', 'needs_approval', 'sent') and o.created_at > v_now - interval '24 hours') then
-      v_out := 'greeted';   -- one first message a day is enough
     else
+      select case when o.status = 'needs_approval' then 'held' when o.status = 'queued' and o.scheduled_for > v_now + interval '5 minutes' then 'greeting_later' else 'greeted' end into v_out
+        from workspace.call_samples s join public.outbox_messages o on o.tenant_id = s.tenant_id and o.id = s.hello_message_id
+       where s.tenant_id = p_tenant_id and s.lead_id = v_lead and o.status in ('queued', 'needs_approval', 'sent') and o.created_at > v_now - interval '24 hours'
+       order by (o.status = 'sent') desc, o.created_at desc limit 1;   -- one first message a day is enough; whether it has gone decides what the call says
+    end if;
+    if not v_open and v_out is null then
       select w.* into t from integrations.wa_templates w
        where w.tenant_id = p_tenant_id and w.name in ('call_samples', 'continue_chat') and w.status = 'approved' and w.language in (p_language, 'en') and (w.category <> 'marketing' or v_contact.marketing_consent = 'granted')
        order by (w.name = 'call_samples') desc, (w.language = p_language) desc limit 1;
@@ -373,6 +376,76 @@ revoke all on function public.scheduler_call_samples_send(uuid, uuid, text, json
 grant execute on function public.scheduler_call_samples_send(uuid, uuid, text, jsonb, jsonb, uuid[], text, text) to authenticated;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ 5. the customer answers: the waiting photos go
+-- The customer's words, one line in lower case with single spaces and a space at both ends: no punctuation, no apostrophe ("don't" is "dont"), no joiner, no Hindi dot below.
+create function app.call_samples_words(p_text text) returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select ' ' || btrim(regexp_replace(regexp_replace(regexp_replace(lower(normalize(coalesce(p_text, ''), NFKC)), E'[\u200b-\u200f\u2060\ufeff\u00ad\u093c\u2018\u2019''`]', '', 'g'),
+           E'[][[:space:].,!?;:"()|{}*_/\\\\~^<>=+#&\u0964\u2013\u2014\u2026-]+', ' ', 'g'), '\m([a-z]) (?=[a-z]( |$))', '\1', 'g')) || ' '
+$$;
+revoke all on function app.call_samples_words(text) from public, anon, authenticated;
+
+-- 'no'     they do not want the photos, or want no messages at all: nothing goes and nobody has to do anything
+-- 'doubt'  a "no" or a stop word stands ANYWHERE in the message, they ask who we are, or it cannot be read (a voice note, a picture): nothing goes, the business gets a to-do. The words are those of the reply
+--          worker's own check (app.send_on_request.request.mentions_opt_out) and every plain "no"
+-- 'go'     everything else: they asked for the photos on the phone and have now written
+create function app.call_samples_answer(p_text text) returns text
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  v text := app.call_samples_words(p_text);
+begin
+  if btrim(v) = '' or left(btrim(coalesce(p_text, '')), 1) = '[' then
+    return 'doubt';
+  end if;
+  -- "no problem", "why not", "I did not get the photos": no refusal
+  v := regexp_replace(v, ' (no (problem|problems|issue|issues|worries|prob)|why not|dont worry|do not worry|if (you|u) (dont|do not) mind|((have|has|did) not|havent|hasnt|didnt|not yet|not) (yet )?(get|got|receive|received|come|came)( yet)?|कोई बात नहीं) ', ' ', 'g');
+  if v ~ ' (stop (it|this|now|please|calling|messaging|sending|texting|disturbing|whatsapp|messages|message|msg|all)|unsubscribe|unsub|opt out|optout|dnd|spam|remove me|leave me alone|wrong number|not interested|i will block|ill block|block (me|you)|(remove|delete) my (number|name|contact|details|data)|(do not|dont|donot|dnt|never) (please )?(call|calling|message|messaging|msg|text|texting|contact|contacting|disturb|disturbing|bother|ring)|no more (call|calls|message|messages|text|texts)) ' then
+    return 'no';
+  end if;
+  if v ~ '^ (ना|न|na) ' or v ~ (' (no|nope|nah|not|dont|donot|dnt|do not|didnt|cant|cannot|wont|never|stop|stopp?ed|unsubscribe|unsub|optout|opt out|quit|cancel|cancelled|remove|delete|block|blocked|spam|dnd|fraud|scam|leave me|later|who|whos|why|how did|which number|wrong'
+          || '|nahi|nahin|nai|nako|mat|band|ruko|roko|kaun|kon|pareshan|tang|vaddu|vaddhu|voddu|vodhu|oddu|vaddandi|voddandi|aapandi|aapeyandi|apandi|apeyandi|aapu|aapeyyandi|aagandi|evaru|evarandi|beda|bedi|bedaa|yaru|yaaru|nillisi|nillisu|nilisi|illa|ledu'
+          || '|[a-z]*(akandi|akunda|oddu|odhu|akoodadu|abedi|abeda|adbedi|isbedi)'
+          || '|नहीं|नही|नाही|मत|बंद|रोको|रुको|स्टॉप|स्टाप|अनसब्सक्राइब|रद्द|परेशान|तंग|कौन|क्यों|क्यूं|गलत'
+          || '|వద్దు|వద్దండి|ఒద్దు|వొద్దు|ఆపండి|ఆపు|ఆపేయండి|ఆపెయ్యండి|స్టాప్|స్టాపు|అన్‌?సబ్‌?స్క్రైబ్|అన్సబ్స్క్రైబ్|లేదు|ఎవరు|ఎవరండీ|ఎవరండి|ఎందుకు|రాంగ్|[ఀ-౿]*(కండి|కండీ|వద్దు|ొద్దు|కూడదు)[ఀ-౿]*'
+          || '|ಬೇಡ|ನಿಲ್ಲಿಸಿ|ನಿಲ್ಲಿಸು|ಸ್ಟಾಪ್|ಇಲ್ಲ|ಯಾರು|ಯಾಕೆ|ರಾಂಗ್|[ಀ-೿]*(ಬೇಡ|ಬೇಡಿ)[ಀ-೿]*) ')
+     or p_text ~ E'[\u26d4\u270b\u274c\U0001f6ab\U0001f44e\U0001f645\U0001f6d1]' then
+    -- a plain "no" and little words around it: no to-do for that
+    if btrim(regexp_replace(regexp_replace(v, '(?<= )(no|nope|nah|not|dont|donot|dnt|do|stop|quit|cancel|aapandi|aapu|nillisi|band|karo|kijiye|ఆపండి|ఆపు|स्टॉप|बंद|करो|ನಿಲ್ಲಿಸಿ|ना|न|na|need|needed|want|required|send|nahi|nahin|nako|mat|bhejo|bhejna|chahiye|vaddu|vaddhu|voddu|vodhu|oddu|vaddandi|voddandi|pampakandi|pampoddu|beda|bedi|kalisabedi|kalisbedi|नहीं|नही|मत|भेजो|भेजना|चाहिए|వద్దు|వద్దండి|ఒద్దు|వొద్దు|పంపకండి|పంపొద్దు|అవసరం|లేదు|ಬೇಡ|ಬೇಡಿ|ಕಳಿಸಬೇಡಿ|ಕಳುಹಿಸಬೇಡಿ) ', '', 'g'),
+             '(?<= )(thank|thanks|thankyou|you|u|please|pls|plz|sir|madam|mam|now|anymore|any|more|i|we|me|it|them|the|this|that|those|these|to|on|whatsapp|photo|photos|pics|pictures|images|anything|andi|andee|ji|ani|అండి|అండీ|నాకు|ఫోటోలు|ఫొటోలు|జీ|जी|मुझे|फोटो|धन्यवाद|थैंक्यू|ನನಗೆ|ಫೋಟೋ|ಫೋಟೋಸ್|ರೀ|ధన్యవాదాలు|థాంక్స్|ಧನ್ಯವಾದ) ', '', 'g')) = '' then
+      return 'no';
+    end if;
+    return 'doubt';
+  end if;
+  return 'go';
+end;
+$$;
+revoke all on function app.call_samples_answer(text) from public, anon, authenticated;
+
+-- Is the message a go-ahead or a wish for photos, and nothing else? `p_items`: the names, fabrics and colours of the photos that go. Any other word (a price, another item) is still answered by the assistant.
+create function app.call_samples_only_photos(p_text text, p_items text[]) returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select btrim(v.said) <> '' and not exists (
+    select 1 from regexp_split_to_table(btrim(v.said), ' ') w
+     where w <> all (string_to_array(
+             'yes yeah yep ya ok okay k sure fine hi hello hey send share show forward give get want need see please pls plz kindly can could will would you u me us i the of that this those these them it all some few now here to on in my for and also whatsapp thank thanks sir madam good '
+             'photo photos pic pics picture pictures image images sample samples catalogue catalog '
+             'haan haa ha ji han bhejo bhej bhejiye bhejie do dijiye dikhao dikhaiye chahiye mujhe wo woh theek thik hai avunu avnu sare sarey pampandi pampinchandi pampu pettandi kavali naku chupinchandi andi andee aa ee ah howdu haudu sari kalisi kalsi kaluhisi beku nanage thorisi namaste namaskaram namaskara '
+             'అవును అవునండీ అవునండి సరే సరేనండీ పంపండి పంపండీ పంపించండి పెట్టండి కావాలి నాకు ఫోటో ఫోటోలు ఫొటోలు ఫొటోస్ ఫోటోస్ ఆ ఈ అండి అండీ చూపించండి హలో హాయ్ నమస్కారం నమస్తే వాట్సాప్ లో '
+             'हाँ हां जी भेजें भेजो भेजिए भेजिये भेज दो दीजिए दीजिये दिखाइए चाहिए मुझे फोटो फोटोज वो ठीक है की का के पर कृपया नमस्ते हेलो प्लीज '
+             'ಹೌದು ಸರಿ ಕಳುಹಿಸಿ ಕಳಿಸಿ ತೋರಿಸಿ ಬೇಕು ನನಗೆ ಫೋಟೋ ಫೋಟೋಸ್ ಫೋಟೋಗಳು ಆ ಈ ದಯವಿಟ್ಟು ನಮಸ್ಕಾರ ಹಲೋ ವಾಟ್ಸಾಪ್', ' '))
+       and not exists (select 1 from unnest(p_items) i, regexp_split_to_table(btrim(app.call_samples_words(replace(i, '_', ' '))), ' ') t where t <> '' and (t = w or t || 's' = w)))
+    from (select regexp_replace(app.call_samples_words(p_text), E'[\u2705\u2714\u263a\u2764\ufe0f\U0001f3fb-\U0001f3ff\U0001f44d\U0001f44c\U0001f64f\U0001f642\U0001f60a]+', ' ', 'g') as said) v
+$$;
+revoke all on function app.call_samples_only_photos(text, text[]) from public, anon, authenticated;
+
 create function app.call_samples_release() returns trigger
 language plpgsql
 security definer
@@ -381,7 +454,8 @@ as $$
 declare
   s        workspace.call_samples;
   v_now    timestamptz := app.outbox_now();
-  v_said   text := lower(btrim(coalesce(new.body, '')));
+  v_answer text;
+  v_only   boolean := false;
   v_photos uuid[];
   v_names  text[];
   v_row    jsonb;
@@ -390,6 +464,18 @@ begin
   if new.channel <> 'whatsapp' or new.lead_id is null then
     return new;
   end if;
+  if not exists (select 1 from workspace.call_samples x where x.tenant_id = new.tenant_id and x.lead_id = new.lead_id and x.state = 'waiting') then
+    return new;
+  end if;
+  begin
+    v_answer := app.call_samples_answer(new.body);
+    v_only := app.call_samples_only_photos(new.body, (select array_agg(distinct w) from workspace.call_samples x, unnest(x.photo_ids) ph(id)
+                join public.catalogue_photos p on p.id = ph.id join public.catalogue_items i on i.tenant_id = p.tenant_id and i.id = p.item_id, unnest(array[i.name, i.fabric] || i.colours) w
+               where x.tenant_id = new.tenant_id and x.lead_id = new.lead_id and x.state = 'waiting' and p.tenant_id = new.tenant_id and w is not null));
+  exception when others then
+    raise warning 'call samples: the answer could not be read (%)', sqlstate;   -- never the customer's message
+    v_answer := 'doubt';
+  end;
   for s in select * from workspace.call_samples x where x.tenant_id = new.tenant_id and x.lead_id = new.lead_id and x.state = 'waiting' order by x.asked_at for update skip locked loop
     v_state := null;
     begin
@@ -399,8 +485,10 @@ begin
     exception when others then
       raise warning 'call samples: the waiting first message could not be stopped (%)', sqlstate;
     end;
-    if v_said ~ '^(no|nope|stop|unsubscribe|cancel|don''?t|do not|not interested|nahi|nahin|mat|vaddu|voddu|beda|नहीं|नही|मत|వద్దు|ఒద్దు|ಬೇಡ)([[:space:][:punct:]]|$)' then
+    if v_answer = 'no' then
       v_state := 'unwanted';   -- they do not want them: nothing goes and nobody has to do anything
+    elsif v_answer = 'doubt' then
+      v_state := 'unsure';   -- a "no" or a stop word somewhere in it: nothing goes, the business looks
     else
       begin
         v_photos := app.call_samples_usable(s.tenant_id, s.photo_ids);
@@ -415,8 +503,8 @@ begin
         end if;
         if v_state = 'released' then
           insert into public.send_on_request_log (tenant_id, lead_id, kind, what, outcome) values (s.tenant_id, s.lead_id, 'photos', v_names, case when v_row ->> 'status' = 'queued' then 'queued' else 'asked_you' end);
-          if v_said ~ '^(send photos|send|yes|ok|okay|hi|hello|haan|haa|ha|avunu|sare|howdu|sari|photos|ఫోటోలు పంపండి|అవును|సరే|फ़ोटो भेजें|फोटो भेजें|हाँ|हां|जी|ಫೋಟೋ ಕಳುಹಿಸಿ|ಹೌದು|ಸರಿ)[[:space:][:punct:]]*$' then
-            -- only a go-ahead: the photos are the whole answer, the assistant does not answer "yes" a second time
+          if v_only then
+            -- they only ask for these photos: the photos are the whole answer, the assistant does not answer a second time
             insert into workspace.auto_reply_done (enquiry_id, workspace_id, result, note, outbox_message_id)
             values (new.id, s.tenant_id, case when v_row ->> 'status' = 'queued' then 'answered' else 'held_for_owner' end, 'call_samples', s.message_id) on conflict do nothing;
           end if;
@@ -428,7 +516,7 @@ begin
     end if;
     begin
       update workspace.call_samples set state = v_state, updated_at = v_now where id = s.id;
-      if v_state in ('expired', 'unavailable') and not exists (select 1 from public.contacts k join public.leads l on l.tenant_id = k.tenant_id and l.contact_id = k.id
+      if v_state in ('expired', 'unavailable', 'unsure') and not exists (select 1 from public.contacts k join public.leads l on l.tenant_id = k.tenant_id and l.contact_id = k.id
                                                                  where l.tenant_id = s.tenant_id and l.id = s.lead_id and (k.suppressed_at is not null or k.erased_at is not null)) then
         insert into public.price_asks (tenant_id, lead_id, contact_id, item, source, kind)
         values (s.tenant_id, s.lead_id, new.contact_id, left('Photos: ' || coalesce(nullif(array_to_string(app.call_samples_names(s.tenant_id, s.photo_ids), ', '), ''), 'asked for on a call'), 120), 'call', 'follow_up');
@@ -442,3 +530,85 @@ end;
 $$;
 revoke all on function app.call_samples_release() from public, anon, authenticated;
 create trigger enquiries_release_call_samples after insert on public.enquiries for each row when (new.channel = 'whatsapp'::public.enquiry_channel) execute function app.call_samples_release();
+
+-- ------------------------------------------------------------------------------------------------------------------------------ 6. the reply worker does not send the same photos again
+-- "Yes please send me the photos of the maroon one" releases the waiting photos, and the reply worker reads the same words as a new wish. What went to this person because of the call, or waits to go, is taken out here;
+-- when nothing is left the message is answered ('already'). Everything else is the function of 20261231995500 as it was.
+create or replace function public.scheduler_send_on_request_submit(p_enquiry_id uuid, p_kind text, p_text text, p_language text, p_gloss_en text, p_photo_ids uuid[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_now timestamptz := app.outbox_now();
+  e     public.enquiries;
+  v_msg uuid;
+  v_row jsonb;
+  v_ok  integer;
+  v_left uuid[];
+  v_done public.outbox_messages;
+begin
+  if auth.uid() is null or not app.is_scheduler() then
+    perform app.scheduler_error('deny');
+  end if;
+  if p_enquiry_id is null or p_text is null or p_language is null or p_kind is null or p_kind not in ('photos', 'catalogue') or p_photo_ids is null or cardinality(p_photo_ids) not between 1 and 4
+     or p_language not in ('en', 'te', 'hi', 'kn', 'ta', 'ml', 'mr') or char_length(p_text) > 600
+     or cardinality(p_photo_ids) <> (select count(distinct x) from unnest(p_photo_ids) x) then
+    perform app.scheduler_error('invalid');
+  end if;
+  select * into e from public.enquiries x where x.id = p_enquiry_id and x.channel = 'whatsapp';
+  if not found or not exists (select 1 from workspace.auto_reply a where a.workspace_id = e.tenant_id and a.enabled)
+     or exists (select 1 from workspace.auto_reply_done d where d.enquiry_id = e.id)
+     or exists (select 1 from integrations.wa_conversation_state cs where cs.tenant_id = e.tenant_id and cs.lead_id = e.lead_id and not cs.assistant_enabled)
+     or app.wa_person_on_phone(e.tenant_id, e.lead_id, e.received_at - interval '4 hours')
+     or app.contact_unconfirmed(e.tenant_id, e.lead_id)
+     or e.received_at <= v_now - interval '24 hours' then
+    return jsonb_build_object('outcome', 'not_pending');
+  end if;
+  select count(*) into v_ok from public.catalogue_photos p join public.catalogue_items i on i.tenant_id = p.tenant_id and i.id = p.item_id
+   where p.tenant_id = e.tenant_id and p.id = any (p_photo_ids) and p.removed_at is null and i.active;
+  if v_ok <> cardinality(p_photo_ids) then
+    perform app.scheduler_error('invalid');
+  end if;
+  select o.* into v_done from workspace.call_samples s join public.outbox_messages o on o.tenant_id = s.tenant_id and o.id = s.message_id join public.outbox_message_media m on m.tenant_id = o.tenant_id and m.message_id = o.id
+   where s.tenant_id = e.tenant_id and s.lead_id = e.lead_id and s.state in ('sent', 'released') and m.photo_id = any (p_photo_ids)
+     and (o.status in ('queued', 'needs_approval') or (o.status = 'sent' and s.updated_at > v_now - interval '10 minutes')) order by s.updated_at desc limit 1;
+  if found then
+    v_left := array(select x.p from unnest(p_photo_ids) with ordinality as x(p, n) where not exists (
+      select 1 from workspace.call_samples s join public.outbox_messages o on o.tenant_id = s.tenant_id and o.id = s.message_id join public.outbox_message_media m on m.tenant_id = o.tenant_id and m.message_id = o.id
+       where s.tenant_id = e.tenant_id and s.lead_id = e.lead_id and s.state in ('sent', 'released') and m.photo_id = x.p
+         and (o.status in ('queued', 'needs_approval') or (o.status = 'sent' and s.updated_at > v_now - interval '10 minutes'))) order by x.n);
+    if cardinality(v_left) = 0 then
+      insert into workspace.auto_reply_done (enquiry_id, workspace_id, result, note, outbox_message_id)
+      values (e.id, e.tenant_id, case when v_done.status = 'needs_approval' then 'held_for_owner' else 'answered' end, 'call_samples', v_done.id);
+      return jsonb_build_object('outcome', 'already');
+    end if;
+    p_photo_ids := v_left;
+  end if;
+  v_msg := md5('send-on-request:' || e.id::text)::uuid;
+  begin
+    v_row := app.outbox_submit_core(auth.uid(), v_msg, e.tenant_id, e.lead_id, 'whatsapp', p_text, p_language, 'reply_to_inbound', 'assistant', false, false, p_photo_ids, false, nullif(btrim(coalesce(p_gloss_en, '')), ''));
+  exception when others then
+    -- a refusal NEVER marks the enquiry done: the usual reply path stays open (2 Dec review: a silent skip left the customer with no reply)
+    return jsonb_build_object('outcome', 'refused', 'sqlstate', sqlstate);
+  end;
+  insert into workspace.auto_reply_done (enquiry_id, workspace_id, result, note, outbox_message_id)
+  values (e.id, e.tenant_id, case when v_row ->> 'status' = 'needs_approval' then 'held_for_owner' else 'answered' end, v_row ->> 'reason', v_msg);
+  return jsonb_build_object('outcome', 'submitted', 'message', v_row);
+end;
+$$;
+
+-- They answered with a question too ("Yes, and where is your shop?"): the photos that went out on that answer do not answer the question. The list of messages the assistant still has to answer leaves a message out as soon
+-- as something of ours stands behind it; the released photos do not count for that (where they are the whole answer, the message is marked as answered above).
+do $do$
+declare
+  v_old text := 'and not exists (select 1 from public.outbox_messages m where m.tenant_id = e.tenant_id and m.lead_id = e.lead_id and m.created_at >= e.received_at)';
+  v_def text := pg_get_functiondef('public.scheduler_auto_reply_pending(integer)'::regprocedure);
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
+    raise exception 'scheduler_auto_reply_pending has changed: call samples cannot be added';
+  end if;
+  execute replace(v_def, v_old, left(v_old, -1) || E'
+          and not exists (select 1 from workspace.call_samples cp where cp.tenant_id = m.tenant_id and cp.message_id = m.id and cp.state = ''released''))');
+end $do$;
