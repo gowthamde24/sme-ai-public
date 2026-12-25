@@ -19,6 +19,7 @@ import logging
 import re
 import time
 import unicodedata
+from collections import deque
 from collections.abc import AsyncIterator, Callable
 from contextlib import suppress
 from typing import Any
@@ -245,10 +246,48 @@ class Conversation:
             self._command_turn = True
         return ms / 1000.0
 
+    # (25 Dec 2026, set by the phone call) how long to wait before each new try when the recogniser's connection is refused or breaks: Sarvam refuses connections opened in a burst, so trying again at once is refused again.
+    # Empty: no new try here, the error goes to the session as before
+    stt_retry_s: tuple[float, ...] = ()
+    STT_KEEP_S = 8.0   # the most of the caller's sound that is sent again after a new try
+
     async def _listen_once(self, source: AudioSource, tm: TurnTimings, first_within_s: float | None = None, interrupt: bool = True) -> str | None:
-        """One recogniser turn. `first_within_s`: give up (None) when the caller does not start talking again within that time."""
+        """One recogniser turn, with `stt_retry_s` new tries: what the caller said in the meantime, and what the broken connection was given, is sent to the next one. The last error says how many tries it stands for."""
+        if not self.stt_retry_s:
+            return await self._listen_try(source, source.frames(), tm, first_within_s, interrupt)
+        kept: deque[bytes] = deque()
+        for tries, wait_s in enumerate((*self.stt_retry_s, None), 1):
+            try:
+                return await self._listen_try(source, self._kept_frames(source, kept), tm, first_within_s, interrupt)
+            except VoiceError as err:
+                if wait_s is None:
+                    err.tries = tries
+                    raise
+                log.warning("conversation_stt_retry n=%d code=%s", tries, err.code)
+                self._drop_spec()   # (started on words of the broken connection: they come again)
+                self._last_partial = ""
+                self._drop_audio_job()
+                await asyncio.sleep(wait_s)
+        return None
+
+    async def _kept_frames(self, source: AudioSource, kept: deque[bytes]) -> AsyncIterator[bytes]:
+        """What the tries before this one were given (a tenth of a second at a time, as fast as it is taken), then the live sound; all of it is remembered for the next try."""
+        most = int(self.STT_KEEP_S * self.stt.sample_rate) * 2
+        before = b"".join(kept)
+        for at in range(0, len(before), 3200):
+            yield before[at : at + 3200]
+        size = len(before)
+        async for frame in source.frames():
+            kept.append(frame)
+            size += len(frame)
+            while size - len(kept[0]) >= most:
+                size -= len(kept.popleft())
+            yield frame
+
+    async def _listen_try(self, source: AudioSource, frames: AsyncIterator[bytes], tm: TurnTimings, first_within_s: float | None, interrupt: bool) -> str | None:
+        """One connection. `first_within_s`: give up (None) when the caller does not start talking again within that time."""
         await self._last_stt_closed()   # never two connections reading the caller's audio at once
-        events = self.stt.events(source.frames())
+        events = self.stt.events(frames)
         handed_over = False
         try:
             first = True
