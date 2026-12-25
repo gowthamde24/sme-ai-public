@@ -177084,5 +177084,60 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "bv.work.msg.window.now": {
+  "en": "WhatsApp won't allow this message to {name} in the morning, because the customer last wrote more than 24 hours ago. Press Send now, or write from your phone.",
+  "te": "కస్టమర్ చివరిగా 24 గంటల కంటే ముందు రాశారు, అందుకే ఉదయం ఈ మెసేజ్‌ని {name}కి WhatsApp అనుమతించదు. ఇప్పుడే పంపండి నొక్కండి, లేదా మీ ఫోన్ నుంచి రాయండి.",
+  "hi": "ग्राहक ने आख़िरी बार 24 घंटे से पहले लिखा था, इसलिए WhatsApp सुबह यह मैसेज {name} को जाने नहीं देगा। अभी भेजें दबाएँ, या अपने फ़ोन से लिखें।",
+  "kn": "ಗ್ರಾಹಕರು ಕೊನೆಯದಾಗಿ 24 ಗಂಟೆಗಿಂತ ಮೊದಲು ಬರೆದಿದ್ದರು, ಅದಕ್ಕೇ ಬೆಳಿಗ್ಗೆ ಈ ಮೆಸೇಜ್ ಅನ್ನು {name}ಗೆ WhatsApp ಬಿಡುವುದಿಲ್ಲ. ಈಗಲೇ ಕಳಿಸಿ ಒತ್ತಿ, ಅಥವಾ ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.window": {
+  "en": "WhatsApp won't allow this message to {name} in the morning, because the customer last wrote more than 24 hours ago. Write from your phone.",
+  "te": "కస్టమర్ చివరిగా 24 గంటల కంటే ముందు రాశారు, అందుకే ఉదయం ఈ మెసేజ్‌ని {name}కి WhatsApp అనుమతించదు. మీ ఫోన్ నుంచి రాయండి.",
+  "hi": "ग्राहक ने आख़िरी बार 24 घंटे से पहले लिखा था, इसलिए WhatsApp सुबह यह मैसेज {name} को जाने नहीं देगा। अपने फ़ोन से लिखें।",
+  "kn": "ಗ್ರಾಹಕರು ಕೊನೆಯದಾಗಿ 24 ಗಂಟೆಗಿಂತ ಮೊದಲು ಬರೆದಿದ್ದರು, ಅದಕ್ಕೇ ಬೆಳಿಗ್ಗೆ ಈ ಮೆಸೇಜ್ ಅನ್ನು {name}ಗೆ WhatsApp ಬಿಡುವುದಿಲ್ಲ. ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.waiting": {
+  "en": "This message is waiting and has not gone yet.",
+  "te": "ఈ మెసేజ్ ఆగి ఉంది, ఇంకా వెళ్లలేదు.",
+  "hi": "यह मैसेज रुका हुआ है, अभी गया नहीं।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಕಾಯುತ್ತಿದೆ, ಇನ್ನೂ ಹೋಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.goes.window": {
+  "en": "WhatsApp won't take this in the morning: the customer last wrote more than 24 hours ago. Write from your phone.",
+  "te": "ఉదయం దీన్ని WhatsApp తీసుకోదు: కస్టమర్ చివరిగా 24 గంటల కంటే ముందు రాశారు. మీ ఫోన్ నుంచి రాయండి.",
+  "hi": "सुबह इसे WhatsApp नहीं लेगा: ग्राहक ने आख़िरी बार 24 घंटे से पहले लिखा था। अपने फ़ोन से लिखें।",
+  "kn": "ಬೆಳಿಗ್ಗೆ ಇದನ್ನು WhatsApp ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ: ಗ್ರಾಹಕರು ಕೊನೆಯದಾಗಿ 24 ಗಂಟೆಗಿಂತ ಮೊದಲು ಬರೆದಿದ್ದರು. ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.row.window": {
+  "en": "Needs you: it will not go by itself",
+  "te": "మీరు చూడాలి: ఇది తనంతట తానే వెళ్లదు",
+  "hi": "आपको देखना है: यह अपने-आप नहीं जाएगा",
+  "kn": "ನೀವು ನೋಡಬೇಕು: ಇದು ತಾನಾಗಿ ಹೋಗುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

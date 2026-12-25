@@ -112,7 +112,7 @@ export async function unsendOutboxMessage(token: string, tenantId: string, messa
 /**
  * Where a message is now, read leniently on purpose: only the status and the newest receipt are kept (the text, the number and the reasons stay in the API), and an event kind this web does not know is ignored, never a failure.
  */
-export async function readMessageProgress(token: string, tenantId: string, messageId: string): Promise<{ status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt: string | null; quiet: boolean }> {
+export async function readMessageProgress(token: string, tenantId: string, messageId: string): Promise<{ status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt: string | null; quiet: boolean; windowClosed: boolean }> {
   base(tenantId);
   const json = await apiRequest(`/v1/tenants/${tenantId}/outbox/messages/${uuid(messageId)}`, token);
   const r = typeof json === "object" && json !== null ? (json as Record<string, unknown>) : null;
@@ -126,7 +126,8 @@ export async function readMessageProgress(token: string, tenantId: string, messa
   }
   // waiting for the end of the shop's quiet hours (C1, 25 Dec 2026): the time it goes, or only the reason (an API from before goes_at)
   const goesAt = typeof r.goes_at === "string" && !Number.isNaN(Date.parse(r.goes_at)) ? r.goes_at.slice(0, 40) : null;
-  return { status, delivery, goesAt, quiet: r.reason === "quiet_hours" || r.hold_reason === "quiet_hours" };
+  const hold = typeof r.hold_reason === "string" ? r.hold_reason : null;
+  return { status, delivery, goesAt, quiet: hold === "quiet_hours" || (hold === null && r.reason === "quiet_hours"), windowClosed: hold === "window_closed" };
 }
 
 /** "Send now" (C1, 25 Dec 2026): POST /outbox/messages/{id}/send-now, no body; twice is safe. `missing` = an API without the route (a 404 that is not ours). */

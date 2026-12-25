@@ -96,7 +96,8 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
 }
 
 /** The row's word for our reply that has not gone yet (C1's reply_state): the night (with the time when the API gives it), on its way, or waiting for an OK. */
-function replyWord(c: { replyState?: string | null; goesAt?: string | null }, t: (k: string, v?: Record<string, string | number>) => string): string {
+function replyWord(c: { replyState?: string | null; goesAt?: string | null; holdReason?: string | null }, t: (k: string, v?: Record<string, string | number>) => string): string {
+  if (c.holdReason === "window_closed") return t("chats6.row.window");
   if (c.replyState === "waiting_morning") {
     const when = c.goesAt ? goesWhen(c.goesAt) : null;
     return when ? t(when.day === "today" ? "wa.goes.today" : when.day === "tomorrow" ? "wa.goes.tomorrow" : "wa.goes.at", { time: when.time }) : t("chats6.row.morning");
