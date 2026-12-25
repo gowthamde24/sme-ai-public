@@ -27,6 +27,8 @@ export type CatalogueViewProps = { /** Design system v6 (DESIGN_V6): the page he
   items: readonly ItemSummary[] | null;
   /** More items exist: the API's cursor for the link (also null when the page has read as many as it will). */
   more: string | null;
+  /** this page was reached through "Show more": the numbers below count the sarees on the page only */
+  paged?: boolean;
   /** app v4 (part 6): what is running low, drawn under the heading (the page reads and builds it). */
   top?: React.ReactNode;
   /** The customer a saree is being chosen for (the lead page's "Send a saree"), kept on every link. */
@@ -48,7 +50,7 @@ function Chip({ href, on, children, words }: { href: string; on: boolean; childr
 }
 
 /** The catalogue page (job BC): search, filters as chips, the photo grid. It only draws what the server read; a catalogue that could not be read says so in its place. */
-export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, lead, help, top = null, simple = false }: CatalogueViewProps) {
+export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, paged = false, lead, help, top = null, simple = false }: CatalogueViewProps) {
   const admin = role === "owner" || role === "admin";
   const leadId = lead?.leadId ?? null;
   const link = (q: CatalogueQuery) => hrefFor(base, q, { lead: leadId });
@@ -56,6 +58,8 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
   // the first-saree call to action stands alone: the header button would only say the same thing twice
   const firstSaree = items !== null && items.length === 0 && !isFiltered(query);
   const drafts = ds && admin && items !== null ? items.filter((i) => !i.active).length : 0;
+  // the list is only part of the sarees (more follow, or this page came through "Show more"): the numbers say "these", never "so far" or all
+  const partial = more !== null || paged;
   const told = drafts > 0 ? (items ?? []).filter((i) => !i.active && i.assistant_may_tell === true).length : 0;
   const addButton = admin && !firstSaree ? (
     <Link href={`${base}/catalogue/new`} className={primary}>
@@ -87,7 +91,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         {top}
         {drafts > 0 ? (
           <p data-note="drafts" className="rounded-xl bg-surface-2 px-4 py-3 text-base">
-            {say(words, "catalogue.v6.drafts", { n: drafts })}
+            {say(words, partial ? "catalogue.v6.drafts.page" : "catalogue.v6.drafts", { n: drafts })}
             {told > 0 ? ` ${say(words, "catalogue.v6.drafts.told", { n: told })}` : ""}
           </p>
         ) : null}
@@ -99,7 +103,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         ) : null}
 
         {simple ? (
-          <CatalogueFiltersSimple base={base} words={words} query={query} leadId={leadId} effect={items && items.length > 0 ? say(words, "jobs.pg.cat.effect", { what: more ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length }) }) : null} />
+          <CatalogueFiltersSimple base={base} words={words} query={query} leadId={leadId} effect={items && items.length > 0 ? say(words, "jobs.pg.cat.effect", { what: partial ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length }) }) : null} />
         ) : (
           <>
         <form method="get" action={`${base}/catalogue`} role="search" className="flex flex-wrap items-end gap-3">
@@ -216,7 +220,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         ) : (
           <>
             {simple ? null : <p className="text-sm text-muted" aria-live="polite">
-              {more ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length })}
+              {partial ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length })}
             </p>}
             {filtersOpen() ? (
               <nav aria-label={say(words, "catalogue.view.label")} data-part="view-switch" className="flex gap-1 text-[15px]">

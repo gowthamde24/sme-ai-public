@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Globe, MessageCircle, Paperclip, Phone } from "lucide-react";
+import { FileText, Globe, MessageCircle, Paperclip, Phone, ArrowUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import * as React from "react";
@@ -17,7 +17,7 @@ import { CHAT_LANGS, useChatLanguage, type ChatLang } from "../ask/chat-language
 import { CommandBar } from "../CommandBar";
 import type { Availability } from "../ask/ask-types";
 import type { AskWords } from "../ask/ask-words";
-import { chipsFor, ghostOf, placeholderKeys, type BandCan } from "./band-data";
+import { chipsFor, exampleKeys, ghostOf, placeholderKeys, type BandCan, type BandHints } from "./band-data";
 import { LazyLiveBar } from "./LazyLiveBar";
 import { LightNote, useLightUntil } from "./LightNote";
 
@@ -64,7 +64,7 @@ function LangDrop({ value, onChange, label, auto }: { value: ChatLang; onChange:
  * shared conversation: the plan appears under the box (what, how long, how much, calling hours), the owner approves it, it runs, it can be undone: nothing starts by itself. Tapping the orb (in the band) turns this SAME box into the live voice conversation in place; End returns, Type returns to the input.
  * Where the assistant is not on (or not there), the card's own old states are drawn instead.
  */
-export function CommandBar6({ lang, base, availability, words, askWords, chips, businessLang = null, can = {} }: { /** What the business type can do (quotes, Lead Finder): the examples and chips follow it. */ can?: BandCan;  /** The business's own language (its profile): the language dropdown starts on it, never on Auto. */ businessLang?: string | null; lang: string; base: string; availability: Availability; /** The v6 words (`tv6.`) and the talk words (`dst.`). */ words: Words; /** The conversation's own words (`ask.`), for the fallback bar. */ askWords: AskWords; chips: readonly string[] }) {
+export function CommandBar6({ lang, base, availability, words, askWords, chips, businessLang = null, can = {}, hints }: { /** What the page knows that chooses the examples (people waiting, the business type); absent = the examples of before. */ hints?: BandHints; /** What the business type can do (quotes, Lead Finder): the examples and chips follow it. */ can?: BandCan;  /** The business's own language (its profile): the language dropdown starts on it, never on Auto. */ businessLang?: string | null; lang: string; base: string; availability: Availability; /** The v6 words (`tv6.`) and the talk words (`dst.`). */ words: Words; /** The conversation's own words (`ask.`), for the fallback bar. */ askWords: AskWords; chips: readonly string[] }) {
   const t = makeT(words);
   const lightUntil = useLightUntil();
   const provided = React.useContext(AskProvidedContext);
@@ -83,7 +83,7 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
   // files beside the instruction (paperclip, drag-and-drop, a pasted screenshot): uploaded at once, sent with the words; the cards come back in the conversation
   const voice = React.useContext(AskVoiceContext);
   const work = useChatWork(voice?.work, base, voice?.words ?? words, setText);
-  const keys = placeholderKeys(can);
+  const keys = hints ? exampleKeys(hints, can) : placeholderKeys(can);
   const examples = keys.map((k) => t(k));
   // the ghost: the rest of an example that starts with what is typed; with nothing typed, the cycling example in full
   const ghost = text === "" ? examples[ph] : ghostOf(text, examples);
@@ -254,9 +254,9 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
               <div className="flex shrink-0 items-center gap-1.5">
                 <LangDrop value={chat.pill} onChange={chat.set} label={t("tv6.lang.label")} auto={t("tv6.lang.auto")} />
                 <VoiceMic target={inputRef} size="icon" />
-                <button type="submit" className="ds-do shrink-0">
-                  {t("tv6.do_it")}
-                  <kbd aria-hidden="true">↵</kbd>
+                {/* one orange arrow, as tall as the microphone (owner, 25 Dec 2026: "Do it ↵" took room); its name is "Send", Enter still sends */}
+                <button type="submit" aria-label={t("tv6.send")} title={t("tv6.send")} data-part="band-send" className="ds-do size-11! min-h-11! min-w-11! shrink-0 p-0!">
+                  <ArrowUp className="size-5" aria-hidden="true" strokeWidth={2.4} />
                 </button>
               </div>
             </div>

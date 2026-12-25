@@ -9170,14 +9170,14 @@
   }
  },
  "catalogue.results.more": {
-  "en": "{n} sarees so far",
-  "te": "ఇప్పటివరకు {n} చీరలు",
-  "hi": "अब तक {n} साड़ियाँ",
-  "kn": "ಇಲ್ಲಿಯವರೆಗೆ {n} ಸೀರೆಗಳು",
+  "en": "These {n} sarees",
+  "te": "ఈ {n} చీరలు",
+  "hi": "ये {n} साड़ियाँ",
+  "kn": "ಈ {n} ಸೀರೆಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "catalogue.more": {
@@ -32120,10 +32120,10 @@
   }
  },
  "help.guide.voice.4": {
-  "en": "Then press Do it. Nothing is sent until you press it.",
-  "te": "తర్వాత “చేయండి” నొక్కండి. మీరు నొక్కే వరకు ఏదీ పంపబడదు.",
-  "hi": "फिर “करें” दबाएँ। जब तक आप इसे न दबाएँ, कुछ नहीं भेजा जाता।",
-  "kn": "ನಂತರ “ಮಾಡಿ” ಒತ್ತಿ. ನೀವು ಒತ್ತುವವರೆಗೆ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "en": "Then press the orange arrow to send. Nothing is sent until you press it.",
+  "te": "తర్వాత పంపడానికి ఆరెంజ్ బాణం నొక్కండి. మీరు నొక్కే వరకు ఏదీ వెళ్లదు.",
+  "hi": "फिर भेजने के लिए नारंगी तीर दबाएँ। जब तक आप नहीं दबाते, कुछ नहीं जाता।",
+  "kn": "ನಂತರ ಕಳಿಸಲು ಕಿತ್ತಳೆ ಬಾಣ ಒತ್ತಿ. ನೀವು ಒತ್ತುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -102256,14 +102256,14 @@
   }
  },
  "tv6.keys": {
-  "en": "Tab accepts the suggested ending. Enter does it. Cmd or Ctrl plus K comes here.",
-  "te": "Tab సూచించిన ముగింపును తీసుకుంటుంది. Enter చేస్తుంది. Cmd లేదా Ctrl తో K ఇక్కడికి తెస్తుంది.",
-  "hi": "Tab सुझाया हुआ अंत ले लेता है। Enter भी यही करता है। Cmd या Ctrl और K दबाने पर यहाँ आ जाते हैं।",
-  "kn": "Tab ಒತ್ತಿದರೆ ಸೂಚಿಸಿದ ಅಂತ್ಯ ಬರುತ್ತದೆ. Enter ಒತ್ತಿದರೆ ಅದನ್ನು ಮಾಡುತ್ತದೆ. Cmd ಅಥವಾ Ctrl ಜೊತೆ K ಒತ್ತಿದರೆ ಇಲ್ಲಿಗೆ ಬರುತ್ತದೆ.",
+  "en": "Tab accepts the suggested ending. Enter sends. Cmd or Ctrl plus K comes here.",
+  "te": "Tab సూచించిన ముగింపును తీసుకుంటుంది. Enter పంపుతుంది. Cmd లేదా Ctrl తో K ఇక్కడికి తెస్తుంది.",
+  "hi": "Tab सुझाया हुआ अंत ले लेता है। Enter भेजता है। Cmd या Ctrl के साथ K यहाँ लाता है।",
+  "kn": "Tab ಸೂಚಿಸಿದ ಕೊನೆಯನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ. Enter ಕಳಿಸುತ್ತದೆ. Cmd ಅಥವಾ Ctrl ಜೊತೆ K ಇಲ್ಲಿಗೆ ತರುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.eye.oncall": {
@@ -107679,11 +107679,11 @@
   "en": "Send",
   "te": "పంపండి",
   "hi": "भेजें",
-  "kn": "ಕಳುಹಿಸಿ",
+  "kn": "ಕಳಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sc.web.connect": {
@@ -172532,14 +172532,14 @@
   }
  },
  "tm.h.quiet_hours": {
-  "en": "It is quiet hours: messages are held until morning.",
-  "te": "ఇప్పుడు క్వైట్ అవర్స్: మెసేజ్‌లు ఉదయం వరకు ఆగుతాయి.",
-  "hi": "अभी शांत समय है: संदेश सुबह तक रोके जाते हैं।",
-  "kn": "ಈಗ ಶಾಂತ ಸಮಯ: ಸಂದೇಶಗಳು ಬೆಳಿಗ್ಗೆಯವರೆಗೆ ನಿಲ್ಲುತ್ತವೆ.",
+  "en": "Night in India: messages go in the morning, when your quiet hours end.",
+  "te": "భారత్‌లో రాత్రి: మీ క్వైట్ అవర్స్ ముగియగానే ఉదయం మెసేజ్‌లు వెళ్తాయి.",
+  "hi": "भारत में रात है: आपके क्वाइट आवर्स खत्म होते ही सुबह मैसेज जाएँगे।",
+  "kn": "ಭಾರತದಲ್ಲಿ ರಾತ್ರಿ: ನಿಮ್ಮ ಕ್ವೈಟ್ ಅವರ್ಸ್ ಮುಗಿದ ತಕ್ಷಣ ಬೆಳಿಗ್ಗೆ ಮೆಸೇಜ್‌ಗಳು ಹೋಗುತ್ತವೆ.",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tm.b.no_team_member": {
@@ -177657,6 +177657,270 @@
    "kn": "draft"
   }
  },
+ "bv.work.msg.night.today": {
+  "en": "Goes to {name} today at {time}.",
+  "te": "{name}కి ఈరోజు {time}కి వెళ్తుంది.",
+  "hi": "{name} को आज {time} बजे जाएगा।",
+  "kn": "{name}ಗೆ ಇವತ್ತು {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.night.tomorrow": {
+  "en": "Goes to {name} tomorrow at {time}.",
+  "te": "{name}కి రేపు {time}కి వెళ్తుంది.",
+  "hi": "{name} को कल {time} बजे जाएगा।",
+  "kn": "{name}ಗೆ ನಾಳೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.morning": {
+  "en": "Waits for the morning, then goes to {name} by itself.",
+  "te": "ఉదయం వరకు ఆగి, తర్వాత {name}కి తనంతట తానే వెళ్తుంది.",
+  "hi": "सुबह तक रुकेगा, फिर {name} को अपने-आप चला जाएगा।",
+  "kn": "ಬೆಳಗಿನವರೆಗೆ ಕಾಯುತ್ತದೆ, ನಂತರ {name}ಗೆ ತಾನಾಗಿಯೇ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.msg.sendnow": {
+  "en": "Send now",
+  "te": "ఇప్పుడే పంపండి",
+  "hi": "अभी भेजें",
+  "kn": "ಈಗಲೇ ಕಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.goes.tomorrow": {
+  "en": "Goes tomorrow at {time} in the morning",
+  "te": "రేపు ఉదయం {time}కి వెళ్తుంది",
+  "hi": "कल सुबह {time} बजे जाएगा",
+  "kn": "ನಾಳೆ ಬೆಳಿಗ್ಗೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.goes.today": {
+  "en": "Goes today at {time} in the morning",
+  "te": "ఈరోజు ఉదయం {time}కి వెళ్తుంది",
+  "hi": "आज सुबह {time} बजे जाएगा",
+  "kn": "ಇವತ್ತು ಬೆಳಿಗ್ಗೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.goes.at": {
+  "en": "Goes at {time}",
+  "te": "{time}కి వెళ్తుంది",
+  "hi": "{time} बजे जाएगा",
+  "kn": "{time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.goes.morning": {
+  "en": "Waits for the morning, then goes by itself",
+  "te": "ఉదయం వరకు ఆగి, తర్వాత తనంతట తానే వెళ్తుంది",
+  "hi": "सुबह तक रुकेगा, फिर अपने आप जाएगा",
+  "kn": "ಬೆಳಿಗ್ಗೆವರೆಗೆ ಕಾಯುತ್ತದೆ, ನಂತರ ತಾನಾಗಿಯೇ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.deleted": {
+  "en": "Message deleted",
+  "te": "మెసేజ్ డిలీట్ చేశారు",
+  "hi": "मैसेज डिलीट किया गया",
+  "kn": "ಮೆಸೇಜ್ ಡಿಲೀಟ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.row.morning": {
+  "en": "Waits for the morning",
+  "te": "ఉదయం కోసం ఆగుతోంది",
+  "hi": "सुबह का इंतज़ार",
+  "kn": "ಬೆಳಿಗ್ಗೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.row.sending": {
+  "en": "On its way",
+  "te": "వెళ్తోంది",
+  "hi": "भेजा जा रहा है",
+  "kn": "ಹೋಗುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.ex.lead": {
+  "en": "Ask me, or tell me what to do",
+  "te": "నన్ను అడగండి, లేదా ఏం చేయాలో చెప్పండి",
+  "hi": "मुझसे पूछिए, या बताइए क्या करना है",
+  "kn": "ನನ್ನನ್ನು ಕೇಳಿ, ಅಥವಾ ಏನು ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.ex.waiting": {
+  "en": "Who is waiting for my answer?",
+  "te": "నా జవాబు కోసం ఎవరు ఎదురుచూస్తున్నారు?",
+  "hi": "मेरे जवाब का इंतज़ार कौन कर रहा है?",
+  "kn": "ನನ್ನ ಉತ್ತರಕ್ಕಾಗಿ ಯಾರು ಕಾಯುತ್ತಿದ್ದಾರೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.ex.sarees": {
+  "en": "Send my new items to a customer",
+  "te": "నా కొత్త ఐటమ్స్ ఒక కస్టమర్‌కి పంపండి",
+  "hi": "मेरे नए आइटम किसी ग्राहक को भेजो",
+  "kn": "ನನ್ನ ಹೊಸ ಐಟಂಗಳನ್ನು ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ಕಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.ex.admission": {
+  "en": "Who asked about admission?",
+  "te": "అడ్మిషన్ గురించి ఎవరు అడిగారు?",
+  "hi": "एडमिशन के बारे में किसने पूछा?",
+  "kn": "ಅಡ್ಮಿಷನ್ ಬಗ್ಗೆ ಯಾರು ಕೇಳಿದರು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.ex.today": {
+  "en": "What happened today?",
+  "te": "ఈరోజు ఏం జరిగింది?",
+  "hi": "आज क्या हुआ?",
+  "kn": "ಇವತ್ತು ಏನಾಯಿತು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.ex.message": {
+  "en": "Send a message to a customer",
+  "te": "ఒక కస్టమర్‌కి మెసేజ్ పంపండి",
+  "hi": "एक ग्राहक को मैसेज भेजो",
+  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ಮೆಸೇಜ್ ಕಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.ex.quote": {
+  "en": "Make a quote",
+  "te": "ఒక కోట్ తయారు చేయండి",
+  "hi": "एक कोटेशन बनाओ",
+  "kn": "ಒಂದು ಕೋಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.title.missing": {
+  "en": "Still missing for your phone assistant",
+  "te": "మీ ఫోన్ అసిస్టెంట్‌కి ఇంకా కావాల్సినవి",
+  "hi": "आपके फ़ोन असिस्टेंट के लिए अभी बाकी",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಇನ್ನೂ ಬೇಕಾಗಿರುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.title.full": {
+  "en": "What your assistant knows",
+  "te": "మీ అసిస్టెంట్‌కి ఏం తెలుసు",
+  "hi": "आपके असिस्टेंट को क्या पता है",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಏನು ಗೊತ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.notes.line": {
+  "en": "Your notes",
+  "te": "మీ నోట్స్",
+  "hi": "आपके नोट्स",
+  "kn": "ನಿಮ್ಮ ನೋಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.off.line": {
+  "en": "Your assistant is off. Calls are not answered.",
+  "te": "మీ అసిస్టెంట్ ఆఫ్‌లో ఉంది. కాల్స్‌కి జవాబు రాదు.",
+  "hi": "आपका असिस्टेंट बंद है। कॉल का जवाब नहीं दिया जा रहा।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆಫ್ ಆಗಿದೆ. ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ ಸಿಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.off.on": {
+  "en": "Turn on",
+  "te": "ఆన్ చేయండి",
+  "hi": "चालू करें",
+  "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.off.err": {
+  "en": "It could not be turned on just now. Try again in a moment.",
+  "te": "ఇప్పుడు ఆన్ కాలేదు. కాసేపాగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी चालू नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ಆನ್ ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "lv6.page.label": {
   "en": "Pages of leads",
   "te": "లీడ్‌ల పేజీలు",
@@ -177783,6 +178047,127 @@
   "te": "“{q}”కి సరిపోయేవి.",
   "hi": "“{q}” से मिलती-जुलती।",
   "kn": "“{q}”ಗೆ ಹೊಂದುವವು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.photo.shows": {
+  "en": "Customers will see this saree when you save.",
+  "te": "సేవ్ చేయగానే కస్టమర్లు ఈ చీర చూస్తారు.",
+  "hi": "सेव करते ही ग्राहक यह साड़ी देखेंगे।",
+  "kn": "ಸೇವ್ ಮಾಡಿದ ತಕ್ಷಣ ಗ್ರಾಹಕರು ಈ ಸೀರೆ ನೋಡುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.photo.hide": {
+  "en": "Don't show it yet",
+  "te": "ఇంకా చూపించవద్దు",
+  "hi": "अभी न दिखाएँ",
+  "kn": "ಇನ್ನೂ ತೋರಿಸಬೇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.choose": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.done": {
+  "en": "Done",
+  "te": "అయిపోయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.remove": {
+  "en": "Remove {name}",
+  "te": "{name} తీసేయండి",
+  "hi": "{name} हटाएँ",
+  "kn": "{name} ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.none": {
+  "en": "None chosen yet",
+  "te": "ఇంకా ఏదీ ఎంచుకోలేదు",
+  "hi": "अभी कुछ नहीं चुना",
+  "kn": "ಇನ್ನೂ ಯಾವುದೂ ಆರಿಸಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.pick.count": {
+  "en": "{n} of {max} chosen",
+  "te": "{max}లో {n} ఎంచుకున్నారు",
+  "hi": "{max} में से {n} चुने",
+  "kn": "{max}ರಲ್ಲಿ {n} ಆರಿಸಿದ್ದೀರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "settings.focus.back": {
+  "en": "← Back to {page}",
+  "te": "← {page}కి వెనక్కి",
+  "hi": "← {page} पर वापस",
+  "kn": "← {page}ಗೆ ಹಿಂದಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.scope": {
+  "en": "Searches the chats on this page.",
+  "te": "ఈ పేజీలోని చాట్లలో వెతుకుతుంది.",
+  "hi": "इस पेज की चैट में खोजता है।",
+  "kn": "ಈ ಪುಟದ ಚಾಟ್‌ಗಳಲ್ಲಿ ಹುಡುಕುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.v6.drafts.page": {
+  "en": "Drafts among these: {n}. Customers cannot see them in the catalogue yet. Open one with Edit, show it to customers and press Publish.",
+  "te": "వీటిలో డ్రాఫ్ట్‌లు: {n}. ఇవి కేటలాగ్‌లో కస్టమర్లకు ఇంకా కనిపించవు. మార్చండి నొక్కి, కస్టమర్లకు చూపించేలా చేసి పబ్లిష్ చేయండి.",
+  "hi": "इनमें ड्राफ़्ट: {n}। ये कैटलॉग में ग्राहकों को अभी नहीं दिखते। बदलें दबाएँ, ग्राहकों को दिखाना चुनें और पब्लिश करें।",
+  "kn": "ಇವುಗಳಲ್ಲಿ ಡ್ರಾಫ್ಟ್ಸ್: {n}. ಇವು ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಗ್ರಾಹಕರಿಗೆ ಇನ್ನೂ ಕಾಣುವುದಿಲ್ಲ. ಬದಲಿಸಿ ಒತ್ತಿ, ಗ್ರಾಹಕರಿಗೆ ತೋರಿಸಲು ಆರಿಸಿ ಮತ್ತು ಪ್ರಕಟಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.first.n": {
+  "en": "The filter and the order use the first {n} of {total} items. Press Show more for the rest.",
+  "te": "ఫిల్టర్, ఆర్డర్ {total} ఐటమ్స్‌లో మొదటి {n}కి మాత్రమే పనిచేస్తున్నాయి. మిగతావి కోసం “ఇంకా చూపించండి” నొక్కండి.",
+  "hi": "फ़िल्टर और क्रम {total} आइटम में से पहले {n} पर चल रहे हैं। बाकी के लिए “और दिखाइए” दबाएँ।",
+  "kn": "ಫಿಲ್ಟರ್ ಮತ್ತು ಕ್ರಮ {total} ಐಟಂಗಳಲ್ಲಿ ಮೊದಲ {n}ಕ್ಕೆ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತಿವೆ. ಉಳಿದವಕ್ಕೆ “ಇನ್ನಷ್ಟು ತೋರಿಸಿ” ಒತ್ತಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

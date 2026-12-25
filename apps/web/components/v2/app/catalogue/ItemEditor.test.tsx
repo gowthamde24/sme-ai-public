@@ -10,6 +10,9 @@ import { itemJson, photoJson } from "@/lib/api/catalogue-fixtures";
 import { ItemEditor, type ItemEditorProps } from "./ItemEditor";
 import { BASE, IDS, WORDS, fakeEditorActions, file, item, makeWorld } from "./catalogue-test-kit";
 import type { Uploader } from "./catalogue-types";
+/** the colour and occasion pickers open with "Choose" (one compact field each, owner 25 Dec 2026): the tests open them before they tick */
+const openPicks = () => document.querySelectorAll<HTMLButtonElement>('button[aria-controls$="-list"][aria-expanded="false"]').forEach((b) => fireEvent.click(b));
+
 
 const ID = "c27a36f2-ef14-5f33-b10f-3e03bade04aa";
 let n = 0;
@@ -43,6 +46,7 @@ const take = () => document.querySelector("input[data-input=take]") as HTMLInput
 const choose = () => document.querySelector("input[data-input=choose]") as HTMLInputElement;
 const fill = (name = "Maroon Kanchi pattu") => {
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: name } });
+  openPicks();
   fireEvent.click(screen.getByLabelText("Maroon"));
   fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "10k_25k" } });
 };
@@ -188,6 +192,7 @@ describe("saving: details, photos with progress, order, then show", () => {
     expect([fabric().value, band().value]).toEqual(["", ""]);
     expect(fabric()).toHaveTextContent("Choose the fabric");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Red saree" } });
+    openPicks();
     fireEvent.click(screen.getByLabelText("Red"));
     await save();
     expect(screen.getByRole("alert")).toHaveTextContent("Choose the fabric");
@@ -332,6 +337,7 @@ describe("saving: details, photos with progress, order, then show", () => {
 
   it("allows at most four colours and four occasions", () => {
     show();
+    openPicks();
     for (const c of ["Red", "Maroon", "Pink", "Orange"]) fireEvent.click(screen.getByLabelText(c));
     expect(screen.getByLabelText("Yellow")).toBeDisabled();
     expect(screen.getByLabelText("Red")).toBeEnabled();
@@ -360,6 +366,7 @@ describe("changing a saree that exists", () => {
     const { actions, go } = show({ item: item() });
     expect(screen.getByLabelText("Name")).toHaveValue("DEMO Maroon Kanchi pattu");
     expect(screen.getByLabelText("Border")).toHaveValue("Temple border in gold zari");
+    openPicks();
     expect(screen.getByLabelText("Maroon")).toBeChecked();
     expect(screen.getByLabelText("Show this saree to customers")).toBeChecked();
     expect(tray()).toHaveLength(3);
@@ -512,5 +519,16 @@ describe("the extra fields of the business type (job CL)", () => {
     expect(await screen.findByText(/the extra details were not: this system cannot keep them yet/)).toBeInTheDocument();
     expect(go).not.toHaveBeenCalled();
     expect(world.actions.save).toHaveBeenCalled();
+  });
+});
+
+describe("a photo makes the saree ready to be shown (owner, 25 Dec 2026)", () => {
+  it("says so beside the photo, and 'Don't show it yet' keeps it hidden (the button stays Save)", async () => {
+    show();
+    put(choose(), new File([new Uint8Array([1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
+    expect(await screen.findByText("Customers will see this saree when you save.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Don't show it yet" }));
+    expect(screen.queryByText("Customers will see this saree when you save.")).toBeNull();
+    expect(screen.getByLabelText("Show this saree to customers")).not.toBeChecked();
   });
 });

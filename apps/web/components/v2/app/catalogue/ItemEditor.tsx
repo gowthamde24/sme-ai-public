@@ -377,6 +377,15 @@ export function ItemEditor(p: ItemEditorProps) {
               onRetry={() => void save()}
             />
           ) : null}
+          {/* a photo makes the saree ready to be shown and the button says Publish: said here, beside the photo, with the way to keep it hidden (owner, 25 Dec 2026) */}
+          {showActive && !item?.active ? (
+            <p data-part="photo-shows" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink">
+              <span>{say(words, "catalogue.photo.shows")}</span>
+              <button type="button" disabled={busy} onClick={() => (setChosen((c) => ({ ...c, shown: true })), setActive(false))} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+                {say(words, "catalogue.photo.hide")}
+              </button>
+            </p>
+          ) : null}
         </PhotoDrop>
 
         {p.simple ? (
