@@ -198,6 +198,28 @@ class TalkTrainingOut(_Strict):
     line_language: Literal["en", "te", "hi", "kn"] | None = None   # (24 Dec 2026) the language every incoming call starts in (TELEPHONY_INBOUND_LANGUAGE): practice starts there too. None: no phone side
 
 
+CallLanguage = Literal["en", "te", "hi", "kn"]   # the languages a call can start in
+
+
+class CallGreetingIn(_Strict):
+    """The greeting of ONE call language. null takes it away: the standard first sentence is said again."""
+
+    text: Said | None
+
+
+class CallGreetingDraft(_Strict):
+    """Words that are not saved yet. Any length: the rules of a save answer with the reason."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class CallGreetingOut(_Strict):
+    language: CallLanguage
+    text: str | None                # the Owner's own greeting in this language; null = none saved
+    spoken: str                     # the whole first sentence a caller hears with it: the AI mention and the recording notice included (app/telephony/call_opening.py)
+    line_language: CallLanguage | None   # the language this shop's calls start in; null = no phone side
+
+
 class DraftIn(_Strict):
     """One sentence from the Owner: what the business is and how they like to talk."""
 

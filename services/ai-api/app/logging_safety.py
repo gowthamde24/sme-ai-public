@@ -169,7 +169,7 @@ ROUTE_WORDS = frozenset(
         # 5 Nov 2026 (C1): a hand-over call was dealt with
         "handled",
         # 5 Nov 2026 (C1): "talk-training"
-        "talk-training",
+        "talk-training", "greeting",
         # 5 Nov 2026 (C1): "nav-counts"
         "nav-counts",
         # 27 Nov 2026 (C1): IA step 1

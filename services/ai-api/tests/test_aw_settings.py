@@ -49,7 +49,8 @@ def say(client: Any, text: str, user: str = "a_owner") -> list[tuple[str, dict[s
     ("business_profile", {"pincode": "12"}, "pincode 12", False),
     ("business_profile", {"city": "Mumbai"}, "change the city", False),             # a name that is not in the words
     ("opening_line", {"text": "Namaste, this is the AI assistant of Vijaya Silks.", "language": "en"}, "set the opening line to: Namaste, this is the AI assistant of Vijaya Silks.", True),
-    ("opening_line", {"text": "short", "language": "en"}, "opening line short", False),
+    ("opening_line", {"text": "x", "language": "en"}, "opening line x", False),
+    ("opening_line", {"language": "te"}, "change the greeting in Telugu", False),   # no sentence: asked
     ("visit_settings", {"slot_minutes": 45}, "visit slots of 45 minutes", True),
     ("visit_settings", {"slot_minutes": 40}, "visit slots of 40 minutes", False),   # not one of the route's lengths
     ("visit_settings", {"nope": 1}, "x", False),
@@ -65,7 +66,6 @@ def test_a_put_keeps_what_the_owner_did_not_mention_and_a_patch_sends_only_the_c
     current = {"auto_send_enabled": True, "per_customer_daily_limit": 2, "quiet_hours_start": 21, "quiet_hours_end": 8, "updated_at": "x"}
     assert sa.body_for(outbox, current, {"per_customer_daily_limit": 3}) == {"auto_send_enabled": True, "per_customer_daily_limit": 3, "quiet_hours_start": 21, "quiet_hours_end": 8}
     assert sa.body_for(sa.SETTINGS["business_profile"], {"city": "A"}, {"city": "Guntur"}) == {"city": "Guntur"}
-    assert sa.body_for(sa.SETTINGS["opening_line"], {"language": "te", "text": "old old old"}, {"text": "A new sentence here"}) == {"language": "te", "campaign_id": None, "text": "A new sentence here"}
     assert sa.summary(outbox, current, {"per_customer_daily_limit": 3}) == "Message limits: messages per customer a day: 2 -> 3"
     assert sa.summary(sa.SETTINGS["call_limit"], {"limit": 100}, {"limit": 120}) == "Calls per day: 100 -> 120", "the label is not said twice"
 
@@ -110,15 +110,6 @@ def test_the_daily_call_limit_is_changed_by_words_with_no_authenticator_and_undo
 ])
 def test_the_call_and_lead_finder_settings_are_checked_too(setting: str, changes: dict[str, Any], text: str, ok: bool) -> None:
     assert (not isinstance(sa.check(setting, changes, text), str)) is ok
-
-
-def test_the_opening_line_is_read_as_lines_and_written_as_one_line_in_its_own_language() -> None:
-    current = {"mention_ai": True, "lines": [{"language": "en", "text": "Hello from the shop, this is the AI assistant.", "campaign_id": None}, {"language": "en", "text": "Campaign line here for tests.", "campaign_id": "c1"}]}
-    now, changes = sa.prepare("opening_line", current, {"text": "Welcome to Vijaya Silks, I am the AI assistant."})
-    assert now == {"language": "en", "text": "Hello from the shop, this is the AI assistant."} and changes["language"] == "en"
-    assert sa.body_for(sa.SETTINGS["opening_line"], now, changes) == {"language": "en", "campaign_id": None, "text": "Welcome to Vijaya Silks, I am the AI assistant."}
-    telugu, changes_te = sa.prepare("opening_line", {"lines": []}, {"text": "నమస్కారం అండీ, నేను విజయ సిల్క్స్ AI అసిస్టెంట్ ని."})
-    assert changes_te["language"] == "te" and telugu["text"] is None
 
 
 def test_a_put_of_the_call_settings_keeps_every_field_it_is_not_changing() -> None:
