@@ -112,7 +112,7 @@ describe("the night and Send now (C1, 25 Dec 2026)", () => {
     const goes = new Date(t0 + 6 * 3600_000).toISOString();
     draw(night(goes));
     const w = whenInIndia(goes, Date.now());
-    expect(line()).toBe(`Goes to Kalyani ${w.day} at ${w.time}.`);
+    expect(line()).toBe(`No messages go out at night. This one goes to Kalyani ${w.day} at ${w.time}.`);
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
     expect(line()).not.toMatch(/On its way|\d+ s/);
@@ -146,7 +146,7 @@ describe("the night and Send now (C1, 25 Dec 2026)", () => {
     const t: WorkTransport = { ...fixtureTransport({ delay: 0 }), messageSendNow: async () => ({ ok: true, result: "waiting", goesAt: goes }) };
     draw(json(), t);
     fireEvent.click(screen.getByRole("button", { name: "Send now" }));
-    await waitFor(() => expect(line()).toMatch(/^Goes to Kalyani (today|tomorrow) at/));
+    await waitFor(() => expect(line()).toMatch(/goes to Kalyani (today|tomorrow) at/));
   });
 });
 

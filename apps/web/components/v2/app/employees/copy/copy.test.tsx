@@ -57,7 +57,7 @@ describe("the one short form", () => {
     const a = acts();
     draw(a);
     expect(screen.getByText("It already knows your business.")).toBeVisible();
-    expect(part("copy-what")).toHaveTextContent("switched on as soon as you create it, but it answers nobody yet");
+    expect(part("copy-what")).toHaveTextContent("Until then no customer reaches it");
     fireEvent.click(create());
     await screen.findByText("Arjun is ready");
     expect(a.create).toHaveBeenCalledWith(NEW, { name: "Arjun", gender: "male", voiceId: "te-dev", job: "", neverSay: [], rules: [] }, false);
