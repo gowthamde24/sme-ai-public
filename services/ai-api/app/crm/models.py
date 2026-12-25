@@ -286,6 +286,30 @@ class Page(_Strict, Generic[T]):
     next_cursor: str | None
 
 
+class LeadStatusCounts(_Strict):
+    """The Lead Desk's status tabs: leads per status for the list's filters WITHOUT the
+    status filter, and `all` (25 Dec 2026, migration 998822)."""
+
+    all: int = Field(ge=0)
+    new: int = Field(ge=0)
+    in_review: int = Field(ge=0)
+    qualified: int = Field(ge=0)
+    disqualified: int = Field(ge=0)
+
+
+class LeadPage(_Strict):
+    """GET /leads: a page of the Lead Desk, plus how many there are. All additive: a client
+    that reads only `items` and `next_cursor` is unchanged."""
+
+    items: list[LeadOut]
+    # Opaque; pass back as ?cursor= for the next page. None on the last page.
+    next_cursor: str | None
+    # how many leads match EVERY filter given (null only when the count could not be read,
+    # e.g. the plain list without lead profiles)
+    total: int | None = Field(default=None, ge=0)
+    counts: LeadStatusCounts | None = None
+
+
 # ----------------------------------------------------------------------------- requests
 class CompanyCreate(_Strict):
     id: ApiUuid

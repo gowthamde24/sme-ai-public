@@ -94,7 +94,13 @@ class FakeRepo:
         items = [r for r in self.rows.values() if args.get("p_urgency") in (None, (r["profile"].get("urgency")))]
         if args.get("p_junk") == "only":
             items = [r for r in items if r["profile"]["junk"]]
-        return {"items": [dict(r) for r in items][: args["p_limit"]], "more": len(items) > args["p_limit"]}
+        # as public.lead_desk_page2 (migration 998822): counts for every filter but the status, total and page with it, the page after the offset
+        counts = {"all": len(items)} | {s: sum(1 for r in items if r["status"] == s) for s in ("new", "in_review", "qualified", "disqualified")}
+        if args.get("p_status"):
+            items = [r for r in items if r["status"] == args["p_status"]]
+        total, start = len(items), args.get("p_offset") or 0
+        shown = items[start : start + args["p_limit"]]
+        return {"items": [dict(r) for r in shown], "more": len(items) > start + args["p_limit"], "total": total, "counts": counts}
 
     def get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any] | None:
         return dict(self.rows[lead_id]) if lead_id in self.rows else None
@@ -189,6 +195,37 @@ def test_bad_filters_are_422_and_a_page_has_a_cursor_only_when_there_is_more() -
     page = client.get(f"{T}/leads?limit=2", headers=auth("a_owner")).json()
     assert len(page["items"]) == 2 and page["next_cursor"]
     assert client.get(f"{T}/leads?limit=100", headers=auth("a_owner")).json()["next_cursor"] is None
+
+
+def test_the_list_says_how_many_match_and_counts_each_status_without_the_status_filter() -> None:
+    client, repo = world()
+    repo.rows[LEAD_C]["status"] = "qualified"
+    body = client.get(f"{T}/leads", headers=auth("a_owner")).json()
+    assert body["total"] == 3 and body["counts"] == {"all": 3, "new": 2, "in_review": 0, "qualified": 1, "disqualified": 0}
+    body = client.get(f"{T}/leads?status=qualified", headers=auth("a_owner")).json()
+    assert lead_ids(body) == [str(LEAD_C)] and body["total"] == 1
+    assert body["counts"] == {"all": 3, "new": 2, "in_review": 0, "qualified": 1, "disqualified": 0}, "the tabs keep their numbers whichever tab is open"
+
+
+def test_offset_pages_without_a_cursor_and_never_together_with_one() -> None:
+    client, repo = world()
+    first = client.get(f"{T}/leads?limit=2&offset=0", headers=auth("a_owner")).json()
+    second = client.get(f"{T}/leads?limit=2&offset=2", headers=auth("a_owner")).json()
+    assert repo.calls[-1][1]["p_offset"] == 2 and repo.calls[-1][1]["p_cursor_at"] is None
+    assert len(first["items"]) == 2 and lead_ids(second) == [str(LEAD_C)] and second["next_cursor"] is None
+    assert not set(lead_ids(first)) & set(lead_ids(second)), "no lead on two pages"
+    cursor = first["next_cursor"]
+    for bad in (f"offset=2&cursor={cursor}", "offset=-1", "offset=10001", "offset=two"):
+        assert client.get(f"{T}/leads?{bad}", headers=auth("a_owner")).status_code == 422, bad
+
+
+def test_the_cursor_path_is_unchanged_and_sends_no_offset() -> None:
+    client, repo = world()
+    first = client.get(f"{T}/leads?limit=2", headers=auth("a_owner")).json()
+    assert repo.calls[-1][1]["p_offset"] is None
+    client.get(f"{T}/leads?limit=2&cursor={first['next_cursor']}", headers=auth("a_owner"))
+    args = repo.calls[-1][1]
+    assert args["p_offset"] is None and args["p_cursor_at"] is not None and args["p_cursor_id"] == first["items"][-1]["id"]
 
 
 def test_one_lead_has_its_profile_and_an_unknown_one_is_404() -> None:

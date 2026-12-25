@@ -28,6 +28,7 @@ RESPONSES: list[type[BaseModel]] = [
     m.Page[m.ContactOut],
     m.Page[m.ProductOut],
     m.Page[m.LeadOut],
+    m.LeadPage,
     m.Page[m.OpportunityOut],
 ]
 REQUESTS: list[type[BaseModel]] = [
