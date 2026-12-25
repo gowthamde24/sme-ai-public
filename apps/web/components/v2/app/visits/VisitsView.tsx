@@ -11,7 +11,7 @@ import { BookVisit } from "./BookVisit";
 import { closedWord } from "./closed-word";
 import { DatePick } from "./DatePick";
 import { dayHeading, shiftDay } from "./dates";
-import { HoursForm } from "./HoursForm";
+import { HoursForm } from "./LazyHoursForm";
 import { card, field, secondary } from "./styles";
 import { VisitCard } from "./VisitCard";
 

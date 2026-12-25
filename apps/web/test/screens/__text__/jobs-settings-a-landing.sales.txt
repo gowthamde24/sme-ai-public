@@ -2,7 +2,7 @@
 Your business, your team and how it all connects. Press Edit on a card to change it.
 {label="Business"}
 ## Business
-My business is called Pavers Corner (synthetic) . It is in Guntur . My shop is at 12-4-56, Gandhi Road in Brodipet , PIN code 522002 .
+My business is called Pavers Corner (synthetic) . It is in Guntur . My business is at 12-4-56, Gandhi Road in Brodipet , PIN code 522002 .
 summary: More choices Business timings, GST number and logo
 GST number
 27AAPFU0939F1ZV
