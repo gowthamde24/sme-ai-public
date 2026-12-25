@@ -18,6 +18,10 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 const saveAndGo = async () => {
   await act(async () => click("Save and continue"));
 };
+/** The names question saves nothing by itself, so its button does not say "Save". */
+const toPrices = async () => {
+  await act(async () => click("Go on to the prices"));
+};
 /** Opens the page at one step, as if this device remembered it. */
 function at(id: string, facts: SetupFacts = guided(), act: SetupActions = guidedActions(), extra: Record<string, unknown> = {}) {
   writeGuided(T, { at: id as never, ...extra });
@@ -119,7 +123,7 @@ describe("guided setup v1: one plain question at a time", () => {
     const act = guidedActions();
     at("sell", guided(), act);
     fireEvent.change(screen.getByLabelText("Names, one per line"), { target: { value: "Haircut\n\nFacial\nhaircut" } });
-    await saveAndGo();
+    await toPrices();
     expect(act.calls).toEqual([]); // nothing goes to the API before it has a price (the API refuses a service without one)
     expect(title()).toBe("What do they cost?");
     const names = readGuided(T).names;
@@ -342,10 +346,35 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
+  it("the names question never says 'Saved' while the names are only on this device; it says what saves them; once every one has its price it is saved (first-day walk, 25 Dec 2026)", async () => {
+    at("sell");
+    fireEvent.change(screen.getByLabelText("Names, one per line"), { target: { value: "Haircut" } });
+    await toPrices();
+    click("Back");
+    expect(screen.queryByText(/^Saved/)).toBeNull();
+    expect(screen.getByText("A name is saved only when it has a price. Add the prices on the next screen.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull(); // one way on: the button that takes the names along
+    await toPrices();
+    fireEvent.change(screen.getByLabelText("Lowest price (₹): Haircut"), { target: { value: "150" } });
+    await saveAndGo();
+    click("Back");
+    click("Back");
+    expect(title()).toBe("What do you sell?");
+    expect(screen.getByText("Saved. You can change it here, or go on.")).toBeInTheDocument();
+  });
+  it("the last screen has the way to the four ticks while the shop is not open for real customers, and nothing when it is open", () => {
+    writeGuided(T, { at: "ready" });
+    page(guided(), guidedActions(), null, { door: <a href="https://shop.test/ticks">Open it for my real customers</a> });
+    expect(within(document.querySelector('[data-step="ready"]') as HTMLElement).getByRole("link", { name: "Open it for my real customers" })).toHaveAttribute("href", "https://shop.test/ticks");
+    cleanup();
+    writeGuided(T, { at: "ready" });
+    page();
+    expect(screen.queryByRole("link", { name: "Open it for my real customers" })).toBeNull();
+  });
   it("RESUME: closing the page on the prices question and coming back opens it again, with the names typed before", async () => {
     at("sell");
     fireEvent.change(screen.getByLabelText("Names, one per line"), { target: { value: "Haircut" } });
-    await saveAndGo();
+    await toPrices();
     cleanup();
     reload(); // a reload
     page();

@@ -6,3 +6,4 @@ Invitation code
 <text label="Invitation code" maxlength=100 autocomplete=off>
 Capital or small letters, spaces and dashes do not matter.
 [button type=submit disabled: Join]
+[I have no code](/app)

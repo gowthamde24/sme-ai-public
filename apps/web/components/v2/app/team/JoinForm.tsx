@@ -87,10 +87,14 @@ export function JoinForm({ words, accept }: { words: Words; accept: (code: strin
             <p className={help}>{t("team.join.help")}</p>
           </div>
           <FailureNote failure={failure} words={words} own={(c) => teamSentence(c, t)} />
-          <div>
+          <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={busy || code.trim() === ""} className={primary}>
               {busy ? t("dta.btn.working") : t("team.join.button")}
             </button>
+            {/* a person who came here by mistake goes on: /app sends them to their business, or to setting one up */}
+            <Link href="/app" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+              {t("team.join.none")}
+            </Link>
           </div>
         </form>
       )}

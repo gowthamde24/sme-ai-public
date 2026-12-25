@@ -61,6 +61,7 @@ from app.turns.intent import (
 )
 from app.turns.intent import Kind as TurnKind
 from app.turns.lead_finder import is_answer as lf_is_answer
+from app.turns.support import is_support_request
 from app.turns.words import about_words
 from app.voice.interface import VoiceError
 
@@ -331,7 +332,11 @@ class VoiceSession:
 
     def _can_speculate(self, text: str) -> bool:
         """May the model be started on these words before they are final? Only small talk and general help on the fast tier (a pure check: nothing is sent to the screen and the router's memory is not touched)."""
-        return bool(self.parts.fast_smalltalk) and classify(text, self._previous).kind in ("smalltalk", "general") and not self.pending_action and not self.pending_search
+        return bool(self.parts.fast_smalltalk) and not self._asks_our_support(text) and classify(text, self._previous).kind in ("smalltalk", "general") and not self.pending_action and not self.pending_search
+
+    def _asks_our_support(self, text: str) -> bool:
+        """The owner in Live talk asks for Stack19's own support (app/turns/support.py): the written chat's turn gives its fixed answer. Never on a phone call or its rehearsal (`one_thread` is Live talk only)."""
+        return self.parts.one_thread and is_support_request(text)
 
     # ---- the router: the SAME one as the written chat (job EA) -------------------------------------------------------------------------------------
 
@@ -340,8 +345,13 @@ class VoiceSession:
         intent = classify(text, self._previous)
         if self.pending_search and lf_is_answer(text):
             intent = Intent("action", "lead_finder_answer")   # the OK to the plan card on the screen: the chat's turn runs the search
+        support = self._asks_our_support(text)
+        if support:
+            intent = Intent("general", "stack19_support")
         self._previous = intent.kind
         asyncio.ensure_future(self._send({"type": "intent", "kind": intent.kind}))
+        if support:
+            return "strong"   # not the fast model, which would offer to write to the support team itself
         if self.parts.one_thread and not self.parts.fast_smalltalk:
             return "strong"   # the written chat's own turn decides again and keeps the thread: small talk, general help, records and plans in ONE conversation
         return "fast" if intent.kind in ("smalltalk", "general") else "strong"
@@ -929,7 +939,7 @@ class VoiceSession:
             self._last_sound = self.clock()
 
     async def _answer(self, text: str, tm: TurnTimings) -> None:
-        if is_about_assistant(normalise(text)):   # "what can you do?": the fixed, accurate answer, spoken at once (no model call, nothing to wait for), the same words as the written chat
+        if is_about_assistant(normalise(text)) and not self._asks_our_support(text):   # "what can you do?": the fixed, accurate answer, spoken at once (no model call, nothing to wait for), the same words as the written chat
             self.conv.session.history.append({"role": "user", "content": text})
             await self._say(about_words(is_identity_question(normalise(text)), self.language))
             return

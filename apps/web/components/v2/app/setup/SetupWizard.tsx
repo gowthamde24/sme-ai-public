@@ -59,7 +59,7 @@ function LazySaree(props: React.ComponentProps<typeof SareeStepType> & { waiting
  * saving through an API that already exists; a step can be skipped and the setup left ("Set up later") and picked up again from the checklist on Today. The step the person is on is remembered on this
  * device, so closing the tab and coming back resumes. Inviting the family is not a step: the API has no invitation route yet.
  */
-export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs = () => undefined, words, actions, step: stepAsked, goTo, onSkip, onFinish, uploader, prepare, missing = null, start = null }: { base: string; lang: Lang; facts: SetupFacts; local: Local; /** what this device remembers of the guided questions (guided-store.ts); the first-run setup on Today has none */ gs?: GuidedLocal; setGs?: (patch: Partial<GuidedLocal>) => void; words: TodayWords; actions: SetupActions; step: number; goTo: (step: number, patch?: Partial<Local>) => void; onSkip: () => void; onFinish: () => void; uploader?: Uploader; prepare?: typeof preparePhoto; /** The first screen's place for the "one go" start (`OneGoStart`, components/v2/app/setup/onego/, built by another track): drawn above the language choice; nothing when null. */ start?: React.ReactNode; /** The last screen's "what your assistant knows / what is still missing" list: built by another track; this is only its place (nothing is drawn when it is null). */ missing?: React.ReactNode }) {
+export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs = () => undefined, words, actions, step: stepAsked, goTo, onSkip, onFinish, uploader, prepare, missing = null, start = null, door = null }: { /** The last screen's way to the four ticks that open the shop for real customers (`doorNote`); null when they are done or not the Owner's. */ door?: React.ReactNode; base: string; lang: Lang; facts: SetupFacts; local: Local; /** what this device remembers of the guided questions (guided-store.ts); the first-run setup on Today has none */ gs?: GuidedLocal; setGs?: (patch: Partial<GuidedLocal>) => void; words: TodayWords; actions: SetupActions; step: number; goTo: (step: number, patch?: Partial<Local>) => void; onSkip: () => void; onFinish: () => void; uploader?: Uploader; prepare?: typeof preparePhoto; /** The first screen's place for the "one go" start (`OneGoStart`, components/v2/app/setup/onego/, built by another track): drawn above the language choice; nothing when null. */ start?: React.ReactNode; /** The last screen's "what your assistant knows / what is still missing" list: built by another track; this is only its place (nothing is drawn when it is null). */ missing?: React.ReactNode }) {
   const steps = stepsOf(facts);
   const step = Math.min(Math.max(stepAsked, 0), steps.length - 1);
   const id = steps[step];
@@ -82,7 +82,9 @@ export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs =
 
   const numbered = step < NUMBERED;
   const titleKey = TITLE[id];
-  const savedHere = isGuided(id) && gs.saved.includes(id);
+  // the names of "What do you sell?" are only on this device until each has its price (the next question saves them): not "saved" before that
+  const namesOnly = id === "sell" && gs.saved.includes(id) && !(gs.names.length > 0 && gs.names.every((n) => n.saved));
+  const savedHere = isGuided(id) && gs.saved.includes(id) && !namesOnly;
   /** A guided question was saved: remember it on this device and go on. */
   const savedAndOn = (patch: Partial<GuidedLocal> = {}) => {
     setGs({ ...patch, saved: isGuided(id) && !gs.saved.includes(id) ? [...gs.saved, id] : gs.saved });
@@ -134,6 +136,7 @@ export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs =
             {say(words, "gs.saved")}
           </p>
         ) : null}
+        {namesOnly ? <p role="status" className="rounded-lg bg-info-bg px-3 py-2 text-sm font-medium text-info-text">{say(words, "gs.sell.kept")}</p> : null}
         {id === "name" && profile && actions.saveBusiness ? <NameStep key="name" words={words} profile={profile} save={actions.saveBusiness} onSaved={(p) => { setProfile(p); savedAndOn(); }} /> : null}
         {id === "address" && profile && actions.saveBusiness ? <AddressStep key="address" words={words} profile={profile} save={actions.saveBusiness} onSaved={(p) => { setProfile(p); savedAndOn(); }} /> : null}
         {id === "sell" && facts.sell && facts.sell.style !== "products" ? <SellStep words={words} style={facts.sell.style} names={gs.names} onSaved={(names) => savedAndOn({ names })} /> : null}
@@ -192,6 +195,7 @@ export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs =
             <p className="text-base text-muted">{q("setup.ready.text")}</p>
             {/* the "knows / still missing" list (another track builds it): its one place on this screen */}
             {missing !== null ? <div data-slot="gs-missing">{missing}</div> : null}
+            {door}
             <ul className="flex flex-col gap-2">
               {[
                 ["setup.ready.a1", base],

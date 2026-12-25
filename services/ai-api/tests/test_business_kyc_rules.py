@@ -37,8 +37,8 @@ class Stub:
         self.calls.append(("details", (fields,)))
         return self._status()
 
-    def pan(self, token: str, tenant: Any, number: str, holder: str) -> dict[str, Any]:
-        self.calls.append(("pan", (number, holder)))
+    def pan(self, token: str, tenant: Any, number: str, holder: str, dob: str) -> dict[str, Any]:
+        self.calls.append(("pan", (number, holder, dob)))
         return self._status()
 
     def gst(self, token: str, tenant: Any, number: str) -> dict[str, Any]:
@@ -87,7 +87,7 @@ def test_every_state_and_territory_of_the_list_is_accepted() -> None:
 
 @pytest.mark.parametrize(("pan", "ok"), [("AAAAA9999A", True), ("aaaaa9999a", True), (" AAAAA9999A ", True), ("AAAA99999A", False), ("AAAAA9999", False), ("AAAAA99999", False), ("1AAAA9999A", False), ("AAAAA9999AA", False), ("", False)])
 def test_a_pan_is_five_letters_four_digits_one_letter(pan: str, ok: bool) -> None:
-    value, holder, bad = rules.check_pan({"pan_number": pan, "holder_name": "Test Person"})
+    value, holder, _, bad = rules.check_pan({"pan_number": pan, "holder_name": "Test Person", "pan_dob": "1987-06-05"})
     assert (bad == {}) is ok and (not ok or value == "AAAAA9999A") and holder == "Test Person"
 
 
@@ -121,12 +121,12 @@ def test_good_details_reach_the_service_cleaned() -> None:
 def test_pan_gstin_and_document_rules_on_the_routes_and_no_identity_number_comes_back_or_is_logged(caplog: pytest.LogCaptureFixture) -> None:
     client, stub = world()
     with caplog.at_level(logging.DEBUG):
-        bad_pan = client.post(f"{T}/pan", json={"pan_number": "AAAA99999A", "holder_name": "Test Person"}, headers=auth("a_owner"))
+        bad_pan = client.post(f"{T}/pan", json={"pan_number": "AAAA99999A", "holder_name": "Test Person", "pan_dob": "1987-06-05"}, headers=auth("a_owner"))
         assert bad_pan.status_code == 422 and bad_pan.json()["error"]["reasons"] == {"pan_number": "pan_invalid"} and "AAAA99999A" not in bad_pan.text
-        no_name = client.post(f"{T}/pan", json={"pan_number": MADE_UP_PAN, "holder_name": ""}, headers=auth("a_owner"))
+        no_name = client.post(f"{T}/pan", json={"pan_number": MADE_UP_PAN, "holder_name": "", "pan_dob": "1987-06-05"}, headers=auth("a_owner"))
         assert no_name.json()["error"]["reasons"] == {"holder_name": "name_required"} and MADE_UP_PAN not in no_name.text
-        ok = client.post(f"{T}/pan", json={"pan_number": "aaaaa9999a", "holder_name": "Test Person"}, headers=auth("a_owner"))
-        assert ok.status_code == 200 and stub.calls[-1] == ("pan", (MADE_UP_PAN, "Test Person")) and MADE_UP_PAN not in ok.text
+        ok = client.post(f"{T}/pan", json={"pan_number": "aaaaa9999a", "holder_name": "Test Person", "pan_dob": "1987-06-05"}, headers=auth("a_owner"))
+        assert ok.status_code == 200 and stub.calls[-1] == ("pan", (MADE_UP_PAN, "Test Person", "1987-06-05")) and MADE_UP_PAN not in ok.text
         bad_gst = client.post(f"{T}/gst", json={"gst_number": "36AAAAA9999A1X5"}, headers=auth("a_owner"))
         assert bad_gst.json()["error"]["reasons"] == {"gst_number": "gstin_invalid"} and "36AAAAA9999A1X5" not in bad_gst.text
         assert client.post(f"{T}/gst", json={"gst_number": MADE_UP_GSTIN}, headers=auth("a_owner")).status_code == 200 and list(stub.calls)[-1] == ("gst", (MADE_UP_GSTIN,))
@@ -137,9 +137,9 @@ def test_pan_gstin_and_document_rules_on_the_routes_and_no_identity_number_comes
     wrong = client.post(f"{T}/documents", json={"document_type": "passport", "content_type": "image/gif", "content_base64": PNG}, headers=auth("a_owner"))
     assert wrong.json()["error"]["reasons"] == {"document_type": "document_type_invalid", "content_type": "file_type_invalid"}
     assert client.post(f"{T}/documents", json={"document_type": "pan", "content_type": "image/png", "content_base64": PNG}, headers=auth("a_owner")).status_code == 200
-    assert stub.calls[-1] == ("upload", ("pan", "image/png"))
+    assert list(stub.calls)[-1] == ("upload", ("pan", "image/png"))
 
 
 def test_every_closed_word_has_a_plain_sentence() -> None:
-    for word in ("account_type_required", "business_name_required", "name_required", "mobile_invalid", "address_required", "city_required", "state_invalid", "pincode_invalid", "terms_required", "pan_invalid", "gstin_invalid", "gstin_business_only", "document_type_invalid", "file_type_invalid"):
+    for word in ("account_type_required", "business_name_required", "name_required", "mobile_invalid", "address_required", "city_required", "state_invalid", "pincode_invalid", "terms_required", "pan_invalid", "dob_required", "dob_invalid", "gstin_invalid", "gstin_business_only", "document_type_invalid", "file_type_invalid"):
         assert rules.REASONS[word].endswith((".", "?")) and word in rules.REASONS

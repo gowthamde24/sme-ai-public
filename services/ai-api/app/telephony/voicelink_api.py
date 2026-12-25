@@ -34,6 +34,7 @@ class VoicelinkError(PlivoError):
     """A refusal or a failure of VoiceLink (a subclass of PlivoError so the placer, the dialers and the routes that already catch it need no change). `reason` is a closed word."""
 
     data: dict[str, Any] = {}   # the `data` object of a 4xx answer (closed fields only are read), empty otherwise
+    fields: tuple[str, ...] = ()   # the NAMES of the fields a 422 answer complains about (`errors`), never their values
     message: str = ""            # VoiceLink's own `message` of a 4xx answer, up to 200 characters: read only to tell one refusal from another, never logged or shown
 
 
@@ -179,6 +180,8 @@ class VoicelinkApi:
                     inner = detail.get("data") if isinstance(detail, dict) else None
                     refused.data = inner if isinstance(inner, dict) else {}
                     refused.message = str(detail.get("message") or "")[:200] if isinstance(detail, dict) else ""
+                    errors = detail.get("errors") if isinstance(detail, dict) else None
+                    refused.fields = tuple(str(k) for k in errors) if isinstance(errors, dict) else ()
                 except ValueError:
                     refused.data = {}
                 raise refused

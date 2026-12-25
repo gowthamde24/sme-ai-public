@@ -3,7 +3,7 @@ import { DOC_TYPES, fieldReasons, kycAadhaar, kycCancel, kycDetails, kycDocument
 import { clearJar, readJar, writeJar } from "@/lib/mock/jar";
 import { kycPerClient } from "@/lib/screens/flag";
 
-import { FILE_TYPES as RULE_FILE_TYPES, MAX_FILE_BYTES as RULE_MAX_FILE_BYTES, addressProblem, cityProblem, gstProblem, holderProblem, mobileDigits, nameProblem, panProblem, pinProblem, stateProblem } from "./rules";
+import { FILE_TYPES as RULE_FILE_TYPES, MAX_FILE_BYTES as RULE_MAX_FILE_BYTES, addressProblem, cityProblem, gstProblem, holderProblem, mobileDigits, panDobIsoProblem, nameProblem, panProblem, pinProblem, stateProblem } from "./rules";
 
 /**
  * Where "Verify your business" gets its status and does its steps (KYC_PER_CLIENT; C1's docs/contracts/business-kyc.md). `mock` = a made-up status kept in ONE small cookie of the browser (nothing is sent, no document leaves the page; the check "finishes" a minute
@@ -103,9 +103,12 @@ export async function saveDetails(token: string, tenantId: string, input: Record
   }
 }
 
-export async function checkPan(token: string, tenantId: string, panNumber: unknown, holderName: unknown): Promise<KycResult> {
+export async function checkPan(token: string, tenantId: string, panNumber: unknown, holderName: unknown, panDob?: unknown): Promise<KycResult> {
   const name = typeof holderName === "string" && holderProblem(holderName) === null ? holderName.trim() : null;
   if (kycPerClient() === "off" || typeof panNumber !== "string" || panProblem(panNumber) !== null || !name) return { ok: false, error: "invalid" };
+  // the date on the card (VoiceLink, 25 Dec 2026): checked again here; a form without it (an old page still open) sends none, as before
+  if (panDob !== undefined && panDob !== null && panDobIsoProblem(panDob) !== null) return { ok: false, error: "invalid", fieldReasons: { pan_dob: "dob_invalid" } };
+  const dob = typeof panDob === "string" ? panDob : null;
   if (mock()) {
     const k = await readJar(COOKIE, parseKept, NONE);
     if (k.state !== "in_progress") return { ok: false, error: "refused", reason: "step_order" };
@@ -113,7 +116,7 @@ export async function checkPan(token: string, tenantId: string, panNumber: unkno
     return keep({ ...k, pc: true });
   }
   try {
-    return { ok: true, data: await kycPan(token, tenantId, panNumber.trim().toUpperCase(), name) };
+    return { ok: true, data: await kycPan(token, tenantId, panNumber.trim().toUpperCase(), name, dob) };
   } catch (error) {
     return refused(error);
   }
