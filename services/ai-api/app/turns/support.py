@@ -19,23 +19,23 @@ from typing import Any
 from app.assistant.language import Language
 from app.turns.intent import normalise
 
-SUPPORT_EMAIL = "support@stack19.com"
 HELP_LABEL: dict[str, str] = {"en": "Help", "te": "సహాయం", "hi": "मदद", "kn": "ಸಹಾಯ"}
 ASK_LABEL: dict[str, str] = {"en": "Ask us a question", "te": "మమ్మల్ని ఒక ప్రశ్న అడగండి", "hi": "हमसे कोई सवाल पूछें", "kn": "ನಮ್ಮನ್ನು ಒಂದು ಪ್ರಶ್ನೆ ಕೇಳಿ"}
 
+# {mail} is the support address of this installation (MAIL_REPLY_TO), never written here: apps/web/lib/site/business.test.ts refuses that. In SUPPORT_WHERE it stands in the last sentence, which is left out without an address
 # the Owner and an Admin, while the Help page takes questions
 SUPPORT_WHERE: dict[str, str] = {
-    "en": 'I can\'t send mail to Stack19 support from here, but you can write to them yourself. Open "Help" in the app, press "Ask us a question" and write what is wrong. Or write to support@stack19.com.',
-    "te": 'Stack19 సపోర్ట్‌కి నేను ఇక్కడి నుంచి మెయిల్ పంపలేను, కానీ మీరే రాయొచ్చు. యాప్‌లో "సహాయం" తెరిచి, "మమ్మల్ని ఒక ప్రశ్న అడగండి" నొక్కి, సమస్య ఏంటో రాయండి. లేదా support@stack19.com కి మెయిల్ చేయండి.',
-    "hi": 'यहाँ से Stack19 सपोर्ट को मेल भेजना मेरे लिए मुमकिन नहीं है, लेकिन आप खुद लिख सकते हैं। ऐप में "मदद" खोलिए, "हमसे कोई सवाल पूछें" दबाइए और लिखिए कि क्या दिक्कत है। या support@stack19.com पर मेल कीजिए।',
-    "kn": 'ಇಲ್ಲಿಂದ Stack19 ಸಪೋರ್ಟ್‌ಗೆ ಮೇಲ್ ಕಳುಹಿಸಲು ನನ್ನಿಂದ ಆಗುವುದಿಲ್ಲ, ಆದರೆ ನೀವೇ ಬರೆಯಬಹುದು. ಆ್ಯಪ್‌ನಲ್ಲಿ "ಸಹಾಯ" ತೆರೆಯಿರಿ, "ನಮ್ಮನ್ನು ಒಂದು ಪ್ರಶ್ನೆ ಕೇಳಿ" ಒತ್ತಿ, ಏನು ಸಮಸ್ಯೆ ಎಂದು ಬರೆಯಿರಿ. ಅಥವಾ support@stack19.com ಗೆ ಮೇಲ್ ಮಾಡಿ.',
+    "en": 'I can\'t send mail to Stack19 support from here, but you can write to them yourself. Open "Help" in the app, press "Ask us a question" and write what is wrong. Or write to {mail}.',
+    "te": 'Stack19 సపోర్ట్‌కి నేను ఇక్కడి నుంచి మెయిల్ పంపలేను, కానీ మీరే రాయొచ్చు. యాప్‌లో "సహాయం" తెరిచి, "మమ్మల్ని ఒక ప్రశ్న అడగండి" నొక్కి, సమస్య ఏంటో రాయండి. లేదా {mail} కి మెయిల్ చేయండి.',
+    "hi": 'यहाँ से Stack19 सपोर्ट को मेल भेजना मेरे लिए मुमकिन नहीं है, लेकिन आप खुद लिख सकते हैं। ऐप में "मदद" खोलिए, "हमसे कोई सवाल पूछें" दबाइए और लिखिए कि क्या दिक्कत है। या {mail} पर मेल कीजिए।',
+    "kn": 'ಇಲ್ಲಿಂದ Stack19 ಸಪೋರ್ಟ್‌ಗೆ ಮೇಲ್ ಕಳುಹಿಸಲು ನನ್ನಿಂದ ಆಗುವುದಿಲ್ಲ, ಆದರೆ ನೀವೇ ಬರೆಯಬಹುದು. ಆ್ಯಪ್‌ನಲ್ಲಿ "ಸಹಾಯ" ತೆರೆಯಿರಿ, "ನಮ್ಮನ್ನು ಒಂದು ಪ್ರಶ್ನೆ ಕೇಳಿ" ಒತ್ತಿ, ಏನು ಸಮಸ್ಯೆ ಎಂದು ಬರೆಯಿರಿ. ಅಥವಾ {mail} ಗೆ ಮೇಲ್ ಮಾಡಿ.',
 }
 # everybody else (the button is not shown to Sales and Viewers), and an installation with HELP_TICKETS=off
 SUPPORT_MAIL_ONLY: dict[str, str] = {
-    "en": "I can't send mail to Stack19 support from here, but you can write to them yourself. Write to support@stack19.com and say what is wrong.",
-    "te": "Stack19 సపోర్ట్‌కి నేను ఇక్కడి నుంచి మెయిల్ పంపలేను, కానీ మీరే రాయొచ్చు. support@stack19.com కి మెయిల్ చేసి, సమస్య ఏంటో రాయండి.",
-    "hi": "यहाँ से Stack19 सपोर्ट को मेल भेजना मेरे लिए मुमकिन नहीं है, लेकिन आप खुद लिख सकते हैं। support@stack19.com पर मेल कीजिए और लिखिए कि क्या दिक्कत है।",
-    "kn": "ಇಲ್ಲಿಂದ Stack19 ಸಪೋರ್ಟ್‌ಗೆ ಮೇಲ್ ಕಳುಹಿಸಲು ನನ್ನಿಂದ ಆಗುವುದಿಲ್ಲ, ಆದರೆ ನೀವೇ ಬರೆಯಬಹುದು. support@stack19.com ಗೆ ಮೇಲ್ ಮಾಡಿ, ಏನು ಸಮಸ್ಯೆ ಎಂದು ಬರೆಯಿರಿ.",
+    "en": "I can't send mail to Stack19 support from here, but you can write to them yourself. Write to {mail} and say what is wrong.",
+    "te": "Stack19 సపోర్ట్‌కి నేను ఇక్కడి నుంచి మెయిల్ పంపలేను, కానీ మీరే రాయొచ్చు. {mail} కి మెయిల్ చేసి, సమస్య ఏంటో రాయండి.",
+    "hi": "यहाँ से Stack19 सपोर्ट को मेल भेजना मेरे लिए मुमकिन नहीं है, लेकिन आप खुद लिख सकते हैं। {mail} पर मेल कीजिए और लिखिए कि क्या दिक्कत है।",
+    "kn": "ಇಲ್ಲಿಂದ Stack19 ಸಪೋರ್ಟ್‌ಗೆ ಮೇಲ್ ಕಳುಹಿಸಲು ನನ್ನಿಂದ ಆಗುವುದಿಲ್ಲ, ಆದರೆ ನೀವೇ ಬರೆಯಬಹುದು. {mail} ಗೆ ಮೇಲ್ ಮಾಡಿ, ಏನು ಸಮಸ್ಯೆ ಎಂದು ಬರೆಯಿರಿ.",
 }
 # added when a call or a meeting was asked for: no call is promised, only that it can be asked for
 SUPPORT_NO_MEETING: dict[str, str] = {
@@ -60,7 +60,7 @@ _APP_EN = r"(?:\b(?:my|the|this|your|stack19) (?:stack19 )?(?:app|application)|^
 _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (re.compile(unicodedata.normalize("NFC", pattern)), word)
     for pattern, word in (
-        (re.escape(SUPPORT_EMAIL), _US),
+        (r"\bsupport@stack19\.[a-z]+\b", _US),
         (r"\bstack\s*-?\s*(?:19|nineteen)\b(?:'s)?|స్టాక్\s*19|स्टैक\s*19|ಸ್ಟ್ಯಾಕ್\s*19", " stack19 "),
         (r"\s+", " "),
         # English: the team, then what reaches it
@@ -109,6 +109,7 @@ _KNOWN = _APP_INDIAN | _set(
     "मैं मुझे मेरा मेरे हम हमें एक यह ये इस कुछ कोई क्यों कैसे में से और इसलिए लेकिन आज अभी सुबह कृपया प्लीज प्लीज़ हेलो हैलो नमस्ते मदद "
     "ನಾನು ನನಗೆ ನನ್ನ ನಾವು ನಮಗೆ ಒಂದು ಈ ಏನೋ ಯಾಕೆ ಹೇಗೆ ಇಂದು ಇವತ್ತು ನಿನ್ನೆ ನಿನ್ನೆಯಿಂದ ಈಗ ಬೆಳಿಗ್ಗೆ ಬೆಳಿಗ್ಗೆಯಿಂದ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಹಲೋ ನಮಸ್ಕಾರ ಸರಿ ಹಾಗಾಗಿ ಆದರೆ ಮತ್ತೆ ಸಹಾಯ"
 )
+_LAST_SENTENCE = re.compile(r"(?<=[.।]) [^.।]*\{mail\}.*$")
 _CUT = re.compile(r"[\s,;.!?()\"“”‘।/…-]+")
 
 
@@ -133,10 +134,17 @@ def wants_meeting(text: str) -> bool:
     return bool(_read(text) & {_CALLS, _MEETING})
 
 
-def support_words(text: str, language: Language, *, help_page: bool) -> str:
-    """The fixed answer. `help_page`: this person can write to us on the Help page (Owner or Admin, and the page takes questions); else only the address. A language without its own words gets the English ones."""
+def support_words(text: str, language: Language, *, help_page: bool, mail: str | None) -> str | None:
+    """The fixed answer. `help_page`: this person can write to us on the Help page (Owner or Admin, and the page takes questions); else only the address `mail`. A language without its own words gets the English ones.
+    None: neither the page nor an address, so there is nowhere to send them."""
     lang = language if language in SUPPORT_WHERE else "en"
-    where = (SUPPORT_WHERE if help_page else SUPPORT_MAIL_ONLY)[lang]
+    if help_page:
+        where = SUPPORT_WHERE[lang]
+        where = where.replace("{mail}", mail) if mail else _LAST_SENTENCE.sub("", where)
+    elif mail:
+        where = SUPPORT_MAIL_ONLY[lang].replace("{mail}", mail)
+    else:
+        return None
     return f"{where} {SUPPORT_NO_MEETING[lang]}" if wants_meeting(text) else where
 
 
