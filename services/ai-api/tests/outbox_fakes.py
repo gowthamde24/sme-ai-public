@@ -75,6 +75,7 @@ class FakeOutbox:
         }
         self.events: list[dict[str, Any]] = []
         self.night_until: str | None = None
+        self.stopped: dict[str, str] = {}   # message id -> why it cannot go at its time (public.outbox_outlook)
         self.people: dict[str, str] = {}
         self.summary_answer: dict[str, Any] = {
             "waiting": 0,
@@ -203,9 +204,12 @@ class FakeOutbox:
         row["scheduled_for"] = self.night_until
         return {"status": "queued", "scheduled_for": self.night_until, "replayed": False}
 
-    def quiet_until(self, token: str, tenant_id: uuid.UUID) -> str | None:
+    def quiet_until(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         self._log("outbox_quiet_until", token, {"tenant": str(tenant_id)})
-        return self.night_until
+        return {"goes_at": self.night_until, "stopped": "billing" if "billing" in self.stopped.values() else None}
+
+    def outlook(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> dict[str, str]:
+        return {str(m): self.stopped[str(m)] for m in message_ids if str(m) in self.stopped}
 
     def recent(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
         self._log("recent", token, {"tenant": str(tenant_id), "limit": limit})

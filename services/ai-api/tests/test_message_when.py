@@ -101,6 +101,74 @@ def test_a_message_to_several_people_says_it_on_the_plan_and_at_the_ok() -> None
     assert "no message goes before" in text_of(events(turn(client, "ok", conversation=conversation)))
 
 
+# ============================================================================ a time at which it is sure to fail is never promised (review, 25 Dec 2026)
+def _acted(**state: Any) -> tuple[str, dict[str, Any], FakeOutbox]:
+    box = FakeOutbox(status=state.pop("status", "needs_approval"))
+    for k, v in state.items():
+        setattr(box, k, v)
+    client, _, _ = world(SEND, outbox=box)
+    evs = events(turn(client, "send Babu Rao: How are you?"))
+    return text_of(evs), next(d["card"] for n, d in evs if n == "work_card"), box
+
+
+def test_the_window_is_open_now_and_closed_in_the_morning() -> None:
+    said, card, box = _acted(night_until=next_nine(), stopped="template_required", window_now=True)
+    assert said.startswith("This did not go to ") and "by the morning more than 24 hours will have passed since they wrote" in said and "wait until they write" in said
+    assert "9:00" not in said and "30 seconds" not in said and "Undo" not in said
+    assert card["state"] == "failed" and card["goes_at"] is None and card["undo"] is None and card["hold_reason"] == "window_closed"
+
+
+def test_the_window_is_closed_already_by_day_and_by_night() -> None:
+    for until in (None, next_nine()):
+        said, card, _ = _acted(night_until=until, stopped="template_required")
+        assert "More than 24 hours have passed since they wrote" in said and "30 seconds" not in said and "9:00" not in said
+        assert card["state"] == "failed" and card["goes_at"] is None and card["hold_reason"] == "window_closed"
+
+
+def test_it_still_can_go_now_so_send_now_is_offered() -> None:
+    said, card, _ = _acted(stopped="template_required", window_now=True, send_now_ok=True)
+    assert "only for a few seconds more" in said and mw.wants_send_now("send it now") and '"send it now"' in said
+    assert card["state"] == "queued" and card["undo"] is not None and card["goes_at"] is None, "the button is there"
+    for lang, words in (("te", "ఇప్పుడే పంపు"), ("hi", "अभी भेजो"), ("kn", "ಈಗಲೇ ಕಳುಹಿಸು")):
+        assert words in act.LAST_CHANCE[lang] and mw.wants_send_now(words)
+
+
+@pytest.mark.parametrize("status", ["needs_approval", "queued"])
+def test_a_message_stopped_for_billing_names_no_time(status: str) -> None:
+    said, card, _ = _acted(status=status, night_until=next_nine(), stopped="billing")
+    assert "Your plan does not allow messages now" in said and "9:00" not in said and "30 seconds" not in said
+    assert card["state"] == "queued" and card["goes_at"] is None and card["undo"] is None and card["hold_reason"] is None
+
+
+def test_a_message_the_policy_let_through_is_looked_at_too() -> None:
+    said, card, box = _acted(status="queued", stopped="template_required")
+    assert "More than 24 hours" in said and not box.approved and card["hold_reason"] == "window_closed"
+
+
+def test_several_people_and_billing_no_time() -> None:
+    from types import SimpleNamespace
+
+    box = FakeOutbox()
+    box.night_until, box.stopped = next_nine(), "billing"
+    for lang in ("en", "te", "hi", "kn"):
+        assert act.night_line(SimpleNamespace(outbox=box), "t", uuid.uuid4(), lang) == act.BILLING_MANY[lang]
+
+
+@pytest.mark.parametrize("word", ["billing", "template_required", "window_closed"])
+def test_the_question_and_the_outbox_tell_no_time_either(word: str) -> None:
+    row = _row("Babu Rao", status="queued", scheduled_for=NINE.isoformat())
+    for lang in ("en", "te", "hi", "kn"):
+        said = mw.state_words(row, [], lang, NOW, stopped=word)  # type: ignore[arg-type]
+        assert "9:00" not in said and "Babu Rao" in said and "{" not in said
+    client, box, mid = _sendable(scheduled_for=next_nine())
+    box.stopped[mid] = word
+    got = client.get(f"{OUTBOX_BASE}/outbox/messages/{mid}", headers=auth("a_owner")).json()
+    assert got["goes_at"] is None and got["hold_reason"] == (None if word == "billing" else "window_closed") and got["reason"] == "owner_approved"
+    del box.stopped[mid]
+    got = client.get(f"{OUTBOX_BASE}/outbox/messages/{mid}", headers=auth("a_owner")).json()
+    assert got["goes_at"] is not None and got["hold_reason"] == "quiet_hours"
+
+
 # ============================================================================ (2) the question
 ASKED = [
     OWNER_ASKS, "When will it reach him?", "did it go?", "did the message go", "was it sent?", "has it been read?", "Has he read it?", "did she get the message", "is the message delivered?", "when will the message go to Babu Rao?",
@@ -127,7 +195,7 @@ def test_anything_else_goes_on_as_before(text: str) -> None:
 
 
 def _row(name: str, body: str = "How are you?", **kw: Any) -> dict[str, Any]:
-    return {"id": str(uuid.uuid4()), "status": "sent", "reason": None, "scheduled_for": None, "claimed_at": None, "sent_at": "2026-12-25T09:05:00+00:00", "failure_code": None, "body": body, "created_at": datetime.now(UTC).isoformat(), "contact": {"full_name": name}, **kw}
+    return {"id": str(uuid.uuid4()), "contact_id": str(uuid.uuid5(uuid.NAMESPACE_DNS, name)), "status": "sent", "reason": None, "scheduled_for": None, "claimed_at": None, "sent_at": "2026-12-25T09:05:00+00:00", "failure_code": None, "body": body, "created_at": datetime.now(UTC).isoformat(), "contact": {"full_name": name}, **kw}
 
 
 def test_which_message_is_meant() -> None:
@@ -143,6 +211,43 @@ def test_which_message_is_meant() -> None:
     assert named and named.name == "babu" and mw.find([asha, babu], [], named) is babu
     parcel = mw.asked("did it reach Asha?")
     assert parcel and mw.find([asha, babu], said, parcel) is None, "the talk's message went to somebody else"
+
+
+def _said(name: str, text: str) -> dict[str, str]:
+    return {"role": "assistant", "body": f'Sending to {name} in 30 seconds: "{text}". Tap Undo to stop it.'}
+
+
+LONG = "Hello, thank you for visiting us last week. We have kept your papers ready and "
+
+
+def test_two_customers_whose_messages_start_the_same_are_never_mixed_up() -> None:
+    """The review of 25 Dec 2026: only the first letters were compared, so "send it now" could take another customer's message."""
+    clinic, gym = _row("Asha Devi", LONG + "your report is here."), _row("Babu Rao", LONG + "your membership card is here.")
+    for rows in ([clinic, gym], [gym, clinic]):
+        assert mw._of_this_talk(rows, [_said("Asha Devi", clinic["body"])]) is clinic and mw._of_this_talk(rows, [_said("Babu Rao", gym["body"])]) is gym
+    ravi, kumar = _row("Ravi"), _row("Ravi Kumar")
+    for rows in ([ravi, kumar], [kumar, ravi]):
+        assert mw._of_this_talk(rows, [_said("Ravi Kumar", "How are you?")]) is kumar, "the same words to both: the whole name decides"
+    twin = _row("Ravi", contact_id=str(uuid.uuid4()))
+    assert mw._of_this_talk([ravi, twin], [_said("Ravi", "How are you?")]) is None, "two people of one name: never a guess"
+    assert mw._of_this_talk([gym], [_said("Asha Devi", gym["body"])]) is None and mw._of_this_talk([_row("Asha Devi", "How are you? Come soon.")], [_said("Asha Devi", "How are you?")]) is None
+    line = "\n\nThis message is from the business's AI assistant."
+    cut = _row("Asha Devi", "x" * 400 + line)
+    assert mw._of_this_talk([cut], [_said("Asha Devi", "x" * 300)]) is cut
+    two = _row("Asha Devi", "Hello.\n\nWe are open." + line)
+    assert mw._of_this_talk([two], [_said("Asha Devi", "Hello.\n\nWe are open.")]) is two
+
+
+def test_send_it_now_takes_only_the_message_the_last_answer_is_about() -> None:
+    from types import SimpleNamespace
+
+    box, asha = RouteOutbox(), _row("Asha Devi", status="queued", reason="owner_approved", scheduled_for=next_nine())
+    box.messages[asha["id"]] = asha
+    box.stopped[asha["id"]] = "billing"
+    ctx = SimpleNamespace(principal=SimpleNamespace(token="t"), tenant=SimpleNamespace(id=uuid.uuid4()))  # noqa: S106
+    runtime = SimpleNamespace(outbox=box)
+    elsewhere = [_said("Asha Devi", "How are you?"), {"role": "assistant", "body": "Babu Rao has no visit this week."}]
+    assert mw.send_now(runtime, ctx, elsewhere, "en") is None and "outbox_send_now" not in box.names()
 
 
 STATES = [
@@ -219,6 +324,13 @@ def test_the_button_by_night_waits_for_the_morning() -> None:
     box.night_until = next_nine()
     r = client.post(f"{OUTBOX_BASE}/outbox/messages/{mid}/send-now", headers=auth("a_owner")).json()
     assert r["result"] == "waiting" and r["goes_at"] == r["message"]["goes_at"] is not None and "outbox_claim_due" not in box.names()
+
+
+def test_the_button_for_a_message_stopped_for_billing_waits_without_a_time() -> None:
+    client, box, mid = _sendable()
+    box.stopped[mid] = "billing"
+    r = client.post(f"{OUTBOX_BASE}/outbox/messages/{mid}/send-now", headers=auth("a_owner")).json()
+    assert r["result"] == "waiting" and r["goes_at"] is None
 
 
 def test_the_button_has_the_rights_of_undo() -> None:

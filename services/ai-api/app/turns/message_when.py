@@ -28,7 +28,7 @@ logger = logging.getLogger("app.turns.message_when")
 RECENT = 40          # the newest messages of the business that are looked at
 NEWEST_DAYS = 3      # "did the message go?" with no message in the talk: the newest one, when it is this young
 REPLIES_BACK = 3     # "it" is the message of one of the last three answers
-BODY_CHARS = 60      # enough of the words to know the message again in the answer that quoted it
+QUOTED = 300         # an answer quotes at most so many letters of a message
 
 
 def _set(words: str) -> frozenset[str]:
@@ -125,14 +125,26 @@ def _name_of(row: dict[str, Any]) -> str:
     return str(contact.get("full_name") or "").strip() if isinstance(contact, dict) else ""
 
 
+def _tight(text: Any) -> str:
+    return "".join(str(text or "").split())
+
+
+def _quotes(row: dict[str, Any]) -> tuple[str, ...]:
+    """How an answer quotes this message: the whole text (cut at 300 letters, app/turns/act.py), without the line the outbox added at the end, or with it when nothing was added."""
+    body = str(row.get("body") or "")
+    return tuple(f'"{q}"' for q in {_tight(body[:QUOTED]), _tight(body.rpartition("\n\n")[0][:QUOTED])} if q)
+
+
 def _of_this_talk(rows: list[dict[str, Any]], history: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """The newest message whose words one of the last answers quoted ("Sending to Asha ...: "How are you?"")."""
-    replies = [" ".join(str(h.get("body") or "").split()) for h in history if h.get("role") != "user"][-REPLIES_BACK:]
+    """The message the newest announcing answer is about ("Sending to Asha ...: "How are you?""): the WHOLE quoted text and the contact's name are in that answer. Two people it could be: None, never a guess (the review of
+    25 Dec 2026: the same first words went to two customers)."""
+    replies = [_tight(h.get("body")) for h in history if h.get("role") != "user"][-REPLIES_BACK:]
     for reply in reversed(replies):
-        for row in rows:
-            start = " ".join(str(row.get("body") or "").split("\n\n")[0].split())[:BODY_CHARS]
-            if start and f'"{start}' in reply:
-                return row
+        said = [(len(_tight(_name_of(r))), r) for r in rows if _name_of(r) and _tight(_name_of(r)) in reply and any(q in reply for q in _quotes(r))]
+        if said:
+            longest = max(n for n, _ in said)   # "Ravi Kumar" also holds "Ravi"
+            meant = [r for n, r in said if n == longest]
+            return meant[0] if len({str(r.get("contact_id")) for r in meant}) == 1 else None
     return None
 
 
@@ -169,6 +181,7 @@ WORDS: dict[str, dict[str, str]] = {
         "read": "{name} read it {when}.",
         "stopped": "It did not go to {name}: it was stopped before it left.",
         "failed": "It did not reach {name}. {why}",
+        "waits": "It has not gone to {name}. {why}",
         "own_phone": "I did not send it to {name}. It waits for you to send it from your own WhatsApp.",
         "none": "I find no message sent from here in the last days. Tell me who it was for and I will look.",
     },
@@ -182,6 +195,7 @@ WORDS: dict[str, dict[str, str]] = {
         "read": "{name} {when} చదివారు.",
         "stopped": "{name} కి వెళ్ళలేదు: వెళ్ళే ముందే ఆపేశారు.",
         "failed": "{name} కి చేరలేదు. {why}",
+        "waits": "{name} కి వెళ్ళలేదు. {why}",
         "own_phone": "{name} కి నేను పంపలేదు. మీ సొంత WhatsApp నుంచి మీరు పంపడం కోసం ఆగింది.",
         "none": "ఈ మధ్య ఇక్కడి నుంచి వెళ్ళిన మెసేజ్ ఏదీ కనిపించలేదు. ఎవరికి పంపారో చెప్పండి, చూస్తాను.",
     },
@@ -195,6 +209,7 @@ WORDS: dict[str, dict[str, str]] = {
         "read": "{name} ने {when} पढ़ लिया।",
         "stopped": "{name} को नहीं गया: जाने से पहले रोक दिया गया।",
         "failed": "{name} तक नहीं पहुँचा। {why}",
+        "waits": "{name} को नहीं गया है। {why}",
         "own_phone": "{name} को मैंने नहीं भेजा। यह आपके अपने WhatsApp से भेजे जाने का इंतज़ार कर रहा है।",
         "none": "पिछले दिनों यहाँ से भेजा कोई मैसेज नहीं मिला। बताइए किसके लिए था, मैं देखती हूँ।",
     },
@@ -208,6 +223,7 @@ WORDS: dict[str, dict[str, str]] = {
         "read": "{name} {when} ಓದಿದ್ದಾರೆ.",
         "stopped": "{name} ಗೆ ಹೋಗಲಿಲ್ಲ: ಹೋಗುವ ಮೊದಲೇ ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
         "failed": "{name} ಗೆ ತಲುಪಲಿಲ್ಲ. {why}",
+        "waits": "{name} ಗೆ ಹೋಗಿಲ್ಲ. {why}",
         "own_phone": "{name} ಗೆ ನಾನು ಕಳುಹಿಸಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ ವಾಟ್ಸಾಪ್‌ನಿಂದ ನೀವು ಕಳುಹಿಸಲು ಕಾಯುತ್ತಿದೆ.",
         "none": "ಇತ್ತೀಚೆಗೆ ಇಲ್ಲಿಂದ ಹೋದ ಮೆಸೇಜ್ ಯಾವುದೂ ಕಾಣಲಿಲ್ಲ. ಯಾರಿಗೆ ಕಳುಹಿಸಿದ್ದು ಎಂದು ಹೇಳಿ, ನೋಡುತ್ತೇನೆ.",
     },
@@ -215,6 +231,8 @@ WORDS: dict[str, dict[str, str]] = {
 # why it did not go, in the reader's language; the closed words are app/whatsapp/not_sent.py's. A word that is not here: "other".
 _GROUP = {
     **dict.fromkeys(("window_closed", "no_inbound_window", "template_required", "template_missing", "template_params", "template_paused", "template_disabled", "send_failed"), "template"),
+    "closes_by_morning": "closes",
+    "billing": "billing",
     **dict.fromkeys(("recipient_unreachable", "unreachable", "no_phone", "no_contact", "no_key", "bad_request"), "number"),
     **dict.fromkeys(("stopped", "erased", "opted_out_marketing"), "stopped"),
     **dict.fromkeys(("no_opt_in",), "consent"),
@@ -224,6 +242,8 @@ _GROUP = {
 WHY: dict[str, dict[str, str]] = {
     "en": {
         "template": "More than 24 hours have passed since they wrote, and WhatsApp then only allows an approved template. Send a template from the chat.",
+        "closes": "It is night in India now, and by the morning more than 24 hours will have passed since they wrote. WhatsApp then allows only an approved template: send one from the chat, or wait until they write.",
+        "billing": "Your plan does not allow messages now. Open Billing to see why.",
         "number": "WhatsApp could not reach their number. Check the number, or call them.",
         "stopped": "They asked us to stop, so nothing is sent to them.",
         "consent": "They have not agreed to WhatsApp messages yet. Ask for their consent first, or wait until they write.",
@@ -233,6 +253,8 @@ WHY: dict[str, dict[str, str]] = {
     },
     "te": {
         "template": "వాళ్ళు రాసి 24 గంటలు దాటింది, ఆ తర్వాత WhatsApp ఆమోదించిన template మాత్రమే పంపనిస్తుంది. చాట్ నుంచి ఒక template పంపండి.",
+        "closes": "ఇండియాలో ఇప్పుడు రాత్రి, ఉదయానికి వాళ్ళు రాసి 24 గంటలు దాటిపోతుంది. ఆ తర్వాత WhatsApp ఆమోదించిన template మాత్రమే పంపనిస్తుంది: చాట్ నుంచి ఒకటి పంపండి, లేదా వాళ్ళు రాసే వరకు ఆగండి.",
+        "billing": "మీ ప్లాన్ ఇప్పుడు మెసేజ్‌లను అనుమతించడం లేదు. ఎందుకో చూడడానికి బిల్లింగ్ తెరవండి.",
         "number": "WhatsApp ఆ నంబర్‌కి చేరలేకపోయింది. నంబర్ సరిచూడండి, లేదా కాల్ చేయండి.",
         "stopped": "మెసేజ్‌లు వద్దని వాళ్ళు చెప్పారు, అందుకే ఏమీ పంపడం లేదు.",
         "consent": "WhatsApp మెసేజ్‌లకు వాళ్ళు ఇంకా ఒప్పుకోలేదు. ముందు వాళ్ళ అనుమతి అడగండి, లేదా వాళ్ళు రాసే వరకు ఆగండి.",
@@ -242,6 +264,8 @@ WHY: dict[str, dict[str, str]] = {
     },
     "hi": {
         "template": "उनके लिखे 24 घंटे से ज़्यादा हो गए, इसके बाद WhatsApp सिर्फ़ मंज़ूर template भेजने देता है। चैट से एक template भेजिए।",
+        "closes": "भारत में अभी रात है, और सुबह तक उनके लिखे 24 घंटे से ज़्यादा हो जाएँगे। तब WhatsApp सिर्फ़ मंज़ूर template भेजने देता है: चैट से एक भेजिए, या उनके लिखने का इंतज़ार कीजिए।",
+        "billing": "आपका प्लान अभी मैसेज की अनुमति नहीं देता। क्यों, यह बिलिंग खोलकर देखिए।",
         "number": "WhatsApp उनके नंबर तक नहीं पहुँच पाया। नंबर देख लीजिए, या कॉल कीजिए।",
         "stopped": "उन्होंने मैसेज बंद करने को कहा है, इसलिए कुछ नहीं भेजा जाता।",
         "consent": "उन्होंने WhatsApp मैसेज के लिए अभी हाँ नहीं कहा है। पहले उनकी सहमति लीजिए, या उनके लिखने का इंतज़ार कीजिए।",
@@ -251,6 +275,8 @@ WHY: dict[str, dict[str, str]] = {
     },
     "kn": {
         "template": "ಅವರು ಬರೆದು 24 ಗಂಟೆ ದಾಟಿದೆ, ಆಮೇಲೆ ವಾಟ್ಸಾಪ್ ಅನುಮೋದಿತ ಟೆಂಪ್ಲೇಟ್ ಮಾತ್ರ ಕಳುಹಿಸಲು ಬಿಡುತ್ತದೆ. ಚಾಟ್‌ನಿಂದ ಒಂದು ಟೆಂಪ್ಲೇಟ್ ಕಳುಹಿಸಿ.",
+        "closes": "ಭಾರತದಲ್ಲಿ ಈಗ ರಾತ್ರಿ, ಬೆಳಿಗ್ಗೆ ಹೊತ್ತಿಗೆ ಅವರು ಬರೆದು 24 ಗಂಟೆ ದಾಟಿರುತ್ತದೆ. ಆಮೇಲೆ ವಾಟ್ಸಾಪ್ ಅನುಮೋದಿತ ಟೆಂಪ್ಲೇಟ್ ಮಾತ್ರ ಕಳುಹಿಸಲು ಬಿಡುತ್ತದೆ: ಚಾಟ್‌ನಿಂದ ಒಂದನ್ನು ಕಳುಹಿಸಿ, ಅಥವಾ ಅವರು ಬರೆಯುವವರೆಗೆ ಕಾಯಿರಿ.",
+        "billing": "ನಿಮ್ಮ ಪ್ಲಾನ್ ಈಗ ಮೆಸೇಜ್‌ಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ. ಯಾಕೆ ಎಂದು ನೋಡಲು ಬಿಲ್ಲಿಂಗ್ ತೆರೆಯಿರಿ.",
         "number": "ವಾಟ್ಸಾಪ್ ಆ ನಂಬರ್‌ಗೆ ತಲುಪಲಿಲ್ಲ. ನಂಬರ್ ಪರಿಶೀಲಿಸಿ, ಅಥವಾ ಕಾಲ್ ಮಾಡಿ.",
         "stopped": "ಮೆಸೇಜ್ ಬೇಡ ಎಂದು ಅವರು ಹೇಳಿದ್ದಾರೆ, ಹಾಗಾಗಿ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
         "consent": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್‌ಗೆ ಅವರು ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ. ಮೊದಲು ಅವರ ಒಪ್ಪಿಗೆ ಕೇಳಿ, ಅಥವಾ ಅವರು ಬರೆಯುವವರೆಗೆ ಕಾಯಿರಿ.",
@@ -266,8 +292,12 @@ def _say(key: str, language: str, **kw: str) -> str:
     return WORDS.get(language, WORDS["en"])[key].format(**kw)
 
 
-def state_words(row: dict[str, Any], events: list[dict[str, Any]], language: Language, now: datetime | None = None) -> str:
-    """One or two sentences from the message's own state. Nothing is guessed: "arrived" and "read" only when WhatsApp said so."""
+def why(word: str, language: str) -> str:
+    return WHY.get(language, WHY["en"])[_GROUP.get(word, "other")]
+
+
+def state_words(row: dict[str, Any], events: list[dict[str, Any]], language: Language, now: datetime | None = None, stopped: str | None = None) -> str:
+    """`stopped`: why a waiting message cannot go at its time (the database's outbox_outlook); no time is told then. One or two sentences from the message's own state. Nothing is guessed: "arrived" and "read" only when WhatsApp said so."""
     now = now or datetime.now(UTC)
     lang = language if language in WORDS else "en"
     name = _name_of(row) or _THEM[lang]
@@ -283,10 +313,12 @@ def state_words(row: dict[str, Any], events: list[dict[str, Any]], language: Lan
         return " ".join(_say(key, lang, name=name, when=at(when)).split())
 
     def failed(word: str) -> str:
-        return _say("failed", lang, name=name, why=WHY[lang][_GROUP.get(word, "other")])
+        return _say("failed", lang, name=name, why=why(word, lang))
 
     if status == "needs_approval":
         return told("approval")
+    if status == "queued" and stopped is not None:
+        return _say("waits", lang, name=name, why=why(stopped, lang))
     if status == "queued":
         morning = night.goes_at(status, row.get("scheduled_for"), now)
         if morning is not None:
@@ -324,7 +356,8 @@ def answer(runtime: Any, token: str, tenant: uuid.UUID, text: str, history: list
         if row is None:
             return _say("none", language) if q.message_named and not q.name else None
         events = outbox.list_events(token, tenant, [uuid.UUID(str(row["id"]))]) if row.get("status") == "sent" else []
-        return state_words(row, events, language)
+        stopped = outbox.outlook(token, tenant, [uuid.UUID(str(row["id"]))]).get(str(row["id"])) if row.get("status") == "queued" else None
+        return state_words(row, events, language, stopped=stopped)
     except Exception as exc:   # the class only: a question about a message never fails the turn
         logger.warning("message when: the messages could not be read: %s", exc.__class__.__name__)
         return None
@@ -342,7 +375,8 @@ def send_now(runtime: Any, ctx: Any, history: list[dict[str, Any]], language: La
     token, tenant = ctx.principal.token, ctx.tenant.id
     try:
         row = _of_this_talk(outbox.recent(token, tenant, RECENT), history)
-        if row is None:
+        last = next((_tight(h.get("body")) for h in reversed(history) if h.get("role") != "user"), "")
+        if row is None or _tight(_name_of(row)) not in last:   # the last answer is about somebody or something else: "it" is not this message
             return None
         message_id = uuid.UUID(str(row["id"]))
         try:
@@ -350,11 +384,12 @@ def send_now(runtime: Any, ctx: Any, history: list[dict[str, Any]], language: La
         except OutboxStateError:
             pass   # undone, waiting for an approval, or for the owner's own WhatsApp: the state says which
         row = {**row, **(outbox.get_message(token, tenant, message_id) or {})}
+        stopped = outbox.outlook(token, tenant, [message_id]).get(str(message_id)) if row.get("status") == "queued" else None
     except Exception as exc:
         logger.warning("message when: send now failed: %s", exc.__class__.__name__)
         return None
     status = str(row.get("status") or "")
-    morning = night.goes_at(status, row.get("scheduled_for"))
+    morning = night.goes_at(status, row.get("scheduled_for")) if stopped is None else None
     text = str(row.get("body") or "").split("\n\n")[0][:300]
     card = _card(message_id, _name_of(row) or "", text, status, goes_at=morning) if status == "sent" or morning is not None else None
-    return state_words(row, [], language), card
+    return state_words(row, [], language, stopped=stopped), card

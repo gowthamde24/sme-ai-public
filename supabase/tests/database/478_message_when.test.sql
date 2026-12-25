@@ -40,8 +40,8 @@ create function pg_temp.row(p_from text, k text) returns text language sql as $$
 create function pg_temp.item(p_from text, n int, k text) returns text language sql as $$
   select pg_temp.q('a_sales', format($q$select public.conversation_thread(%L, %L) -> 'items' -> %s ->> %L$q$, tests.tid('a'), pg_temp.lead(p_from), n, k)) $$;
 
--- six people wrote two days ago (their WhatsApp window is closed)
-select pg_temp.pin('2026-10-03 12:00:00+05:30');
+-- six people wrote in the evening: their 24 hours are open the next morning too
+select pg_temp.pin('2026-10-05 20:00:00+05:30');
 select is(pg_temp.writes('001100000' || n, 'Hello'), 'stored', 'setup ' || n) from generate_series(1, 6) n;
 
 -- A. by night the morning is said at once
@@ -94,6 +94,7 @@ update public.outbox_messages set status = 'sent', sent_at = app.outbox_now(), a
 select is(pg_temp.j(pg_temp.now_('m5'), 'status'), 'sent', 'B15 after it went: it says so');
 select is(pg_temp.row('0011000005', 'reply_state'), 'sent', 'B16 now it is an answer');
 select is(pg_temp.q('a_owner', format($q$select public.outbox_quiet_until(%L) ->> 'goes_at'$q$, tests.tid('a'))), null, 'B17 no quiet hours by day');
+select is(pg_temp.writes('0011000006', 'Are you open?'), 'stored', 'B17b');
 select pg_temp.sub('m6', '0011000006', 'How are you?');
 select is(pg_temp.row('0011000006', 'reply_state'), 'waiting_approval', 'B18 waiting for a person');
 select pg_temp.pin('2026-10-06 20:59:45+05:30');
@@ -158,5 +159,69 @@ select is(pg_temp.row('0011000009', 'handled_by') || '/' || pg_temp.row('0011000
 -- F. who may call what
 select ok(not has_function_privilege('anon', 'public.outbox_send_now(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'public.outbox_quiet_until(uuid)', 'execute'), 'F1 nobody without a sign-in');
 select ok(not has_function_privilege('authenticated', 'app.outbox_says_ai(text)', 'execute') and not has_function_privilege('authenticated', 'app.outbox_goes_at(text, timestamptz)', 'execute'), 'F2 the helpers stay inside');
+select ok(not has_function_privilege('anon', 'public.outbox_outlook(uuid, uuid[])', 'execute') and not has_function_privilege('authenticated', 'app.outbox_stopped(public.outbox_messages, timestamptz)', 'execute'), 'F3 nor the reasons');
+
+-- G. a time is never promised at which the message is sure to fail
+create function pg_temp.look(p_msg text) returns text language sql as $$
+  select pg_temp.q('a_owner', format($q$select public.outbox_outlook(%L, array[%L]::uuid[]) ->> %L$q$, tests.tid('a'), tests.rid(p_msg), tests.rid(p_msg))) $$;
+create function pg_temp.st(p_msg text) returns text language sql as $$ select status || '/' || reason || '/' || coalesce(failure_code, '-') from public.outbox_messages where id = tests.rid(p_msg) $$;
+select pg_temp.pin('2026-11-02 10:00:00+05:30');
+select is(pg_temp.writes('00110000' || n, 'Hello'), 'stored', 'G0 ' || n) from generate_series(21, 26) n;
+-- the usual evening: they wrote at 10:00 (open until 10:00 tomorrow) or at 8:30 (over before 9:00 tomorrow)
+select pg_temp.pin('2026-11-03 08:30:00+05:30');
+select is(pg_temp.writes('0011000022', 'Hello'), 'stored', 'G1');
+select is(pg_temp.writes('0011000025', 'Hello'), 'stored', 'G1b');
+select pg_temp.pin('2026-11-03 10:00:00+05:30');
+select is(pg_temp.writes('0011000021', 'Hello'), 'stored', 'G2');
+select pg_temp.pin('2026-11-03 23:44:00+05:30');
+select pg_temp.sub('g1', '0011000021', 'How are you?');
+select is((pg_temp.j(pg_temp.say('g1'), 'scheduled_for'))::timestamptz, '2026-11-04 09:00:00+05:30'::timestamptz, 'G3 still open at 9:00: the morning is promised');
+select pg_temp.sub('g2', '0011000022', 'How are you?');
+create temp table said as select pg_temp.say('g2') as x;
+select is(pg_temp.j(x, 'status') || '/' || pg_temp.j(x, 'stopped') || '/' || pg_temp.j(x, 'send_now') || '/' || pg_temp.j(x, 'window_now'), 'failed/template_required/false/true', 'G4 open now, over at 9:00, and the night holds it: said at once, no time') from said;
+select is(pg_temp.st('g2'), 'failed/send_failed/template_required', 'G5 closed with the usual code');
+select is(pg_temp.item('0011000022', 0, 'goes_at'), null, 'G6 the chat names no time');
+select is(pg_temp.item('0011000022', 0, 'hold_reason'), 'window_closed', 'G6b and says it will not go by itself');
+select is(pg_temp.row('0011000022', 'reply_state'), null, 'G6d the list shows the customer''s message, as for every failed one');
+select is(pg_temp.item('0011000021', 0, 'hold_reason') || '/' || pg_temp.row('0011000021', 'hold_reason'), 'quiet_hours/quiet_hours', 'G6c the one that goes in the morning');
+select is(pg_temp.j(pg_temp.now_('g2'), 'status'), 'failed', 'G7 "send now" does not bring it back');
+select pg_temp.sub('g3', '0011000023', 'How are you?');
+select is(pg_temp.j(pg_temp.say('g3'), 'window_now') || '/' || pg_temp.st('g3'), 'false/failed/send_failed/template_required', 'G8 over since this morning');
+-- by day
+select pg_temp.pin('2026-11-04 08:59:45+05:30');
+select pg_temp.claim();
+select is((select claimed_at from public.outbox_messages where id = tests.rid('g1')), null, 'G9 not before 9:00');
+select pg_temp.pin('2026-11-04 12:00:00+05:30');
+select pg_temp.sub('g4', '0011000024', 'How are you?');
+select is(pg_temp.j(pg_temp.say('g4'), 'send_now') || '/' || pg_temp.st('g4'), 'false/failed/send_failed/template_required', 'G10 by day: not "in 30 seconds"');
+select pg_temp.pin('2026-11-05 10:00:00+05:30');
+select is(pg_temp.writes('0011000025', 'Hello again'), 'stored', 'G11');
+select pg_temp.pin('2026-11-06 09:59:45+05:30');
+select pg_temp.sub('g5', '0011000025', 'How are you?');
+update said set x = pg_temp.say('g5');
+select is(pg_temp.j(x, 'status') || '/' || pg_temp.j(x, 'stopped') || '/' || pg_temp.j(x, 'send_now'), 'queued/template_required/true', 'G12 it closes within the 30 seconds: "send now" is the way') from said;
+select is(pg_temp.look('g5'), 'template_required', 'G13 and at its time it cannot go');
+select is(pg_temp.item('0011000025', 0, 'hold_reason'), 'window_closed', 'G13b so says the chat');
+select is(pg_temp.row('0011000025', 'hold_reason'), 'window_closed', 'G13c and the list');
+select pg_temp.now_('g5');
+select pg_temp.claim();
+select is((select claimed_at from public.outbox_messages where id = tests.rid('g5')), '2026-11-06 09:59:45+05:30'::timestamptz, 'G14 sent now, it is handed over at once');
+-- a hold for the owner's own WhatsApp is not the system's to judge
+select pg_temp.sub('g6', '0011000026', 'How are you?');
+select is(pg_temp.j(pg_temp.say('g6', 86400), 'status'), 'queued', 'G15 the hold of a day stays');
+-- stopped for billing: it waits, and no time is told
+select pg_temp.pin('2026-11-06 20:00:00+05:30');
+select is(pg_temp.writes('0011000023', 'Hello'), 'stored', 'G16');
+select pg_temp.pin('2026-11-06 23:00:00+05:30');
+create or replace function app.billing_read_only(p_tenant uuid) returns boolean language sql stable security definer set search_path = '' as $$ select true $$;
+select pg_temp.sub('g7', '0011000023', 'How are you?');
+update said set x = pg_temp.say('g7');
+select is(pg_temp.j(x, 'status') || '/' || pg_temp.j(x, 'stopped'), 'queued/billing', 'G17 it waits for the plan') from said;
+select is(pg_temp.item('0011000023', 0, 'goes_at'), null, 'G18 no time in the chat');
+select is(pg_temp.row('0011000023', 'goes_at') is null and pg_temp.row('0011000023', 'reply_state') = 'waiting', true, 'G19 nor in the list');
+select is(pg_temp.look('g7'), 'billing', 'G20 the reason');
+select is(pg_temp.item('0011000023', 0, 'hold_reason'), null, 'G20b not one of the two words');
+select is(pg_temp.q('a_owner', format($q$select public.outbox_quiet_until(%L) ->> 'stopped'$q$, tests.tid('a'))), 'billing', 'G21 for messages to several people');
+select is(pg_temp.q('b_owner', format($q$select public.outbox_outlook(%L, '{}'::uuid[])$q$, tests.tid('a'))), 'ERR:42501', 'G22 not another business''s');
 select * from finish();
 rollback;

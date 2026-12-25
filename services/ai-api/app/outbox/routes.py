@@ -11,7 +11,7 @@ NOTE: no `from __future__ import annotations` here, for the same reason as app/o
 
 import logging
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -114,12 +114,22 @@ def _events(runtime: Runtime, ctx: TenantContext, message_id: uuid.UUID) -> list
     return [service.event_out(r, names) for r in rows]
 
 
+def _outlook(runtime: Runtime, ctx: TenantContext, rows: list[dict[str, Any]]) -> dict[str, str]:
+    """Which waiting messages of these rows cannot go at their time, and why. Asked only when one waits; a hold of hours for the owner's own WhatsApp is not the system's to send, so it is not asked about."""
+    soon = datetime.now(UTC) + timedelta(minutes=10)
+    waiting = [
+        uuid.UUID(str(r["id"])) for r in rows
+        if r.get("status") == "queued" and not r.get("claimed_at") and (night.goes_at("queued", r.get("scheduled_for")) is not None or night.due_by(r.get("scheduled_for"), soon))
+    ]
+    return _repo(runtime).outlook(ctx.principal.token, ctx.tenant.id, waiting[:100]) if waiting else {}
+
+
 def _message(runtime: Runtime, ctx: TenantContext, message_id: uuid.UUID) -> OutboxMessageOut:
     """One message with its media and its events (the detail shape)."""
     row = _repo(runtime).get_message(ctx.principal.token, ctx.tenant.id, message_id)
     if row is None:
         raise not_found()
-    return service.message_out(row, _urls(runtime, ctx, [row]), _events(runtime, ctx, message_id))
+    return service.message_out(row, _urls(runtime, ctx, [row]), _events(runtime, ctx, message_id), _outlook(runtime, ctx, [row]).get(str(row["id"])))
 
 
 def _dispatch(runtime: Runtime, ctx: TenantContext) -> DispatchOut | None:
@@ -353,9 +363,9 @@ def list_messages(
             limit=paging.ask(limit, PAGE_MOST),
         )
     rows, more = paging.cut(rows, limit, PAGE_MOST)
-    urls = _urls(runtime, ctx, rows)
+    urls, stopped = _urls(runtime, ctx, rows), _outlook(runtime, ctx, rows)
     return OutboxPageOut(
-        items=[service.message_out(r, urls) for r in rows],
+        items=[service.message_out(r, urls, stopped=stopped.get(str(r["id"]))) for r in rows],
         next_cursor=service.next_cursor(rows, limit) if more else None,
     )
 
@@ -394,9 +404,9 @@ def list_approvals(
         limit=paging.ask(limit, PAGE_MOST),
     )
     rows, more = paging.cut(rows, limit, PAGE_MOST)
-    urls = _urls(runtime, ctx, rows)
+    urls, stopped = _urls(runtime, ctx, rows), _outlook(runtime, ctx, rows)
     return OutboxPageOut(
-        items=[service.message_out(r, urls) for r in rows],
+        items=[service.message_out(r, urls, stopped=stopped.get(str(r["id"]))) for r in rows],
         next_cursor=service.next_cursor(rows, limit) if more else None,
     )
 
@@ -445,7 +455,7 @@ def send_now(runtime: Runtime, ctx: TenantContext, message_id: uuid.UUID) -> Sen
         _dispatch(runtime, ctx)
     message = _message(runtime, ctx, message_id)
     result: Literal["sent", "sending", "waiting", "not_sent"] = (
-        "sent" if message.status == "sent" else "waiting" if message.goes_at is not None else "sending" if message.status == "queued" else "not_sent"
+        "sent" if message.status == "sent" else "waiting" if message.goes_at is not None or (message.status == "queued" and _outlook(runtime, ctx, [row | {"id": str(message_id)}])) else "sending" if message.status == "queued" else "not_sent"
     )
     return SendNowOut(result=result, goes_at=message.goes_at, message=message)
 

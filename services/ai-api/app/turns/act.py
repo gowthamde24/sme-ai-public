@@ -21,6 +21,7 @@ from app.assistant_work import card_words as cw
 from app.outbox import night
 from app.tasks import compose
 from app.tasks.models import TaskOut
+from app.turns import message_when
 
 logger = logging.getLogger("app.turns.act")
 
@@ -89,6 +90,19 @@ NIGHT_UNDO = {
     "hi": "रोकना हो तो \"वापस लें\" दबाइए।",
     "kn": "ನಿಲ್ಲಿಸಲು \"ಹಿಂತೆಗೆದುಕೊಳ್ಳಿ\" ಒತ್ತಿ.",
 }
+# a message that cannot go at its time (owner's review, 25 Dec 2026): no time is told, only why and what helps. {why} is app/turns/message_when.py's sentence. DRAFTS like the ones above.
+CANNOT = {
+    "en": "This did not go to {name}: \"{text}\". {why}",
+    "te": "ఇది {name} కి వెళ్ళలేదు: \"{text}\". {why}",
+    "hi": "यह {name} को नहीं गया: \"{text}\"। {why}",
+    "kn": "ಇದು {name} ಗೆ ಹೋಗಲಿಲ್ಲ: \"{text}\". {why}",
+}
+LAST_CHANCE = {   # it could go now, but not any more at the end of the grace window
+    "en": "WhatsApp allows this message to {name} only for a few seconds more: \"{text}\". To send it, say \"send it now\".",
+    "te": "{name} కి ఈ మెసేజ్ పంపడానికి WhatsApp ఇంకా కొన్ని సెకన్లే అనుమతిస్తుంది: \"{text}\". పంపాలంటే \"ఇప్పుడే పంపు\" అనండి.",
+    "hi": "{name} को यह मैसेज WhatsApp बस कुछ सेकंड और भेजने देगा: \"{text}\"। भेजना हो तो \"अभी भेजो\" कहिए।",
+    "kn": "{name} ಗೆ ಈ ಮೆಸೇಜ್ ಕಳುಹಿಸಲು ವಾಟ್ಸಾಪ್ ಇನ್ನು ಕೆಲವೇ ಸೆಕೆಂಡು ಬಿಡುತ್ತದೆ: \"{text}\". ಕಳುಹಿಸಲು \"ಈಗಲೇ ಕಳುಹಿಸು\" ಎನ್ನಿ.",
+}
 # a message to several people: true whether the messages still need an approval or not
 NIGHT_MANY = {
     "en": "It is night in India: no message goes before {when}.",
@@ -96,6 +110,24 @@ NIGHT_MANY = {
     "hi": "भारत में अभी रात है: {when} से पहले कोई मैसेज नहीं जाएगा।",
     "kn": "ಭಾರತದಲ್ಲಿ ಈಗ ರಾತ್ರಿ: {when} ಮೊದಲು ಯಾವ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
 }
+BILLING_MANY = {
+    "en": "Your plan does not allow messages now, so none will go. Open Billing to see why.",
+    "te": "మీ ప్లాన్ ఇప్పుడు మెసేజ్‌లను అనుమతించడం లేదు, కాబట్టి ఏదీ వెళ్ళదు. ఎందుకో చూడడానికి బిల్లింగ్ తెరవండి.",
+    "hi": "आपका प्लान अभी मैसेज की अनुमति नहीं देता, इसलिए कोई नहीं जाएगा। क्यों, यह बिलिंग खोलकर देखिए।",
+    "kn": "ನಿಮ್ಮ ಪ್ಲಾನ್ ಈಗ ಮೆಸೇಜ್‌ಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಯಾವುದೂ ಹೋಗುವುದಿಲ್ಲ. ಯಾಕೆ ಎಂದು ನೋಡಲು ಬಿಲ್ಲಿಂಗ್ ತೆರೆಯಿರಿ.",
+}
+
+
+@dataclass
+class Settled:
+    """What the outbox says after the owner's words: never an assumption."""
+
+    status: str
+    undo_until: datetime | None = None
+    goes_at: datetime | None = None      # the morning it waits for, only when it can go then
+    stopped: str | None = None           # billing | template_required | window_closed: it cannot go at its time
+    send_now: bool = False               # it still can go now
+    window_now: bool = False             # the customer's 24 hours are open now and over at its time
 
 
 @dataclass
@@ -127,10 +159,11 @@ def _first_name(task: TaskOut) -> str:
     return (sample[0].name or "").strip() if sample and sample[0].name else "them"
 
 
-def _card(message_id: uuid.UUID | None, name: str, text: str, state: str, *, undo_until: datetime | None = None, manual_reason: str | None = None, goes_at: datetime | None = None) -> dict[str, Any]:
+def _card(message_id: uuid.UUID | None, name: str, text: str, state: str, *, undo_until: datetime | None = None, manual_reason: str | None = None, goes_at: datetime | None = None, hold_reason: str | None = None) -> dict[str, Any]:
     """The `message` work card: who it is for (a name, never a number), the words, where it stands, how long Undo lasts. The number lives only in the web's own redirect."""
     return {"kind": "message", "id": str(message_id or uuid.uuid4()), "message_id": str(message_id) if message_id else None, "recipient": {"name": name}, "text": text, "state": state,
             "undo": {"until": undo_until.isoformat().replace("+00:00", "Z")} if undo_until else None, "manual_reason": manual_reason, "delivery": None,
+            "hold_reason": hold_reason or ("quiet_hours" if goes_at is not None else None),
             "goes_at": night.iso(goes_at)}   # by night: when it goes (Undo works until then; `undo.until` stays the 30 seconds the older web counts down)
 
 
@@ -154,12 +187,19 @@ def carry_out(runtime: Any, ctx: Any, task: TaskOut, language: str, approve: Any
     fenced = reach is not None and bool(contact.phone_last4) and not reach(contact.phone_last4)   # the test fence: nothing would leave
     approve(task.id, lambda fn, *a: fn(*a))   # a message is a quick submit to the outbox: run it now
     message_id = compose.message_id(task.id, contact.contact_id, "task")
-    status, until, goes_at = _settle(runtime, token, tenant, message_id, MANUAL_HOLD if fenced else UNDO_SECONDS)
+    done = _settle(runtime, token, tenant, message_id, MANUAL_HOLD if fenced else UNDO_SECONDS)
+    status, until, goes_at = done.status, done.undo_until, done.goes_at
     if fenced:   # approved and held (the system sends nothing): the web opens it in the owner's own WhatsApp ("Open in WhatsApp", then "I sent it")
         ready = status == "queued"
         return Acted(_line(NOT_SENT, language, name=name), "manual", _card(message_id if ready else None, name, text, "manual", manual_reason="test_recipient_only"), message_id if ready else None)
     if status == "sent":
         return Acted(_line(SENT, language, name=name, text=text), "sent", _card(message_id, name, text, "sent"), message_id)
+    if done.stopped is not None:
+        held = "window_closed" if done.stopped in night.WINDOW else None
+        if done.send_now and status == "queued":
+            return Acted(_line(LAST_CHANCE, language, name=name, text=text), "queued", _card(message_id, name, text, "queued", undo_until=until, hold_reason=held), message_id)
+        why = message_when.why("closes_by_morning" if done.window_now else done.stopped, language)
+        return Acted(_line(CANNOT, language, name=name, text=text, why=why), "queued" if status == "queued" else "not_sent", _card(message_id, name, text, "queued" if status == "queued" else "failed", hold_reason=held), message_id)
     if status == "queued":
         if goes_at is not None:
             sentence = _line(NIGHT, language, name=name, text=text, when=night.said(goes_at, language)) + (f" {_line(NIGHT_UNDO, language)}" if until else "")
@@ -171,33 +211,39 @@ def carry_out(runtime: Any, ctx: Any, task: TaskOut, language: str, approve: Any
     return Acted(_line(HELD, language, name=name, why=cw.say("not_accepted", language)), "held", _card(message_id, name, text, "failed"), message_id)
 
 
-def _settle(runtime: Any, token: str, tenant: uuid.UUID, message_id: uuid.UUID, hold: int = UNDO_SECONDS) -> tuple[str, datetime | None, datetime | None]:
+def _settle(runtime: Any, token: str, tenant: uuid.UUID, message_id: uuid.UUID, hold: int = UNDO_SECONDS) -> Settled:
     """The message's state in the outbox after the owner's words approved it: a message the policy held for approval is approved by those words (no second factor; migration 20261231840000), queued for the
     short grace window of Undo (by night until the quiet hours end: migration 20261231998825), and sent by the worker when it ends. The answer is what the outbox says, never an assumption.
-    Returns (status, when Undo ends or None, the morning it waits for or None)."""
+    A message that is sure to fail at its time comes back closed (or with `send_now` while it still can go), one stopped for billing waits without a time."""
     outbox = getattr(runtime, "outbox", None)
     if outbox is None:
-        return "", None, None
+        return Settled("")
     try:
         row = outbox.get_message(token, tenant, message_id) or {}
         status = str(row.get("status") or "")
         if status == "needs_approval":
             done = outbox.approve_said(token, tenant, message_id, hold)
             status = str(done.get("status") or "queued")
-            return status, datetime.now(UTC) + timedelta(seconds=hold), night.goes_at(status, done.get("scheduled_for")) if hold == UNDO_SECONDS else None
-        return status, None, night.goes_at(status, row.get("scheduled_for"))
+            stopped = str(done["stopped"]) if done.get("stopped") else None
+            at = night.goes_at(status, done.get("scheduled_for")) if hold == UNDO_SECONDS and stopped is None else None
+            return Settled(status, datetime.now(UTC) + timedelta(seconds=hold) if status == "queued" else None, at, stopped, done.get("send_now") is True, done.get("window_now") is True)
+        stopped = outbox.outlook(token, tenant, [message_id]).get(str(message_id)) if status == "queued" else None
+        return Settled(status, None, night.goes_at(status, row.get("scheduled_for")) if stopped is None else None, stopped)
     except Exception as exc:   # the class only: the person hears the plain reason, the log holds the class
         logger.warning("act: the message could not be settled: %s", exc.__class__.__name__)
-        return "held", None, None
+        return Settled("held")
 
 
 def night_line(runtime: Any, token: str, tenant: uuid.UUID, language: str) -> str | None:
-    """For messages to several people: "no message goes before tomorrow at 9:00", or None by day (and when it cannot be read: nothing is claimed then)."""
+    """For messages to several people: "no message goes before tomorrow at 9:00", that the plan lets none go, or None by day (and when it cannot be read: nothing is claimed then)."""
     outbox = getattr(runtime, "outbox", None)
     if outbox is None:
         return None
     try:
-        until = night.goes_at("queued", outbox.quiet_until(token, tenant))
+        now = outbox.quiet_until(token, tenant)
+        if now.get("stopped") == "billing":
+            return _line(BILLING_MANY, language)   # no time is told
+        until = night.goes_at("queued", now.get("goes_at"))
     except Exception as exc:
         logger.warning("act: the quiet hours could not be read: %s", exc.__class__.__name__)
         return None

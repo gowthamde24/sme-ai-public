@@ -311,6 +311,8 @@ class OutboxMessageOut(_Strict):
     scheduled_for: datetime | None
     # the end of the quiet hours this message waits for ("goes tomorrow at 9:00"); null when it does not wait for the morning
     goes_at: datetime | None = None
+    # quiet_hours: it goes by itself at goes_at; window_closed: it will not go by itself (the customer's 24 hours are over at its time, or were when it was tried, and no approved template fits); else null
+    hold_reason: Literal["quiet_hours", "window_closed"] | None = None
     created_at: datetime
     edited_at: datetime | None
     decided_at: datetime | None

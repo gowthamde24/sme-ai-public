@@ -7,7 +7,7 @@ The DATABASE decides when a message goes (migration 20261231998825); here its ti
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -23,6 +23,11 @@ def _moment(value: Any) -> datetime | None:
     return found if found.tzinfo is not None else found.replace(tzinfo=UTC)
 
 
+def due_by(scheduled_for: Any, moment: datetime) -> bool:
+    at = _moment(scheduled_for) if scheduled_for else None
+    return at is None or at <= moment
+
+
 def goes_at(status: Any, scheduled_for: Any, now: datetime | None = None) -> datetime | None:
     """The morning a queued message waits for, else None. The same rule as `app.outbox_goes_at`: quiet hours end on a whole hour from 7 to 10 India time, and nothing else is scheduled for such an exact moment."""
     at = _moment(scheduled_for) if status == "queued" and scheduled_for else None
@@ -30,6 +35,16 @@ def goes_at(status: Any, scheduled_for: Any, now: datetime | None = None) -> dat
         return None
     local = at.astimezone(IST)
     return at if 7 <= local.hour <= 10 and (local.minute, local.second, local.microsecond) == (0, 0, 0) else None
+
+
+WINDOW = ("template_required", "window_closed")   # the customer's 24 hours are over and no approved template fits
+
+
+def hold_reason(status: Any, failure_code: Any, at: datetime | None, stopped: str | None) -> Literal["quiet_hours", "window_closed"] | None:
+    """The same two words as `app.outbox_hold_reason`."""
+    if (status == "queued" and stopped in WINDOW) or (status == "failed" and failure_code in WINDOW):
+        return "window_closed"
+    return "quiet_hours" if at is not None else None
 
 
 def iso(at: datetime | None) -> str | None:
