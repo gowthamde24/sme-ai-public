@@ -354,12 +354,12 @@ describe("when only one half of Meta's answer arrives (first-day walk, 25 Dec 20
 describe("after Connected: the way to the four ticks while the shop is not open for real customers (first-day walk, 25 Dec 2026)", () => {
   it("shown only once the number is connected, and only when given", async () => {
     const f = fake();
-    render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={connect()} sdk={f.sdk} door={<a href="/ticks">Open it for my real customers</a>} />);
+    render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={connect()} sdk={f.sdk} door={<a href="https://shop.test/ticks">Open it for my real customers</a>} />);
     expect(screen.queryByRole("link")).toBeNull();
     await press();
     f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
     await post(finish);
     expect(await screen.findByText(/^Connected: /)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open it for my real customers" })).toHaveAttribute("href", "/ticks");
+    expect(screen.getByRole("link", { name: "Open it for my real customers" })).toHaveAttribute("href", "https://shop.test/ticks");
   });
 });

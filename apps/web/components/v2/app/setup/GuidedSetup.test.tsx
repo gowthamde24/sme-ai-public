@@ -364,8 +364,8 @@ describe("guided setup v1: skip, resume and the last screen", () => {
   });
   it("the last screen has the way to the four ticks while the shop is not open for real customers, and nothing when it is open", () => {
     writeGuided(T, { at: "ready" });
-    page(guided(), guidedActions(), null, { door: <a href="/ticks">Open it for my real customers</a> });
-    expect(within(document.querySelector('[data-step="ready"]') as HTMLElement).getByRole("link", { name: "Open it for my real customers" })).toHaveAttribute("href", "/ticks");
+    page(guided(), guidedActions(), null, { door: <a href="https://shop.test/ticks">Open it for my real customers</a> });
+    expect(within(document.querySelector('[data-step="ready"]') as HTMLElement).getByRole("link", { name: "Open it for my real customers" })).toHaveAttribute("href", "https://shop.test/ticks");
     cleanup();
     writeGuided(T, { at: "ready" });
     page();
