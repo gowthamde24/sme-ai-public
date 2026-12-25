@@ -523,7 +523,9 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
   // the step is drawn again after Back then Continue: the status the page was drawn with may be old (review, 25 Dec 2026: it showed "not started" after a Start), so it is read once when the step opens
   React.useEffect(() => {
     let live = true;
-    void actions.status().then((s) => (live && s ? setStatus(s) : undefined));
+    // the same counter as the polls: a slow first answer never puts back an older state (created -> "Start verification") after a step went through
+    const at = runs.current;
+    void actions.status().then((s) => (live && s && runs.current === at ? setStatus(s) : undefined), () => undefined);
     return () => {
       live = false;
     };
@@ -532,9 +534,16 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
     runs.current += 1;
     setBusy(true);
     setFail(null);
-    const r = await go().catch((): KycResult => ({ ok: false, error: "down" }));
-    runs.current += 1; // a lost connection: busy clears, what was typed stays, the sentence says try again
-    setBusy(false);
+    // a lost connection: busy clears, what was typed stays, the sentence says try again; a step that throws at once never leaves the buttons blocked (try/finally)
+    let r: KycResult;
+    try {
+      r = await go();
+    } catch {
+      r = { ok: false, error: "down" };
+    } finally {
+      runs.current += 1;
+      setBusy(false);
+    }
     if (!r.ok) {
       if (r.reason === "live_photo_needed") setPhotoAsks((n) => n + 1);
       setFail({ error: r.error, reason: r.reason, missing: r.missing, fieldReasons: r.fieldReasons, needed: r.needed });

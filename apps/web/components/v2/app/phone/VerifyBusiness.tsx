@@ -88,9 +88,16 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
     runs.current += 1;
     setBusy(true);
     setFail(null);
-    const r = await go().catch((): KycResult => ({ ok: false, error: "down" }));
-    runs.current += 1; // a lost connection: busy clears (Stop too), what was typed stays, the sentence says try again
-    setBusy(false);
+    // a lost connection: busy clears (Stop too), what was typed stays, the sentence says try again; a step that throws at once never leaves the buttons blocked (try/finally)
+    let r: KycResult;
+    try {
+      r = await go();
+    } catch {
+      r = { ok: false, error: "down" };
+    } finally {
+      runs.current += 1;
+      setBusy(false);
+    }
     if (!r.ok) {
       // the phone service asks for the live photo although the status names none (an API without live_photo): the photo step is offered from now on
       if (r.reason === "live_photo_needed") setPhotoAsks((n) => n + 1);
