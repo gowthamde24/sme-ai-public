@@ -177,9 +177,56 @@ def test_the_weekday_comes_from_the_date(wrote: str, right: str) -> None:
 def test_who_only_says_monday_gets_mondays_date(said: str) -> None:   # the exam: "Mon 9 Jan" (a Saturday)
     assert named(said).text("Mon 9 Jan") == "Mon 11 Jan"
     assert record([said], '{"captured": {"visit_day": "Mon 9 Jan"}, "visit_wish": true}').captured["visit_day"] == "Mon 11 Jan"
-    wrong = record([said, "10?", "ok"], '{"visit_at": "2027-01-09T10:00:00+05:30"}').captured
+    wrong = record([said, "Any time?", "ok"], '{"visit_at": "2027-01-09T10:00:00+05:30"}').captured
     assert wrong == {"visit_day": "Mon 11 Jan", "visit_time": "10:00", "follow_up": "question"}, "Saturday was free, but nobody spoke of Saturday"
     assert record([said, "10?", "ok"], '{"visit_at": "2027-01-11T10:00:00+05:30"}').captured == {"visit_at": "2027-01-11T10:00:00+05:30"}
+
+
+TODAY_FOR_TOMORROW = ('{"captured": {"visit_day": "Fri 8 Jan", "visit_time": "10:00"}, "visit_wish": true}', '{"captured": {"visit_day": "Fri 8 Jan", "visit_time": "10:00 AM"}}', '{"visit_at": "2027-01-08T10:00:00+05:30"}', '{"captured": {"visit_day": "tomorrow", "visit_time": "10:00"}}')
+TOMORROW = {   # the caller, we, the caller, we: book-repair-hi, the first run, and the same call in the other languages
+    "hi": ["कल सुबह AC सर्विस के लिए घर पर आ सकते हैं?", "जी, कौन सा समय ठीक रहेगा, सुबह नौ, दस या ग्यारह बजे?", "दस बजे ठीक है, मेरा नाम टेस्ट कुमार है।", "जी टेस्ट कुमार जी, कल सुबह दस बजे का time नोट कर लिया है। Owner ही इसे confirm करेंगे, WhatsApp पर या call करके बताएँगे।"],
+    "te": ["రేపు ఉదయం డాక్టర్ అపాయింట్మెంట్ కావాలి.", "తొమ్మిది గంటలకా, పదకొండు గంటలకా?", "పది గంటలకి వస్తాను, నా పేరు టెస్ట్ రాజు.", "సరే అండీ, రేపు ఉదయం పది గంటలకి నోట్ చేశాను. మా టీమ్ కన్ఫర్మ్ చేస్తారు."],
+    "kn": ["ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಬರಬಹುದಾ?", "ಯಾವ ಸಮಯ ಸರಿ?", "ಹತ್ತು ಗಂಟೆಗೆ ಬರ್ತೀನಿ", "ಸರಿ ರೀ, ನಾಳೆ ಬೆಳಿಗ್ಗೆ 10 ಗಂಟೆಗೆ ನೋಟ್ ಮಾಡಿಕೊಂಡೆ."],
+    "en": ["Can I come tomorrow morning?", "Sure, which time suits you?", "I will come at 10.", "Tomorrow at 10 in the morning, noted. The team will confirm the visit."],
+}
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_tomorrow_is_the_day_after_the_call_and_a_free_time_agreed_to_is_booked(language: str) -> None:
+    for answer in TODAY_FOR_TOMORROW:
+        got = record(TOMORROW[language], answer).captured
+        assert got == {"visit_day": "Sat 9 Jan", "visit_time": got["visit_time"], "visit_at": "2027-01-09T10:00:00+05:30"}, answer
+
+
+@pytest.mark.parametrize(("said", "day"), [("Can I come the day after tomorrow at 10?", "Sun 10 Jan"), ("ఎల్లుండి పది గంటలకి రావచ్చా?", "Sun 10 Jan"), ("परसों दस बजे आ सकती हूँ?", "Sun 10 Jan"), ("ನಾಡಿದ್ದು ಹತ್ತು ಗಂಟೆಗೆ ಬರಬಹುದಾ?", "Sun 10 Jan"), ("Can I come tomorrow at 10?", "Sat 9 Jan")])
+def test_without_a_clear_yes_it_is_a_wish_with_the_right_day(said: str, day: str) -> None:
+    for answer in TODAY_FOR_TOMORROW[:1] + TODAY_FOR_TOMORROW[2:]:
+        assert record([said], answer).captured == {"visit_day": day, "visit_time": "10:00", "follow_up": "question"}, answer
+
+
+@pytest.mark.parametrize("turns", [
+    ["Can I come tomorrow at 10?", "Yes, 10 is free. Shall I note it?", "I will think about it, not now."],
+    ["Can I come tomorrow?", "At 10 or at 11?", "ok"],
+    ["Can I come tomorrow?", "At 10?", "No."],
+    ["I will come tomorrow at 10.", "Sorry, 10 is taken.", "Oh."],
+    ["I will come tomorrow at 10.", "Fine.", "Or at 12."],
+])
+def test_no_clear_yes(turns: list[str]) -> None:
+    assert "visit_at" not in record(turns, TODAY_FOR_TOMORROW[0]).captured
+
+
+def test_a_clear_yes_to_the_time_we_named() -> None:
+    for turns in (["Can I come tomorrow?", "At 10?", "Yes."], ["Can I come tomorrow at 10?", "Yes, tomorrow at 10 is fine.", "Okay, thank you."], ["Can I come tomorrow?", "At 10?", "Okay.", "Noted, tomorrow at 10."]):
+        assert record(turns, TODAY_FOR_TOMORROW[0]).captured.get("visit_at") == "2027-01-09T10:00:00+05:30", turns
+
+
+def test_another_day_named_after_tomorrow_is_not_overruled() -> None:
+    monday = record(["Can I come tomorrow?", "We are full tomorrow. Monday at 10?", "Yes."], '{"visit_at": "2027-01-11T10:00:00+05:30"}').captured
+    assert monday == {"visit_at": "2027-01-11T10:00:00+05:30"}
+    later = record(["I am busy tomorrow. In three weeks at 10?"], '{"captured": {"visit_day": "Sat 30 Jan", "visit_time": "10:00"}, "visit_wish": true}').captured
+    assert later == {"visit_day": "Sat 30 Jan", "visit_time": "10:00", "follow_up": "question"}
+    taken = record(["I will come tomorrow at 10:10."], '{"captured": {"visit_day": "Fri 8 Jan", "visit_time": "10:10"}}').captured
+    assert taken["visit_day"] == "Sat 9 Jan" and "visit_at" not in taken, "not a free time"
 
 
 CLASH = "Friday, 9 Jan? (9 Jan is a Saturday: ask them)"
