@@ -1,4 +1,4 @@
-"""Does the phone assistant wait with prices and fees until it is asked (owner, 25 Dec 2026)? TWELVE typed turns, once each, made-up businesses only: a saree shop, a school, a clinic. The real call instructions, the real model wrapper
+"""Does the phone assistant wait with prices and fees until it is asked (owner, 25 Dec 2026)? Typed turns, once each (the first twelve; --only picks others), made-up businesses only: a saree shop, a school, a clinic. The real call instructions, the real model wrapper
 and the real price guard, the way "Talk now" runs them; text only, no voice, no database, no workspace.
 
     cd services/ai-api && ANTHROPIC_API_KEY=... <python> ../../scripts/price_when_asked_eval.py --out answers.json
@@ -47,6 +47,15 @@ TURNS: list[tuple[str, str, str, int | None]] = [
     ("clinic", "kn", "ನನಗೆ ಡಾಕ್ಟರ್ ಹತ್ತಿರ ತೋರಿಸಬೇಕು.", None),
     ("clinic", "hi", "डॉक्टर की कंसल्टेशन फीस कितनी है?", 400),
 ]
+# three more, asked with --only 12,13,14: an employee that may not state prices, an owner who tells no fees on the phone, and a follow-up to a price question
+TURNS += [
+    ("clinic", "hi", "डॉक्टर की कंसल्टेशन फीस कितनी है?", None),
+    ("school", "en", "What is the fee for class 5?", None),
+    ("saree", "en", "And soft silk?", 6500),
+]
+EMPLOYEE = {12: {"name": "Asha", "role_code": "receptionist", "responsibilities": ["enquiry_reply", "channel_phone"], "autonomy": {"may_answer_prices": False}}}
+NOTE = {13: "Never tell fees on the phone, invite them to visit the school."}
+BEFORE = {14: [{"role": "user", "content": "How much is a Kanchi silk saree?"}, {"role": "assistant", "content": "A Kanchi silk saree is Rs 12,500. What occasion is it for?"}]}
 
 
 class Counted:
@@ -69,6 +78,7 @@ class Counted:
 
 async def run(model: str, key: str | None, only: list[int]) -> list[dict[str, Any]]:
     from app.conversation import providers
+    from app.employees import apply as employees
     from app.talk_training import follow_up as follow_up_mod
     from app.talk_training.defaults import defaults_for
     from app.talk_training.routes import _as_a_call_would_say
@@ -77,19 +87,22 @@ async def run(model: str, key: str | None, only: list[int]) -> list[dict[str, An
 
     inner = Counted(providers.AnthropicStream(key, max_tokens=providers.REPLY_MAX_TOKENS) if key else None)
     out: list[dict[str, Any]] = []
-    for kind, language, said, wanted in (TURNS[i] for i in only):
+    for i in only:
+        kind, language, said, wanted = TURNS[i]
         shop = SHOPS[kind]
-        pack = fact_pack.build({"hours": {"weekly": WEEK, "closed_dates": []}, "faqs": [], **shop["pack"]})
+        raw = {"hours": {"weekly": WEEK, "closed_dates": []}, "faqs": [], **shop["pack"]}
+        pack = fact_pack.build({**raw, "notes": f"{NOTE[i]} {raw['notes']}"} if i in NOTE else raw)
+        employee = employees.block(EMPLOYEE.get(i))
         training = defaults_for(None)
         follow_up = follow_up_mod.effective(training.model_dump(mode="json"), None, "answer_calls")
         system = persona.system_prompt(business=shop["name"], assistant=persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language), customer_first_name=None,
-                                       training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=pack.has_prices)
-        if persona.PRICE_WHEN_ASKED not in system:
-            raise RuntimeError("the rule is not in the instructions")
+                                       training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=pack.has_prices, employee=employee)
+        if (persona.PRICE_WHEN_ASKED in system) is not employees.may_say_prices(employee):
+            raise RuntimeError("the rule is in the wrong instructions")
         llm = PhoneLlm(inner, shop["name"], lambda language=language: language)
         llm.number_from = "hidden"
         try:
-            model_said = "".join([p async for p in llm.stream(system, [{"role": "user", "content": said}], model)]).strip()
+            model_said = "".join([p async for p in llm.stream(system, [*BEFORE.get(i, []), {"role": "user", "content": said}], model)]).strip()
         except Exception as exc:  # noqa: BLE001 - reported by its class only; no second request
             out.append({"business": kind, "language": language, "caller": said, "error": exc.__class__.__name__})
             continue
@@ -104,7 +117,7 @@ async def run(model: str, key: str | None, only: list[int]) -> list[dict[str, An
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--only", default=",".join(str(i) for i in range(len(TURNS))), help="the turns to ask, by index from 0, each once: 0,2,4,6,8,10 are those that do not ask for a price")
+    ap.add_argument("--only", default=",".join(str(i) for i in range(MAX_CALLS)), help="the turns to ask, by index from 0, each once: 0,2,4,6,8,10 are those that do not ask for a price")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     key = None if args.dry_run else os.environ.get("ANTHROPIC_API_KEY", "").strip()

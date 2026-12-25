@@ -16,6 +16,7 @@ from typing import Any
 from app.agents.register import register_block
 from app.agents.register.address import call_address_rule
 from app.conversation import own_thoughts
+from app.employees.apply import may_say_prices
 from app.knowledge.prompt import facts_block
 from app.opening.render import compose_opening, fill
 from app.talk_training import follow_up as follow_up_mod
@@ -399,8 +400,8 @@ NAME_ONLY_SAID = {
 PRICE_WHEN_ASKED = (
     "PRICES AND FEES WAIT FOR THE QUESTION: when the caller says what they want and has not asked what it costs, name the kinds the business offers and ask one helpful question about what they need, with no price or fee in the reply. "
     "This holds too when they name exactly one item, class or service and you know its price: naming it is not asking what it costs. "
-    "Once they ask about a price, fee, cost, rate or range, or name a budget themselves, give the listed amount in that same reply (the example calls had no prices to give), in full, only for what they asked about. "
-    "If the owner's own notes or instructions say to tell prices first, follow them."
+    "Once they ask about a price, fee, cost, rate or range, or name a budget themselves, or go on from a price question to another item (\"and the other one?\"), give the listed amount in that same reply (the example calls had no prices to give), in full, only for what they asked about. "
+    "The owner's own notes and instructions come first: if they say not to tell prices or fees on the phone, never tell them, even when asked; if they say to tell prices first, do that."
 )
 
 
@@ -489,7 +490,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
             lines.append("If the customer wants to visit, offer ONLY these free times, one or two at a time: " + "; ".join(visit_slots)
                          + ". Never offer or agree to any other time. " + ours("Say the team will confirm the visit."))
     lines.extend(ours(rule) for rule in unknown_rules(facts, language=language, visit_slots=visit_slots, purpose=purpose))
-    if allow_prices and any(f.get("kind") == "price" for f in facts):
+    if allow_prices and may_say_prices(employee) and any(f.get("kind") == "price" for f in facts):   # (an employee that may not state a price is told so in its own lines)
         lines.append(PRICE_WHEN_ASKED)
     if follow_up is not None:   # after the training and the employee's words: it is a platform rule
         lines.append(follow_up_mod.rule(follow_up, language))
