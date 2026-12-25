@@ -11,7 +11,7 @@ create table public.call_hand_over_settings (
   tenant_id   uuid primary key references public.tenants (id) on delete restrict,
   id          uuid not null default gen_random_uuid() unique,   -- a person's erasure names the rows it looked at by `id` (app.erasure_sweep): every table in the sweep has one
   enabled     boolean not null default false,
-  phone       text check (phone is null or phone ~ '^\+91[6-9][0-9]{9}$' or phone ~ 'erased-1'),
+  phone       text check (phone is null or phone ~ '^\+91[6-9][0-9]{9}$' or phone ~ 'erased[:-]1'),
   days        smallint[] not null default '{1,2,3,4,5,6}' check (days <@ '{1,2,3,4,5,6,7}'::smallint[] and cardinality(days) between 1 and 7),
   from_minute smallint not null default 600 check (from_minute between 0 and 1439),
   to_minute   smallint not null default 1140 check (to_minute between 1 and 1440),
