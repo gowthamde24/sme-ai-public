@@ -63,6 +63,14 @@ describe("the chat list: our reply that has not gone yet, and deleted messages (
   });
 });
 
+describe("hold_reason on a chat row (C1, 25 Dec 2026)", () => {
+  it("window_closed does not say 'Waits for the morning': it says it needs the owner", () => {
+    const rows = parseConversationPage({ conversations: [conv(L1, { name: "Asha Rao", last_direction: "out", preview: "Thank you", last_by: "owner", reply_state: "waiting_morning", hold_reason: "window_closed" })], next_before: null }).conversations;
+    render(<ChatList words={W} base={BASE} filter="all" q="" chats={rows} waiting={new Set()} selectedId={null} now={NOW} olderHref={null} />);
+    expect(document.querySelector('[data-part="handled-by"]')?.textContent).toBe("Needs you: it will not go by itself");
+  });
+});
+
 describe("the chat list", () => {
   const list = (over: Partial<React.ComponentProps<typeof ChatList>> = {}) => render(<ChatList words={W} base={BASE} filter="all" q="" chats={CHATS} waiting={new Set([L1])} selectedId={null} now={NOW} olderHref={null} {...over} />);
   it("each row says who handled it: Reply ready for you, Answered by assistant, the outcome, or Done", () => {

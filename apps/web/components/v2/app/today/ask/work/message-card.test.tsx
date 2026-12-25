@@ -149,3 +149,33 @@ describe("the night and Send now (C1, 25 Dec 2026)", () => {
     await waitFor(() => expect(line()).toMatch(/^Goes to Kalyani (today|tomorrow) at/));
   });
 });
+
+describe("hold_reason (C1, 25 Dec 2026): window_closed does not go by itself", () => {
+  const until = () => new Date(Date.now() + 30_000).toISOString();
+  it("quiet_hours by the new word still says it goes by itself; an unknown word promises nothing", () => {
+    draw(json({ hold_reason: "quiet_hours", undo: null }));
+    expect(line()).toBe("Waits for the morning, then goes to Kalyani by itself.");
+    cleanup();
+    draw(json({ hold_reason: "something_new", undo: null }));
+    expect(line()).not.toMatch(/by itself|morning/);
+  });
+  it("window_closed during the hold: the sentence with 'Press Send now', and the button is there", () => {
+    draw(json({ hold_reason: "window_closed", undo: { until: until() } }));
+    expect(line()).toBe("WhatsApp won't allow this message to Kalyani in the morning, because the customer last wrote more than 24 hours ago. Press Send now, or write from your phone.");
+    expect(screen.getByRole("button", { name: "Send now" })).toBeTruthy();
+  });
+  it("window_closed with no button (after the hold, or already failed): no 'Press Send now'", () => {
+    draw(json({ hold_reason: "window_closed", undo: null }));
+    expect(line()).toBe("WhatsApp won't allow this message to Kalyani in the morning, because the customer last wrote more than 24 hours ago. Write from your phone.");
+    expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
+    cleanup();
+    draw(json({ state: "failed", hold_reason: "window_closed", undo: null }));
+    expect(line()).toMatch(/Write from your phone\.$/);
+  });
+  it("Send now answers 'waiting' with no time (the billing stop): it says so and promises no time", async () => {
+    const t: WorkTransport = { ...fixtureTransport({ delay: 0 }), messageSendNow: async () => ({ ok: true, result: "waiting", goesAt: null }) };
+    draw(json(), t);
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+    expect(await screen.findByText("This message is waiting and has not gone yet.")).toBeTruthy();
+  });
+});

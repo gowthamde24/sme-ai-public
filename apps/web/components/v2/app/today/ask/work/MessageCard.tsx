@@ -10,7 +10,7 @@ import { btnSmall, cardBox, type WorkEnv } from "./work-env";
 const POLL_MS = 4000;
 const MAX_POLLS = 45; // about three minutes: a receipt that never comes is not waited for forever
 
-type Phase = "held" | "night" | "morning" | "queued" | "sent" | "failed" | "undone" | "manual";
+type Phase = "held" | "night" | "morning" | "window" | "queued" | "sent" | "failed" | "undone" | "manual";
 
 /** "today" or "tomorrow" and the time, in India (Asia/Kolkata), of the moment a waiting message goes */
 export function whenInIndia(goesAt: string, now: number): { day: "today" | "tomorrow"; time: string } {
@@ -52,7 +52,7 @@ export function MessageCard({ card, env }: { card: Card; env: WorkEnv }) {
   const undone = React.useSyncExternalStore(watchUndone, () => card.messageId !== null && UNDONE.has(card.messageId), () => false);
   const [problem, setProblem] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const [seen, setSeen] = React.useState<{ status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt?: string | null; quiet?: boolean } | null>(null);
+  const [seen, setSeen] = React.useState<{ status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt?: string | null; quiet?: boolean; windowClosed?: boolean } | null>(null);
   const left = secondsLeft(card.undoUntil, now);
   // waiting for the end of the shop's quiet hours (C1, 25 Dec 2026): when it goes, Undo until then, no countdown and no "On its way"
   const [goesLocal, setGoesLocal] = React.useState<string | null>(null);
@@ -61,6 +61,8 @@ export function MessageCard({ card, env }: { card: Card; env: WorkEnv }) {
   const goesAt = goesLocal ?? seen?.goesAt ?? card.goesAt ?? null;
   const night = !undone && goesAt !== null && Date.parse(goesAt) > now && card.state === "queued" && seen?.status !== "sent";
   const morning = !undone && !night && card.state === "queued" && (seen?.quiet ?? card.quiet) === true && seen?.status !== "sent";
+  // WhatsApp will not take it in the morning (the customer last wrote more than 24 hours ago): it does NOT go by itself (hold_reason window_closed, also on a message already closed as failed)
+  const windowClosed = !undone && !night && (seen?.windowClosed ?? card.windowClosed) === true && seen?.status !== "sent";
   const held = card.state === "queued" && card.undoUntil !== null && left > 0 && !undone && !night && !sentNow;
 
   // the seconds tick only while the hold runs
@@ -93,7 +95,9 @@ export function MessageCard({ card, env }: { card: Card; env: WorkEnv }) {
     };
   }, [watching, card.messageId, transport]);
 
-  const phase: Phase = undone ? "undone" : card.state === "manual" ? "manual" : card.state === "failed" || seen?.status === "failed" || seen?.status === "blocked" ? "failed" : card.state === "sent" || seen?.status === "sent" ? "sent" : night ? "night" : held ? "held" : morning ? "morning" : "queued";
+  const phase: Phase = undone ? "undone" : card.state === "manual" ? "manual" : windowClosed ? "window" : card.state === "failed" || seen?.status === "failed" || seen?.status === "blocked" ? "failed" : card.state === "sent" || seen?.status === "sent" ? "sent" : night ? "night" : held ? "held" : morning ? "morning" : "queued";
+  // "Press Send now" is said only while that button is really there (queued, undo set, no goes_at, the route exists)
+  const sendNowThere = card.state === "queued" && card.undoUntil !== null && left > 0 && goesAt === null && !!transport.messageSendNow && !noSendNow && !sentNow;
   const when = night && goesAt ? whenInIndia(goesAt, now) : null;
   const delivery = seen?.delivery ?? card.delivery;
 
@@ -119,13 +123,16 @@ export function MessageCard({ card, env }: { card: Card; env: WorkEnv }) {
       return setProblem(t(out.error === "late" ? "bv.work.msg.err.late" : out.error === "forbidden" ? "bv.chat.err.forbidden" : "bv.work.msg.err.down"));
     }
     if (out.result === "waiting" && out.goesAt) return setGoesLocal(out.goesAt);
+    // waiting with no time and no reason (the billing stop): it has not gone, and nothing is promised
+    if (out.result === "waiting") return setProblem(t("bv.work.msg.waiting"));
     if (out.result === "not_sent") return setSeen({ status: "failed", delivery: null });
     setSentNow(true);
     setSeen(out.result === "sent" ? { status: "sent", delivery: "sent" } : { status: "queued", delivery: null });
   };
 
   const line =
-    phase === "night" && when ? t(when.day === "today" ? "bv.work.msg.night.today" : "bv.work.msg.night.tomorrow", { name: card.recipient, time: when.time })
+    phase === "window" ? t(sendNowThere ? "bv.work.msg.window.now" : "bv.work.msg.window", { name: card.recipient })
+    : phase === "night" && when ? t(when.day === "today" ? "bv.work.msg.night.today" : "bv.work.msg.night.tomorrow", { name: card.recipient, time: when.time })
     : phase === "morning" ? t("bv.work.msg.morning", { name: card.recipient })
     : phase === "held" ? t("bv.work.msg.sending", { name: card.recipient, n: left })
     : phase === "queued" ? t("bv.work.msg.queued", { name: card.recipient })
@@ -149,12 +156,12 @@ export function MessageCard({ card, env }: { card: Card; env: WorkEnv }) {
         {phase === "sent" && delivery === "delivered" ? <span className="text-muted">{t("bv.work.msg.delivered")}</span> : null}
         {phase === "sent" && delivery === "read" ? <span className="text-muted">{t("bv.work.msg.read")}</span> : null}
       </p>
-      {(phase === "held" || phase === "night") && card.messageId ? (
+      {(phase === "held" || phase === "night" || (phase === "window" && sendNowThere)) && card.messageId ? (
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" data-work="message-undo" disabled={busy} onClick={() => void undo()} className={btnSmall}>
             {t("bv.work.msg.undo")}
           </button>
-          {phase === "held" && card.undoUntil !== null && goesAt === null && transport.messageSendNow && !noSendNow ? (
+          {(phase === "held" || phase === "window") && sendNowThere ? (
             <button type="button" data-work="message-send-now" disabled={busy} onClick={() => void sendNow()} className={btnSmall}>
               {t("bv.work.msg.sendnow")}
             </button>
