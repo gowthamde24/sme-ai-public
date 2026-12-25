@@ -61,6 +61,7 @@ from app.telephony import (
     exotel,
     fact_pack,
     gate,
+    hand_over,
     hours_guard,
     inbound,
     line_language,
@@ -128,6 +129,7 @@ class InboundService:
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
     employee_copies: bool = False   # EMPLOYEE_COPY (25 Dec 2026): a copy of the main assistant answers its own numbers (app/employees/copies.py); off: the main assistant answers them
     qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
+    hand_over_on: bool = False   # CALL_HAND_OVER: a shop may have a caller who asks for a person connected to the owner's phone (app/telephony/hand_over.py); off: nothing is read, somebody calls back
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
     capacity: CapacityAlarm | None = None   # tells the staff that the lines are nearly full or that calls were refused; None: nobody is told (tests)
@@ -660,6 +662,23 @@ async def handle(service: InboundService | None, bv: Any, live: Any, token: str,
     await run_admitted(service, bv, live, wire, line, start, decision, preparing, provider="exotel")
 
 
+def _transfer_to(service: InboundService, tenant: uuid.UUID, start: Any, outbound: OutboundCall | None) -> Callable[[], str | None] | None:
+    """Which phone a caller who asks for a person is connected to, asked when they ask. The shop's choice is read beside the call from its start: nobody waits for it, and a read that failed or is not back is a call-back."""
+    if not service.hand_over_on or outbound is not None:
+        return None
+    reading = asyncio.ensure_future(asyncio.to_thread(service.store.hand_over, tenant))
+
+    def target() -> str | None:
+        if not reading.done() or reading.cancelled():
+            return None
+        if (exc := reading.exception()) is not None:
+            log.warning("phone hand_over_unreadable %s", exc.__class__.__name__)
+            return None
+        return hand_over.target(reading.result(), inbound.now_utc(), caller=normalise(getattr(start, "from_number", None)), line=normalise_line(start.to_number))
+
+    return target
+
+
 async def _qualification_for(service: InboundService, tenant: uuid.UUID, outbound: OutboundCall | None) -> Any:
     """The questions of the job this call belongs to: an incoming call is the answer-calls job, a call a standing rule placed is speed to lead. A goal call, a Lead Desk task call and every other job's call have their own
     questions or none. Any failure is no questions: a call is never held up by this."""
@@ -777,7 +796,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         summary_llm, summary_model = text_model(bv, max_tokens=1000) if service.call_summaries else (None, model)
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
-                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper)
+                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper,
+                                transfer_to=_transfer_to(service, tenant, start, outbound))
         outcome_name, cost = result.outcome or result.state, result.cost_paise
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         log.error("phone_inbound crashed %s", exc.__class__.__name__)

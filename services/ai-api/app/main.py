@@ -928,6 +928,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             announce_takeover=settings.takeover_announce,
             takeover_allowed=settings.takeover_allowed,
             search_enabled=settings.call_search,
+            hand_over_on=settings.call_hand_over,
         ),
         live_calls=live_calls,
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),

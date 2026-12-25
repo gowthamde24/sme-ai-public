@@ -168,6 +168,11 @@ class InboundStore:
         out = self._call("call_sound_for_call", {"p_tenant_id": str(tenant_id)})
         return out if isinstance(out, dict) else None
 
+    def hand_over(self, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        """The phone a caller who asks for a person is connected to, and when (public.call_hand_over_for_call); None: the shop did not choose it. Never logged."""
+        out = self._call("call_hand_over_for_call", {"p_tenant_id": str(tenant_id)})
+        return out if isinstance(out, dict) else None
+
     def employee_runtime(self, tenant_id: uuid.UUID, employee_id: uuid.UUID | None, line: str | None) -> dict[str, Any] | None:
         """The AI employee that answers this line or does this task (migration 992750; the scheduler account): the default employee when none is named or the named one is not on. None when unreadable."""
         out = self._call("employee_runtime", {"p_tenant_id": str(tenant_id), "p_employee_id": str(employee_id) if employee_id else None, "p_line": line})
