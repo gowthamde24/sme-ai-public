@@ -22,6 +22,7 @@ ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "questions", "not-needed",   # /tenants/{t}/ai-assistant/questions (25 Dec 2026)
+        "confirmation",   # /tenants/{t}/visits/confirmation (VISIT_CONFIRM_WHATSAPP)
         "copy",   # /tenants/{t}/employees/copy (EMPLOYEE_COPY)
         "knows",   # GET /tenants/{t}/ai-assistant/knows (guided setup, 22 Dec 2026)
         # "Not a customer" (23 Dec 2026)
@@ -173,7 +174,7 @@ ROUTE_WORDS = frozenset(
         # 5 Nov 2026 (C1): a hand-over call was dealt with
         "handled",
         # 5 Nov 2026 (C1): "talk-training"
-        "talk-training",
+        "talk-training", "greeting",
         # 5 Nov 2026 (C1): "nav-counts"
         "nav-counts",
         # 27 Nov 2026 (C1): IA step 1

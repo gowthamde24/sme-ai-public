@@ -44,7 +44,7 @@ const QUIET_ENDS: readonly string[] = ["idle", "session", "left", "goodbye"];
 /** What a microphone problem of dictation says (the route's own codes are in ERROR_WORD). */
 const PROBLEM_WORDS: Readonly<Record<string, string>> = { denied: "ask.mic.denied", nomic: "ask.voice.nomic", short: "ask.voice.short", unsupported: "ask.mic.failed", failed: "ask.mic.failed" };
 
-/** One exchange of the thread: what the person said or typed, then the answer (light formatting, a copy button, sources, drafts, the reason when it failed). */
+/** One exchange of the thread: what the person said or typed, then the answer (light formatting, sources, drafts, the reason when it failed). */
 /** The plan the router proposed: what it will do, for whom, how (and about how much), and ONE tap: Yes, do it / No. Once answered (or expired) it shows its state in words. */
 function PlanCard({ plan, c, base, onStatus, onSay }: { plan: ConfirmAction; c: (k: string, vars?: Record<string, string | number>) => string; base: string; onStatus: (id: string, status: ConfirmAction["status"]) => void; /** Sends a message into this conversation (editing a call plan's questions in words). */ onSay?: (text: string) => void }) {
   const [busy, setBusy] = React.useState(false);

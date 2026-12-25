@@ -1050,6 +1050,9 @@ PUT /v1/tenants/{tenant_id}/talk-training
 GET /v1/tenants/{tenant_id}/talk-training/ai-undertaking
 POST /v1/tenants/{tenant_id}/talk-training/ai-undertaking
 POST /v1/tenants/{tenant_id}/talk-training/draft
+GET /v1/tenants/{tenant_id}/talk-training/greeting/{language:en|hi|kn|te}
+PUT /v1/tenants/{tenant_id}/talk-training/greeting/{language:en|hi|kn|te}
+POST /v1/tenants/{tenant_id}/talk-training/greeting/{language:en|hi|kn|te}/check
 POST /v1/tenants/{tenant_id}/talk-training/practice
 POST /v1/tenants/{tenant_id}/talk-training/reset
 GET /v1/tenants/{tenant_id}/tasks
@@ -1089,6 +1092,7 @@ GET /v1/tenants/{tenant_id}/visit-lists/settings
 POST /v1/tenants/{tenant_id}/visit-lists/{list_id:uuid}/plan
 GET /v1/tenants/{tenant_id}/visits
 POST /v1/tenants/{tenant_id}/visits
+GET /v1/tenants/{tenant_id}/visits/confirmation
 GET /v1/tenants/{tenant_id}/visits/settings
 PUT /v1/tenants/{tenant_id}/visits/settings
 GET /v1/tenants/{tenant_id}/visits/slots

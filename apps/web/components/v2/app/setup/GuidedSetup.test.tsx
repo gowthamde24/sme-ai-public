@@ -226,6 +226,86 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(title()).toBe("If a customer asks to speak to a person, who should call back?");
   });
 
+  describe("6. ready phrases to tap", () => {
+    const IDEAS = { te: ["ఫ్రీ డెలివరీ", "ఎక్స్‌ట్రా డిస్కౌంట్", "మనీ బ్యాక్"], en: ["free delivery", "guaranteed delivery", "extra discount"] };
+    const box = () => screen.getByLabelText("New phrases, one phrase per line");
+    const chip = (name: string) => screen.getByRole("button", { name });
+
+    it("none offered (an older page, a business with none): nothing new on the screen", () => {
+      at("promises", guided(), guidedActions());
+      expect(screen.queryByText("Tap a ready phrase to add it")).toBeNull();
+      cleanup();
+      at("promises", guided({ neverIdeas: {} }), guidedActions());
+      expect(screen.queryByText("Tap a ready phrase to add it")).toBeNull();
+    });
+
+    it("the first language of the shop is shown first; a tap only puts the phrase in the box, a second tap takes it out, and nothing is sent", () => {
+      const act = guidedActions();
+      at("promises", guided({ neverIdeas: IDEAS }), act);
+      expect(screen.getByText("Tap a ready phrase to add it")).toBeInTheDocument();
+      expect(screen.getByRole("list", { name: "Tap a ready phrase to add it" })).toHaveAttribute("lang", "te");
+      expect(screen.getAllByRole("listitem").map((l) => l.textContent).slice(-3)).toEqual(IDEAS.te);
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      fireEvent.click(chip("మనీ బ్యాక్"));
+      expect(box()).toHaveValue("ఫ్రీ డెలివరీ\nమనీ బ్యాక్");
+      expect(chip("ఫ్రీ డెలివరీ")).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      expect(box()).toHaveValue("మనీ బ్యాక్");
+      expect(chip("ఫ్రీ డెలివరీ")).toHaveAttribute("aria-pressed", "false");
+      expect(act.calls).toEqual([]);
+    });
+
+    it("the typed free text and the taps work together; Save sends both, once, in Voice & tone's WHOLE document; the saved ones are kept and no longer offered", async () => {
+      const act = guidedActions();
+      at("promises", guided({ neverIdeas: IDEAS }), act);
+      fireEvent.change(box(), { target: { value: "my own phrase" } });
+      fireEvent.click(chip("ఎక్స్‌ట్రా డిస్కౌంట్"));
+      expect(box()).toHaveValue("my own phrase\nఎక్స్‌ట్రా డిస్కౌంట్");
+      await saveAndGo();
+      expect(act.calls).toEqual([["talk", { ...TALK, neverSay: ["guaranteed delivery", "my own phrase", "ఎక్స్‌ట్రా డిస్కౌంట్"] }]]);
+    });
+
+    it("a phrase already on the list is not offered again (the same words, any case)", () => {
+      at("promises", guided({ neverIdeas: { en: IDEAS.en } }), guidedActions());
+      expect(screen.queryByRole("button", { name: "guaranteed delivery" })).toBeNull();
+      expect(chip("free delivery")).toBeInTheDocument();
+      expect(screen.getByText("guaranteed delivery")).toBeInTheDocument(); // in the kept list only
+    });
+
+    it("more than one language: a choice of language, in each language's own letters, shows that language's phrases; one language has no choice", () => {
+      at("promises", guided({ neverIdeas: IDEAS }), guidedActions());
+      const langs = screen.getByRole("radiogroup", { name: "Language of the phrases" });
+      expect(within(langs).getAllByRole("radio").map((r) => r.textContent)).toEqual(["తెలుగు", "English"]);
+      fireEvent.click(within(langs).getByRole("radio", { name: "English" }));
+      expect(screen.getByRole("list", { name: "Tap a ready phrase to add it" })).toHaveAttribute("lang", "en");
+      expect(chip("free delivery")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "ఫ్రీ డెలివరీ" })).toBeNull();
+      cleanup();
+      at("promises", guided({ neverIdeas: { hi: ["फ्री डिलीवरी", "मनी बैक"] } }), guidedActions());
+      expect(screen.queryByRole("radiogroup")).toBeNull();
+      expect(chip("फ्री डिलीवरी")).toBeInTheDocument();
+    });
+
+    it("when the list is full (20 with the box), an untapped phrase is off; a tapped one can still be taken out", () => {
+      const full = { ...TALK, neverSay: Array.from({ length: 19 }, (_, i) => `phrase ${i}`) };
+      at("promises", guided({ talk: { training: full }, neverIdeas: IDEAS }), guidedActions());
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      expect(chip("మనీ బ్యాక్")).toBeDisabled();
+      expect(chip("ఫ్రీ డెలివరీ")).toBeEnabled();
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      expect(chip("మనీ బ్యాక్")).toBeEnabled();
+    });
+
+    it("a refused save keeps the taps in the box (nothing is lost)", async () => {
+      at("promises", guided({ neverIdeas: IDEAS }), guidedActions({ saveTalk: async () => ({ ok: false, error: "price_or_promise" }) }));
+      fireEvent.click(chip("ఫ్రీ డెలివరీ"));
+      await saveAndGo();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(box()).toHaveValue("ఫ్రీ డెలివరీ");
+      expect(chip("ఫ్రీ డెలివరీ")).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+
   it("6. a repeated or too short phrase is refused in words before anything is sent; the API's refusals are said in words", async () => {
     const act = guidedActions({ saveTalk: async () => ({ ok: false, error: "price_or_promise" }) });
     at("promises", guided(), act);

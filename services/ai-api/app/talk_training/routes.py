@@ -2,6 +2,9 @@
 
   GET  /talk-training        Owner, Admin    the training in force (saved, else the business type's defaults), the defaults, the platform's own rules
   PUT  /talk-training        Owner (second factor; the database checks it)   the whole document -> the same answer. 422 talk_training_invalid {reason}
+  GET  /talk-training/greeting/{en|te|hi|kn}          Owner, Admin   the greeting of incoming calls in one language: {language, text, spoken, line_language}
+  POST /talk-training/greeting/{language}/check       Owner, Admin   {text}: the same answer for words not saved yet, by the rules of a save; nothing is saved
+  PUT  /talk-training/greeting/{language}             Owner (second factor)   {text | null}: saves that one greeting, everything else stays
   POST /talk-training/reset  Owner (second factor)   back to the defaults
   POST /talk-training/practice  Owner, Admin   a TEXT practice call (app v4, owner 6 Nov 2026): the owner plays the customer, the assistant answers with the same call prompt and the same rules as a
                                 real call (honesty, stop, hand-over, bye); `training` may be an unsaved draft. Nothing is stored, nothing is sent, no voice. 503 practice_unavailable without a model;
@@ -29,6 +32,10 @@ from app.opening.render import braces_ok
 from app.talk_training import follow_up as follow_up_mod
 from app.talk_training.defaults import RULES, defaults_for
 from app.talk_training.models import (
+    CallGreetingDraft,
+    CallGreetingIn,
+    CallGreetingOut,
+    CallLanguage,
     DraftIn,
     DraftOut,
     Language,
@@ -124,6 +131,18 @@ def _pack_id(runtime: Runtime, ctx: TenantContext) -> str | None:
     return None
 
 
+def _checked(doc: dict[str, Any]) -> TalkTraining:
+    """The ONE check of a training that is about to be saved: a broken rule is 422 talk_training_invalid with a closed `reason`."""
+    try:
+        return TalkTraining.model_validate(doc)
+    except ValidationError as exc:
+        words = " ".join(str(e.get("msg", "")) for e in exc.errors())
+        reason = next((r for r in REASONS if r in words), "invalid")
+        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": reason}) from None
+    except ValueError:
+        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": "invalid"}) from None
+
+
 @router.put("/talk-training", response_model=TalkTrainingOut)
 def put_talk_training(ctx: Owner, runtime: RuntimeDep, doc: Annotated[dict[str, Any], Body()]) -> TalkTrainingOut:
     """The whole document. A body that is not a JSON object is the standard 422 naming the field; a document that breaks a rule is 422 talk_training_invalid with a closed `reason`. A part of the document the body does NOT NAME
@@ -132,16 +151,61 @@ def put_talk_training(ctx: Owner, runtime: RuntimeDep, doc: Annotated[dict[str, 
     saved_doc = stored.get("doc") if isinstance(stored, dict) else None
     if isinstance(saved_doc, dict):
         doc = {**{k: v for k, v in saved_doc.items() if k in TalkTraining.model_fields and k != greeting.UNDERTAKING_KEY}, **doc}
-    try:
-        body = TalkTraining.model_validate(doc)
-    except ValidationError as exc:
-        words = " ".join(str(e.get("msg", "")) for e in exc.errors())
-        reason = next((r for r in REASONS if r in words), "invalid")
-        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": reason}) from None
-    except ValueError:
-        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": "invalid"}) from None
+    body = _checked(doc)
     row = _repo(runtime).save(ctx.principal.token, ctx.tenant.id, body.model_dump(mode="json"))
     return _out(runtime, ctx, row)
+
+
+# ---- the greeting of one call language (25 Dec 2026): what the assistant in the app changes when the owner says "change what it says on calls". A door of its own because Undo reads the state here and puts exactly this back
+def _saved_doc(runtime: Runtime, ctx: TenantContext) -> dict[str, Any]:
+    stored = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
+    doc = stored.get("doc") if isinstance(stored, dict) else None
+    return doc if isinstance(doc, dict) else {}
+
+
+def _with_greeting(doc: dict[str, Any], language: str, text: str | None) -> dict[str, Any]:
+    kept = {k: v for k, v in dict(doc.get("greeting") or {}).items() if k != language}
+    return {**doc, "greeting": {**kept, **({language: text} if text is not None else {})}}
+
+
+def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage, doc: dict[str, Any]) -> CallGreetingOut:
+    """What a caller hears first with this training, from the function the live call uses, with this line's own notices (recorded, may be listened to)."""
+    from app.opening.resolve import saved_assistant_name
+    from app.telephony.call_opening import call_opening
+
+    phone = getattr(runtime, "phone_inbound", None)
+    monitored = False
+    if getattr(phone, "monitor_allowed", False):
+        try:
+            monitored = phone.store.monitored(ctx.tenant.id) is True   # type: ignore[union-attr]
+        except Exception as exc:   # noqa: BLE001 - as on a call: what cannot be read is not said
+            logger.warning("call greeting: monitored unreadable %s", exc.__class__.__name__)
+    spoken = call_opening(language, business=ctx.tenant.name, assistant=saved_assistant_name(runtime, ctx), training=doc, say_ai=greeting.resolved_for_job(doc, "answer_calls"),
+                          recording_notice=bool(getattr(phone, "recording_notice", False)), monitor_notice=monitored)
+    return CallGreetingOut(language=language, text=(doc.get("greeting") or {}).get(language), spoken=spoken, line_language=line_language(runtime, ctx.tenant.id))
+
+
+@router.get("/talk-training/greeting/{language}", response_model=CallGreetingOut)
+def get_call_greeting(language: CallLanguage, ctx: OwnerOrAdmin, runtime: RuntimeDep) -> CallGreetingOut:
+    """The greeting incoming calls open with in one language: the Owner's own words, and the whole sentence a caller hears."""
+    return _call_greeting(runtime, ctx, language, _saved_doc(runtime, ctx))
+
+
+@router.post("/talk-training/greeting/{language}/check", response_model=CallGreetingOut)
+def check_call_greeting(language: CallLanguage, body: CallGreetingDraft, ctx: OwnerOrAdmin, runtime: RuntimeDep) -> CallGreetingOut:
+    """What a caller WOULD hear with these words, checked by the rules of a save (422 talk_training_invalid with the reason). Nothing is saved."""
+    doc = _checked(_with_greeting(_saved_doc(runtime, ctx), language, body.text)).model_dump(mode="json")
+    return _call_greeting(runtime, ctx, language, doc)
+
+
+@router.put("/talk-training/greeting/{language}", response_model=CallGreetingOut)
+def put_call_greeting(language: CallLanguage, body: CallGreetingIn, ctx: Owner, runtime: RuntimeDep) -> CallGreetingOut:
+    """Saves the greeting of one language through PUT /talk-training (same rules, same rights); the other languages and every other part stay. null takes it away."""
+    doc = _saved_doc(runtime, ctx)
+    if (doc.get("greeting") or {}).get(language) != body.text:
+        put_talk_training(ctx, runtime, {"greeting": _with_greeting(doc, language, body.text)["greeting"]})
+        doc = _saved_doc(runtime, ctx)
+    return _call_greeting(runtime, ctx, language, doc)
 
 
 class AiPromiseOut(BaseModel):

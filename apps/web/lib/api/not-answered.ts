@@ -39,12 +39,17 @@ export function parseSaved(json: unknown): SavedAnswer {
   return { question: o.question, answer: o.answer, calls: o.calls === "yes" || o.calls === "price_list" || o.calls === "no_room" ? o.calls : "unknown" };
 }
 
-const path = (tenantId: string, id?: string, act?: "answer" | "not-needed"): string => {
-  if (!isCanonicalUuid(tenantId) || (id !== undefined && !isCanonicalUuid(id))) throw new ApiContractError("id");
-  return `/v1/tenants/${tenantId}/ai-assistant/questions${id ? `/${id}/${act}` : ""}`;
+// two helpers, not one with an optional id: the check of the web's calls against the API's routes (audit:api-calls) reads each address as it is written
+const listPath = (tenantId: string): string => {
+  if (!isCanonicalUuid(tenantId)) throw new ApiContractError("id");
+  return `/v1/tenants/${tenantId}/ai-assistant/questions`;
 };
-export const listQuestions = async (token: string, tenantId: string): Promise<OpenQuestion[]> => parseQuestions(await apiRequest(path(tenantId), token));
-export const answerQuestion = async (token: string, tenantId: string, id: string, answer: string, language: string): Promise<SavedAnswer> => parseSaved(await apiRequest(path(tenantId, id, "answer"), token, { method: "POST", body: JSON.stringify({ answer, language }) }));
+const actPath = (tenantId: string, id: string, act: "answer" | "not-needed"): string => {
+  if (!isCanonicalUuid(id)) throw new ApiContractError("id");
+  return `${listPath(tenantId)}/${id}/${act}`;
+};
+export const listQuestions = async (token: string, tenantId: string): Promise<OpenQuestion[]> => parseQuestions(await apiRequest(listPath(tenantId), token));
+export const answerQuestion = async (token: string, tenantId: string, id: string, answer: string, language: string): Promise<SavedAnswer> => parseSaved(await apiRequest(actPath(tenantId, id, "answer"), token, { method: "POST", body: JSON.stringify({ answer, language }) }));
 export async function questionNotNeeded(token: string, tenantId: string, id: string): Promise<void> {
-  await apiRequest(path(tenantId, id, "not-needed"), token, { method: "POST" });
+  await apiRequest(actPath(tenantId, id, "not-needed"), token, { method: "POST" });
 }

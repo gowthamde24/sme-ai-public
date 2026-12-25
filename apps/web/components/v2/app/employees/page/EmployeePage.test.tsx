@@ -200,6 +200,12 @@ describe("the main assistant (default employee)", () => {
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
   });
 
+  it("is titled 'Asha · Main assistant', without the role a team member of that name has", async () => {
+    show({ employee: defaultEmployee() });
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Asha · Main assistant");
+    expect(document.querySelector("header")).not.toHaveTextContent("Receptionist");
+  });
+
   it("can change its name, and a settings_elsewhere answer is said in plain words", async () => {
     const { a } = show({ employee: defaultEmployee() });
     a.patch.mockResolvedValueOnce({ ok: false, error: "settings_elsewhere" });

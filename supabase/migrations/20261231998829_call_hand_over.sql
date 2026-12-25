@@ -9,8 +9,9 @@
 -- Way back: drop the three functions, the two rows of erasure.registry and the table.
 create table public.call_hand_over_settings (
   tenant_id   uuid primary key references public.tenants (id) on delete restrict,
+  id          uuid not null default gen_random_uuid() unique,   -- a person's erasure names the rows it looked at by `id` (app.erasure_sweep): every table in the sweep has one
   enabled     boolean not null default false,
-  phone       text check (phone is null or phone ~ '^\+91[6-9][0-9]{9}$' or phone ~ 'erased-1'),
+  phone       text check (phone is null or phone ~ '^\+91[6-9][0-9]{9}$' or phone ~ 'erased[:-]1'),
   days        smallint[] not null default '{1,2,3,4,5,6}' check (days <@ '{1,2,3,4,5,6,7}'::smallint[] and cardinality(days) between 1 and 7),
   from_minute smallint not null default 600 check (from_minute between 0 and 1439),
   to_minute   smallint not null default 1140 check (to_minute between 1 and 1440),
@@ -20,6 +21,7 @@ create table public.call_hand_over_settings (
 );
 comment on table public.call_hand_over_settings is '26 Dec 2026: whether a caller who asks for a person is connected to the owner''s own phone, to which number, and when. No row = never (the team calls back). Written only by call_hand_over_set (Owner).';
 comment on column public.call_hand_over_settings.phone is 'PII: the mobile number of the person callers are connected to. Erased with the workspace. CLEAN-EXEMPT: strict pattern CHECK (+91 and ten digits)';
+comment on column public.call_hand_over_settings.id is 'SAFE: a random id, only for the erasure report. CLEAN-EXEMPT: uuid';
 comment on column public.call_hand_over_settings.days is 'SAFE: ISO weekdays 1 to 7. CLEAN-EXEMPT: closed CHECK list';
 comment on column public.call_hand_over_settings.set_by is 'SAFE: a user id. CLEAN-EXEMPT: uuid';
 alter table public.call_hand_over_settings enable row level security;

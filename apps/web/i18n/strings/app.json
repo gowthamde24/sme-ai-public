@@ -13281,6 +13281,39 @@
    "kn": "draft"
   }
  },
+ "gs.promises.idea.title": {
+  "en": "Tap a ready phrase to add it",
+  "te": "తయారుగా ఉన్న మాటను నొక్కి చేర్చండి",
+  "hi": "तैयार शब्द पर टैप करके जोड़ें",
+  "kn": "ತಯಾರಿರುವ ಮಾತನ್ನು ಒತ್ತಿ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.idea.lang": {
+  "en": "Language of the phrases",
+  "te": "మాటల భాష",
+  "hi": "शब्दों की भाषा",
+  "kn": "ಮಾತುಗಳ ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.idea.note": {
+  "en": "Made for your kind of business. A tap only adds it to the box below; nothing is saved until you press Save. The assistant avoids these exact words only, so pick the language your customers speak.",
+  "te": "మీ రకం వ్యాపారానికి తయారుచేసినవి. నొక్కితే మాట కింద బాక్స్‌లోకి వెళ్తుంది; సేవ్ చేసే వరకు ఏదీ సేవ్ అవ్వదు. అసిస్టెంట్ ఈ మాటలనే ఆపుతుంది, కాబట్టి మీ కస్టమర్లు మాట్లాడే భాష ఎంచుకోండి.",
+  "hi": "आपके तरह के कारोबार के लिए बनाए गए। टैप करने पर शब्द नीचे के बॉक्स में जाता है; सेव दबाने तक कुछ सेव नहीं होता। असिस्टेंट सिर्फ़ यही शब्द रोकता है, इसलिए वह भाषा चुनिए जो आपके ग्राहक बोलते हैं।",
+  "kn": "ನಿಮ್ಮ ರೀತಿಯ ವ್ಯಾಪಾರಕ್ಕೆ ಮಾಡಿದ್ದು. ಒತ್ತಿದರೆ ಮಾತು ಕೆಳಗಿನ ಬಾಕ್ಸ್‌ಗೆ ಹೋಗುತ್ತದೆ; ಸೇವ್ ಒತ್ತುವವರೆಗೆ ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಈ ಮಾತುಗಳನ್ನು ಮಾತ್ರ ತಡೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಗ್ರಾಹಕರು ಮಾತಾಡುವ ಭಾಷೆ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "gs.callback.text": {
   "en": "Your assistant does the work. This is only for a customer who asks for a person. You can skip it.",
   "te": "పని అంతా మీ అసిస్టెంట్ చేస్తుంది. కస్టమర్ మనిషి కావాలని అడిగితేనే ఇది. కావాలంటే వదిలేయొచ్చు.",
@@ -115750,6 +115783,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.page.say_prefill": {
+  "en": "Change what it says on calls:",
+  "te": "కాల్స్‌లో చెప్పే మాట మార్చండి:",
+  "hi": "कॉल पर जो बोलता है उसे बदलें:",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಹೇಳುವುದನ್ನು ಬದಲಾಯಿಸಿ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.page.says_fixed": {
   "en": "This first line is fixed for the calls it makes. You can change its name at the top of this page.",
   "te": "ఇది చేసే కాల్స్‌లో మొదటి మాట మారదు. దీని పేరును ఈ పేజీ పైన మార్చవచ్చు.",
@@ -132202,6 +132246,39 @@
    "kn": "draft"
   }
  },
+ "jobs.line.off.ask": {
+  "en": "Calls to your number will not be answered while your assistant is off. WhatsApp and website messages continue as set. It takes a few minutes.",
+  "te": "మీ అసిస్టెంట్ ఆఫ్‌లో ఉన్నప్పుడు మీ నంబర్‌కి వచ్చే కాల్స్‌కి జవాబు ఉండదు. WhatsApp, వెబ్‌సైట్ మెసేజ్‌లు ఇప్పుడు ఉన్నట్టే కొనసాగుతాయి. దీనికి కొన్ని నిమిషాలు పడుతుంది.",
+  "hi": "असिस्टेंट बंद रहने पर आपके नंबर पर आने वाली कॉल का जवाब नहीं दिया जाएगा। WhatsApp और वेबसाइट के मैसेज पहले की तरह चलते रहेंगे। इसमें कुछ मिनट लगते हैं।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆಫ್ ಆಗಿರುವಾಗ ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಬರುವ ಕಾಲ್ಸ್‌ಗೆ ಉತ್ತರ ಸಿಗುವುದಿಲ್ಲ. ವಾಟ್ಸಾಪ್ ಮತ್ತು ವೆಬ್‌ಸೈಟ್ ಮೆಸೇಜಸ್ ಈಗಿನಂತೆಯೇ ಮುಂದುವರಿಯುತ್ತವೆ. ಇದಕ್ಕೆ ಕೆಲವು ನಿಮಿಷ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.off.yes": {
+  "en": "Turn off calls",
+  "te": "కాల్స్ ఆఫ్ చేయండి",
+  "hi": "कॉल बंद करें",
+  "kn": "ಕಾಲ್ಸ್ ಆಫ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.off.no": {
+  "en": "Keep it on",
+  "te": "ఆన్‌లోనే ఉంచండి",
+  "hi": "चालू रखें",
+  "kn": "ಆನ್ ಇರಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.line.some_on.call": {
   "en": "Partly on: some new enquiries still get a call",
   "te": "కొంత ఆన్‌లో ఉంది: కొన్ని కొత్త ఎంక్వైరీలకు ఇంకా కాల్ వెళ్తోంది",
@@ -140094,6 +140171,17 @@
   "te": "ఎంక్వైరీ చేసిన వాళ్లందరికీ వెంటనే ఫోన్ చేసి, రమ్మని చెప్పు",
   "hi": "पूछताछ करने वाले सभी को तुरंत फ़ोन करो और आने को कहो",
   "kn": "ಎನ್‌ಕ್ವೈರಿ ಮಾಡಿದ ಎಲ್ಲರಿಗೂ ತಕ್ಷಣ ಫೋನ್ ಮಾಡಿ, ಬರಲು ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.tell.idea.title": {
+  "en": "Try one of these",
+  "te": "వీటిలో ఒకటి ట్రై చేయండి",
+  "hi": "इनमें से एक आज़माइए",
+  "kn": "ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಪ್ರಯತ್ನಿಸಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

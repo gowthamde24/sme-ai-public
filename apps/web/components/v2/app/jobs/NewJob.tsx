@@ -31,8 +31,9 @@ const IDLE: PlanCardState = { starting: false, testing: false, swapping: false, 
  * "Start a job" (JOBS; mock sheets 02 and 03): a box to say or type what the assistant should do, two examples, then the PLAN card; and below, the suggested jobs for this kind of business. Nothing starts until Start (on the plan card or on a suggested job) is pressed;
  * then the person lands on the job's page with a short "Started" toast. The microphone is the app's own voice typing (it puts the words in the box and sends nothing); it is simply not there where the browser or the workspace has no voice.
  */
-export function NewJob({ words, base, actions, suggestions, heading, initialPlan }: { words: Words; base: string; actions: NewJobActions; suggestions: readonly Suggestion[]; /** the word of the heading (`jobs.new.sug.<heading>`), or null for the plain one */ heading: string | null; initialPlan: JobPlan | null }) {
+export function NewJob({ words, base, actions, suggestions, heading, initialPlan, examples = [] }: { words: Words; base: string; actions: NewJobActions; suggestions: readonly Suggestion[]; /** the word of the heading (`jobs.new.sug.<heading>`), or null for the plain one */ heading: string | null; initialPlan: JobPlan | null; /** sentences from this business type's own job templates (lib/examples/job-ideas.ts), already in the person's language; none = the two neutral ones */ examples?: readonly string[] }) {
   const t = makeT(words);
+  const chips = examples.length > 0 ? examples.map((text) => ({ id: text, text })) : EXAMPLES.map((key) => ({ id: key, text: t(key) }));
   const router = useRouter();
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const planRef = useRef<HTMLHeadingElement>(null);
@@ -73,8 +74,7 @@ export function NewJob({ words, base, actions, suggestions, heading, initialPlan
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
   };
-  function example(key: string) {
-    const said = t(key);
+  function example(said: string) {
     setText(said);
     void ask({ text: said });
   }
@@ -180,10 +180,10 @@ export function NewJob({ words, base, actions, suggestions, heading, initialPlan
           </p>
         ) : null}
         <ul aria-label={t("jobs.new.examples")} className="m-0 flex list-none flex-wrap gap-2 p-0">
-          {EXAMPLES.map((key) => (
-            <li key={key}>
-              <button type="button" data-example={key} disabled={planning} onClick={() => example(key)} className="jb-press relative inline-flex min-h-9 items-center rounded-md border border-line bg-surface-2 px-3.5 text-[13.5px] font-semibold text-ink before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']">
-                {t(key)}
+          {chips.map((chip) => (
+            <li key={chip.id}>
+              <button type="button" data-example={chip.id} disabled={planning} onClick={() => example(chip.text)} className="jb-press relative inline-flex min-h-9 items-center rounded-md border border-line bg-surface-2 px-3.5 text-[13.5px] font-semibold text-ink before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']">
+                {chip.text}
               </button>
             </li>
           ))}
