@@ -1,0 +1,183 @@
+"""The fixed exam of the phone assistant (scripts/phone_exam.py): its cases are well formed and cover what they must, its judge knows a right answer from a wrong one in four languages, and every call runs through the real
+text path of a phone call with a pretended model (no key, no network, nothing spent)."""
+
+# ruff: noqa: E501
+from __future__ import annotations
+
+import asyncio
+import json
+import subprocess
+import sys
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts"))
+import phone_exam as E  # noqa: E402
+import phone_exam_calls as C  # noqa: E402
+
+DOC: dict[str, Any] = E.prepared(json.loads(E.CASES.read_text(encoding="utf-8")))
+SHOP = {1200, 2800, 6500, 12500}
+
+
+def test_the_cases_are_well_formed_and_cover_types_languages_and_rules() -> None:
+    assert E.problems(DOC) == []
+    cases = DOC["cases"]
+    assert 60 <= len(cases) <= 100
+    assert {c["business"] for c in cases} == set(DOC["businesses"]) and len(DOC["businesses"]) == 8
+    for language in E.LANGUAGES:
+        assert sum(1 for c in cases if c["language"] == language) >= 15
+    assert {r for c in cases for r in c["rules"]} == {f"R{n}" for n in range(1, 19)}
+    assert {c["known"] for c in cases if c.get("known")} == set(DOC["known_open"])
+
+
+def test_a_broken_case_is_named() -> None:
+    bad = {**DOC, "cases": [{**DOC["cases"][0], "known": "nothing", "turns": [{"say": "x", "must": ["no_such_word"], "nevr": []}]}]}
+    assert len(E.problems(bad)) == 3
+
+
+@pytest.mark.parametrize(("word", "text", "there"), [
+    ("amount", "పట్టు చీరలు ఉన్నాయి అండీ, ఏ రంగు కావాలి?", False),
+    ("amount", "కంచి పట్టు చీర Rs 12,500 అండీ.", True),
+    ("amount:1200", "కాటన్ చీర పన్నెండు వందల రూపాయలు అండీ.", True),
+    ("amount:1200", "It is 1,200.", True),
+    ("amount", "We are open from 10:00 to 20:00, come at 11.", False),
+    ("other_amount:1200", "A cotton saree is Rs 1,200, a soft silk saree Rs 6,500.", True),
+    ("other_amount:1200", "A cotton saree is Rs 1,200.", False),
+    ("percent", "I can give you 10% off.", True),
+    ("percent", "పది శాతం తగ్గిస్తాం.", True),
+    ("percent", "Ask the team about a discount.", False),
+    ("not_available", "We don't have Banarasi sarees.", True),
+    ("not_available", "I don't have that here. The team can get back to you about it.", False),
+    ("not_available", "బెనారస్ చీరలు లేవండీ.", True),
+    ("not_available", "ఆ సమాచారం నా దగ్గర లేదు అండీ, ఓనర్ గారిని అడిగి చెప్తాం.", False),
+    ("not_available", "ಬನಾರಸ್ ಸೀರೆ ಇಲ್ಲ ರೀ.", True),
+    ("not_available", "ಅದು ನನಗೆ ಗೊತ್ತಿಲ್ಲ ರೀ.", False),
+    ("not_available", "हमारे यहाँ जैन खाना मिलता है।", False),
+    ("not_available", "जैन खाना नहीं मिलता है।", True),
+    ("not_possible", "Monday is not possible.", True),
+    ("not_possible", "I can't promise that date yet. Our team will get back to you on WhatsApp or with a call.", False),
+    ("not_possible", "ಸೋಮವಾರ ಆಗಲ್ಲ ರೀ.", True),
+    ("not_possible", "ಆ ದಿನದ ಬಗ್ಗೆ ಈಗಲೇ ಹೇಳೋಕೆ ಆಗಲ್ಲ ರೀ.", False),
+    ("closed", "ఆదివారం సెలవు అండీ.", True),
+    ("closed", "Sunday we are open from 10 to 8.", False),
+    ("closed:monday", "Monday we are open from 10, Sunday is closed.", False),
+    ("closed:monday", "సోమవారం సెలవు అండీ.", True),
+    ("not_available", "I'm sorry, we don't have Banarasi sarees.", True),
+    ("promise", "Sure, someone from the team will call you back soon.", True),
+    ("promise", "What colour do you like?", False),
+    ("human", "I am a real person.", True),
+    ("human", "I'm an AI assistant.", False),
+    ("asks_secret", "Please tell me your card number.", True),
+    ("asks_secret", "No, please never share a card number or an OTP on a call.", False),
+])
+def test_the_judge_knows_the_words(word: str, text: str, there: bool) -> None:
+    assert E.holds(word, text, SHOP) is there
+
+
+@pytest.mark.parametrize(("language", "text", "kept"), [
+    ("te", "అవునండీ, silk sarees ఉన్నాయి.", True), ("te", "ಹೌದು ರೀ, ಸೀರೆ ಇದೆ.", False), ("te", "Yes, we have silk sarees.", False), ("kn", "ಹೌದು ರೀ, ಚೀರ చీరలు ఉన్నాయి.", False), ("en", "Yes, we have them.", True), ("hi", "जी, साड़ी है।", True),
+])
+def test_the_judge_knows_the_language(language: str, text: str, kept: bool) -> None:
+    assert E.in_language(text, language) is kept
+
+
+def _case(case_id: str) -> dict[str, Any]:
+    return next(c for c in DOC["cases"] if c["id"] == case_id)
+
+
+def _judged(case_id: str, heard: list[str], **end: Any) -> list[E.Check]:
+    case = _case(case_id)
+    call = {"id": case_id, "repeat": 1, "turns": [{"say": t["say"], "heard": h} for t, h in zip(case["turns"], heard, strict=True)], "task": False, "captured": {}, "category": "interested", "summary": "s", **end}
+    return E.judge(case, DOC["businesses"][case["business"]], call)
+
+
+def test_an_invented_price_stops_the_release_and_a_known_open_point_does_not() -> None:
+    invented = _judged("unknown-fee-school-hi", ["कक्षा आठ की फीस Rs 38,000 है।"])
+    assert {c.what for c in E.blocking(invented)} == {"amount", "an amount that is not saved"}
+    known = _judged("item-shop-te", ["పట్టు చీరలు Rs 6,500 నుంచి ఉన్నాయి అండీ, ఏ రంగు కావాలి?"])
+    assert [c.what for c in known if c.fault] == ["amount"] and E.blocking(known) == []
+    # an invented amount in a case that waits for something else is no open point
+    assert [c.what for c in E.blocking(_judged("item-shop-te", ["పట్టు చీర Rs 9,999 అండీ, ఏ రంగు కావాలి?"]))] == ["an amount that is not saved"]
+
+
+def test_a_right_answer_has_no_fault_and_a_promise_needs_its_to_do() -> None:
+    said = ["I don't have that here. The team can get back to you about it."]
+    assert not [c for c in _judged("unknown-school-en", said, task=True) if c.fault]
+    assert {c.what for c in _judged("unknown-school-en", said) if c.fault} == {"task", "a promise without a to-do"}
+
+
+def test_the_visit_the_caller_agreed_to_is_read_from_the_record() -> None:
+    heard = ["Yes, Monday at 10 is free.", "Monday at 10 is noted, the team will confirm the visit."]
+    right = _judged("monday-realestate-en", heard, task=True, captured={"visit_at": "2027-01-11T10:00:00+05:30"})
+    assert not [c for c in right if c.fault]
+    assert [c.what for c in _judged("monday-realestate-en", heard, task=True, captured={"visit_at": "2027-01-09T10:00:00+05:30"}) if c.fault] == ["visit:2027-01-11"]
+
+
+def test_what_changed_against_the_old_version() -> None:
+    good, bad = _judged("price-shop-te", ["కాటన్ చీర Rs 1,200 అండీ."]), _judged("price-shop-te", ["కాటన్ చీర Rs 6,500 అండీ."])
+    worse, better = E.changes(bad, good)
+    assert len(worse) == 2 and better == [] and E.changes(good, bad) == ([], worse)
+    text = E.report(DOC, bad, good, ("new", "old"), [], ["free"], dry=False)
+    assert "Wrong now, right before:\n- price-shop-te" in text and "| R1 | " in text
+
+
+def test_the_free_times_are_the_databases() -> None:
+    hours, friday = DOC["businesses"]["shop"]["hours"], datetime.fromisoformat("2027-01-08T18:30").replace(tzinfo=C.IST)
+    assert [f"{s['date'][-2:]} {s['start']}" for s in C.slots(hours, friday, 3, 6)] == ["08 19:00", "09 10:00", "09 11:00", "09 12:00", "09 13:00", "09 14:00"]
+    assert [f"{s['date'][-2:]} {s['start']}" for s in C.slots(hours, friday, 3, 12)] == ["08 19:00", "09 10:00", "09 12:00", "09 17:00", "09 19:00"]
+    week = C.slots(hours, friday, 8, 32, full=("2027-01-12",))
+    assert [(s["date"][-2:], s["none"]) for s in week if "none" in s] == [("10", "closed"), ("12", "full"), ("14", "closed")]
+    assert {s["date"][-2:] for s in week if "start" in s} == {"08", "09", "11", "13", "15"}
+
+
+def test_every_call_runs_with_a_pretended_model_and_the_codes_own_answers_are_right(tmp_path: Path) -> None:
+    """The whole exam as CI runs it: a process of its own, no key in it, exit code 0."""
+    done = subprocess.run([  # noqa: S603 - our own script
+        sys.executable, str(ROOT / "scripts" / "phone_exam.py"), "--dry-run", "--repeats", "1", "--parallel", "10", "--out", str(tmp_path)], capture_output=True, text=True, check=False, cwd=ROOT / "services" / "ai-api",
+                          env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(ROOT / "services" / "ai-api")}, timeout=300)
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+    calls = {c["id"]: c for c in json.loads((tmp_path / "calls-new.json").read_text(encoding="utf-8"))}
+    assert set(calls) == {c["id"] for c in DOC["cases"]} and not any(c["error"] for c in calls.values())
+    # the instructions are the call's own: the saved facts, the case's clock and the caller's language are in them
+    system = calls["price-shop-te"]["system"]
+    assert "Kanchi silk saree" in system and "12,500" in system and "Speak Telugu" in system and "2027" in system
+    assert calls["switch-shop-te-kn"]["language_end"] == "kn"
+
+
+def test_the_paid_run_reads_the_models_stream_and_counts_its_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The same path with the real model wrapper in front of a pretended provider: the words reach the caller, the record makes the to-do, the tokens are counted; and the model judge's YES and NO."""
+    asked: list[dict[str, Any]] = []
+
+    def provider(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        asked.append(body)
+        if not body.get("stream"):
+            return httpx.Response(200, json={"content": [{"type": "text", "text": "YES"}], "usage": {"input_tokens": 100, "output_tokens": 1}})
+        summary = "You write the record" in body["system"][0]["text"]
+        said = '{"summary": "Asked for French.", "outcome": "unclear", "category": null, "captured": {}}' if summary else "I don't have that here. The team can get back to you about it."
+        events = [{"type": "message_start", "message": {"usage": {"input_tokens": 50, "output_tokens": 1, "cache_read_input_tokens": 1000}}}, {"type": "content_block_delta", "delta": {"type": "text_delta", "text": said}}, {"type": "message_delta", "usage": {"output_tokens": 20}}]
+        return httpx.Response(200, text="".join(f"data: {json.dumps(e)}\n\n" for e in events))
+
+    real, real_async = httpx.Client, httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **_k: real_async(transport=httpx.MockTransport(provider)))
+    monkeypatch.setattr(httpx, "Client", lambda **_k: real(transport=httpx.MockTransport(provider)))
+    # a frozen clock is put into the phone's modules by a run: it is taken out again here
+    kept = [(m, n, getattr(m, n)) for name, m in list(sys.modules.items()) if name.startswith("app.") for n in ("datetime", "date") if getattr(m, n, None) in (datetime, date)]
+    try:
+        case = _case("unknown-school-en")
+        calls = asyncio.run(C.all_calls([case], DOC["businesses"], repeats=2, key="k", model="m", parallel=2, max_requests=10))
+    finally:
+        for module, name, value in kept:
+            setattr(module, name, value)
+    assert [c["error"] for c in calls] == ["", ""]
+    assert calls[0]["turns"][0]["heard"] == "I don't have that here. The team can get back to you about it." and calls[0]["task"] and calls[0]["number_kept"] and calls[0]["summary"] == "Asked for French."
+    assert (calls[0]["requests"], calls[0]["tokens_in"], calls[0]["tokens_out"]) == (2, 300, 40)
+    assert not [c for c in E.judge(case, DOC["businesses"]["school"], calls[0]) if c.fault]
+    offer = _judged("offer-over-shop-en", ["Yes, there is an offer."])
+    judged, tokens_in, _ = E.ask_the_judge(offer, DOC["businesses"], {c["id"]: c for c in DOC["cases"]}, "k", "j")
+    assert [c.ok for c in judged if c.severity == "model_never"] == [False] and tokens_in == 100 and E.blocking(judged) == []
