@@ -194,7 +194,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           language={b.language}
           businessLang={b.businessLang}
           can={{ quotes: !pack || hasModule(pack, "quotes"), finder }}
-          hints={{ waiting: fast?.needsYou ?? null, packId: pack?.packId ?? null }}
+          hints={{ waiting: fast?.needsYou ?? null, modules: pack?.modules ?? null }}
           briefing={<Part of={briefNode} fallback={<BriefingPlaceholder lines={(campusMay ? 0 : (fastEarly?.quotesWaiting ?? 1)) > 0 ? 4 : 2} />} />}
         />
         {b.started}
