@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { FIELD_GROUP, diffOverride, overriddenFields, shownFields, type OverridableField } from "@/lib/call-settings/campaign";
-import { MENU_ACTIONS, PURPOSES, TOPICS, parseCallSettings, type CallSettings, type Purpose, type Topic } from "@/lib/call-settings/types";
+import { TOPICS, parseCallSettings, type CallSettings, type Topic } from "@/lib/call-settings/types";
 import { DAYS } from "@/lib/assistant/types";
 
 import { alertBox, btnMain, btnQuiet, fieldInput, fieldLabel, mutedText, okBox, surface, warnBox } from "../ui";
@@ -15,7 +15,7 @@ import { CallSettingsSimple } from "./CallSettingsSimple";
 export type CallSettingsActions = { save: (input: unknown) => Promise<{ ok: true } | { ok: false; error: string }> };
 /** The same form for ONE campaign (job DQ part 3): it starts from what the campaign uses now, saves only what differs from the workspace's `base`, marks what is different here, hides the holidays, the hand-over people and what it may call about (those are the workspace's), and can go back to following the workspace. */
 export type CampaignMode = { base: CallSettings; clear: () => Promise<{ ok: true } | { ok: false; error: string }>; settingsHref: string; backHref: string };
-type Group = "retry" | "line" | "words" | "when" | "safety";
+type Group = "retry" | "when";
 const group = "flex flex-col gap-4 rounded-xl border border-line p-4";
 const legend = "px-1 text-base font-semibold";
 const clock = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
@@ -58,11 +58,11 @@ function Pick<T extends string>({ id, label, value, options, text, onChange }: {
 }
 
 /**
- * Settings > AI assistant > "Advanced: how calls behave" (job DP; C1's contract-call-settings.md): closed by default (the defaults suit most businesses), grouped as Trying again, On the line, Names and words, When it calls, Safety,
- * Hand-over by topic and What it may call about. What no call reads yet is not drawn (NOT_USED_YET); a save keeps it as it was. Only the Owner saves (the API asks for the second factor); an Admin reads. A school sees the calls it may not make switched off, with the reason, and never as a
- * choice. The names and numbers of hand-over people are personal data: this part is drawn for Owner and Admin only (the page decides). `locked` = the only purposes the business type may switch on, or null.
+ * Settings > AI assistant > "Advanced: how calls behave" (job DP; C1's contract-call-settings.md): closed by default (the defaults suit most businesses), grouped as Trying again, When it calls and
+ * Hand-over by topic. What no call reads yet is not drawn (NOT_USED_YET, and what it may call about); a save keeps it as it was. Only the Owner saves (the API asks for the second factor); an Admin reads.
+ * The names and numbers of hand-over people are personal data: this part is drawn for Owner and Admin only (the page decides).
  */
-function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, actions, campaign, unfold = false }: { /** Set for a campaign's own call settings (a page of its own, drawn open). */ campaign?: CampaignMode; /** The owner came from "Change the calling hours": drawn open. */ unfold?: boolean; words: Words; initial: CallSettings; locked: readonly Purpose[] | null; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions }) {
+function CallSettingsClassic({ words, initial, canEdit, mock, saved, actions, campaign, unfold = false }: { /** Set for a campaign's own call settings (a page of its own, drawn open). */ campaign?: CampaignMode; /** The owner came from "Change the calling hours": drawn open. */ unfold?: boolean; words: Words; initial: CallSettings; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions }) {
   const t = makeT(words);
   const router = useRouter();
   const [s, setS] = React.useState<CallSettings>(initial);
@@ -96,7 +96,6 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
       router.refresh();
     }
   };
-  const allowed = (p: Purpose) => locked === null || locked.includes(p);
   return (
     <details data-settings={campaign ? "campaign-call-settings" : "call-settings"} data-call-settings-saved={saved ? "true" : "false"} open={campaign || unfold ? true : undefined} className={`${surface} group`}>
       <summary className="flex min-h-12 cursor-pointer list-none flex-col justify-center">
@@ -135,49 +134,6 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
           <fieldset className={group}>
             <legend className={legend}>{t("calls.g.retry")}{badge("retry")}</legend>
             {(["retry_busy", "retry_no_answer", "retry_call_later"] as const).map(retry)}
-          </fieldset>
-
-          <fieldset className={group}>
-            <legend className={legend}>{t("calls.g.line")}{badge("line")}</legend>
-            <Check id="cs-menu" label={t("calls.menu")} on={s.detect_phone_menu} onChange={(detect_phone_menu) => set({ detect_phone_menu })} />
-            {s.detect_phone_menu ? <Pick id="cs-menu-a" label={t("calls.menu.action")} value={s.phone_menu_action} options={MENU_ACTIONS} text={(o) => t(`calls.act.${o}` as "calls.act.hang_up")} onChange={(phone_menu_action) => set({ phone_menu_action })} /> : null}
-          </fieldset>
-
-          <fieldset className={group}>
-            <legend className={legend}>{t("calls.g.words")}{badge("words")}</legend>
-            <p className="font-medium">{t("calls.pron")}</p>
-            {s.pronunciations.map((p, i) => (
-              <div key={i} className="flex flex-wrap items-end gap-3">
-                <div>
-                  <label htmlFor={`cs-pw-${i}`} className={fieldLabel}>
-                    {t("calls.pron.written")}
-                  </label>
-                  <input id={`cs-pw-${i}`} value={p.written} maxLength={60} onChange={(e) => set({ pronunciations: s.pronunciations.map((x, j) => (j === i ? { ...x, written: e.target.value } : x)) })} className={fieldInput} />
-                </div>
-                <div>
-                  <label htmlFor={`cs-ps-${i}`} className={fieldLabel}>
-                    {t("calls.pron.spoken")}
-                  </label>
-                  <input id={`cs-ps-${i}`} value={p.spoken} maxLength={60} onChange={(e) => set({ pronunciations: s.pronunciations.map((x, j) => (j === i ? { ...x, spoken: e.target.value } : x)) })} className={fieldInput} />
-                </div>
-                <button type="button" className={btnQuiet} onClick={() => set({ pronunciations: s.pronunciations.filter((_, j) => j !== i) })}>
-                  {t("calls.remove")}
-                </button>
-              </div>
-            ))}
-            {s.pronunciations.length < 50 ? (
-              <div>
-                <button type="button" className={btnQuiet} onClick={() => set({ pronunciations: [...s.pronunciations, { written: "", spoken: "" }] })}>
-                  {t("calls.add")}
-                </button>
-              </div>
-            ) : null}
-            <div>
-              <label htmlFor="cs-keywords" className={fieldLabel}>
-                {t("calls.keywords")}
-              </label>
-              <textarea id="cs-keywords" rows={4} value={s.keywords.join("\n")} onChange={(e) => set({ keywords: e.target.value.split("\n").map((k) => k.trim()).filter(Boolean).slice(0, 100) })} className={`${fieldInput} py-2`} />
-            </div>
           </fieldset>
 
           <fieldset className={group}>
@@ -232,12 +188,6 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
             <Num id="cs-week" label={t("calls.perweek")} value={s.max_calls_per_customer_per_week} min={1} max={14} onChange={(max_calls_per_customer_per_week) => set({ max_calls_per_customer_per_week })} />
           </fieldset>
 
-          <fieldset className={group}>
-            <legend className={legend}>{t("calls.g.safety")}{badge("safety")}</legend>
-            <Check id="cs-never" label={t("calls.autopause.never")} on={s.auto_pause_refusals_per_hour === null} onChange={(never) => set({ auto_pause_refusals_per_hour: never ? null : 10 })} />
-            {s.auto_pause_refusals_per_hour !== null ? <Num id="cs-pause" label={t("calls.autopause")} value={s.auto_pause_refusals_per_hour} min={3} max={100} onChange={(auto_pause_refusals_per_hour) => set({ auto_pause_refusals_per_hour })} /> : null}
-          </fieldset>
-
           {campaign ? null : <fieldset className={group}>
             <legend className={legend}>{t("calls.g.handover")}</legend>
             <p className={mutedText + " !mt-0"}>{t("calls.handover.note")}</p>
@@ -270,13 +220,7 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
             ) : null}
           </fieldset>}
 
-          {campaign ? <p className={mutedText + " !mt-0"}>{t("calls.c.hidden")}</p> : <fieldset className={group}>
-            <legend className={legend}>{t("calls.purposes")}</legend>
-            {PURPOSES.map((p) => (
-              <Check key={p} id={`cs-p-${p}`} label={t(`calls.purpose.${p}` as "calls.purpose.sales_followup")} on={s.allowed_purposes.includes(p) && allowed(p)} onChange={(on) => allowed(p) && set({ allowed_purposes: on ? PURPOSES.filter((x) => x === p || s.allowed_purposes.includes(x)) : s.allowed_purposes.filter((x) => x !== p) })} />
-            ))}
-            {locked !== null ? <p className={mutedText + " !mt-0"}>{t("calls.school")}</p> : null}
-          </fieldset>}
+          {campaign ? <p className={mutedText + " !mt-0"}>{t("calls.c.hidden")}</p> : null}
         </fieldset>
 
         {note === "saved" || note === "cleared" ? (
