@@ -11,6 +11,7 @@ import { readKnowledge } from "@/lib/lead-desk/knowledge-source";
 import { readOpeningLine } from "@/lib/opening-line/source";
 import { aboutBusinessScreens, autoReplyScreens, awayReplyScreens, callScreens, callLimitScreens, callSettingsScreens, leadsScreens, openingLineScreens, ownerTalkPrefs, talkTrainingScreens, voicePickerScreens } from "@/lib/screens/flag";
 import { readTakeOver } from "@/lib/take-over/source";
+import { readQuestions } from "@/lib/not-answered/source";
 import { readLimit } from "@/lib/call-limit/source";
 import { readTalkPrefs } from "@/lib/talk-prefs/source";
 import { TALK_LANGS, isTalkLang, type TalkLang } from "@/lib/talk-prefs/types";
@@ -33,8 +34,11 @@ const soft = <T>(e: unknown): T | null => {
 
 export async function readKnowledgeTab(c: Ctx) {
   const aboutApi = apiFor(aboutBusinessScreens(), c.token, c.tenantId);
-  const [about, knowledge] = await Promise.all([aboutApi ? aboutApi.get().catch((e) => soft<never>(e)) : Promise.resolve(null), leadsScreens() === "off" ? Promise.resolve(null) : readKnowledge({ token: c.token, tenantId: c.tenantId }).catch((e) => soft<never>(e))]);
-  return { about: about && about.ok ? about.data : null, knowledge };
+  const [about, knowledge, questions] = await Promise.all([
+    aboutApi ? aboutApi.get().catch((e) => soft<never>(e)) : Promise.resolve(null), leadsScreens() === "off" ? Promise.resolve(null) : readKnowledge({ token: c.token, tenantId: c.tenantId }).catch((e) => soft<never>(e)),
+    readQuestions(c.token, c.tenantId).catch((e) => soft<never>(e)),
+  ]);
+  return { about: about && about.ok ? about.data : null, knowledge, questions };
 }
 
 export async function readRulesTab(c: Ctx) {

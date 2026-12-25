@@ -366,3 +366,5 @@ export const numberRenewal = (value: string | undefined = process.env.NUMBER_REN
 export const numberHistory = (value: string | undefined = process.env.NUMBER_HISTORY): ScreenMode => screenMode(value);
 /** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
 export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");
+/** "Questions I couldn't answer" (owner, 25 Dec 2026; docs/contracts/could-not-answer.md): on My assistant > Knowledge, the questions of calls and WhatsApp the assistant had no answer to; the shop types the answer once and it goes into its notes. `mock` = two made-up questions, nothing is saved; `1` = the API (its own switch has the same name); unset = the card is not there. */
+export const couldNotAnswer = (value: string | undefined = process.env.COULD_NOT_ANSWER): ScreenMode => screenMode(value);

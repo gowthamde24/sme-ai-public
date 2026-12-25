@@ -72,6 +72,7 @@ class CallPlan:
     line_id: str | None = None          # the platform line (public.phone_numbers) the call came in on
     task_questions: tuple[dict[str, str], ...] = ()   # a Lead Desk task call: the plan's questions; the record carries a checked answer to each the customer gave
     goal_tone: str | None = None        # an outbound GOAL call: its tone (respectful | friendly | casual); None for every other call
+    keep_questions: bool = False        # COULD_NOT_ANSWER: the questions the assistant had no answer to are written down for the shop (incoming calls only)
     caller_ending: str | None = None   # the caller's last three digits, for the Calls list ("Caller ending 998"); never the whole number
     goal: str | None = None            # an outbound GOAL call: the goal's words, so the record is judged against its points (done / partly / not done, what the person agreed to)
     caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
@@ -841,7 +842,7 @@ async def run_call(
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:
         try:
-            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal, owed=plan.direction == "inbound"), SUMMARY_TIMEOUT_S)
+            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal, owed=plan.direction == "inbound", not_answered=plan.keep_questions and plan.direction == "inbound"), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
     again = session.call_again
@@ -874,6 +875,12 @@ async def run_call(
         await asyncio.to_thread(store.finish, call_id, result, duration)
     except Exception:   # noqa: BLE001 - the call is over either way; the worker's sweep closes a row that stayed open
         log.warning("phone_call_finish_failed")
+    write_down = getattr(store, "keep_questions", None)
+    if write_down is not None and row_id is not None and result.not_answered:   # for the shop to answer once (My assistant); never breaks the call
+        try:
+            await asyncio.to_thread(write_down, row_id, result.not_answered)
+        except Exception as exc:  # noqa: BLE001 - only the class is logged (never the words)
+            log.warning("phone_call_questions_not_stored %s", exc.__class__.__name__)
     book = getattr(store, "book_from_call", None)
     if book is not None and row_id is not None and result.captured.get("visit_at"):   # the time the caller agreed to is booked now when the call is a customer's (appointment booking); never breaks the call
         with suppress(Exception):

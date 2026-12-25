@@ -9,4 +9,6 @@ export const TalkToYou = dynamic(() => import("./TalkToYou").then((m) => m.TalkT
 export const VoiceTone = dynamic(() => import("./VoiceTone").then((m) => m.VoiceTone));
 /** Questions and answers + "add your website" (the knowledge base of the Lead Desk setup, step 1) as a chunk of its own. */
 export const KnowledgeStep = dynamic(() => import("../lead-setup/KnowledgeStep").then((m) => m.KnowledgeStep));
+/** "Questions I couldn't answer" with "Try it". */
+export const QuestionsNotAnswered = dynamic(() => import("./QuestionsNotAnswered").then((m) => m.QuestionsNotAnswered));
 export const CallLimitCard = dynamic(() => import("./CallLimitCard").then((m) => m.CallLimitCard));

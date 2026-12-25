@@ -53,6 +53,14 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
     setProblem(null);
   };
 
+  // the notes were saved from another part of this page (an answer to a customer's question): show them, unless the person has typed something that is not saved yet
+  const newest = React.useRef(initial.version);
+  React.useEffect(() => {
+    if (initial.version <= newest.current) return;
+    newest.current = initial.version;
+    if (initial.version > live.current.version && save === "saved" && !live.current.busy) apply(initial);
+  });
+
   const flush = async () => {
     const l = live.current;
     if (l.busy) return; // the one in flight ends by looking again

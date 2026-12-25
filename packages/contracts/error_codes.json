@@ -247,6 +247,18 @@
       "extras": []
     },
     {
+      "code": "answer_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "not_answered"
+      ],
+      "default_message": "The assistant may not say that. It never asks for an OTP, a password or a card number, and never says that it is not an AI.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "approval_needed",
       "statuses": [
         409
@@ -294,7 +306,8 @@
         503
       ],
       "areas": [
-        "assistant_context"
+        "assistant_context",
+        "not_answered"
       ],
       "default_message": "The assistant's notes are not available right now.",
       "wait": false,
@@ -2245,6 +2258,18 @@
       "extras": []
     },
     {
+      "code": "hand_over_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Connecting a caller to your phone is not available yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "has_business_records",
       "statuses": [
         409
@@ -2290,6 +2315,18 @@
         "support_requests"
       ],
       "default_message": "This request is closed. Start a new one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "hours_wrong",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "The end must be after the start.",
       "wait": false,
       "extras": []
     },
@@ -4248,6 +4285,18 @@
       "extras": []
     },
     {
+      "code": "not_a_mobile",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Give an Indian mobile number with ten digits.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "not_a_search",
       "statuses": [
         422
@@ -4591,6 +4640,18 @@
         "assistant_work"
       ],
       "default_message": "New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "notes_full",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "not_answered"
+      ],
+      "default_message": "Your notes are full (20,000 characters). Shorten them, then save the answer again.",
       "wait": false,
       "extras": []
     },
@@ -5026,6 +5087,18 @@
         "connectors"
       ],
       "default_message": "Calls are made only between 9 am and 9 pm India time.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "own_line",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "This number is answered by your assistant. Give your own mobile number.",
       "wait": false,
       "extras": []
     },
@@ -7647,6 +7720,7 @@
         "lead_sources",
         "main",
         "materials",
+        "not_answered",
         "numbers",
         "opening",
         "orders",

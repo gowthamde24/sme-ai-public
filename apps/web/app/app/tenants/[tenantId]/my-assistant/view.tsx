@@ -81,7 +81,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
   const teach = teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const body =
     tab === "knowledge" ? (
-      knowledgeTab({ ...common, data: await readKnowledgeTab(ctx), business: tenant.name, notesExample: exampleFor((await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId, "notes_what_we_sell", lang) })
+      knowledgeTab({ ...common, practiceLang: CALL_LANGS.find((l) => l === practiceStartLanguage(lineLang, businessLang)) ?? language, data: await readKnowledgeTab(ctx), business: tenant.name, notesExample: exampleFor((await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId, "notes_what_we_sell", lang) })
     ) : tab === "voice" ? (
       voiceTab({ ...common, data: await readVoiceTab(ctx), business: tenant.name.replace(/\s*\((demo|synthetic)\)\s*$/i, "").trim(), pack: (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId ?? null, ownerFirst: user.displayName?.trim().split(/\s+/)[0] ?? null, testCallHref })
     ) : tab === "rules" ? (

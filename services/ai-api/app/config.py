@@ -735,6 +735,7 @@ class Settings(BaseSettings):
     employees: bool = False   # EMPLOYEES: AI employees
     employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant (needs EMPLOYEES)
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
+    could_not_answer: bool = False   # COULD_NOT_ANSWER (25 Dec 2026): app/not_answered; off = 404
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
     wa_provider_interakt: bool = False
     wa_provider_aisensy: bool = False

@@ -165,6 +165,7 @@ insert into exempt (tbl, why) values
   ('public.job_plans', 'the plan card of a job before Start (30 minutes): core, every business type (no module)'),
   ('public.job_faqs', 'what a job may answer when asked: core, every business type (no module)'),
   ('public.price_asks', 'what customers asked the price of: core, every business type (no module)'),
+  ('public.unanswered_questions', 'what the assistant could not answer: core, every business type (no module)'),
   ('public.assistant_files', 'the assistant does the work: core, every business type (no module)'), ('public.assistant_work_plans', 'the assistant does the work: core, every business type (no module)'),
   ('public.workspace_secrets', 'a workspace''s own keys: where the key is (core, every business type, no module)'), ('public.secret_requests', 'the secure card''s requests (core, every business type, no module)'),
   ('integrations.google_calendar_links', 'Google Calendar sync of the appointments: core, every business type (no module)'), ('integrations.google_event_links', 'Google Calendar sync: core (no module)'),

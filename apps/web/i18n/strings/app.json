@@ -177744,5 +177744,346 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "na.title": {
+  "en": "Questions I couldn't answer",
+  "te": "నేను జవాబు చెప్పలేకపోయిన ప్రశ్నలు",
+  "hi": "सवाल जिनका जवाब मेरे पास नहीं था",
+  "kn": "ನನಗೆ ಉತ್ತರ ಗೊತ್ತಿಲ್ಲದ ಪ್ರಶ್ನೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.help": {
+  "en": "Customers asked these on a call or on WhatsApp. Type the answer once, and the next customer who asks gets it.",
+  "te": "కస్టమర్లు కాల్‌లో లేదా WhatsAppలో ఇవి అడిగారు. జవాబు ఒక్కసారి టైప్ చేయండి, తర్వాత అడిగే కస్టమర్‌కి అదే చెప్తాను.",
+  "hi": "ग्राहकों ने कॉल या WhatsApp पर ये पूछा था। जवाब एक बार लिख दें, अगली बार जो पूछेगा उसे यही जवाब मिलेगा।",
+  "kn": "ಕಸ್ಟಮರ್ಸ್ ಕಾಲ್‌ನಲ್ಲಿ ಅಥವಾ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಇವನ್ನು ಕೇಳಿದ್ದರು. ಉತ್ತರವನ್ನು ಒಮ್ಮೆ ಟೈಪ್ ಮಾಡಿ, ಮುಂದೆ ಕೇಳುವ ಕಸ್ಟಮರ್‌ಗೆ ಅದೇ ಉತ್ತರ ಸಿಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.none": {
+  "en": "No open questions. When a customer asks something I don't know, it shows here.",
+  "te": "ఇప్పుడు ప్రశ్నలు ఏమీ లేవు. నాకు తెలియనిది కస్టమర్ అడిగితే ఇక్కడ కనిపిస్తుంది.",
+  "hi": "अभी कोई सवाल नहीं है। ग्राहक कुछ ऐसा पूछे जो मुझे पता नहीं, तो यहाँ दिखेगा।",
+  "kn": "ಈಗ ಯಾವ ಪ್ರಶ್ನೆಯೂ ಇಲ್ಲ. ನನಗೆ ಗೊತ್ತಿಲ್ಲದ್ದನ್ನು ಕಸ್ಟಮರ್ ಕೇಳಿದರೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.down": {
+  "en": "The questions couldn't be loaded. Please open this page again in a minute.",
+  "te": "ప్రశ్నలు లోడ్ కాలేదు. ఒక నిమిషం తర్వాత ఈ పేజీ మళ్ళీ తెరవండి.",
+  "hi": "सवाल लोड नहीं हुए। एक मिनट बाद यह पेज फिर खोलें।",
+  "kn": "ಪ್ರಶ್ನೆಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಈ ಪೇಜ್ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.from.call": {
+  "en": "On a call",
+  "te": "కాల్‌లో",
+  "hi": "कॉल पर",
+  "kn": "ಕಾಲ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.from.whatsapp": {
+  "en": "On WhatsApp",
+  "te": "WhatsAppలో",
+  "hi": "WhatsApp पर",
+  "kn": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.from.both": {
+  "en": "On calls and WhatsApp",
+  "te": "కాల్స్‌లో, WhatsAppలో",
+  "hi": "कॉल और WhatsApp पर",
+  "kn": "ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.times": {
+  "en": "asked {n} times",
+  "te": "{n} సార్లు అడిగారు",
+  "hi": "{n} बार पूछा गया",
+  "kn": "{n} ಸಲ ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.note.answer_gone": {
+  "en": "You answered this before, but the answer is no longer in your notes.",
+  "te": "దీనికి ఇంతకుముందు జవాబిచ్చారు, కానీ ఆ జవాబు ఇప్పుడు మీ నోట్స్‌లో లేదు.",
+  "hi": "इसका जवाब आप पहले दे चुके हैं, लेकिन वह जवाब अब आपके नोट्स में नहीं है।",
+  "kn": "ಇದಕ್ಕೆ ನೀವು ಮೊದಲೇ ಉತ್ತರ ಕೊಟ್ಟಿದ್ದಿರಿ, ಆದರೆ ಆ ಉತ್ತರ ಈಗ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನಲ್ಲಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.note.asked_again": {
+  "en": "You answered this, but a customer asked again and I didn't tell them. Please make the answer clearer.",
+  "te": "దీనికి జవాబిచ్చారు, కానీ ఒక కస్టమర్ మళ్ళీ అడిగినప్పుడు నేను చెప్పలేకపోయాను. జవాబు ఇంకా స్పష్టంగా రాయండి.",
+  "hi": "इसका जवाब आपने दिया था, लेकिन एक ग्राहक ने फिर पूछा और उसे जवाब नहीं मिला। जवाब थोड़ा और साफ़ लिखें।",
+  "kn": "ಇದಕ್ಕೆ ನೀವು ಉತ್ತರ ಕೊಟ್ಟಿದ್ದಿರಿ, ಆದರೆ ಒಬ್ಬ ಕಸ್ಟಮರ್ ಮತ್ತೆ ಕೇಳಿದಾಗ ನಾನು ಹೇಳಲು ಆಗಲಿಲ್ಲ. ಉತ್ತರವನ್ನು ಇನ್ನೂ ಸ್ಪಷ್ಟವಾಗಿ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.answer": {
+  "en": "Your answer",
+  "te": "మీ జవాబు",
+  "hi": "आपका जवाब",
+  "kn": "ನಿಮ್ಮ ಉತ್ತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.answer.help": {
+  "en": "Every customer who asks can hear this. Don't write anyone's name, number or order.",
+  "te": "అడిగే ప్రతి కస్టమర్ ఇది వింటారు. ఎవరి పేరు, నంబర్, ఆర్డర్ రాయకండి.",
+  "hi": "जो भी ग्राहक पूछेगा, उसे यह जवाब मिलेगा। किसी का नाम, नंबर या ऑर्डर न लिखें।",
+  "kn": "ಕೇಳುವ ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೂ ಇದು ಗೊತ್ತಾಗುತ್ತದೆ. ಯಾರ ಹೆಸರು, ನಂಬರ್ ಅಥವಾ ಆರ್ಡರ್ ಬರೆಯಬೇಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.price": {
+  "en": "Calls tell prices from your price list only.",
+  "te": "కాల్స్‌లో ధరలు మీ ధరల లిస్ట్ నుంచి మాత్రమే చెప్తాను.",
+  "hi": "कॉल पर दाम सिर्फ़ आपकी प्राइस लिस्ट से बताए जाते हैं।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಬೆಲೆಗಳನ್ನು ನಿಮ್ಮ ಪ್ರೈಸ್ ಲಿಸ್ಟ್‌ನಿಂದ ಮಾತ್ರ ಹೇಳುತ್ತೇನೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.notneeded": {
+  "en": "Not needed",
+  "te": "అవసరం లేదు",
+  "hi": "ज़रूरत नहीं",
+  "kn": "ಬೇಕಾಗಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.saved": {
+  "en": "Saved in your notes: “{q}”. The next customer who asks gets your answer.",
+  "te": "మీ నోట్స్‌లో సేవ్ అయింది: “{q}”. తర్వాత అడిగే కస్టమర్‌కి మీ జవాబు చెప్తాను.",
+  "hi": "आपके नोट्स में सेव हो गया: “{q}”। अगली बार पूछने वाले ग्राहक को आपका जवाब मिलेगा।",
+  "kn": "ನಿಮ್ಮ ನೋಟ್ಸ್‌ನಲ್ಲಿ ಸೇವ್ ಆಯಿತು: “{q}”. ಮುಂದೆ ಕೇಳುವ ಕಸ್ಟಮರ್‌ಗೆ ನಿಮ್ಮ ಉತ್ತರ ಸಿಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.saved.price_list": {
+  "en": "On calls the amount is left out: put this price in your price list too.",
+  "te": "కాల్స్‌లో ఆ మొత్తం చెప్పను: ఈ ధరను మీ ధరల లిస్ట్‌లో కూడా పెట్టండి.",
+  "hi": "कॉल पर यह रकम नहीं बताई जाएगी: यह दाम अपनी प्राइस लिस्ट में भी डालें।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಆ ಮೊತ್ತವನ್ನು ಹೇಳುವುದಿಲ್ಲ: ಈ ಬೆಲೆಯನ್ನು ನಿಮ್ಮ ಪ್ರೈಸ್ ಲಿಸ್ಟ್‌ನಲ್ಲೂ ಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.saved.no_room": {
+  "en": "Your notes are too long for a call to use this answer. Shorten them below.",
+  "te": "మీ నోట్స్ చాలా పొడవుగా ఉన్నాయి, అందుకే కాల్‌లో ఈ జవాబు చెప్పలేను. కింద వాటిని తగ్గించండి.",
+  "hi": "आपके नोट्स इतने लंबे हैं कि कॉल पर यह जवाब नहीं आ पाएगा। नीचे उन्हें छोटा करें।",
+  "kn": "ನಿಮ್ಮ ನೋಟ್ಸ್ ತುಂಬಾ ಉದ್ದವಾಗಿವೆ, ಆದ್ದರಿಂದ ಕಾಲ್‌ನಲ್ಲಿ ಈ ಉತ್ತರ ಹೇಳಲು ಆಗುವುದಿಲ್ಲ. ಕೆಳಗೆ ಅವನ್ನು ಚಿಕ್ಕದು ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.empty": {
+  "en": "Type an answer of 2 to 300 characters.",
+  "te": "2 నుంచి 300 అక్షరాల్లో జవాబు టైప్ చేయండి.",
+  "hi": "2 से 300 अक्षरों में जवाब लिखें।",
+  "kn": "2 ರಿಂದ 300 ಅಕ್ಷರಗಳಲ್ಲಿ ಉತ್ತರ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.not_allowed": {
+  "en": "I can't say that. I never ask for an OTP, a password or a card number, and I never say I am not an AI.",
+  "te": "అది నేను చెప్పలేను. OTP, పాస్‌వర్డ్, కార్డ్ నంబర్ నేను ఎప్పుడూ అడగను, AI కాదని కూడా ఎప్పుడూ చెప్పను.",
+  "hi": "यह जवाब सेव नहीं हो सकता। आपका असिस्टेंट कभी OTP, पासवर्ड या कार्ड नंबर नहीं माँगता, और कभी नहीं कहता कि वह AI नहीं है।",
+  "kn": "ಅದನ್ನು ನಾನು ಹೇಳಲು ಆಗುವುದಿಲ್ಲ. ಒಟಿಪಿ, ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಕಾರ್ಡ್ ನಂಬರ್ ನಾನು ಯಾವತ್ತೂ ಕೇಳುವುದಿಲ್ಲ, ಎಐ ಅಲ್ಲ ಎಂದು ಯಾವತ್ತೂ ಹೇಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.personal": {
+  "en": "This looks like people's details. Write only what every customer may know.",
+  "te": "ఇవి మనుషుల వివరాల్లా ఉన్నాయి. ప్రతి కస్టమర్‌కి చెప్పగలిగేది మాత్రమే రాయండి.",
+  "hi": "ये लोगों की जानकारी जैसी लगती है। सिर्फ़ वही लिखें जो हर ग्राहक को बता सकते हैं।",
+  "kn": "ಇದು ಜನರ ವಿವರಗಳ ಹಾಗೆ ಕಾಣುತ್ತದೆ. ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೂ ಹೇಳಬಹುದಾದದ್ದನ್ನು ಮಾತ್ರ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.notes_full": {
+  "en": "Your notes are full. Shorten them below, then save the answer again.",
+  "te": "మీ నోట్స్ నిండిపోయాయి. కింద వాటిని తగ్గించి, జవాబు మళ్ళీ సేవ్ చేయండి.",
+  "hi": "आपके नोट्स भर गए हैं। नीचे उन्हें छोटा करें, फिर जवाब दोबारा सेव करें।",
+  "kn": "ನಿಮ್ಮ ನೋಟ್ಸ್ ತುಂಬಿವೆ. ಕೆಳಗೆ ಅವನ್ನು ಚಿಕ್ಕದು ಮಾಡಿ, ಆಮೇಲೆ ಉತ್ತರವನ್ನು ಮತ್ತೆ ಸೇವ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.changed": {
+  "en": "Your notes were changed at the same moment. Please press Save again.",
+  "te": "అదే సమయంలో మీ నోట్స్ మారాయి. మళ్ళీ సేవ్ నొక్కండి.",
+  "hi": "उसी समय आपके नोट्स बदले गए। फिर से सेव दबाएँ।",
+  "kn": "ಅದೇ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್ ಬದಲಾದವು. ಮತ್ತೆ ಸೇವ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.gone": {
+  "en": "This question is no longer on the list. Open the page again.",
+  "te": "ఈ ప్రశ్న ఇప్పుడు లిస్ట్‌లో లేదు. పేజీ మళ్ళీ తెరవండి.",
+  "hi": "यह सवाल अब लिस्ट में नहीं है। पेज फिर खोलें।",
+  "kn": "ಈ ಪ್ರಶ್ನೆ ಈಗ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇಲ್ಲ. ಪೇಜ್ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.forbidden": {
+  "en": "Only the owner or an admin can answer.",
+  "te": "ఓనర్ లేదా అడ్మిన్ మాత్రమే జవాబివ్వగలరు.",
+  "hi": "सिर्फ़ ओनर या एडमिन जवाब दे सकते हैं।",
+  "kn": "ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಉತ್ತರ ಕೊಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.read_only": {
+  "en": "Nothing can be changed here right now.",
+  "te": "ఇప్పుడు ఇక్కడ ఏదీ మార్చలేరు.",
+  "hi": "अभी यहाँ कुछ बदला नहीं जा सकता।",
+  "kn": "ಈಗ ಇಲ್ಲಿ ಏನನ್ನೂ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.err.down": {
+  "en": "That wasn't saved. Please try again in a minute.",
+  "te": "అది సేవ్ కాలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह सेव नहीं हुआ। एक मिनट में फिर कोशिश करें।",
+  "kn": "ಅದು ಸೇವ್ ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.try": {
+  "en": "Try it: ask what a customer would ask",
+  "te": "ట్రై చేయండి: కస్టమర్ అడిగేలా అడగండి",
+  "hi": "आज़माकर देखें: जैसे ग्राहक पूछता है, वैसे पूछें",
+  "kn": "ಟ್ರೈ ಮಾಡಿ: ಕಸ್ಟಮರ್ ಕೇಳುವ ಹಾಗೆ ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.try.go": {
+  "en": "Ask",
+  "te": "అడగండి",
+  "hi": "पूछें",
+  "kn": "ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.try.help": {
+  "en": "I answer as I would on a call. Nothing is sent or kept.",
+  "te": "కాల్‌లో చెప్పినట్టే జవాబు చెప్తాను. ఏమీ పంపను, ఏమీ దాచను.",
+  "hi": "जवाब वैसा ही मिलेगा जैसा कॉल पर मिलता है। न कुछ भेजा जाता है, न रखा जाता है।",
+  "kn": "ಕಾಲ್‌ನಲ್ಲಿ ಹೇಳುವ ಹಾಗೆಯೇ ಉತ್ತರ ಹೇಳುತ್ತೇನೆ. ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ, ಏನನ್ನೂ ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "na.mock": {
+  "en": "Test screen: made-up questions, nothing is saved.",
+  "te": "టెస్ట్ స్క్రీన్: ఇవి నిజమైన ప్రశ్నలు కావు, ఏదీ సేవ్ కాదు.",
+  "hi": "टेस्ट स्क्रीन: ये असली सवाल नहीं हैं, कुछ सेव नहीं होता।",
+  "kn": "ಟೆಸ್ಟ್ ಸ್ಕ್ರೀನ್: ಇವು ನಿಜವಾದ ಪ್ರಶ್ನೆಗಳಲ್ಲ, ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
