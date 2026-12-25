@@ -663,6 +663,8 @@ begin
   -- the number kept for a call-back (1 Dec 2026): the planted call's caller
   insert into public.call_back_numbers (tenant_id, call_id, caller_phone) values (t, tests.rid(p || '_er_call'), '+919845012397');
   insert into public.call_hand_over_settings (tenant_id, phone) values (t, '+919845012396');
+  -- a question the assistant could not answer (25 Dec 2026), asked on the planted call
+  insert into public.unanswered_questions (tenant_id, question, topic, source, source_id) values (t, 'Rnbd asks for silk sarees', 'Rnbd sarees', 'call', tests.rid(p || '_er_call'));
   -- the call list of an employee that calls chosen people (2 Dec 2026)
   insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (tests.rid(p || '_er_emp'), t, 'Rnbd Employee', 'custom', tests.uid(p || '_owner'));
   insert into public.employee_call_people (id, tenant_id, employee_id, name, phone, agreed_how, agreed_on, agreed_words, result_state, result_note)

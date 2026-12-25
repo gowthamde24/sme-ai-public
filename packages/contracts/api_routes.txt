@@ -1089,6 +1089,7 @@ GET /v1/tenants/{tenant_id}/visit-lists/settings
 POST /v1/tenants/{tenant_id}/visit-lists/{list_id:uuid}/plan
 GET /v1/tenants/{tenant_id}/visits
 POST /v1/tenants/{tenant_id}/visits
+GET /v1/tenants/{tenant_id}/visits/confirmation
 GET /v1/tenants/{tenant_id}/visits/settings
 PUT /v1/tenants/{tenant_id}/visits/settings
 GET /v1/tenants/{tenant_id}/visits/slots
