@@ -176523,5 +176523,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pick.kyc.file.kept": {
+  "en": "Kept from before: {name}. Choose another file to replace it.",
+  "te": "ముందు ఎంచుకున్నది ఉంచాం: {name}. మార్చడానికి వేరే ఫైల్ ఎంచుకోండి.",
+  "hi": "पहले वाली फ़ाइल रखी है: {name}। बदलने के लिए दूसरी फ़ाइल चुनें।",
+  "kn": "ಹಿಂದೆ ಆರಿಸಿದ್ದು ಇಟ್ಟಿದ್ದೇವೆ: {name}. ಬದಲಾಯಿಸಲು ಬೇರೆ ಫೈಲ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

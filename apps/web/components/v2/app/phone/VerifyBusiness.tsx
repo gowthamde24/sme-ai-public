@@ -82,10 +82,14 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
   const known: AccountType | null = status.accountType ?? prefill?.accountType ?? null;
 
   const [photoAsks, setPhotoAsks] = React.useState(0);
+  // every step sent counts twice (start and end): a status read asked for before the last step ended is dropped (review, 25 Dec 2026)
+  const runs = React.useRef(0);
   const run = async (go: () => Promise<KycResult>) => {
+    runs.current += 1;
     setBusy(true);
     setFail(null);
-    const r = await go().catch((): KycResult => ({ ok: false, error: "down" })); // a lost connection: busy clears (Stop too), what was typed stays, the sentence says try again
+    const r = await go().catch((): KycResult => ({ ok: false, error: "down" }));
+    runs.current += 1; // a lost connection: busy clears (Stop too), what was typed stays, the sentence says try again
     setBusy(false);
     if (!r.ok) {
       // the phone service asks for the live photo although the status names none (an API without live_photo): the photo step is offered from now on
@@ -109,9 +113,10 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
     if (status.state === "verified") return;
     let live = true;
     const ask = () => {
-      if (busyRef.current) return;
+      if (busyRef.current || runs.current % 2 === 1) return;
+      const at = runs.current;
       void actions.status().then((s) => {
-        if (!live || !s || busyRef.current) return;
+        if (!live || !s || busyRef.current || runs.current !== at) return;
         // the whole answer is compared (a photo rejected, a PAN mismatch, a reason, the reserve or the missing papers is drawn at once, not after a reload; review, 25 Dec 2026)
         setStatus((was) => (JSON.stringify(was) === JSON.stringify(s) ? was : s));
         if (s.state === "verified") router.refresh();

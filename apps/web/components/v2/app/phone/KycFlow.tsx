@@ -294,6 +294,9 @@ function DocStep({ t, doc, draft, onDraft, account = null, canChange = false, pr
   const [link, setLink] = React.useState<string | null>(null);
   const [file, setFileHere] = React.useState<File | null>(draft?.file ?? null);
   const setFile = (f: File | null) => (setFileHere(f), onDraft?.({ file: f }));
+  // a file kept from before (the step was drawn again) is never sent unseen: its name is said with "choose another" (review, 25 Dec 2026)
+  const [keptFile, setKeptFile] = React.useState(Boolean(draft?.file));
+  const [fileBox, setFileBox] = React.useState(0);
   const [sending, setSending] = React.useState(false);
   // Aadhaar (DigiLocker): the result reaches the phone service only if the redirect after "Allow" completes, so the person is told to stay, the status is read every 7 seconds while the link is open, and when the person is back (or about 2 minutes passed) and it is still not done the check can be started again (a new link; nothing is lost or charged)
   const [openedAt, setOpenedAt] = React.useState<number | null>(null);
@@ -358,13 +361,26 @@ function DocStep({ t, doc, draft, onDraft, account = null, canChange = false, pr
     } else if (doc === "gst") {
       if ((await run(() => actions.gst(number))) === null) return setSending(false);
     }
-    await upload();
+    // once the step went through, what was kept for it is cleared: a step drawn again later starts empty (review, 25 Dec 2026)
+    if ((await upload()) !== null) {
+      onDraft?.({ number: "", file: null });
+      // the same step may be opened again by the server (a PAN mismatch): it starts with no number and no picture, and the file box is a new one
+      setNumberHere("");
+      setFileHere(null);
+      setKeptFile(false);
+      setFileBox((n) => n + 1);
+    }
     setSending(false);
   }
   const fileError = seen.file ? problemText(t, fileBad) : null;
   const fileField = (
     <RequiredField t={t} id={`kyc-file-${doc}`} label={t(`pick.kyc.doc.${doc}.file`)} hint={t("pick.kyc.file.hint")} error={fileError}>
-      <input id={`kyc-file-${doc}`} type="file" required aria-required="true" aria-invalid={fileError ? true : undefined} aria-describedby={describedBy(`kyc-file-${doc}`, fileError)} accept="image/jpeg,image/png,application/pdf" onChange={(e) => (setFile(e.target.files?.[0] ?? null), setSeen((x) => ({ ...x, file: true })))} className="min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-ink" />
+      <input key={fileBox} id={`kyc-file-${doc}`} type="file" required aria-required="true" aria-invalid={fileError ? true : undefined} aria-describedby={describedBy(`kyc-file-${doc}`, fileError)} accept="image/jpeg,image/png,application/pdf" onChange={(e) => (setKeptFile(false), setFile(e.target.files?.[0] ?? null), setSeen((x) => ({ ...x, file: true })))} className="min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-ink" />
+      {keptFile && file ? (
+        <p data-part="kept-file" className="m-0 mt-1.5 text-[15px] text-ink">
+          {t("pick.kyc.file.kept", { name: file.name })}
+        </p>
+      ) : null}
     </RequiredField>
   );
   const disabled = busy || sending;
@@ -500,6 +516,8 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
   const [fail, setFail] = React.useState<Fail | null>(null);
   const prefill = React.useMemo(() => ({ accountType: account, fullName }), [account, fullName]);
   const [photoAsks, setPhotoAsks] = React.useState(0);
+  // every step sent counts twice (start and end): a status read asked for before the last step ended is dropped, so an old answer never brings back a form already done (review, 25 Dec 2026)
+  const runs = React.useRef(0);
   React.useEffect(() => onState(status.state), [status.state, onState]);
   React.useEffect(() => onStatus?.(status), [status, onStatus]);
   // the step is drawn again after Back then Continue: the status the page was drawn with may be old (review, 25 Dec 2026: it showed "not started" after a Start), so it is read once when the step opens
@@ -511,9 +529,11 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
     };
   }, [actions]);
   const run = async (go: () => Promise<KycResult>) => {
+    runs.current += 1;
     setBusy(true);
     setFail(null);
-    const r = await go().catch((): KycResult => ({ ok: false, error: "down" })); // a lost connection: busy clears, what was typed stays, the sentence says try again
+    const r = await go().catch((): KycResult => ({ ok: false, error: "down" }));
+    runs.current += 1; // a lost connection: busy clears, what was typed stays, the sentence says try again
     setBusy(false);
     if (!r.ok) {
       if (r.reason === "live_photo_needed") setPhotoAsks((n) => n + 1);
@@ -526,7 +546,11 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
   React.useEffect(() => {
     // also while the papers are being filled in (in_progress), as the verification page does: a photo refused or a PAN that does not match is seen without a reload (review, 25 Dec 2026)
     if (status.state !== "submitted" && status.state !== "waiting_for_line" && status.state !== "in_progress") return;
-    const id = setInterval(() => void actions.status().then((s) => (s ? setStatus((was) => (JSON.stringify(was) === JSON.stringify(s) ? was : s)) : undefined), () => undefined), status.state === "submitted" ? 10_000 : status.state === "in_progress" ? 30_000 : 15_000);
+    const id = setInterval(() => {
+      const at = runs.current;
+      if (at % 2 === 1) return; // a step is being sent
+      void actions.status().then((s) => (s && runs.current === at ? setStatus((was) => (JSON.stringify(was) === JSON.stringify(s) ? was : s)) : undefined), () => undefined);
+    }, status.state === "submitted" ? 10_000 : status.state === "in_progress" ? 30_000 : 15_000);
     return () => clearInterval(id);
   }, [status.state, actions]);
   const state = status.state;

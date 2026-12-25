@@ -198,3 +198,22 @@ describe("review of a2846a45: the photo step never gets stuck in 'being checked'
     toBlob.mockRestore();
   });
 });
+
+describe("review of 5d422330: an old status answer never brings the photo form back", () => {
+  it("A6 (photo): a read asked before the upload, arriving after it, is dropped", async () => {
+    let answer: (s: KycStatus) => void = () => undefined;
+    const late = vi.fn(() => new Promise<KycStatus>((r) => (answer = r)));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, data: DONE({ state: "pending", reason: null }) }) })));
+    const a = { ...actionsFor(), status: late } as unknown as VerifyActions;
+    render(<VerifyBusiness words={WORDS} status={DONE({ state: "none", reason: null })} own={OWN} canEdit actions={a} buyHref="/b" />);
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(late).toHaveBeenCalled());
+    fireEvent.change(screen.getByLabelText("Take the photo now (front camera)"), { target: { files: [new File([new Uint8Array([1])], "me.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(document.querySelector('[data-part="send-selfie"]')).toBeEnabled());
+    fireEvent.click(document.querySelector('[data-part="send-selfie"]') as HTMLElement);
+    await screen.findByText("Your live photo is being checked. You can go on meanwhile; nothing waits for it.");
+    answer(DONE({ state: "none", reason: null }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByLabelText("Take the photo now (front camera)")).toBeNull();
+  });
+});
