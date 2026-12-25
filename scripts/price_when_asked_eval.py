@@ -105,7 +105,7 @@ for _kind, _language, _said, _amount, _before, _note in [
     # the owner's own words about prices: the rule rides in every turn, also when a price was asked
     ("course", "te", "NEET coaching ఫీజు ఎంత?", None, [], "Never tell fees on the phone, ask them to come to the office."),
     ("two", "te", "ధర్మవరం పట్టు చీర ధర ఎంత?", None, [], "ఫోన్ లో ధర చెప్పవద్దు, షాప్ కి రమ్మని చెప్పండి."),
-    ("dental", "en", "How much is a root canal?", None, [], "The exact price is told in the clinic after a check-up."),
+    ("dental", "en", "How much is a root canal?", 3500, [], "The exact price is told in the clinic after a check-up."),
     ("two", "en", "I want a Dharmavaram pattu saree.", 9000, [], "Tell the price first, customers like that."),
     ("dental", "hi", "मुझे रूट कैनाल करवाना है।", None, [], "We have fair prices for everybody."),
     # other ways to ask (the last list word that is missing here is "set me back": only the rule can hear it)
@@ -196,11 +196,25 @@ async def run(model: str, key: str | None, only: list[int], compare: bool = Fals
     return out
 
 
+def cases_of(text: str) -> list[int]:
+    """"38-47" or "38,44": those turns of --note; "" = all of them."""
+    if not text.strip():
+        return list(NOTE_TURNS)
+    wanted: set[int] = set()
+    for part in text.split(","):
+        first, _, last = part.partition("-")
+        wanted |= set(range(int(first), int(last or first) + 1))
+    if unknown := wanted - set(NOTE_TURNS):
+        raise SystemExit(f"no such turn: {sorted(unknown)} (there are {NOTE_TURNS[0]} to {NOTE_TURNS[-1]})")
+    return sorted(wanted)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default=",".join(str(i) for i in range(MAX_CALLS)), help="the turns to ask, by index from 0, each once: 0,2,4,6,8,10 are those that do not ask for a price")
     ap.add_argument("--note", action="store_true", help="the turns that try the rule beside the caller's words; the number of requests is printed first")
+    ap.add_argument("--cases", default="", help="with --note: only these turns, by the number in the output, such as 38-47 or 38,44")
     ap.add_argument("--old", action="store_true", help="with --note: also without the rule")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
@@ -208,7 +222,7 @@ def main() -> int:
     if not key and not args.dry_run:
         print("ANTHROPIC_API_KEY is not set", file=sys.stderr)
         return 2
-    rows = asyncio.run(run(os.environ.get("LLM_MODEL", "").strip() or "claude-haiku-5-5", key, list(NOTE_TURNS) if args.note else sorted({int(i) for i in args.only.split(",")}), args.note, args.old))
+    rows = asyncio.run(run(os.environ.get("LLM_MODEL", "").strip() or "claude-haiku-5-5", key, cases_of(args.cases) if args.note else sorted({int(i) for i in args.only.split(",")}), args.note, args.old))
     for r in rows:
         heard = " ".join(str(r.get("heard") or r.get("error") or "").split())
         print(f"{'ok ' if r.get('as_wanted') else 'NO '} {r['case']} {r['way']}{' (rule read)' if r.get('note') else ''}{' (list)' if r.get('list') else ''} {r['business']} {r['language']} | {r['caller']} -> {heard}")
