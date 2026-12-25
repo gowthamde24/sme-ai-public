@@ -17,7 +17,7 @@ import pytest
 from app.browser_voice.session import Parts
 from app.conversation.fakes import FakeLlm, FakeStt, FakeTts
 from app.telephony import exotel, hand_over, persona, voicelink
-from app.telephony.repository import OwnLineError
+from app.telephony.repository import NotPossibleError, OwnLineError
 from app.telephony.service import CallsService
 from app.telephony.simulator import SimulatedVoicelink
 from tests.fakes import TENANT_A, auth, make_client
@@ -31,7 +31,22 @@ SETTING: dict[str, Any] = {"enabled": True, "phone": PHONE, "days": [1, 2, 3, 4,
 MONDAY_NOON = datetime(2026, 12, 28, 6, 30, tzinfo=UTC)   # 12:00 in India
 
 
+@pytest.fixture(autouse=True)
+def nobody_sent_yet(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(hand_over, "RECENT", hand_over.Recent())
+
+
 # ---------------------------------------------------------------------------------------------------------------- the rule
+def test_a_phone_gets_one_caller_in_two_minutes() -> None:
+    now = [100.0]
+    recent = hand_over.Recent(lambda: now[0])
+    assert recent.take(PHONE) and not recent.take(PHONE) and recent.take("+919000000012"), "another shop's phone is not held up"
+    now[0] += 119
+    assert not recent.take(PHONE), "and asking does not make the time longer"
+    now[0] += 1
+    assert recent.take(PHONE) and list(recent._at) == [PHONE], "older ones are forgotten"
+
+
 def ask(now: datetime = MONDAY_NOON, *, caller: str | None = "+919000000001", line: str | None = "+918065590140", **changed: Any) -> str | None:
     return hand_over.target({**SETTING, "days": [1], "from_minute": 600, "to_minute": 1140, **changed}, now, caller=caller, line=line)
 
@@ -156,6 +171,20 @@ async def test_still_our_call_after_a_while_the_assistant_says_it_did_not_work_a
     assert result.captured["your_phone"] == "we could not connect the caller"
 
 
+@arun
+async def test_a_caller_who_comes_back_from_the_owners_phone_is_not_sent_there_again() -> None:
+    first, second = Store(SETTING), Store(SETTING)
+    sim, task = await asked(first)
+    await until(lambda: bool(sim.transfers), 10)
+    back, again = await asked(second)   # the phone forwarded the call to the assistant while the first one is still open
+    await asyncio.wait_for(again, 20)
+    assert back.transfers == [] and persona.HANDOVER_ACK["en"] in spoken(second) and "trying to connect" not in spoken(second)
+    assert second.finished[0][1].handover, "the to-do stays"
+    await sim.hang_up()
+    await asyncio.wait_for(task, 10)
+    assert first.finished[0][1].handover
+
+
 @pytest.mark.parametrize(("setting", "on"), [(SETTING, False), (None, True), ({**SETTING, "enabled": False}, True), ({**SETTING, "phone": OWNER}, True), (RuntimeError("no such function"), True)],
                          ids=["switch off", "not chosen", "turned off", "the caller's own phone", "unreadable"])
 def test_otherwise_it_is_the_call_back_as_before(setting: Any, on: bool) -> None:
@@ -182,6 +211,7 @@ class Repo(FakeCallsRepo):
         self.saved: list[tuple[Any, ...]] = []
         self.reads = 0
         self.own_line = False
+        self.others_line = False
 
     def hand_over_get(self, token: str, tenant_id: Any) -> dict[str, Any]:
         self.reads += 1
@@ -190,6 +220,8 @@ class Repo(FakeCallsRepo):
     def hand_over_set(self, token: str, tenant_id: Any, enabled: bool, phone: str | None, days: list[int], from_minute: int, to_minute: int) -> dict[str, Any]:
         if self.own_line:
             raise OwnLineError("SM524")
+        if self.others_line:
+            raise NotPossibleError("SM525")
         self.saved.append((enabled, phone, days, from_minute, to_minute))
         return {"enabled": enabled, "phone": phone, "days": days, "from_minute": from_minute, "to_minute": to_minute, "updated_at": "2026-12-26T10:00:00+00:00"}
 
@@ -237,6 +269,10 @@ def test_a_wrong_number_or_wrong_hours_are_refused_in_words() -> None:
     repo.own_line = True
     got = c.put(URL, json=GOOD, headers=auth("a_owner"))
     assert got.status_code == 409 and got.json()["error"]["code"] == "own_line"
+    repo.own_line, repo.others_line = False, True
+    got = c.put(URL, json=GOOD, headers=auth("a_owner"))
+    assert got.status_code == 409 and got.json()["error"]["code"] == "number_not_possible"
+    assert not any(word in got.text.lower() for word in ("assistant", "stack19", "shop", "another business", "in use")), "it does not say whose number it is"
 
 
 def test_the_switch_is_off_by_default() -> None:

@@ -10,6 +10,7 @@ const W = Object.fromEntries(Object.entries(appDict("en") as Record<string, stri
 const OFF: HandOver = { available: true, enabled: false, phone: null, days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140 };
 afterEach(cleanup);
 const draw = (initial: HandOver = OFF, save: SaveHandOver = vi.fn(), canEdit = true) => render(<HandOverChoice words={W} lang="en" initial={initial} canEdit={canEdit} save={save} />);
+const sure = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, save" })));
 const press = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save" })));
 const pick = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
 
@@ -47,9 +48,42 @@ describe("When a caller asks for a person", () => {
     pick(/Connect them/);
     fireEvent.change(screen.getByLabelText("Your mobile number"), { target: { value: "90000 00011" } });
     await press();
+    expect(save).not.toHaveBeenCalled();
+    await sure();
     expect(save).toHaveBeenCalledExactlyOnceWith({ enabled: true, phone: "90000 00011", days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140 });
     expect(screen.getByRole("status")).toHaveTextContent("we try to connect callers to your phone");
     expect(screen.getByLabelText("Your mobile number")).toHaveValue("+919000000011");
+  });
+  it("a new number is shown once more before it is saved; changing it, or other hours for the same number, does not ask twice", async () => {
+    const save = vi.fn<SaveHandOver>(async (v) => ({ ok: true, setting: { ...v, available: true, phone: "+919000000012" } }));
+    draw({ ...OFF, enabled: true, phone: "+919000000011" }, save);
+    const box = () => screen.getByLabelText("Your mobile number");
+    fireEvent.change(box(), { target: { value: "0 90000-00013" } });
+    await press();
+    expect(screen.getByText("+91 90000 00013")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Yes, save" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change the number" }));
+    expect(box()).toHaveFocus();
+    expect(screen.queryByText("+91 90000 00013")).toBeNull();
+    await press();
+    fireEvent.change(box(), { target: { value: "9000000012" } });
+    expect(screen.queryByRole("button", { name: "Yes, save" })).toBeNull();
+    await press();
+    expect(screen.getByText("+91 90000 00012")).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+    await sure();
+    expect(save).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "660" } });
+    await press();
+    expect(save).toHaveBeenCalledTimes(2);
+    pick(/We call them back/);
+    await press();
+    expect(save).toHaveBeenCalledTimes(3);
+  });
+  it("says that the phone may not forward its calls to the assistant", () => {
+    draw({ ...OFF, enabled: true, phone: "+919000000011" });
+    expect(screen.getByLabelText("Your mobile number")).toHaveAccessibleDescription(/Do not use a phone that forwards its calls to your assistant/);
   });
   it("turning it off works with a half-typed number, which is not saved", async () => {
     const save = vi.fn<SaveHandOver>(async (v) => ({ ok: true, setting: { ...v, available: true } }));
@@ -65,6 +99,9 @@ describe("When a caller asks for a person", () => {
     draw({ ...OFF, enabled: true, phone: "+919000000011" }, save);
     await press();
     expect(screen.getByRole("alert")).toHaveTextContent("Your assistant answers this number");
+    save.mockResolvedValueOnce({ ok: false, error: "not_possible" });
+    await press();
+    expect(screen.getByRole("alert")).toHaveTextContent("Callers cannot be connected to this number. Give your own mobile number.");
     save.mockRejectedValueOnce(new Error("lost"));
     await press();
     expect(screen.getByRole("alert")).toHaveTextContent("Pressing Save again is safe");

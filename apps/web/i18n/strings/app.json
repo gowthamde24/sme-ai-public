@@ -165997,6 +165997,50 @@
    "kn": "draft"
   }
  },
+ "sg.ho.check": {
+  "en": "Callers who ask for a person will be connected to this number. Is it right?",
+  "te": "మనిషితో మాట్లాడాలని అడిగినవారి కాల్ ఈ నంబర్‌కు కనెక్ట్ అవుతుంది. ఇది సరైనదేనా?",
+  "hi": "जो किसी इंसान से बात करना चाहें, उनकी कॉल इस नंबर से जोड़ी जाएगी। क्या यह सही है?",
+  "kn": "ಒಬ್ಬ ವ್ಯಕ್ತಿಯ ಜೊತೆ ಮಾತನಾಡಲು ಕೇಳಿದವರ ಕಾಲ್ ಈ ನಂಬರ್‌ಗೆ ಕನೆಕ್ಟ್ ಆಗುತ್ತದೆ. ಇದು ಸರಿಯೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.ho.check.yes": {
+  "en": "Yes, save",
+  "te": "అవును, సేవ్ చేయండి",
+  "hi": "हाँ, सेव करें",
+  "kn": "ಹೌದು, ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.ho.check.no": {
+  "en": "Change the number",
+  "te": "నంబర్ మార్చండి",
+  "hi": "नंबर बदलें",
+  "kn": "ನಂಬರ್ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.ho.err.not_possible": {
+  "en": "Callers cannot be connected to this number. Give your own mobile number.",
+  "te": "కాల్ చేసినవారిని ఈ నంబర్‌కు కనెక్ట్ చేయలేం. మీ సొంత మొబైల్ నంబర్ ఇవ్వండి.",
+  "hi": "कॉल करने वालों को इस नंबर से नहीं जोड़ा जा सकता। अपना खुद का मोबाइल नंबर दें।",
+  "kn": "ಕಾಲ್ ಮಾಡಿದವರನ್ನು ಈ ನಂಬರ್‌ಗೆ ಕನೆಕ್ಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ ಮೊಬೈಲ್ ನಂಬರ್ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "sg.ho.err.days": {
   "en": "Choose at least one day.",
   "te": "కనీసం ఒక రోజు ఎంచుకోండి.",

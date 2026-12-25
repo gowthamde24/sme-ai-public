@@ -10,12 +10,15 @@ event name and time. After the request nothing of the caller's sound is listened
 from __future__ import annotations
 
 import re
+import time
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
 from app.telephony.gate import IST
 
 BACK_AFTER_S = 30.0
+AGAIN_AFTER_S = 120.0   # a phone gets one caller in this time: a phone that forwards what it does not answer to the assistant would send the same caller round and round
 INDIAN_MOBILE = re.compile(r"\+91[6-9][0-9]{9}")
 
 # said before the transfer is requested, and only then (te, hi, kn: drafts, no native review yet)
@@ -56,6 +59,25 @@ def trying(language: str, *, no_number: bool) -> str:
 
 def not_connected(language: str, *, no_number: bool) -> str:
     return _say(NOT_CONNECTED_NO_NUMBER if no_number else NOT_CONNECTED, language)
+
+
+class Recent:
+    """The phones a caller was sent to in the last AGAIN_AFTER_S. By the phone, not by the line that was called: a shop with two numbers may have its phone forward to the other one. The API runs as one instance, so this process
+    is enough (as in closed_line.py). Used from the event loop only; a number is forgotten after that time and never logged."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock, self._at = clock, dict[str, float]()
+
+    def take(self, phone: str) -> bool:
+        now = self._clock()
+        self._at = {p: at for p, at in self._at.items() if now - at < AGAIN_AFTER_S}
+        if phone in self._at:
+            return False
+        self._at[phone] = now
+        return True
+
+
+RECENT = Recent()
 
 
 def target(setting: Any, now: datetime, *, caller: str | None, line: str | None) -> str | None:

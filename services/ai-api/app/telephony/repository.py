@@ -35,6 +35,10 @@ class OwnLineError(RepositoryError):
     """SM524: callers cannot be connected to a number this workspace is answered on."""
 
 
+class NotPossibleError(RepositoryError):
+    """SM525: callers cannot be connected to this number (a line of another workspace: the Owner is not told so)."""
+
+
 class CorrectionInvalid(RepositoryError):
     """The database refused a correction (a note with a phone number or an e-mail address, or too long)."""
 
@@ -87,7 +91,7 @@ class CallsRepository(Protocol):
 
 class PostgrestCallsRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "SM524": OwnLineError, "23514": CorrectionInvalid, **BOOK_VISIT_ERRORS}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "SM524": OwnLineError, "SM525": NotPossibleError, "23514": CorrectionInvalid, **BOOK_VISIT_ERRORS}, client=client)
 
     def close(self) -> None:
         self._rpc.close()
@@ -144,7 +148,7 @@ class PostgrestCallsRepository:
         return self._rpc.object(token, "call_hand_over_get", {"p_tenant_id": str(tenant_id)})
 
     def hand_over_set(self, token: str, tenant_id: uuid.UUID, enabled: bool, phone: str | None, days: list[int], from_minute: int, to_minute: int) -> dict[str, Any]:
-        """Owner only; a number this workspace is answered on is refused by the database (SM524)."""
+        """Owner only; a number an assistant answers is refused by the database (SM524: this workspace's, SM525: another's)."""
         return self._rpc.object(token, "call_hand_over_set", {"p_tenant_id": str(tenant_id), "p_enabled": enabled, "p_phone": phone, "p_days": days, "p_from": from_minute, "p_to": to_minute})
 
     def takeover_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:

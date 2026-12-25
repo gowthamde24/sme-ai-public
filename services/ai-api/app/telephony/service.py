@@ -30,7 +30,7 @@ from app.telephony.models import (
     VisitAskedOut,
 )
 from app.telephony.persona import DEFAULT_ASSISTANT
-from app.telephony.repository import OwnLineError
+from app.telephony.repository import NotPossibleError, OwnLineError
 
 LIVE = ("queued", "ringing", "in_progress")
 LIVE_MAX_S = 600   # a call is never shown as live for longer than 10 minutes (owner, 9 Nov 2026)
@@ -206,6 +206,8 @@ class CallsService:
             got = self._repo.hand_over_set(token, tenant_id, body.enabled, phone, sorted(set(body.days)), body.from_minute, body.to_minute)
         except OwnLineError:
             raise ApiError(409, "own_line", "This number is answered by your assistant. Give your own mobile number.") from None
+        except NotPossibleError:   # a line of another shop: refused, and not said why
+            raise ApiError(409, "number_not_possible", "Callers cannot be connected to this number. Give your own mobile number.") from None
         return HandOverOut(available=True, **got)
 
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, **detail: int) -> None:

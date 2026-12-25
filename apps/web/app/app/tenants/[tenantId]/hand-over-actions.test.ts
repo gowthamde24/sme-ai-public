@@ -34,7 +34,7 @@ describe("Save: when a caller asks for a person", () => {
     expect(h.put).toHaveBeenCalledTimes(1);
   });
   it("each refusal is a closed word; a lost answer may have saved", async () => {
-    for (const [status, code, word] of [[422, "not_a_mobile", "phone"], [409, "own_line", "own_line"], [409, "hand_over_unavailable", "unavailable"], [403, "forbidden", "forbidden"], [422, "validation_error", "invalid"], [502, "x", "unconfirmed"]] as const) {
+    for (const [status, code, word] of [[422, "not_a_mobile", "phone"], [409, "own_line", "own_line"], [409, "number_not_possible", "not_possible"], [409, "hand_over_unavailable", "unavailable"], [403, "forbidden", "forbidden"], [422, "validation_error", "invalid"], [502, "x", "unconfirmed"]] as const) {
       h.put.mockRejectedValueOnce(new ApiRequestError(status, code, "m"));
       expect(await saveHandOverAction(T, V), code).toEqual({ ok: false, error: word });
     }
