@@ -13,7 +13,7 @@ from typing import Any
 
 from app import percent_guard
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import false_yes
+from app.telephony import false_yes, photo_claims
 from app.telephony import reactions as reactions_mod
 from app.telephony.stock_words import cut_inside, without_stock
 
@@ -93,6 +93,7 @@ _CLASS_NAMED = re.compile(r"\b(?:class|grade|std|standard)\.? ?(?:\d{1,2}|[ivx]+
                           r"|(?:\d{1,2}\s?\S{0,3}|మొదటి|రెండ\S*|మూడ\S*|నాలుగ\S*|ఐద\S*|ఆర\S*|ఏడ\S*|ఎనిమిద\S*|తొమ్మిద\S*|పద\S*) ?(?:తరగతి|క్లాస్)|నర్సరీ|ఎల్\s?కే\s?జీ"
                           r"|(?:कक्षा|क्लास) (?:\d{1,2}|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस)|(?:\d{1,2}\s?\S{0,3}|पहली|दूसरी|तीसरी|चौथी|पांचवीं|पाँचवीं|छठी|सातवीं|आठवीं|नौवीं|दसवीं) (?:कक्षा|क्लास)|नर्सरी"
                           r"|(?:\d{1,2}\s?\S{0,3}|ಒಂದ\S*|ಎರಡ\S*|ಮೂರ\S*|ನಾಲ್ಕ\S*|ಐದ\S*|ಆರ\S*|ಏಳ\S*|ಎಂಟ\S*|ಒಂಬತ್ತ\S*|ಹತ್ತ\S*) ?(?:ತರಗತಿ|ಕ್ಲಾಸ್)|ನರ್ಸರಿ", re.IGNORECASE)
+PHOTO_TURNS = 4   # the caller's turn that speaks of photos and the next three
 CHILD_ACCOUNT_TURNS = 5   # the question itself and the caller's next four turns
 CHILD_ACCOUNT_SAFE = {   # drafts for native review
     "en": "The school will tell you about your child's account.",
@@ -166,6 +167,11 @@ class GuardedTts:
         # who the assistant says will follow up (set where the call's parts are built); None: the long-standing team lines, and no swap
         self.follow_up: follow_up_mod.FollowUp | None = None
         self.i_will_call_swapped = 0
+        # what an incoming call says instead of "I have sent you the photos" (app/telephony/photo_claims.py): the real state in the call's language. None: nothing can be sent from this call, which is the usual case
+        self.photo_state: Any = None
+        self.photo_claims_replaced = 0
+        self._photo_turns = 0
+        self._photo_line_said = False
         self._refusal_closed = False
         self.said_lines: list[str] = []         # every line the voice was really given on a goal call, in order (after the guards): the call's transcript shows THESE, not the model's raw reply (12 Nov 2026)
         self.particles = 0                      # the polite particle (అండి / అండీ) spoken, and the sentences it was spoken in: particles per sentence
@@ -375,6 +381,8 @@ class GuardedTts:
                 self._child_turns = CHILD_ACCOUNT_TURNS
             else:
                 self._child_turns = max(0, self._child_turns - 1)
+        self._photo_turns = PHOTO_TURNS if photo_claims.names_photos(text) else max(0, self._photo_turns - 1)   # "yes, I have sent them" is about the photos asked for a moment ago
+        self._photo_line_said = False
         self._safe_line_said = False
         self._spoke = False
         self._caller_said = text   # (this turn only, for `false_yes`; never logged)
@@ -387,6 +395,11 @@ class GuardedTts:
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         self.replaced = False
         code_line = self._code_line(text)
+        if code_line is None and self._goal_tone is None and self._safe_line_said is not None:   # (once a caller has spoken: the opening line is the shop's own)
+            text = self._true_photos(text, language)
+            if not text:
+                self.last_said = ""
+                return _silence()
         if code_line is None:
             text = false_yes.checked(text, language, first=not self._spoke and self._goal_tone is None, caller=getattr(self, "_caller_said", ""))   # no "yes" in front of "I don't know"
         if self._goal_tone is None:
@@ -448,7 +461,7 @@ class GuardedTts:
         if self.follow_up_gate is not None and self._goal_tone is None and said:
             from app.telephony import promises
 
-            if promises.follow_up_promised([said], self.follow_up.name if self.follow_up else None):
+            if promises.follow_up_promised([said], self.follow_up.name if self.follow_up else None) or any(photo_claims.claims(s, about=self._photo_turns > 0) == "theirs" for s in photo_claims.sentences(said)):
                 return self._once_written(said, language, args, kwargs)
         if self._goal_tone is None:
             self.last_said = said   # the pipeline keeps this in the history and the transcript, not what the model wrote (24 Dec 2026)
@@ -457,7 +470,7 @@ class GuardedTts:
 
     def holds_piece(self, piece: str) -> bool:
         """Must the first words of a reply wait for the end of their sentence (a time that is not a saved one, app/telephony/hours_guard.py)?"""
-        return self._goal_tone is None and (cut_inside(piece) or self.hours_guard is not None and bool(self.hours_guard.holds(piece)))
+        return self._goal_tone is None and (cut_inside(piece) or photo_claims.unfinished(piece, about=self._photo_turns > 0) or self.hours_guard is not None and bool(self.hours_guard.holds(piece)))
 
     def instead_of_silence(self, language: str) -> str:
         """The last net (24 Dec 2026): the model wrote a reply and the checks here left nothing of it. The one line the caller then hears, to be given to stream() like any other: the shop's hours when they asked about them,
@@ -474,6 +487,30 @@ class GuardedTts:
         self.code_says(line)
         logger.info("nothing was left of a reply: one line is said instead language=%s", language)   # never the words
         return line
+
+    def photo_line(self, language: str) -> str:
+        """The true line about photos on this call: what really became of them, else that nothing can be sent from here and who gets back to the caller."""
+        state = self.photo_state(language) if callable(self.photo_state) else None
+        return str(state) if state else follow_up_mod.photo_line(language, self.follow_up or follow_up_mod.TEAM)
+
+    def _true_photos(self, text: str, language: str) -> str:
+        """The piece with every sentence that says photos were sent, are being sent or will be sent by us replaced by the true line, once in a reply. Nothing such in it: the piece as it came."""
+        parts = photo_claims.sentences(text)
+        about = self._photo_turns > 0
+        false = [photo_claims.claims(part, about=about) == "ours" for part in parts]
+        if not any(false):
+            return text
+        self.photo_claims_replaced += 1
+        logger.info("photo claim replaced: language=%s", language)   # a closed line, never the sentence
+        self.replaced = True
+        kept: list[str] = []
+        for part, wrong in zip(parts, false, strict=True):
+            if not wrong:
+                kept.append(part)
+            elif not self._photo_line_said:
+                self._photo_line_said = True
+                kept.append(self.photo_line(language))
+        return " ".join(kept)
 
     def ready_answer(self, language: str) -> str:
         """The code's own answer when the caller clearly asked about the opening hours, said before the model's words; "" otherwise."""

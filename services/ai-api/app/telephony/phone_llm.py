@@ -34,6 +34,7 @@ from app.telephony import (
     language_rule,
     owner_wish,
     persona,
+    photo_claims,
     price_note,
     tone,
     triggers,
@@ -75,6 +76,7 @@ class PhoneLlm:
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.code_says: Callable[[str], None] = lambda _line: None   # tells the voice's guard that the next words are the code's own (app/talk_training/guard.py)
         self.asks_again: Callable[[str], None] = lambda _line: None   # a question of ours that is said once more, or "anything else?": checked like the model's words, but not dropped as a repeat (guard.py)
+        self.photo_line: Callable[[str], str] | None = None   # the true line about photos on an incoming call (the voice guard's, app/telephony/photo_claims.py); None: "did you send them?" goes to the model
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
@@ -471,6 +473,17 @@ class PhoneLlm:
             self._event("handover")
             yield self._fixed(self._handover(language))
             return
+        if self.photo_line is not None and not self.goal_call:
+            about = any(photo_claims.names_photos(owner_note.caller_text(m["content"])) for m in messages[-5:-1] if isinstance(m.get("content"), str))
+            photos_there = next((text for text in both if photo_claims.asks_if_sent(text, about=about)), None)
+            if photos_there is not None:   # "have you sent the photos?", "they did not come": the code knows, the model would guess
+                rest = asked_beside(photos_there, lambda part: photo_claims.asks_if_sent(part, about=True))
+                yield self._fixed(self.photo_line(language)) + " "
+                content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
+                if rest is None or not content:
+                    return
+                messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
+                last, admitted = rest, True
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK
