@@ -42,13 +42,13 @@ def test_without_a_listed_price_nothing_changes(language: str) -> None:
 
 def test_the_rule_names_no_kind_of_business_and_keeps_the_owners_own_wish() -> None:
     assert not any(w in persona.PRICE_WHEN_ASKED.lower() for w in ("saree", "shop", "school", "clinic", "colour"))
-    assert not any(w in persona.NOTES_BEFORE_PRICES.lower() for w in ("saree", "shop", "school", "clinic"))
-    assert persona.NOTES_BEFORE_PRICES not in prompt("en", PRICES) and persona.NOTES_BEFORE_PRICES not in prompt("en", [], "Never tell fees on the phone.")
+    assert persona.PRICE_WHEN_ASKED.endswith("The owner's own notes and instructions come first: if they say not to tell prices or fees on the phone, never tell them, even when asked; if they say to tell prices first, do that.")
 
 
 @pytest.mark.parametrize("note", ["Always tell the price first.", "Never tell fees on the phone, invite them to visit."])
-def test_the_owners_notes_stand_directly_behind_the_line_that_puts_them_first(note: str) -> None:
-    assert f"- {persona.NOTES_BEFORE_PRICES}\n- {note}" in prompt("en", PRICES, note).replace("Notes from the owner: ", "")
+def test_the_owners_note_about_prices_reaches_the_call_with_the_rule_that_gives_way_to_it(note: str) -> None:
+    text = prompt("en", PRICES, note)
+    assert note in text and "come first: if they say not to tell prices" in text
 
 
 def test_going_on_to_another_item_asks_for_its_price_too() -> None:

@@ -400,11 +400,9 @@ NAME_ONLY_SAID = {
 PRICE_WHEN_ASKED = (
     "PRICES AND FEES WAIT FOR THE QUESTION: when the caller says what they want and has not asked what it costs, name the kinds the business offers and ask one helpful question about what they need, with no price or fee in the reply. "
     "This holds too when they name exactly one item, class or service and you know its price: naming it is not asking what it costs. "
-    "Once they ask about a price, fee, cost, rate or range, or name a budget themselves, or go on from a price question to another item (\"and the other one?\"), give the listed amount in that same reply (the example calls had no prices to give), in full, only for what they asked about."
+    "Once they ask about a price, fee, cost, rate or range, or name a budget themselves, or go on from a price question to another item (\"and the other one?\"), give the listed amount in that same reply (the example calls had no prices to give), in full, only for what they asked about. "
+    "The owner's own notes and instructions come first: if they say not to tell prices or fees on the phone, never tell them, even when asked; if they say to tell prices first, do that."
 )
-# directly before the owner's notes, where they stand among the facts
-NOTES_BEFORE_PRICES = ("THE OWNER'S OWN NOTES follow, and they come before every rule about prices: if they say not to tell prices or fees on the phone, never tell them, even when asked and even though they are listed above; "
-                       "if they say to tell prices first, do that.")
 
 
 def _said(words: dict[str, str], language: str) -> str:
@@ -438,8 +436,6 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
     facts = [f for f in facts if f.get("kind") != shop_hours.NOW]
     allow_prices = allow_prices and may_say_prices(employee)   # (an employee that may not state a price is told so in its own lines)
     prices_listed = allow_prices and any(f.get("kind") == "price" for f in facts)
-    first_note = next((i for i, f in enumerate(facts) if f.get("kind") == "notes"), None) if prices_listed else None
-    told = facts if first_note is None else [*facts[:first_note], {"kind": "notes", "text": NOTES_BEFORE_PRICES}, *facts[first_note:]]
 
     def ours(text: str) -> str:   # OUR rules and example calls name who follows up; the business's own words (name, opening, facts, notes, training) are never rewritten
         if follow_up is None:
@@ -470,7 +466,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         f"when would suit them. Then a short goodbye and {END_MARK}. Never end without a goodbye, and never say the line or the call broke.",
         register_block(language, address_line=call_address_rule(language, (training or {}).get("caller_address"))),
         examples_block(language, business, ours, facts),
-        facts_block(told, allow_prices=allow_prices, ours=ours),
+        facts_block(facts, allow_prices=allow_prices, ours=ours),
     ]
     if customer_first_name:
         lines.append(f"The customer's first name is {customer_first_name}. Use it at most once.")
