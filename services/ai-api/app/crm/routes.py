@@ -32,6 +32,7 @@ from app.crm.models import (
     CursorError,
     LeadCreate,
     LeadOut,
+    LeadPage,
     LeadStatus,
     LeadUpdate,
     LiftSuppressionIn,
@@ -174,21 +175,31 @@ def _register(api: EntityApi) -> None:
         q: Annotated[str | None, Query(max_length=100)] = None,
         new: Annotated[bool | None, Query()] = None,
         junk: Annotated[Literal["only", "hide"] | None, Query()] = None,
+        offset: Annotated[int | None, Query(ge=0, le=10000)] = None,
     ) -> Any:
-        """The Lead Desk list: leads with their profile (job EE)."""
+        """The Lead Desk list: leads with their profile (job EE). Since 25 Dec 2026: `total`
+        for every filter, `counts` per status without the status filter, and `offset` as an
+        alternative to `cursor` (both together: 422)."""
+        if offset is not None and cursor is not None:
+            raise ApiError(
+                422, "validation_error", "Invalid input: send cursor or offset, not both."
+            )
         if runtime.lead_profiles is None:
+            if offset is not None:
+                raise ApiError(422, "validation_error", "Invalid input: offset.")
             return list_rows(ctx, runtime, limit, cursor, include_archived, None)
         return runtime.lead_profiles.page(
             ctx, limit=limit, cursor=cursor, include_archived=include_archived,
             status=status.value if status else None, source=source, urgency=urgency,
             created_from=created_from, created_to=created_to, q=q, new=new, junk=junk,
+            offset=offset,
         )
 
     router.add_api_route(
         base,
         list_leads if entity == "leads" else list_rows,
         methods=["GET"],
-        response_model=page_model,
+        response_model=LeadPage if entity == "leads" else page_model,
         name=f"list_{entity}",
     )
 
