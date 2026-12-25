@@ -29,11 +29,11 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
   const upload = React.useMemo(() => uploader ?? uploaderFor(uploadUrl), [uploader, uploadUrl]);
   const [file, setFile] = React.useState<File | null>(null);
   const [preview, setPreview] = React.useState<string | null>(null);
-  // "" = not chosen yet, and the button asks for it: the assistant tells customers the fabric, the colour and the price range, so none of them is filled in for the owner
+  // "" = not chosen yet, and the button asks for it: the assistant tells customers the fabric, the colour, the zari and the price range, so none of them is filled in for the owner
   const [fabric, setFabric] = React.useState<Fabric | "">("");
   const [fabricChosen, setFabricChosen] = React.useState(false); // until then the fabric follows the name the person writes
   const [colour, setColour] = React.useState<Colour | "">("");
-  const [zari, setZari] = React.useState<Zari>("light");
+  const [zari, setZari] = React.useState<Zari | "">("");
   const [band, setBand] = React.useState<PriceBand | "">("");
   const [name, setName] = React.useState("");
   const [named, setNamed] = React.useState(false); // the person wrote their own name: stop filling it in
@@ -70,6 +70,7 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
     if (!file) return setProblem(say(words, "setup.s3.err.photo"));
     if (fabric === "") return setProblem(say(words, "catalogue.err.fabric"));
     if (colour === "") return setProblem(say(words, "catalogue.err.colour"));
+    if (zari === "") return setProblem(say(words, "catalogue.err.zari"));
     const trimmed = name.trim();
     if (trimmed.length < 1 || trimmed.length > 120) return setProblem(say(words, "catalogue.err.name"));
     setProblem(null);

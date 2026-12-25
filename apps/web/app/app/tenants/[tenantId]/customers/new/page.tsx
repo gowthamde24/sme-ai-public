@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 
 import { addCustomerAction } from "./actions";
 import { CustomerForm } from "./customer-form";
+import { doorBox } from "@/components/v2/app/door/DoorSlot";
 import { bodyText, mutedText, pageH1, pageMain } from "@/components/v2/app/ui";
 import { ApiDownV2 } from "@/components/v2/app/parts";
 import { makeT } from "@/components/v2/app/words";
@@ -27,7 +28,7 @@ const WRITERS = ["owner", "admin", "sales"];
  * /app/tenants/[tenantId]/customers/new: add one customer (a contact with a phone, and a lead for it). Owner, Admin or Sales. Server-side; requireUser() runs FIRST and every call goes to OUR API with the
  * user's own token. Anyone else sees a plain notice and the API is not asked anything for them; the API and the database enforce the role regardless.
  */
-export default async function NewCustomerPage({ params }: PageProps<"/app/tenants/[tenantId]/customers/new">) {
+export default async function NewCustomerPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/customers/new">) {
   const lang = await getLang();
   const words = wordsFor(lang, ["cust."], ["gst.customer.optional", "gst.customer.hint"]);
   const t = makeT(words);
@@ -56,12 +57,15 @@ export default async function NewCustomerPage({ params }: PageProps<"/app/tenant
   // the extra fields of the business (job CL): drawn only when the server can list them (a server without the field routes draws none, and nothing is pretended saved)
   const fields = formFields(await listCustomFields(user.accessToken, tenantId, "contact").catch((e) => (e instanceof ApiAuthError ? redirect("/login") : [])), "contact", lang);
   const a = appT(lang);
+  // the real-data door: the Owner's four ticks before real customers, the same box as Add one person
+  const door = await doorBox({ token: user.accessToken, tenantId, role: tenant.role, lang, back: "/customers/new", answer: (await searchParams).door });
   return (
     <main className={pageMain} lang={lang}>
       <h1 className={pageH1}>{t("cust.add_a_customer")}</h1>
       <p className={mutedText}>
         {t("cust.a_customer_is_a_person_with")}
       </p>
+      {door}
       <CustomerForm words={words} key={`${ids.company}|${ids.contact}|${ids.lead}`} action={addCustomerAction.bind(null, tenantId)} tenantId={tenantId} ids={ids} fields={fields} fieldWords={{ title: a("fields.form.title"), yes: a("fields.form.yes"), no: a("fields.form.no"), pick: a("fields.form.pick") }} />
     </main>
   );

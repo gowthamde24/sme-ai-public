@@ -20,6 +20,14 @@ vi.mock("../setup-draft-actions", () => ({ setupDraftAction: async () => ({ ok: 
 // the one-go start follows the assistant's own list (C1 #1709: knows `setup_draft`); the page sends no probe of its own any more
 vi.mock("@/lib/api/assistant-knows", async (orig) => ({ ...(await orig<typeof import("@/lib/api/assistant-knows")>()), readKnows: async () => { h.knowsCalls += 1; if (h.knows instanceof Error) throw h.knows; return h.knows; } }));
 
+const fetchDoor = vi.fn();
+vi.mock("@/lib/api/real-data-door", async (orig) => ({ ...(await orig<typeof import("@/lib/api/real-data-door")>()), fetchDoor: () => fetchDoor() }));
+
+import { DOOR_VERSION } from "@/lib/door/door";
+
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
 import SetupRoute from "./page";
 import { guided } from "@/components/v2/app/setup/setup-test-kit";
 import { OneGoEntry } from "@/components/v2/app/setup/onego/OneGoEntry";
@@ -29,6 +37,7 @@ const open = (q?: string) => SetupRoute({ params: Promise.resolve({ tenantId: T 
 const propsOf = (el: unknown) => (el as { props: { children: { props: Record<string, unknown> } } }).props.children.props;
 
 beforeEach(() => {
+  fetchDoor.mockReset().mockRejectedValue(new Error("down"));
   h.role = "owner";
   h.facts = guided();
   h.progress = "none";
@@ -42,6 +51,21 @@ describe("/setup (guided setup v1)", () => {
     const p = propsOf(await open("promises"));
     expect(p.q).toBe("promises");
     expect(p.progress).toBe("started");
+  });
+  it("hands the last screen the way to the four ticks while they are open to the Owner; unread, open or an Admin: nothing", async () => {
+    const closed = { open: false, available: true, statementsVersion: DOOR_VERSION, acceptedVersion: null, acceptedAt: null, needsSpecialReview: false, canAccept: true };
+    const shown = async () => { const door = propsOf(await open()).door as ReactElement | null; return door ? renderToStaticMarkup(door) : ""; };
+    expect(await shown()).toBe("");
+    fetchDoor.mockResolvedValue(closed);
+    expect(await shown()).toContain(`href="/app/tenants/${T}/customers/new#door"`); // LEADS_SCREENS is off here: the box on Add a customer
+    vi.stubEnv("LEADS_SCREENS", "1");
+    expect(await shown()).toContain(`href="/app/tenants/${T}/add-lead#door"`);
+    vi.unstubAllEnvs();
+    fetchDoor.mockResolvedValue({ ...closed, open: true, canAccept: false });
+    expect(await shown()).toBe("");
+    fetchDoor.mockResolvedValue(closed);
+    h.role = "admin";
+    expect(await shown()).toBe("");
   });
   it("a textile shop's 'what you sell' is the saree step", async () => {
     h.facts = guided({ sell: { style: "products", catalogue: true } });

@@ -23,7 +23,7 @@ import type { AccountActions, Out } from "./wa-types";
 /** `signup` = "Connect with Facebook": what the API said it needs (null = could not be told) and the action that records the result; absent = the card is not drawn at all (the manual form is then the only way). */
 export type Signup = { config: ConnectConfig | null; connect: (f: ConnectInput) => Promise<Out<Connected>> };
 
-export function ConnectWhatsapp({ words, account: initial, canEdit, actions, signup }: { words: Words; account: WhatsappAccount; canEdit: boolean; actions: AccountActions; signup?: Signup }) {
+export function ConnectWhatsapp({ words, account: initial, canEdit, actions, signup, door = null }: { /** the way to the four ticks (`doorNote`), shown again under "Connected" */ door?: React.ReactNode; words: Words; account: WhatsappAccount; canEdit: boolean; actions: AccountActions; signup?: Signup }) {
   const router = useRouter();
   const t = makeT(words);
   const id = useId();
@@ -138,7 +138,7 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
 
       {canEdit && signup ? (
         signup.config?.available && signup.config.appId && signup.config.configId ? (
-          <ConnectWithFacebook words={words} config={{ appId: signup.config.appId, configId: signup.config.configId, graphVersion: signup.config.graphVersion, coexistence: signup.config.onboardingTypes.includes("coexistence"), launchExtras: signup.config.launchExtras }} connect={signup.connect} onConnected={(c) => (setFresh(c), router.refresh())} />
+          <ConnectWithFacebook words={words} config={{ appId: signup.config.appId, configId: signup.config.configId, graphVersion: signup.config.graphVersion, coexistence: signup.config.onboardingTypes.includes("coexistence"), launchExtras: signup.config.launchExtras }} connect={signup.connect} door={door} onConnected={(c) => (setFresh(c), router.refresh())} />
         ) : (
           <section className={card} data-part="connect-facebook-soon">
             <h2 className={h2}>{t("wa.fb.title")}</h2>

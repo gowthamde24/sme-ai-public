@@ -287,8 +287,9 @@ describe("the first saree step", () => {
     fireEvent.change(screen.getByLabelText("Fabric"), { target: { value: "kanchi_pattu" } });
     fireEvent.change(screen.getByLabelText("Colour"), { target: { value: "maroon" } });
     fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "10k_25k" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Light zari" }));
   };
-  it("nothing is chosen for the shop: the fabric and the colour are asked, and the price range may stay empty", () => {
+  it("nothing is chosen for the shop: the fabric, the colour and the zari are asked, and the price range may stay empty", () => {
     const act = actions();
     gate(fresh(), act);
     toSaree();
@@ -299,6 +300,10 @@ describe("the first saree step", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(asks);
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
+    // the zari too: it stood on "Light" although nobody chose it (first-day walk, 25 Dec 2026)
+    for (const zari of ["No zari", "Light zari", "Rich zari"]) expect(screen.getByRole("radio", { name: zari })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Add this saree" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose the zari");
     expect(screen.getByLabelText("Price range")).toHaveValue("");
     expect(screen.getByLabelText("Price range")).toHaveTextContent("No price yet");
     expect(act.saved).toHaveLength(0);

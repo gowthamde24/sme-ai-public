@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { Connected, ConnectInput } from "@/lib/api/whatsapp";
 import { noSubscription, reloadDue, reloadStarted, useFullLoadGuard } from "./FullLoadGuard";
@@ -22,7 +22,7 @@ type State = "idle" | "connecting" | "saving" | "connected" | "cancelled" | "fai
  * Meta's SDK is loaded only here, on first press (route-JS budget). Two answers arrive in either order: the short `code` (from `FB.login`) and the account and number (a window message); when both are in, they go to our API once. The states are plain:
  * connecting, connected (the number and the name WhatsApp verified), cancelled, failed (with Meta's reason in words when it gave one). `sdk` is for the tests.
  */
-export function ConnectWithFacebook({ words, config, connect, onConnected, sdk = loadFacebookSdk }: { words: Words; config: SignupConfig; connect: (f: ConnectInput) => Promise<Out<Connected>>; onConnected?: (c: Connected) => void; sdk?: (appId: string, version: string) => Promise<FbSdk> }) {
+export function ConnectWithFacebook({ words, config, connect, onConnected, door = null, sdk = loadFacebookSdk }: { /** the way to the four ticks that open the shop for real customers, under "Connected" (null = they are done) */ door?: ReactNode; words: Words; config: SignupConfig; connect: (f: ConnectInput) => Promise<Out<Connected>>; onConnected?: (c: Connected) => void; sdk?: (appId: string, version: string) => Promise<FbSdk> }) {
   const t = makeT(words);
   const [state, setState] = useState<State>("idle");
   const [reason, setReason] = useState("");
@@ -148,9 +148,12 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
       <p className="text-base">{t("wa.fb.body")}</p>
       {config.coexistence ? <p className={help}>{t("wa.fb.coexistence")}</p> : null}
       {state === "connected" && done ? (
-        <p role="status" className={okLine} data-part="fb-connected">
-          {t("wa.fb.connected", { phone: done.displayPhone ?? "", name: done.verifiedName ?? "" })}
-        </p>
+        <>
+          <p role="status" className={okLine} data-part="fb-connected">
+            {t("wa.fb.connected", { phone: done.displayPhone ?? "", name: done.verifiedName ?? "" })}
+          </p>
+          {door}
+        </>
       ) : (
         <div>
           <button type="button" onClick={() => void start()} disabled={busy || !ready} className={primary} data-act="connect-facebook">

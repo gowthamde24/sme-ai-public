@@ -9,7 +9,7 @@ import { acceptDoor } from "@/lib/api/real-data-door";
 import { requireUser } from "@/lib/auth/session";
 import { DOOR_VERSION, answerOfRefusal, type DoorAnswer } from "@/lib/door/door";
 
-const BACK = new Set(["", "/import", "/add-lead", "/review", "/visit-list"]);
+const BACK = new Set(["", "/import", "/add-lead", "/review", "/visit-list", "/customers/new"]);
 
 /**
  * "Add my real customers" (the real-data door, owner 14 Dec 2026): the Owner's four ticks with the version of the words this build shows. Plain form, no script: the business comes from the address (bound), the page it
