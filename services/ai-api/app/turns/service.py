@@ -428,13 +428,14 @@ def _dispatch(
         logger.info("assistant turn: kind=business reason=outside_booking language=%s", language)
         return runner.finish_with(Reply(words.OUTSIDE_BOOKING[language], language, "answer"), reply_id, emit)
     # Stack19's own support, or the app itself is broken: where to write, never an offer to send it (25 Dec 2026). The answer to a question that waits (words for a customer, perhaps) stays that answer.
-    if not body.attachment_ids and is_support_request(body.text) and ((waiting := _pending_question(runtime, ctx, last)) is None or is_fresh_instruction(body.text)):
+    help_page = ctx.role in (Role.OWNER, Role.ADMIN) and getattr(runtime, "help_tickets", None) is not None   # who may write there: app/support_requests/help.py
+    where = support_words(body.text, language, help_page=help_page, mail=getattr(runtime, "mail_reply_to", None)) if not body.attachment_ids and is_support_request(body.text) else None
+    if where is not None and ((waiting := _pending_question(runtime, ctx, last)) is None or is_fresh_instruction(body.text)):
         if waiting is not None:
             _drop_pending(runtime, ctx, waiting)   # (as below: a new request, not the answer to the question)
         emit("intent", {"type": "intent", "kind": "general"})
         logger.info("assistant turn: kind=general reason=stack19_support language=%s", language)
-        help_page = ctx.role in (Role.OWNER, Role.ADMIN) and getattr(runtime, "help_tickets", None) is not None   # who may write there: app/support_requests/help.py
-        return runner.finish_with(Reply(support_words(body.text, language, help_page=help_page), language, "answer"), reply_id, emit, extra=(("work_card", {"card": help_card(language)}),) if help_page else ())
+        return runner.finish_with(Reply(where, language, "answer"), reply_id, emit, extra=(("work_card", {"card": help_card(language)}),) if help_page else ())
     # job assistant-does-the-work A2: files dropped with the message: what each is and what to propose, decided by code (no model call); nothing is written before the plan's OK
     from app.assistant_work.enabled import enabled
 

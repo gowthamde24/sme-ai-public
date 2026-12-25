@@ -19,7 +19,6 @@ from app.browser_voice.llm import MAX_SPOKEN_CHARS, AskLlm, AskTurns
 from app.turns.support import (
     ASK_LABEL,
     HELP_LABEL,
-    SUPPORT_EMAIL,
     SUPPORT_MAIL_ONLY,
     SUPPORT_NO_MEETING,
     SUPPORT_WHERE,
@@ -34,6 +33,7 @@ from tests.fakes import TENANT_A, make_client
 from tests.test_dv_browser_voice import FakeSocket, fake_parts, session_of
 from tests.test_ea_turns import done, events, names, text_of, turn
 
+ADDRESS = "help@shop.example.test"   # MAIL_REPLY_TO of the installation
 MAIL = "I got an issue uh I want to mail to support team."
 MEET = "My app is not working. So schedule and Google Meet or something like that so that we can call and sort out the issue."
 
@@ -89,7 +89,7 @@ def world(*answers: Any, help_on: bool = True) -> tuple[Any, Scripted, FakeTurnD
 
     llm, db, outbox = Scripted(*answers), FakeTurnDb(), FakeOutbox()
     agents = SimpleNamespace(assistant_db=lambda token, run_id: db, assistant_llm=lambda: llm, llm_for=lambda job: (lambda: llm), unavailable=None)
-    client, _ = make_client(agents=agents, tasks=TasksService(FakeTasksRepository(), FakeDialer(), FixedKnowledge([])), outbox=outbox, help_tickets=object() if help_on else None)  # type: ignore[arg-type]
+    client, _ = make_client(agents=agents, tasks=TasksService(FakeTasksRepository(), FakeDialer(), FixedKnowledge([])), outbox=outbox, help_tickets=object() if help_on else None, mail_reply_to=ADDRESS)  # type: ignore[arg-type]
     return client, llm, db, outbox
 
 
@@ -121,15 +121,27 @@ def test_a_call_or_a_meeting_is_answered_as_one_that_cannot_be_booked() -> None:
 
 
 # ============================================================================ the answer
+def with_address(text: str) -> str:
+    return text.replace("{mail}", ADDRESS)
+
+
+def test_without_an_address_only_the_help_page_is_named_and_without_both_nothing_is_said() -> None:
+    for lang in ("en", "te", "hi", "kn"):
+        said = support_words(MAIL, lang, help_page=True, mail=None)
+        assert said and "{mail}" not in said and SUPPORT_WHERE[lang].startswith(said) and f'"{ASK_LABEL[lang]}"' in said and said[-1] in ".।", lang
+        assert support_words(MAIL, lang, help_page=False, mail=None) is None
+
+
 def test_the_answer_uses_the_apps_own_labels_promises_nothing_and_fits_the_voice() -> None:
     strings = json.loads((Path(__file__).parents[3] / "apps/web/i18n/strings/app.json").read_text())
     for lang in ("en", "te", "hi", "kn"):
         assert HELP_LABEL[lang] == strings["help.title"][lang] and ASK_LABEL[lang] == strings["help.req.card.t"][lang]
         assert f'"{HELP_LABEL[lang]}"' in SUPPORT_WHERE[lang] and f'"{ASK_LABEL[lang]}"' in SUPPORT_WHERE[lang] and ASK_LABEL[lang] not in SUPPORT_MAIL_ONLY[lang]
         for table in (SUPPORT_WHERE, SUPPORT_MAIL_ONLY):
-            whole = f"{table[lang]} {SUPPORT_NO_MEETING[lang]}"
-            assert SUPPORT_EMAIL in whole and len(whole) <= MAX_SPOKEN_CHARS and reply_matches(whole, lang), lang
-    assert support_words(MAIL, "ta", help_page=True) == SUPPORT_WHERE["en"] and help_card("ta")["screen"] == {"label": "Help", "href": "/help"}
+            assert table[lang].count("{mail}") == 1
+            whole = with_address(f"{table[lang]} {SUPPORT_NO_MEETING[lang]}")
+            assert ADDRESS in whole and len(whole) <= MAX_SPOKEN_CHARS and reply_matches(whole, lang), lang
+    assert support_words(MAIL, "ta", help_page=True, mail=ADDRESS) == with_address(SUPPORT_WHERE["en"]) and help_card("ta")["screen"] == {"label": "Help", "href": "/help"}
 
 
 # ============================================================================ the written chat
@@ -137,7 +149,7 @@ def test_the_answer_uses_the_apps_own_labels_promises_nothing_and_fits_the_voice
 def test_the_two_live_sentences_get_the_fixed_answer_with_the_link_and_no_model_call(text: str) -> None:
     client, llm, db, outbox = world()
     evs = events(turn(client, text))
-    expected = SUPPORT_WHERE["en"] + (f" {SUPPORT_NO_MEETING['en']}" if text == MEET else "")
+    expected = with_address(SUPPORT_WHERE["en"]) + (f" {SUPPORT_NO_MEETING['en']}" if text == MEET else "")
     assert text_of(evs) == expected and done(evs)["kind"] == "answer" and NO_RECORD_HELP["en"] not in text_of(evs)
     assert [d["card"]["screen"] for n, d in evs if n == "work_card"] == [{"label": "Help", "href": "/help"}]
     assert llm.requests == [] and "reserve_cost" not in db.names() and "confirm_action" not in names(evs) and not getattr(outbox, "submitted", [])
@@ -148,13 +160,13 @@ def test_the_two_live_sentences_get_the_fixed_answer_with_the_link_and_no_model_
 def test_each_language_is_answered_in_itself(lang: str) -> None:
     client, llm, _, _ = world()
     evs = events(turn(client, ASKS[lang][0]))
-    assert text_of(evs) == SUPPORT_WHERE[lang] and done(evs)["language"] == lang and llm.requests == []
+    assert text_of(evs) == with_address(SUPPORT_WHERE[lang]) and done(evs)["language"] == lang and llm.requests == []
 
 
 def test_where_the_help_page_takes_no_questions_only_the_address_is_given() -> None:
     client, _, _, _ = world(help_on=False)
     evs = events(turn(client, MAIL))
-    assert text_of(evs) == SUPPORT_MAIL_ONLY["en"] and "work_card" not in names(evs)
+    assert text_of(evs) == with_address(SUPPORT_MAIL_ONLY["en"]) and "work_card" not in names(evs)
 
 
 def test_sales_who_cannot_write_there_gets_the_address() -> None:
@@ -165,8 +177,8 @@ def test_sales_who_cannot_write_there_gets_the_address() -> None:
     runner = SimpleNamespace(finish_with=lambda reply, message_id, emit, extra=(): said.append((reply.text, extra)))
     ctx = SimpleNamespace(role=Role.SALES, tenant=TENANT_A)
     body = SimpleNamespace(text=MAIL, attachment_ids=[])
-    service._dispatch(SimpleNamespace(help_tickets=object()), ctx, None, body, "en", [], None, runner, lambda name, data: None, uuid.uuid4())  # type: ignore[arg-type]
-    assert said == [(SUPPORT_MAIL_ONLY["en"], ())]
+    service._dispatch(SimpleNamespace(help_tickets=object(), mail_reply_to=ADDRESS), ctx, None, body, "en", [], None, runner, lambda name, data: None, uuid.uuid4())  # type: ignore[arg-type]
+    assert said == [(with_address(SUPPORT_MAIL_ONLY["en"]), ())]
 
 
 def test_an_answer_to_a_waiting_question_stays_that_answer() -> None:
@@ -175,7 +187,7 @@ def test_an_answer_to_a_waiting_question_stays_that_answer() -> None:
     first = events(turn(client, "call", conversation=conversation))
     assert done(first)["kind"] == "clarify" and "clarify" in names(first)
     second = events(turn(client, "the app is not working", conversation=conversation))
-    assert second[0][1]["kind"] == "action" and done(second)["kind"] == "confirm_action" and SUPPORT_EMAIL not in text_of(second)
+    assert second[0][1]["kind"] == "action" and done(second)["kind"] == "confirm_action" and ADDRESS not in text_of(second)
 
 
 def test_a_new_message_that_is_no_answer_to_the_waiting_question_gets_the_support_words() -> None:
@@ -183,7 +195,7 @@ def test_a_new_message_that_is_no_answer_to_the_waiting_question_gets_the_suppor
     conversation = uuid.uuid4()
     events(turn(client, "call", conversation=conversation))
     second = events(turn(client, "my app is not working today", conversation=conversation))   # (the turn already reads a sentence like this as a new request and closes the question)
-    assert text_of(second) == SUPPORT_WHERE["en"] and done(second)["kind"] == "answer"
+    assert text_of(second) == with_address(SUPPORT_WHERE["en"]) and done(second)["kind"] == "answer"
 
 
 def test_an_ordinary_request_still_goes_on_as_before() -> None:
@@ -224,4 +236,4 @@ def test_a_spoken_question_hears_the_same_answer() -> None:
     async def go() -> list[str]:
         return [p async for p in AskLlm(AskTurns(open_stream), lambda kind, data: None).stream("", [{"role": "user", "content": MEET}], "ask")]
 
-    assert asyncio.run(go()) == [f"{SUPPORT_WHERE['en']} {SUPPORT_NO_MEETING['en']}"] and llm.requests == []
+    assert asyncio.run(go()) == [with_address(f"{SUPPORT_WHERE['en']} {SUPPORT_NO_MEETING['en']}")] and llm.requests == []
