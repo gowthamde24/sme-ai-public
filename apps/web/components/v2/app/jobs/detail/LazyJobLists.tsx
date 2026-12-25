@@ -7,6 +7,7 @@ import type { FaqCard as FaqCardType, FindsOutCard as FindsOutCardType } from ".
 import type { NameLine as NameLineType } from "./NameLine";
 import type { JobRenameForm as JobRenameFormType } from "./JobRenameForm";
 import type { JobPower as JobPowerType } from "./JobPower";
+import type { SayChange as SayChangeType } from "./SayChange";
 import type { TryCard as TryCardType } from "./JobTry";
 import type { WhoTalks as WhoTalksType } from "./WhoTalks";
 
@@ -33,6 +34,7 @@ export const JobPower = card(
   <span data-skeleton="" className="jb-skeleton mt-3 block h-11 rounded-xl" />,
 );
 export const NameLine = card(lazy(() => import("./NameLine").then((m) => ({ default: m.NameLine as typeof NameLineType }))));
+export const SayChange = card(lazy(() => import("./SayChange").then((m) => ({ default: m.SayChange as typeof SayChangeType }))));
 export const TryCard = card(
   lazy(() => import("./JobTry").then((m) => ({ default: m.TryCard as typeof TryCardType }))),
   <span data-skeleton="" className="jb-skeleton block h-36 rounded-xl" />,

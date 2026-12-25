@@ -38,7 +38,7 @@ TODAY = {
         {"kind": "outbox_approval", "id": str(uuid.uuid4()), "target": {"type": "outbox_message", "id": str(uuid.uuid4())}},
         {"kind": "call_approval", "id": str(uuid.uuid4()), "target": {"type": "call_request", "id": str(uuid.uuid4())}},
         {"kind": "person_requested", "id": str(uuid.uuid4()), "target": {"type": "phone_call", "id": CALL_A}},
-        {"kind": "visit_requested", "id": str(uuid.uuid4()), "target": {"type": "phone_call", "id": CALL_B}},
+        {"kind": "follow_up_owed", "id": str(uuid.uuid4()), "target": {"type": "phone_call", "id": CALL_B}},   # a visit wished for a later date (25 Dec 2026): its day and time are in the brief
         {"kind": "quote_approval", "id": QUOTE_LISTED, "target": {"type": "quote", "id": QUOTE_LISTED}},
         {"kind": "quote_approval", "id": QUOTE_MISSING, "target": {"type": "quote", "id": QUOTE_MISSING}},
     ],

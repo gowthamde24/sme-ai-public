@@ -6,6 +6,7 @@ import type { Slots } from "@/lib/api/visits";
 
 import { say, type TodayWords } from "../today/today-words";
 import type { CustomerHit, StepResult, VisitsActions } from "./actions-types";
+import { ConfirmationBox, useConfirmation } from "./ConfirmationBox";
 import { SlotPicker, type SlotChoice } from "./SlotPicker";
 import { card, errorLine, field, help, label, okLine, primary, secondary } from "./styles";
 
@@ -53,11 +54,13 @@ export function BookVisit({ words, lang, actions, today, start, lead: given, slo
     }
   }
 
+  const confirmation = useConfirmation(actions.confirmation, lead?.leadId ?? null);
+  const there = !!actions.confirmation && confirmation.result?.state !== "off";
   const partyNumber = Number(party);
   const advanceNumber = Number(advance);
   const partyOk = Number.isInteger(partyNumber) && partyNumber >= 1 && partyNumber <= 50;
   const advanceOk = !advanceOn || (Number.isFinite(advanceNumber) && advanceNumber >= 1 && advanceNumber <= 1_000_000);
-  const ready = lead !== null && pick.slot !== null && partyOk && advanceOk && !busy;
+  const ready = lead !== null && pick.slot !== null && partyOk && advanceOk && !busy && !confirmation.checking;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -67,7 +70,7 @@ export function BookVisit({ words, lang, actions, today, start, lead: given, slo
     setDone(null);
     let result: StepResult;
     try {
-      result = await actions.book({ visitId: id, leadId: lead.leadId, date: pick.date, slot: pick.slot, partySize: partyNumber, purpose: purpose.trim(), note: note.trim(), advanceRupees: advanceOn ? advanceNumber : null });
+      result = await actions.book({ visitId: id, leadId: lead.leadId, date: pick.date, slot: pick.slot, partySize: partyNumber, purpose: purpose.trim(), note: note.trim(), advanceRupees: advanceOn ? advanceNumber : null, ...(confirmation.send === undefined || advanceOn ? {} : { sendConfirmation: confirmation.send }) });
     } catch {
       result = { ok: false, error: say(words, "today.err.generic") };
     }
@@ -96,7 +99,7 @@ export function BookVisit({ words, lang, actions, today, start, lead: given, slo
       <h2 id="book-heading" className="font-display text-xl font-semibold">
         {say(words, "visits.book.title")}
       </h2>
-      <p className="text-sm text-muted">{say(words, "visits.book.note")}</p>
+      <p className="text-sm text-muted">{say(words, there ? "visits.book.note.wa" : "visits.book.note")}</p>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <div>
           <p className={label}>{say(words, "visits.book.customer")}</p>
@@ -190,6 +193,7 @@ export function BookVisit({ words, lang, actions, today, start, lead: given, slo
           ) : null}
         </div>
 
+        <ConfirmationBox words={words} c={confirmation} blocked={advanceOn ? "advance" : null} />
         {problem ? <p role="alert" className={errorLine}>{problem.error}</p> : null}
         {done ? <p role="status" className={okLine}>{done}</p> : null}
         <div>
@@ -203,4 +207,4 @@ export function BookVisit({ words, lang, actions, today, start, lead: given, slo
   );
 }
 
-type Pick_Actions = Pick<VisitsActions, "book" | "slots" | "customers">;
+type Pick_Actions = Pick<VisitsActions, "book" | "slots" | "customers" | "confirmation">;

@@ -4,6 +4,7 @@ together. Before this day "15 వేలు" was read as Rs 15 and Rs 1,000 (a li
 # ruff: noqa: E501
 from __future__ import annotations
 
+import gc
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -141,10 +142,15 @@ def test_a_hostile_sentence_costs_what_a_long_sentence_costs(name: str) -> None:
 
     def took(t: str) -> float:
         best = 9.0
-        for _ in range(3):
-            start = time.process_time()
-            sa.read(t, price_context=True)
-            best = min(best, time.process_time() - start)
+        gc.collect()
+        gc.disable()  # Python's memory cleaning walks the whole test run's objects: it made 29 ms out of 12 (25 Dec 2026)
+        try:
+            for _ in range(9):
+                start = time.process_time()
+                sa.read(t, price_context=True)
+                best = min(best, time.process_time() - start)
+        finally:
+            gc.enable()
         return best
 
     whole, half = took(text), took(text[: len(text) // 2])

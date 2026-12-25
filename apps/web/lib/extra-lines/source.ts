@@ -37,6 +37,9 @@ export async function readExtraLines(token: string, tenantId: string): Promise<R
   }
 }
 
+/** The one link to "add a line", for a screen beside the Phone numbers page: the API's own price, and only while a line can be added. */
+export const moreLines = (read: Read, tenantId: string): { href: string; price: number } | null => (read.mode === "ok" && read.data.canAdd ? { href: `/app/tenants/${tenantId}/phone-number#cpn-once-h`, price: read.data.priceRupees } : null);
+
 export async function addExtraLine(token: string, tenantId: string, key: unknown): Promise<LineResult> {
   const mode = extraLines();
   if (mode === "off" || !isKey(key)) return { ok: false, error: "invalid" };

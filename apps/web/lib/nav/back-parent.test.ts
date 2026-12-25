@@ -8,6 +8,7 @@ describe("backTarget: the page a sub-page came from", () => {
   const cases: [string, string, string][] = [
     ["/settings/business", "/settings", "settings"],
     ["/settings/account", "/settings", "settings"],
+    ["/settings/calls/hand-over", "/settings/calls", "calls_settings"],
     ["/settings/calls/text-retention", "/settings/calls", "calls_settings"],
     ["/campaigns/new", "/campaigns", "campaigns"],
     ["/campaigns/abc/edit", "/campaigns/abc", "campaign"],

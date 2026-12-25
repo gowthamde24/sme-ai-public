@@ -21,6 +21,8 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
+        "questions", "not-needed",   # /tenants/{t}/ai-assistant/questions (25 Dec 2026)
+        "copy",   # /tenants/{t}/employees/copy (EMPLOYEE_COPY)
         "knows",   # GET /tenants/{t}/ai-assistant/knows (guided setup, 22 Dec 2026)
         # "Not a customer" (23 Dec 2026)
         "number-use", "customer", "not-a-customer", "ignored-numbers",
@@ -68,6 +70,7 @@ ROUTE_WORDS = frozenset(
         "forms",   # GET /lead-sources/meta/forms (connectors v2, 5 Dec)
         "sheets",   # /lead-sources/sheets/share-address and /check (connectors v2, 5 Dec)
         "share-address",   # GET /lead-sources/sheets/share-address (connectors v2, 5 Dec)
+        "hand-over",   # GET|PUT /calls/hand-over (26 Dec)
         "text-retention",   # GET|PUT /calls/text-retention (2 Dec)
         "autonomy",   # GET|PUT /assistant/autonomy (3 Dec)
         "check",
@@ -104,6 +107,7 @@ ROUTE_WORDS = frozenset(
         "goodwill-credit", "unmask",   # POST /admin/businesses/{id}/goodwill-credit (14 Nov)
         "canned", "notes", "money", "summary", "failed-payments", "invoices.csv",   # admin 14 Nov
         "call-limit", "ask-consent", "ask-first", "dismiss", "rows", "unsend",   # tasks, imports
+        "send-now",   # beside Undo (25 Dec)
         "alerts", "ack", "google",   # admin usage and alerts (14 Nov)
         "phone-kyc", "options", "live-photo",   # /phone-kyc (14 Nov; the live photo, 25 Dec)
         "business", "aadhaar", "pan", "gst", "documents", "details",   # /phone-kyc/business steps
@@ -169,7 +173,7 @@ ROUTE_WORDS = frozenset(
         # 5 Nov 2026 (C1): a hand-over call was dealt with
         "handled",
         # 5 Nov 2026 (C1): "talk-training"
-        "talk-training",
+        "talk-training", "greeting",
         # 5 Nov 2026 (C1): "nav-counts"
         "nav-counts",
         # 27 Nov 2026 (C1): IA step 1

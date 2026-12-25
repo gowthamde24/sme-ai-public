@@ -1,3 +1,4 @@
+import { hasModule } from "@/lib/packs/has";
 import { formatRupeesShort } from "@/lib/money";
 
 import type { NeedsCard } from "../types";
@@ -44,6 +45,24 @@ export function placeholderKeys(can: BandCan = {}): readonly (typeof PLACEHOLDER
   return PLACEHOLDER_KEYS.filter((k) => (k === "tv6.ph.3" ? can.quotes !== false : k === "tv6.ph.4" ? can.finder !== false : true));
 }
 /** The chips this workspace can really do (the Quote chip only with the quotes module). */
+/**
+ * The examples of the assistant's box, chosen from what the page already knows (planner, 25 Dec 2026: the fixed ones did not fit; no extra request, no AI, no names). It starts with one calm line, then changes between examples
+ * that fit THIS shop and that the assistant can really answer in this workspace (checked against its tools: get_today, list_enquiries/list_leads, send_catalogue_items, draft_reply, draft_quote). Left out on purpose: visits
+ * and appointments (the assistant has no tool for them yet), missed calls (the page does not know them), tables (no restaurant tool).
+ */
+/** `modules`: the modules of this shop's business type, as the registry says (code asks for a module, never for a business type: blueprint section 13) */
+export type BandHints = { waiting?: number | null; modules?: readonly string[] | null };
+export function exampleKeys(hints: BandHints = {}, can: BandCan = {}): string[] {
+  const out = ["tv6.ex.lead"];
+  if ((hints.waiting ?? 0) > 0) out.push("tv6.ex.waiting");
+  // a shop that sells from a catalogue can send it; a shop with programmes has admissions to ask about
+  if (hasModule({ modules: hints.modules ?? [] }, "catalogue")) out.push("tv6.ex.sarees");
+  if (hasModule({ modules: hints.modules ?? [] }, "programmes")) out.push("tv6.ex.admission");
+  out.push("tv6.ex.today", "tv6.ex.message");
+  if (can.quotes !== false) out.push("tv6.ex.quote");
+  return out.slice(0, 6);
+}
+
 export function chipsFor(can: BandCan = {}): readonly (typeof CHIPS)[number][] {
   return CHIPS.filter((c) => (c.id === "quote" ? can.quotes !== false : true));
 }

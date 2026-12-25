@@ -92,10 +92,11 @@ def test_apply_writes_each_part_once_and_a_second_run_finds_nothing_to_do() -> N
     assert code == 0 and [p.rsplit("/", 1)[-1] for _, p, _ in fake.writes] == ["how-assistant-speaks"]
 
 
-def test_without_a_price_list_the_assistant_never_answers_prices() -> None:
+def test_without_a_price_list_the_prices_switch_stays_as_it_is() -> None:
     fake = Fake(prices=False)
+    before = fake.settings["may_answer_prices"]
     _, lines = run(fake, apply=True)
-    assert fake.settings["may_answer_prices"] is False and any("no price list is loaded" in x for x in lines)
+    assert fake.settings["may_answer_prices"] is before and any("no price list is loaded" in x for x in lines)
     fake2 = Fake(prices=True)
     run(fake2, apply=True)
     assert fake2.settings["may_answer_prices"] is True

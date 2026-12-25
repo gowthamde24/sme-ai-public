@@ -1,0 +1,18 @@
+[Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) A
+# Arjun
+Answers calls On Only the owner or an admin can add or change AI employees.
+{role=tablist label="Parts of this AI employee"}
+[button type=button: Overview]
+[button type=button: What it does]
+[button type=button: Activity]
+[button type=button: Phone]
+[hidden element <div>]
+{role=tabpanel label="What it does"}
+{label="What should Arjun do?"}
+## What should Arjun do?
+Ask how many sarees a shop needs.
+{label="What must it never say or promise?"}
+## What must it never say or promise?
+- Never talk about discounts
+[hidden element <div>]
+[hidden element <div>]

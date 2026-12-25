@@ -2,6 +2,9 @@
 
   GET  /talk-training        Owner, Admin    the training in force (saved, else the business type's defaults), the defaults, the platform's own rules
   PUT  /talk-training        Owner (second factor; the database checks it)   the whole document -> the same answer. 422 talk_training_invalid {reason}
+  GET  /talk-training/greeting/{en|te|hi|kn}          Owner, Admin   the greeting of incoming calls in one language: {language, text, spoken, line_language}
+  POST /talk-training/greeting/{language}/check       Owner, Admin   {text}: the same answer for words not saved yet, by the rules of a save; nothing is saved
+  PUT  /talk-training/greeting/{language}             Owner (second factor)   {text | null}: saves that one greeting, everything else stays
   POST /talk-training/reset  Owner (second factor)   back to the defaults
   POST /talk-training/practice  Owner, Admin   a TEXT practice call (app v4, owner 6 Nov 2026): the owner plays the customer, the assistant answers with the same call prompt and the same rules as a
                                 real call (honesty, stop, hand-over, bye); `training` may be an unsaved draft. Nothing is stored, nothing is sent, no voice. 503 practice_unavailable without a model;
@@ -14,6 +17,7 @@ NOTE: no `from __future__ import annotations` here (FastAPI reads the endpoint s
 import asyncio
 import logging
 import time
+import uuid
 from collections import defaultdict, deque
 from typing import Annotated, Any, Literal, get_args
 
@@ -28,6 +32,10 @@ from app.opening.render import braces_ok
 from app.talk_training import follow_up as follow_up_mod
 from app.talk_training.defaults import RULES, defaults_for
 from app.talk_training.models import (
+    CallGreetingDraft,
+    CallGreetingIn,
+    CallGreetingOut,
+    CallLanguage,
     DraftIn,
     DraftOut,
     Language,
@@ -111,13 +119,28 @@ def get_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> TalkTrainingOut
 
 
 def _follow_up_of(runtime: Runtime, ctx: TenantContext, training: TalkTraining) -> follow_up_mod.FollowUp:
-    pack_id: str | None = None
+    return follow_up_mod.effective(training.model_dump(mode="json"), _pack_id(runtime, ctx), "answer_calls")
+
+
+def _pack_id(runtime: Runtime, ctx: TenantContext) -> str | None:
     try:
         if runtime.packs is not None:
-            pack_id = str(runtime.packs.workspace_pack(ctx.principal.token, ctx.tenant.id).get("pack_id") or "") or None
+            return str(runtime.packs.workspace_pack(ctx.principal.token, ctx.tenant.id).get("pack_id") or "") or None
     except Exception:  # noqa: BLE001 - no business type: the owner
-        pack_id = None
-    return follow_up_mod.effective(training.model_dump(mode="json"), pack_id, "answer_calls")
+        return None
+    return None
+
+
+def _checked(doc: dict[str, Any]) -> TalkTraining:
+    """The ONE check of a training that is about to be saved: a broken rule is 422 talk_training_invalid with a closed `reason`."""
+    try:
+        return TalkTraining.model_validate(doc)
+    except ValidationError as exc:
+        words = " ".join(str(e.get("msg", "")) for e in exc.errors())
+        reason = next((r for r in REASONS if r in words), "invalid")
+        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": reason}) from None
+    except ValueError:
+        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": "invalid"}) from None
 
 
 @router.put("/talk-training", response_model=TalkTrainingOut)
@@ -128,16 +151,61 @@ def put_talk_training(ctx: Owner, runtime: RuntimeDep, doc: Annotated[dict[str, 
     saved_doc = stored.get("doc") if isinstance(stored, dict) else None
     if isinstance(saved_doc, dict):
         doc = {**{k: v for k, v in saved_doc.items() if k in TalkTraining.model_fields and k != greeting.UNDERTAKING_KEY}, **doc}
-    try:
-        body = TalkTraining.model_validate(doc)
-    except ValidationError as exc:
-        words = " ".join(str(e.get("msg", "")) for e in exc.errors())
-        reason = next((r for r in REASONS if r in words), "invalid")
-        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": reason}) from None
-    except ValueError:
-        raise ApiError(422, "talk_training_invalid", "Something in the training can't be saved.", extra={"reason": "invalid"}) from None
+    body = _checked(doc)
     row = _repo(runtime).save(ctx.principal.token, ctx.tenant.id, body.model_dump(mode="json"))
     return _out(runtime, ctx, row)
+
+
+# ---- the greeting of one call language (25 Dec 2026): what the assistant in the app changes when the owner says "change what it says on calls". A door of its own because Undo reads the state here and puts exactly this back
+def _saved_doc(runtime: Runtime, ctx: TenantContext) -> dict[str, Any]:
+    stored = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
+    doc = stored.get("doc") if isinstance(stored, dict) else None
+    return doc if isinstance(doc, dict) else {}
+
+
+def _with_greeting(doc: dict[str, Any], language: str, text: str | None) -> dict[str, Any]:
+    kept = {k: v for k, v in dict(doc.get("greeting") or {}).items() if k != language}
+    return {**doc, "greeting": {**kept, **({language: text} if text is not None else {})}}
+
+
+def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage, doc: dict[str, Any]) -> CallGreetingOut:
+    """What a caller hears first with this training, from the function the live call uses, with this line's own notices (recorded, may be listened to)."""
+    from app.opening.resolve import saved_assistant_name
+    from app.telephony.call_opening import call_opening
+
+    phone = getattr(runtime, "phone_inbound", None)
+    monitored = False
+    if getattr(phone, "monitor_allowed", False):
+        try:
+            monitored = phone.store.monitored(ctx.tenant.id) is True   # type: ignore[union-attr]
+        except Exception as exc:   # noqa: BLE001 - as on a call: what cannot be read is not said
+            logger.warning("call greeting: monitored unreadable %s", exc.__class__.__name__)
+    spoken = call_opening(language, business=ctx.tenant.name, assistant=saved_assistant_name(runtime, ctx), training=doc, say_ai=greeting.resolved_for_job(doc, "answer_calls"),
+                          recording_notice=bool(getattr(phone, "recording_notice", False)), monitor_notice=monitored)
+    return CallGreetingOut(language=language, text=(doc.get("greeting") or {}).get(language), spoken=spoken, line_language=line_language(runtime, ctx.tenant.id))
+
+
+@router.get("/talk-training/greeting/{language}", response_model=CallGreetingOut)
+def get_call_greeting(language: CallLanguage, ctx: OwnerOrAdmin, runtime: RuntimeDep) -> CallGreetingOut:
+    """The greeting incoming calls open with in one language: the Owner's own words, and the whole sentence a caller hears."""
+    return _call_greeting(runtime, ctx, language, _saved_doc(runtime, ctx))
+
+
+@router.post("/talk-training/greeting/{language}/check", response_model=CallGreetingOut)
+def check_call_greeting(language: CallLanguage, body: CallGreetingDraft, ctx: OwnerOrAdmin, runtime: RuntimeDep) -> CallGreetingOut:
+    """What a caller WOULD hear with these words, checked by the rules of a save (422 talk_training_invalid with the reason). Nothing is saved."""
+    doc = _checked(_with_greeting(_saved_doc(runtime, ctx), language, body.text)).model_dump(mode="json")
+    return _call_greeting(runtime, ctx, language, doc)
+
+
+@router.put("/talk-training/greeting/{language}", response_model=CallGreetingOut)
+def put_call_greeting(language: CallLanguage, body: CallGreetingIn, ctx: Owner, runtime: RuntimeDep) -> CallGreetingOut:
+    """Saves the greeting of one language through PUT /talk-training (same rules, same rights); the other languages and every other part stay. null takes it away."""
+    doc = _saved_doc(runtime, ctx)
+    if (doc.get("greeting") or {}).get(language) != body.text:
+        put_talk_training(ctx, runtime, {"greeting": _with_greeting(doc, language, body.text)["greeting"]})
+        doc = _saved_doc(runtime, ctx)
+    return _call_greeting(runtime, ctx, language, doc)
 
 
 class AiPromiseOut(BaseModel):
@@ -248,7 +316,9 @@ async def draft_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: Draf
 @router.post("/talk-training/practice", response_model=PracticeOut)
 async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: PracticeIn) -> PracticeOut:
     from app.conversation.turntaking import is_goodbye
-    from app.telephony import persona, shop_hours
+    from app.employees import apply as employees_apply
+    from app.employees import copies
+    from app.telephony import fact_pack, persona, shop_hours
     from app.telephony.phone_llm import PhoneLlm
 
     bv = getattr(runtime, "browser_voice", None)
@@ -261,19 +331,30 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     else:
         row = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
         training = TalkTraining.model_validate(row["doc"]) if row is not None and isinstance(row.get("doc"), dict) else _defaults(runtime, ctx)
+    copy = await _copy_of(runtime, ctx, body.employee_id)   # a copy of the main assistant answers as itself, the same way as on a call
+    own = copies.own(copy)
+    if copy is not None:
+        _, doc, _ = employees_apply.apply(copy, None, training.model_dump(mode="json"), None)
+        training = training.model_copy(update={"never_say": (doc or {}).get("never_say") or []})
     last = body.turns[-1].text
     language = _typed_language(last, body.language)
     if is_goodbye(last):   # as on a call: a bye is answered by the fixed closing line, and the call ends
-        return PracticeOut(reply=persona.CALL_BYE.get(language, persona.CALL_BYE["en"]), ended=True, handover=False)
+        bye = persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
+        return PracticeOut(reply=copies.as_a_man(bye) if own is not None and own.man else bye, ended=True, handover=False)
     business = ctx.tenant.name
     follow_up = _follow_up_of(runtime, ctx, training)
-    pack = _practice_pack(runtime, ctx)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
-    system = persona.system_prompt(business=business, assistant=persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language) if pack is not None else [], customer_first_name=None,
-                                   training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices))   # (as an inbound call: the listed prices may be said)
+    school = employees_apply.school_fees(_pack_id(runtime, ctx))
+    pack = _practice_pack(runtime, ctx, school=school)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
+    employee = employees_apply.block(copy, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
+    if not employees_apply.may_say_prices(employee):
+        pack = fact_pack.without_prices(pack if pack is not None else fact_pack.build(None))
+    system = persona.system_prompt(business=business, assistant=own.name if own is not None else persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language) if pack is not None else [], customer_first_name=None,
+                                   training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices), school=school, employee=employee)   # (as an inbound call: the listed prices may be said)
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
     llm = PhoneLlm(bv.fast_llm(), business, lambda: language, on_event=events.append)
     llm.number_from = "hidden"   # (typed practice: there is no number)
+    llm.photo_line = lambda lang: follow_up_mod.photo_line(lang, follow_up)
 
     async def reply() -> str:
         return "".join([piece async for piece in llm.stream(system, messages, bv.model_ids()["fast"])]).strip()
@@ -282,8 +363,24 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         said = await asyncio.wait_for(reply(), 25.0)
     except Exception:   # noqa: BLE001 - the model did not answer: a plain retry message, never a half reply
         raise ApiError(503, "practice_unavailable", "The assistant didn't answer just now. Try again.") from None
-    said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business)
+    said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business, no_prices=not employees_apply.may_say_prices(employee), school=school, own=own)
     return PracticeOut(reply=said, ended=any(e in ("end", "stop") for e in events), handover="handover" in events)
+
+
+async def _copy_of(runtime: Any, ctx: Any, employee_id: uuid.UUID | None) -> dict[str, Any] | None:
+    """The copy of the main assistant to practise with, read as a call reads it. None (the main assistant answers, as before): none is named, EMPLOYEE_COPY is off, it is paused, or it is another kind of employee.
+    One that cannot be read is an error: the owner must not take the main assistant's answers for the new one's."""
+    from app.employees import copies
+
+    service = getattr(runtime, "phone_inbound", None)
+    if employee_id is None or service is None or not getattr(service, "employee_copies", False) or not service.employees_on:
+        return None
+    try:
+        found = await asyncio.to_thread(service.store.employee_runtime, ctx.tenant.id, employee_id, None)
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        logger.warning("practice: the employee could not be read: %s", exc.__class__.__name__)
+        raise ApiError(503, "practice_unavailable", "Practice is not available right now.") from None
+    return found if copies.is_copy(found) else None
 
 
 def _typed_language(typed: str, chosen: str) -> str:
@@ -299,7 +396,22 @@ def _typed_language(typed: str, chosen: str) -> str:
     return written
 
 
-def _practice_pack(runtime: Any, ctx: Any) -> Any:
+def _main_prices_off(runtime: Any, ctx: Any) -> bool:
+    """Did the owner turn off "Answer prices" for the main assistant? The same rule as a call (app/employees/apply.prices_off); what cannot be read is not off."""
+    from app.employees import apply as employees_apply
+
+    settings = getattr(runtime, "assistant_settings", None)
+    if settings is None:
+        return False
+    try:
+        got = settings.get(ctx.principal.token, ctx.tenant.id)
+        return bool(got.saved) and employees_apply.prices_off({"may_answer_prices": got.settings.may_answer_prices, "pack_id": got.business_type})
+    except Exception as exc:  # noqa: BLE001 - only the class is logged; practice still answers
+        logger.warning("practice: the assistant's settings could not be read: %s", exc.__class__.__name__)
+        return False
+
+
+def _practice_pack(runtime: Any, ctx: Any, *, school: bool = False) -> Any:
     """The fact pack a real inbound call is given (app/telephony/fact_pack.build over public.phone_fact_pack), read as this Owner or Admin. None when it cannot be read: practice then talks without facts, as before."""
     from app.telephony import fact_pack
 
@@ -311,10 +423,10 @@ def _practice_pack(runtime: Any, ctx: Any) -> Any:
     except Exception as exc:  # noqa: BLE001 - only the class is logged; practice still answers
         logger.warning("practice: the fact pack could not be read: %s", exc.__class__.__name__)
         return None
-    return fact_pack.build(raw) if raw is not None else None
+    return fact_pack.build(raw, own_fees=school) if raw is not None else None
 
 
-def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "") -> str:
+def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "", *, no_prices: bool = False, school: bool = False, own: Any = None) -> str:
     """The reply the way a real call would SPEAK it: the call's own voice guard (app/talk_training/guard.GuardedTts: never-say words, amounts that are not in the price list, percents with PERCENT_GUARD, the
     follow-up promise swap), run over a voice that only keeps the text. Practice is one written reply, so the whole reply is checked at once (a call checks it as it is spoken)."""
     from app.agents.register import address
@@ -338,8 +450,11 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
     choice = doc.get("caller_address")   # సార్ / మేడం as on a call (app/telephony/inbound_routes.phone_parts)
     # (the free visit times are the one thing a call has and practice has not: the practice's instructions do not offer them either)
     tts = GuardedTts(_Keep(), doc.get("never_say") or [], call_titles=address.call_titles(choice), fixed_title=address.fixed_title(choice),
-                     allowed_paise=pack.allowed_paise | goal_amounts(business) if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
+                     allowed_paise=pack.allowed_paise | goal_amounts(business) if pack is not None else None, allowed_percents=frozenset() if own is not None and own.no_discounts else pack.allowed_percents if pack is not None and _percent_guard_on() else None)
     tts.follow_up = follow_up
+    tts.speaks_as_a_man = own is not None and own.man
+    tts.no_prices = no_prices
+    tts.school = school
     tts.hours_guard = hours_guard.guard_for(pack)
     tts.knows(pack)
     tts.note_caller(caller_words)

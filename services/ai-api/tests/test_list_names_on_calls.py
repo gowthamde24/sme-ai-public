@@ -125,7 +125,7 @@ def test_a_range_for_everything_is_the_price_of_the_names_and_does_not_contradic
     note, line = of(pack, "names")
     assert of(pack, "price")[1] == f"{REAL}: from Rs 1,500 up to Rs 1,00,000"
     assert line == 'Sarees (price: only the range of "Sarees, all collections"): Kanchi; Gadwal' and pack.list_items == 3
-    assert "Never a price, except where the line names a range above" in note and "with both amounts, and say it depends on the piece" in note
+    assert "Never a price, except where the line names a range above" in note and "with both amounts, and say it depends on the choice" in note
 
 
 def test_without_such_a_row_it_stays_never_a_price() -> None:

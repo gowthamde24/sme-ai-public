@@ -27,6 +27,7 @@ class WireProtocol:
     clear_message: Callable[[str], str]                # (stream id): drop audio that was sent but not played yet (the barge-in)
     valid_out_chunk: Callable[[bytes], bool]
     ends_with_stop_event: bool                         # Exotel sends `stop`; Plivo does not (the socket closes)
+    transfer_message: Callable[[str], str] | None = None   # (a mobile number): asks the provider to send the call on to a person's phone; None: this provider cannot, over the stream
 
 
 EXOTEL = WireProtocol("exotel", exotel.DEFAULT_RATE, exotel.RATES, exotel.parse, exotel.event_name, exotel.chunk_bytes, lambda stream, pcm, rate: exotel.media_message(stream, pcm),
@@ -34,6 +35,6 @@ EXOTEL = WireProtocol("exotel", exotel.DEFAULT_RATE, exotel.RATES, exotel.parse,
 PLIVO = WireProtocol("plivo", plivo.DEFAULT_RATE, plivo.RATES, plivo.parse, plivo.event_name, plivo.chunk_bytes, plivo.media_message, plivo.mark_message, plivo.clear_message, plivo.valid_out_chunk, False)
 
 VOICELINK = WireProtocol("voicelink", voicelink.DEFAULT_RATE, voicelink.RATES, voicelink.parse, voicelink.event_name, voicelink.chunk_bytes, voicelink.media_message, voicelink.mark_message, voicelink.clear_message,
-                         voicelink.valid_out_chunk, True)   # 24 Nov 2026: from VoiceLink's public documentation, not yet proven on a real call
+                         voicelink.valid_out_chunk, True, voicelink.transfer_message)   # 24 Nov 2026: from VoiceLink's public documentation, not yet proven on a real call
 
 PROTOCOLS: dict[str, WireProtocol] = {"exotel": EXOTEL, "plivo": PLIVO, "voicelink": VOICELINK}

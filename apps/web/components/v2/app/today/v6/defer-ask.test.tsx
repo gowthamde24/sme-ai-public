@@ -283,7 +283,7 @@ describe("the first send works whether or not the requests had started", () => {
     await settle();
     // no focus, no press: only the text and Enter (a paste, a prefilled box)
     fireEvent.change(composer(), { target: { value: "and today?" } });
-    fireEvent.click(screen.getByRole("button", { name: /Do it/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(names()).toContain("POST conversation:list"));
     await waitFor(() => expect(requests.map((r) => r.question)).toEqual(["and today?"])); // not held by the earlier conversation's read
     open();
@@ -297,8 +297,8 @@ describe("the first send works whether or not the requests had started", () => {
     render(bands());
     await sessionReady();
     fireEvent.change(composer(), { target: { value: "once" } });
-    fireEvent.click(screen.getByRole("button", { name: /Do it/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Do it/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(names()).toContain("POST conversation:list"));
     open();
     await waitFor(() => expect(requests.length).toBeGreaterThan(0));

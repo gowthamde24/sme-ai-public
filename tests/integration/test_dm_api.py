@@ -162,10 +162,10 @@ def test_the_school_rule_a_schools_assistant_never_talks_about_dues_fees_or_mark
     try:
         got = client.get(url, headers=bearer(w.users["owner"])).json()
         conforms(got, ASSISTANT, "AssistantOut")
-        assert got["business_type"] == "education" and got["locked"] == {"may_talk_dues": False, "may_answer_prices": False, "max_discount_percent": 0, "handover_order_above_paise": None}
+        assert got["business_type"] == "education" and got["locked"] == {"may_talk_dues": False, "max_discount_percent": 0, "handover_order_above_paise": None}
         assert got["settings"]["name"] == "" and got["saved"] is False, "no name is made up: the Owner names the assistant before saving"
         base = {**got["settings"], "name": "Meena"}
-        for over in ({"may_talk_dues": True}, {"may_answer_prices": True}, {"max_discount_percent": 3}, {"handover_order_above_paise": 500}):
+        for over in ({"may_talk_dues": True}, {"max_discount_percent": 3}, {"handover_order_above_paise": 500}):
             r = client.put(url, json={**base, **over}, headers=bearer(w.users["owner"]))
             assert r.status_code == 422 and r.json()["error"]["code"] == "locked_for_business_type", over
         assert client.put(url, json=base, headers=bearer(w.users["owner"])).status_code == 200

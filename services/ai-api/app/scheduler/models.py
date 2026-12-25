@@ -6,7 +6,7 @@ field is a 422."""
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
@@ -27,11 +27,15 @@ class SchedulerSettingsIn(_Strict):
     # a CONFIRMED visit becomes "no show" this many minutes after its slot ended. Off unless switched on.
     no_show_enabled: StrictBool
     no_show_after_minutes: Annotated[int, Field(ge=5, le=720)]
+    # "Send a WhatsApp confirmation after a booking" (VISIT_CONFIRM_WHATSAPP; without that switch the field is refused and never shown). Left out: it stays as it is.
+    visit_confirmation_enabled: StrictBool | None = None
 
 
 class SchedulerSettingsOut(SchedulerSettingsIn):
     # true while the business has never saved its own: these are the defaults (evening 18:00 on, 120 minutes before on, no-show off)
     is_default: bool
+    # why no confirmation can go yet; null when it can. Only with VISIT_CONFIRM_WHATSAPP
+    visit_confirmation_blocked_by: Literal["whatsapp_not_connected", "automatic_sending_off", "first_message_not_approved"] | None = None
 
 
 class SchedulerTodayOut(_Strict):

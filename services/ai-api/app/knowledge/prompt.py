@@ -9,13 +9,15 @@ from typing import Any
 NOTHING = "FACTS YOU MAY STATE: none have been approved yet. Do not state any fact about the business (a price, an address, hours, an offer); say the team will get back to the customer."
 
 
-def facts_block(facts: Sequence[dict[str, Any]], *, allow_prices: bool, ours: Callable[[str], str] | None = None) -> str:
+def facts_block(facts: Sequence[dict[str, Any]], *, allow_prices: bool, ours: Callable[[str], str] | None = None, on_a_call: bool = False) -> str:
     """Only approved facts reach here (the database returns nothing else). A price fact is included only when `allow_prices` is true."""
     usable = [f for f in facts if allow_prices or f.get("kind") != "price"]
     if not usable:
         return ours(NOTHING) if ours else NOTHING
     lines = [f"- {' '.join(str(f['text']).split())}" for f in usable]
     rule = "State only these facts; if the customer asks for anything else, say ONCE, naturally, that you will ask the owner and the team will call back; never invent. Never work out a total, a discount or a balance."
+    if on_a_call:   # (25 Dec 2026: "do you repair TVs, what does it cost?" was answered with "yes, we do", and only the price was left open)
+        rule += " A thing, service or class that is not named here, also when they ask what it costs: never say that you do it or have it, nor that you don't."
     if not allow_prices:
         rule += " Do not state any price or amount."
     else:

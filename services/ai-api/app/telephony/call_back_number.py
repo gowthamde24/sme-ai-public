@@ -9,7 +9,8 @@ holds the number while a call is on; it is passed in as a value that is never pr
 * Not kept: a call that raised nothing; a caller who said "do not call me again" (anything kept during the call is removed); a call whose number was hidden by a forward or not shown (nothing to keep: the assistant
   then promises no call-back and says "call us again or send a WhatsApp message").
 * Never matched to a contact, never a lead, by itself: an incoming call is not permission to market. The one exception (22 Dec 2026, migration 20261231998690): a person's own press of "Book this visit" on
-  the call makes (or finds) the contact and the lead and saves the visit; nothing is automatic, nothing is sent to the caller, no consent is recorded."""
+  the call makes (or finds) the contact and the lead and saves the visit; nothing is automatic, nothing is sent to the caller, no consent is recorded. A second one since 25 Dec 2026 (CALL_SAMPLES, off by default,
+  and only for a business that chose it): a caller who asks for photos becomes a contact and a lead, because the message needs one (call_samples.py, migration 20261231998826)."""
 
 # ruff: noqa: E501
 
@@ -34,7 +35,7 @@ NO_NUMBER_HANDOVER = {
 }
 # the instruction the model gets on such a call (English: the model reads English instructions best)
 NO_NUMBER_RULE = (
-    "YOU DO NOT HAVE THIS CALLER'S NUMBER (it is hidden or not shown). So nobody can call them back: never say that anyone will call, call back, confirm by phone, or find out and tell them. "
+    "YOU DO NOT HAVE THIS CALLER'S NUMBER (it is hidden or not shown). So nobody can call them back: never say that anyone will call, call back, confirm by phone, or find out and tell them, also not about a visit on a later date. "
     "If you cannot help with something, say plainly that you do not have it here, and that they can call again or send a WhatsApp message."
 )
 

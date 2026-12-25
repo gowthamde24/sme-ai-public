@@ -22,7 +22,7 @@ const strList = (v: unknown, what: string, max: number, len: number): string[] =
 function parseAutonomy(v: unknown): Autonomy {
   const x = v === undefined || v === null ? {} : rec(v, "autonomy");
   return {
-    mayAnswerPrices: x.may_answer_prices === true,
+    mayAnswerPrices: x.may_answer_prices !== false, // never set = prices are told, as on a call (app/employees/apply.py)
     mayBookVisits: x.may_book_visits === true,
     maySendMedia: x.may_send_media === true,
     mayTalkDues: x.may_talk_dues === true,
@@ -67,6 +67,7 @@ export function parseEmployee(row: unknown): Employee {
     voices,
     callsToday: optInt(x.calls_today, "calls_today", 0, 1_000_000) ?? 0,
     ...(typeof x.outgoing === "object" && x.outgoing !== null ? { outgoing: { goal: optStr((x.outgoing as Record<string, unknown>).goal, "outgoing goal", 1000) } } : {}),
+    ...(x.copy_of_main === true ? { copy: { gender: x.voice_gender === "female" || x.voice_gender === "male" ? x.voice_gender : null, rules: strList(x.copy_rules, "copy_rules", 20, 40) } } : {}),
     channels: parseOwnChannels(x.channels, strList(x.responsibilities, "responsibilities", 30, 60)),
     needs: parseNeeds(x.needs),
   };
@@ -96,7 +97,7 @@ export function parseChannels(json: unknown): Channels {
 }
 export function parseEmployees(json: unknown): EmployeeList {
   const x = rec(json, "employees");
-  return { employees: readRows(x.employees, "employees", parseEmployee, 20), limit: int(x.limit, "limit", 1, 100), channels: x.channels === undefined || x.channels === null ? null : parseChannels(x.channels) };
+  return { employees: readRows(x.employees, "employees", parseEmployee), limit: int(x.limit, "limit", 1, 100), channels: x.channels === undefined || x.channels === null ? null : parseChannels(x.channels) };
 }
 export function parseActivity(json: unknown): ActivityCall[] {
   const x = rec(json, "activity");

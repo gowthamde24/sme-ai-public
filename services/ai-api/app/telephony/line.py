@@ -123,6 +123,10 @@ class PhoneLine:
         self._q: asyncio.Queue[tuple[Kind, Any]] = asyncio.Queue()   # what the session reads: filled by the pump, and by us when we hang up
         self._pump_task: asyncio.Future[None] | None = None
         self._hang_up_after_audio_end: str | None = None
+        self._transfer_after_audio_end: str | None = None   # a caller who asked for a person (app/telephony/hand_over.py): the phone to send them to when the sentence in progress has been said
+        self.transfer: str | None = None                    # None | requested | failed | over (nobody took it from us in time)
+        self._transfer_at = 0.0
+        self._transfer_media = 0
         self._seq = 0
         self._pending = bytearray()    # voice audio already at the line rate, waiting for a whole chunk
         self._down: Resampler | None = None
@@ -216,10 +220,14 @@ class PhoneLine:
             raw = await self._wire.receive_text()
             if raw is None:
                 self.end_how = self.end_how or "socket_closed"
+                if self.transfer is not None:
+                    self._note_after_transfer("socket_closed")
                 self._finish("caller_hung_up")
                 return
             name = self._p.event_name(raw)
             self.events[name] = self.events.get(name, 0) + 1
+            if self.transfer is not None:
+                self._note_after_transfer(name)
             if name == "clearedAudio" and self._clear_sent_at is not None:
                 ms = round((self._clock() - self._clear_sent_at) * 1000)
                 self._clear_sent_at = None
@@ -232,6 +240,8 @@ class PhoneLine:
     def _finish(self, reason: str) -> None:
         if not self._closed:
             self._closed = True
+            if self.transfer is not None and reason == "caller_hung_up":   # we asked for the transfer, so the end of our stream says nothing about the caller: the call stays a wish for a person
+                reason = "handover"
             self.end_reason = self.end_reason or reason
             self._q.put_nowait(("close", None))
 
@@ -287,6 +297,8 @@ class PhoneLine:
             pcm = self._up.process(event.pcm) if self._up is not None else event.pcm
             if not pcm:
                 return
+            if self.transfer == "requested":
+                pcm = bytes(len(pcm))   # silence: it may be two people talking by now, which nobody listens to or writes down
             self.bytes_in += len(pcm)
             self._q.put_nowait(("bytes", pcm))
             if self._owner_q is not None:   # the person who took over hears the caller (16 kHz)
@@ -599,6 +611,9 @@ class PhoneLine:
                 self._play_until = 0.0
         elif kind == "audio_end":
             await self.flush()
+            if self._transfer_after_audio_end is not None:
+                target, self._transfer_after_audio_end = self._transfer_after_audio_end, None
+                await self._send_transfer(target)
             if self._hang_up_after_audio_end is not None:
                 interruptible = self._hang_up_interruptible
                 reason, self._hang_up_after_audio_end, self._hang_up_interruptible = self._hang_up_after_audio_end, None, False
@@ -707,6 +722,54 @@ class PhoneLine:
         """The next thing the voice finishes saying is the last: when its audio ends we close the line (after it has fully played). `interruptible`: if the caller speaks over that closing line the hang-up is cancelled and the call goes on."""
         self._hang_up_after_audio_end = reason
         self._hang_up_interruptible = interruptible
+
+    # ---- a person's own phone -----------------------------------------------------------------------------------------------------------------------
+
+    def can_transfer(self) -> bool:
+        return self._p.transfer_message is not None
+
+    def transfer_after_next_turn(self, number: str) -> None:
+        """The next thing the voice finishes saying is the last before the provider is asked to send the call on to this number. The AI is silent from then on, until `transfer_is_over`."""
+        self._transfer_after_audio_end = number
+
+    async def _send_transfer(self, number: str) -> None:
+        if self._closed or self.start is None or self._p.transfer_message is None:
+            self.transfer = "failed"
+            return
+        waited = 0.0
+        while not self._closed and self._clock() < self._play_until and waited < self.hang_up_wait_s:   # the caller hears the sentence to its end
+            await self._sleep(0.05)
+            waited += 0.05
+        target, marked = f"turn-{self._seq}", 0.0
+        while not self._closed and target not in self._marks_played and self._mark_sent_at > self._last_clear_at and marked < self.mark_wait_s:   # as at a hang-up: the provider's own "played"
+            await self._sleep(0.05)
+            marked += 0.05
+        if self._closed:   # they hung up during the sentence: nothing was asked for
+            return
+        self.taken_over = True
+        self.transfer, self._transfer_at = "requested", self._clock()
+        try:
+            await self._wire.send_text(self._p.transfer_message(number))
+        except Exception as exc:  # noqa: BLE001 - only the class is logged
+            self.transfer = "failed"
+            log.warning("phone_transfer failed %s", exc.__class__.__name__)
+            return
+        log.info("phone_transfer requested provider=%s", self._p.name)
+
+    def transfer_is_over(self) -> None:
+        """Nobody took the call from us: the AI may speak again."""
+        self._transfer_after_audio_end = None
+        self.transfer = "over" if self.transfer == "requested" else self.transfer
+        self.taken_over = False
+
+    def _note_after_transfer(self, name: str) -> None:
+        """What the provider sends after our request, by name and time only: it is not documented (whether the phone rang, was picked up or was busy). Sound is counted, its first piece and the last count are logged."""
+        ms = round((self._clock() - self._transfer_at) * 1000)
+        if name == "media":
+            self._transfer_media += 1
+            if self._transfer_media > 1:
+                return
+        log.info("phone_transfer_event name=%s after_ms=%d media=%d", name, ms, self._transfer_media)
 
     def playing(self) -> bool:
         return self._clock() < self._play_until

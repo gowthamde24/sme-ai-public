@@ -121,6 +121,21 @@ class BookVisitIn(_Strict):
     advance_paise: AdvancePaise | None = None
     # optional: a staff member from GET /visits/staff; left out = the first free person is given (a business without staff has none)
     staff_id: uuid.UUID | None = None
+    # the box "Send a WhatsApp confirmation" beside the booking (VISIT_CONFIRM_WHATSAPP; without that switch the field is refused): true or false for this visit, left out = the business's own setting
+    send_confirmation: StrictBool | None = None
+
+
+class VisitConfirmationOut(_Strict):
+    """Will this customer get the WhatsApp confirmation? For the box beside a booking (ask with the lead or the call) and for a visit's page (ask with the visit)."""
+
+    will_send: bool
+    # null when it will go (or went); else one closed word the screen has a sentence for
+    reason: Literal["off", "unticked", "not_connected", "automatic_sending_off", "no_mobile", "stopped", "not_customer", "not_confirmed", "no_permission", "other_number", "advance",
+                    "first_message_not_approved", "too_late", "daily_limit", "failed", "held"] | None
+    # the box's first state: the business's setting (for a visit: what was chosen)
+    ticked: bool
+    # now | morning (it is night in India and the customer has not written today) | done (handed over for sending) | null
+    when: Literal["now", "morning", "done"] | None
 
 
 class ChangeVisitIn(_Strict):

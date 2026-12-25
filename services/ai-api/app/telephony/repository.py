@@ -31,6 +31,14 @@ class CallStateError(RepositoryError):
     """SM961: the call is not in a state that allows this."""
 
 
+class OwnLineError(RepositoryError):
+    """SM524: callers cannot be connected to a number this workspace is answered on."""
+
+
+class NotPossibleError(RepositoryError):
+    """SM525: callers cannot be connected to this number (a line of another workspace: the Owner is not told so)."""
+
+
 class CorrectionInvalid(RepositoryError):
     """The database refused a correction (a note with a phone number or an e-mail address, or too long)."""
 
@@ -74,6 +82,8 @@ class CallsRepository(Protocol):
     def text_retention_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def text_retention_set(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]: ...
     def search(self, token: str, tenant_id: uuid.UUID, q: str, who: str, direction: str, limit: int, offset: int) -> dict[str, Any]: ...
+    def hand_over_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def hand_over_set(self, token: str, tenant_id: uuid.UUID, enabled: bool, phone: str | None, days: list[int], from_minute: int, to_minute: int) -> dict[str, Any]: ...
     def takeover_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def takeover_set(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> dict[str, Any]: ...
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, detail: dict[str, int]) -> None: ...
@@ -81,7 +91,7 @@ class CallsRepository(Protocol):
 
 class PostgrestCallsRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "23514": CorrectionInvalid, **BOOK_VISIT_ERRORS}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "SM524": OwnLineError, "SM525": NotPossibleError, "23514": CorrectionInvalid, **BOOK_VISIT_ERRORS}, client=client)
 
     def close(self) -> None:
         self._rpc.close()
@@ -107,9 +117,10 @@ class PostgrestCallsRepository:
         """Per call: its visit (if it has one) and whether a number is kept and marked do-not-call; never the number (migration 20261231998690; Owner, Admin, Sales; at most 100 calls)."""
         return self._rpc.array(token, "call_visit_state_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
 
-    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None, also: dict[str, Any] | None = None) -> dict[str, Any]:
+    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None, also: dict[str, Any] | None = None, send: bool | None = None) -> dict[str, Any]:
         """"Book this visit" (migration 20261231998690): {visit: {id, status, staff_id}, lead_id, contact_id, replayed, handled}. The number is read by the database, never sent from here; `keys` is its keyed scramble, `also` the previous key version's (matching only)."""
-        return self._rpc.object(token, "call_visit_book", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_date": day, "p_slot_start": slot_start, "p_name": name, "p_keys": keys, "p_also": also})
+        args = {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_date": day, "p_slot_start": slot_start, "p_name": name, "p_keys": keys, "p_also": also}
+        return self._rpc.object(token, "call_visit_book", args) if send is None else self._rpc.object(token, "call_visit_book_choice", {**args, "p_send": send})
 
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         """A hand-over call was dealt with (the caller was called back): it leaves Today (migration 20261231160000)."""
@@ -132,6 +143,14 @@ class PostgrestCallsRepository:
     def text_retention_set(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]:
         """The Owner's choice (migration 20261231996400; the second factor is asked by the database too)."""
         return self._rpc.object(token, "call_text_retention_set", {"p_tenant_id": str(tenant_id), "p_days": days})
+
+    def hand_over_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """Whether a caller who asks for a person is connected to the owner's phone (migration 20261231998829)."""
+        return self._rpc.object(token, "call_hand_over_get", {"p_tenant_id": str(tenant_id)})
+
+    def hand_over_set(self, token: str, tenant_id: uuid.UUID, enabled: bool, phone: str | None, days: list[int], from_minute: int, to_minute: int) -> dict[str, Any]:
+        """Owner only; a number an assistant answers is refused by the database (SM524: this workspace's, SM525: another's)."""
+        return self._rpc.object(token, "call_hand_over_set", {"p_tenant_id": str(tenant_id), "p_enabled": enabled, "p_phone": phone, "p_days": days, "p_from": from_minute, "p_to": to_minute})
 
     def takeover_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         """The business's switch for live take-over (job TO, migration 20261231430000): {enabled, updated_at}. Off until the Owner turns it on."""

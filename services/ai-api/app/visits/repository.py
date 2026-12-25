@@ -44,6 +44,8 @@ class VisitsRepository(Protocol):
     ) -> dict[str, Any]: ...
     def slots(self, token: str, tenant_id: uuid.UUID, day: str) -> dict[str, Any]: ...
     def book(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
+    def book_choice(self, token: str, args: dict[str, Any], send: bool) -> dict[str, Any]: ...
+    def confirmation_preview(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def change(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def step(
         self, token: str, tenant_id: uuid.UUID, visit_id: uuid.UUID, action: str, reason: str | None
@@ -158,6 +160,13 @@ class PostgrestVisitsRepository:
 
     def book(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         return self._rpc(token, "visit_book", args)
+
+    def book_choice(self, token: str, args: dict[str, Any], send: bool) -> dict[str, Any]:
+        """The same booking, with what the person ticked for the WhatsApp confirmation (migration 20261231998828): both in one step, so a "no" is there before the worker looks."""
+        return self._rpc(token, "visit_book_choice", {**args, "p_send": send})
+
+    def confirmation_preview(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        return self._rpc(token, "visit_confirmation_preview", args)
 
     def change(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         return self._rpc(token, "visit_change", args)

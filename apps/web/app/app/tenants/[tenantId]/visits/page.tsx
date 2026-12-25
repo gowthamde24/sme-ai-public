@@ -13,9 +13,10 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { visitConfirmationsOn } from "@/lib/api/visit-confirmation";
 import { requireUser } from "@/lib/auth/session";
 
-import { arriveVisitAction, bookVisitAction, cancelVisitAction, completeVisitAction, confirmVisitAction, customersAction, moveVisitAction, noShowVisitAction, saveHoursAction, slotsAction } from "./visits-actions";
+import { arriveVisitAction, bookVisitAction, cancelVisitAction, completeVisitAction, confirmVisitAction, confirmationAction, customersAction, moveVisitAction, noShowVisitAction, saveHoursAction, slotsAction } from "./visits-actions";
 import { readDay, readHours, readLeadLabel, readVisit } from "./visits-data";
 import { visitsWords } from "./visits-words";
 import { withModuleWords } from "@/lib/packs/module-words";
@@ -65,6 +66,7 @@ export default async function VisitsPage({ params, searchParams }: PageProps<"/a
   let data;
   let hours = null;
   let lead = null;
+  let confirms = false;
   try {
     if (wantedVisit && !isDay(pick(query.date))) {
       const v = await readVisit(user.accessToken, tenantId, wantedVisit);
@@ -74,10 +76,11 @@ export default async function VisitsPage({ params, searchParams }: PageProps<"/a
       }
     }
     const leadParam = pick(query.lead);
-    [data, hours, lead] = await Promise.all([
+    [data, hours, lead, confirms] = await Promise.all([
       view === "day" ? readDay(user.accessToken, tenantId, day) : Promise.resolve({ visits: null, slots: null }),
       view === "hours" ? readHours(user.accessToken, tenantId) : Promise.resolve(null),
       leadParam ? readLeadLabel(user.accessToken, tenantId, leadParam) : Promise.resolve(null),
+      visitConfirmationsOn(user.accessToken, tenantId),
     ]);
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
@@ -94,6 +97,7 @@ export default async function VisitsPage({ params, searchParams }: PageProps<"/a
     complete: completeVisitAction.bind(null, tenantId),
     slots: slotsAction.bind(null, tenantId),
     customers: customersAction.bind(null, tenantId),
+    ...(confirms ? { confirmation: confirmationAction.bind(null, tenantId, "leadId"), moveConfirmation: confirmationAction.bind(null, tenantId, "visitId") } : {}),
     saveHours: saveHoursAction.bind(null, tenantId),
   };
   const time = pick(query.time);

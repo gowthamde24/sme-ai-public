@@ -6,8 +6,10 @@ import { redirect } from "next/navigation";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { createEmployee, getEmployee, getEmployeeActivity, patchEmployee, previewEmployee, refusalOf, setEmployeePhone, setEmployeeStatus, setEmployeeVoice, type EmployeePreview } from "@/lib/api/employees";
+import { createCopy, getAnsweredLines, setAnsweredBy, updateCopy } from "@/lib/api/employee-copy";
 import { requireUser } from "@/lib/auth/session";
-import { employeeScreens } from "@/lib/screens/flag";
+import { COPY_RULES, GENDERS, JOB_MAX, type AnsweredLines, type CopyInput } from "@/lib/employees/copy";
+import { employeeCopyScreens, employeeScreens } from "@/lib/screens/flag";
 import { INSTRUCTIONS_MAX, NAME_MAX, NEVER_SAY_LEN, NEVER_SAY_MAX, ROLE_TITLE_MAX, ROLE_TITLE_MIN, isRole, hoursOk, type ActivityCall, type Done, type Employee, type EmployeePatch, type EmployeeStatus } from "@/lib/employees/types";
 
 /**
@@ -145,4 +147,58 @@ export async function loadActivityAction(tenantId: string, id: string, before?: 
   if (!me) return no("forbidden");
   if (!isCanonicalUuid(id)) return no("validation_error");
   return wrap(() => getEmployeeActivity(me.token, tenantId, id, { limit: 30, ...(before ? { before } : {}) }));
+}
+
+/** The copy's own things, checked again; null = not what the contract takes. */
+function copyInput(v: CopyInput): CopyInput | null {
+  if (typeof v !== "object" || v === null) return null;
+  const name = clean(v.name, 1, NAME_MAX);
+  const gender = GENDERS.find((g) => g === v.gender);
+  if (!name || !gender || (v.voiceId !== null && (typeof v.voiceId !== "string" || !/^[a-z]{2}-[a-z0-9_]{1,40}$/.test(v.voiceId)))) return null;
+  if (typeof v.job !== "string" || v.job.trim().length > JOB_MAX || !Array.isArray(v.rules) || v.rules.some((r) => !COPY_RULES.includes(r))) return null;
+  if (!Array.isArray(v.neverSay) || v.neverSay.length > NEVER_SAY_MAX || v.neverSay.some((w) => !clean(w, 1, NEVER_SAY_LEN))) return null;
+  return { name, gender, voiceId: v.voiceId, job: v.job.trim(), neverSay: v.neverSay.map((w) => w.trim()), rules: COPY_RULES.filter((r) => v.rules.includes(r)) };
+}
+
+/**
+ * "Create" of the one short form (EMPLOYEE_COPY): a copy of the main assistant, on at once and with NO phone number, so nobody can call it yet. `id` is minted once per opening of the form: the same id again is the same employee, never a second one. The API
+ * changes nothing on such a retry, so `changed` (the form was edited after an answer that never came) writes what the form says now.
+ */
+export async function createCopyAction(tenantId: string, id: unknown, input: CopyInput, changed: boolean): Promise<Done<Employee>> {
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role) || !employeeCopyScreens()) return no("forbidden");
+  const own = copyInput(input);
+  if (!own || typeof id !== "string" || !isCanonicalUuid(id)) return no("validation_error");
+  const out = await wrap(async () => {
+    const made = await createCopy(me.token, tenantId, id, own);
+    return changed === true ? updateCopy(me.token, tenantId, id, own) : made;
+  });
+  if (out.ok) refresh(tenantId);
+  return out;
+}
+
+/** "Save" on a copy's own page: its name, voice, job, words and rules, all together. */
+export async function updateCopyAction(tenantId: string, id: unknown, input: CopyInput): Promise<Done<Employee>> {
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role) || !employeeCopyScreens()) return no("forbidden");
+  const own = copyInput(input);
+  if (!own || typeof id !== "string" || !isCanonicalUuid(id)) return no("validation_error");
+  const out = await wrap(() => updateCopy(me.token, tenantId, id, own));
+  if (out.ok) refresh(tenantId);
+  return out;
+}
+
+/** Who answers a number from the next call on (`null` = the main assistant); the answer is the list as it is now. */
+export async function answeredByAction(tenantId: string, lineId: unknown, employeeId: unknown): Promise<Done<AnsweredLines>> {
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role) || !employeeCopyScreens()) return no("forbidden");
+  if (typeof lineId !== "string" || !isCanonicalUuid(lineId) || (employeeId !== null && (typeof employeeId !== "string" || !isCanonicalUuid(employeeId)))) return no("validation_error");
+  return wrap(() => setAnsweredBy(me.token, tenantId, lineId, employeeId as string | null));
+}
+
+/** The list read again: after an answer that never came. */
+export async function loadLinesAction(tenantId: string): Promise<Done<AnsweredLines>> {
+  const me = await who(tenantId);
+  if (!me || !employeeCopyScreens()) return no("forbidden");
+  return wrap(() => getAnsweredLines(me.token, tenantId));
 }
