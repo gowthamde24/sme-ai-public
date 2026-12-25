@@ -7,12 +7,12 @@ The voice's guard keeps its own check (fact_pack.asks_price): the wider words he
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from app.conversation import owner_note
 from app.telephony import persona
 from app.telephony.clock_words import nfc, without_how_late
-from app.telephony.fact_pack import all_amounts_paise, asks_price
+from app.telephony.fact_pack import REMOVED, all_amounts_paise, asks_price, strip_amounts
 from app.telephony.spoken_amounts import bare_paise
 
 TURNS_BACK = 2   # the caller's turns before this one in which a price question still counts ("and the green one?")
@@ -84,16 +84,56 @@ def owner_tells_first(system: str) -> bool:
     return False
 
 
+_BRACKETS = re.compile(r'[\[\](){}"\u201c\u201d]+')
+OWNER_ROOM = 200
+
+
+def owner_words(texts: Iterable[str]) -> str:
+    """The owner's own sentences that speak of a price, fee, rate or cost at all ("Always say the price along with the item", "Exact price is told in the shop"), in their order, about 200 characters: the model reads them beside the caller's words
+    and judges what they ask for. A line under a heading of the notes ("## Never tell") keeps the heading: without it the line can say the opposite. Amounts the owner typed are out (a price comes from the price list only)."""
+    found: list[str] = []
+    for text in texts:
+        heading = ""
+        for line in nfc(text).splitlines():
+            if line.lstrip().startswith("#"):
+                heading = line.strip(" #:")
+                continue
+            for sentence in _SENTENCES.split(strip_amounts(line).replace(REMOVED, " ")):
+                sentence = " ".join(_BRACKETS.sub(" ", sentence).split()).strip(" -*,:")
+                if len(sentence.split()) < 2 or not (_PRICE.search(sentence) or asks_price(_HOW_MANY.sub(" ", sentence))):
+                    continue
+                said = f"{heading}: {sentence}." if heading else f"{sentence}."
+                if said not in found:
+                    found.append(said)
+    out = ""
+    for said in found:
+        if out and len(out) + 1 + len(said) > OWNER_ROOM:
+            break
+        out = f"{out} {said}".strip()
+    return out if len(out) <= OWNER_ROOM else out[: out.rfind(" ", 0, OWNER_ROOM)]   # (one sentence longer than the room: its beginning)
+
+
+_OWNER_LINE = re.compile("^" + re.escape(persona.OWNER_ON_PRICES) + '"([^"\\n]+)"$', re.MULTILINE)
+
+
+def owner_quote(system: str) -> str:
+    """The sentences of `owner_words` out of a call's instructions (persona.system_prompt writes them there); "" when the owner wrote none."""
+    m = _OWNER_LINE.search(system)
+    return m[1] if m else ""
+
+
 def waits(system: str) -> bool:
     """Do prices wait for the question on this call? Only where its instructions hold the rule: not on a goal call (its amount is in the goal), not for an employee that may not state prices, not without listed prices."""
-    return persona.PRICE_WHEN_ASKED in system and not owner_tells_first(system)
+    return persona.PRICE_WHEN_ASKED in system and (bool(owner_quote(system)) or not owner_tells_first(system))
 
 
-def wanted(messages: Sequence[dict[str, str]], heard: Sequence[str] = ()) -> bool:
-    """Is the rule given in this turn? Not where a price is surely due: the caller spoke of money in one of their last turns, our last line did, or we told a price a moment ago ("and the Kanchi one?"). `heard`: this turn as another recogniser wrote it. Not beside an instruction the owner whispered for this very reply ("tell them it is 9,000")."""
+def wanted(messages: Sequence[dict[str, str]], heard: Sequence[str] = (), owner: str = "") -> bool:
+    """Is the rule given in this turn? Not where a price is surely due: the caller spoke of money in one of their last turns, our last line did, or we told a price a moment ago ("and the Kanchi one?"). `heard`: this turn as another recogniser wrote it. `owner`: they wrote about prices themselves ("never tell fees on the phone"): then in every turn, also when a price was asked. Not beside an instruction the owner whispered for this very reply ("tell them it is 9,000")."""
     turns = [m.get("content", "") for m in messages if m.get("role") == "user"][-1 - TURNS_BACK :]
     if not turns or messages[-1].get("role") != "user" or owner_note.MARK in turns[-1]:
         return False
+    if owner:
+        return True
     ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
     if (len(messages) > 1 and messages[-2].get("role") == "assistant" and we_spoke_of_money(ours[-1])) or any(told(line) for line in ours[-TOLD_BACK:]):
         return False

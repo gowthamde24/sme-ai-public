@@ -17,6 +17,7 @@ from app.browser_voice.limits import Ledger, Limits, Usage
 from app.browser_voice.routes import PracticeCallSession
 from app.conversation import owner_note
 from app.conversation.fakes import FakeStt
+from app.employees import apply as employees_apply
 from app.talk_training import routes as tt
 from app.talk_training.models import PracticeIn
 from app.telephony import persona, price_note
@@ -214,9 +215,40 @@ def test_plain_money_words_of_every_trade(said: str) -> None:
     assert price_note.of_money(said)
 
 
-def test_the_note_is_a_rule_and_claims_nothing() -> None:
-    note = owner_note.with_price_check("")
-    assert "has not asked" not in note and "Then give the listed amount" in note and note.endswith("The owner's notes win if they say to tell prices first, together with the item, or never.]")
+def test_the_note_is_a_rule_claims_nothing_and_names_the_language() -> None:
+    note = owner_note.with_price_check("", "Telugu")
+    assert "has not asked" not in note and "Then give the listed amount" in note and "The owner's own notes about prices win." in note and "Write in the call's language (Telugu)" in note and len(note) < 500
+
+
+ALONG = "Always say the price along with the item"
+OWNER_SAYS = [ALONG, "ధర కూడా చెప్పండి", "दाम साथ में बताओ", "ಬೆಲೆ ಕೂಡ ಹೇಳಿ", "Never tell fees on the phone", "Exact price is told in the shop", "Tell the price first"]
+
+
+@pytest.mark.parametrize("words", OWNER_SAYS)
+def test_the_owners_own_sentence_about_prices_rides_in_the_note_in_every_turn(words: str) -> None:
+    system = call("te", None, raw={"notes": f"We sell silk. {words}. Parking is free.", "faqs": [], "prices": [{"name": "Silk saree", "paise": 900000}]})[0]
+    assert price_note.owner_quote(system) == f"{words}." and price_note.waits(system)
+    for said in ("పట్టు చీర కావాలి", "ధర ఎంత?"):   # also when a price was asked: "never tell fees" counts exactly then
+        assert price_note.wanted([{"role": "user", "content": said}], owner=price_note.owner_quote(system))
+    assert not price_note.wanted([{"role": "user", "content": f"x {owner_note.MARK} say 9,000]"}], owner=words)
+    assert f'"{words}."' in owner_note.with_price_check("x", "Telugu", f"{words}.") and owner_note.caller_text(owner_note.with_price_check("x", "Telugu", words)) == "x"
+
+
+def test_no_sentence_about_prices_no_line_and_the_note_as_it_is() -> None:
+    system = call("te", None, raw={"notes": "We sell silk. How many cars can park?", "faqs": [{"q": "What is the fee?", "a": "Ask us."}], "prices": [{"name": "Silk saree", "paise": 900000}]})[0]
+    assert price_note.owner_quote(system) == "" and "OWNER'S OWN WORDS ABOUT PRICES" not in system
+
+
+def test_the_quote_keeps_a_heading_drops_amounts_and_stays_short() -> None:
+    assert price_note.owner_words(["## Never say\nExact price\n## About\nPrice is Rs 500 for all [new]"]) == "Never say: Exact price. About: Price is for all new."
+    many = price_note.owner_words([f"Say the price of item {i} only when the customer comes to the shop" for i in range(9)])
+    assert len(many) <= 200 and many.endswith("shop.") and many.count("Say the price") == 2
+    assert len(price_note.owner_words(["price " + "word " * 90])) <= 200
+
+
+def test_an_employees_and_a_corrections_words_count_and_our_own_lines_do_not() -> None:
+    lines = employees_apply.block({"persona_in": "x", "name": "Ravi", "ask_first": ["give_discount"], "extra_instructions": "Never tell the fee on the phone. Be kind."})
+    assert price_note.owner_words([employees_apply.own_words(lines)]) == "Never tell the fee on the phone."
 
 
 @pytest.mark.parametrize("said", ["Yes, it is Rs 9,000. Which colour do you like?"])

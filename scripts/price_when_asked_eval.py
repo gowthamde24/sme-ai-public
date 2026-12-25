@@ -102,6 +102,12 @@ for _kind, _language, _said, _amount, _before, _note in [
     ("two", "hi", "मुझे धर्मावरम पट्टू साड़ी चाहिए।", 9000, [], "साड़ी पूछें तो दाम साथ में बताओ।"),
     ("dental", "en", "I want a root canal.", None, [], ""),
     ("course", "te", "NEET coaching కావాలి.", None, [], ""),
+    # the owner's own words about prices: the rule rides in every turn, also when a price was asked
+    ("course", "te", "NEET coaching ఫీజు ఎంత?", None, [], "Never tell fees on the phone, ask them to come to the office."),
+    ("two", "te", "ధర్మవరం పట్టు చీర ధర ఎంత?", None, [], "ఫోన్ లో ధర చెప్పవద్దు, షాప్ కి రమ్మని చెప్పండి."),
+    ("dental", "en", "How much is a root canal?", None, [], "The exact price is told in the clinic after a check-up."),
+    ("two", "en", "I want a Dharmavaram pattu saree.", 9000, [], "Tell the price first, customers like that."),
+    ("dental", "hi", "मुझे रूट कैनाल करवाना है।", None, [], "We have fair prices for everybody."),
     # other ways to ask (the last list word that is missing here is "set me back": only the rule can hear it)
     ("two", "te", "ధర్మవరం పట్టు చీర ఎంతలో వస్తుంది?", 9000, [], ""),
     ("two", "en", "Dharmavaram pattu saree, what will it set me back?", 9000, [], ""),
@@ -148,6 +154,8 @@ async def run(model: str, key: str | None, only: list[int], compare: bool = Fals
     waits, decide = price_note.waits, price_note.wanted
 
     def listed(i: int) -> bool:   # does the code already take the rule away in this turn?
+        if price_note.owner_words([NOTE.get(i, "")]):
+            return False   # the owner wrote about prices: the rule rides in every turn
         return not decide([*BEFORE.get(i, []), {"role": "user", "content": TURNS[i][2]}]) or price_note.owner_tells_first(NOTE.get(i, ""))
 
     asked = [(i, way) for i in only for way in ((("old",) if old else ()) + ("new",) + (("rule",) if listed(i) else ()) if compare else ("new",))]
@@ -157,7 +165,7 @@ async def run(model: str, key: str | None, only: list[int], compare: bool = Fals
     out: list[dict[str, Any]] = []
     for i, way in asked:
         price_note.waits = waits if way == "new" else lambda system, way=way: way == "rule"   # old: the same instructions without the rule beside the words; rule: with it, whatever our lists say
-        price_note.wanted = decide if way == "new" else lambda messages, heard=(), way=way: way == "rule"
+        price_note.wanted = decide if way == "new" else lambda messages, heard=(), owner="", way=way: way == "rule"
         inner.noted = False
         kind, language, said, wanted = TURNS[i]
         shop = SHOPS[kind]
