@@ -23,6 +23,8 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { readPhoneKnows } from "@/lib/assistant-status/knows";
+import { readKnows } from "@/lib/api/assistant-knows";
+import { KNOWS_WORDS, KnowsOverview } from "@/components/v2/app/knows/KnowsList";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { requireUser } from "@/lib/auth/session";
@@ -63,7 +65,8 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
   if (tenant.role !== "owner" && tenant.role !== "admin") return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("mya.title")} message={t("mya.rolesonly")} />;
   const owner = tenant.role === "owner";
   const tab = which;
-  const [status, knows] = await Promise.all([readAssistantStatus(user.accessToken, tenantId), readPhoneKnows(user.accessToken, tenantId)]);
+  // the whole "What your assistant knows" list on the Overview (the same read as Today's card, so the two never disagree; planner, 25 Dec 2026)
+  const [status, knows, knowsAll] = await Promise.all([readAssistantStatus(user.accessToken, tenantId), readPhoneKnows(user.accessToken, tenantId), which === "overview" ? readKnows(user.accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : Promise.resolve(null)]);
   const common = { lang, t, tenantId, base, owner };
   const ctx = { token: user.accessToken, tenantId, userId: user.id, modules: tab === "rules" ? ((await readPackCached(user.accessToken, tenantId).catch(() => null))?.modules ?? null) : null };
 
@@ -89,7 +92,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
     ) : tab === "practice" ? (
       practiceTab({ t, phone: testCallHref !== null })
     ) : (
-      <GoLivePanel words={wordsFor(lang, ["mya.g.", "mya.missing.", "mya.tab.", "mya.knows.", "nav.assistant."])} base={base} status={status} button={null} mock={assistantStatusScreens() === "mock"} knows={knows} />
+      <GoLivePanel words={wordsFor(lang, ["mya.g.", "mya.missing.", "mya.tab.", "mya.knows.", "nav.assistant."])} base={base} status={status} button={null} mock={assistantStatusScreens() === "mock"} knows={knows} knowsFull={knowsAll?.available ? <KnowsOverview knows={knowsAll} words={wordsFor(lang, KNOWS_WORDS)} lang={lang} base={base} owner={owner} hasCatalogue={(await readPackCached(user.accessToken, tenantId).catch(() => null))?.modules?.includes("catalogue") ?? false} /> : null} />
     );
   return (
     <main className={pageMain} lang={lang} {...(myAssistantOpen() ? { "data-mya-over": "" } : {})}>

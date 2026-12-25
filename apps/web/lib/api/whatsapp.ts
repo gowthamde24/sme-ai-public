@@ -299,7 +299,18 @@ export interface Conversation {
   customerCheck?: CustomerCheck | null;
   /** C1, 23 Dec: the assistant really answers by itself on this system (the worker's automatic replies are on). Missing = false: nothing may claim it answers on its own. */
   autoReplyAvailable?: boolean;
+  /** C1, 25 Dec (planner/message-when): where our newest reply is. "Answered" only for sent; waiting_morning = it waits for the end of the night; null/absent = the row says what it said before. */
+  replyState?: ReplyState | null;
+  /** "deleted" = the customer deleted the newest message (its text is then a placeholder, never shown) */
+  lastKind?: string | null;
+  /** the newest outgoing message waits for the end of the shop's quiet hours and goes at this time (ISO); null/absent = not waiting for the night, or not known */
+  goesAt?: string | null;
 }
+export const REPLY_STATES = ["sent", "waiting_morning", "waiting", "waiting_approval"] as const;
+export type ReplyState = (typeof REPLY_STATES)[number];
+const replyStateRead = (v: unknown): ReplyState | null => (typeof v === "string" && (REPLY_STATES as readonly string[]).includes(v) ? (v as ReplyState) : null);
+/** an ISO time read leniently: anything else is null (never a failure of the list) */
+const looseIso = (v: unknown): string | null => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : null);
 export const HANDLED_BY = ["assistant", "owner", "needs_you", "done"] as const;
 export type HandledBy = (typeof HANDLED_BY)[number];
 const handledBy = (v: unknown): HandledBy | null => (typeof v === "string" && (HANDLED_BY as readonly string[]).includes(v) ? (v as HandledBy) : null);
@@ -351,6 +362,10 @@ export interface ThreadItem {
   media?: ThreadPhoto[];
   /** Why a message did not go and what to do (C1, 16 Nov): `text` is the one-sentence why, `nextStep` what to try, `action` the button the screen draws. null = it went or is on its way; absent from an API from before it (the screen reads `reason` and `failure_code` itself then). */
   notSent?: NotSent | null;
+  /** outgoing: waits for the end of the shop's quiet hours and goes at this time (ISO); null = not waiting for the night, or not known (C1, 25 Dec) */
+  goesAt?: string | null;
+  /** "deleted" = the customer deleted this message; its text is a placeholder ("[message deleted]", from before: "[revoke]") */
+  kind?: string | null;
 }
 export const NOT_SENT_ACTIONS = ["send_template", "open_approvals", "open_templates", "open_consent", "open_settings", "check_number", "wait", "none"] as const;
 export interface NotSent {
@@ -435,6 +450,9 @@ export function parseConversationPage(json: unknown): ConversationPage {
         lastBy: itemBy(r.last_by),
         autoReplyAvailable: r.auto_reply_available === true,
         customerCheck: customerCheckRead(r.customer_check, "customer_check" in r),
+        replyState: replyStateRead(r.reply_state),
+        lastKind: optWord(r.last_kind),
+        goesAt: looseIso(r.goes_at),
       };
     }, 200),
     next_before: optIso(x.next_before, "next_before"),
@@ -474,6 +492,8 @@ export function parseThread(json: unknown): Thread {
         byYou: r.by_you === true,
         media: mediaRead(r.media),
         notSent: out ? safeNotSent(r.not_sent) : null,
+        goesAt: out ? looseIso(r.goes_at) : null,
+        kind: optWord(r.kind),
       };
     }, 500),
   };

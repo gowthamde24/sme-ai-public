@@ -14,7 +14,7 @@ import type { Availability } from "../ask/ask-types";
 import type { AskWords } from "../ask/ask-words";
 import { CHAT_LANGS } from "../ask/chat-language";
 import { PhoneConversation } from "./PhoneConversation";
-import type { BandFacts, TopDecision } from "./band-data";
+import type { BandFacts, BandHints, TopDecision } from "./band-data";
 import { Briefing } from "./Briefing";
 import { sendsOnEnter } from "../composer-keys";
 import { LightNote, useLightUntil } from "./LightNote";
@@ -66,6 +66,8 @@ export type BandProps = {
   businessLang?: string | null;
   /** What the business type can do (quotes, Lead Finder): the composer's examples and chips follow it. Absent = everything. */
   can?: { quotes?: boolean; finder?: boolean };
+  /** What the page knows that chooses the box's examples (people waiting, the business type). */
+  hints?: BandHints;
   /** What the header says about answering (the assistant's status, `answerWord`): "Ready to answer" only while it is live. Absent = `ready`. */
   answer?: AnswerWord;
 };
@@ -217,7 +219,7 @@ export function TodayBand(p: BandProps) {
       ) : null}
       <div className="mt-[22px] flex items-center gap-[22px] max-md:hidden">
         <BigOrb words={p.words} />
-        <CommandBar6 lang={p.lang} base={p.base} availability={p.availability} words={p.words} askWords={p.askWords} chips={p.chips} businessLang={p.businessLang ?? null} can={p.can} />
+        <CommandBar6 lang={p.lang} base={p.base} availability={p.availability} words={p.words} askWords={p.askWords} chips={p.chips} businessLang={p.businessLang ?? null} can={p.can} hints={p.hints} />
       </div>
     </section>
   );
