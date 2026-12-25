@@ -67,6 +67,7 @@ def test_a_saree_is_answered_and_saved_as_before() -> None:
     assert (body["item_kind"], body["description"], body["fabric"], body["fabric_label"], body["colours"]) == ("saree", None, "kanchi_pattu", "Kanchi pattu", ["maroon"])
     w.call("PUT", f"/items/{NEW}", "a_owner", {"name": "Green", "fabric": "soft_silk", "colours": ["green"], "price_band": None})
     assert w.db.names().count("catalogue_item_save") == 1 and "catalogue_product_save" not in w.db.names()
+    missing: dict[str, Any]
     for missing in ({"name": "Green", "colours": ["green"], "price_band": None}, {"name": "Green", "fabric": "soft_silk", "colours": [], "price_band": None}):
         assert w.call("PUT", f"/items/{NEW}", "a_owner", missing).status_code == 422
 
