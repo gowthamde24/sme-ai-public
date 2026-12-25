@@ -5,6 +5,7 @@ import { whenIn, type MemberDay } from "@/lib/ai-team/members";
 import type { AssistantState } from "@/lib/assistant-status/types";
 import { callCategoryKey } from "@/lib/calls/category-word";
 import type { Employee, EmployeeStatus } from "@/lib/employees/types";
+import { employeeCopyScreens } from "@/lib/screens/flag";
 
 import { pillGreen, pillAmber, pillNeutral, btnQuiet, surface } from "../ui";
 import { makeT, type Words } from "../words";
@@ -99,9 +100,15 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, onl
 export function EmployeeList({ employees, limit, words, base, actions, canAdd, days = null, lang = "en", assistant }: { /** the assistant's state, as the menu shows it; null = could not be read, undefined = not asked (its screens are off): no pill */ assistant?: AssistantState | null; /** what each member did today (C1's /ai-team/members), by the employee's id; null = not known */ days?: Record<string, MemberDay> | null; lang?: string; employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean }) {
   const t = makeT(words);
   const full = employees.length >= limit;
+  const copies = employeeCopyScreens(); // EMPLOYEE_COPY: no limit on how many, so no count and no limit is spoken of
   return (
     <div data-part="emp-list" className="flex flex-col gap-4">
-      {limit > 1 ? (
+      {copies && canAdd ? (
+        <Link href={`${base}/employees/new`} prefetch={false} data-part="emp-new" className={`${btnQuiet} self-end`}>
+          {t("emp.new")}
+        </Link>
+      ) : null}
+      {limit > 1 && !copies ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 text-sm font-semibold text-muted" data-part="emp-count">
             {t("emp.count", { n: employees.length, limit })}
@@ -113,7 +120,7 @@ export function EmployeeList({ employees, limit, words, base, actions, canAdd, d
           ) : null}
         </div>
       ) : null}
-      {limit > 1 && canAdd && full ? (
+      {limit > 1 && !copies && canAdd && full ? (
         <p data-part="emp-limit" className="m-0 rounded-xl border border-line bg-surface-2 p-3 text-[15px] text-ink">
           {t("emp.limit.full", { limit })}
         </p>

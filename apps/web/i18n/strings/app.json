@@ -150408,6 +150408,743 @@
    "kn": "reviewed"
   }
  },
+ "emp.copy.knows": {
+  "en": "It already knows your shop.",
+  "te": "దీనికి మీ షాప్ గురించి ముందే తెలుసు.",
+  "hi": "इसे आपकी दुकान की जानकारी पहले से है।",
+  "kn": "ಇದಕ್ಕೆ ನಿಮ್ಮ ಶಾಪ್ ಬಗ್ಗೆ ಈಗಾಗಲೇ ಗೊತ್ತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.knows.d": {
+  "en": "It knows what {main} knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.",
+  "te": "{main}‌కి తెలిసినవన్నీ దీనికీ తెలుసు: మీరు అమ్మేవి, షాప్ టైమింగ్స్, మీ నోట్స్, మీ రూల్స్. మీరు ఏదైనా మార్చితే, తర్వాతి కాల్ నుంచి ఇద్దరికీ తెలుస్తుంది.",
+  "hi": "जो {main} को पता है, वह सब इसे भी पता है: आप क्या बेचते हैं, दुकान का समय, आपके नोट्स और आपके नियम। आप कुछ बदलें, तो अगली कॉल से दोनों को पता होगा।",
+  "kn": "{main}‌ಗೆ ಗೊತ್ತಿರುವುದೆಲ್ಲ ಇದಕ್ಕೂ ಗೊತ್ತು: ನೀವು ಮಾರುವುದು, ಶಾಪ್ ಟೈಮಿಂಗ್ಸ್, ನಿಮ್ಮ ನೋಟ್ಸ್, ನಿಮ್ಮ ರೂಲ್ಸ್. ನೀವು ಏನಾದರೂ ಬದಲಿಸಿದರೆ, ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ ಇಬ್ಬರಿಗೂ ಗೊತ್ತಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.job.h": {
+  "en": "What should your new AI employee do?",
+  "te": "మీ కొత్త AI ఎంప్లాయీ ఏం చేయాలి?",
+  "hi": "आपका नया AI एम्प्लॉयी क्या करे?",
+  "kn": "ನಿಮ್ಮ ಹೊಸ ಎಐ ಎಂಪ್ಲಾಯಿ ಏನು ಮಾಡಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.job.speak": {
+  "en": "Type it, or tap the microphone and say it. You can also leave this empty.",
+  "te": "టైప్ చేయండి, లేదా మైక్ నొక్కి చెప్పండి. ఖాళీగా వదిలేసినా పర్వాలేదు.",
+  "hi": "टाइप करें, या माइक दबाकर बोलें। इसे खाली भी छोड़ सकते हैं।",
+  "kn": "ಟೈಪ್ ಮಾಡಿ, ಅಥವಾ ಮೈಕ್ ಒತ್ತಿ ಹೇಳಿ. ಖಾಲಿ ಬಿಟ್ಟರೂ ಪರವಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.job.type": {
+  "en": "Write it in your own words. You can also leave this empty.",
+  "te": "మీ మాటల్లో రాయండి. ఖాళీగా వదిలేసినా పర్వాలేదు.",
+  "hi": "अपने शब्दों में लिखें। इसे खाली भी छोड़ सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ಬರೆಯಿರಿ. ಖಾಲಿ ಬಿಟ್ಟರೂ ಪರವಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.job.note": {
+  "en": "This tells it how to talk when somebody calls. It answers calls only: it does not call people and does not reply on WhatsApp.",
+  "te": "ఎవరైనా కాల్ చేసినప్పుడు ఎలా మాట్లాడాలో ఇది చెబుతుంది. ఇది వచ్చే కాల్స్‌కి మాత్రమే జవాబిస్తుంది: ఎవరికీ కాల్ చేయదు, వాట్సాప్‌లో రిప్లై ఇవ్వదు.",
+  "hi": "कोई कॉल करे तो कैसे बात करनी है, यह उसके लिए है। यह सिर्फ़ आने वाली कॉल का जवाब देता है: किसी को कॉल नहीं करता और WhatsApp पर जवाब नहीं देता।",
+  "kn": "ಯಾರಾದರೂ ಕಾಲ್ ಮಾಡಿದಾಗ ಹೇಗೆ ಮಾತನಾಡಬೇಕು ಎಂದು ಇದು ಹೇಳುತ್ತದೆ. ಇದು ಬರುವ ಕಾಲ್‌ಗಳಿಗೆ ಮಾತ್ರ ಉತ್ತರಿಸುತ್ತದೆ: ಯಾರಿಗೂ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ, ವಾಟ್ಸ್ಆ್ಯಪ್‌ನಲ್ಲಿ ರಿಪ್ಲೈ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.h": {
+  "en": "Tap what fits:",
+  "te": "సరిపోయేది నొక్కండి:",
+  "hi": "जो सही लगे, उसे दबाएँ:",
+  "kn": "ಸರಿಹೊಂದುವುದನ್ನು ಒತ್ತಿ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.info": {
+  "en": "Answer questions about what we sell and when we are open.",
+  "te": "మేం ఏం అమ్ముతామో, షాప్ ఎప్పుడు తెరిచి ఉంటుందో చెప్పాలి.",
+  "hi": "हम क्या बेचते हैं और दुकान कब खुली रहती है, यह बताए।",
+  "kn": "ನಾವು ಏನು ಮಾರುತ್ತೇವೆ, ಶಾಪ್ ಯಾವಾಗ ತೆರೆದಿರುತ್ತದೆ ಎಂದು ಹೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.services": {
+  "en": "Answer questions about our services and our timings.",
+  "te": "మా సర్వీసులు, మా టైమింగ్స్ గురించి అడిగితే చెప్పాలి.",
+  "hi": "हमारी सर्विस और हमारे समय के बारे में बताए।",
+  "kn": "ನಮ್ಮ ಸರ್ವೀಸಸ್ ಮತ್ತು ಟೈಮಿಂಗ್ಸ್ ಬಗ್ಗೆ ಹೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.menu": {
+  "en": "Answer questions about our menu and our timings.",
+  "te": "మా మెనూ, మా టైమింగ్స్ గురించి అడిగితే చెప్పాలి.",
+  "hi": "हमारे मेनू और हमारे समय के बारे में बताए।",
+  "kn": "ನಮ್ಮ ಮೆನು ಮತ್ತು ಟೈಮಿಂಗ್ಸ್ ಬಗ್ಗೆ ಹೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.classes": {
+  "en": "Answer questions about our classes and their timings.",
+  "te": "మా క్లాసులు, వాటి టైమింగ్స్ గురించి అడిగితే చెప్పాలి.",
+  "hi": "हमारी क्लास और उनके समय के बारे में बताए।",
+  "kn": "ನಮ್ಮ ಕ್ಲಾಸಸ್ ಮತ್ತು ಅವುಗಳ ಟೈಮಿಂಗ್ಸ್ ಬಗ್ಗೆ ಹೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.visit": {
+  "en": "Help people book a visit.",
+  "te": "రావడానికి టైమ్ బుక్ చేసుకోవడంలో సాయం చేయాలి.",
+  "hi": "लोगों को आने का समय बुक करने में मदद करे।",
+  "kn": "ಬರಲು ಟೈಮ್ ಬುಕ್ ಮಾಡಲು ಸಹಾಯ ಮಾಡಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.see_class": {
+  "en": "Help parents and students book a visit to see a class.",
+  "te": "క్లాస్ చూడటానికి రావాలనుకునే పేరెంట్స్, స్టూడెంట్స్‌కి టైమ్ బుక్ చేయడంలో సాయం చేయాలి.",
+  "hi": "क्लास देखने आने वाले पेरेंट्स और स्टूडेंट्स को समय बुक करने में मदद करे।",
+  "kn": "ಕ್ಲಾಸ್ ನೋಡಲು ಬರುವ ಪೇರೆಂಟ್ಸ್ ಮತ್ತು ಸ್ಟೂಡೆಂಟ್ಸ್‌ಗೆ ಟೈಮ್ ಬುಕ್ ಮಾಡಲು ಸಹಾಯ ಮಾಡಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.see_place": {
+  "en": "Help people book a visit to see a property.",
+  "te": "ప్రాపర్టీ చూడటానికి టైమ్ బుక్ చేసుకోవడంలో సాయం చేయాలి.",
+  "hi": "प्रॉपर्टी देखने का समय बुक करने में मदद करे।",
+  "kn": "ಪ್ರಾಪರ್ಟಿ ನೋಡಲು ಟೈಮ್ ಬುಕ್ ಮಾಡಲು ಸಹಾಯ ಮಾಡಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.bulk": {
+  "en": "When a shop wants to buy in bulk, ask what they need and how many.",
+  "te": "ఏదైనా షాప్ వాళ్ళు బల్క్‌గా కొనాలంటే, ఏం కావాలో, ఎన్ని కావాలో అడగాలి.",
+  "hi": "कोई दुकानदार थोक में खरीदना चाहे, तो पूछे कि क्या चाहिए और कितना।",
+  "kn": "ಯಾವುದಾದರೂ ಶಾಪ್‌ನವರು ಬಲ್ಕ್ ಆಗಿ ಕೊಳ್ಳಬೇಕೆಂದರೆ, ಏನು ಬೇಕು, ಎಷ್ಟು ಬೇಕು ಎಂದು ಕೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.party": {
+  "en": "For a party or a big order, ask the date and for how many people.",
+  "te": "పార్టీకి లేదా పెద్ద ఆర్డర్‌కి, ఏ తేదీ, ఎంతమందికి అని అడగాలి.",
+  "hi": "पार्टी या बड़े ऑर्डर के लिए पूछे कि कौन सी तारीख और कितने लोग।",
+  "kn": "ಪಾರ್ಟಿ ಅಥವಾ ದೊಡ್ಡ ಆರ್ಡರ್‌ಗೆ, ಯಾವ ದಿನ, ಎಷ್ಟು ಜನ ಎಂದು ಕೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.problem": {
+  "en": "Ask what the problem is and which area the customer lives in.",
+  "te": "సమస్య ఏంటో, కస్టమర్ ఏ ఏరియాలో ఉంటారో అడగాలి.",
+  "hi": "पूछे कि क्या दिक्कत है और ग्राहक किस इलाके में रहते हैं।",
+  "kn": "ಏನು ತೊಂದರೆ, ಕಸ್ಟಮರ್ ಯಾವ ಏರಿಯಾದಲ್ಲಿದ್ದಾರೆ ಎಂದು ಕೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.area": {
+  "en": "Ask which area and what budget the buyer has in mind.",
+  "te": "ఏ ఏరియాలో కావాలో, బడ్జెట్ ఎంతో అడగాలి.",
+  "hi": "पूछे कि किस इलाके में चाहिए और बजट कितना है।",
+  "kn": "ಯಾವ ಏರಿಯಾದಲ್ಲಿ ಬೇಕು, ಬಜೆಟ್ ಎಷ್ಟು ಎಂದು ಕೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.dates": {
+  "en": "Ask for the dates and how many people are coming.",
+  "te": "ఏ తేదీలో, ఎంతమంది వస్తారో అడగాలి.",
+  "hi": "पूछे कि कौन सी तारीख है और कितने लोग आएँगे।",
+  "kn": "ಯಾವ ದಿನ, ಎಷ್ಟು ಜನ ಬರುತ್ತಾರೆ ಎಂದು ಕೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.note": {
+  "en": "Ask what the customer needs, so that we can call back.",
+  "te": "కస్టమర్‌కి ఏం కావాలో అడగాలి, మేం తిరిగి కాల్ చేస్తాం.",
+  "hi": "पूछे कि ग्राहक को क्या चाहिए, ताकि हम वापस कॉल कर सकें।",
+  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ಏನು ಬೇಕು ಎಂದು ಕೇಳಬೇಕು, ನಾವು ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ex.slow": {
+  "en": "Speak slowly and kindly with older people.",
+  "te": "పెద్దవాళ్ళతో నెమ్మదిగా, మర్యాదగా మాట్లాడాలి.",
+  "hi": "बुज़ुर्गों से धीरे और प्यार से बात करे।",
+  "kn": "ಹಿರಿಯರ ಜೊತೆ ನಿಧಾನವಾಗಿ, ಪ್ರೀತಿಯಿಂದ ಮಾತನಾಡಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.name.h": {
+  "en": "Name and voice",
+  "te": "పేరు, వాయిస్",
+  "hi": "नाम और आवाज़",
+  "kn": "ಹೆಸರು ಮತ್ತು ವಾಯ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.gender": {
+  "en": "A woman's or a man's voice",
+  "te": "మహిళ వాయిస్ లేదా పురుషుడి వాయిస్",
+  "hi": "महिला या पुरुष की आवाज़",
+  "kn": "ಮಹಿಳೆಯ ವಾಯ್ಸ್ ಅಥವಾ ಪುರುಷನ ವಾಯ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.names": {
+  "en": "Names to choose from",
+  "te": "ఎంచుకోవడానికి పేర్లు",
+  "hi": "चुनने के लिए नाम",
+  "kn": "ಆರಿಸಲು ಹೆಸರುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.voice": {
+  "en": "Voice",
+  "te": "వాయిస్",
+  "hi": "आवाज़",
+  "kn": "ವಾಯ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.hear": {
+  "en": "Hear it",
+  "te": "విని చూడండి",
+  "hi": "सुनकर देखें",
+  "kn": "ಕೇಳಿ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.voice.lang": {
+  "en": "This is its voice in {language}. In other languages it gets another voice of the same kind.",
+  "te": "ఇది {language}‌లో దాని వాయిస్. వేరే భాషల్లో అదే రకం ఇంకో వాయిస్ ఉంటుంది.",
+  "hi": "{language} में इसकी यही आवाज़ है। दूसरी भाषाओं में इसी तरह की दूसरी आवाज़ होगी।",
+  "kn": "{language}‌ನಲ್ಲಿ ಇದರ ವಾಯ್ಸ್ ಇದು. ಬೇರೆ ಭಾಷೆಗಳಲ್ಲಿ ಇದೇ ರೀತಿಯ ಇನ್ನೊಂದು ವಾಯ್ಸ್ ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.voice.none": {
+  "en": "The voices cannot be shown now. It gets our usual voice, and you can change it later.",
+  "te": "వాయిస్‌లు ఇప్పుడు చూపించలేకపోతున్నాం. మామూలు వాయిస్ ఉంటుంది, తర్వాత మార్చుకోవచ్చు.",
+  "hi": "आवाज़ें अभी नहीं दिखा पा रहे। इसे आम आवाज़ मिलेगी, बाद में बदल सकते हैं।",
+  "kn": "ವಾಯ್ಸ್‌ಗಳನ್ನು ಈಗ ತೋರಿಸಲು ಆಗುತ್ತಿಲ್ಲ. ಸಾಮಾನ್ಯ ವಾಯ್ಸ್ ಇರುತ್ತದೆ, ನಂತರ ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.never.h": {
+  "en": "What must it never say or promise?",
+  "te": "ఇది ఎప్పుడూ ఏం చెప్పకూడదు, ఏం మాట ఇవ్వకూడదు?",
+  "hi": "यह क्या कभी न बोले और क्या वादा न करे?",
+  "kn": "ಇದು ಯಾವತ್ತೂ ಏನು ಹೇಳಬಾರದು, ಏನು ಮಾತು ಕೊಡಬಾರದು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.never.shop": {
+  "en": "The rules you already gave {main} hold for it too.",
+  "te": "మీరు {main}‌కి ముందే ఇచ్చిన రూల్స్ దీనికీ వర్తిస్తాయి.",
+  "hi": "जो नियम आपने {main} को दिए हैं, वे इस पर भी लागू हैं।",
+  "kn": "ನೀವು {main}‌ಗೆ ಈಗಾಗಲೇ ಕೊಟ್ಟ ರೂಲ್ಸ್ ಇದಕ್ಕೂ ಅನ್ವಯಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.rule.prices": {
+  "en": "Never say a price",
+  "te": "ధర ఎప్పుడూ చెప్పకూడదు",
+  "hi": "कीमत कभी न बताए",
+  "kn": "ಬೆಲೆ ಯಾವತ್ತೂ ಹೇಳಬಾರದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.rule.discounts": {
+  "en": "Never talk about discounts",
+  "te": "డిస్కౌంట్ గురించి ఎప్పుడూ మాట్లాడకూడదు",
+  "hi": "डिस्काउंट की बात कभी न करे",
+  "kn": "ಡಿಸ್ಕೌಂಟ್ ಬಗ್ಗೆ ಯಾವತ್ತೂ ಮಾತನಾಡಬಾರದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.rule.refunds": {
+  "en": "Never talk about giving money back",
+  "te": "డబ్బు తిరిగి ఇవ్వడం గురించి ఎప్పుడూ మాట్లాడకూడదు",
+  "hi": "पैसे वापस करने की बात कभी न करे",
+  "kn": "ಹಣ ವಾಪಸ್ ಕೊಡುವ ಬಗ್ಗೆ ಯಾವತ್ತೂ ಮಾತನಾಡಬಾರದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.never.word": {
+  "en": "Other words it must never say",
+  "te": "ఇంకా ఏ మాటలు చెప్పకూడదు",
+  "hi": "और कौन से शब्द कभी न बोले",
+  "kn": "ಇನ್ನೂ ಯಾವ ಮಾತು ಹೇಳಬಾರದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.never.eg": {
+  "en": "For example: free, guarantee, same day. One at a time.",
+  "te": "ఉదాహరణకి: ఫ్రీ, గ్యారంటీ, ఈరోజే. ఒక్కొక్కటిగా చేర్చండి.",
+  "hi": "जैसे: फ़्री, गारंटी, आज ही। एक-एक करके जोड़ें।",
+  "kn": "ಉದಾಹರಣೆಗೆ: ಫ್ರೀ, ಗ್ಯಾರಂಟಿ, ಇವತ್ತೇ. ಒಂದೊಂದಾಗಿ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.never.remove": {
+  "en": "Remove: {word}",
+  "te": "తీసేయండి: {word}",
+  "hi": "हटाएँ: {word}",
+  "kn": "ತೆಗೆಯಿರಿ: {word}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.create.what": {
+  "en": "It is switched on as soon as you create it, but it answers nobody yet. First you talk to it yourself, then you choose its number.",
+  "te": "క్రియేట్ చేయగానే ఇది ఆన్ అవుతుంది, కానీ ఇంకా ఎవరికీ జవాబివ్వదు. ముందు మీరే దానితో మాట్లాడి చూడండి, తర్వాత దాని నంబర్ ఎంచుకోండి.",
+  "hi": "बनाते ही यह चालू हो जाता है, पर अभी किसी को जवाब नहीं देता। पहले आप खुद इससे बात करके देखें, फिर इसका नंबर चुनें।",
+  "kn": "ಕ್ರಿಯೇಟ್ ಮಾಡಿದ ತಕ್ಷಣ ಇದು ಆನ್ ಆಗುತ್ತದೆ, ಆದರೆ ಇನ್ನೂ ಯಾರಿಗೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ. ಮೊದಲು ನೀವೇ ಇದರ ಜೊತೆ ಮಾತನಾಡಿ ನೋಡಿ, ನಂತರ ಇದರ ನಂಬರ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.create": {
+  "en": "Create {name}",
+  "te": "{name}‌ని క్రియేట్ చేయండి",
+  "hi": "{name} को बनाएँ",
+  "kn": "{name} ಅನ್ನು ಕ್ರಿಯೇಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.create.plain": {
+  "en": "Create",
+  "te": "క్రియేట్ చేయండి",
+  "hi": "बनाएँ",
+  "kn": "ಕ್ರಿಯೇಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.creating": {
+  "en": "Creating…",
+  "te": "క్రియేట్ అవుతోంది…",
+  "hi": "बन रहा है…",
+  "kn": "ಕ್ರಿಯೇಟ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.err.name": {
+  "en": "Please give it a name.",
+  "te": "దీనికి ఒక పేరు ఇవ్వండి.",
+  "hi": "इसे एक नाम दें।",
+  "kn": "ಇದಕ್ಕೆ ಒಂದು ಹೆಸರು ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.err.lost": {
+  "en": "No answer came back, so we do not know whether it was created. Press Create again: you will not get two.",
+  "te": "జవాబు రాలేదు, కాబట్టి క్రియేట్ అయిందో లేదో తెలియదు. మళ్ళీ క్రియేట్ నొక్కండి: రెండు రావు.",
+  "hi": "जवाब नहीं आया, इसलिए पता नहीं कि यह बना या नहीं। फिर से बनाएँ दबाएँ: दो नहीं बनेंगे।",
+  "kn": "ಉತ್ತರ ಬರಲಿಲ್ಲ, ಹಾಗಾಗಿ ಕ್ರಿಯೇಟ್ ಆಯಿತೋ ಇಲ್ಲವೋ ಗೊತ್ತಿಲ್ಲ. ಮತ್ತೆ ಕ್ರಿಯೇಟ್ ಒತ್ತಿ: ಎರಡು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ready": {
+  "en": "{name} is ready",
+  "te": "{name} రెడీ",
+  "hi": "{name} तैयार है",
+  "kn": "{name} ರೆಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.ready.d": {
+  "en": "No customer reaches it yet. Try it first, then choose its number.",
+  "te": "ఇంకా ఏ కస్టమర్ కాల్ దీనికి రాదు. ముందు మాట్లాడి చూడండి, తర్వాత నంబర్ ఎంచుకోండి.",
+  "hi": "अभी किसी ग्राहक की कॉल इस तक नहीं आती। पहले बात करके देखें, फिर नंबर चुनें।",
+  "kn": "ಇನ್ನೂ ಯಾವ ಕಸ್ಟಮರ್ ಕಾಲ್ ಇದಕ್ಕೆ ಬರುವುದಿಲ್ಲ. ಮೊದಲು ಮಾತನಾಡಿ ನೋಡಿ, ನಂತರ ನಂಬರ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.try.h": {
+  "en": "Try it yourself",
+  "te": "మీరే మాట్లాడి చూడండి",
+  "hi": "खुद बात करके देखें",
+  "kn": "ನೀವೇ ಮಾತನಾಡಿ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.try.d": {
+  "en": "Talk as if you were a customer. Nothing is saved.",
+  "te": "మీరే కస్టమర్ అనుకుని మాట్లాడండి. ఏదీ సేవ్ కాదు.",
+  "hi": "ऐसे बात करें जैसे आप ग्राहक हों। कुछ भी सेव नहीं होता।",
+  "kn": "ನೀವೇ ಕಸ್ಟಮರ್ ಎಂದುಕೊಂಡು ಮಾತನಾಡಿ. ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.try": {
+  "en": "Talk now",
+  "te": "ఇప్పుడే మాట్లాడండి",
+  "hi": "अभी बात करें",
+  "kn": "ಈಗಲೇ ಮಾತನಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.change": {
+  "en": "Change something about {name}",
+  "te": "{name} గురించి ఏదైనా మార్చండి",
+  "hi": "{name} में कुछ बदलें",
+  "kn": "{name} ಬಗ್ಗೆ ಏನಾದರೂ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.num.h": {
+  "en": "Which number should {name} answer?",
+  "te": "{name} ఏ నంబర్‌కి జవాబివ్వాలి?",
+  "hi": "{name} किस नंबर पर जवाब दे?",
+  "kn": "{name} ಯಾವ ನಂಬರ್‌ಗೆ ಉತ್ತರಿಸಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.num.none": {
+  "en": "You have no phone number yet.",
+  "te": "మీకు ఇంకా ఫోన్ నంబర్ లేదు.",
+  "hi": "आपके पास अभी कोई फ़ोन नंबर नहीं है।",
+  "kn": "ನಿಮಗೆ ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.num.unread": {
+  "en": "Your numbers cannot be shown now. You can choose one later on its page, under Phone.",
+  "te": "మీ నంబర్లు ఇప్పుడు చూపించలేకపోతున్నాం. తర్వాత దాని పేజీలో, ఫోన్ దగ్గర ఎంచుకోవచ్చు.",
+  "hi": "आपके नंबर अभी नहीं दिखा पा रहे। बाद में इसके पेज पर, फ़ोन में चुन सकते हैं।",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್‌ಗಳನ್ನು ಈಗ ತೋರಿಸಲು ಆಗುತ್ತಿಲ್ಲ. ನಂತರ ಇದರ ಪೇಜ್‌ನಲ್ಲಿ, ಫೋನ್ ಅಡಿಯಲ್ಲಿ ಆರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.num.another": {
+  "en": "Get another number",
+  "te": "ఇంకో నంబర్ తీసుకోండి",
+  "hi": "दूसरा नंबर लें",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.num.later": {
+  "en": "Later",
+  "te": "తర్వాత",
+  "hi": "बाद में",
+  "kn": "ನಂತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.h": {
+  "en": "Who answers which number",
+  "te": "ఏ నంబర్‌కి ఎవరు జవాబిస్తారు",
+  "hi": "किस नंबर पर कौन जवाब देता है",
+  "kn": "ಯಾವ ನಂಬರ್‌ಗೆ ಯಾರು ಉತ್ತರಿಸುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.d": {
+  "en": "When an AI employee is off, {main} answers its numbers.",
+  "te": "AI ఎంప్లాయీ ఆఫ్‌లో ఉంటే, దాని నంబర్లకి {main} జవాబిస్తుంది.",
+  "hi": "कोई AI एम्प्लॉयी बंद हो, तो उसके नंबर पर {main} जवाब देता है।",
+  "kn": "ಎಐ ಎಂಪ್ಲಾಯಿ ಆಫ್ ಆಗಿದ್ದರೆ, ಅದರ ನಂಬರ್‌ಗಳಿಗೆ {main} ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.now": {
+  "en": "{name} answers now",
+  "te": "ఇప్పుడు {name} జవాబిస్తుంది",
+  "hi": "अभी {name} जवाब देता है",
+  "kn": "ಈಗ {name} ಉತ್ತರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.off": {
+  "en": "{name} is off, so {main} answers now",
+  "te": "{name} ఆఫ్‌లో ఉంది, కాబట్టి ఇప్పుడు {main} జవాబిస్తుంది",
+  "hi": "{name} बंद है, इसलिए अभी {main} जवाब देता है",
+  "kn": "{name} ಆಫ್ ಆಗಿದೆ, ಹಾಗಾಗಿ ಈಗ {main} ಉತ್ತರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.other": {
+  "en": "Another AI employee",
+  "te": "ఇంకో AI ఎంప్లాయీ",
+  "hi": "दूसरा AI एम्प्लॉयी",
+  "kn": "ಇನ್ನೊಂದು ಎಐ ಎಂಪ್ಲಾಯಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.let": {
+  "en": "Let {name} answer {number}",
+  "te": "{number}‌కి {name} జవాబివ్వాలి",
+  "hi": "{number} पर {name} जवाब दे",
+  "kn": "{number}‌ಗೆ {name} ಉತ್ತರಿಸಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.choose": {
+  "en": "Who should answer?",
+  "te": "ఎవరు జవాబివ్వాలి?",
+  "hi": "कौन जवाब दे?",
+  "kn": "ಯಾರು ಉತ್ತರಿಸಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.choose.aria": {
+  "en": "Who should answer {number}?",
+  "te": "{number}‌కి ఎవరు జవాబివ్వాలి?",
+  "hi": "{number} पर कौन जवाब दे?",
+  "kn": "{number}‌ಗೆ ಯಾರು ಉತ್ತರಿಸಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.ask": {
+  "en": "From the next call, {name} answers your customers on {number}. Now it is {now}. Change it?",
+  "te": "తర్వాతి కాల్ నుంచి {number}‌లో మీ కస్టమర్లకి {name} జవాబిస్తుంది. ఇప్పుడు {now} ఇస్తోంది. మార్చాలా?",
+  "hi": "अगली कॉल से {number} पर आपके ग्राहकों को {name} जवाब देगा। अभी {now} देता है। बदलें?",
+  "kn": "ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ {number}‌ನಲ್ಲಿ ನಿಮ್ಮ ಕಸ್ಟಮರ್‌ಗಳಿಗೆ {name} ಉತ್ತರಿಸುತ್ತದೆ. ಈಗ {now} ಉತ್ತರಿಸುತ್ತಿದೆ. ಬದಲಿಸಬೇಕಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.yes": {
+  "en": "Yes, change it",
+  "te": "అవును, మార్చండి",
+  "hi": "हाँ, बदलें",
+  "kn": "ಹೌದು, ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.done": {
+  "en": "Done. {name} answers {number} from the next call.",
+  "te": "అయింది. తర్వాతి కాల్ నుంచి {number}‌కి {name} జవాబిస్తుంది.",
+  "hi": "हो गया। अगली कॉल से {number} पर {name} जवाब देगा।",
+  "kn": "ಆಯಿತು. ಮುಂದಿನ ಕಾಲ್‌ನಿಂದ {number}‌ಗೆ {name} ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.share": {
+  "en": "All your numbers together can take {n} calls at the same time.",
+  "te": "మీ నంబర్లన్నీ కలిపి ఒకేసారి {n} కాల్స్ తీసుకోగలవు.",
+  "hi": "आपके सभी नंबर मिलाकर एक साथ {n} कॉल ले सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಎಲ್ಲ ನಂಬರ್‌ಗಳು ಸೇರಿ ಒಂದೇ ಸಮಯದಲ್ಲಿ {n} ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.copy.who.share.one": {
+  "en": "All your numbers together take one call at a time.",
+  "te": "మీ నంబర్లన్నీ కలిపి ఒకసారికి ఒక్క కాల్ తీసుకుంటాయి.",
+  "hi": "आपके सभी नंबर मिलाकर एक बार में एक ही कॉल लेते हैं।",
+  "kn": "ನಿಮ್ಮ ಎಲ್ಲ ನಂಬರ್‌ಗಳು ಸೇರಿ ಒಂದು ಸಲಕ್ಕೆ ಒಂದೇ ಕಾಲ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "frame.sidebar.close": {
   "en": "Close the sidebar",
   "te": "సైడ్‌బార్ మూసేయండి",
