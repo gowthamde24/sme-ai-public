@@ -231,7 +231,8 @@ def test_the_owners_own_sentence_about_prices_rides_in_the_note_in_every_turn(wo
     for said in ("పట్టు చీర కావాలి", "ధర ఎంత?"):   # also when a price was asked: "never tell fees" counts exactly then
         assert price_note.wanted([{"role": "user", "content": said}], owner=price_note.owner_quote(system))
     assert not price_note.wanted([{"role": "user", "content": f"x {owner_note.MARK} say 9,000]"}], owner=words)
-    assert f'"{words}."' in owner_note.with_price_check("x", "Telugu", f"{words}.") and owner_note.caller_text(owner_note.with_price_check("x", "Telugu", words)) == "x"
+    note = owner_note.with_price_check("x", "Telugu", f"{words}.")
+    assert note.index(f'it decides: "{words}."') < note.index("Are the caller's words") and "even when the caller asks" in note and owner_note.caller_text(owner_note.with_price_check("x", "Telugu", words)) == "x"
 
 
 def test_no_sentence_about_prices_no_line_and_the_note_as_it_is() -> None:
