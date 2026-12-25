@@ -146196,14 +146196,14 @@
   }
  },
  "pick.kyc.e.city_lookup": {
-  "en": "Pick the city name as your post office writes it.",
-  "te": "మీ పోస్టాఫీస్ రాసే విధంగా సిటీ పేరు ఎంచుకోండి.",
-  "hi": "शहर का नाम वैसा चुनें जैसा आपका डाकघर लिखता है।",
-  "kn": "ನಿಮ್ಮ ಪೋಸ್ಟ್ ಆಫೀಸ್ ಬರೆಯುವಂತೆ ಸಿಟಿ ಹೆಸರು ಆರಿಸಿ.",
+  "en": "The phone service did not know that city. Choose the nearest big city or your district. Your full address stays as you wrote it.",
+  "te": "ఫోన్ సర్వీస్‌కి ఆ ఊరు తెలియదు. దగ్గర్లోని పెద్ద ఊరు లేదా మీ జిల్లా ఎంచుకోండి. మీ పూర్తి అడ్రస్ మీరు రాసినట్టే ఉంటుంది.",
+  "hi": "फ़ोन सर्विस उस शहर को नहीं जानती। पास का बड़ा शहर या अपना ज़िला चुनें। आपका पूरा पता वैसा ही रहेगा जैसा आपने लिखा।",
+  "kn": "ಫೋನ್ ಸರ್ವಿಸ್‌ಗೆ ಆ ಊರು ಗೊತ್ತಿಲ್ಲ. ಹತ್ತಿರದ ದೊಡ್ಡ ಊರು ಅಥವಾ ನಿಮ್ಮ ಜಿಲ್ಲೆ ಆರಿಸಿ. ನಿಮ್ಮ ಪೂರ್ತಿ ಅಡ್ರೆಸ್ ನೀವು ಬರೆದ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.reserve.held": {
@@ -176408,6 +176408,39 @@
   "te": "ఇక్కడ ఇంగ్లీష్ అక్షరాలు వాడండి.",
   "hi": "यहाँ अंग्रेज़ी अक्षर इस्तेमाल करें।",
   "kn": "ಇಲ್ಲಿ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.city.hint": {
+  "en": "Your district or the nearest big city, not the village or small town.",
+  "te": "మీ జిల్లా లేదా దగ్గర్లోని పెద్ద ఊరు, గ్రామం లేదా చిన్న ఊరు కాదు.",
+  "hi": "आपका ज़िला या पास का बड़ा शहर, गाँव या छोटा कस्बा नहीं।",
+  "kn": "ನಿಮ್ಮ ಜಿಲ್ಲೆ ಅಥವಾ ಹತ್ತಿರದ ದೊಡ್ಡ ಊರು, ಹಳ್ಳಿ ಅಥವಾ ಸಣ್ಣ ಊರು ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.city.choose": {
+  "en": "Choose your district or nearest big city",
+  "te": "మీ జిల్లా లేదా దగ్గర్లోని పెద్ద ఊరు ఎంచుకోండి",
+  "hi": "अपना ज़िला या पास का बड़ा शहर चुनें",
+  "kn": "ನಿಮ್ಮ ಜಿಲ್ಲೆ ಅಥವಾ ಹತ್ತಿರದ ದೊಡ್ಡ ಊರು ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.f.city.other": {
+  "en": "My city is not here",
+  "te": "నా ఊరు ఇక్కడ లేదు",
+  "hi": "मेरा शहर यहाँ नहीं है",
+  "kn": "ನನ್ನ ಊರು ಇಲ್ಲಿ ಇಲ್ಲ",
   "status": {
    "te": "draft",
    "hi": "draft",

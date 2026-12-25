@@ -44,6 +44,7 @@ class DetailsIn(_Strict):
 class PanIn(_Strict):
     pan_number: str | None = None
     holder_name: str | None = None
+    pan_dob: str | None = None   # YYYY-MM-DD: the date of birth on the PAN, or the date of incorporation of a business
 
 
 class GstIn(_Strict):

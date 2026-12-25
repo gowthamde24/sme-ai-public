@@ -10,11 +10,11 @@ Roles: Owner and Admin read; the Owner writes.
 ## The steps (Owner), each answers the same status shape
 * `POST .../business/start` 201: makes the business's own VoiceLink client (once; its e-mail is the Owner's; one channel; billing on OUR wallet). 422 `email_in_use`.
 * `POST .../business/details` `{ account_type: individual|business, business_name?, full_name, phone, billing_address, state?, city?, pincode?, accept_terms: true }`.
-* `POST .../business/pan` `{ pan_number, holder_name }` -> 422 `pan_mismatch` ("Type it exactly as on the card") / `pan_invalid`.
+* `POST .../business/pan` `{ pan_number, holder_name, pan_dob }` -> 422 `pan_mismatch` (the name) / `pan_dob_mismatch` (the date) / `pan_invalid` (only when VoiceLink says invalid or wrong format) / `pan_not_accepted` (any other refusal: the number may be right, contact us; the state stays, so the Owner may try again) / `pan_already_used`. `pan_dob` is `YYYY-MM-DD`: the date of birth on the PAN, or the date of incorporation of a business; VoiceLink refuses every PAN without it (since Dec 2026). A business account sends the business name as `holder_name`. When VoiceLink's PAN source does not answer (their `pan_match_status` 3) the answer is a 200: the PAN is saved, the PAN document and the other steps go on, and VoiceLink checks it later. 503 when a verified PAN is sent again meanwhile (it stays verified).
 * `POST .../business/aadhaar` -> `{ redirect_url }`: open it on the PERSON'S OWN PHONE (DigiLocker). Say so on the screen.
 * `POST .../business/documents` `{ document_type: pan|aadhaar|gst, content_type: image/jpeg|image/png|application/pdf, content_base64 }` up to 10 MB -> 422 `file_unreadable` / `file_too_big` / `step_order`.
 * `POST .../business/gst` `{ gst_number }` (businesses only) -> 422 `gst_invalid`.
-* `POST .../business/submit` -> `submitted`; 422 `missing_documents` with `missing: ["PAN Card", ...]`; 409 `stuck` (our team has been told; nothing is lost).
+* `POST .../business/submit` -> `submitted`; 422 `missing_documents` with `missing: ["PAN Card", ...]`; 422 `live_photo_needed` when only the live photo is missing (contact us: the app cannot send it yet); 409 `stuck` (our team has been told; nothing is lost).
 Refusals are `{ error: { code: "kyc_refused" | "kyc_unavailable", reason, message, ... } }`; 503 `kyc_unavailable` when VoiceLink does not answer.
 
 ## The number picker: verify first, then buy (26 Nov 2026, the owner's decision: the ONLY path for a new number)
@@ -40,6 +40,7 @@ All fields below are mandatory. A refusal is `422 kyc_fields_invalid` with `fiel
 | `accept_terms` | `true` | `terms_required` |
 | `pan_number` (`/pan`) | 5 letters, 4 digits, 1 letter (any case; sent in capitals), e.g. AAAAA9999A | `pan_invalid` |
 | `holder_name` (`/pan`) | 2 to 120 characters | `name_required` |
+| `pan_dob` (`/pan`) | `YYYY-MM-DD`, a real date from 1900-01-01 to today; sent on, never stored or logged | `dob_required` when empty, `dob_invalid` |
 | `gst_number` (`/gst`) | 15 characters: state code 01 to 38, PAN shape, entity digit, `Z`, check character (any case) | `gstin_invalid` |
 | `/gst` for an individual | a GSTIN belongs to a business account | `gstin_business_only` |
 | `document_type` (`/documents`) | `pan`, `aadhaar` or `gst` | `document_type_invalid` |

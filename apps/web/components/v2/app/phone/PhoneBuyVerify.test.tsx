@@ -509,10 +509,10 @@ describe("the PIN code fills the state and the city (VoiceLink knows a city only
     await waitFor(() => expect(screen.getByLabelText("City")).toHaveValue("Ananthapuramu"));
     expect(screen.getByLabelText("State")).toHaveValue("Andhra Pradesh");
     expect(screen.getByText("State and city are filled in from the PIN. Change them if they are wrong.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Dharmavaram" } });
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Sri Sathya Sai" } }); // the city is now a list (owner, 25 Dec 2026): the person picks another district
     fireEvent.change(screen.getByLabelText("PIN code"), { target: { value: "515002" } });
     await waitFor(() => expect(pin).toHaveBeenCalledWith("515002"));
-    expect(screen.getByLabelText("City")).toHaveValue("Dharmavaram");
+    expect(screen.getByLabelText("City")).toHaveValue("Sri Sathya Sai");
     expect(pin).not.toHaveBeenCalledWith("51500");
   });
   it("no answer from the directory: nothing is filled and the person types the two fields", async () => {
@@ -523,13 +523,13 @@ describe("the PIN code fills the state and the city (VoiceLink knows a city only
     expect(screen.getByLabelText("City")).toHaveValue("");
     expect(screen.queryByText(/filled in from the PIN/)).toBeNull();
   });
-  it("the phone service's city refusal says: pick the city name as your post office writes it, under City", async () => {
+  it("the phone service's city refusal says: choose the nearest big city or your district, under City; what was typed stays", async () => {
     const a = verifyActions({ details: vi.fn(async () => ({ ok: false as const, error: "invalid" as const, fieldReasons: { city: "city_not_found" } })) });
     drawVerify(STATUS({ state: "created" }), a);
     for (const [label, value] of Object.entries({ "Full name": "Asha Rao", "Phone number": "98765 43210", "Billing address": "12 Main Road, Anantapur", City: "Anantapur", State: "Andhra Pradesh", "PIN code": "515001" })) fireEvent.change(screen.getByLabelText(label), { target: { value } });
     fireEvent.click(document.querySelector('input[type="checkbox"]') as HTMLElement);
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
-    expect(await screen.findByText("Pick the city name as your post office writes it.")).toBeInTheDocument();
+    expect(await screen.findByText("The phone service did not know that city. Choose the nearest big city or your district. Your full address stays as you wrote it.")).toBeInTheDocument();
     expect(screen.getByLabelText("City")).toHaveValue("Anantapur");
   });
 });
