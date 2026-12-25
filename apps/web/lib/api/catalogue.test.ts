@@ -108,6 +108,17 @@ describe("the requests", () => {
     await putCatalogueItem("tok", TENANT, ITEM_A, { ...input, price: { clear: true } });
     expect("price_paise" in bodyOf()).toBe(true);
     expect(bodyOf().price_paise).toBeNull();
+
+    // the assistant switch goes only when it was used
+    apiRequest.mockClear();
+    await putCatalogueItem("tok", TENANT, ITEM_A, { ...input, assistantMayTell: false });
+    expect(bodyOf().assistant_may_tell).toBe(false);
+  });
+
+  it("reads the assistant switch, and leaves it out when the API does", () => {
+    expect(parseItem(itemJson({ assistant_may_tell: false })).assistant_may_tell).toBe(false);
+    expect(parseItemSummary(summaryJson({ assistant_may_tell: true })).assistant_may_tell).toBe(true);
+    expect("assistant_may_tell" in parseItem(itemJson())).toBe(false);
   });
 
   it("uploads the photo as the raw body with its own type and the photo's id", async () => {

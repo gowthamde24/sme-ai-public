@@ -274,6 +274,7 @@ export interface MaterialItemIn {
   stock_status?: "in_stock" | "few_left" | "made_to_order" | "out_of_stock";
   active?: boolean;
   price_paise?: number | null;
+  assistant_may_tell?: boolean | null;
 }
 
 export interface MaterialItemListOut {
@@ -288,6 +289,7 @@ export interface MaterialItemOut {
   area_unit: "sq_ft" | "sq_m" | null;
   stock_status: "in_stock" | "few_left" | "made_to_order" | "out_of_stock";
   active: boolean;
+  assistant_may_tell?: boolean;
   price_paise: number | null;
   price_text: string | null;
   photo_count: number;
@@ -309,6 +311,7 @@ export interface MaterialItemSummaryOut {
   area_unit: "sq_ft" | "sq_m" | null;
   stock_status: "in_stock" | "few_left" | "made_to_order" | "out_of_stock";
   active: boolean;
+  assistant_may_tell?: boolean;
   price_paise: number | null;
   price_text: string | null;
   photo_count: number;

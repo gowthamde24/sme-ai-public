@@ -89,6 +89,7 @@ class FakeCatalogue:
             price_band=args["p_price_band"],
             stock_status=args["p_stock_status"],
             active=args["p_active"],
+            assistant_may_tell=args.get("p_assistant_may_tell", old.get("assistant_may_tell", True)),
             price_paise=args["p_price_paise"] if args["p_change_price"] else old.get("price_paise"),
         )
         return {"id": args["p_item_id"], "active": args["p_active"], "created": created}

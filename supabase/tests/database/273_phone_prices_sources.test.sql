@@ -10,11 +10,12 @@ create function pg_temp.names(p_tenant text) returns text language sql as $$
 select is(pg_temp.names('a'), '', 'A1: nothing priced: nothing');
 
 set local session_replication_role = replica;
-insert into public.catalogue_items (id, tenant_id, name, fabric, price_band, price_paise, stock_status, active, created_by, colours) values
-  (tests.rid('p_c1'), tests.tid('a'), 'Kanchi red', 'kanchi_pattu', '10k_25k', 1250000, 'in_stock', true, tests.uid('a_owner'), array['red']),
-  (tests.rid('p_c2'), tests.tid('a'), 'No price saree', 'pure_cotton', 'under_5k', null, 'in_stock', true, tests.uid('a_owner'), array['blue']),
-  (tests.rid('p_c3'), tests.tid('a'), 'Hidden saree', 'pure_cotton', 'under_5k', 99900, 'in_stock', false, tests.uid('a_owner'), array['blue']),
-  (tests.rid('p_c4'), tests.tid('b'), 'Other workspace saree', 'pure_cotton', 'under_5k', 55500, 'in_stock', true, tests.uid('b_owner'), array['blue']);
+insert into public.catalogue_items (id, tenant_id, name, fabric, price_band, price_paise, stock_status, active, created_by, colours, assistant_may_tell) values
+  (tests.rid('p_c1'), tests.tid('a'), 'Kanchi red', 'kanchi_pattu', '10k_25k', 1250000, 'in_stock', true, tests.uid('a_owner'), array['red'], true),
+  (tests.rid('p_c2'), tests.tid('a'), 'No price saree', 'pure_cotton', 'under_5k', null, 'in_stock', true, tests.uid('a_owner'), array['blue'], true),
+  (tests.rid('p_c3'), tests.tid('a'), 'Hidden saree', 'pure_cotton', 'under_5k', 99900, 'in_stock', false, tests.uid('a_owner'), array['blue'], false),
+  (tests.rid('p_c4'), tests.tid('b'), 'Other workspace saree', 'pure_cotton', 'under_5k', 55500, 'in_stock', true, tests.uid('b_owner'), array['blue'], true);
+-- the hidden saree is one the owner took off the assistant's list (assistant_may_tell, 20261231998810, test 470)
 select is(pg_temp.names('a'), 'Kanchi red=1250000', 'B1: an active catalogue item with an exact price counts; no price, inactive and another workspace do not');
 
 insert into public.sell_entries (id, tenant_id, style, name, data, created_by) values

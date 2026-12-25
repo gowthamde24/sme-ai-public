@@ -74,6 +74,9 @@ def _same_words(a: str, b: str) -> bool:
 
 
 
+REPLY_LOOK = 3   # how many of a reply's first pieces are read for its script ("ಹಲೋ ಮೇಡಂ, green silk saree ಇದೆ." alone says too little)
+
+
 def voice_language(piece: str, session_language: str) -> str:
     """The language a clause is SPOKEN in: the session's, unless the clause is written in another Indian script (owner's Telugu test, 15 Nov: the answer came in Telugu but the session still stood on English, so the English
     voice read Telugu letters). Script decides, never a guess: a clause of English words in a Telugu session stays on the Telugu voice, as before."""
@@ -127,6 +130,9 @@ class Conversation:
         self.whisper_notes: list[str] = []   # the notes of the reply being requested (set by before_reply): its FIRST sentence is checked against them, and said again once if it does not do them
         self.before_reply: Callable[[], str | None] | None = None   # runs right before the model is asked; a text it returns is added to the LAST user message of THIS request only (3 Dec 2026: the phone's whisper)
         self._said_to_us = ""
+        # (24 Dec 2026) the phone call is told each reply's text so far, piece by piece before it is spoken, until it names the reply's ONE script (at most REPLY_LOOK pieces): a reply in
+        # another script than the call's may move the call there (app/telephony/call_session.py), and the reply's script-less pieces (digits) are spoken in that script's voice. Never waits
+        self.on_reply_text: Callable[[str], str | None] | None = None
         self.router = router or (lambda text, tools, turn: route(text, tools_available=tools, turn_number=turn))   # the browser session routes by the conversational assistant's intent (job EA)
         self.on_stt = on_stt  # the browser session shows the caller's words as they come (partials and the final); the phone loop leaves it None
         self._epoch = 0
@@ -161,6 +167,8 @@ class Conversation:
         self._tail = bytearray()   # the last seconds of audio written to the line, so a pause can send again what the caller did not hear
         self._resume_pcm = b""
         self._clauses: list[list[Any]] = []   # [text, seconds of audio] of the reply being spoken
+        self._changed_by_voice = False   # the voice's guard said other words than the model wrote in this reply
+        self._code_piece = ""   # the opening-hours answer the code put in front of this reply
         self.turns = 0
         self.last_interrupt_ms: float | None = None
 
@@ -522,6 +530,7 @@ class Conversation:
         if spec is not None:
             self.speculations["used"] += 1
             tm.speculative = True
+        self._changed_by_voice, self._code_piece = False, ""
         producer = asyncio.ensure_future(self._produce(messages, self.models[tier], tm, queue, spec))
         try:
             await self._consume(queue, tm, epoch)
@@ -538,13 +547,13 @@ class Conversation:
             tm.tts_fallback = str(getattr(self.tts, "fallback_reason", "") or "")
             log.info("conversation_turn language=%s model_tier=%s tts_engine=%s tts_fallback=%s clauses=%s interrupted=%s filler=%s first_audio_ms=%s", self.session.language, tm.model_tier, tm.tts_engine or "-", tm.tts_fallback or "-", tm.clauses, tm.interrupted, tm.filler_played, None if tm.after_final_ms is None else round(tm.after_final_ms))
             if not tm.interrupted:
-                tm.spoken_text = tm.reply_text
+                tm.spoken_text = " ".join(str(c[0]) for c in self._clauses if c[0]) if self._changed_by_voice else tm.reply_text
             said = tm.spoken_text   # B3: an honest context: only what the caller heard
             self.session.history += [{"role": "user", "content": user_text}] + ([{"role": "assistant", "content": said}] if said else [])
             self._clauses = []
 
     async def _produce(self, messages: list[dict[str, str]], model: str, tm: TurnTimings, queue: asyncio.Queue[str | None], spec: Any = None) -> None:
-        buf = ClauseBuffer()
+        buf = ClauseBuffer(hold=getattr(self.tts, "holds_piece", None))   # (a phone call's voice guard: a wrong opening time in the first words waits for its sentence)
         parts: list[str] = []
         try:
             tm.llm_request_at = self.clock()
@@ -571,6 +580,11 @@ class Conversation:
             async for delta in speakable.filtered(counted(source), channel="voice"):
                 if tm.first_token_at is None:
                     tm.first_token_at = self.clock()
+                if not parts and delta.strip() and callable(ready := getattr(self.tts, "ready_answer", None)) and isinstance(ours := ready(self.session.language), str) and ours and voice_language(self._said_to_us, self.session.language) == self.session.language:
+                    self._changed_by_voice = True   # the history, the transcript and the summary keep the spoken clauses, this one first
+                    buf.already_started()   # 24 Dec 2026: a clear question about the opening hours is answered by code, as soon as the model begins; its own words about them are left out by the voice guard
+                    self._code_piece = speakable.clean(ours, channel="voice")   # (the code's words, in the call's language: they say nothing about the language of the model's reply)
+                    await queue.put(ours)
                 parts.append(delta)
                 tm.reply_text = "".join(parts)
                 for piece in buf.feed(delta):
@@ -668,20 +682,37 @@ class Conversation:
             log.info("tts_input chars=%d sha=%s pieces=%d labels_removed=%d", len(text), speakable.fingerprint(text), len(sent), speakable.removed_so_far() - before)
 
     async def _speak_pieces(self, queue: asyncio.Queue[str | None], tm: TurnTimings, epoch: int, rate: int, sent: list[str]) -> None:
-        while (piece := await queue.get()) is not None:
-            piece = speakable.clean(piece, channel="voice")   # (the loop above already took labels out of the stream; this is the last look before a voice)
+        so_far, looked, reply_script = "", 0, None
+        heard, ended = False, False   # did the voice give any sound for this reply?
+        while not ended:
+            following = await queue.get()
+            ended = following is None
+            if following is None:   # the last net, after every check: a reply of which nothing was left gets one line, never silence (24 Dec 2026)
+                net = getattr(self.tts, "instead_of_silence", None)
+                if heard or not sent or self.voice_down or epoch != self._epoch or not callable(net) or not isinstance(following := net(self.session.language), str):
+                    return
+                self._code_piece = speakable.clean(following, channel="voice")
+            piece = speakable.clean(following, channel="voice")   # (the loop above already took labels out of the stream; this is the last look before a voice)
             if not piece:
                 continue
             sent.append(piece)
             tm.clauses += 1
+            if self.on_reply_text is not None and reply_script is None and looked < REPLY_LOOK and piece != self._code_piece:
+                so_far, looked = so_far + piece, looked + 1
+                with suppress(Exception):
+                    reply_script = self.on_reply_text(so_far)   # (it only notes a switch, for after the reply: each piece's voice is still chosen by its own script, below)
             if tm.tts_request_at is None:
                 tm.tts_request_at = self.clock()
             clause: list[Any] = [piece, 0.0]
             self._clauses.append(clause)
+            said: Any = None
             try:
-                async for pcm in self.tts.stream(piece, voice_language(piece, self.session.language)):
+                async for pcm in self.tts.stream(piece, voice_language(piece, reply_script or self.session.language)):
                     if epoch != self._epoch:
                         return
+                    heard = True
+                    if said is None and isinstance(said := getattr(self.tts, "last_said", None), str) and said != piece:
+                        clause[0], self._changed_by_voice = said, True   # the guard changed the words: the history and the transcript keep what was spoken
                     if tm.first_audio_at is None:
                         tm.first_audio_at = self.clock()
                     await self._gate.wait()   # a pause for a possible interruption holds the next audio here (B2)
@@ -692,6 +723,8 @@ class Conversation:
                         clause[1] += len(pcm) / 2 / rate
                         self._tail += pcm
                         del self._tail[: max(0, len(self._tail) - 20 * rate * 2)]   # the last 20 s are enough to say again what a pause cut off
+                if said is None and getattr(self.tts, "last_said", None) == "":   # the guard left the piece out
+                    clause[0], self._changed_by_voice = "", True
             except VoiceError as err:   # the chosen voice cannot speak (and no other voice may): the words stay (caption, history), the sound is not made up
                 self.voice_down = str(getattr(err, "code", "") or "tts_unavailable")
                 log.warning("conversation_voice_down code=%s", self.voice_down)

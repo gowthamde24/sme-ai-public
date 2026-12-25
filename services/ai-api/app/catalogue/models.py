@@ -36,6 +36,9 @@ class CatalogueItemIn(_Strict):
     stock_status: Stock = "in_stock"
     active: StrictBool = False
     price_paise: Annotated[int, Field(ge=100, le=100_000_000)] | None = None
+    # true = the assistant knows this item on calls, false = it never mentions it. Leave it out unless the owner used that switch: then hiding a shown item sets false, showing it sets true, and a new item starts with true.
+    # Sent, it wins over both
+    assistant_may_tell: StrictBool | None = None
 
 
 class ReorderIn(_Strict):
@@ -76,6 +79,8 @@ class ItemBase(_Strict):
     # the same count under the name "What you sell" uses (jobs contract 1.1 W3): null = not counted, 0 = sold out, n = n in stock
     stock_count: int | None = Field(default=None, ge=0)
     active: bool
+    # does the assistant know this item on calls? This alone decides, shown to customers or not
+    assistant_may_tell: bool = True
     photo_count: int
     created_at: datetime
     updated_at: datetime
