@@ -734,6 +734,7 @@ class Settings(BaseSettings):
     recurring_reminders: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
     employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant (needs EMPLOYEES)
+    employee_questions: bool = False   # EMPLOYEE_QUESTIONS: asks what the job needs; off = 404
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
     could_not_answer: bool = False   # COULD_NOT_ANSWER (25 Dec 2026): app/not_answered; off = 404
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404

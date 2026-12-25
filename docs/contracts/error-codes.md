@@ -40,7 +40,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `approval_needed` | 409 | jobs |  | approval | This needs the Owner's OK first. Nothing has started. |
 | `archived` | 409 | agent_runs, crm, enquiries, evidence |  |  | This record is archived; an admin must restore it first. |
 | `asked_too_soon` | 429 | connectors, notify_out | yes |  | Please wait a few minutes before asking again. |
-| `assistant_context_unavailable` | 503 | assistant_context, not_answered |  |  | The assistant's notes are not available right now. |
+| `assistant_context_unavailable` | 503 | assistant_context, employees, not_answered |  |  | The assistant's notes are not available right now. |
 | `assistant_not_ready` | 409 | assistant_status, jobs |  | missing | The assistant needs a business name and a connected phone number before it can go live. |
 | `assistant_not_set_up` | 409 | assistant_settings |  |  | Set up your AI assistant first (Settings, AI assistant); then its name can be changed here. |
 | `assistant_settings_unavailable` | 503 | assistant_settings |  |  | The assistant settings are not available right now. |
@@ -633,7 +633,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
 | `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, telephony, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
-| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, not_answered, numbers, opening, orders, outbox, outcomes, real_data_door, scheduler, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
+| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, employees, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, not_answered, numbers, opening, orders, outbox, outcomes, real_data_door, scheduler, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_cancelled` | 409 | main |  |  | This visit was cancelled. Book again in Visits. |

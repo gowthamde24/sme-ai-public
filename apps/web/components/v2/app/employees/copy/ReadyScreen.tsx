@@ -12,15 +12,16 @@ import { TalkLiveBody } from "../../ds/talk/TalkLive";
 import { useTalkLive } from "../../ds/talk/use-talk-live";
 import { PracticeOutcome } from "../../practice/PracticeOutcome";
 import { AskVoiceContext } from "../../today/ask/ask-store";
-import { btnMain, btnQuiet, surface } from "../../ui";
+import { alertBox, btnMain, btnQuiet, surface } from "../../ui";
 import { makeT, type Words } from "../../words";
+import type { AnswersKept } from "./JobQuestions";
 import { NumbersList, type LineActions } from "./NumbersList";
 import { PausedNote } from "./WhoCard";
 
 const h2 = "m-0 text-lg font-bold leading-snug text-ink";
 
 /** After Create: talk to it first, then choose the number it answers (one of the shop's, another one, or later). It has no number yet, so nobody else can call it. */
-export function ReadyScreen({ employee, mainName, language, lines, team, words, base, actions, paused, more }: { paused?: PausedBy; more?: MoreLines; employee: Employee; mainName: string; language: string; lines: AnsweredLines | null; team: readonly Teammate[]; words: Words; base: string; actions: LineActions }) {
+export function ReadyScreen({ employee, mainName, language, lines, team, words, base, actions, paused, more, answers }: { answers?: AnswersKept | null; paused?: PausedBy; more?: MoreLines; employee: Employee; mainName: string; language: string; lines: AnsweredLines | null; team: readonly Teammate[]; words: Words; base: string; actions: LineActions }) {
   const t = makeT(words);
   const { name } = employee;
   const voice = React.useContext(AskVoiceContext);
@@ -38,6 +39,11 @@ export function ReadyScreen({ employee, mainName, language, lines, team, words, 
         </h2>
         {reached ? null : <p className="m-0 mt-1 text-[15px] text-muted">{t("emp.copy.ready.d")}</p>}
       </div>
+      {answers ? (
+        <p role={answers === "lost" ? "alert" : undefined} data-part="copy-answers" className={answers === "lost" ? `${alertBox} m-0` : "m-0 text-[15px] text-ink"}>
+          {t(`emp.q.${answers}`)}
+        </p>
+      ) : null}
       <PausedNote by={paused} words={words} base={base} />
       <section className={`${surface} flex flex-col gap-3`} data-part="copy-try">
         <h2 className={h2}>{t("emp.copy.try.h")}</h2>

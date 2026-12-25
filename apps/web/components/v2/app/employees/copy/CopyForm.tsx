@@ -13,12 +13,13 @@ import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel, surface
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { makeT, type Words } from "../../words";
 import { usePlayer } from "../page/usePlayer";
+import { JobQuestions, questionBox, useJobQuestions, type AnswersKept, type QuestionActions } from "./JobQuestions";
 import type { LineActions } from "./NumbersList";
 import { ReadyScreen } from "./ReadyScreen";
 
 /** A new one: what the screen after Create needs. Or one that is there (`edit`): the same form, filled in, with Save. */
 export type CopyMode =
-  | { edit?: undefined; lines: AnsweredLines | null; team: readonly Teammate[]; base: string; actions: CopyActions; paused?: PausedBy; more?: MoreLines }
+  | { edit?: undefined; lines: AnsweredLines | null; team: readonly Teammate[]; base: string; actions: CopyActions; paused?: PausedBy; more?: MoreLines; /** null = this business is not asked anything */ questions?: QuestionActions | null }
   | { edit: { employee: Employee; save: (input: CopyInput) => Promise<Done<Employee>>; onSaved: (e: Employee) => void } };
 export type CopyActions = LineActions & { create: (id: string, input: CopyInput, changed: boolean) => Promise<Done<Employee>> };
 
@@ -64,6 +65,14 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
   const running = React.useRef(false);
   const lost = React.useRef<string | null>(null); // what was sent when an answer never came
   const player = usePlayer();
+  const asks = useJobQuestions(job, (!mode.edit && mode.questions) || null);
+  const [kept, setKept] = React.useState<AnswersKept | null>(null); // the answers, for the screen after Create
+  const [fix, setFix] = React.useState<string | null>(null); // the question whose answer was refused: its box, once it can be typed in again
+  React.useEffect(() => {
+    if (fix === null || busy) return;
+    document.getElementById(questionBox(fid, fix))?.focus();
+    setFix(null);
+  }, [fix, busy, fid]);
   const hasMic = React.useContext(AskVoiceContext) !== null;
 
   const name = typed ?? start.names[gender][0] ?? "";
@@ -75,7 +84,7 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
   const jobTitle = old ? t("emp.copy.job.edit", { name: old.name }) : t("emp.copy.job.h");
 
   if (made && !mode.edit)
-    return <ReadyScreen employee={made} mainName={main} language={start.language} lines={mode.lines} team={[...mode.team, { id: made.id, name: made.name, isDefault: false, on: true, gender: made.copy?.gender ?? gender }]} words={words} base={mode.base} actions={mode.actions} paused={mode.paused} more={mode.more} />;
+    return <ReadyScreen employee={made} mainName={main} language={start.language} lines={mode.lines} team={[...mode.team, { id: made.id, name: made.name, isDefault: false, on: true, gender: made.copy?.gender ?? gender }]} words={words} base={mode.base} actions={mode.actions} paused={mode.paused} more={mode.more} answers={kept} />;
 
   const now = (neverSay: readonly string[]): CopyInput => ({ name: name.trim(), gender, voiceId: voice?.id ?? null, job: job.trim(), neverSay, rules });
 
@@ -98,6 +107,14 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
     player.stop();
     setBusy(true);
     setError(null);
+    const answers = await asks.save();
+    if ("stop" in answers) {
+      running.current = false;
+      setBusy(false);
+      setFix(answers.stop);
+      return;
+    }
+    setKept(answers.kept);
     // a word typed and not added yet is meant too
     const input = now(addWord());
     const sent = JSON.stringify(input);
@@ -150,6 +167,7 @@ export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: Cop
         <p id={`${fid}-job-n`} className="m-0 text-sm text-muted">
           {t(byVoice("emp.copy.job.note", gender))}
         </p>
+        {!mode.edit && mode.questions ? <JobQuestions fid={fid} state={asks} words={words} busy={busy} /> : null}
       </Step>
 
       <Step n={2} title={t("emp.copy.name.h")}>

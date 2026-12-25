@@ -197,6 +197,7 @@ class Runtime:
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
     employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant; False: 404
+    employee_questions: bool = False   # EMPLOYEE_QUESTIONS: questions made from the job; False: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
     call_samples: bool = False   # CALL_SAMPLES: the settings show and take "on_call"
     visit_confirm: bool = False   # VISIT_CONFIRM_WHATSAPP: the setting, the tick, the preview

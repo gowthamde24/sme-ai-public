@@ -330,6 +330,28 @@ def check_follow_up(packs: dict[str, dict[str, Any]], packs_dir: Path = PACKS) -
     return errs
 
 
+def check_job_questions(packs_dir: Path = PACKS) -> list[str]:
+    """job_questions.json: the closed list of questions made from a new employee's job: every text in the four languages, each code once, a job asks only listed topics, nothing about one customer."""
+    try:
+        doc = load_json(packs_dir / "job_questions.json")
+        topics, jobs = doc["topics"], doc["jobs"]
+        codes = [t["code"] for t in topics]
+        errs = [f"job_questions.json: {c!r} is there twice" for c in sorted({c for c in codes if codes.count(c) > 1})]
+        for t in topics:
+            errs += [f"job_questions.json: {t['code']}: {part} needs {lang}, at most 120 characters" for part in ("ask", "eg") for lang in LANGS if not 1 <= len(str(t[part].get(lang) or "")) <= 120]
+            if re.search(r"\b(?:your|his|her) (?:name|number|phone|address|order)\b|\bcustomer's\b|\bRs\b|₹", " ".join([*t["ask"].values(), *t["eg"].values()]), re.IGNORECASE):
+                errs.append(f"job_questions.json: {t['code']}: no amount and nothing about one customer")
+            if set(t) - {"code", "ask", "eg", "known", "faq"}:
+                errs.append(f"job_questions.json: {t['code']}: unknown keys")
+        errs += [f"job_questions.json: {j['code']}: {c!r} is not a topic" for j in jobs for c in j["ask"] if c not in codes]
+        errs += [f"job_questions.json: {j['code']}: needs words" for j in jobs if not [w for w in j["words"] if w.strip()]]
+        used = {c for j in jobs for c in j["ask"]} | {t["code"] for t in topics if t.get("faq")}
+        errs += [f"job_questions.json: {c!r} is never asked" for c in codes if c not in used]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return [f"job_questions.json cannot be read ({exc.__class__.__name__})"]
+    return errs
+
+
 def check_all(packs_dir: Path = PACKS) -> list[str]:
     errs: list[str] = []
     schema = load_json(packs_dir / "pack.schema.json")
@@ -348,6 +370,7 @@ def check_all(packs_dir: Path = PACKS) -> list[str]:
             errs.extend(check_pack(name, pack, modules, keys))
     errs.extend(check_call_tones(packs, packs_dir))
     errs.extend(check_follow_up(packs, packs_dir))
+    errs.extend(check_job_questions(packs_dir))
     errs.extend(check_landing(packs, packs_dir))
     errs.extend(check_leads(packs, packs_dir))
     defaults = [n for n, p in packs.items() if p.get("default_for_existing_workspaces")]
