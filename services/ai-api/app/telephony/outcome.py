@@ -552,6 +552,6 @@ async def from_model(llm: StreamingLlm, model: str, base: CallOutcome, language:
     if questions and "answers_raw" in data:
         base.answers, base.answers_how = clean_answers(questions, data["answers_raw"], base.transcript, today)
     _visit_of(base, data, offered_slots, today)
-    if owed and not (base.visit_wish or data.get("category") == "visit_booked" or base.owed.get("reason") in ("visit", "booking") or "visit_at" in base.captured):   # "are you open on Wednesday?" names a day and asks for no visit: a day alone would stand on Today as one
+    if owed and not (base.visit_wish or data.get("visit_wish") is True or data.get("category") == "visit_booked" or base.owed.get("reason") in ("visit", "booking") or "visit_at" in base.captured):   # "are you open on Wednesday?" names a day and asks for no visit: a day alone would stand on Today as one
         base.captured = {k: v for k, v in base.captured.items() if k not in ("visit_day", "visit_time")}
     return base
