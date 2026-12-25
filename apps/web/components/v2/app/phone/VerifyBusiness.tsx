@@ -31,6 +31,30 @@ export type { VerifyActions } from "./KycFlow";
  */
 const blockedKey = (own: OwnNumber): string => (callsPaused(own) ? "pick.paused" : own.takesRealCalls === false ? "pick.kyc.blocked.off" : own.takesRealCalls === true ? "pick.kyc.blocked.ready" : "pick.kyc.blocked");
 
+type Kept = { accountType?: AccountType; fullName?: string };
+const readKept = (): string | null => {
+  try {
+    return window.sessionStorage.getItem(prefillKey());
+  } catch {
+    return null;
+  }
+};
+// the tab's own writes do not fire "storage"; the kept choice is also held in state (`chosen`), so only other tabs need to be heard
+const onStorage = (changed: () => void): (() => void) => {
+  window.addEventListener("storage", changed);
+  return () => window.removeEventListener("storage", changed);
+};
+const parseKept = (raw: string | null): Kept | null => {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { accountType?: unknown; fullName?: unknown } | null;
+    if (!v || typeof v !== "object") return null;
+    return { ...(v.accountType === "business" || v.accountType === "individual" ? { accountType: v.accountType } : {}), ...(typeof v.fullName === "string" ? { fullName: v.fullName.slice(0, 120) } : {}) };
+  } catch {
+    return null;
+  }
+};
+
 export function VerifyBusiness({ words, status: first, own, canEdit, actions, buyHref, mock = false }: { words: Words; status: KycStatus; own: OwnNumber | null; canEdit: boolean; actions: VerifyActions; buyHref: string; mock?: boolean }) {
   const t = makeT(words);
   const router = useRouter();
@@ -38,22 +62,19 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
   const [open, setOpen] = React.useState(first.state === "created" || first.state === "in_progress");
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<Fail | null>(null);
-  const [prefill, setPrefill] = React.useState<{ accountType?: AccountType; fullName?: string } | null>(() => {
-    try {
-      const raw = typeof window === "undefined" ? null : window.sessionStorage.getItem(prefillKey());
-      return raw ? (JSON.parse(raw) as { accountType?: AccountType; fullName?: string }) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [type, setType] = React.useState<AccountType>(first.accountType ?? prefill?.accountType ?? "individual");
+  // What this tab kept (the type and the name from step 2) is drawn only once the page is in the browser: the server never sees the tab's storage, so the first draw is the same on both sides (review of #1778)
+  const keptRaw = React.useSyncExternalStore(onStorage, readKept, () => null);
+  const kept = React.useMemo(() => parseKept(keptRaw), [keptRaw]);
   // The type chosen in step 2 is kept once Start went through (owner's real shop, 24 Dec 2026: "Business" was chosen, the API has no type until the details are saved, and the details form took "Individual").
   // It is kept in this tab too, so a reload between Start and the details still knows it; with nothing known the details step asks again (never "Individual" by default).
-  const remember = (chosen: AccountType) => {
-    const next = { ...(prefill ?? {}), accountType: chosen };
-    setPrefill(next);
+  const [chosen, setChosen] = React.useState<AccountType | null>(null);
+  const prefill = React.useMemo(() => (chosen ? { ...(kept ?? {}), accountType: chosen } : kept), [chosen, kept]);
+  const [picked, setType] = React.useState<AccountType | null>(null);
+  const type: AccountType = picked ?? first.accountType ?? kept?.accountType ?? "individual";
+  const remember = (choice: AccountType) => {
+    setChosen(choice);
     try {
-      window.sessionStorage.setItem(prefillKey(), JSON.stringify(next));
+      window.sessionStorage.setItem(prefillKey(), JSON.stringify({ ...(kept ?? {}), accountType: choice }));
     } catch {
       // a tab without storage: the choice still holds until the page is left
     }

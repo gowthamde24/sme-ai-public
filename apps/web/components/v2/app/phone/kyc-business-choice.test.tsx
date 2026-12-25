@@ -219,3 +219,15 @@ describe("a business PAN refused on a person's account says so", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("the kept choice is drawn only in the browser (the server and the browser draw the same first page)", () => {
+  it("a server render ignores the tab's storage; the browser then uses it", async () => {
+    const { renderToString } = await import("react-dom/server");
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "business" }));
+    const html = renderToString(<VerifyBusiness words={WORDS} status={STATUS()} own={OWN} canEdit actions={actionsFor()} buyHref="/b?buy=1" />);
+    expect(html).toContain('data-part="ask-type"');
+    expect(html).not.toContain("Business name");
+    draw(STATUS());
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+  });
+});
