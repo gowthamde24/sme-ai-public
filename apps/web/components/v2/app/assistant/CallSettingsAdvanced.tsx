@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { FIELD_GROUP, diffOverride, overriddenFields, type OverridableField } from "@/lib/call-settings/campaign";
-import { ACTIONS, MENU_ACTIONS, PURPOSES, SENSITIVITY, TOPICS, parseCallSettings, type CallSettings, type Purpose, type Topic } from "@/lib/call-settings/types";
+import { FIELD_GROUP, diffOverride, overriddenFields, shownFields, type OverridableField } from "@/lib/call-settings/campaign";
+import { MENU_ACTIONS, PURPOSES, TOPICS, parseCallSettings, type CallSettings, type Purpose, type Topic } from "@/lib/call-settings/types";
 import { DAYS } from "@/lib/assistant/types";
 
 import { alertBox, btnMain, btnQuiet, fieldInput, fieldLabel, mutedText, okBox, surface, warnBox } from "../ui";
@@ -15,7 +15,7 @@ import { CallSettingsSimple } from "./CallSettingsSimple";
 export type CallSettingsActions = { save: (input: unknown) => Promise<{ ok: true } | { ok: false; error: string }> };
 /** The same form for ONE campaign (job DQ part 3): it starts from what the campaign uses now, saves only what differs from the workspace's `base`, marks what is different here, hides the holidays, the hand-over people and what it may call about (those are the workspace's), and can go back to following the workspace. */
 export type CampaignMode = { base: CallSettings; clear: () => Promise<{ ok: true } | { ok: false; error: string }>; settingsHref: string; backHref: string };
-type Group = "retry" | "line" | "words" | "when" | "safety" | "memory";
+type Group = "retry" | "line" | "words" | "when" | "safety";
 const group = "flex flex-col gap-4 rounded-xl border border-line p-4";
 const legend = "px-1 text-base font-semibold";
 const clock = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
@@ -59,7 +59,7 @@ function Pick<T extends string>({ id, label, value, options, text, onChange }: {
 
 /**
  * Settings > AI assistant > "Advanced: how calls behave" (job DP; C1's contract-call-settings.md): closed by default (the defaults suit most businesses), grouped as Trying again, On the line, Names and words, When it calls, Safety,
- * Hand-over by topic and Memory and what it may call about. Only the Owner saves (the API asks for the second factor); an Admin reads. A school sees the calls it may not make switched off, with the reason, and never as a
+ * Hand-over by topic and What it may call about. What no call reads yet is not drawn (NOT_USED_YET); a save keeps it as it was. Only the Owner saves (the API asks for the second factor); an Admin reads. A school sees the calls it may not make switched off, with the reason, and never as a
  * choice. The names and numbers of hand-over people are personal data: this part is drawn for Owner and Admin only (the page decides). `locked` = the only purposes the business type may switch on, or null.
  */
 function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, actions, campaign, unfold = false }: { /** Set for a campaign's own call settings (a page of its own, drawn open). */ campaign?: CampaignMode; /** The owner came from "Change the calling hours": drawn open. */ unfold?: boolean; words: Words; initial: CallSettings; locked: readonly Purpose[] | null; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions }) {
@@ -78,7 +78,7 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
     </div>
   );
   const hours = s.hours;
-  const differs: readonly OverridableField[] = campaign ? overriddenFields(campaign.base, s) : [];
+  const differs: readonly OverridableField[] = campaign ? shownFields(overriddenFields(campaign.base, s)) : [];
   const badge = (g: Group) => (differs.some((f) => FIELD_GROUP[f] === g) ? <span data-different="" className="ml-2 rounded bg-brand-bg px-2.5 py-0.5 text-xs font-semibold text-brand-text">{t("calls.c.diff")}</span> : null);
   /** "Use my assistant's settings": removes the campaign's override and puts the workspace's values back in the form. */
   const clearIt = async (c: CampaignMode) => {
@@ -135,19 +135,12 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
           <fieldset className={group}>
             <legend className={legend}>{t("calls.g.retry")}{badge("retry")}</legend>
             {(["retry_busy", "retry_no_answer", "retry_call_later"] as const).map(retry)}
-            <Num id="cs-concurrent" label={t("calls.concurrent")} value={s.concurrent_calls} min={1} max={20} onChange={(concurrent_calls) => set({ concurrent_calls })} />
           </fieldset>
 
           <fieldset className={group}>
             <legend className={legend}>{t("calls.g.line")}{badge("line")}</legend>
-            <Check id="cs-vm" label={t("calls.voicemail")} on={s.detect_voicemail} onChange={(detect_voicemail) => set({ detect_voicemail })} />
-            {s.detect_voicemail ? <Pick id="cs-vm-a" label={t("calls.voicemail.action")} value={s.voicemail_action} options={ACTIONS} text={(o) => t(`calls.act.${o}` as "calls.act.hang_up")} onChange={(voicemail_action) => set({ voicemail_action })} /> : null}
             <Check id="cs-menu" label={t("calls.menu")} on={s.detect_phone_menu} onChange={(detect_phone_menu) => set({ detect_phone_menu })} />
             {s.detect_phone_menu ? <Pick id="cs-menu-a" label={t("calls.menu.action")} value={s.phone_menu_action} options={MENU_ACTIONS} text={(o) => t(`calls.act.${o}` as "calls.act.hang_up")} onChange={(phone_menu_action) => set({ phone_menu_action })} /> : null}
-            <Num id="cs-silence" label={t("calls.silence")} value={s.silence_timeout_seconds} min={3} max={30} onChange={(silence_timeout_seconds) => set({ silence_timeout_seconds })} />
-            <Num id="cs-max" label={t("calls.maxlen")} value={s.max_call_seconds} min={30} max={1800} step={30} onChange={(max_call_seconds) => set({ max_call_seconds })} />
-            <Pick id="cs-int" label={t("calls.interrupt")} value={s.interruption_sensitivity} options={SENSITIVITY} text={(o) => t(`calls.int.${o}` as "calls.int.low")} onChange={(interruption_sensitivity) => set({ interruption_sensitivity })} />
-            <Check id="cs-sounds" label={t("calls.sounds")} on={s.listening_sounds} onChange={(listening_sounds) => set({ listening_sounds })} />
           </fieldset>
 
           <fieldset className={group}>
@@ -277,15 +270,13 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
             ) : null}
           </fieldset>}
 
-          <fieldset className={group}>
-            <legend className={legend}>{t("calls.g.memory")}{badge("memory")}</legend>
-            <Check id="cs-memory" label={t("calls.memory")} on={s.contact_memory} onChange={(contact_memory) => set({ contact_memory })} />
-            {campaign ? <p className={mutedText + " !mt-0"}>{t("calls.c.hidden")}</p> : <p className="font-medium">{t("calls.purposes")}</p>}
-            {(campaign ? [] : PURPOSES).map((p) => (
+          {campaign ? <p className={mutedText + " !mt-0"}>{t("calls.c.hidden")}</p> : <fieldset className={group}>
+            <legend className={legend}>{t("calls.purposes")}</legend>
+            {PURPOSES.map((p) => (
               <Check key={p} id={`cs-p-${p}`} label={t(`calls.purpose.${p}` as "calls.purpose.sales_followup")} on={s.allowed_purposes.includes(p) && allowed(p)} onChange={(on) => allowed(p) && set({ allowed_purposes: on ? PURPOSES.filter((x) => x === p || s.allowed_purposes.includes(x)) : s.allowed_purposes.filter((x) => x !== p) })} />
             ))}
             {locked !== null ? <p className={mutedText + " !mt-0"}>{t("calls.school")}</p> : null}
-          </fieldset>
+          </fieldset>}
         </fieldset>
 
         {note === "saved" || note === "cleared" ? (

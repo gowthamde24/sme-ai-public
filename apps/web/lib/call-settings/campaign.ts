@@ -10,6 +10,10 @@ export const OVERRIDABLE = [
   "listening_sounds", "pronunciations", "keywords", "hours", "max_calls_per_customer_per_week", "auto_pause_refusals_per_hour", "contact_memory",
 ] as const;
 export type OverridableField = (typeof OVERRIDABLE)[number];
+/** Saved, but no call reads them (25 Dec 2026): not on the screens and not in the chat (services/ai-api app/assistant_work/settings_actions.py CALL_NOT_YET). The API and the saved values keep them; a save sends them as they were. When calls start to read one, draw it again and take it out of both lists. */
+export const NOT_USED_YET: readonly OverridableField[] = ["concurrent_calls", "detect_voicemail", "voicemail_action", "silence_timeout_seconds", "max_call_seconds", "interruption_sensitivity", "listening_sounds", "contact_memory"];
+/** The fields a screen may name as "different here": what it does not show it does not name. */
+export const shownFields = <T extends string>(fields: readonly T[]): T[] => fields.filter((f) => !(NOT_USED_YET as readonly string[]).includes(f));
 /** What a campaign changes: only the fields it changes (absent = follows the workspace), and `auto_pause_off` for "never pause by itself, here". */
 export type CampaignOverride = Partial<Pick<CallSettings, OverridableField>> & { auto_pause_off?: true };
 

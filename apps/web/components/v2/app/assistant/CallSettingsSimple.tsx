@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { FIELD_GROUP, diffOverride, overriddenFields, type OverridableField } from "@/lib/call-settings/campaign";
-import { ACTIONS, MENU_ACTIONS, PURPOSES, SENSITIVITY, TOPICS, parseCallSettings, type CallSettings, type Purpose, type Topic } from "@/lib/call-settings/types";
+import { FIELD_GROUP, diffOverride, overriddenFields, shownFields, type OverridableField } from "@/lib/call-settings/campaign";
+import { MENU_ACTIONS, PURPOSES, TOPICS, parseCallSettings, type CallSettings, type Purpose, type Topic } from "@/lib/call-settings/types";
 import { DAYS } from "@/lib/assistant/types";
 import { fmtMinutes } from "@/lib/jobs/detail";
 import { retryTimes } from "@/lib/jobs/rules-effect";
@@ -13,12 +13,12 @@ import { retryTimes } from "@/lib/jobs/rules-effect";
 import { JobChip } from "../ds/JobChip";
 import { Tick } from "../ds/Tick";
 import { jobCard } from "../jobs/detail/types";
-import { Choose, EffectBox, MoreChoices, PillNum, Sentence, clockWord, countText, gapText, secondsText, withCurrent } from "../jobs/rules/parts";
+import { Choose, EffectBox, MoreChoices, PillNum, Sentence, clockWord, countText, gapText, withCurrent } from "../jobs/rules/parts";
 import { alertBox, btnMain, btnQuiet, fieldInput, fieldLabel, mutedText, okBox, warnBox } from "../ui";
 import { makeT } from "../words";
 import type { CallSettingsActions, CampaignMode } from "./CallSettingsAdvanced";
 
-type Group = "retry" | "line" | "words" | "when" | "safety" | "memory";
+type Group = "retry" | "line" | "words" | "when" | "safety";
 type Props = { campaign?: CampaignMode; /** The owner came from "Change the calling hours": drawn open. */ unfold?: boolean; words: Parameters<typeof makeT>[0]; initial: CallSettings; locked: readonly Purpose[] | null; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions };
 
 /** The tries: 0 to 5 more times. The pauses between them: a short list of the common ones (a saved value outside it still shows and stays). */
@@ -32,7 +32,7 @@ const sub = "m-0 font-display text-[15px] font-bold text-ink";
 
 /**
  * Call settings, the JOBS way (the simplicity pass): the four things most people look at are plain sentences with the choice inside ("If nobody answers, call again [2 more times], [2 hours] apart."), what it will do for an example customer, and everything else
- * under "More choices" on the same page. Every setting of the old form is still here, with the same limits and the same save (the API asks the Owner's second step); an Admin reads. A school sees the calls it may not make switched off, with the reason.
+ * under "More choices" on the same page. The settings of NOT_USED_YET (no call reads them) are not drawn and a save keeps them as they were; the others of the old form are here, with the same limits and the same save (the API asks the Owner's second step); an Admin reads. A school sees the calls it may not make switched off, with the reason.
  * It is the same form for ONE campaign too (`campaign`): it saves only what differs from the workspace and marks what is different.
  */
 export function CallSettingsSimple({ words, initial, locked, canEdit, mock, saved, actions, campaign, unfold = false }: Props) {
@@ -44,7 +44,7 @@ export function CallSettingsSimple({ words, initial, locked, canEdit, mock, save
   const set = (p: Partial<CallSettings>) => (setNote(null), setS((x) => ({ ...x, ...p })));
   const ok = parseCallSettings(s) !== null;
   const hours = s.hours;
-  const differs: readonly OverridableField[] = campaign ? overriddenFields(campaign.base, s) : [];
+  const differs: readonly OverridableField[] = campaign ? shownFields(overriddenFields(campaign.base, s)) : [];
   const badge = (g: Group) => (differs.some((f) => FIELD_GROUP[f] === g) ? <JobChip tone="info"><span data-different="">{t("calls.c.diff")}</span></JobChip> : null);
   const allowed = (p: Purpose) => locked === null || locked.includes(p);
 
@@ -165,19 +165,12 @@ export function CallSettingsSimple({ words, initial, locked, canEdit, mock, save
             </h3>
             {retry("retry_busy", "jobs.rules.cs.busy")}
             {retry("retry_call_later", "jobs.rules.cs.later")}
-            <Sentence line="concurrent" template={t("jobs.rules.cs.concurrent")} parts={{ n: (aria) => <Choose aria={aria} value={String(s.concurrent_calls)} options={range(1, 20).map(String)} text={(v) => v} onChange={(v) => set({ concurrent_calls: Number(v) })} /> }} />
 
             <h3 className={sub}>
               {t("calls.g.line")} {badge("line")}
             </h3>
-            <Tick label={t("calls.voicemail")} checked={s.detect_voicemail} onChange={(e) => set({ detect_voicemail: e.target.checked })} />
-            {s.detect_voicemail ? <Sentence line="voicemail" template={t("jobs.rules.cs.voicemail")} parts={{ action: (aria) => <Choose aria={aria} value={s.voicemail_action} options={ACTIONS} text={(v) => t(`calls.act.${v}` as "calls.act.hang_up")} onChange={(v) => set({ voicemail_action: v as CallSettings["voicemail_action"] })} /> }} /> : null}
             <Tick label={t("calls.menu")} checked={s.detect_phone_menu} onChange={(e) => set({ detect_phone_menu: e.target.checked })} />
             {s.detect_phone_menu ? <Sentence line="menu" template={t("jobs.rules.cs.menu")} parts={{ action: (aria) => <Choose aria={aria} value={s.phone_menu_action} options={MENU_ACTIONS} text={(v) => t(`calls.act.${v}` as "calls.act.hang_up")} onChange={(v) => set({ phone_menu_action: v as CallSettings["phone_menu_action"] })} /> }} /> : null}
-            <Sentence line="silence" template={t("jobs.rules.cs.silence")} parts={{ n: (aria) => <Choose aria={aria} value={String(s.silence_timeout_seconds)} options={range(3, 30).map(String)} text={(v) => secondsText(t, Number(v))} onChange={(v) => set({ silence_timeout_seconds: Number(v) })} /> }} />
-            <Sentence line="maxlen" template={t("jobs.rules.cs.maxlen")} parts={{ n: (aria) => <Choose aria={aria} value={String(s.max_call_seconds)} options={range(30, 1800, 30).map(String)} text={(v) => secondsText(t, Number(v))} onChange={(v) => set({ max_call_seconds: Number(v) })} /> }} />
-            <Sentence line="interrupt" template={t("jobs.rules.cs.interrupt")} parts={{ level: (aria) => <Choose aria={aria} value={s.interruption_sensitivity} options={SENSITIVITY} text={(v) => t(`calls.int.${v}` as "calls.int.low")} onChange={(v) => set({ interruption_sensitivity: v as CallSettings["interruption_sensitivity"] })} /> }} />
-            <Tick label={t("calls.sounds")} checked={s.listening_sounds} onChange={(e) => set({ listening_sounds: e.target.checked })} />
 
             <h3 className={sub}>
               {t("calls.g.words")} {badge("words")}
@@ -283,11 +276,7 @@ export function CallSettingsSimple({ words, initial, locked, canEdit, mock, save
               </>
             )}
 
-            <h3 className={sub}>
-              {t("calls.g.memory")} {badge("memory")}
-            </h3>
-            <Tick label={t("calls.memory")} checked={s.contact_memory} onChange={(e) => set({ contact_memory: e.target.checked })} />
-            {campaign ? <p className={mutedText + " !mt-0"}>{t("calls.c.hidden")}</p> : <p className="m-0 font-medium">{t("calls.purposes")}</p>}
+            {campaign ? <p className={mutedText + " !mt-0"}>{t("calls.c.hidden")}</p> : <h3 className={sub}>{t("calls.purposes")}</h3>}
             {(campaign ? [] : PURPOSES).map((p) => (
               <Tick key={p} label={t(`calls.purpose.${p}` as "calls.purpose.sales_followup")} checked={s.allowed_purposes.includes(p) && allowed(p)} onChange={(e) => allowed(p) && set({ allowed_purposes: e.target.checked ? PURPOSES.filter((x) => x === p || s.allowed_purposes.includes(x)) : s.allowed_purposes.filter((x) => x !== p) })} />
             ))}

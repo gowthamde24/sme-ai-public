@@ -101,10 +101,8 @@ def test_the_daily_call_limit_is_changed_by_words_with_no_authenticator_and_undo
 
 
 @pytest.mark.parametrize(("setting", "changes", "text", "ok"), [
-    ("call_behaviour", {"voicemail_action": "leave_message"}, "when voicemail answers, leave a message", True),
-    ("call_behaviour", {"max_call_seconds": 120}, "calls at most 120 seconds", True),
-    ("call_behaviour", {"max_call_seconds": 9999}, "calls at most 9999 seconds", False),
-    ("call_behaviour", {"interruption_sensitivity": "extreme"}, "very sensitive", False),
+    ("call_behaviour", {"max_calls_per_customer_per_week": 3}, "call a customer at most 3 times a week", True),
+    ("call_behaviour", {"max_calls_per_customer_per_week": 30}, "call a customer at most 30 times a week", False),
     ("lead_finder", {"daily_call_cap": 40, "searches_per_day": 5}, "lead finder: 40 calls a day, 5 searches a day", True),
     ("lead_finder", {"fit_bar": 30}, "fit 30", False),
 ])
@@ -115,8 +113,31 @@ def test_the_call_and_lead_finder_settings_are_checked_too(setting: str, changes
 def test_a_put_of_the_call_settings_keeps_every_field_it_is_not_changing() -> None:
     spec = sa.SETTINGS["call_behaviour"]
     saved = {k: f"v-{k}" for k in sa.CALL_FIELDS}
-    body = sa.body_for(spec, saved, {"max_call_seconds": 120})
-    assert set(body) == set(sa.CALL_FIELDS) and body["max_call_seconds"] == 120 and body["hours"] == "v-hours"
+    body = sa.body_for(spec, saved, {"max_calls_per_customer_per_week": 3})
+    assert set(body) == set(sa.CALL_FIELDS) and body["max_calls_per_customer_per_week"] == 3 and body["max_call_seconds"] == "v-max_call_seconds" and body["hours"] == "v-hours"
+
+
+@pytest.mark.parametrize("field", sorted(sa.CALL_NOT_YET))
+@pytest.mark.parametrize("extra", [{}, {"max_calls_per_customer_per_week": 3}])
+def test_a_call_setting_no_call_reads_is_answered_honestly_and_nothing_is_saved(field: str, extra: dict[str, Any]) -> None:
+    client, _ = world({"decision": "do", "action": "setting", "args": {"setting": "call_behaviour", "changes": {field: 5, **extra}}})
+    evs = say(client, "set the longest call and call a customer at most 3 times a week")
+    assert not cards_of(evs) and text_of(evs) == "This can't be changed yet; nothing was changed."
+
+
+def test_the_settings_nobody_reads_are_not_offered_as_changeable_but_named_for_the_router() -> None:
+    assert not set(sa.CALL_NOT_YET) & set(sa.SETTINGS["call_behaviour"].fields) and set(sa.CALL_NOT_YET) <= set(sa.CALL_FIELDS)
+    assert "can NOT be changed yet" in sa.prompt() and all(f"`{f}`" in sa.prompt() for f in sa.CALL_NOT_YET)
+
+
+@pytest.mark.parametrize("text", ["leave a message on voicemail", "make the longest call 2 minutes", "take 3 calls at the same time", "turn off the listening sounds", "set the silence to 5 seconds", "make it easier to interrupt"])
+def test_asking_for_one_of_them_reaches_the_router(text: str) -> None:
+    assert touches(text)
+
+
+@pytest.mark.parametrize("text", ["how many calls went to voicemail today", "who called at the same time yesterday"])
+def test_a_question_about_them_does_not(text: str) -> None:
+    assert not touches(text)
 
 
 # ============================================================================ the client actions (the browser does them)
@@ -299,7 +320,7 @@ def test_every_menu_page_request_reaches_the_router(text: str) -> None:
 
 
 # ============================================================================ "change your voice to Ramya" (26 Nov 2026)
-def _voice_world(choices: dict[str, str]) -> tuple[Any, list[dict[str, Any]]]:
+def _voice_world(choices: dict[str, str], starts_in: str | None = None) -> tuple[Any, list[dict[str, Any]]]:
     from app.assistant_work.routed import RouteTurn
 
     plans: list[dict[str, Any]] = []
@@ -309,7 +330,7 @@ def _voice_world(choices: dict[str, str]) -> tuple[Any, list[dict[str, Any]]]:
         plans.append({"title": title, "steps": steps, **kw})
         return {"plan_id": str(uuid.uuid4()), "title": title, "steps": steps, "status": "proposed", **kw}
 
-    stub = SimpleNamespace(_read=lambda tenant, token, tool, message: {"gender": "female", "languages": [{"language": k, "chosen_id": v, "default_id": v} for k, v in choices.items()]}, _plan=plan)
+    stub = SimpleNamespace(_read=lambda tenant, token, tool, message: {"line_language": starts_in} if tool == "talk-training.get_talk_training" else {"gender": "female", "languages": [{"language": k, "chosen_id": v, "default_id": v} for k, v in choices.items()]}, _plan=plan)
     return (lambda changes, language="en": RouteTurn._assistant_voice(stub, "t", uuid.uuid4(), changes, uuid.uuid4(), None, language)), plans   # type: ignore[arg-type]
 
 
@@ -330,6 +351,19 @@ def test_an_unknown_voice_is_never_guessed_and_the_same_voice_is_said_not_saved(
     assert card is None and "already" in text and not plans
     text, card = run({"language": "en", "voice": "Ramya"})
     assert card is None and "Ramya" in text and not plans, "Ramya is a Telugu voice: not in the English catalogue"
+
+
+def test_with_no_language_named_the_voice_changes_where_the_calls_start_and_the_card_says_so() -> None:
+    changes = sa.check("assistant_voice", {"language": "en", "voice": "Ramya"}, "change your voice to Ramya")
+    assert changes == {"voice": "Ramya"}, "the model's guess of the language is not the owner's"
+    run, plans = _voice_world({"te": "te-kavitha", "en": "x"}, starts_in="te")
+    text, card = run(changes, "en")
+    assert card is not None and plans[0]["steps"][0]["call"]["body"] == {"language": "te", "voice_id": "te-ramya"}
+    assert "Telugu, the language your calls start in" in plans[0]["title"] and "Kavitha -> Ramya" in text
+    named = sa.check("assistant_voice", {"language": "te", "voice": "Ramya"}, "change your Telugu voice to Ramya")
+    assert named == {"language": "te", "voice": "Ramya"}
+    run, plans = _voice_world({"te": "te-kavitha"}, starts_in="hi")
+    assert run(named, "en")[1] is not None and plans[0]["steps"][0]["call"]["body"]["language"] == "te" and "calls start in" not in plans[0]["title"]
 
 
 def test_the_voice_setting_is_checked_like_the_others() -> None:

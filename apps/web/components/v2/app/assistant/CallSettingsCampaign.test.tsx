@@ -37,30 +37,35 @@ describe("call settings of one campaign (job DQ part 3)", () => {
     expect(document.querySelector("[data-different]")).toBeNull();
   });
   it("marks the group that differs from the workspace and names the fields", () => {
-    draw(applyOverride(base, { concurrent_calls: 4 }));
+    draw(applyOverride(base, { max_calls_per_customer_per_week: 4 }));
     expect(document.querySelectorAll("[data-different]")).toHaveLength(1);
-    expect(screen.getByText("Different here: Calls at once.")).toBeInTheDocument();
+    expect(screen.getByText(`Different here: ${words["calls.f.max_calls_per_customer_per_week"]}.`)).toBeInTheDocument();
+  });
+  it("a saved difference in something no call reads is not named and not marked", () => {
+    draw(applyOverride(base, { concurrent_calls: 4 }));
+    expect(document.querySelector("[data-different]")).toBeNull();
+    expect(screen.getByText(words["calls.c.same"])).toBeInTheDocument();
   });
   it("saves only what differs from the workspace, so the rest keeps following it", async () => {
     draw();
-    fireEvent.change(screen.getByLabelText("Calls at the same time (1 to 20)"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText(words["calls.perweek"]), { target: { value: "5" } });
     await press("Save call settings");
-    expect(save).toHaveBeenCalledWith({ concurrent_calls: 5 });
+    expect(save).toHaveBeenCalledWith({ max_calls_per_customer_per_week: 5 });
   });
   it("'use the assistant's settings' clears the override, puts the workspace's values back and refreshes", async () => {
-    draw(applyOverride(base, { concurrent_calls: 4 }), true, true);
+    draw(applyOverride(base, { max_calls_per_customer_per_week: 4 }), true, true);
     await press(words["calls.c.clear"]);
     expect(clear).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText("Calls at the same time (1 to 20)")).toHaveValue(base.concurrent_calls);
+    expect(screen.getByLabelText(words["calls.perweek"])).toHaveValue(base.max_calls_per_customer_per_week);
     expect(screen.getByRole("status")).toHaveTextContent(words["calls.c.cleared"]);
     expect(refresh).toHaveBeenCalled();
   });
   it("a failed clear says so and keeps the values", async () => {
     clear.mockResolvedValueOnce({ ok: false, error: "mfa" });
-    draw(applyOverride(base, { concurrent_calls: 4 }), true, true);
+    draw(applyOverride(base, { max_calls_per_customer_per_week: 4 }), true, true);
     await press(words["calls.c.clear"]);
     expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(screen.getByLabelText("Calls at the same time (1 to 20)")).toHaveValue(4);
+    expect(screen.getByLabelText(words["calls.perweek"])).toHaveValue(4);
   });
   it("an Admin can read it but not save or clear, and the link to the workspace's settings is there", () => {
     draw(base, false);
