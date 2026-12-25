@@ -23,7 +23,7 @@ export type ImportCancelOutcome = { ok: true } | { ok: false; error: ImportError
 /** Taking a message back inside its hold (`POST /outbox/messages/{id}/unsend`): `late` = it is already on its way (409 outbox_state). */
 export type MessageUndoOutcome = { ok: true } | { ok: false; error: "late" | "forbidden" | "down" };
 /** Where a message is now, read from the outbox: `delivery` is the newest receipt the outbox has (sent, delivered, read). */
-export type MessageStatusOutcome = { ok: true; status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt?: string | null; quiet?: boolean } | { ok: false };
+export type MessageStatusOutcome = { ok: true; status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null; goesAt?: string | null; quiet?: boolean; windowClosed?: boolean } | { ok: false };
 /** "Send now": sent / sending (read again) / waiting for the morning (goesAt) / not sent; `missing` = the API has no such route yet (the button goes away) */
 export type MessageSendNowOutcome = { ok: true; result: "sent" | "sending" | "waiting" | "not_sent"; goesAt: string | null } | { ok: false; error: "late" | "forbidden" | "missing" | "down" };
 export type ImportEdits = { edits: { rowId: string; cell: string; value: string }[]; include: { rowId: string; include: boolean }[] };
@@ -157,7 +157,7 @@ export function routeTransport(base: string, fetcher: typeof fetch = (...a) => f
       const json = await op(base, { op: "message_status", messageId }, fetcher);
       const status = json?.status;
       if (json?.ok !== true || !(status === "queued" || status === "sent" || status === "blocked" || status === "failed" || status === "waiting")) return { ok: false };
-      return { ok: true, status, delivery: json.delivery === "sent" || json.delivery === "delivered" || json.delivery === "read" ? json.delivery : null, goesAt: typeof json.goesAt === "string" ? json.goesAt : null, quiet: json.quiet === true };
+      return { ok: true, status, delivery: json.delivery === "sent" || json.delivery === "delivered" || json.delivery === "read" ? json.delivery : null, goesAt: typeof json.goesAt === "string" ? json.goesAt : null, quiet: json.quiet === true, windowClosed: json.windowClosed === true };
     },
     messageSendNow: async (messageId) => {
       const json = await op(base, { op: "message_send_now", messageId }, fetcher);

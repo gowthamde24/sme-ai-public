@@ -886,6 +886,13 @@ class Settings(BaseSettings):
     # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers,
     # approved facts) is never spoken on a call and holds a WhatsApp reply for the Owner. Off.
     percent_guard: bool = False
+    # CALL_SAMPLES (25 Dec 2026): a caller who asks for photos gets them on WhatsApp during the
+    # call, for the businesses whose Owner chose it. Needs migration 20261231998826. Off.
+    call_samples: bool = False
+    # VISIT_CONFIRM_WHATSAPP (25 Dec 2026): after a visit is booked (chat, call or by a person of
+    # the business) the customer gets a WhatsApp confirmation. Needs migration 20261231998828 in
+    # the database, and the same value on the API and the worker. Off.
+    visit_confirm_whatsapp: bool = False
     spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

@@ -158,7 +158,7 @@ def test_several_people_and_billing_no_time() -> None:
 def test_the_question_and_the_outbox_tell_no_time_either(word: str) -> None:
     row = _row("Babu Rao", status="queued", scheduled_for=NINE.isoformat())
     for lang in ("en", "te", "hi", "kn"):
-        said = mw.state_words(row, [], lang, NOW, stopped=word)  # type: ignore[arg-type]
+        said = mw.state_words(row, [], lang, NOW, stopped=word)
         assert "9:00" not in said and "Babu Rao" in said and "{" not in said
     client, box, mid = _sendable(scheduled_for=next_nine())
     box.stopped[mid] = word

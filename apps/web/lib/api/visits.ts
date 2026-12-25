@@ -104,6 +104,8 @@ export interface BookInput {
   purpose?: string | null;
   note?: string | null;
   advancePaise?: number | null;
+  /** the box "Send the customer a confirmation on WhatsApp"; left out = it was not on the screen (the business's own setting applies) */
+  sendConfirmation?: boolean;
 }
 export interface ChangeInput {
   date?: string;
@@ -303,12 +305,13 @@ export async function putVisitSettings(accessToken: string, tenantId: string, s:
   return parseSettings(await apiRequest(tenantPath(tenantId, "visits/settings"), accessToken, { method: "PUT", body: JSON.stringify({ weekly_hours: s.weekly_hours, closed_dates: s.closed_dates, slot_minutes: s.slot_minutes, max_parallel: s.max_parallel }) }));
 }
 
-/** `POST /visits`: book. The same `visitId` is a retry and replays. Nothing is sent to the customer. */
+/** `POST /visits`: book. The same `visitId` is a retry and replays. A WhatsApp confirmation goes out only as `GET /visits/confirmation` says. */
 export async function bookVisit(accessToken: string, tenantId: string, input: BookInput) {
   const body: Record<string, unknown> = { visit_id: idOf(input.visitId), lead_id: idOf(input.leadId), date: input.date, slot_start: input.slot, party_size: input.partySize };
   if (input.purpose) body.purpose = input.purpose;
   if (input.note) body.note = input.note;
   if (input.advancePaise) body.advance_paise = input.advancePaise;
+  if (input.sendConfirmation !== undefined) body.send_confirmation = input.sendConfirmation;
   return parseStep(await post(tenantPath(tenantId, "visits"), accessToken, body));
 }
 

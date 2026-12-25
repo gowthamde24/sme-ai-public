@@ -20,7 +20,7 @@ from app.outbox.service import DISPATCH_BATCH, MediaSigner, VoiceMaker, dispatch
 from app.scheduler.repository import SchedulerRepository
 from app.suppression.exit_check import ExitCheck
 from app.tenancy.repository import TokenRejected
-from app.visits import texts
+from app.visits import confirm_texts, texts
 
 logger = logging.getLogger("app.scheduler.tick")
 
@@ -155,6 +155,43 @@ def _confirm_bookings(repository: SchedulerRepository, token: str, tenant_id: uu
             tally.reminders += 1
 
 
+def visit_confirmation_id(visit_id: uuid.UUID, starts_at: datetime, set_at: str, language: str) -> uuid.UUID:
+    """One message for one booked time, however many workers ask; a visit that was moved away and back again is a new booking of that time (`set_at`)."""
+    return uuid.uuid5(uuid.NAMESPACE_URL, f"sme-ai-visit-booked:{visit_id}:{starts_at.isoformat()}:{set_at}:{language}")
+
+
+def _confirm_every_booking(repository: SchedulerRepository, token: str, tenant_id: uuid.UUID, tally: Tally) -> None:
+    """VISIT_CONFIRM_WHATSAPP, instead of _confirm_bookings: every booking, whoever made it. The database decides who gets a message and how: the words made here go only into a chat the customer has open, else an approved
+    template goes with this visit's own time."""
+    for item in repository.visit_confirmations_due(token, tenant_id):
+        try:
+            visit_id = uuid.UUID(str(item["visit_id"]))
+            starts_at = datetime.fromisoformat(str(item["starts_at"]).replace("Z", "+00:00"))
+            if starts_at.tzinfo is None:
+                raise ValueError("unexpected confirmation")
+            language = confirm_texts.language_of(str(item.get("language") or "en"))
+            answer = repository.visit_confirmation_send(
+                token,
+                {
+                    "p_tenant_id": str(tenant_id),
+                    "p_visit_id": str(visit_id),
+                    "p_starts_at": starts_at.isoformat(),
+                    "p_message_id": str(visit_confirmation_id(visit_id, starts_at, str(item.get("time_set_at") or ""), language)),
+                    "p_body": confirm_texts.render(language, starts_at, business=item.get("business"), address=item.get("address"), maps_url=item.get("maps_url"), moved=item.get("moved") is True),
+                    "p_language": language,
+                    "p_uncertain": not confirm_texts.is_approved(language),
+                },
+            )
+        except TokenRejected:
+            raise
+        except Exception as exc:  # one odd visit must not hold back the others
+            tally.errors += 1
+            logger.error("visit confirmation failed: %s", exc.__class__.__name__)
+            continue
+        if answer.get("status") == "queued":
+            tally.reminders += 1
+
+
 def _campaigns(repository: SchedulerRepository, token: str, tenant_id: uuid.UUID, tally: Tally) -> None:
     """The campaign steps that are due, then the call list. The database does it all in one call (and nothing here knows a name, an amount or a word): it answers with counts."""
     done = repository.campaign_run(token, tenant_id)
@@ -206,11 +243,12 @@ def run_tenant(
     sign_media: MediaSigner | None = None,
     voice: VoiceMaker | None = None,
     do_not_contact: ExitCheck | None = None,
+    visit_confirm: bool = False,
 ) -> Tally:
     """The phases for one business, each on its own: a failure in one is counted and the others still run. A refused token ends the tick (the worker signs in again)."""
     tally = Tally()
     phases: tuple[tuple[str, Any], ...] = (
-        ("confirmations", lambda: _confirm_bookings(repository, token, tenant_id, tally)),
+        ("confirmations", lambda: (_confirm_every_booking if visit_confirm else _confirm_bookings)(repository, token, tenant_id, tally)),
         ("reminders", lambda: _queue_reminders(repository, token, tenant_id, tally)),
         ("campaigns", lambda: _campaigns(repository, token, tenant_id, tally)),
         ("release", lambda: _release(repository, adapter, token, tenant_id, tally, sign_media, voice, do_not_contact)),
@@ -236,6 +274,7 @@ def run_tick(
     sign_media: MediaSigner | None = None,
     voice: VoiceMaker | None = None,
     do_not_contact: ExitCheck | None = None,
+    visit_confirm: bool = False,
 ) -> TickResult:
     """One pass over every business the database lists. Returns what was done (also reported to the database). Raises only TokenRejected."""
     result = TickResult()
@@ -249,7 +288,7 @@ def run_tick(
         logger.error("scheduler could not list the businesses: %s", exc.__class__.__name__)
     result.tenants = len(tenants)
     for tenant_id in tenants:
-        tally = run_tenant(repository, adapter, token, tenant_id, sign_media, voice, do_not_contact)
+        tally = run_tenant(repository, adapter, token, tenant_id, sign_media, voice, do_not_contact, visit_confirm)
         try:
             repository.record(token, tenant_id, tally.as_dict())
         except TokenRejected:

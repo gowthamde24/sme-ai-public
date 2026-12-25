@@ -14,7 +14,7 @@ exception when others then return 'ERR:' || sqlstate;
 end $$;
 
 -- A. the defaults and who may read the settings
-select is(pg_temp.q('a_owner', $q$select public.send_on_request_get(%1$L)::text$q$), '{"types": {"quote": {"on": false}, "photos": {"on": false}, "catalogue": {"on": false}, "booking_details": {"on": false}}, "daily_limit_per_customer": 5}', 'A1 nothing saved: everything off, 5 a day');
+select is(pg_temp.q('a_owner', $q$select public.send_on_request_get(%1$L)::text$q$), '{"types": {"quote": {"on": false}, "photos": {"on": false}, "catalogue": {"on": false}, "booking_details": {"on": false}}, "on_call": {"samples": "todo", "blocked_by": "whatsapp_not_connected"}, "daily_limit_per_customer": 5}', 'A1 nothing saved: everything off, 5 a day, photos asked for on a call are a to-do');
 select ok(pg_temp.q('a_admin', $q$select public.send_on_request_get(%1$L)::text$q$) not like 'ERR:%', 'A2 an Admin reads it');
 select is(pg_temp.q('a_sales', $q$select public.send_on_request_get(%1$L)::text$q$), 'ERR:42501', 'A3 Sales do not');
 select is(pg_temp.q('a_viewer', $q$select public.send_on_request_get(%1$L)::text$q$), 'ERR:42501', 'A4 nor a Viewer');

@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -232,7 +233,7 @@ class Rows:
     def list(self, token: str, tenant: uuid.UUID) -> list[dict[str, Any]]:
         return self.rows
 
-    def close(self, token: str, tenant: uuid.UUID, ids: list[str], state: str) -> None:
+    def close(self, token: str, tenant: uuid.UUID, ids: Sequence[str], state: str) -> None:
         for r in self.rows:
             if r["id"] in ids:
                 r["state"], r["closed_at"] = state, "2026-12-25T12:00:00+00:00"

@@ -117,9 +117,10 @@ class PostgrestCallsRepository:
         """Per call: its visit (if it has one) and whether a number is kept and marked do-not-call; never the number (migration 20261231998690; Owner, Admin, Sales; at most 100 calls)."""
         return self._rpc.array(token, "call_visit_state_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
 
-    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None, also: dict[str, Any] | None = None) -> dict[str, Any]:
+    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None, also: dict[str, Any] | None = None, send: bool | None = None) -> dict[str, Any]:
         """"Book this visit" (migration 20261231998690): {visit: {id, status, staff_id}, lead_id, contact_id, replayed, handled}. The number is read by the database, never sent from here; `keys` is its keyed scramble, `also` the previous key version's (matching only)."""
-        return self._rpc.object(token, "call_visit_book", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_date": day, "p_slot_start": slot_start, "p_name": name, "p_keys": keys, "p_also": also})
+        args = {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_date": day, "p_slot_start": slot_start, "p_name": name, "p_keys": keys, "p_also": also}
+        return self._rpc.object(token, "call_visit_book", args) if send is None else self._rpc.object(token, "call_visit_book_choice", {**args, "p_send": send})
 
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         """A hand-over call was dealt with (the caller was called back): it leaves Today (migration 20261231160000)."""

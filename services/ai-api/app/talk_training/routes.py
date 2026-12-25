@@ -290,6 +290,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     events: list[str] = []
     llm = PhoneLlm(bv.fast_llm(), business, lambda: language, on_event=events.append)
     llm.number_from = "hidden"   # (typed practice: there is no number)
+    llm.photo_line = lambda lang: follow_up_mod.photo_line(lang, follow_up)
 
     async def reply() -> str:
         return "".join([piece async for piece in llm.stream(system, messages, bv.model_ids()["fast"])]).strip()

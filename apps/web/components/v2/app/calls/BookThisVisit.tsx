@@ -5,6 +5,7 @@ import * as React from "react";
 import type { VisitAsked } from "@/lib/calls/visit-asked";
 
 import type { SlotsResult } from "../visits/actions-types";
+import type { AskConfirmation } from "../visits/ConfirmationBox";
 import { say, type TodayWords } from "../today/today-words";
 import type { BookFromCall } from "./book-from-call-types";
 import { BookFromCallForm } from "./LazyBookFromCall";
@@ -20,6 +21,8 @@ export type BookThisVisitProps = {
   /** the bound actions; null = the person's role may not book (Owner, Admin, Sales may): no button */
   book: BookFromCall | null;
   slots: ((date: string) => Promise<SlotsResult>) | null;
+  /** will this caller get the WhatsApp confirmation? absent = nothing is said about it */
+  confirmation?: AskConfirmation;
   /** the moment the page was drawn; absent = when the form opens */
   now?: number;
   onBooked?: (message: string) => void;
@@ -66,7 +69,7 @@ export function BookThisVisit(p: BookThisVisitProps) {
   }
   return (
     <div className={p.className}>
-      <BookFromCallForm words={p.words} lang={p.lang} base={p.base} callId={p.callId} asked={a} name={p.name} book={p.book} slots={p.slots} now={p.now} onCancel={() => { back.current = true; setOpen(false); }} onBooked={p.onBooked} />
+      <BookFromCallForm words={p.words} lang={p.lang} base={p.base} callId={p.callId} asked={a} name={p.name} book={p.book} slots={p.slots} confirmation={p.confirmation} now={p.now} onCancel={() => { back.current = true; setOpen(false); }} onBooked={p.onBooked} />
     </div>
   );
 }

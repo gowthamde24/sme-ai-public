@@ -305,6 +305,8 @@ export interface Conversation {
   lastKind?: string | null;
   /** the newest outgoing message waits for the end of the shop's quiet hours and goes at this time (ISO); null/absent = not waiting for the night, or not known */
   goesAt?: string | null;
+  /** "window_closed": the newest outgoing message will not go by itself (WhatsApp's 24 hour window); the row then does not say "Waits for the morning" */
+  holdReason?: string | null;
 }
 export const REPLY_STATES = ["sent", "waiting_morning", "waiting", "waiting_approval"] as const;
 export type ReplyState = (typeof REPLY_STATES)[number];
@@ -364,6 +366,8 @@ export interface ThreadItem {
   notSent?: NotSent | null;
   /** outgoing: waits for the end of the shop's quiet hours and goes at this time (ISO); null = not waiting for the night, or not known (C1, 25 Dec) */
   goesAt?: string | null;
+  /** outgoing: why it waits (C1, 25 Dec): "quiet_hours" (goes by itself at goesAt) or "window_closed" (WhatsApp will not take it in the morning: it does NOT go by itself); null/unknown = no promise */
+  holdReason?: string | null;
   /** "deleted" = the customer deleted this message; its text is a placeholder ("[message deleted]", from before: "[revoke]") */
   kind?: string | null;
 }
@@ -453,6 +457,7 @@ export function parseConversationPage(json: unknown): ConversationPage {
         replyState: replyStateRead(r.reply_state),
         lastKind: optWord(r.last_kind),
         goesAt: looseIso(r.goes_at),
+        holdReason: optWord(r.hold_reason),
       };
     }, 200),
     next_before: optIso(x.next_before, "next_before"),
@@ -493,6 +498,7 @@ export function parseThread(json: unknown): Thread {
         media: mediaRead(r.media),
         notSent: out ? safeNotSent(r.not_sent) : null,
         goesAt: out ? looseIso(r.goes_at) : null,
+        holdReason: out ? optWord(r.hold_reason) : null,
         kind: optWord(r.kind),
       };
     }, 500),

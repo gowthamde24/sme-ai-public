@@ -274,7 +274,8 @@ class CallsService:
 
     def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, body: BookVisitFromCallIn, keys: dict[str, Any] | None, also: dict[str, Any] | None = None) -> dict[str, Any]:
         """"Book this visit" (migration 20261231998690): the database finds or makes the contact and the lead from the number it keeps, and books the visit; nothing is sent."""
-        out: dict[str, Any] = self._repo.book_visit(token, tenant_id, call_id, body.date.isoformat(), body.slot_start, body.name, keys, also)
+        more = {} if body.send_confirmation is None else {"send": body.send_confirmation}
+        out: dict[str, Any] = self._repo.book_visit(token, tenant_id, call_id, body.date.isoformat(), body.slot_start, body.name, keys, also, **more)
         return out
 
     def test_call_ids(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:

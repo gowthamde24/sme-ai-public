@@ -103,6 +103,8 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         english_lines=not fakes, call_summaries=not fakes, backchannels=not fakes, parts_for=fake_parts if fakes else None, employees_on=bool(getattr(settings, "employees", False)), employee_copies=bool(getattr(settings, "employee_copy", False)), percent_guard=bool(getattr(settings, "percent_guard", False)),
         qualification_on=bool(getattr(settings, "qualification", False)), keep_questions=bool(getattr(settings, "could_not_answer", False)),
         hand_over_on=bool(getattr(settings, "call_hand_over", False)),
+        call_samples=bool(getattr(settings, "call_samples", False)),
+        visit_confirm=bool(getattr(settings, "visit_confirm_whatsapp", False)),
         url_format="text" if settings.exotel_stream_url_format == "text" else "json",
         our_sid=settings.exotel_sid or None,
         budget=None if fakes else RpcVoiceBudget(RpcClient(rest_url, anon_key), principal.token),

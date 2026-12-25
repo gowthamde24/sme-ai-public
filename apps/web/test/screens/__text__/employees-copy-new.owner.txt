@@ -40,8 +40,8 @@ Never talk about discounts
 <checkbox label="Never talk about giving money back">
 Never talk about giving money back
 Other words it must never say
-<text label="Other words it must never say" maxlength=60 autocomplete=off described-by="For example: free, guarantee, same day. One at a time.">
+<text label="Other words it must never say" maxlength=60 autocomplete=off described-by="For example: discount, refund, today itself. One at a time.">
 [button type=button disabled: Add]
-For example: free, guarantee, same day. One at a time.
+For example: discount, refund, today itself. One at a time.
 Next you try it yourself, then you choose its number. Until then no customer reaches it.
 [button type=submit: Create Arjun]
