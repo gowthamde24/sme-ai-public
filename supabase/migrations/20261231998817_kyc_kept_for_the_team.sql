@@ -2,12 +2,14 @@
 -- removed the shop's verification (state `stuck`) a minute later. A verification that was sent in (`submitted`) went the same way after 14 days.
 --   * THE MONEY, one rule: a first month held for 14 days without a verified business goes back, whatever the state. `stuck` no longer sends it back at once: the shop goes on with it when the team has helped, and may stop (and get it back) any day.
 --   * THE VERIFICATION: the 14 days forget one that was begun and left (`created`, `in_progress`), as before. One that is `stuck` or `submitted` stays (without the held money: the app holds it again before the first number is bought).
+--   * NO FREE NUMBER: number_claim_begin charged nothing whenever a shop had no number, trusting that a month was held. It now charges nothing only while one IS held (or the shop is billing-exempt); a month that went back, that was used up by a
+--     number which is gone, or that was never held is charged like a further number's, and given back in the same way when the claim fails.
 --   * THE CLIENT AT VOICELINK is not deleted any more: scheduler_line_reserves_due answers client_id null, so the worker of today deletes nothing either. Their delete is a soft one, and login name and e-mail are unique: a deleted client could block
 --     the shop's next start. The new API finds the client again by its login name.
 --   * THE TEAM: an alert in the staff console while a verification is stuck (kind `kyc_pending`, which every API version knows; counts and VoiceLink client ids only), and the shops that got stuck in the last 3 days for the worker's e-mail to the staff
 --     owners (scheduler_staff_notice_due gains `kyc_stuck_ids`; the mail holds the count only).
 -- Functions only: no table, no column, no grant and no row changes. The API and worker before this one work with it. Way back: scheduler_line_reserves_due and scheduler_line_reserve_refund as 20261231998806 and 20261231992650 leave them,
--- and the two replacements below turned around.
+-- and the three replacements below turned around.
 
 -- patched-in-place-ok: public.scheduler_line_reserves_due (written from 20261231992650 with the whole patch of 20261231998806, the only one: conditions before the limit, the wait after a failure, the order; changed on purpose: no `or c.state = 'stuck'`, client_id null)
 create or replace function public.scheduler_line_reserves_due(p_limit integer default 50) returns jsonb
@@ -67,6 +69,19 @@ declare
 begin
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception 'scheduler_staff_notice_due has changed: the stuck verifications no longer fit';
+  end if;
+  execute replace(v_def, v_old, v_new);
+end $patch$;
+
+-- the first number costs nothing at the claim only while its month is held
+do $patch$
+declare
+  v_def text := pg_get_functiondef('public.number_claim_begin(uuid,text,text)'::regprocedure);
+  v_old text := E'  if v_have = 0 or exists (select 1 from public.tenants t';
+  v_new text := E'  if (v_have = 0 and exists (select 1 from telephony.line_reserves l where l.tenant_id = p_tenant_id and l.state = ''held'' and l.amount_paise > 0)) or exists (select 1 from public.tenants t';
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
+    raise exception 'number_claim_begin has changed: the charge without a held month no longer fits';
   end if;
   execute replace(v_def, v_old, v_new);
 end $patch$;

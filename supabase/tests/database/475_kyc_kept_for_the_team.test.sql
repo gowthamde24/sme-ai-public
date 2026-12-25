@@ -44,5 +44,33 @@ select is(pg_temp.sch($q$select (public.scheduler_staff_notice_due() ->> 'kyc_st
 select is(pg_temp.told(), 1::bigint, 'C7: the console keeps saying it');
 select is(tests.scalar_as(tests.uid('a_owner'), $q$select has_function_privilege('anon', 'public.scheduler_line_reserves_due(integer)', 'execute')::text$q$), 'false', 'C8: the grants are as they were');
 
+-- D. the first number is free at the claim only while a month is held; the amounts are what the claim wrote and what left the balance
+create function pg_temp.claim(p_number text) returns text language plpgsql as $$
+declare v text; b bigint := pricing.balance_of(tests.tid('b'));
+begin
+  perform tests.as_aal('aal2');
+  v := tests.scalar_as(tests.uid('b_owner'), format('select public.number_claim_begin(%L, %L, ''mobile'')::text', tests.tid('b'), p_number));
+  return (select charged_paise from ops.number_purchases where id = v::uuid) || ' ' || (b - pricing.balance_of(tests.tid('b')));
+exception when others then return 'ERR:' || sqlstate;
+end $$;
+create function pg_temp.gone() returns void language sql as $$ update ops.number_purchases set state = 'released' where tenant_id = tests.tid('b') $$;   -- the shop has no number any more
+select app.operator_set_number_picker(true, 50);
+update pricing.settings set extra_number_paise = 49900;
+select is(pg_temp.claim('+919000000071'), 'ERR:SM936', 'D1: never held and no credits: refused, credits needed');
+select pricing.credit(tests.tid('b'), 'adjustment', 'test-grant', 300000);
+select is(pg_temp.claim('+919000000071'), '49900 49900', 'D2: never held: charged like a normal number');
+select pg_temp.gone();
+insert into telephony.line_reserves (tenant_id, amount_paise, state, ref) values (tests.tid('b'), 49900, 'held', gen_random_uuid());
+select is(pg_temp.claim('+919000000072'), '0 0', 'D3: held: already paid, nothing is taken twice');
+select pg_temp.gone();
+update telephony.line_reserves set state = 'applied', closed_at = now() where tenant_id = tests.tid('b');
+select is(pg_temp.claim('+919000000073'), '49900 49900', 'D4: used up by a number that is gone: the next one is charged');
+select pg_temp.gone();
+update telephony.line_reserves set state = 'refunded' where tenant_id = tests.tid('b');
+select is(pg_temp.claim('+919000000074'), '49900 49900', 'D5: given back meanwhile: charged');
+select pg_temp.gone();
+update public.tenants set billing_exempt = true where id = tests.tid('b');
+select is(pg_temp.claim('+919000000075'), '0 0', 'D6: a billing-exempt shop pays nothing');
+
 select * from finish();
 rollback;

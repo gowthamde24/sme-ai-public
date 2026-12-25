@@ -28,6 +28,7 @@ select is(pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '
 select is(pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '+919000000011', 'toll_free')::text$q$, tests.tid('a'))), 'ERR:22023', 'B4: only mobile and landline');
 
 -- the first number is included; one purchase per number; a trial has one number
+insert into telephony.line_reserves (tenant_id, amount_paise, state, ref) values (tests.tid('a'), 49900, 'held', gen_random_uuid());   -- held at the calling-account step (since 998817 a first number without it is charged)
 create temp table t_claim as select pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '+919000000011', 'mobile')::text$q$, tests.tid('a'))) as id;
 select is((select state from ops.number_purchases where id = (select id::uuid from t_claim)), 'started', 'C1: the first claim is recorded as started');
 select is(pg_temp.sc('a_owner', format($q$select coalesce(public.number_claim_check(%L), 'ok')$q$, tests.tid('a'))), 'ok', 'C2a: a second number is no longer refused by the check (the one-number limit is gone, 18 Dec 2026)');

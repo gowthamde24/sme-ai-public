@@ -13,7 +13,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
-from app.errors import ApiError
 from app.numbers.buyer import TYPES, BuyerSettings, PickerRefused, buy
 from app.rpc_base import RpcClient
 from app.telephony.voicelink_api import VoicelinkApi, VoicelinkError
@@ -243,19 +242,11 @@ class NumberService:
             buyer = replace(buyer, client_id=client_id)
         if not getattr(self._repo, "can_report", lambda: True)():   # nothing is bought that could not be recorded
             raise PickerBlocked("unavailable")
-        held = self._hold_first_month(token, tenant_id)
-        try:
-            claim_id = self._repo.begin(token, tenant_id, number, kind)   # every platform rule, atomically, or a closed refusal
-        except Exception:
-            if held:
-                self._kyc.give_back(token, tenant_id)
-            raise
+        claim_id = self._repo.begin(token, tenant_id, number, kind)   # every platform rule, atomically, or a closed refusal
         try:
             bought = buy(self._api, buyer, number, kind)
         except PickerRefused as refused:
             self._repo.finish(token, claim_id, "failed", refused.reason)
-            if held:
-                self._kyc.give_back(token, tenant_id)
             if refused.reason in ("wallet_low", "vendor_unavailable"):
                 self._tell(f"Number picker: a purchase was stopped ({refused.reason}). " + ("Top up the VoiceLink wallet." if refused.reason == "wallet_low" else "Check VoiceLink's purchase list: an order may have gone through."))
             word = {"number_taken": "number_taken", "wallet_low": "wallet_low", "kyc_required": "kyc_required"}.get(refused.reason, "unavailable")
@@ -271,15 +262,6 @@ class NumberService:
             return Claimed(bought.number, display(bought.number), kind, "kyc_pending")
         self._tell(f"Number picker: a number was bought but its set-up stopped at '{bought.stage}'. Finish it in the VoiceLink portal (give it to the client, then point it at the bot).")
         return Claimed(bought.number, display(bought.number), kind, "getting_ready")
-
-    def _hold_first_month(self, token: str, tenant_id: uuid.UUID) -> bool:
-        """The first number's month is held when the verification starts, and the claim itself then charges nothing. When it went back meanwhile it is held again here. A further number is charged by the claim."""
-        if self._kyc is None or not hasattr(self._kyc, "hold_again") or self._repo.listing(token, tenant_id):
-            return False
-        try:
-            return bool(self._kyc.hold_again(token, tenant_id))
-        except ApiError as exc:
-            raise PickerBlocked("credits_needed" if exc.status_code == 402 else "unavailable") from None
 
     def _tell(self, detail: str) -> None:
         if self._alert is not None:

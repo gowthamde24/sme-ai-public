@@ -45,7 +45,7 @@ WORDS = {
     "missing_documents": "Some documents are still missing.",
     "live_photo_needed": "One more step is needed: a live photo. Please contact us and we will help you finish.",
     "pan_is_business": "This is the PAN of a business. Choose Business as the account type, or enter the owner's own PAN.",
-    "account_type_fixed": "The PAN is already verified for the account type you chose first. To change the type, stop the verification and start again.",
+    "account_type_fixed": "The PAN is already verified for the account type you chose first. Please contact us and we will change it for you.",
     "refused": "That could not be saved. Please check the details and try again.",
     "not_started": "Start the verification first.",
     "no_line_yet": "We are setting up your line. This takes a short while.",
@@ -182,6 +182,11 @@ def refused_fields(exc: VoicelinkError) -> str:
     text = exc.message.lower().replace("_", " ")
     named = (f for f in DETAIL_FIELDS if f in exc.fields or f in exc.data or re.search(rf"\b{f.replace('_', ' ')}\b", text))
     return ",".join(named) or "unknown"
+
+
+def names_login(exc: VoicelinkError) -> bool:
+    """VoiceLink's refusal of a new client speaks of its login name."""
+    return "username" in exc.fields or "username" in exc.data or re.search(r"\b(user ?name|login name)\b", exc.message.lower().replace("_", " ")) is not None
 
 
 def username_for(tenant_id: uuid.UUID) -> str:
@@ -341,14 +346,6 @@ class BusinessKycService:
         price, amount = int(got.get("price_paise") or 0), int(got.get("amount_paise") or 0)
         return {"state": got.get("state") or "none", "amount_paise": amount, "amount_text": _inr(amount), "price_paise": price, "price_text": _inr(price), "due_at": got.get("due_at")}
 
-    def hold_again(self, token: str, tenant_id: uuid.UUID) -> bool:
-        """Before the FIRST number is bought: a first month that went back meanwhile (14 days, or a number that failed) is held again, else that number would cost nothing. True when THIS call debited it. 402 `credits_needed`."""
-        get = getattr(self._repo, "reserve_get", None)
-        return get is not None and get(token, tenant_id).get("state") == "refunded" and self._reserve(token, tenant_id)
-
-    def give_back(self, token: str, tenant_id: uuid.UUID) -> None:
-        self._repo_close(token, tenant_id, "refunded")
-
     def reserve_applied(self, token: str, tenant_id: uuid.UUID) -> None:
         """The number was bought: the held first month is now the number fee (no money moves)."""
         self._repo_close(token, tenant_id, "applied")
@@ -417,6 +414,7 @@ class BusinessKycService:
                 return self._set_waiting(token, tenant_id)
             if _unavailable(exc):
                 raise refusal("unavailable", status=503) from None
+            log.warning("business_kyc client_refused reason=%s", "login_name_taken" if names_login(exc) else "other")   # login_name_taken: the client exists, yet our list did not show it (deleted, switched off, or another page): a person must look at VoiceLink
             raise refusal("email_in_use") from None
         return self._started(token, tenant_id, client_id, account_type)
 

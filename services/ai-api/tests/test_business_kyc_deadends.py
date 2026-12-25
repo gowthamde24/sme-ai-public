@@ -15,11 +15,10 @@ import pytest
 
 from app.billing.mail import FakeEmailSender
 from app.business_kyc.service import BusinessKycService
-from app.numbers.service import NumberService, PickerBlocked
 from app.ops.staff_notices import StaffNotices
 from app.telephony.voicelink_api import VoicelinkApi
 from tests.fakes import TENANT_A, auth, make_client
-from tests.test_business_kyc import PAN, FakeVoiceLink, Repo, T, _numbers_world
+from tests.test_business_kyc import PAN, FakeVoiceLink, Repo, T
 
 OWNER = auth("a_owner", email="owner@example.test")
 PERSON = "ABCPE1234F"   # made up: the 4th letter P is a person's PAN
@@ -172,54 +171,6 @@ def test_a_stuck_shop_always_has_words() -> None:
     assert client.get(T, headers=OWNER).json()["words"].startswith("We could not finish")
 
 
-@pytest.mark.parametrize("balance", [100000, 1000])
-def test_the_first_number_is_not_free_when_the_first_month_went_back_meanwhile(balance: int) -> None:
-    import app.numbers.service as svc
-
-    client, repo, vl, kyc = world()
-    client.post(f"{T}/start", headers=OWNER)
-    repo.reserve_close("t", TENANT_A.id, "refunded")   # the 14 days were over
-    vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True}
-    repo.balance = balance
-    service, restore, bought = _numbers_world(kyc)
-    service._repo.listing = lambda *a: []
-    try:
-        if balance < repo.price:
-            with pytest.raises(PickerBlocked) as err:
-                service.claim("t", TENANT_A.id, "+919876543211", "mobile")
-            assert err.value.reason == "credits_needed" and bought == []
-        else:
-            service.claim("t", TENANT_A.id, "+919876543211", "mobile")
-            assert repo.reserve == {"state": "applied", "amount": 49900} and repo.balance == balance - 49900
-    finally:
-        svc.buy = restore[0]  # type: ignore[attr-defined]
-
-
-def test_a_month_held_again_goes_back_when_the_number_is_not_bought_and_a_further_number_holds_nothing() -> None:
-    import app.numbers.service as svc
-    from app.numbers.buyer import PickerRefused
-
-    def taken(*a: Any) -> Any:
-        raise PickerRefused("number_taken")
-
-    client, repo, vl, kyc = world()
-    client.post(f"{T}/start", headers=OWNER)
-    repo.reserve_close("t", TENANT_A.id, "refunded")
-    vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True}
-    service, restore, _ = _numbers_world(kyc, taken)
-    assert isinstance(service, NumberService)
-    try:
-        with pytest.raises(PickerBlocked):   # (the fake lists one number: a further one, which the claim charges)
-            service.claim("t", TENANT_A.id, "+919876543211", "mobile")
-        assert repo.refunds == 1
-        service._repo.listing = lambda *a: []  # type: ignore[method-assign]
-        with pytest.raises(PickerBlocked):
-            service.claim("t", TENANT_A.id, "+919876543211", "mobile")
-        assert repo.refunds == 2 and repo.balance == 100000
-    finally:
-        svc.buy = restore[0]  # type: ignore[attr-defined]
-
-
 # ------------------------------------------------------------------------------------------------ 3. a refusal names the right thing
 def test_refused_details_ask_to_check_the_details_and_only_the_field_name_is_logged(caplog: pytest.LogCaptureFixture) -> None:
     client, _, vl, _ = world()
@@ -340,3 +291,23 @@ def test_a_start_while_the_list_of_clients_does_not_answer_is_a_plain_503_and_co
     client, repo, vl, _ = world()
     vl.say["/reseller/clients"] = (500, {})
     assert client.post(f"{T}/start", headers=OWNER).status_code == 503 and repo.balance == 100000 and vl.made() == 0
+
+
+@pytest.mark.parametrize(("body", "code"), [
+    ({"message": "The username has already been taken."}, "login_name_taken"),
+    ({"message": "The given data was invalid.", "errors": {"username": ["SECRETVALUE"]}}, "login_name_taken"),
+    ({"message": "The email SECRETVALUE has already been taken.", "errors": {"email": ["SECRETVALUE"]}}, "other"),
+])
+def test_a_taken_login_name_that_our_list_does_not_show_is_logged_as_a_fixed_code(body: dict[str, Any], code: str, caplog: pytest.LogCaptureFixture) -> None:
+    client, repo, vl, _ = world()
+    vl.say["/reseller/client/create"] = (422, body)
+    with caplog.at_level(logging.WARNING, logger="app.business_kyc"):
+        assert reason(client.post(f"{T}/start", headers=OWNER)) == (422, "email_in_use")
+    assert [r.getMessage() for r in caplog.records if "client_refused" in r.getMessage()] == [f"business_kyc client_refused reason={code}"]
+    assert "SECRETVALUE" not in caplog.text and "s19-" not in caplog.text and repo.balance == 100000
+
+
+def test_a_type_that_is_fixed_sends_the_shop_to_us_and_not_round_in_a_circle() -> None:
+    from app.business_kyc.service import WORDS
+
+    assert "contact us" in WORDS["account_type_fixed"] and "start again" not in WORDS["account_type_fixed"]
