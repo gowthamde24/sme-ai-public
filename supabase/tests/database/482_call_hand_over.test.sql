@@ -56,5 +56,29 @@ select is((select count(*) from public.audit_events where tenant_id = tests.tid(
 select is((select count(*) from public.audit_events where coalesce(old_values::text, '') || coalesce(new_values::text, '') like '%9000000011%' and entity_type = 'call_hand_over_setting'), 0::bigint, 'E2 without the number');
 select is((select count(*) from erasure.registry where table_name = 'call_hand_over_settings' and column_name = 'phone'), 2::bigint, 'E3 the number leaves with the workspace');
 select is(pg_temp.q('a_owner', format('insert into public.call_hand_over_settings (tenant_id) values (%L) returning tenant_id::text', tests.tid('a'))), 'ERR:42501', 'E4 nobody writes the table directly');
+
+-- F a person whose own mobile is the hand-over number is erased: the erasure goes through and the number is gone. Two ways the sweep writes: the number found as a number becomes `erased-1`,
+--   and a field equal to the person's NAME (a caller saved without a name is saved under the number) becomes `erased:1`. The CHECK of `phone` takes both.
+select tests.seed_crm();
+select tests.open_gate('a');
+create function pg_temp.handover_row(p_tenant text) returns text language sql as $$ select enabled::text || '/' || coalesce(phone, 'null') from public.call_hand_over_settings where tenant_id = tests.tid(p_tenant) $$;
+create function pg_temp.erase(p_contact text) returns text language sql as $$
+  select pg_temp.q('a_owner', format('select public.request_erasure(%L, %L, ''contact'', %L)::text', tests.rid('er_' || p_contact), tests.tid('a'), tests.rid(p_contact)));
+  select pg_temp.q('a_owner', format('select public.execute_erasure(%L, false) ->> ''status''', tests.rid('er_' || p_contact))) $$;
+insert into public.contacts (id, tenant_id, full_name, phone) values (tests.rid('ho_phone'), tests.tid('a'), 'Hov Qxjv', '+919000000011');
+insert into public.contacts (id, tenant_id, full_name) values (tests.rid('ho_name'), tests.tid('a'), '+919000000044');
+select is(pg_temp.setit('b_owner', true, '+919000000011', '{1,2,3}', 600, 1140, 'b'), '+919000000011', 'F0 another workspace has the same person''s number');
+select is(pg_temp.setit('a_owner', true, '+919000000011'), '+919000000011', 'F1 the person''s mobile is the hand-over number');
+select isnt(pg_temp.q('a_owner', format($q$select public.record_contact_keys(%L, jsonb_build_object('version', 1, 'phone', %L))::text$q$, tests.rid('ho_phone'), md5('ho1') || md5('ho2'))), 'ERR:22023', 'F2 the keys of the contact are recorded');
+select is(pg_temp.erase('ho_phone'), 'executed', 'F3 the person is erased');
+select is(pg_temp.handover_row('a'), 'true/erased-1', 'F4 the number is gone from the setting');
+select is(pg_temp.get('a_owner', 'phone'), null, 'F5 the Owner sees no number');
+select is(pg_temp.forcall('outsider'), null, 'F6 and no call is connected to it');
+select is(pg_temp.handover_row('b'), 'true/+919000000011', 'F7 the other workspace keeps its own setting');
+select is(pg_temp.setit('a_owner', true, '+919000000044'), '+919000000044', 'F8 the Owner sets another number over the erased one');
+select is(pg_temp.erase('ho_name'), 'executed', 'F9 a person saved under the number as their name is erased');
+select is(pg_temp.handover_row('a'), 'true/erased:1', 'F10 the number is gone here too');
+select is(pg_temp.forcall('outsider'), null, 'F11 and no call is connected');
+select is(pg_temp.q('a_owner', format('select count(*)::text from public.call_hand_over_settings where tenant_id = %L and phone like ''%%9000000%%''', tests.tid('a'))), '0', 'F12 nothing of either number is left');
 select * from finish();
 rollback;

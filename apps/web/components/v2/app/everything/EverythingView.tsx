@@ -3,7 +3,6 @@
 import Link from "next/link";
 import * as React from "react";
 
-import { routeTransport } from "@/lib/assistant-work/client";
 import { KINDS, type Entry, type Kind } from "@/lib/everything/model";
 
 import { fill } from "../aiteam/shift";
@@ -33,12 +32,12 @@ export function EverythingView({ entries: first, words, base, lang, missing, exa
   const [kind, setKind] = React.useState<Kind | null>(null);
   const [gone, setGone] = React.useState<Record<string, "done" | "expired" | "error">>({});
   const [busy, setBusy] = React.useState<string | null>(null);
-  const transport = React.useMemo(() => routeTransport(base), [base]);
   const shown = kind ? entries.filter((e) => e.kind === kind) : entries;
   const undo = async (e: Entry) => {
     if (!e.undo || busy) return;
     setBusy(e.id);
-    const out = await transport.undoAction(e.undo);
+    // the assistant's requests load with the first Undo: the page's first load does not carry them
+    const out = await import("@/lib/assistant-work/client").then((m) => m.routeTransport(base).undoAction(e.undo as string)).catch(() => ({ ok: false, error: "down" }) as const);
     setBusy(null);
     setGone((g) => ({ ...g, [e.id]: out.ok ? "done" : out.error === "expired" ? "expired" : "error" }));
   };
