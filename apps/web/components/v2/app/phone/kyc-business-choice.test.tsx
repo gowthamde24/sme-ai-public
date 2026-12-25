@@ -247,6 +247,9 @@ describe("the API's new refusals (#1780) have their own sentences", () => {
       draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }), a);
       fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "AAFCR1234K" } });
       fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+      fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+      fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+      fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
       fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(words);

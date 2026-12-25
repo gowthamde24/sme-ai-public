@@ -124,7 +124,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
         </p>
       ) : null}
       {/* after "Stop and get my credits back" the server draws this page: the money that went back is said at once, not only at step 3 (review of #1781); step 3 says it itself */}
-      {kyc && kyc.status.state === "not_started" && now !== 3 ? <ReserveNote t={t} status={kyc.status} canEdit={canEdit} busy={busy} /> : null}
+      {kyc && kycState === "not_started" && now !== 3 ? <ReserveNote t={t} status={kycNow ?? kyc.status} canEdit={canEdit} busy={busy} /> : null}
       <ol className={`${cardBox} m-0 flex list-none flex-col`}>
         <Step n={1} title={t("pick.buy.s1.t")} state={state(1)} summary={picked && now > 1 ? <span className="tabular-nums">{picked.display}</span> : undefined}>
           {now === 1 ? (

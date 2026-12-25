@@ -337,7 +337,7 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
       let refused = false;
       const sent = await run(async () => {
         const r = await actions.pan(number, holder, panDobIso(dob.day, dob.month, dob.year) ?? undefined);
-        refused = !r.ok && r.error === "refused" && (r.reason === "refused" || r.reason === "pan_invalid"); // not a name that does not match: that has its own sentence
+        refused = !r.ok && r.error === "refused" && (r.reason === "refused" || r.reason === "pan_invalid" || r.reason === "pan_not_accepted"); // not a name that does not match: that has its own sentence
         return r;
       });
       if (sent === null) {

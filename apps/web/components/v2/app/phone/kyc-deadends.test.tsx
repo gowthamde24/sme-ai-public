@@ -155,3 +155,20 @@ describe("review: after Stop on a shop without a number, the page says at once w
     expect(document.querySelector('[data-part="reserve"]')).toHaveTextContent("₹499 was given back to your balance.");
   });
 });
+
+describe("review: the refund line above the steps follows the verification as it is now", () => {
+  it("after a new Start (step 3) and Back, it no longer says the money was given back", async () => {
+    const actions = actionsFor({ start: vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "created", reserve: HELD }) })) });
+    render(<PhoneBuy words={WORDS} actions={buyActions()} canEdit email="asha@shop.in" verifyHref="/v?verify=1" kyc={{ status: STATUS({ state: "not_started", accountType: null, reserve: { ...HELD, state: "refunded" } }), actions }} />);
+    await screen.findByText("+91 94294 92465");
+    expect(document.querySelector('[data-part="phone-buy"] > [data-part="reserve"]')).toHaveTextContent("given back");
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start verification" }));
+    await waitFor(() => expect(actions.start).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    expect(document.querySelector('[data-part="phone-buy"] > [data-part="reserve"]')).toBeNull();
+  });
+});

@@ -120,3 +120,20 @@ describe("the phone service's answer on the PAN (pan_check)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Your PAN is still being checked. Please try again later.");
   });
 });
+
+describe("pan_not_accepted on a person's account with a business PAN also gets the business hint", () => {
+  it("the hint points to Change", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const a = actionsFor({ pan: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason: "pan_not_accepted" as const })) });
+    render(<VerifyBusiness words={WORDS} status={STATUS("individual")} own={OWN} canEdit actions={a} buyHref="/b" />);
+    fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "AAFCR1234K" } });
+    fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "08" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1975" } });
+    fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(document.querySelector('[data-part="pan-business"]')).not.toBeNull());
+    expect(document.querySelector('[data-part="pan-business"]')).toHaveTextContent("Change");
+  });
+});
