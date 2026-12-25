@@ -12,6 +12,7 @@ import { getLang } from "@/i18n/get-lang";
 import { signupT } from "@/i18n/signup";
 import { getCurrentPolicies, type CurrentPolicies } from "@/lib/api/policy";
 import { WEB_SIGNUP_ERRORS } from "@/lib/api/signup";
+import { afterQuery, afterSignIn } from "@/lib/auth/after-sign-in";
 import { MIN_PASSWORD } from "@/lib/auth/password-policy";
 import { dpdpScreens } from "@/lib/screens/flag";
 import { signupOpen } from "@/lib/launch/launch";
@@ -76,6 +77,9 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   const t = signupT(lang);
   if (!(await signupOpen())) return <SignupClosed lang={lang} />; // job DH: closed sign-up shows the note and the early-access address, and asks the API for nothing
   const query = await searchParams;
+  // an invited person (from "I have an invitation code"): kept on both steps and on every way in; only the closed list counts
+  const after = afterSignIn(Array.isArray(query.next) ? query.next[0] : query.next);
+  const signIn = after ? `/login?${afterQuery(after)}` : "/login";
   // the business types and the ways to sign in come from the server (job CK); a server that cannot answer shows one plain sentence instead of an empty page
   const packs = await listPacks().catch(() => null);
   if (packs === null) {
@@ -87,7 +91,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         </p>
         <p className={`${authHint} mt-6`}>
           {t("signup.have")}{" "}
-          <Link href="/login" className={authLink}>
+          <Link href={signIn} className={authLink}>
             {t("signup.signin")}
           </Link>
         </p>
@@ -103,6 +107,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   const wantedType = Array.isArray(query.type) ? query.type[0] : query.type;
   // where the person came from (a reel, an ad): the utm_* tags of this address go on to step 2 and with the e-mail sign-up
   const utm = readUtm(new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : Array.isArray(v) && v[0] ? [[k, v[0]]] : []))));
+  const carry = [utmQuery(utm), afterQuery(after)].filter(Boolean).join("&");
   const type = pickSignupPack(allPacks, wantedType);
   const cards = signupCards(allPacks, lang);
   if (!type) {
@@ -113,10 +118,10 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         <h1 className={authH1}>{t("signup.pack.title")}</h1>
         <p className={authLead}>{t("signup.pack.sub")}</p>
         {earlyAccess() ? <p role="note" data-part="early-access" className="mb-4 rounded-lg border border-line bg-surface-2 px-4 py-3 text-base font-semibold">{t("signup.early")}</p> : null}
-        <SignupTypePicker groups={groups} words={typeWords(t)} quick={{ what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") }} next={t("setup.submit")} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} carry={utmQuery(utm)} />
+        <SignupTypePicker groups={groups} words={typeWords(t)} quick={{ what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") }} next={t("setup.submit")} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} carry={carry} />
         <p className={`${authHint} mt-6`}>
           {t("signup.have")}{" "}
-          <Link href="/login" className={authLink}>
+          <Link href={signIn} className={authLink}>
             {t("signup.signin")}
           </Link>
         </p>
@@ -141,7 +146,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         <p className="min-w-0 flex-1 truncate text-base font-semibold" data-chosen-pack={type}>
           {chosen.name}
         </p>
-        <Link href={utm ? `/signup?${utmQuery(utm)}` : "/signup"} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
+        <Link href={carry ? `/signup?${carry}` : "/signup"} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
           {t("signup.pack.change")}
         </Link>
       </div>
@@ -153,6 +158,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
       {providers.google || providers.facebook ? (
         <form id="signup-provider-form" action={continueWithProvider} className="flex flex-col">
           <input type="hidden" name="type" value={type} />
+          {after ? <input type="hidden" name="next" value={after} /> : null}
           {providers.google ? (
             <button type="submit" name="provider" value="google" className={`${authSecondary} gap-2.5`}>
               <GoogleG />
@@ -173,6 +179,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           businessType={type}
           policyVersions={policyVersions ?? undefined}
           utm={utm}
+          next={after ?? undefined}
           captcha={authCaptcha()}
           words={{ email: t("signup.email"), password: t("signup.password"), showPassword: t("signup.password.show"), hidePassword: t("signup.password.hide"), passwordHint: t("signup.password.hint", { n: MIN_PASSWORD }), submit: t("signup.submit"), errors }}
         />
@@ -188,7 +195,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
       <TermsLine text={t("signup.terms.continue")} termsLink={t("signup.terms.link")} privacyLink={t("signup.privacy.link")} />
       <p className={`${authHint} text-center`}>
         {t("signup.have")}{" "}
-        <Link href="/login" className={authLink}>
+        <Link href={signIn} className={authLink}>
           {t("signup.signin")}
         </Link>
       </p>

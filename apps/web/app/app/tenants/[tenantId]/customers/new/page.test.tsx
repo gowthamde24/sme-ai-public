@@ -17,17 +17,24 @@ vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => fetchTenant(...a) }));
 vi.mock("./actions", () => ({ addCustomerAction: vi.fn(async () => undefined) }));
 
+const fetchDoor = vi.fn();
+vi.mock("@/lib/api/real-data-door", async (orig) => ({ ...(await orig<typeof import("@/lib/api/real-data-door")>()), fetchDoor: (...a: unknown[]) => fetchDoor(...a) }));
+
+import { DOOR_VERSION } from "@/lib/door/door";
+
 import NewCustomerPage from "./page";
 
 const T = "22222222-2222-2222-2222-222222222222";
 const tenant = (role: string) => ({ id: T, name: "Acme", slug: "acme", role });
-const props = (tenantId = T) => ({ params: Promise.resolve({ tenantId }) }) as unknown as Parameters<typeof NewCustomerPage>[0];
+const props = (tenantId = T, query: Record<string, string> = {}) => ({ params: Promise.resolve({ tenantId }), searchParams: Promise.resolve(query) }) as unknown as Parameters<typeof NewCustomerPage>[0];
+const CLOSED = { open: false, available: true, statementsVersion: DOOR_VERSION, acceptedVersion: null, acceptedAt: null, needsSpecialReview: false, canAccept: true };
 const BUTTON = "Add this customer";
 
 beforeEach(() => {
   vi.clearAllMocks();
   requireUser.mockResolvedValue({ id: "u", email: "e", accessToken: "tok", aal: "aal2" });
   fetchTenant.mockResolvedValue(tenant("sales"));
+  fetchDoor.mockResolvedValue({ ...CLOSED, open: true, canAccept: false });
 });
 
 describe("the add a customer page", () => {
@@ -45,6 +52,25 @@ describe("the add a customer page", () => {
     expect(screen.getByLabelText("E-mail (optional)")).not.toBeRequired();
     expect(screen.getByLabelText("Customer's name")).toBeRequired();
     expect(screen.getByLabelText("How did the enquiry come?")).toHaveValue("phone_call");
+  });
+  it("while the shop is not open for real customers: the Owner gets the four ticks here, others are told who can; open, there is no box (first-day walk, 25 Dec 2026)", async () => {
+    fetchDoor.mockResolvedValue(CLOSED);
+    fetchTenant.mockResolvedValue(tenant("owner"));
+    const { unmount } = render(await NewCustomerPage(props()));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+    expect(screen.getByRole("button", { name: "Add my real customers" })).toBeInTheDocument();
+    unmount();
+    const none = render(await NewCustomerPage(props(T, { door: "need_all" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Please tick all four.");
+    none.unmount();
+    fetchTenant.mockResolvedValue(tenant("sales"));
+    const sales = render(await NewCustomerPage(props()));
+    expect(screen.getByText("Only the Owner of this workspace can open it for real customers.")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    sales.unmount();
+    fetchDoor.mockResolvedValue({ ...CLOSED, open: true });
+    render(await NewCustomerPage(props()));
+    expect(document.getElementById("door")).toBeNull();
   });
   it("a viewer is told who adds customers and gets no form", async () => {
     fetchTenant.mockResolvedValue(tenant("viewer"));

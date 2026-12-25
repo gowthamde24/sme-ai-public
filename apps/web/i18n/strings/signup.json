@@ -186,6 +186,17 @@
    "kn": "reviewed"
   }
  },
+ "setup.invite": {
+  "en": "I have an invitation code",
+  "te": "నా దగ్గర ఆహ్వాన కోడ్ ఉంది",
+  "hi": "मेरे पास न्योते का कोड है",
+  "kn": "ನನ್ನ ಬಳಿ ಆಹ್ವಾನ ಕೋಡ್ ಇದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "setup.sub": {
   "en": "Two questions, then your Today screen.",
   "te": "రెండు ప్రశ్నలు, తర్వాత మీ ఈరోజు స్క్రీన్.",
