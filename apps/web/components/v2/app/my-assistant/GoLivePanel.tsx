@@ -19,7 +19,7 @@ export const STATE_PILL = { live: "completed", in_training: "transferred", not_l
  * The "Go live" tab: where the assistant stands, the two things that are needed (a business name and a connected phone number, nothing else), what still runs on defaults (and that this is fine), and the Go live / Pause button again. A status that cannot be read is an empty state with its
  * next step, never a blank. `mock` says (in the owner's words, English only) that on staging going live changes the status and nothing else.
  */
-export function GoLivePanel({ words, base, status, button, mock, knows = null }: { words?: Words; base: string; status: AssistantStatus | null; button: ReactNode; mock: boolean; /** what the phone assistant has to answer with (C1's phone-knows); null = no line */ knows?: PhoneKnows | null }) {
+export function GoLivePanel({ words, base, status, button, mock, knows = null, knowsFull = null }: { words?: Words; base: string; status: AssistantStatus | null; button: ReactNode; mock: boolean; /** what the phone assistant has to answer with (C1's phone-knows); null = no line */ knows?: PhoneKnows | null; /** the whole "What your assistant knows" list (planner, 25 Dec 2026): drawn in place of the one "can answer from" line, whose count contradicted Today's */ knowsFull?: ReactNode }) {
   const t = makeT(words);
   if (!status) {
     return <EmptyNext title={t("mya.g.unavailable.t")} text={t("mya.g.unavailable.d")} action={{ href: `${base}/settings?section=business`, label: t("mya.g.unavailable.go") }} />;
@@ -77,7 +77,7 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
           <p className="mt-1 text-sm text-muted">{t("mya.g.defaults.fine")}</p>
         </div>
       ) : null}
-      {knows ? <KnowsLine knows={knows} base={base} t={t} /> : null}
+      {knowsFull ?? (knows ? <KnowsLine knows={knows} base={base} t={t} /> : null)}
       {button ? <div className="flex flex-wrap items-start gap-3">{button}</div> : null}
       {live ? null : <p className="m-0 text-sm text-muted">{t("mya.g.note")}</p>}
       {mock ? (

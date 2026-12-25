@@ -14,6 +14,9 @@ import { CatalogueView } from "./CatalogueView";
 import { ItemEditor } from "./ItemEditor";
 import { BASE, fakeEditorActions, item, makeWorld, rows } from "./catalogue-test-kit";
 import { EMPTY_QUERY, hrefFor, parseQuery, toggled } from "./catalogue-logic";
+/** the colour and occasion pickers open with "Choose" (one compact field each, owner 25 Dec 2026): the tests open them before they tick */
+const openPicks = () => document.querySelectorAll<HTMLButtonElement>('button[aria-controls$="-list"][aria-expanded="false"]').forEach((b) => fireEvent.click(b));
+
 
 const W = catalogueWords("en", true);
 const ID = "c27a36f2-ef14-5f33-b10f-3e03bade04aa";
@@ -99,7 +102,7 @@ describe("Add or change a saree as sentences (JOBS)", () => {
     expect(said(line("item"))).toBe("A Soft silk saree, about ₹5,000 to ₹10,000.");
     fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "" } });
     expect(line("item")).toBeNull();
-    expect(screen.getByText("Choose colours")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="pick-cat-colours"]')).toHaveTextContent("None chosen yet"); // one compact field (owner, 25 Dec 2026)
     expect(document.querySelector('[data-part="item-effect"]')).toHaveTextContent("What customers see: nothing yet. Tick “Show this saree to customers” when “this saree” is ready.");
     const more = document.querySelector('[data-part="more-choices"]') as HTMLDetailsElement;
     expect(more.open).toBe(false);
@@ -111,10 +114,12 @@ describe("Add or change a saree as sentences (JOBS)", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Blue soft silk" } });
     pick("Fabric", "soft_silk");
     pick("Price range", "25k_50k");
+    openPicks();
     fireEvent.click(screen.getByLabelText("Blue"));
     pick("Zari", "light");
     pick("Stock", "few_left");
     fireEvent.change(screen.getByLabelText("Border"), { target: { value: "Plain" } });
+    openPicks();
     fireEvent.click(screen.getByLabelText("Wedding"));
     expect(document.querySelector('[data-part="item-effect"]')).toHaveTextContent("What customers see: nothing yet.");
     await save();
@@ -132,6 +137,7 @@ describe("Add or change a saree as sentences (JOBS)", () => {
     pick("Fabric", "uppada");
     await save();
     expect(screen.getByRole("alert")).toHaveTextContent("Pick one to four colours.");
+    openPicks();
     for (const c of ["Red", "Maroon", "Pink", "Orange"]) fireEvent.click(screen.getByLabelText(c));
     expect(screen.getByLabelText("Yellow")).toBeDisabled();
   });

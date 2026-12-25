@@ -116,6 +116,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       calls={page?.items ?? null}
       now={now}
       olderHref={olderHref}
+      partial={olderHref !== null || cursor !== null}
       selectedId={shownId}
       phoneOpen={callId !== null}
       selected={shownId ? { call, timeline } : null}

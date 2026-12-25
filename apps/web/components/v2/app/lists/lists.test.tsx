@@ -294,3 +294,26 @@ describe("What you sell for a textile owner (26 Nov 2026)", () => {
   });
 });
 
+
+describe("lists: a filter or a sort works on every row (review, 25 Dec 2026)", () => {
+  const more = (ids: string[], next: string | null): RowPage => ({ items: ids.map((id) => ({ id, name: `Item ${id}`, cells: { lining: id === "r9" ? "Satin" : "Cotton" }, active: true })), nextCursor: next });
+  it("choosing a filter loads the pages that follow first; the matching row on a later page shows", async () => {
+    const load = vi.fn(async (_q: string, cursor: string | null) => ({ ok: true as const, data: cursor === "c1" ? more(["r8"], "c2") : more(["r9"], null) }));
+    const a = { ...acts(), load };
+    render(<ListView list={LIST} initial={more(["r1", "r2"], "c1")} owner canEdit words={words} base="/b" actions={a} />);
+    fireEvent.click(screen.getByRole("button", { name: "Satin" }));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Item r9")).toBeInTheDocument();
+    expect(screen.queryByText(/The filter and the order use the first/)).toBeNull();
+  });
+  it("past the limit it stops and says 'the first N of total'; no filter, no sentence", async () => {
+    const page = (k: number): RowPage => ({ items: Array.from({ length: 250 }, (_, i) => ({ id: `p${k}-${i}`, name: `Item ${k}-${i}`, cells: { lining: "Cotton" }, active: true })), nextCursor: `c${k + 1}` });
+    const load = vi.fn(async (_q: string, cursor: string | null) => ({ ok: true as const, data: page(Number((cursor ?? "c0").slice(1))) }));
+    const big: SellList = { ...LIST, rowCount: 4000 };
+    render(<ListView list={big} initial={page(0)} owner canEdit words={words} base="/b" actions={{ ...acts(), load }} />);
+    expect(screen.queryByText(/The filter and the order use the first/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Sort"), { target: { value: "az" } });
+    await waitFor(() => expect(screen.getByText(/The filter and the order use the first 500 of 4,?000 items/)).toBeInTheDocument());
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+});
