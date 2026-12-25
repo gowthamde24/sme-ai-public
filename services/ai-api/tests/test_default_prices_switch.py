@@ -182,6 +182,31 @@ def test_so_how_much_after_it_is_still_the_childs_account_and_a_named_fee_is_a_n
     assert heard.said[-1] == said
 
 
+@pytest.mark.parametrize("raw", [{"notes": "Class 5 fee is Rs 18,000 a year."}, {"notes": "Class 5 fee 18000 a year."}, {"faqs": [{"q": "What is the Class 5 fee?", "a": "It is 18,000 a year."}]}])
+@pytest.mark.parametrize("said", ["The Class 5 fee is Rs 18,000 a year.", "It is eighteen thousand rupees."])
+def test_the_general_fees_in_a_schools_notes_are_told_when_asked_and_obey_the_switch(raw: dict[str, Any], said: str) -> None:
+    told, tts, heard, _ = answered(row("education", True), raw=raw)
+    assert "Class 5 fee" in told and "18" in told and persona.PRICE_WHEN_ASKED in told
+    tts.note_caller("What is the Class 5 fee?")
+    tts.stream("It is 19,000.", "en")
+    assert "19,000" not in heard.said[0], "a fee nobody wrote"
+    tts.note_caller("What is the Class 5 fee?")
+    tts.stream(said, "en")
+    assert heard.said[-1] == said
+    tts.note_caller("What does my child owe?")
+    tts.stream(said, "en")
+    assert heard.said[-1] == CHILD_ACCOUNT_SAFE["en"]
+    told, tts, heard, _ = answered(row("education", False), raw=raw)
+    tts.note_caller("What is the Class 5 fee?")
+    tts.stream(said, "en")
+    assert "18,000" not in told and "18000" not in told and heard.said != [said]
+
+
+def test_a_shops_notes_are_read_as_before() -> None:
+    raw = {"notes": "Stitching is Rs 900."}
+    assert "Rs 900" not in answered(row("textiles", True), raw=raw)[0] and fact_pack.build(raw).facts == fact_pack.build(raw, own_fees=False).facts
+
+
 def test_a_shop_that_is_no_school_has_neither_the_rule_nor_the_line() -> None:
     told, tts, heard, _ = answered(row("textiles", True))
     tts.note_caller("What is the balance?")

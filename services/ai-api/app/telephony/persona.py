@@ -22,7 +22,7 @@ from app.opening.render import compose_opening, fill
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import shop_hours
 from app.telephony import tone as tone_mod
-from app.telephony.fact_pack import HOURS_UNKNOWN
+from app.telephony.fact_pack import HOURS_UNKNOWN, says_an_amount
 
 LANGUAGE_NAMES = {"en": "English", "te": "Telugu", "hi": "Hindi", "kn": "Kannada", "ta": "Tamil", "ml": "Malayalam", "mr": "Marathi"}
 
@@ -439,7 +439,9 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
     now_lines = [str(f.get("text") or "") for f in facts if f.get("kind") == shop_hours.NOW]
     facts = [f for f in facts if f.get("kind") != shop_hours.NOW]
     allow_prices = allow_prices and may_say_prices(employee)   # (an employee that may not state a price is told so in its own lines)
-    prices_listed = allow_prices and any(f.get("kind") == "price" for f in facts)
+    fees_noted = school and may_say_prices(employee) and any(f.get("kind") in ("notes", "faq") and says_an_amount(str(f.get("text"))) for f in facts)   # a school that wrote its general fees in its notes (25 Dec 2026)
+    allow_prices = allow_prices or fees_noted
+    prices_listed = allow_prices and (fees_noted or any(f.get("kind") == "price" for f in facts))
 
     def ours(text: str) -> str:   # OUR rules and example calls name who follows up; the business's own words (name, opening, facts, notes, training) are never rewritten
         if follow_up is None:

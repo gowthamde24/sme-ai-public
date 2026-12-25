@@ -7,7 +7,7 @@ import { parseContext, parseTest, parseUnderstood, parseVersions, type ContextEr
  *   GET/PUT /context (+ expected_version: 409 context_changed when someone saved first) · GET /context/versions, GET .../versions/{v}, POST .../versions/{v}/restore
  *   POST /context/understand {kind: paste|file|voice, ...} -> a PREVIEW (nothing saved) · POST /context/understand/{preview_id}/save {notes_markdown, mode, expected_version}
  *   POST /context/test {question, language}
- * Schools: 422 `not_for_schools` with a `reason` (fees, marks, dues, children). Read = any member; write = Owner and Admin.
+ * Schools: 422 `not_for_schools` with a `reason` (marks, dues, children; `fees` only from an API older than 25 Dec 2026). Read = any member; write = Owner and Admin.
  */
 const base = (tenantId: string): string => {
   if (!isCanonicalUuid(tenantId)) throw new ApiContractError("id");

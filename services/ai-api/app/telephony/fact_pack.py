@@ -113,12 +113,16 @@ _SENTENCE = re.compile(r"(?<=[.!?।])\s+")
 _CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
 
 
-def says_an_amount(text: str) -> bool:
-    """Can this sentence be heard as a price? The strict reading of a call without prices: every reader, as if a price had just been asked."""
+def amounts_said(text: str) -> list[int]:
+    """Every number of a text that can be heard as a price, in paise (UNKNOWN: one that cannot be worked out). The strict reading: every reader, as if a price had just been asked."""
     from app.telephony.clock_words import without_half_hours, without_times
 
     timeless = without_times(without_half_hours(text, item_named=False, time_asked=False, price_before=True), price_asked=False, time_asked=False)
-    return bool(all_amounts_paise(timeless, price_context=True) or spoken_amounts.bare_paise(timeless, price_context=True) or spoken_amounts.possible_prices(timeless, asked=True))
+    return [*all_amounts_paise(timeless, price_context=True), *spoken_amounts.bare_paise(timeless, price_context=True), *spoken_amounts.possible_prices(timeless, asked=True)]
+
+
+def says_an_amount(text: str) -> bool:
+    return bool(amounts_said(text))
 
 
 def _without_amounts(text: str) -> str:
@@ -336,9 +340,9 @@ def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
     return (known, BARE) if rule is not None and all(word in _FILLERS for word in re.split(r"[\s,/]+", label) if word) else None
 
 
-def note_lines(notes: str) -> list[str]:
-    """The owner's notes as a call reads them: the typed amounts out, one line each, no blank lines."""
-    return [" ".join(line.split()) for line in strip_amounts(notes).splitlines() if line.strip()]
+def note_lines(notes: str, *, own_fees: bool = False) -> list[str]:
+    """The owner's notes as a call reads them: the typed amounts out (not a school's own fees), one line each, no blank lines."""
+    return [" ".join(line.split()) for line in (notes if own_fees else strip_amounts(notes)).splitlines() if line.strip()]
 
 
 def _rule_sections(lines: list[str]) -> list[list[int]]:
@@ -570,8 +574,10 @@ def _name_lines(lists: list[tuple[str, int, list[str]]], said: set[str], own: li
     return ([note, *lines] if lines else []), named + sum(n or 0 for n in taken)
 
 
-def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPack:
-    """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say)."""
+def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: bool = False) -> FactPack:
+    """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say).
+    `own_fees`: a school (owner, 25 Dec 2026): the general fees its staff wrote in the notes and answers stay in and may be said. Every other business's amounts come from its price list only."""
+    typed = str if own_fees else strip_amounts
     raw = raw if isinstance(raw, dict) else {}
     now = now or datetime.now(IST)
     facts: list[dict[str, str]] = []
@@ -649,7 +655,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         spoken.add(_name_key(name))
         in_price_lines.append(name)
         used += tokens(line)
-    notes = note_lines(str(raw.get("notes") or ""))
+    notes = note_lines(str(raw.get("notes") or ""), own_fees=own_fees)
     rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
 
     def section_room(name: str) -> int:
@@ -689,12 +695,14 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     item_lines = _take(item_lines, section_room("items"))
     spoken |= {_name_key(n) for n in item_names[:len(item_lines)]}
     facts += [{"kind": "item", "text": t} for t in item_lines]
-    faq = [f"Customers ask: {' '.join(strip_amounts(str(r.get('q') or '')).split())} Answer: {' '.join(strip_amounts(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
+    faq = [f"Customers ask: {' '.join(typed(str(r.get('q') or '')).split())} Answer: {' '.join(typed(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
     facts += [{"kind": "faq", "text": t} for t in _take(faq, section_room("faq"))]
     used_tokens = sum(tokens(f["text"]) for f in facts)
     before_notes = len(facts)
     if notes and used_tokens < MAX_TOKENS:
         facts += [{"kind": "notes", "text": t} for t in _take_notes(notes, MAX_TOKENS - used_tokens)]
+    if own_fees:
+        allowed.update(a for f in facts if f["kind"] in ("notes", "faq") for a in amounts_said(f["text"]) if a > 0)
     list_items = len(item_lines)
     lists = _list_names(raw)
     if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place

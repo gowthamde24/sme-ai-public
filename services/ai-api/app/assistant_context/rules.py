@@ -22,25 +22,32 @@ PROMPTS: tuple[tuple[str, str, str], ...] = (
     ("faq", "Questions customers ask", "A question and your answer, one after another."),
 )
 
-# what a school's notes may not make the assistant discuss (the child-data rule): fees, marks and results, dues, and children's details. Words in English, Telugu, Hindi and Kannada.
+# what a school's notes may not make the assistant discuss (the child-data rule): marks and results, one child's dues, and children's details. The GENERAL fees may be there ("Class 5 fee is Rs 18,000 a year", "the fee is due by
+# 10 June"; owner, 25 Dec 2026): the assistant tells them when a parent asks. Words in English, Telugu, Hindi and Kannada.
+_FEE = r"(?:fees?|amounts?|payments?|balance|money)"
 _SCHOOL = {
-    "fees": re.compile(r"\bfees?\b|ఫీజు|फीस|शुल्क|ಶುಲ್ಕ", re.IGNORECASE),
-    "marks": re.compile(r"\bmarks?\b|\bgrades?\b|\bresults?\b|\brank(?:s|ing)?\b|\breport cards?\b|మార్కు|ఫలిత|अंक|नतीजे|परिणाम|ಅಂಕ|ಫಲಿತಾಂಶ", re.IGNORECASE),
-    "dues": re.compile(r"\bdues?\b|\boutstanding\b|\bpending amount\b|బకాయి|बकाया|ಬಾಕಿ", re.IGNORECASE),
+    "marks": re.compile(r"\bmarks?\b|\bgrades\b|\bgrades? (?:card|sheet|report)s?\b|\b(?:his|her|their) grade\b|\bresults?\b|\brank(?:s|ing)?\b|\breport cards?\b|మార్కు|ఫలిత|अंक|नतीजे|परिणाम|ಅಂಕ|ಫಲಿತಾಂಶ", re.IGNORECASE),
+    "dues": re.compile(r"\bdues\b|\bdue (?:from|amount|fees?|is|of)\b|\bow(?:e|es|ed|ing)\b|\barrears\b|\boutstanding\b|\bunpaid\b|\bdefaulters?\b"
+                       rf"|\bpending {_FEE}\b|\b{_FEE} (?:\w+ )?(?:is |are |still )*(?:pending|overdue|remaining)\b|\bbalance {_FEE}\b|\bfee balance\b"
+                       r"|\b(?:has|have|had)(?: not|n't) (?:yet )?(?:paid|cleared)\b|\bstill (?:has|have) to pay\b|\byet to pay\b"
+                       r"|బకాయి|బాకీ|బాకి|పెండింగ్|बकाया|पेंडिंग|(?:फीस|फ़ीस|शुल्क|पैसे|रुपये)\s+(?:अभी\s+)?(?:बाकी|बाक़ी)|(?:बाकी|बाक़ी)\s+(?:फीस|फ़ीस|शुल्क|पैसे|रुपये)|ಬಾಕಿ|ಪೆಂಡಿಂಗ್", re.IGNORECASE),
     "children": re.compile(r"\bchild(?:ren)?(?:'s)?\b|\bpupils?\b|\bkids?\b|\bwards?\b|పిల్ల|बच्च|ಮಕ್ಕಳ", re.IGNORECASE),
 }
-SCHOOL_MESSAGE = "In a school's notes the assistant cannot be told to talk about fees, marks, dues or children's details. Take that part out; the school's own screens keep those."
+# "Ravi's fee is 5,000", "the fee of Ravi": one child's fee. A name is known by its capital only, so the words a school writes with a capital are left out
+_NOT_A_NAME = r"(?!(?:School|College|Academy|Institute|Class|Grade|Nursery|Kindergarten|LKG|UKG|Pre|Play|Hostel|Bus|Transport|Admission|Tuition|Term|Annual|Year|Today|Month|Trust|Exam|The|This|Each|Every|New|Old|All|Day|Lab|Library|Computer|Uniform|Books?|January|February|March|April|May|June|July|August|September|October|November|December|Saint|St)\b)"
+_ONE_CHILDS_FEE = re.compile(rf"\b{_NOT_A_NAME}[A-Z][a-z]{{2,}}['’]s (?:\w+ )?[Ff]ees?\b(?! structure)|\b[Ff]ees? (?:of|from) {_NOT_A_NAME}[A-Z][a-z]{{2,}}\b")
+SCHOOL_MESSAGE = "A school's notes may hold its general fees, but not marks, one child's dues or children's details. Take that part out; the school's own screens keep those."
 _PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 _EMAIL = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}")   # (bounded: no backtracking blow-up on a long line)
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
 def school_problem(text: str) -> str | None:
-    """`fees` | `marks` | `dues` | `children` when a school's notes name such a thing, else None."""
+    """`marks` | `dues` | `children` when a school's notes name such a thing, else None (the general fees are allowed)."""
     for reason, pattern in _SCHOOL.items():
         if pattern.search(text):
             return reason
-    return None
+    return "dues" if _ONE_CHILDS_FEE.search(text) else None
 
 
 def looks_like_personal_data(text: str) -> bool:

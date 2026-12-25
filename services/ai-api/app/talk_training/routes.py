@@ -272,7 +272,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     business = ctx.tenant.name
     follow_up = _follow_up_of(runtime, ctx, training)
     school = _pack_id(runtime, ctx) == employees_apply.SCHOOL
-    pack = _practice_pack(runtime, ctx)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
+    pack = _practice_pack(runtime, ctx, school=school)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
     employee = employees_apply.block(None, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
     if not employees_apply.may_say_prices(employee):
         pack = fact_pack.without_prices(pack if pack is not None else fact_pack.build(None))
@@ -322,7 +322,7 @@ def _main_prices_off(runtime: Any, ctx: Any) -> bool:
         return False
 
 
-def _practice_pack(runtime: Any, ctx: Any) -> Any:
+def _practice_pack(runtime: Any, ctx: Any, *, school: bool = False) -> Any:
     """The fact pack a real inbound call is given (app/telephony/fact_pack.build over public.phone_fact_pack), read as this Owner or Admin. None when it cannot be read: practice then talks without facts, as before."""
     from app.telephony import fact_pack
 
@@ -334,7 +334,7 @@ def _practice_pack(runtime: Any, ctx: Any) -> Any:
     except Exception as exc:  # noqa: BLE001 - only the class is logged; practice still answers
         logger.warning("practice: the fact pack could not be read: %s", exc.__class__.__name__)
         return None
-    return fact_pack.build(raw) if raw is not None else None
+    return fact_pack.build(raw, own_fees=school) if raw is not None else None
 
 
 def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "", *, no_prices: bool = False, school: bool = False) -> str:

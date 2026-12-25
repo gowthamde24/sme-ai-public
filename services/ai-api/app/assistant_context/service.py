@@ -1,5 +1,5 @@
 """The owner's notes (job EB part A): read, save a version, the history, restore, "Here is what I understood" (paste, file, voice) and "Test it". The words are the owner's; the code decides what is kept:
-a number the model wrote that is not in the document is dropped, a school's notes never carry fees, marks, dues or children's details, and a list of people is not context."""
+a number the model wrote that is not in the document is dropped, a school's notes never carry marks, one child's dues or children's details, and a list of people is not context."""
 
 from __future__ import annotations
 
