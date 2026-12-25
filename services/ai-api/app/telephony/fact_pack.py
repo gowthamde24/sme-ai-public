@@ -340,9 +340,19 @@ def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
     return (known, BARE) if rule is not None and all(word in _FILLERS for word in re.split(r"[\s,/]+", label) if word) else None
 
 
+def _may_be_told(*texts: str) -> bool:
+    """A school's own words: a line (or a question with its answer) that holds an amount goes to a call only when it is a general fee, never one child's (app/assistant_context/rules.general_fee)."""
+    from app.assistant_context.rules import general_fee, school_problem
+
+    if any(says_an_amount(t) for t in texts):
+        return general_fee(*texts)
+    # a bare number is not read as an amount ("Ravi class 5 5000"), but beside one child's name it is
+    return not (any(re.search(r"\d{3}|\d,\d", t) for t in texts) and school_problem("\n".join(texts)) == "dues")
+
+
 def note_lines(notes: str, *, own_fees: bool = False) -> list[str]:
     """The owner's notes as a call reads them: the typed amounts out (not a school's own fees), one line each, no blank lines."""
-    return [" ".join(line.split()) for line in (notes if own_fees else strip_amounts(notes)).splitlines() if line.strip()]
+    return [" ".join(line.split()) for line in (notes if own_fees else strip_amounts(notes)).splitlines() if line.strip() and (not own_fees or _may_be_told(line))]
 
 
 def _rule_sections(lines: list[str]) -> list[list[int]]:
@@ -695,7 +705,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
     item_lines = _take(item_lines, section_room("items"))
     spoken |= {_name_key(n) for n in item_names[:len(item_lines)]}
     facts += [{"kind": "item", "text": t} for t in item_lines]
-    faq = [f"Customers ask: {' '.join(typed(str(r.get('q') or '')).split())} Answer: {' '.join(typed(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
+    faq = [f"Customers ask: {' '.join(typed(str(r.get('q') or '')).split())} Answer: {' '.join(typed(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a") and (not own_fees or _may_be_told(str(r["q"]), str(r["a"])))]
     facts += [{"kind": "faq", "text": t} for t in _take(faq, section_room("faq"))]
     used_tokens = sum(tokens(f["text"]) for f in facts)
     before_notes = len(facts)

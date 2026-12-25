@@ -246,6 +246,190 @@ def test_typed_practice_of_a_school_has_the_same_rule(monkeypatch: Any) -> None:
     assert PACK["prices"]
 
 
+# ------------------------------------------------------------------------------------------------------------------ one child's amount in a school's notes or answers
+ONE_CHILDS = [
+    "5వ తరగతి రవి 5000",
+    "कक्षा 5 रवि 5000",
+    "ಐದನೇ ತರಗತಿ ರವಿ 5000",
+    "class 5 - ravi - 5000",
+    "Class 5 student ravi Rs 5,000",
+    "annual fee ravi kumar 5000",
+    "Ravi fee 5000",
+    "Ravi 5000 rupees",
+    "Ravi: 5000",
+    "Ravi Kumar class 5 - Rs 5,000",
+    "Ravi paid 5000",
+    "ravi's fee is 5000",
+    "Fee for Ravi 5000",
+    "Ravi Kumar has to pay 5000",
+    "Sita 5th class remaining 3000",
+    "రవి ఫీజు 5000",
+    "రవి 5000 కట్టాలి",
+    "रवि की फीस 5000",
+    "रवि को 5000 देने हैं",
+    "ರವಿ ಫೀಸ್ 5000",
+    "ರವಿ 5000 ಕಟ್ಟಬೇಕು",
+    "How much is Ravi's fee? Ravi has 7,500 due till June.",
+    "How much for Ravi? 7,500",
+    "ravi class 5 fee 5000",
+    "RAVI KUMAR CLASS 5 5000",
+    "Ravi annual fee 5000",
+    "Class 5 Ravi 5000",
+    "Class 5: Ravi Kumar 5000, Sita 3000",
+    "Tuition fee for Ravi 5000 a month",
+    "రవి 5వ తరగతి ఫీజు 5000",
+    "5వ తరగతి రవి ఫీజు 5000",
+    "रवि कक्षा 5 की फीस 5000",
+    "ರವಿ 5ನೇ ತರಗತಿ ಫೀಸ್ 5000",
+    "Bus fee of ravi 5000",
+    "class 5 fee 5000 ravi",
+    "कक्षा 5 रवि की फीस 5000",
+]
+EVERYBODYS = [
+    "School fees: Nursery - 12,000; LKG - 14,000; UKG - 15,000",
+    "Class 1-5 : Rs. 18,000/- per annum",
+    "MPC first year 45,000",
+    "Vedic Maths class Rs 800 a month",
+    "క్లాస్ 5 ఫీజు రూ. 18,000",
+    "ನರ್ಸರಿ ಫೀಸ್ ವರ್ಷಕ್ಕೆ 12,000 ರೂಪಾಯಿ",
+    "Class 5 fee is Rs 18,000 a year.",
+    "Admission fee is Rs 2,000.",
+    "Bus fee Rs 500 per month",
+    "5వ తరగతి ఫీజు 18000",
+    "कक्षा 5 की फीस 18000",
+    "LKG fee: fifteen thousand rupees.",
+    "LKG fee? Rs 12,000 a year.",
+    "Fee: 18000",
+    "Hostel 40,000 a year",
+    "ಬಸ್ ಫೀಸ್ 500",
+    "Sibling concession Rs 1,000",
+    "Computer lab 1,500",
+    "Admission fee is Rs 2,000 for new children.",
+    "Fees of Montessori are Rs 20,000",
+    "Little Flower School bus fee Rs 500 a month",
+    "Bus to Dharmavaram Rs 700 a month.",
+    "Karate class Rs 500 a month",
+    "- LKG: 12,000",
+    "TUITION FEE CLASS 1 TO 5: 18000",
+    "Fee from Class 1 to 5 is 18000",
+    "Fees are paid in 3 terms of Rs 6,000.",
+    "First term Rs 6,000 due by June.",
+    "The yearly fee for LKG is 12,000, books extra.",
+    "మా స్కూల్ 5వ తరగతి ఫీజు సంవత్సరానికి 18000",
+    "ఐదో తరగతి ఫీజు 18,000",
+    "कक्षा 5 की सालाना फीस 18000 है",
+    "ನಮ್ಮ ಶಾಲೆ 5ನೇ ತರಗತಿ ಫೀಸ್ 18000",
+    "Van fee depends on distance, from 400 a month",
+    "We have 25 teachers.",
+    "Office phone 98765 43210.",
+]
+
+
+@pytest.mark.parametrize("line", ONE_CHILDS)
+def test_one_childs_amount_in_a_schools_notes_never_reaches_a_call(line: str) -> None:
+    pack = fact_pack.build({"notes": f"{line}\nWe have a playground."}, own_fees=True)
+    assert [f["text"] for f in pack.facts if f["kind"] == "notes"] == ["We have a playground."], line
+
+
+@pytest.mark.parametrize("line", EVERYBODYS)
+def test_a_schools_general_fee_and_other_lines_stay(line: str) -> None:
+    assert [f["text"] for f in fact_pack.build({"notes": line}, own_fees=True).facts if f["kind"] == "notes"] == [" ".join(line.split())]
+
+
+def test_a_question_and_its_answer_are_read_together() -> None:
+    faqs = [{"q": "How much is Meena's fee?", "a": "7,500 a year."}, {"q": "How much for Meena?", "a": "Rs 7,500"}, {"q": "LKG fee?", "a": "Rs 12,000 a year."}]
+    told, tts, heard, _ = answered(row("education", True), raw={"faqs": faqs, "notes": "Meena fee 5000"})
+    assert "Meena" not in told and "12,000" in told
+    tts.note_caller("What is the fee for class 5?")
+    for said in ("The fee is Rs 7,500.", "The fee is Rs 5,000."):
+        tts.stream(said, "en")
+    assert not any("7,500" in s or "5,000" in s for s in heard.said)
+
+
+ACCOUNT_WITH_A_GENERAL_WORD = {
+    "en": ["How much is due from the admission fee of my son?", "My son is a new student, how much is pending?", "My son's admission number is 123, how much is due?", "How much is Meena's fee?", "What does Meena have to pay?", "My daughter is in class 5, how much is unpaid?"],
+    "te": ["మా బాబు అడ్మిషన్ ఫీజు ఎంత బాకీ ఉంది?"],
+    "hi": ["मेरे बेटे की नई क्लास की फीस कितनी बाकी है?"],
+    "kn": ["ನನ್ನ ಮಗನ ಅಡ್ಮಿಷನ್ ಫೀಸ್ ಎಷ್ಟು ಬಾಕಿ?"],
+}
+CHOOSING = {
+    "en": [
+    "My son wants to join class 5, what is the fee?",
+    "I want to put my son in class 5, what is the fee?",
+    "What is the class 5 fee for my son?",
+    "My daughter is going to class 5 next year, what will be the fee?",
+    "I am looking for a school for my son. How much is the fee for class 5?",
+    "Can you tell me the fee for my daughter, she will come to class 5?",
+    "I want admission for my son in class 5",
+    "Fee details for my child, class 5 please",
+    "We are moving to Dharmavaram, class 5 fee for our son?",
+    "How much do I need to pay for class 5?",
+    "Is there any balance between study and sports, and what is the fee?",
+    "Any seats left in class 5? What is the fee?",
+    "What is left to do for admission and what is the fee?",
+    "How much is the fee to be paid for class 5?",
+    "Have you paid teachers for sports? What is the fee?",
+    "What is the class 5 fee?",
+    "What is due date for fee and how much?",
+],
+    "te": [
+    "మా బాబు 5వ తరగతిలో చేరాలి, ఫీజు ఎంత?",
+    "మా బాబుని 5వ తరగతిలో జాయిన్ చేయాలి ఫీజు ఎంత?",
+    "మా పాపకి 5వ తరగతి ఫీజు ఎంత?",
+    "మా అబ్బాయిని మీ స్కూల్లో వేయాలి, ఫీజు ఎంత?",
+    "మా పాపని చేర్చాలి ఫీజు ఎంత?",
+    "మా పాపని మీ స్కూల్ లో చేర్పించాలనుకుంటున్నాం, ఫీజు ఎంత?",
+    "5వ తరగతి ఫీజు ఎంత?",
+    "మా బాబు కోసం అడుగుతున్నా, 5వ తరగతి ఫీజు ఎంత ఉంటుంది?",
+    "ఇంకా ఎంత మంది సీట్లు ఉన్నాయి, ఫీజు ఎంత?",
+],
+    "hi": [
+    "मेरा बेटा कक्षा 5 में पढ़ना चाहता है, फीस कितनी है?",
+    "मेरे बेटे को कक्षा 5 में डालना है, फीस कितनी है?",
+    "मेरे बेटे का एडमिशन कराना है, फीस कितनी है?",
+    "मेरी बेटी के लिए कक्षा 5 की फीस बताइए",
+    "अपने बच्चे को आपके स्कूल में भेजना है, कितनी फीस है?",
+    "कक्षा 5 की फीस कितनी है?",
+    "कक्षा 5 के लिए कितनी फीस देनी होगी?",
+],
+    "kn": [
+    "ನನ್ನ ಮಗ 5ನೇ ತರಗತಿಗೆ ಸೇರಬೇಕು, ಫೀಸ್ ಎಷ್ಟು?",
+    "ನನ್ನ ಮಗನನ್ನು 5ನೇ ತರಗತಿಗೆ ಸೇರಿಸಬೇಕು, ಫೀಸ್ ಎಷ್ಟು?",
+    "ನಮ್ಮ ಮಗಳಿಗೆ 5ನೇ ತರಗತಿ ಫೀಸ್ ಎಷ್ಟು?",
+    "ನನ್ನ ಮಗನನ್ನು ನಿಮ್ಮ ಶಾಲೆಗೆ ಹಾಕಬೇಕು, ಫೀಸ್ ಎಷ್ಟು?",
+    "ಸೇರಿಸಲು ಫೀಸ್ ಎಷ್ಟು?",
+    "5ನೇ ತರಗತಿ ಫೀಸ್ ಎಷ್ಟು?",
+],
+}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_money_words_of_an_account_win_over_a_general_word(language: str) -> None:
+    for asked in ACCOUNT_WITH_A_GENERAL_WORD[language]:
+        _, tts, heard, _ = answered(row("education", True), language)
+        tts.note_caller(asked)
+        tts.stream(SAID[language][0], language)
+        assert heard.said == [CHILD_ACCOUNT_SAFE[language]], asked
+
+
+def test_admission_alone_does_not_end_the_turns_about_a_child() -> None:
+    for asked in ("He got admission last year, how much?", "He joined class 5 in June, how much?"):
+        _, tts, heard, _ = answered(row("education", True))
+        tts.note_caller(OWES["en"][0])
+        tts.note_caller(asked)
+        tts.stream(SAID["en"][0], "en")
+        assert heard.said == [CHILD_ACCOUNT_SAFE["en"]], asked
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_parent_who_is_choosing_a_school_or_names_a_class_gets_the_general_fee(language: str) -> None:
+    for asked in CHOOSING[language]:
+        _, tts, heard, _ = answered(row("education", True), language)
+        tts.note_caller(asked)
+        tts.stream(SAID[language][0], language)
+        assert heard.said == [SAID[language][0]], asked
+
+
 def test_no_word_list_of_the_amount_reader_is_defined_twice() -> None:
     """A second list with the same name silently changed how a year is read with prices ON (25 Dec 2026)."""
     import ast

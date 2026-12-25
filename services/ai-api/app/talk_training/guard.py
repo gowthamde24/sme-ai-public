@@ -65,20 +65,33 @@ def safe_line(text: str, never_say: Sequence[str], language: str) -> str:
 
 
 # a parent asks about their own child's account ("how much do I still owe?", "ఇంకా ఎంత కట్టాలి", "what is my son's fee?"): the general fee is no answer to that (owner, 25 Dec 2026)
-CHILD_ACCOUNT = re.compile(
-    r"\bow(?:e|es|ed|ing)\b|\bdues?\b|\bpending\b|\boutstanding\b|\bunpaid\b|\bbalance\b|\barrears\b|\bremaining\b|\bleft\b|\bstill (?:have to |need to |to )?pay\b|\byet to pay\b|\bmore to pay\b|\bmore (?:do|should|must|to) .{0,20}\bpay\b"
+# the money words of an account: they always win, whatever else is said
+CHILD_MONEY = re.compile(
+    r"\bow(?:e|es|ed|ing)\b|\bdues?\b|\bpending\b|\boutstanding\b|\bunpaid\b|\bbalance\b(?! between)|\barrears\b|\bremaining\b|\bleft\b(?! (?:to do|side|turn|hand))|\bstill (?:have to |need to |to )?pay\b|\byet to pay\b|\bmore to pay\b|\bmore (?:do|should|must|to) .{0,20}\bpay\b"
     r"|\b(?:have|did|has|had) (?:i|we|he|she) (?:already )?pa(?:id|y)\b|\b(?:i|we|he|she) (?:have |has |had )?(?:already )?paid\b|\bpaid (?:so far|till now|until now|already)\b|\b(?:is|are|was) .{0,40}\bpaid\b|\bba+ki\b|\bbakaya\b"
-    r"|\b(?:my|our) (?:\w+ )?(?:child(?:ren)?|sons?|daughters?|kids?|boys?|girls?|wards?|brother|sister|grandson|granddaughter|baby)(?:['’]s|s['’])|\b(?:for|of) (?:my|our) (?:\w+ )?(?:child(?:ren)?|sons?|daughters?|kids?|boys?|girls?|wards?|brother|sister|grandson|granddaughter|baby)\b"
-    r"|\b(?:my|our) (?:sons|daughters|childs|kids) (?:\w+ )?fees?\b"
-    r"|బకాయి|బాకీ|బాకి|పెండింగ్|బ్యాలెన్స్|డ్యూ|మిగతా|మిగిలి|ఇంకా ఎంత|ఎంత కట్టా(?:ను|ం|ము|డు)|(?:మా|నా) (?:\S+ )?(?:బాబు|పాప|అబ్బాయి|అమ్మాయి|కొడుకు|కూతురు|పిల్ల|వాడి|బిడ్డ)"
-    r"|बकाया|बाकी|बाक़ी|बची|बचा|बचे|पेंडिंग|बैलेंस|ड्यू|और कितन[ाीे]|कितन[ाीे][^?।]{0,15}(?:देना|देनी|देने|भरना|भरनी|भरने|जमा करनी|जमा करना) (?:है|हैं|होगा|होगी)|कितन[ाीे] (?:फीस |फ़ीस )?(?:भर|दे|जमा)\S* ?(?:दी|दिया|चुके|की|हो)|(?:मेर[ेीा]|हमार[ेीा]|अपन[ेीा]) (?:बेट|बच्च|लड़क|बाबू|पोत)"
-    r"|ಬಾಕಿ|ಉಳಿದ|ಪೆಂಡಿಂಗ್|ಬ್ಯಾಲೆನ್ಸ್|ಡ್ಯೂ|ಇನ್ನೂ ಎಷ್ಟು|ಇನ್ನು ಎಷ್ಟು|ಎಷ್ಟು ಕಟ್ಟಿದ್ದೇ|(?:ನನ್ನ|ನಮ್ಮ) (?:ಮಗ|ಮಕ್ಕಳ|ಹುಡುಗ|ಪಾಪು|ಪಾಪ)", re.IGNORECASE)
-# places that are left, and the day a fee falls due, are nobody's account
-_NO_ACCOUNT = re.compile(r"\bseats?\b[^,.?]{0,20}?\b(?:remaining|left|pending|available)\b|\b(?:remaining|balance) seats?\b|\bwhen (?:is|are|will)\b[^?.,]{0,30}\bdue\b|\bdue date\b"
+    r"|బకాయి|బాకీ|బాకి|పెండింగ్|బ్యాలెన్స్|డ్యూ|మిగతా|మిగిలి|ఇంకా ఎంత(?! ?మంది)|ఎంత కట్టా(?:ను|ం|ము|డు)"
+    r"|बकाया|बाकी|बाक़ी|बची|बचा|बचे|पेंडिंग|बैलेंस|ड्यू|और कितन[ाीे]|कितन[ाीे] (?:फीस |फ़ीस )?(?:भर|दे|जमा)\S* ?(?:दी|दिया|चुके|की|हो)(?!\S)"
+    r"|ಬಾಕಿ|ಉಳಿದ|ಪೆಂಡಿಂಗ್|ಬ್ಯಾಲೆನ್ಸ್|ಡ್ಯೂ|ಇನ್ನೂ ಎಷ್ಟು(?! ?ಜನ)|ಇನ್ನು ಎಷ್ಟು(?! ?ಜನ)|ಎಷ್ಟು ಕಟ್ಟಿದ್ದೇ", re.IGNORECASE)
+# somebody's own child: the account too, unless the turn names a class or asks about joining
+OWN_CHILD = re.compile(
+    r"\b(?:my|our) (?:\w+ )?(?:child(?:ren)?|sons?|daughters?|kids?|boys?|girls?|wards?|brother|sister|grandson|granddaughter|baby)(?:['’]s|s['’])|\b(?:for|of|does|must|should|will) (?:my|our) (?:\w+ )?(?:child(?:ren)?|sons?|daughters?|kids?|boys?|girls?|wards?|brother|sister|grandson|granddaughter|baby)\b|\b(?:my|our) (?:sons|daughters|childs|kids) (?:\w+ )?fees?\b"
+    r"|\b(?!(?:school|class|today|month|year|teacher|it|what|that|there|here|who|let|he|she)\b)[a-z]{3,}['’]s fees?\b|\b(?:does|do) (?!(?:i|we|you|one|it|parents|students|people|everyone|a|an|each|every|new|the)\b)\w+ (?:have|need) to pay\b"
+    r"|(?:మా|నా) (?:\S+ )?(?:బాబు|పాప|అబ్బాయి|అమ్మాయి|కొడుకు|కూతురు|పిల్ల|వాడి|బిడ్డ)"
+    r"|कितन[ाीे][^?।]{0,15}(?:देना|देनी|देने|भरना|भरनी|भरने|जमा करनी|जमा करना) (?:है|हैं|होगा|होगी)|(?:मेर[ेीा]|हमार[ेीा]|अपन[ेीा]) (?:बेट|बच्च|लड़क|बाबू|पोत)"
+    r"|(?:ನನ್ನ|ನಮ್ಮ) (?:ಮಗ|ಮಕ್ಕಳ|ಹುಡುಗ|ಪಾಪು|ಪಾಪ)", re.IGNORECASE)
+# places that are left, the day a fee falls due, and what is still "to be paid" are nobody's account
+_NO_ACCOUNT = re.compile(r"\bseats?\b[^,.?]{0,20}?\b(?:remaining|left|pending|available)\b|\b(?:remaining|balance) seats?\b|\bwhen (?:is|are|will)\b[^?.,]{0,30}\bdue\b|\bdue date\b|\b(?:to )?be paid\b"
                          r"|సీట్[^,.?]{0,15}?(?:మిగిలి\S*|బాకీ)|(?:మిగతా|మిగిలిన) సీట్|सीट[^,.?।]{0,15}?(?:बाकी|बची|बचे)|(?:बाकी|बची) सीट|ಸೀಟ್[^,.?]{0,15}?(?:ಉಳಿದ\S*|ಬಾಕಿ)|ಉಳಿದ ಸೀಟ್", re.IGNORECASE)
-# only words that say the question is about anybody bring the general fee back: a fee word or a class alone may still mean the child
-GENERAL_FEE = re.compile(r"\bin general\b|\bgenerally\b|\bgeneral fees?\b|\bnew (?:admission|student|child|joining)s?\b|\badmissions?\b|\bjoin(?:ing|s)?\b|\benrol|\b(?:every|each|per|any) (?:child|student)\b|\bfor (?:anyone|everyone|all|others)\b|\bfee structure\b"
-                         r"|జనరల్|సాధారణ|మామూలుగా|కొత్త|అడ్మిషన్|చేర్పి|చేర్చ|చేరాల|జాయిన్|అందరికీ|जनरल|सामान्य|आम तौर|नया|नए|नई|एडमिशन|दाखिल|प्रवेश|जॉइन|सभी|सबकी|ಜನರಲ್|ಸಾಮಾನ್ಯ|ಹೊಸ|ಅಡ್ಮಿಷನ್|ಪ್ರವೇಶ|ಸೇರಿಸ|ಸೇರಬೇ|ಜಾಯಿನ್|ಎಲ್ಲರಿಗೂ", re.IGNORECASE)
+# asks for the fee anybody pays: only this ends the turns after a question about a child's account ("he got admission last year" does not)
+ASKS_GENERAL = re.compile(r"\bin general\b|\bgenerally\b|\bgeneral fees?\b|\bfee structure\b|\bnew (?:admission|student|joining)s?\b|\bfor (?:a |any )?(?:new child|anyone|everyone|all|others)\b|\b(?:every|each|per|any) (?:child|student)\b"
+                          r"|జనరల్|సాధారణ|మామూలుగా|అందరికీ|కొత్త (?:అడ్మిషన్|స్టూడెంట్|విద్యార్థి|పిల్ల)|जनरल|सामान्य|आम तौर|सबकी|सभी (?:बच्च|के लिए)|(?:नए|नये|नया|नई) (?:एडमिशन|स्टूडेंट|छात्र|विद्यार्थी|बच्च|दाखिल|प्रवेश)|ಜನರಲ್|ಸಾಮಾನ್ಯ|ಎಲ್ಲರಿಗೂ|ಹೊಸ (?:ಅಡ್ಮಿಷನ್|ವಿದ್ಯಾರ್ಥಿ|ಸ್ಟೂಡೆಂಟ್|ಪ್ರವೇಶ)", re.IGNORECASE)
+# a parent who is choosing a school, or names the class: the general fee, although it is "for my son"
+_JOINS_SCHOOL = re.compile(r"\badmissions?\b|\badmit|\bjoin(?:ing|s)?\b|\benrol|\blooking for (?:a |an |any |some )?(?:\w+ )?school|\bwants? to (?:study|join|come|put|send|get|admit)|\b(?:put|send|shift|change|move) (?:him|her|my|our)\b|\bmoving to\b|\bnext year\b"
+                           r"|అడ్మిషన్|చేర్|చేరా|చేరు|జాయిన్|వేయాల|వేద్దా|పంపాల|చదివించ|एडमिशन|दाखिल|प्रवेश|जॉइन|पढ़ना चाह|पढ़ना चाह|पढ़ाना|पढ़ाना|डालना|भेजना|भर्ती|ಅಡ್ಮಿಷನ್|ಪ್ರವೇಶ|ಸೇರ|ಜಾಯಿನ್|ಹಾಕಬೇಕು|ಕಳಿಸಬೇಕು|ಕಳುಹಿಸಬೇಕು|ಓದಿಸ", re.IGNORECASE)
+_CLASS_NAMED = re.compile(r"\b(?:class|grade|std|standard)\.? ?(?:\d{1,2}|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten)\b|\b(?:\d{1,2}(?:st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) (?:class|grade|std|standard)\b|\b(?:lkg|ukg|nursery)\b"
+                          r"|(?:\d{1,2}\s?\S{0,3}|మొదటి|రెండ\S*|మూడ\S*|నాలుగ\S*|ఐద\S*|ఆర\S*|ఏడ\S*|ఎనిమిద\S*|తొమ్మిద\S*|పద\S*) ?(?:తరగతి|క్లాస్)|నర్సరీ|ఎల్\s?కే\s?జీ"
+                          r"|(?:कक्षा|क्लास) (?:\d{1,2}|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस)|(?:\d{1,2}\s?\S{0,3}|पहली|दूसरी|तीसरी|चौथी|पांचवीं|पाँचवीं|छठी|सातवीं|आठवीं|नौवीं|दसवीं) (?:कक्षा|क्लास)|नर्सरी"
+                          r"|(?:\d{1,2}\s?\S{0,3}|ಒಂದ\S*|ಎರಡ\S*|ಮೂರ\S*|ನಾಲ್ಕ\S*|ಐದ\S*|ಆರ\S*|ಏಳ\S*|ಎಂಟ\S*|ಒಂಬತ್ತ\S*|ಹತ್ತ\S*) ?(?:ತರಗತಿ|ಕ್ಲಾಸ್)|ನರ್ಸರಿ", re.IGNORECASE)
 CHILD_ACCOUNT_TURNS = 5   # the question itself and the caller's next four turns
 CHILD_ACCOUNT_SAFE = {   # drafts for native review
     "en": "The school will tell you about your child's account.",
@@ -352,9 +365,12 @@ class GuardedTts:
         self._price_asked = self._price_turns > 0
         self._price_now = asked
         if self.school:
-            if GENERAL_FEE.search(text):
+            asked_of = _NO_ACCOUNT.sub(" ", text)
+            if CHILD_MONEY.search(asked_of):
+                self._child_turns = CHILD_ACCOUNT_TURNS
+            elif ASKS_GENERAL.search(text):
                 self._child_turns = 0
-            elif CHILD_ACCOUNT.search(_NO_ACCOUNT.sub(" ", text)):
+            elif OWN_CHILD.search(asked_of) and not _JOINS_SCHOOL.search(text) and not _CLASS_NAMED.search(text):
                 self._child_turns = CHILD_ACCOUNT_TURNS
             else:
                 self._child_turns = max(0, self._child_turns - 1)
