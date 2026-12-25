@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 import re
 import time
 import unicodedata
@@ -218,7 +219,13 @@ class Conversation:
             wait_s = None if not parts else self._hold_s(" ".join(parts))
             if heard and len(parts) == 1:
                 wait_s = max(wait_s or 0.0, self.CARRY_GRACE_S)
-            text = await self._listen_once(source, tm, wait_s, interrupt)
+            try:
+                text = await self._listen_once(source, tm, wait_s, interrupt)
+            except VoiceError as err:
+                if not parts or not self.stt_retry_s:
+                    raise
+                log.warning("conversation_stt_rest_not_heard tries=%d code=%s", err.tries, err.code)
+                break   # (25 Dec 2026, review) their first words were understood, only the rest of the thought was not: they are answered, not lost
             if text is None:
                 break
             if gap_from is not None:
@@ -249,6 +256,7 @@ class Conversation:
     # (25 Dec 2026, set by the phone call) how long to wait before each new try when the recogniser's connection is refused or breaks: Sarvam refuses connections opened in a burst, so trying again at once is refused again.
     # Empty: no new try here, the error goes to the session as before
     stt_retry_s: tuple[float, ...] = ()
+    stt_retry_more_s: Callable[[], float] = staticmethod(lambda: random.uniform(0.0, 0.2))   # noqa: S311 - added to each wait: calls refused in the same moment must not all come back in the same moment
     STT_KEEP_S = 8.0   # the most of the caller's sound that is sent again after a new try
 
     async def _listen_once(self, source: AudioSource, tm: TurnTimings, first_within_s: float | None = None, interrupt: bool = True) -> str | None:
@@ -267,7 +275,7 @@ class Conversation:
                 self._drop_spec()   # (started on words of the broken connection: they come again)
                 self._last_partial = ""
                 self._drop_audio_job()
-                await asyncio.sleep(wait_s)
+                await asyncio.sleep(wait_s + self.stt_retry_more_s())
         return None
 
     async def _kept_frames(self, source: AudioSource, kept: deque[bytes]) -> AsyncIterator[bytes]:

@@ -59,6 +59,7 @@ def conversation(stt: Any, waits: tuple[float, ...] = (0.03, 0.06)) -> Conversat
     conv: Any = Conversation.__new__(Conversation)
     Conversation.__init__(conv, stt=stt, llm=None, tts=None, playout=type("P", (), {"active": False})(), session=type("S", (), {"language": "te", "history": [], "system": ""})(), models={})  # type: ignore[arg-type]
     conv.stt_retry_s = waits
+    conv.stt_retry_more_s = lambda: 0.0
     return conv  # type: ignore[no-any-return]
 
 
@@ -137,6 +138,44 @@ async def test_a_wait_is_ended_at_once_when_the_call_is_over() -> None:
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await asyncio.wait_for(task, 1)
+
+
+@arun
+async def test_each_wait_gets_a_small_random_part() -> None:
+    stt, more = Line(0, 0, 0), [0.05, 0.02]
+    conv = conversation(stt, (0.01, 0.01))
+    conv.stt_retry_more_s = lambda: more.pop(0)
+    with pytest.raises(VoiceError):
+        await conv.listen(FrameBus(), TurnTimings())
+    assert more == [] and stt.at[1] - stt.at[0] >= 0.059 and stt.at[2] - stt.at[1] >= 0.029
+    drawn = [Conversation.stt_retry_more_s() for _ in range(200)]
+    assert min(drawn) >= 0.0 and max(drawn) <= 0.2 and len(set(drawn)) > 100
+
+
+@pytest.mark.parametrize("carried", [False, True])
+@arun
+async def test_words_that_were_understood_are_answered_when_the_rest_cannot_be_heard(carried: bool) -> None:
+    """"I want two sarees and ..." was understood, then the recogniser stays away."""
+    stt, bus = Line(*(() if carried else (None,)), 0, 0, 0, 0, 0, 0), FrameBus()
+    conv = conversation(stt)
+    conv.semantic_turns = True
+    conv._hold_s = lambda text: 5.0  # type: ignore[method-assign]
+    for n in range(10):
+        bus.push(frame(n))
+    listening = conv.finish_turn(bus, TurnTimings(), "words") if carried else conv.listen(bus, TurnTimings())
+    assert await asyncio.wait_for(listening, 5) == "words" and len(stt.given) == (3 if carried else 4)
+    with pytest.raises(VoiceError) as err:   # the next listening fails as before
+        await conv.listen(bus, TurnTimings())
+    assert err.value.tries == 3
+    stt = Line(*(() if carried else (None,)), 0)
+    conv = conversation(stt, ())   # not a phone call: as before
+    conv.semantic_turns = True
+    conv._hold_s = lambda text: 5.0  # type: ignore[method-assign]
+    bus = FrameBus()
+    for n in range(10):
+        bus.push(frame(n))
+    with pytest.raises(VoiceError):
+        await (conv.finish_turn(bus, TurnTimings(), "words") if carried else conv.listen(bus, TurnTimings()))
 
 
 # ---- through a whole call -----------------------------------------------------------------------------------------------------------------------------------
