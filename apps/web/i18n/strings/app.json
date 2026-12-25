@@ -176699,5 +176699,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "settings.focus.back": {
+  "en": "← Back to {page}",
+  "te": "← {page}కి వెనక్కి",
+  "hi": "← {page} पर वापस",
+  "kn": "← {page}ಗೆ ಹಿಂದಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

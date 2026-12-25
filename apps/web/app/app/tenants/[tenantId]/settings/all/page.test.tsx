@@ -575,3 +575,17 @@ describe("Settings: Business, Language and Notifications under JOBS (the simplic
     }, true);
   });
 });
+
+describe("opened from a settings card (owner, 25 Dec 2026): only the asked form", () => {
+  it("from Your business: no tab rows, the part's own name as the title, the way back to Your business", async () => {
+    render(await SettingsPage(props({ from: "business", section: "business" })));
+    expect(screen.queryByRole("navigation", { name: "Parts of Settings" })).toBeNull();
+    expect(screen.getByRole("link", { name: "← Back to Your business" })).toHaveAttribute("href", `/app/tenants/${TENANT}/settings/business`);
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveTextContent(/^Settings$/);
+  });
+  it("an unknown 'from' or none: the tabs as before", async () => {
+    render(await SettingsPage(props({ from: "elsewhere" })));
+    expect(screen.getByRole("navigation", { name: "Parts of Settings" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Back to/ })).toBeNull();
+  });
+});
