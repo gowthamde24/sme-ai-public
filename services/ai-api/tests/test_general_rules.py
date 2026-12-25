@@ -213,7 +213,7 @@ def test_a_day_stays_when_they_want_to_come() -> None:
     replies: list[dict[str, Any]] = [{"category": "visit_booked"}, {"visit_wish": True}, {"owed": {"what": "Visit", "reason": "visit"}}]
     for more in replies:
         reply: dict[str, Any] = {"category": None, "captured": {"visit_day": "Wed"}, **more}
-        assert read("I will come on Wednesday.", **reply).captured["visit_day"] == "Wed"
+        assert read("I will come on Wednesday.", **reply).captured["visit_day"] == "Wed 30 Dec"   # the date is added by code (visit_week)
 
 
 def test_only_what_the_facts_name_is_said_to_be_offered() -> None:
