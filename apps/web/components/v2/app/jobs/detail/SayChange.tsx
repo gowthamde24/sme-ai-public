@@ -1,5 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+import { WORK_DONE_EVENT } from "@/lib/assistant-work/done-event";
+
 import { ASK_EVENT } from "../../today/ask/ask-event";
 import { useStoredAsk } from "../../today/ask/ask-store";
 import type { Say } from "../../words";
@@ -11,6 +16,12 @@ import { jobBtnQuiet } from "./types";
  */
 export function SayChange({ t }: { t: Say }) {
   const ask = useStoredAsk();
+  const router = useRouter();
+  useEffect(() => {
+    const again = () => router.refresh(); // the assistant saved or undid something: the page shows the sentence that is saved now
+    window.addEventListener(WORK_DONE_EVENT, again);
+    return () => window.removeEventListener(WORK_DONE_EVENT, again);
+  }, [router]);
   if (!ask?.live) return null;
   return (
     <button
