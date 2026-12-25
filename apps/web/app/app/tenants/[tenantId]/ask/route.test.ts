@@ -47,6 +47,16 @@ beforeEach(() => {
 });
 
 describe("POST /app/tenants/[id]/ask", () => {
+  it("a message said on an AI employee's page keeps that employee, never falls back to the endpoint that knows none, and a bad id is refused", async () => {
+    h.turn.mockReset();
+    h.turn.mockImplementation(stream([{ type: "text", delta: "Hi" }, done]));
+    await lines(await post({ ...good, employeeId: E }));
+    expect(h.turn).toHaveBeenCalledWith("person-token", T, expect.objectContaining({ text: "What is waiting?", employeeId: E }));
+    h.turn.mockImplementation(stream([], new ApiRequestError(404, "not_found", "x")));
+    await lines(await post({ ...good, employeeId: E }));
+    expect(h.send).not.toHaveBeenCalled();
+    for (const employeeId of ["", "Arjun", 7, { id: E }]) expect((await post({ ...good, employeeId })).status).toBe(400);
+  });
   it("asks the your assistant with the PERSON's token and ids, and returns one JSON event per line", async () => {
     h.send.mockImplementation(stream([{ type: "text", delta: "Hi" }, done]));
     const r = await post(good);

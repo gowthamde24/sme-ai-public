@@ -89,7 +89,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   };
 
   // where the conversation panel is on (BROWSER_VOICE) the ONE conversation endpoint decides what the message is (answer, plan to confirm, one question); otherwise the written Ask as before
-  const events = browserVoice()
+  const events = browserVoice() || typeof employeeId === "string" // (the older endpoint knows no employee)
     ? toAskEvents(turnOrMessage(user.accessToken, tenantId, { messageId, conversationId: typeof conversationId === "string" ? conversationId : null, text, ...(typeof employeeId === "string" ? { employeeId } : {}), ...(language ? { language } : {}), ...(attachmentIds.length > 0 ? { attachmentIds } : {}) }), base, enquiryOfQuote, { individuals: await individualsWords(language) })
     : toAskEvents(sendAssistantMessage(user.accessToken, tenantId, { messageId, conversationId: typeof conversationId === "string" ? conversationId : undefined, text }), base, enquiryOfQuote);
   return ndjsonResponse(events, (error) => (error instanceof ApiRequestError ? (error.status === 403 ? "forbidden" : refusalCode(error.code, error.extra?.payer === true)) : undefined));
