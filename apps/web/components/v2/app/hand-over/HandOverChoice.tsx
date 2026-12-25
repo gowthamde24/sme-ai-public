@@ -5,7 +5,7 @@ import * as React from "react";
 import type { HandOver, HandOverInput } from "@/lib/api/hand-over";
 
 import { weekdayWord } from "../date-words";
-import { alertBox, btnMain, fieldHelp, fieldInput, fieldLabel, okBox } from "../ui";
+import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel, okBox } from "../ui";
 import { makeT, type Words } from "../words";
 
 export type SaveHandOver = (input: HandOverInput) => Promise<{ ok: true; setting: HandOver } | { ok: false; error: string }>;
@@ -15,10 +15,12 @@ const clock = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, "
 const times = (from: number, to: number, now: number): number[] => [...new Set([...Array.from({ length: (to - from) / 30 + 1 }, (_, i) => from + i * 30), now])].sort((a, b) => a - b);
 /** An Indian mobile as people write it: ten digits, or with 0, 91 or +91 before them. The API checks again. */
 export const isMobile = (raw: string): boolean => /^(?:\+?91|0)?[6-9]\d{9}$/.test(raw.replace(/[\s()-]/g, ""));
+/** The number as it will be called, easy to compare: "+91 90000 00011". Empty for anything else. */
+const shown = (raw: string): string => (isMobile(raw) ? raw.replace(/\D/g, "").slice(-10).replace(/^(\d{5})(\d{5})$/, "+91 $1 $2") : "");
 
 /**
  * "When a caller asks for a person": somebody calls back (the usual), or the assistant tries to connect the caller to the owner's own phone on the chosen days and hours. It says what is not known: whether somebody picked up, so the
- * call-back to-do is kept every time. Only the Owner saves; the others read it. ONE Save.
+ * call-back to-do is kept every time. Only the Owner saves; the others read it. ONE Save; a new number is shown once more before it is saved: a wrong digit would send customers to a stranger.
  */
 export function HandOverChoice({ words, lang, initial, canEdit, save }: { words: Words; lang: string; initial: HandOver; canEdit: boolean; save: SaveHandOver }) {
   const t = makeT(words);
@@ -28,19 +30,30 @@ export function HandOverChoice({ words, lang, initial, canEdit, save }: { words:
   const [from, setFrom] = React.useState(initial.from);
   const [to, setTo] = React.useState(initial.to);
   const [busy, startBusy] = React.useTransition();
+  /** the number in force ("" = callers are called back): another one is asked about first */
+  const [inForce, setInForce] = React.useState(initial.enabled ? shown(initial.phone ?? "") : "");
+  const [asking, setAsking] = React.useState(false);
+  const yes = React.useRef<HTMLButtonElement>(null);
+  const box = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    if (asking) yes.current?.focus();
+  }, [asking]);
   const [said, setSaid] = React.useState<{ ok: true; on: boolean } | { ok: false; error: string } | null>(null);
-  const change = <T,>(set: (v: T) => void) => (v: T) => (set(v), setSaid(null));
+  const change = <T,>(set: (v: T) => void) => (v: T) => (set(v), setSaid(null), setAsking(false));
   const problem = !on ? null : !isMobile(phone) ? "phone" : days.length === 0 ? "days" : from >= to ? "hours" : null;
-  const send = () => {
+  const send = (sure: boolean) => {
     if (busy) return;
     if (problem) return setSaid({ ok: false, error: problem });
     setSaid(null);
+    if (on && !sure && shown(phone) !== inForce) return setAsking(true);
+    setAsking(false);
     startBusy(async () => {
       // turned off with something unfinished in the boxes: the choice is saved, the unfinished parts are not
       const input = { enabled: on, phone: isMobile(phone) ? phone : null, days: days.length ? [...days] : initial.days, from: from < to ? from : initial.from, to: from < to ? to : initial.to };
       const out = await save(input).catch(() => ({ ok: false as const, error: "unconfirmed" }));
       if (out.ok) {
         setPhone(out.setting.phone ?? "");
+        setInForce(out.setting.enabled ? shown(out.setting.phone ?? "") : "");
         setSaid({ ok: true, on: out.setting.enabled });
       } else setSaid(out);
     });
@@ -64,7 +77,7 @@ export function HandOverChoice({ words, lang, initial, canEdit, save }: { words:
         <div data-part="hand-over-details" className="flex flex-col gap-4">
           <div>
             <label htmlFor="ho-phone" className={fieldLabel}>{t("sg.ho.phone")}</label>
-            <input id="ho-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={phone} disabled={locked} onChange={(e) => change(setPhone)(e.target.value)} className={fieldInput} aria-describedby="ho-phone-help" />
+            <input ref={box} id="ho-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={phone} disabled={locked} onChange={(e) => change(setPhone)(e.target.value)} className={fieldInput} aria-describedby="ho-phone-help" />
             <p id="ho-phone-help" className={fieldHelp}>{t("sg.ho.phone.help")}</p>
           </div>
           <div role="group" aria-labelledby="ho-days">
@@ -93,9 +106,19 @@ export function HandOverChoice({ words, lang, initial, canEdit, save }: { words:
           <p data-part="hand-over-honest" className={`${fieldHelp} m-0`}>{t("sg.ho.honest")}</p>
         </div>
       ) : null}
-      {canEdit ? (
+      {canEdit && asking ? (
+        <div role="group" aria-labelledby="ho-check" data-part="hand-over-check" className="flex flex-col gap-3 rounded-lg border border-ink bg-surface-2 p-4">
+          <p id="ho-check" className="m-0 text-base text-ink">
+            {t("sg.ho.check")} <strong className="block whitespace-nowrap text-xl tabular-nums">{shown(phone)}</strong>
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button ref={yes} type="button" onClick={() => send(true)} className={btnMain}>{t("sg.ho.check.yes")}</button>
+            <button type="button" onClick={() => (setAsking(false), box.current?.focus())} className={btnQuiet}>{t("sg.ho.check.no")}</button>
+          </div>
+        </div>
+      ) : canEdit ? (
         <div>
-          <button type="button" data-part="hand-over-save" disabled={busy} onClick={send} className={btnMain}>{t(busy ? "sg.a.saving" : "sg.a.save")}</button>
+          <button type="button" data-part="hand-over-save" disabled={busy} onClick={() => send(false)} className={btnMain}>{t(busy ? "sg.a.saving" : "sg.a.save")}</button>
         </div>
       ) : (
         <p className={`${fieldHelp} m-0`}>{t("sg.a.owneronly")}</p>

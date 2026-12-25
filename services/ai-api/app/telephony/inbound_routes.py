@@ -675,7 +675,11 @@ def _transfer_to(service: InboundService, tenant: uuid.UUID, start: Any, outboun
         if (exc := reading.exception()) is not None:
             log.warning("phone hand_over_unreadable %s", exc.__class__.__name__)
             return None
-        return hand_over.target(reading.result(), inbound.now_utc(), caller=normalise(getattr(start, "from_number", None)), line=normalise_line(start.to_number))
+        phone = hand_over.target(reading.result(), inbound.now_utc(), caller=normalise(getattr(start, "from_number", None)), line=normalise_line(start.to_number))
+        if phone is not None and not hand_over.RECENT.take(phone):   # somebody was just sent there: perhaps this very caller, forwarded back to us
+            log.info("phone hand_over again_too_soon")
+            return None
+        return phone
 
     return target
 

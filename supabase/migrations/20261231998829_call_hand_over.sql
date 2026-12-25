@@ -1,8 +1,8 @@
 -- "Connect the caller to my phone" (26 Dec 2026): what happens on an incoming call when the caller asks for a person.
 --   public.call_hand_over_settings   one row per workspace. No row, or `enabled` false = as before: the assistant says that somebody will call back, and a to-do is kept. The to-do is kept in every case.
 --   public.call_hand_over_get        Owner and Admin read it
---   public.call_hand_over_set        the Owner only: calls of real customers go to this number. An Indian mobile, never a number this workspace is answered on (the call would come back to the assistant: SM524)
---   public.call_hand_over_for_call   the phone server's account, at the start of an incoming call: the row while it is on, complete and still not one of the workspace's own lines; else null
+--   public.call_hand_over_set        the Owner only: calls of real customers go to this number. An Indian mobile, never a number an assistant answers (the call would come back to one): SM524 for a line of this workspace, SM525 for anybody else's (the refusal does not say why)
+--   public.call_hand_over_for_call   the phone server's account, at the start of an incoming call: the row while it is on, complete and still not a line of any workspace; else null
 -- The days are 1 (Monday) to 7 (Sunday) and the times minutes of the day in India; `to_minute` is not included.
 -- The number is a person's: never in the audit trail (the trail says that it changed), erased with the workspace, in the workspace export.
 -- Adds one table and three functions; changes nothing that exists. It may run before or after the API (the API asks for it only with CALL_HAND_OVER=true).
@@ -73,6 +73,9 @@ begin
   if exists (select 1 from public.phone_numbers n where n.tenant_id = p_tenant_id and n.number = p_phone) then
     raise exception 'this number is answered by the assistant' using errcode = 'SM524';
   end if;
+  if exists (select 1 from public.phone_numbers n where n.number = p_phone) then   -- somebody else's line: not said
+    raise exception 'callers cannot be connected to this number' using errcode = 'SM525';
+  end if;
   insert into public.call_hand_over_settings (tenant_id, enabled, phone, days, from_minute, to_minute, set_by, updated_at)
   values (p_tenant_id, p_enabled, p_phone, v_days, p_from::smallint, p_to::smallint, auth.uid(), now())
   on conflict (tenant_id) do update set enabled = excluded.enabled, phone = excluded.phone, days = excluded.days, from_minute = excluded.from_minute, to_minute = excluded.to_minute,
@@ -96,7 +99,7 @@ begin
   return (select jsonb_build_object('enabled', true, 'phone', s.phone, 'days', to_jsonb(s.days), 'from_minute', s.from_minute, 'to_minute', s.to_minute)
             from public.call_hand_over_settings s
            where s.tenant_id = p_tenant_id and s.enabled and s.phone ~ '^\+91[6-9][0-9]{9}$'
-             and not exists (select 1 from public.phone_numbers n where n.tenant_id = s.tenant_id and n.number = s.phone));
+             and not exists (select 1 from public.phone_numbers n where n.number = s.phone));
 end;
 $$;
 revoke all on function public.call_hand_over_for_call(uuid) from public, anon;

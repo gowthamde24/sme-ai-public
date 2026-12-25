@@ -8,7 +8,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { isDays, putHandOver, type HandOver } from "@/lib/api/hand-over";
 import { requireUser } from "@/lib/auth/session";
 
-export type HandOverError = "forbidden" | "invalid" | "phone" | "own_line" | "unavailable" | "unconfirmed";
+export type HandOverError = "forbidden" | "invalid" | "phone" | "own_line" | "not_possible" | "unavailable" | "unconfirmed";
 export type HandOverResult = { ok: true; setting: HandOver } | { ok: false; error: HandOverError };
 
 /** Save "When a caller asks for a person" (the Owner only; the API checks again: an Indian mobile, never a number the assistant answers). Every refusal is a closed word; the number is in none of them. */
@@ -28,6 +28,7 @@ export async function saveHandOverAction(tenantId: string, input: unknown): Prom
     if (error instanceof ApiRequestError) {
       if (error.code === "not_a_mobile") return { ok: false, error: "phone" };
       if (error.code === "own_line") return { ok: false, error: "own_line" };
+      if (error.code === "number_not_possible") return { ok: false, error: "not_possible" };
       if (error.code === "hand_over_unavailable") return { ok: false, error: "unavailable" };
       if (error.status === 403) return { ok: false, error: "forbidden" };
       if (error.status === 422) return { ok: false, error: "invalid" };

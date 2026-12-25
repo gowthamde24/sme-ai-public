@@ -35,6 +35,8 @@ select is(pg_temp.get('b_owner', 'enabled', 'b'), 'false', 'B12 the other worksp
 
 insert into public.phone_numbers (tenant_id, number) values (tests.tid('a'), '+919000000022'), (tests.tid('b'), '+919000000033');
 select is(pg_temp.setit('a_owner', true, '+919000000022'), 'ERR:SM524', 'C1 a line of this workspace is refused');
+select is(pg_temp.setit('a_owner', true, '+919000000033'), 'ERR:SM525', 'C1b another workspace''s line too, in its own word');
+select is(pg_temp.setit('a_owner', false, '+919000000033'), 'ERR:SM525', 'C1c also while it is off');
 select is(pg_temp.get('a_owner', 'phone'), '+919000000011', 'C2 and the number from before stays');
 
 select is(pg_temp.forcall('outsider'), '+919000000011', 'D1 the phone server reads it');
@@ -43,6 +45,10 @@ select is(pg_temp.forcall('outsider', 'b'), null, 'D3 nothing for a workspace th
 insert into public.phone_numbers (tenant_id, number) values (tests.tid('a'), '+919000000011');
 select is(pg_temp.forcall('outsider'), null, 'D4 a number that became a line of the workspace is never called');
 delete from public.phone_numbers where number = '+919000000011';
+insert into public.phone_numbers (tenant_id, number) values (tests.tid('b'), '+919000000011');
+select is(pg_temp.forcall('outsider'), null, 'D4b nor one that became another workspace''s line');
+delete from public.phone_numbers where number = '+919000000011';
+select is(pg_temp.forcall('outsider'), '+919000000011', 'D4c and a line of nobody is called again');
 select is(pg_temp.setit('a_owner', false, '+919000000011'), '+919000000011', 'D5 the Owner turns it off, the number stays');
 select is(pg_temp.forcall('outsider'), null, 'D6 off is nothing for the phone server');
 
