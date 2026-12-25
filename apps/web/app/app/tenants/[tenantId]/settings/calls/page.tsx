@@ -5,6 +5,7 @@ import { PageTop } from "@/components/v2/app/parts";
 import { GroupPage, ValueRows, type ValueRow } from "@/components/v2/app/settings-groups/SettingsRows";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
+import { getHandOver } from "@/lib/api/hand-over";
 import { requireUser } from "@/lib/auth/session";
 import { nightWords } from "@/lib/limits/night";
 import { readLimitsRaw } from "@/lib/limits/source";
@@ -29,7 +30,7 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
   const { words, admin, role, base } = await groupContext(tenantId);
   if (!admin) notFound();
   const user = await requireUser();
-  const [limits, phone] = await Promise.all([readLimitsRaw({ token: user.accessToken, tenantId }).catch(() => null), readBusinessNumber(user.accessToken, tenantId).catch(() => null)]);
+  const [limits, phone, handOver] = await Promise.all([readLimitsRaw({ token: user.accessToken, tenantId }).catch(() => null), readBusinessNumber(user.accessToken, tenantId).catch(() => null), getHandOver(user.accessToken, tenantId).catch(() => null)]);
   const t = (k: string, vars?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => vars?.[n] ?? "");
   const all = `${base}/settings/all`;
   const editNight = role === "owner" ? `${all}?section=agent` : `${all}?section=limits`;
@@ -50,6 +51,7 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
   const more = [
     ...(appV4() ? [rowOf(words, "limits", `${all}?section=limits`)] : []),
     rowOf(words, "calls_hours", `${base}/ai-team/training?section=rules`),
+    ...(handOver?.available ? [rowOf(words, "handover", `${base}/settings/calls/hand-over`)] : []),
     rowOf(words, "keep", `${base}/settings/calls/text-retention`),
     ...(jobsScreens() !== "off" ? [rowOf(words, "dnc", `${base}/do-not-call`)] : []),
   ];

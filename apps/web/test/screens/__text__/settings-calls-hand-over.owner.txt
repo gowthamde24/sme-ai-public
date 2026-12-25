@@ -1,0 +1,34 @@
+# When a caller asks for a person
+[Back to Calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/settings/calls)
+legend: When a caller asks for a person
+{role=radiogroup label="When a caller asks for a person"}
+<radio name=hand-over label="We call them backThe assistant says that somebody will call back, and you get a to-do.">
+We call them back The assistant says that somebody will call back, and you get a to-do.
+<radio name=hand-over label="Connect them to my phoneOnly in the hours you choose. At other times we call them back." checked>
+Connect them to my phone Only in the hours you choose. At other times we call them back.
+Your mobile number
+<tel label="Your mobile number" maxlength=20 inputmode=tel autocomplete=tel value=+919000000011 described-by="An Indian mobile number. Do not use a phone that forwards its calls to your assistant: the caller would reach the assistant again.">
+An Indian mobile number. Do not use a phone that forwards its calls to your assistant: the caller would reach the assistant again.
+{role=group label="Days"} Days
+<checkbox label="Monday" checked>
+Monday
+<checkbox label="Tuesday" checked>
+Tuesday
+<checkbox label="Wednesday" checked>
+Wednesday
+<checkbox label="Thursday" checked>
+Thursday
+<checkbox label="Friday" checked>
+Friday
+<checkbox label="Saturday" checked>
+Saturday
+<checkbox label="Sunday">
+Sunday
+From
+<select label="From">
+  options: 00:00=0 | 00:30=30 | 01:00=60 | 01:30=90 | 02:00=120 | 02:30=150 | 03:00=180 | 03:30=210 | 04:00=240 | 04:30=270 | 05:00=300 | 05:30=330 | 06:00=360 | 06:30=390 | 07:00=420 | 07:30=450 | 08:00=480 | 08:30=510 | 09:00=540 | 09:30=570 | 10:00=600* | 10:30=630 | 11:00=660 | 11:30=690 | 12:00=720 | 12:30=750 | 13:00=780 | 13:30=810 | 14:00=840 | 14:30=870 | 15:00=900 | 15:30=930 | 16:00=960 | 16:30=990 | 17:00=1020 | 17:30=1050 | 18:00=1080 | 18:30=1110 | 19:00=1140 | 19:30=1170 | 20:00=1200 | 20:30=1230 | 21:00=1260 | 21:30=1290 | 22:00=1320 | 22:30=1350 | 23:00=1380 | 23:30=1410
+Until
+<select label="Until">
+  options: 00:30=30 | 01:00=60 | 01:30=90 | 02:00=120 | 02:30=150 | 03:00=180 | 03:30=210 | 04:00=240 | 04:30=270 | 05:00=300 | 05:30=330 | 06:00=360 | 06:30=390 | 07:00=420 | 07:30=450 | 08:00=480 | 08:30=510 | 09:00=540 | 09:30=570 | 10:00=600 | 10:30=630 | 11:00=660 | 11:30=690 | 12:00=720 | 12:30=750 | 13:00=780 | 13:30=810 | 14:00=840 | 14:30=870 | 15:00=900 | 15:30=930 | 16:00=960 | 16:30=990 | 17:00=1020 | 17:30=1050 | 18:00=1080 | 18:30=1110 | 19:00=1140* | 19:30=1170 | 20:00=1200 | 20:30=1230 | 21:00=1260 | 21:30=1290 | 22:00=1320 | 22:30=1350 | 23:00=1380 | 23:30=1410 | 24:00=1440
+We cannot see whether somebody picked up, so you get the call-back to-do every time.
+[button type=button: Save]
