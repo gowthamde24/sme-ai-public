@@ -5,6 +5,7 @@
   POST .../business/details | pan | gst                  Owner          the steps (identity numbers go to VoiceLink and are dropped)
   POST .../business/aadhaar                              Owner          the DigiLocker address to open on the person's own phone
   POST .../business/documents                            Owner          a document (JSON with base64, up to 10 MB)
+  POST .../business/live-photo                           Owner          a photo of the person, taken now (JSON with base64, up to 5 MB)
   POST .../business/submit                               Owner          final submit
 
 NOTE: no `from __future__ import annotations` here (request models are attached at registration time)."""
@@ -22,6 +23,7 @@ from app.business_kyc.models import (
     AadhaarOut,
     DetailsIn,
     GstIn,
+    LivePhotoIn,
     PanIn,
     StartIn,
     StatusOut,
@@ -145,6 +147,14 @@ def documents(body: UploadIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]
     if bad:
         raise rules.refuse(bad)
     return _service(runtime).upload(ctx.principal.token, ctx.tenant.id, str(body.document_type), str(body.content_type), body.content_base64)
+
+
+@router.post("/live-photo", response_model=StatusOut)
+def live_photo(body: LivePhotoIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
+    bad = rules.check_photo(body.content_type)
+    if bad:
+        raise rules.refuse(bad)
+    return _service(runtime).upload(ctx.principal.token, ctx.tenant.id, rules.LIVE_PHOTO, str(body.content_type), body.content_base64)
 
 
 @router.post("/submit", response_model=StatusOut)

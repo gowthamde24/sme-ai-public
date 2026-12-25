@@ -5,7 +5,7 @@ Identity numbers (PAN, GSTIN) and documents pass through the API to VoiceLink an
 Roles: Owner and Admin read; the Owner writes.
 
 ## GET /v1/tenants/{t}/phone-kyc/business
-`{ state, account_type, step, steps:{pan,aadhaar,gst: uploaded?}, aadhaar_verified, pan_check, missing:[...], reason, words, reserve }`. `pan_check`: `matched`, `checking`, `name_mismatch`, `date_mismatch`, or null when VoiceLink does not say. With one of the two mismatches the state is `in_progress` and `reason` is `pan_mismatch` / `pan_dob_mismatch`, also after a submit: open the PAN step again. `aadhaar_verified`: true when the DigiLocker check reached VoiceLink, false while it is pending, null when VoiceLink does not say. `state`: `not_started`, `created`, `in_progress`, `submitted`, `verified`, `stuck`. `words` is a plain sentence for `reason` when there is one.
+`{ state, account_type, step, steps:{pan,aadhaar,gst: uploaded?}, aadhaar_verified, pan_check, live_photo?, missing:[...], reason, words, reserve }`. `live_photo`: `{ state: none|pending|approved|rejected, reason }`, absent when VoiceLink was not asked, did not answer or does not name the photo (and for a verified business); `reason` is null, or for a rejected photo `unclear`, `too_dark`, `face_not_visible`, `no_match` or `other` (VoiceLink's own text is never passed on). A rejected photo may be sent again; nothing waits for the review. `pan_check`: `matched`, `checking`, `name_mismatch`, `date_mismatch`, or null when VoiceLink does not say. With one of the two mismatches the state is `in_progress` and `reason` is `pan_mismatch` / `pan_dob_mismatch`, also after a submit: open the PAN step again. `aadhaar_verified`: true when the DigiLocker check reached VoiceLink, false while it is pending, null when VoiceLink does not say. `state`: `not_started`, `created`, `in_progress`, `submitted`, `verified`, `stuck`. `words` is a plain sentence for `reason` when there is one.
 
 ## The steps (Owner), each answers the same status shape
 * `POST .../business/start` 201: makes the business's own VoiceLink client (once; its e-mail is the Owner's; one channel; billing on OUR wallet). 422 `email_in_use`. Optional body `{ account_type: "individual" | "business" }`: kept, so a reload shows the choice; no body or `{}` works as before. Sent again in the state `created` it changes the choice. (While the answer is `waiting_for_line` there is nothing to keep it on: `account_type` is null; send it again or with the details.)
@@ -14,7 +14,8 @@ Roles: Owner and Admin read; the Owner writes.
 * `POST .../business/aadhaar` -> `{ redirect_url }`: open it on the PERSON'S OWN PHONE (DigiLocker). Say so on the screen.
 * `POST .../business/documents` `{ document_type: pan|aadhaar|gst, content_type: image/jpeg|image/png|application/pdf, content_base64 }` up to 10 MB -> 422 `file_unreadable` (also when VoiceLink refuses the file) / `file_too_big` / `step_order` (only when VoiceLink says that the document's number is not verified yet).
 * `POST .../business/gst` `{ gst_number }` (businesses only) -> 422 `gst_invalid`.
-* `POST .../business/submit` -> `submitted`; 422 `missing_documents` with `missing: ["PAN Card", ...]`; 422 `live_photo_needed` when only the live photo is missing (contact us: the app cannot send it yet); 422 `pan_still_checking` when VoiceLink refuses because the PAN is still being checked (submit again later; `pan_mismatch` / `pan_dob_mismatch` when that check ended badly); 409 `stuck` (our team has been told; nothing is lost: see "Stuck" below).
+* `POST .../business/live-photo` `{ content_type: image/jpeg|image/png|image/webp, content_base64 }`, a photo of the person taken now, up to 5 MB -> 422 `kyc_fields_invalid` `{content_type: photo_type_invalid}`, or `file_unreadable` / `photo_too_big` / `photo_already_sent` (one is waiting or approved). Where it was taken is not sent.
+* `POST .../business/submit` -> `submitted`; 422 `missing_documents` with `missing: ["PAN Card", ...]`; 422 `live_photo_needed` when only the live photo is missing (send it, then submit again); 422 `pan_still_checking` when VoiceLink refuses because the PAN is still being checked (submit again later; `pan_mismatch` / `pan_dob_mismatch` when that check ended badly); 409 `stuck` (our team has been told; nothing is lost: see "Stuck" below).
 Refusals are `{ error: { code: "kyc_refused" | "kyc_unavailable", reason, message, ... } }`; 503 `kyc_unavailable` when VoiceLink does not answer.
 
 ## The number picker: verify first, then buy (26 Nov 2026, the owner's decision: the ONLY path for a new number)
@@ -43,8 +44,9 @@ All fields below are mandatory. A refusal is `422 kyc_fields_invalid` with `fiel
 | `pan_dob` (`/pan`) | `YYYY-MM-DD`, a real date from 1900-01-01 to today; sent on, never stored or logged | `dob_required` when empty, `dob_invalid` |
 | `gst_number` (`/gst`) | 15 characters: state code 01 to 38, PAN shape, entity digit, `Z`, check character (any case) | `gstin_invalid` |
 | `/gst` for an individual | a GSTIN belongs to a business account | `gstin_business_only` |
-| `document_type` (`/documents`) | `pan`, `aadhaar` or `gst` | `document_type_invalid` |
+| `document_type` (`/documents`) | `pan`, `aadhaar`, `gst` or `user_photo` | `document_type_invalid` |
 | `content_type` (`/documents`) | `image/jpeg`, `image/png` or `application/pdf` | `file_type_invalid` |
+| `content_type` for `user_photo` | `image/jpeg`, `image/png` or `image/webp` | `photo_type_invalid` |
 Files: up to 10 MB (`422 kyc_refused` with `reason: file_too_big`; an unreadable or wrong-looking file is `file_unreadable`). The older `pan_invalid` / `pan_mismatch` / `gst_invalid` words of VoiceLink's own answer stay as they were (`kyc_refused` with a `reason`).
 
 ## Verify first, then buy: the steps (26 Nov 2026)

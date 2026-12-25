@@ -141,5 +141,5 @@ def test_pan_gstin_and_document_rules_on_the_routes_and_no_identity_number_comes
 
 
 def test_every_closed_word_has_a_plain_sentence() -> None:
-    for word in ("account_type_required", "business_name_required", "name_required", "mobile_invalid", "address_required", "city_required", "state_invalid", "pincode_invalid", "terms_required", "pan_invalid", "dob_required", "dob_invalid", "gstin_invalid", "gstin_business_only", "document_type_invalid", "file_type_invalid"):
+    for word in ("account_type_required", "business_name_required", "name_required", "mobile_invalid", "address_required", "city_required", "state_invalid", "pincode_invalid", "terms_required", "pan_invalid", "dob_required", "dob_invalid", "gstin_invalid", "gstin_business_only", "document_type_invalid", "file_type_invalid", "photo_type_invalid"):
         assert rules.REASONS[word].endswith((".", "?")) and word in rules.REASONS

@@ -25,8 +25,10 @@ from app.tenancy.repository import TokenRejected
 
 log = logging.getLogger("app.business_kyc")
 MAX_FILE = 10 * 1024 * 1024
+MAX_PHOTO = 5 * 1024 * 1024
 TYPES = {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"}
-MAGIC = {"application/pdf": b"%PDF-", "image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
+PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+MAGIC = {"image/webp": b"RIFF", "application/pdf": b"%PDF-", "image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
 
 WORDS = {
     "unavailable": "We could not reach the verification service. Please try again in a few minutes.",
@@ -43,7 +45,9 @@ WORDS = {
     "file_unreadable": "The file could not be read. Please upload a clear photo or PDF (up to 10 MB).",
     "file_too_big": "That file is bigger than 10 MB.",
     "missing_documents": "Some documents are still missing.",
-    "live_photo_needed": "One more step is needed: a live photo. Please contact us and we will help you finish.",
+    "live_photo_needed": "One more step is needed: take a photo of yourself now and send it.",
+    "photo_too_big": "That photo is bigger than 5 MB.",
+    "photo_already_sent": "Your photo has already been sent. There is nothing more to do for it.",
     "pan_is_business": "This is the PAN of a business. Choose Business as the account type, or enter the owner's own PAN.",
     "account_type_fixed": "The PAN is already verified for the account type you chose first. Please contact us and we will change it for you.",
     "refused": "That could not be saved. Please check the details and try again.",
@@ -170,6 +174,35 @@ def log_words(message: str, sent: dict[str, Any]) -> str:
     return " ".join(found) or "none"
 
 
+PHOTO_REASONS = (("no_match", ("match", "different", "same person")), ("too_dark", ("dark", "light", "bright", "glare")), ("face_not_visible", ("face", "eyes", "mask", "covered", "cropped")), ("unclear", ("blur", "clear", "quality", "focus", "visible")))
+
+
+STATUS_KEYS = ("documents", "kyc_status", "is_complete", "current_step", "account_type", "pan_verified", "pan_match_status", "pan_verification_in_progress", "aadhaar_verified", "gst_verified", "pan", "aadhaar", "gst", "user_photo",
+               "live_photo", "photo", "selfie", "status", "rejection_reason", "missing_documents")
+
+
+def status_keys(live: dict[str, Any]) -> str:
+    """For the log: which KNOWN names VoiceLink's KYC status has, at the top and under `documents`, and how many others. Never a value, never an unknown name."""
+    docs = live.get("documents")
+    parts = []
+    for label, found in (("data", live), ("documents", docs if isinstance(docs, dict) else {})):
+        known = [k for k in STATUS_KEYS if k in found]
+        parts.append(f"{label}={','.join(known) or 'none'} {label}_unknown={len(found) - len(known)}")
+    return " ".join(parts)
+
+
+def live_photo(live: dict[str, Any]) -> dict[str, str | None] | None:
+    """{state: none|pending|approved|rejected, reason} from VoiceLink's KYC status (its `status` of the photo: 1, 2, 3). Its `rejection_reason` is free text: it is read for a closed word and goes nowhere else.
+    WHERE the photo stands in that answer is not proven yet (their page shows no example): under `documents` or beside it; None when it is in neither place."""
+    docs = live.get("documents")
+    photo = (docs.get(rules.LIVE_PHOTO) if isinstance(docs, dict) else None) or live.get(rules.LIVE_PHOTO)
+    if not isinstance(photo, dict):
+        return None
+    state = {"1": "pending", "2": "approved", "3": "rejected"}.get(str(photo.get("status"))) or ("pending" if photo.get("uploaded") is True else "none")
+    text = str(photo.get("rejection_reason") or "").lower()
+    return {"state": state, "reason": next((word for word, signs in PHOTO_REASONS if any(x in text for x in signs)), "other") if state == "rejected" else None}
+
+
 def document_kind(label: str) -> str:
     """One of VoiceLink's labels of a missing document as a closed word: aadhaar, gst, pan, photo (the live photo) or other."""
     text = label.lower()
@@ -238,6 +271,10 @@ class BusinessKycService:
         docs: dict[str, Any] = raw_docs if isinstance(raw_docs, dict) else {}
         out["steps"] = {k: bool(isinstance(v, dict) and v.get("uploaded")) for k, v in docs.items() if k in ("pan", "aadhaar", "gst")}
         out["missing"] = [DOCUMENTS[d] for d in NEEDED.get(str(row.get("account_type")), ()) if not out["steps"].get(d)]
+        log.info("business_kyc status_keys %s", status_keys(live))
+        photo = live_photo(live)
+        if photo is not None:
+            out["live_photo"] = photo
         verified_flag = live.get("aadhaar_verified")
         out["aadhaar_verified"] = verified_flag if isinstance(verified_flag, bool) else None
         out["pan_check"] = pan_check(live)
@@ -523,23 +560,33 @@ class BusinessKycService:
             raise refusal("refused")
         return {"redirect_url": url}
 
+    def _photo_state(self, client_id: int) -> str | None:
+        try:
+            return (live_photo(self._api.kyc_status(client_id)) or {}).get("state")
+        except VoicelinkError:
+            return None
+
     def upload(self, token: str, tenant_id: uuid.UUID, document_type: str, content_type: str, content_base64: str) -> dict[str, Any]:
         client_id, _ = self._need_client(token, tenant_id)
-        if content_type not in TYPES or document_type not in ("pan", "aadhaar", "gst") or len(content_base64) > MAX_FILE * 4 // 3 + 16:
-            raise refusal("file_too_big" if len(content_base64) > MAX_FILE * 4 // 3 + 16 else "file_unreadable")
+        photo = document_type == rules.LIVE_PHOTO
+        types, most, too_big = (PHOTO_TYPES, MAX_PHOTO, "photo_too_big") if photo else (TYPES, MAX_FILE, "file_too_big")
+        if content_type not in types or document_type not in (*rules.DOCUMENT_TYPES, rules.LIVE_PHOTO) or len(content_base64) > most * 4 // 3 + 16:
+            raise refusal(too_big if len(content_base64) > most * 4 // 3 + 16 else "file_unreadable")
         try:
             content = base64.b64decode(content_base64, validate=True)
         except (binascii.Error, ValueError):
             raise refusal("file_unreadable") from None
-        if not content or len(content) > MAX_FILE or not content.startswith(MAGIC[content_type]):
-            raise refusal("file_too_big" if len(content) > MAX_FILE else "file_unreadable")
+        if not content or len(content) > most or not content.startswith(MAGIC[content_type]) or (content_type == "image/webp" and content[8:12] != b"WEBP"):
+            raise refusal(too_big if len(content) > most else "file_unreadable")
         try:
-            self._api.kyc_upload(client_id, document_type, f"{document_type}.{TYPES[content_type]}", content, content_type)
+            self._api.kyc_upload(client_id, document_type, f"{document_type}.{types[content_type]}", content, content_type)
         except VoicelinkError as exc:
             if _unavailable(exc):
                 raise refusal("unavailable", status=503) from None
             if exc.status == 413:
-                raise refusal("file_too_big") from None
+                raise refusal(too_big) from None
+            if photo:   # VoiceLink takes no second photo while one is waiting or approved
+                raise refusal("photo_already_sent" if self._photo_state(client_id) in ("pending", "approved") else "file_unreadable") from None
             live = self._live(client_id)
             if live.get(f"{document_type}_verified") is False and not (document_type == "pan" and pan_check(live) == "checking"):   # VoiceLink takes a document only after its number is verified
                 raise refusal("step_order") from None

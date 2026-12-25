@@ -25,6 +25,8 @@ PAN = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 GSTIN = re.compile(r"^(0[1-9]|[12][0-9]|3[0-8])[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 DOCUMENT_TYPES = ("pan", "aadhaar", "gst")
 FILE_TYPES = ("image/jpeg", "image/png", "application/pdf")
+LIVE_PHOTO = "user_photo"   # VoiceLink's word: a photo of the person, taken now (Dec 2026)
+PHOTO_TYPES = ("image/jpeg", "image/png", "image/webp")
 CLEAN = re.compile(r"^[^<>{}\\|\x00-\x1f]*$")   # no markup or control characters in a free-text field
 
 # the closed words, with the sentence the screen may show
@@ -46,6 +48,7 @@ REASONS: dict[str, str] = {
     "gstin_business_only": "A GSTIN is only for a business account.",
     "document_type_invalid": "Choose PAN, Aadhaar or GST.",
     "file_type_invalid": "Upload a JPG, PNG or PDF file.",
+    "photo_type_invalid": "Upload a JPG, PNG or WEBP photo.",
 }
 
 
@@ -148,6 +151,10 @@ def check_gstin(raw: dict[str, Any], account_type: str | None) -> tuple[str, dic
     if account_type == "individual":
         return gstin, {"gst_number": "gstin_business_only"}
     return gstin, ({} if GSTIN.fullmatch(gstin) else {"gst_number": "gstin_invalid"})
+
+
+def check_photo(content_type: Any) -> dict[str, str]:
+    return {} if content_type in PHOTO_TYPES else {"content_type": "photo_type_invalid"}
 
 
 def check_document(raw: dict[str, Any]) -> dict[str, str]:

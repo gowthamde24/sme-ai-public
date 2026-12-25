@@ -932,6 +932,7 @@ POST /v1/tenants/{tenant_id}/phone-kyc/business/cancel
 POST /v1/tenants/{tenant_id}/phone-kyc/business/details
 POST /v1/tenants/{tenant_id}/phone-kyc/business/documents
 POST /v1/tenants/{tenant_id}/phone-kyc/business/gst
+POST /v1/tenants/{tenant_id}/phone-kyc/business/live-photo
 POST /v1/tenants/{tenant_id}/phone-kyc/business/pan
 POST /v1/tenants/{tenant_id}/phone-kyc/business/start
 POST /v1/tenants/{tenant_id}/phone-kyc/business/submit
