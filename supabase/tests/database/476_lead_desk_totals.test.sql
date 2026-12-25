@@ -16,10 +16,10 @@ create function pg_temp.ids(p jsonb) returns text[] language sql as $$ select co
 
 -- business a: its seed lead (new) + 6 more with known times and statuses; business b: 4 more that must never be counted for a
 insert into public.leads (id, tenant_id, company_id, contact_id, status, created_at)
-select gen_random_uuid(), tests.tid('a'), tests.rid('a_company'), tests.rid('a_contact'), s::public.lead_status, now() - make_interval(hours => n)
+select gen_random_uuid(), tests.tid('a'), tests.rid('a_company'), tests.rid('a_contact'), s::public.lead_status, now() - make_interval(hours => n::int)
   from unnest(array['new', 'new', 'in_review', 'qualified', 'qualified', 'disqualified']) with ordinality u(s, n);
 insert into public.leads (id, tenant_id, company_id, contact_id, status, created_at)
-select gen_random_uuid(), tests.tid('b'), tests.rid('b_company'), tests.rid('b_contact'), 'qualified', now() - make_interval(mins => n) from generate_series(1, 4) n;
+select gen_random_uuid(), tests.tid('b'), tests.rid('b_company'), tests.rid('b_contact'), 'qualified', now() - make_interval(mins => n::int) from generate_series(1, 4) n;
 
 -- ---- counts and total
 select is(pg_temp.p2('a_owner', 'a', 50, null, null, null, null) -> 'counts',
