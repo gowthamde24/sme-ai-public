@@ -98,10 +98,10 @@ def details(body: DetailsIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
 
 @router.post("/pan", response_model=StatusOut)
 def pan(body: PanIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
-    pan_number, holder, bad = rules.check_pan(body.model_dump())
+    pan_number, holder, dob, bad = rules.check_pan(body.model_dump())
     if bad:
         raise rules.refuse(bad)
-    return _service(runtime).pan(ctx.principal.token, ctx.tenant.id, pan_number, holder)
+    return _service(runtime).pan(ctx.principal.token, ctx.tenant.id, pan_number, holder, dob)
 
 
 @router.post("/gst", response_model=StatusOut)

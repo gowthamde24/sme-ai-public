@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import binascii
 import logging
+import re
 import secrets
 import uuid
 from collections.abc import Callable
@@ -33,6 +34,8 @@ WORDS = {
     "email_in_use": "That e-mail address is already used for another phone-service account. Please contact us.",
     "pan_mismatch": "The name does not match the PAN card. Type it exactly as on the card.",
     "pan_invalid": "That PAN is not valid. Check the ten characters and try again.",
+    "pan_dob_mismatch": "The date does not match the PAN records. Type it exactly as on the card.",
+    "pan_not_accepted": "The phone service did not accept this PAN. The number may still be right. Please contact us and we will check it.",
     "pan_already_used": "This PAN is already registered with another account. Our team has been told and will get back to you.",
     "pan_reused": "We use the verification you already did for your other business.",
     "gst_invalid": "That GSTIN could not be verified. Check the 15 characters and try again.",
@@ -40,6 +43,7 @@ WORDS = {
     "file_unreadable": "The file could not be read. Please upload a clear photo or PDF (up to 10 MB).",
     "file_too_big": "That file is bigger than 10 MB.",
     "missing_documents": "Some documents are still missing.",
+    "live_photo_needed": "One more step is needed: a live photo. Please contact us and we will help you finish.",
     "refused": "That could not be saved. Please check the details and try again.",
     "not_started": "Start the verification first.",
     "no_line_yet": "We are setting up your line. This takes a short while.",
@@ -105,16 +109,48 @@ def _inr(paise: int) -> str:
     return f"₹{paise // 100:,}" if paise % 100 == 0 else f"₹{paise / 100:,.2f}"
 
 
+PAN_MISMATCH = {2: "pan_mismatch", 4: "pan_dob_mismatch"}   # VoiceLink's pan_match_status: 0 not checked, 1 matched, 2 the name, 3 still checking, 4 the date of birth
+
+
 def pan_refusal_class(message: str) -> str:
-    """Which kind of refusal VoiceLink's own PAN answer is, read from its words and never logged: `duplicate` (the PAN is already used by another account), `mismatch`, `invalid` or `other`."""
+    """Which kind of refusal VoiceLink's own PAN answer is, read from its words and never logged: `duplicate` (the PAN is already used by another account), `mismatch`, `invalid` (only when it says that the PAN is invalid or has a wrong format) or `other`."""
     text = (message or "").lower()
     if any(w in text for w in ("already", "duplicate", "exists", "registered", "in use", "another")):
         return "duplicate"
+    if any(w in text for w in ("dob", "date of birth", "incorporation")):   # "invalid" is then said of the date
+        return "other"
     if any(w in text for w in ("mismatch", "does not match", "name")):
         return "mismatch"
-    if any(w in text for w in ("invalid", "not found", "format", "incorrect", "not valid")):
+    if any(w in text for w in ("invalid", "format", "incorrect", "not valid")):
         return "invalid"
     return "other"
+
+
+LOG_WORDS = frozenset(("failed verification verify service server unavailable try again later limit attempts step complete first business individual company firm partnership type holder match balance wallet permission support "
+                       "not found record source government required invalid date birth dob incorporation").split())
+PAN_FIELDS = ("client_id", "pan_number", "pan_holder_name", "pan_dob")
+DOCUMENT_WORDS = ("aadhaar", "gst", "pan", "photo", "selfie")
+
+
+def log_words(message: str, sent: dict[str, Any]) -> str:
+    """The words of the FIXED list in VoiceLink's message, in its order, for the log. A name may hold such a word ("First Choice Company"), so a word counts only when it is written small (or opens a sentence and
+    a small word follows), stands alone, and is not part of anything we sent."""
+    ours = set(re.findall(r"[a-z]+", " ".join(str(v) for v in sent.values()).lower()))
+    tokens, found, opens = (message or "").split(), [], True
+    for i, token in enumerate(tokens):
+        word = token.strip(".,:;!?()'\"")
+        small = word.islower() or (opens and word.istitle() and i + 1 < len(tokens) and tokens[i + 1].islower())
+        if small and word.lower() in LOG_WORDS and word.lower() not in ours:
+            found.append(word.lower())
+        opens = token.endswith((".", "!", "?", ":"))
+    return " ".join(found) or "none"
+
+
+def document_kind(label: str) -> str:
+    """One of VoiceLink's labels of a missing document as a closed word: aadhaar, gst, pan, photo (the live photo) or other."""
+    text = label.lower()
+    kind = next((w for w in DOCUMENT_WORDS if w in text), "other")
+    return "photo" if kind == "selfie" else kind
 
 
 def is_verified(live: dict[str, Any]) -> bool:
@@ -362,18 +398,19 @@ class BusinessKycService:
             data = exc.data
             if step == "register-details" and "city" in exc.message.lower() and "not found" in exc.message.lower():   # VoiceLink's own list of cities per state: "City 'Anantapur' was not found in the selected state."
                 raise rules.refuse({"city": "city_not_found"}) from None
-            if step == "pan-verify" and data.get("pan_match_status") == 2:
-                raise refusal("pan_mismatch") from None
+            if step == "pan-verify" and data.get("pan_match_status") in PAN_MISMATCH:
+                raise refusal(PAN_MISMATCH[data["pan_match_status"]]) from None
             if step == "pan-verify":
                 kind = pan_refusal_class(exc.message)
-                log.warning("business_kyc pan_refused=%s", kind)   # the class only: never VoiceLink's text, a number or a name
+                log.warning("business_kyc pan_refused=%s status=%s words=%s fields=%s", kind, exc.status, log_words(exc.message, fields), ",".join(f for f in PAN_FIELDS if f in exc.fields) or "none")   # closed words only: never VoiceLink's text, a number or a name
                 if kind == "duplicate":
                     with suppress(Exception):   # the team sees the stuck verification; the worker gives the first month back and removes the empty client
                         self._repo.put(token, tenant_id, client_id, account_type, "stuck", "pan_already_used")
                     raise refusal("pan_already_used") from None
-            raise refusal({"pan-verify": "pan_invalid", "gst-verify": "gst_invalid"}.get(step, "step_order" if exc.status == 422 else "refused")) from None
-        if step == "pan-verify" and data.get("pan_match_status") == 2:
-            raise refusal("pan_mismatch")
+                raise refusal("pan_invalid" if kind == "invalid" else "pan_not_accepted") from None
+            raise refusal({"gst-verify": "gst_invalid"}.get(step, "step_order" if exc.status == 422 else "refused")) from None
+        if step == "pan-verify" and data.get("pan_match_status") in PAN_MISMATCH:   # (3, their PAN source does not answer now, is no failure: the PAN is saved and the shop goes on)
+            raise refusal(PAN_MISMATCH[data["pan_match_status"]])
         self._repo.put(token, tenant_id, client_id, account_type, "in_progress", None)
         return data
 
@@ -381,8 +418,9 @@ class BusinessKycService:
         self._step(token, tenant_id, "register-details", {**fields, "term_and_condition": True}, account_type=str(fields.get("account_type")))
         return self.status(token, tenant_id)
 
-    def pan(self, token: str, tenant_id: uuid.UUID, pan_number: str, holder_name: str) -> dict[str, Any]:
-        self._step(token, tenant_id, "pan-verify", {"pan_number": pan_number.upper(), "pan_holder_name": holder_name})
+    def pan(self, token: str, tenant_id: uuid.UUID, pan_number: str, holder_name: str, pan_dob: str) -> dict[str, Any]:
+        """The date goes to VoiceLink like the PAN itself: never stored, never logged."""
+        self._step(token, tenant_id, "pan-verify", {"pan_number": pan_number.upper(), "pan_holder_name": holder_name, "pan_dob": pan_dob})
         return self.status(token, tenant_id)
 
     def gst(self, token: str, tenant_id: uuid.UUID, gst_number: str) -> dict[str, Any]:
@@ -427,7 +465,14 @@ class BusinessKycService:
             missing = exc.data.get("missing_documents")
             if isinstance(missing, list):
                 labels = [m for m in missing if isinstance(m, str) and len(m) < 40][:5]
+                kinds = {document_kind(m) for m in labels}
+                log.warning("business_kyc submit_missing=%s", ",".join(sorted(kinds)) or "none")
+                if kinds == {"photo"}:
+                    raise refusal("live_photo_needed", extra={"missing": labels}) from None
                 raise refusal("missing_documents", extra={"missing": labels}) from None
+            if re.search(r"\b(photo|selfie)\b", exc.message.lower().replace("_", " ")):   # the same said in words only
+                log.warning("business_kyc submit_missing=photo")
+                raise refusal("live_photo_needed") from None
             self._repo.put(token, tenant_id, client_id, None, "stuck", "submit_refused")   # not a missing document: a person at Stack19 looks
             if self._alert is not None:
                 try:
