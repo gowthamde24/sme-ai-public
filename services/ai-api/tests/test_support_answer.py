@@ -41,7 +41,7 @@ ASKS: dict[str, tuple[str, ...]] = {
     "en": (
         MAIL, MEET, "How do I contact Stack19 support?", "can i talk to your support team", "The app keeps crashing", "Please call customer care, the app is stuck", "there is a problem with the app",
         "Write a mail to the support team about my bill", "I want to schedule a call with support", "what is the support email", "Stack 19 is not working", "app not working",
-        "hello, my app is not opening since morning", "Why is the app not loading?", "send a mail to support@stack19.com", "send mail to the support team",
+        "hello, my app is not opening since morning", "Why is the app not loading?", "send a mail to support@stack19.com", "send mail to the support team", "it says error, my app is not working",
     ),
     "te": (
         "సపోర్ట్ టీమ్‌కి మెయిల్ చేయాలి", "నా యాప్ పని చేయడం లేదు", "యాప్ ఓపెన్ అవ్వట్లేదు, ఒక మీటింగ్ పెట్టండి", "Stack19 సపోర్ట్‌తో మాట్లాడాలి", "యాప్‌లో ఏదో సమస్య వస్తోంది", "కస్టమర్ కేర్‌కి కాల్ చేయాలి", "app పనిచేయట్లేదు",
@@ -58,7 +58,7 @@ OTHERS = (
     "ask ravi to contact support", "Ask Suresh to call the support team", "customer says the app is not working", "tell him that the app is not working", "Call Suresh from support", "send the customer care number to Ravi",
     "call airtel customer care", "contact Samsung support", "our support team needs a phone number", "Did anyone call support?", "my whatsapp app is not working", "the payment app is not working",
     "translate: the app is not working", "The app is working fine", "The mixer is not working", "I have a problem", "I got an issue", "I need help", "Can you support Telugu?", "Book a visit for Ravi tomorrow at 11",
-    "send a mail to all customers about the new app", "What is Stack19?", "What can you do?", "who should I call first?", "How many calls came today?", "I need customer support staff for my shop", "message the team that the app is not working", "send a mail to ravi, the app is not working", "write a message to support local weavers",
+    "send a mail to all customers about the new app", "What is Stack19?", "What can you do?", "who should I call first?", "How many calls came today?", "I need customer support staff for my shop", "a student says the app is not working", "my brother told me the app is not working", "message the team that the app is not working", "send a mail to ravi, the app is not working", "write a message to support local weavers",
     "ఈ కస్టమర్‌కి మెయిల్ చేయి", "రవితో కాల్ షెడ్యూల్ చేయి", "కస్టమర్‌కి చీరతో సమస్య ఉంది", "రవికి సపోర్ట్ నంబర్ పంపు", "రవికి మెసేజ్ పంపు: యాప్ పని చేయడం లేదు", "వాట్సాప్ పని చేయడం లేదు", "యాప్ బాగా పని చేస్తోంది",
     "इस ग्राहक को मेल करो", "रवि के साथ कॉल रखो", "एक ग्राहक को साड़ी में दिक्कत है", "रवि को सपोर्ट नंबर भेजो", "रवि को मैसेज भेजो: ऐप काम नहीं कर रहा", "व्हाट्सऐप काम नहीं कर रहा", "ऐप अच्छा चल रहा है",
     "ಈ ಗ್ರಾಹಕರಿಗೆ ಮೇಲ್ ಮಾಡಿ", "ರವಿ ಜೊತೆ ಕಾಲ್ ಇಡಿ", "ಗ್ರಾಹಕರಿಗೆ ಸೀರೆಯಲ್ಲಿ ಸಮಸ್ಯೆ ಇದೆ", "ರವಿಗೆ ಸಪೋರ್ಟ್ ನಂಬರ್ ಕಳುಹಿಸಿ", "ರವಿಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸಿ: ಆ್ಯಪ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ", "ವಾಟ್ಸಾಪ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ", "ಆ್ಯಪ್ ಚೆನ್ನಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ",

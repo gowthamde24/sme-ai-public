@@ -48,7 +48,7 @@ _BRAND = r"(?:stack\s*-?\s*(?:19|nineteen)|స్టాక్\s*19|स्टै�
 # "customer care / support" is a helpline, not a customer
 _HELPLINE = re.compile(r"customer\s+(?:care|support|service)|కస్టమర్\s*(?:కేర్|సపోర్ట్)|कस्टमर\s*(?:केयर|सपोर्ट)|ಕಸ್ಟಮರ್\s*(?:ಕೇರ್|ಸಪೋರ್ಟ್)")
 _PERSON = re.compile(
-    r"\b(?:customers?|clients?|buyers?|suppliers?|vendors?|dealers?|patients?|parents?|students?|guests?|staff|employees?|workers?|him|her|them|his|their|customerlu|grahak\w*)\b"
+    r"\b(?:customers?|clients?|buyers?|suppliers?|vendors?|dealers?|patients?|parents?|guests?|staff|employees?|workers?|him|her|them|his|their|customerlu|grahak\w*)\b"
     r"|కస్టమర్|వినియోగదారు|క్లయింట్|సప్లయర్|స్టాఫ్|విద్యార్థ|పేషెంట్|వాళ్ళ|వాళ్ల|అతని|ఆమె"
     r"|ग्राहक|कस्टमर|क्लाइंट|सप्लायर|स्टाफ|छात्र|मरीज|उसको|उसे|उनको|उन्हें"
     r"|ಗ್ರಾಹಕ|ಕಸ್ಟಮರ್|ಕ್ಲೈಂಟ್|ಸಪ್ಲೈಯರ್|ಸಿಬ್ಬಂದಿ|ವಿದ್ಯಾರ್ಥಿ|ಅವನಿಗೆ|ಅವಳಿಗೆ|ಅವರಿಗೆ|ಅವರನ್ನು"
@@ -61,6 +61,8 @@ _NOT_NAMES = frozenset(
 )
 _OURS = rf"(?:the |your |{_BRAND}(?:'?s)? |customer |technical |tech )*(?:support|help ?desk|customer care|customer service|{_BRAND}|your team)"
 _TO_SOMEBODY = (
+    # "a pupil says the app is not working", "somebody told me ...": another person's report (what the app or the screen says is the owner's own)
+    re.compile(r"\b(?!it\b|app\b|screen\b|page\b|which\b|that\b)[a-z]+\s+(?:says|said|told|is saying|are saying|say that|complain(?:s|ed)?|is complaining|are complaining)\b"),
     # "ask ravi to contact support", "tell him that the app is not working"
     re.compile(rf"\b(?:ask|tell|remind|inform|let)\s+(?!{_OURS}|me\b|us\b|you\b)\S+(?:\s+\S+)?\s+(?:to|that|know|the app|my app)\b"),
     # "call ravi, the app is not working", "send kalyani: my app is not working"
