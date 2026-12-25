@@ -1,4 +1,4 @@
--- When will my message go? (owner, 25 Dec 2026, 23:44 India time: "send a message to Gowtham" was answered "in 30 seconds"; the outbox then held it for the morning.)
+-- When will my message go? (owner, 25 Dec 2026, 23:44 India time: "send a message to ..." was answered "in 30 seconds"; the outbox then held it for the morning.)
 --
 --   1. public.outbox_approve_said    by night the message is queued for the end of the quiet hours AT ONCE, not for 30 seconds and moved later by the worker. The answer can then say the real time, and Undo works until that time.
 --                                    By day, and where the claim would let it through at night, nothing changes. The quiet hours themselves are not changed.
