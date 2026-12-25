@@ -1,6 +1,6 @@
 # New AI employee
 form:
-It already knows your shop. It knows what Priya knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.
+It already knows your business. It knows what Priya knows: what you sell, your opening hours, your notes and your rules. When you change something, both know it from the next call.
 {label="1. What should your new AI employee do?"}
 ## 1 . What should your new AI employee do?
 Write it in your own words. You can also leave this empty.

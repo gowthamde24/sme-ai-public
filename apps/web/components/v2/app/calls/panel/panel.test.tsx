@@ -108,6 +108,8 @@ describe("Calls at once", () => {
   });
   it("one line (the shop's one included line): the sentences say one call at a time, never 'all are talking', and promise no line", () => {
     const { container, unmount } = draw({ total: 1, inUse: 0, lines: [{ n: 1, state: "open" as const }] });
+    expect(container.textContent).toContain("Your assistant can talk to one caller at a time, on all your numbers together.");
+    expect(container.textContent).not.toContain("1 callers");
     expect(container.querySelector('[data-part="once-note"]')).toHaveTextContent("Your assistant takes one call at a time. If someone calls while it is on a call, their call does not get through.");
     unmount();
     const busy = draw({ total: 1, inUse: 1, lines: [{ n: 1, state: "on_call" as const }] });

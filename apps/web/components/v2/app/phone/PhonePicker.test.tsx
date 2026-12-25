@@ -157,7 +157,7 @@ describe("Add another number (C1's PR 1b, 18 Dec 2026)", () => {
 
 describe("a finished setup (owner, 23 Dec 2026)", () => {
   const fold = () => document.querySelector('[data-part="setup-done"]') as HTMLDetailsElement | null;
-  it("calls on: the finished steps are one closed line, 'Your number is on'; the shop number part stays open outside it", () => {
+  it("calls on: the finished steps are one closed line, 'Your number is on'; the business number part stays open outside it", () => {
     render(<PhonePicker words={WORDS} actions={actions()} own={MINE("calls_on")} canEdit />);
     expect(fold()?.open).toBe(false);
     expect(fold()?.querySelector("summary")?.textContent).toBe("Your number is on");
@@ -165,7 +165,7 @@ describe("a finished setup (owner, 23 Dec 2026)", () => {
     expect(fold()?.contains(document.querySelector('[data-part="my-number"]'))).toBe(true);
     const shop = document.querySelector('[data-part="forward-card"]') as HTMLElement;
     expect(shop.closest("details")).toBeNull();
-    expect(shop.textContent).toContain("Keep your shop number too");
+    expect(shop.textContent).toContain("Keep your business number too");
     expect(shop.querySelector('[data-part="code-on"]')).not.toBeNull();
   });
   it("calls off: never says the number is on", () => {

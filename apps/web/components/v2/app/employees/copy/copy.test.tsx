@@ -9,7 +9,7 @@ vi.mock("@/lib/browser-voice/audio-io", () => ({ primeAudio: vi.fn() }));
 import { wordsFor } from "@/i18n/app-words";
 import { parseEmployee } from "@/lib/api/employees";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
-import { byVoice, examplesFor, pausedBy, teamOf, type AnsweredLines, type MoreLines, type PausedBy } from "@/lib/employees/copy";
+import { byVoice, examplesFor, pausedBy, rowAnswer, teamOf, type AnsweredLines, type MoreLines, type PausedBy } from "@/lib/employees/copy";
 import type { Done } from "@/lib/employees/types";
 
 import type { BrowserVoice } from "../../today/ask/browser-voice";
@@ -55,7 +55,7 @@ describe("the one short form", () => {
   it("one press of Create with nothing typed: the suggested name and voice, and never a phone number", async () => {
     const a = acts();
     draw(a);
-    expect(screen.getByText("It already knows your shop.")).toBeVisible();
+    expect(screen.getByText("It already knows your business.")).toBeVisible();
     expect(part("copy-what")).toHaveTextContent("switched on as soon as you create it, but it answers nobody yet");
     fireEvent.click(create());
     await screen.findByText("Arjun is ready");
@@ -283,6 +283,40 @@ describe("a shop that is paused", () => {
     render(<PausedNote by="support" words={words} base="/b" />);
     expect(part("copy-paused")).toHaveTextContent("Only support can start it again.");
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("a number whose calls are off", () => {
+  const lines = (calls_on: unknown) => parseLines({ lines: [{ id: LINE, number: "+919000000001", employee_id: null, answering: false, calls_on }], calls_at_once: 1 });
+  it("nobody answers it: never 'answers now' and never 'from the next call', before and after a change", async () => {
+    render(<NumbersList first={lines(false)} team={team} mainName="Vijaya" words={words} canEdit actions={{ ...acts(), answeredBy: async () => ({ ok: true, data: lines(false) }) }} only={{ id: NEW, name: "Arjun" }} />);
+    expect(part("who-now")).toHaveTextContent("Vijaya, once calls are on for this number. Nobody answers it now.");
+    fireEvent.click(part("who-let") as HTMLElement);
+    expect(part("job-ask")).toHaveTextContent("Nobody answers until calls are on for this number.");
+    fireEvent.click(screen.getByRole("button", { name: "Yes, change it" }));
+    expect(await screen.findByText(/^Done\./)).toHaveTextContent("Nobody answers until calls are on for this number.");
+    expect(part("who-answers")).not.toHaveTextContent(/answers now|from the next call/i);
+  });
+  it("on, or an older API that does not say: as before", () => {
+    for (const v of [true, undefined]) {
+      cleanup();
+      render(<NumbersList first={lines(v)} team={team} mainName="Vijaya" words={words} canEdit actions={acts()} />);
+      expect(part("who-now"), String(v)).toHaveTextContent("Vijaya answers now");
+    }
+  });
+});
+
+describe("a number's own row", () => {
+  const n = { id: LINE, display: "+91 90000 00001" };
+  const people = [{ id: MAIN, name: "Vijaya", isDefault: true, on: true }, { id: NEW, name: "Arjun", isDefault: false, on: true, gender: "male" as const }];
+  it("names the one who answers, says nobody while paused, and stays as it is for the main assistant", () => {
+    expect(rowAnswer(n, null, LINES(NEW, true), people, "Another AI employee")).toEqual({ key: "phn.calls.on.by.m", name: "Arjun" });
+    expect(rowAnswer({ display: n.display }, null, LINES(NEW, true), people, "x")).toEqual({ key: "phn.calls.on.by.m", name: "Arjun" });
+    expect(rowAnswer(n, null, LINES(NEW, true), [], "Another AI employee")).toEqual({ key: "phn.calls.on.by", name: "Another AI employee" });
+    for (const by of ["shop", "support"] as const) expect(rowAnswer(n, by, LINES(NEW, true), people, "x")).toEqual({ key: "phn.calls.paused" });
+    expect(rowAnswer(n, null, LINES(NEW, false), people, "x")).toBeNull();
+    expect(rowAnswer(n, null, LINES(), people, "x")).toBeNull();
+    expect(rowAnswer(n, null, null, [], "x")).toBeNull();
   });
 });
 

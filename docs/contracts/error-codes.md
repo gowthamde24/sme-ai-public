@@ -305,7 +305,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `mapping_invalid` | 422 | crm_push |  |  | One of the field names does not look right. Use the name the other tool shows. |
 | `mapping_required_missing` | 422 | integrations |  |  | (the sentence varies: show `message`) |
 | `mapping_unsure` | 422 | lead_sources |  | read | I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns. |
-| `maps_url_invalid` | 422 | workspace |  | fields | Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps). |
+| `maps_url_invalid` | 422 | workspace |  | fields | Paste the Google Maps link of your business (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps). |
 | `marketing_blocked` | 409 | outbox |  |  | WhatsApp treats the hello as marketing and this customer has not agreed to marketing. Call instead. |
 | `marks_bad_request` | 422 | marksmessages |  |  | That kind or language is not available. |
 | `marks_count_changed` | 409 | marksmessages |  |  | The number of messages changed since you checked (a guardian may have opted out). Nothing was sent. Check the file again. |
@@ -565,7 +565,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `sheet_refused` | 422 | assistant_context, lead_sources |  | reason | That file is too big. |
 | `sheet_unreachable` | 502 | lead_sources |  |  | Google Sheets could not be reached. Try again. |
 | `sheets_unavailable` | 503 | lead_sources |  |  | Google Sheets cannot be read right now. |
-| `shop_closed` | 409 | main |  |  | The shop is closed that day. |
+| `shop_closed` | 409 | main |  |  | The business is closed that day. |
 | `signature_invalid` | 401 | signup_bounces |  |  | Not authorised. |
 | `signup_closed` | 409 | signup |  |  | Sign-up is not open yet. |
 | `signup_refused` | 409 | signup |  |  | That did not work. Please try again. |

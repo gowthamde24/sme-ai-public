@@ -171,7 +171,7 @@ describe("the conversation", () => {
     expect(bubbles.map((b) => b.getAttribute("data-by")).sort()).toEqual(["owner", "phone", "system", "unknown"]);
     expect(by("owner")).toHaveTextContent(/sent from .+/);
     expect(by("owner")).not.toHaveTextContent("sent by you");
-    expect(by("phone")).toHaveTextContent("sent from the shop phone");
+    expect(by("phone")).toHaveTextContent("sent from the business phone");
     expect(by("system")).toHaveTextContent("automatic message");
     expect(by("unknown")).not.toHaveTextContent(/sent (by|from)|written by|automatic/);
     for (const b of bubbles) {
@@ -678,14 +678,14 @@ describe("photos in the chat (owner, 23 Dec 2026)", () => {
     const thread = withItems({ direction: "in", id: M(2), at, text: "[image]" });
     const line = () => document.querySelector('[data-part="photo-elsewhere"]');
     render(convo({ thread, waiting: null, phoneApp: true }));
-    expect(line()).toHaveTextContent("Photo received. Open it in WhatsApp on the shop's phone.");
+    expect(line()).toHaveTextContent("Photo received. Open it in WhatsApp on the business's phone.");
     expect(document.body).not.toHaveTextContent("[image]");
     cleanup();
     render(convo({ thread, waiting: null }));
     expect(line()).toHaveTextContent("Photo received. It cannot be shown here.");
     cleanup();
     render(convo({ thread: withItems({ direction: "out", id: M(2), at, text: "[image]", status: "sent", by: "phone" }), waiting: null }));
-    expect(line()).toHaveTextContent("Photo sent from the shop's phone.");
+    expect(line()).toHaveTextContent("Photo sent from the business's phone.");
   });
 });
 

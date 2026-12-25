@@ -15,14 +15,14 @@ Customers hear: “the assistant of Neelambari Silks”
 in a
 <select label="This team member speaks … in a … voice from …. (2)">
   options: friendly* | respectful | short and quick=quick
-voice from the shop number .
+voice from the business number .
 friendly “Hi Suresh, …” · +91 98480 xxx10
 legend: Voice
 <radio name=who-voice-66666666-6666-4666-8666-666666666601 label="RamyaRecommended" value=te-ramya checked>
 Ramya Recommended
 <radio name=who-voice-66666666-6666-4666-8666-666666666601 label="Kavitha" value=te-kavitha>
 Kavitha
-What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am → call at 9:30 am. Quick responder talks in Telugu from the shop number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone. Or just ask your assistant
+What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am → call at 9:30 am. Quick responder talks in Telugu from the business number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone. Or just ask your assistant
 [button type=button: “Make Visit booker speak Telugu.”]
 ## When
 Call new enquiries

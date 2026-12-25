@@ -10,8 +10,8 @@ Says it is an AI if asked F Follow-up helper Customers hear: “the assistant of
 in a
 <select label="This team member speaks … in a … voice from …. (2)" disabled>
   options: friendly | respectful* | short and quick=quick
-voice from the shop number .
-respectful “Namaskaram Suresh garu, …” · +91 98480 xxx10 What it will do: Padma asks a price at 4 pm → a message is ready for you at 10 am → you read it and send it. Follow-up helper talks in English from the shop number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
+voice from the business number .
+respectful “Namaskaram Suresh garu, …” · +91 98480 xxx10 What it will do: Padma asks a price at 4 pm → a message is ready for you at 10 am → you read it and send it. Follow-up helper talks in English from the business number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
 {role=alert} Why: WhatsApp only lets us write first with an approved template once a customer’s 24 hours are over. Pick a template and it goes out after your OK.
 - Sravani Reddy Asked a price 2 days ago. WhatsApp’s 24 hours are over.
 - Padma Asked about the blue Pochampally saree 3 days ago. WhatsApp’s 24 hours are over.

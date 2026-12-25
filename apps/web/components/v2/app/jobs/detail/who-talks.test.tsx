@@ -49,14 +49,14 @@ const VOICES = [
 ];
 
 describe("Who talks: the card", () => {
-  it("is a plain sentence with the choice inside: Telugu, friendly, the shop number; with the AI line that cannot be switched off", () => {
+  it("is a plain sentence with the choice inside: Telugu, friendly, the business number; with the AI line that cannot be switched off", () => {
     view();
     expect(card()).toHaveTextContent("Who talks");
     expect(card()).toHaveTextContent("Says it is an AI if asked");
     expect(card()).not.toHaveTextContent("Always says it is an AI");
     expect([pill(1).value, pill(2).value]).toEqual(["te", "friendly"]);
     // the number is the shop's, and only that: a plain word in the sentence, never a choice (the second number is not a product)
-    expect(card().querySelector('[data-part="who-number-word"]')).toHaveTextContent("the shop number");
+    expect(card().querySelector('[data-part="who-number-word"]')).toHaveTextContent("the business number");
     expect(within(card()).queryByRole("combobox", { name: /\(3\)/ })).toBeNull();
     expect(card().textContent).not.toMatch(/second number/i);
     expect(within(card()).getByText(/This team member speaks/)).toBeInTheDocument();

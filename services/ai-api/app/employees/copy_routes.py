@@ -3,7 +3,7 @@
   GET  /v1/tenants/{t}/employees/copy              Owner/Admin: what the one short form starts with: the main assistant, suggested names and voices, the rules the shop has not set yet
   POST /v1/tenants/{t}/employees/copy              Owner/Admin: {id, name, gender, voice_id?, job?, never_say?, rules?, phone_number_id?} -> 201, on at once (the same id again is a retry)
   PUT  /v1/tenants/{t}/employees/{id}/copy         Owner/Admin: {name, gender, voice_id?, job?, never_say?, rules?} all of it together
-  GET  /v1/tenants/{t}/employees/lines             any member: {lines: [{id, number, employee_id|null, answering}], calls_at_once}; null = the main assistant
+  GET  /v1/tenants/{t}/employees/lines             any member: {lines: [{id, number, employee_id|null, answering, calls_on}], calls_at_once}; null = the main assistant
   PUT  /v1/tenants/{t}/employees/lines/{number_id} Owner/Admin: {employee_id|null} who answers this number from the next call on
 On, off and removing go through the route every employee has (POST /employees/{id}/status). Nothing here buys a number.
 NOTE: no `from __future__ import annotations` (request models are attached to the endpoint signatures at registration time)."""

@@ -108,12 +108,12 @@ _DAYS: dict[Lang, tuple[str, ...]] = {
     "kn": ("ಸೋಮವಾರ", "ಮಂಗಳವಾರ", "ಬುಧವಾರ", "ಗುರುವಾರ", "ಶುಕ್ರವಾರ", "ಶನಿವಾರ", "ಭಾನುವಾರ"),
 }
 _EVERY_DAY: dict[Lang, str] = {"en": "every day", "te": "ప్రతి రోజు", "hi": "हर दिन", "kn": "ಪ್ರತಿದಿನ"}
-# Telugu: spoken words with the English business words people use ("shop address", "Timings", "Google Maps"); owner rule: no bookish forms
+# Telugu: spoken words with the English business words people use ("address", "Timings", "Google Maps"); owner rule: no bookish forms
 _WORDS: dict[Lang, dict[str, str]] = {
-    "en": {"address": "Our shop address: {address}", "hours": "Timings: {hours}", "closed": "Closed: {closed}", "link": "Google Maps: {url}", "only_link": "Here is our shop on Google Maps: {url}"},
-    "te": {"address": "మా shop address: {address}", "hours": "Timings: {hours}", "closed": "సెలవు: {closed}", "link": "Google Maps లో చూడండి: {url}", "only_link": "మా shop Google Maps లో ఇక్కడ ఉంది: {url}"},
-    "hi": {"address": "हमारी shop का address: {address}", "hours": "Timings: {hours}", "closed": "बंद: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps पर हमारी shop: {url}"},
-    "kn": {"address": "ನಮ್ಮ shop address: {address}", "hours": "Timings: {hours}", "closed": "ರಜೆ: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps ನಲ್ಲಿ ನಮ್ಮ shop: {url}"},
+    "en": {"address": "Our address: {address}", "hours": "Timings: {hours}", "closed": "Closed: {closed}", "link": "Google Maps: {url}", "only_link": "Here we are on Google Maps: {url}"},
+    "te": {"address": "మా address: {address}", "hours": "Timings: {hours}", "closed": "సెలవు: {closed}", "link": "Google Maps లో చూడండి: {url}", "only_link": "మేము Google Maps లో ఇక్కడ ఉన్నాం: {url}"},
+    "hi": {"address": "हमारा address: {address}", "hours": "Timings: {hours}", "closed": "बंद: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps पर हम यहाँ हैं: {url}"},
+    "kn": {"address": "ನಮ್ಮ address: {address}", "hours": "Timings: {hours}", "closed": "ರಜೆ: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps ನಲ್ಲಿ ನಾವು ಇಲ್ಲಿದ್ದೇವೆ: {url}"},
 }
 
 
