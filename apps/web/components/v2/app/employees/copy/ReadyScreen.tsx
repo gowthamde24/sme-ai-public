@@ -5,7 +5,7 @@ import * as React from "react";
 
 import { primeAudio } from "@/lib/browser-voice/audio-io";
 import { isVoiceLang } from "@/lib/browser-voice/protocol";
-import type { AnsweredLines, Teammate } from "@/lib/employees/copy";
+import type { AnsweredLines, MoreLines, PausedBy, Teammate } from "@/lib/employees/copy";
 import type { Employee } from "@/lib/employees/types";
 
 import { TalkLiveBody } from "../../ds/talk/TalkLive";
@@ -15,11 +15,12 @@ import { AskVoiceContext } from "../../today/ask/ask-store";
 import { btnMain, btnQuiet, surface } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { NumbersList, type LineActions } from "./NumbersList";
+import { PausedNote } from "./WhoCard";
 
 const h2 = "m-0 text-lg font-bold leading-snug text-ink";
 
 /** After Create: talk to it first, then choose the number it answers (one of the shop's, another one, or later). It has no number yet, so nobody else can call it. */
-export function ReadyScreen({ employee, mainName, language, lines, team, words, base, actions }: { employee: Employee; mainName: string; language: string; lines: AnsweredLines | null; team: readonly Teammate[]; words: Words; base: string; actions: LineActions }) {
+export function ReadyScreen({ employee, mainName, language, lines, team, words, base, actions, paused, more }: { paused?: PausedBy; more?: MoreLines; employee: Employee; mainName: string; language: string; lines: AnsweredLines | null; team: readonly Teammate[]; words: Words; base: string; actions: LineActions }) {
   const t = makeT(words);
   const { name } = employee;
   const voice = React.useContext(AskVoiceContext);
@@ -37,11 +38,12 @@ export function ReadyScreen({ employee, mainName, language, lines, team, words, 
         </h2>
         {reached ? null : <p className="m-0 mt-1 text-[15px] text-muted">{t("emp.copy.ready.d")}</p>}
       </div>
+      <PausedNote by={paused} words={words} base={base} />
       <section className={`${surface} flex flex-col gap-3`} data-part="copy-try">
         <h2 className={h2}>{t("emp.copy.try.h")}</h2>
         {/* no voice here: say so. The made-up conversation of other screens is never played for a real employee */}
         {voice ? <Talk employee={employee} language={language} words={words} /> : <p className="m-0 text-base text-ink">{t("emp.calls.try.no_voice")}</p>}
-        <Link href={`${base}/employees/${employee.id}`} prefetch={false} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-text underline underline-offset-2">
+        <Link href={`${base}/employees/${employee.id}?tab=own`} prefetch={false} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-text underline underline-offset-2">
           {t("emp.copy.change", { name })}
         </Link>
       </section>
@@ -52,7 +54,7 @@ export function ReadyScreen({ employee, mainName, language, lines, team, words, 
         ) : lines.lines.length === 0 ? (
           <p className="m-0 text-base text-ink">{t("emp.copy.num.none")}</p>
         ) : (
-          <NumbersList first={lines} team={team} mainName={mainName} words={words} canEdit actions={actions} only={{ id: employee.id, name }} onLines={(now) => setReached(now.lines.some((l) => l.employeeId === employee.id && l.answering))} />
+          <NumbersList first={lines} team={team} mainName={mainName} words={words} canEdit actions={actions} paused={!!paused} more={more} only={{ id: employee.id, name }} onLines={(now) => setReached(now.lines.some((l) => l.employeeId === employee.id && l.answering))} />
         )}
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/phone-number`} prefetch={false} className={btnQuiet}>

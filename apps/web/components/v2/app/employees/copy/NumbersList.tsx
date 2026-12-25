@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 
-import type { AnsweredLine, AnsweredLines, Teammate } from "@/lib/employees/copy";
+import { byVoice, type AnsweredLine, type AnsweredLines, type MoreLines, type Teammate } from "@/lib/employees/copy";
 import type { Done, Refusal } from "@/lib/employees/types";
 
 import { AskOn, LostNote } from "../../jobs/AskOn";
@@ -15,7 +16,7 @@ export type LineActions = { answeredBy: (lineId: string, employeeId: string | nu
  * "Who answers which number": every number of the shop with the one who answers it NOW. A change is asked once first, with both names, and holds from the next call. `only` = the new employee's own view: one button on each number, "Let Arjun answer it"
  * (otherwise a choice of everybody who is on). An employee that is off does not answer: the main assistant does, and the row says so. Not the Owner or an Admin: reads only.
  */
-export function NumbersList({ first, team, mainName, words, canEdit, actions, only, onLines }: { /** the list after a change or a look */ onLines?: (now: AnsweredLines) => void; first: AnsweredLines; team: readonly Teammate[]; mainName: string; words: Words; canEdit: boolean; actions: LineActions; only?: { id: string; name: string } }) {
+export function NumbersList({ first, team, mainName, words, canEdit, actions, only, onLines, paused = false, more = null }: { /** the shop paused its assistant: nobody answers now, whoever is chosen */ paused?: boolean; /** the Owner can add a line */ more?: MoreLines; /** the list after a change or a look */ onLines?: (now: AnsweredLines) => void; first: AnsweredLines; team: readonly Teammate[]; mainName: string; words: Words; canEdit: boolean; actions: LineActions; only?: { id: string; name: string } }) {
   const t = makeT(words);
   const uid = React.useId();
   const [now, setNow] = React.useState(first);
@@ -27,7 +28,9 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
   const rows = React.useRef<Record<string, HTMLLIElement | null>>({});
   const others = team.filter((p) => !p.isDefault);
   const nameOf = (id: string | null): string => (id === null ? mainName : (others.find((p) => p.id === id)?.name ?? t("emp.copy.who.other")));
-  const answers = (l: AnsweredLine): string => nameOf(l.employeeId !== null && l.answering ? l.employeeId : null);
+  const whoOf = (l: AnsweredLine): string | null => (l.employeeId !== null && l.answering ? l.employeeId : null);
+  const answers = (l: AnsweredLine): string => nameOf(whoOf(l));
+  const say = (key: string, id: string | null, vars: Record<string, string>): string => t(paused ? `${key}.paused` : byVoice(key, (id === null ? team.find((p) => p.isDefault) : others.find((p) => p.id === id))?.gender), vars);
 
   const close = (line: string) => {
     setAsk(null);
@@ -48,7 +51,7 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
     onLines?.(out.data);
     // what is said is what the API answered, not what was pressed
     const after = out.data.lines.find((l) => l.id === line.id);
-    if (after) setDone({ line: line.id, text: t("emp.copy.who.done", { name: answers(after), number: after.display }) });
+    if (after) setDone({ line: line.id, text: say("emp.copy.who.done", whoOf(after), { name: answers(after), number: after.display }) });
   };
   const look = async () => {
     setBusy(true);
@@ -79,7 +82,7 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
             >
               <p className="m-0 text-base font-semibold text-ink">{l.display}</p>
               <p className="m-0 text-[15px] text-muted" data-part="who-now">
-                {off ? t("emp.copy.who.off", { name: nameOf(l.employeeId), main: mainName }) : t("emp.copy.who.now", { name: answers(l) })}
+                {off && !paused ? say("emp.copy.who.off", null, { name: nameOf(l.employeeId), main: mainName }) : say("emp.copy.who.now", whoOf(l), { name: answers(l) })}
               </p>
               {!canEdit || asked ? null : only ? (
                 mine ? null : (
@@ -115,7 +118,7 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
                   </select>
                 </div>
               ) : null}
-              {asked ? <AskOn name={l.display} question={t("emp.copy.who.ask", { name: nameOf(asked.to), number: l.display, now: answers(l) })} yes={t("emp.copy.who.yes")} no={t("emp.calls.cancel")} onYes={() => void change(l, asked.to)} onNo={() => close(l.id)} /> : null}
+              {asked ? <AskOn name={l.display} question={say("emp.copy.who.ask", asked.to, { name: nameOf(asked.to), number: l.display, now: answers(l) })} yes={t("emp.copy.who.yes")} no={t("emp.calls.cancel")} onYes={() => void change(l, asked.to)} onNo={() => close(l.id)} /> : null}
               <p role="status" className="m-0 text-[15px] font-semibold text-green-text empty:hidden">
                 {done?.line === l.id ? done.text : ""}
               </p>
@@ -130,10 +133,15 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
           );
         })}
       </ul>
-      {now.lines.length > 1 && now.callsAtOnce > 0 ? (
-        <p data-part="who-share" className="m-0 text-sm text-muted">
+      {now.callsAtOnce === 1 || (now.callsAtOnce > 1 && now.lines.length > 1) ? (
+        <p data-part="who-share" className="m-0 text-[15px] text-ink">
           {now.callsAtOnce === 1 ? t("emp.copy.who.share.one") : t("emp.copy.who.share", { n: now.callsAtOnce })}
         </p>
+      ) : null}
+      {more && now.callsAtOnce === 1 ? (
+        <Link href={more.href} prefetch={false} data-part="who-more" className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-text underline underline-offset-2">
+          {t("emp.copy.who.more", { price: more.price })}
+        </Link>
       ) : null}
     </div>
   );
