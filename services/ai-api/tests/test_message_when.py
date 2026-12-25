@@ -166,7 +166,7 @@ def test_the_answer_comes_from_the_messages_state(state: dict[str, Any], evs: li
     row = _row("Babu Rao", **state)
     assert expected in mw.state_words(row, evs, "en", NOW)
     for lang in ("te", "hi", "kn"):
-        said = mw.state_words(row, evs, lang, NOW)  # type: ignore[arg-type]
+        said = mw.state_words(row, evs, lang, NOW)
         assert "{" not in said and "Babu Rao" in said and said != mw.state_words(row, evs, "en", NOW)
 
 
