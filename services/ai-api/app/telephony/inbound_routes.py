@@ -69,7 +69,12 @@ from app.telephony.call_session import CallPlan, run_call
 from app.telephony.fact_pack import FactPack
 from app.telephony.greeting_audio import GREETINGS
 from app.telephony.inbound_store import InboundStore
-from app.telephony.language_ear import DETECTOR_SILENCE_MS, LanguageEar, allowed_languages
+from app.telephony.language_ear import (
+    DETECTOR_SILENCE_MS,
+    EAR_MODEL,
+    LanguageEar,
+    allowed_languages,
+)
 from app.telephony.model import FirstTokenFallback
 from app.telephony.opening_store import OpeningStore, opening_path
 from app.telephony.refused_calls import CapacityAlarm, MissedCalls
@@ -314,7 +319,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     parts = Parts(
         follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
-        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model="saaras:v3-realtime", silence_ms=DETECTOR_SILENCE_MS, end=True), languages, home, turns=listen_turns)) if listen_turns > 0 else None,   # (v3 whatever the calls use: saaras:v4 does not say how sure it is, measured 23 Dec 2026)
+        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=EAR_MODEL, silence_ms=DETECTOR_SILENCE_MS, end=True), languages, home, turns=listen_turns, decides=True)) if listen_turns > 0 else None,   # (its own model whatever the calls use: language_ear.EAR_MODEL)
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=shop_hours.facts_for(pack, lang) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,
