@@ -6,13 +6,14 @@ import { randomUUID } from "node:crypto";
 import type { Reply } from "@/components/v2/app/cc/kit";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
-import { FABRICS, getCatalogueItem, putQuantity } from "@/lib/api/catalogue";
+import { FABRICS, getCatalogueItem, listCatalogueItems, putQuantity, type ItemPage } from "@/lib/api/catalogue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { failureOf } from "@/lib/api/failure";
 import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, stockOf, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
 import { readPackCached } from "@/lib/packs/read";
 import { backByCount, buildEntry, productSaveInput } from "@/lib/sell/forms";
 import { readSaid, severalIn } from "@/lib/sell/say";
+import { manyIn, type SaidMany } from "@/lib/sell/say-many";
 import { liveSource } from "@/lib/sell/style";
 import { SEAT_STATES, SELL_STYLES, type CourseEntry, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 import { jobsScreens } from "@/lib/screens/flag";
@@ -27,7 +28,7 @@ import { jobsWho } from "../jobs/guard";
  *    `saveItemAction` (a new saree is not shown until it has a photo; the exact price only the Owner's), then the count through the stock call. The other four styles are `PUT /what-you-sell/{style}/{id}` (C1 contract 1.1 part 1): the sheet mints the id of a
  *    NEW entry once per opening, so a retry is the same id again; a price, fee or rate change may answer 403 `mfa_required` (the sheet shows the Security link); ONLY a 404 means "not there yet".
  *  - `removeEntryAction`: `POST /what-you-sell/{style}/{id}/remove` (never for products: the old catalogue page keeps that).
- *  - `understandAction`: a sentence to the sheet's choices by CLOSED words and numbers (lib/sell/say.ts): JOBS=mock, and products.
+ *  - `understandAction`: a sentence to the sheet's choices by CLOSED words and numbers (lib/sell/say.ts): JOBS=mock, and products (several products in one breath: lib/sell/say-many.ts).
  *  - `readAction`: the reading call (`POST /what-you-sell/{style}/read`): the owner's words ("talk") or a file dropped first ("photo", "sheet") to up to 20 drafts and plain notes. Nothing is saved.
  *  - `readSheetAction`: what the assistant "understood" from photos or a sheet (JOBS=mock only; a real workspace uses `readAction` with the uploaded file).
  */
@@ -109,7 +110,7 @@ export async function saveEntryAction(tenantId: string, style: SellStyle, id: st
     }
   }
   const entry = { ...productOf(saved.item, stock.count), stock };
-  return { ok: true, data: { entry, photosPath: saved.item.photos.length === 0 ? `/catalogue/${entryId}` : null, note } };
+  return { ok: true, data: { entry, photosPath: saved.item.photos.length === 0 ? `/catalogue/${entryId}/edit` : null, note } };
 }
 
 /** `POST /what-you-sell/{style}/{id}/remove` (soft remove). Products are removed on the old catalogue page, never here. */
@@ -127,11 +128,34 @@ export async function removeEntryAction(tenantId: string, style: SellStyle, id: 
   }
 }
 
-export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean; left?: string; fullName?: string | null }>> {
+export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean; left?: string; fullName?: string | null; many?: SaidMany | null }>> {
   const ctx = await jobsWho(tenantId, DECIDERS);
   if ("ok" in ctx) return ctx;
   if (!isStyle(style) || typeof text !== "string" || text.trim().length < 3 || text.length > 600) return invalid(ctx.t);
-  return { ok: true, data: { ...readSaid(style, text), several: severalIn(style, text) } };
+  return { ok: true, data: { ...readSaid(style, text), several: severalIn(style, text), many: style === "products" ? manyIn(text) : null } };
+}
+
+/** Which of these names the catalogue has already (the hidden ones too), without regard to case. The API has no search by name, so all pages are read; when the end is not reached the answer is a refusal, never "nothing there". */
+export async function knownItemsAction(tenantId: string, names: readonly unknown[]): Promise<Reply<{ name: string; pricePaise: number | null }[]>> {
+  const ctx = await jobsWho(tenantId, DECIDERS);
+  if ("ok" in ctx) return ctx;
+  const low = (v: string) => v.trim().toLowerCase();
+  const asked = new Set((Array.isArray(names) ? names : []).filter((n): n is string => typeof n === "string" && n.trim() !== "" && n.length <= 200).map(low));
+  if (asked.size === 0 || asked.size > 40) return invalid(ctx.t);
+  if (jobsScreens() === "mock") return { ok: true, data: [] };
+  const found = new Map<string, { name: string; pricePaise: number | null }>();
+  try {
+    let after: string | null = null;
+    for (let page = 0; page < 100; page++) {
+      const r: ItemPage = await listCatalogueItems(ctx.token, tenantId, { limit: 50, includeInactive: true, after });
+      for (const x of r.items) if (asked.has(low(x.name)) && !found.has(low(x.name))) found.set(low(x.name), { name: x.name, pricePaise: x.price_paise });
+      after = r.next_cursor;
+      if (after === null || found.size === asked.size) return { ok: true, data: [...found.values()] };
+    }
+    return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.too_big") }; // (trying again would not help)
+  } catch (error) {
+    return failureOf(error, ctx.t);
+  }
 }
 
 /** What the sheet sends to the reading call (checked again here): the owner's words, or the id of a file it dropped first. */

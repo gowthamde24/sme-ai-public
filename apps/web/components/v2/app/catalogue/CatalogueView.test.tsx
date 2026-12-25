@@ -31,12 +31,12 @@ describe("the catalogue grid", () => {
     const { rerender } = show({ role: "admin" });
     const hidden = card(/Old Banarasi/);
     expect(hidden).toHaveAttribute("data-hidden", "true");
-    expect(within(hidden).getByText("Hidden from customers")).toBeInTheDocument();
+    expect(within(hidden).getByText("Hidden in the catalogue")).toBeInTheDocument();
     expect(hidden.querySelector(".grayscale")).not.toBeNull();
     expect(card(/Maroon Kanchi pattu/)).not.toHaveAttribute("data-hidden");
     rerender(<CatalogueView base={BASE} words={WORDS} role="sales" query={EMPTY_QUERY} items={rows().filter((r) => r.active)} more={null} lead={null} />);
     expect(screen.queryByText(/Old Banarasi/)).toBeNull();
-    expect(screen.queryByText("Hidden from customers")).toBeNull();
+    expect(screen.queryByText("Hidden in the catalogue")).toBeNull();
   });
 
   it("loads photos lazily, gives each picture its box before it loads (no layout shift) and draws the first two at once", () => {

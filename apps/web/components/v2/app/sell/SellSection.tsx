@@ -24,7 +24,7 @@ type Way = { id: "say" | "photos" | "sheet"; icon: ReactNode; href: string | nul
  * The sheet that adds and changes an entry, and the "I understood" card, are ONE lazy chunk (`LazyWork`): this part ships only the buttons and the rows, so the route stays small. `paths` are the existing pages the buttons reuse in a real workspace (the catalogue's
  * photo page, the price list's import): a button with a path is a plain link.
  */
-export function SellSection({ examples, style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets, priceListHref = null, ownLists = false }: { /** this business type has no catalogue: what it says, photographs or imports goes into its OWN lists, drawn under this section (no product list here) */ ownLists?: boolean; /** the price list import, offered inside "Import a sheet" */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: SellExamples; /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
+export function SellSection({ examples, style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets, priceListHref = null, ownLists = false, listed = 0 }: { /** how many items the owner's own lists hold (drawn under this section): an empty product list then points to them, it never says that nothing is here */ listed?: number; /** this business type has no catalogue: what it says, photographs or imports goes into its OWN lists, drawn under this section (no product list here) */ ownLists?: boolean; /** the price list import, offered inside "Import a sheet" */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: SellExamples; /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
   const t = makeT(words);
   const [entries, setEntries] = useState(first);
   const [work, setWork] = useState<Work | null>(null);
@@ -95,7 +95,7 @@ export function SellSection({ examples, style, entries: first, words, base, acti
         <div className="flex items-center justify-between gap-3">
           <h2 id="sell-list" className="m-0 flex items-center gap-2 font-display text-[20px] font-bold leading-tight text-ink">
             {t(`jobs.sell.style.${style}.title`)}
-            <span className="rounded bg-surface-2 px-2.5 py-0.5 text-[13px] font-semibold text-muted">{entries.length}</span>
+            {entries.length === 0 && listed > 0 ? null : <span className="rounded bg-surface-2 px-2.5 py-0.5 text-[13px] font-semibold text-muted">{entries.length}</span>}
           </h2>
           {actions ? (
             <button type="button" data-action="add" aria-haspopup="dialog" onPointerEnter={() => void loadWork()} onFocus={() => void loadWork()} onTouchStart={() => void loadWork()} onClick={(e) => open({ kind: "add" }, e.currentTarget)} className="jb-press inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-brand-edge bg-brand px-4 text-[15px] font-bold text-on-brand">
@@ -108,7 +108,11 @@ export function SellSection({ examples, style, entries: first, words, base, acti
         {entries.length >= SEARCH_FROM ? (
           <input type="search" data-part="find" value={find} onChange={(e) => setFind(e.target.value)} aria-label={t("jobs.sell.search")} placeholder={t("jobs.sell.search")} autoComplete="off" className="min-h-11 w-full rounded-xl border border-edge bg-surface px-3.5 text-[16px] text-ink" />
         ) : null}
-        {entries.length === 0 ? (
+        {entries.length === 0 && listed > 0 ? (
+          <p data-part="in-lists" className="m-0 text-[15px] font-semibold text-ink">
+            {t("wls.title")}: {listed === 1 ? t("wls.items.one") : t("wls.items", { n: listed })}
+          </p>
+        ) : entries.length === 0 ? (
           <p data-part="empty" className="m-0 rounded-xl border border-dashed border-edge px-4 py-6 text-center text-[15px] text-muted">
             {t("jobs.sell.empty")}
           </p>
@@ -140,7 +144,7 @@ export function SellSection({ examples, style, entries: first, words, base, acti
       </section>
       )}
 
-      {work && actions ? <LazyWork ownLists={ownLists} priceListHref={priceListHref} examples={examples} style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
+      {work && actions ? <LazyWork ownLists={ownLists} priceListHref={priceListHref} examples={examples} style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} entries={entries} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
     </div>
   );
 }

@@ -6,10 +6,13 @@ import type { SellEntry } from "./types";
 export const leftOfRead = (raw: string, entries: readonly SellEntry[], named: readonly string[] = []): string => leftParts(raw, entries, named).join(", ");
 
 /** The same, part by part: one a line, they go back into the box for the owner to correct. */
-export function leftParts(raw: string, entries: readonly SellEntry[], named: readonly string[] = []): string[] {
+export function leftParts(typed: string, entries: readonly SellEntry[], named: readonly string[] = []): string[] {
+  // as the reading does: one spelling of every letter (ड़), and the number of a line in a list ("1. Haircut 200") is nothing that was left out
+  const plain = (x: string) => x.normalize("NFC").replace(/^[^\S\n]*\(?\d{1,2}(?:[.)]\s*(?=\p{L})|(?:\.[^\S\n]+|\)[^\S\n]*)(?=\d))/gmu, ""); // "1. 2 BHK flat" too, not "1.5 kg"
+  const raw = plain(typed);
   // (the reading may have opened a space at a comma: "Cement,OPC 380 to 400" is named "Cement, OPC 380 to 400")
   const as = (part: string) => new RegExp(part.split(/[\s,]+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s,]+"));
-  const said = named.reduce((rest, part) => rest.replace(as(part), "\n"), raw);
+  const said = named.reduce((rest, part) => rest.replace(as(plain(part)), "\n"), raw);
   const numbers = new Set<number>();
   const words = new Set<string>();
   const wordsIn = (x: string) => x.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? [];
@@ -28,7 +31,7 @@ export function leftParts(raw: string, entries: readonly SellEntry[], named: rea
     .map((x) => x.replace(/\s+/g, " ").trim())
     .filter((x) => {
       const n = asciiDigits(x).match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
-      return n.length > 0 && !n.some((k) => numbers.has(Number(k.replace(/,/g, "")))) && !wordsIn(x).some((w) => words.has(w));
+      return n.length > 0 && /\p{L}/u.test(x) && !n.some((k) => numbers.has(Number(k.replace(/,/g, "")))) && !wordsIn(x).some((w) => words.has(w));
     });
   return [...named, ...others];
 }

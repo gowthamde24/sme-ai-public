@@ -167,3 +167,14 @@ def test_a_goodbye_the_stripper_cannot_see_still_never_arms_the_hang_up_after_a_
     events2: list[str] = []
     reply_to("కాస్ట్ చెప్తారా?", "ధర ఈ call లో చెప్పలేనండీ, shop కి వస్తే అక్కడే అన్ని details చూడొచ్చు అండీ, మీరు వచ్చినప్పుడు అడగండి [END]", events2)
     assert "end" not in events2 and "invited" in events2, events2
+
+
+@pytest.mark.parametrize("size", [1, 2, 4, 9, 1000])
+def test_a_goodbye_behind_a_long_answer_goes_whatever_size_the_pieces_arrive_in(size: int) -> None:
+    """24 Dec 2026: a full stop that arrived without its blank made the goodbye look like a part of the long sentence before it."""
+    llm = PhoneLlm(Inner(LONG_THEN_BYE, size), "Lakshmi Narasimha Silks", lambda: "te")
+    said = run(collect(llm.stream("SYSTEM", [*HISTORY, {"role": "user", "content": "అదే ప్రైస్ డీటెయిల్స్ కావాలి"}], "m")))
+    assert said.strip().endswith("అక్కడే చూడొచ్చు.") and "bye" not in said
+
+
+LONG_THEN_BYE = "ప్రైస్ డీటెయిల్స్ ఈ కాల్ లో చెప్పలేనండీ, shop కి వస్తే అక్కడే చూడొచ్చు. సరే, thank you, bye! [END]"

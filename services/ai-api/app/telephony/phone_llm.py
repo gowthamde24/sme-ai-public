@@ -10,10 +10,12 @@ An invitation ("anything else?") ends the turn (app/telephony/closing.py): nothi
 # ruff: noqa: E501
 from __future__ import annotations
 
+import logging
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from contextlib import aclosing
 
-from app.conversation import owner_note
+from app.conversation import own_thoughts, owner_note
 from app.conversation.parts import StreamingLlm
 from app.opening.honesty import (
     about_the_goods,
@@ -24,7 +26,19 @@ from app.opening.honesty import (
     is_identity_question,
 )
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import call_back_number, closing, persona, triggers
+from app.telephony import (
+    apology,
+    call_back_number,
+    closing,
+    language_rule,
+    owner_wish,
+    persona,
+    tone,
+    triggers,
+    visit_question,
+)
+
+logger = logging.getLogger(__name__)
 
 SENTENCE_END = re.compile(r"[.!?\u0964]+[\"')\u201d]*(?:\s+|$)")
 _SHORTENED = re.compile(r"(?:^|[\s(])(?:rs|dr|st|రూ|డా|रु|रू|डॉ|ರೂ|ಡಾ)$", re.IGNORECASE)   # "Rs. 900", "Dr. Rao": no sentence ends here
@@ -43,6 +57,7 @@ def first_sentence(text: str) -> int:
             return m.end()
     return 0
 
+DECIDED = frozenset({"stop", "stop_unsure", "handover", "voicemail"})
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
 
@@ -57,6 +72,7 @@ class PhoneLlm:
         self.follow_up: follow_up_mod.FollowUp | None = None   # who the hand-over line names (set by the call and the rehearsal); None: the team
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.code_says: Callable[[str], None] = lambda _line: None   # tells the voice's guard that the next words are the code's own (app/talk_training/guard.py)
+        self.asks_again: Callable[[str], None] = lambda _line: None   # a question of ours that is said once more, or "anything else?": checked like the model's words, but not dropped as a repeat (guard.py)
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
@@ -65,9 +81,23 @@ class PhoneLlm:
         self._denied = False            # a reply about the goods ended on "it is not a machine" and named no goods
         self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
         self._offered = False           # "if you do not want our calls, tell me" was the last thing said
+        self._kept: list[str] | None = None   # events of the reply that is being looked at after a bare "okay"
+        self.goal_call = False          # an outgoing goal call: a wish for the owner is heard in more words there (nothing else writes it down: owner_wish.py)
+        self._refused = False           # somebody who may not hear the subject was refused on this call (the {refusal} tag is seen only here: it is taken out before the history and the voice)
+        self._invite_heard = False      # "anything else?" was heard by the caller at some point of this call
+        self._spoke_in: str | None = None   # the call's language at the reply before this one, and whether it ever changed on this call
+        self._switched = False
+        self.speaks_now: Callable[[str, bool], bool] = lambda _language, named: named   # the reply says "I will speak Telugu now" (and: did the caller name Telugu in this turn?): may it say so? The call then follows (call_session.py: reply_says)
+        self._asked_again = False       # "sorry, say that again?" was said in place of such a sentence
+        self.replies = self.language_notes = self.other_script = self.other_script_switched = self.notes_cut = self.thoughts_cut = 0   # (counts())
+        self.languages_unsaid = 0       # sentences that announced a language nobody had asked for, and were not spoken
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
+
+    def starts_in(self, language: str) -> None:
+        """The line's language, before the first word: a switch in the caller's very first turn counts as one too."""
+        self._spoke_in = language
 
     @property
     def raw(self) -> StreamingLlm:
@@ -87,8 +117,46 @@ class PhoneLlm:
         self.code_says(line)
         return line
 
+    def _wants_person(self, text: str, asked: Callable[[str], bool]) -> bool:
+        return owner_wish.heard(text, asked) if self.goal_call else asked(text)
+
+    def _once_more(self, line: str) -> str:
+        """A line the code adds that is NOT one of its fixed answers: the voice's guard looks at it like at the model's own words."""
+        self.asks_again(line)
+        return line
+
+    def _heard_ours(self, messages: list[dict[str, str]]) -> tuple[list[str], bool, bool]:
+        """Our lines as the caller HEARD them (the history keeps no more), whether the last one asked "anything else?", and whether any did. Asked but cut off before it was heard (24 Dec 2026): not asked."""
+        ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
+        before = messages[-2] if len(messages) > 1 else {}   # (a reply of which nothing was heard is not in the history: then two caller turns stand together)
+        asked = before.get("role") == "assistant" and closing.has_invitation(before.get("content", ""))
+        self._invite_heard = self._invite_heard or any(closing.has_invitation(text) for text in ours)
+        return ours, asked, self._invite_heard
+
+    def _in_the_calls_language(self, lines: list[str]) -> list[str]:
+        """Our earlier lines that still count for the language of the next one: once the call has changed its language, the old language's lines do not."""
+        return [t for t in lines if not self._switched or closing.language_of([t], self._language()) == self._language()]
+
+    def _line_language(self, lines: list[str]) -> str:
+        """The language of a line the code adds: that of these lines (the reply, else our line before it), but after a switch always the call's own (24 Dec 2026: a call had just become Kannada, the model still wrote
+        "సరే అండీ, thank you.", and "anything else?" was asked in Telugu)."""
+        return self._language() if self._switched else closing.language_of(lines, self._language())
+
+    def _anything_else(self, lines: list[str], said: str = "") -> str:
+        """The one "anything else?". `said`: what this reply has already spoken; an "okay" in it is not said a second time ("సరే అండీ. సరే, ఇంకేమైనా ఉంటే చెప్పండి.")."""
+        line = persona.ANYTHING_ELSE.get(self._line_language(lines), persona.ANYTHING_ELSE["en"])
+        return self._once_more(closing.without_first_okay(line) if closing.says_okay(said) else line)
+
+    def _bye(self, lines: list[str]) -> str:
+        return self._fixed(persona.CALL_BYE.get(self._line_language(lines), persona.CALL_BYE["en"]))
+
+    def _walk_in(self) -> bool:
+        return not self.goal_call and self.follow_up is not None and self.follow_up.walk_in
+
     def _event(self, name: str) -> None:
-        if self._on_event is not None:
+        if self._kept is not None:
+            self._kept.append(name)   # after a bare "okay": `stream` decides what becomes of it
+        elif self._on_event is not None:
             self._on_event(name)
 
     async def _after_admitting(self, system: str, messages: list[dict[str, str]], model: str, language: str, about_goods: bool) -> AsyncIterator[str]:
@@ -96,7 +164,7 @@ class PhoneLlm:
         "I do not have that here" is said, so a question is never left with the AI sentence only."""
         for _ in range(2):
             held, said = "", ""
-            async for piece in self._inner.stream(system, messages, model):
+            async for piece in self._model(system, messages, model):
                 held += piece
                 while (end := first_sentence(held)) and not (claims_to_be_human(said + held[:end], about_goods=about_goods) and claims_to_be_human(said + held, about_goods=about_goods)):   # (a good sentence is kept, also when a claim comes in the same piece)
                     yield held[:end]
@@ -110,10 +178,7 @@ class PhoneLlm:
                 yield held
             if said or held.strip():
                 return
-        if self.no_number:
-            yield self._fixed(call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"]))
-        else:
-            yield follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
+        yield self._cannot_say(language)
 
     async def _about_goods(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
         """The answer to "machine or handloom?": "it is not a machine" waits for the words that say how it is made. When none come, `stream` cuts it like any other claim."""
@@ -129,17 +194,193 @@ class PhoneLlm:
             self._denied = True
             yield held
 
+    async def _model(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        """What the model writes, without a note of ours it repeats (owner_note.unspoken) and without its own notes (own_thoughts.only_spoken). When only a note of ours was written, the caller is asked to say it again;
+        when only its own notes were, the model is asked once more, and after that the honest "I will ask the owner" is said: never silence."""
+        language = self._language()
+        thoughts, notes = self.thoughts_cut, self.notes_cut
+
+        def note() -> None:
+            self.notes_cut += 1
+
+        def thought() -> None:
+            self.thoughts_cut += 1
+
+        for attempt in range(2):
+            wrote, waiting = False, ""   # (blanks and the end mark wait for a word: a reply of nothing but notes must not end the call)
+            try:
+                async for piece in own_thoughts.only_spoken(owner_note.unspoken(self._inner.stream(system, messages, model), note), language, thought, keep=persona.END_MARK, phone=True):
+                    if not wrote:
+                        waiting += piece
+                        words = waiting.replace(persona.END_MARK, "").strip()
+                        if persona.END_MARK.startswith(words):   # ("" too)
+                            continue
+                        wrote, piece = True, waiting
+                    yield piece
+            except Exception as err:   # noqa: BLE001 - only the second try: the line below is said instead of nothing
+                if attempt == 0 or wrote:
+                    raise
+                logger.warning("phone_thoughts second try failed: %s", err.__class__.__name__)
+            if wrote:
+                return
+            if self.thoughts_cut == thoughts:
+                if self.notes_cut > notes:
+                    yield self._fixed(apology.lines_of(language)[0])
+                elif waiting:
+                    yield waiting
+                return
+        yield self._fixed(apology.lines_of(language)[0]) if self.goal_call else self._cannot_say(language)   # (a goal call promises nothing)
+
+    def _cannot_say(self, language: str) -> str:
+        if self.no_number:
+            return self._fixed(call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"]))
+        return follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
+
+    def counts(self) -> str:
+        """For one log line at the end of a call: numbers only. replies: written ones (also those talked over); language_note: requests that carried the call's language after a switch; other_script: replies in
+        another language's letters than the call's (English from three words on), and how many of them came after a switch; unsaid: "I will speak Telugu now" not spoken; notes_cut: notes of ours the model repeated; thoughts_cut: sentences of its own notes that were left out."""
+        return (f"replies={self.replies} language_note={self.language_notes} other_script={self.other_script} other_script_after_switch={self.other_script_switched} "
+                f"unsaid={self.languages_unsaid} notes_cut={self.notes_cut} thoughts_cut={self.thoughts_cut}")
+
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        """The reply (`_reply`), counted for the end of the call."""
+        before, wrote = self._language(), ""
+        try:
+            async with aclosing(self._reply(system, messages, model)) as pieces:
+                async for piece in pieces:
+                    wrote += piece
+                    yield piece
+        finally:
+            if wrote.strip():
+                self.replies += 1
+                if closing.language_of([wrote], self._language()) not in (before, self._language()):   # (the call may follow its own reply)
+                    self.other_script += 1
+                    self.other_script_switched += self._switched
+
+    async def _reply(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncGenerator[str, None]:
+        """(24 Dec 2026, two synthetic calls ended after a plain "okay") A caller's bare polite word ("okay", "సరే", "ठीक है", "ಸರಿ") that is not the answer to "anything else?": every sentence of the reply is spoken
+        as soon as it would be after any other turn; only a goodbye, a thank-you or an "anything else?" of the model is kept back. Did the model try to close (its end mark, a goodbye, or only a thank-you)?
+          * it also said something ("Sunday at four is noted. Thank you."): the one "anything else?" of the call comes after it, unless it asks something itself;
+          * it was nothing but a goodbye: the real question our last line ended on once more (once), else "anything else?", else (asked before, or somebody was refused on this call) one short goodbye;
+          * a bare "okay" of the model in the language the call has just left is not spoken (24 Dec 2026), and "okay" is said once, not twice;
+          * nothing but "Great!" (to a question of ours) or "Sure! Thank you.": that word, and our question again only when a yes does not answer it ("which day?"), else "anything else?".
+        Any other reply is spoken as the model wrote it."""
+        self._kept = None
+        self._switched = self._switched or self._spoke_in not in (None, self._language())
+        self._spoke_in = self._language()
+        last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
+        ours, asked_more, invited_before = self._heard_ours(messages)
+        if asked_more or not closing.polite_only(last):
+            async for piece in self._stream_once(system, messages, model):
+                yield piece
+            return
+        events: list[str] = []
+        self._kept = events
+        flow = closing.WithoutGoodbye()
+        raw, spoken, decided = "", "", False   # `decided`: one of the code's own answers (do not call, hand-over, a mailbox): spoken whole, as it is
+        try:
+            async for piece in self._stream_once(system, messages, model):
+                raw += piece
+                decided = decided or bool(DECIDED & set(events))
+                for out in (piece,) if decided else flow.feed(piece):
+                    if decided or not self._old_okay(out):
+                        spoken += out
+                        yield out
+            for out in flow.rest():
+                if not self._old_okay(out):
+                    spoken += out
+                    yield out
+        finally:
+            if self._kept is events:   # (a turn that was talked over may be tidied up only after the next one has begun)
+                self._kept = None
+        news = spoken.strip()
+        question = closing.last_question(ours[-1]) if self._in_the_calls_language(ours[-1:]) else None   # (never word for word in the language the call has left)
+        if question is not None and self._walk_in() and visit_question.asked_enough(messages) and visit_question.of_a_visit(messages, question):
+            question = None   # asked twice already, in whatever words
+        tried_to_close = flow.closing or (not news and bool(flow.said.strip())) or bool({"invited", "end"} & set(events))
+        if DECIDED & set(events) or not (raw.strip() or events) or (not tried_to_close and (question is None or closing.has_substance(news))):
+            for name in events:
+                self._event(name)
+            return
+        self.awaiting_more = False
+        lines = [raw, *self._in_the_calls_language(ours[-1:])]
+        gap = " " if spoken and not spoken[-1].isspace() else ""
+        if closing.has_substance(news):
+            if closing.asks_something(news):
+                return   # their answer is waited for, as after any question
+            if not invited_before and not self._refused and not flow.invited:
+                yield gap + self._anything_else(lines, spoken)
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            return
+        if question is not None and closing.times_asked(question, ours) < 2 and (not news or closing.wants_more_than_yes(question)):
+            yield gap + self._once_more(question)   # the question they did not answer, once more, briefly (no thank-you)
+            return
+        if not invited_before and not self._refused:
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            yield gap + self._anything_else(lines, spoken)
+            return
+        self._event("end")   # nothing is left to ask: one short goodbye now, not eight silent seconds first (they can still talk over it)
+        yield gap + self._bye(lines)
+
+    def _old_okay(self, out: str) -> bool:
+        """After a switch: nothing but a polite word, in the letters of another language than the call's."""
+        return self._switched and closing.polite_only(out) and closing.language_of([out], self._language()) != self._language()
+
+    async def _true_about_language(self, pieces: AsyncIterator[str], both: list[str]) -> AsyncIterator[str]:
+        """(24 Dec 2026) "I will speak Telugu now" is spoken only when it is true: the call speaks it already, or the caller named that language in this turn (or was heard speaking it), and then the call follows. Else the sentence is left out.
+        A sentence is held only while it is short (as GoodbyeStripper does) or names a language; anything else flows."""
+        buf, passing, passed, dropped = "", False, "", False
+
+        def keep(sentence: str) -> str:
+            nonlocal dropped
+            language = language_rule.announced(sentence)
+            if language is None or language == self._language():
+                return sentence
+            if self.speaks_now(language, any(language_rule.names(text, language) for text in both)):
+                return sentence
+            dropped = True
+            self.languages_unsaid += 1
+            logger.info("phone_language_unsaid language=%s", language)   # (a code, never the words)
+            return language_rule.without_announcement(sentence)   # (only that clause goes: a price behind it is spoken)
+
+        async for piece in pieces:
+            buf += piece
+            while (end := SENTENCE_END.search(buf)) is not None and (end.end() < len(buf) or buf[-1].isspace()):
+                sentence, buf = buf[: end.end()], buf[end.end():]
+                out, passing = (sentence if passing else keep(sentence)), False
+                passed += out
+                if out:
+                    yield out
+            if buf and (passing or (len(buf) > closing.GoodbyeStripper.HOLD_CHARS and not language_rule.names_one(buf))):
+                passing = True
+                passed += buf
+                yield buf
+                buf = ""
+        if buf:
+            out = buf if passing else keep(buf)
+            passed += out
+            if out:
+                yield out
+        if dropped and not closing.has_substance(passed.replace(persona.END_MARK, "")):   # nothing else was said: they are asked to say it again (once in a call), then whether there is anything else; after both the quiet check speaks
+            gap = " " if passed and not passed[-1].isspace() else ""
+            if not self._asked_again:
+                self._asked_again = True
+                yield gap + self._fixed(apology.lines_of(self._language())[0])
+            elif not self._invite_heard and not self._refused:
+                self.invited = self.awaiting_more = True
+                self._event("invited")
+                yield gap + self._anything_else([], passed)
+
+    async def _stream_once(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
         last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))   # the caller's words only: the owner's one-reply note is not theirs
         both = [last, *self.also_heard()]   # each looked at by itself, never joined
         language = self._language()
         user_turns = sum(1 for m in messages if m.get("role") == "user")
-        ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
-        # (the history is looked at too: a text rehearsal makes a new one of these for every turn)
-        asked_more = self.awaiting_more or (bool(ours) and closing.has_invitation(ours[-1]))
+        ours, asked_more, invited_before = self._heard_ours(messages)   # (from the history: a text rehearsal makes a new one of these for every turn)
         self.awaiting_more = False
-        invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         ours_last = ours[-1] if ours else ""
         offered, self._offered = self._offered or ours_last.rstrip().endswith(tuple(persona.OFFER_NO_CALLS.values())), False
         asked_not_to_call = triggers.asks_not_to_call(ours_last)   # the model itself asked it (a goal call, persona.outbound_goal_prompt rule 15), or this is a new object in a text rehearsal
@@ -175,14 +416,14 @@ class PhoneLlm:
         if asked_more and closing.nothing_more(last):
             # asked "anything else?", they have nothing more: one short goodbye, and the call ends (they can still talk over it)
             self._event("end")
-            yield self._fixed(persona.CALL_BYE.get(language, persona.CALL_BYE["en"]))
+            yield self._bye(self._in_the_calls_language([ours_last]))
             return
         if user_turns <= VOICEMAIL_LOOKS and triggers.voicemail_greeting(last):
             self._event("voicemail")
             if self._voicemail_action == "leave_message":
                 yield self._fixed(persona.VOICEMAIL_MESSAGE.get(language, persona.VOICEMAIL_MESSAGE["en"]).replace("{business}", self._business))
             return
-        if any(triggers.person_asked_explicitly(text) for text in both):
+        if any(self._wants_person(text, triggers.person_asked_explicitly) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._fixed(self._handover(language))
@@ -216,7 +457,7 @@ class PhoneLlm:
                 return
             messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
             last = rest
-        elif any(triggers.person_requested(text) for text in both):
+        elif any(self._wants_person(text, triggers.person_requested) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._fixed(self._handover(language))
@@ -230,11 +471,19 @@ class PhoneLlm:
         stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
-        model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._inner.stream(system, messages, model)
+        if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
+            self.language_notes += 1
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]
+        elif not admitted and messages and messages[-1].get("role") == "user" and language_rule.other_indian_sentence(last, language) and not any(language_rule.about_language(text) for text in both):   # (no switch yet: nothing told the model how to take such a turn; behind the AI sentence it is shown the rest of the turn only, as before)
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.answer_only(messages[-1]["content"])}]
+        model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._model(system, messages, model)
         self._denied = False
         if about_goods and not admitted:
             model_pieces = self._about_goods(model_pieces)
-        async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
+        if self._walk_in() and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
+            model_pieces = visit_question.let_go(messages, model_pieces, visit_question.LET_GO.get(self._line_language(ours[-1:]), visit_question.LET_GO["en"]))
+        shown = invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces)
+        async for piece in shown if stripper is None else self._true_about_language(shown, both):
             if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):
                 if not admitted:   # (else it was said at the start of this reply)
                     self.honest_answers += 1
@@ -263,12 +512,18 @@ class PhoneLlm:
                 held = ""
         if held and held != mark:
             yield held
+        self._refused = self._refused or any(tone.is_refusal(text) for text in [*ours, said])
         if said and triggers.says_wont_call(said):
             # what the assistant tells the caller is what is recorded (30 Nov 2026): "we will not call you again" ends the call as a do-not-call, however the model came to say it
             self._event("stop")
             return
         if stripper is not None and (stripper.stripped or end_blocked or (said and GOODBYE_AT_END.search(said))) and not invitation.invited:
-            # the answer is given, the goodbye is not: the caller may still have something to say, so the one short goodbye comes after about five quiet seconds (the same rule as after 'anything else?')
+            # the answer is given, the goodbye is not (24 Dec 2026: before, the call then closed after five quiet seconds without anyone asking "anything else?"). The reply asks a question already:
+            # their answer is waited for, as after any question. Else the one "anything else?" of the call; once that was asked, the old way
+            if closing.asks_something(said.replace(mark, "")):
+                return
+            if not invited_before and not self._refused:   # (12 Nov 2026: a person who may not hear the subject is not asked "anything else?")
+                yield (" " if said and not said[-1].isspace() else "") + self._anything_else([said.replace(mark, ""), *self._in_the_calls_language([ours_last])], said)
             self.invited = self.awaiting_more = True
             self._event("invited")
             return

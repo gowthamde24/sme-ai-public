@@ -4,7 +4,7 @@ import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { parseItem } from "@/lib/api/materials";
 import { ITEM_JSON } from "@/lib/api/materials-fixtures";
 
-const api = { put: vi.fn(), remove: vi.fn(), reorder: vi.fn(), defs: vi.fn(), custom: vi.fn() };
+const api = { get: vi.fn(), put: vi.fn(), remove: vi.fn(), reorder: vi.fn(), defs: vi.fn(), custom: vi.fn() };
 const revalidatePath = vi.fn();
 const redirectMock = vi.fn((to: string) => {
   throw new Error(`NEXT_REDIRECT:${to}`);
@@ -15,6 +15,7 @@ vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", emai
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
 vi.mock("@/lib/api/materials", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/materials")>()),
+  getMaterialItem: (...a: unknown[]) => api.get(...a),
   putMaterialItem: (...a: unknown[]) => api.put(...a),
   removeMaterialPhoto: (...a: unknown[]) => api.remove(...a),
   reorderMaterialPhotos: (...a: unknown[]) => api.reorder(...a),
@@ -25,7 +26,7 @@ vi.mock("@/lib/api/custom-fields", async (importOriginal) => ({
   putCatalogueCustom: (...a: unknown[]) => api.custom(...a),
 }));
 
-import { removeMaterialPhotoAction, reorderMaterialPhotosAction, saveMaterialAction, saveMaterialCustomAction } from "./actions";
+import { removeMaterialPhotoAction, reorderMaterialPhotosAction, saveMaterialAction, saveMaterialCustomAction, setMaterialAssistantAction } from "./actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const ITEM = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
@@ -64,6 +65,31 @@ describe("saving a product", () => {
   it("a rejected session goes to sign-in", async () => {
     api.put.mockRejectedValue(new ApiAuthError("x"));
     await expect(saveMaterialAction(T, ITEM, input)).rejects.toThrow("NEXT_REDIRECT:/login");
+  });
+});
+
+describe("the assistant may talk about this", () => {
+  it("sends the product as it is with that one switch; an older API is never sent it; an ordinary save never sends it", async () => {
+    const now = parseItem({ ...ITEM_JSON, assistant_may_tell: true });
+    api.get.mockResolvedValue(now);
+    api.put.mockResolvedValue({ item: { ...now, assistant_may_tell: false }, created: false });
+    expect(await setMaterialAssistantAction(T, ITEM, false)).toEqual({ ok: true });
+    expect(api.put).toHaveBeenCalledExactlyOnceWith("tok", T, ITEM, { name: now.name, sellUnit: now.sell_unit, areaUnit: now.area_unit, stockStatus: now.stock_status, active: now.active, assistantMayTell: false });
+    api.put.mockClear();
+    api.get.mockResolvedValue(parseItem(ITEM_JSON));
+    expect(await setMaterialAssistantAction(T, ITEM, false)).toMatchObject({ ok: false, stale: true });
+    expect(api.put).not.toHaveBeenCalled();
+    await saveMaterialAction(T, ITEM, { ...input, active: false });
+    expect(api.put.mock.calls[0][3]).not.toHaveProperty("assistantMayTell");
+    await saveMaterialAction(T, ITEM, { ...input, active: false, assistantMayTell: true }); // (only the last photo went)
+    expect(api.put.mock.calls[1][3]).toMatchObject({ active: false, assistantMayTell: true });
+  });
+  it("a refusal (Sales) is said in our words", async () => {
+    api.get.mockResolvedValue(parseItem({ ...ITEM_JSON, assistant_may_tell: true }));
+    api.put.mockRejectedValue(refusal(403, "forbidden"));
+    const r = await setMaterialAssistantAction(T, ITEM, false);
+    expect(r.ok).toBe(false);
+    expect(JSON.stringify(r)).not.toContain("API's own");
   });
 });
 

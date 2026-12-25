@@ -4,13 +4,17 @@ required to go live; training is optional and every new assistant starts with wo
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
 from app.rpc_base import RpcClient
-from app.tenancy.repository import RepositoryError
+from app.telephony import fact_pack
+from app.tenancy.repository import Forbidden, RepositoryError, TokenRejected
+
+logger = logging.getLogger(__name__)
 
 
 class NotReadyError(RepositoryError):
@@ -26,6 +30,7 @@ class StatusRepository(Protocol):
     def go_live(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def pause(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def knows(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def fact_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
 
 
 class PostgrestStatusRepository:
@@ -46,6 +51,9 @@ class PostgrestStatusRepository:
 
     def knows(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "phone_assistant_knows", {"p_tenant_id": str(tenant_id)})
+
+    def fact_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "phone_fact_pack", {"p_tenant_id": str(tenant_id)})   # Owner and Admin only (the database refuses the others)
 
 
 class AssistantStatusOut(BaseModel):
@@ -100,12 +108,14 @@ class PhoneKnowsOut(BaseModel):
     missing: list[Literal["price_list", "catalogue", "answers"]]
     ready: bool   # nothing missing: calls can be answered from the business's own facts
     message: str | None = None   # one plain sentence for the first thing to add; None when ready
+    # items of the owner's own lists that a call really gets (24 Dec 2026), counted from the call's own pack, its limits included. None = not known (the pack could not be read, or this person may not read it)
+    list_items: int | None = None
 
 
 _ADD = {"price_list": "Add your prices so the assistant can answer them: a price on each item, or a price list.", "catalogue": "Add your catalogue so the assistant can answer what you sell.", "answers": "Add a few answers to questions customers ask, or notes about your business, so the assistant can answer them."}
 
 
-def knows_of(raw: dict[str, Any]) -> PhoneKnowsOut:
+def knows_of(raw: dict[str, Any], list_items: int | None = None) -> PhoneKnowsOut:
     def n(key: str) -> int:
         value = raw.get(key)
         return int(value) if isinstance(value, int | float) and not isinstance(value, bool) else 0
@@ -113,11 +123,11 @@ def knows_of(raw: dict[str, Any]) -> PhoneKnowsOut:
     missing: list[Literal["price_list", "catalogue", "answers"]] = []
     if n("price_rows") == 0:
         missing.append("price_list")
-    if n("catalogue_items") == 0 and n("price_rows") == 0:   # 19 Dec 2026: priced items already tell the assistant what you sell
+    if n("catalogue_items") == 0 and n("price_rows") == 0 and not list_items:   # 19 Dec 2026: priced items already tell the assistant what you sell
         missing.append("catalogue")
     if n("faq_answers") == 0 and n("notes_lines") == 0:
         missing.append("answers")
-    return PhoneKnowsOut(price_rows=n("price_rows"), catalogue_items=n("catalogue_items"), faq_answers=n("faq_answers"), notes_lines=n("notes_lines"), has_hours=raw.get("has_hours") is True, missing=missing, ready=not missing, message=_ADD[missing[0]] if missing else None)
+    return PhoneKnowsOut(price_rows=n("price_rows"), catalogue_items=n("catalogue_items"), faq_answers=n("faq_answers"), notes_lines=n("notes_lines"), has_hours=raw.get("has_hours") is True, missing=missing, ready=not missing, message=_ADD[missing[0]] if missing else None, list_items=list_items)
 
 
 class AssistantStatusService:
@@ -134,4 +144,15 @@ class AssistantStatusService:
         return status_of(self._repo.pause(token, tenant_id))
 
     def knows(self, token: str, tenant_id: uuid.UUID) -> PhoneKnowsOut:
-        return knows_of(self._repo.knows(token, tenant_id))
+        return knows_of(self._repo.knows(token, tenant_id), self._list_items(token, tenant_id))
+
+    def _list_items(self, token: str, tenant_id: uuid.UUID) -> int | None:
+        try:
+            return fact_pack.build(self._repo.fact_pack(token, tenant_id)).list_items
+        except TokenRejected:
+            raise
+        except Forbidden:
+            return None
+        except Exception as exc:   # noqa: BLE001 - an extra count: the line is drawn without it
+            logger.info("phone knows: list items not counted (%s)", exc.__class__.__name__)
+            return None

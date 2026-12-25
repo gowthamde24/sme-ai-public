@@ -3,7 +3,7 @@
 The first call after the opening's wording (or voice) changes streams the opening as usual, and that very audio is stored in the private `call-openings` bucket. Every later call, also after a
 restart or on another instance, reads it while the call is being admitted (~0.1 s) and plays it at once. Storing what a real call spoke costs no extra voice characters.
 
-The path is `<tenant>/<sha256(language | voice | wording)>.pcm`, so a new wording or voice is simply a new file. Only the telephony worker reads and writes the bucket. Failures are quiet: a missing or
+The path is `<tenant>/<sha256(CHECKED | language | voice | wording)>.pcm`, so a new wording or voice is simply a new file. Only the telephony worker reads and writes the bucket. Failures are quiet: a missing or
 unreadable file means the opening is streamed, never a failed call."""
 
 # ruff: noqa: E501
@@ -23,8 +23,11 @@ BUCKET = "call-openings"
 MAX_BYTES = 2 * 1024 * 1024
 
 
+CHECKED = "2"   # raised when what was recorded before can no longer be trusted. 2 (24 Dec 2026): a blocked opening's safe line had been stored as the opening. The old files are never asked for again
+
+
 def opening_path(tenant: uuid.UUID, language: str, voice: str, text: str) -> str:
-    return f"{tenant}/{hashlib.sha256(f'{language}|{voice}|{text}'.encode()).hexdigest()}.pcm"
+    return f"{tenant}/{hashlib.sha256(f'{CHECKED}|{language}|{voice}|{text}'.encode()).hexdigest()}.pcm"
 
 
 class OpeningStore:

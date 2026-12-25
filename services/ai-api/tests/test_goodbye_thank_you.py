@@ -93,8 +93,8 @@ def test_a_reply_that_is_only_our_thank_you_ends_nothing_without_the_mark(langua
 def test_the_callers_thank_you_in_the_middle_ends_nothing(language: str, caller: str, answer: str) -> None:
     said, events, _ = turn(language, caller, answer)
     assert said == answer and events == []
-    said, events, _ = turn(language, caller, persona.CALL_BYE[language])   # we thank them back, with no end mark: the call stays open
-    assert said == persona.CALL_BYE[language] and "end" not in events
+    said, events, _ = turn(language, caller, persona.CALL_BYE[language])   # the model only thanks them back: (24 Dec 2026) the one "anything else?" instead, the call stays open
+    assert said == persona.ANYTHING_ELSE[language] and events == ["invited"]
 
 
 @pytest.mark.parametrize(("language", "caller"), [("te", "ఇంకేం లేదు"), ("te", "ok bye"), ("en", "no, that's all"), ("en", "bye"), ("hi", "बस इतना ही"), ("kn", "ಅಷ್ಟೇ"), ("ta", "அவ்ளோதான்"), ("ml", "അത്രേ ഉള്ളൂ"), ("mr", "काही नाही")])
@@ -115,7 +115,7 @@ def test_nothing_more_after_the_invitation_is_our_fixed_line_and_one_end(languag
 def test_an_answer_with_the_closing_line_behind_it_keeps_the_answer_only() -> None:
     for tail in (" సరే అండి, thank you.", " సరే అండి, thank you. [END]"):
         said, events, _ = turn("te", "ధర ఎంత?", "ధర shop లో చెప్తారు అండి." + tail)
-        assert said.strip() == "ధర shop లో చెప్తారు అండి." and events == ["invited"], (said, events)
+        assert said.strip() == "ధర shop లో చెప్తారు అండి. " + persona.ANYTHING_ELSE["te"] and events == ["invited"], (said, events)   # (24 Dec 2026: the answer, then "anything else?" instead of a silent wait for the goodbye)
 
 
 def test_a_glued_closing_line_is_cut_from_the_invitation() -> None:

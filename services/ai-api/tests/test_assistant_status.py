@@ -15,6 +15,7 @@ from app.assistant_status.service import (
     NotReadyError,
     status_of,
 )
+from app.tenancy.repository import Forbidden
 from tests.fakes import TENANT_A, auth, make_client
 
 URL = f"/v1/tenants/{TENANT_A.id}/assistant"
@@ -44,6 +45,13 @@ class FakeRepo:
     def knows(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         self.calls.append("knows")
         return {"price_rows": 0, "catalogue_items": 3, "faq_answers": 0, "notes_lines": 2, "has_hours": True, **self.f.get("knows", {})}
+
+    def fact_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self.calls.append("fact_pack")
+        pack = self.f.get("pack", {})
+        if isinstance(pack, Exception):
+            raise pack
+        return dict(pack)
 
 
 def world(**facts: Any) -> tuple[Any, FakeRepo]:
@@ -120,7 +128,7 @@ def test_the_readiness_line_says_what_the_phone_assistant_can_answer_with_and_th
     """28 Nov 2026: before a real call the owner sees whether the phone assistant will answer prices or only deflect."""
     client, _ = world()
     r = client.get(f"{URL}/phone-knows", headers=auth("a_viewer"))
-    assert r.status_code == 200 and r.json() == {"price_rows": 0, "catalogue_items": 3, "faq_answers": 0, "notes_lines": 2, "has_hours": True, "missing": ["price_list"], "ready": False, "message": "Add your prices so the assistant can answer them: a price on each item, or a price list."}
+    assert r.status_code == 200 and r.json() == {"price_rows": 0, "catalogue_items": 3, "faq_answers": 0, "notes_lines": 2, "has_hours": True, "missing": ["price_list"], "ready": False, "message": "Add your prices so the assistant can answer them: a price on each item, or a price list.", "list_items": 0}
     client2, repo2 = world(knows={"price_rows": 12, "faq_answers": 4})
     done = client2.get(f"{URL}/phone-knows", headers=auth("a_owner")).json()
     assert done["ready"] is True and done["missing"] == [] and done["message"] is None
@@ -137,3 +145,29 @@ def test_priced_items_already_tell_what_you_sell() -> None:
     assert catalogue_only.missing == ["price_list"] and catalogue_only.ready is False
     nothing = knows_of({"price_rows": 0, "catalogue_items": 0, "faq_answers": 0, "notes_lines": 0})
     assert nothing.missing == ["price_list", "catalogue", "answers"]
+
+
+NAMES = {"list_names": [{"list": "Sarees", "total": 19, "names": [f"Saree {n}" for n in range(19)]}]}
+
+
+@pytest.mark.parametrize(("pack", "catalogue", "said"), [(NAMES, 0, 19), ({}, 3, 0), (NAMES, 3, 19), ({}, 0, 0), ({"items": [{"name": "Kanchi", "category": "Silk"}]}, 0, 1)],
+                         ids=["only lists", "only catalogue", "both", "neither", "a database from before the names"])
+def test_the_items_of_the_owners_lists_are_counted_as_a_call_gets_them(pack: dict[str, Any], catalogue: int, said: int) -> None:
+    """24 Dec 2026: a shop with its items in its own lists was told "0 items"."""
+    client, _ = world(knows={"price_rows": 2, "catalogue_items": catalogue}, pack=pack)
+    got = client.get(f"{URL}/phone-knows", headers=auth("a_owner")).json()
+    assert (got["list_items"], got["catalogue_items"], got["price_rows"]) == (said, catalogue, 2)
+
+
+def test_a_pack_that_cannot_be_read_is_not_known_and_the_rest_is_still_said() -> None:
+    for refused in (Forbidden("no"), RuntimeError("down")):
+        client, _ = world(pack=refused)
+        r = client.get(f"{URL}/phone-knows", headers=auth("a_viewer"))
+        assert r.status_code == 200 and r.json()["list_items"] is None and r.json()["catalogue_items"] == 3
+
+
+def test_items_in_the_lists_already_tell_what_you_sell() -> None:
+    from app.assistant_status.service import knows_of
+    raw = {"price_rows": 0, "catalogue_items": 0, "faq_answers": 1}
+    assert knows_of(raw, 4).missing == ["price_list"]
+    assert knows_of(raw, None).missing == ["price_list", "catalogue"]

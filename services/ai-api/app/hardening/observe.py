@@ -242,3 +242,6 @@ def install_logging(log_format: str) -> None:
     logging.getLogger("app.telephony").setLevel(logging.INFO)
     # the lead doors' outcome line (15 Nov 2026): status, rows and counts (ready, merged, invalid, blocked); numbers and closed words only, no name, number or answer
     logging.getLogger("app.lead_sources").setLevel(logging.INFO)
+    # the voice guard's lines (24 Dec 2026): that an amount, a percent or a promise was blocked, with the language; counts and words of closed lists only, never a sentence, a name, a number or an amount
+    # (tests/test_talk_training_logs.py reads every log line of the package)
+    logging.getLogger("app.talk_training").setLevel(logging.INFO)

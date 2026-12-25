@@ -128,6 +128,67 @@ describe("a saree's page", () => {
     expect(screen.queryByRole("heading", { name: "Send to a customer" })).toBeNull();
   });
 
+  it("a hidden item: with a photo the owner and admin can show it; without one they are asked for the photo", async () => {
+    const hidden = parseItem(itemJson({ active: false }));
+    for (const r of ["owner", "admin"]) {
+      cleanup();
+      role(r);
+      getCatalogueItem.mockResolvedValue(hidden);
+      await draw(ItemPage(itemProps(ITEM_A, { saved: "1" })));
+      expect(screen.getByRole("status")).toHaveTextContent("is hidden in the catalogue");
+      expect(screen.getByRole("button", { name: "Show to customers" })).toBeEnabled();
+      expect(screen.queryByRole("link", { name: "Add photo" })).toBeNull();
+    }
+    cleanup();
+    getCatalogueItem.mockResolvedValue({ ...hidden, photos: [], photo_count: 0, cover: null });
+    await draw(ItemPage(itemProps(ITEM_A, { saved: "1" })));
+    // the assistant may know it already: no word that says "hidden"
+    expect(screen.getByRole("note")).toHaveTextContent(/^Customers cannot see it in the catalogue: it has no photo\.$/);
+    expect(document.querySelector('[data-badge="inactive"]')).toHaveTextContent("Not shown: no photo");
+    expect(screen.getByRole("status")).toHaveTextContent(/^Saved\. .* has no photo yet\.$/);
+    expect(document.body.textContent).not.toMatch(/hidden/i);
+    expect(screen.getByRole("link", { name: "Add photo" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue/${ITEM_A}/edit`);
+    expect(screen.queryByRole("button", { name: "Show to customers" })).toBeNull();
+    cleanup();
+    getCatalogueItem.mockResolvedValue(parseItem(itemJson()));
+    await draw(ItemPage(itemProps(ITEM_A)));
+    expect(screen.queryByRole("button", { name: "Show to customers" })).toBeNull();
+  });
+
+  it("the switch 'The assistant may talk about this': for the owner and admin, and only when the API sent the field", async () => {
+    for (const [r, field, drawn] of [["owner", true, true], ["admin", false, true], ["owner", undefined, false], ["sales", true, false], ["viewer", false, false]] as const) {
+      cleanup();
+      role(r);
+      getCatalogueItem.mockResolvedValue(parseItem(itemJson(field === undefined ? {} : { assistant_may_tell: field })));
+      await draw(ItemPage(itemProps(ITEM_A)));
+      const box = screen.queryByRole("switch", { name: "The assistant may talk about this" });
+      expect(box !== null, `${r} ${field}`).toBe(drawn);
+      if (box) expect((box as HTMLInputElement).checked).toBe(field);
+      // who has no switch still reads what is not as expected
+      expect(document.querySelector('[data-badge="assistant"]')?.textContent ?? null, `${r} ${field}`).toBe(r === "viewer" ? "Assistant does not mention it" : null);
+    }
+  });
+
+  it("the switch works for a saree that has no photo at all", async () => {
+    for (const field of [true, false]) {
+      cleanup();
+      getCatalogueItem.mockResolvedValue(parseItem({ ...itemJson({ active: false, photo_count: 0, assistant_may_tell: field }), photos: [] }));
+      await draw(ItemPage(itemProps(ITEM_A)));
+      const box = screen.getByRole("switch", { name: "The assistant may talk about this" });
+      expect(box).toBeEnabled();
+      expect((box as HTMLInputElement).checked).toBe(field);
+    }
+  });
+
+  it("a hidden saree says what the assistant does with it, and says nothing about that when the API does not", async () => {
+    for (const [field, text] of [[true, /it cannot be sent\. The assistant can tell callers about it\.$/], [false, /it cannot be sent\. The assistant does not mention it on calls\.$/], [undefined, /it cannot be sent\.$/]] as const) {
+      cleanup();
+      getCatalogueItem.mockResolvedValue(parseItem(itemJson({ active: false, ...(field === undefined ? {} : { assistant_may_tell: field }) })));
+      await draw(ItemPage(itemProps(ITEM_A)));
+      expect(screen.getByRole("note")).toHaveTextContent(text);
+    }
+  });
+
   it("says it was just saved when the address says so", async () => {
     await draw(ItemPage(itemProps(ITEM_A, { saved: "1" })));
     expect(screen.getByRole("status")).toHaveTextContent("Saved. DEMO Maroon Kanchi pattu is shown to customers.");

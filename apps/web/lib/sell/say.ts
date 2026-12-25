@@ -2,7 +2,7 @@ import { COLOURS, type Colour } from "@/lib/api/catalogue";
 
 import { EMPTY } from "./forms";
 import { asciiDigits } from "./digits";
-import { countIn, noStockIn, priceIn } from "./say-price";
+import { countIn, newsIn, noStockIn, priceIn, withoutNews } from "./say-price";
 import type { PropertyStatus, QtyUnit, SellForm, SellStyle, SizeUnit } from "./types";
 
 /**
@@ -28,7 +28,8 @@ function nameOf(text: string, stops: readonly (number | null)[], after: number |
 const UNITS: [RegExp, QtyUnit][] = [[/\bmetres?\b|\bmeters?\b|\bm\b/i, "metre"], [/\bkg\b|\bkilos?\b/i, "kg"], [/\bsets?\b/i, "set"], [/\bdozens?\b/i, "dozen"], [/\bpieces?\b|\bpcs\b/i, "piece"]];
 
 /** Did the owner name more than one product? The sheet takes one at a time (a price list has many amounts by nature). */
-export const severalIn = (style: SellStyle, raw: string): boolean => {
+export const severalIn = (style: SellStyle, typed: string): boolean => {
+  const raw = style === "products" ? withoutNews(typed) : typed;
   if (style === "pricelist" || style === "properties") return false;
   const h = priceIn(raw.replace(/\s+/g, " ").trim());
   return h.several || (style === "products" && h.another);
@@ -71,7 +72,9 @@ export type Understood<S extends SellStyle = SellStyle> = {
 export const understand = <S extends SellStyle>(style: S, raw: string): SellForm[S] => readSaid(style, raw).form;
 
 /** What a sentence means for a style, what of it no field holds, and the name with its number. */
-export function readSaid<S extends SellStyle>(style: S, raw: string): Understood<S> {
+export function readSaid<S extends SellStyle>(style: S, typed: string): Understood<S> {
+  const news = style === "products" ? newsIn(typed) : []; // "New stock came. Cotton saree 800"
+  const raw = news.length > 0 ? withoutNews(typed) : typed;
   const said = raw.replace(/\s+/g, " ").trim();
   const text = asciiDigits(said); // (the same length: a place in one is the same place in the other)
   const f = structuredClone(EMPTY[style]) as SellForm[SellStyle];
@@ -152,5 +155,5 @@ export function readSaid<S extends SellStyle>(style: S, raw: string): Understood
     const rate = amount;
     p.rates = [{ fromQty: p.moq, rate }];
   }
-  return { form: f as SellForm[S], left: unheld(said, held, soft), fullName: heard.bare && amount !== "" && heard.to !== null ? said.slice(at, heard.to).trim() : null };
+  return { form: f as SellForm[S], left: [...news.map((n) => typed.slice(n.at, n.end).trim()), unheld(said, held, soft)].filter(Boolean).join(", "), fullName: heard.bare && amount !== "" && heard.to !== null ? said.slice(at, heard.to).trim() : null };
 }
