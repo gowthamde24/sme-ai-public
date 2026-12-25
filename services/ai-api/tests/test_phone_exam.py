@@ -8,8 +8,10 @@ import asyncio
 import json
 import subprocess
 import sys
+import uuid
 from datetime import date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -205,6 +207,17 @@ def test_the_free_times_are_the_databases() -> None:
     week = C.slots(hours, friday, 8, 32, full=("2027-01-12",))
     assert [(s["date"][-2:], s["none"]) for s in week if "none" in s] == [("10", "closed"), ("12", "full"), ("14", "closed")]
     assert {s["date"][-2:] for s in week if "start" in s} == {"08", "09", "11", "13", "15"}
+
+
+def test_a_version_that_asks_for_more_than_32_gets_every_free_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The store asks with the tested version's own numbers (app.telephony.visit_week), and over 32 no hour is left out."""
+    business = DOC["businesses"]["shop"]
+    monkeypatch.setitem(sys.modules, "app.telephony.visit_week", SimpleNamespace(DAYS=8, LIMIT=800))
+    week = C.CaseStore({"now": "2027-01-08T18:30"}, business).visit_week(uuid.uuid4())
+    assert [s["start"] for s in week if s["date"] == "2027-01-09"] == [f"{h}:00" for h in range(10, 20)]
+    assert [(s["date"][-2:], s["none"]) for s in week if "none" in s] == [("10", "closed"), ("14", "closed")] and week[-1]["date"] == "2027-01-15"
+    monkeypatch.setitem(sys.modules, "app.telephony.visit_week", SimpleNamespace(DAYS=8, LIMIT=32))
+    assert [s["start"] for s in C.CaseStore({"now": "2027-01-08T18:30"}, business).visit_week(uuid.uuid4()) if s["date"] == "2027-01-09"] == ["10:00", "12:00", "17:00", "19:00"]
 
 
 def test_every_call_runs_with_a_pretended_model_and_the_codes_own_answers_are_right(tmp_path: Path) -> None:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import importlib
 import json
 import os
 import sys
@@ -89,14 +90,14 @@ def free_times(hours: dict[str, Any], now: datetime, days: int, *, full: tuple[s
 
 
 def slots(hours: dict[str, Any], now: datetime, days: int, limit: int, *, full: tuple[str, ...] = ()) -> list[dict[str, Any]]:
-    """What public.visit_slots_for_call answers: the first `limit` free times; over six, one for each part of a day (migration 998812); over twelve, also a row for each day without one (migration 998820)."""
+    """What public.visit_slots_for_call answers: the first `limit` free times; over six, one for each part of a day (migration 998812); over twelve, also a row for each day without one; over 32, every free time (migration 998820)."""
     out: list[dict[str, Any]] = []
     for day, times, why in free_times(hours, now, days, full=full):
         part_before = 0
         for at in times:
             clock = at.strftime("%H:%M")
             part = 1 if clock < "12:00" else 2 if clock < "17:00" else 3 if clock < "19:00" else 4
-            if limit > 6 and part == part_before:
+            if 6 < limit <= 32 and part == part_before:   # a call that asks for more than 32 gets every free time
                 continue
             part_before = part
             out.append({"date": day.isoformat(), "start": clock, "starts_at": at.isoformat()})
@@ -142,7 +143,9 @@ class CaseStore:
         return self._slots(3, 12)
 
     def visit_week(self, _t: uuid.UUID) -> list[dict[str, Any]]:
-        return self._slots(8, 32)
+        # only code that has this module asks for the week; its own numbers, so that the exam gives what the database would
+        week = importlib.import_module("app.telephony.visit_week")
+        return self._slots(week.DAYS, week.LIMIT)
 
     # ---- the call's own row
     def mark_in_progress(self, _call: uuid.UUID, _sid: str | None) -> None: ...
