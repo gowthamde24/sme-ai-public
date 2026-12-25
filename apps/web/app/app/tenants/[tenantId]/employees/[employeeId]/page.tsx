@@ -12,6 +12,7 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { getCopyStart, readAnsweredLines } from "@/lib/api/employee-copy";
+import { readEmployeeResults } from "@/lib/api/employee-results";
 import { getEmployee, getEmployees } from "@/lib/api/employees";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { requireUser } from "@/lib/auth/session";
@@ -76,7 +77,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
   const owns = role === "owner" || role === "admin";
   const tab = (await searchParams).tab;
   const copies = employeeCopyScreens();
-  const [list, picker, lines, answered, start, assistant, more] = await Promise.all([
+  const [list, picker, lines, answered, start, assistant, more, results] = await Promise.all([
     getEmployees(user.accessToken, tenantId).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readVoicePicker({ token: user.accessToken, tenantId }).catch((error) => soft<never>(error)),
     employee.isDefault ? null : readEmployeeLines(user.accessToken, tenantId),
@@ -84,6 +85,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
     copies && owns ? getCopyStart(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
     copies ? readAssistantStatus(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
     copies && role === "owner" ? readExtraLines(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
+    copies || employee.isDefault ? readEmployeeResults(user.accessToken, tenantId).catch((error) => soft<never>(error)) : null,
   ]);
   const catalogue: CatalogueVoice[] | null = picker && picker.mode === "ok" ? picker.data.voices.map((v) => ({ id: v.id, name: v.name, language: v.language, gender: v.gender, recommended: v.recommended })) : null;
   const takenBy: Record<string, string> = {};
@@ -112,12 +114,14 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
         },
       }
     : undefined;
+  const mine = results === "unread" ? results : results?.[employee.id];
   return (
     <main className={pageMain} lang={lang}>
       <EmployeePage
         employee={employee}
         words={calls ? { ...words, ...wordsFor(lang, [...TALK_WORDS, "pr."], ["calling.rules.1"]) } : words}
         calls={calls}
+        results={mine ? { of: mine, beside: copies } : undefined}
         lang={lang}
         base={base}
         canEdit={owns}

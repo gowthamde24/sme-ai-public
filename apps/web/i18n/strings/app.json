@@ -180257,6 +180257,204 @@
    "kn": "draft"
   }
  },
+ "emp.res.title": {
+  "en": "Results",
+  "te": "ఫలితాలు",
+  "hi": "नतीजे",
+  "kn": "ಫಲಿತಾಂಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.d": {
+  "en": "Incoming phone calls that were answered. Test calls are not counted.",
+  "te": "జవాబు ఇచ్చిన ఇన్‌కమింగ్ కాల్స్. టెస్ట్ కాల్స్ లెక్కలో లేవు.",
+  "hi": "जिन इनकमिंग कॉल का जवाब दिया गया। टेस्ट कॉल नहीं गिने जाते।",
+  "kn": "ಉತ್ತರಿಸಿದ ಇನ್‌ಕಮಿಂಗ್ ಕಾಲ್ಸ್. ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಲೆಕ್ಕಕ್ಕಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.d.main": {
+  "en": "Calls with no employee noted, such as older ones, are counted here.",
+  "te": "ఏ ఉద్యోగి అని రాసి లేని కాల్స్ (పాతవి లాంటివి) ఇక్కడే లెక్కిస్తాం.",
+  "hi": "जिन कॉल पर किसी कर्मचारी का नाम दर्ज नहीं है, जैसे पुराने कॉल, वे यहीं गिने जाते हैं।",
+  "kn": "ಯಾವ ಉದ್ಯೋಗಿ ಎಂದು ಬರೆದಿಲ್ಲದ ಕಾಲ್ಸ್ (ಹಳೆಯವು) ಇಲ್ಲೇ ಲೆಕ್ಕಕ್ಕೆ ಬರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.what": {
+  "en": "What",
+  "te": "ఏమిటి",
+  "hi": "क्या",
+  "kn": "ಏನು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.today": {
+  "en": "Today",
+  "te": "ఈ రోజు",
+  "hi": "आज",
+  "kn": "ಇಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.days_7": {
+  "en": "7 days",
+  "te": "7 రోజులు",
+  "hi": "7 दिन",
+  "kn": "7 ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.days_30": {
+  "en": "30 days",
+  "te": "30 రోజులు",
+  "hi": "30 दिन",
+  "kn": "30 ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.calls": {
+  "en": "Calls answered",
+  "te": "జవాబు ఇచ్చిన కాల్స్",
+  "hi": "जवाब दिए गए कॉल",
+  "kn": "ಉತ್ತರಿಸಿದ ಕಾಲ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.visits": {
+  "en": "Visits booked",
+  "te": "బుక్ అయిన విజిట్‌లు",
+  "hi": "बुक हुई विज़िट",
+  "kn": "ಬುಕ್ ಆದ ಭೇಟಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.back": {
+  "en": "Asked to be called back",
+  "te": "తిరిగి కాల్ చేయమన్నవారు",
+  "hi": "वापस कॉल करने को कहा",
+  "kn": "ಮರಳಿ ಕಾಲ್ ಮಾಡಲು ಹೇಳಿದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.unknown": {
+  "en": "Questions with no answer",
+  "te": "జవాబు లేని ప్రశ్నలు",
+  "hi": "जिन सवालों का जवाब नहीं था",
+  "kn": "ಉತ್ತರ ಇಲ್ಲದ ಪ್ರಶ್ನೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.length": {
+  "en": "Average length (min:sec)",
+  "te": "సగటు సమయం (నిమిషాలు:సెకన్లు)",
+  "hi": "औसत समय (मिनट:सेकंड)",
+  "kn": "ಸರಾಸರಿ ಸಮಯ (ನಿಮಿಷ:ಸೆಕೆಂಡ್)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.length.none": {
+  "en": "No calls to measure",
+  "te": "లెక్కించడానికి కాల్స్ లేవు",
+  "hi": "नापने के लिए कॉल नहीं",
+  "kn": "ಅಳೆಯಲು ಕಾಲ್ಸ್ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.open": {
+  "en": "Calls answered, {period}: {n}. Open the list of calls.",
+  "te": "జవాబు ఇచ్చిన కాల్స్, {period}: {n}. కాల్స్ లిస్ట్ తెరవండి.",
+  "hi": "जवाब दिए गए कॉल, {period}: {n}। कॉल की लिस्ट खोलें।",
+  "kn": "ಉತ್ತರಿಸಿದ ಕಾಲ್ಸ್, {period}: {n}. ಕಾಲ್ಸ್ ಲಿಸ್ಟ್ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.unread": {
+  "en": "The results could not be read just now. Please open this page again in a minute.",
+  "te": "ఫలితాలు ఇప్పుడు చదవలేకపోయాం. ఒక నిమిషం తర్వాత ఈ పేజీని మళ్ళీ తెరవండి.",
+  "hi": "नतीजे अभी पढ़े नहीं जा सके। एक मिनट बाद यह पेज फिर खोलें।",
+  "kn": "ಫಲಿತಾಂಶ ಈಗ ಓದಲಾಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಈ ಪೇಜ್ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.week": {
+  "en": "Last 7 days: calls answered {calls}, visits booked {visits}",
+  "te": "గత 7 రోజులు: జవాబు ఇచ్చిన కాల్స్ {calls}, బుక్ అయిన విజిట్‌లు {visits}",
+  "hi": "पिछले 7 दिन: जवाब दिए गए कॉल {calls}, बुक हुई विज़िट {visits}",
+  "kn": "ಕಳೆದ 7 ದಿನಗಳು: ಉತ್ತರಿಸಿದ ಕಾಲ್ಸ್ {calls}, ಬುಕ್ ಆದ ಭೇಟಿಗಳು {visits}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.all": {
+  "en": "All calls today, tests included: {n}",
+  "te": "ఈ రోజు అన్ని కాల్స్, టెస్ట్ కాల్స్‌తో కలిపి: {n}",
+  "hi": "आज के सभी कॉल, टेस्ट कॉल मिलाकर: {n}",
+  "kn": "ಇಂದಿನ ಎಲ್ಲಾ ಕಾಲ್ಸ್, ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಸೇರಿ: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.res.all_day": {
+  "en": "All calls today, tests included: {calls} · {answered} answered · {interested} interested · {minutes} min",
+  "te": "ఈ రోజు అన్ని కాల్స్, టెస్ట్ కాల్స్‌తో కలిపి: {calls} · {answered} ఎత్తారు · {interested} ఆసక్తి · {minutes} నిమిషాలు",
+  "hi": "आज के सभी कॉल, टेस्ट कॉल मिलाकर: {calls} · {answered} उठाए · {interested} रुचि वाले · {minutes} मिनट",
+  "kn": "ಇಂದಿನ ಎಲ್ಲಾ ಕಾಲ್ಸ್, ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಸೇರಿ: {calls} · {answered} ಉತ್ತರಿಸಿದ್ದು · {interested} ಆಸಕ್ತಿ · {minutes} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "emp.q.h": {
   "en": "Not told yet",
   "te": "ఇంకా చెప్పలేదు",

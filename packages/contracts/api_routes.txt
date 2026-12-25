@@ -557,6 +557,7 @@ POST /v1/tenants/{tenant_id}/employees/copy/answers
 POST /v1/tenants/{tenant_id}/employees/copy/questions
 GET /v1/tenants/{tenant_id}/employees/lines
 PUT /v1/tenants/{tenant_id}/employees/lines/{phone_number_id:uuid}
+GET /v1/tenants/{tenant_id}/employees/results
 GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}
 PUT /v1/tenants/{tenant_id}/employees/{employee_id:uuid}
 GET /v1/tenants/{tenant_id}/employees/{employee_id:uuid}/activity

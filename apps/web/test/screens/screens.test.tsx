@@ -169,6 +169,7 @@ vi.mock("@/lib/api/team", async (orig) => (await import("./state")).wrap(await o
 vi.mock("@/lib/api/whatsapp", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/whatsapp")>(), ["getWhatsappAccount", "getConnectConfig", "listTemplates", "listConversations", "getThread", "listChatTemplates", "listIgnoredNumbers"]));
 vi.mock("@/lib/api/employees", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/employees")>(), ["getEmployees", "getEmployee", "getEmployeeActivity"]));
 vi.mock("@/lib/api/employee-copy", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/employee-copy")>(), ["getCopyStart", "readAnsweredLines"]));
+vi.mock("@/lib/api/employee-results", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/employee-results")>(), ["readEmployeeResults"]));
 vi.mock("@/lib/api/lists", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/lists")>(), ["getLists", "getList", "getRows"]));
 vi.mock("@/lib/api/performance", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/performance")>(), ["getPerformance"]));
 vi.mock("@/lib/api/usage-by-employee", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/usage-by-employee")>(), ["getUsageByEmployee"]));

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
+import type { EmployeeResults } from "@/lib/api/employee-results";
 import type { Employee, EmployeeStatus } from "@/lib/employees/types";
 
 import { pillAmber, pillGreen, pillNeutral } from "../../ui";
@@ -35,6 +36,8 @@ export type EmployeePageProps = {
   who?: WhoAnswers;
   /** a copy of the main assistant: its own things; absent = nothing of a copy can be changed here */
   own?: OwnThings;
+  /** what its calls came to ("unread" = could not be read now); absent = this API does not tell it. `beside` = there can be other employees */
+  results?: { of: EmployeeResults | "unread"; beside: boolean };
   /** "Calls to people": absent = the tab is not there */
   calls?: { actions: CallActions; sample: boolean; isOwner: boolean };
 };
@@ -125,7 +128,7 @@ export function EmployeePage(props: EmployeePageProps) {
         <div key={k} role="tabpanel" id={`emp-panel-${k}`} aria-labelledby={`emp-tab-${k}`} hidden={on !== k} className={on === k ? "flex flex-col gap-4" : "hidden"}>
           {seen.has(k) ? (
             k === "overview" ? (
-              <OverviewTab {...common} />
+              <OverviewTab {...common} results={props.results && { ...props.results, openCalls: () => move(keys.indexOf("activity")) }} />
             ) : k === "own" ? (
               <OwnTab {...common} own={props.own ?? NOTHING} sampleEndpoint={props.sampleEndpoint} />
             ) : k === "voice" ? (

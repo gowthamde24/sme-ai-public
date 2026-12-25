@@ -10,12 +10,15 @@ vi.mock("@/components/v2/app/ds/talk/use-talk-live", () => ({ useTalkLive: () =>
 import { CopyForm } from "@/components/v2/app/employees/copy/CopyForm";
 import { WhoCard } from "@/components/v2/app/employees/copy/WhoCard";
 import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
+import { EmployeeList } from "@/components/v2/app/employees/EmployeeList";
+import { ResultsCard } from "@/components/v2/app/employees/page/ResultsCard";
 import { NumberRows } from "@/components/v2/app/phone/NumberRows";
 import type { BrowserVoice } from "@/components/v2/app/today/ask/browser-voice";
 import { AskVoiceContext } from "@/components/v2/app/today/ask/ask-store";
 import { appDict } from "@/i18n/app";
 import type { Lang } from "@/i18n/lang";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
+import { parseResults } from "@/lib/api/employee-results";
 import { parseEmployee } from "@/lib/api/employees";
 
 /**
@@ -124,6 +127,13 @@ async function draw(lang: Lang) {
   fireEvent.click(q.container.querySelector('[data-part="copy-create"]') as HTMLElement);
   await screen.findByRole("alert");
   take("11-questions", lang, q.container);
+    cleanup();
+  // what its calls came to: large numbers and long times
+  const day = { calls_answered: 1240, visits_booked: 312, call_backs: 108, not_answered: 97, average_seconds: 725 };
+  const results = parseResults({ employees: [{ employee_id: NEW, is_default: true, today: day, days_7: day, days_30: day }] });
+  take("12-results", lang, render(<ResultsCard results={results[NEW]} words={words} main openCalls={() => undefined} />).container);
+  cleanup();
+  take("13-results-line", lang, render(<EmployeeList employees={[{ ...made, isDefault: true }]} limit={1} words={words} base="/b" actions={null} canAdd={false} results={results} lang={lang} />).container);
   cleanup();
 }
 beforeAll(async () => {
@@ -171,6 +181,6 @@ describe("no sideways overflow: New AI employee, Who answers which number", () =
     180_000,
   );
   it("has drawn every state it measures", () => {
-    expect(shots.length).toBe(4 * 11);
+    expect(shots.length).toBe(4 * 13);
   });
 });

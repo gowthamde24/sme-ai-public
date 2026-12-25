@@ -1,0 +1,41 @@
+[Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) R
+# Ravi
+Follow-up helper On Only the owner or an admin can add or change AI employees.
+{role=tablist label="Parts of this AI employee"}
+[button type=button: Overview]
+[button type=button: Voice and language]
+[button type=button: Rules]
+[button type=button: Responsibilities]
+[button type=button: Activity]
+[button type=button: Phone]
+{role=tabpanel label="Overview"}
+{label="Status"}
+## Status
+On
+{label="Results"}
+## Results
+Incoming phone calls that were answered. Test calls are not counted.
+table:
+  | th What | th Today | th 7 days | th 30 days |
+  | th Calls answered | [button type=button: Calls answered, Today: 3. Open the list of calls.] | [button type=button: Calls answered, 7 days: 13. Open the list of calls.] | [button type=button: Calls answered, 30 days: 41. Open the list of calls.] |
+  | th Visits booked | 0 | 3 | 10 |
+  | th Asked to be called back | 1 | 4 | 13 |
+  | th Average length (min:sec) | 1:20 | 1:20 | 1:20 |
+{label="Today"}
+## Today
+No calls today Languages: తెలుగు · English Ravi: Follow-up helper, with 2 jobs to take care of.
+{label="Name and role"}
+## Name and role
+Name
+<text label="Name" disabled maxlength=24 value=Ravi>
+Role
+<select label="Role" disabled>
+  options: Receptionist=receptionist | Sales helper=sales | Follow-up helper=follow_up* | Payment reminder=collections | Support helper=support | Visit booker=appointments | Your own role=custom
+Role title
+<text label="Role title" disabled maxlength=60 described-by="Shown on its card, for example Front desk helper. 3 to 60 letters. Leave empty to use the role name.">
+Shown on its card, for example Front desk helper. 3 to 60 letters. Leave empty to use the role name.
+[hidden element <div>]
+[hidden element <div>]
+[hidden element <div>]
+[hidden element <div>]
+[hidden element <div>]
