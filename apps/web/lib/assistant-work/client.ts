@@ -1,3 +1,4 @@
+import { WORK_DONE_EVENT } from "./done-event";
 import { parseActivityEntry, parseImportDraft, parsePlan, parseTestResult, parseUploadedFile, type ActivityEntry, type ConsentSource, type Destination, type ImportCounts, type ImportDraft, type LiveTest, type TestResult, type UploadedFile, type WorkPlan } from "./types";
 
 /**
@@ -78,6 +79,12 @@ const planOutcome = (json: Record<string, unknown> | null): PlanOutcome => {
   return { ok: false, error: (PLAN_ERRORS as readonly unknown[]).includes(e) ? (e as (typeof PLAN_ERRORS)[number]) : "down" };
 };
 
+/** Tells the page that something was changed (or put back) through the chat. A plan that ran in part counts: some of it is saved. */
+const told = <T extends { ok: boolean }>(out: T, changed: boolean): T => {
+  if (out.ok && changed && typeof window !== "undefined") window.dispatchEvent(new Event(WORK_DONE_EVENT));
+  return out;
+};
+
 /** The upload, with its progress: XMLHttpRequest because fetch cannot report how much of a body has gone. */
 function xhrUpload(url: string, file: File, onProgress: (f: number) => void, signal: AbortSignal): Promise<UploadOutcome> {
   return new Promise((resolve) => {
@@ -109,8 +116,8 @@ function xhrUpload(url: string, file: File, onProgress: (f: number) => void, sig
 export function routeTransport(base: string, fetcher: typeof fetch = (...a) => fetch(...a)): WorkTransport {
   return {
     upload: (file, onProgress, signal) => xhrUpload(`${base}/assistant-work/upload?${new URLSearchParams({ name: file.name.slice(0, 200) }).toString()}`, file, onProgress, signal),
-    decide: async (planId, decision, confirmed) => planOutcome(await op(base, { op: "decide", planId, decision, confirmed }, fetcher)),
-    undo: async (planId) => planOutcome(await op(base, { op: "undo", planId }, fetcher)),
+    decide: async (planId, decision, confirmed) => told(planOutcome(await op(base, { op: "decide", planId, decision, confirmed }, fetcher)), decision === "do"),
+    undo: async (planId) => told(planOutcome(await op(base, { op: "undo", planId }, fetcher)), true),
     saveSecret: async (requestId, value) => {
       const json = await op(base, { op: "secret", requestId, value }, fetcher);
       if (json?.ok === true) return { ok: true, last4: typeof json.last4 === "string" && /^[\w-]{4}$/.test(json.last4) ? json.last4 : null };
@@ -124,7 +131,7 @@ export function routeTransport(base: string, fetcher: typeof fetch = (...a) => f
     undoAction: async (actionId) => {
       const json = await op(base, { op: "undo_action", actionId }, fetcher);
       const entry = json?.ok === true ? parseActivityEntry(json.entry) : null;
-      return entry ? { ok: true, entry } : { ok: false, error: json?.error === "expired" || json?.error === "forbidden" ? json.error : "down" };
+      return entry ? told({ ok: true, entry }, true) : { ok: false, error: json?.error === "expired" || json?.error === "forbidden" ? json.error : "down" };
     },
     undoTalkPrefs: async (token) => {
       const json = await op(base, { op: "undo_talk_prefs", token }, fetcher);

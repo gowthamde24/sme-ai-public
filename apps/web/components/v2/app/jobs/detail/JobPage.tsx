@@ -35,6 +35,11 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
   const [finds, setFinds] = useState<Record<string, boolean>>(() => Object.fromEntries(detail.findsOut.map((f) => [f.key, f.enabled])));
   const [faqs, setFaqs] = useState<readonly JobFaq[]>(detail.faqs);
   const [says, setSays] = useState<readonly JobSays[]>(detail.says);
+  const [read, setRead] = useState(detail.says);
+  if (read !== detail.says) {
+    setRead(detail.says); // the page was read again (a change by chat): the words of the server, not the ones of before
+    setSays(detail.says);
+  }
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   // the settings the API refused (`setting_invalid` names them in `fields`): marked until the next change
   const [badKeys, setBadKeys] = useState<readonly string[]>([]);

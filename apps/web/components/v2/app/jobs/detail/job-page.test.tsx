@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
 import { mockJobDetail } from "@/lib/jobs/detail-mock";
+import { WORK_DONE_EVENT } from "@/lib/assistant-work/done-event";
 import { MOCK_JOBS } from "@/lib/jobs/mock";
 
 import { ASK_EVENT } from "../../today/ask/ask-event";
@@ -11,6 +12,8 @@ import type { AskSession } from "../../today/ask/use-ask-session";
 import { JobPage } from "./JobPage";
 import type { JobPageActions } from "./types";
 
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./LazyJobLists", async () => ({
   JobPower: (await import("./JobPower")).JobPower,
   ...(await import("./JobLists")),
@@ -64,6 +67,18 @@ describe("the member that answers calls (owner, 24 Dec 2026)", () => {
     expect(setText).toHaveBeenCalledTimes(1);
     act(() => publishSession(null));
     window.removeEventListener(ASK_EVENT, heard);
+  });
+  it("after a change by chat the page reads itself again and shows the new sentence", () => {
+    const d = detailOf("answer_calls");
+    const page = (detail: typeof d) => <JobPage detail={detail} words={words} base={BASE} lang="en" ago={null} actions={acts()} greetingHref="/g?section=voice" />;
+    const { rerender, unmount } = render(page(d));
+    act(() => void window.dispatchEvent(new Event(WORK_DONE_EVENT)));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    rerender(page({ ...d, says: d.says.map((s) => ({ ...s, text: "Welcome, how can I help?" })) }));
+    expect(part("bubble")).toHaveTextContent("Welcome, how can I help?");
+    unmount();
+    act(() => void window.dispatchEvent(new Event(WORK_DONE_EVENT)));
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
   it("after the first call: the last call's time", () => {
     show({ lastCall: "24 Dec, 6:14 pm" });

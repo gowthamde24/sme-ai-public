@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { fixtureTransport, routeTransport } from "./client";
+import { WORK_DONE_EVENT } from "./done-event";
 import { ACTIVITY_JSON, HOURS_PLAN_JSON, IMPORT_PLAN_JSON, PLAN_HOURS_ID, PLAN_IMPORT_ID, PLAN_STAFF_ID, STAFF_PLAN_JSON } from "./fixtures";
 
 const BASE = "/app/tenants/t";
@@ -19,6 +20,21 @@ describe("routeTransport: this workspace's own route, one op each", () => {
     const out = await routeTransport(BASE, fetcher).decide(PLAN_IMPORT_ID, "do", false);
     expect(calls).toEqual([{ url: `${BASE}/assistant-work`, body: { op: "decide", planId: PLAN_IMPORT_ID, decision: "do", confirmed: false } }]);
     expect(out).toMatchObject({ ok: true, plan: { status: "done" } });
+  });
+  it("a plan that ran, or was undone, tells the page; a 'No' or a refusal does not", async () => {
+    let told = 0;
+    const hear = () => void told++;
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    target.addEventListener(WORK_DONE_EVENT, hear);
+    const done = () => routeTransport(BASE, fakeFetch({ ok: true, plan: { ...IMPORT_PLAN_JSON, status: "done" } }).fetcher);
+    await done().decide(PLAN_IMPORT_ID, "do", false);
+    await done().undo(PLAN_IMPORT_ID);
+    expect(told).toBe(2);
+    await done().decide(PLAN_IMPORT_ID, "cancel", false);
+    await routeTransport(BASE, fakeFetch({ ok: false, error: "mfa" }).fetcher).decide(PLAN_IMPORT_ID, "do", true);
+    expect(told).toBe(2);
+    vi.unstubAllGlobals();
   });
   it("a refusal is a closed word; an odd answer or a failed request is 'down'", async () => {
     expect(await routeTransport(BASE, fakeFetch({ ok: false, error: "mfa" }).fetcher).decide(PLAN_IMPORT_ID, "do", true)).toEqual({ ok: false, error: "mfa" });

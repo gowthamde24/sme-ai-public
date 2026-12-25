@@ -46,6 +46,13 @@ class Setting:
 CALL_FIELDS = ("retry_busy", "retry_no_answer", "retry_call_later", "concurrent_calls", "detect_voicemail", "voicemail_action", "detect_phone_menu", "phone_menu_action", "silence_timeout_seconds",
                "max_call_seconds", "interruption_sensitivity", "listening_sounds", "pronunciations", "keywords", "hours", "holidays", "max_calls_per_customer_per_week", "auto_pause_refusals_per_hour",
                "contact_memory", "handover", "allowed_purposes")
+# saved, but no call reads them (owner's rule for the launch, 25 Dec 2026: what does nothing is not offered). Not on the screen either: apps/web/lib/call-settings/campaign.ts NOT_USED_YET. Asked for in the chat, the
+# answer is honest and nothing is saved. When calls start to read one, take it out of both lists.
+CALL_NOT_YET: dict[str, str] = {
+    "concurrent_calls": "calls at the same time", "detect_voicemail": "noticing voicemail", "voicemail_action": "what it does at voicemail", "silence_timeout_seconds": "how long it waits in silence",
+    "max_call_seconds": "the longest call", "interruption_sensitivity": "how easily it stops when interrupted", "listening_sounds": "the small listening sounds", "contact_memory": "remembering the person between calls",
+}
+NOT_YET = "not_yet"
 SETTINGS: dict[str, Setting] = {
     "call_limit": Setting(
         "Calls per day", "tasks.call_limit", "tasks.set_call_limit", {"limit": Field("int", 1, 5000, label="calls per day")}, "PUT",
@@ -64,12 +71,8 @@ SETTINGS: dict[str, Setting] = {
     ),
     "call_behaviour": Setting(
         "How calls behave", "call-settings.get_settings", "call-settings.put_settings",
-        {"concurrent_calls": Field("int", 1, 20, label="calls at the same time"), "detect_voicemail": Field("bool", label="detect voicemail"),
-         "voicemail_action": Field("choice", choices=("hang_up", "leave_message", "retry_later"), label="when voicemail answers"),
-         "silence_timeout_seconds": Field("int", 3, 30, label="seconds of silence before it speaks again"), "max_call_seconds": Field("int", 30, 1800, label="longest call (seconds)"),
-         "interruption_sensitivity": Field("choice", choices=("low", "medium", "high"), label="how easily it stops when interrupted"), "listening_sounds": Field("bool", label="listening sounds"),
-         "max_calls_per_customer_per_week": Field("int", 1, 14, label="calls per customer a week"), "contact_memory": Field("bool", label="remember the person between calls")},
-        "PUT", wrapper="settings", keep=CALL_FIELDS,
+        {"max_calls_per_customer_per_week": Field("int", 1, 14, label="calls per customer a week")},
+        "PUT", wrapper="settings", keep=CALL_FIELDS,   # (the other fields stay as saved; those of CALL_NOT_YET are answered with "can't be changed yet")
     ),
     "lead_finder": Setting(
         "Lead Finder limits", "lead-finder.get_settings", "lead-finder.put_settings",
@@ -139,6 +142,9 @@ def prompt() -> str:
             rule = {"int": f"whole number {f.low} to {f.high}", "bool": "true or false", "text": f"text up to {f.max_len} characters" + (", or null to take it away (the app then says \"your assistant\")" if f.allow_empty else ""), "choice": "one of " + ", ".join(str(c) for c in f.choices)}[f.kind]
             fields.append(f"`{name}` ({f.label}: {rule})")
         lines.append(f"  {key}: {s.label}. Fields: " + "; ".join(fields) + ".")
+        if key == "call_behaviour":
+            lines.append("    These can NOT be changed yet: " + "; ".join(f"`{name}` ({what})" for name, what in CALL_NOT_YET.items())
+                         + ". A request to change one is still \"do\" with setting call_behaviour and that field in `changes` with any value (never clarify, never another setting): the app itself says it can't be changed yet.")
     return "\n".join(lines)
 
 
@@ -159,6 +165,8 @@ def check(setting: str, changes: dict[str, Any], text: str) -> dict[str, Any] | 
     spec = SETTINGS.get(setting)
     if spec is None or not isinstance(changes, dict) or not changes:
         return "setting"
+    if setting == "call_behaviour" and any(name in CALL_NOT_YET for name in changes):
+        return NOT_YET   # also when another field came with it: "nothing was changed" is then true
     out: dict[str, Any] = {}
     for name, value in changes.items():
         f = spec.fields.get(name)
@@ -193,10 +201,12 @@ def check(setting: str, changes: dict[str, Any], text: str) -> dict[str, Any] | 
         around = _flat(text).replace(_flat(out["text"]), " ")   # the request without the sentence itself ("we speak English" inside it names nothing)
         if out.get("language") and not LANGUAGE_WORDS[out["language"]].search(around):
             del out["language"]
+    if setting == "assistant_voice" and out.get("language") and not LANGUAGE_WORDS[out["language"]].search(text):
+        del out["language"]   # the model's own guess (the chat's language): the voice changes where the calls start
     return out
 
 
-# the owner names the language of the greeting ("in English: ..."): only then is it theirs; what the model fills in by itself is not
+# the owner names the language of the greeting or the voice ("in English: ..."): only then is it theirs; what the model fills in by itself is not
 LANGUAGE_WORDS = {
     "en": re.compile(r"(?i)\benglish\b|ఇంగ్లీ|ఆంగ్ల|अंग्रेज|इंग्लिश|ಇಂಗ್ಲಿಷ್|ಇಂಗ್ಲೀಷ್"), "te": re.compile(r"(?i)\btelugu\b|తెలుగు|तेलुगु|तेलुगू|ತೆಲುಗು"),
     "hi": re.compile(r"(?i)\bhindi\b|హిందీ|हिंदी|हिन्दी|ಹಿಂದಿ"), "kn": re.compile(r"(?i)\bkannada\b|కన్నడ|कन्नड़|ಕನ್ನಡ"),
