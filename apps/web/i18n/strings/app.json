@@ -175830,5 +175830,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pick.buy.s4.taken": {
+  "en": "{price} for the first month is taken from your credits now, when you confirm.",
+  "te": "మీరు కన్ఫర్మ్ చేయగానే మొదటి నెలకి {price} మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "कन्फ़र्म करते ही पहले महीने के {price} आपके क्रेडिट से लिए जाएँगे।",
+  "kn": "ನೀವು ಕನ್ಫರ್ಮ್ ಮಾಡಿದ ತಕ್ಷಣ ಮೊದಲ ತಿಂಗಳಿಗೆ {price} ನಿಮ್ಮ ಕ್ರೆಡಿಟ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_is_business": {
+  "en": "This PAN belongs to a business, not a person. Tap “Change” beside the account type above and choose Business.",
+  "te": "ఈ PAN ఒక బిజినెస్‌ది, ఒక వ్యక్తిది కాదు. పైన అకౌంట్ రకం పక్కన “మార్చండి” నొక్కి బిజినెస్ ఎంచుకోండి.",
+  "hi": "यह PAN किसी बिज़नेस का है, किसी व्यक्ति का नहीं। ऊपर अकाउंट के प्रकार के पास “बदलें” दबाएँ और बिज़नेस चुनें।",
+  "kn": "ಈ ಪ್ಯಾನ್ ಒಂದು ಬಿಸಿನೆಸ್‌ದು, ಒಬ್ಬ ವ್ಯಕ್ತಿಯದಲ್ಲ. ಮೇಲೆ ಅಕೌಂಟ್ ಪ್ರಕಾರದ ಪಕ್ಕ “ಬದಲಾಯಿಸಿ” ಒತ್ತಿ ಬಿಸಿನೆಸ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.account_type_fixed": {
+  "en": "The PAN is already verified for the account type you chose first. Please contact us and we will change it for you.",
+  "te": "మీరు మొదట ఎంచుకున్న అకౌంట్ రకానికి PAN ఇప్పటికే వెరిఫై అయింది. మాకు చెప్పండి, మేమే మార్చి ఇస్తాం.",
+  "hi": "आपने पहले जो अकाउंट का प्रकार चुना था, उसके लिए PAN पहले ही वेरिफ़ाई हो चुका है। हमसे संपर्क करें, हम इसे बदल देंगे।",
+  "kn": "ನೀವು ಮೊದಲು ಆರಿಸಿದ ಅಕೌಂಟ್ ಪ್ರಕಾರಕ್ಕೆ ಪ್ಯಾನ್ ಈಗಾಗಲೇ ವೆರಿಫೈ ಆಗಿದೆ. ನಮಗೆ ತಿಳಿಸಿ, ನಾವೇ ಬದಲಾಯಿಸಿ ಕೊಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

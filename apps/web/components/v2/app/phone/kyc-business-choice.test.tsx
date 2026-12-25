@@ -231,3 +231,24 @@ describe("the kept choice is drawn only in the browser (the server and the brows
     expect(screen.getByLabelText("Business name")).toBeInTheDocument();
   });
 });
+
+describe("the API's new refusals (#1780) have their own sentences", () => {
+  it("pan_is_business points to Change; account_type_fixed asks to contact us", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const file = () => new File([new Uint8Array([1, 2, 3])], "pan.png", { type: "image/png" });
+    for (const [reason, words] of [
+      ["pan_is_business", "This PAN belongs to a business, not a person. Tap “Change”"],
+      ["account_type_fixed", "The PAN is already verified for the account type you chose first."],
+    ] as const) {
+      const a = actionsFor({ pan: vi.fn(async () => ({ ok: false as const, error: "refused" as const, reason })) });
+      draw(STATUS({ state: "in_progress", accountType: "individual", step: "pan", steps: { pan: false, aadhaar: false } }), a);
+      fireEvent.change(screen.getByLabelText("PAN number"), { target: { value: "AAFCR1234K" } });
+      fireEvent.change(screen.getByLabelText("Name on the PAN card"), { target: { value: "Asha Rao" } });
+      fireEvent.change(screen.getByLabelText("PAN card photo or PDF"), { target: { files: [file()] } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(words);
+      cleanup();
+    }
+    vi.unstubAllGlobals();
+  });
+});

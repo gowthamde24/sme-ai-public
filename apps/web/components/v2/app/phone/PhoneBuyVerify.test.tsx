@@ -464,6 +464,19 @@ describe("Get a phone number: verification first, then buy (owner, 26 Nov 2026)"
     expect(screen.getByRole("button", { name: "Start verification" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   });
+  it("before Confirm: no first month held = the price is taken now, said above the button; a month held = no such line", async () => {
+    await toStep3(STATUS({ state: "verified", reserve: { state: "none", amountText: null, priceText: "₹499", dueAt: null } }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(document.querySelector('[data-part="taken-now"]')).toHaveTextContent("₹499 for the first month is taken from your credits now, when you confirm.");
+    cleanup();
+    await toStep3(STATUS({ state: "verified", reserve: { state: "held", amountText: "₹499", priceText: "₹499", dueAt: null } }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(document.querySelector('[data-part="taken-now"]')).toBeNull();
+    cleanup();
+    await toStep3(STATUS({ state: "verified", holdPaise: 0 }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(document.querySelector('[data-part="taken-now"]')).toBeNull();
+  });
   it("the Buy button opens only when the status is verified", async () => {
     await toStep3(STATUS({ state: "verified" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

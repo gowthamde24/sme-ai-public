@@ -395,12 +395,13 @@ function DocStep({ t, doc, account = null, canChange = false, prefill, actions, 
  * them, not us, who confirm it), the GST papers for a business, "Send for checking", then the status, asked again every ten seconds while it is checked. It never reloads the page (a reload would swap this page for the verification page);
  * the parent hears each state through `onState` and goes on when it is `verified`.
  */
-export function KycInline({ t, status: first, actions, canEdit, account, fullName, onState }: { t: Say; status: KycStatus; actions: VerifyActions; canEdit: boolean; account: AccountType; fullName: string; onState: (state: KycStatus["state"]) => void }) {
+export function KycInline({ t, status: first, actions, canEdit, account, fullName, onState, onStatus }: { t: Say; status: KycStatus; actions: VerifyActions; canEdit: boolean; account: AccountType; fullName: string; onState: (state: KycStatus["state"]) => void; /** the whole status as it is now (the buy step says whether the first month is already held) */ onStatus?: (s: KycStatus) => void }) {
   const [status, setStatus] = React.useState(first);
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<Fail | null>(null);
   const prefill = React.useMemo(() => ({ accountType: account, fullName }), [account, fullName]);
   React.useEffect(() => onState(status.state), [status.state, onState]);
+  React.useEffect(() => onStatus?.(status), [status, onStatus]);
   const run = async (go: () => Promise<KycResult>) => {
     setBusy(true);
     setFail(null);
