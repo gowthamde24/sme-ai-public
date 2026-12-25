@@ -69,10 +69,16 @@ describe("2. the money: given back is said, nothing held says nothing", () => {
     await waitFor(() => expect(document.querySelector('[data-part="reserve"]')).toHaveTextContent("₹499 was given back to your balance."));
     expect(screen.getByRole("button", { name: "Start verification" })).toBeInTheDocument();
   });
-  it("nothing held (a free shop): no '₹0 is held', no money line at all", () => {
-    draw(STATUS({ state: "in_progress", step: "pan", holdPaise: 0, reserve: { state: "held", amountText: "₹0", priceText: "₹0", dueAt: null, amountPaise: 0 } }));
-    expect(document.querySelector('[data-part="reserve"]')).toBeNull();
-    expect(document.body.textContent).not.toMatch(/₹0/);
+  it("nothing held (a free shop): no money words, but Stop stays (words without credits) and calls cancel", async () => {
+    const a = actionsFor({ cancel: vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "not_started", accountType: null, holdPaise: 0, reserve: { state: "refunded", amountText: "₹0", priceText: "₹0", dueAt: null, amountPaise: 0 } }) })) });
+    draw(STATUS({ state: "in_progress", step: "pan", holdPaise: 0, reserve: { state: "held", amountText: "₹0", priceText: "₹0", dueAt: null, amountPaise: 0 } }), a);
+    expect(document.body.textContent).not.toMatch(/₹0|credits back|is held/);
+    fireEvent.click(screen.getByRole("button", { name: "Stop and start again later" }));
+    expect(await screen.findByText("This stops the verification. You can start again later.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, stop" }));
+    await waitFor(() => expect(a.cancel).toHaveBeenCalled());
+    await screen.findByRole("button", { name: "Start verification" });
+    expect(document.body.textContent).not.toMatch(/₹0|given back/);
   });
   it("before any Start nothing is said about money given back", () => {
     draw(STATUS({ state: "not_started", accountType: null, reserve: { ...HELD, state: "none" } }));
@@ -139,5 +145,13 @@ describe("review: Get a phone number starts on the type chosen before", () => {
     fireEvent.click(screen.getAllByRole("radio")[1]);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("button", { name: "Individual" })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("review: after Stop on a shop without a number, the page says at once what went back", () => {
+  it("Get a phone number drawn with a refunded status: the refund line is above the steps", async () => {
+    render(<PhoneBuy words={WORDS} actions={buyActions()} canEdit email="asha@shop.in" verifyHref="/v?verify=1" kyc={{ status: STATUS({ state: "not_started", accountType: null, reserve: { ...HELD, state: "refunded" } }), actions: actionsFor() }} />);
+    await screen.findByText("+91 94294 92465");
+    expect(document.querySelector('[data-part="reserve"]')).toHaveTextContent("₹499 was given back to your balance.");
   });
 });

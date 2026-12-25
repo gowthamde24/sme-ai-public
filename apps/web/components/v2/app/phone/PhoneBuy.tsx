@@ -10,7 +10,7 @@ import { NUMBER_TYPES, type NumberType, type PickNumber, type SearchResult } fro
 import { Tick } from "../ds/Tick";
 import { btnMain, btnQuiet, fieldHelp, fieldInput } from "../ui";
 import { makeT, type Words } from "../words";
-import { CreditsNeeded, KycInline, type VerifyActions } from "./KycFlow";
+import { CreditsNeeded, KycInline, ReserveNote, type VerifyActions } from "./KycFlow";
 import { RequiredField, describedBy } from "./kyc-field";
 import { emailProblem, nameProblem } from "@/lib/phone-kyc/rules";
 import { NumberChoice, type StockAlert } from "./NumberChoice";
@@ -41,19 +41,17 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
   const [now, setNow] = React.useState(1);
   const [reload, setReload] = React.useState(0);
   const [picked, setPicked] = React.useState<PickNumber | null>(null);
-  // the type chosen before (review, 25 Dec 2026: it started on Individual after Business had been chosen): the server's type first, then what this tab kept from step 2 (read after the first draw, so the server and the browser draw the same page)
-  const [account, setAccount] = React.useState<AccountType>(kyc?.status.accountType ?? "individual");
-  const [name, setName] = React.useState("");
-  React.useEffect(() => {
-    if (kyc?.status.accountType) return;
+  // the type chosen before (review, 25 Dec 2026: it started on Individual after Business had been chosen): the server's type first, then what this tab kept from step 2 (as VerifyBusiness reads it; step 2 is not drawn before Next, so the first draw is the same)
+  const [kept] = React.useState<{ accountType?: AccountType; fullName?: string }>(() => {
     try {
-      const kept = JSON.parse(window.sessionStorage.getItem(prefillKey()) ?? "null") as { accountType?: unknown; fullName?: unknown } | null;
-      if (kept?.accountType === "business" || kept?.accountType === "individual") setAccount(kept.accountType);
-      if (typeof kept?.fullName === "string") setName((was) => was || (kept.fullName as string).slice(0, 120));
+      const raw = typeof window === "undefined" ? null : (JSON.parse(window.sessionStorage.getItem(prefillKey()) ?? "null") as { accountType?: unknown; fullName?: unknown } | null);
+      return { ...(raw?.accountType === "business" || raw?.accountType === "individual" ? { accountType: raw.accountType } : {}), ...(typeof raw?.fullName === "string" ? { fullName: raw.fullName.slice(0, 120) } : {}) };
     } catch {
-      // nothing kept: Individual, as before
+      return {};
     }
-  }, [kyc]);
+  });
+  const [account, setAccount] = React.useState<AccountType>(kyc?.status.accountType ?? kept.accountType ?? "individual");
+  const [name, setName] = React.useState(kept.fullName ?? "");
   const [agree, setAgree] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<{ error: string; reason?: string; needed?: string } | null>(null);
@@ -117,6 +115,8 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
           {t("pick.test")}
         </p>
       ) : null}
+      {/* after "Stop and get my credits back" the server draws this page: the money that went back is said at once, not only at step 3 (review of #1781); step 3 says it itself */}
+      {kyc && kyc.status.state === "not_started" && now !== 3 ? <ReserveNote t={t} status={kyc.status} canEdit={canEdit} busy={busy} /> : null}
       <ol className={`${cardBox} m-0 flex list-none flex-col`}>
         <Step n={1} title={t("pick.buy.s1.t")} state={state(1)} summary={picked && now > 1 ? <span className="tabular-nums">{picked.display}</span> : undefined}>
           {now === 1 ? (

@@ -144,13 +144,24 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     // does not have the part (404) or the number is verified, the picker below is drawn as it was.
     const read = kycPerClient() !== "off" ? await readStatusOrUnread(user.accessToken, tenantId) : null;
     // a read that failed is not "no number" and not "nothing started" (review, 25 Dec 2026: a failed list offered buying a second number; a failed status fell to the old picker): say so, offer nothing to buy
+    // the list was read and only the verification status failed: the shop's own numbers, with nothing to buy or add (review of #1781); the unread page only when the list failed or there is no number
     if (numbersUnread || read === "unread") {
+      const kycOnly = !numbersUnread && all.length > 0;
       return (
         <main className={pageMain} lang={lang}>
           <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} action={refresh} />
           <p role="status" data-part="phone-unread" className="mt-4 mb-0 border-y border-line py-4 text-[15px] text-ink">
-            {t("pick.unread")}
+            {t(kycOnly ? "pick.unread.kyc" : "pick.unread")}
           </p>
+          {kycOnly ? (
+            <ul data-part="phone-unread-numbers" className={`${cardBox} m-0 mt-4 flex max-w-3xl list-none flex-col`}>
+              {all.map((n) => (
+                <li key={n.number} className="border-b border-line py-3 text-base font-semibold text-ink last:border-b-0">
+                  {n.display} <span className="font-normal text-muted">· {t(`pick.type.short.${n.type}` as "pick.type.short.mobile")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </main>
       );
     }

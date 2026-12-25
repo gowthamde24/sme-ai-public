@@ -467,22 +467,23 @@ export function ReserveNote({ t, status, canEdit, busy, onCancel }: { t: Say; st
   const [asking, setAsking] = React.useState(false);
   const r = status.reserve;
   if (!r || (r.state !== "held" && r.state !== "refunded")) return null;
-  // nothing was held (a free shop: the owner's shop saw "₹0 is held"): no sentence about money at all
-  if (r.amountPaise === 0 || (r.amountPaise === undefined && status.holdPaise === 0)) return null;
+  // nothing was held (a free shop: the owner's shop saw "₹0 is held"): no sentence about money, but Stop stays, in words without credits (review of #1781)
+  const free = r.amountPaise === 0 || (r.amountPaise === undefined && status.holdPaise === 0);
   // "given back" is said only after a Start went through and was stopped; before any Start (not_started without a refund) nothing
-  if (status.state === "not_started" && r.state !== "refunded") return null;
+  if (status.state === "not_started" && (r.state !== "refunded" || free)) return null;
+  if (r.state === "refunded" && free) return null;
   const amount = r.amountText ?? r.priceText ?? formatRupeesShort(EXTRA_NUMBER_PAISE);
   if (r.state === "refunded") return <p role="status" data-part="reserve" className="m-0 text-[15px] text-muted">{t("pick.kyc.reserve.refunded", { amount })}</p>;
   return (
-    <div data-part="reserve" data-state="held" className="flex flex-col gap-2">
-      <p className="m-0 text-[15px] text-muted">{t("pick.kyc.reserve.held", { amount })}</p>
+    <div data-part="reserve" data-state="held" data-free={free ? "" : undefined} className="flex flex-col gap-2">
+      {free ? null : <p className="m-0 text-[15px] text-muted">{t("pick.kyc.reserve.held", { amount })}</p>}
       {canEdit && onCancel && status.state !== "verified" ? (
         asking ? (
-          <div role="group" aria-label={t("pick.kyc.reserve.stop")} className="flex flex-col gap-2">
-            <p className="m-0 text-[15px] text-ink">{t("pick.kyc.reserve.ask", { amount })}</p>
+          <div role="group" aria-label={t(free ? "pick.kyc.reserve.stop.free" : "pick.kyc.reserve.stop")} className="flex flex-col gap-2">
+            <p className="m-0 text-[15px] text-ink">{free ? t("pick.kyc.reserve.ask.free") : t("pick.kyc.reserve.ask", { amount })}</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" data-part="reserve-yes" disabled={busy} onClick={() => (setAsking(false), onCancel())} className={btnMain}>
-                {t("pick.kyc.reserve.yes")}
+                {t(free ? "pick.kyc.reserve.yes.free" : "pick.kyc.reserve.yes")}
               </button>
               <button type="button" disabled={busy} onClick={() => setAsking(false)} className={btnQuiet}>
                 {t("pick.kyc.reserve.no")}
@@ -492,7 +493,7 @@ export function ReserveNote({ t, status, canEdit, busy, onCancel }: { t: Say; st
         ) : (
           <p className="m-0">
             <button type="button" data-part="reserve-stop" disabled={busy} onClick={() => setAsking(true)} className="min-h-11 text-[15px] text-muted underline underline-offset-4">
-              {t("pick.kyc.reserve.stop")}
+              {t(free ? "pick.kyc.reserve.stop.free" : "pick.kyc.reserve.stop")}
             </button>
           </p>
         )
