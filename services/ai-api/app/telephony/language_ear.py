@@ -191,6 +191,8 @@ class _Piece:
         self.opened = asyncio.get_running_loop().time()
         self.audio = bytearray()
         self.heard: Heard | None = None   # everything up to and with this piece, as the detector heard it
+        self.before: list[tuple[int, int]] = []   # how many words each of the earlier turns in it has: as the detector read it by itself, and as the call's own recogniser did (0: nothing)
+        self.said_once = False            # joined: a turn in it holds a "do not call me", or a language is named
         self.joined = False               # ... with earlier turns before it: it says which language is spoken, and its words are never the caller's words of this turn
         self._before: deque[bytes] = deque()
         self._before_bytes = 0
@@ -225,6 +227,8 @@ class _Turn:
     whole: bool = True               # all of the turn's audio fitted, and nothing of an earlier turn was joined to it
     away: bool = False               # the call was not in the line's own language when this turn ended
     own: str = ""                    # what the call's own recogniser wrote
+    opened: bool = False             # a detector was connected for it
+    counted: bool = False            # it uses up one of MAX_LISTENED
     n: int = 0                       # which turn of the call; 0: it is not over yet
 
     @property
@@ -368,6 +372,27 @@ def about_calls(text: str) -> str | None:
     return next((end for end, kind in zip(ends, kinds, strict=True) if kind is not None), None) or next((end for end in ends if triggers.wants_call(end)), None)
 
 
+def stop_in_one_turn(text: str, before: list[tuple[int, int]], last: int | None = None) -> str | None:
+    """A CLEAR "do not call me" ("stop") that lies within ONE of the turns in joined words, as that turn's words, else None. "I want nothing" + "tell me the phone number", or "never" + "call me", make one that nobody said, so where
+    the turns end is counted off: `before` has the earlier turns' numbers of words, `last` that of the newest one when it was heard by itself too."""
+    from app.telephony import triggers
+
+    words = text.split()
+    for reading in (0, 1):
+        cuts, at = [0], 0
+        for one in before:
+            at += one[reading] or one[1 - reading]
+            cuts.append(at)
+        for ends in ([*cuts], [*cuts[:-1], len(words) - last] if last else []):
+            if not ends or ends != sorted(ends) or ends[-1] > len(words):
+                continue
+            for a, b in zip(ends, [*ends[1:], len(words)], strict=True):
+                part = " ".join(words[a:b])
+                if part and triggers.refusal_kind(part) == "stop":
+                    return part
+    return None
+
+
 def speech_only(pcm: bytes, *, end: bool = True) -> bytes:
     """The audio from the first sound to the last (`end=False`: to its end), with a tenth of a second on each side."""
     step = int(0.02 * RATE) * 2
@@ -382,7 +407,7 @@ class LanguageEar:
     def __init__(self, detector: Callable[[], StreamingStt], allowed: Iterable[str], home: str, *, turns: int, wait_s: float = WAIT_S, open_after_s: float = OPEN_AFTER_S, decides: bool = False, opens: Opens | None = None) -> None:
         self._opens = opens       # every recogniser connection of this process: the ear gives way to the calls' own (None: a test)
         self.decides = decides    # the detector gives a confidence only when it has decided (saaras:v4): see the module note, 25 Dec 2026
-        self._undecided: list[bytes] = []   # the caller's turns since the last one that decided something: heard again with the next words
+        self._undecided: list[tuple[bytes, tuple[int, int]]] = []   # (the sound, how many words it had: _Piece.before) the caller's turns since the last one that decided something: heard again with the next words
         self._detector, self._allowed, self._turns = detector, frozenset(allowed) | {home}, turns   # the line's own language can always be come back to
         self._wait_s, self._open_after_s = wait_s, open_after_s
         self._left = turns
@@ -465,13 +490,24 @@ class LanguageEar:
         audio = b"".join(part + _GAP for part in parts)
         if self.decides and self._undecided and not self.needed():   # (a "do not call me" is open: its answer is heard by itself)
             turn.whole, piece.joined = False, True   # (its text is more than this turn: it is never read as the caller's words, read() below)
-            audio = b"".join(part + _GAP for part in self._undecided) + audio
+            piece.before = [words for _, words in self._undecided]
+            audio = b"".join(part + _GAP for part, _ in self._undecided) + audio
         limit = int(KEEP_S * RATE) * 2
         if len(audio) > limit:
-            turn.whole = False
+            turn.whole, piece.before = False, []   # (its beginning is cut off: where a turn ends is not known any more)
         return audio[-limit:]
 
+    def _keep_stop(self, piece: _Piece, turn: _Turn, heard: Heard, last: int | None, kept: tuple[_Turn, Heard] | None) -> tuple[_Turn, Heard] | None:
+        """The clear "do not call me" in joined words, for the caller's next reply to ask about; once."""
+        if kept is None and piece.before and (part := stop_in_one_turn(heard.text, piece.before, last)) is not None:
+            piece.said_once = True
+            kept = (turn, Heard(heard.language, None, part))
+            self._unread.append(kept)
+        return kept
+
     async def _detect(self, piece: _Piece, turn: _Turn) -> None:
+        from app.telephony import triggers
+
         ended = asyncio.Event()
         given = 0.0
 
@@ -534,17 +570,20 @@ class LanguageEar:
                 if not piece.joined:
                     self._unread.append((turn, heard))
                     continue
-                # (25 Dec 2026, review: "call me" two turns back, heard again with "all right", took a "do not call me" back) joined with earlier turns: for the language only, never the caller's words. Is there a "do not call
-                # me" in it? Then this turn is heard once more by itself. Until that is there, and when it cannot be had or is not sure, the refusal is kept as an unsure one: asked about, never dropped.
-                if (part := about_calls(heard.text)) is None:
+                # (25 Dec 2026, review: "call me" two turns back, heard again with "all right", took a "do not call me" back) joined with earlier turns: for the language only, never the caller's words. Is something about calls in
+                # it? Then this turn is heard once more by itself, and that counts. Of the joined words only a CLEAR "do not call me" within one turn's words is kept, as an unsure one (asked about, never dropped): until, or
+                # unless, the turn by itself says something about calls. ("I do not want it" + "I will call" is no refusal: second review)
+                piece.said_once = bool(language_rule.names_one(heard.text))
+                if about_calls(heard.text) is None:
                     continue
-                kept = (turn, Heard(heard.language, None, part))
-                self._unread.append(kept)
+                kept = self._keep_stop(piece, turn, heard, None, None)
                 if not await self._may_open():
                     continue
                 async for again in hear(alone()):
-                    if again.sure or about_calls(again.text) is not None:
+                    if triggers.refusal_kind(again.text) is not None or (again.sure and triggers.wants_call(again.text)):
                         self._unread = [one for one in self._unread if one is not kept]
+                    else:
+                        kept = self._keep_stop(piece, turn, heard, len(again.text.split()), kept)   # (a stop that is not in this turn was said in an earlier one)
                     self._unread.append((turn, again))
 
         reading: asyncio.Future[Any] | None = None
@@ -552,8 +591,14 @@ class LanguageEar:
         try:
             await piece.spoke.wait()   # no connection for a silence
             await asyncio.sleep(max(0.0, piece.opened + self._open_after_s - asyncio.get_running_loop().time()))
-            if self._failed or not await self._may_open():
+            if self._failed:
                 return
+            if not await self._may_open():
+                if turn.counted and not turn.opened:   # (left out: it uses up none of the turns that may be listened to)
+                    turn.counted = False
+                    self._listened -= 1
+                return
+            turn.opened = True
             if self._again:
                 self._again = False
                 self.counts["again"] += 1
@@ -656,8 +701,8 @@ class LanguageEar:
         if self._failed and self.counts["again"] < MAX_RECONNECTS:
             self._failed, self._again = False, True
         turn.own, turn.n = own, self.turns_over
-        if turn.pieces:
-            self._listened += 1
+        turn.counted = bool(turn.pieces) and (turn.opened or bool(turn.open))
+        self._listened += turn.counted
         turn.away = current is not None and current != self._home
         if not turn.away and not self.decides:
             self._left = max(0, self._left - 1)
@@ -680,13 +725,15 @@ class LanguageEar:
         """The turn is weighed: its sound is heard again with the caller's next words when it decided nothing. Never one that asks not to be called, to be called, or for a language: that was said once and counts once."""
         if not self.decides:
             return
-        if self._told(heard) or self._said_once(turn.own) or (heard is not None and self._said_once(heard.text)):
+        if self._told(heard) or self._said_once(turn.own) or (heard is not None and (turn.pieces[-1].said_once if turn.pieces[-1].joined else self._said_once(heard.text))):
             self._undecided = []
             return
         audio = b"".join(speech_only(bytes(p.audio)) for p in turn.pieces if p.audio)
         if audio:
-            self._undecided.append(audio)
-        while self._undecided and sum(map(len, self._undecided)) > int(JOIN_S * RATE) * 2:
+            before = turn.pieces[-1].before if turn.pieces else []
+            read = len(heard.text.split()) - sum(one[0] or one[1] for one in before) if heard is not None else 0
+            self._undecided.append((audio, (max(0, read), len(turn.own.split()))))
+        while self._undecided and sum(len(sound) for sound, _ in self._undecided) > int(JOIN_S * RATE) * 2:
             self._undecided.pop(0)
 
     @staticmethod

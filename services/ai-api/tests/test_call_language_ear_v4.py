@@ -301,7 +301,7 @@ class Joins:
         audio = b""
         async for frame in frames:
             audio += frame
-        levels = {abs(v) for v in memoryview(audio[: len(audio) // 2 * 2]).cast("h")}
+        levels = {abs(v) for v in memoryview(audio[: len(audio) // 2 * 2]).cast("h").tolist()[::50]}
         turns = tuple(n for n in sorted(self.texts) if n * 1000 in levels)
         self.heard.append(turns)
         if not turns:
@@ -624,3 +624,124 @@ async def test_the_provider_keeps_the_close_code_as_a_number_only(how: str, monk
     with pytest.raises(VoiceError):
         [ev async for ev in stt.events(nothing())]
     assert stt.close_code == {"closed": 1003, "handshake": 429, "told": 408}[how]
+
+
+# ---- (25 Dec 2026, third review) two harmless turns joined are no "do not call me" -------------------------------------------------------------------------------
+
+
+HARMLESS = [("ఆ చీర వద్దు", "ఫోన్ చేసి చెప్తాను"), ("బ్లౌజ్ వద్దు", "కాల్ ఎప్పుడు చేస్తారు"), ("వద్దు", "ఫోన్ నంబర్ చెప్పండి"), ("వద్దు", "కాల్ చేస్తాను"), ("ಬೇಡ", "ಕಾಲ್ ಮಾಡ್ತೀನಿ"), ("नहीं चाहिए", "मैं कॉल करूँगा"),
+            # these make a clear "stop" together
+            ("నాకు ఏమీ వద్దు", "ఫోన్ నంబర్ చెప్పండి"), ("కాల్ చేస్తాను", "నాకు ఏమీ వద్దు"), ("कुछ नहीं चाहिए", "फोन नंबर बताइए"), ("never", "call me"), ("నాకు కాల్", "చేయకండి")]
+
+
+async def second_listening(p: Phone, texts: dict[int, SttEvent], got: list[tuple[int, ...]], how: str, own: str) -> None:
+    """Turn 2, whose second listening (by itself) answers, is refused, answers nothing, or is slower than the reply waits."""
+
+    class Broken(Joins):
+        async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
+            async for _ in frames:
+                pass
+            if how == "slow":
+                await asyncio.sleep(0.2)
+                yield self.texts[2]
+            elif how == "refused":
+                raise RuntimeError("no connection")
+
+    detectors: list[Any] = [Joins(texts, got, ()), Joins(texts, got, ()) if how == "answers" else Broken(texts, got, ())]
+    p.ear._detector = lambda: detectors.pop(0)
+    p.ear._wait_s = 0.02
+
+    async def frames() -> AsyncIterator[bytes]:
+        for _ in range(40):
+            yield loud(2)
+            await asyncio.sleep(0)
+
+    async for _ in p.ear.over(Own(own)).events(frames()):  # type: ignore[arg-type]
+        pass
+    for _ in range(400):
+        if got[-1] == (1, 2) and len(detectors) < 1 and (how == "slow" or not p.ear._now.open):
+            break
+        await asyncio.sleep(0.005)
+    await p.session._follow_language(own)
+
+
+@pytest.mark.parametrize("how", ["answers", "refused", "nothing", "slow"])
+@pytest.mark.parametrize(("one", "two"), HARMLESS)
+@arun
+async def test_two_harmless_turns_joined_are_no_do_not_call_me(one: str, two: str, how: str) -> None:
+    from app.telephony import triggers
+
+    assert triggers.refusal_kind(one) is None and triggers.refusal_kind(two) is None and triggers.refusal_kind(f"{one} {two}") is not None
+    texts = {1: undecided(one), 2: undecided(two)}
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, one)
+    await second_listening(p, texts, got, how, two)
+    assert (1, 2) in got and not p.session.refusal_open() and p.session.take_late_refusal() is None
+    assert await p.at_hang_up() is None, "nothing is asked and nothing is recorded"
+
+
+@pytest.mark.parametrize("how", ["answers", "refused", "nothing", "slow"])
+@arun
+async def test_a_clear_stop_of_an_earlier_turn_that_only_the_joined_words_show_is_asked_about(how: str) -> None:
+    """The detector gave no answer to the turn itself; the call's own recogniser wrote as many words of it, none of them right."""
+    texts = {1: SttEvent("final", ""), 2: undecided("చీర ధర ఎంత చెప్పండి")}
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, "నో కాల్స్ ఇట్ అది")
+    texts[1] = undecided(DO_NOT)
+    await second_listening(p, texts, got, how, "చీర ధర ఎంత చెప్పండి")
+    assert p.session.take_late_refusal() == "unsure" and p.ear._undecided == []
+    await p.ear.close()
+
+
+@arun
+async def test_the_newest_turn_by_itself_shows_where_the_earlier_one_ended() -> None:
+    texts = {1: SttEvent("final", ""), 2: undecided("చీర ధర ఎంత చెప్పండి")}
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, "నో కాల్స్ ఇట్")   # (three words, and four were said: counted by them the turn would end inside the refusal)
+    texts[1] = undecided(DO_NOT)
+    await second_listening(p, texts, got, "answers", "చీర ధర ఎంత చెప్పండి")
+    assert p.session.take_late_refusal() == "unsure"
+
+
+@arun
+async def test_an_unclear_refusal_of_this_turn_is_still_asked_about_when_it_is_heard_by_itself() -> None:
+    texts = {1: undecided("సరే"), 2: undecided("కాల్ వద్దు")}
+    p, got = joining(texts, sure=())
+    await said_in_turn(p, 1, "సరే")
+    await second_listening(p, texts, got, "answers", "కాల వద్ద")
+    assert await p.at_hang_up() == "unsure"
+
+
+@arun
+async def test_a_turn_that_was_left_out_does_not_use_up_the_listening() -> None:
+    ear, got = ear_with([said("te", TE)] * 2)
+    answers = [True, False, False, True]
+
+    async def may_open() -> bool:
+        await asyncio.sleep(0)
+        return answers.pop(0)
+
+    ear._may_open = may_open  # type: ignore[method-assign]
+    for so_far in (1, 1, 1, 2):
+        await one_turn(ear, TE, 0.5)
+        assert ear._listened == so_far
+    ear, _ = ear_with([])   # left out only after the turn was over
+    wait = asyncio.Event()
+
+    async def later() -> bool:
+        await wait.wait()
+        return False
+
+    ear._may_open = later  # type: ignore[method-assign]
+
+    async def frames() -> AsyncIterator[bytes]:
+        yield LOUD
+
+    async for _ in ear.over(Own(TE)).events(frames()):  # type: ignore[arg-type]
+        pass
+    await asyncio.sleep(0.01)
+    await ear.read(TE)
+    assert ear._listened == 1
+    wait.set()
+    await asyncio.sleep(0.01)
+    assert ear._listened == 0
