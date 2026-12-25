@@ -138,7 +138,7 @@ def test_a_blocked_line_and_a_price_that_is_not_on_the_list_are_answered_with_wh
     assert voice.said == [f.deflect_line("en", NAMED)] and written == ["yes"] and tts.blocked == 1
     tts, voice, written = _guarded(OWNER, allowed_paise=frozenset({100_000}))
     _spoken(tts, "It costs Rs 5,000.")
-    assert voice.said == [f.deflect_line("en", OWNER)] and written == ["yes"] and tts.amounts_blocked == 1 and tts.blocked == 0
+    assert voice.said == [f.price_line("en", OWNER)] and written == ["yes"] and tts.amounts_blocked == 1 and tts.blocked == 0
 
 
 @pytest.mark.parametrize("language", ["en", "te"])

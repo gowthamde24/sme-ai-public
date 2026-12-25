@@ -7,11 +7,12 @@ import { COLOURS, type Colour, type Fabric } from "@/lib/api/catalogue";
 import { guessFabric } from "@/lib/catalogue/fabric-guess";
 
 import { asciiDigits } from "./digits";
+import type { SellForm } from "./types";
 
 export const MAX_IMPORT_ROWS = 200;
 const MAX_NAME = 120;
 
-export type RowStatus = "ok" | "no_price" | "bad_price" | "no_name" | "duplicate" | "too_cheap" | "too_dear" | /** heard, not yet confirmed: "₹450. Is that the price?" */ "confirm";
+export type RowStatus = "ok" | "no_price" | "bad_price" | "no_name" | "duplicate" | "too_cheap" | "too_dear" | /** in the catalogue already: not added a second time unasked */ "exists" | /** heard, not yet confirmed: "₹450. Is that the price?" */ "confirm";
 export type ImportRow = {
   /** a stable key for the row in the preview (minted once, so a retry of a save is the same row) */
   id: string;
@@ -35,6 +36,9 @@ export type ImportRow = {
   optionalPrice?: boolean;
   /** Said, not read from a file: with no price it asks, and "No price" is the owner's own choice */
   askPrice?: boolean;
+  /** Said in words ("red and green", "made to order"): kept as said; a sheet has one colour at most */
+  colours?: readonly Colour[];
+  stock?: SellForm["products"]["stock"];
   /** The price was heard, or read from a photo or a PDF without being sure, and the owner has not said yes: never ready by itself */
   heard?: boolean;
   /** Read from a photo or a PDF where nothing says how sure each row is: ONE question for all of these rows ("Are these prices right?") */
@@ -43,6 +47,11 @@ export type ImportRow = {
   others?: string | null;
   /** the name of the main price column ("Retail"), said beside the others */
   priceLabel?: string | null;
+  /** Said by the owner: its name is looked up in what the shop has already */
+  said?: boolean;
+  /** The item of this name that is there already: its price in rupees (null = none is known). `updates`: saving changes that item (a list of the owner's own); else it would be a second one, which is only made when the owner asks (`second`) */
+  known?: { price: number | null; updates: boolean } | null;
+  second?: boolean;
   /** The most that can be saved here, in rupees (the catalogue: ₹10 lakh; a list of the owner's own: ₹1 crore) */
   max?: number;
   /** "Honda Activa 125": the name with the number that was taken as the price (`fullPrice`, as heard); a button offers to put it back once the price is another one */
@@ -136,9 +145,10 @@ let seq = 0;
 const rowId = () => `r${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /** The status of one row against the rows before it (the same name twice is one product). */
-export function statusOf(r: Pick<ImportRow, "name" | "priceText" | "price" | "optionalPrice" | "heard" | "others" | "max">, seen: ReadonlySet<string>): RowStatus {
+export function statusOf(r: Pick<ImportRow, "name" | "priceText" | "price" | "optionalPrice" | "heard" | "others" | "max" | "known" | "second">, seen: ReadonlySet<string>): RowStatus {
   if (r.name.trim() === "") return "no_name";
   if (seen.has(r.name.trim().toLowerCase())) return "duplicate";
+  if (r.known && !r.known.updates && !r.second) return "exists";
   if (r.priceText.trim() === "") return r.heard && r.others ? "confirm" : r.optionalPrice ? "ok" : "no_price";
   if (r.price === null) return "bad_price";
   if (r.price < MIN_RUPEES) return "too_cheap";

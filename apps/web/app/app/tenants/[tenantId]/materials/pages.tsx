@@ -20,7 +20,7 @@ import { skippedRows } from "@/lib/api/shape";
 import { formFields } from "@/lib/packs/form-fields";
 
 import { materialWords } from "./words";
-import { removeMaterialPhotoAction, reorderMaterialPhotosAction, saveMaterialAction, saveMaterialCustomAction } from "./actions";
+import { removeMaterialPhotoAction, reorderMaterialPhotosAction, saveMaterialAction, saveMaterialCustomAction, setMaterialAssistantAction } from "./actions";
 import { menuTitle } from "../menu-title";
 
 type Tenant = Awaited<ReturnType<typeof fetchTenant>>;
@@ -68,7 +68,7 @@ export async function MaterialProductPage({ accessToken, tenantId, tenant, itemI
   const custom = fields.length > 0 ? await getCatalogueCustom(accessToken, tenantId, itemId).catch(() => ({})) : {};
   return (
     <main className={pageMain} lang={lang}>
-      <ProductView base={`/app/tenants/${tenantId}`} item={item} role={tenant.role} words={materialWords(lang)} fields={fields} custom={custom} saved={pick(raw.saved) === "1"} />
+      <ProductView base={`/app/tenants/${tenantId}`} item={item} role={tenant.role} words={materialWords(lang)} fields={fields} custom={custom} saved={pick(raw.saved) === "1"} tell={admin && item.assistant_may_tell !== undefined ? setMaterialAssistantAction.bind(null, tenantId, itemId) : null} />
     </main>
   );
 }

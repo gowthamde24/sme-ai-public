@@ -1,7 +1,8 @@
 import Link from "next/link";
 
-import type { MaterialItemOut } from "@contracts";
+import type { MaterialItem } from "@/lib/api/materials";
 
+import { AssistantSwitch } from "../catalogue/AssistantSwitch";
 import { FreshPhotos } from "../catalogue/FreshPhotos";
 import { Gallery } from "../catalogue/Gallery";
 import { areaText, groupIndian, percentFromBps } from "@/lib/money";
@@ -11,6 +12,8 @@ import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { badge, card, okLine, primary } from "../visits/styles";
 import { badgesOf, missingFor, perUnit, quotable, unitWord } from "./mat-logic";
+import { inactiveWord, tellWord } from "../catalogue/catalogue-logic";
+import type { SetTell } from "../catalogue/catalogue-types";
 
 const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text", out_of_stock: "bg-amber-bg text-amber-text" } as const;
 
@@ -25,19 +28,21 @@ export function valueText(f: FormField, v: CustomValues[string] | undefined, wor
 
 export type ProductViewProps = {
   base: string;
-  item: MaterialItemOut;
+  item: MaterialItem;
   role: Role;
   words: TodayWords;
   fields: readonly FormField[];
   custom: CustomValues;
   saved: boolean;
+  /** "The assistant may talk about this" (Owner and Admin, and only when the API sent the field) */
+  tell?: SetTell | null;
 };
 
 /**
  * One product (job CO): the photos, the unit it is sold in and its price, what a quote needs from it (the figures the owner entered: price, GST rate, pieces per area, pieces per pallet, minimum order, lead days) and the
  * extra details of the business type. A product that cannot be quoted yet says what is missing, in words; nothing is assumed. Owner and Admin can change it.
  */
-export function ProductView({ base, item, role, words, fields, custom, saved }: ProductViewProps) {
+export function ProductView({ base, item, role, words, fields, custom, saved, tell = null }: ProductViewProps) {
   const admin = role === "owner" || role === "admin";
   const inputs = item.inputs;
   const missing = missingFor(inputs, item.area_unit !== null);
@@ -72,9 +77,10 @@ export function ProductView({ base, item, role, words, fields, custom, saved }: 
             <p className="flex flex-wrap gap-1.5">
               {badgesOf(item).map((b) => (
                 <span key={b} data-badge={b} className={`${badge} ${BADGE_TONE[b]}`}>
-                  {say(words, b === "inactive" ? "catalogue.badge.inactive" : `catalogue.stock.${b}`)}
+                  {say(words, b === "inactive" ? inactiveWord(item) : `catalogue.stock.${b}`)}
                 </span>
               ))}
+              {!tell && tellWord(item) ? <span data-badge="assistant" className={`${badge} ${BADGE_TONE.inactive}`}>{say(words, tellWord(item) ?? "")}</span> : null}
             </p>
           </div>
           {admin ? (
@@ -83,6 +89,7 @@ export function ProductView({ base, item, role, words, fields, custom, saved }: 
             </Link>
           ) : null}
         </header>
+        {tell && item.assistant_may_tell !== undefined ? <AssistantSwitch key={String(item.assistant_may_tell)} on={item.assistant_may_tell} set={tell} words={words} /> : null}
         <div className="grid gap-5 md:grid-cols-2">
           <Gallery photos={item.photos} name={item.name} words={words} />
           <div className="flex flex-col gap-4">

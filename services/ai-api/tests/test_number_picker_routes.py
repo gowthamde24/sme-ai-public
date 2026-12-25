@@ -6,7 +6,11 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+import httpx
+import pytest
+
 from app.numbers.buyer import BuyerSettings
+from app.numbers.routes import WORDS
 from app.numbers.service import (
     AlreadyHasNumber,
     DailyLimit,
@@ -14,6 +18,8 @@ from app.numbers.service import (
     NumberService,
     NumberTaken,
     Paused,
+    PickerBlocked,
+    PostgrestNumberRepository,
 )
 from app.tenancy.repository import Forbidden
 from tests.fakes import TENANT_A, auth, make_client
@@ -115,6 +121,21 @@ def test_the_databases_refusals_are_closed_409s_and_nothing_is_bought() -> None:
         r = client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))
         assert r.status_code == 409 and r.json()["error"]["code"] == code and r.json()["error"]["reason"] == reason
         assert not any("purchase" in p for _, p, _ in fake.calls), "no call to VoiceLink's purchase side"
+
+
+@pytest.mark.parametrize(("sql", "code", "reason", "status"), [
+    ("SM931", "numbers_unavailable", "not_on_plan", 409), ("SM932", "numbers_unavailable", "already_has_number", 409), ("SM933", "numbers_unavailable", "paused", 409),
+    ("SM934", "numbers_unavailable", "daily_limit", 409), ("SM935", "number_taken", "number_taken", 409), ("SM936", "credits_needed", "credits_needed", 402)])
+def test_a_refusal_through_the_real_database_client_keeps_its_reason(sql: str, code: str, reason: str, status: int) -> None:
+    """The real client hands the SQL code to the exception; it must never become the reason (24 Dec 2026: every one of these read "We cannot add numbers right now")."""
+    http = httpx.Client(base_url="https://db.test", transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"code": sql, "message": "x"})))
+    with pytest.raises(PickerBlocked) as refused:
+        PostgrestNumberRepository("https://db.test", "anon", client=http).begin("tok", TENANT_A.id, NUMBER, "mobile")
+    client, _, fake, _ = world(Repo(begin_error=refused.value))
+    r = client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))
+    error = r.json()["error"]
+    assert (r.status_code, error["code"], error["reason"], error["message"]) == (status, code, reason, WORDS[reason])
+    assert not any("purchase" in p for _, p, _ in fake.calls)
 
 
 def test_a_low_wallet_is_a_refusal_with_a_needs_you_item_and_the_claim_is_marked_failed() -> None:

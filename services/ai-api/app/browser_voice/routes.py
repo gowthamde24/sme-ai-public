@@ -35,6 +35,7 @@ from app.browser_voice.limits import Usage
 from app.browser_voice.llm import AskLlm, AskTurns, CaptionLlm, TieredLlm
 from app.browser_voice.runtime import BrowserVoice
 from app.browser_voice.session import LANGUAGES, MODES, Kind, Parts, VoiceSession
+from app.conversation import own_thoughts
 from app.conversation.fallback import FallbackTts
 from app.conversation.picker import voice_state
 from app.conversation.pronounce import default_pronunciations
@@ -45,6 +46,7 @@ from app.opening.routes import assistant_name, rendered_opening
 from app.pronunciation.words import owner_words
 from app.telephony import ambience, background_samples
 from app.telephony.call_session import CallVoiceSession
+from app.telephony.line_language import line_language
 from app.tenancy.models import Role
 from app.turns.models import TurnIn
 from app.turns.service import confirm_decision, start_turn
@@ -111,6 +113,7 @@ def system_prompt(*, business: str, assistant: str, language: str, opening_line:
         *[f"- {fact}" for fact in facts],
         register_block(language, "everyday_mixed"),
         conversation_style_block(language, disclosure_on=mention_ai),
+        own_thoughts.RULE,
     ]
     return "\n".join(parts)
 
@@ -167,7 +170,7 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
     turns = AskTurns(open_ask, conversation_id)
     ask = AskLlm(turns, emit)
     agents = getattr(runtime, "agents", None)
-    fast: Any = bv.fast_llm()
+    fast: Any = own_thoughts.WithoutThoughts(bv.fast_llm(), lambda: spoken_language["now"])   # (the model's own notes: before the voice, the captions and the stored thread)
     in_thread = bool(bv.fast_smalltalk and agents is not None and getattr(agents, "assistant_db", None) is not None)
     if in_thread and agents is not None:
 
@@ -445,6 +448,8 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
     if isinstance(ctx, tuple):
         return await _refuse(ws, ctx[0], ctx[1], "Not allowed.")
     language = first.get("language") if first.get("language") in LANGUAGES else "en"
+    if first.get("mode") == PRACTICE_MODE and first.get("language") in (None, "", "line"):
+        language = line_language(runtime) or language   # (24 Dec 2026) a practice call starts where a real call starts: the phone line's language, unless a language was picked
     practice = first.get("mode") == PRACTICE_MODE   # app v4 [C1]: a practice CALL by voice: the owner plays the customer, the phone assistant answers (Owner, Admin)
     if practice and ctx.role not in (Role.OWNER, Role.ADMIN):
         return await _refuse(ws, 4403, "forbidden", "Not allowed.")
@@ -487,6 +492,9 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             phone_llm = PhoneLlm(parts.llm, ctx.tenant.name, lambda: practice_session.language, on_event=practice_session.note_event)
             phone_llm.follow_up, phone_llm.number_from = parts.follow_up, "hidden"   # (practice: there is no number)
             phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)   # (the phone's own lines are heard whole here too)
+            phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
+            phone_llm.starts_in(practice_session.language)
+            phone_llm.speaks_now = practice_session.reply_says
             phone_llm.also_heard, phone_llm.late_refusal, practice_session.on_refusal = practice_session.also_heard, practice_session.take_late_refusal, practice_session.note_event
             if practice_session.ear is not None:
                 practice_session.ear.needed = lambda: phone_llm.awaiting_confirm or practice_session.refusal_open()
@@ -502,8 +510,13 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
         try:
             await session.run()
         finally:
+            if isinstance(session, PracticeCallSession):
+                log.info("phone_language_replies practice=1 %s", phone_llm.counts())
             if isinstance(session, PracticeCallSession) and session.ear is not None:
-                await session.ear.close()
+                ear = session.ear
+                await ear.close()
+                # (24 Dec 2026) as at the end of a real call: what the second ear did, counts only (a practice call wrote nothing, so a test in Talk now could not be read)
+                log.info("phone_language_ear practice=1 %s", ear.summary())
     except Exception as err:  # noqa: BLE001 - only the class is kept
         log.error("browser_voice crashed: %s", err.__class__.__name__)
         await _refuse(ws, 4503, "unavailable", "Talking to the assistant stopped. Please try again.")

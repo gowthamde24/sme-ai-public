@@ -99,7 +99,8 @@ class State:
         money: tuple[int, ...] = (),
     ) -> Item:
         for paise in money:
-            self.allowed_paise.add(paise)
+            if paise > 0:   # -1 is an amount that could not be read: allowed, it would let every other unread amount through
+                self.allowed_paise.add(paise)
         label = friendly_names(label)
         fields = {k: friendly_names(v) if isinstance(v, str) else v for k, v in fields.items()}
         shown = label

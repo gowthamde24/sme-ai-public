@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import type { MaterialItemOut, MaterialPhotoOut } from "@contracts";
+import type { MaterialPhotoOut } from "@contracts";
+import type { MaterialItem } from "@/lib/api/materials";
 
 import { rupeesToPaise } from "@/lib/money";
 import type { FormField } from "@/lib/packs/form-fields";
@@ -26,9 +27,9 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const UNITS = ["piece", "sq_ft", "sq_m", "box", "bag", "tonne", "cft", "truckload"] as const;
 const STOCKS = ["in_stock", "few_left", "made_to_order", "out_of_stock"] as const;
 
-export type SaveInput = { name: string; sellUnit: (typeof UNITS)[number]; areaUnit: "sq_ft" | "sq_m" | null; stockStatus: (typeof STOCKS)[number]; active: boolean; price?: { rupees: number } | { clear: true } };
+export type SaveInput = { name: string; sellUnit: (typeof UNITS)[number]; areaUnit: "sq_ft" | "sq_m" | null; stockStatus: (typeof STOCKS)[number]; active: boolean; /** only when the last photo of a shown product goes: what the assistant knew before */ assistantMayTell?: boolean; price?: { rupees: number } | { clear: true } };
 type Refused = { ok: false; error: string; mfa?: boolean; stale?: boolean };
-export type Outcome = { ok: true; item: MaterialItemOut } | Refused;
+export type Outcome = { ok: true; item: MaterialItem } | Refused;
 export type EditorActions = {
   save: (itemId: string, input: SaveInput) => Promise<Outcome>;
   saveCustom?: (itemId: string, values: Record<string, never>) => Promise<{ ok: true } | { ok: false; error: string }>;
@@ -48,7 +49,7 @@ const newKey = () => `new-${++seq}`;
  * minimum order, lead days, size, thickness ...: the owner's own figures, nothing is assumed), then the photos one at a time, then the new order, and "show to customers" last, once a photo is there. The same ids are used
  * on a second try, so nothing doubles. The exact price is the Owner's alone (an Admin's form sends none).
  */
-export function ProductEditor(p: { base: string; itemId: string; item: MaterialItemOut | null; role: "owner" | "admin"; words: TodayWords; actions: EditorActions; uploadUrl: string; fields?: readonly FormField[]; custom?: FieldValues; uploader?: Uploader; prepare?: typeof preparePhoto; go?: (href: string) => void }) {
+export function ProductEditor(p: { base: string; itemId: string; item: MaterialItem | null; role: "owner" | "admin"; words: TodayWords; actions: EditorActions; uploadUrl: string; fields?: readonly FormField[]; custom?: FieldValues; uploader?: Uploader; prepare?: typeof preparePhoto; go?: (href: string) => void }) {
   const { words, item } = p;
   const router = useRouter();
   const go = p.go ?? ((href: string) => router.push(href));
@@ -70,7 +71,7 @@ export function ProductEditor(p: { base: string; itemId: string; item: MaterialI
   const [slots, setSlots] = React.useState<Slot[]>(() => (item?.photos ?? []).map((ph) => ({ key: ph.id, kind: "saved" as const, photoId: ph.id })));
   const [removed, setRemoved] = React.useState<string[]>([]);
   const [known, setKnown] = React.useState<Map<string, MaterialPhotoOut>>(() => new Map((item?.photos ?? []).map((ph) => [ph.id, ph])));
-  const [server, setServer] = React.useState<MaterialItemOut | null>(item);
+  const [server, setServer] = React.useState<MaterialItem | null>(item);
   const [busy, setBusy] = React.useState(false);
   const [step, setStep] = React.useState<string | null>(null);
   const [problem, setProblem] = React.useState<{ text: string; mfa?: boolean } | null>(null);
@@ -167,10 +168,12 @@ export function ProductEditor(p: { base: string; itemId: string; item: MaterialI
     const base: Omit<SaveInput, "active" | "price"> = { name: trimmed, sellUnit: unit, areaUnit: areaUnit === "" ? null : areaUnit, stockStatus: stock };
     const wantShown = showActive;
     const shownNow = server?.active === true && wantShown;
+    // the last photo goes and the "Show" tick was never taken off: the item can no longer be shown, but nobody hid it. To the API it looks like hiding (which makes the assistant forget the item), so it is told to keep what it had.
+    const keepTell = active && liveCount === 0 && server?.active === true && server.assistant_may_tell !== undefined ? { assistantMayTell: server.assistant_may_tell } : {};
     setStep(say(words, "catalogue.save.details"));
-    const first = await p.actions.save(p.itemId, { ...base, active: shownNow, ...(price ? { price } : {}) });
+    const first = await p.actions.save(p.itemId, { ...base, active: shownNow, ...keepTell, ...(price ? { price } : {}) });
     if (!first.ok) return refuse(first);
-    let current: MaterialItemOut = first.item;
+    let current: MaterialItem = first.item;
     let customProblem: string | null = null;
     if (p.fields && p.fields.length > 0 && p.actions.saveCustom) {
       const kept = await p.actions.saveCustom(p.itemId, custom as Record<string, never>);

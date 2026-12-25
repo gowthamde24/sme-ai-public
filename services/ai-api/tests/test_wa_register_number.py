@@ -14,7 +14,12 @@ import pytest
 from app.whatsapp.register import PIN_KIND
 from app.workspace_secrets import SecretStoreError
 from tests.fakes import TENANT_A
-from tests.test_wa_embedded_signup import BODY, PNID, WABA, w  # noqa: F401 - the connected-signup fixture
+from tests.test_wa_embedded_signup import (  # noqa: F401 - the connected-signup fixture
+    BODY,
+    PNID,
+    WABA,
+    w,
+)
 from tests.test_whatsapp_routes import T, World
 
 NAME = f"sme-ws-{TENANT_A.id}-conn-whatsapp-pin"

@@ -14,6 +14,7 @@ from typing import Any
 from app import percent_guard
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import reactions as reactions_mod
+from app.telephony.stock_words import cut_inside, without_stock
 
 logger = logging.getLogger("app.talk_training.guard")
 
@@ -26,6 +27,22 @@ SAFE = {
     "ml": "അതിനെക്കുറിച്ച് ടീമിനോട് ചോദിച്ച് നിങ്ങളോട് പറയാം.",
     "mr": "याबद्दल मी टीमला विचारून तुम्हाला सांगते.",   # job M1: a draft for a native reader
 }
+
+# said instead of a PRICE that is not on the list (24 Dec 2026): SAFE's "I don't have that here" sounded as if the item was meant. DRAFTS in te, hi and kn; the other languages keep SAFE.
+# The first sentence alone is what a goal call says: nobody gets back to the person after it (promises.py)
+PRICE_UNSURE = {
+    "en": "I'm not sure of that price.",
+    "te": "ఆ ధర నాకు కచ్చితంగా తెలియదండీ.",
+    "hi": "इस दाम का मुझे पक्का पता नहीं है।",
+    "kn": "ಆ ಬೆಲೆ ನನಗೆ ಖಚಿತವಾಗಿ ಗೊತ್ತಿಲ್ಲ.",
+}
+_PRICE_TEAM = {
+    "en": "The team can get back to you about it.",
+    "te": "మా టీమ్‌తో కనుక్కుని మీకు చెప్తానండీ.",
+    "hi": "मैं टीम से पूछकर आपको बताती हूँ।",
+    "kn": "ಟೀಮ್ ಜೊತೆ ಕೇಳಿ ನಿಮಗೆ ಹೇಳುತ್ತೇನೆ.",
+}
+PRICE_SAFE = {language: f"{first} {_PRICE_TEAM[language]}" for language, first in PRICE_UNSURE.items()}
 
 
 def _norm(text: str) -> str:
@@ -72,9 +89,19 @@ class GuardedTts:
         # the fact pack's rule about money (28 Nov 2026): when set, a sentence that holds a rupee amount which is not one of these (a price-list amount) is never spoken; a short deflection is said instead
         self._allowed_paise = allowed_paise
         self._allowed_percents = allowed_percents   # PERCENT_GUARD: the percent figures the owner wrote; a sentence with another one is never spoken (None: the guard is off)
+        self.replaced = False   # the last line given to stream() was not said: another one (a safe line) was. The opening line's audio is kept for later calls only when this is False
+        self.item_names: frozenset[str] | None = None   # set with a fact pack (knows()): bare numbers said as a price are checked too
+        self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
-        self._price_asked = False   # the caller's last turn asked about a price: a bare "five hundred" in the next answer is an amount
+        self._price_turns = 0
+        self._price_now = False     # ... this very turn
+        self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
+        self._spoke = False         # was anything of this reply said already?
+        self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
+        self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
         self.amounts_blocked = 0
+        self.last_said: str | None = None   # what an incoming call's voice was really given for the last piece ("" = nothing); None on a goal call, which keeps `said_lines`
+        self.hours_guard: Any = None   # hours_guard.Guard on a call with the shop's saved opening hours, set where the call's parts are built
         self._goal_tone = goal_tone   # set on an OUTBOUND goal call: no promise is spoken, and the tone's particles are taken out (app/telephony/promises.py, tone.py)
         self._addressed_name = addressed_name  # the called person's own name (Lead Desk): the only name "గారు" may follow, and only in Respectful
         self._titles_gender = titles_gender    # "male" / "female" when the name is unknown and the gender is known: Respectful may use sir / madam, at most twice in the call
@@ -117,6 +144,13 @@ class GuardedTts:
 
         always = text in persona.DNC_CONFIRM.values() or text in persona.STOP_ACK.values()   # who asks not to be called hears a clear answer, always (24 Dec 2026)
         self._code_lines = [*self._code_lines[-3:], (self._letters(text), always)]
+
+    def asks_again(self, text: str) -> None:
+        """The code says a question of ours once more, or asks "anything else?" (24 Dec 2026): the line is looked at like the model's own words (promises, refusals, the never-say list), only it is not dropped as a repeat."""
+        for sentence in re.split(r"(?<=[.?!।])\s+", text.strip()):
+            words = _words(TAG.sub("", sentence))
+            self._asked = [old for old in self._asked if not (words and old and len(words & old) / min(len(words), len(old)) >= 0.75)]
+            self._tags.difference_update(TAG.findall(sentence))
 
     @staticmethod
     def _letters(text: str) -> str:
@@ -194,12 +228,13 @@ class GuardedTts:
     def _refusals(self, text: str, language: str) -> str:
         """A person who may not hear the subject is refused at most REFUSAL_LIMIT times (owner, 12 Nov 2026: one line said five times, then "ఇంకేమైనా ఉంటే చెప్పండి"). A refusal is a sentence the model tagged {refusal} or one of the fixed refusal lines;
         the one after the limit, and any "anything else?" invitation after a refusal, is replaced by the short close, and the line is told to hang up after this turn."""
+        from app.telephony import closing, persona
         from app.telephony import tone as tone_mod
 
         if language not in ("te", "en"):
             return REFUSAL_TAG.sub("", text)
         refusal_lines = {self._plain(v) for table in (tone_mod.ONLY_PARENTS_TE, tone_mod.ONLY_PARENTS_2_TE) for v in table.values()} | {self._plain(tone_mod.ONLY_PARENTS_EN), self._plain(tone_mod.ONLY_PARENTS_2_EN)}
-        invitations = {self._plain(v) for v in tone_mod.CLOSE_TE.values()} | {self._plain("Anything else you would like to say?")}
+        invitations = {self._plain(v) for v in tone_mod.CLOSE_TE.values()} | {self._plain("Anything else you would like to say?")} | {self._plain(form) for v in persona.ANYTHING_ELSE.values() for form in (v, closing.without_first_okay(v))}   # (with and without its okay: phone_llm.py)
         close = tone_mod.REFUSED_CLOSE_TE.get(self._goal_tone or "friendly", tone_mod.REFUSED_CLOSE_TE["friendly"]) if language == "te" else tone_mod.REFUSED_CLOSE_EN
         kept: list[str] = []
         for sentence in re.split(r"(?<=[.?!])\s+", text.strip()):
@@ -240,10 +275,12 @@ class GuardedTts:
         if word == "gives_up":
             self.promises_blocked += 1
             logger.info("goal dropped blocked: kind=gives_up language=%s tone=%s", language, self._goal_tone)
+            self.replaced = True
             return tone.ACK_LINE_TE.get(self._goal_tone, tone.ACK_LINE_TE["friendly"]) if language == "te" else promises.safe_line(language, self._goal_tone)
         if word is not None:
             self.promises_blocked += 1
             logger.info("promise blocked: kind=%s language=%s tone=%s", word, language, self._goal_tone)   # the closed word only, never the line
+            self.replaced = True
             return promises.safe_line(language, self._goal_tone)
         n_honorifics = tone.honorifics_in(plain, self._goal_tone, language, self._addressed_name)   # exactly what soften() takes out: the count a call reports is what was really removed
         if n_honorifics:
@@ -269,15 +306,40 @@ class GuardedTts:
                 logger.info("child terms spoken: n=%d words=%s", len(kids), ",".join(kids))
         return said
 
+    def knows(self, pack: Any) -> None:
+        """The call's fact pack: the shop's item names, and the numbers the owner wrote, for the check of bare numbers. No pack: that check is off."""
+        if pack is not None:
+            self.item_names, self.own_numbers = pack.names, pack.own_numbers
+
     def note_caller(self, text: str) -> None:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
+        from app.telephony.clock_words import asks_a_time, without_how_late
         from app.telephony.fact_pack import asks_price
 
-        self._price_asked = asks_price(text)
+        no_time = without_how_late(text)   # ("at how many hours" asks for no price)
+        if asks_price(no_time):
+            self._price_turns = 2   # this answer and the next one: "ధర ఎంత?", then "మెరూన్ ది" (24 Dec 2026)
+        else:
+            self._price_turns = max(0, self._price_turns - 1)
+        self._price_asked = self._price_turns > 0
+        self._price_now = asks_price(no_time)
+        self._safe_line_said = False
+        self._spoke = False
+        self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
+        if self.hours_guard is not None:
+            self.hours_guard.owner_line = lambda language: self._who_finds_out(SAFE.get(language, SAFE["en"]), language)   # a festival nobody saved: the line that names who finds out (it opens the to-do)
+            self.hours_guard.heard(text)
         self._code_lines = []
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
+        self.replaced = False
         code_line = self._code_line(text)
+        if self._goal_tone is None:
+            self.last_said = ""
+        if self.hours_guard is not None and code_line is None and self._goal_tone is None:
+            text = self._right_hours(text, language)
+            if not text:
+                return _silence()
         said = text if code_line == "always" or self._refusal_words(text) else safe_line(text, self._never, language)
         if code_line is not None and said == text and self._goal_tone is not None:
             pass   # the code's own line: no promise to look for, no repeat to drop, no word to change (the never-say list was looked at above)
@@ -286,24 +348,25 @@ class GuardedTts:
             logger.info("percent blocked: language=%s", language)   # a closed line, never the figure or the sentence
             said = self._deflect(SAFE.get(language, SAFE["en"]), language)
         elif said == text and self._allowed_paise is not None and self._goal_tone is None:
-            from app.telephony.fact_pack import all_amounts_paise
-
-            if any(a not in self._allowed_paise for a in all_amounts_paise(text, price_context=self._price_asked)):
-                self.amounts_blocked += 1
-                logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
-                said = self._deflect(SAFE.get(language, SAFE["en"]), language)
+            if self._unlisted_amount(text, language):
+                said = self._deflect(PRICE_SAFE.get(language, SAFE.get(language, SAFE["en"])), language, price=True)
         elif said != text:
             self.blocked += 1
             if self._goal_tone is not None:   # (the usual safe line says "I will check with the team and get back to you": a promise a goal call cannot keep)
                 from app.telephony import promises
 
+                self.replaced = True
                 said = promises.safe_line(language, self._goal_tone)
             else:
                 said = self._deflect(said, language)
+        elif self._goal_tone is not None and self._allowed_paise is not None and self._unlisted_amount(text, language):   # a goal call too says only listed prices and the amounts of the goal (24 Dec 2026)
+            said = self._once(self._goal_price_line(language))
         elif self._goal_tone is not None:
             said = self._goal_words(text, language)
             if not said:
                 return _silence()
+        if not said:   # the safe line was said already in this reply
+            return _silence()
         if said and self._fixed_title:
             from app.agents.register import address
 
@@ -322,17 +385,97 @@ class GuardedTts:
             if swapped:
                 self.i_will_call_swapped += swapped
                 logger.info("first-person call promise swapped: n=%d language=%s", swapped, language)   # a count, never the line
+        if self._goal_tone is None and said and code_line is None and self._safe_line_said is not None:   # (once a caller has spoken: the opening line is the shop's own)
+            said = without_stock(said, language, spoken=self._spoke)
+            if not said:
+                return _silence()
+        self._spoke = True
         if self.follow_up_gate is not None and self._goal_tone is None and said:
             from app.telephony import promises
 
             if promises.follow_up_promised([said], self.follow_up.name if self.follow_up else None):
                 return self._once_written(said, language, args, kwargs)
+        if self._goal_tone is None:
+            self.last_said = said   # the pipeline keeps this in the history and the transcript, not what the model wrote (24 Dec 2026)
         result: AsyncIterator[bytes] = self._inner.stream(said, language, *args, **kwargs)
         return result
 
-    def _deflect(self, team_line: str, language: str) -> str:
+    def holds_piece(self, piece: str) -> bool:
+        """Must the first words of a reply wait for the end of their sentence (a time that is not a saved one, app/telephony/hours_guard.py)?"""
+        return self._goal_tone is None and (cut_inside(piece) or self.hours_guard is not None and bool(self.hours_guard.holds(piece)))
+
+    def instead_of_silence(self, language: str) -> str:
+        """The last net (24 Dec 2026): the model wrote a reply and the checks here left nothing of it. The one line the caller then hears, to be given to stream() like any other: the shop's hours when they asked about them,
+        else "I will ask the owner"; a goal call promises nothing and asks them to say it again. "" when something was said, or nobody has spoken yet."""
+        if self._safe_line_said is None or self._spoke:
+            return ""
+        if self._goal_tone is not None:
+            from app.telephony import apology
+
+            line = apology.lines_of(language)[0]
+        else:
+            hours = getattr(self.hours_guard, "hours_line", None)
+            line = (str(hours(language)) if callable(hours) else "") or self._who_finds_out(SAFE.get(language, SAFE["en"]), language)
+        self.code_says(line)
+        logger.info("nothing was left of a reply: one line is said instead language=%s", language)   # never the words
+        return line
+
+    def ready_answer(self, language: str) -> str:
+        """The code's own answer when the caller clearly asked about the opening hours, said before the model's words; "" otherwise."""
+        return "" if self.hours_guard is None or self._goal_tone is not None else str(self.hours_guard.ready_answer(language))
+
+    def _right_hours(self, text: str, language: str) -> str:
+        """The piece with a wrong opening time or day replaced by the saved one, and the code's answer to a question about the hours (app/telephony/hours_guard.py)."""
+        before = self.hours_guard.wrong_times, self.hours_guard.dodges
+        said: str = self.hours_guard.check(text, language)
+        if (self.hours_guard.wrong_times, self.hours_guard.dodges) != before:
+            logger.info("opening hours put right: language=%s", language)   # a closed line, never the time or the sentence
+        return said
+
+    def _unlisted_amount(self, text: str, language: str) -> bool:
+        """Does the sentence hold a rupee amount that is not allowed, or one that cannot be read?"""
+        from app.telephony.clock_words import without_half_hours, without_times
+        from app.telephony.fact_pack import UNKNOWN, all_amounts_paise, half_left_on_a_call
+        from app.telephony.spoken_amounts import bare_paise
+
+        assert self._allowed_paise is not None  # noqa: S101 - the caller checks
+        # both readers get the text without its clock times. "This turn asked the price" (not the two-turn memory) keeps a doubtful one as an amount: "how much?" "ten and a half"; one turn later "come at half past ten" is a time
+        low = " ".join(text.split()).casefold()
+        named = any(len(n) >= 4 and n in low for n in self.item_names or ())
+        text = without_times(without_half_hours(text, item_named=named, time_asked=self._time_asked and not self._price_now, price_before=self._price_asked), price_asked=self._price_now or named, time_asked=self._time_asked)
+        amounts = all_amounts_paise(text, price_context=self._price_asked)
+        if self.item_names is not None:   # a bare "14,000" said as a price
+            amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
+        if half_left_on_a_call(text, pointed=named or self._price_asked):
+            amounts.append(UNKNOWN)
+        if all(a in self._allowed_paise for a in amounts):
+            return False
+        self.amounts_blocked += 1
+        logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
+        return True
+
+    def _goal_price_line(self, language: str) -> str:
+        from app.telephony import promises
+
+        return PRICE_UNSURE.get(language) or promises.safe_line(language, self._goal_tone or "friendly")
+
+    def _once(self, line: str) -> str:
+        """The safe line, at most once in one reply; "" = it was said already, so nothing is said for this sentence."""
+        self.replaced = True
+        if self._safe_line_said:
+            return ""
+        if self._safe_line_said is not None:
+            self._safe_line_said = True
+        return line
+
+    def _deflect(self, team_line: str, language: str, *, price: bool = False) -> str:
         """The safe line said instead of a blocked one: the long-standing team line, or the one naming who follows up."""
-        return team_line if self.follow_up is None or self.follow_up.value == "team" else follow_up_mod.deflect_line(language, self.follow_up)
+        return self._once(self._who_finds_out(team_line, language, price=price))
+
+    def _who_finds_out(self, team_line: str, language: str, *, price: bool = False) -> str:
+        if self.follow_up is not None and self.follow_up.value != "team":
+            return follow_up_mod.price_line(language, self.follow_up) if price else follow_up_mod.deflect_line(language, self.follow_up)
+        return team_line
 
     async def _once_written(self, said: str, language: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> AsyncIterator[bytes]:
         """A promise is spoken only after it is written down."""
@@ -346,6 +489,7 @@ class GuardedTts:
             self.follow_ups_refused += 1
             logger.warning("follow_up not_recorded: the promise was not spoken language=%s", language)   # never the line
             said = promises.safe_line(language, "friendly")
+        self.last_said = said
         async for chunk in self._inner.stream(said, language, *args, **kwargs):
             yield chunk
 

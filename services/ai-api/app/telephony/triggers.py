@@ -351,9 +351,25 @@ def voicemail_greeting(text: str) -> bool:
     return bool(_VOICEMAIL_LATIN.search(t)) or any(w in t for w in _VOICEMAIL_INDIAN)
 
 
+# 24 Dec 2026: "मैं मालिक से बात करके बताऊँगा" (their husband, boss or own owner: they will ask and tell us) held the words of a wish and ended the call. Both halves must be there: they talk or ask, and THEN they tell or call.
+_ASK_AND_TELL_US = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:talk|speak|ask|check|discuss)\b(?:(?!\b(?:talk|speak|ask|check|discuss)\b)[^.?!])*\b(?:and|then)\b(?:(?!\b(?:talk|speak|ask|check|discuss)\b)[^.?!])*\b(?:tell\s+you|let\s+you\s+know|(?:i'll|i\s+will)\s+call(?:\s+you)?|get\s+back\s+to\s+you|inform\s+you)\b|"
+    r"(?:మాట్లాడి|అడిగి|కనుక్కుని|మాట్లాడిన\s+తర్వాత|మాట్లాడాక)(?![\u0C00-\u0C7F])[^.?!]*?(?:చెప్తా|చెబుతా|(?:call|కాల్|ఫోన్)\s*చేస్తా)(?:ను|ం|ము|నండి)?(?![\u0C00-\u0C7F])|"
+    r"(?:बात\s*कर|पूछ)\s*(?:के|कर)(?![\u0900-\u097F])[^.?!।]*?(?:बता\s*(?:ऊ|ता|ती|ते|एंगे|एँगे|दूँग|दूंग|देत)|(?:call|कॉल|फोन)\s*कर(?:ूँग|ूंग|ता|ती))|"
+    r"\bbaat\s+kar\s*ke\b[^.?!]*?\bbata|"
+    r"(?:ಮಾತಾಡಿ|ಮಾತನಾಡಿ|ಕೇಳಿ|ಕೇಳ್ಕೊಂಡು)(?![\u0C80-\u0CFF])[^.?!]*?(?:ಹೇಳ್ತೀನಿ|ಹೇಳ್ತೇನೆ|ಹೇಳುತ್ತೇನೆ|ಹೇಳ್ತೀವಿ|ತಿಳಿಸ್ತೀನಿ|(?:call|ಕಾಲ್|ಫೋನ್)\s*ಮಾಡ್ತೀನಿ)"))
+_LANDLORD = re.compile(r"(?:\b(?:house|flat)\s*|(?:ఇంటి|मकान|ಮನೆ)\s*)(?:owner|ఓనర్|యజమాని|मालिक|ओनर|ಓನರ್|ಮಾಲೀಕ)")   # nobody of the shop
+
+
+def _of_a_wish(text: str) -> str:
+    """The turn without "I will ask somebody and tell you" and without a landlord: only those words go, so a wish anywhere else in the turn still counts, with or without a comma between."""
+    spelled = hindi_spellings(_norm(text))[-1]
+    return _LANDLORD.sub(" ", _ASK_AND_TELL_US.sub(" ", spelled)) if _ASK_AND_TELL_US.search(spelled) or _LANDLORD.search(spelled) else text
+
+
 def person_asked_explicitly(text: str) -> bool:
     """The caller asks to TALK to a human (a person, the owner, the manager): always a hand-over, even when the sentence also says "human"."""
-    t = _norm(text)
+    t = _norm(_of_a_wish(text))
     return bool(_PERSON_LATIN.search(t)) or any(_norm(w) in t for w in _PERSON_INDIAN) or _team_asked(t)
 
 
@@ -364,4 +380,4 @@ def _team_asked(t: str) -> bool:
 
 def person_requested(text: str) -> bool:
     """Any request for a person: the explicit ones, or "a real person" (the caller checks the identity question first for that one)."""
-    return person_asked_explicitly(text) or bool(_REAL_PERSON.search(_norm(text)))
+    return person_asked_explicitly(text) or bool(_REAL_PERSON.search(_norm(_of_a_wish(text))))

@@ -26,7 +26,7 @@ from app.agents.register import address
 from app.agents.runtime import NOT_BILLED, input_token_bound
 from app.assistant.db import bound
 from app.assistant.language import Language, detect_language, reply_matches
-from app.assistant.runner import _sha, money_amounts
+from app.assistant.runner import _sha, draft_amounts
 from app.auth.deps import Runtime
 from app.display_name import real_name
 from app.errors import ApiError
@@ -132,7 +132,7 @@ def accept(structured: dict[str, Any] | None, language: Language) -> Suggestion 
     if reply.language != language or not reply_matches(reply.text, language):
         return None
     if (
-        money_amounts(reply.text)
+        draft_amounts(reply.text)
         or "₹" in reply.text
         or _PROMISE.search(reply.text)
         or _PROMISE.search(reply.gloss_en)

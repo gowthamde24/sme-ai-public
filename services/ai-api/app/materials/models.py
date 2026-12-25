@@ -245,6 +245,9 @@ class MaterialItemIn(_Strict):
     stock_status: Stock = "in_stock"
     active: StrictBool = False
     price_paise: Annotated[StrictInt, Field(ge=100, le=100_000_000)] | None = None
+    # true = the assistant knows this item on calls, false = it never mentions it. Leave it out unless the owner used that switch: then hiding a shown item sets false, showing it sets true, and a new item starts with true.
+    # Sent, it wins over both
+    assistant_may_tell: StrictBool | None = None
 
 
 class MaterialPhotoOut(_Strict):
@@ -280,6 +283,7 @@ class MaterialItemOut(_Strict):
     area_unit: AreaUnit | None
     stock_status: Stock
     active: bool
+    assistant_may_tell: bool = True
     price_paise: int | None
     price_text: str | None
     photo_count: int
@@ -296,6 +300,7 @@ class MaterialItemSummaryOut(_Strict):
     area_unit: AreaUnit | None
     stock_status: Stock
     active: bool
+    assistant_may_tell: bool = True
     price_paise: int | None
     price_text: str | None
     photo_count: int
