@@ -155,10 +155,68 @@ def test_an_instruction_the_owner_whispered_for_this_reply_stands_alone() -> Non
 
 @pytest.mark.parametrize("language", LANGS)
 def test_the_note_is_not_kept_and_not_spoken_when_the_model_repeats_it(language: str) -> None:
-    note = owner_note.with_no_price("").strip()
+    note = owner_note.with_price_check("").strip()
     content, spoken, history = shown(call(language, None, raw=SHOP)[0], NAMED[language][0], NAMED[language][1], language=language, reply=f"{note} Yes, we have it.")
     assert content.endswith(note) and spoken.strip() == "Yes, we have it."
-    assert "PRICE WAS ASKED" not in str(history) and "asked what it costs" not in str(history)
+    assert "PRICE CHECK" not in str(history) and "about cost in any way" not in str(history)
+
+
+async def _pieces(text: str, size: int) -> AsyncIterator[str]:
+    for i in range(0, len(text), size):
+        yield text[i : i + size]
+
+
+@pytest.mark.parametrize("size", [1, 7, 4000])
+@pytest.mark.parametrize("shape", ["{}", "{open}", "({inner})", "({inner}", "[{inner}\n"])
+@pytest.mark.parametrize("make", [owner_note.with_price_check, lambda text: owner_note.with_language(text, "English")])
+def test_a_repeated_note_is_cut_in_round_brackets_and_without_its_end_too(size: int, shape: str, make: Any) -> None:
+    note = make("").strip()
+    text = shape.format(note, open=note[:-1], inner=note[1:-1]) + " Yes (we have it) [now]."
+    cut: list[int] = []
+
+    async def go() -> str:
+        return "".join([p async for p in owner_note.unspoken(_pieces(text, size), lambda: cut.append(1))])
+
+    assert asyncio.run(go()).strip() == "Yes (we have it) [now]." and cut == [1]
+
+
+@pytest.mark.parametrize("text", ["(Price check done.) It is there.", "Yes (price depends).", "[PRICE", "a (b [c] d) e"])
+def test_any_other_bracket_is_spoken(text: str) -> None:
+    async def go() -> str:
+        return "".join([p async for p in owner_note.unspoken(_pieces(text, 2), lambda: None)])
+
+    assert asyncio.run(go()) == text
+
+
+OFFERED = [("ధర చెప్పమంటారా?", "హా చెప్పండి"), ("Shall I tell you the price?", "yes please"), ("మీ బడ్జెట్ ఎంత అండీ?", "పది లోపు"), ("आपका बजट कितना है जी?", "दस तक"), ("ಬೆಲೆ ಹೇಳಲಾ?", "ಹೌದು")]
+
+
+@pytest.mark.parametrize(("ours", "said"), OFFERED)
+def test_after_our_own_question_about_money_there_is_no_note(ours: str, said: str) -> None:
+    before = [{"role": "user", "content": "x"}, {"role": "assistant", "content": ours}]
+    assert not price_note.wanted([*before, {"role": "user", "content": said}])
+
+
+@pytest.mark.parametrize("ours", ["ధర్మవరం పట్టు చీర తొమ్మిది వేల రూపాయలు అండీ.", "It is Rs 9,000."])
+def test_a_price_we_told_counts_for_four_of_our_lines(ours: str) -> None:
+    rest = [{"role": "user", "content": "సరే"}, {"role": "assistant", "content": "ఏ colour కావాలి?"}]
+    last = {"role": "user", "content": "మరి కంచి చీర?"}
+    assert not price_note.wanted([{"role": "assistant", "content": ours}, *rest * 3, last]) and price_note.wanted([{"role": "assistant", "content": ours}, *rest * 4, last])
+
+
+@pytest.mark.parametrize("ours", ["We are open from 10 to 8, Monday to Saturday.", "We have a wide range of silk sarees. Which colour?", "ఉదయం 10:30 నుంచి రాత్రి 8:30 వరకు అండీ.", "We have 3 doctors.", "Sunday at 4, shall I note it?", "మా address MG Road, 2nd floor అండీ."])
+def test_our_other_lines_do_not_take_the_note_away(ours: str) -> None:
+    assert price_note.wanted([{"role": "user", "content": "hello"}, {"role": "assistant", "content": ours}, {"role": "user", "content": "ధర్మవరం చీరలు"}])
+
+
+@pytest.mark.parametrize("said", ["హౌ మచ్", "రేటెంత", "అమౌంట్ చెప్పండి", "ರೇಟು ಹೇಳಿ", "NEET course ಫೀ", "किमत बताइए", "package details", "what is the rent", "deposit?", "EMI ఉందా"])
+def test_plain_money_words_of_every_trade(said: str) -> None:
+    assert price_note.of_money(said)
+
+
+def test_the_note_is_a_rule_and_claims_nothing() -> None:
+    note = owner_note.with_price_check("")
+    assert "has not asked" not in note and "Then give the listed amount" in note and note.endswith("The owner's notes win if they say to tell prices first, together with the item, or never.]")
 
 
 @pytest.mark.parametrize("said", ["Yes, it is Rs 9,000. Which colour do you like?"])
@@ -167,7 +225,7 @@ def test_the_reply_itself_is_not_changed(said: str) -> None:
 
 
 def test_the_note_and_the_calls_language_stand_together() -> None:
-    both = owner_note.with_language(owner_note.with_no_price("ధర్మవరం చీరలు"), "Hindi")
+    both = owner_note.with_language(owner_note.with_price_check("ధర్మవరం చీరలు"), "Hindi")
     assert owner_note.PRICE_MARK in both and owner_note.LANGUAGE_MARK in both and owner_note.caller_text(both) == "ధర్మవరం చీరలు"
 
 
@@ -192,7 +250,7 @@ def test_typed_practice_carries_the_note_too(monkeypatch: Any) -> None:
 @arun
 async def test_a_spoken_practice_call_carries_it_and_shows_it_nowhere() -> None:
     sock, limits = FakeSocket(), Limits(greeting=False)
-    model = Model(owner_note.with_no_price("").strip() + " Yes, we have it.")
+    model = Model(owner_note.with_price_check("").strip() + " Yes, we have it.")
     parts = dataclasses.replace(fake_parts(), stt_for=lambda language: FakeStt(NAMED["en"][0], silence_ms=300), system_for=lambda language: call("en", None, raw=SHOP)[0])
     session = PracticeCallSession(sock, parts, tenant_id=TENANT, user_id=USER, language="en", limits=limits, ledger=Ledger(limits), usage=Usage())
     session.conv.llm = PhoneLlm(model, "Test Sarees", lambda: "en", on_event=session.note_event)
@@ -203,4 +261,4 @@ async def test_a_spoken_practice_call_carries_it_and_shows_it_nowhere() -> None:
     await asyncio.gather(run, return_exceptions=True)
     assert model.shown and all(owner_note.PRICE_MARK in content for content in model.shown)
     everything = str(sock.json) + str(session.conv.session.history)
-    assert "we have it" in everything and "PRICE WAS ASKED" not in everything and "asked what it costs" not in everything
+    assert "we have it" in everything and "PRICE CHECK" not in everything and "about cost in any way" not in everything

@@ -477,7 +477,7 @@ class PhoneLlm:
             self._prices_wait = (system, price_note.waits(system))
         if self._prices_wait[1] and price_note.wanted(messages, both):
             logger.info("phone_price_note in_reply")   # (never the words)
-            messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_no_price(messages[-1]["content"])}]
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_price_check(messages[-1]["content"])}]
         if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
             self.language_notes += 1
             messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]
