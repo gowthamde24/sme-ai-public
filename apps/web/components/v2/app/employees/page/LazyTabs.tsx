@@ -9,6 +9,7 @@ const Overview = lazy(() => import("./OverviewTab").then((m) => ({ default: m.Ov
 const Voice = lazy(() => import("./VoiceTab").then((m) => ({ default: m.VoiceTab })));
 const Rules = lazy(() => import("./RulesTab").then((m) => ({ default: m.RulesTab })));
 const Responsibilities = lazy(() => import("./ResponsibilitiesTab").then((m) => ({ default: m.ResponsibilitiesTab })));
+const Own = lazy(() => import("./OwnTab").then((m) => ({ default: m.OwnTab })));
 const Activity = lazy(() => import("./ActivityTab").then((m) => ({ default: m.ActivityTab })));
 const Phone = lazy(() => import("./PhoneTab").then((m) => ({ default: m.PhoneTab })));
 const Calls = lazy(() => import("./CallsTab").then((m) => ({ default: m.CallsTab })));
@@ -25,6 +26,7 @@ export const OverviewTab = (p: ComponentProps<typeof Overview>) => wrap(<Overvie
 export const VoiceTab = (p: ComponentProps<typeof Voice>) => wrap(<Voice {...p} />);
 export const RulesTab = (p: ComponentProps<typeof Rules>) => wrap(<Rules {...p} />);
 export const ResponsibilitiesTab = (p: ComponentProps<typeof Responsibilities>) => wrap(<Responsibilities {...p} />);
+export const OwnTab = (p: ComponentProps<typeof Own>) => wrap(<Own {...p} />);
 export const ActivityTab = (p: ComponentProps<typeof Activity>) => wrap(<Activity {...p} />);
 export const PhoneTab = (p: ComponentProps<typeof Phone>) => wrap(<Phone {...p} />);
 export const CallsTab = (p: ComponentProps<typeof Calls>) => wrap(<Calls {...p} />);

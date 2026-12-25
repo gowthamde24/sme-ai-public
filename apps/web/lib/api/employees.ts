@@ -67,6 +67,7 @@ export function parseEmployee(row: unknown): Employee {
     voices,
     callsToday: optInt(x.calls_today, "calls_today", 0, 1_000_000) ?? 0,
     ...(typeof x.outgoing === "object" && x.outgoing !== null ? { outgoing: { goal: optStr((x.outgoing as Record<string, unknown>).goal, "outgoing goal", 1000) } } : {}),
+    ...(x.copy_of_main === true ? { copy: { gender: x.voice_gender === "female" || x.voice_gender === "male" ? x.voice_gender : null, rules: strList(x.copy_rules, "copy_rules", 20, 40) } } : {}),
     channels: parseOwnChannels(x.channels, strList(x.responsibilities, "responsibilities", 30, 60)),
     needs: parseNeeds(x.needs),
   };

@@ -26,7 +26,7 @@ export function parseCopyStart(json: unknown): CopyStart {
   const names = rec(x.names, "names");
   const list = (v: unknown) => readRows(v, "names", (n) => nstr(n, "name", 60), 10);
   return {
-    main: { id: uuid(main.id, "main id"), name: nstr(main.name, "main name", 60) },
+    main: { id: uuid(main.id, "main id"), name: nstr(main.name, "main name", 60), gender: GENDERS.find((g) => g === main.gender) ?? null },
     language: str(x.language, "language", 10),
     businessType: optStr(x.business_type, "business_type", 60) ?? "",
     gender: oneOf(x.gender, GENDERS, "gender"),

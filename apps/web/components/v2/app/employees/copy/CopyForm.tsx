@@ -4,7 +4,7 @@ import { Pause, Play } from "lucide-react";
 import * as React from "react";
 
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
-import { GENDERS, JOB_MAX, examplesFor, type AnsweredLines, type CopyInput, type CopyRule, type CopyStart, type Gender, type Teammate } from "@/lib/employees/copy";
+import { COPY_RULES, GENDERS, JOB_MAX, byVoice, examplesFor, type AnsweredLines, type CopyInput, type CopyRule, type CopyStart, type Gender, type MoreLines, type PausedBy, type Teammate } from "@/lib/employees/copy";
 import { NAME_MAX, NEVER_SAY_LEN, NEVER_SAY_MAX, type Done, type Employee, type Refusal } from "@/lib/employees/types";
 
 import { Radio, Tick } from "../../ds/Tick";
@@ -16,6 +16,10 @@ import { usePlayer } from "../page/usePlayer";
 import type { LineActions } from "./NumbersList";
 import { ReadyScreen } from "./ReadyScreen";
 
+/** A new one: what the screen after Create needs. Or one that is there (`edit`): the same form, filled in, with Save. */
+export type CopyMode =
+  | { edit?: undefined; lines: AnsweredLines | null; team: readonly Teammate[]; base: string; actions: CopyActions; paused?: PausedBy; more?: MoreLines }
+  | { edit: { employee: Employee; save: (input: CopyInput) => Promise<Done<Employee>>; onSaved: (e: Employee) => void } };
 export type CopyActions = LineActions & { create: (id: string, input: CopyInput, changed: boolean) => Promise<Done<Employee>> };
 
 const chipBtn = "inline-flex min-h-11 items-center rounded-lg border border-edge bg-surface px-3 py-2 text-left text-[15px] font-medium text-ink hover:bg-surface-2 aria-pressed:border-brand-edge aria-pressed:bg-brand-bg aria-pressed:text-brand-text";
@@ -39,20 +43,22 @@ export const withExample = (job: string, line: string): string => (job.includes(
  * "New AI employee" as ONE short form (EMPLOYEE_COPY): what it should do, its name and voice (already suggested), what it must never say, Create. It is a copy of the main assistant, so nothing about the shop is asked again. The number comes after it
  * was tried (ReadyScreen): a copy is on at once. The id is minted once per opening, so a second press or a retry is never a second employee.
  */
-export function CopyForm({ start, lines, team, words, base, actions, sampleEndpoint }: { start: CopyStart; lines: AnsweredLines | null; team: readonly Teammate[]; words: Words; base: string; actions: CopyActions; sampleEndpoint: string }) {
+export function CopyForm({ start, words, sampleEndpoint, ...mode }: { start: CopyStart; words: Words; sampleEndpoint: string } & CopyMode) {
+  const old = mode.edit?.employee;
   const t = makeT(words);
   const fid = React.useId();
   const [id] = React.useState(() => crypto.randomUUID());
-  const [job, setJob] = React.useState("");
-  const [gender, setGender] = React.useState<Gender>(start.gender);
-  const [typed, setTyped] = React.useState<string | null>(null); // null = still the suggested name
-  const [picked, setPicked] = React.useState<Partial<Record<Gender, string>>>({});
-  const [rules, setRules] = React.useState<readonly CopyRule[]>([]);
-  const [never, setNever] = React.useState<readonly string[]>([]);
+  const [job, setJob] = React.useState(old?.extraInstructions ?? "");
+  const [gender, setGender] = React.useState<Gender>(old?.copy?.gender ?? start.gender);
+  const [typed, setTyped] = React.useState<string | null>(old?.name ?? null); // null = still the suggested name
+  const [picked, setPicked] = React.useState<Partial<Record<Gender, string>>>(old?.copy?.gender ? { [old.copy.gender]: old.voices[start.language] } : {});
+  const [rules, setRules] = React.useState<readonly CopyRule[]>(COPY_RULES.filter((r) => old?.copy?.rules.includes(r)));
+  const [never, setNever] = React.useState<readonly string[]>(old?.neverSay ?? []);
   const [word, setWord] = React.useState("");
   const [error, setError] = React.useState<Refusal | "no_name" | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [made, setMade] = React.useState<Employee | null>(null);
+  const [saved, setSaved] = React.useState<string | null>(null); // what the last Save wrote
   const jobBox = React.useRef<HTMLTextAreaElement>(null);
   const nameBox = React.useRef<HTMLInputElement>(null);
   const running = React.useRef(false);
@@ -66,8 +72,12 @@ export function CopyForm({ start, lines, team, words, base, actions, sampleEndpo
   const language = CALL_LANG_NAMES[start.language as CallLang] ?? start.language;
   const examples = examplesFor(start.businessType).map((e) => t(`emp.copy.ex.${e}`));
   const main = start.main.name;
+  const jobTitle = old ? t("emp.copy.job.edit", { name: old.name }) : t("emp.copy.job.h");
 
-  if (made) return <ReadyScreen employee={made} mainName={main} language={start.language} lines={lines} team={[...team, { id: made.id, name: made.name, isDefault: false, on: true }]} words={words} base={base} actions={actions} />;
+  if (made && !mode.edit)
+    return <ReadyScreen employee={made} mainName={main} language={start.language} lines={mode.lines} team={[...mode.team, { id: made.id, name: made.name, isDefault: false, on: true, gender: made.copy?.gender ?? gender }]} words={words} base={mode.base} actions={mode.actions} paused={mode.paused} more={mode.more} />;
+
+  const now = (neverSay: readonly string[]): CopyInput => ({ name: name.trim(), gender, voiceId: voice?.id ?? null, job: job.trim(), neverSay, rules });
 
   const addWord = (): readonly string[] => {
     const w = word.trim();
@@ -89,11 +99,15 @@ export function CopyForm({ start, lines, team, words, base, actions, sampleEndpo
     setBusy(true);
     setError(null);
     // a word typed and not added yet is meant too
-    const input: CopyInput = { name: name.trim(), gender, voiceId: voice?.id ?? null, job: job.trim(), neverSay: addWord(), rules };
+    const input = now(addWord());
     const sent = JSON.stringify(input);
-    const out = await actions.create(id, input, lost.current !== null && lost.current !== sent).catch(() => ({ ok: false as const, error: "unavailable" as const }));
+    const out = await (mode.edit ? mode.edit.save(input) : mode.actions.create(id, input, lost.current !== null && lost.current !== sent)).catch(() => ({ ok: false as const, error: "unavailable" as const }));
     running.current = false;
     setBusy(false);
+    if (out.ok && mode.edit) {
+      setSaved(sent);
+      return mode.edit.onSaved(out.data);
+    }
     if (out.ok) return setMade(out.data);
     if (out.error === "unavailable") lost.current ??= sent;
     setError(out.error);
@@ -109,17 +123,17 @@ export function CopyForm({ start, lines, team, words, base, actions, sampleEndpo
       className="flex max-w-2xl flex-col gap-4"
     >
       <div data-part="copy-knows">
-        <p className="m-0 text-lg font-bold text-ink">{t("emp.copy.knows")}</p>
+        {old ? null : <p className="m-0 text-lg font-bold text-ink">{t("emp.copy.knows")}</p>}
         <p className="m-0 mt-1 text-[15px] text-muted">{t("emp.copy.knows.d", { main })}</p>
       </div>
 
-      <Step n={1} title={t("emp.copy.job.h")}>
+      <Step n={1} title={jobTitle}>
         <div>
           <p id={`${fid}-job-h`} className={`${fieldHelp} mb-2 mt-0`}>
             {t(hasMic ? "emp.copy.job.speak" : "emp.copy.job.type")}
           </p>
           <div className="flex items-start gap-2">
-            <textarea ref={jobBox} rows={4} data-voice="allow" aria-label={t("emp.copy.job.h")} aria-describedby={`${fid}-job-h ${fid}-job-n`} value={job} maxLength={JOB_MAX} disabled={busy} onChange={(e) => setJob(e.target.value)} className={`${fieldInput} min-w-0 flex-1 py-2`} />
+            <textarea ref={jobBox} rows={4} data-voice="allow" aria-label={jobTitle} aria-describedby={`${fid}-job-h ${fid}-job-n`} value={job} maxLength={JOB_MAX} disabled={busy} onChange={(e) => setJob(e.target.value)} className={`${fieldInput} min-w-0 flex-1 py-2`} />
             <VoiceMic target={jobBox} size="icon" />
           </div>
         </div>
@@ -134,7 +148,7 @@ export function CopyForm({ start, lines, team, words, base, actions, sampleEndpo
           </div>
         </div>
         <p id={`${fid}-job-n`} className="m-0 text-sm text-muted">
-          {t("emp.copy.job.note")}
+          {t(byVoice("emp.copy.job.note", gender))}
         </p>
       </Step>
 
@@ -266,17 +280,24 @@ export function CopyForm({ start, lines, team, words, base, actions, sampleEndpo
       </Step>
 
       <div className="flex flex-col gap-3">
-        <p id={`${fid}-what`} data-part="copy-what" className="m-0 text-[15px] text-ink">
-          {t("emp.copy.create.what")}
-        </p>
+        {old ? null : (
+          <p id={`${fid}-what`} data-part="copy-what" className="m-0 text-[15px] text-ink">
+            {t(byVoice("emp.copy.create.what", gender))}
+          </p>
+        )}
         {error ? (
           <p role="alert" data-part="copy-error" className={`${alertBox} m-0`}>
-            {t(error === "no_name" ? "emp.copy.err.name" : error === "unavailable" ? "emp.copy.err.lost" : `emp.err.${error}`)}
+            {t(error === "no_name" ? "emp.copy.err.name" : error === "unavailable" ? (old ? "emp.copy.err.save" : "emp.copy.err.lost") : `emp.err.${error}`)}
           </p>
         ) : null}
-        <button type="submit" disabled={busy} aria-describedby={`${fid}-what`} data-part="copy-create" className={`${btnMain} self-start max-sm:w-full`}>
-          {busy ? t("emp.copy.creating") : name.trim() ? t("emp.copy.create", { name: name.trim() }) : t("emp.copy.create.plain")}
+        <button type="submit" disabled={busy} aria-describedby={old ? undefined : `${fid}-what`} data-part="copy-create" className={`${btnMain} self-start max-sm:w-full`}>
+          {old ? t("emp.page.save") : busy ? t("emp.copy.creating") : name.trim() ? t("emp.copy.create", { name: name.trim() }) : t("emp.copy.create.plain")}
         </button>
+        {old ? (
+          <p role="status" data-part="copy-saved" className="m-0 text-[15px] font-semibold text-green-text empty:hidden">
+            {saved !== null && !word.trim() && saved === JSON.stringify(now(never)) ? t("emp.page.saved") : ""}
+          </p>
+        ) : null}
       </div>
     </form>
   );

@@ -9,7 +9,7 @@ vi.mock("@/lib/browser-voice/audio-io", () => ({ primeAudio: vi.fn() }));
 import { wordsFor } from "@/i18n/app-words";
 import { parseEmployee } from "@/lib/api/employees";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
-import { examplesFor, type AnsweredLines } from "@/lib/employees/copy";
+import { byVoice, examplesFor, pausedBy, teamOf, type AnsweredLines, type MoreLines, type PausedBy } from "@/lib/employees/copy";
 import type { Done } from "@/lib/employees/types";
 
 import type { BrowserVoice } from "../../today/ask/browser-voice";
@@ -17,6 +17,9 @@ import { AskVoiceContext } from "../../today/ask/ask-store";
 import { EmployeeList } from "../EmployeeList";
 import { CopyForm, withExample, type CopyActions } from "./CopyForm";
 import { NumbersList } from "./NumbersList";
+import { PausedNote } from "./WhoCard";
+import { EmployeePage } from "../page/EmployeePage";
+import { tabsFor } from "../page/tabs";
 
 const MAIN = "66666666-6666-4666-8666-666666666666";
 const NEW = "11111111-2222-4333-8444-555555555555";
@@ -31,10 +34,10 @@ const ok = <T,>(data: T): Done<T> => ({ ok: true, data });
 const lostAnswer = { ok: false as const, error: "unavailable" as const };
 const acts = (over: Partial<CopyActions> = {}): CopyActions => ({ create: vi.fn(async () => ok(made)), answeredBy: vi.fn(async () => ok(LINES(NEW, true))), look: vi.fn(async () => ok(LINES())), ...over });
 const team = [{ id: MAIN, name: "Vijaya", isDefault: true, on: true }];
-const draw = (a: CopyActions, start = START(), lines: AnsweredLines | null = LINES(), voice = true) =>
+const draw = (a: CopyActions, start = START(), lines: AnsweredLines | null = LINES(), voice = true, more: { paused?: PausedBy; more?: MoreLines } = {}) =>
   render(
     <AskVoiceContext.Provider value={voice ? ({ language: "en", words: {} } as unknown as BrowserVoice) : null}>
-      <CopyForm start={start} lines={lines} team={team} words={words} base="/b" actions={a} sampleEndpoint="/b/voice-pick" />
+      <CopyForm start={start} lines={lines} team={team} words={words} base="/b" actions={a} sampleEndpoint="/b/voice-pick" {...more} />
     </AskVoiceContext.Provider>,
   );
 const create = () => screen.getByRole("button", { name: /^Create|^Creating/ });
@@ -254,5 +257,136 @@ describe("the AI Team list", () => {
     vi.stubEnv("EMPLOYEE_COPY", "1");
     show(true);
     expect(part("emp-new")).toBeNull();
+  });
+});
+
+describe("a shop that is paused", () => {
+  const status = (state: "not_live" | "in_training" | "live" | "paused", heldBySupport?: boolean) => ({ state, canGoLive: true, missing: [], usingDefaults: [], heldBySupport });
+  it("only a paused shop is silent; one that never went live, and a status that was not read, claim nothing", () => {
+    expect([status("not_live"), status("in_training"), status("live"), null].map(pausedBy)).toEqual([null, null, null, null]);
+    expect(pausedBy(status("paused"))).toBe("shop");
+    expect(pausedBy(status("paused", true))).toBe("support");
+  });
+  it("the ready screen says nobody answers, and never that somebody answers now or from the next call", async () => {
+    draw(acts(), START(), LINES(), true, { paused: "shop" });
+    fireEvent.click(create());
+    await screen.findByText("Arjun is ready");
+    expect(part("copy-paused")).toHaveTextContent("nobody answers calls on any of your numbers now");
+    expect(screen.getByRole("link", { name: "Start it again in My assistant" })).toHaveAttribute("href", "/b/my-assistant");
+    fireEvent.click(screen.getByRole("button", { name: /Let Arjun answer/ }));
+    expect(part("copy-number")).not.toHaveTextContent(/answers now|From the next call/);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, change it" }));
+    await screen.findByText("Done. Arjun is chosen for +91 90000 00001. Nobody answers until your assistant is on again.");
+    expect(part("copy-number")).not.toHaveTextContent(/answers now|from the next call/i);
+  });
+  it("held by support: no way to start it is offered", () => {
+    render(<PausedNote by="support" words={words} base="/b" />);
+    expect(part("copy-paused")).toHaveTextContent("Only support can start it again.");
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("one call at a time", () => {
+  const show = (calls_at_once: number, more: MoreLines = null) => render(<NumbersList first={{ ...LINES(), callsAtOnce: calls_at_once }} team={team} mainName="Vijaya" words={words} canEdit actions={acts()} more={more} />);
+  it("said with one number too; the extra line only where it can be bought, with the API's price", () => {
+    show(1);
+    expect(part("who-share")).toHaveTextContent("Only one call at a time is answered, whichever number is called.");
+    expect(part("who-more")).toBeNull();
+    cleanup();
+    show(1, { href: "/b/phone-number#cpn-once-h", price: 249 });
+    expect(screen.getByRole("link", { name: "Answer more calls at once: extra line, ₹249 a month" })).toHaveAttribute("href", "/b/phone-number#cpn-once-h");
+    cleanup();
+    show(2, { href: "/x", price: 249 });
+    for (const p of ["who-share", "who-more"]) expect(part(p), p).toBeNull();
+  });
+});
+
+describe("Hindi: a woman's word form for a woman's voice, a man's for a man's", () => {
+  const hi = wordsFor("hi", ["emp.", "vc.", "vt.", "tv6."]);
+  const now = (gender: "female" | "male" | null) => {
+    cleanup();
+    render(<NumbersList first={LINES()} team={[{ ...team[0], gender }]} mainName="विजया" words={hi} canEdit actions={acts()} />);
+    return part("who-now")?.textContent;
+  };
+  it("the one who answers", () => {
+    expect(now("female")).toBe("अभी विजया जवाब देती है");
+    expect(now("male")).toBe("अभी विजया जवाब देता है");
+    expect(now(null)).toBe("अभी जवाब: विजया");
+  });
+  it("the question and the answer follow the NEW one's voice", async () => {
+    const people = [{ ...team[0], gender: "male" as const }, { id: NEW, name: "Priya", isDefault: false, on: true, gender: "female" as const }];
+    render(<NumbersList first={LINES()} team={people} mainName="Ravi" words={hi} canEdit actions={acts()} only={{ id: NEW, name: "Priya" }} />);
+    fireEvent.click(part("who-let") as HTMLElement);
+    expect(part("job-ask")).toHaveTextContent("Priya जवाब देगी");
+    fireEvent.click(screen.getByRole("button", { name: hi["emp.copy.who.yes"] }));
+    expect(await screen.findByText(/^हो गया/)).toHaveTextContent("Priya जवाब देगी");
+  });
+  it("the form follows the chosen voice", () => {
+    render(<CopyForm start={START()} lines={null} team={team} words={hi} base="/b" actions={acts()} sampleEndpoint="/s" />);
+    expect(part("copy-what")).toHaveTextContent("जवाब नहीं देता");
+    fireEvent.click(screen.getByRole("radio", { name: hi["vc.woman"] }));
+    expect(part("copy-what")).toHaveTextContent("जवाब नहीं देती");
+  });
+  it("the voice is known from the copy, and from the form's start for the main assistant", () => {
+    const copy = parseEmployee({ id: NEW, name: "Priya", role_code: "custom", status: "on", is_default: false, copy_of_main: true, voice_gender: "female", copy_rules: ["discounts"] });
+    const main = parseEmployee({ id: MAIN, name: "Ravi", role_code: "receptionist", status: "on", is_default: true });
+    expect(teamOf([main, copy, { ...copy, id: RAVI, copy: undefined }], START().main.gender).map((p) => p.gender)).toEqual(["female", "female", null]);
+    for (const g of ["female", "male"] as const) for (const k of ["now", "off", "d", "ask", "done"]) expect(hi[byVoice(`emp.copy.who.${k}`, g)], k).toBeTruthy();
+  });
+});
+
+describe("a copy's own page", () => {
+  const copy = parseEmployee({ id: NEW, name: "Arjun", role_code: "custom", status: "on", is_default: false, languages: ["te"], voices: { te: "te-arun" }, copy_of_main: true, voice_gender: "male", copy_rules: ["discounts", "prices"], extra_instructions: "Bulk orders.", never_say: ["free"] });
+  const no = async () => lostAnswer;
+  const page = (over: { canEdit?: boolean; save?: () => Promise<Done<typeof copy>>; start?: ReturnType<typeof START> | null; employee?: typeof copy } = {}) =>
+    render(
+      <EmployeePage employee={over.employee ?? copy} words={words} lang="en" base="/b" canEdit={over.canEdit ?? true} initialTab="own" catalogue={null} sampleEndpoint="/s" lines={null} takenBy={{}} own={{ start: over.start === undefined ? START() : over.start, save: over.save ?? vi.fn(no) }}
+        calls={{ actions: {} as never, sample: true, isOwner: true }}
+        actions={{ patch: no, setStatus: no, setVoice: no, setPhone: no, preview: no as never, activity: no as never }} />,
+    );
+  const tabs = () => screen.getAllByRole("tab").map((x) => x.textContent);
+  it("has only the tabs that do something for it; everybody else keeps theirs", () => {
+    page();
+    expect(tabs()).toEqual(["Overview", "What it does", "Activity", "Phone"]);
+    expect(tabsFor(false, true)).toEqual(["overview", "voice", "rules", "responsibilities", "activity", "phone", "calls"]);
+    expect(tabsFor(false, false)).not.toContain("calls");
+  });
+  it("its overview offers no role and no list of work", async () => {
+    page();
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    await waitFor(() => expect(part("emp-today")).not.toBeNull());
+    for (const p of ["emp-langs", "emp-summary"]) expect(part(p), p).toBeNull();
+    expect(document.querySelector("#emp-role")).toBeNull();
+  });
+  it("Save sends all of its own things together, also a rule the form does not offer now; the name on top follows", async () => {
+    const save = vi.fn(async () => ok({ ...copy, name: "Kiran" }));
+    page({ save });
+    const job = await screen.findByRole("textbox", { name: "What should Arjun do?" });
+    expect(job).toHaveValue("Bulk orders.");
+    expect(screen.getByLabelText("Voice")).toHaveValue("te-arun");
+    expect(screen.getByLabelText("Never talk about discounts")).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Kiran" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(part("copy-saved")).toHaveTextContent("Saved"));
+    expect(save).toHaveBeenCalledWith({ name: "Kiran", gender: "male", voiceId: "te-arun", job: "Bulk orders.", neverSay: ["free"], rules: ["prices", "discounts"] });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Kiran");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Kiran 2" } });
+    expect(part("copy-saved")).toHaveTextContent("");
+  });
+  it("an answer that never came is not 'Saved' and does not speak of creating", async () => {
+    page({ save: vi.fn(no) });
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("we do not know whether it was saved");
+    expect(part("copy-saved")).toHaveTextContent("");
+  });
+  it("others read what it does; when its form cannot be read the owner is told and sees the same", async () => {
+    page({ canEdit: false, start: null });
+    expect(await screen.findByText("Bulk orders.")).toBeVisible();
+    expect(screen.getByText("Never say a price")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    cleanup();
+    page({ start: null });
+    await screen.findByText("Bulk orders.");
+    expect(screen.getByRole("status")).toHaveTextContent(words["emp.err.unavailable"]);
   });
 });
