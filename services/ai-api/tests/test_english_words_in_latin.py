@@ -170,3 +170,14 @@ def test_photos_asked_for_in_writing(text: str) -> None:
 @pytest.mark.parametrize("text", ["photoలు వద్దు", "photoలు మళ్ళీ పంపండి", "photoలు ఎప్పుడు పంపండి"])
 def test_photos_not_asked_for(text: str) -> None:
     assert request_kind(text) is None
+
+
+@pytest.mark.parametrize(("text", "minute"), [
+    ("half past two గంటలకి", 150), ("half past two बजे", 150), ("half past two ಗಂಟೆಗೆ", 150), ("quarter past five बजे", 315), ("quarter to five గంటలకి", 285), ("ten forty five ಗಂಟೆಗೆ", 645), ("eleven thirty बजे", 690), ("పొద్దున half past ten గంటలకి", 630)])
+def test_an_hour_with_its_minutes(text: str, minute: int) -> None:
+    assert [t.minute for t in clock_words.read(text)] == [minute]
+
+
+@pytest.mark.parametrize("text", ["साढ़े five बजे", "सवा five बजे", "पौने six बजे", "twenty five గంటలకి", "one two గంటలకి", "one గంట పడుతుంది", "one ಗಂಟೆ ಆಗುತ್ತೆ"])
+def test_a_number_that_is_not_the_hour_is_not_read(text: str) -> None:
+    assert clock_words.read(text) == []

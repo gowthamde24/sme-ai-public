@@ -199,8 +199,10 @@ _READ = {
     "hi": re.compile(rf"{_B}(?:(?P<part>{_PART['hi']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?(?:\s*बजे)?|(?P<q>{nfc('साढ़े')}|साढे|सवा|पौने)\s+(?P<qh>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*बजे)?|(?P<half>{nfc('डेढ़')}|डेढ|ढाई)(?:\s*बजे)?|(?P<h>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*(?P<clock>बजकर\s+(?P<m>{_alt(_HI_M)}|[0-5]?\d)\s*मिनट|बजे))?)"),
     "en": re.compile(rf"{_B}(?:{_HM}(?P<ap>{_AMPM})?|(?P<noon>noon|midnight|midday)|(?P<rel>half past|half|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)}|{_DIGITS})|(?P<h>{_alt(_EN_H)}|{_DIGITS})(?!\d)(?:\s+(?P<m>{_alt(_EN_M)}))?(?P<ap2>{_AMPM})?)(?![%\d]){_E}(?:\s*(?P<part>{_PART['en']}))?", re.IGNORECASE),
 }
-# an English number before an Indian clock word, as a recogniser may write what a caller says: "Monday eleven बजे", "eleven ಗಂಟೆಗೆ"
-_READ_MIXED = re.compile(rf"{_B}(?:(?P<part>{_PART['te']}|{_PART['kn']}|{_PART['hi']})\s+)?(?P<h>{_alt(_EN_H)})\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?(?!లు|[\u0C3E-\u0C56])|बजे|ಗಂಟೆ(?!ಗಳು)(?:ಗೆ)?)", re.IGNORECASE)
+# an English number before an Indian clock word, as a recogniser may write what a caller says: "Monday eleven बजे", "eleven ಗಂಟೆಗೆ" ("one గంట పడుతుంది" is a length of time)
+_READ_MIXED = re.compile(rf"{_B}(?:(?P<part>{_PART['te']}|{_PART['kn']}|{_PART['hi']})\s+)?(?:(?P<rel>half past|half|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)})|(?!one\s+(?:గంట(?!క)|ಗಂಟೆ(?!ಗೆ)))(?P<h>{_alt(_EN_H)})(?:\s+(?P<m>{_alt(_EN_M)}))?)\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?(?!లు|[\u0C3E-\u0C56])|बजे|ಗಂಟೆ(?!ಗಳು)(?:ಗೆ)?)", re.IGNORECASE)
+# such a number is only the end of another one, which is not read: "साढ़े five बजे" (half past five), "twenty five గంటలకి", "one two గంటలకి"
+_MIXED_BEFORE = re.compile(rf"(?:{nfc('साढ़े')}|साढे|सवा|पौने|past|{_alt(_EN_H)}|{_alt(_EN_M)}|twenty|thirty|forty|fifty)[\s-]+$", re.IGNORECASE)
 # "Monday 11 కి", "सोमवार 11 को", "ನಾಳೆ 11 ಕ್ಕೆ": a day, then an hour with "at" behind it. Only for the money check (without_times): 11 there is no amount
 _DAY_AT = re.compile(nfc(
     rf"{_B}(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|సోమవారం|మంగళవారం|బుధవారం|గురువారం|శుక్రవారం|శనివారం|ఆదివారం|మండే|ట్యూస్‌?డే|ట్యూజ్‌?డే|వెడ్నెస్‌?డే|థర్స్‌?డే|ఫ్రైడే|సాటర్‌?డే|శాటర్‌?డే|సండే|రేపు|ఎల్లుండి|ఈరోజు"
@@ -286,7 +288,7 @@ def read(text: str) -> list[Time]:
     for language, reader in (("te", _READ["te"]), ("kn", _READ["kn"]), ("hi", _READ["hi"]), ("en", _READ_MIXED), ("en", _READ["en"])):
         for found in reader.finditer(text):
             start, end = found.span()
-            if any(start < b and a < end for a, b in taken):
+            if any(start < b and a < end for a, b in taken) or (reader is _READ_MIXED and _MIXED_BEFORE.search(text[:start])):
                 continue
             minute = _value(found, language)
             if minute is None:
