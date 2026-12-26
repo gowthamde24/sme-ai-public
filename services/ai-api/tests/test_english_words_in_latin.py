@@ -181,3 +181,25 @@ def test_an_hour_with_its_minutes(text: str, minute: int) -> None:
 @pytest.mark.parametrize("text", ["साढ़े five बजे", "सवा five बजे", "पौने six बजे", "twenty five గంటలకి", "one two గంటలకి", "one గంట పడుతుంది", "one ಗಂಟೆ ಆಗುತ್ತೆ"])
 def test_a_number_that_is_not_the_hour_is_not_read(text: str) -> None:
     assert clock_words.read(text) == []
+
+
+@pytest.mark.parametrize("text", ["calls చేయకండి", "కాల్స్ చేయకండి", "calls मत करो", "कॉल्स मत करो", "calls ಮಾಡಬೇಡಿ", "ಕಾಲ್ಸ್ ಮಾಡಬೇಡಿ", "నన్ను disturb చేయకండి", "నన్ను డిస్టర్బ్ చేయకండి", "मुझे disturb मत करो", "मुझे डिस्टर्ब मत करो", "ನನಗೆ disturb ಮಾಡಬೇಡಿ", "ನನಗೆ ಡಿಸ್ಟರ್ಬ್ ಮಾಡಬೇಡಿ"])
+def test_do_not_disturb(text: str) -> None:
+    assert stop_requested(text)
+
+
+@pytest.mark.parametrize("text", ["calls రావట్లేదు", "disturb చేసినందుకు sorry", "మీ calls వచ్చాయి", "आपके calls आए थे"])
+def test_other_calls_and_disturbances_are_no_refusal(text: str) -> None:
+    assert refusal_kind(text) is None
+
+
+@pytest.mark.parametrize("text", [
+    "bank manager తో మాట్లాడాలి", "బ్యాంక్ మేనేజర్ తో మాట్లాడాలి", "bank manager से बात करनी है", "बैंक मैनेजर से बात करनी है", "owner से बात हो गई", "ओनर से बात हो गई", "manager से बात हो चुकी है", "owner से बात नहीं करनी", "ओनर से बात नहीं करनी है",
+    "manager से बात करने की जरूरत नहीं", "owner తో మాట్లాడాల్సిన అవసరం లేదు", "owner ಜೊತೆ ಮಾತಾಡಿದೆ"])
+def test_no_wish_for_our_owner(text: str) -> None:
+    assert not person_requested(text)
+
+
+@pytest.mark.parametrize("text", ["owner से बात हो सकती है क्या, owner से बात करनी है", "bank manager से बात हो गई, अब owner से बात करनी है", "आपके owner से बात करनी है"])
+def test_a_wish_beside_it_still_counts(text: str) -> None:
+    assert person_requested(text)

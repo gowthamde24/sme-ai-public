@@ -294,10 +294,20 @@ def asks_not_to_call(ours: str) -> bool:
     return any(last.endswith(bare(line.split(",", 1)[1])) for line in persona.DNC_CONFIRM.values())
 
 
+# "do not disturb me" and "no more calls" in a Telugu, Hindi or Kannada sentence say what "do not call" says there (26 Dec 2026)
+_AS_CALL = tuple((re.compile(rf"(?:{words})(?![{script}])"), call) for words, script, call in (("కాల్స్|డిస్టర్బ్", "\u0c00-\u0c7f", "కాల్"), ("कॉल्स|कॉलें|डिस्टर्ब", "\u0900-\u097f", "कॉल"), ("ಕಾಲ್ಸ್|ಡಿಸ್ಟರ್ಬ್", "\u0c80-\u0cff", "ಕಾಲ್")))
+
+
+def _as_call(text: str) -> str:
+    for words, call in _AS_CALL:
+        text = words.sub(call, text)
+    return text
+
+
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    heard = {_refusal_of(t) for said in {text, in_its_letters(text)} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
+    heard = {_refusal_of(t) for said in {text, in_its_letters(text), _as_call(in_its_letters(text))} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
 
 
@@ -362,10 +372,21 @@ _ASK_AND_TELL_US = re.compile(unicodedata.normalize("NFC",
 _LANDLORD = re.compile(r"(?:\b(?:house|flat)\s*|(?:ఇంటి|मकान|ಮನೆ)\s*)(?:owner|ఓనర్|యజమాని|मालिक|ओनर|ಓನರ್|ಮಾಲೀಕ)")   # nobody of the shop
 
 
+# no wish either (review of 26 Dec 2026): another place's manager, a talk that was had, a talk that is not wanted. In both scripts
+_WHO = r"(?:owner|manager|ఓనర్|మేనేజర్|ओनर|मैनेजर|मालिक|ಓನರ್|ಮ್ಯಾನೇಜರ್|ಮಾಲೀಕ\w*)"
+_NO_WISH = re.compile(unicodedata.normalize("NFC",
+    r"(?:\b(?:bank|school|college|apartment|land|building|call\s+cent(?:re|er))|బ్యాంక్|బ్యాంకు|స్కూల్|కాలేజీ|అపార్ట్‌?మెంట్|बैंक|स्कूल|कॉलेज|अपार्टमेंट|ಬ್ಯಾಂಕ್|ಸ್ಕೂಲ್|ಕಾಲೇಜ್|ಅಪಾರ್ಟ್‌?ಮೆಂಟ್)\s+" + _WHO + "|"
+    + _WHO + r"\s*(?:जी\s+)?से\s+(?:मेरी\s+)?बात\s+(?:हो\s*(?:गई|गयी|चुकी)|हुई|कर\s+(?:ली|चुक\w*)|की\s+(?:थी|है)|नहीं\s+कर(?:नी|ना)\S*|(?:करने|करनी|करना)\s+(?:की\s+)?(?:ज़रूरत\s+|जरूरत\s+)?(?:नहीं|नही))|"
+    + _WHO + r"\s*తో\s+(?:మాట్లాడాను|మాట్లాడేశాను|మాట్లాడేసాను|మాట్లాడాల్సిన\s+(?:అవసరం|పని)\s+లేదు|మాట్లాడక్కర్లేదు|మాట్లాడనవసరం\s+లేదు)|"
+    + _WHO + r"\s*ಜೊತೆ\s+(?:ಮಾತಾಡಿದೆ|ಮಾತಾಡಿದ್ದೇನೆ|ಮಾತಾಡಿದ್ದೀನಿ|ಮಾತಾಡಬೇಕಾಗಿಲ್ಲ|ಮಾತಾಡೋದು\s+ಬೇಡ)"), re.IGNORECASE)
+
+
 def _of_a_wish(text: str) -> str:
     """The turn without "I will ask somebody and tell you" and without a landlord: only those words go, so a wish anywhere else in the turn still counts, with or without a comma between."""
     spelled = hindi_spellings(_norm(text))[-1]
-    return _LANDLORD.sub(" ", _ASK_AND_TELL_US.sub(" ", spelled)) if _ASK_AND_TELL_US.search(spelled) or _LANDLORD.search(spelled) else text
+    if not any(rx.search(spelled) for rx in (_ASK_AND_TELL_US, _LANDLORD, _NO_WISH)):
+        return text
+    return _NO_WISH.sub(" ", _LANDLORD.sub(" ", _ASK_AND_TELL_US.sub(" ", spelled)))
 
 
 def person_asked_explicitly(text: str) -> bool:

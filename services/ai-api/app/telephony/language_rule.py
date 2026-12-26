@@ -216,8 +216,8 @@ def main_language(words: list[str]) -> str | None:
 
 
 # the small words an English SENTENCE has. Without one, three English words in Latin letters are no sign of an English speaker (26 Dec 2026: a newer recogniser writes a Telugu caller's "green colour sarees" that way)
-_GRAMMAR = frozenset("a an the of to for from in on at with without about and or but if is are was were be been am do does did don have has had will would can could should may i you we they he she it me my your our us them this that these those "
-                     "there here what which who whom when where why how not no any some much many more want need like know tell show give get go come came speak talk say see let".split())
+_GRAMMAR = frozenset("a an the of to for from in on at with without about and or but if is are was were be been am do does did don didn doesn isn have has had will would can could should may i you we they he she it me my your our us them this that these those "
+                     "there here what which who whom when where why how not no any some much many more want need like know tell show give get go come came speak talk say see let already only again after both nobody everything".split())
 
 
 def decide(current: str, text: str, streak: tuple[str | None, int] = (None, 0)) -> Decision:
