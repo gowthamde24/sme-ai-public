@@ -1,17 +1,6 @@
 [Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) R
 # Ravi
 Follow-up helper On Only the owner or an admin can add or change AI employees.
-{role=tablist label="Parts of this AI employee"}
-[button type=button: Overview]
-[button type=button: Voice and language]
-[button type=button: Rules]
-[button type=button: Responsibilities]
-[button type=button: Activity]
-[button type=button: Phone]
-{role=tabpanel label="Overview"}
-{label="Status"}
-## Status
-On
 {label="Results"}
 ## Results
 Incoming phone calls that were answered. Test calls are not counted.
@@ -21,6 +10,14 @@ table:
   | th Visits booked | 0 | 3 | 10 |
   | th Asked to be called back | 1 | 4 | 13 |
   | th Average length (min:sec) | 1:20 | 1:20 | 1:20 |
+{role=tablist label="Parts of this AI employee"}
+[button type=button: Overview]
+[button type=button: Voice and language]
+[button type=button: Rules]
+[button type=button: Responsibilities]
+[button type=button: Activity]
+[button type=button: Phone]
+{role=tabpanel label="Overview"}
 {label="Today"}
 ## Today
 No calls today Languages: తెలుగు · English Ravi: Follow-up helper, with 2 jobs to take care of.

@@ -1,7 +1,8 @@
 [Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) A
 # Arjun
-Answers calls On
-### As it is now
+Answers calls
+[button type=button: Arjun]
+## As it is now
 Name
 Arjun
 Voice
@@ -14,6 +15,8 @@ What it does
 Nothing written yet
 Never says
 discount
+details (open):
+summary: More choices
 {role=tablist label="Parts of this AI employee"}
 [button type=button: Overview]
 [button type=button: What it does]

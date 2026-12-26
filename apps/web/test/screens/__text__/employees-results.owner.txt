@@ -1,18 +1,7 @@
 [Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) R
 # Ravi
-Follow-up helper On
-{role=tablist label="Parts of this AI employee"}
-[button type=button: Overview]
-[button type=button: Voice and language]
-[button type=button: Rules]
-[button type=button: Responsibilities]
-[button type=button: Activity]
-[button type=button: Phone]
-{role=tabpanel label="Overview"}
-{label="Status"}
-## Status
+Follow-up helper
 [button type=button: Ravi]
-[button type=button: Archive]
 {label="Results"}
 ## Results
 Incoming phone calls that were answered. Test calls are not counted.
@@ -23,6 +12,14 @@ table:
   | th Asked to be called back | 1 | 4 | 13 |
   | th Questions with no answer | 1 | 2 | 5 |
   | th Average length (min:sec) | 1:20 | 1:20 | 1:20 |
+{role=tablist label="Parts of this AI employee"}
+[button type=button: Overview]
+[button type=button: Voice and language]
+[button type=button: Rules]
+[button type=button: Responsibilities]
+[button type=button: Activity]
+[button type=button: Phone]
+{role=tabpanel label="Overview"}
 {label="Today"}
 ## Today
 No calls today Languages: తెలుగు · English Ravi: Follow-up helper, with 2 jobs to take care of.
@@ -38,6 +35,7 @@ Role title
 Shown on its card, for example Front desk helper. 3 to 60 letters. Leave empty to use the role name.
 [button type=button disabled: Save]
 {role=status}
+[button type=button: Archive]
 [hidden element <div>]
 [hidden element <div>]
 [hidden element <div>]

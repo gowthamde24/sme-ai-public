@@ -122,7 +122,7 @@ export function EmployeePage(props: EmployeePageProps) {
   );
   const rest = (
     <>
-      <div role="tablist" aria-label={t("emp.page.tabs")} className="-mx-4 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line px-4 md:mx-0 md:px-0">
+      <div role="tablist" aria-label={t("emp.page.tabs")} className="-mx-4 flex gap-4 overflow-x-auto overflow-y-hidden border-b border-line px-4 sm:gap-5 md:mx-0 md:px-0">
         {keys.map((k, i) => (
           <button
             key={k}
