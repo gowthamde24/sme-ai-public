@@ -8,6 +8,7 @@ import { OrbMark } from "@/components/v2/app/mark/OrbMark";
 import { WORKERS, WORKER_ICONS } from "@/components/v2/app/mark/workers";
 
 import type { AskWords } from "./ask-words";
+import { quietButton } from "@/components/v2/app/ui";
 
 const CAN = ["ask.can.y1", "ask.can.y2", "ask.can.y3", "ask.can.y4"] as const;
 const CANNOT = ["ask.can.n1", "ask.can.n2", "ask.can.n3", "ask.can.n4"] as const;
@@ -117,7 +118,7 @@ export function AskCapabilities({ w, examples, onTry, guideHref }: { w: (key: st
               ))}
             </ul>
           </div>
-          <Link href={guideHref} className="mt-4 inline-flex min-h-11 items-center text-base font-semibold text-brand-text underline">
+          <Link href={guideHref} className={`${quietButton} mt-4`}>
             {w("ask.can.guide")}
           </Link>
         </section>

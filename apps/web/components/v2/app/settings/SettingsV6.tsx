@@ -31,6 +31,7 @@ import { WEEKDAYS, type StoreSettings } from "@/lib/api/visits";
 import { BUSINESS_LANGUAGES } from "@/lib/api/profile";
 import type { BizNumberState, SettingsV6Data } from "@/app/app/tenants/[tenantId]/settings/settings-v6-data";
 import type { Examples } from "@/lib/examples/types";
+import { quietButton } from "@/components/v2/app/ui";
 
 type Result = { ok: true } | { ok: false; error: string } | undefined;
 export type SettingsV6Props = {
@@ -327,7 +328,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
           <ul className="mt-1 flex flex-col" data-part="settings-legal-links">
             {([["privacy", "/privacy", "sv6.legal.privacy"], ["terms", "/terms", "sv6.legal.terms"], ["delete", "/data-deletion", "sv6.legal.delete"], ["contact", sitePath(lang, { kind: "page", page: "contact" }), "sv6.legal.contact"], ["help", `${base}/help`, "sv6.legal.help"]] as const).map(([k, href, key]) => (
               <li key={k}>
-                <Link href={href} prefetch={false} data-legal={k} className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
+                <Link href={href} prefetch={false} data-legal={k} className={quietButton}>
                   {t(key)}
                 </Link>
               </li>

@@ -12,6 +12,7 @@ import type { FestivalHint } from "@/lib/jobs/festival";
 import { FestivalSuggestion } from "./sheet/LazyFestival";
 import { NewJobButton } from "./sheet/NewJobButton";
 import type { SheetActions } from "./sheet/types";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** The New job sheet's entry on Today: its actions (Owner and Admin only: null draws nothing) and the festival the assistant may suggest (null = no calendar yet or none ahead). */
 export type TodaySheet = { actions: SheetActions | null; festival: FestivalHint | null };
@@ -37,7 +38,7 @@ export function JobsToday({ jobs: all, words, base, actions, sheet = null, messa
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1">
           {sheet?.actions ? <NewJobButton words={words} base={base} actions={sheet.actions} size="sm" /> : null}
-          <Link href={`${base}/jobs`} prefetch={false} className="inline-flex min-h-11 items-center whitespace-nowrap px-1.5 text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">
+          <Link href={`${base}/jobs`} prefetch={false} className={`${quietButton} whitespace-nowrap`}>
             {t("jobs.today.all")}
           </Link>
         </span>

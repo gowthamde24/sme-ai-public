@@ -11,6 +11,7 @@ import { LazyLiveBar } from "../LazyLiveBar";
 import { OrbRing } from "../OrbRing";
 import { DayOneOpen } from "./DayOneOpen";
 import { STEP_IDS, TOTAL_MINUTES, type StepView } from "./steps";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type DayOneActions = {
   /** "Skip for now": the checklist is put away, Today shows the "Finish setup" chip. */
@@ -75,7 +76,7 @@ function DayOneBoxed({ name, steps, canGoLive, missing, actions, words, language
               {t("tv6.d1.about", { n: TOTAL_MINUTES })} {t("tv6.d1.about.more")}
             </p>
             <form action={actions.skip} className="mt-1 self-start">
-              <button type="submit" data-part="skip" className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-brand-text underline-offset-4 hover:underline">
+              <button type="submit" data-part="skip" className={quietButton}>
                 {t("tv6.d1.skip")}
               </button>
             </form>
@@ -155,7 +156,7 @@ function DayOneBoxed({ name, steps, canGoLive, missing, actions, words, language
             ) : null}
             {actions.testNumber && !canGoLive ? (
               <form action={actions.testNumber}>
-                <button type="submit" data-part="test-number" className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-brand-text underline-offset-4 hover:underline">
+                <button type="submit" data-part="test-number" className={quietButton}>
                   {t("tv6.d1.testnumber")}
                 </button>
               </form>

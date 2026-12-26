@@ -7,6 +7,7 @@ import { chatHandling, CHAT_FILTERS, filterCounts, inFilter, type ChatFilter, ty
 import { leadTitle } from "@/lib/lead-desk/leads";
 
 import { makeT, type Words } from "../../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type ChatListProps = { words: Words; base: string; filter: ChatFilter; q: string; chats: readonly Conversation[]; waiting: ReadonlySet<string>; selectedId: string | null; now: number; olderHref: string | null; /** the list is only part of the chats (an Older page exists, or this page was reached through it): the chips then show no numbers, and the search says it looks here only */ partial?: boolean };
 
@@ -87,7 +88,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
         </ul>
       )}
       {olderHref ? (
-        <Link href={olderHref} className="inline-flex min-h-11 items-center self-start px-3.5 text-sm font-semibold text-brand-text underline underline-offset-4">
+        <Link href={olderHref} className={`${quietButton} self-start`}>
           {t("wa.chats.older")}
         </Link>
       ) : null}

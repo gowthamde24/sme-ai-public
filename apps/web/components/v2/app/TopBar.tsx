@@ -17,6 +17,7 @@ import { word, type Labels } from "./labels";
 import { TopSearch } from "./LazyTopSearch";
 import type { PaletteSetup } from "./TopSearch";
 import { useWorkspace, type Membership } from "./use-workspace";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * The bar across the top of the page: on a phone the orange mark (to the home of the workspace; the narrowest phones, under 380px, give its place to the controls, the bottom bar has Today) on the left; on the right the language and the light/dark controls
@@ -68,7 +69,7 @@ export function TopBar({ memberships, labels, email, signOut, mark, children, pa
                 v4 && current ? (
                   <div className="flex flex-col gap-2 border-y border-line px-3 py-2 md:hidden" data-part="person-menu-extra">
                     <div className="flex flex-wrap items-center gap-2">{children}</div>
-                    <Link href={`/app/tenants/${current.id}/help`} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline-offset-4 hover:underline">
+                    <Link href={`/app/tenants/${current.id}/help`} className={quietButton}>
                       {word(labels, "frame.help", "Help")}
                     </Link>
                   </div>

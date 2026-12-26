@@ -14,6 +14,7 @@ import type { Reply } from "../cc/kit";
 import { makeT, type Words } from "../words";
 import { waitingText } from "./waiting-text";
 import { StartedToast } from "./StartedToast";
+import { quietButton } from "@/components/v2/app/ui";
 
 const ICON: Record<JobKind, typeof Zap> = { speed_to_lead: Zap, answer_calls: Phone, followups: MessageCircle, store_visits: Store, offers: Gift, researcher: Search, payment_reminders: Wallet, custom: Sparkles };
 
@@ -73,7 +74,7 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
                   {/* a reason the web has no words for is left out, never shown as its key (app audit 22 Dec, item 2) */}
                   {words[`jobs.new.why.${s.why.code}`] ? <p className="m-0 mt-0.5 text-[13.5px] leading-snug text-muted">{t(`jobs.new.why.${s.why.code}`, s.why.params as Record<string, string | number>)}</p> : null}
                   {compact ? (
-                    <Link href={`${base}/jobs/new?look=${s.kind}`} prefetch={false} data-action="look" className="-mb-2 mt-0.5 inline-flex min-h-11 items-center text-[14px] font-semibold text-brand-text underline underline-offset-4">
+                    <Link href={`${base}/jobs/new?look=${s.kind}`} prefetch={false} data-action="look" className={`${quietButton} -mb-2 mt-0.5`}>
                       {t("jobs.new.sug.look")}
                     </Link>
                   ) : null}
@@ -111,7 +112,7 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
                     {waitingFor ? waitingText(t, waitingFor.approval) : null}
                   </JobChip>
                   <p className="m-0 text-[14px] leading-snug text-ink">{t("jobs.new.waiting.sub")}</p>
-                  <Link href={waitingFor?.href ?? `${base}#needs-you`} prefetch={false} data-action="see-needs-you" className="-mb-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
+                  <Link href={waitingFor?.href ?? `${base}#needs-you`} prefetch={false} data-action="see-needs-you" className={`${quietButton} -mb-1`}>
                     {t(waitingFor?.href ? "jobs.new.waiting.open" : "jobs.new.waiting.link")}
                   </Link>
                 </div>
