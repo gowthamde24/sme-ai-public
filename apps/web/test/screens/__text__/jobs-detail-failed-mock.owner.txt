@@ -22,7 +22,7 @@ legend: Voice
 Janvi Recommended
 <radio name=who-voice-66666666-6666-4666-8666-666666666603 label="Sophia" value=en-sophia>
 Sophia
-What it will do: Padma asks a price at 4 pm → a message is ready for you at 10 am → you read it and send it. Follow-up helper talks in English from the business number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone. Or just ask your assistant
+If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone. Or just ask your assistant
 [button type=button: “Make Visit booker speak Telugu.”]
 {role=alert} Why: WhatsApp only lets us write first with an approved template once a customer’s 24 hours are over. Pick a template and it goes out after your OK.
 - Sravani Reddy Asked a price 2 days ago. WhatsApp’s 24 hours are over. [Send template](/app/tenants/22222222-2222-2222-2222-222222222222/integrations/whatsapp)
@@ -43,14 +43,16 @@ What it will do: Padma asks a price at 4 pm → a message is ready for you at 10
 - 10 am message ready
 ## What it says
 WhatsApp message · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about a price. Shall I send you the details? ”
-## What it finds out
+summary:
+## What it finds out 2
 <checkbox label="Which item and price they asked about" checked>
 Which item and price they asked about
 <checkbox label="When they plan to buy" checked>
 When they plan to buy
 <checkbox label="Their budget">
 Their budget
-## FAQs it can answer
+summary:
+## FAQs it can answer 1
 Your assistant uses these when a customer asks. Example: Do you open on Sundays?
 - Can I return a saree? Yes, within 7 days with the bill, if it is not worn or washed.
 [button type=button: Remove “Can I return a saree?”]

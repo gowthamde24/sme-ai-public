@@ -1,6 +1,7 @@
 [Back to your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) R
 # Ravi
-Follow-up helper On
+Follow-up helper
+[button type=button: Ravi]
 {role=tablist label="Parts of this AI employee"}
 [button type=button: Overview]
 [button type=button: Voice and language]
@@ -57,7 +58,7 @@ Leave empty to never hand over because of the amount.
 {role=status}
 {label="Working hours"}
 ## Working hours
-Only inside 10:00 to 21:00. Outside its hours the main assistant answers.
+Only inside 10 am to 9 pm. Outside its hours the main assistant answers.
 legend: Working hours
 <radio name=emp-hours label="Same as the business" checked>
 Same as the business

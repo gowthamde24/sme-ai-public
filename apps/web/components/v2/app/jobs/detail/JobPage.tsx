@@ -175,6 +175,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
             setValues={setValues}
             onRename={renameTo}
             extra={whoExtra}
+            effect={effect ? "" : undefined /* "What it will do" stands once: under When, with its steps */}
           />
         ) : null}
         {detail.failure && job.fix ? <FailureCard failure={detail.failure} fixCount={job.fix.count} t={t} lang={lang} fixHref={`${base}/integrations/whatsapp`} canChange={canChange} /> : null}

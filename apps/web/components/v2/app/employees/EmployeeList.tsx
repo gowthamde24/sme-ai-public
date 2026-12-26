@@ -1,13 +1,15 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 import { whenIn, type MemberDay } from "@/lib/ai-team/members";
+import type { TeamResults } from "@/lib/api/employee-results";
 import type { AssistantState, AssistantStatus } from "@/lib/assistant-status/types";
 import { callCategoryKey } from "@/lib/calls/category-word";
 import type { Employee, EmployeeStatus } from "@/lib/employees/types";
 import { employeeCopyScreens } from "@/lib/screens/flag";
 
-import { pillGreen, pillAmber, pillNeutral, btnQuiet, surface } from "../ui";
+import { btnMainLink, pillGreen, pillAmber, pillNeutral, btnQuiet, surface } from "../ui";
 import { makeT, type Words } from "../words";
 import type { GoLiveAct } from "../my-assistant/GoLiveButton";
 import { MainSwitch } from "./MainSwitch";
@@ -19,7 +21,7 @@ const chip = (s: EmployeeStatus) => (s === "on" ? pillGreen : s === "paused" ? p
 export type MainAssistant = { status: AssistantStatus | null; act: GoLiveAct | null; callsStart: string | null };
 
 /** One card for each AI employee: a round initial, the name, the role, the languages, the status, today's calls, and Turn on or Pause. */
-function Card({ e, base, words, actions, day = null, lang = "en", assistant, main: mainAssistant = null, only = false }: { main?: MainAssistant | null; e: Employee; base: string; words: Words; actions: EmployeeListActions | null; day?: MemberDay | null; lang?: string; assistant?: AssistantState | null; /** the only AI employee: its line does not speak of others */ only?: boolean }) {
+function Card({ e, base, words, actions, day = null, lang = "en", assistant, main: mainAssistant = null, only = false, week = null }: { /** its answered calls and their visits in 7 days */ week?: { callsAnswered: number; visitsBooked: number } | null; main?: MainAssistant | null; e: Employee; base: string; words: Words; actions: EmployeeListActions | null; day?: MemberDay | null; lang?: string; assistant?: AssistantState | null; /** the only AI employee: its line does not speak of others */ only?: boolean }) {
   const t = makeT(words);
   const status = e.status;
   const roleName = e.copy ? t("emp.copy.role") : (e.roleTitle ?? t(`emp.role.${e.roleCode}`));
@@ -27,6 +29,9 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
   const langs = (e.isDefault ? (mainAssistant?.callsStart ? [mainAssistant.callsStart] : []) : e.languages).map((l) => CALL_LANG_NAMES[l as CallLang] ?? l).join(" · ");
   // the main assistant answers customers only when the assistant is live: until then it says what the menu says, never "On" (one source: assistant/status); a state that could not be read says so
   const main = e.isDefault && status === "on";
+  // beside "calls answered" (incoming, no tests) the older number says what it is: every call, tests too; said once, on the line of the day when there is one
+  const today = e.callsToday === 0 ? t("emp.no_calls") : week ? (day && day.calls > 0 ? "" : t("emp.res.all", { n: e.callsToday })) : e.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: e.callsToday });
+  const line = [langs, today].filter(Boolean).join(" · ");
   const top = (
     <>
       <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-bg text-lg font-bold text-brand-text">
@@ -44,14 +49,15 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
   );
   const rest = (
     <>
-      <p className="m-0 text-sm text-muted">
-        {langs}
-        {langs ? " · " : ""}
-        {e.callsToday === 0 ? t("emp.no_calls") : e.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: e.callsToday })}
-      </p>
+      {line ? <p className="m-0 text-sm text-muted">{line}</p> : null}
+      {week ? (
+        <p data-part="emp-week" className="m-0 text-[15px] text-ink">
+          {t("emp.res.week", { calls: week.callsAnswered, visits: week.visitsBooked })}
+        </p>
+      ) : null}
       {day && day.calls > 0 ? (
         <>
-          <p data-part="emp-today" className="m-0 text-[15px] font-semibold text-ink">{t("emp.m.today", { calls: day.calls, answered: day.answered, interested: day.interested, minutes: day.minutes })}</p>
+          <p data-part="emp-today" className="m-0 text-[15px] font-semibold text-ink">{t(week ? "emp.res.all_day" : "emp.m.today", { calls: day.calls, answered: day.answered, interested: day.interested, minutes: day.minutes })}</p>
           {day.last.length > 0 ? (
             <ul data-part="emp-last" aria-label={t("emp.m.last")} className="m-0 flex list-none flex-col divide-y divide-line p-0 text-[14px]">
               {day.last.map((c, i) => (
@@ -110,14 +116,15 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant, mai
  * The top of the AI Team page (owner, 23 Dec 2026: ONE page, the assistant first, its jobs below): a card for the assistant and for each further AI employee. A shop with one employee sees just its card: no count, no "You have 1 AI employee". With room for more, "New AI employee"
  * and the count are there; at a plan's limit of more than one, the plan's own sentence.
  */
-export function EmployeeList({ employees, limit, words, base, actions, canAdd, days = null, lang = "en", assistant, main = null }: { main?: MainAssistant | null; /** the assistant's state, as the menu shows it; null = could not be read, undefined = not asked (its screens are off): no pill */ assistant?: AssistantState | null; /** what each member did today (C1's /ai-team/members), by the employee's id; null = not known */ days?: Record<string, MemberDay> | null; lang?: string; employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean }) {
+export function EmployeeList({ employees, limit, words, base, actions, canAdd, days = null, lang = "en", assistant, main = null, results = null }: { /** what each employee's calls came to, by its id; null = not known: no line */ results?: TeamResults | null; main?: MainAssistant | null; /** the assistant's state, as the menu shows it; null = could not be read, undefined = not asked (its screens are off): no pill */ assistant?: AssistantState | null; /** what each member did today (C1's /ai-team/members), by the employee's id; null = not known */ days?: Record<string, MemberDay> | null; lang?: string; employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean }) {
   const t = makeT(words);
   const full = employees.length >= limit;
   const copies = employeeCopyScreens(); // EMPLOYEE_COPY: no limit on how many, so no count and no limit is spoken of
   return (
     <div data-part="emp-list" className="flex flex-col gap-4">
       {copies && canAdd ? (
-        <Link href={`${base}/employees/new`} prefetch={false} data-part="emp-new" className={`${btnQuiet} self-end`}>
+        <Link href={`${base}/employees/new`} prefetch={false} data-part="emp-new" className={`${btnMainLink} w-full justify-center gap-2 sm:w-auto sm:self-start`}>
+          <Plus aria-hidden="true" className="size-4" />
           {t("emp.new")}
         </Link>
       ) : null}
@@ -140,7 +147,7 @@ export function EmployeeList({ employees, limit, words, base, actions, canAdd, d
       ) : null}
       <ul className={`m-0 grid list-none gap-4 p-0 ${employees.length > 1 ? "md:grid-cols-2" : ""}`}>
         {employees.map((e) => (
-          <Card key={e.id} e={e} base={base} words={words} actions={actions} day={days?.[e.id] ?? null} lang={lang} assistant={assistant} main={main} only={employees.length === 1} />
+          <Card key={e.id} e={e} base={base} words={words} actions={actions} day={days?.[e.id] ?? null} lang={lang} assistant={assistant} main={main} only={employees.length === 1} week={copies || e.isDefault ? (results?.[e.id]?.days_7 ?? null) : null} />
         ))}
       </ul>
     </div>

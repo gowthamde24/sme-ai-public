@@ -6,9 +6,12 @@ import { redirect } from "next/navigation";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { createEmployee, getEmployee, getEmployeeActivity, patchEmployee, previewEmployee, refusalOf, setEmployeePhone, setEmployeeStatus, setEmployeeVoice, type EmployeePreview } from "@/lib/api/employees";
-import { createCopy, getAnsweredLines, setAnsweredBy, updateCopy } from "@/lib/api/employee-copy";
+import { createCopy, getAnsweredLines, getJobQuestions, saveJobAnswers, setAnsweredBy, updateCopy } from "@/lib/api/employee-copy";
+import { getLang } from "@/i18n/get-lang";
 import { requireUser } from "@/lib/auth/session";
 import { COPY_RULES, GENDERS, JOB_MAX, type AnsweredLines, type CopyInput } from "@/lib/employees/copy";
+import { checkedAnswers, type AnswerResult, type JobAnswer, type JobQuestion } from "@/lib/employees/questions";
+import { withExampleWord } from "@/lib/examples/examples";
 import { employeeCopyScreens, employeeScreens } from "@/lib/screens/flag";
 import { INSTRUCTIONS_MAX, NAME_MAX, NEVER_SAY_LEN, NEVER_SAY_MAX, ROLE_TITLE_MAX, ROLE_TITLE_MIN, isRole, hoursOk, type ActivityCall, type Done, type Employee, type EmployeePatch, type EmployeeStatus } from "@/lib/employees/types";
 
@@ -175,6 +178,25 @@ export async function createCopyAction(tenantId: string, id: unknown, input: Cop
   });
   if (out.ok) refresh(tenantId);
   return out;
+}
+
+/** What this job needs and the business has not told yet, at most three. Whatever goes wrong, there is simply no question: the form never waits for it. */
+export async function jobQuestionsAction(tenantId: string, job: unknown): Promise<JobQuestion[]> {
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role) || !employeeCopyScreens() || typeof job !== "string" || !job.trim() || job.length > JOB_MAX) return [];
+  const lang = await getLang();
+  const out = await wrap(() => getJobQuestions(me.token, tenantId, job.trim(), lang));
+  return out.ok ? out.data.map((q) => ({ ...q, example: withExampleWord(q.example, lang) })) : [];
+}
+
+/** The answers, for the whole business: every employee knows them. */
+export async function jobAnswersAction(tenantId: string, answers: readonly JobAnswer[]): Promise<Done<AnswerResult[]>> {
+  const me = await who(tenantId);
+  if (!me || !canWrite(me.role) || !employeeCopyScreens()) return no("forbidden");
+  const checked = checkedAnswers(answers);
+  if (!checked) return no("validation_error");
+  const lang = await getLang();
+  return wrap(() => saveJobAnswers(me.token, tenantId, checked, lang));
 }
 
 /** "Save" on a copy's own page: its name, voice, job, words and rules, all together. */

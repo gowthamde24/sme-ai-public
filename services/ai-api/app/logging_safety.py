@@ -22,8 +22,10 @@ ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "questions", "not-needed",   # /tenants/{t}/ai-assistant/questions (25 Dec 2026)
+        "answers",   # POST /employees/copy/answers (25 Dec 2026)
         "confirmation",   # /tenants/{t}/visits/confirmation (VISIT_CONFIRM_WHATSAPP)
         "copy",   # /tenants/{t}/employees/copy (EMPLOYEE_COPY)
+        "own", "never_say", "tone", "job",   # /tenants/{t}/employees/{id}/own/{part} (25 Dec 2026)
         "knows",   # GET /tenants/{t}/ai-assistant/knows (guided setup, 22 Dec 2026)
         # "Not a customer" (23 Dec 2026)
         "number-use", "customer", "not-a-customer", "ignored-numbers",
@@ -72,6 +74,7 @@ ROUTE_WORDS = frozenset(
         "sheets",   # /lead-sources/sheets/share-address and /check (connectors v2, 5 Dec)
         "share-address",   # GET /lead-sources/sheets/share-address (connectors v2, 5 Dec)
         "hand-over",   # GET|PUT /calls/hand-over (26 Dec)
+        "return-call", "return-calls",   # GET|PUT /calls/return-call; the worker's step (25 Dec)
         "text-retention",   # GET|PUT /calls/text-retention (2 Dec)
         "autonomy",   # GET|PUT /assistant/autonomy (3 Dec)
         "check",

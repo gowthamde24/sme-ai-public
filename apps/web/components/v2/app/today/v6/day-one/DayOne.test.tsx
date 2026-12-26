@@ -87,31 +87,31 @@ describe("day one: the setup checklist", () => {
     expect(a.skip).toHaveBeenCalledTimes(1);
   });
 
-  it("the Go live button says what is missing (and 'Go live with defaults' is not there yet)", () => {
+  it("the Go live button says what is missing (and 'Turn on with defaults' is not there yet)", () => {
     render(view({ shop: true }, { missing: ["phone_number"] }));
-    expect(screen.queryByRole("button", { name: "Go live with defaults" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Go live" }));
-    expect(screen.getByRole("status")).toHaveTextContent("To go live we still need a connected phone number.");
+    expect(screen.queryByRole("button", { name: "Turn on with defaults" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    expect(screen.getByRole("status")).toHaveTextContent("To turn it on we still need a connected phone number.");
   });
 
   it("names both when both are missing", () => {
     render(view({}, { missing: ["business_name", "phone_number"] }));
-    fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     expect(screen.getByRole("status")).toHaveTextContent("your business name and a connected phone number");
   });
 
-  it("'Go live with defaults' appears once the name and the phone number are done, and calls the go-live action", async () => {
+  it("'Turn on with defaults' appears once the name and the phone number are done, and calls the go-live action", async () => {
     const a = actions();
     render(view({ shop: true, phone: true }, { canGoLive: true, missing: [], actions: a }));
-    fireEvent.click(screen.getByRole("button", { name: "Go live with defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on with defaults" }));
     await waitFor(() => expect(a.goLive).toHaveBeenCalledTimes(1));
   });
 
   it("a Go live the server refuses says what is still missing", async () => {
     const a = actions({ goLive: vi.fn(async () => ({ ok: false, missing: ["phone_number" as const] })) });
     render(view({ shop: true, phone: true }, { canGoLive: true, missing: [], actions: a }));
-    fireEvent.click(screen.getByRole("button", { name: "Go live with defaults" }));
-    expect(await screen.findByText("To go live we still need a connected phone number.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on with defaults" }));
+    expect(await screen.findByText("To turn it on we still need a connected phone number.")).toBeInTheDocument();
   });
 
   it("offers a test number on staging only (mock), through its own action", () => {

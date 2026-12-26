@@ -141,7 +141,7 @@ export function HelperPanel({ base, helper, name, words, manages, onSwitch, mfaH
                     const href = markHref(base, m.ref);
                     const inner = (
                       <>
-                        <span className="w-12 shrink-0 text-sm tabular-nums text-muted">{clockOf(m.t)}</span>
+                        <span className="w-16 shrink-0 text-sm tabular-nums text-muted">{clockOf(m.t)}</span>
                         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{m.label}</span>
                         {m.seconds ? <span className="text-sm text-muted">{duration(m.seconds)}</span> : null}
                         {m.needsOwner ? <span className="rounded bg-brand px-2 text-xs font-bold text-white">⚑</span> : null}

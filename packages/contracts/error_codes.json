@@ -307,6 +307,7 @@
       ],
       "areas": [
         "assistant_context",
+        "employees",
         "not_answered"
       ],
       "default_message": "The assistant's notes are not available right now.",
@@ -2111,6 +2112,8 @@
         "main",
         "outreach",
         "tasks",
+        "telephony",
+        "turns",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
@@ -4646,12 +4649,14 @@
     {
       "code": "not_yet",
       "statuses": [
+        409,
         422
       ],
       "areas": [
-        "assistant_work"
+        "assistant_work",
+        "turns"
       ],
-      "default_message": "New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have.",
+      "default_message": "This can't be changed here yet; nothing was changed.",
       "wait": false,
       "extras": []
     },
@@ -5648,6 +5653,18 @@
       "extras": []
     },
     {
+      "code": "practice_employee_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "talk_training"
+      ],
+      "default_message": "This AI employee is switched off. Switch it on to practise with it.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "practice_unavailable",
       "statuses": [
         503
@@ -6486,6 +6503,18 @@
         "main"
       ],
       "default_message": "That requirement is no longer a draft.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "return_call_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Your assistant cannot call people back by itself yet.",
       "wait": false,
       "extras": []
     },
@@ -7730,6 +7759,7 @@
         "crm_push",
         "dues",
         "education",
+        "employees",
         "erasure",
         "errors",
         "evidence",

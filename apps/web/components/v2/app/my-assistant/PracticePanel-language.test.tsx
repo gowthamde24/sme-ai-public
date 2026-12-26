@@ -81,3 +81,55 @@ describe("the typed practice box (owner, 30 Nov: it should grow with more lines)
     expect(box.value).toBe("");
   });
 });
+
+describe("typed practice with any AI employee (EMPLOYEE_COPY)", () => {
+  const employees = [
+    { id: "e0", name: "Vijaya", isDefault: true },
+    { id: "e1", name: "Arjun", isDefault: false },
+  ];
+  const teach = { save: vi.fn(), undo: vi.fn() } as never;
+  const answers = (by?: string) => vi.fn(async () => ({ ok: true as const, data: { reply: "ok", ended: false, handover: false, ...(by ? { employeeId: by } : {}) } }));
+  const say = async (line: string) => {
+    fireEvent.change(document.getElementById("mya-practice-in") as HTMLTextAreaElement, { target: { value: line } });
+    await act(async () => void fireEvent.keyDown(document.getElementById("mya-practice-in") as HTMLElement, { key: "Enter" }));
+  };
+  const choose = (id: string) => fireEvent.change(document.querySelector("#mya-practice select") as HTMLSelectElement, { target: { value: id } });
+  const part = (name: string) => document.querySelector(`[data-part="${name}"]`);
+
+  it("the chosen one is asked and named; another choice starts a new conversation; the turns sent carry only who and text", async () => {
+    useTalkLive.mockReturnValue(idle);
+    const practice = answers("e1");
+    draw({ practice: practice as never, employees, typedToo: true });
+    expect(part("practice-who")).toHaveTextContent("Vijaya answers what you type here.");
+    choose("e1");
+    expect(part("practice-who")).toHaveTextContent("Arjun answers what you type here.");
+    await say("Hello");
+    await say("And?");
+    expect(practice).toHaveBeenLastCalledWith("en", [{ who: "customer", text: "Hello" }, { who: "assistant", text: "ok" }, { who: "customer", text: "And?" }], null, "e1");
+    expect(document.querySelector('[data-part="practice-turns"] [data-who="assistant"]')).toHaveTextContent("Arjun");
+    choose("e0");
+    expect(part("practice-turns")).toBeNull();
+    await say("Hello");
+    expect(practice).toHaveBeenLastCalledWith("en", [{ who: "customer", text: "Hello" }], null, null);
+  });
+  it("Teach this says that every AI employee learns it", async () => {
+    useTalkLive.mockReturnValue(idle);
+    draw({ practice: answers("e1") as never, employees, typedToo: true, teach });
+    await say("Hello");
+    fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-part="practice-turns"] button')][0]);
+    expect(part("teach-shared")).toHaveTextContent("it changes the answers of all your AI employees");
+  });
+  it.each([["the switch is off", employees, false], ["there is only the main assistant", employees.slice(0, 1), true]])("%s: as before", async (_, list, typedToo) => {
+    useTalkLive.mockReturnValue(idle);
+    const practice = answers();
+    draw({ practice: practice as never, employees: list, typedToo, teach });
+    if (list.length > 1) choose("e1");
+    await say("Hello");
+    expect(practice.mock.calls).toEqual([["en", [{ who: "customer", text: "Hello" }], null]]);
+    expect(part("practice-who")).toBeNull();
+    fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-part="practice-turns"] button')][0]);
+    expect(part("teach-shared")).toBeNull();
+    if (list.length > 1) choose("e0");
+    expect(part("practice-turns")).not.toBeNull();
+  });
+});

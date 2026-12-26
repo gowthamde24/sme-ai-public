@@ -309,6 +309,7 @@ def start_turn(
     Events: intent, step, text, source, draft, confirm_action | clarify, done (with the typed `kind`) or error."""
     agents = _factory(runtime)
     token, tenant = ctx.principal.token, ctx.tenant.id
+    employee = _employee_of(runtime, ctx, body, app)
     conversation_id = body.conversation_id or uuid.uuid4()
     run_id = uuid.uuid4()
     language = language_of(body)
@@ -321,7 +322,7 @@ def start_turn(
             text=body.text,
             language=language,
             input_sha256=_sha({"conversation": str(conversation_id), "message": str(body.message_id), "text": body.text,
-                               **({"attachments": [str(a) for a in body.attachment_ids]} if body.attachment_ids else {})}),
+                               **({"attachments": [str(a) for a in body.attachment_ids]} if body.attachment_ids else {}), **({"employee": str(body.employee_id)} if body.employee_id else {})}),
             light=_is_light(body.text),
         )
     except AgentDbError as exc:
@@ -367,7 +368,8 @@ def start_turn(
 
     def work() -> None:
         try:
-            outcome_box.append(_dispatch(runtime, ctx, db, body, language, history, last, runner, emit, reply_id, app=app, conversation_id=conversation_id))
+            changed = _employee_turn(runtime, ctx, db, body, language, history, last, runner, emit, reply_id, employee, app, conversation_id) if employee is not None else None
+            outcome_box.append(changed or _dispatch(runtime, ctx, db, body, language, history, last, runner, emit, reply_id, app=app, conversation_id=conversation_id))
         except Exception as exc:   # last resort: only the class is kept; the stream ends with a fixed error
             logger.error("assistant turn %s crashed: %s", run_id, exc.__class__.__name__)
             outcome_box.append(Outcome("failed", "tool_failed"))
@@ -399,6 +401,73 @@ def start_turn(
             yield _sse("done", {"type": "done", "message_id": str(reply_id), "conversation_id": str(conversation_id), "language": outcome.reply.language, "kind": _typed(outcome.reply)})
 
     return stream()
+
+
+def _employee_of(runtime: Runtime, ctx: TenantContext, body: TurnIn, app: Any) -> Any:
+    """The AI employee of the page the turn was said on, read with the person's own token (another workspace's id is a 404 like an unknown one), or None."""
+    if body.employee_id is None:
+        return None
+    if ctx.role not in (Role.OWNER, Role.ADMIN):
+        raise ApiError(403, "forbidden", "Only the Owner or an Admin can change an AI employee.")
+    from app.assistant_work.employee_turn import EmployeeTurn
+    from app.assistant_work.enabled import enabled
+
+    if app is None or getattr(runtime, "assistant_work", None) is None or not enabled(runtime, ctx.tenant.id):
+        raise ApiError(409, "not_yet", "This can't be changed here yet; nothing was changed.")
+    return EmployeeTurn(runtime, ctx, app, body.employee_id)
+
+
+def _employee_turn(
+    runtime: Runtime, ctx: TenantContext, db: AssistantDb, body: TurnIn, language: Language, history: list[dict[str, Any]], last: dict[str, Any] | None, runner: AssistantRunner,
+    emit: Callable[[str, dict[str, Any]], None], reply_id: uuid.UUID, employee: Any, app: Any, conversation_id: uuid.UUID,
+) -> Outcome | None:
+    """A turn said on one AI employee's page (app/assistant_work/employee_turn.py): the yes or no to its card, a change of this employee, or None: an ordinary turn (a question, a call)."""
+    from app.assistant_work.employee_turn import AllEmployeesRunner, ask_model, bare_answer, say
+
+    if body.attachment_ids:
+        return None
+
+    def reply(sentence: str, kind: str, card: dict[str, Any] | None) -> Outcome:
+        return runner.finish_with(Reply(sentence, language, kind), reply_id, emit, extra=(("work_card", {"card": card}),) if card is not None else ())
+
+    def ordinary(text: str, before: dict[str, Any] | None) -> Outcome:
+        everybody: Any = AllEmployeesRunner(runner, employee.name, language)
+        return _dispatch(runtime, ctx, db, body.model_copy(update={"text": text, "employee_id": None}), language, history, before, everybody, emit, reply_id, app=app, conversation_id=conversation_id)
+
+    answered = bare_answer(body.text)   # only a yes or a no and nothing else: "the name is Harika" is a new request, whatever yes a word of it contains
+    if answered is not None:
+        yes = answered == "yes"
+        plan = employee.waiting_plan(last)
+        if plan is None and not employee.shared_question(history):
+            return None   # (the yes to another card, or to a question: as everywhere)
+        if plan is None and yes:
+            request = next((str(h.get("body") or "") for h in reversed(history) if h.get("role") == "user"), "")
+            return ordinary(request, None) if request else None
+        emit("intent", {"type": "intent", "kind": "action"})
+        logger.info("assistant turn: kind=action reason=employee_answer yes=%s language=%s", yes, language)
+        if plan is None:
+            return reply(say("nothing", language), "answer", None)
+        emit("step", {"type": "step", "step": "working"})
+        return reply(*employee.decide(plan, yes, language, second_factor=_needs_second_factor(runtime, ctx)))
+    try:
+        asked = ask_model(runtime, ctx.principal.token, ctx.tenant.id, body.text, language, owner_lines(history))
+    except Exception as exc:   # the day's allowance, the model busy or broken: said plainly. Never the ordinary path, which would change the main assistant
+        logger.warning("assistant employee change not asked: %s", exc.code if isinstance(exc, ApiError) else exc.__class__.__name__)
+        emit("intent", {"type": "intent", "kind": "action"})
+        return reply(say("failed", language), "answer", None)
+    if asked.decision == "not_mine":
+        return ordinary(body.text, last)
+    emit("intent", {"type": "intent", "kind": "action"})
+    logger.info("assistant turn: kind=action reason=employee_page decision=%s part=%s language=%s", asked.decision, asked.part or "-", language)
+    if _is_light(body.text):
+        db.mark_heavy()
+    emit("step", {"type": "step", "step": "working"})
+    try:
+        answer = employee.answer(asked, body.text, message_id=reply_id, conversation_id=conversation_id, language=language)
+    except Exception as exc:   # a change that could not be prepared: said plainly, nothing done
+        logger.warning("assistant employee change not prepared: %s", exc.__class__.__name__)
+        answer = (say("failed", language), "answer", None)
+    return reply(*answer)
 
 
 def _dispatch(

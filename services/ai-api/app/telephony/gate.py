@@ -25,8 +25,8 @@ WINDOW_TO_MINUTE = 21 * 60
 
 Mode = Literal["off", "sandbox", "live"]
 Dnd = Literal["yes", "no", "unknown"]
-Purpose = Literal["sales_followup", "payment_reminder", "admission_followup", "visit_reminder", "event_reminder"]
-Approval = Literal["plan", "standing_rule", "task", "owner_test"]
+Purpose = Literal["sales_followup", "payment_reminder", "admission_followup", "visit_reminder", "event_reminder", "return_call"]
+Approval = Literal["plan", "standing_rule", "task", "owner_test", "return_call"]
 
 # which purposes are promotional (sales) and which are transactional (about something the person already has with the business). ASSUMPTION until the owner's lawyer answers (job-phone-calls.md, Needs owner 2):
 # the stricter class is used whenever in doubt.
@@ -40,6 +40,10 @@ APPLICATION_ENQUIRY_DAYS = 92
 APPLICATION_PURPOSES: frozenset[str] = frozenset({"admission_followup"})
 LOGGED_COMPLAINT_PAUSE_AT = 5   # complaints recorded for the workspace (to the business, via the telecom provider, to the regulator): 5 in 10 days pauses its outbound calls (Today warns at 3)
 COMPLAINT_PAUSE_AT = 2   # 21 Nov 2026: outbound AI calls pause at this many people asking us to stop in 10 days; lifts by itself
+# HUNG_UP_AUTO_CALL (25 Dec 2026, off by default): the ONE call back to a person who rang this business themselves and hung up or could not get through. A kind of its own: in neither set above (so the stricter class), and no other
+# purpose or approval may carry its proof (`return_call_minutes`). See docs/contracts/hung-up-auto-call.md
+RETURN_CALL = "return_call"
+RETURN_CALL_MINUTES = 120
 AI_MARK = re.compile(r"\bAI\b|ఏఐ|एआई|ಎಐ|ஏஐ|എഐ")
 
 
@@ -78,6 +82,7 @@ class Settings:
     # ignored in every other mode, so it can never weaken a live call. Consent, STOP, do-not-call, the sandbox list and the limits stay. Remove it before the real-data gate (2 Dec).
     sandbox_ignores_hours: bool = False
     outbound: bool = True   # False (TELEPHONY_OUTBOUND unset): an inbound-only deployment; every outbound call is refused as telephony_off
+    return_calls: bool = False   # HUNG_UP_AUTO_CALL (with HUNG_UP_CALL_BACK): the kind of call RETURN_CALL exists at all; False = refused as not_approved
     outbound_real: bool = False   # OUTBOUND_REAL, the global kill switch in front of every non-sandbox outbound call (off until the telecom provider has answered); never read in sandbox mode
 
 
@@ -129,6 +134,7 @@ class OutboundFacts:
     active_calls_workspace: int = 0       # the calls this workspace has live now
     # the lawyer's opinion (25 Nov 2026): who the person is and what the workspace has accepted
     visit_age_days: float | None = None   # RC-VISIT1 (21 Dec 2026): days since the visit the SHOP confirmed for this person, set only for a call of that upload's own list and only with VISIT_CALLS on; None = nothing of the kind
+    return_call_minutes: float | None = None   # a RETURN_CALL only: minutes since this person rang this business's number and was not served, from public.return_call_facts; None = any of its conditions does not hold
     enquiry_age_days: float | None = None  # age of the newest written/digital enquiry of this person (up to 92 days); None = none found
     registered_consent: bool = False      # a Consent Registrar id is recorded for this person's phone consent
     own_number_verified: bool = False     # the workspace has its OWN KYC-verified number (Model B)
@@ -137,8 +143,21 @@ class OutboundFacts:
     platform_paused: bool = False         # staff paused all real outbound (ops.outbound_controls, read with the call facts; the caller sets it TRUE when the answer is missing: fail closed)
 
 
+def return_call_refusal(f: OutboundFacts) -> Refused | None:
+    """None for the one call back to a person who rang this business within the last two hours and was not served. Everything else that says it is one, or carries its proof, is refused."""
+    if f.purpose != RETURN_CALL or f.approval != "return_call" or f.return_call_minutes is None:
+        return Refused("no_proof_of_request")
+    return None if 0 <= f.return_call_minutes <= RETURN_CALL_MINUTES else Refused("enquiry_too_old")
+
+
+def is_return_call(f: OutboundFacts) -> bool:
+    return f.purpose == RETURN_CALL or f.approval == "return_call" or f.return_call_minutes is not None
+
+
 def enquiry_refusal(f: OutboundFacts) -> Refused | None:
     """None when the person is a KNOWN lead: a Consent Registrar id (no age), or a written/digital enquiry within 7 days (3 months for an application, such as an admission). Otherwise the plain reason: the enquiry is too old, or there is none."""
+    if is_return_call(f):   # its own proof and nothing else: neither a consent id nor an enquiry makes such a call
+        return return_call_refusal(f)
     if f.registered_consent:
         return None
     if f.visit_age_days is not None:   # the owner's line RC-VISIT1: the shop confirmed that this person visited or spoke to it and agreed to a call; 7 days, and only this list's call carries it
@@ -212,6 +231,12 @@ def check_outbound(settings: Settings, f: OutboundFacts) -> Allowed | Refused:
         return Refused("not_on_sandbox_list")
     if f.approval is None or not f.approval_valid:
         return Refused("not_approved")
+    if is_return_call(f):   # in every mode, also in the sandbox
+        if not settings.return_calls:
+            return Refused("not_approved")
+        refusal = return_call_refusal(f)
+        if refusal is not None:
+            return refusal
     if f.workspace_paused:
         return Refused("workspace_paused")
     if not f.billing_ok:
@@ -258,7 +283,7 @@ def check_outbound(settings: Settings, f: OutboundFacts) -> Allowed | Refused:
     promotional = is_promotional(f.purpose)
     if f.dnd == "yes":
         return Refused("dnd")   # DND blocks every purpose here; the lawyer may allow transactional calls to a DND number later
-    if f.dnd == "unknown" and promotional and f.proof_of_request is not True and f.visit_age_days is None:   # a person who asked to be called is not a cold call: the do-not-disturb scrub is for numbers we reach without a request
+    if f.dnd == "unknown" and promotional and f.proof_of_request is not True and f.visit_age_days is None and f.return_call_minutes is None:   # a person who asked to be called is not a cold call: the do-not-disturb scrub is for numbers we reach without a request
         return Refused("dnd_unknown")
     if f.say_ai and not has_ai_disclosure(f.opening_line):   # (owner, 20 Nov 2026: required only when the greeting is set to say it; the honest answer when asked is not a gate, it is in every prompt and in code)
         return Refused("no_ai_disclosure")

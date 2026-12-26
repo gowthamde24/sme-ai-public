@@ -15,8 +15,8 @@ const main = parseEmployee({ id: "33333333-3333-4333-8333-333333333333", name: "
 const draw = (assistant: AssistantState | null | undefined) => render(<EmployeeList employees={[main]} limit={1} words={words} base="/b" actions={null} canAdd={false} assistant={assistant} />);
 const chip = () => document.querySelector('[data-part="emp-status"]')?.textContent;
 
-describe("the main assistant's card says the same as the menu (app audit, 9 Dec: 'Not live' in one place, 'On' in the other)", () => {
-  it.each([["not_live", "Not live"], ["in_training", "In training"], ["paused", "Paused"]] as const)("%s reads '%s', not 'On'", (state, said) => {
+describe("the main assistant's card says the same as the menu (app audit, 9 Dec: 'Not on yet' in one place, 'On' in the other)", () => {
+  it.each([["not_live", "Not on yet"], ["in_training", "In training"], ["paused", "Off"]] as const)("%s reads '%s', not 'On'", (state, said) => {
     draw(state);
     expect(chip()).toBe(said);
   });

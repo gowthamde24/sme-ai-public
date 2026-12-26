@@ -23,8 +23,9 @@ def sample_values(body: str, name: str | None = None) -> list[str]:
     """The sample values sent with a template to Meta (its `example`): one per variable. A body with two or more variables is a structured one (name, business, and for an offer a short label whose sample the template data names);
     an older single-variable body keeps its one sample."""
     count = len(set(re.findall(r"\{\{(\d)\}\}", body)))
+    second = next((str(t["sample2"]) for t in load() if t["name"] == name and t.get("sample2")), SAMPLES[1])   # visit_booked: the business and its address on one line
     third = next((str(t["sample3"]) for t in load() if t["name"] == name and t.get("sample3")), "sample")
-    return [*SAMPLES, third, *["sample"] * 6][:count] if count >= 2 else ["a sample message"]
+    return [SAMPLES[0], second, third, *["sample"] * 6][:count] if count >= 2 else ["a sample message"]
 
 
 def meta_components(template: dict[str, Any]) -> list[dict[str, Any]]:

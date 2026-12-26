@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { clockWord } from "@/lib/jobs/clock-words";
 import { SLOT_MINUTES, WEEKDAYS, type DayHours, type StoreSettings, type Weekday } from "@/lib/api/visits";
 
 import { say, type TodayWords } from "../today/today-words";
@@ -26,7 +27,7 @@ function Times({ id, value, list, onChange, disabled, name }: { id: string; valu
     <select id={id} aria-label={name} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={`${field} tabular-nums`}>
       {options.map((c) => (
         <option key={c} value={c}>
-          {c}
+          {clockWord(c)}
         </option>
       ))}
     </select>

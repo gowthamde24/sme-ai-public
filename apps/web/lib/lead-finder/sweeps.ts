@@ -2,6 +2,8 @@
  * The Lead Finder's weekly sweep (C1's PROPOSAL docs/contracts/lead-finder-sweep.md, 11 Nov 2026; nothing of it exists in the API yet): a saved search the scheduler runs by itself once a week. It never dials anyone. Pure and client-safe:
  * the shapes the screens read (checked field by field, a field that does not fit is dropped and an answer that is not a sweep is null), the form's rules, and the words' keys. No request, no dictionary.
  */
+import { fmtMinutes } from "@/lib/jobs/clock";
+import { timeInIndia } from "@/lib/jobs/clock-words";
 import { searchTextProblem } from "./types";
 
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const; // 1 = Monday ... 7 = Sunday (the contract)
@@ -145,11 +147,11 @@ export function parseSweepPreview(raw: unknown): SweepPreview | null {
   };
 }
 
-/** "Mon 18 Nov, 07:00" in India time, in the person's language (the screens' one way of writing a time). */
+/** "Mon 18 Nov, 7 am" in India time, in the person's language (the screens' one way of writing a time). */
 export function stampIst(iso: string, lang: string): string {
   const locale = lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : lang === "kn" ? "kn-IN" : "en-IN";
   try {
-    return new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+    return `${new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).format(new Date(iso))}, ${timeInIndia(iso)}`;
   } catch {
     return iso.slice(0, 16).replace("T", " ");
   }
@@ -169,8 +171,8 @@ export function sweepProblem(input: SweepInput): SweepProblem | null {
 /** The dictionary key of a skipped run's reason; a word we do not know is the calm general one. */
 export const skipKey = (reason: string | null): string => `sw.skip.${reason !== null && (SKIP_REASONS as readonly string[]).includes(reason) ? reason : "other"}`;
 
-/** "07:00": the hour as the calling hours are written everywhere in the app (24-hour, India time). */
-export const hourWord = (hour: number): string => `${String(hour).padStart(2, "0")}:00`;
+/** "7 am": the hour as it is written everywhere in the app (India time). */
+export const hourWord = (hour: number): string => fmtMinutes(hour * 60);
 
 /** The next time a weekly sweep runs, in ms since 1970 (from `now`), for the mock: the same weekday and hour in India time (UTC+5:30). */
 export function nextRunMs(weekday: number, hour: number, now: number): number {

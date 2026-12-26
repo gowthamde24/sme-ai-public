@@ -140,7 +140,7 @@ if $do_api; then
     : "${PRIVACY_VERSION:?REFUSED: set PRIVACY_VERSION to the version string of the owner-approved privacy text (a stale or unapproved value would make the form accept consent to the wrong text)}"
   else
     : "${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL (the scheduler account of the production project)}"
-    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-25}"   # the text of this release (25 Dec 2026: partners by kind, wording approved by the owner 24 Dec; before it 22 Dec 2026: the row about a connected Facebook Page; before it 2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
+    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-26}"   # the text of this release (26 Dec 2026: photos, booking confirmations, questions without an answer, connecting a caller; before it 25 Dec 2026: partners by kind, wording approved by the owner 24 Dec; before it 22 Dec 2026: the row about a connected Facebook Page; before it 2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
     # TELEPHONY: `live` is the owner's written go-live (docs-private/runbooks/customer-zero-go-live-checklist.md): the declared file may only say it when PROD_LIVE_OK=yes, and the deploy names the change (ALLOW_FLAG_CHANGE=TELEPHONY_MODE).
     # REAL OUTBOUND (19 Dec 2026, owner's RC-OUT1): the declared file may say OUTBOUND_REAL=true (and OUTREACH_DIAL_ROUTE=true) only when PROD_OUTBOUND_OK=yes, the owner's typed line for
     # real outbound calls; a routine code release can never turn real outbound on by accident.
@@ -240,6 +240,14 @@ if $do_worker; then
   # (reports/releaseC.sh worker-lines-back), and revert the settings PR on main so the files say what runs.
   if [ "$slice" != waitlist ] && [ "${PROD_WORKER_EXTRA_LINES:-0}" = 1 ]; then
     W_ENV="$W_ENV,EXTRA_LINES=true"
+  fi
+  # WhatsApp switches of the worker (owner's typed line SWITCH-WHATSAPP, 26 Dec 2026; only after the privacy text 2026-12-26 is live): booking confirmations on WhatsApp and
+  # questions the assistant could not answer, the same names as the API. SEND_ON_REQUEST is NOT given to the worker (the line leaves it out: it would turn on photo replies in chats).
+  # With automatic sending off for a business, a confirmation waits in its approval list (outbox reason auto_off); nothing is sent by itself.
+  # WAY BACK: a deploy without this switch does NOT turn it off (--update-env-vars keeps old values). Remove the names and read the job back:
+  #   gcloud run jobs update sme-worker --remove-env-vars VISIT_CONFIRM_WHATSAPP,COULD_NOT_ANSWER   (and revert the settings lines on main)
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_WHATSAPP_SWITCHES:-0}" = 1 ]; then
+    W_ENV="$W_ENV,VISIT_CONFIRM_WHATSAPP=true,COULD_NOT_ANSWER=true"
   fi
   # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
   # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy

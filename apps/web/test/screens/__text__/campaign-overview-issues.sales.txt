@@ -9,7 +9,7 @@ Draft Payment due · 18 people · ₹4,12,500.00
 ## The message
 Hello Ravi, a payment of ₹12,500.00 for INV-1001 is due on 20 Dec 2026. Demo Silks (synthetic) How it reads for one person (example details) English
 ## When the message goes
-- 3 days before , 10:00
-- On the day , 10:00
-- 7 days after , 11:00
+- 3 days before , 10 am
+- On the day , 10 am
+- 7 days after , 11 am
 After step 3, if there is no reply and no payment within 24 hours, the person goes on the call list. [Change this campaign](/app/tenants/22222222-2222-2222-2222-222222222222/campaigns/ca000000-0000-4000-8000-000000000001/edit)

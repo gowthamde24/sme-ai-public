@@ -41,7 +41,7 @@ describe("Weekly search on the Prospects page", () => {
     expect(sec).toHaveTextContent("Simulated: these weekly searches are made up.");
     const card = sec.querySelector(`[data-sweep="${ID}"]`) as HTMLElement;
     expect(card).toHaveTextContent("saree shops · Jayanagar Bengaluru");
-    expect(card).toHaveTextContent("Runs every Monday at 07:00");
+    expect(card).toHaveTextContent("Runs every Monday at 7 am");
     expect(card).toHaveTextContent("up to 20 businesses");
     expect(card).toHaveTextContent("6 new businesses this week · 20 found · 14 already known");
     expect(card).toHaveTextContent("Made-up businesses: no cost.");
@@ -100,13 +100,13 @@ describe("Add a weekly search", () => {
     await press("Check and continue");
     await waitFor(() => expect(screen.getByText("This search will run by itself every week.")).toBeInTheDocument());
     expect(a.preview).toHaveBeenCalledWith({ text: "find new retailers in Jayanagar", weekday: 3, hour: 18, maxResults: 10 });
-    expect(await screen.findByText("Runs every Wednesday at 18:00 · retailers, Jayanagar · up to 10 businesses")).toBeInTheDocument(); // the card is what the API understood
+    expect(await screen.findByText("Runs every Wednesday at 6 pm · retailers, Jayanagar · up to 10 businesses")).toBeInTheDocument(); // the card is what the API understood
     const prev = document.querySelector("[data-part=sweep-preview]") as HTMLElement;
     expect(prev).toHaveTextContent("Made-up businesses: no cost.");
     expect(prev).toHaveTextContent("First run:");
     expect(prev).toHaveTextContent("That makes 3 of 5 weekly searches.");
     expect(a.add).not.toHaveBeenCalled(); // the preview stores nothing
-    expect(await screen.findByText(/Every Wednesday at 18:00 it looks for up to 10 businesses/)).toBeInTheDocument();
+    expect(await screen.findByText(/Every Wednesday at 6 pm it looks for up to 10 businesses/)).toBeInTheDocument();
     expect(await screen.findByText(/Nobody is called\./)).toBeInTheDocument();
     await press("Yes, run it every week");
     await waitFor(() => expect(a.add).toHaveBeenCalledWith({ text: "find new retailers in Jayanagar", weekday: 3, hour: 18, maxResults: 10 }));

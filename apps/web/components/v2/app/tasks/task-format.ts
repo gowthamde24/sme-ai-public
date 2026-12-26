@@ -1,3 +1,4 @@
+import { fmtMinutes } from "@/lib/jobs/clock";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
 import { formatRupeesShort } from "@/lib/money";
 import type { PlanOut, ReportRow, TaskContactStatus, TaskLang, TaskStatus } from "@/lib/tasks/types";
@@ -20,11 +21,10 @@ export function dayText(date: string, lang: string): string {
     return date;
   }
 }
-const clock = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 /** "28 Oct, 10:00 to 19:00" */
 export function whenText(window: PlanOut["window"], t: Say, lang: string): string {
-  return t("tk.when", { date: dayText(window.date, lang), from: clock(window.from_minute), to: clock(window.to_minute) });
+  return t("tk.when", { date: dayText(window.date, lang), from: fmtMinutes(window.from_minute), to: fmtMinutes(window.to_minute) });
 }
 
 /** The closed English sentences the API adds to a plan, matched to our own words. A sentence we do not know is shown as the API wrote it. */

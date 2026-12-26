@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtMinutes } from "@/lib/jobs/clock";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -177,7 +178,7 @@ export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs =
               {sending ? (
                 <>
                   <p className="text-base">{sending.auto ? say(words, "agentset.sending.on") : say(words, "setup.s4.auto")}</p>
-                  <p className="mt-2 text-sm text-muted">{say(words, "setup.s4.quiet", { start: `${String(sending.quietStart).padStart(2, "0")}:00`, end: `${String(sending.quietEnd).padStart(2, "0")}:00` })}</p>
+                  <p className="mt-2 text-sm text-muted">{say(words, "setup.s4.quiet", { start: fmtMinutes(sending.quietStart * 60), end: fmtMinutes(sending.quietEnd * 60) })}</p>
                 </>
               ) : (
                 <p className="text-base">{say(words, "setup.s4.auto")}</p>

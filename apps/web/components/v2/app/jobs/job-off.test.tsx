@@ -19,14 +19,14 @@ const draw = (job: Job, answer: Partial<JobSwitched> = {}) => {
 };
 const status = () => document.querySelector('[data-part="job-status"]')?.textContent;
 
-describe("a job that is off says why (review of #1738: everything read 'Paused', with a 'Turn on' that did nothing)", () => {
+describe("a job that is off says why (review of #1738: everything read 'Off', with a 'Turn on' that did nothing)", () => {
   it.each([["not_set_up", "Not set up yet"], ["no_offer_yet", "No offer made yet"], ["offer_done", "The last offer is finished"]])("%s: '%s', and 'Set up' opens the job's page; no 'Turn on'", (code, said) => {
     draw(off(code));
     expect(status()).toBe(said);
     expect(screen.getByRole("link", { name: "Set up" })).toHaveAttribute("href", `/b/jobs/${ID}`);
     expect(screen.queryByRole("button")).toBeNull();
   });
-  it.each([["number_getting_ready", "Your number is being set up"], ["paused_by_support", "Our support paused it"], ["not_readable", "Could not be read just now"], ["cap_reached", "Stopped: the limit you set is reached"]])("%s: '%s', and no button that cannot help", (code, said) => {
+  it.each([["number_getting_ready", "Your number is being set up"], ["paused_by_support", "Our support turned it off"], ["not_readable", "Could not be read just now"], ["cap_reached", "Stopped: the limit you set is reached"]])("%s: '%s', and no button that cannot help", (code, said) => {
     draw(off(code, code === "number_getting_ready" ? { kind: "answer_calls", status: "waiting" } : {}));
     expect(status()).toBe(said);
     expect(screen.queryByRole("button")).toBeNull();
@@ -34,14 +34,14 @@ describe("a job that is off says why (review of #1738: everything read 'Paused',
   });
   it("paused by the owner: Turn on works at once for a job that calls nobody by itself", async () => {
     const setEnabled = draw(off("paused_by_owner"));
-    expect(status()).toBe("You paused it");
+    expect(status()).toBe("You turned it off");
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, true));
     expect(await screen.findByRole("switch")).toBeInTheDocument();
   });
-  it("a reason the web does not know is plain 'Paused'", () => {
+  it("a reason the web does not know is plain 'Off'", () => {
     draw(off("something_new"));
-    expect(status()).toBe("Paused");
+    expect(status()).toBe("Off");
   });
   it("Turn on that changes nothing says that it is still off, and why", async () => {
     draw(off("paused_by_owner"), { enabled: false, status: "paused", result: { code: "not_set_up", params: {} }, planGate: null });
@@ -102,15 +102,15 @@ describe("Turn on asks once where it makes real calls or answers customers", () 
 describe("third review of #1738: what is true, said once", () => {
   const on = (over: Partial<Job> = {}): Job => ({ ...off(""), kind: "speed_to_lead", enabled: true, status: "running", ...over });
   const fails = (job: Job, answer: () => Promise<never> | Promise<{ ok: false; kind: "unavailable"; error: string }>) => render(<JobLine job={job} words={words} base="/b" actions={{ setEnabled: vi.fn(answer) }} plain />);
-  it.each([["no answer at all", () => Promise.reject(new Error("offline"))], ["the API could not be reached", async () => ({ ok: false as const, kind: "unavailable" as const, error: "x" })]])("Off and %s: never 'Paused', we don't know, Look again, and the switch still works", async (_n, answer) => {
+  it.each([["no answer at all", () => Promise.reject(new Error("offline"))], ["the API could not be reached", async () => ({ ok: false as const, kind: "unavailable" as const, error: "x" })]])("Off and %s: never 'Off', we don't know, Look again, and the switch still works", async (_n, answer) => {
     fails(on(), answer);
     fireEvent.click(screen.getByRole("switch"));
-    expect(document.querySelector("[data-job]")).not.toHaveTextContent("Paused");
+    expect(document.querySelector("[data-job]")).not.toHaveTextContent("Off");
     expect(await screen.findByRole("alert")).toHaveTextContent("We don't know whether it worked.");
     expect(screen.getByRole("button", { name: "Look again" })).toBeInTheDocument();
     expect(screen.getByRole("switch")).toBeEnabled();
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-    expect(document.querySelector("[data-job]")).not.toHaveTextContent("Paused");
+    expect(document.querySelector("[data-job]")).not.toHaveTextContent("Off");
   });
   it("Off says Off only after the API's answer", async () => {
     let answer: (v: { ok: true; data: JobSwitched }) => void = () => undefined;
@@ -118,19 +118,19 @@ describe("third review of #1738: what is true, said once", () => {
     fireEvent.click(screen.getByRole("switch"));
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
     answer({ ok: true, data: { id: ID, enabled: false, status: "paused" } });
-    expect(await screen.findByText("Paused")).toBeInTheDocument();
+    expect(await screen.findByText("Off")).toBeInTheDocument();
   });
   it("some rules on, others not: said, and Pause all stops the ones still on", async () => {
     const setEnabled = draw(off("paused_by_owner", { kind: "speed_to_lead", someOn: "call" }));
     expect(status()).toBe("Partly on: some new enquiries still get a call");
-    fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn all off" }));
     await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, false));
-    expect(await screen.findByText("Paused")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Pause all" })).toBeNull();
+    expect(await screen.findByText("Off")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Turn all off" })).toBeNull();
   });
   it("some rules on and the others at their limit: Pause all, no Turn on", () => {
     draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting", someOn: "call" }));
-    expect(screen.getByRole("button", { name: "Pause all" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn all off" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
   });
   it("no business name yet: the way to add it, no question", () => {
@@ -146,7 +146,7 @@ describe("third review of #1738: what is true, said once", () => {
   });
   it("who may not change the jobs reads the state, with no greyed button", () => {
     render(<JobLine job={off("paused_by_owner")} words={words} base="/b" actions={null} plain />);
-    expect(status()).toBe("You paused it");
+    expect(status()).toBe("You turned it off");
     expect(screen.queryByRole("button")).toBeNull();
     cleanup();
     render(<JobLine job={on()} words={words} base="/b" actions={null} plain />);
@@ -165,7 +165,7 @@ describe("after a refusal the job is read again (fourth review of #1738)", () =>
     fireEvent.click(screen.getByRole("switch"));
     expect(await screen.findByText("Partly on: some new enquiries still get a call")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Try again in a moment.");
-    expect(screen.getByRole("button", { name: "Pause all" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Turn all off" })).toBeEnabled();
   });
   it("the second read fails too: we don't know", async () => {
     show({ ...on, kind: "offers" }, async () => Promise.reject(new Error("offline")));
@@ -179,7 +179,7 @@ describe("after a refusal the job is read again (fourth review of #1738)", () =>
     const again = await screen.findByRole("button", { name: "Look again" });
     expect(look).not.toHaveBeenCalled();
     fireEvent.click(again);
-    expect(await screen.findByText("You paused it")).toBeInTheDocument();
+    expect(await screen.findByText("You turned it off")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
   it("only rules that write still run; or nobody could read which", () => {
@@ -188,29 +188,29 @@ describe("after a refusal the job is read again (fourth review of #1738)", () =>
     cleanup();
     draw(off("paused_by_owner", { kind: "speed_to_lead", someOn: "unread" }));
     expect(status()).toBe("Not fully on: part of it may still run");
-    expect(screen.getByRole("button", { name: "Pause all" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn all off" })).toBeInTheDocument();
   });
   it("one source runs, another is held: the only button pauses", () => {
     draw(off("paused_by_support", { kind: "speed_to_lead", someOn: "call" }));
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Pause all"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Turn all off"]);
   });
   it("support paused all calling rules: the shop may turn them on again", () => {
     draw(off("paused_by_support", { kind: "speed_to_lead" }));
-    expect(status()).toBe("Our support paused it");
+    expect(status()).toBe("Our support turned it off");
     expect(screen.getByRole("button", { name: "Turn on" })).toBeInTheDocument();
   });
-  it("the day's limit is reached and nothing runs: Pause, so it does not start again tomorrow; then 'You paused it' and Turn on", async () => {
+  it("the day's limit is reached and nothing runs: Pause, so it does not start again tomorrow; then 'You turned it off' and Turn on", async () => {
     const setEnabled = draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting" }), { result: { code: "paused_by_owner", params: {} }, planGate: null });
     expect(status()).toBe("Stopped: the limit you set is reached");
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Pause"]);
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Turn off"]);
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, false));
-    expect(await screen.findByText("You paused it")).toBeInTheDocument();
+    expect(await screen.findByText("You turned it off")).toBeInTheDocument();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Turn on"]);
   });
   it("a limit that only a new limit lifts (minutes): after Pause it stays as it is, and the button that does nothing goes", async () => {
     draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting" }), { result: { code: "cap_reached", params: { count: 1 } }, planGate: null });
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
     expect(status()).toBe("Stopped: the limit you set is reached");
   });

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { clockWord } from "@/lib/jobs/clock-words";
 import { type PolicyVersion } from "@/lib/api/followups";
 
 import { LocalTime } from "../../../local-time";
@@ -29,7 +30,7 @@ export function PolicyView({ versions, today, form, words }: { versions: PolicyV
                 <dd>{v.gap_days.length === 0 ? "—" : v.gap_days.join(", ")}</dd>
                 <dt>{t("fu.quiet_hours")}</dt>
                 <dd>
-                  {t("fu.range_to", { start: v.quiet_start, end: v.quiet_end })}
+                  {t("fu.range_to", { start: clockWord(v.quiet_start), end: clockWord(v.quiet_end) })}
                 </dd>
                 <dt>{t("fu.weekdays")}</dt>
                 <dd>{v.allowed_weekdays.map((d) => t(`fu.weekday.${d}`)).join(", ")}</dd>

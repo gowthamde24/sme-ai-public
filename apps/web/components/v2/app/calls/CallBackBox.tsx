@@ -48,7 +48,7 @@ export function CallBackBox({ words, value, todo, lang }: { words: TodayWords; v
           {say(words, "cb.copyfail")}
         </p>
       ) : null}
-      <p className="text-sm text-muted">{say(words, "cb.kept", { date: until })}</p>
+      <p className="text-sm text-muted">{say(words, value.hungUp ? "cb.kept.hungup" : "cb.kept", { date: until })}</p>
       {value.onDoNotCall ? (
         <p role="note" data-part="callback-dnc" className="rounded-md bg-amber-bg px-3 py-2 text-sm font-semibold text-amber-text">
           {say(words, "cb.dnc")}

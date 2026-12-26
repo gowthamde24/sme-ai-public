@@ -1,7 +1,7 @@
 {
  "$comment": "Job DQ (DPDP): the companies that process personal data for Stack19, as data. INTERNAL: the real names stay here so that we can tell a person who asks which companies received their data (docs/runbooks/privacy-rights.md); this document is never served. What GET /v1/privacy/subprocessors answers is built from `public` (id, name, and country, data or link where the public words differ) plus the shared purpose, country and data (app/dpdp/routes.py, public_subprocessors), so purpose, country and data must not name a supplier unless `public` replaces them. The country is where the service processes or stores the data. First draft: the owner checks each line against the provider's current terms.",
- "version": "2026-12-25",
- "updated_on": "2026-12-25",
+ "version": "2026-12-26",
+ "updated_on": "2026-12-26",
  "wording": "draft",
  "subprocessors": [
   {
@@ -107,12 +107,12 @@
    "public": {
     "id": "phone_service",
     "name": "Phone service partner",
-    "data": "The phone number of the caller and of your business, the call's audio while it lasts and how long it lasted. Stack19 keeps no recording. This partner can record calls on its own network when recording is switched on for a number: we keep it switched off and check that every day"
+    "data": "The phone number of the caller and of your business, the mobile number your business chose for connected calls, the call's audio while it lasts and how long it lasted. Stack19 keeps no recording. This partner can record calls on its own network when recording is switched on for a number: we keep it switched off and check that every day"
    },
    "name": "VoiceLink",
-   "purpose": "Carries our phone calls: answers calls to your business number and places call-backs to people who enquired",
+   "purpose": "Carries our phone calls: answers calls to your business number and places call-backs to people who enquired; if your business has switched it on, connects a caller to the mobile number your business chose",
    "country": "India",
-   "data": "The phone number of the caller and of your business, the call's audio while it lasts and how long it lasted. Stack19 keeps no recording. VoiceLink can record calls on its own network when recording is switched on for a number: we keep it switched off and check that every day",
+   "data": "The phone number of the caller and of your business, the mobile number your business chose for connected calls, the call's audio while it lasts and how long it lasted. Stack19 keeps no recording. VoiceLink can record calls on its own network when recording is switched on for a number: we keep it switched off and check that every day",
    "link": "https://app.voicelink.co.in"
   },
   {

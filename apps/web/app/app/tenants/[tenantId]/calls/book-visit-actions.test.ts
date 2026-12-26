@@ -36,7 +36,7 @@ describe("Book this visit: the happy path", () => {
   it("books with the day, the slot and the typed name, says the day and time, and reads the calls, Today and Visits again", async () => {
     const r = await bookVisitFromCallAction(T, { ...input, name: "  Ravi " });
     expect(h.book).toHaveBeenCalledWith("tok", T, C, { date: "2026-12-27", slot: "11:00", name: "Ravi" });
-    expect(r).toEqual({ ok: true, message: "Visit booked: Sun, 27 Dec, 11:00", existing: null });
+    expect(r).toEqual({ ok: true, message: "Visit booked: Sun, 27 Dec, 11 am", existing: null });
     expect(h.revalidate.mock.calls.map((c) => c[0])).toEqual([`/app/tenants/${T}/calls`, `/app/tenants/${T}`, `/app/tenants/${T}/visits`]);
   });
   it("no name typed: none is sent (the API keeps the call's name, else 'Caller ending 123')", async () => {
@@ -45,7 +45,7 @@ describe("Book this visit: the happy path", () => {
   });
   it("a second press replays: the same visit, said as already booked", async () => {
     h.book.mockResolvedValue(booked({}, true));
-    expect(await bookVisitFromCallAction(T, input)).toEqual({ ok: true, message: "This visit was already booked: Sun, 27 Dec, 11:00", existing: null });
+    expect(await bookVisitFromCallAction(T, input)).toEqual({ ok: true, message: "This visit was already booked: Sun, 27 Dec, 11 am", existing: null });
   });
   it.each(["admin", "sales"])("%s may book", async (role) => {
     h.tenant.mockResolvedValue({ role });
@@ -142,8 +142,8 @@ describe("refusals: one plain sentence for each code", () => {
 
 describe("the WhatsApp confirmation (25 Dec 2026)", () => {
   it("goes along only when the box was on the screen, and is said only when it was ticked", async () => {
-    expect(await bookVisitFromCallAction(T, { ...input, sendConfirmation: true })).toMatchObject({ ok: true, message: "Visit booked: Sun, 27 Dec, 11:00. The confirmation goes to the customer on WhatsApp." });
+    expect(await bookVisitFromCallAction(T, { ...input, sendConfirmation: true })).toMatchObject({ ok: true, message: "Visit booked: Sun, 27 Dec, 11 am. The confirmation goes to the customer on WhatsApp." });
     expect(h.book).toHaveBeenLastCalledWith("tok", T, C, { date: "2026-12-27", slot: "11:00", name: null, sendConfirmation: true });
-    expect(await bookVisitFromCallAction(T, { ...input, sendConfirmation: false })).toMatchObject({ ok: true, message: "Visit booked: Sun, 27 Dec, 11:00" });
+    expect(await bookVisitFromCallAction(T, { ...input, sendConfirmation: false })).toMatchObject({ ok: true, message: "Visit booked: Sun, 27 Dec, 11 am" });
   });
 });

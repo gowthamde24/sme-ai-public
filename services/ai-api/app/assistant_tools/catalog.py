@@ -35,12 +35,14 @@ SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
     ("W", re.compile(r"^/whatsapp/number-use$"), "owner_says_so"),   # whether the number is also for private chats: the Owner or Admin on the WhatsApp page
     ("W", re.compile(r"^/calls/[^/]+/book-visit$"), "owner_says_so"),   # 22 Dec 2026: booking the visit an incoming caller asked for makes a contact and a lead from the caller's number: a person's own press on the call's screen, never the assistant
     ("W", re.compile(r"^/visit-lists$"), "owner_says_so"),
+    ("W", re.compile(r"^/employees/copy/(questions|answers)$"), "owner_says_so"),   # 25 Dec 2026: what a new employee's job needs to know: the owner types the answers in the form, the assistant never answers for the business
     ("*", re.compile(r"^/ai-assistant/setup/"), "owner_says_so"),   # "talk once, confirm" (22 Dec 2026): the owner reads each drafted answer and confirms it on the screen; the chat assistant never drafts or confirms for them   # RC-VISIT1: a person of the shop confirms, on the screen, that these people agreed to a call; the assistant never confirms that for them
     ("*", re.compile(r"^/(?:data-policy|real-data-door)"), "real_data_gate"),                                   # opening (or closing) the real-data gate: always a screen and the owner
     ("W", re.compile(r"^/billing(/|$)"), "billing"),                                         # a plan, a trial, a payment method, a cancel: never the assistant's
     ("W", re.compile(r"^/deletion-requests"), "workspace_deletion"),                         # deleting the workspace
     ("W", re.compile(r"^/erasure-requests"), "erasure"),                                     # erasing a person's data (DPDP): a person decides, with a reason
     ("W", re.compile(r"^/calls/take-over-setting$"), "safety_switch"),                     # the switch that lets a person listen in on or take over a live call: only the Owner, on a screen, never by the assistant (job 1)
+    ("W", re.compile(r"^/calls/return-call$"), "safety_switch"),   # 25 Dec 2026: may the assistant itself call people back who hung up: only the Owner, on a screen
     ("W", re.compile(r"^/calls/hand-over$"), "safety_switch"),   # 26 Dec 2026: whose phone the shop's callers are connected to: only the Owner, on a screen
     ("W", re.compile(r"^/support-access(/|$)"), "safety_switch"),                            # "Require my OK before support views my account" and the OK itself: the owner, on a screen, never by the assistant (admin console, 13 Nov)
     ("W", re.compile(r"^/do-not-call(/|$)"), "safety_switch"),                                # adding a number to the do-not-call list or taking one off: the owner, on a screen (the rule that a customer's own stop can never be removed is the database's; the assistant does not touch the list)

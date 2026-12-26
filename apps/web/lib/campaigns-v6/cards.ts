@@ -1,6 +1,7 @@
 import type { CampaignOut, ResultsOut } from "@contracts";
 
 import type { Status } from "@/components/v2/app/ds/StatusPill";
+import { fmtMinutes } from "@/lib/jobs/clock";
 import type { BatchAnswer, Policy } from "@/lib/outreach/types";
 
 /**
@@ -105,15 +106,14 @@ export function progressOf(c: Pick<CampaignCard, "done" | "total">): { value: nu
   return { value: Math.min(Math.max(0, Math.floor(c.done)), max), max };
 }
 
-/** "Mon to Sat, 09:00 to 19:00": the days given as 1 (Monday) to 7 (Sunday). Days in a row are "Mon to Sat", others are listed. */
+/** "Mon to Sat, 9 am to 7 pm": the days given as 1 (Monday) to 7 (Sunday). Days in a row are "Mon to Sat", others are listed. */
 export function hoursLine(hours: Policy["hours"], dayNames: readonly string[], to: string): string {
   const days = [...new Set(hours.days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b);
-  const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const name = (d: number) => dayNames[d - 1] ?? String(d);
   let when: string;
   if (days.length === 0) when = "";
   else if (days.length === 1) when = name(days[0]);
   else if (days[days.length - 1] - days[0] === days.length - 1) when = `${name(days[0])} ${to} ${name(days[days.length - 1])}`;
   else when = days.map(name).join(", ");
-  return `${when}${when ? ", " : ""}${clock(hours.fromMinute)} ${to} ${clock(hours.toMinute)}`;
+  return `${when}${when ? ", " : ""}${fmtMinutes(hours.fromMinute)} ${to} ${fmtMinutes(hours.toMinute)}`;
 }

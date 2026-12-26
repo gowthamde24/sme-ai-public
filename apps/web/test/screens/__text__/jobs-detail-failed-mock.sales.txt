@@ -11,7 +11,7 @@ in a
 <select label="This team member speaks … in a … voice from …. (2)" disabled>
   options: friendly | respectful* | short and quick=quick
 voice from the business number .
-respectful “Namaskaram Suresh garu, …” · +91 98480 xxx10 What it will do: Padma asks a price at 4 pm → a message is ready for you at 10 am → you read it and send it. Follow-up helper talks in English from the business number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
+respectful “Namaskaram Suresh garu, …” · +91 98480 xxx10 If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
 {role=alert} Why: WhatsApp only lets us write first with an approved template once a customer’s 24 hours are over. Pick a template and it goes out after your OK.
 - Sravani Reddy Asked a price 2 days ago. WhatsApp’s 24 hours are over.
 - Padma Asked about the blue Pochampally saree 3 days ago. WhatsApp’s 24 hours are over.
@@ -30,14 +30,16 @@ What it will do: Padma asks a price at 4 pm → a message is ready for you at 10
 - 10 am message ready
 ## What it says
 WhatsApp message · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about a price. Shall I send you the details? ”
-## What it finds out
+summary:
+## What it finds out 2
 <checkbox label="Which item and price they asked about" disabled checked>
 Which item and price they asked about
 <checkbox label="When they plan to buy" disabled checked>
 When they plan to buy
 <checkbox label="Their budget" disabled>
 Their budget
-## FAQs it can answer
+summary:
+## FAQs it can answer 1
 Your assistant uses these when a customer asks. Example: Do you open on Sundays?
 - Can I return a saree? Yes, within 7 days with the bill, if it is not worn or washed.
 summary: More choices Rest day, who is left out, and more

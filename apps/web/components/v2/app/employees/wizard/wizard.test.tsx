@@ -242,11 +242,11 @@ describe("the new AI employee wizard", () => {
     expect(screen.getByRole("checkbox", { name: "Sun" })).not.toBeChecked();
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "09:00" } });
     await next();
-    expect(alert()).toHaveTextContent("Hours must be inside 10:00 to 21:00.");
+    expect(alert()).toHaveTextContent("Hours must be inside 10 am to 9 pm.");
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "10:00" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "22:00" } });
     await next();
-    expect(alert()).toHaveTextContent("Hours must be inside 10:00 to 21:00.");
+    expect(alert()).toHaveTextContent("Hours must be inside 10 am to 9 pm.");
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "10:00" } });
     await next();
     expect(alert()).toHaveTextContent("Type the times like 10:00 and 18:00, with the start before the end.");

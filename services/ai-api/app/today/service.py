@@ -28,7 +28,7 @@ from app.today.models import (
 )
 
 # the items about a call that somebody must return (a person asked for, a visit asked for, an answer owed)
-CALL_BACK_KINDS = ("person_requested", "visit_requested", "follow_up_owed")
+CALL_BACK_KINDS = ("person_requested", "visit_requested", "follow_up_owed", "hung_up")
 MICROS_PER_PAISE = (
     10_000  # agent costs are kept in millionths of a rupee (100 paise = 1,000,000 micros)
 )
@@ -130,6 +130,11 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
             at_time = f" (they said {india_time(when)})" if when else ""
             return f"A caller asked to be called back{at_time}. Call them, then mark it done."
         return "Your assistant told a caller that somebody would find out and get back to them. Find the answer, tell them, then mark it done."
+    if kind == "hung_up":   # ref: "<hung_up or not_through>|<seconds>|<how many calls>"
+        why, _, rest = ref.partition("|")
+        seconds, _, calls = rest.partition("|")
+        first = "A caller could not get through." if why == "not_through" else f"A caller hung up after {'1 second' if seconds in ('', '0', '1') else f'{seconds} seconds'}."
+        return f"{first}{f' They called {calls} times.' if calls not in ('', '1') else ''} Call them from your phone, then mark it done."
     if kind == "person_requested":
         return "A caller asked to talk to a person. Call them back, then mark it done."
     if kind == "fees_overdue":

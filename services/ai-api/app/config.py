@@ -613,6 +613,18 @@ class Settings(BaseSettings):
     # written as a missed call with the caller's number. Off (default): nothing about it is written.
     # Turn on only after the public privacy text says that such a number is kept.
     refused_calls_record: bool = False
+    # HUNG_UP_CALL_BACK (25 Dec 2026): a caller who hung up before they were helped, or whom we
+    # could not take, is one entry in "Needs you" with the number, 7 days or until done, for a
+    # person to call back (migration 20261231998838). Nothing is dialled. Off (default): nothing
+    # about it is written. Turn on only after the public privacy text says so.
+    hung_up_call_back: bool = False
+    # HUNG_UP_AUTO_CALL (25 Dec 2026; docs/contracts/hung-up-auto-call.md; migration
+    # 20261231998839): the assistant calls such a person back ONCE by itself, within two hours,
+    # for a business whose Owner switched it on. It also needs HUNG_UP_CALL_BACK, everything a
+    # real outgoing call needs (OUTBOUND_REAL and the rest of the gate), VoiceLink, and the same
+    # value in the worker, which asks the API over OUTREACH_API_URL. Off (default): the kind of
+    # call does not exist.
+    hung_up_auto_call: bool = False
     # CALL_HAND_OVER (26 Dec 2026): a shop can choose that a caller who asks for a person is
     # connected to the owner's own phone (VoiceLink's `transfer`; not yet seen on a real call).
     # Off (default): no shop sees the setting, nothing is read, everybody is called back.
@@ -734,6 +746,7 @@ class Settings(BaseSettings):
     recurring_reminders: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
     employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant (needs EMPLOYEES)
+    employee_questions: bool = False   # EMPLOYEE_QUESTIONS: asks what the job needs; off = 404
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
     could_not_answer: bool = False   # COULD_NOT_ANSWER (25 Dec 2026): app/not_answered; off = 404
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404

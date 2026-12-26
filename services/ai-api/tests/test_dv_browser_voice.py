@@ -484,7 +484,7 @@ def test_a_foreign_origin_is_refused() -> None:
 
 
 def test_a_member_talks_and_hears_the_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(bv_routes, "build_parts", lambda bv, runtime, ctx, emit, on_ask, thread=None, pin=None: fake_parts())
+    monkeypatch.setattr(bv_routes, "build_parts", lambda bv, runtime, ctx, emit, on_ask, thread=None, pin=None, **_page: fake_parts())
     bv = bv_of()
     client, _ = make_client(browser_voice=bv)
     with client.websocket_connect(f"/v1/tenants/{TENANT_A.id}/voice-chat", headers={"origin": "https://staging.stack19.com"}) as ws:
@@ -511,7 +511,7 @@ def test_a_second_session_gets_in_when_the_first_lets_go_within_the_grace(monkey
     """Owner's Talk test (15 Nov): a tab that reconnects at once found its own last session still closing and saw "Couldn't connect" until Try again."""
     import threading
 
-    monkeypatch.setattr(bv_routes, "build_parts", lambda bv, runtime, ctx, emit, on_ask, thread=None, pin=None: fake_parts())
+    monkeypatch.setattr(bv_routes, "build_parts", lambda bv, runtime, ctx, emit, on_ask, thread=None, pin=None, **_page: fake_parts())
     bv = bv_of()
     assert bv.ledger.admit(TENANT_A.id) is None   # the old session still holds the workspace...
     threading.Timer(0.6, lambda: bv.ledger.release(TENANT_A.id)).start()   # ...and lets go a moment later
@@ -524,7 +524,7 @@ def test_a_second_session_gets_in_when_the_first_lets_go_within_the_grace(monkey
 
 def test_a_second_session_of_the_same_workspace_is_busy(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(bv_routes, "BUSY_GRACE_TRIES", 0)
-    monkeypatch.setattr(bv_routes, "build_parts", lambda bv, runtime, ctx, emit, on_ask, thread=None, pin=None: fake_parts())
+    monkeypatch.setattr(bv_routes, "build_parts", lambda bv, runtime, ctx, emit, on_ask, thread=None, pin=None, **_page: fake_parts())
     client, _ = make_client(browser_voice=bv_of())
     url = f"/v1/tenants/{TENANT_A.id}/voice-chat"
     with client.websocket_connect(url) as first:

@@ -609,7 +609,7 @@ def test_the_ai_partner_writes_the_answers_on_calls_and_the_india_voice_partner_
     voice = next(s for s in body["subprocessors"] if s["id"] == "voice_india")
     assert "writes the assistant's answers during calls" in ai["purpose"] and "a call" in ai["data"]
     assert "repl" not in voice["purpose"].lower() and "words of the call" not in voice["data"].lower()
-    assert body["version"] == "2026-12-25"
+    assert body["version"] == "2026-12-26"
 
 
 def test_the_voicelink_entry_says_what_is_true_about_recording() -> None:
@@ -618,6 +618,8 @@ def test_the_voicelink_entry_says_what_is_true_about_recording() -> None:
     entry = next(s for s in client.get("/v1/privacy/subprocessors").json()["subprocessors"] if s["id"] == "phone_service")
     assert "This partner can record calls on its own network when recording is switched on" in entry["data"] and "check that every day" in entry["data"]
     assert "recording is off" not in entry["data"]
+    # 26 Dec 2026: a caller who asks for a person can be connected to the business's own mobile
+    assert "if your business has switched it on, connects a caller to the mobile number your business chose" in entry["purpose"] and "the mobile number your business chose" in entry["data"]
 
 
 # ============================================================================ the web's check box: POST /v1/public/turnstile/verify (release 2)

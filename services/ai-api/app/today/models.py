@@ -89,6 +89,8 @@ class NeedsYouItem(_Out):
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled
         "follow_up_owed",
+        # 25 Dec 2026 (migration 20261231998838, only with HUNG_UP_CALL_BACK): somebody hung up before they were helped, or we could not take the call; one item per number, 7 days; cleared by marking the call handled, or by itself when they call again and are helped
+        "hung_up",
         # 16 Dec 2026 (migration 20261231998200): the workspace turned Require my OK on and support asked to look; the Owner allows or declines (target support_access: Settings, Privacy, Support visits)
         "support_asks",
     ]

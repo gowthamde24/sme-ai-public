@@ -42,7 +42,7 @@ export function useSheet(defaultOpen = false) {
  * The "New job" button of Today and the Jobs page (JOBS): opens the New job sheet. Only the Owner and an Admin start jobs, so `actions` is null for the others and no button is drawn. `defaultOpen` + `initial` = the sheet was asked for in the address (`?new=1`)
  * and the server already read the ideas.
  */
-export function NewJobButton({ words, base, actions, initial, defaultOpen = false, size = "md" }: { words: Words; base: string; actions: SheetActions | null; initial?: SheetLoad | null; defaultOpen?: boolean; size?: "sm" | "md" }) {
+export function NewJobButton({ words, base, actions, initial, defaultOpen = false, size = "md", quiet = false }: { words: Words; base: string; actions: SheetActions | null; initial?: SheetLoad | null; defaultOpen?: boolean; size?: "sm" | "md"; /** not the page's main button (the AI Team page with "New AI employee" on top) */ quiet?: boolean }) {
   const t = makeT(words);
   const sheet = useSheet(defaultOpen);
   const btn = useRef<HTMLButtonElement>(null);
@@ -58,7 +58,7 @@ export function NewJobButton({ words, base, actions, initial, defaultOpen = fals
         onFocus={() => void loadSheet()}
         onTouchStart={() => void loadSheet()}
         onClick={() => sheet.show(btn.current)}
-        className={`jb-press inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-brand-edge bg-brand font-bold text-on-brand ${size === "sm" ? "min-h-11 px-3.5 text-[14px]" : "min-h-11 px-5 text-[15px]"}`}
+        className={`jb-press inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border font-bold ${quiet ? "border-edge bg-surface text-ink" : "border-brand-edge bg-brand text-on-brand"} ${size === "sm" ? "min-h-11 px-3.5 text-[14px]" : "min-h-11 px-5 text-[15px]"}`}
       >
         <Plus aria-hidden="true" className="size-4" />
         {t("jobs.page.start")}

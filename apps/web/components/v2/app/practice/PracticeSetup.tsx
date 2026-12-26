@@ -8,7 +8,7 @@ import { fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 
 /** Above every practice call: what practice means ("nothing is saved") and, only when the workspace has more than one AI employee, which of them answers. */
-export function PracticeSetup({ words, employees = [], value, onChange }: { words?: Words; employees?: readonly PracticeEmployee[]; value: string | null; onChange: (id: string) => void }) {
+export function PracticeSetup({ words, employees = [], value, onChange, disabled = false }: { /** an answer is on its way */ disabled?: boolean; words?: Words; employees?: readonly PracticeEmployee[]; value: string | null; onChange: (id: string) => void }) {
   const t = makeT(words);
   const id = React.useId();
   return (
@@ -18,7 +18,7 @@ export function PracticeSetup({ words, employees = [], value, onChange }: { word
           <label htmlFor={id} className={fieldLabel}>
             {t("pr.employee")}
           </label>
-          <select id={id} className={fieldInput} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+          <select id={id} className={fieldInput} value={value ?? ""} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
             {employees.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.isDefault ? t("pr.main", { name: e.name }) : e.name}

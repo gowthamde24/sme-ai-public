@@ -1,6 +1,7 @@
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { parseCallBack, type CallBackField } from "@/lib/calls/call-back";
+import { hungUpCallBack } from "@/lib/screens/flag";
 
 /**
  * Today and the helpers' status (job AD / D3), read from `GET /v1/tenants/{tenant}/today` and `.../agents/status` (the AI usage is lib/api/ai-usage.ts). Server side only,
@@ -10,7 +11,7 @@ import { parseCallBack, type CallBackField } from "@/lib/calls/call-back";
  * What a person is shown depends on their role, decided by the database: a Viewer gets zeros and empty lists, Sales get the cards and the recent steps but nothing
  * to approve, an Admin gets approvals, and only the Owner is asked about money held on closed orders. A screen should show what it is given.
  */
-export type NeedsYouKind = "quote_approval" | "followup_due" | "order_money_held" | "outbox_approval" | "call_approval" | "hot_lead_waiting" | "outreach_paused" | "material_quote_approval" | "campaign_approval" | "fees_overdue" | "person_requested" | "follow_up_owed" | "visit_requested" | "voice_credits" | "credits_low" | "line_renewal" | "enquired_again" | "crm_push_failing" | "indiamart_key_expired" | "two_step_off" | "phone_needs_prices" | "support_asks" | "unknown_item";
+export type NeedsYouKind = "quote_approval" | "followup_due" | "order_money_held" | "outbox_approval" | "call_approval" | "hot_lead_waiting" | "outreach_paused" | "material_quote_approval" | "campaign_approval" | "fees_overdue" | "person_requested" | "follow_up_owed" | "hung_up" | "visit_requested" | "voice_credits" | "credits_low" | "line_renewal" | "enquired_again" | "crm_push_failing" | "indiamart_key_expired" | "two_step_off" | "phone_needs_prices" | "support_asks" | "unknown_item";
 export type NeedsYouAgent = "quote_writer" | "followup_desk" | "order_desk";
 
 /**
@@ -109,11 +110,12 @@ function when(v: unknown, what: string): string {
 
 // 5 Nov (C1 #347): person_requested, a caller asked for a person (the team calls back, then marks it done: POST /calls/{id}/handled)
 // 1 Dec (C1, follow-up.md): follow_up_owed, a call said somebody would follow up (called back, or an answer): the same envelope as person_requested; cleared by the call's "handled"
+// 25 Dec: hung_up, a caller nobody could help (they hung up, or we could not take the call): one item per number, `ref` = "<hung_up|not_through>|<seconds>|<calls>"; only with HUNG_UP_CALL_BACK
 // 5 Nov (C1 #354): visit_requested, a caller agreed a visit time on the call (the team books it in Visits, then marks it done the same way)
 // 4 Nov (C1 #307): a draft building-materials quote, a draft campaign (a fee reminder ...), a school's overdue fees (one row: a count and a total, no child's name)
 // 6 Nov (C1, after #376): voice_credits, Cartesia voice at 80 or 100 percent of today's limit or this month's credits (the summary is the API's; target {type: "billing", id: the workspace}); the platform owner's workspace, Owner and Admin only
 // 17 Nov (C1 #799): enquired_again, a known customer enquired again through a live source (a new arrival on their lead, the standing rule ran): "reply or call back", target the lead; once per customer, gone when the lead is no longer New or a message went out
-const KINDS: readonly NeedsYouKind[] = ["quote_approval", "followup_due", "order_money_held", "outbox_approval", "call_approval", "hot_lead_waiting", "outreach_paused", "material_quote_approval", "campaign_approval", "fees_overdue", "person_requested", "follow_up_owed", "visit_requested", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "support_asks", "phone_needs_prices"];
+const KINDS: readonly NeedsYouKind[] = ["quote_approval", "followup_due", "order_money_held", "outbox_approval", "call_approval", "hot_lead_waiting", "outreach_paused", "material_quote_approval", "campaign_approval", "fees_overdue", "person_requested", "follow_up_owed", "hung_up", "visit_requested", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "support_asks", "phone_needs_prices"];
 const AGENTS: readonly NeedsYouAgent[] = ["quote_writer", "followup_desk", "order_desk"];
 
 export function parseTarget(json: unknown): Target {
@@ -143,7 +145,7 @@ export function parseNeedsYouItem(json: unknown): NeedsYouItem {
     amount_paise: amount === null ? null : paise(amount, "amount_paise"),
     target: parseTarget(json.target),
     ...(typeof json.ref === "string" && json.ref.length <= 300 ? { ref: json.ref } : {}),
-    ...((kind === "person_requested" || kind === "visit_requested" || kind === "follow_up_owed") && "call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
+    ...((kind === "person_requested" || kind === "visit_requested" || kind === "follow_up_owed" || kind === "hung_up") && "call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
     ...(json.from_test_call === true ? { fromTestCall: true as const } : {}),
   };
 }
@@ -222,6 +224,10 @@ export function parseToday(json: unknown): Today {
   const shown: NeedsYouItem[] = [];
   let skipped = 0;
   for (const item of json.needs_you) {
+    if (isRecord(item) && item.kind === "hung_up" && !hungUpCallBack()) {
+      skipped += 1; // HUNG_UP_CALL_BACK is off on the web: the item is not shown and not counted
+      continue;
+    }
     if (!isUnknownKind(item)) shown.push(parseNeedsYouItem(item));
     else {
       const generic = parseUnknownItem(item);

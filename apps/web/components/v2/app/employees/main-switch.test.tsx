@@ -58,7 +58,7 @@ describe("the main assistant's card (owner, 24 Dec 2026)", () => {
     const act = draw({ state: "paused" });
     const sw = screen.getByRole("switch", { name: "Vijaya" });
     expect(sw).toHaveAttribute("aria-checked", "false");
-    expect(sw).toHaveTextContent("Paused");
+    expect(sw).toHaveTextContent("Off");
     fireEvent.click(sw);
     await waitFor(() => expect(act).toHaveBeenCalledWith("go-live"));
   });
@@ -70,7 +70,7 @@ describe("the main assistant's card (owner, 24 Dec 2026)", () => {
   it("held by support: no switch, and who to write to", () => {
     draw({ state: "paused", heldBySupport: true });
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(card()).toHaveTextContent(/support has paused your assistant/);
+    expect(card()).toHaveTextContent(/support has turned your assistant off/);
   });
   it("anyone but the Owner reads the state and has no switch", () => {
     draw({}, false);

@@ -68,7 +68,7 @@ describe("a job row", () => {
     expect(line(job("answer_calls"))).toBe("Today: answered 3 calls · 1 missed · 2 messages sent");
     expect(line(job("store_visits"))).toBe("Done today: 3 reminders sent · 2 confirmed");
     expect(line(job("researcher"))).toBe("1 of 1 free search left this month · last search 12 Nov");
-    expect(byCode.paused_on).toBe("Paused on 14 Nov");
+    expect(byCode.paused_on).toBe("Off since 14 Nov");
     expect(line(job("followups"))).toBe("2 messages need a template to go out");
     expect(line(job("offers"))).toBe("Ready to send to 38 customers");
   });
@@ -95,7 +95,7 @@ describe("a job row", () => {
     await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "false"));
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
     expect(a.setEnabled).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("Paused")).toBeInTheDocument();
+    expect(await screen.findByText("Off")).toBeInTheDocument();
   });
   it("a refusal puts the switch back and says why; someone who may not switch reads the state, with no greyed switch", async () => {
     const a = acts({ setEnabled: vi.fn(async () => ({ ok: false as const, kind: "forbidden" as const, error: "You may not do this." })) });
@@ -126,7 +126,7 @@ describe("Today's Running now and the Jobs page", () => {
     const { container, rerender } = render(<JobsList jobs={MOCK_JOBS} filter="all" words={words} base={BASE} actions={acts()} />);
     expect(screen.getByRole("link", { name: "All 6" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Needs you 2" })).toHaveAttribute("href", `${BASE}/jobs?filter=needs_you`);
-    expect(screen.getByRole("link", { name: "New team member" })).toHaveAttribute("href", `${BASE}/jobs/new`);
+    expect(screen.getByRole("link", { name: "Give a new job" })).toHaveAttribute("href", `${BASE}/jobs/new`);
     expect(container.querySelectorAll("[data-job]")).toHaveLength(6);
     // the six of the demo are all on; a paused job (a variant) is the one Paused shows
     const paused = parseJob(WIRE_JOB_VARIANTS.find((j) => (j.result as { code: string }).code === "paused_on")!);
@@ -134,6 +134,13 @@ describe("Today's Running now and the Jobs page", () => {
     expect(container.querySelectorAll("[data-job]")).toHaveLength(1);
     rerender(<JobsList jobs={[]} filter="all" words={words} base={BASE} actions={acts()} />);
     expect(container.querySelector('[data-empty="jobs"]')).not.toBeNull();
+  });
+  it("the page says What they do over the jobs; Give a new job is the main button, and the quiet one where New AI employee stands on top", () => {
+    const { rerender } = render(<JobsList jobs={MOCK_JOBS} filter="all" words={words} base={BASE} actions={acts()} />);
+    expect(screen.getByRole("heading", { level: 2, name: "What they do" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Give a new job" })).toHaveClass("bg-brand");
+    rerender(<JobsList second jobs={MOCK_JOBS} filter="all" words={words} base={BASE} actions={acts()} />);
+    expect(screen.getByRole("link", { name: "Give a new job" })).not.toHaveClass("bg-brand");
   });
 });
 
@@ -155,7 +162,7 @@ describe("Today's old row follows the same rules as the list (third review of #1
     render(<JobRow job={job("speed_to_lead")} words={words} base={BASE} actions={acts({ setEnabled: vi.fn(async () => Promise.reject(new Error("offline"))) })} />);
     fireEvent.click(screen.getByRole("switch"));
     expect(await screen.findByRole("alert")).toHaveTextContent("We don't know whether it worked.");
-    expect(screen.queryByText("Paused")).toBeNull();
+    expect(screen.queryByText("Off")).toBeNull();
     expect(screen.getByRole("switch")).toBeEnabled();
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   });
@@ -163,15 +170,15 @@ describe("Today's old row follows the same rules as the list (third review of #1
     const a = acts();
     render(<JobRow job={off("speed_to_lead", "paused_by_owner", { someOn: "call" as const })} words={words} base={BASE} actions={a} />);
     expect(screen.getByText("Partly on: some new enquiries still get a call")).toBeInTheDocument();
-    expect(screen.queryByText("Paused")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
+    expect(screen.queryByText("Off")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Turn all off" }));
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
   });
   it("the day's limit is reached: Pause instead of a switch", async () => {
     const a = acts();
     render(<JobRow job={off("speed_to_lead", "cap_reached")} words={words} base={BASE} actions={a} />);
     expect(screen.queryByRole("switch")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
   });
 });

@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { OrbMark } from "../mark/OrbMark";
+import { clockWord } from "@/lib/jobs/clock-words";
 import type { Slots, StoreSettings, Visit } from "@/lib/api/visits";
 
 import { say, type TodayWords } from "../today/today-words";
@@ -177,11 +178,11 @@ export function VisitsView(p: VisitsViewProps) {
                       <li key={s.start}>
                         {canBook ? (
                           <Link href={href(day, `&time=${s.start}#book`)} className="inline-flex min-h-11 items-center rounded-md border border-edge bg-surface px-3.5 text-base font-semibold tabular-nums hover:bg-surface-2">
-                            {s.start}
+                            {clockWord(s.start)}
                             <span className="ml-1.5 text-sm font-normal text-muted">{say(words, "visits.slot.free", { n: s.free })}</span>
                           </Link>
                         ) : (
-                          <span className="inline-flex min-h-11 items-center rounded-md border border-line px-3.5 text-base font-semibold tabular-nums">{s.start}</span>
+                          <span className="inline-flex min-h-11 items-center rounded-md border border-line px-3.5 text-base font-semibold tabular-nums">{clockWord(s.start)}</span>
                         )}
                       </li>
                     ))}

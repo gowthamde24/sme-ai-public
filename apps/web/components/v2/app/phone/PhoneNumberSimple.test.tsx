@@ -22,7 +22,7 @@ describe("PhoneNumberSimple", () => {
       return text;
     };
     expect(said("phn.calls.on.by.m", "Arjun")).toBe("On. Arjun answers.");
-    expect(said("phn.calls.paused")).toBe("Your assistant is paused. Nobody answers now.");
+    expect(said("phn.calls.paused")).toBe("Your assistant is off. Nobody answers now.");
   });
 
   it("says 'No phone number for calls yet' only when there is none", () => {

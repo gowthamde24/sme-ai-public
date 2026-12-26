@@ -65,7 +65,8 @@ import { parsePerformance } from "@/lib/api/performance";
 import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
 import { parseBalance as parseMenuBalance } from "@/lib/balance/source";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
-import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
+import { parseResults as parseEmployeeResults } from "@/lib/api/employee-results";
+import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees, parseOwnNow } from "@/lib/api/employees";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
 import { parseOwnList, parseOwnListAndRent } from "@/lib/api/numbers";
@@ -107,6 +108,7 @@ export const base = (role: Role): Record<string, Handler> => ({
   getCards: () => [],
   readPlan: () => null,
   readVisitSettings: () => null, // people who visited (RC-VISIT1): switched off unless a scenario says otherwise
+  readEmployeeResults: () => null, // results per employee: an API without them unless a scenario says otherwise
   fetchTenant: () => tenantOf(role),
   fetchDoor: () => null, // the real-data door: not told (no line, no box); the door's own tests draw it
   getPlan: () => parsePlan({ plan: "free_trial", workspace_limit: 1, trial_started_at: "2026-10-01T05:00:00Z" }),
@@ -1206,28 +1208,12 @@ add({ id: "campaigns-construction-empty", roles: ["owner"], render: async () => 
 add({ id: "campaign-new-construction", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/campaigns/new/page")).default(props({})), handlers: (role) => ({ ...cons(role), listTemplates: () => parseTemplates({ templates: [{ id: "7e000000-0000-4000-8000-000000000001", name: "payment_reminder_en", language: "en", purpose: "reminder", status: "approved" }] }) }) });
 add({ id: "campaign-new-education", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/campaigns/new/page")).default(props({})), handlers: (role) => ({ ...base(role), getWorkspacePack: packOf(EDUCATION), listTemplates: () => parseTemplates({ templates: [] }) }) });
 add({ id: "campaign-edit-construction", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/campaigns/[campaignId]/edit/page")).default(props({ campaignId: CAMPAIGN })), handlers: (role) => ({ ...cons(role), ...campaignReads(), listTemplates: () => parseTemplates({ templates: [] }) }) });
-// JOBS (the simplicity pass): one campaign's call settings as sentences (the campaign is marked where it differs; "Use my assistant's settings" stays)
-add({
-  id: "jobs-campaign-call-settings",
-  roles: ["owner", "admin"],
-  render: () => withEnv({ CALL_SETTINGS_SCREENS: "mock", JOBS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/campaigns/[campaignId]/call-settings/page")).default(props({ campaignId: CAMPAIGN }))),
-  handlers: (role) => ({ ...cons(role), ...campaignReads() }),
-});
-// job DQ part 3: one campaign's own call settings (the Owner saves, an Admin reads), in test mode
+// the old address of one campaign's own call settings opens the campaign: no call reads them (25 Dec 2026)
 add({
   id: "campaign-call-settings-construction",
-  roles: ["owner", "admin"],
-  render: async () => {
-    const before = process.env.CALL_SETTINGS_SCREENS;
-    process.env.CALL_SETTINGS_SCREENS = "mock";
-    try {
-      return await (await import("@/app/app/tenants/[tenantId]/campaigns/[campaignId]/call-settings/page")).default(props({ campaignId: CAMPAIGN }));
-    } finally {
-      if (before === undefined) delete process.env.CALL_SETTINGS_SCREENS;
-      else process.env.CALL_SETTINGS_SCREENS = before;
-    }
-  },
-  handlers: (role) => ({ ...cons(role), ...campaignReads() }),
+  roles: ["owner"],
+  render: async () => (await import("@/app/app/tenants/[tenantId]/campaigns/[campaignId]/call-settings/page")).default(props({ campaignId: CAMPAIGN })) as unknown as React.ReactElement,
+  handlers: (role) => cons(role),
 });
 add({ id: "campaign-overview-issues", roles: ["owner", "sales"], render: campaignOf(null), handlers: (role) => ({ ...cons(role), ...campaignReads(DETAIL_ISSUES_JSON) }) });
 add({ id: "campaign-audience", roles: ["owner", "sales"], render: campaignOf("audience"), handlers: (role) => ({ ...cons(role), ...campaignReads() }) });
@@ -1916,6 +1902,11 @@ add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => em
 add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(2) });
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
+// what each employee's calls came to (GET /employees/results); every other scenario has an API without it (null, scenarios' base)
+const EMP_NUMBERS = (n: number, asked: number | null) => ({ calls_answered: n, visits_booked: Math.floor(n / 4), call_backs: Math.floor(n / 3), not_answered: asked, average_seconds: n === 0 ? null : 80 });
+const EMP_RESULTS = (role: Role) => parseEmployeeResults({ employees: EMP_LIST.map((e, i) => ({ employee_id: e.id, is_default: e.is_default, today: EMP_NUMBERS(3 * i, role === "sales" ? null : i), days_7: EMP_NUMBERS(12 + i, role === "sales" ? null : 2), days_30: EMP_NUMBERS(40 + i, role === "sales" ? null : 5) })) });
+add({ id: "employees-results", until: "Visits booked", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, {}))), handlers: (role) => ({ ...copyHandlers(true)(role), readEmployeeResults: () => EMP_RESULTS(role) }) });
+add({ id: "employees-results-list", until: "Last 7 days", roles: ["owner"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(true)(role), readEmployeeResults: () => EMP_RESULTS(role) }) });
 // EMPLOYEE_COPY (25 Dec 2026): the one short form, who answers which number; an API without it (404) keeps the wizard
 const COPY_START = { main: { id: "66666666-6666-4666-8666-666666666666", name: "Priya", gender: "female" }, language: "te", business_type: "textiles", gender: "male", names: { male: ["Arjun", "Kiran", "Suresh"], female: ["Anjali", "Lakshmi", "Meera"] }, voices: [{ id: "te-arun", name: "Arun", gender: "male", language: "te", suggested: true }, { id: "te-ramya", name: "Ramya", gender: "female", language: "te", suggested: true }], rules: ["prices", "discounts", "refunds"] };
 const COPY_LINES = { lines: [{ id: "77777777-7777-4777-8777-777777777771", number: "+919000000001", employee_id: null, answering: false }, { id: "77777777-7777-4777-8777-777777777772", number: "+919000000002", employee_id: EMP_ID, answering: true }], calls_at_once: 1 };
@@ -1925,6 +1916,9 @@ add({ id: "employees-copy-new", until: "It already knows your business.", roles:
 add({ id: "employees-copy-new-old-api", until: "Step 1 of 7", roles: ["owner"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(false)(role), ...{ getEmployees: empHandlers(5)(role).getEmployees } }) });
 add({ id: "employees-copy-phone", until: "Who answers which number", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "phone" }))), handlers: copyHandlers(true) });
 add({ id: "employees-copy-own", until: "should Arjun do?", roles: ["owner", "sales"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "own" }))), handlers: (role) => ({ ...copyHandlers(true)(role), getEmployee: () => parseEmployee({ ...(EMP_LIST[1] as object), name: "Arjun", copy_of_main: true, voice_gender: "male", copy_rules: ["discounts"], extra_instructions: "Ask how many sarees a shop needs." }) }) });
+// "Tell <name> what to change" (25 Dec 2026): what the copy has now; the box itself comes with the assistant's code (TellBox.test.tsx)
+const OWN_NOW = { id: EMP_ID, name: "Arjun", main: false, language: "te", by_chat: true, items: [{ part: "name", value: "Arjun", shown: "Arjun" }, { part: "voice", value: "te-arun", shown: "Arun" }, { part: "greeting", value: null, shown: "Namaste, this is Arjun from Sri Lakshmi Silks.", from: "shops" }, { part: "tone", value: "calm_caring", shown: "calm_caring" }, { part: "job", value: null, shown: null }, { part: "never_say", value: ["discount"], shown: ["discount"] }] };
+add({ id: "employees-copy-now", until: "As it is now", roles: ["owner"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "own" }))), handlers: (role) => ({ ...copyHandlers(true)(role), getOwnNow: () => parseOwnNow(OWN_NOW), getEmployee: () => parseEmployee({ ...(EMP_LIST[1] as object), name: "Arjun", copy_of_main: true, voice_gender: "male", copy_rules: ["discounts"], extra_instructions: "Ask how many sarees a shop needs." }) }) });
 add({ id: "employees-copy-numbers", until: "Only one call at a time", roles: ["owner", "admin"], render: () => copyEnv(async () => (await import("@/app/app/tenants/[tenantId]/phone-number/page")).default(props({}))), handlers: (role) => ({ ...copyHandlers(true)(role), ...ownNumbers([{ number: "+919000000001", display: "+91 90000 00001", type: "mobile", state: "calls_on", label: null }]) }) });
 add({ id: "developers", roles: ["owner", "admin"], render: () => withEnv({ DEVELOPER_KEYS_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({}, { tab: "keys" }))), handlers: base });
 // Instant leads, Activity and Queue (C1's instant-leads.md): the made-up rows of mock mode, so the words of both pages are on record

@@ -25,7 +25,7 @@ from fastapi import APIRouter, Body, Depends
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.auth.deps import OwnerOrAdmin, Runtime, TenantContext, get_runtime, require_tenant_role
-from app.errors import ApiError
+from app.errors import ApiError, not_found
 from app.leadspack.models import PRICE_OR_PROMISE
 from app.opening import greeting
 from app.opening.render import braces_ok
@@ -168,7 +168,7 @@ def _with_greeting(doc: dict[str, Any], language: str, text: str | None) -> dict
     return {**doc, "greeting": {**kept, **({language: text} if text is not None else {})}}
 
 
-def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage, doc: dict[str, Any]) -> CallGreetingOut:
+def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage, doc: dict[str, Any], *, assistant: str | None = None) -> CallGreetingOut:
     """What a caller hears first with this training, from the function the live call uses, with this line's own notices (recorded, may be listened to)."""
     from app.opening.resolve import saved_assistant_name
     from app.telephony.call_opening import call_opening
@@ -180,7 +180,7 @@ def _call_greeting(runtime: Runtime, ctx: TenantContext, language: CallLanguage,
             monitored = phone.store.monitored(ctx.tenant.id) is True   # type: ignore[union-attr]
         except Exception as exc:   # noqa: BLE001 - as on a call: what cannot be read is not said
             logger.warning("call greeting: monitored unreadable %s", exc.__class__.__name__)
-    spoken = call_opening(language, business=ctx.tenant.name, assistant=saved_assistant_name(runtime, ctx), training=doc, say_ai=greeting.resolved_for_job(doc, "answer_calls"),
+    spoken = call_opening(language, business=ctx.tenant.name, assistant=assistant or saved_assistant_name(runtime, ctx), training=doc, say_ai=greeting.resolved_for_job(doc, "answer_calls"),
                           recording_notice=bool(getattr(phone, "recording_notice", False)), monitor_notice=monitored)
     return CallGreetingOut(language=language, text=(doc.get("greeting") or {}).get(language), spoken=spoken, line_language=line_language(runtime, ctx.tenant.id))
 
@@ -313,8 +313,9 @@ async def draft_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: Draf
     return DraftOut(training=base, source="template", dropped=0)
 
 
-@router.post("/talk-training/practice", response_model=PracticeOut)
+@router.post("/talk-training/practice", response_model=PracticeOut, response_model_exclude_none=True)
 async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: PracticeIn) -> PracticeOut:
+    from app.conversation.sound import Stored, tone_of
     from app.conversation.turntaking import is_goodbye
     from app.employees import apply as employees_apply
     from app.employees import copies
@@ -331,24 +332,28 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     else:
         row = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
         training = TalkTraining.model_validate(row["doc"]) if row is not None and isinstance(row.get("doc"), dict) else _defaults(runtime, ctx)
-    copy = await _copy_of(runtime, ctx, body.employee_id)   # a copy of the main assistant answers as itself, the same way as on a call
-    own = copies.own(copy)
-    if copy is not None:
-        _, doc, _ = employees_apply.apply(copy, None, training.model_dump(mode="json"), None)
+    chosen = await _chosen(runtime, ctx, body.employee_id)   # the chosen employee answers as itself, the same way as on a call; None: the main assistant
+    own = copies.own(chosen)
+    who: dict[str, Any] = {"assistant": own.name} if own is not None else {}
+    if chosen is not None:
+        row_of, doc, name = employees_apply.apply(chosen, None, training.model_dump(mode="json"), None)
         training = training.model_copy(update={"never_say": (doc or {}).get("never_say") or []})
+        if own is None:   # (a copy has the shop's tone, like the main assistant)
+            who = {"assistant": name or persona.DEFAULT_ASSISTANT, "tone": tone_of(Stored.from_call_row(row_of, doc))[0]}
+    answered_by = body.employee_id if chosen is not None else None
     last = body.turns[-1].text
-    language = _typed_language(last, body.language)
+    language = _language_it_has(chosen, _typed_language(last, body.language), body.language)
     if is_goodbye(last):   # as on a call: a bye is answered by the fixed closing line, and the call ends
         bye = persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
-        return PracticeOut(reply=copies.as_a_man(bye) if own is not None and own.man else bye, ended=True, handover=False)
+        return PracticeOut(reply=copies.as_a_man(bye) if own is not None and own.man else bye, ended=True, handover=False, employee_id=answered_by)
     business = ctx.tenant.name
     follow_up = _follow_up_of(runtime, ctx, training)
     school = employees_apply.school_fees(_pack_id(runtime, ctx))
     pack = _practice_pack(runtime, ctx, school=school)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
-    employee = employees_apply.block(copy, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
+    employee = employees_apply.block(chosen, main_prices_off=_main_prices_off(runtime, ctx))   # the main assistant's prices switch, as on a call
     if not employees_apply.may_say_prices(employee):
         pack = fact_pack.without_prices(pack if pack is not None else fact_pack.build(None))
-    system = persona.system_prompt(business=business, assistant=own.name if own is not None else persona.DEFAULT_ASSISTANT, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language) if pack is not None else [], customer_first_name=None,
+    system = persona.system_prompt(business=business, **{"assistant": persona.DEFAULT_ASSISTANT, **who}, language=language, purpose="inbound", facts=shop_hours.facts_for(pack, language) if pack is not None else [], customer_first_name=None,
                                    training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices), school=school, employee=employee)   # (as an inbound call: the listed prices may be said)
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
@@ -364,23 +369,44 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     except Exception:   # noqa: BLE001 - the model did not answer: a plain retry message, never a half reply
         raise ApiError(503, "practice_unavailable", "The assistant didn't answer just now. Try again.") from None
     said = _as_a_call_would_say(said, language, training, pack, follow_up, last, business, no_prices=not employees_apply.may_say_prices(employee), school=school, own=own)
-    return PracticeOut(reply=said, ended=any(e in ("end", "stop") for e in events), handover="handover" in events)
+    return PracticeOut(reply=said, ended=any(e in ("end", "stop") for e in events), handover="handover" in events, employee_id=answered_by)
 
 
-async def _copy_of(runtime: Any, ctx: Any, employee_id: uuid.UUID | None) -> dict[str, Any] | None:
-    """The copy of the main assistant to practise with, read as a call reads it. None (the main assistant answers, as before): none is named, EMPLOYEE_COPY is off, it is paused, or it is another kind of employee.
-    One that cannot be read is an error: the owner must not take the main assistant's answers for the new one's."""
+async def _chosen(runtime: Any, ctx: Any, employee_id: uuid.UUID | None) -> dict[str, Any] | None:
+    """The record of the AI employee to practise with. None (the main assistant answers, as before): none or the main one is named, or EMPLOYEE_COPY is off. The list of the business is read as the person who practises, so an
+    employee of another business is not found. A copy is then read as a call reads it; any other employee also answers outside its hours: this is practice. One that is off, or that cannot be read, is an error: the owner
+    must not take the main assistant's answers for the chosen one's."""
     from app.employees import copies
 
     service = getattr(runtime, "phone_inbound", None)
     if employee_id is None or service is None or not getattr(service, "employee_copies", False) or not service.employees_on:
         return None
+    record: dict[str, Any] | None = None
     try:
-        found = await asyncio.to_thread(service.store.employee_runtime, ctx.tenant.id, employee_id, None)
+        listed = (await asyncio.to_thread(runtime.employees.employees, ctx.principal.token, ctx.tenant.id)).get("employees") or []
+        found = next((e for e in listed if str(e.get("id")) == str(employee_id)), None)
+        if found is not None and found.get("status") == "on":
+            record = await asyncio.to_thread(service.store.employee_runtime, ctx.tenant.id, employee_id, None) if found.get("copy_of_main") else dict(found)
     except Exception as exc:  # noqa: BLE001 - only the class is logged
         logger.warning("practice: the employee could not be read: %s", exc.__class__.__name__)
         raise ApiError(503, "practice_unavailable", "Practice is not available right now.") from None
-    return found if copies.is_copy(found) else None
+    if found is None:
+        raise not_found()
+    if found.get("is_default"):
+        return None
+    if record is None or found.get("copy_of_main") and not copies.is_copy(record):   # (a copy switched off a moment ago: the runtime answers with the main one)
+        raise ApiError(409, "practice_employee_off", "This AI employee is switched off. Switch it on to practise with it.")
+    return record
+
+
+def _language_it_has(chosen: Any, wanted: str, call: str) -> str:
+    """The language an employee with languages of its own answers in, as on a call: one it does not have is never switched to. A practice in none of them is held in its first one."""
+    has = chosen.get("languages") if chosen is not None and chosen.get("persona_in") != "my_assistant" else None
+    if not isinstance(has, list) or not has:
+        return wanted
+    if wanted in has and (wanted == call or call not in has or chosen.get("auto_switch_language") is not False):
+        return wanted
+    return call if call in has else str(has[0])
 
 
 def _typed_language(typed: str, chosen: str) -> str:

@@ -3,6 +3,7 @@
 import { Check, CheckCheck, MessageCircle } from "lucide-react";
 import * as React from "react";
 
+import { timeInIndia } from "@/lib/jobs/clock-words";
 import type { MessageCard as Card } from "@/lib/assistant-work/types";
 
 import { btnSmall, cardBox, type WorkEnv } from "./work-env";
@@ -16,7 +17,7 @@ type Phase = "held" | "night" | "morning" | "window" | "queued" | "sent" | "fail
 export function whenInIndia(goesAt: string, now: number): { day: "today" | "tomorrow"; time: string } {
   const day = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
   const at = Date.parse(goesAt);
-  const time = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: false }).format(at);
+  const time = timeInIndia(+at);
   return { day: day(at) === day(now) ? "today" : "tomorrow", time };
 }
 

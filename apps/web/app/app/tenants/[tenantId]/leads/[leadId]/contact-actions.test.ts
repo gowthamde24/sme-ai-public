@@ -71,7 +71,7 @@ describe("Contact on WhatsApp", () => {
       return (await contactWhatsAppAction(T, L, input)) as { state: string; text: string };
     };
     expect(await say({ status: "needs_approval", reason: "money" })).toMatchObject({ state: "needs_approval", text: "Waiting for the owner or an admin to approve it." });
-    expect(await say({ status: "queued", reason: "quiet_hours", scheduled_for: "2099-01-01T03:30:00Z" })).toMatchObject({ state: "queued", text: "Queued. It goes out at 9:00." });
+    expect(await say({ status: "queued", reason: "quiet_hours", scheduled_for: "2099-01-01T03:30:00Z" })).toMatchObject({ state: "queued", text: "Queued. It goes out at 9 am." });
     expect(await say({ status: "queued", reason: "auto_allowed", scheduled_for: null })).toMatchObject({ state: "queued", text: "Ready. It goes out when the owner or an admin sends the waiting messages." });
     expect(await say({ status: "blocked", reason: "stopped" })).toMatchObject({ state: "blocked", text: "Not sent: this customer asked us to stop." });
     expect(await say({ status: "blocked", reason: "no_opt_in" })).toMatchObject({ state: "blocked", text: expect.stringContaining("has not agreed to WhatsApp") });

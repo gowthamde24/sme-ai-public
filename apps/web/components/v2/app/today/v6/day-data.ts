@@ -2,6 +2,7 @@
  * "Your day" (design system v6, the final Today): the timeline of the working day, 9 am to 9 pm in India. Calls are dots (the real calls of today), visits are green pins with the name and the time, a "Now" line, and the call-backs the assistant has planned are dashed circles
  * (the people still to call of the approved job, spread over the time that is left). Pure: no fetch, no React. A part that cannot be read is null and is not drawn.
  */
+import { fmtMinutes } from "@/lib/jobs/clock";
 export const DAY_START = 9 * 60;
 export const DAY_END = 21 * 60;
 
@@ -17,7 +18,7 @@ const parts = (ms: number) => {
 };
 /** The day (YYYY-MM-DD) and the minute of the day in India for an instant. */
 export const indiaParts = (iso: string | number): { day: string; minute: number } => parts(typeof iso === "number" ? iso : Date.parse(iso));
-export const clockText = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+export const clockText = (minute: number): string => fmtMinutes(minute);
 const hourLabel = (h: number): string => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "am" : "pm"}`;
 
 export type DayCall = { pct: number; lane: 0 | 1 | 2; /** Calls that share this spot beyond the three drawn (a "+N" marker); 0 = none. */ more: number };

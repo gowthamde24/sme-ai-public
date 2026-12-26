@@ -27,7 +27,7 @@ const unique = () => `practice-${Date.now().toString(36)}`;
  * form, which rings only a phone on the deployment's test list, never a customer's number); and the assistant's answers, each with "Teach this" (source "practice"; only the Owner and Admin get `teach`). Typing as a customer uses C1's practice endpoint, the same one as Talk training.
  * Nothing is called or sent from here. `practice` null = typing is not there; `testCallHref` null = no "Call my phone" at all (TEST_CALL_BUTTONS is off).
  */
-export function PracticePanel({ words, language, langName, practice, teach, testCallHref, voiceLanguage = null, employees = [] }: { /** the AI employees a spoken practice can be held with */ employees?: readonly PracticeEmployee[]; words?: Words; language: CallLang; langName: string; practice: PracticeFn | null; teach: TeachActions | null; testCallHref: string | null; /** The business's own language (its profile, the first one that is not English): the live conversation starts in it, with the recogniser pinned to it, and its voice speaks. Null: the app's language, detecting. */ voiceLanguage?: string | null }) {
+export function PracticePanel({ words, language, langName, practice, teach, testCallHref, voiceLanguage = null, employees = [], typedToo = false }: { /** the chosen employee answers what is typed too (EMPLOYEE_COPY); false = typing is always answered by the main assistant */ typedToo?: boolean; /** the AI employees a spoken practice can be held with */ employees?: readonly PracticeEmployee[]; words?: Words; language: CallLang; langName: string; practice: PracticeFn | null; teach: TeachActions | null; testCallHref: string | null; /** The business's own language (its profile, the first one that is not English): the live conversation starts in it, with the recogniser pinned to it, and its voice speaks. Null: the app's language, detecting. */ voiceLanguage?: string | null }) {
   const t = makeT(words);
   const spoken = isVoiceLang(voiceLanguage) ? voiceLanguage : null;
   const [chosen, setChosen] = React.useState<string | null>(() => firstEmployee(employees));
@@ -36,7 +36,8 @@ export function PracticePanel({ words, language, langName, practice, teach, test
   const practiceLang: CallLang = spoken !== null && (CALL_LANGS as readonly string[]).includes(spoken) ? (spoken as CallLang) : language;
   const [talkId, setTalkId] = React.useState("practice");
   const [typedId, setTypedId] = React.useState("practice");
-  const [turns, setTurns] = React.useState<PracticeTurn[]>([]);
+  // `by`: who gave the line, as the API says it (nothing = the main assistant)
+  const [turns, setTurns] = React.useState<(PracticeTurn & { by?: string })[]>([]);
   const [text, setText] = React.useState("");
   const [error, setError] = React.useState<PracticeError | null>(null);
   const [ended, setEnded] = React.useState(false);
@@ -53,6 +54,9 @@ export function PracticePanel({ words, language, langName, practice, teach, test
     el.style.height = "auto";
     if (el.scrollHeight > 0) el.style.height = `${Math.min(el.scrollHeight + 2, 168)}px`;
   }, [text]);
+  const several = typedToo && employees.length > 1;
+  const nameOf = (id: string | undefined | null) => employees.find((e) => e.id === id)?.name ?? null;
+  const shared = several ? t("dst.teach.shared") : null;
   const full = turns.length + 1 > TURNS;
   const talk = () => {
     primeAudio(); // the microphone is asked for IN this tap
@@ -64,19 +68,19 @@ export function PracticePanel({ words, language, langName, practice, teach, test
     if (!practice || !line || busy || ended || full) return;
     const sid = turns.length === 0 ? unique() : typedId;
     if (turns.length === 0) setTypedId(sid);
-    const next: PracticeTurn[] = [...turns, { who: "customer", text: line.slice(0, 400) }];
+    const next = [...turns, { who: "customer" as const, text: line.slice(0, 400) }];
     setTurns(next);
     setText("");
     setError(null);
     start(async () => {
-      const out = await practice(practiceLang, next, null).catch(() => ({ ok: false as const, error: "down" as const }));
+      const out = await practice(practiceLang, next.map(({ who, text: said }) => ({ who, text: said })), null, ...(several ? [sentEmployee(employees, chosen)] : [])).catch(() => ({ ok: false as const, error: "down" as const }));
       if (!out.ok) {
         setError(out.error);
         setTurns(turns);
         setText(line);
         return;
       }
-      setTurns([...next, { who: "assistant", text: out.data.reply }]);
+      setTurns([...next, { who: "assistant", text: out.data.reply, ...(out.data.employeeId ? { by: out.data.employeeId } : {}) }]);
       if (out.data.ended || out.data.handover) setEnded(true);
     });
   };
@@ -84,6 +88,11 @@ export function PracticePanel({ words, language, langName, practice, teach, test
     setTurns([]);
     setEnded(false);
     setError(null);
+  };
+  // another employee is another conversation: it never answers for what the one before said
+  const choose = (id: string) => {
+    setChosen(id);
+    if (several && id !== chosen) again();
   };
   return (
     <aside id="mya-practice" data-part="practice-panel" aria-labelledby="mya-practice-h" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-[var(--v2-shadow)] md:p-5">
@@ -103,7 +112,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
             live.end();
             window.setTimeout(() => input.current?.focus(), 0);
           }}
-          afterLine={(l, i) => (l.who === "assistant" ? <TeachThis words={words} source="practice" sourceId={talkId} lineIndex={i} line={l.text} actions={teach} /> : null)}
+          afterLine={(l, i) => (l.who === "assistant" ? <TeachThis words={words} source="practice" sourceId={talkId} lineIndex={i} line={l.text} actions={teach} note={shared} /> : null)}
         />
       ) : (
         <div className="flex flex-col items-center gap-3" data-part="practice-idle">
@@ -113,7 +122,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
             <Orb px={96} state="ambient" halo />
           </div>
           <div className="flex w-full flex-col items-center text-center">
-            <PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} />
+            <PracticeSetup words={words} employees={employees} value={chosen} onChange={choose} disabled={several && busy} />
           </div>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" onClick={talk} data-part="practice-talk" className={btnMain}>
@@ -133,15 +142,20 @@ export function PracticePanel({ words, language, langName, practice, teach, test
           {t("mya.p.answers")}
         </h3>
         {turns.length === 0 ? <p className="m-0 text-sm text-muted">{t("mya.p.hint")}</p> : null}
+        {several && practice && nameOf(chosen) ? (
+          <p className="m-0 text-sm font-semibold text-ink" data-part="practice-who">
+            {t("pr.typed.by", { name: nameOf(chosen) ?? "" })}
+          </p>
+        ) : null}
         {turns.length > 0 ? (
           <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-live="polite" data-part="practice-turns">
             {turns.map((x, i) => (
               <li key={i} data-who={x.who} className={`max-w-[92%] rounded-xl px-3 py-2 text-sm ${x.who === "customer" ? "self-end bg-surface-2" : "self-start border border-line bg-surface-2"}`}>
-                <span className="block text-xs font-bold text-muted">{t(x.who === "customer" ? "tt.practice.you" : "tt.practice.ai")}</span>
+                <span className="block text-xs font-bold text-muted">{x.who === "customer" ? t("tt.practice.you") : (nameOf(x.by) ?? t("tt.practice.ai"))}</span>
                 <span lang={practiceLang} className="[overflow-wrap:anywhere]">
                   {x.text}
                 </span>
-                {x.who === "assistant" ? <TeachThis words={words} source="practice" sourceId={typedId} lineIndex={i} line={x.text} actions={teach} /> : null}
+                {x.who === "assistant" ? <TeachThis words={words} source="practice" sourceId={typedId} lineIndex={i} line={x.text} actions={teach} note={shared} /> : null}
               </li>
             ))}
           </ol>

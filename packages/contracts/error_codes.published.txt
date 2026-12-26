@@ -451,6 +451,7 @@ playbook_invalid
 policy_acceptance_required
 policy_version_outdated
 practice_busy
+practice_employee_off
 practice_unavailable
 preview_expired
 preview_unavailable
@@ -518,6 +519,7 @@ reports_unavailable
 requirement_confirmed
 requirement_not_confirmed
 requirement_not_draft
+return_call_unavailable
 role_not_allowed
 run_limit_reached
 run_not_running

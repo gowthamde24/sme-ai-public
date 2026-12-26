@@ -68,7 +68,7 @@ describe("the form", () => {
     expect(screen.getByText("The time the caller agreed is picked. Check it, then book.")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Lakshmi");
     expect(screen.getByLabelText("Day")).toHaveValue("2026-12-27");
-    expect(await screen.findByRole("button", { name: /^11:00/ })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("button", { name: /^11 am/ })).toHaveAttribute("aria-pressed", "true");
     expect(book).not.toHaveBeenCalled();
     await press("Book visit");
     expect(book).toHaveBeenCalledWith({ callId: C, date: "2026-12-27", slot: "11:00", name: "Lakshmi" });
@@ -83,9 +83,9 @@ describe("the form", () => {
     expect(screen.getByLabelText("Day")).toHaveValue("2026-12-22");
     expect(screen.queryByText(/The time the caller agreed/)).toBeNull();
     expect(screen.getByRole("button", { name: "Book visit" })).toBeDisabled();
-    await screen.findByRole("button", { name: /^10:00/ });
+    await screen.findByRole("button", { name: /^10 am/ });
     fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-12-28" } });
-    const later = await screen.findByRole("button", { name: /^15:30/ });
+    const later = await screen.findByRole("button", { name: /^3:30 pm/ });
     await act(async () => void fireEvent.click(later));
     expect(slots).toHaveBeenCalledWith("2026-12-28");
     await press("Book visit");
@@ -96,7 +96,7 @@ describe("the form", () => {
     const book = vi.fn(async () => ({ ok: true as const, message: "Visit booked: Sat, 27 Dec, 11:00", existing: "Already a customer: Lakshmi Devi" }));
     draw({ a: asked({ at: "2026-12-27T05:30:00Z" }), book, onBooked });
     await press("Book this visit");
-    await screen.findByRole("button", { name: /^11:00/ });
+    await screen.findByRole("button", { name: /^11 am/ });
     await press("Book visit");
     expect(screen.getByRole("status")).toHaveTextContent("Visit booked: Sat, 27 Dec, 11:00");
     expect(screen.getByText("Already a customer: Lakshmi Devi")).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("the form", () => {
     const book = vi.fn(async () => ({ ok: false as const, error: "Every place at that time is taken. Choose another time.", stale: true }));
     draw({ a: asked({ at: "2026-12-27T05:30:00Z" }), book });
     await press("Book this visit");
-    await screen.findByRole("button", { name: /^11:00/ });
+    await screen.findByRole("button", { name: /^11 am/ });
     await press("Book visit");
     expect(screen.getByRole("alert")).toHaveTextContent("Every place at that time is taken.");
     expect(screen.getByRole("button", { name: "Book visit" })).toBeInTheDocument();
@@ -117,7 +117,7 @@ describe("the form", () => {
   it("an action that throws says the general sentence; Not now closes the form", async () => {
     draw({ a: asked({ at: "2026-12-27T05:30:00Z" }), book: vi.fn(async () => { throw new Error("x"); }) });
     await press("Book this visit");
-    await screen.findByRole("button", { name: /^11:00/ });
+    await screen.findByRole("button", { name: /^11 am/ });
     await press("Book visit");
     expect(screen.getByRole("alert")).toHaveTextContent("That did not work.");
     await press("Not now");

@@ -103,7 +103,7 @@ def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instanc
     done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_LIVE_OK="yes", PROD_OUTBOUND_OK="yes")   # (live inbound needs the owner's written go-live word) no PRIVACY_VERSION in the shell: the declared file (and the script default) say 2026-11-30, never a stale value
     assert done.returncode == 0, done.stderr + done.stdout
     deploy = next(line for line in done.stdout.splitlines() if "gcloud run deploy sme-api" in line).replace("\\", "")
-    for must in ("TELEPHONY_MODE=live", "TELEPHONY_LIVE_CONFIRMED=true", "TELEPHONY_OUTBOUND=true", "TELEPHONY_MAX_CONCURRENT=10", "TASKS_DIALER=voicelink", "AGENTS_ENABLED=true", "PRIVACY_VERSION=2026-12-25", "TERMS_VERSION=2026-12-25", "SCHEDULER_EMAIL=scheduler@example.test",
+    for must in ("TELEPHONY_MODE=live", "TELEPHONY_LIVE_CONFIRMED=true", "TELEPHONY_OUTBOUND=true", "TELEPHONY_MAX_CONCURRENT=10", "TASKS_DIALER=voicelink", "AGENTS_ENABLED=true", "PRIVACY_VERSION=2026-12-26", "TERMS_VERSION=2026-12-26", "SCHEDULER_EMAIL=scheduler@example.test",
                  "PUBLIC_BASE_URL=https://sme-api-111222333.asia-south1.run.app", "WORKSPACE_SECRETS_PROJECT=prod-project-test", "MAIL_FROM=noreply@example.test", "LLM_MODEL=claude-haiku-5-5",
                  "CONTACT_FORM=true", "CAPTCHA_PROVIDER=turnstile", "CAPTCHA_SECRET=sme-turnstile-secret:latest",   # release 2: the Turnstile check and the Talk-to-us form go together
                  "--no-cpu-throttling", "--min-instances 1", "--max-instances 1", "ANTHROPIC_API_KEY=sme-anthropic-api-key:latest", "PLIVO_AUTH_TOKEN=sme-plivo-auth-token:latest",
@@ -319,3 +319,11 @@ def test_employee_copy_is_declared_for_the_api_and_the_web_only() -> None:
     assert pairs("deploy/settings/production/web.env").get("EMPLOYEE_COPY") == "1"
     assert pairs("deploy/production-web-flags.env").get("EMPLOYEE_COPY") == "1"
     assert "EMPLOYEE_COPY" not in pairs("deploy/settings/production/worker.env")
+
+
+def test_the_whatsapp_switches_reach_the_worker_only_behind_their_own_switch(tmp_path: Path) -> None:
+    """SWITCH-WHATSAPP (owner, 26 Dec 2026): the worker gets VISIT_CONFIRM_WHATSAPP and COULD_NOT_ANSWER only with PROD_WORKER_WHATSAPP_SWITCHES=1, never SEND_ON_REQUEST."""
+    on = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_WHATSAPP_SWITCHES="1"))
+    assert "VISIT_CONFIRM_WHATSAPP=true" in on and "COULD_NOT_ANSWER=true" in on and "SEND_ON_REQUEST" not in on
+    off = worker_line(run(tmp_path, "deploy", "worker"))
+    assert "VISIT_CONFIRM_WHATSAPP" not in off and "COULD_NOT_ANSWER" not in off
