@@ -19,6 +19,14 @@ _BORROWED_RE = re.compile(rf"(?<![A-Za-z])(?:{'|'.join(_BORROWED)})(?![A-Za-z])"
 _SCRIPTS = (re.compile("[\u0c00-\u0c7f]"), re.compile("[\u0900-\u097f]"), re.compile("[\u0c80-\u0cff]"))
 
 
+_JOINED = re.compile("(?<=[A-Za-z0-9])[-\u2010\u2011\u2013](?=[\u0900-\u097f\u0c00-\u0cff])")
+
+
+def without_hyphens(text: str) -> str:
+    """A recogniser joins an Indian ending to an English word or a number with a hyphen ("manager-తో", "11-కి", "color-ನಲ್ಲಿದೆಯಾ"): a space instead, as every rule of a call reads it."""
+    return _JOINED.sub(" ", text)
+
+
 def in_its_letters(text: str) -> str:
     """The text with those English words in the letters of the rest of the sentence, so that a word list written for them finds them ("call मत करना" -> "कॉल मत करना"). A sentence without Telugu, Hindi or Kannada letters stays as it is."""
     counts = [len(script.findall(text)) for script in _SCRIPTS]

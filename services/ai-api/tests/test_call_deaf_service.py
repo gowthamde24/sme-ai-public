@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from app.borrowed_words import without_hyphens
 from app.browser_voice.audio import FrameBus
 from app.conversation import providers
 from app.conversation.parts import Opens, TurnTimings
@@ -158,3 +159,24 @@ async def test_a_whole_call_is_not_deaf() -> None:
         said = [t["text"] for t in out.transcript]
         assert SAID in said and "We open at nine. Come any time." in said and persona.CALL_CHECK_IN["en"] not in said[: said.index(SAID)]
         assert fell.yes and service.kinds[0] and not any(service.kinds[1:])
+
+
+# ---- an ending joined with a hyphen ----------------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("wrote", "read"), [
+    ("మీ manager-తో మాట్లాడొచ్చా?", "మీ manager తో మాట్లాడొచ్చా?"), ("Monday 11-కి వస్తాను.", "Monday 11 కి వస్తాను."), ("black color-ನಲ್ಲಿದೆಯಾ?", "black color ನಲ್ಲಿದೆಯಾ?"), ("owner-से बात", "owner से बात"),
+    ("X-ray ఉందా", "X-ray ఉందా"), ("10-12 గంటలకి", "10-12 గంటలకి"), ("- హలో", "- హలో"), ("T-shirt-లు", "T-shirt లు"), ("ఒకటి-రెండు", "ఒకటి-రెండు"), ("", ""),
+])
+def test_a_hyphen_before_an_ending_is_a_space(wrote: str, read: str) -> None:
+    assert without_hyphens(wrote) == read
+
+
+@arun
+async def test_the_call_gets_the_text_without_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("tests.test_call_word_hints_line.SAID", "owner-తో మాట్లాడాలి")
+    async with Bad("ok"):
+        bus = FrameBus()
+        speaking = asyncio.ensure_future(feed(bus, speech(1.0)))
+        assert await asyncio.wait_for(conversation(line_stt()).listen(bus, TurnTimings()), 8) == "owner తో మాట్లాడాలి"
+        await speaking

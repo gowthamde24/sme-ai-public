@@ -27,6 +27,7 @@ import websockets
 from websockets.protocol import State
 
 from app import speakable
+from app.borrowed_words import without_hyphens
 from app.conversation.endpointing import rms
 from app.conversation.parts import Opens, SttEvent
 from app.voice.interface import TAGS, VoiceError
@@ -282,6 +283,7 @@ class SarvamRealtimeStt:
                             raise VoiceError("unreachable") from None
                         name = msg.get("event") or msg.get("type") or ""
                         text = str(msg.get("text") or (msg.get("data") or {}).get("text") or "")
+                        text = without_hyphens(text)
                         if took is not None and sender is not None:
                             took.answered = True
                         spoke = spoke or name in ("vad.speech_start", "transcript.partial")
