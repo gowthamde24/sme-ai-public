@@ -44,3 +44,11 @@ targetRules = ["slack-webhook-url"]
 paths = [
   '''services/ai-api/tests/test_notify_out\.py''',
 ]
+
+[[allowlists]]
+description = "the parameter name `hung_up_keys=with_older` (a function passed by name, not a key; commit 20fe4dec, checked 26 Dec 2026: no secret in the line)"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = [
+  '''hung_up_keys=with_older''',
+]
