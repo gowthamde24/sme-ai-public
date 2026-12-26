@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,23 +18,25 @@ OLD_THREE = OFFERS | {"visit_reminder", "visit_confirmation", "continue_chat"}  
 # the catalogue of 19-20 Nov 2026 (reports/template-catalogue.md): 12 more messages, English and Telugu, each with a third variable and a "sample3" for Meta
 NEW = {"visit_invite", "after_visit_thanks", "time_to_come_back", "we_missed_you", "order_ready", "new_batch_announcement", "admissions_open", "event_invite", "festival_greeting", "documents_pending", "new_listing_alert", "trip_coming_up"}
 THREE = OLD_THREE | NEW
+BOOKED = {"visit_booked"}   # the booking confirmation (26 Dec 2026): {{2}} business and address, {{3}} the date and time; all four languages (owner approved unread)
+BOOKED_SAMPLES = ["Ravi", "City Dental, 12 Test Street, Testville", "Wed 04 Nov, 03:00 PM"]
 APPROVED_WITHOUT_STOP = {"followup_nudge", "catalogue_share"}   # the two APPROVED marketing messages of the first set carry no STOP line: listed for the owner, their text is not changed here
 SAMPLE3 = {"new_collection_offer": "Silk sarees", "festival_offer": "Diwali", "continue_chat": "silk sarees", "visit_invite": "appointment", "after_visit_thanks": "visit", "time_to_come_back": "check-up", "we_missed_you": "appointment", "order_ready": "order", "new_batch_announcement": "Class 10 Maths", "admissions_open": "Class 6", "event_invite": "open house", "festival_greeting": "Diwali", "documents_pending": "policy", "new_listing_alert": "2BHK in Gachibowli", "trip_coming_up": "Goa"}
 
 
 def test_every_first_template_obeys_the_rules_of_meta_and_of_the_database() -> None:
     drafts = first_templates.drafts()
-    assert len(drafts) == 50 and {d["language"] for d in drafts} == {"en", "te", "hi", "kn"}   # 4 templates x 4 languages + 5 templates (2 offers, visit reminder and confirmation, continue_chat) x the 2 reviewed languages (en, te)
-    assert {d["name"] for d in drafts} == {"visit_reminder", "visit_confirmation", "followup_nudge", "catalogue_share", "missed_call_followup", "lead_ack", "continue_chat"} | OFFERS | NEW
+    assert len(drafts) == 54 and {d["language"] for d in drafts} == {"en", "te", "hi", "kn"}   # 4 templates x 4 languages + visit_booked x 4 (owner approved, 26 Dec 2026) + 5 templates (2 offers, visit reminder and confirmation, continue_chat) x the 2 reviewed languages (en, te)
+    assert {d["name"] for d in drafts} == {"visit_reminder", "visit_confirmation", "followup_nudge", "catalogue_share", "missed_call_followup", "lead_ack", "continue_chat"} | OFFERS | NEW | BOOKED
     for d in drafts:
         b = d["body"]
         assert re.fullmatch(r"[a-z][a-z0-9_]{0,59}", d["name"]) and 10 <= len(b) <= 1024, d
         assert b.count("{{1}}") == 1 and b.count("{{2}}") == 1 and not re.search(r"\{\{[4-9]\}\}", b), d   # owner, 15 Nov: structured variables, none may hold free message text
-        assert (b.count("{{3}}") == 1) == (d["name"] in THREE), d   # the third variable: a short label (the two offers) or the visit's date and time (reminder, confirmation)
+        assert (b.count("{{3}}") == 1) == (d["name"] in THREE | BOOKED), d   # the third variable: a short label (the two offers) or the visit's date and time (reminder, confirmation)
         assert not re.match(r"^\s*\{\{", b) and not re.search(r"\}\}[.!?\s]*$", b), d   # words before and after the variables
         assert not re.search(r"\}\}\s*\{\{", b), d   # never two variables side by side
         third = SAMPLE3.get(d["name"], "Sat 22 Nov, 11:00 AM")
-        assert first_templates.sample_values(b, d["name"]) == (["Ravi", "Sri Lakshmi Silks", third] if d["name"] in THREE else ["Ravi", "Sri Lakshmi Silks"]), d
+        assert first_templates.sample_values(b, d["name"]) == (BOOKED_SAMPLES if d["name"] in BOOKED else ["Ravi", "Sri Lakshmi Silks", third] if d["name"] in THREE else ["Ravi", "Sri Lakshmi Silks"]), d
         assert not re.search(r"₹|\brs\.?\s?\d|\d\s?%|https?://|www\.|guarantee|promise|discount", b, re.IGNORECASE), "no price, link or promise: " + b
         assert d["category"] in ("utility", "marketing") and d["purpose"] in ("visit", "followup", "info", "lead", "offer")
         if d["purpose"] == "offer":   # an offer is marketing with its opt-out button (Meta's own), and Reply STOP in its own words
@@ -54,7 +57,7 @@ def test_the_offers_and_the_visit_messages_exist_in_english_and_telugu_only_unti
     assert {(d["name"], d["language"]) for d in first_templates.drafts() if d["name"] in THREE} == {(n, lang) for n in THREE for lang in ("en", "te")}
     every = first_templates.drafts(include_unreviewed=True)
     FOUR = OLD_THREE - {"continue_chat"}   # continue_chat and the 12 catalogue messages are en and te only until a native reader has read Hindi and Kannada
-    assert len(every) == 58 and {(d["name"], d["language"]) for d in every if d["name"] in FOUR} == {(n, lang) for n in FOUR for lang in ("en", "te", "hi", "kn")}
+    assert len(every) == 62 and {(d["name"], d["language"]) for d in every if d["name"] in FOUR} == {(n, lang) for n in FOUR for lang in ("en", "te", "hi", "kn")}
     by = {(d["name"], d["language"]): d for d in every}
     # the owner's exact words (16 Nov 2026) for English and Telugu
     assert by[("new_collection_offer", "en")]["body"] == "Hello {{1}}, {{2}} has new arrivals: {{3}}. Visit us or reply here to know more. Reply STOP to unsubscribe."
@@ -106,20 +109,20 @@ def w() -> World:
 def test_seeding_makes_fifty_drafts_once_and_only_for_owner_and_admin(w: World) -> None:
     assert w.call("POST", T + "/whatsapp/templates/first", "a_sales").status_code == 403
     first = w.call("POST", T + "/whatsapp/templates/first", "a_admin")
-    assert first.status_code == 200 and first.json()["created"] == 50 and all(t["status"] == "draft" for t in first.json()["templates"])
+    assert first.status_code == 200 and first.json()["created"] == 54 and all(t["status"] == "draft" for t in first.json()["templates"])
     again = w.call("POST", T + "/whatsapp/templates/first", "a_owner")
-    assert again.json()["created"] == 0 and len(again.json()["templates"]) == 50
+    assert again.json()["created"] == 0 and len(again.json()["templates"]) == 54
     only = World()
     only.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT)
-    assert only.call("POST", T + "/whatsapp/templates/first?languages=en,te", "a_owner").json()["created"] == 42
+    assert only.call("POST", T + "/whatsapp/templates/first?languages=en,te", "a_owner").json()["created"] == 44
 
 
 def test_submit_all_sends_each_draft_to_meta_once_and_sync_reads_its_decision_back(w: World) -> None:
     w.call("POST", T + "/whatsapp/templates/first", "a_owner")
     done = w.call("POST", T + "/whatsapp/templates/submit-drafts", "a_owner").json()
-    assert done["submitted"] == 50 and done["refused"] == 0 and len(w.graph.templates_created) == 50
+    assert done["submitted"] == 54 and done["refused"] == 0 and len(w.graph.templates_created) == 54
     assert all(t["status"] == "submitted" for t in done["templates"])
-    assert all(c["components"][0]["example"] == {"body_text": [["Ravi", "Sri Lakshmi Silks"]]} for c in w.graph.templates_created if c["name"].removesuffix("_v2") not in THREE), "Meta's samples: a first name and a business name, never a sample message"
+    assert all(c["components"][0]["example"] == {"body_text": [["Ravi", "Sri Lakshmi Silks"]]} for c in w.graph.templates_created if c["name"].removesuffix("_v2") not in THREE | BOOKED), "Meta's samples: a first name and a business name, never a sample message"
     offers = [c for c in w.graph.templates_created if c["name"] in OFFERS]
     assert len(offers) == 4 and all(c["category"] == "MARKETING" and c["language"] in ("en", "te") and c["components"][1] == {"type": "BUTTONS", "buttons": [{"type": "QUICK_REPLY", "text": "Stop promotions" if c["language"] == "en" else "ప్రమోషన్లు ఆపండి"}]} for c in offers)
     assert {c["components"][0]["example"]["body_text"][0][2] for c in offers} == {"Silk sarees", "Diwali"}, "the third sample is the label"
@@ -147,7 +150,7 @@ def test_one_template_can_be_submitted_alone_with_its_samples(w: World) -> None:
         assert r.status_code == 200 and r.json()["template"]["status"] == "submitted", r.text
     assert sorted((c["name"], c["language"]) for c in w.graph.templates_created) == [("lead_ack", "en"), ("lead_ack", "te")]
     assert all(c["components"][0]["example"] == {"body_text": [["Ravi", "Sri Lakshmi Silks"]]} for c in w.graph.templates_created)
-    assert w.call("POST", T + "/whatsapp/templates/submit-drafts", "a_owner").json()["submitted"] == 48, "the other 48 stay drafts until they are submitted"
+    assert w.call("POST", T + "/whatsapp/templates/submit-drafts", "a_owner").json()["submitted"] == 52, "the other 52 stay drafts until they are submitted"
 
 
 def test_without_a_connected_number_nothing_goes_to_meta() -> None:
@@ -182,7 +185,7 @@ def test_a_name_meta_already_holds_is_refused_with_its_reason_in_the_answer_and_
     held.graph.meta_has = {("lead_ack", "en"), ("lead_ack", "te")}
     held.call("POST", T + "/whatsapp/templates/first", "a_owner")
     out = held.call("POST", T + "/whatsapp/templates/submit-drafts", "a_owner").json()
-    assert out["submitted"] == 50 and out["refused"] == 0 and out["failed"] == []
+    assert out["submitted"] == 54 and out["refused"] == 0 and out["failed"] == []
     assert {(r["name"], r["language"], r["meta_name"]) for r in out["renamed"]} == {("lead_ack", "en", "lead_ack_v2"), ("lead_ack", "te", "lead_ack_v2")}
     by = {(t["name"], t["language"]): t for t in out["templates"]}
     assert by[("lead_ack", "en")]["meta_name"] == "lead_ack_v2" and by[("lead_ack", "en")]["status"] == "submitted", "the accepted name is kept on the template"
@@ -193,7 +196,7 @@ def test_a_name_meta_already_holds_is_refused_with_its_reason_in_the_answer_and_
     stuck.graph.meta_has = {(n, "en") for n in ("lead_ack", *(f"lead_ack_v{i}" for i in range(2, 8)))}
     stuck.call("POST", T + "/whatsapp/templates/first", "a_owner")
     out = stuck.call("POST", T + "/whatsapp/templates/submit-drafts", "a_owner").json()
-    assert out["submitted"] == 49 and out["refused"] == 1 and [(f["name"], f["language"], f["code"]) for f in out["failed"]] == [("lead_ack", "en", "name_exists")]
+    assert out["submitted"] == 53 and out["refused"] == 1 and [(f["name"], f["language"], f["code"]) for f in out["failed"]] == [("lead_ack", "en", "name_exists")]
     assert "lead_ack_v6" in out["failed"][0]["reason"] and out["failed"][0]["meta_message"]
     one = next(t for t in stuck.call("GET", T + "/whatsapp/templates", "a_owner").json()["templates"] if t["name"] == "lead_ack" and t["status"] == "draft")
     r = stuck.call("POST", T + f"/whatsapp/templates/{one['id']}/submit", "a_owner")
@@ -211,3 +214,16 @@ def test_continue_the_chat_has_three_structured_variables_and_enough_words_aroun
         plain = [w for w in re.sub(r"\{\{\d\}\}", " ", body).split() if re.search(r"\w", w)]
         assert len(plain) / 3 >= 3, (lang, len(plain))
     assert first_templates.sample_values(ours["en"], "continue_chat") == ["Ravi", "Sri Lakshmi Silks", "silk sarees"]
+
+
+def test_visit_booked_is_the_booking_confirmation_in_four_languages_with_the_time_as_its_third_value() -> None:
+    """26 Dec 2026 (owner: "Yes you can submit for meta approval"; docs/contracts/appointments.md section 7): utility, purpose visit, three values, en / te / hi / kn.
+    The confirmation (migration 20261231998828) prefers visit_booked over visit_confirmation, only an APPROVED one, so while visit_booked is in review the older one is used;
+    its third value is the visit's date and time, never an offer label."""
+    mine = [d for d in first_templates.drafts() if d["name"] == "visit_booked"]
+    assert sorted(d["language"] for d in mine) == ["en", "hi", "kn", "te"] and all(d["category"] == "utility" and d["purpose"] == "visit" and d["opt_out_label"] == "" for d in mine)
+    assert all(first_templates.sample_values(d["body"], "visit_booked") == BOOKED_SAMPLES for d in mine)
+    sql = (Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261231998828_visit_confirmation.sql").read_text(encoding="utf-8")
+    assert "w.name in ('visit_booked', 'visit_confirmation') and w.purpose = 'visit' and w.status = 'approved'" in sql
+    assert "(w.name = 'visit_booked') desc" in sql
+    assert "to_char(m.starts_at at time zone 'Asia/Kolkata', 'Dy DD Mon, HH12:MI AM')]" in sql   # {{3}} = the time, in the sample's own shape

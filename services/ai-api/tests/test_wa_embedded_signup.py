@@ -268,8 +268,8 @@ def test_the_launch_extras_follow_the_version_of_the_configuration(w: World) -> 
 def test_after_connect_the_catalogue_is_made_and_every_draft_goes_to_the_connected_account_for_review(w: World) -> None:
     assert w.call("POST", T + "/whatsapp/connect", "a_owner", BODY).status_code == 200
     templates = w.call("GET", T + "/whatsapp/templates", "a_owner").json()["templates"]
-    assert len(templates) == 42 and {t["status"] for t in templates} == {"submitted"}, "every English and Telugu catalogue message (24 new + the first set) was sent for review, nothing of theirs stays a draft"
-    assert len(w.graph.templates_created) == 42
+    assert len(templates) == 44 and {t["status"] for t in templates} == {"submitted"}, "every English and Telugu catalogue message (24 new + the first set + visit_booked en and te) was sent for review, nothing of theirs stays a draft"
+    assert len(w.graph.templates_created) == 44
     assert {t["language"] for t in templates} == {"en", "te"}, "only the languages a native reader has checked"
     assert not any(t["name"] in ("payment_reminder", "consent_ask", "platform_alert") for t in templates), "the hidden and the owner-gated ones are never sent automatically"
 
