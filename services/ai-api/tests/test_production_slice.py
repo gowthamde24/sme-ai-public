@@ -303,3 +303,19 @@ def test_the_api_side_of_real_outbound_is_guarded_by_the_same_word(tmp_path: Pat
     assert refused.returncode != 0 and "PROD_OUTBOUND_OK=yes" in refused.stdout + refused.stderr and "gcloud run deploy" not in refused.stdout, "a deploy without the word stops"
     worker = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in row and not row.startswith("#"))
     assert worker["OUTREACH_API_URL"] == worker["PUBLIC_BASE_URL"] and worker["OUTREACH_CALLS_PER_RUN"] == "5"
+
+
+def test_employee_copy_is_declared_for_the_api_and_the_web_only() -> None:
+    """SWITCH-EMPLOYEES (owner, 26 Dec 2026): copies of the main assistant on in the API (true) and the web (1, flag.ts compares "1"); the worker never reads it."""
+    def pairs(name: str) -> dict[str, str]:
+        lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+        found: dict[str, str] = {}
+        for line in lines:
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                found[key] = value
+        return found
+    assert pairs("deploy/settings/production/api.env").get("EMPLOYEE_COPY") == "true"
+    assert pairs("deploy/settings/production/web.env").get("EMPLOYEE_COPY") == "1"
+    assert pairs("deploy/production-web-flags.env").get("EMPLOYEE_COPY") == "1"
+    assert "EMPLOYEE_COPY" not in pairs("deploy/settings/production/worker.env")
