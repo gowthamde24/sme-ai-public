@@ -144,7 +144,7 @@ def built(monkeypatch: pytest.MonkeyPatch, outbound: Any, raw: Any) -> dict[str,
 
 def test_a_goal_call_gets_the_price_list_for_its_voice_only(monkeypatch: pytest.MonkeyPatch) -> None:
     raw = {"prices": [{"name": "Kanchi", "paise": 1500000, "unit": "piece"}]}
-    goal = built(monkeypatch, SimpleNamespace(goal="Ask them to visit"), raw)
+    goal = built(monkeypatch, SimpleNamespace(goal="Ask them to visit", kind="follow_up"), raw)
     assert goal["pack"] is None and 1500000 in goal["goal_pack"].allowed_paise
 
 
@@ -152,7 +152,7 @@ def test_an_incoming_call_and_a_reminder_are_as_before(monkeypatch: pytest.Monke
     raw = {"prices": [{"name": "Kanchi", "paise": 1500000, "unit": "piece"}]}
     assert built(monkeypatch, None, raw)["goal_pack"] is None
     monkeypatch.undo()
-    assert built(monkeypatch, SimpleNamespace(goal=None), raw)["goal_pack"] is None
+    assert built(monkeypatch, SimpleNamespace(goal=None, kind="appointment_reminder"), raw)["goal_pack"] is None
 
 
 # ---------------------------------------------------------------- a price in the shop's own name

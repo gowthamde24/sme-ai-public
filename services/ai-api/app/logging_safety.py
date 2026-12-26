@@ -22,6 +22,7 @@ ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "questions", "not-needed",   # /tenants/{t}/ai-assistant/questions (25 Dec 2026)
+        "answers",   # POST /employees/copy/answers (25 Dec 2026)
         "confirmation",   # /tenants/{t}/visits/confirmation (VISIT_CONFIRM_WHATSAPP)
         "copy",   # /tenants/{t}/employees/copy (EMPLOYEE_COPY)
         "own", "never_say", "tone", "job",   # /tenants/{t}/employees/{id}/own/{part} (25 Dec 2026)
