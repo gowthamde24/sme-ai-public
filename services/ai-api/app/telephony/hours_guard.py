@@ -169,6 +169,17 @@ _N_DAYS = re.compile(r"\bopen\s+(?:for\s+|on\s+)?(?:only\s+)?(?P<n>one|two|three
 _COMES = _rx(r"\bvisit|\bcom(?:e|ing)\b|\bwalk in\b|\bdrop (?:in|by)\b|\bstop by\b|\breach\b|\bsee you\b|\bwelcome\b", "విజిట్|రండి|వచ్చేయ|రావచ్చ|రావడ|రావాల|రాగల|రావొచ్చ|వస్తా|వచ్చే|వస్తే|రమ్మ",
              f"विज़िट|विजिट|{_B}आ(?:इए|इये|इएगा|ना|जाइए|ने|एँ|एं|ओ|ते|ती|ऊँ|ऊंगा|ऊंगी|ऊँगा|ऊँगी|एंगे|एँगे|\\s+सकत\\S*|\\s+जाइए|\\s+जाऊँ|\\s+जाना){_E}", "ವಿಸಿಟ್|ಬನ್ನಿ|ಬನ್ರಿ|ಬಂದ್ಬಿಡಿ|ಬಂದುಬಿಡಿ|ಬರಬಹು|ಬರ್ತ|ಬರುತ್ತ|ಬರೋ|ಬರಲು|ಬರಬೇಕು|ಬಂದ್ರೆ|ಬಂದರೆ")
 _MAY_COME = _rx(r"\b(?:you can|please|do|yes,?|sure,?|you may|you could) (?:come|visit|drop)\b|^\W*(?:come|visit)\b|\bwelcome\b|\bsee you\b", "రావచ్చు|రావొచ్చు|రండి|వచ్చేయండి|వచ్చేయొచ్చు", f"{_B}(?:आइए|आइये|आइएगा|आ सकते|आ सकती|आ जाइए|आ जाइएगा|आ जाओ|चले आइए){_E}", "ಬನ್ನಿ|ಬನ್ರಿ|ಬಂದ್ಬಿಡಿ|ಬಂದುಬಿಡಿ|ಬರಬಹುದು")
+# the caller says that they come themselves ("I will come on Sunday", "can I come at nine at night"), and nothing that may mean another place, another person, a no or the past (26 Dec 2026)
+_I_COME = _rx(r"\b(?:i|we)(?:['’](?:ll|m|re|d))?(?:\s+(?:will|can|shall|am|are|may|might|would|could|want|wanted|like|plan|planning|to|be|just|also|then|please|definitely|think|have|need)){0,5}\s+(?:come|coming|visit|visiting|drop\s+(?:in|by)|stop\s+by|walk\s+in)\b",
+              f"{_B}(?:వస్తాను|వస్తా|వస్తానండీ|వస్తానండి|వస్తాం|వస్తాము|వస్తున్నాను|వస్తున్నాం|వద్దామనుకుంటున్న{_L}*|రావాలనుకుంటున్న{_L}*|రావచ్చా|రావొచ్చా){_E}",
+              f"{_B}(?:(?:आ|चला|चली|आ\\s+जा)?(?:ऊंगा|ऊंगी|ऊँगा|ऊँगी)|आएंगे|आएँगे|आयेंगे|आ\\s+जाएंगे|आ\\s+रहा\\s+हूँ|आ\\s+रही\\s+हूँ|आ\\s+रहे\\s+हैं|आ\\s+सकता\\s+हूँ|आ\\s+सकती\\s+हूँ|आ\\s+सकते\\s+हैं|आना\\s+(?:है|चाहता|चाहती|चाहते)){_E}",
+              f"{_B}(?:ಬರ್ತೀನಿ|ಬರ್ತೀವಿ|ಬರ್ತೇನೆ|ಬರ್ತೇವೆ|ಬರುತ್ತೇನೆ|ಬರುತ್ತೇವೆ|ಬರ್ತಾ\\s+ಇದ್ದೀನಿ|ಬರಬಹುದಾ){_E}")
+_NOT_TO_THE_SHOP = _rx(_NOT.pattern, _EXCEPT.pattern, r"\bno\b|\bbefore\b|\bafter\b|\bby\b|\btill\b|\buntil\b|\bbut\b|\bsince\b|\bbought\b|\btook\b|\bcame\b|\bif\b|\bwas\b|\bwere\b|\blast\b|\bhome\b|\bhouse\b|\bback\b|\bfrom\b|\btown\b|\bvillage\b|\bcity\b|\bto\s+(?!(?:come|visit|drop|stop|walk|your|the|see|buy|take|collect|shop|store|showroom)\b)", "ఇంటి|ఇంట్లో|ఊరి|ఊర్లో|ఊరు|నుంచి|నుండి|గత|పోయిన|లోపు|లోగా|లోపల|తర్వాత|తరువాత|ముందు|తీసుకున్నా|కొన్నా|లేను|లేదు|ఒకవేళ",
+                       f"{_B}(?:घर|बाद|पहले|तक|लिया|ली|खरीदा|खरीदी|गाँव|गांव|शहर|से|पिछले|अगर|वापस|मायके){_E}", "ಮನೆ|ನಂತರ|ಆದ್ಮೇಲೆ|ಮೇಲೆ|ಮುಂಚೆ|ಮೊದಲು|ಒಳಗೆ|ಊರಿ|ಊರು|ಇಂದ|ಕಳೆದ")
+# ... and we go on as if that were all right: we ask for their name or number, or which time, or write it down
+_ASKS_WHO = _rx(r"\b(?:your|the)\s+(?:good\s+|full\s+)?(?:name|(?:phone\s+|mobile\s+|contact\s+)?number)\b", "మీ\\s+(?:పేరు|ఫోన్|మొబైల్|నంబర్|నెంబర్|name|number|phone)", "आपका\\s+(?:शुभ\\s+)?(?:नाम|नंबर|फोन|मोबाइल|name|number)", "ನಿಮ್ಮ\\s+(?:ಹೆಸರು|ನಂಬರ್|ಫೋನ್|ಮೊಬೈಲ್|name|number)")
+_WHICH_TIME_MIXED = _rx("(?:ఏ|ಯಾವ) time")   # (the word in Latin letters)
+_WRITES_DOWN = _rx(r"\bnoted\b|\bnoted\s+down\b|\bbooked\b|\b(?:i|we)(?:['’]ll| will| have|['’]ve)\s+(?:note|noted|book|booked)\b", "(?:నోట్|note|బుక్|book)\\s+(?:చేసుకున్న|చేసుకుంట|చేశా|చేస్త)|రాసుకున్న", "(?:नोट|note|बुक|book)\\s+कर|लिख\\s+लिया", "(?:ನೋಟ್|note|ಬುಕ್|book)\\s+ಮಾಡ|ಬರ್ಕೊಂಡ")
 # our own question which time they will come; the times offered behind it ("at ten, or at twelve?") are about that visit
 _WHICH_TIME = _rx(r"\b(?:what|which) time\b|\bwhen (?:would|will|can|do|are) you\b", "ఏ (?:సమయ|టైమ్|టైం)|ఎన్ని గంటలకి|ఎన్ని గంటలకు|ఎప్పుడు", "(?:कौन|कौनसा|कौन-सा)(?: सा| से)? (?:time|टाइम|समय|वक्त)|कितने बजे|किस (?:समय|टाइम|time)|कब", "ಯಾವ (?:ಸಮಯ|ಟೈಮ್)|ಎಷ್ಟು ಗಂಟೆಗೆ|ಎಷ್ಟೊತ್ತಿಗೆ|ಯಾವಾಗ")
 _OR_ELSE = _rx(r"\b(?:or|and|at|in|the|maybe|around|about|say|perhaps|otherwise|o'clock)\b", f"లేక|లేదా|లేకపోతే|గంటలకా|గంటలకి|గంటలకు|{_B}(?:కా|కి|కు){_E}", f"{_B}(?:या|फिर|तो|को|बजे){_E}", "ಅಥವಾ|ಇಲ್ಲಾ|ಇಲ್ಲವಾ|ಗಂಟೆಗಾ|ಗಂಟೆಗೆ")
@@ -942,6 +953,7 @@ class _Reply:
     told: bool = False        # the opening hours, both ends, were said and are right
     time_gone: bool = False   # such a sentence was left out
     first: bool = True        # nothing but fillers was said yet
+    turned: bool = False      # it said closed, a no, or another day than theirs
     which: str = ""           # our question which time they will come, while only offered times follow it
 
 
@@ -1107,7 +1119,14 @@ class Guard:
                 if reply.skip:
                     reply.skip, changed = not ended, True
                     continue
-                verdict = self._answered(whole) if ours else self._judge(whole)
+                passed_over = "" if ours else self._passed_over(whole, piece)
+                if passed_over == "who":   # "Sunday is a holiday. Your name, please?"
+                    ready = self._ready("", language)
+                    reply.answered.add(ready)
+                    reply.refused = changed = True
+                    self.wrong_times += 1
+                    out.append((ready, True))
+                verdict = "wrong" if passed_over == "when" else self._answered(whole) if ours else self._judge(whole)
                 if not verdict and not ours and reply.which and self._offered_outside(whole):
                     verdict, whole = "wrong", f"{reply.which} {whole}"   # with the day of the question
                 if not verdict and self._asks_when_they_come(whole, nfc(piece)):
@@ -1693,6 +1712,21 @@ class Guard:
         if not named or (_days_named(whole) & self._slots.days):
             return False
         return None in self._span_choices(whole) and not self._open_anyway(whole)
+
+    def _passed_over(self, whole: str, piece: str) -> str:
+        """The caller says that they will come on a day or at an hour at which the shop is surely closed, and the reply goes on without a word about it, also without a yes: "who" when it asks for their name or number, "when" when it asks
+        for the time or writes the visit down (26 Dec 2026). Anything else it may say is left alone, and so is a visit that may be somewhere else, one on a day of the notes, and a reply that said closed, no or another day before."""
+        q, reply, text = self._asked, self._reply, nfc(piece)
+        if not q.visit or q.other or q.festival or self._festive or not (q.days or q.times or q.parts) or self._before is not None:
+            return ""
+        reply.turned = reply.turned or bool(_NO_OR_ONLY.search(text) or _SHUT.search(text) or _DODGE.search(text) or q.days and set(_dates_in(text, self._today())) - set(q.days) or not q.days and _parted(_no_dates(text, self._today())))
+        if reply.turned or reply.refused or reply.answered or reply.part or not _I_COME.search(self._said) or _NOT_TO_THE_SHOP.search(self._said) or _OTHERS.search(self._said) or _OTHER_CITY.search(self._said):
+            return ""
+        kind = "who" if _ASKS_WHO.search(whole) else "when" if (_WHICH_TIME.search(whole) or _WHICH_TIME_MIXED.search(whole)) and "?" in whole or _WRITES_DOWN.search(whole) else ""
+        if not kind or not q.times and truth(replace(q, shut=False), self._hours, self._clock()) is not False or not self._bare_answer("Yes.", ()) or self._may_be_shut(whole):
+            return ""
+        reply.refused = True
+        return kind
 
     def _bare_answer(self, whole: str, times: Sequence[Time]) -> bool:
         """`_bare_wrong`; with a break in the notes only a yes that is wrong whatever the break is: the saved hours say closed."""

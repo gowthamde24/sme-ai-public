@@ -406,6 +406,9 @@ class GuardedTts:
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         self.replaced = False
         code_line = self._code_line(text)
+        ours = code_line is not None or self._safe_line_said is None or text == self.ready_answer(language)   # the code's own words (or the opening line): their yes is never taken out
+        if not ours and not self._spoke:
+            self.openers.wrote(text)
         if code_line is None and self._goal_tone is None and self._safe_line_said is not None:   # (once a caller has spoken: the opening line is the shop's own)
             text = self._true_photos(text, language)
             if not text:
@@ -413,15 +416,11 @@ class GuardedTts:
                 return _silence()
         if code_line is None:
             text = false_yes.checked(text, language, first=not self._spoke and self._goal_tone is None, caller=getattr(self, "_caller_said", ""))   # no "yes" in front of "I don't know"
-            if not self._spoke and self._safe_line_said is not None and text != self.ready_answer(language):   # (the code's own answer about the hours keeps its yes)
-                before = self.openers.taken_out
-                text = self.openers.checked(text, only_yes=self._goal_tone is not None)
-                if self.openers.taken_out != before:
-                    logger.info("reply opener taken out: n=%d language=%s", self.openers.taken_out - before, language)   # a count, never the words
         if self._goal_tone is None:
             self.last_said = ""
         if self.hours_guard is not None and code_line is None and self._goal_tone is None:
-            text = self._right_hours(text, language)
+            text, wrote = self._right_hours(text, language), text
+            ours = ours or text != wrote   # (the saved hours may begin with a yes of the code's)
             if not text:
                 return _silence()
         said = text if code_line == "always" or self._refusal_words(text) else safe_line(text, self._never, language)
@@ -463,8 +462,6 @@ class GuardedTts:
             if not said:
                 return _silence()
         said = self._as_spoken(said)
-        if self._goal_tone is not None and said:
-            self.said_lines.append(said)
         if self.follow_up is not None and self._goal_tone is None and said:
             said, swapped = follow_up_mod.without_i_will_call(said, language, self.follow_up)
             if swapped:
@@ -475,13 +472,21 @@ class GuardedTts:
             if not said:
                 return _silence()
         said = self._as_spoken(said)   # (once more: a line put in after the first time)
+        judged = said
+        if not ours and not self._spoke and not self.replaced:   # last of all: every check above and the one below judges the words with their yes, which says that something was agreed to
+            before = self.openers.taken_out
+            said = self.openers.checked(said, only_yes=self._goal_tone is not None)
+            if self.openers.taken_out != before:
+                logger.info("reply opener taken out: language=%s", language)   # a closed line, never the words
         self._spoke = True
         if self._safe_line_said is not None:
             self.openers.said(said)
+        if self._goal_tone is not None and said:
+            self.said_lines.append(said)
         if self.follow_up_gate is not None and self._goal_tone is None and said:
             from app.telephony import promises
 
-            if promises.follow_up_promised([said], self.follow_up.name if self.follow_up else None) or any(photo_claims.claims(s, about=self._photo_turns > 0) == "theirs" for s in photo_claims.sentences(said)):
+            if promises.follow_up_promised([judged], self.follow_up.name if self.follow_up else None) or any(photo_claims.claims(s, about=self._photo_turns > 0) == "theirs" for s in photo_claims.sentences(judged)):
                 return self._once_written(said, language, args, kwargs)
         if self._goal_tone is None:
             self.last_said = said   # the pipeline keeps this in the history and the transcript, not what the model wrote (24 Dec 2026)
