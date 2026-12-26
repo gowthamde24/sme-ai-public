@@ -55,7 +55,7 @@ describe("Book a visit: booking", () => {
   const fill = async () => {
     await search("Sri");
     await click(/Sri Lakshmi Silks/);
-    await click(/^11:00/);
+    await click(/^11 am/);
   };
   it("is not possible until a customer and a free time are chosen, and says which is missing", async () => {
     await show();
@@ -64,7 +64,7 @@ describe("Book a visit: booking", () => {
     await search("Sri");
     await click(/Sri Lakshmi Silks/);
     expect(screen.getByText("Choose a free time.")).toBeInTheDocument();
-    await click(/^11:00/);
+    await click(/^11 am/);
     expect(screen.getByRole("button", { name: "Book the visit" })).toBeEnabled();
   });
   it("books with the page's id, the day, the time, the people, the purpose and the note; no advance unless asked", async () => {
@@ -98,7 +98,7 @@ describe("Book a visit: booking", () => {
     await click("Book the visit");
     expect(screen.getByRole("alert")).toHaveTextContent("Every place at that time is taken. Choose another time.");
     expect(screen.getByLabelText("What for")).toHaveValue("Bridal sarees");
-    expect(screen.getByRole("button", { name: /^11:00/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^11 am/ })).toHaveAttribute("aria-pressed", "true");
     await click("Book the visit");
     expect(actions.book.mock.calls[0][0].visitId).toBe(actions.book.mock.calls[1][0].visitId);
   });
@@ -153,7 +153,7 @@ describe("the WhatsApp confirmation beside the booking (25 Dec 2026)", () => {
     const confirmation = vi.fn(async () => (typeof answer === "function" ? answer() : answer));
     const actions = { ...fakeVisitsActions(), confirmation };
     await show({ lead: { leadId: LEAD_A, label: "Priya S." } }, actions);
-    await click(/^11:00/);
+    await click(/^11 am/);
     return actions;
   };
   const sent = (a: { book: ReturnType<typeof vi.fn> }) => a.book.mock.calls[0][0] as Record<string, unknown>;
@@ -162,7 +162,7 @@ describe("the WhatsApp confirmation beside the booking (25 Dec 2026)", () => {
     const actions = await show({ lead: { leadId: LEAD_A, label: "Priya S." } });
     expect(screen.getByText(/Booking does not message the customer/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/confirmation on WhatsApp/)).toBeNull();
-    await click(/^11:00/);
+    await click(/^11 am/);
     await click("Book the visit");
     expect(sent(actions as never)).not.toHaveProperty("sendConfirmation");
   });

@@ -40,11 +40,11 @@ describe("the real history of a message (job BE on BB's events)", () => {
     const ol = document.querySelector("[data-history]") as HTMLElement;
     expect(ol).toHaveAttribute("data-history", "events");
     expect(Array.from(ol.querySelectorAll("li")).map((li) => li.textContent)).toEqual([
-      "13 Oct, 8:30 · Made by your assistant",
-      "13 Oct, 8:30 · Waits for a person: Not a routine message",
-      "13 Oct, 21:00 · Approved by Asha",
-      "13 Oct, 21:00 · Held for the morning: nothing goes out from 21:00 to 09:00 (India time)",
-      "9:00 · Sent by your assistant's checks",
+      "13 Oct, 8:30 am · Made by your assistant",
+      "13 Oct, 8:30 am · Waits for a person: Not a routine message",
+      "13 Oct, 9 pm · Approved by Asha",
+      "13 Oct, 9 pm · Held for the morning: nothing goes out from 9 pm to 9 am (India time)",
+      "9 am · Sent by your assistant's checks",
     ]);
   });
 
@@ -159,7 +159,7 @@ describe("a row of the Outbox", () => {
     expect(within(row).getByText("Mentions a price")).toBeInTheDocument();
     expect(within(row).getByText("WhatsApp")).toBeInTheDocument();
     expect(within(row).getByText(/Telugu/)).toBeInTheDocument();
-    expect(within(row).getByText("8:42")).toBeInTheDocument();
+    expect(within(row).getByText("8:42 am")).toBeInTheDocument();
     expect(within(row).getByText(/DEMO Lakshmi Textiles/)).toBeInTheDocument();
     expect(within(row).getByText("ఈ చీర ధర 500 రూపాయలు మాత్రమే.")).toHaveAttribute("lang", "te");
     expect(within(row).queryByText(/AI సహాయకుడి/)).toBeNull(); // only the first line
@@ -167,7 +167,7 @@ describe("a row of the Outbox", () => {
   it("a message held for quiet hours says when it goes out", () => {
     show([HELD()], { tab: "scheduled" });
     expect(screen.getByText("Quiet hours")).toBeInTheDocument();
-    expect(screen.getByText("Goes out at 15 Oct, 9:00")).toBeInTheDocument();
+    expect(screen.getByText("Goes out at 15 Oct, 9 am")).toBeInTheDocument();
   });
   it.each([
     [STOPPED(), "Customer said STOP"],
@@ -190,7 +190,7 @@ describe("a row of the Outbox", () => {
     expect(screen.getByText(/Why: It mentions money/)).toBeInTheDocument();
     expect(screen.getByText("The first message to a customer says it comes from your business's AI assistant.")).toBeInTheDocument();
     const history = screen.getByRole("list", { name: "History" });
-    expect(within(history).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["8:42 · Written by your assistant", "8:42 · Waiting for a person: Mentions a price"]);
+    expect(within(history).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["8:42 am · Written by your assistant", "8:42 am · Waiting for a person: Mentions a price"]);
     expect(screen.getByRole("link", { name: "Open the lead" })).toHaveAttribute("href", `${BASE}/leads/${WAITING().lead_id}`);
     await open(/Mentions a price/);
     expect(screen.queryByText(/AI సహాయకుడి/)).toBeNull();
@@ -229,21 +229,21 @@ describe("the history of a message, from the times the API gives", () => {
   const h = (m: OutboxMessage) => historyOf(m, { words: WORDS, now: NOW, lang: "en" }).map((x) => x.text);
   it("queued, approved, sent, in time order", () => {
     expect(h(msg(SENT() as never, { edited_at: "2026-10-14T02:30:00Z", decided_at: "2026-10-14T03:00:00Z", reason: "owner_approved", created_at: "2026-10-14T01:00:00Z", sent_at: "2026-10-14T03:01:00Z", source: "assistant" }))).toEqual([
-      "6:30 · Written by your assistant",
-      "8:00 · Words changed by a person",
-      "8:30 · Approved by a person",
-      "8:31 · Sent",
+      "6:30 am · Written by your assistant",
+      "8 am · Words changed by a person",
+      "8:30 am · Approved by a person",
+      "8:31 am · Sent",
     ]);
   });
   it("a held message ends with when it is held until; a rejected one with the person's 'not now'", () => {
-    expect(h(HELD()).at(-1)).toBe("15 Oct, 9:00 · Held until it goes out");
-    expect(h(msg(STOPPED() as never, { reason: "owner_rejected", decided_at: "2026-10-14T01:00:00Z" })).at(-1)).toBe("6:30 · A person said not now");
+    expect(h(HELD()).at(-1)).toBe("15 Oct, 9 am · Held until it goes out");
+    expect(h(msg(STOPPED() as never, { reason: "owner_rejected", decided_at: "2026-10-14T01:00:00Z" })).at(-1)).toBe("6:30 am · A person said not now");
   });
   it("a message made by the shop's own template says so", () => {
     expect(h(msg(SENT() as never, { source: "system" }))[0]).toContain("Made from your own template");
   });
   it("blocked and failed end with 'Not sent' and 'Not delivered', each with the reason", () => {
-    expect(h(STOPPED()).at(-1)).toBe("13 Oct, 21:30 · Not sent: Customer said STOP");
+    expect(h(STOPPED()).at(-1)).toBe("13 Oct, 9:30 pm · Not sent: Customer said STOP");
     expect(h(FAILED()).at(-1)).toContain("Not delivered: WhatsApp did not take it");
   });
 });

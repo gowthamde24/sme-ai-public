@@ -78,7 +78,7 @@ describe("Needs you: each kind of card", () => {
     board([outbox()]);
     const a = cardOf(/^Reply to Lakshmi R\./);
     expect(within(a).getByText("Price · needs your OK")).toBeInTheDocument();
-    expect(within(a).getByText("8:42")).toBeInTheDocument(); // the clock of today, in India
+    expect(within(a).getByText("8:42 am")).toBeInTheDocument(); // the clock of today, in India
     expect(within(a).getByText(/ఈ చీర ధర 500 రూపాయలు మాత్రమే\./)).toHaveAttribute("lang", "te");
     expect(within(a).getByText("Goes out in Telugu")).toBeInTheDocument();
     expect(within(a).getByText(/Why it waits: It mentions money/)).toBeInTheDocument();
@@ -320,7 +320,7 @@ describe("Needs you: a visit your assistant proposed", () => {
     board([proposal()]);
     const a = card();
     expect(within(a).getByText("Visit · needs your OK")).toBeInTheDocument();
-    expect(within(a).getByText("Wed, 14 Oct, 11:00")).toBeInTheDocument();
+    expect(within(a).getByText("Wed, 14 Oct, 11 am")).toBeInTheDocument();
     expect(within(a).getByText("3 people")).toBeInTheDocument();
     expect(within(a).getByText("Bridal sarees")).toBeInTheDocument();
     expect(within(a).getByText("Hyderabad", { exact: false })).toBeInTheDocument();
@@ -360,10 +360,10 @@ describe("Needs you: a visit your assistant proposed", () => {
     expect(screen.getByRole("button", { name: "Move the visit" })).toBeDisabled(); // no time chosen yet
     await act(async () => fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-10-15" } }));
     expect(actions.visit.slots).toHaveBeenLastCalledWith("2026-10-15");
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^12:00/ })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^12 pm/ })));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Move the visit" })));
     expect(actions.visit.move).toHaveBeenCalledWith(VISIT_ID, "2026-10-15", "12:00");
-    expect(within(card()).getByText("Thu, 15 Oct, 12:00")).toBeInTheDocument(); // still a card: it is waiting for the customer again
+    expect(within(card()).getByText("Thu, 15 Oct, 12 pm")).toBeInTheDocument(); // still a card: it is waiting for the customer again
     expect(screen.getByRole("status")).toHaveTextContent(/^Moved to /);
     expect(within(card()).getAllByRole("button").map((b) => b.textContent)).toEqual(["Confirm the visit", "Change time", "Cancel the visit"]);
   });
@@ -372,7 +372,7 @@ describe("Needs you: a visit your assistant proposed", () => {
     actions.visit.move.mockResolvedValueOnce({ ok: false, error: "Every place at that time is taken. Choose another time." } as never);
     board([proposal()], { actions });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Change time" })));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^11:00/ })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^11 am/ })));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Move the visit" })));
     expect(screen.getByRole("alert")).toHaveTextContent("Every place at that time is taken. Choose another time.");
     expect(screen.getByRole("button", { name: "Move the visit" })).toBeInTheDocument();
@@ -624,7 +624,7 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
   it("a caller who agreed a visit time (C1 #354): the day and time in the title, Book opens Visits on that time, Done as before", async () => {
     const book = "/app/tenants/T/visits?date=2026-11-03&time=10:00&lead=22222222-2222-4222-8222-222222222222";
     const { actions } = board([person({ key: `visit_requested-${CALL_ID}`, visitAt: "2026-11-03T04:30:00Z", bookHref: book })]);
-    const a = cardOf(/^Ravi K\. wants to visit on .*10:00/);
+    const a = cardOf(/^Ravi K\. wants to visit on .*10 am/);
     expect(within(a).getByRole("link", { name: "Book" })).toHaveAttribute("href", book);
     expect(within(a).queryByRole("link", { name: "Call back" })).toBeNull();
     expect(within(a).getByText("Book it in Visits, then press Done.")).toBeInTheDocument();
@@ -635,7 +635,7 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
     const BOOK = "/app/tenants/T/visits?date=2026-11-03&time=10:00";
     const asked = { at: "2026-11-03T04:30:00Z", dayText: "Monday", timeText: null, bookable: true, reason: null };
     const visitCard = (over: Partial<Extract<NeedsCard, { type: "person" }>> = {}) => person({ key: `visit_requested-${CALL_ID}`, visitAt: "2026-11-03T04:30:00Z", bookHref: BOOK, book: { asked, name: "Ravi", base: "/app/tenants/T" }, ...over });
-    const booking = () => vi.fn(async () => ({ ok: true as const, message: "Visit booked: Mon, 3 Nov, 10:00", existing: null }));
+    const booking = () => vi.fn(async () => ({ ok: true as const, message: "Visit booked: Mon, 3 Nov, 10 am", existing: null }));
     it("Owner, Admin, Sales: 'Book this visit' instead of the Visits link; the press opens the form, books, and says so", async () => {
       const bookFromCall = booking();
       board([visitCard()], { actions: fakeActions({ bookFromCall }) });
@@ -644,11 +644,11 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
       await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Book this visit" })));
       expect(within(a).getByText("Booking also saves this caller as a customer.")).toBeInTheDocument();
       expect(within(a).getByLabelText("Name")).toHaveValue("Ravi");
-      const slot = await within(a).findByRole("button", { name: /^10:00/ });
+      const slot = await within(a).findByRole("button", { name: /^10 am/ });
       expect(slot).toHaveAttribute("aria-pressed", "true");
       await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Book visit" })));
       expect(bookFromCall).toHaveBeenCalledWith({ callId: CALL_ID, date: "2026-11-03", slot: "10:00", name: "Ravi" });
-      expect(screen.getAllByText("Visit booked: Mon, 3 Nov, 10:00").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Visit booked: Mon, 3 Nov, 10 am").length).toBeGreaterThan(0);
       expect(refresh).toHaveBeenCalled();
     });
     it("a Viewer, or a screen without the action: no button, the card as before", () => {

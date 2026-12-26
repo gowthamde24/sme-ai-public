@@ -4,6 +4,7 @@ import type { CampaignDetailOut } from "@contracts";
 
 import { say, type TodayWords } from "../today/today-words";
 import { card, secondary } from "../visits/styles";
+import { clockWord } from "@/lib/jobs/clock-words";
 import { exampleText, stepPhrase, type Field } from "./campaign-logic";
 
 const SAMPLE: Record<Field, string> = { name: "Ravi", amount: "₹12,500.00", due_date: "20 Dec 2026", reference: "INV-1001", business: "Your business" };
@@ -35,7 +36,7 @@ export function CampaignOverview({ base, campaign, words, canEdit, business = nu
       <section className={card}>
         <h2 className="font-display text-lg font-bold">{say(words, "camp.steps.title")}</h2>
         <ol className="list-inside list-decimal text-base">
-          {campaign.steps.map((s, i) => (<li key={i}>{stepPhrase(s.offset_days, phrase)}, {s.time}</li>))}
+          {campaign.steps.map((s, i) => (<li key={i}>{stepPhrase(s.offset_days, phrase)}, {clockWord(s.time)}</li>))}
         </ol>
         {campaign.kind === "offer" ? null : campaign.call_after_step ? <p className="text-base">{say(words, "camp.ov.call", { step: campaign.call_after_step, hours: campaign.call_wait_hours })}</p> : <p className="text-sm text-muted">{say(words, "camp.ov.nocall")}</p>}
       </section>

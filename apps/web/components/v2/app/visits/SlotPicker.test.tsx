@@ -22,17 +22,17 @@ describe("the day and time picker", () => {
     const load = vi.fn(async (d: string) => ({ ok: true, slots: slotsJson(d, { "10:30": 1, "11:00": 0 }) }));
     await mount(load);
     expect(load).toHaveBeenCalledWith(TODAY);
-    expect(screen.getByRole("button", { name: /^10:00\s*2 free$/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /^10:30\s*1 free$/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /^11:00\s*Full$/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^10 am\s*2 free$/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^10:30 am\s*1 free$/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^11 am\s*Full$/ })).toBeDisabled();
     expect(screen.getByText("Wednesday, 14 October 2026")).toBeInTheDocument();
   });
   it("choosing a time reports the day and the time, and marks it pressed", async () => {
     const onPick = vi.fn();
     await mount(async (d) => ({ ok: true, slots: slotsJson(d) }), { onPick });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^10:30/ })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^10:30 am/ })));
     expect(onPick).toHaveBeenLastCalledWith({ date: TODAY, slot: "10:30" });
-    expect(screen.getByRole("button", { name: /^10:30/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^10:30 am/ })).toHaveAttribute("aria-pressed", "true");
   });
   it("changing the day asks for that day and forgets the time", async () => {
     const load = vi.fn(async (d: string) => ({ ok: true, slots: slotsJson(d) }));
@@ -53,7 +53,7 @@ describe("the day and time picker", () => {
   it("an earlier slot of today can still be chosen (a walk-in), drawn quietly with a dashed edge and no label", async () => {
     const earlier = { ...slotsJson(TODAY), slots: slotsJson(TODAY).slots.map((s, i) => ({ ...s, past: i === 0 })) };
     await mount(async () => ({ ok: true, slots: earlier }));
-    const b = screen.getByRole("button", { name: "10:00" });
+    const b = screen.getByRole("button", { name: "10 am" });
     expect(b).toBeEnabled();
     expect(b.className).toContain("border-dashed");
   });
@@ -85,6 +85,6 @@ describe("the day and time picker", () => {
   });
   it("the times are at least 44 px high", async () => {
     await mount(async (d) => ({ ok: true, slots: slotsJson(d) }));
-    expect(screen.getByRole("button", { name: /^10:00/ }).className).toContain("min-h-12");
+    expect(screen.getByRole("button", { name: /^10 am/ }).className).toContain("min-h-12");
   });
 });

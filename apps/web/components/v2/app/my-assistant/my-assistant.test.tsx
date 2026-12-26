@@ -62,35 +62,35 @@ describe("Go live and Pause", () => {
   it("an admin gets a line that says who can, and no button", () => {
     draw({ owner: false });
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByText("Only the owner can go live or pause.")).toBeInTheDocument();
+    expect(screen.getByText("Only the owner can turn it on or off.")).toBeInTheDocument();
   });
   it("Go live asks the server, says it is live and redraws the page (the menu's badge)", async () => {
     const act = draw();
-    fireEvent.click(screen.getByRole("button", { name: "Go live" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your assistant is live."));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your assistant is on."));
     expect(act).toHaveBeenCalledWith("go-live");
     expect(refresh).toHaveBeenCalled();
   });
   it("while live the button is Pause", async () => {
     const act = draw({ state: "live" }, ok("in_training"));
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     // asked once first (owner, 24 Dec 2026): "Keep it on" changes nothing
     expect(screen.getByText(/^Calls to your number will not be answered while your assistant is off\..*It takes a few minutes\.$/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keep it on" }));
     expect(act).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     fireEvent.click(screen.getByRole("button", { name: "Turn off calls" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your assistant is paused."));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your assistant is off."));
     expect(act).toHaveBeenCalledWith("pause");
   });
   it("with something missing the button is OFF and the reason is beside it, always in view, with the link that fixes each (owner's audit, 9 Dec: one Go live, disabled with the reason)", () => {
     const act = draw({ canGoLive: false, missing: ["phone_number"] });
-    const button = screen.getByRole("button", { name: "Go live" });
+    const button = screen.getByRole("button", { name: "Turn on" });
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(act).not.toHaveBeenCalled();
     const box = document.querySelector('[data-part="mya-missing"]') as HTMLElement;
-    expect(box).toHaveTextContent("To go live we still need a phone number for calls.");
+    expect(box).toHaveTextContent("To turn it on we still need a phone number for calls.");
     expect(button).toHaveAttribute("aria-describedby", box.id);
     expect(within(box).getByRole("link", { name: "Open Phone numbers" })).toHaveAttribute("href", `${BASE}/phone-number`);
     expect(within(box).queryByRole("link", { name: "Add your business name" })).toBeNull();
@@ -98,13 +98,13 @@ describe("Go live and Pause", () => {
   });
   it("when the API still says not ready, the list opens with what it says is missing", async () => {
     draw({}, vi.fn(async () => ({ ok: false as const, error: "missing" as const, missing: ["business_name" as const] })));
-    fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     const box = await screen.findByRole("status");
     expect(within(box).getByRole("link", { name: "Add your business name" })).toHaveAttribute("href", `${BASE}/settings?section=business`);
   });
   it("lists both when the status could not say what is missing", () => {
     draw({ canGoLive: false, missing: [] });
-    fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
   it.each([
@@ -113,12 +113,12 @@ describe("Go live and Pause", () => {
     ["not_available", "This is not switched on yet."],
   ] as const)("a %s answer is said in plain words", async (error, text) => {
     draw({}, vi.fn(async () => ({ ok: false as const, error })));
-    fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
   });
   it("a failing call is 'down', never a crash", async () => {
     draw({}, vi.fn(async () => Promise.reject(new Error("net"))));
-    fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That did not work");
   });
   it("two of them on one page keep their own ids", () => {
@@ -128,7 +128,7 @@ describe("Go live and Pause", () => {
         <GoLiveButton state="not_live" canGoLive={false} missing={["phone_number"]} owner act={ok("live")} base={BASE} />
       </>,
     );
-    screen.getAllByRole("button", { name: "Go live" }).forEach((b) => fireEvent.click(b));
+    screen.getAllByRole("button", { name: "Turn on" }).forEach((b) => fireEvent.click(b));
     const ids = [...document.querySelectorAll('[data-part="mya-missing"]')].map((n) => n.id);
     expect(new Set(ids).size).toBe(2);
     expect(fixHref(BASE, "phone_number")).toBe(`${BASE}/phone-number`);
@@ -138,7 +138,7 @@ describe("Go live and Pause", () => {
 describe("the Go live tab", () => {
   const status = (over = {}) => ({ state: "not_live" as const, canGoLive: false, missing: ["phone_number" as const], usingDefaults: ["voice" as const, "rules" as const], ...over });
   it("ticks what is done, links what is not, lists the parts on defaults (and says that is fine) and carries the button", () => {
-    render(<GoLivePanel base={BASE} status={status()} button={<button type="button">Go live</button>} mock />);
+    render(<GoLivePanel base={BASE} status={status()} button={<button type="button">Turn on</button>} mock />);
     const rows = [...document.querySelectorAll('[data-part="mya-requirements"] li')];
     expect(rows.map((r) => r.getAttribute("data-done"))).toEqual(["true", "false"]);
     expect(rows[0]).toHaveTextContent("✓Your business nameDone");
@@ -146,7 +146,7 @@ describe("the Go live tab", () => {
     const defaults = within(document.querySelector('[data-part="mya-defaults-list"]') as HTMLElement).getAllByRole("link");
     expect(defaults.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["Voice & tone", `${BASE}/ai-team/training?section=voice`], ["Rules", `${BASE}/ai-team/training?section=rules`]]);
     expect(screen.getByText(/You can change them any time/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go live" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn on" })).toBeInTheDocument();
     expect(document.querySelector('[data-status="no_answer"]')).toBeNull(); // the state is said once, by the page header's chip
     expect(screen.getByText(/going live here only changes the status shown/)).toBeInTheDocument();
   });
@@ -166,7 +166,7 @@ describe("the Go live tab", () => {
     expect(document.body.textContent).not.toMatch(/is answering customers/);
     expect(document.querySelector('[data-part="mya-defaults-list"]')).toHaveTextContent("You can also change");
   });
-  it("before going live it says what going live does", () => {
+  it("before it is turned on it says what that does", () => {
     render(<GoLivePanel base={BASE} status={status()} button={null} mock={false} />);
     expect(screen.getByText(/answer real customers by phone and chat/)).toBeInTheDocument();
   });

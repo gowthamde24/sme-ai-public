@@ -10,12 +10,12 @@ Between 1 and 20. Most businesses keep it at 3.
 Saving needs your two-step code first (sign in again with it).
 {label="Quiet hours"}
 ## Quiet hours
-India time. Nothing goes out from the start hour until the end hour; what is due waits for the morning. Start between 19:00 and 23:00, end between 07:00 and 10:00. Quiet hours start
+India time. Nothing goes out from the start hour until the end hour; what is due waits for the morning. Start between 7 pm and 11 pm, end between 7 am and 10 am. Quiet hours start
 <select label="Quiet hours start">
-  options: 19:00=19 | 20:00=20 | 21:00=21* | 22:00=22 | 23:00=23
+  options: 7 pm=19 | 8 pm=20 | 9 pm=21* | 10 pm=22 | 11 pm=23
 Quiet hours end
 <select label="Quiet hours end">
-  options: 07:00=7 | 08:00=8 | 09:00=9* | 10:00=10
+  options: 7 am=7 | 8 am=8 | 9 am=9* | 10 am=10
 [button type=submit: Save quiet hours]
 Saving needs your two-step code first (sign in again with it).
 {label="Visit reminders"}
@@ -24,7 +24,7 @@ These are the standard settings. Save your own to replace them. Your assistant r
 <checkbox label="Remind the evening before" checked>
 Remind the evening before From
 <select label="From">
-  options: 09:00=9 | 10:00=10 | 11:00=11 | 12:00=12 | 13:00=13 | 14:00=14 | 15:00=15 | 16:00=16 | 17:00=17 | 18:00=18* | 19:00=19 | 20:00=20
+  options: 9 am=9 | 10 am=10 | 11 am=11 | 12 pm=12 | 1 pm=13 | 2 pm=14 | 3 pm=15 | 4 pm=16 | 5 pm=17 | 6 pm=18* | 7 pm=19 | 8 pm=20
 From this hour until quiet hours start, on the evening before the visit.
 <checkbox label="Send a heads-up before the visit" checked>
 Send a heads-up before the visit How long before
@@ -49,9 +49,9 @@ Working for this business
 Last checked
 2 min ago
 Next check
-10:01
+10:01 am
 Last did something
-9:00
+9 am
 Today
 - 2 sent
 - 1 reminders

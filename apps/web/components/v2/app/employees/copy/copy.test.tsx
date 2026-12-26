@@ -275,7 +275,7 @@ describe("a shop that is paused", () => {
     fireEvent.click(create());
     await screen.findByText("Arjun is ready");
     expect(part("copy-paused")).toHaveTextContent("nobody answers calls on any of your numbers now");
-    expect(screen.getByRole("link", { name: "Start it again in My assistant" })).toHaveAttribute("href", "/b/my-assistant");
+    expect(screen.getByRole("link", { name: "Turn it on again in My assistant" })).toHaveAttribute("href", "/b/my-assistant");
     fireEvent.click(screen.getByRole("button", { name: /Let Arjun answer/ }));
     expect(part("copy-number")).not.toHaveTextContent(/answers now|From the next call/);
     fireEvent.click(screen.getByRole("button", { name: "Yes, change it" }));
@@ -284,8 +284,8 @@ describe("a shop that is paused", () => {
   });
   it("held by support: no way to start it is offered", () => {
     render(<PausedNote by="support" words={words} base="/b" />);
-    expect(part("copy-paused")).toHaveTextContent(`${BRAND_NAME} support has paused your assistant`);
-    expect(part("copy-paused")).toHaveTextContent("Only support can start it again.");
+    expect(part("copy-paused")).toHaveTextContent(`${BRAND_NAME} support has turned your assistant off`);
+    expect(part("copy-paused")).toHaveTextContent("Only support can turn it on again.");
     expect(screen.queryByRole("link")).toBeNull();
   });
 });

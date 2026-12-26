@@ -7,20 +7,20 @@ import { FAQ_A_MAX, FAQ_MAX, FAQ_Q_MAX, checkFaq, type JobFaq, type JobFindsOut 
 
 import { Tick } from "../../ds/Tick";
 import type { Say } from "../../words";
-import { jobBtnMain, jobBtnQuiet, jobCard, jobH2 } from "./types";
+import { Fold } from "./Fold";
+import { jobBtnMain, jobBtnQuiet } from "./types";
 
 /** "What it finds out": a round tick per thing the assistant asks about, saved when it is ticked. */
 export function FindsOutCard({ items, enabled, t, disabled, onChange }: { items: readonly JobFindsOut[]; enabled: Readonly<Record<string, boolean>>; t: Say; disabled: boolean; onChange: (key: string, on: boolean) => void }) {
   if (items.length === 0) return null;
   return (
-    <section data-part="job-finds" className={jobCard}>
-      <h2 className={jobH2}>{t("jobs.page.finds")}</h2>
+    <Fold part="job-finds" title={t("jobs.page.finds")} count={items.filter((f) => enabled[f.key] ?? f.enabled).length}>
       <div className="mt-1.5 flex flex-col">
         {items.map((f) => (
           <Tick key={f.key} data-finds={f.key} label={t(`jobs.finds.${f.key}`)} checked={enabled[f.key] ?? f.enabled} disabled={disabled} onChange={(e) => onChange(f.key, e.target.checked)} />
         ))}
       </div>
-    </section>
+    </Fold>
   );
 }
 
@@ -52,8 +52,7 @@ export function FaqCard({ faqs, t, disabled, error, onAdd, onRemove }: { faqs: r
   }
 
   return (
-    <section data-part="job-faqs" className={jobCard}>
-      <h2 className={jobH2}>{t("jobs.page.faqs")}</h2>
+    <Fold part="job-faqs" title={t("jobs.page.faqs")} count={faqs.length}>
       <p className="m-0 mt-1 text-sm text-muted">{t("jobs.job.faq.help")}</p>
       {faqs.length === 0 ? (
         <p data-empty="faqs" className="m-0 mt-3 text-[15px] text-muted">
@@ -119,6 +118,6 @@ export function FaqCard({ faqs, t, disabled, error, onAdd, onRemove }: { faqs: r
           {error}
         </p>
       ) : null}
-    </section>
+    </Fold>
   );
 }

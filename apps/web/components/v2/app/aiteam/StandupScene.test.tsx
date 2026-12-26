@@ -61,7 +61,7 @@ describe("the stand-up scene", () => {
     expect(screen.getByText("Caller is reporting")).toBeInTheDocument();
     expect(screen.getByText("1 of 3")).toBeInTheDocument();
     expect(document.querySelector("[data-part=words]")).toHaveTextContent("Good morning.");
-    expect(screen.getByText("Today, 09:00")).toBeInTheDocument();
+    expect(screen.getByText("Today, 9 am")).toBeInTheDocument();
     for (const h of ORBS) expect(document.querySelector(`[data-orb=${h}]`)).not.toBeNull();
     expect(document.querySelector("[data-orb=caller]")).toHaveAttribute("data-speaking");
   });
@@ -116,8 +116,8 @@ describe("the stand-up scene", () => {
   });
   it("no stand-up yet today: before opening time it says when it comes (no button); after it, not made yet with the button; with no assistant saved, set it up first with a link (no button)", () => {
     const remake = vi.fn();
-    const { unmount } = render(scene(null, { remake, waiting: { kind: "before", time: "09:00" } }));
-    expect(screen.getByText("Comes at 09:00")).toBeInTheDocument();
+    const { unmount } = render(scene(null, { remake, waiting: { kind: "before", time: "9 am" } }));
+    expect(screen.getByText("Comes at 9 am")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Make it now" })).toBeNull();
     unmount();
     const b = render(scene(null, { remake, waiting: { kind: "notyet" } }));
@@ -131,7 +131,7 @@ describe("the stand-up scene", () => {
   });
   it("a past day's chip carries the day, a draft carries the mark, and the follow-up link keeps the date", () => {
     render(scene(standup({ draft: true }), { isToday: false, date: "2026-11-05", dayLabel: "Thu, 5 November" }));
-    expect(screen.getByText("Thu, 5 November, 09:00")).toBeInTheDocument();
+    expect(screen.getByText("Thu, 5 November, 9 am")).toBeInTheDocument();
     expect(document.querySelector("[data-part=draft]")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Ask a follow-up" }).getAttribute("href")).toContain("05%2F11");
   });
@@ -149,7 +149,7 @@ describe("the stand-up scene", () => {
     const made = vi.fn(async () => ({ ok: true as const, standup: standup({ generatedAt: "2026-11-09T06:30:00Z" }) }));
     render(scene(null, { remake: made, waiting: { kind: "notyet" } }));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Make it/ })));
-    expect(screen.getByText(/^Made at \d{2}:\d{2}$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Made at \d{1,2}(:\d{2})? [ap]m$/)).toBeInTheDocument();
     cleanup();
     render(scene(standup({ leftToday: 0 }), { remake }));
     expect(screen.getByText("No more today.")).toBeInTheDocument();

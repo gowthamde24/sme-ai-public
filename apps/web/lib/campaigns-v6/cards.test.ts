@@ -69,9 +69,9 @@ describe("campaign cards", () => {
 describe("calling hours in a line", () => {
   const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   it("joins days in a row and lists the others", () => {
-    expect(hoursLine({ days: [1, 2, 3, 4, 5, 6], fromMinute: 540, toMinute: 1140, from: "assistant" }, names, "to")).toBe("Mon to Sat, 09:00 to 19:00");
-    expect(hoursLine({ days: [1, 3, 5], fromMinute: 600, toMinute: 1050, from: "default" }, names, "to")).toBe("Mon, Wed, Fri, 10:00 to 17:30");
-    expect(hoursLine({ days: [2], fromMinute: 540, toMinute: 600, from: "default" }, names, "to")).toBe("Tue, 09:00 to 10:00");
-    expect(hoursLine({ days: [], fromMinute: 540, toMinute: 600, from: "default" }, names, "to")).toBe("09:00 to 10:00");
+    expect(hoursLine({ days: [1, 2, 3, 4, 5, 6], fromMinute: 540, toMinute: 1140, from: "assistant" }, names, "to")).toBe("Mon to Sat, 9 am to 7 pm");
+    expect(hoursLine({ days: [1, 3, 5], fromMinute: 600, toMinute: 1050, from: "default" }, names, "to")).toBe("Mon, Wed, Fri, 10 am to 5:30 pm");
+    expect(hoursLine({ days: [2], fromMinute: 540, toMinute: 600, from: "default" }, names, "to")).toBe("Tue, 9 am to 10 am");
+    expect(hoursLine({ days: [], fromMinute: 540, toMinute: 600, from: "default" }, names, "to")).toBe("9 am to 10 am");
   });
 });

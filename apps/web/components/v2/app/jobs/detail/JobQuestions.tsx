@@ -7,7 +7,8 @@ import { checkQualification, LIMITS, opsFor, type Condition, type Op, type QType
 
 import type { Reply } from "../../cc/kit";
 import { fieldHelp, fieldInput, fieldLabel } from "../../ui";
-import { jobBtnMain, jobBtnQuiet, jobCard, jobH2 } from "./types";
+import { Fold } from "./Fold";
+import { jobBtnMain, jobBtnQuiet } from "./types";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 type Draft = { key: string; text: string; type: QType; options: string; unit: string; min: string; max: string };
@@ -75,11 +76,9 @@ export function JobQuestions({ initial, t, canChange, save }: { initial: Qualifi
   };
   const off = !canChange || busy;
   return (
-    <section data-part="job-questions" className={`${jobCard} flex flex-col gap-4`} aria-labelledby="jq-h">
-      <div>
-        <h2 id="jq-h" className={jobH2}>{t("jobs.q.title")}</h2>
-        <p className="m-0 mt-1 text-sm text-muted">{t("jobs.q.sub")}</p>
-      </div>
+    <Fold part="job-questions" title={t("jobs.q.title")} count={drafts.length}>
+      <div className="mt-1 flex flex-col gap-4">
+      <p className="m-0 text-sm text-muted">{t("jobs.q.sub")}</p>
       {drafts.length === 0 ? <p data-part="job-questions-empty" className="m-0 text-[15px] text-muted">{t("jobs.q.empty")}</p> : null}
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {drafts.map((d, i) => (
@@ -219,6 +218,7 @@ export function JobQuestions({ initial, t, canChange, save }: { initial: Qualifi
       ) : (
         <p className={`${fieldHelp} m-0`}>{t("jobs.q.owneronly")}</p>
       )}
-    </section>
+      </div>
+    </Fold>
   );
 }

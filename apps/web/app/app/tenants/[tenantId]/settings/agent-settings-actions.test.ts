@@ -79,7 +79,7 @@ describe("quiet hours (job BE on BB's API)", () => {
   const good = { quiet_hours_start: 22, quiet_hours_end: 8, auto_send_enabled: true, per_customer_daily_limit: 4 };
   it("saves the hours with the sending values on record, says the hours in force, and reads Settings and the Outbox again", async () => {
     putOutboxSettings.mockResolvedValue({ platform_switch_on: true, auto_send_enabled: true, per_customer_daily_limit: 4, quiet_hours_start: 22, quiet_hours_end: 8 });
-    expect(await saveQuietHoursAction(T, good)).toEqual({ ok: true, message: expect.stringContaining("Quiet hours are now 22:00 to 08:00.") });
+    expect(await saveQuietHoursAction(T, good)).toEqual({ ok: true, message: expect.stringContaining("Quiet hours are now 10 pm to 8 am.") });
     expect(putOutboxSettings).toHaveBeenCalledWith("tok", T, good);
     expect(revalidatePath).toHaveBeenCalledWith(`/app/tenants/${T}/settings`);
     expect(revalidatePath).toHaveBeenCalledWith(`/app/tenants/${T}/outbox`);
@@ -92,7 +92,7 @@ describe("quiet hours (job BE on BB's API)", () => {
     ["an hour that is not whole", { quiet_hours_start: 21.5 }],
     ["an hour that is a word", { quiet_hours_end: "nine" }],
   ])("%s never reaches the API and is explained", async (_n, over) => {
-    expect(await saveQuietHoursAction(T, { ...good, ...over } as never)).toEqual({ ok: false, error: "Pick a start between 19:00 and 23:00 and an end between 07:00 and 10:00. Nothing was changed." });
+    expect(await saveQuietHoursAction(T, { ...good, ...over } as never)).toEqual({ ok: false, error: "Pick a start between 7 pm and 11 pm and an end between 7 am and 10 am. Nothing was changed." });
     expect(putOutboxSettings).not.toHaveBeenCalled();
   });
   it("refuses a bad sending value or workspace before the API", async () => {

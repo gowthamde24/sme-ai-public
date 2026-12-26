@@ -72,8 +72,8 @@ describe("visit reminders", () => {
   it("the hours offered are 9 to 20 only (never at or after 21:00), and the minutes stay inside the API's bounds", () => {
     render(<RemindersForm words={WORDS} settings={schedulerSettings()} save={ok("x")} />);
     const hours = within(screen.getByLabelText("From")).getAllByRole("option").map((o) => o.textContent);
-    expect(hours[0]).toBe("09:00");
-    expect(hours.at(-1)).toBe("20:00");
+    expect(hours[0]).toBe("9 am");
+    expect(hours.at(-1)).toBe("8 pm");
     const heads = within(screen.getByLabelText("How long before")).getAllByRole("option").map((o) => Number(o.getAttribute("value")));
     expect(Math.min(...heads)).toBe(60);
     expect(Math.max(...heads)).toBe(480);
@@ -126,8 +126,8 @@ describe("quiet hours (editable within the API's limits, job BE)", () => {
     show();
     expect(screen.getByLabelText("Quiet hours start")).toHaveValue("21");
     expect(screen.getByLabelText("Quiet hours end")).toHaveValue("9");
-    expect(options("Quiet hours start")).toEqual(["19:00", "20:00", "21:00", "22:00", "23:00"]);
-    expect(options("Quiet hours end")).toEqual(["07:00", "08:00", "09:00", "10:00"]);
+    expect(options("Quiet hours start")).toEqual(["7 pm", "8 pm", "9 pm", "10 pm", "11 pm"]);
+    expect(options("Quiet hours end")).toEqual(["7 am", "8 am", "9 am", "10 am"]);
     expect(screen.getByText(/India time\. Nothing goes out from the start hour until the end hour/)).toBeInTheDocument();
   });
 
@@ -153,11 +153,11 @@ describe("quiet hours (editable within the API's limits, job BE)", () => {
 
   it("one sentence when the evening reminder falls INSIDE the quiet hours (no evening reminder; the heads-up still goes), following the start as it is picked", () => {
     show(schedulerSettings({ reminder_evening_enabled: true, reminder_evening_hour: 20 }));
-    expect(document.querySelector('[data-note="evening-inside-quiet"]')).toBeNull(); // 20:00 is before 21:00
+    expect(document.querySelector('[data-note="evening-inside-quiet"]')).toBeNull(); // 8 pm is before 9 pm
     fireEvent.change(screen.getByLabelText("Quiet hours start"), { target: { value: "20" } });
-    expect(document.querySelector('[data-note="evening-inside-quiet"]')).toHaveTextContent("The evening reminder (20:00) is inside quiet hours that start at 20:00, so no evening reminder is sent. The heads-up before the visit still goes.");
+    expect(document.querySelector('[data-note="evening-inside-quiet"]')).toHaveTextContent("The evening reminder (8 pm) is inside quiet hours that start at 8 pm, so no evening reminder is sent. The heads-up before the visit still goes.");
     fireEvent.change(screen.getByLabelText("Quiet hours start"), { target: { value: "19" } });
-    expect(document.querySelector('[data-note="evening-inside-quiet"]')).toHaveTextContent("quiet hours that start at 19:00");
+    expect(document.querySelector('[data-note="evening-inside-quiet"]')).toHaveTextContent("quiet hours that start at 7 pm");
     fireEvent.change(screen.getByLabelText("Quiet hours start"), { target: { value: "23" } });
     expect(document.querySelector('[data-note="evening-inside-quiet"]')).toBeNull();
   });
@@ -200,8 +200,8 @@ describe("Your assistant's checks card", () => {
     render(<SchedulerCard words={WORDS} status={status({ next_run_at: "2026-10-14T04:31:00Z" })} now={NOW} />);
     expect(screen.getByText("Working for this business")).toBeInTheDocument();
     expect(screen.getByText("2 min ago")).toBeInTheDocument();
-    expect(screen.getByText("10:01")).toBeInTheDocument();
-    expect(screen.getByText("9:00")).toBeInTheDocument(); // last activity 03:30Z
+    expect(screen.getByText("10:01 am")).toBeInTheDocument();
+    expect(screen.getByText("9 am")).toBeInTheDocument(); // last activity 03:30Z
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["2 sent", "1 reminders", "0 marked did not come", "0 failed", "0 errors"]);
     expect(document.querySelector('[data-scheduler="stale"]')).toBeNull();
   });

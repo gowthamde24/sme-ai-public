@@ -12,37 +12,37 @@ Pick a date
 -
 {label="Priya S. + 2 · Hyderabad"} Confirmed
 ### Priya S. + 2 · Hyderabad
-10:30 – 11:00 3 people Sri Lakshmi Silks Bridal sarees
+10:30 am – 11 am 3 people Sri Lakshmi Silks Bridal sarees
 -
 {label="Anita R. · Hyderabad"} Proposed by your assistant · waiting for you
 ### Anita R. · Hyderabad
-12:00 – 12:30 1 person Sri Lakshmi Silks
+12 pm – 12:30 pm 1 person Sri Lakshmi Silks
 {label="Finished"}
 ### Finished
 -
 {label="Lakshmi Textiles + 1 · Hyderabad"} Done Will come back
 ### Lakshmi Textiles + 1 · Hyderabad
-10:00 – 10:30 2 people Sri Lakshmi Silks Silk saree wholesale
+10 am – 10:30 am 2 people Sri Lakshmi Silks Silk saree wholesale
 {label="Free times"}
 ### Free times
-- 10:00
-- 10:30
-- 11:30
-- 12:00
-- 12:30
-- 13:00
-- 13:30
-- 14:00
-- 14:30
-- 15:00
-- 15:30
-- 16:00
-- 16:30
-- 17:00
-- 17:30
-- 18:00
-- 18:30
-- 19:00
-- 19:30
-- 20:00
+- 10 am
+- 10:30 am
+- 11:30 am
+- 12 pm
+- 12:30 pm
+- 1 pm
+- 1:30 pm
+- 2 pm
+- 2:30 pm
+- 3 pm
+- 3:30 pm
+- 4 pm
+- 4:30 pm
+- 5 pm
+- 5:30 pm
+- 6 pm
+- 6:30 pm
+- 7 pm
+- 7:30 pm
+- 8 pm
 You can look at the visits. Booking and changing them is for the owner, admins and sales.

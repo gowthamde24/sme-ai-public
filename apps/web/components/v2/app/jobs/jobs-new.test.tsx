@@ -326,7 +326,7 @@ describe("the Jobs page with no jobs yet", () => {
   const stuff = { suggestions: mockSuggestions(SAREE).items, suggestionActions: { start: vi.fn(async (kind: Parameters<typeof mockStartedFor>[0]) => ({ ok: true as const, data: mockStartedFor(kind) })) } };
   it("shows the suggested jobs inline (a Start each, a way to look first) and a way to say it instead, in place of the plain note", async () => {
     const { container } = render(<JobsList jobs={[]} filter="all" words={words} base={BASE} actions={null} {...stuff} />);
-    expect(screen.getByRole("heading", { name: "No team members yet" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No jobs yet" })).toBeInTheDocument();
     expect(container.querySelectorAll("[data-suggestion]")).toHaveLength(4);
     expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(4);
     expect(screen.getAllByRole("link", { name: "Look first" })[0]).toHaveAttribute("href", `${BASE}/jobs/new?look=speed_to_lead`);

@@ -109,7 +109,7 @@ describe("Settings (design system v6)", () => {
     render(<SettingsV6 {...props()} />);
     const week = card("settings-business").querySelector('[data-part="week"]') as HTMLElement;
     expect([...week.querySelectorAll("[data-day]")].map((d) => d.getAttribute("data-day"))).toEqual(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
-    expect(week.querySelector('[data-day="fri"]')).toHaveTextContent("Fri10:00-24:00");
+    expect(week.querySelector('[data-day="fri"]')).toHaveTextContent("Fri10 am–12 am");
     const sun = week.querySelector('[data-day="sun"]') as HTMLElement;
     expect(sun).toHaveAttribute("data-closed", "true");
     expect(sun).toHaveTextContent("SunClosed");

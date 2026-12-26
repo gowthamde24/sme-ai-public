@@ -113,11 +113,11 @@ describe("Overview", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Another AI employee already has that name. Pick a different name.");
   });
 
-  it("is a real switch: red and 'Paused' when off, green and 'On' when on; a tap asks once and turns it on, Pause is at once", async () => {
+  it("is a real switch: red and 'Off' when off, green and 'On' when on; a tap asks once and turns it on, Pause is at once", async () => {
     const { a } = show({ employee: employee({ status: "paused" }) });
     const sw = await screen.findByRole("switch", { name: "Sunita" });
     expect(sw).toHaveAttribute("aria-checked", "false");
-    expect(sw).toHaveTextContent("Paused");
+    expect(sw).toHaveTextContent("Off");
     fireEvent.click(sw);
     expect(screen.getByText("This assistant will talk to your customers. Turn on?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -177,7 +177,7 @@ describe("Overview", () => {
     const { a } = show();
     a.setStatus.mockResolvedValueOnce({ ok: false, error: "last_default" });
     fireEvent.click(await screen.findByRole("switch", { name: "Sunita" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The main assistant cannot be paused or archived.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The main assistant cannot be turned off or archived here.");
   });
 });
 
@@ -186,7 +186,7 @@ describe("a reader (not owner or admin)", () => {
     show({ canEdit: false });
     expect(await screen.findByLabelText("Name")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
     expect(screen.getByText("Only the owner or an admin can add or change AI employees.")).toBeInTheDocument();
   });
@@ -196,7 +196,7 @@ describe("the main assistant (default employee)", () => {
   it("has no status buttons and says what it is", async () => {
     show({ employee: defaultEmployee() });
     expect(await screen.findByText("Answers every call and chat unless another AI employee has that number.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
   });
 

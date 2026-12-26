@@ -37,14 +37,14 @@ form:
 [button type=button: Details]
 - Visit
 ### Your assistant proposed a visit for Priya S.
-· Thu, 8 Oct, 11:00 · 3 people · Bridal sarees
+· Thu, 8 Oct, 11 am · 3 people · Bridal sarees
 [button type=button: Confirm the visit]
 [button type=button: Details]
 {role=status}
 [Trips today 2 1 on the way · 0 delivered](/app/tenants/22222222-2222-2222-2222-222222222222/orders/trips) [Quotes waiting 1 1 drafts wait for your approval](/app/tenants/22222222-2222-2222-2222-222222222222/quotes) [Dues this week ₹80,000 Already overdue: ₹50,000](/app/tenants/22222222-2222-2222-2222-222222222222/dues)
 {label="Site visits today"}
 ## Site visits today
-3 visits · 10:30 Anita R. [Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
+3 visits · 10:30 am Anita R. [Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
 {label="Office"}
 ## Office
 [+1 more](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team)

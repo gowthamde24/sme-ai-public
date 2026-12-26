@@ -28,7 +28,7 @@ What your assistant asks
 - What is your price per bag today?
 - Which day can you deliver?
 When
-6 Oct, 10:00 to 19:00
+6 Oct, 10 am to 7 pm
 Estimate
 24 minutes of calls · 12 calls · about ₹30 An estimate worked out by the system from today's prices. The real figure can differ a little.
 Limits

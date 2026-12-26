@@ -261,9 +261,9 @@ describe("the header says 'Ready to answer' only while the assistant is live (pl
   });
 
   it.each([
-    ["paused", "Paused"],
-    ["line_on", "Phone line on · Not live yet"],
-    ["not_live", "Not live yet"],
+    ["paused", "Off"],
+    ["line_on", "Phone line on · assistant not on yet"],
+    ["not_live", "Not on yet"],
   ] as const)("%s: a grey '%s' that opens My assistant, never 'Ready to answer'", (answer, text) => {
     render(provider(<TodayBand {...props({ answer, words: MYA })} />));
     expect(document.querySelector('[data-part="ready"]')).toBeNull();

@@ -1,3 +1,4 @@
+import { fmtMinutes } from "@/lib/jobs/clock";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
 
 import { GOALS, SOURCE_TAGS } from "./types";
@@ -13,7 +14,7 @@ export const languageNames = (): Record<string, string> => ({ ...CALL_LANG_NAMES
 export const channelNames = (words: Readonly<Record<string, string>>): Record<string, string> => ({ call: words["pc.channel.call"] ?? "call", whatsapp: words["pc.channel.whatsapp"] ?? "whatsapp", both: words["pc.channel.both"] ?? "both" });
 
 /** Minutes after midnight as "09:30". */
-export const clockText = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+export const clockText = (minute: number): string => fmtMinutes(minute);
 
 /** Seconds as "1 min 36 s" (or "45 s"): words come from the page's own dictionary. */
 export function durationText(seconds: number | null, words: Readonly<Record<string, string>>): string {

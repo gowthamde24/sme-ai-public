@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { clockWord } from "@/lib/jobs/clock-words";
 import type { SetupField } from "@/lib/api/setup-draft";
 
 import { btnQuiet, checkBox, checkRow, fieldHelp, fieldInput, fieldLabel, fieldsetLine, fieldTextarea, fieldBlock } from "../../ui";
@@ -58,7 +59,9 @@ function Clock({ name, word, value, times, onPick, t, errorId }: { name: string;
       <select aria-label={name} aria-describedby={errorId} value={value} onChange={(e) => onPick(e.target.value)} className={`${fieldInput} tabular-nums`}>
         <option value="">{t("og.hours.pick")}</option>
         {(value === "" || times.includes(value) ? times : [...times, value].sort()).map((c) => (
-          <option key={c}>{c}</option>
+          <option key={c} value={c}>
+            {clockWord(c)}
+          </option>
         ))}
       </select>
     </label>

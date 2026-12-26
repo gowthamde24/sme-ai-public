@@ -1,7 +1,8 @@
 import Link from "next/link";
 
+import { fmtMinutes } from "@/lib/jobs/clock";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
-import { RESPONSIBILITIES, hhmm, type Employee } from "@/lib/employees/types";
+import { RESPONSIBILITIES, type Employee } from "@/lib/employees/types";
 
 import { btnMain, btnQuiet, fieldHelp, kvList } from "../../ui";
 import type { Say } from "../../words";
@@ -18,7 +19,7 @@ export function StepOn({ t, d, employee, catalogue, base, busy, turnOn }: { t: S
     [t("emp.wiz.step.name"), employee?.name ?? d.name.trim()],
     [t("emp.wiz.sum.langs"), langs.join(" · ")],
     [t("emp.wiz.sum.ask"), d.askFirst.length ? d.askFirst.map((a) => t(`emp.ask.${a}`)).join(", ") : t("emp.wiz.sum.ask_none")],
-    [t("emp.wiz.hours.h"), hours.ok && hours.hours ? t("emp.wiz.sum.hours_only", { days, from: hhmm(hours.hours.fromMinute), to: hhmm(hours.hours.toMinute) }) : t("emp.hours.same")],
+    [t("emp.wiz.hours.h"), hours.ok && hours.hours ? t("emp.wiz.sum.hours_only", { days, from: fmtMinutes(hours.hours.fromMinute), to: fmtMinutes(hours.hours.toMinute) }) : t("emp.hours.same")],
     [t("emp.wiz.step.jobs"), jobs.length ? jobs.join(", ") : t("emp.wiz.sum.none")],
     [t("emp.wiz.never.h"), d.neverSay.length ? d.neverSay.join(", ") : t("emp.wiz.sum.none")],
   ];

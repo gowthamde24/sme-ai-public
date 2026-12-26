@@ -120,8 +120,8 @@ describe("the night and Send now (C1, 25 Dec 2026)", () => {
   it("today or tomorrow, in India: 9:00 the next day says tomorrow; later the same day says today", async () => {
     const { whenInIndia } = await import("./MessageCard");
     const now = Date.parse("2026-12-25T17:00:00Z"); // 22:30 in India
-    expect(whenInIndia("2026-12-26T03:30:00Z", now)).toEqual({ day: "tomorrow", time: "09:00" });
-    expect(whenInIndia("2026-12-26T03:30:00Z", Date.parse("2026-12-25T19:00:00Z"))).toEqual({ day: "today", time: "09:00" }); // 00:30 in India
+    expect(whenInIndia("2026-12-26T03:30:00Z", now)).toEqual({ day: "tomorrow", time: "9 am" });
+    expect(whenInIndia("2026-12-26T03:30:00Z", Date.parse("2026-12-25T19:00:00Z"))).toEqual({ day: "today", time: "9 am" }); // 12:30 am in India
   });
   it("quiet hours without a time: waits for the morning, then goes by itself", () => {
     draw(json({ reason: "quiet_hours", undo: null }));

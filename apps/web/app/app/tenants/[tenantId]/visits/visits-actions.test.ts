@@ -51,7 +51,7 @@ describe("book", () => {
     bookVisit.mockResolvedValue({ visit, replayed: false });
     const r = await bookVisitAction(T, { ...book, advanceRupees: 500.5 });
     expect(bookVisit).toHaveBeenCalledWith("tok", T, { visitId: V, leadId: L, date: "2026-10-14", slot: "11:00", partySize: 3, purpose: "Bridal sarees", note: null, advancePaise: 50050 });
-    expect(r).toEqual({ ok: true, message: "Booked: Priya S., Wed, 14 Oct, 10:30. Nothing was sent to the customer. Confirm the visit when the customer agrees." });
+    expect(r).toEqual({ ok: true, message: "Booked: Priya S., Wed, 14 Oct, 10:30 am. Nothing was sent to the customer. Confirm the visit when the customer agrees." });
     expect(revalidatePath).toHaveBeenCalledWith(`/app/tenants/${T}/visits`);
     expect(revalidatePath).toHaveBeenCalledWith(`/app/tenants/${T}`);
   });
@@ -123,7 +123,7 @@ describe("move", () => {
     changeVisit.mockResolvedValue({ visit: parseVisitFixture(visitJson({ date: "2026-10-15", starts_at: "2026-10-15T06:30:00Z" })), moved: true });
     const r = await moveVisitAction(T, V, "2026-10-15", "12:00");
     expect(changeVisit).toHaveBeenCalledWith("tok", T, V, { date: "2026-10-15", slot: "12:00" });
-    expect(r).toEqual({ ok: true, message: "Moved to Thu, 15 Oct, 12:00. It waits for the customer to confirm again. Nothing was sent." });
+    expect(r).toEqual({ ok: true, message: "Moved to Thu, 15 Oct, 12 pm. It waits for the customer to confirm again. Nothing was sent." });
   });
   it("a bad day or time never reaches the API; a full slot is our sentence", async () => {
     expect(await moveVisitAction(T, V, "tomorrow", "12:00")).toMatchObject({ ok: false });
@@ -216,7 +216,7 @@ describe("the WhatsApp confirmation (25 Dec 2026)", () => {
   });
   it("a ticked booking says the confirmation goes out; an unticked one says nothing was sent", async () => {
     bookVisit.mockResolvedValue({ visit, replayed: false });
-    expect(await bookVisitAction(T, { ...book, sendConfirmation: true })).toMatchObject({ message: "Booked: Priya S., Wed, 14 Oct, 10:30. The confirmation goes to the customer on WhatsApp." });
+    expect(await bookVisitAction(T, { ...book, sendConfirmation: true })).toMatchObject({ message: "Booked: Priya S., Wed, 14 Oct, 10:30 am. The confirmation goes to the customer on WhatsApp." });
     expect(bookVisit.mock.calls[0][2].sendConfirmation).toBe(true);
     expect(await bookVisitAction(T, { ...book, sendConfirmation: false })).toMatchObject({ message: expect.stringContaining("Nothing was sent to the customer.") });
     expect(await bookVisitAction(T, { ...book, sendConfirmation: "yes" as never })).toMatchObject({ ok: false });
@@ -225,7 +225,7 @@ describe("the WhatsApp confirmation (25 Dec 2026)", () => {
     changeVisit.mockResolvedValue({ visit, moved: true });
     stepVisit.mockResolvedValue({ visit });
     getVisitConfirmation.mockResolvedValue(goes);
-    expect(await moveVisitAction(T, V, "2026-10-14", "11:00")).toMatchObject({ message: "Moved to Wed, 14 Oct, 10:30. The new time goes to the customer on WhatsApp." });
+    expect(await moveVisitAction(T, V, "2026-10-14", "11:00")).toMatchObject({ message: "Moved to Wed, 14 Oct, 10:30 am. The new time goes to the customer on WhatsApp." });
     expect(await confirmVisitAction(T, V)).toMatchObject({ message: "Confirmed for Priya S.." });
     getVisitConfirmation.mockResolvedValue({ ...goes, willSend: false, reason: "not_connected", when: null });
     expect(await moveVisitAction(T, V, "2026-10-14", "11:00")).toMatchObject({ message: expect.stringContaining("Nothing was sent.") });

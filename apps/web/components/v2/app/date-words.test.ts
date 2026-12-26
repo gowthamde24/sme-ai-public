@@ -17,7 +17,7 @@ describe("dates in words of our own (the same text on the server and in the brow
   it("October in Hindi is spelled one way, not two: the server (Node) and the browser (Chrome) used to disagree, which broke hydration", () => {
     expect(dayShort("2026-10-13", "hi")).toBe("मंगल, 13 अक्टू॰");
     expect(dayText("hi", 2026, 10, 13, { month: "short" })).toBe("13 अक्टू॰");
-    expect(stamp("2026-10-12T15:45:00Z", Date.parse("2026-10-14T04:30:00Z"), "hi")).toBe("12 अक्टू॰, 21:15");
+    expect(stamp("2026-10-12T15:45:00Z", Date.parse("2026-10-14T04:30:00Z"), "hi")).toBe("12 अक्टू॰, 9:15 pm");
   });
 
   it("each language orders weekday, day and month its own way", () => {

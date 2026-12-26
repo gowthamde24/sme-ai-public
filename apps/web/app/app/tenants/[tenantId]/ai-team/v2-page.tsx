@@ -1,3 +1,4 @@
+import { clockWord } from "@/lib/jobs/clock-words";
 import { redirect } from "next/navigation";
 
 import { AiTeamView } from "@/components/v2/app/aiteam/LazyAiTeamView";
@@ -92,7 +93,7 @@ async function AiTeamV4Page({ ctx, lang, wantedDate, wantedTab }: { ctx: TeamCtx
         // why there is none yet: no assistant saved (set it up first), before opening time (when it comes), or after it (not made yet, with the button)
         const a = ctx.mode === "on" ? await quiet(getAiAssistant(ctx.token, ctx.tenantId)) : null;
         const nowHm = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
-        waiting = a && !a.saved ? { kind: "setup", href: `${base}/settings?section=assistant` } : nowHm < day.day.opens ? { kind: "before", time: day.day.opens } : { kind: "notyet" };
+        waiting = a && !a.saved ? { kind: "setup", href: `${base}/settings?section=assistant` } : nowHm < day.day.opens ? { kind: "before", time: clockWord(day.day.opens) } : { kind: "notyet" };
       }
       earlier = before.flatMap((d, i) => (past[i] ? [{ date: d, seconds: null }] : [])); // (no sound, so no length to show)
     }

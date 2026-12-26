@@ -11,7 +11,7 @@ describe("the shift as the screen draws it", () => {
   it("reads times in India time, whatever the browser's zone", () => {
     expect(minuteOfDay("2026-11-06T10:42:07+05:30")).toBe(642);
     expect(minuteOfDay("2026-11-06T05:12:07Z")).toBe(642);
-    expect(clockOf("2026-11-06T16:00:00+05:30")).toBe("16:00");
+    expect(clockOf("2026-11-06T16:00:00+05:30")).toBe("4 pm");
     expect(duration(84)).toBe("1:24");
     expect(rupees(18450)).toBe("₹184.50");
     expect(rupees(12500000)).toBe("₹1,25,000");
@@ -41,7 +41,7 @@ describe("the shift as the screen draws it", () => {
   it("the live status in words: paused first, a call's timer, what's due next, what waits for you", () => {
     expect(statusWords({ kind: "paused", textKey: "paused", count: 2, at: null, who: null, since: null }, null)).toEqual({ key: "aiteam.status.paused.waiting", vars: { count: "2" } });
     expect(statusWords({ kind: "busy", textKey: "on_call", count: null, at: null, who: "Ramesh", since: "x" }, 42)).toEqual({ key: "aiteam.status.on_call", vars: { who: "Ramesh", time: "0:42" } });
-    expect(statusWords({ kind: "due", textKey: "due_next", count: 5, at: "2026-11-06T16:00:00+05:30", who: null, since: null }, null)).toEqual({ key: "aiteam.status.due_next", vars: { count: "5", time: "16:00" } });
+    expect(statusWords({ kind: "due", textKey: "due_next", count: 5, at: "2026-11-06T16:00:00+05:30", who: null, since: null }, null)).toEqual({ key: "aiteam.status.due_next", vars: { count: "5", time: "4 pm" } });
     expect(statusWords({ kind: "waiting", textKey: "waiting_for_you", count: 1, at: null, who: null, since: null }, null)?.key).toBe("aiteam.status.waiting_for_you");
     expect(statusWords(null, null)).toBeNull();
   });

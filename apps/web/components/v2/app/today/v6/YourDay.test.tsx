@@ -24,7 +24,7 @@ describe("Your day (the final design)", () => {
   it("is a full-width card with the title and ONE summary line: calls handled · asked for a person · next", () => {
     render(<YourDay view={view()} words={WORDS} tenantId={T} mockLive={null} />);
     expect(screen.getByRole("heading", { name: /Your day/ })).toBeInTheDocument();
-    expect(document.querySelector('[data-part="day-summary"]')).toHaveTextContent("4 calls handled · 2 asked for a person · next visit: Anitha at 11:00 · next: 4 call-backs at 11:00");
+    expect(document.querySelector('[data-part="day-summary"]')).toHaveTextContent("4 calls handled · 2 asked for a person · next visit: Anitha at 11 am · next: 4 call-backs at 11 am");
   });
 
   it("draws the hours 9am to 9pm, a dot for each call, green pins with name and time, the Now line and dashed call-backs", () => {
@@ -33,8 +33,8 @@ describe("Your day (the final design)", () => {
     expect(document.querySelectorAll('[data-dot="call"]')).toHaveLength(4);
     expect(document.querySelectorAll('[data-dot="planned"]')).toHaveLength(4);
     const pins = [...document.querySelectorAll('[data-pin="visit"]')];
-    expect(pins.map((p) => p.textContent)).toEqual(["Anitha11:00", "Lakshmi & mother15:30"]);
-    expect(document.querySelector('[data-part="now-line"]')).toHaveTextContent("Now 10:40");
+    expect(pins.map((p) => p.textContent)).toEqual(["Anitha11 am", "Lakshmi & mother3:30 pm"]);
+    expect(document.querySelector('[data-part="now-line"]')).toHaveTextContent("Now 10:40 am");
   });
 
   it("the newest dot pulses while a call is live, and not otherwise", () => {

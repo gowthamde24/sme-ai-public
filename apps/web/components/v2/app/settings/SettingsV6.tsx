@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clockWord } from "@/lib/jobs/clock-words";
 import { shownWithSaved } from "@/lib/launch-langs";
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
 import { sitePath } from "@/lib/site/paths";
@@ -111,7 +112,7 @@ function HoursRow({ t, hours, href }: { t: Say; hours: StoreSettings | null; hre
                 return (
                   <li key={d} className={`col-span-2 grid grid-cols-subgrid ${h ? "" : "text-muted"}`} data-day={d} data-closed={h ? undefined : "true"}>
                     <span className="w-10 font-semibold">{t(`sv6.hours.${d}`)}</span>
-                    <span className="tabular-nums">{h ? `${h.open}-${h.close}` : t("sv6.hours.closed")}</span>
+                    <span className="tabular-nums">{h ? `${clockWord(h.open)}–${clockWord(h.close)}` : t("sv6.hours.closed")}</span>
                   </li>
                 );
               })}
