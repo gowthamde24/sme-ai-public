@@ -13,7 +13,7 @@ from typing import Any
 
 from app import percent_guard
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import false_yes, photo_claims
+from app.telephony import false_yes, openers, photo_claims
 from app.telephony import reactions as reactions_mod
 from app.telephony.stock_words import cut_inside, without_stock
 
@@ -138,6 +138,7 @@ class GuardedTts:
         self._price_now = False     # ... this very turn
         self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
         self._spoke = False         # was anything of this reply said already?
+        self.openers = openers.Openers()   # no "yes" after a statement, no same acknowledgement in two replies running (app/telephony/openers.py)
         self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
         self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
         self.amounts_blocked = 0
@@ -395,6 +396,7 @@ class GuardedTts:
         self._safe_line_said = False
         self._spoke = False
         self._caller_said = text   # (this turn only, for `false_yes`; never logged)
+        self.openers.heard(text)
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
         if self.hours_guard is not None:
             self.hours_guard.owner_line = lambda language: self._who_finds_out(SAFE.get(language, SAFE["en"]), language)   # a festival nobody saved: the line that names who finds out (it opens the to-do)
@@ -411,6 +413,11 @@ class GuardedTts:
                 return _silence()
         if code_line is None:
             text = false_yes.checked(text, language, first=not self._spoke and self._goal_tone is None, caller=getattr(self, "_caller_said", ""))   # no "yes" in front of "I don't know"
+            if not self._spoke and self._safe_line_said is not None and text != self.ready_answer(language):   # (the code's own answer about the hours keeps its yes)
+                before = self.openers.taken_out
+                text = self.openers.checked(text, only_yes=self._goal_tone is not None)
+                if self.openers.taken_out != before:
+                    logger.info("reply opener taken out: n=%d language=%s", self.openers.taken_out - before, language)   # a count, never the words
         if self._goal_tone is None:
             self.last_said = ""
         if self.hours_guard is not None and code_line is None and self._goal_tone is None:
@@ -469,6 +476,8 @@ class GuardedTts:
                 return _silence()
         said = self._as_spoken(said)   # (once more: a line put in after the first time)
         self._spoke = True
+        if self._safe_line_said is not None:
+            self.openers.said(said)
         if self.follow_up_gate is not None and self._goal_tone is None and said:
             from app.telephony import promises
 

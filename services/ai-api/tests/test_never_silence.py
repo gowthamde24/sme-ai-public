@@ -92,7 +92,7 @@ def test_a_question_a_goal_call_asks_again_is_not_answered_with_silence(language
 
 
 def test_a_good_reply_gets_no_line_behind_it() -> None:
-    assert call("en", OTHER["en"], "Yes, we have it in green.") == ["Yes, we have it in green."]
+    assert call("en", OTHER["en"], "Yes, we have it in green.") == ["We have it in green."]   # (no "yes" to a statement: openers.py, 26 Dec 2026)
 
 
 def test_before_anybody_has_spoken_there_is_no_line() -> None:
