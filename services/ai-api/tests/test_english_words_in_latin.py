@@ -203,3 +203,41 @@ def test_no_wish_for_our_owner(text: str) -> None:
 @pytest.mark.parametrize("text", ["owner से बात हो सकती है क्या, owner से बात करनी है", "bank manager से बात हो गई, अब owner से बात करनी है", "आपके owner से बात करनी है"])
 def test_a_wish_beside_it_still_counts(text: str) -> None:
     assert person_requested(text)
+
+
+# ---- the review of 27 Dec 2026: in doubt a wish is a wish, and "do not disturb" somebody else is no refusal of calls -------------------------------------
+
+
+@pytest.mark.parametrize("text", [
+    "మీ స్కూల్ మేనేజర్ తో మాట్లాడాలి", "మీ school manager తో మాట్లాడాలి", "स्कूल मैनेजर से बात कराइए", "school manager से बात कराइए", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಮ್ಯಾನೇಜರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು", "ನಿಮ್ಮ apartment manager ಜೊತೆ ಮಾತಾಡಬೇಕು",
+    "అ మీ కాలేజీ ఓనర్ తో మాట్లాడాలి", "అ మీ college owner తో మాట్లాడాలి", "अपार्टमेंट मालिक से बात करनी है", "apartment owner से बात करनी है", "building owner से बात करनी है",
+    "मालिक से बात हो गई थी, उनसे दोबारा बात करनी है", "owner से बात हो गई थी, उनसे दोबारा बात करनी है", "ಮಾಲೀಕರ ಜೊತೆ ಮಾತಾಡಿದೆ, ಮತ್ತೆ ಮಾತಾಡಬೇಕು", "owner ಜೊತೆ ಮಾತಾಡಿದೆ, ಮತ್ತೆ ಮಾತಾಡಬೇಕು", "ಮಾಲೀಕರ ಜೊತೆ ಮಾತಾಡಿದೆ. ಮತ್ತೆ ಮಾತಾಡಬೇಕು",
+    "मालिक से बात हुई थी, उनसे बात करनी है", "owner से बात नहीं करनी, manager से बात करनी है", "फिर से owner से बात हो गई तो अच्छा",
+    "మీ బ్యాంక్ మేనేజర్ తో మాట్లాడాలి", "మీ bank manager తో మాట్లాడాలి", "आपके बैंक मैनेजर से बात करनी है", "आपके bank manager से बात करनी है", "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಮ್ಯಾನೇಜರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು", "ನಿಮ್ಮ bank manager ಜೊತೆ ಮಾತಾಡಬೇಕು",
+])
+def test_in_doubt_a_person_is_wished_for(text: str) -> None:
+    assert person_requested(text)
+
+
+@pytest.mark.parametrize("text", ["ಬ್ಯಾಂಕ್ ಮ್ಯಾನೇಜರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು", "bank manager ಜೊತೆ ಮಾತಾಡಬೇಕು", "मालिक से बात हो गई थी", "ಮಾಲೀಕರ ಜೊತೆ ಮಾತಾಡಿದೆ", "మేనేజర్ తో మాట్లాడాల్సిన అవసరం లేదు"])
+def test_a_bank_and_a_talk_that_was_had(text: str) -> None:
+    assert not person_requested(text)
+
+
+@pytest.mark.parametrize("text", [
+    "डॉक्टर को डिस्टर्ब मत करो, बाद में बात करूँगा", "doctor को disturb मत करो, बाद में बात करूँगा", "डॉक्टर को disturb मत करना", "मेरे बच्चे को डिस्टर्ब मत करो", "मेरे बच्चे को disturb मत करो",
+    "మా పాపని డిస్టర్బ్ చేయొద్దు", "మా పాపని disturb చేయొద్దు", "మా పాప disturb చేయొద్దు", "manager ని disturb చేయకండి", "manager-ని disturb చేయొద్దు",
+    "ಡಾಕ್ಟರ್‌ಗೆ ಡಿಸ್ಟರ್ಬ್ ಮಾಡಬೇಡಿ", "doctor ಗೆ disturb ಮಾಡಬೇಡಿ", "ನನ್ನ ಮಗಳನ್ನು ಡಿಸ್ಟರ್ಬ್ ಮಾಡಬೇಡಿ", "ನನ್ನ ಮಗಳನ್ನು disturb ಮಾಡಬೇಡಿ",
+    "मुझे अभी डिस्टर्ब मत करो, बाद में कॉल करना", "मुझे अभी disturb मत करो, बाद में call करना",
+])
+def test_do_not_disturb_somebody_else_or_now_is_no_refusal_of_calls(text: str) -> None:
+    assert refusal_kind(text) is None
+
+
+@pytest.mark.parametrize("text", [
+    "मुझे डिस्टर्ब मत करो", "मुझे disturb मत करो", "मुझ को disturb मत करो", "डिस्टर्ब मत करो", "disturb मत करो", "please disturb मत करना", "रात को disturb मत करो",
+    "నన్ను డిస్టర్బ్ చేయొద్దు", "నన్ను disturb చేయొద్దు", "డిస్టర్బ్ చేయొద్దు", "disturb చేయొద్దు", "నేను busy, నన్ను disturb చేయకండి", "ఇంక disturb చేయకండి",
+    "ನನ್ನ ಡಿಸ್ಟರ್ಬ್ ಮಾಡಬೇಡಿ", "ನನ್ನ disturb ಮಾಡಬೇಡಿ", "ನನ್ನನ್ನು ಡಿಸ್ಟರ್ಬ್ ಮಾಡಬೇಡಿ", "ನನ್ನನ್ನು disturb ಮಾಡಬೇಡಿ", "ಡಿಸ್ಟರ್ಬ್ ಮಾಡಬೇಡಿ", "disturb ಮಾಡಬೇಡಿ",
+])
+def test_do_not_disturb_the_caller_is_a_refusal(text: str) -> None:
+    assert stop_requested(text)
