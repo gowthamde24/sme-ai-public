@@ -524,6 +524,10 @@ class PhoneLlm:
         if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
             self.language_notes += 1
             messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]
+        so_far = [(owner_note.caller_text(m["content"]), m.get("role") == "assistant") for m in reversed(messages) if isinstance(m.get("content"), str)]   # the newest first
+        may_offer = self.samples is not None and self.samples.on and not admitted and not self.goal_call and stripper is not None and not self._refused
+        if may_offer and self.samples is not None and messages[-1].get("role") == "user" and (item := self.samples.offer_for(so_far, language)) is not None:   # we named it in our last line, and that line ended on another question
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_photo_offer(messages[-1]["content"], item, call_samples.LINES[language]["ask"])}]
         model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._model(system, messages, model)
         self._denied = False
         if about_goods and not admitted:
@@ -566,6 +570,12 @@ class PhoneLlm:
             # what the assistant tells the caller is what is recorded (30 Nov 2026): "we will not call you again" ends the call as a do-not-call, however the model came to say it
             self._event("stop")
             return
+        if may_offer and self.samples is not None and said and not invitation.invited and mark not in said and not closing.asks_something(said) and not general_rules.says_emergency(said):
+            speaks = self._line_language([said])
+            if self.samples.offer_for([(said, True), *so_far], speaks) is not None:   # the item was named in this reply, which asks nothing: the code asks, in its own words, once in a call
+                logger.info("phone_photo_offer")
+                yield (" " if not said[-1].isspace() else "") + self._fixed(call_samples.LINES[speaks]["ask"])
+                return
         if stripper is not None and (stripper.stripped or end_blocked or (said and GOODBYE_AT_END.search(said))) and not invitation.invited:
             # the answer is given, the goodbye is not (24 Dec 2026: before, the call then closed after five quiet seconds without anyone asking "anything else?"). The reply asks a question already:
             # their answer is waited for, as after any question. Else the one "anything else?" of the call; once that was asked, the old way

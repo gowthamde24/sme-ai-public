@@ -29,7 +29,7 @@ from typing import Any
 from app.opening.honesty import asked_beside
 from app.outgoing import goal as goal_rules
 from app.send_on_request import matcher
-from app.telephony import triggers
+from app.telephony import photo_claims, triggers, visit_question
 
 log = logging.getLogger("app.telephony.call_samples")
 
@@ -117,7 +117,7 @@ INTRO = {
 # what the model is told while the business sends photos (only then): it must neither claim nor deny it
 RULE = (
     "PHOTOS ON WHATSAPP: when the caller asks for photos, the phone system itself puts them on WhatsApp, to the number they call from, and says so; you never do it. So never say yourself that photos were sent, are sent or cannot be sent. "
-    "If seeing the items would help, you may ask once whether they want photos on WhatsApp. Photos go only to the number they call from."
+    "Ask whether they want photos only when they speak of photos, or when a note beside their words tells you to. Photos go only to the number they call from."
 )
 
 # ---- does the caller ask to see photos? -----------------------------------------------------------------------------------------------------------------------
@@ -916,6 +916,25 @@ class CallSamples:
         for t in texts:
             if accepts(t, ours_last) or (kind := wish(t)) == "send" or (kind == "ask" and beside(t) is None):   # ("I want to see photos, and what is the price?": the model answers and may offer the photos itself)
                 return t
+        return None
+
+    def offer_for(self, lines: list[tuple[str, bool]], language: str, *, named_in: int = 1) -> str | None:
+        """The name of the item whose photo is offered now, or None (26 Dec 2026: the caller chose a saree that has a photo and was never offered it; until then only a "you may ask" in the instructions stood for it). `lines`: the call, the newest
+        first, True for ours. Once in a call: nothing after photos were spoken of by anybody (an offer, a wish, a "no photos"). Only for an item one of our last `named_in` lines named in full, and only when a "yes" would send exactly that."""
+        if not self.on or self._shop is None or self._phone is None or self._said is not None or language not in LINES or any(photo_claims.names_photos(text) for text, _ in lines):
+            return None
+        if any(visit_question.speaks_of_coming(text) for text, _ in lines[:2]):   # a visit is being fixed: that comes first
+            return None
+        if triggers.short_no(next((text for text, by_us in lines if not by_us), "")):   # "no" to that item
+            return None
+        for line in [text for text, by_us in lines if by_us][:named_in]:
+            named = {self._shop.items[i].photo for i in self._shop.named_in_full(line)[0]}
+            if named:
+                names = [str(i.get("name") or "") for i in self._items if i.get("photo_id") in named]
+                question = (f"{names[0]}. " if line != lines[0][0] or not lines[0][1] else f"{line} ") + LINES[language]["ask"]   # as the caller will have heard it
+                context = [question, *(text for text, _ in lines[1 if lines[0][1] else 0:])][:4]
+                sent = choose(["yes"], context, self._shop, [question, *(text for text, by_us in lines if by_us)]).photo_ids
+                return " ".join(re.sub(r"[\[\]()\"]", " ", names[0]).split())[:80] if sent and set(sent) <= named else None
         return None
 
     def nothing_yet(self) -> bool:

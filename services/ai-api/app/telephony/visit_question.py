@@ -44,6 +44,16 @@ _AWAY = _rx(r"\b(?:we|he|she|they|someone|somebody|technician|mechanic|tailor|ca
 _ACK = (turntaking.BACKCHANNELS - {"saree", "ela", "cheppandi", "cheppu", "sollunga", "ఊహూ", "ఊహు", "అవునా", "చెప్పండి", "बोलिए", "ಹೇಳಿ", "சொல்லுங்க", "പറയൂ"}) | {"ಹಾಂ", "ಹಾ", "ಹ್ಮ್"}
 
 
+# a caller or we speak of coming, a day or a time (wide on purpose: only an extra question is then left out)
+_COMING = _rx(r"\b(?:to|this|next|on)?\s*(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|\bappointment\b|\bbook(?:ing)?\b|వస్తా|వచ్చి|రేపు|ఎల్లుండి|ఇవాళ|ఈ\s*రోజు|(?:మం|మ)డే|సండే|ట్యూస్‌?డే|వెన్స్‌?డే|థర్స్‌?డే|ఫ్రైడే|సాటర్‌?డే|వారం"
+              r"|(?<![\u0900-\u097f])(?:आऊ|आएं|आएँ|आता|आती|आते|कल|परसों|आज)|(?:सोम|मंगल|बुध|गुरु|शुक्र|शनि|रवि)वार|(?:मं|सं|फ्राइ|सैटर)डे|ಬರ್ತ|ಬರುತ್ತ|ನಾಳೆ|ನಾಡಿದ್ದು|ಇವತ್ತು|ವಾರ|(?:ಮಂ|ಸಂ|ಫ್ರೈ)ಡೇ|ಅಪಾಯಿಂಟ್|అపాయింట్|अपॉइंट|बुकिंग|బుకింగ్|ಬುಕಿಂಗ್")
+
+
+def speaks_of_coming(text: str) -> bool:
+    line = nfc(text)
+    return bool(_COMES.search(line) or _SUITS.search(line) or _COMING.search(line) or clock_words.read(line))
+
+
 def acknowledges(text: str) -> bool:
     """Nothing but "okay", "hmm", "yes", "హా సరే", or nothing that was heard."""
     rest = " ".join(w for w in closing._words(text).split() if w not in _ACK and not turntaking._is_filler_sound(w))

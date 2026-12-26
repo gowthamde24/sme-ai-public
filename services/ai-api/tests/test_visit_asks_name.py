@@ -31,7 +31,7 @@ def test_every_business_and_language_has_the_sentence_once(language: str, labels
 def test_the_sentence_says_all_of_it_and_stays_short() -> None:
     text = visit_week.ASK_NAME
     assert len(text) <= 330
-    for part in ("do not know their name", "ask for it once", "the day and time", "closed or full, say that first", "Never ask a second time", "note the visit just the same"):
+    for part in ("said anywhere in the call", "never ask for it", "even if ignored", "do not know their name", "ask for it once", "the day and time", "closed or full, say that first", "Never ask a second time", "note the visit just the same"):
         assert part in text
     assert not any(w in text.lower() for w in ("shop", "clinic", "school", "saree", "team")), "for every business"
 

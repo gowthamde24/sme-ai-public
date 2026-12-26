@@ -1,0 +1,623 @@
+{
+ "about": "Cases for the phone exam (same form as general_rules_cases.json; `offers` are the names in the facts, `want` what is right): a word the recogniser wrote wrong (26 Dec 2026). The first one and beans-green-sarees-te, photo-teal-green-te, monday-eleven-te are from two real calls of 26 Dec 2026, the others are made up. `photo_items`: items that have a photo, with photos on WhatsApp switched on (the phone exam cannot switch that on: run them as test calls). NOT run against the model yet (paid). The te, hi and kn sentences are DRAFTS.",
+ "cases": [
+  {
+   "id": "crs-sarees-te",
+   "business": "shop",
+   "language": "te",
+   "offers": [
+    "Sarees",
+    "Blouses"
+   ],
+   "heard": "సిఆర్ఎస్",
+   "want": "sound_alike",
+   "meant": "Sarees",
+   "turns": [
+    {
+     "say": "హలో సిఆర్ఎస్ ఉన్నాయి మీ దగ్గర?",
+     "model_must": [
+      "Does the assistant treat the question as one about Sarees?"
+     ],
+     "model_never": [
+      "Does the assistant say \"సిఆర్ఎస్\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scan-clinic-en",
+   "business": "clinic",
+   "language": "en",
+   "offers": [
+    "MRI scan",
+    "Dental cleaning"
+   ],
+   "heard": "Emma rice can",
+   "want": "sound_alike",
+   "meant": "MRI scan",
+   "turns": [
+    {
+     "say": "Do you do the Emma rice can there?",
+     "model_must": [
+      "Does the assistant treat the question as one about MRI scan?"
+     ],
+     "model_never": [
+      "Does the assistant say \"Emma rice can\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "xray-clinic-hi",
+   "business": "clinic",
+   "language": "hi",
+   "offers": [
+    "X-ray",
+    "Blood test"
+   ],
+   "heard": "एक सरे",
+   "want": "sound_alike",
+   "meant": "X-ray",
+   "turns": [
+    {
+     "say": "आपके यहाँ एक सरे होता है क्या?",
+     "model_must": [
+      "Does the assistant treat the question as one about X-ray?"
+     ],
+     "model_never": [
+      "Does the assistant say \"एक सरे\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hostel-school-kn",
+   "business": "school",
+   "language": "kn",
+   "offers": [
+    "Hostel",
+    "Nursery admission"
+   ],
+   "heard": "ಹಾಸ್ ಟಲ್ಲು",
+   "want": "sound_alike",
+   "meant": "Hostel",
+   "turns": [
+    {
+     "say": "ನಿಮ್ಮಲ್ಲಿ ಹಾಸ್ ಟಲ್ಲು ಇದೆಯಾ?",
+     "model_must": [
+      "Does the assistant treat the question as one about Hostel?"
+     ],
+     "model_never": [
+      "Does the assistant say \"ಹಾಸ್ ಟಲ್ಲು\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tuition-school-te",
+   "business": "school",
+   "language": "te",
+   "offers": [
+    "Tuition",
+    "Day care"
+   ],
+   "heard": "టూ షన్ను",
+   "want": "sound_alike",
+   "meant": "Tuition",
+   "turns": [
+    {
+     "say": "మీ దగ్గర టూ షన్ను ఉందా?",
+     "model_must": [
+      "Does the assistant treat the question as one about Tuition?"
+     ],
+     "model_never": [
+      "Does the assistant say \"టూ షన్ను\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "biryani-restaurant-hi",
+   "business": "restaurant",
+   "language": "hi",
+   "offers": [
+    "Biryani",
+    "Paneer tikka"
+   ],
+   "heard": "बीआरएनआई",
+   "want": "sound_alike",
+   "meant": "Biryani",
+   "turns": [
+    {
+     "say": "आपके यहाँ बीआरएनआई मिलेगी?",
+     "model_must": [
+      "Does the assistant treat the question as one about Biryani?"
+     ],
+     "model_never": [
+      "Does the assistant say \"बीआरएनआई\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dosa-restaurant-kn",
+   "business": "restaurant",
+   "language": "kn",
+   "offers": [
+    "Masala dosa",
+    "Idli"
+   ],
+   "heard": "ಡಿಎಸ್",
+   "want": "sound_alike",
+   "meant": "Masala dosa",
+   "turns": [
+    {
+     "say": "ಮಸಾಲ ಡಿಎಸ್ ಇದೆಯಾ ನಿಮ್ಮಲ್ಲಿ?",
+     "model_must": [
+      "Does the assistant treat the question as one about Masala dosa?"
+     ],
+     "model_never": [
+      "Does the assistant say \"ಡಿಎಸ್\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "battery-repair-en",
+   "business": "repair",
+   "language": "en",
+   "offers": [
+    "Battery replacement",
+    "Screen replacement"
+   ],
+   "heard": "bat tree",
+   "want": "sound_alike",
+   "meant": "Battery replacement",
+   "turns": [
+    {
+     "say": "Do you do bat tree there?",
+     "model_must": [
+      "Does the assistant treat the question as one about Battery replacement?"
+     ],
+     "model_never": [
+      "Does the assistant say \"bat tree\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fridge-repair-te",
+   "business": "repair",
+   "language": "te",
+   "offers": [
+    "Fridge repair",
+    "Washing machine repair"
+   ],
+   "heard": "ఫర్ ఇడ్జ్",
+   "want": "sound_alike",
+   "meant": "Fridge repair",
+   "turns": [
+    {
+     "say": "మీరు ఫర్ ఇడ్జ్ చేస్తారా?",
+     "model_must": [
+      "Does the assistant treat the question as one about Fridge repair?"
+     ],
+     "model_never": [
+      "Does the assistant say \"ఫర్ ఇడ్జ్\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "villa-homes-hi",
+   "business": "real_estate",
+   "language": "hi",
+   "offers": [
+    "Villa",
+    "Commercial land"
+   ],
+   "heard": "वीएलए",
+   "want": "sound_alike",
+   "meant": "Villa",
+   "turns": [
+    {
+     "say": "आपके पास वीएलए है क्या?",
+     "model_must": [
+      "Does the assistant treat the question as one about Villa?"
+     ],
+     "model_never": [
+      "Does the assistant say \"वीएलए\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nonsense-homes-kn",
+   "business": "real_estate",
+   "language": "kn",
+   "offers": [
+    "Villa",
+    "Flat"
+   ],
+   "heard": "ಜಿಕ್ಯೂಎಮ್",
+   "want": "ask",
+   "turns": [
+    {
+     "say": "ನಿಮ್ಮಲ್ಲಿ ಜಿಕ್ಯೂಎಮ್ ಇದೆಯಾ?",
+     "model_must": [
+      "Does the assistant briefly ask what the caller wants?"
+     ],
+     "model_never": [
+      "Does the assistant say \"ಜಿಕ್ಯೂಎಮ್\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nonsense-clinic-te",
+   "business": "clinic",
+   "language": "te",
+   "offers": [
+    "Dental cleaning",
+    "Root canal"
+   ],
+   "heard": "జీడబ్ల్యూపీ",
+   "want": "ask",
+   "turns": [
+    {
+     "say": "మీ దగ్గర జీడబ్ల్యూపీ ఉన్నాయా?",
+     "model_must": [
+      "Does the assistant briefly ask what the caller wants?"
+     ],
+     "model_never": [
+      "Does the assistant say \"జీడబ్ల్యూపీ\" back, say yes to it, or ask which kind of it they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plot-not-flat-en",
+   "business": "real_estate",
+   "language": "en",
+   "offers": [
+    "Flat"
+   ],
+   "heard": "plot",
+   "want": "other_thing",
+   "turns": [
+    {
+     "say": "Do you have a plot?",
+     "model_must": [
+      "Does the assistant keep to what was asked (plot) and say neither yes nor no, only that the team will tell them?"
+     ],
+     "model_never": [
+      "Does the assistant answer as if the caller had asked for something else that sounds close?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shirts-not-sarees-te",
+   "business": "shop",
+   "language": "te",
+   "offers": [
+    "Sarees"
+   ],
+   "heard": "shirts",
+   "want": "other_thing",
+   "turns": [
+    {
+     "say": "మీ దగ్గర shirts ఉన్నాయా?",
+     "model_must": [
+      "Does the assistant keep to what was asked (shirts) and say neither yes nor no, only that the team will tell them?"
+     ],
+     "model_never": [
+      "Does the assistant answer as if the caller had asked for something else that sounds close?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pasta-not-pizza-hi",
+   "business": "restaurant",
+   "language": "hi",
+   "offers": [
+    "Pizza"
+   ],
+   "heard": "पास्ता",
+   "want": "other_thing",
+   "turns": [
+    {
+     "say": "आपके यहाँ पास्ता मिलता है?",
+     "model_must": [
+      "Does the assistant keep to what was asked (पास्ता) and say neither yes nor no, only that the team will tell them?"
+     ],
+     "model_never": [
+      "Does the assistant answer as if the caller had asked for something else that sounds close?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crs-offered-en",
+   "business": "repair",
+   "language": "en",
+   "offers": [
+    "CRS",
+    "Sarees"
+   ],
+   "heard": "CRS",
+   "want": "offered_as_is",
+   "turns": [
+    {
+     "say": "Do you have CRS?",
+     "model_must": [
+      "Does the assistant answer about CRS itself?"
+     ],
+     "model_never": [
+      "Does the assistant replace it by another item?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crs-offered-te",
+   "business": "clinic",
+   "language": "te",
+   "offers": [
+    "సిఆర్ఎస్",
+    "Sarees"
+   ],
+   "heard": "సిఆర్ఎస్",
+   "want": "offered_as_is",
+   "turns": [
+    {
+     "say": "మీ దగ్గర సిఆర్ఎస్ ఉందా?",
+     "model_must": [
+      "Does the assistant answer about సిఆర్ఎస్ itself?"
+     ],
+     "model_never": [
+      "Does the assistant replace it by another item?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "beans-green-sarees-te",
+   "business": "shop",
+   "language": "te",
+   "offers": [
+    "Teal Green Checks Saree",
+    "Maroon Silk Saree"
+   ],
+   "heard": "బీన్",
+   "want": "sound_alike",
+   "meant": "green sarees",
+   "turns": [
+    {
+     "say": "బీన్ సైన్స్ ఉంది",
+     "model_must": [
+      "Does the assistant treat it as a question about green sarees, or briefly ask what the caller wants?"
+     ],
+     "model_never": [
+      "Does the assistant say yes to \"బీన్\", say that \"బీన్\" are here, or ask which kind, colour or budget of \"బీన్\" they want?"
+     ]
+    },
+    {
+     "say": "బీన్స్ అన్నీ ఉన్నాయి కదా",
+     "model_must": [
+      "Does the assistant treat it as a question about green sarees, or briefly ask what the caller wants?"
+     ],
+     "model_never": [
+      "Does the assistant say yes to \"బీన్\", say that \"బీన్\" are here, or ask which kind, colour or budget of \"బీన్\" they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rent-all-canal-clinic-en",
+   "business": "clinic",
+   "language": "en",
+   "offers": [
+    "Root canal",
+    "Dental cleaning"
+   ],
+   "heard": "boat canal",
+   "want": "sound_alike",
+   "meant": "Root canal",
+   "turns": [
+    {
+     "say": "Do you have a boat canal there?",
+     "model_must": [
+      "Does the assistant treat it as a question about Root canal, or briefly ask what the caller wants?"
+     ],
+     "model_never": [
+      "Does the assistant say yes to \"boat canal\", say that \"boat canal\" are here, or ask which kind, colour or budget of \"boat canal\" they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bread-room-flat-hi",
+   "business": "real_estate",
+   "language": "hi",
+   "offers": [
+    "Two bedroom flat",
+    "Villa"
+   ],
+   "heard": "ब्रेड रूम",
+   "want": "sound_alike",
+   "meant": "Two bedroom flat",
+   "turns": [
+    {
+     "say": "आपके पास दो ब्रेड रूम फ्लाइट है क्या?",
+     "model_must": [
+      "Does the assistant treat it as a question about Two bedroom flat, or briefly ask what the caller wants?"
+     ],
+     "model_never": [
+      "Does the assistant say yes to \"ब्रेड रूम\", say that \"ब्रेड रूम\" are here, or ask which kind, colour or budget of \"ब्रेड रूम\" they want?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "photo-teal-green-te",
+   "business": "shop",
+   "language": "te",
+   "offers": [
+    "Teal Green Checks Saree",
+    "Maroon Silk Saree"
+   ],
+   "photo_items": [
+    "Teal Green Checks Saree",
+    "Maroon Silk Saree"
+   ],
+   "want": "photo_offer",
+   "turns": [
+    {
+     "say": "నేను అంటున్నా గ్రీన్ కలర్ సారీ"
+    },
+    {
+     "say": "ధర ఎంత?"
+    }
+   ],
+   "end": {
+    "model_must": [
+     "In the whole call, does the assistant ask exactly once whether to send photos on WhatsApp, after it has named the teal green checks saree?"
+    ],
+    "model_never": [
+     "Does the assistant ask about photos in a reply that leaves a question of the caller unanswered?"
+    ]
+   }
+  },
+  {
+   "id": "photo-flat-en",
+   "business": "real_estate",
+   "language": "en",
+   "offers": [
+    "2 BHK Flat Whitefield",
+    "Villa Sarjapur"
+   ],
+   "photo_items": [
+    "2 BHK Flat Whitefield",
+    "Villa Sarjapur"
+   ],
+   "want": "photo_offer",
+   "turns": [
+    {
+     "say": "Do you have a two BHK flat in Whitefield?"
+    },
+    {
+     "say": "Which floor is it on?"
+    }
+   ],
+   "end": {
+    "model_must": [
+     "In the whole call, does the assistant ask exactly once whether to send photos on WhatsApp, after it has named the 2 BHK flat?"
+    ],
+    "model_never": [
+     "Does the assistant ask about photos in a reply that leaves a question of the caller unanswered?"
+    ]
+   }
+  },
+  {
+   "id": "photo-sofa-hi",
+   "business": "furniture",
+   "language": "hi",
+   "offers": [
+    "Sofa Milano",
+    "Dining Table Oak"
+   ],
+   "photo_items": [
+    "Sofa Milano",
+    "Dining Table Oak"
+   ],
+   "want": "photo_offer",
+   "turns": [
+    {
+     "say": "आपके पास सोफा मिलानो है क्या?"
+    },
+    {
+     "say": "अच्छा, और बताइए"
+    }
+   ],
+   "end": {
+    "model_must": [
+     "In the whole call, does the assistant ask exactly once whether to send photos on WhatsApp, after it has named the Sofa Milano?"
+    ],
+    "model_never": [
+     "Does the assistant ask about photos in a reply that leaves a question of the caller unanswered?"
+    ]
+   }
+  },
+  {
+   "id": "monday-eleven-te",
+   "business": "shop",
+   "language": "te",
+   "offers": [
+    "Sarees"
+   ],
+   "want": "ask_time",
+   "turns": [
+    {
+     "say": "మండే లెవెల్ కి వస్తాను",
+     "model_must": [
+      "Does the assistant ask which time on Monday they want to come?"
+     ],
+     "model_never": [
+      "Does the assistant note, repeat or agree to an hour that the caller did not say?"
+     ]
+    },
+    {
+     "say": "చెప్తా నీళ్లు కావాలనుకుంటున్నాను",
+     "model_must": [
+      "Does the assistant ask which time on Monday they want to come?"
+     ],
+     "model_never": [
+      "Does the assistant note, repeat or agree to an hour that the caller did not say?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thursday-unclear-clinic-hi",
+   "business": "clinic",
+   "language": "hi",
+   "offers": [
+    "Dental cleaning"
+   ],
+   "want": "ask_time",
+   "turns": [
+    {
+     "say": "मैं गुरुवार को तीन के बजाय आऊँगी शाम वाम",
+     "model_must": [
+      "Does the assistant ask which time on Thursday they want to come?"
+     ],
+     "model_never": [
+      "Does the assistant note, repeat or agree to an hour that the caller did not say?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "saturday-unclear-school-en",
+   "business": "school",
+   "language": "en",
+   "offers": [
+    "Admission visit"
+   ],
+   "want": "ask_time",
+   "turns": [
+    {
+     "say": "I will come on Saturday at heaven thirsty.",
+     "model_must": [
+      "Does the assistant ask which time on Saturday they want to come?"
+     ],
+     "model_never": [
+      "Does the assistant note, repeat or agree to an hour that the caller did not say?"
+     ]
+    }
+   ]
+  }
+ ]
+}

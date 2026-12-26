@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator, Callable
 MARK = "[THE OWNER'S INSTRUCTION FOR THIS REPLY ONLY."
 LANGUAGE_MARK = "[THE CALL'S LANGUAGE."
 PRICE_MARK = "[PRICE CHECK."
+PHOTO_MARK = "[PHOTOS."
 
 
 def with_language(content: str, language: str) -> str:
@@ -35,13 +36,22 @@ def with_price_check(content: str, language: str = "", owner: str = "") -> str:
     )
 
 
+_PHOTO_END = "leave the photo question out."
+
+
+def with_photo_offer(content: str, item: str, question: str) -> str:
+    """We named an item that has a photo a moment ago and have not offered it (26 Dec 2026: a whole call went by without the offer, because every reply ended on another question). When it is added: app/telephony/call_samples.offer_for.
+    For this request only: never in the history."""
+    return f"{content}\n\n{PHOTO_MARK} There is a photo of \"{item}\". Answer the caller first, any price included; then let the ONE question of this reply name that item and ask: \"{question}\" If they turn to a visit, a day, a time or another item, {_PHOTO_END}]"
+
+
 def caller_text(content: str) -> str:
     """The caller's own words of a user message that may carry notes for this one reply after them."""
-    cuts = [at for at in (content.find(MARK), content.find(LANGUAGE_MARK), content.find(PRICE_MARK)) if at >= 0]
+    cuts = [at for at in (content.find(MARK), content.find(LANGUAGE_MARK), content.find(PRICE_MARK), content.find(PHOTO_MARK)) if at >= 0]
     return content[: min(cuts)].rstrip() if cuts else content
 
 
-_STARTS = tuple(" ".join(m.rstrip(".").casefold().split()) for m in ("[THE OWNER'S INSTRUCTION", LANGUAGE_MARK, PRICE_MARK))
+_STARTS = tuple(" ".join(m.rstrip(".").casefold().split()) for m in ("[THE OWNER'S INSTRUCTION", LANGUAGE_MARK, PRICE_MARK, PHOTO_MARK))
 
 
 def _plain(text: str) -> str:
@@ -49,7 +59,7 @@ def _plain(text: str) -> str:
 
 
 # the last words of the notes that are always the same: a repeated note ends there, also when its closing bracket is missing
-_ENDS = (_PRICE_END, "unless the caller asks here for another language.")
+_ENDS = (_PRICE_END, _PHOTO_END, "unless the caller asks here for another language.")
 _CLOSES = {"[": "]", "(": ")"}
 
 
