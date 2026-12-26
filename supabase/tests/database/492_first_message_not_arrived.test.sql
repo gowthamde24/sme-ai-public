@@ -8,6 +8,9 @@ select tests.seed_t008();
 select tests.seed_t009();
 select app.operator_set_outbox(true);
 select app.operator_register_scheduler('outsider@test.local');
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+select tests.uid('channel'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'channel@staff.test', now(), jsonb_build_object('display_name', 'channel'), now(), now();
+select app.operator_register_channel_agent('channel@staff.test');
 
 create function pg_temp.pin(p_instant timestamptz) returns void language plpgsql as $fn$
 begin
@@ -136,9 +139,23 @@ update integrations.wa_message_status set error_word = 'other_error' where error
 select is(pg_temp.starts(), 'false', 'E8 a failure stored before this migration counts too');
 select is(pg_temp.sc('b_owner', format($q$select count(*)::text from app.today_whatsapp_payment_needed(%L)$q$, tests.tid('a'))), '0', 'E9 another business is told nothing');
 
+-- a message of the business into an open chat is free, whatever its category: it ends nothing
+create function pg_temp.owner_sends(p_phone text, p_category text) returns uuid language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin perform app.outbox_submit_core(tests.uid('a_owner'), v, tests.tid('a'), pg_temp.lead(p_phone), 'whatsapp', 'Hi Synthetic, here is what you asked for.', 'en', p_category, 'owner', false, false); return v; end $$;
+create temp table e1 as select pg_temp.owner_sends('+00987650006', 'info') as info, pg_temp.owner_sends('+00987650006', 'followup') as lead;
+select is((select string_agg(status || '/' || category, ',' order by category) from public.outbox_messages where id in (select info from e1 union select lead from e1)), 'queued/followup,queued/info', 'E10 the Owner sends photos and a line from the lead page to a customer with an open chat');
+select is(pg_temp.starts() || pg_temp.today_item('a_owner'), 'false1', 'E11 the state stays');
+select pg_temp.became((select info from e1), 'delivered', null, app.outbox_now());
+select is(pg_temp.starts() || pg_temp.today_item('a_owner'), 'false1', 'E12 also when they are delivered');
+select is(pg_temp.j(pg_temp.send('c10', '+00987650005', array['ph1']), 'reason'), 'cannot_start', 'E13 so another caller is still promised nothing');
+
 -- F. "Try again" of the Owner ends it, and a new refusal brings it back; a delivery ends it for good
 create temp table f1 as select gen_random_uuid() as id;
-select app.outbox_submit_core(tests.uid('a_owner'), (select id from f1), tests.tid('a'), pg_temp.lead('+00987650006'), 'whatsapp', 'Hi Synthetic, shall we continue here?', 'en', 'followup', 'owner', false, false);
+select pg_temp.known('+00987650007', null);   -- no open chat, but the permission is on record
+select pg_temp.sc('a_owner', format($q$select public.record_contact_keys(%L, %L::jsonb)$q$, pg_temp.who('+00987650007'), jsonb_build_object('version', 1, 'phone', pg_temp.h('+00987650007'))::text));
+select pg_temp.sc('a_owner', format($q$select public.record_consent(%L, %L, 'whatsapp', 'granted', 'explicit_consent', 'web_form', 'form:492')$q$, tests.tid('a'), pg_temp.who('+00987650007')));
+select app.outbox_submit_core(tests.uid('a_owner'), (select id from f1), tests.tid('a'), pg_temp.lead('+00987650007'), 'whatsapp', 'Hi Synthetic, shall we continue here?', 'en', 'followup', 'owner', false, false);
 select is((select status || '/' || source from public.outbox_messages where id = (select id from f1)), 'queued/owner', 'F1 the Owner sends one');
 select is(pg_temp.starts() || pg_temp.today_item('a_owner'), 'yes0', 'F2 the state ends');
 select pg_temp.became((select id from f1), 'failed', 131042, app.outbox_now() + interval '1 minute');
@@ -163,8 +180,48 @@ select is(pg_temp.visit(), 'false/false', 'G3 not delivered: not sent');
 select is(pg_temp.preview(), 'false/failed', 'G4 and the page says it failed');
 select is(pg_temp.counted()::int, (select n - 1 from g), 'G5 the morning''s count leaves it out');
 
+-- I. WhatsApp's own word, through its door: "delivered" and "failed" for one message, in either order, is a message that arrived
+create function pg_temp.meta(p_msg uuid, p_status text, p_code integer default null) returns text language plpgsql as $$
+begin
+  update public.outbox_messages set status = 'sent', sent_at = app.outbox_now(), adapter = 'whatsapp', adapter_message_id = 'wamid.' || id, attempts = 1 where id = p_msg and status = 'queued';
+  return pg_temp.sc('channel', format($q$select public.wa_ingest_status('9876543210', %L, %L, %L, %L, null) ->> 'outcome'$q$, 'wamid.' || p_msg, p_status, app.outbox_now(), p_code));
+end $$;
+select pg_temp.call(x) from unnest(array['i1', 'i2', 'i3', 'i4', 'i5', 'i6', 'i7', 'i8', 'i9']) x;
+select pg_temp.send('i1', '+00987650031', array['ph1']);
+select is(pg_temp.meta(pg_temp.hello('+00987650031'), 'delivered') || '/' || pg_temp.meta(pg_temp.hello('+00987650031'), 'failed', 130429), 'recorded/recorded', 'I1 delivered, then failed');
+select is(pg_temp.j(pg_temp.send('i2', '+00987650031', array['ph2']), 'outcome') || pg_temp.hellos('+00987650031'), 'greeted1', 'I2 they have the message: no second one');
+select pg_temp.send('i3', '+00987650032', array['ph1']);
+select is(pg_temp.meta(pg_temp.hello('+00987650032'), 'failed', 130429) || '/' || pg_temp.meta(pg_temp.hello('+00987650032'), 'delivered'), 'recorded/recorded', 'I3 failed, then delivered');
+select is(pg_temp.j(pg_temp.send('i4', '+00987650032', array['ph2']), 'outcome') || pg_temp.hellos('+00987650032'), 'greeted1', 'I4 the same');
+select pg_temp.send('i5', '+00987650033', array['ph1']);
+select pg_temp.meta(pg_temp.hello('+00987650033'), 'failed', 130429);
+select is(pg_temp.j(pg_temp.send('i6', '+00987650033', array['ph2']), 'outcome') || pg_temp.hellos('+00987650033'), 'greeting2', 'I5 only failed: one new attempt');
+create temp table i1 as select pg_temp.counted()::int as n;
+insert into public.store_visits (id, tenant_id, lead_id, contact_id, company_id, visit_date, starts_at, ends_at, status, source, confirmation_message_id, reminder_message_id, confirmation_result, created_by, request_sha256)
+select tests.rid('gw'), v.tenant_id, v.lead_id, v.contact_id, v.company_id, v.visit_date + 1, v.starts_at + interval '1 day', v.ends_at + interval '1 day', 'booked', 'staff', pg_temp.hello('+00987650031'), pg_temp.hello('+00987650032'), 'sent', v.created_by, repeat('b', 64)
+  from public.store_visits v where v.id = tests.rid('gv');
+select is(pg_temp.sc('a_owner', format($q$select (x ->> 'confirmation_sent') || '/' || (x ->> 'reminder_sent') from jsonb_array_elements(public.visit_list(p_tenant_id => %L, p_visit_id => %L) -> 'items') x$q$, tests.tid('a'), tests.rid('gw'))), 'true/true', 'I6 the visit list counts both orders as sent');
+select is(pg_temp.sc('a_owner', format($q$select public.visit_confirmation_preview(p_tenant_id => %L, p_visit_id => %L) ->> 'when'$q$, tests.tid('a'), tests.rid('gw'))), 'done', 'I7 the visit''s page too');
+select pg_temp.send('i7', '+00987650034', array['ph1']);
+select pg_temp.meta(pg_temp.hello('+00987650034'), null);
+select is(pg_temp.counted()::int, (select n + 1 from i1), 'I8 (the morning''s count: one more was accepted)');
+select pg_temp.meta(pg_temp.hello('+00987650034'), 'failed', 131042);
+select is(pg_temp.counted()::int || pg_temp.starts(), (select n from i1) || 'false', 'I9 refused for payment: out of the count, and the business cannot start conversations');
+select pg_temp.meta(pg_temp.hello('+00987650034'), 'delivered');
+select is(pg_temp.counted()::int || pg_temp.starts(), (select n + 1 from i1) || 'yes', 'I10 and yet delivered: it counts, and nothing is refused');
+
+-- J. 131042, and after it a failure of another kind: the stop stays
+insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+select tests.rid(x.id), l.tenant_id, l.id, l.contact_id, l.company_id, 'whatsapp', 'Hello', 'en', 'followup', 'system', 'queued', 'auto_allowed', repeat(x.d, 64), tests.uid('outsider'), app.outbox_now()
+  from (values ('j1', '+00987650007', '1'), ('j2', '+00987650033', '2')) x(id, phone, d) join public.leads l on l.id = pg_temp.lead(x.phone);
+select pg_temp.meta(tests.rid('j1'), 'failed', 131042);
+select is(pg_temp.starts(), 'false', 'J1 the first of two is refused for payment');
+select pg_temp.pin(app.outbox_now() + interval '1 minute');
+select pg_temp.meta(tests.rid('j2'), 'failed', 131026);
+select is(pg_temp.starts() || pg_temp.today_item('a_owner'), 'false1', 'J2 the second cannot be reached: that is no payment method either');
+
 -- H. closed to everybody else
-select is((select count(*)::int from unnest(array['app.wa_start_refused(uuid)', 'app.call_samples_hello(uuid, uuid, timestamptz)', 'app.call_samples_hello_spent(uuid, uuid, timestamptz)']) f, unnest(array['anon', 'authenticated', 'service_role']) r
+select is((select count(*)::int from unnest(array['app.message_lost(uuid, uuid)', 'app.wa_start_refused(uuid)', 'app.call_samples_hello(uuid, uuid, timestamptz)', 'app.call_samples_hello_spent(uuid, uuid, timestamptz)']) f, unnest(array['anon', 'authenticated', 'service_role']) r
             where has_function_privilege(r, f, 'execute')), 0, 'H1 the rules are the database''s own');
 
 select * from finish();

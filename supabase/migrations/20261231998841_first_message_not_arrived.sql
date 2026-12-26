@@ -2,18 +2,22 @@
 -- A caller asked for photos; the approved first message was accepted (outbox status 'sent') and failed seconds later (webhook, 131042 "Business eligibility payment issue"). On the next call "accepted" counted as
 -- "arrived", so the caller was asked to reply to a message that never came.
 --   * app.wa_error_word                 131042 is 'payment_needed' (rows from before keep 'other_error'; everything here reads the number, so they count too).
---   * app.wa_start_refused(tenant)      since when this business cannot start conversations: its last failed first message was refused for payment, no first message was delivered since, and no person of the business has
---                                       sent one since ("Try again"). Null = it can. A reply inside the customer's 24 hours is free and proves nothing, so it does not count.
+--   * app.message_lost(tenant, message) the message did not arrive: failed at sending, or accepted and then not delivered. WhatsApp can report "delivered" and "failed" for one message, in either order: it has arrived then.
+--   * app.wa_start_refused(tenant)      since when this business cannot start conversations: a first message was refused for payment, none was delivered since, and no person of the business has sent one since ("Try
+--                                       again"). Null = it can. First message = the customer's 24 hours were not open when it was made; whatever goes inside them is free and proves nothing, whatever its category.
 --   * app.call_samples_hello(...)       what the first message of a call's photos came to: held | greeting_later | greeted. One whose delivery failed is none.
 --   * app.call_samples_hello_spent(...) no further first message to this person now: WhatsApp cannot reach the number (7 days), or two failed, or one failed for a reason a new attempt does not change (24 hours).
 --   * scheduler_call_samples_send       uses them. A failed first message: one new attempt where it can help, else 'no' / 'cannot_start': the call says the to-do line and writes the to-do. Photos that wait behind a
---                                       failed first message are taken over by the new request, so they never go twice.
+--                                       failed first message that are asked for again are taken over by the new request.
 --   * scheduler_call_samples_get        "starts": false while the business cannot start conversations: the call then offers no photos on WhatsApp (someone inside their 24 hours still gets them on request).
 --   * scheduler_visit_confirmation_ask  does not ask "shall we send the details on WhatsApp?" then (reason 'cannot_start').
 --   * Today "Needs you"                 one item for the Owner and Admin, `whatsapp_payment_needed`, while it lasts.
 --   * the same mistake on screens       visit_list (confirmation_sent, reminder_sent), visit_confirmation_preview and the morning's "WhatsApp messages sent" no longer count a message whose delivery failed.
 -- ADDITIVE for the code that runs today: no signature, role or grant of an existing function changes; "starts" and the two new words are ignored by an older API. The web leaves out a Today kind it does not know.
--- WAY BACK: a new migration that puts back the five patched functions (each patch below names the old text) and today_summary without the lines of whatsapp_payment_needed, then drops the four new functions and the index.
+-- WAY BACK: a new migration that puts back the six patched functions (scheduler_call_samples_send, scheduler_call_samples_get, scheduler_visit_confirmation_ask, visit_confirmation_preview, visit_list,
+-- today_morning_numbers: each patch below names the old text), today_summary without the lines of whatsapp_payment_needed, and app.wa_error_word without 131042 (last in 20261117090000); then drops the five new functions and the index.
+
+set local lock_timeout = '5s';   -- a busy table: give up with nothing changed instead of making every request wait behind the index
 
 create or replace function app.wa_error_word(p_code integer) returns text
 language sql
@@ -31,6 +35,18 @@ $$;
 
 create index wa_message_status_failed_idx on integrations.wa_message_status (tenant_id, failed_at desc) where status = 'failed';
 
+create function app.message_lost(p_tenant uuid, p_message uuid) returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(app.message_truth(p_tenant, p_message) ->> 'message_status' = 'failed', false)
+     and not exists (select 1 from integrations.wa_message_status s where s.tenant_id = p_tenant and s.message_id = p_message and (s.delivered_at is not null or s.read_at is not null))
+$$;
+revoke all on function app.message_lost(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function app.message_lost(uuid, uuid) is 'The message did not arrive: it failed at sending, or WhatsApp accepted it and did not deliver it. One that was reported as delivered or read has arrived, also when a failure was reported before or after.';
+
 -- ------------------------------------------------------------------------------------------------------------------------------ 1. can this business start a conversation?
 create function app.wa_start_refused(p_tenant uuid) returns timestamptz
 language sql
@@ -39,15 +55,16 @@ security definer
 set search_path = ''
 as $$
   select f.failed_at
-    from (select s.failed_at, s.error_code
+    from (select s.failed_at   -- the newest refusal for payment; a failure of another kind after it (a wrong number) does not end it
             from integrations.wa_message_status s join public.outbox_messages m on m.tenant_id = s.tenant_id and m.id = s.message_id
-           where s.tenant_id = p_tenant and s.status = 'failed' and s.failed_at is not null and m.category <> 'reply_to_inbound'
+           where s.tenant_id = p_tenant and s.status = 'failed' and s.error_code = 131042 and s.failed_at is not null and s.delivered_at is null and s.read_at is null
+             and not app.wa_window_open(m.tenant_id, m.lead_id, m.created_at)
            order by s.failed_at desc limit 1) f
-   where f.error_code = 131042
-     and not exists (select 1 from integrations.wa_message_status s join public.outbox_messages m on m.tenant_id = s.tenant_id and m.id = s.message_id
-                      where s.tenant_id = p_tenant and s.status in ('delivered', 'read') and coalesce(s.delivered_at, s.read_at) > f.failed_at and m.category <> 'reply_to_inbound')
+   where not exists (select 1 from integrations.wa_message_status s join public.outbox_messages m on m.tenant_id = s.tenant_id and m.id = s.message_id
+                      where s.tenant_id = p_tenant and coalesce(s.delivered_at, s.read_at) > f.failed_at and not app.wa_window_open(m.tenant_id, m.lead_id, m.created_at))
      and not exists (select 1 from public.outbox_messages m
-                      where m.tenant_id = p_tenant and m.channel = 'whatsapp' and m.source = 'owner' and m.category <> 'reply_to_inbound' and m.status in ('queued', 'sent') and m.created_at > f.failed_at)
+                      where m.tenant_id = p_tenant and m.channel = 'whatsapp' and m.source = 'owner' and m.status in ('queued', 'sent') and m.created_at > f.failed_at
+                        and not app.wa_window_open(m.tenant_id, m.lead_id, m.created_at))
 $$;
 revoke all on function app.wa_start_refused(uuid) from public, anon, authenticated, service_role;
 comment on function app.wa_start_refused(uuid) is 'Since when WhatsApp refuses this business''s first messages for want of a payment method at Meta (131042). Null: it can start conversations, as far as we know.';
@@ -62,7 +79,7 @@ as $$
   select case when o.status = 'needs_approval' then 'held' when o.status = 'queued' and o.scheduled_for > p_now + interval '5 minutes' then 'greeting_later' else 'greeted' end
     from workspace.call_samples s join public.outbox_messages o on o.tenant_id = s.tenant_id and o.id = s.hello_message_id
    where s.tenant_id = p_tenant and s.lead_id = p_lead and o.status in ('queued', 'needs_approval', 'sent') and o.created_at > p_now - interval '24 hours'
-     and app.message_truth(o.tenant_id, o.id) ->> 'message_status' <> 'failed'   -- accepted by WhatsApp and then not delivered: nothing came
+     and not app.message_lost(o.tenant_id, o.id)   -- accepted by WhatsApp and then not delivered: nothing came
    order by (o.status = 'sent') desc, o.created_at desc limit 1   -- one first message a day is enough; whether it has gone decides what the call says
 $$;
 revoke all on function app.call_samples_hello(uuid, uuid, timestamptz) from public, anon, authenticated, service_role;
@@ -77,7 +94,7 @@ as $$
     select o.created_at, app.message_truth(o.tenant_id, o.id) ->> 'message_reason' as why
       from public.outbox_messages o left join integrations.wa_message_status w on w.tenant_id = o.tenant_id and w.message_id = o.id
      where o.tenant_id = p_tenant and o.id in (select s.hello_message_id from workspace.call_samples s where s.tenant_id = p_tenant and s.lead_id = p_lead)
-       and o.created_at > p_now - interval '7 days' and app.message_truth(o.tenant_id, o.id) ->> 'message_status' = 'failed'
+       and o.created_at > p_now - interval '7 days' and app.message_lost(o.tenant_id, o.id)
        and w.error_code is distinct from 131042   -- the business's own trouble, not this person's: app.wa_start_refused
        and o.created_at > coalesce(app.wa_last_inbound(p_tenant, p_lead, p_now), '-infinity'))   -- they have written since: they can be reached
   select coalesce(bool_or(f.why in ('unreachable', 'recipient_unreachable'))
@@ -129,18 +146,18 @@ $b$]]),
   return jsonb_build_object('ask', v_check ->> 'reason' is null, 'reason', v_check ->> 'reason');$b$]]),
     ('public.visit_confirmation_preview(uuid, uuid, uuid, uuid)'::regprocedure, array[
       array[$a$  v_why := coalesce(m.confirmation_result, v_check ->> 'reason');$a$,
-            $b$  v_why := case when m.confirmation_result = 'sent' and app.message_truth(p_tenant_id, m.confirmation_message_id) ->> 'message_status' = 'failed' then 'failed'
+            $b$  v_why := case when m.confirmation_result = 'sent' and app.message_lost(p_tenant_id, m.confirmation_message_id) then 'failed'
                 else coalesce(m.confirmation_result, v_check ->> 'reason') end;$b$],
       array[$a$'when', case when m.confirmation_result = 'sent' then 'done'$a$, $b$'when', case when v_why = 'sent' then 'done'$b$]]),
     ('public.visit_list(uuid, date, date, boolean, text, uuid, uuid)'::regprocedure, array[
       array[$a$exists (select 1 from public.outbox_messages m where m.id = v.confirmation_message_id and m.status = 'sent') as confirmation_sent$a$,
-            $b$coalesce(app.message_truth(v.tenant_id, v.confirmation_message_id) ->> 'message_status' = 'sent', false) as confirmation_sent$b$],
+            $b$(exists (select 1 from public.outbox_messages m where m.id = v.confirmation_message_id and m.status = 'sent') and not app.message_lost(v.tenant_id, v.confirmation_message_id)) as confirmation_sent$b$],
       array[$a$exists (select 1 from public.outbox_messages m where m.id = v.reminder_message_id and m.status = 'sent') as reminder_sent$a$,
-            $b$coalesce(app.message_truth(v.tenant_id, v.reminder_message_id) ->> 'message_status' = 'sent', false) as reminder_sent$b$]]),
+            $b$(exists (select 1 from public.outbox_messages m where m.id = v.reminder_message_id and m.status = 'sent') and not app.message_lost(v.tenant_id, v.reminder_message_id)) as reminder_sent$b$]]),
     ('app.today_morning_numbers(uuid, timestamptz, timestamptz)'::regprocedure, array[
       array[$a$and o.sent_at >= p_from and o.sent_at < p_to)$a$,
             $b$and o.sent_at >= p_from and o.sent_at < p_to
-                          and not exists (select 1 from integrations.wa_message_status w where w.tenant_id = o.tenant_id and w.message_id = o.id and w.status = 'failed'))$b$]])
+                          and not exists (select 1 from integrations.wa_message_status w where w.tenant_id = o.tenant_id and w.message_id = o.id and w.status = 'failed' and w.delivered_at is null and w.read_at is null))$b$]])
   ) as x(fn, pairs) loop
     v_def := pg_get_functiondef(r.fn);
     foreach v_pair slice 1 in array r.pairs loop
