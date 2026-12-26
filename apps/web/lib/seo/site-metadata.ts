@@ -6,7 +6,7 @@ import type { SiteLang } from "@/i18n/lang";
 import { pubDict } from "@/i18n/public";
 import { siteDict } from "@/i18n/site";
 import { articleBySlug, articleKeys, pubVars } from "@/lib/public/data";
-import { launchedText } from "@/lib/site/launch-words";
+import { launchedText, packTextLevel } from "@/lib/site/launch-words";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { sitePath, type SiteTarget } from "@/lib/site/paths";
 
@@ -24,7 +24,7 @@ export function pageText(lang: SiteLang, target: SiteTarget, launched = false): 
   if (target.kind === "home") return { ...home, title: fillPlain(home.title), description: fillPlain(home.description), imageAlt: fillPlain(home.imageAlt) };
   if (target.kind === "pack") {
     const pack = SITE_PACKS.find((p) => p.slug === target.slug);
-    if (pack) return { title: fillPlain(after(textIn(pack.meta.title, lang))), description: fillPlain(after(textIn(pack.meta.description, lang))), image: ogImagePathForSlug(pack.slug, lang), imageAlt: fillPlain(after(textIn(pack.hero.h1, lang))) };
+    if (pack) return { title: fillPlain(launched ? launchedText(textIn(pack.meta.title, lang), packTextLevel(pack.meta.title.en)) : textIn(pack.meta.title, lang)), description: fillPlain(launched ? launchedText(textIn(pack.meta.description, lang), packTextLevel(pack.meta.description.en)) : textIn(pack.meta.description, lang)), image: ogImagePathForSlug(pack.slug, lang), imageAlt: fillPlain(after(textIn(pack.hero.h1, lang))) };
   }
   const pubPlain = pubDict(lang);
   const pub = (launched ? new Proxy(pubPlain, { get: (o, k: string) => (o as Record<string, string>)[`post.${k}`] ?? (o as Record<string, string>)[k] }) : pubPlain) as typeof pubPlain;
