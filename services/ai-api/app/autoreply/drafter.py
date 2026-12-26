@@ -18,6 +18,7 @@ import httpx
 from app import speakable
 from app.assistant.language import Language, detect_language, reply_matches
 from app.conversation import own_thoughts
+from app.display_name import first_name_or_none
 from app.knowledge.prompt import facts_block
 from app.not_answered.questions import CHAT_RULE
 from app.opening.honesty import HONESTY_RULE
@@ -81,7 +82,7 @@ def build_prompt(context: dict[str, Any], language: Language) -> tuple[str, str]
         ]
     )
     turns = [f"{'Customer' if t.get('who') == 'customer' else 'Business'}: {' '.join(str(t.get('text', '')).split())}" for t in (context.get("history") or [])]
-    name = context.get("customer_name")
+    name = first_name_or_none(context.get("customer_name"))   # never "Caller", the first word of "Caller ending 588"
     user = "\n".join(
         [
             f"{marker}-BEGIN",

@@ -241,7 +241,7 @@
       "caller": "अच्छा ठीक है। मेरा order कब तक deliver होगा?"
      },
      {
-      "assistant": "हाँ जी, delivery की जानकारी team देखकर बताएगी। आपका order किस नाम से है?"
+      "assistant": "Delivery की जानकारी team देखकर बताएगी। आपका order किस नाम से है?"
      },
      {
       "caller": "सुनील शर्मा के नाम से।"

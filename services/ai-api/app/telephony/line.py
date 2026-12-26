@@ -170,6 +170,7 @@ class PhoneLine:
         self._bc_until = 0.0           # our own listening sound is playing until then: the caller talking over it is not a barge-in
         self._bc_task: asyncio.Future[None] | None = None
         self.backchannels_said = 0
+        self.listening_word = ""     # the listening sound the caller heard since our last reply: the next reply does not open with the same word (app/telephony/openers.py takes it back)
         self.backchannels_held = 0   # listening sounds left out because the caller seemed to speak another language (backchannel_hold)
         self._bed_until = 0.0              # when the provider will have played the bed pieces sent into a pause
         self._bed_task: asyncio.Future[None] | None = None
@@ -351,6 +352,7 @@ class PhoneLine:
             return
         self._bc_until = self._clock() + len(clip) / 2 / OUT_RATE + 0.4   # the caller going on talking over this small sound is not an interruption
         self.backchannels_said += 1
+        self.listening_word = self.backchannel_clips.last_word
         log.info("listening_sound n=%d", self.backchannels_said)
         await self.send_bytes(clip)
         await self.flush()

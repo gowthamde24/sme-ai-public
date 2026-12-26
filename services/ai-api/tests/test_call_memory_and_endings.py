@@ -126,5 +126,5 @@ def test_wrong_number_no_and_busy_end_politely_and_no_line_claims_a_broken_line(
     for language, lines in apology.LINES.items():
         assert len(lines) == 2 and lines[0] != lines[1], language
         assert not any(word in line for line in lines for word in claims), language
-    assert {"అవునండీ.", "సరేనండీ.", "అలాగేనండీ.", "అవును అండీ."} == set(backchannel.words_of("te"))  # noqa: E501
-    assert {"ఆ.", "హా.", "అవును అండీ.", "సరే."} == set(backchannel.words_of("te", respectful=False))
+    assert {"సరేనండీ.", "అలాగేనండీ."} == set(backchannel.words_of("te"))  # noqa: E501
+    assert {"ఆ.", "హా.", "సరే."} == set(backchannel.words_of("te", respectful=False))

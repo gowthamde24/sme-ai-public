@@ -95,7 +95,7 @@ CHECK_IN_TE = {"respectful": "హలో, ఉన్నారా అండి?", "
 BYE_TE = {"respectful": "సరే అండి, thank you.", "friendly": "సరే అండి, thank you.", "casual": "సరే, thank you."}
 BYE_EN = {"respectful": "Okay, thank you.", "friendly": "Okay, thank you.", "casual": "Okay, thanks."}
 INTERRUPTED_TE = {"respectful": "చెప్పండి అండీ", "friendly": "చెప్పండి అండీ", "casual": "ఆ, చెప్పు"}
-ACKS_TE = {"respectful": "సరే / అలాగా / అవునా / అవును అండి", "friendly": "సరే / అలాగా / అవునా", "casual": "ఓహో / సరే / అవునా"}
+ACKS_TE = {"respectful": "సరే అండి / అలాగా / అవునా", "friendly": "సరే / అలాగా / అవునా", "casual": "ఓహో / సరే / అవునా"}
 CANT_TE = {   # the true line said instead of any promise (promises.py), and a model example of "I can't arrange that"
     "respectful": "అది నేను ఈ కాల్ లో చేయలేను.",
     "friendly": "అది నేను ఈ కాల్ లో చేయలేను.",

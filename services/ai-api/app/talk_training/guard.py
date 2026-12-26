@@ -13,7 +13,7 @@ from typing import Any
 
 from app import percent_guard
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import false_yes, photo_claims
+from app.telephony import false_yes, openers, photo_claims
 from app.telephony import reactions as reactions_mod
 from app.telephony.stock_words import cut_inside, without_stock
 
@@ -138,6 +138,7 @@ class GuardedTts:
         self._price_now = False     # ... this very turn
         self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
         self._spoke = False         # was anything of this reply said already?
+        self.openers = openers.Openers()   # no "yes" after a statement, no same acknowledgement in two replies running (app/telephony/openers.py)
         self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
         self._time_asked = False    # ... or about a time ("ಎಷ್ಟು ಗಂಟೆಗೆ" is both to the price reader): a clock time in the answer is then not an amount
         self.amounts_blocked = 0
@@ -395,6 +396,7 @@ class GuardedTts:
         self._safe_line_said = False
         self._spoke = False
         self._caller_said = text   # (this turn only, for `false_yes`; never logged)
+        self.openers.heard(text)
         self._time_asked = asks_a_time(text)   # (this turn only; the price question counts for two answers)
         if self.hours_guard is not None:
             self.hours_guard.owner_line = lambda language: self._who_finds_out(SAFE.get(language, SAFE["en"]), language)   # a festival nobody saved: the line that names who finds out (it opens the to-do)
@@ -404,6 +406,9 @@ class GuardedTts:
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         self.replaced = False
         code_line = self._code_line(text)
+        ours = code_line is not None or self._safe_line_said is None or text == self.ready_answer(language)   # the code's own words (or the opening line): their yes is never taken out
+        if not ours and not self._spoke:
+            self.openers.wrote(text)
         if code_line is None and self._goal_tone is None and self._safe_line_said is not None:   # (once a caller has spoken: the opening line is the shop's own)
             text = self._true_photos(text, language)
             if not text:
@@ -414,7 +419,8 @@ class GuardedTts:
         if self._goal_tone is None:
             self.last_said = ""
         if self.hours_guard is not None and code_line is None and self._goal_tone is None:
-            text = self._right_hours(text, language)
+            text, wrote = self._right_hours(text, language), text
+            ours = ours or text != wrote   # (the saved hours may begin with a yes of the code's)
             if not text:
                 return _silence()
         said = text if code_line == "always" or self._refusal_words(text) else safe_line(text, self._never, language)
@@ -456,8 +462,6 @@ class GuardedTts:
             if not said:
                 return _silence()
         said = self._as_spoken(said)
-        if self._goal_tone is not None and said:
-            self.said_lines.append(said)
         if self.follow_up is not None and self._goal_tone is None and said:
             said, swapped = follow_up_mod.without_i_will_call(said, language, self.follow_up)
             if swapped:
@@ -468,11 +472,21 @@ class GuardedTts:
             if not said:
                 return _silence()
         said = self._as_spoken(said)   # (once more: a line put in after the first time)
+        judged = said
+        if not ours and not self._spoke and not self.replaced:   # last of all: every check above and the one below judges the words with their yes, which says that something was agreed to
+            before = self.openers.taken_out
+            said = self.openers.checked(said, only_yes=self._goal_tone is not None)
+            if self.openers.taken_out != before:
+                logger.info("reply opener taken out: language=%s", language)   # a closed line, never the words
         self._spoke = True
+        if self._safe_line_said is not None:
+            self.openers.said(said)
+        if self._goal_tone is not None and said:
+            self.said_lines.append(said)
         if self.follow_up_gate is not None and self._goal_tone is None and said:
             from app.telephony import promises
 
-            if promises.follow_up_promised([said], self.follow_up.name if self.follow_up else None) or any(photo_claims.claims(s, about=self._photo_turns > 0) == "theirs" for s in photo_claims.sentences(said)):
+            if promises.follow_up_promised([judged], self.follow_up.name if self.follow_up else None) or any(photo_claims.claims(s, about=self._photo_turns > 0) == "theirs" for s in photo_claims.sentences(judged)):
                 return self._once_written(said, language, args, kwargs)
         if self._goal_tone is None:
             self.last_said = said   # the pipeline keeps this in the history and the transcript, not what the model wrote (24 Dec 2026)

@@ -205,8 +205,9 @@ CALL_BYE_QUIET = {
 }
 END_MARK = "[END]"
 # after the caller cut in: a short acknowledgement first, then the answer (never the old sentence again)
-INTERRUPTED_ACK = {"en": "sure, go ahead", "te": "చెప్పండి అండీ", "hi": "हाँ जी, बताइए", "kn": "ಹಾ, ಹೇಳಿ", "ta": "சொல்லுங்க", "ml": "ആ, പറയൂ", "mr": "हो, सांगा"}
-ACKS = {"en": "got it / sure / okay", "te": "సరే అండీ / అలాగా / అవునా", "hi": "हाँ जी / अच्छा / ठीक है", "kn": "ಸರಿ ರೀ / ಹೌದಾ / ಓಕೆ", "ta": "சரிங்க / அப்படியா / ஓகே", "ml": "ശരി / അതെയോ / ഓക്കെ", "mr": "हो / बरं / ठीक आहे"}
+INTERRUPTED_ACK = {"en": "sure, go ahead", "te": "చెప్పండి అండీ", "hi": "जी, बताइए", "kn": "ಹಾ, ಹೇಳಿ", "ta": "சொல்லுங்க", "ml": "ആ, പറയൂ", "mr": "हो, सांगा"}
+ACKS = {"en": "got it / sure / okay", "te": "సరే అండీ / అలాగా / అవునా", "hi": "जी / अच्छा / ठीक है", "kn": "ಸರಿ ರೀ / ಹೌದಾ / ಓಕೆ", "ta": "சரிங்க / அப்படியா / ஓகே", "ml": "ശരി / അതെയോ / ഓക്കെ", "mr": "हो / बरं / ठीक आहे"}
+YES_WORD = {"en": "yes", "te": "అవునండీ", "hi": "जी हाँ, हाँ जी", "kn": "ಹೌದು ರೀ", "ta": "ஆமாங்க", "ml": "അതെ", "mr": "हो"}
 RESPECT = {"en": "polite words, please and thank you", "te": "అండీ, మీరు", "hi": "जी, आप", "kn": "ರೀ, ನೀವು", "ta": "ங்க, நீங்க", "ml": "നിങ്ങൾ", "mr": "तुम्ही, जी"}
 
 
@@ -263,7 +264,7 @@ REACT_TE_CASUAL = (
 # 2 Dec 2026 (the owner's mother, an older person, found a bare "ఆ" between the replies rude and lazy, and Cartesia draws a lone "ఆ" out into "aaa"): the default reaction is a full, respectful word with the polite word. Code holds it too (app/telephony/reactions.py).
 REACT_TE = (
     "REACT RESPECTFULLY: when the caller tells you something about themselves or their plans, you may begin your reply with a short respectful reaction INSIDE the same sentence as your answer, always a full word with the polite word "
-    "(అవునండీ, సరేనండీ, అలాగేనండీ, సరే అండీ), for example \"అవునండీ, రావచ్చు.\". NEVER a bare ఆ, ఆహా, ఊ, హ్మ్ or హా in front of a reply, and \"ఓహో అండీ\" at most ONCE in the whole call, only when they share something good. "
+    "(సరేనండీ, అలాగేనండీ, సరే అండీ), for example \"సరేనండీ, రేపు రండి.\"; అవునండీ is no reaction, it means yes. NEVER a bare ఆ, ఆహా, ఊ, హ్మ్ or హా in front of a reply, and \"ఓహో అండీ\" at most ONCE in the whole call, only when they share something good. "
     "About every third reply, not every one; change the word; never a reaction as a sentence of its own; never when the caller is upset or has said no."
 )
 
@@ -338,8 +339,9 @@ def conversation_rules(language: str, business: str, tone: str | None = None) ->
         f"\"{bye}\" (calm and short: never the word \"bye\", never a gendered word of address in it, no exclamation mark, never a formal or literal goodbye), and put {END_MARK} at the very end of it. The call ends after that line, only because of {END_MARK}: a thank-you in the middle of the call has none. Never put {END_MARK} anywhere else. If you ask whether there is anything else, that question ENDS your turn: "
         f"no goodbye and no {END_MARK} in the same reply, wait for their answer; ask it at most once in a call.",
         f"SOUND SPOKEN, NOT WRITTEN: ONE or TWO SHORT sentences per turn, never three or more, about 18 words at most (most replies are 8 to 14). An acknowledgement, an apology, an answer and a question each count as a sentence: "
-        "join them with commas so the whole reply is two sentences at most, and drop what is not needed. No lists, no bullet points, no long numbers read out. Start with a natural acknowledgement in the caller's "
-        f"language when it fits ({acks}), never the same one twice in a row. Ask ONE question at a time.",
+        "join them with commas so the whole reply is two sentences at most, and drop what is not needed. No lists, no bullet points, no long numbers read out. Usually begin with the answer itself; only now and then with a natural acknowledgement in the caller's "
+        f"language that fits ({acks}), never the same one in two replies running. A yes word ({YES_WORD.get(language, YES_WORD['en'])}) opens a reply ONLY when they asked a yes/no question and the answer is yes: never after a statement (\"I am not married\"), "
+        "never after a what, how much, when or where question. Ask ONE question at a time.",
         "SCRIPT: write the language in its own script (Telugu in Telugu script, Hindi in Devanagari, and so on); keep everyday English words in Latin letters inside the sentence (price, booking, OK). "
         f"Write \"AI assistant\" as \"{AI_ASSISTANT_WORD.get(language, AI_ASSISTANT_WORD['en'])}\". Always leave a space between a Latin-letter word and the word before or after it.",
     ]

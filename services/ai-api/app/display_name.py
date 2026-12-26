@@ -45,6 +45,45 @@ def without_number(text: str) -> str:
     return _NUMBER_IN_NAME.sub(lambda m: "a WhatsApp customer" if m.group(1) else "a caller" if m.group(2) == "Caller" else "a customer", text)
 
 
+# ---- a name in a greeting (26 Dec 2026: a customer read "నమస్కారం Caller గారు!") ----
+# The database takes the FIRST WORD of the saved name for a message, so of "Caller ending 588" only "Caller" is left: these words alone are nobody's name there. The last three are the database's own words for "no name".
+_NO_FIRST_NAMES = frozenset("caller whatsapp lead enquiry inquiry new unknown customer contact number there అండీ जी ಅವರೇ".split())
+_LETTERS = (("te", re.compile(r"[\u0c00-\u0c7f]")), ("hi", re.compile(r"[\u0900-\u097f]")), ("kn", re.compile(r"[\u0c80-\u0cff]")))
+_POLITE = {"te": "గారు", "hi": "जी", "kn": "ಅವರೇ"}   # the word of respect some sentences already hold behind the name
+_NO_NAME_WORD = {"te": ("కస్టమర్", "అండీ"), "hi": ("ग्राहक", "जी"), "kn": ("ಗ್ರಾಹಕ", "ಗ್ರಾಹಕರೇ")}   # (before that word, without it)
+_GREETED = re.compile(
+    r"^(\s{0,5}(?:Hello|Hi|Dear|నమస్కారం|నమస్తే|नमस्ते|नमस्कार|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ)\s{1,3})"
+    r"((?:Caller|Number)(?:\s{1,3}ending\s{1,3}\d{3,4})?|WhatsApp(?:\s{1,3}(?:customer\s{1,3}[0-9a-f]{4,12}|\d{3,4}))?|(?:New\s{1,3})?(?:Lead|Enquiry|Inquiry)(?:\s{1,3}[0-9a-f]{4,12})?|(?:Customer|Contact)(?:\s{1,3}[0-9a-f]{4,12})?|New|Unknown|[0-9a-f]{8}-[0-9a-f-]{27})"
+    r"(?=\s{0,2}[,!.]|\s{1,3}(?:గారు|जी|ಅವರೇ))"
+)
+
+
+def _nobody(before: str, after: str) -> str:
+    """The polite word for a customer without a name, fitting the sentence around it."""
+    language = next((code for code, letters in _LETTERS if letters.search(before + after)), None)
+    if language is None:
+        return "customer" if before.strip() == "Dear" else "there"
+    respected, alone = _NO_NAME_WORD[language]
+    return respected if after.lstrip().startswith(_POLITE[language]) else alone
+
+
+def first_name_or_none(value: object) -> str | None:
+    """The first name the database gives with a message, or None when it is only the first word of a placeholder."""
+    named = real_name(value)
+    return None if named is None or named.casefold() in _NO_FIRST_NAMES else named
+
+
+def greeting_name(value: str, template_body: str) -> str:
+    """The value of {{1}} (the customer's first name) in an approved template: the name, or a polite word that fits the sentence. The template's own words are not touched."""
+    before, _, after = template_body.partition("{{1}}")
+    return first_name_or_none(value) or _nobody(before, after)
+
+
+def greeted_by_name(text: str) -> str:
+    """A whole message: a placeholder right behind the greeting ("Hello Caller,") becomes the polite word; every other word stays."""
+    return _GREETED.sub(lambda m: m.group(1) + _nobody(m.group(1), text[m.end():]), text, count=1)
+
+
 def lead_title(name: object, phone: object = None, last4: object = None) -> str:
     """The name, else the phone number, else (only the last four digits known) "Number ending 4407", else "New enquiry"."""
     named = real_name(name)
