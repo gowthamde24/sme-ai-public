@@ -232,7 +232,9 @@ _YES = ("yes", "yeah", "yep", "yup", "y", "ok", "okay", "sure", "confirm", "conf
         "ಹೌದು", "ಸರಿ", "ಓಕೆ", "ಆಯ್ತು", "ಆಯಿತು", "ಮಾಡಿ", "ಮಾಡು", "ஆம்", "சரி", "അതെ", "ശരി")
 _NO = ("no", "nope", "n", "cancel", "cancel it", "stop", "don't", "dont", "do not", "don't do it", "dont do it", "do not do it", "leave it", "not now", "kaadu", "kadu", "vaddu", "nahi", "nahin", "illa", "beda",
        "వద్దు", "వద్దండి", "వద్దండీ", "కాదు", "కాదండి", "కాదండీ", "ఆపు", "नहीं", "नही", "मत", "मत करो", "मत कीजिए", "रहने दो", "रहने दीजिए", "नको", "नाही", "ಬೇಡ", "ಇಲ್ಲ", "ಬೇಡಿ", "வேண்டாம்", "വേണ്ട")
-_POLITE = ("please", "sir", "madam", "thanks", "thank you", "andi", "garu", "ji", "అండి", "అండీ", "గారు", "సార్", "సర్", "మేడం", "మేడమ్", "ప్లీజ్", "దయచేసి", "सर", "मैडम", "प्लीज़", "प्लीज", "ಸರ್", "ಮೇಡಂ", "ಮೇಡಮ್", "ಪ್ಲೀಸ್", "ದಯವಿಟ್ಟು", "ರೀ")
+_POLITE = ("please", "thanks", "thank you", "andi", "garu", "ji", "అండి", "అండీ", "గారు", "ప్లీజ్", "దయచేసి", "प्लीज़", "प्लीज", "ಪ್ಲೀಸ್", "ದಯವಿಟ್ಟು", "ರೀ")
+# titles in what the OWNER says to us ("yes, sir"): heard, never spoken (the guard tests/test_oq_no_gendered_address.py knows this one name)
+_TITLE = re.compile("sir|madam|సార్|సర్|మేడం|మేడమ్|सर|मैडम|ಸರ್|ಮೇಡಂ|ಮೇಡಮ್")
 
 
 def _plain(text: str) -> tuple[str, ...]:
@@ -241,7 +243,7 @@ def _plain(text: str) -> tuple[str, ...]:
     return tuple("".join("" if c in "\u200b\u200c\u200d\ufeff" else c if c == "'" or unicodedata.category(c)[0] in "LMN" else " " for c in norm).split())
 
 
-_SAID: dict[tuple[str, ...], str] = {**{_plain(w): "polite" for w in _POLITE}, **{_plain(w): "yes" for w in _YES}, **{_plain(w): "no" for w in _NO}}
+_SAID: dict[tuple[str, ...], str] = {**{_plain(w): "polite" for w in (*_POLITE, *_TITLE.pattern.split("|"))}, **{_plain(w): "yes" for w in _YES}, **{_plain(w): "no" for w in _NO}}
 _LONGEST = max(len(w) for w in _SAID)
 
 
