@@ -24,6 +24,7 @@ DELIVERY: dict[str, Explain] = {
     "not_delivered_health": ("WhatsApp did not deliver it (the number is not in a state to receive it).", "Try again later, or call the customer.", "wait"),
     "rate_limited": FAILURE["rate_limited"],
     "throughput": FAILURE["rate_limited"],
+    "payment_needed": ("WhatsApp cannot start conversations: your account at Meta has no payment method.", "Add a payment method to your WhatsApp account at Meta, then try again.", "open_settings"),
     "spam_limited": ("WhatsApp held it back because many messages from this number were not wanted.", "Wait a day before sending more; send only what the customer asked for.", "wait"),
     "opted_out_marketing": ("This customer chose not to receive promotions.", "Do not send promotions to them; a message they asked for is still fine.", "none"),
     "template_params": ("WhatsApp did not accept the values of the template.", "Open the template and check its values, then send again.", "open_templates"),

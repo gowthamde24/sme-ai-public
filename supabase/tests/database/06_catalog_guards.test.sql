@@ -537,6 +537,7 @@ select is(
         'app.today_fees_overdue',
         'app.today_templates_needing_change',   -- Needs you (migration 20261231986800): a message WhatsApp sent back, for the Owner and Admin   -- Needs you (migration 20261228100000): a school's overdue fees as a count and a total, for its Owner and Admin
         'app.today_indiamart_key_expired',   -- Needs you (migration 20261231992420): the scheduled IndiaMART pull found the workspace's own key refused, Owner and Admin only
+        'app.today_whatsapp_payment_needed',   -- Needs you (migration 20261231998841): first WhatsApp messages refused for want of a payment method at Meta, Owner and Admin only
         'app.today_credits_low',   -- Needs you (migration 20261231992210): the balance is under about 4 minutes of calls, Owner and Admin only
         'app.today_support_asks',   -- Needs you (migration 20261231998200): support asked to look and the Owner has not answered, Owner only
         'app.today_line_renewal',   -- Needs you (migration 20261231992500): an extra line's renewal could not be paid, Owner and Admin only
