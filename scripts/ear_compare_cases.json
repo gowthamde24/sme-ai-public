@@ -89,6 +89,19 @@
   {"id": "en-13", "language": "en", "business": "sarees", "near": true, "priority": true, "text": "Do you have blue colour sarees?", "keys": ["blue", "colour", "saree"]},
   {"id": "en-14", "language": "en", "business": "sarees", "near": true, "priority": true, "text": "Do you sell beans or green tea?", "keys": ["beans", "green", "tea"]},
   {"id": "en-15", "language": "en", "business": "sarees", "near": true, "text": "Sorry, is the pink one still there?", "keys": ["pink"]},
-  {"id": "en-16", "language": "en", "business": "clinic", "near": true, "without": true, "text": "We have a level floor, can a wheelchair come in?", "keys": ["level"]}
+  {"id": "en-16", "language": "en", "business": "clinic", "near": true, "without": true, "text": "We have a level floor, can a wheelchair come in?", "keys": ["level"]},
+
+  {"id": "te-28", "language": "te", "business": "sarees", "near": true, "priority": true, "text": "మ్యారేజ్ కోసం", "keys": ["marriage"]},
+  {"id": "te-29", "language": "te", "business": "sarees", "near": true, "priority": true, "text": "మ్యారేజ్ కి కావాలి అండి", "keys": ["marriage"]},
+  {"id": "te-30", "language": "te", "business": "sarees", "priority": true, "text": "పెళ్లికి కట్టుకోవడానికి మెరూన్ సారీ కావాలి", "keys": ["పెళ్లి", "maroon"]},
+  {"id": "te-31", "language": "te", "business": "sarees", "near": true, "without": true, "priority": true, "text": "మ్యాప్ పంపించండి", "keys": ["మ్యాప్/map"]},
+  {"id": "te-32", "language": "te", "business": "sarees", "near": true, "priority": true, "text": "షాప్ అడ్రస్, మ్యాప్ లొకేషన్ పంపిస్తారా", "keys": ["address", "మ్యాప్/map"]},
+  {"id": "te-33", "language": "te", "business": "sarees", "text": "ఫంక్షన్ కోసం, గిఫ్ట్ ఇవ్వడానికి", "keys": ["function", "gift"]},
+  {"id": "hi-19", "language": "hi", "business": "sarees", "near": true, "priority": true, "text": "मैरिज के लिए चाहिए", "keys": ["marriage"]},
+  {"id": "hi-20", "language": "hi", "business": "sarees", "near": true, "priority": true, "text": "दुकान का एड्रेस और मैप भेज दीजिए", "keys": ["address", "मैप/map"]},
+  {"id": "kn-17", "language": "kn", "business": "sarees", "near": true, "priority": true, "text": "ಮ್ಯಾರೇಜ್‌ಗೆ ಬೇಕು", "keys": ["marriage"]},
+  {"id": "kn-18", "language": "kn", "business": "sarees", "near": true, "priority": true, "text": "ಅಂಗಡಿ ಅಡ್ರೆಸ್ ಮತ್ತು ಮ್ಯಾಪ್ ಕಳಿಸಿ", "keys": ["address", "ಮ್ಯಾಪ್/map"]},
+  {"id": "en-17", "language": "en", "business": "sarees", "near": true, "priority": true, "text": "It is for a marriage.", "keys": ["marriage"]},
+  {"id": "en-18", "language": "en", "business": "sarees", "near": true, "priority": true, "text": "Please send me the map and the address.", "keys": ["map", "address"]}
  ]
 }

@@ -185,6 +185,13 @@ nine|నైన్/తొమ్మిది|नाइन/नौ|ನೈನ್/ಒ�
 eight|ఎయిట్/ఎనిమిది|एट/आठ|ಎಯ್ಟ್/ಎಂಟು
 three|త్రీ/మూడు|थ्री/तीन|ತ್ರೀ/ಮೂರು
 """
+# what goods are bought for (a call of 26 Dec 2026: "marriage" was written "map"); only where things are sold that are worn or given
+_OCCASION_ROWS = """
+marriage|మ్యారేజ్/పెళ్లి|मैरिज/शादी|ಮ್ಯಾರೇಜ್/ಮದುವೆ
+function|ఫంక్షన్|फंक्शन|ಫಂಕ್ಷನ್
+gift|గిఫ్ట్|गिफ्ट|ಗಿಫ್ಟ್
+festival|ఫెస్టివల్/పండుగ|फेस्टिवल/त्योहार|ಫೆಸ್ಟಿವಲ್/ಹಬ್ಬ
+"""
 _EVERYWHERE_ROWS = """
 appointment|అపాయింట్‌మెంట్|अपॉइंटमेंट|ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್
 price|ప్రైస్/ధర|प्राइस/कीमत|ಪ್ರೈಸ್/ಬೆಲೆ
@@ -211,14 +218,16 @@ def _table(rows: str) -> dict[str, tuple[tuple[str, ...], ...]]:
     return out
 
 
-_COLOUR, _COLOURED, _DAYS, _HOURS, _EVERYWHERE, _AROUND = (_table(rows) for rows in (_COLOUR_ROWS, _COLOURED_ROWS, _DAY_ROWS, _HOUR_ROWS, _EVERYWHERE_ROWS, _AROUND_ROWS))
-WORDS = {**_COLOUR, **_COLOURED, **_table(_OTHER_ROWS), **_DAYS, **_HOURS, **_EVERYWHERE, **_AROUND}
+_COLOUR, _COLOURED, _DAYS, _HOURS, _OCCASIONS, _EVERYWHERE, _AROUND = (_table(rows) for rows in (_COLOUR_ROWS, _COLOURED_ROWS, _DAY_ROWS, _HOUR_ROWS, _OCCASION_ROWS, _EVERYWHERE_ROWS, _AROUND_ROWS))
+WORDS = {**_COLOUR, **_COLOURED, **_table(_OTHER_ROWS), **_DAYS, **_HOURS, **_OCCASIONS, **_EVERYWHERE, **_AROUND}
 _KNOWN = {form.casefold(): latin for latin, cells in WORDS.items() for cell in cells for form in cell}   # చీరలు -> saree
 _SAME = {"sari": "saree", "color": "colour", "gray": "grey", "golden": "gold", "colours": "colour", "sarees": "saree", "maths": "math", "tire": "tyre", "jeans": "jean", "kanjivaram": "kanchi"}
 _NOT_WORDS = frozenset("a all an and any at best both by each etc for from in is item items kg list lists more new no of off old on or other others our per piece pieces pcs product products rs set sets sq ft sft gst the to type types with without your yes "
                        "అన్ని మరియు और के का की सभी ಎಲ್ಲಾ ಮತ್ತು".split())
 # a cloth alone may be anything ("silk facial"); two of them, or one thing made of it, is a shop that sells by colour
 _CLOTHS = frozenset({"silk", "cotton", "pattu", "kanchi", "banarasi", "georgette", "chiffon", "linen"})
+_BUILT = frozenset({"paint", "tile", "paver", "helmet"})   # sold by colour, but not for an occasion
+_GIVEN = frozenset({"necklace", "ring", "chain", "earring", "diamond", "bridal", "cake", "sweet", "chocolate"})   # the other way round
 _REST = re.compile(r"\s*[(\[;:|].*$", re.DOTALL)   # "Kanchi silk (red)" -> "Kanchi silk"
 _PERSONAL = re.compile(r"@|\d(?:[\s.-]*\d){5}|(?<![^\W_])(?:dr|mr|mrs|ms\.|miss|shri|sri\.|smt|prof|doctor)(?![^\W_])|డాక్టర్|శ్రీమతి|గారు|डॉक्टर|डॉ|श्रीमती|ಡಾಕ್ಟರ್|ಡಾ\.|ಶ್ರೀಮತಿ", re.IGNORECASE)
 # ... and the words of respect that follow a name, as words of their own ("Ramesh garu blouse", "Suresh sir batch")
@@ -307,6 +316,7 @@ def words(raw: Any, language: str, *, business: str = "", assistant: str = "") -
     by_colour = _by_colour(raw, count)
     colours = [c for c in _COLOUR if c not in count] if by_colour else []
     around = [*_AROUND, *(k for k in _EVERYWHERE if k not in _AROUND)] if by_colour else [*_EVERYWHERE]
+    given = any(k in _GIVEN for k in count) or (by_colour and not (any(k in _BUILT for k in count) and all(k in _BUILT for k in count if k in _COLOURED)))
     own = [" ".join(w.split()) for w in (business, assistant, _town(raw)) if w and not _NUMBERS.search(w)]
 
     def first(names: Iterable[str]) -> list[str]:
@@ -319,9 +329,13 @@ def words(raw: Any, language: str, *, business: str = "", assistant: str = "") -
         return [other for w in names if (other := _forms(w, at)[1])]
 
     hours = first(_HOURS)
-    lead = [*first(offered)[:OFFERED], *first(colours)[:COLOURS], *own, *[*first(_DAYS), *hours][:TIMES], *first(around)[:AROUND]]
+    # "marriage" in the caller's own word too, then the Latin letters
+    occasions = [*first(_OCCASIONS), *second(["marriage"])] if given else []
+    latin_first, latin_later = (["marriage", "wedding"], ["function", "gift", "festival"]) if given else ([], [])
+    most = OFFERED - len(occasions)   # (what is left out here comes again in the rest: "colour" and the first item's other name must not fall out of a large shop's list)
+    lead = [*first(offered)[:most], *occasions, *first(colours)[:COLOURS], *own, *[*first(_DAYS), *hours][:TIMES], *first(around)[:AROUND]]
     # what they are also called; then the same in Latin letters; then whatever is left of each
-    rest = [*second(offered[:OFFERED]), *second([*_DAYS][:1]), *second([*_HOURS][:3]), *latin(offered[:8]), *first(offered)[OFFERED:], *hours, *phrases, *second(colours[:4]), *first(around), *first(colours)]
+    rest = [*second(offered[:1]), *latin_first, *second(offered[1:OFFERED]), *second([*_DAYS][:1]), *second([*_HOURS][:3]), *latin_later, *latin(offered[:8]), *first(offered)[most:], *hours, *phrases, *second(colours[:4]), *first(around), *first(colours)]
     out: dict[str, str] = {}
     room = ROOM
     for word in (*lead, *rest):

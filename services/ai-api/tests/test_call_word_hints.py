@@ -328,3 +328,24 @@ def test_a_business_that_does_not_sell_by_colour_gets_no_shop_words(names: tuple
 def test_a_shop_gets_them() -> None:
     for names in (("Cotton saree",), ("Shirt",), ("Kanchi silk",)):
         assert {"colour", "size", "green", "pink"} <= set(listed(*names)), names
+
+
+OCCASIONS = {"marriage", "wedding", "function", "gift", "festival"}
+
+
+@pytest.mark.parametrize("names", [("Cotton saree",), ("Gold necklace",), ("Birthday cake",)])
+def test_a_shop_is_told_what_its_goods_are_bought_for(names: tuple[str, ...]) -> None:
+    assert OCCASIONS <= set(listed(*names))
+    got = listed(*names, language="te")
+    assert {"మ్యారేజ్", "పెళ్లి", "ఫంక్షన్", "గిఫ్ట్", "ఫెస్టివల్", *OCCASIONS} <= set(got) and got.index("మ్యారేజ్") > 0, "the items first"
+
+
+@pytest.mark.parametrize("names", [("Root canal",), ("Maths tuition",), ("3BHK flat",), ("Paver block", "Marble tile"), ("Bike service", "Helmet black")])
+def test_others_are_not(names: tuple[str, ...]) -> None:
+    assert not OCCASIONS & set(listed(*names))
+    assert "marriage" in listed(*names, "Marriage counselling"), "unless it is their own word"
+
+
+def test_the_occasions_do_not_push_the_colours_out_of_a_large_shops_list() -> None:
+    got = listed("Saree", *(f"Kind{chr(97 + n)} saree" for n in range(26)), language="te")
+    assert len(got) == 50 and {"గ్రీన్", "మెరూన్", "కలర్", "చీరలు", "మ్యారేజ్", "పెళ్లి", "marriage", "మండే", "ఎలెవెన్"} <= set(got)
