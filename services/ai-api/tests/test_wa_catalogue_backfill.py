@@ -11,7 +11,7 @@ from app.whatsapp import first_templates
 ROOT = Path(__file__).resolve().parents[3]
 MIGRATION = ROOT / "supabase" / "migrations" / "20261231986400_catalogue_backfill.sql"
 FIX = ROOT / "supabase" / "migrations" / "20261231986600_catalogue_text_fixes.sql"
-FIRST_SET = {"lead_ack", "visit_reminder", "visit_confirmation", "missed_call_followup", "followup_nudge", "catalogue_share", "new_collection_offer", "festival_offer", "continue_chat"}
+FIRST_SET = {"lead_ack", "visit_reminder", "visit_confirmation", "visit_booked", "missed_call_followup", "followup_nudge", "catalogue_share", "new_collection_offer", "festival_offer", "continue_chat"}
 
 
 def test_every_draft_the_api_makes_is_what_the_backfill_wrote_or_what_the_text_fix_changed_it_to() -> None:
