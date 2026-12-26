@@ -172,6 +172,7 @@ export function Conversation(p: ConversationProps) {
   };
   const [failure, setFailure] = React.useState<Failed | null>(null);
   const [on, setOn] = React.useState(p.assistantOn);
+  const [checkSlot, setCheckSlot] = React.useState<HTMLElement | null>(null); // the header spot of the one "Not a customer" button
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
   const composer = React.useRef<HTMLDivElement>(null);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
@@ -365,6 +366,7 @@ export function Conversation(p: ConversationProps) {
           <Phone aria-hidden="true" className="size-4" />
           <span className="max-2xl:sr-only">{t("chats6.call")}</span>
         </Link>
+        <span ref={setCheckSlot} className="contents" data-part="customer-check-slot" />
         {p.switchState !== "hidden" ? (
           <button type="button" role="switch" aria-checked={on} disabled={p.switchState === "locked"} onClick={() => void flip()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-70" data-part="assistant-switch">
             <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full transition-colors ${on ? "bg-brand" : "bg-surface-2 shadow-[inset_0_0_0_1.5px_var(--v2-border)]"}`}>
@@ -390,13 +392,13 @@ export function Conversation(p: ConversationProps) {
           </p>
         ) : null}
         {/* an API from before C1 #1719 sends no customer_check at all: nothing of "Not a customer" is drawn then (review of #1733) */}
-        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={p.leadId} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} userId={p.userId} name={p.name} /> : null}
+        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={p.leadId} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} userId={p.userId} name={p.name} slot={checkSlot} /> : null}
         {!on && p.switchState !== "hidden" ? (
           <p role="note" className="m-0 mx-4 mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-muted">
             {t("chats6.assistant.off.note")}
           </p>
         ) : null}
-        <div className="relative flex min-h-48 min-w-0 flex-1 shrink-0 flex-col">
+        <div className="relative flex min-h-[max(18rem,50svh)] min-w-0 flex-1 shrink-0 flex-col">
         <ol ref={threadRef} onScroll={onThreadScroll} className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2.5 overflow-y-auto p-[18px] text-sm leading-[1.45]" aria-label={t("wa.thread.messages")}>
           {items.length === 0 ? <li className="text-base text-muted">{t("wa.thread.none")}</li> : null}
           {items.map((m, i) => (
@@ -659,6 +661,11 @@ function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; 
   // a message that did not go carries no tick and is never called "sent" (staging, 8 Dec 2026: "sent by assistant" stood over a red "Not sent")
   const ticks = bad ? null : state === "delivered" || state === "read" ? "✓✓" : state === "sent" ? "✓" : null;
   const sender = senderKey(m, ticks !== null || phone);
+  // a message that only waits (the night, an approval, the queue) is said in plain grey; red is for a message that really did not go (owner, 26 Dec 2026)
+  const onlyWaits = mine && !isBad && (state === "waiting" || state === "queued" || code === "quiet_hours");
+  // an entry with no words, no picture and no photo count (a photo or message that is still waiting): never an empty bubble. Ours says it waits; the customer's has nothing to show.
+  const empty = !m.text.trim() && !(m.media && m.media.length > 0) && !(m.photos > 0) && !isDeleted(m.kind, m.text);
+  if (empty && !mine) return null;
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
       <div className={`max-w-[68%] px-[13px] py-2.5 text-ink shadow-[0_1px_0_rgba(0,0,0,0.04)] ${mine ? "rounded-[8px_8px_4px_8px] bg-surface-2" : "rounded-[8px_8px_8px_4px] border border-line bg-surface"}`}>
@@ -668,6 +675,8 @@ function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; 
           <p className="m-0 text-muted" data-part="photo-elsewhere">
             {t(mine ? "chats6.photo.out.phone" : phoneApp ? "chats6.photo.in.phone" : "chats6.photo.in")}
           </p>
+        ) : empty ? (
+          <p className="m-0 text-muted" data-part="entry-waiting">{t("chats6.entry.waiting")}</p>
         ) : isDeleted(m.kind, m.text) ? (
           // the customer deleted it: our own words, never the placeholder ("[revoke]") (owner, 25 Dec 2026)
           <p className="m-0 italic text-muted" data-part="deleted">{t("wa.deleted")}</p>
@@ -691,7 +700,7 @@ function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; 
       </div>
       {bad ? (
         <div className="flex max-w-[68%] flex-col items-end gap-1" data-part="not-sent">
-          <p className="m-0 text-right text-sm font-medium text-red-text">{bad}</p>
+          <p className={`m-0 text-right text-sm ${onlyWaits ? "text-muted" : "font-medium text-red-text"}`} data-part={onlyWaits ? "waits-note" : "failed-note"}>{bad}</p>
           {ownNext ?? m.notSent?.nextStep ? (
             <p className="m-0 text-right text-sm text-muted" data-part="next-step-text">
               {ownNext ?? m.notSent?.nextStep}

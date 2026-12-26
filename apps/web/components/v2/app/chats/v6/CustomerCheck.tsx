@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { createPortal } from "react-dom";
 
 import type { CustomerFail } from "@/app/app/tenants/[tenantId]/chats/customer-actions";
 import type { NotCustomerCheck, NotCustomerDone } from "@/lib/api/whatsapp";
@@ -40,7 +41,7 @@ const pressIdFor = (leadId: string): string => {
  * that names the person and says exactly what is removed (read from the API first: the other contacts with the same number, the visits it cancels, or why it cannot be done). After the press the screen says what the API says
  * really happened (never "removed" by default) and stays until OK. `ask` false = answered; only the Owner's "Not a customer" stays. Nothing of this is drawn for an API from before #1719 (the page passes no actions then).
  */
-export function CustomerCheck({ words, ask, actions, listHref, leadId, userId, name }: { words: Words; ask: boolean; actions: CustomerActions; listHref: string; leadId: string; /** the signed-in person: the result is shown to them alone */ userId: string; name: string }) {
+export function CustomerCheck({ words, ask, actions, listHref, leadId, userId, name, slot }: { /** where the one quiet "Not a customer" button is drawn (the chat header): undefined = here; null = the header is not ready yet, nothing yet */ slot?: HTMLElement | null; words: Words; ask: boolean; actions: CustomerActions; listHref: string; leadId: string; /** the signed-in person: the result is shown to them alone */ userId: string; name: string }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
@@ -130,12 +131,21 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, userId, n
           </div>
           {!actions.check ? <p className="m-0 text-xs text-muted">{t("nc.owner_only")}</p> : null}
         </section>
-      ) : actions.check && !open ? (
-        <p className="m-0 mx-4 mt-2 text-right">
-          <button type="button" disabled={busy} onClick={() => void ask0()} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline underline-offset-4" data-act="customer-no-later">
-            {t("nc.no")}
-          </button>
-        </p>
+      ) : actions.check && !open && slot !== null ? (
+        slot ? (
+          createPortal(
+            <button type="button" disabled={busy} onClick={() => void ask0()} className={b2} data-act="customer-no-later">
+              {t("nc.no")}
+            </button>,
+            slot,
+          )
+        ) : (
+          <p className="m-0 mx-4 mt-2 text-right">
+            <button type="button" disabled={busy} onClick={() => void ask0()} className={b2} data-act="customer-no-later">
+              {t("nc.no")}
+            </button>
+          </p>
+        )
       ) : null}
       {open ? (
         <section ref={confirmRef} tabIndex={-1} role="group" aria-labelledby="nc-c" data-part="not-customer-confirm" className="m-0 mx-4 flex flex-col gap-2 rounded-lg border border-red-text bg-surface px-3 py-2.5 outline-none">

@@ -110275,6 +110275,39 @@
    "kn": "reviewed"
   }
  },
+ "chats6.entry.waiting": {
+  "en": "Waiting: goes out when the customer replies.",
+  "te": "ఎదురుచూస్తోంది: కస్టమర్ రిప్లై ఇచ్చాక వెళ్తుంది.",
+  "hi": "इंतज़ार में है: कस्टमर के रिप्लाई देने पर जाएगा।",
+  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಸ್ಟಮರ್ ರಿಪ್ಲೈ ಮಾಡಿದ ಮೇಲೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.ns.payment_needed": {
+  "en": "WhatsApp did not deliver this: your WhatsApp account at Meta has no payment method.",
+  "te": "WhatsApp దీన్ని చేర్చలేదు: Meta లో మీ WhatsApp అకౌంట్‌కి పేమెంట్ మెథడ్ లేదు.",
+  "hi": "WhatsApp ने यह नहीं पहुँचाया: Meta में आपके WhatsApp अकाउंट पर पेमेंट मेथड नहीं है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಇದನ್ನು ತಲುಪಿಸಲಿಲ್ಲ: ಮೆಟಾದಲ್ಲಿ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಅಕೌಂಟ್‌ಗೆ ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.ns.payment_needed.next": {
+  "en": "Add one in WhatsApp Manager, then try again.",
+  "te": "WhatsApp Manager లో ఒకటి యాడ్ చేసి, మళ్ళీ ట్రై చేయండి.",
+  "hi": "WhatsApp Manager में एक जोड़ें, फिर दोबारा कोशिश करें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮ್ಯಾನೇಜರ್‌ನಲ್ಲಿ ಒಂದನ್ನು ಸೇರಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.ns.send_failed": {
   "en": "WhatsApp could not deliver it.",
   "te": "WhatsApp చేర్చలేకపోయింది.",
@@ -178681,10 +178714,10 @@
   }
  },
  "wa.goes.tomorrow": {
-  "en": "Goes tomorrow at {time} in the morning",
-  "te": "రేపు ఉదయం {time}కి వెళ్తుంది",
-  "hi": "कल सुबह {time} बजे जाएगा",
-  "kn": "ನಾಳೆ ಬೆಳಿಗ್ಗೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ",
+  "en": "Goes tomorrow at {time}",
+  "te": "రేపు {time}కి వెళ్తుంది",
+  "hi": "कल {time} बजे जाएगा",
+  "kn": "ನಾಳೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -178692,10 +178725,10 @@
   }
  },
  "wa.goes.today": {
-  "en": "Goes today at {time} in the morning",
-  "te": "ఈరోజు ఉదయం {time}కి వెళ్తుంది",
-  "hi": "आज सुबह {time} बजे जाएगा",
-  "kn": "ಇವತ್ತು ಬೆಳಿಗ್ಗೆ {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ",
+  "en": "Goes today at {time}",
+  "te": "ఈరోజు {time}కి వెళ్తుంది",
+  "hi": "आज {time} बजे जाएगा",
+  "kn": "ಇವತ್ತು {time}ಕ್ಕೆ ಹೋಗುತ್ತದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
