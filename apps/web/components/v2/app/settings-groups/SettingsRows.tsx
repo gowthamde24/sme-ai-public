@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** One row of a settings group: what it is, one plain sentence, and where it opens. A row never holds a control of its own here: it is the way in. */
 export type SettingsRow = { id: string; title: string; line: string; href: string };
@@ -67,7 +68,7 @@ export function ValueRows({ rows, label, unread }: { rows: readonly ValueRow[]; 
             </span>
           </span>
           {r.action ? (
-            <Link href={r.action.href} className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-brand-text underline underline-offset-4">
+            <Link href={r.action.href} className={quietButton}>
               {r.action.label}
             </Link>
           ) : null}

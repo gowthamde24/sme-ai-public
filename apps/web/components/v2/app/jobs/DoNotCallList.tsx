@@ -8,6 +8,7 @@ import { dncHowKey, dncReasonKey, dncRemovable, indianMobile, type DncEntry, typ
 
 import type { Reply } from "../cc/kit";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type DncActions = {
   /** Owner and Admin; null = the Add button is not drawn. */
@@ -161,7 +162,7 @@ export function DoNotCallList({ page, q, words, base, actions, moreHref, lifted 
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-sm text-muted">{day(e.at)}</span>
                   {actions.remove && dncRemovable(e) && asking !== e.id ? (
-                    <button type="button" className="write-ctl inline-flex min-h-11 items-center px-1 text-sm font-semibold text-brand-text underline underline-offset-4" aria-label={t("jobs.dnc.remove.aria", { number: e.phoneMasked })} onClick={() => (setAsking(e.id), setRemoveError(null))} data-act="dnc-remove">
+                    <button type="button" className={`${quietButton} write-ctl`} aria-label={t("jobs.dnc.remove.aria", { number: e.phoneMasked })} onClick={() => (setAsking(e.id), setRemoveError(null))} data-act="dnc-remove">
                       {t("jobs.dnc.remove")}
                     </button>
                   ) : null}
@@ -197,7 +198,7 @@ export function DoNotCallList({ page, q, words, base, actions, moreHref, lifted 
       )}
       {moreHref ? (
         <p className="m-0">
-          <Link href={moreHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+          <Link href={moreHref} prefetch={false} className={quietButton}>
             {t("jobs.dnc.more")}
           </Link>
         </p>
@@ -205,7 +206,7 @@ export function DoNotCallList({ page, q, words, base, actions, moreHref, lifted 
       {liftedHref ? (
         <div data-part="dnc-lifted" className="flex flex-col gap-2 border-t border-line pt-3">
           <p className="m-0">
-            <Link href={liftedHref} prefetch={false} data-act="dnc-lifted-toggle" className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+            <Link href={liftedHref} prefetch={false} data-act="dnc-lifted-toggle" className={quietButton}>
               {t(lifted ? "jobs.dnc.lifted.hide" : "jobs.dnc.lifted.show")}
             </Link>
           </p>

@@ -8,6 +8,7 @@ import type { SetupCard } from "@/lib/assistant-work/types";
 import { SecretBox } from "./SecretBox";
 import { btnSmall, cardBox, type WorkEnv } from "./work-env";
 import { useCardState } from "./work-store";
+import { quietButton } from "@/components/v2/app/ui";
 
 function CopyRow({ label, value, code, t }: { label: string; value: string; code: boolean; t: WorkEnv["t"] }) {
   const [copied, setCopied] = React.useState(false);
@@ -90,13 +91,13 @@ export function SetupSteps({ card, env }: { card: SetupCard; env: WorkEnv }) {
             {busy ? t("bv.work.setup.testing") : t(`bv.work.setup.test.${card.test}`)}
           </button>
           {card.screen ? (
-            <a href={card.screen.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-2">
+            <a href={card.screen.href} className={quietButton}>
               {t("bv.work.open", { label: card.screen.label })}
             </a>
           ) : null}
         </div>
       ) : card.screen ? (
-        <a href={card.screen.href} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-2">
+        <a href={card.screen.href} className={`${quietButton} mt-2`}>
           {t("bv.work.open", { label: card.screen.label })}
         </a>
       ) : null}

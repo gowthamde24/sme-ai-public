@@ -13,6 +13,7 @@ import { JobsEmpty } from "./sheet/LazyJobsEmpty";
 import { NewJobButton } from "./sheet/NewJobButton";
 import type { SheetActions } from "./sheet/types";
 import { cardBox } from "../Card";
+import { quietButton } from "@/components/v2/app/ui";
 
 const chip = "inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-md border px-3.5 text-sm font-semibold";
 
@@ -29,7 +30,7 @@ export function CallListLink({ title, sub, base }: { title: string; sub: string 
   if (sub === null)
     return (
       <p className="m-0">
-        <Link href={`${base}/call-list`} prefetch={false} data-part="calllist-link" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-muted underline underline-offset-4">
+        <Link href={`${base}/call-list`} prefetch={false} data-part="calllist-link" className={quietButton}>
           {title}
         </Link>
       </p>
@@ -60,7 +61,7 @@ export function JobsList({ jobs, filter, words, base, actions, suggestions = [],
     <div data-part="jobs-list" className="flex flex-col gap-4">
       {tellHref ? (
         <p className="m-0">
-          <Link href={tellHref} prefetch={false} data-part="tell-link" className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
+          <Link href={tellHref} prefetch={false} data-part="tell-link" className={quietButton}>
             {t("jobs.tell.link")}
           </Link>
         </p>

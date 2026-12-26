@@ -22,6 +22,7 @@ import { approveChatMessageAction, markReadAction, refreshThreadAction, rejectCh
 import { BRAND_NAME } from "@/design/brand";
 import { ChatsV6Page } from "../chats-v6-data";
 import { leadTitle } from "@/lib/lead-desk/leads";
+import { quietButton } from "@/components/v2/app/ui";
 
 export const metadata = { title: `Customer chat · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -66,7 +67,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/app
       <BackLink href={back.href} label={back.label} />
       <PageTop title={thread.ok ? leadTitle(thread.data.display_name ?? thread.data.name, null, t("wa.chats.customer")) : t("wa.chats.customer")} />
       {appV4() ? (
-        <Link href={`/app/tenants/${tenantId}/customers/${leadId}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4" data-part="customer-link">
+        <Link href={`/app/tenants/${tenantId}/customers/${leadId}`} className={`${quietButton} mt-2`} data-part="customer-link">
           {wordsFor(lang, ["cust.v4.open"])["cust.v4.open"]}
         </Link>
       ) : null}

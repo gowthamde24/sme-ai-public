@@ -11,6 +11,7 @@ import { SearchPlan } from "./LazySearchPlan";
 import { SampleChip } from "./SampleChip";
 import { Part, primary, secondary } from "./PlanPart";
 import { answersCalls, costText, countsMessages, draftsOnly, visitsOnly, excludedTotal, findsText, hasWord, hourText, isSearchPlan, messagesCostText, waitingText, whenText, whoText } from "./plan-text";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** `waiting`: what the Owner's OK was asked for first (`409 approval_needed`, its `approval.kind`), so the plan has no Start now. `quiet`: the test was refused for quiet hours (outside 9 am to 9 pm), so the test button is off. */
 export type PlanCardState = { starting: boolean; testing: boolean; swapping: boolean; /** a Lead Finder choice is being saved */ searching?: boolean; note: string | null; error: string | null; waiting: ApprovalKind | null; /** the page where that OK is given */ waitingHref?: string | null; quiet: boolean };
@@ -40,7 +41,7 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
         {waitingText(t, state.waiting)}
       </JobChip>
       <p className="m-0 text-[14px] leading-snug text-ink">{t("jobs.new.waiting.sub")}</p>
-      <Link href={state.waitingHref ?? `${base}#needs-you`} prefetch={false} data-action="see-needs-you" className="-mb-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
+      <Link href={state.waitingHref ?? `${base}#needs-you`} prefetch={false} data-action="see-needs-you" className={`${quietButton} -mb-1`}>
         {t(state.waitingHref ? "jobs.new.waiting.open" : "jobs.new.waiting.link")}
       </Link>
     </div>

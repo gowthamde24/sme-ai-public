@@ -13,6 +13,7 @@ import { SecretBox } from "./SecretBox";
 import { SetupSteps } from "./SetupSteps";
 import { TalkPrefsView } from "./TalkPrefsCard";
 import { cardBox, type WorkEnv } from "./work-env";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * "Can't do yet" (or "always a person, on its screen"), honestly, with the screen where it is done. `not_in_plan`: the thing is part of another product (AI Workforce), said in a friendly way
@@ -29,7 +30,7 @@ function CantDo({ card, env }: { card: CantDoCard; env: WorkEnv }) {
       </p>
       <p className="mt-1 text-sm [overflow-wrap:anywhere]">{card.what}</p>
       {card.screen ? (
-        <a href={card.screen.href} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-2">
+        <a href={card.screen.href} className={`${quietButton} mt-1`}>
           {t("bv.work.open", { label: card.screen.label })}
         </a>
       ) : null}

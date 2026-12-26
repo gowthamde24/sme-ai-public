@@ -9,6 +9,7 @@ import { primary } from "../visits/styles";
 import { makeT, type Words } from "../words";
 import { PillField } from "./simple-b";
 import { jbHelp } from "./simple-b-styles";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type RenameFn = (name: string | null) => Promise<{ ok: true; name: string | null } | { ok: false; error: "invalid" | "not_available" | "read_only" | "not_set_up" }>;
 
@@ -83,7 +84,7 @@ export function AssistantNameCard({ words, name, rename, setupHref, simple = fal
         </div>
       </form>
       {simple ? (
-        <Link href={setupHref} data-part="assistant-more" className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-2">
+        <Link href={setupHref} data-part="assistant-more" className={quietButton}>
           {t("jobs.set.b.name.more")}
         </Link>
       ) : null}

@@ -16,6 +16,8 @@ export const bodyText = "mt-3 text-base";
 export const mutedText = "mt-2 text-sm text-muted";
 export const backLink = "inline-flex min-h-11 items-center gap-1 rounded-lg text-base font-semibold text-brand-text hover:underline";
 export const link = "inline-flex min-h-11 items-center rounded-lg text-base font-semibold text-brand-text hover:underline";
+/** An action that stands alone (an underlined word used to do this): the small quiet button, light border, round corners, 44 px high. Navigation stays a link in the markup; it only looks like a button. Never beside the main button as a second loud one. Links inside a sentence use `inlineLink`. */
+export const quietButton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink no-underline hover:bg-surface-2 disabled:opacity-60";
 export const inlineLink = "font-semibold text-brand-text underline underline-offset-2 hover:no-underline";
 export const surface = "rounded-xl border border-line bg-surface p-4 shadow-[var(--v2-shadow)] sm:p-5";
 export const surfaceFlat = "rounded-xl border border-line bg-surface p-4 sm:p-5";
