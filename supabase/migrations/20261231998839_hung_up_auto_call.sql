@@ -7,6 +7,8 @@
 -- When it is allowed: app.return_call_why is null. It is asked when a person is taken and again when the call is placed.
 -- Way back: switch HUNG_UP_AUTO_CALL off; `delete from workspace.return_call_settings` turns it off for every business. Then drop the functions and the two tables; the column and the word may stay. scheduler_purge_caller_numbers: the body of 20261231998838.
 
+-- If somebody takes or places a call at that moment, give up after 5 seconds with nothing changed instead of making every request wait behind it.
+set local lock_timeout = '5s';
 create table workspace.return_call_settings (
   tenant_id  uuid primary key references public.tenants (id) on delete restrict,
   id         uuid not null default gen_random_uuid() unique,

@@ -7,6 +7,8 @@
 --   * read, shown and exported for 7 days (row policy, call_back_numbers_for), deleted hourly by the worker's existing scheduler_purge_caller_numbers, also while the switch HUNG_UP_CALL_BACK is off. Erasure: the column was already in the registry.
 -- Way back: switch off HUNG_UP_CALL_BACK; `delete from public.call_back_numbers where why is not null` empties the list. The older definitions of the three replaced functions are in 20261231995200.
 
+-- If somebody reads or writes the numbers to call back at that moment, give up after 5 seconds with nothing changed instead of making every request wait behind it.
+set local lock_timeout = '5s';
 alter table public.call_back_numbers
   add column why text check (why is null or why in ('hung_up', 'not_through')),
   add column seconds integer check (seconds is null or seconds between 0 and 86400),

@@ -6,6 +6,8 @@
 -- Writing goes through employee_update as before (Owner/Admin of the workspace, words checked there).
 -- Way back: employee_json and employee_runtime of 20261231998827 (create or replace); the wider check can stay.
 
+-- If somebody saves an AI employee at that moment, give up after 5 seconds with nothing changed instead of making every request wait behind it.
+set local lock_timeout = '5s';
 alter table public.ai_employees drop constraint if exists ai_employees_style_check;
 alter table public.ai_employees add constraint ai_employees_style_check
   check (style is null or style in ('friendly', 'respectful', 'quick', 'casual', 'professional', 'calm_caring', 'cheerful', 'confident'));
