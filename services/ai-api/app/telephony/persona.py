@@ -508,6 +508,8 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
             lines.append("If the customer wants to visit, offer ONLY these free times, one or two at a time: " + "; ".join(visit_slots)
                          + ". Never offer or agree to any other time. " + ours("Say the team will confirm the visit."))
     lines.extend(ours(rule) for rule in unknown_rules(facts, language=language, visit_slots=visit_slots, purpose=purpose))
+    if purpose in THEY_RANG and not customer_first_name:
+        lines.append(visit_week.ASK_NAME)
     lines.append(ours(general_rules.rules(language)))
     if prices_listed:
         lines.append(PRICE_WHEN_ASKED)
