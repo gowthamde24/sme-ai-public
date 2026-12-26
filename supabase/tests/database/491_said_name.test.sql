@@ -123,6 +123,32 @@ select is(pg_temp.name('f6'), 'Caller ending 006', 'F6 a practice call');
 select pg_temp.mk('f7', '+00987654007'); select pg_temp.live('q7', false, 'inbound', 'f7'); select pg_temp.done('q7', '{"name": "Suresh", "caller_number": "hidden_by_forwarding"}');
 select is(pg_temp.name('f7'), 'Caller ending 007', 'F7 a hidden number');
 
+select pg_temp.mk('f8', '+00987654008'); select pg_temp.live('q8', false, 'inbound', 'f8'); select pg_temp.done('q8', '{"name": "Suresh"}', 'wrong_number');
+select is(pg_temp.name('f8'), 'Caller ending 008', 'F8 a wrong number');
+select pg_temp.mk('f9', '+00987654009'); select pg_temp.live('q9', false, 'inbound', 'f9'); update public.phone_calls set sandbox = true where id = tests.rid('q9'); select pg_temp.done('q9', '{"name": "Suresh"}');
+select is(pg_temp.name('f9'), 'Caller ending 009', 'F9 a test call (sandbox)');
+-- a number on the do-not-call list, and photos on the same call: the photos do not open another way to the contact
+select pg_temp.mk('f10', '+00987654010'); select pg_temp.live('q10');
+insert into workspace.call_samples (tenant_id, call_id, lead_id, photo_ids, intro, language, state, created_by)
+values (tests.tid('a'), tests.rid('q10'), app.contact_lead(tests.tid('a'), tests.rid('f10'), 'phone_call'), array[gen_random_uuid()], 'Here are the photos', 'en', 'waiting', tests.uid('outsider'));
+insert into public.call_back_numbers (call_id, tenant_id, caller_phone, on_do_not_call) values (tests.rid('q10'), tests.tid('a'), '+00987654010', true);
+select pg_temp.done('q10', '{"name": "Suresh"}');
+select is(pg_temp.name('f10'), 'Caller ending 010', 'F10 on the do-not-call list, with photos');
+-- erased: the call still points at the contact
+select pg_temp.mk('f11', '+00987654011'); select pg_temp.live('q11', false, 'inbound', 'f11');
+set local session_replication_role = replica;   -- only the mark of an erasure, the placeholder still there: the rule itself is what is tested
+update public.contacts set erased_at = now() where id = tests.rid('f11');
+set local session_replication_role = origin;
+select pg_temp.done('q11', '{"name": "Suresh"}');
+select is(pg_temp.name('f11') || '/' || (select (erased_at is not null and suppressed_at is null)::text from public.contacts where id = tests.rid('f11')), 'Caller ending 011/true', 'F11 erased');
+-- two contacts with one number: the oldest is the caller (as call_visit_book finds a person)
+select pg_temp.mk('f12', '+00987654012', 'Lakshmi Devi'); update public.contacts set created_at = now() - interval '2 days' where id = tests.rid('f12');
+select pg_temp.mk('f12b', '+00987654012'); select pg_temp.call('q12', '+00987654012', '{"name": "Suresh"}');
+select is(pg_temp.name('f12') || '/' || pg_temp.name('f12b'), 'Lakshmi Devi/Caller ending 012', 'F12 the older one has a real name: neither changes');
+select pg_temp.mk('f13', '+00987654013'); update public.contacts set created_at = now() - interval '2 days' where id = tests.rid('f13');
+select pg_temp.mk('f13b', '+00987654013'); select pg_temp.call('q13', '+00987654013', '{"name": "Suresh"}');
+select is(pg_temp.name('f13') || '/' || pg_temp.name('f13b'), 'Suresh/Caller ending 013', 'F13 both without a name: only the older one');
+
 -- G. what is no name (the assistant of these calls is Meera)
 create function pg_temp.ok_name(p text) returns text language sql as $$ select app.said_name(tests.tid('a'), p, 'Meera') $$;
 select is(pg_temp.ok_name('  Gowtham   Reddy '), 'Gowtham Reddy', 'G1 tidied');
@@ -134,6 +160,14 @@ select is((select count(*)::int from unnest(array[null, '', ' ', 'A', '.', 'Call
 select pg_temp.mk('g1', '+00987655001'); select pg_temp.call('r1', '+00987655001', '{"name": "Meera"}');
 select is(pg_temp.name('g1'), 'Caller ending 001', 'G7 the assistant''s own name is not the customer''s');
 
+select is((select string_agg(x, ', ') from unnest(array['the customer', 'yes', 'Yes.', 'Hello', 'hello, sir', 'Amma', 'Amma garu', 'Speaker', 'undefined', 'nil', 'Nobody', 'Sir', 'sir garu', 'Madam', 'Madam ji', 'Mr', 'Mr.', 'Mrs. Madam', 'Dr. Sir']) x where pg_temp.ok_name(x) is not null), null, 'G8 words one says to anybody');
+select is((select string_agg(coalesce(pg_temp.ok_name(x), '-'), '|' order by n) from unnest(array['Mr. Ravi Kumar', 'mr ravi', 'Mrs Lakshmi', 'Ms. Anu', 'Dr.Rao', 'Mr. Dr. Rao', 'Sri Venkat Rao', 'Shri Ram', 'Smt. Sita', 'Mr. Meera']) with ordinality u(x, n)),
+          'Ravi Kumar|ravi|Lakshmi|Anu|Rao|Rao|Venkat Rao|Ram|Sita|-', 'G9 a title in front goes; behind it the assistant''s name is still no customer');
+select is((select string_agg(coalesce(pg_temp.ok_name(x), '-'), '|' order by n) from unnest(array['Srinivas', 'Sridevi', 'Drishti', 'Msafiri', 'Yash', 'Ammaji', 'Nila', 'Noor', 'Sri', 'Ravi garu']) with ordinality u(x, n)),
+          'Srinivas|Sridevi|Drishti|Msafiri|Yash|Ammaji|Nila|Noor|Sri|Ravi garu', 'G10 names that only begin like these stay whole');
+update public.tenants set name = 'Sri Silks' where id = tests.tid('a');
+select is(pg_temp.ok_name('Sri Silks'), null, 'G11 a business whose name begins with a title');
+
 -- H. nothing breaks, nothing leaks
 create function pg_temp.break_it() returns trigger language plpgsql as $$ begin raise exception 'no % today', new.full_name; end $$;
 select pg_temp.mk('h1', '+00987656001');
@@ -144,6 +178,9 @@ drop trigger zz_break on public.contacts;
 select is(pg_temp.name('h1'), 'Caller ending 001', 'H2 the name is simply not taken');
 select is((select count(*)::int from public.audit_events e where e.entity_id = tests.rid('p1') and e::text like '%Gowtham%'), 0, 'H3 the audit does not hold the name');
 select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['app.contact_takes_said_name(uuid)', 'app.said_name(uuid, text, text)', 'app.is_made_up_contact_name(text, text)', 'app.said_name_after_call()', 'app.said_name_after_number()']) f where has_function_privilege(r, f, 'execute')), 0, 'H4 nobody can call these directly');
+
+-- (the real proof needs two sessions that see the same row, which a rolled-back test cannot have; it was run by hand on 26 Dec 2026)
+select ok((select prosrc like '%for no key update skip locked%' and 'lock_timeout=300ms' = any (proconfig) from pg_proc where oid = 'app.contact_takes_said_name(uuid)'::regprocedure), 'H5 it never waits for a contact somebody else holds');
 
 select * from finish();
 rollback;

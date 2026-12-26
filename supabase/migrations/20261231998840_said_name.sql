@@ -6,8 +6,10 @@
 --   * one place, app.contact_takes_said_name(call), run by two triggers: the call's record is written or corrected, or gets its contact (public.phone_calls); the caller's number is kept (public.call_back_numbers).
 --     So it does not matter which function saves the outcome, and the name stands before a person books the visit or the worker writes the confirmation.
 --   * who the contact is: the call's own contact, else the one with the number kept for the call (the same rule as call_visit_book: oldest, not erased, not archived), else the one the photos of this call were for.
---   * never: a name a person typed or imported (so with several people on one number the saved name stays); an erased, archived or stopped contact; a practice call; a hidden number; a caller who asked not to be called;
---     a wrong number or another person on the line; a name that is unclean, longer than 60, no name at all ("Customer", digits), or the assistant's or the business's own.
+--   * never: a name a person typed or imported (so with several people on one number the saved name stays); an erased, archived or stopped contact; a practice or test call; a hidden number; a number on the do-not-call list; a caller who asked not to be called;
+--     a wrong number or another person on the line; a name that is unclean, longer than 60, no name at all ("Customer", "Sir garu", digits), or the assistant's or the business's own.
+--   * a title in front (Mr, Mrs, Ms, Dr, Sri, Shri, Smt) is left out: messages greet by the first word.
+--   * it never waits for a contact another session holds: then the name is not taken this time.
 --   * a failure never breaks the call's record: it is swallowed with its error class only. No name and no number is ever logged; the contact's own audit trigger records that full_name changed, without the words.
 -- Not here: old placeholders are not repaired (a finished call is only read again when it is corrected or booked), nothing is sent, no consent is touched.
 -- ADDITIVE: two triggers and their functions; no existing function, signature or right changes, so the API and worker that run today need nothing.
@@ -36,17 +38,25 @@ set search_path = ''
 as $$
 declare
   v       text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
-  v_plain text := lower(regexp_replace(v, '[[:space:].,''()-]+', '', 'g'));
+  v_whole text := lower(regexp_replace(v, '[[:space:].,''()-]+', '', 'g'));   -- as it was said, with "Sri": a business may be called "Sri Silks"
+  v_plain text;
+  v_first text;
 begin
+  v := regexp_replace(v, '^((mr|mrs|ms|dr|sri|shri|smt)(\.\s*|\s+))+(?=[^[:space:].])', '', 'i');   -- the greeting takes the first word: never "Hello Mr."
+  v_plain := lower(regexp_replace(v, '[[:space:].,''()-]+', '', 'g'));
+  v_first := lower(btrim(split_part(v, ' ', 1), '.,''-'));
   if char_length(v) not between 2 and 60 or char_length(v_plain) < 2 or not app.text_is_clean(v)
      or v ~ '[]0-9@<>{}|\\/:;"_=+*#%&!?~^$()[]' or v ~ '[\u0966-\u096F\u0C66-\u0C6F\u0CE6-\u0CEF]'
-     or lower(split_part(v, ' ', 1)) in ('caller', 'customer', 'whatsapp', 'instagram', 'lead', 'enquiry', 'inquiry', 'contact', 'number', 'new', 'unknown', 'anonymous', 'there', 'not', 'no', 'none', 'null', 'n.a.')
-     or lower(v) in ('sir', 'madam', 'assistant', 'ai') then
+     or v_first in ('the', 'caller', 'customer', 'speaker', 'whatsapp', 'instagram', 'lead', 'enquiry', 'inquiry', 'contact', 'number', 'new', 'unknown', 'undefined', 'anonymous', 'nobody', 'there', 'not', 'no', 'none', 'null', 'n.a',
+                    'yes', 'hello')
+     -- nothing but words one says to anybody: "Sir", "Sir garu", "Amma"
+     or not exists (select 1 from regexp_split_to_table(lower(v), '[[:space:].,-]+') w
+                     where w <> '' and w not in ('sir', 'madam', 'maam', 'amma', 'garu', 'ji', 'nil', 'yes', 'hello', 'mr', 'mrs', 'ms', 'dr', 'smt', 'assistant', 'ai')) then
     return null;
   end if;
   if exists (select 1
                from unnest(array[p_assistant, (select s.assistant_name from public.assistant_settings s where s.tenant_id = p_tenant), (select t.name from public.tenants t where t.id = p_tenant)]) o
-              where lower(regexp_replace(o, '[[:space:].,''()-]+', '', 'g')) = v_plain) then
+              where lower(regexp_replace(o, '[[:space:].,''()-]+', '', 'g')) in (v_plain, v_whole)) then
     return null;
   end if;
   return v;
@@ -54,10 +64,13 @@ end;
 $$;
 revoke all on function app.said_name(uuid, text, text) from public, anon, authenticated, service_role;
 
+-- It never makes the call's record wait: a contact somebody else is changing right now is left alone (a cancelled statement is not caught by "when others" and would lose the whole record), and any other lock is waited
+-- for at most 300 ms (lock_timeout, which is caught).
 create function app.contact_takes_said_name(p_call uuid) returns void
 language plpgsql
 security definer
 set search_path = ''
+set lock_timeout = '300ms'
 as $$
 declare
   c         public.phone_calls;
@@ -66,8 +79,9 @@ declare
   v_contact uuid;
 begin
   select * into c from public.phone_calls x where x.id = p_call;
-  if not found or c.ended_at is null or c.simulated or coalesce(c.category, '') in ('do_not_call', 'wrong_number', 'wrong_person') or coalesce(c.captured ->> 'caller_number', '') = 'hidden_by_forwarding'
-     or app.erasure_running(c.tenant_id) then
+  if not found or c.ended_at is null or c.simulated or c.sandbox or coalesce(c.category, '') in ('do_not_call', 'wrong_number', 'wrong_person') or coalesce(c.captured ->> 'caller_number', '') = 'hidden_by_forwarding'
+     or app.erasure_running(c.tenant_id)
+     or exists (select 1 from public.call_back_numbers n where n.tenant_id = c.tenant_id and n.call_id = c.id and n.on_do_not_call) then
     return;
   end if;
   v_name := app.said_name(c.tenant_id, coalesce(c.captured_corrected ->> 'name', c.captured ->> 'name'), c.assistant_name);   -- a person's correction before what was heard
@@ -77,7 +91,7 @@ begin
   v_contact := c.contact_id;
   if v_contact is null and c.direction = 'inbound' then
     select n.caller_phone into v_phone from public.call_back_numbers n
-     where n.tenant_id = c.tenant_id and n.call_id = c.id and n.cleared_at is null and n.caller_phone is not null and not n.on_do_not_call and n.created_at > now() - interval '14 days';
+     where n.tenant_id = c.tenant_id and n.call_id = c.id and n.cleared_at is null and n.caller_phone is not null and n.created_at > now() - interval '14 days';
     if v_phone is not null then
       select k.id into v_contact from public.contacts k
        where k.tenant_id = c.tenant_id and k.erased_at is null and k.archived_at is null and k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(v_phone)
@@ -86,6 +100,10 @@ begin
       select l.contact_id into v_contact from workspace.call_samples s join public.leads l on l.tenant_id = s.tenant_id and l.id = s.lead_id
        where s.tenant_id = c.tenant_id and s.call_id = c.id order by s.asked_at, s.id limit 1;
     end if;
+  end if;
+  perform 1 from public.contacts k where k.tenant_id = c.tenant_id and k.id = v_contact for no key update skip locked;
+  if not found then
+    return;
   end if;
   update public.contacts k set full_name = v_name
    where k.tenant_id = c.tenant_id and k.id = v_contact and k.erased_at is null and k.archived_at is null and k.suppressed_at is null and app.is_made_up_contact_name(k.full_name, k.phone);
