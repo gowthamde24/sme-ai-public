@@ -267,3 +267,23 @@ async def test_both_sends_the_two_we_named_or_the_model_answers(ours: str, turn:
     heard = await phone.says(turn)
     assert [sorted(m["photos"]) for m in db.sent] == sent and not notes
     assert phone.model.asked == (0 if sent else 1) and "cannot" not in heard
+
+
+@arun
+@pytest.mark.parametrize(("language", "turn", "rest"), [
+    ("te", "ఫోటోలు పంపండి, లొకేషన్ పంపండి", "లొకేషన్ పంపండి"), ("hi", "फोटो भेजो और ऑर्डर करना है", "ऑर्डर करना है"), ("kn", "ಫೋಟೋ ಕಳಿಸಿ, ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ", "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ"), ("en", "send photos, any discount?", "any discount?"),
+])
+async def test_the_model_answers_the_second_request_after_the_photo_line(language: str, turn: str, rest: str) -> None:
+    samples, _ = await ready(Db(items=SAREES))
+    phone = Phone(samples, language, "Certainly.")
+    asked: list[str] = []
+    stream = phone.model.stream
+
+    def listen(system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        asked.append(messages[-1]["content"])
+        return stream(system, messages, model)
+
+    phone.model.stream = listen  # type: ignore[method-assign]
+    heard = await phone.says(turn)
+    assert heard.startswith(cs.LINES[language]["first"]) and heard.endswith("Certainly.")
+    assert len(asked) == 1 and asked[0].startswith(rest)
