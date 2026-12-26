@@ -15,14 +15,14 @@ const SOON = /\s?\((?:opening soon|soon|త్వరలో|जल्द|ಬೇ�
  *   photos      the automatic answer itself sends catalogue photos or one's booking details when the customer asks (SEND_ON_REQUEST, off in production; needs auto and its own proof)
  * A claim with a level in CLAIM_LEVEL loses its "(soon)" when that level is true. A text with no key (trade pages, business types) keeps "(soon)" until every level is true.
  * PROOF POINTERS (26 Dec 2026), the planner merges only after today's proof; a level without its proof goes back to false before the merge:
- *   receive: RC-WA-APP passed; the pilot shop connected 25 Dec 11:21 CET; still connected after 24 h and a message arrives = the planner's proof today. OPEN until 11:21 CET on 26 Dec: false until then.
+ *   receive: RC-WA-APP passed; the pilot shop connected 25 Dec 11:21 CET; still connected after 24 h and a message arrives = the planner's proof today. PROVEN: connection still active after 24 h (11:22 CET, 26 Dec), 7 inbound messages since midnight, last 10:41 CET (C1).
  *   send:    RC-WA-SEND (a)+(b) passed; one real message from the current app delivered = the planner's proof today. PROVEN: delivered 26 Dec 04:30:23 CET from the shop.
  *   auto, photos, meta: stay false (not proven; Meta App Review is in progress).
  * PROVEN LIVE LATER: set the level to true here and release the app and the site; nothing else changes.
  */
 export type WhatsappLevel = "receive" | "send" | "auto" | "photos";
 export const WHATSAPP_LEVELS: readonly WhatsappLevel[] = ["receive", "send", "auto", "photos"];
-export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: false, send: true, auto: false, photos: false }, meta: false };
+export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: true, send: true, auto: false, photos: false }, meta: false };
 const whatsappLive = (level?: WhatsappLevel): boolean => (level ? LIVE.whatsapp[level] : WHATSAPP_LEVELS.every((l) => LIVE.whatsapp[l]));
 const SOON_IN = { te: "(త్వరలో)", hi: "(जल्द)", kn: "(ಬೇಗ ಬರಲಿದೆ)", ta: "(விரைவில்)", en: "(soon)" };
 const soonFor = (text: string): string =>
