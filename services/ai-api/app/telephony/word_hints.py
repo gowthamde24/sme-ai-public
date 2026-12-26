@@ -333,7 +333,8 @@ def words(raw: Any, language: str, *, business: str = "", assistant: str = "") -
     occasions = [*first(_OCCASIONS), *second(["marriage"])] if given else []
     latin_first, latin_later = (["marriage", "wedding"], ["function", "gift", "festival"]) if given else ([], [])
     most = OFFERED - len(occasions)   # (what is left out here comes again in the rest: "colour" and the first item's other name must not fall out of a large shop's list)
-    lead = [*first(offered)[:most], *occasions, *first(colours)[:COLOURS], *own, *[*first(_DAYS), *hours][:TIMES], *first(around)[:AROUND]]
+    # ("colour" before the colours: a caller's "maroon colour sarees" was written "maroon black sarees", 26 Dec 2026)
+    lead = [*first(offered)[:most], *occasions, *first(["colour"] if by_colour else []), *first(colours)[:COLOURS], *own, *[*first(_DAYS), *hours][:TIMES], *first(around)[:AROUND]]
     # what they are also called; then the same in Latin letters; then whatever is left of each
     rest = [*second(offered[:1]), *latin_first, *second(offered[1:OFFERED]), *second([*_DAYS][:1]), *second([*_HOURS][:3]), *latin_later, *latin(offered[:8]), *first(offered)[most:], *hours, *phrases, *second(colours[:4]), *first(around), *first(colours)]
     out: dict[str, str] = {}

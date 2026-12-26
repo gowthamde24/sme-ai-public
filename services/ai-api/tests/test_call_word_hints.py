@@ -349,3 +349,9 @@ def test_others_are_not(names: tuple[str, ...]) -> None:
 def test_the_occasions_do_not_push_the_colours_out_of_a_large_shops_list() -> None:
     got = listed("Saree", *(f"Kind{chr(97 + n)} saree" for n in range(26)), language="te")
     assert len(got) == 50 and {"గ్రీన్", "మెరూన్", "కలర్", "చీరలు", "మ్యారేజ్", "పెళ్లి", "marriage", "మండే", "ఎలెవెన్"} <= set(got)
+
+
+@pytest.mark.parametrize("names", [("Cotton saree",), ("Saree", *(f"Kind{chr(97 + n)} saree" for n in range(26)))])
+def test_the_word_colour_stands_before_the_added_colours(names: tuple[str, ...]) -> None:
+    got = listed(*names, language="te")
+    assert got.index("కలర్") < min(got.index(w) for w in ("గ్రీన్", "బ్లాక్", "మెరూన్"))

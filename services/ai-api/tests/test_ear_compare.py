@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from app.conversation.parts import SttEvent
 from app.conversation.providers import V3, V4
 from tests.test_call_language_ear import arun
 from tests.test_call_word_hints import Service
@@ -49,6 +50,7 @@ def test_a_word_of_the_list_that_nobody_said_is_made_up() -> None:
 @pytest.mark.parametrize("case", CASES["sentences"], ids=lambda c: c["id"])
 def test_every_sentence_holds_its_key_words_and_the_ones_without_hold_none_of_the_list(case: dict[str, Any]) -> None:
     assert not [k for k in case["keys"] if not ear.heard(k, case["text"])]
+    assert not [k for k in case.get("never", ()) if ear.heard(k, case["text"])]
     if case.get("without"):
         words = ear.words_for(CASES["businesses"][case["business"]], case["language"])
         assert not [w for w in words if ear.heard(w, case["text"], whole=True)]
@@ -114,3 +116,29 @@ async def test_a_request_the_spare_had_to_take_over_is_not_counted_as_its_own(mo
     case = {"file": "a.wav", "language": "te", "text": "సారీస్", "keys": ["saree"]}
     got = await ear.listen("k", ear.Door(0.0), case, "v4+words", bytes(32000), 0.5, ("సారీస్",), ())
     assert got.failed == "spare_took_over" and " 1      1 " in ear.table([got], ["v4+words"])[1]
+
+
+@arun
+async def test_a_word_that_nobody_said_is_a_miss(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Black:
+        def __init__(self, *_: Any, **__: Any) -> None: ...
+
+        async def events(self, frames: Any) -> Any:
+            async for _ in frames:
+                pass
+            yield SttEvent("final", "మెరూన్ బ్లాక్ సారీస్")
+
+    monkeypatch.setattr(ear, "SarvamRealtimeStt", Black)
+    case = {"file": "a.wav", **next(r for r in CASES["sentences"] if r["id"] == "te-34")}
+    got = await ear.listen("k", ear.Door(0.0), case, "v3", bytes(32000), 0.5, (), ())
+    assert got.missed == ["colour", "black (never said)"] and got.keys == 4
+
+
+def test_a_word_can_be_left_out_of_the_list(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    prompts = []
+    for more in ([], ["--drop", "black"]):
+        service = Service()
+        monkeypatch.setattr("websockets.connect", service.connect)
+        assert ear.main(["run", str(folder), "--spend", "--arms", "v3+words", *more]) == 0
+        prompts.append(service.query(0)["prompt"].split(", "))
+    assert "బ్లాక్" in prompts[0] and [w for w in prompts[0] if w != "బ్లాక్"] == prompts[1]

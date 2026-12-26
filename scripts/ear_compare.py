@@ -14,7 +14,7 @@ Without --spend both only count and print the cost. Keys: SARVAM_API_KEY (CARTES
 Own recordings: put 8 kHz mono 16-bit WAV files in a folder with a cases.json beside them:
   {"businesses": {"shop": {"name": "...", "assistant": "...", "pack": {...as the fact pack...}}  or  {"words": ["గ్రీన్", "సారీస్"]}},
    "files": [{"file": "call1.wav", "language": "te", "business": "shop", "text": "what was really said", "keys": ["green", "saree", "సురేష్/suresh"], "speech_end_s": 2.4}]}
-A key is a word of app/telephony/word_hints.py (every way to write it counts) or the accepted spellings with "/". `speech_end_s` may be left out (then: the last loud sound). A caller's recording is personal data: only with their consent."""
+A key is a word of app/telephony/word_hints.py (every way to write it counts) or the accepted spellings with "/". "never": ["black"] are words that count as a miss when they are written (heard on a real call though nobody said them). `speech_end_s` may be left out (then: the last loud sound). A caller's recording is personal data: only with their consent."""
 
 # ruff: noqa: E501
 
@@ -241,7 +241,7 @@ async def make(args: argparse.Namespace) -> int:
             sound, end_s = telephone(pcm, rate, condition, path.stem)
             to = f"{path.stem}-{condition}.wav"
             write_wav(args.folder / to, sound, LINE_RATE)
-            files.append({"file": to, "voice": name, "condition": condition, "speech_end_s": round(end_s, 2), **{k: s[k] for k in ("id", "language", "business", "text", "keys", "without", "near") if k in s}})
+            files.append({"file": to, "voice": name, "condition": condition, "speech_end_s": round(end_s, 2), **{k: s[k] for k in ("id", "language", "business", "text", "keys", "without", "near", "never") if k in s}})
     (args.folder / "cases.json").write_text(json.dumps({"businesses": cases["businesses"], "files": files}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\n{len(files)} files and cases.json in {args.folder}")
     return 0
@@ -311,7 +311,7 @@ class Door:
 async def listen(key: str, door: Door, case: dict[str, Any], arm: str, pcm: bytes, end_s: float, words: tuple[str, ...], ear_words: tuple[str, ...], pause_ms: int | None = None) -> Result:
     """One file through one request: the very class a call uses, with its spare, so what is measured is what a call would get."""
     language = case["language"]
-    out = Result(case["file"], arm, str(case.get("condition") or "-"), bool(case.get("without")), bool(case.get("near")), keys=len(case["keys"]))
+    out = Result(case["file"], arm, str(case.get("condition") or "-"), bool(case.get("without")), bool(case.get("near")), keys=len(case["keys"]) + len(case.get("never", ())))
     ear, fell = arm in EAR_ARMS, Fell()
     hints = (ear_words if ear else words) if arm.endswith("+words") else ()
     parts: list[str] = []
@@ -344,7 +344,7 @@ async def listen(key: str, door: Door, case: dict[str, Any], arm: str, pcm: byte
     elif not parts and not out.failed:
         out.failed = "no_final"
     out.text = " ".join(p for p in parts if p).strip()
-    out.missed = [k for k in case["keys"] if not heard(k, out.text)]
+    out.missed = [k for k in case["keys"] if not heard(k, out.text)] + [f"{k} (never said)" for k in case.get("never", ()) if heard(k, out.text)]
     out.made_up = made_up(ear_words if ear else words, out.text, case["text"])
     out.right_language = out.language == language if ear else None
     return out
@@ -402,10 +402,11 @@ async def run(args: argparse.Namespace) -> int:
         raise SystemExit(f"more than --max-rupees {args.max_rupees:.0f}")
     key, room, door = key_of("SARVAM_API_KEY"), asyncio.Semaphore(args.at_once), Door()
     results: list[Result] = []
+    dropped = {word_hints.known(w.strip()) for w in args.drop.split(",") if w.strip()}
 
     async def one(case: dict[str, Any]) -> None:
         business = doc["businesses"].get(case.get("business")) or {}
-        words, ear_words = words_for(business, case["language"]), words_for(business, "en")
+        words, ear_words = (tuple(w for w in words_for(business, language) if word_hints.known(w) not in dropped) for language in (case["language"], "en"))
         async with room:
             got = [await listen(key, door, case, arm, *sounds[case["file"]], words, ear_words, args.pause_ms) for arm in arms]
         results.extend(got)
@@ -438,6 +439,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             p.add_argument("--arms", default=",".join(ARMS))
             p.add_argument("--ear", action="store_true")
+            p.add_argument("--drop", default="", help="leave these words (every way to write them) out of the list that is sent, with commas: does one of them do harm?")
             p.add_argument("--pause-ms", type=int, help="the quiet that ends a turn (default: a call's own for the language, 300 to 380)")
             p.add_argument("--at-once", type=int, default=2)
             p.add_argument("--max-rupees", type=float, default=60.0)

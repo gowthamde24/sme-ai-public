@@ -102,6 +102,12 @@
   {"id": "kn-17", "language": "kn", "business": "sarees", "near": true, "priority": true, "text": "ಮ್ಯಾರೇಜ್‌ಗೆ ಬೇಕು", "keys": ["marriage"]},
   {"id": "kn-18", "language": "kn", "business": "sarees", "near": true, "priority": true, "text": "ಅಂಗಡಿ ಅಡ್ರೆಸ್ ಮತ್ತು ಮ್ಯಾಪ್ ಕಳಿಸಿ", "keys": ["address", "ಮ್ಯಾಪ್/map"]},
   {"id": "en-17", "language": "en", "business": "sarees", "near": true, "priority": true, "text": "It is for a marriage.", "keys": ["marriage"]},
-  {"id": "en-18", "language": "en", "business": "sarees", "near": true, "priority": true, "text": "Please send me the map and the address.", "keys": ["map", "address"]}
+  {"id": "en-18", "language": "en", "business": "sarees", "near": true, "priority": true, "text": "Please send me the map and the address.", "keys": ["map", "address"]},
+
+  {"id": "te-34", "language": "te", "business": "sarees", "near": true, "priority": true, "text": "మెరూన్ కలర్ సారీస్", "keys": ["maroon", "colour", "saree"], "never": ["black"]},
+  {"id": "te-35", "language": "te", "business": "sarees", "near": true, "priority": true, "text": "ఎల్లో కలర్ సారీస్", "keys": ["yellow", "colour", "saree"], "never": ["black"]},
+  {"id": "te-36", "language": "te", "business": "sarees", "near": true, "priority": true, "text": "బ్లాక్ కలర్ సారీస్", "keys": ["black", "colour", "saree"]},
+  {"id": "hi-21", "language": "hi", "business": "sarees", "near": true, "priority": true, "text": "मैरून कलर की साड़ी", "keys": ["maroon", "colour", "saree"], "never": ["black"]},
+  {"id": "kn-19", "language": "kn", "business": "sarees", "near": true, "priority": true, "text": "ಮರೂನ್ ಕಲರ್ ಸಾರೀಸ್", "keys": ["maroon", "colour", "saree"], "never": ["black"]}
  ]
 }
