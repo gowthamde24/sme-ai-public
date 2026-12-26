@@ -5,6 +5,7 @@ import { rupees, type Availability } from "@/lib/lead-finder/types";
 
 import { JobChip } from "../ds/JobChip";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 const day = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
@@ -41,7 +42,7 @@ export function FinderQuota({ words, availability, plansHref, jobs = false, last
           {availability.extraSearchPaise === undefined ? (
             <>
               <span>{t("lf.quota.used")}</span>
-              <Link href={plansHref} data-act="plans" className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+              <Link href={plansHref} data-act="plans" className={quietButton}>
                 {t("lf.quota.plans")}
               </Link>
             </>

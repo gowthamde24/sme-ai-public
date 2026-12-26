@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cardBox } from "../Card";
 import type { Words } from "../words";
 import { CodeBlock } from "./CodeBlock";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** The events a webhook address can get, and the key of their plain words (`dvh.prime.ev.*`). The names are the API's own (docs/contracts/webhooks-out.md). */
 export const PRIMER_EVENTS = [
@@ -40,7 +41,7 @@ export function WebhookPrimer({ words, sample, docsHref, off = false }: { words:
       <h4 className="m-0 text-[15px] font-semibold text-ink">{words["dvh.prime.sample"]}</h4>
       <p className="m-0 text-[14px] text-muted">{words["dvh.prime.sample.t"]}</p>
       <CodeBlock code={sample} words={words} part="webhook-sample" />
-      <Link href={docsHref} className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold text-ink underline underline-offset-4">
+      <Link href={docsHref} className={`${quietButton} self-start`}>
         {words["dvh.prime.docs"]}
       </Link>
     </section>

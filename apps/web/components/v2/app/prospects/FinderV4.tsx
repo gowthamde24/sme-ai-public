@@ -12,6 +12,7 @@ import type { Words } from "../words";
 import { FinderBox, type FinderActions } from "./FinderBox";
 import { FinderRadar } from "./FinderRadar";
 import { ProspectCards, type CardActions } from "./ProspectCards";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * The Lead Finder of app v4 (part 5, owner 7 Nov 2026, from app-Finder.png): the box that plans a search, then (wide screens) the radar and "how it decides" on the left and the shops it found on the right, one column on a phone: box,
@@ -106,7 +107,7 @@ export function FinderV4({ lang, t, w, words, base, finder, around, radar, check
               {hidden > 0 ? (
                 <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-muted" data-part="lf-hidden">
                   <span>{t("lf.hidden", { n: hidden })}</span>
-                  <Link href={labelHref("not_a_match")} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+                  <Link href={labelHref("not_a_match")} className={quietButton}>
                     {t("lf.hidden.show")}
                   </Link>
                 </p>

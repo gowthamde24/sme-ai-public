@@ -7,6 +7,7 @@ import { leadTitle } from "@/lib/lead-desk/leads";
 import { card, h2, pillClass } from "../cc/kit";
 import { OrbMark } from "../mark/OrbMark";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * Customer chats (job CC, screen 5), the list: the people who have written to the business or been written to on WhatsApp, newest first, each with the last words, how long ago, a dot when there is something new, and a note when the
@@ -51,7 +52,7 @@ export function ChatList({ tenantId, words, page, now, olderHref }: { tenantId: 
         })}
       </ul>
       {olderHref ? (
-        <Link href={olderHref} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+        <Link href={olderHref} className={quietButton}>
           {t("wa.chats.older")}
         </Link>
       ) : null}

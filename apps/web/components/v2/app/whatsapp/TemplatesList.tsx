@@ -13,6 +13,7 @@ import type { TemplateActions } from "./wa-types";
 import { cardBox } from "../Card";
 import { NewTemplate } from "./NewTemplate";
 import { StarterTemplates } from "./StarterTemplates";
+import { quietButton } from "@/components/v2/app/ui";
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 const btnPrimary = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-sm font-bold text-on-brand disabled:opacity-60";
@@ -172,7 +173,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
                         <button type="button" className={btnPrimary} disabled={busy !== null} onClick={() => (setAsked(null), void submitRows(name, rows.filter((r) => r.status === "draft").map((r) => r.id)))}>
                           {t("wa.tpl.send_one")}
                         </button>
-                        <button type="button" className="min-h-11 text-[15px] font-semibold text-muted underline underline-offset-4" onClick={() => setAsked(null)}>
+                        <button type="button" className={quietButton} onClick={() => setAsked(null)}>
                           {t("wa.tpl.cancel")}
                         </button>
                       </div>

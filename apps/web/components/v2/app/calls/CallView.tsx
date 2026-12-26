@@ -7,6 +7,7 @@ import type { CallDetail } from "@/lib/api/calls";
 import { STAGES, callClock, callerNamed, capturedLabel, type Stage } from "@/lib/calls/view";
 
 import { callResult } from "./CallsList";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** C1's three-way result of a goal call (`captured.goal_result`). */
 const GOAL_RESULTS = ["done", "partly", "not_done"] as const;
@@ -160,7 +161,7 @@ export function CallView({ call, base, w, when, language, stages, end, correct, 
         {/* the customer's page and End call share one row on a phone (the captions then start higher); on a wide screen they stand at the right */}
         <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col-reverse md:items-end">
           {call.leadId ? (
-            <Link href={`${base}/customers/${call.leadId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4" data-part="call-customer">
+            <Link href={`${base}/customers/${call.leadId}`} className={quietButton} data-part="call-customer">
               {w["ph.customer"]}
             </Link>
           ) : null}

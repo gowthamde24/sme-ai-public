@@ -5,6 +5,7 @@ import * as React from "react";
 import type { IgnoredNumber, NumberUse as Use } from "@/lib/api/whatsapp";
 
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 type Fail = { ok: false; error: string };
 const b1 = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-[14px] font-bold text-on-brand disabled:opacity-60";
@@ -55,7 +56,7 @@ export function NumberUseCard({ words, initial, set }: { words: Words; initial: 
       ) : (
         <p id="nu-q" className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-ink">
           {t(`nu.now.${use}`)}
-          <button type="button" onClick={() => setAsking(true)} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4" data-act="number-use-change">
+          <button type="button" onClick={() => setAsking(true)} className={quietButton} data-act="number-use-change">
             {t("nu.change")}
           </button>
         </p>

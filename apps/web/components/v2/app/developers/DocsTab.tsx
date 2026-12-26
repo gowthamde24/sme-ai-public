@@ -8,6 +8,7 @@ import { LABEL, LANGS, type Lang } from "@/lib/developer/overview";
 import { cardBox } from "../Card";
 import type { Words } from "../words";
 import { CodeBlock } from "./CodeBlock";
+import { quietButton } from "@/components/v2/app/ui";
 
 const SECTIONS = [
   ["dl", "dvd.dl.title"],
@@ -47,7 +48,7 @@ export function DocsTab({ words, base, address, lang }: { words: Words; base: st
       <nav aria-label={words["dvd.nav"]} className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="text-sm font-bold text-ink">{words["dvd.nav"]}</span>
         {SECTIONS.map(([id, key]) => (
-          <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+          <a key={id} href={`#${id}`} className={quietButton}>
             {words[key]}
           </a>
         ))}
@@ -78,7 +79,7 @@ export function DocsTab({ words, base, address, lang }: { words: Words; base: st
             </li>
           ))}
         </ol>
-        <Link href={`${base}?tab=keys`} className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold text-ink underline underline-offset-4">
+        <Link href={`${base}?tab=keys`} className={`${quietButton} self-start`}>
           {words["dvp.tab.keys"]}
         </Link>
       </Section>
@@ -206,7 +207,7 @@ export function DocsTab({ words, base, address, lang }: { words: Words; base: st
       <Section id="limits" title={words["dvd.lim.title"]}>
         <p className={p}>{words["dvd.lim.t"]}</p>
         <p className={p}>{words["dvd.lim.429"]}</p>
-        <Link href={`${base}?tab=activity`} className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold text-ink underline underline-offset-4">
+        <Link href={`${base}?tab=activity`} className={`${quietButton} self-start`}>
           {words["dvp.tab.activity"]}
         </Link>
       </Section>

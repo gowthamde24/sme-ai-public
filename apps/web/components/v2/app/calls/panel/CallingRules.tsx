@@ -49,7 +49,7 @@ export function CallingRules({ words, open = true, own = null }: { words: Words;
           ))}
         </ol>
         <p className="m-0 border-t border-line pt-2">
-          <a data-part="rules-more" href={CALLING_RULES_HREF} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+          <a data-part="rules-more" href={CALLING_RULES_HREF} className="inline-flex min-h-11 items-center justify-center border border-edge bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-surface-2">
             {t("calling.rules.more")}
           </a>
         </p>

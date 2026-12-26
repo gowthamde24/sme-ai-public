@@ -10,6 +10,7 @@ import { errorLine } from "../../visits/styles";
 import type { Say } from "../../words";
 import { Editor } from "./Editor";
 import { formOf, hoursLines, labelOf, readForm, sendsOf, unfinished, wrongWith, type Note, type Row, type Saved, type Told } from "./logic";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** A list of prices: the thing on the left, its price on the right, so a wrong number is seen at a glance. */
 function Priced({ lines }: { lines: [string, string][] }) {
@@ -249,7 +250,7 @@ export function ReviewStep({ start, fromFile, cut = false, total, ownerOnly = []
       {look.length > 0 ? (
         <div data-part="look" className={`${warnBox} mt-0 flex flex-col items-start`}>
           {look.map((r) => (
-            <button key={r.question.field} type="button" onClick={() => focusIn(r.question.field, "h3")} className="inline-flex min-h-11 items-center text-left text-base font-semibold underline">
+            <button key={r.question.field} type="button" onClick={() => focusIn(r.question.field, "h3")} className={`${quietButton} text-left`}>
               {t(`og.look.${r.question.field === "price_ranges" ? "prices" : r.question.field}`)}
             </button>
           ))}

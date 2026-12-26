@@ -103,7 +103,7 @@ describe("the Leads page (design system v6)", () => {
     const header = document.querySelector('[data-part="leads-v6"] header') ?? document.querySelector('[data-part="leads-v6"]')!;
     expect(within(header as HTMLElement).getByRole("link", { name: "Add leads" })).toHaveAttribute("href", "/app/tenants/t1/import");
     expect(within(header as HTMLElement).getByRole("link", { name: "Add one person" })).toHaveAttribute("href", "/app/tenants/t1/add-lead");
-    expect(document.querySelector('[data-part="add-one"]')!.className).not.toContain("border"); // a plain link, not a second button
+    expect(document.querySelector('[data-part="add-one"]')!.className).not.toContain("bg-brand"); // the quiet button (owner, 26 Dec: an action is a button), never a second loud main button
   });
   it("the empty page's next step also goes to the list page", () => {
     render(<LeadsV6 {...props({ rows: [], counts: chipCounts([]) })} />);

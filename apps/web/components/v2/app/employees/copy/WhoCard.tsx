@@ -9,6 +9,7 @@ import { btnQuiet } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { Card } from "../page/shared";
 import { NumbersList, type LineActions } from "./NumbersList";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type WhoAnswers = { lines: AnsweredLines; team: readonly Teammate[]; actions: LineActions; paused?: PausedBy; more?: MoreLines };
 
@@ -20,7 +21,7 @@ export function PausedNote({ by, words, base }: { by: PausedBy | undefined; word
     <div data-part="copy-paused" className="rounded-xl border border-amber-text bg-amber-bg p-3 text-amber-text">
       <p className="m-0 font-medium">{by === "support" ? t("emp.copy.paused.support", { brand: BRAND_NAME }) : t("emp.copy.paused")}</p>
       {by === "support" ? null : (
-        <Link href={`${base}/my-assistant`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+        <Link href={`${base}/my-assistant`} prefetch={false} className={quietButton}>
           {t("emp.copy.paused.go")}
         </Link>
       )}

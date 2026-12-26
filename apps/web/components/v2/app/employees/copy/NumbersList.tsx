@@ -9,6 +9,7 @@ import type { Done, Refusal } from "@/lib/employees/types";
 import { AskOn, LostNote } from "../../jobs/AskOn";
 import { alertBox, btnMain, fieldInput, fieldLabel } from "../../ui";
 import { makeT, type Words } from "../../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type LineActions = { answeredBy: (lineId: string, employeeId: string | null) => Promise<Done<AnsweredLines>>; look: () => Promise<Done<AnsweredLines>> };
 
@@ -140,7 +141,7 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
         </p>
       ) : null}
       {more && now.callsAtOnce === 1 ? (
-        <Link href={more.href} prefetch={false} data-part="who-more" className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-text underline underline-offset-2">
+        <Link href={more.href} prefetch={false} data-part="who-more" className={`${quietButton} w-fit`}>
           {t("emp.copy.who.more", { price: more.price })}
         </Link>
       ) : null}

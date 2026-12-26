@@ -5,6 +5,7 @@ import { requestSample } from "@/lib/developer/docs";
 import { cardBox } from "../Card";
 import type { Words } from "../words";
 import { CodeBlock } from "./CodeBlock";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * The empty state of API keys and API activity: the exact first request to run (`GET /me`, with a Copy button), one sentence that test keys never call anyone, and a link to Docs and downloads. `where` says what the person has not done yet:
@@ -20,7 +21,7 @@ export function FirstRequest({ words, base, address, where, plain = false }: { w
       <p className="m-0 text-[15px] text-muted">{words["dvh.first.t"]}</p>
       <CodeBlock code={requestSample("me", "curl", address)} words={words} part="dev-first-code" />
       {where === "keys" ? <p className="m-0 text-[14px] text-muted">{words["dvh.first.after"]}</p> : null}
-      <Link href={`${base}?tab=docs`} className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold text-ink underline underline-offset-4">
+      <Link href={`${base}?tab=docs`} className={`${quietButton} self-start`}>
         {words["dvh.first.docs"]}
       </Link>
     </section>

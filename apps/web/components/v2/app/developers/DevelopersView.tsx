@@ -7,6 +7,7 @@ import { developerApiBase } from "@/lib/developer/base";
 import { LABEL, LANGS, STEPS, sampleFor, type Lang } from "@/lib/developer/overview";
 import { cardBox } from "../Card";
 import { DocsTab } from "./DocsTab";
+import { quietButton } from "@/components/v2/app/ui";
 
 export const TABS = ["overview", "keys", "hooks", "activity", "docs"] as const;
 export type Tab = (typeof TABS)[number];
@@ -40,7 +41,7 @@ export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activi
                     <h2 className="m-0 text-[17px] font-semibold text-ink">{s.title}</h2>
                     <p className="m-0 mt-1 text-[15px] text-muted">{s.text}</p>
                     {s.tab ? (
-                      <Link href={`${base}?tab=${s.tab}`} className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+                      <Link href={`${base}?tab=${s.tab}`} className={`${quietButton} mt-2`}>
                         {words[`dvp.tab.${s.tab}`]}
                       </Link>
                     ) : null}

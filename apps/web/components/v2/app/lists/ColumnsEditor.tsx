@@ -9,6 +9,7 @@ import type { ColumnInput } from "@/lib/api/lists";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
+import { quietButton } from "@/components/v2/app/ui";
 
 type Draft = { key: string | null; label: string; type: string; choices: string; role: ColumnRole | ""; billing: string; quote: boolean; open: boolean; uid: string };
 const toDraft = (c: Column): Draft => ({ key: c.key, label: c.label, type: c.type, choices: c.choices.join(", "), role: c.role ?? "", billing: c.billingPeriod ?? "one_time", quote: c.quoteDefault, open: false, uid: crypto.randomUUID() });
@@ -94,7 +95,7 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
               </select>
             </div>
             {cols.length > 1 ? (
-              <button type="button" onClick={() => setCols((cur) => cur.filter((x) => x.uid !== c.uid))} className="col-start-2 min-h-11 justify-self-start text-sm text-muted underline underline-offset-4 hover:text-ink md:col-start-auto">
+              <button type="button" onClick={() => setCols((cur) => cur.filter((x) => x.uid !== c.uid))} className={`${quietButton} col-start-2 justify-self-start md:col-start-auto`}>
                 {t("wls.col.remove")}
               </button>
             ) : (
@@ -102,7 +103,7 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
             )}
             {c.role === "price" || c.type === "choice" ? (
               <>
-                <button type="button" aria-expanded={c.open} onClick={() => set(c.uid, { open: !c.open })} className="col-start-2 min-h-11 justify-self-start text-sm text-muted underline underline-offset-4 md:hidden">
+                <button type="button" aria-expanded={c.open} onClick={() => set(c.uid, { open: !c.open })} className={`${quietButton} col-start-2 justify-self-start md:hidden`}>
                   {c.open ? t("wls.col.fewer") : t("wls.col.more")}
                 </button>
                 <div className={`col-start-2 flex-col gap-3 md:col-span-4 md:col-start-2 md:flex md:flex-row md:flex-wrap md:items-end ${c.open ? "flex" : "hidden"}`}>

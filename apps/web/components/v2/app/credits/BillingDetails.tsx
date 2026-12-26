@@ -7,6 +7,7 @@ import { Card } from "../Card";
 import { makeT, type Words } from "../words";
 import { BillingAddressForm } from "./LazyBillingAddressForm";
 import type { SaveAddressResult } from "@/app/app/tenants/[tenantId]/billing/billing-address-actions";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type AddressEdit = { save: (input: unknown) => Promise<SaveAddressResult>; securityHref: string };
 
@@ -35,7 +36,7 @@ export function BillingDetails({ workspace, business, base, words, address: edit
           </div>
         ))}
       </dl>
-      <Link href={`${base}/settings?section=business`} className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+      <Link href={`${base}/settings?section=business`} className={`${quietButton} mt-2`}>
         {t("cr.details.go")}
       </Link>
       {business && edit ? <BillingAddressForm business={business} words={words} save={edit.save} securityHref={edit.securityHref} /> : null}

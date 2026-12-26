@@ -17,6 +17,7 @@ import { makeT, type Words } from "../../words";
 import type { AnswersKept } from "./JobQuestions";
 import { NumbersList, type LineActions } from "./NumbersList";
 import { PausedNote } from "./WhoCard";
+import { quietButton } from "@/components/v2/app/ui";
 
 const h2 = "m-0 text-lg font-bold leading-snug text-ink";
 
@@ -49,7 +50,7 @@ export function ReadyScreen({ employee, mainName, language, lines, team, words, 
         <h2 className={h2}>{t("emp.copy.try.h")}</h2>
         {/* no voice here: say so. The made-up conversation of other screens is never played for a real employee */}
         {voice ? <Talk employee={employee} language={language} words={words} /> : <p className="m-0 text-base text-ink">{t("emp.calls.try.no_voice")}</p>}
-        <Link href={`${base}/employees/${employee.id}?tab=own`} prefetch={false} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-text underline underline-offset-2">
+        <Link href={`${base}/employees/${employee.id}?tab=own`} prefetch={false} className={`${quietButton} w-fit`}>
           {t("emp.copy.change", { name })}
         </Link>
       </section>

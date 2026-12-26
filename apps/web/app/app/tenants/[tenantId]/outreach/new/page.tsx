@@ -18,6 +18,7 @@ import { outreachScreens } from "@/lib/screens/flag";
 
 import { leadContext } from "../../lead-context";
 import { planBatchAction } from "../../outreach-actions";
+import { quietButton } from "@/components/v2/app/ui";
 
 export const metadata = { title: `Make a plan · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -172,7 +173,7 @@ function EarlierOrNew({ words, lang, base, source, sourceLabel, count, easy, goa
       </ul>
       {count === 0 ? (
         <p className="mt-3">
-          <Link href={use} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4" data-choice="continue">
+          <Link href={use} className={quietButton} data-choice="continue">
             {words["ol.from.continue"]}
           </Link>
         </p>

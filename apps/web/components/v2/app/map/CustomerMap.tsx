@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { Place } from "@/lib/map/places";
+import { quietButton } from "@/components/v2/app/ui";
 
 type W = Readonly<Record<string, string>>;
 export type CustomerMapProps = { places: readonly Place[]; customers: number; withoutPlace: number; sites: number; w: W; /** a part that could not be read says so, never "no customers" */ unread: { customers: boolean; sites: boolean } };
@@ -38,7 +39,7 @@ export function CustomerMap({ places, customers, withoutPlace, sites, w, unread 
                   {p.entries.map((e) => (
                     <li key={`${e.kind}-${e.id}`} data-entry={e.kind} className="flex flex-col">
                       {e.href ? (
-                        <Link href={e.href} className="inline-flex min-h-11 flex-col justify-center font-semibold text-brand-text underline-offset-4 hover:underline">
+                        <Link href={e.href} className={`${quietButton} flex-col`}>
                           <span className="[overflow-wrap:anywhere]">{e.name}</span>
                           <span className="text-sm font-normal text-muted">{e.line}</span>
                         </Link>

@@ -5,6 +5,7 @@ import { PageTop } from "../parts";
 import { pageMain } from "../ui";
 import { SetUpForMe, type SetupBox } from "./SetUpForMe";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * The pieces every "Connect your tools" step screen is made of (docs/contracts/connectors-v2.md, direction A): a plain numbered list in ONE box, the step you are on open and the others as a grey heading, the exact thing to copy
@@ -16,7 +17,7 @@ export function StepScreen({ words, base, title, sub, aside, setupTool, setupBox
   const t = makeT(words);
   return (
     <main className={pageMain} data-part="connect-steps">
-      <Link href={`${base}/lead-sources`} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">
+      <Link href={`${base}/lead-sources`} className={quietButton}>
         ‹ {t("cx.title")}
       </Link>
       <PageTop title={title} sub={sub} />

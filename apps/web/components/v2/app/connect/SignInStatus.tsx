@@ -2,6 +2,7 @@
 
 import { makeT, type Words } from "../words";
 import type { Phase } from "./sign-in-tab";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** A failure word from the other tab, said in one plain sentence (the same words as the return line). */
 const SENTENCE: Record<string, string> = { denied: "crm.oauth.denied", expired: "crm.oauth.expired", ticket_invalid: "crm.oauth.expired", error: "crm.oauth.error", invalid: "crm.oauth.error" };
@@ -26,7 +27,7 @@ export function SignInStatus({ phase, tool, words, onCancel, tabGone = false }: 
       <span>{text}</span>
       {phase.kind === "waiting" && tabGone ? <span data-part="tab-gone">{t("crm.oauth.tabclosed")}</span> : null}
       {phase.kind === "waiting" ? (
-        <button type="button" onClick={onCancel} className="min-h-11 cursor-pointer bg-transparent px-0 text-[15px] font-semibold text-ink underline underline-offset-4">
+        <button type="button" onClick={onCancel} className={`${quietButton} cursor-pointer bg-transparent`}>
           {t("crm.oauth.cancel")}
         </button>
       ) : null}

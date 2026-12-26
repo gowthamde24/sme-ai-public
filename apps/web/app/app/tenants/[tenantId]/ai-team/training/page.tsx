@@ -31,6 +31,7 @@ import { sectionOf } from "@/components/v2/app/my-assistant/tabs";
 import { renderMyAssistant } from "../../my-assistant/view";
 import { menuTitle } from "../../menu-title";
 import { practiceCallAction, resetTalkTrainingAction, saveTalkTrainingAction } from "../../talk-training-actions";
+import { quietButton } from "@/components/v2/app/ui";
 
 export const metadata = { title: `Train how it talks · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -52,7 +53,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
     return (
       <>
         <p data-part="training-back" className="mx-auto w-full max-w-[1200px] px-4 pt-4 md:px-8">
-          <Link href={`/app/tenants/${tenantId}/jobs/${from}`} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+          <Link href={`/app/tenants/${tenantId}/jobs/${from}`} prefetch={false} className={quietButton}>
             {appT(await getLang())("jobs.job.says_back")}
           </Link>
         </p>

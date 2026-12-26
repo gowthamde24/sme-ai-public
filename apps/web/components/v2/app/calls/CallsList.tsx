@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CallRow } from "@/lib/api/calls";
 import { callCategoryKey } from "@/lib/calls/category-word";
 import { callClock, refuseWhy, splitCalls, withBrand } from "@/lib/calls/view";
+import { quietButton } from "@/components/v2/app/ui";
 
 type W = Readonly<Record<string, string>>;
 export type CallsListProps = { items: readonly CallRow[] | null; base: string; w: W; when: (iso: string) => string; language: (code: string) => string | null; olderHref: string | null };
@@ -60,7 +61,7 @@ export function CallsList({ items, base, w, when, language, olderHref }: CallsLi
           {result ? <span className="mt-1 block text-sm font-semibold text-ink">{result}</span> : null}
           {c.summaryShort ? <span className="mt-0.5 block text-sm text-muted [overflow-wrap:anywhere]">{c.summaryShort}</span> : null}
           {c.leadId ? (
-            <Link href={`${base}/customers/${c.leadId}`} className="relative z-10 mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4" data-part="call-customer">
+            <Link href={`${base}/customers/${c.leadId}`} className={`${quietButton} relative z-10 mt-1`} data-part="call-customer">
               {w["ph.customer"]}
             </Link>
           ) : null}

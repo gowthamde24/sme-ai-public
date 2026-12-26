@@ -48,7 +48,7 @@ export function SettingsSections({ groups, label, selectLabel }: { groups: reado
           <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-0 p-0">
             {open.items.map((i) => (
               <li key={i.key}>
-                <Link href={i.href} aria-current={i.current ? "page" : undefined} className={`inline-flex min-h-11 items-center text-[15px] ${i.current ? "font-semibold text-ink underline underline-offset-4" : "text-muted hover:text-ink"}`}>
+                <Link href={i.href} aria-current={i.current ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-lg px-2.5 text-[15px] ${i.current ? "bg-surface-2 font-semibold text-ink" : "text-muted hover:text-ink"}`}>
                   {i.label}
                 </Link>
               </li>

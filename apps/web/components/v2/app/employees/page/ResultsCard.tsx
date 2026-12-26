@@ -4,6 +4,7 @@ import type { EmployeeResults, Period } from "@/lib/api/employee-results";
 
 import { makeT, type Words } from "../../words";
 import { Card } from "./shared";
+import { quietButton } from "@/components/v2/app/ui";
 
 const COLUMNS: readonly Period[] = ["today", "days_7", "days_30"];
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -30,7 +31,7 @@ export function ResultsCard({ results, words, main, openCalls }: { results: Empl
         r.callsAnswered === 0 ? (
           "0"
         ) : (
-          <button key={r.p} type="button" onClick={openCalls} aria-label={t("emp.res.open", { period: t(`emp.res.${r.p}`), n: r.callsAnswered })} className="inline-flex min-h-11 min-w-11 items-center justify-end font-semibold text-brand-text underline underline-offset-2">
+          <button key={r.p} type="button" onClick={openCalls} aria-label={t("emp.res.open", { period: t(`emp.res.${r.p}`), n: r.callsAnswered })} className={`${quietButton} min-w-11 justify-end`}>
             {r.callsAnswered}
           </button>
         ),

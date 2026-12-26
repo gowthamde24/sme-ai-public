@@ -7,6 +7,7 @@ import { FailureNote } from "../cc/FailureNote";
 import { card, h3, help, monoBox, okLine, primary, quiet, secondary, type Failed } from "../cc/kit";
 import { LocalTime } from "@/app/app/local-time";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/app/ui";
 
 type Result = { ok: true; feed: NewCalendarFeed } | Failed;
 type Revoked = { ok: true } | Failed;
@@ -97,7 +98,7 @@ export function CalendarFeed({ words, feed, make, revoke }: { words: Words; feed
             <button type="button" onClick={() => copy(fresh.url)} className={secondary}>
               {copied === "yes" ? t("dta.btn.copied") : t("dta.btn.copy")}
             </button>
-            <a href={fresh.webcal} className="inline-flex min-h-11 items-center rounded-md px-2 text-base font-semibold text-brand-text underline">
+            <a href={fresh.webcal} className={quietButton}>
               {t("dta.cal.phone")}
             </a>
           </div>
