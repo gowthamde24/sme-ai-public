@@ -249,5 +249,11 @@ select pg_temp.pin('2026-10-14T22:00:00+05:30');
 select pg_temp.send('i6', '+00987650026', array['ph7']);
 select is(pg_temp.j(pg_temp.send('i6', '+00987650026', array['ph8']), 'outcome'), 'greeting_later', 'J4 one that goes in the morning has not gone either');
 
+-- K. the caller who became "Caller ending 004" for the photos gave their name on the same call (migration 20261231998840)
+select ok((select c.contact_id is null and c.ended_at is null from public.phone_calls c where c.id = (select s.call_id from workspace.call_samples s where s.lead_id = pg_temp.lead('+00987650004') order by s.asked_at limit 1)), 'K1 the call goes on and has no contact of its own');
+select pg_temp.sc('outsider', format($q$select public.phone_call_finish(%L, %L, 'completed', 'goodbye', 'positive', 'interested', null, '{"name": "Gowtham Reddy"}'::jsonb, 'Asked for photos')::text$q$, tests.tid('a'),
+  (select s.call_id from workspace.call_samples s where s.lead_id = pg_temp.lead('+00987650004') order by s.asked_at limit 1)));
+select is((select full_name from public.contacts where id = pg_temp.who('+00987650004')), 'Gowtham Reddy', 'K2 the name is on the contact when the call is over');
+
 select * from finish();
 rollback;
