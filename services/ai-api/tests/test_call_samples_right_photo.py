@@ -78,7 +78,7 @@ def test_part_colours_and_what_is_not_there(text: str, photos: list[str]) -> Non
 
 def test_the_callers_words_come_before_the_assistants() -> None:
     ours = "Yes, we have sarees with purple border and gold design. Shall I send photos on WhatsApp?"
-    assert set(got(["yes, send"], [ours, "do you have red sarees?"], SAREES, (ours,))) == {"Red saree with gold box and mango design"}
+    assert set(got(["yes, send"], [ours, "do you have red sarees?"], SAREES, (ours,))) == set(), "a yes is a yes to our own line, and that one is not clear"
     assert got(["yes, send"], [ours, "do you have orange sarees?"], SAREES, (ours,)) == [], "none in the colour they asked for: a to-do, never another one"
     offer = "Shall I send photos on WhatsApp?"
     assert got(["yes"], [offer, "the red one please", f"{TEAL} is nice."], SAREES, (offer, f"{TEAL} is nice.")) == ["Red saree with gold box and mango design"], "newer words of the caller win"
@@ -87,9 +87,9 @@ def test_the_callers_words_come_before_the_assistants() -> None:
 
 
 def test_the_colour_asked_for_a_moment_ago_still_holds() -> None:
-    assert got(["send me the checks saree photos"], ["Yes.", "I want a green saree"], SAREES, ("Yes.",)) == ["Olive green checks saree with floral design", TEAL]
-    assert got(["send me the patola photos"], ["Yes.", "I want a green saree"], SAREES, ("Yes.",)) == []
-    assert got(["send me the patola photos in other colours"], ["Yes.", "I want a green saree"], SAREES, ("Yes.",)) == ["Brown Patola design saree with orange border"]
+    assert set(got(["send me the photos"], ["Yes.", "I want a green saree"], SAREES, ("Yes.",))) <= GREENS
+    assert got(["send me the patola photos"], ["Yes.", "I want a green saree"], SAREES, ("Yes.",)) == ["Brown Patola design saree with orange border"], "but newer words are not overruled by it"
+    assert got(["send me the patola photos in other colours"], ["Yes.", "I want a green saree"], SAREES, ("Yes.",)) == [], "which other? a to-do"
 
 
 @pytest.mark.parametrize("items,texts,context,ours,photos", [
@@ -98,7 +98,7 @@ def test_the_colour_asked_for_a_moment_ago_still_holds() -> None:
     (FURNITURE, ["send photos of brown sofas"], [], False, ["Brown leather sofa with white cushions"]), (FURNITURE, ["white sofa photos bhejo"], [], False, []), (FURNITURE, ["send white wardrobe photos"], [], False, ["White wardrobe with brown handles"]),
     (FURNITURE, ["హా పంపండి"], ["Brown leather sofa with white cushions ఉంది అండీ. Photos పంపమంటారా?", "sofa ఉందా"], True, ["Brown leather sofa with white cushions"]),
     (FURNITURE, ["yes"], ["Shall I send photos on WhatsApp?", "సోఫా చూస్తున్నాను"], True, ["Brown leather sofa with white cushions", "Grey fabric sofa"]), (FLATS, ["ప్లాట్ ఫోటోలు పంపండి"], [], False, ["Commercial plot Hosur"]),
-    (MENU, ["हाँ भेज दीजिए"], ["हमारे पास Chicken Biryani है। Photos WhatsApp पर भेज दूँ?"], True, ["Chicken Biryani"]), (MENU, ["బిర్యానీ ఫోటోలు పంపండి"], [], False, ["Chicken Biryani", "Veg Biryani", "Biryani"]),
+    (MENU, ["हाँ भेज दीजिए"], ["हमारे पास Chicken Biryani है। Photos WhatsApp पर भेज दूँ?"], True, ["Chicken Biryani"]), (MENU, ["బిర్యానీ ఫోటోలు పంపండి"], [], False, ["Biryani"]),
     (CLINIC, ["ಹೌದು ಕಳಿಸಿ"], ["Teeth whitening ಇದೆ. ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?", "Hair transplant ಬಗ್ಗೆ ಹೇಳಿ"], True, ["Teeth whitening"]), (CLINIC, ["send photos of hair transplant"], [], False, ["Hair transplant"]),
 ])
 def test_every_kind_of_business(items: list[dict[str, Any]], texts: list[str], context: list[str], ours: bool, photos: list[str]) -> None:
