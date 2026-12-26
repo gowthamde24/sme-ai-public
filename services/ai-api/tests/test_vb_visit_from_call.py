@@ -10,6 +10,8 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
+import pytest
+
 from app.telephony import outcome as outcome_mod
 from app.telephony import persona
 from app.telephony.inbound_routes import visit_label
@@ -56,6 +58,13 @@ def test_today_says_it_in_india_time() -> None:
     item = needs_item({"kind": "visit_requested", "id": str(uuid.uuid4()), "customer": "A caller", "city": None, "agent": "followup_desk", "ref": "2026-11-03T04:30:00+00:00",
                        "amount_paise": None, "at": "2026-11-02T06:00:00+00:00", "target": {"type": "phone_call", "id": str(uuid.uuid4())}})
     assert item.summary == "A caller wants to visit on Tue 3 Nov, 10:00. Book it in Visits, then mark it done."
+
+
+@pytest.mark.parametrize("customer,who", [("Test Name", "Test Name"), ("Caller ending 001", "A caller"), ("WhatsApp 0001", "A caller"), ("A caller", "A caller"), (None, "A caller")])
+def test_today_names_the_caller_when_the_name_is_known(customer: str | None, who: str) -> None:
+    item = needs_item({"kind": "visit_requested", "id": str(uuid.uuid4()), "customer": customer, "city": None, "agent": "followup_desk", "ref": "2026-11-03T04:30:00+00:00",
+                       "amount_paise": None, "at": "2026-11-02T06:00:00+00:00", "target": {"type": "phone_call", "id": str(uuid.uuid4())}})
+    assert item.summary.startswith(f"{who} wants to visit on Tue 3 Nov, 10:00.")
 
 
 def test_an_inbound_call_reads_the_slots_and_offers_them(monkeypatch: Any) -> None:
