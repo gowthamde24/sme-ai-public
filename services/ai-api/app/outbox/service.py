@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from app.catalogue.storage import CHANNEL_URL_SECONDS, StorageClient
-from app.display_name import real_name
+from app.display_name import greeted_by_name, greeting_name, real_name
 from app.errors import ApiError
 from app.outbox import night
 from app.outbox.adapter import (
@@ -96,6 +96,12 @@ def _customer(row: dict[str, Any]) -> tuple[str | None, str | None]:
     return (real_name(name), city if isinstance(city, str) else None)
 
 
+def _values(template: dict[str, Any]) -> tuple[str, ...]:
+    """The values of a structured template. The first is the customer's first name: never a placeholder ("Caller" of "Caller ending 588")."""
+    values = [str(v) for v in template.get("variables") or ()]
+    return (greeting_name(values[0], str(template["body"])), *values[1:]) if values else ()
+
+
 def _send_context(raw: Any) -> SendContext | None:
     """The database's note on a claimed message for a real channel (null for the fake, or when the business has no active number)."""
     if not isinstance(raw, dict):
@@ -106,7 +112,7 @@ def _send_context(raw: Any) -> SendContext | None:
             phone_number_id=str(raw["phone_number_id"]),
             token_ref=str(raw["token_ref"]),
             window_open=raw.get("window_open") is True,
-            template=TemplateRef(str(template["name"]), str(template["language"]), str(template["body"]), str(template["category"]) if template.get("category") else None, tuple(str(v) for v in template.get("variables") or ()), template.get("opt_out") is True) if isinstance(template, dict) else None,
+            template=TemplateRef(str(template["name"]), str(template["language"]), str(template["body"]), str(template["category"]) if template.get("category") else None, _values(template), template.get("opt_out") is True) if isinstance(template, dict) else None,
             coexistence=raw.get("coexistence") is True,
         )
     except (KeyError, TypeError):
@@ -283,7 +289,7 @@ def dispatch_due(
             outgoing = OutgoingMessage(
                 message_id,
                 str(item["phone"]),
-                str(item["body"]),
+                greeted_by_name(str(item["body"])),   # every message to a customer passes here: none greets "Caller"
                 str(item["language"]),
                 tuple(
                     MediaRef(
