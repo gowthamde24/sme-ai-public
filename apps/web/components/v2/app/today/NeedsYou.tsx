@@ -64,6 +64,8 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   // C1's "your phone assistant has no prices to say" (migration 989000; target {type: "price_list"}): opens the price list
   phone_needs_prices: { kind: "today.kind.prices", step: "today.step.prices", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // support asks to look at the account (C1's support-visit-requests, target {type: "support_access"}): "Open" goes to Settings > Privacy > Support visits (Allow for 30 minutes, or Not now)
+  // the shop's WhatsApp account at Meta has no payment method (C1 whatsapp_payment_needed, target {type: "whatsapp"}): the main button opens Meta's payment page in a new tab, the quiet one the chats
+  whatsapp_payment_needed: { kind: "today.kind.payment", step: "today.step.payment", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   support_asks: { kind: "today.kind.support", step: "today.step.support", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a customer we already know enquired again (C1 #799): "Open chat", the hot-lead tone; the reason is OUR words in every language
   enquired_again: { kind: "today.kind.enquired", step: "today.step.enquired", tone: "bg-red-bg text-red-text", who: "today.fact.customer" },
@@ -85,6 +87,9 @@ function badgeOf(m: OutboxCardMessage | null): { key: string; tone: string } {
 }
 
 export type Ctx = { words: TodayWords; now: number; role: Role; actions: TodayActions | null; lang: string; /** The design system v6 draws each row with an icon square, the title over its reason, and square buttons (the approved mock). */ design?: boolean; /** The design system v6: an outbox reply that carries a quote shows a link to that quote (its quote row is folded into it): the reply row's key to the quote's address. */ folds?: ReadonlyMap<string, string> | null; /** A desktop draws each thing as ONE row (badge, title, short reason, buttons); "Details" opens the whole card in its place. */ compact: boolean };
+
+/** Meta's page for a WhatsApp business account's payment method: the same address for every shop (no id of a shop in it). */
+export const META_PAYMENT_URL = "https://business.facebook.com/billing_hub/payment_settings/";
 
 const rowPrimary = "relative inline-flex min-h-9 items-center justify-center rounded-md border border-brand-edge bg-brand px-4 text-sm font-bold whitespace-nowrap text-on-brand max-md:px-3 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:brightness-95 disabled:opacity-60";
 const rowQuiet = "row-quiet inline-flex min-h-9 items-center justify-center rounded-md border border-edge bg-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-surface-2 disabled:opacity-60";
@@ -301,7 +306,8 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const later = item.kind === "two_step_off" && ctx.role === "owner" && ctx.actions?.twoStepLater ? () => void decide(() => ctx.actions!.twoStepLater!(), { safe: true }) : null;
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
   // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
-  const nm = item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
+  const pay = item.kind === "whatsapp_payment_needed";
+  const nm = pay ? say(words, "today.cust.payment") : item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
   const facts: [string, string][] = [[say(words, k.who), nm]];
   if (item.city) facts.push([say(words, "today.fact.city"), item.city]);
@@ -311,13 +317,24 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const name = nm;
   // the row is SHORT (owner, 4 Nov: "Quote | Lakshmi · ₹40,000"): the amount when there is one, the hot lead's own gist (English only, as before), else just the name; the API's full sentence is in the opened card
   // a kind whose summary is OUR words (OWN_WORDS: the Lead Finder's "fit 64 · low stock") is short already and shown in every language
-  const reason = item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
+  const reason = pay ? say(words, "today.ns.payment") : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
   const tag = item.prospect?.needsOk ? say(words, "today.prospect.needsok") : null;
   if (ctx.compact && !open) {
     return (
       <CompactRow cardKey={c.key} tone={k.tone} label={say(words, `${k.kind}.row`)} title={`${name}${item.city ? `, ${item.city}` : ""}`} reason={reason} tag={tag} amount={typeof item.amount_paise === "number" && item.amount_paise > 0 ? formatRupeesShort(item.amount_paise) : null} at={item.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {acts ? (
           prospectButtons(true)
+        ) : pay ? (
+          <>
+            <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={rowPrimary}>
+              {say(words, "today.step.payment.row")}
+            </a>
+            {item.href === "" ? null : (
+              <Link prefetch={false} data-needs="chats" href={item.href} className={rowQuiet}>
+                {say(words, "today.act.payment.chats")}
+              </Link>
+            )}
+          </>
         ) : item.href === "" ? null : (
           <Link prefetch={false} href={item.href} className={rowPrimary}>
             {say(words, `${k.step}.row`)}
@@ -346,7 +363,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <p className="text-base text-muted [overflow-wrap:anywhere]">
         {say(words, `agent.${item.agent}`)} · {ago(item.at, ctx.now)}
       </p>
-      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{item.kind === "enquired_again" ? say(words, "today.sum.enquired") : ctx.lang !== "en" ? <CardSentence item={item} words={words} lang={ctx.lang} /> : item.summary}</p>
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{pay ? say(words, "today.ns.payment") : item.kind === "enquired_again" ? say(words, "today.sum.enquired") : ctx.lang !== "en" ? <CardSentence item={item} words={words} lang={ctx.lang} /> : item.summary}</p>
       {item.kind === "plan_upsell" ? null : (
       <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-surface-2 p-3">
         {facts.map(([label, value]) => (
@@ -361,6 +378,17 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <div className="flex flex-wrap items-center gap-2">
         {acts ? (
           prospectButtons(false)
+        ) : pay ? (
+          <>
+            <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={primary}>
+              {say(words, "today.step.payment")}
+            </a>
+            {item.href === "" ? null : (
+              <Link prefetch={false} data-needs="chats" href={item.href} className={quiet}>
+                {say(words, "today.act.payment.chats")}
+              </Link>
+            )}
+          </>
         ) : item.href === "" ? null : (
           <Link prefetch={false} href={item.href} className={primary}>
             {say(words, k.step)}
@@ -376,7 +404,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
             {say(words, "today.act.twostep.later")}
           </button>
         ) : null}
-        {item.href === "" ? null : (
+        {item.href === "" || pay ? null : (
           <Link prefetch={false} href={item.href} className={`${quiet} ml-auto gap-1.5 text-brand-text`}>
             {say(words, "common.open")}
             <ArrowRight className="size-4" aria-hidden="true" />

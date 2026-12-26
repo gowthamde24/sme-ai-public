@@ -48,6 +48,8 @@ export async function targetPaths(accessToken: string, tenantId: string, targets
         return `${base}/settings?section=security`;
       case "support_access": // support asks to look at the account (C1's support-visit-requests; the id is the workspace's own): Settings > Privacy > Support visits, where Allow and Not now are
         return `${base}/settings/all?section=privacy#support-visits`;
+      case "whatsapp": // the shop's WhatsApp account has no payment method at Meta (the id is the workspace's own): the chats are where the first message is sent again
+        return `${base}/chats`;
       case "outbox_message":
       case "call_request":
       case "phone_call":
