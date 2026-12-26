@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { fmtMinutes } from "@/lib/jobs/clock";
 import type { HandOver, HandOverInput } from "@/lib/api/hand-over";
 
 import { weekdayWord } from "../date-words";
@@ -10,7 +11,6 @@ import { makeT, type Words } from "../words";
 
 export type SaveHandOver = (input: HandOverInput) => Promise<{ ok: true; setting: HandOver } | { ok: false; error: string }>;
 
-const clock = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 /** Every half hour; a time saved elsewhere that is not one of them stays in the list. */
 const times = (from: number, to: number, now: number): number[] => [...new Set([...Array.from({ length: (to - from) / 30 + 1 }, (_, i) => from + i * 30), now])].sort((a, b) => a - b);
 /** An Indian mobile as people write it: ten digits, or with 0, 91 or +91 before them. The API checks again. */
@@ -97,7 +97,7 @@ export function HandOverChoice({ words, lang, initial, canEdit, save }: { words:
                 <label htmlFor={id} className={fieldLabel}>{t(key)}</label>
                 <select id={id} value={value} disabled={locked} onChange={(e) => change(set)(Number(e.target.value))} className={`${fieldInput} tabular-nums`}>
                   {times(least, most, value).map((m) => (
-                    <option key={m} value={m}>{clock(m)}</option>
+                    <option key={m} value={m}>{fmtMinutes(m)}</option>
                   ))}
                 </select>
               </div>

@@ -46,7 +46,7 @@ describe("My assistant's 'what it can answer from' line (19 Dec 2026)", () => {
     panel("getting_ready");
     const phone = () => document.querySelector('[data-part="mya-requirements"] li:nth-child(2)') as HTMLElement;
     expect(phone()).toHaveAttribute("data-done", "false");
-    expect(phone().querySelector('[data-part="phone-waiting"]')).toHaveTextContent("Being set up or checked with a first call. You can still go live.");
+    expect(phone().querySelector('[data-part="phone-waiting"]')).toHaveTextContent("Being set up or checked with a first call. You can still turn it on.");
     expect(phone().querySelector("a")).toBeNull();
     cleanup();
     panel("ready");

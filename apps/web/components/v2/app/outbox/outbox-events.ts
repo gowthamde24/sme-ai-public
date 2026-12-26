@@ -1,3 +1,4 @@
+import { fmtMinutes } from "@/lib/jobs/clock";
 import { OUTBOX_REASONS, type OutboxEvent } from "@/lib/api/outbox";
 
 import { say, type TodayWords } from "../today/today-words";
@@ -6,7 +7,7 @@ import { stamp } from "./outbox-time";
 /** The hours (India time) a business sends nothing between, from `GET /outbox/settings` (Owner and Admin); null when this person may not read them. */
 export type QuietHours = { start: number; end: number } | null;
 
-const hour = (h: number): string => `${String(h).padStart(2, "0")}:00`;
+const hour = (h: number): string => fmtMinutes(h * 60);
 
 /** A reason in plain words: our own word for the reasons we know, else the API's fixed English sentence, else nothing. */
 function reasonWords(e: OutboxEvent, words: TodayWords): string {

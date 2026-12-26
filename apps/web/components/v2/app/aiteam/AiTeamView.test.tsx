@@ -41,7 +41,7 @@ describe("My AI team v2 (job ai-team-v2)", () => {
     expect(owner.length).toBe(day.needsOwnerTotal);
     const first = caller.querySelector("a[data-mark]") as HTMLAnchorElement;
     expect(first.getAttribute("href")).toMatch(new RegExp(`^${B}/leads/`));
-    expect(first.getAttribute("aria-label")).toMatch(/^09:15 · Caller · Anjali Boutique \(example\) · interested · 3:04$/);
+    expect(first.getAttribute("aria-label")).toMatch(/^9:15 am · Caller · Anjali Boutique \(example\) · interested · 3:04$/);
     expect(document.querySelector('[data-lane] [data-part="now"]')).not.toBeNull();
   });
   it("the flow strip's numbers filter the timeline, and Show all brings everything back", () => {

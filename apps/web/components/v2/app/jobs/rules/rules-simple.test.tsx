@@ -45,7 +45,7 @@ describe("standing rules as sentences (JOBS)", () => {
     expect(card.querySelector("[data-setting-line='rule']")).toHaveTextContent("When a lead comes from Meta lead ads, call right away.");
     expect(within(card).getByRole("switch", { name: "Pause this rule" })).toHaveAttribute("aria-checked", "true");
     expect(card).toHaveTextContent("leads handled");
-    expect(card.querySelector('[data-part="rule-plan"]')).toHaveTextContent("call again after 10 minutes, then after 2 hours, then next morning at 09:30");
+    expect(card.querySelector('[data-part="rule-plan"]')).toHaveTextContent("call again after 10 minutes, then after 2 hours, then next morning at 9:30 am");
     expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe("calling hours and tries as sentences", () => {
   });
   it("with the retry steps it names them", () => {
     render(<PolicySentences words={words} policy={MOCK_POLICY} changeHref="/x" />);
-    expect(said(document.querySelector("[data-setting-line=tries]"))).toContain("call again after 10 minutes, then after 2 hours, then next morning at 09:30");
+    expect(said(document.querySelector("[data-setting-line=tries]"))).toContain("call again after 10 minutes, then after 2 hours, then next morning at 9:30 am");
   });
 });
 

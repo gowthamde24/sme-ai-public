@@ -63,7 +63,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
       : generic
         ? t("jobs.status.running")
         : result;
-  const status = stuck && off ? t("jobs.line.still_off", { why: said }) : some ? `${gate ? `${said}. ` : ""}${t(`jobs.line.some_on.${some}`)}` : said;
+  const status = stuck && off ? t("jobs.line.still_off", { why: said === t("jobs.line.paused") ? "" : said }).trim() : some ? `${gate ? `${said}. ` : ""}${t(`jobs.line.some_on.${some}`)}` : said;
 
   // the AI Team page: the JOB is the title ("Call every new enquiry right away") and who does it stands under it, so a job never looks like an AI employee, whose card carries a person's name (planner, 25 Dec 2026)
   const does = plain ? words[`jobs.sentence.${job.kind}`] : undefined; // (a job the owner made in own words has no such line: its state line stays)

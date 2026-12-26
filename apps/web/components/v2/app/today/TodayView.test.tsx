@@ -11,7 +11,7 @@ import { TodayView, dayLine } from "./TodayView";
 import { NOW, call, classic, fakeActions, outbox, proposal, t } from "./today-test-kit";
 import { NOTHING_TODAY, type Digest, type NeedsCard, type Role, type StoreToday, type StoreVisit, type TodayData } from "./types";
 
-const READY: Digest = { state: "ready", sent: 6, held: 1, lines: [{ kind: "reply_to_inbound", n: 6 }, { kind: "quiet", n: 1, time: "9:00" }] };
+const READY: Digest = { state: "ready", sent: 6, held: 1, lines: [{ kind: "reply_to_inbound", n: 6 }, { kind: "quiet", n: 1, time: "9 am" }] };
 const TEAM: TodayData["team"] = [
   { agent: "main", state: "idle", job: "Answers.", last_event: null },
   { agent: "lead_finder", state: "not_available", job: "Finds new businesses.", last_event: null },
@@ -147,13 +147,13 @@ describe("Today: the side sections", () => {
       ]) }),
     );
     const s = screen.getByRole("heading", { name: "Coming today" }).closest("section")!;
-    expect(s.querySelector('[data-line="visits"]')).toHaveTextContent("3 visits · 10:00 Anita R.");
+    expect(s.querySelector('[data-line="visits"]')).toHaveTextContent("3 visits · 10 am Anita R.");
     expect(within(s).getAllByRole("link")).toHaveLength(1);
     expect(within(s).getByRole("link", { name: "Open the visit calendar" })).toHaveAttribute("href", "/app/tenants/T/visits");
   });
   it("names who comes with the next visitor", async () => {
     await view(data({ store: ready([{ id: "a", starts_at: "2026-10-11T05:30:00Z", who: "Priya S.", extra: 2, topic: null, status: "confirmed", here: false }]) }));
-    expect(document.querySelector('[data-line="visits"]')).toHaveTextContent("1 visit · 11:00 Priya S. + 2");
+    expect(document.querySelector('[data-line="visits"]')).toHaveTextContent("1 visit · 11 am Priya S. + 2");
   });
   it("with no visits it says so and offers the booking (the one link)", async () => {
     await view(data({ store: ready([]) }));
@@ -169,10 +169,10 @@ describe("Today: the side sections", () => {
     expect(within(s).queryByRole("link", { name: "Book a visit" })).toBeNull();
   });
   it("'Done while you slept' is ONE line of the outbox log's short sentences, with plurals, and a link only when there is an outbox page", async () => {
-    const lines: Digest = { state: "ready", sent: 8, held: 0, lines: [{ kind: "reply_to_inbound", n: 6 }, { kind: "info", n: 1 }, { kind: "visit", n: 2 }, { kind: "quiet", n: 1, time: "9:00" }] };
+    const lines: Digest = { state: "ready", sent: 8, held: 0, lines: [{ kind: "reply_to_inbound", n: 6 }, { kind: "info", n: 1 }, { kind: "visit", n: 2 }, { kind: "quiet", n: 1, time: "9 am" }] };
     await view(data({ digest: Promise.resolve(lines) }));
     const s = screen.getByRole("heading", { name: "Done while you slept" }).closest("section")!;
-    expect(s.querySelector('[data-line="done"]')).toHaveTextContent("Replied to 6 customers on WhatsApp · Sent our details to 1 customer · Sent visit messages to 2 customers · Held 1 message until 9:00 (quiet hours)");
+    expect(s.querySelector('[data-line="done"]')).toHaveTextContent("Replied to 6 customers on WhatsApp · Sent our details to 1 customer · Sent visit messages to 2 customers · Held 1 message until 9 am (quiet hours)");
     expect(within(s).queryByRole("link")).toBeNull();
     cleanup();
     await view(data({ digest: Promise.resolve(lines) }), { outboxHref: "/app/tenants/T/outbox" });

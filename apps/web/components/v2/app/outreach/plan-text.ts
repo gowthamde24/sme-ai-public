@@ -1,9 +1,10 @@
+import { fmtMinutes } from "@/lib/jobs/clock";
 import type { RetryStep, RuleStep, RuleTemplate } from "@/lib/outreach/types";
 
 type Say = (key: string, vars?: Record<string, string | number>) => string;
 
 /** "09:30" from a minute of the day (570). */
-export const clock = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+export const clock = (minute: number): string => fmtMinutes(minute);
 
 /**
  * What happens to ONE lead, as steps: the call (now or in n minutes), the retries (the policy's: after 10 minutes, after 2 hours, the next morning at 09:30; all in calling hours), then a WhatsApp template and stop. The API prints the same list on a rule

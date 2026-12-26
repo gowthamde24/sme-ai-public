@@ -14,7 +14,7 @@ import { readDigest } from "./outbox-digest";
 import { readProposals, readSending, readStore, readWeek } from "./today-visits";
 import { targetPaths } from "./target-path";
 import { readAgentsCached, readTodayCached } from "./today-read";
-import { indiaClock, indiaDay } from "@/components/v2/app/today/time";
+import { indiaDay, indiaHhmm } from "@/components/v2/app/today/time";
 import type { LeadDeskToday } from "./lead-desk-today";
 
 /** The cards that ask for money (top up, renew a line): hidden for a billing-exempt workspace. */
@@ -149,7 +149,7 @@ function bookHref(tenantId: string, visitAt: string | null, leadId: string | nul
   const q = new URLSearchParams();
   if (visitAt) {
     q.set("date", indiaDay(visitAt));
-    q.set("time", indiaClock(visitAt).padStart(5, "0"));
+    q.set("time", indiaHhmm(visitAt));
   }
   if (leadId) q.set("lead", leadId);
   const s = q.toString();

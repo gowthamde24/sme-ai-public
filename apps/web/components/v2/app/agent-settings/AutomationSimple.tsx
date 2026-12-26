@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { fmtMinutes } from "@/lib/jobs/clock";
 import { EVENING_HOURS, type SchedulerSettings } from "@/lib/api/scheduler";
 import { QUIET_END, QUIET_START, type OutboxSettings } from "@/lib/api/outbox";
 
@@ -418,8 +419,8 @@ export function AutomationSimple({
                 className="m-0 rounded-xl bg-[var(--jb-wait-soft)] px-3.5 py-2.5 text-[14px] font-medium text-ink"
               >
                 {t("agentset.quiet.evening", {
-                  hour: `${String(v.eveningHour).padStart(2, "0")}:00`,
-                  start: `${String(v.quietStart).padStart(2, "0")}:00`,
+                  hour: fmtMinutes(v.eveningHour * 60),
+                  start: fmtMinutes(v.quietStart * 60),
                 })}
               </p>
             ) : null}

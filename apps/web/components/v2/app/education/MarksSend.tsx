@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { timeInIndia } from "@/lib/jobs/clock-words";
 import { KINDS, LANGS, MAX_BYTES, type MarksBatch, type MarksKind, type MarksLang, type MarksPreview, type MarksSent } from "@/lib/marks/types";
 
 import { postFile } from "../cc/post";
@@ -23,7 +24,7 @@ const ERR: Record<string, string> = {
 };
 const FORMAT = ["marks_file_empty", "marks_file_not_utf8", "marks_file_malformed_csv", "marks_file_not_xlsx", "marks_bad_request", "invalid_id"];
 const LANG_NAME: Record<MarksLang, string> = { en: "English", te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ" };
-const when = (iso: string | null): string => (iso ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)) : "");
+const when = (iso: string | null): string => (iso ? `${new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }).format(new Date(iso))}, ${timeInIndia(iso)}` : "");
 
 /**
  * "Send marks to parents" (job DP; a school; C1's contract-marks-messages.md). OWNER DECISION: marks are never stored. The file is chosen here and kept in this page's memory only; it goes to the server TWICE, once for the

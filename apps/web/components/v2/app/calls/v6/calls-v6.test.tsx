@@ -243,7 +243,7 @@ describe("Book this visit in the panel (C1, 22 Dec 2026)", () => {
     expect(card).toHaveTextContent("Asked for a visit");
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Book this visit" })));
     expect(within(card).getByLabelText("Name")).toHaveValue("Lakshmi");
-    await within(card).findByRole("button", { name: /^11:00/ });
+    await within(card).findByRole("button", { name: /^11 am/ });
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Book visit" })));
     expect(b.book).toHaveBeenCalledWith({ callId: id(2), date: "2026-11-15", slot: "11:00", name: "Lakshmi" });
     expect(within(card).getByRole("status")).toHaveTextContent("Visit booked: Sat, 15 Nov, 11:00");

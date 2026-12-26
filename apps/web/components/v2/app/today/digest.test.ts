@@ -30,7 +30,7 @@ describe("the outbox of the last 24 hours, boiled down", () => {
     const parkedLater = parseOutboxMessage({ ...QUIET_JSON, id: "11111111-aaaa-4aaa-8aaa-000000000009", scheduled_for: "2026-10-11T03:45:00Z" });
     const d = summariseOutbox([waiting, parked, parkedLater], NOW);
     expect(d).toMatchObject({ sent: 0, held: 1 });
-    expect(d.lines).toEqual([{ kind: "quiet", n: 2, time: "9:00" }]);
+    expect(d.lines).toEqual([{ kind: "quiet", n: 2, time: "9 am" }]);
   });
   it("a message that was parked and whose hour has come is not 'held' any more", () => {
     const d = summariseOutbox([parseOutboxMessage({ ...QUIET_JSON, scheduled_for: "2026-10-11T01:00:00Z" })], NOW);

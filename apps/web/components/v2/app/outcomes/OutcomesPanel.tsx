@@ -1,5 +1,6 @@
 import { MessageCircle, PhoneCall } from "lucide-react";
 
+import { timeInIndia } from "@/lib/jobs/clock-words";
 import { callCategoryKey } from "@/lib/calls/category-word";
 import { CATEGORIES_OF, type Outcome, type OutcomeResult } from "@/lib/outcomes/types";
 
@@ -13,7 +14,7 @@ import type { CorrectOutcome } from "./types";
 const rowItem = "border-t border-line pt-3 first:border-t-0 first:pt-0"; // an item of a Card: a row between hairlines, not a box inside the box
 
 const PILL: Record<OutcomeResult, string> = { positive: pillGreen, negative: pillAmber, unclear: pillNeutral };
-const time = (iso: string, lang: string): string => `${indiaDayText(iso, lang as "en")}, ${new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso))}`;
+const time = (iso: string, lang: string): string => `${indiaDayText(iso, lang as "en")}, ${timeInIndia(iso)}`;
 
 /**
  * What happened after every call and every WhatsApp follow-up of one customer (job DM), newest first: the channel, when, the result (positive, negative or unclear), one line of reason and what kind of result it was. The AI

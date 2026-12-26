@@ -135,7 +135,7 @@ describe("the review page", () => {
     await tell();
     expect(told()).toEqual([...ORDER]);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }))); // the heading takes the focus in an effect after the screen changes: wait for it (a direct read was flaky on CI)
-    expect(ORDER.map(value)).toEqual(["Sri Silks", "Dharmavaram", "12, Main Road", "Mon–Sat 09:00–19:00Sun Closed", "SareeBlouse", "Saree ₹500 to ₹15,000", "Blouse ₹450", "same-day delivery", "Ravi"]);
+    expect(ORDER.map(value)).toEqual(["Sri Silks", "Dharmavaram", "12, Main Road", "Mon–Sat 9 am–7 pmSun Closed", "SareeBlouse", "Saree ₹500 to ₹15,000", "Blouse ₹450", "same-day delivery", "Ravi"]);
     for (const f of ORDER) expect(inRow(f).getByText(`You said: “words of ${f}”`)).toBeInTheDocument();
     expect([...document.querySelectorAll('[data-part="look"] button')].map((x) => x.textContent)).toEqual(["Please check the prices", "Please check what you sell", "Please check the open days and hours"]);
     confirm.mockResolvedValue({ ok: true, knows: KNOWS });

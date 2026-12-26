@@ -224,7 +224,7 @@ describe("What it will do (follows every tap)", () => {
     expect(
       document.querySelector('[data-note="evening-inside-quiet"]'),
     ).toHaveTextContent(
-      "The evening reminder (20:00) is inside quiet hours that start at 19:00, so no evening reminder is sent.",
+      "The evening reminder (8 pm) is inside quiet hours that start at 7 pm, so no evening reminder is sent.",
     );
     expect(effect(1)).toHaveTextContent(
       "no evening reminder (it would fall in quiet hours)",

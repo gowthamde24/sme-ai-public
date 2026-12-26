@@ -340,7 +340,7 @@ function PhoneDay({ list, nowMinute, base, helperWord, w }: { list: Placed[]; no
     const href = markHref(base, m.ref);
     const inner = (
       <>
-        <span className="w-12 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{m.before ? "⏳" : clockOf(m.t)}</span>
+        <span className="w-16 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{m.before ? "⏳" : clockOf(m.t)}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-1.5">
             <span className={`rounded px-2 py-0.5 text-xs font-semibold ${LANE_TONE[m.helper].chip}`}>{helperWord(m.helper)}</span>

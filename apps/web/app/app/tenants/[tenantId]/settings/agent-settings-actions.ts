@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import type { AgentResult } from "@/components/v2/app/agent-settings/types";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
+import { fmtMinutes } from "@/lib/jobs/clock";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { QUIET_END, QUIET_START, putOutboxSettings } from "@/lib/api/outbox";
@@ -53,7 +54,7 @@ export async function saveQuietHoursAction(tenantId: string, input: { quiet_hour
     const saved = await putOutboxSettings(user.accessToken, tenantId, input);
     revalidatePath(`/app/tenants/${tenantId}/settings`);
     revalidatePath(`/app/tenants/${tenantId}/outbox`);
-    const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+    const hour = (h: number) => fmtMinutes(h * 60);
     return { ok: true, message: t("agentset.quiet.saved", { start: hour(saved.quiet_hours_start), end: hour(saved.quiet_hours_end) }) };
   } catch (error) {
     return failure(error, t);

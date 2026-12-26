@@ -84,11 +84,11 @@ describe("the list (the setup's last screen)", () => {
     const week = { mon: h, tue: h, wed: h, thu: h, fri: h, sat: h, sun: null };
     for (const hours of [DATA.hours, week]) {
       const { unmount } = render(<KnowsList {...props(knows([], { hours }))} />);
-      expect(row("hours")).toHaveTextContent("Mon–Sat 09:00–19:00 · Sun Closed");
+      expect(row("hours")).toHaveTextContent("Mon–Sat 9 am–7 pm · Sun Closed");
       unmount();
     }
     render(<KnowsList {...props(knows([], { hours: { ...week, wed: { open: "10:00", close: "14:00" } } }))} />);
-    expect(row("hours")).toHaveTextContent("Mon–Tue 09:00–19:00 · Wed 10:00–14:00 · Thu–Sat 09:00–19:00 · Sun Closed");
+    expect(row("hours")).toHaveTextContent("Mon–Tue 9 am–7 pm · Wed 10 am–2 pm · Thu–Sat 9 am–7 pm · Sun Closed");
   });
   it.each(LANGS)("%s: every fact in its own language, rupees with Indian commas; without data only English shows the server's sentence", (lang) => {
     const w = wordsFor(lang, KNOWS_WORDS);
@@ -96,7 +96,7 @@ describe("the list (the setup's last screen)", () => {
     // no count beside what you sell and the prices (two reads counted differently; planner, 25 Dec 2026)
     expect(row("prices").textContent).not.toMatch(/\d/);
     expect(row("sells").textContent).not.toContain(w["knows.fact.sells.many"].replace("{n}", "18"));
-    expect(row("hours")).toHaveTextContent("09:00");
+    expect(row("hours")).toHaveTextContent("9 am");
     expect(document.body.textContent).not.toMatch(/server |knows\.|sv6\.|\{/);
     unmount();
     render(<KnowsList {...props(knows([], {}), lang)} />);

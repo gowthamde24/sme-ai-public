@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
+import { fmtMinutes } from "@/lib/jobs/clock";
 import { EVENING_HOURS, HEADS_UP_MINUTES, NO_SHOW_MINUTES, type SchedulerSettings } from "@/lib/api/scheduler";
 import { QUIET_END, QUIET_START, type OutboxSettings } from "@/lib/api/outbox";
 
@@ -114,7 +115,7 @@ export function SendingForm({ words, settings, save: saveAction, mfa = true }: {
 
 const QUIET_STARTS = Array.from({ length: QUIET_START.max - QUIET_START.min + 1 }, (_, i) => QUIET_START.min + i);
 const QUIET_ENDS = Array.from({ length: QUIET_END.max - QUIET_END.min + 1 }, (_, i) => QUIET_END.min + i);
-const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+const hh = (h: number) => fmtMinutes(h * 60);
 
 /** True when the evening reminder (from `eveningHour` on) starts at or after the first quiet hour: the worker never queues a reminder in quiet hours, so there is then no evening reminder at all (the heads-up still goes). */
 export const eveningInsideQuiet = (eveningEnabled: boolean, eveningHour: number, quietStart: number): boolean => eveningEnabled && eveningHour >= quietStart;
@@ -246,7 +247,7 @@ export function RemindersForm({ words, settings, save: saveAction, mfa = true }:
           <select id="rem-hour" value={hour} disabled={!evening} onChange={(e) => setHour(e.target.value)} className={field}>
             {hours.map((h) => (
               <option key={h} value={h}>
-                {String(h).padStart(2, "0")}:00
+                {hh(h)}
               </option>
             ))}
           </select>

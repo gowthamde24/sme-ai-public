@@ -161,7 +161,7 @@ describe("the Jobs page, the renamed Office", () => {
   it("the words of the page: heading sub line and Paused", () => {
     expect(words["jobs.page.title"]).toBe("Your AI team");
     expect(words["jobs.page.sub"]).toBe("What your assistant is doing for you");
-    expect(words["jobs.filter.paused"]).toBe("Paused {n}");
+    expect(words["jobs.filter.paused"]).toBe("Off {n}");
   });
 });
 

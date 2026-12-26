@@ -364,7 +364,7 @@ describe("standing rules", () => {
     expect(screen.getAllByText(/Hello Ravi, thank you for contacting/)).toHaveLength(1);
     expect(screen.getAllByText(/we tried to call you/)).toHaveLength(1);
     const plan = document.querySelector('[data-part="rule-plan"]');
-    expect(plan).toHaveTextContent("If nobody answers: call again after 10 minutes, then after 2 hours, then next morning at 09:30, all in calling hours.");
+    expect(plan).toHaveTextContent("If nobody answers: call again after 10 minutes, then after 2 hours, then next morning at 9:30 am, all in calling hours.");
     expect(plan).toHaveTextContent("Then the WhatsApp message “Sorry we missed you” and stop.");
     expect(screen.getByLabelText("Language of the calls and messages")).toHaveValue("auto");
     expect(screen.getByRole("option", { name: "Same as the lead / business language" })).toBeInTheDocument();
