@@ -1,4 +1,4 @@
-"""The review of 26 Dec 2026: every sentence the reviewer tried, with the photos that go now and the photos that may go (judged by reading, in te/hi/kn/en). A to-do where a photo was possible is allowed; a wrong photo never."""
+"""The two reviews of 26 Dec 2026: every sentence the reviewer tried, with the photos that go now and the photos that may go (judged by reading, in te/hi/kn/en). A to-do where a photo was possible is allowed; a wrong photo never."""
 
 # ruff: noqa: E501
 

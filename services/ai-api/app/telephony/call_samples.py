@@ -23,7 +23,7 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import dataclass, field
-from functools import cache
+from functools import lru_cache
 from typing import Any
 
 from app.opening.honesty import asked_beside
@@ -308,7 +308,7 @@ _SOUNDS = {
 }
 
 
-@cache
+@lru_cache(maxsize=8192)
 def sounds(word: str) -> str:
     """The consonants of a word, the same for "కంజీవరం", "कांजीवरम", "Kanjivaram" and "kanjeevaram" ("@" for a vowel at its start). Rough on purpose: only words of three or more of them are compared."""
     out, first = "", True
@@ -351,7 +351,7 @@ def _in_english(word: str) -> str:
     return next((_SHORT_WORDS[stem] for end in _ENDINGS if word.endswith(end) and (stem := word[: len(word) - len(end)]) in _SHORT_WORDS), word)
 
 
-@cache
+@lru_cache(maxsize=8192)
 def _same(said: str, name: str) -> bool:
     """Is the caller's word this word of an item's name, in whatever letters, with a plural or a case ending?"""
     said, name = _in_english(said), _in_english(name)
@@ -378,7 +378,7 @@ def _colour_word(token: str) -> str | None:
     return matcher.colour_of(token) or _SAID.get(token)
 
 
-@cache
+@lru_cache(maxsize=8192)
 def _colour(token: str) -> str | None:
     """The colour a word names, also with a Telugu case ending on it."""
     got = _colour_word(token)
@@ -413,31 +413,39 @@ _REFUSED_BEHIND = _words("not dont never without except excluding minus nor neit
 # in a sentence of ours: the thing is not there
 _GONE = _REFUSED_BEFORE | _REFUSED_BEHIND | frozenset("no sold over finished unavailable out అయిపోయింది అయిపోయాయి అయిపోయినాయి खत्म खतम ಖಾಲಿ ಮುಗಿದಿದೆ ಮುಗಿದಿವೆ".split())
 _PLACES = frozenset("shop store office showroom clinic hotel".split())   # "photos of your shop" are not the items
+_CLOTHES = _words("saree sarees sari saris cheera cheeralu lehenga lehengas kurti kurtis kurta dress dresses gown sherwani dhoti blouse blouses dupatta చీర చీరలు సారీ సారీస్ లెహంగా साड़ी साड़ियां लहंगा ಸೀರೆ ಸೀರೆಗಳು ಲೆಹೆಂಗಾ")
 _KINDS = frozenset("flat apartment house villa plot room cake tile jewellery jewelry dress haircut hairstyle".split())   # not there under this word: the shop looks
 # words around an item that name nothing, in the caller's sentences and in ours
 _AROUND = _words(
     "at up off is was very really so nice lovely beautiful good fresh popular available ready today now here there yes sure okay ok ma no said say tell told time open opens opened close closes closed till until from am pm nine ten eight seven clock day days week monday tuesday wednesday thursday friday saturday sunday "
     "rupees rupee rs thousand hundred each only starting starts comes come coming got just new arrived latest what whats which who how much many when where why do does did done shall will would can could may i we you they he she him her has have had get give take keep put see look show "
-    "welcome thank thanks please hello hi if then than that this these those them it its both all any some few every about around next visit today tomorrow order book special price prices cost costs one ones "
+    "welcome thank thanks please hello hi if then than that this these those them it its both all any some few every about around next visit today tomorrow order book price prices cost costs one ones "
     "చాలా బాగా బాగుంది బాగుంటుంది బాగున్నాయి మంచిది ఈరోజు రేపు ధర రూపాయలు వేలు వేల వందలు వంద అవును అవునండి అవునండీ హా సరే మరి చెప్పండి ఏం ఏమీ కావాలి కావాలా పంపమంటారా పెట్టమంటారా పంపనా పంపాలా ఫొటోస్ "
     "बहुत अच्छा अच्छी आज कल अभी रुपये रुपए हजार सौ हाँ हां बताइए क्या दूँ दूं करूँ करूं भेजूँ भेजूं वाला वाली वाले उपलब्ध मिलेगा मिलेगी कौन सी सा "
     "ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ ಇವತ್ತು ನಾಳೆ ರೂಪಾಯಿ ಸಾವಿರ ನೂರು ಹೌದು ಸರಿ ಹೇಳಿ ಏನು ಕಳಿಸಲಾ ಕಳುಹಿಸಲಾ ಬಗ್ಗೆ ಯಾವ ನಲ್ಲಿ ಗೆ "
-    "కి కు లో తో ని ను నుండి ద్వారా లేక ko ka ki ke ho hoon hun na ne lo ni ku ge alli के की का को ने ने तक ಗೆ ಕ್ಕೆ ಅನ್ನು ದ haan ha haa avunu avunandi sare andi chala bagundi hai hain wala wali wale waali waala raha rahi howdu kya kitna bahut accha today photo"
+    "కి కు లో తో ని ను నుండి ద్వారా లేక ko ka ki ke ho hoon hun na ne lo ni ku ge alli के की का को ने ने तक ಗೆ ಕ್ಕೆ ಅನ್ನು ದ haan ha haa avunu avunandi sare andi chala bagundi hai hain wala wali wale waali waala raha rahi howdu kya kitna bahut accha today photo "
+    "better బెటర్ बेटर ಬೆಟರ್ పూర్తి పూర్తిగా ಪೂರ್ತಿ ಪೂರ್ತಿಯಾಗಿ మొత్తం మొత్తంగా కొనాలి కొనాలని కార్డు కార్డ్ ఇప్పుడే लूंगा लूंगी लूँगा लूँगी लेंगे"   # everyday words that only sound like an item (butter, curd, long)
 )
+# in front of an item these tell WHICH one ("wedding cake", "special biryani"); alone they name nothing. With clothes they only say what for
+_SORTS = _words("special wedding weddings marriage party festival function family shaadi shadi pelli maduve స్పెషల్ పెళ్లి పెళ్ళి పార్టీ स्पेशल शादी पार्टी ಸ್ಪೆಷಲ್ ಮದುವೆ ಪಾರ್ಟಿ")
+_OF = _words("ka ki ke का की के")
+# what a detail is counted in: a line with only these beside a number names no item ("22 carat", "1 kg", "in 4 days")
+_UNITS = _words("carat carats karat ct kg kgs kilo kilos gram grams gm gms litre litres liter ml km kms cm mm inch inches feet foot ft sq yards yard acre acres size sizes gb tb ram year years month months hour hours minute minutes percent emi model క్యారెట్ కిలో గ్రాము గ్రాములు కిలోమీటర్లు సైజ్ కేజీ कैरेट किलो ग्राम साइज ಕ್ಯಾರೆಟ್ ಕಿಲೋ ಗ್ರಾಂ ಸೈಜ್")
+_EVERY = _words("all any anything every everything whichever anni anne edaina evaina sab sabhi koi ella yavudadru అన్ని అన్నీ ఏదైనా ఏవైనా सब सभी कोई ಎಲ್ಲಾ ಎಲ್ಲ ಯಾವುದಾದರೂ colours colors కలర్స్ రంగులు कलर्स रंगों ಕಲರ್ಸ್")   # "in all colours": the colour said before no longer holds
 _PREDICATE = re.compile(r"[\u0c00-\u0c7f]+(?:ున్నాయి|ుంటాయి|ుంటుంది|ింది|ాయి|ుంది)|[\u0c80-\u0cff]+(?:ುತ್ತೆ|ುತ್ತದೆ|ತ್ತೆ)")
 _LIST_PRICE = 100   # a bare number from here on, in a sentence of ours, is a price
 
 
-@cache
+@lru_cache(maxsize=8192)
 def _no_item(tok: str) -> bool:
     """A word that is never looked for in the names of the items. By its sound "ఫోటోలు" (photos) would be a "patola"."""
     return tok in matcher.ALLOWED or tok in _FILLER or tok in _LITTLE or tok in _AROUND or tok in _GONE or tok in _WHICH or _is_photo(tok) or _WHATSAPP.fullmatch(tok) is not None or _SEND.fullmatch(tok) is not None or _WANT.fullmatch(tok) is not None
 
 
-@cache
+@lru_cache(maxsize=8192)
 def _names_nothing(tok: str) -> bool:
     return (
-        tok in matcher.ALLOWED or tok in _GENERAL or tok in _LITTLE or tok in _AROUND or tok in _FILLER or tok in _NEVER or tok in _ASKS or tok in matcher._STOP or tok in _GONE or tok in _WHICH or _is_photo(tok) or _WHATSAPP.fullmatch(tok) is not None
+        tok in matcher.ALLOWED or tok in _GENERAL or tok in _LITTLE or tok in _AROUND or tok in _FILLER or tok in _NEVER or tok in _ASKS or tok in matcher._STOP or tok in _GONE or tok in _WHICH or tok in _SORTS or _is_photo(tok) or _WHATSAPP.fullmatch(tok) is not None
         or _SEND.fullmatch(tok) is not None or _WANT.fullmatch(tok) is not None or _VERB.fullmatch(tok) is not None or _PREDICATE.fullmatch(tok) is not None or matcher._ALLOWED_STEMS.fullmatch(tok) is not None or matcher._is_gendered_title(tok) or _DESIGN.match(tok) is not None
         or (len(tok) < 2 and not tok.isdigit())
     )
@@ -459,6 +467,7 @@ class _Item:
     parts: frozenset[str]            # "border", "zari"
     colours: frozenset[str]          # every colour
     silk: bool
+    worn: bool                       # a saree, a cloth
     joined: bool                     # "red and gold" is in its name
     full: tuple[str, ...]            # the words that must all be said for "named in full"; () when a colour is all there is
 
@@ -499,7 +508,7 @@ def _item(photo: str, name: str, fabric: str, saved: list[str]) -> _Item:
     full = tuple(dict.fromkeys(t for t in toks if t not in _FILLER and t not in matcher.ALLOWED and (t not in _GENERAL or t in _KINDS or t in ("party", "wedding"))))
     if all(_colour(t) is not None or t in _PART or _DESIGN.match(t) for t in full):
         full = ()
-    return _Item(photo, frozenset(words), first, first.union(*beside), of_part, frozenset(_PART[t] for t in toks if t in _PART), of_part.union(first, saved, *(r[2] for r in runs)), fabric in _SILK_FABRICS or bool(words & _SILK), any(t in _JOINS for t in toks), full)
+    return _Item(photo, frozenset(words), first, first.union(*beside), of_part, frozenset(_PART[t] for t in toks if t in _PART), of_part.union(first, saved, *(r[2] for r in runs)), fabric in _SILK_FABRICS or bool(words & _SILK), fabric not in ("", "other") or bool(words & (_SILK | _CLOTHES)), any(t in _JOINS for t in toks), full)
 
 
 _GLUED = re.compile(r"\b(\d)(bhk)\b")
@@ -521,12 +530,18 @@ class _Heard:
     refused: list[tuple[frozenset[int], frozenset[str]]] = field(default_factory=list)   # what was refused: the items with all of its words, and its colours
     no: bool = False                                                       # something was refused, or a plain "no"
     doubt: bool = False
+    odd: bool = False                                                      # one of its words is a thing that no item has
+    every: bool = False                                                    # "all", "any", "in other colours"
     stray: bool = False                                                    # a word nobody knows, away from everything else
     limit: int = MAX_PHOTOS
     asked: list[str] = field(default_factory=list)
 
     def names(self) -> bool:
         return bool(self.known or self.colours or self.of_part or self.parts)
+
+    def thing(self) -> bool:
+        """Does it say WHAT is meant? Only a colour, a part, a number or a measure says nothing about that."""
+        return any(not w.isdigit() and w not in _UNITS for w in self.known)
 
 
 class _Shop:
@@ -610,9 +625,16 @@ class _Shop:
             elif not _names_nothing(tok) or tok in _PLACES or tok.rstrip("s") in _KINDS or _in_english(tok) in _KINDS:
                 unknown.append(word)
                 found.append((i, word))
+        for i, tok in enumerate(toks[:-1]):
+            behind = next((t for t in toks[i + 1:] if t not in _OF), "")
+            if tok in _SORTS and not self.hits(tok) and any(not self.items[r].worn for r in self.hits(behind)):   # "wedding cake", and no item says so
+                unknown.append(tok)
+                found.append((i, tok))
+        out.every = out.every or bool(_EVERY & set(toks))
         if ours and not said:
             unknown = [w for w in unknown if not w.isdigit()]   # "open till 9"
         if unknown:
+            out.odd = out.odd or any(not w.isdigit() for w in unknown)
             if said or (whole and photo_at):
                 out.doubt = True
             else:
@@ -651,6 +673,9 @@ class _Shop:
                         self._take(toks, out, ours=False, whole=whole)
                         break
                     if toks[at] in _REFUSED_BEHIND:
+                        if any(self._content(t) for t in toks[:at]) and not any(self._content(t) for t in toks[at + 1:]):
+                            self._refuse(toks[:at], out)   # "green is not nice"
+                            break
                         self._take(toks[:at], out, ours=False, whole=whole)
                         self._refuse(toks[at + 1:], out)
                         break
@@ -708,11 +733,33 @@ class _Shop:
         return list(dict.fromkeys(i for _, i, _ in sorted(whole, key=lambda f: f[:2]))), doubt
 
     # ---- from words to items ----
+    def not_refused(self, rows: list[int], heard: _Heard) -> list[int]:
+        return [i for i in rows if not any(i in having and (not colours or self.items[i].first & colours) or (not having and colours & self.items[i].colours) for having, colours in heard.refused)]
+
+    def of_the_thing(self, rows: list[int], older: list[tuple[str, bool]], *, strict: bool) -> list[int]:
+        """`rows` come from a line that did not say WHAT is meant ("available in blue", "in 4 days"): only those that are the thing spoken about before it stay. `older`: the lines before it, the newest first.
+        That is the thing in the caller's last wish that named one, and whatever we named after it (`strict`: one of those items; else, or after a "no", also another of their kind). It is not ours to sell: none."""
+        for line, by_us in older:
+            if by_us:
+                about, _, named = self.of_ours(line)
+                if named and about:
+                    kind = frozenset(w for i in about for w in self.items[i].words)
+                    rows = [i for i in rows if (i in about if strict else self.items[i].words & kind)]
+                continue
+            heard = self.hear(line)
+            rows = self.not_refused(rows, heard)
+            strict = strict and not heard.no
+            if heard.odd:
+                return []
+            if heard.thing():
+                return [i for i in rows if all(i in having for having in heard.known.values())]
+        return rows
+
     def rows(self, heard: _Heard) -> list[int]:
         """The items that have EVERY word that was said, in the main colour that was said. None when the words are not clear."""
         if heard.doubt or not heard.names():
             return []
-        rows = [i for i, item in enumerate(self.items) if not any(i in having and (not colours or item.first & colours) or (not having and colours & item.colours) for having, colours in heard.refused)]
+        rows = self.not_refused(list(range(len(self.items))), heard)
         for having in heard.known.values():
             rows = [i for i in rows if i in having]
         for colour, part in heard.of_part:
@@ -732,16 +779,16 @@ class _Shop:
         exact = [i for i in rows if (full := self.items[i].full) and all(_colour(w) in heard.colours or (w in _PART and _PART[w] in (*heard.parts, *(p for _, p in heard.of_part))) or any(_same(k, w) for k in heard.known) or any(c == _colour(w) for c, _ in heard.of_part) for w in full)]
         return exact or rows   # "iPhone 15" is not the "iPhone 15 Pro"
 
-    def of_ours(self, line: str) -> tuple[list[int], bool]:
-        """(the items this line of ours is about, does it name anything at all?). Something named and no items: not clear."""
+    def of_ours(self, line: str) -> tuple[list[int], bool, bool]:
+        """(the items this line of ours is about, does it name anything at all?, does it say what thing?). Something named and no items: not clear."""
         full, doubt = self.named_in_full(line)
         if full and not doubt:
-            return full, True
+            return full, True, True
         heard = self.hear(line, ours=True)
         pieces = [h for s in _SENTENCES.split(_plain(line)) for c in re.split(r"[,;]", _BUT.sub(" , ", f" {s} ")) if (h := self.hear(c, ours=True)).names()]
         if len(pieces) > 1 and heard.colours and not heard.joined and len(set(heard.colours)) > 1:
-            return [], True
-        return self.rows(heard), heard.names() or heard.doubt or heard.stray or heard.no
+            return [], True, heard.thing()
+        return self.rows(heard), heard.names() or heard.doubt or heard.stray or heard.no, heard.thing()
 
     def choice(self, rows: list[int], limit: int, asked: list[str]) -> Choice:
         return Choice(tuple(self.items[i].photo for i in rows[:limit]), _short(asked))
@@ -761,15 +808,18 @@ def choose(texts: list[str], context: list[str], items: list[dict[str, Any]] | _
     A photo goes only when it is clear which item is meant; everything else is a to-do (no photos), never another item (the review of 26 Dec 2026). In this order:
       1. the caller names something in this turn: their words decide, together with our newest line when they fit an item named there;
       2. a plain yes: what our newest line names;
-      3. that line names nothing: the caller's last wish. Nobody named anything: the newest items."""
+      3. that line names nothing: the caller's last wish. Nobody named anything: the newest items.
+    A line that says only a colour, a part or a number is read with what was spoken about before it (`of_the_thing`); a colour said before narrows a kind named now."""
     shop = items if isinstance(items, _Shop) else _Shop(items)
     turns = [shop.hear(text, whole=True) for text in texts]
     lines = [(line, n == 0 if ours is None else line in ours) for n, line in enumerate(context)]
     newest = lines[0][0] if lines and lines[0][1] else None
-    about, ours_names = shop.of_ours(newest) if newest is not None else ([], False)
+    about, ours_names, ours_thing = shop.of_ours(newest) if newest is not None else ([], False, False)
+    if about and not ours_thing:
+        about = shop.of_the_thing(about, lines[1:], strict=True)
     named = [t for t in turns if t.names() or t.doubt]
     if named:
-        picks = [_of_turn(shop, t, about) for t in named]
+        picks = [_of_turn(shop, t, about, ours_thing, lines) for t in named]
         return picks[0] if all(p.photo_ids == picks[0].photo_ids for p in picks) else Choice((), picks[0].asked)
     turn = turns[0] if turns else _Heard()
     if turn.no or turn.stray:   # only a refusal, or words nobody knows
@@ -777,30 +827,42 @@ def choose(texts: list[str], context: list[str], items: list[dict[str, Any]] | _
     if ours_names:
         return shop.choice(about, turn.limit, [])
     before: list[int] = []   # what we named after the caller's last wish
-    for line, by_us in lines[1:] if newest is not None else lines:
+    for n, (line, by_us) in enumerate(lines):
+        if n == 0 and newest is not None:
+            continue
         if by_us:
             before = before or shop.of_ours(line)[0]
             continue
         heard = shop.hear(line)
         if heard.names() or heard.doubt or heard.stray or heard.no:
             rows = shop.rows(heard)
+            if not heard.thing():
+                rows = shop.of_the_thing(rows, lines[n + 1:], strict=False)
             if before:
                 rows = [i for i in before if i in rows]
             return shop.choice(rows, turn.limit, heard.asked)
     return Choice() if before else shop.choice(list(range(len(shop.items))), turn.limit, [])
 
 
-def _of_turn(shop: _Shop, turn: _Heard, about: list[int]) -> Choice:
+def _of_turn(shop: _Shop, turn: _Heard, about: list[int], ours_thing: bool, lines: list[tuple[str, bool]]) -> Choice:
     rows = shop.rows(turn)
     fits = [i for i in about if i in rows]
-    if fits and turn.known:
+    if fits and turn.thing():
         rows = fits   # "the elephant saree", of the one just named
-    elif fits:
-        rows = [*fits, *(i for i in rows if i not in fits)]
-    elif about and not turn.known:   # "the white one", said of a sofa, is no wardrobe
-        kind = frozenset(w for i in about for w in shop.items[i].words)
-        rows = [i for i in rows if shop.items[i].words & kind]
+    elif turn.thing():
+        rows = _in_the_colour(shop, rows, turn, lines)
+    else:   # "the white one", said of a sofa, is no wardrobe
+        others = [i for i in rows if i not in fits]
+        rows = [*(fits if ours_thing else shop.of_the_thing(fits, lines, strict=False)), *shop.of_the_thing(others, lines, strict=False)]
     return shop.choice(rows, turn.limit, turn.asked)
+
+
+def _in_the_colour(shop: _Shop, rows: list[int], turn: _Heard, lines: list[tuple[str, bool]]) -> list[int]:
+    """"Green", and then "send the checks saree": the green checks, if there are any. Not after a refusal, nor for "all" or "in any colour"."""
+    wish = next((h for line, by_us in lines if not by_us and ((h := shop.hear(line)).names() or h.doubt or h.no)), None)
+    if wish is None or wish.doubt or wish.no or turn.no or turn.every or turn.colours or turn.of_part or not wish.colours:
+        return rows
+    return [i for i in rows if shop.items[i].first & set(wish.colours)] or rows
 
 
 # ---- one call -------------------------------------------------------------------------------------------------------------------------------------------------
