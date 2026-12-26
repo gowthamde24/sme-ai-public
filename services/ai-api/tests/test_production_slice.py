@@ -319,6 +319,8 @@ def test_employee_copy_is_declared_for_the_api_and_the_web_only() -> None:
     assert pairs("deploy/settings/production/web.env").get("EMPLOYEE_COPY") == "1"
     assert pairs("deploy/production-web-flags.env").get("EMPLOYEE_COPY") == "1"
     assert "EMPLOYEE_COPY" not in pairs("deploy/settings/production/worker.env")
+
+
 def test_the_whatsapp_switches_reach_the_worker_only_behind_their_own_switch(tmp_path: Path) -> None:
     """SWITCH-WHATSAPP (owner, 26 Dec 2026): the worker gets VISIT_CONFIRM_WHATSAPP and COULD_NOT_ANSWER only with PROD_WORKER_WHATSAPP_SWITCHES=1, never SEND_ON_REQUEST."""
     on = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_WHATSAPP_SWITCHES="1"))
