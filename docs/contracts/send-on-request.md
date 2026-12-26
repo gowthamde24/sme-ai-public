@@ -19,7 +19,7 @@ Always: only what was asked; nothing invented and nothing from the internet; Wha
 * An AI employee can only narrow this: its `autonomy.may_send_media: false` stops `photos` and `catalogue` for it.
 
 ## Screens
-1. Settings: one switch per type with one plain line each; the money rule in bold ("Anything about money always comes to you"); the daily limit. While `sending.connected` is false: "WhatsApp sending is not connected, so nothing is sent yet."
+1. Settings: one switch per type with one plain line each; the money rule in bold ("Anything about money always comes to you"); the daily limit. While `sending.reason` is `whatsapp_not_connected` (not for `sending_off`, every switch off): "WhatsApp sending is not connected, so nothing is sent yet."
 2. The log: who asked, what, what happened, why not. `asked_you` opens the held draft in Chats.
 3. Today shows one line when something was sent or is waiting: "3 sent on request today" (a server sentence, no new card type).
 

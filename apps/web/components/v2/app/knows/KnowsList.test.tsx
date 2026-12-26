@@ -55,9 +55,17 @@ describe("the card on Today", () => {
     expect(change.className.split(" ")).not.toContain("block");
     expect(screen.getByText("Still missing").parentElement?.querySelector('[data-item="call_back"]')).toBeNull();
   });
-  it("notes too long for a call: one line that opens the notes, even when all is known", () => {
-    render(<KnowsCard {...props(knows([], DATA, false))} />);
-    expect(screen.getByRole("link", { name: "On calls, the rules in your notes always go first. The rest goes along as far as there is room." })).toHaveAttribute("href", `${BASE}/ai-team/training?section=knowledge#about`);
+  it("notes too long for a call do not keep the card when nothing is missing; beside a missing item, and on My assistant, one line opens the notes (26 Dec 2026)", () => {
+    const line = "On calls, the rules in your notes always go first. The rest goes along as far as there is room.";
+    const href = `${BASE}/ai-team/training?section=knowledge#about`;
+    const gone = render(<KnowsCard {...props(knows([], DATA, false))} />);
+    expect(gone.container).toBeEmptyDOMElement();
+    gone.unmount();
+    const card = render(<KnowsCard {...props(knows(["hours"], DATA, false))} />);
+    expect(screen.getByRole("link", { name: line })).toHaveAttribute("href", href);
+    card.unmount();
+    render(<KnowsList {...props(knows([], DATA, false))} />);
+    expect(screen.getByRole("link", { name: line })).toHaveAttribute("href", href);
   });
 });
 

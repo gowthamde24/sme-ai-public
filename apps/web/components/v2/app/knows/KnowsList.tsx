@@ -210,13 +210,14 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
 }
 
 /**
- * Today's card (planner, 25 Dec 2026: it stayed for ever, also with every line ticked): only while something is missing (a missing item, or notes too long for calls), and then only those lines with their links, under ONE heading.
+ * Today's card (planner, 25 Dec 2026: it stayed for ever, also with every line ticked): only while an item is missing, and then only those lines with their links, under ONE heading.
+ * Notes that are too long for calls do not keep it (26 Dec 2026: a shop with nothing missing read "Still missing" every day); My assistant says that.
  * When nothing is missing it is gone; the full list is on My assistant.
  */
 export function KnowsCard(props: Props) {
   const { knows, words } = props;
   if (!knows?.available) return null;
-  if (knows.notesFit && missingOf(knows.items).length === 0) return null;
+  if (missingOf(knows.items).length === 0) return null;
   return (
     <section data-part="knows-card" aria-labelledby="knows-h" className={`${cardBox} mt-4 flex flex-col gap-3`}>
       <h2 id="knows-h" className="m-0 text-[20px] font-bold text-ink">
