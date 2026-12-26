@@ -392,7 +392,7 @@ export function Conversation(p: ConversationProps) {
           </p>
         ) : null}
         {/* an API from before C1 #1719 sends no customer_check at all: nothing of "Not a customer" is drawn then (review of #1733) */}
-        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={p.leadId} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} userId={p.userId} name={p.name} slot={checkSlot} /> : null}
+        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={`check-${p.leadId}`} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} userId={p.userId} name={p.name} slot={checkSlot} /> : null}
         {!on && p.switchState !== "hidden" ? (
           <p role="note" className="m-0 mx-4 mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-muted">
             {t("chats6.assistant.off.note")}
@@ -487,7 +487,7 @@ export function Conversation(p: ConversationProps) {
 
         {p.canReply && queueMode && p.queue ? (
           <QueueComposer
-            key={p.leadId}
+            key={`queue-${p.leadId}`}
             words={p.words}
             leadId={p.leadId}
             first={first}
