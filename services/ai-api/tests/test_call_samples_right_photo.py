@@ -116,3 +116,20 @@ async def test_the_whole_way_through_the_phone() -> None:
     asks = "Purple checks saree and red saree are here. Shall I send photos on WhatsApp?"
     await reply(llm, "yes, send", [{"role": "user", "content": "do you have orange sarees"}, {"role": "assistant", "content": asks}])
     assert len(db.sent) == 1 and notes == ["todo"], "not in the colour they asked for: a to-do"
+
+
+@arun
+async def test_a_choice_that_breaks_ends_in_the_to_do_never_in_silence() -> None:
+    """The choice runs before the first spoken line: an exception there would leave the caller without a word and the business without the request."""
+
+    def broken(*_args: Any, **_kwargs: Any) -> cs.Choice:
+        raise ValueError("x")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(cs, "choose", broken)
+        for language in ("te", "hi", "kn", "en"):
+            db = Db(items=SAREES)
+            s, notes = await ready(db)
+            lines = [line async for line in s.lines(["send photos of green sarees"], [], language)]
+            assert lines == [cs.LINES[language]["first"], cs.LINES[language]["todo"]], language
+            assert notes == ["todo"] and db.sent == [], language

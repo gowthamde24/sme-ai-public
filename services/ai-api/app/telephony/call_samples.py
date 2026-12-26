@@ -941,7 +941,11 @@ class CallSamples:
             log.info("call_samples outcome=ask")
             yield words["ask"]
             return
-        choice = choose(texts, context, self._shop or self._items, ours)
+        try:
+            choice = choose(texts, context, self._shop or self._items, ours)
+        except Exception as exc:  # noqa: BLE001 - only the class: never the words. The caller hears the to-do line, never silence
+            log.warning("call_samples not_chosen why=%s", exc.__class__.__name__)
+            choice = Choice()
         yield words["first"]
         self._work = asyncio.ensure_future(self._do(choice, language if language in INTRO else "en"))
         done, _ = await asyncio.wait({self._work}, timeout=SEND_WAIT_S)
