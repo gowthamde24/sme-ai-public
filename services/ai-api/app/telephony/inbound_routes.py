@@ -352,13 +352,20 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     tts.knows(goal_pack or fact_pack.build(None) if goal_call else pack or (fact_pack.build(None) if no_prices else None))   # a bare "14,000" said as a price is checked like "Rs 14,000"
     if outbound is not None and outbound.goal:
         tts.own_numbers |= numbers_in(outbound.goal)   # an order number in the goal is no invented price
-    # the words of the business (STT_WORD_HINTS). The second recogniser says which language is spoken: it gets them only where the calls use saaras:v4 too, and in Latin letters, so that Telugu letters do not make a Kannada caller "Telugu"
-    hints = hints_for if hints_for is not None and bv.stt_word_hints else lambda lang: ()
-    fell, ear_fell = Fell(), Fell()   # one failure of the newer request, and the rest of the call is heard as before (providers.SarvamRealtimeStt)
+    # the words of the business (STT_WORD_HINTS). Only for saaras:v3-realtime: on saaras:v4 they made it write words nobody had said, or did nothing (measured 26 Dec 2026), so v4 is never sent any, and neither is the second recogniser
+    hints = hints_for if hints_for is not None and bv.stt_word_hints and bv.stt_model == V3 else lambda lang: ()
+    fell = Fell()   # one failure of the newer request, and the rest of the call is heard as before (providers.SarvamRealtimeStt)
+    phone = getattr(bv, "stt_phone_request", "today")   # (STT_PHONE_REQUEST)
+
+    def line_stt(lang: str) -> SarvamRealtimeStt:
+        """A call over an 8 kHz telephone line: saaras:v4 with the line's own sound, English words in Latin letters (codemix), no words of the business; its spare is the old whole request (v3-realtime, 16 kHz, the language's own mode)."""
+        return SarvamRealtimeStt(bv.sarvam_key, language=lang, model=V4, silence_ms=OWNER_SILENCE_MS, mode="codemix", line=True, spare=V3, spare_mode=stt_mode_for(lang, bv.stt_modes), fell=fell)
+
     parts = Parts(
+        line_stt_for=line_stt if phone == "v4-line-codemix" else None,
         follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes), hints=hints(lang), spare=V3, fell=fell),
-        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=EAR_MODEL, silence_ms=DETECTOR_SILENCE_MS, end=True, counted=True, hints=hints("en") if bv.stt_model == V4 else (), spare=EAR_MODEL, fell=ear_fell), languages, home, turns=listen_turns, decides=True, opens=STT_OPENS)) if listen_turns > 0 else None,   # (its own model whatever the calls use: language_ear.EAR_MODEL)
+        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=EAR_MODEL, silence_ms=DETECTOR_SILENCE_MS, end=True, counted=True), languages, home, turns=listen_turns, decides=True, opens=STT_OPENS)) if listen_turns > 0 else None,   # (its own model whatever the calls use: language_ear.EAR_MODEL)
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=shop_hours.facts_for(pack, lang) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), school=school, customer_first_name=None, training=training, visit_slots=visit_labels,

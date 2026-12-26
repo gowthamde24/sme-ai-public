@@ -22,6 +22,7 @@ from app.conversation.parts import Opens, SttEvent, TurnTimings
 from app.conversation.providers import V3, Fell, SarvamRealtimeStt
 from app.telephony import persona
 from app.telephony.language_ear import OPENS_A_MINUTE, OPENS_APART_S
+from app.telephony.voicelink import alaw_to_pcm
 from app.voice.interface import VoiceError
 from tests.test_call_language_ear import arun
 from tests.test_call_stt_retry import conversation, talking
@@ -38,7 +39,7 @@ class Bad:
     """Today's request is served well. `how` one with words fares: ok | deaf (the line opens and nothing more) | silent (open, never begins) | clean / end / quiet (begins, then closes by itself, says session.end, or closes at once) | busy (429). It never answers a close."""
 
     def __init__(self, how: str) -> None:
-        self.how, self.opened, self.sound, self.gone = how, [], {}, []  # type: ignore[var-annotated]
+        self.how, self.opened, self.sound, self.gone, self.heads = how, [], {}, [], []  # type: ignore[var-annotated]
 
     async def __aenter__(self) -> Bad:
         self.server = await asyncio.start_server(self._serve, "127.0.0.1", 0)
@@ -60,7 +61,9 @@ class Bad:
 
     async def _one(self, r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
         head = await r.readuntil(b"\r\n\r\n")
-        words, n = b"prompt=" in head, len(self.opened)
+        words, n = b"prompt=" in head or b"saaras%3Av4" in head or b"encoding=alaw" in head, len(self.opened)   # (the newer request)
+        self.heads.append(head.split(b" ")[1].decode())
+        alaw = b"encoding=alaw" in head
         self.opened.append((time.monotonic(), words))
         self.sound[n] = b""
         how = self.how if words else "ok"
@@ -98,6 +101,8 @@ class Bad:
                     continue
                 pcm = base64.b64decode(json.loads(bytes(b ^ mask[i % 4] for i, b in enumerate(body))).get("audio", ""))
                 self.sound[n] += pcm
+                if alaw:
+                    pcm = alaw_to_pcm(pcm)
                 if how in ("silent", "quiet") or done:
                     continue
                 if loud(pcm) and not spoke:
@@ -110,7 +115,7 @@ class Bad:
                         tell(event="session.end")
                     else:
                         w.write(b"\x88\x02\x03\xe8")
-                elif spoke and len(self.sound[n]) > 640 * 8:
+                elif spoke and len(self.sound[n]) > (640 * 2 if alaw else 640 * 8):
                     done = True
                     tell(event="vad.speech_end")
                     tell(event="transcript.final", text=SAID)

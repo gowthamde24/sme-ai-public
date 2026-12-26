@@ -24,6 +24,7 @@ from app.browser_voice.limits import Ledger, Limits, Usage
 from app.browser_voice.session import Kind, Parts, VoiceSession
 from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm, TurnTimings
+from app.conversation.providers import LINE_RATE
 from app.conversation.turntaking import is_goodbye
 from app.opening.honesty import clean_whisper, whisper_refusal
 from app.ops.usage import UsageRecorder, record_best_effort
@@ -617,6 +618,8 @@ async def run_call(
     if line.start is None:
         raise ValueError("the line has not been opened")
     sid = line.start.call_sid or None
+    if (line_stt_for := getattr(parts, "line_stt_for", None)) is not None and line.rate == LINE_RATE:   # (a line of 16 kHz, and a practice call in the browser, are heard as before)
+        parts.stt_for = line_stt_for
 
     async def begin_and_mark() -> uuid.UUID:
         cid = await call_id_ready if call_id_ready is not None else plan.call_id

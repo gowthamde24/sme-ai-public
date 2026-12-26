@@ -1,4 +1,4 @@
-"""The recognisers of a call are told the business's words (STT_WORD_HINTS, 26 Dec 2026: `prompt` on saaras:v3-realtime, `keyterms` on saaras:v4), and a call never depends on it: a refused or broken newer request goes on with today's. A fake service only."""
+"""The recognisers of a call are told the business's words (STT_WORD_HINTS, 26 Dec 2026: `prompt` on saaras:v3-realtime; a call sends none to saaras:v4, the class below still can, for scripts/ear_compare.py), and a call never depends on it: a refused or broken newer request goes on with today's. A fake service only."""
 
 # ruff: noqa: E501
 
@@ -225,18 +225,24 @@ def test_the_words_do_not_need_the_newer_model_and_leave_the_second_ear_as_it_is
     assert ear._hints == () and ear._spare is None
 
 
-def test_both_recognisers_of_a_call_get_the_words_in_the_calls_language() -> None:
-    parts = parts_of(V4, True)
+def test_the_newer_model_is_never_sent_words() -> None:
+    parts, plain = parts_of(V4, True), parts_of(V4, False)
+    for one, other in ((parts.stt_for("te"), plain.stt_for("te")), (parts.language_ear("te")._detector(), plain.language_ear("te")._detector())):
+        assert one._model == V4 and one._hints == ()
+        assert {k: v for k, v in vars(one).items() if k != "fell"} == {k: v for k, v in vars(other).items() if k != "fell"}
+
+
+def test_the_recogniser_of_a_call_gets_the_words_in_the_calls_language() -> None:
+    parts = parts_of(V3, True)
     te, kn, ear = parts.stt_for("te"), parts.stt_for("kn"), parts.language_ear("te")._detector()
     assert {"సారీస్", "గ్రీన్", "Bhavani", "Sri Lakshmi Silks", "Dharmavaram", "మండే", "ఎలెవెన్"} <= set(te._hints)
     assert "ಸಾರೀಸ್" in kn._hints and not set(kn._hints) & {"సారీస్", "గ్రీన్"}
-    assert ear._hints and all(w.isascii() for w in ear._hints) and ear._spare == V4
     assert te.fell is kn.fell and te.fell is not ear.fell, "one failure is known to the whole call"
 
 
 def test_a_call_we_place_for_a_goal_gets_no_words() -> None:
     goal = inbound_routes.OutboundCall(row_id=uuid.uuid4(), language="te", purpose="p", goal="remind them")
-    assert parts_of(V4, True, goal).stt_for("te")._hints == ()
+    assert parts_of(V3, True, goal).stt_for("te")._hints == ()
 
 
 # ---- the list ------------------------------------------------------------------------------------------------------------------------------------

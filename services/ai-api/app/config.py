@@ -881,9 +881,19 @@ class Settings(BaseSettings):
     # the Sarvam realtime recogniser (STT_REALTIME_MODEL); the default is the old one
     # Sarvam's docs call v3-realtime legacy and name v4 (2 Dec 2026): flip on staging only
     stt_realtime_model: Literal["saaras:v3-realtime", "saaras:v4"] = "saaras:v3-realtime"
-    # tell the recognisers of a call the words of the business (STT_WORD_HINTS,
-    # app/telephony/word_hints.py), whichever model is set above
+    # tell the recogniser of a call the words of the business (STT_WORD_HINTS,
+    # app/telephony/word_hints.py); only saaras:v3-realtime is sent any
     stt_word_hints: bool = False
+
+    # calls over an 8 kHz telephone line only (STT_PHONE_REQUEST), never talk in the browser:
+    # "today" = the settings above; "v4-line-codemix" = saaras:v4 hears the line's own 8 kHz A-law
+    # and writes English words in Latin letters (mode codemix); no words are sent
+    stt_phone_request: Literal["today", "v4-line-codemix"] = "today"
+
+    @field_validator("stt_phone_request", mode="before")
+    @classmethod
+    def _empty_phone_request_is_today(cls, value: Any) -> Any:
+        return "today" if isinstance(value, str) and not value.strip() else value
 
     @field_validator("stt_word_hints", mode="before")
     @classmethod

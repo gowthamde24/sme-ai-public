@@ -8,6 +8,7 @@ explicit bake-off use these classes."""
 
 from __future__ import annotations
 
+import array
 import asyncio
 import base64
 import contextlib
@@ -37,6 +38,7 @@ STT_OPENS = Opens()   # every realtime recogniser connection of this process (Sa
 CARTESIA = "https://api.cartesia.ai"
 ANTHROPIC = "https://api.anthropic.com/v1/messages"
 STT_RATE = 16000
+LINE_RATE = 8000
 
 
 HEARD = {**{tag: code for code, tag in TAGS.items()}, "ur-IN": "hi"}   # the detected language as our code (spoken Urdu is answered as Hindi)
@@ -103,6 +105,15 @@ class _Took:
         self.over = True
 
 
+def line_sound(pcm: bytes) -> bytes:
+    """The caller's A-law bytes as the telephone line sent them (8 kHz), from the 16 kHz sound of app/telephony/line.py: that is made by putting one sample between each two, so every second sample is still the line's own.
+    Only for sound that came from an 8 kHz line."""
+    from app.telephony.voicelink import pcm_to_alaw
+
+    samples = array.array("h", pcm[: len(pcm) // 2 * 2])
+    return pcm_to_alaw(samples[::2].tobytes())
+
+
 def _cut(ws: Any) -> None:
     """End a connection without waiting for the other side."""
     transport = getattr(ws, "transport", None)
@@ -130,9 +141,11 @@ class SarvamRealtimeStt:
 
     sample_rate = STT_RATE
 
-    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False, counted: bool = False, hints: tuple[str, ...] = (), spare: str | None = None, fell: Fell | None = None) -> None:
+    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False, counted: bool = False, hints: tuple[str, ...] = (), spare: str | None = None, fell: Fell | None = None, line: bool = False, spare_mode: str | None = None) -> None:
         self._hints = hints   # the words of the business (app/telephony/word_hints.py); () = none are sent
-        self._spare = spare if spare is not None and (spare != model or self._hints) else None   # the model a call goes on with, without the words, when the one above cannot be used; None: no other way, a failure is a failure
+        self._line = line   # a call over an 8 kHz telephone line: the sound goes as the line sent it (8 kHz A-law), the spare gets 16 kHz as today
+        self._spare_mode = spare_mode if spare_mode is not None else mode   # what the spare writes, where that is another mode than the one asked for first
+        self._spare = spare if spare is not None and (spare != model or self._hints or line or self._spare_mode != mode) else None   # the model a call goes on with, at 16 kHz and without the words, when the one above cannot be used; None: no other way, a failure is a failure
         self.fell = fell if fell is not None else Fell()
         self._counted = counted   # already in STT_OPENS (the second ear asks there before it opens)
         self.close_code: int | None = None   # how the last connection was closed by the service, a number only
@@ -153,7 +166,7 @@ class SarvamRealtimeStt:
         if self._spare is not None and not self.fell.yes:
             took = _Took(frames)
             try:
-                async with contextlib.aclosing(self._connection(took.frames(), self._model, self._hints, took=took)) as events:
+                async with contextlib.aclosing(self._connection(took.frames(), self._model, self._hints, self._mode, took=took, line=self._line)) as events:
                     async for ev in events:
                         yield ev
                 return
@@ -163,7 +176,7 @@ class SarvamRealtimeStt:
                     raise
             await self._spare_may_open()
         spare = self._spare if self.fell.yes else None
-        async with contextlib.aclosing(self._connection(frames, spare or self._model, () if spare else self._hints)) as events:
+        async with contextlib.aclosing(self._connection(frames, spare or self._model, () if spare else self._hints, self._spare_mode if spare else self._mode, line=self._line and not spare)) as events:
             async for ev in events:
                 yield ev
 
@@ -195,11 +208,11 @@ class SarvamRealtimeStt:
         if spoke or took.sound or self.fell.quiet_ends >= QUIET_ENDS:
             raise VoiceError("unreachable")
 
-    async def _connection(self, frames: AsyncIterator[bytes], model: str, hints: tuple[str, ...], *, took: _Took | None = None) -> AsyncGenerator[SttEvent, None]:
+    async def _connection(self, frames: AsyncIterator[bytes], model: str, hints: tuple[str, ...], mode: str | None, *, took: _Took | None = None, line: bool = False) -> AsyncGenerator[SttEvent, None]:
         """One connection. With `took` (the request that has a spare) it must open and say "session.begin" within OPEN_S (a refused word list is an "error" in its place), only then the sound is sent, and closing never keeps a caller waiting."""
         loop = asyncio.get_running_loop()
         until = loop.time() + OPEN_S
-        query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": STT_RATE, **({"mode": self._mode} if self._mode else {}), **hint_query(model, hints), "encoding": "linear16"})
+        query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": LINE_RATE if line else STT_RATE, **({"mode": mode} if mode else {}), **hint_query(model, hints), "encoding": "alaw" if line else "linear16"})
         self.close_code = None
         if not self._counted:
             STT_OPENS.note()
@@ -211,7 +224,7 @@ class SarvamRealtimeStt:
 
                 async def send() -> None:
                     async for frame in frames:
-                        await ws.send(json.dumps({"event": "audio_input", "audio": base64.b64encode(frame).decode()}))
+                        await ws.send(json.dumps({"event": "audio_input", "audio": base64.b64encode(line_sound(frame) if line else frame).decode()}))
                     if self._end:
                         await ws.send(json.dumps({"event": "end"}))
 

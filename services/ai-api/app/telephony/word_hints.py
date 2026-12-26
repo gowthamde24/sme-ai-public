@@ -1,5 +1,5 @@
-"""The words the speech recogniser of a call is told before the caller speaks (STT_WORD_HINTS, off by default): Sarvam's `keyterms` on saaras:v4, its `prompt` on
-saaras:v3-realtime, which has no documented limits and gets the same list (docs.sarvam.ai, "Keyterm prompting", read 26 Dec 2026: at most 50 terms of
+"""The words the speech recogniser of a call is told before the caller speaks (STT_WORD_HINTS, off by default): Sarvam's `prompt` on
+saaras:v3-realtime. saaras:v4 is sent none on a call (measured 26 Dec 2026); its `keyterms` limits are kept, because `prompt` has none documented (docs.sarvam.ai, "Keyterm prompting", read 26 Dec 2026: at most 50 terms of
 64 characters, a JSON list, "they do not guarantee that a term will appear"). For any kind of business: the words in the names of what it offers (kinds, colours, materials) one by one, its own name, the assistant's and the town,
 the days and the hours, and a few words that stand around them. Real calls of 26 Dec 2026: "green sarees" was written "beans" and "pingo", "Monday eleven" "Monday level".
 
