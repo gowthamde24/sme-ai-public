@@ -1018,7 +1018,7 @@ describe("one 'Not a customer' button, waiting entries, a taller message area, p
     const soon = new Date(Date.now() + 3600_000).toISOString();
     const line = nightLine({ status: "queued", reason: null, goesAt: soon, holdReason: "quiet_hours" }, t);
     expect(line === null || !/morning/.test(line)).toBe(true);
-    const raw = (await import("@/i18n/strings/app.json")).default as Record<string, Record<string, string>>;
+    const raw = (await import("@/i18n/strings/app.json")).default as unknown as Record<string, Record<string, string>>;
     for (const k of ["wa.goes.today", "wa.goes.tomorrow"]) {
       expect(raw[k].en).not.toMatch(/morning/);
       expect(raw[k].te).not.toContain("ఉదయం");
