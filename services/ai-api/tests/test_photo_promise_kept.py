@@ -328,3 +328,38 @@ async def test_an_item_we_do_not_have_still_gets_the_honest_line(language: str, 
     samples, notes = await ready(db)
     await Phone(samples, language, "Certainly.").says(turn)
     assert not db.sent and len(notes) == 1
+
+
+MENU = [item("Chicken biryani", "biryani"), item("Paneer tikka", "paneer"), item("Birthday cake chocolate", "cake"), item("Box of 6 cupcakes", "cup")]
+
+
+@pytest.mark.parametrize(("rows", "turn", "rest"), [   # an order beside the wish for photos is never mere talk
+    (MENU, "I want one biryani, send photos", "I want one biryani"), (MENU, "ఒక బిర్యానీ కావాలి, ఫోటోలు పంపండి", "ఒక బిర్యానీ కావాలి"), (MENU, "फोटो भेजिए, दो बिरयानी चाहिए", "दो बिरयानी चाहिए"), (MENU, "ಒಂದು ಬಿರಿಯಾನಿ ಬೇಕು, ಫೋಟೋ ಕಳಿಸಿ", "ಒಂದು ಬಿರಿಯಾನಿ ಬೇಕು"),
+    (MENU, "send photos, I need 6 cupcakes", "I need 6 cupcakes"), (MENU, "send photos. I want one biryani.", "I want one biryani."), (SAREES, "I want 3 green sarees, send photos", "I want 3 green sarees"), (SAREES, "send photos, I want 2 of the maroon one", "I want 2 of the maroon one"),
+    (SAREES, "మెరూన్ చీర ఒకటి కావాలి, ఫోటోలు పంపండి", "మెరూన్ చీర ఒకటి కావాలి"), (SAREES, "मुझे दो मरून साड़ी चाहिए, फोटो भेजिए", "मुझे दो मरून साड़ी चाहिए"),
+    (MENU, "send photos and one biryani", "one biryani"), (MENU, "send photos and 2 paneer tikka", "2 paneer tikka"), (MENU, "ఫోటోలు పంపండి, ఒక బిర్యానీ పంపండి", "ఒక బిర్యానీ పంపండి"), (MENU, "ఫోటోలు పంపండి రెండు బిర్యానీ పంపండి", "రెండు బిర్యానీ పంపండి"),
+    (MENU, "फोटो भेजिए और एक बिरयानी भेज दीजिए", "एक बिरयानी भेज दीजिए"), (MENU, "ಫೋಟೋ ಕಳಿಸಿ, ಒಂದು ಬಿರಿಯಾನಿ ಕಳಿಸಿ", "ಒಂದು ಬಿರಿಯಾನಿ ಕಳಿಸಿ"),
+])
+def test_an_order_beside_the_photos_stays_over(rows: list[dict[str, Any]], turn: str, rest: str) -> None:
+    assert cs.rest_of(turn, cs._Shop(rows).names_item) == rest
+
+
+@pytest.mark.parametrize(("rows", "turn"), [
+    (SAREES, "I want the maroon one, send photos"), (SAREES, "send photos, I want the maroon one"), (SAREES, "మెరూన్ ది కావాలి, ఫోటోలు పంపండి"), (FLATS, "I want a 2 BHK, send photos"), (SAREES, "good evening, can you send me some photos"),
+    (SAREES, "ఫోటోలు పంపండి థాంక్యూ అండి బై"), (SAREES, "when will you send the photos"), (SAREES, "send photos to this address"), (SAREES, "फोटो भेज दो"), (SAREES, "फोटो भेज दो मरून साड़ी"),
+])
+def test_an_item_a_greeting_or_the_same_question_is_mere_talk(rows: list[dict[str, Any]], turn: str) -> None:
+    assert cs.rest_of(turn, cs._Shop(rows).names_item) is None
+
+
+@arun
+@pytest.mark.parametrize(("language", "turn"), [
+    ("en", "send a photo of the price list"), ("en", "send me a photo of the price list please"), ("en", "send photo of the discount offer"), ("en", "send photo of the price list and the location"), ("en", "send photo of the location board and the price list"), ("en", "send the price list photo"),
+    ("te", "price list ఫోటో పంపండి"), ("te", "ధరల లిస్ట్ ఫోటో పంపండి"), ("te", "ప్రైస్ లిస్ట్ ఫోటో పంపండి, లొకేషన్ పంపండి"), ("te", "లొకేషన్ పంపండి, బిల్ ఫోటో పంపండి"), ("hi", "प्राइस लिस्ट की फोटो भेजिए"), ("hi", "रेट कार्ड की फोटो भेज दो और लोकेशन भेज दो"),
+    ("kn", "ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಫೋಟೋ ಕಳಿಸಿ"), ("kn", "ಬಿಲ್ ಫೋಟೋ ಕಳಿಸಿ, ಲೊಕೇಶನ್ ಕಳಿಸಿ"),
+])
+async def test_a_photo_of_something_else_never_sends_an_item(language: str, turn: str) -> None:
+    db = Db(items=SAREES)
+    samples, notes = await ready(db)
+    await Phone(samples, language, "Certainly.").says(turn)
+    assert not db.sent and len(notes) == 1
