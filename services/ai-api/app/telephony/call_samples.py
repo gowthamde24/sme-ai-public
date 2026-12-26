@@ -517,29 +517,10 @@ _GLUED = re.compile(r"\b(\d)(bhk)\b")
 # "Really?", "okay": a whole line of these says nothing about what is wanted. Between the wish and the "yes" one of them made the wish unclear, twice in the owner's call of 26 Dec 2026. Only as a whole line: inside one
 # they stand beside refusals ("వద్దు అని చెప్పాను కదా గ్రీన్"), sides ("right side") and things that sound alike (కదా, a kada)
 _REACTIONS = frozenset(
-    "really ok okay oh hmm alright yes yeah super wow great perfect nice avuna avunaa avunu sare sarle andi "
+    "really ok okay oh hmm alright yes yeah super wow great perfect nice avuna avunaa avunu sare andi "
     "అవునా అవును అవునండి అవునండీ ఓకే ఓకేనా సరే సరేనా అలాగా ఓహో నిజమా నిజంగా నిజంగానా సూపర్ అండి అండీ ఆ హా "
     "अच्छा अच्छी सच में ओके ठीक है हां हाँ जी सुपर ಹೌದಾ ಹೌದು ಓಕೆ ನಿಜವಾ ಸರಿ ಸೂಪರ್ ರೀ".split()
 )
-_TOLD = re.compile(   # "I told you, right?" in front of the wish said again
-    r"^\W*(?:(?:i|nenu|maine|नेनु|నేను|मैंने|ನಾನು)\s+)?(?:(?:already|pehle|ఆల్రెడీ|ఇందాకే|पहले|पहले ही|ऑलरेडी|ಆಗಲೇ|ಆಲ್ರೆಡಿ)\s+)?(?:(?:meeku|aapko|మీకు|आपको|ನಿಮಗೆ)\s+)?"
-    r"(?:told you|said|cheppanu|bola tha|bataya tha|చెప్పాను|చెప్పానుగా|बोला था|बताया था|कहा था|ಹೇಳಿದೆ|ಹೇಳಿದ್ದೆ)(?=[\s,])[\s,]*(?:(?:kada|kadaa|కదా|కదండి|కదండీ|ना|ಅಲ್ವಾ)(?=[\s,])[\s,]*)?(?:(?:meeku|మీకు)\s+)?"
-)
-_THAT = re.compile(r"[\s,]+(?:ani|అని|ಅಂತ)\W*$")
-_HAVE = re.compile(   # they have or had it, or gave or bought it: that is not the wish
-    r"\b(?:have|had|got|own|bought|gave|you)\b|\b(?:naa?|maa?) (?:daggara|dagara)\b|\b(?:mere|hamare) paas\b|\bnanna (?:hatra|hattira)\b|(?:నా|మా)\s+(?:దగ్గర|వద్ద)|(?:मेरे|हमारे)\s+पास|(?:ನನ್ನ|ನಮ್ಮ)\s+(?:ಹತ್ರ|ಹತ್ತಿರ)|था|थी|थे"
-)
-
-
-def _again(text: str) -> str:
-    """"I told you, send photos of the green sarees": the wish itself. The line as it is when anything in it is refused, theirs already, or points back to something."""
-    plain = _plain(text)
-    told = _TOLD.match(plain)
-    rest = _THAT.sub("", plain[told.end():] if told else plain)
-    if rest == plain or not rest.strip():
-        return text
-    return text if _HAVE.search(rest) or any(t in _GONE or t in _WHICH for t in matcher.tokens(rest)) else rest
-
 
 def _tokens(text: str) -> list[str]:
     return matcher.tokens(_GLUED.sub(r"\1 \2", _plain(text)))
@@ -842,9 +823,9 @@ def choose(texts: list[str], context: list[str], items: list[dict[str, Any]] | _
       3. that line names nothing: the caller's last wish. Nobody named anything: the newest items.
     A line that says only a colour, a part or a number is read with what was spoken about before it (`of_the_thing`); a colour said before narrows a kind named now."""
     shop = items if isinstance(items, _Shop) else _Shop(items)
-    turns = [shop.hear(_again(text), whole=True) for text in texts]
+    turns = [shop.hear(text, whole=True) for text in texts]
     lines = [(line, n == 0 if ours is None else line in ours) for n, line in enumerate(context)]
-    lines = [(line if by_us else _again(line), by_us) for line, by_us in lines if by_us or not shop.only_a_reaction(line)]
+    lines = [(line, by_us) for n, (line, by_us) in enumerate(lines) if by_us or n == 0 or not shop.only_a_reaction(line)]
     newest = lines[0][0] if lines and lines[0][1] else None
     about, ours_names, ours_thing = shop.of_ours(newest) if newest is not None else ([], False, False)
     if about and not ours_thing:

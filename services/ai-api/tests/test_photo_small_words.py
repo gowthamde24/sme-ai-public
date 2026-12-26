@@ -1,4 +1,4 @@
-"""The owner's call of 26 Dec 2026: green sarees asked for, one named and its photo offered, "yes": nothing was sent, because "really?" was said in between. Asked again with "I told you ...": nothing again."""
+"""The owner's call of 26 Dec 2026: green sarees asked for, one named and its photo offered, "yes": nothing was sent, because "really?" was said in between. "I told you ..." in front of a wish stays a to-do: two independent checks found refused and already owned things in it."""
 
 # ruff: noqa: E501
 from __future__ import annotations
@@ -34,9 +34,9 @@ def test_yes_to_the_offer_sends_the_saree_we_named(offer: str, between: str) -> 
     assert sent("అవును అవును", (ASKED, False), (NAMED, True), (between, False), (offer, True)) == {TEAL}
 
 
-@pytest.mark.parametrize("says", ["గ్రీన్ కలర్ సారీస్ ఫోటోస్ పెట్టండి", "చెప్పాను కదా గ్రీన్ కలర్ సారీస్ ఉంటే ఫోటోస్ పెట్టండి అని.", "ఆల్రెడీ చెప్పాను కదా మీకు గ్రీన్ కలర్ సారీస్ ఉంటే ఫోటోస్ పెట్టండి అని.", "already cheppanu green sarees photos pampandi", "ಆಗಲೇ ಹೇಳಿದೆ green sarees photos ಕಳಿಸಿ", "मैंने पहले बोला था green sarees photos भेजिए"])
+@pytest.mark.parametrize("says", ["గ్రీన్ కలర్ సారీస్ ఫోటోస్ పెట్టండి", "గ్రీన్ కలర్ సారీ ఫోటోలు WhatsApp లో పంపండి", "green sarees photos pampandi"])
 def test_the_wish_said_again_sends_green_ones_only(says: str) -> None:
-    got = sent(says, (ASKED, False), (NAMED, True), ("అవునా", False), (TODO, True), ("అవునా, ఓకే ఓకే అండి.", False))
+    got = sent(says, (ASKED, False), (NAMED, True), ("అవునా", False), (TODO, True), ("అవునా, ఓకే ఓకే అండి.", False), ("సరే, ఇంకేమైనా ఉంటే చెప్పండి.", True))
     assert got and got <= GREENS
 
 
@@ -51,6 +51,8 @@ def test_what_the_shop_does_not_have_stays_a_to_do() -> None:
 
 
 REFUSED_OR_THEIRS = [
+    "I already told you I am having green, send photos", "చెప్పాను కదా గ్రీన్ కొన్నాను, photos పంపండి", "చెప్పాను కదా నాకు గ్రీన్ ఉంది, photos పంపండి", "maine bola tha mere pass green hai, photos bhejiye",
+    "చెప్పాను కదా గ్రీన్ పెట్టకండి, photos పంపండి", "ಹೇಳಿದೆ ಅಲ್ವಾ ನನಗೆ green ಇದೆ, photos ಕಳಿಸಿ",
     "వద్దు అని చెప్పాను కదా గ్రీన్ కలర్, ఫోటోస్ పెట్టండి", "vaddu ani cheppanu green, photos pampandi", "नहीं चाहिए बोला था green, photos भेजिए", "ಬೇಡ ಅಂತ ಹೇಳಿದೆ green, photos ಕಳಿಸಿ", "కాదు కదా గ్రీన్, photos పంపండి",
     "I already told you not green, send photos", "I already told you I have green, send photos", "I already said I have a green saree, send photos", "I already told you I had green, send photos", "you already told green is finished, send photos",
     "ఆల్రెడీ చెప్పాను కదా నా దగ్గర గ్రీన్ ఉంది అని, ఫోటోస్ పెట్టండి", "మీకు చెప్పాను కదా నా దగ్గర గ్రీన్ ఉంది ఫోటోస్ పెట్టండి అని", "मैंने आपको green दिया था, photos भेजिए", "पहले बोला था मेरे पास green है, photos भेजिए", "ನನ್ನ ಹತ್ರ green ಇದೆ ಅಂತ ಹೇಳಿದೆ, photos ಕಳಿಸಿ",
