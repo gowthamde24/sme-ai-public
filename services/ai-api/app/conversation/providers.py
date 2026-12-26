@@ -13,6 +13,7 @@ import base64
 import contextlib
 import json
 import logging
+import random
 import re
 from collections.abc import AsyncGenerator, AsyncIterator
 from dataclasses import dataclass
@@ -21,8 +22,10 @@ from urllib.parse import urlencode
 
 import httpx
 import websockets
+from websockets.protocol import State
 
 from app import speakable
+from app.conversation.endpointing import rms
 from app.conversation.parts import Opens, SttEvent
 from app.voice.interface import TAGS, VoiceError
 
@@ -55,7 +58,14 @@ def strip_wav_header(chunk: bytes) -> bytes:
 
 
 V3, V4 = "saaras:v3-realtime", "saaras:v4"
-OPEN_S = 2.0   # how long a connection that has a spare may take to open, and then to say that it has begun: a caller is waiting (the library's own limit is 10 s)
+# only for a request that has a spare (today's request has none and keeps the library's own limits):
+OPEN_S = 2.0         # to open and to say "session.begin", together: a caller is waiting, and a call asks "are you there?" after 4 s. Measured 26 Dec 2026 from Germany: 0.45 to 0.52 s to open, "session.begin" 0 to 40 ms later
+CLOSE_S = 1.0        # for a normal close (measured: 0.15 s), then the connection is cut; after a failure it is cut at once (the library waits up to 10 s for an answer that a silent service never gives)
+CLOSED_LOOK_S = 0.25  # how often a quiet connection is looked at: has the service closed it?
+BUSY = frozenset({429, 1003})   # refused because too many connections were opened: the spare waits a little, like every new try of a call (0.3 s and up to 0.2 s more)
+BUSY_WAIT_S = 0.3
+SOUND = 300.0        # sound at least this loud may be the caller (an open line is quieter, speech much louder)
+QUIET_ENDS = 3       # this many turns in a row that the service ended by itself, without a sound in them, are a failure too: else a call would open connections for ever
 FELL_CODES = frozenset({"unreachable", "stt_invalid_request", "stt_invalid_model", "stt_invalid_config", "stt_invalid_subscription_key", "stt_inactivity_timeout", "stt_rate_limit", "stt_error"})
 _QUIET = logging.getLogger(__name__ + ".quiet")
 _QUIET.setLevel(logging.WARNING)
@@ -73,6 +83,46 @@ class Fell:
     """Shared by the recognisers of one call: the chosen model failed once, the rest of the call is heard by the spare."""
 
     yes: bool = False
+    quiet_ends: int = 0
+
+
+class _Took:
+    """What a request that has a spare took of the caller's sound."""
+
+    def __init__(self, frames: AsyncIterator[bytes]) -> None:
+        self._frames = frames
+        self.any = False     # some of it (the spare can then hear it only in a new try of the loop, which keeps it)
+        self.sound = False   # something loud enough to be a voice
+        self.over = False    # all of it: the turn was ended by us
+
+    async def frames(self) -> AsyncIterator[bytes]:
+        self.any = True
+        async for frame in self._frames:
+            self.sound = self.sound or rms(frame) >= SOUND
+            yield frame
+        self.over = True
+
+
+def _cut(ws: Any) -> None:
+    """End a connection without waiting for the other side."""
+    transport = getattr(ws, "transport", None)
+    if transport is not None:
+        transport.abort()
+
+
+async def _next(incoming: AsyncIterator[Any], ws: Any) -> Any:
+    """The next message. A service that has said it closes, and then does not end the connection, is not waited for (the library waits until the line itself ends)."""
+    task = asyncio.ensure_future(anext(incoming))
+    try:
+        while not (await asyncio.wait({task}, timeout=CLOSED_LOOK_S))[0]:
+            if getattr(ws, "state", None) is State.CLOSING:
+                _cut(ws)
+        return task.result()
+    finally:
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await task
 
 
 class SarvamRealtimeStt:
@@ -101,36 +151,59 @@ class SarvamRealtimeStt:
         """One turn. With a spare model: the first failure of the chosen one, whatever it is, puts the rest of the call on the spare. Before the service has said "session.begin" nothing of the caller's sound is taken, so the same turn is
         heard by the spare at once; after that the turn fails as before, and the loop's new try (pipeline._listen_once, which kept the sound) is heard by the spare."""
         if self._spare is not None and not self.fell.yes:
-            took = False
-
-            async def taken() -> AsyncIterator[bytes]:
-                nonlocal took
-                took = True
-                async for frame in frames:
-                    yield frame
-
+            took = _Took(frames)
             try:
-                async with contextlib.aclosing(self._connection(taken(), self._model, self._hints, wait_begin=True)) as events:
+                async with contextlib.aclosing(self._connection(took.frames(), self._model, self._hints, took=took)) as events:
                     async for ev in events:
                         yield ev
                 return
             except VoiceError as err:
-                self.fell.yes = True
-                log.warning("stt_fell_back hints=%d in_turn=%d code=%s", bool(self._hints), took, err.code if err.code in FELL_CODES else "other")   # never the service's own words: they could repeat ours
-                if took:
+                self._fall(err.code, took)
+                if took.any:
                     raise
+            await self._spare_may_open()
         spare = self._spare if self.fell.yes else None
         async with contextlib.aclosing(self._connection(frames, spare or self._model, () if spare else self._hints)) as events:
             async for ev in events:
                 yield ev
 
-    async def _connection(self, frames: AsyncIterator[bytes], model: str, hints: tuple[str, ...], *, wait_begin: bool = False) -> AsyncGenerator[SttEvent, None]:
-        """One connection. `wait_begin`: it must open and say "session.begin" within OPEN_S each (a refused word list is an "error" in its place), and only then the sound is sent."""
+    def _fall(self, code: str, took: _Took) -> None:
+        if not self.fell.yes:
+            self.fell.yes = True
+            log.warning("stt_fell_back hints=%d in_turn=%d code=%s", bool(self._hints), took.any, code if code in FELL_CODES else "other")   # never the service's own words: they could repeat ours
+
+    async def _spare_may_open(self) -> None:
+        """The spare is one more connection of this process, a moment after the one that failed."""
+        if self.close_code in BUSY:
+            await asyncio.sleep(BUSY_WAIT_S + random.uniform(0.0, 0.2))  # noqa: S311 - calls refused in the same moment must not all come back in the same moment
+        if not self._counted:
+            return   # (_connection counts it; a call's own recogniser gives way to nobody)
+        from app.telephony.language_ear import GIVE_WAY_S, OPENS_A_MINUTE, OPENS_APART_S
+
+        clock = asyncio.get_running_loop().time
+        until = clock() + GIVE_WAY_S
+        while (wait := STT_OPENS.take(OPENS_APART_S, OPENS_A_MINUTE)) > 0:   # the second ear asks for each connection (language_ear.LanguageEar._may_open): for this one too
+            if clock() + wait > until:
+                raise VoiceError("unreachable")
+            await asyncio.sleep(wait)
+
+    def _ended_early(self, took: _Took, spoke: bool) -> None:
+        """The service ended the turn by itself and gave no words. With a sound of the caller in it that is a failure (else those words are lost, and those of every later turn); without one it is only a quiet turn."""
+        if took.over:
+            return   # we said the sound was over
+        self.fell.quiet_ends += 1
+        if spoke or took.sound or self.fell.quiet_ends >= QUIET_ENDS:
+            raise VoiceError("unreachable")
+
+    async def _connection(self, frames: AsyncIterator[bytes], model: str, hints: tuple[str, ...], *, took: _Took | None = None) -> AsyncGenerator[SttEvent, None]:
+        """One connection. With `took` (the request that has a spare) it must open and say "session.begin" within OPEN_S (a refused word list is an "error" in its place), only then the sound is sent, and closing never keeps a caller waiting."""
+        loop = asyncio.get_running_loop()
+        until = loop.time() + OPEN_S
         query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": STT_RATE, **({"mode": self._mode} if self._mode else {}), **hint_query(model, hints), "encoding": "linear16"})
         self.close_code = None
         if not self._counted:
             STT_OPENS.note()
-        more: dict[str, Any] = {"open_timeout": OPEN_S} if wait_begin else {}
+        more: dict[str, Any] = {"open_timeout": OPEN_S, "close_timeout": CLOSE_S} if took is not None else {}
         if hints:
             more["logger"] = _QUIET   # (at the debug level the library writes the address, with the words in it)
         try:
@@ -142,20 +215,32 @@ class SarvamRealtimeStt:
                     if self._end:
                         await ws.send(json.dumps({"event": "end"}))
 
-                sender: asyncio.Future[None] | None = None if wait_begin else asyncio.ensure_future(send())
+                sender: asyncio.Future[None] | None = None if took is not None else asyncio.ensure_future(send())
                 told: Any = None
+                spoke = False
                 incoming = aiter(ws)
                 try:
                     while True:
                         try:
-                            raw = await (anext(incoming) if sender is not None else asyncio.wait_for(anext(incoming), OPEN_S))
+                            if took is None:
+                                raw = await anext(incoming)
+                            else:
+                                raw = await asyncio.wait_for(_next(incoming, ws), None if sender is not None else max(0.0, until - loop.time()))
                         except StopAsyncIteration:
                             if sender is None:   # closed before it began
                                 raise VoiceError("unreachable") from None
+                            if took is not None:
+                                self._ended_early(took, spoke)
                             return
-                        msg = json.loads(raw)
+                        try:
+                            msg = json.loads(raw)
+                        except ValueError:
+                            if took is None:
+                                raise
+                            raise VoiceError("unreachable") from None
                         name = msg.get("event") or msg.get("type") or ""
                         text = str(msg.get("text") or (msg.get("data") or {}).get("text") or "")
+                        spoke = spoke or name in ("vad.speech_start", "transcript.partial")
                         if name == "vad.speech_start":
                             yield SttEvent("speech_start")
                         elif name == "vad.speech_end":
@@ -163,16 +248,26 @@ class SarvamRealtimeStt:
                         elif name == "transcript.partial":
                             yield SttEvent("partial", text)
                         elif name == "transcript.final":
+                            self.fell.quiet_ends = 0
                             yield SttEvent("final", text, HEARD.get(str(msg.get("language") or "")), _sure(msg.get("language_confidence")))   # (both only with language_code=auto)
                             return
                         elif name == "session.end":
+                            if took is not None:
+                                self._ended_early(took, spoke)
                             return
                         elif name == "error":
                             told = msg.get("status_code")
                             raise VoiceError(f"stt_{msg.get('code', 'error')}")
                         if sender is None:
                             sender = asyncio.ensure_future(send())
+                except (VoiceError, OSError, websockets.WebSocketException) as err:
+                    if took is not None:   # before the connection is closed: whoever stops waiting for that must find the spare
+                        self._fall(err.code if isinstance(err, VoiceError) else "unreachable", took)
+                        _cut(ws)
+                    raise
                 finally:
+                    if took is not None:
+                        loop.call_later(CLOSE_S, _cut, ws)   # (nothing happens when it is closed by then)
                     self.close_code = getattr(ws, "close_code", None) or (told if isinstance(told, int) else None)
                     if sender is not None:
                         sender.cancel()

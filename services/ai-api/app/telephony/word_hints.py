@@ -4,7 +4,8 @@ saaras:v3-realtime, which has no documented limits and gets the same list (docs.
 the days and the hours, and a few words that stand around them. Real calls of 26 Dec 2026: "green sarees" was written "beans" and "pingo", "Monday eleven" "Monday level".
 
 In the call's own letters first, because that is what the recogniser writes ("transcribe": English words too), then in Latin letters. A word that is not in WORDS stays as the business wrote it: nothing is transliterated by guess.
-Read are only list, category and item names, fabrics and colours of the approved fact pack: no price, note, answer, order, sold item or street, and no name with a phone number, an e-mail address or a person's title in it.
+Read are only list, category and item names, fabrics and colours of the approved fact pack: no price, note, answer, order, sold item or street, and no name with a phone number, an e-mail address, a person's title or a word
+of respect in it ("Dr Rao", "Ramesh garu"). A person's name WITHOUT one ("Stitching for Ramesh") cannot be told from the name of a product: if the owner wrote it into an item's name, it is sent.
 Pure. The words are never logged."""
 
 # ruff: noqa: E501
@@ -78,13 +79,13 @@ sofa|సోఫా|सोफा|ಸೋಫಾ
 paint|పెయింట్|पेंट|ಪೇಂಟ್
 tile|టైల్స్|टाइल्स|ಟೈಲ್ಸ್
 paver|పేవర్|पेवर|ಪೇವರ್
+helmet|హెల్మెట్|हेलमेट|ಹೆಲ್ಮೆಟ್
+"""
+_OTHER_ROWS = """
 car|కారు|कार|ಕಾರು
 bike|బైక్|बाइक|ಬೈಕ್
 scooter|స్కూటర్|स्कूटर|ಸ್ಕೂಟರ್
 cycle|సైకిల్|साइकिल|ಸೈಕಲ್
-helmet|హెల్మెట్|हेलमेट|ಹೆಲ್ಮೆಟ್
-"""
-_OTHER_ROWS = """
 necklace|నెక్లెస్|नेकलेस|ನೆಕ್ಲೇಸ್
 ring|రింగ్/ఉంగరం|रिंग/अंगूठी|ರಿಂಗ್/ಉಂಗುರ
 chain|చైన్|चेन|ಚೈನ್
@@ -184,16 +185,21 @@ nine|నైన్/తొమ్మిది|नाइन/नौ|ನೈನ್/ಒ�
 eight|ఎయిట్/ఎనిమిది|एट/आठ|ಎಯ್ಟ್/ಎಂಟು
 three|త్రీ/మూడు|थ्री/तीन|ತ್ರೀ/ಮೂರು
 """
+_EVERYWHERE_ROWS = """
+appointment|అపాయింట్‌మెంట్|अपॉइंटमेंट|ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್
+price|ప్రైస్/ధర|प्राइस/कीमत|ಪ್ರೈಸ್/ಬೆಲೆ
+available|అవైలబుల్|अवेलेबल|ಅವೈಲಬಲ್
+address|అడ్రస్|एड्रेस|ಅಡ್ರೆಸ್
+"""
+# only where things are sold by colour and size
 _AROUND_ROWS = """
 colour|కలర్/రంగు|कलर/रंग|ಕಲರ್/ಬಣ್ಣ
-appointment|అపాయింట్‌మెంట్|अपॉइंटमेंट|ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್
 price|ప్రైస్/ధర|प्राइस/कीमत|ಪ್ರೈಸ್/ಬೆಲೆ
 available|అవైలబుల్|अवेलेबल|ಅವೈಲಬಲ್
 model|మోడల్|मॉडल|ಮಾಡೆಲ್
 size|సైజ్|साइज|ಸೈಜ್
 design|డిజైన్|डिजाइन|ಡಿಸೈನ್
 delivery|డెలివరీ|डिलीवरी|ಡೆಲಿವರಿ
-address|అడ్రస్|एड्रेस|ಅಡ್ರೆಸ್
 """
 
 
@@ -205,15 +211,20 @@ def _table(rows: str) -> dict[str, tuple[tuple[str, ...], ...]]:
     return out
 
 
-_COLOUR, _COLOURED, _DAYS, _HOURS, _AROUND = (_table(rows) for rows in (_COLOUR_ROWS, _COLOURED_ROWS, _DAY_ROWS, _HOUR_ROWS, _AROUND_ROWS))
-WORDS = {**_COLOUR, **_COLOURED, **_table(_OTHER_ROWS), **_DAYS, **_HOURS, **_AROUND}
+_COLOUR, _COLOURED, _DAYS, _HOURS, _EVERYWHERE, _AROUND = (_table(rows) for rows in (_COLOUR_ROWS, _COLOURED_ROWS, _DAY_ROWS, _HOUR_ROWS, _EVERYWHERE_ROWS, _AROUND_ROWS))
+WORDS = {**_COLOUR, **_COLOURED, **_table(_OTHER_ROWS), **_DAYS, **_HOURS, **_EVERYWHERE, **_AROUND}
 _KNOWN = {form.casefold(): latin for latin, cells in WORDS.items() for cell in cells for form in cell}   # చీరలు -> saree
 _SAME = {"sari": "saree", "color": "colour", "gray": "grey", "golden": "gold", "colours": "colour", "sarees": "saree", "maths": "math", "tire": "tyre", "jeans": "jean", "kanjivaram": "kanchi"}
 _NOT_WORDS = frozenset("a all an and any at best both by each etc for from in is item items kg list lists more new no of off old on or other others our per piece pieces pcs product products rs set sets sq ft sft gst the to type types with without your yes "
                        "అన్ని మరియు और के का की सभी ಎಲ್ಲಾ ಮತ್ತು".split())
+# a cloth alone may be anything ("silk facial"); two of them, or one thing made of it, is a shop that sells by colour
+_CLOTHS = frozenset({"silk", "cotton", "pattu", "kanchi", "banarasi", "georgette", "chiffon", "linen"})
 _REST = re.compile(r"\s*[(\[;:|].*$", re.DOTALL)   # "Kanchi silk (red)" -> "Kanchi silk"
-_PERSONAL = re.compile(r"@|\d(?:[\s-]*\d){5}|(?<![^\W_])(?:dr|mr|mrs|ms|miss|shri|sri\.|smt|prof|doctor)(?![^\W_])|డాక్టర్|శ్రీమతి|గారు|डॉक्टर|डॉ|श्रीमती|ಡಾಕ್ಟರ್|ಡಾ\.|ಶ್ರೀಮತಿ", re.IGNORECASE)
-_NUMBERS = re.compile(r"@|https?:|www\.|\d(?:[\s-]*\d){5}")   # in the name of the business itself: only what is no name
+_PERSONAL = re.compile(r"@|\d(?:[\s.-]*\d){5}|(?<![^\W_])(?:dr|mr|mrs|ms\.|miss|shri|sri\.|smt|prof|doctor)(?![^\W_])|డాక్టర్|శ్రీమతి|గారు|डॉक्टर|डॉ|श्रीमती|ಡಾಕ್ಟರ್|ಡಾ\.|ಶ್ರೀಮತಿ", re.IGNORECASE)
+# ... and the words of respect that follow a name, as words of their own ("Ramesh garu blouse", "Suresh sir batch")
+_RESPECT = frozenset("garu gaaru garu's sir madam mam maam ma'am ji anna akka amma ayya bhai bhaiya bhaiyya didi uncle aunty auntie saheb sahib sahab avaru avare సార్ మేడం మేడమ్ అన్న అక్క అమ్మ జీ सर मैडम जी भाई भैया दीदी साहब अंकल आंटी "
+                     "ಸರ್ ಮೇಡಂ ಮೇಡಮ್ ಅಣ್ಣ ಅಕ್ಕ ಅಮ್ಮ ಅವರು ಅವರ ರವರು".split())
+_NUMBERS = re.compile(r"@|https?:|www\.|\d(?:[\s.-]*\d){5}")   # in the name of the business itself: only what is no name
 
 
 def known(word: str) -> str:
@@ -226,6 +237,16 @@ def known(word: str) -> str:
         if small.isascii() and small.endswith(end) and (one := small[: -len(end)] + instead) in WORDS:
             return one
     return small
+
+
+def _personal(name: str) -> bool:
+    return bool(_PERSONAL.search(name)) or any(w.strip(".,;:()[]-").casefold() in _RESPECT for w in name.split())
+
+
+def _by_colour(raw: dict[str, Any], count: Iterable[str]) -> bool:
+    """Does the business sell things that are asked for by colour, size or design? Its catalogue says so, or what it offers does; a colour in a name alone does not ("Black forest cake")."""
+    kinds = {k for k in count if k in _COLOURED}
+    return any(any(catalogue_words(r)) for r in _rows(raw, "catalogue")) or bool(kinds - _CLOTHS) or len(kinds) > 1
 
 
 def _rows(raw: dict[str, Any], key: str) -> list[dict[str, Any]]:
@@ -273,7 +294,7 @@ def words(raw: Any, language: str, *, business: str = "", assistant: str = "") -
     written: dict[str, str] = {}
     phrases: list[str] = []
     for found in _names(raw):
-        if not isinstance(found, str) or _PERSONAL.search(found):
+        if not isinstance(found, str) or _personal(found):
             continue
         name = _REST.sub("", list_name(found)).strip(" ,")
         parts = _split(name)
@@ -283,7 +304,9 @@ def words(raw: Any, language: str, *, business: str = "", assistant: str = "") -
         if 1 < len(name.split()) <= 3 and not re.search(r"\d", name):
             phrases.append(name)
     offered = [written[key] for key, _ in count.most_common()]   # (equal counts: in the order of _names)
-    colours = [c for c in _COLOUR if c not in count] if any(k in _COLOUR or k in _COLOURED for k in count) else []
+    by_colour = _by_colour(raw, count)
+    colours = [c for c in _COLOUR if c not in count] if by_colour else []
+    around = [*_AROUND, *(k for k in _EVERYWHERE if k not in _AROUND)] if by_colour else [*_EVERYWHERE]
     own = [" ".join(w.split()) for w in (business, assistant, _town(raw)) if w and not _NUMBERS.search(w)]
 
     def first(names: Iterable[str]) -> list[str]:
@@ -296,9 +319,9 @@ def words(raw: Any, language: str, *, business: str = "", assistant: str = "") -
         return [other for w in names if (other := _forms(w, at)[1])]
 
     hours = first(_HOURS)
-    lead = [*first(offered)[:OFFERED], *first(colours)[:COLOURS], *own, *[*first(_DAYS), *hours][:TIMES], *first(_AROUND)[:AROUND]]
+    lead = [*first(offered)[:OFFERED], *first(colours)[:COLOURS], *own, *[*first(_DAYS), *hours][:TIMES], *first(around)[:AROUND]]
     # what they are also called; then the same in Latin letters; then whatever is left of each
-    rest = [*second(offered[:OFFERED]), *second([*_DAYS][:1]), *second([*_HOURS][:3]), *latin(offered[:8]), *first(offered)[OFFERED:], *hours, *phrases, *second(colours[:4]), *first(_AROUND), *first(colours)]
+    rest = [*second(offered[:OFFERED]), *second([*_DAYS][:1]), *second([*_HOURS][:3]), *latin(offered[:8]), *first(offered)[OFFERED:], *hours, *phrases, *second(colours[:4]), *first(around), *first(colours)]
     out: dict[str, str] = {}
     room = ROOM
     for word in (*lead, *rest):

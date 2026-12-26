@@ -296,3 +296,35 @@ def test_every_word_of_the_table_has_the_letters_of_its_language() -> None:
         assert latin.isascii() and latin == latin.lower() and len(cells) == 3, latin
         for ends, cell in zip(ranges, cells, strict=True):
             assert all(ends[0] <= c <= ends[1] or c in " \u200c-" for form in cell for c in form) and all(cell), (latin, cell)
+
+
+@pytest.mark.parametrize("value", ["", "  "])
+def test_an_empty_setting_is_off_and_does_not_stop_the_start(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("STT_WORD_HINTS", value)
+    assert Settings().stt_word_hints is False
+
+
+def listed(*names: str, language: str = "en", business: str = "Shop") -> list[str]:
+    return [w.casefold() for w in word_hints.words({"items": [{"name": n} for n in names]}, language, business=business)]
+
+
+@pytest.mark.parametrize("name", ["Ramesh garu blouse", "Suresh sir batch", "Padma Madam class", "Lakshmi ji lehenga", "Ravi anna stall", "Dr Rao visit", "Kumar 98765.43210", "రమేష్ గారు బ్లౌజ్", "रमेश जी साड़ी"])
+def test_a_name_with_a_title_or_a_word_of_respect_is_left_out(name: str) -> None:
+    got = listed(name, "Facial")
+    assert "facial" in got and not {w.casefold() for w in name.split()} & set(got)
+
+
+def test_words_that_only_look_like_a_title_stay() -> None:
+    got = listed("MS pipe", "Sirloin steak", "Annapurna meals")
+    assert {"pipe", "sirloin", "annapurna"} <= set(got)
+
+
+@pytest.mark.parametrize("names", [("Root canal", "X-ray"), ("Black forest cake", "White sauce pasta", "Chicken biryani"), ("Silk facial", "Hair cut"), ("Car service",)])
+def test_a_business_that_does_not_sell_by_colour_gets_no_shop_words(names: tuple[str, ...]) -> None:
+    got = set(listed(*names))
+    assert not {"colour", "model", "size", "design", "delivery", "green", "pink"} & got and {"appointment", "price", "monday", "eleven"} <= got
+
+
+def test_a_shop_gets_them() -> None:
+    for names in (("Cotton saree",), ("Shirt",), ("Kanchi silk",)):
+        assert {"colour", "size", "green", "pink"} <= set(listed(*names)), names
