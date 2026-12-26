@@ -26,7 +26,7 @@ Uses no call minutes. 5 messages.
 [button type=button: Start]
 [button type=button: Change by talking]
 [button type=button: Test message to my phone]
-It says it is an AI if someone asks, stops when someone says STOP, and never writes outside 10 am to 6 pm. You can pause or undo from its page. This plan is kept for 30 minutes.
+It says it is an AI if someone asks, stops when someone says STOP, and never writes outside 10 am to 6 pm. You can turn it off or undo from its page. This plan is kept for 30 minutes.
 {label="Team members for a saree shop"}
 ## Team members for a saree shop
 Picked from your business’s details and last week’s numbers. One tap starts one. You can change anything after.

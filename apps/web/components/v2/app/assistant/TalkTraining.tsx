@@ -22,9 +22,9 @@ import { EXAMPLE_PH, type Examples } from "@/lib/examples/types";
 
 type Out = { ok: true; data: TalkTrainingState } | { ok: false; error: TalkError };
 export type TalkTrainingActions = { save: (input: unknown) => Promise<Out>; reset: () => Promise<Out> };
-export type PracticeError = "forbidden" | "invalid" | "unavailable" | "busy" | "not_available" | "down";
+export type PracticeError = "forbidden" | "invalid" | "unavailable" | "busy" | "not_available" | "employee_off" | "employee_gone" | "down";
 /** A practice call's next answer (app v4): the language, the turns so far (the last the customer's) and the unsaved training (null = the saved one). */
-export type PracticeFn = (language: CallLang, turns: PracticeTurn[], training: Doc | null) => Promise<{ ok: true; data: { reply: string; ended: boolean; handover: boolean } } | { ok: false; error: PracticeError }>;
+export type PracticeFn = (language: CallLang, turns: PracticeTurn[], training: Doc | null, /** the AI employee that answers; nothing = the main assistant */ employeeId?: string | null) => Promise<{ ok: true; data: { reply: string; ended: boolean; handover: boolean; employeeId?: string } } | { ok: false; error: PracticeError }>;
 const chip = (on: boolean) => `min-h-11 rounded-md border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-muted hover:bg-surface-2"}`;
 const h3 = "text-base font-semibold text-ink";
 /** app v4: the greeting is written in these, in this order; Tamil, Malayalam and Marathi are hidden while they are paused (owner, 9 Nov 2026). */

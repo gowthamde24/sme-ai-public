@@ -1,4 +1,5 @@
 import type { Lang } from "@/i18n/lang";
+import { clockWord } from "@/lib/jobs/clock-words";
 import type { Knows, KnowsKey, Week, Weekday } from "@/lib/api/assistant-knows";
 import type { PriceRange, SetupAnswer, SetupDraft, SetupField, SetupValue, Refusal } from "@/lib/api/setup-draft";
 import { FILE_ACCEPT, FILE_MAX_BYTES } from "@/lib/context/types";
@@ -231,7 +232,7 @@ export function hoursLines(week: Week, t: (key: string) => string): string[] {
   const parts: { from: Weekday; to: Weekday; at: string }[] = [];
   for (const d of DAYS) {
     const h = week[d];
-    const at = h ? `${h.open}–${h.close}` : t("sv6.hours.closed");
+    const at = h ? `${clockWord(h.open)}–${clockWord(h.close)}` : t("sv6.hours.closed");
     const last = parts.at(-1);
     if (last?.at === at) last.to = d;
     else parts.push({ from: d, to: d, at });

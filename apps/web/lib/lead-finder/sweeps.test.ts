@@ -46,15 +46,15 @@ describe("the weekly search's shapes (C1's proposal, docs/contracts/lead-finder-
     expect(skipKey("provider_down")).toBe("sw.skip.provider_down");
     expect(skipKey("???")).toBe("sw.skip.other");
     expect(skipKey(null)).toBe("sw.skip.other");
-    expect(hourWord(7)).toBe("07:00");
-    expect(hourWord(18)).toBe("18:00");
+    expect(hourWord(7)).toBe("7 am");
+    expect(hourWord(18)).toBe("6 pm");
   });
   it("the mock's next run is the same weekday and hour in India time, always ahead", () => {
     const now = Date.UTC(2026, 10, 11, 4, 0, 0); // Wed 11 Nov 2026 09:30 IST
     const monday = nextRunMs(1, 7, now);
-    expect(new Date(monday).toISOString()).toBe("2026-11-16T01:30:00.000Z"); // Mon 16 Nov 07:00 IST
+    expect(new Date(monday).toISOString()).toBe("2026-11-16T01:30:00.000Z"); // Mon 16 Nov 7 am IST
     expect(new Date(nextRunMs(3, 15, now)).toISOString()).toBe("2026-11-11T09:30:00.000Z"); // later today
-    expect(new Date(nextRunMs(3, 9, now)).toISOString()).toBe("2026-11-18T03:30:00.000Z"); // 09:00 already passed: next week
+    expect(new Date(nextRunMs(3, 9, now)).toISOString()).toBe("2026-11-18T03:30:00.000Z"); // 9 am already passed: next week
     expect(nextRunMs(7, 0, now)).toBeGreaterThan(now);
   });
 });

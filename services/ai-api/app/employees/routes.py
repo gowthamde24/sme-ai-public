@@ -2,6 +2,7 @@
 """AI employees (26 Nov 2026; contract docs/contracts/employees.md). Behind EMPLOYEES (404 while off).
   GET  /v1/tenants/{t}/employees                             any member: {employees: [...], limit}
   POST /v1/tenants/{t}/employees                             Owner/Admin: {id, role_code, name} -> 201 a draft with the role's starting responsibilities (the same id again is a retry)
+  GET  /v1/tenants/{t}/employees/results                     any member: what each employee's answered incoming calls came to: today, 7 days, 30 days
   GET  /v1/tenants/{t}/employees/{id}                        any member
   PUT  /v1/tenants/{t}/employees/{id}                        Owner/Admin: a patch of the editable fields (what is left out is kept)
   POST /v1/tenants/{t}/employees/{id}/status                 Owner/Admin: {status: on|paused|archived}
@@ -161,6 +162,20 @@ def my_employees(ctx: AnyMember, runtime: RuntimeDep) -> JSONResponse:
 @router.post("")
 def create_employee(body: EmployeeIn, ctx: OwnerAdminStrong, runtime: RuntimeDep) -> JSONResponse:
     return _json(_run(_repo(runtime).create, ctx.principal.token, ctx.tenant.id, body.id, body.role_code, plain(body.name)), 201)
+
+
+PERIODS = ("today", "days_7", "days_30")
+
+
+@router.get("/results")
+def results(ctx: AnyMember, runtime: RuntimeDep) -> JSONResponse:
+    """Counts of stored calls only (migration 20261231998836). Without EMPLOYEE_COPY the main assistant alone is answered; without COULD_NOT_ANSWER nobody is told a number of open questions (`null`, never 0)."""
+    rows = _run(_repo(runtime).results, ctx.principal.token, ctx.tenant.id).get("employees") or []
+    if not getattr(runtime, "employee_copy", False):
+        rows = [r for r in rows if r.get("is_default")]
+    if getattr(runtime, "not_answered", None) is None:
+        rows = [{**r, **{p: {**r[p], "not_answered": None} for p in PERIODS}} for r in rows]
+    return _json({"employees": rows})
 
 
 @router.post("/assign")

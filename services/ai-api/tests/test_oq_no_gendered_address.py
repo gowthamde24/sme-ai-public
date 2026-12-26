@@ -31,6 +31,7 @@ READING_PATTERNS = {
     "telephony/general_rules.py": {"_AFTER_EN": "reads the model's reply: is the number in \"call 112, sir\" the emergency number? It is never spoken"},
     "telephony/outcome.py": {"_OFF_NOW": "reads a CALLER's \"okay madam, I will come\" as the end of a call, not a visit. It is never spoken"},
     "not_answered/questions.py": {"_TITLE": "titles in a CUSTOMER's question: they do not count when two questions are compared. They are never spoken"},
+    "assistant_work/employee_turn.py": {"_TITLE": "titles in the OWNER's \"yes, sir\" to a waiting card on an employee's page. They are never spoken"},
     "telephony/photo_claims.py": {"_TITLE": "titles that may stand in the model's reply beside \"I have sent them\" when a claim about photos is checked. They are never spoken"},
 }
 

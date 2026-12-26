@@ -51,7 +51,7 @@ describe("Your numbers: one row per number (C1's PR 1b, 18 Dec 2026)", () => {
     const off = "Off. Calls are not answered yet.";
     expect(state({ key: "phn.calls.on.by.m", name: "Arjun" })).toEqual(["On. Arjun answers.", off]);
     expect(state({ key: "phn.calls.on.by.m", name: "Arjun" }, false)).toEqual(["On. Checking it with a first call.", off]);
-    expect(state({ key: "phn.calls.paused" }, false)).toEqual(["Your assistant is paused. Nobody answers now.", off]);
+    expect(state({ key: "phn.calls.paused" }, false)).toEqual(["Your assistant is off. Nobody answers now.", off]);
     expect(state(null)).toEqual(["On. Your assistant answers.", off]);
   });
 

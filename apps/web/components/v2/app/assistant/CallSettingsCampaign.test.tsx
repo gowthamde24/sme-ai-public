@@ -15,7 +15,7 @@ const base = defaultCallSettings(null);
 const save = vi.fn(async (input: unknown) => (void input, { ok: true }) as { ok: true } | { ok: false; error: string });
 const clear = vi.fn(async () => ({ ok: true }) as { ok: true } | { ok: false; error: string });
 const draw = (effective = base, canEdit = true, saved = false) =>
-  render(<CallSettingsAdvanced words={words} initial={effective} locked={null} canEdit={canEdit} mock={false} saved={saved} actions={{ save }} campaign={{ base, clear, settingsHref: "/app/tenants/t/settings?section=assistant", backHref: "/app/tenants/t/campaigns/c" }} />);
+  render(<CallSettingsAdvanced words={words} initial={effective} canEdit={canEdit} mock={false} saved={saved} actions={{ save }} campaign={{ base, clear, settingsHref: "/app/tenants/t/settings?section=assistant", backHref: "/app/tenants/t/campaigns/c" }} />);
 const press = async (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
 
 beforeEach(() => {
@@ -42,7 +42,7 @@ describe("call settings of one campaign (job DQ part 3)", () => {
     expect(screen.getByText(`Different here: ${words["calls.f.max_calls_per_customer_per_week"]}.`)).toBeInTheDocument();
   });
   it("a saved difference in something no call reads is not named and not marked", () => {
-    draw(applyOverride(base, { concurrent_calls: 4 }));
+    draw(applyOverride(base, { concurrent_calls: 4, keywords: ["pattu"], detect_phone_menu: !base.detect_phone_menu }));
     expect(document.querySelector("[data-different]")).toBeNull();
     expect(screen.getByText(words["calls.c.same"])).toBeInTheDocument();
   });

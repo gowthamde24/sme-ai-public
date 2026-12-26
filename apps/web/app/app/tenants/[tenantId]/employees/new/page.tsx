@@ -24,7 +24,7 @@ import { moreLines, readExtraLines } from "@/lib/extra-lines/source";
 import { earlyAccess, employeeCopyScreens, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
-import { answeredByAction, createCopyAction, createEmployeeAction, loadLinesAction, patchEmployeeAction, previewEmployeeAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
+import { answeredByAction, createCopyAction, createEmployeeAction, jobAnswersAction, jobQuestionsAction, loadLinesAction, patchEmployeeAction, previewEmployeeAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
 
 export const metadata = { title: `New AI employee · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -110,6 +110,7 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
             base={base}
             sampleEndpoint={`${base}/voice-pick`}
             actions={{ create: createCopyAction.bind(null, tenantId), answeredBy: answeredByAction.bind(null, tenantId), look: loadLinesAction.bind(null, tenantId) }}
+            questions={copy.questions ? { ask: jobQuestionsAction.bind(null, tenantId), save: jobAnswersAction.bind(null, tenantId) } : null}
           />
         </div>
       </main>

@@ -317,7 +317,7 @@ describe("send a saree to a customer", () => {
 
   it("held for the morning: says when it goes out, in India time", async () => {
     submitOutboxMessage.mockResolvedValue({ message: parseOutboxMessage({ ...QUIET_JSON, scheduled_for: "2099-01-01T03:30:00Z" }), replayed: false });
-    expect(await sendCatalogueAction(T, send)).toMatchObject({ ok: true, state: "queued", text: expect.stringMatching(/^Queued\. It goes out at 9:00/) });
+    expect(await sendCatalogueAction(T, send)).toMatchObject({ ok: true, state: "queued", text: expect.stringMatching(/^Queued\. It goes out at 9 am/) });
   });
 
   it.each([

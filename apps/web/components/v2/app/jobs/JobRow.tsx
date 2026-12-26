@@ -63,7 +63,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
   const Icon = ICON[job.kind];
   const name = job.customName ?? t(jobNameKey(job.kind));
   const href = `${base}/jobs/${job.id}`;
-  const showChip = now.status !== "running" && !now.someOn && !(lost && !now.enabled);
+  const showChip = now.status !== "running" && now.status !== "paused" /* the switch says "Off" */ && !now.someOn && !(lost && !now.enabled);
 
   const close = () => {
     setAsk(false);
@@ -74,7 +74,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
   const why = now.enabled || now.planGate ? undefined : offReason(job.kind, now.result.code);
   const stays = !now.enabled && (now.planGate !== null || why === "setup" || why === "wait");
   const line = now.result.code || now.status === job.status ? now.result : job.result;
-  const said = !now.enabled && !line.code ? t("jobs.line.paused") : resultSentence(t, line);
+  const said = !now.enabled && !line.code ? "" : resultSentence(t, line); // the switch beside it says "Off" already
 
   return (
     <div ref={box} tabIndex={-1} data-job={job.id} data-job-kind={job.kind} className="px-4 py-2.5 outline-none">
@@ -86,7 +86,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
       <Link href={href} prefetch={false} className="flex min-w-0 flex-1 flex-col items-start justify-center no-underline">
         <span className="block text-[15px] font-semibold leading-snug text-ink max-md:line-clamp-2">{name}</span>
         {job.customName ? null : <span className="block text-[12.5px] leading-snug text-muted" data-part="job-sentence">{t(`jobs.sentence.${job.kind}`)}</span>}
-        <span data-part="job-result" className="block text-[12.5px] leading-snug text-muted">{some ? t(`jobs.line.some_on.${some}`) : lost && !now.enabled ? null : said}</span>
+        <span data-part="job-result" className="block text-[12.5px] leading-snug text-muted">{some ? t(`jobs.line.some_on.${some}`) : lost && !now.enabled ? null : said || null}</span>
         {chips && job.speaks ? <SpeaksChips speaks={job.speaks} t={t} words={words} /> : null}
         {now.planGate ? <GateNote gate={now.planGate} t={t} className="mt-1" /> : null}
         {showChip || job.fix ? (
@@ -97,7 +97,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
         ) : null}
         {error || stuck ? (
           <span role="alert" className="mt-1 block text-sm text-red-text">
-            {error ?? t("jobs.line.still_off", { why: now.planGate ? t(jobGateKey(now.planGate)) : said })}
+            {error ?? t("jobs.line.still_off", { why: now.planGate ? t(jobGateKey(now.planGate)) : said }).trim()}
           </span>
         ) : null}
       </Link>

@@ -135,7 +135,7 @@ export function JobPower({ base, job, name, ago, lastCall = null, t, setEnabled,
       {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} busy={busy} onLook={again} /> : null}
       {error || stuck ? (
         <p role="alert" className="m-0 mt-2 text-sm text-red-text">
-          {error ?? t("jobs.line.still_off", { why: now.planGate ? t(jobGateKey(now.planGate)) : why })}
+          {error ?? t("jobs.line.still_off", { why: now.planGate ? t(jobGateKey(now.planGate)) : kind ? why : "" }).trim()}
         </p>
       ) : null}
     </div>

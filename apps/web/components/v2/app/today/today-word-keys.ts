@@ -13,6 +13,8 @@ export const TODAY_WORD_KEYS = [
   "today.needs.count", "today.needs.more", "today.seeall.plain", "today.seeless", "today.row.details", "today.row.less", "today.empty", "today.badge.price", "today.badge.promise",
   // a caller who asked for a person (C1 #347)
   "today.badge.person", "today.badge.person.row", "today.title.person", "today.person.hint", "today.act.callback", "today.act.handled", "today.act.handled.row", "lf.v6.call_phone", "lf.v6.plan_visit", "today.act.enquired.done",
+  // a caller nobody could help (25 Dec 2026, HUNG_UP_CALL_BACK)
+  "today.badge.hungup", "today.badge.hungup.row", "today.title.hungup", "today.hungup.after", "today.hungup.after.one", "today.hungup.busy", "today.hungup.calls", "today.hungup.ending", "today.hungup.hint",
   // a caller who agreed a visit time (C1 #354)
   "today.title.visitcall", "today.title.visitcall.notime", "today.visitcall.hint", "today.act.book",
   // a to-do from a test call (C1 #1709, app audit item 25)
@@ -20,7 +22,7 @@ export const TODAY_WORD_KEYS = [
   // "Book this visit" from the call (C1, 22 Dec 2026)
   "calls6.bv.book", "calls6.bv.saves", "calls6.bv.name", "calls6.bv.name.hint", "calls6.bv.confirm", "calls6.bv.cancel", "calls6.bv.working", "calls6.bv.said", "calls6.bv.agreed", "calls6.bv.r.test_call", "calls6.bv.r.no_number", "calls6.bv.r.do_not_call", "calls6.bv.r.already_booked", "calls6.bv.r.visit_cancelled", "calls6.outcome.visit.open",
   // the number of a caller who asked to be called back (C1, 1 Dec 2026)
-  "cb.t", "cb.call", "cb.kept", "cb.dnc", "cb.none", "cb.copyfail", "lsrc.copy", "lsrc.copied",
+  "cb.t", "cb.call", "cb.kept", "cb.kept.hungup", "cb.dnc", "cb.none", "cb.copyfail", "lsrc.copy", "lsrc.copied",
   // "ask first": plans that left out people whose consent is unknown (owner, 14 Nov)
   "dst.af.ask_wa", "dst.af.confirm", "dst.af.confirm_q_call", "dst.af.confirm_q_send", "dst.af.confirm_yes", "dst.af.back", "dst.af.wa_sent", "dst.af.wa_none", "dst.af.blocked", "dst.af.r_no_opt_in", "dst.af.r_template", "dst.af.r_other", "dst.af.template_none", "dst.af.confirmed_plan", "dst.af.confirmed_task", "dst.af.err_state", "dst.af.err_nobody", "dst.af.err_forbidden", "dst.af.err_down", "dst.af.title", "dst.af.row", "dst.af.why", "dst.af.asked", "dst.af.dismiss", "dst.af.dismissed",
   "today.badge.complaint", "today.badge.message", "today.badge.call", "today.title.reply_to_inbound", "today.title.info", "today.title.visit", "today.title.followup",

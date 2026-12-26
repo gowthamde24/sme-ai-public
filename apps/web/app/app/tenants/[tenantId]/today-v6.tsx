@@ -132,8 +132,11 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       // the phone step while the number is being set up or switched on (C1's `phone_number_state`): waiting, never done (18 Dec 2026)
       const steps = done ? stepViews(done, base, modules.includes("catalogue"), { phone: phoneWaiting(status) }) : null;
       const count = steps ? doneCount(steps) : 0;
+      // ONE way to start the setup (planner, 25 Dec 2026: two starts with two different times stood here): while the big button is drawn, neither the first-day checklist nor "Finish setup" is; `?setup=1` asks for the checklist itself.
+      // the setup button follows the same knows read as the card below (the band waits for it anyway): no read of its own
+      const setupCta = setup === "1" ? null : setupCtaOf({ owner: role === "owner", done, progress, catalogue: modules.includes("catalogue"), lang, base, knows: role === "owner" ? await knowsAsked.catch(() => null) : null });
       const dayOne: DayOneIn | null =
-        checklist && steps
+        checklist && steps && !setupCta
           ? {
               name: (await userName) ?? shop,
               steps,
@@ -145,11 +148,9 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
               ...(firstDayOpen() ? { open: true } : {}),
             }
           : null;
-      const showStarted = steps !== null && showChip({ done: count, choice, checklistShown: checklist, manages });
+      const showStarted = steps !== null && !setupCta && showChip({ done: count, choice, checklistShown: checklist, manages });
       const extra = showStarted ? extraStepViews(await readMorningSteps(token, tenantId), base) : [];
       const started: ReactNode = steps && showStarted ? <GetStartedCard steps={[...steps, ...extra]} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
-      // the setup button follows the same knows read as the card below (the band waits for it anyway): no read of its own
-      const setupCta = setupCtaOf({ owner: role === "owner", done, progress, catalogue: modules.includes("catalogue"), lang, base, knows: role === "owner" ? await knowsAsked.catch(() => null) : null });
       const mockOn = callMode === "mock";
       const calls = await callsAsked;
       return {

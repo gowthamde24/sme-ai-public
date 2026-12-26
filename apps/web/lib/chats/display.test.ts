@@ -16,8 +16,8 @@ describe("the chat list's avatars", () => {
 
 describe("the time of the last message", () => {
   it("the clock today, Yesterday, the weekday this week, the day after that", () => {
-    expect(chatTime("2026-11-13T04:14:00Z", NOW, "Yesterday")).toBe("9:44");
-    expect(chatTime("2026-11-12T18:00:00Z", NOW, "Yesterday")).toBe("Yesterday"); // 23:30 on the 12th in India
+    expect(chatTime("2026-11-13T04:14:00Z", NOW, "Yesterday")).toBe("9:44 am");
+    expect(chatTime("2026-11-12T18:00:00Z", NOW, "Yesterday")).toBe("Yesterday"); // 11:30 pm on the 12th in India
     expect(chatTime("2026-11-12T05:00:00Z", NOW, "Yesterday")).toBe("Yesterday");
     expect(chatTime("2026-11-09T05:00:00Z", NOW, "Yesterday")).toBe("Mon");
     expect(chatTime("2026-11-02T05:00:00Z", NOW, "Yesterday")).toBe("2 Nov");

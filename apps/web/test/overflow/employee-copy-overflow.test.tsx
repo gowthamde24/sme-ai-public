@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,12 +10,17 @@ vi.mock("@/components/v2/app/ds/talk/use-talk-live", () => ({ useTalkLive: () =>
 import { CopyForm } from "@/components/v2/app/employees/copy/CopyForm";
 import { WhoCard } from "@/components/v2/app/employees/copy/WhoCard";
 import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
+import { EmployeeList } from "@/components/v2/app/employees/EmployeeList";
+import { EmployeePage } from "@/components/v2/app/employees/page/EmployeePage";
+import { ResultsCard } from "@/components/v2/app/employees/page/ResultsCard";
 import { NumberRows } from "@/components/v2/app/phone/NumberRows";
 import type { BrowserVoice } from "@/components/v2/app/today/ask/browser-voice";
-import { AskVoiceContext } from "@/components/v2/app/today/ask/ask-store";
+import { TellBox } from "@/components/v2/app/employees/page/TellBox";
+import { AskVoiceContext, publishSession } from "@/components/v2/app/today/ask/ask-store";
 import { appDict } from "@/i18n/app";
 import type { Lang } from "@/i18n/lang";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
+import { parseResults } from "@/lib/api/employee-results";
 import { parseEmployee } from "@/lib/api/employees";
 
 /**
@@ -113,6 +118,45 @@ async function draw(lang: Lang) {
   const { container: edit } = render(<CopyForm start={START} words={words} sampleEndpoint="/s" edit={{ employee: { ...made, extraInstructions: "Bulk orders" }, save: no, onSaved: () => undefined }} />);
   take("10-edit", lang, edit);
   cleanup();
+  // the questions made from the job: the price and the two longest ones of the real list, one of them refused
+  const topics = (JSON.parse(fs.readFileSync(path.resolve("../../packages/packs/job_questions.json"), "utf8")) as { topics: { code: string; ask: Record<Lang, string>; eg: Record<Lang, string> }[] }).topics;
+  const long = topics.slice(1).sort((x, y) => y.ask[lang].length - x.ask[lang].length).slice(0, 2);
+  const three = [topics[0], ...long].map((q) => ({ code: q.code, kind: q.code === "price" ? ("price" as const) : ("text" as const), question: q.ask[lang], example: q.eg[lang] }));
+  const q = render(<CopyForm start={START} lines={LINES} team={team} words={words} base="/b" sampleEndpoint="/s" actions={{ create: no, answeredBy: no, look: no }} questions={{ ask: async () => three, save: async () => ({ ok: true, data: [{ code: long[0].code, saved: false, reason: "not_for_schools", calls: null }] }) }} />);
+  fireEvent.change(q.container.querySelector("textarea") as HTMLTextAreaElement, { target: { value: "Admission" } });
+  const box = await waitFor(() => { const el = q.container.querySelector(`[data-part="copy-q-${long[0].code}"] input`); if (!el) throw new Error("not asked yet"); return el as HTMLInputElement; }, { timeout: 4000 });
+  fireEvent.change(box, { target: { value: "x" } });
+  fireEvent.click(q.container.querySelector('[data-part="copy-create"]') as HTMLElement);
+  await screen.findByRole("alert");
+  take("11-questions", lang, q.container);
+  cleanup();
+  // what its calls came to: large numbers and long times
+  const day = { calls_answered: 1240, visits_booked: 312, call_backs: 108, not_answered: 97, average_seconds: 725 };
+  const results = parseResults({ employees: [{ employee_id: NEW, is_default: true, today: day, days_7: day, days_30: day }] });
+  take("12-results", lang, render(<ResultsCard results={results[NEW]} words={words} main openCalls={() => undefined} />).container);
+  cleanup();
+  take("13-results-line", lang, render(<EmployeeList employees={[{ ...made, isDefault: true }]} limit={1} words={words} base="/b" actions={null} canAdd={false} results={results} lang={lang} />).container);
+  cleanup();
+  // "Tell Arjun what to change" on its page, with long texts
+  publishSession({ live: true, phase: "idle", mode: "ask", earlier: [], finished: 0, plan: null } as never);
+  const longText = "Answer wholesale buyers and ask how many sarees a shop needs every month. ".repeat(3).trim();
+  const items = (["name", "voice", "greeting", "tone", "job", "never_say"] as const).map((part) => ({ part, shown: part === "tone" ? "calm_caring" : part === "never_say" ? ["freegiftwithoutanyspaceinthisverylongword", "discount"] : part === "name" ? "Arjun" : longText, fromMain: part === "greeting" }));
+  const tell = render(
+    <AskVoiceContext.Provider value={voice}>
+      <TellBox id={NEW} name="Arjun" now={{ byChat: true, items }} words={words} />
+    </AskVoiceContext.Provider>,
+  );
+  take("14-tell", lang, tell.container);
+  cleanup();
+  // the top of its page as a phone shows it: name and switch, results, what it has now, the box, and the rest folded
+  const page = render(
+    <AskVoiceContext.Provider value={voice}>
+      <EmployeePage employee={made} words={words} lang={lang} base="/b" canEdit initialTab="overview" catalogue={null} sampleEndpoint="/s" lines={[]} takenBy={{}} actions={{ patch: no, setStatus: no, setVoice: no, setPhone: no, preview: no as never, activity: no as never }} now={{ byChat: true, items }} results={{ of: results[NEW], beside: true }} />
+    </AskVoiceContext.Provider>,
+  );
+  take("15-page", lang, page.container);
+  cleanup();
+  publishSession(null);
 }
 beforeAll(async () => {
   for (const lang of ["en", "te", "hi", "kn"] as const) await draw(lang);
@@ -159,6 +203,6 @@ describe("no sideways overflow: New AI employee, Who answers which number", () =
     180_000,
   );
   it("has drawn every state it measures", () => {
-    expect(shots.length).toBe(4 * 10);
+    expect(shots.length).toBe(4 * 15);
   });
 });

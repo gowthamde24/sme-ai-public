@@ -5,6 +5,7 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: () => undefined }) }));
 
 import { appDict } from "@/i18n/app";
+import { NOT_USED_YET } from "@/lib/call-settings/campaign";
 import { defaultCallSettings, type CallSettings } from "@/lib/call-settings/types";
 import { DEFAULT_RULE_HOURS, retryTimes, ruleEffect } from "@/lib/jobs/rules-effect";
 import { MOCK_POLICY, MOCK_TEMPLATES, newRule, ruleOf } from "@/lib/outreach/mock";
@@ -45,7 +46,7 @@ describe("standing rules as sentences (JOBS)", () => {
     expect(card.querySelector("[data-setting-line='rule']")).toHaveTextContent("When a lead comes from Meta lead ads, call right away.");
     expect(within(card).getByRole("switch", { name: "Pause this rule" })).toHaveAttribute("aria-checked", "true");
     expect(card).toHaveTextContent("leads handled");
-    expect(card.querySelector('[data-part="rule-plan"]')).toHaveTextContent("call again after 10 minutes, then after 2 hours, then next morning at 09:30");
+    expect(card.querySelector('[data-part="rule-plan"]')).toHaveTextContent("call again after 10 minutes, then after 2 hours, then next morning at 9:30 am");
     expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
   });
 
@@ -152,14 +153,14 @@ describe("calling hours and tries as sentences", () => {
   });
   it("with the retry steps it names them", () => {
     render(<PolicySentences words={words} policy={MOCK_POLICY} changeHref="/x" />);
-    expect(said(document.querySelector("[data-setting-line=tries]"))).toContain("call again after 10 minutes, then after 2 hours, then next morning at 09:30");
+    expect(said(document.querySelector("[data-setting-line=tries]"))).toContain("call again after 10 minutes, then after 2 hours, then next morning at 9:30 am");
   });
 });
 
 describe("call settings as sentences (JOBS)", () => {
   const save = vi.fn(async (input: unknown) => (void input, { ok: true }) as { ok: true } | { ok: false; error: string });
   const draw = (over: Partial<{ initial: CallSettings; canEdit: boolean }> = {}) =>
-    render(<CallSettingsAdvanced simple words={words} initial={over.initial ?? defaultCallSettings(null)} locked={null} canEdit={over.canEdit ?? true} mock={false} saved={false} actions={{ save }} />);
+    render(<CallSettingsAdvanced simple words={words} initial={over.initial ?? defaultCallSettings(null)} canEdit={over.canEdit ?? true} mock={false} saved={false} actions={{ save }} />);
   beforeEach(() => save.mockClear());
 
   it("shows four things as sentences, what it will do, and everything else under More choices", () => {
@@ -168,14 +169,14 @@ describe("call settings as sentences (JOBS)", () => {
     expect(said(main.querySelector("[data-setting-line=retry_no_answer]"))).toBe("If nobody answers, call again 3 more times, 2 hours apart.");
     expect(said(main.querySelector("[data-setting-line=week]"))).toBe("Call one customer at most 2 times a week.");
     expect(within(main).getByLabelText("Same hours as your assistant")).toBeChecked();
-    expect(within(main).getByLabelText("Never pause by itself")).not.toBeChecked();
     expect(document.querySelector("[data-part=effect]")).toHaveTextContent(/What it will do: Ravi does not answer at 10 am → it calls again at 12 pm, 2 pm, 4 pm\./);
     const more = document.querySelector("[data-part=more-choices]") as HTMLElement;
     expect(more).not.toHaveAttribute("open");
-    for (const g of ["Trying again", "On the line", "Names and words", "Who takes over a call", "What it may call about"]) expect(within(more).getByText(g)).toBeInTheDocument();
+    for (const g of ["Trying again", "Who takes over a call"]) expect(within(more).getByText(g)).toBeInTheDocument();
+    for (const g of ["On the line", "Names and words", "What it may call about", "Never pause by itself"]) expect(screen.queryByText(g), g).toBeNull();
     expect(more.querySelector("[data-setting-line=retry_busy]")).toBeInTheDocument();
     expect(more.querySelector("[data-setting-line=retry_call_later]")).toBeInTheDocument();
-    for (const l of ["concurrent", "voicemail", "silence", "maxlen", "interrupt"]) expect(more.querySelector(`[data-setting-line=${l}]`)).toBeNull(); // no call reads them
+    for (const l of ["concurrent", "voicemail", "silence", "maxlen", "interrupt", "menu", "pause"]) expect(more.querySelector(`[data-setting-line=${l}]`)).toBeNull(); // no call reads them
     expect(more).not.toHaveTextContent(/voicemail|hmm|Remember/i);
   });
 
@@ -188,19 +189,15 @@ describe("call settings as sentences (JOBS)", () => {
     fireEvent.click(screen.getByLabelText("Same hours as your assistant"));
     const from = screen.getByLabelText(/From: Call between/) as HTMLSelectElement;
     fireEvent.change(from, { target: { value: "615" } });
-    fireEvent.click(screen.getByLabelText("Never pause by itself"));
-    fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
-    await act(async () => void 0);
-    fireEvent.change(screen.getByLabelText("Written"), { target: { value: "Kanchipuram" } });
-    fireEvent.change(screen.getByLabelText("Said as"), { target: { value: "Kanchi-puram" } });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save call settings" })));
     expect(save).toHaveBeenCalledTimes(1);
     const sent = save.mock.calls[0][0] as CallSettings;
     expect(sent.retry_no_answer).toEqual({ count: 4, gap_minutes: 60 });
     expect(sent.max_calls_per_customer_per_week).toBe(5);
     expect(sent.hours).toMatchObject({ from_minute: 615, to_minute: 1140, days: [1, 2, 3, 4, 5, 6] });
-    expect(sent.auto_pause_refusals_per_hour).toBeNull();
-    expect(sent.pronunciations).toEqual([{ written: "Kanchipuram", spoken: "Kanchi-puram" }]);
+    const was = defaultCallSettings(null);
+    for (const k of NOT_USED_YET) expect(sent[k], k).toEqual(was[k]);
+    expect(sent.allowed_purposes).toEqual(was.allowed_purposes);
     expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
     expect(refresh).toHaveBeenCalled();
   });
@@ -222,7 +219,7 @@ describe("call settings as sentences (JOBS)", () => {
   });
 
   it("without simple the old form is drawn", () => {
-    render(<CallSettingsAdvanced words={words} initial={defaultCallSettings(null)} locked={null} canEdit mock={false} saved={false} actions={{ save }} />);
+    render(<CallSettingsAdvanced words={words} initial={defaultCallSettings(null)} canEdit mock={false} saved={false} actions={{ save }} />);
     expect(document.querySelector("[data-simple]")).toBeNull();
     expect(screen.getAllByLabelText("Tries (0 = never again)")).toHaveLength(3);
   });

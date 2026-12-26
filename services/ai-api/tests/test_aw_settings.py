@@ -130,7 +130,7 @@ def test_the_settings_nobody_reads_are_not_offered_as_changeable_but_named_for_t
     assert "can NOT be changed yet" in sa.prompt() and all(f"`{f}`" in sa.prompt() for f in sa.CALL_NOT_YET)
 
 
-@pytest.mark.parametrize("text", ["leave a message on voicemail", "make the longest call 2 minutes", "take 3 calls at the same time", "turn off the listening sounds", "set the silence to 5 seconds", "make it easier to interrupt"])
+@pytest.mark.parametrize("text", ["leave a message on voicemail", "hang up on a phone menu", "make the longest call 2 minutes", "take 3 calls at the same time", "turn off the listening sounds", "set the silence to 5 seconds", "make it easier to interrupt"])
 def test_asking_for_one_of_them_reaches_the_router(text: str) -> None:
     assert touches(text)
 

@@ -12,11 +12,11 @@ form:
 - 6 [Connect your phone number](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number) Get a business number, forward your existing number 1 min
 - 7 [Connect enquiry sources](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources) Instagram, Facebook, IndiaMART, your website 2 min
 1 of 7 done Next: Add what you sell Upload a price list, photos, or your website [Continue setup →](/app/tenants/22222222-2222-2222-2222-222222222222/setup?q=saree)
-[button type=button: Go live]
+[button type=button: Turn on]
 form:
 [button type=submit: Use a test number (staging)]
 [button type=button: Talk live]
-Not sure? Just talk. Tap the orb and tell it about your business. It fills the steps for you. Need help? [WhatsApp our team. We'll set it up with you.](/app/support/whatsapp?page=today) 📪 No calls yet. Once your assistant is live, calls, chats and bookings show up here. [Talk to your assistant](/app/tenants/22222222-2222-2222-2222-222222222222/my-assistant)
+Not sure? Just talk. Tap the orb and tell it about your business. It fills the steps for you. Need help? [WhatsApp our team. We'll set it up with you.](/app/support/whatsapp?page=today) 📪 No calls yet. Once your assistant is on, calls, chats and bookings show up here. [Talk to your assistant](/app/tenants/22222222-2222-2222-2222-222222222222/my-assistant)
 {label="Needs you"}
 ## Needs you
 6 6 waiting for you
@@ -41,19 +41,19 @@ Follow-up [Review](/app/tenants/22222222-2222-2222-2222-222222222222/leads/33333
 [button type=button: Details]
 -
 ### Visit : Your assistant proposed a visit for Priya S.
-Visit · Thu, 8 Oct, 11:00 · 3 people · Bridal sarees 11:00
+Visit · Thu, 8 Oct, 11 am · 3 people · Bridal sarees 11 am
 [button type=button: Confirm the visit]
 [button type=button: Details]
 - ₹
 ### Quote : Synthetic Buyer, Hyderabad
-Quote · 7:30 ₹50,400 [Review](/app/tenants/22222222-2222-2222-2222-222222222222/enquiries/44444444-4444-4444-4444-444444444444?quote=88888888-8888-4888-8888-888888888888)
+Quote · 7:30 am ₹50,400 [Review](/app/tenants/22222222-2222-2222-2222-222222222222/enquiries/44444444-4444-4444-4444-444444444444?quote=88888888-8888-4888-8888-888888888888)
 [button type=button: Details]
 {role=status}
 {label="Today's visits"}
 ## Today's visits
-- 10:30 Anita R.
-- 12:00 Priya S. +2 Bridal sarees
-- 16:00 Lakshmi Textiles Silk saree wholesale
+- 10:30 am Anita R.
+- 12 pm Priya S. +2 Bridal sarees
+- 4 pm Lakshmi Textiles Silk saree wholesale
 {label="This week's results"}
 ## This week's results
 - Enquiries 222

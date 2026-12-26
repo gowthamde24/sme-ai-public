@@ -68,7 +68,7 @@ describe("the lead sources page (night 4, item 4)", () => {
     const card = screen.getByRole("region", { hidden: false, name: "Your website form" });
     expect(within(card).getByText("Website form")).toBeInTheDocument();
     expect(within(card).getByText("Active")).toBeInTheDocument();
-    expect(within(card).getByText("Last lead: 2026-10-26 10:30")).toBeInTheDocument();
+    expect(within(card).getByText("Last lead: 2026-10-26 10:30 am")).toBeInTheDocument();
     expect(within(card).getByText(/12 received · Cost per lead: ₹15/)).toBeInTheDocument();
     expect(within(card).getByText("Its address ends in a1b2")).toBeInTheDocument();
   });

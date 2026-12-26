@@ -51,6 +51,7 @@ CALL_FIELDS = ("retry_busy", "retry_no_answer", "retry_call_later", "concurrent_
 CALL_NOT_YET: dict[str, str] = {
     "concurrent_calls": "calls at the same time", "detect_voicemail": "noticing voicemail", "voicemail_action": "what it does at voicemail", "silence_timeout_seconds": "how long it waits in silence",
     "max_call_seconds": "the longest call", "interruption_sensitivity": "how easily it stops when interrupted", "listening_sounds": "the small listening sounds", "contact_memory": "remembering the person between calls",
+    "detect_phone_menu": "noticing a phone menu", "phone_menu_action": "what it does at a phone menu", "auto_pause_refusals_per_hour": "stopping by itself after refused calls",
 }
 NOT_YET = "not_yet"
 SETTINGS: dict[str, Setting] = {

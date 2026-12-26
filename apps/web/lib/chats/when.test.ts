@@ -11,8 +11,8 @@ describe("when a held message goes", () => {
   const afterMidnight = Date.parse("2026-12-25T19:00:00Z"); // 00:30 on the 26th in India
   const nine = "2026-12-26T03:30:00Z"; // 09:00 on the 26th in India
   it("tomorrow before midnight, today after it, at 9:00 India time; a time in the past is nothing", () => {
-    expect(goesWhen(nine, evening)).toEqual({ day: "tomorrow", time: "9:00" });
-    expect(goesWhen(nine, afterMidnight)).toEqual({ day: "today", time: "9:00" });
+    expect(goesWhen(nine, evening)).toEqual({ day: "tomorrow", time: "9 am" });
+    expect(goesWhen(nine, afterMidnight)).toEqual({ day: "today", time: "9 am" });
     expect(goesWhen(nine, Date.parse("2026-12-26T04:00:00Z"))).toBeNull();
     expect(goesWhen("not a time", evening)).toBeNull();
   });

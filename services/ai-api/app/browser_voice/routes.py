@@ -118,7 +118,9 @@ def system_prompt(*, business: str, assistant: str, language: str, opening_line:
     return "\n".join(parts)
 
 
-def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Callable[[str, dict[str, Any]], None], on_ask: Callable[[], None], conversation_id: uuid.UUID | None = None, pin_language: str | None = None) -> Parts:
+def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Callable[[str, dict[str, Any]], None], on_ask: Callable[[], None], conversation_id: uuid.UUID | None = None, pin_language: str | None = None, *,
+                employee_id: uuid.UUID | None = None, app: Any = None) -> Parts:
+    """`employee_id`: said on the page of one AI employee (25 Dec 2026): every turn goes to the written chat's turn for THAT employee, none to the fast model, and the plan's yes may be spoken."""
     token, tenant = ctx.principal.token, ctx.tenant.id
     pin_box: dict[str, str | None] = {"lang": pin_language}   # the language the person chose on the assistant bar (None = auto); the pill can change it mid-session
     chosen, gender = voice_state(runtime, ctx)
@@ -159,7 +161,7 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
 
     def open_ask(conversation_id: uuid.UUID, message_id: uuid.UUID, text: str):  # type: ignore[no-untyped-def]
         # the same turn as the written chat (job EA): it decides again what the words are, runs the tool path or the planner, and ends in a typed reply
-        return start_turn(runtime, ctx, TurnIn(message_id=message_id, conversation_id=conversation_id, text=text, language=pin_box["lang"]))   # type: ignore[arg-type]
+        return start_turn(runtime, ctx, TurnIn(message_id=message_id, conversation_id=conversation_id, text=text, language=pin_box["lang"], employee_id=employee_id), app=app if employee_id else None)   # type: ignore[arg-type]
 
     def confirm(action_id: uuid.UUID, decision: str, second_confirm: bool = False) -> dict[str, Any]:
         if ctx.role != Role.OWNER:
@@ -171,7 +173,7 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
     ask = AskLlm(turns, emit)
     agents = getattr(runtime, "agents", None)
     fast: Any = own_thoughts.WithoutThoughts(bv.fast_llm(), lambda: spoken_language["now"])   # (the model's own notes: before the voice, the captions and the stored thread)
-    in_thread = bool(bv.fast_smalltalk and agents is not None and getattr(agents, "assistant_db", None) is not None)
+    in_thread = bool(bv.fast_smalltalk and employee_id is None and agents is not None and getattr(agents, "assistant_db", None) is not None)
     if in_thread and agents is not None:
 
         def refuse(exc: AgentDbError) -> dict[str, str]:
@@ -505,7 +507,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             if hasattr(parts.tts, "follow_up_gate"):
                 parts.tts.follow_up_gate = practice_session.note_follow_up
         else:
-            parts = await run_in_threadpool(build_parts, bv, runtime, ctx, lambda kind, data: box["emit"](kind, data), count_ask, thread, str(pin) if pin else None)
+            parts = await run_in_threadpool(build_parts, bv, runtime, ctx, lambda kind, data: box["emit"](kind, data), count_ask, thread, str(pin) if pin else None, employee_id=_employee_id(first), app=ws.app)
             session = VoiceSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=ledger, usage=usage, token=ctx.principal.token, mode=str(mode), usage_recorder=getattr(runtime, "usage", None))
         box["emit"] = session.emit
         try:

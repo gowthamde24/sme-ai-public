@@ -1,3 +1,4 @@
+import { parseHungUp } from "@/lib/calls/call-back";
 import { readMyProfileCached } from "../../me-read";
 import type { ClassicKind, NeedsCard, NeedsYouItem, RecentItem, Role, TodayData } from "@/components/v2/app/today/types";
 import { NOTHING_TODAY, weightOf } from "@/components/v2/app/today/types";
@@ -14,7 +15,7 @@ import { readDigest } from "./outbox-digest";
 import { readProposals, readSending, readStore, readWeek } from "./today-visits";
 import { targetPaths } from "./target-path";
 import { readAgentsCached, readTodayCached } from "./today-read";
-import { indiaClock, indiaDay } from "@/components/v2/app/today/time";
+import { indiaDay, indiaHhmm } from "@/components/v2/app/today/time";
 import type { LeadDeskToday } from "./lead-desk-today";
 
 /** The cards that ask for money (top up, renew a line): hidden for a billing-exempt workspace. */
@@ -83,6 +84,9 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
         const m = messages?.get(i.id);
         return { type: "outbox", key, at: i.at, id: i.id, customer, city: i.city, message: m ? { text: m.text, language: m.language, category: m.category, flags: m.flags, reason: m.reason, reasonText: m.reason_text, gloss: m.gloss_en, media: m.media.map((x) => ({ position: x.position, thumb_url: x.thumb_url })) } : null };
       }
+      if (i.kind === "hung_up") {
+        return { type: "person", key, at: i.at, id: i.target.id, ...(i.fromTestCall ? { test: true as const } : {}), followUp: { why: i.summary, callHref: `/app/tenants/${tenantId}/calls/${i.target.id}` }, hungUp: parseHungUp(i.ref), customer, city: i.city, ...(i.callBack !== undefined ? { callBack: i.callBack } : {}), leadHref: null, gist: null, visitAt: null, bookHref: null };
+      }
       if (i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed") {
         const b = briefs.get(i.id);
         const visitAt = i.kind === "visit_requested" ? (b?.visitAt ?? null) : null;
@@ -149,7 +153,7 @@ function bookHref(tenantId: string, visitAt: string | null, leadId: string | nul
   const q = new URLSearchParams();
   if (visitAt) {
     q.set("date", indiaDay(visitAt));
-    q.set("time", indiaClock(visitAt).padStart(5, "0"));
+    q.set("time", indiaHhmm(visitAt));
   }
   if (leadId) q.set("lead", leadId);
   const s = q.toString();

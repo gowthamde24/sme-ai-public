@@ -129,7 +129,7 @@ describe("the order of the steps and what each saves", () => {
     for (const t of ["Money: prices, discounts, advances and refunds", "Complaints", "Calls: your assistant asks you first"]) expect(within(waits).getByText(t)).toBeInTheDocument();
     const sending = document.querySelector('[data-setup="sending"]')!;
     expect(sending).toHaveTextContent("Automatic sending is off. New messages wait for you to approve them. You can switch it on later in Settings.");
-    expect(sending).toHaveTextContent("Quiet hours: nothing goes out from 21:00 to 09:00 (India time).");
+    expect(sending).toHaveTextContent("Quiet hours: nothing goes out from 9 pm to 9 am (India time).");
     expect(screen.getByRole("link", { name: "Open Automation settings" })).toHaveAttribute("href", `${BASE}/settings?section=agent`);
     expect(readLocal(T).agentSeen).toBe(true);
   });
@@ -139,7 +139,7 @@ describe("the order of the steps and what each saves", () => {
     next();
     next();
     expect(document.querySelector('[data-setup="sending"]')).toHaveTextContent(/On: routine replies go out by themselves/);
-    expect(document.querySelector('[data-setup="sending"]')).toHaveTextContent("20:00 to 08:00");
+    expect(document.querySelector('[data-setup="sending"]')).toHaveTextContent("8 pm to 8 am");
   });
   it("when the outbox settings cannot be read the step still says automatic sending is off by default and invents no hours", () => {
     gate(fresh({ sending: null }));
@@ -244,8 +244,8 @@ describe("the hours step", () => {
     expect(title()).toBe("When are you open?");
     const set = document.querySelector('[data-part="hours-set"]') as HTMLElement;
     expect(set).toHaveTextContent("Hours are set. Your days have different times:");
-    expect(set).toHaveTextContent("Monday09:00 – 19:00");
-    expect(set).toHaveTextContent("Sunday10:00 – 14:00");
+    expect(set).toHaveTextContent("Monday9 am – 7 pm");
+    expect(set).toHaveTextContent("Sunday10 am – 2 pm");
     expect(within(set).getByRole("link", { name: "Change the hours" })).toHaveAttribute("href", `${BASE}/visits?view=hours`);
     expect(screen.queryByRole("button", { name: "Save the hours" })).toBeNull();
     expect(screen.queryByLabelText("Opens")).toBeNull();

@@ -10,7 +10,7 @@ import { todayInIndia } from "../visits/dates";
 import { ConfirmationBox, useConfirmation, type AskConfirmation } from "../visits/ConfirmationBox";
 import { SlotPicker, type SlotChoice } from "../visits/SlotPicker";
 import type { SlotsResult } from "../visits/actions-types";
-import { indiaClock, indiaDay } from "../today/time";
+import { indiaDay, indiaHhmm } from "../today/time";
 import { say, type TodayWords } from "../today/today-words";
 import type { BookFromCall, BookFromCallResult } from "./book-from-call-types";
 
@@ -35,7 +35,7 @@ export type BookFromCallFormProps = {
 
 /** The day and the slot the form starts with: the clear time the caller agreed (the person still confirms), else today with no time picked (never a guess from the caller's words). */
 export function startChoice(asked: VisitAsked, now: number): SlotChoice {
-  if (asked.at) return { date: indiaDay(asked.at), slot: indiaClock(asked.at).padStart(5, "0") };
+  if (asked.at) return { date: indiaDay(asked.at), slot: indiaHhmm(asked.at) };
   return { date: todayInIndia(now), slot: null };
 }
 

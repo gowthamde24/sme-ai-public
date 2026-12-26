@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 
+import { clockWord } from "@/lib/jobs/clock-words";
 import type { Knows, KnowsItem, KnowsKey, Week, Weekday } from "@/lib/api/assistant-knows";
 import { formatRupeesShort } from "@/lib/money";
 
@@ -44,7 +45,7 @@ function hoursText(week: Week, t: Say): string {
   // (the parser builds the week from Monday to Sunday)
   for (const d of Object.keys(week) as Weekday[]) {
     const h = week[d];
-    const at = h ? `${h.open}–${h.close}` : t("sv6.hours.closed");
+    const at = h ? `${clockWord(h.open)}–${clockWord(h.close)}` : t("sv6.hours.closed");
     const last = parts.at(-1);
     if (last?.at === at) last.to = d;
     else parts.push({ from: d, to: d, at });

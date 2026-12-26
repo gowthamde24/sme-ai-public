@@ -22,6 +22,8 @@ export type CopyStart = {
   readonly names: Readonly<Record<Gender, readonly string[]>>;
   readonly voices: readonly CopyVoice[];
   readonly rules: readonly CopyRule[];
+  /** May the form ask what the job needs (EMPLOYEE_QUESTIONS on the API)? */
+  readonly questions: boolean;
 };
 /** What is the copy's own. A phone number is never part of it: a copy is on at once, so a number would let it answer customers before anybody has tried it. */
 export type CopyInput = { readonly name: string; readonly gender: Gender; readonly voiceId: string | null; readonly job: string; readonly neverSay: readonly string[]; readonly rules: readonly CopyRule[] };

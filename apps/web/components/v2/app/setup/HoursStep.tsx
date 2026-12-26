@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
+import { clockWord } from "@/lib/jobs/clock-words";
 import { SLOT_MINUTES, WEEKDAYS, type DayHours, type StoreSettings, type Weekday } from "@/lib/api/visits";
 
 import { say, type TodayWords } from "../today/today-words";
@@ -48,7 +49,7 @@ function SetHours({ words, lang, week, href }: { words: TodayWords; lang: string
           return (
             <li key={d} className="flex justify-between gap-3">
               <span>{weekdayName(i, lang)}</span>
-              <span className="tabular-nums">{h ? `${h.open} – ${h.close}` : say(words, "visits.hours.closed")}</span>
+              <span className="tabular-nums">{h ? `${clockWord(h.open)} – ${clockWord(h.close)}` : say(words, "visits.hours.closed")}</span>
             </li>
           );
         })}
@@ -117,7 +118,9 @@ function OneTimeHours({ words, lang, settings, saved, closedDates, save, onSaved
           </label>
           <select id="setup-open" value={open} onChange={(e) => setOpen(e.target.value)} className={`${field} tabular-nums`}>
             {(OPENS.includes(open) ? OPENS : [...OPENS, open].sort()).map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {clockWord(c)}
+              </option>
             ))}
           </select>
         </div>
@@ -127,7 +130,9 @@ function OneTimeHours({ words, lang, settings, saved, closedDates, save, onSaved
           </label>
           <select id="setup-close" value={close} onChange={(e) => setClose(e.target.value)} className={`${field} tabular-nums`}>
             {(CLOSES.includes(close) ? CLOSES : [...CLOSES, close].sort()).map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {clockWord(c)}
+              </option>
             ))}
           </select>
         </div>

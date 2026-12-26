@@ -54,7 +54,29 @@ def ctx() -> Any:
     return SimpleNamespace(principal=SimpleNamespace(token="t"), tenant=SimpleNamespace(id=SHOP, name="Padma Silks"))
 
 
-def runtime(says: str = "", *, copies_on: bool = True, down: bool = False) -> Any:
+SALES_ID, PAUSED_ID = "00000000-0000-4000-8000-0000000000e1", "00000000-0000-4000-8000-0000000000e2"
+SALES = {**MAIN, "id": SALES_ID, "name": "Kiran", "is_default": False, "persona_in": "employee", "status": "on", "role_code": "sales", "role_title": "wholesale desk", "responsibilities": ["quote_chase"], "style": "quick", "languages": ["en", "te"],
+         "auto_switch_language": True, "extra_instructions": "Ask how many pieces they need.", "never_say": ["exchange"], "autonomy": {"may_answer_prices": False}, "ask_first": [], "voices": {}, "hours": {"days": [1], "from_minute": 0, "to_minute": 1}}
+LIST = [{**MAIN, "is_default": True, "status": "on"}, {"id": COPY_ID, "name": "Arjun", "is_default": False, "status": "on", "copy_of_main": True, "voice_gender": "male", "copy_rules": []}, SALES, {**SALES, "id": PAUSED_ID, "status": "paused"}]
+
+
+class Mine:
+    """The business's own employees, read as the person who practises."""
+
+    asked = 0
+
+    def __init__(self, down: bool) -> None:
+        self.down = down
+
+    def employees(self, token: str, tenant: uuid.UUID) -> dict[str, Any]:
+        assert token == "t" and tenant == SHOP
+        self.asked += 1
+        if self.down:
+            raise RuntimeError("down")
+        return {"employees": LIST}
+
+
+def runtime(says: str = "", *, copies_on: bool = True, down: bool = False, list_down: bool = False) -> Any:
     store = ById()
     store.down = down
     bv = voice()
@@ -62,7 +84,7 @@ def runtime(says: str = "", *, copies_on: bool = True, down: bool = False) -> An
     llm = Llm(says)
     bv.fast_llm = lambda: llm
     repo = SimpleNamespace(get=lambda token, tenant: None, fact_pack=lambda token, tenant: RAW)
-    return SimpleNamespace(phone_inbound=server(store, copies_on=copies_on), browser_voice=bv, talk_training=repo, packs=None, assistant_settings=None, llm=llm)
+    return SimpleNamespace(phone_inbound=server(store, copies_on=copies_on), browser_voice=bv, talk_training=repo, packs=None, assistant_settings=None, llm=llm, employees=Mine(list_down))
 
 
 @pytest.fixture(autouse=True)
@@ -97,11 +119,67 @@ async def test_typed_practice_answers_as_the_copy() -> None:
 
 
 @arun
-@pytest.mark.parametrize("which", ["nobody", "another", "off"])
-async def test_typed_practice_without_a_copy_is_as_before(which: str) -> None:
-    plain, rt = runtime("जी, मैं अभी बता देती हूँ।"), runtime("जी, मैं अभी बता देती हूँ।", copies_on=which != "off")
-    assert await typed(plain, "थोक में साड़ी मिलेगी?", None) == await typed(rt, "थोक में साड़ी मिलेगी?", {"nobody": None, "another": uuid.uuid4(), "off": ME}[which]) == "जी, मैं अभी बता देती हूँ।"
-    assert told(rt.llm.system) == told(plain.llm.system) and "Arjun" not in rt.llm.system
+@pytest.mark.parametrize("which", ["nobody", "the main one", "off", "off, a stranger", "off, sales"])
+async def test_typed_practice_with_the_main_assistant_is_as_before(which: str) -> None:
+    plain, rt = runtime("जी, मैं अभी बता देती हूँ।"), runtime("जी, मैं अभी बता देती हूँ।", copies_on=not which.startswith("off"))
+    chosen = {"nobody": None, "the main one": uuid.UUID(MAIN["id"]), "off": ME, "off, a stranger": uuid.uuid4(), "off, sales": uuid.UUID(SALES_ID)}[which]
+    assert await typed(plain, "थोक में साड़ी मिलेगी?", None) == await typed(rt, "थोक में साड़ी मिलेगी?", chosen) == "जी, मैं अभी बता देती हूँ।"
+    assert told(rt.llm.system) == told(plain.llm.system) and "Arjun" not in rt.llm.system and "Kiran" not in rt.llm.system
+    assert rt.employees.asked == (1 if which == "the main one" else 0), "with the switch off nothing new is read"
+
+
+@arun
+@pytest.mark.parametrize("text", ["How much is the Kanchi saree?", "ok bye"])
+async def test_the_answer_says_which_employee_gave_it_and_nothing_new_for_the_main_one(text: str) -> None:
+    async def out(rt: Any, employee: Any) -> dict[str, Any]:
+        body = PracticeIn.model_validate({"language": "en", "turns": [{"who": "customer", "text": text}], "employee_id": employee})
+        return dict((await tt.practice_talk_training(ctx(), rt, body)).model_dump(mode="json", exclude_none=True))
+
+    assert (await out(runtime("Yes."), SALES_ID))["employee_id"] == SALES_ID and (await out(runtime("Yes."), COPY_ID))["employee_id"] == COPY_ID
+    assert set(await out(runtime("Yes."), None)) == set(await out(runtime("Yes.", copies_on=False), COPY_ID)) == {"reply", "ended", "handover", "simulated"}
+    route = next(r for r in tt.router.routes if getattr(r, "path", "").endswith("/talk-training/practice"))
+    assert getattr(route, "response_model_exclude_none", False) is True, "the body is the one of before for the main assistant"
+
+
+@arun
+async def test_any_other_employee_answers_with_its_own_job_tone_and_words_also_outside_its_hours() -> None:
+    rt = runtime("Yes, we have them.")
+    assert await typed(rt, "Do you have silk sarees?", uuid.UUID(SALES_ID), "en") == "Yes, we have them."
+    told_now = rt.llm.system
+    assert "YOU ARE Kiran, wholesale desk of this business." in told_now and "follow up on quotes" in told_now and "Ask how many pieces they need." in told_now
+    assert "Kanchi silk saree" in told_now and "12,500" not in told_now, "the shop's own facts; this employee says no price"
+    slow = runtime("Yes.")
+    slow.employees.employees = lambda token, tenant: {"employees": [{**SALES, "style": "casual"}]}
+    await typed(slow, "Do you have silk sarees?", uuid.UUID(SALES_ID), "en")
+    assert told(slow.llm.system) != told(told_now), "its tone reaches the instructions"
+    for words in ("You can exchange it any time.", "The Kanchi silk saree is Rs 12,500."):
+        assert await typed(runtime(words), "And?", uuid.UUID(SALES_ID), "en") != words, "its own never-say words and its price rule hold in code"
+
+
+@arun
+async def test_an_employee_answers_in_a_language_it_has() -> None:
+    rt = runtime("Yes.")
+    await typed(rt, "साड़ी मिलेगी क्या?", uuid.UUID(SALES_ID), "te")   # (typed in Hindi, which it does not have: it stays in the language of the call, as on a real one)
+    te = runtime("Yes.")
+    await typed(te, "చీర ఉందా?", uuid.UUID(SALES_ID), "te")
+    assert told(rt.llm.system) == told(te.llm.system)
+    other = runtime("Yes.")
+    await typed(other, "साड़ी मिलेगी क्या?", uuid.UUID(SALES_ID), "hi")   # not even the call's language: its own first one
+    en = runtime("Yes.")
+    await typed(en, "Any saree?", uuid.UUID(SALES_ID), "en")
+    assert told(other.llm.system) == told(en.llm.system)
+
+
+@arun
+@pytest.mark.parametrize(("which", "status", "code"), [("a stranger", 404, "not_found"), ("paused", 409, "practice_employee_off"), ("list down", 503, "practice_unavailable"), ("copy switched off meanwhile", 409, "practice_employee_off")])
+async def test_nobody_else_answers_in_the_chosen_ones_place(which: str, status: int, code: str) -> None:
+    rt = runtime("Hello.", list_down=which == "list down")
+    chosen = {"a stranger": uuid.uuid4(), "paused": uuid.UUID(PAUSED_ID)}.get(which, ME)
+    if which == "copy switched off meanwhile":
+        rt.phone_inbound.store.employee_runtime = lambda tenant, employee, line: MAIN
+    with pytest.raises(ApiError) as refused:
+        await typed(rt, "Hello?", chosen, "en")
+    assert (refused.value.status_code, refused.value.code) == (status, code) and rt.llm.system == ""
 
 
 @arun

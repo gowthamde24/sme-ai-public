@@ -154,6 +154,8 @@ from app.education.repository import PostgrestEducationRepository
 from app.education.routes import router as education_router
 from app.employees.copy_routes import router as employee_copy_router
 from app.employees.lookup import task_employee_lookup
+from app.employees.own_routes import router as employee_own_router
+from app.employees.question_routes import router as employee_question_router
 from app.employees.repository import EmployeeRepository
 from app.employees.routes import channels_router
 from app.employees.routes import router as employees_router
@@ -386,6 +388,7 @@ from app.telephony.repository import (
     SandboxCallError,
     VisitCancelledError,
 )
+from app.telephony.return_calls_routes import router as return_calls_router
 from app.telephony.routes import router as calls_router
 from app.telephony.service import CallsService
 from app.telephony.settings import gate_settings
@@ -866,6 +869,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         outreach_dial=_outreach_dial_service(settings, config, phone_inbound),
         tasks=_tasks_service(settings, config, phone_inbound, key_ring),
         task_calls=_task_calls_step(settings, config, phone_inbound),
+        return_calls=_return_calls_step(settings, config, phone_inbound),
         visit_lists=_visit_lists(settings, config, phone_inbound),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
@@ -931,6 +935,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             takeover_allowed=settings.takeover_allowed,
             search_enabled=settings.call_search,
             hand_over_on=settings.call_hand_over,
+            return_calls_on=settings.hung_up_auto_call and settings.hung_up_call_back,
         ),
         live_calls=live_calls,
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),
@@ -1077,6 +1082,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             else None
         ),
         employee_copy=settings.employee_copy,
+        employee_questions=settings.employee_questions,
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
         admin_outbound=_admin_outbound_service(config, settings),
@@ -1930,6 +1936,27 @@ def _task_calls_step(settings: Settings, config: AuthConfig, phone_inbound: Any)
     return TaskCallsStep(RpcClient(config.rest_url, config.anon_key), dialer)
 
 
+def _return_calls_step(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """The worker's step for people who hung up; None (404) unless HUNG_UP_AUTO_CALL (with
+    HUNG_UP_CALL_BACK) is on and this deployment places calls over VoiceLink."""
+    if not (settings.hung_up_auto_call and settings.hung_up_call_back):
+        return None
+    placer = getattr(phone_inbound, "outbound", None)
+    key_ring = getattr(phone_inbound, "key_ring", None)
+    if placer is None or key_ring is None or placer.provider != "voicelink":
+        logger.warning("HUNG_UP_AUTO_CALL is on but no call can be placed here: nobody is called")
+        return None
+    from app.telephony.return_calls import ReturnCallsStep
+
+    return ReturnCallsStep(
+        RpcClient(config.rest_url, config.anon_key),
+        placer,
+        key_ring,
+        shop_numbers=phone_inbound.gate_settings.shop_numbers,
+        say_ai_for=call_greeting_lookup(config.rest_url, config.anon_key),
+    )
+
+
 def _visit_lists(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
     """RC-VISIT1: uploads of people who visited the shop; None (404) while VISIT_CALLS is off."""
     if not settings.visit_calls:
@@ -2335,8 +2362,10 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)
     app.include_router(sell_lists_router)
+    app.include_router(employee_question_router)
     app.include_router(employee_copy_router)   # (before /employees/{id})
     app.include_router(employees_router)
+    app.include_router(employee_own_router)
     app.include_router(channels_router)
     app.include_router(outcomes_router)
     app.include_router(outcomes_customers_router)
@@ -2428,6 +2457,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(outreach_router)
     app.include_router(outreach_internal_router)
     app.include_router(tasks_internal_router)
+    app.include_router(return_calls_router)
     app.include_router(visit_lists_router)
     app.include_router(tasks_router)
     app.include_router(lead_finder_router)

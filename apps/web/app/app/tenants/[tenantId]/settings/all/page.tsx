@@ -77,16 +77,19 @@ import { readAssistant, readAssistantName, readAssistantNameForEdit } from "@/li
 import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { readCallSettings } from "@/lib/call-settings/source";
 import { readOwnVoice } from "@/lib/own-voice/source";
-import { aboutBusinessScreens, assistantScreens, autoReplyScreens, callScreens, callSettingsScreens, dpdpScreens, leadsScreens, openingLineScreens, ownVoiceScreens, pronunciationScreens, talkTrainingScreens, topupScreens, voicePickerScreens, voiceSampleScreens, planTierScreens, settingsOpen, supportAccessScreens } from "@/lib/screens/flag";
+import { aboutBusinessScreens, assistantScreens, autoReplyScreens, callScreens, callSettingsScreens, dpdpScreens, hungUpAutoCall, leadsScreens, openingLineScreens, ownVoiceScreens, pronunciationScreens, talkTrainingScreens, topupScreens, voicePickerScreens, voiceSampleScreens, planTierScreens, settingsOpen, supportAccessScreens } from "@/lib/screens/flag";
 import { previewAllowed } from "@/lib/screens/preview";
 import { AboutBusiness } from "@/components/v2/app/assistant/LazyAboutBusiness";
 import { enhanceAction } from ".././enhance-actions";
 import { AutoReply } from "@/components/v2/app/assistant/LazyAutoReply";
+import { ReturnCallSwitch } from "@/components/v2/app/assistant/LazyReturnCallSwitch";
 import { Pronunciation } from "@/components/v2/app/assistant/LazyPronunciation";
 import { PanelTabs } from "@/components/v2/app/assistant/PanelTabs";
 import { readPronunciation } from "@/lib/pronunciation/source";
 import { readAutoReply } from "@/lib/auto-reply/source";
+import { readReturnCall } from "@/lib/return-call/source";
 import { setAutoReplyAction } from "../../auto-reply-actions";
+import { setReturnCallAction } from "../../return-call-actions";
 import { apiFor } from "@/lib/context/server";
 import { VoicePicker } from "@/components/v2/app/assistant/LazyVoicePicker";
 import { readVoicePicker } from "@/lib/voice-picker/source";
@@ -274,7 +277,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   const showTier = planTierScreens() !== "off" || finder?.access === "upsell";
   const hasPlan = admin && (planScreens() !== "off" || topupScreens() !== "off" || showTier);
   // Settings > AI assistant (job DM): only while its flag is on, and only for the Owner (the people who run the business may be admins, but the assistant is the Owner's to set up)
-  const hasAssistant = tenant.role === "owner" && (assistantScreens() !== "off" || ownVoiceScreens() !== "off" || callSettingsScreens() !== "off" || openingLineScreens() !== "off" || voicePickerScreens() !== "off" || aboutBusinessScreens() !== "off" || autoReplyScreens() !== "off" || pronunciationScreens() !== "off" || talkTrainingScreens());
+  const hasAssistant = tenant.role === "owner" && (assistantScreens() !== "off" || ownVoiceScreens() !== "off" || callSettingsScreens() !== "off" || openingLineScreens() !== "off" || voicePickerScreens() !== "off" || aboutBusinessScreens() !== "off" || autoReplyScreens() !== "off" || pronunciationScreens() !== "off" || talkTrainingScreens() || hungUpAutoCall());
   // Settings > Activity (the assistant does the work, ASSISTANT_WORK_SCREENS): what the assistant changed on request, for the people who run the business
   const workMode = assistantWorkScreens(tenantId);
   const hasActivity = admin && workMode !== "off";
@@ -370,6 +373,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   const aboutApi = section === "assistant" ? apiFor(aboutBusinessScreens(), user.accessToken, tenantId) : null;
   const about = aboutApi ? await aboutApi.get().catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   const autoReply = section === "assistant" && autoReplyScreens() !== "off" ? await readAutoReply(assistantCtx).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
+  const returnCall = section === "assistant" && tenant.role === "owner" ? await readReturnCall(assistantCtx).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   // listening in and taking over a live call is not offered at launch (owner, 18 Nov; the API answers 409 takeover_unavailable): no switch here
   const pronunciation = section === "assistant" && pronunciationScreens() !== "off" ? await readPronunciation(assistantCtx).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   const openingLine = section === "assistant" && openingLineScreens() !== "off" ? await readOpeningLine(assistantCtx) : null;
@@ -460,6 +464,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                         securityHref="/app/security"
                       />
                     ) : null}
+                    {returnCall ? <ReturnCallSwitch words={wordsFor(lang, ["rcs."])} initial={returnCall} change={setReturnCallAction.bind(null, tenantId)} /> : null}
                     </>
                   ),
                   pronunciation: pronunciation?.mode === "ok" ? (
@@ -496,7 +501,6 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                         <CallSettingsAdvanced
                           words={wordsFor(lang, ["calls.", ...(jobsScreens() !== "off" ? ["jobs.rules."] : [])], ["asst.hours.from", "asst.hours.to", "asst.hours.t", ...["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => `asst.day.${d}`), "today.err.mfa", "today.err.mfa.link"])}
                           initial={callSettings.settings}
-                          locked={callSettings.lockedPurposes}
                           canEdit={tenant.role === "owner"}
                           mock={callSettingsScreens() === "mock"}
                           simple={sentenceForms()}

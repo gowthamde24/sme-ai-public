@@ -281,7 +281,7 @@ async def test_by_default_nothing_about_a_refused_caller_is_written_and_the_team
 
 
 def refused_call(key: str = "k") -> RefusedCall:
-    return RefusedCall(key=key, line=LINE, provider="voicelink", language="en", ending="998", hidden=False, keeper_for=lambda t: SimpleNamespace(keep=lambda c: True))
+    return RefusedCall(key=key, line=LINE, provider="voicelink", language="en", ending="998", hidden=False, keeper_for=lambda t: SimpleNamespace(keep_missed=lambda c: True))
 
 
 @arun

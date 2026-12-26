@@ -117,6 +117,7 @@ def copy_form(ctx: OwnerAdmin, runtime: RuntimeDep) -> JSONResponse:
         "names": {g: [n for n in names if n.casefold() not in taken][:3] for g, names in NAMES.items()},
         "voices": voices,
         "rules": [r for r in copies.RULES if r not in held],
+        "questions": bool(getattr(runtime, "employee_questions", False)),   # may the form ask what the job needs (question_routes.py)?
     })
 
 

@@ -41,9 +41,12 @@ describe("the start message of a practice call (C1's practice-call contract)", (
   it("is a practice_call with the chosen employee, and nothing a real call would not have", () => {
     expect(JSON.parse(startMessage("tok", "te", { mode: "practice_call", employeeId: PRIYA }))).toEqual({ type: "start", access_token: "tok", language: "te", mode: "practice_call", employee_id: PRIYA });
   });
-  it("sends no employee when none is chosen or the id is not one, and never in another mode", () => {
-    for (const [mode, employeeId] of [["practice_call", null], ["practice_call", "priya"], ["live", PRIYA], ["dictate", PRIYA]] as const) {
+  it("sends no employee when none is chosen or the id is not one, and never while dictating", () => {
+    for (const [mode, employeeId] of [["practice_call", null], ["practice_call", "priya"], ["live", null], ["live", "priya"], ["dictate", PRIYA]] as const) {
       expect(JSON.parse(startMessage("tok", "en", { mode, employeeId }))).not.toHaveProperty("employee_id");
     }
+  });
+  it("live talk on the page of one AI employee names that employee (docs/contracts/employees.md: the server changes the employee of the page and no other)", () => {
+    expect(JSON.parse(startMessage("tok", "en", { mode: "live", employeeId: PRIYA }))).toHaveProperty("employee_id", PRIYA);
   });
 });

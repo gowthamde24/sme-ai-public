@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { EMPLOYEE_LANGUAGES, STYLES, type EmployeePatch, type EmployeeStyle } from "@/lib/employees/types";
+import { EMPLOYEE_LANGUAGES, STYLES, isStyle, type EmployeePatch, type EmployeeTone } from "@/lib/employees/types";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 
 import { Radio, Tick } from "../../ds/Tick";
@@ -36,17 +36,17 @@ export function LanguagesCard({ emp, words, canEdit, actions, onChange }: TabPro
   );
 }
 
-/** How it speaks: the style (four plain choices), the speed (0.7 to 1.3) and the two language switches. One Save sends only what changed. */
+/** How it speaks: the style (four plain choices, and the tone it has when that is another one: it stays until somebody picks a different one), the speed (0.7 to 1.3) and the two language switches. One Save sends only what changed. */
 export function SpeakCard({ emp, words, canEdit, actions, onChange }: TabProps) {
   const t = makeT(words);
-  const [style, setStyle] = React.useState<EmployeeStyle | null>(emp.style);
+  const [style, setStyle] = React.useState<EmployeeTone | null>(emp.style);
   const [speed, setSpeed] = React.useState<number | null>(emp.speed);
   const [auto, setAuto] = React.useState(emp.autoSwitchLanguage);
   const [mix, setMix] = React.useState(emp.allowEnglishMixing);
   const save = useSave(onChange);
   const patch = (): EmployeePatch => {
     const p: EmployeePatch = {};
-    if (style !== emp.style && style !== null) p.style = style;
+    if (style !== emp.style && isStyle(style)) p.style = style;
     if (speed !== emp.speed && speed !== null) p.speed = speed;
     if (auto !== emp.autoSwitchLanguage) p.autoSwitchLanguage = auto;
     if (mix !== emp.allowEnglishMixing) p.allowEnglishMixing = mix;
@@ -62,6 +62,7 @@ export function SpeakCard({ emp, words, canEdit, actions, onChange }: TabProps) 
           {STYLES.map((s) => (
             <Radio key={s} name="emp-style" label={t(`emp.page.style.${s}`)} checked={style === s} disabled={!canEdit} onChange={() => (setStyle(s), touch())} />
           ))}
+          {emp.style !== null && !isStyle(emp.style) ? <Radio name="emp-style" label={t(`otp.style.${emp.style}`)} checked={style === emp.style} disabled={!canEdit} onChange={() => (setStyle(emp.style), touch())} /> : null}
         </div>
       </fieldset>
       <div>

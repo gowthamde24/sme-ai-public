@@ -2,7 +2,7 @@
 """An incoming call we could not take because every line was busy (23 Dec 2026): the shop still learns that somebody called, and the team learns that the lines are full.
 
 Until now such a call was closed after about 0.6 s and left nothing: no row, no number, no alert. Now:
-  * `MissedCalls` (only with REFUSED_CALLS_RECORD, off by default: the public privacy text must say first that such a number is kept) writes the call as a missed call: the same row as any other call nobody answered (state `busy`, never answered, no seconds, no cost: nothing is billed), so it is in the Missed list, in Today's missed count and
+  * `MissedCalls` (only with REFUSED_CALLS_RECORD or HUNG_UP_CALL_BACK, both off by default: the public privacy text must say first that such a number is kept) writes the call as a missed call: the same row as any other call nobody answered (state `busy`, never answered, no seconds, no cost: nothing is billed), so it is in the Missed list, in Today's missed count and
     in the `call.missed` webhook, and the caller's number goes where every call-back number goes (app/telephony/call_back_number.py: 14 days, emptied when somebody marks the call done, marked when it is on the do-not-call list).
   * `CapacityAlarm` tells the staff owner accounts by e-mail (the recipients of the other staff alerts): once when the live calls come within two of the limit, and about refused calls. Counts only.
 
@@ -127,7 +127,7 @@ class MissedCalls:
         except Exception as exc:  # noqa: BLE001 - which line it came in on is a detail
             log.warning("missed_call line_not_noted why=%s", exc.__class__.__name__)
         try:
-            call.keeper_for(tenant).keep(row)   # logs its own failure, without the number
+            call.keeper_for(tenant).keep_missed(row)   # logs its own failure, without the number
         except Exception as exc:  # noqa: BLE001
             log.error("missed_call number_not_kept why=%s", exc.__class__.__name__)
         if closed:

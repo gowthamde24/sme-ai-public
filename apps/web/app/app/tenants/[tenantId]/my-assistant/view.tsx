@@ -30,7 +30,7 @@ import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/type
 import { requireUser } from "@/lib/auth/session";
 import { readPackCached } from "@/lib/packs/read";
 import { exampleFor } from "@/lib/examples/examples";
-import { appV4, assistantStatusScreens, designV6, talkTrainingScreens, teachScreens, testCallButtons, myAssistantOpen } from "@/lib/screens/flag";
+import { appV4, assistantStatusScreens, designV6, employeeCopyScreens, talkTrainingScreens, teachScreens, testCallButtons, myAssistantOpen } from "@/lib/screens/flag";
 
 import { goLiveOrPauseAction } from "../my-assistant-actions";
 import { practiceCallAction } from "../talk-training-actions";
@@ -115,6 +115,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
             teach={teach}
             voiceLanguage={practiceStartLanguage(lineLang, businessLang)}
             employees={await practiceEmployees(user.accessToken, tenantId)}
+            typedToo={employeeCopyScreens()}
             testCallHref={testCallHref}
           />
         }

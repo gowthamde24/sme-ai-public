@@ -8,25 +8,26 @@ Main assistant 4 calls today Answers every call and chat unless another AI emplo
 Follow-up helper
 [button type=button: Ravi]
 తెలుగు · English · No calls today [Open](/app/tenants/22222222-2222-2222-2222-222222222222/employees/55555555-5555-4555-8555-555555555555)
+## What they do
 {label="Filter your team"} [All 8](/app/tenants/22222222-2222-2222-2222-222222222222/jobs current=true) [Running 5](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=running) [Needs you 2](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=needs_you) [Off 1](/app/tenants/22222222-2222-2222-2222-222222222222/jobs?filter=paused)
-[button type=button: New team member]
+[button type=button: Give a new job]
 {label="Needs you"}
-## Needs you 2
-[Follow-up helper Follow up on price questions and promises 2 messages need a template to go out](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Offer sender Send the festival offer to customers who said yes Ready to send to 38 customers](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604)
+### Needs you 2
+[Follow up on price questions and promises Follow-up helper 2 messages need a template to go out](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Send the festival offer to customers who said yes Offer sender Ready to send to 38 customers](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604)
 {label="Running"}
-## Running 5
-[Quick responder Call every new enquiry right away](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666601)
-[button type=button: Quick responder]
-[Receptionist Answer my calls when I can’t](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666602)
-[button type=button: Receptionist]
-[Priya Book and remind store visits](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666605)
-[button type=button: Priya]
-[Lead finder Find new businesses that could buy from me](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666606)
-[button type=button: Lead finder]
+### Running 5
+[Call every new enquiry right away Quick responder](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666601)
+[button type=button: Call every new enquiry right away]
+[Answer my calls when I can’t Receptionist](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666602)
+[button type=button: Answer my calls when I can’t]
+[Book and remind store visits Priya](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666605)
+[button type=button: Book and remind store visits]
+[Find new businesses that could buy from me Lead finder](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666606)
+[button type=button: Find new businesses that could buy from me]
 [Ravi Today: answered 2 calls · 0 missed · 1 message sent](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666609)
 [button type=button: Ravi]
 {label="Off"}
-## Off 1
-[Diwali calls Paused on 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
+### Off 1
+[Diwali calls Off since 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
 [button type=button: Turn on]
 [Do-Not-Call list Numbers your assistant leaves out of calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)

@@ -52,7 +52,10 @@ Not yet: the practice call with "What I'd change" (next part), recorded example 
 - **Response:** `{"reply": "…", "ended": false, "handover": false, "simulated": true}`. Send the next request with the reply appended as an `assistant` turn.
 - **Same as a real call:** the same call prompt, honesty, stop and hand-over rules. A "bye" is answered with the fixed closing line and `ended: true`.
 - **Draft training:** `training` lets the owner try unsaved changes. Without it, the saved training (or the defaults) is used.
-- **A copy of the main assistant** (25 Dec 2026, `EMPLOYEE_COPY`): optional `employee_id` = the copy answers with its own name, job and "never say" rules, a man with a man's words. Without it, with the switch off, or for a paused copy or another kind of employee: the main assistant answers. A copy that cannot be read is 503 `practice_unavailable`, never the main assistant in its place.
+- **With any AI employee** (25 Dec 2026, `EMPLOYEE_COPY`): optional `employee_id` = that employee answers with its own name, job, tone, price rules and "never say" words, on the shared facts of the business; a copy of the main assistant also with its own rules, a man with a man's words. An employee with languages of its own answers only in those. It answers outside its working hours too: this is practice.
+  - The answer then carries `employee_id` (who gave it). Without that key the main assistant answered: no id sent, the main one's id, or the switch off (the id is then ignored and the body is the one of before).
+  - 404 `not_found`: not an employee of this business (another business's looks the same). 409 `practice_employee_off`: it is switched off. 503 `practice_unavailable`: it could not be read. Never the main assistant in its place.
+  - "Teach this" saves into the shared knowledge: it changes the answers of ALL employees. The panel says so when there is more than one.
 - **Nothing is stored or sent, and there is no voice.**
 - **Errors:** 503 `practice_unavailable` when no model is configured or it did not answer; 429 `practice_busy` past 120 turns an hour in a workspace.
 

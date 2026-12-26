@@ -1,4 +1,5 @@
 import type { ConfirmAction } from "@/lib/api/turns";
+import { pageEmployee } from "@/lib/assistant-work/page-employee";
 import type { LeadFinderCard } from "@/lib/lead-finder/types";
 
 import { backgroundAddress } from "./background";
@@ -87,7 +88,7 @@ export class VoiceClient {
     const ws = this.o.socket(this.o.url);
     this.ws = ws;
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => ws.send(startMessage(this.o.token, this.snap.language, { mode: this.o.mode, conversationId: this.o.conversationId, sttLanguage: this.o.sttLanguage, employeeId: this.o.employeeId, rehearse: this.o.rehearse }));
+    ws.onopen = () => ws.send(startMessage(this.o.token, this.snap.language, { mode: this.o.mode, conversationId: this.o.conversationId, sttLanguage: this.o.sttLanguage, employeeId: this.o.employeeId ?? (this.o.mode === undefined || this.o.mode === "live" ? pageEmployee() : null), rehearse: this.o.rehearse }));
     ws.onmessage = (event) => this.message(event.data);
     ws.onclose = (event) => this.closed(event);
     ws.onerror = () => undefined; // a close follows

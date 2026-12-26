@@ -93,11 +93,11 @@ describe("Rules: working hours", () => {
     fireEvent.click(within(c).getByRole("radio", { name: "Only these hours" }));
     fireEvent.change(within(c).getByLabelText("From"), { target: { value: "09:00" } });
     fireEvent.click(save(c));
-    expect(await within(c).findByRole("alert")).toHaveTextContent("Hours must be inside 10:00 to 21:00.");
+    expect(await within(c).findByRole("alert")).toHaveTextContent("Hours must be inside 10 am to 9 pm.");
     fireEvent.change(within(c).getByLabelText("From"), { target: { value: "10:00" } });
     fireEvent.change(within(c).getByLabelText("To"), { target: { value: "22:00" } });
     fireEvent.click(save(c));
-    expect(await within(c).findByRole("alert")).toHaveTextContent("Hours must be inside 10:00 to 21:00.");
+    expect(await within(c).findByRole("alert")).toHaveTextContent("Hours must be inside 10 am to 9 pm.");
     expect(a.patch).not.toHaveBeenCalled();
   });
 
@@ -118,7 +118,7 @@ describe("Rules: working hours", () => {
     const c = await card("Working hours");
     fireEvent.click(within(c).getByRole("radio", { name: "Only these hours" }));
     fireEvent.click(save(c));
-    expect(await within(c).findByRole("alert")).toHaveTextContent("Hours must be inside 10:00 to 21:00.");
+    expect(await within(c).findByRole("alert")).toHaveTextContent("Hours must be inside 10 am to 9 pm.");
   });
 });
 

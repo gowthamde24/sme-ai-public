@@ -41,9 +41,9 @@ describe("the reason chips", () => {
 
 describe("the times of the Outbox, in the Indian day", () => {
   it("a time today is the clock; another day is the day and the clock", () => {
-    expect(stamp("2026-10-14T03:30:00Z", NOW)).toBe("9:00");
-    expect(stamp("2026-10-13T15:45:00Z", NOW)).toBe("13 Oct, 21:15");
-    expect(stamp("2026-10-14T18:45:00Z", NOW)).toBe("15 Oct, 0:15"); // past midnight in India is tomorrow
+    expect(stamp("2026-10-14T03:30:00Z", NOW)).toBe("9 am");
+    expect(stamp("2026-10-13T15:45:00Z", NOW)).toBe("13 Oct, 9:15 pm");
+    expect(stamp("2026-10-14T18:45:00Z", NOW)).toBe("15 Oct, 12:15 am"); // past midnight in India is tomorrow
   });
 });
 

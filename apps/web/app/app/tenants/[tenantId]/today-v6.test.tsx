@@ -66,14 +66,27 @@ describe("what the page gives Today for the design system v6", () => {
 
   it("the placeholder name 'My business' is missing too", async () => {
     jar.set(PHONE_COOKIE, MOCK_NUMBER);
-    const v = await readV6(args({ shop: "My business" }));
+    const v = await readV6(args({ role: "admin", shop: "My business" }));
     expect(v?.dayOne?.missing).toEqual(["business_name"]);
     expect(v?.dayOne?.steps[0].done).toBe(false);
   });
 
+  it("one way to start the setup: while the Owner has the big button there is no checklist and no 'Finish setup'; the Admin, who has no button, and ?setup=1 get the checklist", async () => {
+    readFacts.mockResolvedValue({ catalogue_has_items: false, lead_source_added: false });
+    const owner = await readV6(args());
+    expect(owner?.setupCta).not.toBeNull();
+    expect(owner?.dayOne).toBeNull();
+    expect(owner?.started).toBeNull();
+    for (const over of [{ role: "admin" as const }, { setup: "1" }]) {
+      const v = await readV6(args(over));
+      expect(v?.setupCta).toBeNull();
+      expect(v?.dayOne).not.toBeNull();
+    }
+  });
+
   it("a fact that cannot be read is 'not done'", async () => {
     readFacts.mockRejectedValue(new Error("down"));
-    const v = await readV6(args());
+    const v = await readV6(args({ role: "admin" }));
     expect(v?.dayOne?.steps.find((s) => s.id === "catalogue")?.done).toBe(false);
   });
 

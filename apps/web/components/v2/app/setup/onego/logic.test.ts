@@ -88,7 +88,7 @@ describe("the edit boxes", () => {
 });
 
 it("hours in words: days that are alike together, a closed day named", () => {
-  expect(hoursLines(WEEK, (k) => k.replace("sv6.hours.", ""))).toEqual(["mon–sat 09:00–19:00", "sun closed"]);
+  expect(hoursLines(WEEK, (k) => k.replace("sv6.hours.", ""))).toEqual(["mon–sat 9 am–7 pm", "sun closed"]);
 });
 it("the kinds of file", () => {
   expect(["jpg", "gif", "pdf", "xlsx", "csv", "docx", "txt"].every(fileAllowed)).toBe(true);

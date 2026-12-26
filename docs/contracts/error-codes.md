@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (657)
+## Codes (659)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `approval_needed` | 409 | jobs |  | approval | This needs the Owner's OK first. Nothing has started. |
 | `archived` | 409 | agent_runs, crm, enquiries, evidence |  |  | This record is archived; an admin must restore it first. |
 | `asked_too_soon` | 429 | connectors, notify_out | yes |  | Please wait a few minutes before asking again. |
-| `assistant_context_unavailable` | 503 | assistant_context, not_answered |  |  | The assistant's notes are not available right now. |
+| `assistant_context_unavailable` | 503 | assistant_context, employees, not_answered |  |  | The assistant's notes are not available right now. |
 | `assistant_not_ready` | 409 | assistant_status, jobs |  | missing | The assistant needs a business name and a connected phone number before it can go live. |
 | `assistant_not_set_up` | 409 | assistant_settings |  |  | Set up your AI assistant first (Settings, AI assistant); then its name can be changed here. |
 | `assistant_settings_unavailable` | 503 | assistant_settings |  |  | The assistant settings are not available right now. |
@@ -185,7 +185,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_failed` | 502 | followups |  |  | The follow-up rules could not be run. Nothing was recorded. |
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
-| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, whatsapp |  |  | Not allowed. |
+| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, telephony, turns, whatsapp |  |  | Not allowed. |
 | `forbidden_field` | 403 | assistant_context |  |  | Only the Owner can set this. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
@@ -388,7 +388,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_staff` | 403 | admin |  |  | This is for Stack19 staff only. |
 | `not_switchable` | 409 | today |  |  | This helper has no switch of its own yet. |
 | `not_waiting` | 409 | outbox |  |  | That message is no longer waiting. |
-| `not_yet` | 422 | assistant_work |  |  | New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have. |
+| `not_yet` | 409, 422 | assistant_work, turns |  |  | This can't be changed here yet; nothing was changed. |
 | `notes_full` | 422 | not_answered |  |  | Your notes are full (20,000 characters). Shorten them, then save the answer again. |
 | `nothing_found` | 422 | assistant_context |  |  | Nothing could be read from that. Tell me a little more about the business. |
 | `nothing_to_add` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
@@ -469,6 +469,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `policy_acceptance_required` | 403 | privacy |  | privacy, terms | The terms or the privacy notice changed. Read and accept the new version to continue. |
 | `policy_version_outdated` | 409 | dpdp, integrations |  |  | The privacy notice has changed. Please read it again and send the form again. |
 | `practice_busy` | 429 | talk_training | yes |  | That's a lot of practice for one hour. Try again a little later. |
+| `practice_employee_off` | 409 | talk_training |  |  | This AI employee is switched off. Switch it on to practise with it. |
 | `practice_unavailable` | 503 | talk_training |  |  | Practice is not available right now. |
 | `preview_expired` | 410 | assistant_context |  |  | That preview is too old. Read the file again. |
 | `preview_unavailable` | 503 | conversation |  |  | Voice preview is not available right now. |
@@ -536,6 +537,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `requirement_confirmed` | 409 | main |  |  | This enquiry already has a confirmed requirement. Discard it first. |
 | `requirement_not_confirmed` | 409 | main, quotes |  |  | Confirm the requirement before quoting it. |
 | `requirement_not_draft` | 409 | main |  |  | That requirement is no longer a draft. |
+| `return_call_unavailable` | 409 | telephony |  |  | Your assistant cannot call people back by itself yet. |
 | `role_not_allowed` | 403 | main |  |  | You cannot give or change that role. Owners are added by the operator. |
 | `run_limit_reached` | 429 | assistant, main | yes |  | Too many agent runs. Try again later. |
 | `run_not_running` | 409 | main |  |  | That run is not running. |
@@ -633,7 +635,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
 | `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, telephony, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
-| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, not_answered, numbers, opening, orders, outbox, outcomes, real_data_door, scheduler, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
+| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, employees, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, not_answered, numbers, opening, orders, outbox, outcomes, real_data_door, scheduler, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_cancelled` | 409 | main |  |  | This visit was cancelled. Book again in Visits. |

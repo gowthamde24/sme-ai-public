@@ -30,6 +30,7 @@ class CallBackOut(BaseModel):
     phone: str   # +digits
     on_do_not_call: bool   # the number is on the business's do-not-call list: they asked for THIS call back, and the assistant and campaigns still never dial it
     expires_at: datetime
+    why: Literal["hung_up", "not_through"] | None = None   # null: the caller asked to be called back; else nobody could help them (HUNG_UP_CALL_BACK; kept 7 days instead of 14)
 
 
 class VisitAskedOut(BaseModel):
@@ -292,6 +293,20 @@ class HandOverIn(BaseModel):
     days: Annotated[list[Annotated[int, Field(strict=True, ge=1, le=7)]], Field(min_length=1, max_length=7)]
     from_minute: Annotated[int, Field(strict=True, ge=0, le=1439)]
     to_minute: Annotated[int, Field(strict=True, ge=1, le=1440)]
+
+
+class ReturnCallOut(BaseModel):
+    """May the assistant itself call a person back, once, who hung up or could not get through (HUNG_UP_AUTO_CALL)? `enabled` false is the default. `available`: this deployment can do it at all."""
+
+    model_config = ConfigDict(extra="forbid")
+    available: bool = False
+    enabled: bool = False
+    updated_at: datetime | None = None
+
+
+class ReturnCallIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
 
 
 class TakeOverSettingOut(BaseModel):

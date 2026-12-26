@@ -1,14 +1,11 @@
 /**
  * Moments for Today, all in the Indian day (the business is in India) with a fixed zone and locale, so the server and the browser draw the same text and a test can pin the clock.
  */
-const clockParts = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
-
-/** "9:00", "18:05": 24-hour, no leading zero on the hour. */
-export function indiaClock(iso: string): string {
-  const parts = clockParts(iso);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${Number(get("hour"))}:${get("minute")}`;
-}
+import { timeInIndia } from "@/lib/jobs/clock-words";
+/** "9 am", "6:05 pm". */
+export const indiaClock = timeInIndia;
+/** "09:00", "18:05": the same time for the machine (a slot of the visits page, an address), never to read. */
+export const indiaHhmm = (iso: string): string => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 
 /** The Indian calendar day of a moment as "YYYY-MM-DD". */
 export function indiaDay(iso: string): string {

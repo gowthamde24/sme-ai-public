@@ -45,7 +45,7 @@ describe("what a decision says it did (only what really happened)", () => {
     expect(decidedToast(message({ status: "sent", customer: null }), t, NOW)).toBe("Sent to a customer.");
   });
   it("a queued message says when it goes out: the hour in India for the quiet hours, 'on its way' otherwise", () => {
-    expect(decidedToast(message({ status: "queued", reason: "quiet_hours", scheduled_for: "2026-10-11T03:30:00Z" }), t, NOW)).toBe("Approved. It goes out at 9:00.");
+    expect(decidedToast(message({ status: "queued", reason: "quiet_hours", scheduled_for: "2026-10-11T03:30:00Z" }), t, NOW)).toBe("Approved. It goes out at 9 am.");
     expect(decidedToast(message({ status: "queued", reason: "owner_approved", scheduled_for: "2026-10-11T01:00:00Z" }), t, NOW)).toBe("Approved. It is on its way.");
     expect(decidedToast(message({ status: "queued", reason: "owner_approved", scheduled_for: null }), t, NOW)).toBe("Approved. It is on its way.");
   });

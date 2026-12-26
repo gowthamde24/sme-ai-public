@@ -12,8 +12,11 @@ log = logging.getLogger("app.tasks.worker_calls")
 
 
 class TaskCallsPass:
+    PATH = "/v1/internal/tasks/calls"
+    NAME = "task calls"
+
     def __init__(self, api_url: str, *, limit: int = 5, wait_s: float = 60.0, client: httpx.Client | None = None) -> None:
-        self._url = api_url.rstrip("/") + "/v1/internal/tasks/calls"
+        self._url = api_url.rstrip("/") + self.PATH
         self._limit = max(1, min(int(limit), 5))
         self._client = client or httpx.Client(timeout=wait_s)
 
@@ -22,12 +25,19 @@ class TaskCallsPass:
         try:
             r = self._client.post(self._url, json={"limit": self._limit}, headers={"authorization": f"Bearer {token}"})
         except httpx.HTTPError as exc:
-            log.error("task calls: the API did not answer (%s)", exc.__class__.__name__)
+            log.error("%s: the API did not answer (%s)", self.NAME, exc.__class__.__name__)
             return None
         if r.status_code == 404:
             return None   # TASKS_DIALER is empty there: nothing to do
         if r.status_code != 200:
-            log.error("task calls: the API answered %s", r.status_code)
+            log.error("%s: the API answered %s", self.NAME, r.status_code)
             return None
         body = r.json()
         return {k: int(v) for k, v in body.items()} if isinstance(body, dict) else None
+
+
+class ReturnCallsPass(TaskCallsPass):
+    """HUNG_UP_AUTO_CALL (25 Dec 2026): the same request for the people who hung up (app/telephony/return_calls.py). The API answers 404 while it is off there."""
+
+    PATH = "/v1/internal/telephony/return-calls"
+    NAME = "return calls"

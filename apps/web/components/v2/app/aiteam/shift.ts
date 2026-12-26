@@ -1,3 +1,4 @@
+import { fmtMinutes } from "@/lib/jobs/clock";
 import type { AiTeamDay, FlowKey, Helper, Lane, Mark, MarkKind, StatusNow } from "@/lib/api/ai-team";
 
 /**
@@ -17,7 +18,7 @@ export function dateOf(iso: string): string {
   return new Date(Date.parse(iso) + IST_OFFSET_MIN * 60_000).toISOString().slice(0, 10);
 }
 const hhmm = (s: string): number => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
-export const clock = (minute: number): string => `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+export const clock = (minute: number): string => fmtMinutes(minute);
 export const clockOf = (iso: string): string => clock(minuteOfDay(iso));
 /** "1:24" for 84 seconds. */
 export const duration = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

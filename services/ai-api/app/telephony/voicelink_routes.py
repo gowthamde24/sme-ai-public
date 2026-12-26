@@ -27,7 +27,7 @@ from fastapi.responses import JSONResponse
 
 from app.connectors.phone import normalise, normalise_line
 from app.errors import not_found
-from app.telephony import closed_line, gate, inbound, voicelink
+from app.telephony import closed_line, gate, inbound, return_words, voicelink
 from app.telephony.inbound_routes import (
     InboundService,
     OutboundCall,
@@ -196,6 +196,13 @@ def _uuid(value: Any) -> uuid.UUID | None:
         return None
 
 
+def _known_call(service: InboundService, purpose: str, kind: str) -> bool:
+    """A call back to a person who hung up is its own purpose AND its own kind, never one without the other, and only while HUNG_UP_AUTO_CALL is on."""
+    if purpose == gate.RETURN_CALL or kind == return_words.KIND:
+        return purpose == gate.RETURN_CALL and kind == return_words.KIND and service.gate_settings.return_calls
+    return purpose in PURPOSES and kind in ("test", "goal", "task")
+
+
 async def _outbound(service: InboundService, bv: Any, live: Any, wire: Any, line: Any, start: Any, began: float) -> None:
     """A call WE placed: VoiceLink dialled the person and, now that they answered, opened our bot. Admitted only when its row is a VoiceLink call of ours that is still waiting (a replay or a stranger has no such row), the
     workspace's VoiceLink line is one of the two numbers of the call, and the sandbox/concurrency rules of the gate hold again (the gate decided when the call was placed; the answer is what opens the audio)."""
@@ -204,7 +211,7 @@ async def _outbound(service: InboundService, bv: Any, live: Any, wire: Any, line
     language, purpose, kind = custom.get("lang", ""), custom.get("p", ""), custom.get("k", "")
     if service.gate_settings.mode == "off":
         return await _refuse(wire, line, "telephony_off")
-    if row is None or tenant is None or language not in LANGUAGES or purpose not in PURPOSES or kind not in ("test", "goal", "task"):
+    if row is None or tenant is None or language not in LANGUAGES or not _known_call(service, purpose, kind):
         return await _refuse(wire, line, "bad_request")
     ours = None
     callee = None
@@ -246,7 +253,7 @@ async def _outbound(service: InboundService, bv: Any, live: Any, wire: Any, line
     tone, owner_test, intro = PENDING.take_extras(row) if kind in ("goal", "task") else ("friendly", False, None)
     person = PENDING.take_person(row) if kind in ("goal", "task") else (None, None)
     employee_id = PENDING.take_employee(row)
-    job = PENDING.take_job(row) if kind in ("goal", "task") else None
+    job = PENDING.take_job(row) if kind in ("goal", "task") else return_words.JOB if kind == return_words.KIND else None
     source = PENDING.take_source(row) if kind in ("goal", "task") else None   # speed to lead: where the enquiry behind this call was sent
     outbound = OutboundCall(row_id=row, language=language, purpose=purpose, goal=goal, opening_line=opening_for(kind, language, tone, source_tag=source), kind=kind, tone=tone, source_tag=source, owner_test=owner_test, introduce=intro, person_name=person[0], person_gender=person[1], questions=questions, job=job, employee_id=employee_id)
     full = dataclasses.replace(start, from_number=callee, to_number=ours)   # the pipeline reads the call as "the person -> our line", like every other provider

@@ -27,7 +27,7 @@ describe("a visit: what it shows", () => {
     const a = screen.getByRole("article");
     expect(within(a).getByRole("heading")).toHaveTextContent("Priya S. + 2 · Hyderabad");
     expect(within(a).getByText("3 people")).toBeInTheDocument();
-    expect(within(a).getByText("10:30")).toBeInTheDocument();
+    expect(within(a).getByText("10:30 am")).toBeInTheDocument();
     expect(within(a).getByText("Sri Lakshmi Silks")).toBeInTheDocument();
     expect(within(a).getByText("Bridal sarees")).toBeInTheDocument();
     expect(within(a).getByText("Coming with her mother")).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("a visit: the steps", () => {
     expect(screen.getByText(/waits for the customer to confirm again/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Move the visit" })).toBeDisabled();
     await act(async () => fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-10-15" } }));
-    await click(/^12:00/);
+    await click(/^12 pm/);
     await click("Move the visit");
     expect(actions.move).toHaveBeenCalledWith(visit().id, "2026-10-15", "12:00");
     expect(screen.getByRole("status")).toHaveTextContent(/^Moved to /);

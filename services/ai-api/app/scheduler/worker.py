@@ -82,7 +82,11 @@ from app.outbox.adapter import ChannelAdapter, build_adapter
 from app.outbox.service import media_signer
 from app.outbox.voice_hook import VoiceNotes
 from app.outreach.runner import OutreachRunner
-from app.outreach.wiring import build_outreach_runner, build_task_calls_pass
+from app.outreach.wiring import (
+    build_outreach_runner,
+    build_return_calls_pass,
+    build_task_calls_pass,
+)
 from app.phone_numbers.wiring import build_phone_numbers
 from app.privacy.housekeeping import Housekeeping
 from app.privacy.repository import PostgrestPrivacyRepository
@@ -141,6 +145,7 @@ class Worker:
         dpdp_jobs: DpdpJobs | None = None,
         outreach: OutreachRunner | None = None,
         task_calls: Any = None,
+        return_calls: Any = None,
         phone_numbers: Any = None,
         usage_alerts: UsageAlerts | None = None,
         call_reconcile: Callable[[str], int] | None = None,
@@ -206,6 +211,7 @@ class Worker:
         self._dpdp_jobs = dpdp_jobs
         # job DR A3: new leads for the standing rules, the calls that are due (fake dialer only), the hand-off reminders
         self._outreach = outreach
+        self._return_calls = return_calls   # HUNG_UP_AUTO_CALL: the API calls back, once, people who hung up (app/telephony/return_calls.py)
         self._task_calls = task_calls   # "Call people": the API starts the next calls of the approved lists (app/tasks/worker_calls.py)
         self._phone_numbers = phone_numbers   # gives back the numbers of closed workspaces (app/phone_numbers)
         # job DS part E2: the 80 and 100 percent alerts (e-mail and a FAKE WhatsApp message to the owner) and the close of a period (one overage invoice); only while the platform's billing switch is on
@@ -301,6 +307,7 @@ class Worker:
             self._meta_leads_pass(token)   # before the outreach step: a lead fetched now is followed up in this tick
             self._outreach_pass(token)
             self._task_calls_pass(token)
+            self._return_calls_pass(token)
             self._closed_lines_pass(token)
             self._usage_alerts_pass(token)
             self._call_reconcile_pass(token)
@@ -442,6 +449,14 @@ class Worker:
             self._task_calls.run(token)
         except Exception as exc:
             logger.error("task calls pass crashed: %s", exc.__class__.__name__)
+
+    def _return_calls_pass(self, token: str) -> None:
+        if self._return_calls is None:
+            return
+        try:
+            self._return_calls.run(token)
+        except Exception as exc:
+            logger.error("return calls pass crashed: %s", exc.__class__.__name__)
 
     def _closed_lines_pass(self, token: str) -> None:
         if self._phone_numbers is None:
@@ -839,6 +854,7 @@ def build_worker(settings: Settings) -> Worker:
         dpdp_jobs=build_dpdp_jobs(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
         outreach=build_outreach_runner(settings, config.rest_url, config.anon_key),
         task_calls=build_task_calls_pass(settings),
+        return_calls=build_return_calls_pass(settings),
         phone_numbers=build_phone_numbers(settings, config.rest_url, config.anon_key, build_workspace_secrets(settings, config.rest_url, config.anon_key)),
         auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key),
         away_reply=AwayReplyRunner(PostgrestAwayReplyRepository(config.rest_url, config.anon_key)),
