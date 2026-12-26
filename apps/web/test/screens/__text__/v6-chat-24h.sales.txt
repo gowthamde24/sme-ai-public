@@ -5,7 +5,7 @@ WhatsApp and website messages · your assistant answers, you approve what matter
 [button type=submit: Search]
 {label="Chats"}
 {label="Filter chats"} [All 3](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000001 current=true) [Needs you 1](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000001?filter=needs_you) [By assistant 0](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000001?filter=assistant) [Done 1](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000001?filter=done)
-- [R Ravi Kumar 9:00 Do you have red sarees? Needs you](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000001 current=true)
+- [R Ravi Kumar 9 am Do you have red sarees? Needs you](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000001 current=true)
 - [A Asha Rao Yesterday You: Thank you, see you soon. Answered](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000002)
 - [M Meena Devi Sun You: See you on Saturday. Visit booked](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000003)
 {label="Ravi Kumar"} [All chats](/app/tenants/22222222-2222-2222-2222-222222222222/chats) R
@@ -14,9 +14,9 @@ WhatsApp · came from WhatsApp [Customer](/app/tenants/22222222-2222-2222-2222-2
 {role=note} This customer's 24 hours are over. Only a WhatsApp-approved template can go now. When Ravi writes again, you can type freely. Closed 7 Oct, 9:00 am.
 {label="Messages"}
 - Today
-- Do you have red sarees? 9:00
-- Welcome! Photos: 1 9:05 ✓✓
-- Yes, we have red sarees. The price is 4,500 each. 9:10 Waiting for OK
+- Do you have red sarees? 9 am
+- Welcome! Photos: 1 9:05 am ✓✓
+- Yes, we have red sarees. The price is 4,500 each. 9:10 am Waiting for OK
 form:
 ### Pick an approved template
 Hello Ravi, we tried to call you. Reply when you can. shop_update
@@ -48,6 +48,6 @@ details (open):
 summary:
 ### History
 ⌄
-- 10:40 · Call : Wants 20 Kanchi silk sarees for a wedding, visiting Saturday
+- 10:40 am · Call : Wants 20 Kanchi silk sarees for a wedding, visiting Saturday
 - Yesterday · Quote : Quote 12
 - Sun · First contact : IndiaMART

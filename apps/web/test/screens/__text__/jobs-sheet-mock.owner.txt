@@ -67,6 +67,6 @@ Phone call and WhatsApp D Demo Silks (synthetic) Business account Hi Lakshmi! Wo
 [button type=button: Ravi]
 {label="Off"}
 ### Off 1
-[Diwali calls Paused on 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
+[Diwali calls Off since 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
 [button type=button: Turn on]
 [Call list Could not be read just now](/app/tenants/22222222-2222-2222-2222-222222222222/call-list) [Do-Not-Call list Numbers your assistant leaves out of calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)

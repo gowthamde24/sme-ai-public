@@ -1,9 +1,9 @@
 # My assistant
-Not live What your assistant knows, how it sounds and its rules. Everything already has a working default.
-[button type=button: Go live]
-{label="Go live"}
-## Go live
-Not answering customers now. Practise first, or go live with the defaults. What is needed
+Not on yet What your assistant knows, how it sounds and its rules. Everything already has a working default.
+[button type=button: Turn on]
+{label="Turn on"}
+## Turn on
+Not answering customers now. Practise first, or turn it on with the defaults. What is needed
 - ✓ Your business name Done
 - ✓ A phone number for calls Done
 Only these two are needed. Everything else has a working default. You can also change

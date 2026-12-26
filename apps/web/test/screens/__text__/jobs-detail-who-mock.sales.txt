@@ -11,7 +11,7 @@ in a
 <select label="This team member speaks … in a … voice from …. (2)" disabled>
   options: friendly* | respectful | short and quick=quick
 voice from the business number .
-friendly “Hi Suresh, …” · +91 98480 xxx10 What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am → call at 9:30 am. Quick responder talks in Telugu from the business number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
+friendly “Hi Suresh, …” · +91 98480 xxx10 If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
 ## When
 Call new enquiries
 <select label="Call new enquiries" disabled>
@@ -31,7 +31,8 @@ What it will do: Ravi fills your form at 8:15 pm → thank-you WhatsApp at 9 am 
 - 9:30 am call
 ## What it says
 On a call · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about our silk sarees. Which occasion is it for? ”
-## What it finds out
+summary:
+## What it finds out 3
 <checkbox label="Which occasion it is for" disabled checked>
 Which occasion it is for
 <checkbox label="Their budget" disabled checked>
@@ -40,7 +41,8 @@ Their budget
 When they can visit the store
 <checkbox label="Colour or fabric they like" disabled>
 Colour or fabric they like
-## FAQs it can answer
+summary:
+## FAQs it can answer 2
 Your assistant uses these when a customer asks. Example: Do you open on Sundays?
 - Do you open on Sundays? Yes, from 10 am to 8 pm. We are closed on Tuesdays.
 - Can I see the sarees before I buy? Yes, come to the store and we will show you everything. You can also get photos on WhatsApp.

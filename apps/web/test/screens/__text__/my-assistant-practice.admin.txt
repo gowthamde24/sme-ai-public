@@ -1,5 +1,5 @@
 # Teach your assistant
-Not live Teach your assistant how to speak on calls: how to greet, what to ask, and what never to say. Only the owner can go live or pause.
+Not on yet Teach your assistant how to speak on calls: how to greet, what to ask, and what never to say. Only the owner can turn it on or off.
 {label="Sections"}
 - [Knowledge](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=knowledge)
 - [Voice & tone](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=voice)
@@ -8,8 +8,8 @@ Not live Teach your assistant how to speak on calls: how to greet, what to ask, 
 Sections
 <select label="SectionsKnowledgeVoice & toneRulesPractice">
   options: Knowledge=knowledge | Voice & tone=voice | Rules=rules | Practice=practice*
-{label="Try it before you go live"}
-## Try it before you go live
+{label="Try it before you turn it on"}
+## Try it before you turn it on
 - Press Talk now and speak as a customer would.
 - If an answer is wrong, press Teach this and write what it should have said. It goes into Knowledge and you can undo it.
 Nothing is sent to customers from Practice.

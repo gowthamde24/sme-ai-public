@@ -4,8 +4,8 @@
 {role=note} Messages made between 9 pm and 9 am (India time) wait until the morning.
 {label="Messages"}
 ## Messages
-- Do you have red sarees? 10-06 9:00
-- Yes, we have red sarees. The price is 4,500 each. 10-06 9:10 Not sent Customer said STOP
+- Do you have red sarees? 10-06 9 am
+- Yes, we have red sarees. The price is 4,500 each. 10-06 9:10 am Not sent Customer said STOP
 [button type=button: Check for new messages]
 {label="Reply"}
 ## Reply

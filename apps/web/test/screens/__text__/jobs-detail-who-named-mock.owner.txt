@@ -22,7 +22,7 @@ legend: Voice
 Janvi Recommended
 <radio name=who-voice-66666666-6666-4666-8666-666666666605 label="Sophia" value=en-sophia checked>
 Sophia
-What it will do: Lakshmi books a visit at 11 am → reminder at 10 am → visit at 4 pm. Priya talks in English from the business number. Uses your message: Visit reminder If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
+Uses your message: Visit reminder If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
 ## When
 Remind customers before their visit
 <select label="Remind customers before their visit">
@@ -39,11 +39,13 @@ What it will do: Lakshmi books a visit at 11 am → reminder at 10 am → visit 
 - 4 pm visit
 ## What it says
 WhatsApp message · English “ Namaskaram Ravi garu, this is Priya, the AI assistant of Neelambari Silks. A reminder: your visit is tomorrow at 11 am. ”
-## What it finds out
+summary:
+## What it finds out 1
 <checkbox label="Whether they are still coming" checked>
 Whether they are still coming
 <checkbox label="Who is coming with them">
 Who is coming with them
+summary:
 ## FAQs it can answer
 Your assistant uses these when a customer asks. Example: Do you open on Sundays? No questions yet. Add the ones customers ask most.
 [button type=button: Add a question]

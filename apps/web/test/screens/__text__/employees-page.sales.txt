@@ -53,7 +53,7 @@ When the customer is upset Order above this amount (₹)
 Leave empty to never hand over because of the amount.
 {label="Working hours"}
 ## Working hours
-Only inside 10:00 to 21:00. Outside its hours the main assistant answers.
+Only inside 10 am to 9 pm. Outside its hours the main assistant answers.
 legend: Working hours
 <radio name=emp-hours label="Same as the business" disabled checked>
 Same as the business

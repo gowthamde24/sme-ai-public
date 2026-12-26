@@ -16,5 +16,5 @@ Follow-up helper On తెలుగు · English · No calls today [Open](/app/
 [Call every new enquiry right away Quick responder](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666601) On [Answer my calls when I can’t Receptionist](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666602) On [Book and remind store visits Priya](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666605) On [Find new businesses that could buy from me Lead finder](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666606) On [Ravi Today: answered 2 calls · 0 missed · 1 message sent](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666609) On
 {label="Off"}
 ### Off 1
-[Diwali calls Paused on 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
+[Diwali calls Off since 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
 [Do-Not-Call list Numbers your assistant leaves out of calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)
