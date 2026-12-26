@@ -255,9 +255,15 @@ def test_on_a_goal_call_anything_else_about_an_owner_goes_to_the_model(language:
 
 
 @pytest.mark.parametrize(("language", "text"), [
-    ("en", "let me talk to the owner"), ("te", "owner గారితో మాట్లాడాలి"), ("hi", "owner से बात करनी है"), ("kn", "owner ಜೊತೆ ಮಾತಾಡಬೇಕು")])
+    ("en", "let me talk to the owner"), ("te", "owner గారితో మాట్లాడాలి")])
 def test_an_incoming_call_learns_no_new_words_for_the_wish(language: str, text: str) -> None:
     assert turn(language, text, goal_call=False) == ("The model's own answer.", []), "there the model answers and its promise makes the to-do"
+
+
+@pytest.mark.parametrize(("language", "text"), [("hi", "ओनर से बात करनी है"), ("hi", "owner से बात करनी है"), ("kn", "ಓನರ್ ಜೊತೆ ಮಾತಾಡಬೇಕು"), ("kn", "owner ಜೊತೆ ಮಾತಾಡಬೇಕು"), ("te", "ఓనర్ తో మాట్లాడాలి"), ("te", "owner తో మాట్లాడాలి")])
+def test_an_incoming_call_hears_owner_the_same_in_both_scripts(language: str, text: str) -> None:
+    """(26 Dec 2026: a recogniser in codemix writes the Latin one for the same sound)"""
+    assert turn(language, text, goal_call=False) == (persona.HANDOVER_ACK[language], ["handover"])
 
 
 # they talk to somebody THEMSELVES and come back: said on any call, it held the words of a wish and ended the call

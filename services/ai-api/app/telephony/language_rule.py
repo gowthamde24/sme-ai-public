@@ -215,6 +215,11 @@ def main_language(words: list[str]) -> str | None:
     return "en"
 
 
+# the small words an English SENTENCE has. Without one, three English words in Latin letters are no sign of an English speaker (26 Dec 2026: a newer recogniser writes a Telugu caller's "green colour sarees" that way)
+_GRAMMAR = frozenset("a an the of to for from in on at with without about and or but if is are was were be been am do does did don have has had will would can could should may i you we they he she it me my your our us them this that these those "
+                     "there here what which who whom when where why how not no any some much many more want need like know tell show give get go come came speak talk say see let".split())
+
+
 def decide(current: str, text: str, streak: tuple[str | None, int] = (None, 0)) -> Decision:
     asked = requested(text)
     if asked is not None and asked in SUPPORTED:
@@ -225,7 +230,7 @@ def decide(current: str, text: str, streak: tuple[str | None, int] = (None, 0)) 
         return Decision(None, "", None, streak)   # only greetings or fillers: says nothing, changes nothing
     if heard == current or heard not in SUPPORTED:
         return Decision(None, "", heard, (None, 0))   # the call's own language (code-mixed included): stay, and a run of another language ends
-    if len(words) < 3:
+    if len(words) < 3 or (heard == "en" and not _GRAMMAR & set(words)):   # ("green colour sarees", "Monday morning appointment": English things are named in every language)
         return Decision(None, "", heard, streak)   # a few words in another language are not a switch, and do not count towards one
     run = streak[1] + 1 if streak[0] == heard else 1
     if run >= 2:

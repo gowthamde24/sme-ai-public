@@ -199,6 +199,13 @@ _READ = {
     "hi": re.compile(rf"{_B}(?:(?P<part>{_PART['hi']})\s+)?(?:{_HM}(?P<ap>{_AMPM})?(?:\s*बजे)?|(?P<q>{nfc('साढ़े')}|साढे|सवा|पौने)\s+(?P<qh>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*बजे)?|(?P<half>{nfc('डेढ़')}|डेढ|ढाई)(?:\s*बजे)?|(?P<h>{_alt(_HI_H)}|{_DIGITS}){_E}(?:\s*(?P<clock>बजकर\s+(?P<m>{_alt(_HI_M)}|[0-5]?\d)\s*मिनट|बजे))?)"),
     "en": re.compile(rf"{_B}(?:{_HM}(?P<ap>{_AMPM})?|(?P<noon>noon|midnight|midday)|(?P<rel>half past|half|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)}|{_DIGITS})|(?P<h>{_alt(_EN_H)}|{_DIGITS})(?!\d)(?:\s+(?P<m>{_alt(_EN_M)}))?(?P<ap2>{_AMPM})?)(?![%\d]){_E}(?:\s*(?P<part>{_PART['en']}))?", re.IGNORECASE),
 }
+# an English number before an Indian clock word, as a recogniser may write what a caller says: "Monday eleven बजे", "eleven ಗಂಟೆಗೆ"
+_READ_MIXED = re.compile(rf"{_B}(?:(?P<part>{_PART['te']}|{_PART['kn']}|{_PART['hi']})\s+)?(?P<h>{_alt(_EN_H)})\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?(?!లు|[\u0C3E-\u0C56])|बजे|ಗಂಟೆ(?!ಗಳು)(?:ಗೆ)?)", re.IGNORECASE)
+# "Monday 11 కి", "सोमवार 11 को", "ನಾಳೆ 11 ಕ್ಕೆ": a day, then an hour with "at" behind it. Only for the money check (without_times): 11 there is no amount
+_DAY_AT = re.compile(nfc(
+    rf"{_B}(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|సోమవారం|మంగళవారం|బుధవారం|గురువారం|శుక్రవారం|శనివారం|ఆదివారం|మండే|ట్యూస్‌?డే|ట్యూజ్‌?డే|వెడ్నెస్‌?డే|థర్స్‌?డే|ఫ్రైడే|సాటర్‌?డే|శాటర్‌?డే|సండే|రేపు|ఎల్లుండి|ఈరోజు"
+    r"|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|मंडे|ट्यूसडे|वेडनेसडे|थर्सडे|फ्राइडे|सैटरडे|संडे|कल|परसों|आज|ಸೋಮವಾರ|ಮಂಗಳವಾರ|ಬುಧವಾರ|ಗುರುವಾರ|ಶುಕ್ರವಾರ|ಶನಿವಾರ|ಭಾನುವಾರ|ಮಂಡೇ|ಟ್ಯೂಸ್‌?ಡೇ|ವೆಡ್ನೆಸ್‌?ಡೇ|ಥರ್ಸ್‌?ಡೇ|ಫ್ರೈಡೇ|ಸ್ಯಾಟರ್‌?ಡೇ|ಸಂಡೇ|ನಾಳೆ|ನಾಡಿದ್ದು|ಇವತ್ತು)"
+    rf"(?:\s+(?:morning|evening|afternoon|{_PART['te']}|{_PART['kn']}|{_PART['hi']}))?\s+(?P<at>(?:1[0-2]|[1-9]|{_alt(_EN_H)})\s*(?:కి|కు|కే|ಕ್ಕೆ|ಗೆ|को|ki|ku|ko)){_E}"), re.IGNORECASE)
 _EN_FROM, _EN_TO, _EN_AT = re.compile(r"\b(?:from|between|since)\s+(?:(?:morning|evening|night)\s+)?$", re.IGNORECASE), re.compile(r"(?:\b(?:to|till|until|til|and|through)\s+(?:(?:morning|evening|night)\s+)?|[-–]\s*)$", re.IGNORECASE), re.compile(r"\b(?:at|by|around|after|before)\s+$", re.IGNORECASE)
 _EN_FOR, _EN_A_DAY = re.compile(r"\bfor\s+$", re.IGNORECASE), re.compile(r"\s*(?:today|tonight|tomorrow|on\b|sharp)", re.IGNORECASE)   # "your visit for 9 tomorrow"
 _TO_SAID = r"(?:టు|టూ|टु|टू|ಟು|ಟೂ)"   # "టెన్ టు నైన్", "दस टू नौ"
@@ -276,8 +283,8 @@ def read(text: str) -> list[Time]:
     text = plain(text)
     out: list[Time] = []
     taken: list[tuple[int, int]] = []
-    for language in ("te", "kn", "hi", "en"):
-        for found in _READ[language].finditer(text):
+    for language, reader in (("te", _READ["te"]), ("kn", _READ["kn"]), ("hi", _READ["hi"]), ("en", _READ_MIXED), ("en", _READ["en"])):
+        for found in reader.finditer(text):
             start, end = found.span()
             if any(start < b and a < end for a, b in taken):
                 continue
@@ -402,6 +409,7 @@ def without_times(text: str, *, price_asked: bool = False, time_asked: bool = Fa
     plain = nfc(text)
     if _MONEY.search(plain) or _PRICED.search(plain) or (price_asked and not time_asked):
         return text
+    plain = _DAY_AT.sub(lambda m: m.group()[: m.start("at") - m.start()] + " ", plain)
     about_hours = not price_asked and bool(_OPEN_OR_CLOSE.search(plain))
     for t in reversed(read(plain)):
         if t.compact:

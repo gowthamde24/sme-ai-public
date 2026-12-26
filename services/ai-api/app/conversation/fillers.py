@@ -12,6 +12,7 @@ import random
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
+from app.conversation.turntaking import told_not_to
 from app.voice import loudness
 
 FILLER_AFTER_MS = 600
@@ -105,7 +106,7 @@ def situation(said: str) -> str | None:
     asks = said.rstrip().endswith(("?", "？")) and _has(said, _ASKS)
     if asks:
         return LOOK
-    if _has(said, _ACK_WORDS):
+    if _has(said, _ACK_WORDS[1:] if told_not_to(said) else _ACK_WORDS):   # ("call मत करना" asks for nothing to be done)
         return ACK
     if said.rstrip().endswith(("?", "？")) or _has(said, _LOOK_WORDS):
         return LOOK

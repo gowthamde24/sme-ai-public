@@ -8,6 +8,7 @@ import re
 import unicodedata
 
 from app.agents.register.address import gendered_words
+from app.borrowed_words import in_its_letters
 from app.opening.honesty import GOODS
 from app.text_rules import hindi_spellings
 
@@ -296,7 +297,7 @@ def asks_not_to_call(ours: str) -> bool:
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    heard = {_refusal_of(t) for t in hindi_spellings(_norm(text))}
+    heard = {_refusal_of(t) for said in {text, in_its_letters(text)} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
 
 
@@ -370,7 +371,10 @@ def _of_a_wish(text: str) -> str:
 def person_asked_explicitly(text: str) -> bool:
     """The caller asks to TALK to a human (a person, the owner, the manager): always a hand-over, even when the sentence also says "human"."""
     t = _norm(_of_a_wish(text))
-    return bool(_PERSON_LATIN.search(t)) or any(_norm(w) in t for w in _PERSON_INDIAN) or _team_asked(t)
+    if _PERSON_LATIN.search(t) or any(_norm(w) in t for w in _PERSON_INDIAN) or _team_asked(t):
+        return True
+    mixed = _norm(in_its_letters(t))   # "owner తో మాట్లాడాలి"; not "మా owner తో" (their own)
+    return mixed != t and any(any(_norm(w) in c for w in _PERSON_INDIAN) and not _NOT_OURS.search(c) for c in re.split(r"[.?!।;]", mixed))
 
 
 def _team_asked(t: str) -> bool:

@@ -50,7 +50,7 @@ FLOOR_MAX_THRESHOLD = 2000     # a very noisy line never raises the bar beyond t
 # Spoken STOP words, matched in the caller's live transcript while the assistant talks: they stop it at once, whatever the length of the sound (owner, 11 Nov 2026).
 STOP_WORDS = ("ఆగండి", "ఆగు", "ఆపండి", "ఆపు", "ఒక్క నిమిషం", "ఒక్క నిముషం", "ఒక్క నిమిషము", "stop", "wait", "hold on", "hang on", "रुकिए", "रुको", "ruko")
 # Backchannels: the sounds of listening. A sound that lasts long enough to be an interruption but whose live transcript is ONLY these is ignored.
-BACKCHANNELS = frozenset({"ఆ", "ఆహా", "హా", "హ", "అవును", "అవునా", "అవునండీ", "అవునండి", "అండీ", "అండి", "సరే", "సరేనండీ", "ఊ", "ఊహూ", "హ్మ్", "హమ్", "ఓహో", "ok", "okay", "hmm", "hm", "mm", "uh", "huh", "yes", "yeah", "yep", "haan", "ji", "जी", "हाँ", "हां", "हूं", "अच्छा"})
+BACKCHANNELS = frozenset({"ఆ", "ఆహా", "హా", "హ", "అవును", "అవునా", "అవునండీ", "అవునండి", "అండీ", "అండి", "సరే", "సరేనండీ", "ఊ", "ఊహూ", "హ్మ్", "హమ్", "ఓహో", "ok", "okay", "ఓకే", "ओके", "ಓಕೆ", "hmm", "hm", "mm", "uh", "huh", "yes", "yeah", "yep", "haan", "ji", "जी", "हाँ", "हां", "हूं", "अच्छा"})
 
 
 def _words_of(text: str) -> list[str]:

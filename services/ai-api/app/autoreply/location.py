@@ -20,6 +20,7 @@ from app.assistant.language import detect_language
 from app.autoreply.customer_words import (
     POLITE as _POLITE,  # polite words a customer may write (we recognise them, never say them)
 )
+from app.borrowed_words import in_its_letters
 from app.workspace.maps_link import is_maps_url
 
 Lang = Literal["en", "te", "hi", "kn"]
@@ -97,7 +98,7 @@ def asks_for_location(text: str) -> bool:
     if not raw or len(raw) > MAX_CHARS or any(p.search(raw) for p in _NEGATIVE):
         return False
     bare = _bare(raw)
-    return bool(bare) and any(p.match(bare) for p in _WHOLE)
+    return bool(bare) and any(p.match(said) for said in {bare, in_its_letters(bare)} for p in _WHOLE)   # ("address చెప్పండి" too)
 
 
 # ------------------------------------------------------------------------------------------------ the fixed words
