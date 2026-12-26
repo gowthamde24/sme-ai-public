@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 
 UNKNOWN = -1
@@ -1062,11 +1063,42 @@ _NO_PLURAL = _set("rupees bucks onwards towards upwards always plus less this th
 _OPENING = re.compile(r"\bopen|\bclos|\btimings?\b|\bhours?\b|\blunch\b|\bbreak\b|\bcome\b|\bbetween\b|\bmorning|\bevening|\bvisit|day\b|days\b|\bweekend|తెరి|ఓపెన్|టైమ్|గంట|వారం|खुल|बंद|समय|बजे|वार\b|ತೆರೆ|ಓಪನ್|ಸಮಯ|ಗಂಟೆ|ವಾರ", re.IGNORECASE)
 
 
-def possible_prices(text: str, *, asked: bool) -> list[int]:
+# "2 chicken biryani, 1 chocolate cake": so many of a thing. A recogniser that writes counts as digits (26 Dec 2026) must not make them prices
+_COUNTED_THING = tuple(_fold(w) for w in (
+    "biryani", "biriyani", "cake", "cupcake", "plate", "parcel", "meal", "thali", "idli", "dosa", "roti", "naan", "pizza", "burger", "tikka", "saree", "sari", "blouse", "lehenga", "kurti", "dress", "shirt", "piece", "packet", "box", "bottle", "ticket",
+    "బిర్యానీ", "బిరియాని", "కేక్", "ప్లేట్", "పార్సెల్", "పార్సల్", "మీల్స్", "ఇడ్లీ", "దోశ", "రోటీ", "టిక్కా", "చీర", "సారీ", "శారీ", "బ్లౌజ్", "పీస్", "ప్యాకెట్", "బాక్స్", "బాటిల్",
+    "बिरयानी", "बिरियानी", "केक", "प्लेट", "पार्सल", "थाली", "इडली", "डोसा", "रोटी", "टिक्का", "साड़ी", "साड़िय", "ब्लाउज", "पीस", "पैकेट", "डिब्ब", "बोतल",
+    "ಬಿರಿಯಾನಿ", "ಬಿರ್ಯಾನಿ", "ಕೇಕ್", "ಪ್ಲೇಟ್", "ಪಾರ್ಸೆಲ್", "ಊಟ", "ಇಡ್ಲಿ", "ದೋಸೆ", "ರೊಟ್ಟಿ", "ಟಿಕ್ಕಾ", "ಸೀರೆ", "ಸಾರೀ", "ಬ್ಲೌಸ್", "ಪೀಸ್", "ಪ್ಯಾಕೆಟ್", "ಬಾಕ್ಸ್", "ಬಾಟಲ್"))
+# what may stand before a count: the beginning, "and", who wants it. After anything else ("tea 20", "for 90", "is 15") the number stays a price
+_BEFORE_A_COUNT = _set("and plus also with want need give send order ordered noted note book me us have oka one then ok okay yes so your my the మరియు నాకు మాకు మీకు ఇంకా అండి అండీ సరే మీ और मुझे हमें आपको मुझको जी हाँ आपके ಮತ್ತು ನನಗೆ ನಮಗೆ ನಿಮಗೆ ಸರಿ ನಿಮ್ಮ")
+
+
+def _so_many_of(text: str, tokens: list[_Token], i: int, end: int, names: Collection[str]) -> bool:
+    """A number up to twelve in digits, right before an item of the shop (`names`, casefolded) or a thing that is counted, with at most two describing words between ("1 red velvet cake")."""
+    if end != i + 1 or not tokens[i].word.isdigit() or not 0 < int(tokens[i].word) <= 12 or end == len(tokens):
+        return False
+    before = tokens[i - 1] if i else None
+    if before is not None and before.word == ",":
+        if i >= 2 and tokens[i - 2].items:
+            return False   # "tea 10, 20 biryani": a list of prices
+    elif before is not None and before.word not in _STOPS and before.word not in _BEFORE_A_COUNT:
+        return False
+    if any(rest.startswith(name) and not rest[len(name):][:1].isalnum() for rest in [" ".join(text[tokens[end].start:].split()).casefold()] for name in names if len(name) >= 3 and not name[0].isdigit()):
+        return True
+    for t in tokens[end:end + 3]:
+        if t.word.startswith(_COUNTED_THING):
+            return True
+        if t.items or not t.word[0].isalpha() or len(t.word) < 3 or t.word in _PRICE_NEXT or t.word in _NOT_MONEY or t.word in _BEFORE_A_COUNT or (t.word + " ").startswith(_PRICE_WORD) or t.word in ("rupees", "rupee", "off", "less"):
+            return False
+    return False
+
+
+def possible_prices(text: str, *, asked: bool, counts: bool = False, names: Collection[str] = ()) -> list[int]:
     """The numbers of a sentence (its clock times taken out) that may be a price, in paise: every number that is not a phone number, a date, a year, a time, a count with its unit, a class, a room, an order or a percentage. `asked`: a price
-    was asked, or a note is cleaned; without that only in a sentence with a price or fee word."""
+    was asked, or a note is cleaned; without that only in a sentence with a price or fee word.
+    `counts`: "2 chicken biryani" is so many of a thing (a text that is cleaned; never what a call says, where a caller may just have asked for the price: "10 plate" is one then)."""
     if len(text) > 2000:
-        return [a for part in parts(text, 2000) if part is not None for a in possible_prices(part, asked=asked)]
+        return [a for part in parts(text, 2000) if part is not None for a in possible_prices(part, asked=asked, counts=counts, names=names)]
     text = " ".join(text.split())
     tokens = _tokens(text)
     cue = FEE_WORDS.search(text) is not None or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
@@ -1092,7 +1124,8 @@ def possible_prices(text: str, *, asked: bool) -> list[int]:
             hours = max(one, two) <= 1200 and min(one, two) > 0 and not cue and _OPENING.search(text) is not None
             if known[n - 1] and (tokens[stop].word == "-" or not cue or first and tokens[first - 1].word in _NAMED_BY) or known[n] or hours:
                 known[n - 1] = known[n] = True
-    return [value for (_, _, _, value), k in zip(found, known, strict=True) if not k]
+    # (a count says nothing about the number beside it: "The cake is 99 and 2 biryani")
+    return [value for (first, stop, _, value), k in zip(found, known, strict=True) if not k and not (counts and not cue and _so_many_of(text, tokens, first, stop, names))]
 
 
 def _known_kind(text: str, tokens: list[_Token], i: int, end: int, value: int | None) -> bool:

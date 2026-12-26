@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
+from app.borrowed_words import in_its_letters, without_hyphens
 from app.opening import honesty
 from app.outgoing import goal as goal_rules
 from app.send_on_request import matcher
@@ -172,11 +173,21 @@ _SENTENCES = re.compile(r"[.?!\u0964\n]+")
 _ONCE = re.compile(r"(?<!\S)(?:ఒక|ఒక్క) సారి(?!\S)|(?<!\S)ಒಂದು (?:ಸಾರಿ|ಸಲ)(?!\S)")   # "once" in two words: no number of things
 
 
+# "photo-ಗಳು" comes in as "photo ಗಳು": a plural is no word of its own
+_PLURAL = re.compile("(?<=[A-Za-z]) (?=(?:ಗಳನ್ನು|ಗಳನ್ನ|ಗಳಿಗೆ|ಗಳು|ಗಳ|లను|లు|ల)(?![\u0c00-\u0cff]))")
+# "maroon Siri photos": a saree as a recogniser heard it, only between a colour and photos (it is also a person's name)
+_SIRI = re.compile(r"\b([a-z]+) siri(?= (?:photo|pic|picture|image)s?\b)")
+
+
 def _plain(text: str) -> str:
-    """One line in lower case, the way the lists above are written: "don't" is "dont", "I'll" is "i ll", a joiner inside a word is dropped."""
-    out = goal_rules.normalise(text).replace("\u093c", "").replace("\u200c", "").replace("\u200d", "")
+    """One line in lower case, the way the lists above are written: "don't" is "dont", "I'll" is "i ll", a joiner inside a word is dropped.
+    English words of a mixed sentence stand in its letters ("photoలు పంపండి"); "once" is read before that, for a "saree" sounds like it in Kannada."""
+    said = _PLURAL.sub("", without_hyphens(text))
+    said = _ONCE.sub(lambda m: "ఒకసారి" if m[0][0] == "ఒ" else "ಒಂದ್ಸಲ", goal_rules.normalise(said))
+    said = _SIRI.sub(lambda m: f"{m[1]} saree" if m[1] in ("colour", "color") or matcher.colour_of(m[1]) else m[0], said)
+    out = in_its_letters(said).replace("\u093c", "").replace("\u200c", "").replace("\u200d", "")
     out = re.sub(r"n['\u2019]t\b", "nt", out)
-    return _ONCE.sub(lambda m: "ఒకసారి" if m[0][0] == "ఒ" else "ಒಂದ್ಸಲ", one_way(" ".join(out.replace("'", " ").replace("\u2019", " ").split())))
+    return one_way(" ".join(out.replace("'", " ").replace("\u2019", " ").split()))
 
 
 # a compound that names a thing or a service, not photos to look at: taken out before the words are read ("send me photos of your photo frames" still asks for photos)
@@ -277,12 +288,12 @@ _BY_WHATSAPP = re.compile(
 _CLEAR = _words(
     "please pls kindly just now also too so and the a an all any some few it them those these that this both one ones me us you u can could will would your have to on in over by via of for here if there are is do hello hi whatever which what available "
     "bhk wedding marriage photo photos whatsapp put drop "
-    "naaku naku nenu mee daggara meeru unna unnavi emaina edaina okasari andi andee anni avi adi ivi idi ade ave kuda koncham lo ki ku ni cheyandi "
+    "kooda naaku naku nenu mee daggara meeru unna unnavi emaina edaina okasari andi andee anni avi adi ivi idi ade ave kuda koncham lo ki ku ni cheyandi "
     "mujhe humein aap aapke paas jo bhi hai hain ho koi ek baar woh wo ye sab zara par pe ko ka ki ke kar do dijiye sakte kya bhi "
     "nanage nimma hatra yavudadru ondu sala adu avu idu ella swalpa nalli ge anna ri "
     "నాకు మాకు మీ మీరు దగ్గర దగ్గరా ఉన్న ఉన్నవి ఉన్నవన్నీ ఉన్నాయా ఉంటే ఉందా ఏమైనా ఏదైనా ఏవైనా ఎమైనా ఏదున్నా ఏవున్నా ఏమున్నా ఏదుంటే ఏవుంటే ఒకసారి ఒక్కసారి ఒక అండి అండీ ఆ ఈ అన్నీ అన్ని అవన్నీ ఇవన్నీ అవి అది ఇవి ఇది అవే అదే ఇవే ఇదే వాటిని దాన్ని కూడా కొన్ని కొంచెం కొత్త కలర్ కలర్స్ కలర్లో రంగు లో లోనే కి కే కు ని వి ది కావాలి ప్లీజ్ పెళ్లి పెళ్ళి పెళ్లికి పెళ్ళికి ఇప్పుడు ఇప్పుడే "
     "मुझे हमें आप आपके पास जो भी है हैं हो कोई एक बार वो वह वही ये यह यही सब सभी उसे उन्हें इसे इन्हें जरा थोड़ा थोडा कुछ साडियां साडियाँ नई नए कलर रंग में पर पे को का की के वाली वाले वाला दो दें दीजिए दीजिये दीजिएगा देना देंगे सकते सकती क्या तो चाहिए चाहिये प्लीज कृपया शादी लिए अभी दोनों "
-    "ನನಗೆ ನಮಗೆ ನಿಮ್ಮ ಹತ್ರ ಹತ್ತಿರ ಇರೋ ಇರೋದು ಇರುವ ಇದ್ರೆ ಇದ್ದರೆ ಇದೆಯಾ ಯಾವುದಾದರೂ ಯಾವುದಾದ್ರೂ ಏನಾದ್ರೂ ಏನಿದೆ ಒಂದು ಒಂದ್ಸಲ ಒಮ್ಮೆ ಅದು ಅವು ಇದು ಇವು ಅದೇ ಇದೇ ಅದನ್ನು ಅದನ್ನ ಅವನ್ನು ಎಲ್ಲಾ ಎಲ್ಲ ಕೆಲವು ಸ್ವಲ್ಪ ಹೊಸ ಕಲರ್ ಬಣ್ಣದ ನಲ್ಲಿ ಗೆ ಗೇ ಬೇಕು ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಮದುವೆಗೆ ಈಗ ಎರಡೂ ರೀ"
+    "ಕೂಡ ಕೂಡಾ ಸಹ ನನಗೆ ನಮಗೆ ನಿಮ್ಮ ಹತ್ರ ಹತ್ತಿರ ಇರೋ ಇರೋದು ಇರುವ ಇದ್ರೆ ಇದ್ದರೆ ಇದೆಯಾ ಯಾವುದಾದರೂ ಯಾವುದಾದ್ರೂ ಏನಾದ್ರೂ ಏನಿದೆ ಒಂದು ಒಂದ್ಸಲ ಒಮ್ಮೆ ಅದು ಅವು ಇದು ಇವು ಅದೇ ಇದೇ ಅದನ್ನು ಅದನ್ನ ಅವನ್ನು ಎಲ್ಲಾ ಎಲ್ಲ ಕೆಲವು ಸ್ವಲ್ಪ ಹೊಸ ಕಲರ್ ಬಣ್ಣದ ನಲ್ಲಿ ಗೆ ಗೇ ಬೇಕು ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಮದುವೆಗೆ ಈಗ ಎರಡೂ ರೀ"
 )
 _YES_WORDS = _words(
     "yes yeah yep yup sure ok okay fine alright right course definitely certainly go ahead haan haa ha han ji avunu avunandi sare sarle tappakunda howdu haudu sari hoon theek hai aa "
@@ -386,14 +397,54 @@ def _so_many(part: str, names: Names | None) -> bool:
             return True
         if (t in _ONE and any(i < j <= i + 3 for j in items)) or (t in _ONE_BEHIND and i - 1 in items):
             return True
+        if (t.isdigit() or t in _NUMBERS or t in _ONE_BEHIND or t == "one") and after not in _TIMES and not (i and (toks[i - 1] in _POINTS or _colour(toks[i - 1]) is not None)) and _ORDERS & {*toks[:i], *toks[i + 1:]}:
+            return True   # "send photos of the cake, I want one"
     return False
+
+
+_TIMES = _words("baar bar sari saari sala बार సారి ಸಲ ಸಾರಿ more")
+_POINTS = _words("the this that which any every each last first next new other ది వాలా वाला वाली वाले ye yeh wo woh ये यह वो वह ఈ ఆ ಈ ಆ")   # "this one", "मरून वाली एक": which, not how many
+_ORDERS = _words(   # a word that orders. With a number beside it, or the number and an item
+    "want need give order book parcel pack take buy kavali kaavali kavalandi ivvandi chahiye chahie chaiye beku bekku kodi "
+    "కావాలి కావాలండి కావాలండీ కావాలని ఇవ్వండి ఇవ్వండీ ఇస్తారా చేయండి చేస్తాను చేయాలి తీసుకుంటాను పార్సెల్ ఆర్డర్ "
+    "चाहिए चाहिये दीजिए दीजिये देना करना कीजिए दो लूंगा लूँगा लूंगी लूँगी पार्सल ऑर्डर पैक ಬೇಕು ಬೇಕಿತ್ತು ಕೊಡಿ ಮಾಡಿ ಮಾಡಬೇಕು ತಗೋತೀನಿ ಪಾರ್ಸೆಲ್ ಆರ್ಡರ್"
+)
+_AFTER_VERB = _words("andi andee ji jee ri hai please pls అండి అండీ ప్లీజ్ है हैं जी प्लीज कृपया ರೀ ಪ್ಲೀಸ್ థాంక్యూ")
+_ASKING = _words("please pls kindly just can could will would you also and then")
+
+
+def _order_ends(toks: list[str], i: int) -> bool:
+    """Does an order end before word `i` of a turn without commas: "ఒక బిర్యానీ కావాలి | ఫోటోలు పంపండి", "I want one biryani | please send photos"?"""
+    if toks[i] in _AFTER_VERB - _ASKING or toks[i] == "कर" or (toks[i] in _ORDERS and not toks[i].isascii()):   # ("పార్సెల్ | చేయండి": not over yet)
+        return False
+    end = next((t for t in reversed(toks[:i]) if t not in _AFTER_VERB), "")
+    if end == "दो" and not (i > 1 and (toks[i - 2] == "कर" or _is_send(toks[i - 2]))):   # "दो ...": two
+        return False
+    if not end.isascii() or end in ("kavali", "kaavali", "kavalandi", "ivvandi", "chahiye", "chahie", "chaiye", "beku", "bekku", "kodi"):
+        return end in _ORDERS or _is_send(end)
+    if toks[i - 1] in _ASKING - {"please", "pls"}:
+        return False
+    return bool(_ORDERS & set(toks[:i]) or any(_is_send(t) for t in toks[:i])) and _is_send(next((t for t in toks[i:] if t not in _ASKING), ""))
+
+
+_HAVE = re.compile(   # "do you have green", "గ్రీన్ ఉన్నాయా": asked without a question mark
+    r"\b(?:do|did|dont) (?:you|u) (?:have|sell|get|keep)\b|\bhave (?:you|u) got\b|^(?:is|are) (?:there|the|any)\b|\b(?:unnaya|unnayaa|undaa?|hai kya|hain kya|ideya|idiya)$"
+    r"|(?:ఉన్నాయా|ఉందా|ఉన్నాయాండి|ఉన్నాయాండీ|ఉంటాయా|దొరుకుతాయా)(?: అండి| అండీ)?$|(?:है|हैं|मिलेगी|मिलेगा) क्या(?: जी)?$|^क्या .*(?:है|हैं)$|(?:ಇದೆಯಾ|ಇದಿಯಾ|ಇದ್ಯಾ|ಇವೆಯಾ|ಸಿಗುತ್ತಾ)(?: ರೀ)?$"
+)
+
+
+def _asks_if_there(part: str, names: Names | None) -> bool:
+    """Whether we have an item or a colour. Not whether we have photos, nor "whatever you have"."""
+    line = _plain(part).strip(" ,.!?")
+    toks = matcher.tokens(line)
+    return _HAVE.search(line) is not None and not any(_is_photo(t) for t in toks) and any(t in _CLOTHES or t in _KINDS or _colour(t) is not None or (names is not None and names(t)) for t in toks)
 
 
 def _only_talk(part: str, names: Names | None) -> bool:
     """Do these words ask for nothing but the photos: politeness, a yes, an item, who it is for? Any OTHER word is something else the caller said: no list of what that may be."""
     line = _NICELY.sub(r"\1", to_a_number(_GREETING.sub(" ", _POLITE_IF.sub(" ", _plain(part)))))
     toks = matcher.tokens(line)
-    if _ASKS & set(toks) or something_else(line) or _so_many(part, names) or (part.rstrip().endswith("?") and len(toks) > 1):
+    if _ASKS & set(toks) or something_else(line) or _so_many(part, names) or _asks_if_there(part, names) or (part.rstrip().endswith("?") and len(toks) > 1):
         return False
     return all(t not in _NO_TALK and (t in _POLITE or t in _YES_WORDS or t in _I_LOOK or t in _LITTLE or t in _GENERAL or t in _REACTIONS or _WANT.fullmatch(t) is not None or _clear([t], names)) for t in toks)
 
@@ -421,6 +472,10 @@ def _two_in_one(part: str, is_it: Callable[[str], bool], names: Names | None) ->
             return _VERB_ENDS.sub("", right)
         if (sent or any(_is_send(t) for t in toks[i])) and is_it(right) and not is_it(left) and _asks_else(left) and not _UNFINISHED & set(toks[i - 1]):
             return left
+        if is_it(right) and not is_it(left) and _so_many(left, names) and all(len(t) == 1 for t in toks) and _order_ends([t[0] for t in toks], i):
+            return left
+        if is_it(left) and not is_it(right) and re.match(r"(?:i|we)(?: (?:also|will|ll|would|d|like|to))* (?:want|need|take|order|buy)\b|give me\b", _plain(right)) and _so_many(right, names):   # "send photos I want one biryani"
+            return right
     return None
 
 
@@ -609,13 +664,13 @@ _GENERAL = frozenset(
 # caller who asked for green sarees got a to-do instead of the photos (26 Dec 2026)
 _LITTLE = frozenset(
     "having got am looking searching checking interested something anything again could would should still even much many more colour colours color colors "
-    "meetho mitho meeto daggara dagara emaina emayna edaina evaina unte untey unnaya unnayi unnai undha unda undi okasari oka okati gurinchi kosam ade adhe ave avi adi idi ivi anni ante aithe ayithe chustunna chustunnanu chusthunnanu choostunnanu ippudu "
+    "kooda meetho mitho meeto daggara dagara emaina emayna edaina evaina unte untey unnaya unnayi unnai undha unda undi okasari oka okati gurinchi kosam ade adhe ave avi adi idi ivi anni ante aithe ayithe chustunna chustunnanu chusthunnanu choostunnanu ippudu "
     "aapke apke paas pass koi kuchh toh agar main mein mera mere meri hum dekh liye ek baar abhi iske uske inke unke wo woh ye yeh yahi wahi sab zara jara "
     "nimma nim hatra hattira enadru enadaru yavudadru idre iddare ideya idya ide ive naanu nanu nodta ondu sari bagge avu adu idu ella "
     "మీతో దగ్గర దగ్గరా వద్ద ఏమైనా ఏమన్నా ఏదైనా ఏవైనా ఎమైనా ఏదున్నా ఏవున్నా ఏమున్నా ఏదుంటే ఏవుంటే ఏమి ఏంటి ఉంటే ఉన్నాయా ఉన్నాయి ఉన్నవి ఉన్న ఉందా ఉంది ఒకసారి ఒక ఒకటి నా నాది నేను మా మేము అక్కడ అక్కడికి ఇక్కడ వచ్చి అయితే అంటే అయినా కాబట్టి కూడా తర్వాత ముందు ఇప్పుడు ఇంకా "
-    "కలర్ కలర్స్ కలర్లో కలర్లు రంగు రంగులు రంగుల సారీ సారీస్ సారీలు సారీలో సారీల శారీ శారీస్ శారీలు అదే అవే అది ఇది ఇవి ఇవే ఇదే అవన్నీ ఇవన్నీ అన్ని అన్నీ వాటి వాటివి దాని దానివి దీని గురించి కోసం ఓకే హా ఫోన్ కాల్ నంబర్ నెంబర్ "
+    "కలర్ కలర్స్ కలర్లో కలర్లు రంగు రంగులు రంగుల సారీ సారీస్ సారీలు సారీలో సారీల శారీ శారీస్ శారీలు శారీలో శారీల అదే అవే అది ఇది ఇవి ఇవే ఇదే అవన్నీ ఇవన్నీ అన్ని అన్నీ వాటి వాటివి దాని దానివి దీని గురించి కోసం ఓకే హా ఫోన్ కాల్ నంబర్ నెంబర్ "
     "आपके आपकी आपका पास कुछ कोई है हैं हो हों तो अगर मैं मेरे मेरी मेरा हम हमारे देख देखने देखते लिए एक बार अभी उसके इसके उनके इनके यही वही सब सभी जरा कलर कलर्स रंग रंगों साडीज भी में से पर हूं हूँ रहे "
-    "ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ಹತ್ರ ಹತ್ತಿರ ಏನಾದರೂ ಏನಾದ್ರೂ ಯಾವುದಾದರೂ ಯಾವುದಾದ್ರೂ ಇದ್ದರೆ ಇದ್ರೆ ಇದೆಯಾ ಇದ್ಯಾ ಇದೆ ಇವೆ ನಾನು ನನ್ನ ನಮ್ಮ ನಮಗೆ ನೋಡ್ತಾ ನೋಡುತ್ತಾ ಇದ್ದೀನಿ ಇದೀನಿ ಒಂದು ಒಂದ್ಸಲ ಬಗ್ಗೆ ಅವು ಅದು ಇದು ಅದೇ ಇದೇ ಎಲ್ಲಾ ಎಲ್ಲ ಕಲರ್ ಕಲರ್ಸ್ ಬಣ್ಣದ ಸ್ಯಾರಿ ಸ್ಯಾರೀಸ್ ಸೀರೆಯ ಸೀರೆಗಳನ್ನು".split()
+    "ಕೂಡ ಕೂಡಾ ಸಹ ಸಾರಿಗಳು ಸಾರಿಗಳ ಸಾರಿಗಳನ್ನು ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ಹತ್ರ ಹತ್ತಿರ ಏನಾದರೂ ಏನಾದ್ರೂ ಯಾವುದಾದರೂ ಯಾವುದಾದ್ರೂ ಇದ್ದರೆ ಇದ್ರೆ ಇದೆಯಾ ಇದ್ಯಾ ಇದೆ ಇವೆ ನಾನು ನನ್ನ ನಮ್ಮ ನಮಗೆ ನೋಡ್ತಾ ನೋಡುತ್ತಾ ಇದ್ದೀನಿ ಇದೀನಿ ಒಂದು ಒಂದ್ಸಲ ಬಗ್ಗೆ ಅವು ಅದು ಇದು ಅದೇ ಇದೇ ಎಲ್ಲಾ ಎಲ್ಲ ಕಲರ್ ಕಲರ್ಸ್ ಬಣ್ಣದ ಸ್ಯಾರಿ ಸ್ಯಾರೀಸ್ ಸೀರೆಯ ಸೀರೆಗಳನ್ನು".split()
 )
 _VERB = re.compile(r"[\u0c00-\u0c7f]+(?:తున్నాను|తున్నాం|తున్నాము|న్నాను|తాను|గలరా|తారా|మంటారా|ాలండి|ండి|ండీ)|[\u0c80-\u0cff]+(?:ತಿದ್ದೀನಿ|ತಿದ್ದೇನೆ|ತ್ತೇನೆ|ತೀನಿ|ತೀರಾ)")
 _DESIGN = re.compile(r"design|model|డిజైన్|మోడల్|डिजाइन|डिज़ाइन|मॉडल|ಡಿಸೈನ್|ಮಾಡೆಲ್")

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -116,14 +117,14 @@ _SENTENCE = re.compile(r"(?<=[.!?।])\s+")
 _CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
 
 
-def amounts_said(text: str) -> list[int]:
-    """Every number of a text that can be heard as a price, in paise (UNKNOWN: one that cannot be worked out). The strict reading: every reader, as if a price had just been asked."""
+def amounts_said(text: str, names: Collection[str] = ()) -> list[int]:
+    """Every number of a text that can be heard as a price, in paise (UNKNOWN: one that cannot be worked out). The strict reading: every reader, as if a price had just been asked. `names`: the shop's own items, casefolded: "2 mutton curry" is so many of one."""
     from app.telephony.clock_words import without_half_hours, without_times
 
     if len(text) > LONGEST_READ:   # the readers' time grows with the square of the length (20,000 characters: seconds); such a line is treated as one that holds an amount
         return [UNKNOWN]
     timeless = without_times(without_half_hours(text, item_named=False, time_asked=False, price_before=True), price_asked=False, time_asked=False)
-    return [*all_amounts_paise(timeless, price_context=True), *spoken_amounts.bare_paise(timeless, price_context=True), *spoken_amounts.possible_prices(timeless, asked=True)]
+    return [*all_amounts_paise(timeless, price_context=True), *spoken_amounts.bare_paise(timeless, price_context=True), *spoken_amounts.possible_prices(timeless, asked=True, counts=True, names=names)]
 
 
 def says_an_amount(text: str) -> bool:

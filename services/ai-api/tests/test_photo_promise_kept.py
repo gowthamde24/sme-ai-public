@@ -363,3 +363,89 @@ async def test_a_photo_of_something_else_never_sends_an_item(language: str, turn
     samples, notes = await ready(db)
     await Phone(samples, language, "Certainly.").says(turn)
     assert not db.sent and len(notes) == 1
+
+
+NO_COMMA = [   # an order without a comma, "I want one" of the photos' item, and whether we have something
+    (MENU, "ఒక బిర్యానీ కావాలి ఫోటోలు పంపండి", "ఒక బిర్యానీ కావాలి"),
+    (MENU, "రెండు చికెన్ బిర్యానీ కావాలండి కేక్ ఫోటోలు పంపండి", "రెండు చికెన్ బిర్యానీ కావాలండి"),
+    (MENU, "నాకు ఒక బిర్యానీ పార్సెల్ చేయండి ఫోటోలు పంపండి", "నాకు ఒక బిర్యానీ పార్సెల్ చేయండి"),
+    (MENU, "ఒక బిర్యానీ పంపండి ఫోటోలు పంపండి", "ఒక బిర్యానీ పంపండి"),
+    (MENU, "ఫోటోలు పంపండి ఒక బిర్యానీ కావాలి", "ఒక బిర్యానీ కావాలి"),
+    (MENU, "दो पनीर टिक्का चाहिए फोटो भेजिए", "दो पनीर टिक्का चाहिए"),
+    (MENU, "मुझे एक बिरयानी चाहिए जी फोटो भेज दीजिए", "मुझे एक बिरयानी चाहिए जी"),
+    (MENU, "एक बिरयानी भेज दो फोटो भी भेज दो", "एक बिरयानी भेज दो"),
+    (MENU, "दो बिरयानी पार्सल कर दो फोटो भेजिए", "दो बिरयानी पार्सल कर दो"),
+    (MENU, "एक बिरयानी चाहिए और फोटो भेजिए", "एक बिरयानी चाहिए"),
+    (MENU, "ಒಂದು ಬಿರಿಯಾನಿ ಬೇಕು ಫೋಟೋ ಕಳಿಸಿ", "ಒಂದು ಬಿರಿಯಾನಿ ಬೇಕು"),
+    (MENU, "ಎರಡು ಬಿರಿಯಾನಿ ಕೊಡಿ ಫೋಟೋ ಕಳಿಸಿ", "ಎರಡು ಬಿರಿಯಾನಿ ಕೊಡಿ"),
+    (MENU, "ನನಗೆ ಒಂದು ಬಿರಿಯಾನಿ ಬೇಕು ರೀ ಕೇಕ್ ಫೋಟೋ ಕಳಿಸಿ", "ನನಗೆ ಒಂದು ಬಿರಿಯಾನಿ ಬೇಕು ರೀ"),
+    (MENU, "I want one biryani send photos", "I want one biryani"),
+    (MENU, "I need 2 paneer tikka please send me the photos", "I need 2 paneer tikka"),
+    (MENU, "give me one biryani and send photos", "give me one biryani"),
+    (MENU, "send one biryani send photos", "send one biryani"),
+    (MENU, "send photos I want one biryani", "I want one biryani"),
+    (MENU, "send me the photos and I want 2 biryani", "I want 2 biryani"),
+    (MENU, "oka biryani kavali photos pampandi", "oka biryani kavali"),
+    (MENU, "ek biryani chahiye photo bhejo", "ek biryani chahiye"),
+    (MENU, "ondu biryani beku photo kalisi", "ondu biryani beku"),
+    (MENU, "please send photos of the cake, I want one", "I want one"),
+    (MENU, "send photos of the cake, give me two", "give me two"),
+    (MENU, "కేక్ ఫోటో పంపండి, నాకు ఒకటి కావాలి", "నాకు ఒకటి కావాలి"),
+    (MENU, "కేక్ ఫోటో పంపండి, రెండు కావాలి", "రెండు కావాలి"),
+    (MENU, "केक की फोटो भेजिए, मुझे एक चाहिए", "मुझे एक चाहिए"),
+    (MENU, "ಕೇಕ್ ಫೋಟೋ ಕಳಿಸಿ, ನನಗೆ ಒಂದು ಬೇಕು", "ನನಗೆ ಒಂದು ಬೇಕು"),
+    (SAREES, "send photos, do you have green", "do you have green"),
+    (SAREES, "send photos, is the green one there", "is the green one there"),
+    (SAREES, "do you have green sarees, send photos", "do you have green sarees"),
+    (SAREES, "ఫోటోలు పంపండి, గ్రీన్ ఉన్నాయా", "గ్రీన్ ఉన్నాయా"),
+    (SAREES, "फोटो भेजिए, हरी साड़ी है क्या", "हरी साड़ी है क्या"),
+    (SAREES, "ಫೋಟೋ ಕಳಿಸಿ, ಹಸಿರು ಸೀರೆ ಇದೆಯಾ", "ಹಸಿರು ಸೀರೆ ಇದೆಯಾ"),
+    (SAREES, "రెండు మెరూన్ చీరలు కావాలి ఫోటోలు పంపండి", "రెండు మెరూన్ చీరలు కావాలి"),
+    (SAREES, "I want 3 green sarees please send photos", "I want 3 green sarees"),
+]
+PURE = [   # no order: so many photos, one item, no number
+    (MENU, "ఒక బిర్యానీ ఫోటో పంపండి"),
+    (MENU, "రెండు ఫోటోలు పంపండి"),
+    (MENU, "send me two photos"),
+    (MENU, "send one photo of the biryani"),
+    (MENU, "I want one photo please send"),
+    (MENU, "I want photos of one biryani"),
+    (MENU, "बिरयानी की एक फोटो भेजिए"),
+    (MENU, "एक बार फोटो भेजिए"),
+    (MENU, "मुझे एक बार फोटो चाहिए भेज दो"),
+    (MENU, "ఒకసారి ఫోటోలు పంపండి ప్లీజ్"),
+    (MENU, "బిర్యానీ కావాలి ఫోటోలు పంపండి"),
+    (MENU, "ಒಂದು ಫೋಟೋ ಕಳಿಸಿ"),
+    (MENU, "ಒಂದು ಸಲ ಫೋಟೋ ಕಳಿಸಿ"),
+    (MENU, "ಬಿರಿಯಾನಿ ಬೇಕು ಫೋಟೋ ಕಳಿಸಿ"),
+    (MENU, "can you please send me one or two photos of the cake"),
+    (SAREES, "I want the maroon one send photos"),
+    (SAREES, "I want this one, send photos"),
+    (SAREES, "మెరూన్ చీర కావాలి ఫోటోలు పంపండి"),
+    (SAREES, "మెరూన్ ది ఒకటి ఫోటో పంపండి"),
+    (SAREES, "मरून वाली चाहिए फोटो भेजिए"),
+    (SAREES, "फोटो भेज दो मरून साड़ी"),
+    (SAREES, "फोटो भेज दो चाहिए"),
+    (SAREES, "मरून साड़ी चाहिए फोटो भेज दो"),
+    (SAREES, "do you have photos, send"),
+    (SAREES, "send photos of whatever you have"),
+    (SAREES, "మీ దగ్గర ఉన్న చీరల ఫోటోలు పంపండి"),
+    (SAREES, "send photos, any black one"),
+    (SAREES, "photos bhej do maroon saree chahiye"),
+    (SAREES, "ನನಗೆ ಮರೂನ್ ಸೀರೆ ಬೇಕು ಫೋಟೋ ಕಳಿಸಿ"),
+    (FLATS, "I want a 2 BHK send photos"),
+    (FLATS, "2 BHK కావాలి ఫోటోలు పంపండి"),
+    (FLATS, "3 BHK चाहिए फोटो भेजिए"),
+]
+
+
+@pytest.mark.parametrize(("rows", "turn", "rest"), NO_COMMA)
+def test_an_order_without_a_comma_and_a_question_whether_we_have_it_stay_over(rows: list[dict[str, Any]], turn: str, rest: str) -> None:
+    names = cs._Shop(rows).names_item
+    assert cs.wish(turn, names) == "send" and cs.rest_of(turn, names) == rest
+
+
+@pytest.mark.parametrize(("rows", "turn"), PURE)
+def test_a_pure_wish_leaves_nothing_over(rows: list[dict[str, Any]], turn: str) -> None:
+    names = cs._Shop(rows).names_item
+    assert cs.wish(turn, names) and cs.rest_of(turn, names) is None
