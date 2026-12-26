@@ -87,6 +87,14 @@ def test_the_worker_hands_over_each_booking_once_with_its_words() -> None:
     assert visit_confirmation_id(uuid.UUID(str(VISIT)), AT, "a", "en") != visit_confirmation_id(uuid.UUID(str(VISIT)), AT, "b", "en"), "moved away and back again is a new booking of that time"
 
 
+def test_the_new_attempt_after_a_failed_delivery_is_a_message_of_its_own() -> None:
+    first, again, repeat = (ticked(True, due(attempt=n))[0].args("scheduler_visit_confirmation_send")[0] for n in (1, 2, 2))
+    old = ticked(True, due())[0].args("scheduler_visit_confirmation_send")[0]
+    assert first["p_message_id"] == old["p_message_id"], "a database without the attempt: the id of before"
+    assert again["p_message_id"] != first["p_message_id"] and again["p_message_id"] == repeat["p_message_id"], "however many workers ask"
+    assert again["p_body"] == first["p_body"]
+
+
 def test_one_odd_booking_does_not_hold_back_the_others(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO):
         db, result = ticked(True, due(starts_at="nonsense"), due())
