@@ -13,7 +13,7 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { settle } from "@/lib/api/part";
-import { getSendLog, getSendSettings, type SendLog, type SendSettings } from "@/lib/api/send-on-request";
+import { getSendLog, getSendSettings, type SendLog, type SendSettings, whatsappMissing } from "@/lib/api/send-on-request";
 import { requireUser } from "@/lib/auth/session";
 import { sendOnRequestScreens } from "@/lib/screens/flag";
 import { SAMPLE_SEND_LOG, SAMPLE_SEND_SETTINGS } from "@/lib/send-on-request-sample";
@@ -71,7 +71,7 @@ export default async function SendOnRequestPage({ params, searchParams }: PagePr
       ) : (
         <section aria-labelledby="so-set" className={`${surfaceFlat} mt-4`}>
           <h2 id="so-set" className={`${pageH2} mt-0`}>{t("so.settings")}</h2>
-          {settings.data.sending.connected ? null : <p data-part="so-not-connected" className={`${warnBox} mt-0 mb-3`}>{t("so.not_connected")}</p>}
+          {!whatsappMissing(settings.data) ? null : <p data-part="so-not-connected" className={`${warnBox} mt-0 mb-3`}>{t("so.not_connected")}</p>}
           <SendSettingsForm words={words} initial={settings.data} canChange={role === "owner"} base={base} save={mode === "on" ? saveSendOnRequestAction.bind(null, tenantId) : undefined} />
         </section>
       )}

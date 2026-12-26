@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
-import { parseSendLog, parseSendSettings, sendPatchBody } from "@/lib/api/send-on-request";
+import { parseSendLog, parseSendSettings, sendPatchBody, whatsappMissing } from "@/lib/api/send-on-request";
 import { SAMPLE_SEND_LOG, SAMPLE_SEND_SETTINGS } from "@/lib/send-on-request-sample";
 
 import { makeT } from "../words";
@@ -19,6 +19,9 @@ describe("send on request: the API's answers (send-on-request.md)", () => {
   it("a type the answer does not name reads off; connected has no reason; a change is only what changed", () => {
     expect(parseSendSettings(wire)).toEqual({ types: { photos: true, catalogue: false, booking_details: false, quote: false }, dailyLimit: 5, sending: { connected: false, reason: "sending_off" } });
     expect(parseSendSettings({ ...wire, sending: { connected: true, reason: null } }).sending.reason).toBeNull();
+    expect(whatsappMissing(parseSendSettings(wire)), "every switch off is not a missing WhatsApp").toBe(false);
+    expect(whatsappMissing(parseSendSettings({ ...wire, sending: { connected: true, reason: null } }))).toBe(false);
+    expect(whatsappMissing(parseSendSettings({ ...wire, sending: { connected: false, reason: "whatsapp_not_connected" } }))).toBe(true);
     expect(sendPatchBody({ types: { quote: true } })).toEqual({ types: { quote: { on: true } } });
     expect(sendPatchBody({ dailyLimit: 3 })).toEqual({ daily_limit_per_customer: 3 });
     for (const bad of [{}, { dailyLimit: 0 }, { dailyLimit: 21 }, { types: { money: true } as never }]) expect(() => sendPatchBody(bad)).toThrow();

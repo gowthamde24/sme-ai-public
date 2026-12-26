@@ -70,3 +70,6 @@ export const getSendSettings = async (token: string, tenantId: string): Promise<
 export const putSendSettings = async (token: string, tenantId: string, patch: SendPatch): Promise<SendSettings> => parseSendSettings(await apiRequest(base(tenantId), token, { method: "PUT", body: JSON.stringify(sendPatchBody(patch)) }));
 export const getSendLog = async (token: string, tenantId: string, cursor: string | null): Promise<SendLog> =>
   parseSendLog(await apiRequest(`${base(tenantId)}/log?${new URLSearchParams({ limit: "25", ...(cursor ? { cursor } : {}) })}`, token));
+
+/** Only a missing WhatsApp may be called "not connected": `connected` is also false while every switch is off (reason "sending_off"), and the open switches say that themselves (26 Dec 2026: a connected shop read "WhatsApp sending is not connected"). */
+export const whatsappMissing = (s: SendSettings): boolean => s.sending.reason === "whatsapp_not_connected";
