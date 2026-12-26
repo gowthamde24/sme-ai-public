@@ -46,7 +46,7 @@ export function TellBox({ id, name, now, words }: { id: string; name: string; no
   };
   return (
     <section data-part="emp-tell" className={surface}>
-      <h3 className={`${live ? "mt-5" : "mt-0"} mb-2 text-[15px] font-semibold text-ink`}>{t("emp.tell.now")}</h2>
+      <h2 className="m-0 mb-2 text-lg font-bold text-ink">{t("emp.tell.now")}</h2>
       <dl data-part="emp-now" className="m-0 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2 text-[15px] sm:grid-cols-[minmax(9rem,auto)_1fr] sm:gap-x-4">
         {now.items.map((i) => (
           <React.Fragment key={i.part}>
