@@ -6,11 +6,13 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 
 from app.assistant_work import employee_turn as et
+from app.assistant_work.routed import w as routed_w
 from app.conversation.voices import default_config
 from app.employees import copies
 from app.logging_safety import redact_path
@@ -187,7 +189,7 @@ def test_prices_hours_and_notes_belong_to_everybody_and_are_asked_about_first() 
 def test_what_cannot_be_changed_says_so(language: str) -> None:
     w = World({"decision": "not_yet"})
     said, cards = w.say("Change your phone number", COPY_ID, language=language)
-    assert cards == [] and said == et.routed_w("setting_not_yet", language) and w.team.writes == []   # type: ignore[arg-type]
+    assert cards == [] and said == routed_w("setting_not_yet", language) and w.team.writes == []   # type: ignore[arg-type]
 
 
 def test_the_model_out_of_reach_changes_nothing_and_never_falls_to_the_main_assistant() -> None:
@@ -221,7 +223,7 @@ def test_a_rule_in_words_is_named_and_the_main_assistant_says_who_follows() -> N
 
 def test_the_words_exist_in_four_languages_and_the_tones_are_the_calls() -> None:
     for table in (et.WORDS, et.LABELS, et.TONES, et.RULES):
-        assert all(set(row) == {"en", "te", "hi", "kn"} for row in table.values())   # type: ignore[attr-defined]
+        assert all(set(row) == {"en", "te", "hi", "kn"} for row in table.values())
     assert copies.TONES == tone.CHOICES == tuple(et.TONES) and copies.RULES == tuple(et.RULES)
 
 
@@ -255,8 +257,9 @@ async def test_the_next_call_has_it_after_the_yes_and_not_before(employee: uuid.
 
     def has(made: Any, heard: str) -> bool:
         system = made.parts.system_for("en")
-        return {"name": lambda: made.inputs.assistant == "Kiran", "voice": lambda: made.parts.voice_for("en") == OTHER_MAN.id, "greeting": lambda: "Good morning, tell me what you need." in heard,
-                "tone": lambda: "STYLE: professional" in system, "job": lambda: "ask for the wedding date" in system, "never_say": lambda: "cash only" in system}[part]()
+        checks: dict[str, Callable[[], bool]] = {"name": lambda: made.inputs.assistant == "Kiran", "voice": lambda: made.parts.voice_for("en") == OTHER_MAN.id, "greeting": lambda: "Good morning, tell me what you need." in heard,
+                "tone": lambda: "STYLE: professional" in system, "job": lambda: "ask for the wedding date" in system, "never_say": lambda: "cash only" in system}
+        return checks[part]()
 
     said, cards = await asyncio.to_thread(w.say, typed, employee)
     assert cards, said

@@ -26,7 +26,7 @@ from tests.test_tt_talk_training import FakePacks, FakeRepo
 from tests.test_two_numbers_two_employees import ONE, Shop
 
 MAIN_ID, COPY_ID = uuid.UUID(int=0xA1), uuid.UUID(int=0xA2)
-MAIN = {"id": str(MAIN_ID), "name": "Vijaya", "role_code": "receptionist", "role_title": None, "responsibilities": ["channel_phone"], "persona_in": "my_assistant", "is_default": True, "never_say": [],
+MAIN: dict[str, Any] = {"id": str(MAIN_ID), "name": "Vijaya", "role_code": "receptionist", "role_title": None, "responsibilities": ["channel_phone"], "persona_in": "my_assistant", "is_default": True, "never_say": [],
         "extra_instructions": "Ask the fabric first.", "languages": [], "voices": {}, "ask_first": [], "autonomy": {}, "status": "on", "opening_line": {}, "style": None}
 COPY = {**MAIN, "id": str(COPY_ID), "name": "Arjun", "is_default": False, "copy_of_main": True, "own_talk": True, "voice_gender": "male", "copy_rules": [], "extra_instructions": "Answer wholesale buyers.", "never_say": ["free gift"]}
 
