@@ -62,7 +62,7 @@ describe("Results on an employee's page", () => {
     expect(screen.queryByRole("table")).toBeNull();
     cleanup();
     show();
-    await screen.findByRole("heading", { name: "Status" });
+    await screen.findByRole("heading", { name: "Today" });
     expect(screen.queryByRole("heading", { name: "Results" })).toBeNull();
   });
 });

@@ -27,7 +27,7 @@ describe("the page of one AI employee: tabs", () => {
     expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Voice and language", "Rules", "Responsibilities", "Activity", "Phone"]);
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Rules" })).toHaveAttribute("tabindex", "-1");
-    expect(await screen.findByRole("heading", { name: "Status" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeInTheDocument();
     expect(screen.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
   });
 
@@ -53,7 +53,7 @@ describe("the page of one AI employee: tabs", () => {
     show({ initialTab: "rules" });
     expect(screen.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByRole("heading", { name: "What it may do alone" })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Status" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
   });
 
   it("takes the display class off every panel but the open one, so that only its content is on the screen (the utilities are !important and beat `hidden`)", () => {
@@ -66,9 +66,9 @@ describe("the page of one AI employee: tabs", () => {
 });
 
 describe("Overview", () => {
-  it("shows the status, today's calls, the languages and the summary", async () => {
+  it("shows today's calls, the languages and the summary", async () => {
     show();
-    await screen.findByRole("heading", { name: "Status" });
+    await screen.findByRole("heading", { name: "Today" });
     expect(screen.getByText("3 calls today")).toBeInTheDocument();
     expect(screen.getByText("Languages: తెలుగు · English")).toBeInTheDocument();
     expect(screen.getByText("Sunita: Showroom helper, with 2 jobs to take care of.")).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe("Overview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, archive Sunita" }));
     await waitFor(() => expect(a.setStatus).toHaveBeenCalledWith("archived"));
-    expect(await screen.findByText("Archived", { selector: "[data-part=emp-status-chip]" })).toBeInTheDocument();
+    expect(await screen.findByText("Archived", { selector: "[data-part=emp-status]" })).toBeInTheDocument();
   });
 
   it("shows the refusal of a status change", async () => {

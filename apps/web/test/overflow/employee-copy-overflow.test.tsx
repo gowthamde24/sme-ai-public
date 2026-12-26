@@ -11,6 +11,7 @@ import { CopyForm } from "@/components/v2/app/employees/copy/CopyForm";
 import { WhoCard } from "@/components/v2/app/employees/copy/WhoCard";
 import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
 import { EmployeeList } from "@/components/v2/app/employees/EmployeeList";
+import { EmployeePage } from "@/components/v2/app/employees/page/EmployeePage";
 import { ResultsCard } from "@/components/v2/app/employees/page/ResultsCard";
 import { NumberRows } from "@/components/v2/app/phone/NumberRows";
 import type { BrowserVoice } from "@/components/v2/app/today/ask/browser-voice";
@@ -147,6 +148,14 @@ async function draw(lang: Lang) {
   );
   take("14-tell", lang, tell.container);
   cleanup();
+  // the top of its page as a phone shows it: name and switch, results, what it has now, the box, and the rest folded
+  const page = render(
+    <AskVoiceContext.Provider value={voice}>
+      <EmployeePage employee={made} words={words} lang={lang} base="/b" canEdit initialTab="overview" catalogue={null} sampleEndpoint="/s" lines={[]} takenBy={{}} actions={{ patch: no, setStatus: no, setVoice: no, setPhone: no, preview: no as never, activity: no as never }} now={{ byChat: true, items }} results={{ of: results[NEW], beside: true }} />
+    </AskVoiceContext.Provider>,
+  );
+  take("15-page", lang, page.container);
+  cleanup();
   publishSession(null);
 }
 beforeAll(async () => {
@@ -194,6 +203,6 @@ describe("no sideways overflow: New AI employee, Who answers which number", () =
     180_000,
   );
   it("has drawn every state it measures", () => {
-    expect(shots.length).toBe(4 * 14);
+    expect(shots.length).toBe(4 * 15);
   });
 });

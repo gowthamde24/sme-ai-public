@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORK_DONE_EVENT } from "@/lib/assistant-work/done-event";
 import { pageEmployee } from "@/lib/assistant-work/page-employee";
 import { startMessage } from "@/lib/browser-voice/protocol";
+import { parseResults } from "@/lib/api/employee-results";
 import type { OwnNow } from "@/lib/employees/own";
 
 import { ASK_EVENT } from "../../today/ask/ask-event";
@@ -29,6 +30,7 @@ const NOW: OwnNow = {
     { part: "never_say", shown: ["free gift", "cash only"], fromMain: false },
   ],
 };
+const DAY = { calls_answered: 12, visits_booked: 3, call_backs: 2, not_answered: 1, average_seconds: 80 };
 const ask = vi.fn(async () => undefined);
 const session = (over: Record<string, unknown> = {}) => ({ live: true, phase: "idle", mode: "ask", earlier: [], finished: 0, plan: null, ask, setMode: vi.fn(), ...over }) as unknown as AskSession;
 const now = (part: string) => document.querySelector(`[data-now="${part}"]`)?.textContent;
@@ -53,6 +55,32 @@ describe("Tell <name> what to change", () => {
     view.unmount();
     show({ now: null, words });
     expect(document.querySelector('[data-part="emp-tell"]')).toBeNull(); // Sales, or an API that does not have it
+  });
+
+  it("stands after the switch and the results and before everything else, which is folded", () => {
+    act(() => publishSession(session()));
+    show({ now: NOW, words, results: { of: parseResults({ employees: [{ employee_id: ID, is_default: false, today: DAY, days_7: DAY, days_30: DAY }] })[ID], beside: true } });
+    const order = ["h1", '[role="switch"]', '[data-part="emp-results"]', '[data-part="emp-now"]', '[data-part="emp-tell"] textarea', '[data-part="emp-more"]'].map((s) => document.querySelector(s) as Element);
+    expect(order.every(Boolean)).toBe(true);
+    for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, String(i)).toBeTruthy();
+    const more = order[5] as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    expect(more).toContainElement(document.querySelector('[role="tablist"]'));
+    expect(more.querySelector("summary")).toHaveTextContent("More choices");
+  });
+
+  it("a number of the results opens the folded part at the calls; an address that names a tab finds it open; without the box nothing is folded", () => {
+    show({ now: NOW, words, results: { of: parseResults({ employees: [{ employee_id: ID, is_default: false, today: DAY, days_7: DAY, days_30: DAY }] })[ID], beside: true } });
+    fireEvent.click(screen.getByRole("button", { name: /^Calls answered, 7 days/ }));
+    expect((document.querySelector('[data-part="emp-more"]') as HTMLDetailsElement).open).toBe(true);
+    expect(screen.getByRole("tab", { name: "Activity" })).toHaveFocus();
+    cleanup();
+    show({ now: NOW, words, initialTab: "phone" });
+    expect((document.querySelector('[data-part="emp-more"]') as HTMLDetailsElement).open).toBe(true);
+    cleanup();
+    show({ now: null, words });
+    expect(document.querySelector('[data-part="emp-more"]')).toBeNull();
+    expect(screen.getByRole("tab", { name: "Overview" })).toBeVisible();
   });
 
   it("sends the words to the chat, which opens, and every message of this page carries its employee; other pages carry none", async () => {

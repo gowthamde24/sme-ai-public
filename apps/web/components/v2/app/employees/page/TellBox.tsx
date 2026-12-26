@@ -15,7 +15,7 @@ import { useRefreshAfterAsk } from "./use-refresh-after-ask";
 const LETTERS = 1000;
 
 /**
- * "Tell <name> what to change" (owner, 25 Dec 2026): one box with a microphone on the page of the main assistant and of each copy, and under it the six things as they are now. The words go to the assistant's chat, which opens with the
+ * "Tell <name> what to change" (owner, 25 Dec 2026): on the page of the main assistant and of each copy, the six things as they are now and under them one box with a microphone. The words go to the assistant's chat, which opens with the
  * old and the new value on a card; nothing changes before the yes. While this is on the screen every message to the assistant belongs to THIS employee (page-employee.ts). The box is not drawn where there is no assistant to ask.
  */
 export function TellBox({ id, name, now, words }: { id: string; name: string; now: OwnNow; words: Words }) {
@@ -46,8 +46,21 @@ export function TellBox({ id, name, now, words }: { id: string; name: string; no
   };
   return (
     <section data-part="emp-tell" className={surface}>
+      <h3 className={`${live ? "mt-5" : "mt-0"} mb-2 text-[15px] font-semibold text-ink`}>{t("emp.tell.now")}</h2>
+      <dl data-part="emp-now" className="m-0 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2 text-[15px] sm:grid-cols-[minmax(9rem,auto)_1fr] sm:gap-x-4">
+        {now.items.map((i) => (
+          <React.Fragment key={i.part}>
+            <dt className="min-w-0 break-words text-muted">{t(`emp.tell.part.${i.part}`)}</dt>
+            <dd data-now={i.part} className="m-0 min-w-0 break-words text-ink">
+              {shown(i.part, i.shown)}
+              {i.fromMain ? <span className="text-muted"> · {t("emp.tell.same")}</span> : null}
+            </dd>
+          </React.Fragment>
+        ))}
+      </dl>
       {live ? (
         <form
+          className="mt-5 border-t border-line pt-4"
           onSubmit={(e) => {
             e.preventDefault();
             send();
@@ -68,18 +81,6 @@ export function TellBox({ id, name, now, words }: { id: string; name: string; no
           </button>
         </form>
       ) : null}
-      <h3 className={`${live ? "mt-5" : "mt-0"} mb-2 text-[15px] font-semibold text-ink`}>{t("emp.tell.now")}</h3>
-      <dl data-part="emp-now" className="m-0 grid gap-x-4 gap-y-2 text-[15px] sm:grid-cols-[minmax(9rem,auto)_1fr]">
-        {now.items.map((i) => (
-          <React.Fragment key={i.part}>
-            <dt className="text-muted">{t(`emp.tell.part.${i.part}`)}</dt>
-            <dd data-now={i.part} className="m-0 mb-1 min-w-0 break-words text-ink sm:mb-0">
-              {shown(i.part, i.shown)}
-              {i.fromMain ? <span className="text-muted"> · {t("emp.tell.same")}</span> : null}
-            </dd>
-          </React.Fragment>
-        ))}
-      </dl>
     </section>
   );
 }

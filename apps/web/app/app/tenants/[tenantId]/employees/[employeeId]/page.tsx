@@ -30,7 +30,7 @@ export const metadata = { title: `AI employee · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /** The words this page names beyond the `emp.` family: the shared voice sentences and the play buttons of the voice picker. */
-const VOICE_WORDS = ["vc.per_language", "vc.saved.for", "vc.play_sample", "vc.play.aria", "vc.stop.aria", "vt.play", "vt.stop", "vc.woman", "vc.man"] as const;
+const VOICE_WORDS = ["vc.per_language", "vc.saved.for", "vc.play_sample", "vc.play.aria", "vc.stop.aria", "vt.play", "vt.stop", "vc.woman", "vc.man", "jobs.page.more"] as const;
 
 const soft = <T,>(error: unknown): T | null => {
   if (error instanceof ApiAuthError) redirect("/login");
