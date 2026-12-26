@@ -57,6 +57,11 @@ describe("Tell <name> what to change", () => {
     expect(document.querySelector('[data-part="emp-tell"]')).toBeNull(); // Sales, or an API that does not have it
   });
 
+  it.each([["friendly", "Friendly"], ["respectful", "Respectful"], ["quick", "Quick"], ["professional", "Professional"], ["calm_caring", "Calm and caring"], ["cheerful", "Cheerful"], ["confident", "Confident"]])("says the tone %s in words", (tone, word) => {
+    show({ now: { byChat: true, items: [{ part: "tone", shown: tone, fromMain: false }] }, words });
+    expect(now("tone")).toBe(word);
+  });
+
   it("stands after the switch and the results and before everything else, which is folded", () => {
     act(() => publishSession(session()));
     show({ now: NOW, words, results: { of: parseResults({ employees: [{ employee_id: ID, is_default: false, today: DAY, days_7: DAY, days_30: DAY }] })[ID], beside: true } });

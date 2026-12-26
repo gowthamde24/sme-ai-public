@@ -154,6 +154,36 @@ def test_a_no_changes_nothing(typed: str) -> None:
     assert said == "Nothing was changed." and cards[0]["plan"]["status"] == "cancelled" and w.team.writes == []
 
 
+@pytest.mark.parametrize(("first", "correction", "language"), [
+    (("name", "సారిక", "పేరు సారిక"), ("name", "హారిక", "పేరు హారిక"), "te"), (("name", "ಕವಿತಾ", "ಹೆಸರು ಕವಿತಾ"), ("name", "ಸರಿತಾ", "ಹೆಸರು ಸರಿತಾ"), "kn"), (("tone", "cheerful", "ಉತ್ಸಾಹದಿಂದ ಮಾತನಾಡು"), ("tone", "professional", "ಸರಿಯಾಗಿ ಮಾತನಾಡು"), "kn"),
+])
+def test_a_correction_that_contains_a_yes_inside_a_word_is_a_new_request(first: tuple[str, str, str], correction: tuple[str, str, str], language: str) -> None:
+    answers = [do(part, **{"tone" if part == "tone" else "text": value}) for part, value, _ in (first, correction)]
+    w = World(*answers)
+    before = dict(w.team.rows[str(COPY_ID)])
+    _, cards = w.say(first[2], COPY_ID, language=language)
+    assert cards[0]["plan"]["status"] == "proposed"
+    _, cards = w.say(correction[2], COPY_ID, language=language)
+    assert w.team.writes == [] and w.team.rows[str(COPY_ID)] == before and cards[0]["plan"]["status"] == "proposed", "the waiting change is not saved; the new one is asked"
+    w.say({"te": "సరే.", "kn": "ಸರಿ."}[language], COPY_ID, language=language)
+    assert w.team.rows[str(COPY_ID)]["name" if correction[0] == "name" else "style"] == correction[1], "the yes is for the correction"
+
+
+@pytest.mark.parametrize(("yes", "no"), [
+    (("yes", "Yes.", "OK!", "yes, please", "Go ahead", "do it."), ("no", "No.", "No, thanks!", "Cancel", "don\u2019t do it", "stop")),
+    (("అవును", "అవును.", "సరే!", "హా, సరే", "అవునండి", "ఓకే సార్"), ("వద్దు", "వద్దు.", "కాదు!", "సరే, వద్దు", "వద్దండి")),
+    (("हाँ", "हाँ।", "हां!", "जी, हाँ", "ठीक है।", "कर दो"), ("नहीं", "नहीं।", "जी नहीं", "मत करो!", "रहने दो")),
+    (("ಹೌದು", "ಹೌದು.", "ಸರಿ!", "ಸರಿ, ಮಾಡಿ", "ಆಯ್ತು ಸರ್"), ("ಬೇಡ", "ಬೇಡ.", "ಇಲ್ಲ!", "ಸರಿ, ಬೇಡ")),
+])
+def test_a_bare_yes_or_no_in_four_languages(yes: tuple[str, ...], no: tuple[str, ...]) -> None:
+    assert {t: et.bare_answer(t) for t in yes} == dict.fromkeys(yes, "yes") and {t: et.bare_answer(t) for t in no} == dict.fromkeys(no, "no")
+
+
+@pytest.mark.parametrize("typed", ["", "?", "please", "no, do it", "yes but slower", "ok change the voice", "name Sarika", "no discount", "పేరు హారిక", "సరేనా అని అడుగు", "ಹೆಸರು ಸರಿತಾ", "ಸರಿಯಾಗಿ ಮಾತನಾಡು", "ठीक से बोलो", "नाम हाँसिका", "నో డిస్కౌంట్"])
+def test_anything_with_words_of_its_own_is_not_an_answer(typed: str) -> None:
+    assert et.bare_answer(typed) is None
+
+
 def test_a_yes_on_another_employees_page_does_not_answer_this_card() -> None:
     w = World(do("tone", tone="cheerful"), {"decision": "not_mine"}, {"decision": "not_mine"}, {"decision": "not_mine"})
     w.say("cheerful", COPY_ID)

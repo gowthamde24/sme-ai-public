@@ -1,4 +1,4 @@
-import { ASK_FIRST, EMPLOYEE_LANGUAGES, type ChannelNeed, type Channels, REFUSALS, STATUSES, STYLES, isRole, type ActivityCall, type Autonomy, type Employee, type EmployeeList, type EmployeePatch, type EmployeeStatus, type Fail, type Hours, type Refusal } from "@/lib/employees/types";
+import { ASK_FIRST, EMPLOYEE_LANGUAGES, type ChannelNeed, type Channels, REFUSALS, STATUSES, TONES, isRole, type ActivityCall, type Autonomy, type Employee, type EmployeeList, type EmployeePatch, type EmployeeStatus, type Fail, type Hours, type Refusal } from "@/lib/employees/types";
 
 import { OWN_PARTS, type OwnNow } from "../employees/own";
 
@@ -57,7 +57,7 @@ export function parseEmployee(row: unknown): Employee {
     languages: strList(x.languages, "languages", 10, 10),
     autoSwitchLanguage: x.auto_switch_language !== false,
     allowEnglishMixing: x.allow_english_mixing !== false,
-    style: x.style === null || x.style === undefined ? null : oneOf(x.style, STYLES, "style"),
+    style: x.style === null || x.style === undefined ? null : oneOf(x.style, TONES, "style"),
     speed: typeof x.speed === "number" && Number.isFinite(x.speed) ? x.speed : null,
     openingLine: opening,
     autonomy: parseAutonomy(x.autonomy),

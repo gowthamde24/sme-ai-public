@@ -15,6 +15,10 @@ export type AskFirst = (typeof ASK_FIRST)[number];
 export const ASK_FIRST_DEFAULT: readonly AskFirst[] = ["send_message", "make_call", "give_discount", "promise_date"];
 export const STYLES = ["friendly", "respectful", "quick", "casual"] as const;
 export type EmployeeStyle = (typeof STYLES)[number];
+/** Every tone an employee can HAVE. A copy gets the last four on its own page (PUT /employees/{id}/own/tone; migration 20261231998837); the form of "How it speaks" can still SAVE only `STYLES` (PUT /employees/{id}). */
+export const TONES = [...STYLES, "professional", "calm_caring", "cheerful", "confident"] as const;
+export type EmployeeTone = (typeof TONES)[number];
+export const isStyle = (v: unknown): v is EmployeeStyle => (STYLES as readonly unknown[]).includes(v);
 export const STATUSES = ["draft", "on", "paused", "archived"] as const;
 export type EmployeeStatus = (typeof STATUSES)[number];
 export const EMPLOYEE_LANGUAGES = ["te", "hi", "kn", "en"] as const;
@@ -55,7 +59,7 @@ export type Employee = {
   readonly languages: readonly string[];
   readonly autoSwitchLanguage: boolean;
   readonly allowEnglishMixing: boolean;
-  readonly style: EmployeeStyle | null;
+  readonly style: EmployeeTone | null;
   readonly speed: number | null;
   readonly openingLine: Readonly<Record<string, string>>;
   readonly autonomy: Autonomy;

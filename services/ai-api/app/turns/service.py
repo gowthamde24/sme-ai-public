@@ -422,7 +422,7 @@ def _employee_turn(
     emit: Callable[[str, dict[str, Any]], None], reply_id: uuid.UUID, employee: Any, app: Any, conversation_id: uuid.UUID,
 ) -> Outcome | None:
     """A turn said on one AI employee's page (app/assistant_work/employee_turn.py): the yes or no to its card, a change of this employee, or None: an ordinary turn (a question, a call)."""
-    from app.assistant_work.employee_turn import AllEmployeesRunner, ask_model, say
+    from app.assistant_work.employee_turn import AllEmployeesRunner, ask_model, bare_answer, say
 
     if body.attachment_ids:
         return None
@@ -434,8 +434,9 @@ def _employee_turn(
         everybody: Any = AllEmployeesRunner(runner, employee.name, language)
         return _dispatch(runtime, ctx, db, body.model_copy(update={"text": text, "employee_id": None}), language, history, before, everybody, emit, reply_id, app=app, conversation_id=conversation_id)
 
-    if lf_turn.is_answer(body.text) or is_ok(body.text):
-        yes = lf_turn.polarity(body.text) == "yes"
+    answered = bare_answer(body.text)   # only a yes or a no and nothing else: "the name is Harika" is a new request, whatever yes a word of it contains
+    if answered is not None:
+        yes = answered == "yes"
         plan = employee.waiting_plan(last)
         if plan is None and not employee.shared_question(history):
             return None   # (the yes to another card, or to a question: as everywhere)

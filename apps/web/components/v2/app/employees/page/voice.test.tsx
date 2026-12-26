@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { show } from "./fixtures";
+import { employee, show } from "./fixtures";
 
 const played: string[] = [];
 beforeEach(() => {
@@ -123,6 +123,27 @@ describe("Voice and language", () => {
     fireEvent.click(within(speak).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(a.patch).toHaveBeenCalledWith({ style: "respectful", speed: 1.15, allowEnglishMixing: false }));
     expect(a.patch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([["professional", "Professional"], ["calm_caring", "Calm and caring"], ["cheerful", "Cheerful"], ["confident", "Confident"]] as const)("a tone the form cannot save (%s) is shown in words and stays when something else is saved", async (tone, word) => {
+    const { a } = show({ initialTab: "voice", employee: employee({ style: tone }) });
+    const speak = await card("How it speaks");
+    expect(within(speak).getAllByRole("radio")).toHaveLength(5);
+    expect(within(speak).getByRole("radio", { name: word })).toBeChecked();
+    fireEvent.change(within(speak).getByRole("slider"), { target: { value: "1.15" } });
+    fireEvent.click(within(speak).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(a.patch).toHaveBeenCalledWith({ speed: 1.15 }));
+  });
+
+  it("such a tone is left only by picking another one, and can be picked back before saving", async () => {
+    const { a } = show({ initialTab: "voice", employee: employee({ style: "cheerful" }) });
+    const speak = await card("How it speaks");
+    fireEvent.click(within(speak).getByRole("radio", { name: "Respectful" }));
+    fireEvent.click(within(speak).getByRole("radio", { name: "Cheerful" }));
+    expect(within(speak).getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(within(speak).getByRole("radio", { name: "Respectful" }));
+    fireEvent.click(within(speak).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(a.patch).toHaveBeenCalledWith({ style: "respectful" }));
   });
 
   it("keeps the speed slider inside 0.7 to 1.3", async () => {

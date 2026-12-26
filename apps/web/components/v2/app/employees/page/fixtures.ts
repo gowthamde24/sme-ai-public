@@ -11,7 +11,7 @@ import { EmployeePage, type EmployeePageProps } from "./EmployeePage";
 export const ID = "11111111-1111-4111-8111-111111111111";
 export const BASE = "/app/tenants/t";
 /** The real English words of the screen, as the page hands them down. */
-export const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(emp\.|vc\.|vt\.|outcome\.cat\.|jobs\.page\.more$)/.test(k)));
+export const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(emp\.|vc\.|vt\.|outcome\.cat\.|jobs\.page\.more$|otp\.style\.)/.test(k)));
 
 export const employee = (over: Partial<Employee> = {}): Employee => ({
   id: ID,
