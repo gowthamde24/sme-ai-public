@@ -41,6 +41,8 @@ export function needsSentence(item: NeedsSentenceItem, w: Words, when: (iso: str
       return has("two_step") ? word("two_step") : null;
     case "phone_needs_prices":
       return has("prices") ? word("prices") : null;
+    case "whatsapp_payment_needed":
+      return has("payment") ? word("payment") : null;
     case "support_asks":
       return has("support") ? fill(word("support"), { brand: BRAND_NAME }) : null;
     case "crm_push_failing":
