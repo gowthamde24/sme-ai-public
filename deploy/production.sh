@@ -241,6 +241,14 @@ if $do_worker; then
   if [ "$slice" != waitlist ] && [ "${PROD_WORKER_EXTRA_LINES:-0}" = 1 ]; then
     W_ENV="$W_ENV,EXTRA_LINES=true"
   fi
+  # WhatsApp switches of the worker (owner's typed line SWITCH-WHATSAPP, 26 Dec 2026; only after the privacy text 2026-12-26 is live): booking confirmations on WhatsApp and
+  # questions the assistant could not answer, the same names as the API. SEND_ON_REQUEST is NOT given to the worker (the line leaves it out: it would turn on photo replies in chats).
+  # With automatic sending off for a business, a confirmation waits in its approval list (outbox reason auto_off); nothing is sent by itself.
+  # WAY BACK: a deploy without this switch does NOT turn it off (--update-env-vars keeps old values). Remove the names and read the job back:
+  #   gcloud run jobs update sme-worker --remove-env-vars VISIT_CONFIRM_WHATSAPP,COULD_NOT_ANSWER   (and revert the settings lines on main)
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_WHATSAPP_SWITCHES:-0}" = 1 ]; then
+    W_ENV="$W_ENV,VISIT_CONFIRM_WHATSAPP=true,COULD_NOT_ANSWER=true"
+  fi
   # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
   # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy
   # with ALLOW_FLAG_CHANGE=WEBHOOKS_OUT,WORKSPACE_SECRETS,WORKSPACE_SECRETS_PROJECT (the drift guard stops on any other difference). The worker's service account must also read the sme-ws-* secrets: an IAM step, PRINTED below for the owner's exact OK, never run here.
