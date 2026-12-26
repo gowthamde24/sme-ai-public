@@ -34,9 +34,9 @@ def test_do_not_call_is_heard_in_both_spellings_and_politely(said: str) -> None:
     assert triggers.confirm_answer(said) == "stop"
 
 
-@pytest.mark.parametrize("said", ["अभी फ़ोन मत कीजिए, शाम को करिए", "अभी कॉल मत करें"])
-def test_a_polite_not_now_is_asked_about_never_taken_as_never(said: str) -> None:
-    assert triggers.refusal_kind(said) == "unsure"
+def test_a_polite_not_now_is_asked_about_never_taken_as_never() -> None:
+    assert triggers.refusal_kind("अभी कॉल मत करें") == "unsure"
+    assert triggers.refusal_kind("अभी फ़ोन मत कीजिए, शाम को करिए") is None  # call later
 
 
 @pytest.mark.parametrize("said", ["फ़ोन कीजिए", "कल फ़ोन करिए", "मुझे फ़ोन पर बताइए", "phone karna"])

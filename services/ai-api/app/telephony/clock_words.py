@@ -200,7 +200,7 @@ _READ = {
     "en": re.compile(rf"{_B}(?:{_HM}(?P<ap>{_AMPM})?|(?P<noon>noon|midnight|midday)|(?P<rel>half past|half|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)}|{_DIGITS})|(?P<h>{_alt(_EN_H)}|{_DIGITS})(?!\d)(?:\s+(?P<m>{_alt(_EN_M)}))?(?P<ap2>{_AMPM})?)(?![%\d]){_E}(?:\s*(?P<part>{_PART['en']}))?", re.IGNORECASE),
 }
 # an English number before an Indian clock word, as a recogniser may write what a caller says: "Monday eleven बजे", "eleven ಗಂಟೆಗೆ" ("one గంట పడుతుంది" is a length of time)
-_READ_MIXED = re.compile(rf"{_B}(?:(?P<part>{_PART['te']}|{_PART['kn']}|{_PART['hi']})\s+)?(?:(?P<rel>half past|half|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)})|(?!one\s+(?:గంట(?!క)|ಗಂಟೆ(?!ಗೆ)))(?P<h>{_alt(_EN_H)})(?:\s+(?P<m>{_alt(_EN_M)}))?)\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?(?!లు|[\u0C3E-\u0C56])|बजे|ಗಂಟೆ(?!ಗಳು)(?:ಗೆ)?)", re.IGNORECASE)
+_READ_MIXED = re.compile(rf"{_B}(?:(?P<part>{_PART['te']}|{_PART['kn']}|{_PART['hi']})\s+)?(?:(?P<rel>half past|half|quarter past|quarter to)\s+(?P<rh>{_alt(_EN_H)})|(?!one\s+(?:గంట(?!ల?క)|ಗಂಟೆ(?!ಗೆ)))(?P<h>{_alt(_EN_H)})(?:\s+(?P<m>{_alt(_EN_M)}))?)\s*(?P<clock>గంట(?:ల(?:కు|కి|కే)?|కు|కి|కే)?(?!లు|[\u0C3E-\u0C56])|बजे|ಗಂಟೆ(?!ಗಳು)(?:ಗೆ)?)", re.IGNORECASE)
 # such a number is only the end of another one, which is not read: "साढ़े five बजे" (half past five), "twenty five గంటలకి", "one two గంటలకి"
 _MIXED_BEFORE = re.compile(rf"(?:{nfc('साढ़े')}|साढे|सवा|पौने|past|{_alt(_EN_H)}|{_alt(_EN_M)}|twenty|thirty|forty|fifty)[\s-]+$", re.IGNORECASE)
 # "Monday 11 కి", "सोमवार 11 को", "ನಾಳೆ 11 ಕ್ಕೆ": a day, then an hour with "at" behind it. Only for the money check (without_times): 11 there is no amount

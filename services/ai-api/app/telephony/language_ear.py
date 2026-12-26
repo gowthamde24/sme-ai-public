@@ -372,7 +372,7 @@ def about_calls(text: str) -> str | None:
 
     words = text.split()
     ends = [" ".join(words)] + [" ".join(words[-n:]) for n in (12, 8, 5, 3) if n < len(words)]
-    kinds = [triggers.refusal_kind(end) for end in ends]
+    kinds = [None] * len(ends) if triggers.not_now_but_later(ends[0]) else [triggers.refusal_kind(end) for end in ends]   # ("now" is cut off in the shorter ends: "... do not call, call tomorrow")
     return next((end for end, kind in zip(ends, kinds, strict=True) if kind is not None), None) or next((end for end in ends if triggers.wants_call(end)), None)
 
 

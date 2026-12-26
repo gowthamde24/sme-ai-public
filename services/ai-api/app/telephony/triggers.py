@@ -147,6 +147,15 @@ _PERSON_INDIAN = (
     "மனிதரிடம் பேச", "மேனேஜரிடம் பேச", "ஓனரிடம் பேச", "മനുഷ്യനോട് സംസാരിക്കണം", "മാനേജരോട് സംസാരിക്കണം",
     "माणसाशी बोल", "मॅनेजरशी बोल", "मालकाशी बोल", "ओनरशी बोल",   # Marathi (job M1, drafts): "माणसाशी बोलायचं आहे", "मॅनेजरशी बोलायचं आहे" ...
 )
+# the same wish as a question, or "have me talked to": "మీ మేనేజర్ తో మాట్లాడొచ్చా?", "मालिक से मेरी बात करवा दो" (27 Dec 2026)
+_PERSON_WISH = re.compile(unicodedata.normalize("NFC",
+    r"(?:ఓనర్|మేనేజర్|మనిషి)\s*(?:గారి\s*)?తో\s*(?:నేను\s*|ఒకసారి\s*)*(?:మాట్లాడొచ్చా|మాట్లాడవచ్చా|మాట్లాడచ్చా|మాట్లాడించండి|మాట్లాడించగలరా|మాట్లాడిస్తారా)(?![\u0c00-\u0c7f])"
+    r"|(?<![\u0900-\u097f])(?:मालिक|ओनर|मैनेजर|इंसान|आदमी)\s+(?:जी\s+)?से\s+(?:एक\s+बार\s+)?(?:मेरी|मेरा|हमारी)\s+(?:एक\s+बार\s+)?बात\s+(?:(?:करवा|करा)\s*(?:दो|दीजिए|दीजिये|दीजिएगा|दें|दे|सकते|सकती|सकोगे|सकेंगे|देंगे|देंगी|दोगे)|(?:करवा|करा)(?:इए|इये|इएगा|ओ|एं|एँ)|हो\s+सकती|हो\s+सकेगी|हो\s+पाएगी)(?![\u0900-\u097f])"))
+# ... unless the rest of the sentence takes it back, tells of it, or is about somebody's words ("... अनलेदु": "I did not say so")
+_WISH_UNDONE = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:no|not|nahin?|mat|need|said|don'?t|didn'?t|vaddu|ledu|zaroorat|jarurat)\b|వద్ద|లేదు|లేను|లేదండి|కాదు|అక్కర|అవసరం|అనలే|అన్నా|(?<![\u0c00-\u0c7f])అని(?![\u0c00-\u0c7f])|అడిగా|చెప్పా|నిన్న"
+    r"|(?<![\u0900-\u097f])(?:नहीं|नही|न|ना|मत|थी|था|थे|कहा|बोला|चुकी|गई|गयी)(?![\u0900-\u097f])|ज\u093c?रूरत"))
+_HAVE_ME_TALK = re.compile(r"(?:मेरी|मेरा|हमारी)(?=\s+(?:एक\s+बार\s+)?बात)")   # (the wish's own "my", not "my manager")
 _REAL_PERSON = re.compile(r"\b(?:real|actual)\s+(?:person|human)\b")   # "a real person": a request, unless it is the identity question ("are you a real person?")
 _ZERO_WIDTH = dict.fromkeys(map(ord, "​‌‍⁠﻿"))
 
@@ -307,6 +316,29 @@ _NOW = frozenset("ఇప్పుడు ఇప్పుడే अभी ಈಗ �
 _CALL_IN = ((re.compile("[\u0c00-\u0c7f]"), "కాల్"), (re.compile("[\u0900-\u097f]"), "कॉल"), (re.compile("[\u0c80-\u0cff]"), "ಕಾಲ್"))
 
 
+# "disturb చేయకండి" is what "డిస్టర్బ్ చేయకండి" is: a stop, whoever or whenever ... only not right behind another person ("పాపని", "manager ని"; not "my number", "our family")
+_DISTURB_TE = re.compile(r"(\S+?)?(\s+(?:ని|ను))?(\s*)(?<![a-z])disturb(?=\s*చేయకండి)")
+_NOBODY_NAMED = re.compile(r"^(?:నన్ను|మమ్మల్ని|నేను|మేము)|నంబర్|నెంబర్|ఫోన్|ఫ్యామిలీ|కుటుంబ|ఇంటి|ఇల్లు|number|phone|family")
+
+
+# "block చేస్తాను" is a threat in either script. Read here only: "బ్లాక్" is also the colour black, and the photo rules would send a black saree for "block saree"
+_BLOCK = re.compile(r"(?<![a-z])block(?![a-z])")
+_BLOCK_IN = ((re.compile("[\u0c00-\u0c7f]"), "బ్లాక్"), (re.compile("[\u0900-\u097f]"), "ब्लॉक"), (re.compile("[\u0c80-\u0cff]"), "ಬ್ಲಾಕ್"))
+
+
+def _block_in_its_letters(text: str) -> str:
+    own = next((word for script, word in _BLOCK_IN if script.search(text)), None)
+    return text if own is None else _BLOCK.sub(own, text)
+
+
+def _disturb_in_telugu(text: str) -> str:
+    def read(m: re.Match[str]) -> str:
+        who, apart, gap = m.group(1) or "", m.group(2) or "", m.group(3)
+        other = bool(apart or _OBJECT.search(who)) and not _NOBODY_NAMED.search(who)
+        return m.group() if other else f"{who}{apart}{gap}డిస్టర్బ్"
+    return _DISTURB_TE.sub(read, text)
+
+
 def _disturbs_the_caller(clause: str) -> bool:
     words = re.findall(r"[^\W\d_][\w\u0900-\u097f\u0c00-\u0cff]*", clause)
     if _NOW & set(words) or any(w not in _ME and w not in _NO_OBJECT and w not in _WHOSE and (_OBJECT.search(w) or (w == "को" and i and words[i - 1] not in _NOBODY_ELSE)) for i, w in enumerate(words)):
@@ -323,14 +355,63 @@ def _as_call(text: str) -> str:
     return text if ours is None or not _DISTURB.search(text) else "".join(_DISTURB.sub(ours, part) if _DISTURB.search(part) and _disturbs_the_caller(part) else part for part in re.split(r"([,.?!।;])", text))
 
 
+# "Do not call now, call me tomorrow" is a wish for a call, not a refusal of them (27 Dec 2026). Strict, because a missed refusal calls somebody who said no: "now" and "do not call" stand together with nothing but the words
+# below between them, ONE later call is really asked for, and every other word of the turn is known to be harmless (a time, politeness, "busy"). Any other word, "अब" or a "not now" alone: it stays a refusal.
+_TE, _HI, _KN = r"(?![\u0c00-\u0c7f])", r"(?![\u0900-\u097f])", r"(?![\u0c80-\u0cff])"
+_BESIDE = (r"(?:[\s,]+(?:please|busy|నాకు|మాకు|నన్ను|మీరు|నేను|ప్లీజ్|దయచేసి|అండి|మాత్రం|బిజీ|బిజీగా|గా|మీటింగ్|డ్రైవింగ్|లో|ఉన్నాను|ఉన్నా|मुझे|मुझको|हमें|आप|मैं|प्लीज|प्लीज़|कृपया|जी|तो|बिजी|बिज़ी|व्यस्त|मीटिंग|में|हूँ|हूं|है"
+           r"|ನನಗೆ|ನಂಗೆ|ನಮಗೆ|ನೀವು|ನಾನು|ಪ್ಲೀಸ್|ದಯವಿಟ್ಟು|ಬ್ಯುಸಿ|ಬಿಸಿ|ಮೀಟಿಂಗ್|ಅಲ್ಲಿ|ಇದ್ದೇನೆ|ಇದೀನಿ|ಇದ್ದೀನಿ)(?![\w\u0900-\u0cff]))*[\s,]*")
+_NO_CALL_EN = r"(?:do\s+not|don't|dont)\s+(?:please\s+)?(?:call|phone|ring)(?:\s+(?:me|us))?"
+_NOW_EN = r"(?:(?:right|just)\s+now|now|at\s+the\s+moment|today)"
+_NO_CALL_TE, _NOW_TE = rf"(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:(?:చేయ|చెయ్య)(?:కండి|కండీ|కు|వద్దు|ొద్దు|ద్దు|వద్దండి|ొద్దండి)|వద్దు){_TE}", rf"(?<![\u0c00-\u0c7f])(?:ఇప్పుడు|ఇప్పుడే|ఈరోజు|ఈ\s+రోజు){_TE}"
+_NO_CALL_HI = rf"(?:(?:call|phone|कॉल|फोन|फ़ोन)\s*(?:मत|ना|न|नहीं)|मत\s*(?:call|phone|कॉल|फोन|फ़ोन))\s*(?:करो|करना|करें|करिए|करिये|करिएगा|कीजिए|कीजिये|कीजिएगा|कीजियेगा){_HI}"
+_NOW_HI = rf"(?<![\u0900-\u097f])(?:अभी|आज){_HI}(?!\s+(?:से|के\s+बाद){_HI})"
+_NO_CALL_KN, _NOW_KN = rf"(?:call|phone|ಕಾಲ್|ಫೋನ್|ಕರೆ)\s*(?:ಮಾಡಬೇಡಿ|ಮಾಡಬೇಡ|ಮಾಡ್ಬೇಡಿ|ಮಾಡ್ಬೇಡ|ಬೇಡ){_KN}", rf"(?<![\u0c80-\u0cff])(?:ಈಗ|ಇವಾಗ|ಇವತ್ತು){_KN}"
+_NO_CALL_NOW = re.compile("|".join(rf"{now}{_BESIDE}{no}|{no}\s+{now}" for now, no in ((rf"\b{_NOW_EN}\b", rf"\b{_NO_CALL_EN}\b"), (_NOW_TE, _NO_CALL_TE), (_NOW_HI, _NO_CALL_HI), (_NOW_KN, _NO_CALL_KN))))
+_DAYS_EN = r"\b(?:later|tomorrow|tonight|evening|morning|afternoon|night|(?:mon|tues|wednes|thurs|fri|satur|sun)day|next\s+week|after\s+(?:lunch|dinner|\d{1,2}))\b"
+_ASKS_EN = r"(?<!i'll )(?<!i will )(?<!i can )(?<!we will )(?<!people )(?<!you )(?<!they )\b(?:call|phone|ring|try)\b"   # (they ask us: "I will call you" and "you call every morning" do not)
+_CALL_LATER = re.compile(
+    rf"{_ASKS_EN}[^.?!]*{_DAYS_EN}|{_DAYS_EN}[^.?!]*{_ASKS_EN}"
+    rf"|(?:తర్వాత|తరువాత|తరవాత|రేపు|ఎల్లుండి|సాయంత్రం|పొద్దున|ఉదయం|మధ్యాహ్నం|రాత్రి|వారం|గంటలకి|గంటలకు|గంటకి|గంటకు)[^.?!]*(?:చేయండి|చెయ్యండి|చేయండీ|చేయి|చెయ్యి|చేయొచ్చు|చేయవచ్చు|మాట్లాడదాం){_TE}"
+    rf"|(?:बाद\s+में|(?:लंच|खाने)\s+के\s+बाद|कल|परसों|शाम|सुबह|दोपहर|रात|बजे|(?:सोम|मंगल|बुध|गुरु|शुक्र|शनि|रवि)वार)(?!\s+से{_HI})[^.?!।]*(?<![\u0900-\u097f])(?:करना(?!\s+है)|करो|करें|करिए|करिये|करिएगा|कीजिए|कीजिये|कीजिएगा|कीजियेगा|कर\s+(?:लेना|लीजिए|दीजिए|सकते)|(?<=बात\s)करेंगे){_HI}"
+    rf"|(?:ಆಮೇಲೆ|ನಂತರ|ನಾಳೆ|ನಾಡಿದ್ದು|ಸಂಜೆ|ಬೆಳಿಗ್ಗೆ|ಬೆಳಗ್ಗೆ|ಮಧ್ಯಾಹ್ನ|ರಾತ್ರಿ|ವಾರ|ಗಂಟೆಗೆ|ಆದ್ಮೇಲೆ|ಆದಮೇಲೆ)[^.?!]*(?:ಮಾಡಿ|ಮಾಡಿರಿ|ಮಾಡು|ಮಾಡಬಹುದು|ಮಾತಾಡೋಣ){_KN}")
+_LATER_PHRASES = re.compile(_HARMLESS_PHRASES + r"|\bin\s+(?:a|the)\s+(?:meeting|class)\b|\bcall\s+(?:me\s+)?(?:back|again)\b|(?:लंच|खाने)\s+के\s+बाद|(?:ड्राइव|काम)\s+कर\s+रह[ाी]\s+(?:हूँ|हूं)")
+_ONE_CALL = re.compile(r"\b(?:call|phone|ring|try)\b|కాల్|ఫోన్|ఫోను|कॉल|फोन|फ़ोन|ಕಾಲ್|ಫೋನ್|(?<![\u0c80-\u0cff])ಕರೆ")
+_KNOWN = _HARMLESS | frozenset(_norm("""
+    call phone ring try me us driving meeting working lunch dinner in um uh ah hmm again could కాల్ ఫోన్ ఫోను చేయండి చెయ్యండి చేయండీ చేయి చెయ్యి చేయొచ్చు చేయవచ్చు మాట్లాడదాం మాకు మళ్ళీ మళ్లీ పొద్దున్నే వచ్చే వారం గంటకి గంటకు బిజీగా గా ఉన్నాను ఉన్నా డ్రైవింగ్ మీటింగ్ లో లోని భోజనం లంచ్ డిన్నర్ అ ఆ హా
+    సోమవారం మంగళవారం బుధవారం గురువారం శుక్రవారం శనివారం ఆదివారం ఒకటి ఒంటి రెండు మూడు నాలుగు ఐదు ఆరు ఏడు ఎనిమిది తొమ్మిది పది పదకొండు పన్నెండు
+    कॉल फोन फ़ोन करना करो करें करिए करिये करिएगा कीजिए कीजिये कीजिएगा कीजियेगा कर लेना लीजिए दीजिए सकते बात करेंगे को में बाद मैं हूँ हूं बिजी बिज़ी व्यस्त ड्राइविंग मीटिंग फिर अगले हफ्ते
+    सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार एक दो तीन चार पाँच पांच छह छः सात आठ नौ दस ग्यारह बारह
+    ಕಾಲ್ ಫೋನ್ ಕರೆ ಮಾಡಿ ಮಾಡಿರಿ ಮಾಡು ಮಾಡಬಹುದು ಮಾತಾಡೋಣ ನಮಗೆ ನಂಗೆ ಮತ್ತೆ ಬ್ಯುಸಿ ಬಿಸಿ ಇದ್ದೇನೆ ಇದೀನಿ ಇದ್ದೀನಿ ಡ್ರೈವಿಂಗ್ ಮೀಟಿಂಗ್ ಅಲ್ಲಿ ನಲ್ಲಿ ವಾರ ಊಟ ಆದ್ಮೇಲೆ ಆದಮೇಲೆ
+    ಸೋಮವಾರ ಮಂಗಳವಾರ ಬುಧವಾರ ಗುರುವಾರ ಶುಕ್ರವಾರ ಶನಿವಾರ ಭಾನುವಾರ ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು ಹತ್ತು ಹನ್ನೊಂದು ಹನ್ನೆರಡು
+""").split())
+_FIRST_NO = re.compile(r"^\W*(?:(?:no|नहीं|नही|ಇಲ್ಲ|లేదు)(?![\w\u0900-\u0cff])\W*)+")
+
+
+def not_now_but_later(text: str) -> bool:
+    """"Do not call now, call me in the evening", and nothing else that could change it."""
+    return any(_later_only(t) for t in hindi_spellings(_norm(text)))
+
+
+def _later_only(t: str) -> bool:
+    if _NO_CALL_NOW.search(t) is None:
+        return False
+    rest = _NO_CALL_NOW.sub(" . ", _FIRST_NO.sub("", t))
+    words = [w for w in _SPLIT.split(_LATER_PHRASES.sub(lambda m: " call " if m.group().startswith("call") else " ", rest)) if w]
+    known = all(w in _KNOWN or _NUMBER.match(w) or gendered_words(w) for w in words) and sum(w.isdigit() for w in words) <= 2
+    return known and len(_ONE_CALL.findall(rest)) <= 1 and _CALL_LATER.search(rest) is not None and _refusal_of(rest) is None
+
+
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
+    text = _block_in_its_letters(_disturb_in_telugu(_norm(text)))
     heard = {_refusal_of(t) for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
 
 
 def _refusal_of(t: str) -> str | None:
+    if _later_only(t):
+        return None
     if _STOP_LATIN.search(t) or any(w in t for w in _STOP_INDIAN) or (_STOP_MIXED.search(t) and not any(_norm(w) in t for w in _NOT_NOW)):
         return "stop"
     if _STOP_POLITE.search(t):
@@ -398,7 +479,7 @@ _YOURS = re.compile(r"(?<![^\s,])(?:మీ|आप|आपका|आपकी|आ�
 _NO_TALK = re.compile(unicodedata.normalize("NFC",
     _WHO + r"\s*(?:जी\s+)?से\s+(?:मेरी\s+)?बात\s+(?:हो\s*(?:गई|गयी|चुकी)|हुई|कर\s+(?:ली|चुक\w*)|की\s+(?:थी|है)|नहीं\s+कर(?:नी|ना)(?!\S)|(?:करने|करनी|करना)\s+(?:की\s+)?(?:ज़रूरत\s+|जरूरत\s+)?(?:नहीं|नही))|"
     + _WHO + r"\s*తో\s+(?:మాట్లాడాను|మాట్లాడేశాను|మాట్లాడేసాను|మాట్లాడాల్సిన\s+(?:అవసరం|పని)\s+లేదు|మాట్లాడక్కర్లేదు|మాట్లాడనవసరం\s+లేదు)|"
-    + _WHO + r"\s*ಜೊತೆ\s+(?:ಮಾತಾಡಿದೆ|ಮಾತಾಡಿದ್ದೇನೆ|ಮಾತಾಡಿದ್ದೀನಿ|ಮಾತಾಡಬೇಕಾಗಿಲ್ಲ|ಮಾತಾಡೋದು\s+ಬೇಡ)"))
+    + _WHO + r"\s*ಜೊತೆ\s+(?:ಮಾತಾಡಿದೆ|ಮಾತಾಡಿದ್ದೇನೆ|ಮಾತಾಡಿದ್ದೀನಿ|ಮಾತಾಡಬೇಕಾಗಿಲ್ಲ|(?:ಮಾತಾಡೋದು|ಮಾತಾಡಿಸೋದು|ಮಾತಾಡಿಸುವುದು)\s+ಬೇಡ|ಮಾತಾಡ(?:ಿಸ)?ಬೇಡಿ?|ಮಾತಾಡಿಸಿ\s+(?:ಅಂತ|ಎಂದು)\s+(?:ನಾನು\s+)?ಹೇಳಿಲ್ಲ)"))
 _AGAIN = re.compile(unicodedata.normalize("NFC", r"\bagain\b|फिर|दोबारा|दुबारा|वापस|एक\s+बार|మళ్ళీ|మళ్లీ|మరోసారి|ఇంకోసారి|ఇంకొకసారి|ಮತ್ತೆ|ಮತ್ತೊಮ್ಮೆ|ಇನ್ನೊಮ್ಮೆ|ಇನ್ನೊಂದು\s+ಸಲ"))
 _STILL = re.compile(unicodedata.normalize("NFC",
     r"\b(?:but|want|need|connect)\b|लेकिन|मगर|नहीं|नही|करनी|करना|करवा|करा|कराइ|बुला|चाहिए|కానీ|మాట్లాడాలి|మాట్లాడించ|మాట్లాడొచ్చా|కావాలి|ఇవ్వండి|ಆದರೆ|ಆದ್ರೆ|ಮಾತಾಡಬೇಕು|ಮಾತನಾಡಬೇಕು|ಮಾತಾಡಿಸ|ಬೇಕು|ಕೊಡಿ"))
@@ -422,6 +503,8 @@ def person_asked_explicitly(text: str) -> bool:
     """The caller asks to TALK to a human (a person, the owner, the manager): always a hand-over, even when the sentence also says "human"."""
     t = _norm(_of_a_wish(text))
     if _PERSON_LATIN.search(t) or any(_norm(w) in t for w in _PERSON_INDIAN) or _team_asked(t):
+        return True
+    if any((wish := _PERSON_WISH.search(c)) and not _WISH_UNDONE.search(c, wish.end()) and not _NOT_OURS.search(_HAVE_ME_TALK.sub(" ", c)) for c in re.split(r"[.?!।;]", _norm(in_its_letters(t)))):
         return True
     mixed = _norm(in_its_letters(t))   # "owner తో మాట్లాడాలి"; not "మా owner తో" (their own)
     return mixed != t and any(any(_norm(w) in c for w in _PERSON_INDIAN) and not _NOT_OURS.search(c) for c in re.split(r"[.?!।;]", mixed))
