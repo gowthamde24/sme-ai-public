@@ -120,6 +120,8 @@ RULE = (
     "PHOTOS ON WHATSAPP: when the caller asks for photos, the phone system itself puts them on WhatsApp, to the number they call from, and says so; you never do it. So never say yourself that photos were sent, are sent, will be sent or cannot be sent. "
     "If seeing the items would help, you may ask once whether they want photos on WhatsApp. Photos go only to the number they call from."
 )
+# the same while the business cannot start a WhatsApp conversation (its first messages are refused, migration 20261231998841): nothing is offered
+RULE_NO_OFFER = RULE[: RULE.index("If seeing the items")] + "Never offer photos on WhatsApp yourself."
 
 def _words(text: str) -> frozenset[str]:
     """A list of words, each as it is said and as the matcher writes it (its signs of the nose and of silence)."""
@@ -1227,6 +1229,7 @@ class CallSamples:
         self._store, self._tenant, self._phone, self._keys = store, tenant_id, phone, keys
         self.on = False                       # the business chose WhatsApp, and that is known
         self.asked_for: str | None = None     # a to-do was written: the item and colour the caller asked for ("" when they named none)
+        self.starts = True                    # may this business's first WhatsApp message arrive? False: nothing on WhatsApp is offered (who asks is still answered by the database)
         self._items: list[dict[str, Any]] = []
         self._shop: _Shop | None = None
         self._call_id: Callable[[], Awaitable[uuid.UUID]] | None = None
@@ -1247,6 +1250,7 @@ class CallSamples:
             got = await asyncio.to_thread(self._store.call_samples, self._tenant)
             self._items = [i for i in got.get("items") or [] if isinstance(i, dict)]
             self._shop = await asyncio.to_thread(_Shop, self._items)   # once per call, before anybody asks
+            self.starts = got.get("starts") is not False
             self.on = got.get("samples") == "whatsapp" and any(isinstance(i.get("photo_id"), str) for i in self._items)   # a business with nothing to show (a lab, a school) offers nothing
         except Exception as exc:  # noqa: BLE001 - not readable (an older database too): the call is as before
             log.warning("call_samples not_read why=%s", exc.__class__.__name__)
@@ -1297,6 +1301,10 @@ class CallSamples:
                 return t
         return None
 
+    @property
+    def rule(self) -> str:
+        return RULE if self.starts else RULE_NO_OFFER
+
     def nothing_yet(self) -> bool:
         return self._said is None
 
@@ -1308,6 +1316,8 @@ class CallSamples:
             return LINES[language]["hidden"]
         if self._said == "slow" and self._work is not None and self._work.done() and not self._work.cancelled() and self._work.exception() is None:
             self._said = self._work.result()   # it is known by now ("in the morning", not "now")
+        if self._said is None and not self.starts:
+            return re.split(r"(?<=[.\u0964])\s", LINES[language]["not_yet"], maxsplit=1)[0]   # "no photos have gone to you yet", without the offer behind it
         name = {None: "not_yet", "sending": "already", "slow": "slow", "greeting": "greeted"}.get(self._said, self._said)
         return LINES[language][str(name)]
 
@@ -1318,7 +1328,7 @@ class CallSamples:
             log.info("call_samples outcome=hidden")
             yield words["hidden"]
             return
-        if ask:
+        if ask and self.starts:
             log.info("call_samples outcome=ask")
             yield words["ask"]
             return

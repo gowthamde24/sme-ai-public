@@ -138,14 +138,15 @@ def test_every_line_is_there_in_four_languages_and_none_says_sent_or_promises_a_
 class Db:
     """What the phone server's two database calls would answer."""
 
-    def __init__(self, choice: str = "whatsapp", items: list[dict[str, Any]] | None = None, outcomes: tuple[str, ...] = ("sending",), reason: str | None = None, slow: float = 0, boom: bool = False) -> None:
+    def __init__(self, choice: str = "whatsapp", items: list[dict[str, Any]] | None = None, outcomes: tuple[str, ...] = ("sending",), reason: str | None = None, slow: float = 0, boom: bool = False, starts: bool | None = None) -> None:
         self.choice, self.items, self.outcomes, self.reason, self.slow, self.boom = choice, SAREES if items is None else items, list(outcomes), reason, slow, boom
+        self.starts = starts
         self.sent: list[dict[str, Any]] = []
         self.reads = 0
 
     def call_samples(self, tenant_id: uuid.UUID) -> dict[str, Any]:
         self.reads += 1
-        return {"samples": self.choice, "items": self.items if self.choice == "whatsapp" else []}
+        return {"samples": self.choice, "items": self.items if self.choice == "whatsapp" else []} | ({} if self.starts is None else {"starts": self.starts})
 
     def send_call_samples(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, keys: dict[str, Any], also: dict[str, Any], photo_ids: list[str], intro: str, language: str) -> dict[str, Any]:
         time.sleep(self.slow)
@@ -198,7 +199,7 @@ async def test_each_answer_of_the_database_has_its_own_true_line() -> None:
 
 @arun
 async def test_a_refusal_becomes_a_to_do_and_is_never_called_sent() -> None:
-    for reason in ("stopped", "not_customer", "not_connected", "first_message_not_approved", "daily_limit", "no_mobile", "failed"):
+    for reason in ("stopped", "not_customer", "not_connected", "first_message_not_approved", "daily_limit", "no_mobile", "failed", "cannot_start"):
         s, notes = await ready(Db(outcomes=("no",), reason=reason))
         assert (await said(s))[1] == cs.LINES["en"]["todo"] and notes == ["todo"] and s.asked_for == "green banarasi", reason
     s, notes = await ready(Db(outcomes=("no",)), todo=False)
@@ -432,8 +433,51 @@ async def test_have_you_sent_it_gets_the_real_state() -> None:
         assert (await reply(llm, "Have you sent it?", history)).strip() == cs.LINES["en"][line], outcome
 
 
+# ---- the first message was refused (26 Dec 2026, migration 20261231998841) ------------------------------------------------------------------------
+@arun
+async def test_a_business_whose_first_messages_are_refused_offers_and_promises_nothing_on_whatsapp() -> None:
+    for language, text in (("en", "I want to see photos of the villa"), ("te", "villa ఫోటోలు పంపండి"), ("hi", "villa की फोटो भेजिए"), ("kn", "villa ಫೋಟೋ ಕಳಿಸಿ")):
+        model = Recording()
+        s, notes = await ready(Db(items=FLATS, outcomes=("no",), reason="cannot_start", starts=False))
+        llm = PhoneLlm(model, "Any Business", lambda language=language: language)  # type: ignore[misc]
+        llm.samples = s
+        out = await reply(llm, text)
+        lines = cs.LINES[language]
+        assert lines["todo"] in out and notes == ["todo"], language
+        assert not any(lines[k] in out for k in ("ask", "greeting", "greeted", "sending", "not_yet")), language
+        assert s.state(language) == lines["todo"]
+
+
+@arun
+async def test_such_a_business_is_not_offered_by_the_model_either() -> None:
+    for starts, offers in ((False, False), (True, True), (None, True)):
+        model = Recording()
+        s, _ = await ready(Db(items=FLATS, starts=starts))
+        llm = PhoneLlm(model, "Any Business", lambda: "en")
+        llm.samples = s
+        await reply(llm, "what time do you open?")
+        assert ("may ask once whether they want photos" in model.asked[0][0]) is offers and ("Never offer photos on WhatsApp" in model.asked[0][0]) is not offers
+        assert all(("?" in str(s.state(language))) is offers for language in cs.LINES), "have you sent them?: no offer behind the honest answer"
+        assert all(str(s.state(language)) and cs.LINES[language]["not_yet"].startswith(str(s.state(language))) for language in cs.LINES)
+
+
+@arun
+async def test_someone_inside_their_24_hours_still_gets_the_photos_then() -> None:
+    db = Db(items=FLATS, starts=False)
+    s, notes = await ready(db)
+    assert (await said(s, "send photos of the villa"))[1] == cs.LINES["en"]["sending"] and len(db.sent) == 1 and notes == []
+
+
+@arun
+async def test_a_whole_call_after_a_refused_first_message_leaves_the_to_do_with_the_words_and_the_number() -> None:
+    out, store, numbers = await one_call(Db(outcomes=("no",), reason="cannot_start", starts=False))
+    assert store.follow_ups == ["question"] and {n for _, n, _ in numbers.kept} == {PHONE} and out.captured["samples_asked"] == "green banarasi"
+    heard = " ".join(t["text"] for t in out.transcript if t["who"] == "assistant")
+    assert cs.LINES["en"]["todo"] in heard and "reply" not in heard.lower() and "message" not in heard.lower()
+
+
 def test_no_line_the_caller_hears_and_no_instruction_names_a_kind_of_business() -> None:
-    words = " ".join([*(line for lines in cs.LINES.values() for line in lines.values()), *cs.INTRO.values(), cs.RULE]).lower()
+    words = " ".join([*(line for lines in cs.LINES.values() for line in lines.values()), *cs.INTRO.values(), cs.RULE, cs.RULE_NO_OFFER]).lower()
     assert not [w for w in ("shop", "saree", "sari", "silk", "cloth", "షాప్", "చీర", "दुकान", "साड़ी", "ಶಾಪ್", "ಅಂಗಡಿ", "ಸೀರೆ") if w in words]
 
 
