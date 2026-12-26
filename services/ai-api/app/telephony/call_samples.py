@@ -245,7 +245,7 @@ _BY_WHATSAPP = re.compile(
 )
 # Every word such a turn, or a yes to our own offer, may hold besides the items. A word that is not here ("tomorrow", "address", "my brother", "ready", "order") may mean another thing: then the model answers. So there is no list of what must not be said
 _CLEAR = _words(
-    "please pls kindly just now also too so and the a an all any some few it them those these that this one ones me us you u can could will would your have to on in over by via of for here if there are is do hello hi whatever which what available "
+    "please pls kindly just now also too so and the a an all any some few it them those these that this both one ones me us you u can could will would your have to on in over by via of for here if there are is do hello hi whatever which what available "
     "bhk wedding marriage photo photos whatsapp put drop "
     "naaku naku nenu mee daggara meeru unna unnavi emaina edaina okasari andi andee anni avi adi ivi idi ade ave kuda koncham lo ki ku ni cheyandi "
     "mujhe humein aap aapke paas jo bhi hai hain ho koi ek baar woh wo ye sab zara par pe ko ka ki ke kar do dijiye sakte kya bhi "
@@ -256,9 +256,12 @@ _CLEAR = _words(
 )
 _YES_WORDS = _words(
     "yes yeah yep yup sure ok okay fine alright right course definitely certainly go ahead haan haa ha han ji avunu avunandi sare sarle tappakunda howdu haudu sari hoon theek hai aa "
-    "అవును అవునండి అవునండీ హా హాఁ ఆఁ ఓకే సరే సరేనండి సరేనండీ తప్పకుండా పర్లేదు పర్వాలేదు "
-    "हाँ हां जी ठीक ओके बिल्कुल जरूर ना हूं हूँ ಹೌದು ಹೌದ್ರಿ ಸರಿ ಹೂಂ ಹಾಂ ಓಕೆ ಖಂಡಿತ"
+    "అవును అవునండి అవునండీ హా హాఁ ఆఁ ఓకే సరే సరేనండి సరేనండీ తప్పకుండా అలాగే అలాగేనండి అలాగేనండీ పర్లేదు పర్వాలేదు "
+    "हाँ हां जी ठीक ओके बिल्कुल जरूर हूं हूँ ಹೌದು ಹೌದ್ರಿ ಸರಿ ಹೂಂ ಹಾಂ ಓಕೆ ಖಂಡಿತ ಆಯ್ತು alage aytu ayitu"
 )
+# "भेज दीजिए ना", "हाँ ना": it only asks nicely there. Anywhere else ना is a no
+_NICELY = re.compile(r"((?<!\S)(?:(?:भेज|डाल|दिखा)(?:िए|िये|ो|ओ|इए|इये)?|whatsapp|bhej(?:o|iye)?)(?: (?:कर|करो|कीजिए|कीजिये|दो|दें|दीजिए|दीजिये|देना|kar|karo|do|dijiye|dena))*|(?<!\S)(?:हाँ|हां|haan)) (?:ना|na)(?!\S)")
+_ONE = _words("one oka okka ek ondu ఒక ఒక్క एक ಒಂದು")
 _I_LOOK = _words("చూస్తాను చూస్తా చూసి చెప్తాను చెప్తా देखता देखती देखकर बताता बताती ನೋಡ್ತೀನಿ ನೋಡಿ ಹೇಳ್ತೀನಿ chustanu chusi cheptanu dekhta dekhti dekhkar batata batati nodtini nodi heltini")   # "send, I will look and tell you": with a word of sending only
 _ASKS_PRICE = _words("how much is it price rate what entha dhara kitna kitne ka hai ధర రేటు ఎంత దాని కి కు कितना कितने का है दाम कीमत ಎಷ್ಟು ಬೆಲೆ")   # "yes send, how much is it" without the comma that recognisers leave out
 _IF_SO = re.compile(r"\bif (?:so|yes|possible|any|available)\b")
@@ -278,15 +281,28 @@ def _clear(toks: Collection[str], names: Names | None) -> bool:
     return all(t in _CLEAR or _is_send(t) or _is_photo(t) or t in _CLOTHES or _KIND_SHOWN.fullmatch(t) or (names is not None and names(t)) or _colour(t) is not None or t.isdigit() or matcher._is_gendered_title(t) for t in toks)
 
 
+def _counts_items(toks: Sequence[str], names: Names | None) -> bool:
+    """"One chicken biryani", "రెండు బిర్యానీ", "send 2": so many are ordered, not shown. Not "3 BHK", not "the maroon one", not with a word for photos."""
+    if any(_is_photo(t) for t in toks):
+        return False
+    for i, t in enumerate(toks):
+        after = toks[i + 1] if i + 1 < len(toks) else ""
+        if _in_english(after) == "bhk" or after in _UNITS or (t == "दो" and i and (_is_send(toks[i - 1]) or toks[i - 1] in ("कर", "whatsapp"))):   # ("भेज दो": give, not two)
+            continue
+        if t.isdigit() or ((t in _NUMBERS or t in _ONE) and (after in _CLOTHES or _colour(after) is not None or (names is not None and names(after)))):
+            return True
+    return False
+
+
 def _items_on_whatsapp(plain: str, names: Names | None, before: Sequence[str]) -> bool:
     """WhatsApp, a word of sending (or WhatsApp as the verb), and an item of this business in their own sentence or in the newest exchange, which was not about a place, a price or another thing. Nothing else in the sentence."""
     if names is None or _NOT_YOURS.search(plain):
         return False
-    sentences = [matcher.tokens(_BY_WHATSAPP.sub(" whatsapp ", _IF_SO.sub(" ", to_a_number(s)))) for s in _SENTENCES.split(plain) if s.strip()]
+    sentences = [matcher.tokens(_BY_WHATSAPP.sub(" whatsapp ", _IF_SO.sub(" ", _NICELY.sub(r"\1", to_a_number(s))))) for s in _SENTENCES.split(plain) if s.strip()]
     if not any("whatsapp" in s for s in sentences) or something_else(plain):
         return False
     for toks in sentences:
-        if not _clear([t for t in toks if t not in _YES_WORDS], names):
+        if not _clear([t for t in toks if t not in _YES_WORDS], names) or _counts_items(toks, names):
             return False
     asked = next(s for s in sentences if "whatsapp" in s)
     if not (any(_is_send(t) for t in asked) or {"put", "drop"} & set(asked) or _BY_WHATSAPP.search(plain)):
@@ -352,17 +368,17 @@ def _without_how(line: str, names: Names | None) -> str:
 
 
 def accepts(text: str, ours_last: str, names: Names | None = None) -> bool:
-    """A clean yes to our own "shall I send photos on WhatsApp?": a plain one, "send", "yes, the maroon one", also with a question behind it ("yes, and how much is it?"). Any other word in it (later, the address, "I will come", a "no") and it is none: the model answers.
+    """A clean yes to our own "shall I send photos on WhatsApp?": a plain one, "send", "yes, the maroon one"; with a question behind it only when it says "send", or for the price after a plain "yes" ("yes, and how much is it?"). Any other word in it (later, the address, "I will come", a "no") and it is none: the model answers.
     When we asked something else behind the offer, only a yes that says "send"."""
     how = offered(ours_last)
     if how is None:
         return False
     if how == "last" and triggers.bare_yes(text):
         return True
-    plain = _plain(text)
-    if not plain or _NOT_THIS.search(plain) or a_paper(to_a_number(plain)) or _PLACE_SAID.search(plain) or _NEVER & set(matcher.tokens(plain)[:-1]):
+    plain = _NICELY.sub(r"\1", re.sub(r"\bof course\b", "yes", _plain(text)))
+    if not plain or _NOT_THIS.search(plain) or a_paper(to_a_number(plain)) or _PLACE_SAID.search(plain) or _NEVER & set(matcher.tokens(plain)):
         return False
-    says_yes = sends = False
+    says_yes = sends = asks = plainly = False
     for clause in re.split(r"[.?!,;\u0964\n]+|(?<!\S)(?:and|also|aur|mariyu|మరియు|और|ಮತ್ತು)(?!\S)", to_a_number(plain)):
         by = _BY_WHATSAPP.search(clause) is not None
         toks = matcher.tokens(_BY_WHATSAPP.sub(" whatsapp ", clause))
@@ -370,16 +386,18 @@ def accepts(text: str, ours_last: str, names: Names | None = None) -> bool:
             says_yes = True
         while toks and toks[0] in _YES_WORDS:
             says_yes, toks = True, toks[1:]
+        plainly = plainly or triggers.bare_yes(clause)   # a "yes" that stands alone, not an "okay"
         send = by or any(_is_send(t) for t in toks)
         at = max((i for i, t in enumerate(toks) if _is_send(t)), default=-1)
         if at >= 0 and set(toks[at + 1:]) <= _ASKS_PRICE and _ASKS & set(toks[at + 1:]):
             toks = toks[: at + 1]
-        if _ASKS & set(toks) and not send and says_yes:   # ("... and how much is it?": the model answers that)
+        if _ASKS & set(toks) and not send and says_yes:   # ("yes, and how much is it?": the model answers that. "Okay, what time do you open?" is no yes to our offer)
+            asks = asks or not (plainly and set(toks) <= _ASKS_PRICE)
             continue
-        if not _clear([t for t in toks if t not in _YES_WORDS and not (send and t in _I_LOOK)], names):
+        if _counts_items(toks, names) or not _clear([t for t in toks if t not in _YES_WORDS and not (send and t in _I_LOOK)], names):
             return False
         sends = sends or send
-    return sends or (says_yes and how == "last")
+    return sends or (says_yes and not asks and how == "last")
 
 
 def _items_only(text: str, names: Names | None) -> str:
