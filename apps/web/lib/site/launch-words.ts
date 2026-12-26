@@ -14,11 +14,15 @@ const SOON = /\s?\((?:opening soon|soon|త్వరలో|जल्द|ಬೇ�
  *   auto        a text answer goes out with nobody pressing anything (proof: RC-WA-SEND (c) passed AND the worker setting stays on)
  *   photos      the automatic answer itself sends catalogue photos or one's booking details when the customer asks (SEND_ON_REQUEST, off in production; needs auto and its own proof)
  * A claim with a level in CLAIM_LEVEL loses its "(soon)" when that level is true. A text with no key (trade pages, business types) keeps "(soon)" until every level is true.
+ * PROOF POINTERS (26 Dec 2026), the planner merges only after today's proof; a level without its proof goes back to false before the merge:
+ *   receive: RC-WA-APP passed; the pilot shop connected 25 Dec 11:21 CET; still connected after 24 h and a message arrives = the planner's proof today. PROVEN: connection still active after 24 h (11:22 CET, 26 Dec), 7 inbound messages since midnight, last 10:41 CET (C1).
+ *   send:    RC-WA-SEND (a)+(b) passed; one real message from the current app delivered = the planner's proof today. PROVEN: delivered 26 Dec 04:30:23 CET from the shop.
+ *   auto, photos, meta: stay false (not proven; Meta App Review is in progress).
  * PROVEN LIVE LATER: set the level to true here and release the app and the site; nothing else changes.
  */
 export type WhatsappLevel = "receive" | "send" | "auto" | "photos";
 export const WHATSAPP_LEVELS: readonly WhatsappLevel[] = ["receive", "send", "auto", "photos"];
-export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: false, send: false, auto: false, photos: false }, meta: false };
+export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: true, send: true, auto: false, photos: false }, meta: false };
 const whatsappLive = (level?: WhatsappLevel): boolean => (level ? LIVE.whatsapp[level] : WHATSAPP_LEVELS.every((l) => LIVE.whatsapp[l]));
 const SOON_IN = { te: "(త్వరలో)", hi: "(जल्द)", kn: "(ಬೇಗ ಬರಲಿದೆ)", ta: "(விரைவில்)", en: "(soon)" };
 const soonFor = (text: string): string =>
@@ -51,6 +55,15 @@ export const CLAIM_LEVEL: Readonly<Record<string, WhatsappLevel>> = {
   // the automatic answer sends photos or details when the customer asks
   "hm.w.4.n": "photos", "hm.w.4.d": "photos", "ld.s.3.t": "photos", "ld.s.3.d": "photos", "ld.pack.textiles.3": "photos",
 };
+/**
+ * Business-type texts (the packs' own words, no key) that name WhatsApp and need only one level; the key is the English text without its "(soon)". Every other pack and trade-page text keeps "(soon)" until all four levels are true: they promise automatic answers, replies, photos or reminders sent by the assistant.
+ * "WhatsApp enquiries, quotes and follow-ups": enquiries arrive and a person sends the quotes and follow-ups (the follow-ups are drafts): the harder proof is send.
+ */
+export const PACK_TEXT_LEVEL: Readonly<Record<string, WhatsappLevel>> = {
+  "{brand} for saree and textile shops: WhatsApp enquiries, quotes and follow-ups": "send",
+};
+/** The level a business type's text (its English words) needs, if it has its own. */
+export const packTextLevel = (en: string | undefined): WhatsappLevel | undefined => (en ? PACK_TEXT_LEVEL[en.replace(SOON, "")] : undefined);
 export const PRODUCT_CLAIMS: ReadonlySet<string> = new Set([...Object.keys(CLAIM_LEVEL), "v9.v2.works.fb", "v9.hub.meta", "v9.conn.fb"]);
 /** A key's after-launch words, marked where the product claim names something not live. A one-name Meta label in another language ("Meta लीड विज्ञापन") gets the mark at its end. */
 export function claimAfterLaunch(key: string, text: string): string {
@@ -63,12 +76,12 @@ export function claimAfterLaunch(key: string, text: string): string {
 const SETTING_UP = /^(?:Being set up|ఇంకా సెటప్ అవుతోంది|अभी सेटअप हो रहा है|ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ):\s*/;
 
 /** One text with the markers taken out (and the first letter of what follows "Being set up:" made a capital); what is not live yet keeps or gets its "(soon)" (`markNotLive`). */
-export function launchedText(text: string): string {
+export function launchedText(text: string, level?: WhatsappLevel): string {
   const rest = text.replace(SOON, "");
   const set = rest.match(SETTING_UP);
-  if (!set) return markNotLive(rest);
+  if (!set) return markNotLive(rest, level);
   const after = rest.slice(set[0].length);
-  return markNotLive(after.charAt(0).toUpperCase() + after.slice(1));
+  return markNotLive(after.charAt(0).toUpperCase() + after.slice(1), level);
 }
 
 /** Does a text carry a pre-launch marker? (The tests use it to prove the after-launch words have none.) */
@@ -79,5 +92,15 @@ export const hasPrelaunchMarker = (text: string): boolean => {
 
 /** Every string of a plain data object (a business type's landing words) with the markers taken out. */
 export function launchedData<T>(data: T): T {
-  return JSON.parse(JSON.stringify(data), (_k, v: unknown) => (typeof v === "string" ? launchedText(v) : v)) as T;
+  const walk = (v: unknown, level?: WhatsappLevel): unknown => {
+    if (typeof v === "string") return launchedText(v, level);
+    if (Array.isArray(v)) return v.map((x) => walk(x, level));
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      const own = packTextLevel(typeof o.en === "string" ? o.en : undefined) ?? level; // a text in four languages: its English decides
+      return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, walk(x, own)]));
+    }
+    return v;
+  };
+  return walk(JSON.parse(JSON.stringify(data))) as T;
 }

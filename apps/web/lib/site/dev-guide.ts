@@ -4,7 +4,7 @@ import { DEV_GUIDE_SLUG, type IndustryLang } from "./industries";
 /**
  * The public developer guide "Send us a lead, get the call" (`/for/developers`, and `/te|hi|kn/for/developers`; served with the industry pages, flag INDUSTRY_PAGES). One page, the words in four languages (dev-guide.json), the code
  * language-neutral and here. Every fact is from docs/contracts/developer-api.md (test mode): the address is the one shown in the workspace, the key is never given, the examples carry placeholders only. Nothing here says live keys, real
- * calls or a feature that is not on: developer access is "set up with you in early access".
+ * calls or a feature that is not on: developer access is "set up with you" (the words "in early access" went on 26 Dec 2026 with the launch). DRAFT (26 Dec 2026): that sentence in te, hi and kn is a draft the owner approved unread, not a native read; this file has no per-line status marker.
  */
 
 export { DEV_GUIDE_SLUG };

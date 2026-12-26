@@ -9,7 +9,7 @@ import { siteT } from "@/i18n/site";
 import { BUSINESS_FACTS, type BusinessFacts } from "@/lib/site/business";
 import { INDUSTRY_LANGS, INDUSTRY_PAGES } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
-import { CLAIM_LEVEL, hasPrelaunchMarker, launchedData, launchedText, LIVE, markNotLive, PRODUCT_CLAIMS, WHATSAPP_LEVELS, type WhatsappLevel } from "@/lib/site/launch-words";
+import { CLAIM_LEVEL, hasPrelaunchMarker, launchedData, launchedText, LIVE, markNotLive, PRODUCT_CLAIMS, packTextLevel, WHATSAPP_LEVELS, type WhatsappLevel } from "@/lib/site/launch-words";
 import { appHostFor } from "@/lib/site/login-url";
 import { SITE_PACKS } from "@/lib/site/packs";
 import { pageText } from "@/lib/seo/site-metadata";
@@ -188,11 +188,19 @@ describe("what is not live at LAUNCH keeps '(soon)' (21 Dec 2026: a shop's own W
       }
   });
   it("the site's own product claims are marked after LAUNCH and unchanged before it; how to reach us on WhatsApp has no mark", () => {
-    for (const lang of ["en", "te", "hi", "kn"] as const)
-      for (const key of PRODUCT_CLAIMS) {
-        if (key.startsWith("pub.")) continue;
-        expect(siteT(lang, true)(key as never), `${lang} ${key}`).toMatch(/\((soon|త్వరలో|जल्द|ಬೇಗ ಬರಲಿದೆ)\)/);
-      }
+    // with nothing proven (the shipped switches say receive and send are on since 26 Dec: the per-level tests below cover those)
+    const nothing = { receive: false, send: false, auto: false, photos: false };
+    const shipped = { ...LIVE.whatsapp };
+    Object.assign(LIVE.whatsapp, nothing);
+    try {
+      for (const lang of ["en", "te", "hi", "kn"] as const)
+        for (const key of PRODUCT_CLAIMS) {
+          if (key.startsWith("pub.")) continue;
+          expect(siteT(lang, true)(key as never), `${lang} ${key}`).toMatch(/\((soon|త్వరలో|जल्द|ಬೇಗ ಬರಲಿದೆ)\)/);
+        }
+    } finally {
+      Object.assign(LIVE.whatsapp, shipped);
+    }
     expect(siteT("en")("v9.strip.1")).toBe("Calls and WhatsApp in one list");
     expect(siteT("en", true)("contact.title")).toBe("Talk to us on WhatsApp");
   });
@@ -203,7 +211,7 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
   const LANGS = ["en", "te", "hi", "kn"] as const;
   const withLive = (on: Partial<Record<WhatsappLevel, boolean>>, run: () => void) => {
     const before = { ...LIVE.whatsapp };
-    Object.assign(LIVE.whatsapp, on);
+    Object.assign(LIVE.whatsapp, { receive: false, send: false, auto: false, photos: false }, on); // each case starts from "nothing proven" whatever the shipped switches say
     try {
       run();
     } finally {
@@ -213,8 +221,8 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
   // the WhatsApp claims of the site's own words (public.json keys are not in the site translator)
   const siteKeys = (level: WhatsappLevel) => Object.keys(CLAIM_LEVEL).filter((k) => CLAIM_LEVEL[k] === level && !k.startsWith("pub."));
 
-  it("every level is off by default, so merging this changes no word before LAUNCH", () => {
-    expect(LIVE.whatsapp).toEqual({ receive: false, send: false, auto: false, photos: false });
+  it("receive and send are on (proofs 26 Dec); auto, photos and Meta stay off", () => {
+    expect(LIVE.whatsapp).toEqual({ receive: true, send: true, auto: false, photos: false });
     expect(LIVE.meta).toBe(false);
   });
 
@@ -248,5 +256,33 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
     withLive({ receive: true, send: true, auto: true }, () => expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call."));
     withLive({ receive: true, send: true, auto: true, photos: true }, () => expect(markNotLive(line)).toBe(line));
     expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call.");
+  });
+
+  it("a business-type text with its own level (PACK_TEXT_LEVEL) loses '(soon)' when that level is on; texts promising automatic answers keep it", () => {
+    const pack = SITE_PACKS.find((p) => packTextLevel(p.meta.title.en))!;
+    expect(pack, "a business type with a level of its own").toBeTruthy();
+    const level = packTextLevel(pack.meta.title.en)!;
+    const title = (): string => (launchedData(pack) as typeof pack).meta.title.en;
+    const description = (): string => (launchedData(pack) as typeof pack).meta.description.en;
+    withLive({}, () => expect(title()).toContain("WhatsApp enquiries (soon)"));
+    withLive({ [level]: true }, () => {
+      expect(title()).not.toContain("(soon)");
+      expect(pageText("en", { kind: "pack", slug: pack.slug }, true).title).not.toContain("(soon)");
+      // the description answers automatically ("answers saree enquiries on WhatsApp, shows your catalogue"): auto and photos
+      expect(description()).toContain("WhatsApp (soon)");
+    });
+    // receive alone is not the level of that text (it needs a person to send)
+    withLive({ receive: level !== "receive" }, () => expect(title()).toContain("(soon)"));
+  });
+
+  it("a text that only says enquiries arrive from WhatsApp loses '(soon)' with receive on; one promising automatic answers or replies keeps it", () => {
+    const arrives = "Every enquiry from your shop's WhatsApp number lands in one list.";
+    const automatic = "It will answer calls and WhatsApp in four languages.";
+    withLive({}, () => expect(markNotLive(arrives, "receive")).toContain("(soon)"));
+    withLive({ receive: true }, () => {
+      expect(markNotLive(arrives, "receive")).toBe(arrives);
+      expect(markNotLive(automatic)).toContain("WhatsApp (soon)");
+      expect(markNotLive(automatic, "auto")).toContain("WhatsApp (soon)");
+    });
   });
 });
