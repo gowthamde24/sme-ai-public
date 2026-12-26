@@ -936,3 +936,94 @@ describe("honest counts (review, 25 Dec 2026): a list that is only part of the c
     expect(document.querySelector('[data-filter="all"] .tabular-nums')).not.toBeNull();
   });
 });
+
+describe("one 'Not a customer' button, waiting entries, a taller message area, payment_needed (owner, 26 Dec 2026)", () => {
+  const WNC = wordsFor("en", ["chats6.", "wa.", "nc.", "apierr.", "today.err.", "dst.teach", "outbox.reason.", "outbox.flag."], ["dta.btn.working"]);
+  const ok = async () => ({ ok: true as const });
+  const customer = { yes: vi.fn(ok), check: vi.fn(async () => ({ ok: true as const, data: { canPress: true, refused: null, visits: [], otherContacts: 0 } })), mark: null };
+  const many = parseThread({
+    lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, customer_check: "yes",
+    items: [
+      { direction: "in", id: M(1), at: "2026-11-13T03:00:00Z", text: "Hello" },
+      { direction: "out", id: M(2), at: "2026-11-13T03:10:00Z", text: "", status: "queued", reason: null },
+      { direction: "out", id: M(3), at: "2026-11-13T03:20:00Z", text: "   ", status: "needs_approval", reason: "money" },
+      { direction: "in", id: M(4), at: "2026-11-13T03:30:00Z", text: "" },
+    ],
+  });
+  const show = (thread = many) => render(<Conversation words={WNC} userId="u1" leadId={L1} name="Ravi Kumar" thread={thread} waiting={null} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="WhatsApp" now={NOW} customer={customer} />);
+  it("'Not a customer' is ONE real button, in the header, however many messages or empty entries the chat has; never an underlined link", () => {
+    show();
+    const btns = screen.getAllByRole("button", { name: "Not a customer" });
+    expect(btns).toHaveLength(1);
+    expect(btns[0].closest("header")).not.toBeNull();
+    expect(btns[0].tagName).toBe("BUTTON");
+    expect(btns[0].className).not.toMatch(/underline/);
+    expect(btns[0].className).toMatch(/min-h-11/);
+  });
+  it("an entry with no words, no picture and no photo count is never an empty bubble: ours says it waits, the customer's is left out", () => {
+    show();
+    expect(document.querySelectorAll("li[data-direction]")).toHaveLength(3);
+    const waits = [...document.querySelectorAll('[data-part="entry-waiting"]')];
+    expect(waits).toHaveLength(2);
+    expect(waits[0]).toHaveTextContent("Waiting: goes out when the customer replies.");
+  });
+  it("the message area keeps a real height (at least 18rem, half the screen) instead of 12rem with its own scroll bar", () => {
+    show();
+    const ol = document.querySelector("ol[aria-label]");
+    expect(ol?.parentElement?.className).toMatch(/min-h-\[max\(18rem,50svh\)\]/);
+  });
+  it("a failed message with the reason payment_needed says what to do in Meta's WhatsApp Manager; other_error keeps its sentence", () => {
+    const t = (code: string) => parseThread({
+      lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null,
+      items: [{ direction: "out", id: M(5), at: "2026-11-13T03:00:00Z", text: "Price list", status: "failed", delivery: "failed", delivery_error: code, not_sent: { code, text: "x", next_step: null, action: "none" } }],
+    });
+    show(t("payment_needed"));
+    expect(document.body).toHaveTextContent("WhatsApp did not deliver this: your WhatsApp account at Meta has no payment method.");
+    expect(document.body).toHaveTextContent("Add one in WhatsApp Manager, then try again.");
+    cleanup();
+    show(t("other_error"));
+    expect(document.body).toHaveTextContent("WhatsApp could not deliver it and did not say why.");
+  });
+  it("the page refreshing itself again and again keeps exactly ONE 'Not a customer' button, the same nodes (so the scroll place and the typed words stay)", () => {
+    const { rerender } = show();
+    const ol = document.querySelector("ol[aria-label]") as HTMLElement;
+    ol.scrollTop = 40;
+    const btn = screen.getByRole("button", { name: "Not a customer" });
+    for (let i = 0; i < 6; i++) {
+      rerender(<Conversation words={WNC} userId="u1" leadId={L1} name="Ravi Kumar" thread={parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, customer_check: "yes", items: many.items.map((m) => ({ direction: m.direction, id: m.id, at: m.at, text: m.text, status: m.status ?? undefined, reason: m.reason ?? undefined })) })} waiting={null} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="WhatsApp" now={NOW + i * 20_000} customer={{ ...customer }} />);
+      expect(screen.getAllByRole("button", { name: "Not a customer" })).toHaveLength(1);
+    }
+    expect(document.querySelector("ol[aria-label]")).toBe(ol);
+    expect(screen.getByRole("button", { name: "Not a customer" })).toBe(btn);
+    expect(ol.scrollTop).toBe(40);
+  });
+  it("a message that only waits (the night) is plain grey, not red; a message that failed stays red", () => {
+    const th = parseThread({
+      lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, customer_check: "yes",
+      items: [
+        { direction: "out", id: M(6), at: "2026-11-13T03:00:00Z", text: "Late hello", status: "queued", reason: "quiet_hours", hold_reason: "quiet_hours", not_sent: { code: "quiet_hours", text: "x", next_step: null, action: "wait" } },
+        { direction: "out", id: M(7), at: "2026-11-13T03:05:00Z", text: "Bad one", status: "failed", delivery: "failed", delivery_error: "other_error" },
+      ],
+    });
+    show(th);
+    const w = document.querySelector('[data-part="waits-note"]');
+    expect(w).toHaveTextContent("It is waiting for the morning: this business sends no messages at night.");
+    expect(w?.className).toMatch(/text-muted/);
+    expect(w?.className).not.toMatch(/red/);
+    expect(document.querySelector('[data-part="failed-note"]')?.className).toMatch(/text-red-text/);
+  });
+  it("'Goes today at 9 am' says the time once, no 'in the morning' (en); the other languages do not name the part of the day either", async () => {
+    const { nightLine } = await import("../../whatsapp/night-line");
+    const t = (k: string, v?: Record<string, string | number>) => (WNC[k] ?? k).replace("{time}", String(v?.time ?? ""));
+    const soon = new Date(Date.now() + 3600_000).toISOString();
+    const line = nightLine({ status: "queued", reason: null, goesAt: soon, holdReason: "quiet_hours" }, t);
+    expect(line === null || !/morning/.test(line)).toBe(true);
+    const raw = (await import("@/i18n/strings/app.json")).default as unknown as Record<string, Record<string, string>>;
+    for (const k of ["wa.goes.today", "wa.goes.tomorrow"]) {
+      expect(raw[k].en).not.toMatch(/morning/);
+      expect(raw[k].te).not.toContain("ఉదయం");
+      expect(raw[k].hi).not.toContain("सुबह");
+      expect(raw[k].kn).not.toContain("ಬೆಳಿಗ್ಗೆ");
+    }
+  });
+});
