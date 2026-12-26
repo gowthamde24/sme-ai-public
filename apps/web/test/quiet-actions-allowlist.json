@@ -72,6 +72,5 @@
  "components/v2/app/whatsapp/NumberUse.tsx": 1,
  "components/v2/app/whatsapp/TemplatesList.tsx": 1,
  "components/v2/auth/TypeQuick.tsx": 1,
- "components/v2/notices/NoticeBar.tsx": 1,
- "components/v2/site/public/PublicPages.tsx": 1
+ "components/v2/notices/NoticeBar.tsx": 1
 }

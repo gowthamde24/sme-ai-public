@@ -2,6 +2,8 @@
 export { btnPrimary, card, container, control, h2, lead } from "@/components/v2/landing/ui";
 export const section = "py-12 sm:py-16";
 export const eyebrow = "text-sm font-semibold text-brand-text sm:text-base";
+/** An action that stands alone on the website (an underlined word used to do this): the small quiet button, light border, round corners, 44 px high. Never beside the section's one loud main button as a second loud one. Links inside a sentence, the footer and the menus stay text. */
+export const quietBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-edge bg-surface px-3.5 text-[13px] font-semibold text-ink no-underline transition-colors duration-150 ease-out hover:bg-surface-2";
 export const btnSecondary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-edge bg-surface px-5 text-base font-semibold text-ink transition-colors duration-150 ease-out hover:bg-surface-2 active:bg-line";
 export const linkQuiet = "inline-flex min-h-11 items-center rounded-lg px-2 text-base font-semibold text-brand-text hover:underline";
 export const chip = "inline-flex items-center rounded-md border border-line bg-surface-2 px-2.5 py-0.5 text-sm font-medium text-ink";

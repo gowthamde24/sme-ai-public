@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
 import type { LeadResult } from "@/lib/site/lead";
+import { quietBtn } from "./ui";
 
 export type ContactWords = { name: string; type: string; other: string; what: string; consent: string; privacy: string; submit: string; nosave: string; errConsent: string; errName: string; errRate: string; errGeneric: string; errCheck: string; unavailable: string };
 
@@ -80,7 +81,7 @@ export function ContactForm({ lang, types, words, action, privacyHref, chatAvail
         <MessageCircle className="size-5" aria-hidden="true" />
         {words.submit}
       </button>
-      {chat ? <a href={chat} className="text-sm font-semibold text-brand-text underline underline-offset-2">{words.submit}</a> : null}
+      {chat ? <a href={chat} className={quietBtn}>{words.submit}</a> : null}
       <p className="text-sm text-muted">{words.nosave}</p>
     </form>
   );
