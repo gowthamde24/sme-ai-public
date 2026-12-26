@@ -296,12 +296,7 @@ _LITTLE = frozenset(
     "మీతో దగ్గర దగ్గరా వద్ద ఏమైనా ఏమన్నా ఏదైనా ఏవైనా ఎమైనా ఏమి ఏంటి ఉంటే ఉన్నాయా ఉన్నాయి ఉన్నవి ఉన్న ఉందా ఉంది ఒకసారి ఒక ఒకటి నా నాది నేను మా మేము అక్కడ అక్కడికి ఇక్కడ వచ్చి అయితే అంటే అయినా కాబట్టి కూడా తర్వాత ముందు ఇప్పుడు ఇంకా "
     "కలర్ కలర్స్ కలర్లో కలర్లు రంగు రంగులు రంగుల సారీ సారీస్ సారీలు సారీలో సారీల శారీ శారీస్ శారీలు అదే అవే అది ఇది ఇవి ఇవే ఇదే అవన్నీ ఇవన్నీ అన్ని అన్నీ వాటి వాటివి దాని దానివి దీని గురించి కోసం ఓకే హా ఫోన్ కాల్ నంబర్ నెంబర్ "
     "आपके आपकी आपका पास कुछ कोई है हैं हो हों तो अगर मैं मेरे मेरी मेरा हम हमारे देख देखने देखते लिए एक बार अभी उसके इसके उनके इनके यही वही सब सभी जरा कलर कलर्स रंग रंगों साडीज भी में से पर हूं हूँ रहे "
-    "ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ಹತ್ರ ಹತ್ತಿರ ಏನಾದರೂ ಏನಾದ್ರೂ ಯಾವುದಾದರೂ ಯಾವುದಾದ್ರೂ ಇದ್ದರೆ ಇದ್ರೆ ಇದೆಯಾ ಇದ್ಯಾ ಇದೆ ಇವೆ ನಾನು ನನ್ನ ನಮ್ಮ ನಮಗೆ ನೋಡ್ತಾ ನೋಡುತ್ತಾ ಇದ್ದೀನಿ ಇದೀನಿ ಒಂದು ಒಂದ್ಸಲ ಬಗ್ಗೆ ಅವು ಅದು ಇದು ಅದೇ ಇದೇ ಎಲ್ಲಾ ಎಲ್ಲ ಕಲರ್ ಕಲರ್ಸ್ ಬಣ್ಣದ ಸ್ಯಾರಿ ಸ್ಯಾರೀಸ್ ಸೀರೆಯ ಸೀರೆಗಳನ್ನು "
-    # "really?", "okay", "I already told you": one of them between the wish and the "yes" made the wish unclear, twice in the owner's call of 26 Dec 2026. Not here: "kada" (a bangle), "malli" (jasmine) and "already" ("I already have green": see _TOLD)
-    "oh hmm alright right avuna avunaa cheppanu cheppa ani meeku "
-    "అవునా ఓకేనా సరేనా అని అనీ చెప్పాను చెప్పా చెప్పానుగా కదా కదండి కదండీ మీకు మళ్ళీ మళ్లీ ఇందాక అలాగా ఓహో నిజమా "
-    "सच बताया बोला था कि फिर ओके मैंने आपको "
-    "ಹೌದಾ ಓಕೆ ಹೇಳಿದೆ ಹೇಳಿದ್ದೆ ಅಲ್ವಾ ಅಂತ ನಿಮಗೆ ನಿಜವಾ".split()
+    "ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ಹತ್ರ ಹತ್ತಿರ ಏನಾದರೂ ಏನಾದ್ರೂ ಯಾವುದಾದರೂ ಯಾವುದಾದ್ರೂ ಇದ್ದರೆ ಇದ್ರೆ ಇದೆಯಾ ಇದ್ಯಾ ಇದೆ ಇವೆ ನಾನು ನನ್ನ ನಮ್ಮ ನಮಗೆ ನೋಡ್ತಾ ನೋಡುತ್ತಾ ಇದ್ದೀನಿ ಇದೀನಿ ಒಂದು ಒಂದ್ಸಲ ಬಗ್ಗೆ ಅವು ಅದು ಇದು ಅದೇ ಇದೇ ಎಲ್ಲಾ ಎಲ್ಲ ಕಲರ್ ಕಲರ್ಸ್ ಬಣ್ಣದ ಸ್ಯಾರಿ ಸ್ಯಾರೀಸ್ ಸೀರೆಯ ಸೀರೆಗಳನ್ನು".split()
 )
 _VERB = re.compile(r"[\u0c00-\u0c7f]+(?:తున్నాను|తున్నాం|తున్నాము|న్నాను|తాను|గలరా|తారా|మంటారా|ాలండి|ండి|ండీ)|[\u0c80-\u0cff]+(?:ತಿದ್ದೀನಿ|ತಿದ್ದೇನೆ|ತ್ತೇನೆ|ತೀನಿ|ತೀರಾ)")
 _DESIGN = re.compile(r"design|model|డిజైన్|మోడల్|डिजाइन|डिज़ाइन|मॉडल|ಡಿಸೈನ್|ಮಾಡೆಲ್")
@@ -519,13 +514,35 @@ def _item(photo: str, name: str, fabric: str, saved: list[str]) -> _Item:
 _GLUED = re.compile(r"\b(\d)(bhk)\b")
 
 
-_TOLD = re.compile(   # "I already told you": what follows is the wish itself
-    r"\balready\s+(?=(?:told|said|cheppanu|cheppa|bola|bataya|helidde|helide)\b)|\b(?:already|pehle)\s+(?:told|bola|bataya)\b|(?:ఆల్రెడీ|ఇందాకే)\s+(?=(?:మీకు\s+)?చెప్పా)|(?:पहले|ऑलरेडी|पहले ही)\s+(?=(?:आपको\s+)?(?:बोला|बताया|कहा))|(?:ಆಗಲೇ|ಆಲ್ರೆಡಿ)\s+(?=(?:ನಿಮಗೆ\s+)?ಹೇಳಿದ)"
+# "Really?", "okay": a whole line of these says nothing about what is wanted. Between the wish and the "yes" one of them made the wish unclear, twice in the owner's call of 26 Dec 2026. Only as a whole line: inside one
+# they stand beside refusals ("వద్దు అని చెప్పాను కదా గ్రీన్"), sides ("right side") and things that sound alike (కదా, a kada)
+_REACTIONS = frozenset(
+    "really ok okay oh hmm alright yes yeah super wow great perfect nice avuna avunaa avunu sare sarle andi "
+    "అవునా అవును అవునండి అవునండీ ఓకే ఓకేనా సరే సరేనా అలాగా ఓహో నిజమా నిజంగా నిజంగానా సూపర్ అండి అండీ ఆ హా "
+    "अच्छा अच्छी सच में ओके ठीक है हां हाँ जी सुपर ಹೌದಾ ಹೌದು ಓಕೆ ನಿಜವಾ ಸರಿ ಸೂಪರ್ ರೀ".split()
+)
+_TOLD = re.compile(   # "I told you, right?" in front of the wish said again
+    r"^\W*(?:(?:i|nenu|maine|नेनु|నేను|मैंने|ನಾನು)\s+)?(?:(?:already|pehle|ఆల్రెడీ|ఇందాకే|पहले|पहले ही|ऑलरेडी|ಆಗಲೇ|ಆಲ್ರೆಡಿ)\s+)?(?:(?:meeku|aapko|మీకు|आपको|ನಿಮಗೆ)\s+)?"
+    r"(?:told you|said|cheppanu|bola tha|bataya tha|చెప్పాను|చెప్పానుగా|बोला था|बताया था|कहा था|ಹೇಳಿದೆ|ಹೇಳಿದ್ದೆ)(?=[\s,])[\s,]*(?:(?:kada|kadaa|కదా|కదండి|కదండీ|ना|ಅಲ್ವಾ)(?=[\s,])[\s,]*)?(?:(?:meeku|మీకు)\s+)?"
+)
+_THAT = re.compile(r"[\s,]+(?:ani|అని|ಅಂತ)\W*$")
+_HAVE = re.compile(   # they have or had it, or gave or bought it: that is not the wish
+    r"\b(?:have|had|got|own|bought|gave|you)\b|\b(?:naa?|maa?) (?:daggara|dagara)\b|\b(?:mere|hamare) paas\b|\bnanna (?:hatra|hattira)\b|(?:నా|మా)\s+(?:దగ్గర|వద్ద)|(?:मेरे|हमारे)\s+पास|(?:ನನ್ನ|ನಮ್ಮ)\s+(?:ಹತ್ರ|ಹತ್ತಿರ)|था|थी|थे"
 )
 
 
+def _again(text: str) -> str:
+    """"I told you, send photos of the green sarees": the wish itself. The line as it is when anything in it is refused, theirs already, or points back to something."""
+    plain = _plain(text)
+    told = _TOLD.match(plain)
+    rest = _THAT.sub("", plain[told.end():] if told else plain)
+    if rest == plain or not rest.strip():
+        return text
+    return text if _HAVE.search(rest) or any(t in _GONE or t in _WHICH for t in matcher.tokens(rest)) else rest
+
+
 def _tokens(text: str) -> list[str]:
-    return matcher.tokens(_GLUED.sub(r"\1 \2", _TOLD.sub(" ", _plain(text))))
+    return matcher.tokens(_GLUED.sub(r"\1 \2", _plain(text)))
 
 
 @dataclass
@@ -651,6 +668,10 @@ class _Shop:
                 out.stray = True
                 found = [f for f in found if f[1] not in unknown]
         out.asked += [w for _, w in sorted(found, key=lambda f: f[0])]
+
+    def only_a_reaction(self, line: str) -> bool:
+        toks = _tokens(line)
+        return bool(toks) and all(t in _REACTIONS and not self.hits(t) for t in toks)
 
     def _refuse(self, toks: list[str], out: _Heard) -> None:
         words = [_NUMBERS.get(t, t) for t in toks if _colour(t) is None]
@@ -821,8 +842,9 @@ def choose(texts: list[str], context: list[str], items: list[dict[str, Any]] | _
       3. that line names nothing: the caller's last wish. Nobody named anything: the newest items.
     A line that says only a colour, a part or a number is read with what was spoken about before it (`of_the_thing`); a colour said before narrows a kind named now."""
     shop = items if isinstance(items, _Shop) else _Shop(items)
-    turns = [shop.hear(text, whole=True) for text in texts]
+    turns = [shop.hear(_again(text), whole=True) for text in texts]
     lines = [(line, n == 0 if ours is None else line in ours) for n, line in enumerate(context)]
+    lines = [(line if by_us else _again(line), by_us) for line, by_us in lines if by_us or not shop.only_a_reaction(line)]
     newest = lines[0][0] if lines and lines[0][1] else None
     about, ours_names, ours_thing = shop.of_ours(newest) if newest is not None else ([], False, False)
     if about and not ours_thing:

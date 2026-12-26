@@ -29,7 +29,7 @@ def sent(says: str, *before: tuple[str, bool]) -> set[str]:
 
 
 @pytest.mark.parametrize("offer", [f"అవునండీ, ఆ green saree మా దగ్గర ఉంది. {TEAL} photo WhatsApp లో పంపమంటారా?", "అవునండీ, ఆ green saree మా దగ్గర ఉంది. ఆ saree photo WhatsApp లో పంపమంటారా?"])
-@pytest.mark.parametrize("between", ["అవునా", "ఓకే", "అవునా, ఓకే ఓకే అండి.", "really", "ಹೌದಾ", "अच्छा"])
+@pytest.mark.parametrize("between", ["అవునా", "ఓకే", "అవునా, ఓకే ఓకే అండి.", "really", "super", "నిజంగానా", "ಹೌದಾ", "अच्छा"])
 def test_yes_to_the_offer_sends_the_saree_we_named(offer: str, between: str) -> None:
     assert sent("అవును అవును", (ASKED, False), (NAMED, True), (between, False), (offer, True)) == {TEAL}
 
@@ -50,6 +50,21 @@ def test_what_the_shop_does_not_have_stays_a_to_do() -> None:
     assert sent("అవును", ("మీ దగ్గర sofa ఉందా", False), ("అవునా", False), ("ఆ green saree ఉంది. Photo పంపమంటారా?", True)) == set()
 
 
-@pytest.mark.parametrize("word", ["kada", "malli"])
-def test_things_that_are_sold_are_no_small_words(word: str) -> None:
-    assert word not in cs._LITTLE
+REFUSED_OR_THEIRS = [
+    "వద్దు అని చెప్పాను కదా గ్రీన్ కలర్, ఫోటోస్ పెట్టండి", "vaddu ani cheppanu green, photos pampandi", "नहीं चाहिए बोला था green, photos भेजिए", "ಬೇಡ ಅಂತ ಹೇಳಿದೆ green, photos ಕಳಿಸಿ", "కాదు కదా గ్రీన్, photos పంపండి",
+    "I already told you not green, send photos", "I already told you I have green, send photos", "I already said I have a green saree, send photos", "I already told you I had green, send photos", "you already told green is finished, send photos",
+    "ఆల్రెడీ చెప్పాను కదా నా దగ్గర గ్రీన్ ఉంది అని, ఫోటోస్ పెట్టండి", "మీకు చెప్పాను కదా నా దగ్గర గ్రీన్ ఉంది ఫోటోస్ పెట్టండి అని", "मैंने आपको green दिया था, photos भेजिए", "पहले बोला था मेरे पास green है, photos भेजिए", "ನನ್ನ ಹತ್ರ green ಇದೆ ಅಂತ ಹೇಳಿದೆ, photos ಕಳಿಸಿ",
+    "पहले बताया वो photo भेजिए", "the one you already told me, send photo", "గోల్డ్ కదా ఫోటోస్ పంపండి",
+]
+
+
+@pytest.mark.parametrize("says", REFUSED_OR_THEIRS)
+def test_refused_or_already_theirs_sends_nothing(says: str) -> None:
+    """Found by the independent check of the first, wider version."""
+    assert sent(says) == set()
+
+
+def test_a_side_is_no_okay() -> None:
+    sofas = cs._Shop([{"item_id": n, "photo_id": n, "name": n, "fabric": "other", "colours": ["other"]} for n in ("L shape sofa left side", "L shape sofa right side")])
+    assert cs.choose(["L shape sofa right side photo send"], [], sofas, []).photo_ids == ("L shape sofa right side",)
+    assert cs.choose(["send right side sofa photo"], ["We have the L shape sofa left side."], sofas, ["We have the L shape sofa left side."]).photo_ids == ("L shape sofa right side",)
