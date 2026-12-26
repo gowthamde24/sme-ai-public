@@ -216,3 +216,47 @@ def items(shop: cs._Shop) -> list[dict[str, Any]]:
 def test_which_photos_go_is_as_before() -> None:
     assert cs.choose(["ఏదైనా మెరూన్ సారీస్ వాట్సాప్ కి పంపించండి"], [], items(SHOPS["saree"])).photo_ids == ("Maroon saree with extra wide gold border",)
     assert cs.choose(["లెహంగా వాట్సాప్ లో పంపండి"], [], items(SHOPS["saree"])).photo_ids == ()
+
+
+# ---- the follow-up of 26 Dec 2026: figures in a name, "once", "tomorrow", "both" ----------------------------------------------------------------------------
+PHONES = _shop("iPhone 15 black", "Redmi Note 13 blue", "Gold chain 22 carat", "Mysore pak 1 kg", "Box of 6 cupcakes", "Set of 3 steel bowls")
+OFFER_EN, OFFER_TE, OFFER_HI, OFFER_KN = "Yes. Shall I send photos on WhatsApp?", "ఉన్నాయి అండీ. WhatsApp లో photos పంపమంటారా?", "जी। Photos WhatsApp पर भेज दूँ?", "ಇದೆ. ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಕಳಿಸಲಾ?"
+
+
+@pytest.mark.parametrize("said", ["yes send the iPhone 15", "yes the Redmi Note 13", "send the 22 carat gold chain", "yes the iPhone"])
+def test_a_figure_of_a_name_is_no_quantity(said: str) -> None:
+    assert cs.accepts(said, OFFER_EN, PHONES.names_item)
+
+
+@pytest.mark.parametrize("said", ["send 15", "send 15 iPhone", "send 2 iPhone 15", "yes 13 gold chain", "send 1 kg mysore pak", "send 2 redmi", "send the iPhone 16", "send 15 black", "send 6 cupcakes", "send 3 steel bowls"])
+def test_every_other_figure_still_is_one(said: str) -> None:
+    assert not cs.accepts(said, OFFER_EN, PHONES.names_item)
+
+
+@pytest.mark.parametrize(("ours", "said"), [(OFFER_TE, "ఒక సారి పంపండి"), (OFFER_TE, "హా ఒక సారి పెట్టండి"), (OFFER_KN, "ಒಂದು ಸಾರಿ ಕಳಿಸಿ"), (OFFER_KN, "ಒಂದು ಸಲ ಕಳಿಸಿ")])
+def test_once_is_no_number_of_sarees(ours: str, said: str) -> None:
+    assert cs.accepts(said, ours, SHOPS["saree"].names_item)
+
+
+@pytest.mark.parametrize(("ours", "said"), [(OFFER_TE, "ఒక సారీ పంపండి"), (OFFER_TE, "ఒక చీర పంపండి"), (OFFER_KN, "ಒಂದು ಸೀರೆ ಕಳಿಸಿ")])
+def test_one_saree_still_is_an_order(ours: str, said: str) -> None:
+    assert not cs.accepts(said, ours, SHOPS["saree"].names_item)
+
+
+LATER = """send the photos tomorrow|send photos of the maroon saree tomorrow|can you send me the photos later|please whatsapp the photos later|later send the photos|send photos after 6|send photos tomorrow morning|yes, send the photos tomorrow|yes send them later
+ఫోటోలు తర్వాత పంపండి|ఫోటోలు రేపు పంపండి|రేపు మెరూన్ చీర ఫోటోలు పంపండి|సాయంత్రం ఫోటోలు వాట్సాప్ చేయండి|ఫోటోలు పంపండి తర్వాత|అవును తర్వాత పంపండి|photos repu pampandi|photos tarvata pampandi
+फोटो बाद में भेजिए|फोटो कल भेज दीजिए|कल सुबह फोटो भेज देना|शाम को फोटो व्हाट्सएप कर दो|photo baad mein bhejo|हाँ, बाद में भेजो
+ಫೋಟೋ ನಾಳೆ ಕಳಿಸಿ|ಫೋಟೋಸ್ ಆಮೇಲೆ ಕಳಿಸಿ|ಸಂಜೆ ಫೋಟೋ ವಾಟ್ಸಾಪ್ ಮಾಡಿ|ಹೌದು ಆಮೇಲೆ ಕಳಿಸಿ|photo naale kalisi""".replace("\n", "|").split("|")
+NOW = """send photos now I will come tomorrow|tomorrow is the function please send photos|good morning send photos|good evening please send me the photos|send photos of the evening gown|the wedding is tomorrow send me maroon saree photos
+రేపు ఫంక్షన్ ఉంది ఫోటోలు పంపండి|ఫోటోలు పంపండి రేపు వస్తాను|ముందు ఫోటోలు పంపండి తర్వాత వస్తాను|कल शादी है फोटो भेज दो|फोटो भेज दो मैं कल आऊंगा|ನಾಳೆ ಮದುವೆ ಇದೆ ಫೋಟೋ ಕಳಿಸಿ|ಫೋಟೋ ಕಳಿಸಿ ನಾಳೆ ಬರ್ತೀನಿ""".replace("\n", "|").split("|")
+
+
+@pytest.mark.parametrize("said", LATER)
+def test_photos_for_later_are_not_sent_at_once(said: str) -> None:
+    names = SHOPS["saree"].names_item
+    assert cs.wish(said, names) is None and not cs.accepts(said, OFFER_EN, names)
+
+
+@pytest.mark.parametrize("said", NOW)
+def test_another_thing_is_tomorrow_the_photos_go_now(said: str) -> None:
+    assert cs.wish(said, SHOPS["saree"].names_item) == "send"

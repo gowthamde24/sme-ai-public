@@ -248,3 +248,22 @@ async def test_a_slow_answer_is_known_when_they_ask_again() -> None:
         assert samples.state("en") == cs.LINES["en"]["later"]
     finally:
         cs.SEND_WAIT_S = before
+
+
+TWO_FLATS = [item("2 BHK flat Hebbal", "f1"), item("3 BHK flat Yelahanka", "f2"), item("Villa Sarjapur", "f3")]
+
+
+@arun
+@pytest.mark.parametrize(("ours", "turn", "sent"), [
+    ("We have a 2 BHK flat in Hebbal and a 3 BHK flat in Yelahanka. Shall I send photos on WhatsApp?", "yes, both", [["f1", "f2"]]),
+    ("2 BHK flat Hebbal और 3 BHK flat Yelahanka है। Photos WhatsApp पर भेज दूँ?", "हाँ दोनों भेज दो", [["f1", "f2"]]),
+    ("Yes, we have some. Shall I send photos on WhatsApp?", "yes, both", []),   # not clear which two: the model answers
+])
+async def test_both_sends_the_two_we_named_or_the_model_answers(ours: str, turn: str, sent: list[list[str]]) -> None:
+    db = Db(items=TWO_FLATS)
+    samples, notes = await ready(db)
+    phone = Phone(samples, "hi" if "है" in ours else "en", "Which two do you mean?")
+    phone.history = [{"role": "user", "content": "what do you have?"}, {"role": "assistant", "content": ours}]
+    heard = await phone.says(turn)
+    assert [sorted(m["photos"]) for m in db.sent] == sent and not notes
+    assert phone.model.asked == (0 if sent else 1) and "cannot" not in heard

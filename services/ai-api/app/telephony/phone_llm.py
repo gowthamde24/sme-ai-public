@@ -495,9 +495,9 @@ class PhoneLlm:
                 last, admitted = rest, True
         if self.samples is not None and self.samples.on:
             system = f"{system}\n\n{call_samples.RULE}"
-            photos = self.samples.asked(both, ours_last, language, earlier) if photos_there is None else None
+            said_by_us = [line for m, line in zip(lately, earlier, strict=True) if m.get("role") == "assistant"]
+            photos = self.samples.asked(both, ours_last, language, earlier, said_by_us) if photos_there is None else None
             if photos is not None:   # the code sends them and says what became of it; the model answers whatever else was asked in the same breath
-                said_by_us = [line for m, line in zip(lately, earlier, strict=True) if m.get("role") == "assistant"]
                 ask = self.samples.wish(photos, earlier) == "ask" and not self.samples.accepts(photos, ours_last)
                 async for line in self.samples.lines([photos], earlier, language, ask=ask, ours=said_by_us):
                     yield self._fixed(line) + " "
