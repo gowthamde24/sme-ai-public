@@ -308,15 +308,23 @@ def listed(*names: str, language: str = "en", business: str = "Shop") -> list[st
     return [w.casefold() for w in word_hints.words({"items": [{"name": n} for n in names]}, language, business=business)]
 
 
-@pytest.mark.parametrize("name", ["Ramesh garu blouse", "Suresh sir batch", "Padma Madam class", "Lakshmi ji lehenga", "Ravi anna stall", "Dr Rao visit", "Kumar 98765.43210", "రమేష్ గారు బ్లౌజ్", "रमेश जी साड़ी"])
+PEOPLE = ("Ramesh garu blouse", "Ramesh-garu blouse", "Rameshgaru blouse", "Sureshsir batch", "Suresh sir batch", "Padma Madam class", "Lakshmi ji lehenga", "Ravi anna stall", "Lakshmi amma pickles", "Kumar uncle stall", "Dr Rao visit",
+          "Dr. A. Rao visit", "Ms Padma facial", "Ms. Padma facial", "Miss Kavitha class", "Doctor Suresh fees", "Kumar 98765.43210", "Kumar 98765 43210", "Kumar +91-9876543210", "రమేష్ గారు బ్లౌజ్", "రమేష్\u200cగారు బ్లౌజ్", "రమేష్ గారి బ్లౌజ్", "డా. సురేష్", "డాక్టర్ సురేష్",
+          "रमेश जी साड़ी", "डॉ. राव", "डॉक्टर राव", "ಸುರೇಶ್ ಸರ್ ಬ್ಯಾಚ್", "ಡಾ. ರಾವ್")
+PRODUCTS = {"బంగారు గాజులు": "బంగారు", "బంగారు గొలుసు": "గొలుసు", "Bangaru gajulu": "Bangaru", "डॉग फूड": "डॉग", "डॉल हाउस": "डॉल", "5 జీ మొబైల్": "మొబైల్", "5 जी मोबाइल": "मोबाइल", "NEET batch 2026-27": "NEET", "Batch 2026-2027": "Batch", "Workshop 25-12-2026": "Workshop",
+            "Anna Nagar 2BHK flat": "Nagar", "Flat in T Anna Nagar": "Nagar", "Amma Pickles": "Pickles", "అమ్మ పచ్చళ్ళు": "పచ్చళ్ళు", "Uncle chips": "chips", "Dr Fixit": "Fixit", "Miss India saree": "India", "MS pipe": "pipe", "Maths sir batch": "batch", "Doctor consultation": "consultation",
+            "Bhai Dooj sweets": "Dooj", "బర్త్\u200cడే సర్\u200cప్రైజ్ గిఫ్ట్": "సర్\u200cప్రైజ్", "Sirloin steak": "Sirloin", "Annapurna meals": "Annapurna"}
+
+
+@pytest.mark.parametrize("name", PEOPLE)
 def test_a_name_with_a_title_or_a_word_of_respect_is_left_out(name: str) -> None:
-    got = listed(name, "Facial")
-    assert "facial" in got and not {w.casefold() for w in name.split()} & set(got)
+    got = listed(name, "Haircut")
+    assert "haircut" in got and not {w.casefold() for w in name.split()} & set(got)
 
 
-def test_words_that_only_look_like_a_title_stay() -> None:
-    got = listed("MS pipe", "Sirloin steak", "Annapurna meals")
-    assert {"pipe", "sirloin", "annapurna"} <= set(got)
+@pytest.mark.parametrize("name", PRODUCTS)
+def test_a_product_that_only_looks_like_a_person_stays(name: str) -> None:
+    assert PRODUCTS[name].casefold() in listed(name)
 
 
 @pytest.mark.parametrize("names", [("Root canal", "X-ray"), ("Black forest cake", "White sauce pasta", "Chicken biryani"), ("Silk facial", "Hair cut"), ("Car service",)])

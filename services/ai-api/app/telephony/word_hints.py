@@ -229,11 +229,15 @@ _CLOTHS = frozenset({"silk", "cotton", "pattu", "kanchi", "banarasi", "georgette
 _BUILT = frozenset({"paint", "tile", "paver", "helmet"})   # sold by colour, but not for an occasion
 _GIVEN = frozenset({"necklace", "ring", "chain", "earring", "diamond", "bridal", "cake", "sweet", "chocolate"})   # the other way round
 _REST = re.compile(r"\s*[(\[;:|].*$", re.DOTALL)   # "Kanchi silk (red)" -> "Kanchi silk"
-_PERSONAL = re.compile(r"@|\d(?:[\s.-]*\d){5}|(?<![^\W_])(?:dr|mr|mrs|ms\.|miss|shri|sri\.|smt|prof|doctor)(?![^\W_])|డాక్టర్|శ్రీమతి|గారు|डॉक्टर|डॉ|श्रीमती|ಡಾಕ್ಟರ್|ಡಾ\.|ಶ್ರೀಮತಿ", re.IGNORECASE)
-# ... and the words of respect that follow a name, as words of their own ("Ramesh garu blouse", "Suresh sir batch")
-_RESPECT = frozenset("garu gaaru garu's sir madam mam maam ma'am ji anna akka amma ayya bhai bhaiya bhaiyya didi uncle aunty auntie saheb sahib sahab avaru avare సార్ మేడం మేడమ్ అన్న అక్క అమ్మ జీ सर मैडम जी भाई भैया दीदी साहब अंकल आंटी "
-                     "ಸರ್ ಮೇಡಂ ಮೇಡಮ್ ಅಣ್ಣ ಅಕ್ಕ ಅಮ್ಮ ಅವರು ಅವರ ರವರು".split())
-_NUMBERS = re.compile(r"@|https?:|www\.|\d(?:[\s.-]*\d){5}")   # in the name of the business itself: only what is no name
+# ---- names of people ("Dr Rao visit", "Ramesh garu blouse") against products that only look like one ("Dr Fixit", "Anna Nagar flat", "బంగారు గాజులు")
+_BEFORE = frozenset("dr mr mrs miss shri smt prof doctor డా డాక్టర్ శ్రీమతి डॉ डॉक्टर श्रीमती ಡಾ ಡಾಕ್ಟರ್ ಶ್ರೀಮತಿ".split())   # a name follows
+_AFTER = frozenset("garu gaaru gari sir madam mam maam ji anna akka amma ayya bhai bhaiya bhaiyya didi uncle aunty auntie saheb sahib sahab avaru avare గారు గారి సార్ మేడం మేడమ్ అన్న అక్క అమ్మ జీ सर मैडम जी भाई भैया दीदी साहब अंकल आंटी "
+                   "ಸರ್ ಮೇಡಂ ಮೇಡಮ್ ಅಣ್ಣ ಅಕ್ಕ ಅಮ್ಮ ಅವರು ಅವರ ರವರು".split())   # a name stands before it
+_PLACE = frozenset("nagar salai colony road canteen university dooj duj".split())   # "2BHK near Anna Nagar"
+_NO_NAME = frozenset("fixit martens pepper ortho morepen india universe world visit fee fees coat kit appointment special best fresh homemade home near happy".split())
+_GLUED = re.compile(r"(?!banga+ru$)[a-z]{3,}ga+ru|[a-z]{4,}(?:sir|madam)")   # "Rameshgaru", "Sureshsir"
+_DATES = re.compile(r"\b(?:19|20)\d\d\s*[-–/]\s*(?:(?:19|20)\d\d|\d\d)\b|\b\d{1,2}[-./]\d{1,2}[-./](?:19|20)\d\d\b")
+_NUMBERS = re.compile(r"@|https?:|www\.|\d(?:[\s.-]*\d){7}")   # a phone number (eight digits or more) or an address: also never in the name of the business itself
 
 
 def known(word: str) -> str:
@@ -248,8 +252,32 @@ def known(word: str) -> str:
     return small
 
 
+def _like_a_name(word: str) -> bool:
+    small = word.casefold()
+    return len(word) > 1 and word[0].isalpha() and not re.search(r"\d", word) and known(word) not in WORDS and small not in _NOT_WORDS and small not in _NO_NAME
+
+
+def _has_number(name: str) -> bool:
+    return bool(_NUMBERS.search(_DATES.sub(" ", name)))
+
+
 def _personal(name: str) -> bool:
-    return bool(_PERSONAL.search(name)) or any(w.strip(".,;:()[]-").casefold() in _RESPECT for w in name.split())
+    """A phone number, an address, or a person's title or word of respect WITH a word beside it that can be a name."""
+    if _has_number(name):
+        return True
+    text = re.sub("[\u200c\u200d](?=గారు|గారి)", " ", re.sub(r"(?i)\bma['’]am\b", "madam", name))
+    said = [w for w in re.split(r"[\s,;:()\[\]\-–/|.&+*_\"'’]+", text) if w]
+    for at, word in enumerate(said):
+        small = word.casefold()
+        before, after = said[at - 1] if at else "", next((w for w in said[at + 1 :] if len(w) > 1), "")
+        # ("MS pipe" is mild steel, "Ms Padma" a person; "Sri Rama" is a god or a shop, "Sri. Rama" a person)
+        if (small in _BEFORE or word == "Ms" or (small in ("ms", "sri") and re.search(rf"\b{word}\.\s", text))) and _like_a_name(after):
+            return True
+        if small in _AFTER and _like_a_name(before) and after.casefold() not in _PLACE:
+            return True
+        if _GLUED.fullmatch(small):
+            return True
+    return False
 
 
 def _by_colour(raw: dict[str, Any], count: Iterable[str]) -> bool:
@@ -317,7 +345,7 @@ def words(raw: Any, language: str, *, business: str = "", assistant: str = "") -
     colours = [c for c in _COLOUR if c not in count] if by_colour else []
     around = [*_AROUND, *(k for k in _EVERYWHERE if k not in _AROUND)] if by_colour else [*_EVERYWHERE]
     given = any(k in _GIVEN for k in count) or (by_colour and not (any(k in _BUILT for k in count) and all(k in _BUILT for k in count if k in _COLOURED)))
-    own = [" ".join(w.split()) for w in (business, assistant, _town(raw)) if w and not _NUMBERS.search(w)]
+    own = [" ".join(w.split()) for w in (business, assistant, _town(raw)) if w and not _has_number(w)]
 
     def first(names: Iterable[str]) -> list[str]:
         return [_forms(w, at)[0][0] for w in names]
