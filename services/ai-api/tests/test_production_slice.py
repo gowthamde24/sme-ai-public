@@ -303,3 +303,11 @@ def test_the_api_side_of_real_outbound_is_guarded_by_the_same_word(tmp_path: Pat
     assert refused.returncode != 0 and "PROD_OUTBOUND_OK=yes" in refused.stdout + refused.stderr and "gcloud run deploy" not in refused.stdout, "a deploy without the word stops"
     worker = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in row and not row.startswith("#"))
     assert worker["OUTREACH_API_URL"] == worker["PUBLIC_BASE_URL"] and worker["OUTREACH_CALLS_PER_RUN"] == "5"
+
+
+def test_the_whatsapp_switches_reach_the_worker_only_behind_their_own_switch(tmp_path: Path) -> None:
+    """SWITCH-WHATSAPP (owner, 26 Dec 2026): the worker gets VISIT_CONFIRM_WHATSAPP and COULD_NOT_ANSWER only with PROD_WORKER_WHATSAPP_SWITCHES=1, never SEND_ON_REQUEST."""
+    on = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_WHATSAPP_SWITCHES="1"))
+    assert "VISIT_CONFIRM_WHATSAPP=true" in on and "COULD_NOT_ANSWER=true" in on and "SEND_ON_REQUEST" not in on
+    off = worker_line(run(tmp_path, "deploy", "worker"))
+    assert "VISIT_CONFIRM_WHATSAPP" not in off and "COULD_NOT_ANSWER" not in off
