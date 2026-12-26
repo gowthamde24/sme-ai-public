@@ -16,6 +16,7 @@ import json
 import logging
 import random
 import re
+from collections import deque
 from collections.abc import AsyncGenerator, AsyncIterator
 from dataclasses import dataclass
 from typing import Any
@@ -66,9 +67,13 @@ CLOSE_S = 1.0        # for a normal close (measured: 0.15 s), then the connectio
 CLOSED_LOOK_S = 0.25  # how often a quiet connection is looked at: has the service closed it?
 BUSY = frozenset({429, 1003})   # refused because too many connections were opened: the spare waits a little, like every new try of a call (0.3 s and up to 0.2 s more)
 BUSY_WAIT_S = 0.3
+DEAF_S = 2.0         # the caller spoke this long after "session.begin" and the service said nothing at all: it does not hear them (review of 26 Dec 2026: without a limit such a call stayed deaf to its end)
+SPEECH_OVER = 2.5    # speech is this many times louder than the line's own quiet level (as app/telephony/line.py has it): a steady noise is none
+EMPTY_FINALS = 3     # this many turns in a row with speech in them (EMPTY_SPEECH_S or more) that came back without a word
+EMPTY_SPEECH_S = 0.6
 SOUND = 300.0        # sound at least this loud may be the caller (an open line is quieter, speech much louder)
 QUIET_ENDS = 3       # this many turns in a row that the service ended by itself, without a sound in them, are a failure too: else a call would open connections for ever
-FELL_CODES = frozenset({"unreachable", "stt_invalid_request", "stt_invalid_model", "stt_invalid_config", "stt_invalid_subscription_key", "stt_inactivity_timeout", "stt_rate_limit", "stt_error"})
+FELL_CODES = frozenset({"unreachable", "stt_invalid_request", "stt_invalid_model", "stt_invalid_config", "stt_invalid_subscription_key", "stt_inactivity_timeout", "stt_rate_limit", "stt_error", "stt_deaf", "stt_empty"})
 _QUIET = logging.getLogger(__name__ + ".quiet")
 _QUIET.setLevel(logging.WARNING)
 
@@ -86,6 +91,7 @@ class Fell:
 
     yes: bool = False
     quiet_ends: int = 0
+    empty: int = 0
 
 
 class _Took:
@@ -96,11 +102,32 @@ class _Took:
         self.any = False     # some of it (the spare can then hear it only in a new try of the loop, which keeps it)
         self.sound = False   # something loud enough to be a voice
         self.over = False    # all of it: the turn was ended by us
+        self.speech = 0.0    # seconds of speech in it (a pause takes a little away again: some clicks over a minute are no sentence)
+        self.said = 0.0      # ... the most it came to
+        self.since: float | None = None   # when the first of it went out (sound that waited is sent all at once: the service gets its time)
+        self.answered = False             # the service said something after "session.begin"
+        self._levels: deque[float] = deque(maxlen=150)
+        self._tail = 0.0
+
+    def _measure(self, frame: bytes) -> None:
+        level, seconds = rms(frame), len(frame) / 2 / STT_RATE
+        self.sound = self.sound or level >= SOUND
+        self._levels.append(level)
+        quiet = sorted(self._levels)[len(self._levels) // 5]
+        self._tail = 0.2 if level >= max(SOUND, SPEECH_OVER * quiet) else self._tail - seconds   # (between two syllables it is still speech)
+        self.speech = self.speech + seconds if self._tail > 0 else max(0.0, self.speech - seconds / 10)
+        self.said = max(self.said, self.speech)
+        if self.speech and self.since is None:
+            self.since = asyncio.get_running_loop().time()
+
+    @property
+    def deaf(self) -> bool:
+        return not self.answered and self.since is not None and self.speech >= DEAF_S and asyncio.get_running_loop().time() - self.since >= DEAF_S
 
     async def frames(self) -> AsyncIterator[bytes]:
         self.any = True
         async for frame in self._frames:
-            self.sound = self.sound or rms(frame) >= SOUND
+            self._measure(frame)
             yield frame
         self.over = True
 
@@ -121,13 +148,15 @@ def _cut(ws: Any) -> None:
         transport.abort()
 
 
-async def _next(incoming: AsyncIterator[Any], ws: Any) -> Any:
-    """The next message. A service that has said it closes, and then does not end the connection, is not waited for (the library waits until the line itself ends)."""
+async def _next(incoming: AsyncIterator[Any], ws: Any, took: _Took) -> Any:
+    """The next message. A service that has said it closes, and then does not end the connection, is not waited for (the library waits until the line itself ends), and neither is one that says nothing while the caller speaks."""
     task = asyncio.ensure_future(anext(incoming))
     try:
         while not (await asyncio.wait({task}, timeout=CLOSED_LOOK_S))[0]:
             if getattr(ws, "state", None) is State.CLOSING:
                 _cut(ws)
+            elif took.deaf:
+                raise VoiceError("stt_deaf")
         return task.result()
     finally:
         if not task.done():
@@ -238,7 +267,7 @@ class SarvamRealtimeStt:
                             if took is None:
                                 raw = await anext(incoming)
                             else:
-                                raw = await asyncio.wait_for(_next(incoming, ws), None if sender is not None else max(0.0, until - loop.time()))
+                                raw = await asyncio.wait_for(_next(incoming, ws, took), None if sender is not None else max(0.0, until - loop.time()))
                         except StopAsyncIteration:
                             if sender is None:   # closed before it began
                                 raise VoiceError("unreachable") from None
@@ -253,6 +282,8 @@ class SarvamRealtimeStt:
                             raise VoiceError("unreachable") from None
                         name = msg.get("event") or msg.get("type") or ""
                         text = str(msg.get("text") or (msg.get("data") or {}).get("text") or "")
+                        if took is not None and sender is not None:
+                            took.answered = True
                         spoke = spoke or name in ("vad.speech_start", "transcript.partial")
                         if name == "vad.speech_start":
                             yield SttEvent("speech_start")
@@ -262,6 +293,10 @@ class SarvamRealtimeStt:
                             yield SttEvent("partial", text)
                         elif name == "transcript.final":
                             self.fell.quiet_ends = 0
+                            if took is not None and (text.strip() or took.said >= EMPTY_SPEECH_S):
+                                self.fell.empty = 0 if text.strip() else self.fell.empty + 1
+                                if self.fell.empty >= EMPTY_FINALS:
+                                    raise VoiceError("stt_empty")
                             yield SttEvent("final", text, HEARD.get(str(msg.get("language") or "")), _sure(msg.get("language_confidence")))   # (both only with language_code=auto)
                             return
                         elif name == "session.end":

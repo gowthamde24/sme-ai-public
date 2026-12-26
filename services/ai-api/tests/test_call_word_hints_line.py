@@ -36,7 +36,7 @@ def loud(pcm: bytes) -> bool:
 
 
 class Bad:
-    """Today's request is served well. `how` one with words fares: ok | deaf (the line opens and nothing more) | silent (open, never begins) | clean / end / quiet (begins, then closes by itself, says session.end, or closes at once) | busy (429). It never answers a close."""
+    """Today's request is served well. `how` one with words fares: ok | deaf (the line opens and nothing more) | silent (open, never begins) | clean / end / quiet (begins, then closes by itself, says session.end, or closes at once) | mute (begins, then never says a word) | empty (every final without a word) | busy (429). It never answers a close."""
 
     def __init__(self, how: str) -> None:
         self.how, self.opened, self.sound, self.gone, self.heads = how, [], {}, [], []  # type: ignore[var-annotated]
@@ -103,11 +103,11 @@ class Bad:
                 self.sound[n] += pcm
                 if alaw:
                     pcm = alaw_to_pcm(pcm)
-                if how in ("silent", "quiet") or done:
+                if how in ("silent", "quiet", "mute") or done:
                     continue
                 if loud(pcm) and not spoke:
                     spoke = True
-                    if how == "ok":
+                    if how in ("ok", "empty"):
                         tell(event="vad.speech_start")
                 elif spoke and how in ("clean", "end"):
                     done = True
@@ -118,7 +118,7 @@ class Bad:
                 elif spoke and len(self.sound[n]) > (640 * 2 if alaw else 640 * 8):
                     done = True
                     tell(event="vad.speech_end")
-                    tell(event="transcript.final", text=SAID)
+                    tell(event="transcript.final", text="" if how == "empty" else SAID)
         finally:
             self.gone.append((n, time.monotonic()))
 
