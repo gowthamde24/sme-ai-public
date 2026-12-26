@@ -401,6 +401,22 @@ NAME_ONLY_SAID = {
 }
 
 
+# 26 Dec 2026, two real calls: "sarees" was written "సిఆర్ఎస్" (CRS) and "green sarees" as "beans", and the assistant said yes to both. For every kind of business. Code does not guess the word (measured: "Suresh" and "sarees", "plot" and
+# "flat" have the same consonants); the model knows the whole sentence and what the business offers. te, hi and kn are DRAFTS for a native reader
+NOT_CAUGHT_SAID = {
+    "en": "Sorry, I didn't catch that. What would you like?",
+    "te": "సారీ అండీ, సరిగ్గా వినపడలేదు. మీకు ఏం కావాలి?",
+    "hi": "सॉरी जी, ठीक से सुनाई नहीं दिया। आपको क्या चाहिए?",
+    "kn": "ಸಾರಿ ರೀ, ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ನಿಮಗೆ ಏನು ಬೇಕು?",
+}
+HEARD_WRONG = (
+    "WORDS HEARD WRONG: a speech recogniser writes the caller's words, and it often gets the NAME of what they want wrong: odd letters, or another real word. So never say yes to a thing the facts do not name, never say it is here, never ask which kind or colour of it. "
+    "If it makes no sense for a business like this but sounds like ONE thing offered here, also with its colour, size or kind, they meant that: answer about that by its right name, without remark. If it fits nothing, ask briefly what they want. "
+    "A thing such a business could well have stays what it is, even if it sounds close (a plot is not a flat): neither yes nor no. What the facts name is exactly that. Never swap a number, price, place, medicine or person's name: if unclear, ask."
+)
+DAY_AND_TIME = "DAY AND TIME come only from the caller: never choose one for them or fill it in. If theirs was not clearly said or makes no sense, ask for it again; do not note or repeat a time they did not say. Telling them the free times listed here is fine."
+
+
 # The owner, 25 Dec 2026: "It should not tell prices until they ask what's the cost." For every kind of business; only on calls that have listed prices at all (Talk now is given the same text). WhatsApp replies never state a price.
 SCHOOL_FEES = (   # a school (owner, 25 Dec 2026): the general fees may be told, never as what one child owes
     "ONE CHILD'S ACCOUNT IS NEVER YOURS TO TELL: a fee in the facts is the school's general fee, never what one child owes. If they ask what their own child owes, has paid or has pending, or about marks, attendance or anything else of one "
@@ -511,6 +527,8 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
     if purpose in THEY_RANG and not customer_first_name:
         lines.append(visit_week.ASK_NAME)
     lines.append(ours(general_rules.rules(language)))
+    lines.append(HEARD_WRONG + _said(NOT_CAUGHT_SAID, language))
+    lines.append(DAY_AND_TIME)
     if prices_listed:
         lines.append(PRICE_WHEN_ASKED)
         from app.telephony.price_note import owner_words  # (it reads this module)

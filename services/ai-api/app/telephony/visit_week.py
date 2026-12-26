@@ -27,8 +27,8 @@ LATER_SAID = {
 }
 # who comes is asked for their name (owner, 26 Dec 2026): on every incoming call of every business, with or without a list of free times (persona.py). A closed day is said first by hours_guard.py too
 ASK_NAME = (
-    "THEIR NAME. When they want to come and you do not know their name, ask for it once, naturally, together with noting the day and time or right after; when that day or hour is closed or full, say that first. "
-    "Never ask a second time: if they do not say it, note the visit just the same."
+    "THEIR NAME. A name said anywhere in the call is known: never ask for it. If they want to come and you do not know their name, ask for it once, with the day and time; if that is closed or full, say that first. "
+    "Never ask a second time, even if ignored: note the visit just the same."
 )
 _DAY = re.compile(r"^([A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}) (.+)$")
 
