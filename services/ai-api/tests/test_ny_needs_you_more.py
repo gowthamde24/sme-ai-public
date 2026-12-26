@@ -50,6 +50,13 @@ def test_a_phone_line_without_a_price_list_is_one_plain_item_that_opens_the_pric
     assert item.customer == "Phone assistant" and item.target.type == "price_list" and item.amount_paise is None
 
 
+def test_no_payment_method_at_meta_is_one_plain_item_that_opens_the_whatsapp_settings() -> None:
+    """26 Dec 2026: a first message was accepted and then refused (131042); the Owner is told once, in plain words."""
+    item = needs_item(row("whatsapp_payment_needed", "payment", None, "whatsapp", customer=None))
+    assert item.customer == "WhatsApp" and item.target.type == "whatsapp" and item.amount_paise is None
+    assert item.summary.startswith("WhatsApp cannot start conversations: your account at Meta has no payment method.")
+
+
 def test_a_refused_indiamart_key_is_one_plain_item_that_opens_the_lead_sources_page() -> None:
     """25 Nov 2026: the scheduled pull found the key refused; the Owner is told, once, in plain words."""
     item = needs_item(row("indiamart_key_expired", "key", None, "lead_sources", customer=None))

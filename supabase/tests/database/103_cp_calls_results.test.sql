@@ -188,6 +188,12 @@ select is(pg_temp.val('b_owner', format($q$select public.campaign_results(%L, %L
 select is(pg_temp.val('a_owner', format($q$select public.campaign_results(%L, %L)::text$q$, tests.tid('a'), gen_random_uuid())), 'ERR:23503', 'F16 an unknown campaign is not found');
 select is(pg_temp.res(array['campaign_id']), tests.rid('cm')::text, 'F17 (the answer is for this campaign)');
 select is((select count(*) from public.outbox_messages where category = 'campaign_reminder' and tenant_id = tests.tid('a')), 22::bigint, 'F18 the results are derived from the outbox: 22 messages for the 22 steps that were handed over (27 steps less the 5 skipped)');
+-- 998842: accepted and then not delivered is "failed", and nobody replied "after" a message that never came
+create temp table k6m as select m.id from public.outbox_messages m where m.contact_id = tests.rid('k6') and m.category = 'campaign_reminder' and m.status = 'sent';
+insert into integrations.wa_message_status (message_id, tenant_id, wamid, status, failed_at, error_code, error_word) select id, tests.tid('a'), 'lost-' || id, 'failed', app.outbox_now(), 131026, 'unreachable' from k6m
+  on conflict (message_id) do update set status = 'failed', delivered_at = null, read_at = null, failed_at = excluded.failed_at, error_code = excluded.error_code, error_word = excluded.error_word;
+select is(pg_temp.res(array['by_state', 'failed']), (select count(*)::text from k6m), 'F19 the messages to k6 were not delivered: "failed"');
+select is(pg_temp.res(array['replied']), '0', 'F20 and k6''s own message is no reply to them');
 
 -- ============================================================================ G. gates and row-level security
 select is(pg_temp.sc(format($$update public.call_list_items set outcome = 'paid', status = 'done' where id = %L$$, pg_temp.item('k3'))), '42501', 'G1 a finished item never changes again');

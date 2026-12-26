@@ -155,9 +155,9 @@ def _confirm_bookings(repository: SchedulerRepository, token: str, tenant_id: uu
             tally.reminders += 1
 
 
-def visit_confirmation_id(visit_id: uuid.UUID, starts_at: datetime, set_at: str, language: str) -> uuid.UUID:
-    """One message for one booked time, however many workers ask; a visit that was moved away and back again is a new booking of that time (`set_at`)."""
-    return uuid.uuid5(uuid.NAMESPACE_URL, f"sme-ai-visit-booked:{visit_id}:{starts_at.isoformat()}:{set_at}:{language}")
+def visit_confirmation_id(visit_id: uuid.UUID, starts_at: datetime, set_at: str, language: str, *, again: bool = False) -> uuid.UUID:
+    """One message for one booked time, however many workers ask; a visit that was moved away and back again is a new booking of that time (`set_at`). `again`: the one new attempt after WhatsApp did not deliver the first, a message of its own."""
+    return uuid.uuid5(uuid.NAMESPACE_URL, f"sme-ai-visit-booked:{visit_id}:{starts_at.isoformat()}:{set_at}:{language}{':again' if again else ''}")
 
 
 def _confirm_every_booking(repository: SchedulerRepository, token: str, tenant_id: uuid.UUID, tally: Tally) -> None:
@@ -176,7 +176,7 @@ def _confirm_every_booking(repository: SchedulerRepository, token: str, tenant_i
                     "p_tenant_id": str(tenant_id),
                     "p_visit_id": str(visit_id),
                     "p_starts_at": starts_at.isoformat(),
-                    "p_message_id": str(visit_confirmation_id(visit_id, starts_at, str(item.get("time_set_at") or ""), language)),
+                    "p_message_id": str(visit_confirmation_id(visit_id, starts_at, str(item.get("time_set_at") or ""), language, again=item.get("attempt") == 2)),
                     "p_body": confirm_texts.render(language, starts_at, business=item.get("business"), address=item.get("address"), maps_url=item.get("maps_url"), moved=item.get("moved") is True),
                     "p_language": language,
                     "p_uncertain": not confirm_texts.is_approved(language),

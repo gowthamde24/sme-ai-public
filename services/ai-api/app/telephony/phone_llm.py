@@ -494,11 +494,11 @@ class PhoneLlm:
                 messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
                 last, admitted = rest, True
         if self.samples is not None and self.samples.on:
-            system = f"{system}\n\n{call_samples.RULE}"
+            system = f"{system}\n\n{self.samples.rule}"
             said_by_us = [line for m, line in zip(lately, earlier, strict=True) if m.get("role") == "assistant"]
             photos = self.samples.asked(both, ours_last, language, earlier, said_by_us) if photos_there is None else None
             if photos is not None:   # the code sends them and says what became of it; the model answers whatever else was asked in the same breath
-                ask = self.samples.wish(photos, earlier) == "ask" and not self.samples.accepts(photos, ours_last)
+                ask = self.samples.starts and self.samples.wish(photos, earlier) == "ask" and not self.samples.accepts(photos, ours_last)
                 async for line in self.samples.lines([photos], earlier, language, ask=ask, ours=said_by_us):
                     yield self._fixed(line) + " "
                 rest = None if ask else self.samples.rest_of(photos, earlier)   # (asked "shall I send them?": their yes comes first)

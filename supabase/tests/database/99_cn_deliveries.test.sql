@@ -239,6 +239,24 @@ insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body
 select is(pg_temp.msg('a_sales', 'm6', 't1', 'The truck is near. Please keep Rs 600 ready for unloading.'), 'needs_approval/money', 'F6c (setup) another one, after the site contact wrote to us');
 select is(pg_temp.approve_at('m6'), 'queued/owner_approved 10-20 23:30', 'F6d the site contact''s own window is open: the approved update goes at once');
 select pg_temp.pin('2026-10-20T14:00:00+05:30'::timestamptz);
+-- 998842: the AI-assistant line and what WhatsApp really sends
+do $do$ begin perform tests.scalar_as(tests.uid('a_owner'), format($q$select public.outbox_set_settings(%L, true, 10)$q$, tests.tid('a'))); end $do$;
+insert into integrations.whatsapp_accounts (tenant_id, waba_id, phone_number_id, token_ref, status) values (tests.tid('a'), '1234567890', '9876543210', 'WA_TOKEN_A', 'active');
+insert into integrations.wa_templates (id, tenant_id, name, language, category, purpose, body, status) values (tests.rid('t_os'), tests.tid('a'), 'order_update', 'en', 'utility', 'order_status', 'Hello {{1}}, there is news about your order at {{2}}.', 'approved');
+create function pg_temp.line(p_msg text) returns text language sql as $$ select disclosure_added::text || '/' || (position(app.outbox_disclosure('en') in body) > 0)::text from public.outbox_messages where id = tests.rid(p_msg) $$;
+select pg_temp.msg('a_sales', 'w1', 't1', 'The truck is loaded for the site.');
+select is(pg_temp.line('w1'), 'false/false', 'F6e the line was given with the first message and nothing says it was lost: not again');
+update public.outbox_messages set status = 'sent', sent_at = app.outbox_now(), adapter = 'fake', adapter_message_id = 'w-' || id, attempts = 1 where contact_id = tests.rid('sc1') and disclosure_added;
+insert into integrations.wa_message_status (message_id, tenant_id, wamid, status, failed_at, error_code, error_word)
+select id, tenant_id, 'w-' || id, 'failed', app.outbox_now(), 131026, 'unreachable' from public.outbox_messages where contact_id = tests.rid('sc1') and disclosure_added;
+select pg_temp.msg('a_sales', 'w2', 't1', 'The truck will leave the yard soon.');
+select is(pg_temp.line('w2') || '/' || (app.wa_send_context((select m from public.outbox_messages m where m.id = tests.rid('w2')), app.outbox_now()) #>> '{template,name}'), 'false/false/order_update', 'F6f lost, but outside the 24 hours the template goes: it cannot carry the line and does not count as having done so');
+insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body) values (gen_random_uuid(), tests.tid('a'), (select lead_id from public.orders where id = tests.rid('ord')), 'whatsapp', '2026-10-20T13:30:00+05:30', 'Where is it?');
+select pg_temp.msg('a_sales', 'w3', 't1', 'The truck has left the yard now.');
+select is(pg_temp.line('w3'), 'true/true', 'F6g the first free text after it carries the line');
+select pg_temp.msg('a_sales', 'w4', 't1', 'The truck is close to the site.');
+select is(pg_temp.line('w4'), 'false/false', 'F6h once');
+do $do$ begin perform tests.scalar_as(tests.uid('a_owner'), format($q$select public.outbox_set_settings(%L, true, 3)$q$, tests.tid('a'))); end $do$;
 -- the second site contact never agreed: the consent rule blocks it, exactly as for any customer
 do $do$ begin perform pg_temp.try('a_owner', format($$select public.trip_update(%L, %L, date '2026-10-27', null, null, null, null, %L)$$, tests.tid('a'), tests.rid('t4'), tests.rid('sc2'))); end $do$;
 select is(pg_temp.msg('a_sales', 'm3', 't4', 'The truck is loaded and will leave soon.'), 'blocked/no_opt_in', 'F7 a site contact who never agreed to WhatsApp is not messaged (blocked: no_opt_in)');

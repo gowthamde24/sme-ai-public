@@ -48,7 +48,7 @@ class Target(_Out):
     """Where "Open" goes for an item: a quote, a lead (its follow-ups), an enquiry, an order, a message held for approval or a call request."""
 
     # material_quote: the building-materials quote; campaign: a message campaign; fees: the school's fee list (the id is the workspace's)
-    type: Literal["quote", "lead", "enquiry", "order", "outbox_message", "call_request", "outreach_batch", "billing", "support_access", "material_quote", "campaign", "fees", "phone_call", "message", "calls", "price_list", "lead_sources", "connectors"]
+    type: Literal["quote", "lead", "enquiry", "order", "outbox_message", "call_request", "outreach_batch", "billing", "support_access", "material_quote", "campaign", "fees", "phone_call", "message", "calls", "price_list", "lead_sources", "connectors", "whatsapp"]
     id: uuid.UUID
 
 
@@ -85,6 +85,8 @@ class NeedsYouItem(_Out):
         "indiamart_key_expired",
         # 25 Nov 2026 (migration 20261231992330): a connected CRM or sheet gave up on a result; the item opens Connectors
         "crm_push_failing",
+        # 26 Dec 2026 (migration 20261231998841): Meta refuses this business's first WhatsApp messages because the account has no payment method; one item while it lasts; opens Settings, WhatsApp (target whatsapp)
+        "whatsapp_payment_needed",
         # 26 Nov 2026 (migration 20261231992500): an extra line's monthly renewal could not be paid (grace days, or paused); the item opens the top-up page (target billing)
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled
