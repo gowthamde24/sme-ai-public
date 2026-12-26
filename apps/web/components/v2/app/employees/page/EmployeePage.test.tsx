@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { defaultEmployee, employee, ok, show } from "./fixtures";
+import { acts, defaultEmployee, employee, ok, show } from "./fixtures";
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
@@ -147,9 +147,9 @@ describe("Overview", () => {
   });
 
   it("'Look again' reads the status and keeps what was being typed", async () => {
-    const { a } = show();
+    const a = { ...acts(), look: vi.fn(async () => ok(employee({ status: "paused" }))) };
     a.setStatus.mockRejectedValueOnce(new Error("offline"));
-    Object.assign(a, { look: vi.fn(async () => ok(employee({ status: "paused" }))) });
+    show({}, a);
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Sunita K" } });
     fireEvent.click(screen.getByRole("switch", { name: "Sunita" }));
     fireEvent.click(await screen.findByRole("button", { name: "Look again" }));
