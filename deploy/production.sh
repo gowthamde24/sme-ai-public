@@ -232,6 +232,9 @@ if $do_worker; then
       v="$(grep -E "^$name=" deploy/settings/production/api.env | head -1 | cut -d= -f2-)"
       [ -z "$v" ] || W_ENV="$W_ENV,$name=$v"
     done
+    # The free channels kept in stock (owner's line CHANNELS-HOLD, 26 Dec 2026: 0 until launch). Read from the worker's declared settings; absent there: the code's default.
+    v="$(grep -E "^VOICELINK_CHANNEL_MIN_FREE=" deploy/settings/production/worker.env | head -1 | cut -d= -f2-)"
+    [ -z "$v" ] || W_ENV="$W_ENV,VOICELINK_CHANNEL_MIN_FREE=$v"
   fi
   # Extra lines (owner's typed line EXTRA-LINES-ON; the half-set state is refused at the top, before anything is deployed): the worker's monthly pass renews, pauses and ends
   # the lines and is the ONE writer of a shop's channels at VoiceLink. Without EXTRA_LINES on the worker, a line bought through the API is refunded after 15 minutes.
