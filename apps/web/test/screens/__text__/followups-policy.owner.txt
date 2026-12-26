@@ -9,7 +9,7 @@ Touches at most
 Days to wait
 3, 7
 Quiet hours
-21:00 to 09:00
+9 pm to 9 am
 Weekdays
 Monday, Tuesday, Wednesday, Thursday, Friday, Saturday
 Holidays
@@ -25,7 +25,7 @@ Touches at most
 Days to wait
 3, 7
 Quiet hours
-21:00 to 09:00
+9 pm to 9 am
 Weekdays
 Monday, Tuesday, Wednesday, Thursday, Friday, Saturday
 Holidays

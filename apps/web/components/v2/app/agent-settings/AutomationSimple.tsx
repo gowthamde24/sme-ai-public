@@ -419,8 +419,8 @@ export function AutomationSimple({
                 className="m-0 rounded-xl bg-[var(--jb-wait-soft)] px-3.5 py-2.5 text-[14px] font-medium text-ink"
               >
                 {t("agentset.quiet.evening", {
-                  hour: fmtMinutes(v.eveningHour * 60),
-                  start: fmtMinutes(v.quietStart * 60),
+                  hour: fmtMinutes(Number(v.eveningHour) * 60),
+                  start: fmtMinutes(Number(v.quietStart) * 60),
                 })}
               </p>
             ) : null}
