@@ -1,0 +1,250 @@
+"""No empty promise about photos (26 Dec 2026, a real call: "the photos go to this number", and nothing went, nothing was even tried). Whole turns through the phone's own order, the voice's guard, and that call from its first line to its outcome line."""
+
+# ruff: noqa: E501
+from __future__ import annotations
+
+import asyncio
+import functools
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Any
+
+import pytest
+
+from app.talk_training import follow_up
+from app.talk_training.guard import GuardedTts
+from app.telephony import call_samples as cs
+from app.telephony import photo_claims
+from app.telephony.phone_llm import PhoneLlm
+from tests.test_call_samples import Db, item, ready
+from tests.test_photo_claims import Voice
+
+SAREES = [item("Maroon saree with extra wide gold border", "m1", "maroon"), item("Green peacock design saree with red border", "g1", "green"), item("Black saree with silver zari", "b1", "black")]
+FLATS = [item("2 BHK Flat Whitefield", "f1"), item("Villa Sarjapur", "f3")]
+
+
+def arun(test: Callable[..., Awaitable[None]]) -> Callable[..., None]:
+    @functools.wraps(test)
+    def run(*args: Any, **kwargs: Any) -> None:
+        asyncio.run(test(*args, **kwargs))  # type: ignore[arg-type]
+
+    return run
+
+
+class Script:
+    """The model: says the next line of the script, in pieces, as a model does."""
+
+    def __init__(self, *lines: str) -> None:
+        self.lines, self.asked = list(lines), 0
+
+    async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        self.asked += 1
+        for word in self.lines.pop(0).split(" "):
+            yield word + " "
+
+
+class Phone:
+    """One call: the phone's rules, the voice's guard, and the history the next turn is read with."""
+
+    def __init__(self, samples: cs.CallSamples | None, language: str, *lines: str) -> None:
+        self.model, self.voice, self.language, self.history = Script(*lines), Voice(), language, []  # type: ignore[var-annotated]
+        self.tts = GuardedTts(self.voice, [])
+        self.llm = PhoneLlm(self.model, "Test Business", lambda: language)
+        self.llm.samples = samples
+        self.tts.follow_up = self.llm.follow_up = follow_up.FollowUp("owner")
+        if samples is not None:
+            self.tts.photo_state = samples.state
+        self.llm.photo_line, self.llm.code_says = self.tts.photo_line, self.tts.code_says
+
+    async def says(self, text: str) -> str:
+        """What the caller hears back."""
+        from app.telephony.phone_llm import SENTENCE_END
+
+        self.tts.note_caller(text)
+        self.history.append({"role": "user", "content": text})
+        self.voice.said.clear()
+        buf = ""
+        async for piece in self.llm.stream("SYSTEM", self.history, "m"):
+            buf += piece
+            while (end := SENTENCE_END.search(buf)) is not None and end.end() < len(buf):
+                await self._speak(buf[: end.end()])
+                buf = buf[end.end():]
+        await self._speak(buf)
+        heard = " ".join(s.strip() for s in self.voice.said if s.strip())
+        self.history.append({"role": "assistant", "content": heard})
+        return heard
+
+    async def _speak(self, text: str) -> None:
+        if text.strip():
+            async for _ in self.tts.stream(text.strip(), self.language):
+                pass
+
+
+def outcomes(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith("call_samples outcome=")]
+
+
+GO = "సరేనండీ, photos WhatsApp లో ఈ నంబర్‌కి వెళ్తాయి. మీకు ఏ budget లో కావాలి?"
+CALL = [   # the caller of that call, and what the model wrote back where it was asked
+    ("హలో, మీ దగ్గర మెరూన్ బ్లాక్ సారీస్ ఉన్నాయా?", "అవునండీ, మెరూన్ సారీస్ ఉన్నాయి."), ("ఆ ఏదున్నా ఒకసారి వాట్సాప్ లో పంపుతారా?", "అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం."), ("అవునండి పంపండి.", GO),
+    ("బడ్జెట్ ఏం లేదండి, ఏ రేట్ అయినా ఓకే.", "సరే అండీ. ఇది ఏ function కోసం?"), ("ఆ మ్యాప్ అండి.", "మా shop మెయిన్ రోడ్ లో ఉంది అండీ."), ("మేము సోమవారం 11 గంటలకు రావాలనుకుంటున్నాం.", "సోమవారం 11 గంటలకు రాసుకున్నాను అండీ."),
+]
+
+
+@arun
+async def test_the_call_of_26_december_from_its_first_line_to_the_outcome(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    db = Db(items=SAREES, outcomes=("sending", "already"))
+    samples, notes = await ready(db)
+    phone = Phone(samples, "te", CALL[0][1], CALL[3][1], CALL[4][1], CALL[5][1])
+    await phone.says(CALL[0][0])
+    assert outcomes(caplog) == []
+    heard = await phone.says(CALL[1][0])
+    assert len(outcomes(caplog)) == 1 and phone.model.asked == 1, "the wish itself is seen: the model is not asked"
+    assert "వెళ్తాయి" not in heard and heard.startswith(cs.LINES["te"]["first"])
+    for says, _ in CALL[3:]:
+        heard = await phone.says(says)
+        assert "photos" not in heard.lower()
+    assert len(outcomes(caplog)) == 1 and len(db.sent) + len(notes) == 1
+
+
+@arun
+async def test_that_yes_sends_the_maroon_one_when_the_offer_was_the_models(caplog: pytest.LogCaptureFixture) -> None:
+    """The same call from the offer on, exactly as it was said: the yes reached nobody because one more sentence stood behind the offer."""
+    caplog.set_level(logging.INFO)
+    db = Db(items=SAREES)
+    samples, _ = await ready(db)
+    phone = Phone(samples, "te")
+    phone.history = [{"role": "user", "content": "మీ దగ్గర మెరూన్ సారీస్ ఉన్నాయా?"}, {"role": "assistant", "content": CALL[0][1]}, {"role": "user", "content": CALL[1][0]}, {"role": "assistant", "content": CALL[1][1]}]
+    heard = await phone.says(CALL[2][0])
+    assert outcomes(caplog) == ["call_samples outcome=sending photos=1"] and [m["photos"] for m in db.sent] == [["m1"]] and phone.model.asked == 0
+    assert heard == f"{cs.LINES['te']['first']} {cs.LINES['te']['sending']}"
+
+
+@arun
+@pytest.mark.parametrize("outcome", ["sending", "later", "greeting", "greeting_later"])
+async def test_the_time_that_is_promised_is_the_one_of_the_quiet_hours(outcome: str) -> None:
+    samples, _ = await ready(Db(items=SAREES, outcomes=(outcome,)))
+    assert (await Phone(samples, "te").says("ఏదైనా మెరూన్ సారీస్ వాట్సాప్ కి పంపించండి")).endswith(cs.LINES["te"][outcome])
+
+
+NO_PHOTOS_ASKED = [
+    ("en", "food", ["do you have chicken biryani", "Yes, chicken biryani is available."], "send one chicken biryani", "Sure, I will send it. What is your address?"),
+    ("en", "food", ["do you have chicken biryani", "Yes, chicken biryani is available."], "send it fast", "Okay, we will send it right away."),
+    ("te", "food", ["చికెన్ బిర్యానీ ఉందా", "అవునండీ, chicken biryani ఉంది."], "రెండు పంపండి", "సరేనండీ, పంపిస్తాను. మీ address చెప్పండి."),
+    ("te", "food", ["చికెన్ బిర్యానీ ఉందా", "అవునండీ, chicken biryani ఉంది."], "సరే పంపండి", "సరేనండీ, మీ address చెప్పండి."),
+    ("hi", "food", ["चिकन बिरयानी है", "जी, chicken biryani है।"], "जल्दी भेजिए", "जी, भेज देंगे। पता बताइए।"),
+    ("hi", "food", ["चिकन बिरयानी है", "जी, chicken biryani है।"], "भेज दो", "जी, पता बताइए।"),
+    ("en", "sofa", ["do you have a sofa", "Yes, we have the L shape sofa in grey."], "send the sofa tomorrow", "Okay, we will send it tomorrow."),
+    ("en", "sofa", ["do you have a sofa", "Yes, we have the L shape sofa in grey."], "send it tomorrow", "Which address?"),
+    ("en", "saree", ["where is your shop", "We are on Main Road, near the temple."], "send it on WhatsApp", "Sure, I will send it on WhatsApp."),
+    ("te", "saree", ["మీ shop ఎక్కడ", "మా shop మెయిన్ రోడ్ లో ఉంది అండీ."], "వాట్సాప్ లో పంపండి", "సరేనండీ, WhatsApp లో పంపిస్తాను."),
+    ("en", "saree", ["maroon sarees?", "Yes, we have maroon sarees."], "send it on WhatsApp after Diwali", "Sure, we will send it on WhatsApp after Diwali."),
+    ("hi", "saree", ["maroon साड़ी है", "जी, maroon साड़ी है।"], "व्हाट्सएप पर बाद में भेजना", "जी, बाद में WhatsApp पर भेज देंगे।"),
+    ("en", "saree", ["maroon sarees?", "We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?"], "yes I will come tomorrow", "Great, see you tomorrow. The photos will come to this number."),
+    ("en", "saree", ["maroon sarees?", "We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?"], "yes I will come tomorrow", "Great, see you tomorrow at the shop."),
+    ("te", "saree", ["మెరూన్ ఉందా", "అవునండీ, మెరూన్ సారీస్ ఉన్నాయి."], "మెరూన్ చీర పక్కన పెట్టండి", "సరేనండీ, పక్కన పెడతాను."),
+    ("te", "saree", ["మెరూన్ ఉందా", "అవునండీ, మెరూన్ సారీస్ ఉన్నాయి."], "మెరూన్ చీర తీసి పెట్టండి", "సరేనండీ, తీసి పెడతాను."),
+    ("en", "saree", ["maroon sarees?", "Yes, we have maroon sarees."], "send the maroon saree with my brother", "Okay, we will send it."),
+    ("hi", "saree", ["maroon साड़ी है", "जी, maroon साड़ी है।"], "साड़ी मेरे घर भिजवा दीजिए", "जी, भेज देंगे।"),
+    ("en", "saree", ["maroon sarees?", "Yes, we have maroon sarees."], "can I WhatsApp you the design I want", "Yes, please send it on WhatsApp."),
+    ("en", "saree", ["maroon sarees?", "Yes, we have them. Shall I send photos on WhatsApp?"], "send me the address", "The shop is on Main Road."),
+    ("en", "saree", ["maroon sarees?", "Yes, we have them. Shall I send photos on WhatsApp? They will come to this number."], "yes send me the location", "The shop is on Main Road."),
+    ("te", "saree", ["మెరూన్ ఉందా", "WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం."], "తర్వాత పంపండి", "సరే అండీ."),
+    ("en", "saree", ["maroon sarees?", "Yes, we have maroon sarees."], "WhatsApp me if new sarees come", "Sure."),
+    ("en", "saree", ["do you have maroon sarees", "Yes, we have maroon sarees.", "where is your shop", "We are on Main Road, near the temple."], "ok send it on WhatsApp", "Sure."),
+    ("te", "saree", ["మెరూన్ సారీస్ ఉన్నాయా", "అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.", "షాప్ ఎక్కడ ఉంది", "మా shop మెయిన్ రోడ్ లో ఉంది అండీ."], "వాట్సాప్ లో పంపండి", "సరే."),
+    ("hi", "saree", ["maroon साड़ी है", "जी, maroon साड़ी है।", "दुकान कहाँ है", "हमारी दुकान मेन रोड पर है।"], "व्हाट्सएप पर भेज दीजिए", "जी।"),
+    ("kn", "saree", ["ಮರೂನ್ ಸೀರೆ ಇದೆಯಾ", "ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.", "ಅಂಗಡಿ ಎಲ್ಲಿದೆ", "ನಮ್ಮ ಅಂಗಡಿ ಮೈನ್ ರೋಡ್ ನಲ್ಲಿದೆ."], "ವಾಟ್ಸಾಪ್ ಮಾಡಿ", "ಸರಿ."),
+    ("en", "saree", ["do you have maroon sarees", "Yes, we have maroon sarees."], "thank you, WhatsApp me", "Sure."),
+]
+
+
+@arun
+@pytest.mark.parametrize("language,kind,said,turn,reply", NO_PHOTOS_ASKED)
+async def test_nothing_goes_out_and_no_to_do_is_written(language: str, kind: str, said: list[str], turn: str, reply: str) -> None:
+    """The whole turns of the review of 26 Dec 2026: an order, an address, later, a visit."""
+    db = Db(items={"saree": SAREES, "food": [item("Chicken biryani", "b1"), item("Paneer tikka", "p1")], "sofa": [item("L shape sofa grey", "s1")]}[kind])
+    samples, notes = await ready(db)
+    phone = Phone(samples, language, reply)
+    phone.history = [{"role": "assistant" if n % 2 else "user", "content": line} for n, line in enumerate(said)]
+    heard = await phone.says(turn)
+    assert db.sent == [] and notes == [] and phone.model.asked == 1
+    assert not any(photo_claims.claims(line) == "ours" or photo_claims.says_they_go(line) for line in photo_claims.sentences(heard))
+
+
+SENDS_NONE = [
+    ("en", ["where is the clinic", "We are on Main Road."], "please send it on WhatsApp", "Okay, I will send it on WhatsApp."),
+    ("en", ["can I book for tomorrow", "Yes, tomorrow at 10 is free."], "ok whatsapp me", "Sure, we will WhatsApp you."),
+    ("te", ["రేపు డాక్టర్ ఉంటారా", "ఉంటారు అండీ, పది గంటలకు."], "వాట్సాప్ లో పంపండి", "సరేనండీ, WhatsApp లో పంపిస్తాము."),
+    ("hi", ["कल डॉक्टर हैं", "जी, दस बजे।"], "व्हाट्सएप कर दीजिए", "जी, WhatsApp पर भेज देंगे।"),
+    ("en", ["fees for class 5", "The office tells you the fees."], "can you WhatsApp me", "The office will send it to you on WhatsApp."),
+    ("en", ["fees for class 5", "The office tells you the fees."], "are you on WhatsApp", "Yes, we are on WhatsApp. It is sent every Monday."),
+    ("kn", ["ನಾಳೆ ಡಾಕ್ಟರ್ ಇರ್ತಾರಾ", "ಇರ್ತಾರೆ."], "ವಾಟ್ಸಾಪ್ ಮಾಡಿ", "ಸರಿ, ಕಳಿಸ್ತೀವಿ."),
+    ("en", ["is doctor there", "Yes."], "I wrote on WhatsApp", "It will come to the doctor. We will send it to him."),
+    ("kn", ["ಪಾಸ್ ಪೋರ್ಟ್ ಫೋಟೋ ಎಷ್ಟು", "ನೂರು ರೂಪಾಯಿ."], "ಫೋಟೋ ಯಾವಾಗ ಸಿಗುತ್ತೆ", "ಫೋಟೋ ನಿಮಗೆ ಹತ್ತು ನಿಮಿಷದಲ್ಲಿ ಅಂಗಡಿಯಲ್ಲಿ ಸಿಗುತ್ತೆ."),
+    ("en", ["do you do prints", "Yes."], "how do wedding photos work", "The photos are going to be printed here. The photos go to the album first."),
+    ("te", ["ఆల్బమ్ చేస్తారా", "చేస్తాము."], "ఫోటోలు ఎలా", "Photos ముందు album కి వెళ్తాయి అండీ."),
+    ("en", ["is doctor there", "Not today."], "ok can you ask him to WhatsApp me", "I will note it, and the owner will WhatsApp you."),
+    ("en", ["is doctor there", "Not today."], "I am on WhatsApp", "I have noted it. I will send it to the doctor."),
+]
+
+
+@arun
+@pytest.mark.parametrize("language,said,turn,reply", SENDS_NONE)
+async def test_a_business_that_sends_no_photos_is_as_it_was(language: str, said: list[str], turn: str, reply: str) -> None:
+    for samples in (None, (await ready(Db(choice="todo")))[0], (await ready(Db(items=[])))[0]):
+        phone = Phone(samples, language, reply)
+        phone.history = [{"role": "assistant" if n % 2 else "user", "content": line} for n, line in enumerate(said)]
+        phone.tts.note_caller(said[0])
+        heard = await phone.says(turn)
+        assert phone.tts.photo_claims_replaced == 0 and heard.split()[-3:] == reply.split()[-3:]
+
+
+NOT_ASKED = [("te", "మా అడ్రస్ చెప్పండి", GO), ("en", "What time do you open?", "We open at ten. I'll send you the photos on WhatsApp."), ("hi", "फोटो मत भेजिए", "ठीक है, photos आपके WhatsApp पर भेज दूँगी।"), ("kn", "ಸೋಮವಾರ ಬರ್ತೀನಿ", "ಫೋಟೋಸ್ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಗೆ ಹೋಗುತ್ತೆ.")]
+
+
+@arun
+@pytest.mark.parametrize("language,turn,reply", NOT_ASKED)
+async def test_a_promise_nobody_asked_for_is_replaced_by_the_true_line(language: str, turn: str, reply: str) -> None:
+    db = Db(items=SAREES)
+    samples, notes = await ready(db)
+    heard = await Phone(samples, language, reply).says(turn)
+    assert db.sent == [] and notes == [] and cs.LINES[language]["not_yet"] in heard
+    assert not any(photo_claims.claims(s) == "ours" for s in photo_claims.sentences(heard))
+
+
+@arun
+@pytest.mark.parametrize("language,reply", [("te", "Photos ఈ నంబర్‌కి వస్తాయి."), ("en", "The photos will come to your WhatsApp."), ("hi", "Photos आपके WhatsApp पर आ जाएँगे।"), ("kn", "ಫೋಟೋಸ್ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಗೆ ಬರುತ್ತೆ.")])
+async def test_a_business_that_sends_nothing_from_a_call_never_promises_it(language: str, reply: str) -> None:
+    for samples in (None, (await ready(Db(choice="todo")))[0], (await ready(Db(items=[])))[0]):
+        heard = await Phone(samples, language, reply).says("WhatsApp")
+        assert follow_up.photo_line(language, follow_up.FollowUp("owner")) in heard and not any(photo_claims.claims(s) == "ours" for s in photo_claims.sentences(heard))
+
+
+GOES = ["photos WhatsApp లో ఈ నంబర్‌కి వెళ్తాయి.", "Photos మీ WhatsApp కి వెళతాయి అండీ.", "The photos will go to your WhatsApp.", "The photos go to this number.", "Photos इसी नंबर पर जाएँगे।", "Photos आपके WhatsApp पर चले जाएंगे।", "ಫೋಟೋಸ್ ಇದೇ ನಂಬರ್ ಗೆ ಹೋಗುತ್ತೆ.", "ಫೋಟೋಸ್ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಗೆ ಹೋಗ್ತವೆ.",
+        "I will send the photos on WhatsApp, is it for a wedding?", "ఫోటోలు పంపిస్తాను, పెళ్లి కోసమా?"]
+STAYS = ["The photos are going to help you choose.", "The photos are going to look good on your phone.", "The photos go to the album first.", "Photos ముందు album కి వెళ్తాయి అండీ.", "If you like, the photos will go to this number.", "The photos go well with the album.", "Photos పంపమంటారా?", "I can send photos on WhatsApp, shall I?", "క్లినిక్ కి ఎలా వెళ్తాయి బస్సులు అంటే మెయిన్ రోడ్ మీదుగా.", "क्या photos WhatsApp पर भेज दूँ, ठीक है?", "Which photos would you like, maroon or green?"]
+
+
+@pytest.mark.parametrize("line", GOES)
+def test_that_photos_go_is_a_promise(line: str) -> None:
+    assert photo_claims.says_they_go(line)
+
+
+@pytest.mark.parametrize("line", STAYS)
+def test_these_are_none(line: str) -> None:
+    assert photo_claims.claims(line) is None and not photo_claims.says_they_go(line)
+
+
+@arun
+async def test_a_slow_answer_is_known_when_they_ask_again() -> None:
+    before, cs.SEND_WAIT_S = cs.SEND_WAIT_S, 0.05
+    try:
+        samples, _ = await ready(Db(items=SAREES, outcomes=("later",), slow=0.2))
+        lines: list[Any] = [line async for line in samples.lines(["send photos"], [], "en")]
+        assert lines[-1] == cs.LINES["en"]["slow"]
+        await samples.settle()
+        assert samples.state("en") == cs.LINES["en"]["later"]
+    finally:
+        cs.SEND_WAIT_S = before
