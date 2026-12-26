@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.borrowed_words import in_its_letters, without_hyphens
 from app.telephony.whatsapp_word import one_way
 
 _TE, _HI, _KN = r"\u0c00-\u0c7f", r"\u0900-\u0963\u0966-\u097f", r"\u0c80-\u0cff"
@@ -22,7 +23,7 @@ _F = re.IGNORECASE | re.DOTALL
 
 
 def _norm(text: str) -> str:
-    text = unicodedata.normalize("NFC", text).replace("\u200c", "").replace("\u200d", "").replace("\u2019", "'")
+    text = in_its_letters(without_hyphens(unicodedata.normalize("NFC", text))).replace("\u200c", "").replace("\u200d", "").replace("\u2019", "'")
     return " ".join(unicodedata.normalize("NFD", text).replace("\u093c", "").split()) if re.search(f"[{_HI}]", text) else " ".join(text.split())   # (a Hindi dot below is written or left out)
 
 
@@ -167,7 +168,7 @@ def says_they_go(sentence: str) -> bool:
     asks = question_after(text)
     if text.rstrip(" \"')").endswith("?") and (not asks or _OFFER.search(text)):
         return False
-    line = _norm(text[: len(text) - len(asks)].rstrip(" ,") if asks else text)
+    line = one_way(_norm(text[: len(text) - len(asks)].rstrip(" ,") if asks else text))
     if not names_photos(line) or any(rx.search(line) for rx in (_OFFER, _IF, _IF_THEY_WRITE, _CALLER_SENDS, _NOT_SENT)):
         return False
     return (_GO.search(line) is not None and _TO_THEM.search(line) is not None) or (asks != "" and claims(line) == "ours")
