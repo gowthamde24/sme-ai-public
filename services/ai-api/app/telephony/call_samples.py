@@ -20,9 +20,9 @@ import logging
 import re
 import unicodedata
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.opening.honesty import asked_beside
@@ -122,7 +122,7 @@ RULE = (
 # ---- does the caller ask to see photos? -----------------------------------------------------------------------------------------------------------------------
 _NOUN = re.compile(
     r"photos?|photoes|photolu|photogalu|fotos?|pics?|pictures?|images?|photographs?|samples?|catalogues?|catalogs?|brochures?|"
-    r"(?:ఫోటో|ఫొటో|ఫోటొ|పిక్|పిక్చర్|ఇమేజ్|శాంపిల్|సాంపిల్|శ్యాంపిల్|సాంపుల్|కేటలాగ్|క్యాటలాగ్|కాటలాగ్|బ్రోచర్)[\u0c00-\u0c7f]*|"
+    r"(?:ఫోటో|ఫొటో|ఫోటొ|పిక్|పిక్చర్|ఇమేజ్|శాంపిల్|సాంపిల్|శ్యాంపిల్|శాంపుల్|సాంపుల్|కేటలాగ్|క్యాటలాగ్|కాటలాగ్|బ్రోచర్)[\u0c00-\u0c7f]*|"
     r"(?:फोटो|तस्वीर|पिक|पिक्चर|इमेज|सैंपल|सैम्पल|सेंपल|कैटलॉग|कैटलोग|कैटलाग|ब्रोशर)[\u0900-\u097f]*|"
     r"(?:ಫೋಟೋ|ಫೊಟೋ|ಫೋಟೊ|ಪಿಕ್|ಪಿಕ್ಚರ್|ಚಿತ್ರ|ಇಮೇಜ್|ಸ್ಯಾಂಪಲ್|ಸ್ಯಾಂಪಲ್ಸ್|ಕ್ಯಾಟಲಾಗ್|ಬ್ರೋಷರ್)[\u0c80-\u0cff]*"
 )
@@ -179,7 +179,7 @@ _COMPOUND = re.compile(
     r"(?:ಫೋಟೋ|ಫೊಟೋ|photo) ?(?:ಫ್ರೇಮ್|ಆಲ್ಬಮ್|ಶೂಟ್|ಸ್ಟುಡಿಯೋ|ಪ್ರಿಂಟ್|ಕಾಪಿ)\S*|(?:ಪಾಸ್ ?ಪೋರ್ಟ್|passport)\S*(?: ಸೈಜ್| size)? (?:ಫೋಟೋ|ಫೊಟೋ|photo)\S*"
 )
 # a sample that is taken, not shown (a lab, a clinic, water, soil)
-_SAMPLE = re.compile(r"samples?|(?:శాంపిల్|సాంపిల్|శ్యాంపిల్|సాంపుల్)[\u0c00-\u0c7f]*|(?:सैंपल|सैम्पल|सेंपल)[\u0900-\u097f]*|(?:ಸ್ಯಾಂಪಲ್)[\u0c80-\u0cff]*")
+_SAMPLE = re.compile(r"samples?|(?:శాంపిల్|సాంపిల్|శ్యాంపిల్|శాంపుల్|సాంపుల్)[\u0c00-\u0c7f]*|(?:सैंपल|सैम्पल|सेंपल)[\u0900-\u097f]*|(?:ಸ್ಯಾಂಪಲ್)[\u0c80-\u0cff]*")
 _LAB = re.compile(
     r"\b(?:blood|urine|stool|sputum|saliva|semen|swab|tissue|lab|laborator\w+|test|tests|testing|scan|report|reports|water|soil|milk|collect|collects|collected|collecting|collection|pick ?up|picked up|home visit|doctor|patient|fasting|sugar|thyroid|raktam|raktham|rakta|khoon|khun|peshab|mutram|mutra)\b|"
     r"బ్లడ్|రక్త|యూరిన్|మూత్ర|టెస్ట్|పరీక్ష|కలెక్|ల్యాబ్|రిపోర్ట్|తీసుకోవ|తీసుకెళ్|ब्लड|खून|यूरिन|पेशाब|टेस्ट|जांच|जाँच|कलेक्|लैब|रिपोर्ट|लेने|ಬ್ಲಡ್|ರಕ್ತ|ಯೂರಿನ್|ಮೂತ್ರ|ಟೆಸ್ಟ್|ಪರೀಕ್ಷೆ|ಕಲೆಕ್|ಲ್ಯಾಬ್|ರಿಪೋರ್ಟ್|ತಗೊಂಡು"
@@ -281,6 +281,19 @@ _GENERAL = frozenset(
     "with your yours our ours us be was were been being will so but if because think know tell let lets us all every each other others side home konni konchem kuch thoda swalpa kelavu avi aa ee ఆ ఈ అవి మీ కొన్ని కొంచెం కొన్ని చీర చీరలు చీరల చీరలో పెళ్లి పెళ్ళి "
     "ఫ్లాట్ మెనూ రకాలు कुछ थोड़े थोडे साडी साडियां साडियाँ साडियों शादी मेन्यू मेनू वाली वाले वाला ये वो उस उसकी इस इसकी ಸೀರೆ ಸೀರೆಗಳು ಸೀರೆಗಳ ಕೆಲವು ಸ್ವಲ್ಪ ಮದುವೆ ಆ ಈ ಅದರ ಇದರ ಮೆನು".split()
 )
+# little words of a sentence around "photos" ("do you have any samples with you", "I am looking"): they name nothing either. Without them "మీతో ఏమైనా శాంపిల్స్" was read as the name of a thing the shop does not have, and a
+# caller who asked for green sarees got a to-do instead of the photos (26 Dec 2026)
+_LITTLE = frozenset(
+    "having got am looking searching checking interested something anything again could would should still even much many more colour colours color colors "
+    "meetho mitho meeto daggara dagara emaina emayna edaina evaina unte untey unnaya unnayi unnai undha unda undi okasari oka okati gurinchi kosam ade adhe ave avi adi idi ivi anni ante aithe ayithe chustunna chustunnanu chusthunnanu choostunnanu ippudu "
+    "aapke apke paas pass koi kuchh toh agar main mein mera mere meri hum dekh liye ek baar abhi iske uske inke unke wo woh ye yeh yahi wahi sab zara jara "
+    "nimma nim hatra hattira enadru enadaru yavudadru idre iddare ideya idya ide ive naanu nanu nodta ondu sari bagge avu adu idu ella "
+    "మీతో దగ్గర దగ్గరా వద్ద ఏమైనా ఏమన్నా ఏదైనా ఏవైనా ఎమైనా ఏమి ఏంటి ఉంటే ఉన్నాయా ఉన్నాయి ఉన్నవి ఉన్న ఉందా ఉంది ఒకసారి ఒక ఒకటి నా నాది నేను మా మేము అక్కడ అక్కడికి ఇక్కడ వచ్చి అయితే అంటే అయినా కాబట్టి కూడా తర్వాత ముందు ఇప్పుడు ఇంకా "
+    "కలర్ కలర్స్ కలర్లో కలర్లు రంగు రంగులు రంగుల సారీ సారీస్ సారీలు సారీలో సారీల శారీ శారీస్ శారీలు అదే అవే అది ఇది ఇవి ఇవే ఇదే అవన్నీ ఇవన్నీ అన్ని అన్నీ వాటి వాటివి దాని దానివి దీని గురించి కోసం ఓకే హా ఫోన్ కాల్ నంబర్ నెంబర్ "
+    "आपके आपकी आपका पास कुछ कोई है हैं हो हों तो अगर मैं मेरे मेरी मेरा हम हमारे देख देखने देखते लिए एक बार अभी उसके इसके उनके इनके यही वही सब सभी जरा कलर कलर्स रंग रंगों साडीज भी में से पर हूं हूँ रहे "
+    "ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ಹತ್ರ ಹತ್ತಿರ ಏನಾದರೂ ಏನಾದ್ರೂ ಯಾವುದಾದರೂ ಯಾವುದಾದ್ರೂ ಇದ್ದರೆ ಇದ್ರೆ ಇದೆಯಾ ಇದ್ಯಾ ಇದೆ ಇವೆ ನಾನು ನನ್ನ ನಮ್ಮ ನಮಗೆ ನೋಡ್ತಾ ನೋಡುತ್ತಾ ಇದ್ದೀನಿ ಇದೀನಿ ಒಂದು ಒಂದ್ಸಲ ಬಗ್ಗೆ ಅವು ಅದು ಇದು ಅದೇ ಇದೇ ಎಲ್ಲಾ ಎಲ್ಲ ಕಲರ್ ಕಲರ್ಸ್ ಬಣ್ಣದ ಸ್ಯಾರಿ ಸ್ಯಾರೀಸ್ ಸೀರೆಯ ಸೀರೆಗಳನ್ನು".split()
+)
+_VERB = re.compile(r"[\u0c00-\u0c7f]+(?:తున్నాను|తున్నాం|తున్నాము|న్నాను|తాను|గలరా|తారా|మంటారా|ాలండి|ండి|ండీ)|[\u0c80-\u0cff]+(?:ತಿದ್ದೀನಿ|ತಿದ್ದೇನೆ|ತ್ತೇನೆ|ತೀನಿ|ತೀರಾ)")
 _DESIGN = re.compile(r"design|model|డిజైన్|మోడల్|डिजाइन|डिज़ाइन|मॉडल|ಡಿಸೈನ್|ಮಾಡೆಲ್")
 _NEAR = 3   # a word this close before "photos" (or behind "photos of") names what is meant; further away it may be anything
 _SCRIPTS = ("TELUGU", "DEVANAGARI", "KANNADA")
@@ -319,8 +332,22 @@ def sounds(word: str) -> str:
     return re.sub(r"(.)\1+", r"\1", out)
 
 
+# words too short to be compared by their sounds, or that sound alike ("flat" and "plot")
+_SHORT = {
+    "flat": "ఫ్లాట్ फ्लैट फ्लेट ಫ್ಲಾಟ್ ಫ್ಲ್ಯಾಟ್", "plot": "ప్లాట్ प्लॉट प्लाट ಪ್ಲಾಟ್", "villa": "విల్లా విల్ల విల్లాస్ विला विल्ला ವಿಲ್ಲಾ ವಿಲ್ಲ", "sofa": "సోఫా సోఫ సోఫాస్ सोफा सोफे ಸೋಫಾ ಸೋಫ", "bed": "బెడ్ बेड ಬೆಡ್", "cake": "కేక్ केक ಕೇಕ್", "dosa": "దోశ దోస दोसा डोसा ದೋಸೆ",
+    "idli": "ఇడ్లీ ఇడ్లి इडली ಇಡ್ಲಿ",
+}
+_SHORT_WORDS = {matcher._prep(w): name for name, spelled in _SHORT.items() for w in spelled.split()}
+_ENDINGS = ("లు", "ల", "లో", "స్", "ని", "కి", "ों", "ಗಳು", "ಗಳ", "ಸ್", "")
+
+
+def _in_english(word: str) -> str:
+    return next((_SHORT_WORDS[stem] for end in _ENDINGS if word.endswith(end) and (stem := word[: len(word) - len(end)]) in _SHORT_WORDS), word)
+
+
 def _same(said: str, name: str) -> bool:
     """Is the caller's word this word of an item's name, in whatever letters, with a plural or a case ending?"""
+    said, name = _in_english(said), _in_english(name)
     if said == name or (said.isascii() and name.isascii() and said.rstrip("s") == name.rstrip("s") and len(name) > 3):
         return True
     if any(ch.isdigit() for ch in said + name):
@@ -331,12 +358,33 @@ def _same(said: str, name: str) -> bool:
     return a == b or (not said.isascii() and len(b) >= 4 and a.startswith(b))
 
 
+# colours as callers say them: the English words in their own letters, beside the list of the WhatsApp reply (matcher), which stays as it is
+_SAID_COLOURS = {
+    "purple": "పర్పుల్ పర్పల్ पर्पल ಪರ್ಪಲ್", "orange": "ఆరెంజ్ ఆరంజ్ ಆರೆಂಜ್", "gold": "గోల్డ్ గోల్డెన్ गोल्ड गोल्डन ಗೋಲ್ಡ್ ಗೋಲ್ಡನ್", "silver": "సిల్వర్ सिल्वर ಸಿಲ್ವರ್", "brown": "బ్రౌన్ ब्राउन ಬ್ರೌನ್", "grey": "గ్రే ಗ್ರೇ",
+    "white": "वाइट", "yellow": "యెల్లో यलो ಎಲ್ಲೋ", "red": "रेड ರೆಡ್", "maroon": "మరూన్ मरून", "cream": "క్రీమ్ क्रीम ಕ್ರೀಮ್", "teal": "టీల్ टील ಟೀಲ್", "navy": "నేవీ नेवी ನೇವಿ", "olive": "ఆలివ్ ऑलिव ಆಲಿವ್", "peach": "పీచ్ पीच ಪೀಚ್",
+    "magenta": "మెజెంటా मैजेंटा ಮೆಜೆಂಟಾ", "violet": "వయొలెట్ వైలెట్ वायलेट ವೈಲೆಟ್",
+}
+_SAID = {matcher._prep(word): colour for colour, words in _SAID_COLOURS.items() for word in words.split()}
+
+
+def _colour_word(token: str) -> str | None:
+    return matcher.colour_of(token) or _SAID.get(token)
+
+
 def _colour(token: str) -> str | None:
-    """matcher.colour_of, also with a Telugu case ending on it."""
-    got = matcher.colour_of(token)
+    """The colour a word names, also with a Telugu case ending on it."""
+    got = _colour_word(token)
     if got is None and not token.isascii():
-        got = next((c for end in ("లో", "వి", "ది", "ని", "కి") if token.endswith(end) and (c := matcher.colour_of(token[: -len(end)])) is not None), None)
+        got = next((c for end in ("లో", "వి", "ది", "ని", "కి") if token.endswith(end) and (c := _colour_word(token[: -len(end)])) is not None), None)
     return got
+
+
+# a part of a thing: the colour beside it is not the colour of the thing ("teal green saree with purple border")
+_PART = frozenset("border borders pallu zari jari motif motifs blouse piping cushion cushions anchu అంచు బార్డర్ బోర్డర్ పల్లు జరీ బ్లౌజ్ बॉर्डर बार्डर बोर्डर पल्लू किनारी जरी ब्लाउज ಬಾರ್ಡರ್ ಅಂಚು ಸೆರಗು ಜರಿ ಬ್ಲೌಸ್".split())
+_WITH = frozenset("with having plus తో साथ ಜೊತೆ".split())
+_JOINS = frozenset("and n మరియు और व ಮತ್ತು".split())
+_FILLER = _WITH | _JOINS | frozenset("a an the of in on for to by from or its our new".split())   # in an item's name: they name no item
+_OTHER = frozenset("other others another different any all every inko veru anni dusra dusre alag sab bere ella వేరే ఇంకో ఇతర అన్ని అన్నీ दूसरे दूसरा दूसरी अलग सब सभी ಬೇರೆ ಎಲ್ಲಾ ಎಲ್ಲ".split())   # "in other colours": the colour said before no longer holds
 
 
 @dataclass(frozen=True)
@@ -345,33 +393,107 @@ class Choice:
     asked: str = ""   # the item and the colour in the caller's words, short and without numbers of a phone: for the to-do. "" when they named nothing
 
 
+@dataclass(frozen=True)
+class _Item:
+    photo: str
+    names: frozenset[str]      # the words it is found by: no colour, no little word, no word for a part
+    parts: frozenset[str]      # "border", "zari": they find it only when nothing else was said
+    first: frozenset[str]      # its main colour ("teal green" is one colour of two words)
+    main: frozenset[str]       # and its other colours, but for those of a part
+    colours: frozenset[str]    # every colour
+    silk: bool
+    full: tuple[str, ...]      # the words that must all be said for "named in full"; () when a colour is all there is
+
+
+def _colours_of(toks: list[str], saved: list[str]) -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
+    """(the main colour, all colours that are not a part's, every colour). The name decides; the saved colours do where the name has none, and add to it where the name does not give them to a part."""
+    runs: list[tuple[int, int, frozenset[str]]] = []   # the colour words that stand together
+    for i, tok in enumerate(toks):
+        if (colour := _colour(tok)) is not None:
+            if runs and runs[-1][1] == i:
+                runs[-1] = (runs[-1][0], i + 1, runs[-1][2] | {colour})
+            else:
+                runs.append((i, i + 1, frozenset({colour})))
+    cut = next((i for i, t in enumerate(toks) if t in _WITH and i > 0), len(toks))
+    body = [r for r in runs if r[0] < cut and not (r[1] < len(toks) and toks[r[1]] in _PART)] or runs[:1]
+    everything = frozenset(c for r in runs for c in r[2]) | frozenset(saved)
+    if not body:
+        return frozenset(saved[:1]), frozenset(saved), everything
+    first = body[0][2]
+    beside = [r[2] for a, r in zip(body, body[1:], strict=False) if r[0] - a[1] == 1 and toks[a[1]] in _JOINS]
+    of_part = frozenset(c for r in runs if r not in body for c in r[2])
+    return first, first.union(*beside) | (frozenset(saved) - of_part), everything
+
+
+@dataclass(frozen=True)
+class _Wish:
+    """What one line names."""
+
+    known: tuple[tuple[str, frozenset[int]], ...] = ()
+    parts: tuple[tuple[str, frozenset[int]], ...] = ()
+    colours: tuple[str, ...] = ()
+    of_part: tuple[str, ...] = ()       # "purple border"
+    refused: frozenset[str] = frozenset()
+    missing: bool = False
+    limit: int = MAX_PHOTOS
+    asked: tuple[str, ...] = ()
+    other: bool = False                 # "in other colours"
+
+    def says(self) -> bool:
+        return bool(self.known or self.parts or self.colours or self.of_part or self.refused or self.missing)
+
+
 class _Shop:
     """The items of one business, each with the words it is found by."""
 
     def __init__(self, items: list[dict[str, Any]]) -> None:
-        self.items: list[tuple[str, frozenset[str], frozenset[str], bool]] = []
+        self.items: list[_Item] = []
         for item in items:
             photo = item.get("photo_id")
             if not isinstance(photo, str):
                 continue
             fabric = str(item.get("fabric") or "")
-            names = {t for t in matcher.tokens(str(item.get("name") or "")) if _colour(t) is None} | {t for t in fabric.split("_") if t and t != "other"}
-            colours = {c for c in (_colour(t) for source in [*(str(x) for x in item.get("colours") or []), str(item.get("name") or "")] for t in matcher.tokens(source)) if c is not None}
-            self.items.append((photo, frozenset(names), frozenset(colours), fabric in _SILK_FABRICS or bool(names & _SILK)))
+            toks = matcher.tokens(str(item.get("name") or ""))
+            words = {t for t in toks if _colour(t) is None and t not in _FILLER}
+            saved = [c for x in item.get("colours") or [] for t in matcher.tokens(str(x)) if (c := _colour(t)) is not None]
+            first, main, every = _colours_of(toks, list(dict.fromkeys(saved)))
+            names = {t for t in words if t not in _PART} | {t for t in fabric.split("_") if t and t != "other"}
+            full = tuple(dict.fromkeys(t for t in toks if t not in _FILLER and t not in _GENERAL and t not in matcher.ALLOWED))
+            if all(_colour(t) is not None or t in _PART or _DESIGN.match(t) for t in full):
+                full = ()
+            self.items.append(_Item(photo, frozenset(names), frozenset(words & _PART), first, main, every, fabric in _SILK_FABRICS or bool(names & _SILK), full))
 
     def hits(self, word: str) -> frozenset[int]:
         if word in _SILK:
-            return frozenset(i for i, (_, _, _, silk) in enumerate(self.items) if silk)
-        return frozenset(i for i, (_, names, _, _) in enumerate(self.items) if any(_same(word, n) for n in names))
+            return frozenset(i for i, item in enumerate(self.items) if item.silk)
+        return frozenset(i for i, item in enumerate(self.items) if any(_same(word, n) for n in item.names))
 
-    def find(self, text: str) -> tuple[Choice, bool]:
-        """(the photos the words name, did they name anything at all?)."""
+    def named_in_full(self, line: str) -> list[int]:
+        """The items whose whole name stands in one sentence of this line, in the order they are said ("Teal green checks saree with purple border ఒకటి ఉంది"). "Green sarees" is a kind, never one item."""
+        found: list[tuple[int, int, frozenset[tuple[int, int]]]] = []
+        for part, sentence in enumerate(_SENTENCES.split(_plain(line))):
+            toks = matcher.tokens(sentence)
+            for i, item in enumerate(self.items):
+                at = [[k for k, t in enumerate(toks) if t == word or (_colour(t) == _colour(word) if _colour(word) is not None else _same(t, word))] for word in item.full]
+                if not at or not all(at):
+                    continue
+                for start in at[0]:
+                    places = [min(ks, key=lambda k: abs(k - start)) for ks in at]
+                    if len(set(places)) == len(places) and max(places) - min(places) < len(places) + 4:
+                        found.append((part * 1000 + min(places), i, frozenset((part, k) for k in places)))
+                        break
+        whole = [f for f in found if not any(f[2] < g[2] for g in found)]   # "Biryani" inside "Chicken Biryani" is not named by it
+        return list(dict.fromkeys(i for _, i, _ in sorted(whole, key=lambda f: f[:2])))
+
+    def read(self, text: str) -> _Wish:
         toks = matcher.tokens(_plain(text))
         photo_at = [i for i, t in enumerate(toks) if _is_photo(t)]
         limit = MAX_PHOTOS
         colours: list[str] = []
+        of_part: list[str] = []
         refused: set[str] = set()
         known: list[tuple[str, frozenset[int]]] = []
+        parts: list[tuple[str, frozenset[int]]] = []
         missing = False
         asked: list[str] = []
         for i, tok in enumerate(toks):
@@ -384,12 +506,17 @@ class _Shop:
                 if matcher._NEGATIONS_BEFORE & set(toks[max(0, i - 2): i]) or matcher._NEGATIONS_AFTER & set(toks[i + 1: i + 3]):
                     refused.add(colour)
                 else:
-                    colours.append(colour)
+                    (of_part if i + 1 < len(toks) and toks[i + 1] in _PART else colours).append(colour)
                     asked.append(colour)
+                continue
+            if tok in _PART:
+                if having := frozenset(n for n, item in enumerate(self.items) if tok in item.parts):
+                    parts.append((word, having))
+                asked.append(word)
                 continue
             if _is_photo(tok) or _WHATSAPP.fullmatch(tok) or _SEND.fullmatch(tok) or _WANT.fullmatch(tok) or (len(word) < 2 and not word.isdigit()):
                 continue
-            if (tok in matcher.ALLOWED or tok in _NEVER or tok in matcher._NEGATIONS_BEFORE or tok in matcher._NEGATIONS_AFTER) and not word.isdigit():
+            if (tok in matcher.ALLOWED or tok in _NEVER or tok in _FILLER or tok in matcher._NEGATIONS_BEFORE or tok in matcher._NEGATIONS_AFTER) and not word.isdigit():
                 continue
             hits = self.hits(word)
             if hits:
@@ -397,25 +524,43 @@ class _Shop:
                 asked.append(word)
             elif len(word) < 5 or not word.isdigit():
                 near = any(0 < at - i <= _NEAR for at in photo_at) or any(at + 1 < len(toks) and toks[at + 1] in ("of", "for") and at + 1 < i <= at + 2 + _NEAR for at in photo_at)
-                if near and tok not in _GENERAL and tok not in matcher._STOP and not matcher._is_gendered_title(tok) and not _DESIGN.match(tok) and not (tok.isascii() and len(tok) < 3 and not word.isdigit()):
+                if (near and tok not in _GENERAL and tok not in _LITTLE and not _VERB.fullmatch(tok) and tok not in matcher._STOP and not matcher._is_gendered_title(tok) and not _DESIGN.match(tok)
+                        and not (tok.isascii() and len(tok) < 3 and not word.isdigit())):
                     missing = True
                     asked.append(word)
-        note = _short(asked)
-        if not (known or colours or missing or refused):
-            return Choice(self._photos(range(len(self.items)), limit)), False
-        if missing and (not known or any(w.isdigit() for w in asked)):
-            return Choice((), note), True
-        rows = [i for i, (_, _, has, _) in enumerate(self.items) if (not colours or has & set(colours)) and not (has & refused)]
+        return _Wish(tuple(known), tuple(parts), tuple(dict.fromkeys(colours)), tuple(of_part), frozenset(refused), missing, limit, tuple(asked), bool(_OTHER & set(toks)))
+
+    def find(self, wish: _Wish, before: list[int] | None = None) -> Choice:
+        """The photos of what a line names; `before`: items to show first when they are among them."""
+        note = _short(list(wish.asked))
+        if not wish.says():
+            return Choice(self._photos(range(len(self.items)), wish.limit))
+        if wish.missing and (not wish.known or any(w.isdigit() for w in wish.asked)):
+            return Choice((), note)
+        rows = [i for i, item in enumerate(self.items) if not (item.colours & wish.refused) and (not wish.of_part or (item.colours - item.main) & set(wish.of_part)) and (not wish.colours or item.main & set(wish.colours))]
+        known = wish.known or (() if wish.colours or wish.of_part else wish.parts)
         if known:
             count = {i: sum(1 for _, hits in known if i in hits) for i in rows}
             best = max(count.values(), default=0)
             rows = [i for i in rows if best and count[i] == best]
             if best < sum(1 for word, _ in known if word.isdigit()) + (1 if any(not word.isdigit() for word, _ in known) else 0):
                 rows = []   # "3 bhk" and nothing has both
-        return Choice(self._photos(rows, limit), note), True
+        elif not (wish.colours or wish.of_part or wish.refused):
+            rows = []   # only a part was named, and nothing has it
+        if wish.colours:
+            rows = self._of_colours(rows, wish.colours)
+        first = [i for i in before or [] if i in rows]
+        return Choice(self._photos([*first, *(i for i in rows if i not in first)], wish.limit), note)
+
+    def _of_colours(self, rows: list[int], colours: tuple[str, ...]) -> list[int]:
+        """The rows whose MAIN colour was asked for. A colour of a border or a pattern never counts; a second colour of the thing itself ("purple and gold") only where nothing has it as its first."""
+        if len(colours) > 1 and (every := [i for i in rows if set(colours) <= self.items[i].main]):
+            return every
+        lists = [[i for i in rows if c in self.items[i].first] or [i for i in rows if c in self.items[i].main] for c in colours]
+        return list(dict.fromkeys(x[n] for n in range(max(map(len, lists), default=0)) for x in lists if n < len(x)))   # "maroon and green": of both
 
     def _photos(self, rows: Any, limit: int) -> tuple[str, ...]:
-        return tuple(self.items[i][0] for i in list(rows)[:limit])
+        return tuple(self.items[i].photo for i in list(rows)[:limit])
 
 
 def _short(words: list[str]) -> str:
@@ -427,18 +572,36 @@ def _short(words: list[str]) -> str:
     return out
 
 
-def choose(texts: list[str], context: list[str], items: list[dict[str, Any]]) -> Choice:
-    """The photos of this turn (`texts`: the turn as each recogniser wrote it). Nothing named in it ("send me photos of that"): what the last lines of the call were about (`context`, the newest first), else the newest items."""
+def choose(texts: list[str], context: list[str], items: list[dict[str, Any]], ours: Collection[str] = ()) -> Choice:
+    """The photos of this turn (`texts`: the turn as each recogniser wrote it). `context`: the last lines of the call, the newest first; `ours`: those of them that the assistant said.
+    What the caller names in this turn decides, in the colour they asked for just before. When the turn names nothing ("yes, send it"), the newest of these decides: an item said by its whole name, or the caller's own words.
+    The assistant's other words ("we have green sarees, and ...") count only when the caller named nothing at all. Nothing named by anybody: the newest items."""
     shop = _Shop(items)
-    found = [shop.find(text) for text in texts]
-    named = [choice for choice, says in found if says]
+    lines = [(line in ours, shop.read(line), shop.named_in_full(line)) for line in context]
+    turns = [shop.read(text) for text in texts]
+    named = [wish for wish in turns if wish.says()]
+    before = next((full for we, _, full in lines if (we or not ours) and full), [])   # what we just named stands first among the matching ones
     if named:
-        return next((c for c in named if c.photo_ids), named[0])
-    for line in context:
-        choice, says = shop.find(line)
-        if says and choice.photo_ids:
+        found = [shop.find(_with_colour(wish, [w for we, w, _ in lines if not we]), before) for wish in named]
+        return next((c for c in found if c.photo_ids), found[0])
+    limit = min((w.limit for w in turns), default=MAX_PHOTOS)
+    for n, (we, wish, full) in enumerate(lines):
+        if full:
+            return Choice(shop._photos(full, limit))
+        if not we and wish.says():
+            return shop.find(replace(_with_colour(wish, [w for them, w, _ in lines[n + 1:] if not them]), limit=limit), before)
+    for we, wish, _ in lines:
+        if we and wish.says() and (choice := shop.find(replace(wish, limit=limit))).photo_ids:
             return choice
-    return found[0][0] if found else Choice()
+    return shop.find(turns[0]) if turns else Choice()
+
+
+def _with_colour(wish: _Wish, older: list[_Wish]) -> _Wish:
+    """The same wish in the colour the caller asked for a moment ago, unless they named one now, refused it, or want others."""
+    if wish.colours or wish.of_part or wish.other or not wish.known:
+        return wish
+    colours = tuple(c for c in next((w.colours for w in older if w.colours), ()) if c not in wish.refused)
+    return replace(wish, colours=colours, asked=(*wish.asked, *colours)) if colours else wish
 
 
 # ---- one call -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -504,8 +667,8 @@ class CallSamples:
         name = {None: "not_yet", "sending": "already", "slow": "slow", "greeting": "greeted"}.get(self._said, self._said)
         return LINES[language][str(name)]
 
-    async def lines(self, texts: list[str], context: list[str], language: str, *, ask: bool = False) -> AsyncIterator[str]:
-        """What the call says to the wish, line by line."""
+    async def lines(self, texts: list[str], context: list[str], language: str, *, ask: bool = False, ours: Collection[str] = ()) -> AsyncIterator[str]:
+        """What the call says to the wish, line by line. `ours`: the lines of `context` the assistant said."""
         words = LINES.get(language, LINES["en"])
         if self._phone is None:
             log.info("call_samples outcome=hidden")
@@ -515,7 +678,7 @@ class CallSamples:
             log.info("call_samples outcome=ask")
             yield words["ask"]
             return
-        choice = choose(texts, context, self._items)
+        choice = choose(texts, context, self._items, ours)
         yield words["first"]
         self._work = asyncio.ensure_future(self._do(choice, language if language in INTRO else "en"))
         done, _ = await asyncio.wait({self._work}, timeout=SEND_WAIT_S)
