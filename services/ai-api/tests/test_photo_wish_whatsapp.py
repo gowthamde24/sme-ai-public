@@ -10,7 +10,9 @@ from typing import Any
 
 import pytest
 
+from app.send_on_request import matcher
 from app.telephony import call_samples as cs
+from app.telephony.whatsapp_word import something_else
 
 
 def _shop(*names: str) -> cs._Shop:
@@ -350,6 +352,6 @@ def test_no_sentence_of_the_review_that_only_asks_for_photos_leaves_anything_ove
     for send, _, kind, ours, text in REVIEW["cases"]:
         names = REVIEW_SHOPS[kind].names_item
         rest = cs.rest_of(text, names, [ours]) if send else None
-        if rest is not None and not (cs._ASKS & set(cs.matcher.tokens(rest)) or cs.something_else(rest) or "?" in rest):
+        if rest is not None and not (cs._ASKS & set(matcher.tokens(rest)) or something_else(rest) or "?" in rest):
             over.append((text, rest))
     assert over == []
