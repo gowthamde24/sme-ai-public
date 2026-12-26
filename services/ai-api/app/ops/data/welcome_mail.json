@@ -21,7 +21,10 @@
       "text": "2. Talk to your assistant, by typing or by voice, in {language}. Ask it: \"Who should I follow up today?\" {assistant_url}"
     },
     {
-      "text": "3. Look at what it suggests, then approve it or change it. Nothing goes to your customer without your OK."
+      "text": "3. Look at what it suggests, then approve it or change it. Nothing goes to your customer until you approve it, or until you switch on automatic sending yourself."
+    },
+    {
+      "text": "4. Get your phone number, so your assistant can answer your calls: {phone_url}"
     },
     {
       "text": "What you have today:"
@@ -48,6 +51,7 @@
   "links": {
     "leads_url": "https://app.stack19.com/app/tenants/{tenant_id}/add-lead",
     "assistant_url": "https://app.stack19.com/app/tenants/{tenant_id}/talk",
+    "phone_url": "https://app.stack19.com/app/tenants/{tenant_id}/phone-number",
     "help_url": "https://stack19.com/help",
     "delete_url": "https://app.stack19.com/data-deletion",
     "privacy_url": "https://stack19.com/privacy",
