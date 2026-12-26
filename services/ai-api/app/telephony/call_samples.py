@@ -410,15 +410,15 @@ def _of_the_wish(part: str, others: Sequence[str], names: Names | None) -> bool:
     return any(_is_photo(t) for t in toks) or (len(toks) <= 3 and not any(_is_send(t) for t in toks) and (item(part) or any(" of " in f" {_plain(o)} " or item(o) for o in others)))
 
 
-def _left_over(text: str, is_it: Callable[[str], bool], names: Names | None) -> str | None:
-    """Everything the turn says besides its wish for photos, in the caller's words."""
-    kept: list[str] = []
+def _pieces(text: str, is_it: Callable[[str], bool], names: Names | None) -> list[tuple[str, bool]]:
+    """Everything the turn says besides its wish for photos, in the caller's words, and whether a question mark stands behind it."""
+    kept: list[tuple[str, bool]] = []
     for found in honesty._CLAUSES.finditer(" ".join((text or "").split())):
         clause = found.group().strip()
         if not clause.strip(" .?!\u0964;,") or _only_talk(clause, names) or honesty.is_identity_question(clause):   # ("is this a robot?" has its own answer)
             continue
         if not is_it(clause):
-            kept.append(_YES.sub("", clause, count=1).lstrip(" ,.!") or clause)
+            kept.append((_YES.sub("", clause, count=1).lstrip(" ,.!") or clause, False))
             continue
         parts = [p.strip() for p in _AND.split(clause) if p.strip()]
         for n, part in enumerate(parts):
@@ -427,14 +427,44 @@ def _left_over(text: str, is_it: Callable[[str], bool], names: Names | None) -> 
             else:
                 rest = None if _only_talk(part, names) or (len(parts) > 1 and _of_the_wish(part, parts[:n] + parts[n + 1:], names)) else part
             if rest:
-                kept.append(rest.strip(" ,.?!") + ("?" if clause.endswith("?") or _ASKS & set(matcher.tokens(rest)) else ""))
-    out = " ".join(kept).strip(" ,")
+                kept.append((rest.strip(" ,.?!"), clause.endswith("?") or bool(_ASKS & set(matcher.tokens(rest)))))
+    return kept
+
+
+def _left_over(text: str, is_it: Callable[[str], bool], names: Names | None) -> str | None:
+    """These pieces as one line for the model."""
+    out = " ".join(piece + "?" * asks for piece, asks in _pieces(text, is_it, names)).strip(" ,")
     return re.sub(r"^\W*(?:and|also|aur|mariyu|మరియు|और|ಮತ್ತು)\s+", "", out, flags=re.IGNORECASE) or None
 
 
 def beside(text: str, names: Names | None = None, before: Sequence[str] = ()) -> str | None:
     """What else the turn says ("... and what is the price?", "..., send the location"), for the model to answer; None when it asks for photos only. Until 26 Dec 2026 two lists said what may stay over, and what they did not know was lost ("లొకేషన్ పంపండి")."""
     return _left_over(text, lambda part: wish(part, names, before) is not None, names)
+
+
+_COMES = re.compile(r"(?:come|coming|visit|visiting|vasta|vastha|vastanu|vasthanu|vastamu|vastam|aaunga|aaungi|aunga|aungi|aayenge|bartini|bartivi|barteeni)|(?:వస్తా|వస్తున్నా|విజిట్)[\u0c00-\u0c7f]*|(?:आऊंगा|आऊंगी|आऊँगा|आऊँगी|आएंगे|आएँगे|आयेंगे|आना|विजिट)|(?:ಬರ್ತೀ|ಬರ್ತಿ|ಬರುತ್ತೇ|ವಿಸಿಟ್)[\u0c80-\u0cff]*")
+_ABOUT_ELSE = _words(   # words around an order, a visit, a price that name no item
+    "book make place want order ordering i ll we am come at am pm oclock monday tuesday wednesday thursday friday saturday sunday morning evening afternoon today tomorrow later cheyali cheyyali cheyandi karna karni hai madbeku madi there undi unda ideya "
+    "బుక్ చేయాలి చెయ్యాలి చేయాలని చేస్తాను చేయండి ఇవ్వాలి ఉందా సోమవారం మంగళవారం బుధవారం గురువారం శుక్రవారం శనివారం ఆదివారం ఉదయం సాయంత్రం మధ్యాహ్నం రేపు ఈరోజు తర్వాత "
+    "बुक करना करनी करवाना कर है सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार सुबह शाम दोपहर कल आज बाद "
+    "ಬುಕ್ ಮಾಡಬೇಕು ಮಾಡ್ಬೇಕು ಮಾಡಿ ಇದೆಯಾ ಸೋಮವಾರ ಮಂಗಳವಾರ ಬುಧವಾರ ಗುರುವಾರ ಶುಕ್ರವಾರ ಶನಿವಾರ ಭಾನುವಾರ ಬೆಳಿಗ್ಗೆ ಸಂಜೆ ನಾಳೆ ಇವತ್ತು ಆಮೇಲೆ"
+)
+
+
+def _no_item_in(piece: str, names: Names | None) -> bool:
+    """Is this clearly about something else (a place, an order, a price, a visit), with no item in it, ours or one we do not know? One word that nobody knows ("the price of the paithani") and it is not clear."""
+    toks = matcher.tokens(_plain(piece))
+    other = [something_else(t) or t in _ASKS or _COMES.fullmatch(t) is not None for t in toks]
+    return any(other) and all(o or t in _ABOUT_ELSE or (_only_talk(t, None) and t not in _CLOTHES and _colour(t) is None and not (names is not None and names(t))) for t, o in zip(toks, other, strict=True))
+
+
+def _photos_only(text: str, names: Names | None, before: Sequence[str]) -> str:
+    """The turn for `choose`, without its other request: "లొకేషన్" and "ऑर्डर" were read there as things the shop does not have, and no photo went."""
+    out = " ".join((text or "").split())
+    for piece, _ in _pieces(text, lambda part: wish(part, names, before) is not None, names):
+        if _no_item_in(piece, names):
+            out = out.replace(piece, " ", 1)
+    return out
 
 
 _YES = re.compile(r"^\W*(?:yes|yeah|yep|sure|ok|okay|haan|haa|ha|ji|avunu|avunandi|sare|howdu|haudu|sari|అవును\S*|అవునండ\S*|హా|హాఁ|సరే\S*|हाँ|हां|जी|ठीक|ಹೌದು|ಹೌದ್ರಿ|ಹೂಂ|ಸರಿ)(?![\w\u0900-\u0963\u0c00-\u0c7f\u0c80-\u0cff])", re.IGNORECASE)
@@ -1198,7 +1228,7 @@ class CallSamples:
         return rest_of(text, self.names, before)
 
     def _choice(self, texts: list[str], context: list[str], ours: Collection[str] | None) -> Choice:
-        texts = [t if wanted(t) else _items_only(t, self.names) for t in texts]   # (a yes or items on WhatsApp: `choose` would look for a thing called "tappakunda")
+        texts = [_photos_only(t, self.names, context) if wanted(t) else _items_only(t, self.names) for t in texts]   # (a yes or items on WhatsApp: `choose` would look for a thing called "tappakunda")
         plain = {line: _without_how(line, self.names) for line in ours or ()}
         context, ours = [plain.get(line, line) for line in context], None if ours is None else list(plain.values())
         try:

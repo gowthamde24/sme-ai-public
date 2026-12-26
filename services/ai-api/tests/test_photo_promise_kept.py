@@ -287,3 +287,44 @@ async def test_the_model_answers_the_second_request_after_the_photo_line(languag
     heard = await phone.says(turn)
     assert heard.startswith(cs.LINES[language]["first"]) and heard.endswith("Certainly.")
     assert len(asked) == 1 and asked[0].startswith(rest)
+
+
+BOTH_ORDERS = [
+    ("te", "ఫోటోలు పంపండి, లొకేషన్ పంపండి"), ("te", "లొకేషన్ పంపండి, ఫోటోలు పంపండి"), ("te", "ఫోటోలు పంపండి లొకేషన్ పంపండి"), ("te", "లొకేషన్ మరియు ఫోటోలు పంపండి"), ("te", "ఫోటోలు పంపండి, ఆర్డర్ చేయాలి"), ("te", "ఆర్డర్ చేయాలి, ఫోటోలు పంపండి"),
+    ("te", "ఫోటోలు పంపండి, సోమవారం వస్తాను"), ("te", "సోమవారం వస్తాను, ఫోటోలు పంపండి"), ("te", "ఫోటోలు పంపండి, అపాయింట్‌మెంట్ బుక్ చేయండి"), ("te", "ధర ఎంత, ఫోటోలు పంపండి"),
+    ("hi", "फोटो भेजो और लोकेशन भेजो"), ("hi", "लोकेशन भेजो और फोटो भेजो"), ("hi", "फोटो भेजो और ऑर्डर करना है"), ("hi", "ऑर्डर करना है, फोटो भेजो"), ("hi", "फोटो भेजो, मैं कल आऊंगा"), ("hi", "मैं सोमवार आऊंगा, फोटो भेजो"), ("hi", "फोटो भेजो, रेट क्या है"),
+    ("kn", "ಫೋಟೋ ಕಳಿಸಿ, ಲೊಕೇಶನ್ ಕಳಿಸಿ"), ("kn", "ಲೊಕೇಶನ್ ಕಳಿಸಿ, ಫೋಟೋ ಕಳಿಸಿ"), ("kn", "ಫೋಟೋ ಕಳಿಸಿ, ಆರ್ಡರ್ ಮಾಡಬೇಕು"), ("kn", "ಆರ್ಡರ್ ಮಾಡಬೇಕು, ಫೋಟೋ ಕಳಿಸಿ"), ("kn", "ಫೋಟೋ ಕಳಿಸಿ, ನಾಳೆ ಬರ್ತೀನಿ"), ("kn", "ನಾಳೆ ಬರ್ತೀನಿ, ಫೋಟೋ ಕಳಿಸಿ"), ("kn", "ಬೆಲೆ ಎಷ್ಟು, ಫೋಟೋ ಕಳಿಸಿ"),
+    ("en", "send me the photos and the location"), ("en", "send me the location and the photos"), ("en", "send photos, I want to order"), ("en", "I want to order, send photos"), ("en", "send photos, I will come on Monday"), ("en", "I will come on Monday, send photos"),
+]
+
+
+@arun
+@pytest.mark.parametrize(("language", "turn"), BOTH_ORDERS)
+async def test_the_photos_go_and_the_model_answers_the_other_request(language: str, turn: str) -> None:
+    db = Db(items=SAREES)
+    samples, notes = await ready(db)
+    phone = Phone(samples, language, "Certainly.")
+    heard = await phone.says(turn)
+    assert [sorted(m["photos"]) for m in db.sent] == [["b1", "g1", "m1"]] and not notes and heard.endswith("Certainly.") and phone.model.asked == 1
+
+
+@arun
+@pytest.mark.parametrize(("language", "turn"), [("te", "మెరూన్ చీర ఫోటోలు పంపండి, లొకేషన్ పంపండి"), ("hi", "लोकेशन भेजो, मरून साड़ी की फोटो भेजो"), ("kn", "ಮರೂನ್ ಸೀರೆ ಫೋಟೋ ಕಳಿಸಿ, ಆರ್ಡರ್ ಮಾಡಬೇಕು"), ("en", "send photos of the maroon saree and the location")])
+async def test_the_item_that_was_named_still_decides(language: str, turn: str) -> None:
+    db = Db(items=SAREES)
+    samples, _ = await ready(db)
+    await Phone(samples, language, "Certainly.").says(turn)
+    assert [m["photos"] for m in db.sent] == [["m1"]]
+
+
+@arun
+@pytest.mark.parametrize(("language", "turn"), [
+    ("en", "send photos of the blue one and the location"), ("en", "send me the location and photos of the blue one"), ("te", "బ్లూ చీర ఫోటోలు పంపండి, లొకేషన్ పంపండి"), ("te", "లొకేషన్ పంపండి, బ్లూ చీర ఫోటోలు పంపండి"),
+    ("hi", "नीली साड़ी की फोटो भेजो, लोकेशन भेजो"), ("kn", "ನೀಲಿ ಸೀರೆ ಫೋಟೋ ಕಳಿಸಿ, ಲೊಕೇಶನ್ ಕಳಿಸಿ"),
+    ("en", "send photos, what is the price of the paithani"), ("te", "ఫోటోలు పంపండి, పైఠానీ ధర ఎంత"), ("hi", "फोटो भेजो, पैठणी का रेट क्या है"), ("kn", "ಫೋಟೋ ಕಳಿಸಿ, ಪೈಠಣಿ ಬೆಲೆ ಎಷ್ಟು"),   # one we do not know, in the other request
+])
+async def test_an_item_we_do_not_have_still_gets_the_honest_line(language: str, turn: str) -> None:
+    db = Db(items=SAREES)
+    samples, notes = await ready(db)
+    await Phone(samples, language, "Certainly.").says(turn)
+    assert not db.sent and len(notes) == 1
