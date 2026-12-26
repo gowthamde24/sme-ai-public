@@ -881,6 +881,9 @@ class Settings(BaseSettings):
     # the Sarvam realtime recogniser (STT_REALTIME_MODEL); the default is the old one
     # Sarvam's docs call v3-realtime legacy and name v4 (2 Dec 2026): flip on staging only
     stt_realtime_model: Literal["saaras:v3-realtime", "saaras:v4"] = "saaras:v3-realtime"
+    # tell the recognisers of a call the words of the business (STT_WORD_HINTS,
+    # app/telephony/word_hints.py), whichever model is set above
+    stt_word_hints: bool = False
     browser_voice_day_tts_chars: int = 12000
     # spend limits for free workspaces (app/spend_limits.py): 0 = none; opening sign-up needs both
     browser_voice_free_day_seconds: int = Field(default=0, ge=0)

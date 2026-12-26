@@ -14,7 +14,8 @@ import contextlib
 import json
 import logging
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
 
@@ -53,12 +54,36 @@ def strip_wav_header(chunk: bytes) -> bytes:
     return chunk
 
 
+V3, V4 = "saaras:v3-realtime", "saaras:v4"
+OPEN_S = 2.0   # how long a connection that has a spare may take to open, and then to say that it has begun: a caller is waiting (the library's own limit is 10 s)
+FELL_CODES = frozenset({"unreachable", "stt_invalid_request", "stt_invalid_model", "stt_invalid_config", "stt_invalid_subscription_key", "stt_inactivity_timeout", "stt_rate_limit", "stt_error"})
+_QUIET = logging.getLogger(__name__ + ".quiet")
+_QUIET.setLevel(logging.WARNING)
+
+
+def hint_query(model: str, hints: tuple[str, ...]) -> dict[str, str]:
+    """docs.sarvam.ai, Realtime Streaming, read 26 Dec 2026: `keyterms` (a JSON list) is for saaras:v4 only and refused on saaras:v3-realtime; `prompt` ("optional terminology hint applied to the final transcript") has no such limit."""
+    if not hints:
+        return {}
+    return {"keyterms": json.dumps(hints, ensure_ascii=False, separators=(",", ":"))} if model == V4 else {"prompt": ", ".join(hints)}
+
+
+@dataclass
+class Fell:
+    """Shared by the recognisers of one call: the chosen model failed once, the rest of the call is heard by the spare."""
+
+    yes: bool = False
+
+
 class SarvamRealtimeStt:
     """saaras:v3-realtime / saaras:v4 over `GET /speech-to-text-realtime/ws` (docs.sarvam.ai, Realtime Streaming): 16 kHz linear16 in, `vad.speech_start`, `vad.speech_end`, `transcript.partial`, `transcript.final` out."""
 
     sample_rate = STT_RATE
 
-    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False, counted: bool = False) -> None:
+    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False, counted: bool = False, hints: tuple[str, ...] = (), spare: str | None = None, fell: Fell | None = None) -> None:
+        self._hints = hints   # the words of the business (app/telephony/word_hints.py); () = none are sent
+        self._spare = spare if spare is not None and (spare != model or self._hints) else None   # the model a call goes on with, without the words, when the one above cannot be used; None: no other way, a failure is a failure
+        self.fell = fell if fell is not None else Fell()
         self._counted = counted   # already in STT_OPENS (the second ear asks there before it opens)
         self.close_code: int | None = None   # how the last connection was closed by the service, a number only
         self._end = end   # when the frames end, say so: the words so far are finished at once and not after the pause (the second ear of a call)
@@ -73,12 +98,43 @@ class SarvamRealtimeStt:
         self._silence_ms = int(ms)
 
     async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
-        query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": self._model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": STT_RATE, **({"mode": self._mode} if self._mode else {}), "encoding": "linear16"})
+        """One turn. With a spare model: the first failure of the chosen one, whatever it is, puts the rest of the call on the spare. Before the service has said "session.begin" nothing of the caller's sound is taken, so the same turn is
+        heard by the spare at once; after that the turn fails as before, and the loop's new try (pipeline._listen_once, which kept the sound) is heard by the spare."""
+        if self._spare is not None and not self.fell.yes:
+            took = False
+
+            async def taken() -> AsyncIterator[bytes]:
+                nonlocal took
+                took = True
+                async for frame in frames:
+                    yield frame
+
+            try:
+                async with contextlib.aclosing(self._connection(taken(), self._model, self._hints, wait_begin=True)) as events:
+                    async for ev in events:
+                        yield ev
+                return
+            except VoiceError as err:
+                self.fell.yes = True
+                log.warning("stt_fell_back hints=%d in_turn=%d code=%s", bool(self._hints), took, err.code if err.code in FELL_CODES else "other")   # never the service's own words: they could repeat ours
+                if took:
+                    raise
+        spare = self._spare if self.fell.yes else None
+        async with contextlib.aclosing(self._connection(frames, spare or self._model, () if spare else self._hints)) as events:
+            async for ev in events:
+                yield ev
+
+    async def _connection(self, frames: AsyncIterator[bytes], model: str, hints: tuple[str, ...], *, wait_begin: bool = False) -> AsyncGenerator[SttEvent, None]:
+        """One connection. `wait_begin`: it must open and say "session.begin" within OPEN_S each (a refused word list is an "error" in its place), and only then the sound is sent."""
+        query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": STT_RATE, **({"mode": self._mode} if self._mode else {}), **hint_query(model, hints), "encoding": "linear16"})
         self.close_code = None
         if not self._counted:
             STT_OPENS.note()
+        more: dict[str, Any] = {"open_timeout": OPEN_S} if wait_begin else {}
+        if hints:
+            more["logger"] = _QUIET   # (at the debug level the library writes the address, with the words in it)
         try:
-            async with websockets.connect(f"{SARVAM_WS}/speech-to-text-realtime/ws?{query}", additional_headers={"api-subscription-key": self._key}, max_size=None) as ws:
+            async with websockets.connect(f"{SARVAM_WS}/speech-to-text-realtime/ws?{query}", additional_headers={"api-subscription-key": self._key}, max_size=None, **more) as ws:
 
                 async def send() -> None:
                     async for frame in frames:
@@ -86,10 +142,17 @@ class SarvamRealtimeStt:
                     if self._end:
                         await ws.send(json.dumps({"event": "end"}))
 
-                sender = asyncio.ensure_future(send())
+                sender: asyncio.Future[None] | None = None if wait_begin else asyncio.ensure_future(send())
                 told: Any = None
+                incoming = aiter(ws)
                 try:
-                    async for raw in ws:
+                    while True:
+                        try:
+                            raw = await (anext(incoming) if sender is not None else asyncio.wait_for(anext(incoming), OPEN_S))
+                        except StopAsyncIteration:
+                            if sender is None:   # closed before it began
+                                raise VoiceError("unreachable") from None
+                            return
                         msg = json.loads(raw)
                         name = msg.get("event") or msg.get("type") or ""
                         text = str(msg.get("text") or (msg.get("data") or {}).get("text") or "")
@@ -107,11 +170,14 @@ class SarvamRealtimeStt:
                         elif name == "error":
                             told = msg.get("status_code")
                             raise VoiceError(f"stt_{msg.get('code', 'error')}")
+                        if sender is None:
+                            sender = asyncio.ensure_future(send())
                 finally:
                     self.close_code = getattr(ws, "close_code", None) or (told if isinstance(told, int) else None)
-                    sender.cancel()
-                    with contextlib.suppress(asyncio.CancelledError, Exception):
-                        await sender
+                    if sender is not None:
+                        sender.cancel()
+                        with contextlib.suppress(asyncio.CancelledError, Exception):
+                            await sender
         except (OSError, websockets.WebSocketException) as err:
             refused = getattr(getattr(err, "response", None), "status_code", None)   # (refused before it was open)
             self.close_code = self.close_code or (refused if isinstance(refused, int) else None)

@@ -1854,6 +1854,7 @@ def _browser_voice(
         turn_model=model,
         stt_modes=parse_stt_modes(settings.browser_voice_stt_modes),
         stt_model=settings.stt_realtime_model,
+        stt_word_hints=settings.stt_word_hints,
         free_day_seconds=settings.browser_voice_free_day_seconds,
         payer_day_seconds=settings.browser_voice_payer_day_seconds,
         free_talk=_free_talk(settings, config, server_token, blocked),

@@ -39,7 +39,7 @@ from app.conversation import own_thoughts
 from app.conversation.fallback import FallbackTts
 from app.conversation.picker import voice_state
 from app.conversation.pronounce import default_pronunciations
-from app.conversation.providers import SarvamRealtimeStt
+from app.conversation.providers import V3, Fell, SarvamRealtimeStt
 from app.conversation.style import conversation_style_block
 from app.errors import ApiError
 from app.opening.routes import assistant_name, rendered_opening
@@ -201,8 +201,9 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
             mark_stale()   # the written chat's turn added messages to the thread that the fast tier has not read
 
     llm = TieredLlm(CaptionLlm(fast, emit), ask, on_ask_turn)
+    fell = Fell()
     return Parts(
-        stt_for=lambda language: SarvamRealtimeStt(bv.sarvam_key, language=pin_box["lang"] or "auto", model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(pin_box["lang"] or language, bv.stt_modes)),   # any of the six languages in any turn: the recogniser detects it and writes what was said as spoken (the mode per language, STT_MODES); the reply follows what was said
+        stt_for=lambda language: SarvamRealtimeStt(bv.sarvam_key, language=pin_box["lang"] or "auto", model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(pin_box["lang"] or language, bv.stt_modes), spare=V3, fell=fell),   # any of the six languages in any turn: the recogniser detects it and writes what was said as spoken (the mode per language, STT_MODES); the reply follows what was said
         tts=tts,
         llm=llm,
         system_for=system_for,
