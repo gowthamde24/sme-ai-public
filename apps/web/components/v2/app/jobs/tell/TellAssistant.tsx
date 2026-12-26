@@ -14,6 +14,7 @@ import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../../ui";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { makeT, type Say, type Words } from "../../words";
 import { fmtHhmm, HOUR_KEYS } from "@/lib/jobs/detail";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * "Tell your assistant what to do" (TELL_SCREENS; owner 29 Nov 2026; mock "Tell your assistant what to do"). Step 1: a box with a rotating example (English and Telugu), the microphone (the app's own voice typing: it puts the words in the box and sends nothing),
@@ -258,7 +259,7 @@ export function TellAssistant({ words, base, actions, loadIdeas }: { words: Word
           >
             {t("jobs.tell.change")}
           </button>
-          <Link href={`${base}/jobs`} prefetch={false} className="inline-flex min-h-11 items-center px-2 text-base font-semibold text-ink underline underline-offset-4">
+          <Link href={`${base}/jobs`} prefetch={false} className={quietButton}>
             {t("jobs.tell.cancel")}
           </Link>
         </div>
@@ -360,7 +361,7 @@ export function TellAssistant({ words, base, actions, loadIdeas }: { words: Word
           <button type="submit" data-part="tell-go" disabled={busy} className={btnMain}>
             {t("jobs.tell.go")}
           </button>
-          <Link href={`${base}/jobs?new=1`} prefetch={false} className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
+          <Link href={`${base}/jobs?new=1`} prefetch={false} className={quietButton}>
             {t("jobs.tell.template")}
           </Link>
         </div>

@@ -142,6 +142,7 @@ import { LimitsView } from "@/components/v2/app/limits/LimitsView";
 import { readLimits, readLimitsRaw } from "@/lib/limits/source";
 import { LimitsControls } from "@/components/v2/app/limits/LazyLimitsControls";
 import { putLimitsAction } from "../../limits-actions";
+import { quietButton } from "@/components/v2/app/ui";
 
 export const metadata = { title: `Settings · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -450,7 +451,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                     {talkTrainingScreens() && tenant.role === "owner" ? (
                       <section className={surface} data-part="tt-moved">
                         <p className="text-base">{t("tt.open")}</p>
-                        <Link href={`${base}/ai-team/training`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-2">
+                        <Link href={`${base}/ai-team/training`} className={`${quietButton} mt-2`}>
                           {t("tt.open.link")}
                         </Link>
                       </section>
@@ -525,7 +526,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     <main className={pageMain} lang={lang}>
       {from ? (
         <p className="m-0 mb-2" data-part="settings-back">
-          <Link href={`${base}/settings/${from}`} className="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-ink underline underline-offset-4">
+          <Link href={`${base}/settings/${from}`} className={quietButton}>
             {t("settings.focus.back", { page: t(`sg.g.${from}`) })}
           </Link>
         </p>

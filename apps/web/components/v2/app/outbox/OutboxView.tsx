@@ -14,6 +14,7 @@ import { TABS, type OutboxTab } from "./reasons";
 import { presetDates, type LogFilters } from "./outbox-time";
 import { schedulerView } from "./scheduler-line";
 import { cardBox } from "../Card";
+import { quietButton } from "@/components/v2/app/ui";
 
 export type OutboxViewProps = {
   /** rows the API sent that this screen could not read (left out of the list): said in one line */
@@ -105,7 +106,7 @@ export function OutboxView(p: OutboxViewProps) {
           {role === "owner" ? (
             <>
               {" "}
-              <Link href={`${base}/settings?section=agent`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+              <Link href={`${base}/settings?section=agent`} className={quietButton}>
                 {say(words, "outbox.autooff.link")}
               </Link>
             </>

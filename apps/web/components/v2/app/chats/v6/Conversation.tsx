@@ -35,6 +35,7 @@ import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../wha
 import { nightLine } from "../../whatsapp/night-line";
 import { isDeleted } from "@/lib/chats/when";
 import type { ReplyResult, ReplyState } from "../../whatsapp/wa-types";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** The reply of the assistant that waits for the owner's OK (an outbox message with status needs_approval for this chat). */
 export type WaitingReply = { id: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
@@ -422,7 +423,7 @@ export function Conversation(p: ConversationProps) {
               {p.canDecide ? "" : ` ${t("chats6.off.owner")}`}
             </p>
             {p.canDecide ? (
-              <Link href={setupHref} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+              <Link href={setupHref} className={quietButton}>
                 {t("chats6.empty.action")}
               </Link>
             ) : null}
@@ -545,7 +546,7 @@ export function Conversation(p: ConversationProps) {
                     ) : null}
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-muted" data-part="template-internal">{tpl.name}</span>
-                      <button type="button" aria-expanded={previewAll} onClick={() => setPreviewAll((v) => !v)} className="inline-flex min-h-8 items-center text-xs font-semibold text-brand-text underline underline-offset-4" data-part="template-expand">
+                      <button type="button" aria-expanded={previewAll} onClick={() => setPreviewAll((v) => !v)} className={quietButton} data-part="template-expand">
                         {previewAll ? t("chats6.tpl.show_less") : t("chats6.tpl.show_all")}
                       </button>
                     </div>
@@ -589,7 +590,7 @@ export function Conversation(p: ConversationProps) {
                   <span className="ml-auto shrink-0 text-[13px] font-semibold text-brand-text">{open ? t("chats6.composer.hide") : t("chats6.composer.open")}</span>
                 </button>
                 {open ? (
-                  <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline underline-offset-4" data-part="ask-assistant">
+                  <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className={quietButton} data-part="ask-assistant">
                     {t("chats6.composer.ask")}
                   </button>
                 ) : null}

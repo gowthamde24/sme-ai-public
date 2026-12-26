@@ -11,6 +11,7 @@ import { LazyLiveBar } from "../LazyLiveBar";
 import { OrbRing } from "../OrbRing";
 import type { DayOneActions } from "./DayOne";
 import { STEP_IDS, TOTAL_MINUTES, type StepView } from "./steps";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * First day, the OPEN layout (owner, 25 Nov 2026; mock "First day"): one title and one sentence, "Skip for now" as a plain link, a thin one-line progress ("1 of 7 done"), the seven steps as hairline rows (a
@@ -42,7 +43,7 @@ export function DayOneOpen({ name, steps, canGoLive, actions, words, language, h
         {t("tv6.d1.about", { n: TOTAL_MINUTES })} {t("tv6.d1.about.more")}
       </p>
       <form action={actions.skip} className="mt-1 self-start">
-        <button type="submit" data-part="skip" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-muted underline underline-offset-4 hover:text-ink">
+        <button type="submit" data-part="skip" className={quietButton}>
           {t("tv6.d1.skip")}
         </button>
       </form>

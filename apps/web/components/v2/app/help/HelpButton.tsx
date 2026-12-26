@@ -9,6 +9,7 @@ import { OrbMark } from "@/components/v2/app/mark/OrbMark";
 import { topIconButton } from "../frame-style";
 import { word, type Labels } from "../labels";
 import { useScreenTip } from "./help-store";
+import { inlineLink, quietButton } from "@/components/v2/app/ui";
 
 /**
  * The "?" in the top bar of every workspace screen (owner 31 Oct): a small icon button that opens the help of the screen you are on (its three lines and the link to the full guide, when the screen has a tip), or the way to the list of guides when it has not. It
@@ -61,19 +62,19 @@ export function HelpButton({ base, labels, legal = null }: { base: string; label
                   ))}
                 </ul>
                 {tip.moreHref ? (
-                  <Link href={tip.moreHref} onClick={() => setOpen(false)} className="mt-3 inline-flex min-h-11 items-center text-base font-semibold text-brand-text underline">
+                  <Link href={tip.moreHref} onClick={() => setOpen(false)} className={`${quietButton} mt-3`}>
                     {tip.moreLabel}
                   </Link>
                 ) : null}
                 {tip.supportHref ? (
                   // a plain anchor to OUR redirect route (no number in the page); it opens WhatsApp in a new tab
-                  <a href={tip.supportHref} target="_blank" rel="noopener noreferrer" data-part="help-whatsapp" className="mt-1 flex min-h-11 items-center text-base font-semibold text-brand-text underline">
+                  <a href={tip.supportHref} target="_blank" rel="noopener noreferrer" data-part="help-whatsapp" className={`${quietButton} mt-1 flex`}>
                     {tip.supportLabel}
                   </a>
                 ) : null}
               </>
             ) : (
-              <Link href={`${base}/help`} onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text underline">
+              <Link href={`${base}/help`} onClick={() => setOpen(false)} className={quietButton}>
                 {word(labels, "frame.help", "Help")}
               </Link>
             )}
@@ -81,7 +82,7 @@ export function HelpButton({ base, labels, legal = null }: { base: string; label
               // the legal row of every workspace page lives here now (owner, 26 Nov 2026): Contact, Privacy notice, Terms, and "Delete your data" (two clicks from anywhere)
               <nav aria-label="Privacy and legal" data-part="help-legal" className="mt-3 flex flex-wrap gap-x-4 border-t border-line pt-2">
                 {(["contact", "privacy", "terms", "deletion"] as const).map((k) => (
-                  <Link key={k} href={legal[k].href} prefetch={false} onClick={() => setOpen(false)} data-legal={k} className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline-offset-4 hover:underline">
+                  <Link key={k} href={legal[k].href} prefetch={false} onClick={() => setOpen(false)} data-legal={k} className={`${inlineLink} inline-block py-3`}>
                     {legal[k].label}
                   </Link>
                 ))}

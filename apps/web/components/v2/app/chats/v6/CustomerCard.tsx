@@ -8,6 +8,7 @@ import { HISTORY_MAX, notInChat } from "@/lib/chats/history";
 
 import { makeT, type Words } from "../../words";
 import { QuoteOutcome } from "./Lazy";
+import { quietButton } from "@/components/v2/app/ui";
 
 /** Customer card data that could be read; each part is null when its read failed (the card says so in that part's place and still draws the rest). */
 export type CustomerCardProps = {
@@ -62,7 +63,7 @@ export function CustomerCard({ words, base, leadId, name, head, timeline, source
         ) : (
           <p className="m-0 text-sm text-muted">{t("chats6.card.nofacts")}</p>
         )}
-        <Link href={`${base}/customers/${leadId}`} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-text" data-part="chat-open-customer">
+        <Link href={`${base}/customers/${leadId}`} className={`${quietButton} mt-2 self-start`} data-part="chat-open-customer">
           {t("chats6.card.open")}
           <ExternalLink aria-hidden="true" className="size-3.5" />
         </Link>

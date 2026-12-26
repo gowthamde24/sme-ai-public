@@ -15,6 +15,7 @@ import { ResultsCard } from "./JobResults";
 import { JobSaysCard } from "./JobSays";
 import { SettingLineView } from "./SettingLines";
 import { jobCard, type JobPageActions, type WhoExtra } from "./types";
+import { quietButton } from "@/components/v2/app/ui";
 
 type Toast = { id: number; text: string; undo: () => Promise<void> };
 
@@ -253,7 +254,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
             <p className="m-0 mt-3 text-sm text-muted">{t("jobs.job.safe")}</p>
             {allSettingsHref ? (
               <p className="m-0 mt-2">
-                <a href={allSettingsHref} data-part="all-settings" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4">
+                <a href={allSettingsHref} data-part="all-settings" className={quietButton}>
                   {t("jobs.job.all_settings")}
                 </a>
               </p>
@@ -261,7 +262,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
           </details>
         ) : allSettingsHref ? (
           <p className="m-0">
-            <a href={allSettingsHref} data-part="all-settings" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4">
+            <a href={allSettingsHref} data-part="all-settings" className={quietButton}>
               {t("jobs.job.all_settings")}
             </a>
           </p>

@@ -10,6 +10,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { earlyAccess } from "@/lib/screens/flag";
 
 import { groupContext } from "./group";
+import { quietButton } from "@/components/v2/app/ui";
 
 export const metadata: Metadata = { title: `Settings · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function SettingsHome({ params, searchParams }: PageProps<"
       <div className="mt-4 flex max-w-3xl flex-col gap-4" data-part="settings-home">
         <SettingsRows rows={rows} label={words["sg.rows"] ?? "Settings"} />
         <p className="m-0">
-          <Link href={`${base}/settings/all`} className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4" data-part="settings-all">
+          <Link href={`${base}/settings/all`} className={quietButton} data-part="settings-all">
             {words["sg.all"]}
           </Link>
         </p>

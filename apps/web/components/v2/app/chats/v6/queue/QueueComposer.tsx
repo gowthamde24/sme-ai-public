@@ -17,6 +17,7 @@ import { replyWords } from "../reply-words";
 import { useTyped } from "../typed";
 import { clearSent, dropId, readTyped, sendId, unanswered } from "@/lib/chats/typed-store";
 import { CAN_SEND, isCancelled, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
+import { quietButton } from "@/components/v2/app/ui";
 
 /**
  * The composer of a chat whose 24 hour WhatsApp window is closed (owner, 19 Nov 2026): THE BOX IS ALWAYS THERE. The owner types normally; the message is queued, the approved hello goes first, and the message goes the moment the customer replies (also at night: an answer to a customer who
@@ -430,7 +431,7 @@ export function QueueComposer(p: QueueComposerProps) {
             </div>
             <p className="m-0 text-sm leading-snug">{t("chats6.q.stopped.line")}</p>
             <div>
-              <Link href={p.dncHref} className="inline-flex min-h-11 items-center text-[14px] font-semibold text-brand-text underline underline-offset-4" data-part="queue-dnc">
+              <Link href={p.dncHref} className={quietButton} data-part="queue-dnc">
                 {t("chats6.q.dnc")}
               </Link>
             </div>
@@ -458,7 +459,7 @@ export function QueueComposer(p: QueueComposerProps) {
               <p role="alert" className="m-0 text-sm font-medium leading-snug text-red-text" data-part="queue-error">
                 {t(`chats6.q.err.${err}`)}
                 {err !== "no_whatsapp" ? null : p.setupHref ? (
-                  <Link href={p.setupHref} className="flex min-h-11 w-fit items-center font-semibold underline underline-offset-4" data-part="queue-connect">
+                  <Link href={p.setupHref} className={`${quietButton} flex w-fit`} data-part="queue-connect">
                     {t("chats6.next.setup")}
                   </Link>
                 ) : (
@@ -503,7 +504,7 @@ export function QueueComposer(p: QueueComposerProps) {
           <label htmlFor={`${id}-text`} className="text-[13px] font-bold text-ink" data-part="composer-to">
             {t("chats6.composer.to", { name: p.first })}
           </label>
-          <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline underline-offset-4" data-part="ask-assistant">
+          <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className={quietButton} data-part="ask-assistant">
             {t("chats6.composer.ask")}
           </button>
         </div>
