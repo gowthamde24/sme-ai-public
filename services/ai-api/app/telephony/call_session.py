@@ -380,6 +380,8 @@ class CallVoiceSession(VoiceSession):
         index, began = (len(line.transcript), line.elapsed()) if callable(add_turn) and line is not None else (0, 0.0)
         guard = getattr(getattr(self, "parts", None), "tts", None)
         note_caller = getattr(guard, "note_caller", None)
+        if (opens := getattr(guard, "openers", None)) is not None:
+            opens.line = line   # it reads the last listening sound there: no "సరేనండీ." twice, once as a sound and once as the reply's first word
         if callable(note_caller):
             note_caller(text)   # the voice learns whether a price was asked (only that, never the words)
         said_lines = getattr(guard, "said_lines", None)

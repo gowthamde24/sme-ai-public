@@ -3,12 +3,17 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
+import asyncio
 import logging
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
+from app.browser_voice.session import VoiceSession
 from app.conversation.chunker import ClauseBuffer
 from app.telephony import openers, persona, tone
+from tests.test_call_language_ear import Phone
 from tests.test_general_rules import FACTS
 from tests.test_price_when_asked import call
 
@@ -149,3 +154,36 @@ def test_an_outgoing_goal_call_loses_the_wrong_yes_and_keeps_its_okay() -> None:
     o.said("Okay, noted.")
     o.heard("I am busy now.")
     assert o.checked("Yes, understood.", only_yes=True) == "Understood." and o.checked("Okay, noted.", only_yes=True) == "Okay, noted."
+
+
+@pytest.mark.parametrize("only_yes", [False, True])
+@pytest.mark.parametrize(("sound", "text", "said"), [
+    ("సరేనండీ.", "సరే అండీ, మీ పేరు?", "మీ పేరు?"), ("సరే సార్.", "సరేనండీ, రండి.", "రండి."), ("అలాగేనండీ.", "సరేనండీ, రండి.", "సరేనండీ, రండి."), ("अच्छा.", "अच्छा जी, कब?", "कब?"), ("ಸರಿ.", "ಸರಿ ರೀ, ಬನ್ನಿ.", "ಬನ್ನಿ."),
+    ("Okay.", "Okay, what is your name?", "What is your name?"), ("Hmm.", "Okay, noted.", "Okay, noted."), ("సరేనండీ.", "సరేనండీ.", "సరేనండీ."), ("", "సరేనండీ, రండి.", "సరేనండీ, రండి."),
+])
+def test_a_reply_does_not_repeat_the_listening_sound_just_heard(sound: str, text: str, said: str, only_yes: bool) -> None:
+    o = openers.Openers()
+    o.line = SimpleNamespace(listening_word=sound)
+    o.heard("నేను రేపు వస్తాను.")
+    assert o.checked(text, only_yes=only_yes) == said
+    o.said(said)
+    assert o.line.listening_word == "", "it counts for one reply"
+
+
+def test_the_call_tells_the_voice_which_listening_sound_was_heard(monkeypatch: pytest.MonkeyPatch) -> None:
+    said: list[str] = []
+
+    async def answer(self: Any, text: str, tm: Any) -> None:
+        said.append(self.parts.tts.openers.checked("సరేనండీ, మీ పేరు?"))
+
+    monkeypatch.setattr(VoiceSession, "_answer", answer)
+
+    async def go() -> None:
+        session = Phone().session
+        session.socket._line.listening_word = "సరేనండీ."
+        session._heard_text, session.invite_open, session._taken_over = None, False, lambda: False
+        session.parts = SimpleNamespace(tts=call("te", None, raw=FACTS, business="Test Hotel")[1])
+        await session._answer_once("నేను రేపు వస్తాను.", SimpleNamespace())
+
+    asyncio.run(go())
+    assert said == ["మీ పేరు?"]

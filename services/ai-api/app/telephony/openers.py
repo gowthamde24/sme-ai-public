@@ -1,7 +1,8 @@
 """How a reply opens (26 Dec 2026, a real Telugu call: "నాకు పెళ్ళి కాదు" was answered with "అవునండీ, అర్థమైంది. ..."): the voice's check behind the instruction in persona.py, for Telugu, Hindi, Kannada and English.
   * a yes word opens a reply only when the caller asked a yes/no question, whether we are there, or whether this is an AI. After a statement or a what / how much / when / where question it is taken out;
   * when it is not clear what the caller said (`UNSURE`), the yes stays, unless the reply before opened with one too;
-  * any other acknowledgement ("సరేనండీ", "ठीक है जी", "ಸರಿ ರೀ", "okay") is taken out when the reply before opened with the same one.
+  * any other acknowledgement ("సరేనండీ", "ठीक है जी", "ಸರಿ ರೀ", "okay") is taken out when the reply before opened with the same one;
+  * so is one that the caller heard a moment ago as a listening sound (backchannel.py), also on an outgoing goal call.
 It looks only at a piece that is spoken now anyway and never leaves it empty: a reply that is only the word stays. A yes to a clear yes/no question always stays, also twice running. Whether that yes is true is not judged here
 (false_yes.py takes it out in front of "I don't know"). The caller's words are read, never kept here or logged; of our reply only the kind of its opener is remembered."""
 
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import Any
 
 YES_NO, UNSURE, OTHER = "yes_no", "unsure", "other"
 
@@ -142,6 +144,7 @@ class Openers:
         self._spoke = False
         self._asked = UNSURE
         self.taken_out = 0
+        self.line: Any = None   # the phone line (set by the call): its `listening_word` is the last listening sound since our last reply
 
     def heard(self, caller: str) -> None:
         """The caller's turn: a new reply begins."""
@@ -155,10 +158,17 @@ class Openers:
         if not self._spoke and text.strip():
             found = _opener(_nfc(text))
             self._now, self._spoke = found[0] if found else None, True
+            if self._sound():
+                self.line.listening_word = ""
+
+    def _sound(self) -> str:
+        word = getattr(self.line, "listening_word", "")
+        return word if isinstance(word, str) else ""
 
     def checked(self, text: str, *, only_yes: bool = False) -> str:
         """The first piece of a reply as it may be spoken. `only_yes`: the other acknowledgements are left alone (an outgoing goal call may say "Okay." and its question again)."""
         out = _nfc(text)
+        sound = _opener(_nfc(self._sound()))
         changed = False
         for _ in range(3):   # "అవునండీ, సరేనండీ, ..."
             found = _opener(out)
@@ -170,7 +180,7 @@ class Openers:
             if name == "yes":
                 stays = self._asked == YES_NO or self._asked == UNSURE and not again or _SAYS_AI.search(rest) is not None
             else:
-                stays = only_yes or not again
+                stays = (only_yes or not again) and not (sound is not None and sound[0] == name)
             if stays or not re.search(r"[^\W_]", rest) or _HANGS.match(rest) or name != "yes" and _CLOSES.search(rest):
                 break
             out, changed = rest[:1].upper() + rest[1:], True

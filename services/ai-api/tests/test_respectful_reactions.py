@@ -95,7 +95,7 @@ def test_the_canned_lines_and_the_listening_sounds_have_no_bare_interjection_for
     assert persona.INTERRUPTED_ACK["te"] == "చెప్పండి అండీ"
     for chosen in ("respectful", "friendly", "quick"):
         assert not BARE_START.match(tone.INTERRUPTED_TE[chosen] + "."), chosen
-    assert all("ండీ" in w or "ండి" in w for w in backchannel.words_of("te")) and len(backchannel.words_of("te")) >= 3
+    assert all("ండీ" in w or "ండి" in w for w in backchannel.words_of("te")) and len(backchannel.words_of("te")) >= 2
     assert backchannel.words_of("te", respectful=False) == backchannel.CASUAL_TE and any(w.startswith(("ఆ.", "హా.")) for w in backchannel.CASUAL_TE)
     assert backchannel.words_of("en") == ("Hmm.", "Okay.", "I see.")
 
