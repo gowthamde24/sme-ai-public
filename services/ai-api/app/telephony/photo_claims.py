@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.telephony.whatsapp_word import one_way
+
 _TE, _HI, _KN = r"\u0c00-\u0c7f", r"\u0900-\u0963\u0966-\u097f", r"\u0c80-\u0cff"
 _F = re.IGNORECASE | re.DOTALL
 
@@ -143,6 +145,32 @@ def claims(sentence: str, *, about: bool = False) -> str | None:
                     continue
                 return "ours"
     return None
+
+
+# "the photos go to this number", "photos వెళ్తాయి" (26 Dec 2026, a real call: nothing went). Read only in a call that can send photos, and only with WhatsApp or a number in the same sentence: photos also go to a printer or well with an album
+_GO = re.compile(
+    rf"\b{_THEM_EN}\s+(?:(?:will|are|is|should)\s+)?(?:(?:now|all|also)\s+)?(?:go|goes|going)\s+(?:out\s+)?(?:to|on|straight\s+to)\s+(?:your|the|this|that|same|whats)|వెళ[{_TE}]*?(?:తాయి|తాయ్|తుంది|తున్నాయి|పోతాయి)(?:అండీ|అండి|ండి|ండీ)?(?![{_TE}])|\bvel(?:t|th|lut|lth)h?a?ayi\b"
+    rf"|(?<![{_HI}])(?:जाएँगे|जाएंगे|जायेंगे|जाएँगी|जाएंगी|पहुँचेंगे|पहुंचेंगे|(?:जा|पहुँच|पहुंच)\s*रहे)(?![{_HI}])|\bjaa?y?enge\b|(?:ಹೋಗ|ತಲುಪ|ಸಿಗ)[{_KN}]*?(?:ತ್ತೆ|ತ್ತದೆ|ತ್ತವೆ|ತವೆ|ತಿದೆ|ತಿವೆ)(?![{_KN}])", _F)
+_TO_THEM = re.compile(r"whats?\s?app|\bnumber\b|\bphone\b|నంబర్|నెంబర్|नंबर|नम्बर|ನಂಬರ್", _F)
+_IF = re.compile(r"\b(?:if|once|when|after)\b|(?:చెబితే|చెప్తే|చెప్పాక|ఇస్తే|చేస్తే|పెడితే)|(?<![\u0900-\u097f])(?:अगर|जब)(?![\u0900-\u097f])|(?:ಮಾಡಿದ್ರೆ|ಮಾಡಿದರೆ|ಹೇಳಿದ್ರೆ|ಹೇಳಿದರೆ)", _F)
+
+
+def question_after(sentence: str) -> str:
+    """The question behind the last comma ("I will send the photos, is it for a wedding?"); "" when there is none."""
+    head, comma, tail = sentence.strip().rpartition(",")
+    return tail.strip() if comma and head.strip() and tail.rstrip(" \"')").endswith("?") else ""
+
+
+def says_they_go(sentence: str) -> bool:
+    """For a call that can send photos: what `claims` does not know. The photos are named and "go" to WhatsApp or a number, or the promise stands before a question in the same sentence."""
+    text = one_way(sentence.strip())
+    asks = question_after(text)
+    if text.rstrip(" \"')").endswith("?") and (not asks or _OFFER.search(text)):
+        return False
+    line = _norm(text[: len(text) - len(asks)].rstrip(" ,") if asks else text)
+    if not names_photos(line) or any(rx.search(line) for rx in (_OFFER, _IF, _IF_THEY_WRITE, _CALLER_SENDS, _NOT_SENT)):
+        return False
+    return (_GO.search(line) is not None and _TO_THEM.search(line) is not None) or (asks != "" and claims(line) == "ours")
 
 
 _SENTENCE = re.compile(r"(?<=[.?!\u0964\n])\s+")

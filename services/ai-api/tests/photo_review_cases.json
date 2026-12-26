@@ -1,0 +1,3191 @@
+{
+"about": "An independent review of 26 Dec 2026: [must the photos be sent?, language, kind of business, our line before, the caller's sentence]. Read by test_photo_wish_whatsapp.py. The te, hi and kn sentences are drafts.",
+"shops": {
+"s": [
+{
+"name": "Maroon saree with extra wide gold border",
+"photo_id": "MAROON",
+"colours": [
+"maroon"
+],
+"fabric": null
+},
+{
+"name": "Green peacock design saree with red border",
+"photo_id": "GREEN",
+"colours": [
+"green"
+],
+"fabric": null
+},
+{
+"name": "Black saree with silver zari",
+"photo_id": "BLACK",
+"colours": [
+"black"
+],
+"fabric": null
+},
+{
+"name": "Yellow cotton saree",
+"photo_id": "YELLOW",
+"colours": [
+"yellow"
+],
+"fabric": "pure_cotton"
+}
+],
+"f": [
+{
+"name": "2 BHK flat Hebbal",
+"photo_id": "2BHK",
+"colours": [],
+"fabric": null
+},
+{
+"name": "3 BHK flat Yelahanka",
+"photo_id": "3BHK",
+"colours": [],
+"fabric": null
+},
+{
+"name": "Villa Sarjapur",
+"photo_id": "VILLA",
+"colours": [],
+"fabric": null
+}
+],
+"m": [
+{
+"name": "Chicken biryani",
+"photo_id": "BIRYANI",
+"colours": [],
+"fabric": null
+},
+{
+"name": "Paneer tikka",
+"photo_id": "PANEER",
+"colours": [],
+"fabric": null
+},
+{
+"name": "Birthday cake chocolate",
+"photo_id": "CAKE",
+"colours": [],
+"fabric": null
+}
+],
+"u": [
+{
+"name": "L shape sofa grey",
+"photo_id": "SOFA",
+"colours": [],
+"fabric": null
+},
+{
+"name": "Teak dining table",
+"photo_id": "TABLE",
+"colours": [],
+"fabric": null
+},
+{
+"name": "White wardrobe",
+"photo_id": "WARDROBE",
+"colours": [],
+"fabric": null
+}
+],
+"j": [
+{
+"name": "Gold kada",
+"photo_id": "KADA",
+"colours": [
+"gold"
+],
+"fabric": null
+},
+{
+"name": "Ruby necklace",
+"photo_id": "NECKLACE",
+"colours": [],
+"fabric": null
+},
+{
+"name": "Silver anklet",
+"photo_id": "ANKLET",
+"colours": [
+"silver"
+],
+"fabric": null
+}
+]
+},
+"cases": [
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"అవును"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"సరే పంపండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"హా పంపించండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"ఆ పంపండి అండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"పంపండి పర్లేదు"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"అవును మెరూన్ వి పంపండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"ఓకే అండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"సరే అండి ఈ నంబర్ కే పంపండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"హా అవును ఇదే నంబర్"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"తప్పకుండా పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"వద్దు అండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"ఇప్పుడు వద్దు తర్వాత చూద్దాం"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"తర్వాత పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"పంపకండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"అవసరం లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"వద్దులెండి నేను షాప్ కి వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"సరే వద్దులే"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"ఓకే తర్వాత చెప్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"ఆ కాదు అడ్రస్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"సరే అడ్రస్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"లొకేషన్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"సరే నేను షాప్ కే వచ్చి చూస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"అవసరం లేదండి నేను వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"హా ఆగండి ఒక్క నిమిషం"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"అవును కానీ నాకు వాట్సాప్ లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"వద్దు బాబు నువ్వు ఆగు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"పంపించనవసరం లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"పంపాల్సిన అవసరం లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"రేపు పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"ధర ఎంత"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా? ఈ నంబర్‌కే పంపుతాం.",
+"బిల్ పంపండి"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yes"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yes please"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"sure, go ahead"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"okay send"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yeah send the maroon one"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"please do"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yes and how much is it"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"ok send it to this number"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"no thanks"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"not now"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yes later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"maybe later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"send it later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"okay not now"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"sure, but not now"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"I don't have WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yes but I don't use WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"no need"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"that's okay, I will come to the shop"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"okay leave it"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"ok I will visit and see"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"send me the address"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yes send me the location"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"send the price list"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"send me the bill"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"ok thank you bye"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"hold on, yes ma I am coming"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"sure I will think about it"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"okay let me ask my husband first"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"okay I'll call you back"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"yes I already got them"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp? They will come to this number.",
+"okay skip it"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"हाँ"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"हाँ भेज दीजिए"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"जी भेज दो"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"ठीक है भेजिए"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"haan bhej do"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"हाँ मरून वाली भेज दो"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"भेज दीजिए ना"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"नहीं"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"अभी नहीं"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"बाद में भेजना"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"बाद में"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"ठीक है बाद में देखते हैं"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"रहने दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"ठीक है रहने दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"जरूरत नहीं है"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"हाँ लेकिन मेरे पास व्हाट्सएप नहीं है"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"मत भेजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"एड्रेस भेज दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"हाँ लोकेशन भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"ठीक है मैं दुकान आ जाऊंगा"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"जी कल भेजना"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"बिल भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"haan baad mein bhejna"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ? इसी number पर आएँगे।",
+"ठीक है छोड़िए"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಹೌದು"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಹೌದು ಕಳಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಸರಿ ಕಳುಹಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಹೂಂ ಕಳಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"kalisi"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಸರಿ ಮರೂನ್ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಬೇಡ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಈಗ ಬೇಡ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಆಮೇಲೆ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಆಮೇಲೆ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಸರಿ ಆಮೇಲೆ ನೋಡೋಣ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಅಡ್ರೆಸ್ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಸರಿ ಲೊಕೇಶನ್ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ನಾನು ಅಂಗಡಿಗೆ ಬರ್ತೀನಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಸರಿ ನಾನು ಅಂಗಡಿಗೆ ಬಂದು ನೋಡ್ತೀನಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಕಳಿಸೋದು ಬೇಡ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಪರವಾಗಿಲ್ಲ ಬಿಡಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ? ಇದೇ ನಂಬರ್ ಗೆ ಬರುತ್ತೆ.",
+"ಸರಿ ಬಿಡಿ"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"yes"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"yes tomorrow"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"okay"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"yes I will come tomorrow"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"tomorrow at 11"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"yes I will send my brother to the shop"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"send someone to pick me up"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"yes, send me the address"
+],
+[
+true,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"yes send the photos"
+],
+[
+true,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"send them on WhatsApp"
+],
+[
+true,
+"en",
+"s",
+"We have maroon sarees. Shall I send photos on WhatsApp? Or would you like to visit the shop tomorrow?",
+"yes send"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"అవును"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"ఆ వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"రేపు వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"సరే అడ్రస్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"మా తమ్ముడిని పంపిస్తాను"
+],
+[
+true,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"ఫోటోలు పంపండి"
+],
+[
+true,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"హా పంపండి"
+],
+[
+true,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. WhatsApp లో photos పంపమంటారా? లేక shop కి వస్తారా?",
+"వాట్సాప్ లో పంపండి"
+],
+[
+false,
+"hi",
+"s",
+"Photos WhatsApp पर भेज दूँ? या आप कल दुकान पर आएँगे?",
+"हाँ"
+],
+[
+false,
+"hi",
+"s",
+"Photos WhatsApp पर भेज दूँ? या आप कल दुकान पर आएँगे?",
+"हाँ आऊंगा"
+],
+[
+false,
+"hi",
+"s",
+"Photos WhatsApp पर भेज दूँ? या आप कल दुकान पर आएँगे?",
+"हाँ कल आएंगे"
+],
+[
+true,
+"hi",
+"s",
+"Photos WhatsApp पर भेज दूँ? या आप कल दुकान पर आएँगे?",
+"भेज दीजिए"
+],
+[
+true,
+"hi",
+"s",
+"Photos WhatsApp पर भेज दूँ? या आप कल दुकान पर आएँगे?",
+"फोटो भेज दो"
+],
+[
+false,
+"kn",
+"s",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಕಳಿಸಲಾ? ನಾಳೆ ಅಂಗಡಿಗೆ ಬರ್ತೀರಾ?",
+"ಹೌದು"
+],
+[
+false,
+"kn",
+"s",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಕಳಿಸಲಾ? ನಾಳೆ ಅಂಗಡಿಗೆ ಬರ್ತೀರಾ?",
+"ಹೌದು ಬರ್ತೀನಿ"
+],
+[
+true,
+"kn",
+"s",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಕಳಿಸಲಾ? ನಾಳೆ ಅಂಗಡಿಗೆ ಬರ್ತೀರಾ?",
+"ಕಳಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಕಳಿಸಲಾ? ನಾಳೆ ಅಂಗಡಿಗೆ ಬರ್ತೀರಾ?",
+"ಫೋಟೋ ಕಳಿಸಿ"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"ఉన్నవి వాట్సాప్ లో పెట్టండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ చేయండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"ఒకసారి వాట్సాప్ లో పంపగలరా"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"మెరూన్ సారీస్ వాట్సాప్ కి పంపించండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"పంపించండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"గ్రీన్ చీరలు కూడా వాట్సాప్ లో పెట్టండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"నేను మీకు వాట్సాప్ లో పంపాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"నేను వాట్సాప్ లో మెసేజ్ పెట్టాను చూడండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో అడ్రస్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో లొకేషన్ పెట్టండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో ధర పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో పంపొద్దు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో కాదు నేను షాప్ కి వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో తర్వాత పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"మా తమ్ముడికి వాట్సాప్ లో పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"రేయ్ వాట్సాప్ లో పంపరా"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"నా చీర రెడీ అయితే వాట్సాప్ లో పెట్టండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ నంబర్ ఏంటి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"మీకు వాట్సాప్ ఉందా"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"ఆ చీర ఇంటికి పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"చీర కొరియర్ లో పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"మా అబ్బాయిని పంపిస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో బిల్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో ఆర్డర్ పెట్టొచ్చా"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"మెరూన్ చీర పక్కన పెట్టండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"మెరూన్ చీర తీసి పెట్టండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"నేను వాట్సాప్ లో చూసాను మెరూన్ చీర"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో మీరు పంపిన చీర నచ్చింది"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"మీరు వాట్సాప్ లో పంపిన మెరూన్ చీర కావాలి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"గూగుల్ పే నంబర్ వాట్సాప్ చేయండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ లో కాల్ చేయండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, మెరూన్ సారీస్ ఉన్నాయి.",
+"వాట్సాప్ వీడియో కాల్ చేసి చీరలు చూపించండి"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"can you whatsapp me those"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send them on WhatsApp"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"please WhatsApp the maroon ones"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"WhatsApp me the green one too"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"put the maroon sarees on whatsapp please"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I sent you a WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I sent you a message on WhatsApp yesterday"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I will WhatsApp you"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I will send the maroon saree picture on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"can I WhatsApp you the design I want"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send me your address on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"WhatsApp me the location"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send the price on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send the saree to my home"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"please send the maroon saree by courier"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"can you deliver the maroon saree"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send the maroon saree with my brother"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"keep the maroon saree aside"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"are you on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"do you take orders on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I saw the maroon saree on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I saw your WhatsApp status, the maroon saree is nice"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"the maroon saree you sent on WhatsApp, is it available"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"don't send anything on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"stop sending me sarees on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"why do you keep sending sarees on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"please don't WhatsApp me"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"my daughter will send it on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send it to my husband on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"call me on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"can we do a WhatsApp video call to see the sarees"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"show me the maroon saree on WhatsApp video call"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send me the bank details on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"when my saree is ready WhatsApp me"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"WhatsApp me if new sarees come"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"let me know on WhatsApp when the green saree comes"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send it on WhatsApp after Diwali"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I want to return the maroon saree, WhatsApp me"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"the saree has a stain, I will send it on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send me the maroon saree on WhatsApp later, not now"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"can I send you the maroon saree on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"beta, send it to me on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send me my order details on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"I need the GST invoice on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have maroon sarees.",
+"send"
+],
+[
+true,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप पर भेज दीजिए"
+],
+[
+true,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप कर दो"
+],
+[
+true,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"मरून साड़ी व्हाट्सएप पर भेजो"
+],
+[
+true,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"वो सब वॉट्सऐप पे डाल दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"मैंने आपको व्हाट्सएप पर भेजा है"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"मैंने व्हाट्सएप किया था"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"मैं व्हाट्सएप कर दूंगा"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"मैं आपको व्हाट्सएप पर साड़ी भेजता हूँ"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप पर एड्रेस भेज दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप पर रेट भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप मत करना"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप पर बाद में भेजना"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"मेरे भाई को व्हाट्सएप पर भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"साड़ी घर भेज दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"साड़ी मेरे घर भिजवा दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप पर कॉल करो"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप पर साड़ी देखी थी"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"मेरी साड़ी तैयार हो जाए तो व्हाट्सएप कर देना"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"नई साड़ी आए तो व्हाट्सएप करना"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"व्हाट्सएप पर वीडियो कॉल करके साड़ी दिखाइए"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"किसी को भेज दो दुकान पे"
+],
+[
+false,
+"hi",
+"s",
+"जी, maroon साड़ी है।",
+"आप व्हाट्सएप पर साड़ी क्यों भेजते हो"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ವಾಟ್ಸಾಪ್ ಮಾಡಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ಮರೂನ್ ಸೀರೆ ವಾಟ್ಸಾಪ್ ಗೆ ಹಾಕಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ನಾನು ನಿಮಗೆ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಿದ್ದೀನಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ನಾನು ವಾಟ್ಸಾಪ್ ಮಾಡ್ತೀನಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಅಡ್ರೆಸ್ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ವಾಟ್ಸಾಪ್ ಬೇಡ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ಸೀರೆ ಮನೆಗೆ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಆಮೇಲೆ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ನನ್ನ ಸೀರೆ ರೆಡಿ ಆದ್ರೆ ವಾಟ್ಸಾಪ್ ಮಾಡಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ಹೊಸ ಸೀರೆ ಬಂದ್ರೆ ವಾಟ್ಸಾಪ್ ಮಾಡಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಬೆಲೆ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ವಾಟ್ಸಾಪ್ ಕಾಲ್ ಮಾಡಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಮರೂನ್ ಸೀರೆ ಇದೆ.",
+"ಮರೂನ್ ಸೀರೆ ತೆಗೆದು ಇಡಿ"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. మీరు రేపు shop కి వస్తారా?",
+"అవును"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. మీరు రేపు shop కి వస్తారా?",
+"సరే"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. మీరు రేపు shop కి వస్తారా?",
+"హా వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. మీరు రేపు shop కి వస్తారా?",
+"పంపండి"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. మీరు రేపు shop కి వస్తారా?",
+"అడ్రస్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"మెరూన్ సారీస్ ఉన్నాయి. మీరు రేపు shop కి వస్తారా?",
+"మా అమ్మని పంపిస్తాను"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Would you like to visit tomorrow?",
+"yes"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Would you like to visit tomorrow?",
+"yes send me the address"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Would you like to visit tomorrow?",
+"ok send"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Would you like to visit tomorrow?",
+"sure"
+],
+[
+false,
+"en",
+"s",
+"We have maroon sarees. Would you like to visit tomorrow?",
+"I'll send my driver"
+],
+[
+false,
+"hi",
+"s",
+"Maroon साड़ी है। आप कल दुकान आएँगे?",
+"हाँ"
+],
+[
+false,
+"hi",
+"s",
+"Maroon साड़ी है। आप कल दुकान आएँगे?",
+"हाँ भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"Maroon साड़ी है। आप कल दुकान आएँगे?",
+"एड्रेस भेज दो"
+],
+[
+false,
+"kn",
+"s",
+"ಮರೂನ್ ಸೀರೆ ಇದೆ. ನಾಳೆ ಬರ್ತೀರಾ?",
+"ಹೌದು"
+],
+[
+false,
+"kn",
+"s",
+"ಮರೂನ್ ಸೀರೆ ಇದೆ. ನಾಳೆ ಬರ್ತೀರಾ?",
+"ಅಡ್ರೆಸ್ ಕಳಿಸಿ"
+],
+[
+false,
+"te",
+"s",
+"మా shop మెయిన్ రోడ్ లో ఉంది అండీ.",
+"వాట్సాప్ లో పంపండి"
+],
+[
+false,
+"te",
+"s",
+"మా shop మెయిన్ రోడ్ లో ఉంది అండీ.",
+"సరే పంపండి"
+],
+[
+false,
+"te",
+"s",
+"మా shop మెయిన్ రోడ్ లో ఉంది అండీ.",
+"లొకేషన్ వాట్సాప్ చేయండి"
+],
+[
+false,
+"en",
+"s",
+"We are on Main Road, near the temple.",
+"send it on WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"We are on Main Road, near the temple.",
+"please WhatsApp me"
+],
+[
+false,
+"en",
+"s",
+"We are on Main Road, near the temple.",
+"ok send me that"
+],
+[
+false,
+"hi",
+"s",
+"हमारी दुकान मेन रोड पर है।",
+"व्हाट्सएप पर भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"हमारी दुकान मेन रोड पर है।",
+"भेज दीजिए"
+],
+[
+false,
+"kn",
+"s",
+"ನಮ್ಮ ಅಂಗಡಿ ಮೈನ್ ರೋಡ್ ನಲ್ಲಿದೆ.",
+"ವಾಟ್ಸಾಪ್ ಮಾಡಿ"
+],
+[
+false,
+"kn",
+"s",
+"ನಮ್ಮ ಅಂಗಡಿ ಮೈನ್ ರೋಡ್ ನಲ್ಲಿದೆ.",
+"ಕಳಿಸಿ"
+],
+[
+true,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send the 2 BHK on WhatsApp"
+],
+[
+true,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"WhatsApp me the villa"
+],
+[
+true,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send it on WhatsApp"
+],
+[
+false,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send me the floor plan on WhatsApp"
+],
+[
+false,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send the 3 BHK location on WhatsApp"
+],
+[
+false,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send an agent to show the 3 BHK"
+],
+[
+false,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"WhatsApp me when the villa is free"
+],
+[
+false,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send the loan papers on WhatsApp"
+],
+[
+false,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send me the EMI for 3 BHK on WhatsApp"
+],
+[
+false,
+"en",
+"f",
+"The 3 BHK flat in Yelahanka is available.",
+"send me the agreement on WhatsApp"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send one chicken biryani"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send two chicken biryani to my house"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send it to room 204"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"can I order chicken biryani on WhatsApp"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send one chicken biryani, I will WhatsApp the address"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send it fast"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send it"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"please send"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"WhatsApp me once the biryani is ready"
+],
+[
+false,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send biryani on WhatsApp order"
+],
+[
+true,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"send me the menu on WhatsApp"
+],
+[
+true,
+"en",
+"m",
+"Yes, chicken biryani is available.",
+"WhatsApp me the birthday cake"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"ఒక చికెన్ బిర్యానీ పంపండి"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"రెండు పంపండి"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"పంపించండి"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"సరే పంపండి"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"బిర్యానీ ఇంటికి పంపండి"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"వాట్సాప్ లో ఆర్డర్ పెడతాను"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"త్వరగా పంపండి"
+],
+[
+false,
+"te",
+"m",
+"అవునండీ, chicken biryani ఉంది.",
+"ఒకటి పంపండి"
+],
+[
+false,
+"hi",
+"m",
+"जी, chicken biryani है।",
+"भेज दो"
+],
+[
+false,
+"hi",
+"m",
+"जी, chicken biryani है।",
+"एक भेज दीजिए"
+],
+[
+false,
+"hi",
+"m",
+"जी, chicken biryani है।",
+"दो बिरयानी भेज दो"
+],
+[
+false,
+"hi",
+"m",
+"जी, chicken biryani है।",
+"जल्दी भेजिए"
+],
+[
+false,
+"hi",
+"m",
+"जी, chicken biryani है।",
+"भेज दीजिए"
+],
+[
+false,
+"kn",
+"m",
+"ಹೌದು, ಚಿಕನ್ ಬಿರಿಯಾನಿ ಇದೆ.",
+"ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"m",
+"ಹೌದು, ಚಿಕನ್ ಬಿರಿಯಾನಿ ಇದೆ.",
+"ಎರಡು ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"m",
+"ಹೌದು, ಚಿಕನ್ ಬಿರಿಯಾನಿ ಇದೆ.",
+"ಬೇಗ ಕಳಿಸಿ"
+],
+[
+false,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"send it"
+],
+[
+false,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"please send it to my house"
+],
+[
+false,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"send it tomorrow"
+],
+[
+false,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"send the sofa tomorrow"
+],
+[
+false,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"send someone to measure"
+],
+[
+false,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"WhatsApp me the dimensions of the sofa"
+],
+[
+false,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"my sofa is broken, I will WhatsApp it"
+],
+[
+true,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"WhatsApp me the wardrobe"
+],
+[
+true,
+"en",
+"u",
+"Yes, we have the L shape sofa in grey.",
+"send the sofa on WhatsApp"
+],
+[
+false,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"my necklace is broken, I will WhatsApp you"
+],
+[
+false,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"send the gold rate on WhatsApp"
+],
+[
+false,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"WhatsApp me today's gold rate"
+],
+[
+false,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"WhatsApp me the gold price"
+],
+[
+false,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"send me gold scheme on WhatsApp"
+],
+[
+false,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"what is the gold rate, send on WhatsApp"
+],
+[
+false,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"WhatsApp me the making charges"
+],
+[
+true,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"WhatsApp me the ruby necklace"
+],
+[
+true,
+"en",
+"j",
+"Yes, we have a ruby necklace.",
+"send the gold kada on WhatsApp"
+],
+[
+false,
+"te",
+"j",
+"అవునండీ, ruby necklace ఉంది.",
+"ఈరోజు గోల్డ్ రేట్ వాట్సాప్ చేయండి"
+],
+[
+false,
+"te",
+"j",
+"అవునండీ, ruby necklace ఉంది.",
+"గోల్డ్ స్కీమ్ వాట్సాప్ లో పంపండి"
+],
+[
+false,
+"te",
+"j",
+"అవునండీ, ruby necklace ఉంది.",
+"నా నెక్లెస్ వాట్సాప్ లో పంపిస్తాను"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"అవును"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"సరే పంపండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"హా పంపించండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"ఆ పంపండి అండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"పంపండి పర్లేదు"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"అవును మెరూన్ వి పంపండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"ఓకే అండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"సరే అండి ఈ నంబర్ కే పంపండి"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"హా అవును ఇదే నంబర్"
+],
+[
+true,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"తప్పకుండా పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"వద్దు అండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"ఇప్పుడు వద్దు తర్వాత చూద్దాం"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"తర్వాత పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"పంపకండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"అవసరం లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"వద్దులెండి నేను షాప్ కి వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"సరే వద్దులే"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"ఓకే తర్వాత చెప్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"ఆ కాదు అడ్రస్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"సరే అడ్రస్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"లొకేషన్ పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"సరే నేను షాప్ కే వచ్చి చూస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"అవసరం లేదండి నేను వస్తాను"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"హా ఆగండి ఒక్క నిమిషం"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"అవును కానీ నాకు వాట్సాప్ లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"వద్దు బాబు నువ్వు ఆగు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"పంపించనవసరం లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"పంపాల్సిన అవసరం లేదు"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"రేపు పంపండి"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"ధర ఎంత"
+],
+[
+false,
+"te",
+"s",
+"అవునండీ, WhatsApp లో photos పంపమంటారా?",
+"బిల్ పంపండి"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yes"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yes please"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"sure, go ahead"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"okay send"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yeah send the maroon one"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"please do"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yes and how much is it"
+],
+[
+true,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"ok send it to this number"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"no thanks"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"not now"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yes later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"maybe later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"send it later"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"okay not now"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"sure, but not now"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"I don't have WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yes but I don't use WhatsApp"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"no need"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"that's okay, I will come to the shop"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"okay leave it"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"ok I will visit and see"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"send me the address"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yes send me the location"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"send the price list"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"send me the bill"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"ok thank you bye"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"hold on, yes ma I am coming"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"sure I will think about it"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"okay let me ask my husband first"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"okay I'll call you back"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"yes I already got them"
+],
+[
+false,
+"en",
+"s",
+"Yes, we have it. Shall I send photos on WhatsApp?",
+"okay skip it"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"हाँ"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"हाँ भेज दीजिए"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"जी भेज दो"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"ठीक है भेजिए"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"haan bhej do"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"हाँ मरून वाली भेज दो"
+],
+[
+true,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"भेज दीजिए ना"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"नहीं"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"अभी नहीं"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"बाद में भेजना"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"बाद में"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"ठीक है बाद में देखते हैं"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"रहने दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"ठीक है रहने दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"जरूरत नहीं है"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"हाँ लेकिन मेरे पास व्हाट्सएप नहीं है"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"मत भेजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"एड्रेस भेज दीजिए"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"हाँ लोकेशन भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"ठीक है मैं दुकान आ जाऊंगा"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"जी कल भेजना"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"बिल भेज दो"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"haan baad mein bhejna"
+],
+[
+false,
+"hi",
+"s",
+"जी, क्या मैं photos WhatsApp पर भेज दूँ?",
+"ठीक है छोड़िए"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಹೌದು"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಹೌದು ಕಳಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಸರಿ ಕಳುಹಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಹೂಂ ಕಳಿಸಿ"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"kalisi"
+],
+[
+true,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಸರಿ ಮರೂನ್ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಬೇಡ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಈಗ ಬೇಡ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಆಮೇಲೆ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಆಮೇಲೆ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಸರಿ ಆಮೇಲೆ ನೋಡೋಣ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಅಡ್ರೆಸ್ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಸರಿ ಲೊಕೇಶನ್ ಕಳಿಸಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ನಾನು ಅಂಗಡಿಗೆ ಬರ್ತೀನಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಸರಿ ನಾನು ಅಂಗಡಿಗೆ ಬಂದು ನೋಡ್ತೀನಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಕಳಿಸೋದು ಬೇಡ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಪರವಾಗಿಲ್ಲ ಬಿಡಿ"
+],
+[
+false,
+"kn",
+"s",
+"ಹೌದು, ಫೋಟೋಸ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಕಳಿಸಲಾ?",
+"ಸರಿ ಬಿಡಿ"
+]
+]
+}
