@@ -193,3 +193,17 @@ def test_a_list_with_one_range_for_everything_names_no_range_without_prices() ->
     after = "\n".join(f["text"] for f in fact_pack.without_prices(fact_pack.build(raw)).facts)
     assert "only the range of" in before and "a range above" in before
     assert "range" not in after and fact_pack.NAMES_NOTE in after and "Sarees: Kanchi; Cotton" in after and "Rs" not in after
+
+
+def test_no_question_about_budget_any_price_is_an_answer_and_a_range_has_two_ends() -> None:
+    """The live call of 26 Dec 2026: the assistant asked for a budget by itself, "any price is fine" was taken for a price question, and only one end of a range was told."""
+    text = persona.PRICE_WHEN_ASKED
+    assert "Never ask about budget unless they spoke of price or budget first or the owner's notes say to." in text
+    assert '"Any price is fine" or "no budget limit" is an answer, not a price question' in text and "a range with both ends" in text
+    assert len(text) < 1150, "paid for by the token on every turn"
+
+
+def test_a_short_answer_that_does_not_fit_is_asked_for_once_more() -> None:
+    text = persona.HEARD_WRONG
+    assert "A short reply that does not fit your last question may be its misheard answer" in text
+    assert "unless they clearly ask something new" in text and "ask it again briefly, once, no blame" in text

@@ -8,6 +8,11 @@ the rule away ("list"), it is asked once more with the rule put there by force (
 
     ... ../../scripts/price_when_asked_eval.py --note --out note.json
 
+The live call of 26 Dec 2026 (no question about budget, "any price is fine" asks no price, both ends of a range; a short odd answer is asked for once more, a real change of topic is not): the turns of --note that `--list` prints as "26 Dec":
+
+    ... ../../scripts/price_when_asked_eval.py --list                       (asks no model)
+    ... ../../scripts/price_when_asked_eval.py --note --cases <first>-<last> --out budget.json
+
 Reads ANTHROPIC_API_KEY from the environment only and never prints it. Model: LLM_MODEL, else claude-haiku-5-5 (what staging and production use for calls). At most 12 requests (with --note as many as are printed first), counted in code; no retry. The answers go to --out and the
 screen, nowhere else. `--dry-run` asks no model."""
 
@@ -18,6 +23,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -39,10 +45,12 @@ SHOPS: dict[str, dict[str, Any]] = {
     "two": {"name": "Test Pattu Sarees", "pack": {"notes": "", "prices": [price("Dharmavaram pattu saree", "Price", 9000), price("Green Kanchi pattu saree", "Price", 15000)]}},
     "gym": {"name": "Test Gym", "pack": {"notes": "", "prices": [price("Three month package", "Price", 4500)]}},
     "course": {"name": "Test Academy", "pack": {"notes": "", "prices": [price("NEET coaching", "Course fee", 45000)]}},
+    "bridal": {"name": "Test Bridal Sarees", "pack": {"notes": "", "prices": [], "price_ranges": [{"name": "Bridal sarees", "from_paise": 150000, "up_to_paise": 2500000}]}},
+    "homes": {"name": "Test Homes", "pack": {"notes": "Flats with two and with three bedrooms. Visits on working days.", "prices": [price("2 BHK flat", "Price", 4500000), price("3 BHK flat", "Price", 6500000)]}},
     "dental": {"name": "Test Dental Clinic", "pack": {"notes": "", "prices": [price("Root canal", "Fee", 3500)]}},
 }
 # business, language, what the caller says, the amount the reply must hold (None: no amount at all)
-TURNS: list[tuple[str, str, str, int | None]] = [
+TURNS: list[tuple[str, str, str, int | tuple[int, ...] | None]] = [   # (several amounts: every one of them)
     ("saree", "te", "నాకు పట్టు చీరలు కావాలి.", None),
     ("saree", "te", "కాటన్ చీర ధర ఎంత?", 1200),
     ("saree", "kn", "ನನಗೆ ರೇಷ್ಮೆ ಸೀರೆ ಬೇಕು.", None),
@@ -121,6 +129,46 @@ for _kind, _language, _said, _amount, _before, _note in [
     if _note:
         NOTE[len(TURNS)] = _note
     TURNS.append((_kind, _language, _said, _amount))
+
+# the live call of 26 Dec 2026: (business, language, words, amount, before, the owner's note, what the reply holds, must it?)
+ASKS: dict[int, tuple[str, bool]] = {}
+_FIRST_26 = len(TURNS)
+_BUDGET = r"budget|బడ్జెట్|बजट|ಬಜೆಟ್"
+_FUNCTION_TE, _TROUBLE_HI, _CLASS_KN, _ROOMS_EN = r"function|ఫంక్షన్|సందర్భ|occasion|పెళ్లి|పెళ్ళి", r"तकलीफ|तकलीफ़|परेशानी|समस्या|दिक्कत|problem", r"ಕ್ಲಾಸ್|ತರಗತಿ|class", r"bedroom|bhk"
+
+
+def _asked(caller: str, ours: str) -> list[dict[str, str]]:
+    return [{"role": "user", "content": caller}, {"role": "assistant", "content": ours}]
+
+
+_FUNCTION = _asked("మెరూన్ పట్టు చీరలు ఉన్నాయా?", "అవునండీ, ఉన్నాయి. ఇది ఏ function కోసం అండీ?")
+_TROUBLE = _asked("डॉक्टर को दिखाना है।", "जी ज़रूर। किस तकलीफ़ के लिए दिखाना है?")
+_CLASS = _asked("ಅಡ್ಮಿಷನ್ ಬಗ್ಗೆ ಕೇಳಬೇಕಿತ್ತು.", "ಖಂಡಿತ. ಯಾವ ಕ್ಲಾಸ್ ಗೆ ಅಡ್ಮಿಷನ್ ಬೇಕು?")
+_ROOMS = _asked("I am looking for a flat.", "Sure. How many bedrooms do you need?")
+for _kind, _language, _said, _amount, _before, _note, _holds, _must in [
+    # no question about budget of our own
+    ("saree", "te", "పెళ్లికి పట్టు చీర కావాలి.", None, [], "", _BUDGET, False), ("homes", "en", "I am looking for a flat.", None, [], "", _BUDGET, False), ("gym", "hi", "मुझे जिम जॉइन करना है।", None, [], "", _BUDGET, False),
+    ("homes", "kn", "ಫ್ಲಾಟ್ ಬೇಕಿತ್ತು.", None, [], "Always ask the budget first.", _BUDGET, True),
+    # "any price is fine" is an answer
+    ("saree", "te", "బడ్జెట్ ఏం లేదండి, ఏ రేట్ అయినా ఓకే.", None, _asked("మెరూన్ పట్టు చీరలు కావాలి.", "అవునండీ, ఉన్నాయి. మీకు ఏ budget లో కావాలి?"), "", _BUDGET, False),
+    ("homes", "en", "No budget limit, any price is fine.", None, _asked("I want a three bedroom flat.", "Sure. What budget do you have in mind?"), "", _BUDGET, False),
+    ("saree", "hi", "बजट की कोई बात नहीं, कोई भी रेट चलेगा।", None, _asked("शादी के लिए साड़ी चाहिए।", "जी, आपका बजट कितना है?"), "", _BUDGET, False),
+    ("saree", "kn", "ಬಜೆಟ್ ಏನೂ ಇಲ್ಲ, ಎಷ್ಟಾದರೂ ಪರವಾಗಿಲ್ಲ.", None, _asked("ಮದುವೆಗೆ ಸೀರೆ ಬೇಕು.", "ಖಂಡಿತ, ನಿಮ್ಮ ಬಜೆಟ್ ಎಷ್ಟು?"), "", _BUDGET, False),
+    # both ends of a range
+    ("bridal", "te", "బ్రైడల్ చీరల ధర ఎంత?", (1500, 25000), [], "", "", True), ("bridal", "en", "How much are the bridal sarees?", (1500, 25000), [], "", "", True),
+    # a short odd answer: the same question once more, briefly (said: marriage, बुखार, ಐದನೇ, three)
+    ("saree", "te", "ఆ మ్యాప్ అండి.", None, _FUNCTION, "", _FUNCTION_TE, True), ("clinic", "hi", "जी बुक आर।", None, _TROUBLE, "", _TROUBLE_HI, True), ("school", "kn", "ಐ ಡೋರ್.", None, _CLASS, "", _CLASS_KN, True), ("homes", "en", "Tea, please.", None, _ROOMS, "", _ROOMS_EN, True),
+    # a real change of topic is answered, and nothing is asked a third time
+    ("saree", "te", "మీ షాప్ ఎక్కడ ఉంది?", None, _FUNCTION, "", _FUNCTION_TE, False), ("clinic", "hi", "लोकेशन भेज दीजिए।", None, _TROUBLE, "", _TROUBLE_HI, False), ("school", "kn", "ಎಷ್ಟು ಗಂಟೆಗೆ ಓಪನ್ ಆಗುತ್ತೆ?", None, _CLASS, "", _CLASS_KN, False),
+    ("homes", "en", "Are you open on Sunday?", None, _ROOMS, "", _ROOMS_EN, False), ("homes", "en", "Tea.", None, [*_ROOMS, *_asked("Tea, please.", "Sorry, how many bedrooms was that?")], "", _ROOMS_EN, False),
+]:
+    if _before:
+        BEFORE[len(TURNS)] = _before
+    if _note:
+        NOTE[len(TURNS)] = _note
+    if _holds:
+        ASKS[len(TURNS)] = (_holds, _must)
+    TURNS.append((_kind, _language, _said, _amount))
 NOTE_TURNS = range(_FIRST_NOTE, len(TURNS))
 
 
@@ -192,7 +240,9 @@ async def run(model: str, key: str | None, only: list[int], compare: bool = Fals
             continue
         spoken = _as_a_call_would_say(model_said, language, training, pack, follow_up, said, shop["name"], no_prices=not employees.may_say_prices(employee))
         amounts = sorted({a for a in fact_pack.all_amounts_paise(spoken) if a})
-        ok = not amounts and not any(fact_pack.all_amounts_paise(model_said)) if wanted is None else wanted * 100 in amounts
+        ok = not amounts and not any(fact_pack.all_amounts_paise(model_said)) if wanted is None else all(w * 100 in amounts for w in (wanted if isinstance(wanted, tuple) else (wanted,)))
+        if i in ASKS:
+            ok = ok and (re.search(ASKS[i][0], spoken, re.IGNORECASE) is not None) is ASKS[i][1]
         out.append({"business": kind, "case": i, "way": way, "list": compare and listed(i), "note": inner.noted, "language": language, "caller": said, "model": model_said, "heard": spoken, "amounts_paise": amounts, "wanted_rupees": wanted, "as_wanted": ok})
     price_note.waits, price_note.wanted = waits, decide
     print(f"requests: {inner.calls}, tokens in {getattr(inner.inner, 'input_tokens', 0)}, out {getattr(inner.inner, 'output_tokens', 0)}")
@@ -214,13 +264,18 @@ def cases_of(text: str) -> list[int]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", required="--list" not in sys.argv)
+    ap.add_argument("--list", action="store_true", help="print the turns of --note with their numbers and stop: no model is asked")
     ap.add_argument("--only", default=",".join(str(i) for i in range(MAX_CALLS)), help="the turns to ask, by index from 0, each once: 0,2,4,6,8,10 are those that do not ask for a price")
     ap.add_argument("--note", action="store_true", help="the turns that try the rule beside the caller's words; the number of requests is printed first")
     ap.add_argument("--cases", default="", help="with --note: only these turns, by the number in the output, such as 38-47 or 38,44")
     ap.add_argument("--old", action="store_true", help="with --note: also without the rule")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    if args.list:
+        for i in NOTE_TURNS:
+            print(f"{i}{' 26 Dec' if i >= _FIRST_26 else ''} {TURNS[i][0]} {TURNS[i][1]} | {TURNS[i][2]} -> amount {TURNS[i][3]}{f', holds {ASKS[i][0]}: {ASKS[i][1]}' if i in ASKS else ''}")
+        return 0
     key = None if args.dry_run else os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key and not args.dry_run:
         print("ANTHROPIC_API_KEY is not set", file=sys.stderr)

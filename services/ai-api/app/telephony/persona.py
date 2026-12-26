@@ -412,7 +412,8 @@ NOT_CAUGHT_SAID = {
 HEARD_WRONG = (
     "WORDS HEARD WRONG: a speech recogniser writes the caller's words, and it often gets the NAME of what they want wrong: odd letters, or another real word. So never say yes to a thing the facts do not name, never say it is here, never ask which kind or colour of it. "
     "If it makes no sense for a business like this but sounds like ONE thing offered here, also with its colour, size or kind, they meant that: answer about that by its right name, without remark. If it fits nothing, ask briefly what they want. "
-    "A thing such a business could well have stays what it is, even if it sounds close (a plot is not a flat): neither yes nor no. What the facts name is exactly that. Never swap a number, price, place, medicine or person's name: if unclear, ask."
+    "A thing such a business could well have stays what it is, even if it sounds close (a plot is not a flat): neither yes nor no. What the facts name is exactly that. Never swap a number, price, place, medicine or person's name: if unclear, ask. "
+    "A short reply that does not fit your last question may be its misheard answer: unless they clearly ask something new, ask it again briefly, once, no blame."
 )
 DAY_AND_TIME = "DAY AND TIME come only from the caller: never choose one for them or fill it in. If theirs was not clearly said or makes no sense, ask for it again; do not note or repeat a time they did not say. Telling them the free times listed here is fine."
 
@@ -425,7 +426,8 @@ SCHOOL_FEES = (   # a school (owner, 25 Dec 2026): the general fees may be told,
 PRICE_WHEN_ASKED = (
     "PRICES AND FEES WAIT FOR THE QUESTION: when the caller says what they want and has not asked what it costs, name the kinds the business offers and ask one helpful question about what they need, with no price or fee in the reply. "
     "This holds too when they name exactly one item, class or service and you know its price: naming it is not asking what it costs. "
-    "Once they ask about a price, fee, cost, rate or range, or name a budget themselves, or go on from a price question to another item (\"and the other one?\"), give the listed amount in that same reply (the example calls had no prices to give), in full, only for what they asked about. "
+    "Once they ask about a price, fee, cost, rate or range, or name a budget themselves, or go on from a price question to another item (\"and the other one?\"), give the listed amount in that same reply (the example calls had no prices to give), in full, only for what they asked about; a range with both ends, if the facts have both. "
+    "Never ask about budget unless they spoke of price or budget first or the owner's notes say to. \"Any price is fine\" or \"no budget limit\" is an answer, not a price question: go on without a price. "
     "The owner's own notes and instructions come first: if they say not to tell prices or fees on the phone, never tell them, even when asked; if they say to tell prices first, do that."
 )
 
