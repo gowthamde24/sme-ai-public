@@ -8,20 +8,27 @@ explicit bake-off use these classes."""
 
 from __future__ import annotations
 
+import array
 import asyncio
 import base64
 import contextlib
 import json
 import logging
+import random
 import re
-from collections.abc import AsyncIterator
+from collections import deque
+from collections.abc import AsyncGenerator, AsyncIterator
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
 
 import httpx
 import websockets
+from websockets.protocol import State
 
 from app import speakable
+from app.borrowed_words import without_hyphens
+from app.conversation.endpointing import rms
 from app.conversation.parts import Opens, SttEvent
 from app.voice.interface import TAGS, VoiceError
 
@@ -33,6 +40,7 @@ STT_OPENS = Opens()   # every realtime recogniser connection of this process (Sa
 CARTESIA = "https://api.cartesia.ai"
 ANTHROPIC = "https://api.anthropic.com/v1/messages"
 STT_RATE = 16000
+LINE_RATE = 8000
 
 
 HEARD = {**{tag: code for code, tag in TAGS.items()}, "ur-IN": "hi"}   # the detected language as our code (spoken Urdu is answered as Hindi)
@@ -53,12 +61,122 @@ def strip_wav_header(chunk: bytes) -> bytes:
     return chunk
 
 
+V3, V4 = "saaras:v3-realtime", "saaras:v4"
+# only for a request that has a spare (today's request has none and keeps the library's own limits):
+OPEN_S = 2.0         # to open and to say "session.begin", together: a caller is waiting, and a call asks "are you there?" after 4 s. Measured 26 Dec 2026 from Germany: 0.45 to 0.52 s to open, "session.begin" 0 to 40 ms later
+CLOSE_S = 1.0        # for a normal close (measured: 0.15 s), then the connection is cut; after a failure it is cut at once (the library waits up to 10 s for an answer that a silent service never gives)
+CLOSED_LOOK_S = 0.25  # how often a quiet connection is looked at: has the service closed it?
+BUSY = frozenset({429, 1003})   # refused because too many connections were opened: the spare waits a little, like every new try of a call (0.3 s and up to 0.2 s more)
+BUSY_WAIT_S = 0.3
+DEAF_S = 2.0         # the caller spoke this long after "session.begin" and the service said nothing at all: it does not hear them (review of 26 Dec 2026: without a limit such a call stayed deaf to its end)
+SPEECH_OVER = 2.5    # speech is this many times louder than the line's own quiet level (as app/telephony/line.py has it): a steady noise is none
+EMPTY_FINALS = 3     # this many turns in a row with speech in them (EMPTY_SPEECH_S or more) that came back without a word
+EMPTY_SPEECH_S = 0.6
+SOUND = 300.0        # sound at least this loud may be the caller (an open line is quieter, speech much louder)
+QUIET_ENDS = 3       # this many turns in a row that the service ended by itself, without a sound in them, are a failure too: else a call would open connections for ever
+FELL_CODES = frozenset({"unreachable", "stt_invalid_request", "stt_invalid_model", "stt_invalid_config", "stt_invalid_subscription_key", "stt_inactivity_timeout", "stt_rate_limit", "stt_error", "stt_deaf", "stt_empty"})
+_QUIET = logging.getLogger(__name__ + ".quiet")
+_QUIET.setLevel(logging.WARNING)
+
+
+def hint_query(model: str, hints: tuple[str, ...]) -> dict[str, str]:
+    """docs.sarvam.ai, Realtime Streaming, read 26 Dec 2026: `keyterms` (a JSON list) is for saaras:v4 only and refused on saaras:v3-realtime; `prompt` ("optional terminology hint applied to the final transcript") has no such limit."""
+    if not hints:
+        return {}
+    return {"keyterms": json.dumps(hints, ensure_ascii=False, separators=(",", ":"))} if model == V4 else {"prompt": ", ".join(hints)}
+
+
+@dataclass
+class Fell:
+    """Shared by the recognisers of one call: the chosen model failed once, the rest of the call is heard by the spare."""
+
+    yes: bool = False
+    quiet_ends: int = 0
+    empty: int = 0
+
+
+class _Took:
+    """What a request that has a spare took of the caller's sound."""
+
+    def __init__(self, frames: AsyncIterator[bytes]) -> None:
+        self._frames = frames
+        self.any = False     # some of it (the spare can then hear it only in a new try of the loop, which keeps it)
+        self.sound = False   # something loud enough to be a voice
+        self.over = False    # all of it: the turn was ended by us
+        self.speech = 0.0    # seconds of speech in it (a pause takes a little away again: some clicks over a minute are no sentence)
+        self.said = 0.0      # ... the most it came to
+        self.since: float | None = None   # when the first of it went out (sound that waited is sent all at once: the service gets its time)
+        self.answered = False             # the service said something after "session.begin"
+        self._levels: deque[float] = deque(maxlen=150)
+        self._tail = 0.0
+
+    def _measure(self, frame: bytes) -> None:
+        level, seconds = rms(frame), len(frame) / 2 / STT_RATE
+        self.sound = self.sound or level >= SOUND
+        self._levels.append(level)
+        quiet = sorted(self._levels)[len(self._levels) // 5]
+        self._tail = 0.2 if level >= max(SOUND, SPEECH_OVER * quiet) else self._tail - seconds   # (between two syllables it is still speech)
+        self.speech = self.speech + seconds if self._tail > 0 else max(0.0, self.speech - seconds / 10)
+        self.said = max(self.said, self.speech)
+        if self.speech and self.since is None:
+            self.since = asyncio.get_running_loop().time()
+
+    @property
+    def deaf(self) -> bool:
+        return not self.answered and self.since is not None and self.speech >= DEAF_S and asyncio.get_running_loop().time() - self.since >= DEAF_S
+
+    async def frames(self) -> AsyncIterator[bytes]:
+        self.any = True
+        async for frame in self._frames:
+            self._measure(frame)
+            yield frame
+        self.over = True
+
+
+def line_sound(pcm: bytes) -> bytes:
+    """The caller's A-law bytes as the telephone line sent them (8 kHz), from the 16 kHz sound of app/telephony/line.py: that is made by putting one sample between each two, so every second sample is still the line's own.
+    Only for sound that came from an 8 kHz line."""
+    from app.telephony.voicelink import pcm_to_alaw
+
+    samples = array.array("h", pcm[: len(pcm) // 2 * 2])
+    return pcm_to_alaw(samples[::2].tobytes())
+
+
+def _cut(ws: Any) -> None:
+    """End a connection without waiting for the other side."""
+    transport = getattr(ws, "transport", None)
+    if transport is not None:
+        transport.abort()
+
+
+async def _next(incoming: AsyncIterator[Any], ws: Any, took: _Took) -> Any:
+    """The next message. A service that has said it closes, and then does not end the connection, is not waited for (the library waits until the line itself ends), and neither is one that says nothing while the caller speaks."""
+    task = asyncio.ensure_future(anext(incoming))
+    try:
+        while not (await asyncio.wait({task}, timeout=CLOSED_LOOK_S))[0]:
+            if getattr(ws, "state", None) is State.CLOSING:
+                _cut(ws)
+            elif took.deaf:
+                raise VoiceError("stt_deaf")
+        return task.result()
+    finally:
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await task
+
+
 class SarvamRealtimeStt:
     """saaras:v3-realtime / saaras:v4 over `GET /speech-to-text-realtime/ws` (docs.sarvam.ai, Realtime Streaming): 16 kHz linear16 in, `vad.speech_start`, `vad.speech_end`, `transcript.partial`, `transcript.final` out."""
 
     sample_rate = STT_RATE
 
-    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False, counted: bool = False) -> None:
+    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False, counted: bool = False, hints: tuple[str, ...] = (), spare: str | None = None, fell: Fell | None = None, line: bool = False, spare_mode: str | None = None) -> None:
+        self._hints = hints   # the words of the business (app/telephony/word_hints.py); () = none are sent
+        self._line = line   # a call over an 8 kHz telephone line: the sound goes as the line sent it (8 kHz A-law), the spare gets 16 kHz as today
+        self._spare_mode = spare_mode if spare_mode is not None else mode   # what the spare writes, where that is another mode than the one asked for first
+        self._spare = spare if spare is not None and (spare != model or self._hints or line or self._spare_mode != mode) else None   # the model a call goes on with, at 16 kHz and without the words, when the one above cannot be used; None: no other way, a failure is a failure
+        self.fell = fell if fell is not None else Fell()
         self._counted = counted   # already in STT_OPENS (the second ear asks there before it opens)
         self.close_code: int | None = None   # how the last connection was closed by the service, a number only
         self._end = end   # when the frames end, say so: the words so far are finished at once and not after the pause (the second ear of a call)
@@ -73,26 +191,102 @@ class SarvamRealtimeStt:
         self._silence_ms = int(ms)
 
     async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
-        query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": self._model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": STT_RATE, **({"mode": self._mode} if self._mode else {}), "encoding": "linear16"})
+        """One turn. With a spare model: the first failure of the chosen one, whatever it is, puts the rest of the call on the spare. Before the service has said "session.begin" nothing of the caller's sound is taken, so the same turn is
+        heard by the spare at once; after that the turn fails as before, and the loop's new try (pipeline._listen_once, which kept the sound) is heard by the spare."""
+        if self._spare is not None and not self.fell.yes:
+            took = _Took(frames)
+            try:
+                async with contextlib.aclosing(self._connection(took.frames(), self._model, self._hints, self._mode, took=took, line=self._line)) as events:
+                    async for ev in events:
+                        yield ev
+                return
+            except VoiceError as err:
+                self._fall(err.code, took)
+                if took.any:
+                    raise
+            await self._spare_may_open()
+        spare = self._spare if self.fell.yes else None
+        async with contextlib.aclosing(self._connection(frames, spare or self._model, () if spare else self._hints, self._spare_mode if spare else self._mode, line=self._line and not spare)) as events:
+            async for ev in events:
+                yield ev
+
+    def _fall(self, code: str, took: _Took) -> None:
+        if not self.fell.yes:
+            self.fell.yes = True
+            log.warning("stt_fell_back hints=%d in_turn=%d code=%s", bool(self._hints), took.any, code if code in FELL_CODES else "other")   # never the service's own words: they could repeat ours
+
+    async def _spare_may_open(self) -> None:
+        """The spare is one more connection of this process, a moment after the one that failed."""
+        if self.close_code in BUSY:
+            await asyncio.sleep(BUSY_WAIT_S + random.uniform(0.0, 0.2))  # noqa: S311 - calls refused in the same moment must not all come back in the same moment
+        if not self._counted:
+            return   # (_connection counts it; a call's own recogniser gives way to nobody)
+        from app.telephony.language_ear import GIVE_WAY_S, OPENS_A_MINUTE, OPENS_APART_S
+
+        clock = asyncio.get_running_loop().time
+        until = clock() + GIVE_WAY_S
+        while (wait := STT_OPENS.take(OPENS_APART_S, OPENS_A_MINUTE)) > 0:   # the second ear asks for each connection (language_ear.LanguageEar._may_open): for this one too
+            if clock() + wait > until:
+                raise VoiceError("unreachable")
+            await asyncio.sleep(wait)
+
+    def _ended_early(self, took: _Took, spoke: bool) -> None:
+        """The service ended the turn by itself and gave no words. With a sound of the caller in it that is a failure (else those words are lost, and those of every later turn); without one it is only a quiet turn."""
+        if took.over:
+            return   # we said the sound was over
+        self.fell.quiet_ends += 1
+        if spoke or took.sound or self.fell.quiet_ends >= QUIET_ENDS:
+            raise VoiceError("unreachable")
+
+    async def _connection(self, frames: AsyncIterator[bytes], model: str, hints: tuple[str, ...], mode: str | None, *, took: _Took | None = None, line: bool = False) -> AsyncGenerator[SttEvent, None]:
+        """One connection. With `took` (the request that has a spare) it must open and say "session.begin" within OPEN_S (a refused word list is an "error" in its place), only then the sound is sent, and closing never keeps a caller waiting."""
+        loop = asyncio.get_running_loop()
+        until = loop.time() + OPEN_S
+        query = urlencode({"language_code": "auto" if self._language == "auto" else TAGS.get(self._language, "unknown"), "model": model, "stream_type": self._stream_type, "silence_duration_ms": self._silence_ms, "min_speech_duration_ms": self._min_speech_ms, "sample_rate": LINE_RATE if line else STT_RATE, **({"mode": mode} if mode else {}), **hint_query(model, hints), "encoding": "alaw" if line else "linear16"})
         self.close_code = None
         if not self._counted:
             STT_OPENS.note()
+        more: dict[str, Any] = {"open_timeout": OPEN_S, "close_timeout": CLOSE_S} if took is not None else {}
+        if hints:
+            more["logger"] = _QUIET   # (at the debug level the library writes the address, with the words in it)
         try:
-            async with websockets.connect(f"{SARVAM_WS}/speech-to-text-realtime/ws?{query}", additional_headers={"api-subscription-key": self._key}, max_size=None) as ws:
+            async with websockets.connect(f"{SARVAM_WS}/speech-to-text-realtime/ws?{query}", additional_headers={"api-subscription-key": self._key}, max_size=None, **more) as ws:
 
                 async def send() -> None:
                     async for frame in frames:
-                        await ws.send(json.dumps({"event": "audio_input", "audio": base64.b64encode(frame).decode()}))
+                        await ws.send(json.dumps({"event": "audio_input", "audio": base64.b64encode(line_sound(frame) if line else frame).decode()}))
                     if self._end:
                         await ws.send(json.dumps({"event": "end"}))
 
-                sender = asyncio.ensure_future(send())
+                sender: asyncio.Future[None] | None = None if took is not None else asyncio.ensure_future(send())
                 told: Any = None
+                spoke = False
+                incoming = aiter(ws)
                 try:
-                    async for raw in ws:
-                        msg = json.loads(raw)
+                    while True:
+                        try:
+                            if took is None:
+                                raw = await anext(incoming)
+                            else:
+                                raw = await asyncio.wait_for(_next(incoming, ws, took), None if sender is not None else max(0.0, until - loop.time()))
+                        except StopAsyncIteration:
+                            if sender is None:   # closed before it began
+                                raise VoiceError("unreachable") from None
+                            if took is not None:
+                                self._ended_early(took, spoke)
+                            return
+                        try:
+                            msg = json.loads(raw)
+                        except ValueError:
+                            if took is None:
+                                raise
+                            raise VoiceError("unreachable") from None
                         name = msg.get("event") or msg.get("type") or ""
                         text = str(msg.get("text") or (msg.get("data") or {}).get("text") or "")
+                        text = without_hyphens(text)
+                        if took is not None and sender is not None:
+                            took.answered = True
+                        spoke = spoke or name in ("vad.speech_start", "transcript.partial")
                         if name == "vad.speech_start":
                             yield SttEvent("speech_start")
                         elif name == "vad.speech_end":
@@ -100,18 +294,35 @@ class SarvamRealtimeStt:
                         elif name == "transcript.partial":
                             yield SttEvent("partial", text)
                         elif name == "transcript.final":
+                            self.fell.quiet_ends = 0
+                            if took is not None and (text.strip() or took.said >= EMPTY_SPEECH_S):
+                                self.fell.empty = 0 if text.strip() else self.fell.empty + 1
+                                if self.fell.empty >= EMPTY_FINALS:
+                                    raise VoiceError("stt_empty")
                             yield SttEvent("final", text, HEARD.get(str(msg.get("language") or "")), _sure(msg.get("language_confidence")))   # (both only with language_code=auto)
                             return
                         elif name == "session.end":
+                            if took is not None:
+                                self._ended_early(took, spoke)
                             return
                         elif name == "error":
                             told = msg.get("status_code")
                             raise VoiceError(f"stt_{msg.get('code', 'error')}")
+                        if sender is None:
+                            sender = asyncio.ensure_future(send())
+                except (VoiceError, OSError, websockets.WebSocketException) as err:
+                    if took is not None:   # before the connection is closed: whoever stops waiting for that must find the spare
+                        self._fall(err.code if isinstance(err, VoiceError) else "unreachable", took)
+                        _cut(ws)
+                    raise
                 finally:
+                    if took is not None:
+                        loop.call_later(CLOSE_S, _cut, ws)   # (nothing happens when it is closed by then)
                     self.close_code = getattr(ws, "close_code", None) or (told if isinstance(told, int) else None)
-                    sender.cancel()
-                    with contextlib.suppress(asyncio.CancelledError, Exception):
-                        await sender
+                    if sender is not None:
+                        sender.cancel()
+                        with contextlib.suppress(asyncio.CancelledError, Exception):
+                            await sender
         except (OSError, websockets.WebSocketException) as err:
             refused = getattr(getattr(err, "response", None), "status_code", None)   # (refused before it was open)
             self.close_code = self.close_code or (refused if isinstance(refused, int) else None)

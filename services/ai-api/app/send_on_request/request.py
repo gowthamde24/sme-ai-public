@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from app.borrowed_words import in_its_letters
 from app.outgoing import goal as goal_rules
 from app.send_on_request.gate import Kind
 from app.whatsapp import optout
@@ -119,6 +120,8 @@ def request_kind(text: str) -> Kind | None:
     """The one kind clearly asked for, or None (nothing clear, a refusal, or two kinds at once)."""
     t = " ".join((text or "").split())
     t = goal_rules.normalise(t)   # NFKC, zero-width characters removed, lower case
+    if not _PHOTOS.search(t) and _PHOTOS.search(own := in_its_letters(t)):
+        t = own   # "photoలు పంపండి": an English word with a Telugu ending
     if not t or len(t) > 400 or _REFUSAL.search(t) or _OFFER.search(t) or _AGAIN.search(t):
         return None
     asks_more = _QUESTION.search(t) is not None   # media and quotes are sent only when that is ALL the message asks

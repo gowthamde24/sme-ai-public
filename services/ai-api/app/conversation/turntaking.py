@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import statistics
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
@@ -111,6 +112,14 @@ _COMMAND_END = (
 )
 
 
+_DO_NOT = re.compile(r"(?:కండి|యకు|వద్దు|వద్దండి|ొద్దు|ొద్దండి|ಬೇಡ|ಬೇಡಿ|ಬ್ಯಾಡ|ಬ್ಯಾಡಿ)[.!।]*\s*$|(?<![\u0900-\u097f])(?:मत|न|नहीं)(?![\u0900-\u097f])")   # "call చేయకండి", "call मत करना", "call ಮಾಡ್ಬೇಡಿ"
+
+
+def told_not_to(text: str) -> bool:
+    """A Telugu, Hindi or Kannada "do not": the English word in it ("call") asks for nothing to be done."""
+    return _DO_NOT.search(unicodedata.normalize("NFC", text)) is not None
+
+
 def is_command(text: str, language: str = "en") -> bool:
     """Is this finished-looking turn an instruction to DO something (send, call, remind ...) rather than a question or chat? Verb-final languages end on the verb; English starts on it."""
     stripped = (text or "").strip()
@@ -122,7 +131,7 @@ def is_command(text: str, language: str = "en") -> bool:
     lowered = " ".join(tokens)
     if _NOT_A_COMMAND_START.match(lowered):
         return False
-    if _COMMAND_EN_START.match(lowered):
+    if _COMMAND_EN_START.match(lowered) and not told_not_to(stripped):
         return True
     return tokens[-1] in _COMMAND_END
 
@@ -244,6 +253,9 @@ def looks_english(text: str | None) -> bool:
 _INDIAN_SCRIPTS = {"te": (0x0C00, 0x0C7F), "hi": (0x0900, 0x097F), "kn": (0x0C80, 0x0CFF), "ta": (0x0B80, 0x0BFF), "ml": (0x0D00, 0x0D7F)}   # (Marathi: Devanagari, the "hi" block)
 
 
+_SAID_EVERYWHERE = frozenset("thank thanks you so much very bye good morning evening afternoon night day okay ok hello hi sorry please yes no one minute second".split())   # English that a Telugu, Hindi or Kannada speaker says too
+
+
 def foreign_to_pin(text: str | None, pin: str | None) -> bool:
     """With the language pill set to `pin`: is what was heard clearly in ANOTHER language (so, while the assistant speaks, probably the TV or someone else)? Pin "en": speech in an Indian script. Pin an Indian language: clear English in Latin
     letters, or a different Indian script. Tenglish in Latin never counts. Pin None (auto) or unknown: never."""
@@ -255,7 +267,7 @@ def foreign_to_pin(text: str | None, pin: str | None) -> bool:
         return bool(scripts)
     if scripts:
         return pin not in scripts and len(scripts) == 1
-    return looks_english(text)
+    return looks_english(text) and not all(t in _SAID_EVERYWHERE for t in _tokens(text))
 
 
 _FILLER_SOUND = re.compile(r"(?:m+h?m*|h+m+|hu+m+|um+|umm+h*|u+h+|e+r+m*|huh+|mm-?hm+|uh-?huh)")

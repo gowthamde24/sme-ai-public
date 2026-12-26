@@ -129,6 +129,8 @@ class Parts:
     set_pin: Callable[[str | None], None] = lambda language: None
     # a phone call and its rehearsal only: (the call's language) -> the second ear that hears which language the caller speaks (app/telephony/language_ear.py); None: off
     language_ear: Callable[[str], Any] | None = None
+    # STT_PHONE_REQUEST: the recogniser of a call over an 8 kHz telephone line, in place of `stt_for` (run_call); None: the same as everywhere
+    line_stt_for: Callable[[str], StreamingStt] | None = None
     conversation_id: str | None = None   # the thread (sent to the browser in `ready`)
     # the opening line already spoken (app/telephony/greeting_audio.py): (language, text) -> 16-bit PCM at the voice's rate, or None. A phone call plays it the moment it is admitted.
     greeting_audio: Callable[[str, str], bytes | None] | None = None

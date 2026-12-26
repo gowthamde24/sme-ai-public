@@ -10,7 +10,9 @@ from typing import Any
 
 import pytest
 
+from app.send_on_request import matcher
 from app.telephony import call_samples as cs
+from app.telephony.whatsapp_word import something_else
 
 
 def _shop(*names: str) -> cs._Shop:
@@ -216,3 +218,140 @@ def items(shop: cs._Shop) -> list[dict[str, Any]]:
 def test_which_photos_go_is_as_before() -> None:
     assert cs.choose(["ఏదైనా మెరూన్ సారీస్ వాట్సాప్ కి పంపించండి"], [], items(SHOPS["saree"])).photo_ids == ("Maroon saree with extra wide gold border",)
     assert cs.choose(["లెహంగా వాట్సాప్ లో పంపండి"], [], items(SHOPS["saree"])).photo_ids == ()
+
+
+# ---- the follow-up of 26 Dec 2026: figures in a name, "once", "tomorrow", "both" ----------------------------------------------------------------------------
+PHONES = _shop("iPhone 15 black", "Redmi Note 13 blue", "Gold chain 22 carat", "Mysore pak 1 kg", "Box of 6 cupcakes", "Set of 3 steel bowls")
+OFFER_EN, OFFER_TE, OFFER_HI, OFFER_KN = "Yes. Shall I send photos on WhatsApp?", "ఉన్నాయి అండీ. WhatsApp లో photos పంపమంటారా?", "जी। Photos WhatsApp पर भेज दूँ?", "ಇದೆ. ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಫೋಟೋಸ್ ಕಳಿಸಲಾ?"
+
+
+@pytest.mark.parametrize("said", ["yes send the iPhone 15", "yes the Redmi Note 13", "send the 22 carat gold chain", "yes the iPhone"])
+def test_a_figure_of_a_name_is_no_quantity(said: str) -> None:
+    assert cs.accepts(said, OFFER_EN, PHONES.names_item)
+
+
+@pytest.mark.parametrize("said", ["send 15", "send 15 iPhone", "send 2 iPhone 15", "yes 13 gold chain", "send 1 kg mysore pak", "send 2 redmi", "send the iPhone 16", "send 15 black", "send 6 cupcakes", "send 3 steel bowls"])
+def test_every_other_figure_still_is_one(said: str) -> None:
+    assert not cs.accepts(said, OFFER_EN, PHONES.names_item)
+
+
+@pytest.mark.parametrize(("ours", "said"), [(OFFER_TE, "ఒక సారి పంపండి"), (OFFER_TE, "హా ఒక సారి పెట్టండి"), (OFFER_KN, "ಒಂದು ಸಾರಿ ಕಳಿಸಿ"), (OFFER_KN, "ಒಂದು ಸಲ ಕಳಿಸಿ")])
+def test_once_is_no_number_of_sarees(ours: str, said: str) -> None:
+    assert cs.accepts(said, ours, SHOPS["saree"].names_item)
+
+
+@pytest.mark.parametrize(("ours", "said"), [(OFFER_TE, "ఒక సారీ పంపండి"), (OFFER_TE, "ఒక చీర పంపండి"), (OFFER_KN, "ಒಂದು ಸೀರೆ ಕಳಿಸಿ")])
+def test_one_saree_still_is_an_order(ours: str, said: str) -> None:
+    assert not cs.accepts(said, ours, SHOPS["saree"].names_item)
+
+
+LATER = """send the photos tomorrow|send photos of the maroon saree tomorrow|can you send me the photos later|please whatsapp the photos later|later send the photos|send photos after 6|send photos tomorrow morning|yes, send the photos tomorrow|yes send them later
+ఫోటోలు తర్వాత పంపండి|ఫోటోలు రేపు పంపండి|రేపు మెరూన్ చీర ఫోటోలు పంపండి|సాయంత్రం ఫోటోలు వాట్సాప్ చేయండి|ఫోటోలు పంపండి తర్వాత|అవును తర్వాత పంపండి|photos repu pampandi|photos tarvata pampandi
+फोटो बाद में भेजिए|फोटो कल भेज दीजिए|कल सुबह फोटो भेज देना|शाम को फोटो व्हाट्सएप कर दो|photo baad mein bhejo|हाँ, बाद में भेजो
+ಫೋಟೋ ನಾಳೆ ಕಳಿಸಿ|ಫೋಟೋಸ್ ಆಮೇಲೆ ಕಳಿಸಿ|ಸಂಜೆ ಫೋಟೋ ವಾಟ್ಸಾಪ್ ಮಾಡಿ|ಹೌದು ಆಮೇಲೆ ಕಳಿಸಿ|photo naale kalisi""".replace("\n", "|").split("|")
+NOW = """send photos now I will come tomorrow|tomorrow is the function please send photos|good morning send photos|good evening please send me the photos|send photos of the evening gown|the wedding is tomorrow send me maroon saree photos
+రేపు ఫంక్షన్ ఉంది ఫోటోలు పంపండి|ఫోటోలు పంపండి రేపు వస్తాను|ముందు ఫోటోలు పంపండి తర్వాత వస్తాను|कल शादी है फोटो भेज दो|फोटो भेज दो मैं कल आऊंगा|ನಾಳೆ ಮದುವೆ ಇದೆ ಫೋಟೋ ಕಳಿಸಿ|ಫೋಟೋ ಕಳಿಸಿ ನಾಳೆ ಬರ್ತೀನಿ""".replace("\n", "|").split("|")
+
+
+@pytest.mark.parametrize("said", LATER)
+def test_photos_for_later_are_not_sent_at_once(said: str) -> None:
+    names = SHOPS["saree"].names_item
+    assert cs.wish(said, names) is None and not cs.accepts(said, OFFER_EN, names)
+
+
+@pytest.mark.parametrize("said", NOW)
+def test_another_thing_is_tomorrow_the_photos_go_now(said: str) -> None:
+    assert cs.wish(said, SHOPS["saree"].names_item) == "send"
+
+
+# ---- the second request of a turn is never lost: what is not part of the photo wish stays over for the model ----------------------------------------------------
+SECOND = [
+    ("ఫోటోలు పంపండి, లొకేషన్ పంపండి", "లొకేషన్ పంపండి"),
+    ("ఫోటోలు పంపండి లొకేషన్ పంపండి", "లొకేషన్ పంపండి"),
+    ("లొకేషన్ పంపండి ఫోటోలు పంపండి", "లొకేషన్"),
+    ("లొకేషన్ మరియు ఫోటోలు పంపండి", "లొకేషన్"),
+    ("ఫోటోలు మరియు లొకేషన్ పంపండి", "లొకేషన్ పంపండి"),
+    ("ఫోటోలు పంపండి, అపాయింట్‌మెంట్ బుక్ చేయండి", "అపాయింట్‌మెంట్ బుక్ చేయండి"),
+    ("ఫోటోలు పంపండి మరియు డిస్కౌంట్ ఉందా", "డిస్కౌంట్ ఉందా"),
+    ("ఫోటోలు పంపండి, డిస్కౌంట్ ఉందా?", "డిస్కౌంట్ ఉందా?"),
+    ("ఫోటోలు పంపండి, ఆర్డర్ చేయాలి", "ఆర్డర్ చేయాలి"),
+    ("మెరూన్ చీర ఫోటోలు పంపండి, నాకు కాల్ చేయండి", "నాకు కాల్ చేయండి"),
+    ("ఫోటోలు పంపండి, సోమవారం వస్తాను", "సోమవారం వస్తాను"),
+    ("ఫోటోలు పంపండి, బ్లౌజ్ కుడతారా?", "బ్లౌజ్ కుడతారా?"),
+    ("फोटो भेजो और लोकेशन भेजो", "लोकेशन भेजो"),
+    ("फोटो भेज दीजिए, अपॉइंटमेंट बुक कर दीजिए", "अपॉइंटमेंट बुक कर दीजिए"),
+    ("फोटो भेज दीजिए लोकेशन भी भेज दीजिए", "लोकेशन भी भेज दीजिए"),
+    ("फोटो भेजो, डिस्काउंट है क्या?", "डिस्काउंट है क्या?"),
+    ("फोटो भेजो और ऑर्डर करना है", "ऑर्डर करना है"),
+    ("फोटो भेज दीजिए, सिलाई भी करते हैं क्या", "सिलाई भी करते हैं क्या"),
+    ("ಫೋಟೋ ಕಳಿಸಿ, ಲೊಕೇಶನ್ ಕಳಿಸಿ", "ಲೊಕೇಶನ್ ಕಳಿಸಿ"),
+    ("ಫೋಟೋ ಕಳಿಸಿ ಲೊಕೇಶನ್ ಕಳಿಸಿ", "ಲೊಕೇಶನ್ ಕಳಿಸಿ"),
+    ("ಫೋಟೋ ಕಳಿಸಿ, ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ", "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ"),
+    ("ಫೋಟೋ ಕಳಿಸಿ ಮತ್ತು ಡಿಸ್ಕೌಂಟ್ ಇದೆಯಾ", "ಡಿಸ್ಕೌಂಟ್ ಇದೆಯಾ"),
+    ("ಫೋಟೋ ಕಳಿಸಿ, ಆರ್ಡರ್ ಮಾಡಬೇಕು", "ಆರ್ಡರ್ ಮಾಡಬೇಕು"),
+    ("send me the photos, send the location", "send the location"),
+    ("send the photos and the location", "the location?"),
+    ("send me the location and photos", "send me the location?"),
+    ("send photos and book an appointment", "book an appointment"),
+    ("send photos, any discount?", "any discount?"),
+    ("send photos and I want to order one", "I want to order one"),
+    ("send photos where is your shop", "where is your shop?"),
+    ("send photos, my parcel did not come", "my parcel did not come"),
+    ("send photos and call me back", "call me back"),
+    ("photos pampandi, location pampandi", "location pampandi"),
+    ("photos bhejo aur location bhejo", "location bhejo?"),
+    ("photos kalisi, order madbeku", "order madbeku"),
+]
+ONLY_PHOTOS = """ఫోటోలు పంపండి, థాంక్యూ
+సరే అండి, ఫోటోలు పంపండి, ప్లీజ్
+మెరూన్ చీర, ఫోటోలు పంపండి
+నాకు మెరూన్ చీర కావాలి, ఫోటోలు పంపండి
+పెళ్లికి కావాలి, ఫోటోలు పంపండి
+ఫోటోలు పంపండి, ఇదే నంబర్ కి
+కంచి మరియు ధర్మవరం చీర ఫోటోలు పంపండి
+ఫోటోలు పంపండి అండి ఒకసారి
+हाँ जी, फोटो भेज दीजिए, धन्यवाद
+शादी के लिए चाहिए, फोटो भेज दीजिए
+फोटो भेजो, इसी नंबर पर
+लाल और हरी साड़ी की फोटो भेजो
+ಸರಿ, ಫೋಟೋ ಕಳಿಸಿ, ಥ್ಯಾಂಕ್ಸ್
+ಫೋಟೋ ಕಳಿಸಿ ಪ್ಲೀಸ್
+ಫೋಟೋ ಕಳಿಸಿ, ಮದುವೆಗೆ ಬೇಕು
+ಫೋಟೋ ಕಳಿಸಿ ರೀ ಒಂದ್ಸಲ
+hello, please send me the photos, thank you
+okay sir, send photos please, thanks
+send photos of maroon and green sarees
+send photos of chairs and sofas
+send photos and whatsapp them to this number
+I want a saree for my daughter's wedding, send photos
+if possible, send photos
+send me photos on whatsapp, to this same number
+photos pampandi andi, please
+photos bhej dijiye ji, thank you""".split("\n")
+
+
+@pytest.mark.parametrize(("said", "rest"), SECOND)
+def test_the_second_request_stays_over(said: str, rest: str) -> None:
+    names = SHOPS["saree"].names_item
+    assert cs.wish(said, names) == "send" and cs.rest_of(said, names) == rest
+
+
+@pytest.mark.parametrize("said", ONLY_PHOTOS)
+def test_politeness_items_and_occasions_leave_nothing_over(said: str) -> None:
+    names = SHOPS["saree"].names_item
+    assert cs.wish(said, names) == "send" and cs.rest_of(said, names) is None
+
+
+def test_a_yes_with_another_question_leaves_only_the_question() -> None:
+    names = SHOPS["saree"].names_item
+    assert cs.rest_of("okay send, what is the price", names) == "what is the price" and cs.rest_of("yes and how much is it", names) == "how much is it" and cs.rest_of("yes, send them to this number please", names) is None
+
+
+def test_no_sentence_of_the_review_that_only_asks_for_photos_leaves_anything_over() -> None:
+    over = []
+    for send, _, kind, ours, text in REVIEW["cases"]:
+        names = REVIEW_SHOPS[kind].names_item
+        rest = cs.rest_of(text, names, [ours]) if send else None
+        if rest is not None and not (cs._ASKS & set(matcher.tokens(rest)) or something_else(rest) or "?" in rest):
+            over.append((text, rest))
+    assert over == []

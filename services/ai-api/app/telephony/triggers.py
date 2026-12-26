@@ -8,6 +8,7 @@ import re
 import unicodedata
 
 from app.agents.register.address import gendered_words
+from app.borrowed_words import in_its_letters
 from app.opening.honesty import GOODS
 from app.text_rules import hindi_spellings
 
@@ -293,10 +294,39 @@ def asks_not_to_call(ours: str) -> bool:
     return any(last.endswith(bare(line.split(",", 1)[1])) for line in persona.DNC_CONFIRM.values())
 
 
+# "no more calls" in a Telugu, Hindi or Kannada sentence says what "do not call" says there (26 Dec 2026) ...
+_CALLS = tuple((re.compile(rf"(?:{words})(?![{script}])"), call) for words, script, call in (("కాల్స్", "\u0c00-\u0c7f", "కాల్"), ("कॉल्स|कॉलें", "\u0900-\u097f", "कॉल"), ("ಕಾಲ್ಸ್", "\u0c80-\u0cff", "ಕಾಲ್")))
+# ... and so does "do not disturb", when it is the CALLER who is disturbed, or nobody is named. "Do not disturb the doctor", "do not disturb our child", "do not disturb me NOW" say something else (review of 27 Dec 2026)
+_DISTURB = re.compile(r"(?<![\w\u0900-\u097f\u0c00-\u0cff])(?:disturb|డిస్టర్బ్|डिस्टर्ब|ಡಿಸ್ಟರ್ಬ್)(?![\w\u0900-\u097f\u0c00-\u0cff])")
+_ME = frozenset("నన్ను నన్నూ మమ్మల్ని నాకు మాకు मुझे मुझको हमें हमको ನನ್ನನ್ನು ನನ್ನನ್ನ ನನಗೆ ನಂಗೆ ನಮ್ಮನ್ನು ನಮ್ಮನ್ನ ನಮಗೆ me us".split())
+_WHOSE = frozenset("మా నా మీ మన मेरा मेरी मेरे हमारा हमारी हमारे आपका आपकी आपके ನನ್ನ ನಮ್ಮ ನಿಮ್ಮ my our your".split())
+_NOBODY_ELSE = frozenset("मुझ हम रात शाम दोपहर सुबह दिन संडे रविवार".split())   # "मुझ को", "रात को"
+_NO_OBJECT = frozenset("నేను మేము ಹಾಗೆ ಹೀಗೆ ಬೆಳಿಗ್ಗೆ ಬೆಳಗ್ಗೆ".split())   # words that only end like an object
+_OBJECT = re.compile(r"(?:(?<!ా)(?:ని|ను)|ನ್ನು|ನ್ನ|ಗೆ)$")
+_NOW = frozenset("ఇప్పుడు ఇప్పుడే अभी ಈಗ ಇವಾಗ now".split())
+_CALL_IN = ((re.compile("[\u0c00-\u0c7f]"), "కాల్"), (re.compile("[\u0900-\u097f]"), "कॉल"), (re.compile("[\u0c80-\u0cff]"), "ಕಾಲ್"))
+
+
+def _disturbs_the_caller(clause: str) -> bool:
+    words = re.findall(r"[^\W\d_][\w\u0900-\u097f\u0c00-\u0cff]*", clause)
+    if _NOW & set(words) or any(w not in _ME and w not in _NO_OBJECT and w not in _WHOSE and (_OBJECT.search(w) or (w == "को" and i and words[i - 1] not in _NOBODY_ELSE)) for i, w in enumerate(words)):
+        return False
+    at = next((i for i, w in enumerate(words) if _DISTURB.fullmatch(w)), 0)
+    return bool(_ME & set(words)) or not _WHOSE & set(words) or (at > 0 and words[at - 1] == "ನನ್ನ")   # ("ನನ್ನ disturb ಮಾಡಬೇಡಿ": "me", and "my" before a thing)
+
+
+def _as_call(text: str) -> str:
+    """Such a sentence with the word for "call" in it, as the lists below know it."""
+    for words, call in _CALLS:
+        text = words.sub(call, text)
+    ours = next((word for script, word in _CALL_IN if script.search(text)), None)
+    return text if ours is None or not _DISTURB.search(text) else "".join(_DISTURB.sub(ours, part) if _DISTURB.search(part) and _disturbs_the_caller(part) else part for part in re.split(r"([,.?!।;])", text))
+
+
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    heard = {_refusal_of(t) for t in hindi_spellings(_norm(text))}
+    heard = {_refusal_of(t) for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
 
 
@@ -361,16 +391,40 @@ _ASK_AND_TELL_US = re.compile(unicodedata.normalize("NFC",
 _LANDLORD = re.compile(r"(?:\b(?:house|flat)\s*|(?:ఇంటి|मकान|ಮನೆ)\s*)(?:owner|ఓనర్|యజమాని|मालिक|ओनर|ಓನರ್|ಮಾಲೀಕ)")   # nobody of the shop
 
 
+# no wish either (reviews of 26 and 27 Dec 2026): a bank's manager, a talk that was had, a talk that is not wanted, in both scripts. In doubt it IS a wish: "your bank manager", or "again" and any wish for a talk in the same turn
+_WHO = r"(?:owner|manager|ఓనర్|మేనేజర్|ओनर|मैनेजर|मालिक|ಓನರ್|ಮ್ಯಾನೇಜರ್|ಮಾಲೀಕ\w*)"
+_BANK = re.compile(unicodedata.normalize("NFC", r"(?:\bbank|బ్యాంక(?:్|ు)|बैंक|ಬ್ಯಾಂಕ್)\s+" + _WHO))
+_YOURS = re.compile(r"(?<![^\s,])(?:మీ|आप|आपका|आपकी|आपके|तुम्हारे|तुम्हारी|ನಿಮ್ಮ|your|aapke|mee)(?![^\s])")
+_NO_TALK = re.compile(unicodedata.normalize("NFC",
+    _WHO + r"\s*(?:जी\s+)?से\s+(?:मेरी\s+)?बात\s+(?:हो\s*(?:गई|गयी|चुकी)|हुई|कर\s+(?:ली|चुक\w*)|की\s+(?:थी|है)|नहीं\s+कर(?:नी|ना)(?!\S)|(?:करने|करनी|करना)\s+(?:की\s+)?(?:ज़रूरत\s+|जरूरत\s+)?(?:नहीं|नही))|"
+    + _WHO + r"\s*తో\s+(?:మాట్లాడాను|మాట్లాడేశాను|మాట్లాడేసాను|మాట్లాడాల్సిన\s+(?:అవసరం|పని)\s+లేదు|మాట్లాడక్కర్లేదు|మాట్లాడనవసరం\s+లేదు)|"
+    + _WHO + r"\s*ಜೊತೆ\s+(?:ಮಾತಾಡಿದೆ|ಮಾತಾಡಿದ್ದೇನೆ|ಮಾತಾಡಿದ್ದೀನಿ|ಮಾತಾಡಬೇಕಾಗಿಲ್ಲ|ಮಾತಾಡೋದು\s+ಬೇಡ)"))
+_AGAIN = re.compile(unicodedata.normalize("NFC", r"\bagain\b|फिर|दोबारा|दुबारा|वापस|एक\s+बार|మళ్ళీ|మళ్లీ|మరోసారి|ఇంకోసారి|ఇంకొకసారి|ಮತ್ತೆ|ಮತ್ತೊಮ್ಮೆ|ಇನ್ನೊಮ್ಮೆ|ಇನ್ನೊಂದು\s+ಸಲ"))
+_STILL = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:but|want|need|connect)\b|लेकिन|मगर|नहीं|नही|करनी|करना|करवा|करा|कराइ|बुला|चाहिए|కానీ|మాట్లాడాలి|మాట్లాడించ|మాట్లాడొచ్చా|కావాలి|ఇవ్వండి|ಆದರೆ|ಆದ್ರೆ|ಮಾತಾಡಬೇಕು|ಮಾತನಾಡಬೇಕು|ಮಾತಾಡಿಸ|ಬೇಕು|ಕೊಡಿ"))
+
+
+def _without_no_wish(t: str) -> str:
+    if _AGAIN.search(t) is None:
+        t = _NO_TALK.sub(lambda m: m.group() if _STILL.search(t, m.end()) else " ", t)
+    return _BANK.sub(lambda m: m.group() if _YOURS.search(re.split(r"[.?!।;]", t[: m.start()])[-1]) else " ", t)
+
+
 def _of_a_wish(text: str) -> str:
     """The turn without "I will ask somebody and tell you" and without a landlord: only those words go, so a wish anywhere else in the turn still counts, with or without a comma between."""
     spelled = hindi_spellings(_norm(text))[-1]
-    return _LANDLORD.sub(" ", _ASK_AND_TELL_US.sub(" ", spelled)) if _ASK_AND_TELL_US.search(spelled) or _LANDLORD.search(spelled) else text
+    if not any(rx.search(spelled) for rx in (_ASK_AND_TELL_US, _LANDLORD, _BANK, _NO_TALK)):
+        return text
+    return _without_no_wish(_LANDLORD.sub(" ", _ASK_AND_TELL_US.sub(" ", spelled)))
 
 
 def person_asked_explicitly(text: str) -> bool:
     """The caller asks to TALK to a human (a person, the owner, the manager): always a hand-over, even when the sentence also says "human"."""
     t = _norm(_of_a_wish(text))
-    return bool(_PERSON_LATIN.search(t)) or any(_norm(w) in t for w in _PERSON_INDIAN) or _team_asked(t)
+    if _PERSON_LATIN.search(t) or any(_norm(w) in t for w in _PERSON_INDIAN) or _team_asked(t):
+        return True
+    mixed = _norm(in_its_letters(t))   # "owner తో మాట్లాడాలి"; not "మా owner తో" (their own)
+    return mixed != t and any(any(_norm(w) in c for w in _PERSON_INDIAN) and not _NOT_OURS.search(c) for c in re.split(r"[.?!।;]", mixed))
 
 
 def _team_asked(t: str) -> bool:

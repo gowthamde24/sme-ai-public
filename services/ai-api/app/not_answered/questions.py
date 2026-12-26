@@ -50,6 +50,8 @@ def _tokens(text: str) -> list[str]:
 
 def clean(words: object, names: Iterable[str] = ()) -> str | None:
     """The customer's question without who they are, or None when nothing is left or it is about their own order or payment. `names`: what they are called, as far as we know it."""
+    from app.telephony.closing import polite_only
+    from app.telephony.language_rule import content_words
     from app.telephony.price_note import own_order
 
     known = {t for name in names for t in _tokens(str(name)) if len(t) > 2}
@@ -57,7 +59,8 @@ def clean(words: object, names: Iterable[str] = ()) -> str | None:
     text = " ".join(p for p in kept if p)
     if len(text) > MAX_QUESTION:
         text = text[:MAX_QUESTION].rpartition(" ")[0] or text[:MAX_QUESTION]
-    return None if len(plain(text)) < 4 or own_order(text) else text
+    small = not re.search(r"\d", text) and (not content_words(text) or polite_only(text))   # ("okay", "hello", "thank you": nothing was asked)
+    return None if len(plain(text)) < 4 or small or own_order(text) else text
 
 
 def _topic(raw: object, names: Iterable[str]) -> str | None:

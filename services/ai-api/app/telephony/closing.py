@@ -160,8 +160,9 @@ class InvitationFilter:
 _POLITE = ("thank you so much", "thank you", "thanks", "okay", "ok", "sir", "madam", "ji", "జీ", "ಜೀ", "जी", "andi", "మేడం", "మేడమ్", "సార్", "సర్", "మేడమ్ గారు", "सर", "मैडम", "मैम", "ಮೇಡಂ", "ಸರ್", "மேடம்", "சார்", "മാഡം", "സർ", "मॅडम", "అండీ", "అండి", "సరే", "ఓకే", "థాంక్స్", "థ్యాంక్స్", "థాంక్యూ", "ధన్యవాదాలు", "जी", "ठीक है", "धन्यवाद", "ರೀ", "ಸರಿ", "ಧನ್ಯವಾದ",
            "ಥ್ಯಾಂಕ್ಸ್", "சரிங்க", "சரி", "ங்க", "நன்றி", "ശരി", "നന്ദി", "बरं", "ठीक आहे",
            "ओके", "ओक", "ओके जी", "ಓಕೆ", "ಓಕೆ ರೀ", "ಓಕೇ",
-           "ఓ.కే", "ఓకె", "అలాగే", "అలాగేనండి", "సరేనండి", "సరేనండీ", "ఓకేనండి", "ओ.के", "ठीक", "अच्छा", "ಓ.ಕೆ", "ಒಕೆ", "ಆಯ್ತು", "alright", "all right", "fine")   # (24 Dec 2026, gate D: "okay" as a Hindi or Kannada recogniser writes it, the word of a synthetic call that ended after it)
-_THANKS = re.compile(r"\bthank|థాంక్|థ్యాంక్|ధన్యవాద|धन्यवाद|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|நன்றி|നന്ദി", re.IGNORECASE)
+           "ఓ.కే", "ఓకె", "అలాగే", "అలాగేనండి", "సరేనండి", "సరేనండీ", "ఓకేనండి", "ओ.के", "ठीक", "अच्छा", "ಓ.ಕೆ", "ಒಕೆ", "ಆಯ್ತು", "alright", "all right", "fine",
+           "థాంక్ యూ", "థ్యాంక్ యూ", "థ్యాంక్యూ", "थैंक यू", "थैंक्यू", "थैंक्स", "ಥ್ಯಾಂಕ್ ಯೂ", "ಥ್ಯಾಂಕ್ಯೂ", "ಥಾಂಕ್ ಯು")   # (24 Dec 2026, gate D: "okay" as a Hindi or Kannada recogniser writes it, the word of a synthetic call that ended after it)
+_THANKS = re.compile(r"\bthank|థాంక్|థ్యాంక్|ధన్యవాద|धन्यवाद|थैंक|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|ಥಾಂಕ್|நன்றி|നന്ദി", re.IGNORECASE)
 _NOTHING = (
     "no i am fine", "no i'm fine", "i am good", "i'm good", "no questions", "nothing else", "nothing more", "nothing", "that is all", "that's all", "thats all", "that is it", "that's it", "thats it", "all good", "not now", "no", "nope",
     "ledu", "ledhu", "em ledu", "emi ledu", "inkem ledu", "anthe", "vaddu",

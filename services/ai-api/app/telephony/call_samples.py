@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
-from app.opening.honesty import asked_beside
+from app.opening import honesty
 from app.outgoing import goal as goal_rules
 from app.send_on_request import matcher
 from app.telephony import photo_claims, triggers
@@ -169,11 +169,14 @@ _POLITE_IF = re.compile(r"if (?:you|u) (?:dont|do not) mind")
 _SENTENCES = re.compile(r"[.?!\u0964\n]+")
 
 
+_ONCE = re.compile(r"(?<!\S)(?:ఒక|ఒక్క) సారి(?!\S)|(?<!\S)ಒಂದು (?:ಸಾರಿ|ಸಲ)(?!\S)")   # "once" in two words: no number of things
+
+
 def _plain(text: str) -> str:
     """One line in lower case, the way the lists above are written: "don't" is "dont", "I'll" is "i ll", a joiner inside a word is dropped."""
     out = goal_rules.normalise(text).replace("\u093c", "").replace("\u200c", "").replace("\u200d", "")
     out = re.sub(r"n['\u2019]t\b", "nt", out)
-    return one_way(" ".join(out.replace("'", " ").replace("\u2019", " ").split()))
+    return _ONCE.sub(lambda m: "ఒకసారి" if m[0][0] == "ఒ" else "ಒಂದ್ಸಲ", one_way(" ".join(out.replace("'", " ").replace("\u2019", " ").split())))
 
 
 # a compound that names a thing or a service, not photos to look at: taken out before the words are read ("send me photos of your photo frames" still asks for photos)
@@ -201,7 +204,32 @@ def _is_photo(token: str) -> bool:
     return _NOUN.fullmatch(token) is not None
 
 
-Names = Callable[[str], bool]   # is this word one of an item of THIS business?
+Names = Callable[..., bool]   # is this word one of an item of THIS business? With the words around it (and its place among them) also for a figure: `_Shop.names_item`
+
+
+_LATER = _words(
+    "later afterwards after tomorrow tonight evening night morning monday tuesday wednesday thursday friday saturday sunday repu tarvata tarwata taruvata sayantram kal baad shaam subah naale nale amele aamele sanje "
+    "తర్వాత తరువాత తరవాత రేపు ఎల్లుండి సాయంత్రం రాత్రి రాత్రికి సాయంత్రానికి పొద్దున बाद कल परसों शाम सुबह रात ನಾಳೆ ನಾಡಿದ್ದು ಆಮೇಲೆ ನಂತರ ಸಂಜೆ ರಾತ್ರಿ ಬೆಳಿಗ್ಗೆ"
+)
+_BESIDE_LATER = _words("the a me us my please pls of on in by at some it them to all naaku nenu mein me ko ge ki నాకు నాకి అండి అండీ ప్లీజ్ కి कृपया प्लीज मुझे हमें को में ಗೆ ನನಗೆ ಪ್ಲೀಸ್ ರೀ")
+
+
+_IS_SO = _words("is are was hai hain undi ide है हैं था थी ఉంది ఉన్నాయి ಇದೆ ಇವೆ")   # "tomorrow IS the function": another thing is tomorrow
+
+
+def _later(clause: list[str], names: Names | None) -> bool:
+    """"Send the photos tomorrow", "ఫోటోలు తర్వాత పంపండి": between the word of time and the photos or the sending stand only words that ask, or an item. Not "tomorrow is the function, send photos", nor "send photos, I will come tomorrow"."""
+    toks = [t for t in clause if t not in _BESIDE_LATER]
+    ours = [i for i, t in enumerate(toks) if _is_photo(t) or t in _SHOWN or _is_send(t)]
+    for i, t in enumerate(toks):
+        if t not in _LATER or (i and toks[i - 1] == "good"):   # ("good morning")
+            continue
+        behind, before = [j for j in ours if j > i], [j for j in ours if j < i]
+        if behind and t != "after" and not _IS_SO & {*toks[:behind[0]]} and _clear([w for w in toks[i:behind[0]] if w not in _LATER], names):
+            return True
+        if before and _clear([w for w in toks[before[-1]:i] if w not in _LATER], names) and (t == "after" or all(w in _LATER or w.isdigit() for w in toks[i:])):
+            return True
+    return False
 
 
 def wish(text: str, names: Names | None = None, before: Sequence[str] = ()) -> str | None:
@@ -220,6 +248,8 @@ def wish(text: str, names: Names | None = None, before: Sequence[str] = ()) -> s
         whatsapp = any(_WHATSAPP.fullmatch(t) for t in toks)
         shown = whatsapp and any(t in _SHOWN for t in toks)
         if not (photo or sample or shown):
+            continue
+        if any(_later(part, names) for part in clauses):   # the model answers
             continue
         if any(_NEVER & set(part) or "no need" in " ".join(part) for part in clauses if any(_is_photo(t) or t in _SHOWN or _SEND.fullmatch(t) for t in part)):
             continue
@@ -261,7 +291,9 @@ _YES_WORDS = _words(
 )
 # "भेज दीजिए ना", "हाँ ना": it only asks nicely there. Anywhere else ना is a no
 _NICELY = re.compile(r"((?<!\S)(?:(?:भेज|डाल|दिखा)(?:िए|िये|ो|ओ|इए|इये)?|whatsapp|bhej(?:o|iye)?)(?: (?:कर|करो|कीजिए|कीजिये|दो|दें|दीजिए|दीजिये|देना|kar|karo|do|dijiye|dena))*|(?<!\S)(?:हाँ|हां|haan)) (?:ना|na)(?!\S)")
+_BOTH = _words("both రెండూ दोनों ಎರಡೂ rendu dono eradu")
 _ONE = _words("one oka okka ek ondu ఒక ఒక్క एक ಒಂದು")
+_ONE_BEHIND = _words("okati ఒకటి ఒక్కటి एक ಒಂದು")   # "చీర ఒకటి": one saree
 _I_LOOK = _words("చూస్తాను చూస్తా చూసి చెప్తాను చెప్తా देखता देखती देखकर बताता बताती ನೋಡ್ತೀನಿ ನೋಡಿ ಹೇಳ್ತೀನಿ chustanu chusi cheptanu dekhta dekhti dekhkar batata batati nodtini nodi heltini")   # "send, I will look and tell you": with a word of sending only
 _ASKS_PRICE = _words("how much is it price rate what entha dhara kitna kitne ka hai ధర రేటు ఎంత దాని కి కు कितना कितने का है दाम कीमत ಎಷ್ಟು ಬೆಲೆ")   # "yes send, how much is it" without the comma that recognisers leave out
 _IF_SO = re.compile(r"\bif (?:so|yes|possible|any|available)\b")
@@ -278,15 +310,18 @@ def _is_send(tok: str) -> bool:
 
 def _clear(toks: Collection[str], names: Names | None) -> bool:
     """Only words that ask, point or name an item or a colour?"""
-    return all(t in _CLEAR or _is_send(t) or _is_photo(t) or t in _CLOTHES or _KIND_SHOWN.fullmatch(t) or (names is not None and names(t)) or _colour(t) is not None or t.isdigit() or matcher._is_gendered_title(t) for t in toks)
+    said = list(toks)
+    return all(t in _CLEAR or _is_send(t) or _is_photo(t) or t in _CLOTHES or _KIND_SHOWN.fullmatch(t) or (names is not None and names(t)) or _colour(t) is not None or t.isdigit() or (names is not None and names(t, said, i)) or matcher._is_gendered_title(t) for i, t in enumerate(said))
 
 
 def _counts_items(toks: Sequence[str], names: Names | None) -> bool:
-    """"One chicken biryani", "రెండు బిర్యానీ", "send 2": so many are ordered, not shown. Not "3 BHK", not "the maroon one", not with a word for photos."""
+    """"One chicken biryani", "రెండు బిర్యానీ", "send 2": so many are ordered, not shown. Not "3 BHK", not "the maroon one", not the figure of a name ("iPhone 15"), not with a word for photos."""
     if any(_is_photo(t) for t in toks):
         return False
     for i, t in enumerate(toks):
         after = toks[i + 1] if i + 1 < len(toks) else ""
+        if t.isdigit() and names is not None and names(t, toks, i):
+            continue
         if _in_english(after) == "bhk" or after in _UNITS or (t == "दो" and i and (_is_send(toks[i - 1]) or toks[i - 1] in ("कर", "whatsapp"))):   # ("भेज दो": give, not two)
             continue
         if t.isdigit() or ((t in _NUMBERS or t in _ONE) and (after in _CLOTHES or _colour(after) is not None or (names is not None and names(after)))):
@@ -324,19 +359,161 @@ _ASKS = frozenset(
 )
 
 
-def beside(text: str, names: Names | None = None, before: Sequence[str] = ()) -> str | None:
-    """What else the turn asks ("... and what is the price?"), for the model to answer; None when it asks for photos only."""
-    def is_it(part: str) -> bool:
-        return wish(part, names, before) is not None
+# talk around a wish: it asks for nothing of its own
+_POLITE = _words(
+    "no bye thank thanks thankyou welcome bro hey namaste namaskar namaskaram dhanyavad dhanyavadalu great good nice super be so much very then well actually see look like looking interested i m s id my our mine if possible maa naa "
+    "బై థాంక్స్ థాంక్యూ థ్యాంక్స్ థ్యాంక్యూ ధన్యవాదాలు నమస్తే నమస్కారం హలో మరి అయితే సూపర్ బాగుంది చాలా చూడాలని అనుకుంటున్నాను చూస్తున్నాను నేను మేము మా నా కోసం చేయండి "
+    "बाय धन्यवाद शुक्रिया थैंक्यू थैंक्स नमस्ते हैलो बहुत अच्छा बढ़िया मैं हम हमको मुझको था थी थे करो कीजिए सकते सकती "
+    "ಬೈ ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ಥ್ಯಾಂಕ್ಸ್ ಥ್ಯಾಂಕ್ಯೂ ನಮಸ್ಕಾರ ಹಲೋ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ ನಾನು ನಾವು ಮಾಡಿ ಇದೆ ಸರಿನಾ"
+)
+_NO_TALK = _words("price prices budget rate range phone number mobile call calling shop store work works time buy purchase ఫోన్ కాల్ నంబర్ నెంబర్ తర్వాత")   # in the lists of small words, but they are asked for
 
-    rest = asked_beside(text, is_it)
-    if rest is not None and wish(text) is None and not (_ASKS & set(matcher.tokens(rest)) or "?" in rest or something_else(_plain(rest))):
-        rest = None   # "any maroon sarees, if there are, send them on WhatsApp": the words around the wish ask nothing
-    if rest is not None:
-        return rest
-    parts = [p.strip(" ,.?!") for p in _AND.split(" ".join((text or "").split()))]
-    others = [p for p in parts if p and not is_it(p) and _ASKS & set(matcher.tokens(p))]
-    return " ".join(others) + "?" if len(parts) > 1 and others else None
+
+_GREETING = re.compile(r"\bgood (?:morning|afternoon|evening|night|day)\b")
+
+
+def _so_many(part: str, names: Names | None) -> bool:
+    """A number, or "one" before or behind an item: an order ("one biryani", "3 green sarees", "చీర రెండు"). Not "the maroon one", "3 BHK", "iPhone 15", nor so many photos."""
+    toks = matcher.tokens(_plain(part))
+    if any(_is_photo(t) for t in toks):
+        return False
+    items = [i for i, t in enumerate(toks) if t in _CLOTHES or t in _KINDS or (_colour(t) is None and names is not None and names(t))]
+    for i, t in enumerate(toks):
+        after = toks[i + 1] if i + 1 < len(toks) else ""
+        if _in_english(after) == "bhk" or (t == "दो" and i and (_is_send(toks[i - 1]) or toks[i - 1] in ("कर", "whatsapp"))) or (t.isdigit() and names is not None and names(t, toks, i)):
+            continue
+        if (t.isdigit() or t in _NUMBERS) and (items or _colour(after) is not None or any(_colour(w) is not None for w in toks[i + 1:])):
+            return True
+        if (t in _ONE and any(i < j <= i + 3 for j in items)) or (t in _ONE_BEHIND and i - 1 in items):
+            return True
+    return False
+
+
+def _only_talk(part: str, names: Names | None) -> bool:
+    """Do these words ask for nothing but the photos: politeness, a yes, an item, who it is for? Any OTHER word is something else the caller said: no list of what that may be."""
+    line = _NICELY.sub(r"\1", to_a_number(_GREETING.sub(" ", _POLITE_IF.sub(" ", _plain(part)))))
+    toks = matcher.tokens(line)
+    if _ASKS & set(toks) or something_else(line) or _so_many(part, names) or (part.rstrip().endswith("?") and len(toks) > 1):
+        return False
+    return all(t not in _NO_TALK and (t in _POLITE or t in _YES_WORDS or t in _I_LOOK or t in _LITTLE or t in _GENERAL or t in _REACTIONS or _WANT.fullmatch(t) is not None or _clear([t], names)) for t in toks)
+
+
+def _asks_else(part: str) -> bool:
+    line = _plain(part)
+    return something_else(line) or bool((_ASKS - {"what", "how", "which", "who"}) & set(matcher.tokens(line)))
+
+
+_VERB_ENDS = re.compile(r"^(?:(?:दो|दें|दीजिए|दीजिये|दीजिएगा|देना|कर|do|dijiye|dena|चाहिए|ना|na|please|ప్లీజ్|అండి|అండీ|ರೀ)(?:\s+|$))+")   # of "भेज दो", behind the word of sending
+
+
+_QUESTION = _words("what how when where which")   # begins a question of its own. Not "price", "address": "send a photo of the price list"
+_UNFINISHED = _words("you u i we the a can could will would please")   # "when will you | send the photos" is one question
+
+
+def _two_in_one(part: str, is_it: Callable[[str], bool], names: Names | None) -> str | None:
+    """What stands beside the wish where the recogniser wrote no comma: "ఫోటోలు పంపండి లొకేషన్ పంపండి", "send photos where is your shop"."""
+    words = part.split()
+    toks = [matcher.tokens(_plain(w)) for w in words]
+    for i in range(1, len(words)):
+        left, right = " ".join(words[:i]), " ".join(words[i:])
+        sent = any(_is_send(t) for t in toks[i - 1]) or _BY_WHATSAPP.search(_plain(left)) is not None
+        if (sent or _QUESTION & set(toks[i])) and is_it(left) and not is_it(right) and not _only_talk(_VERB_ENDS.sub("", right).rstrip(" ?"), names) and (sent or _asks_else(right)):
+            return _VERB_ENDS.sub("", right)
+        if (sent or any(_is_send(t) for t in toks[i])) and is_it(right) and not is_it(left) and _asks_else(left) and not _UNFINISHED & set(toks[i - 1]):
+            return left
+    return None
+
+
+def _of_the_wish(part: str, others: Sequence[str], names: Names | None) -> bool:
+    """"Photos of chairs AND sofas", "kanchi AND dharmavaram saree photos": half of what the photos are of. Not "photos and the catalogue price"."""
+    def item(line: str) -> bool:
+        return any(t in _CLOTHES or t in _KINDS or t in _GENERAL or _colour(t) is not None or (names is not None and names(t)) for t in _tokens(line) if t not in _NO_TALK)
+
+    toks = matcher.tokens(_plain(part))
+    if _asks_else(part) or _so_many(part, names):
+        return False
+    return any(_is_photo(t) for t in toks) or (len(toks) <= 3 and not any(_is_send(t) for t in toks) and (item(part) or any(" of " in f" {_plain(o)} " or item(o) for o in others)))
+
+
+def _pieces(text: str, is_it: Callable[[str], bool], names: Names | None) -> list[tuple[str, bool]]:
+    """Everything the turn says besides its wish for photos, in the caller's words, and whether a question mark stands behind it."""
+    kept: list[tuple[str, bool]] = []
+    for found in honesty._CLAUSES.finditer(" ".join((text or "").split())):
+        clause = found.group().strip()
+        if not clause.strip(" .?!\u0964;,") or (_only_talk(clause, names) and not is_it(clause)) or honesty.is_identity_question(clause):   # ("is this a robot?" has its own answer)
+            continue
+        if not is_it(clause):
+            kept.append((_YES.sub("", clause, count=1).lstrip(" ,.!") or clause, False))
+            continue
+        parts = [p.strip() for p in _AND.split(clause) if p.strip()]
+        for n, part in enumerate(parts):
+            if is_it(part):
+                rest = _two_in_one(part, is_it, names)
+            else:
+                rest = None if _only_talk(part, names) or (len(parts) > 1 and _of_the_wish(part, parts[:n] + parts[n + 1:], names)) else part
+            if rest:
+                kept.append((rest.strip(" ,.?!"), clause.endswith("?") or bool(_ASKS & set(matcher.tokens(rest)))))
+    return kept
+
+
+def _left_over(text: str, is_it: Callable[[str], bool], names: Names | None) -> str | None:
+    """These pieces as one line for the model."""
+    out = " ".join(piece + "?" * asks for piece, asks in _pieces(text, is_it, names)).strip(" ,")
+    return re.sub(r"^\W*(?:and|also|aur|mariyu|మరియు|और|ಮತ್ತು)\s+", "", out, flags=re.IGNORECASE) or None
+
+
+def beside(text: str, names: Names | None = None, before: Sequence[str] = ()) -> str | None:
+    """What else the turn says ("... and what is the price?", "..., send the location"), for the model to answer; None when it asks for photos only. Until 26 Dec 2026 two lists said what may stay over, and what they did not know was lost ("లొకేషన్ పంపండి")."""
+    return _left_over(text, lambda part: wish(part, names, before) is not None, names)
+
+
+_COMES = re.compile(r"(?:come|coming|visit|visiting|vasta|vastha|vastanu|vasthanu|vastamu|vastam|aaunga|aaungi|aunga|aungi|aayenge|bartini|bartivi|barteeni)|(?:వస్తా|వస్తున్నా|విజిట్)[\u0c00-\u0c7f]*|(?:आऊंगा|आऊंगी|आऊँगा|आऊँगी|आएंगे|आएँगे|आयेंगे|आना|विजिट)|(?:ಬರ್ತೀ|ಬರ್ತಿ|ಬರುತ್ತೇ|ವಿಸಿಟ್)[\u0c80-\u0cff]*")
+_ABOUT_ELSE = _words(   # words around an order, a visit, a price that name no item
+    "book make place want order ordering i ll we am come at am pm oclock monday tuesday wednesday thursday friday saturday sunday morning evening afternoon today tomorrow later cheyali cheyyali cheyandi karna karni hai madbeku madi there undi unda ideya "
+    "బుక్ చేయాలి చెయ్యాలి చేయాలని చేస్తాను చేయండి ఇవ్వాలి ఉందా సోమవారం మంగళవారం బుధవారం గురువారం శుక్రవారం శనివారం ఆదివారం ఉదయం సాయంత్రం మధ్యాహ్నం రేపు ఈరోజు తర్వాత "
+    "बुक करना करनी करवाना कर है सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार सुबह शाम दोपहर कल आज बाद "
+    "ಬುಕ್ ಮಾಡಬೇಕು ಮಾಡ್ಬೇಕು ಮಾಡಿ ಇದೆಯಾ ಸೋಮವಾರ ಮಂಗಳವಾರ ಬುಧವಾರ ಗುರುವಾರ ಶುಕ್ರವಾರ ಶನಿವಾರ ಭಾನುವಾರ ಬೆಳಿಗ್ಗೆ ಸಂಜೆ ನಾಳೆ ಇವತ್ತು ಆಮೇಲೆ"
+)
+
+
+def _no_item_in(piece: str, names: Names | None) -> bool:
+    """Is this clearly about something else (a place, an order, a price, a visit), with no item in it, ours or one we do not know? One word that nobody knows ("the price of the paithani") and it is not clear."""
+    toks = matcher.tokens(_plain(piece))
+    other = [something_else(t) or t in _ASKS or _COMES.fullmatch(t) is not None for t in toks]
+    return any(other) and all(o or t in _ABOUT_ELSE or (_only_talk(t, None) and t not in _CLOTHES and _colour(t) is None and not (names is not None and names(t))) for t, o in zip(toks, other, strict=True))
+
+
+_AND_WORDS = _words("and also plus aur mariyu inka alage మరియు ఇంకా అలాగే और ಮತ್ತು ಹಾಗೆ")
+
+
+def _of_something_else(text: str) -> bool:
+    """"A photo of the price list", "price list ఫోటో", "ऑर्डर की फोटो": what the photo is OF is no item. Such a turn is never cut: without its own words it would be a wish for any photo."""
+    for clause in re.split(r"[.?!,;\u0964\n]+", _plain(text)):
+        toks = matcher.tokens(clause)
+        for i, t in enumerate(toks):
+            if not _is_photo(t):
+                continue
+            if toks[i + 1:i + 2] == ["of"] or toks[i + 1:i + 2] == ["for"]:
+                behind = next((j for j in range(i + 2, len(toks)) if toks[j] in _AND_WORDS or toks[j] in _QUESTION or _is_send(toks[j])), len(toks))
+                if something_else(" ".join(toks[i + 2:behind])):
+                    return True
+            near = toks[max(0, i - 2):i]
+            if near and something_else(near[-1]):
+                return True
+            if len(near) == 2 and something_else(near[0]) and not (near[1] in _ASKS or near[1] in _AND_WORDS or near[1] in _ABOUT_ELSE or _is_send(near[1]) or _WANT.fullmatch(near[1]) or near[1] in _POLITE):
+                return True
+    return False
+
+
+def _photos_only(text: str, names: Names | None, before: Sequence[str]) -> str:
+    """The turn for `choose`, without its other request: "లొకేషన్" and "ऑर्डर" were read there as things the shop does not have, and no photo went."""
+    out = " ".join((text or "").split())
+    if _of_something_else(out):
+        return out
+    for piece, _ in _pieces(text, lambda part: wish(part, names, before) is not None, names):
+        if _no_item_in(piece, names):
+            out = out.replace(piece, " ", 1)
+    return out
 
 
 _YES = re.compile(r"^\W*(?:yes|yeah|yep|sure|ok|okay|haan|haa|ha|ji|avunu|avunandi|sare|howdu|haudu|sari|అవును\S*|అవునండ\S*|హా|హాఁ|సరే\S*|हाँ|हां|जी|ठीक|ಹೌದು|ಹೌದ್ರಿ|ಹೂಂ|ಸರಿ)(?![\w\u0900-\u0963\u0c00-\u0c7f\u0c80-\u0cff])", re.IGNORECASE)
@@ -402,7 +579,8 @@ def accepts(text: str, ours_last: str, names: Names | None = None) -> bool:
 
 def _items_only(text: str, names: Names | None) -> str:
     """The words of a clear turn that say WHICH item: "yeah, sure, send the maroon one" is "maroon"."""
-    kept = [t for t in matcher.tokens(_plain(text)) if t in _EVERY or t.isdigit() or _colour(t) is not None or t in _CLOTHES or (names is not None and names(t))]
+    toks = matcher.tokens(_plain(text))
+    kept = [t for i, t in enumerate(toks) if t in _EVERY or t.isdigit() or _colour(t) is not None or t in _CLOTHES or (names is not None and (names(t) or names(t, toks, i)))]
     return " ".join(kept) or "photos"
 
 
@@ -410,9 +588,7 @@ def rest_of(text: str, names: Names | None = None, before: Sequence[str] = ()) -
     """What the model still has to answer of a turn the photos were said to."""
     if wish(text, names, before) is not None:
         return beside(text, names, before)
-    if not _ASKS & set(matcher.tokens(_plain(text))):
-        return None
-    return re.sub(r"^\W*(?:and|aur|mariyu|और)\s+", "", _YES.sub("", text, count=1).strip(" ,.!"), flags=re.IGNORECASE) or None
+    return _left_over(text, lambda part: any(_is_send(t) for t in matcher.tokens(_plain(part))) and not _asks_else(part), names)   # (a yes to our offer)
 
 
 # ---- which photos ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -569,6 +745,7 @@ _SORTS = _words("special wedding weddings marriage party festival function famil
 _OF = _words("ka ki ke का की के")
 # what a detail is counted in: a line with only these beside a number names no item ("22 carat", "1 kg", "in 4 days")
 _UNITS = _words("carat carats karat ct kg kgs kilo kilos gram grams gm gms litre litres liter ml km kms cm mm inch inches feet foot ft sq yards yard acre acres size sizes gb tb ram year years month months hour hours minute minutes percent emi model క్యారెట్ కిలో గ్రాము గ్రాములు కిలోమీటర్లు సైజ్ కేజీ कैरेट किलो ग्राम साइज ಕ್ಯಾರೆಟ್ ಕಿಲೋ ಗ್ರಾಂ ಸೈಜ್")
+_BY_WEIGHT = _words("kg kgs kilo kilos gram grams gm gms litre litres liter ml కిలో గ్రాము గ్రాములు కేజీ किलो ग्राम ಕಿಲೋ ಗ್ರಾಂ")   # "1 kg mysore pak" is an order also where the name says so
 _EVERY = _words("all any anything every everything whichever anni anne edaina evaina sab sabhi koi ella yavudadru అన్ని అన్నీ ఏదైనా ఏవైనా सब सभी कोई ಎಲ್ಲಾ ಎಲ್ಲ ಯಾವುದಾದರೂ colours colors కలర్స్ రంగులు कलर्स रंगों ಕಲರ್ಸ್")   # "in all colours": the colour said before no longer holds
 _PREDICATE = re.compile(r"[\u0c00-\u0c7f]+(?:ున్నాయి|ుంటాయి|ుంటుంది|ింది|ాయి|ుంది)|[\u0c80-\u0cff]+(?:ುತ್ತೆ|ುತ್ತದೆ|ತ್ತೆ)")
 _LIST_PRICE = 100   # a bare number from here on, in a sentence of ours, is a price
@@ -700,6 +877,7 @@ class _Shop:
             if isinstance(photo, str):
                 saved = [c for x in item.get("colours") or [] for t in matcher.tokens(str(x)) if (c := _colour(t)) is not None]
                 self.items.append(_item(photo, str(item.get("name") or ""), str(item.get("fabric") or ""), saved))
+        self._named = [_tokens(str(item.get("name") or "")) for item in items if isinstance(item.get("photo_id"), str)]
         self._with: dict[str, set[int]] = {}   # word of a name -> items
         for i, it in enumerate(self.items):
             for word in it.words:
@@ -716,14 +894,30 @@ class _Shop:
                 self._hits[word] = frozenset(i for name, having in self._with.items() if _same(word, name) for i in having)
         return self._hits[word]
 
-    def names_item(self, tok: str) -> bool:
-        """Is this word one of an item here (its name, its kind, its colour), and not a word for anything ("new", "with", a number)?"""
+    def names_item(self, tok: str, said: Sequence[str] = (), at: int = -1) -> bool:
+        """Is this word one of an item here (its name, its kind, its colour), and not a word for anything ("new", "with", a number)? `said`, `at`: the words it stands among and its place, for a figure or its unit in a name."""
+        if at >= 0 and (tok.isdigit() or tok in _UNITS):
+            return tok not in _BY_WEIGHT and any(self._in_name(name, said, at) for name in self._named)
         if tok in _NUMBERS or tok.isdigit() or tok in _UNITS:
             return False
         kind = _in_english(tok)
         if (colour := _colour(tok)) is not None:
             return any(colour in item.colours for item in self.items)
         return (tok in _CLOTHES or kind.rstrip("s") in _KINDS or not _names_nothing(tok)) and bool(self.hits(tok))
+
+    @staticmethod
+    def _in_name(name: list[str], said: Sequence[str], at: int) -> bool:
+        """"15" of "iPhone 15", "22" and "carat" of "Gold chain 22 carat": after the same word as in the name, or before its unit, and another word of that name is said too."""
+        if not any(not t.isdigit() and t not in _UNITS and t not in _FILLER and any(_same(t, n) for n in name) for t in said):
+            return False
+        for i, n in enumerate(name):
+            if n != said[at]:
+                continue
+            before = i > 0 and at > 0 and _same(said[at - 1], name[i - 1])
+            behind = i + 1 < len(name) and at + 1 < len(said) and _same(said[at + 1], name[i + 1])
+            if (before and not (behind and name[i + 1] in _BY_WEIGHT)) or (behind and name[i + 1] in _UNITS and name[i + 1] not in _BY_WEIGHT):   # ("send 6 cupcakes" is an order, also of a "box of 6 cupcakes")
+                return True
+        return False
 
     # ---- reading a line ----
     def _take(self, toks: list[str], out: _Heard, *, ours: bool, whole: bool) -> None:
@@ -1082,12 +1276,24 @@ class CallSamples:
     def rest_of(self, text: str, before: Sequence[str] = ()) -> str | None:
         return rest_of(text, self.names, before)
 
-    def asked(self, texts: list[str], ours_last: str, language: str, before: Sequence[str] = ()) -> str | None:
-        """The text of this turn that asks for photos, or None: then nothing here acts. `before`: the lines before it, the newest first."""
+    def _choice(self, texts: list[str], context: list[str], ours: Collection[str] | None) -> Choice:
+        texts = [_photos_only(t, self.names, context) if wanted(t) else _items_only(t, self.names) for t in texts]   # (a yes or items on WhatsApp: `choose` would look for a thing called "tappakunda")
+        plain = {line: _without_how(line, self.names) for line in ours or ()}
+        context, ours = [plain.get(line, line) for line in context], None if ours is None else list(plain.values())
+        try:
+            return choose(texts, context, self._shop or self._items, ours)
+        except Exception as exc:  # noqa: BLE001 - only the class: never the words. The caller hears the to-do line, never silence
+            log.warning("call_samples not_chosen why=%s", exc.__class__.__name__)
+            return Choice()
+
+    def asked(self, texts: list[str], ours_last: str, language: str, before: Sequence[str] = (), ours: Collection[str] | None = None) -> str | None:
+        """The text of this turn that asks for photos, or None: then nothing here acts. `before`: the lines before it, the newest first; `ours`: those of them that are ours."""
         if not self.on or language not in LINES:
             return None
         for t in texts:
-            if self.accepts(t, ours_last) or (kind := self.wish(t, before)) == "send" or (kind == "ask" and beside(t) is None):   # ("I want to see photos, and what is the price?": the model answers and may offer the photos itself)
+            if self.accepts(t, ours_last) or (kind := self.wish(t, before)) == "send" or (kind == "ask" and beside(t, self.names, before) is None):   # ("I want to see photos, and what is the price?": the model answers and may offer the photos itself)
+                if _BOTH & set(matcher.tokens(_plain(t))) and not wanted(t) and len(self._choice([t], list(before), ours).photo_ids) != 2:   # "yes, both", and it is not clear which two: the model answers
+                    return None
                 return t
         return None
 
@@ -1116,14 +1322,7 @@ class CallSamples:
             log.info("call_samples outcome=ask")
             yield words["ask"]
             return
-        texts = [t if wanted(t) else _items_only(t, self.names) for t in texts]   # (a yes or items on WhatsApp: `choose` would look for a thing called "tappakunda")
-        plain = {line: _without_how(line, self.names) for line in ours or ()}
-        context, ours = [plain.get(line, line) for line in context], None if ours is None else list(plain.values())
-        try:
-            choice = choose(texts, context, self._shop or self._items, ours)
-        except Exception as exc:  # noqa: BLE001 - only the class: never the words. The caller hears the to-do line, never silence
-            log.warning("call_samples not_chosen why=%s", exc.__class__.__name__)
-            choice = Choice()
+        choice = self._choice(texts, context, ours)
         yield words["first"]
         self._work = asyncio.ensure_future(self._do(choice, language if language in INTRO else "en"))
         done, _ = await asyncio.wait({self._work}, timeout=SEND_WAIT_S)

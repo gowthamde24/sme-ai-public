@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.agents.register.address import gendered_words
+from app.borrowed_words import in_its_letters
 from app.outgoing import goal as goal_rules
 
 _WORD = re.compile(r"[a-z0-9]+")
@@ -149,7 +150,7 @@ def residue(text: str, name_tokens: frozenset[str] = frozenset(), *, colours_ok:
     toks = tokens(text)
     left: list[str] = []
     for i, tok in enumerate(toks):
-        if tok in ALLOWED or _ALLOWED_STEMS.fullmatch(tok) or _is_gendered_title(tok):
+        if tok in ALLOWED or _ALLOWED_STEMS.fullmatch(in_its_letters(tok)) or _is_gendered_title(tok):
             continue
         if colours_ok and colour_of(tok) is not None:
             continue

@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.assistant.language import ROMAN_WORDS
+from app.borrowed_words import in_its_letters
 from app.conversation.endpointing import rms
 from app.conversation.parts import Opens, StreamingStt, SttEvent
 from app.telephony import language_rule, language_signs
@@ -176,7 +177,7 @@ def caller_backs(text: str, language: str) -> bool:
     """The call's own recogniser wrote enough of the language's letters into the caller's turn (a Telugu-locked recogniser writes some Kannada letters when Kannada is spoken: a real call, 24 Dec 2026)."""
     from app.assistant.language import _counts
 
-    per, _ = _counts(text)
+    per, _ = _counts(in_its_letters(text))   # ("photo WhatsApp ಮಾಡಿ" backs Kannada as "ಫೋಟೋ ವಾಟ್ಸಾಪ್ ಮಾಡಿ" does)
     mine = int(per.get(language, 0))  # type: ignore[call-overload]
     indian = sum(int(per.get(lang, 0)) for lang in ("te", "hi", "kn", "ta", "ml"))
     return mine >= CALLER_MIN_LETTERS and mine >= CALLER_SHARE * indian

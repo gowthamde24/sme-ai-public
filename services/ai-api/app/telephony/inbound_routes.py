@@ -16,7 +16,7 @@ from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from datetime import timedelta, timezone
-from functools import partial
+from functools import lru_cache, partial
 from typing import Any, cast
 
 from fastapi import APIRouter, Request, WebSocket
@@ -38,7 +38,10 @@ from app.conversation.pronounce import default_pronunciations
 from app.conversation.providers import (
     REPLY_MAX_TOKENS,
     STT_OPENS,
+    V3,
+    V4,
     AnthropicStream,
+    Fell,
     SarvamChatStream,
     SarvamRealtimeStt,
 )
@@ -71,6 +74,7 @@ from app.telephony import (
     shop_hours,
     visit_message,
     visit_week,
+    word_hints,
 )
 from app.telephony.call_opening import call_opening
 from app.telephony.call_session import CallPlan, run_call
@@ -265,7 +269,7 @@ def goal_amounts(text: str) -> frozenset[int]:
 
 
 def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str, training: dict[str, Any] | None = None, visit_labels: tuple[str, ...] = (), assistant: str | None = None,
-                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "", listen_turns: int = 0, languages: frozenset[str] = frozenset(), goal_pack: FactPack | None = None, own: copies.Own | None = None) -> tuple[Parts, str]:
+                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "", listen_turns: int = 0, languages: frozenset[str] = frozenset(), goal_pack: FactPack | None = None, own: copies.Own | None = None, hints_for: Callable[[str], tuple[str, ...]] | None = None) -> tuple[Parts, str]:
     """The Live-talk parts for a phone caller: the recogniser in the CALL's language (te-IN on a Telugu line; owner, 6 Nov 2026: "auto" let a caller's "hello" turn a Telugu call English),
     following the call when it switches (app/telephony/language_rule.py), the workspace's default voices, the phone model (Haiku unless TELEPHONY_LLM=sarvam),
     the phone persona's system prompt (approved facts only: none yet for an inbound sandbox call, so it answers what it can and offers to pass on the rest) and the inbound opening line, which says it is an AI."""
@@ -348,9 +352,19 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     tts.knows(goal_pack or fact_pack.build(None) if goal_call else pack or (fact_pack.build(None) if no_prices else None))   # a bare "14,000" said as a price is checked like "Rs 14,000"
     if outbound is not None and outbound.goal:
         tts.own_numbers |= numbers_in(outbound.goal)   # an order number in the goal is no invented price
+    # the words of the business (STT_WORD_HINTS). Only for saaras:v3-realtime: on saaras:v4 they made it write words nobody had said, or did nothing (measured 26 Dec 2026), so v4 is never sent any, and neither is the second recogniser
+    hints = hints_for if hints_for is not None and bv.stt_word_hints and bv.stt_model == V3 else lambda lang: ()
+    fell = Fell()   # one failure of the newer request, and the rest of the call is heard as before (providers.SarvamRealtimeStt)
+    phone = getattr(bv, "stt_phone_request", "today")   # (STT_PHONE_REQUEST)
+
+    def line_stt(lang: str) -> SarvamRealtimeStt:
+        """A call over an 8 kHz telephone line: saaras:v4 with the line's own sound, English words in Latin letters (codemix), no words of the business; its spare is the old whole request (v3-realtime, 16 kHz, the language's own mode)."""
+        return SarvamRealtimeStt(bv.sarvam_key, language=lang, model=V4, silence_ms=OWNER_SILENCE_MS, mode="codemix", line=True, spare=V3, spare_mode=stt_mode_for(lang, bv.stt_modes), fell=fell)
+
     parts = Parts(
+        line_stt_for=line_stt if phone == "v4-line-codemix" else None,
         follow_up=follow_up,
-        stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
+        stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes), hints=hints(lang), spare=V3, fell=fell),
         language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=EAR_MODEL, silence_ms=DETECTOR_SILENCE_MS, end=True, counted=True), languages, home, turns=listen_turns, decides=True, opens=STT_OPENS)) if listen_turns > 0 else None,   # (its own model whatever the calls use: language_ear.EAR_MODEL)
         tts=tts,
         llm=llm,
@@ -442,12 +456,19 @@ async def _return_call_ended(service: InboundService, tenant: uuid.UUID, start: 
         log.error("return_call close_failed why=%s", exc.__class__.__name__)
 
 
+def _hints_for(business: str, inputs: CallInputs) -> Callable[[str], tuple[str, ...]]:
+    """The words the recognisers are told, per language of the call; made once each, when first asked for."""
+    own = copies.own(inputs.employee)
+    name = own.name if own is not None else inputs.assistant or persona.DEFAULT_ASSISTANT
+    return lru_cache(maxsize=None)(lambda lang: word_hints.words(inputs.pack_raw, lang, business=business, assistant=name))
+
+
 def build_call_parts(service: InboundService, bv: Any, business: str, language: str, inputs: CallInputs, outbound: OutboundCall | None = None) -> tuple[Any, str]:
     """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
     labels = tuple(visit_label(sl) for sl in inputs.slots)
     pack = fact_pack.build(inputs.pack_raw, own_fees=inputs.stored is not None and employees_apply.school_fees(inputs.stored.pack_id)) if _they_rang(outbound) and inputs.pack_raw is not None else None
     goal_pack = fact_pack.build(inputs.pack_raw) if outbound is not None and outbound.goal and inputs.pack_raw is not None else None   # for the voice's price check only
-    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee, main_prices_off=inputs.main_prices_off), own=copies.own(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), goal_pack=goal_pack, hints_for=_hints_for(business, inputs) if _they_rang(outbound) else None, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee, main_prices_off=inputs.main_prices_off), own=copies.own(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
 
 @dataclass
