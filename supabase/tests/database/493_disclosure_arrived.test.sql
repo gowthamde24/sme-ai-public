@@ -170,6 +170,22 @@ select is(pg_temp.remind('c3', 'heads_up'), false, 'C8 confirmed within the last
 select pg_temp.became('c3_m', 'failed', 131026);
 select is(pg_temp.remind('c3', 'heads_up'), true, 'C9 not delivered: the reminder goes');
 
+-- a fault at the moment of sending: a time-out may have gone out
+create function pg_temp.fault(p_msg text, p_code text) returns void language sql as $$
+  update public.outbox_messages set status = 'failed', failure_code = p_code, adapter = 'whatsapp', attempts = 1, claimed_at = null, sent_at = null where id = tests.rid(p_msg) $$;
+create function pg_temp.became_at_sending(p_v text, p_phone text, p_slot text, p_code text) returns void language plpgsql as $$
+begin perform pg_temp.mk(p_v || 'c', p_phone); perform pg_temp.book(p_v, p_v || 'c', p_slot); perform pg_temp.send(p_v); perform pg_temp.fault(p_v || '_m', p_code); end $$;
+select pg_temp.became_at_sending('c4', '+00987652024', '15:30', 'timeout');
+select pg_temp.became_at_sending('c5', '+00987652025', '14:30', 'adapter_error');
+select pg_temp.became_at_sending('c6', '+00987652026', '14:30', 'rate_limited');
+select pg_temp.became_at_sending('c7', '+00987652027', '16:00', 'recipient_unreachable');
+select pg_temp.pin('2026-11-04T13:55:00+05:30');
+select is(pg_temp.is_due('c4')::text || '/' || pg_temp.j(pg_temp.send('c4', 'c4_m2'), 'status') || '/' || pg_temp.remind('c4', 'heads_up')::text, 'false/skipped/false', 'C10 a time-out: nobody knows, so it counts as given, as before');
+select is(pg_temp.is_due('c5')::text || '/' || pg_temp.remind('c5', 'heads_up')::text, 'false/false', 'C11 a fault on WhatsApp''s side: the same');
+select is(pg_temp.is_due('c6')::text || '/' || pg_temp.remind('c6', 'heads_up')::text, 'true/true', 'C12 refused for too many messages: it did not go');
+select pg_temp.pin('2026-11-04T14:05:00+05:30');
+select is(pg_temp.is_due('c7')::text || '/' || pg_temp.remind('c7', 'heads_up')::text, 'false/true', 'C13 refused for good: no new attempt, the reminder is not held back');
+
 -- D. a business that cannot start conversations (131042)
 select pg_temp.pin('2026-11-04T14:00:00+05:30');
 select pg_temp.mk('d1c', '+00987652031'); select pg_temp.book('d1', 'd1c', '11:00', null, null, '2026-11-06'); select pg_temp.send('d1'); select pg_temp.became('d1_m', 'failed', 131042);
