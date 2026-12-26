@@ -12,6 +12,7 @@ import logging
 import uuid
 from typing import Any
 
+from app.display_name import real_name
 from app.errors import ApiError
 from app.today.models import (
     AGENT_ORDER,
@@ -74,7 +75,7 @@ def india_time(iso: str) -> str:
     return f"{t.strftime('%a')} {t.day} {t.strftime('%b')}, {t.strftime('%H:%M')}"
 
 
-def _summary(kind: str, ref: str, amount: int | None) -> str:
+def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -> str:
     if kind == "quote_approval":
         total = format_rupees(amount) if amount is not None else "an amount to check"
         return f"Quote {ref} for {total} is ready for your approval."
@@ -123,7 +124,7 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
     if kind == "campaign_approval":
         return f"A {_CAMPAIGN_WORDS.get(ref, 'message campaign')} is drafted and waiting for your approval. Nothing is sent before you approve it."
     if kind == "visit_requested":
-        return f"A caller wants to visit on {india_time(ref)}. Book it in Visits, then mark it done."
+        return f"{real_name(customer) or 'A caller'} wants to visit on {india_time(ref)}. Book it in Visits, then mark it done."
     if kind == "follow_up_owed":   # ref: "<why>|<the callback time the caller said, or nothing>"
         why, _, when = ref.partition("|")
         if why == "asked_to_be_called":
@@ -184,7 +185,7 @@ def needs_item(row: dict[str, Any]) -> NeedsYouItem:
             customer=row.get("customer") or _NOT_A_CUSTOMER.get(str(row.get("kind")), UNKNOWN_CUSTOMER),
             city=row.get("city"),
             agent=row["agent"],
-            summary=_summary(row["kind"], str(row["ref"]), amount),
+            summary=_summary(row["kind"], str(row["ref"]), amount, row.get("customer")),
             ref=str(row["ref"]),
             at=row["at"],
             amount_paise=amount,

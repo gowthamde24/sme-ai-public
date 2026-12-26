@@ -522,7 +522,8 @@ class GuardedTts:
         """The piece with every sentence that says photos were sent, are being sent or will be sent by us replaced by the true line, once in a reply. Nothing such in it: the piece as it came."""
         parts = photo_claims.sentences(text)
         about = self._photo_turns > 0
-        false = [photo_claims.claims(part, about=about) == "ours" for part in parts]
+        can_send = callable(self.photo_state) and self.photo_state(language) is not None   # (a business that cannot send photos from a call: as it always was)
+        false = [photo_claims.claims(part, about=about) == "ours" or (can_send and photo_claims.says_they_go(part)) for part in parts]
         if not any(false):
             return text
         self.photo_claims_replaced += 1
@@ -535,6 +536,8 @@ class GuardedTts:
             elif not self._photo_line_said:
                 self._photo_line_said = True
                 kept.append(self.photo_line(language))
+            if wrong and can_send and (asks := photo_claims.question_after(part)):
+                kept.append(asks)
         return " ".join(kept)
 
     def ready_answer(self, language: str) -> str:
