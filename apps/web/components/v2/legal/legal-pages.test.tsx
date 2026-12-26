@@ -49,9 +49,9 @@ describe("/privacy and /terms (job BH)", () => {
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
     // a page that changed on its own carries its own revision (data-deletion, 7 Dec); the others carry the version accepted at sign-up
-    expect(LEGAL_UPDATED).toBe("2026-12-25");
+    expect(LEGAL_UPDATED).toBe("2026-12-26");
     expect(document.body.textContent).toContain(`Version ${PAGE_REVISIONS[id] ?? LEGAL_VERSION}`);
-    expect(document.body.textContent).toContain(`Last updated: ${id === "data-deletion" ? 22 : 25} December 2026`);
+    expect(document.body.textContent).toContain(`Last updated: ${id === "data-deletion" ? 22 : 26} December 2026`);
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {
@@ -99,7 +99,16 @@ describe("/privacy and /terms (job BH)", () => {
     const all = textOf(PRIVACY);
     for (const word of ["What we collect, and why", "Who helps us handle it", "Where it is stored", "How long we keep it", "Mumbai", "withdraw", "correct", "delete", "STOP", "{proprietor}", "{privacy_email}", "never do", "Stack19 does not keep them. We keep only the application status"]) expect(all, word).toContain(word);
     // 24 Dec 2026: the owner approved the website protection sentence and the partner rows; keep it short otherwise.
-    expect(all.length).toBeLessThan(9300); // a notice the owner reads in a few minutes
+    // 26 Dec 2026: four more rows (photos, booking confirmations, questions without an answer, connecting a caller) and three lines on how long they are kept.
+    expect(all.length).toBeLessThan(11500); // a notice the owner reads in a few minutes
+  });
+  it("26 Dec 2026: what goes to a caller on WhatsApp, the questions without an answer and the connected call are named, true while they are switched off, and claim nothing we have not proved", () => {
+    const rows = PRIVACY.sections[0].blocks.flatMap((b) => ("table" in b ? b.table.rows : []));
+    for (const name of ["Photos for a caller", "Booking confirmations", "Questions without an answer", "Connecting a caller to you"]) expect(rows.find((r) => r[0] === name)?.[1], name).toMatch(/^If (your business has switched this on|this is on for your business)/);
+    const all = textOf(PRIVACY);
+    for (const word of ["so that your business can call them back", "as far as our system recognises them", "saved in your customer list", "could not answer: 90 days"]) expect(all, word).toContain(word);
+    expect(all).not.toMatch(/only so that your business can call|after the call is connected/); // the first is no longer true; the second waits for a real transfer
+    expect(textOf(TERMS)).toContain("use a number whose owner has agreed to it");
   });
   it("it names what we really keep and who handles it: the groups of data, the AI, calls not recorded, cookies, the processors list from our service", () => {
     const all = textOf(PRIVACY);

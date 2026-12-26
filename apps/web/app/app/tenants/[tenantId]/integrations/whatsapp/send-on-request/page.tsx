@@ -43,7 +43,7 @@ export default async function SendOnRequestPage({ params, searchParams }: PagePr
   }
   if (role === "viewer") notFound();
   const lang = await getLang();
-  const words = wordsFor(lang, ["so."]);
+  const words = wordsFor(lang, ["so.", "sor.call."]);
   const problemWords = wordsFor(lang, ["problem.", "apierr."]);
   const t = makeT(words);
   const manages = role === "owner" || role === "admin";
@@ -72,7 +72,7 @@ export default async function SendOnRequestPage({ params, searchParams }: PagePr
         <section aria-labelledby="so-set" className={`${surfaceFlat} mt-4`}>
           <h2 id="so-set" className={`${pageH2} mt-0`}>{t("so.settings")}</h2>
           {settings.data.sending.connected ? null : <p data-part="so-not-connected" className={`${warnBox} mt-0 mb-3`}>{t("so.not_connected")}</p>}
-          <SendSettingsForm words={words} initial={settings.data} canChange={role === "owner"} save={mode === "on" ? saveSendOnRequestAction.bind(null, tenantId) : undefined} />
+          <SendSettingsForm words={words} initial={settings.data} canChange={role === "owner"} base={base} save={mode === "on" ? saveSendOnRequestAction.bind(null, tenantId) : undefined} />
         </section>
       )}
       <section aria-labelledby="so-log">

@@ -5,12 +5,16 @@ import { bad, bool, int, iso, list, oneOf, optStr, readRows, rec, str, uuid } fr
 export const SEND_TYPES = ["photos", "catalogue", "booking_details", "quote"] as const;
 export type SendType = (typeof SEND_TYPES)[number];
 export const DAILY_LIMIT = { min: 1, max: 20 } as const;
-export type SendSettings = { types: Record<SendType, boolean>; dailyLimit: number; sending: { connected: boolean; reason: "whatsapp_not_connected" | "sending_off" | null } };
+export const ON_CALL_SAMPLES = ["todo", "whatsapp"] as const;
+export const ON_CALL_BLOCKED = ["whatsapp_not_connected", "automatic_sending_off", "first_message_not_approved"] as const;
+/** What happens when a caller asks for photos (C1, 26 Dec 2026): a to-do for the owner (the default) or photos on WhatsApp; `blockedBy` says why photos could not go right now. Absent = an API without it = no row. */
+export type OnCall = { samples: (typeof ON_CALL_SAMPLES)[number]; blockedBy: (typeof ON_CALL_BLOCKED)[number] | null };
+export type SendSettings = { types: Record<SendType, boolean>; dailyLimit: number; sending: { connected: boolean; reason: "whatsapp_not_connected" | "sending_off" | null }; onCall?: OnCall };
 export const OUTCOMES = ["sent", "queued", "waiting_for_window", "asked_you", "not_sent"] as const;
 export const REASONS = ["money", "no_permission", "window_closed", "stopped", "daily_limit", "nothing_to_send", "not_their_booking", "quote_needs_you", "not_connected", "type_off"] as const;
 export type SendRow = { id: string; at: string; leadId: string; name: string | null; type: SendType; what: string[]; outcome: (typeof OUTCOMES)[number]; reason: (typeof REASONS)[number] | null };
 export type SendLog = { items: SendRow[]; nextCursor: string | null };
-export type SendPatch = { types?: Partial<Record<SendType, boolean>>; dailyLimit?: number };
+export type SendPatch = { types?: Partial<Record<SendType, boolean>>; dailyLimit?: number; onCall?: { samples: (typeof ON_CALL_SAMPLES)[number] } };
 
 const base = (tenantId: string) => `/v1/tenants/${tenantId}/send-on-request`;
 export function parseSendSettings(raw: unknown): SendSettings {
@@ -23,7 +27,16 @@ export function parseSendSettings(raw: unknown): SendSettings {
     types: Object.fromEntries(SEND_TYPES.map((k) => [k, types[k] === undefined ? false : bool(rec(types[k], `types.${k}`).on, `types.${k}.on`)])) as Record<SendType, boolean>,
     dailyLimit: int(x.daily_limit_per_customer, "daily_limit_per_customer", DAILY_LIMIT.min, DAILY_LIMIT.max),
     sending: { connected, reason: connected ? null : sending.reason === "whatsapp_not_connected" ? "whatsapp_not_connected" : "sending_off" },
+    ...parseOnCall(x.on_call),
   };
+}
+/** Read leniently: null, absent or anything the web does not know means no row (never a failure of the page); an unknown reason is read as no reason. */
+function parseOnCall(v: unknown): { onCall: OnCall } | Record<string, never> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return {};
+  const o = v as Record<string, unknown>;
+  if (!(ON_CALL_SAMPLES as readonly unknown[]).includes(o.samples)) return {};
+  const blockedBy = (ON_CALL_BLOCKED as readonly unknown[]).includes(o.blocked_by) ? (o.blocked_by as OnCall["blockedBy"]) : null;
+  return { onCall: { samples: o.samples as OnCall["samples"], blockedBy } };
 }
 export function parseSendRow(raw: unknown): SendRow {
   const x = rec(raw, "send");
@@ -48,6 +61,8 @@ export function sendPatchBody(p: SendPatch): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   if (p.types) body.types = Object.fromEntries(Object.entries(p.types).map(([k, on]) => (SEND_TYPES.includes(k as SendType) && typeof on === "boolean" ? [k, { on }] : bad("send type"))));
   if (p.dailyLimit !== undefined) body.daily_limit_per_customer = int(p.dailyLimit, "daily limit", DAILY_LIMIT.min, DAILY_LIMIT.max);
+  // only when the owner changed that row: an API without on_call refuses an unknown field
+  if (p.onCall) body.on_call = { samples: oneOf(p.onCall.samples, ON_CALL_SAMPLES, "on_call.samples") };
   if (Object.keys(body).length === 0) bad("send change");
   return body;
 }

@@ -180971,5 +180971,93 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sor.call.q": {
+  "en": "When a caller asks for photos",
+  "te": "కాలర్ ఫోటోలు అడిగినప్పుడు",
+  "hi": "कॉल करने वाला फ़ोटो माँगे तो",
+  "kn": "ಕರೆ ಮಾಡಿದವರು ಫೋಟೋ ಕೇಳಿದಾಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sor.call.whatsapp": {
+  "en": "Send photos on WhatsApp",
+  "te": "WhatsApp లో ఫోటోలు పంపండి",
+  "hi": "WhatsApp पर फ़ोटो भेजें",
+  "kn": "WhatsApp ನಲ್ಲಿ ಫೋಟೋ ಕಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sor.call.todo": {
+  "en": "Make a to-do for me",
+  "te": "నాకోసం ఒక టు-డూ చేయండి",
+  "hi": "मेरे लिए एक टू-डू बना दें",
+  "kn": "ನನಗಾಗಿ ಒಂದು ಟು-ಡು ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sor.call.blocked.whatsapp_not_connected": {
+  "en": "Nothing can go until WhatsApp is connected.",
+  "te": "WhatsApp కనెక్ట్ అయ్యేవరకు ఏదీ వెళ్లదు.",
+  "hi": "WhatsApp जुड़ने तक कुछ भी नहीं जा सकता।",
+  "kn": "WhatsApp ಜೋಡಿಸುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sor.call.blocked.automatic_sending_off": {
+  "en": "Every message waits for your OK.",
+  "te": "ప్రతి మెసేజ్ మీ OK కోసం ఆగుతుంది.",
+  "hi": "हर मैसेज आपके OK का इंतज़ार करता है।",
+  "kn": "ಪ್ರತಿ ಮೆಸೇಜ್ ನಿಮ್ಮ OK ಗಾಗಿ ಕಾಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sor.call.blocked.first_message_not_approved": {
+  "en": "Only callers who wrote to you on WhatsApp in the last 24 hours get photos.",
+  "te": "గత 24 గంటల్లో WhatsApp లో మీకు రాసిన కాలర్లకు మాత్రమే ఫోటోలు వెళ్తాయి.",
+  "hi": "सिर्फ़ उन्हें फ़ोटो जाती है जिन्होंने पिछले 24 घंटे में WhatsApp पर आपको लिखा हो।",
+  "kn": "ಕಳೆದ 24 ಗಂಟೆಗಳಲ್ಲಿ WhatsApp ನಲ್ಲಿ ನಿಮಗೆ ಬರೆದವರಿಗೆ ಮಾತ್ರ ಫೋಟೋ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sor.call.fix.connect": {
+  "en": "Connect WhatsApp",
+  "te": "WhatsApp కనెక్ట్ చేయండి",
+  "hi": "WhatsApp जोड़ें",
+  "kn": "WhatsApp ಜೋಡಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sor.call.fix.auto": {
+  "en": "Change automatic sending",
+  "te": "ఆటోమేటిక్ సెండింగ్ మార్చండి",
+  "hi": "ऑटोमैटिक सेंडिंग बदलें",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ಸೆಂಡಿಂಗ್ ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
