@@ -13,18 +13,31 @@
 -- 3. The shop chooses the number itself (owner, 27 Dec 2026: "Not only up to 20, user can set up as he needs because it's their money. Some businesses might have more conversation"): any whole number from 1 (1,000,000 is the
 --    technical end), or NO LIMIT. No limit is NULL in the saved row: "no row" still means the usual 10. app.outbox_limit, the settings and the limits answer null for it, and public.outbox_set_settings takes null for it.
 --    Making it tighter from no limit works with any number.
--- 4. A guard that is not a setting (app.outbox_auto_spent): what the assistant or the system sends by itself stops at 100 messages to one customer in a day (India time), whatever the shop chose, so two machines that answer each other
---    cannot go on without an end. What was there before is not enough once the shop's own limit can be off: the automatic reply stops after 200 answers of the whole shop in 24 hours (one such chat would take every other
---    customer's), and the message after a missed call had only the daily limit. A person's own messages are not counted and not stopped by it. It answers 'daily_limit', like the limit.
+-- 4. A guard that is not a setting (app.outbox_auto_spent): the assistant's replies and the system's messages that go through app.outbox_submit_core (visits, reminders, photos, the message after a missed call) stop at 100 automatic
+--    messages to one customer in a day (India time), whatever the shop chose, so two machines that answer each other cannot go on without an end. A campaign message and a delivery update are made elsewhere (app.campaign_submit,
+--    public.trip_update_submit): they COUNT, but are not stopped by it; nobody's answer makes another one, so they cannot loop, and the shop's own limit holds for them as before. A person's own messages are neither counted nor
+--    stopped. What was there before is not enough once the shop's own limit can be off: the automatic reply had only a ceiling for the whole shop (one such chat would take every other customer's), and the message after a missed
+--    call had only the daily limit. Its reason is a new word, 'auto_limit' ("Paused: very many automatic messages to this customer today. You can still write yourself."): 'daily_limit' would be untrue for a shop without a limit.
+--    Where the shop's own limit is reached too, that one is named. The photos and the visit confirmation of a call answer 'daily_limit' for it as before (their callers know that word).
 -- 5. The sentence at the end of the first message, "This message is from the business's AI assistant.", is that plain English one in Telugu, Hindi and Kannada messages too (owner, 27 Dec 2026, about the Telugu one: "can be in
 --    english"). The message itself stays in the customer's language. When and how often it is added does not change: that goes by outbox_messages.disclosure_added, never by the words. Tamil, Malayalam and Marathi keep theirs.
 --    app.outbox_disclosure_in finds the sentence in a text in its present or its earlier words, so a message that waits with the earlier one gets no second one when it is edited, and a voice note leaves out the whole of it.
 --    The spoken sentence of a voice note (app.voice_disclosure) and the greeting of a call are not touched.
+-- 6. The automatic replies of one whole shop stop at 5,000 in 24 hours, not 200 (planner, 27 Dec 2026, after the owner's words in 3): the guard in 4 now catches the loop. app.auto_reply_full says when it is reached; until now
+--    that was silent. Today then has one item for the Owner and Admin, `auto_replies_paused`; it leaves by itself. The away message keeps its own 200.
 -- Order: this first, then the API, then the web. The API and the web of before work with it, until a shop saves more than 20 or no limit, which only the new ones can do; the new API with the old database answers 422 for those.
+-- One exception: the API of before cannot read a message whose reason is 'auto_limit' (a list with one in it fails), so the API follows soon after this; it takes 100 automatic messages to one customer in one day to make one.
 -- No role changes.
 --
--- WAY BACK (a new migration; the web and the API of before first): every row above 20 or null back to 20; the column smallint, not null, default 3, check 1 to 20; each text that the patches below put in, replaced with its old one;
--- drop functions app.outbox_reply_typed, app.outbox_auto_spent and app.outbox_disclosure_in. The rows that became 10 are in the audit log (outbox_settings.update, actor system).
+-- WAY BACK, in this order (the web and the API of before cannot read a number above 20 or no limit):
+--   a. write down what the shops chose: tenant_id and per_customer_daily_limit of every outbox_settings row that is null or above 20 (they are lost in b; the audit log has them too);
+--   b. set those rows to 20, and rows of outbox_messages with the reason 'auto_limit' to 'daily_limit';
+--   c. roll back the web, then the API (from here nobody can save such a value; do b once more for what was saved in between);
+--   d. a new migration: b again, the column smallint, not null, default 3, check 1 to 20; the check of outbox_messages.reason as in 20261231998730; each text that the patches below put in, replaced with its old one; then drop
+--      app.outbox_reply_typed, app.outbox_auto_spent, app.outbox_disclosure_in, app.auto_reply_full and app.today_auto_replies_paused.
+--   Take care of messages that still wait (queued or needs_approval) in Telugu, Hindi or Kannada with the ENGLISH sentence at the end: the old public.outbox_edit would add a second one, in the customer's language, and the old
+--   public.scheduler_voice_plan would not find the sentence and would read it aloud. Let them go, or decide them, before d; or keep the new versions of these two functions, app.outbox_disclosure and app.outbox_disclosure_in.
+--   The rows that became 10 (see 1) are in the audit log (outbox_settings.update, actor system).
 
 set local lock_timeout = '5s';   -- a busy table: give up with nothing changed
 
@@ -35,6 +48,11 @@ alter table public.outbox_settings
   alter column per_customer_daily_limit set default 10,
   add constraint outbox_settings_per_customer_daily_limit_check check (per_customer_daily_limit between 1 and 1000000);
 comment on column public.outbox_settings.per_customer_daily_limit is 'The most messages to one customer in a day (India time). NULL = the shop chose no limit; no row = the usual 10.';
+
+alter table public.outbox_messages drop constraint outbox_messages_reason_check;
+alter table public.outbox_messages add constraint outbox_messages_reason_check check (reason = any (array['auto_allowed', 'quiet_hours', 'owner_approved', 'money', 'commitment', 'complaint',
+  'model_flagged', 'uncertain', 'category_other', 'no_inbound_window', 'auto_off', 'switch_off', 'no_contact', 'no_phone', 'stopped', 'erased', 'no_opt_in', 'no_key', 'daily_limit', 'owner_rejected', 'send_failed',
+  'campaign_approved', 'not_confirmed', 'auto_limit']));
 
 create function app.outbox_reply_typed(p_tenant uuid, p_contact uuid, p_source text, p_category text, p_at timestamptz) returns boolean
 language sql
@@ -76,6 +94,31 @@ $$;
 comment on function app.outbox_disclosure_in(text, text) is 'The AI sentence that this text already has: the present one, or the one that Telugu, Hindi and Kannada messages had until 998844. Null: none.';
 revoke all on function app.outbox_disclosure_in(text, text) from public, anon, authenticated, service_role;
 
+create function app.auto_reply_full(p_tenant uuid) returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+  select case when count(*) >= 5000 then max(x.handled_at) end
+    from (select d.handled_at from workspace.auto_reply_done d
+           where d.workspace_id = p_tenant and d.handled_at > now() - interval '24 hours' order by d.handled_at desc limit 5000) x
+$$;
+comment on function app.auto_reply_full(uuid) is 'The automatic reply handled 5,000 messages of this shop in 24 hours: it pauses. The time of the last one; null = it goes on.';
+revoke all on function app.auto_reply_full(uuid) from public, anon, authenticated, service_role;
+
+create function app.today_auto_replies_paused(p_tenant uuid) returns table (id uuid, at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select md5('auto_replies_paused:' || p_tenant::text)::uuid, x.since
+    from (select app.auto_reply_full(p_tenant) as since where auth.uid() is not null and app.has_tenant_role(p_tenant, array['owner', 'admin']::public.app_role[])) x
+   where x.since is not null and exists (select 1 from workspace.auto_reply a where a.workspace_id = p_tenant and a.enabled)
+$$;
+revoke all on function app.today_auto_replies_paused(uuid) from public;
+grant execute on function app.today_auto_replies_paused(uuid) to authenticated;   -- today_summary runs as the caller; this answers the caller's own workspace and only for its Owner and Admin
+
 do $patch$
 declare
   v_def  text;
@@ -104,7 +147,7 @@ $a$, $b$                 else app.outbox_hard_block(p_tenant_id, v_contact, null
     v_hard := null;   -- 998844: a person's own reply in an open chat; the limit is the last rule, so every other one was in order
   end if;
   if v_hard is null and app.outbox_auto_spent(p_tenant_id, v_contact.id, p_source, v_now) then
-    v_hard := 'daily_limit';   -- 998844: the guard against a loop
+    v_hard := 'auto_limit';   -- 998844: the guard against a loop
   end if;
 $b$],
       array[$a$position(v_disc in v_body) = 0$a$, $b$app.outbox_disclosure_in(v_body, p_language) is null$b$]]),
@@ -118,9 +161,9 @@ $b$]]),   -- the "else" is the English one
     ('public.outbox_edit(uuid, uuid, text, text)'::regprocedure, array[
       array[$a$position(v_disc in v_text) = 0$a$, $b$app.outbox_disclosure_in(v_text, m.language) is null$b$]]),
     ('public.trip_update_submit(uuid, uuid, uuid, text, text)'::regprocedure, array[
-      array[$a$position(v_disc in v_body) = 0$a$, $b$app.outbox_disclosure_in(v_body, p_language) is null$b$]]),
+      array[$a$position(v_disc in v_body) = 0$a$, $b$v_disc is not null and app.outbox_disclosure_in(v_body, p_language) is null$b$]]),   -- null: the shop switched the sentence off
     ('app.campaign_submit(uuid, uuid, uuid, uuid, text, text, boolean)'::regprocedure, array[
-      array[$a$position(v_disc in v_body) = 0$a$, $b$app.outbox_disclosure_in(v_body, p_language) is null$b$]]),
+      array[$a$position(v_disc in v_body) = 0$a$, $b$v_disc is not null and app.outbox_disclosure_in(v_body, p_language) is null$b$]]),
     ('public.scheduler_voice_plan(uuid, uuid)'::regprocedure, array[
       array[$a$|| app.outbox_disclosure(m.language))$a$, $b$|| coalesce(app.outbox_disclosure_in(m.body, m.language), app.outbox_disclosure(m.language)))$b$]]),
     ('public.outbox_decide(uuid, uuid, text)'::regprocedure, array[
@@ -136,7 +179,25 @@ $a$, $b$app.outbox_hard_block(p_tenant_id, c, r.id, v_now) end;
     if v_hard = 'daily_limit' and app.outbox_reply_typed(p_tenant_id, r.contact_id, r.source, r.category, v_now) then
       v_hard := null;   -- 998844
     end if;
-$b$]])
+$b$]]),
+    ('public.scheduler_auto_reply_pending(integer)'::regprocedure, array[
+      array[$a$(select count(*) from workspace.auto_reply_done d2 where d2.workspace_id = v_shop and d2.handled_at > now() - interval '24 hours') >= 200;$a$, $b$app.auto_reply_full(v_shop) is not null;$b$]]),
+    ('app.auto_reply_json(uuid)'::regprocedure, array[
+      array[$a$'daily_limit', 200,$a$, $b$'daily_limit', 5000,$b$]]),
+    ('public.today_summary(uuid)'::regprocedure, array[
+      array[$a$      from app.today_whatsapp_payment_needed(p_tenant_id) wp
+     where v_decider
+$a$, $b$      from app.today_whatsapp_payment_needed(p_tenant_id) wp
+     where v_decider
+    union all
+    select 'auto_replies_paused', ap.id, 'WhatsApp'::text, null::text, 'followup_desk', 'auto_replies', null::bigint, ap.at, 'whatsapp', p_tenant_id
+      from app.today_auto_replies_paused(p_tenant_id) ap
+     where v_decider
+$b$]]),
+    ('public.scheduler_call_samples_send(uuid,uuid,text,jsonb,jsonb,uuid[],text,text)'::regprocedure, array[
+      array[$a$when 'daily_limit' then 'daily_limit' else 'failed' end);$a$, $b$when 'daily_limit' then 'daily_limit' when 'auto_limit' then 'daily_limit' else 'failed' end);$b$]]),
+    ('public.scheduler_visit_confirmation_send(uuid,uuid,timestamp with time zone,uuid,text,text,boolean)'::regprocedure, array[
+      array[$a$when 'daily_limit' then 'daily_limit' when 'no_phone'$a$, $b$when 'daily_limit' then 'daily_limit' when 'auto_limit' then 'daily_limit' when 'no_phone'$b$]])
   ) as x(fn, pairs) loop
     v_def := pg_get_functiondef(r.fn);
     foreach v_pair slice 1 in array r.pairs loop

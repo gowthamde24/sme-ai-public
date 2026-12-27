@@ -33,7 +33,7 @@ export type OutboxSource = (typeof OUTBOX_SOURCES)[number] | "other";
 /** The closed set of reasons a message is in the state it is in (fixed English `reason_text` comes with it). */
 export const OUTBOX_REASONS = [
   "auto_allowed", "quiet_hours", "owner_approved", "money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "no_inbound_window", "auto_off", "switch_off",
-  "no_contact", "no_phone", "stopped", "erased", "no_opt_in", "no_key", "daily_limit", "owner_rejected", "send_failed",
+  "no_contact", "no_phone", "stopped", "erased", "no_opt_in", "no_key", "daily_limit", "auto_limit", "owner_rejected", "send_failed",
   // campaign_approved: the Owner approved the campaign it belongs to (live API, wave 3); not_confirmed: the shop has not answered "Is this a customer?" yet (C1 #1719)
   "campaign_approved", "not_confirmed",
 ] as const;

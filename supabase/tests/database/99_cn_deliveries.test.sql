@@ -284,5 +284,9 @@ select is((select count(*) from public.audit_events where tenant_id = tests.tid(
 select is((select coalesce(bool_or(new_values::text like '%TS09%' or new_values::text like '%98480%' or new_values::text like '%Ramesh%'), false) from public.audit_events where tenant_id = tests.tid('a') and entity_type = 'delivery_trip'), false, 'G12 the trail names the personal columns (vehicle, driver, phone) but never holds them');
 select is((select count(*) from erasure.registry where table_name in ('delivery_trips', 'delivery_proofs', 'customer_sites')), 25::bigint, 'G13 the personal columns of trips, proofs and sites are in the erasure registry');
 
+-- a shop that does not mention the AI (migration 20261231998844): the words as they were written, never empty
+create or replace function app.outbox_mention_ai(p_tenant uuid) returns boolean language sql stable set search_path = '' as $f$ select false $f$;
+create temp table noai as select pg_temp.msg('a_sales', 'm_noai', 't1', 'The truck is on its way.') as said;
+select is((select said from noai) || ' ' || coalesce((select body from public.outbox_messages where id = tests.rid('m_noai')), 'no message'), 'blocked/stopped The truck is on its way.', 'F13 without the AI sentence the update keeps its words (this contact asked us to stop by now)');
 select * from finish();
 rollback;

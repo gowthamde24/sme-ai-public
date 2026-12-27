@@ -5,7 +5,7 @@ import { RULES, type AutoReply as State } from "@/lib/auto-reply/types";
 
 import { AutoReply } from "./AutoReply";
 
-const OFF: State = { enabled: false, changedAt: null, answeredToday: 0, heldToday: 0, dailyLimit: 200, rules: [...RULES] };
+const OFF: State = { enabled: false, changedAt: null, answeredToday: 0, heldToday: 0, dailyLimit: 5000, rules: [...RULES] };
 const ON: State = { ...OFF, enabled: true, answeredToday: 7, heldToday: 2 };
 afterEach(cleanup);
 const show = (initial: State, change = vi.fn(), canEdit = true) => render(<AutoReply initial={initial} canEdit={canEdit} change={change} securityHref="/app/security" />);
@@ -25,7 +25,7 @@ describe("Automatic replies", () => {
     await waitFor(() => expect(screen.getByText("Automatic replies are on.")).toBeInTheDocument());
     expect(change).toHaveBeenCalledWith(true);
     expect(screen.getByText("On")).toBeInTheDocument();
-    expect(document.querySelector('[data-part="auto-reply-today"]')).toHaveTextContent("7 answered by itself, 2 waiting for you (at most 200 a day)");
+    expect(document.querySelector('[data-part="auto-reply-today"]')).toHaveTextContent("7 answered by itself, 2 waiting for you (at most 5000 a day)");
     expect(screen.getByRole("button", { name: "Turn off automatic replies" })).toBeInTheDocument();
   });
   it("turns off again and says every message waits for the owner", async () => {

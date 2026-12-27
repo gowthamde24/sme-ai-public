@@ -470,7 +470,7 @@ def test_the_reasons_statuses_and_categories_are_the_databases() -> None:
     assert check_list(table, "category") == set(get_args(Category))
     reason_block = table[table.index("reason ") : table.index("flags ")]
     # job CP added one reason (the campaign worker's message under an approved campaign) in its own migration
-    campaign_words = {"campaign_approved", "not_confirmed"}   # and "Not a customer" one more (migration 20261231998730)
+    campaign_words = {"campaign_approved", "not_confirmed", "auto_limit"}   # and "Not a customer" one more (migration 20261231998730)
     assert (
         set(re.findall(r"'([a-z_]+)'", reason_block)) | campaign_words
         == set(get_args(Reason))

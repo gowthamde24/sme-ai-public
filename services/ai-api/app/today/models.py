@@ -87,6 +87,8 @@ class NeedsYouItem(_Out):
         "crm_push_failing",
         # 26 Dec 2026 (migration 20261231998841): Meta refuses this business's first WhatsApp messages because the account has no payment method; one item while it lasts; opens Settings, WhatsApp (target whatsapp)
         "whatsapp_payment_needed",
+        # 27 Dec 2026 (migration 20261231998844): the automatic reply handled 5,000 messages in 24 hours and pauses; one item while it lasts; opens the chats (target whatsapp)
+        "auto_replies_paused",
         # 26 Nov 2026 (migration 20261231992500): an extra line's monthly renewal could not be paid (grace days, or paused); the item opens the top-up page (target billing)
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled

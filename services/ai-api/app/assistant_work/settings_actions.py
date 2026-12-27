@@ -154,7 +154,7 @@ def prompt() -> str:
 REMOVE_WORDS = re.compile(r"(remov|delet|clear|no name|without|drop|forget|reset|తీసేయ|తీసివేయ|వద్దు|हटा|मिटा|नहीं चाहिए|ತೆಗೆ|ಬೇಡ)", re.IGNORECASE)
 
 
-# "no limit", "unlimited", "remove the limit": no limit is accepted only with one of them in what the owner said, and never beside a "don't"
+# "no limit", "unlimited", "remove the limit": no limit is accepted only with one of them in what the owner said, and never in a question, beside a "not" or a "stop", or when they ask for a limit ("there is no limit, set one")
 NO_LIMIT_WORDS = re.compile(
     r"(\b(?:no|without(?: an?y?)?|remove (?:the|this|that|my|our)?(?: \w+){0,3}?) ?limit|\bunlimited\b|"
     r"(?:లిమిట్|పరిమితి)\w*\s*(?:వద్దు|లేకుండా|తీసేయ|తీసివేయ)|అన్\u200c?లిమిటెడ్|"
@@ -162,7 +162,20 @@ NO_LIMIT_WORDS = re.compile(
     r"(?:ಲಿಮಿಟ್|ಮಿತಿ)\S*\s*(?:ಬೇಡ|ಇಲ್ಲದ|ತೆಗೆ)|ಅನ್\u200c?ಲಿಮಿಟೆಡ್)",
     re.IGNORECASE,
 )
-NOT_NO_LIMIT = re.compile(r"(\bdon.?t\b|\bdo not\b|\bnever\b|తీస\S*\s*వద్దు|తీస\S*ద్దు|मत\s*हटा|ತೆಗೆ\S*\s*ಬೇಡ)", re.IGNORECASE)
+_NO_LIMIT_NOUN = r"(?:లిమిట్|పరిమితి|लिमिट|सीमा|ಲಿಮಿಟ್|ಮಿತಿ)"
+_UNLIMITED = r"(?:అన్\u200c?లిమిటెడ్|अनलिमिटेड|ಅನ್\u200c?ಲಿಮಿಟೆಡ್)"
+NOT_NO_LIMIT = re.compile(
+    # a question, in any language (a wrong guess costs one more question, never a changed setting)
+    r"([?？]|^\W*(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would|should|what|why|how|when|who|which)\b|"
+    r"\S(?:ందా|ున్నాయా|లేదా)(?!\S)|ఎందుకు|ఎంత|ఏమిటి|क्या|क्यों|कितन|कैसे|ಇದೆಯಾ|ಇಲ್ಲವಾ|ಯಾಕೆ|ಏಕೆ|ಎಷ್ಟು|"
+    # "not", "stop", "there is no limit ..." (how it is now, not what they want), "set one", "set a limit"
+    r"n['’]t\b|\b(?:dont|cant|not|never|stop|avoid|cancel|end|against)\b|\bturn(?:ed)? off\b|\bthere(?:['’]s| is| are| was)\b|"
+    r"\b(?:set|put|add|give|make|need|want|keep|bring back)(?: \w+)? (?:one|a|an|some)(?: \w+){0,2}?(?: limit)?\s*(?:$|[.,;!]|\bplease\b)|"
+    r"తీ(?:స|య)\S*\s*వద్దు|తీస\S*(?:ద్దు|కండి|కు)(?!\S)|" + _UNLIMITED + r"\S*(?:\s+\S+){0,2}?\s*(?:వద్దు|ఆప|నిలిపి|नहीं|मत|न\s|बंद|रोक|हटा|ಬೇಡ|ನಿಲ್ಲಿಸ|ತೆಗೆ)|లేకుండా(?:\s+\S+){0,2}?\s*(?:వద్దు|ఆప)|"
+    r"(?:मत|न|नहीं)\s*हटा|हटा\S*\s*(?:मत|नहीं|न(?!\S))|(?:बिना|बगैर)(?:\s+\S+){1,4}?\s*(?:नहीं|मत)|ತೆಗೆ\S*\s*ಬೇಡ|ಇಲ್ಲದ\S*(?:\s+\S+){0,2}?\s*ಬೇಡ|"
+    r"(?:ఒకటి|ఒక\s*" + _NO_LIMIT_NOUN + r")\s*(?:పెట్ట|సెట్)|एक\s*(?:" + _NO_LIMIT_NOUN + r"\s*)?(?:लगा|रख|सेट)|ಒಂದು\s*(?:" + _NO_LIMIT_NOUN + r"\s*)?(?:ಹಾಕ|ಇಡ|ಸೆಟ್))",
+    re.IGNORECASE,
+)
 
 
 def _in_words(value: str, text: str) -> bool:

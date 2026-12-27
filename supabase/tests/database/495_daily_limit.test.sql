@@ -162,12 +162,12 @@ select is(pg_temp.lower('{"message_daily_limit": 60}') || ' ' || pg_temp.sub('e1
 select is(pg_temp.save('null'), 'none', 'F0 (no limit)');
 select pg_temp.fill('e2', 99);
 select is(pg_temp.sub('f1', 'e2', 'assistant'), 'queued/auto_allowed', 'F1 the 100th goes');
-select is(pg_temp.sub('f2', 'e2', 'assistant', 'reply_to_inbound', 'And one more.'), 'blocked/daily_limit', 'F2 the 101st does not');
-select is(pg_temp.sub('f3', 'e2', 'system', 'visit', 'Your visit is tomorrow.'), 'blocked/daily_limit', 'F3 nor one of the system');
+select is(pg_temp.sub('f2', 'e2', 'assistant', 'reply_to_inbound', 'And one more.'), 'blocked/auto_limit', 'F2 the 101st does not');
+select is(pg_temp.sub('f3', 'e2', 'system', 'visit', 'Your visit is tomorrow.'), 'blocked/auto_limit', 'F3 nor one of the system');
 select is(pg_temp.sub('f4', 'e2', 'owner'), 'queued/auto_allowed', 'F4 a person''s own reply goes');
 select is(pg_temp.sub('f5', 'e2', 'owner', 'followup', 'Shall we keep it for you?'), 'queued/auto_allowed', 'F5 and any other message a person sends: the shop chose no limit');
 select is(pg_temp.sub('f6', 'e3', 'assistant'), 'queued/auto_allowed', 'F6 another customer is not touched');
-select is(pg_temp.save('500') || ' ' || pg_temp.sub('f7', 'e2', 'assistant', 'reply_to_inbound', 'Still here.'), '500 blocked/daily_limit', 'F7 a large number of the shop does not lift it');
+select is(pg_temp.save('500') || ' ' || pg_temp.sub('f7', 'e2', 'assistant', 'reply_to_inbound', 'Still here.'), '500 blocked/auto_limit', 'F7 a large number of the shop does not lift it');
 select pg_temp.fill('e3', 100, 'owner');
 select is(pg_temp.sub('f8', 'e3', 'assistant', 'reply_to_inbound', 'It counts only its own.'), 'queued/auto_allowed', 'F8 what people sent does not count for the guard');
 select pg_temp.pin(timestamptz '2026-11-03 11:00:00+05:30');
@@ -196,5 +196,40 @@ select is(app.outbox_disclosure_in(words || E'\n\n' || line, lang), line, 'G7 ' 
 select is(app.outbox_disclosure_in('This message is from the business''s AI assistant. ' || line, 'te'), line, 'G8 the one at the end is the one that was added') from old_line where lang = 'te';
 select is(app.outbox_disclosure_in('We are open.', 'te'), null, 'G9 none');
 select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'app.outbox_disclosure_in(text, text)', 'execute')), 0, 'G10 the database''s own');
+-- H. the automatic replies of the whole shop: 5,000 in 24 hours, and the Owner is told
+create function pg_temp.handled(p_n integer, p_ago interval default interval '1 hour') returns void language sql as $$
+  insert into workspace.auto_reply_done (enquiry_id, workspace_id, result, handled_at) select gen_random_uuid(), tests.tid('a'), 'skipped', now() - p_ago from generate_series(1, p_n) $$;
+create function pg_temp.told(p_user text) returns text language sql as $$
+  select pg_temp.sc(p_user, format($q$select count(*)::text from jsonb_array_elements(public.today_summary(%L) -> 'needs_you') e
+    where e ->> 'kind' = 'auto_replies_paused' and e -> 'target' ->> 'type' = 'whatsapp' and e ->> 'ref' = 'auto_replies'$q$, tests.tid('a'))) $$;
+insert into workspace.auto_reply (workspace_id, enabled) values (tests.tid('a'), true) on conflict (workspace_id) do update set enabled = true;
+select pg_temp.mk('h1');
+create temp table h_enq as select pg_temp.inbound('h1', (app.outbox_now() - interval '10 minutes')::text) as id;
+delete from workspace.auto_reply_done where workspace_id = tests.tid('a');
+select pg_temp.handled(4999);
+select pg_temp.handled(10, interval '25 hours');
+select is(pg_temp.has((select id from h_enq)), true, 'H1 far more than 200: the next customer is still answered');
+select is(pg_temp.told('a_owner'), '0', 'H2 and nothing is said on Today');
+select pg_temp.handled(1);
+select is(pg_temp.has((select id from h_enq)), false, 'H3 the 5,000th pauses it');
+select is(pg_temp.told('a_owner') || pg_temp.told('a_admin') || pg_temp.told('a_sales'), '110', 'H4 one item on Today, for the Owner and Admin');
+select is(pg_temp.sc('b_owner', format($q$select count(*)::text from app.today_auto_replies_paused(%L)$q$, tests.tid('a'))), '0', 'H5 another business is told nothing');
+select is(app.auto_reply_json(tests.tid('a')) ->> 'daily_limit', '5000', 'H6 the settings page says 5,000');
+select is(pg_temp.sub('h1_own', 'h1', 'owner'), 'queued/auto_allowed', 'H7 a person can answer');
+update workspace.auto_reply set enabled = false where workspace_id = tests.tid('a');
+select is(pg_temp.told('a_owner'), '0', 'H8 switched off: no notice');
+update workspace.auto_reply set enabled = true where workspace_id = tests.tid('a');
+update workspace.auto_reply_done set handled_at = now() - interval '25 hours' where enquiry_id = (select enquiry_id from workspace.auto_reply_done where workspace_id = tests.tid('a') and handled_at > now() - interval '2 hours' limit 1);
+select is(pg_temp.told('a_owner'), '0', 'H9 it leaves by itself');
+select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'app.auto_reply_full(uuid)', 'execute')), 0, 'H10 the count is the database''s own');
+
+-- I. a shop that does not mention the AI (today every shop does): the message goes as it is written, never empty
+create or replace function app.outbox_mention_ai(p_tenant uuid) returns boolean language sql stable set search_path = '' as $f$ select false $f$;
+create or replace function app.outbox_mention_ai(p_tenant uuid, p_category text) returns boolean language sql stable set search_path = '' as $f$ select false $f$;
+select pg_temp.mk('i1');
+select pg_temp.inbound('i1', app.outbox_now()::text);
+select is(pg_temp.sub('i1_m', 'i1', 'assistant') || ' ' || pg_temp.body('i1_m'), 'queued/auto_allowed We are open today.', 'I1 a reply');
+do $do$ begin perform app.campaign_submit(tests.uid('outsider'), tests.rid('i1_c'), tests.tid('a'), tests.rid('i1'), 'Hello, a word from the shop.', 'en', false); end $do$;
+select is(pg_temp.body('i1_c'), 'Hello, a word from the shop.', 'I2 a campaign message');
 select * from finish();
 rollback;

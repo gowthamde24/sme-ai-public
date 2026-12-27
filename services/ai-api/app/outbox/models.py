@@ -40,6 +40,7 @@ Reason = Literal[
     "no_opt_in",
     "no_key",
     "daily_limit",
+    "auto_limit",   # the guard against a loop: 100 automatic messages to one customer in a day (migration 20261231998844)
     "owner_rejected",
     "send_failed",
     "campaign_approved",
@@ -89,6 +90,7 @@ REASON_TEXT: dict[str, str] = {
     "no_opt_in": "The customer has not agreed to WhatsApp messages and has never written to us.",
     "no_key": "The phone number has no suppression key on record, so it cannot be checked against stops.",
     "daily_limit": "The customer already has the daily limit of messages today.",
+    "auto_limit": "Paused: very many automatic messages to this customer today. You can still write yourself.",
     "owner_rejected": "A person rejected it.",
     "send_failed": "The channel could not deliver it.",
     "campaign_approved": "Part of a reminder campaign that the Owner approved.",
