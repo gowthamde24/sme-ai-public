@@ -181389,5 +181389,305 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "wa.nv.title.one": {
+  "en": "New version of {n} message is ready",
+  "te": "{n} మెసేజ్‌కి కొత్త వెర్షన్ రెడీగా ఉంది",
+  "hi": "{n} मैसेज का नया वर्शन तैयार है",
+  "kn": "{n} ಮೆಸೇಜ್‌ನ ಹೊಸ ವರ್ಷನ್ ರೆಡಿ ಇದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.title.other": {
+  "en": "New versions of {n} messages are ready",
+  "te": "{n} మెసేజ్‌లకి కొత్త వెర్షన్లు రెడీగా ఉన్నాయి",
+  "hi": "{n} मैसेज के नए वर्शन तैयार हैं",
+  "kn": "{n} ಮೆಸೇಜಸ್‌ನ ಹೊಸ ವರ್ಷನ್ಸ್ ರೆಡಿ ಇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.title.sent": {
+  "en": "New versions of your messages",
+  "te": "మీ మెసేజ్‌ల కొత్త వెర్షన్లు",
+  "hi": "आपके मैसेज के नए वर्शन",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜಸ್‌ನ ಹೊಸ ವರ್ಷನ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.note": {
+  "en": "The same messages in everyday words. WhatsApp checks each language. Until it says yes, customers get the old version.",
+  "te": "అవే మెసేజ్‌లు, రోజూ మాట్లాడే మాటల్లో. ప్రతి భాషని WhatsApp చూసి ఓకే చెప్పాలి. అప్పటి వరకు కస్టమర్లకి పాత వెర్షనే వెళ్తుంది.",
+  "hi": "वही मैसेज, रोज़ की बोलचाल में। हर भाषा को WhatsApp देखकर ओके करता है। तब तक ग्राहकों को पुराना वर्शन ही जाता है।",
+  "kn": "ಅದೇ ಮೆಸೇಜಸ್, ದಿನಾ ಮಾತಾಡೋ ಮಾತಲ್ಲಿ. ಪ್ರತಿ ಭಾಷೆಯನ್ನ ವಾಟ್ಸಾಪ್ ನೋಡಿ ಓಕೆ ಹೇಳಬೇಕು. ಅಲ್ಲಿವರೆಗೆ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಹಳೆ ವರ್ಷನ್ ಹೋಗುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.send": {
+  "en": "Send to WhatsApp for approval",
+  "te": "ఓకే కోసం WhatsAppకి పంపండి",
+  "hi": "मंज़ूरी के लिए WhatsApp को भेजें",
+  "kn": "ಒಪ್ಪಿಗೆಗಾಗಿ ವಾಟ್ಸಾಪ್‌ಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.stopped": {
+  "en": "Stopped by WhatsApp",
+  "te": "WhatsApp ఆపేసింది",
+  "hi": "WhatsApp ने रोक दिया",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಲ್ಲಿಸಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.in_use.new": {
+  "en": "Customers get this version now.",
+  "te": "ఇప్పుడు కస్టమర్లకి ఈ వెర్షనే వెళ్తుంది.",
+  "hi": "अब ग्राहकों को यही वर्शन जाता है।",
+  "kn": "ಈಗ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಈ ವರ್ಷನ್ ಹೋಗುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.in_use.old": {
+  "en": "The old version stays in use.",
+  "te": "పాత వెర్షనే వెళ్తూ ఉంటుంది.",
+  "hi": "पुराना वर्शन ही जाता रहेगा।",
+  "kn": "ಹಳೆ ವರ್ಷನ್ ಹೋಗ್ತಾ ಇರುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.format": {
+  "en": "WhatsApp says the way it is written does not fit.",
+  "te": "రాసిన విధానం సరిపోలేదని WhatsApp చెప్పింది.",
+  "hi": "WhatsApp का कहना है कि लिखने का तरीका ठीक नहीं है।",
+  "kn": "ಬರೆದಿರೋ ರೀತಿ ಸರಿ ಇಲ್ಲ ಅಂತ ವಾಟ್ಸಾಪ್ ಹೇಳಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.kind": {
+  "en": "WhatsApp says it is another kind of message.",
+  "te": "ఇది వేరే రకం మెసేజ్ అని WhatsApp చెప్పింది.",
+  "hi": "WhatsApp का कहना है कि यह दूसरी तरह का मैसेज है।",
+  "kn": "ಇದು ಬೇರೆ ಥರದ ಮೆಸೇಜ್ ಅಂತ ವಾಟ್ಸಾಪ್ ಹೇಳಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.rules": {
+  "en": "WhatsApp says the words are against its rules.",
+  "te": "ఈ మాటలు తన రూల్స్‌కి సరిపోవని WhatsApp చెప్పింది.",
+  "hi": "WhatsApp का कहना है कि ये शब्द उसके नियमों के हिसाब से नहीं हैं।",
+  "kn": "ಈ ಮಾತು ಅದರ ರೂಲ್ಸ್‌ಗೆ ಸರಿ ಇಲ್ಲ ಅಂತ ವಾಟ್ಸಾಪ್ ಹೇಳಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.none": {
+  "en": "WhatsApp did not give a reason.",
+  "te": "WhatsApp కారణం చెప్పలేదు.",
+  "hi": "WhatsApp ने कारण नहीं बताया।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕಾರಣ ಹೇಳಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.done": {
+  "en": "Sent. WhatsApp usually answers within a day.",
+  "te": "పంపాం. WhatsApp మామూలుగా ఒక రోజులో జవాబు చెప్తుంది.",
+  "hi": "भेज दिया। WhatsApp आम तौर पर एक दिन में जवाब देता है।",
+  "kn": "ಕಳುಹಿಸಿದ್ದೀವಿ. ವಾಟ್ಸಾಪ್ ಸಾಮಾನ್ಯವಾಗಿ ಒಂದು ದಿನದಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.fail.later": {
+  "en": "WhatsApp did not take {n} yet. Press the button again in a few minutes.",
+  "te": "{n} WhatsApp ఇంకా తీసుకోలేదు. కొన్ని నిమిషాల తర్వాత బటన్ మళ్ళీ నొక్కండి.",
+  "hi": "WhatsApp ने {n} अभी नहीं लिए। कुछ मिनट बाद बटन फिर दबाएं।",
+  "kn": "{n} ವಾಟ್ಸಾಪ್ ಇನ್ನೂ ತಗೊಂಡಿಲ್ಲ. ಸ್ವಲ್ಪ ನಿಮಿಷ ಬಿಟ್ಟು ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.fail.access": {
+  "en": "WhatsApp did not allow it. Check your WhatsApp connection.",
+  "te": "WhatsApp ఒప్పుకోలేదు. మీ WhatsApp కనెక్షన్ ఒకసారి చూడండి.",
+  "hi": "WhatsApp ने इजाज़त नहीं दी। अपना WhatsApp कनेक्शन देखें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಅನುಮತಿ ಕೊಟ್ಟಿಲ್ಲ. ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಷನ್ ಒಮ್ಮೆ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.fail.other": {
+  "en": "WhatsApp did not accept {n}. The old version stays in use.",
+  "te": "{n} WhatsApp ఒప్పుకోలేదు. పాత వెర్షనే వెళ్తూ ఉంటుంది.",
+  "hi": "WhatsApp ने {n} मंज़ूर नहीं किए। पुराना वर्शन ही जाता रहेगा।",
+  "kn": "{n} ವಾಟ್ಸಾಪ್ ಒಪ್ಪಿಲ್ಲ. ಹಳೆ ವರ್ಷನ್ ಹೋಗ್ತಾ ಇರುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.name.visit_reminder": {
+  "en": "Visit reminder",
+  "te": "Visit గుర్తు చేసే మెసేజ్",
+  "hi": "विज़िट की याद दिलाने वाला मैसेज",
+  "kn": "ವಿಸಿಟ್ ನೆನಪಿಸೋ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.tpl.plain.visit_reminder_spoken": {
+  "en": "Visit reminder (new words)",
+  "te": "Visit గుర్తు చేసే మెసేజ్ (కొత్త మాటలు)",
+  "hi": "विज़िट की याद दिलाने वाला मैसेज (नए शब्द)",
+  "kn": "ವಿಸಿಟ್ ನೆನಪಿಸೋ ಮೆಸೇಜ್ (ಹೊಸ ಮಾತು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "chats6.tplname.visit_reminder_spoken": {
+  "en": "Visit reminder",
+  "te": "Visit గుర్తు చేసే మెసేజ్",
+  "hi": "विज़िट की याद दिलाने वाला मैसेज",
+  "kn": "ವಿಸಿಟ್ ನೆನಪಿಸೋ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.name.visit_confirmation": {
+  "en": "Visit confirmed, with thanks",
+  "te": "Visit confirm అయింది, thank you తో",
+  "hi": "विज़िट कन्फ़र्म, थैंक्यू के साथ",
+  "kn": "ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್, ಥ್ಯಾಂಕ್ಸ್ ಜೊತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.tpl.plain.visit_confirmation_spoken": {
+  "en": "Visit confirmed, with thanks (new words)",
+  "te": "Visit confirm అయింది, thank you తో (కొత్త మాటలు)",
+  "hi": "विज़िट कन्फ़र्म, थैंक्यू के साथ (नए शब्द)",
+  "kn": "ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್, ಥ್ಯಾಂಕ್ಸ್ ಜೊತೆ (ಹೊಸ ಮಾತು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "chats6.tplname.visit_confirmation_spoken": {
+  "en": "Visit confirmed, with thanks",
+  "te": "Visit confirm అయింది, thank you తో",
+  "hi": "विज़िट कन्फ़र्म, थैंक्यू के साथ",
+  "kn": "ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್, ಥ್ಯಾಂಕ್ಸ್ ಜೊತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.name.visit_booked": {
+  "en": "Visit booked",
+  "te": "Visit book అయింది",
+  "hi": "विज़िट बुक हो गई",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.tpl.plain.visit_booked_spoken": {
+  "en": "Visit booked (new words)",
+  "te": "Visit book అయింది (కొత్త మాటలు)",
+  "hi": "विज़िट बुक हो गई (नए शब्द)",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ (ಹೊಸ ಮಾತು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "chats6.tplname.visit_booked_spoken": {
+  "en": "Visit booked",
+  "te": "Visit book అయింది",
+  "hi": "विज़िट बुक हो गई",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
  }
 }

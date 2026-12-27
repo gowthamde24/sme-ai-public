@@ -59,7 +59,7 @@ After a visit, appointment, table or site visit is booked, the customer gets one
 | Question | What happens |
 |---|---|
 | Customer wrote on WhatsApp in the last 24 hours | The text message below, at once |
-| Outside the 24 hours | An approved template of purpose `visit`: `visit_booked`, else the present `visit_confirmation`; in the customer's language, else English. None approved: no message, reason `first_message_not_approved` |
+| Outside the 24 hours | An approved template of purpose `visit`: `visit_booked`, else the present `visit_confirmation`; in the customer's language, else English. Of each the new words (`visit_booked_spoken`, `visit_confirmation_spoken`; te, hi, kn; migration 20261231998851) once approved in that language, until then the old ones. None approved: no message, reason `first_message_not_approved` |
 | Night, 21:00 to 09:00 | Into a chat the customer has open: at once (they are being answered). Everybody else: in the morning. A morning that comes after the visit: nothing (`too_late`) |
 | Hidden number, landline | No message (`no_mobile`); on the call it is not offered |
 | WhatsApp not connected, automatic sending off | No message, the call does not offer one, the screens say why |
@@ -85,7 +85,7 @@ The outcome is in `store_visits.confirmation_result` (`sent` = handed to the out
 > https://maps.app.goo.gl/...
 > To change it reply RESCHEDULE, to cancel reply CANCEL.
 
-The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026): everyday English words in English letters, day and month too, the time with the part of the day. The owner also read and approved the Telugu moved, cancelled, reminder, free times, time taken and told-the-team texts (owner approved, 27 Dec 2026). The other Telugu texts and all of hi and kn follow the same style, are owner approved unread (24 Dec 2026) and were not read by a native speaker.
+The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026): everyday English words in English letters, day and month too, the time with the part of the day. The owner also read and approved the Telugu moved (the automatic message), cancelled, reminder, free times, time taken (its first sentence) and told-the-team texts (owner approved, 27 Dec 2026). The other Telugu texts, among them the longer confirmation a person sends, the chat's own "moved" answer and the passed-on request, and all of hi and kn follow the same style, are owner approved unread (24 Dec 2026) and were not read by a native speaker.
 > City Dental
 > మీ visit confirm అయింది అండి 👍
 > Monday, 28 December, ఉదయం 11 గంటలకి.
