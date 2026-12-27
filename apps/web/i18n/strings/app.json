@@ -181224,5 +181224,82 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "calls6.close": {
+  "en": "Close",
+  "te": "మూసేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.tr.expand": {
+  "en": "Expand",
+  "te": "మొత్తం చూపించండి",
+  "hi": "पूरा दिखाएँ",
+  "kn": "ಪೂರ್ತಿ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.tr.less": {
+  "en": "Make smaller",
+  "te": "చిన్నగా చూపించండి",
+  "hi": "छोटा करें",
+  "kn": "ಚಿಕ್ಕದಾಗಿ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.tr.hint": {
+  "en": "Tap an answer to teach a better one.",
+  "te": "మంచి జవాబు నేర్పడానికి ఆ జవాబు మీద నొక్కండి.",
+  "hi": "बेहतर जवाब सिखाने के लिए जवाब पर दबाएँ।",
+  "kn": "ಉತ್ತಮ ಉತ್ತರ ಕಲಿಸಲು ಆ ಉತ್ತರದ ಮೇಲೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.others": {
+  "en": "Other calls from this person",
+  "te": "ఈ వ్యక్తి ఇతర కాల్స్",
+  "hi": "इस व्यक्ति की दूसरी कॉल",
+  "kn": "ಈ ವ್ಯಕ್ತಿಯ ಇತರ ಕಾಲ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.num.call": {
+  "en": "Call",
+  "te": "కాల్ చేయండి",
+  "hi": "कॉल करें",
+  "kn": "ಕಾಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.num.why": {
+  "en": "How long this number is kept",
+  "te": "ఈ నంబర్ ఎంతకాలం ఉంచుతాం",
+  "hi": "यह नंबर कब तक रखा जाता है",
+  "kn": "ಈ ನಂಬರ್ ಎಷ್ಟು ದಿನ ಇಡುತ್ತೇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

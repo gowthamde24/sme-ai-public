@@ -12,8 +12,7 @@ import { getCall, getCallCounts, listCalls, type CallCounts, type CallDetail, ty
 import { ApiAuthError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { fetchTimeline, type TimelineItem } from "@/lib/api/customer-timeline";
-import { callsHref, defaultCallId, parseCallsQuery, shortWhen } from "@/lib/calls/filter";
-import { refuseWhy } from "@/lib/calls/view";
+import { callsHref, parseCallsQuery, shortWhen } from "@/lib/calls/filter";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { HearItYourself } from "@/components/v2/app/calls/panel/Lazy";
@@ -59,7 +58,6 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const practising = hear ? await practiceEmployees(token, tenantId) : [];
   const words = wordsFor(lang, ["calls6.", "cpl.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(mayBookFromCall(role) ? ["visits.slot.", "visits.closed.", "visits.wa."] : []), ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["cs.open", "li.reload", "dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
-  const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
   const [listed, counted, limitsRead] = await Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId), panel ? readLimitsRaw({ token, tenantId }) : Promise.resolve(null)]);
   // the business's own calling hours under the rules' "10:00 to 21:00" (app audit 22 Dec, item 22)
@@ -69,11 +67,10 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   else if (listed.reason instanceof ApiAuthError) redirect("/login");
   if (counted.status === "fulfilled") counts = counted.value;
   else if (counted.reason instanceof ApiAuthError) redirect("/login");
-  // the call the panel shows: the one in the address; else the live call, else the newest (approved mock). Only a call picked in the address opens the panel on a phone.
-  const shownId = callId ?? (page ? defaultCallId(page.items, query, now, words, why) : null);
-  if (shownId) {
+  // the opened call is the one in the address and no other: the plain page opens nothing (owner, 27 Dec 2026)
+  if (callId) {
     try {
-      call = await getCall(token, tenantId, shownId);
+      call = await getCall(token, tenantId, callId);
     } catch (error) {
       if (error instanceof ApiAuthError) redirect("/login");
       call = null;
@@ -117,9 +114,8 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       now={now}
       olderHref={olderHref}
       partial={olderHref !== null || cursor !== null}
-      selectedId={shownId}
-      phoneOpen={callId !== null}
-      selected={shownId ? { call, timeline } : null}
+      selectedId={callId}
+      selected={callId ? { call, timeline } : null}
       shortWhen={(iso) => shortWhen(iso, now, lang)}
       when={when}
       language={language}
