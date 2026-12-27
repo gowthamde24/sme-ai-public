@@ -88,7 +88,10 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.prona
             and p.proname in ('visit_settings_get', 'visit_settings_set', 'visit_slots', 'visit_book', 'visit_change', 'visit_step', 'visit_complete', 'visit_send_message', 'call_request_offer_visit', 'visit_list', 'ai_usage_week')
             and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('public', p.oid, 'execute'))), 0::bigint, 'none is executable by anon or public');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app'
-            and (p.proname like 'visit\_%' escape '\' or p.proname like 'store\_visits\_%' escape '\') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint,
+            and (p.proname like 'visit\_%' escape '\' or p.proname like 'store\_visits\_%' escape '\')
+            -- app.visit_changes(uuid): public.today_summary runs as the person who asks, so a signed-in person may call it (as the app.today_* helpers). It checks the person's role in the workspace itself; 503 (E6 to E10) proves who gets nothing
+            and p.oid <> 'app.visit_changes(uuid)'::regprocedure
+            and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint,
           'the internal visit functions are not executable by any client role');
 
 -- ---------------------------------------------------------------------------------------------

@@ -6,8 +6,8 @@
 The visits still to come of the calling number are known to the assistant. A caller who wants to move or cancel one is asked **one** question that names its day and time (for a move also the new one): "Shall I cancel your visit on Monday at 11 in the morning?".
 * **Changed by itself only when all of this holds** (27 Dec 2026, after a review; everything else is a request on Today and the old visit stays):
   1. the assistant asked **our ready sentence** for that visit and that action, with the day and the time, as the last sentence of its turn. In its own words, with "or", "keep", "confirm" or "why": it does not count;
-  2. the whole answer is a plain yes ("yes", "అవును", "हाँ", "ಹೌದು", with "cancel it" for a cancel or "change it" for a move). "Okay", or only "cancel it", counts when the same was asked twice;
-  3. after that yes the caller says only thanks, goodbye, "no" to "anything else?", or a question about a price or whether we have a thing. Any other line of theirs, and any later line of ours about the visit, leaves it to a person. The newest answer wins;
+  2. the whole answer is a plain yes ("yes", "అవును", "हाँ", "ಹೌದು", also with "do it", "go ahead", "okay" or "thank you" after it, with "cancel it" for a cancel or "change it" for a move). "Okay", only "cancel it", only "जी" or "ఆ" counts when the same was asked twice. Our question may have its day and time in other words ("11 AM") or start with "no problem"; the day, the time and the action must be the visit's;
+  3. after that yes the caller says only thanks, goodbye, "no" to "anything else?", or a question about the price of goods or whether we have them (a fee, parking, the way, how late, how many people: about the visit, so a person asks; "no no" too). Any other line of theirs, and any later line of ours about the visit, leaves it to a person. The newest answer wins;
   4. it is one visit to come, named by day and time.
 * **"I'll cancel it"** is said only when the yes has come (the code tells the assistant so). Not settled: "Our team will confirm about your visit on WhatsApp or with a call.", at the latest before the goodbye.
 * A plain no changes nothing and is no request.

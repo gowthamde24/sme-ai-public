@@ -215,8 +215,19 @@ _KN_LATIN = re.compile(r"\b(?:m+a+d(?:i|u|beku|bidi|thira|tira)|beku|be+da|ide|i
 _KN_MY = re.compile(r"\bnanna\b", re.IGNORECASE)
 
 
+# "मैं बीमार हूँ", "ನಾನು ಊರಲ್ಲಿಲ್ಲ", "I'm caught up at office": how or where they are, not who (27 Dec 2026, second review). A closed list, and only right after "I am"
+_HI_STATE = r"(?:बीमार|फ्री|फ़्री|खाली|थक(?:ा|ी|\s+ग(?:या|ई|यी))|बिज़ी|बिजी|व्यस्त|बाहर|लेट|परेशान|प्रेग्नेंट|गर्भवती|छुट्टी\s+पर|काम\s+पर|काम\s+में|फँस[ाी]|फंस[ाी]|फँस\s+ग(?:या|ई)|फंस\s+ग(?:या|ई)|ठीक|\S+\s+में)"
+_MY_STATE = re.compile(
+    rf"(?<!{_L})(?:मैं|मै)\s+(?:(?:अभी|आज|कल|बहुत|थोड़ा|थोड़ी|थोड़ा|थोड़ी)\s+)*{_HI_STATE}(?:\s+नहीं)?\s+(?:हूँ|हूं)(?!{_L})"
+    rf"|(?<!{_L})ನಾನು\s+(?:(?:ಈಗ|ಇವತ್ತು|ತುಂಬಾ|ಸ್ವಲ್ಪ)\s+)*(?:(?:ಊರಲ್ಲಿ|ಮನೆಯಲ್ಲಿ|ಮನೇಲಿ|ಆಫೀಸಲ್ಲಿ|ಆಫೀಸ್‌?ನಲ್ಲಿ|ಆಸ್ಪತ್ರೆಯಲ್ಲಿ|ಆಸ್ಪತ್ರೇಲಿ|ಕೆಲಸದಲ್ಲಿ|ಹೊರಗೆ|ಹೊರಗಡೆ|ಬ್ಯುಸಿ|ಬಿಜಿ|ಬ್ಯುಸಿಯಾಗಿ|ಫ್ರೀ|ಪ್ರೆಗ್ನೆಂಟ್|ಗರ್ಭಿಣಿ)(?:\s*(?:ಇಲ್ಲ|ಇದ್ದೀನಿ|ಇದೀನಿ|ಇದ್ದೇನೆ))?|ಊರಲ್ಲಿಲ್ಲ|ಊರಲಿಲ್ಲ|ಮನೆಯಲ್ಲಿಲ್ಲ|ಮನೇಲಿಲ್ಲ|ಸುಸ್ತಾಗಿ(?:ದೀನಿ|ದ್ದೀನಿ|ದ್ದೇನೆ))(?!{_L})"
+    rf"|(?<!{_L})నేను\s+(?:(?:ఇప్పుడు|ఈరోజు|చాలా|కొంచెం)\s+)*(?:ప్రెగ్నెంట్|ప్రెగ్నెంటు|గర్భవతిని|బిజీ|బిజీగా|ఫ్రీ|బయట|సిక్)(?!{_L})(?:\s*(?:ఉన్నాను|ఉన్నా|లేను|కాదు))?"
+    r"|\b(?:i am|i'm|i’m|im|i m)\s+(?:(?:so|very|really|quite|a bit|a little|still|currently|just|also|not)\s+)*"
+    r"(?:pregnant|unwell|not well|sick|ill|busy|tired|exhausted|hospitali[sz]ed|outstation|admitted|injured|occupied|travelling|traveling|on leave|on duty|(?:caught|held|tied) up|stuck)(?:\s+(?:at|in|with|on)\s+(?:the\s+|my\s+|a\s+|some\s+)?(?:office|work|home|hospital|traffic|meeting|meetings|college|school|bed))?(?=\s*(?:$|[.,!?;]|\b(?:and|so|today|now|tomorrow|that|because|cancel)\b))"
+    r"|\b(?:main|mai|mein)\s+(?:abhi\s+|aaj\s+|bahut\s+)?(?:bi+ma+r|busy|free|thak ga[iy]i?a?|baha+r|late)(?:\s+nahi+n?)?\s+(?:hoon|hun|hu)\b|\b(?:nenu|naanu|nanu)\s+(?:busy|free|sick|pregnant)(?:\s+(?:ga|gaa|illa|lenu|unnanu|iddini))*\s*(?=$|[.,!?])", re.IGNORECASE)
+
+
 def _no_things(text: str) -> str:
-    text = _ANOTHER_THING.sub(" ", text)
+    text = _MY_STATE.sub(" . ", _ANOTHER_THING.sub(" ", text))
     return _KN_MY.sub(" ", text) if _KN_LATIN.search(text) else text
 
 

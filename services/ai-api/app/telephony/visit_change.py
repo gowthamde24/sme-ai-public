@@ -23,6 +23,7 @@ from typing import Any, Literal
 
 from app.autoreply import visit_intent
 from app.autoreply.visit_intent import _any, _plain
+from app.send_on_request import matcher
 from app.telephony import caller_memory, clock_words, closing, hours_guard, persona
 from app.telephony.clock_words import nfc
 from app.telephony.shop_hours import IST
@@ -212,29 +213,68 @@ _ACTION = {
     "cancel": f"(?:{visit_intent._CANCEL}(?: (?:it|this|my|the|{visit_intent._VISIT}))*(?: {_DO_IT})?|(?:{visit_intent._MY} )?{visit_intent._VISIT} (?:{visit_intent._OBJECT} )?{visit_intent._CANCEL}(?: {_DO_IT})?)",
     "move": f"(?:(?:change|move|shift|reschedule|{_any('మార్చు|చేంజ్|షిఫ్ట్|రీషెడ్యూల్|चेंज|शिफ्ट|रीशेड्यूल|ಚೇಂಜ್|ಶಿಫ್ಟ್')})(?: (?:it|this|my|the|{visit_intent._VISIT}))*(?: {_DO_IT})?|{_any('మార్చండి|మార్చేయండి|మార్చెయ్యండి|marchandi|बदल दीजिए|बदल दो|badal do|badal dijiye|ಬದಲಾಯಿಸಿ|ಚೇಂಜ್ ಮಾಡಿ')})",
 }
+_THE_TIME = _any("time|timing|date|day|టైమ్|టైం|సమయం|తేదీ|డేట్|टाइम|समय|तारीख|डेट|ಟೈಮ್|ಟೈಂ|ಸಮಯ|ಡೇಟ್")
+_ACTION["move"] = f"(?:change (?:the |my )?{_THE_TIME}|(?:{_THE_TIME} (?:{visit_intent._OBJECT} )?)?{_ACTION['move']})"
+# "do it" after a yes, to our exact question only (alone it is no yes: "చేయండి" may be the end of another wish)
+_GO = _any("చేయండి|చెయ్యండి|చేసేయండి|చేసెయ్యండి|చేసేయ్|చేయి|చెయ్యి|cheyandi|cheyyandi|cheseyandi|chesey|कर दो|कर दीजिए|कर दीजिये|कर दीजिएगा|कर दें|कर दे|कर देना|कीजिए|करिए|करो|kar do|kardo|kar dijiye|kar dijie|kar dena|kijiye|karo|ಮಾಡಿ|ಮಾಡಿಬಿಡಿ|ಮಾಡ್ಬಿಡಿ|ಮಾಡಿ ಬಿಡಿ|ಮಾಡು|madi|maadi|madbidi"
+           "|do it|do that please|please do|go ahead|go ahead please|go on|please go ahead|go ahead and do it|you can do it|you can|do")
+_THANKS = _any("thanks|thank you|thank u|thank you so much|thank you very much|thanks a lot|many thanks|థాంక్యూ|థాంక్స్|థ్యాంక్స్|థ్యాంక్యూ|థాంక్ యూ|థ్యాంక్ యూ|ధన్యవాదాలు|धन्यवाद|थैंक्यू|थैंक यू|थैंक्स|शुक्रिया|dhanyavad|shukriya|ಥ್ಯಾಂಕ್ಸ್|ಥ್ಯಾಂಕ್ಯೂ|ಥ್ಯಾಂಕ್ ಯೂ|ಧನ್ಯವಾದ|ಧನ್ಯವಾದಗಳು")
 _P = f"(?>(?:{_any(_POLITE.pattern)} )*)"   # (atomic, here and below: a long line of the same words is read once, not in every way it can be cut)
-_PLAIN_YES = {wish: re.compile(f"^{_P}(?>(?:{_any(_YES_WORDS)} {_P})+)(?:{act} {_P})?$|^{_P}{act} {_P}(?>(?:{_any(_YES_WORDS)} {_P})+)$") for wish, act in _ACTION.items()}
-_SECOND_YES = {wish: re.compile(f"^{_P}(?>(?:{_any(_OKAY_WORDS)} {_P})+)(?:{act} {_P})?$|^{_P}{act} {_P}$") for wish, act in _ACTION.items()}   # "okay", "cancel it": only when we asked the same twice
+_YES_ONCE = f"(?>(?:{_any(_YES_WORDS)} {_P})+)"
+_OKAY_ONCE = f"(?>(?:{_any(_OKAY_WORDS)} {_P})+)"
+_PLAIN_YES = {wish: re.compile(f"^{_P}(?:{_OKAY_ONCE})?{_YES_ONCE}(?:{_OKAY_ONCE})?(?:(?:(?:you can )?{act}|{_GO}(?: and {act})?) {_P})?(?>(?:{_THANKS} {_P})*)$|^{_P}{act} {_P}{_YES_ONCE}$") for wish, act in _ACTION.items()}
+# "okay", "cancel it", "जी", "ఆ": only when we asked the same twice
+_SECOND_YES = {wish: re.compile(f"^{_P}{_OKAY_ONCE}(?:(?:{act}|{_GO}) {_P})?$|^{_P}{act} {_P}$|^(?>(?:{_any('जी|जी जी|ji|ఆ|ఆఁ|ఆఁఆఁ|ఆ ఆ|आ|ಆ')} )+){_P}$") for wish, act in _ACTION.items()}
 _ANY_YES = re.compile(f"(?:^| ){_any(_YES_WORDS)}(?= |$)")
 
 # after a yes
 _BYE_WORDS = ("thanks|thank you|thank you so much|thank you very much|thanks a lot|bye|bye bye|goodbye|good bye|good day|have a nice day|have a good day|have a great day|thank you for calling|thanks for calling|thats all|that is all|thats it|థాంక్యూ|థాంక్స్|థ్యాంక్స్|థ్యాంక్యూ|ధన్యవాదాలు|బై|అంతే|అంతేనండి|అంతే అండి|dhanyavadalu|anthe"
               "|धन्यवाद|थैंक्यू|थैंक यू|थैंक्स|शुक्रिया|बाय|बस|बस इतना ही|नमस्ते|dhanyavad|shukriya|bas|ಥ್ಯಾಂಕ್ಸ್|ಥ್ಯಾಂಕ್ಯೂ|ಥ್ಯಾಂಕ್ ಯೂ|ಧನ್ಯವಾದ|ಧನ್ಯವಾದಗಳು|ಬೈ|ಅಷ್ಟೇ|ನಮಸ್ಕಾರ|నమస్కారం|నమస్తే|ashte")
-_NO_MORE = "no|nope|nothing|nothing else|nothing more|no nothing|not now|no thats all|లేదు|ఏమీ లేదు|ఏం లేదు|ఇంకేం లేదు|ఇంకేమీ లేదు|వద్దు|ఏమీ వద్దు|ledu|em ledu|नहीं|नही|कुछ नहीं|और कुछ नहीं|nahi|nahin|kuch nahi|ಇಲ್ಲ|ಏನೂ ಇಲ್ಲ|ಬೇರೆ ಏನೂ ಇಲ್ಲ|ಬೇಡ|illa|beda"
-_CLOSED = re.compile(f"^(?>(?:{_any('|'.join((_POLITE.pattern, _BYE_WORDS)))}(?: |$))+)$")
-_CLOSED_OKAY = re.compile(f"^(?>(?:{_any('|'.join((_POLITE.pattern, _BYE_WORDS, _OKAY_WORDS, _YES_WORDS)))}(?: |$))+)$")
-_CLOSED_NO = re.compile(f"^(?>(?:{_any('|'.join((_POLITE.pattern, _BYE_WORDS, _OKAY_WORDS, _NO_MORE)))}(?: |$))+)$")
+_NO_MORE = "no|nope|nothing|nothing else|nothing more|no nothing|not now|no thats all|లేదు|ఏమీ లేదు|ఏం లేదు|ఇంకేం లేదు|ఇంకేమీ లేదు|వద్దు|ఏమీ వద్దు|ledu|em ledu|లేదండి|లేదండీ|వద్దండి|నో|नहीं|नही|कुछ नहीं|और कुछ नहीं|nahi|nahin|kuch nahi|ಇಲ್ಲ|ಏನೂ ಇಲ್ಲ|ಬೇರೆ ಏನೂ ಇಲ್ಲ|ಬೇಡ|illa|beda"
+# "సరే అండి ఉంటాను", "ठीक है रखता हूँ", "ಸರಿ ಇಡ್ತೀನಿ": they hang up. Only right after an okay or a thank you: "रखता हूँ" alone may be "I keep it", "ఉంటాను" "I will be there". Never "వస్తాను", "ಬರ್ತೀನಿ" (also "I will come")
+_LEAVING = (f"(?:{_any(_OKAY_WORDS + '|अच्छा|चलो|चलिए|చాలా థాంక్స్')}|{_THANKS}) {_P}(?:{_any('अच्छा|ठीक है|तो|then')} )?"
+            + _any("ఉంటాను|ఉంటానండి|ఉంటానండీ|ఉంటాం|ఉంటా|పెట్టేస్తాను|పెట్టేస్తున్నాను|ఫోన్ పెట్టేస్తాను|untanu|untanandi|रखता हूँ|रखती हूँ|रखता हूं|रखती हूं|फोन रखता हूँ|फोन रखती हूँ|rakhta hoon|rakhti hoon|rakhta hun|rakhti hun|ಇಡ್ತೀನಿ|ಇಡುತ್ತೇನೆ|ಫೋನ್ ಇಡ್ತೀನಿ|idtini|idthini"))
+# "లేదండి అంతే", "no, that's all": nothing more, when we asked nothing else
+_ALL = _any("no thats all|no that is all|no thats it|no nothing else|nothing else|లేదండి అంతే|లేదండీ అంతే|లేదు అంతే|లేదు అండి అంతే|లేదు అండీ అంతే|లేదండి అంతేనండి|ఏమీ లేదు అంతే|ఇంకేం లేదు|ఇంకేమీ లేదు|ledandi anthe|नहीं बस|नहीं जी बस|नहीं बस इतना ही|बस और कुछ नहीं|नहीं और कुछ नहीं|और कुछ नहीं|nahi bas|ಇಲ್ಲ ಅಷ್ಟೇ|ಇಲ್ಲ ರೀ ಅಷ್ಟೇ|ಇಲ್ಲ ಬೇರೆ ಏನೂ ಇಲ್ಲ|ಬೇರೆ ಏನೂ ಇಲ್ಲ|illa ashte")
+# "no no" is never "nothing more": it is how one stops somebody
+_BARE_NO = _any("no|nope|not now|లేదు|లేదండి|లేదండీ|కాదు|వద్దు|వద్దండి|ledu|vaddu|नहीं|नही|nahi|nahin|ಇಲ್ಲ|ಬೇಡ|illa|beda")
+_NO_TWICE = re.compile(f"(?:^| ){_BARE_NO} {_P}{_BARE_NO}(?= |$)")
+_CLOSED = re.compile(f"^(?>(?:(?:{_LEAVING}|{_any('|'.join((_POLITE.pattern, _BYE_WORDS)))})(?: |$))+)$")
+_CLOSED_OKAY = re.compile(f"^(?>(?:(?:{_LEAVING}|{_ALL}|{_any('|'.join((_POLITE.pattern, _BYE_WORDS, _OKAY_WORDS, _YES_WORDS)))})(?: |$))+)$")
+_CLOSED_NO = re.compile(f"^(?>(?:(?:{_LEAVING}|{_ALL}|{_any('|'.join((_POLITE.pattern, _BYE_WORDS, _OKAY_WORDS, _NO_MORE)))})(?: |$))+)$")
 _ANYTHING_ELSE = re.compile(nfc(r"\b(?:any ?thing|something) (?:else|more)\b|ఇంకేమైనా|ఇంకా\s*ఏమైనా|ఇంకేమన్నా|ఇంకేదైనా|వేరే\s*ఏమైనా|और कुछ|कुछ और|ಇನ್ನೇನಾದ|ಇನ್ನೇನು ಬೇಕ|ಬೇರೆ\s*ಏನಾದ|ಮತ್ತೇನಾದ"), re.IGNORECASE)
-# the questions that keep a yes: what something costs, and whether we have a thing. "Could we meet anyway?", "how do we reach you?" say in many ways that they come after all, so no other question is on the list
-_ASKING = re.compile(nfc(r"\b(?:how much|price|cost|costs|rate|fees?|charges?|discount|do you (?:have|sell|make|teach)|dhara|enta|rate enta|kitna|kitne|kitni|daam|eshtu|bele)\b|ధర|ఎంత|రేటు|ఖరీదు|ఫీజు|డిస్కౌంట్|ఉన్నాయా|कितन|दाम|कीमत|क़ीमत|रेट|फीस|फ़ीस|डिस्काउंट|ಎಷ್ಟು|ಬೆಲೆ|ರೇಟ್|ಫೀಸ್|ಡಿಸ್ಕೌಂಟ್|ಇದಾವಾ|ಇವೆಯಾ"), re.IGNORECASE)
+# the questions that keep a yes are about goods. "How much delay is okay?", "कितने लोग ला सकते हैं?", "Do you have parking?" and "ఫీజు ఎంత తేవాలి?" say that they come after all (27 Dec 2026, second review). So: a real word for a
+# price (never "fee"), and nothing of the visit in it; or "how much / how many / do you have" with nothing but known words for goods, one at least
+_PRICE = re.compile(nfc(r"\b(?:price|prices|cost|costs|rate|rates|discount|dhara|daam|bele)\b|ధర|రేటు|ఖరీదు|డిస్కౌంట్|(?<![\u0900-\u097f])(?:दाम|कीमत|क़ीमत|रेट|डिस्काउंट)|ಬೆಲೆ|ರೇಟ್|ಡಿಸ್ಕೌಂಟ್"), re.IGNORECASE)
+_GOODS = _any("|".join((" ".join(matcher._COLOUR_WORDS.values()).replace(" ", "|"), "|".join(matcher.COLOURS), "|".join(matcher._COLOUR_WORDS),
+    "saree|sarees|sari|saris|silk|cotton|pattu|pure|linen|dress|dresses|shirt|shirts|suit|suits|blouse|blouses|lehenga|kurta|kurti|dupatta|cloth|fabric|jewellery|necklace|ring|rings|chain|earrings|bangles|cake|cakes|sweets|laddu|biryani|pizza|book|books|phone|phones|mobile|mobiles|charger|cover|laptop|tv|fridge|sofa|table|tables|chair|chairs|bed|beds|tile|tiles|paint|cement"
+    "|sneakers|shoes|sandals|bag|bags|toy|toys|flowers|plants|medicine|medicines|cycle|cycles|bike|bikes|car|cars|tyre|tyres|design|designs|model|models|size|sizes|colour|colours|color|colors"
+    "|చీర|చీరలు|పట్టు|కాటన్|డ్రెస్|డ్రెస్సులు|చొక్కా|షర్ట్|బ్లౌజ్|లెహంగా|కుర్తా|నెక్లెస్|గాజులు|కేక్|స్వీట్స్|లడ్డు|బిర్యానీ|పుస్తకం|పుస్తకాలు|సోఫా|టేబుల్|కుర్చీ|టైల్స్|డిజైన్|డిజైన్లు|మోడల్|మోడల్స్|కలర్|కలర్స్|రంగులు"
+    "|साड़ी|साड़ियाँ|साड़ियां|सिल्क|कॉटन|रेशमी|सूट|ड्रेस|शर्ट|ब्लाउज|लहंगा|कुर्ता|कुर्ती|हार|अंगूठी|चूड़ी|केक|मिठाई|लड्डू|बिरयानी|किताब|किताबें|सोफा|टेबल|कुर्सी|टाइल|टाइल्स|डिज़ाइन|डिजाइन|मॉडल|कलर|रंग"
+    "|ಸೀರೆ|ಸೀರೆಗಳು|ರೇಷ್ಮೆ|ಕಾಟನ್|ಡ್ರೆಸ್|ಶರ್ಟ್|ಬ್ಲೌಸ್|ಲೆಹೆಂಗಾ|ಬಳೆ|ಸರ|ಕೇಕ್|ಸ್ವೀಟ್ಸ್|ಲಡ್ಡು|ಬಿರಿಯಾನಿ|ಪುಸ್ತಕ|ಪುಸ್ತಕಗಳು|ಸೋಫಾ|ಟೇಬಲ್|ಕುರ್ಚಿ|ಟೈಲ್ಸ್|ಡಿಸೈನ್|ಮಾಡೆಲ್|ಕಲರ್|ಬಣ್ಣ")))
+_ASK_GOODS = re.compile("(?:^| )(?:" + _any("how much|how many|do you have|do you sell|do you make|enta|kitna|kitne ki|kitne ka|kitni|eshtu|ఎంత|ఎంతండి|ఎంతండీ|ఉన్నాయా|ఉందా|कितने की|कितने का|कितना|कितनी|कितने|है क्या|हैं क्या|मिलेगी|मिलेगा|ಎಷ್ಟು|ಇದಾವಾ|ಇದಿಯಾ|ಇದೆಯಾ|ಇವೆಯಾ") + ")(?= |$)")
+_BESIDE_GOODS = _any(_POLITE.pattern + "|the|a|an|one|is|are|for|of|in|do|does|you|your|have|any|and|also|pure|new|okay|ok|cost|costs|per|piece|ki|ka|hai|hain|kya|అండి|అండీ|ఒక|కలర్|మీ దగ్గర|జీ|है|हैं|क्या|की|का|वाली|वाला|जी|एक|आपके पास|ರೀ|ಒಂದು|ಕಲರ್")
+_ONLY_GOODS = re.compile(f"^(?>(?:(?:{_ASK_GOODS.pattern.removeprefix('(?:^| )').removesuffix('(?= |$)')}|{_GOODS}|{_BESIDE_GOODS}) )+)$")
+_A_THING = re.compile(f"(?:^| ){_GOODS}(?= |$)")
+
+
+def _of_goods(question: str) -> bool:
+    """Is this question only about something to buy?"""
+    plain = _plain(question)
+    if _PRICE.search(question):
+        return True   # (what makes it a question about the visit is looked for by the caller)
+    return _ASK_GOODS.search(plain) is not None and _A_THING.search(plain) is not None and _ONLY_GOODS.match(plain + " ") is not None
+
+
 # a question of theirs with one of these may be about the visit, or they did not follow us: a person asks. On purpose far too wide
 _ABOUT_IT = re.compile(nfc(
     r"\b(?:i|we|me|us|free|place|space|room|chance|possible|available|anyway|long|it|this|that|them|one|other|another|same|again|still|back|undo|undone|instead|stop|leave|keep|kept|stay|hold|wait|sorry|pardon|sure|serious\w*|really|mean\w*|understand|understood|hear|heard|say|said|told|tell|did|done|do that|already|late|why|book\w*|slot|visit\w*|appointment\w*|confirm\w*"
     r"|come|comes|coming|came|there|time|times|timings?|o'?clock|day|days|date|week|month|today|tomorrow|tonight|morning|evening|afternoon|noon|night|hours?|open|close|closed|am|pm|\d+|my|mine|happen\w*|mistake|wrong|remind\w*|if|or|but"
-    r"|vast\w*|ravali|raavali|aana|aaun\w*|aayen\w*|bart\w*|barbeku|roju|taim|samay|din|dina|kal|repu|nale|adi|adhi|woh?|adu|malli|phir|fir|matte)\b"
-    r"|విజిట్|అపాయింట్|బుక్|స్లాట్|కన్ఫర్మ్|వస్త|వచ్చ|రావ|రాల|రాక|టైమ్|టైం|సమయ|గంట|రోజు|వార|తేదీ|డేట్|రేపు|ఎల్లుండి|ఈరోజు|ఇవాళ|ఉదయ|సాయంత్ర|రాత్రి|మధ్యాహ్న|ఎప్పుడు|అది|దాన్ని|ఇది|ఇంకో|ఇంకొక|వేరే|మళ్ళీ|మళ్లీ|ఉంచ|ఉండన|ఆప|ఆగ|ఎందుకు|ఏమన్న|అన్నా|చెప్ప|అయిప|నాది|నా |పొరప|తప్పు|సేపు|ఖాళీ|సీటు|ఛాన్స్|అవకాశ|మేము|మమ్మ"
-    r"|विज़िट|विजिट|अपॉइ|बुक|स्लॉट|कन्फ|आऊ|आएँ|आएं|आना|आ रह|आ जा|आ सक|टाइम|समय|बजे|दिन|वार|तारीख|डेट|कल|परसों|आज|सुबह|शाम|रात|दोपहर|कब|वो|वह|उसे|ये|यह|इसे|दूसर|और |फिर|वापस|रख|रहन|रुक|क्यों|कहा |बोला|बोले|हो गय|मेर|गलत|ग़लत|देर|खाली|जगह|मौका|हम|मुझ"
-    r"|ವಿಸಿಟ್|ಅಪಾಯಿಂಟ್|ಬುಕ್|ಸ್ಲಾಟ್|ಕನ್ಫರ್ಮ್|ಬರ್ತ|ಬರ|ಟೈಮ್|ಟೈಂ|ಸಮಯ|ಗಂಟೆ|ದಿನ|ವಾರ|ತಾರೀಖ|ಡೇಟ್|ನಾಳೆ|ನಾಡಿದ್ದು|ಇವತ್ತು|ಬೆಳಿಗ್ಗೆ|ಸಂಜೆ|ರಾತ್ರಿ|ಮಧ್ಯಾಹ್ನ|ಯಾವಾಗ|ಅದು|ಅದನ್ನ|ಇದು|ಇನ್ನೊಂದು|ಬೇರೆ|ಮತ್ತೆ|ಇರಲಿ|ಬಿಡಿ|ನಿಲ್ಲಿ|ಯಾಕೆ|ಏನಂದ್ರಿ|ಹೇಳಿದ|ಆಯ್ತಾ|ನನ್ನ|ತಪ್ಪು|ಹೊತ್ತು|ಖಾಲಿ|ಜಾಗ|ಅವಕಾಶ|ನಾವು|ನಾನು"), re.IGNORECASE)
+    r"|late|delay\w*|minutes?|mins?|reach\w*|arriv\w*|bring\w*|people|persons?|members?|kids?|children|family|friends?|far|near|distance|kms?|kilomet\w*|park\w*|fees?|charges?|deposit|advance|address|location|map|route|way|bus|auto|cab|taxi|entry|entrance|show|showing|see|look|looking|try|trying|token|queue|consult\w*|lunch|carry|wear"
+    r"|dooram|parkingu?|mandi|late ga|log|door|der|minat|janaru|doora|hottu|vast\w*|ravali|raavali|aana|aaun\w*|aayen\w*|bart\w*|barbeku|roju|taim|samay|din|dina|kal|repu|nale|adi|adhi|woh?|adu|malli|phir|fir|matte)\b"
+    r"|విజిట్|అపాయింట్|బుక్|స్లాట్|కన్ఫర్మ్|వస్త|వచ్చ|రావ|రాల|రాక|టైమ్|టైం|సమయ|గంట|రోజు|వార|తేదీ|డేట్|రేపు|ఎల్లుండి|ఈరోజు|ఇవాళ|ఉదయ|సాయంత్ర|రాత్రి|మధ్యాహ్న|ఎప్పుడు|అది|దాన్ని|ఇది|ఇంకో|ఇంకొక|వేరే|మళ్ళీ|మళ్లీ|ఉంచ|ఉండన|ఆప|ఆగ|ఎందుకు|ఏమన్న|అన్నా|చెప్ప|అయిప|నాది|నా |పొరప|తప్పు|సేపు|ఖాళీ|లేట్|ఆలస్య|నిమిష|చేరు|తేవ|తీసుకు|తెచ్చ|మంది|పిల్లల|ఫ్యామిలీ|దూరం|పార్కింగ్|ఫీజు|ఛార్జ్|అడ్రస్|లొకేషన్|దారి|బస్|ఆటో|చూప|చూడ|చూస|టోకెన్|సీటు|ఛాన్స్|అవకాశ|మేము|మమ్మ"
+    r"|विज़िट|विजिट|अपॉइ|बुक|स्लॉट|कन्फ|आऊ|आएँ|आएं|आना|आ रह|आ जा|आ सक|टाइम|समय|बजे|दिन|वार|तारीख|डेट|कल|परसों|आज|सुबह|शाम|रात|दोपहर|कब|वो|वह|उसे|ये|यह|इसे|दूसर|और |फिर|वापस|रख|रहन|रुक|क्यों|कहा |बोला|बोले|हो गय|मेर|गलत|ग़लत|लेट|मिनट|पहुँच|पहुंच|लोग|ला सक|लाना|लाऊ|लाएँ|लाएं|लेकर|बच्च|परिवार|दूर|पास में|पार्किंग|फीस|फ़ीस|चार्ज|पता |एड्रेस|लोकेशन|रास्त|बस |ऑटो|दिखा|देख|टोकन|चलेगा|देर|खाली|जगह|मौका|हम|मुझ"
+    r"|ವಿಸಿಟ್|ಅಪಾಯಿಂಟ್|ಬುಕ್|ಸ್ಲಾಟ್|ಕನ್ಫರ್ಮ್|ಬರ್ತ|ಬರ|ಟೈಮ್|ಟೈಂ|ಸಮಯ|ಗಂಟೆ|ದಿನ|ವಾರ|ತಾರೀಖ|ಡೇಟ್|ನಾಳೆ|ನಾಡಿದ್ದು|ಇವತ್ತು|ಬೆಳಿಗ್ಗೆ|ಸಂಜೆ|ರಾತ್ರಿ|ಮಧ್ಯಾಹ್ನ|ಯಾವಾಗ|ಅದು|ಅದನ್ನ|ಇದು|ಇನ್ನೊಂದು|ಬೇರೆ|ಮತ್ತೆ|ಇರಲಿ|ಬಿಡಿ|ನಿಲ್ಲಿ|ಯಾಕೆ|ಏನಂದ್ರಿ|ಹೇಳಿದ|ಆಯ್ತಾ|ನನ್ನ|ತಪ್ಪು|ಲೇಟ್|ತಡ|ನಿಮಿಷ|ತಲುಪ|ತರ|ಜನ|ಮಕ್ಕಳ|ದೂರ|ಪಾರ್ಕಿಂಗ್|ಫೀಸ್|ಚಾರ್ಜ್|ವಿಳಾಸ|ಅಡ್ರೆಸ್|ಲೊಕೇಶನ್|ದಾರಿ|ಬಸ್|ಆಟೋ|ತೋರಿಸ|ನೋಡ|ಟೋಕನ್|ಹೊತ್ತು|ಖಾಲಿ|ಜಾಗ|ಅವಕಾಶ|ನಾವು|ನಾನು"), re.IGNORECASE)
 # ... and a line of ours with one of these speaks of the visit
 _OURS_ABOUT_IT = re.compile(_ABOUT_IT.pattern.replace("i|we|me|us|free|place|space|room|chance|possible|available|anyway|long|it|this|that|them|one|other|another|same|again|still|", "").replace("|there|", "|").replace("|my|mine|", "|").replace("|if|or|but", "") + nfc(r"|\b(?:see you|team|note[ds]?)\b|టీమ్|నోట్|टीम|नोट|ಟೀಮ್|ನೋಟ್"), re.IGNORECASE)
 
@@ -305,7 +345,55 @@ def _sentence(raw: str, visits: Sequence[Visit], free: Sequence[datetime], today
                 to = _new_time(_between(raw, ASK_MOVE[language].replace("{old}", old)), free, today)
                 if to is not None and to != v.at and not any(o.at == to for o in visits):
                     found.append(_Question("move", v, to))
+    if not found:
+        found = _same_sentence(raw, visits, free, today)
     return found[0] if len(set(found)) == 1 else None
+
+
+# "no problem": before our question, or as a sentence of its own, it says nothing about the visit
+_NO_PROBLEM = re.compile(nfc(r"\b(?:no problem|no problems|no worries|not a problem|no issues?)\b|పర్లేదు|పర్వాలేదు|పర్వా\s*లేదు|ఫర్వాలేదు|कोई बात नहीं|कोई दिक्कत नहीं|ಪರವಾಗಿಲ್ಲ|ಪರ್ವಾಗಿಲ್ಲ"), re.IGNORECASE)
+_WHEN = "\u241e"
+# one way to write what is the same word in our own sentence
+_SAME = tuple((re.compile(rx), to) for rx, to in (
+    (r"(?:(?<![^\s])|(?<=^))" + visit_intent._CANCEL + r"(?=\s|$)", "cancel"), (_plain("చెయ్యమంటారా"), _plain("చేయమంటారా")), ("\u0901", "\u0902"), (_plain("ಮಾಡಲಾ"), _plain("ಮಾಡ್ಲಾ")), (_plain("ಬದಲಾಯಿಸಲಾ"), _plain("ಬದಲಾಯಿಸ್ಲಾ")),
+    (rf"(?<= )(?:at|on|the) (?={_WHEN})", ""), (rf"{_WHEN}(?: ?(?:{_any('at|on|the|in|కి|కు|కే|ki|ku|ಗೆ|ಕ್ಕೆ|बजे')} ?)*{_WHEN})*(?: {_any('కి|కు|ki|ku|ಗೆ|ಕ್ಕೆ')}(?= |$))?", _WHEN)))
+
+
+def _canon(text: str, today: date) -> str:
+    """A sentence of ours with every day and time as one sign and the words that have two spellings in one: only to compare it with the ready one. Which day and which time it is, is looked at apart from this."""
+    text = _NO_PROBLEM.sub(" ", nfc(text), count=1) if _NO_PROBLEM.match(text.strip()) else nfc(text)
+    for a, b, _ in sorted(clock_words.dates(text, today), reverse=True):
+        text = text[:a] + f" {_WHEN} " + text[b:]
+    for t in reversed(clock_words.read(text)):
+        text = text[: t.start] + f" {_WHEN} " + text[t.end:]
+    for rx in (hours_guard._DAY, hours_guard._IS_TODAY, hours_guard._IS_TOMORROW, hours_guard._IS_DAY_AFTER):
+        text = rx.sub(f" {_WHEN} ", text)
+    words = f" {_FIRST_OKAY.sub('', ' '.join(_TITLES.sub(' ', ' '.join(_WHEN if w == _WHEN else _plain(w) for w in text.split())).split()) + ' ').strip()} "
+    for same, to in _SAME:
+        words = same.sub(to, words)
+    return " ".join(words.split())
+
+
+def _same_sentence(raw: str, visits: Sequence[Visit], free: Sequence[datetime], today: date) -> list[_Question]:
+    """Our ready question with its days and times said in another way ("11 AM", "11 గంటలకి") or a word in its other spelling: every other word, the day, the time and the order of the two must be the same. A day that could be two is none."""
+    canon, when = _canon(raw, today), said(raw, today)
+    if when.clash or any(len(d) != 1 for d in when.days) or len(when.days) != len(when.times) or len(when.days) not in (1, 2):
+        return []
+    out = []
+    for language in ASK_CANCEL:
+        for v in visits:
+            day, minute = _day_minute(v.at)
+            if day not in when.days[0] or minute not in when.times[0]:
+                continue
+            old = spoken(v.at, language, today)
+            if len(when.days) == 1:
+                if canon == _canon(ASK_CANCEL[language].format(old=old), today):
+                    out.append(_Question("cancel", v))
+            elif canon == _canon(_SPLIT.sub(old, ASK_MOVE[language].replace("{old}", old)), today):
+                hits = [f for f in free if _day_minute(f)[0] in when.days[1] and _day_minute(f)[1] in when.times[1]]
+                if len(hits) == 1 and hits[0] != v.at and not any(o.at == hits[0] for o in visits):
+                    out.append(_Question("move", v, hits[0]))
+    return out
 
 
 def _between(raw: str, template: str) -> str:
@@ -331,6 +419,7 @@ def question(line: str, visits: Sequence[Visit], free: Sequence[datetime], today
     if asked is None:
         return None
     for before in sentences[:-1]:
+        before = _NO_PROBLEM.sub(" ", nfc(before))
         if "?" in before or _has_cancel(before) or _NO.search(nfc(before)) or _KEEP.search(nfc(before)) or re.search(r"\b(?:or|if|unless|but|keep|stay\w*|confirm\w*)\b|లేదా|(?<![\u0900-\u097f])(?:अगर|या)(?![\u0900-\u097f])|ಅಥವಾ", nfc(before), re.IGNORECASE):
             return None
         when = said(before, today)
@@ -385,6 +474,8 @@ def _harmless(text: str, ours: str) -> bool:
         return False
     questions = [s for s in closing._sentences(ours) if "?" in s]
     more = len(questions) == 1 and _ANYTHING_ELSE.search(nfc(questions[0])) is not None and not _OURS_ABOUT_IT.search(_ANYTHING_ELSE.sub(" ", nfc(questions[0])))
+    if _NO_TWICE.search(_plain(text)):
+        return False
     closed = _CLOSED_NO if more else _CLOSED if questions else _CLOSED_OKAY
     if closed.match(_plain(text) + " ") or not _plain(text):
         return "?" not in text
@@ -392,7 +483,7 @@ def _harmless(text: str, ours: str) -> bool:
         plain = _plain(part)
         if not plain or "?" not in part and closed.match(plain + " "):
             continue
-        if not _ASKING.search(part):
+        if not _of_goods(part):
             return False
         if len(plain.split()) < 2 or _ABOUT_IT.search(part) or _NO.search(part) or _KEEP.search(part) or _UNSURE.search(part) or _MOVE_WORD.search(part) or _has_cancel(part) or hours_guard._DAY.search(part) or clock_words.read(part):
             return False

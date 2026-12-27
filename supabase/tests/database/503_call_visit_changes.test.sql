@@ -107,6 +107,22 @@ select is((select count(*)::int from jsonb_array_elements(pg_temp.sc('a_admin', 
 select is(pg_temp.sc('b_owner', format('select public.visit_change_list(%L)::text', tests.tid('a'))), 'ERR:42501', 'E4 not for another shop');
 select is(pg_temp.today('b_owner') , 'ERR:42501', 'E5 nor its Today');
 
+-- app.visit_changes itself, called directly: a signed-in person may execute it (Today runs as the person who asks), so it has to check the role by itself
+create function pg_temp.direct(p_uid uuid, p_tenant text default 'a') returns text language sql as $$ select tests.scalar_as(p_uid, format('select count(*) from app.visit_changes(%L)', tests.tid(p_tenant))) $$;
+select ok(pg_temp.direct(tests.uid('a_sales'))::int > 0, 'E6 there are rows, and Sales reads them');
+select is(pg_temp.direct(tests.uid('b_owner')), '0', 'E7 a member of another business: 0 rows');
+select is(pg_temp.direct(tests.uid('a_viewer')), '0', 'E8 a Viewer: 0 rows');
+create function pg_temp.nobody() returns text language plpgsql as $$   -- (the grant is there, the person is not)
+declare v text; t uuid := tests.tid('a');
+begin
+  perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true), set_config('role', 'authenticated', true);
+  select count(*)::text into v from app.visit_changes(t);
+  perform set_config('role', 'none', true);
+  return v;
+end $$;
+select is(pg_temp.nobody(), '0', 'E9 a person without a session: 0 rows');
+select is(has_function_privilege('anon', 'app.visit_changes(uuid)', 'execute') or has_function_privilege('service_role', 'app.visit_changes(uuid)', 'execute'), false, 'E10 and the roles without a person cannot call it at all');
+
 -- F. a wish of an earlier call that nobody booked yet
 create function pg_temp.kept(p_call text, p_phone text) returns void language sql as $$ insert into public.call_back_numbers (tenant_id, call_id, caller_phone) values (tests.tid('a'), tests.rid(p_call), p_phone) $$;
 create function pg_temp.close(p_call text, p_phone text, p_old text) returns text language sql as $$ select pg_temp.sc('outsider', format('select public.phone_visit_ask_close(%L, %L, %L, %L) ->> ''status''', tests.tid('a'), tests.rid(p_call), p_phone, tests.rid(p_old))) $$;

@@ -188,6 +188,73 @@ def test_the_newest_answer_wins() -> None:
     assert one(got("cancel", ask, "Yes", to, "No")) == ("cancel", None, False)
 
 
+# ---- second review (27 Dec 2026): more ordinary yeses count, and fewer questions keep one
+YES_CANCEL = {"en":["Yes","Yes please","Yeah","Yep","Yes, cancel it","Yes, please cancel","Yes cancel my visit","Yeah go ahead","Yes, go ahead","Yes, do it","Yes please do","Yes, thank you","Yes, cancel it, thank you","Okay yes","Yes okay","Yes sure","Yes yes","Yes please go ahead and cancel it","Yes, please cancel the appointment","Sure, yes","Yes thanks","Yes madam","Yes, you can cancel it","Yes, Monday at 11, cancel it","Haan, cancel it"],
+"te":["అవును","అవునండి","అవునండీ","అవును క్యాన్సిల్ చేయండి","అవును చేయండి","అవును చేసేయండి","హా","హా చేయండి","హా క్యాన్సిల్ చేయండి","హా అండి","హా సరే","హా సరే అండీ","సరే అవును","అవును, థాంక్యూ","అవును ప్లీజ్","avunu","avunu cheyandi","avunandi cancel cheyandi","ఔను","ఎస్","ఎస్ క్యాన్సిల్ చేయండి","అవును మేడం","హా క్యాన్సిల్ చేసేయండి","అవును విజిట్ క్యాన్సిల్ చేయండి","అవునండి చేసేయండి"],
+"hi":["हाँ","हाँ जी","जी हाँ","हाँ कर दो","हाँ कर दीजिए","हाँ जी कर दीजिए","हाँ कैंसल कर दो","हाँ, कैंसल कर दीजिए","haan","haan kar do","haan ji cancel kar do","जी हाँ, कर दीजिए","हाँ ठीक है","हाँ, धन्यवाद","हां","हां कर दें","हाँ प्लीज़","ठीक है हाँ","हाँ मैडम कर दीजिए","हाँ विज़िट कैंसल कर दीजिए","haan theek hai","हाँ हाँ","हाँ हाँ कर दो"],
+"kn":["ಹೌದು","ಹೌದು ರೀ","ಹೌದು ಮಾಡಿ","ಹೌದು, ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ","ಹಾಂ","ಹಾಂ ಮಾಡಿ","ಹೌದು ಮಾಡಿಬಿಡಿ","houdu","houdu madi","houdu cancel madi","ಹೌದು, ಥ್ಯಾಂಕ್ಸ್","ಹೌದು ಸರಿ","ಸರಿ ಹೌದು","ಹೌದು ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ"]}
+YES_MOVE = {"en":["Yes","Yes please","Yes, change it","Yes, move it","Yes go ahead","Yes, do it","Yes, thank you","Yes please change it","Okay yes","Yes okay","Yes, change the time","Yes please move my visit","Yeah go ahead","Yes, Tuesday at 4"],
+"te":["అవును","అవును మార్చండి","అవును చేయండి","హా","హా మార్చండి","హా మార్చేయండి","అవునండి","avunu marchandi","హా సరే","అవును, థాంక్యూ","అవును చేంజ్ చేయండి","అవును టైమ్ మార్చండి","హా చేయండి","అవునండీ మార్చండి"],
+"hi":["हाँ","हाँ कर दो","हाँ कर दीजिए","हाँ बदल दीजिए","हाँ जी","haan kar do","haan badal do","हाँ ठीक है","हाँ, धन्यवाद","जी हाँ कर दीजिए","हाँ बदल दो","हाँ चेंज कर दो","हां कर दें","हाँ शिफ्ट कर दीजिए"],
+"kn":["ಹೌದು","ಹೌದು ಮಾಡಿ","ಹೌದು ಬದಲಾಯಿಸಿ","ಹಾಂ ಮಾಡಿ","ಹೌದು ಚೇಂಜ್ ಮಾಡಿ","houdu madi","ಹೌದು ರೀ","ಹೌದು, ಥ್ಯಾಂಕ್ಸ್","ಹೌದು ಸರಿ","ಹಾಂ","houdu","ಹೌದು ಟೈಮ್ ಚೇಂಜ್ ಮಾಡಿ","ಹೌದು ಮಾಡಿಬಿಡಿ","ಹೌದು ಶಿಫ್ಟ್ ಮಾಡಿ","ಹೌದು ಬದಲಾಯಿಸಿ ರೀ"]}
+DAY_IN_IT = ("Yes, Monday at 11, cancel it", "Yes, Tuesday at 4")   # a day or a time in the answer is always for a person
+NO_YES = ("जी", "ఆ", "ji", "హా వస్తా", "Yes do come", "yes you can come", "yes go on Monday", "हाँ मत कर दो", "అవును చేయొద్దు", "ಹೌದು ಮಾಡ್ಬೇಡಿ", "yes don't do it", "yes, do not", "yes thank you I will come", "హా చేయకండి", "yes go ahead with Monday", "yes go ahead and confirm", "yes go ahead and keep it", "चलो", "go ahead", "చేయండి", "कर दो", "ಮಾಡಿ")
+STILL_COMING = ["कितना लेट चलेगा?","How much delay is okay?","कितने मिनट में पहुँचें?","कितने लोग ला सकते हैं?","ఫీజు ఎంత తేవాలి?","Do you have parking?","दुकान कितनी दूर है?","How many people can come?","How much time do I have?","How late can I be?","ఎంత లేట్ అయినా పర్లేదా?","ఎంత మంది రావచ్చు?","ఎంత దూరం?","ఎంతసేపు పడుతుంది?","పార్కింగ్ ఉందా?","ಎಷ್ಟು ಲೇಟ್ ಆಗಬಹುದು?","ಎಷ್ಟು ಜನ ಬರಬಹುದು?","ಎಷ್ಟು ದೂರ?","ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?","ಫೀಸ್ ಎಷ್ಟು ತರಬೇಕು?","कितनी देर लगेगी?","कितने पैसे लाऊँ?","फीस कितनी लानी है?","क्या पार्किंग है?","How much should I bring?","How much is the fee?","How many kids can I bring?","Do you have a lift?","Do you have a waiting hall?","How far is it?","How much is an auto to your shop?","What is the rate for the auto?","What's the price if I'm late?","kitna late chalega?","kitne baje?","entha late ayina parledha?","eshtu late agabahudu?","kitne log aa sakte hain?","do you have valet?","రేటు చూసి తీసుకుంటా ఎంత?","How much cash?","How many sarees will you show us?","ఎంతమంది?","How much is it to park the car?","Do you have a car park?","రేటు తెలుసు, చీరలు చూపిస్తారా?","कितने की साड़ी दिखाएँगे आप?","ಸೀರೆ ತೋರಿಸ್ತೀರಾ?","रखता हूँ","रखती हूँ उसे","ఉంటాను","నేను ఉంటాను","ಇಡ್ತೀನಿ","ठीक है रखते हैं","ठीक है रखो","ठीक है रख लो","సరే ఉంటాం అక్కడ","సరే వస్తాను","సరే అండి వస్తాను","ಸರಿ ಬರ್ತೀನಿ","ठीक है आता हूँ","sare vastanu","No no","లేదు లేదు","ಇಲ್ಲ ಇಲ್ಲ","नहीं नहीं","No, no, thank you","వద్దు వద్దు","ledu ledu","nahi nahi","No nope","లేదండి లేదు","No problem","పర్లేదు","कोई बात नहीं","No problem, I'll come","పర్లేదు వస్తా","ठीक है उसे रखता हूँ","థాంక్యూ ఉంటాను సోమవారం"]
+OTHER_WORDS = {"en":["Shall I cancel your visit on Monday at 11 AM?","Shall I cancel your visit on Monday at 11 am?","No problem, shall I cancel your visit on Monday at 11 AM?","No problem. Shall I cancel your visit on Monday at 11 in the morning?","Shall I cancel your visit on Monday, 28 December at 11 AM?","Okay, shall I cancel your visit on Monday at eleven in the morning?"],
+"te":["సోమవారం 11 గంటలకి ఉన్న మీ విజిట్ క్యాన్సిల్ చేయమంటారా అండీ?","సోమవారం ఉదయం 11 గంటలకు ఉన్న మీ విజిట్ క్యాన్సిల్ చెయ్యమంటారా?","పర్లేదు అండీ, సోమవారం ఉదయం పదకొండు గంటలకి ఉన్న మీ విజిట్ క్యాన్సిల్ చేయమంటారా?","పర్లేదు అండీ. సోమవారం ఉదయం పదకొండు గంటలకు ఉన్న మీ విజిట్ క్యాన్సల్ చేయమంటారా?"],
+"hi":["कोई बात नहीं, सोमवार सुबह ग्यारह बजे वाली आपकी विज़िट कैंसिल कर दूँ?","सोमवार सुबह 11 बजे वाली आपकी विज़िट कैंसल कर दूं?","कोई बात नहीं जी। सोमवार सुबह ग्यारह बजे वाली आपकी विज़िट कैंसिल कर दूँ?"],
+"kn":["ಸೋಮವಾರ ಬೆಳಿಗ್ಗೆ 11 ಗಂಟೆಗೆ ಇರೋ ನಿಮ್ಮ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡ್ಲಾ ರೀ?","ಸೋಮವಾರ ಬೆಳಿಗ್ಗೆ ಹನ್ನೊಂದು ಗಂಟೆಗೆ ಇರೋ ನಿಮ್ಮ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಲಾ?"]}
+NOT_THE_SAME = ["Shall I cancel your visit on Monday at 12 PM?","Shall I cancel your visit on Tuesday at 11 AM?","Shall I cancel your visit on Monday at 11 PM?","Shall I cancel your visit at 11 AM?","Shall I not cancel your visit on Monday at 11 AM?","Shall I confirm your visit on Monday at 11 AM?","Shall I cancel your visit on Monday at 11 AM or 12 PM?","Shall I cancel your order on Monday at 11 AM?","Shall I cancel the visit on Monday at 11 AM?","Shall I cancel your visit on Monday at 11 AM or Tuesday at 4 PM?",
+"Shall I move your visit to Monday at 11 AM from Tuesday at 4 PM?","Shall I move your visit from Tuesday at 4 PM to Monday at 11 AM?","Shall I move your visit from Monday at 11 AM to Tuesday at 9 PM?","Shall I move your visit from Monday at 11 AM to Tuesday?","Shall I move your visit from Monday at 11 AM to 4 PM?","Shall I move your visit from Monday at 11 AM or Tuesday at 4 PM?","No, shall I cancel your visit on Monday at 11 AM?","No problem to come? Shall I cancel your visit on Monday at 11 AM?","No problem, you can come. Shall I keep your visit on Monday at 11 AM?","సోమవారం 11 గంటలకి ఉన్న మీ విజిట్ క్యాన్సిల్ చేయకూడదా?","सोमवार सुबह 11 बजे वाली आपकी विज़िट कैंसल ना कर दूँ?","ಸೋಮವಾರ ಬೆಳಿಗ್ಗೆ 11 ಗಂಟೆಗೆ ಇರೋ ನಿಮ್ಮ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡ್ಬೇಡ್ಲಾ?","Shall I cancel your visit on Monday at half past 11?","Shall I cancel your visit on Monday 28 January at 11 AM?"]
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_an_ordinary_yes_to_our_exact_question_counts_at_once(language: str) -> None:
+    for ask, wish, yeses in ((cancel_q(language), "cancel", YES_CANCEL[language]), (move_q(language, at(29, 16)), "move", YES_MOVE[language])):
+        for text in yeses:
+            read = got("my visit", ask, text)
+            assert ([(c.wish, c.clear) for c in read.changes] == [(wish, True)]) is (text not in DAY_IN_IT), text
+        for text in (*NO_YES, *STILL_COMING):
+            assert got("my visit", ask, text).changes == [], text
+    for text in ("जी", "जी जी", "ఆ", "ji"):
+        assert one(got("my visit", cancel_q(language), text, cancel_q(language), text)) == ("cancel", None, True), f"{text}: asked twice"
+
+
+@pytest.mark.parametrize("ours", ["Okay.", "Okay, I'll cancel it.", "Okay, I'll cancel it. Anything else?"])
+def test_a_question_about_coming_a_double_no_or_a_promise_to_keep_it_takes_the_yes_back(ours: str) -> None:
+    for later in STILL_COMING:
+        assert one(got("my visit", cancel_q("en"), "Yes", ours, later))[2] is False, later
+
+
+@pytest.mark.parametrize("bye", ["సరే అండి ఉంటాను", "ठीक है रखता हूँ", "ಸರಿ ಇಡ್ತೀನಿ", "లేదండి అంతే", "ठीक है जी रखती हूँ", "సరే ఉంటానండి", "థాంక్యూ అండి, ఉంటాను", "No, that's all", "ಸರಿ ರೀ ಇಡ್ತೀನಿ, ಥ್ಯಾಂಕ್ಸ್", "अच्छा रखता हूँ", "sare andi untanu", "theek hai rakhta hoon"])
+def test_the_usual_goodbyes_keep_the_yes(bye: str) -> None:
+    for ours in ("Okay, I'll cancel it.", "Okay, I'll cancel it. Anything else?"):
+        assert one(got("my visit", cancel_q("en"), "Yes", ours, bye)) == ("cancel", None, True), ours
+
+
+def test_our_own_question_in_harmless_other_words_is_still_ours() -> None:
+    for asks in OTHER_WORDS.values():
+        for ask in asks:
+            assert one(got("cancel my visit", ask, "Yes")) == ("cancel", None, True), ask
+    for ask in ("Shall I move your visit from Monday at 11 AM to Tuesday at 4 PM?", "సోమవారం ఉదయం 11 గంటలకి ఉన్న మీ విజిట్‌ని మంగళవారం సాయంత్రం 4 గంటలకు మార్చమంటారా అండీ?", "सोमवार सुबह 11 बजे वाली आपकी विज़िट मंगलवार शाम 4 बजे कर दूँ?", "ಸೋಮವಾರ ಬೆಳಿಗ್ಗೆ 11 ಗಂಟೆಗೆ ಇರೋ ನಿಮ್ಮ ವಿಸಿಟ್ ಅನ್ನು ಮಂಗಳವಾರ ಸಂಜೆ 4 ಗಂಟೆಗೆ ಬದಲಾಯಿಸ್ಲಾ ರೀ?"):
+        assert one(got("another day", ask, "Yes")) == ("move", at(29, 16), True), ask
+    for ask in NOT_THE_SAME:
+        for yes in ("Yes", "Yes, do it", "అవును"):
+            assert not any(c.clear for c in got("cancel my visit", ask, yes).changes), ask
+    night = vc.Visit(uuid.UUID(int=4), at(28, 23))
+    assert got("cancel", "Shall I cancel your visit on Monday at 11?", "Yes", visits=(MON, night)).changes == [], "11 in the morning or at night?"
+    assert vc.question("Shall I cancel your visit on Monday at 11 AM?", (MON,), FREE, date(2026, 12, 21)) is None, "this Monday or the next one?"
+
+
+OWN_STATE = ("मैं बीमार हूँ", "मैं फ्री नहीं हूँ", "मैं थक गई हूँ", "ನಾನು ಊರಲ್ಲಿಲ್ಲ", "ನಾನು ಬ್ಯುಸಿ", "I'm pregnant", "I'm caught up at office", "मैं बिज़ी हूँ", "मैं दिल्ली में हूँ", "నేను ప్రెగ్నెంట్", "ನಾನು ಸುಸ್ತಾಗಿದೀನಿ", "I'm held up at work", "I'm sick", "main bimar hoon", "నేను బిజీగా ఉన్నాను")
+SOMEBODY = ("मैं सुनीता हूँ", "मैं बीमार की बहन हूँ", "मैं रमेश हूँ, बीमार हूँ", "मैं बीमार हूँ, सुनीता बोल रही हूँ", "I'm Sunita, I'm sick", "I'm pregnant, this is Sunita", "my husband is sick", "मेरी माँ बीमार है", "ನಾನು ಸುನೀತಾ", "ನಾನು ಬ್ಯುಸಿ, ರಮೇಶ್ ಮಾತಾಡ್ತಾರೆ", "నేను సునీతని, బిజీగా ఉన్నాను")
+
+
+def test_how_or_where_they_are_is_nobody_else() -> None:
+    assert [t for t in OWN_STATE if caller_memory.somebody_else(t, "Lakshmi")] == []
+    assert [t for t in SOMEBODY if not caller_memory.somebody_else(t, "Lakshmi")] == []
+
+
 # ---- a move
 @pytest.mark.parametrize("language", LANGS)
 def test_a_move_after_the_ready_question_with_both_times(language: str) -> None:
