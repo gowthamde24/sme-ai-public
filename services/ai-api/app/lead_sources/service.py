@@ -645,7 +645,7 @@ class LeadSourcesService:
 
     def consent_tick(self, token: str, tenant_id: uuid.UUID, card: str) -> None:
         """Store who ticked, when and which wording on the sources behind this card (only with JOBS on: see consent_tick.py)."""
-        self.repo.consent_tick(token, tenant_id, consent_tick.source_kinds(card), consent_tick.TEXT_VERSION)
+        self.repo.consent_tick(token, tenant_id, consent_tick.source_kinds(card), consent_tick.text_version(card))
 
     def card_rotate(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
         if kind in WEBHOOK_KINDS or kind == "email_forward":
