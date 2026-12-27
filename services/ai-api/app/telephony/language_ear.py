@@ -85,8 +85,7 @@ OPENS_APART_S = 0.3        # ... and never within this of any other one, also an
 GIVE_WAY_S = 1.0           # how long it waits for such a moment (its audio is kept) before it leaves the turn out
 PREROLL_S = 0.6            # the audio before the recogniser's "speech started" that belongs to the first word
 KEEP_S = 8.0               # the most audio of a turn's earlier pieces that is given to the detector with the last one
-LEFTOVER_S = 1.0           # at the end of the call: how long a detector that is still at work may take, for a last "do not call me" ...
-LEFTOVER_GONE_S = 3.0      # ... and when the caller has hung up (nobody waits, and the detector itself is given up FINISH_S after the turn: 27 Dec 2026)
+LEFTOVER_S = 1.0           # at the end of the call: how long a detector that is still at work may take, for a last "do not call me"
 RATE = 16000
 _GAP = b"\0" * int(0.1 * RATE) * 2
 
@@ -195,7 +194,6 @@ class _Piece:
         self.heard: Heard | None = None   # everything up to and with this piece, as the detector heard it
         self.before: list[tuple[int, int]] = []   # how many words each of the earlier turns in it has: as the detector read it by itself, and as the call's own recogniser did (0: nothing)
         self.said_once = False            # joined: a turn in it holds a "do not call me", or a language is named
-        self.refusal: Heard | None = None # joined: a "do not call me" in it that hearing this turn by itself has not confirmed or explained yet (LanguageEar.leftover)
         self.joined = False               # ... with earlier turns before it: it says which language is spoken, and its words are never the caller's words of this turn
         self._before: deque[bytes] = deque()
         self._before_bytes = 0
@@ -236,7 +234,6 @@ class _Turn:
     opened: bool = False             # a detector was connected for it
     counted: bool = False            # it uses up one of MAX_LISTENED
     n: int = 0                       # which turn of the call; 0: it is not over yet
-    answered: bool = False           # its detector wrote something down
 
     @property
     def heard(self) -> Heard | None:
@@ -397,23 +394,6 @@ def stop_in_one_turn(text: str, before: list[tuple[int, int]], last: int | None 
     return next((part for part in parts if part and triggers.refusal_kind(part) == "stop"), None)
 
 
-def unsettled_refusal(text: str, end: str, before: list[tuple[int, int]]) -> str | None:
-    """Joined words with a refusal in them, whose newest turn cannot be heard by itself: is it one that a person should look at? Where the detector has read every earlier turn by itself, only what lies within ONE turn ("I do not
-    want it" + "I will call" were each heard, and are none); else nobody knows whose words it is made of, and it counts (`end`: about_calls)."""
-    from app.telephony import triggers
-
-    if triggers.refusal_kind(end) is None:
-        return None
-    if not before or not all(read for read, _ in before):
-        return end
-    words, cut = text.split(), 0
-    for read, _ in (*before, (len(text), 0)):
-        if triggers.refusal_kind(part := " ".join(words[cut : cut + read])) is not None:
-            return part
-        cut += read
-    return None
-
-
 def speech_only(pcm: bytes, *, end: bool = True) -> bytes:
     """The audio from the first sound to the last (`end=False`: to its end), with a tenth of a second on each side."""
     step = int(0.02 * RATE) * 2
@@ -458,9 +438,6 @@ class LanguageEar:
         self._en_gaps = 0            # short "en" readings in a row inside a run
         self._home_run = 0           # sure turns in the line's language in a row while away from it (two of them with everyday words bring the call home)
         self._relistens = 0
-        self._unsettled: list[tuple[_Turn, Heard]] = []   # a "do not call me" in joined words whose turn could not be heard by itself: for the end of the call only, the live call knows nothing of it
-        self._hinted: list[_Turn] = []    # turns whose own words may have been a refusal: if the detector never wrote anything of one, the team is asked to look (unanswered())
-        self._at_work: dict[asyncio.Future[None], tuple[_Turn, _Piece]] = {}
         self._tasks: set[asyncio.Future[None]] = set()
         self.no_speech = 0    # of `no_answer`: the service noticed no speech in the sound at all (the others: speech, but no words)
         self.slowest_ms = 0   # the longest a detector took after the caller's turn was over
@@ -504,8 +481,6 @@ class LanguageEar:
         task.add_done_callback(turn.open.discard)
         task.add_done_callback(lambda done: None if done.cancelled() else self._note_done(turn))
         task.add_done_callback(self._tasks.discard)
-        self._at_work[task] = (turn, piece)
-        task.add_done_callback(lambda done: self._at_work.pop(done, None) and None)
 
         def drop() -> None:
             task.cancel()
@@ -602,7 +577,7 @@ class LanguageEar:
 
         async def read() -> None:
             async for heard in hear(frames()):
-                piece.heard, turn.answered = heard, True
+                piece.heard = heard
                 if not piece.joined:
                     self._unread.append((turn, heard))
                     continue
@@ -610,11 +585,9 @@ class LanguageEar:
                 # it? Then this turn is heard once more by itself, and that counts. Of the joined words only a CLEAR "do not call me" within one turn's words is kept, as an unsure one (asked about, never dropped): until, or
                 # unless, the turn by itself says something about calls. ("I do not want it" + "I will call" is no refusal: second review)
                 piece.said_once = bool(language_rule.names_one(heard.text))
-                if (part := about_calls(heard.text)) is None:
+                if about_calls(heard.text) is None:
                     continue
                 kept = self._keep_stop(piece, turn, heard, None, None)
-                if (refusal := unsettled_refusal(heard.text, part, piece.before)) is not None:   # (27 Dec 2026: it was lost when the turn could not be heard by itself in time)
-                    piece.refusal = Heard(heard.language, None, refusal)
                 if not await self._may_open():
                     continue
                 async for again in hear(alone()):
@@ -623,8 +596,6 @@ class LanguageEar:
                     else:
                         kept = self._keep_stop(piece, turn, heard, len(again.text.split()), kept)   # (a stop that is not in this turn was said in an earlier one)
                     self._unread.append((turn, again))
-                    if kept is not None or triggers.refusal_kind(again.text) is not None or all(by_the_detector for by_the_detector, _ in piece.before):
-                        piece.refusal = None   # (else an earlier turn that the detector has never read by itself is in there: it may have been said in that one)
 
         reading: asyncio.Future[Any] | None = None
         ending: asyncio.Future[Any] | None = None
@@ -659,9 +630,6 @@ class LanguageEar:
             for fut in (reading, ending):
                 if fut is not None:
                     fut.cancel()
-            if piece.refusal is not None:   # (too late, no free moment, no answer, or a failure)
-                self._unsettled.append((turn, piece.refusal))
-                piece.refusal = None
 
     def _note_done(self, turn: _Turn) -> None:
         turn.done_at = asyncio.get_running_loop().time()
@@ -758,8 +726,6 @@ class LanguageEar:
         return Verdict(found.switch_to, found.why, found.text, also, before)
 
     def _turn_over(self, own: str, current: str | None = None) -> _Turn:
-        from app.telephony import triggers
-
         turn, self._now = self._now, _Turn()
         self.turns_over += 1
         if self._failed and self.counts["again"] < MAX_RECONNECTS:
@@ -767,8 +733,6 @@ class LanguageEar:
         turn.own, turn.n, turn.over_at = own, self.turns_over, asyncio.get_running_loop().time()
         turn.counted = bool(turn.pieces) and (turn.opened or bool(turn.open))
         self._listened += turn.counted
-        if turn.pieces and triggers.refusal_hint(own):
-            self._hinted.append(turn)
         turn.away = current is not None and current != self._home
         if not turn.away and not self.decides:
             self._left = max(0, self._left - 1)
@@ -1080,24 +1044,11 @@ class LanguageEar:
             self._relistens += 1
             self._left = self._turns
 
-    async def leftover(self, wait_s: float = LEFTOVER_S) -> tuple[Late, ...]:
-        """The call is over: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn. Also every refusal in joined words that could not be
-        heard again by itself, as an unsure one; one that is still being heard again when the wait is over too."""
+    async def leftover(self) -> tuple[Late, ...]:
+        """The call is over: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn."""
         if self._tasks:
-            await asyncio.wait(set(self._tasks), timeout=wait_s)
-        unsettled, self._unsettled = self._unsettled, []
-        for turn, piece in self._at_work.values():
-            if piece.refusal is not None:
-                unsettled.append((turn, piece.refusal))
-                piece.refusal = None
-        return (*self._take(None)[1], *(Late(t.n or self.turns_over + 1, t.own, h) for t, h in unsettled))
-
-    def unanswered(self, unread: str = "") -> tuple[int, ...]:
-        """After leftover(): the turns whose own words may have been a refusal and of which the detector never wrote a word. `unread`: the call's own words of a last turn that ended with the call, before verdict() was asked."""
-        from app.telephony import triggers
-
-        last = (self.turns_over + 1,) if unread and self._now.pieces and not self._now.answered and triggers.refusal_hint(unread) else ()
-        return (*(t.n for t in self._hinted if not t.answered), *last)
+            await asyncio.wait(set(self._tasks), timeout=LEFTOVER_S)
+        return self._take(None)[1]
 
     async def close(self) -> None:
         tasks = list(self._tasks)
