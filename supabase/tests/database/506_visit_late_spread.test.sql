@@ -95,6 +95,7 @@ select is(has_function_privilege('authenticated', 'app.visit_offer_times(uuid, i
 -- B. a message hours old
 select pg_temp.pin('2026-11-03T17:49:00+05:30');
 select pg_temp.mk('b1');
+select pg_temp.says('b1_hi', 'b1', '2026-11-03T16:00:00+05:30', 'Hello');   -- (they wrote first: the confirmation may go)
 select is(pg_temp.book('vb', 'b1', '11:00'), 'booked', 'B1 a visit tomorrow');
 select is(pg_temp.confirm('vb'), 'sent', 'B2 the confirmation names RESCHEDULE and CANCEL');
 select pg_temp.says('b1_r', 'b1', '2026-11-03T18:07:00+05:30', 'cancel');
@@ -114,6 +115,7 @@ select is(pg_temp.has('b1_r'), false, 'B12 it is not handed over again');
 -- a message within 2 hours is answered as before
 select pg_temp.mk('b2');
 select pg_temp.pin('2026-11-03T17:49:00+05:30');
+select pg_temp.says('b2_hi', 'b2', '2026-11-03T16:00:00+05:30', 'Hello');
 select is(pg_temp.book('vb2', 'b2', '12:00'), 'booked', 'B13 another visit');
 select is(pg_temp.confirm('vb2'), 'sent', 'B14 confirmed');
 select pg_temp.says('b2_r', 'b2', '2026-11-03T20:10:00+05:30', 'Reschedule');
@@ -139,10 +141,11 @@ select is((pg_temp.v('vc')).starts_at, ((select o from c_offer) #>> '{2,starts_a
 select pg_temp.mk('c2');
 select is(pg_temp.book('vc2', 'c2', '17:00', '2026-11-21'), 'booked', 'C8 another visit');
 select pg_temp.offer('c2', 'vc2');
-select app.outbox_submit_core(tests.uid('outsider'), tests.rid('c2_later'), tests.tid('a'), tests.rid('c2'), 'whatsapp', 'We have 1) silk 2) cotton.', 'en', 'info', 'system');
-select pg_temp.sent(tests.rid('c2_later'));
-update public.outbox_messages set created_at = (select created_at from public.booking_offers where lead_id = tests.rid('c2') and state = 'open') + interval '10 minutes' where id = tests.rid('c2_later');
-select is(pg_temp.j(pg_temp.choose('c2', 2, 'c2_pick2'), 'status'), 'no_offer', 'C9 the business wrote something since the offer: the number does not book');
+-- (the shop wrote from its WhatsApp phone app ten minutes after the offer)
+insert into integrations.wa_phone_messages (tenant_id, lead_id, contact_id, phone_hmac, wamid, kind, sent_at, body)
+  select tests.tid('a'), tests.rid('c2'), tests.rid('c2_c'), pg_temp.h('c2'), 'wamid.t506', 'text', b.created_at + interval '10 minutes', 'We have 1) silk 2) cotton.'
+    from public.booking_offers b where b.lead_id = tests.rid('c2') and b.state = 'open';
+select is(pg_temp.j(pg_temp.choose('c2', 2, 'c2_pick2'), 'status'), 'no_offer', 'C9 the shop wrote something since the offer: the number does not book');
 select is((pg_temp.v('vc2')).starts_at, '2026-11-21T17:00:00+05:30'::timestamptz, 'C10 the visit stays');
 select ok(pg_get_functiondef('public.scheduler_visit_wish(uuid, text, integer)'::regprocedure) like '%l.at <= v_now - interval ''24 hours''%'
       and pg_get_functiondef('public.scheduler_visit_words_pending(integer)'::regprocedure) like '%a.at > v_now - interval ''24 hours''%', 'C11 "which visit" is good for a day too');
