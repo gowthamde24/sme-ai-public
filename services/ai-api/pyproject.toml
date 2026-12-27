@@ -45,6 +45,18 @@ dev = [
     "pytest-xdist>=3.6",   # CI speed (owner, 6 Nov 2026): each CI test part uses the runner's 4 CPUs; locally `pytest -n 4` is optional
 ]
 
+# tools, not packages of the service: what builds it (the same as [build-system] requires) and what writes the lock; named here so that uv.lock has their exact versions too
+[dependency-groups]
+build = ["setuptools>=68"]
+lock = ["uv>=0.14"]   # the tool that writes and checks uv.lock; never in the image
+
+# uv.lock: the exact version and the hash of every package, for the image and for CI (docs/runbooks/python-packages.md). The ranges above say what is allowed, uv.lock what is installed (install_locked.py).
+[tool.uv]
+environments = [
+    "python_version >= '3.12' and python_version < '3.14' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",    # the image (3.12) and CI (3.13)
+    "python_version >= '3.12' and python_version < '3.14' and platform_python_implementation == 'CPython' and sys_platform == 'darwin'",   # a developer's Mac
+]
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"

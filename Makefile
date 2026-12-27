@@ -20,7 +20,7 @@ SB := ./scripts/sb
 install:
 	cd $(WEB) && npm ci
 	python3 -m venv $(API)/.venv
-	$(PY)/pip install -q -e "$(API)[dev]"
+	$(PY)/python $(API)/install_locked.py --editable dev
 
 # Lint and type-check what a push changes, before it reaches CI (owner, 6 Nov 2026). Once per clone; worktrees share it.
 hooks:

@@ -1,7 +1,7 @@
 # Weekly dependency updates (job DT, security audit). Security fixes also arrive as Dependabot alerts (turn them on in Settings > Code security).
 version: 2
 updates:
-  - package-ecosystem: pip
+  - package-ecosystem: uv   # raises uv.lock (and pyproject.toml when its range is too narrow): docs/runbooks/python-packages.md
     directory: /services/ai-api
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 5

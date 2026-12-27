@@ -77,7 +77,7 @@ add hygiene
 [ "$webtests" = true ] && add web-static
 [ "$webtests" = true ] && add web-tests
 db_ok=false
-case "$INTEGRATION" in full) integ=true ;; skip) integ=false ;; *) integ=$(printf '%s\n' "$FILES" | grep -qE '^(supabase/|tests/integration/|scripts/with-local-supabase-env.sh|scripts/sb|\.github/|scripts/ci/|services/ai-api/pyproject.toml)' && echo true || echo false) ;; esac
+case "$INTEGRATION" in full) integ=true ;; skip) integ=false ;; *) integ=$(printf '%s\n' "$FILES" | grep -qE '^(supabase/|tests/integration/|scripts/with-local-supabase-env.sh|scripts/sb|\.github/|scripts/ci/|services/ai-api/(pyproject.toml|uv.lock))' && echo true || echo false) ;; esac
 [ "$integration" = true ] || integ=false
 [ "$pgtap" = true ] && add db-pgtap
 [ "$integ" = true ] && add db-integration
