@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { Place } from "@/lib/map/places";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type W = Readonly<Record<string, string>>;
 export type CustomerMapProps = { places: readonly Place[]; customers: number; withoutPlace: number; sites: number; w: W; /** a part that could not be read says so, never "no customers" */ unread: { customers: boolean; sites: boolean } };

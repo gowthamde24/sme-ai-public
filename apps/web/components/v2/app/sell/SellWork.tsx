@@ -27,7 +27,7 @@ import { targetOf } from "@/lib/lists/target";
 import { shortUnit, unitWord as wordOf } from "./sell-text";
 import type { ImportTarget, SaveExtra, SellActions, Work } from "./types";
 import { EXAMPLE_PH } from "@/lib/examples/types";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The greyed examples of the form: the Say it sentence, the name box and (when the page has one) the price box; placeholders only, never a value. */
 export type SellExamples = { say: string; name: string; price?: string };

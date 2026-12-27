@@ -7,7 +7,7 @@ import type { CallDetail } from "@/lib/api/calls";
 import { STAGES, callClock, callerNamed, capturedLabel, type Stage } from "@/lib/calls/view";
 
 import { callResult } from "./CallsList";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** C1's three-way result of a goal call (`captured.goal_result`). */
 const GOAL_RESULTS = ["done", "partly", "not_done"] as const;

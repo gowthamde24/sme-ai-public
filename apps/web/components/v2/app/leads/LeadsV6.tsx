@@ -21,7 +21,7 @@ import { LeadsFiltersSimple, type LeadsFilterSimple } from "./LeadsFiltersSimple
 import { card, withPanel } from "../v6/ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type Touch = { at: string; kind: "first" | "repeat"; source: string };
 export type LeadsV6Props = {

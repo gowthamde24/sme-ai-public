@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { BackTarget } from "@/lib/nav/back-parent";
 
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The page's path inside the workspace: no query, no trailing slash, "/" for the workspace's own home (Today). */
 const inside = (path: string | null | undefined, base: string): string | null => {

@@ -9,7 +9,7 @@ import { FailureNote } from "../cc/FailureNote";
 import { h3, label as labelClass, muted, pillClass, primary, selectClass, type Failed, type Reply } from "../cc/kit";
 import { makeT, type Words } from "../words";
 import { QuoteDraft } from "./QuoteDraft";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const OUTCOME_TONE = { qualified: "green", contacted: "brand", not_interested: "neutral", do_not_call: "red" } as const;
 

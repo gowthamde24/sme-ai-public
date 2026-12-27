@@ -14,7 +14,7 @@ import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../../ui";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { makeT, type Say, type Words } from "../../words";
 import { fmtHhmm, HOUR_KEYS } from "@/lib/jobs/detail";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Tell your assistant what to do" (TELL_SCREENS; owner 29 Nov 2026; mock "Tell your assistant what to do"). Step 1: a box with a rotating example (English and Telugu), the microphone (the app's own voice typing: it puts the words in the box and sends nothing),

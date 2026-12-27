@@ -4,7 +4,7 @@ import type { Statement, StatementRange as Range } from "@/lib/api/credits";
 
 import { btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The statement's period (owner, 2 Dec 2026; C1 credits-topup.md `from` and `to`, India time, both days included): a plain form that reloads the tab with `?from=&to=` (dates only: nothing private sits in the address), no script.

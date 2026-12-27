@@ -9,7 +9,7 @@ import type { ColumnInput } from "@/lib/api/lists";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Draft = { key: string | null; label: string; type: string; choices: string; role: ColumnRole | ""; billing: string; quote: boolean; open: boolean; uid: string };
 const toDraft = (c: Column): Draft => ({ key: c.key, label: c.label, type: c.type, choices: c.choices.join(", "), role: c.role ?? "", billing: c.billingPeriod ?? "one_time", quote: c.quoteDefault, open: false, uid: crypto.randomUUID() });

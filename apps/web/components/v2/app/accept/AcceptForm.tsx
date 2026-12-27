@@ -9,7 +9,7 @@ import type { PolicyKind, PolicyStatus } from "@/lib/api/policy";
 import { FailureNote } from "../cc/FailureNote";
 import { card, h2, okLine, primary, type Failed } from "../cc/kit";
 import { makeT, type Words } from "../words";
-import { inlineLink, quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type AcceptResult = { ok: true; data: PolicyStatus } | Failed;
 
@@ -70,7 +70,7 @@ export function AcceptForm({ words, status, accept, next }: { words: Words; stat
               {t("acpt.version", { version: status.current[k].version })}
               {status.current[k].effective_from ? ` · ${t("acpt.from", { date: status.current[k].effective_from ?? "" })}` : ""}
             </p>
-            <a href={k === "terms" ? "/terms" : "/privacy"} target="_blank" rel="noopener noreferrer" className={`${inlineLink} inline-block py-3`}>
+            <a href={k === "terms" ? "/terms" : "/privacy"} target="_blank" rel="noopener noreferrer" className="inline-block py-3 font-semibold text-brand-text underline underline-offset-2 hover:no-underline">
               {t(`acpt.read.${k}`)}
             </a>
             <label className="flex min-h-11 items-center gap-3 text-base">

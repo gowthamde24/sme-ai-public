@@ -2,7 +2,7 @@
 
 import { makeT, type Words } from "../words";
 import type { Phase } from "./sign-in-tab";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** A failure word from the other tab, said in one plain sentence (the same words as the return line). */
 const SENTENCE: Record<string, string> = { denied: "crm.oauth.denied", expired: "crm.oauth.expired", ticket_invalid: "crm.oauth.expired", error: "crm.oauth.error", invalid: "crm.oauth.error" };

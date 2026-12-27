@@ -8,7 +8,7 @@ import { setupHref } from "@/lib/connectors/setup-help";
 
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** What the page knows when "Have us set it up" can store a request: the action, and each tool's request state (open or done). Absent = the plain support chat link. */
 export type SetupBox = { send: (tool: string, note?: string) => Promise<SetupAnswer>; byTool: Partial<Record<string, "open" | "done">> };

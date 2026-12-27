@@ -11,7 +11,7 @@ import { SearchPlan } from "./LazySearchPlan";
 import { SampleChip } from "./SampleChip";
 import { Part, primary, secondary } from "./PlanPart";
 import { answersCalls, costText, countsMessages, draftsOnly, visitsOnly, excludedTotal, findsText, hasWord, hourText, isSearchPlan, messagesCostText, waitingText, whenText, whoText } from "./plan-text";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** `waiting`: what the Owner's OK was asked for first (`409 approval_needed`, its `approval.kind`), so the plan has no Start now. `quiet`: the test was refused for quiet hours (outside 9 am to 9 pm), so the test button is off. */
 export type PlanCardState = { starting: boolean; testing: boolean; swapping: boolean; /** a Lead Finder choice is being saved */ searching?: boolean; note: string | null; error: string | null; waiting: ApprovalKind | null; /** the page where that OK is given */ waitingHref?: string | null; quiet: boolean };

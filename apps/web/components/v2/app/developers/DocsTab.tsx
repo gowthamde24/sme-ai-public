@@ -8,7 +8,7 @@ import { LABEL, LANGS, type Lang } from "@/lib/developer/overview";
 import { cardBox } from "../Card";
 import type { Words } from "../words";
 import { CodeBlock } from "./CodeBlock";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const SECTIONS = [
   ["dl", "dvd.dl.title"],

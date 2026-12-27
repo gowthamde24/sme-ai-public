@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { CallRow } from "@/lib/api/calls";
 import { callCategoryKey } from "@/lib/calls/category-word";
 import { callClock, refuseWhy, splitCalls, withBrand } from "@/lib/calls/view";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type W = Readonly<Record<string, string>>;
 export type CallsListProps = { items: readonly CallRow[] | null; base: string; w: W; when: (iso: string) => string; language: (code: string) => string | null; olderHref: string | null };

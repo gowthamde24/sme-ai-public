@@ -7,7 +7,7 @@ import { FailureNote } from "../cc/FailureNote";
 import { card, h3, help, monoBox, okLine, primary, quiet, secondary, type Failed } from "../cc/kit";
 import { LocalTime } from "@/app/app/local-time";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Result = { ok: true; feed: NewCalendarFeed } | Failed;
 type Revoked = { ok: true } | Failed;

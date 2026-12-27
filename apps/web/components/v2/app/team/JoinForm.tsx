@@ -10,7 +10,7 @@ import { FailureNote } from "../cc/FailureNote";
 import { card, field, h2, help, label as labelClass, primary, type Failed } from "../cc/kit";
 import { makeT, type Words } from "../words";
 import { teamSentence } from "./team-model";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * Join a business with a code (job CC, screen 4). A link a person was sent opens this page with the code after a "#" (which no server is ever sent): the code is copied into the box and taken out of the address bar at once, so it

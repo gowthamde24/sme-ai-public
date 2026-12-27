@@ -5,7 +5,7 @@ import { Check, Circle, X } from "lucide-react";
 import { say, type TodayWords } from "../today/today-words";
 import { card, primary } from "../visits/styles";
 import type { Item } from "./setup-logic";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const LABEL = { hours: "setup.check.hours", saree: "setup.check.saree", agent: "setup.check.agent" } as const;
 

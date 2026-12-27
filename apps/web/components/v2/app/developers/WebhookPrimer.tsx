@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cardBox } from "../Card";
 import type { Words } from "../words";
 import { CodeBlock } from "./CodeBlock";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The events a webhook address can get, and the key of their plain words (`dvh.prime.ev.*`). The names are the API's own (docs/contracts/webhooks-out.md). */
 export const PRIMER_EVENTS = [

@@ -21,7 +21,7 @@ import { FollowUpWithField } from "./FollowUpWithField";
 import type { Ask } from "./VoiceStyleBlock";
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type ChooseVoice = (language: PickerLang, voiceId: string | null) => Promise<{ ok: true } | { ok: false; error: string }>;
 /** How loud the background is: a chunk of its own, loaded only when the API sends a level (these pages have a size budget). */

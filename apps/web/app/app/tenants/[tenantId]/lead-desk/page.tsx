@@ -22,7 +22,7 @@ import { leadContext } from "../lead-context";
 import { assignLeadAction } from "../lead-desk-actions";
 import { menuTitle } from "../menu-title";
 import { LeadsV6Page } from "./v6";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata = { title: `Leads · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";

@@ -5,7 +5,7 @@ import * as React from "react";
 import type { IgnoredNumber, NumberUse as Use } from "@/lib/api/whatsapp";
 
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Fail = { ok: false; error: string };
 const b1 = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-[14px] font-bold text-on-brand disabled:opacity-60";

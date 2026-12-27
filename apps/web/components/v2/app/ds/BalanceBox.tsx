@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { word, type Labels } from "../labels";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The one money box of the side menu and of the phone's More sheet (design system v6, owner 13 Nov 2026): the rupee balance and what it buys ("₹1,550 · about 310 call minutes") with Add credits (owner, 13 Nov 2026: nothing else in the box; search lives in the top bar, the person in the avatar menu). It replaces the old "Call minutes 0/30" and "AI usage ₹35/₹300" meters. Never the word

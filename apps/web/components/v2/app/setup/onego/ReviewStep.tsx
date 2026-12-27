@@ -10,7 +10,7 @@ import { errorLine } from "../../visits/styles";
 import type { Say } from "../../words";
 import { Editor } from "./Editor";
 import { formOf, hoursLines, labelOf, readForm, sendsOf, unfinished, wrongWith, type Note, type Row, type Saved, type Told } from "./logic";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** A list of prices: the thing on the left, its price on the right, so a wrong number is seen at a glance. */
 function Priced({ lines }: { lines: [string, string][] }) {

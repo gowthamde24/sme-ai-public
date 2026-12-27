@@ -9,7 +9,7 @@ import { btnQuiet } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { Card } from "../page/shared";
 import { NumbersList, type LineActions } from "./NumbersList";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type WhoAnswers = { lines: AnsweredLines; team: readonly Teammate[]; actions: LineActions; paused?: PausedBy; more?: MoreLines };
 

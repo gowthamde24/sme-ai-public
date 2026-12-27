@@ -17,7 +17,7 @@ import { ProspectContact } from "./ProspectContact";
 import { QuoteDraft } from "./QuoteDraft";
 import { ResearcherCard } from "./LazyResearcherCard";
 import { VerdictChip, VerdictNotes } from "./Verdict";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type ListActions = {
   act: (ids: string[], action: ProspectAction) => Promise<Reply<ActionResult[]>>;

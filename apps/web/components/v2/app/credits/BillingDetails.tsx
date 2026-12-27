@@ -7,7 +7,7 @@ import { Card } from "../Card";
 import { makeT, type Words } from "../words";
 import { BillingAddressForm } from "./LazyBillingAddressForm";
 import type { SaveAddressResult } from "@/app/app/tenants/[tenantId]/billing/billing-address-actions";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type AddressEdit = { save: (input: unknown) => Promise<SaveAddressResult>; securityHref: string };
 

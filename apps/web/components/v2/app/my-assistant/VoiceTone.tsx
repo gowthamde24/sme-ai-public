@@ -17,7 +17,7 @@ import { alertBox, btnMain, btnQuiet, checkRow, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
 import type { Examples } from "@/lib/examples/types";
 import { GreetingBox, shownGreeting, type GreetingHandle } from "./GreetingBox";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const chip = (on: boolean) => `min-h-11 rounded-md border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-muted hover:bg-surface-2"}`;
 const h3 = "m-0 text-[16px] font-semibold text-ink";

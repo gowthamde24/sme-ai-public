@@ -17,7 +17,7 @@ import { word, type Labels } from "./labels";
 import { TopSearch } from "./LazyTopSearch";
 import type { PaletteSetup } from "./TopSearch";
 import { useWorkspace, type Membership } from "./use-workspace";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The bar across the top of the page: on a phone the orange mark (to the home of the workspace; the narrowest phones, under 380px, give its place to the controls, the bottom bar has Today) on the left; on the right the language and the light/dark controls

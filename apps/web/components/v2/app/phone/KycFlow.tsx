@@ -16,7 +16,7 @@ import { kycSentence, refusalSentence } from "./kyc-shared";
 import { FieldError, RequiredField, describedBy } from "./kyc-field";
 import { Seg } from "./steps";
 import { API_FIELD, INDIAN_STATES, detailsProblems, fileProblem, gstProblem, holderProblem, panDobIso, panDobProblem, panProblem, reasonProblem, type DetailsInput, type Problem } from "@/lib/phone-kyc/rules";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type VerifyActions = {
   status: () => Promise<KycStatus | null>;

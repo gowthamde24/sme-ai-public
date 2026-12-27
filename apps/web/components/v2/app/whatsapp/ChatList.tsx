@@ -7,7 +7,7 @@ import { leadTitle } from "@/lib/lead-desk/leads";
 import { card, h2, pillClass } from "../cc/kit";
 import { OrbMark } from "../mark/OrbMark";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * Customer chats (job CC, screen 5), the list: the people who have written to the business or been written to on WhatsApp, newest first, each with the last words, how long ago, a dot when there is something new, and a note when the

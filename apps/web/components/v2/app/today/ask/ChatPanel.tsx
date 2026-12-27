@@ -36,7 +36,7 @@ import { CallPlanLines } from "../../ds/talk/CallPlanLines";
 import { ChatFinderCard } from "./ChatFinderCard";
 import { PlanUpsell } from "../../plan/PlanUpsell";
 import { finderCards } from "./lead-finder-cards";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const bubble = "max-w-[92%] rounded-xl px-3.5 py-2.5";

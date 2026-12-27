@@ -14,7 +14,7 @@ import { TABS, type OutboxTab } from "./reasons";
 import { presetDates, type LogFilters } from "./outbox-time";
 import { schedulerView } from "./scheduler-line";
 import { cardBox } from "../Card";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type OutboxViewProps = {
   /** rows the API sent that this screen could not read (left out of the list): said in one line */

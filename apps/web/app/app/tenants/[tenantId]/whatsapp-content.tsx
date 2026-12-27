@@ -19,7 +19,7 @@ import { setNumberUseAction, unignoreNumberAction } from "./chats/customer-actio
 import { sendOnRequestScreens, waProviderScreens } from "@/lib/screens/flag";
 
 import { activateWhatsappAction, connectWithFacebookAction, disableWhatsappAction, disconnectWhatsappAction, saveWhatsappAction } from "./integrations/whatsapp/actions";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The WhatsApp number's whole setup (job CC): its state, the Owner's details and switches, and the links to what goes with it. ONE function so the WhatsApp page and the panel of "Connect your tools" show exactly the same thing.

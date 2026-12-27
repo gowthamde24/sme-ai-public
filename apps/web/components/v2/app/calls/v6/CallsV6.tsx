@@ -25,7 +25,7 @@ import { CallsTable } from "./CallsTable";
 import { LiveStrip } from "./Lazy";
 import type { ReportComplaint } from "./ComplaintBox";
 import type { LiveControlsProps } from "./LiveControls";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type CallsV6Props = {
   words: Words;

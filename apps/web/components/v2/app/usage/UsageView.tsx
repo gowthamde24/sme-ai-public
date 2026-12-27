@@ -5,7 +5,7 @@ import type { UsageByEmployee } from "@/lib/api/usage-by-employee";
 
 import { makeT, type Words } from "../words";
 import { AiLimit } from "./AiLimit";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The calls and minutes of each team member in the last 30 days, and the limit for help inside the app once it is near (from 80%). No money anywhere: a paying shop sees the same calls and minutes with the rupees on

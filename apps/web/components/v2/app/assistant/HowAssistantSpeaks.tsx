@@ -11,7 +11,7 @@ import { CallerAddressField } from "../my-assistant/CallerAddressField";
 import { alertBox, btnMain, checkRow, fieldHelp, noteBox, okBox } from "../ui";
 import type { Say } from "../words";
 import { IntroduceAsField } from "./IntroduceAsField";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const h3 = "text-base font-semibold text-ink";
 const chip = (on: boolean) => `min-h-11 rounded-md border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-muted hover:bg-surface-2"}`;

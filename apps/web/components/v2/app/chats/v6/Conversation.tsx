@@ -35,7 +35,7 @@ import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../wha
 import { nightLine } from "../../whatsapp/night-line";
 import { isDeleted } from "@/lib/chats/when";
 import type { ReplyResult, ReplyState } from "../../whatsapp/wa-types";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The reply of the assistant that waits for the owner's OK (an outbox message with status needs_approval for this chat). */
 export type WaitingReply = { id: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };

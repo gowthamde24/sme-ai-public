@@ -5,7 +5,7 @@ import { requestSample } from "@/lib/developer/docs";
 import { cardBox } from "../Card";
 import type { Words } from "../words";
 import { CodeBlock } from "./CodeBlock";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The empty state of API keys and API activity: the exact first request to run (`GET /me`, with a Copy button), one sentence that test keys never call anyone, and a link to Docs and downloads. `where` says what the person has not done yet:

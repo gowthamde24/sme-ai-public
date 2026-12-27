@@ -6,7 +6,7 @@ import { resultNumbers, rupees, type Search } from "@/lib/lead-finder/types";
 
 import { h3, muted, okLine, pillClass, primary, quiet } from "../cc/kit";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The Lead Finder's two cards (docs/contracts/lead-finder.md sections 1, 1b and 2), drawn the same on the Prospects tab (FinderBox) and in the assistant's chat (today/ask/ChatFinderCard): the PLAN CARD (what, where, at most how

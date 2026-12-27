@@ -10,7 +10,7 @@ import { card } from "../visits/styles";
 import { AgeingBar } from "./AgeingBar";
 import { EntryVoid, type VoidAction } from "./EntryVoid";
 import { Card } from "../Card";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * One party's account (jobs CO, CS): what was charged, what was paid, what is owed and how old it is, the claims still open with their due dates, and the entries newest first (a mistake is voided, never edited). The

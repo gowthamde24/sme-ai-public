@@ -9,7 +9,7 @@ import type { PhoneKnows } from "@/lib/assistant-status/knows";
 import { phoneDone } from "@/lib/packs/day-one-activation";
 import type { AssistantStatus, Missing } from "@/lib/assistant-status/types";
 import { fixHref, tabHref } from "./tabs";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const REQUIRED: readonly Missing[] = ["business_name", "phone_number"];
 

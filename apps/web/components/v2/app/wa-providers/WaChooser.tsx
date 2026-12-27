@@ -7,7 +7,7 @@ import choices from "@/lib/wa-providers/choices.json";
 import { SetUpForMe } from "../connect/SetUpForMe";
 import { fieldHelp, noteBox } from "../ui";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Choice = { id: string; kind: "connect" | "help" };
 const CHOICES = choices.choices as readonly Choice[];

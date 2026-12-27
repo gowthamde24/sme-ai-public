@@ -11,7 +11,7 @@ import { labelOk, OTHER_ID, OTHER_LABEL } from "@/lib/packs/other-label";
 import { TypeSearch } from "../start/TypeSearch";
 import { btnMain, btnQuiet } from "../ui";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * Settings > "Business type" (Owner only; owner, 26 Nov 2026): shows the current type and lets the Owner pick another with the same search box as the first-run page. Choosing only highlights; a plain sentence asks first ("Change to Clinic?

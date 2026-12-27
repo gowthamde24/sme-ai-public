@@ -9,7 +9,7 @@ import { primary } from "../visits/styles";
 import { makeT, type Words } from "../words";
 import { PillField } from "./simple-b";
 import { jbHelp } from "./simple-b-styles";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type RenameFn = (name: string | null) => Promise<{ ok: true; name: string | null } | { ok: false; error: "invalid" | "not_available" | "read_only" | "not_set_up" }>;
 

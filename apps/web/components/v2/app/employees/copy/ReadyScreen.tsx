@@ -17,7 +17,7 @@ import { makeT, type Words } from "../../words";
 import type { AnswersKept } from "./JobQuestions";
 import { NumbersList, type LineActions } from "./NumbersList";
 import { PausedNote } from "./WhoCard";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const h2 = "m-0 text-lg font-bold leading-snug text-ink";
 

@@ -29,7 +29,7 @@ import { useFrameData } from "../frame-store";
 import { say, type TodayWords } from "./today-words";
 import type { CallCardRequest, NeedsCard, NeedsYouItem, OutboxCardMessage, Role } from "./types";
 import { visitRequestKey } from "./visit-request";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-5";
 const badge = "rounded-md px-2.5 py-1 text-sm font-semibold";

@@ -16,7 +16,7 @@ import { BigFigures, capVars, planBlocked, PlanExtraLines, SecondStep, usePlanSt
 import { clock, type TalkLive as Live } from "./use-talk-live";
 import { NewPill, useStickyScroll } from "../sticky-scroll";
 import { useExpanded } from "./use-expanded";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const stateWordOf = (live: Live, t: ReturnType<typeof makeT>): string => (live.connecting ? t("dst.connecting.label") : live.muted ? t("dst.muted.label") : t(live.state === "speaking" ? "dst.speaking" : live.state === "thinking" ? "dst.thinking" : "dst.listening"));
 const ORB: Record<TalkState, OrbState> = { listening: "listen", thinking: "think", speaking: "speak" };

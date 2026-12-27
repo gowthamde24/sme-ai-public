@@ -5,7 +5,7 @@ import { rupees, type Availability } from "@/lib/lead-finder/types";
 
 import { JobChip } from "../ds/JobChip";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const day = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 

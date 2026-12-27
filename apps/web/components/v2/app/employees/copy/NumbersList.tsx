@@ -9,7 +9,7 @@ import type { Done, Refusal } from "@/lib/employees/types";
 import { AskOn, LostNote } from "../../jobs/AskOn";
 import { alertBox, btnMain, fieldInput, fieldLabel } from "../../ui";
 import { makeT, type Words } from "../../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type LineActions = { answeredBy: (lineId: string, employeeId: string | null) => Promise<Done<AnsweredLines>>; look: () => Promise<Done<AnsweredLines>> };
 

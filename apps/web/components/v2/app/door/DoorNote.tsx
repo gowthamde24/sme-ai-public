@@ -7,7 +7,7 @@ import type { Lang } from "@/i18n/lang";
 import { fetchDoor } from "@/lib/api/real-data-door";
 import { doorView, type DoorState } from "@/lib/door/door";
 import { leadsScreens } from "@/lib/screens/flag";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Words = Record<string, string | undefined>;
 /** The warning box of the app (ui.ts warnBox) without its top margin: the line sits in pages that space their parts themselves. */

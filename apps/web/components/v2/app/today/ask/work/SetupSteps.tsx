@@ -8,7 +8,7 @@ import type { SetupCard } from "@/lib/assistant-work/types";
 import { SecretBox } from "./SecretBox";
 import { btnSmall, cardBox, type WorkEnv } from "./work-env";
 import { useCardState } from "./work-store";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 function CopyRow({ label, value, code, t }: { label: string; value: string; code: boolean; t: WorkEnv["t"] }) {
   const [copied, setCopied] = React.useState(false);

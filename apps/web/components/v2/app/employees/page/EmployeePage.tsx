@@ -18,7 +18,7 @@ import type { CallActions, CatalogueVoice, LineChoice, PageActions } from "./sha
 import { ResultsCard } from "./ResultsCard";
 import { tabsFor, type TabKey } from "./tabs";
 import { TellBox } from "./TellBox";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const chip = (s: EmployeeStatus) => (s === "on" ? pillGreen : s === "paused" ? pillAmber : pillNeutral);
 

@@ -10,7 +10,7 @@ import { AskOn } from "../jobs/AskOn";
 import { btnMain, btnQuiet } from "../ui";
 import { makeT, type Words } from "../words";
 import { fixHref } from "./tabs";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Result = { ok: true; state: AssistantState } | { ok: false; error: "missing"; missing: Missing[] } | { ok: false; error: "forbidden" | "not_available" | "down" };
 export type GoLiveAct = (what: "go-live" | "pause") => Promise<Result>;

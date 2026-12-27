@@ -9,7 +9,7 @@ import type { ActivityCall, Done, Employee, EmployeePatch, Refusal } from "@/lib
 
 import { alertBox, btnMain, fieldHelp, fieldInput, fieldLabel, surfaceFlat } from "../../ui";
 import { makeT, type Words } from "../../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The moves of the page, each already bound to this workspace and this employee (server actions in the page, mocks in the tests). */
 export type PageActions = {

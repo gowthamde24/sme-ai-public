@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** A number bought but not active until the business is verified (C1's `kyc_pending`): the neutral notice (a dot and one grey sentence) with the way to the Verify page. */
 export function KycPendingNotice({ words, verifyHref }: { words: Words; verifyHref: string }) {

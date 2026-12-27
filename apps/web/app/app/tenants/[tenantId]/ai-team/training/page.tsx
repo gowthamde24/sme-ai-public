@@ -31,7 +31,7 @@ import { sectionOf } from "@/components/v2/app/my-assistant/tabs";
 import { renderMyAssistant } from "../../my-assistant/view";
 import { menuTitle } from "../../menu-title";
 import { practiceCallAction, resetTalkTrainingAction, saveTalkTrainingAction } from "../../talk-training-actions";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata = { title: `Train how it talks · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.

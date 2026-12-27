@@ -18,7 +18,7 @@ import { outreachScreens } from "@/lib/screens/flag";
 
 import { leadContext } from "../../lead-context";
 import { planBatchAction } from "../../outreach-actions";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata = { title: `Make a plan · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";

@@ -9,7 +9,7 @@ import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
 import { PasteNames, type PasteReply } from "./PasteNames";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type ListActions = {
   load: (q: string, cursor: string | null) => Promise<Done<RowPage>>;

@@ -5,7 +5,7 @@ import { PageTop } from "../parts";
 import { pageMain } from "../ui";
 import { SetUpForMe, type SetupBox } from "./SetUpForMe";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The pieces every "Connect your tools" step screen is made of (docs/contracts/connectors-v2.md, direction A): a plain numbered list in ONE box, the step you are on open and the others as a grey heading, the exact thing to copy

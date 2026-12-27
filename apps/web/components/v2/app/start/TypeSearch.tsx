@@ -7,7 +7,7 @@ import { LONG_LIST, searchTypes, type TypeRow } from "@/lib/packs/type-search";
 import { fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { TYPE_TILE } from "./tile";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The business-type tiles with a search box (owner, 26 Nov 2026), the ONE component of the first-login page and of "Add a workspace". Typing filters the tiles as you type and puts the matches first (name, one line, synonyms, the name in other

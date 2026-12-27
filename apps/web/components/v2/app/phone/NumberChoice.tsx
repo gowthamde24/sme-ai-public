@@ -7,7 +7,7 @@ import { NUMBER_TYPES, isPrefix, type NumberType, type PickNumber, type SearchRe
 
 import { btnMain, fieldHelp, fieldInput } from "../ui";
 import type { Say } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Choose a number" (owner, 27 Nov 2026; IA step 2, the clarity of Outpero's number chooser, our own words and prices): ONE part for the two places that pick a number (Get a phone number, step 1; the number picker's step 1).

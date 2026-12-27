@@ -23,7 +23,7 @@ import { bandForPaise, itemRupeesToPaise, moveItem, rupeesToPaise, soonestExpiry
 import type { EditorActions, ItemOutcome, SaveInput, Uploader } from "./catalogue-types";
 import { photoErrorKey } from "./photo-errors";
 import type { preparePhoto } from "./prepare-photo";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Slot =
   | { key: string; kind: "saved"; photoId: string }

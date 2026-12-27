@@ -4,7 +4,7 @@ import type { UsageView } from "@/lib/topups/types";
 
 import { makeT, type Words } from "../words";
 import { alertSentence, topupAlert } from "./alert-text";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The notice at 80 and at 100 percent of the minutes or the messages (night 4, part F2), at the top of every screen of the workspace for the people who run it. A SERVER part with no script of its own: nothing is sent to the

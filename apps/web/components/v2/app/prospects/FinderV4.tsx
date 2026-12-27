@@ -12,7 +12,7 @@ import type { Words } from "../words";
 import { FinderBox, type FinderActions } from "./FinderBox";
 import { FinderRadar } from "./FinderRadar";
 import { ProspectCards, type CardActions } from "./ProspectCards";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The Lead Finder of app v4 (part 5, owner 7 Nov 2026, from app-Finder.png): the box that plans a search, then (wide screens) the radar and "how it decides" on the left and the shops it found on the right, one column on a phone: box,

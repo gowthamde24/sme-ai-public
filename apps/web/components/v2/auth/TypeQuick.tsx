@@ -8,7 +8,7 @@ import { closest } from "@/lib/packs/match";
 
 import { type TypeGroup, type TypeOption, type TypeWords, OTHER_MAX, OTHER_MIN } from "./TypeCombobox";
 import { authField, authHint, authLabel } from "./ui";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 // the full list of types opens only when asked ("More types"): its code is not in the first screen's JavaScript
 const TypeTiles = dynamic(() => import("./TypeTiles").then((m) => m.TypeTiles), { ssr: false });

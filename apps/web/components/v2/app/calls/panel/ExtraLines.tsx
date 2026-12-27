@@ -7,7 +7,7 @@ import type { ExtraLine, ExtraLines as Overview, LineActions, LineMove } from "@
 
 import { btnMain, btnQuiet, inlineLink } from "../../ui";
 import { makeT, type Say, type Words } from "../../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Add a line" on the Calls at once card (owner, 26 Nov 2026; EXTRA_LINES; docs/contracts/extra-lines.md). Owner only. The price is plain text first ("₹199 a month for each extra line. Taken from your credits."), then

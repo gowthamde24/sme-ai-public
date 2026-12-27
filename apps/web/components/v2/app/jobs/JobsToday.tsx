@@ -12,7 +12,7 @@ import type { FestivalHint } from "@/lib/jobs/festival";
 import { FestivalSuggestion } from "./sheet/LazyFestival";
 import { NewJobButton } from "./sheet/NewJobButton";
 import type { SheetActions } from "./sheet/types";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The New job sheet's entry on Today: its actions (Owner and Admin only: null draws nothing) and the festival the assistant may suggest (null = no calendar yet or none ahead). */
 export type TodaySheet = { actions: SheetActions | null; festival: FestivalHint | null };

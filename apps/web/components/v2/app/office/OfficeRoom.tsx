@@ -13,7 +13,7 @@ import { ALL_AGENT_IDS, type AgentId, type Pose } from "./ids";
 import { poseOf } from "./pose";
 import { TeamBoard } from "./TeamBoard";
 import { readClientEnv, rememberView, type ClientEnv, type View } from "./view";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** One helper as the room and the list draw it: the API's row (`getAgentsStatus()`), and the "how long ago" worked out on the server so the first paint and the hydrated page agree. */
 export type RoomRow = { agent: AgentId; state: "idle" | "working" | "switched_off" | "not_available"; job: string; event: { text: string; ago: string; at: string; /** The page the event is about, inside this workspace; null = it has none (no link). */ href?: string | null } | null };

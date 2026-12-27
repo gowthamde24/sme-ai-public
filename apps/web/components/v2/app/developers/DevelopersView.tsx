@@ -7,7 +7,7 @@ import { developerApiBase } from "@/lib/developer/base";
 import { LABEL, LANGS, STEPS, sampleFor, type Lang } from "@/lib/developer/overview";
 import { cardBox } from "../Card";
 import { DocsTab } from "./DocsTab";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const TABS = ["overview", "keys", "hooks", "activity", "docs"] as const;
 export type Tab = (typeof TABS)[number];

@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import type { CallPlan } from "@/lib/api/plan-extras";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Say = (key: string, vars?: Record<string, string | number>) => string;
 

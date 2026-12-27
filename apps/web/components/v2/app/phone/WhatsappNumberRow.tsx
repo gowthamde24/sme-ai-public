@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactElement } from "react";
 
 import { connectionState, type WhatsappAccount } from "@/lib/api/whatsapp";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Words = Record<string, string | undefined>;
 const w = (words: Words, k: string) => words[k] ?? k;

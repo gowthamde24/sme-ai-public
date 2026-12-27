@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { mutedText, pageH3, surface } from "../ui";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Add leads": ONE button, four ways (owner, 14 Dec 2026: "Customer can't do all this. We have to make more simplified adding lists": in 10 seconds, in the app language, no field names): add one person (a name and a phone),

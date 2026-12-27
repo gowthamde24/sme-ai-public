@@ -11,7 +11,7 @@ import { LazyLiveBar } from "../LazyLiveBar";
 import { OrbRing } from "../OrbRing";
 import type { DayOneActions } from "./DayOne";
 import { STEP_IDS, TOTAL_MINUTES, type StepView } from "./steps";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * First day, the OPEN layout (owner, 25 Nov 2026; mock "First day"): one title and one sentence, "Skip for now" as a plain link, a thin one-line progress ("1 of 7 done"), the seven steps as hairline rows (a

@@ -9,7 +9,7 @@ import { URGENCIES, type FixField, type LeadProfile } from "@/lib/lead-desk/prof
 import { btnMain, fieldInput, pillAmber, pillNeutral } from "../ui";
 import { makeT, type Words } from "../words";
 import { Card } from "../Card";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const ROWS: readonly FixField[] = ["need", "quantity", "area", "city", "budget", "timeline", "urgency"];
 

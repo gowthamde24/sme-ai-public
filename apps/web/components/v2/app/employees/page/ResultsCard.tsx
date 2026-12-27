@@ -4,7 +4,7 @@ import type { EmployeeResults, Period } from "@/lib/api/employee-results";
 
 import { makeT, type Words } from "../../words";
 import { Card } from "./shared";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const COLUMNS: readonly Period[] = ["today", "days_7", "days_30"];
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

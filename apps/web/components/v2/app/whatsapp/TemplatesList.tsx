@@ -13,7 +13,7 @@ import type { TemplateActions } from "./wa-types";
 import { cardBox } from "../Card";
 import { NewTemplate } from "./NewTemplate";
 import { StarterTemplates } from "./StarterTemplates";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 const btnPrimary = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-sm font-bold text-on-brand disabled:opacity-60";
