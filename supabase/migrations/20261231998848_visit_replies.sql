@@ -11,7 +11,8 @@
 -- 3. The evening reminder is not due when the visit was booked, moved or confirmed to the customer on the same India day or in the last 12 hours (a
 --    confirmation that surely did not arrive counts for nothing, as in 998842: then the reminder is the first they hear). The reminder some hours before stays, unless the confirmation went less than 3 hours before it.
 -- 4. A visit that is cancelled or moved takes back a reminder that has not gone yet (its confirmation was taken back already, 998828).
--- Additive for the old worker: it never calls the new functions; 3 and 4 work at once.
+-- 5. scheduler_visit_confirmation_send looks again, under its lock on the visit, for a confirmation that a person sent by hand for this time: the automatic one does not follow it.
+-- Additive for the old worker: it never calls the new functions; 3, 4 and 5 work at once.
 -- WAY BACK: a new migration that replaces the texts put in below with the old ones, then drops the trigger, the functions and the table. The worker of before is enough to stop 1 alone.
 
 set local lock_timeout = '5s';   -- a busy table: give up with nothing changed
@@ -228,6 +229,15 @@ $a$, $b$         and m.starts_at - make_interval(mins => (p_set ->> 'reminder_he
          and not exists (select 1 from public.outbox_messages x   -- 998848: confirmed less than 3 hours before this reminder
                           where x.tenant_id = m.tenant_id and x.id = m.confirmation_message_id and x.status in ('queued', 'sent') and not app.message_surely_lost(x.tenant_id, x.id)
                             and coalesce(x.sent_at, x.created_at) > m.starts_at - make_interval(mins => (p_set ->> 'reminder_heads_up_minutes')::integer) - interval '3 hours')
+$b$),
+    ('public.scheduler_visit_confirmation_send(uuid, uuid, timestamptz, uuid, text, text, boolean)'::regprocedure,
+     $a$   -- moved, cancelled or done by another worker since it was listed
+  end if;
+$a$, $b$   -- moved, cancelled or done by another worker since it was listed
+  end if;
+  if not v_again and exists (select 1 from public.outbox_messages o where o.tenant_id = m.tenant_id and o.id = m.confirmation_message_id and o.status in ('queued', 'needs_approval', 'sent') and o.created_at >= m.time_set_at) then
+    return jsonb_build_object('status', 'skipped', 'reason', 'not_due');   -- 998848: a person sent it by hand since it was listed
+  end if;
 $b$)) as x(fn, old, new) loop
     v_def := pg_get_functiondef(r.fn);
     if char_length(v_def) - char_length(replace(v_def, r.old, '')) <> char_length(r.old) then

@@ -11,12 +11,14 @@ from typing import Any
 import pytest
 
 from app.autoreply.booking import REQUEST_CHANGED, BookingFlow, changed_line, wish_of
+from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.visit_words import VisitWordsRunner
 from app.autoreply.wiring import build_visit_words
 from app.scheduler.worker import Worker
 from app.tenancy.repository import RepositoryError, TokenRejected
 from app.visits import booking_texts as bt
 from app.visits import confirm_texts
+from app.visits.confirm_send import send_args
 from tests.test_appointment_chat import ENQ, LEAD, NO_HOURS, T1, TENANT, FakeBooking, noted
 
 VISIT = uuid.UUID(int=9)
@@ -159,3 +161,52 @@ def test_the_worker_looks_at_visit_words_first_and_without_automatic_replies() -
     assert build_visit_words(settings, "http://x", "k") is None
     settings.auto_reply_enabled = True
     assert build_visit_words(settings, "http://x", "k") is not None
+
+
+ROW: dict[str, Any] = {"visit_id": str(VISIT), "starts_at": T1.isoformat(), "time_set_at": "2026-11-01T00:00:00+00:00", "language": "te", "business": "City Dental", "address": "12 Test Street", "maps_url": None, "moved": False, "attempt": 1}
+
+
+class Confirming(Repo):
+    def visit_confirmations_due(self, token: str, tenant: uuid.UUID) -> list[dict[str, Any]]:
+        return self.a["due"]  # type: ignore[no-any-return]
+
+    def visit_confirmation_send(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(("confirmation", args))
+        if isinstance(self.a["confirmed"], Exception):
+            raise self.a["confirmed"]
+        return self.a["confirmed"]  # type: ignore[no-any-return]
+
+    def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
+        assert len(note) <= 60
+        self.calls.append(("skip", enquiry_id))
+        return {}
+
+    def pending(self, token: str, limit: int) -> list[dict[str, Any]]:
+        return self.items
+
+    def submit(self, *args: Any) -> dict[str, Any]:
+        return self.visit_words_submit(*args)
+
+
+def chosen(moved: bool, confirmed: Any = None, due: Any = None, on: bool = True) -> tuple[Confirming, Confirming]:
+    """The number in the usual chat and (for a move) with the replies off."""
+    answers: dict[str, Any] = {"choice": {"status": "booked", "visit_id": str(VISIT), "starts_at": T1.isoformat(), "moved": moved}, "due": [ROW] if due is None else due, "confirmed": confirmed or {"status": "queued", "result": "sent"}}
+    usual, words = Confirming([msg("1")], **answers), Confirming([msg("1", move_offer=True)], **answers)
+    AutoReplyRunner(usual, SimpleNamespace(), visit_confirm=on).run("tok")  # type: ignore[arg-type]
+    VisitWordsRunner(words, visit_confirm=on).run("tok")
+    return usual, words
+
+
+def test_a_booking_in_the_chat_is_answered_by_the_confirmation_alone() -> None:
+    for moved in (False, True):
+        for repo in chosen(moved):
+            args = next(a for n, a in repo.calls if n == "confirmation")
+            assert repo.said() == [] and ("skip", ENQ) in repo.calls
+            assert args["p_body"] == confirm_texts.render("te", T1, business="City Dental", address="12 Test Street", moved=moved) and args["p_language"] == "te"
+            assert args["p_message_id"] == send_args(TENANT, ROW)["p_message_id"], "the worker's own pass makes the same message"
+
+
+@pytest.mark.parametrize("more", [{"confirmed": {"status": "not_sent", "reason": "daily_limit"}}, {"confirmed": {"status": "queued", "result": "held"}}, {"confirmed": {"status": "skipped"}}, {"confirmed": RepositoryError()}, {"due": []}, {"due": [{"visit_id": str(VISIT)}]}, {"on": False}])
+def test_the_short_answer_goes_when_the_confirmation_cannot(more: dict[str, Any]) -> None:
+    for repo in chosen(True, **more):
+        assert len(repo.said()) == 1 and "3 November" in repo.said()[0][0] and ("skip", ENQ) not in repo.calls

@@ -205,5 +205,20 @@ select is((select status from public.outbox_messages where id = tests.rid('w2_r'
 select pg_temp.sc('a_owner', format($q$select public.visit_step(%L, %L, 'cancel', null)::text$q$, tests.tid('a'), tests.rid('w3')));
 select is((select status from public.outbox_messages where id = tests.rid('w3_m')), 'sent', 'H4 what went stays as it is');
 
+-- I. a person's confirmation and the automatic one never both go
+select pg_temp.pin('2026-11-09T12:00:00+05:30');
+select pg_temp.mk(x), pg_temp.says(x || '_hi', x, '2026-11-09T11:00:00+05:30', 'Hello') from unnest(array['i1', 'i2']) x;
+select pg_temp.book('x1', 'i1', '11:00', '2026-11-12');
+select pg_temp.sc('a_owner', format($q$select public.visit_step(%L, %L, 'confirm', null)::text$q$, tests.tid('a'), tests.rid('x1')));
+select pg_temp.pin('2026-11-09T12:01:00+05:30');
+select is(pg_temp.w(format('select public.scheduler_visit_confirmations_due(%L)::text', tests.tid('a'))) like '%' || tests.rid('x1')::text || '%', true, 'I1 the worker has it on its list');
+select pg_temp.sc('a_owner', format($q$select public.visit_send_message(%L, %L, 'confirmation', %L, 'Your visit is confirmed.', 'en')::text$q$, tests.tid('a'), tests.rid('x1'), tests.rid('x1_hand')));
+select is((select confirmation_message_id from public.store_visits where id = tests.rid('x1')), tests.rid('x1_hand'), 'I2 meanwhile a person sends it');
+select is(pg_temp.confirm('x1', false), null, 'I3 the worker''s own is refused');
+select is((select count(*) from public.outbox_messages where lead_id = tests.rid('i1')), 1::bigint, 'I4 one message');
+select pg_temp.pin('2026-11-09T12:05:00+05:30');
+select pg_temp.sc('a_owner', format($q$select public.visit_change(%L, %L, '2026-11-12', '15:00', null, null, null, null)::text$q$, tests.tid('a'), tests.rid('x1')));
+select is(pg_temp.confirm('x1', false), 'sent', 'I5 moved after it: the new time is confirmed');
+
 select * from finish();
 rollback;

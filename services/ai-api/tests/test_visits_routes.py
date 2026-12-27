@@ -620,7 +620,8 @@ def ask_confirmation(w: World, language: str = "en") -> dict[str, object]:
 @pytest.mark.parametrize("sent", [True, False])
 @pytest.mark.parametrize("by", ["worker", "worker, switch off", "person"])
 def test_a_visit_that_has_its_confirmation_gets_no_second_one(w: World, by: str, sent: bool) -> None:
-    from app.scheduler.tick import confirmation_message_id, visit_confirmation_id
+    from app.scheduler.tick import confirmation_message_id
+    from app.visits.confirm_send import visit_confirmation_id
 
     at = datetime.fromisoformat(visit_row(V1)["starts_at"])
     v = uuid.UUID(V1)

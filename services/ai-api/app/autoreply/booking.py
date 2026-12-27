@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Literal, Protocol
 
@@ -26,6 +26,7 @@ from app.assistant.language import detect_owner_language
 from app.tenancy.repository import RepositoryError, TokenRejected
 from app.visits import booking_texts as bt
 from app.visits import confirm_texts, texts
+from app.visits.confirm_send import send_args
 
 logger = logging.getLogger("app.autoreply.booking")
 
@@ -67,12 +68,14 @@ class BookingReply:
     language: str
     gloss_en: str | None
     hold: bool   # words nobody approved wait for a person
+    confirmed: bool = False   # the confirmation message went as the answer: this text is not sent
 
 
 # The two lines on the team's list: fixed words, never the customer's (owner, 16 Nov 2026). public.scheduler_auto_reply_note and public.appointment_next_for_customer know them by their start
 # (migration 20261231998799), and the web shows them in the reader's language (components/v2/app/today/visit-request.ts).
 REQUEST = "Visit request: read the chat and confirm the day and time"
 REQUEST_CHANGED = "Visit request changed: read the chat"
+CONFIRMED = "the visit confirmation is the answer"   # the note on the customer's message
 Wish = Literal["cancel", "move"]
 _WISHES: dict[Wish, str] = {"cancel": "Wants to cancel", "move": "Wants another time"}
 
@@ -206,12 +209,28 @@ class BookingFlow:
         answer = self._repo.book_choice(token, tenant, lead, choice, visit_id)
         status = answer.get("status")
         if status == "booked":
-            return self._say("moved" if answer.get("moved") else "booked", language, starts_at=_parse(answer["starts_at"]))
+            said = self._say("moved" if answer.get("moved") else "booked", language, starts_at=_parse(answer["starts_at"]))
+            return replace(said, confirmed=self._confirmed(token, tenant, answer))
         if status == "taken":
             return self._offer(token, tenant, lead, language, enquiry, moving=moving, kind="taken") or self._say("none", language)
         if moving:   # the offer is too old, or the number was not in it: the times again
             return self._offer(token, tenant, lead, language, enquiry, moving=True)
         return None   # no open offer, a number that was not offered, or the business switched it off: it is an ordinary message
+
+    def _confirmed(self, token: str, tenant: uuid.UUID, answer: dict[str, Any]) -> bool:
+        """VISIT_CONFIRM_WHATSAPP: the confirmation (day, time, address, map) goes right now as the one answer. False when it cannot go or waits for an OK: then the short answer goes."""
+        due, send = getattr(self._repo, "visit_confirmations_due", None), getattr(self._repo, "visit_confirmation_send", None)
+        if not self._visit_confirm or due is None or send is None or answer.get("visit_id") is None:
+            return False
+        try:
+            row = next((x for x in due(token, tenant) if str(x.get("visit_id")) == str(answer["visit_id"])), None)
+            sent = send(token, send_args(tenant, row, moved=answer.get("moved") is True)) if row is not None else {}
+        except TokenRejected:
+            raise
+        except (KeyError, ValueError, RepositoryError) as exc:
+            logger.warning("booking: the confirmation could not be sent as the answer (%s)", exc.__class__.__name__)
+            return False
+        return sent.get("status") == "queued" and sent.get("result") == "sent"
 
     def _cancel(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID) -> BookingReply | None:
         answer = self._repo.cancel(token, tenant, lead)

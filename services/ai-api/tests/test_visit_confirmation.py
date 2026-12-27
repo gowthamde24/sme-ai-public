@@ -18,12 +18,13 @@ import pytest
 
 from app.autoreply.booking import BookingFlow
 from app.outbox.adapter import LocalFakeAdapter
-from app.scheduler.tick import run_tick, visit_confirmation_id
+from app.scheduler.tick import run_tick
 from app.telephony import call_samples, inbound_routes, photo_claims, promises
 from app.telephony import visit_message as vm
 from app.telephony.call_back_number import NumberKeeper
 from app.telephony.call_session import run_call
 from app.visits import booking_texts, confirm_texts, texts
+from app.visits.confirm_send import visit_confirmation_id
 from tests.fakes import TENANT_A, auth, make_client
 from tests.scheduler_fakes import TENANT_1, VISIT, FakeScheduler
 from tests.suppression_fakes import CLEAR

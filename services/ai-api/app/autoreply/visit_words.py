@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Protocol
 
-from app.autoreply.booking import BookingFlow, BookingRepository, changed_line, wish_of
+from app.autoreply.booking import CONFIRMED, BookingFlow, BookingRepository, changed_line, wish_of
 from app.claim_waits import put_back
 from app.tenancy.repository import TokenRejected
 
@@ -25,6 +25,7 @@ LIMIT = 20
 class VisitWordsRepository(BookingRepository, Protocol):
     def visit_words_pending(self, token: str, limit: int) -> list[dict[str, Any]]: ...
     def visit_words_seen(self, token: str, enquiry_id: uuid.UUID) -> dict[str, Any]: ...
+    def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]: ...
     def visit_words_submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]: ...
 
 
@@ -55,6 +56,10 @@ class VisitWordsRunner:
         if reply is None:
             self._repository.visit_words_seen(token, enquiry)
             return "other"
+        if reply.confirmed:   # the visit confirmation went as the answer: one message, not two
+            self._repository.skip(token, enquiry, CONFIRMED)
+            self._repository.visit_words_seen(token, enquiry)
+            return "answered"
         answer = self._repository.visit_words_submit(token, enquiry, reply.text, reply.language, reply.gloss_en, reply.hold)
         if answer.get("outcome") == "not_pending":   # answered by another worker
             return "other"

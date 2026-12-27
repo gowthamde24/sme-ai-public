@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from app.autoreply import list_facts, location
-from app.autoreply.booking import BookingFlow
+from app.autoreply.booking import CONFIRMED, BookingFlow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
@@ -121,6 +121,10 @@ class AutoReplyRunner:
             return
         # a message about booking a visit is answered by code (free times, the number, reschedule, cancel): the database decides, the words are fixed
         booked = self._booking.handle(token, item) if self._booking is not None else None
+        if booked is not None and booked.confirmed:   # the visit confirmation went as the answer: one message, not two
+            self._repository.skip(token, enquiry, CONFIRMED)
+            result.answered += 1
+            return
         if booked is not None:
             answer = self._repository.submit(token, enquiry, booked.text, booked.language, booked.gloss_en, booked.hold)
             message = answer.get("message") or {}
