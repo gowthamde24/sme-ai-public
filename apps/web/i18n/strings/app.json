@@ -108013,10 +108013,10 @@
   }
  },
  "sc.google_ads.what": {
-  "en": "People who fill your Google Ads lead form arrive in your Leads with the campaign name.",
-  "te": "మీ Google Ads ఫారమ్ నింపిన వాళ్ళు క్యాంపెయిన్ పేరుతో మీ లీడ్స్ లోకి వస్తారు.",
-  "hi": "जो लोग आपका Google Ads लीड फ़ॉर्म भरते हैं, वे कैंपेन के नाम के साथ आपकी लीड्स में आते हैं।",
-  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ ತುಂಬಿದವರು ಕ್ಯಾಂಪೇನ್ ಹೆಸರಿನೊಂದಿಗೆ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ.",
+  "en": "People who fill your Google Ads lead form arrive in your Leads with the campaign number.",
+  "te": "మీ Google Ads ఫారమ్ నింపిన వాళ్ళు క్యాంపెయిన్ నంబర్‌తో మీ లీడ్స్ లోకి వస్తారు.",
+  "hi": "जो लोग आपका Google Ads लीड फ़ॉर्म भरते हैं, वे कैंपेन नंबर के साथ आपकी लीड्स में आते हैं।",
+  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ ತುಂಬಿದವರು ಕ್ಯಾಂಪೇನ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
