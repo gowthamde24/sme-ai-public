@@ -6,8 +6,11 @@
 --    2. `p_kinds` (null: all, as before) reads only some kinds, so the messages of a busy chat do not push the calls out.
 --    3. An incoming call whose number is kept for a call back (public.call_back_numbers) is tied to the contact with that number: when the number is kept, and when a contact with it is made or gets it later. Never to one
 --       of several contacts with the same number and DIFFERENT names: nobody knows which of them called, so the call stays untied. No contact and no lead is made, no consent is written, the call's words do not change.
---       The numbers kept today are gone through once, at the end of this file.
 --    4. public.phone_call_match_person: the same for a call that raised no to-do. The phone server asks it only with CALL_HISTORY_MATCH (off by default); the number is compared and not stored.
+--    5. NOTHING of 3 and 4 is tied while the platform flag `call_history_match` is off, and it is off here: the public privacy text must say it first. app.operator_set_call_history_match(true) turns it on and goes
+--       once through the numbers kept in the last 14 days; (false) stops new ties.
+--    6. A contact's number changes: the calls tied to it by 3 or 4 are untied (they were another number's calls) and the kept numbers are looked at again. What a person tied ("Book this visit": such a call has a
+--       lead too) is never touched.
 --    What stays as it was: a call whose number was not kept, or was emptied before, cannot be tied afterwards.
 -- B. workspace.customer_chat_settings: one row per contact, only while something differs from the shop's usual. No client role has any privilege on it; public.customer_chat_settings_get / _set are the doors
 --    (get: Owner, Admin, Sales; set: Owner, Admin; every change in the audit log).
@@ -19,6 +22,8 @@
 --
 -- WAY BACK (a new migration): drop the triggers call_back_numbers_tie_person and contacts_tie_calls; replace each new text below with its old one; drop the functions made here; put public.customer_timeline back with its four
 -- arguments (the text is in 998710 and 998725); drop table workspace.customer_chat_settings. A tie already written stays: it is the same fact "Book this visit" writes.
+-- FIRST, BEFORE THE API GOES BACK to a version without these settings: list and clear the rows (docs/contracts/customer-chat-settings.md, "Way back"). The database goes on obeying them, and the old screens cannot show
+-- them: a customer would stay unanswered and nobody would see why.
 
 set local lock_timeout = '5s';
 
@@ -30,6 +35,31 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ A. whose call is it
+-- the switch of every automatic tie: one for the whole platform, off. (The check is the one that stands, with one more key.)
+do $patch$
+declare
+  v_def text := (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conrelid = 'public.platform_flags'::regclass and c.conname = 'platform_flags_key_check');
+begin
+  if v_def is null or (length(v_def) - length(replace(v_def, 'ARRAY[', ''))) / length('ARRAY[') <> 1 then
+    raise exception 'customer chat settings: platform_flags_key_check is not the check this migration expects';
+  end if;
+  alter table public.platform_flags drop constraint platform_flags_key_check;
+  execute 'alter table public.platform_flags add constraint platform_flags_key_check ' || replace(v_def, 'ARRAY[', 'ARRAY[''call_history_match''::text, ');
+end
+$patch$;
+insert into public.platform_flags (key, enabled) values ('call_history_match', false) on conflict (key) do nothing;
+
+create function app.call_history_match_on() returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select f.enabled from public.platform_flags f where f.key = 'call_history_match'), false)
+$$;
+comment on function app.call_history_match_on() is 'May a call be filed under the contact with its number by itself? Off until the public privacy text says so.';
+revoke all on function app.call_history_match_on() from public, anon, authenticated, service_role;
+
 create function app.call_person(p_tenant uuid, p_phone text) returns uuid
 language sql
 stable
@@ -65,7 +95,7 @@ declare
   v_mark   text := coalesce(current_setting('app.call_visit_book', true), '');
   v_n      integer;
 begin
-  if app.erasure_running(p_tenant)
+  if not app.call_history_match_on() or app.erasure_running(p_tenant)
      or not exists (select 1 from public.phone_calls c where c.tenant_id = p_tenant and c.id = p_call and c.direction = 'inbound' and c.contact_id is null and c.lead_id is null and not c.simulated
                                                          and coalesce(c.category, '') not in ('do_not_call', 'wrong_number', 'wrong_person')) then
     return false;
@@ -126,6 +156,92 @@ revoke all on function app.calls_tie_after_contact() from public, anon, authenti
 create trigger contacts_tie_calls after insert or update of phone on public.contacts
   for each row when (new.phone is not null and new.erased_at is null and new.archived_at is null) execute function app.calls_tie_after_contact();
 
+create function app.calls_untie_after_contact() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_mark text := coalesce(current_setting('app.call_visit_book', true), '');
+  r      record;
+begin
+  if app.erasure_running(new.tenant_id) then
+    return null;   -- the person is being erased: their calls must be found under them, or their words would stay
+  end if;
+  -- tied by itself: an incoming call with a contact and no lead (every tie a person makes writes the lead too)
+  for r in select c.id, n.caller_phone from public.phone_calls c
+             left join public.call_back_numbers n on n.tenant_id = c.tenant_id and n.call_id = c.id and n.caller_phone is not null and n.cleared_at is null and not n.on_do_not_call and n.created_at > now() - interval '14 days'
+            where c.tenant_id = new.tenant_id and c.contact_id = new.id and c.lead_id is null and c.direction = 'inbound' and not c.simulated loop
+    perform set_config('app.call_visit_book', r.id::text, true);
+    perform set_config('app.call_untie', 'on', true);   -- a mark of its own: the first one alone may only fill
+    update public.phone_calls set contact_id = null where tenant_id = new.tenant_id and id = r.id and contact_id = new.id and lead_id is null;
+    perform set_config('app.call_untie', '', true);
+    perform set_config('app.call_visit_book', v_mark, true);
+    if r.caller_phone is not null then
+      perform app.call_tie(new.tenant_id, r.id, r.caller_phone);   -- somebody else may have this number
+    end if;
+  end loop;
+  return null;
+exception when others then
+  raise warning 'call tie: calls not untied (%)', sqlstate;
+  return null;
+end;
+$$;
+comment on function app.calls_untie_after_contact() is 'The contact has another number now: the calls that were filed under it by their number are not its calls any more.';
+revoke all on function app.calls_untie_after_contact() from public, anon, authenticated, service_role;
+-- before contacts_tie_calls (triggers run by name): first the old number's calls go, then the new number's come
+create trigger contacts_calls_untie after update of phone on public.contacts
+  for each row when (old.phone is not null and new.erased_at is null and app.phone_norm(old.phone) is distinct from app.phone_norm(new.phone)) execute function app.calls_untie_after_contact();
+
+create function app.operator_set_call_history_match(p_on boolean) returns integer
+language plpgsql
+set search_path = ''
+as $$
+declare
+  r record;
+  n integer := 0;
+begin
+  if auth.uid() is not null then
+    raise exception 'operator only' using errcode = '42501';
+  end if;
+  if p_on is null then
+    raise exception 'invalid input' using errcode = '22023';
+  end if;
+  update public.platform_flags set enabled = p_on where key = 'call_history_match';
+  if p_on then   -- the numbers kept in the last 14 days, once; a second run finds nothing new
+    for r in select b.tenant_id, b.call_id, b.caller_phone from public.call_back_numbers b
+              where b.caller_phone ~ '^\+[0-9]{8,15}$' and b.cleared_at is null and not b.on_do_not_call and b.created_at > now() - interval '14 days' order by b.created_at, b.id loop
+      n := n + app.call_tie(r.tenant_id, r.call_id, r.caller_phone)::integer;
+    end loop;
+  end if;
+  return n;
+end;
+$$;
+comment on function app.operator_set_call_history_match(boolean) is 'Operator: may calls be filed under the contact with their number? On also files the calls whose number is kept today; returns how many. Only after the public privacy text says so.';
+revoke all on function app.operator_set_call_history_match(boolean) from public, anon, authenticated, service_role;
+
+create function app.person_contacts(p_tenant_id uuid, p_lead_id uuid) returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+rows 2
+as $$
+  -- the chat's contact, and a live contact with the same number and the same name. Its own function because the row security of the reader keeps the index on the number from being used (20,000 contacts: 1 s)
+  with me as materialized (
+    select k.id, app.phone_norm(k.phone) as phone, lower(btrim(regexp_replace(k.full_name, '\s+', ' ', 'g'))) as name
+      from public.leads l join public.contacts k on k.tenant_id = l.tenant_id and k.id = l.contact_id
+     where l.tenant_id = p_tenant_id and l.id = p_lead_id and app.has_tenant_role(p_tenant_id, array['owner', 'admin', 'sales', 'viewer']::public.app_role[])
+  )
+  select me.id from me
+  union
+  select k.id from me join public.contacts k on k.tenant_id = p_tenant_id and k.phone is not null and app.phone_norm(k.phone) = me.phone
+   where k.erased_at is null and k.archived_at is null and lower(btrim(regexp_replace(k.full_name, '\s+', ' ', 'g'))) = me.name
+$$;
+comment on function app.person_contacts(uuid, uuid) is 'The contacts that are the person of this chat, for a member of the business: ids only.';
+revoke all on function app.person_contacts(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function app.person_contacts(uuid, uuid) to authenticated;
+
 create function public.phone_call_match_person(p_tenant_id uuid, p_call_id uuid, p_phone text) returns jsonb
 language plpgsql
 security definer
@@ -154,12 +270,8 @@ begin
   foreach v_pair slice 1 in array array[
     array[$a$p_limit integer DEFAULT 50)$a$, $b$p_limit integer DEFAULT 50, p_kinds text[] DEFAULT NULL::text[])$b$],
     array[$a$  with items as ($a$,
-$b$  with person as (   -- the chat's contact, and a live contact with the same number and the same name
-    select k.id from public.leads l join public.contacts me on me.tenant_id = l.tenant_id and me.id = l.contact_id
-      join public.contacts k on k.tenant_id = me.tenant_id
-       and (k.id = me.id or (k.erased_at is null and k.archived_at is null and k.phone is not null and me.phone is not null and app.phone_norm(k.phone) = app.phone_norm(me.phone)
-                             and lower(btrim(regexp_replace(k.full_name, '\s+', ' ', 'g'))) = lower(btrim(regexp_replace(me.full_name, '\s+', ' ', 'g')))))
-     where l.tenant_id = p_tenant_id and l.id = p_lead_id
+$b$  with person as (
+    select x.id from app.person_contacts(p_tenant_id, p_lead_id) as x(id)
   ), person_leads as (
     select p_lead_id as id
     union
@@ -222,13 +334,38 @@ revoke all on function app.customer_assistant_off(uuid, uuid) from public, anon,
 
 create function app.outbox_auto_answer(m public.outbox_messages) returns boolean
 language sql
-immutable
+stable
+security definer
 set search_path = ''
 as $$
-  select m.source in ('assistant', 'system') and m.category = 'reply_to_inbound' and m.decided_by is null and m.edited_by is null
+  select m.source in ('assistant', 'system') and m.decided_by is null and m.edited_by is null
+     and case when m.category = 'reply_to_inbound'
+              -- in an open chat the confirmation of a visit (booked, moved, sent again) is written as a reply: it belongs to the visit, not to the assistant's answers
+              then not exists (select 1 from public.store_visits v where v.tenant_id = m.tenant_id and v.lead_id = m.lead_id and m.id in (v.confirmation_message_id, v.reminder_message_id))
+              -- the first message for photos asked for on a call: the photos wait behind it
+              else exists (select 1 from workspace.call_samples s where s.tenant_id = m.tenant_id and s.lead_id = m.lead_id and s.state = 'waiting' and s.hello_message_id = m.id) end
 $$;
-comment on function app.outbox_auto_answer(public.outbox_messages) is 'An answer nobody wrote, changed or approved.';
+comment on function app.outbox_auto_answer(public.outbox_messages) is 'What the assistant sends by itself and "off" for one customer stops: an answer nobody wrote, changed or approved, and the first message for photos asked for on a call. Not what belongs to a visit.';
 revoke all on function app.outbox_auto_answer(public.outbox_messages) from public, anon, authenticated, service_role;
+
+create function app.call_samples_stopped(p_tenant uuid, p_message uuid) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s record;
+begin
+  -- the first message does not go, so the photos behind it never would: a person sends them (the to-do app.call_samples_release writes)
+  for s in update workspace.call_samples x set state = 'unavailable', updated_at = app.outbox_now() where x.tenant_id = p_tenant and x.hello_message_id = p_message and x.state = 'waiting' returning x.lead_id, x.photo_ids loop
+    insert into public.price_asks (tenant_id, lead_id, contact_id, item, source, kind)
+    select p_tenant, l.id, l.contact_id, left('Photos: ' || coalesce(nullif(array_to_string(app.call_samples_names(p_tenant, s.photo_ids), ', '), ''), 'asked for on a call'), 120), 'call', 'follow_up'
+      from public.leads l where l.tenant_id = p_tenant and l.id = s.lead_id;
+  end loop;
+end;
+$$;
+comment on function app.call_samples_stopped(uuid, uuid) is 'The first message for photos asked for on a call was stopped: the photos become a to-do.';
+revoke all on function app.call_samples_stopped(uuid, uuid) from public, anon, authenticated, service_role;
 
 create function app.outbox_limit_for(p_tenant uuid, p_contact uuid) returns integer
 language sql
@@ -292,6 +429,7 @@ declare
   v_contact uuid;
   v_old     jsonb;
   v_new     jsonb;
+  v_msg     uuid;
   s         workspace.customer_chat_settings;
 begin
   if v_uid is null or p_tenant_id is null or p_lead_id is null or not app.has_tenant_role(p_tenant_id, array['owner', 'admin']::public.app_role[]) then
@@ -321,10 +459,12 @@ begin
     delete from workspace.customer_chat_settings x where x.tenant_id = p_tenant_id and x.contact_id = v_contact;
   end if;
   if s.assistant_off then   -- an automatic reply that waits to go and that nobody approved does not go any more; one that is being sent right now is left alone
-    update public.outbox_messages m set status = 'blocked', reason = 'auto_off', scheduled_for = null
+    for v_msg in update public.outbox_messages m set status = 'blocked', reason = 'auto_off', scheduled_for = null
      where m.id in (select o.id from public.outbox_messages o
                      where o.tenant_id = p_tenant_id and o.contact_id = v_contact and o.status = 'queued' and o.claimed_at is null and app.outbox_auto_answer(o)
-                       for update skip locked);   -- one that the sender holds at this moment is looked at there (app.outbox_claim_due_core)
+                       for update skip locked) returning m.id loop   -- one that the sender holds at this moment is looked at there (app.outbox_claim_due_core)
+      perform app.call_samples_stopped(p_tenant_id, v_msg);
+    end loop;
   end if;
   v_new := app.customer_chat_settings_json(p_tenant_id, p_lead_id, v_contact);
   if v_new is distinct from v_old then
@@ -361,8 +501,18 @@ begin
   for r in select * from (values
     -- "Book this visit" on a call that was tied to a contact put away since: the visit makes a new contact, and the call follows it (before, such a call had no contact)
     ('app.phone_calls_guard()'::regprocedure, array[
-      array[$a$or (old.contact_id is null and new.contact_id is not null))$a$, $b$or (new.contact_id is not null and (old.contact_id is null or app.contact_gone(old.tenant_id, old.contact_id))))$b$]]),
+      array[$a$or (old.contact_id is null and new.contact_id is not null))$a$, $b$or (new.contact_id is not null and (old.contact_id is null or app.contact_gone(old.tenant_id, old.contact_id)))
+                     or (new.contact_id is null and old.lead_id is null and new.lead_id is null and old.direction = 'inbound' and coalesce(current_setting('app.call_untie', true), '') = 'on'))$b$]]),   -- a tie made by itself is taken back
+    -- a call filed under a contact that has another number now (and that no person tied): the contact with the caller's number, not that one
     ((select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'call_visit_book'), array[
+      array[$a$  perform set_config('app.call_visit_book', p_call_id::text, true);
+$a$, $b$  perform set_config('app.call_visit_book', p_call_id::text, true);
+  perform set_config('app.call_untie', 'on', true);
+  update public.phone_calls x set contact_id = null   -- 998845
+   where x.id = c.id and x.tenant_id = p_tenant_id and x.lead_id is null and x.contact_id is not null
+     and not exists (select 1 from public.contacts k where k.tenant_id = p_tenant_id and k.id = x.contact_id and app.phone_norm(k.phone) = app.phone_norm(n.caller_phone));
+  perform set_config('app.call_untie', '', true);
+$b$],
       array[$a$set contact_id = coalesce(contact_id, v_contact.id), lead_id$a$, $b$set contact_id = case when contact_id is null or app.contact_gone(tenant_id, contact_id) then v_contact.id else contact_id end, lead_id$b$],
       array[$a$and (contact_id is null or lead_id is null);$a$, $b$and (contact_id is null or lead_id is null or app.contact_gone(tenant_id, contact_id));$b$]]),
     ('app.outbox_hard_block(uuid, public.contacts, uuid, timestamptz)'::regprocedure, array[
@@ -371,6 +521,7 @@ begin
       array[$a$    if v_hard is not null then
 $a$, $b$    if v_hard is null and app.outbox_auto_answer(r) and app.customer_assistant_off(p_tenant_id, r.lead_id) then
       v_hard := 'auto_off';   -- 998845: switched off for this customer after the answer was made
+      perform app.call_samples_stopped(p_tenant_id, r.id);
     end if;
     if v_hard is not null then
 $b$]]),
@@ -466,14 +617,3 @@ end;
 $$;
 revoke all on function public.conversation_media(uuid, uuid, uuid, integer) from public, anon, authenticated, service_role;
 grant execute on function public.conversation_media(uuid, uuid, uuid, integer) to authenticated;
-
--- ------------------------------------------------------------------------------------------------------------------------------ the numbers kept today
-do $$
-declare
-  r record;
-begin
-  for r in select n.tenant_id, n.call_id, n.caller_phone from public.call_back_numbers n
-            where n.caller_phone ~ '^\+[0-9]{8,15}$' and n.cleared_at is null and not n.on_do_not_call and n.created_at > now() - interval '14 days' order by n.created_at, n.id loop
-    perform app.call_tie(r.tenant_id, r.call_id, r.caller_phone);
-  end loop;
-end $$;

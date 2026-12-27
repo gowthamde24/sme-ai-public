@@ -33,6 +33,8 @@ create function pg_temp.history(p_lead text, p_user text default 'a_owner', p_te
   select pg_temp.sc(p_user, format($q$select coalesce(string_agg((x ->> 'kind') || ':' || (x ->> 'text'), ', ' order by n), '-') from jsonb_array_elements(public.customer_timeline(%L, %L)) with ordinality t(x, n)
                                       where x ->> 'kind' in ('call', 'visit', 'quote', 'order')$q$, tests.tid(p_tenant), tests.rid(p_lead))) $$;
 
+select app.operator_set_call_history_match(true);   -- off until the privacy text says so: file 498
+
 -- A. the fault: they rang, then wrote on WhatsApp; the chat's history has the call
 select pg_temp.call('k1');
 select is(pg_temp.keep('k1', '+0091000001'), 'true', 'setup: the call raised a to-do, its number is kept');
@@ -168,7 +170,7 @@ select is(split_part(pg_temp.send('f1', 'm4'), '/', 2), 'daily_limit', 'F4 past 
 select pg_temp.set('f1', null, 'none');
 select isnt(split_part(pg_temp.send('f1', 'm5'), '/', 2), 'daily_limit', 'F5 no limit for this one, above the shop''s 10');
 select pg_temp.sent('f1', 100);
-select is(split_part(pg_temp.send('f1', 'm6'), '/', 2), 'daily_limit', 'F6 the guard of 100 automatic messages holds above no limit');
+select is(split_part(pg_temp.send('f1', 'm6'), '/', 2), 'auto_limit', 'F6 the guard of 100 automatic messages holds above no limit');
 select isnt(split_part(pg_temp.send('f1', 'm7', 'owner'), '/', 2), 'daily_limit', 'F7 it does not stop what a person sends');
 select tests.scalar_as(tests.uid('a_owner'), format($q$select public.record_consent(%L, %L, 'whatsapp', 'withdrawn', 'explicit_consent', 'web_form', 'form:cs')$q$, tests.tid('a'), tests.rid('f1_c')));
 select is(split_part(pg_temp.send('f1', 'm8', 'owner'), '/', 2), 'stopped', 'F8 no limit does not lift a STOP');
