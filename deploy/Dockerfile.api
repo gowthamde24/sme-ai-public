@@ -9,6 +9,8 @@ FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /srv
 COPY services/ai-api/pyproject.toml ./pyproject.toml
+# Every Python package has its exact version and hash in uv.lock; install_locked.py gives them to pip (docs/runbooks/python-packages.md). Never a plain `pip install` here: it takes whatever came out this morning.
+COPY services/ai-api/uv.lock services/ai-api/install_locked.py ./
 COPY services/ai-api/app ./app
 # Lane C's pure packages (the API finds them only in a checkout or on PYTHONPATH; without them quotes and follow-ups fail closed with 503).
 COPY packages/quote-engine/src ./packages/quote-engine/src
@@ -18,7 +20,7 @@ ENV PYTHONPATH=/srv/packages/quote-engine/src:/srv/packages/pure
 COPY packages/packs ./packages/packs
 ENV PACKS_DIR=/srv/packages/packs
 # Not root: a fixed numeric user with no home and no shell; the code in /srv belongs to root and is read-only to it.
-RUN pip install . && useradd --system --no-create-home --shell /usr/sbin/nologin --uid 10001 api
+RUN python install_locked.py && useradd --system --no-create-home --shell /usr/sbin/nologin --uid 10001 api
 # job DE: PYTHONDONTWRITEBYTECODE is on (the image stays small and read-only), and /srv/app is copied as source, so every cold start compiled every module of the app again before the first request. Compile them once, here: Python reads
 # existing .pyc files whatever that variable says. (pip already compiles what it installs into site-packages.)
 RUN python -m compileall -q -j 0 /srv/app /srv/packages
@@ -41,7 +43,7 @@ FROM base AS worker
 USER root
 # the invoice PDF (receipts go out from the worker too): the renderer, the libraries it draws with and fonts for the rupee sign and Indian scripts; the last step fails the build when it cannot render
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core fonts-noto-core && rm -rf /var/lib/apt/lists/*
-RUN pip install ".[pdf]" && python -c "import weasyprint; weasyprint.HTML(string='<p>\u20b9 \u0c2a\u0c26\u0c4d\u0c2e</p>').write_pdf()"
+RUN python install_locked.py --packages-only pdf && python -c "import weasyprint; weasyprint.HTML(string='<p>\u20b9 \u0c2a\u0c26\u0c4d\u0c2e</p>').write_pdf()"
 USER 10001
 
 # The API's image: no ffmpeg (the API never codes audio), so it stays small and starts fast.
@@ -52,10 +54,10 @@ FROM base AS api
 # cannot be reached leaves the image without the model (logged at start), a file that does not match the checksum fails the build.
 USER root
 COPY deploy/fetch_audio_turn_model.py /tmp/fetch_audio_turn_model.py
-RUN pip install ".[audio-turn,speaker]" && python /tmp/fetch_audio_turn_model.py /srv/models && rm /tmp/fetch_audio_turn_model.py
+RUN python install_locked.py --packages-only audio-turn speaker && python /tmp/fetch_audio_turn_model.py /srv/models && rm /tmp/fetch_audio_turn_model.py
 # Job assistant-does-the-work A3 (owner decision 5 Nov 2026): a PDF, a scan or a photo dropped in the chat is read ON THIS SERVER first. poppler's pdftotext (a PDF's own text) and pdftoppm (its pages as
 # images), and Tesseract with English, Telugu, Hindi and Kannada (local OCR: nothing leaves the server). Debian's packages, no recommended packages, about 45 MB. The AI model reads page images only
 # when this found nothing, and never for a school (app/assistant_work/extract.py). Without them the API still starts: a PDF's text is read by the standard library and a scan goes to the model.
 RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-tel tesseract-ocr-hin tesseract-ocr-kan libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core fonts-noto-core && rm -rf /var/lib/apt/lists/*
-RUN pip install ".[pdf]" && python -c "import weasyprint; weasyprint.HTML(string='<p>\u20b9 \u0c2a\u0c26\u0c4d\u0c2e</p>').write_pdf()"
+RUN python install_locked.py --packages-only pdf && python -c "import weasyprint; weasyprint.HTML(string='<p>\u20b9 \u0c2a\u0c26\u0c4d\u0c2e</p>').write_pdf()"
 USER 10001
