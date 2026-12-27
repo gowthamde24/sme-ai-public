@@ -3,16 +3,24 @@
 -- 1. A number that answers an offer (public.appointment_book_choice):
 --      * a time is offered from 2 hours on and may be chosen until 30 minutes before it. Before this, choosing asked for 2 hours again, so the first time offered was refused minutes later;
 --      * nearer than that, or past: 'too_near'. The shop closed then, or its times were changed: 'not_open'. 'taken' only when somebody else really has it: each gets its own true words from the caller;
---      * the offer counts while it is the last thing the customer GOT from the business before the number: what was SENT (sent_at) and what the shop wrote from its phone, in every conversation of this person. A draft that waits
+--      * the offer counts while it is the last thing the customer GOT from the business before the number: what was SENT (sent_at) and what the shop wrote from its phone, in every conversation of this person and of every contact with the same number (one phone saved twice is one WhatsApp chat). A draft that waits
 --        for an OK, and a message still in the queue, reached nobody. The offer's own message is known by its id (the answer to the message that asked), not by a window of 2 minutes. The away message has no topic;
 --      * a number that was written before the offer was made does not answer it (a message that is looked at again).
+--      * a customer who has a coming visit by now (the shop booked it) gets no second one: 'have_visit', with its time. Before this the same time failed with an error and was tried again for a day;
+--      * the visit that was to be moved is cancelled: 'no_visit' with its time, and the offer stays as it is, so that a repeated try ends the same way.
 --    booking_offers.created_at is now the clock of the outbox, like everything it is compared with. (In production they are the same.)
 -- 2. public.scheduler_visit_wish: 'late' says which visit and which wish, so that the caller can tell the team; no visit = nothing to tell.
 -- 3. A visit whose time passed while its RESCHEDULE / CANCEL was waiting: the message is handed over as `late` (public.scheduler_visit_words_pending, app.visit_words_open), so the team gets the item. Before this it was dropped.
+-- 4. A number that answers an offer to move a visit which the shop cancelled meanwhile is handed over too (public.scheduler_visit_words_pending, app.visit_words_open): the team gets the item. Before this nobody heard of it when
+--    automatic replies were off.
+-- 5. A number that is read late may still act when its offer stands and the time is free: the customer asked for exactly that. public.scheduler_visit_words_submit lets the answer go when this message booked or moved. Anything else
+--    that is late stays unanswered (998856).
 -- Order: this, then the worker. The worker of before knows neither 'too_near' nor 'not_open': a move gets fresh times without a reason, a new booking the usual reply.
--- WAY BACK (a new migration): put back the texts that the patches below replace (each names its old text), then drop app.visit_offer_stands.
+-- WAY BACK (a new migration): put back the texts that the patches below replace (each names its old text), then drop app.visit_offer_stands and the index booking_offers_moves_idx.
 
 set local lock_timeout = '5s';
+
+create index booking_offers_moves_idx on public.booking_offers (expires_at) where state = 'open' and for_visit is not null;
 
 create function app.visit_offer_stands(o public.booking_offers, p_at timestamptz) returns boolean
 language sql
@@ -24,6 +32,10 @@ as $$
     select l.id from public.leads l where l.tenant_id = o.tenant_id and l.id = o.lead_id
     union
     select l2.id from public.leads l join public.leads l2 on l2.tenant_id = l.tenant_id and l2.contact_id = l.contact_id where l.tenant_id = o.tenant_id and l.id = o.lead_id
+    union   -- the same number, saved as another contact
+    select l2.id from public.leads l join suppression.contact_keys k on k.tenant_id = l.tenant_id and k.contact_id = l.contact_id
+                                     join suppression.contact_keys k2 on k2.tenant_id = k.tenant_id and k2.phone_hmac = k.phone_hmac
+                                     join public.leads l2 on l2.tenant_id = k2.tenant_id and l2.contact_id = k2.contact_id where l.tenant_id = o.tenant_id and l.id = o.lead_id
   )
   select o.created_at <= p_at
      and not exists (select 1 from public.outbox_messages om
@@ -61,6 +73,19 @@ begin
                                               where e.tenant_id = p_tenant_id and e.lead_id = p_lead_id and e.channel = 'whatsapp' and e.received_at > v_now - interval '25 hours'
                                                 and extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment:' || p_tenant_id::text || ':' || p_lead_id::text || ':' || e.id::text) = p_visit_id limit 1), v_now)) then$b$),
     ('public.appointment_book_choice(uuid, uuid, integer, uuid, integer)'::regprocedure,
+     $a$  select x into v_pick from jsonb_array_elements(o.slots) x where (x ->> 'n')::integer = p_choice;$a$,
+     $b$  if o.for_visit is null then   -- 998859: they have a visit by now: no second one
+    select * into v_old from public.store_visits x where x.tenant_id = p_tenant_id and x.lead_id = p_lead_id and x.status in ('booked', 'confirmed', 'arrived') and x.starts_at > v_now order by x.starts_at, x.id limit 1;
+    if found then
+      return jsonb_build_object('status', 'have_visit', 'visit_id', v_old.id, 'starts_at', v_old.starts_at);
+    end if;
+  end if;
+  select x into v_pick from jsonb_array_elements(o.slots) x where (x ->> 'n')::integer = p_choice;$b$),
+    ('public.appointment_book_choice(uuid, uuid, integer, uuid, integer)'::regprocedure,
+     $a$        update public.booking_offers set state = 'superseded' where id = o.id;
+        return jsonb_build_object('status', 'no_visit');$a$,
+     $b$        return jsonb_build_object('status', 'no_visit', 'starts_at', (select x.starts_at from public.store_visits x where x.id = o.for_visit and x.tenant_id = p_tenant_id));   -- 998859: the team is told$b$),
+    ('public.appointment_book_choice(uuid, uuid, integer, uuid, integer)'::regprocedure,
      $a$  if (v_pick ->> 'starts_at')::timestamptz < v_now + interval '2 hours' then   -- 998857: too near or past now: the caller offers fresh times
     return jsonb_build_object('status', 'taken');$a$,
      $b$  if (v_pick ->> 'starts_at')::timestamptz < v_now + interval '30 minutes' then   -- 998859: offered from 2 hours on, chosen until 30 minutes before: the caller says so and offers fresh times
@@ -93,16 +118,33 @@ $b$),
     ('app.visit_words_open(public.enquiries, timestamptz)'::regprocedure,
      $a$v.status in ('booked', 'confirmed') and v.starts_at > p_now and app.visit_told(v, e.received_at)$a$,
      $b$v.status in ('booked', 'confirmed') and v.starts_at > e.received_at and app.visit_told(v, e.received_at)$b$),
+    ('app.visit_words_open(public.enquiries, timestamptz)'::regprocedure,
+     $a$  select (exists (select 1 from workspace.visit_asks a where a.enquiry_id = e.id and a.done)
+$a$, $b$  select (exists (select 1 from workspace.visit_asks a where a.enquiry_id = e.id and a.done)
+          -- 998859: a number for an offer to move a visit that the shop cancelled meanwhile
+          or (e.body ~ '^\s*[1-9]\s*[.)]?\s*$' and exists (select 1 from public.booking_offers b join public.store_visits v on v.tenant_id = b.tenant_id and v.id = b.for_visit
+                where b.tenant_id = e.tenant_id and b.lead_id = e.lead_id and b.state = 'open' and b.expires_at > p_now and v.status = 'cancelled' and app.visit_offer_stands(b, e.received_at)))
+$b$),
+    ('public.scheduler_visit_words_submit(uuid, text, text, text, boolean)'::regprocedure,
+     $a$  if e.received_at <= v_now - interval '2 hours' then   -- 998856$a$,
+     $b$  if e.received_at <= v_now - interval '2 hours'
+     and not exists (select 1 from public.booking_offers b where b.tenant_id = e.tenant_id and b.lead_id = e.lead_id and b.used_by = extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment:' || e.tenant_id::text || ':' || e.lead_id::text || ':' || e.id::text)) then   -- 998859: this number booked or moved: they hear it; 998856$b$),
+    ('public.scheduler_visit_words_submit(uuid, text, text, text, boolean)'::regprocedure,
+     $a$and v.starts_at > v_now - interval '24 hours' and app.visit_told(v, e.received_at)) then$a$,
+     $b$and v.starts_at > v_now - interval '24 hours'
+                       and (app.visit_told(v, e.received_at) or exists (select 1 from public.booking_offers b where b.tenant_id = v.tenant_id and b.for_visit = v.id and b.created_at <= e.received_at and b.expires_at > v_now))) then   -- (998859: or times to move it were offered)$b$),
     ('public.scheduler_visit_words_pending(integer)'::regprocedure,
      $a$'late', z.received_at <= v_now - interval '2 hours',$a$,
      $b$'late', z.received_at <= v_now - interval '2 hours' or (z.starts_at <= v_now and not exists (select 1 from workspace.visit_asks a where a.enquiry_id = z.id and a.done)),$b$),
     ('public.scheduler_visit_words_pending(integer)'::regprocedure,
      $a$v.status in ('booked', 'confirmed') and v.starts_at > v_now)) as starts_at$a$,
      $b$v.status in ('booked', 'confirmed') and v.starts_at > v_now),
-                        (select max(v.starts_at) from public.store_visits v where v.tenant_id = e.tenant_id and v.lead_id = e.lead_id and v.status in ('booked', 'confirmed') and v.starts_at > e.received_at)) as starts_at   -- (998859: passed meanwhile)$b$),
+                        (select max(v.starts_at) from public.store_visits v where v.tenant_id = e.tenant_id and v.lead_id = e.lead_id and v.status in ('booked', 'confirmed') and v.starts_at > e.received_at),   -- (998859: passed meanwhile; or cancelled by the shop after an offer to move it)
+                        (select v.starts_at from public.booking_offers b join public.store_visits v on v.tenant_id = b.tenant_id and v.id = b.for_visit where b.tenant_id = e.tenant_id and b.lead_id = e.lead_id and b.state = 'open' order by b.created_at desc limit 1)) as starts_at$b$),
     ('public.scheduler_visit_words_pending(integer)'::regprocedure,
      $a$from public.store_visits x where x.status in ('booked', 'confirmed') and x.starts_at > v_now$a$,
-     $b$from public.store_visits x where x.status in ('booked', 'confirmed') and x.starts_at > v_now - interval '24 hours'$b$),
+     $b$from public.store_visits x where x.status in ('booked', 'confirmed') and x.starts_at > v_now - interval '24 hours'
+                union select b.tenant_id, b.lead_id from public.booking_offers b join public.store_visits x on x.tenant_id = b.tenant_id and x.id = b.for_visit where b.state = 'open' and b.for_visit is not null and b.expires_at > v_now and x.status = 'cancelled'$b$),
     -- a message of the shop that is still in the queue, or went after the number, does not come between the offer and the number
     ('public.scheduler_visit_words_pending(integer)'::regprocedure,
      $a$and m.source = 'owner' and m.status in ('queued', 'sent') and m.created_at >= b.created_at)$a$,

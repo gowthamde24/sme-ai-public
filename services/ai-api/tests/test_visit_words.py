@@ -358,7 +358,7 @@ def test_an_unpaid_account_changes_nothing_and_the_team_is_told() -> None:
 
 def test_a_message_hours_old_is_not_answered_and_the_team_is_told() -> None:
     """The first run after an outage, or after the release, finds a RESCHEDULE from hours ago (27 Dec: 12:37 answered at 17:09): no answer, nothing moved or cancelled, an open item (migration 20261231998856)."""
-    for text, line in (("cancel", changed_line("cancel", T1)), ("Reschedule", changed_line("move", T1)), ("1", changed_line("move", T1))):
+    for text, line in (("cancel", changed_line("cancel", T1)), ("Reschedule", changed_line("move", T1))):
         repo, done = run(text, late=True, move_offer=True)
         names = [n for n, _ in repo.calls]
         assert not {"submit", "offer", "choice", "cancel", "next"} & set(names)
@@ -370,6 +370,20 @@ def test_a_message_hours_old_is_not_answered_and_the_team_is_told() -> None:
     repo, done = run("cancel", late=True, note=RepositoryError())
     assert done["failed"] == 1 and "seen" not in [n for n, _ in repo.calls]
     assert run("cancel", late=False)[1]["answered"] == 1   # the same message within 2 hours is answered as before
+
+
+def test_a_late_number_has_its_time_when_the_offer_stands_and_the_time_is_free() -> None:
+    repo, done = run("1", late=True, move_offer=True, choice={"status": "booked", "starts_at": T1.isoformat(), "moved": True})
+    assert repo.said()[0][0].startswith("Done. Your visit is moved to") and noted(repo) == [] and done["answered"] == 1
+    for status in ("no_offer", "bad_choice", "taken", "too_near", "not_open", "no_visit"):   # anything else is late: the team, no message
+        repo, done = run("1", late=True, move_offer=True, choice={"status": status}, found={"status": "late", "wish": "move", "starts_at": T1.isoformat()})
+        assert repo.said() == [] and noted(repo)[0][2] == changed_line("move", T1) and done["team"] == 1, status
+        assert [n for n, _ in repo.calls][-2:] == ["skip", "seen"] and "offer" not in [n for n, _ in repo.calls]
+
+
+def test_a_number_for_a_visit_the_shop_cancelled_meanwhile_is_the_teams() -> None:
+    repo, done = run("2", move_offer=True, choice={"status": "no_visit", "starts_at": T1.isoformat()})
+    assert repo.said()[0][0] == bt.TEMPLATES["en"]["team_told"] and noted(repo)[0][2] == changed_line("move", T1) and done["answered"] == 1
 
 
 def test_the_database_may_still_refuse_a_late_answer() -> None:

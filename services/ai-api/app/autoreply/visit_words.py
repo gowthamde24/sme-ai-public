@@ -6,7 +6,8 @@ of customers who have a coming visit that we wrote to them about. The words are 
 customers move a visit by themselves gets an open item instead and the customer hears that the team was told. A message about anything else is marked as seen and stays with the usual reply and its switches.
 
 Nobody is left in silence: an answer that could not go (STOP, no number, a failure) puts an open item with the visit and the wish on the team's list. A message that is older than 2 hours when it is first read (`late`,
-migration 20261231998856: the worker was down), or whose visit is over by then, is not answered and changes nothing: the team gets the open item, as for an unpaid account. Counts only are logged."""
+migration 20261231998856: the worker was down), or whose visit is over by then, is not answered and changes nothing: the team gets the open item, as for an unpaid account. The one exception is a number that chooses an offered
+time (migration 20261231998859): it still has that time when the offer stands and the time is free. Counts only are logged."""
 
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from app.autoreply.booking import (
     BookingFlow,
     BookingRepository,
     NotNow,
+    is_choice,
     team_line,
 )
 from app.claim_waits import put_back
@@ -62,7 +64,8 @@ class VisitWordsRunner:
     def _one(self, token: str, item: dict[str, Any]) -> str:
         enquiry = uuid.UUID(str(item["enquiry_id"]))
         late = item.get("late") is True   # older than 2 hours when first read, or the visit is over (migrations 20261231998856, 859): an answer now would be wrong
-        if item.get("unpaid") is True or late:   # no message goes and nothing is changed, the team is told
+        number = late and item.get("move_offer") is True and is_choice(str(item.get("text") or ""))   # a late number may still have its time (859): the database checks the offer and the time
+        if item.get("unpaid") is True or (late and not number):   # no message goes and nothing is changed, the team is told
             told = self._tell_team(token, item)
             if not told and team_line(item) is not None:
                 raise RuntimeError("the team could not be told")   # tried again

@@ -220,6 +220,52 @@ select pg_temp.pin('2026-11-23T10:20:00+05:30');
 select is(pg_temp.number('10', 1, '2026-11-23T10:19:00+05:30'), 'taken', 'D12 "taken" when somebody else has it');
 select is(has_function_privilege('authenticated', 'app.visit_offer_stands(public.booking_offers, timestamptz)', 'execute') or has_function_privilege('service_role', 'app.visit_offer_stands(public.booking_offers, timestamptz)', 'execute'), false, 'D13 the rule is nobody''s door');
 
+-- the same number, saved as two contacts
+select pg_temp.pin('2026-11-23T10:00:00+05:30');
+select pg_temp.sc('a_owner', format($q$select public.visit_settings_set(%L, %L::jsonb, '{}'::date[], 30, 8)$q$, tests.tid('a'),
+  (select jsonb_object_agg(d, jsonb_build_object('open', '09:00', 'close', '20:00')) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d)::text));
+select pg_temp.moving('12'), pg_temp.moving('13'); select pg_temp.mk('d12b'), pg_temp.mk('d13b');
+select tests.scalar_as(tests.uid('a_owner'), format($q$select public.record_contact_keys(%L, %L::jsonb)$q$, tests.rid('d12b_c'), jsonb_build_object('version', 1, 'phone', pg_temp.h('d12'))::text));
+select is((select count(*)::integer from suppression.contact_keys where tenant_id = tests.tid('a') and phone_hmac = pg_temp.h('d12')), 2, 'D14 (one phone, two contacts)');
+select pg_temp.msg(tests.rid('d12_other'), 'd12b', '2026-11-23T10:05:00+05:30', '2026-11-23T10:05:02+05:30'), pg_temp.msg(tests.rid('d13_other'), 'd13b', '2026-11-23T10:05:00+05:30', '2026-11-23T10:05:02+05:30');
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('12', 2, '2026-11-23T10:19:00+05:30') || (pg_temp.v('vd12')).starts_at::text, 'no_offer' || '2026-11-27T11:00:00+05:30'::timestamptz::text, 'D15 the shop''s numbered question went under the second contact: "2" moves nothing');
+select is(pg_temp.number('13', 2, '2026-11-23T10:19:00+05:30'), 'booked', 'D16 a message to somebody else changes nothing');
+-- an offer for a NEW visit, and the shop books one meanwhile
+create function pg_temp.fresh(p_n text) returns timestamptz language plpgsql as $$
+begin
+  perform pg_temp.pin('2026-11-23T10:00:00+05:30'); perform pg_temp.mk('d' || p_n); perform pg_temp.says('d' || p_n || '_r', 'd' || p_n, '2026-11-23T09:59:30+05:30', 'I want to visit');
+  return (pg_temp.at(pg_temp.offer('d' || p_n)))[1];
+end $$;
+select is(pg_temp.fresh('14'), '2026-11-23T12:00:00+05:30'::timestamptz, 'D17 times for a new visit');
+select is(pg_temp.book('vd14', 'd14', '12:00', '2026-11-23'), 'booked', 'D18 the shop books the first of them itself');
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('14', 1, '2026-11-23T10:18:00+05:30') || '/' || pg_temp.number('14', 2, '2026-11-23T10:19:00+05:30'), 'have_visit/have_visit', 'D19 the same time is no error, and another time is no second visit');
+select is((select count(*)::integer from public.store_visits where lead_id = tests.rid('d14')), 1, 'D20 one visit');
+-- a number that is read hours late, automatic replies off
+select pg_temp.moving('15'); select pg_temp.confirm('vd15');
+select pg_temp.says('d15_two', 'd15', '2026-11-23T10:10:00+05:30', '2');
+select pg_temp.pin('2026-11-23T13:00:00+05:30');
+select is((pg_temp.item('d15_two') ->> 'late') || '/' || (pg_temp.item('d15_two') ->> 'move_offer'), 'true/true', 'D21 a number three hours old is handed over as late, with its offer');
+select is(pg_temp.st(pg_temp.answer('d15_two', 'Done.')), 'late/', 'D22 nothing was moved: no answer goes');
+delete from workspace.visit_words where enquiry_id = tests.rid('d15_two'); delete from workspace.auto_reply_done where enquiry_id = tests.rid('d15_two');
+select is(pg_temp.j(pg_temp.w(format('select public.appointment_book_choice(%L, %L, 2, %L)::text', tests.tid('a'), tests.rid('d15'),
+    extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment:' || tests.tid('a') || ':' || tests.rid('d15') || ':' || tests.rid('d15_two')))), 'moved'), 'true', 'D23 the offer stands and the time is free: moved');
+select is(pg_temp.st(pg_temp.answer('d15_two', 'Done.')), 'queued/auto_allowed', 'D24 and they hear it');
+-- the shop cancels the visit that was to be moved, then the number comes, automatic replies off
+create function pg_temp.gone(p_n text) returns void language plpgsql as $$
+begin update public.store_visits set status = 'cancelled', closed_at = app.outbox_now() where id = tests.rid('vd' || p_n); end $$;
+select pg_temp.moving('16'); select pg_temp.confirm('vd16'); select pg_temp.gone('16');
+select pg_temp.moving('17'); select pg_temp.gone('17');
+select pg_temp.moving('18'); select pg_temp.gone('18');
+select pg_temp.says('d16_two', 'd16', '2026-11-23T10:10:00+05:30', '2'), pg_temp.says('d17_two', 'd17', '2026-11-23T10:10:00+05:30', '2.'), pg_temp.says('d18_q', 'd18', '2026-11-23T10:10:00+05:30', '2 kg rice please');
+select pg_temp.pin('2026-11-23T10:12:00+05:30');
+select is((pg_temp.item('d16_two') ->> 'move_offer') || '/' || (pg_temp.item('d16_two') ->> 'late') || '/' || ((pg_temp.item('d16_two') ->> 'visit_at')::timestamptz = '2026-11-27T11:00:00+05:30'::timestamptz)::text, 'true/false/true', 'D25 the number is handed over, with that visit');
+select is((select (r ->> 'status') || '/' || ((r ->> 'starts_at')::timestamptz = '2026-11-27T11:00:00+05:30'::timestamptz)::text from (select pg_temp.w(format('select public.appointment_book_choice(%L, %L, 2, %L)::text', tests.tid('a'), tests.rid('d16'), tests.rid('d16_pick')))::jsonb r from generate_series(1, 2)) q limit 1), 'no_visit/true', 'D26 which visit it was, for the team');
+select is(pg_temp.st(pg_temp.answer('d16_two', 'Our team was told.')) || pg_temp.has('d16_two')::text, 'queued/auto_allowedfalse', 'D27 answered, once');
+select is(pg_temp.has('d17_two')::text || pg_temp.st(pg_temp.answer('d17_two', 'Our team was told.')) || pg_temp.has('d17_two')::text, 'truequeued/auto_allowedfalse', 'D28 also when only the offer told them of the visit: never handed over again and again');
+select is(pg_temp.has('d18_q'), false, 'D29 any other message stays with the usual reply');
+
 -- E. the visit's time passed while the message was waiting
 select pg_temp.pin('2026-12-01T10:00:00+05:30');
 select pg_temp.mk(x), pg_temp.says(x || '_hi', x, '2026-12-01T09:50:00+05:30', 'Hello') from unnest(array['e1', 'e2', 'e3']) x;

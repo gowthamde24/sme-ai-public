@@ -116,6 +116,20 @@ def test_just_taken_is_said_only_when_it_was() -> None:
     assert r is not None and r.text.startswith("These times are free:\n1) ")
 
 
+def test_a_number_when_the_shop_booked_a_visit_meanwhile_makes_no_second_one() -> None:
+    f, repo = flow(choice={"status": "have_visit", "starts_at": T1.isoformat()})
+    r = f.handle("tok", item("2"))
+    assert r is not None and r.text == bt.render("have_visit", "en", starts_at=T1) and [n for n, _ in repo.calls] == ["choice"]
+
+
+def test_a_late_number_whose_time_cannot_be_had_is_the_teams() -> None:
+    f, repo = flow(number={"status": "late"}, choice={"status": "taken"}, found={"status": "late", "starts_at": None})
+    r = f.handle("tok", item("1"))
+    assert r is not None and r.late and r.text == "" and noted(repo) == [(True, "follow_up", REQUEST, None)]
+    f, repo = flow(number={"status": "late"}, choice={"status": "no_offer"})   # an ordinary "1"
+    assert f.handle("tok", item("1")) is None and noted(repo) == []
+
+
 def test_nothing_free_says_so_and_a_person_follows() -> None:
     none: dict[str, Any] = {"offer_id": None, "offered": [], "reason": "no_free_slot"}
     f, repo = flow(offer=none)

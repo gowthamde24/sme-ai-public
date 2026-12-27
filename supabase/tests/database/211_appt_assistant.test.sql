@@ -97,7 +97,12 @@ update public.store_visits set status = 'cancelled', closed_at = now(), cancel_r
 insert into public.store_visits (id, tenant_id, lead_id, contact_id, visit_date, starts_at, ends_at, request_sha256, created_by, source)
 select tests.rid('bk5'), tests.tid('a'), l.id, l.contact_id, ((o.j #>> '{offered,0,date}'))::date, ((o.j #>> '{offered,0,starts_at}'))::timestamptz, ((o.j #>> '{offered,0,starts_at}'))::timestamptz + interval '30 minutes', repeat('5', 64), tests.uid('a_owner'), 'staff'
   from public.leads l, (select j from t_offer order by ctid desc limit 1) o where l.id = tests.rid('c2');
+-- (c1's own visit is out of the way for this one: who has a coming visit gets no second one, migration 20261231998859)
+update public.store_visits set status = 'cancelled', closed_at = now(), cancel_reason = 'x' where id = tests.rid('bk1');
 select is(pg_temp.j(pg_temp.w(format($q$select public.appointment_book_choice(%L, %L, 1, %L)::text$q$, tests.tid('a'), tests.rid('c1'), tests.rid('bk6'))), 'status'), 'taken', 'C2: somebody got it first: "taken", nothing booked');
+set local session_replication_role = replica;   -- (back as it was: a cancelled visit cannot be booked again by the rules)
+update public.store_visits set status = 'booked', closed_at = null, cancel_reason = null where id = tests.rid('bk1');
+set local session_replication_role = origin;
 select is((select count(*) from public.store_visits where id = tests.rid('bk6')), 0::bigint, 'C3: and no visit was made');
 
 -- D. confirmation on booking
