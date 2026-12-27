@@ -860,7 +860,11 @@ describe("the customer card", () => {
   });
   it("reads that failed say so in their place, and the rest still draws", () => {
     card({ head: null, timeline: null, source: null });
-    expect(screen.getAllByText("Could not be read right now.").length).toBeGreaterThanOrEqual(3);
+    // the customer, the calls and the orders say "could not be loaded" with a Try again (never "none"); the quote and the history keep their own words
+    expect(screen.getAllByText("This could not be loaded.").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByRole("button", { name: "Try again" }).length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText("No calls or visits yet.")).toBeNull();
+    expect(screen.getAllByText("Could not be read right now.").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole("heading", { level: 3, name: "Customer" })).toBeInTheDocument();
   });
   it("no quote, no history: it says so; nothing known about what they want", () => {
@@ -950,12 +954,20 @@ describe("one 'Not a customer' button, waiting entries, a taller message area, p
       { direction: "in", id: M(4), at: "2026-11-13T03:30:00Z", text: "" },
     ],
   });
-  const show = (thread = many) => render(<Conversation words={WNC} userId="u1" leadId={L1} name="Ravi Kumar" thread={thread} waiting={null} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="WhatsApp" now={NOW} customer={customer} />);
-  it("'Not a customer' is ONE real button, in the header, however many messages or empty entries the chat has; never an underlined link", () => {
+  /** the profile panel's spot for "Not a customer" (the Chats page draws it in the customer card; a Conversation alone needs one in the document) */
+  const slot = () => {
+    document.querySelectorAll('[data-part="profile-check-slot"]').forEach((e) => e.remove());
+    const el = document.createElement("div");
+    el.setAttribute("data-part", "profile-check-slot");
+    document.body.appendChild(el);
+  };
+  const show = (thread = many) => (slot(), render(<Conversation words={WNC} userId="u1" leadId={L1} name="Ravi Kumar" thread={thread} waiting={null} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="WhatsApp" now={NOW} customer={customer} />));
+  it("'Not a customer' is ONE real button, in the profile panel, however many messages or empty entries the chat has; never an underlined link", () => {
     show();
     const btns = screen.getAllByRole("button", { name: "Not a customer" });
     expect(btns).toHaveLength(1);
-    expect(btns[0].closest("header")).not.toBeNull();
+    expect(btns[0].closest('[data-part="profile-check-slot"]')).not.toBeNull(); // in the profile, not in the header
+    expect(document.querySelector("header [data-act='customer-no-later']")).toBeNull();
     expect(btns[0].tagName).toBe("BUTTON");
     expect(btns[0].className).not.toMatch(/underline/);
     expect(btns[0].className).toMatch(/min-h-11/);

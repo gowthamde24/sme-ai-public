@@ -9,8 +9,9 @@ import type { ChatFilter } from "@/lib/chats/handling";
 
 import { pageMain } from "../../ui";
 import { makeT, type Words } from "../../words";
+import { ChatGrid } from "./ChatLayout";
 import { ChatList } from "./ChatList";
-import { CustomerCard, type CustomerCardProps } from "./CustomerCard";
+import { CustomerCard, photosOf, type CustomerCardProps } from "./CustomerCard";
 import { Conversation } from "./Lazy";
 import type { ConversationProps } from "./Conversation";
 
@@ -85,8 +86,13 @@ export function ChatsV6(p: ChatsV6Props) {
       {p.help}
       {header}
       <NotCustomerResult okLabel={t("nc.ok")} userId={p.userId} tenantId={p.base.split("/")[3] ?? ""} />
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] overflow-clip rounded-[var(--v2-r-card)] border border-line bg-surface shadow-[var(--v2-shadow)] lg:h-[calc(100vh-10rem)] lg:min-h-[400px] lg:grid-cols-[330px_minmax(0,1fr)_300px]">
-        <div className={`${open ? "hidden lg:flex" : "flex"} min-h-0 flex-col lg:border-r lg:border-line`}>
+      <ChatGrid
+        listHidden={open}
+        conversationHidden={!(open && !p.card)}
+        profileOnPhone={open && p.card === true}
+        closeLabel={t("chats6.profile.close")}
+        list={
+          <>
           {p.chats === null ? (
             <p role="alert" className="m-0 p-4 text-sm text-muted">
               {t("chats6.unread")}
@@ -94,8 +100,10 @@ export function ChatsV6(p: ChatsV6Props) {
           ) : (
             <ChatList words={p.words} base={p.base} filter={p.filter} q={p.q} chats={p.chats} waiting={p.waiting} selectedId={p.selectedId} now={p.now} olderHref={p.olderHref} partial={p.partial === true} />
           )}
-        </div>
-        <div className={`${open && !p.card ? "flex" : "hidden"} min-h-0 min-w-0 flex-col lg:flex`}>
+          </>
+        }
+        conversation={
+          <>
           {p.conversation ? (
             <Conversation key={`${p.selectedId}:${p.conversation.waiting?.id ?? ""}:${p.conversation.waiting?.text ?? ""}:${p.conversation.assistantOn}`} words={p.words} backHref={listHref} cardHref={cardHref} customerHref={`${p.base}/customers/${p.selectedId}`} source={p.customer?.source ?? null} now={p.now} {...p.conversation} />
           ) : open ? (
@@ -107,11 +115,10 @@ export function ChatsV6(p: ChatsV6Props) {
               {t("chats6.pick")}
             </div>
           )}
-        </div>
-        <div className={`${open && p.card ? "block" : "hidden"} min-h-0 overflow-y-auto lg:block lg:border-l lg:border-line`}>
-          {p.customer ? <CustomerCard words={p.words} base={p.base} now={p.now} backHref={chatHref} {...p.customer} /> : null}
-        </div>
-      </div>
+          </>
+        }
+        profile={p.customer ? <CustomerCard words={p.words} base={p.base} now={p.now} backHref={chatHref} {...p.customer} photos={p.conversation ? photosOf(p.conversation.thread.items) : []} /> : null}
+      />
     </main>
   );
 }

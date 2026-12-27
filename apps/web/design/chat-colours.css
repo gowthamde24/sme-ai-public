@@ -141,3 +141,6 @@
 [data-screen="chats"] .ds-av[data-c="3"] { background-color: var(--chat-av3) !important; }
 [data-screen="chats"] .ds-av[data-c="4"] { background-color: var(--chat-av4) !important; }
 [data-screen="chats"] .ds-av[data-c="5"] { background-color: var(--chat-av5) !important; }
+/* the search inside a chat: every hit has a ring, the one the search is on a thicker one */
+[data-screen="chats"] li[data-hit] .chat-bubble { outline: 2px solid var(--chat-tick-read); outline-offset: 1px; }
+[data-screen="chats"] li[data-hit="current"] .chat-bubble { outline-width: 3px; }

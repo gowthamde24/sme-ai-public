@@ -98747,6 +98747,259 @@
    "kn": "reviewed"
   }
  },
+ "chats6.exp.open": {
+  "en": "Wider chat",
+  "te": "చాట్‌ను వెడల్పు చేయండి",
+  "hi": "चैट चौड़ी करें",
+  "kn": "ಚಾಟ್ ಅಗಲಗೊಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.exp.close": {
+  "en": "Show the chat list",
+  "te": "చాట్ లిస్ట్ చూపించండి",
+  "hi": "चैट लिस्ट दिखाएँ",
+  "kn": "ಚಾಟ್ ಲಿಸ್ಟ್ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.in": {
+  "en": "Search in this chat",
+  "te": "ఈ చాట్‌లో వెతకండి",
+  "hi": "इस चैट में खोजें",
+  "kn": "ಈ ಚಾಟ್‌ನಲ್ಲಿ ಹುಡುಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.count": {
+  "en": "{n} of {total}",
+  "te": "{total} లో {n}",
+  "hi": "{total} में से {n}",
+  "kn": "{total} ರಲ್ಲಿ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.none": {
+  "en": "Nothing found",
+  "te": "ఏమీ దొరకలేదు",
+  "hi": "कुछ नहीं मिला",
+  "kn": "ಏನೂ ಸಿಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.prev": {
+  "en": "Previous hit",
+  "te": "ముందరి ఫలితం",
+  "hi": "पिछला नतीजा",
+  "kn": "ಹಿಂದಿನ ಫಲಿತಾಂಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.next": {
+  "en": "Next hit",
+  "te": "తరువాతి ఫలితం",
+  "hi": "अगला नतीजा",
+  "kn": "ಮುಂದಿನ ಫಲಿತಾಂಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.close": {
+  "en": "Close search",
+  "te": "సెర్చ్ మూసివేయండి",
+  "hi": "खोज बंद करें",
+  "kn": "ಹುಡುಕಾಟ ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.open": {
+  "en": "Open profile",
+  "te": "ప్రొఫైల్ తెరవండి",
+  "hi": "प्रोफ़ाइल खोलें",
+  "kn": "ಪ್ರೊಫೈಲ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.close": {
+  "en": "Close profile",
+  "te": "ప్రొఫైల్ మూసివేయండి",
+  "hi": "प्रोफ़ाइल बंद करें",
+  "kn": "ಪ್ರೊಫೈಲ್ ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.lang": {
+  "en": "Language",
+  "te": "భాష",
+  "hi": "भाषा",
+  "kn": "ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photos": {
+  "en": "Photos you sent",
+  "te": "మీరు పంపిన ఫోటోలు",
+  "hi": "आपने भेजी फ़ोटो",
+  "kn": "ನೀವು ಕಳುಹಿಸಿದ ಫೋಟೋಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photos.none": {
+  "en": "You have not sent photos in this chat yet.",
+  "te": "ఈ చాట్‌లో మీరు ఇంకా ఫోటోలు పంపలేదు.",
+  "hi": "आपने इस चैट में अभी कोई फ़ोटो नहीं भेजी।",
+  "kn": "ಈ ಚಾಟ್‌ನಲ್ಲಿ ನೀವು ಇನ್ನೂ ಫೋಟೋ ಕಳುಹಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.of": {
+  "en": "Photo {n} of {total}",
+  "te": "ఫోటో {n} / {total}",
+  "hi": "फ़ोटो {n} / {total}",
+  "kn": "ಫೋಟೋ {n} / {total}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.prev": {
+  "en": "Previous",
+  "te": "ముందరిది",
+  "hi": "पिछला",
+  "kn": "ಹಿಂದಿನದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.next": {
+  "en": "Next",
+  "te": "తరువాతిది",
+  "hi": "अगला",
+  "kn": "ಮುಂದಿನದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.calls": {
+  "en": "Calls and visits",
+  "te": "కాల్స్, విజిట్లు",
+  "hi": "कॉल और विज़िट",
+  "kn": "ಕಾಲ್‌ಗಳು, ವಿಸಿಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.calls.none": {
+  "en": "No calls or visits yet.",
+  "te": "ఇంకా కాల్స్, విజిట్లు లేవు.",
+  "hi": "अभी कोई कॉल या विज़िट नहीं है।",
+  "kn": "ಇನ್ನೂ ಕಾಲ್, ವಿಸಿಟ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.orders": {
+  "en": "Quotes and orders",
+  "te": "కోట్స్, ఆర్డర్లు",
+  "hi": "कोटेशन और ऑर्डर",
+  "kn": "ಕೋಟ್‌ಗಳು, ಆರ್ಡರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.orders.none": {
+  "en": "No quotes or orders yet.",
+  "te": "ఇంకా కోట్స్, ఆర్డర్లు లేవు.",
+  "hi": "अभी कोई कोटेशन या ऑर्डर नहीं है।",
+  "kn": "ಇನ್ನೂ ಕೋಟ್, ಆರ್ಡರ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.failed": {
+  "en": "This could not be loaded.",
+  "te": "ఇది లోడ్ కాలేదు.",
+  "hi": "यह लोड नहीं हो सका।",
+  "kn": "ಇದು ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.retry": {
+  "en": "Try again",
+  "te": "మళ్ళీ ప్రయత్నించండి",
+  "hi": "फिर कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.card.source": {
   "en": "Came from",
   "te": "ఎక్కడి నుంచి వచ్చారు",

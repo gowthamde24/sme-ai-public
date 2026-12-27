@@ -1,7 +1,7 @@
 "use client";
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
-import { ChevronDown, ChevronLeft, Clock, Phone, UserRound } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronUp, Clock, Maximize2, Minimize2, Phone, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -23,6 +23,7 @@ import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { ChatPhotos } from "./ChatPhotos";
+import { useChatLayout } from "./ChatLayout";
 import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 import { ReplyBox } from "./ReplyBox";
 import { useTyped } from "./typed";
@@ -173,7 +174,14 @@ export function Conversation(p: ConversationProps) {
   };
   const [failure, setFailure] = React.useState<Failed | null>(null);
   const [on, setOn] = React.useState(p.assistantOn);
-  const [checkSlot, setCheckSlot] = React.useState<HTMLElement | null>(null); // the header spot of the one "Not a customer" button
+  const [checkSlot, setCheckSlot] = React.useState<HTMLElement | null>(null); // the spot in the profile of the one "Not a customer" button
+  const layout = useChatLayout();
+  const [searching, setSearching] = React.useState(false);
+  const [sq, setSq] = React.useState("");
+  const [hitAt, setHitAt] = React.useState(0);
+  React.useEffect(() => {
+    setCheckSlot(document.querySelector<HTMLElement>('[data-part="profile-check-slot"]'));
+  }, []);
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
   const composer = React.useRef<HTMLDivElement>(null);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
@@ -217,6 +225,13 @@ export function Conversation(p: ConversationProps) {
   }, [p.leadId]);
 
   const items = chronological(p.thread.items).filter((m) => !(p.waiting && m.id === p.waiting.id));
+  // search inside this chat (the messages that were read): the words anywhere in a message, a jump between the hits
+  const needle = sq.trim().toLowerCase();
+  const hits = needle ? items.filter((m) => m.text.toLowerCase().includes(needle)).map((m) => m.id) : [];
+  const hitNow = hits.length ? hits[Math.min(hitAt, hits.length - 1)] : null;
+  React.useEffect(() => {
+    if (hitNow) document.querySelector(`[data-msg="${hitNow}"]`)?.scrollIntoView({ block: "center" });
+  }, [hitNow]);
   // the thread follows the newest message; a reader who scrolled up is left alone and gets a "↓ New" pill (owner, 14 Nov)
   const { ref: threadRef, onScroll: onThreadScroll, unseen: threadUnseen, toBottom: threadToBottom } = useStickyScroll<HTMLOListElement>(`${items.length}:${items.length > 0 ? items[items.length - 1].id : ""}:${p.waiting?.id ?? ""}`, p.leadId);
   const result = (r: ReplyResult): string => replyWords(r, t, p.words, undefined, p.thread.window_expires_at);
@@ -352,10 +367,21 @@ export function Conversation(p: ConversationProps) {
           <ChevronLeft aria-hidden="true" className="size-4" />
           {t("chats6.back")}
         </Link>
-        <span aria-hidden="true" data-c={av.colour} className="ds-av hidden size-10 shrink-0 items-center justify-center rounded-full font-extrabold sm:inline-flex">
+        {layout ? (
+          <button type="button" onClick={() => layout.setProfile(!layout.profile)} aria-expanded={layout.profile} aria-label={layout.profile ? t("chats6.profile.close") : t("chats6.profile.open")} className="hidden min-w-0 flex-1 basis-0 items-center gap-3 rounded-xl text-left lg:flex" data-part="chat-profile-open">
+            <span aria-hidden="true" data-c={av.colour} className="ds-av inline-flex size-10 shrink-0 items-center justify-center rounded-full font-extrabold">
+              {av.letter}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-bold">{p.name}</span>
+              <span data-chat-sub="" className="block truncate text-[12.5px] text-muted">{[t("chats6.channel"), p.source ? t("chats6.came_from", { source: p.source }) : null].filter(Boolean).join(" · ")}</span>
+            </span>
+          </button>
+        ) : null}
+        <span aria-hidden="true" data-c={av.colour} className={`ds-av ${layout ? "sm:inline-flex lg:hidden" : "sm:inline-flex"} hidden size-10 shrink-0 items-center justify-center rounded-full font-extrabold`}>
           {av.letter}
         </span>
-        <div className="min-w-[7.5rem] flex-1 basis-0">
+        <div className={`min-w-[7.5rem] flex-1 basis-0 ${layout ? "lg:hidden" : ""}`}>
           <h2 className="m-0 truncate text-[15px] font-bold">{p.name}</h2>
           <p data-chat-sub="" className="m-0 truncate text-[12.5px] text-muted">{[t("chats6.channel"), p.source ? t("chats6.came_from", { source: p.source }) : null].filter(Boolean).join(" · ")}</p>
         </div>
@@ -367,7 +393,14 @@ export function Conversation(p: ConversationProps) {
           <Phone aria-hidden="true" className="size-4" />
           <span className="max-2xl:sr-only">{t("chats6.call")}</span>
         </Link>
-        <span ref={setCheckSlot} className="contents" data-part="customer-check-slot" />
+        <button type="button" onClick={() => (setSearching((on) => !on), setSq(""), setHitAt(0))} aria-pressed={searching} aria-label={t("chats6.search.in")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2" data-part="chat-search-open">
+          <Search aria-hidden="true" className="size-4 shrink-0" />
+        </button>
+        {layout ? (
+          <button type="button" onClick={layout.toggleExpanded} aria-pressed={layout.expanded} aria-label={layout.expanded ? t("chats6.exp.close") : t("chats6.exp.open")} title={layout.expanded ? t("chats6.exp.close") : t("chats6.exp.open")} className="hidden min-h-11 min-w-11 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2 lg:inline-flex" data-part="chat-expand">
+            {layout.expanded ? <Minimize2 aria-hidden="true" className="size-4 shrink-0" /> : <Maximize2 aria-hidden="true" className="size-4 shrink-0" />}
+          </button>
+        ) : null}
         {p.switchState !== "hidden" ? (
           <button type="button" role="switch" aria-checked={on} disabled={p.switchState === "locked"} onClick={() => void flip()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-70" data-part="assistant-switch">
             <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full transition-colors ${on ? "bg-brand" : "bg-surface-2 shadow-[inset_0_0_0_1.5px_var(--v2-border)]"}`}>
@@ -377,6 +410,35 @@ export function Conversation(p: ConversationProps) {
           </button>
         ) : null}
       </header>
+      {searching ? (
+        <div className="chat-bar flex flex-wrap items-center gap-2 border-b border-line px-[18px] py-2" role="search" data-part="chat-search">
+          <input
+            type="search"
+            autoFocus
+            value={sq}
+            onChange={(e) => (setSq(e.target.value), setHitAt(0))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") setHitAt((n) => (hits.length ? (e.shiftKey ? (n - 1 + hits.length) % hits.length : (n + 1) % hits.length) : 0));
+              if (e.key === "Escape") (setSearching(false), setSq(""), e.stopPropagation());
+            }}
+            aria-label={t("chats6.search.in")}
+            placeholder={t("chats6.search.in")}
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+          />
+          <span className="text-sm text-muted" role="status" aria-live="polite" data-part="chat-search-count">
+            {needle ? (hits.length ? t("chats6.search.count", { n: Math.min(hitAt, hits.length - 1) + 1, total: hits.length }) : t("chats6.search.none")) : ""}
+          </span>
+          <button type="button" disabled={hits.length < 2} onClick={() => setHitAt((n) => (n - 1 + hits.length) % hits.length)} aria-label={t("chats6.search.prev")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2 disabled:opacity-60">
+            <ChevronUp aria-hidden="true" className="size-4 shrink-0" />
+          </button>
+          <button type="button" disabled={hits.length < 2} onClick={() => setHitAt((n) => (n + 1) % hits.length)} aria-label={t("chats6.search.next")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2 disabled:opacity-60">
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+          </button>
+          <button type="button" onClick={() => (setSearching(false), setSq(""))} aria-label={t("chats6.search.close")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2">
+            <X aria-hidden="true" className="size-4 shrink-0" />
+          </button>
+        </div>
+      ) : null}
       <div className="chat-pane flex min-h-0 flex-1 flex-col lg:overflow-y-auto" data-part="chat-column">
         {p.thread.stopped ? (
           <p role="note" className="m-0 mx-4 mt-3 shrink-0 rounded-lg border border-red-text bg-red-bg px-3 py-2 text-base font-medium text-red-text">
@@ -409,7 +471,7 @@ export function Conversation(p: ConversationProps) {
                   {day(m.at) === today ? t("chats6.today") : chatTime(m.at, p.now, t("chats6.yesterday"))}
                 </li>
               ) : null}
-              <Bubble m={m} index={i} first={i === 0 || items[i - 1].direction !== m.direction || day(items[i - 1].at) !== day(m.at)} t={t} words={p.words} teach={p.teach} next={nextStepOf(m)} phoneApp={p.phoneApp === true} />
+              <Bubble m={m} index={i} hit={hits.includes(m.id) ? (m.id === hitNow ? "current" : "yes") : undefined} first={i === 0 || items[i - 1].direction !== m.direction || day(items[i - 1].at) !== day(m.at)} t={t} words={p.words} teach={p.teach} next={nextStepOf(m)} phoneApp={p.phoneApp === true} />
             </React.Fragment>
           ))}
         </ol>
@@ -648,7 +710,7 @@ function notSentCode(m: ThreadItem): string | null {
 }
 
 type NextStep = { kind: "template" | "again"; run: () => void } | { kind: "link"; href: string; label: string };
-function Bubble({ m, index, first, t, words, teach, next, phoneApp }: { m: ThreadItem; index: number; /** the first of a run from the same side: it carries the small tail */ first: boolean; t: ReturnType<typeof makeT>; words: Words; teach: TeachActions | null; next: NextStep | null; phoneApp: boolean }) {
+function Bubble({ m, index, first, hit, t, words, teach, next, phoneApp }: { m: ThreadItem; index: number; /** the first of a run from the same side: it carries the small tail */ first: boolean; /** a hit of the search in this chat (the one the search is on is "current") */ hit?: "yes" | "current"; t: ReturnType<typeof makeT>; words: Words; teach: TeachActions | null; next: NextStep | null; phoneApp: boolean }) {
   const mine = m.direction === "out";
   const assistant = sentByAssistant(m);
   const state = mine ? outState(m) : null;
@@ -668,7 +730,7 @@ function Bubble({ m, index, first, t, words, teach, next, phoneApp }: { m: Threa
   const empty = !m.text.trim() && !(m.media && m.media.length > 0) && !(m.photos > 0) && !isDeleted(m.kind, m.text);
   if (empty && !mine) return null;
   return (
-    <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
+    <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-msg={m.id} data-hit={hit} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
       <div data-tail={first ? "yes" : undefined} className={`chat-bubble max-w-[78%] px-[13px] py-2.5 sm:max-w-[68%] ${isBad ? "outline outline-1 outline-red-text" : ""} ${mine ? "chat-out" : "chat-in"} ${first ? (mine ? "rounded-[8px_2px_8px_8px]" : "rounded-[2px_8px_8px_8px]") : "rounded-[8px]"}`}>
         {m.media && m.media.length > 0 ? <ChatPhotos media={m.media} words={words} id={m.id} /> : null}
         {/* a photo a customer sent, or one sent from the shop's phone, is not kept here: say where it is */}
