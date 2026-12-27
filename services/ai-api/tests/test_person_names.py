@@ -14,7 +14,7 @@ from app.display_name import NO_NAME, lead_title, person_title, real_name
 from app.jobs import needs
 from app.outbox.repository import MESSAGE_COLUMNS
 from app.outbox.service import call_out, message_out
-from app.telephony.service import _who
+from app.telephony.service import CallsService, _who
 from app.today import service as today
 from app.visits.service import visit_out
 from tests.outbox_fakes import call_row, message_row
@@ -73,6 +73,8 @@ class Calls:
     def call_back_numbers(self, token: str, tenant_id: uuid.UUID, ids: Any) -> dict[uuid.UUID, Any]:
         return {uuid.UUID(int=k): SimpleNamespace(phone=v) for k, v in self.p.items()}
 
+    same_callers = CallsService.same_callers   # the real one: it hands out labels, never the numbers
+
 
 class People:
     def people(self, token: str, tenant_id: uuid.UUID, kind: str, ids: Any) -> dict[str, Any]:
@@ -98,6 +100,8 @@ def test_the_visits_job_counts_people_not_the_words_a_caller() -> None:
     same = Calls(phones={1: PHONE, 2: PHONE, 3: "+910000000456", 5: PHONE})
     items = needs.items_of(SimpleNamespace(today=repo, calls=same), "t", uuid.uuid4())
     assert needs.count_by_job(items)["store_visits"] == 4   # 1 and 2 are one person; 3; 4 (no number); 5 asked for another time
+    labels = same.same_callers("t", uuid.uuid4(), [])
+    assert labels[uuid.UUID(int=1)] == labels[uuid.UUID(int=2)] != labels[uuid.UUID(int=3)] and "+91" not in str(labels)
     assert PHONE not in str(items) and "+91" not in str(items), "the number never leaves the count"
     assert needs.count_by_job(needs.items_of(SimpleNamespace(today=repo, calls=None), "t", uuid.uuid4()))["store_visits"] == 5
 

@@ -35,15 +35,15 @@ TARGET_TYPE: dict[str, str] = {
 _NOBODY = frozenset({"a caller", "a customer"})   # the database's words for a person whose name it does not know
 
 
-def _phones(runtime: Any, token: str, tenant_id: uuid.UUID, shaped: Any) -> dict[uuid.UUID, str]:
-    """The number each waiting call came from, only to tell people apart (it never leaves this module). One read, and only when two calls or more wait."""
+def _callers(runtime: Any, token: str, tenant_id: uuid.UUID, shaped: Any) -> dict[uuid.UUID, str]:
+    """Which of the waiting calls came from the same person: a label per call, made by the calls service (the number itself never comes here). One read, and only when two calls or more wait."""
     ids = [i.target.id for i in shaped if i.target.type == "phone_call"]
-    read = getattr(getattr(runtime, "calls", None), "call_back_numbers", None)
+    read = getattr(getattr(runtime, "calls", None), "same_callers", None)
     if read is None or len(ids) < 2:
         return {}
     try:
-        return {k: v.phone for k, v in read(token, tenant_id, ids).items()}
-    except Exception:  # noqa: BLE001 - without the numbers the names decide
+        return dict(read(token, tenant_id, ids))
+    except Exception:  # noqa: BLE001 - without it the names decide
         return {}
 
 
@@ -57,14 +57,14 @@ def items_of(runtime: Any, token: str, tenant_id: uuid.UUID) -> list[dict[str, A
     except Exception as err:   # noqa: BLE001 - Today may refuse or be down; the jobs still show
         logger.warning("jobs: needs-you not readable (%s)", type(err).__name__)
         return []
-    phones = _phones(runtime, token, tenant_id, shaped)
+    callers = _callers(runtime, token, tenant_id, shaped)
     out: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str, str]] = set()
     for i in shaped:
         # one item per promise (25 Nov 2026): the same kind, the same person and the same words is one thing waiting, however many rows the subsystem holds for it
         # (27 Dec 2026) the same PERSON: five callers without a name are five people, not one; the number they called from tells them apart, and a visit is the same one when its time is
         named = real_name(i.customer)
-        person = phones.get(i.target.id) or (named.casefold() if named and named.casefold() not in _NOBODY else str(i.target.id))
+        person = callers.get(i.target.id) or (named.casefold() if named and named.casefold() not in _NOBODY else str(i.target.id))
         what = i.ref if i.kind == "visit_requested" else i.summary.strip().casefold()
         key = (i.kind, str(i.target.type), person, what)
         if key in seen:

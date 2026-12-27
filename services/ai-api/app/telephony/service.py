@@ -311,6 +311,11 @@ class CallsService:
         wanted = {str(i) for i in call_ids}
         return {uuid.UUID(str(r["id"])): who for r in rows if isinstance(r, dict) and str(r.get("id")) in wanted and (who := _who(r)) not in (NO_NAME, "Test call")}
 
+    def same_callers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
+        """A label per call: two calls from one number carry the same one ("caller 1"). For telling people apart without handing the number to whoever counts them; a call without a kept number is not in it."""
+        labels: dict[str, str] = {}
+        return {call: labels.setdefault(kept.phone, f"caller {len(labels) + 1}") for call, kept in self.call_back_numbers(token, tenant_id, call_ids).items()}
+
     def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
         """The numbers kept for these calls, by call id. Empty when there is none, the role may not read them, or the database cannot be asked: a screen without the number is the screen as before."""
         fetch = getattr(self._repo, "call_back_numbers_for", None)
