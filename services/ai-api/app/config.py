@@ -618,6 +618,11 @@ class Settings(BaseSettings):
     # person to call back (migration 20261231998838). Nothing is dialled. Off (default): nothing
     # about it is written. Turn on only after the public privacy text says so.
     hung_up_call_back: bool = False
+    # CALL_HISTORY_MATCH (27 Dec 2026, migration 20261231998845): at the end of an incoming call
+    # the caller's number is compared with the business's saved contacts, so that the call is in
+    # that person's history. The number is not stored. Off (default): only a call whose number is
+    # kept for a call back is in the history. Turn on only after the public privacy text says so.
+    call_history_match: bool = False
     # HUNG_UP_AUTO_CALL (25 Dec 2026; docs/contracts/hung-up-auto-call.md; migration
     # 20261231998839): the assistant calls such a person back ONCE by itself, within two hours,
     # for a business whose Owner switched it on. It also needs HUNG_UP_CALL_BACK, everything a

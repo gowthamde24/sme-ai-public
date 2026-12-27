@@ -38,7 +38,7 @@ Everything the customer writes still arrives.
 
 **The two switches.** `POST /conversations/{lead_id}/assistant` (one chat; Owner, Admin, Sales) stays as it is. The assistant answers only when both allow it, so:
 - `assistant_enabled` in the chat list and the thread is false when either is off;
-- the thread also has `assistant_off_for_customer` (boolean). When true, show the chat's own switch as off and not tappable, and say that it is off for this customer;
+- the thread always has `assistant_off_for_customer` (boolean). When true, show the chat's own switch as off and not tappable, and say that it is off for this customer;
 - switching the chat's switch on meanwhile answers `{"lead_id", "assistant_enabled": false, "assistant_off_for_customer": true}`.
 
 **The limit** counts as the shop's does. A reply a person types in an open chat is not stopped by it. Above every choice, automatic messages stop at 100 a day for one customer. STOP, consent, quiet hours and the OK for money are unchanged.

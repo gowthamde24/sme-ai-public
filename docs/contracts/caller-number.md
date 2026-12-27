@@ -11,6 +11,15 @@ Until now an incoming call kept only the last 3 digits of the caller's number ("
 
 * **Exception, off by default (25 Dec 2026, `CALL_SAMPLES`, migration `20261231998826`):** when the business chose "send photos on WhatsApp" and a caller asks for photos, the number is used for that message: the caller becomes a contact with a lead (note "Asked for samples on a call on <day>"), and their request is recorded as WhatsApp consent (spoken, `call:<id>`), never as marketing consent. A refusal leaves nothing behind. The public privacy text does not say this yet: **change it before the switch is turned on**.
 
+## Whose call was it (27 Dec 2026, migration `20261231998845`)
+A call whose number is kept is filed under the saved contact with that number, so that the customer's history shows it: when the number is kept, and when a contact with it is made later (the person writes on WhatsApp). The rules, in the database (`app.call_tie`, `app.call_person`):
+* only when the number belongs to **one** person. Several contacts with it and different names: the call stays without a person. The same name twice: the older contact.
+* no contact, no lead and no consent is made, and nothing else of the call changes. A call of category `do_not_call`, `wrong_number` or `wrong_person`, and a pretend call, is left alone.
+* the call then belongs to the person: their erasure erases its words too.
+
+**A call that raised no to-do: `CALL_HISTORY_MATCH`, off by default.** On: when the call ends, the phone server asks the database whose number it is (`public.phone_call_match_person`). The number is compared and **not stored**. Off: such a call is in nobody's history. **Turn it on only after the public privacy text says so.** The sentence, for the paragraph "Calls":
+> When a call ends, we compare the caller's number with the contacts your business has saved. If it belongs to one of them, we file the call under that contact, so your business can see it in that person's history. We do not keep the full number for this.
+
 ## A caller who hung up (25 Dec 2026, `HUNG_UP_CALL_BACK`, off by default; migration `20261231998838`)
 The second exception to "a call that raised nothing keeps nothing". On: when nobody could help an incoming caller, their number is kept in the same table for one purpose, that a **person** of the business can call back from their own phone. Nothing in Stack19 dials it, and no screen says that the assistant calls.
 * **Which calls** (`app/telephony/call_back_number.py` `not_helped`): the caller hung up within 10 seconds, or hung up before anything they said was answered (`hung_up`); the call broke on our side before that, or every line was busy (`not_through`; with this switch the busy call is written also without `REFUSED_CALLS_RECORD`). Not: a call we ended because nobody spoke, a call refused for another reason (credits used up, number switched off), a call that raised a to-do of its own (that rule above stays).

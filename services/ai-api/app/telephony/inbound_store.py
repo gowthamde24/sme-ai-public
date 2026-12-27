@@ -130,6 +130,11 @@ class InboundStore:
         """The caller said "do not call me again": nothing of their number is kept."""
         self._call("phone_call_back_number_clear", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id)})
 
+    def match_person(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str) -> bool:
+        """The call belongs to the one saved contact with this number, if there is one (CALL_HISTORY_MATCH, migration 20261231998845). The number is compared and not stored. Never logged."""
+        out = self._call("phone_call_match_person", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone})
+        return isinstance(out, dict) and out.get("tied") is True
+
     def keep_hung_up(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, keys: dict[str, Any], also: dict[str, Any], why: str, seconds: int) -> bool:
         """The number of a caller nobody could help (HUNG_UP_CALL_BACK, migration 20261231998838). Never logged. False when the database would not keep it (stopped, not a customer, already waiting)."""
         out = self._call("phone_hung_up_record", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_keys": keys, "p_also": also, "p_why": why, "p_seconds": seconds})
