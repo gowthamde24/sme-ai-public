@@ -7,6 +7,8 @@ from typing import Any, Protocol
 
 from app.rpc_base import RpcClient
 
+OFFER_DAYS = 8   # how far ahead free times are looked for: a week that is full or closed still finds the next one (public.visit_slots_for_call reads at most 8 days)
+
 
 class AutoReplyRepository(Protocol):
     def pending(self, token: str, limit: int) -> list[dict[str, Any]]: ...
@@ -81,7 +83,7 @@ class PostgrestAutoReplyRepository:
         return self._rpc.object(token, "scheduler_auto_reply_note", {"p_enquiry_id": str(enquiry_id), "p_promise": promise, "p_kind": kind, "p_item": item, "p_needed_by": needed_by, "p_product": product})
 
     def offer_slots(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, visit: uuid.UUID | None) -> dict[str, Any]:
-        return self._rpc.object(token, "appointment_offer_slots", {"p_tenant_id": str(tenant), "p_lead_id": str(lead), "p_language": language, "p_visit_id": str(visit) if visit else None})
+        return self._rpc.object(token, "appointment_offer_slots", {"p_tenant_id": str(tenant), "p_lead_id": str(lead), "p_language": language, "p_days": OFFER_DAYS, "p_visit_id": str(visit) if visit else None})
 
     def book_choice(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, choice: int, visit_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "appointment_book_choice", {"p_tenant_id": str(tenant), "p_lead_id": str(lead), "p_choice": choice, "p_visit_id": str(visit_id)})

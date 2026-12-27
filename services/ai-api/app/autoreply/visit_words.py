@@ -6,7 +6,7 @@ of customers who have a coming visit that we wrote to them about. The words are 
 customers move a visit by themselves gets an open item instead and the customer hears that the team was told. A message about anything else is marked as seen and stays with the usual reply and its switches.
 
 Nobody is left in silence: an answer that could not go (STOP, no number, a failure) puts an open item with the visit and the wish on the team's list. A message that is older than 2 hours when it is first read (`late`,
-migration 20261231998856: the worker was down) is not answered and changes nothing: the team gets the open item, as for an unpaid account. Counts only are logged."""
+migration 20261231998856: the worker was down), or whose visit is over by then, is not answered and changes nothing: the team gets the open item, as for an unpaid account. Counts only are logged."""
 
 from __future__ import annotations
 
@@ -14,13 +14,19 @@ import logging
 import uuid
 from typing import Any, Protocol
 
-from app.autoreply.booking import CONFIRMED, BookingFlow, BookingRepository, NotNow, team_line
+from app.autoreply.booking import (
+    CONFIRMED,
+    LATE_NOTE,
+    BookingFlow,
+    BookingRepository,
+    NotNow,
+    team_line,
+)
 from app.claim_waits import put_back
 from app.tenancy.repository import TokenRejected
 
 logger = logging.getLogger("app.autoreply.visit_words")
 LIMIT = 20
-LATE_NOTE = "too late for an automatic answer: the team was told"
 
 
 class VisitWordsRepository(BookingRepository, Protocol):
@@ -55,21 +61,23 @@ class VisitWordsRunner:
 
     def _one(self, token: str, item: dict[str, Any]) -> str:
         enquiry = uuid.UUID(str(item["enquiry_id"]))
-        late = item.get("late") is True   # older than 2 hours when first read (migration 20261231998856): an answer now would be hours late
+        late = item.get("late") is True   # older than 2 hours when first read, or the visit is over (migrations 20261231998856, 859): an answer now would be wrong
         if item.get("unpaid") is True or late:   # no message goes and nothing is changed, the team is told
             told = self._tell_team(token, item)
             if not told and team_line(item) is not None:
                 raise RuntimeError("the team could not be told")   # tried again
-            if late:
-                self._repository.skip(token, enquiry, LATE_NOTE)   # the usual reply leaves it alone too
-            elif told:
-                self._repository.skip(token, enquiry, "the account is read-only: the team was told")
+            if told:   # the usual reply leaves it alone too; a message that is not about the visit stays with it, late or not
+                self._repository.skip(token, enquiry, LATE_NOTE if late else "the account is read-only: the team was told")
             self._repository.visit_words_seen(token, enquiry)
             return "team" if told else "other"
         reply = self._booking.handle(token, {**item, "visit_words": True})
         if reply is None:
             self._repository.visit_words_seen(token, enquiry)
             return "other"
+        if reply.late:   # it became late between the list and now
+            self._repository.skip(token, enquiry, LATE_NOTE)
+            self._repository.visit_words_seen(token, enquiry)
+            return "team"
         if reply.confirmed:   # the visit confirmation went as the answer: one message, not two
             self._repository.skip(token, enquiry, CONFIRMED)
             self._repository.visit_words_seen(token, enquiry)

@@ -1,5 +1,5 @@
 -- Visit replies that come hours late, and offered times that are spread out (migration 20261231998856). Made-up people. The clock is pinned.
---   A the times offered   B a message hours old   C a number is good for a day (migration 20261231998857)
+--   A the times offered   B a message hours old   C a number is good for a day (migration 20261231998857)   D what comes between, too near, not open   E the visit passed meanwhile (both 20261231998859)
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -133,7 +133,7 @@ create temp table c_offer as select pg_temp.offer('c1', 'vc') as o;
 select is((select expires_at from public.booking_offers where lead_id = tests.rid('c1') and state = 'open'), '2026-11-21T10:00:00+05:30'::timestamptz, 'C2 the offer is good for 24 hours');
 select is((pg_temp.at((select o from c_offer)))[1], '2026-11-20T12:00:00+05:30'::timestamptz, 'C3 (its first time is today at 12:00)');
 select pg_temp.pin('2026-11-20T15:00:00+05:30');
-select is(pg_temp.j(pg_temp.choose('c1', 1, 'c1_pick1'), 'status'), 'taken', 'C4 five hours later "1" names a time that is past: taken, and fresh times are offered');
+select is(pg_temp.j(pg_temp.choose('c1', 1, 'c1_pick1'), 'status'), 'too_near', 'C4 five hours later "1" names a time that is past: not "taken", and fresh times are offered');
 select is((pg_temp.v('vc')).starts_at, '2026-11-21T16:00:00+05:30'::timestamptz, 'C5 the visit stays');
 select is(pg_temp.j(pg_temp.choose('c1', 3, 'c1_pick3'), 'moved'), 'true', 'C6 "3" names a time tomorrow that is still free: moved');
 select is((pg_temp.v('vc')).starts_at, ((select o from c_offer) #>> '{2,starts_at}')::timestamptz, 'C7 to exactly that time');
@@ -145,10 +145,99 @@ select pg_temp.offer('c2', 'vc2');
 insert into integrations.wa_phone_messages (tenant_id, lead_id, contact_id, phone_hmac, wamid, kind, sent_at, body)
   select tests.tid('a'), tests.rid('c2'), tests.rid('c2_c'), pg_temp.h('c2'), 'wamid.t506', 'text', b.created_at + interval '10 minutes', 'We have 1) silk 2) cotton.'
     from public.booking_offers b where b.lead_id = tests.rid('c2') and b.state = 'open';
+select pg_temp.pin('2026-11-20T15:20:00+05:30');
 select is(pg_temp.j(pg_temp.choose('c2', 2, 'c2_pick2'), 'status'), 'no_offer', 'C9 the shop wrote something since the offer: the number does not book');
 select is((pg_temp.v('vc2')).starts_at, '2026-11-21T17:00:00+05:30'::timestamptz, 'C10 the visit stays');
 select ok(pg_get_functiondef('public.scheduler_visit_wish(uuid, text, integer)'::regprocedure) like '%l.at <= v_now - interval ''24 hours''%'
       and pg_get_functiondef('public.scheduler_visit_words_pending(integer)'::regprocedure) like '%a.at > v_now - interval ''24 hours''%', 'C11 "which visit" is good for a day too');
+
+-- D. what comes between the offer and the number (20261231998859)
+create function pg_temp.msg(p_id uuid, p_lead text, p_made timestamptz, p_sent timestamptz, p_status text default 'queued') returns void language plpgsql as $$
+begin
+  insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+  values (p_id, tests.tid('a'), tests.rid(p_lead), tests.rid(p_lead || '_c'), tests.rid('a_company'), 'whatsapp', 'We have 1) silk 2) cotton 3) linen.', 'en', 'other', 'assistant', p_status, case p_status when 'needs_approval' then 'uncertain' else 'auto_allowed' end,
+          pg_temp.h(p_id::text), tests.uid('a_owner'), p_made);
+  if p_sent is not null then perform pg_temp.sent(p_id, p_sent); end if;
+end $$;
+-- customer dN with a visit on Friday 27 November; "Reschedule" at 09:59:30 on Monday 23, the offer at 10:00
+create function pg_temp.moving(p_n text) returns void language plpgsql as $$
+begin
+  perform pg_temp.pin('2026-11-23T10:00:00+05:30');
+  perform pg_temp.mk('d' || p_n);
+  if pg_temp.book('vd' || p_n, 'd' || p_n, '11:00', '2026-11-27') <> 'booked' then raise exception 'no visit d%', p_n; end if;
+  perform pg_temp.says('d' || p_n || '_r', 'd' || p_n, '2026-11-23T09:59:30+05:30', 'Reschedule');
+  if (pg_temp.at(pg_temp.offer('d' || p_n, 'vd' || p_n)))[1] is distinct from '2026-11-23T12:00:00+05:30'::timestamptz then raise exception 'no offer d%', p_n; end if;
+end $$;
+-- the number as the worker sends it: the id is made from the customer's message
+create function pg_temp.number(p_n text, p_choice integer, p_wrote timestamptz) returns text language plpgsql as $$
+begin
+  perform pg_temp.says('d' || p_n || '_n' || p_choice || p_wrote::text, 'd' || p_n, p_wrote, p_choice::text);
+  return pg_temp.j(pg_temp.w(format('select public.appointment_book_choice(%L, %L, %s, %L)::text', tests.tid('a'), tests.rid('d' || p_n), p_choice,
+    extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment:' || tests.tid('a') || ':' || tests.rid('d' || p_n) || ':' || tests.rid('d' || p_n || '_n' || p_choice || p_wrote::text)))), 'status');
+end $$;
+select pg_temp.moving('1');
+select pg_temp.pin('2026-11-23T10:15:00+05:30');
+select is(pg_temp.number('1', 1, '2026-11-23T10:14:00+05:30') || (pg_temp.v('vd1')).starts_at::text, 'booked' || '2026-11-23T12:00:00+05:30'::timestamptz::text, 'D1 the first time that was offered can be chosen some minutes later');
+select pg_temp.moving('2');
+select pg_temp.pin('2026-11-23T11:31:00+05:30');
+select is(pg_temp.number('2', 1, '2026-11-23T11:30:30+05:30'), 'too_near', 'D2 less than 30 minutes before it: too near');
+select pg_temp.moving('3');
+select pg_temp.msg(md5('auto-reply:' || tests.rid('d3_r')::text)::uuid, 'd3', '2026-11-23T10:00:01+05:30', '2026-11-23T10:05:00+05:30');
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('3', 2, '2026-11-23T10:19:00+05:30'), 'booked', 'D3 the offer''s own message, also when it went five minutes later (an OK was needed)');
+select pg_temp.moving('4');
+select pg_temp.msg(tests.rid('d4_draft'), 'd4', '2026-11-23T10:05:00+05:30', null, 'needs_approval'); select pg_temp.msg(tests.rid('d4_wait'), 'd4', '2026-11-23T10:06:00+05:30', null);
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('4', 2, '2026-11-23T10:19:00+05:30'), 'booked', 'D4 a draft that waits for an OK and a message in the queue reached nobody');
+select pg_temp.moving('5');
+select pg_temp.msg(tests.rid('d5_other'), 'd5', '2026-11-23T10:05:00+05:30', '2026-11-23T10:05:02+05:30');
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('5', 2, '2026-11-23T10:19:00+05:30'), 'no_offer', 'D5 a message of the business that went after the offer: the number may be about that');
+select is((pg_temp.v('vd5')).starts_at, '2026-11-27T11:00:00+05:30'::timestamptz, 'D6 the visit stays');
+select pg_temp.moving('6');
+select pg_temp.msg(tests.rid('d6_other'), 'd6', '2026-11-23T08:00:00+05:30', '2026-11-23T10:01:00+05:30');
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('6', 2, '2026-11-23T10:19:00+05:30'), 'no_offer', 'D7 made before the offer and sent after it (also a minute after): what counts is when it reached them');
+select pg_temp.moving('7');
+select pg_temp.msg(tests.rid('d7_other'), 'd7', '2026-11-23T10:19:30+05:30', '2026-11-23T10:19:31+05:30');
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('7', 2, '2026-11-23T10:19:00+05:30'), 'booked', 'D8 what went after the number changes nothing about what they meant');
+select pg_temp.moving('8');
+select is(pg_temp.number('8', 2, '2026-11-23T09:59:40+05:30'), 'no_offer', 'D9 a number from before the offer does not answer it');
+select pg_temp.moving('9');
+select pg_temp.sc('a_owner', format($q$select public.visit_settings_set(%L, %L::jsonb, array['2026-11-23']::date[], 30, 8)$q$, tests.tid('a'),
+  (select jsonb_object_agg(d, jsonb_build_object('open', '09:00', 'close', '20:00')) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d)::text));
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('9', 2, '2026-11-23T10:19:00+05:30'), 'not_open', 'D10 the shop closed that day since the offer: said so, not "taken" and no error');
+select pg_temp.sc('a_owner', format($q$select public.visit_settings_set(%L, %L::jsonb, '{}'::date[], 30, 1)$q$, tests.tid('a'),
+  (select jsonb_object_agg(d, jsonb_build_object('open', '09:00', 'close', '20:00')) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d)::text));
+select pg_temp.pin('2026-11-23T10:00:00+05:30');
+select pg_temp.mk('d10'), pg_temp.mk('d11');
+select is(pg_temp.book('vd10', 'd10', '19:00', '2026-11-28'), 'booked', 'D11 (one place at a time now)');
+create temp table last_offer as select pg_temp.offer('d10', 'vd10') as o;
+select pg_temp.book('vd11', 'd11', (select o #>> '{0,start}' from last_offer), (select (o #>> '{0,date}')::date from last_offer));
+select pg_temp.pin('2026-11-23T10:20:00+05:30');
+select is(pg_temp.number('10', 1, '2026-11-23T10:19:00+05:30'), 'taken', 'D12 "taken" when somebody else has it');
+select is(has_function_privilege('authenticated', 'app.visit_offer_stands(public.booking_offers, timestamptz)', 'execute') or has_function_privilege('service_role', 'app.visit_offer_stands(public.booking_offers, timestamptz)', 'execute'), false, 'D13 the rule is nobody''s door');
+
+-- E. the visit's time passed while the message was waiting
+select pg_temp.pin('2026-12-01T10:00:00+05:30');
+select pg_temp.mk(x), pg_temp.says(x || '_hi', x, '2026-12-01T09:50:00+05:30', 'Hello') from unnest(array['e1', 'e2', 'e3']) x;
+select is(pg_temp.book('ve1', 'e1', '12:00', '2026-12-01') || pg_temp.book('ve2', 'e2', '18:30', '2026-12-01') || pg_temp.book('ve3', 'e3', '12:30', '2026-12-01'), 'bookedbookedbooked', 'E1 (visits today)');
+select pg_temp.confirm('ve1'); select pg_temp.confirm('ve2'); select pg_temp.confirm('ve3');
+select pg_temp.says('e1_x', 'e1', '2026-12-01T11:00:00+05:30', 'Cancel'), pg_temp.says('e2_x', 'e2', '2026-12-01T11:00:00+05:30', 'Reschedule');
+select pg_temp.pin('2026-12-01T15:00:00+05:30');
+select is((pg_temp.item('e1_x') ->> 'late') || '/' || ((pg_temp.item('e1_x') ->> 'visit_at')::timestamptz = '2026-12-01T12:00:00+05:30'::timestamptz)::text, 'true/true', 'E2 a CANCEL whose visit time passed during the outage is handed over, with that visit');
+select is((select (r ->> 'status') || '/' || (r ->> 'wish') || '/' || ((r ->> 'visit_id')::uuid = tests.rid('ve1'))::text from (select pg_temp.w(format('select public.scheduler_visit_wish(%L, %L)::text', tests.rid('e1_x'), 'cancel'))::jsonb r) q), 'late/cancel/true', 'E3 late, which visit and which wish');
+select is((pg_temp.v('ve1')).status, 'confirmed', 'E4 nothing is changed');
+select is((select (r ->> 'status') || '/' || (r ->> 'wish') || '/' || ((r ->> 'visit_id')::uuid = tests.rid('ve2'))::text from (select pg_temp.w(format('select public.scheduler_visit_wish(%L, %L)::text', tests.rid('e2_x'), 'move'))::jsonb r) q), 'late/move/true', 'E5 a RESCHEDULE for later today too');
+select pg_temp.w(format('select public.scheduler_visit_words_seen(%L)::text', tests.rid('e1_x')));
+select is(pg_temp.has('e1_x'), false, 'E6 once');
+select pg_temp.says('e3_x', 'e3', '2026-12-01T14:59:00+05:30', 'Cancel');
+select is(pg_temp.has('e3_x'), false, 'E7 a message written after the visit is not about it');
+select is((select r ->> 'status' from (select pg_temp.w(format('select public.scheduler_visit_wish(%L, %L)::text', tests.rid('e3_x'), 'cancel'))::jsonb r) q), 'no_visit', 'E8 nor late');
+select pg_temp.mk('e4'); select pg_temp.says('e4_x', 'e4', '2026-12-01T11:00:00+05:30', 'cancel my order');
+select is((select (r ->> 'status') || coalesce(r ->> 'visit_id', '-') from (select pg_temp.w(format('select public.scheduler_visit_wish(%L, %L)::text', tests.rid('e4_x'), 'tell'))::jsonb r) q), 'late-', 'E9 late and no visit: there is nothing to tell the team');
 
 select * from finish();
 rollback;

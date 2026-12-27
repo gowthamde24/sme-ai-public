@@ -358,15 +358,15 @@ def test_an_unpaid_account_changes_nothing_and_the_team_is_told() -> None:
 
 def test_a_message_hours_old_is_not_answered_and_the_team_is_told() -> None:
     """The first run after an outage, or after the release, finds a RESCHEDULE from hours ago (27 Dec: 12:37 answered at 17:09): no answer, nothing moved or cancelled, an open item (migration 20261231998856)."""
-    for text, line in (("cancel", changed_line("cancel", T1)), ("Reschedule", changed_line("move", T1)), ("1", None)):
+    for text, line in (("cancel", changed_line("cancel", T1)), ("Reschedule", changed_line("move", T1)), ("1", changed_line("move", T1))):
         repo, done = run(text, late=True, move_offer=True)
         names = [n for n, _ in repo.calls]
         assert not {"submit", "offer", "choice", "cancel", "next"} & set(names)
         assert names[-2:] == ["skip", "seen"]
-        if line is not None:
-            assert noted(repo)[0][2] == line and done["team"] == 1
-    repo, done = run("thank you", late=True)
-    assert [n for n, _ in repo.calls] == ["skip", "seen"] and done == {"answered": 0, "team": 0, "other": 1, "failed": 0}
+        assert noted(repo)[0][2] == line and done["team"] == 1
+    for text in ("thank you", "What does it cost?", "2"):   # not about the visit: nobody was told, so the usual reply still answers it
+        repo, done = run(text, late=True)
+        assert [n for n, _ in repo.calls] == ["seen"] and done == {"answered": 0, "team": 0, "other": 1, "failed": 0}
     repo, done = run("cancel", late=True, note=RepositoryError())
     assert done["failed"] == 1 and "seen" not in [n for n, _ in repo.calls]
     assert run("cancel", late=False)[1]["answered"] == 1   # the same message within 2 hours is answered as before
@@ -375,6 +375,8 @@ def test_a_message_hours_old_is_not_answered_and_the_team_is_told() -> None:
 def test_the_database_may_still_refuse_a_late_answer() -> None:
     """Read just before 2 hours and answered just after: the database makes no message (outcome 'late') and the team is told."""
     assert run("Reschedule", submit={"outcome": "late"})[1]["team"] == 1
+    repo, done = run("Reschedule", found={"status": "late"})   # late between the list and the answer
+    assert [n for n, _ in repo.calls] == ["next", "note", "skip", "seen"] and done["team"] == 1 and noted(repo)[0][2] == changed_line("move", T1)
 
 
 def test_the_same_number_again_is_answered_once() -> None:
