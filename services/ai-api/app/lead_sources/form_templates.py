@@ -140,11 +140,33 @@ def _google_ads(data: dict[str, Any]) -> dict[str, Any] | None:
             row.note(label or cid.title().replace("_", " "), value)
     if first or last:
         row.put("name", f"{first} {last}".strip())
-    when = _text(data.get("lead_submit_time"), 40) or None
-    row.consent(ticked, wording, when, f"Google Ads form {_text(data.get('form_id'), 30)}".strip() if data.get("form_id") else None)
-    if data.get("is_test") is True:
-        row.out.setdefault("message", "Test lead from Google Ads")
+    when = _text(data.get("lead_submit_time"), 40) or None   # the time the person sent the form; without it no consent is offered at all (never the arrival time,
+    if when:                                                 # not even when the question's words are our own form's, which our hosted form may stamp with its arrival)
+        row.consent(ticked, wording, when, f"Google Ads form {_text(data.get('form_id'), 30)}".strip() if data.get("form_id") else None)
+    for note in google_notes(data):
+        row.note("", note)
     return row.done(data.get("lead_id"))
+
+
+GOOGLE_TEST_NOTE = "Test lead from Google Ads"
+_GOOGLE_IDS = (("campaign_id", "campaign"), ("form_id", "form"), ("adgroup_id", "ad group"), ("asset_group_id", "asset group"))
+
+
+def google_notes(data: dict[str, Any]) -> list[str]:
+    """What a Google Ads lead says about where it came from, as Google sends it: the campaign, form, ad group and asset group NUMBERS (Google sends no names; int64 ids may come as JSON strings),
+    and whether it is Google's test lead. Shown truthfully as numbers ("Google Ads campaign 123456 · form 789"), never an invented name."""
+    ids = []
+    for key, label in _GOOGLE_IDS:
+        value = data.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, str)):
+            continue
+        text = str(value).strip()
+        if re.fullmatch(r"[0-9]{1,20}", text):
+            ids.append(f"{label} {text}")
+    out = [f"Google Ads {' · '.join(ids)}"] if ids else []
+    if data.get("is_test") is True or str(data.get("is_test")).strip().lower() == "true":
+        out.append(GOOGLE_TEST_NOTE)
+    return out
 
 
 def _typeform(data: dict[str, Any]) -> dict[str, Any] | None:
