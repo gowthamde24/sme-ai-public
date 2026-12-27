@@ -26,6 +26,10 @@ from app.tenancy.repository import UpstreamError
 from app.visits import service, texts
 from app.visits.models import (
     BookVisitIn,
+    CallChangeDecisionIn,
+    CallChangeListOut,
+    CallChangeOut,
+    CallChangeResultOut,
     CancelVisitIn,
     ChangeVisitIn,
     CompleteVisitIn,
@@ -319,6 +323,27 @@ def cancel_visit(
 ) -> VisitResultOut:
     """booked or confirmed -> cancelled, with an optional reason. A cancelled visit stays on record."""
     return _step(visit_id, "cancel", body.reason if body else None, ctx, runtime)
+
+
+@router.get("/visit-changes", response_model=CallChangeListOut)
+def list_call_changes(ctx: SalesPlus, runtime: RuntimeDep) -> CallChangeListOut:
+    """Visits that callers want to move or cancel (`open`), and those the assistant changed on a call in the last two days (`done`). docs/contracts/call-visit-changes.md"""
+    rows = _repo(runtime).call_changes(ctx.principal.token, ctx.tenant.id)
+    return CallChangeListOut(items=[CallChangeOut.model_validate(r) for r in rows])
+
+
+@router.post("/visit-changes/{change_id}/decision", response_model=CallChangeResultOut)
+def decide_call_change(
+    change_id: str, body: CallChangeDecisionIn, ctx: SalesPlus, runtime: RuntimeDep
+) -> CallChangeResultOut:
+    """One press: `accept` moves or cancels the visit by the usual rules (the customer gets the usual message about a new time), `decline` leaves it, `seen` takes a done one off the list."""
+    raw = _repo(runtime).decide_call_change(
+        ctx.principal.token, ctx.tenant.id, _row_id(change_id), body.decision
+    )
+    visit = _visit(runtime, ctx, uuid.UUID(str(raw["visit_id"])))
+    return CallChangeResultOut(
+        id=raw["id"], status=raw["status"], replayed=bool(raw.get("replayed")), visit=visit
+    )
 
 
 @router.post("/visits/{visit_id}/complete", response_model=VisitCompleteOut)

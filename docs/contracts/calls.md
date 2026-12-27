@@ -195,6 +195,9 @@ A call nobody answers ends by itself: `busy`, `no_answer`, `failed` or `cancelle
 ## The assistant calls back a person who hung up (25 Dec 2026, `HUNG_UP_AUTO_CALL`, off by default)
 `GET /calls/return-call` (Owner, Admin) and `PUT` (Owner, `{"enabled": true|false}`) -> `{"available": bool, "enabled": bool, "updated_at": "... | null"}`; `409 return_call_unavailable` while the platform's switch is off. The outgoing call's `purpose` is `return_call`. All rules: `hung-up-auto-call.md`.
 
+## Remember callers (27 Dec 2026, `CALLER_MEMORY`, off by default)
+`GET /calls/caller-memory` (Owner, Admin) and `PUT` (Owner, Admin, `{"enabled": true|false}`) -> `{"available": bool, "enabled": bool, "updated_at": "... | null"}`; `409 caller_memory_unavailable` while the platform's switch is off. All rules: `caller-memory.md`.
+
 ## The take-over switch (job 1, 10 Nov 2026)
 **Legal status: the lawyer's answer that an owner may listen in on or take over a live call was VERBAL on 10 Nov 2026 and is not confirmed in writing.** The owner proceeds on it; the safeguards stay on whatever the switch says.
 - `GET /v1/tenants/{t}/calls/take-over-setting` (Owner, Admin, Sales; `Cache-Control: no-store`) -> `{"enabled": bool, "updated_at": string | null, "announces": bool}`. **Default `enabled: false`** (no row).

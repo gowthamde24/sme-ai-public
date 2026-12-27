@@ -68,6 +68,7 @@ export const API_ERROR_CODES = [
   "call_samples_off",
   "call_settings_unavailable",
   "call_state",
+  "caller_memory_unavailable",
   "calling_check_unavailable",
   "calls_not_available",
   "calls_unavailable",

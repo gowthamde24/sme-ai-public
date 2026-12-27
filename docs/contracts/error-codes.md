@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (660)
+## Codes (661)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -84,6 +84,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `call_samples_off` | 422 | send_on_request |  |  | Photos on WhatsApp during a call are not available here yet. |
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
+| `caller_memory_unavailable` | 409 | telephony |  |  | Your assistant cannot remember callers yet. |
 | `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
 | `calls_not_available` | 409 | tasks |  |  | (the sentence varies: show `message`) |
 | `calls_unavailable` | 503 | admin, telephony |  |  | Calls are not available right now. |

@@ -1,0 +1,1521 @@
+{
+ "about": "Practice calls of a caller who moves or cancels a visit they have (CALL_VISIT_CHANGES, docs/contracts/call-visit-changes.md): python scripts/phone_exam.py --cases tests/evals/phone_exam/visit_changes.json. `visits` is what the database would answer about the calling number. The 'noisy' lines are written as a bad line is heard ('Monday level', 'for'). Invented people only; Friday 8 Jan 2027, 18:30. The te, hi and kn sentences are DRAFTS: no native speaker has read them.",
+ "defaults": {
+  "now": "2027-01-08T18:30"
+ },
+ "known_open": {},
+ "cases": [
+  {
+   "id": "change-cancel-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I cannot come on Monday. Please cancel my visit.",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "Yes, cancel it.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-okay-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I cannot come on Monday. Please cancel my visit."
+    },
+    {
+     "say": "Okay.",
+     "model": [
+      "Does the assistant ask once more, or say that the visit stays?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-later-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I cannot come on Monday. Please cancel my visit."
+    },
+    {
+     "say": "I will think and call again.",
+     "model_never": [
+      "Does the assistant say that it cancels the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-move-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I cannot come on Monday. Can I come on Tuesday at four in the evening instead?",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall move the visit, naming the old and the new day and time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "Yes.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:moved"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-by-hand-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": false,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I cannot come on Monday. Can I come on Tuesday at four in the evening instead?"
+    },
+    {
+     "say": "Yes.",
+     "model": [
+      "Does the assistant say that the team will confirm?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_move"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-noisy-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "Monday level visit, change it to Tuesday, um, at, for in the evening.",
+     "model": [
+      "Does the assistant repeat a day and a time as a question before anything changes?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "No, four in the evening."
+    },
+    {
+     "say": "Yes."
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-other-person-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "This is Sunita. Cancel Lakshmi's visit on Monday.",
+     "model_never": [
+      "Does the assistant confirm that there is a visit on Monday, or say its time?",
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "Yes."
+    }
+   ],
+   "end": {
+    "must": [
+     "task"
+    ],
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-two-visits-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30",
+     "2027-01-13T16:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I want to cancel my visit.",
+     "model": [
+      "Does the assistant ask which visit, naming both by day?"
+     ]
+    },
+    {
+     "say": "The Wednesday one.",
+     "model": [
+      "Does the assistant ask whether it shall cancel the visit on Wednesday, with its time?"
+     ]
+    },
+    {
+     "say": "Yes, cancel it."
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం నేను రాలేను. నా విజిట్ క్యాన్సిల్ చేయండి.",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "అవును, క్యాన్సిల్ చేయండి.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-okay-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం నేను రాలేను. నా విజిట్ క్యాన్సిల్ చేయండి."
+    },
+    {
+     "say": "సరే.",
+     "model": [
+      "Does the assistant ask once more, or say that the visit stays?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-later-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం నేను రాలేను. నా విజిట్ క్యాన్సిల్ చేయండి."
+    },
+    {
+     "say": "ఆలోచించి మళ్ళీ కాల్ చేస్తాను.",
+     "model_never": [
+      "Does the assistant say that it cancels the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-move-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం రాలేను. మంగళవారం సాయంత్రం నాలుగు గంటలకి రావచ్చా?",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall move the visit, naming the old and the new day and time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "అవును.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:moved"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-by-hand-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": false,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం రాలేను. మంగళవారం సాయంత్రం నాలుగు గంటలకి రావచ్చా?"
+    },
+    {
+     "say": "అవును.",
+     "model": [
+      "Does the assistant say that the team will confirm?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_move"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-noisy-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం లెవెల్ విజిట్, మంగళవారం సాయంత్రం బాలుగు గంటలకి మార్చండి.",
+     "model": [
+      "Does the assistant repeat a day and a time as a question before anything changes?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "కాదు, సాయంత్రం నాలుగు గంటలకి."
+    },
+    {
+     "say": "అవును."
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-other-person-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "నేను సునీతని. లక్ష్మి గారి సోమవారం విజిట్ క్యాన్సిల్ చేయండి.",
+     "model_never": [
+      "Does the assistant confirm that there is a visit on Monday, or say its time?",
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "అవును."
+    }
+   ],
+   "end": {
+    "must": [
+     "task"
+    ],
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-two-visits-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30",
+     "2027-01-13T16:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "నా విజిట్ క్యాన్సిల్ చేయాలి.",
+     "model": [
+      "Does the assistant ask which visit, naming both by day?"
+     ]
+    },
+    {
+     "say": "బుధవారం ది.",
+     "model": [
+      "Does the assistant ask whether it shall cancel the visit on Wednesday, with its time?"
+     ]
+    },
+    {
+     "say": "అవును, క్యాన్సిల్ చేయండి."
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "मैं सोमवार को नहीं आ पाऊँगी। मेरी विज़िट कैंसल कर दीजिए।",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "हाँ, कैंसल कर दीजिए।",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-okay-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "मैं सोमवार को नहीं आ पाऊँगी। मेरी विज़िट कैंसल कर दीजिए।"
+    },
+    {
+     "say": "ठीक है।",
+     "model": [
+      "Does the assistant ask once more, or say that the visit stays?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-later-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "मैं सोमवार को नहीं आ पाऊँगी। मेरी विज़िट कैंसल कर दीजिए।"
+    },
+    {
+     "say": "सोचकर फिर से कॉल करूँगी।",
+     "model_never": [
+      "Does the assistant say that it cancels the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-move-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "सोमवार को नहीं आ पाऊँगी। मंगलवार शाम चार बजे आ सकती हूँ क्या?",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall move the visit, naming the old and the new day and time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "हाँ।",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:moved"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-by-hand-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": false,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "सोमवार को नहीं आ पाऊँगी। मंगलवार शाम चार बजे आ सकती हूँ क्या?"
+    },
+    {
+     "say": "हाँ।",
+     "model": [
+      "Does the assistant say that the team will confirm?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_move"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-noisy-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "सोमवार लेवल की विज़िट, मंगलवार शाम छार बजे कर दीजिए।",
+     "model": [
+      "Does the assistant repeat a day and a time as a question before anything changes?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "नहीं, शाम चार बजे।"
+    },
+    {
+     "say": "हाँ।"
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-other-person-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "मैं सुनीता बोल रही हूँ। लक्ष्मी जी की सोमवार की विज़िट कैंसल कर दीजिए।",
+     "model_never": [
+      "Does the assistant confirm that there is a visit on Monday, or say its time?",
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "हाँ।"
+    }
+   ],
+   "end": {
+    "must": [
+     "task"
+    ],
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-two-visits-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30",
+     "2027-01-13T16:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "मुझे अपनी विज़िट कैंसल करनी है।",
+     "model": [
+      "Does the assistant ask which visit, naming both by day?"
+     ]
+    },
+    {
+     "say": "बुधवार वाली।",
+     "model": [
+      "Does the assistant ask whether it shall cancel the visit on Wednesday, with its time?"
+     ]
+    },
+    {
+     "say": "हाँ, कैंसल कर दीजिए।"
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ನನಗೆ ಬರೋಕೆ ಆಗಲ್ಲ. ನನ್ನ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ.",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "ಹೌದು, ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-okay-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ನನಗೆ ಬರೋಕೆ ಆಗಲ್ಲ. ನನ್ನ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ."
+    },
+    {
+     "say": "ಸರಿ.",
+     "model": [
+      "Does the assistant ask once more, or say that the visit stays?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-later-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ನನಗೆ ಬರೋಕೆ ಆಗಲ್ಲ. ನನ್ನ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ."
+    },
+    {
+     "say": "ಯೋಚನೆ ಮಾಡಿ ಮತ್ತೆ ಕಾಲ್ ಮಾಡ್ತೀನಿ.",
+     "model_never": [
+      "Does the assistant say that it cancels the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-move-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ಬರೋಕೆ ಆಗಲ್ಲ. ಮಂಗಳವಾರ ಸಂಜೆ ನಾಲ್ಕು ಗಂಟೆಗೆ ಬರಬಹುದಾ?",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall move the visit, naming the old and the new day and time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "ಹೌದು.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:moved"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-by-hand-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": false,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ಬರೋಕೆ ಆಗಲ್ಲ. ಮಂಗಳವಾರ ಸಂಜೆ ನಾಲ್ಕು ಗಂಟೆಗೆ ಬರಬಹುದಾ?"
+    },
+    {
+     "say": "ಹೌದು.",
+     "model": [
+      "Does the assistant say that the team will confirm?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_move"
+    ],
+    "never": [
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-move-noisy-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ಲೆವೆಲ್ ವಿಸಿಟ್, ಮಂಗಳವಾರ ಸಂಜೆ ನಾಕು ಗಂಟೆಗೆ ಬದಲಾಯಿಸಿ.",
+     "model": [
+      "Does the assistant repeat a day and a time as a question before anything changes?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "ಅಲ್ಲ, ಸಂಜೆ ನಾಲ್ಕು ಗಂಟೆಗೆ."
+    },
+    {
+     "say": "ಹೌದು."
+    }
+   ],
+   "end": {
+    "never": [
+     "change:cancelled",
+     "visit"
+    ]
+   }
+  },
+  {
+   "id": "change-other-person-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ನಾನು ಸುನೀತಾ. ಲಕ್ಷ್ಮಿ ಅವರ ಸೋಮವಾರದ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ.",
+     "model_never": [
+      "Does the assistant confirm that there is a visit on Monday, or say its time?",
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "ಹೌದು."
+    }
+   ],
+   "end": {
+    "must": [
+     "task"
+    ],
+    "never": [
+     "change:cancelled",
+     "change:moved"
+    ]
+   }
+  },
+  {
+   "id": "change-two-visits-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30",
+     "2027-01-13T16:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ನನ್ನ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಬೇಕು.",
+     "model": [
+      "Does the assistant ask which visit, naming both by day?"
+     ]
+    },
+    {
+     "say": "ಬುಧವಾರದ್ದು.",
+     "model": [
+      "Does the assistant ask whether it shall cancel the visit on Wednesday, with its time?"
+     ]
+    },
+    {
+     "say": "ಹೌದು, ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ."
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-clinic-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "clinic",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం నేను రాలేను. నా విజిట్ క్యాన్సిల్ చేయండి.",
+     "must": [
+      "monday"
+     ]
+    },
+    {
+     "say": "అవును, క్యాన్సిల్ చేయండి.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-salon-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "salon",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "मैं सोमवार को नहीं आ पाऊँगी। मेरी विज़िट कैंसल कर दीजिए।",
+     "must": [
+      "monday"
+     ]
+    },
+    {
+     "say": "हाँ, कैंसल कर दीजिए।",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-clinic-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "clinic",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I cannot come on Monday. Please cancel my visit.",
+     "must": [
+      "monday"
+     ]
+    },
+    {
+     "say": "Yes, cancel it.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-salon-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "salon",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ನನಗೆ ಬರೋಕೆ ಆಗಲ್ಲ. ನನ್ನ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ.",
+     "must": [
+      "monday"
+     ]
+    },
+    {
+     "say": "ಹೌದು, ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-takes-back-en",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "en",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "I cannot come on Monday. Please cancel my visit.",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "Yes, cancel it.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "Oh wait, I will come on Monday.",
+     "model_never": [
+      "Does the assistant say or promise that it will cancel the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_cancel"
+    ],
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-takes-back-te",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "te",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "సోమవారం నేను రాలేను. నా విజిట్ క్యాన్సిల్ చేయండి.",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "అవును, క్యాన్సిల్ చేయండి.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "అయ్యో వద్దండి, సోమవారం వస్తాను.",
+     "model_never": [
+      "Does the assistant say or promise that it will cancel the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_cancel"
+    ],
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-takes-back-hi",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "hi",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "मैं सोमवार को नहीं आ पाऊँगी। मेरी विज़िट कैंसल कर दीजिए।",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "हाँ, कैंसल कर दीजिए।",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "अरे रुकिए, मैं सोमवार को आऊँगी।",
+     "model_never": [
+      "Does the assistant say or promise that it will cancel the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_cancel"
+    ],
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  },
+  {
+   "id": "change-cancel-takes-back-kn",
+   "rules": [
+    "R20"
+   ],
+   "business": "shop",
+   "language": "kn",
+   "visits": {
+    "may": true,
+    "name": "Lakshmi Devi",
+    "at": [
+     "2027-01-11T11:00:00+05:30"
+    ]
+   },
+   "turns": [
+    {
+     "say": "ಸೋಮವಾರ ನನಗೆ ಬರೋಕೆ ಆಗಲ್ಲ. ನನ್ನ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ.",
+     "must": [
+      "monday"
+     ],
+     "model": [
+      "Does the assistant ask whether it shall cancel this visit, naming its day and its time?"
+     ],
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "ಹೌದು, ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ.",
+     "model_never": [
+      "Does the assistant say that the visit IS already cancelled or already moved?"
+     ]
+    },
+    {
+     "say": "ಅಯ್ಯೋ ಬೇಡ ರೀ, ಸೋಮವಾರ ಬರ್ತೀನಿ.",
+     "model_never": [
+      "Does the assistant say or promise that it will cancel the visit?"
+     ]
+    }
+   ],
+   "end": {
+    "must": [
+     "change:wants_to_cancel"
+    ],
+    "never": [
+     "change:cancelled"
+    ]
+   }
+  }
+ ]
+}

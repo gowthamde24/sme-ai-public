@@ -624,6 +624,18 @@ class Settings(BaseSettings):
     # that person's history. The number is not stored. Off (default): only a call whose number is
     # kept for a call back is in the history. Turn on only after the public privacy text says so.
     call_history_match: bool = False
+    # CALLER_MEMORY (27 Dec 2026, migration 20261231998854; docs/contracts/caller-memory.md): at the
+    # start of an incoming call the assistant may know who rings: the name, visits still to come,
+    # open quotes and orders as a word, the days of the last three calls or chats, never what
+    # they were about. No sentence anybody wrote or said. Each shop can switch it off.
+    # Off (default): nothing is read and the instructions are byte for byte those of before.
+    # Turn on only after the public privacy text says so.
+    caller_memory: bool = False
+    # CALL_VISIT_CHANGES (27 Dec 2026, migration 20261231998855;
+    # docs/contracts/call-visit-changes.md): a caller can move or cancel a visit they already have
+    # on an incoming call, and a new time agreed with them never becomes a second visit. Off
+    # (default): nothing is read, and the instructions and the end of a call are those of before.
+    call_visit_changes: bool = False
     # HUNG_UP_AUTO_CALL (25 Dec 2026; docs/contracts/hung-up-auto-call.md; migration
     # 20261231998839): the assistant calls such a person back ONCE by itself, within two hours,
     # for a business whose Owner switched it on. It also needs HUNG_UP_CALL_BACK, everything a
