@@ -142,7 +142,7 @@ ROUTE_WORDS = frozenset(
         "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)
         "deauthorize", "data-deletion",   # Meta's removal and data-deletion calls
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
-        "new-versions",   # GET /whatsapp/templates/new-versions, POST .../new-versions/submit (27 Dec 2026)
+        "new-versions",   # /whatsapp/templates/new-versions and .../submit (27 Dec 2026)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
         "send-on-request", "log", "wa-providers", "checklist",   # send on request, connections
