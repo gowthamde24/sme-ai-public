@@ -85,6 +85,22 @@ def test_the_shown_hello_goes_to_the_database_only_when_the_page_sent_it(w: Worl
     assert "p_hello" not in [c for c in w.db.calls if c[0] == "queued_reply_create"][-1][2]
 
 
+def test_a_hello_that_did_not_arrive_says_so_and_a_person_tries_again(w: World) -> None:
+    qid = _post(w).json()["id"]
+    w.db.hello = {"next": {"text": "Hi", "language": "en", "needs_approval": False}, "why_not": None, "last": {"text": "Hi", "status": "failed", "reason": "payment_needed", "tries_used": False}}
+    path = f"/conversations/{LEAD}/queued-message"
+    assert w.call("GET", path, "a_owner").json()["hello"] == w.db.hello
+    r = w.call("POST", f"{path}/{qid}/hello", "a_sales", {"hello": "Hi"})
+    assert r.status_code == 200, r.text
+    assert r.json()["id"] == qid and r.json()["hello"]["last"]["status"] == "sending"
+    args = [c for c in w.db.calls if c[0] == "queued_reply_hello_again"][-1][2]
+    assert args == {"p_tenant_id": str(TENANT_A.id), "p_id": qid, "p_hello": "Hi"}
+    assert w.call("POST", f"{path}/{qid}/hello", "a_viewer", {"hello": "Hi"}).status_code == 403
+    w.db.raise_next = ComposerRefused("SM993")
+    again = w.call("POST", f"{path}/{qid}/hello", "a_owner", {})
+    assert again.status_code == 429 and again.json()["error"]["code"] == "daily_limit"
+
+
 @pytest.mark.parametrize("why", ["already", "stopped", "consent", "daily_limit", "unavailable", "hello_not_approved", "marketing_blocked"])
 def test_why_no_hello_goes_is_a_closed_word(w: World, why: str) -> None:
     w.db.hello = {"next": None, "why_not": why, "last": {"text": "Hi", "status": "cancelled"}}

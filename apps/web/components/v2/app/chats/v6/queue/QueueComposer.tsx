@@ -27,6 +27,8 @@ import { quietButton } from "@/components/v2/quiet-button";
 export type QueueActions = {
   /** `hello` = the hello this person saw above Send, word for word (null = none was shown): only that one is approved by the press */
   queue: (clientId: string, text: string, hello: string | null) => Promise<QueueResult<QueuedMessage>>;
+  /** a new hello for the message that waits, when the last one did not reach the customer; `hello` as above */
+  again: (id: string, hello: string | null) => Promise<QueueResult<QueuedMessage>>;
   cancel: (id: string) => Promise<QueueResult<{ id: string; status: "cancelled" }>>;
   poll: () => Promise<QueueResult<QueuedMessage | null | undefined>>;
 };
@@ -66,6 +68,13 @@ export const POLL_MS = 5000;
 const pill = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-4 text-[14px] font-semibold disabled:opacity-60";
 const pill1 = `${pill} bg-brand text-on-brand font-bold`;
 const pill2 = `${pill} border border-line bg-surface text-ink hover:bg-surface-2`;
+
+/** The reasons whose next step (`chats6.ns.<reason>.next`) a person can take, and that is true for a hello (the others say that it is tried again by itself: a hello is not). */
+const HAS_STEP: readonly string[] = ["payment_needed", "token_expired", "unreachable", "recipient_unreachable"];
+/** The refusals of "Try again" with a sentence of their own (`chats6.q.err.*`). */
+const AGAIN_SAYS = ["daily_limit", "cannot_go", "no_whatsapp", "forbidden", "not_available"] as const satisfies readonly QueueRefusal[];
+/** A hello that surely did not reach the customer. Beside `already` it may have gone (a time-out): that one is never called lost, and no other goes today. */
+const isLost = (h: QueuedHello | null): boolean => h?.last === "failed" && h.whyNot !== "already";
 
 type Tone = "done" | "wait" | "fail" | "info";
 const TONE_ICON = { done: Check, wait: Clock, fail: AlertTriangle, info: Info } as const;
@@ -135,11 +144,11 @@ export function QueueComposer(p: QueueComposerProps) {
     if (!now?.hello || !isCancelled(now)) return;
     setHello(now.hello);
     const { last } = now.hello;
-    const key = last === "cancelled" ? "chats6.q.cancelled.both" : last === "sent" || last === "sending" ? "chats6.q.cancelled.hello_went" : null;
-    if (key) setLine((l) => (l?.text === cancelledLine ? { ok: true, text: t(key) } : l));
+    const key = last === "cancelled" ? "chats6.q.cancelled.both" : last === "sent" || last === "sending" ? "chats6.q.cancelled.hello_went" : isLost(now.hello) ? "chats6.q.cancelled.hello_lost" : null;
+    if (key) setLine((l) => (l?.text === cancelledLine ? { ok: true, text: t(key, { name: p.first }) } : l));
   };
   // the 5-second read while the chat is open and visible; it only watches (a message made on another device, the customer's reply, STOP). A read that fails keeps what is shown.
-  const { poll, queue, cancel } = p.actions;
+  const { poll, queue, again, cancel } = p.actions;
   const { onWent } = p;
   React.useEffect(() => {
     let stopped = false;
@@ -219,7 +228,7 @@ export function QueueComposer(p: QueueComposerProps) {
     setLocal(null);
     setLine(null);
     // optimistic: the status shows at once, the answer fixes it
-    setHello((h) => (h?.last === "cancelled" ? { ...h, last: null } : h)); // that was the hello of an earlier message
+    setHello((h) => (h && (h.last === "cancelled" || isLost(h)) ? { ...h, last: null } : h)); // that was the hello of an earlier message
     put({ id: clientId, text: words, status: "waiting_for_reply", sendAt: null, queuedAt: new Date().toISOString(), expiresAt: null, continueChat: null, failureCode: null });
     work(true);
     const r = await queue(clientId, words, seen).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
@@ -255,8 +264,8 @@ export function QueueComposer(p: QueueComposerProps) {
         await sendNormally(words);
         break;
       case "already_queued": {
-        const again = await poll().catch(() => null);
-        if (again && again.ok && again.data) put(again.data);
+        const there = await poll().catch(() => null);
+        if (there && there.ok && there.data) put(there.data);
         else setErr("already_queued");
         break;
       }
@@ -264,6 +273,26 @@ export function QueueComposer(p: QueueComposerProps) {
         setErr(r.refusal);
     }
     work(false);
+  }
+  /** A new hello for the message that waits. The words stay; whatever came back, the screen then says what is true. */
+  async function helloAgain() {
+    const was = qRef.current;
+    if (!was || busyRef.current || off) return;
+    setErr(null);
+    work(true);
+    const r = await again(was.id, hello?.next?.text ?? null).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
+    if (r.ok) {
+      put(r.data);
+      if (!r.data.hello) setHello({ next: null, whyNot: "already", last: "sending" });
+      return work(false);
+    }
+    const read = await poll().catch(() => null);
+    work(false);
+    const now = read?.ok ? read.data : null;
+    if (now) put(now);
+    // the message moved on, or the read says itself why no hello goes: nothing more to say
+    if (now && (viewOf(now, null) !== "waiting" || now.hello?.whyNot)) return;
+    setErr((AGAIN_SAYS as readonly string[]).includes(r.refusal) ? r.refusal : "down");
   }
   /** It is cancelled only when the API says so: until then the message still waits on screen. Whatever else came back, the message itself is read again and the screen says what is true. */
   async function cancelIt() {
@@ -316,8 +345,8 @@ export function QueueComposer(p: QueueComposerProps) {
       {t("chats6.q.call")}
     </Link>
   );
-  /** Where the hello is, when it is not simply on its way: held for an OK, planned for the morning, or it did not go. null = nothing special. */
-  const helloState = hello?.last === "needs_approval" || hello?.last === "scheduled" || hello?.last === "failed" ? hello.last : null;
+  /** Where the hello is, when it is not simply on its way: held for an OK, planned for the morning, or nobody knows whether it went. null = nothing special. */
+  const helloState = hello?.last === "needs_approval" || hello?.last === "scheduled" ? hello.last : hello?.last === "failed" && !isLost(hello) ? "unsure" : null;
   /** the message still waits and its hello was stopped: a person said no to it in the approvals (Cancel stops the message too, and a customer who writes first lets it go at once) */
   const rejected = hello?.last === "cancelled";
   const approvals = p.approvalsHref ? (
@@ -326,14 +355,36 @@ export function QueueComposer(p: QueueComposerProps) {
     </Link>
   ) : null;
   /** Before Send: what goes first, or why it cannot. */
-  const helpLine =
+  const whyNoHello =
     hello?.whyNot === "hello_not_approved" ? t("chats6.q.hello.line")
     : hello?.whyNot === "consent" ? t("chats6.q.hello.line")
     : hello?.whyNot === "marketing_blocked" || hello?.whyNot === "unavailable" ? t("chats6.q.hello.blocked")
     : hello?.whyNot === "daily_limit" ? t("chats6.q.err.daily_limit")
     : hello?.whyNot === "stopped" ? t("chats6.q.hello.stopped")
     : hello?.whyNot === "already" ? t(helloState ? `chats6.q.hello.${helloState}` : "chats6.q.hello.already", { name: p.first })
-    : t("chats6.q.help");
+    : null;
+  const why = hello?.reason;
+  /** The last hello did not reach the customer (27 Dec 2026: the page said "We sent" for one that WhatsApp had refused): said as it is, with the reason and what a person can do. */
+  const lostLine = !isLost(hello)
+    ? null
+    : [
+        t(hello?.triesUsed ? "chats6.q.hello.tries_used" : "chats6.q.hello.lost", { name: p.first }),
+        why ? p.words[`chats6.ns.${why}`] : null,
+        why && !hello?.triesUsed && HAS_STEP.includes(why) ? p.words[`chats6.ns.${why}.next`] : null,
+        hello?.triesUsed ? null : (whyNoHello ?? t(view === "waiting" ? "chats6.q.hello.lost.waits" : "chats6.q.hello.lost.send")),
+      ]
+        .filter(Boolean)
+        .join(" ");
+  const helpLine = lostLine ?? whyNoHello ?? t("chats6.q.help");
+  /** The hello a press would send, word for word: the press approves these words. */
+  const helloCard =
+    hello?.next && !off ? (
+      <div className="flex flex-col gap-1 rounded-md border border-line bg-surface-2 px-3 py-2.5" data-part="queue-hello">
+        <p className="m-0 text-[13px] font-semibold text-ink">{t("chats6.q.hello.first", { name: p.first })}</p>
+        <p lang={hello.next.language} className="m-0 whitespace-pre-wrap break-words text-sm leading-snug text-ink">{hello.next.text}</p>
+        {hello.next.needsApproval ? <p className="m-0 text-[13px] leading-snug text-muted">{t("chats6.q.hello.needs_ok")}</p> : null}
+      </div>
+    ) : null;
   const status = (): React.ReactNode => {
     switch (view) {
       case "waiting":
@@ -343,14 +394,21 @@ export function QueueComposer(p: QueueComposerProps) {
               <Chip tone="wait">{t(helloState === "needs_approval" ? "chats6.q.held" : "chats6.q.waiting")}</Chip>
             </div>
             <p className="m-0 text-sm leading-snug" data-part="queue-hello-state">
-              {t(rejected ? "chats6.q.hello.rejected" : helloState ? `chats6.q.hello.${helloState}` : "chats6.q.waiting.line", { name: p.first })}
+              {lostLine ?? t(rejected ? "chats6.q.hello.rejected" : helloState ? `chats6.q.hello.${helloState}` : "chats6.q.waiting.line", { name: p.first })}
             </p>
-            {err === "cancel" ? (
+            {err ? (
               <p role="alert" className="m-0 text-sm font-medium leading-snug text-red-text" data-part="queue-error">
-                {t("chats6.q.err.cancel")}
+                {t(`chats6.q.err.${err}`)}
               </p>
             ) : null}
+            {lostLine ? helloCard : null}
             <div className="flex flex-wrap gap-2">
+              {lostLine && hello?.next && !off ? (
+                <button type="button" onClick={() => void helloAgain()} disabled={busy} className={quietButton} data-part="queue-hello-again">
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  {t("chats6.q.retry")}
+                </button>
+              ) : null}
               <button type="button" onClick={() => void cancelIt()} disabled={busy} className={pill2} data-part="queue-cancel">
                 <X aria-hidden="true" className="size-4" />
                 {t("chats6.q.cancel")}
@@ -471,13 +529,7 @@ export function QueueComposer(p: QueueComposerProps) {
                 {helpLine}
               </p>
             )}
-            {hello?.next && !off ? (
-              <div className="flex flex-col gap-1 rounded-md border border-line bg-surface-2 px-3 py-2.5" data-part="queue-hello">
-                <p className="m-0 text-[13px] font-semibold text-ink">{t("chats6.q.hello.first", { name: p.first })}</p>
-                <p lang={hello.next.language} className="m-0 whitespace-pre-wrap break-words text-sm leading-snug text-ink">{hello.next.text}</p>
-                {hello.next.needsApproval ? <p className="m-0 text-[13px] leading-snug text-muted">{t("chats6.q.hello.needs_ok")}</p> : null}
-              </div>
-            ) : null}
+            {helloCard}
             <div className="flex flex-wrap gap-2">
               {hello?.whyNot === "already" && helloState === "needs_approval" ? approvals : null}
               {call}

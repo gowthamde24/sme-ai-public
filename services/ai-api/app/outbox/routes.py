@@ -36,6 +36,7 @@ from app.outbox.models import (
     DispatchOut,
     EditMessageIn,
     EventOut,
+    HelloAgainIn,
     MarkSentIn,
     MarkSentOut,
     OutboxMessageOut,
@@ -250,6 +251,18 @@ def get_queued_message(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> Que
     """The open queued message of this chat, or the latest that ended in the last 7 days; `queued` is null when there is none. `hello` = the hello that would go first, and the latest one."""
     row = _repo(runtime).queued_get(ctx.principal.token, ctx.tenant.id, _row_id(lead_id))
     return QueuedGetOut.model_validate(row).model_copy(update={"hello": _hello(runtime, ctx, _row_id(lead_id))})
+
+
+@router.post("/conversations/{lead_id}/queued-message/{queued_id}/hello", response_model=QueuedCreateOut)
+def queued_message_hello_again(lead_id: str, queued_id: str, body: HelloAgainIn, ctx: SalesPlus, runtime: RuntimeDep) -> QueuedCreateOut:
+    """"Try again": a new hello for a message that waits, when the last one did not reach the customer. The words stay. While a hello is on its way, or may have gone, nothing goes and the answer is the message as it is; after three lost ones in 24 hours it is refused (429)."""
+    row = _composer_call(
+        lambda: _repo(runtime).queued_hello_again(
+            ctx.principal.token,
+            {"p_tenant_id": str(ctx.tenant.id), "p_id": str(_row_id(queued_id)), "p_hello": body.hello},
+        )
+    )
+    return QueuedCreateOut.model_validate(row).model_copy(update={"hello": _hello(runtime, ctx, _row_id(lead_id))})
 
 
 @router.post("/queued-messages/{queued_id}/cancel", response_model=QueuedCancelOut)

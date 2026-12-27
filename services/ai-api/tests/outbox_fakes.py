@@ -129,6 +129,11 @@ class FakeOutbox:
             raise self.hello
         return dict(self.hello)
 
+    def queued_hello_again(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._log("queued_reply_hello_again", token, args)
+        self.hello = {"next": None, "why_not": "already", "last": {"text": "Hi", "status": "sending"}}
+        return dict(self.queued or {})
+
     def queued_cancel(self, token: str, tenant_id: uuid.UUID, queued_id: uuid.UUID) -> dict[str, Any]:
         self._log("queued_reply_cancel", token, {"tenant": str(tenant_id), "id": str(queued_id)})
         self.queued = None

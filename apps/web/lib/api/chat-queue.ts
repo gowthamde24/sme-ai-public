@@ -10,6 +10,7 @@ import { bad, iso, oneOf, optIso, rec, str, uuid, word } from "./shape";
  *
  *   POST `/v1/tenants/{t}/conversations/{lead}/queued-message` `{text 1..1000, client_id uuid, hello?}` (`hello` = the hello the page showed, word for word; only then is the press its approval) -> `{id, status, send_at, queued_at, expires_at, text, continue_chat, failure_code}`  (only when the 24 h window is CLOSED; an open window sends normally)
  *   GET  the same path -> `{queued: null | {...}}` (the newest one that is open or ended in the last 7 days)
+ *   POST the same path + `/{id}/hello` `{hello?}` -> as the first (a new hello for a message that waits, when the last one did not reach the customer)
  *   POST `/v1/tenants/{t}/queued-messages/{id}/cancel` (by the message's own id, NOT under the conversation) -> `{id, status: "cancelled"}`   (no HTTP DELETE)
  *
  * Status (closed): waiting_for_reply | sending | sent | cancelled | expired | failed. `replied_waiting_for_morning` is the old night state (dropped 19 Nov: an answer to a customer who wrote first goes AT ONCE, day or night); the parser still accepts it, and any word it does not know, as `sending`
@@ -45,6 +46,10 @@ export type QueuedHello = {
   next: { text: string; language?: string; needsApproval: boolean } | null;
   whyNot: (typeof HELLO_WHY_NOT)[number] | null;
   last: (typeof HELLO_STATES)[number] | null;
+  /** with `last: "failed"`: the outbox's closed word for why it did not reach the customer (`chats6.ns.<word>`) */
+  reason?: string;
+  /** three did not reach the customer in 24 hours: none goes now */
+  triesUsed?: true;
 };
 
 /** `no_whatsapp` = the BUSINESS has no connected WhatsApp (the only meaning the API gives it); anything else that stops it, a customer without a phone number too, comes back as a plain 422, `cannot_go`.
@@ -83,6 +88,8 @@ export function parseHello(json: unknown): QueuedHello | null {
       next: next && { text: str(next.text, "hello text", 3000), ...(typeof next.language === "string" && /^[a-z]{2,3}$/.test(next.language) ? { language: next.language } : {}), needsApproval: next.needs_approval === true },
       whyNot: x.why_not === null || x.why_not === undefined ? null : oneOf(x.why_not, HELLO_WHY_NOT, "hello why_not"),
       last: last && oneOf(last.status, HELLO_STATES, "hello status"),
+      ...(typeof last?.reason === "string" && /^[a-z_]{1,60}$/.test(last.reason) ? { reason: last.reason } : {}),
+      ...(last?.tries_used === true ? { triesUsed: true as const } : {}),
     };
   } catch {
     return null;
@@ -144,6 +151,23 @@ export async function queueMessage(token: string, tenantId: string, leadId: stri
   if (mode === "mock") return mockQueue(leadId, text, input.clientId, now);
   try {
     const json = await apiRequest(path(tenantId, leadId), token, { method: "POST", body: JSON.stringify({ text, client_id: input.clientId, ...(input.hello ? { hello: input.hello } : {}) }) });
+    return { ok: true, data: { ...parseQueuedMessage(json), hello: parseHello(rec(json, "queued message").hello) } };
+  } catch (error) {
+    return { ok: false, refusal: refusalOf(error) };
+  }
+}
+
+/** "Try again": a new hello for the message that waits, when the last one did not reach the customer. `hello` = the hello the person saw, word for word. While one is on its way nothing goes: the answer is the message as it is. */
+export async function helloAgain(token: string, tenantId: string, leadId: string, id: string, hello: string | null, now: number = Date.now()): Promise<QueueResult<QueuedMessage>> {
+  const mode = chatQueueScreens();
+  if (mode === "off") return { ok: false, refusal: "not_available" };
+  if (!isCanonicalUuid(id)) return { ok: false, refusal: "text_invalid" };
+  if (mode === "mock") {
+    const q = await mockRead(leadId, now);
+    return q?.id === id && q.status === "waiting_for_reply" ? { ok: true, data: q } : { ok: false, refusal: "not_waiting" };
+  }
+  try {
+    const json = await apiRequest(`${path(tenantId, leadId)}/${id}/hello`, token, { method: "POST", body: JSON.stringify(hello ? { hello } : {}) });
     return { ok: true, data: { ...parseQueuedMessage(json), hello: parseHello(rec(json, "queued message").hello) } };
   } catch (error) {
     return { ok: false, refusal: refusalOf(error) };
