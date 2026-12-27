@@ -45,10 +45,10 @@ LANGS = ("en", "te", "hi", "kn")
 
 # ---- the words ------------------------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("language", LANGS)
-def test_every_sentence_is_one_the_owner_approved_before(language: str) -> None:
+def test_every_sentence_is_also_one_of_the_visit_messages(language: str) -> None:
     said = confirm_texts.SENTENCES[language]
     assert said["confirmed"] in texts.TEMPLATES[language]["confirmation"]
-    assert said["moved"] in booking_texts.TEMPLATES[language]["moved"] and said["change"] in booking_texts.TEMPLATES[language]["booked"]
+    assert said["moved"].rstrip("।.") in booking_texts.TEMPLATES[language]["moved"] and said["change"] in booking_texts.TEMPLATES[language]["booked"]
     assert confirm_texts.is_approved(language)
 
 
@@ -56,6 +56,13 @@ def test_the_message_says_who_when_where_and_how_to_change_it_and_no_price() -> 
     text = confirm_texts.render("en", AT, business="City Dental", address="12 Test Street,\n Testville", maps_url="https://maps.app.goo.gl/abc")
     assert text.split("\n") == ["City Dental", "Your visit is confirmed for Wednesday, 4 November at 3:00 pm.", "12 Test Street, Testville", "https://maps.app.goo.gl/abc", "To change it reply RESCHEDULE, to cancel reply CANCEL."]
     assert "₹" not in text and "Rs" not in text
+
+
+def test_the_telugu_confirmation_is_the_owners_own_text() -> None:
+    """Owner, 27 Dec 2026: spoken Telugu with the everyday English words in English letters."""
+    text = confirm_texts.render("te", datetime(2026, 12, 28, 5, 30, tzinfo=UTC), business="City Dental", address="12 Test Street, Testville", maps_url="https://maps.app.goo.gl/abc")
+    assert text == ("City Dental\nమీ visit confirm అయింది అండి 👍\nMonday, 28 December, ఉదయం 11 గంటలకి.\n12 Test Street, Testville\nhttps://maps.app.goo.gl/abc\n"
+                    "Time మార్చాలంటే RESCHEDULE అని, వద్దనుకుంటే CANCEL అని reply చేయండి.")
 
 
 def test_no_address_no_empty_line_and_a_language_without_words_gets_english() -> None:
@@ -82,7 +89,7 @@ def test_the_worker_hands_over_each_booking_once_with_its_words() -> None:
     assert "scheduler_due_confirmations" not in db.names() and "scheduler_confirm_booking" not in db.names(), "one way at a time, never two messages"
     sent = db.args("scheduler_visit_confirmation_send")
     assert [(s["p_visit_id"], s["p_language"], s["p_uncertain"]) for s in sent] == [(str(VISIT), "te", False)]
-    assert sent[0]["p_body"].startswith("City Dental\nమీ సందర్శన") and result.tally.reminders == 1
+    assert sent[0]["p_body"].startswith("City Dental\nమీ visit confirm అయింది") and result.tally.reminders == 1
     assert sent[0]["p_message_id"] == ticked(True, due())[0].args("scheduler_visit_confirmation_send")[0]["p_message_id"], "a second worker makes the same message"
     assert visit_confirmation_id(uuid.UUID(str(VISIT)), AT, "a", "en") != visit_confirmation_id(uuid.UUID(str(VISIT)), AT, "b", "en"), "moved away and back again is a new booking of that time"
 

@@ -1,6 +1,7 @@
 """The WhatsApp confirmation after a booking, as it goes into a chat the customer has open (VISIT_CONFIRM_WHATSAPP, 25 Dec 2026; docs/contracts/appointments.md "The confirmation on WhatsApp").
 
-Every sentence is one the owner has approved already (app/visits/texts.py and booking_texts.py, tests hold them to it): only the business's own name, address and map link are added, each on a line of its own, so they
+The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026); the other te, hi and kn sentences are owner approved unread, 24 Dec 2026, and read by no native speaker.
+Every sentence is also one of app/visits/texts.py or booking_texts.py (tests hold them to it): only the business's own name, address and map link are added, each on a line of its own, so they
 need no words in any language. No price, no advance. Any other language gets the English words. Outside the 24-hour window none of this is used: there the database fills an approved template."""
 
 # ruff: noqa: E501
@@ -18,29 +19,29 @@ SENTENCES: dict[str, dict[str, str]] = {
         "moved": "Your visit is moved to {when}.",
         "change": "To change it reply RESCHEDULE, to cancel reply CANCEL.",
     },
-    "te": {
-        "confirmed": "మీ సందర్శన {when} నిర్ధారించబడింది.",
-        "moved": "మీ సందర్శన {when} కి మార్చబడింది.",
-        "change": "మార్చడానికి RESCHEDULE, రద్దు చేయడానికి CANCEL అని జవాబు ఇవ్వండి.",
+    "te": {   # owner approved, 27 Dec 2026 (his own words); "moved" is a draft in the same style
+        "confirmed": "మీ visit confirm అయింది అండి 👍\n{when}.",
+        "moved": "మీ visit time మార్చాం అండి 👍\n{when}.",
+        "change": "Time మార్చాలంటే RESCHEDULE అని, వద్దనుకుంటే CANCEL అని reply చేయండి.",
     },
     "hi": {
-        "confirmed": "आपकी विज़िट {when} के लिए पक्की हो गई है।",
-        "moved": "आपकी विज़िट {when} पर कर दी गई है।",
-        "change": "बदलने के लिए RESCHEDULE, रद्द करने के लिए CANCEL लिखें।",
+        "confirmed": "आपकी विज़िट कन्फ़र्म हो गई है 👍\n{when}।",
+        "moved": "आपकी विज़िट का टाइम बदल दिया है 👍\n{when}।",
+        "change": "टाइम बदलना हो तो RESCHEDULE, कैंसल करना हो तो CANCEL लिखकर भेजिए।",
     },
     "kn": {
-        "confirmed": "ನಿಮ್ಮ ಭೇಟಿ {when} ದೃಢಪಟ್ಟಿದೆ.",
-        "moved": "ನಿಮ್ಮ ಭೇಟಿಯನ್ನು {when} ಕ್ಕೆ ಬದಲಿಸಲಾಗಿದೆ.",
-        "change": "ಬದಲಿಸಲು RESCHEDULE, ರದ್ದುಮಾಡಲು CANCEL ಎಂದು ಉತ್ತರಿಸಿ.",
+        "confirmed": "ನಿಮ್ಮ ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ 👍\n{when}.",
+        "moved": "ನಿಮ್ಮ ವಿಸಿಟ್ ಟೈಮ್ ಬದಲಿಸಿದ್ದೀವಿ 👍\n{when}.",
+        "change": "ಟೈಮ್ ಬದಲಿಸಬೇಕು ಅಂದ್ರೆ RESCHEDULE ಅಂತ, ಬೇಡ ಅಂದ್ರೆ CANCEL ಅಂತ ರಿಪ್ಲೈ ಮಾಡಿ.",
     },
 }  # fmt: skip
 
 # the promise in the chat's own "booked" and "moved" answers: with this feature on the message itself follows, or cannot go: either way nothing is promised
 BY_MESSAGE: dict[str, str] = {
     "en": " We will confirm it by message.",
-    "te": " సందేశం ద్వారా నిర్ధారిస్తాము.",
-    "hi": " हम संदेश से पक्का करेंगे।",
-    "kn": " ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತೇವೆ.",
+    "te": " Message లో confirm చేస్తాం.",
+    "hi": " हम मैसेज से कन्फ़र्म करेंगे।",
+    "kn": " ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕನ್ಫರ್ಮ್ ಮಾಡ್ತೀವಿ.",
 }  # fmt: skip
 
 

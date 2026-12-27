@@ -39,7 +39,7 @@ Offer a slot only when `free > 0`. `staff_id` shows that one person's slots.
 
 ## 5. What the assistant does by itself (no screen needed, but show it)
 Only when the owner switched on "the assistant may book visits" (My assistant settings, `may_book_visits`) and the visits module is on:
-* **WhatsApp**: a customer who writes about booking gets the next free times numbered ("Reply with the number"); the number books it (`source: "assistant"`); RESCHEDULE moves their own next visit; CANCEL cancels it. Fixed words, English first; Telugu, Hindi and Kannada are drafts that wait for a person until a native reader has checked them.
+* **WhatsApp**: a customer who writes about booking gets the next free times numbered ("Reply with the number"); the number books it (`source: "assistant"`); RESCHEDULE moves their own next visit; CANCEL cancels it, also "visit వద్దు" and the spoken forms in Telugu, Hindi and Kannada; "do not cancel" and "cancel my order" are not that, and a bare "వద్దు" cancels nothing (right after our visit message it is answered with the visit and the word CANCEL). A single word or number is answered in the language of our last message. Fixed words, English first; Telugu, Hindi and Kannada in everyday spoken words (27 Dec 2026), sent although no native reader has read them (owner approved unread, 24 Dec 2026).
 * **Phone**: when the caller (a customer with a lead) agreed to one of the offered times, it is booked when the call ends. A caller nobody knows yet still lands on Today ("a caller wants to visit on...") for a person to book.
   A call knows today and the next seven days (25 Dec 2026, migration 20261231998820): every free time (told to the assistant as ranges, so a free time the caller names is agreed to and booked), and which days are closed, full or over. A later date is never promised: the caller hears that somebody gets back to them (WhatsApp or a call), and the call is on Today as `follow_up_owed` with the number; the day and time they wished are in the call's `visit_asked` (`day_text`, `time_text`), also in the Today summary's `call_briefs`.
 * A visit the assistant booked is **confirmed by message on its own** (WhatsApp, through the outbox: consent, STOP, quiet hours 21:00 to 09:00 and the daily limit still apply), and gets the usual reminders (the evening before, and 2 hours before; settings under Reminders).
@@ -84,6 +84,16 @@ The outcome is in `store_visits.confirmation_result` (`sent` = handed to the out
 > 12 Test Street, Testville
 > https://maps.app.goo.gl/...
 > To change it reply RESCHEDULE, to cancel reply CANCEL.
+
+The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026): everyday English words in English letters, day and month too, the time with the part of the day. The other te, hi and kn texts follow the same style and were not read by a native speaker.
+> City Dental
+> మీ visit confirm అయింది అండి 👍
+> Monday, 28 December, ఉదయం 11 గంటలకి.
+> 12 Test Street, Testville
+> https://maps.app.goo.gl/...
+> Time మార్చాలంటే RESCHEDULE అని, వద్దనుకుంటే CANCEL అని reply చేయండి.
+
+**One confirmation** (27 Dec 2026): `POST /visits/{id}/messages` with `confirmation` answers with the message that is already there (`replayed: true`) when the present time was confirmed by the worker or by a person, in any language, and that message is waiting or was sent and not lost. A moved visit, a lost message or an advance still make a new one.
 
 **The template to submit at Meta, not submitted:** name `visit_booked`, category **utility**, purpose `visit`. `{{1}}` first name (sample "Ravi"), `{{2}}` business and address on one line (sample "City Dental, 12 Test Street, Testville"), `{{3}}` time (sample "Wed 04 Nov, 03:00 PM"). No map link: a template value here is plain text.
 * en: `Hello {{1}}, your booking with {{2}} is confirmed for {{3}}. To change the time or cancel, please reply here.`

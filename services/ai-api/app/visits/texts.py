@@ -4,13 +4,16 @@
 These are TEMPLATES, not model output: the same visit gives the same words. The money rule is not here: the outbox policy (job AT) decides what happens to the words, and a message that
 mentions an amount (an advance) is held for a person by it. English is the shop's own; every other language is a MACHINE DRAFT that no native reader has read. Telugu, Hindi and Kannada may be
 sent all the same: owner approved unread, 24 Dec 2026. In a language that is not in APPROVED_LANGUAGES (Tamil, Malayalam) the outbox is told the words are uncertain, and the message waits for a
-person (reason `uncertain`). Consent, STOP, quiet hours and the 24-hour rule are the outbox's and are the same for every language. Dates are written in the language's own weekday and month names; the time is 12-hour in English and 24-hour (HH:MM) elsewhere."""
+person (reason `uncertain`). Consent, STOP, quiet hours and the 24-hour rule are the outbox's and are the same for every language. Telugu, Hindi and Kannada are written the way people
+talk (27 Dec 2026): Telugu keeps the everyday English words in English letters, day and month too; Hindi and Kannada write them in their own letters. The time is 12-hour with the part of the day
+("ఉదయం 11 గంటలకి"); Tamil and Malayalam keep 24-hour (HH:MM). The Telugu confirmation is the owner's own choice (owner approved, 27 Dec 2026); the other te, hi and kn words are owner approved unread, 24 Dec 2026."""
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
+from app.telephony.clock_words import part_of_day
 from app.today.service import format_rupees
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -50,25 +53,25 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "when": "{weekday}, {day} {month} at {time}",
     },
     "te": {
-        "confirmation": "మీ సందర్శన {when} నిర్ధారించబడింది. మిమ్మల్ని కలవడానికి ఎదురుచూస్తున్నాము. మీ ప్లాన్లు మారితే దయచేసి మాకు తెలియజేయండి.",
-        "reminder": "గుర్తుచేస్తున్నాము: మీ సందర్శన {when} ఉంది. మిమ్మల్ని కలవడానికి ఎదురుచూస్తున్నాము.",
-        "offer": "మీ ఆసక్తికి ధన్యవాదాలు. మిమ్మల్ని స్వాగతించడానికి సంతోషిస్తాము. మీకు అనుకూలమైన రోజు, సమయం మాకు చెప్పండి.",
-        "advance": " స్లాట్ కోసం {amount} అడ్వాన్స్ అవసరం.",
-        "when": "{weekday}, {day} {month}, సమయం {time}",
+        "confirmation": "మీ visit confirm అయింది అండి 👍\n{when}.\nమీ కోసం ఎదురుచూస్తుంటాం. Plan ఏమైనా మారితే మాకు చెప్పండి.",
+        "reminder": "గుర్తు చేస్తున్నాం అండి, మీ visit ఉంది:\n{when}.\nమీ కోసం ఎదురుచూస్తుంటాం.",
+        "offer": "Interest చూపించినందుకు thanks అండి. మీరు వస్తే మాకు సంతోషం. మీకు ఏ రోజు, ఏ time వీలవుతుందో చెప్పండి.",
+        "advance": " Slot కోసం {amount} advance కావాలి.",
+        "when": "{weekday}, {day} {month}, {time}",
     },
     "hi": {
-        "confirmation": "आपकी विज़िट {when} के लिए पक्की हो गई है। हमें आपका इंतज़ार रहेगा। अगर आपका कार्यक्रम बदले तो कृपया हमें बताएँ।",
-        "reminder": "याद दिलाना: आपकी विज़िट {when} है। हमें आपका इंतज़ार रहेगा।",
-        "offer": "आपकी रुचि के लिए धन्यवाद। हमें आपका स्वागत करके खुशी होगी। कृपया बताएँ कि आपके लिए कौन सा दिन और समय ठीक रहेगा।",
+        "confirmation": "आपकी विज़िट कन्फ़र्म हो गई है 👍\n{when}।\nहम आपका इंतज़ार करेंगे। प्लान बदले तो हमें बता दीजिए।",
+        "reminder": "याद दिला रहे हैं, आपकी विज़िट है:\n{when}।\nहम आपका इंतज़ार करेंगे।",
+        "offer": "इंटरेस्ट दिखाने के लिए थैंक्यू। आप आएँगे तो हमें खुशी होगी। बताइए, आपके लिए कौन सा दिन और टाइम ठीक रहेगा।",
         "advance": " स्लॉट के लिए {amount} एडवांस चाहिए।",
-        "when": "{weekday}, {day} {month}, समय {time}",
+        "when": "{weekday}, {day} {month}, {time}",
     },
     "kn": {
-        "confirmation": "ನಿಮ್ಮ ಭೇಟಿ {when} ದೃಢಪಟ್ಟಿದೆ. ನಿಮ್ಮನ್ನು ಭೇಟಿಯಾಗಲು ಕಾಯುತ್ತಿದ್ದೇವೆ. ನಿಮ್ಮ ಭೇಟಿಯಲ್ಲಿ ಬದಲಾವಣೆ ಇದ್ದಲ್ಲಿ ದಯವಿಟ್ಟು ನಮಗೆ ತಿಳಿಸಿ.",
-        "reminder": "ಜ್ಞಾಪನೆ: ನಿಮ್ಮ ಭೇಟಿ {when} ಇದೆ. ನಿಮ್ಮನ್ನು ನಿರೀಕ್ಷಿಸುತ್ತಿದ್ದೇವೆ.",
-        "offer": "ನಿಮ್ಮ ಆಸಕ್ತಿಗೆ ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮನ್ನು ಸ್ವಾಗತಿಸಲು ಸಂತೋಷ. ನಿಮಗೆ ಅನುಕೂಲವಾದ ದಿನ ಮತ್ತು ಸಮಯವನ್ನು ತಿಳಿಸಿ.",
-        "advance": " ಸ್ಲಾಟ್‌ಗಾಗಿ {amount} ಮುಂಗಡ ಬೇಕು.",
-        "when": "{weekday}, {day} {month}, ಸಮಯ {time}",
+        "confirmation": "ನಿಮ್ಮ ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ 👍\n{when}.\nನಿಮಗಾಗಿ ಕಾಯ್ತಾ ಇರ್ತೀವಿ. ಪ್ಲಾನ್‌ನಲ್ಲಿ ಚೇಂಜ್ ಇದ್ರೆ ನಮಗೆ ಹೇಳಿ.",
+        "reminder": "ನೆನಪಿಸ್ತಾ ಇದ್ದೀವಿ, ನಿಮ್ಮ ವಿಸಿಟ್ ಇದೆ:\n{when}.\nನಿಮಗಾಗಿ ಕಾಯ್ತಾ ಇರ್ತೀವಿ.",
+        "offer": "ಇಂಟರೆಸ್ಟ್ ತೋರಿಸಿದ್ದಕ್ಕೆ ಥ್ಯಾಂಕ್ಸ್. ನೀವು ಬಂದ್ರೆ ನಮಗೆ ಖುಷಿ. ನಿಮಗೆ ಯಾವ ದಿನ, ಯಾವ ಟೈಮ್ ಸರಿ ಹೋಗುತ್ತೆ ಹೇಳಿ.",
+        "advance": " ಸ್ಲಾಟ್‌ಗೆ {amount} ಅಡ್ವಾನ್ಸ್ ಬೇಕು.",
+        "when": "{weekday}, {day} {month}, {time}",
     },
     "ta": {
         "confirmation": "உங்கள் வருகை {when} பதிவு செய்யப்பட்டுள்ளது. உங்களை சந்திக்க காத்திருக்கிறோம். உங்கள் திட்டம் மாறினால் தயவுசெய்து எங்களுக்குத் தெரிவிக்கவும்.",
@@ -91,11 +94,38 @@ def is_approved(language: str) -> bool:
     return language in APPROVED_LANGUAGES
 
 
+# "at 1", "at 11", "at 11:30" after the part of the day
+_CLOCK: dict[str, tuple[str, str, str]] = {
+    "te": ("{h} గంటకి", "{h} గంటలకి", "{h}:{m} కి"),
+    "hi": ("{h} बजे", "{h} बजे", "{h}:{m} बजे"),
+    "kn": ("{h} ಗಂಟೆಗೆ", "{h} ಗಂಟೆಗೆ", "{h}:{m} ಕ್ಕೆ"),
+}
+
+
 def _time(language: str, at: datetime) -> str:
     if language == "en":
         hour = at.hour % 12 or 12
         return f"{hour}:{at.minute:02d} {'am' if at.hour < 12 else 'pm'}"
+    if language in _CLOCK:
+        hour, sharp = at.hour % 12 or 12, at.minute == 0
+        one, many, minutes = _CLOCK[language]
+        return f"{part_of_day(at.hour * 60 + at.minute, language)} " + ((one if hour == 1 else many) if sharp else minutes).format(h=hour, m=f"{at.minute:02d}")
     return f"{at.hour:02d}:{at.minute:02d}"
+
+
+def when_text(language: str, starts_at: datetime) -> str:
+    """One time in the language's own order: "Tuesday, 3 November at 11:00 am", "Tuesday, 3 November, ఉదయం 11 గంటలకి" (India time)."""
+    language = language if language in TEMPLATES else "en"
+    local = starts_at.astimezone(IST)
+    spelled = "en" if language == "te" else language   # Telugu says the day and the month in English
+    return TEMPLATES[language]["when"].format(
+        weekday=WEEKDAYS[spelled][local.weekday()],
+        day=local.day,
+        month=MONTHS[spelled][local.month - 1],
+        monthnum=f"{local.month:02d}",
+        year=local.year,
+        time=_time(language, local),
+    )
 
 
 def render(
@@ -108,16 +138,7 @@ def render(
         return words["offer"]
     if starts_at is None:
         raise ValueError("a confirmation or a reminder needs the visit's start")
-    local = starts_at.astimezone(IST)
-    when = words["when"].format(
-        weekday=WEEKDAYS[language][local.weekday()],
-        day=local.day,
-        month=MONTHS[language][local.month - 1],
-        monthnum=f"{local.month:02d}",
-        year=local.year,
-        time=_time(language, local),
-    )
-    text = words[kind].format(when=when)
+    text = words[kind].format(when=when_text(language, starts_at))
     if kind == "confirmation" and advance_paise:
         text += words["advance"].format(amount=format_rupees(advance_paise))
     return text

@@ -3,7 +3,8 @@
   "book" / "appointment" / "visit" ...  -> the next free times, numbered ("Reply with the number")
   "1", "2", "3" (only a number)         -> that time from the LAST offer is booked (the database holds the offer: nothing is guessed from words)
   RESCHEDULE / "change"                 -> new free times for their own next visit; the number moves it
-  CANCEL                                -> their own next visit is cancelled
+  CANCEL / "visit వద్దు"                 -> their own next visit is cancelled ("do not cancel" and "cancel my order" are not that)
+  "వద్దు" alone, right after our visit message -> which visit it is and how to cancel it: nothing is cancelled on a bare no
 
 A business that saved no opening hours has no times to offer: the team gets ONE open item with a fixed text ("Visit request: read the chat ...") and the reply says so. No date is read, asked or
 promised here. RESCHEDULE and CANCEL always go to the team there: they add or change that item to "Visit request changed: read the chat". When it cannot be written down, nothing is promised.
@@ -29,8 +30,22 @@ from app.visits import confirm_texts
 logger = logging.getLogger("app.autoreply.booking")
 
 _CHOICE = re.compile(r"^\s*([1-9])\s*[.)]?\s*$")
-_CANCEL = re.compile(r"(\bcancel\b|\bcancell?ation\b|రద్దు|रद्द|ರದ್ದು)", re.IGNORECASE)
-_RESCHEDULE = re.compile(r"(\breschedule\b|\bre-schedule\b|\bpostpone\b|\bchange (the |my )?(time|date|slot|visit|appointment)|మార్చ(?![ి్])|(?:టైమ్|టైం|సమయం)\S*\s+మార్చి\s.*పెట్ట|बदल|ಬದಲ)", re.IGNORECASE)
+_CANCEL = re.compile(r"(\bcancel\b|\bcancell?ation\b|రద్దు|క్యాన్సి?ల్|కాన్సిల్|कैंसि?ल|रद्द|ರದ್ದು|ಕ್ಯಾನ್ಸಲ್)", re.IGNORECASE)
+# "do not cancel": the visit stays (27 Dec 2026)
+_KEEP = re.compile(r"(\b(?:don'?t|don’t|do not|not to|never)\s+cancel\b|(?:\bcancel|క్యాన్సి?ల్|కాన్సిల్|రద్దు)\s*(?:వద్దు|చే(?:య|యొ|యవ)?(?:కండి|కు|ద్దు|ొద్దు)|\b(?:vaddu|oddu|che?y(?:akandi|oddu|avaddu))\b)"
+                   r"|(?:\bcancel|कैंसि?ल|रद्द)\s*(?:मत|नहीं|न\s+कर|\b(?:mat|nahi)\b)|(?:\bcancel|ಕ್ಯಾನ್ಸಲ್|ರದ್ದು)\s*(?:ಬೇಡ|ಮಾಡ(?:ಬೇಡ|್ಬೇಡ)|\b(?:beda|madbeda|maadbeda)))", re.IGNORECASE)
+# "cancel my order" names something else than the visit: a person or the usual reply answers it (27 Dec 2026)
+_ORDER = re.compile(r"(\borders?\b|ఆర్డర్|ऑर्डर|ಆರ್ಡರ್)", re.IGNORECASE)
+_VISIT_WORD = r"(?:visit|appointment|booking|slot|విజిట్|అపాయింట్\S*మెంట్|బుకింగ్|विज़िट|विजिट|अपॉइंटमेंट|बुकिंग|ವಿಸಿಟ್|ಭೇಟಿ|ಅಪಾಯಿಂಟ್\S*ಮೆಂಟ್|ಬುಕಿಂಗ್)"
+_VISIT = re.compile(_VISIT_WORD, re.IGNORECASE)
+_NO = r"(?:వద్దు(?:\s*అండి|ండి)?|vaddu(?:\s*andi)?|oddu|नहीं\s*चाहिए|नहीं|nahi(?:n)?\s*chahiye|nahi(?:n)?|ಬೇಡ(?:\s*ರಿ)?|beda|no(?:\s*,?\s*thanks?(?:\s*you)?)?)"
+# the WHOLE message is "no": it says what about only as an answer to our own visit message, and even then the visit is not cancelled on it (_answered_no)
+_ONLY_NO = re.compile(rf"^\s*{_NO}\s*[.!]*\s*$", re.IGNORECASE)
+# the whole message is "visit వద్దు": their visit, if they have one, is cancelled
+_NO_VISIT = re.compile(rf"^\s*(?:నా\s+|నాకు\s+|naa?\s+|my\s+|मेरी\s+|मुझे\s+|ನನ್ನ\s+|ನನಗೆ\s+)?{_VISIT_WORD}\s+(?:వద్దు(?:\s*అండి|ండి)?|vaddu(?:\s*andi)?|नहीं\s*चाहिए|nahi(?:n)?\s*chahiye|ಬೇಡ|beda)\s*[.!]*\s*$", re.IGNORECASE)
+_ONE_WORD = re.compile(r"^\s*(?:[1-9]\s*[.)]?|cancel|reschedule)\s*[.!]*\s*$", re.IGNORECASE)   # says nothing about the language it is written in
+_RESCHEDULE = re.compile(r"(\breschedule\b|\bre-schedule\b|\bpostpone\b|\bchange (the |my )?(time|date|slot|visit|appointment)|మార్చ(?![ి్])|(?:టైమ్|టైం|సమయం)\S*\s+మార్చి\s.*పెట్ట|बदल|ಬದಲ"
+                         r"|\b(?:time|date|day|slot|visit|appointment)\s+(?:change|marpu)\s*(?:చే|కావ|कर|ಮಾಡ|ಬೇಕ|chey|chei|kar|maad|mad)|(?:టైమ్|టైం|విజిట్)\s*(?:ని\s*)?(?:చేంజ్|ఛేంజ్)|(?:टाइम|विज़िट)\s*चेंज|(?:ಟೈಮ್|ವಿಸಿಟ್)\s*ಚೇಂಜ್|\btime\s+(?:ni\s+)?maa?r?ch(?:andi|ali|aali|u|agalara)\b)", re.IGNORECASE)
 # (మార్చి is the month of March: only మార్చు, మార్చండి, మార్చాలి ... mean "change", and "టైమ్ మార్చి ... పెట్టండి": change the time and set ...)
 # "I can't visit / can't come" asks for no visit (unless the same message asks to book one)
 _CANNOT = re.compile(r"(\b(can'?t|can’t|cannot|can not|unable to|won'?t be able to|won’t be able to)\s+(visit|come|make it)\b|రాలే[నమ]|नहीं आ (सक|पा)|ಬರಲು ಆಗ(ುವುದಿಲ್ಲ|ುತ್ತಿಲ್ಲ|ಲ್ಲ|ಲ್ವ))", re.IGNORECASE)
@@ -65,6 +80,22 @@ def _by_a_person(have: dict[str, Any]) -> bool:
     return have.get("request_open") is True or have.get("no_hours") is True
 
 
+def _last_said(item: dict[str, Any]) -> str:
+    """The message right before this one, when it was ours; else nothing."""
+    history = item.get("history")
+    last = history[-1] if isinstance(history, list) and history else None
+    return str(last.get("text") or "") if isinstance(last, dict) and last.get("who") == "business" else ""
+
+
+_LETTERS = {"te": re.compile("[\u0c00-\u0c7f]"), "hi": re.compile("[\u0900-\u097f]"), "kn": re.compile("[\u0c80-\u0cff]")}
+
+
+def _language_said(text: str) -> str:
+    """The language one of our own messages is written in: by its letters (English words, an address and a link stand in every one of them)."""
+    count, language = max((len(letters.findall(text)), language) for language, letters in _LETTERS.items())
+    return language if count >= 10 else "en"
+
+
 def _parse(value: Any) -> datetime:
     return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
 
@@ -80,12 +111,18 @@ class BookingFlow:
             return None
         tenant, lead = uuid.UUID(str(item["tenant_id"])), uuid.UUID(str(item["lead_id"]))
         enquiry = uuid.UUID(str(item["enquiry_id"]))
-        language = detect_owner_language(text)
+        language: str = detect_owner_language(text)
+        if _ONE_WORD.match(text) or _ONLY_NO.match(text):   # "CANCEL", "1": answered in the language of the message it answers
+            language = _language_said(_last_said(item)) if language == "en" else language
         language = language if language in bt.TEMPLATES else "en"   # a customer in a language without words here gets English
         choice = _CHOICE.match(text)
         if choice:
             return self._choose(token, tenant, lead, int(choice.group(1)), enquiry, language)
-        if _CANCEL.search(text):
+        if _ONLY_NO.match(text):
+            return self._answered_no(token, tenant, lead, language, item)
+        if _NO_VISIT.match(text):
+            return self._cancel(token, tenant, lead, language, enquiry) if self._repo.next_visit(token, tenant, lead).get("visit_id") is not None else None
+        if _CANCEL.search(text) and not _KEEP.search(text) and (_VISIT.search(text) or not _ORDER.search(text)):
             return self._cancel(token, tenant, lead, language, enquiry)
         if _RESCHEDULE.search(text):
             return self._offer(token, tenant, lead, language, enquiry, moving=True)
@@ -101,6 +138,14 @@ class BookingFlow:
             text = confirm_texts.without_promise(text, language)
             gloss = confirm_texts.without_promise(gloss, "en") if gloss is not None else None
         return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_approved(language))
+
+    def _answered_no(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, item: dict[str, Any]) -> BookingReply | None:
+        """A bare "వద్దు" cancels nothing by itself. Right after our own message that explains CANCEL, a customer who has a visit hears which visit it is and the two words; anywhere else it is an ordinary message."""
+        said = _last_said(item)
+        if "RESCHEDULE" not in said or "CANCEL" not in said:
+            return None
+        have = self._repo.next_visit(token, tenant, lead)
+        return self._say("have_visit", language, starts_at=_parse(have["starts_at"])) if have.get("visit_id") is not None else None
 
     def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, moving: bool, kind: bt.Kind = "offer", cannot: bool = False) -> BookingReply | None:
         visit: uuid.UUID | None = None

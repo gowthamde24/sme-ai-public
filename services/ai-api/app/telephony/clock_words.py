@@ -72,6 +72,11 @@ def _part(minute: int, language: str) -> str:
     return nfc([word for start, word in _PARTS[language] if start <= minute % 1440][-1])
 
 
+def part_of_day(minute: int, language: str) -> str:
+    """The word for the part of the day, for a time written in figures ("ఉదయం 11 గంటలకి")."""
+    return _part(minute, language)
+
+
 def _split(minute: int) -> tuple[int, int]:
     return (minute // 60) % 12 or 12, minute % 60
 

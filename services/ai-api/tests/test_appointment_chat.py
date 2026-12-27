@@ -250,7 +250,7 @@ def test_telugu_goes_out_and_carries_an_english_gloss() -> None:
     f, _ = flow()
     r = f.handle("tok", item("అపాయింట్‌మెంట్ బుక్ చేయాలి"))
     assert r is not None and r.language == "te" and r.hold is False and r.gloss_en is not None and r.gloss_en.startswith("These times are free")
-    assert "1) మంగళవారం, 3 నవంబర్" in r.text
+    assert "1) Tuesday, 3 November, ఉదయం 11 గంటలకి\n2) Tuesday, 3 November, ఉదయం 11:30 కి" in r.text
 
 
 def test_every_booking_reply_goes_out_and_keeps_the_parts_of_the_english_one() -> None:

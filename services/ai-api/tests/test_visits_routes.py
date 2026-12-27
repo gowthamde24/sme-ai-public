@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -28,7 +29,7 @@ from app.visits.errors import (
     VisitStateError,
 )
 from tests.fakes import TENANT_A, auth, make_client
-from tests.outbox_fakes import FakeOutbox, call_row
+from tests.outbox_fakes import FakeOutbox, call_row, message_row
 from tests.visits_fakes import LEAD, FakeVisits, visit_row
 
 V1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"
@@ -604,6 +605,55 @@ def test_a_visit_in_the_wrong_state_makes_no_message(w: World) -> None:
     assert w.outbox.names().count("outbox_claim_due") == 0
 
 
+# ---- one confirmation for one visit and time (27 Dec 2026): the worker sends one by itself, and this route could send a second
+def confirmed_by(w: World, message: uuid.UUID, *, sent: bool = True, **row: object) -> None:
+    w.db.rows[V1] = visit_row(V1, status="confirmed", confirmation_message_id=str(message), confirmation_sent=sent, **row)
+    w.outbox.messages[str(message)] = message_row(message, status="sent" if sent else "queued", category="visit", source="system")
+
+
+def ask_confirmation(w: World, language: str = "en") -> dict[str, object]:
+    r = w.call("POST", f"/visits/{V1}/messages", "a_owner", {"kind": "confirmation", "language": language})
+    assert r.status_code == 200
+    return r.json()  # type: ignore[no-any-return]
+
+
+@pytest.mark.parametrize("sent", [True, False])
+@pytest.mark.parametrize("by", ["worker", "worker, switch off", "person"])
+def test_a_visit_that_has_its_confirmation_gets_no_second_one(w: World, by: str, sent: bool) -> None:
+    from app.scheduler.tick import confirmation_message_id, visit_confirmation_id
+
+    at = datetime.fromisoformat(visit_row(V1)["starts_at"])
+    v = uuid.UUID(V1)
+    made = {"worker": visit_confirmation_id(v, at, "2026-10-01T00:00:00+00:00", "te"), "worker, switch off": confirmation_message_id(v, at, "te"), "person": service.message_id(v, "confirmation", at, "te", None)}[by]
+    confirmed_by(w, made, sent=sent)
+    if by == "worker":
+        w.client.app.state.runtime = replace(w.client.app.state.runtime, visit_confirm=True)  # type: ignore[attr-defined]
+        w.db.preview = {"will_send": True, "reason": None, "ticked": True, "when": "done"}
+    got = ask_confirmation(w)
+    assert "visit_send_message" not in w.db.names(), "the customer has it already"
+    assert got["replayed"] is True and got["message"]["id"] == str(made) and got["dispatched"] is None  # type: ignore[index]
+
+
+def test_a_new_time_a_lost_message_or_an_advance_still_makes_a_new_confirmation(w: World) -> None:
+    from app.scheduler.tick import confirmation_message_id
+
+    at = datetime.fromisoformat(visit_row(V1)["starts_at"])
+    old = confirmation_message_id(uuid.UUID(V1), at - timedelta(days=1), "en")   # the confirmation of the time before it was moved
+    confirmed_by(w, old)
+    ask_confirmation(w)
+    now = confirmation_message_id(uuid.UUID(V1), at, "en")
+    confirmed_by(w, now)
+    w.db.rows[V1]["confirmation_sent"] = False   # sent, but WhatsApp did not deliver it
+    ask_confirmation(w)
+    confirmed_by(w, now, advance_requested=True, advance_paise=50000)
+    ask_confirmation(w)
+    assert w.db.names().count("visit_send_message") == 3
+    w.client.app.state.runtime = replace(w.client.app.state.runtime, visit_confirm=True)  # type: ignore[attr-defined]
+    confirmed_by(w, uuid.uuid4())   # the worker's, and the database says the present time was not confirmed
+    ask_confirmation(w)
+    assert w.db.names().count("visit_send_message") == 4
+
+
 # ---------------------------------------------------------------------------------------------- "offer a store visit"
 def test_offering_a_visit_declines_the_call_and_makes_the_offer_in_one_call(w: World) -> None:
     r = w.call("POST", f"/call-requests/{C1}/offer-visit", "a_owner", {"language": "en"})
@@ -664,13 +714,14 @@ def test_every_kind_exists_in_every_language_and_names_the_day_in_that_language(
     words = texts.render(kind, language, START)  # type: ignore[arg-type]
     assert 20 < len(words) < 500 and "{" not in words and "}" not in words
     if kind != "offer":
-        assert texts.WEEKDAYS[language][0] in words, "Monday in the language"
+        spelled = "en" if language == "te" else language   # Telugu says the day and the month in English (owner, 27 Dec 2026)
+        assert texts.WEEKDAYS[spelled][0] in words, "Monday in the language"
         if (
             language == "ta"
         ):  # Tamil dates are numbers: the month names end in a word the policy reads as tax
             assert "5-10-2026" in words
         else:
-            assert texts.MONTHS[language][9] in words, "October in the language"
+            assert texts.MONTHS[spelled][9] in words, "October in the language"
         assert "5" in words
     assert "₹" not in words, "no money in a confirmation, a reminder or an offer without an advance"
 
@@ -683,7 +734,7 @@ def test_the_time_is_india_time_whatever_the_zone_of_the_instant() -> None:
     assert texts.render("reminder", "en", other_zone) == words, (
         "the same instant gives the same words"
     )
-    assert "00:30" in texts.render("reminder", "hi", utc) and "मंगलवार" in texts.render(
+    assert "रात 12:30 बजे" in texts.render("reminder", "hi", utc) and "मंगलवार" in texts.render(
         "reminder", "hi", utc
     )
 
