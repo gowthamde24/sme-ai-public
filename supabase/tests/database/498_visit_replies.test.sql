@@ -59,16 +59,21 @@ insert into public.outbox_settings (tenant_id, auto_send_enabled, per_customer_d
 insert into integrations.whatsapp_accounts (tenant_id, waba_id, phone_number_id, token_ref, status) values (tests.tid('a'), '1234567890', '9876543210', 'WA_TOKEN_A', 'active');
 
 -- A. who may
-select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('scheduler_visit_words_pending', 'scheduler_visit_words_seen', 'scheduler_visit_words_submit')
-  and p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 3::bigint, 'A1 three security-definer functions, signed-in only, search_path fixed');
-select is((select count(*) from information_schema.role_table_grants where table_schema = 'workspace' and table_name = 'visit_words' and grantee in ('anon', 'authenticated', 'PUBLIC', 'service_role')), 0::bigint, 'A2 the table is closed to every client role');
-select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid = 'workspace.visit_words'::regclass), 'A3 row security on and forced');
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('scheduler_visit_words_pending', 'scheduler_visit_words_seen', 'scheduler_visit_words_submit', 'scheduler_visit_wish')
+  and p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 4::bigint, 'A1 four security-definer functions, signed-in only, search_path fixed');
+select is((select count(*) from information_schema.role_table_grants where table_schema = 'workspace' and table_name in ('visit_words', 'visit_asks') and grantee in ('anon', 'authenticated', 'PUBLIC', 'service_role')), 0::bigint, 'A2 the tables are closed to every client role');
+select ok((select bool_and(relrowsecurity and relforcerowsecurity) from pg_class where oid in ('workspace.visit_words'::regclass, 'workspace.visit_asks'::regclass)), 'A3 row security on and forced');
 select is(pg_temp.sc('a_owner', 'select public.scheduler_visit_words_pending(5)::text'), 'ERR:42501', 'A4 the Owner is not the worker');
 select is(pg_temp.sc('b_owner', 'select public.scheduler_visit_words_pending(5)::text'), 'ERR:42501', 'A5 nor another business');
 select is(pg_temp.sc('a_owner', format('select public.scheduler_visit_words_seen(%L)::text', tests.rid('x'))), 'ERR:42501', 'A6 marking is the worker''s');
 select is(pg_temp.answer('x', 'Hello there', 'a_owner'), 'ERR:42501', 'A7 answering too');
 select is(pg_temp.w('select public.scheduler_visit_words_pending(0)::text'), 'ERR:22023', 'A8 a limit of zero is refused');
 select is(has_function_privilege('authenticated', 'app.visit_answer(uuid, uuid)', 'execute') or has_function_privilege('authenticated', 'app.visit_told_lately(public.store_visits, timestamptz)', 'execute'), false, 'A9 the inner rules are nobody''s to call');
+
+select is(pg_temp.sc('a_owner', format($q$select public.scheduler_visit_wish(%L, 'cancel')::text$q$, tests.rid('x'))), 'ERR:42501', 'A10 the Owner cannot use the customer''s door');
+select is(pg_temp.sc('b_owner', format($q$select public.scheduler_visit_wish(%L, 'cancel')::text$q$, tests.rid('x'))), 'ERR:42501', 'A11 nor another business');
+select is(pg_temp.w(format($q$select public.scheduler_visit_wish(%L, 'cancel')::text$q$, tests.rid('x'))), 'ERR:23503', 'A12 a message that is not there');
+select is(pg_temp.w(format($q$select public.scheduler_visit_wish(%L, 'number')::text$q$, tests.rid('x'))), 'ERR:22023', 'A13 a number without a number');
 
 -- B. the owner's test of 27 Dec: booked and confirmed at 17:49, "Reschedule" at 18:07, every reply switch off
 select pg_temp.pin('2026-11-03T17:49:00+05:30');
@@ -219,6 +224,112 @@ select is((select count(*) from public.outbox_messages where lead_id = tests.rid
 select pg_temp.pin('2026-11-09T12:05:00+05:30');
 select pg_temp.sc('a_owner', format($q$select public.visit_change(%L, %L, '2026-11-12', '15:00', null, null, null, null)::text$q$, tests.tid('a'), tests.rid('x1')));
 select is(pg_temp.confirm('x1', false), 'sent', 'I5 moved after it: the new time is confirmed');
+
+-- J. which visit
+create function pg_temp.wish(p_id text, p_wish text, p_n integer default null) returns text language sql as $$
+  select pg_temp.j(r, 'status') || coalesce('/' || (select x from unnest(array['j1', 'j2', 'k1', 'k2', 'l1', 'n1']) x where tests.rid(x)::text = pg_temp.j(r, 'visit_id')), '')
+    from (select pg_temp.w(format('select public.scheduler_visit_wish(%L, %L, %L)::text', tests.rid(p_id), p_wish, p_n)) as r) q $$;
+insert into public.assistant_settings (tenant_id, assistant_name, voice_persona, main_language, auto_switch_language, allow_english_mixing, style, speed, may_answer_prices, may_book_visits, may_send_media,
+                                      may_talk_dues, max_discount_percent, handover_owner_asked, handover_upset, call_days, call_from_minute, call_to_minute)
+values (tests.tid('a'), 'Lakshmi', 'female_warm', 'te', true, true, 'warm', 1.0, false, true, false, false, 0, true, true, array[1, 2, 3, 4, 5, 6]::smallint[], 600, 1140);
+update public.outbox_settings set per_customer_daily_limit = 10 where tenant_id = tests.tid('a');
+select pg_temp.pin('2026-11-16T10:00:00+05:30');
+select pg_temp.mk(x), pg_temp.says(x || '_hi', x, '2026-11-16T09:50:00+05:30', 'Hello') from unnest(array['j', 'k', 'l', 'm', 'n']) x;
+-- j: two visits, the last message was about the later one
+select pg_temp.book('j1', 'j', '11:00', '2026-11-17'); select pg_temp.confirm('j1');
+select pg_temp.pin('2026-11-16T10:01:00+05:30');
+select pg_temp.book('j2', 'j', '15:00', '2026-11-18'); select pg_temp.confirm('j2');
+select pg_temp.pin('2026-11-16T10:10:00+05:30');
+select pg_temp.says('j_a', 'j', '2026-11-16T10:09:50+05:30', 'cancel');
+select is(pg_temp.wish('j_a', 'cancel'), 'wait', 'J1 ten seconds old: not yet');
+select is((pg_temp.v('j1')).status || (pg_temp.v('j2')).status, 'confirmedconfirmed', 'J2 (nothing happened)');
+select pg_temp.pin('2026-11-16T10:10:20+05:30');
+select is(pg_temp.wish('j_a', 'cancel'), 'cancelled/j2', 'J3 the visit our last message was about, not the earliest');
+select is(pg_temp.wish('j_a', 'cancel'), 'cancelled/j2', 'J4 the same message again (two workers, an answer lost): the same answer');
+select ok(pg_temp.has('j_a'), 'J5 and it is offered again until its answer went');
+select pg_temp.pin('2026-11-16T10:10:50+05:30');
+select pg_temp.says('j_b', 'j', '2026-11-16T10:10:22+05:30', 'cancel please');
+select is(pg_temp.has('j_a'), false, 'J6 only the newest message is handed over');
+select is(pg_temp.item('j_b') -> 'earlier', '["cancel"]'::jsonb, 'J7 with the unanswered one before it');
+select is(pg_temp.wish('j_b', 'cancel'), 'cancelled/j2', 'J8 "cancel please" is about the same visit...');
+select is((pg_temp.v('j1')).status, 'confirmed', 'J9 ...the other visit stays');
+select pg_temp.answer('j_b', 'Your visit is cancelled.');
+select is(pg_temp.has('j_b'), false, 'J10 answered once');
+select pg_temp.pin('2026-11-16T10:30:00+05:30');
+select pg_temp.says('j_c', 'j', '2026-11-16T10:29:00+05:30', 'cancel');
+select is(pg_temp.wish('j_c', 'cancel'), 'visit/j1', 'J11 later: the last message was about a cancelled visit, so the other one is asked about, not cancelled');
+select pg_temp.answer('j_c', 'You already have a visit on Tuesday. To change it reply RESCHEDULE, to cancel reply CANCEL.');
+select pg_temp.pin('2026-11-16T10:32:00+05:30');
+select pg_temp.says('j_d', 'j', '2026-11-16T10:31:00+05:30', 'cancel');
+select is(pg_temp.wish('j_d', 'cancel'), 'cancelled/j1', 'J12 and a second CANCEL to that question cancels it');
+-- k: two visits and no message of ours says which
+select pg_temp.pin('2026-11-16T11:00:00+05:30');
+select pg_temp.book('k1', 'k', '11:30', '2026-11-17'); select pg_temp.book('k2', 'k', '15:30', '2026-11-18');
+select pg_temp.says('k_a', 'k', '2026-11-16T10:59:00+05:30', 'cancel');
+select is(pg_temp.wish('k_a', 'cancel'), 'which', 'J13 not clear which: asked');
+select is((pg_temp.v('k1')).status || (pg_temp.v('k2')).status, 'bookedbooked', 'J14 nothing is cancelled');
+select pg_temp.pin('2026-11-16T11:03:00+05:30');
+select pg_temp.says('k_b', 'k', '2026-11-16T11:02:00+05:30', '7');
+select is(pg_temp.wish('k_b', 'number', 7), 'which', 'J15 a number that is not on the list: asked again');
+select pg_temp.pin('2026-11-16T11:05:00+05:30');
+select pg_temp.says('k_c', 'k', '2026-11-16T11:04:00+05:30', '2');
+select is(pg_temp.wish('k_c', 'number', 2), 'cancelled/k2', 'J16 the number names the visit');
+select is((pg_temp.v('k1')).status, 'booked', 'J17 the other one stays');
+select pg_temp.pin('2026-11-16T11:07:00+05:30');
+select pg_temp.says('k_d', 'k', '2026-11-16T11:06:00+05:30', '1');
+select is(pg_temp.wish('k_d', 'number', 1), 'none', 'J18 the question is used up: a number is an ordinary message');
+-- l: what they wrote last counts; "tell" changes nothing; move names the same visit
+select pg_temp.pin('2026-11-16T12:00:00+05:30');
+select pg_temp.book('l1', 'l', '12:00', '2026-11-17'); select pg_temp.confirm('l1');
+select pg_temp.pin('2026-11-16T12:10:00+05:30');
+select pg_temp.says('l_a', 'l', '2026-11-16T12:09:00+05:30', 'Cancel'); select pg_temp.says('l_b', 'l', '2026-11-16T12:09:10+05:30', 'Sorry, do not cancel, I will come');
+select is(pg_temp.wish('l_a', 'cancel'), 'newer', 'J19 a newer message is there: not carried out');
+select is(pg_temp.wish('l_b', 'tell'), 'visit/l1', 'J20 they hear which visit they have');
+select is(pg_temp.wish('l_b', 'move'), 'visit/l1', 'J21 a move names the visit too');
+select is((pg_temp.v('l1')).status, 'confirmed', 'J22 it stays');
+create or replace function app.appointment_assistant_may(p_tenant uuid) returns boolean language sql stable security definer set search_path = '' as $$ select false $$;
+select is(pg_temp.wish('l_b', 'cancel'), 'off/l1', 'J23 where the assistant may not: nothing is cancelled');
+select is((pg_temp.v('l1')).status, 'confirmed', 'J24 (still there)');
+create or replace function app.appointment_assistant_may(p_tenant uuid) returns boolean language sql stable security definer set search_path = '' as $$ select true $$;
+-- the move, twice the same message
+select pg_temp.sc('a_owner', format($q$select public.visit_settings_set(%L, %L::jsonb, '{}'::date[], 30, 8)$q$, tests.tid('a'),
+  (select jsonb_object_agg(d, jsonb_build_object('open', '09:00', 'close', '20:00')) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d)::text));
+select pg_temp.w(format($q$select public.appointment_offer_slots(%L, %L, 'en', 3, 5, %L)::text$q$, tests.tid('a'), tests.rid('l'), tests.rid('l1')));
+select pg_temp.pin('2026-11-16T12:12:00+05:30');
+update public.booking_offers set created_at = '2026-11-16T12:10:30+05:30' where lead_id = tests.rid('l');   -- (its clock is the database's own)
+select pg_temp.says('l_c', 'l', '2026-11-16T12:11:00+05:30', '1');
+create function pg_temp.choose() returns text language sql as $$ select pg_temp.w(format('select public.appointment_book_choice(%L, %L, 1, %L)::text', tests.tid('a'), tests.rid('l'),
+  extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment:' || tests.tid('a') || ':' || tests.rid('l') || ':' || tests.rid('l_c')))) $$;
+create temp table chose as select pg_temp.choose() as r;
+select is(pg_temp.j((select r from chose), 'moved'), 'true', 'J25 moved');
+select is((pg_temp.item('l_c') ->> 'move_offer')::boolean, true, 'J26 its answer did not go: the number is still an answer to the offer');
+select is(pg_temp.j(pg_temp.choose(), 'replayed') || pg_temp.j(pg_temp.choose(), 'moved') || (pg_temp.j(pg_temp.choose(), 'starts_at') = pg_temp.j((select r from chose), 'starts_at'))::text, 'truetruetrue', 'J27 the same message again: the same time, no new move');
+select is((select count(*) from public.store_visits where lead_id = tests.rid('l')), 1::bigint, 'J28 and no second visit');
+-- another customer's or another business's visit is never touched
+select pg_temp.says('m_a', 'm', '2026-11-16T12:10:00+05:30', 'cancel');
+select is(pg_temp.wish('m_a', 'cancel'), 'no_visit', 'J29 a customer without a visit cancels nobody''s');
+-- unpaid
+select pg_temp.book('n1', 'n', '16:30', '2026-11-18'); select pg_temp.confirm('n1');
+select pg_temp.pin('2026-11-16T12:20:00+05:30');
+select pg_temp.says('n_a', 'n', '2026-11-16T12:19:00+05:30', 'cancel');
+select is((pg_temp.item('n_a') ->> 'unpaid')::boolean, false, 'J30 (paid)');
+create or replace function app.billing_read_only(p_tenant uuid) returns boolean language sql stable security definer set search_path = '' as $$ select true $$;
+select is((pg_temp.item('n_a') ->> 'unpaid')::boolean, true, 'J31 an unpaid account: the worker is told');
+select is(pg_temp.j(pg_temp.answer('n_a'), 'outcome'), 'unpaid', 'J32 and no answer is made that would go days later');
+select is((select count(*) from public.outbox_messages where id = md5('auto-reply:' || tests.rid('n_a')::text)::uuid), 0::bigint, 'J33 (none)');
+create or replace function app.billing_read_only(p_tenant uuid) returns boolean language sql stable security definer set search_path = '' as $$ select false $$;
+
+-- K. the evening reminder needs a confirmation that goes, else it is the only one
+select pg_temp.pin('2026-11-23T10:00:00+05:30');
+select pg_temp.mk(x), pg_temp.says(x || '_hi', x, '2026-11-23T09:50:00+05:30', 'Hello') from unnest(array['q1', 'q2', 'q3']) x;
+select is(pg_temp.book('r1', 'q1', '09:30', '2026-11-24') || pg_temp.book('r2', 'q2', '09:30', '2026-11-24') || pg_temp.book('r3', 'q3', '09:00', '2026-11-24'), 'bookedbookedbooked', 'K1 (booked today for early tomorrow)');
+select pg_temp.sc('a_owner', format($q$select public.visit_step(%L, %L, 'confirm', null)::text$q$, tests.tid('a'), tests.rid(x))) from unnest(array['r1', 'r2', 'r3']) x;
+select pg_temp.confirm('r1');
+select pg_temp.confirm('r3', false); update public.outbox_messages set status = 'blocked', reason = 'daily_limit', scheduled_for = null where id = tests.rid('r3_m');
+select pg_temp.pin('2026-11-23T18:00:00+05:30');
+select is(pg_temp.remind('r1'), false, 'K2 confirmed this morning: no evening reminder');
+select is(pg_temp.remind('r2'), true, 'K3 no confirmation went: the evening reminder goes, the one two hours before would fall in the night');
+select is(pg_temp.remind('r3'), true, 'K4 the confirmation was blocked: it goes too');
 
 select * from finish();
 rollback;

@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from app.autoreply import list_facts, location
-from app.autoreply.booking import CONFIRMED, BookingFlow
+from app.autoreply.booking import CONFIRMED, BookingFlow, NotNow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
@@ -62,6 +62,8 @@ class AutoReplyRunner:
                 self._one(token, enquiry, item, result)
             except TokenRejected:
                 raise
+            except NotNow:   # left as it is: a newer message counts, or it is looked at again in the next tick
+                result.skipped += 1
             except Exception as exc:   # one message never stops the others: it waits and is offered again until its 24 hours are over
                 logger.error("autoreply: one message could not be handled (%s)", exc.__class__.__name__)
                 result.skipped += 1

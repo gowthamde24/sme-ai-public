@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from app.autoreply.booking import REQUEST_CHANGED, BookingFlow, changed_line, wish_of
+from app.autoreply.booking import REQUEST_CHANGED, BookingFlow, changed_line, team_line
 from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.visit_words import VisitWordsRunner
 from app.autoreply.wiring import build_visit_words
@@ -19,7 +19,7 @@ from app.tenancy.repository import RepositoryError, TokenRejected
 from app.visits import booking_texts as bt
 from app.visits import confirm_texts
 from app.visits.confirm_send import send_args
-from tests.test_appointment_chat import ENQ, LEAD, NO_HOURS, T1, TENANT, FakeBooking, noted
+from tests.test_appointment_chat import ENQ, LEAD, NO_HOURS, T1, T2, TENANT, FakeBooking, noted
 
 VISIT = uuid.UUID(int=9)
 OFF: dict[str, Any] = {"offer_id": None, "offered": [], "reason": "off"}
@@ -36,6 +36,11 @@ class Repo(FakeBooking):
 
     def visit_words_pending(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self.items
+
+    def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
+        assert len(note) <= 60
+        self.calls.append(("skip", enquiry_id))
+        return {}
 
     def visit_words_seen(self, token: str, enquiry_id: uuid.UUID) -> dict[str, Any]:
         self.calls.append(("seen", enquiry_id))
@@ -55,13 +60,13 @@ class Repo(FakeBooking):
         return [args for name, args in self.calls if name == "submit"]
 
 
-def msg(text: str, *, ours: str | None = None, move_offer: bool = False) -> dict[str, Any]:
+def msg(text: str, *, ours: str | None = None, move_offer: bool = False, **more: Any) -> dict[str, Any]:
     history = [{"who": "business", "text": ours if ours is not None else confirm_texts.render("en", T1, business="City Dental")}]
-    return {"tenant_id": str(TENANT), "lead_id": str(LEAD), "enquiry_id": str(ENQ), "text": text, "visit_at": T1.isoformat(), "move_offer": move_offer, "history": history}
+    return {"tenant_id": str(TENANT), "lead_id": str(LEAD), "enquiry_id": str(ENQ), "text": text, "visit_at": T1.isoformat(), "move_offer": move_offer, "history": history, **more}
 
 
 def run(text: str, **answers: Any) -> tuple[Repo, dict[str, int]]:
-    extra = {k: answers.pop(k) for k in ("ours", "move_offer") if k in answers}
+    extra = {k: answers.pop(k) for k in ("ours", "move_offer", "earlier", "which_open", "unpaid") if k in answers}
     repo = Repo([msg(text, **extra)], **answers)
     return repo, VisitWordsRunner(repo).run("tok")
 
@@ -102,7 +107,7 @@ def test_the_number_after_the_offer_moves_the_visit() -> None:
 
 
 def test_everything_else_is_left_to_the_usual_reply_and_its_switches() -> None:
-    for text in ("2", "What does it cost?", "I want to book an appointment", "please do not cancel my visit", "cancel my order", "thank you"):
+    for text in ("2", "What does it cost?", "I want to book an appointment", "చీర మార్చాలి", "thank you"):
         repo, done = run(text)
         assert repo.calls == [("seen", ENQ)] and done["other"] == 1, text
 
@@ -134,7 +139,8 @@ def test_one_bad_message_does_not_stop_the_others_and_nothing_personal_is_logged
 def test_the_teams_line_is_fixed_and_fits() -> None:
     for wish in ("cancel", "move"):
         assert changed_line(wish, T1).startswith(REQUEST_CHANGED) and len(changed_line(wish, T1)) <= 120  # type: ignore[arg-type]
-    assert wish_of(msg("1")) is None and wish_of(msg("1", move_offer=True)) == "move" and wish_of(msg("రద్దు చేయండి")) == "cancel"
+    assert team_line(msg("1")) is None and team_line(msg("1", move_offer=True)) == changed_line("move", T1) and team_line(msg("రద్దు చేయండి")) == changed_line("cancel", T1)
+    assert team_line(msg("cancel my bill")) == REQUEST_CHANGED
 
 
 def test_a_new_booking_is_still_the_businesss_choice() -> None:
@@ -176,11 +182,6 @@ class Confirming(Repo):
             raise self.a["confirmed"]
         return self.a["confirmed"]  # type: ignore[no-any-return]
 
-    def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
-        assert len(note) <= 60
-        self.calls.append(("skip", enquiry_id))
-        return {}
-
     def pending(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self.items
 
@@ -210,3 +211,99 @@ def test_a_booking_in_the_chat_is_answered_by_the_confirmation_alone() -> None:
 def test_the_short_answer_goes_when_the_confirmation_cannot(more: dict[str, Any]) -> None:
     for repo in chosen(True, **more):
         assert len(repo.said()) == 1 and "3 November" in repo.said()[0][0] and ("skip", ENQ) not in repo.calls
+
+
+WHICH: dict[str, Any] = {"status": "which", "wish": "cancel", "visits": [{"n": 1, "starts_at": T1.isoformat()}, {"n": 2, "starts_at": T2.isoformat()}]}
+
+
+@pytest.mark.parametrize("text", [
+    "cancel చెయ్యొద్దు, నేను వస్తాను", "I don't want to cancel, I am coming", "What is your cancellation policy?", "cancel the saree I asked for", "I won't cancel", "No need to cancel", "Can I cancel later if needed?",
+    "Is there any cancellation charge?", "cancel my bill", "cancel the payment link", "క్యాన్సిల్ చెయ్యకండి", "క్యాన్సిల్ చెయ్యొద్దు", "క్యాన్సిల్ చెయ్యవద్దు", "క్యాన్సిల్ చేయను", "cancel cheyyoddu", "cancel cheyyakandi",
+    "cancel అవసరం లేదు", "कैंसिल ना करें", "रद्द ना करना", "cancel na karein", "कैंसल करने की ज़रूरत नहीं", "cancel madbedi", "cancel maadabedi", "Sorry, do not cancel, I will come",
+    "cancel?", "Cancelled?", "cancel, sorry I want to visit", "na cancel karo", "ಕ್ಯಾನ್ಸಲ್ ಬೇಡ", "visit cancel చేయాలా", "cancel చేస్తే డబ్బులు వస్తాయా", "please cancel tomorrow's class", "cancel my son's appointment", "I cancelled my flight, so I am coming",
+    "cancel చెయ్యకపోతే బాగుంటుంది", "कैंसल तो नहीं हुआ?", "ಕ್ಯಾನ್ಸೆಲ್ ಆಗಿದೆಯಾ", "cancel karna mat", "रद्द न करें", "Did you cancel my visit", "visit cancel ayinda",
+])  # fmt: skip
+def test_only_a_clear_cancel_cancels(text: str) -> None:
+    for on in (True, False):   # the step for our visit messages, and the usual chat
+        repo = Repo([msg(text)])
+        if on:
+            VisitWordsRunner(repo).run("tok")
+            said, language = repo.said()[0][:2]
+        else:
+            reply = BookingFlow(repo).handle("tok", msg(text))
+            assert reply is not None
+            said, language = reply.text, reply.language
+        assert "cancel" not in [n for n, _ in repo.calls] and "offer" not in [n for n, _ in repo.calls]
+        assert said == bt.render("have_visit", language, starts_at=T1), "the visit, its time, and the two words"
+        assert noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)], "and a person reads it"
+
+
+@pytest.mark.parametrize("text", [
+    "cancel", "CANCEL.", "Cancel!!", "cancell", "cancel please", "Please cancel my appointment, thank you", "I want to cancel my visit", "I want to cancel", "visit cancel చేయండి", "క్యాన్సెల్", "కేన్సిల్ చేయండి", "नमस्ते, कैन्सल कर दीजिए",
+    "केंसल कर दो", "ಕ್ಯಾನ್ಸೆಲ್ ಮಾಡಿ", "cancel cheyandi", "cancel kar do", "cancel maadi", "cancel 🙏", "నా విజిట్ క్యాన్సిల్ చేయండి అండి", "मेरी विज़िट कैंसल कर दीजिए", "visit వద్దండి", "నాకు visit వద్దు", "विज़िट नहीं चाहिए", "ವಿಸಿಟ್ ಬೇಡ",
+])  # fmt: skip
+def test_a_clear_cancel_and_its_spellings(text: str) -> None:
+    repo, done = run(text)
+    assert [n for n, _ in repo.calls] == ["cancel", "submit"] and done["answered"] == 1 and noted(repo) == []
+
+
+@pytest.mark.parametrize("text", ["చీర మార్చాలి", "address మార్చారా?", "साड़ी बदलनी है", "ಸೀರೆ ಬದಲಿಸಬಹುದಾ", "time మార్చకండి, వస్తున్నాను", "Don't reschedule, I am coming", "टाइम मत बदलना", "ಟೈಮ್ ಬದಲಿಸಬೇಡಿ", "no need to change the time"])
+def test_no_times_for_another_change_or_for_do_not_change(text: str) -> None:
+    repo, _ = run(text)
+    assert "offer" not in [n for n, _ in repo.calls]
+    assert BookingFlow(repo).handle("tok", msg(text)) is None or repo.said()
+
+
+@pytest.mark.parametrize("text", ["RESCHEDULE", "Reschedule please", "reschedule to Friday", "I can't come, please change the time", "మంగళవారం రాలేను, time మార్చండి", "कल नहीं आ सकता, टाइम बदलिए", "ಸಮಯ ಬದಲಿಸಿ"])
+def test_a_wish_for_another_time(text: str) -> None:
+    assert "1) " in run(text)[0].said()[0][0]
+
+
+def test_two_visits_are_asked_about_and_the_number_names_one() -> None:
+    repo, _ = run("cancel", cancel=WHICH)
+    assert repo.said()[0][0] == bt.render("which", "en", slots=[T1, T2]) and noted(repo) == []
+    repo, _ = run("2", which_open=True, number={"status": "cancelled", "wish": "cancel", "starts_at": T2.isoformat()})
+    assert repo.said()[0][0].startswith("Your visit is cancelled:\nTuesday, 3 November at 11:30 am")
+    repo, _ = run("2", which_open=True, number={"status": "visit", "wish": "move", "visit_id": str(VISIT), "starts_at": T2.isoformat()})
+    assert ("offer", ("en", VISIT)) in repo.calls and "choice" not in [n for n, _ in repo.calls]
+
+
+def test_what_they_wrote_last_counts() -> None:
+    for text in ("Sorry, I will come", "hello?"):   # after an unanswered "Cancel": nothing is cancelled, they hear which visit they have
+        repo, _ = run(text, earlier=["Cancel"])
+        assert repo.said()[0][0] == bt.render("have_visit", "en", starts_at=T1) and "cancel" not in [n for n, _ in repo.calls]
+    assert run("hello?", earlier=["thank you"])[1]["other"] == 1
+    for status in ("newer", "wait"):   # nothing is done, answered or marked: it is looked at again
+        repo, done = run("cancel", cancel={"status": status})
+        assert [n for n, _ in repo.calls] == ["cancel"] and sum(done.values()) == 0
+        usual = Confirming([msg("cancel")], cancel={"status": status})
+        result = AutoReplyRunner(usual, SimpleNamespace()).run("tok")  # type: ignore[arg-type]
+        assert [n for n, _ in usual.calls] == ["cancel"] and result.failed == 0 and result.answered == 0
+
+
+def test_an_unpaid_account_changes_nothing_and_the_team_is_told() -> None:
+    for text, line in (("cancel", changed_line("cancel", T1)), ("Reschedule", changed_line("move", T1)), ("cancel my bill", REQUEST_CHANGED)):
+        repo, done = run(text, unpaid=True)
+        assert [n for n, _ in repo.calls] == ["note", "skip", "seen"] and noted(repo)[0][2] == line and done == {"answered": 0, "team": 1, "other": 0, "failed": 0}
+    assert run("thank you", unpaid=True)[1]["other"] == 1
+    repo, done = run("cancel", unpaid=True, note=RepositoryError())
+    assert done["failed"] == 1 and "seen" not in [n for n, _ in repo.calls]
+    assert run("cancel", submit={"outcome": "unpaid"})[1]["team"] == 1
+
+
+def test_the_same_number_again_is_answered_once() -> None:
+    usual, words = chosen(True, due=[])
+    for repo in (usual, words):
+        repo.calls.clear()
+        repo.a["choice"] = {**repo.a["choice"], "replayed": True, "confirmed": True}
+    AutoReplyRunner(usual, SimpleNamespace(), visit_confirm=True).run("tok")  # type: ignore[arg-type]
+    VisitWordsRunner(words, visit_confirm=True).run("tok")
+    assert usual.said() == words.said() == []
+
+
+def test_a_second_word_is_answered_in_the_language_of_our_message_too() -> None:
+    item = msg("cancel", ours=confirm_texts.render("te", T1, business="City Dental"))
+    item["history"].append({"who": "customer", "text": "Cancel"})
+    repo = Repo([item])
+    VisitWordsRunner(repo).run("tok")
+    assert repo.said()[0][1] == "te"

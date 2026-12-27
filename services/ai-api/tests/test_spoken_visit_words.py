@@ -127,12 +127,15 @@ def test_a_bare_no_to_our_visit_message_cancels_nothing_and_says_how(text: str, 
 
 @pytest.mark.parametrize("text", ["cancel చేయకండి", "visit cancel చేయొద్దు", "cancel వద్దు", "క్యాన్సిల్ చేయకండి", "రద్దు చేయకండి", "please don't cancel my visit", "do not cancel", "कैंसल मत करना", "ಕ್ಯಾನ್ಸಲ್ ಮಾಡಬೇಡಿ", "cancel my order", "నా ఆర్డర్ క్యాన్సిల్ చేయండి"])
 def test_do_not_cancel_and_another_things_cancel_leave_the_visit_alone(text: str) -> None:
-    assert "cancel" not in ask(text)[1]
+    reply, calls = ask(text)
+    assert calls == ["next", "note"] and reply is not None and "CANCEL" in reply.text, "which visit they have and the two words; a person reads the message"
+    assert ask(text, have=False)[0] is None
 
 
 @pytest.mark.parametrize("text", ["visit వద్దు", "विज़िट नहीं चाहिए", "ವಿಸಿಟ್ ಬೇಡ"])
 def test_no_visit_wanted_and_none_booked_offers_nothing(text: str) -> None:
-    assert ask(text, have=False) == (None, ["next"])
+    repo = FakeBooking(cancel={"status": "no_visit"})
+    assert BookingFlow(repo).handle("t", item(text)) is None and [name for name, _ in repo.calls] == ["cancel"]
 
 
 @pytest.mark.parametrize("language", INDIAN)

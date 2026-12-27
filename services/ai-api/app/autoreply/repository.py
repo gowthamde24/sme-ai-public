@@ -86,8 +86,9 @@ class PostgrestAutoReplyRepository:
     def book_choice(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, choice: int, visit_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "appointment_book_choice", {"p_tenant_id": str(tenant), "p_lead_id": str(lead), "p_choice": choice, "p_visit_id": str(visit_id)})
 
-    def cancel(self, token: str, tenant: uuid.UUID, lead: uuid.UUID) -> dict[str, Any]:
-        return self._rpc.object(token, "appointment_cancel_for_customer", {"p_tenant_id": str(tenant), "p_lead_id": str(lead)})
+    def visit_wish(self, token: str, enquiry: uuid.UUID, wish: str, choice: int | None = None) -> dict[str, Any]:
+        """Which visit this message is about; a clear cancel is carried out, once per message (migration 20261231998848)."""
+        return self._rpc.object(token, "scheduler_visit_wish", {"p_enquiry_id": str(enquiry), "p_wish": wish, "p_choice": choice})
 
     def next_visit(self, token: str, tenant: uuid.UUID, lead: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "appointment_next_for_customer", {"p_tenant_id": str(tenant), "p_lead_id": str(lead)})

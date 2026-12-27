@@ -11,10 +11,9 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime
 from typing import Any, Protocol
 
-from app.autoreply.booking import CONFIRMED, BookingFlow, BookingRepository, changed_line, wish_of
+from app.autoreply.booking import CONFIRMED, BookingFlow, BookingRepository, NotNow, team_line
 from app.claim_waits import put_back
 from app.tenancy.repository import TokenRejected
 
@@ -41,6 +40,8 @@ class VisitWordsRunner:
                 done[self._one(token, item)] += 1
             except TokenRejected:
                 raise
+            except NotNow:   # left as it is: a newer message counts, or it is looked at again in the next tick
+                continue
             except Exception as exc:   # one message never stops the others; the team knows of it now, and it is tried again
                 logger.error("visit words: one message could not be handled (%s)", exc.__class__.__name__)
                 done["failed"] += 1
@@ -52,6 +53,14 @@ class VisitWordsRunner:
 
     def _one(self, token: str, item: dict[str, Any]) -> str:
         enquiry = uuid.UUID(str(item["enquiry_id"]))
+        if item.get("unpaid") is True:   # the account is read-only: no message goes and nothing is changed, the team is told
+            told = self._tell_team(token, item)
+            if not told and team_line(item) is not None:
+                raise RuntimeError("the team could not be told")   # tried again
+            if told:
+                self._repository.skip(token, enquiry, "the account is read-only: the team was told")
+            self._repository.visit_words_seen(token, enquiry)
+            return "team" if told else "other"
         reply = self._booking.handle(token, {**item, "visit_words": True})
         if reply is None:
             self._repository.visit_words_seen(token, enquiry)
@@ -68,14 +77,15 @@ class VisitWordsRunner:
         self._tell_team(token, item)
         return "team"
 
-    def _tell_team(self, token: str, item: dict[str, Any]) -> None:
-        """An open item with the visit and the wish; never raises, except for a refused token."""
+    def _tell_team(self, token: str, item: dict[str, Any]) -> bool:
+        """An open item with the visit and the wish; False when the message is not about the visit or it could not be written down. Never raises, except for a refused token."""
         try:
-            wish = wish_of(item)
-            if wish is not None:
-                line = changed_line(wish, datetime.fromisoformat(str(item["visit_at"]).replace("Z", "+00:00")))
-                self._repository.note(token, uuid.UUID(str(item["enquiry_id"])), True, "follow_up", line, None, None)
+            line = team_line(item)
+            if line is None:
+                return False
+            return self._repository.note(token, uuid.UUID(str(item["enquiry_id"])), True, "follow_up", line, None, None).get("outcome") in ("recorded", "updated")
         except TokenRejected:
             raise
         except Exception as exc:
             logger.error("visit words: the team could not be told (%s)", exc.__class__.__name__)
+            return False

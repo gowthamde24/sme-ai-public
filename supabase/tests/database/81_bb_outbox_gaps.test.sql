@@ -434,7 +434,6 @@ select pg_temp.sc('a_owner', format('select public.scheduler_settings_set(%L, tr
 select pg_temp.mk('h1'); select pg_temp.mk('h2');
 select pg_temp.sc('a_owner', format($q$select public.visit_book(%L, %L, %L, %L, %L, 2, null, null, null, 'staff')$q$, tests.rid('v_h1'), tests.tid('a'), tests.rid('h1'), date '2026-10-06', '11:00'));
 select pg_temp.sc('a_owner', format($q$select public.visit_step(%L, %L, 'confirm', null)$q$, tests.tid('a'), tests.rid('v_h1')));
-update public.store_visits set time_set_at = timestamptz '2026-10-03 12:00:00+05:30' where id = tests.rid('v_h1');   -- booked two days before (998848: none on the day of the booking)
 select is((select status from public.store_visits where id = tests.rid('v_h1')), 'confirmed', '(a confirmed visit tomorrow at 11:00)');
 create function pg_temp.due(p_visit text, p_kind text) returns boolean language sql as $$
   select exists (select 1 from jsonb_array_elements(pg_temp.sch(format('select public.scheduler_due_reminders(%L)', tests.tid('a')))::jsonb) e
