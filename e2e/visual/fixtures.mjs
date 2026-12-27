@@ -186,6 +186,14 @@ export const API_ROUTES = [
       { direction: "out", id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000007", at: "2026-10-14T04:47:00Z", text: "Visit tomorrow at 11?", status: "failed", delivery: "failed", delivery_error: "other_error", by: "owner" },
       { direction: "out", id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000008", at: "2026-10-14T04:50:00Z", text: "Good morning from the shop.", status: "queued", reason: "quiet_hours", by: "owner" }
     ] }),
+  // the chat's customer panel (27 Dec 2026): the person behind the first chat, with a call, a visit, a quote and an order
+  route("/leads/aaaaaaaa-aaaa-4aaa-8aaa-000000000001", { display_name: "Ravi Kumar", status: "contacted", company_id: null, contact_id: null, source: "Instagram", profile: { language: "te", source: "Instagram", product: "Kanchi silk sarees", quantity: "6", budget: "₹50,000", timeline: "a wedding in March" } }),
+  route("/customers/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/timeline", { items: [
+    { kind: "call", at: "2026-10-12T05:30:00Z", text: "Phone call, 3 minutes: asked about silk sarees", target: { type: "call", id: "99999999-9999-4999-8999-0000000000c2" }, detail: {} },
+    { kind: "visit", at: "2026-10-15T06:30:00Z", text: "Store visit booked for Thursday 12:00", target: { type: "visit", id: "77777777-7777-4777-8777-777777777771" }, detail: {} },
+    { kind: "quote", at: "2026-10-13T08:00:00Z", text: "Quote for 6 Kanchi silk sarees", target: { type: "quote", id: "88888888-8888-4888-8888-888888888881" }, detail: { total_paise: 4800000, status: "draft" } },
+    { kind: "order", at: "2026-10-09T09:00:00Z", text: "Order: 2 cotton sarees, delivered", target: { type: "order", id: "66666666-6666-4666-8666-666666666661" }, detail: {} }
+  ], next_before: null }),
   route("/outbox/settings", { platform_switch_on: true, auto_send_enabled: false, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 }),
   route("/outbox/summary", { waiting: 1, scheduled: 0, sent: 1, blocked: 1, due_now: 0, held_for_later: 0 }),
   route("/outbox/messages", ({ url }) => {

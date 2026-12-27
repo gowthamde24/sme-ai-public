@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { isTouchScreen, sendsOnEnter } from "../../today/composer-keys";
 
-const MAX_PX = 144;
+const MAX_PX = 120; // about five lines
 
 /**
  * The reply field of a chat: ONE text box across the full width of the composer (the toolbar with attach, mic, language and Send sits on its own row under it, owner 16 Nov: the mic used to sit inside the box and overlap the text and the scrollbar). It is one line that grows with the text up to six lines; a scrollbar shows only when the text is longer than that, never on an empty or short box. Enter sends and Shift+Enter is a new line on a computer, Enter is a new line on a phone (the Send button sends).

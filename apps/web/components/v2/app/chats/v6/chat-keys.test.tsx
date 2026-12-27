@@ -24,6 +24,7 @@ const customer = { yes: vi.fn(ok), check: vi.fn(async () => ({ ok: true as const
 const convo = (i: number) => <Conversation words={W} userId="u1" leadId={L1} name="Ravi Kumar" thread={thread()} waiting={null} canDecide canReply assistantOn switchState="free" teach={null} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source={null} now={Date.parse("2026-11-13T06:00:00Z") + i * 20_000} queued={null} queue={queue as never} customer={{ ...customer }} />;
 
 afterEach(() => {
+  document.querySelectorAll('[data-part="profile-check-slot"]').forEach((e) => e.remove());
   cleanup();
   forgetTyped();
   vi.restoreAllMocks();
@@ -32,6 +33,9 @@ afterEach(() => {
 describe("the chat with the 24 hours closed, refreshed again and again", () => {
   it("React never says two children have the same key, and exactly ONE 'Not a customer' button stays, in the same place", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const slot = document.createElement("div");
+    slot.setAttribute("data-part", "profile-check-slot");
+    document.body.appendChild(slot);
     const { rerender } = render(convo(0));
     expect(document.querySelector('[data-part="composer"][data-view]')).not.toBeNull(); // the queue box is there
     const btn = screen.getByRole("button", { name: "Not a customer" });
