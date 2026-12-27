@@ -886,6 +886,7 @@ class _Slots:
     """The free visit times of the calendar ("Tue 3 Nov 10:00"): valid whatever the hours say."""
 
     taken: tuple[tuple[int, int], ...] = ()   # (day of the week, minute of the day)
+    theirs: tuple[tuple[int, int], ...] = ()   # the visits this caller has already (CALL_VISIT_CHANGES): said as they stand, never offered
 
     @classmethod
     def of(cls, labels: Sequence[str]) -> _Slots:
@@ -895,11 +896,11 @@ class _Slots:
         return cls(tuple((keys.index(str(label)[:3].lower()), int(m[1]) * 60 + int(m[2])) for label in labels if (m := re.search(r"(\d{1,2}):(\d{2})\s*$", str(label))) and str(label)[:3].lower() in keys))
 
     def has(self, t: Time, days: set[int]) -> bool:
-        return any(m in t.on_the_day() and (not days or d in days) for d, m in self.taken)
+        return any(m in t.on_the_day() and (not days or d in days) for d, m in (*self.taken, *self.theirs))
 
     @property
     def days(self) -> set[int]:
-        return {d for d, _ in self.taken}
+        return {d for d, _ in (*self.taken, *self.theirs)}
 
 
 # "after seven it may be difficult", said of an hour at which the shop is open (gate C, 24 Dec 2026)
@@ -988,6 +989,11 @@ class Guard:
         self._festive_said = False
         self._visiting = False    # they spoke of a visit, now or in an earlier turn, and of nothing else since
         self._said = ""           # the caller's last words, for the festival they named; never kept longer than the turn
+
+    def own_visits(self, times: Sequence[datetime]) -> None:
+        """The caller's own visits: their day and time are true whatever the hours or the free times say now."""
+        local = [t.astimezone(IST) for t in times]
+        self._slots.theirs = tuple((t.weekday(), t.hour * 60 + t.minute) for t in local)
 
     def _today(self) -> date:
         return self._clock().astimezone(IST).date()

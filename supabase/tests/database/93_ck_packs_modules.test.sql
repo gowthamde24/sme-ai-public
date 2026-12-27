@@ -176,6 +176,8 @@ insert into exempt (tbl, why) values
   ('team.invitations', 'the team'), ('workspace.profiles', 'the workspace profile'),
   ('workspace.call_samples', 'photos asked for on a call: every business type with items and photos (25 Dec 2026)'),
   ('workspace.return_call_settings', 'the assistant calls a person back who hung up: every business type (25 Dec 2026)'), ('workspace.return_calls', 'the same: at most one call to one person in 7 days'),
+  ('workspace.visit_change_requests', 'visits moved or cancelled on a call: every business with visits (27 Dec 2026)'),
+  ('workspace.caller_memory_settings', 'remember callers, the phone''s switch: every business (27 Dec 2026)'),
   ('workspace.customer_chat_settings', 'settings for one customer in the chat: every business with a WhatsApp number (27 Dec 2026)'),
   ('workspace.customer_checks', 'Is this a customer?: every business with a shared WhatsApp number (23 Dec 2026)'), ('workspace.ignored_numbers', 'Not a customer: privacy, every business type (23 Dec 2026)'),
   ('public.call_settings', 'call settings: every business type has calls (job DP)'),
