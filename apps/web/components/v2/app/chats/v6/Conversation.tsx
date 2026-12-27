@@ -382,7 +382,7 @@ export function Conversation(p: ConversationProps) {
         <span aria-hidden="true" data-c={av.colour} className={`ds-av ${layout ? "sm:inline-flex lg:hidden" : "sm:inline-flex"} hidden size-10 shrink-0 items-center justify-center rounded-full font-extrabold`}>
           {av.letter}
         </span>
-        <Link href={p.cardHref} aria-label={t("chats6.profile.open")} className={`min-w-[7.5rem] flex-1 basis-0 ${layout ? "lg:hidden" : ""}`} data-part="chat-card-link">
+        <Link href={p.cardHref} aria-label={t("chats6.profile.open")} className={`block min-w-[7.5rem] flex-1 basis-0 ${layout ? "lg:hidden" : ""}`} data-part="chat-card-link">
           <h2 className="m-0 truncate text-[15px] font-bold">{p.name}</h2>
           <p data-chat-sub="" className="m-0 truncate text-[12.5px] text-muted">{[t("chats6.channel"), p.source ? t("chats6.came_from", { source: p.source }) : null].filter(Boolean).join(" · ")}</p>
         </Link>
@@ -649,7 +649,7 @@ export function Conversation(p: ConversationProps) {
                   <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
                 </div>
                 {off ? null : <VoiceMic target={boxRef} focused />}
-                <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-12 w-[6.5rem] shrink-0 rounded-xl border border-line bg-surface px-1.5 text-[13px] text-ink">
+                <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="hidden min-h-12 w-[6.5rem] shrink-0 sm:block rounded-xl border border-line bg-surface px-1.5 text-[13px] text-ink">
                   {LANGS.map((l) => (
                     <option key={l} value={l}>
                       {t(`today.lang.${l}`)}
@@ -666,6 +666,16 @@ export function Conversation(p: ConversationProps) {
               {own ? <p className="m-0 text-sm text-brand-text">{t("chats6.ready.own.hint")}</p> : null}
               {infoOpen ? (
                 <div id={`${id}-composer-info`} className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-2 p-3" data-part="composer-info-panel">
+                  <label className="flex items-center gap-2 text-sm text-ink sm:hidden">
+                    {t("wa.reply.language")}
+                    <select value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-11 rounded-xl border border-line bg-surface px-2 text-[13px] text-ink">
+                      {LANGS.map((l) => (
+                        <option key={l} value={l}>
+                          {t(`today.lang.${l}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <p className="m-0 text-xs text-muted">{t("wa.reply.rules")}</p>
                   <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className={quietButton} data-part="ask-assistant">
                     {t("chats6.composer.ask")}
