@@ -80,10 +80,21 @@ def changed_line(wish: Wish, starts_at: datetime) -> str:
     return f"{REQUEST_CHANGED}. {_WISHES[wish]}. Visit: {local:%a} {local.day} {local:%b}, {local.hour % 12 or 12}:{local:%M} {'am' if local.hour < 12 else 'pm'}"
 
 
+def _words(item: dict[str, Any]) -> str:
+    """What they wrote. "cancel it" right behind our visit message is "cancel"; a thank-you right behind a clear cancel nobody answered yet stands for that cancel."""
+    text = str(item.get("text") or "")
+    if visit_intent.cancels_it(text) and _names_the_words(_last_said(item)):
+        return "cancel"
+    earlier = item.get("earlier") or []
+    return str(earlier[-1]) if earlier and visit_intent.only_thanks(text) and visit_intent.read(str(earlier[-1])) == "cancel" else text
+
+
 def team_line(item: dict[str, Any]) -> str | None:
     """The line for the team when a customer could not be answered, by the same reading `handle` goes by; None: nothing about the visit."""
-    text = str(item.get("text") or "")
+    text = _words(item)
     intent = visit_intent.read(text)
+    if item.get("unread") is True and (intent in ("cancel", "not_wanted") or _CHOICE.match(text) and (item.get("move_offer") is True or item.get("which_open") is True)):
+        return REQUEST_CHANGED
     if intent in ("cancel", "not_wanted"):
         return changed_line("cancel", _parse(item["visit_at"]))
     if intent == "move" or (item.get("move_offer") is True and _CHOICE.match(text)):
@@ -106,6 +117,10 @@ def _last_said(item: dict[str, Any]) -> str:
     history = item.get("history")
     last = history[-1] if isinstance(history, list) and history else None
     return str(last.get("text") or "") if isinstance(last, dict) and last.get("who") == "business" else ""
+
+
+def _names_the_words(said: str) -> bool:
+    return "RESCHEDULE" in said and "CANCEL" in said
 
 
 def _our_last(item: dict[str, Any]) -> str:
@@ -135,7 +150,8 @@ class BookingFlow:
     def handle(self, token: str, item: dict[str, Any]) -> BookingReply | None:
         """`visit_words` (visit_words.py): the customer has a booked visit we wrote to them about, and the business may have automatic replies off: only that visit is spoken about, a new booking is not begun and a number
         counts only as the answer to an offer of new times for it (`move_offer`) or to the question which visit (`which_open`)."""
-        text = str(item.get("text") or "")
+        only_visit = item.get("visit_words") is True
+        text = _words(item) if only_visit else str(item.get("text") or "")
         if not text.strip() or item.get("lead_id") is None:
             return None
         tenant, lead = uuid.UUID(str(item["tenant_id"])), uuid.UUID(str(item["lead_id"]))
@@ -144,9 +160,11 @@ class BookingFlow:
         if _ONE_WORD.match(text) or _ONLY_NO.match(text):   # "CANCEL", "1": answered in the language of the message it answers
             language = _language_said(_our_last(item)) if language == "en" else language
         language = language if language in bt.TEMPLATES else "en"   # a customer in a language without words here gets English
-        only_visit = item.get("visit_words") is True
+        unread = only_visit and item.get("unread") is True   # a voice message came after it: it may take back what was written, so nothing is cancelled or moved
         choice = _CHOICE.match(text)
         if choice:
+            if unread and (item.get("which_open") is True or item.get("move_offer") is True):
+                return self._tell(token, tenant, lead, enquiry, language)
             if not only_visit or item.get("which_open") is True:
                 named = self._repo.visit_wish(token, enquiry, "number", int(choice.group(1)))
                 if named.get("status") != "none":
@@ -157,17 +175,13 @@ class BookingFlow:
         if _ONLY_NO.match(text):
             return self._answered_no(token, tenant, lead, language, item)
         intent = visit_intent.read(text)
-        if intent in ("cancel", "not_wanted"):
+        if intent in ("cancel", "not_wanted") and not unread:
             found = self._repo.visit_wish(token, enquiry, "cancel")
             return None if intent == "not_wanted" and found.get("status") == "no_visit" else self._visit_answer(token, tenant, lead, enquiry, language, found)
         if intent == "move":
             return self._visit_answer(token, tenant, lead, enquiry, language, self._repo.visit_wish(token, enquiry, "move"))
-        if intent == "unsure" or (only_visit and _asked_before(item)):   # "do not cancel", "cancel my order", "Cancel" and then "sorry, I will come": nothing is changed
-            found = self._repo.visit_wish(token, enquiry, "tell")
-            if found.get("status") == "no_visit":
-                return None
-            self._note(token, enquiry, REQUEST_CHANGED)   # what they wrote is for a person to read
-            return self._visit_answer(token, tenant, lead, enquiry, language, found)
+        if intent in ("unsure", "cancel", "not_wanted") or (only_visit and _asked_before(item)):   # "do not cancel", "cancel my order", "Cancel" and then "sorry, I will come": nothing is changed
+            return self._tell(token, tenant, lead, enquiry, language)
         if _BOOK.search(text) and not only_visit:
             return self._offer(token, tenant, lead, language, enquiry, cannot=bool(_CANNOT.search(text)) and not _BOOK_ONE.search(text))
         return None
@@ -181,10 +195,18 @@ class BookingFlow:
             gloss = confirm_texts.without_promise(gloss, "en") if gloss is not None else None
         return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_approved(language))
 
+    def _tell(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, enquiry: uuid.UUID, language: str) -> BookingReply | None:
+        """Nothing is changed: they hear which visit they have and the two words, and a person reads the chat."""
+        found = self._repo.visit_wish(token, enquiry, "tell")
+        if found.get("status") == "no_visit":
+            return None
+        self._note(token, enquiry, REQUEST_CHANGED)
+        return self._visit_answer(token, tenant, lead, enquiry, language, found)
+
     def _answered_no(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, item: dict[str, Any]) -> BookingReply | None:
         """A bare "వద్దు" cancels nothing by itself. Right after our own message that explains CANCEL, a customer who has a visit hears which visit it is and the two words; anywhere else it is an ordinary message."""
         said = _last_said(item)
-        if "RESCHEDULE" not in said or "CANCEL" not in said:
+        if not _names_the_words(said):
             return None
         have = self._repo.next_visit(token, tenant, lead)
         return self._say("have_visit", language, starts_at=_parse(have["starts_at"])) if have.get("visit_id") is not None else None

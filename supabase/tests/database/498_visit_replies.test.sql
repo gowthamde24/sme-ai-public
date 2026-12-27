@@ -331,5 +331,55 @@ select is(pg_temp.remind('r1'), false, 'K2 confirmed this morning: no evening re
 select is(pg_temp.remind('r2'), true, 'K3 no confirmation went: the evening reminder goes, the one two hours before would fall in the night');
 select is(pg_temp.remind('r3'), true, 'K4 the confirmation was blocked: it goes too');
 
+-- L. the away message and the usual reply wait for a cancel that is held; a photo is no word; a voice message may be a "no"
+select pg_temp.pin('2026-11-30T10:00:00+05:30');
+select pg_temp.mk(x), pg_temp.says(x || '_hi', x, '2026-11-30T09:50:00+05:30', 'Hello') from unnest(array['zu1', 'zu2', 'zu3', 'zu4', 'zu5', 'zu6']) x;
+select is((select string_agg(pg_temp.book('zz' || n, 'zu' || n, (9 + n)::text || ':30', '2026-12-02'), '') from generate_series(1, 5) n), repeat('booked', 5), 'L0 (five visits)');
+select pg_temp.confirm('zz' || n) from generate_series(1, 5) n;
+insert into workspace.away_reply (workspace_id, enabled, texts) values (tests.tid('a'), true, '{"en": "We cannot reply right now."}') on conflict (workspace_id) do update set enabled = true;
+create function pg_temp.away(p_id text) returns boolean language sql as $$
+  select coalesce((select bool_or(e ->> 'enquiry_id' = tests.rid(p_id)::text) from jsonb_array_elements(pg_temp.w('select public.scheduler_away_reply_pending(20)::text')::jsonb) e), false) $$;
+select pg_temp.pin('2026-11-30T12:00:10+05:30');
+select pg_temp.says('zu1_c', 'zu1', '2026-11-30T12:00:00+05:30', 'Cancel'), pg_temp.says('zu2_q', 'zu2', '2026-11-30T12:00:00+05:30', 'What does it cost?'), pg_temp.says('zu6_q', 'zu6', '2026-11-30T12:00:00+05:30', 'Are you open?');
+select is(pg_temp.wish('zu1_c', 'cancel'), 'wait', 'L1 (ten seconds old: the cancel is held)');
+select is(pg_temp.away('zu1_c'), false, 'L2 the away message does not answer a cancel that is held');
+select is(pg_temp.away('zu2_q'), false, 'L3 nor a message that was not read for visit words yet');
+select is(pg_temp.away('zu6_q'), true, 'L4 a customer without a visit gets it at once');
+select pg_temp.w(format('select public.scheduler_visit_words_seen(%L)::text', tests.rid('zu2_q')));
+select is(pg_temp.away('zu2_q'), true, 'L5 read, and not about the visit: the away message goes');
+select pg_temp.pin('2026-11-30T12:16:00+05:30');
+select is(pg_temp.away('zu1_c'), true, 'L6 nobody read it for 15 minutes: the away message no longer waits');
+select pg_temp.pin('2026-11-30T12:01:00+05:30');
+select is(pg_temp.wish('zu1_c', 'cancel'), 'cancelled', 'L7 a minute later it is cancelled');
+select pg_temp.answer('zu1_c', 'Your visit is cancelled.');
+select is(pg_temp.away('zu1_c'), false, 'L8 and that is the only answer');
+
+select pg_temp.pin('2026-11-30T13:01:00+05:30');
+select pg_temp.says('zu3_c', 'zu3', '2026-11-30T13:00:00+05:30', 'Cancel'), pg_temp.says('zu3_p', 'zu3', '2026-11-30T13:00:20+05:30', '[image]');
+select is(pg_temp.has('zu3_c'), true, 'L9 "Cancel", then a photo: the word is handed over');
+select is((pg_temp.item('zu3_c') ->> 'unread')::boolean, false, 'L10 (a photo says nothing)');
+select is(pg_temp.wish('zu3_c', 'cancel'), 'cancelled', 'L11 and carried out');
+select pg_temp.says('zu4_c', 'zu4', '2026-11-30T13:00:00+05:30', 'Cancel'), pg_temp.says('zu4_p', 'zu4', '2026-11-30T13:00:20+05:30', 'sorry, not that one');
+select is(pg_temp.has('zu4_c')::text || pg_temp.wish('zu4_c', 'cancel'), 'falsenewer', 'L12 words, also under a photo, still count as newer');
+select pg_temp.says('zu5_c', 'zu5', '2026-11-30T13:00:00+05:30', 'Cancel'), pg_temp.says('zu5_p', 'zu5', '2026-11-30T13:00:20+05:30', '[audio]');
+select is((pg_temp.item('zu5_c') ->> 'unread')::boolean, true, 'L13 "Cancel", then a voice message: handed over, and the worker knows of it');
+select is(pg_temp.wish('zu5_c', 'cancel') || (pg_temp.v('zz5')).status, 'visitconfirmed', 'L14 nothing is cancelled: the voice message may say so');
+
+select is((select status::text from public.store_visits where id = tests.rid('zz5')), 'confirmed', 'L15 (the visit stands)');
+-- "Cancel", then "thank you": the usual reply does not take the thank-you while the cancel is held
+insert into workspace.auto_reply (workspace_id, enabled) values (tests.tid('a'), true) on conflict (workspace_id) do update set enabled = true;
+create or replace function app.agent_switches_on(p_tenant uuid, p_agent text) returns boolean language sql stable security definer set search_path = '' as $$ select true $$;
+create function pg_temp.usual(p_id text) returns boolean language sql as $$
+  select coalesce((select bool_or(e ->> 'enquiry_id' = tests.rid(p_id)::text) from jsonb_array_elements(pg_temp.w('select public.scheduler_auto_reply_pending(20)::text')::jsonb) e), false) $$;
+select pg_temp.mk('zu7'), pg_temp.says('zu7_hi', 'zu7', '2026-11-30T13:00:00+05:30', 'Hello');
+select is(pg_temp.book('zz7', 'zu7', '15:30', '2026-12-02'), 'booked', 'L16 (another visit)'); select pg_temp.confirm('zz7');
+select pg_temp.pin('2026-11-30T14:00:20+05:30');
+select pg_temp.says('zu7_c', 'zu7', '2026-11-30T14:00:00+05:30', 'Cancel'), pg_temp.says('zu7_t', 'zu7', '2026-11-30T14:00:10+05:30', 'Thank you'), pg_temp.says('zu6_r', 'zu6', '2026-11-30T14:00:10+05:30', 'Hello?');
+select is(pg_temp.usual('zu7_t'), false, 'L17 it waits');
+select is(pg_temp.usual('zu6_r'), true, 'L18 other customers do not');
+select is(pg_temp.item('zu7_t') -> 'earlier', '["Cancel"]'::jsonb, 'L19 the cancel goes with the thank-you');
+select pg_temp.w(format('select public.scheduler_visit_words_seen(%L)::text', tests.rid('zu7_t')));
+select is(pg_temp.usual('zu7_t'), true, 'L20 read, and not about the visit: the usual reply goes');
+
 select * from finish();
 rollback;

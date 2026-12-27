@@ -117,10 +117,12 @@ Our message says "To change it reply RESCHEDULE, to cancel reply CANCEL". So the
 | RESCHEDULE, or a change word with a word for the time or the visit, and no "do not" | the free times, numbered | the visit stays; open item for the team, "I've told our team" |
 | the number after that offer | the visit is moved; too old, not in the list or just taken: the times again | - |
 | a clear cancel: the WHOLE message is "cancel", "please cancel my visit", "visit వద్దు" ... | that visit is cancelled, and they are told which (day and time) | the visit stays; open item, "I've told our team" |
-
 | anything else with such a word ("don't cancel", "cancellation charges?", "cancel my order") | nothing changes: they hear which visit they have and the two words; open item for the team | the same |
 
 * **A wrong cancel is far worse than one question more.** `app/autoreply/visit_intent.py` is an allow-list; the usual reply reads messages with it too. Only what the customer wrote LAST counts: "Cancel", then "sorry, I will come" cancels nothing. A cancel is carried out when it is at least 25 seconds old, so usually in the worker's next round.
+  "cancel it" counts as clear only right behind our visit message. A thank-you right behind an unanswered "Cancel" leaves the cancel as it is. A photo, sticker, document, place or contact card without words is no newer word (a caption is). A voice message, or anything we cannot read, may be a "no": nothing is cancelled or moved, they hear which visit they have, and the team gets the item.
+* **No second answer beside it.** While such a message is not read for visit words yet, or its cancel is held, the away message (at most 15 minutes) and the usual reply (at most 2 minutes) leave it alone (`app.visit_words_open`).
+* "Change the delivery date" or "order date" is no wish about the visit unless the visit is named: no visit times are offered.
 * **Which visit** (`scheduler_visit_wish`): the one our last message about a visit named. Two are coming and it is not clear: a numbered list, and the number names the visit (30 minutes). Our last message was about a visit that is over or cancelled: they are asked, not cancelled. One customer message cancels or moves at most once, also when it is looked at again, and "cancel please" right after "cancel" never cancels a second visit.
 * An unpaid (read-only) account sends nothing, so nothing is changed: the team gets the item.
 * No saved opening hours: the team, as in section 5. One word is answered in the language of our last message.

@@ -9,6 +9,8 @@
 --    Only the customer's NEWEST message is handed over; older ones that nobody answered go with it as "earlier" ("Cancel", then "sorry, I will come": nothing is cancelled, they hear which visit they have).
 --    public.scheduler_visit_wish says WHICH visit a message is about: the one our last message about a visit named; two coming and not clear: a numbered list. A clear cancel is carried out there, by visit id, once per customer
 --    message, one after the other for one customer: "cancel" and "cancel please" never cancel a second visit, and a message that is looked at again gets the same answer. A cancel waits until it is 25 seconds old.
+--    A photo, sticker, document, place or contact card without words is no newer word; a voice message, or anything else that cannot be read, is: a cancel before it is not carried out, they hear which visit they have.
+--    The away message (15 minutes at most) and the usual reply (2 minutes at most) wait while such a message is not read for visit words yet, or its cancel is held: app.visit_words_open.
 --    An unpaid (read-only) account sends nothing, so nothing is changed: the row says "unpaid" and the team gets the item.
 -- 2. The daily limit does not stop this answer: app.visit_answer says so to app.outbox_hard_block, when it is made and when it is sent. The answer still COUNTS for the others. 998844 changes other functions (outbox_limit,
 --    outbox_submit_core, outbox_decide, outbox_claim_due_core); the two work in either order and each without the other.
@@ -98,6 +100,33 @@ as $$
 $$;
 revoke all on function app.visit_last_said(uuid, uuid, timestamptz) from public, anon, authenticated, service_role;
 
+create function app.says_nothing(p_body text) returns boolean
+language sql
+immutable
+set search_path = ''
+as $$ select coalesce(p_body in ('[image]', '[sticker]', '[document]', '[location]', '[contacts]'), false) $$;
+comment on function app.says_nothing(text) is 'What a WhatsApp message without words is stored as (a caption is stored as the words). Not here: a voice message, a video and what we could not show: they may hold words.';
+revoke all on function app.says_nothing(text) from public, anon, authenticated, service_role;
+
+-- a message that public.scheduler_visit_words_pending hands over, or will: a visit we told them about, and nobody read or answered it
+create function app.visit_words_open(e public.enquiries, p_now timestamptz) returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select (exists (select 1 from workspace.visit_asks a where a.enquiry_id = e.id and a.done)
+          or exists (select 1 from public.store_visits v where v.tenant_id = e.tenant_id and v.lead_id = e.lead_id and v.status in ('booked', 'confirmed') and v.starts_at > p_now and app.visit_told(v, e.received_at)))
+     and not exists (select 1 from workspace.visit_words w where w.enquiry_id = e.id)
+     and not exists (select 1 from workspace.auto_reply_done d where d.enquiry_id = e.id)
+     and not exists (select 1 from public.outbox_messages m where m.tenant_id = e.tenant_id and m.lead_id = e.lead_id and m.source = 'owner' and m.status in ('queued', 'sent') and m.created_at >= e.received_at)
+     and not app.wa_person_on_phone(e.tenant_id, e.lead_id, e.received_at)
+     and not exists (select 1 from public.leads l join suppression.contact_keys k on k.tenant_id = l.tenant_id and k.contact_id = l.contact_id
+                       join workspace.ignored_numbers i on i.tenant_id = k.tenant_id and i.phone_hmac = k.phone_hmac where l.tenant_id = e.tenant_id and l.id = e.lead_id)
+$$;
+comment on function app.visit_words_open(public.enquiries, timestamptz) is 'This message is still to be read for RESCHEDULE / CANCEL, or its cancel is held for some seconds: nothing else answers it meanwhile.';
+revoke all on function app.visit_words_open(public.enquiries, timestamptz) from public, anon, authenticated, service_role;
+
 create function public.scheduler_visit_wish(p_enquiry_id uuid, p_wish text, p_choice integer default null) returns jsonb
 language plpgsql
 security definer
@@ -116,6 +145,7 @@ declare
   v_visit  uuid;
   v_sure   boolean := true;
   v_done   boolean := false;
+  v_heard  boolean;       -- false: a voice message came after it
 begin
   if not app.is_scheduler() then
     perform app.scheduler_error('deny');
@@ -132,9 +162,12 @@ begin
   if a.done then   -- this very message cancelled it already: the same answer again
     return jsonb_build_object('status', 'cancelled', 'visit_id', a.visit_id, 'starts_at', (select v.starts_at from public.store_visits v where v.id = a.visit_id));
   end if;
-  if exists (select 1 from public.enquiries x where x.tenant_id = e.tenant_id and x.lead_id = e.lead_id and x.channel = 'whatsapp' and x.received_at <= v_now and (x.received_at, x.id) > (e.received_at, e.id)) then
+  if exists (select 1 from public.enquiries x where x.tenant_id = e.tenant_id and x.lead_id = e.lead_id and x.channel = 'whatsapp' and x.received_at <= v_now and (x.received_at, x.id) > (e.received_at, e.id)
+                and coalesce(left(x.body, 1), '') <> '[') then
     return jsonb_build_object('status', 'newer');   -- only what they wrote last counts
   end if;
+  v_heard := not exists (select 1 from public.enquiries x where x.tenant_id = e.tenant_id and x.lead_id = e.lead_id and x.channel = 'whatsapp' and x.received_at <= v_now and (x.received_at, x.id) > (e.received_at, e.id)
+                            and not app.says_nothing(x.body));
   select coalesce(array_agg(c.id order by c.starts_at, c.id), '{}') into v_ids
     from (select v.id, v.starts_at from public.store_visits v where v.tenant_id = e.tenant_id and v.lead_id = e.lead_id and v.status in ('booked', 'confirmed') and v.starts_at > v_now order by v.starts_at, v.id limit 9) c;
   select * into l from workspace.visit_asks x where x.workspace_id = e.tenant_id and x.lead_id = e.lead_id and x.enquiry_id <> e.id order by x.at desc, x.enquiry_id limit 1;
@@ -187,7 +220,7 @@ begin
   if m.status not in ('booked', 'confirmed') then   -- the team closed it in this moment
     return jsonb_build_object('status', 'newer');   -- looked at again
   end if;
-  if v_wish = 'cancel' and not v_sure then
+  if v_wish = 'cancel' and not (v_sure and v_heard) then
     v_wish := 'tell';
   end if;
   if v_wish = 'cancel' and app.appointment_assistant_may(e.tenant_id) then
@@ -231,10 +264,13 @@ begin
                                        from public.booking_offers b where b.tenant_id = z.tenant_id and b.lead_id = z.lead_id order by b.created_at desc, b.id desc limit 1), false),
              'which_open', coalesce((select cardinality(a.choices) > 0 and a.at <= z.received_at and a.at > v_now - interval '30 minutes' from workspace.visit_asks a
                                       where a.workspace_id = z.tenant_id and a.lead_id = z.lead_id and a.enquiry_id <> z.id order by a.at desc, a.enquiry_id limit 1), false),
+             -- a voice message, or one we could not read, came after it
+             'unread', exists (select 1 from public.enquiries x where x.tenant_id = z.tenant_id and x.lead_id = z.lead_id and x.channel = 'whatsapp' and x.received_at <= v_now and (x.received_at, x.id) > (z.received_at, z.id)
+                                  and not app.says_nothing(x.body)),
              -- what they wrote just before it and nobody answered
              'earlier', coalesce((select jsonb_agg(left(p.body, 1000) order by p.received_at) from (
                 select x.body, x.received_at from public.enquiries x
-                 where x.tenant_id = z.tenant_id and x.lead_id = z.lead_id and x.channel = 'whatsapp' and x.body is not null and x.received_at > v_now - interval '24 hours' and (x.received_at, x.id) < (z.received_at, z.id)
+                 where x.tenant_id = z.tenant_id and x.lead_id = z.lead_id and x.channel = 'whatsapp' and x.body is not null and not app.says_nothing(x.body) and x.received_at > v_now - interval '24 hours' and (x.received_at, x.id) < (z.received_at, z.id)
                    and not exists (select 1 from workspace.visit_words w where w.enquiry_id = x.id)
                    and not exists (select 1 from workspace.auto_reply_done d where d.enquiry_id = x.id)
                    and not exists (select 1 from public.outbox_messages m where m.tenant_id = x.tenant_id and m.lead_id = x.lead_id and m.status in ('queued', 'sent') and m.created_at >= x.received_at)
@@ -260,16 +296,10 @@ begin
                 union select a.workspace_id, a.lead_id from workspace.visit_asks a where a.done and a.at > v_now - interval '24 hours') t   -- (cancelled by a message whose answer did not go yet)
           join public.leads l on l.tenant_id = t.tenant_id and l.id = t.lead_id and l.archived_at is null
           join public.contacts c on c.tenant_id = l.tenant_id and c.id = l.contact_id and c.erased_at is null
-          join lateral (select x.* from public.enquiries x where x.tenant_id = t.tenant_id and x.lead_id = t.lead_id and x.channel = 'whatsapp' and x.received_at <= v_now
+          join lateral (select x.* from public.enquiries x where x.tenant_id = t.tenant_id and x.lead_id = t.lead_id and x.channel = 'whatsapp' and x.received_at <= v_now and coalesce(left(x.body, 1), '') <> '['
                          order by x.received_at desc, x.id desc limit 1) e on e.received_at > v_now - interval '24 hours'   -- only what they wrote last counts
-         where e.body is not null and left(e.body, 1) <> '[' and char_length(btrim(e.body)) >= 1
-           and (exists (select 1 from workspace.visit_asks a where a.enquiry_id = e.id and a.done)
-             or exists (select 1 from public.store_visits v where v.tenant_id = e.tenant_id and v.lead_id = e.lead_id and v.status in ('booked', 'confirmed') and v.starts_at > v_now and app.visit_told(v, e.received_at)))
-           and not exists (select 1 from workspace.visit_words w where w.enquiry_id = e.id)
-           and not exists (select 1 from workspace.auto_reply_done d where d.enquiry_id = e.id)
-           and not exists (select 1 from public.outbox_messages m where m.tenant_id = e.tenant_id and m.lead_id = e.lead_id and m.source = 'owner' and m.status in ('queued', 'sent') and m.created_at >= e.received_at)
-           and not app.wa_person_on_phone(e.tenant_id, e.lead_id, e.received_at)
-           and not exists (select 1 from suppression.contact_keys k join workspace.ignored_numbers i on i.tenant_id = k.tenant_id and i.phone_hmac = k.phone_hmac where k.tenant_id = c.tenant_id and k.contact_id = c.id)
+         where e.body is not null and char_length(btrim(e.body)) >= 1
+           and app.visit_words_open(e, v_now)
            and not exists (select 1 from workspace.claim_waits q where q.kind = 'auto_reply' and q.ref = e.id and q.next_at > v_now)   -- failed a moment ago: not before its time
          order by e.received_at, e.id
          limit p_limit) z
@@ -414,6 +444,12 @@ $a$, $b$'staff_id', v_old.staff_id, 'replayed', true, 'confirmed', coalesce(v_ol
 $b$),
     ('public.appointment_book_choice(uuid, uuid, integer, uuid, integer)'::regprocedure,
      $a$update public.booking_offers set state = 'used' where id = o.id;$a$, $b$update public.booking_offers set state = 'used', used_by = p_visit_id where id = o.id;$b$),
+    ('public.scheduler_away_reply_pending(integer)'::regprocedure,
+     $a$and not exists (select 1 from workspace.claim_waits q where q.kind = 'away_reply' and q.ref = e.id and q.next_at > v_now)$a$, $b$and not (e.received_at > v_now - interval '15 minutes' and app.visit_words_open(e, v_now))   -- 998848: read for visit words first, or its cancel is held
+        and not exists (select 1 from workspace.claim_waits q where q.kind = 'away_reply' and q.ref = e.id and q.next_at > v_now)$b$),
+    ('public.scheduler_auto_reply_pending(integer)'::regprocedure,
+     $a$and not exists (select 1 from workspace.claim_waits q where q.kind = 'auto_reply' and q.ref = e.id and q.next_at > v_now)$a$, $b$and not (e.received_at > v_now - interval '2 minutes' and app.visit_words_open(e, v_now))   -- 998848: read for visit words first, or its cancel is held
+        and not exists (select 1 from workspace.claim_waits q where q.kind = 'auto_reply' and q.ref = e.id and q.next_at > v_now)$b$),
     ('public.scheduler_visit_confirmation_send(uuid, uuid, timestamptz, uuid, text, text, boolean)'::regprocedure,
      $a$   -- moved, cancelled or done by another worker since it was listed
   end if;

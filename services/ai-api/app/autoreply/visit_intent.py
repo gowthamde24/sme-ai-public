@@ -38,19 +38,21 @@ _HAS_CANCEL = re.compile("(?:(?<![a-z])|(?=[^a-z]))(?:" + "|".join(sorted({re.es
 _VISIT = _any("visit|appointment|booking|slot|విజిట్|విజిట్ని|విజిట్ను|అపాయింట్మెంట్|అపాయింట్మెంట్ని|అపాయింట్మెంట్ను|అపాయింట్మెంటు|బుకింగ్|స్లాట్|विज़िट|विजिट|अपॉइंटमेंट|अपॉइन्टमेंट|बुकिंग|स्लॉट"
               "|ವಿಸಿಟ್|ಭೇಟಿ|ಅಪಾಯಿಂಟ್ಮೆಂಟ್|ಬುಕಿಂಗ್|ಸ್ಲಾಟ್")
 _OBJECT = _any("ని|ను|को|ಅನ್ನು|ko|ni")
-_MY = _any("my|our|the|నా|నాకు|మా|मेरी|मेरा|हमारी|मुझे|ನನ್ನ|ನಮ್ಮ|ನನಗೆ|naa|naaku|meri|mera|mujhe|nanna|nange")
-_DO = _any("చేయండి|చెయ్యండి|చేయి|చెయ్యి|చేయ్|చెయ్|చేసేయండి|చేసెయ్యండి|చేసేయ్|చేయాలి|చెయ్యాలి|cheyandi|cheyyandi|chey|cheyi|cheyyi|cheseyandi|cheyali|cheyyali"
+_MY = _any("my|our|the|this|నా|నాకు|మా|मेरी|मेरा|हमारी|मुझे|ನನ್ನ|ನಮ್ಮ|ನನಗೆ|naa|naaku|meri|mera|mujhe|nanna|nange")
+_DO = _any("చేయండి|చెయ్యండి|చేయి|చెయ్యి|చేయ్|చెయ్|చేసేయండి|చేసెయ్యండి|చేసేయ్|చేసెయ్|చేయాలి|చెయ్యాలి|cheyandi|cheyyandi|chey|cheyi|cheyyi|cheseyandi|chesey|chesei|cheyali|cheyyali"
            "|कर दीजिए|कर दीजिये|कर दो|कर दें|कर देना|करो|करें|कीजिए|कीजिये|करना है|करनी है|करना|kar dijiye|kar dijie|kar do|kardo|kar den|karo|karein|karen|karna hai|karna|kijiye"
            "|ಮಾಡಿ|ಮಾಡು|ಮಾಡಿಬಿಡಿ|ಮಾಡಬೇಕು|ಮಾಡ್ಬೇಕು|maadi|madi|maadu|madu|maadbeku|madbeku|maadabeku|madabeku")
 _BEFORE = _any("please|pls|plz|kindly|hi|hello|hey|ok|okay|yes|sorry|sir|madam|mam|maam|andi|dayachesi|namaste|garu|ji|haan|anna|bhaiya|ప్లీజ్|దయచేసి|సారీ|సార్|మేడం|హలో|నమస్తే|అవును|సరే|అండి"
                "|प्लीज़|कृपया|जी|नमस्ते|हेलो|हैलो|सॉरी|सर|मैडम|हाँ|हां|ओके|ದಯವಿಟ್ಟು|ಪ್ಲೀಸ್|ಸಾರಿ|ಸರ್|ಮೇಡಂ|ನಮಸ್ಕಾರ|ಹಲೋ|ಹೌದು|ಸರಿ")
 _AFTER = _any("please|pls|plz|thanks|thank you|sir|madam|mam|maam|andi|garu|ji|anna|bhaiya|అండి|ప్లీజ్|గారు|సార్|మేడం|ధన్యవాదాలు|థాంక్యూ|थैंक यू|जी|प्लीज़|सर|मैडम|धन्यवाद|शुक्रिया|ಪ್ಲೀಸ್|ಸರ್|ಮೇಡಂ|ಧನ್ಯವಾದ|ಧನ್ಯವಾದಗಳು|ರಿ")
+# "na visit cancel cheyandi": "na" is "my" only in a Telugu sentence; in Hindi it is "do not" ("na visit cancel karo")
+_NA_VISIT = f"na {_VISIT} (?:{_OBJECT} )?{_CANCEL} " + _any("cheyandi|cheyyandi|chey|cheyi|cheyyi|cheseyandi|chesey|chesei|cheyali|cheyyali|చేయండి|చెయ్యండి|చేసేయండి|చేసెయ్యండి")
 _WISH = _any("i want to|i need to|i would like to|id like to|i have to|i wish to|want to|need to")
 _NOT_WANTED = _any("వద్దు|వద్దండి|ఒద్దు|ఒద్దండి|vaddu|vaddandi|oddu|नहीं चाहिए|नही चाहिए|nahi chahiye|nahin chahiye|ಬೇಡ|ಬೇಡಿ|ಬೇಡ್ರಿ|beda")
 _START, _END = f"^(?:{_BEFORE} )*", f"(?: {_AFTER})*$"
 
 # the WHOLE message
-_CLEAR_CANCEL = re.compile(f"{_START}(?:(?:{_WISH} )?(?:{_BEFORE} )*{_CANCEL}(?: {_MY})? {_VISIT}|(?:{_WISH} )(?:{_BEFORE} )*{_CANCEL}|(?:(?:{_MY} )?{_VISIT} (?:{_OBJECT} )?)?{_CANCEL}(?: {_DO})?){_END}")
+_CLEAR_CANCEL = re.compile(f"{_START}(?:(?:{_WISH} )?(?:{_BEFORE} )*{_CANCEL}(?: {_MY})? {_VISIT}|(?:{_WISH} )(?:{_BEFORE} )*{_CANCEL}|{_NA_VISIT}|(?:(?:{_MY} )?{_VISIT} (?:{_OBJECT} )?)?{_CANCEL}(?: {_DO})?){_END}")
 _NO_VISIT = re.compile(f"{_START}(?:{_MY} |na )?{_VISIT} {_NOT_WANTED}{_END}")
 _RESCHEDULE_WORD = _any("reschedule|re schedule|రీషెడ్యూల్|रीशेड्यूल|ರೀಶೆಡ್ಯೂಲ್")
 _BARE_RESCHEDULE = re.compile(f"{_START}(?:{_WISH} )?(?:{_BEFORE} )*(?:(?:{_MY} )?{_VISIT} )?{_RESCHEDULE_WORD}(?: (?:{_MY} )?{_VISIT})?(?: {_DO})?{_END}")
@@ -66,6 +68,26 @@ _CANNOT_COME = re.compile("(?:^| )(?:i |we )?(?:cant|cannot|can not|unable to|wo
 _NEGATION = re.compile(unicodedata.normalize("NFD", "(?:^| )(?:" + _any("dont|do not|does not|not|never|wont|no need|did you|have you|వద్దు|ఒద్దు|లేదు|కూడదు|vaddu|oddu|ledu|मत|नहीं|नही|ना|न|mat|nahi|nahin|na|ಬೇಡ|ಬೇಡಿ|beda|bedi")
                        + r")(?= |$)|(?:మార్చ|చేయ|చెయ్య|చెయ|పెట్ట)\S*(?:కండి|కు|ద్దు|ను|లేదు)(?= |$)|మార్చార|(?:^| )(?:ma+rch|chey)[a-z]*(?:kandi|oddu|vaddu|anu|aku)(?= |$)|\S(?:ಬೇಡ|ಬ್ಯಾಡ)|[a-z](?:beda|bedi|byada)(?= |$)"))
 
+# "change the delivery date", "order date మార్చండి": another date than the visit's, unless the visit is named too
+_ORDER = re.compile("(?<![a-z])(?:order|deliver|delivar|diliver|parcel|courier|shipment|shipping|dispatch)|" + _any("డెలివర|డెలివెర|ఆర్డర|పార్సిల|పార్సెల|కొరియర|डिलीवर|डिलिवर|डिलेवर|डेलिवर|ऑर्डर|आर्डर|ओर्डर|पार्सल|कूरियर|कोरियर|ಡೆಲಿವರ|ಡೆಲಿವೆರ|ಆರ್ಡರ|ಪಾರ್ಸೆಲ|ಪಾರ್ಸಲ|ಕೊರಿಯರ"))
+_VISIT_NAMED = re.compile("(?<![a-z])(?:visit|appointment)|" + _any("విజిట|అపాయింట|विज़िट|अपॉइंट|अपॉइन्ट|ವಿಸಿಟ|ಭೇಟಿ|ಅಪಾಯಿಂಟ"))
+_ORDER_DATE = re.compile(f"(?:{_ORDER.pattern})\\S* (?:\\S+ )?(?:time|timing|date|day|slot|" + _any("టైమ్|టైం|సమయ|తేదీ|డేట్|स्लॉट|टाइम|समय|तारीख|डेट|ಟೈಮ್|ಸಮಯ|ದಿನಾಂಕ|ಡೇಟ್") + f")|(?:time|date|day|slot) (?:of|for) (?:\\S+ )?(?:{_ORDER.pattern})")
+_CANCEL_IT = re.compile(f"{_START}(?:{_WISH} )?(?:{_BEFORE} )*{_CANCEL} (?:it|this){_END}")
+_THANKS = _any("thanks|thank you|thankyou|thank u|thanku|thnx|thanx|tnx|thx|dhanyavadalu|dhanyavaadalu|dhanyavad|dhanyavaad|dhanyavadagalu|shukriya|ధన్యవాదాలు|థాంక్యూ|థాంక్స్|థ్యాంక్స్|థ్యాంక్యూ|धन्यवाद|शुक्रिया|थैंक यू|थैंक्यू|थैंक्स"
+               "|ಧನ್ಯವಾದ|ಧನ್ಯವಾದಗಳು|ಥ್ಯಾಂಕ್ಸ್|ಥ್ಯಾಂಕ್ಯೂ")
+_COURTESY = _any("ok|okay|sir|madam|mam|maam|andi|garu|ji|anna|bhaiya|so much|very much|a lot|అండి|గారు|సార్|మేడం|సరే|जी|सर|मैडम|ओके|बहुत|ಸರ್|ಮೇಡಂ|ರಿ|ಸರಿ")
+_ONLY_THANKS = re.compile(f"^(?:{_COURTESY} )*{_THANKS}(?: (?:{_THANKS}|{_COURTESY}))*$")
+
+
+def cancels_it(text: str) -> bool:
+    """"cancel it", "please cancel this": clear only right behind our visit message (booking._words looks); else it may be an order."""
+    return "?" not in text and "？" not in text and _CANCEL_IT.match(_plain(text)) is not None
+
+
+def only_thanks(text: str) -> bool:
+    """Nothing but a thank-you ("thank you", "ok thanks andi", "🙏"): it takes back nothing that was written before it."""
+    return "?" not in text and (_ONLY_THANKS.match(_plain(text)) is not None or re.fullmatch("[🙏🏻-🏿\\s]+", text.strip()) is not None and "🙏" in text)
+
 
 def read(text: str) -> Intent | None:
     plain = _plain(text)
@@ -78,4 +100,6 @@ def read(text: str) -> Intent | None:
     word = _RESCHEDULE_ANYWHERE.search(plain) is not None
     if not word and not (_CHANGE.search(text) and _WHEN.search(plain)):
         return None
+    if _ORDER.search(plain) and not _VISIT_NAMED.search(plain):   # the date of an order or a delivery: no visit times
+        return None if _ORDER_DATE.search(plain) and not word else "unsure"
     return "unsure" if _NEGATION.search(_CANNOT_COME.sub(" ", plain)) else "move"

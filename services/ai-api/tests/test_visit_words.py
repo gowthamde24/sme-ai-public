@@ -66,7 +66,7 @@ def msg(text: str, *, ours: str | None = None, move_offer: bool = False, **more:
 
 
 def run(text: str, **answers: Any) -> tuple[Repo, dict[str, int]]:
-    extra = {k: answers.pop(k) for k in ("ours", "move_offer", "earlier", "which_open", "unpaid") if k in answers}
+    extra = {k: answers.pop(k) for k in ("ours", "move_offer", "earlier", "which_open", "unpaid", "unread") if k in answers}
     repo = Repo([msg(text, **extra)], **answers)
     return repo, VisitWordsRunner(repo).run("tok")
 
@@ -222,6 +222,7 @@ WHICH: dict[str, Any] = {"status": "which", "wish": "cancel", "visits": [{"n": 1
     "cancel అవసరం లేదు", "कैंसिल ना करें", "रद्द ना करना", "cancel na karein", "कैंसल करने की ज़रूरत नहीं", "cancel madbedi", "cancel maadabedi", "Sorry, do not cancel, I will come",
     "cancel?", "Cancelled?", "cancel, sorry I want to visit", "na cancel karo", "ಕ್ಯಾನ್ಸಲ್ ಬೇಡ", "visit cancel చేయాలా", "cancel చేస్తే డబ్బులు వస్తాయా", "please cancel tomorrow's class", "cancel my son's appointment", "I cancelled my flight, so I am coming",
     "cancel చెయ్యకపోతే బాగుంటుంది", "कैंसल तो नहीं हुआ?", "ಕ್ಯಾನ್ಸೆಲ್ ಆಗಿದೆಯಾ", "cancel karna mat", "रद्द न करें", "Did you cancel my visit", "visit cancel ayinda",
+    "na visit cancel karo", "na visit cancel", "na visit cancel cheyyakandi", "na cancel cheyandi", "na visit cancel chesara", "cancel chesara", "cancel cheseyaku", "can you cancel it", "cancel it?", "don't cancel it", "cancel this order", "cancel it for my brother",
 ])  # fmt: skip
 def test_only_a_clear_cancel_cancels(text: str) -> None:
     for on in (True, False):   # the step for our visit messages, and the usual chat
@@ -241,6 +242,7 @@ def test_only_a_clear_cancel_cancels(text: str) -> None:
 @pytest.mark.parametrize("text", [
     "cancel", "CANCEL.", "Cancel!!", "cancell", "cancel please", "Please cancel my appointment, thank you", "I want to cancel my visit", "I want to cancel", "visit cancel చేయండి", "క్యాన్సెల్", "కేన్సిల్ చేయండి", "नमस्ते, कैन्सल कर दीजिए",
     "केंसल कर दो", "ಕ್ಯಾನ್ಸೆಲ್ ಮಾಡಿ", "cancel cheyandi", "cancel kar do", "cancel maadi", "cancel 🙏", "నా విజిట్ క్యాన్సిల్ చేయండి అండి", "मेरी विज़िट कैंसल कर दीजिए", "visit వద్దండి", "నాకు visit వద్దు", "विज़िट नहीं चाहिए", "ವಿಸಿಟ್ ಬೇಡ",
+    "cancel it", "Please cancel it, thanks", "cancel this", "I want to cancel this", "cancel this visit", "na visit cancel cheyandi", "na appointment cancel chesey", "cancel chesey", "visit cancel chesei", "క్యాన్సిల్ చేసెయ్",
 ])  # fmt: skip
 def test_a_clear_cancel_and_its_spellings(text: str) -> None:
     repo, done = run(text)
@@ -257,6 +259,53 @@ def test_no_times_for_another_change_or_for_do_not_change(text: str) -> None:
 @pytest.mark.parametrize("text", ["RESCHEDULE", "Reschedule please", "reschedule to Friday", "I can't come, please change the time", "మంగళవారం రాలేను, time మార్చండి", "कल नहीं आ सकता, टाइम बदलिए", "ಸಮಯ ಬದಲಿಸಿ"])
 def test_a_wish_for_another_time(text: str) -> None:
     assert "1) " in run(text)[0].said()[0][0]
+
+
+@pytest.mark.parametrize("text", [
+    "delivery date మార్చండి", "డెలివరీ డేట్ మార్చండి", "order date change చేయండి", "ఆర్డర్ తేదీ మార్చాలి", "डिलीवरी की तारीख बदल दीजिए", "ऑर्डर की डेट बदलनी है", "ಡೆಲಿವರಿ ದಿನಾಂಕ ಬದಲಿಸಿ", "ಆರ್ಡರ್ ಡೇಟ್ ಬದಲಿಸಿ", "change the date of my order",
+    "please change the date, I want the delivery on Friday", "reschedule my delivery", "postpone the delivery date", "delivery slot change cheyandi", "order date change karo",
+])  # fmt: skip
+def test_the_date_of_an_order_is_not_the_visits(text: str) -> None:
+    asked = any(w in text for w in ("I want the delivery", "reschedule"))   # not clear: they hear which visit they have; else it is an ordinary message
+    assert len(run(text)[0].said()) == int(asked)
+    for repo in (run(text)[0], Repo([])):
+        reply = None if repo.items else BookingFlow(repo).handle("tok", msg(text))
+        assert "offer" not in [n for n, _ in repo.calls] and "1) " not in (reply.text if reply else "")
+
+
+@pytest.mark.parametrize("text", ["change the visit date, my order comes later", "order ready కాలేదు, visit date మార్చండి"])
+def test_a_visit_that_is_named_is_moved_all_the_same(text: str) -> None:
+    assert "1) " in run(text)[0].said()[0][0]
+
+
+def test_cancel_it_is_the_visit_only_right_behind_our_visit_message() -> None:
+    repo, _ = run("cancel it", ours="Your saree is ready.")
+    assert "cancel" not in [n for n, _ in repo.calls] and noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)]
+
+
+@pytest.mark.parametrize("text", ["Thank you", "ok thanks", "thanks andi", "🙏", "🙏🏽🙏🏽", "ధన్యవాదాలు", "बहुत धन्यवाद", "ಧನ್ಯವಾದಗಳು"])
+def test_a_thank_you_behind_a_cancel_leaves_the_cancel(text: str) -> None:
+    repo, done = run(text, earlier=["Hello", "Cancel"])
+    assert [n for n, _ in repo.calls] == ["cancel", "submit"] and done["answered"] == 1
+    assert team_line(msg(text, earlier=["Cancel"])) == changed_line("cancel", T1)
+    for earlier in (["Cancel", "[audio]"], ["Cancel", "hello"], ["do not cancel"], ["visit వద్దు"]):
+        assert "cancel" not in [n for n, _ in run(text, earlier=earlier)[0].calls], earlier
+    repo, done = run(text)
+    assert done["other"] == 1
+
+
+@pytest.mark.parametrize("text", ["no thanks", "no thank you", "thanks, I will come", "thanks?", "thanks but no", "ok"])
+def test_more_than_a_thank_you_cancels_nothing(text: str) -> None:
+    repo, _ = run(text, earlier=["Cancel"])
+    assert "cancel" not in [n for n, _ in repo.calls] and repo.said()[0][0].startswith(bt.render("have_visit", "en", starts_at=T1)[:20])
+
+
+def test_a_voice_message_behind_it_may_take_it_back() -> None:
+    for text, more in (("Cancel", {}), ("2", {"which_open": True}), ("2", {"move_offer": True})):
+        repo, _ = run(text, unread=True, **more)
+        assert not {"cancel", "choice", "number"} & {n for n, _ in repo.calls} and repo.said()[0][0] == bt.render("have_visit", "en", starts_at=T1)
+        assert noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)] and team_line(msg(text, unread=True, **more)) == REQUEST_CHANGED
+    assert run("2", unread=True)[1]["other"] == 1
 
 
 def test_two_visits_are_asked_about_and_the_number_names_one() -> None:
