@@ -39,7 +39,7 @@ Offer a slot only when `free > 0`. `staff_id` shows that one person's slots.
 
 ## 5. What the assistant does by itself (no screen needed, but show it)
 Only when the owner switched on "the assistant may book visits" (My assistant settings, `may_book_visits`) and the visits module is on:
-* **WhatsApp**: a customer who writes about booking gets the next free times numbered ("Reply with the number"); the number books it (`source: "assistant"`); RESCHEDULE moves their own next visit; CANCEL cancels it. Fixed words, English first; Telugu, Hindi and Kannada are drafts that wait for a person until a native reader has checked them.
+* **WhatsApp**: a customer who writes about booking gets the next free times numbered ("Reply with the number"); the number books it (`source: "assistant"`); RESCHEDULE moves their own next visit; a message that is nothing but a clear cancel cancels it (section 8), also "visit వద్దు" and the spoken forms in Telugu, Hindi and Kannada; "do not cancel" and "cancel my order" are not that, and a bare "వద్దు" cancels nothing (right after our visit message it is answered with the visit and the word CANCEL). A single word or number is answered in the language of our last message. Fixed words, English first; Telugu, Hindi and Kannada in everyday spoken words (27 Dec 2026), sent although no native reader has read them (owner approved unread, 24 Dec 2026).
 * **Phone**: when the caller (a customer with a lead) agreed to one of the offered times, it is booked when the call ends. A caller nobody knows yet still lands on Today ("a caller wants to visit on...") for a person to book.
   A call knows today and the next seven days (25 Dec 2026, migration 20261231998820): every free time (told to the assistant as ranges, so a free time the caller names is agreed to and booked), and which days are closed, full or over. A later date is never promised: the caller hears that somebody gets back to them (WhatsApp or a call), and the call is on Today as `follow_up_owed` with the number; the day and time they wished are in the call's `visit_asked` (`day_text`, `time_text`), also in the Today summary's `call_briefs`.
 * A visit the assistant booked is **confirmed by message on its own** (WhatsApp, through the outbox: consent, STOP, quiet hours 21:00 to 09:00 and the daily limit still apply), and gets the usual reminders (the evening before, and 2 hours before; settings under Reminders).
@@ -85,6 +85,16 @@ The outcome is in `store_visits.confirmation_result` (`sent` = handed to the out
 > https://maps.app.goo.gl/...
 > To change it reply RESCHEDULE, to cancel reply CANCEL.
 
+The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026): everyday English words in English letters, day and month too, the time with the part of the day. The owner also read and approved the Telugu moved, cancelled, reminder, free times, time taken and told-the-team texts (owner approved, 27 Dec 2026). The other Telugu texts and all of hi and kn follow the same style, are owner approved unread (24 Dec 2026) and were not read by a native speaker.
+> City Dental
+> మీ visit confirm అయింది అండి 👍
+> Monday, 28 December, ఉదయం 11 గంటలకి.
+> 12 Test Street, Testville
+> https://maps.app.goo.gl/...
+> Time మార్చాలంటే RESCHEDULE అని, వద్దనుకుంటే CANCEL అని reply చేయండి.
+
+**One confirmation** (27 Dec 2026): `POST /visits/{id}/messages` with `confirmation` answers with the message that is already there (`replayed: true`) when the present time was confirmed by the worker or by a person, in any language, and that message is waiting or was sent and not lost. A moved visit, a lost message or an advance still make a new one.
+
 **The template to submit at Meta, not submitted:** name `visit_booked`, category **utility**, purpose `visit`. `{{1}}` first name (sample "Ravi"), `{{2}}` business and address on one line (sample "City Dental, 12 Test Street, Testville"), `{{3}}` time (sample "Wed 04 Nov, 03:00 PM"). No map link: a template value here is plain text.
 * en: `Hello {{1}}, your booking with {{2}} is confirmed for {{3}}. To change the time or cancel, please reply here.`
 * te: `నమస్తే {{1}}, {{2}} లో మీ బుకింగ్ కన్ఫర్మ్ అయింది. సమయం: {{3}}. టైమ్ మార్చాలన్నా, క్యాన్సిల్ చేయాలన్నా ఇక్కడే రిప్లై ఇవ్వండి.`
@@ -96,3 +106,28 @@ These are drafts; te, hi and kn need a native reader before they are submitted.
 **Shared with "photos on WhatsApp during a call"** (`send-on-request.md`): the rules for the 24 hours, the mobile number and the spoken permission are `app.wa_window_open`, `app.wa_mobile`, `app.wa_wrote` and `app.wa_spoken_consent` in migration `20261231998828`, which also makes the photo function use them. So `20261231998826` goes first.
 
 **Order and way back.** Migrations 998826, 998828; then the switch on api **and** worker; then a real test with the owner's own number. Off again: the switch, on both; bookings are then confirmed as in section 5.
+
+## 8. When a customer answers our visit message, and the evening reminder (27 Dec 2026; branch `planner/visit-replies`, migration `20261231998848`, not deployed)
+Our message says "To change it reply RESCHEDULE, to cancel reply CANCEL". So these words are answered, for every business type, whatever the business's other switches are: automatic replies off, no AI employee on WhatsApp, the assistant off in this chat, "Is this a customer?" open, a person on the phone app some hours before, the daily limit.
+
+**Who.** A customer with a coming visit (booked or confirmed) to whom a message about it went (its confirmation, its reminder, or any message since the booking that names the two words). A message to which a person of the business has already answered is left alone. New bookings by chat stay under the business's switches, as before; every other message too.
+
+| The customer writes | "The assistant may book visits" on | off |
+|---|---|---|
+| RESCHEDULE, or a change word with a word for the time or the visit, and no "do not" | the free times, numbered | the visit stays; open item for the team, "I've told our team" |
+| the number after that offer | the visit is moved; too old, not in the list or just taken: the times again | - |
+| a clear cancel: the WHOLE message is "cancel", "please cancel my visit", "visit వద్దు" ... | that visit is cancelled, and they are told which (day and time) | the visit stays; open item, "I've told our team" |
+
+| anything else with such a word ("don't cancel", "cancellation charges?", "cancel my order") | nothing changes: they hear which visit they have and the two words; open item for the team | the same |
+
+* **A wrong cancel is far worse than one question more.** `app/autoreply/visit_intent.py` is an allow-list; the usual reply reads messages with it too. Only what the customer wrote LAST counts: "Cancel", then "sorry, I will come" cancels nothing. A cancel is carried out when it is at least 25 seconds old, so usually in the worker's next round.
+* **Which visit** (`scheduler_visit_wish`): the one our last message about a visit named. Two are coming and it is not clear: a numbered list, and the number names the visit (30 minutes). Our last message was about a visit that is over or cancelled: they are asked, not cancelled. One customer message cancels or moves at most once, also when it is looked at again, and "cancel please" right after "cancel" never cancels a second visit.
+* An unpaid (read-only) account sends nothing, so nothing is changed: the team gets the item.
+* No saved opening hours: the team, as in section 5. One word is answered in the language of our last message.
+* Never passed over: STOP and do-not-contact, "Not a customer" (not even read), erased people, consent, the content rules (a complaint waits for an OK), the platform's switch, the business's automatic sending (off: the answer waits for an OK on Today), an unpaid account, the guard of 100 automatic messages a day to one customer (998844). At night it goes at once: they are writing now. The answer counts for the daily limit of other messages.
+* **Nobody is left in silence.** An answer that cannot go puts an item on the open list (`GET /price-asks`, kind `follow_up`): `Visit request changed: read the chat. Wants another time. Visit: Mon 28 Dec, 11:00 am` (or `Wants to cancel`). Today draws it in the reader's language (`today/visit-request.ts`). A customer who said STOP and writes CANCEL is cancelled without a message, and the team sees it.
+* The worker does this before the usual reply (`app/autoreply/visit_words.py`, no model). On where `VISIT_CONFIRM_WHATSAPP` or `AUTO_REPLY_ENABLED` is on.
+
+**One message, not two.** With `VISIT_CONFIRM_WHATSAPP` on, a customer who books or moves in the chat gets the confirmation (day, time, address, map) at once as the answer. The short "booked" / "moved" answer goes only when the confirmation cannot go or waits for an OK. A confirmation that a person sent by hand for this time is never followed by the automatic one.
+
+**The evening reminder** is not sent when a confirmation went (or is on its way) and the visit was booked, moved or confirmed on the same India day or in the last 12 hours. Without a confirmation, or with one that is held, blocked or surely did not arrive, the reminder goes: it is the first they hear, and for an early visit the only one. The reminder some hours before stays, unless the confirmation went less than 3 hours before it. A visit that is cancelled or moved takes back a reminder that has not gone yet.

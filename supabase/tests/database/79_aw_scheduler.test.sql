@@ -271,7 +271,7 @@ select is((select string_agg(distinct e ->> 'kind', ',') from jsonb_array_elemen
 select is(pg_temp.due('v3', 'evening_before'), true, 'the visit at 00:30 tomorrow is due its evening reminder tonight');
 select is(pg_temp.due('v9', 'evening_before'), false, 'a visit that is only BOOKED (the customer has not confirmed) gets none');
 select is(pg_temp.due('v10', 'evening_before'), false, 'a CANCELLED visit gets none');
-select is(pg_temp.due('v5', 'evening_before'), true, 'v5: the confirmation (17:00) came before the window, so the reminder is still due');
+select is(pg_temp.due('v5', 'evening_before'), false, 'v5: confirmed at 17:00 today, so no evening reminder an hour later (998848)');
 select is((select e ->> 'language' from jsonb_array_elements(pg_temp.sch(format('select public.scheduler_due_reminders(%L)', tests.tid('a')))::jsonb) e where e ->> 'visit_id' = tests.rid('v8')::text), 'hi', 'the reminder is in the language the confirmation went out in (v8: hi)');
 select is((select e ->> 'language' from jsonb_array_elements(pg_temp.sch(format('select public.scheduler_due_reminders(%L)', tests.tid('a')))::jsonb) e where e ->> 'visit_id' = tests.rid('v1')::text), 'en', '...and English when there was none (v1)');
 -- queue v1: once

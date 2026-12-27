@@ -1,6 +1,7 @@
 """The words the assistant says when it books a visit for a customer in a chat (appointment booking, 14 Nov 2026). Fixed templates, like app/visits/texts.py: the same situation gives the same words, so
-nothing a model wrote reaches a customer about a time or a date. They name no place and no price. English is the business's own; Telugu, Hindi and Kannada are MACHINE DRAFTS no native reader has
-read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES). Another language gets the English words.
+nothing a model wrote reaches a customer about a time or a date. They name no place and no price. English is the business's own; Telugu, Hindi and Kannada, in everyday spoken words
+since 27 Dec 2026, are MACHINE DRAFTS no native reader has read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES). The owner read the Telugu "offer", "moved", "cancelled", "taken" and "team_told"
+(owner approved, 27 Dec 2026). NOT READ BY THE OWNER: the day and time added to "cancelled" later that day, and "which" (somebody with two visits). Another language gets the English words.
 {list} is one line per free time: "1) Tuesday, 3 November, 11:00 am"; {when} is one time written the same way (texts.render's own `when`)."""
 
 from __future__ import annotations
@@ -10,14 +11,14 @@ from typing import Literal
 
 from app.visits import texts
 
-Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "none", "request_passed", "team_told", "not_passed", "no_visit", "have_visit"]
+Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "none", "request_passed", "team_told", "not_passed", "no_visit", "have_visit", "which"]
 
 TEMPLATES: dict[str, dict[str, str]] = {
     "en": {
         "offer": "These times are free:\n{list}\nReply with the number to book (for example 1).",
         "booked": "Done. Your visit is booked for {when}. We will confirm it by message. To change it reply RESCHEDULE, to cancel reply CANCEL.",
         "moved": "Done. Your visit is moved to {when}. We will confirm it by message.",
-        "cancelled": "Your visit is cancelled. To book another time just say you would like to book.",
+        "cancelled": "Your visit is cancelled:\n{when}.\nTo book another time just say you would like to book.",
         "taken": "Sorry, that time was just taken. These times are free:\n{list}\nReply with the number to book.",
         "none": "Sorry, there is no free time in the next few days. Someone will message you to find a time.",
         "request_passed": "I've passed your visit request to our team. They will confirm the day and time.",
@@ -25,45 +26,49 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "not_passed": "Sorry, I could not pass that on just now. Please send it again in a little while.",
         "no_visit": "I could not find a visit to change. Say you would like to book and I will show the free times.",
         "have_visit": "You already have a visit on {when}. To change it reply RESCHEDULE, to cancel reply CANCEL.",
+        "which": "You have more than one visit:\n{list}\nReply with the number of the visit you mean (for example 1).",
     },
     "te": {
-        "offer": "ఈ సమయాలు ఖాళీగా ఉన్నాయి:\n{list}\nబుక్ చేయడానికి నంబర్‌తో జవాబు ఇవ్వండి (ఉదాహరణకు 1).",
-        "booked": "అయింది. మీ సందర్శన {when} కి బుక్ అయింది. సందేశం ద్వారా నిర్ధారిస్తాము. మార్చడానికి RESCHEDULE, రద్దు చేయడానికి CANCEL అని జవాబు ఇవ్వండి.",
-        "moved": "అయింది. మీ సందర్శన {when} కి మార్చబడింది. సందేశం ద్వారా నిర్ధారిస్తాము.",
-        "cancelled": "మీ సందర్శన రద్దు అయింది. మరొక సమయం బుక్ చేయాలంటే బుక్ చేయాలని చెప్పండి.",
-        "taken": "క్షమించండి, ఆ సమయం ఇప్పుడే తీసుకోబడింది. ఈ సమయాలు ఖాళీగా ఉన్నాయి:\n{list}\nబుక్ చేయడానికి నంబర్‌తో జవాబు ఇవ్వండి.",
-        "none": "క్షమించండి, రాబోయే కొన్ని రోజుల్లో ఖాళీ సమయం లేదు. సమయం కుదుర్చుకోవడానికి మా వాళ్ళు మీకు సందేశం పంపుతారు.",
-        "request_passed": "మీ సందర్శన అభ్యర్థనను మా టీమ్‌కి చెప్పాను. రోజు, సమయం వాళ్ళు నిర్ధారిస్తారు.",
-        "team_told": "మా టీమ్‌కి చెప్పాను.",
-        "not_passed": "క్షమించండి, దాన్ని ఇప్పుడు మా వాళ్ళకి చేర్చలేకపోయాను. కాసేపటి తర్వాత మళ్లీ పంపండి.",
-        "no_visit": "మార్చడానికి మీ సందర్శన కనిపించలేదు. బుక్ చేయాలని చెప్పండి, ఖాళీ సమయాలు చూపిస్తాను.",
-        "have_visit": "మీకు {when} కి సందర్శన ఉంది. మార్చడానికి RESCHEDULE, రద్దు చేయడానికి CANCEL అని జవాబు ఇవ్వండి.",
+        "offer": "ఈ timings ఖాళీగా ఉన్నాయి:\n{list}\nBook చేయాలంటే number పంపండి (ఉదాహరణకి 1).",
+        "booked": "మీ visit book అయింది అండి 👍\n{when}. Message లో confirm చేస్తాం. Time మార్చాలంటే RESCHEDULE అని, వద్దనుకుంటే CANCEL అని reply చేయండి.",
+        "moved": "మీ visit time మార్చాం అండి 👍\n{when}. Message లో confirm చేస్తాం.",
+        "cancelled": "మీ visit cancel అయింది అండి.\n{when}.\nఇంకో time కి book చేయాలంటే, book చేయాలి అని చెప్పండి.",
+        "taken": "Sorry అండి, ఆ time ఇప్పుడే వేరే వాళ్ళు తీసుకున్నారు. ఈ timings ఖాళీగా ఉన్నాయి:\n{list}\nBook చేయాలంటే number పంపండి.",
+        "none": "Sorry అండి, వచ్చే కొన్ని రోజుల్లో ఖాళీ time లేదు. ఏ time కుదురుతుందో చూడటానికి మా వాళ్ళు మీకు message చేస్తారు.",
+        "request_passed": "మీ visit గురించి మా team కి చెప్పాను అండి. రోజు, time వాళ్ళు confirm చేస్తారు.",
+        "team_told": "మా team కి చెప్పాను అండి.",
+        "not_passed": "Sorry అండి, ఇప్పుడు మా వాళ్ళకి చెప్పలేకపోయాను. కాసేపాగి మళ్ళీ పంపండి.",
+        "no_visit": "మార్చడానికి మీ visit ఏదీ కనిపించలేదు అండి. Book చేయాలి అని చెప్పండి, ఖాళీ timings చూపిస్తాను.",
+        "have_visit": "మీకు ఇప్పటికే visit ఉంది అండి:\n{when}. Time మార్చాలంటే RESCHEDULE అని, వద్దనుకుంటే CANCEL అని reply చేయండి.",
+        "which": "మీకు ఒకటి కంటే ఎక్కువ visits ఉన్నాయి అండి:\n{list}\nఏ visit గురించో దాని number పంపండి (ఉదాహరణకి 1).",
     },
     "hi": {
-        "offer": "ये समय खाली हैं:\n{list}\nबुक करने के लिए नंबर लिखकर जवाब दें (जैसे 1)।",
-        "booked": "हो गया। आपकी विज़िट {when} के लिए बुक हो गई है। हम संदेश से पक्का करेंगे। बदलने के लिए RESCHEDULE, रद्द करने के लिए CANCEL लिखें।",
-        "moved": "हो गया। आपकी विज़िट {when} पर कर दी गई है। हम संदेश से पक्का करेंगे।",
-        "cancelled": "आपकी विज़िट रद्द हो गई है। दूसरा समय बुक करना हो तो बस बुक करना बताइए।",
-        "taken": "माफ़ कीजिए, वह समय अभी भर गया। ये समय खाली हैं:\n{list}\nबुक करने के लिए नंबर लिखकर जवाब दें।",
-        "none": "माफ़ कीजिए, अगले कुछ दिनों में कोई समय खाली नहीं है। समय तय करने के लिए कोई आपको संदेश करेगा।",
-        "request_passed": "आपकी विज़िट की बात हमारी टीम को बता दी है। दिन और समय वे पक्का करेंगे।",
+        "offer": "ये टाइम खाली हैं:\n{list}\nबुक करना हो तो नंबर भेजिए (जैसे 1)।",
+        "booked": "आपकी विज़िट बुक हो गई है 👍\n{when}। हम मैसेज से कन्फ़र्म करेंगे। टाइम बदलना हो तो RESCHEDULE, कैंसल करना हो तो CANCEL लिखकर भेजिए।",
+        "moved": "आपकी विज़िट का टाइम बदल दिया है 👍\n{when}। हम मैसेज से कन्फ़र्म करेंगे।",
+        "cancelled": "आपकी विज़िट कैंसल हो गई है।\n{when}।\nदूसरे टाइम पर बुक करना हो तो लिखिए, बुक करना है।",
+        "taken": "सॉरी, वह टाइम अभी-अभी किसी और ने ले लिया। ये टाइम खाली हैं:\n{list}\nबुक करना हो तो नंबर भेजिए।",
+        "none": "सॉरी, अगले कुछ दिनों में कोई टाइम खाली नहीं है। टाइम तय करने के लिए हमारी टीम से कोई आपको मैसेज करेगा।",
+        "request_passed": "आपकी विज़िट के बारे में हमारी टीम को बता दिया है। दिन और टाइम वे कन्फ़र्म करेंगे।",
         "team_told": "हमारी टीम को बता दिया है।",
-        "not_passed": "माफ़ कीजिए, यह अभी आगे नहीं पहुंच पाया। थोड़ी देर बाद फिर से भेज दीजिए।",
-        "no_visit": "बदलने के लिए आपकी कोई विज़िट नहीं मिली। बुक करना बताइए, मैं खाली समय दिखाऊँगा।",
-        "have_visit": "आपकी विज़िट {when} पर है। बदलने के लिए RESCHEDULE, रद्द करने के लिए CANCEL लिखें।",
+        "not_passed": "सॉरी, यह अभी टीम तक नहीं पहुँच पाया। थोड़ी देर में फिर से भेजिए।",
+        "no_visit": "बदलने के लिए आपकी कोई विज़िट नहीं मिली। लिखिए, बुक करना है, तो खाली टाइम दिखा दिए जाएँगे।",
+        "have_visit": "आपकी विज़िट पहले से बुक है:\n{when}। टाइम बदलना हो तो RESCHEDULE, कैंसल करना हो तो CANCEL लिखकर भेजिए।",
+        "which": "आपकी एक से ज़्यादा विज़िट बुक हैं:\n{list}\nकौन सी विज़िट, उसका नंबर भेजिए (जैसे 1)।",
     },
     "kn": {
-        "offer": "ಈ ಸಮಯಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಲು ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಉತ್ತರಿಸಿ (ಉದಾ. 1).",
-        "booked": "ಆಯಿತು. ನಿಮ್ಮ ಭೇಟಿ {when} ಕ್ಕೆ ಬುಕ್ ಆಗಿದೆ. ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತೇವೆ. ಬದಲಿಸಲು RESCHEDULE, ರದ್ದುಮಾಡಲು CANCEL ಎಂದು ಉತ್ತರಿಸಿ.",
-        "moved": "ಆಯಿತು. ನಿಮ್ಮ ಭೇಟಿಯನ್ನು {when} ಕ್ಕೆ ಬದಲಿಸಲಾಗಿದೆ. ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತೇವೆ.",
-        "cancelled": "ನಿಮ್ಮ ಭೇಟಿ ರದ್ದಾಗಿದೆ. ಇನ್ನೊಂದು ಸಮಯ ಬುಕ್ ಮಾಡಲು ಬುಕ್ ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ.",
-        "taken": "ಕ್ಷಮಿಸಿ, ಆ ಸಮಯವನ್ನು ಈಗಷ್ಟೇ ಬೇರೆಯವರು ಬುಕ್ ಮಾಡಿದ್ದಾರೆ. ಈ ಸಮಯಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಲು ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಉತ್ತರಿಸಿ.",
-        "none": "ಕ್ಷಮಿಸಿ, ಮುಂದಿನ ಕೆಲವು ದಿನಗಳಲ್ಲಿ ಖಾಲಿ ಸಮಯ ಇಲ್ಲ. ಸಮಯ ನಿಗದಿಪಡಿಸಲು ಯಾರಾದರೂ ನಿಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತಾರೆ.",
-        "request_passed": "ನಿಮ್ಮ ಭೇಟಿಯ ಕೋರಿಕೆಯನ್ನು ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇನೆ. ದಿನ ಮತ್ತು ಸಮಯವನ್ನು ಅವರು ದೃಢಪಡಿಸುತ್ತಾರೆ.",
-        "team_told": "ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇನೆ.",
-        "not_passed": "ಕ್ಷಮಿಸಿ, ಅದನ್ನು ಈಗ ತಲುಪಿಸಲು ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ.",
-        "no_visit": "ಬದಲಿಸಲು ನಿಮ್ಮ ಭೇಟಿ ಕಾಣಲಿಲ್ಲ. ಬುಕ್ ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ, ಖಾಲಿ ಸಮಯಗಳನ್ನು ತೋರಿಸುತ್ತೇನೆ.",
-        "have_visit": "ನಿಮಗೆ {when} ಕ್ಕೆ ಭೇಟಿ ಇದೆ. ಬದಲಿಸಲು RESCHEDULE, ರದ್ದುಮಾಡಲು CANCEL ಎಂದು ಉತ್ತರಿಸಿ.",
+        "offer": "ಈ ಟೈಮ್‌ಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಬೇಕು ಅಂದ್ರೆ ನಂಬರ್ ಕಳಿಸಿ (ಉದಾಹರಣೆಗೆ 1).",
+        "booked": "ನಿಮ್ಮ ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ 👍\n{when}. ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕನ್ಫರ್ಮ್ ಮಾಡ್ತೀವಿ. ಟೈಮ್ ಬದಲಿಸಬೇಕು ಅಂದ್ರೆ RESCHEDULE ಅಂತ, ಬೇಡ ಅಂದ್ರೆ CANCEL ಅಂತ ರಿಪ್ಲೈ ಮಾಡಿ.",
+        "moved": "ನಿಮ್ಮ ವಿಸಿಟ್ ಟೈಮ್ ಬದಲಿಸಿದ್ದೀವಿ 👍\n{when}. ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕನ್ಫರ್ಮ್ ಮಾಡ್ತೀವಿ.",
+        "cancelled": "ನಿಮ್ಮ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಆಗಿದೆ.\n{when}.\nಬೇರೆ ಟೈಮ್‌ಗೆ ಬುಕ್ ಮಾಡಬೇಕು ಅಂದ್ರೆ, ಬುಕ್ ಮಾಡಬೇಕು ಅಂತ ಹೇಳಿ.",
+        "taken": "ಸಾರಿ, ಆ ಟೈಮ್ ಈಗಷ್ಟೇ ಬೇರೆಯವರು ತಗೊಂಡಿದ್ದಾರೆ. ಈ ಟೈಮ್‌ಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಬೇಕು ಅಂದ್ರೆ ನಂಬರ್ ಕಳಿಸಿ.",
+        "none": "ಸಾರಿ, ಮುಂದಿನ ಕೆಲವು ದಿನ ಯಾವ ಟೈಮೂ ಖಾಲಿ ಇಲ್ಲ. ಟೈಮ್ ನೋಡೋಕೆ ನಮ್ಮ ಟೀಮ್‌ನವರು ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡ್ತಾರೆ.",
+        "request_passed": "ನಿಮ್ಮ ವಿಸಿಟ್ ಬಗ್ಗೆ ನಮ್ಮ ಟೀಮ್‌ಗೆ ಹೇಳಿದ್ದೀನಿ. ದಿನ ಮತ್ತು ಟೈಮ್ ಅವರು ಕನ್ಫರ್ಮ್ ಮಾಡ್ತಾರೆ.",
+        "team_told": "ನಮ್ಮ ಟೀಮ್‌ಗೆ ಹೇಳಿದ್ದೀನಿ.",
+        "not_passed": "ಸಾರಿ, ಈಗ ನಮ್ಮ ಟೀಮ್‌ಗೆ ಹೇಳೋಕೆ ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಾದ ಮೇಲೆ ಮತ್ತೆ ಕಳಿಸಿ.",
+        "no_visit": "ಬದಲಿಸೋಕೆ ನಿಮ್ಮ ವಿಸಿಟ್ ಯಾವುದೂ ಕಾಣಿಸಲಿಲ್ಲ. ಬುಕ್ ಮಾಡಬೇಕು ಅಂತ ಹೇಳಿ, ಖಾಲಿ ಇರೋ ಟೈಮ್ ತೋರಿಸ್ತೀನಿ.",
+        "have_visit": "ನಿಮಗೆ ಈಗಾಗಲೇ ವಿಸಿಟ್ ಇದೆ:\n{when}. ಟೈಮ್ ಬದಲಿಸಬೇಕು ಅಂದ್ರೆ RESCHEDULE ಅಂತ, ಬೇಡ ಅಂದ್ರೆ CANCEL ಅಂತ ರಿಪ್ಲೈ ಮಾಡಿ.",
+        "which": "ನಿಮಗೆ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ವಿಸಿಟ್ ಇವೆ:\n{list}\nಯಾವ ವಿಸಿಟ್ ಅಂತ ನಂಬರ್ ಕಳಿಸಿ (ಉದಾಹರಣೆಗೆ 1).",
     },
 }  # fmt: skip
 
@@ -77,17 +82,8 @@ def is_approved(language: str) -> bool:
 
 
 def when_text(language: str, starts_at: datetime) -> str:
-    """One time in the language's own order: "Tuesday, 3 November, 11:00 am" (the same words the confirmation uses)."""
-    language = language if language in texts.TEMPLATES else "en"
-    local = starts_at.astimezone(texts.IST)
-    return texts.TEMPLATES[language]["when"].format(
-        weekday=texts.WEEKDAYS[language][local.weekday()],
-        day=local.day,
-        month=texts.MONTHS[language][local.month - 1],
-        monthnum=f"{local.month:02d}",
-        year=local.year,
-        time=texts._time(language, local),  # noqa: SLF001 - the same clock words as the confirmation
-    )
+    """One time, the same words the confirmation uses."""
+    return texts.when_text(language, starts_at)
 
 
 def render(kind: Kind, language: str, *, starts_at: datetime | None = None, slots: list[datetime] | None = None) -> str:

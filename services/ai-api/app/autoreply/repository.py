@@ -30,6 +30,22 @@ class PostgrestAutoReplyRepository:
     def submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_auto_reply_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language, "p_gloss_en": gloss_en, "p_hold": hold})
 
+    def visit_words_pending(self, token: str, limit: int) -> list[dict[str, Any]]:
+        """Messages of customers with a booked visit we wrote to them about, whatever the business's reply switches are (migration 20261231998848; visit_words.py)."""
+        return self._rpc.array(token, "scheduler_visit_words_pending", {"p_limit": limit})
+
+    def visit_words_seen(self, token: str, enquiry_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_visit_words_seen", {"p_enquiry_id": str(enquiry_id)})
+
+    def visit_words_submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_visit_words_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language, "p_gloss_en": gloss_en, "p_hold": hold})
+
+    def visit_confirmations_due(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self._rpc.array(token, "scheduler_visit_confirmations_due", {"p_tenant_id": str(tenant_id)})
+
+    def visit_confirmation_send(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_visit_confirmation_send", args)
+
     def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_auto_reply_skip", {"p_enquiry_id": str(enquiry_id), "p_note": note})
 
@@ -70,8 +86,9 @@ class PostgrestAutoReplyRepository:
     def book_choice(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, choice: int, visit_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "appointment_book_choice", {"p_tenant_id": str(tenant), "p_lead_id": str(lead), "p_choice": choice, "p_visit_id": str(visit_id)})
 
-    def cancel(self, token: str, tenant: uuid.UUID, lead: uuid.UUID) -> dict[str, Any]:
-        return self._rpc.object(token, "appointment_cancel_for_customer", {"p_tenant_id": str(tenant), "p_lead_id": str(lead)})
+    def visit_wish(self, token: str, enquiry: uuid.UUID, wish: str, choice: int | None = None) -> dict[str, Any]:
+        """Which visit this message is about; a clear cancel is carried out, once per message (migration 20261231998848)."""
+        return self._rpc.object(token, "scheduler_visit_wish", {"p_enquiry_id": str(enquiry), "p_wish": wish, "p_choice": choice})
 
     def next_visit(self, token: str, tenant: uuid.UUID, lead: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "appointment_next_for_customer", {"p_tenant_id": str(tenant), "p_lead_id": str(lead)})

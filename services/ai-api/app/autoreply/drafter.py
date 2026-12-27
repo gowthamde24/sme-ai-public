@@ -36,6 +36,14 @@ QUALIFY = (
 )
 
 
+# one rule for every language and every business type (owner, 27 Dec 2026: "not only for this, but for every automated messages")
+SPOKEN = (
+    "HOW IT IS WRITTEN, in every language: the way people really talk and chat every day, never the way a book, a notice or a translation is written. Short sentences and spoken verb forms; no literary or Sanskritised word where an "
+    "everyday one exists. Keep the common English words people really say (visit, time, order, message, confirm, book, thank you): in English letters inside Telugu, in the language's own letters inside Hindi, Kannada and the "
+    "others. The sentence itself stays in the customer's language and script. A polite word (such as అండి or जी) at most once in the whole message."
+)
+
+
 @dataclass(frozen=True)
 class Draft:
     text: str
@@ -64,6 +72,7 @@ def build_prompt(context: dict[str, Any], language: Language) -> tuple[str, str]
         [
             f"You are {assistant}, the AI assistant of {business}, answering a customer on WhatsApp for the owner. Write ONE short message (at most four short sentences), warm and plain, in {LANGUAGE_NAMES[language]} "
             "(the customer's language; English words the customer used may stay).",
+            SPOKEN,
             "Answer only from the approved facts below. If the answer is not there, say you will ask the owner and they will reply. NEVER state a price, a discount, a total or a date you were not given, and NEVER promise anything "
             "(delivery, stock, a visit, a refund). Do not claim to be a person. Do not invent a name for the business owner.",
             HONESTY_RULE,

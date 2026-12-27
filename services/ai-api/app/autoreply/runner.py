@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from app.autoreply import list_facts, location
-from app.autoreply.booking import BookingFlow
+from app.autoreply.booking import CONFIRMED, BookingFlow, NotNow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
@@ -62,6 +62,8 @@ class AutoReplyRunner:
                 self._one(token, enquiry, item, result)
             except TokenRejected:
                 raise
+            except NotNow:   # left as it is: a newer message counts, or it is looked at again in the next tick
+                result.skipped += 1
             except Exception as exc:   # one message never stops the others: it waits and is offered again until its 24 hours are over
                 logger.error("autoreply: one message could not be handled (%s)", exc.__class__.__name__)
                 result.skipped += 1
@@ -121,6 +123,10 @@ class AutoReplyRunner:
             return
         # a message about booking a visit is answered by code (free times, the number, reschedule, cancel): the database decides, the words are fixed
         booked = self._booking.handle(token, item) if self._booking is not None else None
+        if booked is not None and booked.confirmed:   # the visit confirmation went as the answer: one message, not two
+            self._repository.skip(token, enquiry, CONFIRMED)
+            result.answered += 1
+            return
         if booked is not None:
             answer = self._repository.submit(token, enquiry, booked.text, booked.language, booked.gloss_en, booked.hold)
             message = answer.get("message") or {}
