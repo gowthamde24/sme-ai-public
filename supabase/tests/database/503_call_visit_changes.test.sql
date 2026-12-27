@@ -31,6 +31,9 @@ create function pg_temp.decide(p_call text, p_decision text, p_user text default
 create function pg_temp.today(p_user text default 'a_owner') returns text language sql as $$
   select pg_temp.sc(p_user, format('select coalesce(string_agg(x ->> ''ref'', '','' order by x ->> ''ref''), ''-'') from jsonb_array_elements(public.today_summary(%L) -> ''needs_you'') x where x ->> ''kind'' = ''visit_change_requested''', tests.tid('a'))) $$;
 create or replace function app.outbox_now() returns timestamptz language sql stable security definer set search_path = '' as $b$ select date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata' + interval '9 hours' $b$;
+-- The pinned clock is one clock for the offer too. In production both are now(), one and the same instant within the transaction in which phone_visit_change makes its offer and chooses it. Here the table's own now() was hours
+-- after the pinned 09:00, so the choice came "before" its offer and did not count (app.visit_offer_stands, migration 20261231998859).
+alter table public.booking_offers alter column created_at set default app.outbox_now();
 select pg_temp.sc('a_owner', format($q$select public.visit_settings_set(%L, %L::jsonb, '{}'::date[], 30, 8)$q$, tests.tid('a'),
   (select jsonb_object_agg(d, jsonb_build_object('open', '09:00', 'close', '20:00')) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d)::text));
 insert into public.assistant_settings (tenant_id, assistant_name, voice_persona, main_language, auto_switch_language, allow_english_mixing, style, speed, may_answer_prices, may_book_visits, may_send_media,
