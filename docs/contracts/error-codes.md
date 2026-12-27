@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (659)
+## Codes (660)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -237,7 +237,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invalid` | 422 | activity, setup_flow |  | field, reason | Say which limit to tighten. |
 | `invalid_call` | 422 | developer_api |  | fields | Send a lead_id (the id of a lead you posted) and, if you like, dry_run: true. |
 | `invalid_campaign` | 422 | developer_api |  | fields | (the sentence varies: show `message`) |
-| `invalid_cursor` | 400, 422 | activity, crm_push, developer_api, leads, marksmessages, outcomes, send_on_request, setup_flow, webhooks_out |  |  | Invalid pagination cursor. |
+| `invalid_cursor` | 400, 422 | activity, crm_push, developer_api, leads, marksmessages, outcomes, send_on_request, setup_flow, webhooks_out, whatsapp |  |  | Invalid pagination cursor. |
 | `invalid_days` | 422 | usage_overview |  | fields | Choose 7, 30 or 90 days. |
 | `invalid_decision` | 422 | enquiries |  |  | A correction carries the corrected value; a confirm or a reject carries none. |
 | `invalid_delivery_state` | 422 | quotes |  |  | The delivery state is not a state or union territory code. |
@@ -245,6 +245,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invalid_id` | 422 | marksmessages |  |  | That id is not valid. |
 | `invalid_ip` | 422 | developer_api |  |  | Each allowed address must be an IP address or a range like 203.0.113.0/24. |
 | `invalid_key` | 401 | developer_api |  |  | This key is not valid (unknown, rotated or revoked). |
+| `invalid_kinds` | 422 | timeline |  |  | That kind of history does not exist. |
 | `invalid_lead` | 422 | developer_api |  | fields | Some fields are not valid. |
 | `invalid_line` | 422 | enquiries |  |  | Line fields need a line (1 to 5); order fields have none. |
 | `invalid_live_access` | 422 | developer_api |  |  | Some details are not valid: the operator's name, the date or the closing time (between 10:00 and 21:00). |

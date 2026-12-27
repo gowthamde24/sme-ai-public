@@ -68,6 +68,9 @@ class WhatsAppRepository(Protocol):
     def conversation_mark_read(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> None: ...
     def conversation_set_assistant(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, enabled: bool) -> dict[str, Any]: ...
     def conversation_set_done(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, done: bool) -> dict[str, Any]: ...
+    def customer_settings_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
+    def customer_settings_set(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, assistant: str | None, limit_mode: str | None, limit: int | None) -> dict[str, Any]: ...
+    def conversation_media(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, after: uuid.UUID | None, limit: int) -> list[dict[str, Any]]: ...
 
 
 class PostgrestWhatsAppRepository:
@@ -222,6 +225,16 @@ class PostgrestWhatsAppRepository:
 
     def conversation_set_done(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, done: bool) -> dict[str, Any]:
         return self._object(token, "conversation_set_done", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_done": done})
+
+    # settings and photos of one customer (migration 20261231998852)
+    def customer_settings_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "customer_chat_settings_get", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
+
+    def customer_settings_set(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, assistant: str | None, limit_mode: str | None, limit: int | None) -> dict[str, Any]:
+        return self._object(token, "customer_chat_settings_set", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_assistant": assistant, "p_limit_mode": limit_mode, "p_limit": limit})
+
+    def conversation_media(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, after: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+        return self._array(token, "conversation_media", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_after": str(after) if after else None, "p_limit": limit})
 
     def conversation_mark_read(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> None:
         self._rpc(token, "conversation_mark_read", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})

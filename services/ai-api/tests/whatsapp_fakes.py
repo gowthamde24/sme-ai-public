@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from app.crm.repository import NotFoundError
-from app.tenancy.repository import RepositoryError
+from app.tenancy.repository import InvalidInput, RepositoryError
 from app.whatsapp.repository import HasBusinessRecordsError, WhatsAppStateError
 
 
@@ -21,6 +21,7 @@ class FakeWhatsAppRepo:
         self.account: dict[str, Any] | None = None
         self.templates: dict[str, dict[str, Any]] = {}
         self.thread_items: list[dict[str, Any]] = []   # what a chat's thread holds (empty: one customer message)
+        self.media_rows: list[dict[str, Any]] = []   # the photos of a chat, newest first
         self.inbound_outcomes: list[dict[str, Any]] = []  # answered in turn; empty = "stored"
         self.status_outcome: dict[str, Any] = {"outcome": "recorded"}
         self.fail: RepositoryError | None = None
@@ -155,6 +156,22 @@ class FakeWhatsAppRepo:
     def conversation_set_assistant(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, enabled: bool) -> dict[str, Any]:
         self._note("conversation_set_assistant", token, (str(lead_id), enabled))
         return {"lead_id": str(lead_id), "assistant_enabled": enabled}
+
+    def customer_settings_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        self._note("customer_settings_get", token, str(lead_id))
+        return {"lead_id": str(lead_id), "assistant": "usual", "daily_limit": {"mode": "usual", "value": None}}
+
+    def customer_settings_set(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, assistant: str | None, limit_mode: str | None, limit: int | None) -> dict[str, Any]:
+        self._note("customer_settings_set", token, (str(lead_id), assistant, limit_mode, limit))
+        return {"lead_id": str(lead_id), "assistant": assistant or "usual", "daily_limit": {"mode": limit_mode or "usual", "value": limit}}
+
+    def conversation_media(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, after: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+        self._note("conversation_media", token, (str(lead_id), after, limit))
+        ids = [m["id"] for m in self.media_rows]
+        if after is not None and str(after) not in ids:
+            raise InvalidInput("22023")
+        start = ids.index(str(after)) + 1 if after is not None else 0
+        return self.media_rows[start:start + limit]
 
     def conversation_set_done(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, done: bool) -> dict[str, Any]:
         self._note("conversation_set_done", token, (str(lead_id), done))

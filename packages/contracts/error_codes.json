@@ -2771,7 +2771,8 @@
         "outcomes",
         "send_on_request",
         "setup_flow",
-        "webhooks_out"
+        "webhooks_out",
+        "whatsapp"
       ],
       "default_message": "Invalid pagination cursor.",
       "wait": false,
@@ -2860,6 +2861,18 @@
         "developer_api"
       ],
       "default_message": "This key is not valid (unknown, rotated or revoked).",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "invalid_kinds",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "timeline"
+      ],
+      "default_message": "That kind of history does not exist.",
       "wait": false,
       "extras": []
     },

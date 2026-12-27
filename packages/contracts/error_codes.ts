@@ -229,6 +229,7 @@ export const API_ERROR_CODES = [
   "invalid_id",
   "invalid_ip",
   "invalid_key",
+  "invalid_kinds",
   "invalid_lead",
   "invalid_line",
   "invalid_live_access",

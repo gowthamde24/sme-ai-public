@@ -17,6 +17,8 @@
     GET  /v1/tenants/{t}/conversations?limit=&before=            Owner/Admin/Sales  the chat inbox
     GET  /v1/tenants/{t}/conversations/{lead_id}?limit=&before=  the thread
     POST /v1/tenants/{t}/conversations/{lead_id}/read            mark it read
+    GET | PATCH /v1/tenants/{t}/conversations/{lead_id}/settings the settings for this one customer (PATCH: Owner/Admin)
+    GET  /v1/tenants/{t}/conversations/{lead_id}/media?limit=&cursor=  the photos we sent in this chat
   A REPLY is the existing POST /v1/tenants/{t}/outbox/messages with category "reply_to_inbound" (the policy, the approval and the blocks are the outbox's).
 """
 
@@ -46,13 +48,14 @@ from app.integrations.ratelimit import SlidingWindow
 from app.outbox import service as outbox_service
 from app.suppression import service as suppression
 from app.tenancy.models import Role
-from app.tenancy.repository import RepositoryError
+from app.tenancy.repository import InvalidInput, RepositoryError
 from app.whatsapp import first_templates, not_sent, webhook
 from app.whatsapp.models import (
     AccountIn,
     ChatAssistantIn,
     ChatDoneIn,
     ConnectIn,
+    CustomerSettingsIn,
     NumberUseIn,
     RequestIdIn,
     TemplateIn,
@@ -728,6 +731,36 @@ def undo_ignored_number(ignored_id: str, ctx: OwnerOnly, runtime: RuntimeDep) ->
 def set_chat_assistant(lead_id: str, body: ChatAssistantIn, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, Any]:
     """The assistant on or off for ONE chat (Owner, Admin, Sales). Off: it does not answer this customer's messages on its own and a person does; the inbox says `handled_by: needs_you` while the customer waits."""
     return dict(_wa(runtime).repository.conversation_set_assistant(ctx.principal.token, ctx.tenant.id, _id(lead_id), body.enabled))
+
+
+@router.get("/conversations/{lead_id}/settings")
+def get_customer_settings(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, Any]:
+    """The settings for this one customer beside the shop's usual (docs/contracts/customer-chat-settings.md)."""
+    return dict(_wa(runtime).repository.customer_settings_get(ctx.principal.token, ctx.tenant.id, _id(lead_id)))
+
+
+@router.patch("/conversations/{lead_id}/settings")
+def set_customer_settings(lead_id: str, body: CustomerSettingsIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Automatic replies off for this customer, or their own number of messages a day. Owner or Admin; audited. STOP, consent, quiet hours and the guard of 100 automatic messages a day are not touched."""
+    limit = body.daily_limit
+    return dict(_wa(runtime).repository.customer_settings_set(ctx.principal.token, ctx.tenant.id, _id(lead_id), body.assistant, limit.mode if limit else None, limit.value if limit else None))
+
+
+@router.get("/conversations/{lead_id}/media")
+def list_chat_media(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 30, cursor: Annotated[str | None, Query(max_length=60)] = None) -> dict[str, Any]:
+    """The photos this business sent in one chat, newest first, with short-lived addresses signed with the caller's own token. What a customer sends is not stored, so it is not here."""
+    lead, after = _id(lead_id), parse_uuid(cursor) if cursor is not None else None
+    if cursor is not None and after is None:
+        raise ApiError(422, "invalid_cursor", "That page marker is not valid.")
+    try:
+        rows = _wa(runtime).repository.conversation_media(ctx.principal.token, ctx.tenant.id, lead, after, limit + 1)
+    except InvalidInput:
+        raise ApiError(422, "invalid_cursor", "That page marker is not valid.") from None   # everything else was checked here: the marker is of another chat
+    page = rows[:limit]
+    urls = catalogue_service.sign_urls(runtime.catalogue_storage, ctx.principal.token, [r for r in page if not r.get("removed")])
+    items = [{"id": r["id"], "kind": "photo", "message_id": r["message_id"], "at": r["at"], "status": r["status"], "name": r.get("name"),
+              "thumb_url": urls.get(str(r.get("thumb_path"))), "url": urls.get(str(r.get("path")))} for r in page]
+    return {"items": items, "next_cursor": items[-1]["id"] if len(rows) > limit else None}
 
 
 @router.post("/conversations/{lead_id}/done")
