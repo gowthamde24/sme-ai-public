@@ -745,6 +745,11 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
       expect(await screen.findByRole("button", { name: /^10 am/ })).toHaveAttribute("aria-pressed", "true");
       expect(screen.queryByText("Book it in Visits, then press Done.")).toBeNull();
     });
+    it("the row's title is short and never cut: the day and the time are always in it, and the buttons go below when there is no room (owner, 27 Dec 2026)", () => {
+      compactNext = true;
+      board([visitCard({ customer: "Customer ending 105" })], { actions: fakeActions({ bookFromCall: booking() }) });
+      expect(within(rowOf()).getByRole("heading")).toHaveTextContent(/Customer ending 105, visit Tue 3 Nov, 10 am$/);
+    });
     it("a visit that cannot be booked keeps Call back as the main button", () => {
       compactNext = true;
       board([visitCard({ callBack, book: { asked: { ...asked, bookable: false, reason: "test_call" }, name: null, base: "/app/tenants/T" } })], { actions: fakeActions({ bookFromCall: booking() }) });

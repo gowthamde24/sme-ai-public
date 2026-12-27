@@ -51,7 +51,23 @@ const quiet = "inline-flex min-h-11 items-center justify-center rounded-xl borde
 export function BookFromCallForm(p: BookFromCallFormProps) {
   const router = useRouter();
   const [now] = React.useState(() => p.now ?? Date.now());
-  const [choice, setChoice] = React.useState<SlotChoice>(() => startChoice(p.asked, now));
+  const [wished] = React.useState<SlotChoice>(() => startChoice(p.asked, now));
+  const [choice, setChoice] = React.useState<SlotChoice>(wished);
+  const [taken, setTaken] = React.useState(false); // the agreed time turned out to be full: the line "the time the caller agreed is picked" would be untrue
+  const choose = React.useCallback((v: SlotChoice) => {
+    setChoice(v);
+    if (v.slot === null) setTaken(true);
+  }, []);
+  // the day's times are not known yet: a press now could ask for a full time
+  const [known, setKnown] = React.useState(false);
+  const { slots } = p;
+  const load = React.useCallback(async (date: string) => {
+    try {
+      return await slots(date);
+    } finally {
+      setKnown(true);
+    }
+  }, [slots]);
   const [name, setName] = React.useState(p.name ?? "");
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<BookFromCallResult | null>(null);
@@ -64,7 +80,7 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || !choice.slot || wa.checking) return;
+    if (busy || !choice.slot || !known || wa.checking) return;
     setBusy(true);
     let r: BookFromCallResult;
     try {
@@ -95,14 +111,14 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
     <form onSubmit={submit} data-part="book-visit-form" aria-label={say(p.words, "calls6.bv.book")} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
       <p className="m-0 text-sm font-semibold text-ink">{say(p.words, "calls6.bv.saves")}</p>
       {said ? <p className="m-0 text-sm text-muted [overflow-wrap:anywhere]" data-part="book-visit-said">{say(p.words, "calls6.bv.said", { words: said })}</p> : null}
-      {p.asked.at ? <p className="m-0 text-sm text-muted" data-part="book-visit-agreed">{say(p.words, "calls6.bv.agreed")}</p> : null}
+      {p.asked.at && !taken ? <p className="m-0 text-sm text-muted" data-part="book-visit-agreed">{say(p.words, "calls6.bv.agreed")}</p> : null}
       <div>
         <label htmlFor={`${id}-name`} className="mb-1.5 block text-sm font-semibold">
           {say(p.words, "calls6.bv.name")}
         </label>
         <input ref={nameRef} id={`${id}-name`} name="name" type="text" autoComplete="off" maxLength={120} value={name} placeholder={say(p.words, "calls6.bv.name.hint")} onChange={(e) => setName(e.target.value)} className={field} />
       </div>
-      <SlotPicker words={p.words} lang={p.lang} min={todayInIndia(now)} value={choice} onChange={setChoice} load={p.slots} idPrefix={id} />
+      <SlotPicker words={p.words} lang={p.lang} min={todayInIndia(now)} value={choice} onChange={choose} load={load} idPrefix={id} wished={wished} />
       <ConfirmationBox words={p.words} c={wa} />
       {result && !result.ok ? (
         <p role="alert" className="m-0 text-sm font-medium text-red-text" data-part="book-visit-error">
@@ -110,7 +126,7 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy || !choice.slot || wa.checking} className={primary}>
+        <button type="submit" disabled={busy || !choice.slot || !known || wa.checking} className={primary}>
           {busy ? say(p.words, "calls6.bv.working") : say(p.words, "calls6.bv.confirm")}
         </button>
         <button type="button" onClick={p.onCancel} disabled={busy} className={quiet}>

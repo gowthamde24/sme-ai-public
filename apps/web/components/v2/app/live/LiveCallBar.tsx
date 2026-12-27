@@ -129,6 +129,9 @@ export function LiveIsland({ tenantId, labels, enabled }: { tenantId: string; la
   );
 }
 
+/** How long after a live call is seen the notification question comes. */
+export const ASK_AFTER_MS = 4000;
+
 /**
  * The "a call started" notification and its first question (mounted once). The question is a small friendly card, only when a call is live, the person has not answered before and the browser has not been asked: "Yes, tell me" is the tap that
  * lets the browser ask; "Not now" turns it off (Settings > Notifications turns it on again).
@@ -150,9 +153,17 @@ export function LivePing({ tenantId, labels, enabled }: { tenantId: string; labe
   useCallPing(calls, at, base, words);
   const setting = React.useSyncExternalStore(subscribePing, () => pingSetting() ?? "none", () => "on");
   const permission = React.useSyncExternalStore(subscribePing, pingPermission, () => "denied" as const); // (read again on every draw, so a change made in the browser's own settings shows when the next call starts)
-  if (calls.length === 0 || setting !== "none" || permission !== "default") return null;
+  // it comes a moment after the call was seen, in the free corner over the assistant's button (owner, 27 Dec 2026: it covered the greeting and the page's title)
+  const wanted = calls.length > 0 && setting === "none" && permission === "default";
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    if (!wanted) return;
+    const timer = setTimeout(() => setReady(true), ASK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [wanted]);
+  if (!wanted || !ready) return null;
   return (
-    <div role="dialog" aria-label={SHOWN(labels, "frame.live.ask.t", "Get a notification when a call starts?")} data-live-ask="" className="fixed left-1/2 top-20 z-[70] flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-[var(--v2-shadow-pop)]">
+    <div role="dialog" aria-label={SHOWN(labels, "frame.live.ask.t", "Get a notification when a call starts?")} data-live-ask="" className="fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] right-4 z-[70] flex w-[min(24rem,calc(100vw-2rem))] md:bottom-24 md:right-6 flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-[var(--v2-shadow-pop)]">
       <div>
         <p className="m-0 font-display text-base font-bold">{SHOWN(labels, "frame.live.ask.t", "Get a notification when a call starts?")}</p>
         <p className="m-0 mt-1 text-sm text-muted">{SHOWN(labels, "frame.live.ask.b", "It says who is calling and where they came from. Never a phone number.")}</p>

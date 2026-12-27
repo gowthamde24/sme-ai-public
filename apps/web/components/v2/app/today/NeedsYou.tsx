@@ -131,18 +131,18 @@ export function foldQuotes(cards: readonly NeedsCard[]): { hide: ReadonlySet<str
 }
 
 /** One thing that waits, as one line on a desktop (the owner's target, 31 Oct): its badge, "title · reason" as one line, the quick buttons on the right. The words open the whole card (with every button it has); "Details" stays for the keyboard and screen readers. The rows share ONE card (see `NeedsYou`). */
-function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = null, amount = null, quote = null, at, ctx, children, onOpen }: { cardKey: string; /** The design system v6: where the quote this reply carries opens (its own row is folded into this one); null = none. */ quote?: string | null; /** The big figure of the row in the design system v6: the amount, or the time ("₹24,500", "11:00"); null = none. */ amount?: string | null; tone: string; label: string; title: string; reason: string; /** A small badge after the words (a prospect's "Needs OK"). */ tag?: string | null; /** A red badge: "Overdue · 6 Nov" (a promise whose day has passed). */ late?: string | null; at: string; ctx: Ctx; children?: React.ReactNode; onOpen: () => void }) {
+function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = null, amount = null, quote = null, whole = false, at, ctx, children, onOpen }: { cardKey: string; /** a visit's row: its title ends with the day and the time, so it is never cut; the buttons go under it where there is no room beside it */ whole?: boolean; /** The design system v6: where the quote this reply carries opens (its own row is folded into this one); null = none. */ quote?: string | null; /** The big figure of the row in the design system v6: the amount, or the time ("₹24,500", "11:00"); null = none. */ amount?: string | null; tone: string; label: string; title: string; reason: string; /** A small badge after the words (a prospect's "Needs OK"). */ tag?: string | null; /** A red badge: "Overdue · 6 Nov" (a promise whose day has passed). */ late?: string | null; at: string; ctx: Ctx; children?: React.ReactNode; onOpen: () => void }) {
   if (ctx.design) {
     const sub = reason && reason !== amount ? reason : amount ? whenLabel(at, ctx.now) : null;
     // the design system v6 row, ONE shape on a phone and a desktop (phone density v2, owner 19 Nov): the words (the title; under it the kind, the overdue or tag chip, the reason and the quote link on ONE line) and the ONE button on the right.
     // The quiet buttons (Done, Not now) are in the card the row opens (tap the words): a phone shows one compact button per row, so more rows are in view.
     return (
-      <div data-needs-row={cardKey} data-write className="flex flex-nowrap items-center gap-x-3 px-4 py-2.5 md:gap-x-3.5 md:px-[18px] md:py-3.5">
+      <div data-needs-row={cardKey} data-write className={`flex ${whole ? "flex-wrap gap-y-2" : "flex-nowrap"} items-center gap-x-3 px-4 py-2.5 md:gap-x-3.5 md:px-[18px] md:py-3.5`}>
         <span className="max-md:hidden">
           <RowIcon cardKey={cardKey} />
         </span>
-        <div onClick={onOpen} title={`${title} · ${reason} · ${whenLabel(at, ctx.now)}`} className="min-w-0 flex-1 cursor-pointer">
-          <h3 id={`needs-${cardKey}`} className="line-clamp-2 text-[15px] font-bold leading-snug">
+        <div onClick={onOpen} title={`${title} · ${reason} · ${whenLabel(at, ctx.now)}`} className={`min-w-0 flex-1 cursor-pointer ${whole ? "basis-56" : ""}`}>
+          <h3 id={`needs-${cardKey}`} className={`${whole ? "[overflow-wrap:anywhere]" : "max-md:line-clamp-2 md:truncate"} text-[15px] font-bold leading-snug`}>
             <span className="sr-only">{label}: </span>
             {title}
           </h3>
@@ -272,7 +272,7 @@ function Head({ tone, label, at, ctx, onCollapse }: { tone: string; label: strin
       <span className="flex items-center gap-2 text-sm text-muted">
         {whenLabel(at, ctx.now)}
         {onCollapse ? (
-          <button type="button" data-needs="less" aria-expanded="true" onClick={onCollapse} className="inline-flex min-h-9 max-md:min-h-11 items-center rounded-md px-2.5 text-sm font-semibold text-brand-text hover:bg-surface-2">
+          <button type="button" data-needs="less" aria-expanded="true" onClick={onCollapse} className="inline-flex min-h-9 max-md:min-h-11 items-center rounded-lg border border-edge px-2.5 text-sm font-semibold text-ink hover:bg-surface-2">
             {say(ctx.words, "today.row.less")}
           </button>
         ) : null}
@@ -661,13 +661,15 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const lost = c.hungUp !== undefined;
   const why = hung ? [hung.through ? (hung.seconds === 1 ? say(words, "today.hungup.after.one") : say(words, "today.hungup.after", { n: String(hung.seconds) })) : say(words, "today.hungup.busy"), ...(hung.calls > 1 ? [say(words, "today.hungup.calls", { n: String(hung.calls) })] : []), ...(c.callBack ? [say(words, "today.hungup.ending", { n: c.callBack.phone.slice(-3) })] : [])].join(" · ") : (owed?.why ?? "");
   const title = titled(lost ? say(words, "today.title.hungup", { customer }) : owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
+  // the row's title is short, so the day and the time are always in view ("Meena, visit Mon 19 Oct, 11 am"); the opened card says it as a sentence
+  const rowTitle = !lost && !owed && visit && when ? titled(say(words, "today.title.visitcall.row", { customer, when: when.replace(",", "") })) : title;
   const badge = lost ? "today.badge.hungup" : owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
   // a to-do from a TEST call (C1 #1709, item 25): marked, so nobody rings a tester
   const test = c.test ? say(words, "today.fromtest") : null;
   const first = visitsLink ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? why : [times, gist].filter(Boolean).join(" · ")} tag={test} amount={c.visitAt && !canBook ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={rowTitle} whole={visit} reason={owed ? why : [times, gist].filter(Boolean).join(" · ")} tag={test} amount={c.visitAt && !canBook ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {canBook ? (
           // a caller who asked for a visit: booking it is the row's main move (owner, 27 Dec 2026); it opens the form with the name, the day and the time filled in, and the line that says whether a WhatsApp confirmation goes out
           <button type="button" data-part="row-book-visit" onClick={() => { setBooking(true); setOpen(true); }} className={rowPrimary}>

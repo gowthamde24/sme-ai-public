@@ -1,3 +1,4 @@
+import { previewOf } from "./message-card";
 import { describe, expect, it } from "vitest";
 
 import { appT } from "@/i18n/app";
@@ -5,7 +6,7 @@ import { OUTBOX_REASONS } from "@/lib/api/outbox";
 
 import { NOW } from "./outbox-test-kit";
 import { parseFilters, presetDates, stamp } from "./outbox-time";
-import { TABS, previewOf, reasonKey, toneOf } from "./reasons";
+import { TABS, reasonKey, toneOf } from "./reasons";
 import { STALE_AFTER_MINUTES, schedulerView } from "./scheduler-line";
 
 describe("the reason chips", () => {

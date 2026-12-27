@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { weightOf, type NeedsCard } from "./types";
-import { callerNameOf, groupVisits, visitsWaiting } from "./visit-group";
+import { callerNameOf, groupVisits, repeatsIn, visitsWaiting } from "./visit-group";
 
 type P = Extract<NeedsCard, { type: "person" }>;
 const AT = "2026-12-28T05:30:00Z";
@@ -13,7 +13,8 @@ describe("one row for the same person and the same visit time (owner, 27 Dec 202
     const out = groupVisits([ask("5"), ask("4"), ask("3", { customer: "Meena R" }), ask("2"), ask("1")]);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ id: "5", customer: "Meena R", also: ["4", "3", "2", "1"] });
-    expect(weightOf(out[0])).toBe(5);
+    expect(weightOf(out[0])).toBe(1); // one thing to handle, however often they asked
+    expect(repeatsIn(out)).toBe(4);
     expect(visitsWaiting(out)).toBe(1);
   });
   it("another time, another number, a test call, or only the same name: rows of their own", () => {

@@ -24,7 +24,7 @@ export function VisitsCard({ rows, more = 0, calendarHref = null, t }: { rows: r
                 <span className="block font-display text-[15px] font-extrabold">{r.time}</span>
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{r.who}</p>
+                <p className="font-bold [overflow-wrap:anywhere]">{r.who}</p>
                 {r.line ? <p className="truncate text-[12.5px] text-muted">{r.line}</p> : null}
               </div>
               <span className={`self-start rounded-md px-2 py-0.5 text-xs font-semibold ${r.state === "booked" ? "bg-green-bg text-green-text" : "bg-amber-bg text-amber-text"}`}>{t(`tv6.vis.${r.state}`)}</span>

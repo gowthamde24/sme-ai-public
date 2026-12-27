@@ -23,8 +23,10 @@ export type NavCounts = {
   asOf: string | null;
   /** C1 #1709 (app audit item 24): false = the Follow-up helper is not on, so Leads draws no Follow-ups tab; true, null or missing (an older API) = the tab as before. */
   followupsOn?: boolean | null;
+  /** How many repeated visit requests (the same person, the same time) `needsYou` already leaves out; null or missing = an older API, or none looked for: it may still count every call. */
+  visitRepeats?: number | null;
 };
-export const NO_COUNTS: NavCounts = { needsYou: null, prospectsNeedingOwner: null, leadDeskWaiting: null, newLeads: null, liveCalls: null, unreadChats: null, followupsDue: null, visitsToday: null, quotesWaiting: null, aiTeamWorking: null, callMinutes: null, aiUsage: null, plan: null, asOf: null, followupsOn: null };
+export const NO_COUNTS: NavCounts = { needsYou: null, prospectsNeedingOwner: null, leadDeskWaiting: null, newLeads: null, liveCalls: null, unreadChats: null, followupsDue: null, visitsToday: null, quotesWaiting: null, aiTeamWorking: null, callMinutes: null, aiUsage: null, plan: null, asOf: null, followupsOn: null, visitRepeats: null };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** A count, or null: a field that is missing, null or not a whole number from 0 is "not known" (one bad field never takes the others with it, as the contract says of the API's own sources). */
@@ -56,6 +58,7 @@ export function parseNavCounts(json: unknown): NavCounts {
     aiUsage: usedPaise !== null && allowancePaise !== null && allowancePaise > 0 && u?.period === "month" ? { usedPaise, allowancePaise, period: "month" } : null,
     plan,
     asOf,
+    visitRepeats: count(json.visit_repeats),
     followupsOn: typeof json.followups_on === "boolean" ? json.followups_on : null,
   };
 }
