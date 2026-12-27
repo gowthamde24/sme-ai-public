@@ -25,7 +25,7 @@ export type NeedsYouItem = Omit<ApiNeedsYouItem, "kind" | "target" | "agent"> & 
   /** The short line of the one-line row when it is not `summary` (a prospect: "Jayanagar · 4.6★ · fit 93"; the opened card keeps `summary`). */
   rowLine?: string;
   /** a caller asked to MOVE or CANCEL a visit (C1, 27 Dec 2026): which wish, and whether it was clear on the call (`clear` false: call first). Absent: the API's list could not be read, the row only opens the call. */
-  visitChange?: { wish: "move" | "cancel"; clear: boolean; fromAt: string | null; toAt: string | null };
+  visitChange?: { wish: "move" | "cancel"; clear: boolean; /** what changes, worded on the server ("Mon 28 Dec, 11 am → Tue 29 Dec, 4 pm"); null when the visit's time was not sent */ line: string | null; /** a move needs the new time the caller agreed; without it only the call and "Leave it" are offered */ acceptable: boolean };
   /** A Lead Finder business (owner, 5 Nov): its area, rating and fit after the name ("Jayanagar · 4.6★ · fit 93"), "Needs OK" as a small badge when it is one of the first calls, and Call / Skip on the row. */
   prospect?: { area: string | null; rating: number | null; needsOk: boolean; /** For "Call from your phone" (a tel: link); null = no number. */ phone?: string | null; /** The lead made from this business, when there is one ("Plan a visit" opens the visits page for it). */ leadId?: string | null };
 };

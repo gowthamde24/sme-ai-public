@@ -31,7 +31,6 @@ import { customerName } from "./customer-name";
 import { isVisitCard, VISITS_HASH } from "./visit-cards";
 import { visitRequestKey, visitRequestWhen } from "./visit-request";
 import { quietButton } from "@/components/v2/quiet-button";
-import { visitWhen } from "@/lib/visit-when";
 
 const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-5";
 const badge = "rounded-md px-2.5 py-1 text-sm font-semibold";
@@ -318,11 +317,30 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const pay = item.kind === "whatsapp_payment_needed";
   // "Move the visit" / "Cancel the visit" and "Leave it": only where the API said which wish it is and this screen may decide (Owner, Admin, Sales); else the row only opens the call
   const vc = item.kind === "visit_change_requested" && item.visitChange && ctx.role !== "viewer" && ctx.actions?.visitChange ? item.visitChange : null;
-  // WHAT changes, said on the row (owner's planner, 27 Dec 2026: the shop must not press blind): "Mon 28 Dec, 11 am → Tue 29 Dec, 4 pm", "Cancel Mon 28 Dec, 11 am", or that the caller wants another time (then the call is the main button: nothing is moved to a time nobody agreed)
-  const vcLine = vc && vc.fromAt ? (vc.wish === "cancel" ? say(words, "today.vc.line.cancel").replace("{when}", visitWhen(vc.fromAt, ctx.lang)) : vc.toAt ? `${visitWhen(vc.fromAt, ctx.lang)} → ${visitWhen(vc.toAt, ctx.lang)}` : say(words, "today.vc.line.other")) : null;
-  const vcAcceptable = vc !== null && (vc.wish === "cancel" || vc.toAt !== null);
+  // WHAT changes is said on the row (worded on the server: item.visitChange.line); a move without the agreed new time offers the call as the main button and no "Move the visit"
+  const vcLine = vc?.line ?? null;
+  const vcAcceptable = vc !== null && vc.acceptable;
   const vcAccept = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "accept"), { safe: true }) : null;
   const vcLeave = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "decline"), { safe: true }) : null;
+  // the buttons of that row, in the look of the row (compact: `main` / `quietBtn`) or of the opened card; ONE piece of code for both
+  const vcButtons = (main: string, quietBtn: string, callWord: string) =>
+    vc ? (
+      <>
+        {vc.clear && vcAcceptable ? null : (
+          <Link prefetch={false} data-needs="vc-call" href={item.href} className={main}>
+            {say(words, callWord)}
+          </Link>
+        )}
+        {vcAcceptable ? (
+          <button type="button" data-needs="vc-accept" onClick={vcAccept!} className={vc.clear ? main : quietBtn}>
+            {say(words, vc.wish === "move" ? "today.act.vc.move" : "today.act.vc.cancel")}
+          </button>
+        ) : null}
+        <button type="button" data-needs="vc-leave" onClick={vcLeave!} className={quietBtn}>
+          {say(words, "today.act.vc.leave")}
+        </button>
+      </>
+    ) : null;
   const paused = item.kind === "auto_replies_paused" ? (item.ref === "away_message" ? "away_paused" : "replies_paused") : null;
   const nm = pay ? say(words, "today.cust.payment") : paused ? say(words, `today.cust.${paused}`) : item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
@@ -342,21 +360,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
         {acts ? (
           prospectButtons(true)
         ) : vc ? (
-          <>
-            {vc.clear && vcAcceptable ? null : (
-              <Link prefetch={false} data-needs="vc-call" href={item.href} className={rowPrimary}>
-                {say(words, "today.step.visitchange.row")}
-              </Link>
-            )}
-            {vcAcceptable ? (
-              <button type="button" data-needs="vc-accept" onClick={vcAccept!} className={vc.clear ? rowPrimary : rowQuietShown}>
-                {say(words, vc.wish === "move" ? "today.act.vc.move" : "today.act.vc.cancel")}
-              </button>
-            ) : null}
-            <button type="button" data-needs="vc-leave" onClick={vcLeave!} className={rowQuietShown}>
-              {say(words, "today.act.vc.leave")}
-            </button>
-          </>
+          vcButtons(rowPrimary, rowQuietShown, "today.step.visitchange.row")
         ) : pay ? (
           <>
             <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={rowPrimary}>
@@ -412,21 +416,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
         {acts ? (
           prospectButtons(false)
         ) : vc ? (
-          <>
-            {vc.clear && vcAcceptable ? null : (
-              <Link prefetch={false} data-needs="vc-call" href={item.href} className={primary}>
-                {say(words, "today.step.visitchange")}
-              </Link>
-            )}
-            {vcAcceptable ? (
-              <button type="button" data-needs="vc-accept" onClick={vcAccept!} className={vc.clear ? primary : quiet}>
-                {say(words, vc.wish === "move" ? "today.act.vc.move" : "today.act.vc.cancel")}
-              </button>
-            ) : null}
-            <button type="button" data-needs="vc-leave" onClick={vcLeave!} className={quiet}>
-              {say(words, "today.act.vc.leave")}
-            </button>
-          </>
+          vcButtons(primary, quiet, "today.step.visitchange")
         ) : pay ? (
           <>
             <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={primary}>
