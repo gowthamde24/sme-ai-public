@@ -46,12 +46,6 @@ export function FactsBlock({ t, facts = BUSINESS_FACTS }: { t: SiteT; facts?: Bu
             <dd>{t("facts.reply.hours", { n: facts.replyHours })}</dd>
           </div>
         ) : null}
-        {facts.gstin ? (
-          <div data-fact="gstin">
-            <dt>{t("facts.gstin")}</dt>
-            <dd>{facts.gstin}</dd>
-          </div>
-        ) : null}
       </dl>
       {grievanceKnown(facts) ? (
         <>
@@ -137,6 +131,12 @@ export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: S
             <dt>{t("contact.who.legal")}</dt>
             <dd>{CONTACT_FACTS.legalName}</dd>
           </div>
+          {BUSINESS_FACTS.gstin ? (
+            <div data-fact="gstin">
+              <dt>{t("facts.gstin")}</dt>
+              <dd>{BUSINESS_FACTS.gstin}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t("contact.who.address")}</dt>
             <dd>{CONTACT_FACTS.udyamAddress ?? BUSINESS.address}</dd>

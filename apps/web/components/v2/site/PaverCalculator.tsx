@@ -7,6 +7,8 @@ import { btnPrimary, card } from "@/components/v2/site/ui";
 import type { LeadResult } from "@/lib/site/lead";
 import { computePaver, type AreaUnit, type PaverConfig } from "@/lib/site/paver";
 import { formatRupees } from "@quote-engine/construction";
+import { quietBtn } from "./ui";
+import { ConsentSentence } from "./consent-link";
 
 export type CalcWords = {
   area: string; unit: string; unitSqFt: string; unitSqM: string; product: string; wastage: string; price: string; priceHelp: string; result: string; pieces: string; pallets: string; trips: string; withWastage: string;
@@ -138,7 +140,7 @@ export function PaverCalculator({ lang, config, names, words, action, privacyHre
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand-text" />
               <span>
-                {words.leadConsent} <a href={privacyHref} target="_blank" rel="noopener" className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
+                <ConsentSentence text={words.leadConsent} href={privacyHref} />
               </span>
             </label>
             {problem ? <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger-text">{problem}</p> : null}
@@ -146,7 +148,7 @@ export function PaverCalculator({ lang, config, names, words, action, privacyHre
               <MessageCircle className="size-5" aria-hidden="true" />
               {words.cta}
             </button>
-            {chat ? <a href={chat} className="text-sm font-semibold text-brand-text underline underline-offset-2">{words.cta}</a> : null}
+            {chat ? <a href={chat} className={quietBtn}>{words.cta}</a> : null}
           </form>
         ) : (
           <p className="text-sm text-muted">{words.unavailable}</p>

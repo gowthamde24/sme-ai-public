@@ -30,7 +30,7 @@ export function EmailAddress({ address, words }: { address: string; words: Email
         {state === "copied" ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
         {state === "copied" ? words.copied : words.copy}
       </button>
-      <a href={`mailto:${address}`} aria-label={say(words.mailAria)} className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-text hover:underline">
+      <a href={`mailto:${address}`} aria-label={say(words.mailAria)} className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-edge bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2">
         <Mail className="size-4" aria-hidden="true" />
         {words.mail}
       </a>

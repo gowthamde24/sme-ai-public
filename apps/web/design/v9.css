@@ -541,7 +541,7 @@
       padding-top: 64px;
       overflow: hidden;
     }
-    .v9 .ftr-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+    .v9 .ftr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; }
     .v9 .ftr-col h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; color: var(--ink); }
     .v9 .ftr-col ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; color: var(--body); }
     .v9 .ftr-col a:hover { color: var(--ink); }
@@ -558,8 +558,7 @@
       color: var(--body);
     }
     .v9 .ftr-langs { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; }
-    .v9 .ftr-facts { margin: 0; flex-basis: 100%; }
-    .v9 .ftr-facts a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .v9 .ftr-copy { margin: 0; font-size: 13px; }
     .v9 .ftr-langs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
     .v9 .wm-box {
       position: relative;
@@ -662,7 +661,9 @@
       .v9 .cta-card { padding: 40px 20px; border-radius: 8px; }
       .v9 .cta-card h2 { font-size: 28px; }
       .v9 .ftr { padding-top: 44px; }
-      .v9 .ftr-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .v9 .ftr-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 16px; }
+      .v9 .ftr-col ul { gap: 0; }
+      .v9 .ftr-col a, .v9 .ftr-col button { display: inline-flex; align-items: center; min-height: 44px; }
     }
 
     /* Narrow phones: "Log in" and the sign-up button fit beside the name in every language; the button's words take two lines where they must (it was cut off at 360 px on the live page, 30 Nov 2026) */

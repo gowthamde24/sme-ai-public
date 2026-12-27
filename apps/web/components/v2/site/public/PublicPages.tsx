@@ -27,6 +27,7 @@ import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
 import { plansLd } from "@/lib/site/plans-ld";
 import { PUBLIC_URL } from "@/lib/seo/site";
+import { quietBtn } from "../ui";
 
 type Props = { t: SiteT; p: PubT; lang: SiteLang };
 
@@ -71,7 +72,7 @@ function StillStuck({ t, p, lang }: Props) {
       </p>
       {/* the support facts (hours, reply time, the Grievance Officer) live on the contact page (M4, 16 Dec 2026) */}
       <p className="mt-3">
-        <Link href={`${sitePath(lang, { kind: "page", page: "contact" })}#support`} data-part="help-facts" className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">{t("help.facts.link")}</Link>
+        <Link href={`${sitePath(lang, { kind: "page", page: "contact" })}#support`} data-part="help-facts" className={quietBtn}>{t("help.facts.link")}</Link>
       </p>
     </section>
   );
@@ -108,7 +109,7 @@ export function HelpArticlePage({ t, p, lang, slug }: Props & { slug: string }) 
       <PubBody>
         <Steps items={k.body.map((key) => ({ text: p(key, v) }))} />
         <p className="mt-6">
-          <Link href={sitePath(lang, { kind: "page", page: "help" })} className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">← {p("pub.help.back")}</Link>
+          <Link href={sitePath(lang, { kind: "page", page: "help" })} className={quietBtn}>← {p("pub.help.back")}</Link>
         </p>
         <StillStuck t={t} p={p} lang={lang} />
       </PubBody>
@@ -214,7 +215,7 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
         <p className="mt-2 text-base text-muted">{p("pub.aup.ask", v)}</p>
         <p className="mt-2 text-base">
           {/* one address in every language: the full policy is English, like the Terms it is part of */}
-          <Link data-part="aup-full" href="/acceptable-use/policy" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+          <Link data-part="aup-full" href="/acceptable-use/policy" prefetch={false} className={quietBtn}>
             {p("pub.aup.full")}
           </Link>
         </p>

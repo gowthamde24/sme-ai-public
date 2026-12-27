@@ -6,6 +6,7 @@ import { ANSWER_MAX, ANSWER_MIN, type Source } from "@/lib/corrections/limits";
 
 import { btnMain, btnQuiet, fieldTextarea } from "../ui";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Out = { ok: true; id: string } | { ok: false; error: string };
 export type TeachActions = { save: (input: { source: Source; sourceId: string; lineIndex: number; answer: string }) => Promise<Out>; undo: (id: string) => Promise<{ ok: true } | { ok: false; error: string }> };
@@ -39,7 +40,7 @@ export function TeachThis({ words, source, sourceId, lineIndex, line, actions, n
                 } else setError(r.error);
               })
             }
-            className="font-semibold underline"
+            className={quietButton}
           >
             {t("dst.teach.undo")}
           </button>
@@ -77,7 +78,7 @@ export function TeachThis({ words, source, sourceId, lineIndex, line, actions, n
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline">
+        <button type="button" onClick={() => setOpen(true)} className={quietButton}>
           {t("dst.teach")}
         </button>
       )}

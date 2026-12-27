@@ -1,7 +1,7 @@
 "use client";
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
-import { ChevronDown, ChevronLeft, Phone, UserRound } from "lucide-react";
+import { ChevronDown, ChevronLeft, Clock, Phone, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -346,8 +346,8 @@ export function Conversation(p: ConversationProps) {
   const today = indiaDay(new Date(p.now).toISOString());
   const av = avatarOf(p.name);
   return (
-    <section className="flex min-h-0 min-w-0 flex-col" data-chat="conversation" aria-label={p.name}>
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-[18px] py-3">
+    <section className="flex min-h-0 min-w-0 flex-col" data-chat="conversation" data-channel={p.thread.channel === "instagram" ? "other" : "whatsapp"} aria-label={p.name}>
+      <header className="chat-bar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-[18px] py-3">
         <Link href={p.backHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-text lg:hidden">
           <ChevronLeft aria-hidden="true" className="size-4" />
           {t("chats6.back")}
@@ -377,7 +377,7 @@ export function Conversation(p: ConversationProps) {
           </button>
         ) : null}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto bg-bg bg-[radial-gradient(circle,var(--v2-border)_1px,transparent_1.2px)] [background-size:18px_18px]" data-part="chat-column">
+      <div className="chat-pane flex min-h-0 flex-1 flex-col lg:overflow-y-auto" data-part="chat-column">
         {p.thread.stopped ? (
           <p role="note" className="m-0 mx-4 mt-3 shrink-0 rounded-lg border border-red-text bg-red-bg px-3 py-2 text-base font-medium text-red-text">
             {t("wa.note.stopped")}
@@ -405,11 +405,11 @@ export function Conversation(p: ConversationProps) {
           {items.map((m, i) => (
             <React.Fragment key={`${m.direction}-${m.id}`}>
               {i === 0 || day(items[i - 1].at) !== day(m.at) ? (
-                <li className="self-center rounded border border-line bg-surface px-2.5 py-[3px] text-[11.5px] text-muted" data-part="day">
+                <li className="chat-day self-center rounded-lg px-2.5 py-[3px] text-[11.5px] font-medium" data-part="day">
                   {day(m.at) === today ? t("chats6.today") : chatTime(m.at, p.now, t("chats6.yesterday"))}
                 </li>
               ) : null}
-              <Bubble m={m} index={i} t={t} words={p.words} teach={p.teach} next={nextStepOf(m)} phoneApp={p.phoneApp === true} />
+              <Bubble m={m} index={i} first={i === 0 || items[i - 1].direction !== m.direction || day(items[i - 1].at) !== day(m.at)} t={t} words={p.words} teach={p.teach} next={nextStepOf(m)} phoneApp={p.phoneApp === true} />
             </React.Fragment>
           ))}
         </ol>
@@ -509,7 +509,7 @@ export function Conversation(p: ConversationProps) {
         ) : null}
         {p.canReply && templateMode ? (
           <form
-            className="sticky bottom-0 z-10 flex scroll-mb-24 flex-col gap-2 border-t border-line bg-surface px-3.5 pb-3 pt-2.5 shadow-[0_-8px_8px_-8px_var(--v2-border)]"
+            className="chat-bar sticky bottom-0 z-10 flex scroll-mb-24 flex-col gap-2 border-t border-line bg-surface px-3.5 pb-3 pt-2.5 shadow-[0_-8px_8px_-8px_var(--v2-border)]"
             data-part="composer" data-orb-avoid=""
             data-mode="template"
             data-row="template-send-row"
@@ -573,7 +573,7 @@ export function Conversation(p: ConversationProps) {
         ) : null}
         {p.canReply && !templateMode && !queueMode ? (
           <form
-            className="flex scroll-mb-24 flex-col gap-1.5 px-3.5 pb-3.5 pt-1"
+            className="chat-bar flex scroll-mb-24 flex-col gap-1.5 border-t border-line px-3.5 pb-3.5 pt-2"
             data-part="composer" data-orb-avoid=""
             onSubmit={(e) => {
               e.preventDefault();
@@ -587,7 +587,7 @@ export function Conversation(p: ConversationProps) {
                   <span className="min-w-0 truncate" data-part="composer-to">
                     {t("chats6.composer.to", { name: first })}
                   </span>
-                  <span className="ml-auto shrink-0 text-[13px] font-semibold text-brand-text">{open ? t("chats6.composer.hide") : t("chats6.composer.open")}</span>
+                  <span className={`${quietButton} ml-auto shrink-0`} data-part="composer-toggle">{open ? t("chats6.composer.hide") : t("chats6.composer.open")}</span>
                 </button>
                 {open ? (
                   <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className={quietButton} data-part="ask-assistant">
@@ -648,7 +648,7 @@ function notSentCode(m: ThreadItem): string | null {
 }
 
 type NextStep = { kind: "template" | "again"; run: () => void } | { kind: "link"; href: string; label: string };
-function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; index: number; t: ReturnType<typeof makeT>; words: Words; teach: TeachActions | null; next: NextStep | null; phoneApp: boolean }) {
+function Bubble({ m, index, first, t, words, teach, next, phoneApp }: { m: ThreadItem; index: number; /** the first of a run from the same side: it carries the small tail */ first: boolean; t: ReturnType<typeof makeT>; words: Words; teach: TeachActions | null; next: NextStep | null; phoneApp: boolean }) {
   const mine = m.direction === "out";
   const assistant = sentByAssistant(m);
   const state = mine ? outState(m) : null;
@@ -669,7 +669,7 @@ function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; 
   if (empty && !mine) return null;
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
-      <div className={`max-w-[68%] px-[13px] py-2.5 text-ink shadow-[0_1px_0_rgba(0,0,0,0.04)] ${mine ? "rounded-[8px_8px_4px_8px] bg-surface-2" : "rounded-[8px_8px_8px_4px] border border-line bg-surface"}`}>
+      <div data-tail={first ? "yes" : undefined} className={`chat-bubble max-w-[78%] px-[13px] py-2.5 sm:max-w-[68%] ${isBad ? "outline outline-1 outline-red-text" : ""} ${mine ? "chat-out" : "chat-in"} ${first ? (mine ? "rounded-[8px_2px_8px_8px]" : "rounded-[2px_8px_8px_8px]") : "rounded-[8px]"}`}>
         {m.media && m.media.length > 0 ? <ChatPhotos media={m.media} words={words} id={m.id} /> : null}
         {/* a photo a customer sent, or one sent from the shop's phone, is not kept here: say where it is */}
         {m.text === PHOTO_ONLY && (!mine || phone) ? (
@@ -687,16 +687,25 @@ function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; 
         {!(m.media && m.media.length > 0) && m.photos > 0 ? (
           <p className="m-0 mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p>
         ) : null}
-        <p className="m-0 mt-1 text-right text-[11px] text-muted">
+        <p className="chat-time m-0 mt-1 text-right text-[11px]">
           {indiaClock(m.at)}
           {sender ? (
             <>
               {" · "}
-              <span data-part={assistant ? "sent-by-assistant" : "sent-by"}>{t(sender)}</span>
+              <span className={assistant ? "chat-assist" : undefined} data-part={assistant ? "sent-by-assistant" : "sent-by"}>{t(sender)}</span>
             </>
           ) : null}
-          {ticks ? ` ${ticks}` : null}
-          {mine && state && !ticks ? <span className={`ml-1 ${pillClass(OUT_TONE[state])}`}>{nightLine(m, t) ?? t(`wa.out.${state}`)}</span> : null}
+          {ticks ? (
+            <span className="chat-tick ml-1" data-read={state === "read" ? "yes" : undefined} data-ticks={ticks.length} aria-hidden="true">
+              {ticks}
+            </span>
+          ) : null}
+          {mine && state && !ticks ? (
+            <span className={`ml-1 inline-flex items-center gap-1 ${pillClass(OUT_TONE[state])}`}>
+              {state === "waiting" || state === "queued" ? <Clock aria-hidden="true" className="size-3" /> : null}
+              {nightLine(m, t) ?? t(`wa.out.${state}`)}
+            </span>
+          ) : null}
         </p>
       </div>
       {bad ? (
