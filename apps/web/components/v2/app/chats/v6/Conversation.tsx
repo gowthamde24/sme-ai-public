@@ -587,7 +587,7 @@ export function Conversation(p: ConversationProps) {
                   <span className="min-w-0 truncate" data-part="composer-to">
                     {t("chats6.composer.to", { name: first })}
                   </span>
-                  <span className="ml-auto shrink-0 text-[13px] font-semibold text-brand-text">{open ? t("chats6.composer.hide") : t("chats6.composer.open")}</span>
+                  <span className={`${quietButton} ml-auto shrink-0`} data-part="composer-toggle">{open ? t("chats6.composer.hide") : t("chats6.composer.open")}</span>
                 </button>
                 {open ? (
                   <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className={quietButton} data-part="ask-assistant">
