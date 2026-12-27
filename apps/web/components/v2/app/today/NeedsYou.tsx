@@ -164,7 +164,7 @@ function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = nu
                 {tag}
               </span>
             ) : null}
-            <span data-needs-sub="" className={`min-w-0 max-w-full ${whole ? "[overflow-wrap:anywhere]" : "truncate"}`}>{sub && !sub.toLowerCase().startsWith(label.toLowerCase()) ? `${label} · ${sub}` : (sub ?? label)}</span>
+            <span data-needs-sub="" data-whole={whole ? "" : undefined} className={`min-w-0 max-w-full ${whole ? "[overflow-wrap:anywhere]" : "truncate"}`}>{sub && !sub.toLowerCase().startsWith(label.toLowerCase()) ? `${label} · ${sub}` : (sub ?? label)}</span>
             {quote ? (
               <Link prefetch={false} href={quote} data-needs-quote="" className="inline-flex min-h-7 shrink-0 items-center rounded-md border border-edge bg-surface px-2 text-xs font-semibold text-ink hover:bg-surface-2">
                 {say(ctx.words, "today.quote.open")}
