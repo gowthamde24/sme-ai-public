@@ -21,6 +21,9 @@ T = str(uuid.uuid4())
 SEEN: list[dict[str, str]] = []
 
 
+SLOW_PART_S = 0.5
+
+
 def build(limit: int = 2) -> TestClient:
     app = FastAPI()
     app.state.internal_token = "private-token"
@@ -39,7 +42,7 @@ def build(limit: int = 2) -> TestClient:
 
     @stub.get("/today")
     async def today() -> dict[str, Any]:
-        await asyncio.sleep(0.5)   # slower than the part time limit of the test
+        await asyncio.sleep(SLOW_PART_S)   # slower than the part time limit of the test that sets one
         return {"waiting": 3}
 
     @stub.get("/agents/status")
@@ -65,8 +68,12 @@ def build(limit: int = 2) -> TestClient:
 
 @pytest.mark.serial   # real time: runs alone, after the parallel tests
 def test_one_request_gives_every_part_each_failed_part_says_its_status_and_the_others_still_arrive(monkeypatch: Any) -> None:
-    monkeypatch.setattr(routes, "PART_TIMEOUT_S", 0.2)
+    # the first request of a fresh app also builds its routes: on a slow CI machine that alone took longer than the old limit of 0.2 s and `me` was "busy" by chance.
+    # So: one warm-up request with the real limit, then a limit far above a normal part and far below the slow one.
     client = build()
+    assert client.get("/v1/me").status_code == 200
+    monkeypatch.setitem(globals(), "SLOW_PART_S", 6.0)
+    monkeypatch.setattr(routes, "PART_TIMEOUT_S", 2.0)
     r = client.get(f"/v1/tenants/{T}/bootstrap", headers={"Authorization": "Bearer abc"})
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
     parts = r.json()["parts"]
