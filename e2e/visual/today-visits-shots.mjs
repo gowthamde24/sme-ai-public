@@ -42,13 +42,15 @@ const json = (body) => (req, res) => {
   res.end(JSON.stringify(typeof body === "function" ? body(new URL(req.url, "https://x").searchParams) : body));
 };
 const JOB = "7a7a7a7a-0000-4000-8000-000000000001";
-const job = { id: JOB, kind: "store_visits", custom_name: null, enabled: true, status: "idle", result: { code: "", params: {} }, needs_you: 5, last_run_at: "2026-10-14T03:42:00Z", fix: null, plan_gate: null };
+const job = { id: JOB, kind: "store_visits", custom_name: null, enabled: true, status: "done", result: { code: "reminders_today", params: { sent: 3, confirmed: 2 } }, needs_you: 5, last_run_at: "2026-10-14T03:42:00Z", fix: null, plan_gate: null };
 const routes = [
   ["GET", new RegExp(`${T}/today$`), json({ cards: { waiting: 5, money_held_paise: 0, orders_open: 0 }, needs_you: needs, recent: [] })],
   ["GET", new RegExp(`${T}/call-requests$`), json({ items: [], next_cursor: null })],
   ["GET", new RegExp(`${T}/quotes$`), json([])],
   ["GET", new RegExp(`${T}/outbox/approvals$`), json({ items: [], next_cursor: null })],
   ["GET", new RegExp(`${T}/visits$`), json((q) => ({ from: q.get("from") ?? "2026-10-14", to: q.get("to") ?? "2026-10-14", items: VISITS }))],
+  ["GET", new RegExp(`${T}/visits/confirmation$`), json({ will_send: true, reason: null, ticked: true, when: "now" })],
+  ["GET", new RegExp(`${T}/visits/slots$`), json((q) => ({ date: q.get("date"), open: true, reason: null, slot_minutes: 60, max_parallel: 2, slots: [10, 11, 12, 13, 14, 15, 16, 17, 18].map((h) => ({ start: `${h}:00`, starts_at: `${q.get("date")}T${String(h - 6).padStart(2, "0")}:30:00Z`, ends_at: `${q.get("date")}T${String(h - 5).padStart(2, "0")}:30:00Z`, capacity: 2, free: 2, past: false })) }))],
   ["GET", new RegExp(`${T}/jobs$`), json({ jobs: [job] })],
   ["GET", new RegExp(`${T}/jobs/today$`), json({ jobs: [job], needs_you: [] })],
   ["GET", new RegExp(`${T}/outbox/summary$`), json({ waiting: 1, scheduled: 1, sent: 2, blocked: 3, due_now: 0, held_for_later: 1 })],
@@ -74,11 +76,14 @@ try {
       page.on("pageerror", (e) => problems.push(`${name}: page error: ${e}`));
       const shot = (what, whole = false) => page.screenshot({ path: path.join(OUT, `${what}-${name}.jpg`), type: "jpeg", quality: 88, fullPage: whole });
       await page.goto(home, { waitUntil: "networkidle", timeout: 60_000 });
-      const rows = page.locator("[data-needs-row]");
+      const rows = page.locator('[data-needs-row^="visit_requested"]');
       must((await rows.count()) === 3, `${name}: five calls are three rows (${await rows.count()})`);
       const first = await rows.first().innerText();
       must(/Meena/.test(first) && /asked 3 times/i.test(first), `${name}: the first row names Meena and says asked 3 times`);
       must((await page.locator('[data-part="row-book-visit"]').count()) === 3, `${name}: every row has Book visit`);
+      must(await page.locator('[data-needs-row^="visit_requested"] h3').evaluateAll((els) => els.every((e) => e.scrollHeight <= e.clientHeight + 1)), `${name}: the day and the time are not cut off`);
+      const ask = page.getByRole("button", { name: "Not now" }); // the notification question of the whole app, over the page
+      if (await ask.count()) await ask.first().click();
       const lined = await page.locator('#needs-you button, #needs-you a, [data-part="next-visits"] a').evaluateAll((els) => els.filter((e) => getComputedStyle(e).textDecorationLine.includes("underline")).map((e) => e.textContent));
       must(lined.length === 0, `${name}: nothing to press is underlined ${JSON.stringify(lined)}`);
       must(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name}: nothing runs over the side`);
@@ -95,6 +100,7 @@ try {
       await page.locator('[data-part="row-book-visit"]').first().focus();
       await page.keyboard.press("Enter");
       await page.waitForTimeout(800);
+      must((await page.getByLabel("Name").inputValue()) === "Meena" && /WhatsApp/.test(await page.locator("#needs-you article").first().innerText()), `${name}: the booking has the name and says about the WhatsApp confirmation`);
       await page.locator("#needs-you").screenshot({ path: path.join(OUT, `booking-${name}.jpg`), type: "jpeg", quality: 88 });
       for (const tab of Object.keys(TABS)) {
         await page.goto(`${home}/outbox?tab=${tab}`, { waitUntil: "networkidle", timeout: 60_000 });

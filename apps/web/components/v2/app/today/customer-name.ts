@@ -1,4 +1,4 @@
-import { looksLikeId } from "@/lib/lead-desk/leads";
+import { looksLikeId } from "@/lib/looks-like-id";
 import { numberEnd } from "@/lib/person-name";
 
 import { say } from "./today-words";

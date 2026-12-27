@@ -1,14 +1,9 @@
 import { numberEnd } from "@/lib/person-name";
 
 import type { NeedsCard } from "./types";
+import { isVisitCard } from "./visit-cards";
 
 type Person = Extract<NeedsCard, { type: "person" }>;
-
-/** The address part that opens Today's list of waiting visits (the "Review" of the visits job leads here). */
-export const VISITS_HASH = "visits-waiting";
-
-/** A card that is a visit waiting for a person: a caller who asked for one, or one the assistant proposed. */
-export const isVisitCard = (c: NeedsCard): boolean => c.type === "visit" || (c.type === "person" && c.bookHref !== null);
 
 /** The database's words for a caller whose name it does not know (or no name at all). */
 const nameless = (n: string | null | undefined): boolean => !n || n.trim() === "" || n.trim() === "A caller" || numberEnd(n) !== null;

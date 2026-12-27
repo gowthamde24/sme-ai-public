@@ -28,7 +28,7 @@ import { useFrameData } from "../frame-store";
 import { say, type TodayWords } from "./today-words";
 import type { CallCardRequest, NeedsCard, NeedsYouItem, OutboxCardMessage, Role } from "./types";
 import { customerName } from "./customer-name";
-import { isVisitCard, VISITS_HASH } from "./visit-group";
+import { isVisitCard, VISITS_HASH } from "./visit-cards";
 import { visitRequestKey } from "./visit-request";
 import { quietButton } from "@/components/v2/quiet-button";
 
@@ -140,7 +140,7 @@ function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = nu
           <RowIcon cardKey={cardKey} />
         </span>
         <div onClick={onOpen} title={`${title} · ${reason} · ${whenLabel(at, ctx.now)}`} className="min-w-0 flex-1 cursor-pointer">
-          <h3 id={`needs-${cardKey}`} className="text-[15px] font-bold leading-snug max-md:line-clamp-2 md:truncate">
+          <h3 id={`needs-${cardKey}`} className="line-clamp-2 text-[15px] font-bold leading-snug">
             <span className="sr-only">{label}: </span>
             {title}
           </h3>
