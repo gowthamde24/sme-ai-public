@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -50,7 +51,7 @@ function Row({ n, line, price, locale, t, busy, onCancel, onKeep }: { n: number;
 export const ADDING_EVERY_MS = 20_000;
 export const ADDING_WATCH_MS = 5 * 60_000;
 
-export function ExtraLines({ words, overview, actions, creditsHref, locale = "en-IN", test = false, primary = false }: { words: Words; overview: Overview; actions: LineActions; creditsHref: string; locale?: string; test?: boolean; primary?: boolean }) {
+export function ExtraLines({ words, overview, actions, creditsHref, locale = "en-IN", test = false }: { words: Words; overview: Overview; actions: LineActions; creditsHref: string; locale?: string; test?: boolean }) {
   const t = makeT(words);
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -100,24 +101,27 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
     <div data-part="extra-lines" className="mt-2">
       {overview.extra.length > 0 ? (
         <>
-          <h3 className="m-0 mt-4 text-[15px] font-semibold text-ink">{t("ln.list.title")}</h3>
-          <ul role="list" data-part="extra-list" className="m-0 mt-2 list-none p-0">
+          {/* closed while every line simply renews; open by itself when one needs a look (being added, ending, not paid, paused) */}
+          <details open={overview.extra.some((l) => l.status !== "active" || !l.working || l.cancelAtEnd) || undefined} className="group mt-3 border-t border-line pt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <h3 className="m-0 text-[15px] font-semibold">
+              {t("ln.list.title")} ({overview.extra.length})
+            </h3>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <ul role="list" data-part="extra-list" className="m-0 list-none p-0">
             {overview.extra.map((line, i) => (
               <Row key={line.id} n={i + 1} line={line} price={overview.priceRupees} locale={locale} t={t} busy={busy} onCancel={() => void run(() => actions.cancel(line.id), false)} onKeep={() => void run(() => actions.keep(line.id), false)} />
             ))}
           </ul>
+          </details>
         </>
       ) : null}
       {overview.canAdd && !open ? (
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={`${primary ? btnMain : btnQuiet} mt-2`}>
-            {t("cpn.once.add")}
-          </button>
-          {/* a real button like "Add another number", with the price beside it, before anyone presses it (planner, 24 Dec 2026) */}
-          <span data-part="add-line-price" className="text-[15px] text-muted">
-            {t("ln.price", { price: overview.priceRupees })}
-          </span>
-        </div>
+        // the one button for a line, the price in it before anyone presses it (owner, 27 Dec 2026)
+        <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={`${btnQuiet} mt-3 w-full text-center`}>
+          {t("ln.add.button", { price: overview.priceRupees })}
+        </button>
       ) : null}
       {/* one divider only (planner, 24 Dec 2026): a line under the list of extra lines already separates it; without a list the confirm draws its own */}
       {open ? (

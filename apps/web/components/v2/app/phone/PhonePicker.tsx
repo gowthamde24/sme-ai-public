@@ -14,7 +14,7 @@ import { cardBox } from "../Card";
 /**
  * The number picker (owner, 28 Nov 2026; mock "Phone numbers"): three plain steps on the page, no card, hairlines between them. 1 Pick your number (NumberChoice: Mobile | Landline tabs, a digits box, the numbers as radio rows with "Mobile · ₹499/mo" or "Included in your plan", ONE
  * "Use this number"); 2 "We switch it on for you" (no document for a normal business number; while the phone network switches it on, which can take hours, it says so: never "ready" before a working call proved it); 3 "Keep your shop number too" (the forwarding code for the phone company). A number is always `+91 XXXXX XXXXX`; its price is ours (`price`: null = it comes with the plan). A refusal is one plain sentence under the list. The server decides; the screen only explains.
- * A number whose setup is finished (and that the page lists under "Your numbers", so `own` came with the page) folds steps 1 and 2 into one line; "Keep your shop number too" stays open (owner, 23 Dec 2026).
+ * A number the business already has is a card of NumberCards, not these steps (owner, 27 Dec 2026): on the page they are drawn for choosing a number, and go on with the number that was just taken.
  */
 export type PickerActions = { search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>; claim: (number: string, type: NumberType) => Promise<ClaimResult>; /** the number with these digits (a business may hold several) */ poll: (number?: string) => Promise<OwnNumber | null> };
 
@@ -165,7 +165,6 @@ export function PhonePicker({
       </Step>
     </>
   );
-  const listed = own !== null && forwardable;
 
   return (
     <div className="flex max-w-3xl flex-col gap-3" data-part="phone-picker">
@@ -174,32 +173,15 @@ export function PhonePicker({
           {t("pick.test")}
         </p>
       ) : null}
-      {listed && mine ? (
-        <>
-          <details data-part="setup-done" className={cardBox}>
-            <summary className="min-h-11 cursor-pointer py-2 text-[17px] font-semibold text-ink">
-              <Check aria-hidden="true" className="mr-2 inline size-4" strokeWidth={2.4} />
-              {doneTitle}
-            </summary>
-            <ol className="m-0 mt-3 flex list-none flex-col p-0">{start}</ol>
-          </details>
-          <section data-part="forward-card" className={cardBox}>
-            <h2 className="m-0 text-[18px] font-bold leading-snug text-ink">{t("pick.s3.title")}</h2>
-            <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-            <Forwarding words={words} number={mine.number} />
-          </section>
-        </>
-      ) : (
-        <ol className={`${cardBox} m-0 flex list-none flex-col`}>
-          {start}
-          {/* no forwarding codes for a number the API says takes no real calls yet (`takes_real_calls: false`; review of #1713); a missing field = as it was */}
-          <Step n={3} title={t("pick.s3.title")} state={forwardable ? "now" : "off"}>
-            {mine?.state === "kyc_pending" && verifyHref ? <KycPendingNotice words={words} verifyHref={verifyHref} /> : null}
-            <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-            {forwardable && mine ? <Forwarding words={words} number={mine.number} /> : null}
-          </Step>
-        </ol>
-      )}
+      <ol className={`${cardBox} m-0 flex list-none flex-col`}>
+        {start}
+        {/* no forwarding codes for a number the API says takes no real calls yet (`takes_real_calls: false`; review of #1713); a missing field = as it was */}
+        <Step n={3} title={t("pick.s3.title")} state={forwardable ? "now" : "off"}>
+          {mine?.state === "kyc_pending" && verifyHref ? <KycPendingNotice words={words} verifyHref={verifyHref} /> : null}
+          <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
+          {forwardable && mine ? <Forwarding words={words} number={mine.number} /> : null}
+        </Step>
+      </ol>
     </div>
   );
 }

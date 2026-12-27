@@ -1,14 +1,15 @@
 # Phone numbers
 The number your customers call. Your assistant answers it.
-[button type=button: Refresh]
+{label="Your numbers"}
+## Your numbers
+-
+### +91 98765 43210
+Mobile On On. Your assistant answers.
+[button type=button: Copy number +919876543210]
 {role=status}
-Your number
-+91 98765 43210
-Type
-Mobile
-Calls
-On. Your assistant answers.
-Your assistant can take one call at a time.
+{label="Calls at the same time"}
+## Calls at the same time
+1 caller at a time. A second caller does not get through.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

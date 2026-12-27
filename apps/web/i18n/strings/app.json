@@ -134535,14 +134535,14 @@
   }
  },
  "phn.wa.open": {
-  "en": "Open WhatsApp settings",
-  "te": "WhatsApp సెట్టింగ్స్ ఓపెన్ చేయండి",
-  "hi": "WhatsApp सेटिंग्स खोलें",
-  "kn": "ವಾಟ್ಸಾಪ್ ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ",
+  "en": "WhatsApp settings",
+  "te": "WhatsApp సెట్టింగ్స్",
+  "hi": "WhatsApp सेटिंग्स",
+  "kn": "ವಾಟ್ಸಾಪ್ ಸೆಟ್ಟಿಂಗ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "phn.wa.connect": {
@@ -134550,39 +134550,6 @@
   "te": "WhatsApp కనెక్ట్ చేయండి",
   "hi": "WhatsApp कनेक्ट करें",
   "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "phn.number": {
-  "en": "Your number",
-  "te": "మీ నంబర్",
-  "hi": "आपका नंबर",
-  "kn": "ನಿಮ್ಮ ನಂಬರ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "phn.type": {
-  "en": "Type",
-  "te": "రకం",
-  "hi": "प्रकार",
-  "kn": "ಬಗೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "phn.calls": {
-  "en": "Calls",
-  "te": "కాల్స్",
-  "hi": "कॉल",
-  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -134598,50 +134565,6 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
-  }
- },
- "phn.calls.on.by": {
-  "en": "On. {name} answers.",
-  "te": "ఆన్. {name} జవాబిస్తుంది.",
-  "hi": "चालू। जवाब: {name}।",
-  "kn": "ಆನ್. {name} ಉತ್ತರಿಸುತ್ತದೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "phn.calls.on.by.f": {
-  "en": "On. {name} answers.",
-  "te": "ఆన్. {name} జవాబిస్తుంది.",
-  "hi": "चालू। {name} जवाब देती है।",
-  "kn": "ಆನ್. {name} ಉತ್ತರಿಸುತ್ತದೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "phn.calls.on.by.m": {
-  "en": "On. {name} answers.",
-  "te": "ఆన్. {name} జవాబిస్తుంది.",
-  "hi": "चालू। {name} जवाब देता है।",
-  "kn": "ಆನ್. {name} ಉತ್ತರಿಸುತ್ತದೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "phn.calls.paused": {
-  "en": "Your assistant is off. Nobody answers now.",
-  "te": "మీ అసిస్టెంట్ ఆఫ్‌లో ఉంది. ఇప్పుడు ఎవరూ జవాబివ్వరు.",
-  "hi": "आपका असिस्टेंट बंद है। अभी कोई जवाब नहीं देता।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆಫ್ ಆಗಿದೆ. ಈಗ ಯಾರೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
   }
  },
  "phn.calls.checking": {
@@ -134818,6 +134741,138 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "nrow.badge.on": {
+  "en": "On",
+  "te": "ఆన్",
+  "hi": "चालू",
+  "kn": "ಆನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.setup": {
+  "en": "Being set up",
+  "te": "సెటప్ అవుతోంది",
+  "hi": "सेटअप हो रहा है",
+  "kn": "ಸೆಟಪ್ ಆಗುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.verify": {
+  "en": "Verification needed",
+  "te": "వెరిఫికేషన్ కావాలి",
+  "hi": "वेरिफ़िकेशन बाकी है",
+  "kn": "ವೆರಿಫಿಕೇಶನ್ ಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.stopped": {
+  "en": "Stopped",
+  "te": "ఆగి ఉంది",
+  "hi": "बंद है",
+  "kn": "ನಿಂತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.pay": {
+  "en": "Payment needed",
+  "te": "పేమెంట్ కావాలి",
+  "hi": "पेमेंट बाकी है",
+  "kn": "ಪೇಮೆಂಟ್ ಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.copy": {
+  "en": "Copy number",
+  "te": "నంబర్ కాపీ చేయండి",
+  "hi": "नंबर कॉपी करें",
+  "kn": "ನಂಬರ್ ಕಾಪಿ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.tip": {
+  "en": "You can test it by calling it from your own phone.",
+  "te": "మీ సొంత ఫోన్ నుంచి కాల్ చేసి టెస్ట్ చేయొచ్చు.",
+  "hi": "आप अपने फ़ोन से कॉल करके इसे टेस्ट कर सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ನಿಂದ ಕಾಲ್ ಮಾಡಿ ಟೆಸ್ಟ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.forward": {
+  "en": "Forward calls from your own business number",
+  "te": "మీ సొంత బిజినెస్ నంబర్ నుంచి కాల్స్ ఫార్వర్డ్ చేయండి",
+  "hi": "अपने बिज़नेस के नंबर से कॉल फ़ॉरवर्ड कीजिए",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ನಿಂದ ಕಾಲ್ಸ್ ಫಾರ್ವರ್ಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.start.answers": {
+  "en": "Customers call this number and your assistant answers.",
+  "te": "కస్టమర్లు ఈ నంబర్‌కి కాల్ చేస్తారు, మీ అసిస్టెంట్ జవాబిస్తుంది.",
+  "hi": "कस्टमर इस नंबर पर कॉल करते हैं और आपका असिस्टेंट जवाब देता है।",
+  "kn": "ಕಸ್ಟಮರ್ಸ್ ಈ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.start.line": {
+  "en": "One caller at a time is included.",
+  "te": "ఒకసారికి ఒక్క కాల్ ఇందులోనే ఉంది.",
+  "hi": "एक बार में एक कॉल इसी में शामिल है।",
+  "kn": "ಒಂದು ಸಲಕ್ಕೆ ಒಂದು ಕಾಲ್ ಇದರಲ್ಲೇ ಸೇರಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.start.go": {
+  "en": "Get a number",
+  "te": "నంబర్ తీసుకోండి",
+  "hi": "नंबर लीजिए",
+  "kn": "ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ln.add.button": {
+  "en": "Add a line, ₹{price} a month",
+  "te": "ఒక లైన్ యాడ్ చేయండి, నెలకి ₹{price}",
+  "hi": "एक लाइन जोड़ें, ₹{price} महीना",
+  "kn": "ಒಂದು ಲೈನ್ ಸೇರಿಸಿ, ತಿಂಗಳಿಗೆ ₹{price}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.today.others": {
@@ -140310,102 +140365,36 @@
   }
  },
  "cpn.once.title": {
-  "en": "How many calls at the same time",
-  "te": "ఒకేసారి ఎన్ని కాల్స్",
-  "hi": "एक साथ कितनी कॉल्स",
-  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಎಷ್ಟು ಕಾಲ್ಸ್",
+  "en": "Calls at the same time",
+  "te": "ఒకేసారి వచ్చే కాల్స్",
+  "hi": "एक साथ आने वाली कॉल्स",
+  "kn": "ಒಂದೇ ಸಮಯದ ಕಾಲ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.count": {
-  "en": "{used} talking now, up to {total}",
-  "te": "ఇప్పుడు {used} మాట్లాడుతున్నారు, {total} వరకు",
-  "hi": "अभी {used} बात कर रहे हैं, {total} तक",
-  "kn": "ಈಗ {used} ಮಾತಾಡುತ್ತಿದ್ದಾರೆ, {total} ವರೆಗೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.shared": {
-  "en": "Your assistant can talk to {total} callers at the same time, on all your numbers together.",
-  "te": "మీ అసిస్టెంట్ ఒకేసారి {total} మందితో మాట్లాడగలదు, మీ అన్ని నంబర్లు కలిపి.",
-  "hi": "आपका असिस्टेंट एक साथ {total} कॉल करने वालों से बात कर सकता है, आपके सभी नंबर मिलाकर।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದೇ ಸಮಯದಲ್ಲಿ {total} ಜನರ ಜೊತೆ ಮಾತಾಡಬಹುದು, ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್ ಸೇರಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.shared.one": {
-  "en": "Your assistant can talk to one caller at a time, on all your numbers together.",
-  "te": "మీ అసిస్టెంట్ ఒకసారికి ఒక్కరితో మాట్లాడగలదు, మీ అన్ని నంబర్లు కలిపి.",
-  "hi": "आपका असिस्टेंट एक बार में एक ही कॉल करने वाले से बात कर सकता है, आपके सभी नंबर मिलाकर।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದು ಸಲಕ್ಕೆ ಒಬ್ಬರ ಜೊತೆ ಮಾತಾಡಬಹುದು, ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್ ಸೇರಿ.",
+  "en": "{used} of {total} talking now",
+  "te": "ఇప్పుడు {total}లో {used} మాట్లాడుతున్నాయి",
+  "hi": "अभी {total} में से {used} पर बात चल रही है",
+  "kn": "ಈಗ {total}ರಲ್ಲಿ {used} ಮಾತಾಡುತ್ತಿವೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
- },
- "cpn.once.line": {
-  "en": "Call {n}",
-  "te": "కాల్ {n}",
-  "hi": "कॉल {n}",
-  "kn": "ಕಾಲ್ {n}",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.open": {
-  "en": "Free",
-  "te": "ఖాళీ",
-  "hi": "खाली",
-  "kn": "ಖಾಲಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.busy": {
-  "en": "Talking",
-  "te": "మాట్లాడుతోంది",
-  "hi": "बात हो रही है",
-  "kn": "ಮಾತಾಡುತ್ತಿದೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
   }
  },
  "cpn.once.note": {
-  "en": "If one more person calls while all are talking, their call does not get through.",
-  "te": "అందరూ మాట్లాడుతున్నప్పుడు ఇంకొకరు కాల్ చేస్తే, వాళ్ల కాల్ కనెక్ట్ అవ్వదు.",
-  "hi": "जब सब बात कर रहे हों और कोई और कॉल करे, तो उसकी कॉल नहीं लगती।",
-  "kn": "ಎಲ್ಲರೂ ಮಾತಾಡುತ್ತಿರುವಾಗ ಇನ್ನೊಬ್ಬರು ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರ ಕಾಲ್ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
+  "en": "{total} callers at a time, on all your numbers together. One more caller does not get through.",
+  "te": "ఒకేసారి {total} మంది, మీ అన్ని నంబర్లు కలిపి. ఇంకొకరు కాల్ చేస్తే కనెక్ట్ అవ్వదు.",
+  "hi": "एक साथ {total} कॉल करने वाले, आपके सभी नंबर मिलाकर। एक और कॉल आए तो वह नहीं लगती।",
+  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ {total} ಜನ, ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್ ಸೇರಿ. ಇನ್ನೊಬ್ಬರು ಕಾಲ್ ಮಾಡಿದರೆ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
- },
- "cpn.once.add": {
-  "en": "Add one more line",
-  "te": "ఇంకో లైన్ యాడ్ చేయండి",
-  "hi": "एक और लाइन जोड़ें",
-  "kn": "ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ",
-  "status": {
-   "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
   }
  },
  "cpn.once.none": {
@@ -155513,10 +155502,10 @@
   }
  },
  "cpn.once.note.one": {
-  "en": "Your assistant takes one call at a time. If someone calls while it is on a call, their call does not get through.",
-  "te": "మీ అసిస్టెంట్ ఒకసారి ఒక కాల్ మాత్రమే తీసుకుంటుంది. అది కాల్‌లో ఉన్నప్పుడు ఎవరైనా కాల్ చేస్తే, వాళ్ళ కాల్ కనెక్ట్ అవ్వదు.",
-  "hi": "आपका असिस्टेंट एक बार में एक कॉल लेता है। जब वह कॉल पर हो और कोई कॉल करे, तो उसकी कॉल नहीं लगेगी।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಮ್ಮೆಗೆ ಒಂದು ಕಾಲ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ. ಅದು ಕಾಲ್‌ನಲ್ಲಿರುವಾಗ ಯಾರಾದರೂ ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರ ಕಾಲ್ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
+  "en": "1 caller at a time. A second caller does not get through.",
+  "te": "ఒకసారికి ఒక్కరే. రెండో వ్యక్తి కాల్ చేస్తే కనెక్ట్ అవ్వదు.",
+  "hi": "एक बार में 1 कॉल करने वाला। दूसरी कॉल आए तो वह नहीं लगती।",
+  "kn": "ಒಂದು ಸಲಕ್ಕೆ ಒಬ್ಬರು. ಎರಡನೆಯವರು ಕಾಲ್ ಮಾಡಿದರೆ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -170485,17 +170474,6 @@
    "kn": "draft"
   }
  },
- "phn.one_call": {
-  "en": "Your assistant can take one call at a time.",
-  "te": "మీ అసిస్టెంట్ ఒకసారికి ఒక కాల్ మాత్రమే మాట్లాడగలదు.",
-  "hi": "आपका असिस्टेंट एक बार में एक ही कॉल ले सकता है।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದು ಸಲಕ್ಕೆ ಒಂದು ಕಾಲ್ ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳಬಹುದು.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "phn.wa.again": {
   "en": "Connect WhatsApp again",
   "te": "WhatsApp మళ్ళీ కనెక్ట్ చేయండి",
@@ -175699,17 +175677,6 @@
    "kn": "reviewed"
   }
  },
- "phone.none.title": {
-  "en": "No number for calls yet",
-  "te": "కాల్స్ కోసం ఇంకా నంబర్ లేదు",
-  "hi": "कॉल्स के लिए अभी कोई नंबर नहीं",
-  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಇನ್ನೂ ನಂಬರ್ ಇಲ್ಲ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "phone.none.body": {
   "en": "You need a number to take real calls and to place a test call to your phone. Until then you can talk to your assistant here in the app.",
   "te": "నిజమైన కాల్స్ తీసుకోవడానికి, మీ ఫోన్‌కి టెస్ట్ కాల్ చేయడానికి నంబర్ కావాలి. అప్పటివరకు ఇక్కడ యాప్‌లోనే మీ అసిస్టెంట్‌తో మాట్లాడవచ్చు.",
@@ -175930,17 +175897,6 @@
    "kn": "reviewed"
   }
  },
- "ren.title": {
-  "en": "Your numbers",
-  "te": "మీ నంబర్లు",
-  "hi": "आपके नंबर",
-  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "ren.renews": {
   "en": "Renews on {date} · {rent} from your credits",
   "te": "{date}న రిన్యూ అవుతుంది · మీ క్రెడిట్స్ నుంచి {rent}",
@@ -176023,17 +175979,6 @@
   "te": "ఈ నంబర్ ఉంచండి",
   "hi": "यह नंबर रखिए",
   "kn": "ಈ ನಂಬರ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "ren.another": {
-  "en": "Get another number",
-  "te": "మరో నంబర్ తీసుకోండి",
-  "hi": "दूसरा नंबर लीजिए",
-  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

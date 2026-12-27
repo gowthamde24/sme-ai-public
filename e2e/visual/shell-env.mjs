@@ -142,8 +142,8 @@ async function waitForPort(port, ms = 90_000) {
 /** The screens' flags as staging has them (deploy env, 6 Nov), "mock" where the invented backend has no data for that part: the menu then offers what staging offers. */
 export const STAGING_FLAGS = { LEADS_SCREENS: "mock", OUTREACH_SCREENS: "mock", TASK_SCREENS: "mock", SOURCE_CARDS_SCREENS: "mock", TALK_TRAINING_SCREENS: "1", ASSISTANT_SCREENS: "mock", OPENING_LINE_SCREENS: "mock" };
 
-/** Builds the web app against the stand-in (unless `build` is false), starts both, and answers `{ standIn, close }`. */
-export async function startApp({ build = true, log = "app", env = {} } = {}) {
+/** Builds the web app against the stand-in (unless `build` is false), starts both, and answers `{ standIn, close }`. `routes` = a script's own answers, asked before the shared ones. */
+export async function startApp({ build = true, log = "app", env = {}, routes = [] } = {}) {
   for (const port of [STAND_IN_PORT, WEB_PORT]) if (await connect(port)) throw new Error(`port ${port} is already in use (it is not killed: free it or wait)`);
   const tmp = mkdtempSync(path.join(os.tmpdir(), "shell-env-"));
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", path.join(tmp, "k.pem"), "-out", path.join(tmp, "c.pem"), "-days", "2", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], { stdio: "ignore" });
@@ -152,7 +152,7 @@ export async function startApp({ build = true, log = "app", env = {} } = {}) {
     console.log(`${log}: building the web app against the stand-in`);
     execFileSync("npm", ["run", "build"], { cwd: WEB_DIR, env: { ...process.env, ...webEnv }, stdio: ["ignore", "ignore", "inherit"] });
   } else if (!existsSync(path.join(WEB_DIR, ".next", "BUILD_ID"))) throw new Error("--no-build, but there is no build");
-  const standIn = await startStandIn({ port: STAND_IN_PORT, certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes });
+  const standIn = await startStandIn({ port: STAND_IN_PORT, certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [...routes, ...extraRoutes] });
   const nextBin = path.join(WEB_DIR, "node_modules", "next", "dist", "bin", "next");
   const web = spawn(process.execPath, [nextBin, "start", "-p", String(WEB_PORT), "-H", "127.0.0.1"], {
     cwd: WEB_DIR,
