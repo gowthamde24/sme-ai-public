@@ -9,8 +9,11 @@
 --    NOT stopped: a shop whose included messages are used up (app.billing_stopped). Replies inside the customer's 24 hours are not counted there and go on, as docs/contracts/plans-billing.md says.
 -- 2. ops.provider_usage takes the tokens of an automatic reply under their own word, 'auto_reply', so they can be told from calls and from questions to the assistant. Counts and paise only.
 -- 3. The away message pauses at 200 in 24 hours, as before, and now Today says so: the same item as for the automatic replies (`auto_replies_paused`, one per shop), with ref 'away_message'.
+-- 4. A customer who cannot get a reply costs no model call either: STOP, an erased person, no number, "Not a customer", the shop's daily limit for one customer and the guard of 100. app.auto_reply_refused asks the very rules of
+--    the sending (app.outbox_hard_block, app.outbox_auto_spent) and public.scheduler_auto_reply_pending hands its word over with the message; the worker writes it down and asks no model. What fixed code does with a message
+--    (a booking, the address) goes on as before. The rules at the end, when a message is made and when it is sent, are not changed.
 -- Additive: the worker and the web of before work with it. A worker of after this with the database of before records no reply tokens (it logs that and goes on).
--- WAY BACK: a new migration that puts the old texts back below and drops the two functions. The rows 'shop may not send' may stay.
+-- WAY BACK: a new migration that puts the old texts back below and drops the new functions. The rows 'shop may not send' may stay.
 
 set local lock_timeout = '5s';   -- a busy table: give up with nothing changed
 
@@ -39,6 +42,25 @@ end;
 $$;
 comment on function app.unpaid_messages_close() is 'Messages to a shop that may not send are written down as not answered, so they are not answered late when it pays (called by the two pending functions of the worker).';
 revoke all on function app.unpaid_messages_close() from public, anon, authenticated, service_role;
+
+-- ------------------------------------------------------------------------------------------------------------------------------ 4. a customer who cannot get a reply
+create function app.auto_reply_refused(p_tenant uuid, p_contact uuid, p_at timestamptz) returns text
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  c public.contacts;
+begin
+  select * into c from public.contacts x where x.tenant_id = p_tenant and x.id = p_contact;
+  if exists (select 1 from suppression.contact_keys k join workspace.ignored_numbers i on i.tenant_id = k.tenant_id and i.phone_hmac = k.phone_hmac where k.tenant_id = p_tenant and k.contact_id = c.id) then
+    return 'not_a_customer';
+  end if;
+  return coalesce(app.outbox_hard_block(p_tenant, c, null, p_at), case when app.outbox_auto_spent(p_tenant, c.id, 'assistant', p_at) then 'auto_limit' end);
+end;
+$$;
+comment on function app.auto_reply_refused(uuid, uuid, timestamptz) is 'Why an automatic reply to this person could not go now, by the rules of the sending itself; null when it could.';
+revoke all on function app.auto_reply_refused(uuid, uuid, timestamptz) from public, anon, authenticated, service_role;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ 3. the away message's pause
 create function app.away_reply_full(p_tenant uuid) returns timestamptz
@@ -86,6 +108,10 @@ begin
     ('public.scheduler_auto_reply_pending(integer)'::regprocedure,
      $a$or app.auto_reply_full(v_shop) is not null;$a$,
      $b$or app.billing_read_only(v_shop) or app.auto_reply_full(v_shop) is not null;$b$),
+    ('public.scheduler_auto_reply_pending(integer)'::regprocedure,
+     $a$'mention_ai', app.outbox_mention_ai(r.tenant_id),$a$,
+     $b$'mention_ai', app.outbox_mention_ai(r.tenant_id),
+      'refused', app.auto_reply_refused(r.tenant_id, r.contact_id, v_now),$b$),
     ('public.scheduler_away_reply_pending(integer)'::regprocedure, ' STABLE SECURITY DEFINER', ' VOLATILE SECURITY DEFINER'),
     ('public.scheduler_away_reply_pending(integer)'::regprocedure,
      $a$  -- turns: the shops one by one$a$,

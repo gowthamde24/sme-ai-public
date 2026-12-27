@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import date
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -243,6 +244,29 @@ def test_the_owners_notes_reach_the_drafter_as_facts_one_line_each_and_a_failing
     again = FakeDrafter(d)
     AutoReplyRunner(Broken([{**item("When do you open?"), "tenant_id": tenant, "facts": [{"kind": "hours", "text": "Closed on Sunday"}]}]), again).run("tok")
     assert [f["text"] for f in again.contexts[0]["facts"]] == ["Closed on Sunday"], "the approved facts stay as they were"
+
+
+@pytest.mark.parametrize("why", ["stopped", "erased", "daily_limit", "auto_limit", "no_phone", "not_a_customer"])
+def test_a_reply_that_could_not_go_anyway_is_not_asked_of_the_model(why: str) -> None:
+    """27 Dec 2026: STOP, an erased person and the day's limit were found only when the finished reply was handed in: it was paid for and thrown away."""
+    d = FakeDrafter(Draft("Yes, we are open.", "en", "Yes.", 0.9, False))
+    repo = FakeRepo([{**item("Do you open on Sunday?"), "refused": why}, {**item("Are you open now?"), "refused": None}])
+    result = AutoReplyRunner(repo, d).run("tok")
+    assert d.asked == ["Are you open now?"], "the next customer is answered as usual"
+    assert [note for _, note in repo.skipped] == [f"not asked: {why}"] and (result.seen, result.answered, result.skipped) == (2, 1, 1)
+
+
+def test_a_booking_by_a_customer_over_the_limit_is_still_done_and_a_person_who_is_no_customer_gets_nothing() -> None:
+    class Books:
+        said: list[str] = []
+
+        def handle(self, token: str, asked: dict[str, Any]) -> Any:
+            self.said.append(str(asked["refused"]))
+            return SimpleNamespace(text="Booked.", language="en", gloss_en="Booked.", hold=False)
+
+    books, repo = Books(), FakeRepo([{**item("1"), "refused": why} for why in ("daily_limit", "not_a_customer", "erased")])
+    AutoReplyRunner(repo, FakeDrafter(None), booking=books).run("tok")  # type: ignore[arg-type]
+    assert books.said == ["daily_limit"] and len(repo.submitted) == 1, "fixed code costs nothing: the visit is booked, the outbox decides about the message as before"
 
 
 def test_when_the_model_fails_nothing_is_sent_and_the_message_is_recorded_as_skipped() -> None:

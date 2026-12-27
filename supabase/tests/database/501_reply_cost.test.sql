@@ -1,5 +1,5 @@
 -- Migration 20261231998850: a shop that may not send costs no model call, its customers' messages stay and are not answered late in a burst; what an automatic reply costs us is written per shop; the away message says when it pauses.
---   A the leak   B nothing lost, no burst   C who still gets answers   D the lead reader   E the ledger   F the away message's pause
+--   A the leak   B nothing lost, no burst   C who still gets answers   D the lead reader   E the ledger   F the away message's pause   G a customer who cannot get a reply
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -123,5 +123,42 @@ insert into workspace.auto_reply_done (enquiry_id, workspace_id, result, note, h
 select ok(app.auto_reply_full(tests.tid('a')) is null and pg_temp.auto(pg_temp.e('f')), 'F6 5,000 closed messages do not pause the replies of a shop that has just paid');
 insert into workspace.auto_reply_done (enquiry_id, workspace_id, result, handled_at) select gen_random_uuid(), tests.tid('a'), 'answered', now() from generate_series(1, 5000);
 select is(pg_temp.card('a_owner'), 'auto_replies', 'F7 5,000 real ones do, with the notice of before');
+
+-- G. a customer who cannot get a reply: the message is handed over with the reason, so the worker asks no model
+delete from workspace.auto_reply_done;
+create function pg_temp.why(p_enq uuid) returns text language sql as $$
+  select coalesce((select coalesce(e ->> 'refused', 'can') from jsonb_array_elements(pg_temp.sch('select public.scheduler_auto_reply_pending(20)::text')::jsonb) e where e ->> 'enquiry_id' = p_enq::text), 'not handed over') $$;
+create function pg_temp.sent(p_lead text, p_n integer) returns void language sql as $$
+  insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+  select gen_random_uuid(), tests.tid('a'), tests.rid(p_lead), tests.rid(p_lead || '_c'), tests.rid('a_company'), 'whatsapp', 'Earlier.', 'en', 'reply_to_inbound', 'assistant', 'queued', 'auto_allowed', repeat('0', 64), tests.uid('a_owner'), app.outbox_now() - interval '1 hour'
+    from generate_series(1, p_n) $$;
+select pg_temp.mk('g');
+insert into m values ('g', pg_temp.inbound('g', app.outbox_now()));
+update public.enquiries set contact_id = tests.rid('g_c') where id = pg_temp.e('g');
+select is(pg_temp.why(pg_temp.e('g')), 'can', 'G1 an ordinary customer: a reply can go');
+select pg_temp.sent('g', 9);
+select is(pg_temp.why(pg_temp.e('g')), 'can', 'G2 nine today: the tenth can');
+select pg_temp.sent('g', 1);
+select is(pg_temp.why(pg_temp.e('g')), 'daily_limit', 'G3 ten: the day''s limit');
+insert into public.outbox_settings (tenant_id, per_customer_daily_limit) values (tests.tid('a'), null) on conflict (tenant_id) do update set per_customer_daily_limit = null;
+select is(pg_temp.why(pg_temp.e('g')), 'can', 'G4 a shop with no limit: it goes on');
+select pg_temp.sent('g', 90);
+select is(pg_temp.why(pg_temp.e('g')), 'auto_limit', 'G5 until the guard of 100');
+select pg_temp.mk('g2');
+insert into m values ('g2', pg_temp.inbound('g2', app.outbox_now()));
+update public.enquiries set contact_id = tests.rid('g2_c') where id = pg_temp.e('g2');
+update public.contacts set whatsapp_consent = 'withdrawn' where id = tests.rid('g2_c');
+select is(pg_temp.why(pg_temp.e('g2')), 'stopped', 'G6 STOP');
+update public.contacts set whatsapp_consent = 'granted' where id = tests.rid('g2_c');
+insert into workspace.ignored_numbers (tenant_id, phone_hmac, key_version, last3, request_id, result, seq_before, erased_contacts, stop_before) select tenant_id, phone_hmac, key_version, '000', gen_random_uuid(), '{}', 0, '{}', false from suppression.contact_keys where contact_id = tests.rid('g2_c');
+select is(pg_temp.why(pg_temp.e('g2')), 'not_a_customer', 'G7 "Not a customer"');
+delete from workspace.ignored_numbers;
+select is(pg_temp.why(pg_temp.e('g2')), 'can', 'G8 and back');
+insert into public.erasure_requests (id, tenant_id, scope, status, requested_by, execute_after) values (tests.rid('g_erase'), tests.tid('a'), 'tenant', 'executing', tests.uid('a_owner'), now());
+select set_config('app.erasure_request', tests.rid('g_erase')::text, true) is not null;
+update public.contacts set erased_at = now() where id = tests.rid('g2_c');
+select set_config('app.erasure_request', '', true) is not null;
+select is(pg_temp.why(pg_temp.e('g2')), 'erased', 'G9 an erased person');
+
 select * from finish();
 rollback;
