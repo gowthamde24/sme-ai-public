@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from contextvars import ContextVar
 
 from app.agents.register.address import gendered_words
 from app.borrowed_words import in_its_letters
@@ -409,6 +410,27 @@ _NOT_ABOUT_US = re.compile(unicodedata.normalize("NFC",
     r"|(?:बेल|घंटी|bell)\s*मत\s*(?:बजाना|बजाओ|बजाइए|बजाइये)|(?:डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|doctor|police|ambulance|driver)\s*(?:साहब\s*|जी\s*)?को\s*(?:कॉल|फोन|फ़ोन|call|phone)\s*मत\s*(?:करना|करो|करें|कीजिए|कीजिये|करिए)"
     r"|(?:బెల్|bell)\s*(?:కొట్ట|మోగించ|నొక్క)(?:ొద్దు|వద్దు|కండి)"
     r"|(?:ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|doctor|police|driver)\s*(?:ಅವರಿಗೆ|ಗೆ|ರಿಗೆ)\s*(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*ಮಾಡಬೇಡಿ?|(?:ಬೆಲ್|bell)\s*(?:ಮಾಡ|ಬಾರಿಸ|ಒತ್ತ)ಬೇಡಿ?"))
+THEY_RANG: ContextVar[bool] = ContextVar("they_rang", default=False)   # set by run_call: the exception above exists only on a call THEY made; when we rang them, "don't call the doctor" is a "do not call" as every other
+_THINGS = r"(?:door\s?bell|bell|doctor|ambulance|police|taxi|cab|auto|driver|plumber|electrician|watchman|security|hospital|neighbou?r|డాక్టర్|డాక్టరు|పోలీస్|పోలీసు|అంబులెన్స్|డ్రైవర్|ఆటో|బెల్|डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|बेल|घंटी|ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|ಬೆಲ್)"
+_AFTER = r"(?![\w\u0900-\u0d7f])"
+# ... and with "again" or "any more", "our" or "my" before it, or "me too" / "or me" beside it, it may be about us all the same (they answer FOR a doctor or a hospital): asked about, never nothing
+_US_TOO = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:again|any\s?more|ever|never|from\s+now(?:\s+on)?|too|also|either|neither|nor|or\s+(?:to\s+|on\s+)?(?:me|us|my|our))\b"
+    r"|మళ్ళీ|మళ్లీ|మరోసారి|ఇంకోసారి|ఇంకొకసారి|ఇంకెప్పుడూ|ఎప్పుడూ|ఇకపై|ఇకమీదట|ఇకనుంచి|(?<![\u0c00-\u0c7f])(?:ఇక|ఇంక|ఇంకా|కూడా)(?![\u0c00-\u0c7f])|(?:లేదా|గానీ)\s+(?:నాకు|మాకు|నన్ను)"
+    r"|दोबारा|दुबारा|फिर\s+(?:से|कभी)|कभी|आगे\s+से|आइंदा|अब\s+से|(?<![\u0900-\u097f])भी(?![\u0900-\u097f])|या\s+(?:मुझे|हमें|मेरे|हमारे)"
+    r"|ಮತ್ತೆ|ಮತ್ತೊಮ್ಮೆ|ಇನ್ನೊಮ್ಮೆ|ಇನ್ಮೇಲೆ|ಇನ್ನು\s*ಮೇಲೆ|ಇನ್ನ್ಮೇಲೆ|ಯಾವತ್ತೂ|ಎಂದಿಗೂ|ನನಗೂ|ನಂಗೂ|ನಮಗೂ|(?<![\u0c80-\u0cff])(?:ಕೂಡ|ಕೂಡಾ|ಸಹ)(?![\u0c80-\u0cff])|ಅಥವಾ\s+(?:ನನಗೆ|ನಮಗೆ)"
+    r"|(?<![\w\u0900-\u0d7f])(?:my|our|మా|మన|నా|हमारे|हमारी|हमारा|मेरे|मेरी|मेरा|अपने|अपनी|ನಮ್ಮ|ನನ್ನ)\s+(?:\S+\s+)?" + _THINGS))
+# "me too, don't": the rest of such a sentence, which has no word for calling in it any more
+_NOR_ME = re.compile(unicodedata.normalize("NFC",
+    r"(?:నాకు|మాకు|నన్ను|మమ్మల్ని)\s+కూడా\s+(?:చేయ|చెయ్య)(?:ొద్దు|ద్దు|వద్దు|కండి)|(?:मुझे|हमें|मुझको|हमको)\s+भी\s+(?:मत|ना|न|नहीं)\s+(?:कर\w*|कीजि\w*)|(?:ನನಗೂ|ನಂಗೂ|ನಮಗೂ|(?:ನನಗೆ|ನಂಗೆ|ನಮಗೆ)\s+ಕೂಡಾ?)\s+ಮಾಡಬೇಡಿ?") + _AFTER)
+
+
+def _about_us(text: str) -> tuple[str, bool]:
+    """The (normalised) words without what is said about somebody else's phone or a bell, and whether that part may be about us too."""
+    rest = _NOT_ABOUT_US.sub(" ", text) if THEY_RANG.get() else text
+    return rest, bool(_NOR_ME.search(text)) or (rest != text and _US_TOO.search(text) is not None)
+
+
 # ... somebody near them, or another phone of theirs: it may be the number we are talking to, so it is asked about, never final by itself
 _ANOTHER_OF_THEIRS = re.compile(unicodedata.normalize("NFC",
     r"\b(?:do\s+not|don't|dont|never)\s+(?:please\s+|ever\s+)?(?:call|phone|ring)\s+(?:(?:on|to|at|my|our|the|his|her)\s+){0,3}(?:husband|wife|mother|father|mom|mum|dad|son|daughter|brother|sister|parents|home|house|office|landline|(?:old|other|previous)\s+(?:number|phone|one))\b"
@@ -422,11 +444,11 @@ _NEW_ONE = re.compile(r"\b(?:new|write|save|note|use\s+this|take\s+this)\b|క�
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    text = _NOT_ABOUT_US.sub(" ", _block_in_its_letters(_disturb_in_telugu(_norm(text))))
+    text, maybe_us = _about_us(_block_in_its_letters(_disturb_in_telugu(_norm(text))))
     if (rest := _ANOTHER_OF_THEIRS.sub(" ", text)) != text:
-        return refusal_kind(rest) or (None if _NEW_ONE.search(rest) else "unsure")
+        return refusal_kind(rest) or (None if _NEW_ONE.search(rest) and not maybe_us else "unsure")
     heard = {_refusal_of(t) for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
-    return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
+    return "stop" if "stop" in heard else "unsure" if "unsure" in heard or maybe_us else None
 
 
 def _refusal_of(t: str) -> str | None:
@@ -467,7 +489,7 @@ _HINT_NOTHING = re.compile(r"\bsorry\s+(?:to|for)\s+disturb(?:ing)?\b|\b(?:do\s+
 
 def refusal_hint(text: str) -> bool:
     """Could this turn have been a "do not call me" that was written down badly? Only where refusal_kind() finds none (that one is acted on in the call itself), and never for a clear "please call" or "not now, call later"."""
-    t = _HINT_NOTHING.sub(" ", _NOT_ABOUT_US.sub(" ", _norm(text)))
+    t = _HINT_NOTHING.sub(" ", _about_us(_norm(text))[0])
     if (rest := _ANOTHER_OF_THEIRS.sub(" ", t)) != t and _NEW_ONE.search(rest):
         t = rest
     if not (_HINT_AWAY.search(t) or (_HINT_NO.search(t) and (_CALLING_RE.search(t) or "ಕರೆ" in t))):

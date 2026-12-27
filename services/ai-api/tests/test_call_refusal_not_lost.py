@@ -22,8 +22,8 @@ from app.conversation.parts import SttEvent
 from app.telephony import call_back_number, call_session, language_ear, outcome
 from app.telephony.call_session import CallAgain
 from app.telephony.language_ear import RATE, Heard, LanguageEar
-from app.telephony.outcome import ASK_FIRST, CallOutcome
-from app.telephony.triggers import refusal_hint, refusal_kind
+from app.telephony.outcome import CallOutcome
+from app.telephony.triggers import THEY_RANG, refusal_hint, refusal_kind
 from tests.test_call_language_ear import arun
 from tests.test_call_language_ear_v4 import SURE
 from tests.test_dv_browser_voice import until
@@ -31,6 +31,13 @@ from tests.test_ph_call import Call, FakeCallStore, parts_for
 
 SCALE = 0.2
 STOP = "please do not call me again"
+
+
+@pytest.fixture(autouse=True)
+def nobody_rang() -> None:
+    THEY_RANG.set(False)
+
+
 WHOSE: ContextVar[Any] = ContextVar("the turn that is being listened to")
 
 
@@ -94,8 +101,8 @@ async def whole_call(ear: LanguageEar, own: str, turns: int) -> CallOutcome:
 
 
 def checked(result: CallOutcome) -> bool:
-    """Not on the list; a normal record with one thing to check, and with what the database holds automatic calls back by."""
-    return result.do_not_call_unsure and not result.do_not_call and result.summary == "They spoke." and result.captured["next_step"].startswith(ASK_FIRST) and result.captured["do_not_call"] == ASK_FIRST and bool(result.captured["follow_up"])
+    """Not on the list; a normal record with one question of its own, which the database holds automatic calls back by, and nothing else to do."""
+    return result.do_not_call_unsure and not result.do_not_call and result.summary == "They spoke." and bool(result.captured["refusal_to_check"]) and not {"next_step", "do_not_call", "follow_up"} & set(result.captured)
 
 
 @pytest.mark.parametrize("turns", [2, 3])
@@ -234,7 +241,7 @@ async def hung_up_on(own: Own, ear: LanguageEar | None, model: str = "") -> Call
 
 
 def looked_at(result: CallOutcome) -> bool:
-    return result.do_not_call_unsure and not result.do_not_call and result.captured["do_not_call"] == ASK_FIRST
+    return result.do_not_call_unsure and not result.do_not_call and bool(result.captured["refusal_to_check"])
 
 
 @pytest.mark.parametrize("own", [Own(), Own("please do"), Own(final=""), Own("please", final=""), Own(notices=False)], ids=["started", "partial", "empty", "partial-empty", "unnoticed"])
@@ -351,7 +358,10 @@ def test_one_turn_heard_both_ways_is_for_the_team(own: str, other: str) -> None:
 @arun
 async def test_the_two_recognisers_disagree_in_the_last_turn(own: str, other: str) -> None:
     result = await hung_up_on(Own(final=own), slow_ear([other], [0.5], sure_from=0))
-    assert looked_at(result)
+    if own == STOP:   # our reply has already said "we will not call you again": that stays so
+        assert result.do_not_call and not result.do_not_call_unsure
+    else:
+        assert looked_at(result)
 
 
 VISIT = "2026-12-28T18:00:00+05:30"
@@ -365,7 +375,8 @@ def test_an_unsure_one_keeps_the_visit_the_summary_and_the_number(direction: str
     raw = json.dumps({"summary": "They come tomorrow at six.", "outcome": "positive", "category": category, "visit_at": VISIT, "captured": {"name": "Asha"}, "owed": None, "stop_words": SAID})
     result = outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((raw,)), "m", base, "te", "2026-12-27", offered_slots=[VISIT], owed=direction == "inbound")), direction)
     assert result.summary and result.captured["visit_at"] == VISIT and result.captured["name"] == "Asha" and looked_at(result)
-    assert result.captured["next_step"] == ASK_FIRST and result.captured["follow_up"] == "question" and call_back_number.owes_a_call_back(result.captured, handover=False, do_not_call=False)
+    assert result.captured["refusal_to_check"] == "1", "the line it is about"
+    assert "follow_up" not in result.captured and call_back_number.owes_a_call_back(result.captured, handover=False, do_not_call=False)
 
 
 def test_a_check_beside_another_thing_to_do_and_none_without_a_doubt() -> None:
@@ -374,7 +385,7 @@ def test_a_check_beside_another_thing_to_do_and_none_without_a_doubt() -> None:
         base = outcome.deterministic(answered=True, transcript=lines, end_reason="goodbye", voicemail=False, stop_requested=False, handover=False, stop_unsure=unsure)
         raw = json.dumps({"summary": "x", "captured": {"do_not_call": "no"}, "owed": {"what": "Send the price", "reason": "question"}})
         got = outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((raw,)), "m", base, "en", "2026-12-27", owed=True)), "inbound")
-        assert got.captured["next_step"] == (f"{ASK_FIRST}; Send the price" if unsure else "Send the price") and ("do_not_call" in got.captured) is unsure
+        assert got.captured["next_step"] == "Send the price" and got.captured["follow_up"] == "question" and got.captured.get("refusal_to_check") == ("?" if unsure else None) and "do_not_call" not in got.captured
 
 
 @arun
@@ -403,7 +414,7 @@ async def test_an_outgoing_call_reaches_today_and_the_number_is_not_cleared() ->
     await until(lambda: any(t["who"] == "caller" for t in call.line.transcript), 5)
     await call.sim.hang_up()
     assert looked_at(await call.result())
-    assert written[0] == ("question", 0) and "keep" in written and "clear" not in written, "before the row ends"
+    assert "keep" in written and "clear" not in written and not [w for w in written if isinstance(w, tuple)], "its number is kept; it is a question, not something to follow up"
 
 
 @arun
@@ -465,7 +476,13 @@ async def ended_by(who: str, delay: float | None, *, ear: bool = True, slow_clos
     wire.close = closing  # type: ignore[attr-defined]
     if second is not None:
         take = second._take
-        second._take = lambda *a: (note("taken") if "over" in at else None, take(*a))[1]  # type: ignore[method-assign]
+
+        def taken(*args: Any) -> Any:
+            if "over" in at:
+                note("taken")
+            return take(*args)
+
+        second._take = taken  # type: ignore[method-assign, assignment]
     await call.after_opening()
     await call.say()
     if who == "caller":
@@ -512,6 +529,7 @@ NOT_US = [
 
 @pytest.mark.parametrize("text", NOT_US)
 def test_somebody_else_the_bell_or_an_old_number_is_no_refusal(text: str) -> None:
+    THEY_RANG.set(True)
     assert refusal_kind(text) is None and not refusal_hint(text)
 
 
@@ -521,5 +539,70 @@ def test_somebody_near_them_is_never_a_stop(text: str) -> None:
 
 
 @pytest.mark.parametrize("text", [f"{a}. {b}" for a in (NOT_US[0], NOT_US[2], NOT_US[4], NOT_US[6]) for b in (STOP, "మళ్ళీ కాల్ చేయొద్దు", "मुझे कॉल मत करना")] + ["remove my number", "don't call my number", "don't call this number again", "don't call me at home", "don't ring me"])
-def test_and_a_real_one_beside_it_still_is(text: str) -> None:
+@pytest.mark.parametrize("they_rang", [True, False])
+def test_and_a_real_one_beside_it_still_is(text: str, they_rang: bool) -> None:
+    THEY_RANG.set(they_rang)
     assert refusal_kind(text) == "stop"
+
+
+# ---- the third review (27 Dec 2026) --------------------------------------------------------------------------------------------------------------
+PERHAPS_US = [
+    "don't call the doctor again", "please don't call our hospital", "don't call the driver or me", "don't ring my bell or my phone again", "don't call the doctor. me too", "don't call the taxi any more",
+    "డాక్టర్ గారికి ఫోన్ చేయకండి ఇంకోసారి", "మా డాక్టర్ గారికి కాల్ చేయొద్దు", "ಡಾಕ್ಟರ್ ಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ ಇನ್ಮೇಲೆ", "ಡಾಕ್ಟರ್ ಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ, ನನಗೂ ಮಾಡಬೇಡಿ", "हमारे डॉक्टर साहब को फोन मत करना दोबारा"]
+ME_TOO = ["నాకు కూడా చేయకండి", "मुझे भी मत करना", "ನನಗೂ ಮಾಡಬೇಡಿ"]
+
+
+@pytest.mark.parametrize("text", PERHAPS_US + ME_TOO)
+def test_again_ours_or_me_too_is_never_nothing(text: str) -> None:
+    THEY_RANG.set(True)
+    assert refusal_kind(text) == "unsure"
+
+
+@pytest.mark.parametrize("text", [*PERHAPS_US, "don't call the doctor", "do not ring the bell, call my phone", "డాక్టర్ కి కాల్ చేయకండి", "डॉक्टर को कॉल मत करना", "ಡಾಕ್ಟರ್ ಗೆ ಕಾಲ್ ಮಾಡಬೇಡಿ"])
+def test_when_we_rang_them_the_exception_does_not_exist(text: str) -> None:
+    assert refusal_kind(text) == "stop"
+
+
+@pytest.mark.parametrize("direction", ["inbound", "outbound"])
+@pytest.mark.parametrize(("words", "inbound"), [("don't call the doctor", "nothing"), ("don't call the doctor again", "asked"), ("మా డాక్టర్ గారికి కాల్ చేయొద్దు", "asked")])
+@arun
+async def test_a_whole_call_knows_who_rang(direction: str, words: str, inbound: str) -> None:
+    call = Call(parts_for(words), outcome_llm=FakeLlm(("{}",)), model="m")
+    call.plan = replace(call.plan, direction=direction)
+    await call.start()
+    await call.after_opening()
+    await call.say()
+    await until(lambda: any(t["who"] == "caller" for t in call.line.transcript), 5)
+    await asyncio.sleep(0.3)
+    await call.sim.hang_up()
+    result = await call.result()
+    if direction == "outbound":
+        assert result.do_not_call
+    elif inbound == "nothing":
+        assert not result.do_not_call and not result.do_not_call_unsure
+    else:
+        assert looked_at(result)
+
+
+@pytest.mark.parametrize("later", ["please call me", "sorry, call me tomorrow"])
+@pytest.mark.parametrize("sure", [True, False])
+@arun
+async def test_what_we_have_promised_stays(later: str, sure: bool) -> None:
+    """We have said "we will not call you again": neither the second recogniser, nor their last words, nor the summary lifts it."""
+    model = json.dumps({"summary": "x", "category": "call_back_later", "callback_at": "2027-01-02T10:00:00+05:30"})
+    result = await hung_up_on(Own(final=STOP), slow_ear([later], [0.5], sure_from=0 if sure else 99), model)
+    assert result.do_not_call and not result.do_not_call_unsure and result.callback_at is None and "refusal_to_check" not in result.captured
+
+
+def test_the_line_it_is_about() -> None:
+    talk = Talk()
+    lines = [{"who": "assistant", "text": "a"}, {"who": "caller", "text": "ok"}, {"who": "assistant", "text": "b"}, {"who": "caller", "text": "blue"}, {"who": "caller", "text": "ok"}]
+    for text in ("ok", "blue", "ok"):
+        talk._a_turn(text)
+    assert [talk.line_of(lines, n) for n in (1, 2, 3, 4, None)] == [1, 3, 4, None, None]
+
+
+def test_the_model_cannot_write_the_question_itself() -> None:
+    base = outcome.deterministic(answered=True, transcript=[{"who": "caller", "text": "blue"}], end_reason="goodbye", voicemail=False, stop_requested=False, handover=False)
+    got = outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((json.dumps({"summary": "x", "captured": {"refusal_to_check": "3"}}),)), "m", base, "en", "2026-12-27", owed=True)), "inbound")
+    assert "refusal_to_check" not in got.captured

@@ -1,4 +1,4 @@
--- "Did they ask not to be called?" (migration 20261231998861): no automatic call until the team has marked the call as done, no entry on the do-not-call list, messages untouched. Made-up people and numbers only.
+-- "Did they ask not to be called?" (migration 20261231998861): no automatic call until the Owner or an Admin has answered, "Done" does not answer it, nobody from before is held back, messages untouched. Made-up people and numbers only.
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -11,54 +11,105 @@ exception when others then return 'ERR:' || sqlstate; end $$;
 create function pg_temp.may(p_phone text default '+919876543210', p_who text default 'outsider') returns text language sql as $$
   select pg_temp.q(p_who, format($q$select public.call_facts(%L, %L, %L) ->> 'can_contact'$q$, tests.tid('a'), tests.rid('a_lead'), p_phone)) $$;
 create function pg_temp.key(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
-create function pg_temp.call(p_id text, p_direction text, p_captured jsonb, p_contact text default null, p_simulated boolean default false) returns void language sql as $$
-  insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, simulated, purpose, language, ai_disclosed, state, end_reason, captured, contact_id, answered_at, ended_at)
-  values (tests.rid(p_id), tests.tid('a'), p_direction, 'voicelink', not p_simulated, p_simulated, case p_direction when 'inbound' then 'inbound' else 'sales_followup' end, 'te', true, 'completed', 'goodbye', p_captured,
-          case when p_contact is not null then tests.rid(p_contact) end, now() - interval '6 minutes', now() - interval '5 minutes') $$;
-create function pg_temp.today(p_call text) returns text language sql as $$
-  select pg_temp.q('a_owner', format('select coalesce(string_agg(x ->> ''kind'', '','' order by x ->> ''kind''), ''-'') from jsonb_array_elements(public.today_summary(%L) -> ''needs_you'') x where x ->> ''id'' = %L', tests.tid('a'), tests.rid(p_call))) $$;
-create function pg_temp.done(p_call text) returns void language sql as $$ select pg_temp.q('a_sales', format('select public.phone_call_handled(%L, %L)::text', tests.tid('a'), tests.rid(p_call))) $$;
+-- a call as the phone server ends it: `p_line` is what it hands over (null: no question)
+create function pg_temp.call(p_id text, p_direction text, p_line text, p_more jsonb default '{}', p_contact text default null, p_simulated boolean default false, p_phone text default null, p_returns text default null) returns text language plpgsql as $$
+declare v text;
+begin
+  insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, simulated, purpose, language, ai_disclosed, state, contact_id, answered_at, returns_call_id)
+  values (tests.rid(p_id), tests.tid('a'), p_direction, 'voicelink', not p_simulated, p_simulated, case p_direction when 'inbound' then 'inbound' else 'sales_followup' end, 'te', true, 'in_progress',
+          case when p_contact is not null then tests.rid(p_contact) end, now() - interval '6 minutes', case when p_returns is not null then tests.rid(p_returns) end);
+  v := pg_temp.q('outsider', format('select public.phone_call_finish(%L, %L, ''completed'', ''goodbye'', null, null, null, %L::jsonb) ->> ''state''', tests.tid('a'), tests.rid(p_id),
+                                    p_more || case when p_line is null then '{}'::jsonb else jsonb_build_object('refusal_to_check', p_line) end));
+  if p_phone is not null then
+    insert into public.call_back_numbers (call_id, tenant_id, caller_phone) values (tests.rid(p_id), tests.tid('a'), p_phone);
+  end if;
+  return v;
+end $$;
+create function pg_temp.today(p_call text, p_who text default 'a_owner') returns text language sql as $$
+  select pg_temp.q(p_who, format('select coalesce(string_agg(x ->> ''kind'', '','' order by x ->> ''kind''), ''-'') from jsonb_array_elements(public.today_summary(%L) -> ''needs_you'') x where x ->> ''id'' = %L', tests.tid('a'), tests.rid(p_call))) $$;
+create function pg_temp.done(p_call text) returns text language sql as $$ select left(pg_temp.q('a_sales', format('select public.phone_call_handled(%L, %L)::text', tests.tid('a'), tests.rid(p_call))), 3) $$;
+create function pg_temp.answer(p_call text, p_answer text, p_who text default 'a_owner', p_phone text default null, p_tenant text default 'a') returns text language sql as $$
+  select pg_temp.q(p_who, format('select (x ->> ''answer'') || '' '' || coalesce(x ->> ''on_do_not_call'', ''-'') || '' '' || (x ->> ''replayed'') from public.call_refusal_answer(%L, %L, %L, %L) x', tests.tid(p_tenant), tests.rid(p_call), p_answer,
+                                 case when p_phone is not null then jsonb_build_object('version', 1, 'phone', pg_temp.key(p_phone)) end)) $$;
+create function pg_temp.state(p_call text, p_who text default 'a_owner') returns text language sql as $$
+  select pg_temp.q(p_who, format('select coalesce((x ->> ''state'') || '' '' || coalesce(x ->> ''line'', ''-'') || '' '' || (x ->> ''holds_calls''), ''none'') from public.call_refusal_state(%L, %L) x', tests.tid('a'), tests.rid(p_call))) $$;
+create function pg_temp.number(p_call text) returns text language sql as $$ select coalesce((select coalesce(caller_phone, 'cleared') from public.call_back_numbers where call_id = tests.rid(p_call)), 'none') $$;
+create function pg_temp.older(p_call text, p_days integer) returns void language plpgsql as $$
+begin
+  set local session_replication_role = replica;
+  update public.phone_calls set created_at = now() - make_interval(days => p_days), ended_at = now() - make_interval(days => p_days) where id = tests.rid(p_call);
+  update public.call_back_numbers set created_at = now() - make_interval(days => p_days) where call_id = tests.rid(p_call);
+  set local session_replication_role = origin;
+end $$;
 update public.contacts set phone = '+91 98765 43210', phone_consent = 'granted' where id = tests.rid('a_contact');
 select is(pg_temp.may(), 'true', 'setup: this person may be called');
 
--- A. an incoming call of a number that is kept for the call back; with a visit too
-select pg_temp.call('c1', 'inbound', '{"do_not_call": "check", "follow_up": "question", "visit_at": "2026-12-28T18:00:00+05:30"}');
-select is(pg_temp.may(), 'true', 'A1 (its number is not kept: nobody can say whose it is)');
-insert into public.call_back_numbers (call_id, tenant_id, caller_phone) values (tests.rid('c1'), tests.tid('a'), '+919876543210');
-select is(pg_temp.may(), 'false', 'A2 no automatic call while the team has not looked');
-select is(pg_temp.q('outsider', format('select public.suppression_exit_check(%L, ''+919876543210'', %L)::text', tests.tid('a'), jsonb_build_array(pg_temp.key('x')))), 'false', 'A3 not on the do-not-call list: WhatsApp messages still go');
-select is((select phone_consent::text || coalesce(suppressed_at::text, '') from public.contacts where id = tests.rid('a_contact')), 'granted', 'A4 and nothing is written about the person');
-select is(pg_temp.today('c1'), 'visit_requested', 'A5 on Today, by its visit');
-select is(pg_temp.q('a_owner', format('select app.refusal_to_check(%L, ''+919876543210'')::text', tests.tid('a'))), 'ERR:42501', 'A6 asked by our own functions only');
-select ok(not app.refusal_to_check(tests.tid('b'), '+919876543210') and not app.refusal_to_check(tests.tid('a'), null) and not app.refusal_to_check(tests.tid('a'), '+919876543211'), 'A7 another shop, no number, another number');
-select pg_temp.done('c1');
-select is(pg_temp.may(), 'true', 'A8 marked as done: calls may go again');
+-- A. an unsaved caller's incoming call with a visit
+select is(pg_temp.call('c1', 'inbound', '12', '{"visit_at": "2026-12-28T18:00:00+05:30", "name": "Asha"}', p_phone => '+919876543210'), 'completed', 'A1 the call ends');
+select is((select captured::text from public.phone_calls where id = tests.rid('c1')), '{"name": "Asha", "visit_at": "2026-12-28T18:00:00+05:30"}', 'A2 the question is no fact of the call');
+select is(pg_temp.state('c1') || ' / ' || pg_temp.state('c1', 'a_sales'), 'open 12 true / open 12 true', 'A3 the call''s page');
+select is(pg_temp.may(), 'false', 'A4 no automatic call');
+select is(pg_temp.q('outsider', format('select public.suppression_exit_check(%L, ''+919876543210'', %L)::text', tests.tid('a'), jsonb_build_array(pg_temp.key('x')))), 'false', 'A5 not on the do-not-call list: WhatsApp messages still go');
+select is(pg_temp.today('c1') || ' / ' || pg_temp.today('c1', 'a_sales'), 'refusal_to_check,visit_requested / visit_requested', 'A6 an item of its own beside the visit; Sales, who cannot read the call, has only the visit');
+select is(pg_temp.done('c1') || ' ' || pg_temp.today('c1') || ' ' || pg_temp.may() || ' ' || pg_temp.number('c1'), '{"c refusal_to_check false +919876543210', 'A7 Done on the visit''s card ends the visit''s item only');
+select is(pg_temp.q('a_owner', format('select app.refusal_to_check(%L, ''+919876543210'')::text', tests.tid('a'))), 'ERR:42501', 'A8 asked by our own functions only');
+select ok(not app.refusal_to_check(tests.tid('b'), '+919876543210') and not app.refusal_to_check(tests.tid('a'), null) and not app.refusal_to_check(tests.tid('a'), '+919876543211'), 'A9 another shop, no number, another number');
 
--- B. an outgoing call: by the person, and on Today by the word written before it ended
-select pg_temp.call('c2', 'outbound', '{"do_not_call": "check", "follow_up": "question"}', 'a_contact');
-select is(pg_temp.may(), 'false', 'B1 held back');
-insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, contact_id, answered_at)
-  values (tests.rid('c3'), tests.tid('a'), 'outbound', 'voicelink', true, 'sales_followup', 'te', true, 'in_progress', tests.rid('a_contact'), now());
-select is(pg_temp.q('outsider', format('select public.phone_follow_up_record(%L, %L, ''question'') ->> ''recorded''', tests.tid('a'), tests.rid('c3'))), 'true', 'B2 written while the call is open');
-update public.phone_calls set state = 'completed', end_reason = 'goodbye', ended_at = now(), captured = '{"do_not_call": "check", "follow_up": "question"}' where id = tests.rid('c3');
-select is(pg_temp.today('c3'), 'follow_up_owed', 'B3 the team sees it');
-select pg_temp.done('c2'), pg_temp.done('c3');
-select is(pg_temp.may(), 'true', 'B4 done');
+-- B. who may answer, and what
+select is(pg_temp.answer('c1', 'fine', 'a_sales') || ' ' || pg_temp.answer('c1', 'fine', 'a_viewer') || ' ' || pg_temp.answer('c1', 'fine', 'b_owner') || ' ' || pg_temp.answer('c1', 'fine', 'b_owner', p_tenant => 'b') || ' ' || pg_temp.answer('c1', 'open'),
+          'ERR:42501 ERR:42501 ERR:42501 ERR:23503 ERR:22023', 'B1 not Sales, a Viewer, another shop; not another word');
+select is(pg_temp.may(), 'false', 'B2 nothing has changed');
+select is(pg_temp.answer('c1', 'fine') || ', ' || pg_temp.answer('c1', 'fine'), 'fine false false, fine - true', 'B3 "No, calls are fine", and again');
+select is(pg_temp.may() || ' ' || pg_temp.today('c1') || ' ' || pg_temp.state('c1') || ' ' || pg_temp.number('c1'), 'true - fine 12 false cleared', 'B4 calls may go again; the number was kept for this only');
+select is((select count(*)::text || ' ' || min(new_values::text) from public.audit_events where action = 'calls.refusal_answered' and entity_id = tests.rid('c1')), '1 {"answer": "fine", "on_do_not_call": false}', 'B5 in the audit log, no number');
+select throws_ok(format('update public.phone_calls set refusal_check = ''open'' where id = %L', tests.rid('c1')), 'SM961', null, 'B6 an answer is never opened again');
 
--- C. what does not hold a call back
-select pg_temp.call('c4', 'inbound', '{"follow_up": "question"}', 'a_contact'), pg_temp.call('c5', 'inbound', '{"do_not_call": "check"}', 'a_contact', true);
-select is(pg_temp.may(), 'true', 'C1 an ordinary to-do; a rehearsal');
+-- C. an outgoing call, by the person; "they asked not to be called"
+select pg_temp.call('c2', 'outbound', '?', '{}', 'a_contact');
+select is(pg_temp.may() || ' ' || pg_temp.today('c2') || ' ' || pg_temp.state('c2'), 'false refusal_to_check open - true', 'C1 held back, on Today, no line known');
+select pg_temp.older('c2', 90);
+select is(pg_temp.may() || ' ' || pg_temp.today('c2'), 'false refusal_to_check', 'C2 after 90 days: still held back, and still to be seen');
+select is(pg_temp.answer('c2', 'asked', p_phone => '+919876543210'), 'asked true false', 'C3 on the list');
+select is((select suppression_reason::text || ' ' || phone_consent::text from public.contacts where id = tests.rid('a_contact')), 'opted_out withdrawn', 'C4 as after a clear "do not call me"');
+select is((select e.event || ' ' || e.reason from suppression.key_events e where e.tenant_id = tests.tid('a') and e.key_hmac = pg_temp.key('+919876543210') order by e.seq desc limit 1), 'suppressed opted_out', 'C5 and by the number');
+select is(pg_temp.answer('c2', 'fine') || ' ' || pg_temp.today('c2') || ' ' || pg_temp.may(), 'ERR:SM985 - false', 'C6 it cannot be taken back');
 
--- D. the one call back after a hang-up
+-- D. nobody is held back by surprise, and nobody for ever unseen
+insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, end_reason, captured, answered_at, ended_at)
+  values (tests.rid('old'), tests.tid('a'), 'inbound', 'voicelink', true, 'inbound', 'te', true, 'completed', 'goodbye', '{"do_not_call": "not sure: please check before calling again"}', now() - interval '6 minutes', now() - interval '5 minutes');
+insert into public.call_back_numbers (call_id, tenant_id, caller_phone) values (tests.rid('old'), tests.tid('a'), '+919000000009');
+select pg_temp.call('d1', 'inbound', null, '{"do_not_call": "check", "follow_up": "question"}', p_phone => '+919000000009'), pg_temp.call('d2', 'inbound', '1', p_phone => '+919000000009', p_simulated => true);
+select ok(not app.refusal_to_check(tests.tid('a'), '+919000000009'), 'D1 a call from before the release, an ordinary to-do, a rehearsal');
+select is(pg_temp.state('old') || ' ' || pg_temp.answer('old', 'fine'), 'none ERR:SM961', 'D2 it has no question to answer');
+select pg_temp.call('d3', 'inbound', '3', p_phone => '+919000000003'), pg_temp.call('d4', 'inbound', '3');
+select ok(app.refusal_to_check(tests.tid('a'), '+919000000003'), 'D3 an unsaved caller is held back');
+select is(pg_temp.today('d3') || ' ' || pg_temp.today('d4') || ' ' || pg_temp.state('d4'), 'refusal_to_check refusal_to_check open 3 false', 'D4 one without a number is shown too');
+select is(pg_temp.answer('d4', 'asked'), 'asked false false', 'D5 with no number nothing is listed, and that is said');
+select pg_temp.older('d3', 13);
+select is(app.refusal_to_check(tests.tid('a'), '+919000000003')::text || ' ' || pg_temp.today('d3'), 'true refusal_to_check', 'D6 the 13th day');
+select pg_temp.older('d3', 15);
+select is(app.refusal_to_check(tests.tid('a'), '+919000000003')::text || ' ' || pg_temp.today('d3'), 'false -', 'D7 the 15th: the number is gone, the hold and the item with it');
+select is((select count(*)::text from (select pg_temp.call('m' || i, 'inbound', null, '{"follow_up": "question"}') from generate_series(1, 25) i) x), '25', 'setup: many newer things to do');
+select pg_temp.call('d5', 'inbound', '3', p_phone => '+919000000005');
+select pg_temp.older('d5', 10);
+select is(pg_temp.today('d5'), 'refusal_to_check', 'D8 newer work does not push it out of the list');
+
+-- E. "asked" for an unsaved number; a number that somebody still has to call back is kept on "fine"
+select pg_temp.call('e1', 'inbound', '3', p_phone => '+919000000011'), pg_temp.call('e2', 'inbound', '3', '{"follow_up": "asked_to_be_called"}', p_phone => '+919000000012');
+select is(pg_temp.answer('e1', 'asked') || ' ' || pg_temp.state('e1'), 'ERR:22023 open 3 true', 'E1 a number that cannot be listed is an error, not a silent yes');
+select is(pg_temp.answer('e1', 'asked', p_phone => '+919000000011') || ' ' || pg_temp.number('e1'), 'asked true false cleared', 'E2 listed by its number');
+select is(pg_temp.answer('e2', 'fine') || ' ' || pg_temp.number('e2') || ' ' || pg_temp.today('e2'), 'fine false false +919000000012 follow_up_owed', 'E3');
+select is(pg_temp.answer('e2', 'asked', 'a_admin', '+919000000012') || ' ' || pg_temp.number('e2'), 'asked true false cleared', 'E4 "fine" can still become "asked"');
+
+-- F. the one call back after a hang-up
 select pg_temp.q('a_owner', format('select public.return_call_setting_set(%L, true)::text', tests.tid('a')));
 insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, end_reason, answered_at, ended_at)
-select tests.rid(id), tests.tid('a'), 'inbound', 'voicelink', true, 'inbound', 'te', true, 'completed', 'caller_hung_up', now() - interval '6 minutes', now() - interval '5 minutes' from unnest(array['h1', 'h2']) id;
-insert into public.call_back_numbers (call_id, tenant_id, caller_phone, why, seconds, calls, created_at) values (tests.rid('h1'), tests.tid('a'), '+919000000001', 'hung_up', 5, 1, now() - interval '5 minutes'),
-  (tests.rid('h2'), tests.tid('a'), '+919000000002', 'hung_up', 5, 1, now() - interval '5 minutes');
-select pg_temp.call('c6', 'inbound', '{"do_not_call": "check", "follow_up": "question"}');
-insert into public.call_back_numbers (call_id, tenant_id, caller_phone) values (tests.rid('c6'), tests.tid('a'), '+919000000001');
+select tests.rid(id), tests.tid('a'), 'inbound', 'voicelink', true, 'inbound', 'te', true, 'completed', 'caller_hung_up', now() - interval '6 minutes', now() - interval '5 minutes' from unnest(array['h1', 'h2', 'h3']) id;
+insert into public.call_back_numbers (call_id, tenant_id, caller_phone, why, seconds, calls, created_at) select tests.rid('h' || i), tests.tid('a'), '+91900000010' || i, 'hung_up', 5, 1, now() - interval '5 minutes' from generate_series(1, 3) i;
+select pg_temp.call('f1', 'inbound', '1', p_phone => '+919000000101'), pg_temp.call('f3', 'outbound', '1', p_returns => 'h3');
 create function pg_temp.take(p_call text, p_phone text) returns text language sql as $$
   select pg_temp.q('outsider', format($q$select coalesce(x ->> 'why', x ->> 'taken') from public.return_call_take(%L, %L, %L, %L, '{}') x$q$, tests.tid('a'), tests.rid(p_call), p_phone, jsonb_build_object('version', 1, 'phone', pg_temp.key(p_phone)))) $$;
-select is(pg_temp.take('h1', '+919000000001') || ' ' || pg_temp.take('h2', '+919000000002'), 'stopped true', 'D1 not this person; somebody else as before');
+select is(pg_temp.take('h1', '+919000000101') || ' ' || pg_temp.take('h2', '+919000000102'), 'stopped true', 'F1 not this person; somebody else as before');
+select is(app.refusal_to_check(tests.tid('a'), '+919000000103')::text || ' ' || pg_temp.answer('f3', 'asked', p_phone => '+919000000103') || ' ' || pg_temp.number('h3'), 'true asked true false cleared', 'F2 asked in our call back: the number of their own call');
 select * from finish();
 rollback;

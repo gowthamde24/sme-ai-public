@@ -117,9 +117,9 @@ def test_anger_or_a_refund_wish_is_never_do_not_call_and_is_a_task(caller: str, 
 def test_words_our_reader_does_not_know_are_looked_at_by_a_person() -> None:
     odd = "Lose my contact forever, good people."
     inbound = read(odd, stop_words="Lose my contact forever")
-    assert not inbound.do_not_call and inbound.captured["follow_up"] and outcome.ASK_FIRST in inbound.captured["next_step"]
+    assert not inbound.do_not_call and inbound.captured["refusal_to_check"] == "0"
     outbound = read(odd, owed_too=False, stop_words="Lose my contact forever")
-    assert not outbound.do_not_call and outbound.do_not_call_unsure and outbound.captured["do_not_call"] == outcome.ASK_FIRST, "nobody dials again before the team has looked"
+    assert not outbound.do_not_call and outbound.do_not_call_unsure and outbound.captured["refusal_to_check"] == "0", "nobody dials again before it is answered"
     kept = read(odd, stop_words="lose my contact forever.", owed={"what": "Refund of 500", "reason": "complaint"})
     assert "Refund of 500" in kept.captured["next_step"] and kept.captured["next_step_reason"] == "complaint"
 
@@ -139,10 +139,12 @@ NOT_A_REFUSAL = [
 @pytest.mark.parametrize("lines", NOT_A_REFUSAL)
 def test_a_complaint_with_a_word_for_calling_is_never_listed_as_sure(lines: str) -> None:
     done = read(lines)
-    assert not done.do_not_call and done.captured["follow_up"] and done.captured["next_step"].startswith(outcome.ASK_FIRST)
+    assert not done.do_not_call and done.captured["refusal_to_check"]
+    if outcome._UNHAPPY.search(lines):
+        assert done.captured["follow_up"] and done.captured["next_step_reason"] == "complaint", "the complaint itself is still answered"
     out = read(lines, owed_too=False)
     assert not out.do_not_call and out.do_not_call_unsure
-    assert out.captured["do_not_call"] and out.callback_at is None
+    assert out.captured["refusal_to_check"] and out.callback_at is None
 
 
 @pytest.mark.parametrize("lines", ["Please don't|call me any more", "Hello?|Don't call me again."])
@@ -158,14 +160,14 @@ def test_a_refusal_in_two_halves_is_sure(lines: str) -> None:
 ])
 def test_a_soft_or_unusual_refusal_is_not_lost(line: str, quote: str | None) -> None:
     out = read(line, owed_too=False, stop_words=quote)
-    assert not out.do_not_call and out.do_not_call_unsure and out.captured["next_step"] == outcome.ASK_FIRST
+    assert not out.do_not_call and out.do_not_call_unsure and out.captured["refusal_to_check"] and "next_step" not in out.captured
     done = read(line, stop_words=quote, owed={"what": "Price of a cot", "reason": "question"})
-    assert not done.do_not_call and done.captured["next_step"] == f"{outcome.ASK_FIRST}; Price of a cot"
+    assert not done.do_not_call and done.captured["refusal_to_check"] and done.captured["next_step"] == "Price of a cot"
 
 
 def test_an_outgoing_call_that_is_not_confirmed_is_marked_and_never_dialled_again() -> None:
     out = read("You are all thieves!", owed_too=False, callback_at="2026-12-28T10:00:00+05:30")
-    assert not out.do_not_call and out.captured["do_not_call"] == outcome.ASK_FIRST and out.callback_at is None
+    assert not out.do_not_call and out.captured["refusal_to_check"] and out.callback_at is None
     assert (out.outcome, out.category) == ("negative", "not_interested"), "the words with which the database stops the calls of this person (outreach_item_result: refused)"
 
 

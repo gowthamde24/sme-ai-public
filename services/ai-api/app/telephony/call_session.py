@@ -129,6 +129,7 @@ class CallAgain:
         self.refused = 0                            # the last turn with a "do not call me", or one that was acted on
         self._kept: list[tuple[int, str]] = []      # "stop" | "unsure": not acted on yet
         self.older = False                          # this turn's reply acts on an older turn's words
+        self.asked_about: int | None = None         # after take(): the turn of the "do not call me" it gave
         self._split: set[int] = set()               # the turns in which one recogniser heard a "do not call me" and the other a clear "please call": nothing is asked in the call, the team looks at it afterwards (27 Dec 2026)
 
     def said(self, n: int, own: str) -> None:
@@ -167,13 +168,18 @@ class CallAgain:
         """The kept "do not call me" that no later "please call" has ended. Read once."""
         kept, self._kept = self._kept, []
         kind = stronger(*(kind if n > self.wanted else "unsure" for n, kind in kept if n >= self.wanted))   # (both in one turn: not sure)
+        self.asked_about = max((n for n, _ in kept if n >= self.wanted), default=None)
         self.older = kind is not None
         return kind
 
     @property
     def disputed(self) -> bool:
         """After the call: one turn was heard both ways, and no later turn (a "yes" to our question is one) says which."""
-        return any(n >= self.wanted and n >= self.refused for n in self._split)
+        return self.disputed_at is not None
+
+    @property
+    def disputed_at(self) -> int | None:
+        return max((n for n in self._split if n >= self.wanted and n >= self.refused), default=None)
 
     @property
     def open(self) -> bool:
@@ -322,6 +328,15 @@ class CallVoiceSession(VoiceSession):
         self.turn_no += 1
         self.own_turns.append((self.turn_no, own))
         self.call_again.said(self.turn_no, own)
+
+    def line_of(self, transcript: list[dict[str, Any]], n: int | None) -> int | None:
+        """Which line of the transcript is turn `n` of the caller? None: it has none (words that were never finished)."""
+        own = next((text for k, text in self.own_turns if k == n), None)
+        if own is None or n is None:
+            return None
+        later = sum(1 for k, text in self.own_turns if k > n and text == own)   # (the same words said again)
+        same = [i for i, t in enumerate(transcript) if t.get("who") == "caller" and str(t.get("text") or "") == own]
+        return same[-1 - later] if len(same) > later else None
 
     def hints(self) -> None:
         """After the call: words that may have been a "do not call me", badly written, of which no second recogniser wrote anything (it was off, had stopped listening, or was silent)."""
@@ -691,6 +706,7 @@ async def run_call(
                 await asyncio.to_thread(note, cid, plan.assistant_name, plan.line_id)
         return cid
 
+    triggers.THEY_RANG.set(plan.direction == "inbound")   # (before any task of this call starts: each takes it along)
     marking = asyncio.ensure_future(begin_and_mark())
 
     async def beat() -> None:
@@ -903,6 +919,7 @@ async def run_call(
             # the call's languages (owner, 6 Nov 2026): where it started, where it ended, every switch with its reason; the recogniser follows the call's language
             setattr(line, "languages", {"start": plan.language, "end": session.language, "switches": list(getattr(session, "language_switches", []))})  # noqa: B010
         log.info("phone_language_replies %s", phone_llm.counts())   # (numbers only: were the answers written in the call's language?)
+        promised, about = bool(flags["stop"]), None   # we have told them "we will not call you again": that stays so, whatever else was heard
         with suppress(Exception):
             session.last_words(line.transcript, acted=bool(flags["stop"]) or bool(phone_llm.awaiting_confirm))
         ear, listening_until = session.ear, (clock or asyncio.get_running_loop().time)()
@@ -923,12 +940,14 @@ async def run_call(
             with suppress(Exception):
                 await ear.close()
             log.info("phone_language_ear %s", ear.summary())
-        if session.call_again.changed_their_mind:   # a clear "please call" after the last "do not call me"
+        if promised:
+            pass
+        elif session.call_again.changed_their_mind:   # a clear "please call" after the last "do not call me"
             flags["stop"] = flags["stop_unsure"] = phone_llm.awaiting_confirm = False
-        elif not flags["stop"] and (kind := session.take_late_refusal()) is not None:   # "do not call me" that no reply has acted on (they hung up, or a person had the call): recorded all the same
-            flags["stop"], flags["stop_unsure"] = True, kind == "unsure"
-        if session.call_again.disputed:   # the two recognisers disagree in one turn: the team looks at it
-            flags["stop"] = flags["stop_unsure"] = True
+        elif (kind := session.take_late_refusal()) is not None:   # "do not call me" that no reply has acted on (they hung up, or a person had the call): recorded all the same
+            flags["stop"], flags["stop_unsure"], about = True, kind == "unsure", session.call_again.asked_about
+        if not promised and session.call_again.disputed:   # the two recognisers disagree in one turn: the Owner looks at it
+            flags["stop"], flags["stop_unsure"], about = True, True, session.call_again.disputed_at
         after_call_s = (clock or asyncio.get_running_loop().time)() - listening_until   # our own work, not the call: not charged
         await line.close()
         for fut in acted:
@@ -940,8 +959,12 @@ async def run_call(
         with suppress(Exception):
             await translator.settle()   # the last lines' English, so the saved transcript has it too
     # "shall we not call you again?" left unanswered (they hung up or said nothing): for the team to check, and no automatic call before that
-    unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm) or (not flags["stop"] and not session.call_again.changed_their_mind and _asked_and_left(line.transcript))
-    result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"] and not flags.get("stop_unsure"), handover=flags["handover"], stop_unsure=unsure)
+    unsure = (bool(flags.get("stop_unsure")) and not promised) or bool(phone_llm.awaiting_confirm) or (not flags["stop"] and not session.call_again.changed_their_mind and _asked_and_left(line.transcript))
+    result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=promised or (flags["stop"] and not flags.get("stop_unsure")), handover=flags["handover"], stop_unsure=unsure)
+    if promised and flags.get("stop_unsure"):   # their answer to "shall we not call you again?" was not clear, and we said that we will not: on the list, as an entry the Owner can take off after looking
+        result.do_not_call_unsure, result.captured = True, {**result.captured, "do_not_call": "not sure: please check before calling again"}
+    elif unsure:
+        result.refusal_line = session.line_of(line.transcript, about)
     if line.transfer is not None:
         result.captured = {**result.captured, "your_phone": "we tried to connect the caller: please check whether somebody answered" if line.transfer == "requested" else "we could not connect the caller"}
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
@@ -951,9 +974,9 @@ async def run_call(
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
     again = session.call_again
-    if again.changed_their_mind and again.wanted == session.turn_no:
+    if not promised and again.changed_their_mind and again.wanted == session.turn_no:
         result.do_not_call_unsure = False   # (as below)
-    if result.do_not_call and again.changed_their_mind and again.refused and again.wanted == session.turn_no:   # the summary read the older "do not call me"; the caller's last words were a clear "please call"
+    if not promised and result.do_not_call and again.changed_their_mind and again.refused and again.wanted == session.turn_no:   # the summary read the older "do not call me"; the caller's last words were a clear "please call"
         result.do_not_call, result.category = False, "call_back_later"
     result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
     if samples is not None:
@@ -986,9 +1009,6 @@ async def run_call(
                 await asyncio.to_thread(keep, call_id, answers, qualification, snapshot)
             except Exception as exc:  # noqa: BLE001 - the call still finishes; only the class is logged (never the words)
                 log.warning("phone_call_qualification_not_stored %s", exc.__class__.__name__)
-        if result.do_not_call_unsure and record_follow_up is not None:   # Today shows an OUTGOING call only by this column, which can be written only before the row ends
-            with suppress(Exception):
-                await asyncio.to_thread(record_follow_up, call_id, "question")
         await asyncio.to_thread(store.finish, call_id, result, duration)
     except Exception:   # noqa: BLE001 - the call is over either way; the worker's sweep closes a row that stayed open
         log.warning("phone_call_finish_failed")
@@ -1018,14 +1038,15 @@ async def run_call(
                     await done
             except Exception as exc:  # noqa: BLE001 - only the class is kept; the call's row still says do_not_call
                 log.error("phone_do_not_call not_recorded reason=%s", exc.__class__.__name__)
+    owes = result.do_not_call_unsure or call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False)   # (the question "did they ask not to be called?" needs the number too)
     if number_keeper is not None and row_id is not None:   # the caller's number: kept only when this call raised a to-do somebody must call back; a "do not call" removes anything kept during the call
         with suppress(Exception):
             if result.do_not_call:
                 await asyncio.to_thread(number_keeper.clear, row_id)
-            elif call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False):
+            elif owes:
                 await asyncio.to_thread(number_keeper.keep, row_id)
             if number_keeper.hung_up_on:
-                owed = result.do_not_call or call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False)
+                owed = result.do_not_call or owes
                 why = None if owed else call_back_number.not_helped(result.end_reason, result.transcript, duration)
                 if why is not None:
                     await asyncio.to_thread(number_keeper.keep_not_helped, row_id, why, duration)

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -26,6 +26,8 @@ from app.telephony.models import (
     CorrectionOut,
     HandOverIn,
     HandOverOut,
+    RefusalAnswerOut,
+    RefusalCheckOut,
     ReturnCallOut,
     TakeOverSettingOut,
     VisitAskedOut,
@@ -244,6 +246,26 @@ class CallsService:
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         out = self._repo.handled(token, tenant_id, call_id)
         return {"call_id": str(out["call_id"]), "handled_at": out["handled_at"]}
+
+    def refusal_check(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, *, can_answer: bool) -> RefusalCheckOut | None:
+        """None: no such question, or the database could not be asked (the call's page is then as before; Today still has the item)."""
+        try:
+            got = self._repo.refusal_state(token, tenant_id, call_id)
+        except Exception as exc:  # noqa: BLE001 - never a failed page because of this; only the class is logged
+            logging.getLogger("app.telephony.service").warning("refusal_state_unreadable %s", exc.__class__.__name__)
+            return None
+        return RefusalCheckOut(**{**got, "can_answer": can_answer}) if isinstance(got, dict) else None
+
+    def answer_refusal(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, answer: str, keys_of: Callable[[str], dict[str, Any] | None]) -> RefusalAnswerOut:
+        """`keys_of`: a number's keyed scramble for the do-not-call list. The number is the one kept for the call, else the person's own (the database chooses the same way)."""
+        keys = None
+        if answer == "asked":
+            state = self._repo.refusal_state(token, tenant_id, call_id) or {}
+            numbers = self.call_back_numbers(token, tenant_id, list({call_id, uuid.UUID(str(state.get("number_from") or call_id))}))   # (our one call back to somebody who hung up: the number is kept with THEIR call)
+            kept = next(iter(numbers.values()), None)
+            phone = kept.phone if kept is not None else normalise(self._repo.get(token, tenant_id, call_id).get("contact_phone"))
+            keys = keys_of(phone) if phone else None
+        return RefusalAnswerOut.model_validate(self._repo.refusal_answer(token, tenant_id, call_id, answer, keys))
 
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         out = self._repo.demo_start(token, tenant_id)

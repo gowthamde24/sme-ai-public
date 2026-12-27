@@ -45,6 +45,8 @@ from app.telephony.models import (
     HandOverOut,
     PlaceIn,
     PlaceOut,
+    RefusalAnswerIn,
+    RefusalAnswerOut,
     ReturnCallIn,
     ReturnCallOut,
     SearchIn,
@@ -336,6 +338,7 @@ def get_call(call_id: str, ctx: Reader, runtime: RuntimeDep, response: Response)
     out.can_take_over = _can_take_over(runtime, ctx, out, _takeover_gate(runtime, ctx))
     if ctx.role in (Role.OWNER, Role.ADMIN, Role.SALES):   # (the database refuses anybody else)
         out.call_back = _service(runtime).call_back_numbers(ctx.principal.token, ctx.tenant.id, [cid]).get(cid)
+        out.refusal_check = _service(runtime).refusal_check(ctx.principal.token, ctx.tenant.id, cid, can_answer=ctx.role in (Role.OWNER, Role.ADMIN))
     if ctx.role not in (Role.OWNER, Role.ADMIN):
         out.transcript = None   # the database already withholds it from Sales; this is the second lock
     else:
@@ -374,6 +377,28 @@ def mark_handled(call_id: str, ctx: Reader, runtime: RuntimeDep) -> dict[str, An
         return _service(runtime).handled(ctx.principal.token, ctx.tenant.id, _id(call_id))
     except NotFoundError:
         raise not_found() from None
+
+
+@router.post("/{call_id}/refusal-answer", response_model=RefusalAnswerOut)
+def answer_refusal(call_id: str, ctx: OwnerAdmin, runtime: RuntimeDep, body: RefusalAnswerIn) -> RefusalAnswerOut:
+    """"Did they ask not to be called?" (docs/contracts/refusal-to-check.md; Owner and Admin): "asked" puts the number on the do-not-call list for good, "fine" lets automatic calls go on. The same answer again replays.
+    409 nothing_to_check | already_on_list; 404 for another workspace's call."""
+    from app.crm.repository import NotFoundError, StoppedByCustomerError
+
+    def keys_of(phone: str) -> dict[str, Any] | None:
+        made = runtime.key_ring.keys_of(None, phone)[0] if runtime.key_ring is not None else {}
+        return made if made.get("phone") else None
+
+    try:
+        out = _service(runtime).answer_refusal(ctx.principal.token, ctx.tenant.id, _id(call_id), body.answer, keys_of)
+    except NotFoundError:
+        raise not_found() from None
+    except CallStateError:
+        raise ApiError(409, "nothing_to_check", "There is no such question on this call.") from None
+    except StoppedByCustomerError:
+        raise ApiError(409, "already_on_list", "They asked not to be called, and that stands. The number stays on the do-not-call list.") from None
+    log.info("call_refusal_answered answer=%s listed=%s replayed=%s", out.answer, "yes" if out.on_do_not_call else "no", "yes" if out.replayed else "no")
+    return out
 
 
 @router.post("/{call_id}/book-visit", response_model=BookVisitFromCallOut)

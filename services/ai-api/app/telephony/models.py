@@ -155,7 +155,32 @@ class AnswerLabelledOut(BaseModel):
     unit: str | None = None
 
 
+class RefusalCheckOut(BaseModel):
+    """"Did they ask not to be called?" on a call where that is not sure (docs/contracts/refusal-to-check.md). `line`: which entry of `transcript` it is about, from 0. `holds_calls`: no automatic call goes to this number now."""
+
+    state: Literal["open", "asked", "fine"]
+    line: int | None = None
+    holds_calls: bool = False
+    can_answer: bool = False   # Owner and Admin: only they can read what was said
+    answered_at: datetime | None = None
+
+
+class RefusalAnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: Literal["asked", "fine"]
+
+
+class RefusalAnswerOut(BaseModel):
+    call_id: str
+    answer: Literal["asked", "fine"]
+    answered_at: datetime
+    on_do_not_call: bool | None   # is the number on the do-not-call list now? False with "asked": we have no number any more; null: a repeat
+    replayed: bool
+
+
 class CallDetailOut(CallOut):
+    refusal_check: RefusalCheckOut | None = None   # null for nearly every call
     correction: CorrectionOut | None = None
     summary: str | None = None
     captured: dict[str, str] | None = None
