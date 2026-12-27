@@ -66,10 +66,10 @@ describe("busiest times", () => {
 });
 
 describe("people who asked", () => {
-  it("leaves out the lists the shop added; a source nobody named stays", async () => {
+  it("leaves out the lists the shop added and the people it typed in by hand (owner, 27 Dec 2026: only people who called, wrote or filled a form); a source nobody named stays", async () => {
     const rows = ["excel_upload", "google_sheet", "pasted_list", "vcard", "lead_finder", "justdial", "manual", null].map((source) => ({ createdAt: "2026-11-13T06:00:00Z", source }));
     h.leads.mockResolvedValue({ rows, nextCursor: null });
-    expect((await readSeriesV6(CTX, lastDays(7, NOW))).enquiries).toMatchObject({ total: 3 });
+    expect((await readSeriesV6(CTX, lastDays(7, NOW))).enquiries).toMatchObject({ total: 2 });
   });
   it("tells a list cut inside the chosen days from one cut in the days before", async () => {
     h.leads.mockResolvedValue({ rows: [{ createdAt: "2026-11-13T06:00:00Z", source: null }], nextCursor: "more" });
