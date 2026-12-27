@@ -175,7 +175,7 @@ function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = nu
             {amount}
           </span>
         ) : null}
-        <div className={`flex items-center gap-2 ${whole ? "w-full flex-wrap md:w-auto md:shrink-0 md:flex-nowrap" : "shrink-0"}`}>
+        <div className={`flex items-center gap-2 ${whole ? "w-full flex-wrap md:ml-auto md:w-auto md:shrink-0 md:flex-nowrap" : "shrink-0"}`}>
           {children}
           <button type="button" data-needs="details" aria-expanded="false" aria-controls={`needs-full-${cardKey}`} onClick={onOpen} className="sr-only">
             {say(ctx.words, "today.row.details")}
