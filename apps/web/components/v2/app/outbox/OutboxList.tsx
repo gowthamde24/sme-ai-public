@@ -1,12 +1,11 @@
 "use client";
 
 import { DictTextarea } from "../voice-input/Dictatable";
-import { ChevronDown, MessageCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { quietButton } from "@/components/v2/quiet-button";
 import type { OutboxEvent, OutboxMessage, OutboxSummary } from "@/lib/api/outbox";
 import { approvedNotSent } from "@/lib/api/outbox-approved";
 import { fitsInLink } from "@/lib/whatsapp/limit";
@@ -112,7 +111,7 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
           ) : (
             <Link href={ctx.chatHref(m.lead_id)} prefetch={false} data-part="outbox-name" title={say(words, "outbox.do.chat")} className="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-ink no-underline hover:bg-surface-2">
               {customer}
-              <MessageCircle className="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <ChevronDown className="size-5 shrink-0 -rotate-90 text-muted" aria-hidden="true" />
             </Link>
           )}
           {m.city ? <span className="font-normal text-muted"> · {m.city}</span> : null}
@@ -143,7 +142,7 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
       </button>
       {step ? (
         <div className="px-4 pb-4 md:px-5">
-          <Link href={`${ctx.base}${step.path}`} prefetch={false} data-part="blocked-step" className={quietButton}>
+          <Link href={`${ctx.base}${step.path}`} prefetch={false} data-part="blocked-step" className={secondary}>
             {say(words, step.word)}
           </Link>
         </div>
@@ -283,11 +282,11 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
             {m.status === "needs_approval" && !decidable ? <p className="text-sm text-muted">{say(words, "outbox.owneronly")}</p> : null}
             <span className="ml-auto flex flex-wrap gap-2">
               {m.reason === "erased" || step?.word === "outbox.do.chat" ? null : (
-                <Link href={ctx.chatHref(m.lead_id)} prefetch={false} className={quietButton}>
+                <Link href={ctx.chatHref(m.lead_id)} prefetch={false} className={secondary}>
                   {say(words, "outbox.do.chat")}
                 </Link>
               )}
-              <Link href={ctx.leadHref(m.lead_id)} className={quietButton}>
+              <Link href={ctx.leadHref(m.lead_id)} className={secondary}>
                 {say(words, "outbox.openlead")}
               </Link>
             </span>
