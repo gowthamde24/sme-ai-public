@@ -5,7 +5,8 @@
 --     can be erased after some days and the question must outlive them. Calls from before this migration have NULL: nobody is held back by surprise.
 --   * app.refusal_to_check(tenant, number): is there an open one? By the number kept for the call (14 days, then an unsaved caller is free again) or by the person the call is tied to (until it is answered).
 --   * public.call_facts (every automatic call): `can_contact` is false then, so the gate says `no_consent`. app.return_call_why (the one call back after a hang-up): 'stopped'.
---   * public.phone_call_handled: the number of an open question is not cleared by "Done". public.today_summary: the item; these items do not count against the list's 20, so newer work never pushes one out.
+--   * public.phone_call_handled, public.phone_visit_ask_close (the caller asks for another time in a later call): the number of an open question is not cleared by them. Our one call back to a person who hung up keeps a copy of the number
+--     of its own (phone_call_finish), because the entry of their call goes when somebody marks it done or they are helped. public.today_summary: the item; these items do not count against the list's 20, so newer work never pushes one out.
 -- Additive; an API from before it writes such calls onto the list, as before. Each patch refuses to run when the text is not the one it expects.
 -- WAY BACK (a new migration): replace the inserted texts (v_new) with the old ones (v_old), then drop public.call_refusal_answer, public.call_refusal_state, the app.refusal_* functions, the index and the columns.
 set local lock_timeout = '5s';
@@ -22,14 +23,14 @@ comment on column public.phone_calls.refusal_answered_at is 'When refusal_check 
 
 create index phone_calls_refusal_open_idx on public.phone_calls (tenant_id) where refusal_check = 'open';
 
--- whose number is it? the one kept for the call (our one call back to a person who hung up: the one kept for THEIR call), else the one of the person the call is tied to. No row: nobody can be called because of this call
+-- whose number is it? the one kept for the call, else the one of the person the call is tied to. No row: nobody can be called because of this call
 create function app.refusal_number(p_tenant uuid, p_call uuid) returns table (phone text, listed boolean, kept boolean)
 language sql stable security definer set search_path = '' as
 $$
   select x.phone, x.listed, x.kept from (
     select n.caller_phone as phone, n.on_do_not_call or exists (select 1 from public.contacts k where k.tenant_id = p_tenant and k.erased_at is null and k.suppressed_at is not null and app.phone_norm(k.phone) = app.phone_norm(n.caller_phone)) as listed, true as kept
-      from public.phone_calls c join public.call_back_numbers n on n.tenant_id = c.tenant_id and n.call_id in (c.id, c.returns_call_id)
-     where c.tenant_id = p_tenant and c.id = p_call and n.cleared_at is null and n.caller_phone is not null and n.created_at > now() - app.call_back_days(n.why)
+      from public.call_back_numbers n
+     where n.tenant_id = p_tenant and n.call_id = p_call and n.cleared_at is null and n.caller_phone is not null and n.created_at > now() - app.call_back_days(n.why)
     union all
     select k.phone, k.suppressed_at is not null, false
       from public.phone_calls c join public.contacts k on k.tenant_id = c.tenant_id and k.id = c.contact_id
@@ -44,7 +45,7 @@ $$
     select 1 from public.phone_calls c
      where c.tenant_id = p_tenant and c.refusal_check = 'open' and not coalesce(c.simulated, false)
        and (exists (select 1 from public.contacts k where k.tenant_id = p_tenant and k.id = c.contact_id and k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(p_phone))
-            or exists (select 1 from public.call_back_numbers n where n.tenant_id = p_tenant and n.call_id in (c.id, c.returns_call_id) and n.cleared_at is null and n.caller_phone is not null and n.created_at > now() - app.call_back_days(n.why)
+            or exists (select 1 from public.call_back_numbers n where n.tenant_id = p_tenant and n.call_id = c.id and n.cleared_at is null and n.caller_phone is not null and n.created_at > now() - app.call_back_days(n.why)
                           and app.phone_norm(n.caller_phone) = app.phone_norm(p_phone))))
 $$;
 comment on function app.refusal_to_check(uuid, text) is 'An open call of this number in which the person perhaps asked not to be called: no automatic call until the Owner or an Admin has answered it.';
@@ -81,7 +82,7 @@ begin
   if c.refusal_check is null then
     return null;
   end if;
-  return jsonb_build_object('state', c.refusal_check, 'line', c.refusal_line, 'answered_at', c.refusal_answered_at, 'number_from', coalesce(c.returns_call_id, c.id),   -- (the call whose number it is: the API asks for that number's scramble)
+  return jsonb_build_object('state', c.refusal_check, 'line', c.refusal_line, 'answered_at', c.refusal_answered_at,
                             'holds_calls', c.refusal_check = 'open' and not coalesce(c.simulated, false) and exists (select 1 from app.refusal_number(c.tenant_id, c.id)));
 end $$;
 
@@ -173,6 +174,17 @@ begin
      $b$captured = case when p_captured ? 'refusal_to_check' then nullif(p_captured - 'refusal_to_check', '{}'::jsonb) else p_captured end,
            refusal_check = case when p_captured ? 'refusal_to_check' then 'open' end,
            refusal_line = case when p_captured ->> 'refusal_to_check' ~ '^[0-9]{1,4}$' then (p_captured ->> 'refusal_to_check')::smallint end, $b$),
+    ('public.phone_call_finish(uuid,uuid,text,text,text,text,timestamptz,jsonb,text,jsonb,bigint)',
+     $a$  return app.phone_call_json(c, false);$a$,
+     $b$  if c.refusal_check = 'open' and c.returns_call_id is not null then
+    insert into public.call_back_numbers (call_id, tenant_id, caller_phone, on_do_not_call)
+    select c.id, n.tenant_id, n.caller_phone, n.on_do_not_call from public.call_back_numbers n where n.tenant_id = c.tenant_id and n.call_id = c.returns_call_id and n.caller_phone is not null and n.cleared_at is null
+    on conflict (call_id) do nothing;
+  end if;
+  return app.phone_call_json(c, false);$b$),
+    ('public.phone_visit_ask_close(uuid,uuid,text,uuid)',
+     $a$and call_id = o.id and cleared_at is null;$a$,
+     $b$and call_id = o.id and cleared_at is null and o.refusal_check is distinct from 'open';$b$),
     ('app.phone_calls_guard()',
      $a$'heartbeat_at'];$a$,
      $b$'heartbeat_at', 'refusal_check', 'refusal_answered_by', 'refusal_answered_at'];$b$),

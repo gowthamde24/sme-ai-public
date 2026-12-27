@@ -34,10 +34,12 @@ describe("a number that waits for the business to be verified (kyc_pending)", ()
 });
 
 describe("the number picker", () => {
-  it("is three plain steps; step 1 is open, the others one grey line, and there is no price anywhere", () => {
+  it("is three plain steps; step 1 is open, the others one grey line, and the only price is the true one: ₹499 a month per number, from the credits (owner, 27 Dec 2026: it no longer says the first number is in the plan)", () => {
     const { container } = render(<PhonePicker words={WORDS} actions={actions()} own={null} canEdit />);
     expect([...container.querySelectorAll("[data-step]")].map((e) => e.getAttribute("data-state-of"))).toEqual(["now", "off", "off"]);
-    expect(container.textContent).not.toMatch(/₹|Rs\.?\s?\d|price/i);
+    expect(container.textContent).toContain("₹499 a month");
+    expect(container.textContent).not.toMatch(/included in your plan/i);
+    expect((container.textContent ?? "").replace(/₹499 a month/g, "")).not.toMatch(/₹|Rs\.?\s?\d|price/i);
     expect(screen.getByRole("button", { name: "Use this number" })).toBeDisabled();
     expect(screen.getByRole("tab", { name: "Mobile" })).toHaveAttribute("aria-selected", "true");
   });

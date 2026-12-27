@@ -936,6 +936,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             search_enabled=settings.call_search,
             hand_over_on=settings.call_hand_over,
             return_calls_on=settings.hung_up_auto_call and settings.hung_up_call_back,
+            caller_memory_on=settings.caller_memory,
         ),
         live_calls=live_calls,
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),

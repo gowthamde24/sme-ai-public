@@ -31,7 +31,7 @@ export function ResultsCard({ results, words, main, openCalls }: { results: Empl
         r.callsAnswered === 0 ? (
           "0"
         ) : (
-          <button key={r.p} type="button" onClick={openCalls} aria-label={t("emp.res.open", { period: t(`emp.res.${r.p}`), n: r.callsAnswered })} className={`${quietButton} min-w-11 justify-end`}>
+          <button key={r.p} type="button" onClick={openCalls} aria-label={t("emp.res.open", { period: t(`emp.res.${r.p}`), n: r.callsAnswered })} className={`${quietButton} min-w-11 justify-end px-2!`}>
             {r.callsAnswered}
           </button>
         ),

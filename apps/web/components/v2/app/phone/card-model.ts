@@ -42,7 +42,7 @@ export function standOf(c: CardNumber, { proven, paused = false, pay = false, ky
   const state = c.own?.state ?? (c.line?.callsOn === false ? "calls_off" : "calls_on");
   if (state === "getting_ready") return said("setup", c.own?.readyHint ? `phn.calls.getting.${c.own.readyHint}` : "phn.calls.getting");
   // C1's #1709: `takes_real_calls: false` while the business is checked = "calls are paused"; `true` = it takes calls already, so nothing says it does not
-  if (state === "kyc_pending") return said(kyc === "checking" ? "setup" : "verify", callsPaused(c.own) ? "pick.paused" : c.own?.takesRealCalls === true ? null : "phn.calls.pending");
+  if (state === "kyc_pending") return said(kyc === "checking" ? "setup" : "verify", callsPaused(c.own) ? (kyc ? null : "pick.paused") : c.own?.takesRealCalls === true ? null : "phn.calls.pending"); // on the verification page the note under the card says it once
   const on = state === "calls_on";
   const line = !on ? "phn.calls.off" : paused ? null : proven === false ? "phn.calls.checking" : whoShown ? null : "phn.calls.on";
   if (kyc) return said(kyc === "checking" ? "setup" : "verify", line);

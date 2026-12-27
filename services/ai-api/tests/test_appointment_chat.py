@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from app.autoreply.booking import REQUEST, REQUEST_CHANGED, BookingFlow
+from app.autoreply.booking import REQUEST, REQUEST_CHANGED, BookingFlow, changed_line
+from app.autoreply.repository import PostgrestAutoReplyRepository
+from app.autoreply.runner import AutoReplyRunner
 from app.tenancy.repository import RepositoryError
 from app.visits import booking_texts as bt
 
@@ -104,10 +107,87 @@ def test_a_time_that_was_just_taken_offers_new_ones() -> None:
     assert [c[0] for c in repo.calls] == ["choice", "next", "offer"]
 
 
+def test_just_taken_is_said_only_when_it_was() -> None:
+    f, _ = flow(choice={"status": "too_near"})
+    r = f.handle("tok", item("1"))
+    assert r is not None and r.text.startswith("Sorry, that time can no longer be booked. These times are free:\n1) ")
+    f, _ = flow(choice={"status": "not_open"})   # the shop changed its hours: the times, and no reason that is not true
+    r = f.handle("tok", item("1"))
+    assert r is not None and r.text.startswith("These times are free:\n1) ")
+
+
+def test_a_number_when_the_shop_booked_a_visit_meanwhile_makes_no_second_one() -> None:
+    f, repo = flow(choice={"status": "have_visit", "starts_at": T1.isoformat()})
+    r = f.handle("tok", item("2"))
+    assert r is not None and r.text == bt.render("have_visit", "en", starts_at=T1) and [n for n, _ in repo.calls] == ["choice"]
+
+
+def test_a_late_number_whose_time_cannot_be_had_is_the_teams() -> None:
+    f, repo = flow(number={"status": "late"}, choice={"status": "taken"}, found={"status": "late", "starts_at": None})
+    r = f.handle("tok", item("1"))
+    assert r is not None and r.late and r.text == "" and noted(repo) == [(True, "follow_up", REQUEST, None)]
+    f, repo = flow(number={"status": "late"}, choice={"status": "no_offer"})   # an ordinary "1"
+    assert f.handle("tok", item("1")) is None and noted(repo) == []
+
+
 def test_nothing_free_says_so_and_a_person_follows() -> None:
-    f, _ = flow(offer={"offer_id": None, "offered": [], "reason": "no_free_slot"})
+    none: dict[str, Any] = {"offer_id": None, "offered": [], "reason": "no_free_slot"}
+    f, repo = flow(offer=none)
     r = f.handle("tok", item("book a slot"))
-    assert r is not None and r.text.startswith("Sorry, there is no free time")
+    assert r is not None and r.text.startswith("Sorry, there is no free time") and noted(repo) == [(True, "follow_up", REQUEST, None)]
+    f, repo = flow(offer=none, next={"visit_id": str(uuid.UUID(int=9)), "starts_at": T1.isoformat()})
+    r = f.handle("tok", item("reschedule"))
+    assert r is not None and r.text.startswith("Sorry, there is no free time") and noted(repo) == [(True, "follow_up", changed_line("move", T1), None)]
+    f, _ = flow(offer=none, note=RepositoryError())   # nobody would know of it: nothing is promised
+    r = f.handle("tok", item("book a slot"))
+    assert r is not None and r.text == bt.TEMPLATES["en"]["not_passed"]
+
+
+def test_free_times_are_looked_for_eight_days_ahead() -> None:
+    asked: list[dict[str, Any]] = []
+
+    def call(token: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        asked.append(args)
+        return {}
+
+    rpc: Any = SimpleNamespace(object=call)
+    PostgrestAutoReplyRepository("http://x", "k", rpc=rpc).offer_slots("tok", TENANT, LEAD, "en", None)
+    assert asked[0]["p_days"] == 8
+
+
+def test_a_wish_that_is_hours_late_is_the_teams_and_a_late_number_is_still_a_number() -> None:
+    late = {"status": "late", "visit_id": str(uuid.UUID(int=9)), "starts_at": T1.isoformat()}
+    for text, wish, line in (("cancel", "cancel", changed_line("cancel", T1)), ("cancel it", "tell", REQUEST_CHANGED)):
+        f, repo = flow(cancel={**late, "wish": wish})
+        r = f.handle("tok", item(text))
+        assert r is not None and r.late and r.text == "" and noted(repo) == [(True, "follow_up", line, None)]
+    for text, line in (("Reschedule", changed_line("move", T1)), ("cancel my order", REQUEST_CHANGED)):
+        f, repo = flow(found=late)
+        r = f.handle("tok", item(text))
+        assert r is not None and r.late and noted(repo) == [(True, "follow_up", line, None)]
+    f, repo = flow(found={"status": "late", "visit_id": None, "starts_at": None})   # no visit: an ordinary message, and no item about one
+    assert f.handle("tok", item("cancel my order")) is None and noted(repo) == []
+    f, repo = flow(number={"status": "late"})
+    r = f.handle("tok", item("1"))
+    assert r is not None and r.text.startswith("Done.") and "choice" in [n for n, _ in repo.calls]
+    f, _ = flow(found=late, note=RepositoryError())
+    with pytest.raises(RuntimeError):   # tried again: never lost
+        f.handle("tok", item("Reschedule"))
+
+
+def test_the_usual_reply_sends_nothing_for_a_late_wish() -> None:
+    class Usual(FakeBooking):
+        def pending(self, token: str, limit: int) -> list[dict[str, Any]]:
+            return [item("Reschedule")]
+
+        def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
+            assert len(note) <= 60
+            self.calls.append(("skip", note))
+            return {}
+
+    repo = Usual(found={"status": "late", "starts_at": T1.isoformat()})
+    result = AutoReplyRunner(repo, SimpleNamespace()).run("tok")  # type: ignore[arg-type]
+    assert [n for n, _ in repo.calls] == ["next", "note", "skip"] and result.skipped == 1 and result.failed == 0
 
 
 NO_HOURS: dict[str, Any] = {"offer_id": None, "offered": [], "reason": "no_hours"}

@@ -399,6 +399,8 @@ GET /v1/tenants/{tenant_id}/call-settings/campaigns/{campaign_id}
 PUT /v1/tenants/{tenant_id}/call-settings/campaigns/{campaign_id}
 POST /v1/tenants/{tenant_id}/call-settings/campaigns/{campaign_id}/clear
 GET /v1/tenants/{tenant_id}/calls
+GET /v1/tenants/{tenant_id}/calls/caller-memory
+PUT /v1/tenants/{tenant_id}/calls/caller-memory
 GET /v1/tenants/{tenant_id}/calls/counts
 POST /v1/tenants/{tenant_id}/calls/demo/end
 POST /v1/tenants/{tenant_id}/calls/demo/start
@@ -1103,6 +1105,8 @@ POST /v1/tenants/{tenant_id}/trips/{trip_id}/delivered
 POST /v1/tenants/{tenant_id}/trips/{trip_id}/notify
 POST /v1/tenants/{tenant_id}/trips/{trip_id}/status
 GET /v1/tenants/{tenant_id}/usage/overview
+GET /v1/tenants/{tenant_id}/visit-changes
+POST /v1/tenants/{tenant_id}/visit-changes/{change_id}/decision
 POST /v1/tenants/{tenant_id}/visit-lists
 GET /v1/tenants/{tenant_id}/visit-lists/settings
 POST /v1/tenants/{tenant_id}/visit-lists/{list_id:uuid}/plan

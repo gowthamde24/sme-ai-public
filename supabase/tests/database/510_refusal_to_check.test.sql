@@ -110,6 +110,11 @@ select pg_temp.call('f1', 'inbound', '1', p_phone => '+919000000101'), pg_temp.c
 create function pg_temp.take(p_call text, p_phone text) returns text language sql as $$
   select pg_temp.q('outsider', format($q$select coalesce(x ->> 'why', x ->> 'taken') from public.return_call_take(%L, %L, %L, %L, '{}') x$q$, tests.tid('a'), tests.rid(p_call), p_phone, jsonb_build_object('version', 1, 'phone', pg_temp.key(p_phone)))) $$;
 select is(pg_temp.take('h1', '+919000000101') || ' ' || pg_temp.take('h2', '+919000000102'), 'stopped true', 'F1 not this person; somebody else as before');
-select is(app.refusal_to_check(tests.tid('a'), '+919000000103')::text || ' ' || pg_temp.answer('f3', 'asked', p_phone => '+919000000103') || ' ' || pg_temp.number('h3'), 'true asked true false cleared', 'F2 asked in our call back: the number of their own call');
+select is(pg_temp.done('h3') || ' ' || pg_temp.q('outsider', format('select public.phone_hung_up_served(%L, ''+919000000103'')::text', tests.tid('a'))) || ' ' || pg_temp.number('f3'), '{"c {"closed": 0} +919000000103', 'F2 their own call is marked as done, and they are helped in another call');
+select is(app.refusal_to_check(tests.tid('a'), '+919000000103')::text || ' ' || pg_temp.answer('f3', 'asked', p_phone => '+919000000103') || ' ' || pg_temp.number('f3'), 'true asked true false cleared', 'F3 asked in our call back: still held back until the answer');
+
+-- G. another time asked for in a later call takes the older wish off Today, never the question
+select pg_temp.call('g1', 'inbound', '2', '{"visit_at": "2027-02-01T18:00:00+05:30"}', p_phone => '+919000000020'), pg_temp.call('g2', 'inbound', null, p_phone => '+919000000020');
+select is(pg_temp.q('outsider', format('select public.phone_visit_ask_close(%L, %L, ''+919000000020'', %L) ->> ''status''', tests.tid('a'), tests.rid('g2'), tests.rid('g1'))) || ' ' || pg_temp.today('g1') || ' ' || app.refusal_to_check(tests.tid('a'), '+919000000020')::text, 'closed refusal_to_check true', 'G1');
 select * from finish();
 rollback;

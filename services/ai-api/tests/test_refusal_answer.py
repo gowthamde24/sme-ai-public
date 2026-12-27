@@ -21,7 +21,6 @@ from tests.suppression_fakes import RING
 from tests.test_ph_calls_api import DONE_ID, NOW, FakeCallsRepo, row
 from tests.test_today_service import today_raw
 
-THEIRS = uuid.UUID(int=77)   # the incoming call that our call back answered
 NUMBER = "+919000000001"
 URL = f"/v1/tenants/{TENANT_A.id}/calls/{DONE_ID}"
 AT = "2026-12-27T10:30:00+00:00"
@@ -30,7 +29,7 @@ AT = "2026-12-27T10:30:00+00:00"
 class Repo(FakeCallsRepo):
     def __init__(self) -> None:
         super().__init__()
-        self.state: Any = {"state": "open", "line": 1, "answered_at": None, "holds_calls": True, "number_from": str(DONE_ID)}
+        self.state: Any = {"state": "open", "line": 1, "answered_at": None, "holds_calls": True}
         self.numbers = {DONE_ID: NUMBER}
         self.asked: list[tuple[Any, ...]] = []
         self.raises: Exception | None = None
@@ -82,10 +81,10 @@ def test_the_two_answers() -> None:
 
 
 def test_whose_number_it_is() -> None:
-    """The one kept with the call; for our one call back, the one kept with THEIR call; else the person's own. With none, nothing is sent."""
-    for number_from, numbers, own, wanted in ((THEIRS, {THEIRS: NUMBER}, None, NUMBER), (DONE_ID, {}, "+91 90000 00002", "+919000000002"), (DONE_ID, {}, None, None)):
+    """The one kept with the call; else the person's own. With none, nothing is sent."""
+    for numbers, own, wanted in (({DONE_ID: NUMBER}, "+91 90000 00002", NUMBER), ({}, "+91 90000 00002", "+919000000002"), ({}, None, None)):
         repo = Repo()
-        repo.state["number_from"], repo.numbers = str(number_from), numbers
+        repo.numbers = numbers
         repo.rows[DONE_ID] = row(DONE_ID, contact_phone=own)
         assert client(repo).post(f"{URL}/refusal-answer", json={"answer": "asked"}, headers=auth("a_owner")).status_code == 200
         assert repo.asked[0][2] == (RING.keys_of(None, wanted)[0] if wanted else None)

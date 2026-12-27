@@ -38,6 +38,8 @@ from app.telephony.models import (
     BookVisitFromCallIn,
     BookVisitFromCallOut,
     CallDetailOut,
+    CallerMemoryIn,
+    CallerMemoryOut,
     CallsOut,
     CorrectionIn,
     CorrectionOut,
@@ -253,6 +255,20 @@ def put_return_call(ctx: OwnerOnly, runtime: RuntimeDep, response: Response, bod
     """The Owner alone turns it on or off."""
     response.headers["Cache-Control"] = "no-store"
     return _service(runtime).set_return_call(ctx.principal.token, ctx.tenant.id, body.enabled)
+
+
+@router.get("/caller-memory", response_model=CallerMemoryOut)
+def get_caller_memory(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> CallerMemoryOut:
+    """Does the assistant remember returning callers? Owner and Admin read it."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).caller_memory(ctx.principal.token, ctx.tenant.id)
+
+
+@router.put("/caller-memory", response_model=CallerMemoryOut)
+def put_caller_memory(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response, body: CallerMemoryIn) -> CallerMemoryOut:
+    """Owner and Admin switch it on or off. It holds from the next call."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).set_caller_memory(ctx.principal.token, ctx.tenant.id, body.enabled)
 
 
 @router.put("/hand-over", response_model=HandOverOut)

@@ -20,6 +20,7 @@ from app.telephony.models import (
     BookVisitFromCallIn,
     CallBackOut,
     CallDetailOut,
+    CallerMemoryOut,
     CallOut,
     CallsOut,
     CorrectionIn,
@@ -153,7 +154,8 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
 
 
 class CallsService:
-    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False, hand_over_on: bool = False, return_calls_on: bool = False) -> None:
+    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False, hand_over_on: bool = False, return_calls_on: bool = False, caller_memory_on: bool = False) -> None:
+        self.caller_memory_on = caller_memory_on   # CALLER_MEMORY (off): the assistant can know a returning caller
         self.return_calls_on = return_calls_on   # HUNG_UP_AUTO_CALL (off): the assistant itself may call back, once, a person who hung up
         self.hand_over_on = hand_over_on   # CALL_HAND_OVER (off): a caller who asks for a person can be connected to the owner's phone
         self._repo, self._clock = repo, clock
@@ -223,6 +225,14 @@ class CallsService:
             raise ApiError(409, "return_call_unavailable", "Your assistant cannot call people back by itself yet.")
         return ReturnCallOut(available=True, **self._repo.return_call_set(token, tenant_id, enabled))
 
+    def caller_memory(self, token: str, tenant_id: uuid.UUID) -> CallerMemoryOut:
+        return CallerMemoryOut(available=True, **self._repo.caller_memory_get(token, tenant_id)) if self.caller_memory_on else CallerMemoryOut()
+
+    def set_caller_memory(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> CallerMemoryOut:
+        if not self.caller_memory_on:
+            raise ApiError(409, "caller_memory_unavailable", "Your assistant cannot remember callers yet.")
+        return CallerMemoryOut(available=True, **self._repo.caller_memory_set(token, tenant_id, enabled))
+
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, **detail: int) -> None:
         """One audit entry for a take-over session event (start, whisper, hang_up, end). Numbers only: never a word that was said."""
         self._repo.takeover_event(token, tenant_id, call_id, event, {k: int(v) for k, v in detail.items()})
@@ -260,9 +270,7 @@ class CallsService:
         """`keys_of`: a number's keyed scramble for the do-not-call list. The number is the one kept for the call, else the person's own (the database chooses the same way)."""
         keys = None
         if answer == "asked":
-            state = self._repo.refusal_state(token, tenant_id, call_id) or {}
-            numbers = self.call_back_numbers(token, tenant_id, list({call_id, uuid.UUID(str(state.get("number_from") or call_id))}))   # (our one call back to somebody who hung up: the number is kept with THEIR call)
-            kept = next(iter(numbers.values()), None)
+            kept = self.call_back_numbers(token, tenant_id, [call_id]).get(call_id)
             phone = kept.phone if kept is not None else normalise(self._repo.get(token, tenant_id, call_id).get("contact_phone"))
             keys = keys_of(phone) if phone else None
         return RefusalAnswerOut.model_validate(self._repo.refusal_answer(token, tenant_id, call_id, answer, keys))

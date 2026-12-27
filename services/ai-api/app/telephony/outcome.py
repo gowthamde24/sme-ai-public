@@ -58,6 +58,7 @@ class CallOutcome:
     handover: bool = False                # the caller pressed 1 / asked for a person: the team is told
     visit_wish: bool = False              # the caller asked for a visit on a day or at a time we did not offer (a later date): somebody gets back to them. Not stored: `mark_follow_up` makes the to-do of it
     owed: dict[str, str] = field(default_factory=dict)   # what somebody of the business still has to do, as the summary read it (what, reason, day, time). Not stored: `mark_follow_up` makes the to-do of it
+    owed_anyway: bool = False             # `owed` is about a visit they have (visit_change.py): it stays a to-do also after "do not call me again". Not stored
     not_answered: list[dict[str, str]] = field(default_factory=list)   # COULD_NOT_ANSWER: the questions the assistant had no answer to, in the caller's words without who they are. Not stored with the call: app/not_answered
     answers: dict[str, Any] = field(default_factory=dict)       # a Lead Desk task call: the checked answers to the plan's questions, by question key (amounts in paise)
     answers_how: dict[str, dict[str, Any]] = field(default_factory=dict)   # for each answer: how it was known (said | implied) and the transcript line it came from
@@ -148,6 +149,9 @@ def _only_asked_when_open(transcript: Sequence[dict[str, Any]] | None) -> bool:
     return any(_WHEN_OPEN.search(line) for line in said) and not any(_WISHES.search(line) for line in said)
 
 
+VISIT_SETTLED = ("moved", "cancelled", "wants_to_move", "wants_to_cancel")
+
+
 def _owed_by_their_words(transcript: Sequence[dict[str, Any]] | None, visit_known: bool) -> dict[str, str]:
     """What an incoming call leaves to do by its own words, also when the summary failed or named nothing. `visit_known`: the visit or its day is in the record already."""
     said = _lines(transcript, "caller")
@@ -168,8 +172,9 @@ def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None)
 
     captured = {k: v for k, v in result.captured.items() if k not in ("follow_up", REFUSAL_KEY) and not k.startswith(OWED_KEY)}
     counts = direction == "inbound" and not result.do_not_call and result.category != "do_not_call"
-    heard = _owed_by_their_words(result.transcript, "visit_at" in captured or "visit_day" in captured or result.visit_wish) if counts else {}
-    owed = (result.owed or heard) if counts else {}
+    settled = captured.get("visit_change") in VISIT_SETTLED   # (visit_change.py: done, or it waits on Today by itself: "the team will confirm" is no second to-do)
+    heard = _owed_by_their_words(result.transcript, settled or "visit_at" in captured or "visit_day" in captured or result.visit_wish) if counts else {}
+    owed = (result.owed or heard) if counts else result.owed if direction == "inbound" and result.owed_anyway else {}
     if heard.get("reason") == "complaint" and owed.get("reason") == "question":   # the summary named it only as something open
         owed = {**heard, **owed, "reason": "complaint"}
     if direction == "inbound" and not result.do_not_call and any(general_rules.says_emergency(s) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant" for s in re.split(r"[.!?।\n]", str(t.get("text", "")))):
@@ -178,12 +183,14 @@ def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None)
     if direction == "inbound" and not result.do_not_call and result.category != "do_not_call" and not result.handover and "visit_at" not in captured:
         if result.category == "call_back_later" or result.callback_at is not None:
             why = "asked_to_be_called"
-        elif promises.follow_up_promised([str(t.get("text", "")) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant"], name) or promises.offer_accepted(result.transcript):
+        elif not settled and promises.follow_up_promised([str(t.get("text", "")) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant"], name) or not settled and promises.offer_accepted(result.transcript):
             why = "question"
-        elif owed or result.visit_wish or "visit_day" in captured or _SUMMARY_OWES.search(result.summary or ""):   # a wish somebody must answer, whatever words the assistant used
+        elif owed or not settled and (result.visit_wish or "visit_day" in captured or _SUMMARY_OWES.search(result.summary or "")):   # a wish somebody must answer, whatever words the assistant used
             why = "question"
         if owed:   # a caller who wants a person, complains or is in trouble is called; that is said first
             why = "asked_to_be_called" if "asked_to_be_called" in (why, OWED_REASONS[owed["reason"]]) else why
+    if owed and result.owed_anyway and not counts:
+        why = "question"
     if owed:   # also beside a visit time or a hand-over, which are on Today by themselves: what else was asked
         captured |= {OWED_KEY + ("" if k == "what" else f"_{k}"): v for k, v in owed.items()}
         if owed["reason"] == "urgent" and result.summary:

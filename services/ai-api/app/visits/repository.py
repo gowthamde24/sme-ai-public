@@ -50,6 +50,10 @@ class VisitsRepository(Protocol):
     def step(
         self, token: str, tenant_id: uuid.UUID, visit_id: uuid.UUID, action: str, reason: str | None
     ) -> dict[str, Any]: ...
+    def call_changes(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
+    def decide_call_change(
+        self, token: str, tenant_id: uuid.UUID, change_id: uuid.UUID, decision: str
+    ) -> dict[str, Any]: ...
     def complete(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def send_message(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def offer_visit(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
@@ -184,6 +188,17 @@ class PostgrestVisitsRepository:
                 "p_reason": reason,
             },
         )
+
+    def call_changes(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        """What callers want changed, and what the assistant changed on a call (migration 20261231998855)."""
+        rows: Any = self._rpc(token, "visit_change_list", {"p_tenant_id": str(tenant_id)})
+        return rows if isinstance(rows, list) else []
+
+    def decide_call_change(
+        self, token: str, tenant_id: uuid.UUID, change_id: uuid.UUID, decision: str
+    ) -> dict[str, Any]:
+        args = {"p_tenant_id": str(tenant_id), "p_id": str(change_id), "p_decision": decision}
+        return self._rpc(token, "visit_change_decide", args)
 
     def complete(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         return self._rpc(token, "visit_complete", args)

@@ -2,7 +2,7 @@ import type { TodayActions } from "@/components/v2/app/today/actions-types";
 import type { Role } from "@/components/v2/app/today/types";
 
 import { askFirstAction, dismissAskFirstAction } from "./ask-first-actions";
-import { approveCallAction, approveMessageAction, callHandledAction, editMessageAction, enquiryDoneAction, offerVisitAction, priceAskAnsweredAction, rejectMessageAction, skipProspectAction, twoStepLaterAction } from "./today-actions";
+import { approveCallAction, approveMessageAction, callHandledAction, editMessageAction, enquiryDoneAction, visitChangeAction, offerVisitAction, priceAskAnsweredAction, rejectMessageAction, skipProspectAction, twoStepLaterAction } from "./today-actions";
 import { cancelVisitAction, confirmVisitAction, confirmationAction, moveVisitAction, slotsAction } from "./visits/visits-actions";
 import { bookVisitFromCallAction } from "./calls/book-visit-actions";
 import { mayBookFromCall } from "@/lib/calls/visit-asked";
@@ -21,6 +21,7 @@ export function todayActionsFor(tenantId: string, role: Role): TodayActions {
     callConfirmation: mayBookFromCall(role) ? confirmationAction.bind(null, tenantId, "callId") : undefined,
     priceAskAnswered: priceAskAnsweredAction.bind(null, tenantId),
     enquiryDone: enquiryDoneAction.bind(null, tenantId),
+    visitChange: visitChangeAction.bind(null, tenantId),
     twoStepLater: role === "owner" ? twoStepLaterAction.bind(null, tenantId) : undefined,
     visit: { confirm: confirmVisitAction.bind(null, tenantId), move: moveVisitAction.bind(null, tenantId), cancel: cancelVisitAction.bind(null, tenantId), slots: slotsAction.bind(null, tenantId) },
     // the Lead Finder's rows: Owner, Admin and Sales act on prospects (a Viewer is never shown them)

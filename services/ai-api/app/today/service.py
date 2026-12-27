@@ -131,6 +131,13 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
         return f"A {_CAMPAIGN_WORDS.get(ref, 'message campaign')} is drafted and waiting for your approval. Nothing is sent before you approve it."
     if kind == "visit_requested":
         return f"{real_name(customer) or 'A caller'} wants to visit on {india_time(ref)}. Book it in Visits, then mark it done."
+    if kind == "visit_change_requested":   # ref: "<move or cancel>|<the visit's time>|<the new time, or nothing>|<clear or ask>"
+        wish, before, after, how = (ref.split("|") + ["", "", ""])[:4]
+        who = real_name(customer) or "A caller"
+        sure = "" if how == "clear" else " It was not clear on the call: ask them first."
+        if wish == "cancel":
+            return f"{who} wants to cancel the visit on {india_time(before)}.{sure}"
+        return f"{who} wants to move the visit from {india_time(before)} to {india_time(after) if after else 'another time'}.{sure}"
     if kind == "follow_up_owed":   # ref: "<why>|<the callback time the caller said, or nothing>"
         why, _, when = ref.partition("|")
         if why == "asked_to_be_called":

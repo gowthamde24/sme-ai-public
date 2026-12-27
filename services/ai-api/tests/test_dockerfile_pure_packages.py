@@ -30,7 +30,7 @@ def test_the_image_copies_both_package_trees() -> None:
 
 def test_the_copies_come_before_the_install_step() -> None:
     text = "\n".join(DOCKERFILE)
-    assert text.index("COPY packages/pure") < text.index("RUN pip install")
+    assert text.index("COPY packages/pure") < text.index("RUN python install_locked.py")
 
 
 def test_pythonpath_names_both_trees_at_their_image_paths() -> None:
