@@ -14,6 +14,7 @@ import { BRAND_NAME } from "@/design/brand";
 
 import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
 import { SlotPicker } from "../visits/LazySlotPicker";
+import { RefusalButtons } from "./LazyRefusalButtons";
 import type { SlotChoice } from "../visits/SlotPicker";
 import { CallBackBox } from "../calls/LazyCallBackBox";
 import { PersonBook } from "./LazyPersonBook";
@@ -72,6 +73,8 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   auto_replies_paused: { kind: "today.kind.payment", step: "today.act.payment.chats", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a caller asked on the phone to move or cancel a visit (C1, 27 Dec 2026): the ready sentence, one main button (Move / Cancel the visit) and a quieter "Leave it"
   visit_change_requested: { kind: "today.kind.visitchange", step: "today.step.visitchange", tone: "bg-amber-bg text-amber-text", who: "today.fact.customer" },
+  // "Did they ask not to be called?" (C1 refusal_to_check, 27 Dec 2026; Owner and Admin): read that part of the call, then choose; there is no recording and no "Call" here
+  refusal_to_check: { kind: "today.kind.refusal", step: "today.step.refusal.row", tone: "bg-amber-bg text-amber-text", who: "today.fact.customer" },
   support_asks: { kind: "today.kind.support", step: "today.step.support", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a customer we already know enquired again (C1 #799): "Open chat", the hot-lead tone; the reason is OUR words in every language
   enquired_again: { kind: "today.kind.enquired", step: "today.step.enquired", tone: "bg-red-bg text-red-text", who: "today.fact.customer" },
@@ -161,7 +164,7 @@ function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = nu
                 {tag}
               </span>
             ) : null}
-            <span data-needs-sub="" className={`min-w-0 max-w-full ${whole ? "[overflow-wrap:anywhere]" : "truncate"}`}>{sub && !sub.toLowerCase().startsWith(label.toLowerCase()) ? `${label} · ${sub}` : (sub ?? label)}</span>
+            <span data-needs-sub="" data-whole={whole ? "" : undefined} className={`min-w-0 max-w-full ${whole ? "[overflow-wrap:anywhere]" : "truncate"}`}>{sub && !sub.toLowerCase().startsWith(label.toLowerCase()) ? `${label} · ${sub}` : (sub ?? label)}</span>
             {quote ? (
               <Link prefetch={false} href={quote} data-needs-quote="" className="inline-flex min-h-7 shrink-0 items-center rounded-md border border-edge bg-surface px-2 text-xs font-semibold text-ink hover:bg-surface-2">
                 {say(ctx.words, "today.quote.open")}
@@ -319,6 +322,10 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const vc = item.kind === "visit_change_requested" && item.visitChange && ctx.role !== "viewer" && ctx.actions?.visitChange ? item.visitChange : null;
   // WHAT changes is said on the row (worded on the server: item.visitChange.line); a move without the agreed new time offers the call as the main button and no "Move the visit"
   const vcLine = vc?.line ?? null;
+  // "Did they ask not to be called?": the two answers (equal, clearly different) and "Read the call"; "They asked not to be called" cannot be taken back, so it asks once more
+  const rf = item.kind === "refusal_to_check" ? (ctx.actions?.refusalAnswer ?? null) : null; // bound only for the Owner and Admin
+  const rfAnswer = (answer: "asked" | "fine") => void decide(() => rf!(item.id, answer), { safe: false });
+  const rfButtons = (main: string, quietBtn: string) => (rf ? <RefusalButtons words={words} href={item.href} main={main} quiet={quietBtn} answer={rfAnswer} /> : null);
   const vcAcceptable = vc !== null && vc.acceptable;
   const vcAccept = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "accept"), { safe: true }) : null;
   const vcLeave = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "decline"), { safe: true }) : null;
@@ -352,13 +359,15 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const name = nm;
   // the row is SHORT (owner, 4 Nov: "Quote | Lakshmi · ₹40,000"): the amount when there is one, the hot lead's own gist (English only, as before), else just the name; the API's full sentence is in the opened card
   // a kind whose summary is OUR words (OWN_WORDS: the Lead Finder's "fit 64 · low stock") is short already and shown in every language
-  const reason = vcLine ? vcLine : pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
+  const reason = rf ? say(words, "today.ns.refusal") : vcLine ? vcLine : pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
   const tag = item.prospect?.needsOk ? say(words, "today.prospect.needsok") : null;
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={k.tone} whole={vc !== null} label={say(words, `${k.kind}.row`)} title={`${name}${item.city ? `, ${item.city}` : ""}`} reason={reason} tag={tag} amount={typeof item.amount_paise === "number" && item.amount_paise > 0 ? formatRupeesShort(item.amount_paise) : null} at={item.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={k.tone} whole={vc !== null || rf !== null} label={say(words, `${k.kind}.row`)} title={`${name}${item.city ? `, ${item.city}` : ""}`} reason={reason} tag={tag} amount={typeof item.amount_paise === "number" && item.amount_paise > 0 ? formatRupeesShort(item.amount_paise) : null} at={item.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {acts ? (
           prospectButtons(true)
+        ) : rf ? (
+          rfButtons(rowPrimary, rowQuietShown)
         ) : vc ? (
           vcButtons(rowPrimary, rowQuietShown, "today.step.visitchange.row")
         ) : pay ? (
@@ -415,6 +424,8 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <div className="flex flex-wrap items-center gap-2">
         {acts ? (
           prospectButtons(false)
+        ) : rf ? (
+          rfButtons(primary, quiet)
         ) : vc ? (
           vcButtons(primary, quiet, "today.step.visitchange")
         ) : pay ? (

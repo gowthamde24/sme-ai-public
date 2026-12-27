@@ -112726,6 +112726,380 @@
    "kn": "draft"
   }
  },
+ "today.kind.refusal": {
+  "en": "Do-not-call check",
+  "te": "కాల్ చేయవద్దు చెక్",
+  "hi": "कॉल न करें: जाँच",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಪರಿಶೀಲನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.kind.refusal.row": {
+  "en": "Do-not-call check",
+  "te": "కాల్ చేయవద్దు చెక్",
+  "hi": "कॉल न करें जाँच",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಪರಿಶೀಲನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.refusal": {
+  "en": "Read the call",
+  "te": "కాల్ చదవండి",
+  "hi": "कॉल पढ़ें",
+  "kn": "ಕಾಲ್ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.refusal.row": {
+  "en": "Read the call",
+  "te": "కాల్ చదవండి",
+  "hi": "कॉल पढ़ें",
+  "kn": "ಕಾಲ್ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ns.refusal": {
+  "en": "Perhaps they asked not to be called. Read that part of the call, then choose. Until then we do not call them automatically.",
+  "te": "బహుశా వాళ్ళు కాల్ చేయవద్దన్నారు. కాల్‌లో ఆ భాగం చదివి, ఎంచుకోండి. అప్పటివరకు ఆటోమేటిక్‌గా కాల్ చేయం.",
+  "hi": "शायद उन्होंने कॉल न करने को कहा। कॉल का वह हिस्सा पढ़ें, फिर चुनें। तब तक हम उन्हें अपने-आप कॉल नहीं करेंगे।",
+  "kn": "ಬಹುಶಃ ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಎಂದರು. ಕಾಲ್‌ನ ಆ ಭಾಗ ಓದಿ, ನಂತರ ಆಯ್ಕೆ ಮಾಡಿ. ಅಲ್ಲಿಯವರೆಗೆ ನಾವು ಅವರಿಗೆ ತಾನಾಗಿ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.asked": {
+  "en": "They asked not to be called",
+  "te": "కాల్ చేయవద్దన్నారు",
+  "hi": "उन्होंने कॉल न करने को कहा",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.fine": {
+  "en": "No, calls are fine",
+  "te": "లేదు, కాల్స్ ఓకే",
+  "hi": "नहीं, कॉल ठीक हैं",
+  "kn": "ಇಲ್ಲ, ಕಾಲ್‌ಗಳು ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.yes": {
+  "en": "Yes, they asked not to be called",
+  "te": "అవును, కాల్ చేయవద్దన్నారు",
+  "hi": "हाँ, उन्होंने कॉल न करने को कहा",
+  "kn": "ಹೌದು, ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.back": {
+  "en": "Go back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.refusal.sure": {
+  "en": "We will never call or message them automatically again. This cannot be undone.",
+  "te": "మేము ఇక ఎప్పుడూ వాళ్ళకి ఆటోమేటిక్‌గా కాల్ చేయం, మెసేజ్ పంపం. దీన్ని వెనక్కి తీసుకోలేరు.",
+  "hi": "हम उन्हें अपने-आप कभी कॉल या मैसेज नहीं करेंगे। इसे वापस नहीं लिया जा सकता।",
+  "kn": "ನಾವು ಅವರಿಗೆ ತಾನಾಗಿ ಇನ್ನೆಂದೂ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ. ಇದನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.refusal.asked": {
+  "en": "Done. They are on the do-not-call list: no automatic call, no WhatsApp.",
+  "te": "అయింది. వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు: ఆటోమేటిక్ కాల్ లేదు, WhatsApp లేదు.",
+  "hi": "हो गया। वे कॉल न करें सूची में हैं: न अपने-आप कॉल, न WhatsApp।",
+  "kn": "ಆಯಿತು. ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ: ತಾನಾಗಿ ಕಾಲ್ ಇಲ್ಲ, ವಾಟ್ಸಾಪ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.refusal.nolist": {
+  "en": "We no longer have their number, so nothing was added to the list.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు, కాబట్టి లిస్ట్‌లో ఏమీ చేర్చలేదు.",
+  "hi": "अब हमारे पास उनका नंबर नहीं है, इसलिए सूची में कुछ नहीं जुड़ा।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ, ಹಾಗಾಗಿ ಪಟ್ಟಿಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.refusal.fine": {
+  "en": "Okay. Calls to them go on as usual.",
+  "te": "సరే. వాళ్ళకి కాల్స్ యథావిధిగా కొనసాగుతాయి.",
+  "hi": "ठीक है। उन्हें कॉल पहले की तरह चलते रहेंगे।",
+  "kn": "ಸರಿ. ಅವರಿಗೆ ಕಾಲ್‌ಗಳು ಎಂದಿನಂತೆ ಮುಂದುವರಿಯುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.title": {
+  "en": "Did they ask not to be called?",
+  "te": "వాళ్ళు కాల్ చేయవద్దన్నారా?",
+  "hi": "क्या उन्होंने कॉल न करने को कहा?",
+  "kn": "ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.read.line": {
+  "en": "Read the marked line below, then choose. There is no recording to listen to.",
+  "te": "కింద మార్క్ చేసిన లైన్ చదివి, ఎంచుకోండి. వినడానికి రికార్డింగ్ లేదు.",
+  "hi": "नीचे निशान वाली लाइन पढ़ें, फिर चुनें। सुनने के लिए रिकॉर्डिंग नहीं है।",
+  "kn": "ಕೆಳಗೆ ಗುರುತಿಸಿದ ಸಾಲನ್ನು ಓದಿ, ನಂತರ ಆಯ್ಕೆ ಮಾಡಿ. ಕೇಳಲು ರೆಕಾರ್ಡಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.read.all": {
+  "en": "Read the call below, then choose. There is no recording to listen to.",
+  "te": "కింద కాల్ చదివి, ఎంచుకోండి. వినడానికి రికార్డింగ్ లేదు.",
+  "hi": "नीचे कॉल पढ़ें, फिर चुनें। सुनने के लिए रिकॉर्डिंग नहीं है।",
+  "kn": "ಕೆಳಗೆ ಕಾಲ್ ಓದಿ, ನಂತರ ಆಯ್ಕೆ ಮಾಡಿ. ಕೇಳಲು ರೆಕಾರ್ಡಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.holds": {
+  "en": "Until you answer, we do not call them automatically.",
+  "te": "మీరు చెప్పే వరకు ఆటోమేటిక్‌గా కాల్ చేయం.",
+  "hi": "आपके जवाब तक हम उन्हें अपने-आप कॉल नहीं करेंगे।",
+  "kn": "ನೀವು ಉತ್ತರಿಸುವವರೆಗೆ ನಾವು ತಾನಾಗಿ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.nonumber": {
+  "en": "We no longer have their number.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు.",
+  "hi": "अब हमारे पास उनका नंबर नहीं है।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.asked": {
+  "en": "They asked not to be called",
+  "te": "కాల్ చేయవద్దన్నారు",
+  "hi": "उन्होंने कॉल न करने को कहा",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.fine": {
+  "en": "No, calls are fine",
+  "te": "లేదు, కాల్స్ ఓకే",
+  "hi": "नहीं, कॉल ठीक हैं",
+  "kn": "ಇಲ್ಲ, ಕಾಲ್‌ಗಳು ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.sure": {
+  "en": "We will never call or message them automatically again. This cannot be undone.",
+  "te": "మేము ఇక ఎప్పుడూ వాళ్ళకి ఆటోమేటిక్‌గా కాల్ చేయం, మెసేజ్ పంపం. దీన్ని వెనక్కి తీసుకోలేరు.",
+  "hi": "हम उन्हें अपने-आप कभी कॉल या मैसेज नहीं करेंगे। इसे वापस नहीं लिया जा सकता।",
+  "kn": "ನಾವು ಅವರಿಗೆ ತಾನಾಗಿ ಇನ್ನೆಂದೂ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ. ಇದನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.yes": {
+  "en": "Yes, they asked not to be called",
+  "te": "అవును, కాల్ చేయవద్దన్నారు",
+  "hi": "हाँ, उन्होंने कॉल न करने को कहा",
+  "kn": "ಹೌದು, ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.back": {
+  "en": "Go back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.owner_only": {
+  "en": "Only the Owner or an Admin can answer this.",
+  "te": "దీనికి ఓనర్ లేదా అడ్మిన్ మాత్రమే జవాబు ఇవ్వగలరు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर या एडमिन दे सकते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಉತ್ತರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.is_asked": {
+  "en": "They asked not to be called. They are on the do-not-call list.",
+  "te": "వాళ్ళు కాల్ చేయవద్దన్నారు. వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు.",
+  "hi": "उन्होंने कॉल न करने को कहा। वे कॉल न करें सूची में हैं।",
+  "kn": "ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು. ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.is_fine": {
+  "en": "You said calls to them are fine.",
+  "te": "వాళ్ళకి కాల్స్ ఓకే అని మీరు చెప్పారు.",
+  "hi": "आपने कहा कि उन्हें कॉल ठीक हैं।",
+  "kn": "ಅವರಿಗೆ ಕಾಲ್‌ಗಳು ಸರಿ ಎಂದು ನೀವು ಹೇಳಿದ್ದೀರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.done.asked": {
+  "en": "Done. They are on the do-not-call list: no automatic call, no WhatsApp.",
+  "te": "అయింది. వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు: ఆటోమేటిక్ కాల్ లేదు, WhatsApp లేదు.",
+  "hi": "हो गया। वे कॉल न करें सूची में हैं: न अपने-आप कॉल, न WhatsApp।",
+  "kn": "ಆಯಿತು. ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ: ತಾನಾಗಿ ಕಾಲ್ ಇಲ್ಲ, ವಾಟ್ಸಾಪ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.done.nolist": {
+  "en": "We no longer have their number, so nothing was added to the list.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు, కాబట్టి లిస్ట్‌లో ఏమీ చేర్చలేదు.",
+  "hi": "अब हमारे पास उनका नंबर नहीं है, इसलिए सूची में कुछ नहीं जुड़ा।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ, ಹಾಗಾಗಿ ಪಟ್ಟಿಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.done.fine": {
+  "en": "Okay. Calls to them go on as usual.",
+  "te": "సరే. వాళ్ళకి కాల్స్ యథావిధిగా కొనసాగుతాయి.",
+  "hi": "ठीक है। उन्हें कॉल पहले की तरह चलते रहेंगे।",
+  "kn": "ಸರಿ. ಅವರಿಗೆ ಕಾಲ್‌ಗಳು ಎಂದಿನಂತೆ ಮುಂದುವರಿಯುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.forbidden": {
+  "en": "Only the Owner or an Admin can answer this.",
+  "te": "దీనికి ఓనర్ లేదా అడ్మిన్ మాత్రమే జవాబు ఇవ్వగలరు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर या एडमिन दे सकते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಉತ್ತರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.nothing": {
+  "en": "This call has no such question any more.",
+  "te": "ఈ కాల్‌కి ఇక ఆ ప్రశ్న లేదు.",
+  "hi": "इस कॉल पर अब ऐसा सवाल नहीं है।",
+  "kn": "ಈ ಕಾಲ್‌ಗೆ ಈಗ ಆ ಪ್ರಶ್ನೆ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.on_list": {
+  "en": "Their own word stands: they are on the do-not-call list.",
+  "te": "వాళ్ళ మాటే నిలుస్తుంది: వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు.",
+  "hi": "उनकी अपनी बात ही मानी जाएगी: वे कॉल न करें सूची में हैं।",
+  "kn": "ಅವರ ಮಾತೇ ನಿಲ್ಲುತ್ತದೆ: ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.invalid": {
+  "en": "That did not work. Try again.",
+  "te": "అది కుదరలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो सका। फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.down": {
+  "en": "That did not work. Try again.",
+  "te": "అది కుదరలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो सका। फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.toast.vc.accepted": {
   "en": "Done. The visit is changed.",
   "te": "అయింది. విజిట్ మారింది.",

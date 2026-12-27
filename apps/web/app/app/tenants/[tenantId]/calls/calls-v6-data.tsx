@@ -24,6 +24,7 @@ import { teachAction, undoTeachAction } from "../teach-actions";
 import { confirmationAction, slotsAction } from "../visits/visits-actions";
 import { bookVisitFromCallAction } from "./book-visit-actions";
 import { mayBookFromCall } from "@/lib/calls/visit-asked";
+import { answerRefusalAction } from "./actions";
 
 /** The moment the page is drawn (ms), read once, so every "today" on it agrees. */
 const clock = (): number => Date.now();
@@ -124,6 +125,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       approve={writer ? approveCallQuoteAction.bind(null, tenantId) : null}
       bookVisit={mayBookFromCall(role) && call?.visitAsked?.bookable ? { book: bookVisitFromCallAction.bind(null, tenantId), slots: slotsAction.bind(null, tenantId), confirmation: confirmationAction.bind(null, tenantId, "callId") } : null}
       complaint={writer && call ? reportComplaintAction.bind(null, tenantId, call.id) : null}
+      refusal={(role === "owner" || role === "admin") && call ? answerRefusalAction.bind(null, tenantId, call.id) : null}
       liveControls={liveControls}
       help={helpTipFor(lang, base, "calls", true)}
       testHref={owner && testCallButtons() ? `${base}/calls?test=1` : null}

@@ -11,6 +11,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { actOnProspects } from "@/lib/api/lead-finder";
 import { OUTBOX_LANGUAGES, approveCallRequest, approveOutboxMessage, editOutboxMessage, rejectOutboxMessage, type OutboxLanguage } from "@/lib/api/outbox";
 import { markEnquiryDone } from "@/lib/api/enquiry";
+import { answerRefusal, type RefusalAnswer } from "@/lib/api/refusal";
 import { decideVisitChange, VISIT_DECISIONS, type VisitDecision } from "@/lib/api/visit-changes";
 import { dismissTwoStepHeadsUp } from "@/lib/api/today";
 import { markPriceAskAnswered } from "@/lib/api/price-asks";
@@ -181,6 +182,19 @@ export async function visitChangeAction(tenantId: string, id: string, decision: 
     await decideVisitChange(user.accessToken, tenantId, id, decision);
     refresh(tenantId);
     return { ok: true, message: t(decision === "accept" ? "today.toast.vc.accepted" : "today.toast.vc.declined") };
+  } catch (error) {
+    return failure(error, t);
+  }
+}
+
+/** "They asked not to be called" / "No, calls are fine" on a call where the assistant may have been told not to call again (C1 `POST /calls/{id}/refusal-answer`, Owner and Admin). `id` is the CALL's. Only this item leaves Today. */
+export async function refusalAnswerAction(tenantId: string, id: string, answer: RefusalAnswer): Promise<DecisionResult> {
+  const { user, t, valid } = await context(tenantId, id);
+  if (!valid || (answer !== "asked" && answer !== "fine")) return { ok: false, error: t("today.err.state"), stale: true };
+  try {
+    const r = await answerRefusal(user.accessToken, tenantId, id, answer);
+    refresh(tenantId);
+    return { ok: true, message: t(answer === "fine" ? "today.toast.refusal.fine" : r.onDoNotCall === false ? "today.toast.refusal.nolist" : "today.toast.refusal.asked") };
   } catch (error) {
     return failure(error, t);
   }
