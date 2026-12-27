@@ -48,7 +48,6 @@ from app.telephony import tone as tone_mod
 from app.telephony import visit_message as visit_message_mod
 from app.telephony.handover import FINISHED
 from app.telephony.language_ear import (
-    LEFTOVER_GONE_S,
     LEFTOVER_S,
     Heard,
     LanguageEar,
@@ -129,6 +128,7 @@ class CallAgain:
         self.refused = 0                            # the last turn with a "do not call me", or one that was acted on
         self._kept: list[tuple[int, str]] = []      # "stop" | "unsure": not acted on yet
         self.older = False                          # this turn's reply acts on an older turn's words
+        self._split: set[int] = set()               # the turns in which one recogniser heard a "do not call me" and the other a clear "please call": nothing is asked in the call, the team looks at it afterwards (27 Dec 2026)
 
     def said(self, n: int, own: str) -> None:
         """The call's own words of a turn (a refusal in them is acted on by the reply itself)."""
@@ -141,12 +141,17 @@ class CallAgain:
     def heard(self, n: int, own: str, heard: Heard, *, acted: bool = False) -> None:
         """What the second recogniser wrote of it; `acted`: this turn's reply looks at the same words itself."""
         kind = triggers.refusal_kind(heard.text)
-        if kind is not None and not triggers.wants_call(own):
+        if kind is not None and triggers.wants_call(own):
+            self._split.add(n)
+        elif kind is not None:
             self.refused = max(self.refused, n)
             if not acted and triggers.refusal_kind(own) is None:
                 self.keep(n, kind if heard.sure else "unsure")
-        elif heard.sure and triggers.wants_call(heard.text) and triggers.refusal_kind(own) is None:
-            self.wanted = max(self.wanted, n)
+        elif heard.sure and triggers.wants_call(heard.text):
+            if triggers.refusal_kind(own) is None:
+                self.wanted = max(self.wanted, n)
+            else:
+                self._split.add(n)
 
     def keep(self, n: int, kind: str | None) -> None:
         if kind is not None:
@@ -165,12 +170,17 @@ class CallAgain:
         return kind
 
     @property
+    def disputed(self) -> bool:
+        """After the call: one turn was heard both ways, and no later turn (a "yes" to our question is one) says which."""
+        return any(n >= self.wanted and n >= self.refused for n in self._split)
+
+    @property
     def open(self) -> bool:
         return any(n >= self.wanted for n, _ in self._kept)
 
     @property
     def changed_their_mind(self) -> bool:
-        return self.wanted > self.refused
+        return self.wanted > self.refused and not self.disputed
 
 
 class CallVoiceSession(VoiceSession):
@@ -282,20 +292,41 @@ class CallVoiceSession(VoiceSession):
     def take_late_refusal(self) -> str | None:
         return self.call_again.take()
 
-    unread_words = ""   # the caller's last words, when the call ended before anything had looked at them
+    partial_words = ""   # what the call's own recogniser has written of a turn that is not finished
+
+    @property
+    def own_turns(self) -> list[tuple[int, str]]:
+        """Every turn of the caller, by its number, as the call's own recogniser wrote it. In memory, for this call only."""
+        if "_own_turns" not in self.__dict__:
+            self._own_turns: list[tuple[int, str]] = []
+        return self._own_turns
 
     def last_words(self, transcript: list[dict[str, Any]], *, acted: bool) -> None:
-        """The call is over. The caller's last words, when they hung up before the reply to them had begun: a "do not call me" (or a "please call") in what the call's own recogniser wrote counts all the same (27 Dec 2026)."""
-        last = transcript[-1] if transcript else {}
-        if last.get("who") != "caller":
-            return
-        own = str(last.get("text") or "")
-        if own != (getattr(self, "_recent_own", ()) or (("", ""),))[-1][0]:
-            self.unread_words = own
-            self.turn_no += 1
-            self.call_again.said(self.turn_no, own)
+        """The call is over. Everything the caller said since our last line, when they hung up before the reply to it had begun: a "do not call me" (or a "please call") in what the call's own recogniser wrote counts all the
+        same (27 Dec 2026), also in words it had not finished: those are never more than unsure, "do not call me ..." may go on with "now"."""
+        ours = max((i for i, t in enumerate(transcript) if t.get("who") == "assistant"), default=-1)
+        after = [str(t.get("text") or "") for t in transcript[ours + 1:] if t.get("who") == "caller"]
+        looked_at = [text for _, text in self.own_turns]
+        known = next((k for k in range(min(len(after), len(looked_at)), 0, -1) if looked_at[-k:] == after[:k]), 0)   # the first of them were looked at when they were said
+        for own in after[known:]:
+            self._a_turn(own)
         if not acted:
-            self.call_again.keep(self.turn_no, triggers.refusal_kind(own))
+            for n, own in self.own_turns[len(self.own_turns) - len(after):] if after else []:
+                self.call_again.keep(n, triggers.refusal_kind(own))
+        partial, self.partial_words = self.partial_words.strip(), ""
+        if partial and (triggers.refusal_kind(partial) is not None or triggers.refusal_hint(partial)):
+            self.call_again.maybe(self.turn_no + 1)
+
+    def _a_turn(self, own: str) -> None:
+        self.turn_no += 1
+        self.own_turns.append((self.turn_no, own))
+        self.call_again.said(self.turn_no, own)
+
+    def hints(self) -> None:
+        """After the call: words that may have been a "do not call me", badly written, of which no second recogniser wrote anything (it was off, had stopped listening, or was silent)."""
+        for n, own in self.own_turns:
+            if triggers.refusal_hint(own) and not (self.ear is not None and self.ear.wrote(n)):
+                self.call_again.maybe(n)
 
     def _note_heard(self, verdict: Verdict, own: str) -> None:
         for one in verdict.late:
@@ -436,8 +467,10 @@ class CallVoiceSession(VoiceSession):
         line = getattr(getattr(self, "socket", None), "_line", None)
         note = getattr(line, "note_caller_text", None)
         text = str(getattr(ev, "text", "") or "")
-        if callable(note) and text and str(getattr(ev, "kind", "")) in ("partial", "final"):
-            note(text)
+        if text and str(getattr(ev, "kind", "")) in ("partial", "final"):
+            self.partial_words = text if ev.kind == "partial" else ""
+            if callable(note):
+                note(text)
 
     def check_in_words(self) -> dict[str, str]:
         return persona.CALL_CHECK_IN
@@ -528,8 +561,7 @@ class CallVoiceSession(VoiceSession):
         a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Where TELEPHONY_LANGUAGE_LISTEN_TURNS is set, a second recogniser hears the language itself (language_ear.py). Each switch is logged (codes and the reason, never the words)."""
         self._heard_text, self._also_heard = None, ()
         self._recent_own = (*getattr(self, "_recent_own", ())[-1:], (text, self.language))   # the caller's last two turns since the last switch, as the call's own recogniser wrote them, and the language it was locked to
-        self.turn_no += 1
-        self.call_again.said(self.turn_no, text)
+        self._a_turn(text)
         streak = getattr(self, "_language_streak", (None, 0))
         decision = language_rule.decide(self.language, text, streak)
         self._language_streak = decision.streak
@@ -829,6 +861,7 @@ async def run_call(
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
     if session.ear is not None:
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()
+        session.ear.gone = line.closed
     phone_llm.follow_up = parts.follow_up
     if samples is not None and plan.direction == "inbound" and plan.goal is None:
         async def samples_to_do() -> bool:
@@ -874,11 +907,11 @@ async def run_call(
         ear, listening_until = session.ear, (clock or asyncio.get_running_loop().time)()
         if ear is not None:
             with suppress(Exception):
-                gone = line.end_reason == "caller_hung_up"   # (else the caller may still be on the line, and hears silence until we are done)
-                for one in await ear.leftover(LEFTOVER_GONE_S if gone else LEFTOVER_S):
+                for one in await ear.leftover(LEFTOVER_S):   # (our goodbye, if we ended the call, has been played in full)
                     session.call_again.heard(one.n, one.own, one.heard)
-                for n in ear.unanswered(session.unread_words):
-                    session.call_again.maybe(n)
+        with suppress(Exception):
+            session.hints()
+        if ear is not None:
             with suppress(Exception):
                 await ear.close()
             log.info("phone_language_ear %s", ear.summary())
@@ -886,6 +919,8 @@ async def run_call(
             flags["stop"] = flags["stop_unsure"] = phone_llm.awaiting_confirm = False
         elif not flags["stop"] and (kind := session.take_late_refusal()) is not None:   # "do not call me" that no reply has acted on (they hung up, or a person had the call): recorded all the same
             flags["stop"], flags["stop_unsure"] = True, kind == "unsure"
+        if session.call_again.disputed:   # the two recognisers disagree in one turn: the team looks at it
+            flags["stop"] = flags["stop_unsure"] = True
         after_call_s = (clock or asyncio.get_running_loop().time)() - listening_until   # our own work, not the call: not charged
         await line.close()
         for fut in acted:
@@ -896,7 +931,7 @@ async def run_call(
     if translator is not None:
         with suppress(Exception):
             await translator.settle()   # the last lines' English, so the saved transcript has it too
-    # "shall we not call you again?" left unanswered (they hung up or said nothing): do not call, for the Owner to check
+    # "shall we not call you again?" left unanswered (they hung up or said nothing): for the team to check, and no automatic call before that
     unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm) or (not flags["stop"] and not session.call_again.changed_their_mind and _asked_and_left(line.transcript))
     result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"] and not flags.get("stop_unsure"), handover=flags["handover"], stop_unsure=unsure)
     if line.transfer is not None:
@@ -908,6 +943,8 @@ async def run_call(
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
     again = session.call_again
+    if again.changed_their_mind and again.wanted == session.turn_no:
+        result.do_not_call_unsure = False   # (as below)
     if result.do_not_call and again.changed_their_mind and again.refused and again.wanted == session.turn_no:   # the summary read the older "do not call me"; the caller's last words were a clear "please call"
         result.do_not_call, result.category = False, "call_back_later"
     result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
@@ -941,6 +978,9 @@ async def run_call(
                 await asyncio.to_thread(keep, call_id, answers, qualification, snapshot)
             except Exception as exc:  # noqa: BLE001 - the call still finishes; only the class is logged (never the words)
                 log.warning("phone_call_qualification_not_stored %s", exc.__class__.__name__)
+        if result.do_not_call_unsure and record_follow_up is not None:   # Today shows an OUTGOING call only by this column, which can be written only before the row ends
+            with suppress(Exception):
+                await asyncio.to_thread(record_follow_up, call_id, "question")
         await asyncio.to_thread(store.finish, call_id, result, duration)
     except Exception:   # noqa: BLE001 - the call is over either way; the worker's sweep closes a row that stayed open
         log.warning("phone_call_finish_failed")

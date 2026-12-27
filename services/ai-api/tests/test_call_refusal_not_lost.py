@@ -16,16 +16,18 @@ from typing import Any
 
 import pytest
 
+from app.conversation.endpointing import EnergyEndpointer
 from app.conversation.fakes import FakeLlm
 from app.conversation.parts import SttEvent
-from app.telephony import call_session, language_ear
+from app.telephony import call_back_number, call_session, language_ear, outcome
 from app.telephony.call_session import CallAgain
 from app.telephony.language_ear import RATE, Heard, LanguageEar
-from app.telephony.outcome import CallOutcome
+from app.telephony.outcome import ASK_FIRST, CallOutcome
 from app.telephony.triggers import refusal_hint, refusal_kind
-from tests.test_call_language_ear_v4 import SURE, arun
+from tests.test_call_language_ear import arun
+from tests.test_call_language_ear_v4 import SURE
 from tests.test_dv_browser_voice import until
-from tests.test_ph_call import Call, parts_for
+from tests.test_ph_call import Call, FakeCallStore, parts_for
 
 SCALE = 0.2
 STOP = "please do not call me again"
@@ -34,17 +36,16 @@ WHOSE: ContextVar[Any] = ContextVar("the turn that is being listened to")
 
 @pytest.fixture(autouse=True)
 def short_waits(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("WAIT_S", "FINISH_S", "LEFTOVER_S", "LEFTOVER_GONE_S"):
+    for name in ("WAIT_S", "FINISH_S", "LEFTOVER_S"):
         monkeypatch.setattr(language_ear, name, getattr(language_ear, name) * SCALE)
-    for name in ("LEFTOVER_S", "LEFTOVER_GONE_S"):
-        monkeypatch.setattr(call_session, name, getattr(language_ear, name))
+    monkeypatch.setattr(call_session, "LEFTOVER_S", language_ear.LEFTOVER_S)
 
 
 class Ear(LanguageEar):
     """The real one; a detector asks it which turn it is listening to."""
 
     async def _detect(self, piece: Any, turn: Any) -> None:
-        WHOSE.set(turn)
+        WHOSE.set((turn, piece))
         await super()._detect(piece, turn)
 
 
@@ -56,11 +57,11 @@ def slow_ear(lines: list[str], delays: list[float | None], *, alone: list[float 
         sample_rate = RATE
 
         async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
-            turn = WHOSE.get()
+            turn, piece = WHOSE.get()
             again = turn in turns
             if not again:
                 turns.append(turn)
-            n, piece = turns.index(turn), turn.pieces[-1]
+            n = turns.index(turn)
             async for _ in frames:
                 pass
             delay = (alone or delays)[n] if again else delays[n]
@@ -70,7 +71,7 @@ def slow_ear(lines: list[str], delays: list[float | None], *, alone: list[float 
             first = n if again or not piece.joined else n - len(piece.before)
             yield SttEvent("final", " ".join(lines[first : n + 1]), "en", SURE if n >= sure_from else None)
 
-    return Ear(lambda: Hears(), ("te", "en"), "te", turns=6, wait_s=language_ear.WAIT_S, open_after_s=0.0, decides=True)  # type: ignore[arg-type]
+    return Ear(lambda: Hears(), ("te", "en"), "te", turns=6, wait_s=language_ear.WAIT_S, open_after_s=0.0, decides=True)
 
 
 async def whole_call(ear: LanguageEar, own: str, turns: int) -> CallOutcome:
@@ -89,27 +90,33 @@ async def whole_call(ear: LanguageEar, own: str, turns: int) -> CallOutcome:
     return await call.result(20)
 
 
+def checked(result: CallOutcome) -> bool:
+    """Not on the list; a normal record with one thing to check, and with what the database holds automatic calls back by."""
+    return result.do_not_call_unsure and not result.do_not_call and result.summary == "They spoke." and result.captured["next_step"].startswith(ASK_FIRST) and result.captured["do_not_call"] == ASK_FIRST and bool(result.captured["follow_up"])
+
+
 @pytest.mark.parametrize("turns", [2, 3])
 @pytest.mark.parametrize("delays", list(itertools.product([0.0, 0.5, 0.9, 2.0], [0.0, 0.5, 0.9, 2.0], [0.0, 0.9])))
 @pytest.mark.parametrize("first", ["please call me", "sari"])
 @arun
 async def test_no_order_of_the_answers_loses_it(first: str, delays: tuple[float, float, float], turns: int) -> None:
     ear = slow_ear([first, STOP, "సరే అండి"], list(delays), sure_from=2)
-    assert (await whole_call(ear, "what time do you open?", turns)).do_not_call is True
+    result = await whole_call(ear, "what time do you open?", turns)
+    assert result.do_not_call or checked(result)
 
 
 @pytest.mark.parametrize("alone", [[0.0, None], [0.0, 2.9]])
 @arun
 async def test_a_turn_that_cannot_be_heard_by_itself_in_time_is_for_the_team_to_check(alone: list[float | None]) -> None:
     result = await whole_call(slow_ear(["blue silk", STOP], [0.0, 0.2], alone=alone), "what time do you open?", 2)
-    assert (result.do_not_call, result.do_not_call_unsure) == (True, True) and "check" in result.captured["do_not_call"]
+    assert checked(result)
 
 
 @pytest.mark.parametrize(("own", "item"), [("ప్లీజ్ డోంట్ కాల్ మీ", True), ("what time do you open?", False)])
 @arun
 async def test_when_the_second_recogniser_never_answers_a_hint_in_the_first_one_is_for_the_team_too(own: str, item: bool) -> None:
     result = await whole_call(slow_ear([STOP], [None]), own, 1)
-    assert (result.do_not_call, result.do_not_call_unsure) == (item, item)
+    assert not result.do_not_call and checked(result) is item
 
 
 @pytest.mark.parametrize("with_ear", [False, True])
@@ -158,31 +165,6 @@ async def test_the_live_call_knows_nothing_of_an_unsettled_one_and_waits_no_long
     await ear.close()
 
 
-@arun
-async def test_the_long_wait_is_only_for_a_caller_who_has_hung_up(monkeypatch: pytest.MonkeyPatch) -> None:
-    """When we end the call the caller may still be on the line, and would hear silence."""
-    asked: list[float] = []
-
-    class Waits(Ear):
-        async def leftover(self, wait_s: float = 0.0) -> Any:
-            asked.append(wait_s)
-            return ()
-
-    def ear() -> LanguageEar:
-        one = slow_ear(["sari"], [0.0])
-        one.__class__ = Waits
-        return one
-
-    await whole_call(ear(), "what time do you open?", 1)
-    assert asked == [language_ear.LEFTOVER_GONE_S]
-    asked.clear()
-    call = await Call(replace(parts_for("bye"), language_ear=lambda home: ear())).start()
-    await call.after_opening()
-    call.line._finish("goodbye")
-    await call.result()
-    assert asked == [language_ear.LEFTOVER_S]
-
-
 def test_what_ends_a_hint_and_what_does_not() -> None:
     """A clear "please call" after it ends it; one before it does not."""
     again = CallAgain()
@@ -206,3 +188,258 @@ def test_a_badly_written_refusal_is_a_hint(text: str) -> None:
     "I will wait at the bus stop, call me", "why did you not call me yesterday", "blue వద్దు green కావాలి", "do not call now, call me in the evening", "మీ ఫోన్ నంబర్ చెప్పండి", "ok thank you"])
 def test_ordinary_words_are_no_hint(text: str) -> None:
     assert not refusal_hint(text)
+
+
+# ---- the second review (27 Dec 2026) -------------------------------------------------------------------------------------------------------------
+
+
+class Own:
+    """The call's own recogniser: `partial` is as far as it gets with the words, `final` (None: never) what it writes in the end. `notices` False: it does not even notice that somebody speaks."""
+
+    sample_rate = RATE
+
+    def __init__(self, partial: str = "", final: str | None = None, notices: bool = True) -> None:
+        self.partial, self.final, self.notices = partial, final, notices
+
+    async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
+        endpointer = EnergyEndpointer(silence_ms=300)
+        async for frame in frames:
+            for name in endpointer.feed(frame) if self.notices else ():
+                if name == "speech_start":
+                    yield SttEvent("speech_start")
+                    if self.partial:
+                        yield SttEvent("partial", self.partial)
+                elif self.final is not None:
+                    yield SttEvent("speech_end")
+                    yield SttEvent("final", self.final)
+                    return
+
+
+async def hung_up_on(own: Own, ear: LanguageEar | None, model: str = "") -> CallOutcome:
+    """They speak once and hang up at once, before a reply."""
+    parts = replace(parts_for(), stt_for=lambda lang: own)
+    if ear is not None:
+        parts = replace(parts, language_ear=lambda home: ear)
+    call = await Call(parts, outcome_llm=FakeLlm((model or json.dumps({"summary": "They spoke."}),)), model="m").start()
+    await call.after_opening()
+    await call.say(900)
+    await asyncio.sleep(0.15)
+    await call.sim.hang_up()
+    result = await call.result()
+    assert call.hooks["dnc"] == int(result.do_not_call), "only a clear refusal goes to the list"
+    return result
+
+
+def looked_at(result: CallOutcome) -> bool:
+    return result.do_not_call_unsure and not result.do_not_call and result.captured["do_not_call"] == ASK_FIRST
+
+
+@pytest.mark.parametrize("own", [Own(), Own("please do"), Own(final=""), Own("please", final=""), Own(notices=False)], ids=["started", "partial", "empty", "partial-empty", "unnoticed"])
+@pytest.mark.parametrize("sure", [True, False])
+@arun
+async def test_only_the_second_recogniser_understood_and_they_hang_up(own: Own, sure: bool) -> None:
+    """The reported call (L1) and a recogniser that wrote nothing at all (L4)."""
+    result = await hung_up_on(own, slow_ear([STOP], [0.5], sure_from=0 if sure else 99))
+    assert result.do_not_call or looked_at(result)
+
+
+@pytest.mark.parametrize("own", [Own(), Own("what is the"), Own(final=""), Own(notices=False)], ids=["started", "partial", "empty", "unnoticed"])
+@pytest.mark.parametrize("words", ["please call me", "a green saree for a wedding", "ok bye"])
+@arun
+async def test_and_ordinary_words_that_only_it_understood_are_nothing(own: Own, words: str) -> None:
+    result = await hung_up_on(own, slow_ear([words], [0.2]))
+    assert not result.do_not_call and not result.do_not_call_unsure
+
+
+@pytest.mark.parametrize("with_ear", [True, False])
+@arun
+async def test_words_it_had_not_finished_are_read_too(with_ear: bool) -> None:
+    for words, wanted in ((STOP, True), ("ప్లీజ్ డోంట్ కాల్ మీ", True), ("please call me", False), ("I want a blue", False)):
+        result = await hung_up_on(Own(words), slow_ear(["x"], [None]) if with_ear else None)
+        assert not result.do_not_call and result.do_not_call_unsure is wanted, words
+
+
+@arun
+async def test_a_listening_with_no_words_holds_up_no_reply() -> None:
+    """The detector works on beside the turn: the next turn neither waits for it nor takes its words."""
+    answers = iter([(0.4, STOP), (0.0, "blue silk")])
+
+    class Hears:
+        sample_rate = RATE
+
+        async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
+            wait, words = next(answers)
+            async for _ in frames:
+                pass
+            await asyncio.sleep(wait)
+            yield SttEvent("final", words, "en", SURE)
+
+    ear = LanguageEar(lambda: Hears(), ("te", "en"), "te", turns=6, open_after_s=0.0, decides=True)
+    ear.needed, ear._wait_s = lambda: True, 5.0   # (the most patient case)
+    for own_wrote in (False, True):
+        piece, drop = ear.start()
+        piece.speech()
+        piece.put(b"\x10\x20" * 1600)
+        if own_wrote:
+            piece.end()
+        else:
+            drop()
+    before = time.monotonic()
+    verdict = await ear.verdict("te", "blue silk")
+    assert time.monotonic() - before < 0.3 and not any(refusal_kind(h.text) for h in verdict.also) and not any(refusal_kind(t) for t in ear.unread)
+    assert [refusal_kind(one.heard.text) for one in await ear.leftover() if refusal_kind(one.heard.text)] == ["stop"]
+    await ear.close()
+
+
+class Talk(call_session.CallVoiceSession):
+    def __init__(self) -> None:   # only what last_words() and hints() read
+        self.ear = None
+
+
+def ended(before: list[str], after: list[str], partial: str = "", *, seen: int = 0, acted: bool = False) -> str | None:
+    """`before`: turns that were answered; `after`: what the caller said since our last line, `seen` of it looked at when it was said."""
+    talk = Talk()
+    for text in (*before, *after[:seen]):
+        talk._a_turn(text)
+    talk.partial_words = partial
+    lines = [{"who": "assistant", "text": "Hello"}, *({"who": "caller", "text": t} for t in before), {"who": "assistant", "text": "Yes"}, *({"who": "caller", "text": t} for t in after)]
+    talk.last_words(lines, acted=acted)
+    talk.hints()
+    return None if talk.call_again.changed_their_mind else "disputed" if talk.call_again.disputed else talk.take_late_refusal()
+
+
+@pytest.mark.parametrize("seen", [0, 1, 2])
+@pytest.mark.parametrize(("after", "kind"), [
+    ([STOP, "ok bye"], "stop"), (["hello", STOP], "stop"), ([STOP, "please call me"], None), (["please call me", STOP], "stop"), (["మళ్ళీ కాల్ చేయొద్దు", "సరే అండి"], "stop"), (["blue one", "how much is it"], None),
+    (["call me", "ok bye"], None), (["డోంట్ కాల్ మీ", "సరే"], "unsure")])
+def test_everything_they_said_since_our_last_line_counts(after: list[str], kind: str | None, seen: int) -> None:
+    assert ended(["what is the price"], after, seen=seen) == kind
+    assert ended([], after, seen=seen) == kind
+
+
+def test_the_same_words_twice_are_two_turns() -> None:
+    assert ended(["ok"], ["ok", "ok"], seen=1) is None
+    talk = Talk()
+    talk._a_turn("ok")
+    talk.last_words([{"who": "assistant", "text": "a"}, {"who": "caller", "text": "ok"}, {"who": "caller", "text": "ok"}], acted=False)
+    assert [n for n, _ in talk.own_turns] == [1, 2]
+
+
+def test_a_hint_needs_no_second_recogniser() -> None:
+    assert ended(["ప్లీజ్ డోంట్ కాల్ మీ"], ["thank you"]) == "unsure"   # (a turn that was answered, by a call without one)
+    assert ended(["ప్లీజ్ డోంట్ కాల్ మీ"], ["please call me"]) is None
+
+
+@pytest.mark.parametrize(("own", "other"), [("call చేయండి", "call చేయకండి"), ("call చేయకండి", "call చేయండి"), ("please call me", STOP), (STOP, "please call me")])
+def test_one_turn_heard_both_ways_is_for_the_team(own: str, other: str) -> None:
+    again = CallAgain()
+    again.said(1, own)
+    again.heard(1, own, Heard("te", 0.99, other))
+    assert again.disputed and not again.changed_their_mind and again.take() is None, "and the call itself asks nothing"
+    again.said(2, STOP)
+    assert not again.disputed, "a clear one after it"
+    again = CallAgain()
+    again.heard(1, own, Heard("te", 0.99, other))
+    again.said(2, "please call me")
+    assert not again.disputed
+
+
+@pytest.mark.parametrize(("own", "other"), [("please call me", STOP), (STOP, "please call me")])
+@arun
+async def test_the_two_recognisers_disagree_in_the_last_turn(own: str, other: str) -> None:
+    result = await hung_up_on(Own(final=own), slow_ear([other], [0.5], sure_from=0))
+    assert looked_at(result)
+
+
+VISIT = "2026-12-28T18:00:00+05:30"
+SAID = "appointment cancel చేయకండి, రేపు ఆరింటికి వస్తాను, call చేయండి"
+
+
+@pytest.mark.parametrize("direction", ["inbound", "outbound"])
+@pytest.mark.parametrize("category", ["visit_booked", None, "do_not_call"])
+def test_an_unsure_one_keeps_the_visit_the_summary_and_the_number(direction: str, category: str | None) -> None:
+    base = outcome.deterministic(answered=True, transcript=[{"who": "assistant", "text": "రేపు సాయంత్రం 6 కి రండి"}, {"who": "caller", "text": SAID}], end_reason="caller_hung_up", voicemail=False, stop_requested=False, handover=False, stop_unsure=True)
+    raw = json.dumps({"summary": "They come tomorrow at six.", "outcome": "positive", "category": category, "visit_at": VISIT, "captured": {"name": "Asha"}, "owed": None, "stop_words": SAID})
+    result = outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((raw,)), "m", base, "te", "2026-12-27", offered_slots=[VISIT], owed=direction == "inbound")), direction)
+    assert result.summary and result.captured["visit_at"] == VISIT and result.captured["name"] == "Asha" and looked_at(result)
+    assert result.captured["next_step"] == ASK_FIRST and result.captured["follow_up"] == "question" and call_back_number.owes_a_call_back(result.captured, handover=False, do_not_call=False)
+
+
+def test_a_check_beside_another_thing_to_do_and_none_without_a_doubt() -> None:
+    lines = [{"who": "caller", "text": "send me the price"}]
+    for unsure in (True, False):
+        base = outcome.deterministic(answered=True, transcript=lines, end_reason="goodbye", voicemail=False, stop_requested=False, handover=False, stop_unsure=unsure)
+        raw = json.dumps({"summary": "x", "captured": {"do_not_call": "no"}, "owed": {"what": "Send the price", "reason": "question"}})
+        got = outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((raw,)), "m", base, "en", "2026-12-27", owed=True)), "inbound")
+        assert got.captured["next_step"] == (f"{ASK_FIRST}; Send the price" if unsure else "Send the price") and ("do_not_call" in got.captured) is unsure
+
+
+@arun
+async def test_an_outgoing_call_reaches_today_and_the_number_is_not_cleared() -> None:
+    written: list[Any] = []
+
+    class Store(FakeCallStore):
+        def record_follow_up(self, call_id: Any, why: str) -> bool:
+            written.append((why, len(self.finished)))
+            return True
+
+    class Keeper:
+        known, hung_up_on = True, False
+
+        def __getattr__(self, name: str) -> Any:
+            def noted(*_: Any) -> bool:
+                written.append(name)
+                return True
+
+            return noted
+
+    parts = replace(parts_for(), stt_for=lambda lang: Own(final="ప్లీజ్ డోంట్ కాల్ మీ"))
+    call = await Call(parts, store=Store(), outcome_llm=FakeLlm((json.dumps({"summary": "x"}),)), model="m", number_keeper=Keeper()).start()
+    await call.after_opening()
+    await call.say()
+    await until(lambda: any(t["who"] == "caller" for t in call.line.transcript), 5)
+    await call.sim.hang_up()
+    assert looked_at(await call.result())
+    assert written[0] == ("question", 0) and "keep" in written and "clear" not in written, "before the row ends"
+
+
+@arun
+async def test_a_failure_while_waiting_does_not_lose_the_hint() -> None:
+    class Breaks(Ear):
+        async def leftover(self, wait_s: float = 0.0) -> Any:
+            raise RuntimeError
+
+    ear = slow_ear(["x"], [None])
+    ear.__class__ = Breaks
+    assert looked_at(await hung_up_on(Own(final="ప్లీజ్ డోంట్ కాల్ మీ"), ear))
+
+
+@arun
+async def test_the_same_wait_when_we_end_the_call() -> None:
+    ear = slow_ear([STOP], [2.0], sure_from=0)
+    call = await Call(replace(parts_for("bye"), language_ear=lambda home: ear), outcome_llm=FakeLlm(("{}",)), model="m").start()
+    await call.after_opening()
+    await call.say()
+    result = await call.result(20)
+    assert result.end_reason == "goodbye" and (result.do_not_call or looked_at(result))
+
+
+NOT_US = [
+    "don't call the doctor", "please don't call the police, it is nothing", "do not ring the bell, call my phone", "don't ring the doorbell, the baby sleeps", "remove my old number, write the new one", "delete my old number and save this one",
+    "డాక్టర్ కి కాల్ చేయకండి", "బెల్ కొట్టకండి, ఫోన్ చేయండి", "నా పాత నంబర్ తీసేయండి, కొత్తది రాసుకోండి", "डॉक्टर को कॉल मत करना", "घंटी मत बजाना, फोन करना", "मेरा पुराना नंबर हटा दो, नया लिखो", "ಡಾಕ್ಟರ್ ಗೆ ಕಾಲ್ ಮಾಡಬೇಡಿ",
+    "ನನ್ನ ಹಳೆ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ, ಹೊಸ ನಂಬರ್ ಬರೆದುಕೊಳ್ಳಿ", SAID, "don't cancel my appointment, call me"]
+
+
+@pytest.mark.parametrize("text", NOT_US)
+def test_somebody_else_the_bell_or_an_old_number_is_no_refusal(text: str) -> None:
+    assert refusal_kind(text) is None and not refusal_hint(text)
+
+
+@pytest.mark.parametrize("text", ["don't call my husband, call me", "don't call my mother", "do not call home, call my mobile", "remove my old number"])
+def test_somebody_near_them_is_never_a_stop(text: str) -> None:
+    assert refusal_kind(text) == "unsure"
+
+
+@pytest.mark.parametrize("text", [f"{a}. {b}" for a in (NOT_US[0], NOT_US[2], NOT_US[4], NOT_US[6]) for b in (STOP, "మళ్ళీ కాల్ చేయొద్దు", "मुझे कॉल मत करना")] + ["remove my number", "don't call my number", "don't call this number again", "don't call me at home", "don't ring me"])
+def test_and_a_real_one_beside_it_still_is(text: str) -> None:
+    assert refusal_kind(text) == "stop"

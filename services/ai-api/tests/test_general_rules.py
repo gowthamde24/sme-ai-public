@@ -119,7 +119,7 @@ def test_words_our_reader_does_not_know_are_looked_at_by_a_person() -> None:
     inbound = read(odd, stop_words="Lose my contact forever")
     assert not inbound.do_not_call and inbound.captured["follow_up"] and outcome.ASK_FIRST in inbound.captured["next_step"]
     outbound = read(odd, owed_too=False, stop_words="Lose my contact forever")
-    assert outbound.do_not_call and outbound.do_not_call_unsure, "nobody dials again before the owner has looked"
+    assert not outbound.do_not_call and outbound.do_not_call_unsure and outbound.captured["do_not_call"] == outcome.ASK_FIRST, "nobody dials again before the team has looked"
     kept = read(odd, stop_words="lose my contact forever.", owed={"what": "Refund of 500", "reason": "complaint"})
     assert "Refund of 500" in kept.captured["next_step"] and kept.captured["next_step_reason"] == "complaint"
 
@@ -141,7 +141,7 @@ def test_a_complaint_with_a_word_for_calling_is_never_listed_as_sure(lines: str)
     done = read(lines)
     assert not done.do_not_call and done.captured["follow_up"] and done.captured["next_step"].startswith(outcome.ASK_FIRST)
     out = read(lines, owed_too=False)
-    assert not out.do_not_call or out.do_not_call_unsure
+    assert not out.do_not_call and out.do_not_call_unsure
     assert out.captured["do_not_call"] and out.callback_at is None
 
 
@@ -158,7 +158,7 @@ def test_a_refusal_in_two_halves_is_sure(lines: str) -> None:
 ])
 def test_a_soft_or_unusual_refusal_is_not_lost(line: str, quote: str | None) -> None:
     out = read(line, owed_too=False, stop_words=quote)
-    assert out.do_not_call and out.do_not_call_unsure
+    assert not out.do_not_call and out.do_not_call_unsure and out.captured["next_step"] == outcome.ASK_FIRST
     done = read(line, stop_words=quote, owed={"what": "Price of a cot", "reason": "question"})
     assert not done.do_not_call and done.captured["next_step"] == f"{outcome.ASK_FIRST}; Price of a cot"
 

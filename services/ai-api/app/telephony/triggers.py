@@ -401,10 +401,30 @@ def _later_only(t: str) -> bool:
     return known and len(_ONE_CALL.findall(rest)) <= 1 and _CALL_LATER.search(rest) is not None and _refusal_of(rest) is None
 
 
+# (27 Dec 2026) somebody or something else that is not to be called or rung is no word about US calling THEM: "don't call the doctor", "do not ring the bell, call my phone" were put on the do-not-call list. Taken out before the text
+# is read, so a real "do not call me" beside it still counts. DRAFTS in te, hi and kn: no native speaker has read them.
+_NOT_ABOUT_US = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:do\s+not|don't|dont|never|no\s+need\s+to)\s+(?:please\s+|ever\s+)?(?:call|phone|ring)\s+(?:(?:the|a|an|my|our|any|for|door)\s+){0,2}(?:door\s?bell|bell|doctor|ambulance|police|taxi|cab|auto|driver|plumber|electrician|watchman|security|hospital|neighbou?r)s?\b(?!\s+number)"
+    r"|(?:డాక్టర్|డాక్టరు|పోలీస్|పోలీసు|అంబులెన్స్|డ్రైవర్|ఆటో|doctor|police|ambulance|driver)\s*(?:గారి|garu|వాళ్ళ|లు)?\s*(?:కి|కు|ని|ను)\s*(?:call|phone|కాల్|ఫోన్)\s*(?:చేయ|చెయ్య)(?:ొద్దు|ద్దు|వద్దు|కండి)"
+    r"|(?:बेल|घंटी|bell)\s*मत\s*(?:बजाना|बजाओ|बजाइए|बजाइये)|(?:डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|doctor|police|ambulance|driver)\s*(?:साहब\s*|जी\s*)?को\s*(?:कॉल|फोन|फ़ोन|call|phone)\s*मत\s*(?:करना|करो|करें|कीजिए|कीजिये|करिए)"
+    r"|(?:బెల్|bell)\s*(?:కొట్ట|మోగించ|నొక్క)(?:ొద్దు|వద్దు|కండి)"
+    r"|(?:ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|doctor|police|driver)\s*(?:ಅವರಿಗೆ|ಗೆ|ರಿಗೆ)\s*(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*ಮಾಡಬೇಡಿ?|(?:ಬೆಲ್|bell)\s*(?:ಮಾಡ|ಬಾರಿಸ|ಒತ್ತ)ಬೇಡಿ?"))
+# ... somebody near them, or another phone of theirs: it may be the number we are talking to, so it is asked about, never final by itself
+_ANOTHER_OF_THEIRS = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:do\s+not|don't|dont|never)\s+(?:please\s+|ever\s+)?(?:call|phone|ring)\s+(?:(?:on|to|at|my|our|the|his|her)\s+){0,3}(?:husband|wife|mother|father|mom|mum|dad|son|daughter|brother|sister|parents|home|house|office|landline|(?:old|other|previous)\s+(?:number|phone|one))\b"
+    r"|\b(?:remove|delete|erase|cut)\s+(?:(?:my|the|that|this)\s+)?(?:old|previous|wrong)\s+(?:phone\s+|mobile\s+)?(?:number|one)\b"
+    r"|(?:పాత|తప్పు)\s*(?:ఫోన్\s*)?(?:నంబర్|నెంబర్|number)\s*(?:ని\s*)?(?:తీసేయండి|తీసెయ్యండి|(?:డిలీట్|delete)\s*(?:చేయండి|చెయ్యండి|చేసేయండి))"
+    r"|(?:पुराना|पुराने|गलत|ग़लत)\s*(?:फोन\s*)?(?:नंबर|नम्बर|number)\s*(?:को\s*)?(?:हटा(?:\s*(?:दो|दीजिए|दीजिये|दें)|ओ|इए)?|(?:डिलीट|delete)\s*(?:कर|करो)(?:\s*(?:दो|दीजिए|दें))?)"
+    r"|(?:ಹಳೆಯ|ಹಳೆ|ತಪ್ಪು)\s*(?:ಫೋನ್\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:ತೆಗೆದುಹಾಕಿ|ತೆಗೆಯಿರಿ|(?:ಡಿಲೀಟ್|delete)\s*ಮಾಡಿ)"))
+_NEW_ONE = re.compile(r"\b(?:new|write|save|note|use\s+this|take\s+this)\b|కొత్త|రాసుకో|నోట్|नया|नये|नए|लिख|ಹೊಸ|ಬರೆದು")   # ... and with the new one beside it, it is a correction and nothing else
+
+
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    text = _block_in_its_letters(_disturb_in_telugu(_norm(text)))
+    text = _NOT_ABOUT_US.sub(" ", _block_in_its_letters(_disturb_in_telugu(_norm(text))))
+    if (rest := _ANOTHER_OF_THEIRS.sub(" ", text)) != text:
+        return refusal_kind(rest) or (None if _NEW_ONE.search(rest) else "unsure")
     heard = {_refusal_of(t) for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
 
@@ -441,12 +461,15 @@ _HINT_AWAY = re.compile(unicodedata.normalize("NFC", r"\b(?:disturb(?:ing)?|spam
                         r"|(?:నంబర్|నెంబర్)[^.?!]*(?:డిలీట్|బ్లాక్|తీసేయ|తీసెయ్య)|(?:नंबर|नम्बर)[^.?!]*(?:डिलीट|ब्लॉक|हटा)|(?:ನಂಬರ್|ನಂಬರು)[^.?!]*(?:ಡಿಲೀಟ್|ಬ್ಲಾಕ್|ತೆಗೆ)"))
 
 
-_HINT_NOTHING = re.compile(r"\bsorry\s+(?:to|for)\s+disturb(?:ing)?\b|\b(?:do\s+not|don't|dont)\s+(?:forget|worry|know|have|hesitate|cut)\b|\b(?:bus|metro)\s+stop\b")
+_HINT_NOTHING = re.compile(r"\bsorry\s+(?:to|for)\s+disturb(?:ing)?\b|\b(?:do\s+not|don't|dont)\s+(?:forget|worry|know|have|hesitate|cut)\b|\b(?:bus|metro)\s+stop\b"
+                           r"|(?:\bcancel|క్యాన్సిల్|కాన్సిల్|कैंसल|कैंसिल|ಕ್ಯಾನ್ಸಲ್)\s*(?:చేయ|చెయ్య)?(?:కండి|ొద్దు|వద్దు|ద్దు)|(?:\bcancel|कैंसल|कैंसिल)\s*मत|(?:\bcancel|ಕ್ಯಾನ್ಸಲ್)\s*ಮಾಡಬೇಡಿ?|\b(?:do\s+not|don't|dont)\s+cancel\b")
 
 
 def refusal_hint(text: str) -> bool:
     """Could this turn have been a "do not call me" that was written down badly? Only where refusal_kind() finds none (that one is acted on in the call itself), and never for a clear "please call" or "not now, call later"."""
-    t = _HINT_NOTHING.sub(" ", _norm(text))
+    t = _HINT_NOTHING.sub(" ", _NOT_ABOUT_US.sub(" ", _norm(text)))
+    if (rest := _ANOTHER_OF_THEIRS.sub(" ", t)) != t and _NEW_ONE.search(rest):
+        t = rest
     if not (_HINT_AWAY.search(t) or (_HINT_NO.search(t) and (_CALLING_RE.search(t) or "ಕರೆ" in t))):
         return False
     return refusal_kind(text) is None and not not_now_but_later(text) and not wants_call(text)

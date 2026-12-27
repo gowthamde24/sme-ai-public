@@ -306,7 +306,7 @@ class PracticeCallSession(CallVoiceSession):
 
     is_practice = True
     is_phone = False   # only labels the turn's log line: a rehearsal must not mix into the figures of real calls
-    would_do_not_call: str | None = None   # "yes" | "unsure": a real call with these words would put the person on the do-not-call list (shown to the owner)
+    would_do_not_call: str | None = None   # "yes" | "unsure": a real call with these words would put the person on the do-not-call list, or have the team check it (shown to the owner)
     end_after_turn = False   # the call is closing (the model's end mark, "stop", or "give me a person", as on a real line): this turn's line plays, then the session ends
 
     def note_event(self, name: str) -> None:

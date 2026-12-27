@@ -503,7 +503,8 @@ async def test_a_whole_call_keeps_the_do_not_call_me_whatever_was_heard_joined(f
     assert len(turns) == 3 and joined == joins, "nothing from before the refusal is heard after it"
     if not call.line.over:
         await call.sim.hang_up()
-    assert (await call.result()).do_not_call is True
+    result = await call.result()
+    assert result.do_not_call or result.do_not_call_unsure   # (27 Dec 2026: what only the detector heard, and undecided, is for the team to check)
 
 
 # ---- one wait a turn, connections, and what the service did ------------------------------------------------------------------------------------------------
