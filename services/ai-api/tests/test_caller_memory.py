@@ -11,7 +11,7 @@ import time
 import uuid
 from datetime import datetime, timedelta
 from datetime import time as dtime
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
@@ -237,7 +237,8 @@ def test_the_same_name_in_other_letters(a: str, b: str, same: bool) -> None:
 class MemoryStore(FakeStore):
     def __init__(self, answer: Any, *, wait_s: float = 0.0) -> None:
         super().__init__()
-        self.answer, self.wait_s, self.read = answer, wait_s, cast(list[Any], [])
+        self.answer, self.wait_s = answer, wait_s
+        self.read: list[Any] = []
 
     def caller_memory(self, tenant_id: uuid.UUID, phone: str) -> Any:
         self.read.append((tenant_id, phone))
@@ -415,7 +416,7 @@ def test_the_switch_is_off_unless_it_is_set() -> None:
 def test_the_practice_calls_are_well_formed() -> None:
     import tests.test_phone_exam as exam
 
-    E = exam.E  # noqa: N806
+    E: Any = vars(exam)["E"]  # noqa: N806
 
     doc = E.prepared(E.load(E.ROOT / "tests/evals/phone_exam/caller_memory.json"))
     assert E.problems(doc) == [] and {c["language"] for c in doc["cases"]} == {"te", "hi", "kn", "en"} and len(doc["cases"]) >= 30
