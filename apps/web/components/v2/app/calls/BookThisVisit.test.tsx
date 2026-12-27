@@ -91,6 +91,24 @@ describe("the form", () => {
     await press("Book visit");
     expect(book).toHaveBeenCalledWith({ callId: C, date: "2026-12-28", slot: "15:30", name: "" });
   });
+  it("the agreed time is full, or not a time of that day: one sentence says so, nothing is picked, and it can be booked only after another choice (owner, 27 Dec 2026)", async () => {
+    const day = (date: string) => ({ ok: true as const, slots: { ...slotsJson(date), slots: slotsJson(date).slots.map((x) => (x.start === "11:00" ? { ...x, free: 0 } : { ...x, free: 1 })) } });
+    for (const [at, line] of [["2026-12-28T05:30:00Z", "11 am is full. Pick another time."], ["2026-12-28T00:30:00Z", "6 am is not a visit time on this day. Pick another time."]] as const) {
+      const book = okBook();
+      slots.mockImplementationOnce(async (date: string) => day(date));
+      draw({ a: asked({ at }), book });
+      await press("Book this visit");
+      expect(await screen.findByText(line)).toBeInTheDocument();
+      expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+      expect(screen.queryByText(/The time the caller agreed/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Book visit" })).toBeDisabled();
+      await press(/^12 pm/);
+      expect(screen.queryByText(line)).toBeNull();
+      await press("Book visit");
+      expect(book).toHaveBeenCalledWith({ callId: C, date: "2026-12-28", slot: "12:00", name: "" });
+      cleanup();
+    }
+  });
   it("a booking: the day and time, 'Already a customer', Open visits; the page is read again and Today is told", async () => {
     const onBooked = vi.fn();
     const book = vi.fn(async () => ({ ok: true as const, message: "Visit booked: Sat, 27 Dec, 11:00", existing: "Already a customer: Lakshmi Devi" }));

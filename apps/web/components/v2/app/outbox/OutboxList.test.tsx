@@ -8,12 +8,13 @@ import { parseOutboxSummary, type OutboxMessage, type OutboxSummary } from "@/li
 import { PRICE_JSON, SENT_JSON } from "@/lib/api/outbox-fixtures";
 
 import type { Role } from "../today/types";
+import { cardsOf } from "./message-card";
 import { OutboxList, historyOf } from "./OutboxList";
 import { BASE, FAILED, HELD, NOW, SENT, STOPPED, WAITING, WORDS, fakeOutboxActions, msg } from "./outbox-test-kit";
 import type { OutboxTab } from "./reasons";
 
 const show = (items: OutboxMessage[], { tab = "waiting" as OutboxTab, role = "owner" as Role, actions = fakeOutboxActions(), counts = null as OutboxSummary | null, quiet = null as { start: number; end: number } | null, filtered = false, lang = "en" } = {}) => {
-  render(<OutboxList items={items} tab={tab} role={role} words={WORDS} lang={lang} now={NOW} actions={actions} leadBase={`${BASE}/leads`} counts={counts} quiet={quiet} filtered={filtered} />);
+  render(<OutboxList cards={cardsOf(items, WORDS, "", role === "owner" || role === "admin")} items={items} tab={tab} role={role} words={WORDS} lang={lang} now={NOW} actions={actions} leadBase={`${BASE}/leads`} counts={counts} quiet={quiet} filtered={filtered} />);
   return actions;
 };
 const open = async (name: RegExp | string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
@@ -38,7 +39,7 @@ describe("the real history of a message (job BE on BB's events)", () => {
     await open(/DEMO Lakshmi Textiles/);
     expect(actions.detail).toHaveBeenCalledWith(SENT().id);
     const ol = document.querySelector("[data-history]") as HTMLElement;
-    expect(ol).toHaveAttribute("data-history", "events");
+    await vi.waitFor(() => expect(ol).toHaveAttribute("data-history", "events")); // its words are a chunk of their own
     expect(Array.from(ol.querySelectorAll("li")).map((li) => li.textContent)).toEqual([
       "13 Oct, 8:30 am · Made by your assistant",
       "13 Oct, 8:30 am · Waits for a person: Not a routine message",
@@ -376,7 +377,8 @@ describe("the person first, in every tab (owner, 27 Dec 2026: every card said 'a
     ["blocked", STOPPED()],
     ["blocked", FAILED()],
   ] as [OutboxTab, OutboxMessage][])("%s: the name is the heading and opens the chat; the preview is not the shop's own name; the opened message keeps both", async (tab, m) => {
-    render(<OutboxList shop="Lakshmi Narasimha Silks" items={[{ ...m, customer: "Meena R", text: CONFIRMATION }]} tab={tab} role="owner" words={WORDS} lang="en" now={NOW} actions={fakeOutboxActions()} leadBase={`${BASE}/leads`} />);
+    const sent = [{ ...m, customer: "Meena R", text: CONFIRMATION }];
+    render(<OutboxList cards={cardsOf(sent, WORDS, "Lakshmi Narasimha Silks", true)} items={sent} tab={tab} role="owner" words={WORDS} lang="en" now={NOW} actions={fakeOutboxActions()} leadBase={`${BASE}/leads`} />);
     const row = screen.getByRole("listitem");
     const name = within(within(row).getByRole("heading", { level: 2 })).getByRole("link", { name: "Meena R" });
     expect(name).toHaveAttribute("href", `${BASE}/chats/${m.lead_id}`);

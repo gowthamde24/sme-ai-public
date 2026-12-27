@@ -58,5 +58,8 @@ function one(m: readonly Person[]): Person {
   };
 }
 
+/** How many calls the rows leave out because the same person asked again for the same visit: Today's number is the rows a person has to handle (owner, 27 Dec 2026). */
+export const repeatsIn = (needs: readonly NeedsCard[] | null): number => (needs ?? []).reduce((n, c) => n + (c.type === "person" ? (c.also?.length ?? 0) : 0), 0);
+
 /** How many visits wait for a person, as rows on Today (the same person who asked five times is one). */
 export const visitsWaiting = (needs: readonly NeedsCard[] | null): number | null => (needs === null ? null : needs.filter(isVisitCard).length);

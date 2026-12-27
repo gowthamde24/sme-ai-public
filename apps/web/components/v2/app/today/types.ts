@@ -27,8 +27,8 @@ export type NeedsYouItem = Omit<ApiNeedsYouItem, "kind" | "target" | "agent"> & 
   /** A Lead Finder business (owner, 5 Nov): its area, rating and fit after the name ("Jayanagar · 4.6★ · fit 93"), "Needs OK" as a small badge when it is one of the first calls, and Call / Skip on the row. */
   prospect?: { area: string | null; rating: number | null; needsOk: boolean; /** For "Call from your phone" (a tel: link); null = no number. */ phone?: string | null; /** The lead made from this business, when there is one ("Plan a visit" opens the visits page for it). */ leadId?: string | null };
 };
-/** How many things a card stands for in the count of "Needs you" (a caller who asked in five calls for the same visit is one row and five things: the menu counts the calls). */
-export const weightOf = (c: NeedsCard): number => (c.type === "person" ? 1 + (c.also?.length ?? 0) : c.type === "item" && typeof c.item.count === "number" && c.item.count > 0 ? c.item.count : 1);
+/** How many things a card stands for in the count of "Needs you" (a "11 more prospects" row is 11; a caller who asked in five calls for the same visit is one). */
+export const weightOf = (c: NeedsCard): number => (c.type === "item" && typeof c.item.count === "number" && c.item.count > 0 ? c.item.count : 1);
 export type RecentItem = RecentStep & { href: string };
 export type AgentRow = AgentStatus;
 /**

@@ -203,6 +203,8 @@ class NavCountsOut(_Out):
     as_of: datetime
     # added 22 Dec 2026: true = a follow-up policy is in force for the workspace today (and the follow-ups job is on); false = none; null = could not be read, or not for this role (Viewer)
     followups_on: bool | None = None
+    # added 27 Dec 2026: how many repeated visit requests (same person, same time) `needs_you` already leaves out; null = none were looked for (or the read failed)
+    visit_repeats: int | None = None
 
 
 class BriefingOut(_Out):

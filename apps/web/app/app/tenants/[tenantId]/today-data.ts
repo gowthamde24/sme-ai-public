@@ -15,7 +15,7 @@ import { readDigest } from "./outbox-digest";
 import { readProposals, readSending, readStore, readWeek } from "./today-visits";
 import { targetPaths } from "./target-path";
 import { readAgentsCached, readTodayCached } from "./today-read";
-import { callerNameOf, groupVisits } from "@/components/v2/app/today/visit-group";
+import { callerNameOf, groupVisits, repeatsIn } from "@/components/v2/app/today/visit-group";
 import { indiaDay, indiaHhmm } from "@/components/v2/app/today/time";
 import type { LeadDeskToday } from "./lead-desk-today";
 
@@ -98,7 +98,8 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
       const c = calls?.get(i.id);
       return { type: "call", key, at: i.at, id: i.id, customer, city: i.city, request: c ? { reason: c.reason, language: c.language } : null };
     });
-    data.needs = groupVisits(data.needs); // the same person, the same visit time: one row
+    data.needs = groupVisits(data.needs); // the same person, the same visit time: one row, and one thing in the number
+    if (typeof data.cards.waiting === "number") data.cards = { ...data.cards, waiting: Math.max(0, data.cards.waiting - repeatsIn(data.needs)) };
     data.recent = t.recent.map((r): RecentItem => ({ ...r, href: where(r.target) }));
     // the visits Agent OWL proposed wait for a person as well: they follow the API's own items. The API's `waiting` already counts them (job AY), so nothing is added to it here: the badge is the API's number.
     if (proposals.status === "fulfilled" && proposals.value.length > 0) data.needs = [...(data.needs ?? []), ...proposals.value];

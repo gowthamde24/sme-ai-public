@@ -53,6 +53,13 @@ describe("the briefing drawn before Lead Desk has answered says what it says aft
     expect(full(r, desk, NO_COUNTS).waiting).toBe(3);
   });
 
+  it("the same person asking three times for one visit is one row and one in the number, with an API that leaves the repeats out and with one that does not yet", () => {
+    const again: NeedsCard = { type: "person", key: "visit_requested-1", at: "2026-11-19T05:00:00Z", id: "1", customer: "Meena", city: null, leadHref: null, gist: null, visitAt: "2026-11-20T05:30:00Z", bookHref: "/v", also: ["2", "3"] };
+    const old = { ...NO_COUNTS, needsYou: 5 };
+    expect(light(raw([again], 5), old).waiting).toBe(3);
+    expect(light(raw([again], 5), { ...old, needsYou: 3, visitRepeats: 2 }).waiting).toBe(3);
+  });
+
   it("with the menu's number known it is that number either way", () => {
     const r = raw([quote("a", "2026-11-17T05:00:00Z")], 1);
     expect(light(r).waiting).toBe(5);

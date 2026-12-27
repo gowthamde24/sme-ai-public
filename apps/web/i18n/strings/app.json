@@ -3801,6 +3801,17 @@
    "kn": "reviewed"
   }
  },
+ "today.title.visitcall.row": {
+  "en": "{customer}, visit {when}",
+  "te": "{customer}, విజిట్ {when}",
+  "hi": "{customer}, विज़िट {when}",
+  "kn": "{customer}, ಭೇಟಿ {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.title.visitcall.notime": {
   "en": "{customer} wants to visit",
   "te": "{customer} రావాలనుకుంటున్నారు",
@@ -5471,6 +5482,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "visits.slot.taken": {
+  "en": "{time} is full. Pick another time.",
+  "te": "{time} నిండిపోయింది. వేరే టైమ్ ఎంచుకోండి.",
+  "hi": "{time} भरा है। कोई दूसरा समय चुनें।",
+  "kn": "{time} ತುಂಬಿದೆ. ಬೇರೆ ಸಮಯ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "visits.slot.notime": {
+  "en": "{time} is not a visit time on this day. Pick another time.",
+  "te": "ఈ రోజు {time}కి విజిట్ టైమ్ లేదు. వేరే టైమ్ ఎంచుకోండి.",
+  "hi": "इस दिन {time} विज़िट का समय नहीं है। कोई दूसरा समय चुनें।",
+  "kn": "ಈ ದಿನ {time} ಭೇಟಿಯ ಸಮಯವಲ್ಲ. ಬೇರೆ ಸಮಯ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.closed.date": {

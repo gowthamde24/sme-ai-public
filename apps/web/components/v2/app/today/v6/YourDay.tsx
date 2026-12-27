@@ -94,12 +94,16 @@ export default function YourDay({ view, words, tenantId, mockLive, liveCalls = [
             ))}
             {view.now ? (
               <At s={{ left: `${view.now.pct}%`, top: -4, bottom: 0 }}>
-                <span data-part="now-line" className="relative block h-full w-0.5 -translate-x-1/2 bg-ink">
-                  <span className="absolute right-1.5 top-0.5 whitespace-nowrap rounded-md bg-ink px-1.5 text-[10.5px] font-extrabold text-bg">{t("tv6.day.now", { time: view.now.time })}</span>
-                </span>
+                <span data-part="now-line" className="block h-full w-0.5 -translate-x-1/2 bg-ink" />
               </At>
             ) : null}
           </div>
+          {view.now ? (
+            // under the line, between the track and the hours: never over the name of a visit; it slides with the time, so it stays inside the card at both ends
+            <At s={{ left: `${view.now.pct}%`, bottom: 14, transform: `translateX(-${view.now.pct}%)` }}>
+              <span data-part="now-label" className="block whitespace-nowrap rounded-md bg-ink px-1.5 text-[10.5px] font-extrabold text-bg">{t("tv6.day.now", { time: view.now.time })}</span>
+            </At>
+          ) : null}
           <div className="absolute inset-x-0 bottom-[-4px] h-3.5" aria-hidden="true">
             {view.hours.map((h) => (
               <At key={h.label} s={{ left: `${h.pct}%` }}>

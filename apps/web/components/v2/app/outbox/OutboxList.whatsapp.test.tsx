@@ -8,6 +8,7 @@ import type { DecisionResult } from "../today/actions-types";
 import { SENT_JSON } from "@/lib/api/outbox-fixtures";
 
 import type { Role } from "../today/types";
+import { cardsOf } from "./message-card";
 import { OutboxList } from "./OutboxList";
 import { BASE, NOW, WORDS, fakeOutboxActions, msg } from "./outbox-test-kit";
 
@@ -17,7 +18,7 @@ const APPROVED = (over: Record<string, unknown> = {}) => msg(SENT_JSON, { id: ID
 
 function show(items: OutboxMessage[], { role = "owner" as Role, whatsappBase = BASE as string | null, markSent = vi.fn(async (): Promise<DecisionResult> => ({ ok: true, message: "Marked as sent by you." })) } = {}) {
   const actions = { ...fakeOutboxActions(), markSent };
-  render(<OutboxList items={items} tab="scheduled" role={role} words={WORDS} lang="en" now={NOW} actions={actions} leadBase={`${BASE}/leads`} whatsappBase={whatsappBase} />);
+  render(<OutboxList cards={cardsOf(items, WORDS, "", role === "owner" || role === "admin")} items={items} tab="scheduled" role={role} words={WORDS} lang="en" now={NOW} actions={actions} leadBase={`${BASE}/leads`} whatsappBase={whatsappBase} />);
   return markSent;
 }
 const openRow = async () => act(async () => fireEvent.click(screen.getByRole("button", { name: /DEMO Lakshmi Textiles/ })));

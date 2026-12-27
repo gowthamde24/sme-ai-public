@@ -199,6 +199,18 @@ def needs_item(row: dict[str, Any]) -> NeedsYouItem:
         raise _bad("notification") from None
 
 
+def visit_repeats(runtime: Any, token: str, tenant_id: uuid.UUID, needs: list[NeedsYouItem]) -> int:
+    """How many of the waiting visit requests only repeat another one: the same person (the number they called from, as a label) and the same visit time, to the minute. Today draws them as ONE row "asked 3 times", so they are one thing to handle
+    (owner, 27 Dec 2026). A call without a kept number is a person of its own."""
+    asked = [i for i in needs if i.kind == "visit_requested" and i.target.type == "phone_call"]
+    read = getattr(getattr(runtime, "calls", None), "same_callers", None)
+    if read is None or len(asked) < 2:
+        return 0
+    who = read(token, tenant_id, [i.target.id for i in asked])
+    known = [(who[i.target.id], i.ref[:16]) for i in asked if i.target.id in who]
+    return len(known) - len(set(known))
+
+
 _PEOPLE_READ = ("outbox_message", "call_request", "lead")
 
 

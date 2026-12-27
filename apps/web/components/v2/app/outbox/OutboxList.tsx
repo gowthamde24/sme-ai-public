@@ -14,12 +14,12 @@ import { fitsInLink } from "@/lib/whatsapp/limit";
 import { MessagePhotos } from "../catalogue/MessagePhotos";
 import { OrbMark } from "../mark/OrbMark";
 import type { DecisionResult } from "../today/actions-types";
-import { customerName } from "../today/customer-name";
 import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { badge, card, errorLine, field, label as fieldLabel, okLine, primary, quiet, secondary } from "../visits/styles";
-import { previewOf, reasonKey, stepFor, toneOf, whyBlocked, type OutboxTab } from "./reasons";
-import { eventLines, type QuietHours } from "./outbox-events";
+import type { MessageCard } from "./message-card";
+import { reasonKey, toneOf, type OutboxTab } from "./reasons";
+import type { QuietHours } from "./outbox-events";
 import { stamp } from "./outbox-time";
 
 export type OutboxActions = {
@@ -34,7 +34,7 @@ export type OutboxActions = {
   detail: (id: string) => Promise<{ ok: true; events: OutboxEvent[] } | { ok: false }>;
 };
 
-type Ctx = { whatsappBase: string | null; words: TodayWords; lang: string; now: number; role: Role; quiet: QuietHours; actions: OutboxActions | null; leadHref: (id: string) => string; chatHref: (id: string) => string; /** the workspace's path */ base: string; /** the business's name: never the preview of a message */ shop: string; decide: (id: string, run: () => Promise<DecisionResult>) => Promise<void>; problems: Readonly<Record<string, NonNullable<Problem>>> };
+type Ctx = { whatsappBase: string | null; words: TodayWords; lang: string; now: number; role: Role; quiet: QuietHours; actions: OutboxActions | null; leadHref: (id: string) => string; chatHref: (id: string) => string; /** the workspace's path */ base: string; /** what each card says first, by message (message-card.ts, worked out on the server) */ cards: Readonly<Record<string, MessageCard>>; decide: (id: string, run: () => Promise<DecisionResult>) => Promise<void>; problems: Readonly<Record<string, NonNullable<Problem>>> };
 type Problem = { text: string; mfa: boolean } | null;
 const MAX_WORDS = 3000;
 
@@ -71,16 +71,14 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
   const [busy, setBusy] = React.useState(false);
   const [local, setProblem] = React.useState<Problem>(null);
   const problem = local ?? ctx.problems[m.id] ?? null;
-  const customer = customerName(m.customer, words);
-  const why = whyBlocked(m);
-  const step = stepFor(m, ctx.role === "owner" || ctx.role === "admin");
-  // the real history, read the first time the row is opened (in the click, not in an effect); until then, or if it cannot be read, the one made from the message's own times
-  const [events, setEvents] = React.useState<OutboxEvent[] | "loading" | "failed" | null>(null);
+  const { name: customer, preview, why, step } = ctx.cards[m.id];
+  // the words of the history are a chunk of their own (nobody needs them before a message is opened); the real history, read the first time the row is opened (in the click, not in an effect); until then, or if it cannot be read, the one made from the message's own times
+  const [events, setEvents] = React.useState<{ at: string; text: string }[] | "loading" | "failed" | null>(null);
   function loadHistory() {
     if (events !== null || ctx.actions === null) return;
     setEvents("loading");
-    ctx.actions.detail(m.id).then(
-      (r) => setEvents(r.ok ? r.events : "failed"),
+    Promise.all([ctx.actions.detail(m.id), import("./outbox-events")]).then(
+      ([r, ev]) => setEvents(r.ok ? ev.eventLines(r.events, words, ctx.now, ctx.lang, ctx.quiet) : "failed"),
       () => setEvents("failed"),
     );
   }
@@ -133,7 +131,7 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
         <span id={`${bodyId}-sum`} className="flex min-w-0 flex-1 flex-col gap-2">
           {why ? <span data-part="why-blocked" className="text-base font-medium text-ink">{say(words, why)}</span> : null}
           <span lang={m.language} data-part="preview" className="line-clamp-2 text-base text-muted [overflow-wrap:anywhere]">
-            {previewOf(text, ctx.shop)}
+            {text === m.text ? preview : text}
           </span>
           <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
             <span className={`${badge} ${toneOf(m)}`}>{say(words, reasonKey(m.reason))}</span>
@@ -219,7 +217,7 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
             <h2 className="mb-1.5 text-sm font-semibold">{say(words, "outbox.history")}</h2>
             {events === "loading" ? <p className="text-sm text-muted">{say(words, "today.act.working")}</p> : null}
             <ol className="flex flex-col gap-1 border-l-2 border-line pl-3 text-sm" aria-label={say(words, "outbox.history")} data-history={Array.isArray(events) ? "events" : "derived"}>
-              {(Array.isArray(events) ? eventLines(events, words, ctx.now, ctx.lang, ctx.quiet) : historyOf(m, ctx)).map((h, i) => (
+              {(Array.isArray(events) ? events : historyOf(m, ctx)).map((h, i) => (
                 <li key={`${h.at}-${i}`} className="[overflow-wrap:anywhere]">
                   {h.text}
                 </li>
@@ -306,7 +304,7 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
  * factor (the refusal says so and points at Security). A decision takes the row off the list at once and a note says what really happened; a refusal puts it back with the reason. In the Scheduled tab the Owner and Admin
  * also have "Send what is due now". Nothing here shows a number: the API gives none.
  */
-export function OutboxList({ items, tab, role, words, lang, now, actions, leadBase, whatsappBase = null, counts = null, quiet = null, filtered = false, shop = "" }: { /** The business's name. */ shop?: string; items: readonly OutboxMessage[]; tab: OutboxTab; role: Role; words: TodayWords; lang: string; now: number; actions: OutboxActions | null; leadBase: string; /** The workspace's path, when OUTBOX_WHATSAPP is on: "Open in WhatsApp" links to `<base>/outbox/<id>/whatsapp` */ whatsappBase?: string | null; counts?: OutboxSummary | null; quiet?: QuietHours; filtered?: boolean }) {
+export function OutboxList({ items, tab, role, words, lang, now, actions, leadBase, whatsappBase = null, counts = null, quiet = null, filtered = false, cards }: { cards: Readonly<Record<string, MessageCard>>; items: readonly OutboxMessage[]; tab: OutboxTab; role: Role; words: TodayWords; lang: string; now: number; actions: OutboxActions | null; leadBase: string; /** The workspace's path, when OUTBOX_WHATSAPP is on: "Open in WhatsApp" links to `<base>/outbox/<id>/whatsapp` */ whatsappBase?: string | null; counts?: OutboxSummary | null; quiet?: QuietHours; filtered?: boolean }) {
   const base = leadBase.replace(/\/leads$/, "");
   const router = useRouter();
   const [hidden, setHidden] = React.useState<ReadonlySet<string>>(new Set());
@@ -344,7 +342,7 @@ export function OutboxList({ items, tab, role, words, lang, now, actions, leadBa
     },
     [router, words],
   );
-  const ctx: Ctx = { whatsappBase, words, lang, now, role, quiet, actions, leadHref: (id) => `${leadBase}/${id}`, chatHref: (id) => `${base}/chats/${id}`, base, shop, decide, problems };
+  const ctx: Ctx = { whatsappBase, words, lang, now, role, quiet, actions, leadHref: (id) => `${leadBase}/${id}`, chatHref: (id) => `${base}/chats/${id}`, base, cards, decide, problems };
   const shown = items.filter((m) => !hidden.has(m.id));
   const may = (role === "owner" || role === "admin") && actions !== null;
 
