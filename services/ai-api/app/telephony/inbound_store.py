@@ -135,6 +135,11 @@ class InboundStore:
         out = self._call("phone_call_match_person", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone})
         return isinstance(out, dict) and out.get("tied") is True
 
+    def caller_memory(self, tenant_id: uuid.UUID, phone: str) -> dict[str, Any]:
+        """What the assistant may know about the person with this number (caller_memory.py). One read at the start of an incoming call; the number is compared in the database and stored nowhere."""
+        out = self._call("phone_caller_memory", {"p_tenant_id": str(tenant_id), "p_phone": phone})
+        return out if isinstance(out, dict) else {}
+
     def keep_hung_up(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, keys: dict[str, Any], also: dict[str, Any], why: str, seconds: int) -> bool:
         """The number of a caller nobody could help (HUNG_UP_CALL_BACK, migration 20261231998838). Never logged. False when the database would not keep it (stopped, not a customer, already waiting)."""
         out = self._call("phone_hung_up_record", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_keys": keys, "p_also": also, "p_why": why, "p_seconds": seconds})

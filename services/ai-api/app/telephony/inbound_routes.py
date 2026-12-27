@@ -62,6 +62,7 @@ from app.telephony import (
     call_back_number,
     call_samples,
     caller_guard,
+    caller_memory,
     exotel,
     fact_pack,
     gate,
@@ -142,6 +143,7 @@ class InboundService:
     hand_over_on: bool = False   # CALL_HAND_OVER: a shop may have a caller who asks for a person connected to the owner's phone (app/telephony/hand_over.py); off: nothing is read, somebody calls back
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     hung_up_call_back: bool = False   # HUNG_UP_CALL_BACK: a caller who hung up before they were helped (or whom we could not take) is an entry in "Needs you" with the number, 7 days, for a person to call; off: nothing about it is written
+    caller_memory: bool = False   # CALLER_MEMORY: the assistant knows a returning caller (caller_memory.py). Off: nothing is asked and the instructions are those of before
     history_match: bool = False   # CALL_HISTORY_MATCH: at the end of an incoming call its number is compared with the saved contacts, so the call is in that person's history; the number is not stored. Off: not asked
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
     capacity: CapacityAlarm | None = None   # tells the staff that the lines are nearly full or that calls were refused; None: nobody is told (tests)
@@ -800,6 +802,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         line.translator = english_lines(bv, inbound=outbound is None)
     log.info("%s_inbound admitted rule=%s", provider, decision.rule)
     tenant = decision.tenant_id
+    # who rings (CALLER_MEMORY): nobody waits for it, the first answer has it (caller_memory.py). Never for a call of ours, or a number that a forward has hidden
+    memory = caller_memory.begin(service.caller_memory and outbound is None and not caller_marks(service.gate_settings, start, outbound)[1], service.store, tenant, normalise(getattr(start, "from_number", None)))
     # our cap on Cartesia (app/voice/budget.py): the call's allowance is reserved now, AFTER admission (a refused call writes nothing), while the call is being set up and the greeting starts
     budget = service.budget
     reserving: asyncio.Future[Hold] | None = asyncio.ensure_future(asyncio.to_thread(budget.reserve, PER_CALL, "call")) if budget is not None else None
@@ -886,7 +890,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
                                 on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper,
                                 samples=_samples_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), prepared.may_send_media) if outbound is None else None,
-                                visit_message=asks_whatsapp,
+                                visit_message=asks_whatsapp, memory=memory,
                                 transfer_to=_transfer_to(service, tenant, start, outbound))
         outcome_name, cost = result.outcome or result.state, result.cost_paise
         if outbound is not None and outbound.kind == return_words.KIND:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import importlib
+import importlib.util
 import json
 import os
 import sys
@@ -289,6 +290,12 @@ async def one_call(case: dict[str, Any], business: dict[str, Any], *, key: str |
     inputs = await inbound_routes.gather_call_inputs(service, tenant, caller=CALLER)
     language = inputs.start_language or service.language
     parts, _ = inbound_routes.build_call_parts(service, bv, business["name"], language, inputs)
+    remembered: dict[str, Any] = {}
+    if case.get("caller") is not None and importlib.util.find_spec("app.telephony.caller_memory") is not None:   # a returning caller (CALLER_MEMORY): what the database would answer about them
+        memory_module = importlib.import_module("app.telephony.caller_memory")
+        known = memory_module.from_row({"known": True, **case["caller"]}, store.now.astimezone(memory_module.IST).date())
+        if known is not None:
+            remembered = {"memory": memory_module.CallerMemory(known)}
     caller = Caller([t["say"] for t in case["turns"]])
     parts.stt_for = lambda _language: TypedStt(caller)
     talk = Asked(AnthropicStream(key, max_tokens=REPLY_MAX_TOKENS, client=client) if key else None, meter, FAKE[case["language"]], fact_pack.tokens)
@@ -301,7 +308,7 @@ async def one_call(case: dict[str, Any], business: dict[str, Any], *, key: str |
     await line.open(5.0)
     keeper = call_back_number.NumberKeeper(store, tenant, CALLER)
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="inbound", language=language, business=business["name"], max_call_s=int(CALL_TIMEOUT_S), visit_slots=tuple(str(s["starts_at"]) for s in inputs.slots if s.get("starts_at")), number_from="incoming")
-    call = asyncio.ensure_future(run_call(plan, line, parts, store, ledger=Ledger(limits), model=model, outcome_llm=record, today=lambda: store.now.date().isoformat(), number_keeper=keeper))
+    call = asyncio.ensure_future(run_call(plan, line, parts, store, ledger=Ledger(limits), model=model, outcome_llm=record, today=lambda: store.now.date().isoformat(), number_keeper=keeper, **remembered))
     began, error = time.monotonic(), ""
     while not call.done():
         await asyncio.sleep(0.05)

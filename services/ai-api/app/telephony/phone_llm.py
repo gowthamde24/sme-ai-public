@@ -30,6 +30,7 @@ from app.telephony import (
     apology,
     call_back_number,
     call_samples,
+    caller_memory,
     closing,
     general_rules,
     language_rule,
@@ -81,6 +82,7 @@ class PhoneLlm:
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.samples: call_samples.CallSamples | None = None   # photos on WhatsApp during the call (CALL_SAMPLES and the business's own choice); None or not on: nothing here changes
+        self.memory: caller_memory.CallerMemory | None = None   # what is known about a returning caller (CALLER_MEMORY); None: nothing here changes
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
@@ -261,6 +263,9 @@ class PhoneLlm:
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         """The reply (`_reply`), counted for the end of the call."""
         before, wrote = self._language(), ""
+        if self.memory is not None:
+            last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
+            system = self.memory.for_turn(system, [last, *self.also_heard()], next((m["content"] for m in reversed(messages) if m.get("role") == "assistant"), ""))
         try:
             async with aclosing(self._reply(system, messages, model)) as pieces:
                 async for piece in pieces:

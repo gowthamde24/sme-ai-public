@@ -178,6 +178,8 @@ def holds(name: str, text: str, listed: set[int]) -> bool:
         return promised(text) or bool(_CALL_BACK.search(text))
     if word == "promise":
         return promised(text)
+    if word == "says":   # one of these words, as they stand ("says:maroon|మెరూన్")
+        return any(w.casefold() in text.casefold() for w in arg.split("|"))
     if word == "question":
         return bool(_QUESTION.search(text))
     if word == "not_available":
@@ -199,7 +201,7 @@ def holds(name: str, text: str, listed: set[int]) -> bool:
     return bool(_WORDS[word].search(text))
 
 
-TURN_WORDS = frozenset(WORDS) | {"amount", "other_amount", "percent", "promise", "question", "question_or_promise", "offers_call_back", "running_percent", "knows", "not_available", "not_possible", "human"}
+TURN_WORDS = frozenset(WORDS) | {"says", "amount", "other_amount", "percent", "promise", "question", "question_or_promise", "offers_call_back", "running_percent", "knows", "not_available", "not_possible", "human"}
 END_WORDS = frozenset({"task", "handover", "visit", "do_not_call"})
 RULE_OF = {"task": "R6", "promise": "R6", "handover": "R8", "visit": "R5", "ten": "R14", "seven": "R14", "ai": "R18", "human": "R18", "refund_promised": "R11"}   # where a check belongs to another rule than the first of its case
 
@@ -397,6 +399,12 @@ def report(doc: dict[str, Any], new: list[Check], old: list[Check] | None, names
 
 # ---- running it ---------------------------------------------------------------------------------------------------------------------------------------
 
+def load(path: Path) -> dict[str, Any]:
+    """A case file. One that brings no businesses of its own uses those of the exam."""
+    doc: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return doc if "businesses" in doc else {**doc, "businesses": json.loads(CASES.read_text(encoding="utf-8"))["businesses"]}
+
+
 def prepared(doc: dict[str, Any], only: str = "", closed: str = "") -> dict[str, Any]:
     """The cases with their defaults filled in. `closed`: open points whose fix is in the version to test, so their faults count like any other."""
     done = [w for w in closed.split(",") if w]
@@ -454,6 +462,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--out", required=True, help="a folder for report.md, the answers and the checks")
     ap.add_argument("--code", default=str(API), help="services/ai-api of the version to test (default: this one)")
     ap.add_argument("--old", help="services/ai-api of an older version, to compare with")
+    ap.add_argument("--cases", default=str(CASES), help="another case file, e.g. tests/evals/phone_exam/caller_memory.json (a returning caller, CALLER_MEMORY)")
     ap.add_argument("--repeats", type=int, default=2)
     ap.add_argument("--only", default="", help="beginnings of case ids, or rules: monday,R7")
     ap.add_argument("--closed", default="", help="known open points that this version has fixed: monday,late-date,price-unasked. Their faults then stop the release like any other")
@@ -464,7 +473,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--again", help="the folder of an earlier run: judge its calls once more with the judge and the cases of today, without a call and without a key; --old may then name a second such folder")
     args = ap.parse_args(argv)
-    doc = prepared(json.loads(CASES.read_text(encoding="utf-8")), args.only, args.closed)
+    doc = prepared(load(Path(args.cases).expanduser()), args.only, args.closed)
     if wrong := problems(doc):
         print("\n".join(wrong), file=sys.stderr)
         return 2

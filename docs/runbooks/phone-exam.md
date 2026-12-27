@@ -15,6 +15,8 @@ ANTHROPIC_API_KEY=... python ../../scripts/phone_exam.py --out /tmp/exam        
 ANTHROPIC_API_KEY=... python ../../scripts/phone_exam.py --out /tmp/exam --old <old tree>/services/ai-api
 ```
 
+`--cases ../../tests/evals/phone_exam/caller_memory.json` runs another file of cases: 34 calls of returning callers (rule R19, `docs/contracts/caller-memory.md`; about 136 requests with two repeats, about Rs 10, and the judge). In that file `caller` is what the database would answer about the caller. A case file of its own: the usual exam is unchanged.
+
 `--again /tmp/exam --out /tmp/exam-again` judges the saved calls of an earlier run once more (after a change of the judge or of a case): no call, no key, no cost; `--old` may then name a second such folder.
 
 `--closed monday,late-date,price-unasked` for a version that holds the fix of a known open point: its faults then stop the release like any other. `--only monday,R7` runs the cases whose id begins so, or a rule. The folder gets `report.md`, the calls and the checks. Exit code: 0 no "must never" fault; 1 at least one; 2 the exam is not complete (a call broke, no key).

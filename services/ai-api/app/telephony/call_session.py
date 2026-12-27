@@ -37,6 +37,7 @@ from app.telephony import (
     call_samples,
     call_usage,
     caller_guard,
+    caller_memory,
     hand_over,
     language_rule,
     persona,
@@ -610,6 +611,7 @@ async def run_call(
     usage_recorder: UsageRecorder | None = None,
     call_charger: Any = None,
     samples: call_samples.CallSamples | None = None,   # an incoming call with CALL_SAMPLES on: photos on WhatsApp while the caller is on the phone (call_samples.py)
+    memory: caller_memory.CallerMemory | None = None,   # with CALLER_MEMORY: what is known about a returning caller; each answer's instructions get it (phone_llm.stream)
     visit_message: visit_message_mod.VisitMessage | None = None,   # with VISIT_CONFIRM_WHATSAPP: one question about the visit's details on WhatsApp (visit_message.py)
     transfer_to: Callable[[], str | None] | None = None,   # CALL_HAND_OVER: the phone a caller who asks for a person is connected to right now (None: nobody, the team calls back)
 ) -> CallOutcome:
@@ -802,6 +804,9 @@ async def run_call(
     if session.ear is not None:
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()
     phone_llm.follow_up = parts.follow_up
+    phone_llm.memory = memory
+    if memory is not None:
+        memory.lines = lambda: line.transcript   # also the turns that fixed words answered
     if samples is not None and plan.direction == "inbound" and plan.goal is None:
         async def samples_to_do() -> bool:
             if record_follow_up is None or number_keeper is None or not number_keeper.known:
@@ -877,6 +882,8 @@ async def run_call(
     again = session.call_again
     if result.do_not_call and again.changed_their_mind and again.refused and again.wanted == session.turn_no:   # the summary read the older "do not call me"; the caller's last words were a clear "please call"
         result.do_not_call, result.category = False, "call_back_later"
+    if memory is not None:
+        memory.settle(result)
     result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
     if samples is not None:
         await samples.settle()

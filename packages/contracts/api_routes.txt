@@ -399,6 +399,8 @@ GET /v1/tenants/{tenant_id}/call-settings/campaigns/{campaign_id}
 PUT /v1/tenants/{tenant_id}/call-settings/campaigns/{campaign_id}
 POST /v1/tenants/{tenant_id}/call-settings/campaigns/{campaign_id}/clear
 GET /v1/tenants/{tenant_id}/calls
+GET /v1/tenants/{tenant_id}/calls/caller-memory
+PUT /v1/tenants/{tenant_id}/calls/caller-memory
 GET /v1/tenants/{tenant_id}/calls/counts
 POST /v1/tenants/{tenant_id}/calls/demo/end
 POST /v1/tenants/{tenant_id}/calls/demo/start

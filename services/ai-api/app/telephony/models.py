@@ -309,6 +309,20 @@ class ReturnCallIn(BaseModel):
     enabled: StrictBool
 
 
+class CallerMemoryOut(BaseModel):
+    """"Remember callers" (CALLER_MEMORY; docs/contracts/caller-memory.md). `available`: this deployment can do it at all; without it `enabled` is false. `updated_at` null: the shop never chose, `enabled` is the default."""
+
+    model_config = ConfigDict(extra="forbid")
+    available: bool = False
+    enabled: bool = False
+    updated_at: datetime | None = None
+
+
+class CallerMemoryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
+
+
 class TakeOverSettingOut(BaseModel):
     """The business's switch for live take-over (job TO). `announces`: the deployment plays a short spoken announcement to the caller when a person takes over (a flag, off by default)."""
 
