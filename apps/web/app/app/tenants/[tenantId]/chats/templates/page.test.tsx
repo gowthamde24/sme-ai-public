@@ -11,7 +11,9 @@ const listTemplates = vi.fn();
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock() }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/api/whatsapp", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/whatsapp")>()), listTemplates: (...a: unknown[]) => listTemplates(...a) }));
-vi.mock("./actions", () => ({ createTemplateAction: vi.fn(), submitDraftsAction: vi.fn(), submitTemplateAction: vi.fn(), syncTemplatesAction: vi.fn() }));
+vi.mock("./actions", () => ({ createTemplateAction: vi.fn(), submitDraftsAction: vi.fn(), submitNewVersionsAction: vi.fn(), submitTemplateAction: vi.fn(), syncTemplatesAction: vi.fn() }));
+const listNewVersions = vi.fn();
+vi.mock("@/lib/api/new-versions", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/new-versions")>()), listNewVersions: (...a: unknown[]) => listNewVersions(...a) }));
 const apiRequest = vi.fn();
 vi.mock("@/lib/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => fetchTenant(...a), apiRequest: (...a: unknown[]) => apiRequest(...a) }));
 
@@ -26,6 +28,38 @@ beforeEach(() => {
   requireUser.mockResolvedValue({ id: "u", email: "e@example.test", accessToken: "tok" });
   fetchTenant.mockResolvedValue(tenant("owner"));
   listTemplates.mockResolvedValue([TPL]);
+  listNewVersions.mockResolvedValue({ toSend: 0, messages: [] });
+});
+
+describe("/chats/templates: new versions of our messages", () => {
+  const READY = { toSend: 1, messages: [{ replaces: "visit_booked", languages: [{ language: "te", text: "నమస్తే {{1}}, {{2}} లో మీ visit confirm అయింది 👍 Time: {{3}}.", state: "new", rejectCode: null, inUse: "old" }] }] };
+  const block = () => document.querySelector('[data-part="new-versions"]');
+  it("shows the block above the list only when there is something new, to the Owner and Admin only", async () => {
+    render(await TemplatesPage(props()));
+    expect(block()).toBeNull();
+    for (const role of ["owner", "admin"]) {
+      cleanup();
+      fetchTenant.mockResolvedValue(tenant(role));
+      listNewVersions.mockResolvedValue(READY);
+      render(await TemplatesPage(props()));
+      expect(block()).toHaveTextContent("నమస్తే Ravi, Acme Silks లో మీ visit confirm అయింది 👍 Time: Wed 04 Nov, 03:00 PM.");
+    }
+    cleanup();
+    listNewVersions.mockClear();
+    fetchTenant.mockResolvedValue(tenant("sales"));
+    render(await TemplatesPage(props()));
+    expect(block()).toBeNull();
+    expect(listNewVersions).not.toHaveBeenCalled();
+  });
+  it("an API without them, or one that does not answer, leaves the page as it was", async () => {
+    for (const e of [new ApiRequestError(404, "not_found", "x"), new ApiRequestError(503, "unavailable", "x")]) {
+      cleanup();
+      listNewVersions.mockRejectedValue(e);
+      render(await TemplatesPage(props()));
+      expect(block()).toBeNull();
+      expect(screen.getByText("lead_ack")).toBeInTheDocument();
+    }
+  });
 });
 
 describe("/chats/templates: New template", () => {

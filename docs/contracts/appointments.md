@@ -59,7 +59,7 @@ After a visit, appointment, table or site visit is booked, the customer gets one
 | Question | What happens |
 |---|---|
 | Customer wrote on WhatsApp in the last 24 hours | The text message below, at once |
-| Outside the 24 hours | An approved template of purpose `visit`: `visit_booked`, else the present `visit_confirmation`; in the customer's language, else English. None approved: no message, reason `first_message_not_approved` |
+| Outside the 24 hours | An approved template of purpose `visit`: `visit_booked`, else the present `visit_confirmation`; in the customer's language, else English. Of each the new words (`visit_booked_spoken`, `visit_confirmation_spoken`; te, hi, kn; migration 20261231998851) once approved in that language, until then the old ones. None approved: no message, reason `first_message_not_approved` |
 | Night, 21:00 to 09:00 | Into a chat the customer has open: at once (they are being answered). Everybody else: in the morning. A morning that comes after the visit: nothing (`too_late`) |
 | Hidden number, landline | No message (`no_mobile`); on the call it is not offered |
 | WhatsApp not connected, automatic sending off | No message, the call does not offer one, the screens say why |
