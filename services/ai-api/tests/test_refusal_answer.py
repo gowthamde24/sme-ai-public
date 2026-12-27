@@ -35,15 +35,18 @@ def made(number: str) -> dict[str, Any]:
 class Repo(FakeCallsRepo):
     def __init__(self) -> None:
         super().__init__()
-        self.state: Any = {"state": "open", "line": 1, "answered_at": None, "holds_calls": True, "calls_now": "held", "numbers": [NUMBER]}
+        self.state: Any = {"state": "open", "line": 1, "answered_at": None, "holds_calls": True, "calls_now": "held", "people": ["Lakshmi", "Ravi"], "numbers": [NUMBER]}
+        self.by_key: str | None = None
+        self.keyed: list[Any] = []
         self.asked: list[tuple[Any, ...]] = []
         self.raises: Exception | None = None
         self.rows[DONE_ID] = row(DONE_ID, contact_phone=None)
 
-    def refusal_state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> Any:
+    def refusal_state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, keys: Any = None) -> Any:
+        self.keyed.append(keys)
         if isinstance(self.state, Exception):
             raise self.state
-        return self.state
+        return {**self.state, "calls_now": self.by_key} if keys and self.by_key else self.state
 
     def refusal_answer(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, answer: str, keys: Any) -> dict[str, Any]:
         self.asked.append((call_id, answer, keys))
@@ -58,7 +61,7 @@ def client(repo: Repo) -> Any:
 
 def test_the_calls_page_has_the_question_and_who_may_answer() -> None:
     c = client(Repo())
-    assert c.get(URL, headers=auth("a_owner")).json()["refusal_check"] == {"state": "open", "line": 1, "holds_calls": True, "calls_now": "held", "can_answer": True, "answered_at": None}
+    assert c.get(URL, headers=auth("a_owner")).json()["refusal_check"] == {"state": "open", "line": 1, "holds_calls": True, "calls_now": "held", "people": ["Lakshmi", "Ravi"], "can_answer": True, "answered_at": None}
     assert c.get(URL, headers=auth("a_admin")).json()["refusal_check"]["can_answer"] is True
     assert c.get(URL, headers=auth("a_sales")).json()["refusal_check"]["can_answer"] is False
 
@@ -69,6 +72,16 @@ def test_no_question_or_no_answer_from_the_database_is_the_page_as_before(state:
     repo.state = state
     r = client(repo).get(URL, headers=auth("a_owner"))
     assert r.status_code == 200 and r.json()["refusal_check"] is None
+
+
+def test_a_number_that_is_on_the_list_by_itself_is_said_on_the_page_too() -> None:
+    repo = Repo()
+    repo.by_key = "listed"
+    assert client(repo).get(URL, headers=auth("a_owner")).json()["refusal_check"]["calls_now"] == "listed" and repo.keyed == [None, [made(NUMBER)]]
+    repo = Repo()
+    del repo.state["numbers"]   # as Sales are answered
+    repo.state["calls_now"] = "no_consent"
+    assert client(repo).get(URL, headers=auth("a_sales")).json()["refusal_check"]["calls_now"] == "no_consent" and repo.keyed == [None]
 
 
 def test_the_two_answers() -> None:

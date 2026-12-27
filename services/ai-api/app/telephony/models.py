@@ -161,7 +161,8 @@ class RefusalCheckOut(BaseModel):
     state: Literal["open", "asked", "fine"]
     line: int | None = None
     holds_calls: bool = False
-    calls_now: Literal["held", "listed", "free", "no_number"] = "held"   # may automatic calls go to them now? also after the answer
+    calls_now: Literal["held", "listed", "free", "no_consent", "no_number"] = "held"   # may automatic calls go to them now? also after the answer
+    people: list[str] = []   # the names of the saved people an answer is about: "asked" lists exactly these; empty: an unsaved caller
     can_answer: bool = False   # Owner and Admin: only they can read what was said
     answered_at: datetime | None = None
 
@@ -177,7 +178,7 @@ class RefusalAnswerOut(BaseModel):
     answer: Literal["asked", "fine"]
     answered_at: datetime
     on_do_not_call: bool | None   # is the number on the do-not-call list now? False with "asked": we have no number any more; null: a repeat
-    calls_now: Literal["held", "listed", "free", "no_number"]   # with "asked": listed, or no_number (nothing was added). With "fine": free, held (another call of theirs has such a question), listed (they are on the list all the same)
+    calls_now: Literal["held", "listed", "free", "no_consent", "no_number"]   # with "asked": listed, or no_number (nothing was added). With "fine": free, no_consent (no permission to call them), held (another call of theirs has such a question), listed (they are on the list all the same)
     replayed: bool
 
 

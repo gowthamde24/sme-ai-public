@@ -153,6 +153,11 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
     }
 
 
+def _refusal_keys(state: dict[str, Any], keys_of: Callable[[str], dict[str, Any] | None]) -> list[dict[str, Any]]:
+    """The keyed scrambles of the numbers a question is about (the database names them to an Owner or Admin only)."""
+    return [{"number": n, **keys} for n in state.get("numbers") or [] if (phone := normalise(n)) and (keys := keys_of(phone)) is not None]
+
+
 class CallsService:
     def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False, hand_over_on: bool = False, return_calls_on: bool = False, caller_memory_on: bool = False) -> None:
         self.caller_memory_on = caller_memory_on   # CALLER_MEMORY (off): the assistant can know a returning caller
@@ -257,10 +262,12 @@ class CallsService:
         out = self._repo.handled(token, tenant_id, call_id)
         return {"call_id": str(out["call_id"]), "handled_at": out["handled_at"]}
 
-    def refusal_check(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, *, can_answer: bool) -> RefusalCheckOut | None:
+    def refusal_check(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, *, can_answer: bool, keys_of: Callable[[str], dict[str, Any] | None]) -> RefusalCheckOut | None:
         """None: no such question, or the database could not be asked (the call's page is then as before; Today still has the item)."""
         try:
             got = self._repo.refusal_state(token, tenant_id, call_id)
+            if isinstance(got, dict) and (keys := _refusal_keys(got, keys_of)):   # (only an Owner or Admin is given numbers) asked again: is a number on the list by itself?
+                got = self._repo.refusal_state(token, tenant_id, call_id, keys)
         except Exception as exc:  # noqa: BLE001 - never a failed page because of this; only the class is logged
             logging.getLogger("app.telephony.service").warning("refusal_state_unreadable %s", exc.__class__.__name__)
             return None
@@ -268,8 +275,7 @@ class CallsService:
 
     def answer_refusal(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, answer: str, keys_of: Callable[[str], dict[str, Any] | None]) -> RefusalAnswerOut:
         """`keys_of`: a number's keyed scrambles ({"keys", "also"}) for the do-not-call list. The numbers are those the database names for this question (the kept one, and the ones of the saved people it is about)."""
-        state = self._repo.refusal_state(token, tenant_id, call_id) or {}
-        made = [{"number": n, **keys} for n in state.get("numbers") or [] if (phone := normalise(n)) and (keys := keys_of(phone)) is not None]
+        made = _refusal_keys(self._repo.refusal_state(token, tenant_id, call_id) or {}, keys_of)
         return RefusalAnswerOut.model_validate(self._repo.refusal_answer(token, tenant_id, call_id, answer, made or None))
 
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:

@@ -136,7 +136,7 @@ select pg_temp.older('h1' || i, 15) from generate_series(1, 6) i;
 select is(pg_temp.purge(), '{"', 'setup: the hourly clean-up');
 select is((select count(*)::text from public.call_back_numbers where call_id in (select tests.rid('h1' || i) from generate_series(1, 6) i)), '0', 'H2 day 15: the numbers are deleted');
 select is(pg_temp.holds('+919000000201', 'h11') || ' ' || pg_temp.name_of('h11'), 'true refusal_to_check held Saved One', 'H3 a saved person is still held back, and still on Today, with the name');
-select is(pg_temp.holds('+919000000202', 'h12') || ' ' || pg_temp.name_of('h12'), 'true refusal_to_check held A caller', 'H4 saved twice: too, and nobody''s name is guessed');
+select is(pg_temp.holds('+919000000202', 'h12') || ' ' || pg_temp.name_of('h12'), 'true refusal_to_check held Lakshmi, Ravi', 'H4 saved twice: too, and both are named');
 update public.contacts set phone = '+919000000213' where id = tests.rid('s3');
 select is(pg_temp.holds('+919000000213', 'h13'), 'true refusal_to_check held', 'H5 the contact''s number is changed after day 14: the person stays held back');
 select is(pg_temp.holds('+919000000204', 'h14') || ', ' || pg_temp.holds('+919000000215', 'h15'), 'true refusal_to_check held, true refusal_to_check held', 'H6 saved while we had the number, also when it was changed again');
@@ -160,5 +160,64 @@ select pg_temp.call('k1', 'inbound', '1', p_phone => '+919000000401');
 update public.call_back_numbers set caller_phone = 'erased-1' where call_id = tests.rid('k1');
 select is((select count(*)::text from app.refusal_numbers(tests.tid('a'), tests.rid('k1'))) || app.refusal_to_check(tests.tid('a'), '1')::text || app.refusal_to_check(tests.tid('a'), '111')::text, '0falsefalse', 'K1 "erased-1" is no number');
 select is((select (o.created_at + app.call_back_days(o.why) = n.created_at + app.call_back_days(n.why))::text from public.call_back_numbers o, public.call_back_numbers n where o.call_id = tests.rid('h2') and n.call_id = tests.rid('f4')), 'true', 'K2 the copy ends when theirs ends');
+-- L. an answer lists nobody whose name was not shown
+create function pg_temp.people(p_call text, p_who text default 'a_owner') returns text language sql as $$ select pg_temp.q(p_who, format('select (public.call_refusal_state(%L, %L) -> ''people'')::text', tests.tid('a'), tests.rid(p_call))) $$;
+create function pg_temp.listed(variadic p_ids text[]) returns text language sql as $$ select string_agg((select coalesce(k.suppression_reason::text, '-') from public.contacts k where k.id = tests.rid(i)), ' ' order by n) from unnest(p_ids) with ordinality x(i, n) $$;
+select pg_temp.save('t1', 'First', '+919000000501'), pg_temp.save('t3', 'Third', '+919000000503');
+select pg_temp.call('l1', 'inbound', '1', p_phone => '+919000000501');
+select is(pg_temp.people('l1') || pg_temp.people('l1', 'a_sales') || pg_temp.name_of('l1'), '["First"]["First"]First', 'L1 the name, on the page and on Today');
+update public.contacts set phone = '+91 9000000503' where id = tests.rid('t1');
+select is(pg_temp.people('l1') || ' ' || pg_temp.holds('+919000000503', 'l1'), '["First"] true refusal_to_check held', 'L2 nobody has the number now: the one written down; not the others who have this person''s new number');
+select pg_temp.save('t2', 'Second', '+919000000501');
+select is(pg_temp.people('l1') || pg_temp.name_of('l1') || ' ' || app.refusal_to_check(tests.tid('a'), '+919000000503')::text, '["Second"]Second true', 'L3 somebody has the number now: them; the first one is still held back meanwhile');
+select pg_temp.older('l1', 15), pg_temp.purge();
+select is(pg_temp.people('l1') || ' ' || pg_temp.number('l1'), '["Second"] none', 'L4 the same when the number is gone');
+select is(pg_temp.answer('l1', 'asked', p_phone => '+919000000501') || ' ' || pg_temp.listed('t1', 't2', 't3'), 'asked true false - opted_out -', 'L5 "asked" lists the one that was shown');
+select ok(not app.refusal_to_check(tests.tid('a'), '+919000000503'), 'L5b and lets go of the first one');
+-- after the number was given up: the stored person has a new number that a third one has too
+select pg_temp.save('t4', 'Fourth', '+919000000504'), pg_temp.save('t5', 'Fifth', '+919000000505');
+select pg_temp.call('l2', 'inbound', '1', p_phone => '+919000000504');
+update public.contacts set phone = '+919000000505' where id = tests.rid('t4');
+select is(pg_temp.q('a_owner', format('select public.call_refusal_answer(%L, %L, ''asked'', %L) ->> ''calls_now''', tests.tid('a'), tests.rid('l2'),
+  jsonb_build_array(jsonb_build_object('number', '+919000000504', 'keys', jsonb_build_object('version', 1, 'phone', pg_temp.key('+919000000504'))), jsonb_build_object('number', '+919000000505', 'keys', jsonb_build_object('version', 1, 'phone', pg_temp.key('+919000000505')))))) || ' ' || pg_temp.listed('t4', 't5'), 'listed opted_out -', 'L6 the person, not the third one');
+select ok(app.key_active(tests.tid('a'), 'phone', pg_temp.key('+919000000504')) and not app.key_active(tests.tid('a'), 'phone', pg_temp.key('+919000000505')), 'L7 nor the third one by the number; the number that called is listed');
+-- a call of ours: the one we rang, and who else has that number, by name
+select pg_temp.save('t6', 'Sixth', '+919000000506'), pg_temp.save('t7', 'Seventh', '+919000000506');
+select pg_temp.call('l3', 'outbound', '1', '{}', 't6');
+select is(pg_temp.people('l3'), '["Seventh", "Sixth"]', 'L8 both are named');
+-- the named one is erased: the other one, who is held back too, is asked about; never a hold that nobody sees
+select pg_temp.save('t8', 'Eighth', '+919000000508');
+select pg_temp.call('l4', 'inbound', '1', p_phone => '+919000000508');
+update public.contacts set phone = '+919000000518' where id = tests.rid('t8');
+select pg_temp.save('t9', 'Ninth', '+919000000508');
+select pg_temp.older('l4', 15), pg_temp.purge();
+set local session_replication_role = replica;
+update public.contacts set erased_at = now(), phone = null where id = tests.rid('t9');
+set local session_replication_role = origin;
+select is(pg_temp.people('l4') || ' ' || pg_temp.holds('+919000000518', 'l4'), '["Eighth"] true refusal_to_check held', 'L9');
+select pg_temp.save('t10', 'Tenth', '+919000000510');
+select pg_temp.call('l5', 'inbound', '1', p_phone => '+919000000510'), pg_temp.call('l6', 'inbound', '1', p_phone => '+919000000510');
+update public.contacts set phone = '+919000000520' where id = tests.rid('t10');
+select pg_temp.save('t11', 'Eleventh', '+919000000510');
+select is(pg_temp.answer('l5', 'asked', p_phone => '+919000000510') || ' ' || pg_temp.people('l6') || ' ' || pg_temp.holds('+919000000520', 'l6'), 'asked true false ["Eleventh"] true refusal_to_check listed', 'L10 everybody named is on the list, but the other one is still held back: the item stays');
+
+-- M. the page says later what the answer said
+create function pg_temp.keyed(p_phone text) returns jsonb language sql as $$ select jsonb_build_array(jsonb_build_object('number', p_phone, 'keys', jsonb_build_object('version', 1, 'phone', pg_temp.key(p_phone)))) $$;
+create function pg_temp.says(p_call text, p_phone text) returns text language sql as $$
+  select pg_temp.q('a_owner', format('select public.call_refusal_answer(%L, %L, ''fine'', %L) ->> ''calls_now''', tests.tid('a'), tests.rid(p_call), pg_temp.keyed(p_phone))) || ' ' || pg_temp.now_word(p_call) || ' '
+         || pg_temp.q('a_sales', format('select public.call_refusal_state(%L, %L) ->> ''calls_now''', tests.tid('a'), tests.rid(p_call))) $$;
+insert into suppression.key_events (tenant_id, kind, key_hmac, key_version, event, reason, source_contact_id, created_by, last4) values (tests.tid('a'), 'phone', pg_temp.key('+919000000601'), 1, 'suppressed', 'manual', null, tests.uid('a_owner'), '0601');
+select pg_temp.save('u4', 'No Permission', '+919000000604'), pg_temp.save('u5', 'Permission', '+919000000605');
+update public.contacts set phone_consent = 'granted' where id = tests.rid('u5');
+select pg_temp.call('u' || i || 'c', 'inbound', '1', case when i = 1 then '{"follow_up": "question"}'::jsonb else '{}'::jsonb end, p_phone => '+91900000060' || i) from generate_series(1, 5) i;
+select pg_temp.call('u3d', 'inbound', '1', p_phone => '+919000000603');
+select is(pg_temp.q('a_owner', format('select public.call_refusal_state(%L, %L, %L) ->> ''calls_now''', tests.tid('a'), tests.rid('u1c'), pg_temp.keyed('+919000000601'))), 'listed', 'M1 listed by the number alone: known while it is open too');
+select is(pg_temp.says('u1c', '+919000000601'), 'listed listed listed', 'M2 and after "fine", with the number still kept');
+select is(pg_temp.says('u2c', '+919000000602'), 'free free free', 'M3 an unsaved caller whose number is gone with the answer');
+select is(pg_temp.says('u3c', '+919000000603'), 'held held held', 'M4 held by the other call');
+select is(pg_temp.answer('u3d', 'asked', p_phone => '+919000000603') || ' ' || pg_temp.now_word('u3c'), 'asked true false listed', 'M5 and what became of that one');
+select is(pg_temp.says('u4c', '+919000000604'), 'no_consent no_consent no_consent', 'M6 a contact without the permission is not "free"');
+select is(pg_temp.says('u5c', '+919000000605'), 'free free free', 'M7 one with it is');
+select is(pg_temp.q('a_sales', format('select public.call_refusal_state(%L, %L, %L)::text', tests.tid('a'), tests.rid('u5c'), pg_temp.keyed('+919000000605'))) || ' ' || pg_temp.q('a_owner', format('select public.call_refusal_state(%L, %L, ''[1]'')::text', tests.tid('a'), tests.rid('u5c'))), 'ERR:42501 ERR:22023', 'M8 Sales cannot try numbers against the list; not another shape');
 select * from finish();
 rollback;

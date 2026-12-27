@@ -25,6 +25,7 @@ On some calls it is not sure whether the person asked us not to call again: the 
  "ref": "call", "at": "2026-12-27T10:22:07Z", "amount_paise": null, "target": {"type": "phone_call", "id": "<call id>"}, "from_test_call": false, "call_back": null}
 ```
 
+- `customer`: the name; **more than one saved person has the number: all of them, with commas ("Lakshmi, Ravi")**; "A caller" for an unsaved one. "They asked not to be called" lists everybody who is named here, so show it whole, never cut off.
 - Owner and Admin only: only they can read what was said on a call. Sales never gets this item.
 - It stays as long as calls are held back, also after 14 days for a saved person; one without any number of theirs for 14 days. It comes **beside** the call's other items (a visit, a person asked for, a follow-up): the same call id can be in the list twice, so **the React key is `kind` + `id`**.
 - These items come on top of the usual 20 (at most 20 more).
@@ -40,7 +41,7 @@ On some calls it is not sure whether the person asked us not to call again: the 
 `GET /calls/{call_id}` has one more field (null for nearly every call; it is not in the calls list):
 
 ```json
-"refusal_check": {"state": "open", "line": 12, "holds_calls": true, "calls_now": "held", "can_answer": true, "answered_at": null}
+"refusal_check": {"state": "open", "line": 12, "holds_calls": true, "calls_now": "held", "people": ["Lakshmi", "Ravi"], "can_answer": true, "answered_at": null}
 ```
 
 | field | meaning |
@@ -48,7 +49,8 @@ On some calls it is not sure whether the person asked us not to call again: the 
 | `state` | `open`, `asked` (they asked not to be called) or `fine` |
 | `line` | which entry of `transcript` it is about, counted from 0; null: not known, then the whole call is to be read. The words there may look harmless: often only the second recogniser heard the "do not call me", and its words are not kept |
 | `holds_calls` | true: no automatic call goes to this number now. False with `open`: we have no number of theirs any more |
-| `calls_now` | **new, 28 Dec:** may automatic calls go to them now, also after the answer: `held`, `listed`, `free` or `no_number` (the table below) |
+| `calls_now` | **new, 28 Dec:** may automatic calls go to them now, also after the answer: `held`, `listed`, `free`, `no_consent` or `no_number` (the table below). The page says later what the answer said |
+| `people` | **new:** the names of the saved people an answer is about; empty for an unsaved caller. With more than one, name them all beside the buttons and in the second question: "asked" lists every one of them, and nobody else |
 | `can_answer` | false for Sales: show the state, no buttons |
 | `answered_at` | when it was answered |
 
@@ -62,6 +64,7 @@ Show the question with the same two buttons near the top while `state` is `open`
 | `no_number` | We no longer have their number, so nothing was added to the list. | Nothing to add: we have no number of theirs any more. | We have no number of theirs, so nobody can be called. |
 | `held` | (does not happen) | Another call of theirs has the same question: we still do not call them until that one is answered. | We do not call them automatically until this is answered. |
 | `free` | (does not happen) | We may call them again. | (does not happen) |
+| `no_consent` | (does not happen) | Nothing holds them back any more, but we still do not call them automatically: there is no permission to call saved for them. | (does not happen) |
 
 ### 3. The answer
 
@@ -85,4 +88,4 @@ Show the question with the same two buttons near the top while `state` is `open`
 
 ## How it works
 
-`phone_calls.refusal_check` (`open` / `asked` / `fine`), `refusal_line`, `refusal_contacts` (the ids of the saved people who have or had the number: written with the question, when somebody saves the number while we have it, and before it is deleted), `refusal_listed`, `refusal_answered_by`, `refusal_answered_at`. The phone server writes the question when the call ends. `app.refusal_to_check(tenant, number)` is asked by `call_facts` (then `can_contact` is false) and by `app.return_call_why`. The number kept for the call (14 days; our one call back to somebody who hung up keeps a copy of its own, for as long as theirs would have been kept) is not cleared while the question is open; an answer clears it unless somebody still has to call back. Every answer is in the audit log (`calls.refusal_answered`: the answer, never a word or a number).
+`phone_calls.refusal_check` (`open` / `asked` / `fine`), `refusal_line`, `refusal_contacts` (the ids of the saved people who have or had the number: written with the question, when somebody saves the number while we have it, and before it is deleted: all of these are held back), `refusal_about` (the ones an answer is about: who has the number now, or, if nobody has it, who had it last), `refusal_calls` and `refusal_held_by` (what the answer said), `refusal_answered_by`, `refusal_answered_at`. The phone server writes the question when the call ends. `app.refusal_to_check(tenant, number)` is asked by `call_facts` (then `can_contact` is false) and by `app.return_call_why`. The number kept for the call (14 days; our one call back to somebody who hung up keeps a copy of its own, for as long as theirs would have been kept) is not cleared while the question is open; an answer clears it unless somebody still has to call back. Every answer is in the audit log (`calls.refusal_answered`: the answer, never a word or a number).
