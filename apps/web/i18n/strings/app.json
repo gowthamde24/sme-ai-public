@@ -109479,6 +109479,28 @@
    "kn": "draft"
   }
  },
+ "today.ask.visit_move": {
+  "en": "Visit on {when}: the customer wants another time",
+  "te": "{when} విజిట్: కస్టమర్ వేరే టైమ్ అడుగుతున్నారు",
+  "hi": "{when} की विज़िट: ग्राहक दूसरा समय चाहते हैं",
+  "kn": "{when} ವಿಸಿಟ್: ಗ್ರಾಹಕರು ಬೇರೆ ಸಮಯ ಕೇಳುತ್ತಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ask.visit_cancel": {
+  "en": "Visit on {when}: the customer wants to cancel",
+  "te": "{when} విజిట్: కస్టమర్ క్యాన్సిల్ చేయాలనుకుంటున్నారు",
+  "hi": "{when} की विज़िट: ग्राहक इसे कैंसल करना चाहते हैं",
+  "kn": "{when} ವಿಸಿಟ್: ಗ್ರಾಹಕರು ಕ್ಯಾನ್ಸಲ್ ಮಾಡಲು ಬಯಸುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.ask.badge": {
   "en": "Waiting for your answer",
   "te": "మీ జవాబు కావాలి",

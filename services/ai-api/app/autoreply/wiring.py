@@ -8,6 +8,7 @@ from app.autoreply.drafter import AnthropicDrafter
 from app.autoreply.repository import PostgrestAutoReplyRepository
 from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.send_on_request import SendOnRequestFlow
+from app.autoreply.visit_words import VisitWordsRunner
 from app.config import Settings
 from app.send_on_request.repository import PostgrestSendOnRequestRepository
 
@@ -25,3 +26,11 @@ def build_auto_reply(settings: Settings, rest_url: str, anon_key: str) -> AutoRe
         return None
     flow = SendOnRequestFlow(PostgrestSendOnRequestRepository(rest_url, anon_key)) if bool(getattr(settings, "send_on_request", False)) else None   # SEND_ON_REQUEST
     return AutoReplyRunner(PostgrestAutoReplyRepository(rest_url, anon_key), AnthropicDrafter(key, model), employees_on=bool(getattr(settings, "employees", False)), send_on_request=flow, percent_guard=bool(getattr(settings, "percent_guard", False)), lists_on=bool(getattr(settings, "auto_reply_lists", False)), keep_questions=bool(getattr(settings, "could_not_answer", False)), visit_confirm=bool(getattr(settings, "visit_confirm_whatsapp", False)))
+
+
+def build_visit_words(settings: Settings, rest_url: str, anon_key: str) -> VisitWordsRunner | None:
+    """RESCHEDULE and CANCEL after our own visit message: fixed code, no model. On wherever a message that names these words can go: with the confirmation (VISIT_CONFIRM_WHATSAPP) or with the automatic replies."""
+    confirm = bool(getattr(settings, "visit_confirm_whatsapp", False))
+    if not confirm and not settings.auto_reply_enabled:
+        return None
+    return VisitWordsRunner(PostgrestAutoReplyRepository(rest_url, anon_key), visit_confirm=confirm)

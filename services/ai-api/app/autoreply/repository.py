@@ -30,6 +30,16 @@ class PostgrestAutoReplyRepository:
     def submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_auto_reply_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language, "p_gloss_en": gloss_en, "p_hold": hold})
 
+    def visit_words_pending(self, token: str, limit: int) -> list[dict[str, Any]]:
+        """Messages of customers with a booked visit we wrote to them about, whatever the business's reply switches are (migration 20261231998848; visit_words.py)."""
+        return self._rpc.array(token, "scheduler_visit_words_pending", {"p_limit": limit})
+
+    def visit_words_seen(self, token: str, enquiry_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_visit_words_seen", {"p_enquiry_id": str(enquiry_id)})
+
+    def visit_words_submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_visit_words_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language, "p_gloss_en": gloss_en, "p_hold": hold})
+
     def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_auto_reply_skip", {"p_enquiry_id": str(enquiry_id), "p_note": note})
 

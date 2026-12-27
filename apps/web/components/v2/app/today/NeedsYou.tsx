@@ -28,7 +28,7 @@ import { NO_FRAME_DATA } from "../contract";
 import { useFrameData } from "../frame-store";
 import { say, type TodayWords } from "./today-words";
 import type { CallCardRequest, NeedsCard, NeedsYouItem, OutboxCardMessage, Role } from "./types";
-import { visitRequestKey } from "./visit-request";
+import { visitRequestKey, visitRequestWhen } from "./visit-request";
 import { quietButton } from "@/components/v2/quiet-button";
 
 const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-5";
@@ -721,7 +721,7 @@ function PromiseCard({ c, ctx }: { c: Extract<NeedsCard, { type: "promise" }>; c
   const [open, setOpen] = React.useState(false);
   const price = c.kind === "price";
   const visit = visitRequestKey(c.item); // a visit request: a fixed line, in the reader's language
-  const title = visit ? say(words, visit) : say(words, price ? "today.ask.price" : "today.ask.promise", { item: c.item });
+  const title = visit ? say(words, visit, { when: visitRequestWhen(c.item) }) : say(words, price ? "today.ask.price" : "today.ask.promise", { item: c.item });
   const today = todayInIndia(ctx.now);
   const late = c.neededBy !== null && c.neededBy <= today; // due today or already past
   const overdue = c.neededBy !== null && c.neededBy < today; // the day has passed (owner, 17 Nov): "Overdue · 6 Nov" in red

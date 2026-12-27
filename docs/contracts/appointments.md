@@ -106,3 +106,21 @@ These are drafts; te, hi and kn need a native reader before they are submitted.
 **Shared with "photos on WhatsApp during a call"** (`send-on-request.md`): the rules for the 24 hours, the mobile number and the spoken permission are `app.wa_window_open`, `app.wa_mobile`, `app.wa_wrote` and `app.wa_spoken_consent` in migration `20261231998828`, which also makes the photo function use them. So `20261231998826` goes first.
 
 **Order and way back.** Migrations 998826, 998828; then the switch on api **and** worker; then a real test with the owner's own number. Off again: the switch, on both; bookings are then confirmed as in section 5.
+
+## 8. When a customer answers our visit message, and the evening reminder (27 Dec 2026; branch `planner/visit-replies`, migration `20261231998848`, not deployed)
+Our message says "To change it reply RESCHEDULE, to cancel reply CANCEL". So these words are answered, for every business type, whatever the business's other switches are: automatic replies off, no AI employee on WhatsApp, the assistant off in this chat, "Is this a customer?" open, a person on the phone app some hours before, the daily limit.
+
+**Who.** A customer with a coming visit (booked or confirmed) to whom a message about it went (its confirmation, its reminder, or any message since the booking that names the two words). A message to which a person of the business has already answered is left alone. New bookings by chat stay under the business's switches, as before; every other message too.
+
+| The customer writes | "The assistant may book visits" on | off |
+|---|---|---|
+| RESCHEDULE (and the other words of section 5) | the free times, numbered | the visit stays; open item for the team, "I've told our team" |
+| the number after that offer | the visit is moved; too old, not in the list or just taken: the times again | - |
+| CANCEL | the visit is cancelled, and they are told | the visit stays; open item, "I've told our team" |
+
+* No saved opening hours: the team, as in section 5. One word is answered in the language of our last message.
+* Never passed over: STOP and do-not-contact, "Not a customer" (not even read), erased people, consent, the content rules (a complaint waits for an OK), the platform's switch, the business's automatic sending (off: the answer waits for an OK on Today), an unpaid account, the guard of 100 automatic messages a day to one customer (998844). At night it goes at once: they are writing now. The answer counts for the daily limit of other messages.
+* **Nobody is left in silence.** An answer that cannot go puts an item on the open list (`GET /price-asks`, kind `follow_up`): `Visit request changed: read the chat. Wants another time. Visit: Mon 28 Dec, 11:00 am` (or `Wants to cancel`). Today draws it in the reader's language (`today/visit-request.ts`). A customer who said STOP and writes CANCEL is cancelled without a message, and the team sees it.
+* The worker does this before the usual reply (`app/autoreply/visit_words.py`, no model). On where `VISIT_CONFIRM_WHATSAPP` or `AUTO_REPLY_ENABLED` is on.
+
+**The evening reminder** is not sent when the visit was booked, moved or confirmed to the customer on the same India day, or in the last 12 hours. A confirmation that surely did not arrive counts for nothing: then the reminder is the first they hear. The reminder some hours before stays, unless the confirmation went less than 3 hours before it. A visit that is cancelled or moved takes back a reminder that has not gone yet.

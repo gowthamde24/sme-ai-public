@@ -1,0 +1,76 @@
+# ruff: noqa: E501
+"""RESCHEDULE and CANCEL after our own visit message (27 Dec 2026; migration 20261231998848; docs/contracts/appointments.md "When a customer answers our visit message").
+
+Our confirmation asks for these words, so they are answered whatever the business's other switches are: automatic replies off, no AI employee on WhatsApp, the assistant off in this chat. The database hands over the messages
+of customers who have a coming visit that we wrote to them about. The words are read, the times offered and the visit moved or cancelled by the fixed booking code (booking.py); no model is asked. A business that does not let
+customers move a visit by themselves gets an open item instead and the customer hears that the team was told. A message about anything else is marked as seen and stays with the usual reply and its switches.
+
+Nobody is left in silence: an answer that could not go (STOP, no number, a failure) puts an open item with the visit and the wish on the team's list. Counts only are logged."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from datetime import datetime
+from typing import Any, Protocol
+
+from app.autoreply.booking import BookingFlow, BookingRepository, changed_line, wish_of
+from app.claim_waits import put_back
+from app.tenancy.repository import TokenRejected
+
+logger = logging.getLogger("app.autoreply.visit_words")
+LIMIT = 20
+
+
+class VisitWordsRepository(BookingRepository, Protocol):
+    def visit_words_pending(self, token: str, limit: int) -> list[dict[str, Any]]: ...
+    def visit_words_seen(self, token: str, enquiry_id: uuid.UUID) -> dict[str, Any]: ...
+    def visit_words_submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]: ...
+
+
+class VisitWordsRunner:
+    def __init__(self, repository: VisitWordsRepository, visit_confirm: bool = False) -> None:
+        self._repository = repository
+        self._booking = BookingFlow(repository, visit_confirm)
+
+    def run(self, token: str) -> dict[str, int]:
+        done = {"answered": 0, "team": 0, "other": 0, "failed": 0}
+        for item in self._repository.visit_words_pending(token, LIMIT):
+            try:
+                done[self._one(token, item)] += 1
+            except TokenRejected:
+                raise
+            except Exception as exc:   # one message never stops the others; the team knows of it now, and it is tried again
+                logger.error("visit words: one message could not be handled (%s)", exc.__class__.__name__)
+                done["failed"] += 1
+                self._tell_team(token, item)
+                put_back(self._repository, token, "auto_reply", uuid.UUID(str(item["enquiry_id"])))
+        if any(done.values()):
+            logger.info("visit words: answered=%d team=%d other=%d failed=%d", done["answered"], done["team"], done["other"], done["failed"])
+        return done
+
+    def _one(self, token: str, item: dict[str, Any]) -> str:
+        enquiry = uuid.UUID(str(item["enquiry_id"]))
+        reply = self._booking.handle(token, {**item, "visit_words": True})
+        if reply is None:
+            self._repository.visit_words_seen(token, enquiry)
+            return "other"
+        answer = self._repository.visit_words_submit(token, enquiry, reply.text, reply.language, reply.gloss_en, reply.hold)
+        if answer.get("outcome") == "not_pending":   # answered by another worker
+            return "other"
+        if answer.get("outcome") == "submitted" and (answer.get("message") or {}).get("status") != "blocked":
+            return "answered"   # (held: the reply itself waits for an OK on Today)
+        self._tell_team(token, item)
+        return "team"
+
+    def _tell_team(self, token: str, item: dict[str, Any]) -> None:
+        """An open item with the visit and the wish; never raises, except for a refused token."""
+        try:
+            wish = wish_of(item)
+            if wish is not None:
+                line = changed_line(wish, datetime.fromisoformat(str(item["visit_at"]).replace("Z", "+00:00")))
+                self._repository.note(token, uuid.UUID(str(item["enquiry_id"])), True, "follow_up", line, None, None)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("visit words: the team could not be told (%s)", exc.__class__.__name__)

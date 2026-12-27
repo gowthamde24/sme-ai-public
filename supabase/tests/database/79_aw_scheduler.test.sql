@@ -256,6 +256,7 @@ select pg_temp.book('v7', 'e7', date '2026-10-06', '14:00');  select pg_temp.boo
 select pg_temp.book('v10', 'e10', date '2026-10-06', '18:00'); select pg_temp.book('v11', 'e11', date '2026-10-06', '18:30');
 select pg_temp.step(v, 'confirm') from unnest(array['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v10', 'v11']) v;
 select pg_temp.step('v10', 'cancel');
+update public.store_visits set time_set_at = timestamptz '2026-10-03 12:00:00+05:30' where tenant_id = tests.tid('a') and visit_date = date '2026-10-06' and status in ('booked', 'confirmed');   -- booked two days before: a visit booked or confirmed today gets no evening reminder (998848, test 498)
 select is((select count(*) from public.store_visits where tenant_id = tests.tid('a') and status = 'confirmed'), 9::bigint, 'nine confirmed visits (v9 is only booked, v10 was cancelled)');
 -- v8's confirmation went out in Hindi (a language nobody has checked: it waits for a person, but it names the customer's language)
 select is(pg_temp.j(pg_temp.vmsg('v8', 'confirmation', 'e_m8', 'hi', true), 'reason'), 'uncertain', 'v8: the confirmation was made in Hindi and waits for a person (uncertain)');
@@ -271,7 +272,7 @@ select is((select string_agg(distinct e ->> 'kind', ',') from jsonb_array_elemen
 select is(pg_temp.due('v3', 'evening_before'), true, 'the visit at 00:30 tomorrow is due its evening reminder tonight');
 select is(pg_temp.due('v9', 'evening_before'), false, 'a visit that is only BOOKED (the customer has not confirmed) gets none');
 select is(pg_temp.due('v10', 'evening_before'), false, 'a CANCELLED visit gets none');
-select is(pg_temp.due('v5', 'evening_before'), true, 'v5: the confirmation (17:00) came before the window, so the reminder is still due');
+select is(pg_temp.due('v5', 'evening_before'), false, 'v5: confirmed at 17:00 today, so no evening reminder an hour later (998848)');
 select is((select e ->> 'language' from jsonb_array_elements(pg_temp.sch(format('select public.scheduler_due_reminders(%L)', tests.tid('a')))::jsonb) e where e ->> 'visit_id' = tests.rid('v8')::text), 'hi', 'the reminder is in the language the confirmation went out in (v8: hi)');
 select is((select e ->> 'language' from jsonb_array_elements(pg_temp.sch(format('select public.scheduler_due_reminders(%L)', tests.tid('a')))::jsonb) e where e ->> 'visit_id' = tests.rid('v1')::text), 'en', '...and English when there was none (v1)');
 -- queue v1: once
@@ -345,6 +346,7 @@ select pg_temp.pin('2026-10-06 13:30:00+05:30');
 select is(pg_temp.due('v5', 'heads_up'), true, 'v5 (15:30) at 13:30: due');
 -- v6 was moved to tomorrow 12:00: a NEW appointment, reminded again tomorrow evening
 select pg_temp.pin('2026-10-06 18:00:00+05:30');
+update public.store_visits set time_set_at = timestamptz '2026-10-05 12:00:00+05:30' where id = tests.rid('v6');   -- moved the day before (998848)
 select is(pg_temp.due('v6', 'evening_before'), true, 'v6 moved to Wednesday: its evening reminder is due on Tuesday evening, although the old time was reminded');
 select is(pg_temp.j(pg_temp.q('v6', 'evening_before', 'e_r6b'), 'status'), 'queued', '...and is queued');
 select is((select count(*) from public.visit_reminders where visit_id = tests.rid('v6') and kind = 'evening_before'), 2::bigint, '...two records, one for each time (never twice for the same time)');
@@ -353,6 +355,7 @@ select pg_temp.pin('2026-10-12 12:00:00+05:30');
 select pg_temp.mk('e12');
 select pg_temp.book('v12', 'e12', date '2026-10-13', '11:00');
 select pg_temp.step('v12', 'confirm');
+update public.store_visits set time_set_at = timestamptz '2026-10-10 12:00:00+05:30' where id = tests.rid('v12');   -- booked two days before (998848)
 select pg_temp.pin('2026-10-12 19:59:00+05:30');
 select is(pg_temp.due('v12', 'evening_before'), true, 'default hour 18: due at 19:59');
 select is(pg_temp.j(pg_temp.set_sched(true, 20, true, 120, false, 30), 'reminder_evening_hour'), '20', 'the Owner moves the evening reminder to 20:00');
