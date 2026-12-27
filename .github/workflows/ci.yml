@@ -109,7 +109,7 @@ jobs:
       - run: ./scripts/check-no-leftovers.sh
       - run: python3 scripts/test-lanes.py
       # the packs rule "no pack id in code" also covers the web's non-test code: a web-only change must hit it too (19 Nov 2026: a web merge turned main red through the API's test of it)
-      - run: pip install jsonschema && python3 scripts/packs_check.py
+      - run: python3 services/ai-api/install_locked.py --only jsonschema && python3 scripts/packs_check.py
       # the old owl mascot's words never reach a customer (22 Dec 2026: "owl team" in te/hi/kn pack texts; Hindi उल्लू also means "fool")
       - run: python3 scripts/banned_words_check.py
       # every call of the web has a route in the API (23 Dec 2026: "Cancel" of a waiting chat message called a path that did not exist). Here because this job runs for EVERY change: a web change against the
@@ -212,14 +212,16 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: services/ai-api/pyproject.toml
-      - run: pip install -e ".[dev]"
+          cache-dependency-path: services/ai-api/uv.lock
+      - run: python install_locked.py --editable dev   # the exact packages of uv.lock, as in the image (docs/runbooks/python-packages.md)
+      - name: uv.lock fits pyproject.toml
+        run: python install_locked.py --only uv && uv lock --check
       - name: mypy cache (only speed)
         uses: actions/cache@v4
         with:
           path: services/ai-api/.mypy_cache
-          key: mypy-${{ runner.os }}-${{ hashFiles('services/ai-api/pyproject.toml') }}-${{ github.sha }}
-          restore-keys: mypy-${{ runner.os }}-${{ hashFiles('services/ai-api/pyproject.toml') }}-
+          key: mypy-${{ runner.os }}-${{ hashFiles('services/ai-api/pyproject.toml', 'services/ai-api/uv.lock') }}-${{ github.sha }}
+          restore-keys: mypy-${{ runner.os }}-${{ hashFiles('services/ai-api/pyproject.toml', 'services/ai-api/uv.lock') }}-
       - run: ruff check .
       - run: mypy
       # packages/contracts/api_routes.txt is what the API registers (the web's check in `hygiene` reads it); this job runs for every change
@@ -245,7 +247,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: services/ai-api/pyproject.toml
+          cache-dependency-path: services/ai-api/uv.lock
       # the packages' .deb files are kept between runs (6 Nov 2026: Ubuntu's mirror stalled and this step took 37 minutes instead of 17 seconds); a cache miss downloads them once, with retries
       - name: Cached .deb files for ffmpeg, poppler and Tesseract
         uses: actions/cache@v4
@@ -275,7 +277,7 @@ jobs:
           fi
           [ "$ok" = 1 ]
           sudo chown -R "$USER" ~/apt-archives
-      - run: pip install -e ".[dev]"
+      - run: python install_locked.py --editable dev
       - name: Unit tests, part ${{ matrix.part }} of 4
         run: |
           set -euo pipefail
@@ -367,8 +369,8 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: services/ai-api/pyproject.toml
-      - run: pip install -e "services/ai-api[dev]"
+          cache-dependency-path: services/ai-api/uv.lock
+      - run: python services/ai-api/install_locked.py --editable dev
       - name: Integration tests, part ${{ matrix.part }} of 7 (API + local Supabase)
         working-directory: services/ai-api
         run: |

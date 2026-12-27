@@ -29,7 +29,7 @@ unit=false; integration=false; pgtap=false; docs=false
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   case "$f" in
-    .github/*|scripts/ci/*|services/ai-api/pyproject.toml) unit=true; integration=true; pgtap=true ;;
+    .github/*|scripts/ci/*|services/ai-api/pyproject.toml|services/ai-api/uv.lock) unit=true; integration=true; pgtap=true ;;
     supabase/*) unit=true; integration=true; pgtap=true ;;
     services/ai-api/*|packages/*) unit=true; integration=true ;;
     docs/runbooks/agents-kill-switch.md) unit=true; integration=true ;;

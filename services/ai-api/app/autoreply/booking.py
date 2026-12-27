@@ -63,14 +63,18 @@ class BookingReply:
     gloss_en: str | None
     hold: bool   # words nobody approved wait for a person
     confirmed: bool = False   # the confirmation message went as the answer: this text is not sent
+    late: bool = False   # hours late, or the visit is over: nothing is sent, the team has the item
 
 
 # The two lines on the team's list: fixed words, never the customer's (owner, 16 Nov 2026). public.scheduler_auto_reply_note and public.appointment_next_for_customer know them by their start
 # (migration 20261231998799), and the web shows them in the reader's language (components/v2/app/today/visit-request.ts).
 REQUEST = "Visit request: read the chat and confirm the day and time"
 REQUEST_CHANGED = "Visit request changed: read the chat"
+LATE_NOTE = "too late for an automatic answer: the team was told"   # the same, for a message that was read hours late
 CONFIRMED = "the visit confirmation is the answer"   # the note on the customer's message
 Wish = Literal["cancel", "move"]
+# why the time a number named cannot be had (migration 20261231998859), and how the fresh times are introduced: "just taken" only when it was
+_AGAIN: dict[str, bt.Kind] = {"taken": "taken", "too_near": "too_near", "not_open": "offer"}
 _WISHES: dict[Wish, str] = {"cancel": "Wants to cancel", "move": "Wants another time"}
 
 
@@ -85,6 +89,10 @@ def _words(item: dict[str, Any]) -> str:
     text = str(item.get("text") or "")
     earlier = item.get("earlier") or []
     return str(earlier[-1]) if earlier and visit_intent.only_thanks(text) and visit_intent.read(str(earlier[-1])) == "cancel" else text
+
+
+def is_choice(text: str) -> bool:
+    return _CHOICE.match(text) is not None
 
 
 def team_line(item: dict[str, Any]) -> str | None:
@@ -158,16 +166,18 @@ class BookingFlow:
         language = language if language in bt.TEMPLATES else "en"   # a customer in a language without words here gets English
         unread = only_visit and item.get("unread") is True   # a voice message came after it: it may take back what was written, so nothing is cancelled or moved
         choice = _CHOICE.match(text)
+        late = item.get("late") is True
         if choice:
             if unread and (item.get("which_open") is True or item.get("move_offer") is True):
                 return self._tell(token, tenant, lead, enquiry, language)
             if not only_visit or item.get("which_open") is True:
                 named = self._repo.visit_wish(token, enquiry, "number", int(choice.group(1)))
-                if named.get("status") != "none":
+                if named.get("status") not in ("none", "late"):
                     return self._visit_answer(token, tenant, lead, enquiry, language, named)
+                late = late or named.get("status") == "late"
             if only_visit and item.get("move_offer") is not True:
                 return None
-            return self._choose(token, tenant, lead, int(choice.group(1)), enquiry, language, moving=item.get("move_offer") is True)
+            return self._choose(token, tenant, lead, int(choice.group(1)), enquiry, language, moving=item.get("move_offer") is True, late=late)
         if _ONLY_NO.match(text):
             return self._answered_no(token, tenant, lead, language, item)
         intent = visit_intent.read(text)
@@ -200,7 +210,8 @@ class BookingFlow:
         found = self._repo.visit_wish(token, enquiry, "tell")
         if found.get("status") == "no_visit":
             return None
-        self._note(token, enquiry, REQUEST_CHANGED)
+        if found.get("status") != "late":   # (_late writes its own line)
+            self._note(token, enquiry, REQUEST_CHANGED)
         return self._visit_answer(token, tenant, lead, enquiry, language, found)
 
     def _answered_no(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, item: dict[str, Any]) -> BookingReply | None:
@@ -211,11 +222,13 @@ class BookingFlow:
         have = self._repo.next_visit(token, tenant, lead)
         return self._say("have_visit", language, starts_at=_parse(have["starts_at"])) if have.get("visit_id") is not None else None
 
-    def _visit_answer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, enquiry: uuid.UUID, language: str, found: dict[str, Any]) -> BookingReply:
+    def _visit_answer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, enquiry: uuid.UUID, language: str, found: dict[str, Any]) -> BookingReply | None:
         """What the database found (and, for a clear cancel, did) for this message: public.scheduler_visit_wish (migration 20261231998848)."""
         status = found.get("status")
         if status in ("newer", "wait"):
             raise NotNow
+        if status == "late":
+            return self._late(token, enquiry, language, found)
         if status == "cancelled":
             return self._say("cancelled", language, starts_at=_parse(found["starts_at"]))
         if status == "which":
@@ -228,11 +241,21 @@ class BookingFlow:
             return self._say("have_visit", language, starts_at=_parse(found["starts_at"]))
         return self._to_team(token, enquiry, REQUEST_CHANGED, language, "team_told") if _by_a_person(found) else self._say("no_visit", language)
 
+    def _late(self, token: str, enquiry: uuid.UUID, language: str, found: dict[str, Any], without: str | None = None) -> BookingReply | None:
+        """Read hours late, or the visit's time passed meanwhile: nothing is changed and nothing is said, a person reads the chat. Without a visit there is nothing to tell (an ordinary message), unless there is a line for that case (`without`)."""
+        wish = found.get("wish")
+        line = without if found.get("starts_at") is None else changed_line(wish, _parse(found["starts_at"])) if wish in ("cancel", "move") else REQUEST_CHANGED
+        if line is None:
+            return None
+        if not self._note(token, enquiry, line):
+            raise RuntimeError("the team could not be told")   # tried again
+        return BookingReply(text="", language=language, gloss_en=None, hold=False, late=True)
+
     def _move(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, enquiry: uuid.UUID, language: str, found: dict[str, Any], kind: bt.Kind = "offer") -> BookingReply:
         answer = self._repo.offer_slots(token, tenant, lead, language, uuid.UUID(str(found["visit_id"])))
         if answer.get("reason") == "off":   # not moved by itself: the team is told
             return self._to_team(token, enquiry, changed_line("move", _parse(found["starts_at"])), language, "team_told")
-        return self._times(token, enquiry, language, answer, kind, moving=True)
+        return self._times(token, enquiry, language, answer, kind, moving=True, line=changed_line("move", _parse(found["starts_at"])))
 
     def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, kind: bt.Kind = "offer", cannot: bool = False) -> BookingReply | None:
         have = self._repo.next_visit(token, tenant, lead)
@@ -245,13 +268,15 @@ class BookingFlow:
             return None   # the business has not let the assistant book: the usual reply goes on
         return self._times(token, enquiry, language, answer, kind, moving=False)
 
-    def _times(self, token: str, enquiry: uuid.UUID, language: str, answer: dict[str, Any], kind: bt.Kind, *, moving: bool) -> BookingReply:
+    def _times(self, token: str, enquiry: uuid.UUID, language: str, answer: dict[str, Any], kind: bt.Kind, *, moving: bool, line: str = REQUEST) -> BookingReply:
         offered = [_parse(s["starts_at"]) for s in answer.get("offered") or []]
         if offered:
             return self._say(kind, language, slots=offered)
         if answer.get("reason") == "no_hours":   # the shop saved no opening hours, so no time can be called free or full: a person confirms (migration 20261231998799)
             return self._to_team(token, enquiry, REQUEST_CHANGED if moving else REQUEST, language, "team_told" if moving else "request_passed")
-        return self._say("no_visit" if answer.get("reason") == "no_visit" else "none", language)
+        if answer.get("reason") == "no_visit":
+            return self._say("no_visit", language)
+        return self._to_team(token, enquiry, line, language, "none")   # nothing free: the text says that somebody will write, so somebody has to know
 
     def _note(self, token: str, enquiry: uuid.UUID, line: str) -> bool:
         try:
@@ -267,7 +292,8 @@ class BookingFlow:
         """One open item for the team FIRST (a newer message updates it), then the reply."""
         return self._say(said if self._note(token, enquiry, line) else "not_passed", language)   # nobody would see it: nothing is promised
 
-    def _choose(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, choice: int, enquiry: uuid.UUID, language: str, *, moving: bool = False) -> BookingReply | None:
+    def _choose(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, choice: int, enquiry: uuid.UUID, language: str, *, moving: bool = False, late: bool = False) -> BookingReply | None:
+        """A number that is read hours late may still have its time (the customer asked for exactly that): booked or moved, they hear it. Anything else about it is late: an item for the team, no message."""
         # one stable id per customer message: a retry of the same message books the same visit once
         visit_id = uuid.uuid5(uuid.NAMESPACE_URL, f"sme-ai-appointment:{tenant}:{lead}:{enquiry}")
         answer = self._repo.book_choice(token, tenant, lead, choice, visit_id)
@@ -275,13 +301,23 @@ class BookingFlow:
         if status == "booked":
             said = self._say("moved" if answer.get("moved") else "booked", language, starts_at=_parse(answer["starts_at"]))
             return replace(said, confirmed=self._confirmed(token, tenant, answer))
-        if moving:   # the time was just taken, the offer is too old, or the number was not in it: the times again, for the same visit
+        have = {"starts_at": answer.get("starts_at"), "wish": "move"}
+        if late and (moving or status in (*_AGAIN, "have_visit", "no_visit")):
+            if have["starts_at"] is None:
+                have = self._repo.visit_wish(token, enquiry, "move")
+            return self._late(token, enquiry, language, have, REQUEST_CHANGED if moving else REQUEST)
+        if status == "have_visit":   # the shop booked one meanwhile: no second visit
+            return self._say("have_visit", language, starts_at=_parse(answer["starts_at"]))
+        if status == "no_visit":   # the shop cancelled the visit that was to be moved: a person decides
+            return self._to_team(token, enquiry, changed_line("move", _parse(have["starts_at"])) if have["starts_at"] else REQUEST_CHANGED, language, "team_told")
+        again: bt.Kind | None = _AGAIN.get(str(status))
+        if moving:   # that time cannot be had, the offer is too old, or the number was not in it: the times again, for the same visit
             found = self._repo.visit_wish(token, enquiry, "move")
-            if status == "taken" and found.get("status") == "visit":
-                return self._move(token, tenant, lead, enquiry, language, found, "taken")
+            if again is not None and found.get("status") == "visit":
+                return self._move(token, tenant, lead, enquiry, language, found, again)
             return self._visit_answer(token, tenant, lead, enquiry, language, found)
-        if status == "taken":
-            return self._offer(token, tenant, lead, language, enquiry, kind="taken") or self._say("none", language)
+        if again is not None:
+            return self._offer(token, tenant, lead, language, enquiry, kind=again) or self._to_team(token, enquiry, REQUEST, language, "none")
         return None   # no open offer, a number that was not offered, or the business switched it off: it is an ordinary message
 
     def _confirmed(self, token: str, tenant: uuid.UUID, answer: dict[str, Any]) -> bool:

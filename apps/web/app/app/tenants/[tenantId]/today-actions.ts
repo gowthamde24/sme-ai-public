@@ -11,6 +11,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { actOnProspects } from "@/lib/api/lead-finder";
 import { OUTBOX_LANGUAGES, approveCallRequest, approveOutboxMessage, editOutboxMessage, rejectOutboxMessage, type OutboxLanguage } from "@/lib/api/outbox";
 import { markEnquiryDone } from "@/lib/api/enquiry";
+import { decideVisitChange, VISIT_DECISIONS, type VisitDecision } from "@/lib/api/visit-changes";
 import { dismissTwoStepHeadsUp } from "@/lib/api/today";
 import { markPriceAskAnswered } from "@/lib/api/price-asks";
 import { markCallHandled } from "@/lib/api/calls";
@@ -167,6 +168,19 @@ export async function enquiryDoneAction(tenantId: string, id: string): Promise<D
     await markEnquiryDone(user.accessToken, tenantId, id);
     refresh(tenantId);
     return { ok: true, message: t("today.toast.handled") };
+  } catch (error) {
+    return failure(error, t);
+  }
+}
+
+/** "Move the visit" / "Cancel the visit" (accept) or "Leave it" (decline) on a caller's wish (C1 `POST /visit-changes/{id}/decision`, 27 Dec 2026; Owner, Admin, Sales). The API's 409 (the time was taken meanwhile, the shop is closed then, the request is over) is said as "this is not current any more". */
+export async function visitChangeAction(tenantId: string, id: string, decision: VisitDecision): Promise<DecisionResult> {
+  const { user, t, valid } = await context(tenantId, id);
+  if (!valid || !(VISIT_DECISIONS as readonly string[]).includes(decision)) return { ok: false, error: t("today.err.state"), stale: true };
+  try {
+    await decideVisitChange(user.accessToken, tenantId, id, decision);
+    refresh(tenantId);
+    return { ok: true, message: t(decision === "accept" ? "today.toast.vc.accepted" : "today.toast.vc.declined") };
   } catch (error) {
     return failure(error, t);
   }

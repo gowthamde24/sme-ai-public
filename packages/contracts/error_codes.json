@@ -853,6 +853,18 @@
       "extras": []
     },
     {
+      "code": "caller_memory_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Your assistant cannot remember callers yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "calling_check_unavailable",
       "statuses": [
         503

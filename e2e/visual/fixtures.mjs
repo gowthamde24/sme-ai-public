@@ -40,6 +40,7 @@ const TODAY = {
     { kind: "outbox_approval", id: MSG_PRICE, customer: "Anita Textiles", city: "Hyderabad", agent: "followup_desk", summary: "A WhatsApp message to a customer is waiting for your approval.", at: AT(4, 40), amount_paise: null, target: { type: "outbox_message", id: MSG_PRICE } },
     { kind: "quote_approval", id: QUOTE_ID, customer: "Lakshmi Silks", city: "Vijayawada", agent: "quote_writer", summary: "Quote 3 for ₹50,400.00 is ready for your approval.", at: AT(3, 20), amount_paise: 5040000, target: { type: "quote", id: QUOTE_ID } },
     { kind: "call_approval", id: CALL_ID, customer: "Meena Sarees", city: "Guntur", agent: "followup_desk", summary: "A request to phone a customer is waiting for your approval.", at: AT(2, 5), amount_paise: null, target: { type: "call_request", id: CALL_ID } },
+    { kind: "visit_change_requested", id: "44444444-4444-4444-8444-444444444441", customer: "Asha", city: null, agent: "followup_desk", summary: "Asha wants to move the visit from Mon 28 Dec, 11:00 to Tue 29 Dec, 16:00.", at: AT(5, 10), amount_paise: null, ref: "", target: { type: "phone_call", id: CALL_DONE } },
     { kind: "order_money_held", id: ORDER_ID, customer: "Anita Textiles", city: "Hyderabad", agent: "order_desk", summary: "Order 1 is closed but still holds ₹400.00. A refund may be owed.", at: AT(1, 10), amount_paise: 40000, target: { type: "order", id: ORDER_ID } },
   ],
   recent: [
@@ -194,6 +195,8 @@ export const API_ROUTES = [
     { kind: "quote", at: "2026-10-13T08:00:00Z", text: "Quote for 6 Kanchi silk sarees", target: { type: "quote", id: "88888888-8888-4888-8888-888888888881" }, detail: { total_paise: 4800000, status: "draft" } },
     { kind: "order", at: "2026-10-09T09:00:00Z", text: "Order: 2 cotton sarees, delivered", target: { type: "order", id: "66666666-6666-4666-8666-666666666661" }, detail: {} }
   ], next_before: null }),
+  // a caller asked on the phone to move a visit (27 Dec 2026): the list says which wish it is and that it was clear
+  route("/visit-changes", { items: [{ id: "44444444-4444-4444-8444-444444444441", visit_id: "77777777-7777-4777-8777-777777777771", call_id: CALL_DONE, lead_id: "55555555-5555-4555-8555-555555555555", customer: "Asha", wish: "move", status: "open", clear: true, from_at: "2026-12-28T05:30:00+00:00", to_at: "2026-12-29T10:30:00+00:00", created_at: "2026-10-14T05:10:00+00:00" }] }),
   route("/outbox/settings", { platform_switch_on: true, auto_send_enabled: false, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 }),
   route("/outbox/summary", { waiting: 1, scheduled: 0, sent: 1, blocked: 1, due_now: 0, held_for_later: 0 }),
   route("/outbox/messages", ({ url }) => {

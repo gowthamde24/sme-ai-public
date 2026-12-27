@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from app.crm.repository import InvalidReferenceError
 from tests.outbox_fakes import FakeOutbox, message_row
 
 T1 = "2026-10-05T08:30:00+00:00"
@@ -63,6 +64,7 @@ class FakeVisits:
     def __init__(self, outbox: FakeOutbox | None = None) -> None:
         self.calls: list[tuple[str, str, dict[str, Any]]] = []  # (function, token, args)
         self.rows: dict[str, dict[str, Any]] = {}
+        self.changes: list[dict[str, Any]] = []   # what callers want changed (visit_change_list)
         self.raise_next: Exception | None = None
         self.settings: dict[str, Any] = default_settings()
         self.slots_answer: dict[str, Any] = {
@@ -200,6 +202,19 @@ class FakeVisits:
     def change(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         self._log("visit_change", token, args)
         return {"id": args["p_visit_id"], "status": "booked", "moved": args["p_date"] is not None}
+
+    def call_changes(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        self._log("visit_change_list", token, {})
+        return self.changes
+
+    def decide_call_change(
+        self, token: str, tenant_id: uuid.UUID, change_id: uuid.UUID, decision: str
+    ) -> dict[str, Any]:
+        self._log("visit_change_decide", token, {"id": str(change_id), "decision": decision})
+        row = next((c for c in self.changes if c["id"] == str(change_id)), None)
+        if row is None:
+            raise InvalidReferenceError("23503")
+        return {"id": row["id"], "visit_id": row["visit_id"], "status": {"accept": "accepted", "decline": "declined", "seen": "done"}[decision], "replayed": False}
 
     def step(
         self, token: str, tenant_id: uuid.UUID, visit_id: uuid.UUID, action: str, reason: str | None

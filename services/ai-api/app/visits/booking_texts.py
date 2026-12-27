@@ -1,7 +1,7 @@
 """The words the assistant says when it books a visit for a customer in a chat (appointment booking, 14 Nov 2026). Fixed templates, like app/visits/texts.py: the same situation gives the same words, so
 nothing a model wrote reaches a customer about a time or a date. They name no place and no price. English is the business's own; Telugu, Hindi and Kannada, in everyday spoken words
 since 27 Dec 2026, are MACHINE DRAFTS no native reader has read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES). The owner read the Telugu "offer", "cancelled", "team_told" and
-the first sentence of "taken" (owner approved, 27 Dec 2026). NOT READ BY THE OWNER: "moved" as it stands here, "request_passed", the day and time added to "cancelled" later that day, and "which" (somebody with two visits).
+the first sentence of "taken" (owner approved, 27 Dec 2026). NOT READ BY THE OWNER: "moved" as it stands here, "request_passed", the day and time added to "cancelled" later that day, "which" (somebody with two visits), and "too_near".
 Another language gets the English words.
 {list} is one line per free time: "1) Tuesday, 3 November, 11:00 am"; {when} is one time written the same way (texts.render's own `when`)."""
 
@@ -12,7 +12,7 @@ from typing import Literal
 
 from app.visits import texts
 
-Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "none", "request_passed", "team_told", "not_passed", "no_visit", "have_visit", "which"]
+Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "too_near", "none", "request_passed", "team_told", "not_passed", "no_visit", "have_visit", "which"]
 
 TEMPLATES: dict[str, dict[str, str]] = {
     "en": {
@@ -21,6 +21,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "moved": "Done. Your visit is moved to {when}. We will confirm it by message.",
         "cancelled": "Your visit is cancelled:\n{when}.\nTo book another time just say you would like to book.",
         "taken": "Sorry, that time was just taken. These times are free:\n{list}\nReply with the number to book.",
+        "too_near": "Sorry, that time can no longer be booked. These times are free:\n{list}\nReply with the number to book.",
         "none": "Sorry, there is no free time in the next few days. Someone will message you to find a time.",
         "request_passed": "I've passed your visit request to our team. They will confirm the day and time.",
         "team_told": "I've told our team.",
@@ -35,6 +36,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "moved": "మీ visit time మార్చాం అండి 👍\n{when}. Message లో confirm చేస్తాం.",
         "cancelled": "మీ visit cancel అయింది అండి.\n{when}.\nఇంకో time కి book చేయాలంటే, book చేయాలి అని చెప్పండి.",
         "taken": "Sorry అండి, ఆ time ఇప్పుడే వేరే వాళ్ళు తీసుకున్నారు. ఈ timings ఖాళీగా ఉన్నాయి:\n{list}\nBook చేయాలంటే number పంపండి.",
+        "too_near": "Sorry అండి, ఆ time కి ఇప్పుడు book చేయలేం. ఈ timings ఖాళీగా ఉన్నాయి:\n{list}\nBook చేయాలంటే number పంపండి.",
         "none": "Sorry అండి, వచ్చే కొన్ని రోజుల్లో ఖాళీ time లేదు. ఏ time కుదురుతుందో చూడటానికి మా వాళ్ళు మీకు message చేస్తారు.",
         "request_passed": "మీ visit గురించి మా team కి చెప్పాను అండి. రోజు, time వాళ్ళు confirm చేస్తారు.",
         "team_told": "మా team కి చెప్పాను అండి.",
@@ -49,6 +51,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "moved": "आपकी विज़िट का टाइम बदल दिया है 👍\n{when}। हम मैसेज से कन्फ़र्म करेंगे।",
         "cancelled": "आपकी विज़िट कैंसल हो गई है।\n{when}।\nदूसरे टाइम पर बुक करना हो तो लिखिए, बुक करना है।",
         "taken": "सॉरी, वह टाइम अभी-अभी किसी और ने ले लिया। ये टाइम खाली हैं:\n{list}\nबुक करना हो तो नंबर भेजिए।",
+        "too_near": "सॉरी, वह टाइम अब बुक नहीं हो सकता। ये टाइम खाली हैं:\n{list}\nबुक करना हो तो नंबर भेजिए।",
         "none": "सॉरी, अगले कुछ दिनों में कोई टाइम खाली नहीं है। टाइम तय करने के लिए हमारी टीम से कोई आपको मैसेज करेगा।",
         "request_passed": "आपकी विज़िट के बारे में हमारी टीम को बता दिया है। दिन और टाइम वे कन्फ़र्म करेंगे।",
         "team_told": "हमारी टीम को बता दिया है।",
@@ -63,6 +66,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "moved": "ನಿಮ್ಮ ವಿಸಿಟ್ ಟೈಮ್ ಬದಲಿಸಿದ್ದೀವಿ 👍\n{when}. ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕನ್ಫರ್ಮ್ ಮಾಡ್ತೀವಿ.",
         "cancelled": "ನಿಮ್ಮ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಆಗಿದೆ.\n{when}.\nಬೇರೆ ಟೈಮ್‌ಗೆ ಬುಕ್ ಮಾಡಬೇಕು ಅಂದ್ರೆ, ಬುಕ್ ಮಾಡಬೇಕು ಅಂತ ಹೇಳಿ.",
         "taken": "ಸಾರಿ, ಆ ಟೈಮ್ ಈಗಷ್ಟೇ ಬೇರೆಯವರು ತಗೊಂಡಿದ್ದಾರೆ. ಈ ಟೈಮ್‌ಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಬೇಕು ಅಂದ್ರೆ ನಂಬರ್ ಕಳಿಸಿ.",
+        "too_near": "ಸಾರಿ, ಆ ಟೈಮ್ ಈಗ ಬುಕ್ ಮಾಡೋಕೆ ಆಗಲ್ಲ. ಈ ಟೈಮ್‌ಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಬೇಕು ಅಂದ್ರೆ ನಂಬರ್ ಕಳಿಸಿ.",
         "none": "ಸಾರಿ, ಮುಂದಿನ ಕೆಲವು ದಿನ ಯಾವ ಟೈಮೂ ಖಾಲಿ ಇಲ್ಲ. ಟೈಮ್ ನೋಡೋಕೆ ನಮ್ಮ ಟೀಮ್‌ನವರು ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡ್ತಾರೆ.",
         "request_passed": "ನಿಮ್ಮ ವಿಸಿಟ್ ಬಗ್ಗೆ ನಮ್ಮ ಟೀಮ್‌ಗೆ ಹೇಳಿದ್ದೀನಿ. ದಿನ ಮತ್ತು ಟೈಮ್ ಅವರು ಕನ್ಫರ್ಮ್ ಮಾಡ್ತಾರೆ.",
         "team_told": "ನಮ್ಮ ಟೀಮ್‌ಗೆ ಹೇಳಿದ್ದೀನಿ.",

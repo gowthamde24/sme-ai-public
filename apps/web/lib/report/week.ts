@@ -63,6 +63,22 @@ export function visitFigures(visits: readonly Visit[], range: Pick<WeekRange, "f
   return out;
 }
 
+/**
+ * "Visits booked" means visits MADE (booked) in the period, wherever their day is: a visit booked today for next Thursday is booked today (owner, 27 Dec 2026: "Today in numbers" said 1 booked today while "This week's
+ * results" said 0, because the week counted visits whose DAY fell between Monday and today). Cancelled ones do not count. `from` and `to` are India calendar days; the visit's `created_at` is read in India time.
+ */
+export function visitsMadeIn(visits: readonly Pick<Visit, "created_at" | "status">[], range: { from: string; to: string }): number {
+  let n = 0;
+  for (const v of visits) {
+    if (v.status === "cancelled") continue;
+    const at = Date.parse(v.created_at);
+    if (Number.isNaN(at)) continue;
+    const day = todayInIndia(at);
+    if (day >= range.from && day <= range.to) n += 1;
+  }
+  return n;
+}
+
 export function median(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);

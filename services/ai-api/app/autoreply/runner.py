@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from app.autoreply import list_facts, location
-from app.autoreply.booking import CONFIRMED, BookingFlow, NotNow
+from app.autoreply.booking import CONFIRMED, LATE_NOTE, BookingFlow, NotNow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
@@ -130,6 +130,10 @@ class AutoReplyRunner:
         if booked is not None and booked.confirmed:   # the visit confirmation went as the answer: one message, not two
             self._repository.skip(token, enquiry, CONFIRMED)
             result.answered += 1
+            return
+        if booked is not None and booked.late:   # hours late: nothing is sent, the team has the item
+            self._repository.skip(token, enquiry, LATE_NOTE)
+            result.skipped += 1
             return
         if booked is not None:
             answer = self._repository.submit(token, enquiry, booked.text, booked.language, booked.gloss_en, booked.hold)
