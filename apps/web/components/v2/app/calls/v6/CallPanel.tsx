@@ -94,7 +94,7 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
   const numberPart =
     !call.live && call.callBack !== undefined ? (
       <section aria-label={t("cb.t")} className="empty:hidden" data-part="call-callback">
-        <CallBackBox compact words={words} value={call.callBack} todo={call.direction === "inbound" && status === "asked_person" && call.outcomeCode !== "asked_person_done"} lang={lang} />
+        <CallBackBox compact held={call.refusalCheck?.state === "open"} words={words} value={call.callBack} todo={call.direction === "inbound" && status === "asked_person" && call.outcomeCode !== "asked_person_done"} lang={lang} />
       </section>
     ) : null;
   const othersPart =

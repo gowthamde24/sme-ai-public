@@ -43,7 +43,7 @@ export function RefusalCheck({ words, check, answer }: RefusalProps) {
       {state === "open" ? (
         <>
           <h3 className="m-0 text-[15px] font-bold">{t("calls6.refusal.title")}</h3>
-          <p className="m-0">{t(check.line !== null ? "calls6.refusal.read.line" : "calls6.refusal.read.all")}</p>
+          <p className="m-0">{t(!may ? "calls6.refusal.sales" : check.line !== null ? "calls6.refusal.read.line" : "calls6.refusal.read.all")}</p>
           <p className="m-0 text-muted">{t(check.holdsCalls ? "calls6.refusal.holds" : "calls6.refusal.nonumber")}</p>
           {may ? (
             sure ? (
@@ -73,7 +73,7 @@ export function RefusalCheck({ words, check, answer }: RefusalProps) {
           )}
         </>
       ) : state === "asked" ? (
-        <p className="m-0 font-semibold">{t("calls6.refusal.is_asked")}</p>
+        <p className="m-0 font-semibold">{t(check.holdsCalls ? "calls6.refusal.is_asked" : "calls6.refusal.is_asked.plain")}</p>
       ) : (
         <>
           <p className="m-0">{t("calls6.refusal.is_fine")}</p>

@@ -98,4 +98,15 @@ describe("Did they ask not to be called? on the call's page", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText(/They are on the do-not-call list/)).toBeInTheDocument();
   });
+  it("Sales do not read a transcript: the open question says the Owner or an Admin reads and answers, not 'Read the marked line'", () => {
+    render(<RefusalCheck words={W} check={check({ canAnswer: false })} answer={null} />);
+    expect(screen.queryByText(/Read the marked line/)).toBeNull();
+    expect(screen.getByText(/The Owner or an Admin reads the call and answers/)).toBeInTheDocument();
+  });
+  it("asked without a held number does not claim the do-not-call list; fine does not promise 'as usual'", () => {
+    render(<RefusalCheck words={W} check={check({ state: "asked", holdsCalls: false })} answer={null} />);
+    expect(screen.getByText("They asked not to be called.")).toBeInTheDocument();
+    expect(screen.queryByText(/do-not-call list/)).toBeNull();
+    expect(W["calls6.refusal.done.fine"]).not.toMatch(/as usual/);
+  });
 });
