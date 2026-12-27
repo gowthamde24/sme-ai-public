@@ -236,7 +236,7 @@ _GROUP = {
     **dict.fromkeys(("recipient_unreachable", "unreachable", "no_phone", "no_contact", "no_key", "bad_request"), "number"),
     **dict.fromkeys(("stopped", "erased", "opted_out_marketing"), "stopped"),
     **dict.fromkeys(("no_opt_in",), "consent"),
-    **dict.fromkeys(("daily_limit", "rate_limited", "throughput", "spam_limited"), "limit"),
+    **dict.fromkeys(("daily_limit", "auto_limit", "rate_limited", "throughput", "spam_limited"), "limit"),
     **dict.fromkeys(("not_configured", "token_expired"), "connect"),
 }
 WHY: dict[str, dict[str, str]] = {

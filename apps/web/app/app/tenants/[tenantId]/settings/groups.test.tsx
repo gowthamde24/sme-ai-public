@@ -67,7 +67,7 @@ beforeEach(() => {
   h.name.mockReset().mockResolvedValue("Ravi");
   h.picker.mockReset().mockResolvedValue({ mode: "ok", data: { gender: "female", voices: [{ id: "te-ramya", language: "te", name: "Ramya", gender: "female" }], choices: { te: "te-ramya" }, active: { te: "te-ramya" } } });
   h.auto.mockReset().mockResolvedValue({ mode: "ok", data: { enabled: true } });
-  h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, kinds: [{ kind: "call_visits", mode: "needs_ok" }], caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+  h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, kinds: [{ kind: "call_visits", mode: "needs_ok" }], caps: [{ key: "messages_per_customer_per_day", value: 10, unit: "messages", field: "message_daily_limit", canTighten: true }] });
   h.autonomy.mockReset().mockRejectedValue(new Error("route not there yet"));
   h.speaks.mockReset().mockResolvedValue({ tone: { value: "calm_caring", source: "saved" } });
   h.members.mockReset().mockResolvedValue([{}, {}, {}]);
@@ -228,11 +228,11 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     html = await draw(AssistantGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "auto"]);
   });
-  it("Calls and messages: the phone number, ONE night line from the API's own hours, the most messages a customer gets in a day (Recommended at the usual 3), alerts; limits, call hours and do-not-call behind More", async () => {
+  it("Calls and messages: the phone number, ONE night line from the API's own hours, the most messages a customer gets in a day (Recommended at the usual 10), alerts; limits, call hours and do-not-call behind More", async () => {
     const html = await draw(CallsGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["phone", "night", "perday", "alerts"]);
     expect(html).toContain("No messages between 9 pm and 9 am. No calls outside 10 am to 7 pm.");
-    expect(html).toContain("At most 3 a day");
+    expect(html).toContain("At most 10 a day");
     expect(html).toContain("Recommended");
     expect(html).not.toContain("Changed from the usual");
     expect(html).toContain("+91 40 1234 5678"); // the number itself (app audit 22 Dec, item 37)
@@ -243,14 +243,22 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("More (4)");
   });
   it("a changed daily number says 'Changed from the usual'; an Admin's Change opens Limits (the Automation editor is the Owner's); a failed read says so and keeps the button", async () => {
-    h.limits.mockResolvedValue({ messageHours: null, callHours: null, effective: null, caps: [{ key: "messages_per_customer_per_day", value: 5, unit: "messages", field: "message_daily_limit", canTighten: false }] });
+    h.limits.mockResolvedValue({ messageHours: null, callHours: null, effective: null, caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: false }] });
     h.role = "admin";
     let html = await draw(CallsGroup as never);
-    expect(html).toContain("At most 5 a day");
+    expect(html).toContain("At most 3 a day");
     expect(html).toContain("Changed from the usual");
     expect(html).not.toContain("Recommended");
     expect(html).toContain(`href="${B}/settings/all?from=calls&amp;section=limits"`);
     expect(html).not.toContain(`section=agent`);
+    const cap = (value: number | null) => ({ messageHours: null, callHours: null, effective: null, caps: [{ key: "messages_per_customer_per_day", value, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+    h.limits.mockResolvedValue(cap(1500));
+    expect(await draw(CallsGroup as never)).toContain("At most 1,500 a day");
+    h.limits.mockResolvedValue(cap(null)); // the shop chose no limit: said, never "could not be read"
+    html = await draw(CallsGroup as never);
+    expect(html).toContain("No limit");
+    expect(html).toContain("Changed from the usual");
+    expect(html.match(/Could not be read just now\./g)?.length).toBe(1); // the night line only: this answer has no hours
     h.limits.mockRejectedValue(new Error("down"));
     html = await draw(CallsGroup as never);
     expect(html.match(/Could not be read just now\./g)?.length).toBe(2); // the night line and the daily number

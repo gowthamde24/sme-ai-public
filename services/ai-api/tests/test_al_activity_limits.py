@@ -90,7 +90,7 @@ def test_items_get_a_link_and_the_next_marker_is_opaque() -> None:
 
 @pytest.mark.parametrize("body", [
     {"messages_alone": True}, {"workspace_on": True}, {"call_prices": True}, {"call_dues": "no"},
-    {"message_daily_limit": 21}, {"message_daily_limit": 0}, {"message_daily_limit": "2"}, {"message_daily_limit": 2.5}, {"message_daily_limit": True},
+    {"message_daily_limit": 1_000_001}, {"message_daily_limit": 0}, {"message_daily_limit": "2"}, {"message_daily_limit": 2.5}, {"message_daily_limit": True},
     {"message_quiet_hours": {"start_hour": 18}}, {"message_quiet_hours": {"end_hour": 11}}, {"message_quiet_hours": {"start": 20}},
     {"call_discount_percent": 51}, {"call_big_order_paise": 0},
     {"call_hours": {"days": [0]}}, {"call_hours": {"days": []}}, {"call_hours": {"from_minute": 545}}, {"call_hours": {"from_minute": 500}},
@@ -105,7 +105,7 @@ def test_a_body_that_cannot_be_a_tightening_never_reaches_the_database(body: dic
 
 def test_a_good_body_is_passed_through_as_given_and_returns_the_new_limits() -> None:
     client, fake = world()
-    body = {"messages_alone": False, "message_daily_limit": 2, "message_quiet_hours": {"start_hour": 20}, "call_prices": False, "call_hours": {"days": [1, 2], "from_minute": 600}, "call_big_order_paise": 1_000_000}
+    body = {"messages_alone": False, "message_daily_limit": 250, "message_quiet_hours": {"start_hour": 20}, "call_prices": False, "call_hours": {"days": [1, 2], "from_minute": 600}, "call_big_order_paise": 1_000_000}
     r = client.put(BASE + "/limits", headers=auth("a_owner"), json=body)
     assert r.status_code == 200 and r.json()["workspace"] == {"on": False}
     assert fake.calls[-1] == ("tighten", body)

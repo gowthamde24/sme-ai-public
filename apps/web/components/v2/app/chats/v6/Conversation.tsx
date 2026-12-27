@@ -702,7 +702,7 @@ function Bubble({ m, index, first, t, words, teach, next, phoneApp }: { m: Threa
           ) : null}
           {mine && state && !ticks ? (
             <span className={`ml-1 inline-flex items-center gap-1 ${pillClass(OUT_TONE[state])}`}>
-              {state === "waiting" || state === "queued" ? <Clock aria-hidden="true" className="size-3" /> : null}
+              {state === "waiting" || state === "queued" ? <Clock aria-hidden="true" className="size-4 shrink-0" /> : null}
               {nightLine(m, t) ?? t(`wa.out.${state}`)}
             </span>
           ) : null}

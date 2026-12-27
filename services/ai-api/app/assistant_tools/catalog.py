@@ -46,6 +46,7 @@ SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
     ("W", re.compile(r"^/calls/hand-over$"), "safety_switch"),   # 26 Dec 2026: whose phone the shop's callers are connected to: only the Owner, on a screen
     ("W", re.compile(r"^/support-access(/|$)"), "safety_switch"),                            # "Require my OK before support views my account" and the OK itself: the owner, on a screen, never by the assistant (admin console, 13 Nov)
     ("W", re.compile(r"^/do-not-call(/|$)"), "safety_switch"),                                # adding a number to the do-not-call list or taking one off: the owner, on a screen (the rule that a customer's own stop can never be removed is the database's; the assistant does not touch the list)
+    ("W", re.compile(r"^/outbox/messages$"), "owner_says_so"),   # 27 Dec 2026: what this route makes counts as typed by a person (source 'owner', no daily limit in an open chat): only a person's own Send on the screen, never the assistant
     ("W", re.compile(r"^/outbox/messages/[^/]+/mark-sent$"), "owner_says_so"),               # "I sent it": the owner's own word that THEY pressed send in their own WhatsApp; the assistant cannot know it, so it never says it
     ("W", re.compile(r"^/developer/webhooks(/|$)"), "developer_webhooks"),   # a webhook's address decides where a business's data is sent, and its secret is shown once: the Owner or Admin, on a screen
     ("W", re.compile(r"^/developer/keys(/|$)"), "developer_keys"),

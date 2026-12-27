@@ -12,17 +12,16 @@ import { readLimitsRaw } from "@/lib/limits/source";
 import { appV4, jobsScreens } from "@/lib/screens/flag";
 
 import { groupContext, rowOf } from "../group";
+import { dailyNumber, USUAL_PER_DAY } from "@/lib/limits/daily";
+
 import { readBusinessNumber } from "../settings-v6-data";
 
 export const metadata: Metadata = { title: `Calls and messages · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
-/** How many messages one customer gets in a day when nobody changed it (C1: `outbox_settings.per_customer_daily_limit`, default 3). */
-const USUAL_PER_DAY = 3;
-
 /**
  * Settings > Calls and messages (Owner and Admin). First level: the phone number, ONE line about the night ("No messages between 9 pm and 9 am. No calls outside 10 am to 7 pm.", from the API's own `effective` hours: the narrowest that
- * applies, never a guess), the most messages one customer gets in a day (with the Recommended mark at the usual 3, or "Changed from the usual"), and alerts to me. Each button opens the editor that holds the setting today (the messages
+ * applies, never a guess), the most messages one customer gets in a day (with the Recommended mark at the usual 10, or "Changed from the usual"), and alerts to me. Each button opens the editor that holds the setting today (the messages
  * window and the daily number are edited in Automation, the Owner's; nothing changes meaning). Limits, call hours and the do-not-call list are behind More.
  */
 export default async function CallsGroup({ params }: PageProps<"/app/tenants/[tenantId]/settings/calls">) {
@@ -35,7 +34,7 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
   // opened from this card page: the old settings page shows only the asked form, with the way back here (owner, 25 Dec 2026)
   const all = `${base}/settings/all?from=calls`;
   const editNight = role === "owner" ? `${all}&section=agent` : `${all}&section=limits`;
-  const perDay = limits?.caps.find((c) => c.key === "messages_per_customer_per_day")?.value ?? null;
+  const perDay = limits?.caps.find((c) => c.key === "messages_per_customer_per_day")?.value; // undefined: not read; null: the shop chose no limit
   const rows: ValueRow[] = [
     // the number itself, or "No number yet"; a failed read says so (app audit 22 Dec, item 37)
     { id: "phone", label: t("sg.v.phone"), value: phone === null ? null : (phone.number ?? t("sg.v.phone.none")), action: { label: t("sg.v.change"), href: `${base}/phone-number` } },
@@ -43,8 +42,8 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
     {
       id: "perday",
       label: t("sg.v.perday"),
-      value: perDay === null ? null : t("sg.v.perday.value", { n: String(perDay) }),
-      mark: perDay === null ? null : perDay === USUAL_PER_DAY ? { kind: "recommended", text: t("sg.v.recommended") } : { kind: "changed", text: t("sg.v.changed") },
+      value: perDay === undefined ? null : perDay === null ? t("sg.v.perday.none") : t("sg.v.perday.value", { n: dailyNumber(perDay) }),
+      mark: perDay === undefined ? null : perDay === USUAL_PER_DAY ? { kind: "recommended", text: t("sg.v.recommended") } : { kind: "changed", text: t("sg.v.changed") },
       action: { label: t("sg.v.change"), href: editNight },
     },
     ...(appV4() ? [{ id: "alerts", label: t("sg.v.alerts"), value: t("sg.v.alerts.value"), action: { label: t("sg.v.change"), href: `${all}&section=notifications` } }] : []),

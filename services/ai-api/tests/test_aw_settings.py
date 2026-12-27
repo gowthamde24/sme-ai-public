@@ -42,6 +42,64 @@ def say(client: Any, text: str, user: str = "a_owner") -> list[tuple[str, dict[s
     ("call_limit", {"limit": 150}, "raise the daily call limit", False),            # a number that is not in the words
     ("call_limit", {"limit": 9000}, "daily call limit 9000", False),                 # outside the route's range
     ("outbox", {"per_customer_daily_limit": 3, "auto_send_enabled": False}, "at most 3 messages per customer a day, and no automatic sending", True),
+    ("outbox", {"per_customer_daily_limit": 75}, "let it send up to 75 messages to a customer in a day", True),
+    ("outbox", {"per_customer_daily_limit": 0}, "0 messages per customer a day", False),
+    ("outbox", {"per_customer_daily_limit": None}, "no limit on messages to a customer", True),
+    ("outbox", {"per_customer_daily_limit": None}, "please remove the daily message limit", True),
+    ("outbox", {"per_customer_daily_limit": None}, "messages per customer: unlimited", True),
+    ("outbox", {"per_customer_daily_limit": None}, "మెసేజ్ లిమిట్ వద్దు", True),
+    ("outbox", {"per_customer_daily_limit": None}, "मैसेज पर कोई लिमिट नहीं चाहिए", True),
+    ("outbox", {"per_customer_daily_limit": None}, "ಮೆಸೇಜ್ ಲಿಮಿಟ್ ಬೇಡ", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "change the message limit", False),
+    ("outbox", {"per_customer_daily_limit": "many"}, "no limit on messages to a customer", False),
+    ("outbox", {"per_customer_daily_limit": None}, "change the message limit", False),   # nobody said "no limit"
+    ("outbox", {"per_customer_daily_limit": None}, "don't remove the limit", False),
+    ("outbox", {"per_customer_daily_limit": None}, "మెసేజ్ లిమిట్ తీసేయొద్దు", False),
+    # a question, a refusal and a wish for a limit are not "no limit" (review, 27 Dec 2026)
+    ("outbox", {"per_customer_daily_limit": "none"}, "there is no limit, set one", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "there's no limit now, please add a limit", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "stop unlimited messages", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "I do not want unlimited messages", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "not unlimited please", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "is there no limit?", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "why is there no limit on messages", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "is it unlimited", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "లిమిట్ తీసేయకండి", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "లిమిట్ తీసేయకు", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "అన్‌లిమిటెడ్ వద్దు", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "లిమిట్ లేకుండా పంపడం ఆపండి", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "లిమిట్ లేకుండా ఉందా", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "లిమిట్ లేకుండా ఉంది, ఒకటి పెట్టండి", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "अनलिमिटेड नहीं चाहिए", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "अनलिमिटेड मैसेज बंद करो", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "लिमिट हटाना नहीं है", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "लिमिट मत हटाओ", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "क्या कोई लिमिट नहीं है", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "कोई लिमिट नहीं है, एक लगा दो", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "बिना लिमिट के मत भेजो", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಲಿಮಿಟ್ ತೆಗೆಯಬೇಡಿ", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಅನ್‌ಲಿಮಿಟೆಡ್ ಬೇಡ", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಅನ್‌ಲಿಮಿಟೆಡ್ ಮೆಸೇಜ್ ನಿಲ್ಲಿಸಿ", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಲಿಮಿಟ್ ಇಲ್ಲದೆ ಇದೆಯಾ", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಲಿಮಿಟ್ ಇಲ್ಲದೆ ಇದೆ, ಒಂದು ಹಾಕಿ", False),
+    ("outbox", {"per_customer_daily_limit": "none"}, "set no limit", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "make it unlimited", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "make messages unlimited please", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "I want no limit", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "I want unlimited messages", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "remove the message limit", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "without any limit", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "లిమిట్ తీసేయండి", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "లిమిట్ లేకుండా పెట్టండి", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "మెసేజ్‌లు అన్‌లిమిటెడ్ చేయండి", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "लिमिट हटा दो", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "कोई लिमिट मत रखो, कोई लिमिट नहीं", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "मैसेज अनलिमिटेड कर दो", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "बिना लिमिट के भेजो", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಲಿಮಿಟ್ ತೆಗೆಯಿರಿ", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಲಿಮಿಟ್ ಇಲ್ಲದೆ ಕಳುಹಿಸಿ", True),
+    ("outbox", {"per_customer_daily_limit": "none"}, "ಮೆಸೇಜ್ ಅನ್‌ಲಿಮಿಟೆಡ್ ಮಾಡಿ", True),
+    ("call_limit", {"limit": None}, "no limit on calls per day", False),                 # only the message limit has "no limit"
     ("outbox", {"quiet_hours_start": 22}, "quiet hours from 22", True),
     ("outbox", {"quiet_hours_start": 12}, "quiet hours from 12", False),
     ("business_profile", {"city": "Guntur"}, "our city is Guntur", True),
@@ -67,12 +125,19 @@ def test_a_put_keeps_what_the_owner_did_not_mention_and_a_patch_sends_only_the_c
     assert sa.body_for(outbox, current, {"per_customer_daily_limit": 3}) == {"auto_send_enabled": True, "per_customer_daily_limit": 3, "quiet_hours_start": 21, "quiet_hours_end": 8}
     assert sa.body_for(sa.SETTINGS["business_profile"], {"city": "A"}, {"city": "Guntur"}) == {"city": "Guntur"}
     assert sa.summary(outbox, current, {"per_customer_daily_limit": 3}) == "Message limits: messages per customer a day: 2 -> 3"
+    assert sa.summary(outbox, current, {"per_customer_daily_limit": None}) == "Message limits: messages per customer a day: 2 -> no limit"
+    unlimited = {**current, "per_customer_daily_limit": None}
+    assert sa.summary(outbox, unlimited, {"per_customer_daily_limit": 50}) == "Message limits: messages per customer a day: no limit -> 50"
+    assert sa.body_for(outbox, unlimited, {"quiet_hours_start": 22}) == {"auto_send_enabled": True, "per_customer_daily_limit": None, "quiet_hours_start": 22, "quiet_hours_end": 8}, "no limit stays no limit"
+    assert "whole number 1 or more, or \"none\" for no limit" in sa.prompt() and "1000000" not in sa.prompt()
     assert sa.summary(sa.SETTINGS["call_limit"], {"limit": 100}, {"limit": 120}) == "Calls per day: 100 -> 120", "the label is not said twice"
 
 
 def test_the_router_checks_a_setting_request_and_asks_when_a_value_is_not_in_the_words() -> None:
     routed = check({"decision": "do", "action": "setting", "args": {"setting": "call_limit", "changes": {"limit": 150}}}, "make the daily call limit 150")
     assert routed.decision == "do" and routed.args == {"setting": "call_limit", "changes": {"limit": 150}}
+    none = check({"decision": "do", "action": "setting", "args": {"setting": "outbox", "changes": {"per_customer_daily_limit": "none"}}}, "no limit on messages to a customer")
+    assert none.decision == "do" and none.args == {"setting": "outbox", "changes": {"per_customer_daily_limit": None}}, "the router answers a word (its schema has no null); the route gets null"
     asked = check({"decision": "do", "action": "setting", "args": {"setting": "call_limit", "changes": {"limit": 150}}}, "make the daily call limit bigger")
     assert asked.decision == "clarify" and asked.dropped == ["limit"]
 

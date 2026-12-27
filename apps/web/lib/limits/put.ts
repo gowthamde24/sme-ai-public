@@ -1,8 +1,10 @@
 /**
  * What the Limits page may send to `PUT /limits` (C1, docs/contracts/activity-limits.md section 4). The browser is not trusted, so a server action runs this first: only the known keys, each in the TIGHTER direction's own shape
- * (a switch only `false`; the daily message limit 1..20; the call discount 0..50; quiet hours that start 19..23 and end 7..10; call hours on quarter hours between 9 am and 9 pm), at least one key, nothing else. The API decides again
+ * (a switch only `false`; the daily message limit 1 or more; the call discount 0..50; quiet hours that start 19..23 and end 7..10; call hours on quarter hours between 9 am and 9 pm), at least one key, nothing else. The API decides again
  * whether a value is really tighter than the one in force (422 `would_loosen`); this only keeps nonsense and loosening SHAPES from being sent. Pure and client-safe.
  */
+import { DAILY_MAX } from "./daily";
+
 export const OFF_KEYS = ["workspace_on", "messages_alone", "call_prices", "call_visits", "call_media", "call_dues"] as const;
 export type LimitsPut = {
   workspace_on?: false;
@@ -28,7 +30,7 @@ export function checkLimitsPut(input: unknown): { ok: true; body: LimitsPut } | 
       if (v !== false) return { ok: false, error: "invalid" }; // a switch can only be switched OFF here: nothing is ever allowed from this page
       (out as Record<string, unknown>)[k] = false;
     } else if (k === "message_daily_limit") {
-      if (!whole(v, 1, 20)) return { ok: false, error: "invalid" };
+      if (!whole(v, 1, DAILY_MAX)) return { ok: false, error: "invalid" };
       out.message_daily_limit = v;
     } else if (k === "call_discount_percent") {
       if (!whole(v, 0, 50)) return { ok: false, error: "invalid" };
@@ -52,8 +54,6 @@ export function checkLimitsPut(input: unknown): { ok: true; body: LimitsPut } | 
 
 /** The choices a control may offer so that the value is TIGHTER than what is in force now (the API refuses anything else with `would_loosen`). */
 export const tighter = {
-  /** the daily message limit: 1 up to one below today's (a limit of 1 cannot go lower) */
-  messageDaily: (current: number): number[] => Array.from({ length: Math.max(0, Math.min(current, 21) - 1) }, (_, i) => i + 1),
   /** the discount: 0 up to one below today's */
   discount: (current: number): number[] => Array.from({ length: Math.max(0, Math.min(current, 51)) }, (_, i) => i),
   /** quiet hours start earlier (19 up to today's) ... */

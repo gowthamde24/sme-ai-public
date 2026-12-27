@@ -7,6 +7,8 @@ import { fmtMinutes } from "@/lib/jobs/clock";
 import { EVENING_HOURS, HEADS_UP_MINUTES, NO_SHOW_MINUTES, type SchedulerSettings } from "@/lib/api/scheduler";
 import { QUIET_END, QUIET_START, type OutboxSettings } from "@/lib/api/outbox";
 
+import { dailyChoices, dailyFromForm, dailyText, dailyToForm, NO_LIMIT, OWN } from "@/lib/limits/daily";
+
 import { say, type TodayWords } from "../today/today-words";
 import { card, errorLine, field, help, label, okLine, primary } from "../visits/styles";
 import type { AgentResult, AgentSettingsActions } from "./types";
@@ -73,15 +75,16 @@ function useSave(words: TodayWords) {
  */
 export function SendingForm({ words, settings, save: saveAction, mfa = true }: { /** the person has two-step sign-in: only then does "Saving needs your two-step code first" apply (app audit 22 Dec, item 8); default true (as before) */ mfa?: boolean; words: TodayWords; settings: OutboxSettings; save: AgentSettingsActions["saveSending"] }) {
   const [auto, setAuto] = React.useState(settings.auto_send_enabled);
-  const [limit, setLimit] = React.useState(String(settings.per_customer_daily_limit));
+  const [limit, setLimit] = React.useState(dailyToForm(settings.per_customer_daily_limit));
+  const [own, setOwn] = React.useState(false);
   const { busy, result, save } = useSave(words);
-  const n = Number(limit);
-  const ok = Number.isInteger(n) && n >= 1 && n <= 20;
+  const n = dailyFromForm(limit);
+  const ok = n !== undefined;
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (ok && !busy) void save(() => saveAction({ auto_send_enabled: auto, per_customer_daily_limit: n }));
+        if (n !== undefined && !busy) void save(() => saveAction({ auto_send_enabled: auto, per_customer_daily_limit: n }));
       }}
       className={card}
       aria-labelledby="sending-heading"
@@ -99,8 +102,32 @@ export function SendingForm({ words, settings, save: saveAction, mfa = true }: {
         <label htmlFor="daily-limit" className={label}>
           {say(words, "agentset.limit")}
         </label>
-        <input id="daily-limit" type="number" inputMode="numeric" min={1} max={20} value={limit} onChange={(e) => setLimit(e.target.value)} className={field} aria-invalid={!ok} />
+        <select
+          id="daily-limit"
+          value={own ? OWN : limit}
+          onChange={(e) => {
+            const o = e.target.value;
+            setOwn(o === OWN);
+            setLimit(o !== OWN ? o : limit === NO_LIMIT ? "" : limit);
+          }}
+          className={field}
+        >
+          {dailyChoices(dailyToForm(settings.per_customer_daily_limit)).map((o) => (
+            <option key={o} value={o}>
+              {dailyText(o, (k, vars) => say(words, k, vars))}
+            </option>
+          ))}
+        </select>
         <p className={help}>{say(words, "agentset.limit.hint")}</p>
+        {own ? (
+          <>
+            <label htmlFor="daily-limit-own" className={label}>
+              {say(words, "agentset.limit.own.label")}
+            </label>
+            <input id="daily-limit-own" inputMode="numeric" maxLength={7} value={limit} onChange={(e) => setLimit(e.target.value)} className={field} aria-invalid={!ok} />
+            {ok ? null : <p className={help}>{say(words, "agentset.limit.own.bad")}</p>}
+          </>
+        ) : null}
       </div>
       <Result words={words} r={result} />
       <div>

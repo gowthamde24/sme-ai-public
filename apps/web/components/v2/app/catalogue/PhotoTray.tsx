@@ -121,7 +121,7 @@ export function PhotoTray({ slots, words, name, disabled, onMove, onRemove, onRe
                   </button>
                 ) : null}
                 <button type="button" data-repeat="" disabled={disabled || i === 0} aria-label={say(words, "catalogue.photo.up", { n })} onClick={() => move(i, i - 1)} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-surface-2 disabled:opacity-40">
-                  <ArrowUp className="size-5" aria-hidden="true" />
+                  <ArrowUp className="size-5 shrink-0" aria-hidden="true" />
                 </button>
                 <button type="button" data-repeat="" disabled={disabled || i === slots.length - 1} aria-label={say(words, "catalogue.photo.down", { n })} onClick={() => move(i, i + 1)} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-surface-2 disabled:opacity-40">
                   <ArrowDown className="size-5" aria-hidden="true" />

@@ -25,7 +25,7 @@ Then, as the demo owner: `GET /outbox/messages` (the log), `GET /outbox/approval
 * Goes by itself: a reply within 24 hours of the customer's message; catalogue, hours, location; visit booking, confirmation, reminder; a follow-up without prices; an order status without amounts. Between the business's quiet hours (default 21:00 to 09:00 India time; the Owner can set the start between 19:00 and 23:00 and the end between 07:00 and 10:00 with a second factor) it waits for the morning.
 * Waits for a person (the default): money in any of English, Telugu, Hindi, Kannada, Tamil (a rupee sign, rupee words, price, discount, GST, advance, payment, refund, credit, UPI, bank...), a promise or guarantee, a complaint, anything the assistant flagged or was unsure about, anything uncategorised, a "reply" with no message from the customer in the last 24 hours.
 * Blocked: the kill switch is off; the customer asked us to stop (STOP is `POST /contacts/{id}/suppress`); the contact is erased; no phone; no suppression key on record; no opt-in and no contact history; more than the per-customer daily limit (default 3) today.
-* The first message to a customer carries "This message is from the business's AI assistant." in their language.
+* The first message to a customer carries "This message is from the business's AI assistant." (the same English sentence under a Telugu, Hindi or Kannada message since migration 20261231998844; Tamil, Malayalam and Marathi have their own).
 * A person can approve what waited (even money), edit it, or reject it. The blocks are checked again at approval and at dispatch.
 
 ## Dispatch

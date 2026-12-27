@@ -13,7 +13,7 @@ export type Ctx = { token: string; tenantId: string };
 export type Read = { mode: "off" } | { mode: "unavailable" } | { mode: "ok"; data: AutoReply };
 export type Change = { ok: true; data: AutoReply } | { ok: false; error: AutoReplyError };
 export const MOCK_COOKIE = "sme_autoreply_mock";
-const mockState = (enabled: boolean): AutoReply => ({ enabled, changedAt: null, answeredToday: enabled ? 7 : 0, heldToday: enabled ? 2 : 0, dailyLimit: 200, rules: [...RULES] });
+const mockState = (enabled: boolean): AutoReply => ({ enabled, changedAt: null, answeredToday: enabled ? 7 : 0, heldToday: enabled ? 2 : 0, dailyLimit: 5000, rules: [...RULES] });
 
 export async function readAutoReply(ctx: Ctx): Promise<Read> {
   const mode = autoReplyScreens();
