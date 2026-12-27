@@ -433,6 +433,25 @@ def _refusal_of(t: str) -> str | None:
     return None
 
 
+# (27 Dec 2026) a turn that only ONE recogniser wrote down, and badly: a "no" word and a word for calling (or for a number that is to go away) anywhere in it. Far too wide to act on or to ask about in a call; it only makes the
+# team look at the call afterwards. Letters are compared after in_its_letters(), so "డోంట్ కాల్" and "don't call" are both there.
+_HINT_NO = re.compile(unicodedata.normalize("NFC", r"\b(?:do\s+not|don't|dont|not\s+to|never|stop|no\s+more)\b|\b(?:vaddu|vadd?andi|mat|beda)\b|డోంట్|డోన్ట్|డు\s*నాట్|(?<![\u0c00-\u0c7f])నాట్(?![\u0c00-\u0c7f])|స్టాప్|నెవర్|వద్ద|వొద్ద|ఒద్ద|యొద్ద|యద్ద|కండి|మానేయ|మానండి|ఆపండి|ఆపేయ"
+                      r"|डोंट|डोन्ट|डू\s*नॉट|(?<![\u0900-\u097f])नॉट(?![\u0900-\u097f])|स्टॉप|नेवर|(?<![\u0900-\u097f])मत(?![\u0900-\u097f])|बंद\s*कर|ಡೋಂಟ್|ಡು\s*ನಾಟ್|(?<![\u0c80-\u0cff])ನಾಟ್(?![\u0c80-\u0cff])|ಸ್ಟಾಪ್|ನೆವರ್|ಬೇಡ|ಬ್ಯಾಡ|ನಿಲ್ಲಿಸ"))
+_HINT_AWAY = re.compile(unicodedata.normalize("NFC", r"\b(?:disturb(?:ing)?|spam|harass\w*)\b|\b(?:remove|delete|block)\b[^.?!]*\bnumber\b|\bnumber\b[^.?!]*\b(?:remove|delete|block)\b|డిస్టర్బ్|స్పామ్|डिस्टर्ब|स्पैम|ಡಿಸ್ಟರ್ಬ್|ಸ್ಪ್ಯಾಮ್"
+                        r"|(?:నంబర్|నెంబర్)[^.?!]*(?:డిలీట్|బ్లాక్|తీసేయ|తీసెయ్య)|(?:नंबर|नम्बर)[^.?!]*(?:डिलीट|ब्लॉक|हटा)|(?:ನಂಬರ್|ನಂಬರು)[^.?!]*(?:ಡಿಲೀಟ್|ಬ್ಲಾಕ್|ತೆಗೆ)"))
+
+
+_HINT_NOTHING = re.compile(r"\bsorry\s+(?:to|for)\s+disturb(?:ing)?\b|\b(?:do\s+not|don't|dont)\s+(?:forget|worry|know|have|hesitate|cut)\b|\b(?:bus|metro)\s+stop\b")
+
+
+def refusal_hint(text: str) -> bool:
+    """Could this turn have been a "do not call me" that was written down badly? Only where refusal_kind() finds none (that one is acted on in the call itself), and never for a clear "please call" or "not now, call later"."""
+    t = _HINT_NOTHING.sub(" ", _norm(text))
+    if not (_HINT_AWAY.search(t) or (_HINT_NO.search(t) and (_CALLING_RE.search(t) or "ಕರೆ" in t))):
+        return False
+    return refusal_kind(text) is None and not not_now_but_later(text) and not wants_call(text)
+
+
 def wants_call(text: str) -> bool:
     """The caller clearly says "please call ME" (en, te, hi, kn) and nothing else that could change it: it ends every older "do not call me". When in doubt, False."""
     return refusal_kind(text) is None and _clear_wish(text)
