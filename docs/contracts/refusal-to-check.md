@@ -7,7 +7,7 @@
 On some calls it is not sure whether the person asked us not to call again: the two recognisers wrote different things, the line broke off after our question, or the summary says so and the words do not. Such a call ends as every other call (summary, visit, number) and carries one open question.
 
 - **While it is open no automatic call goes to that number.** People of the business can call by hand. WhatsApp is not touched.
-- **It ends only by an answer.** "Done" on the call, "Done" on its visit card and booking the visit do not end it.
+- **It ends only by an answer.** "Done" on the call, "Done" on its visit card booking the visit and a later call that asks for another time do not end it.
 - **Exception, an unsaved caller:** we keep their number 14 days. After that nobody could be called because of this call, so the hold and the item end by themselves.
 - A clear "do not call me", and every call in which our assistant said "we will not call you again", is on the do-not-call list at once and has no question.
 - Calls from before the release have no question, whatever their old notes say.
@@ -74,4 +74,4 @@ Show the question with the same two buttons near the top while `state` is `open`
 
 ## How it works
 
-`phone_calls.refusal_check` (`open` / `asked` / `fine`), `refusal_line`, `refusal_answered_by`, `refusal_answered_at`. The phone server writes the question when the call ends. `app.refusal_to_check(tenant, number)` is asked by `call_facts` (then `can_contact` is false) and by `app.return_call_why`. The number kept for the call (14 days) is not cleared while the question is open; an answer clears it unless somebody still has to call back. Every answer is in the audit log (`calls.refusal_answered`: the answer, never a word or a number).
+`phone_calls.refusal_check` (`open` / `asked` / `fine`), `refusal_line`, `refusal_answered_by`, `refusal_answered_at`. The phone server writes the question when the call ends. `app.refusal_to_check(tenant, number)` is asked by `call_facts` (then `can_contact` is false) and by `app.return_call_why`. The number kept for the call (14 days; our one call back to somebody who hung up keeps a copy of its own) is not cleared while the question is open; an answer clears it unless somebody still has to call back. Every answer is in the audit log (`calls.refusal_answered`: the answer, never a word or a number).
