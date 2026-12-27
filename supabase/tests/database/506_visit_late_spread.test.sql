@@ -1,5 +1,5 @@
 -- Visit replies that come hours late, and offered times that are spread out (migration 20261231998856). Made-up people. The clock is pinned.
---   A the times offered   B a message hours old
+--   A the times offered   B a message hours old   C a number is good for a day (migration 20261231998857)
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -120,6 +120,32 @@ select pg_temp.says('b2_r', 'b2', '2026-11-03T20:10:00+05:30', 'Reschedule');
 select pg_temp.pin('2026-11-03T20:30:00+05:30');
 select is((pg_temp.item('b2_r') ->> 'late')::boolean, false, 'B15 twenty minutes old: not late');
 select is(pg_temp.st(pg_temp.answer('b2_r')), 'queued/auto_allowed', 'B16 and answered');
+
+-- C. a number is good for a day (20261231998857)
+create function pg_temp.choose(p_lead text, p_n integer, p_id text) returns text language sql as $$
+  select pg_temp.w(format('select public.appointment_book_choice(%L, %L, %s, %L)::text', tests.tid('a'), tests.rid(p_lead), p_n, tests.rid(p_id))) $$;
+select pg_temp.pin('2026-11-20T10:00:00+05:30');
+select pg_temp.mk('c1');
+select is(pg_temp.book('vc', 'c1', '16:00', '2026-11-21'), 'booked', 'C1 a visit tomorrow at 16:00');
+create temp table c_offer as select pg_temp.offer('c1', 'vc') as o;
+select is((select expires_at from public.booking_offers where lead_id = tests.rid('c1') and state = 'open'), '2026-11-21T10:00:00+05:30'::timestamptz, 'C2 the offer is good for 24 hours');
+select is((pg_temp.at((select o from c_offer)))[1], '2026-11-20T12:00:00+05:30'::timestamptz, 'C3 (its first time is today at 12:00)');
+select pg_temp.pin('2026-11-20T15:00:00+05:30');
+select is(pg_temp.j(pg_temp.choose('c1', 1, 'c1_pick1'), 'status'), 'taken', 'C4 five hours later "1" names a time that is past: taken, and fresh times are offered');
+select is((pg_temp.v('vc')).starts_at, '2026-11-21T16:00:00+05:30'::timestamptz, 'C5 the visit stays');
+select is(pg_temp.j(pg_temp.choose('c1', 3, 'c1_pick3'), 'moved'), 'true', 'C6 "3" names a time tomorrow that is still free: moved');
+select is((pg_temp.v('vc')).starts_at, ((select o from c_offer) #>> '{2,starts_at}')::timestamptz, 'C7 to exactly that time');
+-- something written by the business after the offer: the number may be about that
+select pg_temp.mk('c2');
+select is(pg_temp.book('vc2', 'c2', '17:00', '2026-11-21'), 'booked', 'C8 another visit');
+select pg_temp.offer('c2', 'vc2');
+select app.outbox_submit_core(tests.uid('outsider'), tests.rid('c2_later'), tests.tid('a'), tests.rid('c2'), 'whatsapp', 'We have 1) silk 2) cotton.', 'en', 'info', 'system');
+select pg_temp.sent(tests.rid('c2_later'));
+update public.outbox_messages set created_at = (select created_at from public.booking_offers where lead_id = tests.rid('c2') and state = 'open') + interval '10 minutes' where id = tests.rid('c2_later');
+select is(pg_temp.j(pg_temp.choose('c2', 2, 'c2_pick2'), 'status'), 'no_offer', 'C9 the business wrote something since the offer: the number does not book');
+select is((pg_temp.v('vc2')).starts_at, '2026-11-21T17:00:00+05:30'::timestamptz, 'C10 the visit stays');
+select ok(pg_get_functiondef('public.scheduler_visit_wish(uuid, text, integer)'::regprocedure) like '%l.at <= v_now - interval ''24 hours''%'
+      and pg_get_functiondef('public.scheduler_visit_words_pending(integer)'::regprocedure) like '%a.at > v_now - interval ''24 hours''%', 'C11 "which visit" is good for a day too');
 
 select * from finish();
 rollback;
