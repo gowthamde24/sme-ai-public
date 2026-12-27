@@ -1,5 +1,5 @@
 -- Migration 20261231998850: a shop that may not send costs no model call, its customers' messages stay and are not answered late in a burst; what an automatic reply costs us is written per shop; the away message says when it pauses.
---   A the leak   B nothing lost, no burst   C who still gets answers   D the lead reader   E the ledger   F the away message's pause   G a customer who cannot get a reply
+--   A the leak   B nothing lost, no burst   C who still gets answers   D the lead reader   E the ledger   F the away message's pause   G a customer who cannot get a reply   H place details of the lead finder
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -160,5 +160,12 @@ update public.contacts set erased_at = now() where id = tests.rid('g2_c');
 select set_config('app.erasure_request', '', true) is not null;
 select is(pg_temp.why(pg_temp.e('g2')), 'erased', 'G9 an erased person');
 
+-- H. place details go under 'search', like every request of the lead finder; 'details' was refused, so the check on the free month never saw them
+create function pg_temp.det(p_kind text, p_n integer, p_ref text) returns text language sql as $$
+  select left(pg_temp.sch(format($q$select public.ops_record_usage_batch(%L::jsonb)::text$q$, jsonb_build_array(jsonb_build_object('tenant_id', tests.tid('a'), 'provider', 'google', 'unit', 'details_enterprise', 'units', p_n::text, 'ref_kind', p_kind, 'ref_id', p_ref)))), 9) $$;
+create function pg_temp.room() returns text language sql as $$ select (r ->> 'used') || '/' || (r ->> 'allowed') from (select pg_temp.sch($q$select public.ops_google_budget('details_enterprise', 1)::text$q$)::jsonb as r) x $$;
+select is(pg_temp.det('details', 5, 'det-a') || ' ' || pg_temp.room(), 'ERR:22023 0/true', 'H1 the word of before: refused, nothing counted');
+select is((pg_temp.det('search', 6999, 'det-b') not like 'ERR%')::text || ' ' || pg_temp.room(), 'true 6999/true', 'H2 the right word: counted, one of 7,000 left');
+select is((pg_temp.det('search', 1, 'det-c') not like 'ERR%')::text || ' ' || pg_temp.room(), 'true 7000/false', 'H3 the month is used up: the check says no');
 select * from finish();
 rollback;

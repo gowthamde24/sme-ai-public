@@ -227,7 +227,7 @@ class LeadFinderService:
             except SourceError:
                 got = {}
             if getattr(source, "billed", False):   # one real request per place, recorded as it happened (a fresh id per fetch: the ledger is idempotent per reference)
-                record_best_effort(self._usage, tenant_id, [UsageLine("google", "details_enterprise", len(ids), "details", f"det-{uuid.uuid4().hex}")])
+                record_best_effort(self._usage, tenant_id, [UsageLine("google", "details_enterprise", len(ids), "search", f"det-{uuid.uuid4().hex}")])
         out: list[dict[str, Any]] = []
         for r in rows:
             if r.get("source") != "google_maps":
