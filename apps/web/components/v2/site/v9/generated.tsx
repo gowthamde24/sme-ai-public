@@ -12,7 +12,7 @@ import { legalT } from "@/i18n/legal";
 import type { SiteT } from "@/i18n/site";
 import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
-import { ADDRESSES, CONTACT_FACTS, DOMAIN } from "@/lib/site/business";
+import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
 import { developerDocs, industryPages } from "@/lib/screens/flag";
 import { devDocsIn, devDocsPath } from "@/lib/site/dev-docs";
@@ -727,7 +727,7 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
         <div className="ftr-meta">
           {/* the bottom bar: the name and the year with the legal name, the four languages (their pages stay reachable), the voices credit. The support hours and the GSTIN are NOT here: support is a block on the contact page, the GSTIN only there (owner, 27 Dec 2026). */}
           <p className="ftr-copy" data-part="footer-copy">
-            © 2026 {CONTACT_FACTS.legalName}
+            © 2026 {BRAND_NAME}
           </p>
           <div className="ftr-langs">
             <FootLang to="en" href={hrefs?.en ?? sitePath("en", { kind: "home" })} label={t("v9.ftr.16")} current={lang === "en"} />
