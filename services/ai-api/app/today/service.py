@@ -110,6 +110,8 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
         return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Connectors page."
     if kind == "whatsapp_payment_needed":
         return "WhatsApp cannot start conversations: your account at Meta has no payment method. Add one there, then send a message again."
+    if kind == "auto_replies_paused" and ref == "away_message":
+        return "The away message is paused: very many messages in the last 24 hours. You can answer your customers yourself. It starts again by itself."
     if kind == "auto_replies_paused":
         return "Automatic replies are paused: very many messages in the last 24 hours. You can answer your customers yourself. They start again by themselves."
     if kind == "crm_push_failing":

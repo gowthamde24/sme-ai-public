@@ -27,6 +27,7 @@ from app.autoreply.rules import (
 from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.wiring import build_auto_reply
 from app.config import Settings
+from app.ops.usage import FakeUsageRecorder
 from app.tenancy.repository import RepositoryError, TokenRejected
 
 CONTEXT: dict[str, Any] = {
@@ -118,6 +119,49 @@ def test_the_drafter_learns_the_other_thinking_form_and_gives_up_quietly_on_erro
     assert drafter(handler).draft(CONTEXT) is not None and calls == ["disabled", "between_tools"]
     assert drafter(lambda r: httpx.Response(529, json={})).draft(CONTEXT) is None
     assert drafter(lambda r: (_ for _ in ()).throw(httpx.ConnectError("down"))).draft(CONTEXT) is None
+
+
+# ---- what a reply costs us (27 Dec 2026, migration 20261231998850) ----
+
+SHOP = str(uuid.uuid4())
+
+
+def paid(recorder: Any, *answers: Any) -> AnthropicDrafter:
+    left = list(answers)
+    return AnthropicDrafter("sk-secret-key", "claude-haiku-5-5", client=httpx.Client(transport=httpx.MockTransport(lambda r: left.pop(0))), usage=recorder)
+
+
+def answered(text: str, tokens: Any) -> httpx.Response:
+    return httpx.Response(200, json={"content": [{"type": "text", "text": text}], "usage": tokens})
+
+
+def test_the_tokens_of_a_reply_are_recorded_for_its_business_and_no_words() -> None:
+    recorder = FakeUsageRecorder()
+    context = {**CONTEXT, "tenant_id": SHOP}
+    assert paid(recorder, answered(GOOD, {"input_tokens": 2400, "output_tokens": 90})).draft(context) is not None
+    assert [(str(c[0]), [(ln.provider, ln.unit, ln.units, ln.ref_kind) for ln in c[1]]) for c in recorder.calls] == [(SHOP, [("anthropic", "token_in", 2400, "auto_reply"), ("anthropic", "token_out", 90, "auto_reply")])]
+    refs = {ln.ref_id for ln in recorder.lines}
+    assert len(refs) == 1 and refs.pop().startswith(CONTEXT["enquiry_id"]) and "Sunday" not in repr(recorder.calls) and "Ravi" not in repr(recorder.calls)
+
+
+def test_an_answer_that_is_thrown_away_is_paid_for_too_and_a_second_try_is_added() -> None:
+    recorder = FakeUsageRecorder()
+    assert paid(recorder, answered("not json", {"input_tokens": 100, "output_tokens": 5})).draft({**CONTEXT, "tenant_id": SHOP}) is None
+    thinking = json.dumps({"text": "The customer is asking about Sunday. I should answer briefly. Yes, we are open.", "gloss_en": "Yes, we are open.", "confidence": 0.9, "wants_person": False})
+    assert paid(recorder, answered(thinking, {"input_tokens": 100, "output_tokens": 7}), answered(GOOD, {"input_tokens": 100, "output_tokens": 9})).draft({**CONTEXT, "tenant_id": SHOP}) is not None
+    assert [[ln.units for ln in c[1]] for c in recorder.calls] == [[100, 5], [200, 16]]
+    assert len({ln.ref_id for ln in recorder.lines}) == 2, "a message drafted again costs again: its lines are its own"
+
+
+@pytest.mark.parametrize("answer", [httpx.Response(529, json={}), answered(GOOD, None), answered(GOOD, {"input_tokens": "many"})])
+def test_nothing_measured_nothing_recorded(answer: httpx.Response) -> None:
+    recorder = FakeUsageRecorder()
+    paid(recorder, answer).draft({**CONTEXT, "tenant_id": SHOP})
+    assert recorder.calls == []
+
+
+def test_a_ledger_that_is_down_never_costs_the_customer_the_reply() -> None:
+    assert paid(FakeUsageRecorder(fail=RuntimeError("down")), answered(GOOD, {"input_tokens": 1, "output_tokens": 1})).draft({**CONTEXT, "tenant_id": SHOP}) is not None
 
 
 # ---- the runner --------------------------------------------------------------------------------------------------------------------------------------

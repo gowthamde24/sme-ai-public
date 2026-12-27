@@ -34,7 +34,7 @@ TIMEOUT_S = 4.0     # a recorder never holds a call's end or a send for longer t
 
 @dataclass(frozen=True)
 class UsageLine:
-    """One provider line: `units` of `unit` from `provider`, belonging to `ref_kind` `ref_id` (a call, message, search or assistant turn)."""
+    """One provider line: `units` of `unit` from `provider`, belonging to `ref_kind` `ref_id` (a call, message, search, assistant turn or automatic reply)."""
 
     provider: str
     unit: str

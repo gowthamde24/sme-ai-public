@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import secrets
+import uuid
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -22,6 +23,7 @@ from app.display_name import first_name_or_none
 from app.knowledge.prompt import facts_block
 from app.not_answered.questions import CHAT_RULE
 from app.opening.honesty import HONESTY_RULE
+from app.ops.usage import UsageLine, UsageRecorder, record_best_effort
 
 logger = logging.getLogger("app.autoreply.drafter")
 ANTHROPIC = "https://api.anthropic.com/v1/messages"
@@ -140,8 +142,10 @@ def _product(value: Any) -> str | None:
 
 
 class AnthropicDrafter:
-    def __init__(self, key: str, model: str, *, client: httpx.Client | None = None, max_tokens: int = 400) -> None:
+    def __init__(self, key: str, model: str, *, client: httpx.Client | None = None, max_tokens: int = 400, usage: UsageRecorder | None = None) -> None:
         self._key, self._model, self._max_tokens = key, model, max_tokens
+        self._usage = usage   # what the replies cost us, per business (the provider usage ledger); None: not recorded
+        self._spent = (0, 0)   # tokens in and out of the draft being made
         self._client = client or httpx.Client(timeout=httpx.Timeout(30.0, connect=10.0))
 
     def __repr__(self) -> str:
@@ -149,12 +153,32 @@ class AnthropicDrafter:
 
     def draft(self, context: dict[str, Any]) -> Draft | None:
         """One draft. A reply with the model's own notes in it ("The customer asked in Hindi, so ...") is asked for once more; when that has them too there is no draft, and the owner answers."""
-        for _ in range(2):
-            made = self._draft(context)
-            if made is None or not own_thoughts.has_thoughts(made.text, made.language):
-                return made
-            logger.warning("autoreply: the reply held the model's own notes")
-        return None
+        self._spent = (0, 0)
+        try:
+            for _ in range(2):
+                made = self._draft(context)
+                if made is None or not own_thoughts.has_thoughts(made.text, made.language):
+                    return made
+                logger.warning("autoreply: the reply held the model's own notes")
+            return None
+        finally:
+            self._record(context)
+
+    def _count(self, answer: Any) -> None:
+        """Add the tokens one answer reports, also of an answer that is then thrown away: it is paid for."""
+        used = answer.get("usage") if isinstance(answer, dict) else None
+        if isinstance(used, dict):
+            seen, wrote = used.get("input_tokens"), used.get("output_tokens")
+            self._spent = (self._spent[0] + (seen if type(seen) is int else 0), self._spent[1] + (wrote if type(wrote) is int else 0))
+
+    def _record(self, context: dict[str, Any]) -> None:
+        """The tokens of this draft for this business: a count, an id of its own (a message put back and drafted again costs again), no words. Never breaks the reply."""
+        try:
+            tenant = uuid.UUID(str(context.get("tenant_id")))
+        except ValueError:
+            return
+        ref = f"{context.get('enquiry_id')}:{secrets.token_hex(4)}"
+        record_best_effort(self._usage, tenant, [UsageLine("anthropic", unit, n, "auto_reply", ref) for unit, n in zip(("token_in", "token_out"), self._spent, strict=True)])
 
     def _draft(self, context: dict[str, Any]) -> Draft | None:
         language = detect_language(str(context.get("text", "")))
@@ -171,6 +195,8 @@ class AnthropicDrafter:
             if r.status_code != 200:
                 logger.warning("autoreply: the model answered http=%s", r.status_code)
                 return None
-            parts = [b.get("text", "") for b in (r.json().get("content") or []) if isinstance(b, dict) and b.get("type") == "text"]
+            answer = r.json()
+            self._count(answer)
+            parts = [b.get("text", "") for b in (answer.get("content") or []) if isinstance(b, dict) and b.get("type") == "text"]
             return parse("".join(parts), language)
         return None
