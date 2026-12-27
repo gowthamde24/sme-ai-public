@@ -76,6 +76,22 @@ def test_the_number_never_shows_in_the_plan_a_log_or_the_keepers_failure(caplog:
     assert "call_back_number kept=" in caplog.text
 
 
+def test_a_number_that_could_not_be_kept_is_tried_once_more() -> None:
+    class Once(NumberStore):
+        def __init__(self, failures: int) -> None:
+            super().__init__()
+            self.tries, self.failures = 0, failures
+
+        def keep_call_back_number(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, keys: dict[str, Any] | None = None) -> bool:
+            self.tries += 1
+            self.fails = self.tries <= self.failures
+            return super().keep_call_back_number(tenant_id, call_id, phone, keys)
+
+    for failures, kept, tries in ((0, True, 1), (1, True, 2), (2, False, 2)):
+        store = Once(failures)
+        assert NumberKeeper(store, TENANT, NUMBER).keep(CALL) is kept and store.tries == tries and len(store.kept) == int(kept)
+
+
 def test_a_hidden_number_keeps_nothing_and_a_known_one_is_kept_once() -> None:
     store = NumberStore()
     assert NumberKeeper(store, TENANT, None).known is False and NumberKeeper(store, TENANT, None).keep(CALL) is False and not store.kept

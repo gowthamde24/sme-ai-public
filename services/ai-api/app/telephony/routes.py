@@ -402,8 +402,8 @@ def answer_refusal(call_id: str, ctx: OwnerAdmin, runtime: RuntimeDep, body: Ref
     from app.crm.repository import NotFoundError, StoppedByCustomerError
 
     def keys_of(phone: str) -> dict[str, Any] | None:
-        made = runtime.key_ring.keys_of(None, phone)[0] if runtime.key_ring is not None else {}
-        return made if made.get("phone") else None
+        made, also = runtime.key_ring.keys_of(None, phone) if runtime.key_ring is not None else ({}, {})
+        return {"keys": made, "also": also} if made.get("phone") else None
 
     try:
         out = _service(runtime).answer_refusal(ctx.principal.token, ctx.tenant.id, _id(call_id), body.answer, keys_of)

@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from app.browser_voice.session import VoiceSession
 from app.conversation.endpointing import EnergyEndpointer
 from app.conversation.fakes import FakeLlm
 from app.conversation.parts import SttEvent
@@ -47,6 +48,25 @@ def short_waits(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(language_ear, name, getattr(language_ear, name) * SCALE)
     monkeypatch.setattr(call_session, "LEFTOVER_S", language_ear.LEFTOVER_S)
     monkeypatch.setattr(call_session, "LEFTOVER_OPEN_S", language_ear.LEFTOVER_OPEN_S)
+
+
+LISTENING: list[bool] = [False]
+
+
+@pytest.fixture(autouse=True)
+def told_when_it_listens(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The simulated caller says a whole sentence in one instant: on a busy machine it could fall before the session listened again after its reply, and was then no turn at all (a person speaks for a second or more)."""
+    real = VoiceSession._listen_for_turn
+
+    async def listens(self: Any, tm: Any) -> str | None:
+        LISTENING[0] = True
+        try:
+            return await real(self, tm)
+        finally:
+            LISTENING[0] = False
+
+    LISTENING[0] = False
+    monkeypatch.setattr(VoiceSession, "_listen_for_turn", listens)
 
 
 class Ear(LanguageEar):
@@ -89,11 +109,12 @@ async def whole_call(ear: LanguageEar, own: str, turns: int) -> CallOutcome:
     said = json.dumps({"summary": "They spoke.", "outcome": "answered", "category": "other"})
     call = await Call(replace(parts_for(own), language_ear=lambda home: ear), outcome_llm=FakeLlm((said,)), model="m").start()
     await call.after_opening()
+    await until(lambda: call.line.over or LISTENING[0], 20)
     for n in range(turns):
         if call.line.over:
             break
         await call.say()
-        await until(lambda n=n: call.line.over or (sum(t["who"] == "caller" for t in call.line.transcript) > n and not call.line.playing()), 20)  # type: ignore[misc]
+        await until(lambda n=n: call.line.over or (sum(t["who"] == "caller" for t in call.line.transcript) > n and not call.line.playing() and LISTENING[0]), 20)  # type: ignore[misc]
         await asyncio.sleep(0.4 * SCALE if n < turns - 1 else 0.0)
     if not call.line.over:
         await call.sim.hang_up()
@@ -547,7 +568,8 @@ def test_and_a_real_one_beside_it_still_is(text: str, they_rang: bool) -> None:
 
 # ---- the third review (27 Dec 2026) --------------------------------------------------------------------------------------------------------------
 PERHAPS_US = [
-    "don't call the doctor again", "please don't call our hospital", "don't call the driver or me", "don't ring my bell or my phone again", "don't call the doctor. me too", "don't call the taxi any more",
+    "don't call the doctor again", "please don't call our hospital", "don't call the driver or me", "don't ring my bell or my phone again", "don't call the doctor. me too", "don't call the taxi any more", "don't call any doctor here", "don't call the doctor every time", "aaj ke baad doctor ko call mat karna", "आज के बाद डॉक्टर को कॉल मत करना",
+    "डॉक्टर को बार बार कॉल मत करना", "ಡಾಕ್ಟರ್ ಗೆ ಪದೇ ಪದೇ ಫೋನ್ ಮಾಡಬೇಡಿ", "ಪದೇ ಪದೇ ಡಾಕ್ಟರ್ ಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ", "డాక్టర్ గారికి పదే పదే ఫోన్ చేయకండి",
     "డాక్టర్ గారికి ఫోన్ చేయకండి ఇంకోసారి", "మా డాక్టర్ గారికి కాల్ చేయొద్దు", "ಡಾಕ್ಟರ್ ಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ ಇನ್ಮೇಲೆ", "ಡಾಕ್ಟರ್ ಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ, ನನಗೂ ಮಾಡಬೇಡಿ", "हमारे डॉक्टर साहब को फोन मत करना दोबारा"]
 ME_TOO = ["నాకు కూడా చేయకండి", "मुझे भी मत करना", "ನನಗೂ ಮಾಡಬೇಡಿ"]
 
@@ -606,3 +628,13 @@ def test_the_model_cannot_write_the_question_itself() -> None:
     base = outcome.deterministic(answered=True, transcript=[{"who": "caller", "text": "blue"}], end_reason="goodbye", voicemail=False, stop_requested=False, handover=False)
     got = outcome.mark_follow_up(asyncio.run(outcome.from_model(FakeLlm((json.dumps({"summary": "x", "captured": {"refusal_to_check": "3"}}),)), "m", base, "en", "2026-12-27", owed=True)), "inbound")
     assert "refusal_to_check" not in got.captured
+
+
+@pytest.mark.parametrize("they_rang", [True, False])
+def test_off_your_list(they_rang: bool) -> None:
+    THEY_RANG.set(they_rang)
+    for text in ("take my number off your list", "please take our number off the list", "take my number off", "get my number off your list", "drop my number from your list"):
+        assert refusal_kind(text) == "stop", text
+    assert refusal_kind("take my old number off your list") == "unsure"
+    for text in ("take the saree off the list", "take the blue one off my order"):
+        assert refusal_kind(text) is None and not refusal_hint(text), text

@@ -26,11 +26,16 @@ URL = f"/v1/tenants/{TENANT_A.id}/calls/{DONE_ID}"
 AT = "2026-12-27T10:30:00+00:00"
 
 
+def made(number: str) -> dict[str, Any]:
+    keys, also = RING.keys_of(None, number)
+    assert keys["phone"]
+    return {"number": number, "keys": keys, "also": also}
+
+
 class Repo(FakeCallsRepo):
     def __init__(self) -> None:
         super().__init__()
-        self.state: Any = {"state": "open", "line": 1, "answered_at": None, "holds_calls": True}
-        self.numbers = {DONE_ID: NUMBER}
+        self.state: Any = {"state": "open", "line": 1, "answered_at": None, "holds_calls": True, "calls_now": "held", "numbers": [NUMBER]}
         self.asked: list[tuple[Any, ...]] = []
         self.raises: Exception | None = None
         self.rows[DONE_ID] = row(DONE_ID, contact_phone=None)
@@ -40,14 +45,11 @@ class Repo(FakeCallsRepo):
             raise self.state
         return self.state
 
-    def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Any) -> list[dict[str, Any]]:
-        return [{"call_id": str(i), "phone": self.numbers[i], "on_do_not_call": False, "expires_at": AT} for i in call_ids if i in self.numbers]
-
     def refusal_answer(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, answer: str, keys: Any) -> dict[str, Any]:
         self.asked.append((call_id, answer, keys))
         if self.raises is not None:
             raise self.raises
-        return {"call_id": str(call_id), "answer": answer, "answered_at": AT, "on_do_not_call": answer == "asked", "replayed": False}
+        return {"call_id": str(call_id), "answer": answer, "answered_at": AT, "on_do_not_call": answer == "asked", "calls_now": "listed" if answer == "asked" else "free", "replayed": False}
 
 
 def client(repo: Repo) -> Any:
@@ -56,7 +58,7 @@ def client(repo: Repo) -> Any:
 
 def test_the_calls_page_has_the_question_and_who_may_answer() -> None:
     c = client(Repo())
-    assert c.get(URL, headers=auth("a_owner")).json()["refusal_check"] == {"state": "open", "line": 1, "holds_calls": True, "can_answer": True, "answered_at": None}
+    assert c.get(URL, headers=auth("a_owner")).json()["refusal_check"] == {"state": "open", "line": 1, "holds_calls": True, "calls_now": "held", "can_answer": True, "answered_at": None}
     assert c.get(URL, headers=auth("a_admin")).json()["refusal_check"]["can_answer"] is True
     assert c.get(URL, headers=auth("a_sales")).json()["refusal_check"]["can_answer"] is False
 
@@ -73,21 +75,24 @@ def test_the_two_answers() -> None:
     repo = Repo()
     c = client(repo)
     fine = c.post(f"{URL}/refusal-answer", json={"answer": "fine"}, headers=auth("a_admin"))
-    assert fine.status_code == 200 and fine.json() == {"call_id": str(DONE_ID), "answer": "fine", "answered_at": AT.replace("+00:00", "Z"), "on_do_not_call": False, "replayed": False}
+    assert fine.status_code == 200 and fine.json() == {"call_id": str(DONE_ID), "answer": "fine", "answered_at": AT.replace("+00:00", "Z"), "on_do_not_call": False, "calls_now": "free", "replayed": False}
     asked = c.post(f"{URL}/refusal-answer", json={"answer": "asked"}, headers=auth("a_owner"))
     assert asked.json()["on_do_not_call"] is True and NUMBER not in asked.text
-    keys = RING.keys_of(None, NUMBER)[0]
-    assert keys["phone"] and repo.asked == [(DONE_ID, "fine", None), (DONE_ID, "asked", keys)], "the scramble only, never the number"
+    assert asked.json()["calls_now"] == "listed"
+    assert repo.asked == [(DONE_ID, "fine", [made(NUMBER)]), (DONE_ID, "asked", [made(NUMBER)])], "with \"fine\" too: the database says when they are on the list all the same"
 
 
-def test_whose_number_it_is() -> None:
-    """The one kept with the call; else the person's own. With none, nothing is sent."""
-    for numbers, own, wanted in (({DONE_ID: NUMBER}, "+91 90000 00002", NUMBER), ({}, "+91 90000 00002", "+919000000002"), ({}, None, None)):
+def test_every_number_the_question_is_about() -> None:
+    for numbers, wanted in (([NUMBER, "+91 90000 00002"], [made(NUMBER), {**made("+919000000002"), "number": "+91 90000 00002"}]), (["111"], None), ([], None)):
         repo = Repo()
-        repo.numbers = numbers
-        repo.rows[DONE_ID] = row(DONE_ID, contact_phone=own)
+        repo.state["numbers"] = numbers
         assert client(repo).post(f"{URL}/refusal-answer", json={"answer": "asked"}, headers=auth("a_owner")).status_code == 200
-        assert repo.asked[0][2] == (RING.keys_of(None, wanted)[0] if wanted else None)
+        assert repo.asked[0][2] == wanted
+
+
+def test_the_numbers_are_never_sent_on() -> None:
+    c = client(Repo())
+    assert "numbers" not in c.get(URL, headers=auth("a_owner")).json()["refusal_check"] and NUMBER not in c.get(URL, headers=auth("a_owner")).text
 
 
 def test_who_may_not_and_what_is_no_answer() -> None:

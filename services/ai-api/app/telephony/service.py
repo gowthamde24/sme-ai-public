@@ -267,13 +267,10 @@ class CallsService:
         return RefusalCheckOut(**{**got, "can_answer": can_answer}) if isinstance(got, dict) else None
 
     def answer_refusal(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, answer: str, keys_of: Callable[[str], dict[str, Any] | None]) -> RefusalAnswerOut:
-        """`keys_of`: a number's keyed scramble for the do-not-call list. The number is the one kept for the call, else the person's own (the database chooses the same way)."""
-        keys = None
-        if answer == "asked":
-            kept = self.call_back_numbers(token, tenant_id, [call_id]).get(call_id)
-            phone = kept.phone if kept is not None else normalise(self._repo.get(token, tenant_id, call_id).get("contact_phone"))
-            keys = keys_of(phone) if phone else None
-        return RefusalAnswerOut.model_validate(self._repo.refusal_answer(token, tenant_id, call_id, answer, keys))
+        """`keys_of`: a number's keyed scrambles ({"keys", "also"}) for the do-not-call list. The numbers are those the database names for this question (the kept one, and the ones of the saved people it is about)."""
+        state = self._repo.refusal_state(token, tenant_id, call_id) or {}
+        made = [{"number": n, **keys} for n in state.get("numbers") or [] if (phone := normalise(n)) and (keys := keys_of(phone)) is not None]
+        return RefusalAnswerOut.model_validate(self._repo.refusal_answer(token, tenant_id, call_id, answer, made or None))
 
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         out = self._repo.demo_start(token, tenant_id)

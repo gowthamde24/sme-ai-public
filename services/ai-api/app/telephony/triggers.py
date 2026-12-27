@@ -15,6 +15,7 @@ from app.text_rules import hindi_spellings
 
 _STOP_LATIN = re.compile(
     r"\b(?:(?:do not|don't|dont|never|stop)\s+(?:call|phone|ring|disturb|contact)(?:ing)?\b(?!\s+it\s+(?!again\b|any)\w)(?:\s+me)?(?:\s+again)?|stop\s+calling|remove\s+(?:my|this)\s+(?:number|name)|take\s+me\s+off|"
+    r"(?:take|get|drop|strike)\s+(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name)\s+(?:off\b(?!\s+(?:of\s+)?(?:my|our)\b)|(?:from|out\s+of)\s+(?:your|the|this)\s+(?:\w+\s+)?(?:list|record|database|system)s?\b)|"
     r"(?:call|phone)\s+(?:me\s+)?(?:again|back)\s+(?:never|no)|no\s+more\s+calls|(?:call|phone)\s+cheyakandi|call\s+cheyoddu|phone\s+mat\s+karo|call\s+mat\s+karo|disturb\s+mat\s+karo)\b"
 )
 _STOP_INDIAN = (
@@ -406,19 +407,20 @@ def _later_only(t: str) -> bool:
 # is read, so a real "do not call me" beside it still counts. DRAFTS in te, hi and kn: no native speaker has read them.
 _NOT_ABOUT_US = re.compile(unicodedata.normalize("NFC",
     r"\b(?:do\s+not|don't|dont|never|no\s+need\s+to)\s+(?:please\s+|ever\s+)?(?:call|phone|ring)\s+(?:(?:the|a|an|my|our|any|for|door)\s+){0,2}(?:door\s?bell|bell|doctor|ambulance|police|taxi|cab|auto|driver|plumber|electrician|watchman|security|hospital|neighbou?r)s?\b(?!\s+number)"
-    r"|(?:డాక్టర్|డాక్టరు|పోలీస్|పోలీసు|అంబులెన్స్|డ్రైవర్|ఆటో|doctor|police|ambulance|driver)\s*(?:గారి|garu|వాళ్ళ|లు)?\s*(?:కి|కు|ని|ను)\s*(?:call|phone|కాల్|ఫోన్)\s*(?:చేయ|చెయ్య)(?:ొద్దు|ద్దు|వద్దు|కండి)"
-    r"|(?:बेल|घंटी|bell)\s*मत\s*(?:बजाना|बजाओ|बजाइए|बजाइये)|(?:डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|doctor|police|ambulance|driver)\s*(?:साहब\s*|जी\s*)?को\s*(?:कॉल|फोन|फ़ोन|call|phone)\s*मत\s*(?:करना|करो|करें|कीजिए|कीजिये|करिए)"
+    r"|(?:డాక్టర్|డాక్టరు|పోలీస్|పోలీసు|అంబులెన్స్|డ్రైవర్|ఆటో|doctor|police|ambulance|driver)\s*(?:గారి|garu|వాళ్ళ|లు)?\s*(?:కి|కు|ని|ను)\s*(?:(?:పదే\s*పదే|మాటి\s*మాటికీ)\s*)?(?:call|phone|కాల్|ఫోన్)\s*(?:చేయ|చెయ్య)(?:ొద్దు|ద్దు|వద్దు|కండి)"
+    r"|(?:बेल|घंटी|bell)\s*मत\s*(?:बजाना|बजाओ|बजाइए|बजाइये)|(?:डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|doctor|police|ambulance|driver)\s*(?:साहब\s*|जी\s*)?को\s*(?:बार[\s-]*बार\s*)?(?:कॉल|फोन|फ़ोन|call|phone)\s*मत\s*(?:करना|करो|करें|कीजिए|कीजिये|करिए)|\b(?:doctor|police|ambulance|driver)\s+(?:sahab\s+|ji\s+)?ko\s+(?:call|phone)\s+mat\s+(?:karna|karo|karen|kijiye|kariye)\b"
     r"|(?:బెల్|bell)\s*(?:కొట్ట|మోగించ|నొక్క)(?:ొద్దు|వద్దు|కండి)"
-    r"|(?:ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|doctor|police|driver)\s*(?:ಅವರಿಗೆ|ಗೆ|ರಿಗೆ)\s*(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*ಮಾಡಬೇಡಿ?|(?:ಬೆಲ್|bell)\s*(?:ಮಾಡ|ಬಾರಿಸ|ಒತ್ತ)ಬೇಡಿ?"))
+    r"|(?:ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|doctor|police|driver)\s*(?:ಅವರಿಗೆ|ಗೆ|ರಿಗೆ)\s*(?:ಪದೇ\s*ಪದೇ\s*)?(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*ಮಾಡಬೇಡಿ?|(?:ಬೆಲ್|bell)\s*(?:ಮಾಡ|ಬಾರಿಸ|ಒತ್ತ)ಬೇಡಿ?"))
 THEY_RANG: ContextVar[bool] = ContextVar("they_rang", default=False)   # set by run_call: the exception above exists only on a call THEY made; when we rang them, "don't call the doctor" is a "do not call" as every other
 _THINGS = r"(?:door\s?bell|bell|doctor|ambulance|police|taxi|cab|auto|driver|plumber|electrician|watchman|security|hospital|neighbou?r|డాక్టర్|డాక్టరు|పోలీస్|పోలీసు|అంబులెన్స్|డ్రైవర్|ఆటో|బెల్|डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|बेल|घंटी|ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|ಬೆಲ್)"
 _AFTER = r"(?![\w\u0900-\u0d7f])"
 # ... and with "again" or "any more", "our" or "my" before it, or "me too" / "or me" beside it, it may be about us all the same (they answer FOR a doctor or a hospital): asked about, never nothing
 _US_TOO = re.compile(unicodedata.normalize("NFC",
-    r"\b(?:again|any\s?more|ever|never|from\s+now(?:\s+on)?|too|also|either|neither|nor|or\s+(?:to\s+|on\s+)?(?:me|us|my|our))\b"
-    r"|మళ్ళీ|మళ్లీ|మరోసారి|ఇంకోసారి|ఇంకొకసారి|ఇంకెప్పుడూ|ఎప్పుడూ|ఇకపై|ఇకమీదట|ఇకనుంచి|(?<![\u0c00-\u0c7f])(?:ఇక|ఇంక|ఇంకా|కూడా)(?![\u0c00-\u0c7f])|(?:లేదా|గానీ)\s+(?:నాకు|మాకు|నన్ను)"
-    r"|दोबारा|दुबारा|फिर\s+(?:से|कभी)|कभी|आगे\s+से|आइंदा|अब\s+से|(?<![\u0900-\u097f])भी(?![\u0900-\u097f])|या\s+(?:मुझे|हमें|मेरे|हमारे)"
-    r"|ಮತ್ತೆ|ಮತ್ತೊಮ್ಮೆ|ಇನ್ನೊಮ್ಮೆ|ಇನ್ಮೇಲೆ|ಇನ್ನು\s*ಮೇಲೆ|ಇನ್ನ್ಮೇಲೆ|ಯಾವತ್ತೂ|ಎಂದಿಗೂ|ನನಗೂ|ನಂಗೂ|ನಮಗೂ|(?<![\u0c80-\u0cff])(?:ಕೂಡ|ಕೂಡಾ|ಸಹ)(?![\u0c80-\u0cff])|ಅಥವಾ\s+(?:ನನಗೆ|ನಮಗೆ)"
+    r"\b(?:again|any\s?more|ever|never|from\s+now(?:\s+on)?|here|every\s?time|always|any\s+(?:door\s?bell|bell|doctor|ambulance|police|taxi|cab|auto|driver|plumber|electrician|watchman|security|hospital)|aaj\s+ke\s+baad|(?:baar|bar)\s+(?:baar|bar)|dobara|phir\s+se|"
+    r"too|also|either|neither|nor|or\s+(?:to\s+|on\s+)?(?:me|us|my|our))\b"
+    r"|మళ్ళీ|మళ్లీ|మరోసారి|ఇంకోసారి|ఇంకొకసారి|ఇంకెప్పుడూ|ఎప్పుడూ|పదే\s*పదే|మాటి\s*మాటికీ|(?:ఈ\s*రోజు|ఇవాల్టి|నేటి)\s*నుంచి|ఇకపై|ఇకమీదట|ఇకనుంచి|(?<![\u0c00-\u0c7f])(?:ఇక|ఇంక|ఇంకా|కూడా)(?![\u0c00-\u0c7f])|(?:లేదా|గానీ)\s+(?:నాకు|మాకు|నన్ను)"
+    r"|दोबारा|दुबारा|फिर\s+(?:से|कभी)|कभी|बार[\s-]*बार|आज\s+(?:के\s+बाद|से)|आगे\s+से|आइंदा|अब\s+से|(?<![\u0900-\u097f])भी(?![\u0900-\u097f])|या\s+(?:मुझे|हमें|मेरे|हमारे)"
+    r"|ಪದೇ\s*ಪದೇ|ಇವತ್ತಿನಿಂದ|ಇಂದಿನಿಂದ|ಮತ್ತೆ|ಮತ್ತೊಮ್ಮೆ|ಇನ್ನೊಮ್ಮೆ|ಇನ್ಮೇಲೆ|ಇನ್ನು\s*ಮೇಲೆ|ಇನ್ನ್ಮೇಲೆ|ಯಾವತ್ತೂ|ಎಂದಿಗೂ|ನನಗೂ|ನಂಗೂ|ನಮಗೂ|(?<![\u0c80-\u0cff])(?:ಕೂಡ|ಕೂಡಾ|ಸಹ)(?![\u0c80-\u0cff])|ಅಥವಾ\s+(?:ನನಗೆ|ನಮಗೆ)"
     r"|(?<![\w\u0900-\u0d7f])(?:my|our|మా|మన|నా|हमारे|हमारी|हमारा|मेरे|मेरी|मेरा|अपने|अपनी|ನಮ್ಮ|ನನ್ನ)\s+(?:\S+\s+)?" + _THINGS))
 # "me too, don't": the rest of such a sentence, which has no word for calling in it any more
 _NOR_ME = re.compile(unicodedata.normalize("NFC",
@@ -434,7 +436,7 @@ def _about_us(text: str) -> tuple[str, bool]:
 # ... somebody near them, or another phone of theirs: it may be the number we are talking to, so it is asked about, never final by itself
 _ANOTHER_OF_THEIRS = re.compile(unicodedata.normalize("NFC",
     r"\b(?:do\s+not|don't|dont|never)\s+(?:please\s+|ever\s+)?(?:call|phone|ring)\s+(?:(?:on|to|at|my|our|the|his|her)\s+){0,3}(?:husband|wife|mother|father|mom|mum|dad|son|daughter|brother|sister|parents|home|house|office|landline|(?:old|other|previous)\s+(?:number|phone|one))\b"
-    r"|\b(?:remove|delete|erase|cut)\s+(?:(?:my|the|that|this)\s+)?(?:old|previous|wrong)\s+(?:phone\s+|mobile\s+)?(?:number|one)\b"
+    r"|\b(?:remove|delete|erase|cut|take|get|drop)\s+(?:(?:my|the|that|this)\s+)?(?:old|previous|wrong)\s+(?:phone\s+|mobile\s+)?(?:number|one)\b"
     r"|(?:పాత|తప్పు)\s*(?:ఫోన్\s*)?(?:నంబర్|నెంబర్|number)\s*(?:ని\s*)?(?:తీసేయండి|తీసెయ్యండి|(?:డిలీట్|delete)\s*(?:చేయండి|చెయ్యండి|చేసేయండి))"
     r"|(?:पुराना|पुराने|गलत|ग़लत)\s*(?:फोन\s*)?(?:नंबर|नम्बर|number)\s*(?:को\s*)?(?:हटा(?:\s*(?:दो|दीजिए|दीजिये|दें)|ओ|इए)?|(?:डिलीट|delete)\s*(?:कर|करो)(?:\s*(?:दो|दीजिए|दें))?)"
     r"|(?:ಹಳೆಯ|ಹಳೆ|ತಪ್ಪು)\s*(?:ಫೋನ್\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:ತೆಗೆದುಹಾಕಿ|ತೆಗೆಯಿರಿ|(?:ಡಿಲೀಟ್|delete)\s*ಮಾಡಿ)"))
