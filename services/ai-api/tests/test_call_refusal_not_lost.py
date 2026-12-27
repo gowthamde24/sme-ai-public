@@ -23,7 +23,8 @@ from app.telephony.call_session import CallAgain
 from app.telephony.language_ear import RATE, Heard, LanguageEar
 from app.telephony.outcome import CallOutcome
 from app.telephony.triggers import refusal_hint, refusal_kind
-from tests.test_call_language_ear_v4 import SURE, arun
+from tests.test_call_language_ear import arun
+from tests.test_call_language_ear_v4 import SURE
 from tests.test_dv_browser_voice import until
 from tests.test_ph_call import Call, parts_for
 
@@ -70,7 +71,7 @@ def slow_ear(lines: list[str], delays: list[float | None], *, alone: list[float 
             first = n if again or not piece.joined else n - len(piece.before)
             yield SttEvent("final", " ".join(lines[first : n + 1]), "en", SURE if n >= sure_from else None)
 
-    return Ear(lambda: Hears(), ("te", "en"), "te", turns=6, wait_s=language_ear.WAIT_S, open_after_s=0.0, decides=True)  # type: ignore[arg-type]
+    return Ear(lambda: Hears(), ("te", "en"), "te", turns=6, wait_s=language_ear.WAIT_S, open_after_s=0.0, decides=True)
 
 
 async def whole_call(ear: LanguageEar, own: str, turns: int) -> CallOutcome:
