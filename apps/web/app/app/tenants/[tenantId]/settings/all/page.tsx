@@ -142,7 +142,7 @@ import { LimitsView } from "@/components/v2/app/limits/LimitsView";
 import { readLimits, readLimitsRaw } from "@/lib/limits/source";
 import { LimitsControls } from "@/components/v2/app/limits/LazyLimitsControls";
 import { putLimitsAction } from "../../limits-actions";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata = { title: `Settings · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.

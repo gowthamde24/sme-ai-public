@@ -21,6 +21,7 @@ import { FollowUpWithField } from "./FollowUpWithField";
 import type { Ask } from "./VoiceStyleBlock";
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type ChooseVoice = (language: PickerLang, voiceId: string | null) => Promise<{ ok: true } | { ok: false; error: string }>;
 /** How loud the background is: a chunk of its own, loaded only when the API sends a level (these pages have a size budget). */
@@ -297,7 +298,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   // "Adjust": only where the API sent this voice's controls, the person may edit and the move is wired
   const adjustBtn = (v: OptionVoice, wide = false) =>
     adjust && canEdit && v.controls && !styles ? (
-      <button type="button" data-adjust={v.id} aria-expanded={adjusting === v.id} aria-label={t("vo.adjust.aria", { name: v.name })} onClick={() => setAdjusting((c) => (c === v.id ? null : v.id))} className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4 ${wide ? "w-full pl-9" : ""}`}>
+      <button type="button" data-adjust={v.id} aria-expanded={adjusting === v.id} aria-label={t("vo.adjust.aria", { name: v.name })} onClick={() => setAdjusting((c) => (c === v.id ? null : v.id))} className={`${quietButton} ${wide ? "w-full" : ""}`}>
         {adjusting === v.id ? t("vo.close") : t("vo.adjust")}
       </button>
     ) : null;

@@ -50,6 +50,7 @@ import { readPlan } from "@/lib/phone-picker/renewal";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
 import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction, renewalAction, stockAlertAction } from "./picker-actions";
 import { buyNumberAction, kycAadhaarAction, kycDetailsAction, kycGstAction, kycPanAction, kycCancelAction, kycPinAction, kycStartAction, kycStatusAction, kycSubmitAction, searchAvailableAction } from "./kyc-actions";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -148,7 +149,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const rentLine = (rent: RentDueData | null | undefined, minRupees: number | null) =>
     rent ? (
       <div className="mt-4 max-w-3xl">
-        <RentDue rent={rent} lang={lang} words={wordsFor(lang, ["cr.rent."])} minRupees={minRupees} action={<Link href={`/app/tenants/${tenantId}/billing`} prefetch={false} data-part="rent-add" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">{t("pick.kyc.credits.add")}</Link>} />
+        <RentDue rent={rent} lang={lang} words={wordsFor(lang, ["cr.rent."])} minRupees={minRupees} action={<Link href={`/app/tenants/${tenantId}/billing`} prefetch={false} data-part="rent-add" className={quietButton}>{t("pick.kyc.credits.add")}</Link>} />
       </div>
     ) : null;
   // C1's #1709 (app audit item 15): "Keep your shop number too" as soon as the API says a number takes real calls (`takes_real_calls: true`), even while the business is still being verified; missing = as it was
@@ -298,7 +299,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])} own={null} canEdit mock={phonePicker() === "mock"} price={numberPrice} charge={t("nrow.add.charge", { price: numberPrice })} creditsHref={creditsHref} actions={pickerActions} />
           </div>
           <p className="m-0 mt-4">
-            <Link href={here} prefetch={false} data-part="back-to-numbers" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+            <Link href={here} prefetch={false} data-part="back-to-numbers" className={quietButton}>
               {t("nrow.back")}
             </Link>
           </p>

@@ -7,7 +7,7 @@ import { chatHandling, CHAT_FILTERS, filterCounts, inFilter, type ChatFilter, ty
 import { leadTitle } from "@/lib/lead-desk/leads";
 
 import { makeT, type Words } from "../../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type ChatListProps = { words: Words; base: string; filter: ChatFilter; q: string; chats: readonly Conversation[]; waiting: ReadonlySet<string>; selectedId: string | null; now: number; olderHref: string | null; /** the list is only part of the chats (an Older page exists, or this page was reached through it): the chips then show no numbers, and the search says it looks here only */ partial?: boolean };
 

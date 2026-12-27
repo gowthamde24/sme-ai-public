@@ -8,7 +8,7 @@ import { dncHowKey, dncReasonKey, dncRemovable, indianMobile, type DncEntry, typ
 
 import type { Reply } from "../cc/kit";
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type DncActions = {
   /** Owner and Admin; null = the Add button is not drawn. */

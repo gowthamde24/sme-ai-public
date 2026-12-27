@@ -36,6 +36,7 @@ import { CallPlanLines } from "../../ds/talk/CallPlanLines";
 import { ChatFinderCard } from "./ChatFinderCard";
 import { PlanUpsell } from "../../plan/PlanUpsell";
 import { finderCards } from "./lead-finder-cards";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const bubble = "max-w-[92%] rounded-xl px-3.5 py-2.5";
@@ -442,7 +443,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
   );
   const historyEl = (
           <div className={`overflow-y-auto px-3 py-3 ${bar ? `order-3 max-h-[50vh] rounded-b-xl border border-t-0 border-line bg-surface ${minimised ? "hidden" : ""}` : "min-h-0 flex-1"}`} data-chat="history-list">
-            <button type="button" data-chat="history-back" onClick={() => setView("chat")} className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-2">
+            <button type="button" data-chat="history-back" onClick={() => setView("chat")} className={`${quietButton} mb-3`}>
               {c("bv.chat.history.back")}
             </button>
             {items === null ? <p role="status" className="text-sm text-muted">{c("bv.chat.working")}</p> : null}

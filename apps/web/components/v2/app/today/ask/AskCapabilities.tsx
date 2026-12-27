@@ -8,7 +8,7 @@ import { OrbMark } from "@/components/v2/app/mark/OrbMark";
 import { WORKERS, WORKER_ICONS } from "@/components/v2/app/mark/workers";
 
 import type { AskWords } from "./ask-words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const CAN = ["ask.can.y1", "ask.can.y2", "ask.can.y3", "ask.can.y4"] as const;
 const CANNOT = ["ask.can.n1", "ask.can.n2", "ask.can.n3", "ask.can.n4"] as const;

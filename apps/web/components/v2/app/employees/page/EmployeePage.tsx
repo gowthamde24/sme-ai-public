@@ -18,6 +18,7 @@ import type { CallActions, CatalogueVoice, LineChoice, PageActions } from "./sha
 import { ResultsCard } from "./ResultsCard";
 import { tabsFor, type TabKey } from "./tabs";
 import { TellBox } from "./TellBox";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const chip = (s: EmployeeStatus) => (s === "on" ? pillGreen : s === "paused" ? pillAmber : pillNeutral);
 
@@ -175,7 +176,7 @@ export function EmployeePage(props: EmployeePageProps) {
   );
   return (
     <div data-part="emp-page" data-employee={emp.id} lang={lang} className="flex flex-col gap-5">
-      <Link href={`${base}/jobs`} prefetch={false} className="inline-flex min-h-11 w-fit items-center text-[15px] font-semibold text-brand-text underline underline-offset-2">
+      <Link href={`${base}/jobs`} prefetch={false} className={`${quietButton} w-fit`}>
         {t("emp.page.back")}
       </Link>
       <header>

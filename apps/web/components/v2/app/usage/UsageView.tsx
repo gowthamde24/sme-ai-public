@@ -5,6 +5,7 @@ import type { UsageByEmployee } from "@/lib/api/usage-by-employee";
 
 import { makeT, type Words } from "../words";
 import { AiLimit } from "./AiLimit";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The calls and minutes of each team member in the last 30 days, and the limit for help inside the app once it is near (from 80%). No money anywhere: a paying shop sees the same calls and minutes with the rupees on
@@ -17,7 +18,7 @@ export function UsageView({ words, ai, people, lang = "en", callsHref }: { words
   return (
     <div className="mt-6 flex max-w-[760px] flex-col gap-7" data-part="usage">
       <AiLimit ai={ai} words={words} lang={lang} />
-      {people === undefined ? (callsHref ? <p className="m-0 text-base"><Link data-part="usage-calls" href={callsHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">{t("us.see_calls")}</Link></p> : null) : <section aria-labelledby="us-people">
+      {people === undefined ? (callsHref ? <p className="m-0 text-base"><Link data-part="usage-calls" href={callsHref} prefetch={false} className={quietButton}>{t("us.see_calls")}</Link></p> : null) : <section aria-labelledby="us-people">
         <p id="us-people" role="heading" aria-level={2} className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.07em] text-muted">{t("us.people")}</p>
         {people === null ? (
           <p className="m-0 text-base text-muted">{t("us.unread")}</p>

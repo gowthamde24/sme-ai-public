@@ -29,6 +29,7 @@ import { useFrameData } from "../frame-store";
 import { say, type TodayWords } from "./today-words";
 import type { CallCardRequest, NeedsCard, NeedsYouItem, OutboxCardMessage, Role } from "./types";
 import { visitRequestKey } from "./visit-request";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-5";
 const badge = "rounded-md px-2.5 py-1 text-sm font-semibold";
@@ -980,7 +981,7 @@ export function NeedsYou({ words, role, actions, now, lang = "en", compact = tru
         ) : null}
         {/* "See all (10)" whenever more rows wait than the three shown (owner, 5 Nov); its number is the badge's, the count of THINGS (a "11 more prospects" row is 11) */}
         {shownTotal !== null && list.length > 3 ? (
-          <button type="button" data-needs="see-all" aria-expanded={all} aria-controls="needs-you-list" onClick={() => setAll((v) => !v)} className="ml-auto inline-flex min-h-11 items-center px-1 text-sm font-semibold text-brand-text hover:underline">
+          <button type="button" data-needs="see-all" aria-expanded={all} aria-controls="needs-you-list" onClick={() => setAll((v) => !v)} className={`${quietButton} ml-auto`}>
             {all ? say(words, "today.seeless") : say(words, "today.seeall.plain")}
           </button>
         ) : null}

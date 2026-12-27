@@ -17,6 +17,7 @@ import { CreditsNeeded, Flow, HoldShort, LivePhotoStep, Refusal, withPhoto, Rese
 import { prefillKey } from "./kyc-shared";
 import { Notice, Seg, Step } from "./steps";
 import { cardBox } from "../Card";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Verify your business" (KYC_PER_CLIENT; owner 29 Nov 2026; mock "Verify your business"): where the business's own phone account stands, as four steps (Number chosen, Calling account, Verify with PAN and Aadhaar, Ready to call), a neutral line that says what is
@@ -163,7 +164,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
         <Step n={1} title={own ? t("pick.kyc.s1.t") : t("pick.kyc.s1.todo")} state={own ? "done" : "now"} summary={own ? t("pick.kyc.s1.body", { number: own.display }) : undefined}>
           {own ? null : (
             <p className="m-0 mt-2">
-              <Link href={buyHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+              <Link href={buyHref} prefetch={false} className={quietButton}>
                 {t("pick.kyc.s1.link")}
               </Link>
             </p>

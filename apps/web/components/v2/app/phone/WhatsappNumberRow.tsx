@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactElement } from "react";
 
 import { connectionState, type WhatsappAccount } from "@/lib/api/whatsapp";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Words = Record<string, string | undefined>;
 const w = (words: Words, k: string) => words[k] ?? k;
@@ -35,7 +36,7 @@ export function WhatsappNumberRow({ account, words, href }: { account: WhatsappA
       ) : null}
       <p className="mt-1 mb-0 text-[15px] text-muted">{w(words, "phn.wa.body")}</p>
       <p className="m-0">
-        <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
+        <Link href={href} prefetch={false} className={quietButton}>
           {w(words, again ? "phn.wa.again" : state === "not_connected" ? "phn.wa.connect" : "phn.wa.open")}
         </Link>
       </p>

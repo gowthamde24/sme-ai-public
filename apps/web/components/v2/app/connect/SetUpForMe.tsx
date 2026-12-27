@@ -8,6 +8,7 @@ import { setupHref } from "@/lib/connectors/setup-help";
 
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** What the page knows when "Have us set it up" can store a request: the action, and each tool's request state (open or done). Absent = the plain support chat link. */
 export type SetupBox = { send: (tool: string, note?: string) => Promise<SetupAnswer>; byTool: Partial<Record<string, "open" | "done">> };
@@ -27,7 +28,7 @@ export function SetUpForMe({ tool, words, box }: { tool: string; words?: Words; 
   const [fallback, setFallback] = React.useState(false);
   const apiTool = supportToolOf(tool);
   const link = (
-    <a href={setupHref(tool)} target="_blank" rel="noopener noreferrer" data-tool={tool} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
+    <a href={setupHref(tool)} target="_blank" rel="noopener noreferrer" data-tool={tool} className={quietButton}>
       {t("crm.setup.help")}{" "}
       <span className="sr-only">({t("crm.setup.note")})</span>
     </a>
@@ -58,7 +59,7 @@ export function SetUpForMe({ tool, words, box }: { tool: string; words?: Words; 
   return (
     <div className="flex flex-col gap-2" data-part="set-up-for-me" data-state="ask">
       <div>
-        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="inline-flex min-h-11 cursor-pointer items-center bg-transparent px-0 text-[15px] font-semibold text-brand-text underline underline-offset-4">
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={`${quietButton} cursor-pointer bg-transparent`}>
           {t("crm.setup.help")}
         </button>
       </div>

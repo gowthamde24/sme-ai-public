@@ -27,6 +27,7 @@ import { targetOf } from "@/lib/lists/target";
 import { shortUnit, unitWord as wordOf } from "./sell-text";
 import type { ImportTarget, SaveExtra, SellActions, Work } from "./types";
 import { EXAMPLE_PH } from "@/lib/examples/types";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The greyed examples of the form: the Say it sentence, the name box and (when the page has one) the price box; placeholders only, never a value. */
 export type SellExamples = { say: string; name: string; price?: string };
@@ -875,7 +876,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   {view.saved.photos ? (
                     <p className="m-0">
                       {t(view.saved.photos.many ? "jobs.sell.imp.photo" : "jobs.sell.done.photos")}{" "}
-                      <Link href={`${base}${view.saved.photos.path}`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+                      <Link href={`${base}${view.saved.photos.path}`} prefetch={false} className={quietButton}>
                         {t("jobs.sell.done.add")}
                       </Link>
                     </p>
@@ -964,7 +965,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               {view.from === "sheet" && priceListHref ? (
                 <p className="m-0 text-[14px] leading-snug" data-part="pricelist-import">
                   {t("jobs.sell.pricelist.q")}{" "}
-                  <Link href={priceListHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+                  <Link href={priceListHref} prefetch={false} className={quietButton}>
                     {t("jobs.sell.pricelist.go")}
                   </Link>
                 </p>

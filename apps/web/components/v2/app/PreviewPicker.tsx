@@ -3,6 +3,7 @@ import { personaOf } from "@/lib/jobs/sample-fixtures";
 import { PICKER_WORDS, pickerWordOf, type PreviewChoice } from "@/lib/screens/preview";
 
 import { makeT, type Words } from "./words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The form of the staging preview page (lib/screens/preview.ts): ONE plain sentence with the choice inside (a select: my own business, or one sample business), then the button (on, or "Show this" once it is on), and Turn off. Server-rendered: no script of its own.
@@ -46,7 +47,7 @@ export function PreviewPicker({ choice, words }: { choice: PreviewChoice | null;
       {on ? (
         <form action={setPreviewAction}>
           <input type="hidden" name="on" value="0" />
-          <button type="submit" className="min-h-11 text-base text-brand-text underline">
+          <button type="submit" className={quietButton}>
             {t("preview.turn_off")}
           </button>
         </form>

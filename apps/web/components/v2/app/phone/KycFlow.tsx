@@ -16,6 +16,7 @@ import { kycSentence, refusalSentence } from "./kyc-shared";
 import { FieldError, RequiredField, describedBy } from "./kyc-field";
 import { Seg } from "./steps";
 import { API_FIELD, INDIAN_STATES, detailsProblems, fileProblem, gstProblem, holderProblem, panDobIso, panDobProblem, panProblem, reasonProblem, type DetailsInput, type Problem } from "@/lib/phone-kyc/rules";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type VerifyActions = {
   status: () => Promise<KycStatus | null>;
@@ -98,7 +99,7 @@ export function Flow({ t, status, actions, prefill, busy, run, fail, setFail, re
           <span>
             {t("pick.buy.type")}: <b>{t(`pick.buy.type.${status.accountType}`)}</b>
           </span>
-          <button type="button" data-part="type-change" disabled={busy} onClick={() => (setFail(null), setChangeTo(status.accountType))} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+          <button type="button" data-part="type-change" disabled={busy} onClick={() => (setFail(null), setChangeTo(status.accountType))} className={quietButton}>
             {t("pick.kyc.type.change")}
           </button>
         </p>
@@ -625,7 +626,7 @@ export function HoldShort({ t, holdPaise, href }: { t: Say; holdPaise: number; h
       <p className="m-0 text-[15px] text-ink">{t("pick.kyc.hold.short", { hold: formatRupeesShort(holdPaise) })}</p>
       {href ? (
         <p className="m-0">
-          <Link href={href} prefetch={false} data-part="hold-add" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+          <Link href={href} prefetch={false} data-part="hold-add" className={quietButton}>
             {t("pick.kyc.credits.add")}
           </Link>
         </p>
@@ -641,7 +642,7 @@ export function CreditsNeeded({ t, needed, href }: { t: Say; needed?: string; hr
       <p className="m-0 text-[15px] text-ink">{t("pick.kyc.credits.needed", { needed: needed ?? formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>
       {href ? (
         <p className="m-0">
-          <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+          <Link href={href} prefetch={false} className={quietButton}>
             {t("pick.kyc.credits.add")}
           </Link>
         </p>
@@ -692,7 +693,7 @@ export function ReserveNote({ t, status, canEdit, busy, onCancel }: { t: Say; st
           </div>
         ) : (
           <p className="m-0">
-            <button type="button" data-part="reserve-stop" disabled={busy} onClick={() => setAsking(true)} className="min-h-11 text-[15px] text-muted underline underline-offset-4">
+            <button type="button" data-part="reserve-stop" disabled={busy} onClick={() => setAsking(true)} className={quietButton}>
               {t(free ? "pick.kyc.reserve.stop.free" : "pick.kyc.reserve.stop")}
             </button>
           </p>

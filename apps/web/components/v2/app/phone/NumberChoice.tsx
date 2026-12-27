@@ -7,6 +7,7 @@ import { NUMBER_TYPES, isPrefix, type NumberType, type PickNumber, type SearchRe
 
 import { btnMain, fieldHelp, fieldInput } from "../ui";
 import type { Say } from "../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Choose a number" (owner, 27 Nov 2026; IA step 2, the clarity of Outpero's number chooser, our own words and prices): ONE part for the two places that pick a number (Get a phone number, step 1; the number picker's step 1).
@@ -195,7 +196,7 @@ export function NumberChoice({ stockAlert = null, t, search, types = NUMBER_TYPE
               ))}
             </div>
             {(here.length < list.length || (more && q === "")) ? (
-              <button type="button" disabled={inactive} onClick={() => (shown < list.length ? setShown(shown + STEP) : void look(type, asked, page + 1))} className="mt-2 min-h-11 text-sm text-muted underline underline-offset-4">
+              <button type="button" disabled={inactive} onClick={() => (shown < list.length ? setShown(shown + STEP) : void look(type, asked, page + 1))} className={`${quietButton} mt-2`}>
                 {t("pick.more")}
               </button>
             ) : null}
@@ -206,7 +207,7 @@ export function NumberChoice({ stockAlert = null, t, search, types = NUMBER_TYPE
               <div className="flex flex-col items-start gap-2" data-part="none">
                 <p className="m-0 text-[15px] font-semibold text-ink">{t("pick.stock.none.title")}</p>
                 <p className="m-0 text-[15px] text-muted">{t("pick.stock.mobile_out")}</p>
-                <button type="button" data-part="see-landline" disabled={inactive} onClick={() => setType("landline")} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">
+                <button type="button" data-part="see-landline" disabled={inactive} onClick={() => setType("landline")} className={quietButton}>
                   {t("pick.stock.see_landline")}
                 </button>
                 {stockAlert ? <AlertBox t={t} alert={stockAlert} /> : null}
@@ -225,7 +226,7 @@ export function NumberChoice({ stockAlert = null, t, search, types = NUMBER_TYPE
         ) : null}
         {canAsk && list !== null && list.length === 0 ? (
           <div>
-            <button type="button" data-part="search-all" disabled={inactive} onClick={() => void look(type, q.slice(0, 6), 1)} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">
+            <button type="button" data-part="search-all" disabled={inactive} onClick={() => void look(type, q.slice(0, 6), 1)} className={quietButton}>
               {t("pick.q.all")}
             </button>
           </div>

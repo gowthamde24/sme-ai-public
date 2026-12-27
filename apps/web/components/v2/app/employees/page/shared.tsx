@@ -9,6 +9,7 @@ import type { ActivityCall, Done, Employee, EmployeePatch, Refusal } from "@/lib
 
 import { alertBox, btnMain, fieldHelp, fieldInput, fieldLabel, surfaceFlat } from "../../ui";
 import { makeT, type Words } from "../../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The moves of the page, each already bound to this workspace and this employee (server actions in the page, mocks in the tests). */
 export type PageActions = {
@@ -131,7 +132,7 @@ export function DefaultNote({ words, base }: { words: Words; base: string }) {
   return (
     <p data-part="emp-default-note" className="m-0 rounded-xl border border-line bg-surface-2 p-3 text-[15px] text-ink">
       {t("emp.page.default_note")}{" "}
-      <Link href={`${base}/my-assistant`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-2">
+      <Link href={`${base}/my-assistant`} prefetch={false} className={quietButton}>
         {t("emp.page.default_link")}
       </Link>
     </p>

@@ -7,6 +7,7 @@ import choices from "@/lib/wa-providers/choices.json";
 import { SetUpForMe } from "../connect/SetUpForMe";
 import { fieldHelp, noteBox } from "../ui";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Choice = { id: string; kind: "connect" | "help" };
 const CHOICES = choices.choices as readonly Choice[];
@@ -40,7 +41,7 @@ export function WaChooser({ words }: { words: Words }) {
           <p className="m-0 text-[14px] text-muted"><b>{t("wa.ch.need")}</b> {t(`wa.ch.${chosen.id}.need`)}</p>
           {chosen.kind === "connect" ? (
             <p className="m-0">
-              <a href={`#wp-${chosen.id}`} data-part="wa-go" className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">{t("wa.ch.connect", { name: t(`wp.name.${chosen.id}`) })}</a>
+              <a href={`#wp-${chosen.id}`} data-part="wa-go" className={quietButton}>{t("wa.ch.connect", { name: t(`wp.name.${chosen.id}`) })}</a>
             </p>
           ) : (
             <>

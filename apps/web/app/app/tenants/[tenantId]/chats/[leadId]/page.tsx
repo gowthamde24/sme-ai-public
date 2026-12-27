@@ -22,7 +22,7 @@ import { approveChatMessageAction, markReadAction, refreshThreadAction, rejectCh
 import { BRAND_NAME } from "@/design/brand";
 import { ChatsV6Page } from "../chats-v6-data";
 import { leadTitle } from "@/lib/lead-desk/leads";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata = { title: `Customer chat · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.

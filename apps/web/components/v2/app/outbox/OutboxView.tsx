@@ -14,7 +14,7 @@ import { TABS, type OutboxTab } from "./reasons";
 import { presetDates, type LogFilters } from "./outbox-time";
 import { schedulerView } from "./scheduler-line";
 import { cardBox } from "../Card";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type OutboxViewProps = {
   /** rows the API sent that this screen could not read (left out of the list): said in one line */
@@ -160,14 +160,16 @@ export function OutboxView(p: OutboxViewProps) {
         </button>
       </form>
       <p className="mb-0 mt-2 flex flex-wrap items-center gap-x-4 text-sm" data-part="quick-dates">
-        <Link href={query({ ...presets.today, q: filters.q })} className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">
-          {say(words, "outbox.range.today")}
-        </Link>
-        <Link href={query({ ...presets.week, q: filters.q })} className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">
-          {say(words, "outbox.range.7d")}
-        </Link>
+        {([["today", presets.today], ["7d", presets.week]] as const).map(([id, range]) => {
+          const active = filters.from === range.from && filters.to === range.to; // the chip that is on says so
+          return (
+            <Link key={id} href={query({ ...range, q: filters.q })} aria-current={active ? "true" : undefined} data-chip={id} className={`inline-flex min-h-11 items-center rounded-lg border px-3.5 text-[13px] font-semibold ${active ? "border-brand-edge bg-brand-bg text-brand-text" : "border-edge bg-surface text-ink hover:bg-surface-2"}`}>
+              {say(words, `outbox.range.${id}`)}
+            </Link>
+          );
+        })}
         {filtered ? (
-          <Link href={`${base}/outbox?tab=${tab}`} className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">
+          <Link href={`${base}/outbox?tab=${tab}`} className={quietButton}>
             {say(words, "outbox.clear")}
           </Link>
         ) : null}

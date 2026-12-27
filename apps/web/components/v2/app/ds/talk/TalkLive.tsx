@@ -16,6 +16,7 @@ import { BigFigures, capVars, planBlocked, PlanExtraLines, SecondStep, usePlanSt
 import { clock, type TalkLive as Live } from "./use-talk-live";
 import { NewPill, useStickyScroll } from "../sticky-scroll";
 import { useExpanded } from "./use-expanded";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const stateWordOf = (live: Live, t: ReturnType<typeof makeT>): string => (live.connecting ? t("dst.connecting.label") : live.muted ? t("dst.muted.label") : t(live.state === "speaking" ? "dst.speaking" : live.state === "thinking" ? "dst.thinking" : "dst.listening"));
 const ORB: Record<TalkState, OrbState> = { listening: "listen", thinking: "think", speaking: "speak" };
@@ -379,7 +380,7 @@ function ScrollBox({ live, t, className, expandable = false, children }: { live:
     <div className="relative">
       {expandable ? (
         <div className="mt-1 flex justify-end">
-          <button type="button" aria-expanded={big} aria-controls={id} onClick={toggle} data-part="talk-expand" className="inline-flex min-h-11 items-center text-sm font-semibold text-muted underline underline-offset-4">
+          <button type="button" aria-expanded={big} aria-controls={id} onClick={toggle} data-part="talk-expand" className={quietButton}>
             {t(big ? "dst.collapse" : "dst.expand")}
           </button>
         </div>

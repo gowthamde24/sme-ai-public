@@ -22,6 +22,7 @@ import { leadContext } from "../lead-context";
 import { assignLeadAction } from "../lead-desk-actions";
 import { menuTitle } from "../menu-title";
 import { LeadsV6Page } from "./v6";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata = { title: `Leads · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export default async function LeadDeskPage({ params, searchParams }: PageProps<"
   const date = (iso: string) => (iso ? new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : "");
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={await menuTitle("leads", lang, accessToken, tenantId)} sub={words["ld.desk.sub"] ?? ""} action={tenant.role !== "viewer" ? (<><Link href={`${base}/add-lead`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4">{words["lv6.add_one"] ?? "Add one person"}</Link><Link href={`${base}/import`} className={btnMain}>{words["lv6.add"] ?? "Add leads"}</Link></>) : undefined} />
+      <PageTop title={await menuTitle("leads", lang, accessToken, tenantId)} sub={words["ld.desk.sub"] ?? ""} action={tenant.role !== "viewer" ? (<><Link href={`${base}/add-lead`} className={quietButton}>{words["lv6.add_one"] ?? "Add one person"}</Link><Link href={`${base}/import`} className={btnMain}>{words["lv6.add"] ?? "Add leads"}</Link></>) : undefined} />
       {door ? <div className="mt-4">{door}</div> : null}
       {leadsScreens() === "mock" ? (
         <p role="note" className="mt-3 text-sm text-muted">

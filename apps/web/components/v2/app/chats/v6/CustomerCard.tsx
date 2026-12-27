@@ -8,7 +8,7 @@ import { HISTORY_MAX, notInChat } from "@/lib/chats/history";
 
 import { makeT, type Words } from "../../words";
 import { QuoteOutcome } from "./Lazy";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** Customer card data that could be read; each part is null when its read failed (the card says so in that part's place and still draws the rest). */
 export type CustomerCardProps = {

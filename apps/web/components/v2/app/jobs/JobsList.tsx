@@ -13,7 +13,7 @@ import { JobsEmpty } from "./sheet/LazyJobsEmpty";
 import { NewJobButton } from "./sheet/NewJobButton";
 import type { SheetActions } from "./sheet/types";
 import { cardBox } from "../Card";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const chip = "inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-md border px-3.5 text-sm font-semibold";
 

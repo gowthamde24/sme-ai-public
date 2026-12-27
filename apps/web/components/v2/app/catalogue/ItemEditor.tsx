@@ -23,6 +23,7 @@ import { bandForPaise, itemRupeesToPaise, moveItem, rupeesToPaise, soonestExpiry
 import type { EditorActions, ItemOutcome, SaveInput, Uploader } from "./catalogue-types";
 import { photoErrorKey } from "./photo-errors";
 import type { preparePhoto } from "./prepare-photo";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Slot =
   | { key: string; kind: "saved"; photoId: string }
@@ -343,7 +344,7 @@ export function ItemEditor(p: ItemEditorProps) {
       {showActive && !item?.active ? (
         <p data-part="photo-shows" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ink">
           <span>{say(words, "catalogue.photo.shows")}</span>
-          <button type="button" disabled={busy} onClick={() => (setChosen((c) => ({ ...c, shown: true })), setActive(false))} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+          <button type="button" disabled={busy} onClick={() => (setChosen((c) => ({ ...c, shown: true })), setActive(false))} className={quietButton}>
             {say(words, "catalogue.photo.hide")}
           </button>
         </p>
