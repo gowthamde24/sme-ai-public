@@ -70,7 +70,7 @@ class OutboxRepository(Protocol):
         token: str,
         tenant_id: uuid.UUID,
         auto_send_enabled: bool,
-        limit: int,
+        limit: int | None,   # None: no limit
         quiet_start: int | None = None,
         quiet_end: int | None = None,
     ) -> dict[str, Any]: ...
@@ -352,7 +352,7 @@ class PostgrestOutboxRepository:
         token: str,
         tenant_id: uuid.UUID,
         auto_send_enabled: bool,
-        limit: int,
+        limit: int | None,   # None: no limit
         quiet_start: int | None = None,
         quiet_end: int | None = None,
     ) -> dict[str, Any]:

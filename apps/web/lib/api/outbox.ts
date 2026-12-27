@@ -1,3 +1,5 @@
+import { isDailyLimit } from "@/lib/limits/daily";
+
 import { ApiContractError, apiRequest } from "./client";
 import { pictureUrl } from "./catalogue";
 import { isCanonicalUuid } from "./crm";
@@ -426,7 +428,8 @@ export async function createCallRequest(
 export interface OutboxSettings {
   platform_switch_on: boolean;
   auto_send_enabled: boolean;
-  per_customer_daily_limit: number;
+  /** null: the shop chose no limit */
+  per_customer_daily_limit: number | null;
   /** The hour (India time) from which no message is sent, 19 to 23. */
   quiet_hours_start: number;
   /** The hour (India time) from which messages may go again, 7 to 10. */
@@ -440,7 +443,7 @@ const inRange = (v: unknown, r: { min: number; max: number }): v is number => ty
 export function parseOutboxSettings(json: unknown): OutboxSettings {
   if (!isRecord(json)) return bad("settings");
   const limit = json.per_customer_daily_limit;
-  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 20) return bad("per_customer_daily_limit");
+  if (!isDailyLimit(limit)) return bad("per_customer_daily_limit");
   // an API from before job BB has no quiet hours of its own: the fixed 21:00 to 09:00 it always used
   const start = json.quiet_hours_start === undefined ? 21 : json.quiet_hours_start;
   const end = json.quiet_hours_end === undefined ? 9 : json.quiet_hours_end;
@@ -454,7 +457,7 @@ export async function getOutboxSettings(accessToken: string, tenantId: string): 
 }
 
 /** `PUT /outbox/settings`: the Owner only, with the second factor. Automatic sending is off until the Owner turns it on. A quiet hour left out keeps its value (the API's rule). */
-export async function putOutboxSettings(accessToken: string, tenantId: string, input: { auto_send_enabled: boolean; per_customer_daily_limit: number; quiet_hours_start?: number; quiet_hours_end?: number }): Promise<OutboxSettings> {
+export async function putOutboxSettings(accessToken: string, tenantId: string, input: { auto_send_enabled: boolean; per_customer_daily_limit: number | null; quiet_hours_start?: number; quiet_hours_end?: number }): Promise<OutboxSettings> {
   const body: Record<string, unknown> = { auto_send_enabled: input.auto_send_enabled, per_customer_daily_limit: input.per_customer_daily_limit };
   if (input.quiet_hours_start !== undefined) body.quiet_hours_start = input.quiet_hours_start;
   if (input.quiet_hours_end !== undefined) body.quiet_hours_end = input.quiet_hours_end;

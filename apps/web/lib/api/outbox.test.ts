@@ -226,10 +226,11 @@ describe("the sending settings and dispatch", () => {
     apiRequest.mockResolvedValue(SETTINGS);
     expect(await getOutboxSettings("tok", TENANT)).toEqual({ ...SETTINGS, quiet_hours_start: 21, quiet_hours_end: 9 }); // an answer without quiet hours is the fixed 21:00 to 09:00
     expect(apiRequest).toHaveBeenCalledWith(`${base}/outbox/settings`, "tok");
-    for (const bad of [{ ...SETTINGS, per_customer_daily_limit: 0 }, { ...SETTINGS, per_customer_daily_limit: 21 }, { ...SETTINGS, auto_send_enabled: "yes" }, { ...SETTINGS, platform_switch_on: null }]) expect(() => parseOutboxSettings(bad)).toThrow(ApiContractError);
+    for (const bad of [{ ...SETTINGS, per_customer_daily_limit: 0 }, { ...SETTINGS, per_customer_daily_limit: 1_000_001 }, { ...SETTINGS, per_customer_daily_limit: undefined }, { ...SETTINGS, auto_send_enabled: "yes" }, { ...SETTINGS, platform_switch_on: null }]) expect(() => parseOutboxSettings(bad)).toThrow(ApiContractError);
   });
   it("saves only the two things the Owner may set", async () => {
     apiRequest.mockResolvedValue({ ...SETTINGS, auto_send_enabled: true });
+    for (const own of [21, 250, null]) expect(parseOutboxSettings({ ...SETTINGS, per_customer_daily_limit: own }).per_customer_daily_limit).toBe(own);
     await putOutboxSettings("tok", TENANT, { auto_send_enabled: true, per_customer_daily_limit: 5 });
     const [, , init] = apiRequest.mock.calls[0];
     expect(init.method).toBe("PUT");

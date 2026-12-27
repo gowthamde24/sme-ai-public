@@ -251,6 +251,14 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).not.toContain("Recommended");
     expect(html).toContain(`href="${B}/settings/all?from=calls&amp;section=limits"`);
     expect(html).not.toContain(`section=agent`);
+    const cap = (value: number | null) => ({ messageHours: null, callHours: null, effective: null, caps: [{ key: "messages_per_customer_per_day", value, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+    h.limits.mockResolvedValue(cap(1500));
+    expect(await draw(CallsGroup as never)).toContain("At most 1,500 a day");
+    h.limits.mockResolvedValue(cap(null)); // the shop chose no limit: said, never "could not be read"
+    html = await draw(CallsGroup as never);
+    expect(html).toContain("No limit");
+    expect(html).toContain("Changed from the usual");
+    expect(html.match(/Could not be read just now\./g)?.length).toBe(1); // the night line only: this answer has no hours
     h.limits.mockRejectedValue(new Error("down"));
     html = await draw(CallsGroup as never);
     expect(html.match(/Could not be read just now\./g)?.length).toBe(2); // the night line and the daily number

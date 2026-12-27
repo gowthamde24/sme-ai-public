@@ -92,7 +92,7 @@ class TightenIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     workspace_on: Literal[False] | None = None
     messages_alone: Literal[False] | None = None
-    message_daily_limit: StrictInt | None = Field(default=None, ge=1, le=20)
+    message_daily_limit: StrictInt | None = Field(default=None, ge=1, le=1_000_000)
     message_quiet_hours: QuietHoursIn | None = None
     call_prices: Literal[False] | None = None
     call_visits: Literal[False] | None = None

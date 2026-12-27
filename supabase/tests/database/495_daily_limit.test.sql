@@ -1,4 +1,4 @@
--- The daily limit (migration 20261231998844): 10 where nobody set it, and a reply that a person typed is not refused for it while the customer's window is open. Everything automatic keeps the limit.
+-- The daily limit (migration 20261231998844): 10 where nobody set it, any number or no limit where the shop chose so, a guard against a loop, and a reply that a person typed is not refused for it while the customer's window is open. Everything automatic keeps the limit.
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -61,9 +61,9 @@ select pg_temp.mkt('dl_tpl', 'continue_chat', 'Hi {{1}}, you contacted {{2}} abo
 create function pg_temp.sub(p_id text, p_lead text, p_source text, p_category text default 'reply_to_inbound', p_text text default 'We are open today.') returns text language sql as $$
   select split_part(r, '|', 1) || '/' || split_part(r, '|', 2) from (select (x ->> 'status') || '|' || (x ->> 'reason') as r from (select app.outbox_submit_core(tests.uid('a_owner'), tests.rid(p_id), tests.tid('a'), tests.rid(p_lead), 'whatsapp', p_text, 'en', p_category, p_source) as x) y) z $$;
 create function pg_temp.st(p_id text) returns text language sql as $$ select status || '/' || reason from public.outbox_messages where id = tests.rid(p_id) $$;
-create function pg_temp.fill(p_lead text, p_n integer) returns void language sql as $$
+create function pg_temp.fill(p_lead text, p_n integer, p_source text default 'assistant') returns void language sql as $$
   insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
-  select gen_random_uuid(), tests.tid('a'), tests.rid(p_lead), tests.rid(p_lead || '_c'), tests.rid('a_company'), 'whatsapp', 'Earlier message.', 'en', 'reply_to_inbound', 'assistant', 'queued', 'auto_allowed', repeat('0', 64), tests.uid('a_owner'), app.outbox_now()
+  select gen_random_uuid(), tests.tid('a'), tests.rid(p_lead), tests.rid(p_lead || '_c'), tests.rid('a_company'), 'whatsapp', 'Earlier message.', 'en', 'reply_to_inbound', p_source, 'queued', 'auto_allowed', repeat('0', 64), tests.uid('a_owner'), app.outbox_now()
     from generate_series(1, p_n);
   update public.outbox_messages set status = 'sent', sent_at = app.outbox_now(), adapter = 'whatsapp', adapter_message_id = 'wamid.' || id, attempts = 1 where lead_id = tests.rid(p_lead) and body = 'Earlier message.' and status = 'queued' $$;
 
@@ -130,5 +130,71 @@ select is(pg_temp.sub('d8_m', 'd8', 'owner'), 'queued/auto_allowed', 'D9 at nigh
 update public.outbox_settings set auto_send_enabled = false where tenant_id = tests.tid('a');
 select is(pg_temp.sub('d8_n', 'd8', 'owner', 'reply_to_inbound', 'See you.'), 'needs_approval/auto_off', 'D10 automatic sending off: the press approves it, as before');
 select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'app.outbox_reply_typed(uuid, uuid, text, text, timestamptz)', 'execute')), 0, 'D11 the rule is the database''s own');
+-- E. the shop's own number, and no limit
+select pg_temp.pin(timestamptz '2026-11-02 11:00:00+05:30');
+create function pg_temp.save(p_limit text, p_more text default '') returns text language sql as $$
+  select case when r like 'ERR:%' then r else coalesce(r::jsonb ->> 'per_customer_daily_limit', 'none') end from (select pg_temp.sc('a_owner', format('select public.outbox_set_settings(%L, true, %s%s)', tests.tid('a'), p_limit, p_more)) as r) x $$;
+create function pg_temp.cap() returns text language sql as $$
+  select coalesce(c ->> 'value', 'none') || '/' || (c ->> 'can_tighten') from jsonb_array_elements(app.limits_json(tests.tid('a')) -> 'caps') c where c ->> 'key' = 'messages_per_customer_per_day' $$;
+create function pg_temp.lower(p_changes text) returns text language sql as $$
+  select case when r like 'ERR:%' then r else coalesce(r::jsonb ->> 'reason', r::jsonb ->> 'ok') end from (select pg_temp.sc('a_owner', format('select public.limits_tighten(%L, %L)::text', tests.tid('a'), p_changes)) as r) x $$;
+select is(pg_temp.save('37'), '37', 'E1 a number of their own, above 20');
+select is(pg_temp.save('1000000'), '1000000', 'E2 a very large one');
+select is(pg_temp.cap(), '1000000/true', 'E3 the limits say it');
+select is(pg_temp.save('0') || ' ' || pg_temp.save('-1') || ' ' || pg_temp.save('1000001'), 'ERR:22023 ERR:22023 ERR:22023', 'E4 none, less than none and more than a million are refused');
+select is(pg_temp.save('1') || ' ' || pg_temp.cap(), '1 1/false', 'E5 one is the lowest');
+select is(pg_temp.save('null'), 'none', 'E6 no limit');
+select is(app.outbox_limit(tests.tid('a')), null, 'E7 ... is saved as no limit, not as the usual 10');
+select is((select x ? 'per_customer_daily_limit' and x -> 'per_customer_daily_limit' = 'null'::jsonb from (select pg_temp.sc('a_owner', format('select public.outbox_settings_get(%L)::text', tests.tid('a')))::jsonb as x) y), true, 'E8 the settings answer null for it');
+select is(pg_temp.cap(), 'none/true', 'E9 and the limits, which can be made tighter');
+select is(pg_temp.sc('a_owner', format('select public.task_call_limit_set(%L, 50)', tests.tid('a'))) not like 'ERR:%' and app.outbox_limit(tests.tid('a')) is null, true, 'E10 saving the calls per day keeps no limit');
+select is(pg_temp.lower('{"message_quiet_hours": {"start_hour": 19}}') || ' ' || pg_temp.cap(), 'true none/true', 'E11 so does another limit made tighter');
+select is(pg_temp.sc('a_admin', format('select public.outbox_set_settings(%L, true, null)', tests.tid('a'))) || ' ' || pg_temp.sc('a_owner', format('select public.outbox_set_settings(%L, true, null)', tests.tid('a')), 'aal1'), 'ERR:42501 ERR:SM306', 'E12 only the Owner with the second factor');
+select pg_temp.mk(x) from unnest(array['e1', 'e2', 'e3']) x;
+select pg_temp.inbound(x, '2026-11-02 10:30:00+05:30') from unnest(array['e1', 'e2', 'e3']) x;
+select pg_temp.fill('e1', 60);
+select is(pg_temp.sub('e1_m', 'e1', 'assistant'), 'queued/auto_allowed', 'E13 no limit: the assistant answers for the 61st time');
+select is(pg_temp.lower('{"message_daily_limit": 250}') || ' ' || pg_temp.cap(), 'true 250/true', 'E14 from no limit to a number is tighter');
+select is(pg_temp.lower('{"message_daily_limit": 251}') || ' ' || pg_temp.lower('{"message_daily_limit": 1000001}') || ' ' || pg_temp.lower('{"message_daily_limit": null}'), 'would_loosen invalid invalid', 'E15 a higher one, a wrong one and no limit are refused there');
+select is(pg_temp.lower('{"message_daily_limit": 60}') || ' ' || pg_temp.sub('e1_n', 'e1', 'assistant', 'reply_to_inbound', 'Another answer.'), 'true blocked/daily_limit', 'E16 the shop''s own number holds');
+
+-- F. the guard against a loop: 100 a day to one customer that nobody typed, whatever the shop chose
+select is(pg_temp.save('null'), 'none', 'F0 (no limit)');
+select pg_temp.fill('e2', 99);
+select is(pg_temp.sub('f1', 'e2', 'assistant'), 'queued/auto_allowed', 'F1 the 100th goes');
+select is(pg_temp.sub('f2', 'e2', 'assistant', 'reply_to_inbound', 'And one more.'), 'blocked/daily_limit', 'F2 the 101st does not');
+select is(pg_temp.sub('f3', 'e2', 'system', 'visit', 'Your visit is tomorrow.'), 'blocked/daily_limit', 'F3 nor one of the system');
+select is(pg_temp.sub('f4', 'e2', 'owner'), 'queued/auto_allowed', 'F4 a person''s own reply goes');
+select is(pg_temp.sub('f5', 'e2', 'owner', 'followup', 'Shall we keep it for you?'), 'queued/auto_allowed', 'F5 and any other message a person sends: the shop chose no limit');
+select is(pg_temp.sub('f6', 'e3', 'assistant'), 'queued/auto_allowed', 'F6 another customer is not touched');
+select is(pg_temp.save('500') || ' ' || pg_temp.sub('f7', 'e2', 'assistant', 'reply_to_inbound', 'Still here.'), '500 blocked/daily_limit', 'F7 a large number of the shop does not lift it');
+select pg_temp.fill('e3', 100, 'owner');
+select is(pg_temp.sub('f8', 'e3', 'assistant', 'reply_to_inbound', 'It counts only its own.'), 'queued/auto_allowed', 'F8 what people sent does not count for the guard');
+select pg_temp.pin(timestamptz '2026-11-03 11:00:00+05:30');
+select is(app.outbox_auto_spent(tests.tid('a'), tests.rid('e2_c'), 'assistant', app.outbox_now()), false, 'F9 the next day it begins again');
+select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'app.outbox_auto_spent(uuid, uuid, text, timestamptz)', 'execute')), 0, 'F10 the guard is the database''s own');
+
+-- G. the closing AI sentence is the plain English one in Telugu, Hindi and Kannada messages too, once, also where the earlier one is already there
+select is(app.outbox_disclosure(l), 'This message is from the business''s AI assistant.', 'G1 ' || l) from unnest(array['en', 'te', 'hi', 'kn']) l;
+select ok(app.outbox_disclosure(l) ~ 'AI' and app.outbox_disclosure(l) <> app.outbox_disclosure('en'), 'G2 ' || l || ' keeps its own') from unnest(array['ta', 'ml', 'mr']) l;
+create temp table old_line (lang text, line text, words text, item text);
+insert into old_line values ('te', 'ఈ సందేశం వ్యాపారం యొక్క AI సహాయకుడి నుండి వచ్చింది.', 'ఈ ధర ₹500 మాత్రమే.', 'g_te'), ('hi', 'यह संदेश व्यवसाय के AI सहायक की ओर से है।', 'इसकी कीमत ₹500 है।', 'g_hi'), ('kn', 'ಈ ಸಂದೇಶ ವ್ಯಾಪಾರದ AI ಸಹಾಯಕರಿಂದ ಬಂದಿದೆ.', 'ಇದರ ಬೆಲೆ ₹500.', 'g_kn');
+create function pg_temp.body(p_id text) returns text language sql as $$ select body from public.outbox_messages where id = tests.rid(p_id) $$;
+create function pg_temp.edit(p_id text, p_text text) returns text language sql as $$ select pg_temp.sc('a_owner', format('select public.outbox_edit(%L, %L, %L)', tests.tid('a'), tests.rid(p_id), p_text)) $$;
+select pg_temp.save('null');
+select pg_temp.mk(item) from old_line;
+select pg_temp.inbound(item, '2026-11-03 10:30:00+05:30') from old_line;
+select app.outbox_submit_core(tests.uid('a_owner'), tests.rid(item || '_m'), tests.tid('a'), tests.rid(item), 'whatsapp', words, lang, 'reply_to_inbound', 'assistant') from old_line;
+select is(pg_temp.body(item || '_m'), words || E'\n\n' || 'This message is from the business''s AI assistant.', 'G3 ' || lang || ': the words of the message stay, the sentence is English') from old_line;
+select pg_temp.edit(item || '_m', words || ' ' || words || E'\n\n' || line) from old_line;
+select is(pg_temp.body(item || '_m'), words || ' ' || words || E'\n\n' || line, 'G4 ' || lang || ': a waiting message with the earlier sentence gets no second one when it is edited') from old_line;
+select pg_temp.edit(item || '_m', words) from old_line;
+select is(pg_temp.body(item || '_m'), words || E'\n\n' || 'This message is from the business''s AI assistant.', 'G5 ' || lang || ': taken out by the edit, it comes back, once') from old_line;
+select app.outbox_submit_core(tests.uid('a_owner'), tests.rid(item || '_n'), tests.tid('a'), tests.rid(item), 'whatsapp', words || ' !', lang, 'reply_to_inbound', 'assistant') from old_line;
+select is(pg_temp.body(item || '_n'), words || ' !', 'G6 ' || lang || ': only the first message has it, as before') from old_line;
+select is(app.outbox_disclosure_in(words || E'\n\n' || line, lang), line, 'G7 ' || lang || ': the earlier one is found whole') from old_line;
+select is(app.outbox_disclosure_in('This message is from the business''s AI assistant. ' || line, 'te'), line, 'G8 the one at the end is the one that was added') from old_line where lang = 'te';
+select is(app.outbox_disclosure_in('We are open.', 'te'), null, 'G9 none');
+select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'app.outbox_disclosure_in(text, text)', 'execute')), 0, 'G10 the database''s own');
 select * from finish();
 rollback;

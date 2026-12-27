@@ -8211,10 +8211,65 @@
   }
  },
  "agentset.limit.hint": {
-  "en": "Between 1 and 20. The usual is 10.",
-  "te": "1 నుండి 20 మధ్య. సాధారణంగా 10.",
-  "hi": "1 से 20 के बीच। आम तौर पर 10।",
-  "kn": "1 ರಿಂದ 20 ರ ನಡುವೆ. ಸಾಮಾನ್ಯವಾಗಿ 10.",
+  "en": "The usual is 10. You can choose any number, or no limit.",
+  "te": "సాధారణంగా 10. మీరు ఏ సంఖ్యనైనా ఎంచుకోవచ్చు, లేదా లిమిట్ లేకుండా ఉంచవచ్చు.",
+  "hi": "आम तौर पर 10। आप कोई भी संख्या चुन सकते हैं, या कोई लिमिट न रखें।",
+  "kn": "ಸಾಮಾನ್ಯವಾಗಿ 10. ನೀವು ಯಾವುದೇ ಸಂಖ್ಯೆ ಆರಿಸಬಹುದು, ಅಥವಾ ಮಿತಿ ಇಲ್ಲದೆ ಇಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "agentset.limit.rec": {
+  "en": "{n} (Recommended)",
+  "te": "{n} (సిఫార్సు చేసినది)",
+  "hi": "{n} (अनुशंसित)",
+  "kn": "{n} (ಶಿಫಾರಸು ಮಾಡಿದ್ದು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "agentset.limit.none": {
+  "en": "No limit",
+  "te": "లిమిట్ లేదు",
+  "hi": "कोई लिमिट नहीं",
+  "kn": "ಮಿತಿ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "agentset.limit.own": {
+  "en": "Own number",
+  "te": "మీ సొంత సంఖ్య",
+  "hi": "अपनी संख्या",
+  "kn": "ನಿಮ್ಮದೇ ಸಂಖ್ಯೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "agentset.limit.own.label": {
+  "en": "How many messages a day",
+  "te": "రోజుకి ఎన్ని మెసేజ్‌లు",
+  "hi": "दिन में कितने मैसेज",
+  "kn": "ದಿನಕ್ಕೆ ಎಷ್ಟು ಮೆಸೇಜಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "agentset.limit.own.bad": {
+  "en": "Write a whole number, 1 or more.",
+  "te": "1 లేదా అంతకంటే ఎక్కువ పూర్తి సంఖ్య రాయండి.",
+  "hi": "1 या उससे ज़्यादा की पूरी संख्या लिखें।",
+  "kn": "1 ಅಥವಾ ಅದಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಪೂರ್ಣ ಸಂಖ್ಯೆ ಬರೆಯಿರಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -118643,6 +118698,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.auto.line.limit.none": {
+  "en": "{limit} on messages to one customer a day",
+  "te": "ఒక కస్టమర్‌కి రోజుకి పంపే మెసేజ్‌లకు {limit}",
+  "hi": "एक ग्राहक को दिन में मैसेज पर {limit}",
+  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ದಿನಕ್ಕೆ ಹೋಗುವ ಮೆಸೇಜಸ್‌ಗೆ {limit}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.auto.line.quiet": {
   "en": "Stay quiet from {start} to {end} (India time)",
   "te": "{start} నుంచి {end} వరకు సైలెంట్‌గా ఉండండి (ఇండియా టైమ్)",
@@ -166094,6 +166160,17 @@
    "te": "draft",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "sg.v.perday.none": {
+  "en": "No limit",
+  "te": "లిమిట్ లేదు",
+  "hi": "कोई लिमिट नहीं",
+  "kn": "ಮಿತಿ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sg.v.phone": {

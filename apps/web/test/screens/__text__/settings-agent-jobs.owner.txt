@@ -6,7 +6,7 @@ Only customers who enquired get a message, and never in quiet hours. Anything ab
 <checkbox label="Let my assistant send routine replies by itselfOff: new messages wait for you to approve them. Messages you approve still go out.">
 Let my assistant send routine replies by itself Off: new messages wait for you to approve them. Messages you approve still go out. At most
 <select label="At most … messages per customer a day">
-  options: 1 | 2 | 3* | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+  options: 3* | 5 | 10 (Recommended)=10 | 20 | 50 | 100 | No limit=none | Own number=own
 messages per customer a day
 {label="Quiet hours"}
 ## Quiet hours

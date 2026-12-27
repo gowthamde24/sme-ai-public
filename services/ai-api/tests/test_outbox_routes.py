@@ -1019,6 +1019,20 @@ def test_quiet_hours_outside_the_allowed_range_never_reach_the_data_layer(
     assert r.status_code == 422 and w.db.calls == []
 
 
+@pytest.mark.parametrize("limit", [1, 21, 250, 1_000_000, None])
+def test_the_shop_sets_its_own_daily_limit_or_none(w: World, limit: int | None) -> None:
+    r = w.call("PUT", "/outbox/settings", "a_owner", {"auto_send_enabled": True, "per_customer_daily_limit": limit})
+    assert r.status_code == 200 and r.json()["per_customer_daily_limit"] == limit
+    assert [c[2]["limit"] for c in w.db.calls if c[0] == "outbox_set_settings"] == [limit]
+    assert w.call("GET", "/outbox/settings", "a_admin").json()["per_customer_daily_limit"] == limit
+
+
+@pytest.mark.parametrize("bad", [{"per_customer_daily_limit": v} for v in (0, -1, 1_000_001, 2.5, "10", True, "none")] + [{}])
+def test_a_wrong_daily_limit_or_a_missing_one_is_refused_never_read_as_no_limit(w: World, bad: dict[str, Any]) -> None:
+    r = w.call("PUT", "/outbox/settings", "a_owner", {"auto_send_enabled": False, **bad})
+    assert r.status_code == 422 and w.db.calls == []
+
+
 def test_the_quiet_hours_sentence_no_longer_says_nine(w: World) -> None:
     assert "9" not in REASON_TEXT["quiet_hours"] and "quiet hours" in REASON_TEXT["quiet_hours"]
 
