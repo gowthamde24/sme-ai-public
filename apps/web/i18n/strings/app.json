@@ -103157,6 +103157,17 @@
    "kn": "reviewed"
   }
  },
+ "tv6.day.handled.one": {
+  "en": "{n} call handled",
+  "te": "{n} కాల్ చూసుకున్నాం",
+  "hi": "{n} कॉल संभाला",
+  "kn": "{n} ಕಾಲ್ ಅನ್ನು ನಿರ್ವಹಿಸಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "tv6.day.sent": {
   "en": "{n} asked for a person",
   "te": "{n} మనిషిని అడిగారు",
@@ -112610,6 +112621,105 @@
   "te": "చాట్స్ తెరవండి",
   "hi": "चैट खोलें",
   "kn": "ಚಾಟ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.kind.visitchange": {
+  "en": "Visit change",
+  "te": "విజిట్ మార్పు",
+  "hi": "विज़िट में बदलाव",
+  "kn": "ವಿಸಿಟ್ ಬದಲಾವಣೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.kind.visitchange.row": {
+  "en": "Visit change",
+  "te": "విజిట్ మార్పు",
+  "hi": "विज़िट बदलाव",
+  "kn": "ವಿಸಿಟ್ ಬದಲಾವಣೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.visitchange": {
+  "en": "Open the call",
+  "te": "కాల్ తెరవండి",
+  "hi": "कॉल खोलें",
+  "kn": "ಕಾಲ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.visitchange.row": {
+  "en": "Open call",
+  "te": "కాల్ తెరవండి",
+  "hi": "कॉल खोलें",
+  "kn": "ಕಾಲ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.vc.move": {
+  "en": "Move the visit",
+  "te": "విజిట్ మార్చండి",
+  "hi": "विज़िट बदलें",
+  "kn": "ವಿಸಿಟ್ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.vc.cancel": {
+  "en": "Cancel the visit",
+  "te": "విజిట్ రద్దు చేయండి",
+  "hi": "विज़िट रद्द करें",
+  "kn": "ವಿಸಿಟ್ ರದ್ದುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.vc.leave": {
+  "en": "Leave it",
+  "te": "అలాగే ఉంచండి",
+  "hi": "रहने दें",
+  "kn": "ಹಾಗೆಯೇ ಬಿಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.vc.accepted": {
+  "en": "Done. The visit is changed.",
+  "te": "అయింది. విజిట్ మారింది.",
+  "hi": "हो गया। विज़िट बदल गई।",
+  "kn": "ಆಯಿತು. ವಿಸಿಟ್ ಬದಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.vc.declined": {
+  "en": "Okay, the visit stays as it was.",
+  "te": "సరే, విజిట్ ఇంతకు ముందులాగే ఉంటుంది.",
+  "hi": "ठीक है, विज़िट पहले जैसी रहेगी।",
+  "kn": "ಸರಿ, ವಿಸಿಟ್ ಮೊದಲಿನಂತೆಯೇ ಇರುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",

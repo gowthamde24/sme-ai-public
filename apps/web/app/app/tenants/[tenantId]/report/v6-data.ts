@@ -3,7 +3,8 @@ import { fetchQuotes } from "@/lib/api/quotes";
 import { listVisits } from "@/lib/api/visits";
 import { readReport } from "@/lib/outreach/source";
 import type { OutreachReport } from "@/lib/outreach/types";
-import { visitFigures } from "@/lib/report/week";
+import { shiftDay } from "@/components/v2/app/visits/dates";
+import { visitFigures, visitsMadeIn } from "@/lib/report/week";
 import { calledCount, quoteFigures, sourceResults, type DayRange, type SourceResult, type StageCounts } from "@/lib/reports-v6/results";
 import { cameThemselves } from "@/lib/reports-v6/series";
 import { outreachScreens } from "@/lib/screens/flag";
@@ -36,7 +37,11 @@ function askedOf(report: OutreachReport): { leads: number; called: number } {
 export async function readResultsV6(ctx: { token: string; tenantId: string; userId: string }, range: Pick<DayRange, "from" | "to">): Promise<ResultsRead> {
   const [report, visits, quotes] = await Promise.all([
     outreachScreens() === "off" ? Promise.resolve<OutreachReport | null>(null) : readReport(ctx, range.from, range.to),
-    settle(async () => visitFigures((await listVisits(ctx.token, ctx.tenantId, { from: range.from, to: range.to })).items, range)),
+    // the visits of the range by their day (the purchases) AND the visits made in the range wherever their day is (the figure "Visits booked", the same meaning as Today's "numbers of the day"): the list is asked wider, by the visit's day
+    settle(async () => {
+      const wide = (await listVisits(ctx.token, ctx.tenantId, { from: shiftDay(range.from, -30), to: shiftDay(range.to, 90) })).items;
+      return { ...visitFigures(wide.filter((v) => v.date >= range.from && v.date <= range.to), range), booked: visitsMadeIn(wide, range) };
+    }),
     settle(() => fetchQuotes(ctx.token, ctx.tenantId, 50)),
   ]);
   const q = quotes === null ? null : quoteFigures(quotes, range);

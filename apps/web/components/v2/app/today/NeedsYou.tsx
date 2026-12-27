@@ -70,6 +70,8 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   whatsapp_payment_needed: { kind: "today.kind.payment", step: "today.step.payment", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // the automatic WhatsApp replies paused after very many messages in 24 hours (migration 998844, target {type: "whatsapp"}): the button opens the chats, where the owner answers themself
   auto_replies_paused: { kind: "today.kind.payment", step: "today.act.payment.chats", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  // a caller asked on the phone to move or cancel a visit (C1, 27 Dec 2026): the ready sentence, one main button (Move / Cancel the visit) and a quieter "Leave it"
+  visit_change_requested: { kind: "today.kind.visitchange", step: "today.step.visitchange", tone: "bg-amber-bg text-amber-text", who: "today.fact.customer" },
   support_asks: { kind: "today.kind.support", step: "today.step.support", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a customer we already know enquired again (C1 #799): "Open chat", the hot-lead tone; the reason is OUR words in every language
   enquired_again: { kind: "today.kind.enquired", step: "today.step.enquired", tone: "bg-red-bg text-red-text", who: "today.fact.customer" },
@@ -311,6 +313,10 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
   // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
   const pay = item.kind === "whatsapp_payment_needed";
+  // "Move the visit" / "Cancel the visit" and "Leave it": only where the API said which wish it is and this screen may decide (Owner, Admin, Sales); else the row only opens the call
+  const vc = item.kind === "visit_change_requested" && item.visitChange && ctx.role !== "viewer" && ctx.actions?.visitChange ? item.visitChange : null;
+  const vcAccept = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "accept"), { safe: true }) : null;
+  const vcLeave = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "decline"), { safe: true }) : null;
   const paused = item.kind === "auto_replies_paused" ? (item.ref === "away_message" ? "away_paused" : "replies_paused") : null;
   const nm = pay ? say(words, "today.cust.payment") : paused ? say(words, `today.cust.${paused}`) : item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
@@ -329,6 +335,20 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <CompactRow cardKey={c.key} tone={k.tone} label={say(words, `${k.kind}.row`)} title={`${name}${item.city ? `, ${item.city}` : ""}`} reason={reason} tag={tag} amount={typeof item.amount_paise === "number" && item.amount_paise > 0 ? formatRupeesShort(item.amount_paise) : null} at={item.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {acts ? (
           prospectButtons(true)
+        ) : vc ? (
+          <>
+            {vc.clear ? null : (
+              <Link prefetch={false} data-needs="vc-call" href={item.href} className={rowPrimary}>
+                {say(words, "today.step.visitchange.row")}
+              </Link>
+            )}
+            <button type="button" data-needs="vc-accept" onClick={vcAccept!} className={vc.clear ? rowPrimary : rowQuiet}>
+              {say(words, vc.wish === "move" ? "today.act.vc.move" : "today.act.vc.cancel")}
+            </button>
+            <button type="button" data-needs="vc-leave" onClick={vcLeave!} className={rowQuiet}>
+              {say(words, "today.act.vc.leave")}
+            </button>
+          </>
         ) : pay ? (
           <>
             <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={rowPrimary}>
@@ -383,6 +403,20 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <div className="flex flex-wrap items-center gap-2">
         {acts ? (
           prospectButtons(false)
+        ) : vc ? (
+          <>
+            {vc.clear ? null : (
+              <Link prefetch={false} data-needs="vc-call" href={item.href} className={primary}>
+                {say(words, "today.step.visitchange")}
+              </Link>
+            )}
+            <button type="button" data-needs="vc-accept" onClick={vcAccept!} className={vc.clear ? primary : quiet}>
+              {say(words, vc.wish === "move" ? "today.act.vc.move" : "today.act.vc.cancel")}
+            </button>
+            <button type="button" data-needs="vc-leave" onClick={vcLeave!} className={quiet}>
+              {say(words, "today.act.vc.leave")}
+            </button>
+          </>
         ) : pay ? (
           <>
             <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={primary}>

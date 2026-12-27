@@ -129,7 +129,7 @@ function Eyebrow({ p }: { p: BandProps }) {
           <span className="min-w-0 truncate">
             {t("tv6.eye.oncall")} · <b className="font-bold text-ink">{call.caller || t("tv6.st.unknown")}</b> · <span className="tabular-nums">{clock(call.seconds)}</span>
           </span>
-          <Link href={call.id ? `${p.base}/calls/${call.id}` : `${p.base}/calls`} className="font-bold text-ink underline decoration-[rgba(251,146,60,0.8)] underline-offset-2">
+          <Link href={call.id ? `${p.base}/calls/${call.id}` : `${p.base}/calls`} className="inline-flex min-h-11 items-center rounded-lg border border-edge bg-surface-2 px-2.5 text-[12.5px] font-bold text-ink no-underline hover:bg-surface md:min-h-9" data-part="listen">
             {t("tv6.st.listen")}
           </Link>
         </span>

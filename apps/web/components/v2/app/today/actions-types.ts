@@ -33,6 +33,8 @@ export type TodayActions = {
   priceAskAnswered?: (id: string) => Promise<DecisionResult>;
   /** "Done" on "Enquired again" (C1 #810; Owner, Admin and Sales): a person handled it; `id` is the LEAD's. Optional: a screen without it offers no Done. */
   enquiryDone?: (leadId: string) => Promise<DecisionResult>;
+  /** "Move the visit" / "Cancel the visit" (accept) or "Leave it" (decline) on a caller's wish to change a visit (C1, 27 Dec 2026; Owner, Admin, Sales); `id` is the request's. Optional: a screen without it offers no buttons, only the call. */
+  visitChange?: (id: string, decision: "accept" | "decline") => Promise<DecisionResult>;
   /** "Not now" on the two-step sign-in heads-up (the Owner; C1 #1357): it is hidden for 30 days and may come back. Optional: a screen without it offers no "Not now". */
   twoStepLater?: () => Promise<DecisionResult>;
   /** "Ask first" on a plan that left out people whose consent is unknown (the Owner; owner, 14 Nov): ask them on WhatsApp, or confirm they agreed; or close the item. Absent or null: the card shows no buttons. */
