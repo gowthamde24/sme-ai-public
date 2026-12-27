@@ -182426,5 +182426,137 @@
    "kn": "draft"
   },
   "note": "owner approved unread, 24 Dec 2026"
+ },
+ "ename.open": {
+  "en": "Edit name",
+  "te": "పేరు మార్చండి",
+  "hi": "नाम बदलें",
+  "kn": "ಹೆಸರು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.label": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ చేస్తున్నాం…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಸೇವ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.cancel": {
+  "en": "Cancel",
+  "te": "వద్దు",
+  "hi": "रहने दें",
+  "kn": "ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.saved": {
+  "en": "Name saved.",
+  "te": "పేరు సేవ్ అయింది.",
+  "hi": "नाम सेव हो गया।",
+  "kn": "ಹೆಸರು ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.empty": {
+  "en": "Type the name first.",
+  "te": "ముందు పేరు టైప్ చేయండి.",
+  "hi": "पहले नाम टाइप करें।",
+  "kn": "ಮೊದಲು ಹೆಸರು ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.long": {
+  "en": "This name is too long. Make it shorter.",
+  "te": "ఈ పేరు చాలా పొడవుగా ఉంది. కొంచెం చిన్నగా రాయండి.",
+  "hi": "यह नाम बहुत लंबा है। थोड़ा छोटा लिखें।",
+  "kn": "ಈ ಹೆಸರು ತುಂಬಾ ಉದ್ದವಾಗಿದೆ. ಸ್ವಲ್ಪ ಚಿಕ್ಕದಾಗಿ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.letters": {
+  "en": "A name needs letters, not only numbers or signs.",
+  "te": "పేరులో అక్షరాలు ఉండాలి. నంబర్లు మాత్రమే సరిపోవు.",
+  "hi": "नाम में अक्षर होने चाहिए, सिर्फ़ नंबर नहीं।",
+  "kn": "ಹೆಸರಿನಲ್ಲಿ ಅಕ್ಷರಗಳು ಇರಬೇಕು. ನಂಬರ್ ಮಾತ್ರ ಸಾಲದು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.forbidden": {
+  "en": "You cannot change names. Ask the owner.",
+  "te": "మీరు పేర్లు మార్చలేరు. ఓనర్‌ని అడగండి.",
+  "hi": "आप नाम नहीं बदल सकते। ओनर से पूछें।",
+  "kn": "ನೀವು ಹೆಸರು ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ. ಓನರ್ ಅವರನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.gone": {
+  "en": "This person is not in your list any more. Refresh the page.",
+  "te": "ఈ వ్యక్తి ఇప్పుడు మీ లిస్ట్‌లో లేరు. పేజీని రిఫ్రెష్ చేయండి.",
+  "hi": "यह व्यक्ति अब आपकी लिस्ट में नहीं है। पेज रिफ़्रेश करें।",
+  "kn": "ಈ ವ್ಯಕ್ತಿ ಈಗ ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇಲ್ಲ. ಪೇಜ್ ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.down": {
+  "en": "The name was not saved. Try again.",
+  "te": "పేరు సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "नाम सेव नहीं हुआ। फिर कोशिश करें।",
+  "kn": "ಹೆಸರು ಸೇವ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

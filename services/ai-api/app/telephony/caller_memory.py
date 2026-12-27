@@ -350,8 +350,9 @@ def from_row(raw: object, today: date | None = None) -> Known | None:
     saved = clean_name(raw.get("name"))
     said = [n for n in (clean_name(x) for x in _items(raw.get("said"))[:5]) if n is not None]
     theirs = [n for n in said if saved is None or same_name(n, saved)]
-    # said by the person themselves and the name they are saved under; or typed, and nothing but common names. Without a saved name: compared, never said
-    name = (theirs[0] if theirs else saved if like_a_name(saved) else None) if saved is not None else None
+    # said by the person themselves and the name they are saved under; or typed, and nothing but common names. Without a saved name: compared, never said.
+    # As the shop writes it (27 Dec 2026: "Sunitha" was heard as "Suneeta" and put right): of what they said themselves only those words of the saved name are said, the others may be a remark
+    name = (" ".join(w for w in saved.split() if any(same_name(w, x) for n in theirs for x in n.split())) or theirs[0] if theirs else saved if like_a_name(saved) else None) if saved is not None else None
     lines: list[str] = []
     standing: list[datetime] = []
     for v in _items(raw.get("visits"))[:3]:

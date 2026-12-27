@@ -792,6 +792,13 @@ describe("the typed words, their language and the id stay together (review of #1
 
 describe("the customer card", () => {
   const card = (over: Partial<React.ComponentProps<typeof CustomerCard>> = {}) => render(<CustomerCard words={W} base={BASE} now={NOW} backHref={`${BASE}/chats/${L1}`} leadId={L1} name="Ravi Kumar" head={HEAD} timeline={TL.items} source="WhatsApp" approve={async () => decision("Approved.")} {...over} />);
+  it("Edit name stands at the person's name for a role that may change it; nobody else sees it", () => {
+    card();
+    expect(screen.queryByRole("button", { name: "Edit name" })).toBeNull();
+    cleanup();
+    render(<CustomerCard words={{ ...W, ...wordsFor("en", ["ename."]) }} base={BASE} now={NOW} backHref="#" leadId={L1} name="Ravi Kumar" head={HEAD} timeline={[]} source={null} approve={null} editName={{ name: "Ravi Kumar", save: async () => ({ ok: true }) }} />);
+    expect(screen.getByRole("button", { name: "Edit name" })).toBeInTheDocument();
+  });
   it("History can be folded (owner 5 Dec 2026): a native details section, open to begin with, its heading is the summary", () => {
     card();
     const d = document.querySelector('details[data-part="chat-history"]') as HTMLDetailsElement;

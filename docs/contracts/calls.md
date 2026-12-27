@@ -98,6 +98,10 @@ WebSocket `wss://<api>/v1/tenants/{t}/calls/{id}/take-over` (Owner, Admin; **onl
 - **Response:** `{"summary", "captured", "note", "corrected_at"}`.
 - **What is kept:** the AI's own `summary` and `captured` stay as they were. The correction is shown next to them.
 - **`GET /calls/{id}`** now has `correction: {summary, captured, note, corrected_at} | null`.
+- **The name (27 Dec 2026, "Edit name"):** a name the assistant heard wrong is put right in one of two places.
+  - The caller is saved (`GET /calls/{id}` has `contact_id`): `PATCH /contacts/{id}` with `full_name` (Owner, Admin, Sales). Every screen reads that name; so do the next message and the next call. A name said on a later call never replaces it (`app.contact_takes_said_name` fills only a made-up name such as "Caller ending 998").
+  - Nobody is saved (`contact_id: null`): this correction with `captured.name`. `captured` is replaced as a whole, so send the earlier corrected facts along. `who` and `name` in the list, the opened call, Today and the notices are then the corrected name; a contact made from this call later takes it too.
+  - What is already out stays as it was: sent messages, the transcript, the assistant's own summary, and quotes (they carry the company's name).
 - **The note:** what the AI should know about how to talk or what it misunderstood (e.g. "Kanchi pattu means Kanchipuram silk"). The latest five notes go into later calls' instructions, so a note may not hold a phone number or an e-mail address.
 - **Errors:**
   - 422 `correction_invalid` (a contact in the note);

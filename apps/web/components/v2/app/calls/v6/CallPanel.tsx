@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Orb } from "@/components/v2/Orb";
 import { StatusPill } from "@/components/v2/app/ds/StatusPill";
 import type { TeachActions } from "@/components/v2/app/ds/TeachThis";
@@ -42,6 +44,8 @@ export type CallPanelProps = {
   /** the moment the page was drawn (the first day a visit can be booked on) */
   now?: number;
   liveControls: Omit<LiveControlsProps, "words"> | null;
+  /** "Edit name" for the roles that may change it; absent on a live or a test call */
+  editName?: ReactNode;
   /** the other calls on this page with the SAME saved customer (the API's `lead_id`, never a guess from a name); empty = no line */
   others?: readonly { id: string; createdAt: string }[];
 };
@@ -51,7 +55,7 @@ export type CallPanelProps = {
  * conversation as a chat, and a compact column with the outcome (a visit, a quote, a call back), the summary (the owner's correction first), the caller's number, the other actions and the other calls of the same person. On a phone the column comes first. A live call
  * gets the circle, the clock and Whisper, Take over and End. The transcript is the Owner's and Admin's (Sales sees a sentence saying so). The name is the row's own; it is repeated here only for screen readers.
  */
-export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null, bookVisit = null, now, others = [] }: CallPanelProps) {
+export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null, bookVisit = null, now, others = [], editName = null }: CallPanelProps) {
   const t = makeT(words);
   const name = call.who || t("ph.dir.inbound");
   const status = callStatus(call);
@@ -126,6 +130,7 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
             </StatusPill>
           ) : null}
         </span>
+        {editName ? <div className="min-w-0 has-[form]:order-last has-[form]:w-full">{editName}</div> : null}
         <span className="ml-auto">
           <CallClose id={call.id} href={callsHref(base, query)}>
             {t("calls6.close")}

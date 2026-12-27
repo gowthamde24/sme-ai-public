@@ -276,6 +276,12 @@ export async function fetchContact(
     : bad("contact");
 }
 
+/** The person's name, put right by the shop (Owner, Admin, Sales; the API decides). Only the name is sent. */
+export async function updateContactName(accessToken: string, tenantId: string, contactId: string, fullName: string): Promise<void> {
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(contactId)) throw new ApiContractError("id");
+  await apiRequest(`/v1/tenants/${tenantId}/contacts/${contactId}`, accessToken, { method: "PATCH", body: JSON.stringify({ full_name: fullName }) });
+}
+
 export async function fetchLead(
   accessToken: string,
   tenantId: string,
