@@ -112704,6 +112704,28 @@
    "kn": "draft"
   }
  },
+ "today.vc.line.cancel": {
+  "en": "Cancel {when}",
+  "te": "{when} విజిట్ రద్దు",
+  "hi": "{when} की विज़िट रद्द",
+  "kn": "{when} ವಿಸಿಟ್ ರದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.vc.line.other": {
+  "en": "Wants another time: call to agree",
+  "te": "వేరే టైమ్ కావాలి: కాల్ చేసి నిర్ణయించండి",
+  "hi": "दूसरा समय चाहिए: कॉल करके तय करें",
+  "kn": "ಬೇರೆ ಸಮಯ ಬೇಕು: ಕಾಲ್ ಮಾಡಿ ನಿರ್ಧರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.toast.vc.accepted": {
   "en": "Done. The visit is changed.",
   "te": "అయింది. విజిట్ మారింది.",
@@ -112718,7 +112740,7 @@
  "today.toast.vc.declined": {
   "en": "Okay, the visit stays as it was.",
   "te": "సరే, విజిట్ ఇంతకు ముందులాగే ఉంటుంది.",
-  "hi": "ठीक है, विज़िट पहले जैसी रहेगी।",
+  "hi": "ठीक है, विज़िट पहले जैसी ही रहेगी।",
   "kn": "ಸರಿ, ವಿಸಿಟ್ ಮೊದಲಿನಂತೆಯೇ ಇರುತ್ತದೆ.",
   "status": {
    "te": "draft",

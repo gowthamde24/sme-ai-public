@@ -7,7 +7,8 @@ import { bad } from "./shape";
  * sentence; this reads which wish it is (`GET /visit-changes`, Owner, Admin, Sales) and whether it was clear on the call, and decides it (`POST /visit-changes/{id}/decision`). While the route is missing or the switch is off the
  * read gives NOTHING and no error: the Today row then only opens the call.
  */
-export type VisitChange = { id: string; wish: "move" | "cancel"; clear: boolean; open: boolean };
+export type VisitChange = { id: string; wish: "move" | "cancel"; clear: boolean; open: boolean; /** the visit's present time (ISO) and the new one the caller agreed (null: no time was agreed, or it is a cancel) */ fromAt: string | null; toAt: string | null };
+const iso = (v: unknown): string | null => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : null);
 
 const rec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -15,7 +16,7 @@ export function parseVisitChanges(json: unknown): VisitChange[] {
   if (!rec(json) || !Array.isArray(json.items)) return [];
   return json.items.flatMap((r): VisitChange[] => {
     if (!rec(r) || typeof r.id !== "string" || !isCanonicalUuid(r.id) || (r.wish !== "move" && r.wish !== "cancel")) return [];
-    return [{ id: r.id, wish: r.wish, clear: r.clear === true, open: r.status === "open" }];
+    return [{ id: r.id, wish: r.wish, clear: r.clear === true, open: r.status === "open", fromAt: iso(r.from_at), toAt: iso(r.to_at) }];
   });
 }
 

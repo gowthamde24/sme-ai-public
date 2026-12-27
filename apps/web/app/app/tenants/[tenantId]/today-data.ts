@@ -84,7 +84,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     // a billing-exempt workspace (plan early_access; Release 2) is never asked to pay: no balance or line-renewal card (C1's rule does not know billing_exempt yet; server fix in 1c)
     data.needs = t.needs_you.filter((i) => !(balance?.exempt && MONEY_KINDS.includes(i.kind))).map((i): NeedsCard => {
       const key = `${i.kind}-${i.id}`;
-      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), ...(i.kind === "visit_change_requested" && visitChanges.get(i.id) ? { visitChange: { wish: visitChanges.get(i.id)!.wish, clear: visitChanges.get(i.id)!.clear } } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
+      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), ...(i.kind === "visit_change_requested" && visitChanges.get(i.id) ? { visitChange: { wish: visitChanges.get(i.id)!.wish, clear: visitChanges.get(i.id)!.clear, fromAt: visitChanges.get(i.id)!.fromAt, toAt: visitChanges.get(i.id)!.toAt } } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
       const customer = i.customer === "" ? null : i.customer;
       if (i.kind === "outbox_approval") {
         const m = messages?.get(i.id);
