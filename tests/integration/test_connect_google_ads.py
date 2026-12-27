@@ -1,9 +1,9 @@
-"""Google Ads leads end to end, through the real app and the real database (28 Dec 2026; part 1 of the connect checks).
+"""Google Ads leads end to end, through the real app and the real database (28 Dec 2026; part 1 of the connect checks, release A).
 
-With JOBS on (as in production) and the vendor readers on (LEAD_FORM_TEMPLATES, as release A sets it): the Google Ads card connects only with the tick and stores who, when and the card's own
-sentence word; a lead posted to the address in Google's documented form (developers.google.com/google-ads/webhook/docs/implementation: int64 ids may come as strings, no consent field of Google's
-own, lead_submit_time ISO-8601) becomes ONE lead with its name, number and campaign; Google's retry of the same lead_id adds nothing; a consent counts only with the person's wording and time; a
-wrong or replaced address is refused. One case with the readers off: the lead arrives and claims no consent. Made-up people, +00 numbers.
+With JOBS on and LEAD_FORM_TEMPLATES absent, as in production: the Google Ads card connects only with the tick and stores who, when and the card's own sentence word; a lead posted to the
+address in Google's documented form (developers.google.com/google-ads/webhook/docs/implementation: int64 ids may come as strings, no consent field of Google's own) becomes ONE lead with its name,
+number and city; Google's retry of the same lead_id adds nothing; Google's test lead is marked; no campaign is claimed and no "[removed]" appears (the ids get own fields with migration
+20261231998862, release B); no answer of the form is taken as consent (ask first); a wrong or replaced address is refused. Made-up people, +00 numbers.
 
 Run with the rest of the suite (`make test-integration`); a scheduler account receives the posts, as in production (SCHEDULER_EMAIL)."""
 
@@ -72,8 +72,7 @@ def shop(stack: Stack, signup: Any) -> Iterator[Shop]:
         supabase_url=stack.url,
         supabase_anon_key=stack.anon_key,
         suppression_hmac_key=SecretStr(TEST_SUPPRESSION_KEY),
-        jobs="on",
-        lead_form_templates="on",
+        jobs="on",   # as in production; LEAD_FORM_TEMPLATES stays absent (off) until release B
         public_base_url=BASE,
         scheduler_email=scheduler.email,
         scheduler_password=SecretStr(scheduler.password),
@@ -86,7 +85,6 @@ def shop(stack: Stack, signup: Any) -> Iterator[Shop]:
             assert created.status_code == 200, created.text
             yield Shop(client, stack, owner, created.json()["id"])
     finally:
-        form_templates.ENABLED = False   # the module flag is global: the session's other apps run with it off
         operator_sql.sql(f"select app.operator_remove_scheduler('{scheduler.email}')")
 
 
@@ -126,10 +124,10 @@ def consent_of(shop: Shop, lead_id: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------------------------- the card
 def test_without_the_tick_nothing_is_connected(shop: Shop) -> None:
     r = shop.api("POST", "/lead-sources/cards/google_ads/connect", json={})
-    assert r.status_code == 422 and r.json()["code"] == "consent_required", r.text
+    assert r.status_code == 422 and r.json()["error"]["code"] == "consent_required", r.text
     r = shop.api("POST", "/lead-sources/cards/google_ads/connect", json={"consent_confirmed": False})
-    assert r.status_code == 422 and r.json()["code"] == "consent_required", r.text
-    assert shop.card("google_ads")["state"] != "connected"
+    assert r.status_code == 422 and r.json()["error"]["code"] == "consent_required", r.text
+    assert shop.card("google_ads")["state"] not in ("connected", "waiting")
     assert not shop.rest("lead_sources", {"select": "id", "kind": "eq.google_ads"}), "no source was made"
 
 
@@ -141,7 +139,7 @@ def address(shop: Shop) -> str:
 
 
 def test_with_the_tick_it_connects_and_stores_who_when_and_the_google_sentence(shop: Shop, address: str) -> None:
-    assert shop.card("google_ads")["state"] == "connected"
+    assert shop.card("google_ads")["state"] in ("connected", "waiting"), "connected; 'waiting' until its first lead"
     (source,) = shop.rest("lead_sources", {"select": "consent_confirmed_by,consent_confirmed_at,consent_text_version", "kind": "eq.google_ads"})
     assert source["consent_confirmed_by"] == str(shop.owner.id)
     assert source["consent_confirmed_at"] is not None
@@ -149,14 +147,17 @@ def test_with_the_tick_it_connects_and_stores_who_when_and_the_google_sentence(s
 
 
 # ---------------------------------------------------------------------------------------------- a lead from Google
-def test_one_lead_with_its_name_number_and_campaign_and_googles_retry_adds_nothing(shop: Shop, address: str) -> None:
+def test_one_lead_with_its_name_number_and_city_and_googles_retry_adds_nothing(shop: Shop, address: str) -> None:
     phone, lead_id = plus00(), f"gads-{uuid.uuid4().hex}"
     before = len(shop.arrivals())
     r = shop.client.post(address, json=google_lead(lead_id, phone, adgroup_id="555"))
     assert r.status_code == 202, r.text
     arrived = shop.arrivals()[before:]
     assert len(arrived) == 1, arrived
-    assert "Google Ads campaign 12345678901 · form 40000000000 · ad group 555" in (arrived[0]["message"] or ""), arrived[0]
+    message = arrived[0]["message"] or ""
+    assert "[removed]" not in message, "a cleaned-away id must never reach the shop's screen"
+    assert "campaign" not in message.lower() and "12345678901" not in message, "no campaign claim before release B"
+    assert "Guntur" in message, arrived[0]
     (lead,) = shop.rest("leads", {"select": "id,contact:contacts(full_name,phone)", "id": f"eq.{arrived[0]['lead_id']}"})
     assert lead["contact"]["full_name"] == "Lakshmi Devi"
     assert lead["contact"]["phone"].replace(" ", "").endswith(phone[-7:])
@@ -175,19 +176,16 @@ def test_a_lead_without_any_consent_answer_is_never_callable(shop: Shop, address
     assert got["phone"] != "granted" and got["whatsapp"] != "granted" and got["words"] is None, got
 
 
-def test_a_yes_with_the_persons_wording_and_time_is_stored_and_shown(shop: Shop, address: str) -> None:
+def test_a_yes_with_wording_and_time_is_not_taken_as_consent_yet(shop: Shop, address: str) -> None:
+    """Release A: the database does not store a Google consent (app.web_consent_apply takes website forms only); the lead is ask-first and nothing claims otherwise."""
     before = len(shop.arrivals())
-    when = submitted()
-    body = google_lead(f"gads-{uuid.uuid4().hex}", plus00(), lead_submit_time=when)
+    body = google_lead(f"gads-{uuid.uuid4().hex}", plus00(), lead_submit_time=submitted())
     body["user_column_data"].append({"column_id": "CONSENT_1", "column_name": WORDING, "string_value": "Yes"})
     assert shop.client.post(address, json=body).status_code == 202
     lead = shop.arrivals()[before]["lead_id"]
     got = consent_of(shop, lead)
-    assert got["phone"] == "granted" and got["whatsapp"] == "granted", got
-    assert got["words"] == WORDING, got
-    (evidence,) = shop.rest("lead_consent_evidence", {"select": "source_tag,disclaimer_text,consent_given_at", "lead_id": f"eq.{lead}"})
-    assert evidence["source_tag"] == "google_ads" and evidence["disclaimer_text"] == WORDING
-    assert datetime.fromisoformat(evidence["consent_given_at"]) == datetime.fromisoformat(when.replace("Z", "+00:00")), "the person's own time, never the arrival"
+    assert got["phone"] != "granted" and got["whatsapp"] != "granted" and got["words"] is None and got["via"] is None, got
+    assert not shop.rest("lead_consent_evidence", {"select": "id", "lead_id": f"eq.{lead}"}), "no evidence row claims an agreement"
 
 
 @pytest.mark.parametrize("variant", ["no time", "no wording", "answered no"])
@@ -213,22 +211,6 @@ def test_googles_test_lead_arrives_marked_as_a_test(shop: Shop, address: str) ->
     before = len(shop.arrivals())
     assert shop.client.post(address, json=google_lead(f"gads-{uuid.uuid4().hex}", plus00(), is_test=True)).status_code == 202
     assert form_templates.GOOGLE_TEST_NOTE in (shop.arrivals()[before]["message"] or "")
-
-
-def test_with_the_readers_off_the_lead_arrives_and_claims_no_consent(shop: Shop, address: str) -> None:
-    form_templates.ENABLED = False   # production before release A
-    try:
-        before = len(shop.arrivals())
-        body = google_lead(f"gads-{uuid.uuid4().hex}", plus00(), lead_submit_time=submitted())
-        body["user_column_data"].append({"column_id": "CONSENT_1", "column_name": WORDING, "string_value": "Yes"})
-        assert shop.client.post(address, json=body).status_code == 202
-        arrived = shop.arrivals()[before]
-        assert "Google Ads campaign 12345678901" in (arrived["message"] or "")
-        got = consent_of(shop, arrived["lead_id"])
-        assert got["phone"] != "granted" and got["whatsapp"] != "granted" and got["words"] is None, got
-        assert not shop.rest("lead_consent_evidence", {"select": "id", "lead_id": f"eq.{arrived['lead_id']}"})
-    finally:
-        form_templates.ENABLED = True
 
 
 # ---------------------------------------------------------------------------------------------- wrong and old addresses

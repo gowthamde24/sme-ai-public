@@ -149,24 +149,13 @@ def _google_ads(data: dict[str, Any]) -> dict[str, Any] | None:
 
 
 GOOGLE_TEST_NOTE = "Test lead from Google Ads"
-_GOOGLE_IDS = (("campaign_id", "campaign"), ("form_id", "form"), ("adgroup_id", "ad group"), ("asset_group_id", "asset group"))
 
 
 def google_notes(data: dict[str, Any]) -> list[str]:
-    """What a Google Ads lead says about where it came from, as Google sends it: the campaign, form, ad group and asset group NUMBERS (Google sends no names; int64 ids may come as JSON strings),
-    and whether it is Google's test lead. Shown truthfully as numbers ("Google Ads campaign 123456 · form 789"), never an invented name."""
-    ids = []
-    for key, label in _GOOGLE_IDS:
-        value = data.get(key)
-        if isinstance(value, bool) or not isinstance(value, (int, str)):
-            continue
-        text = str(value).strip()
-        if re.fullmatch(r"[0-9]{1,20}", text):
-            ids.append(f"{label} {text}")
-    out = [f"Google Ads {' · '.join(ids)}"] if ids else []
-    if data.get("is_test") is True or str(data.get("is_test")).strip().lower() == "true":
-        out.append(GOOGLE_TEST_NOTE)
-    return out
+    """What a Google Ads lead adds to its message: only whether it is Google's test lead (`is_test`: a bool, or "true"). Its campaign, form and ad group ids are NOT written into the message:
+    the database's text cleaner removes long digit runs as phone numbers ("[removed]"), and that must never reach a customer's screen. They get fields of their own with migration
+    20261231998862 (release B)."""
+    return [GOOGLE_TEST_NOTE] if data.get("is_test") is True or str(data.get("is_test")).strip().lower() == "true" else []
 
 
 def _typeform(data: dict[str, Any]) -> dict[str, Any] | None:

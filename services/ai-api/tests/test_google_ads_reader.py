@@ -1,4 +1,5 @@
-"""A Google Ads lead (28 Dec 2026): its campaign as Google sends it (numbers, never an invented name), Google's test leads marked, and a consent only with the person's own wording and time.
+"""A Google Ads lead (28 Dec 2026, release A): Google's test leads marked, no campaign claim (its ids would be cleaned to "[removed]": own fields come with migration 20261231998862), and a
+consent only with the person's own wording and time.
 
 Payloads follow Google's current webhook documentation (developers.google.com/google-ads/webhook/docs/implementation): int64 ids may come as JSON strings, column_name is deprecated and may be
 missing, there is no consent field of Google's own, lead_submit_time is ISO-8601 and not promised on every lead. The database side is tests/integration/test_connect_google_ads.py."""
@@ -41,26 +42,29 @@ def switch(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 @pytest.mark.parametrize("on", [True, False])
-def test_the_campaign_is_kept_as_google_sends_it(switch: Any, on: bool) -> None:
+def test_the_lead_keeps_name_number_and_city_and_makes_no_campaign_claim(switch: Any, on: bool) -> None:
     switch(on)
     row = LeadSourcesService.form_row(lead(adgroup_id=555, asset_group_id="777"))
     assert row is not None
     assert row["name"] == "Ravi Test" and row["phone"] == "+0098123456" and row["external_id"].startswith("TeSter-123")
-    assert "Google Ads campaign 12345678901 · form 40000000000 · ad group 555 · asset group 777" in row["message"]
+    assert row.get("city") == "Guntur" or "Guntur" in row.get("message", "")
+    message = row.get("message", "")
+    assert "campaign" not in message.lower() and "12345678901" not in message and "40000000000" not in message, message
 
 
 @pytest.mark.parametrize("on", [True, False])
 def test_googles_test_lead_is_marked(switch: Any, on: bool) -> None:
     switch(on)
-    assert form_templates.GOOGLE_TEST_NOTE in (LeadSourcesService.form_row(lead(is_test=True)) or {})["message"]
-    assert form_templates.GOOGLE_TEST_NOTE not in (LeadSourcesService.form_row(lead(is_test=False)) or {})["message"]
-    assert form_templates.GOOGLE_TEST_NOTE not in (LeadSourcesService.form_row(lead()) or {})["message"]
+    assert form_templates.GOOGLE_TEST_NOTE in (LeadSourcesService.form_row(lead(is_test=True)) or {}).get("message", "")
+    assert form_templates.GOOGLE_TEST_NOTE not in (LeadSourcesService.form_row(lead(is_test=False)) or {}).get("message", "")
+    assert form_templates.GOOGLE_TEST_NOTE not in (LeadSourcesService.form_row(lead()) or {}).get("message", "")
 
 
-def test_no_number_no_invented_campaign() -> None:
-    assert form_templates.google_notes({"campaign_id": "Diwali sale", "form_id": None}) == []
-    assert form_templates.google_notes({"campaign_id": True}) == []
-    assert form_templates.google_notes({"form_id": 9}) == ["Google Ads form 9"]
+def test_only_the_test_mark_is_added() -> None:
+    assert form_templates.google_notes({"campaign_id": "12345678901", "form_id": 9}) == []
+    assert form_templates.google_notes({"is_test": True}) == [form_templates.GOOGLE_TEST_NOTE]
+    assert form_templates.google_notes({"is_test": "true"}) == [form_templates.GOOGLE_TEST_NOTE]
+    assert form_templates.google_notes({"is_test": False}) == []
 
 
 def _consent_column(name: str | None = "I agree that City Dental may call or WhatsApp me about my enquiry") -> dict[str, Any]:

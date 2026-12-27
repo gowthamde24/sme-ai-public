@@ -917,7 +917,7 @@ class LeadSourcesService:
                 if isinstance(v, (str, int)) and not isinstance(v, bool) and str(v).strip():
                     row[field] = str(v).strip()[: reading.LIMITS.get(field, 200)]
                     break
-        if isinstance(columns, list):   # a Google Ads lead read without its reader (LEAD_FORM_TEMPLATES off): its campaign numbers and test mark still go into the message; its answers grant nothing
+        if isinstance(columns, list):   # a Google Ads lead read without its reader (LEAD_FORM_TEMPLATES off): its test mark goes into the message; its answers grant nothing
             notes = form_templates.google_notes(data)
             if notes:
                 joined = " | ".join([row["message"], *notes] if row.get("message") else notes)
