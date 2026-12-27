@@ -40,6 +40,7 @@ Reason = Literal[
     "no_opt_in",
     "no_key",
     "daily_limit",
+    "auto_limit",   # the guard against a loop: 100 automatic messages to one customer in a day (migration 20261231998844)
     "owner_rejected",
     "send_failed",
     "campaign_approved",
@@ -89,6 +90,7 @@ REASON_TEXT: dict[str, str] = {
     "no_opt_in": "The customer has not agreed to WhatsApp messages and has never written to us.",
     "no_key": "The phone number has no suppression key on record, so it cannot be checked against stops.",
     "daily_limit": "The customer already has the daily limit of messages today.",
+    "auto_limit": "Paused: very many automatic messages to this customer today. You can still write yourself.",
     "owner_rejected": "A person rejected it.",
     "send_failed": "The channel could not deliver it.",
     "campaign_approved": "Part of a reminder campaign that the Owner approved.",
@@ -398,10 +400,13 @@ class OutboxPageOut(_Strict):
     next_cursor: str | None
 
 
+DAILY_LIMIT_MAX = 1_000_000   # the same end as the database's check (migration 20261231998844)
+
+
 class OutboxSettingsOut(_Strict):
     platform_switch_on: bool
     auto_send_enabled: bool
-    per_customer_daily_limit: int
+    per_customer_daily_limit: int | None   # null: the shop chose no limit
     # quiet hours, India time, whole hours: no message goes from `quiet_hours_start`:00 until `quiet_hours_end`:00 (default 21 and 9)
     quiet_hours_start: int = 21
     quiet_hours_end: int = 9
@@ -409,7 +414,8 @@ class OutboxSettingsOut(_Strict):
 
 class OutboxSettingsIn(_Strict):
     auto_send_enabled: StrictBool
-    per_customer_daily_limit: Annotated[int, Field(ge=1, le=20)]
+    # the shop's own choice: any whole number from 1 (a million is the technical end), or null for no limit. Always given: leaving it out is refused, never read as "no limit".
+    per_customer_daily_limit: Annotated[StrictInt, Field(ge=1, le=DAILY_LIMIT_MAX)] | None
     # optional: leave a field out to keep its value. The start may be 19 to 23, the end 7 to 10 (the Owner with a second factor, like every setting here).
     quiet_hours_start: Annotated[StrictInt, Field(ge=19, le=23)] | None = None
     quiet_hours_end: Annotated[StrictInt, Field(ge=7, le=10)] | None = None

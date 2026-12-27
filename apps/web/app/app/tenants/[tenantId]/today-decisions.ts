@@ -4,7 +4,7 @@ import type { OutboxMessage } from "@/lib/api/outbox";
 
 export type Words = ReturnType<typeof appT>;
 
-const BLOCK_KEYS = ["switch_off", "stopped", "erased", "no_phone", "no_key", "no_opt_in", "daily_limit", "send_failed", "owner_rejected"] as const;
+const BLOCK_KEYS = ["switch_off", "stopped", "erased", "no_phone", "no_key", "no_opt_in", "daily_limit", "auto_limit", "send_failed", "owner_rejected"] as const;
 
 export const customerOf = (m: { customer: string | null }, t: Words) => m.customer ?? t("today.customer.unknown");
 

@@ -20,7 +20,7 @@ const WORDS_MIN = 2;
 const WORDS_MAX = 3000;
 const REASON_MAX = 500;
 const SCRIPT_MAX = 4000;
-const BLOCK_KEYS = ["switch_off", "stopped", "erased", "no_phone", "no_key", "no_opt_in", "daily_limit", "send_failed", "owner_rejected"] as const;
+const BLOCK_KEYS = ["switch_off", "stopped", "erased", "no_phone", "no_key", "no_opt_in", "daily_limit", "auto_limit", "send_failed", "owner_rejected"] as const;
 const isLanguage = (v: unknown): v is OutboxLanguage => typeof v === "string" && (OUTBOX_LANGUAGES as readonly string[]).includes(v);
 
 type Words = ReturnType<typeof appT>;

@@ -11,6 +11,7 @@ import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { QUIET_END, QUIET_START, putOutboxSettings } from "@/lib/api/outbox";
 import { EVENING_HOURS, HEADS_UP_MINUTES, NO_SHOW_MINUTES, putSchedulerSettings, type SchedulerSettings } from "@/lib/api/scheduler";
+import { isDailyLimit } from "@/lib/limits/daily";
 import { requireUser } from "@/lib/auth/session";
 
 type Words = ReturnType<typeof appT>;
@@ -29,11 +30,11 @@ function failure(error: unknown, t: Words): AgentResult {
 
 const within = (v: unknown, r: { min: number; max: number }) => typeof v === "number" && Number.isInteger(v) && v >= r.min && v <= r.max;
 
-/** Automatic sending on or off for this business, and the daily limit per customer. The Owner only, with the second factor (the API checks). Off until the Owner turns it on. */
-export async function saveSendingAction(tenantId: string, input: { auto_send_enabled: boolean; per_customer_daily_limit: number }): Promise<AgentResult> {
+/** Automatic sending on or off for this business, and the daily limit per customer (null = no limit). The Owner only, with the second factor (the API checks). Off until the Owner turns it on. */
+export async function saveSendingAction(tenantId: string, input: { auto_send_enabled: boolean; per_customer_daily_limit: number | null }): Promise<AgentResult> {
   const user = await requireUser();
   const t = appT(await getLang());
-  if (!isCanonicalUuid(tenantId) || typeof input?.auto_send_enabled !== "boolean" || !within(input.per_customer_daily_limit, { min: 1, max: 20 })) return { ok: false, error: t("agentset.err.invalid") };
+  if (!isCanonicalUuid(tenantId) || typeof input?.auto_send_enabled !== "boolean" || !isDailyLimit(input.per_customer_daily_limit)) return { ok: false, error: t("agentset.err.invalid") };
   try {
     const saved = await putOutboxSettings(user.accessToken, tenantId, { auto_send_enabled: input.auto_send_enabled, per_customer_daily_limit: input.per_customer_daily_limit });
     revalidatePath(`/app/tenants/${tenantId}/settings`);
@@ -45,10 +46,10 @@ export async function saveSendingAction(tenantId: string, input: { auto_send_ena
 }
 
 /** The quiet hours: no message goes out from the start hour (19 to 23) until the end hour (7 to 10), India time. The Owner only, with the second factor (the API checks). Saves with the sending values on record, which the same PUT needs. */
-export async function saveQuietHoursAction(tenantId: string, input: { quiet_hours_start: number; quiet_hours_end: number; auto_send_enabled: boolean; per_customer_daily_limit: number }): Promise<AgentResult> {
+export async function saveQuietHoursAction(tenantId: string, input: { quiet_hours_start: number; quiet_hours_end: number; auto_send_enabled: boolean; per_customer_daily_limit: number | null }): Promise<AgentResult> {
   const user = await requireUser();
   const t = appT(await getLang());
-  if (!isCanonicalUuid(tenantId) || typeof input?.auto_send_enabled !== "boolean" || !within(input.per_customer_daily_limit, { min: 1, max: 20 })) return { ok: false, error: t("agentset.err.invalid") };
+  if (!isCanonicalUuid(tenantId) || typeof input?.auto_send_enabled !== "boolean" || !isDailyLimit(input.per_customer_daily_limit)) return { ok: false, error: t("agentset.err.invalid") };
   if (!within(input.quiet_hours_start, QUIET_START) || !within(input.quiet_hours_end, QUIET_END)) return { ok: false, error: t("agentset.err.quiet") };
   try {
     const saved = await putOutboxSettings(user.accessToken, tenantId, input);

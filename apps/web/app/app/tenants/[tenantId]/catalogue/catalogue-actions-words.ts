@@ -5,4 +5,4 @@
 export const WHY_REASONS = ["money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "no_inbound_window", "auto_off"] as const;
 
 /** The block reasons the send panel has a sentence for (`today.block.<reason>`); any other is "a rule of the system stopped it". */
-export const BLOCK_REASONS = ["switch_off", "stopped", "erased", "no_phone", "no_key", "no_opt_in", "daily_limit", "send_failed", "owner_rejected"] as const;
+export const BLOCK_REASONS = ["switch_off", "stopped", "erased", "no_phone", "no_key", "no_opt_in", "daily_limit", "auto_limit", "send_failed", "owner_rejected"] as const;

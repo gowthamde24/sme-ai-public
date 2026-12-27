@@ -127,7 +127,7 @@ select is(app.outbox_content_flags('हम सुबह 10 बजे खुल�
 select is(app.outbox_content_flags('ನಾವು ಬೆಳಿಗ್ಗೆ 10 ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೇವೆ'), '{}'::text[], 'KN: hours carry no flag');
 select is(app.outbox_content_flags('Order 1234 is packed and ready.'), '{}'::text[], 'a number alone is not money');
 select is((select count(*) from unnest(array['en', 'te', 'hi', 'kn', 'ta']) l where app.outbox_content_flags(app.outbox_disclosure(l)) <> '{}'), 0::bigint, 'the disclosure lines themselves carry no flag');
-select ok(app.outbox_disclosure('te') <> app.outbox_disclosure('en') and app.outbox_disclosure('hi') <> app.outbox_disclosure('kn') and app.outbox_disclosure('ta') <> app.outbox_disclosure('en'), 'the disclosure is said in each language');
+select ok(app.outbox_disclosure('en') = all (array[app.outbox_disclosure('te'), app.outbox_disclosure('hi'), app.outbox_disclosure('kn')]) and app.outbox_disclosure('ta') <> app.outbox_disclosure('en'), 'the disclosure is the English one for Telugu, Hindi and Kannada too (998844); Tamil has its own');
 
 -- ---------------------------------------------------------------------------------------------
 -- C. quiet hours 21:00 to 09:00 India time (pure, explicit instants)
@@ -265,11 +265,11 @@ select pg_temp.sub('di_b', 'di1', 'We are open every day from 10 am.', 'info');
 select is((select disclosure_added from public.outbox_messages where id = tests.rid('di_b')), false, 'the second message does not repeat it');
 select is((select body from public.outbox_messages where id = tests.rid('di_b')), 'We are open every day from 10 am.', '...and the text is exactly what was sent in');
 select pg_temp.sub('di_c', 'di2', 'మా కొత్త పట్టు చీరలు చూడండి.', 'followup', 'te');
-select is((select position(app.outbox_disclosure('te') in body) > 0 from public.outbox_messages where id = tests.rid('di_c')), true, 'the first message to a Telugu customer carries the Telugu line');
+select is((select position(app.outbox_disclosure('te') in body) > 0 from public.outbox_messages where id = tests.rid('di_c')), true, 'the first message to a Telugu customer carries the line, in English (998844)');
 select pg_temp.sub('di_d', 'di3', 'हमारी नई रेशमी साड़ियां देखिए।', 'followup', 'hi');
-select is((select position(app.outbox_disclosure('hi') in body) > 0 from public.outbox_messages where id = tests.rid('di_d')), true, 'Hindi');
+select is((select position(app.outbox_disclosure('hi') in body) > 0 from public.outbox_messages where id = tests.rid('di_d')), true, 'a Hindi one too');
 select pg_temp.sub('di_e', 'di4', 'ನಮ್ಮ ಹೊಸ ರೇಷ್ಮೆ ಸೀರೆಗಳನ್ನು ನೋಡಿ.', 'followup', 'kn');
-select is((select position(app.outbox_disclosure('kn') in body) > 0 from public.outbox_messages where id = tests.rid('di_e')), true, 'Kannada');
+select is((select position(app.outbox_disclosure('kn') in body) > 0 from public.outbox_messages where id = tests.rid('di_e')), true, 'a Kannada one too');
 select pg_temp.sub('di_f', 'di5', 'எங்கள் புதிய பட்டுப் புடவைகளைப் பாருங்கள்.', 'followup', 'ta');
 select is((select position(app.outbox_disclosure('ta') in body) > 0 from public.outbox_messages where id = tests.rid('di_f')), true, 'Tamil');
 -- a held first message keeps its disclosure through an edit, and a second message while it waits does not repeat it
@@ -446,7 +446,7 @@ select is(pg_temp.try('a_owner', format($q$insert into public.call_requests (id,
                                           values (gen_random_uuid(), %L, %L, %L, 'a reason', 'a script', 'en', repeat('a', 64), %L)$q$, tests.tid('a'), tests.rid('a_lead'), tests.rid('a_contact'), tests.uid('a_owner'))), '42501', 'DENY: nor a call request directly');
 select is(pg_temp.sc('a_admin', format($q$select public.outbox_set_settings(%L, true, 3)$q$, tests.tid('a'))), 'ERR:42501', 'DENY: an Admin cannot change the settings (Owner only)');
 select is(pg_temp.sc('a_owner', format($q$select public.outbox_set_settings(%L, true, 3)$q$, tests.tid('a')), 'aal1'), 'ERR:SM306', 'DENY: the Owner needs a second factor for the settings');
-select is(pg_temp.sc('a_owner', format($q$select public.outbox_set_settings(%L, true, 21)$q$, tests.tid('a'))), 'ERR:22023', 'INVALID: a limit of 21');
+select is(pg_temp.sc('a_owner', format($q$select public.outbox_set_settings(%L, true, 1000001)$q$, tests.tid('a'))), 'ERR:22023', 'INVALID: a limit of more than a million (998844: 21 is allowed)');
 select is(pg_temp.sc('a_owner', format($q$select public.outbox_set_settings(%L, true, 0)$q$, tests.tid('a'))), 'ERR:22023', 'INVALID: a limit of 0');
 select is(pg_temp.j(pg_temp.sc('a_admin', format($q$select public.outbox_settings_get(%L)$q$, tests.tid('a'))), 'platform_switch_on'), 'true', 'READ: an Admin reads the settings and the global switch');
 select is(pg_temp.sc('a_sales', format($q$select public.outbox_settings_get(%L)$q$, tests.tid('a'))), 'ERR:42501', 'DENY: Sales does not read the settings function');
