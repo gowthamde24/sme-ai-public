@@ -8,7 +8,6 @@ import { QuoteOutcome } from "@/components/v2/app/ds/QuoteOutcome";
 import { TeachThis, type TeachActions } from "@/components/v2/app/ds/TeachThis";
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import type { OutcomeCard } from "@/lib/calls/outcome-card";
-import { clockShort } from "@/lib/calls/format";
 
 import { makeT, type Words } from "../../words";
 import type { LiveControlsProps } from "./LiveControls";
@@ -19,6 +18,7 @@ import { BookThisVisit } from "../BookThisVisit";
 import type { BookFromCall } from "../book-from-call-types";
 import type { AskConfirmation } from "../../visits/ConfirmationBox";
 import type { SlotsResult } from "../../visits/actions-types";
+import { quietButton } from "@/components/v2/quiet-button";
 import type { VisitAsked } from "@/lib/calls/visit-asked";
 
 export type Line = { who: "assistant" | "caller"; text: string; textEn: string | null };
@@ -46,115 +46,164 @@ export type IslandsProps = {
   bookVisit?: { asked: VisitAsked; name: string | null; book: BookFromCall | null; slots: ((date: string) => Promise<SlotsResult>) | null; confirmation?: AskConfirmation } | null;
   lang?: string;
   now?: number;
+  /** drawn by the server, placed in the side column: the summary, the caller's number, the other calls of the same person */
+  summary?: React.ReactNode;
+  number?: React.ReactNode;
+  others?: React.ReactNode;
 };
 
-const pad = "px-[18px]";
-const b2 = "inline-flex min-h-11 grow items-center whitespace-nowrap justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
+const b2 = `${quietButton} grow whitespace-nowrap`;
 
 /**
- * Everything under a call's summary in the right panel (approved mock), as one chunk of its own: the outcome card (a quote with Change / Approve, a booked visit, a call back), the transcript as bubbles (the assistant's peach on the left, the caller's grey
- * on the right) with "Teach this" under every line the ASSISTANT said, and the buttons (WhatsApp, Open customer); for a live call the live controls. No recording player and no "Call back" button (1 Dec 2026): call sound is not stored,
- * and nothing is called from this panel, so neither could do what it showed. "WhatsApp" opens the customer's chat here (or, for an approved quote, the quote's own "Open in WhatsApp" route): no number is in this file.
+ * What is inside an opened call, as one chunk of its own (owner, 27 Dec 2026): the side column (for a live call its controls; else the outcome with "Book this visit" first, the summary, the number, WhatsApp and Open customer, a complaint, the other calls) and the
+ * conversation. Where the box is wide the conversation is the big area on the left and the column stands on the right; where it is narrow the column comes first (it is first in the markup too). No recording player and no "Call back" button (1 Dec 2026): call
+ * sound is not stored, and nothing is called from this place. "WhatsApp" opens the customer's chat here (or, for an approved quote, the quote's own "Open in WhatsApp" route).
  */
 export function PanelIslands(p: IslandsProps) {
+  return (
+    <div className="@container" data-part="call-islands">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-2 pb-4 md:px-4 @4xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-4 @4xl:col-start-2 @4xl:row-start-1" data-part="call-side">
+          {p.live && p.liveControls ? <LiveControls words={p.words} {...p.liveControls} /> : null}
+          {!p.live ? <Outcome p={p} /> : null}
+          {!p.live && p.outcome.kind !== "visit" ? <Book p={p} /> : null}
+          {p.summary}
+          {p.number}
+          {!p.live ? <Buttons p={p} /> : null}
+          {!p.live && p.complaint ? <ComplaintBox words={p.words} report={p.complaint} /> : null}
+          {p.others}
+        </div>
+        <Talk p={p} />
+      </div>
+    </div>
+  );
+}
+
+/** A conversation longer than this scrolls inside its box and gets "Expand". */
+const isLong = (lines: readonly Line[]) => lines.length > 8 || lines.reduce((n, l) => n + l.text.length + (l.textEn?.length ?? 0), 0) > 900;
+// the chat colours of the Conversations page (design/chat-colours.css): the same tokens, so both pages look alike in light and dark
+const pane: React.CSSProperties = {
+  backgroundColor: "var(--chat-pane)",
+  backgroundImage: "radial-gradient(var(--chat-dot) 1.5px, transparent 1.7px), radial-gradient(var(--chat-dot) 1px, transparent 1.2px)",
+  backgroundSize: "30px 30px, 46px 46px",
+  backgroundPosition: "0 0, 15px 21px",
+};
+
+/** The conversation as a chat: the caller white on the left, the assistant green on the right, the English in small text below each line that is not English. */
+function Talk({ p }: { p: IslandsProps }) {
   const t = makeT(p.words);
   // the transcript stays fresh between the page's own reads (live-lines.ts); a live call shows the last eight lines
   const all = useLiveLines({ base: p.base, callId: p.callId, live: p.live, initial: p.lines, enabled: p.canRead });
   const lines = all && p.live ? all.slice(-8) : all;
+  const [full, setFull] = React.useState(false);
+  const [active, setActive] = React.useState<number | null>(null);
+  const boxId = React.useId();
+  const has = lines !== null && lines.length > 0;
+  const long = has && !p.live && isLong(lines);
+  const title = t(p.live ? "calls6.tr.live" : "calls6.tr.title");
   return (
-    <div className="flex flex-col" data-part="call-islands">
-      {p.live && p.liveControls ? (
-        <div className={`${pad} pt-4`}>
-          <LiveControls words={p.words} {...p.liveControls} />
+    <section aria-label={title} className="min-w-0 overflow-hidden rounded-lg border @4xl:col-start-1 @4xl:row-start-1" style={{ borderColor: "var(--chat-bar-line)" }} data-part="call-transcript">
+      <div className="flex min-h-11 items-center justify-between gap-3 border-b px-3 py-1" style={{ background: "var(--chat-bar)", borderColor: "var(--chat-bar-line)" }}>
+        <div className="min-w-0">
+          <h3 className="m-0 text-sm font-bold text-ink">{title}</h3>
+          {has && !p.live && p.teach ? <p className="m-0 text-xs" style={{ color: "var(--chat-pill-ink)" }}>{t("calls6.tr.hint")}</p> : null}
         </div>
-      ) : null}
-      {!p.live ? <Outcome p={p} /> : null}
-      {!p.live && p.outcome.kind !== "visit" ? <Book p={p} className={`${pad} pt-3.5`} /> : null}
-      <section aria-label={t(p.live ? "calls6.tr.live" : "calls6.tr.title")} className={`${pad} flex flex-col gap-2 py-3`} data-part="call-transcript">
-        {p.live ? <h3 className="m-0 text-xs font-bold text-muted">{t("calls6.tr.live")}</h3> : null}
-        {lines === null && !p.canRead ? (
-          <p className="m-0 text-sm text-muted">{t("ph.captions.hidden")}</p>
-        ) : lines === null || lines.length === 0 ? (
-          <p className="m-0 text-sm text-muted">{t("ph.captions.none")}</p>
+        {long ? (
+          <button type="button" data-part="call-expand" aria-expanded={full} aria-controls={boxId} onClick={() => setFull((v) => !v)} className={`${quietButton} shrink-0`}>
+            {t(full ? "calls6.tr.less" : "calls6.tr.expand")}
+          </button>
+        ) : null}
+      </div>
+      {/* a box that scrolls can be reached and scrolled with the keyboard */}
+      <div id={boxId} role={long && !full ? "group" : undefined} aria-label={long && !full ? title : undefined} tabIndex={long && !full ? 0 : undefined} data-part="call-lines" data-full={full ? "1" : undefined} className={`px-3 py-4 ${long && !full ? "max-h-[min(62vh,560px)] overflow-y-auto" : ""}`} style={pane}>
+        {!has ? (
+          <p className="m-0 mx-auto w-fit max-w-prose rounded-xl px-3 py-2 text-sm" style={{ background: "var(--chat-in)", color: "var(--chat-in-ink)" }}>
+            {t(lines === null && !p.canRead ? "ph.captions.hidden" : "ph.captions.none")}
+          </p>
         ) : (
-          <ol className="m-0 flex list-none flex-col gap-2 p-0 text-[13px] leading-[1.45]" aria-live={p.live ? "polite" : undefined}>
-            {lines.map((l, i) => (
-              <li key={i} data-who={l.who} className={`flex flex-col ${l.who === "caller" ? "items-end" : "items-start"}`}>
-                <span className="sr-only">{l.who === "assistant" ? t("calls6.tr.assistant") : p.speaker}</span>
-                <span lang={l.who === "caller" && p.language ? p.language : undefined} className={`max-w-[86%] px-3 py-[9px] text-ink [overflow-wrap:break-word] ${l.who === "assistant" ? "rounded-[8px_8px_8px_4px] bg-brand-bg" : "rounded-[8px_8px_4px_8px] bg-surface-2"}`}>
-                  {l.text}
-                </span>
-                {l.textEn ? (
-                  <span lang="en" className="mt-0.5 max-w-[86%] text-xs text-muted [overflow-wrap:break-word]">
-                    {l.textEn}
-                  </span>
-                ) : null}
-                {l.who === "assistant" && !p.live ? <TeachThis words={p.words} source="call" sourceId={p.callId} lineIndex={i} line={l.text} actions={p.teach} /> : null}
-              </li>
-            ))}
+          <ol className="m-0 flex list-none flex-col gap-2 p-0 text-[14px] leading-[1.45]" aria-live={p.live ? "polite" : undefined}>
+            {lines.map((l, i) => {
+              const ours = l.who === "assistant";
+              const mayTeach = ours && !p.live && p.teach !== null;
+              const on = active === i;
+              const show = mayTeach ? () => setActive(i) : undefined;
+              return (
+                <li key={i} data-who={l.who} onMouseEnter={show} onFocus={show} onClick={show} onMouseLeave={mayTeach ? () => setActive((v) => (v === i ? null : v)) : undefined} className={`flex min-w-0 flex-wrap items-center gap-x-2 ${ours ? "flex-row-reverse" : ""}`}>
+                  <div className="max-w-[86%] rounded-xl px-3 py-2 shadow-[0_1px_0_rgba(0,0,0,0.08)] [overflow-wrap:anywhere] sm:max-w-[72%]" style={{ background: ours ? "var(--chat-out)" : "var(--chat-in)", color: ours ? "var(--chat-out-ink)" : "var(--chat-in-ink)" }}>
+                    <span className="sr-only">{ours ? t("calls6.tr.assistant") : p.speaker}: </span>
+                    <span lang={!ours && p.language ? p.language : undefined}>{l.text}</span>
+                    {l.textEn ? (
+                      <span lang="en" className="mt-1 block text-xs" style={{ color: ours ? "var(--chat-time-out)" : "var(--chat-time-in)" }}>
+                        {l.textEn}
+                      </span>
+                    ) : null}
+                  </div>
+                  {mayTeach ? (
+                    // "Teach this" shows for the line that is pointed at, focused or tapped (and stays while its form or its "Saved" is open); hidden it is still in the tab order and read out, and it shows itself on focus
+                    <div data-part="teach-slot" data-on={on ? "1" : "0"} className={`has-[textarea,[role]]:w-full sm:-my-1.5 ${on ? "" : SLOT_OFF}`}>
+                      <TeachThis words={p.words} source="call" sourceId={p.callId} lineIndex={i} line={l.text} actions={p.teach} />
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ol>
         )}
-      </section>
-      {!p.live ? <Buttons p={p} /> : null}
-      {!p.live && p.complaint ? <ComplaintBox words={p.words} report={p.complaint} /> : null}
-    </div>
+      </div>
+    </section>
   );
 }
+/** Not pointed at: out of the way on a phone (no empty line under each message), see-through beside the message on a wider screen (so nothing moves when it shows). */
+const SLOT_OFF = "max-sm:[&:not(:has(textarea,[role]))]:sr-only sm:[&:not(:has(textarea,[role]))]:pointer-events-none sm:[&:not(:has(textarea,[role]))]:opacity-0";
 
 function Outcome({ p }: { p: IslandsProps }) {
   const t = makeT(p.words);
   const o = p.outcome;
   if (o.kind === "none") return null;
-  const box = `${pad} pt-3.5`;
   if (o.kind === "visit") {
     const when = p.whenText ?? o.day;
     return (
-      <section className={box} data-part="call-outcome" data-outcome="visit" aria-label={t("calls6.outcome.title")}>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
-          <p className="m-0 text-[15px] font-bold text-ink">{o.booked ? (when ? t("calls6.outcome.visit.when", { when }) : t("calls6.outcome.visit")) : when ? t("calls6.outcome.asked.when", { when }) : t("calls6.outcome.asked")}</p>
-          <Link href={`${p.base}/visits`} className={`${b2} flex-none`}>
-            {t("calls6.outcome.visit.open")}
-          </Link>
-          <Book p={p} className="w-full" />
-        </div>
+      <section data-part="call-outcome" data-outcome="visit" aria-label={t("calls6.outcome.title")} className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface-2 p-3">
+        <p className="m-0 text-[15px] font-bold text-ink">{o.booked ? (when ? t("calls6.outcome.visit.when", { when }) : t("calls6.outcome.visit")) : when ? t("calls6.outcome.asked.when", { when }) : t("calls6.outcome.asked")}</p>
+        <Book p={p} />
+        <Link href={`${p.base}/visits`} className={`${quietButton} w-full`}>
+          {t("calls6.outcome.visit.open")}
+        </Link>
       </section>
     );
   }
   if (o.kind === "callback")
     return (
-      <section className={box} data-part="call-outcome" data-outcome="callback" aria-label={t("calls6.outcome.title")}>
-        <p className="m-0 rounded-xl border border-line bg-surface p-3 text-[15px] font-bold text-ink">{p.whenText ? t("calls6.outcome.callback.when", { when: p.whenText }) : t("calls6.outcome.callback")}</p>
+      <section data-part="call-outcome" data-outcome="callback" aria-label={t("calls6.outcome.title")}>
+        <p className="m-0 rounded-xl border border-line bg-surface-2 p-3 text-[15px] font-bold text-ink">{p.whenText ? t("calls6.outcome.callback.when", { when: p.whenText }) : t("calls6.outcome.callback")}</p>
       </section>
     );
   return (
-    <section className={box} data-part="call-outcome" data-outcome="quote" aria-label={t("calls6.outcome.title")}>
+    <section data-part="call-outcome" data-outcome="quote" aria-label={t("calls6.outcome.title")}>
       <QuoteOutcome words={p.words} base={p.base} quote={o} approve={p.approve} />
     </section>
   );
 }
 
-/** "Book this visit" under the visit the caller asked for: the reason it cannot be booked, the button, or (after the press) the form. */
-function Book({ p, className }: { p: IslandsProps; className: string }) {
+/** "Book this visit", the main button of an opened call: the reason it cannot be booked, the button, or (after the press) the form. */
+function Book({ p }: { p: IslandsProps }) {
   const b = p.bookVisit;
   if (!b) return null;
-  return <BookThisVisit words={p.words} lang={p.lang ?? "en"} base={p.base} callId={p.callId} asked={b.asked} name={b.name} book={b.book} slots={b.slots} confirmation={b.confirmation} now={p.now} quietBooked className={className} />;
+  return <BookThisVisit words={p.words} lang={p.lang ?? "en"} base={p.base} callId={p.callId} asked={b.asked} name={b.name} book={b.book} slots={b.slots} confirmation={b.confirmation} now={p.now} quietBooked className="[&>button]:w-full" />;
 }
 
 function Buttons({ p }: { p: IslandsProps }) {
   const t = makeT(p.words);
   if (!p.leadId) return null; // both buttons are about the saved customer: with none there is nothing to press
-  const chat = `${p.base}/chats/${p.leadId}`;
   return (
-    <div className={`${pad} flex flex-col gap-2 pb-4`} data-part="call-actions">
-      <div className="flex flex-wrap gap-2">
-        <Link href={chat} className={b2}>
-          <MessageCircle aria-hidden="true" className="size-4" />
-          {t("calls6.act.whatsapp")}
-        </Link>
-        <Link href={`${p.base}/customers/${p.leadId}`} className={b2} data-part="call-customer">
-          {t("calls6.act.customer")}
-        </Link>
-      </div>
+    <div className="flex flex-wrap gap-2" data-part="call-actions">
+      <Link href={`${p.base}/chats/${p.leadId}`} className={b2}>
+        <MessageCircle aria-hidden="true" className="size-4" />
+        {t("calls6.act.whatsapp")}
+      </Link>
+      <Link href={`${p.base}/customers/${p.leadId}`} className={`${quietButton} grow whitespace-nowrap`} data-part="call-customer">
+        {t("calls6.act.customer")}
+      </Link>
     </div>
   );
 }

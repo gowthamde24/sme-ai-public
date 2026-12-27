@@ -97,7 +97,7 @@ describe("the table", () => {
     render(<CallsTable words={W} base={BASE} query={parseCallsQuery({})} items={ROWS} selectedId={null} when={when} />);
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Customer", "What happened", "Status", "Duration", "Cost", "Time"]);
     const r2 = document.querySelector(`[data-call="${id(2)}"]`) as HTMLElement;
-    expect(within(r2).getByRole("link", { name: "Lakshmi" })).toHaveAttribute("href", `${BASE}/calls/${id(2)}`);
+    expect(within(r2).getByRole("button", { name: "Lakshmi" })).toHaveAttribute("aria-expanded", "false");
     expect(r2).toHaveTextContent("In");
     expect(r2).toHaveTextContent("Visit asked for"); // a call never saves a visit (app audit A1)
     expect(r2).not.toHaveTextContent("Completed"); // the normal state is silent (simplification rule 4)
@@ -131,11 +131,51 @@ describe("the table", () => {
     }
     vi.unstubAllEnvs();
   });
-  it("marks the open row, and its link keeps the filters", () => {
-    render(<CallsTable words={W} base={BASE} query={parseCallsQuery({ status: "all", when: "7d" })} items={ROWS} selectedId={id(2)} when={when} />);
-    expect(document.querySelector(`[data-call="${id(2)}"]`)).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("link", { name: "Lakshmi" })).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("link", { name: "Sita" })).toHaveAttribute("href", `${BASE}/calls/${id(3)}?when=7d`);
+  it.each(["", "1"])("a row is a button that opens the call right under it, a second press closes it, the filters stay (CALLS_OPEN=%s)", (flag) => {
+    vi.stubEnv("CALLS_OPEN", flag);
+    nav.push.mockReset();
+    render(<CallsTable words={W} base={BASE} query={parseCallsQuery({ status: "all", when: "7d" })} items={ROWS} selectedId={id(2)} openPart={<div id={`call-open-${id(2)}`}>inside</div>} when={when} />);
+    vi.unstubAllEnvs();
+    const open = screen.getByRole("button", { name: "Lakshmi" });
+    expect(open).toHaveAttribute("aria-expanded", "true");
+    expect(open).toHaveAttribute("aria-controls", `call-open-${id(2)}`);
+    expect(document.querySelectorAll('[aria-expanded="true"]')).toHaveLength(1);
+    const rowEl = document.querySelector(`[data-call="${id(2)}"]`) as HTMLElement;
+    expect(flag ? rowEl : rowEl.nextElementSibling).toHaveTextContent("inside"); // under its own row, before the next one
+    fireEvent.click(open);
+    expect(nav.push).toHaveBeenLastCalledWith(`${BASE}/calls?when=7d`, { scroll: false });
+    const shut = screen.getByRole("button", { name: "Sita" });
+    expect(shut).toHaveAttribute("aria-expanded", "false");
+    expect(shut).not.toHaveAttribute("aria-controls");
+    fireEvent.click(shut);
+    expect(nav.push).toHaveBeenLastCalledWith(`${BASE}/calls/${id(3)}?when=7d`, { scroll: false });
+  });
+  it("the row that was pressed has the focus after the page is drawn again (opening and closing change the address); a call opened from a link comes into view", () => {
+    vi.stubEnv("CALLS_OPEN", "1");
+    const into = vi.fn();
+    const table = (sel: string | null) => <CallsTable words={W} base={BASE} query={parseCallsQuery({})} items={ROWS} selectedId={sel} when={when} />;
+    render(table(null));
+    fireEvent.click(screen.getByRole("button", { name: "Sita" }));
+    cleanup();
+    Element.prototype.scrollIntoView = into;
+    render(table(id(3)));
+    vi.unstubAllEnvs();
+    expect(screen.getByRole("button", { name: "Sita" })).toHaveFocus();
+    expect(into).toHaveBeenCalledWith({ block: "start" }); // (jsdom puts every row at 0, behind the top bar)
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+  it("a call among the later rows starts with those rows shown, in both layouts", () => {
+    const many = Array.from({ length: 30 }, (_, i) => row(i + 1, { who: `Caller ${i + 1}` }));
+    for (const flag of ["", "1"]) {
+      vi.stubEnv("CALLS_OPEN", flag);
+      render(<CallsTable words={W} base={BASE} query={parseCallsQuery({})} items={many} selectedId={id(25)} when={when} />);
+      expect(screen.getByRole("button", { name: "Caller 25" })).toHaveAttribute("aria-expanded", "true");
+      cleanup();
+      render(<CallsTable words={W} base={BASE} query={parseCallsQuery({})} items={many} selectedId={null} when={when} />);
+      expect(screen.queryByRole("button", { name: "Caller 25" })).toBeNull();
+      cleanup();
+    }
+    vi.unstubAllEnvs();
   });
   it("prefers the API's own sentence and status", () => {
     const r = row(6, { outcome_sentence: "Booked Saturday for 20 Kanchi sarees.", status: "transferred" });
@@ -274,7 +314,7 @@ describe("Book this visit in the panel (C1, 22 Dec 2026)", () => {
   });
 });
 
-describe("the right panel of a finished call", () => {
+describe("the opened call, finished", () => {
   it("who, when, the status pill, what happened (the sentence, then the summary)", () => {
     render(panel());
     const p = document.querySelector('[data-part="call-panel"]') as HTMLElement;
@@ -282,16 +322,31 @@ describe("the right panel of a finished call", () => {
     expect(p.querySelector('[data-status="completed"]')).toHaveTextContent("Completed");
     const sum = p.querySelector('[data-part="call-summary"]') as HTMLElement;
     expect(sum).toHaveTextContent("Summary: Lakshmi wants 20 Kanchi silk sarees and will visit on Saturday.");
-    expect(sum).toHaveTextContent("Visit asked for");
-    expect(p).toHaveTextContent("Telugu");
-    expect(p).toHaveTextContent("2:06");
-    expect(within(p).getByRole("link", { name: "All calls" })).toHaveAttribute("href", `${BASE}/calls?status=completed`);
+    expect(sum).not.toHaveTextContent("Visit asked for"); // the outcome card says what comes next
+    cleanup();
+    render(panel({ timeline: null, call: parseCallDetail({ ...base, id: id(2), category: "interested", outcome_sentence: "Interested.", summary: "Asked about colours.", captured: {}, transcript: [], correction: null }, id(2)) }));
+    expect(document.querySelector('[data-part="call-summary"]')).toHaveTextContent("Interested.");
+    cleanup();
+    render(panel());
+    const again = document.querySelector('[data-part="call-panel"]') as HTMLElement;
+    expect(again).toHaveTextContent("Telugu");
+    expect(again).toHaveTextContent("2:06");
+    nav.push.mockReset();
+    fireEvent.click(within(again).getByRole("button", { name: "Close" }));
+    expect(nav.push).toHaveBeenCalledWith(`${BASE}/calls?status=completed`, { scroll: false });
   });
   it("the caller's number (C1, 1 Dec 2026): in its own section with the tap-to-call link; a call that asked for a person and has none says so; a call that did not says nothing", () => {
     const asked = (extra: Record<string, unknown>) => parseCallDetail({ ...base, id: id(2), direction: "inbound", state: "completed", end_reason: "handover", summary: "x", captured: {}, transcript: null, ...extra }, id(2));
     const { rerender } = render(panel({ call: asked({ call_back: { phone: "+919876543210", on_do_not_call: false, expires_at: "2026-12-15T10:00:00Z" } }), lang: "en" }));
     const sec = document.querySelector('[data-part="call-callback"]') as HTMLElement;
     expect(within(sec).getByRole("link", { name: "Call +91 98765 43210" })).toHaveAttribute("href", "tel:+919876543210");
+    expect(within(sec).getByRole("button", { name: "Copy" })).toBeInTheDocument();
+    expect(sec).not.toHaveTextContent("Kept so you can call them back"); // behind the small "i"
+    const why = within(sec).getByRole("button", { name: "How long this number is kept" });
+    expect(why).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(why);
+    expect(why).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(why.getAttribute("aria-controls")!)).toHaveTextContent("Kept so you can call them back");
     rerender(panel({ call: asked({ call_back: null }) }));
     expect(document.querySelector('[data-part="call-callback"]')).toHaveTextContent("No number: the caller hid it, or this is older than 14 days.");
     rerender(panel({ call: asked({ call_back: null, end_reason: null }) }));
@@ -359,6 +414,49 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
     fireEvent.change(within(lastTeach).getByRole("textbox"), { target: { value: "We open at 10 am." } });
     await act(async () => void fireEvent.click(within(lastTeach).getByRole("button", { name: "Save to Knowledge" })));
     expect(t.save).toHaveBeenCalledWith({ source: "call", sourceId: id(2), lineIndex: 2, answer: "We open at 10 am." });
+  });
+  it("Teach this shows only for the line that is pointed at, focused or tapped; it is always in the tab order", () => {
+    render(panel());
+    const slots = () => [...document.querySelectorAll('[data-part="teach-slot"]')].map((e) => e.getAttribute("data-on"));
+    const ours = document.querySelectorAll('[data-part="call-transcript"] [data-who="assistant"]');
+    expect(slots()).toEqual(["0", "0"]);
+    expect(within(ours[0] as HTMLElement).getByRole("button", { name: /Teach this/ })).not.toHaveAttribute("tabindex", "-1");
+    fireEvent.mouseEnter(ours[0]);
+    expect(slots()).toEqual(["1", "0"]);
+    fireEvent.mouseLeave(ours[0]);
+    expect(slots()).toEqual(["0", "0"]);
+    act(() => within(ours[1] as HTMLElement).getByRole("button", { name: /Teach this/ }).focus()); // the keyboard
+    expect(slots()).toEqual(["0", "1"]);
+    fireEvent.click(ours[0]); // a tap on the message
+    expect(slots()).toEqual(["1", "0"]);
+  });
+  it("the assistant's words are the green ones (right), the caller's the white ones (left), in the colours of Conversations", () => {
+    render(panel());
+    const box = (who: string) => document.querySelector(`[data-part="call-transcript"] [data-who="${who}"] > div`) as HTMLElement;
+    expect(box("assistant").getAttribute("style")).toContain("var(--chat-out)");
+    expect(box("caller").getAttribute("style")).toContain("var(--chat-in)");
+    expect(box("assistant").parentElement).toHaveClass("flex-row-reverse");
+    expect(box("caller").parentElement).not.toHaveClass("flex-row-reverse");
+  });
+  it("a long conversation scrolls inside (reachable by keyboard) and Expand shows it whole; a short one has no Expand", () => {
+    render(panel());
+    expect(screen.queryByRole("button", { name: "Expand" })).toBeNull();
+    cleanup();
+    const transcript = Array.from({ length: 24 }, (_, i) => ({ who: i % 2 ? "caller" : "assistant", text: `Line ${i}`, t: i }));
+    render(panel({ call: parseCallDetail({ ...base, id: id(2), transcript, correction: null }, id(2)) }));
+    const box = document.querySelector('[data-part="call-lines"]') as HTMLElement;
+    expect(box).toHaveClass("overflow-y-auto");
+    expect(box).toHaveAttribute("tabindex", "0");
+    const b = screen.getByRole("button", { name: "Expand" });
+    expect(b).toHaveAttribute("aria-controls", box.id);
+    fireEvent.click(b);
+    expect(box).not.toHaveClass("overflow-y-auto");
+    expect(screen.getByRole("button", { name: "Make smaller" })).toHaveAttribute("aria-expanded", "true");
+  });
+  it("the side column (outcome, then summary) comes before the conversation in the markup, so a phone shows it first", () => {
+    render(panel({ timeline: [] }));
+    const order = [...document.querySelectorAll('[data-part="call-outcome"], [data-part="call-summary"], [data-part="call-transcript"]')].map((e) => e.getAttribute("data-part"));
+    expect(order).toEqual(["call-outcome", "call-summary", "call-transcript"]);
   });
   it("no Teach this for someone who may not teach; a Sales person is told the transcript is not theirs", () => {
     render(panel({ teach: null }));
@@ -491,10 +589,10 @@ describe("the live panel", () => {
 
 describe("the Calls page", () => {
   const props = (over: Partial<React.ComponentProps<typeof CallsV6>> = {}): React.ComponentProps<typeof CallsV6> => ({
-    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
+    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
     help: <i data-help />, testHref: `${BASE}/calls?test=1`, repoll: <b data-repoll />, ...over,
   });
-  it("header, search, the live strip, chips with counts, the table, and a panel that says to pick a call", () => {
+  it("header, search, the live strip, chips with counts and the full-width table; nothing is open", () => {
     render(<CallsV6 {...props()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Calls" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Make a test call" })).toHaveAttribute("href", `${BASE}/calls?test=1`);
@@ -504,14 +602,15 @@ describe("the Calls page", () => {
     expect(document.querySelector('[data-chip="completed"]')).toHaveTextContent("1");
     expect(document.querySelector('[data-chip="rejected"]')).toHaveTextContent("1");
     expect(document.querySelectorAll('[data-part="calls-table"] tbody tr')).toHaveLength(5);
-    expect(document.querySelector('[data-part="call-panel-empty"]')).toHaveTextContent("Pick a call to read it here.");
+    expect(document.querySelector('[data-part="call-panel"], [aria-expanded="true"]')).toBeNull();
+    expect(document.querySelector('[class*="360px"]')).toBeNull(); // no right panel any more
     expect(document.querySelector("[data-help]")).not.toBeNull();
     expect(document.querySelector("[data-repoll]")).not.toBeNull();
   });
   it("a chip shows only that status, the counts follow the date and the search", () => {
     render(<CallsV6 {...props({ query: parseCallsQuery({ status: "no_answer" }) })} />);
     expect(document.querySelectorAll('[data-part="calls-table"] tbody tr')).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Sita" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sita" })).toBeInTheDocument();
     cleanup();
     render(<CallsV6 {...props({ query: parseCallsQuery({ q: "lakshmi" }) })} />);
     expect(document.querySelector('[data-chip="all"]')).toHaveTextContent("1");
@@ -538,16 +637,34 @@ describe("the Calls page", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("The calls could not be read just now.");
     expect(screen.getByRole("heading", { level: 1, name: "Calls" })).toBeInTheDocument();
   });
-  it("an open call fills the panel; on a phone the list gives way to it", () => {
-    render(<CallsV6 {...props({ selectedId: id(2), phoneOpen: true, selected: { call: DETAIL, timeline: TL }, teach: teach(), approve: async () => ({ ok: true as const, message: "ok" }) })} />);
+  it("the call in the address is open under its row, the list stays around it", () => {
+    render(<CallsV6 {...props({ selectedId: id(2), selected: { call: DETAIL, timeline: TL }, teach: teach(), approve: async () => ({ ok: true as const, message: "ok" }) })} />);
     expect(document.querySelector('[data-part="call-panel"]')).toHaveTextContent("Lakshmi");
-    expect(document.querySelector('[data-part="calls-table"]')?.parentElement).toHaveClass("hidden", "lg:flex");
-    expect(document.querySelector('[data-part="call-panel-empty"]')).toBeNull();
+    expect(document.querySelectorAll('[data-part="calls-table"] tbody tr[data-call]')).toHaveLength(5);
+    expect(document.querySelector(`[data-call="${id(2)}"]`)?.nextElementSibling).toContainElement(document.querySelector('[data-part="call-panel"]'));
+    expect(document.querySelectorAll('[data-part="call-panel"]')).toHaveLength(1);
   });
-  it("an open call that cannot be read says so and links back", () => {
-    render(<CallsV6 {...props({ selectedId: id(2), phoneOpen: true, selected: { call: null, timeline: null } })} />);
+  it("a call from a link that the list does not hold (older, or left out by the filters) gets its own row on top", () => {
+    render(<CallsV6 {...props({ query: parseCallsQuery({ status: "no_answer" }), selectedId: id(2), selected: { call: DETAIL, timeline: TL } })} />);
+    const rows = [...document.querySelectorAll('[data-part="calls-table"] tbody tr[data-call]')].map((e) => e.getAttribute("data-call"));
+    expect(rows).toEqual([id(2), id(3)]);
+    expect(screen.getByRole("button", { name: "Lakshmi" })).toHaveAttribute("aria-expanded", "true");
+  });
+  it("'Other calls from this person' only by the same saved customer, never by an equal name", () => {
+    const calls = [row(2), row(6, { created_at: "2026-11-10T05:00:00Z" }), row(7, { lead_id: null }), row(8, { lead_id: Q })];
+    render(<CallsV6 {...props({ calls, selectedId: id(2), selected: { call: DETAIL, timeline: TL } })} />);
+    const links = within(document.querySelector('[data-part="call-others"]') as HTMLElement).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([`${BASE}/calls/${id(6)}`]);
+    cleanup();
+    render(<CallsV6 {...props({ calls: calls.slice(2), selectedId: id(2), selected: { call: DETAIL, timeline: TL } })} />);
+    expect(document.querySelector('[data-part="call-others"]')).toBeNull();
+  });
+  it("an open call that cannot be read says so and can be closed", () => {
+    render(<CallsV6 {...props({ selectedId: id(2), selected: { call: null, timeline: null } })} />);
     expect(document.querySelector('[data-part="call-panel-missing"]')).toHaveTextContent("This call could not be read right now.");
-    expect(within(document.querySelector('[data-part="call-panel-missing"]') as HTMLElement).getByRole("link", { name: "All calls" })).toHaveAttribute("href", `${BASE}/calls`);
+    nav.push.mockReset();
+    fireEvent.click(within(document.querySelector('[data-part="call-panel-missing"]') as HTMLElement).getByRole("button", { name: "Close" }));
+    expect(nav.push).toHaveBeenCalledWith(`${BASE}/calls`, { scroll: false });
   });
   it("'Older' follows the API's cursor", () => {
     render(<CallsV6 {...props({ olderHref: `${BASE}/calls?cursor=2026-11-01T00%3A00%3A00Z` })} />);
@@ -567,7 +684,7 @@ describe("the Calls page", () => {
     expect(btn()).toBeNull();
   });
   it("shows no phone number or wa.me link anywhere in the markup it builds", () => {
-    render(<CallsV6 {...props({ selectedId: id(2), phoneOpen: true, selected: { call: DETAIL, timeline: TL } })} />);
+    render(<CallsV6 {...props({ selectedId: id(2), selected: { call: DETAIL, timeline: TL } })} />);
     expect(document.body.innerHTML).not.toMatch(/wa\.me|href="tel:/);
   });
 });
@@ -587,7 +704,7 @@ describe("callsHref", () => {
 describe("the Calls tabs (IA step 2)", () => {
   const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
   const props = (over: Partial<React.ComponentProps<typeof CallsV6>> = {}): React.ComponentProps<typeof CallsV6> => ({
-    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
+    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
     help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,
   });
   it("five real links with the counts from the API, the open one marked; no 'Other' tab (owner's walkthrough, 23 Dec)", () => {
@@ -641,7 +758,7 @@ describe("Calls as a list (CALLS_OPEN)", () => {
 describe("honest counts on the status chips (review, 25 Dec 2026)", () => {
   const COUNTS = { buckets: { all: 71, incoming: 40, outgoing: 31, missed: 5, test: 1, other: 0 }, statuses: { completed: 50, asked_person: 0, cut_short: 0, transferred: 2, no_answer: 15, rejected: 4, spam: 0, live: 0 } };
   const props = (over: Partial<React.ComponentProps<typeof CallsV6>> = {}): React.ComponentProps<typeof CallsV6> => ({
-    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null, help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,
+    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null, help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,
   } as React.ComponentProps<typeof CallsV6>);
   const chipText = (s: string) => document.querySelector(`[data-chip="${s}"]`)?.textContent ?? "";
   it("nothing narrows the list: the workspace's own numbers from the API (71, 50 completed), not the rows on the page", () => {
