@@ -17,6 +17,7 @@ import { ProspectContact } from "./ProspectContact";
 import { QuoteDraft } from "./QuoteDraft";
 import { ResearcherCard } from "./LazyResearcherCard";
 import { VerdictChip, VerdictNotes } from "./Verdict";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type ListActions = {
   act: (ids: string[], action: ProspectAction) => Promise<Reply<ActionResult[]>>;
@@ -144,7 +145,7 @@ export function ProspectList({ items, words, base, canPractice, labelFixture = f
                 <div className="min-w-0 flex-1">
                   <ResearcherCard prospect={p} words={words} base={base} mark={actions.mark && !p.suppressed && p.status !== "not_interested" ? actions.mark : undefined} badges={<>{p.attribution ? <GoogleMark /> : null}{labelFixture && p.source === "fixture" ? <span className={pillClass("info")}>{t("lf.demo")}</span> : null}</>} />
                   {p.status === "qualified" && p.leadId ? (
-                    <Link href={`${base}/leads/${p.leadId}`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+                    <Link href={`${base}/leads/${p.leadId}`} className={quietButton}>
                       {t("lf.lead")}
                     </Link>
                   ) : null}
@@ -169,7 +170,7 @@ export function ProspectList({ items, words, base, canPractice, labelFixture = f
                   {p.sourceLabel}
                 </p>
                 {p.status === "qualified" && p.leadId ? (
-                  <Link href={`${base}/leads/${p.leadId}`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+                  <Link href={`${base}/leads/${p.leadId}`} className={quietButton}>
                     {t("lf.lead")}
                   </Link>
                 ) : null}

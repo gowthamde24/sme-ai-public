@@ -10,6 +10,7 @@ import { card } from "../visits/styles";
 import { AgeingBar } from "./AgeingBar";
 import { EntryVoid, type VoidAction } from "./EntryVoid";
 import { Card } from "../Card";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * One party's account (jobs CO, CS): what was charged, what was paid, what is owed and how old it is, the claims still open with their due dates, and the entries newest first (a mistake is voided, never edited). The
@@ -68,7 +69,7 @@ export function StatementView({ statement, entries, words, base, receiptBase, ca
                 <span className={`font-semibold tabular-nums ${e.direction === "credit" ? "text-green-text" : ""}`}>{e.direction === "credit" ? "−" : ""}{formatRupees(e.amount_paise)}</span>
                 <span className="flex flex-wrap items-center gap-2">
                   {e.voided ? <Pill tone="neutral">{say(words, "due.voided")}</Pill> : null}
-                  {e.kind === "payment" && e.receipt_no && !e.voided ? <Link href={`${receiptBase}/${e.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline">{say(words, "due.receipt", { no: e.receipt_no })}</Link> : null}
+                  {e.kind === "payment" && e.receipt_no && !e.voided ? <Link href={`${receiptBase}/${e.id}`} className={quietButton}>{say(words, "due.receipt", { no: e.receipt_no })}</Link> : null}
                   {canVoid && !e.voided ? <EntryVoid entryId={e.id} base={base} words={words} voidEntry={voidEntry} /> : null}
                 </span>
               </li>

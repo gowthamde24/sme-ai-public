@@ -9,7 +9,8 @@ import { OrbMark } from "@/components/v2/app/mark/OrbMark";
 import { topIconButton } from "../frame-style";
 import { word, type Labels } from "../labels";
 import { useScreenTip } from "./help-store";
-import { inlineLink, quietButton } from "@/components/v2/app/ui";
+import { inlineLink } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The "?" in the top bar of every workspace screen (owner 31 Oct): a small icon button that opens the help of the screen you are on (its three lines and the link to the full guide, when the screen has a tip), or the way to the list of guides when it has not. It

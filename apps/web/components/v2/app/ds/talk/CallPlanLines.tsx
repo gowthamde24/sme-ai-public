@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import type { CallPlan } from "@/lib/api/plan-extras";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Say = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -43,7 +44,7 @@ export function CallPlanLines({ plan, t: given, onSay, locked = false }: { plan:
             <li key={q.id} className="[overflow-wrap:anywhere]">
               <span>{q.text}</span>
               {onSay && !locked && plan.questions.length > 1 ? (
-                <button type="button" data-call-plan="remove" aria-label={t("bv.chat.plan.call.remove", { n: i + 1 })} onClick={() => onSay(`remove question ${i + 1}`)} className="ml-2 inline-flex min-h-8 items-center rounded px-2 text-xs font-semibold text-brand-text underline underline-offset-2">
+                <button type="button" data-call-plan="remove" aria-label={t("bv.chat.plan.call.remove", { n: i + 1 })} onClick={() => onSay(`remove question ${i + 1}`)} className={`${quietButton} ml-2`}>
                   {t("bv.chat.plan.call.removebtn")}
                 </button>
               ) : null}

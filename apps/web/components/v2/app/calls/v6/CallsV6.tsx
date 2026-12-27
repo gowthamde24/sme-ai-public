@@ -25,6 +25,7 @@ import { CallsTable } from "./CallsTable";
 import { LiveStrip } from "./Lazy";
 import type { ReportComplaint } from "./ComplaintBox";
 import type { LiveControlsProps } from "./LiveControls";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type CallsV6Props = {
   words: Words;
@@ -177,7 +178,7 @@ export function CallsV6(p: CallsV6Props) {
               <CallsTable words={p.words} base={p.base} query={p.query} items={shown} selectedId={p.selectedId} when={p.shortWhen} />
             )}
             {p.olderHref ? (
-              <Link href={p.olderHref} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-brand-text underline underline-offset-4">
+              <Link href={p.olderHref} className={`${quietButton} self-start`}>
                 {t("ph.older")}
               </Link>
             ) : null}

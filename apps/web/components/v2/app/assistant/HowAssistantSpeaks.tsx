@@ -11,6 +11,7 @@ import { CallerAddressField } from "../my-assistant/CallerAddressField";
 import { alertBox, btnMain, checkRow, fieldHelp, noteBox, okBox } from "../ui";
 import type { Say } from "../words";
 import { IntroduceAsField } from "./IntroduceAsField";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const h3 = "text-base font-semibold text-ink";
 const chip = (on: boolean) => `min-h-11 rounded-md border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-muted hover:bg-surface-2"}`;
@@ -161,7 +162,7 @@ export function HowAssistantSpeaks({ t, langNames, business, off, panel, securit
                 </label>
               ))}
             </div>
-            <button type="button" className="mt-1 min-h-11 text-sm font-semibold text-brand-text underline underline-offset-4" onClick={() => setPerLang(false)} data-part="sp-words-one">
+            <button type="button" className={`${quietButton} mt-1`} onClick={() => setPerLang(false)} data-part="sp-words-one">
               {t("sp.words.one")}
             </button>
           </>
@@ -183,7 +184,7 @@ export function HowAssistantSpeaks({ t, langNames, business, off, panel, securit
                 {t("sp.words.differ")}
               </p>
             )}
-            <button type="button" className="mt-1 min-h-11 text-sm font-semibold text-brand-text underline underline-offset-4" onClick={() => setPerLang(true)} data-part="sp-words-perlang">
+            <button type="button" className={`${quietButton} mt-1`} onClick={() => setPerLang(true)} data-part="sp-words-perlang">
               {t("sp.words.perlang")}
             </button>
           </>

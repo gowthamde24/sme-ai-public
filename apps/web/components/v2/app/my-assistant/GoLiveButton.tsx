@@ -10,6 +10,7 @@ import { AskOn } from "../jobs/AskOn";
 import { btnMain, btnQuiet } from "../ui";
 import { makeT, type Words } from "../words";
 import { fixHref } from "./tabs";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Result = { ok: true; state: AssistantState } | { ok: false; error: "missing"; missing: Missing[] } | { ok: false; error: "forbidden" | "not_available" | "down" };
 export type GoLiveAct = (what: "go-live" | "pause") => Promise<Result>;
@@ -69,7 +70,7 @@ export function MissingBox({ id, t, lack, base }: { id: string; t: ReturnType<ty
       <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
         {list.map((m) => (
           <li key={m}>
-            <Link href={fixHref(base, m)} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-2">
+            <Link href={fixHref(base, m)} className={quietButton}>
               {t(`mya.missing.fix.${m}` as "mya.missing.fix.business_name")}
             </Link>
           </li>

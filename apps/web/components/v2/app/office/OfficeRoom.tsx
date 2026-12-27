@@ -13,6 +13,7 @@ import { ALL_AGENT_IDS, type AgentId, type Pose } from "./ids";
 import { poseOf } from "./pose";
 import { TeamBoard } from "./TeamBoard";
 import { readClientEnv, rememberView, type ClientEnv, type View } from "./view";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** One helper as the room and the list draw it: the API's row (`getAgentsStatus()`), and the "how long ago" worked out on the server so the first paint and the hydrated page agree. */
 export type RoomRow = { agent: AgentId; state: "idle" | "working" | "switched_off" | "not_available"; job: string; event: { text: string; ago: string; at: string; /** The page the event is about, inside this workspace; null = it has none (no link). */ href?: string | null } | null };
@@ -154,7 +155,7 @@ export function OfficeRoom({ rows, selected: given, base, words, team }: { rows:
                 {feed.map((r) => (
                   <li key={r.agent} className="flex min-h-14 flex-col justify-center py-2">
                     <p className="text-sm text-muted">{`${r.event!.ago} · ${w(`agent.${r.agent}`)}`}</p>
-                    {r.event!.href ? <Link href={r.event!.href} prefetch={false} className="inline-flex min-h-11 items-center text-base font-medium text-brand-text underline-offset-2 hover:underline">{r.event!.text}</Link> : <p className="text-base">{r.event!.text}</p>}
+                    {r.event!.href ? <Link href={r.event!.href} prefetch={false} className={quietButton}>{r.event!.text}</Link> : <p className="text-base">{r.event!.text}</p>}
                   </li>
                 ))}
               </ol>
@@ -180,7 +181,7 @@ export function OfficeRoom({ rows, selected: given, base, words, team }: { rows:
                 </h3>
                 {chosen.event?.href ? (
                   <p className="mt-1 text-base">
-                    <Link href={chosen.event.href} prefetch={false} className="inline-flex min-h-11 items-center font-medium text-brand-text underline-offset-2 hover:underline">{chosen.event.text}</Link>
+                    <Link href={chosen.event.href} prefetch={false} className={quietButton}>{chosen.event.text}</Link>
                     {` · ${chosen.event.ago}`}
                   </p>
                 ) : (

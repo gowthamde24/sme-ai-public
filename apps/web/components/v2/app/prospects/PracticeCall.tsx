@@ -9,6 +9,7 @@ import { FailureNote } from "../cc/FailureNote";
 import { h3, label as labelClass, muted, pillClass, primary, selectClass, type Failed, type Reply } from "../cc/kit";
 import { makeT, type Words } from "../words";
 import { QuoteDraft } from "./QuoteDraft";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const OUTCOME_TONE = { qualified: "green", contacted: "brand", not_interested: "neutral", do_not_call: "red" } as const;
 
@@ -101,7 +102,7 @@ function CallResult({ call, words, base, quotes }: { call: Call; words: Words; b
         {call.whatsappOk ? <span className={pillClass("green")}>{t("lf.pc.whatsapp")}</span> : null}
       </div>
       {call.outcome === "qualified" && call.prospect.leadId ? (
-        <Link href={`${base}/leads/${call.prospect.leadId}`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+        <Link href={`${base}/leads/${call.prospect.leadId}`} className={quietButton}>
           {t("lf.lead")}
         </Link>
       ) : null}

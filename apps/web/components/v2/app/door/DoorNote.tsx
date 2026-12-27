@@ -7,6 +7,7 @@ import type { Lang } from "@/i18n/lang";
 import { fetchDoor } from "@/lib/api/real-data-door";
 import { doorView, type DoorState } from "@/lib/door/door";
 import { leadsScreens } from "@/lib/screens/flag";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Words = Record<string, string | undefined>;
 /** The warning box of the app (ui.ts warnBox) without its top margin: the line sits in pages that space their parts themselves. */
@@ -25,7 +26,7 @@ export function DoorNote({ door, role, words, href }: { door: DoorState | null; 
       {href ? (
         <>
           {" "}
-          <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+          <Link href={href} prefetch={false} className={quietButton}>
             {w(words, "door.note.link")}
           </Link>
         </>

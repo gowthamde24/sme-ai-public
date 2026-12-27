@@ -21,6 +21,7 @@ import { LeadsFiltersSimple, type LeadsFilterSimple } from "./LeadsFiltersSimple
 import { card, withPanel } from "../v6/ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type Touch = { at: string; kind: "first" | "repeat"; source: string };
 export type LeadsV6Props = {
@@ -59,7 +60,7 @@ export function LeadsV6Shell({ words, lang, base, help, canAdd, children }: { wo
   // "Add leads" opens the page where a list comes from a file, a Google Sheet, a pasted list or a contacts file; the one-person form is the smaller link beside it (owner's test, 2 Dec 2026: the button opened the one-person form)
   const addLink = canAdd ? (
     <>
-      <Link href={`${base}/add-lead`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4" data-part="add-one">
+      <Link href={`${base}/add-lead`} className={quietButton} data-part="add-one">
         {t("lv6.add_one")}
       </Link>
       <Link href={`${base}/import`} className={btnQuiet} data-part="add-leads">

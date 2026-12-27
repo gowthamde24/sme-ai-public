@@ -8,6 +8,7 @@ import { closest } from "@/lib/packs/match";
 
 import { type TypeGroup, type TypeOption, type TypeWords, OTHER_MAX, OTHER_MIN } from "./TypeCombobox";
 import { authField, authHint, authLabel } from "./ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 // the full list of types opens only when asked ("More types"): its code is not in the first screen's JavaScript
 const TypeTiles = dynamic(() => import("./TypeTiles").then((m) => m.TypeTiles), { ssr: false });
@@ -104,7 +105,7 @@ export function TypeQuick({ groups, words, quick, otherId = null, askOther = tru
             {other.name}
           </button>
         ) : null}
-        <button type="button" aria-expanded={listOpen} data-part="type-more" onClick={() => setListOpen((v) => !v)} className="inline-flex min-h-11 items-center px-2 text-base font-semibold text-brand-text underline underline-offset-4">
+        <button type="button" aria-expanded={listOpen} data-part="type-more" onClick={() => setListOpen((v) => !v)} className={quietButton}>
           {listOpen ? quick.fewer : quick.more}
         </button>
       </div>

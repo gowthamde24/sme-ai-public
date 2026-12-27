@@ -17,7 +17,7 @@ import { replyWords } from "../reply-words";
 import { useTyped } from "../typed";
 import { clearSent, dropId, readTyped, sendId, unanswered } from "@/lib/chats/typed-store";
 import { CAN_SEND, isCancelled, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * The composer of a chat whose 24 hour WhatsApp window is closed (owner, 19 Nov 2026): THE BOX IS ALWAYS THERE. The owner types normally; the message is queued, the approved hello goes first, and the message goes the moment the customer replies (also at night: an answer to a customer who

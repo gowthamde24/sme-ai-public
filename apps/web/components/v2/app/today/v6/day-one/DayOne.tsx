@@ -11,7 +11,7 @@ import { LazyLiveBar } from "../LazyLiveBar";
 import { OrbRing } from "../OrbRing";
 import { DayOneOpen } from "./DayOneOpen";
 import { STEP_IDS, TOTAL_MINUTES, type StepView } from "./steps";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type DayOneActions = {
   /** "Skip for now": the checklist is put away, Today shows the "Finish setup" chip. */

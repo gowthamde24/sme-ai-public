@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { mutedText, pageH3, surface } from "../ui";
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Add leads": ONE button, four ways (owner, 14 Dec 2026: "Customer can't do all this. We have to make more simplified adding lists": in 10 seconds, in the app language, no field names): add one person (a name and a phone),
@@ -48,10 +49,10 @@ export function AddLeadsChooser({ words, base, visits = false }: { words: Words;
             <span className="text-lg font-semibold text-ink">{t("li.choose.more.t")}</span>
             <span className={mutedText + " !mt-0"}>{t("li.choose.more.d")}</span>
             <span className="mt-1 flex flex-wrap gap-4">
-              <Link href={`${base}/import?source=vcf`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+              <Link href={`${base}/import?source=vcf`} className={quietButton}>
                 {t("li.choose.contacts")}
               </Link>
-              <Link href={`${base}/import?source=sheet`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+              <Link href={`${base}/import?source=sheet`} className={quietButton}>
                 {t("li.choose.sheet")}
               </Link>
             </span>

@@ -4,7 +4,7 @@ import type { NavCounts } from "@/lib/nav-counts";
 
 import { word, type Labels } from "./labels";
 import { meterOf, rupeeMeter } from "./nav-badges";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** A meter's width in steps of 5% (Tailwind cannot build a width from a number at run time). */
 const W: Record<number, string> = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [i * 5, ["w-0", "w-[5%]", "w-[10%]", "w-[15%]", "w-[20%]", "w-[25%]", "w-[30%]", "w-[35%]", "w-[40%]", "w-[45%]", "w-[50%]", "w-[55%]", "w-[60%]", "w-[65%]", "w-[70%]", "w-[75%]", "w-[80%]", "w-[85%]", "w-[90%]", "w-[95%]", "w-full"][i]]));

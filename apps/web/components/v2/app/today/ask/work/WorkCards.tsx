@@ -13,7 +13,7 @@ import { SecretBox } from "./SecretBox";
 import { SetupSteps } from "./SetupSteps";
 import { TalkPrefsView } from "./TalkPrefsCard";
 import { cardBox, type WorkEnv } from "./work-env";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Can't do yet" (or "always a person, on its screen"), honestly, with the screen where it is done. `not_in_plan`: the thing is part of another product (AI Workforce), said in a friendly way

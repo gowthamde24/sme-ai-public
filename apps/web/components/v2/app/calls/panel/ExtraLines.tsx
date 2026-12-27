@@ -7,6 +7,7 @@ import type { ExtraLine, ExtraLines as Overview, LineActions, LineMove } from "@
 
 import { btnMain, btnQuiet, inlineLink } from "../../ui";
 import { makeT, type Say, type Words } from "../../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * "Add a line" on the Calls at once card (owner, 26 Nov 2026; EXTRA_LINES; docs/contracts/extra-lines.md). Owner only. The price is plain text first ("₹199 a month for each extra line. Taken from your credits."), then
@@ -37,7 +38,7 @@ function Row({ n, line, price, locale, t, busy, onCancel, onKeep }: { n: number;
       </span>
       {/* a paused line can be cancelled too: it would start again, and be paid, with the next credits; the server ends it at once (money review, 24 Dec 2026) */}
       {line.status === "ended" ? null : (
-        <button type="button" disabled={busy} onClick={keeps ? onKeep : onCancel} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4 disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={keeps ? onKeep : onCancel} className={`${quietButton} disabled:opacity-60`}>
           {keeps ? t("ln.row.keep") : t("ln.row.cancel")}
         </button>
       )}

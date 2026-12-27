@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { BackTarget } from "@/lib/nav/back-parent";
 
 import { makeT, type Words } from "../words";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** The page's path inside the workspace: no query, no trailing slash, "/" for the workspace's own home (Today). */
 const inside = (path: string | null | undefined, base: string): string | null => {
@@ -44,7 +45,7 @@ export function BackTopLive({ initialPath, initial, base, words }: { initialPath
   const t = makeT(words);
   return (
     <nav aria-label={t("bk.aria")} data-part="back-top" className="mx-auto w-full max-w-[1200px] px-4 pt-3 md:px-8">
-      <Link href={`${base}${target.to}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[15px] font-semibold text-ink underline-offset-4 hover:underline">
+      <Link href={`${base}${target.to}`} className={quietButton}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5" />
           <path d="m12 19-7-7 7-7" />

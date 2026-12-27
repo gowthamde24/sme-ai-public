@@ -9,6 +9,7 @@ import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
 import { PasteNames, type PasteReply } from "./PasteNames";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export type ListActions = {
   load: (q: string, cursor: string | null) => Promise<Done<RowPage>>;
@@ -395,7 +396,7 @@ function RowEditor({ rowId, row, list, owner, t, actions, onDone, onCancel, onRe
             </button>
           </span>
         ) : row ? (
-          <button type="button" onClick={() => setSure(true)} className="ml-auto min-h-11 text-sm text-muted underline underline-offset-4">
+          <button type="button" onClick={() => setSure(true)} className={`${quietButton} ml-auto`}>
             {t("wls.row.remove")}
           </button>
         ) : null}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { makeT, type Words } from "../words";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /** One row of a settings group: what it is, one plain sentence, and where it opens. A row never holds a control of its own here: it is the way in. */
 export type SettingsRow = { id: string; title: string; line: string; href: string };

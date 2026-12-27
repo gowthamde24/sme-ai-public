@@ -13,6 +13,10 @@ const ROOT = join(__dirname, "..");
 const EL = /<(Link|a|button)\b(?:[^>]|=>)*?className=(?:"([^"]*)"|\{`([^`]*)`\})/gs;
 const UNDER = /(?<![:\w-])underline\b/;
 const ALONE = /min-h-(9|10|11|12)\b|inline-flex/;
+/** Small status words inside a band or a notice, not actions on their own row (reasoned, three only): the Today band's "not answering" status link, the 'mispronounced' hint (xs), the notice bar's close. */
+const EXEMPT = new Set(["components/v2/app/today/v6/TodayBand.tsx", "components/v2/app/today/ask/Mispronounced.tsx", "components/v2/notices/NoticeBar.tsx"]);
+/** Actions that are plain coloured text without an underline are caught by their WORDS: each of these keys, drawn in a Link, a or button, must sit in an element that uses `quietButton` (or the chip look). */
+const ACTION_WORDS = ["nav.link.topup", "chats6.card.open", "chats6.composer.ask", "outbox.clear", "calls6.act.customer", "today.seeall.plain", "apierr.retry", "problem.retry"];
 
 function walk(dir: string, out: string[]): string[] {
   for (const name of readdirSync(dir)) {
@@ -33,7 +37,7 @@ describe("actions are buttons, not underlined words (owner, 26 Dec 2026)", () =>
       const cls = m[2] ?? m[3] ?? "";
       if (UNDER.test(cls) && ALONE.test(cls)) n += 1;
     }
-    if (n > 0) found[relative(ROOT, f)] = n;
+    if (n > 0 && !EXEMPT.has(relative(ROOT, f))) found[relative(ROOT, f)] = n;
   }
   it("no file outside the allowlist draws a standalone action underlined", () => {
     const fresh = Object.entries(found).filter(([f, n]) => n > ((allowed as Record<string, number>)[f] ?? 0));
@@ -42,5 +46,21 @@ describe("actions are buttons, not underlined words (owner, 26 Dec 2026)", () =>
   it("the allowlist only shrinks: a file that was converted must leave it", () => {
     const stale = Object.entries(allowed as Record<string, number>).filter(([f, n]) => (found[f] ?? 0) < n);
     expect(stale, "remove these files (or lower their count) in test/quiet-actions-allowlist.json").toEqual([]);
+  });
+  it("known action words are never drawn as plain text links: they sit in a quietButton or a chip", () => {
+    const bad: string[] = [];
+    for (const f of [...walk(join(ROOT, "app"), []), ...walk(join(ROOT, "components"), [])]) {
+      const src = readFileSync(f, "utf8");
+      for (const key of ACTION_WORDS) {
+        let at = src.indexOf(`"${key}"`);
+        while (at >= 0) {
+          const open = Math.max(src.lastIndexOf("<Link", at), src.lastIndexOf("<a ", at), src.lastIndexOf("<button", at));
+          const close = src.lastIndexOf("</", at);
+          if (open >= 0 && open > close && !/quietButton|data-chip|\bborder border-|className=\{(b2|button|secondary)\}/.test(src.slice(open, at))) bad.push(`${relative(ROOT, f)}: ${key}`);
+          at = src.indexOf(`"${key}"`, at + 1);
+        }
+      }
+    }
+    expect(bad, "an action is a quiet button: use `quietButton` from components/v2/app/ui.ts").toEqual([]);
   });
 });

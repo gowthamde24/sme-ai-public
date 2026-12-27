@@ -31,7 +31,7 @@ import { WEEKDAYS, type StoreSettings } from "@/lib/api/visits";
 import { BUSINESS_LANGUAGES } from "@/lib/api/profile";
 import type { BizNumberState, SettingsV6Data } from "@/app/app/tenants/[tenantId]/settings/settings-v6-data";
 import type { Examples } from "@/lib/examples/types";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Result = { ok: true } | { ok: false; error: string } | undefined;
 export type SettingsV6Props = {

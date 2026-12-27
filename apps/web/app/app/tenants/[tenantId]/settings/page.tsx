@@ -10,7 +10,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { earlyAccess } from "@/lib/screens/flag";
 
 import { groupContext } from "./group";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 export const metadata: Metadata = { title: `Settings · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";

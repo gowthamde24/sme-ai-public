@@ -9,6 +9,7 @@ import type { PhoneKnows } from "@/lib/assistant-status/knows";
 import { phoneDone } from "@/lib/packs/day-one-activation";
 import type { AssistantStatus, Missing } from "@/lib/assistant-status/types";
 import { fixHref, tabHref } from "./tabs";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const REQUIRED: readonly Missing[] = ["business_name", "phone_number"];
 
@@ -51,7 +52,7 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null, k
                 {waiting ? <span className="text-sm text-muted" data-part="phone-waiting">{t("mya.g.phone.waiting")}</span> : null}
                 <span className="sr-only">{t(missing ? "mya.g.todo" : "mya.g.done")}</span>
                 {missing && !waiting ? (
-                  <Link href={fixHref(base, m)} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-2">
+                  <Link href={fixHref(base, m)} className={quietButton}>
                     {t(`mya.missing.fix.${m}` as "mya.missing.fix.business_name")}
                   </Link>
                 ) : null}
@@ -107,7 +108,7 @@ function KnowsLine({ knows, base, t }: { knows: PhoneKnows; base: string; t: Ret
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${first ? "bg-brand" : "bg-green-text"}`} />
       <span className="min-w-0 flex-1">{first ? t(`mya.knows.${first}` as "mya.knows.price_list") : canAnswer(knows, t)}</span>
       {first ? (
-        <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">
+        <Link href={href} className={quietButton}>
           {t(`mya.knows.go.${first}` as "mya.knows.go.price_list")}
         </Link>
       ) : null}

@@ -10,6 +10,7 @@ import { FailureNote } from "../cc/FailureNote";
 import { card, field, h2, help, label as labelClass, primary, type Failed } from "../cc/kit";
 import { makeT, type Words } from "../words";
 import { teamSentence } from "./team-model";
+import { quietButton } from "@/components/v2/quiet-button";
 
 /**
  * Join a business with a code (job CC, screen 4). A link a person was sent opens this page with the code after a "#" (which no server is ever sent): the code is copied into the box and taken out of the address bar at once, so it
@@ -92,7 +93,7 @@ export function JoinForm({ words, accept }: { words: Words; accept: (code: strin
               {busy ? t("dta.btn.working") : t("team.join.button")}
             </button>
             {/* a person who came here by mistake goes on: /app sends them to their business, or to setting one up */}
-            <Link href="/app" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+            <Link href="/app" prefetch={false} className={quietButton}>
               {t("team.join.none")}
             </Link>
           </div>

@@ -14,7 +14,7 @@ import type { Reply } from "../cc/kit";
 import { makeT, type Words } from "../words";
 import { waitingText } from "./waiting-text";
 import { StartedToast } from "./StartedToast";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const ICON: Record<JobKind, typeof Zap> = { speed_to_lead: Zap, answer_calls: Phone, followups: MessageCircle, store_visits: Store, offers: Gift, researcher: Search, payment_reminders: Wallet, custom: Sparkles };
 

@@ -17,6 +17,7 @@ import { alertBox, btnMain, btnQuiet, checkRow, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
 import type { Examples } from "@/lib/examples/types";
 import { GreetingBox, shownGreeting, type GreetingHandle } from "./GreetingBox";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const chip = (on: boolean) => `min-h-11 rounded-md border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-muted hover:bg-surface-2"}`;
 const h3 = "m-0 text-[16px] font-semibold text-ink";
@@ -308,7 +309,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
                       </label>
                     ))}
                   </div>
-                  <button type="button" className="mt-1 min-h-11 text-sm font-semibold text-brand-text underline underline-offset-4" onClick={() => setPerLang(false)} data-part="sp-words-one">
+                  <button type="button" className={`${quietButton} mt-1`} onClick={() => setPerLang(false)} data-part="sp-words-one">
                     {t("sp.words.one")}
                   </button>
                 </>
@@ -330,7 +331,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
                       {t("sp.words.differ")}
                     </p>
                   )}
-                  <button type="button" className="mt-1 min-h-11 text-sm font-semibold text-brand-text underline underline-offset-4" onClick={() => setPerLang(true)} data-part="sp-words-perlang">
+                  <button type="button" className={`${quietButton} mt-1`} onClick={() => setPerLang(true)} data-part="sp-words-perlang">
                     {t("sp.words.perlang")}
                   </button>
                 </>

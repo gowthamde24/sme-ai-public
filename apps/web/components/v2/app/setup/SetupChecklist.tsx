@@ -5,6 +5,7 @@ import { Check, Circle, X } from "lucide-react";
 import { say, type TodayWords } from "../today/today-words";
 import { card, primary } from "../visits/styles";
 import type { Item } from "./setup-logic";
+import { quietButton } from "@/components/v2/quiet-button";
 
 const LABEL = { hours: "setup.check.hours", saree: "setup.check.saree", agent: "setup.check.agent" } as const;
 
@@ -56,7 +57,7 @@ export function SetupSlimBar({ words, items, onContinue, onHide }: { words: Toda
       <span aria-hidden="true" className="text-muted">·</span>
       <span className="text-muted">{say(words, "setup.check.count", { done, total: items.length })}</span>
       <span aria-hidden="true" className="text-muted">·</span>
-      <button type="button" onClick={onContinue} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline-offset-4 hover:underline">
+      <button type="button" onClick={onContinue} className={quietButton}>
         {say(words, "setup.check.continue")}
       </button>
       <button type="button" onClick={onHide} aria-label={say(words, "setup.check.hide.label")} className="ml-auto inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">

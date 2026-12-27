@@ -15,7 +15,7 @@ import { ResultsCard } from "./JobResults";
 import { JobSaysCard } from "./JobSays";
 import { SettingLineView } from "./SettingLines";
 import { jobCard, type JobPageActions, type WhoExtra } from "./types";
-import { quietButton } from "@/components/v2/app/ui";
+import { quietButton } from "@/components/v2/quiet-button";
 
 type Toast = { id: number; text: string; undo: () => Promise<void> };
 
