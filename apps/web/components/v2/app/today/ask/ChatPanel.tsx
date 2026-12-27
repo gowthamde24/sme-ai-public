@@ -107,7 +107,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
         <div data-chat="you" className={`${bubble} self-end bg-[color-mix(in_srgb,var(--v2-brand)_12%,var(--v2-surface))]`}>
           <p className="text-base [overflow-wrap:anywhere]">{x.asked}</p>
           {x.heardByVoice ? (
-            <button type="button" data-chat="edit" onClick={() => onEdit(x.asked)} className="mt-1 text-xs font-semibold text-brand-text underline underline-offset-2">
+            <button type="button" data-chat="edit" onClick={() => onEdit(x.asked)} className="mt-1 inline-flex min-h-8 max-md:min-h-11 items-center rounded-md border border-edge bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-surface-2">
               {c("bv.chat.edit")}
             </button>
           ) : null}

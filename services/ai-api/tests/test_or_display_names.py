@@ -75,7 +75,7 @@ def test_a_contact_and_a_company_carry_theirs() -> None:
 
 def test_a_conversation_is_named_by_the_customer_and_never_by_the_placeholder_company() -> None:
     row = _named({"lead_id": "x", "name": "WhatsApp 4407", "company": "WhatsApp customer 84407a", "phone": "+0091234567801", "unread": True})
-    assert row["display_name"] == "+0091234567801" and row["company"] is None and row["unread"] is True
+    assert row["display_name"] == "Customer ending 801" and row["company"] is None and row["unread"] is True
     assert _named({"name": "Gowtham Reddy", "company": "Neelambari Silks", "phone": "+91"})["company"] == "Neelambari Silks"
     thread = _named({"lead_id": "x", "name": None, "phone": None, "items": []})
     assert thread["display_name"] == "New enquiry" and "company" not in thread

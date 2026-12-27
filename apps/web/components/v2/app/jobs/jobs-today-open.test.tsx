@@ -50,4 +50,14 @@ describe("Today's 'Running now' in the open look (TODAY_OPEN)", () => {
       for (const j of needing) expect(folded.querySelector(`[data-job="${j.id}"]`)).toBeNull();
     }
   });
+  it("Review opens the list of what waits on Today, not the settings page (owner, 27 Dec 2026)", () => {
+    const of = (kind: string, over = {}) => ({ ...MOCK_JOBS.find((j) => j.kind === kind)!, enabled: true, gate: null, gates: [], status: "waiting" as const, needsYou: 3, ...over });
+    const { container } = render(<JobsToday jobs={[of("store_visits"), of("answer_calls")] as never} words={words} base="/app/tenants/t" actions={null} open />);
+    const href = (kind: string) => container.querySelector(`[data-job-kind="${kind}"] [data-part="job-review"]`)?.getAttribute("href");
+    expect(href("store_visits")).toBe("/app/tenants/t#visits-waiting");
+    expect(href("answer_calls")).toBe("/app/tenants/t#needs-you");
+    cleanup();
+    const none = render(<JobsToday jobs={[of("store_visits", { needsYou: 0, status: "running" })] as never} words={words} base="/app/tenants/t" actions={null} open />);
+    expect(none.container.querySelector('[data-part="job-review"]')).toBeNull();
+  });
 });

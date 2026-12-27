@@ -58,7 +58,7 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   const sentence = sentenceText(callSentence(call), words, why);
   const named = callerNamed(call.who);
-  const speaker = named || /^caller ending\b/i.test(call.who) ? name : t("ph.caller");
+  const speaker = named || /^(?:caller|customer) ending\b/i.test(call.who) ? name : t("ph.caller");
   const card = outcomeCard(call, timeline);
   const visitAt = card.kind === "visit" || card.kind === "callback" ? card.at : null;
   const lines = call.transcript ? call.transcript.map((l) => ({ who: l.who, text: l.text, textEn: l.textEn })) : null;

@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from app.display_name import real_name, without_marker
+from app.display_name import person_title, real_name, without_marker
 from app.errors import not_found
 from app.tenancy.repository import UpstreamError
 from app.visits.models import (
@@ -54,7 +54,7 @@ def _clean(value: Any) -> str | None:
 
 
 def visit_out(row: dict[str, Any]) -> VisitOut:
-    contact = short_name(row.get("contact_name"))
+    contact = short_name(real_name(row.get("contact_name")))   # ("Caller ending 998" is no name: it was cut to "Caller 9.")
     company = real_name(_clean(row.get("company_name")))
     try:
         return VisitOut(
@@ -63,7 +63,7 @@ def visit_out(row: dict[str, Any]) -> VisitOut:
             contact_id=row.get("contact_id"),
             customer=company,
             contact_name=contact,
-            who=contact or company or UNKNOWN_CUSTOMER,
+            who=contact or company or person_title(row.get("contact_name")) or UNKNOWN_CUSTOMER,
             city=_clean(row.get("city")),
             date=row["visit_date"],
             starts_at=row["starts_at"],

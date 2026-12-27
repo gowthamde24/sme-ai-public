@@ -36,7 +36,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.catalogue import service as catalogue_service
 from app.config import get_settings
 from app.crm.models import parse_uuid
-from app.display_name import lead_title, real_name
+from app.display_name import NO_NAME, person_title, real_name
 from app.errors import ApiError, not_found
 from app.hardening.clientip import request_address
 from app.integrations.ratelimit import SlidingWindow
@@ -536,9 +536,9 @@ def submit_template(template_id: str, ctx: OwnerAdminStrong, runtime: RuntimeDep
 
 # ------------------------------------------------------------------------------------------------ conversations
 def _named(row: dict[str, Any]) -> dict[str, Any]:
-    """`display_name`: the customer's name, else their number, else "New enquiry". The company of a customer who gave no name is an id ("WhatsApp customer 84407a"): it is never shown."""
+    """`display_name`: the customer's name, else "Customer ending 123", else "New enquiry". The company of a customer who gave no name is an id ("WhatsApp customer 84407a"): it is never shown."""
     out = dict(row)
-    out["display_name"] = lead_title(row.get("name"), row.get("phone"))
+    out["display_name"] = person_title(row.get("name"), phone=row.get("phone")) or NO_NAME
     if "company" in out:
         out["company"] = real_name(out["company"])
     return out

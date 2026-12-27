@@ -77,7 +77,7 @@ export const WorkingPlaceholder = () => (
 
 export const VisitsPlaceholder = () => (
   <VisitsBox>
-    <CardPlaceholder className="min-h-[206px] lg:min-h-[216px]" />
+    <CardPlaceholder className="min-h-[270px] lg:min-h-[280px]" />
   </VisitsBox>
 );
 

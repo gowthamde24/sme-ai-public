@@ -48,6 +48,9 @@ Quote · 7:30 am ₹50,400 [Review](/app/tenants/22222222-2222-2222-2222-2222222
 {label="Your assistant is working on"}
 ## Your assistant is working on
 Nothing is running. Tell your assistant what to do above, and it shows here once you approve.
+{label="Next visits"}
+## Next visits
+No visits in the next 7 days. [Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
 {label="This week's results"}
 ## This week's results
 - Enquiries 222

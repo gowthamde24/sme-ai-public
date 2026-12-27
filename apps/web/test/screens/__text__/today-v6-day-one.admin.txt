@@ -49,11 +49,10 @@ Visit · Thu, 8 Oct, 11 am · 3 people · Bridal sarees 11 am
 Quote · 7:30 am ₹50,400 [Review](/app/tenants/22222222-2222-2222-2222-222222222222/enquiries/44444444-4444-4444-4444-444444444444?quote=88888888-8888-4888-8888-888888888888)
 [button type=button: Details]
 {role=status}
-{label="Today's visits"}
-## Today's visits
-- 10:30 am Anita R.
-- 12 pm Priya S. +2 Bridal sarees
-- 4 pm Lakshmi Textiles Silk saree wholesale
+{label="Next visits"}
+## Next visits
+- Thu, 8 Oct 11 am Priya S. +2 Bridal sarees Booked
+[Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
 {label="This week's results"}
 ## This week's results
 - Enquiries 222

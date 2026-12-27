@@ -33,9 +33,9 @@ Opens at
 Closes at
 <select label="Closes at">
   options: 5 pm=17:00 | 6 pm=18:00 | 7 pm=19:00* | 8 pm=20:00 | 9 pm=21:00
-What it will do: Lakshmi books a visit at 11 am → reminder at 10 am → visit at 4 pm.
+What it will do: Lakshmi books a visit at 11 am → reminder at 2 pm → visit at 4 pm.
 - 11 am booked
-- 10 am reminder
+- 2 pm reminder
 - 4 pm visit
 ## What it says
 WhatsApp message · English “ Namaskaram Ravi garu, this is Priya, the AI assistant of Neelambari Silks. A reminder: your visit is tomorrow at 11 am. ”

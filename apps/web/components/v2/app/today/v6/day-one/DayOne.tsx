@@ -184,7 +184,7 @@ function DayOneBoxed({ name, steps, canGoLive, missing, actions, words, language
             <MessageCircle className="size-8 shrink-0 text-ink" aria-hidden="true" />
             <div className="min-w-0">
               <p className="text-base font-bold">{t("tv6.d1.help")}</p>
-              <a href={helpHref} data-part="d1-help" className="text-[13px] text-muted hover:underline">
+              <a href={helpHref} data-part="d1-help" className="mt-1.5 inline-flex min-h-9 max-md:min-h-11 items-center rounded-md border border-edge bg-surface px-3 text-[13px] font-semibold text-ink no-underline hover:bg-surface-2">
                 {t("tv6.d1.help.link")}
               </a>
             </div>

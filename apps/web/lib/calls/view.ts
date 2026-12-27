@@ -51,7 +51,7 @@ export const capturedLabel = (key: string): string => {
  */
 export const callerNamed = (who: string | null | undefined): boolean => {
   const w = (who ?? "").trim();
-  return w !== "" && !/^new enquiry$/i.test(w) && !/^caller ending\b/i.test(w) && !/^\+?[\d\s()-]{7,}$/.test(w);
+  return w !== "" && !/^new enquiry$/i.test(w) && !/^(?:caller|customer) ending\b/i.test(w) && !/^\+?[\d\s()-]{7,}$/.test(w);
 };
 
 /** mm:ss of a call's length (or of the time since it was answered). */

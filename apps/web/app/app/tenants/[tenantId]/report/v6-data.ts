@@ -5,6 +5,7 @@ import { readReport } from "@/lib/outreach/source";
 import type { OutreachReport } from "@/lib/outreach/types";
 import { visitFigures } from "@/lib/report/week";
 import { calledCount, quoteFigures, sourceResults, type DayRange, type SourceResult, type StageCounts } from "@/lib/reports-v6/results";
+import { cameThemselves } from "@/lib/reports-v6/series";
 import { outreachScreens } from "@/lib/screens/flag";
 
 /**
@@ -22,6 +23,16 @@ async function settle<T>(run: () => Promise<T>): Promise<T | null> {
   }
 }
 
+/**
+ * The enquiries of the report: only people who called, wrote or filled a form (owner, 27 Dec 2026: "Enquiries 79" held 69 customers imported from a list), the same rule as Performance; and how many of them were reached. A report without its sources (an older API)
+ * has only its total.
+ */
+function askedOf(report: OutreachReport): { leads: number; called: number } {
+  if (report.bySource.length === 0) return { leads: report.total.leads, called: calledCount(report.total) };
+  const rows = report.bySource.filter((r) => cameThemselves(r.source));
+  return { leads: rows.reduce((n, r) => n + r.leads, 0), called: rows.reduce((n, r) => n + calledCount(r), 0) };
+}
+
 export async function readResultsV6(ctx: { token: string; tenantId: string; userId: string }, range: Pick<DayRange, "from" | "to">): Promise<ResultsRead> {
   const [report, visits, quotes] = await Promise.all([
     outreachScreens() === "off" ? Promise.resolve<OutreachReport | null>(null) : readReport(ctx, range.from, range.to),
@@ -29,9 +40,10 @@ export async function readResultsV6(ctx: { token: string; tenantId: string; user
     settle(() => fetchQuotes(ctx.token, ctx.tenantId, 50)),
   ]);
   const q = quotes === null ? null : quoteFigures(quotes, range);
+  const asked = report ? askedOf(report) : null;
   const counts: StageCounts = {
-    enquiries: report ? report.total.leads : null,
-    called: report ? calledCount(report.total) : null,
+    enquiries: asked ? asked.leads : null,
+    called: asked ? asked.called : null,
     // the visits the assistant booked from the lead report when the visit list could not be read
     visits: visits ? visits.booked : report ? report.total.bookings : null,
     quotes: q ? q.count : null,

@@ -105,6 +105,26 @@ const DELAY: Record<string, number> = { right_away: 0, after_5: 5, after_15: 15,
 const DEFAULT_FROM = 9 * 60 + 30;
 const DEFAULT_TO = 19 * 60;
 
+const REMIND = 120; // the reminder before a visit when the shop chose none
+/**
+ * The example of the visits job (owner, 27 Dec 2026: it said "books at 11 am, reminder at 9 am, visit at 8:15 pm" for a shop that closes at 7): the visit starts on a real slot and ends before closing, about 4 pm when the day allows it, else in the middle of the
+ * day; the reminder goes the shop's own minutes before it; the booking came before the reminder. null = no such day can be told (closed, no reminder): then no example is shown.
+ */
+function visitExample(values: Readonly<Record<string, string>>, inputs: Readonly<Record<string, string | number>>, from: number, to: number): EffectStep[] | null {
+  if (inputs.remind_off === 1) return null;
+  const slot = Number(/(\d+)$/.exec(values.slot_minutes ?? "")?.[1] ?? 30) || 30;
+  const last = to - slot;
+  if (last < from) return null;
+  const given = typeof inputs.event_at === "string" ? minutesOf(inputs.event_at) : null;
+  const wish = last >= 16 * 60 && from <= 16 * 60 ? 16 * 60 : (from + last) / 2;
+  const visit = given !== null && given >= from && given <= last ? given : from + Math.floor((wish - from) / slot) * slot;
+  const reminder = visit - (values.remind_before === "hours_3" ? 180 : typeof inputs.remind_min === "number" && inputs.remind_min > 0 ? inputs.remind_min : REMIND);
+  const told = typeof inputs.booked_at === "string" ? minutesOf(inputs.booked_at) : null;
+  const booked = told !== null && told < reminder ? told : Math.min(11 * 60, reminder - 60);
+  if (reminder < 9 * 60 || booked < 8 * 60) return null;
+  return [{ code: "booked", at: booked }, { code: "reminder", at: reminder }, { code: "visit", at: visit }];
+}
+
 export function effectOf(kind: string, values: Readonly<Record<string, string>>, inputs: Readonly<Record<string, string | number>> | null): Effect | null {
   if (!inputs) return null;
   const who = typeof inputs.who === "string" ? inputs.who : "";
@@ -119,10 +139,8 @@ export function effectOf(kind: string, values: Readonly<Record<string, string>>,
   }
   if (kind === "followups") return { who, steps: [{ code: "asked", at }, { code: "followup", at: from }] }; // a message is ready for the shop to send: the helper sends nothing and calls nobody (C1, 21 Dec 2026)
   if (kind === "store_visits") {
-    // the visit is at `event_at` (a made-up one); the booking came in earlier that day
-    const booked = typeof inputs.booked_at === "string" ? (minutesOf(inputs.booked_at) ?? 11 * 60) : 11 * 60;
-    const before = values.remind_before ?? "day_before";
-    return { who, steps: [{ code: "booked", at: booked }, { code: "reminder", at: before === "hours_3" ? at - 180 : from }, { code: "visit", at }] };
+    const steps = visitExample(values, inputs, from, to);
+    return steps && { who, steps };
   }
   return null;
 }

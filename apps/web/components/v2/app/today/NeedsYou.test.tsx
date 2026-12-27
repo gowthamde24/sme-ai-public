@@ -673,18 +673,18 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
       expect(screen.queryByRole("button", { name: "Book this visit" })).toBeNull();
       expect(screen.getByRole("link", { name: "Book" })).toBeInTheDocument();
     });
-    it("as a row: 'Book this visit' opens the card with the form", async () => {
+    it("as a row: 'Book visit' opens the card with the form", async () => {
       compactNext = true;
       board([visitCard()], { actions: fakeActions({ bookFromCall: booking() }) });
       const row = document.querySelector(`[data-needs-row="visit_requested-${CALL_ID}"]`) as HTMLElement;
-      await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Book this visit" })));
+      await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Book visit" })));
       expect(screen.getByRole("form", { name: "Book this visit" })).toBeInTheDocument();
     });
-    it("the row's 'Book this visit' is a real button the keyboard reaches; pressing it opens the form with the focus on its first field", async () => {
+    it("the row's 'Book visit' is a real button the keyboard reaches; pressing it opens the form with the focus on its first field", async () => {
       compactNext = true;
       board([visitCard()], { actions: fakeActions({ bookFromCall: booking() }) });
       const row = document.querySelector(`[data-needs-row="visit_requested-${CALL_ID}"]`) as HTMLElement;
-      const btn = within(row).getByRole("button", { name: "Book this visit" });
+      const btn = within(row).getByRole("button", { name: "Book visit" });
       // a native <button type="button">, not disabled, not taken out of the tab order: Tab reaches it, Enter and Space press it (the browser turns either key into a click)
       expect(btn.tagName).toBe("BUTTON");
       expect(btn).toHaveAttribute("type", "button");
@@ -715,7 +715,7 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
           <NeedsYou words={te} role="owner" actions={fakeActions({ bookFromCall: booking() })} now={NOW} lang="te" compact />
         </NeedsProvider>,
       );
-      expect(screen.getByRole("button", { name })).toHaveAttribute("data-part", "row-book-visit");
+      expect(screen.getByRole("button", { name: (appDict("te") as Record<string, string>)["calls6.bv.confirm"] })).toHaveAttribute("data-part", "row-book-visit");
       cleanup();
       compactNext = false;
       render(
@@ -724,6 +724,65 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
         </NeedsProvider>,
       );
       expect(screen.getByRole("button", { name })).toHaveAttribute("data-part", "book-visit");
+    });
+    const callBack = { phone: "+910000000210", onDoNotCall: false, expiresAt: "2026-12-15T10:00:00Z" };
+    const rowOf = () => document.querySelector(`[data-needs-row="visit_requested-${CALL_ID}"]`) as HTMLElement;
+    it("the row (owner, 27 Dec 2026): Book visit is the main button although a number to call back is kept; Call back is second, Done third, all real buttons", async () => {
+      compactNext = true;
+      board([visitCard({ callBack })], { actions: fakeActions({ bookFromCall: booking() }) });
+      const acts = within(rowOf()).getAllByRole("button").concat(within(rowOf()).getAllByRole("link"));
+      const [book, done, call] = [within(rowOf()).getByRole("button", { name: "Book visit" }), within(rowOf()).getByRole("button", { name: "Done, we called back" }), within(rowOf()).getByRole("link", { name: /^Call / })];
+      expect(acts).toEqual(expect.arrayContaining([book, done, call]));
+      expect(book.compareDocumentPosition(call) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(call.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(book.className).toContain("bg-brand");
+      for (const b of [call, done]) {
+        expect(b.className).toContain("border");
+        expect(b.className).not.toMatch(/underline|bg-brand /);
+      }
+      await act(async () => fireEvent.click(book));
+      expect(screen.getByLabelText("Name")).toHaveValue("Ravi");
+      expect(await screen.findByRole("button", { name: /^10 am/ })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByText("Book it in Visits, then press Done.")).toBeNull();
+    });
+    it("a visit that cannot be booked keeps Call back as the main button", () => {
+      compactNext = true;
+      board([visitCard({ callBack, book: { asked: { ...asked, bookable: false, reason: "test_call" }, name: null, base: "/app/tenants/T" } })], { actions: fakeActions({ bookFromCall: booking() }) });
+      expect(within(rowOf()).queryByRole("button", { name: "Book visit" })).toBeNull();
+      expect(within(rowOf()).getByRole("link", { name: /^Call / }).className).toContain("bg-brand");
+    });
+    const ALSO = ["22222222-aaaa-4aaa-8aaa-000000000001", "22222222-aaaa-4aaa-8aaa-000000000002"];
+    it("the same person's other calls for the same visit: the row says how often, Done settles all of them", async () => {
+      compactNext = true;
+      const { actions } = board([visitCard({ also: ALSO })], { actions: fakeActions({ bookFromCall: booking() }) });
+      expect(rowOf()).toHaveTextContent("asked 3 times");
+      await act(async () => fireEvent.click(within(rowOf()).getByRole("button", { name: "Done, we called back" })));
+      expect(actions.callHandled).toHaveBeenCalledWith(CALL_ID, ALSO);
+    });
+    it("booking settles the other calls too; if that fails it is said", async () => {
+      const ok = board([visitCard({ also: ALSO })], { actions: fakeActions({ bookFromCall: booking() }) });
+      const book = async () => {
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Book this visit" })));
+        await screen.findByRole("button", { name: /^10 am/ });
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Book visit" })));
+      };
+      await book();
+      expect(ok.actions.callHandled).toHaveBeenCalledWith(ALSO[0], [ALSO[1]]);
+      ok.unmount();
+      board([visitCard({ also: ALSO })], { actions: fakeActions({ bookFromCall: booking(), callHandled: vi.fn(async () => ({ ok: false as const, error: "The others are still open." })) }) });
+      await book();
+      expect(screen.getAllByRole("status").map((e) => e.textContent).join(" ")).toContain("The others are still open.");
+    });
+    it("#visits-waiting (the visits job's Review) shows only the waiting visits, all of them, and a button brings everything back", async () => {
+      window.history.replaceState(null, "", "#visits-waiting");
+      compactNext = true;
+      board([person({ key: "person_requested-x", id: "33333333-aaaa-4aaa-8aaa-000000000001" }), visitCard()], { actions: fakeActions({ bookFromCall: booking() }) });
+      expect(screen.getByRole("heading", { name: /Visits waiting for you/ })).toBeInTheDocument();
+      expect(document.getElementById("visits-waiting")).not.toBeNull();
+      expect(document.querySelectorAll("[data-needs-row]")).toHaveLength(1);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: (appDict("en") as Record<string, string>)["cr.range.clear"] })));
+      expect(window.location.hash).toBe("");
+      expect(document.querySelectorAll("[data-needs-row]")).toHaveLength(2);
     });
     it("the reason it cannot be booked is a plain line of text (no role, no hidden text), read like any other line", () => {
       board([visitCard({ book: { asked: { ...asked, bookable: false, reason: "do_not_call" }, name: null, base: "/app/tenants/T" } })], { actions: fakeActions({ bookFromCall: booking() }) });

@@ -1,3 +1,4 @@
+import { looksLikeId } from "@/lib/looks-like-id";
 import { SOURCE_TAGS } from "@/lib/outreach/types";
 
 import { URGENCIES, type LeadProfile, type Urgency } from "./profile";
@@ -6,6 +7,7 @@ import { URGENCIES, type LeadProfile, type Urgency } from "./profile";
  * The leads of Lead Desk (night 4, part A6): who arrived, from where, in what state, who it is handed to, and whether it is HOT (somebody showed interest and nobody has called back). A lead is the CRM's lead (`GET /leads`) with the name of its
  * contact; the source is the exact tag the imports and live sources write (`leads.source`). Pure types, the filter of the list and the test data: no request, no cookie.
  */
+export { looksLikeId };
 export const LEAD_STATUSES = ["new", "in_review", "contacted", "qualified", "disqualified"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 /** What a lead's status can be when READ: the five words, or `unknown` for a word a newer API sent that this screen does not know (the lead is still shown, as "Needs a look", never dropped: owner, 17 Nov). The filters stay the five. */
@@ -13,12 +15,6 @@ export type LeadStatusRead = LeadStatus | "unknown";
 export type DeskLead = { id: string; contactId: string | null; name: string; source: string | null; status: LeadStatusRead; ownerUserId: string | null; createdAt: string; hot: boolean; /** The contact's phone number, when the contact could be read. */ phone?: string | null; /** What the lead is (need, size, area, urgency...), from the API's normaliser; absent when it has none. */ profile?: LeadProfile | null; /** Not yet opened by this person. */ isNew?: boolean };
 export type DeskFilter = { source: string | null; status: LeadStatus | null; mine: boolean; hot: boolean; urgency: Urgency | null; junk: boolean; q: string };
 export const NO_FILTER: DeskFilter = { source: null, status: null, mine: false, hot: false, urgency: null, junk: false, q: "" };
-
-/** A system id and not a name: a UUID, a long hex run, or "Lead 3f2a9b1c" / "contact_3f2a9b1c" (what an intake that had no name may have stored). */
-export function looksLikeId(text: string): boolean {
-  const t = text.trim();
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t) || /^(?=.*\d)[0-9a-f]{8,}$/i.test(t) || /^(?:new[\s_-]*)?(?:whatsapp[\s_-]*customer|whatsapp|customer|lead|contact|enquiry|inquiry|cnt|usr|user)[\s#:_-]*(?=[0-9a-f-]*\d)[0-9a-f-]{6,}$/i.test(t);
-}
 
 /** What a lead is called on screen: its name, else its phone number, else `fallback` ("New enquiry"). An internal id is never shown as a name. */
 export function leadTitle(name: string | null | undefined, phone: string | null | undefined, fallback: string): string {

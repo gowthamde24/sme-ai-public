@@ -21,7 +21,7 @@ import { MOCK_NUMBER, PHONE_COOKIE } from "@/lib/assistant-status/go-live";
 import { CHOICE_COOKIE } from "@/lib/assistant-status/setup-choice";
 import { COOKIE } from "@/lib/assistant-status/source";
 
-import { readV6 } from "./today-v6";
+import { readV6, withVisits } from "./today-v6";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const BASE = `/app/tenants/${T}`;
@@ -239,5 +239,17 @@ describe("the composer's language starts on the business's own (owner, 13 Nov 20
     expect(businessLanguage(["te", "en"])).toBe("te");
     expect(businessLanguage(["en"])).toBe("en");
     expect(businessLanguage([])).toBeNull();
+  });
+});
+
+describe("the visits job counts what Today lists (owner, 27 Dec 2026)", () => {
+  const job = (over = {}) => ({ kind: "store_visits", needsYou: 2, status: "waiting", ...over }) as never;
+  it("the number and the state follow the list; an unreadable list changes nothing; other jobs are left alone", () => {
+    expect(withVisits([job()], 5)).toMatchObject([{ needsYou: 5, status: "waiting" }]);
+    expect(withVisits([job({ needsYou: 0, status: "running" })], 1)).toMatchObject([{ needsYou: 1, status: "waiting" }]);
+    expect(withVisits([job()], 0)).toMatchObject([{ needsYou: 0, status: "running" }]);
+    expect(withVisits([job({ status: "paused" })], 5)).toMatchObject([{ status: "paused" }]);
+    expect(withVisits([job()], null)).toMatchObject([{ needsYou: 2 }]);
+    expect(withVisits([job({ kind: "followups" })], 5)).toMatchObject([{ needsYou: 2 }]);
   });
 });

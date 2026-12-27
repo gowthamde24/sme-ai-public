@@ -27,7 +27,10 @@ vi.mock("@/lib/api/outbox", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api/visits", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/visits")>()), offerStoreVisit: (...a: unknown[]) => offerStoreVisit(...a) }));
 
-import { approveCallAction, approveMessageAction, editMessageAction, offerVisitAction, rejectMessageAction } from "./today-actions";
+const markCallHandled = vi.fn();
+vi.mock("@/lib/api/calls", () => ({ markCallHandled: (...a: unknown[]) => markCallHandled(...a) }));
+
+import { approveCallAction, approveMessageAction, callHandledAction, editMessageAction, offerVisitAction, rejectMessageAction } from "./today-actions";
 import { decidedToast, offeredToast } from "./today-decisions";
 import { appT } from "@/i18n/app";
 
@@ -156,5 +159,19 @@ describe("calls", () => {
     expect(await offerVisitAction(T, CALL_ID, "en")).toMatchObject({ ok: false, mfa: true });
     offerStoreVisit.mockRejectedValue(refusal(403, "forbidden"));
     expect(await offerVisitAction(T, CALL_ID, "en")).toMatchObject({ ok: false, error: "Your role does not allow this. Nothing was changed." });
+  });
+});
+
+describe("Done on a caller's row settles all the calls it stands for (27 Dec 2026)", () => {
+  const OTHER = "33333333-3333-4333-8333-333333333333";
+  it("each call is marked once; one that fails is told; an id that is not one stops everything", async () => {
+    markCallHandled.mockResolvedValue(undefined);
+    expect(await callHandledAction(T, CALL_ID, [OTHER])).toMatchObject({ ok: true });
+    expect(markCallHandled.mock.calls.map((c) => c[2])).toEqual([CALL_ID, OTHER]);
+    markCallHandled.mockReset().mockResolvedValueOnce(undefined).mockRejectedValueOnce(refusal(500, "api_error"));
+    expect(await callHandledAction(T, CALL_ID, [OTHER])).toMatchObject({ ok: false });
+    markCallHandled.mockReset();
+    expect(await callHandledAction(T, CALL_ID, ["../x"])).toMatchObject({ ok: false });
+    expect(markCallHandled).not.toHaveBeenCalled();
   });
 });

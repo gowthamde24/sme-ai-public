@@ -21,10 +21,10 @@ logger = logging.getLogger("app.outbox.repository")
 
 MESSAGE_COLUMNS = (
     "id,lead_id,contact_id,channel,body,language,category,source,status,reason,flags,model_flagged,uncertain,disclosure_added,"
-    "scheduled_for,created_at,edited_at,decided_at,sent_at,failure_code,keep_record,gloss_en,lead:leads(company:companies(name,city)),"
+    "scheduled_for,created_at,edited_at,decided_at,sent_at,failure_code,keep_record,gloss_en,contact:contacts(full_name,phone),lead:leads(company:companies(name,city)),"
     "media:outbox_message_media(photo_id,position,photo:catalogue_photos(bucket,thumb_path))"
 )
-CALL_COLUMNS = "id,lead_id,contact_id,reason,script_draft,language,status,created_at,decided_at,decision_note,lead:leads(company:companies(name,city))"
+CALL_COLUMNS = "id,lead_id,contact_id,reason,script_draft,language,status,created_at,decided_at,decision_note,contact:contacts(full_name,phone),lead:leads(company:companies(name,city))"
 
 
 class OutboxRepository(Protocol):
@@ -518,6 +518,19 @@ class PostgrestOutboxRepository:
                 "order": "position.asc",
             },
         )
+
+    def people(self, token: str, tenant_id: uuid.UUID, kind: str, ids: list[uuid.UUID]) -> dict[str, dict[str, Any]]:
+        """The person behind each message, call request or lead (`kind` = outbox_message, call_request, lead): id -> {full_name, phone}. Row-level security decides. For the name on a screen only (app.display_name.person_title), never for a log or an event."""
+        table = {"outbox_message": "/outbox_messages", "call_request": "/call_requests", "lead": "/leads"}.get(kind)
+        if table is None or not ids:
+            return {}
+        asked = {"tenant_id": f"eq.{tenant_id}", "id": f"in.({','.join(str(i) for i in ids[:100])})"}
+        of = {str(r["id"]): str(r["contact_id"]) for r in self._rows(table, token, {"select": "id,contact_id", **asked}) if r.get("contact_id")}
+        if not of:
+            return {}
+        rows = self._rows("/contacts", token, {"select": "id,full_name,phone", "tenant_id": f"eq.{tenant_id}", "id": f"in.({','.join(sorted(set(of.values())))})"})
+        found = {str(r["id"]): r for r in rows}
+        return {i: found[c] for i, c in of.items() if c in found}
 
     def display_names(self, token: str, user_ids: list[uuid.UUID]) -> dict[str, str]:
         """user id -> display name, for the people the caller shares a business with (the database shows no one else). A missing name is simply absent."""

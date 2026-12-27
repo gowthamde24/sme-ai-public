@@ -15,6 +15,7 @@ import { readDigest } from "./outbox-digest";
 import { readProposals, readSending, readStore, readWeek } from "./today-visits";
 import { targetPaths } from "./target-path";
 import { readAgentsCached, readTodayCached } from "./today-read";
+import { callerNameOf, groupVisits } from "@/components/v2/app/today/visit-group";
 import { indiaDay, indiaHhmm } from "@/components/v2/app/today/time";
 import type { LeadDeskToday } from "./lead-desk-today";
 
@@ -63,7 +64,9 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     const wantsMessages = t.needs_you.some((i) => i.kind === "outbox_approval");
     const wantsCalls = t.needs_you.some((i) => i.kind === "call_approval");
     // a caller who asked for a person: the call says which lead to call back from (at most ten are read; one that cannot be read keeps its card, without Call back)
-    const asked = t.needs_you.filter((i) => i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed").slice(0, 10);
+    // (every caller who asked for a visit is read: without its call the row has no "Book visit" and no name; the list itself holds twenty at most)
+    const visitCalls = t.needs_you.filter((i) => i.kind === "visit_requested");
+    const asked = [...visitCalls, ...t.needs_you.filter((i) => i.kind === "person_requested" || i.kind === "follow_up_owed").slice(0, Math.max(0, 10 - visitCalls.length))];
     // the balance row says the amount (owner, 14 Nov: "₹1,050 left · about 233 call minutes · Add credits", not only "balance is low"); where the balance cannot be read the API-side sentence stays
     const wantsBalance = t.needs_you.some((i) => MONEY_KINDS.includes(i.kind));
     const balance = wantsBalance ? await readBalance(accessToken, tenantId).catch(() => null) : null;
@@ -89,12 +92,13 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
       }
       if (i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed") {
         const b = briefs.get(i.id);
-        const visitAt = i.kind === "visit_requested" ? (b?.visitAt ?? null) : null;
-        return { type: "person", key, at: i.at, id: i.target.id, ...(i.fromTestCall ? { test: true as const } : {}), ...(i.kind === "follow_up_owed" ? { followUp: { why: i.summary, callHref: `/app/tenants/${tenantId}/calls/${i.target.id}` } } : {}), customer, city: i.city, ...(i.callBack !== undefined ? { callBack: i.callBack } : {}), leadHref: b?.leadId ? `/app/tenants/${tenantId}/leads/${b.leadId}` : null, gist: b?.gist ?? null, visitAt, bookHref: i.kind === "visit_requested" ? bookHref(tenantId, visitAt, b?.leadId ?? null) : null, ...(b?.visitAsked ? { book: { asked: b.visitAsked, name: b.name ?? null, base: `/app/tenants/${tenantId}` } } : {}) };
+        const visitAt = i.kind === "visit_requested" ? (b?.visitAt ?? timeIn(i.ref)) : null; // (a visit request's `ref` is the agreed time itself)
+        return { type: "person", key, at: i.at, id: i.target.id, ...(i.fromTestCall ? { test: true as const } : {}), ...(i.kind === "follow_up_owed" ? { followUp: { why: i.summary, callHref: `/app/tenants/${tenantId}/calls/${i.target.id}` } } : {}), customer: callerNameOf(customer, b?.name), city: i.city, ...(i.callBack !== undefined ? { callBack: i.callBack } : {}), leadHref: b?.leadId ? `/app/tenants/${tenantId}/leads/${b.leadId}` : null, gist: b?.gist ?? null, visitAt, bookHref: i.kind === "visit_requested" ? bookHref(tenantId, visitAt, b?.leadId ?? null) : null, ...(b?.visitAsked ? { book: { asked: b.visitAsked, name: b.name ?? null, base: `/app/tenants/${tenantId}` } } : {}) };
       }
       const c = calls?.get(i.id);
       return { type: "call", key, at: i.at, id: i.id, customer, city: i.city, request: c ? { reason: c.reason, language: c.language } : null };
     });
+    data.needs = groupVisits(data.needs); // the same person, the same visit time: one row
     data.recent = t.recent.map((r): RecentItem => ({ ...r, href: where(r.target) }));
     // the visits Agent OWL proposed wait for a person as well: they follow the API's own items. The API's `waiting` already counts them (job AY), so nothing is added to it here: the badge is the API's number.
     if (proposals.status === "fulfilled" && proposals.value.length > 0) data.needs = [...(data.needs ?? []), ...proposals.value];
@@ -147,6 +151,9 @@ async function briefOf(accessToken: string, tenantId: string, callId: string): P
   if (held === null) throw new Error("no brief");
   return held;
 }
+
+/** A moment the API sent as text, or null when it is not one. */
+const timeIn = (ref: string | undefined): string | null => (ref && /^\d{4}-\d{2}-\d{2}T/.test(ref) && !Number.isNaN(Date.parse(ref)) ? ref : null);
 
 /** "Book" on a caller's visit: Visits on that India day with the time and the lead filled in (the page reads ?date, ?time and ?lead); without a time, Visits on today. */
 function bookHref(tenantId: string, visitAt: string | null, leadId: string | null): string {
