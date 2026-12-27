@@ -46,7 +46,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
           {t("chats6.none")}
         </p>
       ) : (
-        <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
+        <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0" data-part="chat-list">
           {shown.map(({ c, h }) => {
             const name = leadTitle(c.display_name ?? c.name ?? c.company, null, t("wa.chats.customer"));
             // "Answered" only when our reply really went (C1's reply_state, 25 Dec 2026): a reply that waits for the morning says so; no reply_state = as before
@@ -63,7 +63,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-1.5">
-                        {c.unread ? <span className="size-2 shrink-0 rounded-full bg-brand" role="img" aria-label={t("wa.chats.new")} /> : null}
+                        {c.unread ? <span className="chat-badge size-2.5 shrink-0 rounded-full" role="img" aria-label={t("wa.chats.new")} /> : null}
                         <span className="truncate text-sm font-bold text-ink">{name}</span>
                         {/* a new chat nobody answered "Is this a customer?" for yet (C1 #1719) */}
                         {c.customerCheck === "ask" ? <span data-part="customer-new" className="shrink-0 rounded bg-surface-2 px-1.5 text-[11px] font-bold text-brand-text">{t("nc.new")}</span> : null}
