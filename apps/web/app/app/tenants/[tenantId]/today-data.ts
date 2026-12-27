@@ -15,6 +15,8 @@ import { readDigest } from "./outbox-digest";
 import { readProposals, readSending, readStore, readWeek } from "./today-visits";
 import { targetPaths } from "./target-path";
 import { readVisitChanges, type VisitChange } from "@/lib/api/visit-changes";
+import { appT } from "@/i18n/app";
+import { visitWhen } from "@/lib/visit-when";
 import { readAgentsCached, readTodayCached } from "./today-read";
 import { callerNameOf, groupVisits, repeatsIn } from "@/components/v2/app/today/visit-group";
 import { indiaDay, indiaHhmm } from "@/components/v2/app/today/time";
@@ -37,11 +39,21 @@ const isClassic = (i: ApiItem): i is ApiItem & { kind: ClassicKind } => CLASSIC.
  * "At the store today" is `GET /visits/today` (any member), the usage card's weekly figure is `GET /ai-usage/week` (Owner and Admin) and a visit Agent OWL proposed is a card of its own (job AV).
  */
 /** "₹1,050 left · about 233 call minutes · Add credits": the amount first, the minutes when the API gave them. No "credits", no supplier. */
+/**
+ * What a caller's wish to move or cancel a visit changes, said once on the server (the planner, 27 Dec 2026: the shop must not press blind): "Mon 28 Dec, 11 am → Tue 29 Dec, 4 pm", "Cancel Mon 28 Dec, 11 am", or that the
+ * caller wants another time (then nothing can be moved: the call is the main button, `acceptable` false).
+ */
+export function visitChangeView(c: VisitChange, lang: string): NonNullable<NeedsYouItem["visitChange"]> {
+  const t = appT(lang as "en");
+  const line = c.fromAt ? (c.wish === "cancel" ? t("today.vc.line.cancel").replace("{when}", visitWhen(c.fromAt, lang)) : c.toAt ? `${visitWhen(c.fromAt, lang)} → ${visitWhen(c.toAt, lang)}` : t("today.vc.line.other")) : null;
+  return { wish: c.wish, clear: c.clear, line, acceptable: c.wish === "cancel" || c.toAt !== null };
+}
+
 export function balanceLine(b: { text: string; minutesEstimate: number | null }): string {
   return [`${b.text} left`, b.minutesEstimate !== null ? `about ${b.minutesEstimate} call minutes` : null, "Add credits"].filter((x) => x !== null).join(" · ");
 }
 
-export async function readToday(accessToken: string, tenantId: string, role: Role, now: () => number = Date.now, pre: { /** The agents' status, when the page has already started that read (the band needs it too: one read, not two). */ agents?: Promise<Awaited<ReturnType<typeof readAgentsCached>>> } = {}): Promise<TodayData> {
+export async function readToday(accessToken: string, tenantId: string, role: Role, now: () => number = Date.now, pre: { /** the person's language: the visit-change row's "what changes" line is worded here, on the server, so the browser carries none of it */ lang?: string; /** The agents' status, when the page has already started that read (the band needs it too: one read, not two). */ agents?: Promise<Awaited<ReturnType<typeof readAgentsCached>>> } = {}): Promise<TodayData> {
   const digest = role === "viewer" ? null : readDigest(accessToken, tenantId, now); // a Viewer may not read the outbox: nothing to ask
   const [today, team, store, proposals, week, sending, asks] = await Promise.allSettled([
     readTodayCached(accessToken, tenantId),
@@ -84,7 +96,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     // a billing-exempt workspace (plan early_access; Release 2) is never asked to pay: no balance or line-renewal card (C1's rule does not know billing_exempt yet; server fix in 1c)
     data.needs = t.needs_you.filter((i) => !(balance?.exempt && MONEY_KINDS.includes(i.kind))).map((i): NeedsCard => {
       const key = `${i.kind}-${i.id}`;
-      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), ...(i.kind === "visit_change_requested" && visitChanges.get(i.id) ? { visitChange: { wish: visitChanges.get(i.id)!.wish, clear: visitChanges.get(i.id)!.clear, fromAt: visitChanges.get(i.id)!.fromAt, toAt: visitChanges.get(i.id)!.toAt } } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
+      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), ...(i.kind === "visit_change_requested" && visitChanges.get(i.id) ? { visitChange: visitChangeView(visitChanges.get(i.id)!, pre.lang ?? "en") } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
       const customer = i.customer === "" ? null : i.customer;
       if (i.kind === "outbox_approval") {
         const m = messages?.get(i.id);
