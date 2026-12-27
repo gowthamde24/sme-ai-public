@@ -2,8 +2,10 @@
 --
 -- 1. The usual is 10 a day, not 3, wherever nobody set it: the column's default, app.outbox_limit (no saved row), app.limits_json and public.limits_tighten (which writes the usual into a new row when another limit is tightened).
 --    A saved 3 stays 3, with ONE exception. Saving automatic sending or the night hours writes the number that the page showed, so a saved 3 may be a choice or not: that cannot be told, and nothing overwrites it. But a row
---    that only public.task_call_limit_set ever wrote (calls per day) got its 3 from the column's default, and no page of that call shows it: that one becomes 10. Every condition must hold, by the audit log, which keeps each
---    write of the row: the row's creation is there, every change of the row has its `calls.day_limit` event in the same transaction, and so has the last save (updated_at). A log that is not complete changes nothing.
+--    that, by the log, only public.task_call_limit_set ever wrote (calls per day) got its 3 from the column's default, and no page of that call shows it: that one becomes 10. Every condition must hold, by the audit log, which keeps each
+--    write that changed a value: the row's creation is there, every change of the row has its `calls.day_limit` event in the same transaction, and so has the last save (updated_at). A row whose creation is no longer in the log is left alone.
+--    What this cannot see: the audit trigger skips a save that changes no value. If the Owner saved the message settings with an unchanged 3 and saved "calls per day" again later, only the "calls per day" saves are in the
+--    log, and that 3, which may have been meant, becomes 10. Accepted: it is a higher limit, and the Owner can lower it again in Settings.
 -- 2. A reply that a person typed (source 'owner', category 'reply_to_inbound': the chat's box, and the text that waited for the customer's answer) is not refused for the daily limit while the customer's WhatsApp window is open.
 --    app.outbox_reply_typed says so; it is asked where the limit is applied to such a message: when it is made (app.outbox_submit_core), approved (public.outbox_decide) and sent (app.outbox_claim_due_core).
 --    app.outbox_hard_block is not changed: it looks at the limit LAST, so 'daily_limit' means that the switch, STOP, erasure, the number and the consent were all in order. Quiet hours, the content rules (money, promises,
@@ -74,7 +76,7 @@ $b$]])
 end;
 $patch$;
 
--- the rows that only "calls per day" ever wrote (see 1)
+-- the rows that, by the audit log, only "calls per day" ever wrote (see 1, also for what the log does not show)
 update public.outbox_settings s set per_customer_daily_limit = 10, updated_at = now()
  where s.per_customer_daily_limit = 3
    and exists (select 1 from public.audit_events e where e.tenant_id = s.tenant_id and e.entity_type = 'outbox_settings' and e.action = 'outbox_settings.create')
