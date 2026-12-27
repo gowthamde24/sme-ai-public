@@ -8211,14 +8211,14 @@
   }
  },
  "agentset.limit.hint": {
-  "en": "Between 1 and 20. Most businesses keep it at 3.",
-  "te": "1 నుండి 20 మధ్య. చాలా బిజినెస్‌లు 3 ఉంచుతాయి.",
-  "hi": "1 से 20 के बीच। ज़्यादातर कारोबार 3 रखते हैं।",
-  "kn": "1 ರಿಂದ 20 ರ ನಡುವೆ. ಹೆಚ್ಚಿನ ವ್ಯಾಪಾರಗಳು 3 ಇಡುತ್ತವೆ.",
+  "en": "Between 1 and 20. The usual is 10.",
+  "te": "1 నుండి 20 మధ్య. సాధారణంగా 10.",
+  "hi": "1 से 20 के बीच। आम तौर पर 10।",
+  "kn": "1 ರಿಂದ 20 ರ ನಡುವೆ. ಸಾಮಾನ್ಯವಾಗಿ 10.",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "agentset.save": {

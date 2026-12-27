@@ -97,7 +97,7 @@ select is(pg_temp.kind(pg_temp.lim('a_owner'), 'call_prices', 'mode'), 'alone', 
 select is(pg_temp.kind(pg_temp.lim('a_owner'), 'quote_send', 'locked'), 'true', 'D5 a quote always waits for the Owner');
 select is((select count(*)::integer from jsonb_array_elements(pg_temp.lim('a_owner') -> 'kinds') k where k ->> 'locked' = 'true' and k ->> 'mode' <> 'needs_ok'), 0, 'D6 every locked kind asks');
 select is((pg_temp.lim('a_owner') -> 'workspace' ->> 'on'), 'true', 'D7 the workspace is on (its agent switch)');
-select is(pg_temp.cap(pg_temp.lim('a_owner'), 'messages_per_customer_per_day'), '3', 'D8 the daily message limit is the default 3');
+select is(pg_temp.cap(pg_temp.lim('a_owner'), 'messages_per_customer_per_day'), '10', 'D8 the daily message limit is the default 10');
 select is((pg_temp.lim('a_owner') -> 'quiet_hours' -> 'messages' ->> 'start_hour') || '-' || (pg_temp.lim('a_owner') -> 'quiet_hours' -> 'messages' ->> 'end_hour'), '21-9', 'D9 message quiet hours');
 select is(pg_temp.lim('a_owner') -> 'quiet_hours' -> 'calls' ->> 'source', 'assistant', 'D10 call hours come from the assistant''s settings when nothing else is set');
 select is(pg_temp.lim('b_owner', 'b') ->> 'assistant_saved', 'false', 'D11 a workspace that never saved its assistant says so');

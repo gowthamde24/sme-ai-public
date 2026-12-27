@@ -17,12 +17,12 @@ import { readBusinessNumber } from "../settings-v6-data";
 export const metadata: Metadata = { title: `Calls and messages · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
-/** How many messages one customer gets in a day when nobody changed it (C1: `outbox_settings.per_customer_daily_limit`, default 3). */
-const USUAL_PER_DAY = 3;
+/** How many messages one customer gets in a day when nobody changed it (C1: `outbox_settings.per_customer_daily_limit`, default 10 since 27 Dec 2026). */
+const USUAL_PER_DAY = 10;
 
 /**
  * Settings > Calls and messages (Owner and Admin). First level: the phone number, ONE line about the night ("No messages between 9 pm and 9 am. No calls outside 10 am to 7 pm.", from the API's own `effective` hours: the narrowest that
- * applies, never a guess), the most messages one customer gets in a day (with the Recommended mark at the usual 3, or "Changed from the usual"), and alerts to me. Each button opens the editor that holds the setting today (the messages
+ * applies, never a guess), the most messages one customer gets in a day (with the Recommended mark at the usual 10, or "Changed from the usual"), and alerts to me. Each button opens the editor that holds the setting today (the messages
  * window and the daily number are edited in Automation, the Owner's; nothing changes meaning). Limits, call hours and the do-not-call list are behind More.
  */
 export default async function CallsGroup({ params }: PageProps<"/app/tenants/[tenantId]/settings/calls">) {
