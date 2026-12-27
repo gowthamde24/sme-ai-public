@@ -262,7 +262,7 @@ def test_a_booking_by_a_customer_over_the_limit_is_still_done_and_a_person_who_i
 
         def handle(self, token: str, asked: dict[str, Any]) -> Any:
             self.said.append(str(asked["refused"]))
-            return SimpleNamespace(text="Booked.", language="en", gloss_en="Booked.", hold=False)
+            return SimpleNamespace(text="Booked.", language="en", gloss_en="Booked.", hold=False, confirmed=False)
 
     books, repo = Books(), FakeRepo([{**item("1"), "refused": why} for why in ("daily_limit", "not_a_customer", "erased")])
     AutoReplyRunner(repo, FakeDrafter(None), booking=books).run("tok")  # type: ignore[arg-type]
