@@ -34,6 +34,8 @@ export type TodayActions = {
   /** "Done" on "Enquired again" (C1 #810; Owner, Admin and Sales): a person handled it; `id` is the LEAD's. Optional: a screen without it offers no Done. */
   enquiryDone?: (leadId: string) => Promise<DecisionResult>;
   /** "Move the visit" / "Cancel the visit" (accept) or "Leave it" (decline) on a caller's wish to change a visit (C1, 27 Dec 2026; Owner, Admin, Sales); `id` is the request's. Optional: a screen without it offers no buttons, only the call. */
+  /** "They asked not to be called" / "No, calls are fine" on a call (C1, 27 Dec 2026; Owner and Admin); `id` is the CALL's. Optional: a screen without it offers no answer buttons, only "Read the call". */
+  refusalAnswer?: (callId: string, answer: "asked" | "fine") => Promise<DecisionResult>;
   visitChange?: (id: string, decision: "accept" | "decline") => Promise<DecisionResult>;
   /** "Not now" on the two-step sign-in heads-up (the Owner; C1 #1357): it is hidden for 30 days and may come back. Optional: a screen without it offers no "Not now". */
   twoStepLater?: () => Promise<DecisionResult>;

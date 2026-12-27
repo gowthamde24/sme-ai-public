@@ -19,6 +19,7 @@ import type { LiveControlsProps } from "./LiveControls";
 import type { BookFromCall } from "../book-from-call-types";
 import type { AskConfirmation } from "../../visits/ConfirmationBox";
 import type { SlotsResult } from "../../visits/actions-types";
+import type { RefusalProps } from "./RefusalCheck";
 
 /** "Book this visit" (C1, 22 Dec 2026): the bound server actions, given only to the roles that may book (Owner, Admin, Sales). */
 export type BookVisitBits = { book: BookFromCall; slots: (date: string) => Promise<SlotsResult>; confirmation?: AskConfirmation };
@@ -36,6 +37,8 @@ export type CallPanelProps = {
   canRead: boolean;
   teach: TeachActions | null;
   complaint?: ReportComplaint | null;
+  /** the bound answer for "Did they ask not to be called?" (Owner, Admin); null = no buttons */
+  refusal?: RefusalProps["answer"];
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
   /** null or absent: no "Book this visit" button */
   bookVisit?: BookVisitBits | null;
@@ -51,7 +54,7 @@ export type CallPanelProps = {
  * conversation as a chat, and a compact column with the outcome (a visit, a quote, a call back), the summary (the owner's correction first), the caller's number, the other actions and the other calls of the same person. On a phone the column comes first. A live call
  * gets the circle, the clock and Whisper, Take over and End. The transcript is the Owner's and Admin's (Sales sees a sentence saying so). The name is the row's own; it is repeated here only for screen readers.
  */
-export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null, bookVisit = null, now, others = [] }: CallPanelProps) {
+export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null, refusal = null, bookVisit = null, now, others = [] }: CallPanelProps) {
   const t = makeT(words);
   const name = call.who || t("ph.dir.inbound");
   const status = callStatus(call);
@@ -150,6 +153,8 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
         bookVisit={!call.live && call.visitAsked ? { asked: call.visitAsked, name: call.name ?? null, book: bookVisit?.book ?? null, slots: bookVisit?.slots ?? null, confirmation: bookVisit?.confirmation } : null}
         teach={teach}
         complaint={complaint}
+        refusalCheck={call.refusalCheck ?? null}
+        refusal={refusal}
         liveControls={liveControls}
         summary={summaryPart}
         number={numberPart}
