@@ -216,15 +216,15 @@ def test_once_dropped_the_notes_stay_out_for_the_whole_call() -> None:
 def test_a_turn_that_fixed_words_answered_is_looked_at_too() -> None:
     memory = cm.CallerMemory(known())
     record: list[dict[str, Any]] = [{"who": "assistant", "text": "Hello"}, {"who": "caller", "text": "I am her son, are you a robot?"}, {"who": "assistant", "text": "I am an AI assistant."}]
-    memory.lines = lambda: record
+    memory.seen.lines = lambda: record
     assert memory.for_turn("S", ["When is the visit?"], "I am an AI assistant.") == "S\n\n" + cm.DROPPED
     late = cm.CallerMemory()   # the read came after that turn
-    late.lines = lambda: record
+    late.seen.lines = lambda: record
     assert late.for_turn("S", ["hm"]) == "S"
     late.known = known()
     assert late.for_turn("S", ["When is the visit?"]) == "S\n\n" + cm.DROPPED
     asked = cm.CallerMemory(known())
-    asked.lines = lambda: [{"who": "assistant", "text": "Lakshmi, right?"}, {"who": "caller", "text": "No"}]
+    asked.seen.lines = lambda: [{"who": "assistant", "text": "Lakshmi, right?"}, {"who": "caller", "text": "No"}]
     assert "Lakshmi" not in asked.for_turn("S", ["what time do you close"], "Okay.")
 
 
@@ -362,7 +362,7 @@ def test_a_visit_that_stands_is_not_booked_a_second_time() -> None:
     cm.CallerMemory(known(visits=[{"at": later, "status": "cancelled"}])).settle(new)
     assert new.captured and new.category == "visit_booked", "another time, or one that was cancelled, is a new visit"
     other = cm.CallerMemory(known())
-    other.lines = lambda: [{"who": "caller", "text": "This is Sunita"}]
+    other.seen.lines = lambda: [{"who": "caller", "text": "This is Sunita"}]
     same = CallOutcome("completed", "goodbye", "positive", "visit_booked", captured={"visit_at": TOMORROW})
     other.settle(same)
     assert same.captured == {"visit_at": TOMORROW}, "somebody else's wish is a wish of its own"

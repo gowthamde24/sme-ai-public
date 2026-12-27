@@ -32,6 +32,7 @@ READING_PATTERNS = {
     "telephony/outcome.py": {"_OFF_NOW": "reads a CALLER's \"okay madam, I will come\" as the end of a call, not a visit. It is never spoken"},
     "not_answered/questions.py": {"_TITLE": "titles in a CUSTOMER's question: they do not count when two questions are compared. They are never spoken"},
     "assistant_work/employee_turn.py": {"_TITLE": "titles in the OWNER's \"yes, sir\" to a waiting card on an employee's page. They are never spoken"},
+    "telephony/visit_change.py": {"_POLITE": "titles in a CALLER's \"yes, sir\" to our question about a visit, and taken out where two lines are compared. They are never spoken"},
     "telephony/photo_claims.py": {"_TITLE": "titles that may stand in the model's reply beside \"I have sent them\" when a claim about photos is checked. They are never spoken"},
 }
 

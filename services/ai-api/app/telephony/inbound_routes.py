@@ -73,6 +73,7 @@ from app.telephony import (
     persona,
     return_words,
     shop_hours,
+    visit_change,
     visit_message,
     visit_week,
     word_hints,
@@ -143,6 +144,7 @@ class InboundService:
     hand_over_on: bool = False   # CALL_HAND_OVER: a shop may have a caller who asks for a person connected to the owner's phone (app/telephony/hand_over.py); off: nothing is read, somebody calls back
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     hung_up_call_back: bool = False   # HUNG_UP_CALL_BACK: a caller who hung up before they were helped (or whom we could not take) is an entry in "Needs you" with the number, 7 days, for a person to call; off: nothing about it is written
+    visit_changes: bool = False   # CALL_VISIT_CHANGES: a caller moves or cancels a visit they have on the call (visit_change.py). Off: nothing is asked and the instructions are those of before
     caller_memory: bool = False   # CALLER_MEMORY: the assistant knows a returning caller (caller_memory.py). Off: nothing is asked and the instructions are those of before
     history_match: bool = False   # CALL_HISTORY_MATCH: at the end of an incoming call its number is compared with the saved contacts, so the call is in that person's history; the number is not stored. Off: not asked
     missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
@@ -804,6 +806,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     tenant = decision.tenant_id
     # who rings (CALLER_MEMORY): nobody waits for it, the first answer has it (caller_memory.py). Never for a call of ours, or a number that a forward has hidden
     memory = caller_memory.begin(service.caller_memory and outbound is None and not caller_marks(service.gate_settings, start, outbound)[1], service.store, tenant, normalise(getattr(start, "from_number", None)))
+    # the visits this number has already (CALL_VISIT_CHANGES), beside the same reads: only for an incoming call with a number
+    changing = visit_change.begin(service.visit_changes and outbound is None and not caller_marks(service.gate_settings, start, outbound)[1], service.store, tenant, normalise(getattr(start, "from_number", None)))
     # our cap on Cartesia (app/voice/budget.py): the call's allowance is reserved now, AFTER admission (a refused call writes nothing), while the call is being set up and the greeting starts
     budget = service.budget
     reserving: asyncio.Future[Hold] | None = asyncio.ensure_future(asyncio.to_thread(budget.reserve, PER_CALL, "call")) if budget is not None else None
@@ -860,6 +864,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     asks_whatsapp = _visit_message_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), slots, outbound is not None and bool(outbound.goal))
     if asks_whatsapp is not None:
         parts.system_for = asks_whatsapp.wrap(parts.system_for)
+    if changing is not None:
+        changing.tells(getattr(getattr(parts.tts, "hours_guard", None), "own_visits", None))
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="outbound" if outbound else "inbound", language=language, business=service.business, max_call_s=max_call_s,
                     cost_paise_per_minute=(service.cost_paise_per_minute_inbound if outbound is None and service.cost_paise_per_minute_inbound is not None else service.cost_paise_per_minute), cost_pulse_s=service.cost_pulse_s, visit_slots=tuple(str(sl.get("starts_at")) for sl in slots if sl.get("starts_at")),
                     number_from=number_from(outbound.source_tag) if outbound is not None else "incoming", carrier=provider, caller_ending=ending, caller_hidden=hidden, keep_questions=service.keep_questions, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), qualify=qualify, assistant_name=prepared.copy_name or assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
@@ -890,7 +896,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
                                 on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper,
                                 samples=_samples_for(service, tenant, None if hidden else normalise(getattr(start, "from_number", None)), prepared.may_send_media) if outbound is None else None,
-                                visit_message=asks_whatsapp, memory=memory,
+                                visit_message=asks_whatsapp, memory=memory, visit_change=changing,
                                 transfer_to=_transfer_to(service, tenant, start, outbound))
         outcome_name, cost = result.outcome or result.state, result.cost_paise
         if outbound is not None and outbound.kind == return_words.KIND:

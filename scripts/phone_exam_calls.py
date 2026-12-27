@@ -148,6 +148,14 @@ class CaseStore:
         week = importlib.import_module("app.telephony.visit_week")
         return self._slots(week.DAYS, week.LIMIT)
 
+    # ---- the visits of the calling number (CALL_VISIT_CHANGES); like the database: a clear wish is done where the assistant may book, else it is a request
+    def caller_visits(self, _t: uuid.UUID, _phone: str) -> dict[str, Any]:
+        v = self.case["visits"]
+        return {"one": v.get("one", True), "may": v["may"], "name": v.get("name"), "visits": [{"id": str(uuid.UUID(int=n + 1)), "at": at, "status": "booked"} for n, at in enumerate(v["at"])], "asked": []}
+
+    def change_visit(self, *args: Any) -> dict[str, Any]:
+        return {"status": "done" if args[-1] and self.case["visits"]["may"] else "open"}
+
     # ---- the call's own row
     def mark_in_progress(self, _call: uuid.UUID, _sid: str | None) -> None: ...
 
@@ -296,6 +304,11 @@ async def one_call(case: dict[str, Any], business: dict[str, Any], *, key: str |
         known = memory_module.from_row({"known": True, **case["caller"]}, store.now.astimezone(memory_module.IST).date())
         if known is not None:
             remembered = {"memory": memory_module.CallerMemory(known)}
+    if case.get("visits") is not None and importlib.util.find_spec("app.telephony.visit_change") is not None:
+        changing = importlib.import_module("app.telephony.visit_change").begin(True, store, tenant, CALLER)
+        await changing.loaded(5)
+        changing.today = lambda: store.now.astimezone(ZoneInfo("Asia/Kolkata")).date()   # the exam's own day
+        remembered["visit_change"] = changing
     caller = Caller([t["say"] for t in case["turns"]])
     parts.stt_for = lambda _language: TypedStt(caller)
     talk = Asked(AnthropicStream(key, max_tokens=REPLY_MAX_TOKENS, client=client) if key else None, meter, FAKE[case["language"]], fact_pack.tokens)

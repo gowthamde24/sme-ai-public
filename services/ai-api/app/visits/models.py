@@ -222,6 +222,40 @@ class VisitChangeOut(_Strict):
     moved: bool
 
 
+class CallChangeOut(_Strict):
+    """A visit that a caller wants to move or cancel (`open`), or that the assistant already changed on a call (`done`)."""
+
+    id: uuid.UUID
+    visit_id: uuid.UUID
+    call_id: uuid.UUID
+    lead_id: uuid.UUID
+    customer: str | None
+    wish: Literal["move", "cancel"]
+    status: Literal["open", "done"]
+    # false: the wish was not repeated and confirmed on the call; ask the customer first
+    clear: bool
+    from_at: dt.datetime
+    # null: a cancel, or a move without an agreed time (pick one in the visit)
+    to_at: dt.datetime | None
+    created_at: dt.datetime
+
+
+class CallChangeListOut(_Strict):
+    items: list[CallChangeOut]
+
+
+class CallChangeDecisionIn(_Strict):
+    # accept: move or cancel the visit; decline: it stays; seen: take a done one off the list
+    decision: Literal["accept", "decline", "seen"]
+
+
+class CallChangeResultOut(_Strict):
+    id: uuid.UUID
+    status: Literal["accepted", "declined", "done"]
+    replayed: bool
+    visit: VisitOut
+
+
 class VisitCompleteOut(_Strict):
     visit: VisitOut
     order_id: uuid.UUID | None

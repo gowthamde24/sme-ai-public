@@ -46,6 +46,7 @@ from app.telephony import (
 from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
+from app.telephony import visit_change as visit_change_mod
 from app.telephony import visit_message as visit_message_mod
 from app.telephony.handover import FINISHED
 from app.telephony.language_ear import Heard, LanguageEar, Verdict, caller_backs, script_of
@@ -224,6 +225,7 @@ class CallVoiceSession(VoiceSession):
             after("goodbye", interruptible=True)
         self._turn_active = True
         try:
+            await self._say_first("")
             await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
         finally:
             await self._end_turn()
@@ -253,6 +255,7 @@ class CallVoiceSession(VoiceSession):
     _also_heard: tuple[str, ...] = ()   # the same turn as the OTHER recogniser wrote it: the fixed rules (do not call me, are you a robot, a person please) look at both
     _call_again: CallAgain | None = None
     turn_no = 0                         # the caller's turns so far
+    before_goodbye: Callable[[str, str], str] | None = None   # a line the caller must hear before the goodbye (visit_change.py: a change that is not settled); "" is none
     on_refusal: Callable[[str], None] | None = None   # what a "do not call me" said with a goodbye does (the call's or the rehearsal's own event)
 
     def also_heard(self) -> tuple[str, ...]:
@@ -421,6 +424,11 @@ class CallVoiceSession(VoiceSession):
             code_says(text)
         await super()._say(text)
 
+    async def _say_first(self, text: str) -> None:
+        line = self.before_goodbye(self.language, text) if self.before_goodbye is not None else ""
+        if line:
+            await self._say(line)
+
     async def _say_goodbye(self, text: str) -> None:
         """The caller said bye: one short closing line the way people really say it ("సరే అండీ, bye!"), then the line closes as soon as it has played (within about a second)."""
         self._turn_active = True
@@ -431,6 +439,7 @@ class CallVoiceSession(VoiceSession):
                 self.on_refusal("stop" if kind == "stop" else "stop_unsure")
                 await self._say(persona.STOP_ACK.get(self.language, persona.STOP_ACK["en"]))
             else:
+                await self._say_first(text)
                 await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
         finally:
             await self._end_turn()
@@ -439,6 +448,7 @@ class CallVoiceSession(VoiceSession):
 
     async def _end_for_silence(self) -> None:
         self._ended = "idle"
+        await self._say_first("")
         await self._say(persona.CALL_BYE_QUIET.get(self.language, persona.CALL_BYE_QUIET["en"]))
         await self._send({"type": "limit", "reason": "idle", "fatal": True})
 
@@ -613,6 +623,7 @@ async def run_call(
     samples: call_samples.CallSamples | None = None,   # an incoming call with CALL_SAMPLES on: photos on WhatsApp while the caller is on the phone (call_samples.py)
     memory: caller_memory.CallerMemory | None = None,   # with CALLER_MEMORY: what is known about a returning caller; each answer's instructions get it (phone_llm.stream)
     visit_message: visit_message_mod.VisitMessage | None = None,   # with VISIT_CONFIRM_WHATSAPP: one question about the visit's details on WhatsApp (visit_message.py)
+    visit_change: visit_change_mod.VisitChanges | None = None,   # with CALL_VISIT_CHANGES: the caller moves or cancels a visit they have (visit_change.py)
     transfer_to: Callable[[], str | None] | None = None,   # CALL_HAND_OVER: the phone a caller who asks for a person is connected to right now (None: nobody, the team calls back)
 ) -> CallOutcome:
     """`call_id_ready` (owner, 6 Nov 2026: the first word must not wait for the database): the call's row is still being written; the greeting starts at once and the row is marked in progress
@@ -805,8 +816,13 @@ async def run_call(
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()
     phone_llm.follow_up = parts.follow_up
     phone_llm.memory = memory
+    phone_llm.visit_change = visit_change
     if memory is not None:
-        memory.lines = lambda: line.transcript   # also the turns that fixed words answered
+        memory.seen.lines = lambda: line.transcript   # also the turns that fixed words answered
+    if visit_change is not None:
+        visit_change.seen.lines = lambda: line.transcript
+        visit_change.free_times(plan.visit_slots)
+        session.before_goodbye = visit_change.before_goodbye
     if samples is not None and plan.direction == "inbound" and plan.goal is None:
         async def samples_to_do() -> bool:
             if record_follow_up is None or number_keeper is None or not number_keeper.known:
@@ -884,6 +900,9 @@ async def run_call(
         result.do_not_call, result.category = False, "call_back_later"
     if memory is not None:
         memory.settle(result)
+    if visit_change is not None:
+        with suppress(asyncio.CancelledError, Exception):
+            await visit_change.settle(result, await asyncio.shield(marking), session.language, plan.visit_slots)
     result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
     if samples is not None:
         await samples.settle()
@@ -925,7 +944,7 @@ async def run_call(
         except Exception as exc:  # noqa: BLE001 - only the class is logged (never the words)
             log.warning("phone_call_questions_not_stored %s", exc.__class__.__name__)
     book = getattr(store, "book_from_call", None)
-    if book is not None and row_id is not None and result.captured.get("visit_at"):   # the time the caller agreed to is booked now when the call is a customer's (appointment booking); never breaks the call
+    if book is not None and row_id is not None and result.captured.get("visit_at") and not (visit_change is not None and visit_change.no_booking):   # the time the caller agreed to is booked now when the call is a customer's (appointment booking); never breaks the call
         with suppress(Exception):
             await asyncio.to_thread(book, row_id)
     if usage_recorder is not None and row_id is not None:   # what each provider was used for, from the numbers the call measured; never breaks the call

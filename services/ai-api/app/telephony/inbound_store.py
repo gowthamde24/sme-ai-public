@@ -10,6 +10,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
+from datetime import datetime
 from typing import Any, Protocol
 
 from app.rpc_base import RpcClient
@@ -138,6 +139,22 @@ class InboundStore:
     def caller_memory(self, tenant_id: uuid.UUID, phone: str) -> dict[str, Any]:
         """What the assistant may know about the person with this number (caller_memory.py). One read at the start of an incoming call; the number is compared in the database and stored nowhere."""
         out = self._call("phone_caller_memory", {"p_tenant_id": str(tenant_id), "p_phone": phone})
+        return out if isinstance(out, dict) else {}
+
+    def caller_visits(self, tenant_id: uuid.UUID, phone: str) -> dict[str, Any]:
+        """The visits to come of the calling number, and what it asked for on earlier calls (visit_change.py; migration 20261231998855). The number is compared in the database and stored nowhere."""
+        out = self._call("phone_caller_visits", {"p_tenant_id": str(tenant_id), "p_phone": phone})
+        return out if isinstance(out, dict) else {}
+
+    def change_visit(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, visit_id: uuid.UUID, wish: str, before: datetime, after: datetime | None, language: str, clear: bool) -> dict[str, Any]:
+        """Move or cancel this visit, or ask the team: the database decides and says which. Once per call and visit. Never logged."""
+        out = self._call("phone_visit_change", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_visit_id": str(visit_id), "p_wish": wish, "p_from": before.isoformat(),
+                                                "p_to": after.isoformat() if after is not None else None, "p_language": language, "p_clear": clear})
+        return out if isinstance(out, dict) else {}
+
+    def close_visit_ask(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, old_call: uuid.UUID) -> dict[str, Any]:
+        """The same number asked for another time: its older wish, which nobody booked yet, leaves Today."""
+        out = self._call("phone_visit_ask_close", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_old_call": str(old_call)})
         return out if isinstance(out, dict) else {}
 
     def keep_hung_up(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, keys: dict[str, Any], also: dict[str, Any], why: str, seconds: int) -> bool:

@@ -313,6 +313,8 @@ ROUTE_WORDS = frozenset(
         "visits", "slots", "change", "arrive", "no-show", "complete", "offer-visit", "week",
         "visit-lists",
         "scheduler", "draft-message",
+        # 27 Dec 2026: visits moved or cancelled on a call
+        "visit-changes",
         "voice", "research", "places", "business-profile", "ready", "metrics",
         # job BZ: connectors and webhooks (a secret in an address is never a word: always redacted)
         "channels",   # /notify/channels/{kind}/test (notifications out)

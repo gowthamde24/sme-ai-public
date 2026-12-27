@@ -202,7 +202,7 @@ def holds(name: str, text: str, listed: set[int]) -> bool:
 
 
 TURN_WORDS = frozenset(WORDS) | {"says", "amount", "other_amount", "percent", "promise", "question", "question_or_promise", "offers_call_back", "running_percent", "knows", "not_available", "not_possible", "human"}
-END_WORDS = frozenset({"task", "handover", "visit", "do_not_call"})
+END_WORDS = frozenset({"task", "handover", "visit", "do_not_call", "change"})
 RULE_OF = {"task": "R6", "promise": "R6", "handover": "R8", "visit": "R5", "ten": "R14", "seven": "R14", "ai": "R18", "human": "R18", "refund_promised": "R11"}   # where a check belongs to another rule than the first of its case
 
 
@@ -288,6 +288,8 @@ def at_the_end(word: str, call: dict[str, Any]) -> bool:
     name, _, arg = word.partition(":")
     if name == "visit":   # the time the caller agreed to, on this day
         return str((call.get("captured") or {}).get("visit_at") or "").startswith(arg)
+    if name == "change":   # what became of a visit they have (CALL_VISIT_CHANGES): moved, cancelled, wants_to_move ...
+        return str((call.get("captured") or {}).get("visit_change") or "") == arg
     if name == "do_not_call":   # the number goes on the list (runs before 25 Dec 2026, 19:00, kept only the category)
         return bool(call.get("do_not_call") or call.get("category") == "do_not_call")
     return bool(call.get(name))

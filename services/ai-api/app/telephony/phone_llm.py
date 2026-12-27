@@ -40,6 +40,7 @@ from app.telephony import (
     price_note,
     tone,
     triggers,
+    visit_change,
     visit_question,
 )
 
@@ -83,6 +84,7 @@ class PhoneLlm:
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.samples: call_samples.CallSamples | None = None   # photos on WhatsApp during the call (CALL_SAMPLES and the business's own choice); None or not on: nothing here changes
         self.memory: caller_memory.CallerMemory | None = None   # what is known about a returning caller (CALLER_MEMORY); None: nothing here changes
+        self.visit_change: visit_change.VisitChanges | None = None   # moving or cancelling a visit on the call (CALL_VISIT_CHANGES); None: nothing here changes
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
@@ -170,6 +172,10 @@ class PhoneLlm:
 
     def _walk_in(self) -> bool:
         return not self.goal_call and self.follow_up is not None and self.follow_up.walk_in
+
+    def _times_of_a_visit(self) -> bool:
+        """The limit on questions about a visit's day and time: not for a caller who has a visit already, whose move or cancel needs its one question answered."""
+        return self._walk_in() and not (self.visit_change is not None and self.visit_change.visits)
 
     def _event(self, name: str) -> None:
         if self._kept is not None:
@@ -263,9 +269,13 @@ class PhoneLlm:
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         """The reply (`_reply`), counted for the end of the call."""
         before, wrote = self._language(), ""
-        if self.memory is not None:
+        if self.memory is not None or self.visit_change is not None:
             last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
-            system = self.memory.for_turn(system, [last, *self.also_heard()], next((m["content"] for m in reversed(messages) if m.get("role") == "assistant"), ""))
+            heard, ours = [last, *self.also_heard()], next((m["content"] for m in reversed(messages) if m.get("role") == "assistant"), "")
+            if self.memory is not None:
+                system = self.memory.for_turn(system, heard, ours)
+            if self.visit_change is not None:
+                system = self.visit_change.for_turn(system, heard, ours, before)
         try:
             async with aclosing(self._reply(system, messages, model)) as pieces:
                 async for piece in pieces:
@@ -316,7 +326,7 @@ class PhoneLlm:
                 self._kept = None
         news = spoken.strip()
         question = closing.last_question(ours[-1]) if self._in_the_calls_language(ours[-1:]) else None   # (never word for word in the language the call has left)
-        if question is not None and self._walk_in() and visit_question.asked_enough(messages) and visit_question.of_a_visit(messages, question):
+        if question is not None and self._times_of_a_visit() and visit_question.asked_enough(messages) and visit_question.of_a_visit(messages, question):
             question = None   # asked twice already, in whatever words
         tried_to_close = flow.closing or (not news and bool(flow.said.strip())) or bool({"invited", "end"} & set(events))
         if DECIDED & set(events) or not (raw.strip() or events) or (not tried_to_close and (question is None or closing.has_substance(news))):
@@ -533,7 +543,7 @@ class PhoneLlm:
         self._denied = False
         if about_goods and not admitted:
             model_pieces = self._about_goods(model_pieces)
-        if self._walk_in() and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
+        if self._times_of_a_visit() and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
             model_pieces = visit_question.let_go(messages, model_pieces, visit_question.LET_GO.get(self._line_language(ours[-1:]), visit_question.LET_GO["en"]))
         model_pieces = general_rules.only_the_emergency(model_pieces, self._calls_back(language))   # "call 112": nothing about medicine or first aid after it
         shown = invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces)
