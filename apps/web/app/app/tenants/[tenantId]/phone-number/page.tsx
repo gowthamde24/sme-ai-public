@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { readOwnCallHours } from "@/lib/limits/source";
 import { ADMINS } from "@/components/v2/app/nav";
 import { ApiDownV2, NotShownV2, PageTop } from "@/components/v2/app/parts";
-import { pageMain } from "@/components/v2/app/ui";
+import { numbersColumns, numbersFoot, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { appT } from "@/i18n/app";
 import { partsWords, wordsFor } from "@/i18n/app-words";
@@ -58,10 +58,10 @@ export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 /** The page in its full width: the numbers on the left, calls at the same time and WhatsApp on the right, what matters only for outgoing calls under the numbers. On a phone one column, in that order. */
 const Columns = ({ children, side, foot }: { children: ReactNode; side: ReactNode; foot: ReactNode }) => (
-  <div data-part="phone-columns" className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+  <div data-part="phone-columns" className={numbersColumns}>
     <div className="flex min-w-0 flex-col gap-4">{children}</div>
     <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">{side}</div>
-    <div className="min-w-0 [&>section]:py-2! lg:col-start-1">{foot}</div>
+    <div className={numbersFoot}>{foot}</div>
   </div>
 );
 const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", kn: "kn-IN" };

@@ -111,7 +111,8 @@
 }
 
 /* the message area: a soft tint with a quiet pattern of our own, two sizes of dots (token colour, so dark mode has its own) */
-[data-screen="chats"] .chat-pane {
+/* the conversation of a call on the Calls page has the same area */
+[data-screen="chats"] .chat-pane, [data-part="call-lines"] {
   background-color: var(--chat-pane);
   background-image: radial-gradient(var(--chat-dot) 1.5px, transparent 1.7px), radial-gradient(var(--chat-dot) 1px, transparent 1.2px);
   background-size: 30px 30px, 46px 46px;

@@ -433,8 +433,8 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
   it("the assistant's words are the green ones (right), the caller's the white ones (left), in the colours of Conversations", () => {
     render(panel());
     const box = (who: string) => document.querySelector(`[data-part="call-transcript"] [data-who="${who}"] > div`) as HTMLElement;
-    expect(box("assistant").getAttribute("style")).toContain("var(--chat-out)");
-    expect(box("caller").getAttribute("style")).toContain("var(--chat-in)");
+    expect(box("assistant")).toHaveClass("bg-(--chat-out)");
+    expect(box("caller")).toHaveClass("bg-(--chat-in)");
     expect(box("assistant").parentElement).toHaveClass("flex-row-reverse");
     expect(box("caller").parentElement).not.toHaveClass("flex-row-reverse");
   });

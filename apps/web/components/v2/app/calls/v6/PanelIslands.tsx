@@ -81,13 +81,7 @@ export function PanelIslands(p: IslandsProps) {
 
 /** A conversation longer than this scrolls inside its box and gets "Expand". */
 const isLong = (lines: readonly Line[]) => lines.length > 8 || lines.reduce((n, l) => n + l.text.length + (l.textEn?.length ?? 0), 0) > 900;
-// the chat colours of the Conversations page (design/chat-colours.css): the same tokens, so both pages look alike in light and dark
-const pane: React.CSSProperties = {
-  backgroundColor: "var(--chat-pane)",
-  backgroundImage: "radial-gradient(var(--chat-dot) 1.5px, transparent 1.7px), radial-gradient(var(--chat-dot) 1px, transparent 1.2px)",
-  backgroundSize: "30px 30px, 46px 46px",
-  backgroundPosition: "0 0, 15px 21px",
-};
+// the chat colours of the Conversations page (design/chat-colours.css; the dotted area is [data-part="call-lines"] there): the same tokens, so both pages look alike in light and dark
 
 /** The conversation as a chat: the caller white on the left, the assistant green on the right, the English in small text below each line that is not English. */
 function Talk({ p }: { p: IslandsProps }) {
@@ -102,11 +96,11 @@ function Talk({ p }: { p: IslandsProps }) {
   const long = has && !p.live && isLong(lines);
   const title = t(p.live ? "calls6.tr.live" : "calls6.tr.title");
   return (
-    <section aria-label={title} className="min-w-0 overflow-hidden rounded-lg border @4xl:col-start-1 @4xl:row-start-1" style={{ borderColor: "var(--chat-bar-line)" }} data-part="call-transcript">
-      <div className="flex min-h-11 items-center justify-between gap-3 border-b px-3 py-1" style={{ background: "var(--chat-bar)", borderColor: "var(--chat-bar-line)" }}>
+    <section aria-label={title} className="min-w-0 overflow-hidden rounded-lg border @4xl:col-start-1 @4xl:row-start-1 border-(--chat-bar-line)" data-part="call-transcript">
+      <div className="flex min-h-11 items-center justify-between gap-3 border-b px-3 py-1 border-(--chat-bar-line) bg-(--chat-bar)">
         <div className="min-w-0">
           <h3 className="m-0 text-sm font-bold text-ink">{title}</h3>
-          {has && !p.live && p.teach ? <p className="m-0 text-xs" style={{ color: "var(--chat-pill-ink)" }}>{t("calls6.tr.hint")}</p> : null}
+          {has && !p.live && p.teach ? <p className="m-0 text-xs text-(--chat-pill-ink)">{t("calls6.tr.hint")}</p> : null}
         </div>
         {long ? (
           <button type="button" data-part="call-expand" aria-expanded={full} aria-controls={boxId} onClick={() => setFull((v) => !v)} className={`${quietButton} shrink-0`}>
@@ -115,9 +109,9 @@ function Talk({ p }: { p: IslandsProps }) {
         ) : null}
       </div>
       {/* a box that scrolls can be reached and scrolled with the keyboard */}
-      <div id={boxId} role={long && !full ? "group" : undefined} aria-label={long && !full ? title : undefined} tabIndex={long && !full ? 0 : undefined} data-part="call-lines" data-full={full ? "1" : undefined} className={`px-3 py-4 ${long && !full ? "max-h-[min(62vh,560px)] overflow-y-auto" : ""}`} style={pane}>
+      <div id={boxId} role={long && !full ? "group" : undefined} aria-label={long && !full ? title : undefined} tabIndex={long && !full ? 0 : undefined} data-part="call-lines" data-full={full ? "1" : undefined} className={`px-3 py-4 ${long && !full ? "max-h-[min(62vh,560px)] overflow-y-auto" : ""}`}>
         {!has ? (
-          <p className="m-0 mx-auto w-fit max-w-prose rounded-xl px-3 py-2 text-sm" style={{ background: "var(--chat-in)", color: "var(--chat-in-ink)" }}>
+          <p className="m-0 mx-auto w-fit max-w-prose rounded-xl px-3 py-2 text-sm bg-(--chat-in) text-(--chat-in-ink)">
             {t(lines === null && !p.canRead ? "ph.captions.hidden" : "ph.captions.none")}
           </p>
         ) : (
@@ -129,11 +123,11 @@ function Talk({ p }: { p: IslandsProps }) {
               const show = mayTeach ? () => setActive(i) : undefined;
               return (
                 <li key={i} data-who={l.who} onMouseEnter={show} onFocus={show} onClick={show} onMouseLeave={mayTeach ? () => setActive((v) => (v === i ? null : v)) : undefined} className={`flex min-w-0 flex-wrap items-center gap-x-2 ${ours ? "flex-row-reverse" : ""}`}>
-                  <div className="max-w-[86%] rounded-xl px-3 py-2 shadow-[0_1px_0_rgba(0,0,0,0.08)] [overflow-wrap:anywhere] sm:max-w-[72%]" style={{ background: ours ? "var(--chat-out)" : "var(--chat-in)", color: ours ? "var(--chat-out-ink)" : "var(--chat-in-ink)" }}>
+                  <div className={`max-w-[86%] rounded-xl px-3 py-2 shadow-[0_1px_0_rgba(0,0,0,0.08)] [overflow-wrap:anywhere] sm:max-w-[72%] ${ours ? "bg-(--chat-out) text-(--chat-out-ink)" : "bg-(--chat-in) text-(--chat-in-ink)"}`}>
                     <span className="sr-only">{ours ? t("calls6.tr.assistant") : p.speaker}: </span>
                     <span lang={!ours && p.language ? p.language : undefined}>{l.text}</span>
                     {l.textEn ? (
-                      <span lang="en" className="mt-1 block text-xs" style={{ color: ours ? "var(--chat-time-out)" : "var(--chat-time-in)" }}>
+                      <span lang="en" className={`mt-1 block text-xs ${ours ? "text-(--chat-time-out)" : "text-(--chat-time-in)"}`}>
                         {l.textEn}
                       </span>
                     ) : null}

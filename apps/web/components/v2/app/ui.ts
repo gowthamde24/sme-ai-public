@@ -164,3 +164,7 @@ export const notFoundRoot = "min-h-dvh bg-bg text-ink";
 export const notFoundTitle = "font-display text-3xl font-semibold";
 export const notFoundBack = "inline-flex min-h-12 items-center justify-center rounded-md border border-brand-edge bg-brand px-6 text-base font-bold text-on-brand hover:brightness-95";
 export const notFoundOwl = "size-24";
+
+/** Phone numbers: the page in its full width, numbers on the left, lines and WhatsApp on the right, what matters only for outgoing calls under the numbers. */
+export const numbersColumns = "mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:gap-x-6";
+export const numbersFoot = "min-w-0 [&>section]:py-2! lg:col-start-1";
