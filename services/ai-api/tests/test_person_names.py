@@ -100,7 +100,7 @@ def test_the_visits_job_counts_people_not_the_words_a_caller() -> None:
     same = Calls(phones={1: PHONE, 2: PHONE, 3: "+910000000456", 5: PHONE})
     items = needs.items_of(SimpleNamespace(today=repo, calls=same), "t", uuid.uuid4())
     assert needs.count_by_job(items)["store_visits"] == 4   # 1 and 2 are one person; 3; 4 (no number); 5 asked for another time
-    labels = same.same_callers("t", uuid.uuid4(), [])
+    labels = same.same_callers("t", uuid.uuid4(), [])  # type: ignore[misc]
     assert labels[uuid.UUID(int=1)] == labels[uuid.UUID(int=2)] != labels[uuid.UUID(int=3)] and "+91" not in str(labels)
     assert PHONE not in str(items) and "+91" not in str(items), "the number never leaves the count"
     assert needs.count_by_job(needs.items_of(SimpleNamespace(today=repo, calls=None), "t", uuid.uuid4()))["store_visits"] == 5
