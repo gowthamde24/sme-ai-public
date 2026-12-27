@@ -85,7 +85,7 @@ The outcome is in `store_visits.confirmation_result` (`sent` = handed to the out
 > https://maps.app.goo.gl/...
 > To change it reply RESCHEDULE, to cancel reply CANCEL.
 
-The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026): everyday English words in English letters, day and month too, the time with the part of the day. The owner also read and approved the Telugu moved, cancelled, reminder, free times, time taken and told-the-team texts (owner approved, 27 Dec 2026). The other Telugu texts and all of hi and kn follow the same style, are owner approved unread (24 Dec 2026) and were not read by a native speaker.
+The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026): everyday English words in English letters, day and month too, the time with the part of the day. The owner also read and approved the Telugu moved (the automatic message), cancelled, reminder, free times, time taken (its first sentence) and told-the-team texts (owner approved, 27 Dec 2026). The other Telugu texts, among them the longer confirmation a person sends, the chat's own "moved" answer and the passed-on request, and all of hi and kn follow the same style, are owner approved unread (24 Dec 2026) and were not read by a native speaker.
 > City Dental
 > మీ visit confirm అయింది అండి 👍
 > Monday, 28 December, ఉదయం 11 గంటలకి.

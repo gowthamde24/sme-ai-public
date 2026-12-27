@@ -1,7 +1,7 @@
 """The words the assistant says when it books a visit for a customer in a chat (appointment booking, 14 Nov 2026). Fixed templates, like app/visits/texts.py: the same situation gives the same words, so
 nothing a model wrote reaches a customer about a time or a date. They name no place and no price. English is the business's own; Telugu, Hindi and Kannada, in everyday spoken words
-since 27 Dec 2026, are MACHINE DRAFTS no native reader has read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES). The owner read the Telugu "offer", "moved", "cancelled", "taken" and "team_told"
-(owner approved, 27 Dec 2026). Another language gets the English words.
+since 27 Dec 2026, are MACHINE DRAFTS no native reader has read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES). The owner read the Telugu "offer", "cancelled", "team_told" and
+the first sentence of "taken" (owner approved, 27 Dec 2026); "moved" here, with "Message లో confirm చేస్తాం", and "request_passed" he did not read. Another language gets the English words.
 {list} is one line per free time: "1) Tuesday, 3 November, 11:00 am"; {when} is one time written the same way (texts.render's own `when`)."""
 
 from __future__ import annotations
