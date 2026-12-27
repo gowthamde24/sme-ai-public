@@ -14,6 +14,7 @@ import { readBalance } from "@/lib/balance/source";
 import { readDigest } from "./outbox-digest";
 import { readProposals, readSending, readStore, readWeek } from "./today-visits";
 import { targetPaths } from "./target-path";
+import { readVisitChanges, type VisitChange } from "@/lib/api/visit-changes";
 import { readAgentsCached, readTodayCached } from "./today-read";
 import { callerNameOf, groupVisits, repeatsIn } from "@/components/v2/app/today/visit-group";
 import { indiaDay, indiaHhmm } from "@/components/v2/app/today/time";
@@ -21,7 +22,7 @@ import type { LeadDeskToday } from "./lead-desk-today";
 
 /** The cards that ask for money (top up, renew a line): hidden for a billing-exempt workspace. */
 const MONEY_KINDS: readonly string[] = ["voice_credits", "credits_low", "line_renewal"];
-const CLASSIC: readonly string[] = ["quote_approval", "followup_due", "order_money_held", "material_quote_approval", "campaign_approval", "fees_overdue", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "support_asks", "whatsapp_payment_needed", "auto_replies_paused", "phone_needs_prices", "unknown_item"];
+const CLASSIC: readonly string[] = ["quote_approval", "followup_due", "order_money_held", "material_quote_approval", "campaign_approval", "fees_overdue", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "support_asks", "whatsapp_payment_needed", "visit_change_requested", "auto_replies_paused", "phone_needs_prices", "unknown_item"];
 const isClassic = (i: ApiItem): i is ApiItem & { kind: ClassicKind } => CLASSIC.includes(i.kind);
 
 /**
@@ -70,6 +71,8 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     // the balance row says the amount (owner, 14 Nov: "₹1,050 left · about 233 call minutes · Add credits", not only "balance is low"); where the balance cannot be read the API-side sentence stays
     const wantsBalance = t.needs_you.some((i) => MONEY_KINDS.includes(i.kind));
     const balance = wantsBalance ? await readBalance(accessToken, tenantId).catch(() => null) : null;
+    // a caller asked to move or cancel a visit: which wish it is and whether it was clear (the route may not be there yet and the switch is off by default: then nothing, and no error)
+    const visitChanges = t.needs_you.some((i) => i.kind === "visit_change_requested") ? await readVisitChanges(accessToken, tenantId) : new Map<string, VisitChange>();
     const [where, messages, calls, briefs] = await Promise.all([
       targetPaths(accessToken, tenantId, [...t.needs_you.filter((i) => isClassic(i) && !i.noTarget).map((i) => i.target), ...t.recent.map((r) => r.target)]),
       wantsMessages ? listOutboxApprovals(accessToken, tenantId, { limit: 100 }).then((p) => new Map<string, OutboxMessage>(p.items.map((m) => [m.id, m]))).catch(rethrowAuth) : Promise.resolve(null),
@@ -81,7 +84,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     // a billing-exempt workspace (plan early_access; Release 2) is never asked to pay: no balance or line-renewal card (C1's rule does not know billing_exempt yet; server fix in 1c)
     data.needs = t.needs_you.filter((i) => !(balance?.exempt && MONEY_KINDS.includes(i.kind))).map((i): NeedsCard => {
       const key = `${i.kind}-${i.id}`;
-      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
+      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), ...(i.kind === "visit_change_requested" && visitChanges.get(i.id) ? { visitChange: { wish: visitChanges.get(i.id)!.wish, clear: visitChanges.get(i.id)!.clear, fromAt: visitChanges.get(i.id)!.fromAt, toAt: visitChanges.get(i.id)!.toAt } } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
       const customer = i.customer === "" ? null : i.customer;
       if (i.kind === "outbox_approval") {
         const m = messages?.get(i.id);

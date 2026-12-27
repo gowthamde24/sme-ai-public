@@ -31,6 +31,7 @@ import { customerName } from "./customer-name";
 import { isVisitCard, VISITS_HASH } from "./visit-cards";
 import { visitRequestKey, visitRequestWhen } from "./visit-request";
 import { quietButton } from "@/components/v2/quiet-button";
+import { visitWhen } from "@/lib/visit-when";
 
 const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-5";
 const badge = "rounded-md px-2.5 py-1 text-sm font-semibold";
@@ -70,6 +71,8 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   whatsapp_payment_needed: { kind: "today.kind.payment", step: "today.step.payment", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // the automatic WhatsApp replies paused after very many messages in 24 hours (migration 998844, target {type: "whatsapp"}): the button opens the chats, where the owner answers themself
   auto_replies_paused: { kind: "today.kind.payment", step: "today.act.payment.chats", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  // a caller asked on the phone to move or cancel a visit (C1, 27 Dec 2026): the ready sentence, one main button (Move / Cancel the visit) and a quieter "Leave it"
+  visit_change_requested: { kind: "today.kind.visitchange", step: "today.step.visitchange", tone: "bg-amber-bg text-amber-text", who: "today.fact.customer" },
   support_asks: { kind: "today.kind.support", step: "today.step.support", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a customer we already know enquired again (C1 #799): "Open chat", the hot-lead tone; the reason is OUR words in every language
   enquired_again: { kind: "today.kind.enquired", step: "today.step.enquired", tone: "bg-red-bg text-red-text", who: "today.fact.customer" },
@@ -96,6 +99,8 @@ export type Ctx = { words: TodayWords; now: number; role: Role; actions: TodayAc
 export const META_PAYMENT_URL = "https://business.facebook.com/billing_hub/payment_settings/";
 
 const rowPrimary = "relative inline-flex min-h-9 items-center justify-center rounded-md border border-brand-edge bg-brand px-4 text-sm font-bold whitespace-nowrap text-on-brand max-md:px-3 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:brightness-95 disabled:opacity-60";
+/** the same as rowQuiet but ALSO on a phone (the design hides `row-quiet` there): for the buttons that must never be hidden, such as "Leave it" (declining is as normal as accepting) */
+const rowQuietShown = "inline-flex min-h-9 items-center justify-center rounded-md border border-edge bg-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-surface-2 disabled:opacity-60";
 const rowQuiet = "row-quiet inline-flex min-h-9 items-center justify-center rounded-md border border-edge bg-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-surface-2 disabled:opacity-60";
 
 /** The icon square of a row in the design system v6: a rupee for a quote, a calendar for a visit, a phone for a call, a speech bubble for a message. */
@@ -157,7 +162,7 @@ function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = nu
                 {tag}
               </span>
             ) : null}
-            <span data-needs-sub="" className="min-w-0 max-w-full truncate">{sub && !sub.toLowerCase().startsWith(label.toLowerCase()) ? `${label} · ${sub}` : (sub ?? label)}</span>
+            <span data-needs-sub="" className={`min-w-0 max-w-full ${whole ? "[overflow-wrap:anywhere]" : "truncate"}`}>{sub && !sub.toLowerCase().startsWith(label.toLowerCase()) ? `${label} · ${sub}` : (sub ?? label)}</span>
             {quote ? (
               <Link prefetch={false} href={quote} data-needs-quote="" className="inline-flex min-h-7 shrink-0 items-center rounded-md border border-edge bg-surface px-2 text-xs font-semibold text-ink hover:bg-surface-2">
                 {say(ctx.words, "today.quote.open")}
@@ -170,7 +175,7 @@ function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = nu
             {amount}
           </span>
         ) : null}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className={`flex items-center gap-2 ${whole ? "w-full flex-wrap md:w-auto md:shrink-0 md:flex-nowrap" : "shrink-0"}`}>
           {children}
           <button type="button" data-needs="details" aria-expanded="false" aria-controls={`needs-full-${cardKey}`} onClick={onOpen} className="sr-only">
             {say(ctx.words, "today.row.details")}
@@ -311,6 +316,13 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
   // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
   const pay = item.kind === "whatsapp_payment_needed";
+  // "Move the visit" / "Cancel the visit" and "Leave it": only where the API said which wish it is and this screen may decide (Owner, Admin, Sales); else the row only opens the call
+  const vc = item.kind === "visit_change_requested" && item.visitChange && ctx.role !== "viewer" && ctx.actions?.visitChange ? item.visitChange : null;
+  // WHAT changes, said on the row (owner's planner, 27 Dec 2026: the shop must not press blind): "Mon 28 Dec, 11 am → Tue 29 Dec, 4 pm", "Cancel Mon 28 Dec, 11 am", or that the caller wants another time (then the call is the main button: nothing is moved to a time nobody agreed)
+  const vcLine = vc && vc.fromAt ? (vc.wish === "cancel" ? say(words, "today.vc.line.cancel").replace("{when}", visitWhen(vc.fromAt, ctx.lang)) : vc.toAt ? `${visitWhen(vc.fromAt, ctx.lang)} → ${visitWhen(vc.toAt, ctx.lang)}` : say(words, "today.vc.line.other")) : null;
+  const vcAcceptable = vc !== null && (vc.wish === "cancel" || vc.toAt !== null);
+  const vcAccept = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "accept"), { safe: true }) : null;
+  const vcLeave = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "decline"), { safe: true }) : null;
   const paused = item.kind === "auto_replies_paused" ? (item.ref === "away_message" ? "away_paused" : "replies_paused") : null;
   const nm = pay ? say(words, "today.cust.payment") : paused ? say(words, `today.cust.${paused}`) : item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
@@ -322,13 +334,29 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const name = nm;
   // the row is SHORT (owner, 4 Nov: "Quote | Lakshmi · ₹40,000"): the amount when there is one, the hot lead's own gist (English only, as before), else just the name; the API's full sentence is in the opened card
   // a kind whose summary is OUR words (OWN_WORDS: the Lead Finder's "fit 64 · low stock") is short already and shown in every language
-  const reason = pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
+  const reason = vcLine ? vcLine : pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
   const tag = item.prospect?.needsOk ? say(words, "today.prospect.needsok") : null;
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={k.tone} label={say(words, `${k.kind}.row`)} title={`${name}${item.city ? `, ${item.city}` : ""}`} reason={reason} tag={tag} amount={typeof item.amount_paise === "number" && item.amount_paise > 0 ? formatRupeesShort(item.amount_paise) : null} at={item.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={k.tone} whole={vc !== null} label={say(words, `${k.kind}.row`)} title={`${name}${item.city ? `, ${item.city}` : ""}`} reason={reason} tag={tag} amount={typeof item.amount_paise === "number" && item.amount_paise > 0 ? formatRupeesShort(item.amount_paise) : null} at={item.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {acts ? (
           prospectButtons(true)
+        ) : vc ? (
+          <>
+            {vc.clear && vcAcceptable ? null : (
+              <Link prefetch={false} data-needs="vc-call" href={item.href} className={rowPrimary}>
+                {say(words, "today.step.visitchange.row")}
+              </Link>
+            )}
+            {vcAcceptable ? (
+              <button type="button" data-needs="vc-accept" onClick={vcAccept!} className={vc.clear ? rowPrimary : rowQuietShown}>
+                {say(words, vc.wish === "move" ? "today.act.vc.move" : "today.act.vc.cancel")}
+              </button>
+            ) : null}
+            <button type="button" data-needs="vc-leave" onClick={vcLeave!} className={rowQuietShown}>
+              {say(words, "today.act.vc.leave")}
+            </button>
+          </>
         ) : pay ? (
           <>
             <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={rowPrimary}>
@@ -383,6 +411,22 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <div className="flex flex-wrap items-center gap-2">
         {acts ? (
           prospectButtons(false)
+        ) : vc ? (
+          <>
+            {vc.clear && vcAcceptable ? null : (
+              <Link prefetch={false} data-needs="vc-call" href={item.href} className={primary}>
+                {say(words, "today.step.visitchange")}
+              </Link>
+            )}
+            {vcAcceptable ? (
+              <button type="button" data-needs="vc-accept" onClick={vcAccept!} className={vc.clear ? primary : quiet}>
+                {say(words, vc.wish === "move" ? "today.act.vc.move" : "today.act.vc.cancel")}
+              </button>
+            ) : null}
+            <button type="button" data-needs="vc-leave" onClick={vcLeave!} className={quiet}>
+              {say(words, "today.act.vc.leave")}
+            </button>
+          </>
         ) : pay ? (
           <>
             <a data-needs="payment" href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={primary}>

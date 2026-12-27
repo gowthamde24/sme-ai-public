@@ -24,11 +24,14 @@ export function briefingFirst(facts: BandFacts, words: Words): React.ReactNode {
   return enqNode && visNode ? rich(t("tv6.brief.both"), { enq: enqNode, visits: visNode }) : enqNode ? rich(t("tv6.brief.enq"), { enq: enqNode }) : visNode ? rich(t("tv6.brief.visits"), { visits: visNode }) : null;
 }
 
+/** What can be tapped inside the briefing is a small quiet button, not an underlined word (owner, 27 Dec 2026). */
+const TAP = "mx-0.5 inline-flex min-h-11 items-center rounded-lg border border-edge bg-surface-2 px-2.5 align-middle font-semibold text-ink no-underline hover:bg-surface md:min-h-9";
+
 /** The second sentence: the quote at the top (a link that opens it), else how many things wait for the person. */
 export function briefingSecond(top: TopDecision | null, waiting: number | null, words: Words): React.ReactNode {
   const t = makeT(words);
-  if (top) return rich(t("tv6.brief.quote"), { link: <Link href={top.href}>{t("tv6.brief.quote.link", { amount: top.amountText, name: top.name })}</Link> });
-  if (waiting !== null && waiting > 0) return rich(t(waiting === 1 ? "tv6.brief.waiting.one" : "tv6.brief.waiting.other"), { link: <a href="#needs-you">{t(waiting === 1 ? "tv6.brief.waiting.one.link" : "tv6.brief.waiting.other.link", { n: waiting })}</a> });
+  if (top) return rich(t("tv6.brief.quote"), { link: <Link href={top.href} className={TAP}>{t("tv6.brief.quote.link", { amount: top.amountText, name: top.name })}</Link> });
+  if (waiting !== null && waiting > 0) return rich(t(waiting === 1 ? "tv6.brief.waiting.one" : "tv6.brief.waiting.other"), { link: <a href="#needs-you" className={TAP}>{t(waiting === 1 ? "tv6.brief.waiting.one.link" : "tv6.brief.waiting.other.link", { n: waiting })}</a> });
   if (waiting === 0) return t("tv6.brief.none");
   return null;
 }

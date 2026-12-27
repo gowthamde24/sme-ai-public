@@ -37,6 +37,7 @@ describe("a transcript that follows the newest line", () => {
     const { rerender } = render(<Box n={1} />);
     const box = screen.getByTestId("box");
     layout(box, top);
+    fireEvent.wheel(box); // the reader's hand (a scroll event nobody caused is not "reading upwards")
     top.v = 200;
     fireEvent.scroll(box);
     rerender(<Box n={2} />);

@@ -12,6 +12,8 @@ export function useStickyScroll<E extends HTMLElement>(signature: string | numbe
   const [unseen, setUnseen] = React.useState(false);
   // where WE last put it. The scroll event of our own move arrives later, when a tall new line may already have made "the bottom" lower: it is not the reader scrolling up
   const ours = React.useRef<number | null>(null);
+  // whether the READER has moved it (wheel, touch, keys, a press on it) since this chat opened: a scroll event they did not cause (the tab was hidden while it opened, the box got its height late) is not "reading upwards"
+  const moved = React.useRef(false);
   const jump = React.useCallback((el: E) => {
     el.scrollTop = el.scrollHeight;
     ours.current = el.scrollTop;
@@ -21,6 +23,7 @@ export function useStickyScroll<E extends HTMLElement>(signature: string | numbe
     if (!el) return;
     if (stuck.current && ours.current !== null && Math.abs(el.scrollTop - ours.current) <= 1) return;
     ours.current = null;
+    if (!moved.current && stuck.current) return; // not the reader: a late layout moved it; the next draw, resize or visible tab puts it back at the newest line
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= near;
     stuck.current = atBottom;
     if (atBottom) setUnseen(false);
@@ -32,6 +35,7 @@ export function useStickyScroll<E extends HTMLElement>(signature: string | numbe
     if (shown.current !== resetKey) {
       shown.current = resetKey;
       stuck.current = true;
+      moved.current = false;
     }
     if (stuck.current) jump(el);
     else setUnseen(true);
@@ -41,6 +45,30 @@ export function useStickyScroll<E extends HTMLElement>(signature: string | numbe
     const el = ref.current;
     if (el && stuck.current && el.scrollHeight - el.scrollTop - el.clientHeight > 1) jump(el);
   });
+  // opened in a tab nobody was looking at (no layout yet: height 0), or the box was given its height late: when the tab becomes visible or the box changes size, someone who has not scrolled yet is taken to the newest line (owner's report, 27 Dec 2026: a chat opened at its OLDEST message)
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mark = () => {
+      moved.current = true;
+    };
+    const follow = () => {
+      if (stuck.current && el.scrollHeight - el.scrollTop - el.clientHeight > 1) jump(el);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") follow();
+    };
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const e of events) el.addEventListener(e, mark, { passive: true });
+    document.addEventListener("visibilitychange", onVisible);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
+    ro?.observe(el);
+    return () => {
+      for (const e of events) el.removeEventListener(e, mark);
+      document.removeEventListener("visibilitychange", onVisible);
+      ro?.disconnect();
+    };
+  }, [jump]);
   const toBottom = React.useCallback(() => {
     const el = ref.current;
     stuck.current = true;

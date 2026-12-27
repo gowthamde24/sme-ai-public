@@ -12,7 +12,7 @@ export type { NeedsYouKind } from "@/lib/api/today";
  * The kinds that are decided on another page: their card says what it is and "Open" goes to the page that decides. The last four are Lead Desk's: a hot lead nobody has called back, a calling plan (or a task) waiting for the
  * Owner's one approval, callbacks that are due, and calling paused by a limit. The first two of them come from the API; the others are read by the page's data file (`lead-desk-today.ts`) and have no `target`.
  */
-export type ClassicKind = "quote_approval" | "followup_due" | "order_money_held" | "hot_lead_waiting" | "plan_waiting" | "callback_due" | "outreach_paused" | "prospect_waiting" | "material_quote_approval" | "campaign_approval" | "fees_overdue" | "voice_credits" | "credits_low" | "line_renewal" | "plan_upsell" | "enquired_again" | "crm_push_failing" | "indiamart_key_expired" | "two_step_off" | "phone_needs_prices" | "support_asks" | "whatsapp_payment_needed" | "auto_replies_paused" | "unknown_item";
+export type ClassicKind = "quote_approval" | "followup_due" | "order_money_held" | "hot_lead_waiting" | "plan_waiting" | "callback_due" | "outreach_paused" | "prospect_waiting" | "material_quote_approval" | "campaign_approval" | "fees_overdue" | "voice_credits" | "credits_low" | "line_renewal" | "plan_upsell" | "enquired_again" | "crm_push_failing" | "indiamart_key_expired" | "two_step_off" | "phone_needs_prices" | "support_asks" | "whatsapp_payment_needed" | "visit_change_requested" | "auto_replies_paused" | "unknown_item";
 /** `plan_upsell` (plan tiers, owner decision 4 Nov): ONE short row for the Owner and Admin of a Lead Desk workspace, "Find new retailers near you · part of AI Workforce", that opens Settings -> Plan. Made by `lead-finder-today.ts`; never counted as waiting. */
 /** `prospect_waiting` (the Lead Finder, job lead-finder part D): a new business the Researcher left for the person ("Sri Sai Constructions · fit 64 · low stock"); read by the page's data file (`lead-finder-today.ts`), its helper is the Lead Finder. */
 export type NeedsYouItem = Omit<ApiNeedsYouItem, "kind" | "target" | "agent"> & {
@@ -24,6 +24,8 @@ export type NeedsYouItem = Omit<ApiNeedsYouItem, "kind" | "target" | "agent"> & 
   count?: number;
   /** The short line of the one-line row when it is not `summary` (a prospect: "Jayanagar · 4.6★ · fit 93"; the opened card keeps `summary`). */
   rowLine?: string;
+  /** a caller asked to MOVE or CANCEL a visit (C1, 27 Dec 2026): which wish, and whether it was clear on the call (`clear` false: call first). Absent: the API's list could not be read, the row only opens the call. */
+  visitChange?: { wish: "move" | "cancel"; clear: boolean; fromAt: string | null; toAt: string | null };
   /** A Lead Finder business (owner, 5 Nov): its area, rating and fit after the name ("Jayanagar · 4.6★ · fit 93"), "Needs OK" as a small badge when it is one of the first calls, and Call / Skip on the row. */
   prospect?: { area: string | null; rating: number | null; needsOk: boolean; /** For "Call from your phone" (a tel: link); null = no number. */ phone?: string | null; /** The lead made from this business, when there is one ("Plan a visit" opens the visits page for it). */ leadId?: string | null };
 };

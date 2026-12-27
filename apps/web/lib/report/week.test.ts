@@ -97,3 +97,15 @@ describe("the sarees sent most", () => {
     expect(sareeFigures(many.map((_, i) => msg({ media: photos(`p${i}`) })), many).top).toHaveLength(5);
   });
 });
+
+describe("visits made in a period (owner, 27 Dec 2026: Today's 'booked today' and the week's 'Visits booked' must agree)", () => {
+  it("counts a visit by the day it was MADE, wherever its own day is; a cancelled one and one made before the period do not count", async () => {
+    const { visitsMadeIn } = await import("./week");
+    const range = { from: "2026-10-12", to: "2026-10-14" }; // Monday to Wednesday
+    const v = (created_at: string, status = "booked") => ({ created_at, status }) as never;
+    // IST = UTC + 5:30: 03:00Z Wed = 08:30 Wed (in); 20:00Z Mon = 01:30 Tue (in); 22:00Z Sun = 03:30 Mon (in); cancelled (out); 01:00Z Thu = 06:30 Thu (out)
+    expect(visitsMadeIn([v("2026-10-14T03:00:00Z"), v("2026-10-12T20:00:00Z"), v("2026-10-11T22:00:00Z"), v("2026-10-14T04:00:00Z", "cancelled"), v("2026-10-15T01:00:00Z")], range)).toBe(3);
+    expect(visitsMadeIn([v("2026-10-11T17:00:00Z")], range)).toBe(0); // 22:30 Sunday in India: before the week
+    expect(visitsMadeIn([], range)).toBe(0);
+  });
+});
