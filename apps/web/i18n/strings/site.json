@@ -14432,6 +14432,19 @@
   },
   "ta": "Delete your data"
  },
+ "ftr.legal": {
+  "en": "Legal",
+  "te": "చట్టపరమైనవి",
+  "hi": "कानूनी",
+  "kn": "ಕಾನೂನು",
+  "ta": "சட்டம் சார்ந்தவை",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
  "v9.ftr.26": {
   "en": "తెలుగు",
   "te": "తెలుగు",
