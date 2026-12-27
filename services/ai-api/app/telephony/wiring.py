@@ -105,6 +105,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         qualification_on=bool(getattr(settings, "qualification", False)), keep_questions=bool(getattr(settings, "could_not_answer", False)),
         hand_over_on=bool(getattr(settings, "call_hand_over", False)),
         hung_up_call_back=hung_up,
+        history_match=bool(getattr(settings, "call_history_match", False)),
         call_samples=bool(getattr(settings, "call_samples", False)),
         visit_confirm=bool(getattr(settings, "visit_confirm_whatsapp", False)),
         url_format="text" if settings.exotel_stream_url_format == "text" else "json",

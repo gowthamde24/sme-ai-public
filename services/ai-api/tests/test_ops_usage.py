@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -24,6 +26,7 @@ from app.lead_finder import packdata
 from app.lead_finder.service import LeadFinderService
 from app.lead_finder.sources import MockPlacesSource, SearchRequest, SourceResult
 from app.ops.usage import (
+    REF_KINDS,
     FakeUsageRecorder,
     PostgrestUsageRecorder,
     UsageLine,
@@ -431,6 +434,14 @@ def test_the_cap_check_fails_closed_when_the_database_cannot_answer() -> None:
     assert run_search(service).state == "failed"
     service2, _ = finder(PaidPlaces(), None)   # no ledger configured at all: a billed request is not made either
     assert run_search(service2).state == "failed"
+
+
+def test_the_words_of_the_ledger_are_the_databases_own() -> None:
+    migrations = sorted((Path(__file__).parents[3] / "supabase" / "migrations").glob("*.sql"))
+    lists = [m for f in migrations for m in re.findall(r"check \(ref_kind in \(([^)]*)\)\)", f.read_text(encoding="utf-8")) if "assistant_turn" in m]
+    assert tuple(re.findall(r"'([a-z_]+)'", lists[-1])) == REF_KINDS
+    with pytest.raises(ValueError):
+        FakeUsageRecorder().record(TENANT_ID, [UsageLine("google", "details_enterprise", 1, "details", "det-1")])
 
 
 def test_details_are_counted_one_request_per_place_and_stopped_at_the_cap() -> None:

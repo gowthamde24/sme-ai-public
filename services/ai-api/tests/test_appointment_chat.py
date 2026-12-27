@@ -22,6 +22,7 @@ T2 = datetime(2026, 11, 3, 6, 0, tzinfo=UTC)
 class FakeBooking:
     def __init__(self, **answers: Any) -> None:
         self.calls: list[tuple[str, Any]] = []
+        self.wishes: list[str] = []
         self.a = {"offer": {"offer_id": str(uuid.uuid4()), "offered": [{"n": 1, "starts_at": T1.isoformat()}, {"n": 2, "starts_at": T2.isoformat()}], "reason": None},
                   "choice": {"status": "booked", "starts_at": T1.isoformat(), "moved": False}, "cancel": {"status": "cancelled"}, "next": {"visit_id": None}, **answers}
 
@@ -33,9 +34,15 @@ class FakeBooking:
         self.calls.append(("choice", (choice, visit_id)))
         return self.a["choice"]  # type: ignore[no-any-return]
 
-    def cancel(self, token: str, tenant: uuid.UUID, lead: uuid.UUID) -> dict[str, Any]:
-        self.calls.append(("cancel", None))
-        return self.a["cancel"]  # type: ignore[no-any-return]
+    def visit_wish(self, token: str, enquiry: uuid.UUID, wish: str, choice: int | None = None) -> dict[str, Any]:
+        """The database's answer to "which visit?" (pgTAP 498): a["cancel"] for a clear cancel, a["number"] for a number, else the visit of a["next"]."""
+        if wish == "number":
+            return self.a.get("number", {"status": "none"})  # type: ignore[no-any-return]
+        cancel = wish in ("cancel", "cancel_it", "cancel_visit")
+        self.wishes.append(wish)
+        self.calls.append(("cancel" if cancel else "next", None))
+        have = {"status": "visit" if self.a["next"].get("visit_id") else "no_visit", "wish": "cancel" if cancel else wish, **self.a["next"]}
+        return {**have, "starts_at": T1.isoformat(), **self.a["cancel"]} if cancel else {**have, **self.a.get("found", {})}
 
     def next_visit(self, token: str, tenant: uuid.UUID, lead: uuid.UUID) -> dict[str, Any]:
         self.calls.append(("next", None))
@@ -240,7 +247,7 @@ def test_a_second_booking_request_tells_them_about_the_first() -> None:
 def test_cancel_cancels_their_own_visit() -> None:
     f, _ = flow()
     r = f.handle("tok", item("cancel"))
-    assert r is not None and r.text.startswith("Your visit is cancelled")
+    assert r is not None and r.text.startswith("Your visit is cancelled:\nTuesday, 3 November at 11:00 am.")   # which one
     f2, _ = flow(cancel={"status": "no_visit"})
     r2 = f2.handle("tok", item("CANCEL my booking"))
     assert r2 is not None and r2.text.startswith("I could not find a visit")
@@ -250,7 +257,7 @@ def test_telugu_goes_out_and_carries_an_english_gloss() -> None:
     f, _ = flow()
     r = f.handle("tok", item("అపాయింట్‌మెంట్ బుక్ చేయాలి"))
     assert r is not None and r.language == "te" and r.hold is False and r.gloss_en is not None and r.gloss_en.startswith("These times are free")
-    assert "1) మంగళవారం, 3 నవంబర్" in r.text
+    assert "1) Tuesday, 3 November, ఉదయం 11 గంటలకి\n2) Tuesday, 3 November, ఉదయం 11:30 కి" in r.text
 
 
 def test_every_booking_reply_goes_out_and_keeps_the_parts_of_the_english_one() -> None:

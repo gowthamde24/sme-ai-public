@@ -20,7 +20,8 @@ from app.outbox.service import DISPATCH_BATCH, MediaSigner, VoiceMaker, dispatch
 from app.scheduler.repository import SchedulerRepository
 from app.suppression.exit_check import ExitCheck
 from app.tenancy.repository import TokenRejected
-from app.visits import confirm_texts, texts
+from app.visits import texts
+from app.visits.confirm_send import send_args
 
 logger = logging.getLogger("app.scheduler.tick")
 
@@ -155,33 +156,12 @@ def _confirm_bookings(repository: SchedulerRepository, token: str, tenant_id: uu
             tally.reminders += 1
 
 
-def visit_confirmation_id(visit_id: uuid.UUID, starts_at: datetime, set_at: str, language: str, *, again: bool = False) -> uuid.UUID:
-    """One message for one booked time, however many workers ask; a visit that was moved away and back again is a new booking of that time (`set_at`). `again`: the one new attempt after WhatsApp did not deliver the first, a message of its own."""
-    return uuid.uuid5(uuid.NAMESPACE_URL, f"sme-ai-visit-booked:{visit_id}:{starts_at.isoformat()}:{set_at}:{language}{':again' if again else ''}")
-
-
 def _confirm_every_booking(repository: SchedulerRepository, token: str, tenant_id: uuid.UUID, tally: Tally) -> None:
     """VISIT_CONFIRM_WHATSAPP, instead of _confirm_bookings: every booking, whoever made it. The database decides who gets a message and how: the words made here go only into a chat the customer has open, else an approved
     template goes with this visit's own time."""
     for item in repository.visit_confirmations_due(token, tenant_id):
         try:
-            visit_id = uuid.UUID(str(item["visit_id"]))
-            starts_at = datetime.fromisoformat(str(item["starts_at"]).replace("Z", "+00:00"))
-            if starts_at.tzinfo is None:
-                raise ValueError("unexpected confirmation")
-            language = confirm_texts.language_of(str(item.get("language") or "en"))
-            answer = repository.visit_confirmation_send(
-                token,
-                {
-                    "p_tenant_id": str(tenant_id),
-                    "p_visit_id": str(visit_id),
-                    "p_starts_at": starts_at.isoformat(),
-                    "p_message_id": str(visit_confirmation_id(visit_id, starts_at, str(item.get("time_set_at") or ""), language, again=item.get("attempt") == 2)),
-                    "p_body": confirm_texts.render(language, starts_at, business=item.get("business"), address=item.get("address"), maps_url=item.get("maps_url"), moved=item.get("moved") is True),
-                    "p_language": language,
-                    "p_uncertain": not confirm_texts.is_approved(language),
-                },
-            )
+            answer = repository.visit_confirmation_send(token, send_args(tenant_id, item))
         except TokenRejected:
             raise
         except Exception as exc:  # one odd visit must not hold back the others

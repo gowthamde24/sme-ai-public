@@ -64,6 +64,7 @@ vi.mock("@/components/v2/app/topups/LazyTopups", async () => ({ TopupControls: (
 vi.mock("@/components/v2/app/settings/LazyAssistantActivity", async () => ({ AssistantActivity: (await import("@/components/v2/app/settings/AssistantActivity")).AssistantActivity }));
 vi.mock("@/components/v2/app/prospects/LazyFinderSettingsForm", async () => ({ FinderSettingsForm: (await import("@/components/v2/app/prospects/FinderSettingsForm")).FinderSettingsForm }));
 vi.mock("@/components/v2/app/assistant/LazyCallSettingsAdvanced", async () => ({ CallSettingsAdvanced: (await import("@/components/v2/app/assistant/CallSettingsAdvanced")).CallSettingsAdvanced }));
+vi.mock("@/lib/api/new-versions", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/new-versions")>(), ["listNewVersions"]));
 vi.mock("@/lib/api/outreach", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/outreach")>(), ["listBatches", "getBatch", "getBatchItems", "listRules", "listHandoffs", "getOutreachReport", "getPolicy"]));
 vi.mock("@/lib/api/lead-desk", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/lead-desk")>(), ["listDeskLeads", "getTouches", "listLeadArrivals"]));
 // design system v6 (Today): the band, the day-one checklist, "Your day" and "Your assistant is working on" are lazy chunks on a real page; the snapshot draws them at once (the phone's bottom bar is client-only: nothing in the text)

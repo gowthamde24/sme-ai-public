@@ -12,6 +12,7 @@ import type { PreviewChoice } from "@/lib/screens/preview";
 
 import { ApiRequestError, parseMe } from "@/lib/api/client";
 import { parseHelpList, parseHelpTicket } from "@/lib/api/help-tickets";
+import type { NewVersions, VersionState } from "@/lib/api/new-versions";
 import { parseNewJobSheet } from "@/lib/api/job-templates";
 import { parseItemTypes } from "@/lib/api/item-types";
 import { parseQuotePolicyVersions } from "@/lib/api/quote-policies";
@@ -1034,7 +1035,7 @@ add({ id: "join", roles: ["sales"], render: async () => (await import("@/app/app
 const WA_ACCOUNT = { configured: true, status: "active", waba_id: "123456789", phone_number_id: "987654321", display_phone: "+91 98765 43210", coexistence: false, token_ref: "SHOP_TOKEN", token_available: true, updated_at: "2026-10-06T03:00:00Z" };
 const WA_TEMPLATES = { templates: [{ id: "55555555-aaaa-4aaa-8aaa-0000000000b1", name: "shop_update", language: "te", category: "utility", purpose: "followup", body: "x {{1}} y", status: "approved", updated_at: "2026-10-06T03:00:00Z" }] };
 // the API of C1 #1719: the number's use is not answered yet, and one number is ignored (the Owner's list on the page)
-const waHandlers = (role: Role, account: Record<string, unknown> = { ...WA_ACCOUNT, number_use: null }) => ({ ...base(role), getWhatsappAccount: () => parseAccount(account), getConnectConfig: () => null, listTemplates: () => parseTemplates(WA_TEMPLATES), listIgnoredNumbers: () => [{ id: "77777777-7777-4777-8777-777777777771", last3: "718", createdAt: "2026-12-23T10:00:00Z" }] });
+const waHandlers = (role: Role, account: Record<string, unknown> = { ...WA_ACCOUNT, number_use: null }) => ({ ...base(role), getWhatsappAccount: () => parseAccount(account), getConnectConfig: () => null, listTemplates: () => parseTemplates(WA_TEMPLATES), listNewVersions: () => ({ toSend: 0, messages: [] }), listIgnoredNumbers: () => [{ id: "77777777-7777-4777-8777-777777777771", last3: "718", createdAt: "2026-12-23T10:00:00Z" }] });
 add({ id: "whatsapp-connected", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/page")).default(props({})), handlers: (role) => waHandlers(role) });
 add({ id: "whatsapp-not-connected", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/page")).default(props({})), handlers: (role) => ({ ...waHandlers(role, { configured: false, status: "none" }), listTemplates: () => parseTemplates({ templates: [] }) }) });
 add({ id: "whatsapp-needs-attention", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/page")).default(props({})), handlers: (role) => waHandlers(role, { ...WA_ACCOUNT, token_available: false, status: "pending" }) });
@@ -1047,6 +1048,11 @@ add({ id: "whatsapp-signup-not-ready", ...waSignup(WA_SIGNUP({ available: false,
 add({ id: "whatsapp-sales", roles: ["sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/page")).default(props({})), handlers: (role) => waHandlers(role) });
 // the message templates are the third tab of Chats (owner, 16 Nov); the old address on the WhatsApp page sends there
 add({ id: "chats-templates", roles: ["owner", "admin", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/chats/templates/page")).default(props({})), handlers: (role) => waHandlers(role) });
+// new words for messages the business already uses: ready to send, and later Telugu approved, Hindi waiting, Kannada refused
+const NEW_VERSIONS = (states: [VersionState, "new" | "old", string | null][], toSend: number): NewVersions => ({ toSend, messages: (["visit_reminder", "visit_booked"] as const).map((replaces) => ({ replaces, languages: (["te", "hi", "kn"] as const).map((language, i) => ({ language, text: "Hello {{1}}, {{2}}: {{3}}.", state: states[i][0], inUse: states[i][1], rejectCode: states[i][2] })) })) });
+const versionsScreen = (data: NewVersions) => ({ roles: ["owner", "admin"] as Role[], render: async () => (await import("@/app/app/tenants/[tenantId]/chats/templates/page")).default(props({})), handlers: (role: Role) => ({ ...waHandlers(role), listNewVersions: () => data }) });
+add({ id: "chats-templates-new-versions", ...versionsScreen(NEW_VERSIONS([["new", "old", null], ["new", "old", null], ["new", "old", null]], 6)) });
+add({ id: "chats-templates-new-versions-answered", ...versionsScreen(NEW_VERSIONS([["approved", "new", null], ["waiting", "old", null], ["refused", "old", "INVALID_FORMAT"]], 0)) });
 add({ id: "chats-templates-unreadable", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/chats/templates/page")).default(props({})), handlers: (role) => ({ ...waHandlers(role), listTemplates: () => { throw new ApiRequestError(429, "rate_limited", "x", undefined, undefined, 20); } }) });
 add({ id: "whatsapp-templates-old-address", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/templates/page")).default(props({})) as unknown as Promise<ReactElement>, handlers: (role) => waHandlers(role) }); // a moved address: the harness records the redirect
 const LEAD_ID = "33333333-aaaa-4aaa-8aaa-000000000001";

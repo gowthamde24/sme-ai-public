@@ -9,12 +9,16 @@
     PUT  /v1/tenants/{t}/whatsapp/account                        Owner + 2FA     {waba_id, phone_number_id, display_phone?, coexistence, token_ref}   (what Embedded Signup returns)
     POST /v1/tenants/{t}/whatsapp/account/activate | disable     Owner + 2FA
     GET  /v1/tenants/{t}/whatsapp/templates                      Owner/Admin
+    GET  /v1/tenants/{t}/whatsapp/templates/new-versions         Owner/Admin    messages of ours with new words, and what WhatsApp says to each language
+    POST /v1/tenants/{t}/whatsapp/templates/new-versions/submit  Owner/Admin    send those (only those) for review; pressing twice sends once
     PUT  /v1/tenants/{t}/whatsapp/templates/{id}                 Owner/Admin    {name, language, category, purpose, body}  (a draft; editing resets to draft)
     POST /v1/tenants/{t}/whatsapp/templates/{id}/status          Owner/Admin    {status}   what Meta decided (or "submitted")
     POST /v1/tenants/{t}/whatsapp/templates/{id}/submit          Owner/Admin    ask Meta to review it (needs the token)
     GET  /v1/tenants/{t}/conversations?limit=&before=            Owner/Admin/Sales  the chat inbox
     GET  /v1/tenants/{t}/conversations/{lead_id}?limit=&before=  the thread
     POST /v1/tenants/{t}/conversations/{lead_id}/read            mark it read
+    GET | PATCH /v1/tenants/{t}/conversations/{lead_id}/settings the settings for this one customer (PATCH: Owner/Admin)
+    GET  /v1/tenants/{t}/conversations/{lead_id}/media?limit=&cursor=  the photos we sent in this chat
   A REPLY is the existing POST /v1/tenants/{t}/outbox/messages with category "reply_to_inbound" (the policy, the approval and the blocks are the outbox's).
 """
 
@@ -23,7 +27,8 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from datetime import datetime
+from collections.abc import Collection
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
@@ -43,13 +48,14 @@ from app.integrations.ratelimit import SlidingWindow
 from app.outbox import service as outbox_service
 from app.suppression import service as suppression
 from app.tenancy.models import Role
-from app.tenancy.repository import RepositoryError
+from app.tenancy.repository import InvalidInput, RepositoryError
 from app.whatsapp import first_templates, not_sent, webhook
 from app.whatsapp.models import (
     AccountIn,
     ChatAssistantIn,
     ChatDoneIn,
     ConnectIn,
+    CustomerSettingsIn,
     NumberUseIn,
     RequestIdIn,
     TemplateIn,
@@ -293,6 +299,10 @@ def _templates_after_connect(wa: Any, ctx: TenantContext) -> None:
     try:
         made = _seed_drafts(wa, ctx, AUTO_LANGUAGES)
         out = _submit_all_drafts(wa, ctx, AUTO_LANGUAGES)
+        new = first_templates.new_versions()   # the visit messages' spoken words: Hindi and Kannada too (owner, 27 Dec 2026)
+        made += _seed_drafts(wa, ctx, first_templates.LANGUAGES, only=new)
+        more = _submit_all_drafts(wa, ctx, tuple(x for x in first_templates.LANGUAGES if x not in AUTO_LANGUAGES), only=new)
+        out = {"submitted": out["submitted"] + more["submitted"], "refused": out["refused"] + more["refused"], "renamed": out["renamed"] + more["renamed"]}
         logger.info("whatsapp: after Connect, %d drafts made, %d templates sent for review, %d refused, %d renamed (by user %s, workspace %s)", made, out["submitted"], out["refused"], len(out["renamed"]), ctx.principal.user_id, ctx.tenant.id)
     except Exception as exc:  # noqa: BLE001 - only the class is logged; the owner presses the button himself
         logger.error("whatsapp: sending the templates after Connect stopped: %s", exc.__class__.__name__)
@@ -402,7 +412,9 @@ MAX_RENAMES = 5   # _v2 .. _v6
 
 def _to_meta(wa: Any, ctx: TenantContext, account: dict[str, Any], token: str, template: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
     """Ask Meta to review one template: (None, renamed_to) when Meta took it, else (why it did not, None). Meta knows a template by its `meta_name` when it has one. When Meta says the name is TAKEN in that language
-    the name gets the next suffix (_v2, _v3, ...) and is tried again (owner, 16 Nov 2026: not a manual database step); the name that was accepted is kept on the template and returned as `renamed_to`."""
+    the name gets the next suffix (_v2, _v3, ...) and is tried again (owner, 16 Nov 2026: not a manual database step); the name that was accepted is kept on the template and returned as `renamed_to`.
+    One of our NEW VERSIONS (first_templates.new_versions) whose name is taken by the very same words is already there: an earlier press whose answer was lost, two presses at once, or the same WhatsApp account connected
+    again. It is taken as submitted and never sent a second time under another name."""
     base = _SUFFIX.sub("", str(template.get("meta_name") or template["name"]))
     tried = str(template.get("meta_name") or template["name"])
     candidates = [tried] + [f"{base}_v{n}" for n in range(2, 2 + MAX_RENAMES) if f"{base}_v{n}" != tried and (n > 2 or tried == base)]
@@ -413,7 +425,14 @@ def _to_meta(wa: Any, ctx: TenantContext, account: dict[str, Any], token: str, t
             token,
             {"name": name, "category": str(template["category"]).upper(), "language": template["language"], "components": first_templates.meta_components(template)},
         )
-        if result.ok:
+        why = None if result.ok else refusal(result)
+        if why is not None and why["code"] == "name_exists" and template["name"] in first_templates.new_versions():
+            answered, words = wa.graph.template_body(str(account["waba_id"]), token, name, str(template["language"]))
+            if not answered:
+                return {**why, "code": "unavailable", "reason": "WhatsApp did not answer. Try again in a minute."}, None
+            if words is not None and words.strip() == str(template["body"]).strip():
+                why = None
+        if why is None:
             renamed = name if name != (template.get("meta_name") or template["name"]) else None
             if name != template["name"] and name != template.get("meta_name"):
                 wa.repository.template_save(
@@ -423,18 +442,18 @@ def _to_meta(wa: Any, ctx: TenantContext, account: dict[str, Any], token: str, t
                 )
             wa.repository.template_set_status(ctx.principal.token, ctx.tenant.id, uuid.UUID(str(template["id"])), "submitted")
             return None, renamed
-        last = refusal(result)
+        last = why
         if last["code"] != "name_exists":
             return last, None
     return {**(last or {"code": "name_exists", "reason": "", "meta_code": None, "meta_subcode": None, "meta_message": None}), "reason": (last or {}).get("reason", "") + f" Tried {candidates[0]} to {candidates[-1]}."}, None
 
 
-def _seed_drafts(wa: Any, ctx: TenantContext, wanted: tuple[str, ...]) -> int:
-    """Create the catalogue's drafts that this workspace does not have yet (any status counts as "has"); returns how many were made."""
+def _seed_drafts(wa: Any, ctx: TenantContext, wanted: tuple[str, ...], *, only: Collection[str] | None = None) -> int:
+    """Create the catalogue's drafts that this workspace does not have yet (any status counts as "has"), of these names when given; returns how many were made."""
     have = {(t["name"], t["language"]) for t in wa.repository.template_list(ctx.principal.token, ctx.tenant.id)}
     created = 0
     for d in first_templates.drafts(wanted):
-        if (d["name"], d["language"]) in have:
+        if (d["name"], d["language"]) in have or (only is not None and d["name"] not in only):
             continue
         wa.repository.template_save(
             ctx.principal.token,
@@ -455,14 +474,14 @@ def seed_first_templates(ctx: OwnerAdmin, runtime: RuntimeDep, languages: Annota
     return {"created": created, "templates": wa.repository.template_list(ctx.principal.token, ctx.tenant.id)}
 
 
-def _submit_all_drafts(wa: Any, ctx: TenantContext, languages: tuple[str, ...] | None = None) -> dict[str, Any]:
-    """Send every DRAFT template of this workspace (of these languages, when given) to Meta, one call each: how many Meta took, how many it refused, which were taken under a new name."""
+def _submit_all_drafts(wa: Any, ctx: TenantContext, languages: tuple[str, ...] | None = None, *, only: Collection[str] | None = None) -> dict[str, Any]:
+    """Send every DRAFT template of this workspace (of these languages, of these names, when given) to Meta, one call each: how many Meta took, how many it refused, which were taken under a new name."""
     account, token = _meta_account(wa, ctx)
     sent = 0
     failed: list[dict[str, Any]] = []
     renamed: list[dict[str, Any]] = []   # templates Meta took under a new name because the name was taken
     for t in wa.repository.template_list(ctx.principal.token, ctx.tenant.id):
-        if t.get("status") != "draft" or (languages is not None and t.get("language") not in languages):
+        if t.get("status") != "draft" or (languages is not None and t.get("language") not in languages) or (only is not None and t.get("name") not in only):
             continue
         why, renamed_to = _to_meta(wa, ctx, account, token, t)
         if why is None:
@@ -495,6 +514,67 @@ def submit_drafts(ctx: OwnerAdminStrong, runtime: RuntimeDep, body: ConfirmIn | 
     wa = _wa(runtime)
     _confirmed(wa, ctx, body)
     return _submit_all_drafts(wa, ctx)
+
+
+# ---- new words for messages this business already uses (27 Dec 2026)
+NEW_STATE = {"submitted": "waiting", "approved": "approved", "rejected": "refused", "paused": "stopped", "disabled": "stopped"}   # no row or a draft: "new"
+APPROVED_SHOWN_FOR = timedelta(days=7)   # once every new version is approved the block stays this long
+
+
+def _lately(at: Any) -> bool:
+    try:
+        when = datetime.fromisoformat(str(at))
+    except ValueError:
+        return False
+    return when > datetime.now(UTC) - APPROVED_SHOWN_FOR if when.tzinfo is not None else False
+
+
+def _new_versions(wa: Any, ctx: TenantContext) -> dict[str, Any]:
+    """The messages of ours with new words, for a business with a connected number: each language's words, its state and which version customers get now. Empty when there is nothing to send and nothing to wait for:
+    a business that connected after the new words has no old ones, and one whose new ones were all approved a week ago is done."""
+    account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
+    if not account.get("configured") or account.get("number_moved") is True or account.get("status") == "disabled":
+        return {"to_send": 0, "messages": []}
+    rows = {(t["name"], t["language"]): t for t in wa.repository.template_list(ctx.principal.token, ctx.tenant.id)}
+    pairs = first_templates.new_versions()
+    had_old = any((old, lang) in rows for old in pairs.values() for lang in first_templates.LANGUAGES if lang != "en")
+    messages: list[dict[str, Any]] = []
+    to_send, settled = 0, True
+    for new, old in pairs.items():
+        languages: list[dict[str, Any]] = []
+        for d in first_templates.drafts():
+            if d["name"] != new:
+                continue
+            row, before = rows.get((new, d["language"])), rows.get((old, d["language"]))
+            state = NEW_STATE.get(str((row or {}).get("status")), "new")
+            to_send += state == "new"
+            settled = settled and state == "approved" and not _lately((row or {}).get("updated_at"))
+            in_use = "new" if state == "approved" else "old" if (before or {}).get("status") == "approved" else None
+            languages.append({"language": d["language"], "text": (row or d)["body"], "state": state, "reject_code": (row or {}).get("reject_code") if state in ("refused", "stopped") else None, "in_use": in_use})
+        messages.append({"name": new, "replaces": old, "languages": languages})
+    if to_send == 0 and (settled or not had_old):
+        return {"to_send": 0, "messages": []}
+    return {"to_send": to_send, "messages": messages}
+
+
+@router.get("/whatsapp/templates/new-versions")
+def list_new_versions(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Our own messages that got new words: `{to_send, messages: [{name, replaces, languages: [{language, text, state: new | waiting | approved | refused | stopped, reject_code, in_use: new | old | null}]}]}`.
+    The approved old version stays in use until the new one is approved in that language. No messages = nothing to show."""
+    return _new_versions(_wa(runtime), ctx)
+
+
+@router.post("/whatsapp/templates/new-versions/submit")
+def submit_new_versions(ctx: OwnerAdminStrong, runtime: RuntimeDep, body: ConfirmIn | None = None) -> dict[str, Any]:
+    """Send the new versions (only those: never another draft, never a message already sent or approved) to Meta for review. Pressing again sends only what Meta has not taken yet. Without the authenticator:
+    `{"confirm": true}` (422 confirm_required)."""
+    wa = _wa(runtime)
+    _confirmed(wa, ctx, body)
+    _meta_account(wa, ctx)   # 409 before a draft is made
+    names = first_templates.new_versions()
+    _seed_drafts(wa, ctx, first_templates.LANGUAGES, only=names)
+    out = _submit_all_drafts(wa, ctx, only=names)
+    return {"submitted": out["submitted"], "refused": out["refused"], "failed": out["failed"], "templates": out["templates"], **_new_versions(wa, ctx)}
 
 
 @router.post("/whatsapp/templates/sync")
@@ -651,6 +731,36 @@ def undo_ignored_number(ignored_id: str, ctx: OwnerOnly, runtime: RuntimeDep) ->
 def set_chat_assistant(lead_id: str, body: ChatAssistantIn, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, Any]:
     """The assistant on or off for ONE chat (Owner, Admin, Sales). Off: it does not answer this customer's messages on its own and a person does; the inbox says `handled_by: needs_you` while the customer waits."""
     return dict(_wa(runtime).repository.conversation_set_assistant(ctx.principal.token, ctx.tenant.id, _id(lead_id), body.enabled))
+
+
+@router.get("/conversations/{lead_id}/settings")
+def get_customer_settings(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, Any]:
+    """The settings for this one customer beside the shop's usual (docs/contracts/customer-chat-settings.md)."""
+    return dict(_wa(runtime).repository.customer_settings_get(ctx.principal.token, ctx.tenant.id, _id(lead_id)))
+
+
+@router.patch("/conversations/{lead_id}/settings")
+def set_customer_settings(lead_id: str, body: CustomerSettingsIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Automatic replies off for this customer, or their own number of messages a day. Owner or Admin; audited. STOP, consent, quiet hours and the guard of 100 automatic messages a day are not touched."""
+    limit = body.daily_limit
+    return dict(_wa(runtime).repository.customer_settings_set(ctx.principal.token, ctx.tenant.id, _id(lead_id), body.assistant, limit.mode if limit else None, limit.value if limit else None))
+
+
+@router.get("/conversations/{lead_id}/media")
+def list_chat_media(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 30, cursor: Annotated[str | None, Query(max_length=60)] = None) -> dict[str, Any]:
+    """The photos this business sent in one chat, newest first, with short-lived addresses signed with the caller's own token. What a customer sends is not stored, so it is not here."""
+    lead, after = _id(lead_id), parse_uuid(cursor) if cursor is not None else None
+    if cursor is not None and after is None:
+        raise ApiError(422, "invalid_cursor", "That page marker is not valid.")
+    try:
+        rows = _wa(runtime).repository.conversation_media(ctx.principal.token, ctx.tenant.id, lead, after, limit + 1)
+    except InvalidInput:
+        raise ApiError(422, "invalid_cursor", "That page marker is not valid.") from None   # everything else was checked here: the marker is of another chat
+    page = rows[:limit]
+    urls = catalogue_service.sign_urls(runtime.catalogue_storage, ctx.principal.token, [r for r in page if not r.get("removed")])
+    items = [{"id": r["id"], "kind": "photo", "message_id": r["message_id"], "at": r["at"], "status": r["status"], "name": r.get("name"),
+              "thumb_url": urls.get(str(r.get("thumb_path"))), "url": urls.get(str(r.get("path")))} for r in page]
+    return {"items": items, "next_cursor": items[-1]["id"] if len(rows) > limit else None}
 
 
 @router.post("/conversations/{lead_id}/done")

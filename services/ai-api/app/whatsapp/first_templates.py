@@ -73,6 +73,12 @@ def drafts(languages: tuple[str, ...] = LANGUAGES, *, include_unreviewed: bool =
     return out
 
 
+def new_versions() -> dict[str, str]:
+    """{the new template's name: the one it takes over from}. An approved template is never edited: new words are a template of their own, and the old one stays in use until Meta has approved the new one in that
+    language. Which one goes is decided in the database (app.wa_template_newer, migration 20261231998851, holds the same pairs; a test compares them)."""
+    return {str(t["name"]): str(t["replaces"]) for t in load() if t.get("replaces")}
+
+
 def template_id(tenant_id: uuid.UUID, name: str, language: str) -> uuid.UUID:
     """The same draft of the same workspace always has the same id, so seeding twice changes nothing."""
     return uuid.uuid5(NAMESPACE, f"{tenant_id}|{name}|{language}")

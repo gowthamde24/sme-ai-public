@@ -8,11 +8,12 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from app.display_name import person_title, real_name, without_marker
 from app.errors import not_found
 from app.tenancy.repository import UpstreamError
+from app.visits import texts
 from app.visits.models import (
     WEEKDAYS,
     DayHours,
@@ -203,6 +204,14 @@ def message_id(
         uuid.NAMESPACE_URL,
         f"sme-ai-visit-message:{visit_id}:{kind}:{starts_at.isoformat()}:{language}:{advance_paise or 0}",
     )
+
+
+def confirmation_ids(visit_id: uuid.UUID, starts_at: datetime, advance_paise: int | None) -> frozenset[uuid.UUID]:
+    """Every id a confirmation of this visit at this time can have: made by a person, in any language, or (no advance) by the worker while VISIT_CONFIRM_WHATSAPP is off (scheduler/tick.py `confirmation_message_id`)."""
+    made = {message_id(visit_id, "confirmation", starts_at, language, advance_paise) for language in get_args(texts.Language)}
+    if not advance_paise:
+        made |= {uuid.uuid5(uuid.NAMESPACE_URL, f"sme-ai-visit-auto-confirmation:{visit_id}:{starts_at.isoformat()}:{language}") for language in get_args(texts.Language)}
+    return frozenset(made)
 
 
 def offer_message_id(request_id: uuid.UUID, language: str) -> uuid.UUID:

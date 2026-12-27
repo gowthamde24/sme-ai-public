@@ -4,6 +4,7 @@ import { PartProblem } from "@/components/v2/app/cc/PartProblem";
 import { ADMINS } from "@/components/v2/app/nav";
 import { ApiDownV2, NotShownV2, PageTop } from "@/components/v2/app/parts";
 import { pageMain } from "@/components/v2/app/ui";
+import { NewVersions } from "@/components/v2/app/whatsapp/NewVersions";
 import { TemplatesList } from "@/components/v2/app/whatsapp/TemplatesList";
 import { appT } from "@/i18n/app";
 import { partsWords, wordsFor } from "@/i18n/app-words";
@@ -12,12 +13,13 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { settle } from "@/lib/api/part";
+import { listNewVersions } from "@/lib/api/new-versions";
 import { listTemplates } from "@/lib/api/whatsapp";
 import { requireUser } from "@/lib/auth/session";
 import { BRAND_NAME } from "@/design/brand";
 import { templatesPlain } from "@/lib/screens/flag";
 
-import { createTemplateAction, submitDraftsAction, submitTemplateAction, syncTemplatesAction } from "./actions";
+import { createTemplateAction, submitDraftsAction, submitNewVersionsAction, submitTemplateAction, syncTemplatesAction } from "./actions";
 
 export const metadata = { title: `Templates · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -42,9 +44,10 @@ export default async function TemplatesPage({ params }: PageProps<"/app/tenants/
   const lang = await getLang();
   const t = appT(lang);
   if (!(ADMINS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("chats6.tab.templates")} message={t("int.admins_only")} />;
-  let templates;
+  let templates, versions;
   try {
-    templates = await settle(() => listTemplates(user.accessToken, tenantId));
+    // the new versions are an extra: an API that does not have them yet, or does not answer, shows the page as before
+    [templates, versions] = await Promise.all([settle(() => listTemplates(user.accessToken, tenantId)), settle(() => listNewVersions(user.accessToken, tenantId))]);
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     escalate(error);
@@ -55,6 +58,7 @@ export default async function TemplatesPage({ params }: PageProps<"/app/tenants/
     <main className={pageMain} lang={lang}>
       <PageTop title={t(templatesPlain() ? "wa.tpl.plain.title" : "chats6.tab.templates")} sub={t("chats6.tab.templates.sub")} />
       <div className="mt-6 flex max-w-3xl flex-col gap-5">
+        {versions.ok && versions.data.messages.length > 0 ? <NewVersions words={words} data={versions.data} business={tenant.name} submit={submitNewVersionsAction.bind(null, tenantId)} /> : null}
         {templates.ok ? (
           <TemplatesList
             plain={templatesPlain()}

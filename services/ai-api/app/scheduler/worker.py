@@ -22,7 +22,8 @@ import httpx
 from app.ai_team.repository import PostgrestAiTeamRepository
 from app.ai_team.standup_runner import StandupRunner
 from app.autoreply.runner import AutoReplyRunner
-from app.autoreply.wiring import build_auto_reply
+from app.autoreply.visit_words import VisitWordsRunner
+from app.autoreply.wiring import build_auto_reply, build_visit_words
 from app.awayreply.repository import PostgrestAwayReplyRepository
 from app.awayreply.runner import AwayReplyRunner
 from app.billing.alerts import UsageAlerts
@@ -160,6 +161,7 @@ class Worker:
         support_ask_mail: SupportAskMails | None = None,
         welcome_mail: WelcomeMail | None = None,
         auto_reply: AutoReplyRunner | None = None,
+        visit_words: VisitWordsRunner | None = None,
         away_reply: AwayReplyRunner | None = None,
         lead_reader: LeadReadRunner | None = None,
         places_expiry: PlacesExpiry | None = None,
@@ -230,6 +232,7 @@ class Worker:
         self._welcome_mail = welcome_mail   # WELCOME_MAIL: the founder welcome mail, once per person after the account setup (count-only logs)
         # job DY: the assistant's automatic answers to customers' WhatsApp messages (workspaces whose Owner switched it on); runs BEFORE the dispatch so an answer goes in the same tick
         self._auto_reply = auto_reply
+        self._visit_words = visit_words   # RESCHEDULE / CANCEL after our own visit message, whatever the business's reply switches are
         # the "assistant is away" reply (migration 20261231997901): for a workspace whose Owner switched it on, a saved text to a customer nothing will answer by itself; after the automatic reply, before the dispatch
         self._away_reply = away_reply
         # owner decision 31 Oct 2026: the AI lead reader fills the profile of a new WhatsApp lead (and of one whose key fields are still empty), low confidence; the database decides who may be read
@@ -274,6 +277,7 @@ class Worker:
         """One tick. Never raises: a failed tick is logged (by class name only) and answered with None."""
         try:
             token = self._session.token()
+            self._visit_words_pass(token)   # first: what it answers, the usual reply leaves alone
             self._auto_reply_pass(token)
             self._away_reply_pass(token)
             self._lead_reader_pass(token)
@@ -469,6 +473,16 @@ class Worker:
             raise
         except Exception as exc:
             logger.error("closed lines pass crashed: %s", exc.__class__.__name__)
+
+    def _visit_words_pass(self, token: str) -> None:
+        if self._visit_words is None:
+            return
+        try:
+            self._visit_words.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("visit-words pass crashed: %s", exc.__class__.__name__)
 
     def _auto_reply_pass(self, token: str) -> None:
         if self._auto_reply is None:
@@ -833,6 +847,7 @@ def build_worker(settings: Settings) -> Worker:
     secret_key = hmac_key.get_secret_value().encode() if hmac_key else None
     block_check = for_worker(settings.signup_bounces, secret_key, config.rest_url, config.anon_key, session.token)   # SIGNUP_BOUNCES
     adapter = metered(adapter, PostgrestUsageRecorder(RpcClient(config.rest_url, config.anon_key, timeout=USAGE_TIMEOUT_S), session))   # each WhatsApp send Meta accepted is a line of the provider usage ledger
+    reply_usage = PostgrestUsageRecorder(RpcClient(config.rest_url, config.anon_key, timeout=USAGE_TIMEOUT_S), session)   # the tokens of the automatic replies; its own recorder: a refused line here does not silence the one above
     storage = HttpStorageClient(f"{config.supabase_url}/storage/v1", config.anon_key)
     vapid = build_vapid(settings)
     repository = PostgrestSchedulerRepository(config.rest_url, config.anon_key)
@@ -856,7 +871,8 @@ def build_worker(settings: Settings) -> Worker:
         task_calls=build_task_calls_pass(settings),
         return_calls=build_return_calls_pass(settings),
         phone_numbers=build_phone_numbers(settings, config.rest_url, config.anon_key, build_workspace_secrets(settings, config.rest_url, config.anon_key)),
-        auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key),
+        auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key, reply_usage),
+        visit_words=build_visit_words(settings, config.rest_url, config.anon_key),
         away_reply=AwayReplyRunner(PostgrestAwayReplyRepository(config.rest_url, config.anon_key)),
         lead_reader=build_lead_reader(settings, config.rest_url, config.anon_key),
         places_expiry=PlacesExpiry.over_rpc(config.rest_url, config.anon_key),

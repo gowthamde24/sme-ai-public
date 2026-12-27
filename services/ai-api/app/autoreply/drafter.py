@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import secrets
+import uuid
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -22,6 +23,7 @@ from app.display_name import first_name_or_none
 from app.knowledge.prompt import facts_block
 from app.not_answered.questions import CHAT_RULE
 from app.opening.honesty import HONESTY_RULE
+from app.ops.usage import UsageLine, UsageRecorder, record_best_effort
 
 logger = logging.getLogger("app.autoreply.drafter")
 ANTHROPIC = "https://api.anthropic.com/v1/messages"
@@ -33,6 +35,14 @@ QUALIFY = (
     "When you cannot give what the customer asked for (a price, availability, a date), do not stop at 'I will ask the owner'. Say the owner will reply, and ask ONE or TWO short questions that help the owner answer: "
     "what exactly they need (size, thickness, design, quantity, model), where it is to be delivered, and when they need it. Pick the one or two that matter most for this business and this message, use the business notes "
     "below to choose them when they exist, and never ask for something the customer already said. Never ask for a phone number, a full address, an ID, a payment or a document. Never ask more than two questions."
+)
+
+
+# one rule for every language and every business type (owner, 27 Dec 2026: "not only for this, but for every automated messages")
+SPOKEN = (
+    "HOW IT IS WRITTEN, in every language: the way people really talk and chat every day, never the way a book, a notice or a translation is written. Short sentences and spoken verb forms; no literary or Sanskritised word where an "
+    "everyday one exists. Keep the common English words people really say (visit, time, order, message, confirm, book, thank you): in English letters inside Telugu, in the language's own letters inside Hindi, Kannada and the "
+    "others. The sentence itself stays in the customer's language and script. A polite word (such as అండి or जी) at most once in the whole message."
 )
 
 
@@ -64,6 +74,7 @@ def build_prompt(context: dict[str, Any], language: Language) -> tuple[str, str]
         [
             f"You are {assistant}, the AI assistant of {business}, answering a customer on WhatsApp for the owner. Write ONE short message (at most four short sentences), warm and plain, in {LANGUAGE_NAMES[language]} "
             "(the customer's language; English words the customer used may stay).",
+            SPOKEN,
             "Answer only from the approved facts below. If the answer is not there, say you will ask the owner and they will reply. NEVER state a price, a discount, a total or a date you were not given, and NEVER promise anything "
             "(delivery, stock, a visit, a refund). Do not claim to be a person. Do not invent a name for the business owner.",
             HONESTY_RULE,
@@ -140,8 +151,10 @@ def _product(value: Any) -> str | None:
 
 
 class AnthropicDrafter:
-    def __init__(self, key: str, model: str, *, client: httpx.Client | None = None, max_tokens: int = 400) -> None:
+    def __init__(self, key: str, model: str, *, client: httpx.Client | None = None, max_tokens: int = 400, usage: UsageRecorder | None = None) -> None:
         self._key, self._model, self._max_tokens = key, model, max_tokens
+        self._usage = usage   # what the replies cost us, per business (the provider usage ledger); None: not recorded
+        self._spent = (0, 0)   # tokens in and out of the draft being made
         self._client = client or httpx.Client(timeout=httpx.Timeout(30.0, connect=10.0))
 
     def __repr__(self) -> str:
@@ -149,12 +162,32 @@ class AnthropicDrafter:
 
     def draft(self, context: dict[str, Any]) -> Draft | None:
         """One draft. A reply with the model's own notes in it ("The customer asked in Hindi, so ...") is asked for once more; when that has them too there is no draft, and the owner answers."""
-        for _ in range(2):
-            made = self._draft(context)
-            if made is None or not own_thoughts.has_thoughts(made.text, made.language):
-                return made
-            logger.warning("autoreply: the reply held the model's own notes")
-        return None
+        self._spent = (0, 0)
+        try:
+            for _ in range(2):
+                made = self._draft(context)
+                if made is None or not own_thoughts.has_thoughts(made.text, made.language):
+                    return made
+                logger.warning("autoreply: the reply held the model's own notes")
+            return None
+        finally:
+            self._record(context)
+
+    def _count(self, answer: Any) -> None:
+        """Add the tokens one answer reports, also of an answer that is then thrown away: it is paid for."""
+        used = answer.get("usage") if isinstance(answer, dict) else None
+        if isinstance(used, dict):
+            seen, wrote = used.get("input_tokens"), used.get("output_tokens")
+            self._spent = (self._spent[0] + (seen if type(seen) is int else 0), self._spent[1] + (wrote if type(wrote) is int else 0))
+
+    def _record(self, context: dict[str, Any]) -> None:
+        """The tokens of this draft for this business: a count, an id of its own (a message put back and drafted again costs again), no words. Never breaks the reply."""
+        try:
+            tenant = uuid.UUID(str(context.get("tenant_id")))
+        except ValueError:
+            return
+        ref = f"{context.get('enquiry_id')}:{secrets.token_hex(4)}"
+        record_best_effort(self._usage, tenant, [UsageLine("anthropic", unit, n, "auto_reply", ref) for unit, n in zip(("token_in", "token_out"), self._spent, strict=True)])
 
     def _draft(self, context: dict[str, Any]) -> Draft | None:
         language = detect_language(str(context.get("text", "")))
@@ -171,6 +204,8 @@ class AnthropicDrafter:
             if r.status_code != 200:
                 logger.warning("autoreply: the model answered http=%s", r.status_code)
                 return None
-            parts = [b.get("text", "") for b in (r.json().get("content") or []) if isinstance(b, dict) and b.get("type") == "text"]
+            answer = r.json()
+            self._count(answer)
+            parts = [b.get("text", "") for b in (answer.get("content") or []) if isinstance(b, dict) and b.get("type") == "text"]
             return parse("".join(parts), language)
         return None

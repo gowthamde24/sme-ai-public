@@ -62,6 +62,8 @@ def test_paused_automatic_replies_are_one_plain_item_that_opens_the_chats() -> N
     item = needs_item(row("auto_replies_paused", "auto_replies", None, "whatsapp", customer=None))
     assert item.customer == "WhatsApp" and item.target.type == "whatsapp" and item.amount_paise is None
     assert item.summary.startswith("Automatic replies are paused") and "answer your customers yourself" in item.summary
+    away = needs_item(row("auto_replies_paused", "away_message", None, "whatsapp", customer=None))
+    assert away.summary.startswith("The away message is paused"), "27 Dec 2026, migration 20261231998850: 200 in 24 hours, the same item"
 
 
 def test_a_refused_indiamart_key_is_one_plain_item_that_opens_the_lead_sources_page() -> None:

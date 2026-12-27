@@ -86,9 +86,12 @@ class NumberKeeper:
     """Keeps or removes the number of ONE call. `number` is None when the call hid it. `keys` makes the keyed one-way scramble of the number (the do-not-call list's own), only so a row can say that the number is on
     that list; the number itself is never logged."""
 
-    def __init__(self, store: Any, tenant_id: uuid.UUID, number: str | None, keys: Callable[[str], dict[str, Any] | None] | None = None, *, hung_up_keys: Callable[[str], tuple[dict[str, Any], dict[str, Any]] | None] | None = None) -> None:
+    def __init__(self, store: Any, tenant_id: uuid.UUID, number: str | None, keys: Callable[[str], dict[str, Any] | None] | None = None, *, hung_up_keys: Callable[[str], tuple[dict[str, Any], dict[str, Any]] | None] | None = None,
+                 history_match: bool = False) -> None:
         self._store, self._tenant, self._number, self._keys = store, tenant_id, number, keys
         self._hung_up_keys = hung_up_keys   # HUNG_UP_CALL_BACK: the keys (and the older ones) the do-not-call list is asked with; None = the switch is off
+
+        self._history_match = history_match   # CALL_HISTORY_MATCH
 
     @property
     def hung_up_on(self) -> bool:
@@ -135,6 +138,17 @@ class NumberKeeper:
     def keep_missed(self, call_id: uuid.UUID) -> bool:
         """A call refused because every line was busy (refused_calls.py): with HUNG_UP_CALL_BACK it is an entry in "Needs you"; without it the number is kept as before."""
         return self.keep_not_helped(call_id, "not_through") if self.hung_up_on else self.keep(call_id)
+
+    def match(self, call_id: uuid.UUID) -> None:
+        """CALL_HISTORY_MATCH: the call goes into the history of the one saved contact with this number. The number is only compared; nothing of it is stored."""
+        if self._number is None or not self._history_match:
+            return
+        try:
+            tied = bool(self._store.match_person(self._tenant, call_id, self._number))
+        except Exception as exc:  # noqa: BLE001 - never breaks the call; only the class is logged
+            log.error("call_history matched=no why=%s", exc.__class__.__name__)
+            return
+        log.info("call_history matched=%s", "yes" if tied else "no")
 
     def clear(self, call_id: uuid.UUID) -> None:
         try:

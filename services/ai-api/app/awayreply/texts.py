@@ -1,17 +1,17 @@
 # ruff: noqa: E501
 """The built-in "assistant is away" sentences: what is sent when the Owner switched the reply on and saved no text for the language (docs/contracts/away-reply.md). Plain, no price, no promise of a time,
-no name. Telugu is checked by a native reader through the owner; Hindi and Kannada are DRAFTS marked here until a native reader has read them (the owner's rule for those languages)."""
+no name. Everyday spoken words since 27 Dec 2026: te, hi and kn are DRAFTS (owner approved unread, 24 Dec 2026) until a native reader has read them."""
 
 from __future__ import annotations
 
 from typing import Any
 
-# DRAFT hi, kn: not yet read by a native speaker.
+# DRAFT te, hi, kn: these words were not yet read by a native speaker.
 DEFAULTS: dict[str, str] = {
     "en": "Thank you for your message. We are not available right now; we will reply as soon as we open.",
-    "te": "మీ మెసేజ్ కి ధన్యవాదాలు అండీ. ప్రస్తుతం మేము అందుబాటులో లేము. తెరిచిన వెంటనే మీకు రిప్లై ఇస్తాం.",
-    "hi": "आपके संदेश के लिए धन्यवाद। अभी हम उपलब्ध नहीं हैं। खुलते ही हम आपको जवाब देंगे।",
-    "kn": "ನಿಮ್ಮ ಸಂದೇಶಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ಈಗ ನಾವು ಲಭ್ಯವಿಲ್ಲ. ತೆರೆದ ತಕ್ಷಣ ನಿಮಗೆ ಉತ್ತರಿಸುತ್ತೇವೆ.",
+    "te": "Message చేసినందుకు thank you అండి. ఇప్పుడు మేము reply ఇవ్వలేకపోతున్నాం. Open అవ్వగానే మీకు reply ఇస్తాం.",
+    "hi": "मैसेज करने के लिए थैंक्यू। अभी हम जवाब नहीं दे पा रहे हैं। खुलते ही आपको रिप्लाई करेंगे।",
+    "kn": "ಮೆಸೇಜ್ ಮಾಡಿದ್ದಕ್ಕೆ ಥ್ಯಾಂಕ್ಸ್. ಈಗ ನಮಗೆ ರಿಪ್ಲೈ ಮಾಡೋಕೆ ಆಗ್ತಿಲ್ಲ. ಓಪನ್ ಆದ ತಕ್ಷಣ ನಿಮಗೆ ರಿಪ್ಲೈ ಮಾಡ್ತೀವಿ.",
 }
 LANGUAGES = ("en", "te", "hi", "kn", "ta", "ml", "mr")
 MAX_CHARS = 500

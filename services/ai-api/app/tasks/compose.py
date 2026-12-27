@@ -12,7 +12,7 @@ ASK: dict[str, str] = {
     "en": "Hello, this is the AI assistant of {business}. Can we ask you a quick question? Just reply here.",
     "te": "నమస్కారం అండీ, నేను {business} నుంచి AI assistant ని. ఒక చిన్న question అడగొచ్చా? ఇక్కడే reply ఇవ్వండి.",
     "hi": "नमस्ते जी, मैं {business} की AI assistant हूँ। एक छोटा question पूछ सकती हूँ? यहीं reply कर दीजिए।",
-    "kn": "ನಮಸ್ಕಾರ ರೀ, ನಾನು {business} ನಿಂದ AI assistant. ಒಂದು ಚಿಕ್ಕ question ಕೇಳ್ಬಹುದಾ? ಇಲ್ಲೇ reply ಮಾಡಿ.",
+    "kn": "ನಮಸ್ಕಾರ ರೀ, ನಾನು {business} ನಿಂದ AI assistant. ಒಂದು ಚಿಕ್ಕ ಪ್ರಶ್ನೆ ಕೇಳ್ಬಹುದಾ? ಇಲ್ಲೇ ರಿಪ್ಲೈ ಮಾಡಿ.",
     "ta": "வணக்கம்ங்க, நான் {business} ல இருந்து AI assistant. ஒரு சின்ன question கேக்கலாமா? இங்கேயே reply பண்ணுங்க.",
     "ml": "നമസ്കാരം, ഞാൻ {business} ൽ നിന്ന് AI assistant ആണ്. ഒരു ചെറിയ question ചോദിക്കട്ടെ? ഇവിടെ തന്നെ reply ചെയ്യൂ.",
 }
@@ -20,7 +20,7 @@ SUMMARY: dict[str, str] = {
     "en": "Thank you for speaking with the AI assistant of {business}. We have noted what you told us.",
     "te": "మాట్లాడినందుకు Thank you అండీ. మీరు చెప్పింది note చేసుకున్నాం. - {business} AI assistant",
     "hi": "बात करने के लिए Thank you जी। आपने जो बताया वो note कर लिया है। - {business} की AI assistant",
-    "kn": "ಮಾತಾಡಿದ್ದಕ್ಕೆ Thank you ರೀ. ನೀವು ಹೇಳಿದ್ದನ್ನ note ಮಾಡ್ಕೊಂಡಿದ್ದೀವಿ. - {business} AI assistant",
+    "kn": "ಮಾತಾಡಿದ್ದಕ್ಕೆ ಥ್ಯಾಂಕ್ಸ್ ರೀ. ನೀವು ಹೇಳಿದ್ದನ್ನ ನೋಟ್ ಮಾಡ್ಕೊಂಡಿದ್ದೀವಿ. - {business} AI assistant",
     "ta": "பேசினதுக்கு Thank you ங்க. நீங்க சொன்னத note பண்ணிக்கிட்டோம். - {business} AI assistant",
     "ml": "സംസാരിച്ചതിന് Thank you. നിങ്ങൾ പറഞ്ഞത് note ചെയ്തിട്ടുണ്ട്. - {business} AI assistant",
 }
@@ -30,7 +30,7 @@ ASK_PLAIN: dict[str, str] = {
     "en": "Hello, this is {business}. Can we ask you a quick question? Just reply here.",
     "te": "నమస్కారం అండీ, నేను {business} నుంచి. ఒక చిన్న question అడగొచ్చా? ఇక్కడే reply ఇవ్వండి.",
     "hi": "नमस्ते जी, {business} की तरफ़ से। एक छोटा question पूछ सकती हूँ? यहीं reply कर दीजिए।",
-    "kn": "ನಮಸ್ಕಾರ ರೀ, ನಾನು {business} ನಿಂದ. ಒಂದು ಚಿಕ್ಕ question ಕೇಳ್ಬಹುದಾ? ಇಲ್ಲೇ reply ಮಾಡಿ.",
+    "kn": "ನಮಸ್ಕಾರ ರೀ, ನಾನು {business} ನಿಂದ. ಒಂದು ಚಿಕ್ಕ ಪ್ರಶ್ನೆ ಕೇಳ್ಬಹುದಾ? ಇಲ್ಲೇ ರಿಪ್ಲೈ ಮಾಡಿ.",
     "ta": "வணக்கம்ங்க, நான் {business} ல இருந்து. ஒரு சின்ன question கேக்கலாமா? இங்கேயே reply பண்ணுங்க.",
     "ml": "നമസ്കാരം, ഞാൻ {business} ൽ നിന്ന്. ഒരു ചെറിയ question ചോദിക്കട്ടെ? ഇവിടെ തന്നെ reply ചെയ്യൂ.",
 }
@@ -38,7 +38,7 @@ SUMMARY_PLAIN: dict[str, str] = {
     "en": "Thank you for speaking with {business}. We have noted what you told us.",
     "te": "మాట్లాడినందుకు Thank you అండీ. మీరు చెప్పింది note చేసుకున్నాం. - {business}",
     "hi": "बात करने के लिए Thank you जी। आपने जो बताया वो note कर लिया है। - {business}",
-    "kn": "ಮಾತಾಡಿದ್ದಕ್ಕೆ Thank you ರೀ. ನೀವು ಹೇಳಿದ್ದನ್ನ note ಮಾಡ್ಕೊಂಡಿದ್ದೀವಿ. - {business}",
+    "kn": "ಮಾತಾಡಿದ್ದಕ್ಕೆ ಥ್ಯಾಂಕ್ಸ್ ರೀ. ನೀವು ಹೇಳಿದ್ದನ್ನ ನೋಟ್ ಮಾಡ್ಕೊಂಡಿದ್ದೀವಿ. - {business}",
     "ta": "பேசினதுக்கு Thank you ங்க. நீங்க சொன்னத note பண்ணிக்கிட்டோம். - {business}",
     "ml": "സംസാരിച്ചതിന് Thank you. നിങ്ങൾ പറഞ്ഞത് note ചെയ്തിട്ടുണ്ട്. - {business}",
 }

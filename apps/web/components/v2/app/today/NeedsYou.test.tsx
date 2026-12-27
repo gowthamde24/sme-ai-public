@@ -1005,7 +1005,12 @@ describe("Needs you: a price question or a promise (C1, 15-16 Nov)", () => {
     expect(within(a).getByRole("link", { name: "Open chat" })).toHaveAttribute("href", CHAT);
     expect(visitRequestKey("Visit request changed: read the chat")).toBe("today.ask.visit_changed");
     expect(visitRequestKey("send the lookbook")).toBeNull();
+    expect(visitRequestKey("Visit request changed: read the chat. Wants to cancel. Visit: Mon 28 Dec, 11:00 am")).toBe("today.ask.visit_cancel");
     for (const lang of ["te", "hi", "kn"] as const) expect(appDict(lang)["today.ask.visit"]).not.toBe(appDict("en")["today.ask.visit"]);
+  });
+  it("a customer who answered our visit message and could not be helped by itself: the visit and the wish", () => {
+    board([ask({ kind: "follow_up", item: "Visit request changed: read the chat. Wants another time. Visit: Mon 28 Dec, 11:00 am", neededBy: null })]);
+    expect(within(cardOf("Visit on Mon 28 Dec, 11:00 am: the customer wants another time")).getByRole("link", { name: "Open chat" })).toHaveAttribute("href", CHAT);
   });
   it("as a row: the short badge, the title, Chat and Done; a deadline of today or past is red", () => {
     compactNext = true;

@@ -350,6 +350,23 @@ def complete_visit(
 
 
 # ------------------------------------------------------------------------------------------------ messages through the outbox
+def _confirmed_already(runtime: Runtime, ctx: TenantContext, visit: VisitOut) -> OutboxMessageOut | None:
+    """The confirmation this visit already has for its present time, whoever made it (the worker's or a person's, in any language) and as long as it is waiting or was sent: the customer gets one, not two (27 Dec 2026).
+    A visit that was moved, a message that was refused or did not arrive, and an advance (new words about money) make a new one, as before."""
+    if visit.confirmation_message_id is None or visit.status != "confirmed":
+        return None
+    ids = service.confirmation_ids(visit.id, visit.starts_at, visit.advance_paise)
+    if visit.confirmation_message_id not in ids:
+        if not runtime.visit_confirm or visit.advance_paise:
+            return None
+        # the worker's own id holds the moment the time was set: the database says whether the present time was confirmed
+        said = _repo(runtime).confirmation_preview(ctx.principal.token, {"p_tenant_id": str(ctx.tenant.id), "p_visit_id": str(visit.id)})
+        if said.get("when") != "done" and said.get("reason") != "held":
+            return None
+    message = _message(runtime, ctx, visit.confirmation_message_id)
+    return message if visit.confirmation_sent or message.status in ("queued", "needs_approval") else None
+
+
 @router.post("/visits/{visit_id}/messages", response_model=MessageResultOut)
 def send_visit_message(
     visit_id: str, body: SendMessageIn, ctx: SalesPlus, runtime: RuntimeDep
@@ -358,6 +375,8 @@ def send_visit_message(
     its policy decides (it goes by itself, waits for 9 am in quiet hours, or waits for a person if it mentions money or its words are not yet checked by a native reader). Retrying replays."""
     row_id = _row_id(visit_id)
     visit = _visit(runtime, ctx, row_id)  # 404 unless it is visible to this caller
+    if body.kind == "confirmation" and (already := _confirmed_already(runtime, ctx, visit)) is not None:
+        return MessageResultOut(visit=visit, message=already, replayed=True, dispatched=None)
     words = texts.render(body.kind, body.language, visit.starts_at, visit.advance_paise)
     message_id = service.message_id(
         row_id, body.kind, visit.starts_at, body.language, visit.advance_paise

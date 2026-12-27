@@ -9,13 +9,13 @@ PHOTOS = {
     "en": "Here are the photos of {item}.",
     "te": "{item} photos ఇవిగో అండీ.",
     "hi": "{item} की photos ये रहीं।",
-    "kn": "{item} photos ಇಗೋ.",
+    "kn": "{item} ಫೋಟೋಸ್ ಇಲ್ಲಿವೆ.",
 }
 CATALOGUE = {
     "en": "Here is a look at our catalogue. Tell us which one you like.",
     "te": "మా catalogue ఇదిగో అండీ. ఏది నచ్చిందో చెప్పండి.",
     "hi": "ये रहा हमारा catalogue। बताइए कौन सा पसंद आया।",
-    "kn": "ನಮ್ಮ catalogue ಇಗೋ. ಯಾವುದು ಇಷ್ಟವಾಯಿತು ಹೇಳಿ.",
+    "kn": "ನಮ್ಮ ಕ್ಯಾಟಲಾಗ್ ಇಲ್ಲಿದೆ. ಯಾವುದು ಇಷ್ಟ ಆಯ್ತು ಹೇಳಿ.",
 }
 
 

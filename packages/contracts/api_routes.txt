@@ -502,12 +502,15 @@ GET /v1/tenants/{tenant_id}/conversations/{lead_id}
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/assistant
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/customer
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/done
+GET /v1/tenants/{tenant_id}/conversations/{lead_id}/media
 GET /v1/tenants/{tenant_id}/conversations/{lead_id}/not-a-customer
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/not-a-customer
 GET /v1/tenants/{tenant_id}/conversations/{lead_id}/queued-message
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/queued-message
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/queued-message/{queued_id}/hello
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/read
+GET /v1/tenants/{tenant_id}/conversations/{lead_id}/settings
+PATCH /v1/tenants/{tenant_id}/conversations/{lead_id}/settings
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/template
 GET /v1/tenants/{tenant_id}/conversations/{lead_id}/templates
 GET /v1/tenants/{tenant_id}/custom-fields
@@ -1152,6 +1155,8 @@ POST /v1/tenants/{tenant_id}/whatsapp/disconnect
 PUT /v1/tenants/{tenant_id}/whatsapp/number-use
 GET /v1/tenants/{tenant_id}/whatsapp/templates
 POST /v1/tenants/{tenant_id}/whatsapp/templates/first
+GET /v1/tenants/{tenant_id}/whatsapp/templates/new-versions
+POST /v1/tenants/{tenant_id}/whatsapp/templates/new-versions/submit
 POST /v1/tenants/{tenant_id}/whatsapp/templates/submit-drafts
 POST /v1/tenants/{tenant_id}/whatsapp/templates/sync
 PUT /v1/tenants/{tenant_id}/whatsapp/templates/{template_id}
