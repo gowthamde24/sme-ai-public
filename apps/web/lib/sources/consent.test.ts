@@ -32,6 +32,6 @@ describe("the consent tick reaches the API (JOBS)", () => {
     expect(r).toEqual({ ok: false, error: "consent_required" });
     expect(request.mock.calls[0][2]).toEqual({ method: "POST", body: JSON.stringify({ consent_confirmed: true }) });
     expect(sourceErrorOf(new ApiRequestError(422, "consent_required", "x"))).toBe("consent_required");
-    expect(sourceErrorOf(new ApiRequestError(422, "other", "x"))).toBe("down");
+    expect(sourceErrorOf(new ApiRequestError(422, "other", "x"))).toBe("refused"); // any other 422 is named, not the generic "did not work"
   });
 });
