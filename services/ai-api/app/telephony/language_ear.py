@@ -86,6 +86,7 @@ GIVE_WAY_S = 1.0           # how long it waits for such a moment (its audio is k
 PREROLL_S = 0.6            # the audio before the recogniser's "speech started" that belongs to the first word
 KEEP_S = 8.0               # the most audio of a turn's earlier pieces that is given to the detector with the last one
 LEFTOVER_S = 3.0           # after the call (they hung up, or our goodbye was played in full; the reply to nobody waits for it): how long a detector that is still at work may take, for a last "do not call me". It gives up by itself FINISH_S after the turn (27 Dec 2026)
+LEFTOVER_OPEN_S = 1.0      # ... of which so much with the line still open when WE ended the call; then the line is closed, so that the caller does not listen to silence
 LOUD = 400                 # a sound this loud (rms), for ...
 LOUD_S = 0.5               # ... this long, that the call's own recogniser did not even notice as speech, is given to the detector for a "do not call me" (27 Dec 2026) ...
 UNNOTICED = 3              # ... at most this often in a call (a noisy street costs no more than that)
@@ -1117,11 +1118,15 @@ class LanguageEar:
             self._relistens += 1
             self._left = self._turns
 
+    async def settle(self, wait_s: float) -> None:
+        """After the call: a detector that is still at work may finish. Nothing is read or given up here; leftover() does that."""
+        if self._tasks:
+            await asyncio.wait(set(self._tasks), timeout=wait_s)
+
     async def leftover(self, wait_s: float = LEFTOVER_S) -> tuple[Late, ...]:
         """After the call: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn. Also every refusal in joined words that could not be
         heard again by itself, as an unsure one; one that is still being heard again when the wait is over too."""
-        if self._tasks:
-            await asyncio.wait(set(self._tasks), timeout=wait_s)
+        await self.settle(wait_s)
         unsettled, self._unsettled = self._unsettled, []
         for turn, piece in self._at_work.values():
             if piece.refusal is not None:

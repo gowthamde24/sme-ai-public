@@ -48,6 +48,7 @@ from app.telephony import tone as tone_mod
 from app.telephony import visit_message as visit_message_mod
 from app.telephony.handover import FINISHED
 from app.telephony.language_ear import (
+    LEFTOVER_OPEN_S,
     LEFTOVER_S,
     Heard,
     LanguageEar,
@@ -905,9 +906,16 @@ async def run_call(
         with suppress(Exception):
             session.last_words(line.transcript, acted=bool(flags["stop"]) or bool(phone_llm.awaiting_confirm))
         ear, listening_until = session.ear, (clock or asyncio.get_running_loop().time)()
+        wait_s = LEFTOVER_S
+        if line.end_reason != "caller_hung_up":   # we ended the call and our goodbye has been played in full: a moment more, then the caller's line is closed; the ear needs only what it already has
+            if ear is not None:
+                with suppress(Exception):
+                    await ear.settle(LEFTOVER_OPEN_S)
+            wait_s = LEFTOVER_S - LEFTOVER_OPEN_S
+            await line.disconnect()
         if ear is not None:
             with suppress(Exception):
-                for one in await ear.leftover(LEFTOVER_S):   # (our goodbye, if we ended the call, has been played in full)
+                for one in await ear.leftover(wait_s):
                     session.call_again.heard(one.n, one.own, one.heard)
         with suppress(Exception):
             session.hints()

@@ -36,9 +36,10 @@ WHOSE: ContextVar[Any] = ContextVar("the turn that is being listened to")
 
 @pytest.fixture(autouse=True)
 def short_waits(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("WAIT_S", "FINISH_S", "LEFTOVER_S"):
+    for name in ("WAIT_S", "FINISH_S", "LEFTOVER_S", "LEFTOVER_OPEN_S"):
         monkeypatch.setattr(language_ear, name, getattr(language_ear, name) * SCALE)
     monkeypatch.setattr(call_session, "LEFTOVER_S", language_ear.LEFTOVER_S)
+    monkeypatch.setattr(call_session, "LEFTOVER_OPEN_S", language_ear.LEFTOVER_OPEN_S)
 
 
 class Ear(LanguageEar):
@@ -49,7 +50,7 @@ class Ear(LanguageEar):
         await super()._detect(piece, turn)
 
 
-def slow_ear(lines: list[str], delays: list[float | None], *, alone: list[float | None] | None = None, sure_from: int = 99) -> LanguageEar:
+def slow_ear(lines: list[str], delays: list[float | None], *, alone: list[float | None] | None = None, sure_from: int = 99, after: asyncio.Event | None = None) -> LanguageEar:
     """Each turn's detector answers `delays` seconds (scaled) after its sound has ended; None: never. `alone`: the same for the second listening of a turn."""
     turns: list[Any] = []
 
@@ -67,6 +68,8 @@ def slow_ear(lines: list[str], delays: list[float | None], *, alone: list[float 
             delay = (alone or delays)[n] if again else delays[n]
             if delay is None:
                 await asyncio.Event().wait()
+            if after is not None:   # the delay counts from this moment
+                await after.wait()
             await asyncio.sleep((delay or 0.0) * SCALE)
             first = n if again or not piece.joined else n - len(piece.before)
             yield SttEvent("final", " ".join(lines[first : n + 1]), "en", SURE if n >= sure_from else None)
@@ -422,6 +425,83 @@ async def test_the_same_wait_when_we_end_the_call() -> None:
     await call.say()
     result = await call.result(20)
     assert result.end_reason == "goodbye" and (result.do_not_call or looked_at(result))
+
+
+async def ended_by(who: str, delay: float | None, *, ear: bool = True, slow_close: bool = False, transfer: str | None = None) -> tuple[CallOutcome, list[str], dict[str, float]]:
+    """One call, ended by us or by the caller: what happened in which order, and when (unscaled seconds after the end of the call). The second recogniser answers `delay` seconds after that end (they spoke into our goodbye)."""
+    order: list[str] = []
+    at: dict[str, float] = {}
+    over = asyncio.Event()
+    second = slow_ear([STOP], [delay], sure_from=0, after=over if delay else None) if ear else None
+
+    def note(what: str) -> None:
+        if what not in at:
+            order.append(what)
+            at[what] = time.monotonic()
+
+    call = await Call(replace(parts_for("bye"), language_ear=(lambda home: second) if ear else None), outcome_llm=FakeLlm(("{}",)), model="m").start()
+    call.line.transfer = transfer
+    wire, finish, shut = call.line._wire, call.line._finish, call.line._wire.close  # type: ignore[attr-defined]
+
+    def finished(reason: str) -> None:
+        note("over")
+        over.set()
+        finish(reason)
+
+    async def closing() -> None:
+        note("closed")
+        shut()
+        if slow_close:   # the provider never answers our close
+            await asyncio.Event().wait()
+
+    save = call.store.finish
+
+    def saved(*args: Any, **kw: Any) -> Any:
+        note("saved")
+        return save(*args, **kw)
+
+    call.store.finish = saved  # type: ignore[method-assign]
+    call.line._finish = finished  # type: ignore[method-assign]
+    wire.close = closing  # type: ignore[attr-defined]
+    if second is not None:
+        take = second._take
+        second._take = lambda *a: (note("taken") if "over" in at else None, take(*a))[1]  # type: ignore[method-assign]
+    await call.after_opening()
+    await call.say()
+    if who == "caller":
+        await call.sim.hang_up()
+    result = await call.result(20)
+    return result, order, {k: (v - at["over"]) / SCALE for k, v in at.items()}
+
+
+@arun
+async def test_when_we_end_the_call_the_line_is_closed_first_and_the_second_recogniser_finishes_after_that(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(language_ear, "FINISH_S", 60.0)   # (the goodbye is not scaled: it must not run out while that plays)
+    result, order, at = await ended_by("us", 2.0)
+    assert result.end_reason == "goodbye" and (result.do_not_call or looked_at(result))
+    assert order == ["over", "closed", "taken", "saved"], order
+    assert 0.9 <= at["closed"] <= 1.9 and 1.9 <= at["taken"] <= 3.4, at
+
+
+@arun
+async def test_a_provider_that_does_not_answer_our_close_holds_nothing_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(language_ear, "FINISH_S", 60.0)
+    result, order, at = await ended_by("us", 2.0, slow_close=True)
+    assert order == ["over", "closed", "taken", "saved"] and at["taken"] <= 3.6, at
+    assert result.do_not_call or looked_at(result)
+
+
+@pytest.mark.parametrize("ear", [True, False])
+@arun
+async def test_nothing_at_work_closes_the_line_at_once_when_we_end_the_call(ear: bool) -> None:
+    _, order, at = await ended_by("us", 0.0, ear=ear)
+    assert order[:2] == ["over", "closed"] and order[-1] == "saved" and at["closed"] < 0.6, at
+
+
+@arun
+async def test_a_caller_who_hung_up_and_a_call_on_its_way_to_a_person_are_not_closed_by_us() -> None:
+    assert "closed" not in (await ended_by("caller", 0.0))[1]
+    assert "closed" not in (await ended_by("us", 0.0, transfer="requested"))[1]
 
 
 NOT_US = [
