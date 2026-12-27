@@ -55,13 +55,13 @@ describe("the consent tick", () => {
     fireEvent.click(on);
     await waitFor(() => expect(calls).toContainEqual({ op: "connect", card: "website", consentConfirmed: true }));
   });
-  it("the API's 422 consent_required is said with the same sentence", async () => {
+  it("the API's 422 consent_required says what to do: tick the box first", async () => {
     const refusing = (async (b: CardsBody) => (b.op === "meta_connect" ? { ok: false, error: "consent_required" } : { ok: true, data: CARDS })) as unknown as CardsPost;
     render(<SourceCards words={words} initial={CARDS} endpoint="/e" base="/app/tenants/T" metaReturn={false} post={refusing} consentTick />);
     fireEvent.click(within(card("meta")).getByRole("button", { name: "Connect" }));
     fireEvent.click(within(card("meta")).getByRole("checkbox", { name: SENTENCE }));
     fireEvent.click(within(card("meta")).getByRole("button", { name: "Continue with Facebook" }));
-    expect(await within(card("meta")).findByRole("alert")).toHaveTextContent(SENTENCE);
+    expect(await within(card("meta")).findByRole("alert")).toHaveTextContent("Tick the box first");
   });
   it("with JOBS off nothing changes: no tick, Connect is on, and the body has no consent field", async () => {
     show(false);
