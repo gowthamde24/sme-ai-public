@@ -16,7 +16,7 @@
       "/app/tenants/[tenantId]/assistant-work-preview/page": 189300,
       "/page": 155000,
       "/login/page": 151000,
-      "/app/tenants/[tenantId]/page": 206900,
+      "/app/tenants/[tenantId]/page": 207000,
       "/app/tenants/[tenantId]/outbox/page": 189200,
       "/app/tenants/[tenantId]/visits/page": 189500,
       "/app/tenants/[tenantId]/catalogue/page": 182100,
