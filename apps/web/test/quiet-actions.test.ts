@@ -2,6 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { linkQuiet, quietBtn } from "@/components/v2/site/ui";
+
 import allowed from "./quiet-actions-allowlist.json";
 
 /**
@@ -62,5 +64,10 @@ describe("actions are buttons, not underlined words (owner, 26 Dec 2026)", () =>
       }
     }
     expect(bad, "an action is a quiet button: use `quietButton` from components/v2/app/ui.ts").toEqual([]);
+  });
+  it("the website's shared quiet action (linkQuiet) is the quiet button, not a coloured word", () => {
+    expect(linkQuiet).toBe(quietBtn);
+    expect(quietBtn).toMatch(/border/);
+    expect(quietBtn).not.toMatch(/(?<!no-)underline/);
   });
 });

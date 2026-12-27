@@ -6,6 +6,7 @@ import { siteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
 import type { Theme } from "@/i18n/preferences";
 import { sitePath } from "@/lib/site/paths";
+import { quietBtn } from "./ui";
 
 /**
  * "Opening soon — join early access" (job DQ): what the app, sign-in and sign-up show while the site is in website mode (SITE_MODE=website; proxy.ts rewrites those addresses here). The public site's frame, one headline, one line, and the same
@@ -26,7 +27,7 @@ export function OpeningSoon({ lang, waitlist }: { lang: SiteLang; theme?: Theme;
         <a href={sitePath(lang, { kind: "page", page: "contact" })} className={`${btnPrimary} max-sm:w-full`}>
           {t("nf.contact")}
         </a>
-        <a href={sitePath(lang, { kind: "home" })} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
+        <a href={sitePath(lang, { kind: "home" })} className={quietBtn}>
           {t("nf.home")}
         </a>
       </section>

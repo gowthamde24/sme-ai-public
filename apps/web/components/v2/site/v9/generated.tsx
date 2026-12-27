@@ -12,7 +12,7 @@ import { legalT } from "@/i18n/legal";
 import type { SiteT } from "@/i18n/site";
 import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
-import { ADDRESSES, BUSINESS_FACTS, DOMAIN } from "@/lib/site/business";
+import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
 import { developerDocs, industryPages } from "@/lib/screens/flag";
 import { devDocsIn, devDocsPath } from "@/lib/site/dev-docs";
@@ -31,7 +31,6 @@ import { PriceCards } from "./price-cards";
 export type SitePages = { pricing: string; contact: string; more?: readonly { href: string; label: string }[]; cta?: { href: string; label: string; short: string } };
 
 /** The footer's language list; its kinds of business are data (lib/site/landing-picks.json). */
-const FOOT_LANGS = [["te", "v9.ftr.13"], ["hi", "v9.ftr.14"], ["kn", "v9.ftr.15"], ["en", "v9.ftr.16"]] as const;
 
 export function V9Hdr({ t, lang, hrefs, home = "", pages, start }: { /** after LAUNCH: the sign-up address the header button goes to */ start?: string; t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string; /** on a utility page, "Pricing" and "Contact" open their own pages */ pages?: SitePages }) {
   // the header's links, once: the wide header shows them in a row, a narrow one behind the menu button (S1, 16 Dec 2026)
@@ -589,7 +588,7 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
             </h3>
             <ul>
               <li>
-                <a href={`${home}#how`}>
+                <a href={pages?.more?.find((m) => m.href.endsWith("/how-it-works"))?.href ?? `${home}#how`}>
                   {t("v9.ftr.2")}
                 </a>
               </li>
@@ -610,6 +609,11 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
                   {t("v9.ftr.5")}
                 </a>
               </li>
+              <li>
+                <a href={`${home}#try-it`}>
+                  {t("v9.ftr.20")}
+                </a>
+              </li>
             </ul>
           </div>
           {industryPages() ? (
@@ -628,25 +632,13 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
           ) : null}
           <div className="ftr-col">
             <h3>
-              {t("v9.ftr.12")}
-            </h3>
-            <ul>
-              {FOOT_LANGS.map(([to, key]) => (
-                <li key={to}>
-                  <FootLang to={to} href={sitePath(to, { kind: "home" })} label={t(key)} />
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="ftr-col">
-            <h3>
               {t("v9.ftr.17")}
             </h3>
             <ul>
               <li>
-                <a href={`${home}#calc`}>
-                  {t("v9.ftr.18")}
-                </a>
+                <Link href={sitePath(lang, { kind: "page", page: "help" })} prefetch={false}>
+                  {t("nav.help")}
+                </Link>
               </li>
               <li>
                 <a href={`${home}#faq`}>
@@ -654,14 +646,9 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
                 </a>
               </li>
               <li>
-                <a href={`${home}#try-it`}>
-                  {t("v9.ftr.20")}
+                <a href={`${home}#calc`}>
+                  {t("v9.ftr.18")}
                 </a>
-              </li>
-              <li>
-                <Link href={sitePath(lang, { kind: "page", page: "help" })} prefetch={false}>
-                  {t("nav.help")}
-                </Link>
               </li>
               <li>
                 <Link href={sitePath(lang, { kind: "page", page: "status" })} prefetch={false}>
@@ -688,18 +675,32 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
                 </a>
               </li>
               <li>
-                <Link href="/privacy" prefetch={false}>
+                <a href={loginHref()}>
+                  {t("h2.nav.login")}
+                </a>
+              </li>
+              {pages?.more?.filter((m) => !m.href.endsWith("/how-it-works")).map((m) => ( // "How it works" stands under Product; Security and the like come here only where they are served
+                <li key={m.href}>
+                  <Link href={m.href} prefetch={false}>
+                    {m.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="ftr-col" data-part="footer-legal">
+            <h3>
+              {t("ftr.legal")}
+            </h3>
+            <ul>
+              <li>
+                <Link href={"/privacy"} prefetch={false}>
                   {t("v9.ftr.23")}
                 </Link>
               </li>
               <li>
-                <Link href="/terms" prefetch={false}>
+                <Link href={"/terms"} prefetch={false}>
                   {t("v9.ftr.24")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/data-deletion" prefetch={false}>
-                  {t("v9.ftr.25")}
                 </Link>
               </li>
               <li>
@@ -713,22 +714,10 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
                 </Link>
               </li>
               <li>
-                <Link href={sitePath(lang, { kind: "page", page: "talk-to-us" })} prefetch={false}>
-                  {t("nav.talk")}
+                <Link href={"/data-deletion"} prefetch={false}>
+                  {t("v9.ftr.25")}
                 </Link>
               </li>
-              <li>
-                <a href={loginHref()}>
-                  {t("h2.nav.login")}
-                </a>
-              </li>
-              {pages?.more?.map((m) => (
-                <li key={m.href}>
-                  <Link href={m.href} prefetch={false}>
-                    {m.label}
-                  </Link>
-                </li>
-              ))}
               <li>
                 <CookieSettingsLink label={legal("legal.cookies.link")} />
               </li>
@@ -736,11 +725,9 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
           </div>
         </div>
         <div className="ftr-meta">
-          {/* the support line (M4, M5, 16 Dec 2026): the support address, and the hours and the GSTIN once they are known (lib/site/business.ts: a fact that is null is not drawn) */}
-          <p className="ftr-facts" data-part="footer-facts">
-            {t("facts.title")}: <a href={`mailto:${BUSINESS_FACTS.supportEmail}`}>{BUSINESS_FACTS.supportEmail}</a>
-            {BUSINESS_FACTS.supportHours ? ` · ${t(BUSINESS_FACTS.supportHours)}` : null}
-            {BUSINESS_FACTS.gstin ? ` · ${t("facts.gstin")} ${BUSINESS_FACTS.gstin}` : null}
+          {/* the bottom bar: the name and the year with the legal name, the four languages (their pages stay reachable), the voices credit. The support hours and the GSTIN are NOT here: support is a block on the contact page, the GSTIN only there (owner, 27 Dec 2026). */}
+          <p className="ftr-copy" data-part="footer-copy">
+            © 2026 {BRAND_NAME}
           </p>
           <div className="ftr-langs">
             <FootLang to="en" href={hrefs?.en ?? sitePath("en", { kind: "home" })} label={t("v9.ftr.16")} current={lang === "en"} />

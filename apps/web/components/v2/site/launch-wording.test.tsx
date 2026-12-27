@@ -129,7 +129,8 @@ describe("M4, M5: one place for the business facts; a fact that is not known has
   it("the owner's facts (16 Dec 2026): support hours, a 48-hour reply, the GSTIN of our invoices, and the Grievance Officer as the Privacy Policy names him", () => {
     expect(BUSINESS_FACTS).toEqual({ supportEmail: "support@stack19.com", supportHours: "facts.hours.monsat", replyHours: 48, gstin: "37DVWPR5880P1Z0", grievanceOfficer: { name: "SODANAPALLI GOWTHAM REDDY", email: "privacy@stack19.com", replyDays: 30 } });
     const en = renderToStaticMarkup(<FactsBlock t={siteT("en")} />);
-    for (const v of ["support@stack19.com", "Monday to Saturday, 10:00 to 19:00 (India time)", "within 48 hours", "37DVWPR5880P1Z0", "SODANAPALLI GOWTHAM REDDY", "privacy@stack19.com", "within 30 days"]) expect(en, v).toContain(v);
+    for (const v of ["support@stack19.com", "Monday to Saturday, 10:00 to 19:00 (India time)", "within 48 hours", "SODANAPALLI GOWTHAM REDDY", "privacy@stack19.com", "within 30 days"]) expect(en, v).toContain(v);
+    expect(en).not.toContain("37DVWPR5880P1Z0"); // the GSTIN is company information on the contact page, not part of the support block (owner, 27 Dec 2026)
     const te = renderToStaticMarkup(<FactsBlock t={siteT("te")} />);
     expect(te).toContain("48 గంటల్లోపు"); // every language says the hours and the reply time in its own words
     expect(te).toContain("గ్రీవెన్స్ ఆఫీసర్");
@@ -141,12 +142,17 @@ describe("M4, M5: one place for the business facts; a fact that is not known has
     expect(html).not.toMatch(/data-fact=|Grievance officer|GSTIN/);
     expect(renderToStaticMarkup(<FactsBlock t={siteT("en")} facts={{ ...none, grievanceOfficer: { name: null, email: "g@example.test", replyDays: null } }} />)).not.toContain('data-fact="grievance-name"');
   });
-  it("contact shows the block and support@ (not hello@); the footer has the support line; help links to the block", () => {
+  it("contact shows the block and support@ (not hello@); the footer has no support line, hours or GSTIN (owner, 27 Dec 2026); help links to the block", () => {
     const contact = page({ kind: "page", page: "contact" }, false);
     expect(contact).toContain('id="support"');
     expect(contact).toContain('data-part="facts"');
+    expect(contact.slice(0, contact.indexOf('class="ftr"'))).toContain("37DVWPR5880P1Z0"); // company information, once, on the contact page
     expect(contact).not.toContain("hello@stack19.com");
-    expect(contact).toContain('data-part="footer-facts"');
+    const foot = contact.slice(contact.indexOf('class="ftr"'));
+    expect(foot).not.toContain('data-part="footer-facts"');
+    expect(foot).not.toMatch(/GSTIN|37DVWPR|Monday to Saturday/);
+    expect(foot).toContain('data-part="footer-copy"');
+    expect(foot).toContain('data-part="footer-legal"');
     expect(contact).toContain("mailto:support@stack19.com");
     const help = page({ kind: "page", page: "help" }, false);
     expect(help).toContain('data-part="help-facts"');

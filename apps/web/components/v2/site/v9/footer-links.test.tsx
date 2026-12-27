@@ -26,7 +26,7 @@ describe("the home page's header and footer links go somewhere (site check, 11 D
   });
   it("opens a language in that language and remembers the choice", () => {
     render(<V9Ftr t={siteT("en")} lang="en" />);
-    const links = screen.getAllByRole("link", { name: "Telugu" });
+    const links = screen.getAllByRole("link", { name: "తెలుగు" });
     expect(links[0]).toHaveAttribute("href", "/te");
     fireEvent.click(links[0]);
     expect(document.cookie).toContain("sme_lang=te");
