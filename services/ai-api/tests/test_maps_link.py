@@ -151,7 +151,7 @@ def test_the_reply_is_the_address_the_hours_and_the_saved_link() -> None:
     assert got.text == f"Our address: 4-5 Example Road, Market Street, Exampletown - 500001\nTimings: Monday - Saturday, 10 AM - 8 PM\nClosed: Sunday\nGoogle Maps: {LINK}"
 
 
-@pytest.mark.parametrize(("text", "lang", "word"), [("లొకేషన్ పంపండి", "te", "మా address"), ("लोकेशन भेजो", "hi", "हमारा address"), ("ಲೊಕೇಶನ್ ಕಳುಹಿಸಿ", "kn", "ನಮ್ಮ address"), ("shop ekkada undi", "en", "Our address")])
+@pytest.mark.parametrize(("text", "lang", "word"), [("లొకేషన్ పంపండి", "te", "మా address"), ("लोकेशन भेजो", "hi", "हमारा address"), ("ಲೊಕೇಶನ್ ಕಳುಹಿಸಿ", "kn", "ನಮ್ಮ ಅಡ್ರೆಸ್"), ("shop ekkada undi", "en", "Our address")])
 def test_the_reply_is_in_the_customers_script_with_an_english_gloss(text: str, lang: str, word: str) -> None:
     got = location.reply_for(text, PLACE)
     assert got is not None and got.language == lang and word in got.text and got.text.endswith(LINK)
@@ -302,7 +302,7 @@ def test_review_the_reply_says_a_weekly_closed_day_and_a_closed_date_within_seve
     assert got is not None
     assert "Timings: Monday - Saturday, 9 AM - 7 PM\nClosed: Sunday, 25 Dec\n" in got.text, got.text
     te = location.reply_for("లొకేషన్ పంపండి", place, today=date(2026, 12, 22))
-    assert te is not None and "సెలవు: ఆదివారం, 25 Dec" in te.text
+    assert te is not None and "సెలవు: Sunday, 25 Dec" in te.text
     assert location.closed_text({"days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1200}, "en", date(2026, 12, 22)) is None, "the assistant's hours are not the shop's closed days"
     open_all = {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}
     assert location.closed_text({"weekly": open_all, "closed_dates": ["2026-12-30"]}, "en", date(2026, 12, 22)) is None, "eight days ahead is not mentioned"

@@ -6,7 +6,7 @@ mentions an amount (an advance) is held for a person by it. English is the shop'
 sent all the same: owner approved unread, 24 Dec 2026. In a language that is not in APPROVED_LANGUAGES (Tamil, Malayalam) the outbox is told the words are uncertain, and the message waits for a
 person (reason `uncertain`). Consent, STOP, quiet hours and the 24-hour rule are the outbox's and are the same for every language. Telugu, Hindi and Kannada are written the way people
 talk (27 Dec 2026): Telugu keeps the everyday English words in English letters, day and month too; Hindi and Kannada write them in their own letters. The time is 12-hour with the part of the day
-("ఉదయం 11 గంటలకి"); Tamil and Malayalam keep 24-hour (HH:MM). The Telugu confirmation is the owner's own choice (owner approved, 27 Dec 2026); the other te, hi and kn words are owner approved unread, 24 Dec 2026."""
+("ఉదయం 11 గంటలకి"); Tamil and Malayalam keep 24-hour (HH:MM). Telugu confirmation and reminder: owner approved, 27 Dec 2026; the other te, hi and kn words are owner approved unread, 24 Dec 2026."""
 
 from __future__ import annotations
 

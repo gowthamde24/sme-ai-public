@@ -104,17 +104,17 @@ def asks_for_location(text: str) -> bool:
 # ------------------------------------------------------------------------------------------------ the fixed words
 _DAYS: dict[Lang, tuple[str, ...]] = {
     "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
-    "te": ("సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం"),
+    "te": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
     "hi": ("सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"),
     "kn": ("ಸೋಮವಾರ", "ಮಂಗಳವಾರ", "ಬುಧವಾರ", "ಗುರುವಾರ", "ಶುಕ್ರವಾರ", "ಶನಿವಾರ", "ಭಾನುವಾರ"),
 }
 _EVERY_DAY: dict[Lang, str] = {"en": "every day", "te": "ప్రతి రోజు", "hi": "हर दिन", "kn": "ಪ್ರತಿದಿನ"}
-# Telugu: spoken words with the English business words people use ("address", "Timings", "Google Maps"); owner rule: no bookish forms
+# Telugu: spoken words with the English business words people use ("address", "Timings", "Google Maps"); owner rule: no bookish forms; the days in English too, as in the visit messages (27 Dec 2026)
 _WORDS: dict[Lang, dict[str, str]] = {
     "en": {"address": "Our address: {address}", "hours": "Timings: {hours}", "closed": "Closed: {closed}", "link": "Google Maps: {url}", "only_link": "Here we are on Google Maps: {url}"},
     "te": {"address": "మా address: {address}", "hours": "Timings: {hours}", "closed": "సెలవు: {closed}", "link": "Google Maps లో చూడండి: {url}", "only_link": "మేము Google Maps లో ఇక్కడ ఉన్నాం: {url}"},
     "hi": {"address": "हमारा address: {address}", "hours": "Timings: {hours}", "closed": "बंद: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps पर हम यहाँ हैं: {url}"},
-    "kn": {"address": "ನಮ್ಮ address: {address}", "hours": "Timings: {hours}", "closed": "ರಜೆ: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps ನಲ್ಲಿ ನಾವು ಇಲ್ಲಿದ್ದೇವೆ: {url}"},
+    "kn": {"address": "ನಮ್ಮ ಅಡ್ರೆಸ್: {address}", "hours": "ಟೈಮಿಂಗ್ಸ್: {hours}", "closed": "ರಜೆ: {closed}", "link": "ಗೂಗಲ್ ಮ್ಯಾಪ್ಸ್: {url}", "only_link": "ಗೂಗಲ್ ಮ್ಯಾಪ್ಸ್‌ನಲ್ಲಿ ನಾವು ಇಲ್ಲಿದ್ದೀವಿ: {url}"},
 }
 
 

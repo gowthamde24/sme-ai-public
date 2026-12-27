@@ -1,6 +1,6 @@
 """The WhatsApp confirmation after a booking, as it goes into a chat the customer has open (VISIT_CONFIRM_WHATSAPP, 25 Dec 2026; docs/contracts/appointments.md "The confirmation on WhatsApp").
 
-The Telugu confirmation is the owner's own text (owner approved, 27 Dec 2026); the other te, hi and kn sentences are owner approved unread, 24 Dec 2026, and read by no native speaker.
+The Telugu confirmation is the owner's own text, and he read "moved" too (both owner approved, 27 Dec 2026); hi and kn are owner approved unread, 24 Dec 2026, and read by no native speaker.
 Every sentence is also one of app/visits/texts.py or booking_texts.py (tests hold them to it): only the business's own name, address and map link are added, each on a line of its own, so they
 need no words in any language. No price, no advance. Any other language gets the English words. Outside the 24-hour window none of this is used: there the database fills an approved template."""
 
@@ -19,7 +19,7 @@ SENTENCES: dict[str, dict[str, str]] = {
         "moved": "Your visit is moved to {when}.",
         "change": "To change it reply RESCHEDULE, to cancel reply CANCEL.",
     },
-    "te": {   # owner approved, 27 Dec 2026 (his own words); "moved" is a draft in the same style
+    "te": {   # owner approved, 27 Dec 2026 ("confirmed" and "change" are his own words)
         "confirmed": "మీ visit confirm అయింది అండి 👍\n{when}.",
         "moved": "మీ visit time మార్చాం అండి 👍\n{when}.",
         "change": "Time మార్చాలంటే RESCHEDULE అని, వద్దనుకుంటే CANCEL అని reply చేయండి.",
