@@ -541,7 +541,7 @@ export function QueueComposer(p: QueueComposerProps) {
 
   return (
     <form
-      className="flex scroll-mb-24 flex-col gap-1.5 px-3.5 pb-3.5 pt-1"
+      className="chat-bar flex scroll-mb-24 flex-col gap-1.5 border-t border-line px-3.5 pb-3.5 pt-2"
       data-part="composer"
       data-orb-avoid=""
       data-mode="queue"

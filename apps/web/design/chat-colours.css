@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Chats in colour (owner's wish, 27 Dec 2026: "a coloured theme for conversations like WhatsApp"). OUR OWN drawing: a soft green tint with a quiet pattern of small dots and leaves (an inline SVG, not
+   anybody's wallpaper), the customer's words white on the left, ours light green on the right, a small tail, the time and the ticks inside the bubble. Every colour is a token (--chat-*) with a light and a
+   dark value; each text pair is at least 4.5:1 (checked in design/chat-colours.test.ts). A chat that did not come from WhatsApp (data-channel="other") gets a calm blue-grey tint instead, so one sees at once
+   where a message came from. Only these screens read the tokens: [data-screen="chats"].
+   ========================================================================== */
+[data-ui="v2"] {
+  --chat-pane: #e9f0e6;
+  --chat-dot: rgba(30, 90, 55, 0.1);
+  --chat-bar: #f4f8f2;
+  --chat-bar-line: #d3dfcf;
+  --chat-in: #ffffff;
+  --chat-in-ink: #1b2420;
+  --chat-out: #d9f2cf;
+  --chat-out-ink: #10261a;
+  --chat-time-in: #5a6760;
+  --chat-time-out: #4a5a52;
+  --chat-tick: #5a6760;
+  --chat-tick-read: #1565c0;
+  --chat-assist: #2f6b45;
+  --chat-pill: #e6efe4;
+  --chat-pill-ink: #46544c;
+  --chat-sel: #e3f1e0;
+  --chat-badge: #1f7a45;
+  --chat-badge-ink: #ffffff;
+  --chat-av0: #b23a08; --chat-av1: #0f7b4b; --chat-av2: #6d28d9; --chat-av3: #1d4ed8; --chat-av4: #a04a07; --chat-av5: #475569;
+  --chat-av-ink: #ffffff;
+}
+[data-ui="v2"][data-theme="dark"] {
+  --chat-pane: #111a18;
+  --chat-dot: rgba(160, 230, 190, 0.07);
+  --chat-bar: #162320;
+  --chat-bar-line: #25352f;
+  --chat-in: #222b2e;
+  --chat-in-ink: #e9edeb;
+  --chat-out: #1e4d36;
+  --chat-out-ink: #e6f5ea;
+  --chat-time-in: #9fb0a8;
+  --chat-time-out: #b3cfbd;
+  --chat-tick: #b3cfbd;
+  --chat-tick-read: #7ec3ff;
+  --chat-assist: #9fe0b5;
+  --chat-pill: #27343a;
+  --chat-pill-ink: #b9c7c0;
+  --chat-sel: #1a2f27;
+  --chat-badge: #4ade80;
+  --chat-badge-ink: #06210f;
+  --chat-av0: #f3a77c; --chat-av1: #5fd7a0; --chat-av2: #c4b5fd; --chat-av3: #93b8ff; --chat-av4: #f2b76b; --chat-av5: #cbd5e1;
+  --chat-av-ink: #10151c;
+}
+@media (prefers-color-scheme: dark) {
+  [data-ui="v2"]:not([data-theme="light"]) {
+    --chat-pane: #111a18;
+    --chat-dot: rgba(160, 230, 190, 0.07);
+    --chat-bar: #162320;
+    --chat-bar-line: #25352f;
+    --chat-in: #222b2e;
+    --chat-in-ink: #e9edeb;
+    --chat-out: #1e4d36;
+    --chat-out-ink: #e6f5ea;
+    --chat-time-in: #9fb0a8;
+    --chat-time-out: #b3cfbd;
+    --chat-tick: #b3cfbd;
+    --chat-tick-read: #7ec3ff;
+    --chat-assist: #9fe0b5;
+    --chat-pill: #27343a;
+    --chat-pill-ink: #b9c7c0;
+    --chat-sel: #1a2f27;
+    --chat-badge: #4ade80;
+    --chat-badge-ink: #06210f;
+    --chat-av0: #f3a77c; --chat-av1: #5fd7a0; --chat-av2: #c4b5fd; --chat-av3: #93b8ff; --chat-av4: #f2b76b; --chat-av5: #cbd5e1;
+    --chat-av-ink: #10151c;
+  }
+}
+/* a chat that did not come from WhatsApp: a calm blue-grey instead of the green */
+[data-ui="v2"] [data-channel="other"] {
+  --chat-pane: #e8edf5;
+  --chat-dot: rgba(40, 70, 130, 0.1);
+  --chat-bar: #f2f5fa;
+  --chat-bar-line: #d2dae8;
+  --chat-out: #dfe6f2;
+  --chat-out-ink: #1d2430;
+  --chat-time-out: #4c5a70;
+  --chat-tick: #4c5a70;
+  --chat-assist: #3b4f7a;
+  --chat-pill: #e1e8f3;
+}
+[data-ui="v2"][data-theme="dark"] [data-channel="other"] {
+  --chat-pane: #121722;
+  --chat-bar: #171e2c;
+  --chat-bar-line: #27324a;
+  --chat-out: #2a3a57;
+  --chat-out-ink: #e6ecf7;
+  --chat-time-out: #b6c4de;
+  --chat-tick: #b6c4de;
+  --chat-assist: #a9bff0;
+  --chat-pill: #26304a;
+}
+@media (prefers-color-scheme: dark) {
+  [data-ui="v2"]:not([data-theme="light"]) [data-channel="other"] {
+    --chat-pane: #121722;
+    --chat-bar: #171e2c;
+    --chat-bar-line: #27324a;
+    --chat-out: #2a3a57;
+    --chat-out-ink: #e6ecf7;
+    --chat-time-out: #b6c4de;
+    --chat-tick: #b6c4de;
+    --chat-assist: #a9bff0;
+    --chat-pill: #26304a;
+  }
+}
+
+/* the message area: a soft tint with a quiet pattern of our own, two sizes of dots (token colour, so dark mode has its own) */
+[data-screen="chats"] .chat-pane {
+  background-color: var(--chat-pane);
+  background-image: radial-gradient(var(--chat-dot) 1.5px, transparent 1.7px), radial-gradient(var(--chat-dot) 1px, transparent 1.2px);
+  background-size: 30px 30px, 46px 46px;
+  background-position: 0 0, 15px 21px;
+}
+[data-screen="chats"] .chat-bar { background: var(--chat-bar); border-color: var(--chat-bar-line); }
+[data-screen="chats"] .chat-day { background: var(--chat-pill); color: var(--chat-pill-ink); border: 0; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05); }
+/* the bubbles: the customer's white on the left, ours light green on the right, a small tail on the first corner */
+[data-screen="chats"] .chat-bubble { position: relative; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08); border: 0; }
+[data-screen="chats"] .chat-in { background: var(--chat-in); color: var(--chat-in-ink); }
+[data-screen="chats"] .chat-out { background: var(--chat-out); color: var(--chat-out-ink); }
+[data-screen="chats"] .chat-in .chat-time { color: var(--chat-time-in); }
+[data-screen="chats"] .chat-out .chat-time { color: var(--chat-time-out); }
+[data-screen="chats"] .chat-bubble[data-tail="yes"]::after { content: ""; position: absolute; top: 0; width: 8px; height: 10px; }
+[data-screen="chats"] .chat-in[data-tail="yes"]::after { left: -6px; background: var(--chat-in); clip-path: polygon(100% 0, 0 0, 100% 100%); }
+[data-screen="chats"] .chat-out[data-tail="yes"]::after { right: -6px; background: var(--chat-out); clip-path: polygon(0 0, 100% 0, 0 100%); }
+[data-screen="chats"] .chat-tick { color: var(--chat-tick); }
+[data-screen="chats"] .chat-tick[data-read="yes"] { color: var(--chat-tick-read); }
+[data-screen="chats"] .chat-assist { color: var(--chat-assist); font-weight: 700; }
+/* the list: the open chat has a soft green tint, the unread mark is a green badge, the letter circles are coloured by name (stable) */
+[data-screen="chats"] [data-part="chat-list"] [aria-current="true"] { background: var(--chat-sel); }
+[data-screen="chats"] .chat-badge { background: var(--chat-badge); color: var(--chat-badge-ink); }
+[data-screen="chats"] .ds-av { color: var(--chat-av-ink) !important; }
+[data-screen="chats"] .ds-av[data-c="0"] { background-color: var(--chat-av0) !important; }
+[data-screen="chats"] .ds-av[data-c="1"] { background-color: var(--chat-av1) !important; }
+[data-screen="chats"] .ds-av[data-c="2"] { background-color: var(--chat-av2) !important; }
+[data-screen="chats"] .ds-av[data-c="3"] { background-color: var(--chat-av3) !important; }
+[data-screen="chats"] .ds-av[data-c="4"] { background-color: var(--chat-av4) !important; }
+[data-screen="chats"] .ds-av[data-c="5"] { background-color: var(--chat-av5) !important; }
