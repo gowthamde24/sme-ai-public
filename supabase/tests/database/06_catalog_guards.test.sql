@@ -539,6 +539,7 @@ select is(
         'app.today_indiamart_key_expired',   -- Needs you (migration 20261231992420): the scheduled IndiaMART pull found the workspace's own key refused, Owner and Admin only
         'app.today_whatsapp_payment_needed',   -- Needs you (migration 20261231998841): first WhatsApp messages refused for want of a payment method at Meta, Owner and Admin only
         'app.today_auto_replies_paused',   -- Needs you (migration 20261231998844): 5,000 messages handled by the automatic reply in 24 hours, it pauses; Owner and Admin only
+        'app.today_away_message_paused',   -- the same item for the away message at 200 (migration 20261231998850)
         'app.today_credits_low',   -- Needs you (migration 20261231992210): the balance is under about 4 minutes of calls, Owner and Admin only
         'app.today_support_asks',   -- Needs you (migration 20261231998200): support asked to look and the Owner has not answered, Owner only
         'app.today_line_renewal',   -- Needs you (migration 20261231992500): an extra line's renewal could not be paid, Owner and Admin only

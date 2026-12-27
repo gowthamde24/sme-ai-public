@@ -847,6 +847,7 @@ def build_worker(settings: Settings) -> Worker:
     secret_key = hmac_key.get_secret_value().encode() if hmac_key else None
     block_check = for_worker(settings.signup_bounces, secret_key, config.rest_url, config.anon_key, session.token)   # SIGNUP_BOUNCES
     adapter = metered(adapter, PostgrestUsageRecorder(RpcClient(config.rest_url, config.anon_key, timeout=USAGE_TIMEOUT_S), session))   # each WhatsApp send Meta accepted is a line of the provider usage ledger
+    reply_usage = PostgrestUsageRecorder(RpcClient(config.rest_url, config.anon_key, timeout=USAGE_TIMEOUT_S), session)   # the tokens of the automatic replies; its own recorder: a refused line here does not silence the one above
     storage = HttpStorageClient(f"{config.supabase_url}/storage/v1", config.anon_key)
     vapid = build_vapid(settings)
     repository = PostgrestSchedulerRepository(config.rest_url, config.anon_key)
@@ -870,7 +871,7 @@ def build_worker(settings: Settings) -> Worker:
         task_calls=build_task_calls_pass(settings),
         return_calls=build_return_calls_pass(settings),
         phone_numbers=build_phone_numbers(settings, config.rest_url, config.anon_key, build_workspace_secrets(settings, config.rest_url, config.anon_key)),
-        auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key),
+        auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key, reply_usage),
         visit_words=build_visit_words(settings, config.rest_url, config.anon_key),
         away_reply=AwayReplyRunner(PostgrestAwayReplyRepository(config.rest_url, config.anon_key)),
         lead_reader=build_lead_reader(settings, config.rest_url, config.anon_key),
