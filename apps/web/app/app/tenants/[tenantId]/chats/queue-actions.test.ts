@@ -11,7 +11,7 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect ${to}`); } }));
 
-import { cancelQueuedAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
+import { cancelQueuedAction, helloAgainAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 
 /** The server actions of the composer queue, with CHAT_QUEUE_SCREENS=mock (the cookie) and a role from the workspace. */
 const T = "66666666-6666-4666-8666-666666666666";
@@ -45,6 +45,13 @@ describe("queue actions (mock)", () => {
     expect(await queueMessageAction(T, L, C1, "Hi")).toEqual({ ok: false, refusal: "forbidden" });
     expect(await cancelQueuedAction(T, L, C1)).toEqual({ ok: false, refusal: "forbidden" });
     expect(h.jar.size).toBe(0);
+  });
+  it("'Try again' for the hello: Owner, Admin and Sales, a Viewer not; an id that is none is refused", async () => {
+    await queueMessageAction(T, L, C1, "Hello Ravi");
+    expect(await helloAgainAction(T, L, C1, "Hi")).toMatchObject({ ok: true, data: { id: C1, status: "waiting_for_reply" } });
+    expect(await helloAgainAction(T, L, "x", "Hi")).toEqual({ ok: false, refusal: "text_invalid" });
+    h.tenant.mockResolvedValue({ role: "viewer" });
+    expect(await helloAgainAction(T, L, C1, "Hi")).toEqual({ ok: false, refusal: "forbidden" });
   });
   it("odd ids or text are refused before anything happens", async () => {
     expect(await queueMessageAction("x", L, C1, "Hi")).toEqual({ ok: false, refusal: "text_invalid" });

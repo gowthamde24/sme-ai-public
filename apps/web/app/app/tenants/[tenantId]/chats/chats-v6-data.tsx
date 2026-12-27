@@ -23,7 +23,7 @@ import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction }
 import { teachAction, undoTeachAction } from "../teach-actions";
 import { markReadAction, replyAction, replyStateAction, sendTemplateAction } from "./actions";
 import { checkNotCustomerAction, confirmCustomerAction, markNotCustomerAction } from "./customer-actions";
-import { cancelQueuedAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
+import { cancelQueuedAction, helloAgainAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 import { setChatAssistantAction } from "./v6-actions";
 
 /** The moment the page is drawn (ms), read once, so every "3h" on it agrees. */
@@ -101,7 +101,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         queued: queued === undefined ? undefined : firstShown(queued),
         hello: read?.hello ?? null,
         // (also while the window is open: a queued message whose answer was lost is asked about before the same words are sent, M1)
-        queue: !writer || chatQueueScreens() === "off" ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
+        queue: !writer || chatQueueScreens() === "off" ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), again: helloAgainAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),
         switchState,
         teach,

@@ -9,7 +9,7 @@ vi.mock("@/lib/mock/jar", () => ({
 }));
 
 import { ApiRequestError } from "./client";
-import { cancelQueued, MOCK_FAIL_S, MOCK_REPLY_S, MOCK_SENDING_S, parseCancelled, parseQueuedMessage, parseQueuedRead, queueMessage, readQueued, readQueuedAndHello, refusalOf } from "./chat-queue";
+import { cancelQueued, helloAgain, MOCK_FAIL_S, MOCK_REPLY_S, MOCK_SENDING_S, parseCancelled, parseQueuedMessage, parseQueuedRead, queueMessage, readQueued, readQueuedAndHello, refusalOf } from "./chat-queue";
 import { QUEUED_FIXTURES } from "./chat-queue.fixtures";
 
 const T = "22222222-2222-4222-8222-222222222222";
@@ -74,6 +74,21 @@ describe("chat queue: the wire shape (real answers, parsed by the one adapter)",
     expect(JSON.parse(h.req.mock.lastCall![2].body)).toEqual({ text: "Hello", client_id: C1, hello: "Hi, reply here." });
     h.req.mockResolvedValueOnce({ queued: QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "a_new_word", last: null } });
     expect(await readQueuedAndHello("tok", T, L)).toMatchObject({ queued: { status: "waiting_for_reply" }, hello: null });
+  });
+  it("a hello that did not arrive comes with its reason; 'Try again' has a path of its own", async () => {
+    h.mode.v = "on";
+    const hello = { next: { text: "Hi, reply here.", language: "en", needs_approval: false }, why_not: null, last: { text: "Hi", status: "failed", reason: "payment_needed", tries_used: false } };
+    h.req.mockResolvedValueOnce({ queued: null, hello });
+    expect((await readQueuedAndHello("tok", T, L))?.hello).toEqual({ next: { text: "Hi, reply here.", language: "en", needsApproval: false }, whyNot: null, last: "failed", reason: "payment_needed" });
+    h.req.mockResolvedValueOnce({ queued: null, hello: { next: null, why_not: "daily_limit", last: { text: "Hi", status: "failed", reason: null, tries_used: true } } });
+    expect((await readQueuedAndHello("tok", T, L))?.hello).toEqual({ next: null, whyNot: "daily_limit", last: "failed", triesUsed: true });
+    h.req.mockResolvedValueOnce({ ...QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "already", last: { text: "Hi", status: "sending", reason: null, tries_used: false } } });
+    expect(await helloAgain("tok", T, L, C1, "Hi, reply here.")).toMatchObject({ ok: true, data: { status: "waiting_for_reply", hello: { last: "sending" } } });
+    expect(h.req.mock.lastCall![0]).toBe(`/v1/tenants/${T}/conversations/${L}/queued-message/${C1}/hello`);
+    expect(h.req.mock.lastCall![2]).toEqual({ method: "POST", body: JSON.stringify({ hello: "Hi, reply here." }) });
+    h.req.mockRejectedValueOnce(new ApiRequestError(429, "daily_limit", "x"));
+    expect(await helloAgain("tok", T, L, C1, null)).toEqual({ ok: false, refusal: "daily_limit" });
+    expect(await helloAgain("tok", T, L, "newest", null)).toEqual({ ok: false, refusal: "text_invalid" });
   });
   it("refusals are closed words from the API's code, else its status", () => {
     const e = (status: number, code: string) => new ApiRequestError(status, code, "x");

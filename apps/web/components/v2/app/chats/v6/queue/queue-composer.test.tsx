@@ -40,6 +40,7 @@ const ok = <T,>(data: T): QueueResult<T> => ({ ok: true, data });
 const no = (refusal: QueueRefusal): QueueResult<never> => ({ ok: false, refusal });
 const qa = (over: Partial<QueueActions> = {}): QueueActions => ({
   queue: vi.fn(async (_c: string, text: string) => ok(Q("waiting", { text }))),
+  again: vi.fn(async () => ok(Q("waiting"))),
   cancel: vi.fn(async (id: string) => ok({ id, status: "cancelled" as const })),
   poll: vi.fn(async () => ok<QueuedMessage | null | undefined>(null)),
   ...over,
@@ -708,7 +709,6 @@ describe("the hello that goes first (the person's Send is its approval, so it is
   });
   it.each([
     ["scheduled" as const, "The short hello goes to Ravi in the morning."],
-    ["failed" as const, "The hello did not go to Ravi"],
     ["sent" as const, "We sent Ravi a short hello."],
   ])("while the message waits, the hello is %s", (last, sentence) => {
     render(convo({ queued: { ...Q("waiting"), hello: after(last) } }));
@@ -747,6 +747,82 @@ describe("the hello that goes first (the person's Send is its approval, so it is
     render(convo({ queued: { ...Q("waiting"), hello: after("scheduled") }, queue: qa({ poll: vi.fn(async () => ok<QueuedMessage | null | undefined>({ ...Q("cancelled"), hello: after(last) })) }) }));
     await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));
     expect(document.querySelector('[data-part="queue-line"]')).toHaveTextContent(sentence);
+  });
+  // 27 Dec 2026, seen live: WhatsApp refused the hello (131042), and the page said "We sent Ravi a short hello" and sent no new one
+  const lost = (over: Partial<QueuedHello> = {}): QueuedHello => ({ ...next(), last: "failed", reason: "payment_needed", ...over });
+  const NO_PAYMENT = "The short hello did not reach Ravi. WhatsApp did not deliver this: your WhatsApp account at Meta has no payment method. Add one in WhatsApp Manager, then try again.";
+  const tryAgain = () => document.querySelector('[data-part="queue-hello-again"]') as HTMLButtonElement | null;
+  const never = () => {
+    expect(document.body).not.toHaveTextContent("We sent Ravi a short hello");
+    expect(document.body).not.toHaveTextContent("had already gone");
+    expect(document.body).not.toHaveTextContent("already sent Ravi");
+  };
+  it("the last hello did not arrive: said before Send with the reason, and Send tries again with the hello that is shown", async () => {
+    const queue = vi.fn(async (_c: string, text: string) => ok({ ...Q("waiting", { text }), hello: after("sending") }));
+    render(convo({ hello: lost(), queue: qa({ queue }) }));
+    expect(document.querySelector('[data-part="queue-help"]')!.textContent).toBe(`${NO_PAYMENT} Press "Send reply" to try again.`);
+    expect(card()!.textContent).toContain(HI);
+    never();
+    typeIn("It is in stock.");
+    await send();
+    expect(queue).toHaveBeenCalledWith(expect.any(String), "It is in stock.", HI);
+    expect(status()).not.toHaveTextContent("did not reach");
+  });
+  it("a message that waits already: 'Try again' sends a new hello for it, the words stay", async () => {
+    const again = vi.fn(async () => ok({ ...Q("waiting"), hello: after("sending") }));
+    const q = qa({ again });
+    render(convo({ queued: { ...Q("waiting"), hello: lost() }, queue: q }));
+    expect(status()).toHaveTextContent(`${NO_PAYMENT} Your message still waits here.`);
+    expect(card()!.textContent).toContain(HI);
+    never();
+    expect(tryAgain()!.tagName).toBe("BUTTON");
+    expect(tryAgain()).toHaveTextContent("Try again");
+    const words = box().value;
+    await act(async () => void fireEvent.click(tryAgain()!));
+    expect(again).toHaveBeenCalledWith(Q("waiting").id, HI);
+    expect(q.queue).not.toHaveBeenCalled();
+    expect(q.cancel).not.toHaveBeenCalled();
+    expect(box()).toHaveValue(words);
+    expect(view()).toBe("waiting");
+    expect(status()).not.toHaveTextContent("did not reach");
+    expect(tryAgain()).toBeNull();
+  });
+  it("'Try again' refused: the read says why, or the refusal does; nothing is claimed", async () => {
+    const { unmount } = render(convo({ queued: { ...Q("waiting"), hello: lost() }, queue: qa({ again: vi.fn(async () => no("daily_limit")), poll: vi.fn(async () => ok<QueuedMessage | null | undefined>({ ...Q("waiting"), hello: lost({ next: null, whyNot: "daily_limit", triesUsed: true }) })) }) }));
+    await act(async () => void fireEvent.click(tryAgain()!));
+    expect(status()).toHaveTextContent("Three short hellos did not reach Ravi, so no more go today. Call instead, or try tomorrow.");
+    expect(tryAgain()).toBeNull();
+    never();
+    unmount();
+    render(convo({ queued: { ...Q("waiting"), hello: lost() }, queue: qa({ again: vi.fn().mockRejectedValue(new Error("lost")), poll: vi.fn().mockRejectedValue(new Error("lost")) }) }));
+    await act(async () => void fireEvent.click(tryAgain()!));
+    expect(document.querySelector('[data-part="queue-error"]')).toHaveTextContent("That did not work.");
+    expect(tryAgain()).not.toBeDisabled();
+  });
+  it("the customer wrote meanwhile: the message goes, no hello", async () => {
+    render(convo({ queued: { ...Q("waiting"), hello: lost() }, queue: qa({ again: vi.fn(async () => no("window_open")), poll: vi.fn(async () => ok<QueuedMessage | null | undefined>({ ...Q("waiting"), status: "sending" })) }) }));
+    await act(async () => void fireEvent.click(tryAgain()!));
+    expect(view()).toBe("sending");
+    expect(document.querySelector('[data-part="queue-error"]')).toBeNull();
+  });
+  it.each(["queued", "idle"] as const)("nobody knows whether it went (a time-out): neither 'sent' nor 'did not reach', and no second one (%s)", (where) => {
+    const unsure: QueuedHello = { next: null, whyNot: "already", last: "failed", reason: "timeout" };
+    render(convo(where === "queued" ? { queued: { ...Q("waiting"), hello: unsure } } : { hello: unsure }));
+    expect(status()).toHaveTextContent("We do not know whether the short hello reached Ravi.");
+    expect(status()).not.toHaveTextContent("did not reach");
+    expect(tryAgain()).toBeNull();
+    never();
+  });
+  it("a reason this screen does not know, or none: the sentence without it", () => {
+    render(convo({ hello: lost({ reason: "a_new_word" }) }));
+    expect(document.querySelector('[data-part="queue-help"]')!.textContent).toBe('The short hello did not reach Ravi. Press "Send reply" to try again.');
+  });
+  it("Cancel after a lost hello never says that it had gone", async () => {
+    render(convo({ queued: { ...Q("waiting"), hello: lost() }, queue: qa({ poll: vi.fn(async () => ok<QueuedMessage | null | undefined>({ ...Q("cancelled"), hello: lost() })) }) }));
+    await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));
+    expect(document.querySelector('[data-part="queue-line"]')!.textContent).toBe("Cancelled. Your message was not sent. The short hello did not reach Ravi.");
+    expect(document.querySelector('[data-part="queue-help"]')).toHaveTextContent('Press "Send reply" to try again.');
+    never();
   });
   it("a hello that was rejected in the approvals: the message still waits, with Cancel and Call, and no approvals link", async () => {
     render(convo({ queued: { ...Q("waiting"), hello: after("cancelled") } }));

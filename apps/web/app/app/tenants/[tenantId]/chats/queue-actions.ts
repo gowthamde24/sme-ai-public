@@ -1,7 +1,7 @@
 "use server";
 
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { cancelQueued, queueMessage, readQueued, type QueuedMessage, type QueueRefusal, type QueueResult } from "@/lib/api/chat-queue";
+import { cancelQueued, helloAgain, queueMessage, readQueued, type QueuedMessage, type QueueRefusal, type QueueResult } from "@/lib/api/chat-queue";
 import { requireUser } from "@/lib/auth/session";
 
 import { STAFF, who } from "../retailers/finder-guard";
@@ -19,6 +19,13 @@ export async function queueMessageAction(tenantId: string, leadId: string, clien
   const ctx = await who(tenantId, STAFF);
   if ("ok" in ctx) return no(ctx.kind === "forbidden" ? "forbidden" : "down");
   return queueMessage(ctx.token, tenantId, leadId, { text, clientId, hello: typeof hello === "string" && hello.length <= 3000 ? hello : null });
+}
+/** "Try again" for a message whose hello did not reach the customer. */
+export async function helloAgainAction(tenantId: string, leadId: string, id: string, hello: string | null = null): Promise<QueueOut<QueuedMessage>> {
+  if (!ids(tenantId, leadId) || typeof id !== "string") return no("text_invalid");
+  const ctx = await who(tenantId, STAFF);
+  if ("ok" in ctx) return no(ctx.kind === "forbidden" ? "forbidden" : "down");
+  return helloAgain(ctx.token, tenantId, leadId, id, typeof hello === "string" && hello.length <= 3000 ? hello : null);
 }
 export async function cancelQueuedAction(tenantId: string, leadId: string, id: string): Promise<QueueOut<{ id: string; status: "cancelled" }>> {
   if (!ids(tenantId, leadId) || typeof id !== "string") return no("text_invalid");

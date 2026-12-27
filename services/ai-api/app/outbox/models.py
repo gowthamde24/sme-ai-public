@@ -136,6 +136,12 @@ class QueuedMessageIn(_Strict):
     hello: Annotated[str, StringConstraints(max_length=3000)] | None = None
 
 
+class HelloAgainIn(_Strict):
+    """"Try again" for a message whose hello did not reach the customer. `hello` as in QueuedMessageIn: the words the page showed."""
+
+    hello: Annotated[str, StringConstraints(max_length=3000)] | None = None
+
+
 class QueuedReplyOut(_Strict):
     """One queued message. status: waiting_for_reply | replied_waiting_for_morning | sending | sent | cancelled | failed | expired. `continue_chat`: sent (the hello went now) or already (one went in the last 24 h)."""
 
@@ -160,10 +166,13 @@ class HelloNextOut(_Strict):
 
 
 class HelloLastOut(_Strict):
-    """The latest hello of this chat and what became of it. scheduled = it goes in the morning (quiet hours); cancelled = stopped before it went (Cancel, or the customer wrote first)."""
+    """The latest hello of this chat and what became of it. scheduled = it goes in the morning (quiet hours); cancelled = stopped before it went (Cancel, or the customer wrote first); failed = it did not go, or WhatsApp accepted it and did not deliver it.
+    With `failed` (migration 20261231998843): `reason` = the outbox's closed word (payment_needed, unreachable, ...), `tries_used` = three were lost in 24 hours, none goes now. `why_not` "already" beside a `failed`: it may have gone."""
 
     text: str
     status: Literal["sending", "scheduled", "sent", "needs_approval", "failed", "cancelled"]
+    reason: str | None = None
+    tries_used: bool = False
 
 
 class QueuedHelloOut(_Strict):

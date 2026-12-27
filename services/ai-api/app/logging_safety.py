@@ -294,7 +294,7 @@ ROUTE_WORDS = frozenset(
         # support asks to look (16 Dec 2026)
         "access-request", "allow", "decline",
         # the Chats composer queue (19 Nov 2026)
-        "queued-message", "queued-messages", "attention",
+        "queued-message", "queued-messages", "attention", "hello",
         # JOBS S1 (20 Nov 2026): the do-not-call list and the FAQs of a job
         "do-not-call", "faqs",
         "push-subscriptions", "public-key",

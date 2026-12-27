@@ -123611,11 +123611,66 @@
    "kn": "draft"
   }
  },
- "chats6.q.hello.failed": {
-  "en": "The hello did not go to {name}, so they may not reply. You can call instead.",
-  "te": "హలో {name}‌కి వెళ్ళలేదు, అందుకే వాళ్ళు రిప్లై ఇవ్వకపోవచ్చు. బదులుగా కాల్ చేయవచ్చు.",
-  "hi": "हेलो {name} को नहीं गया, इसलिए शायद उनका जवाब न आए। आप कॉल कर सकते हैं।",
-  "kn": "ಹಲೋ {name} ಅವರಿಗೆ ಹೋಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅವರು ರಿಪ್ಲೈ ಮಾಡದಿರಬಹುದು. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+ "chats6.q.hello.lost": {
+  "en": "The short hello did not reach {name}.",
+  "te": "చిన్న హలో {name}‌కి చేరలేదు.",
+  "hi": "छोटा सा हेलो {name} तक नहीं पहुँचा।",
+  "kn": "ಚಿಕ್ಕ ಹಲೋ {name} ಅವರಿಗೆ ತಲುಪಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.lost.send": {
+  "en": "Press \"Send reply\" to try again.",
+  "te": "మళ్ళీ ప్రయత్నించడానికి \"జవాబు పంపండి\" నొక్కండి.",
+  "hi": "फिर कोशिश करने के लिए \"जवाब भेजें\" दबाएँ।",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು \"ಉತ್ತರ ಕಳುಹಿಸಿ\" ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.lost.waits": {
+  "en": "Your message still waits here.",
+  "te": "మీ మెసేజ్ ఇంకా ఇక్కడే ఆగి ఉంది.",
+  "hi": "आपका मैसेज अभी यहीं रुका है।",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜ್ ಇನ್ನೂ ಇಲ್ಲೇ ಕಾಯುತ್ತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.unsure": {
+  "en": "We do not know whether the short hello reached {name}. Your message goes if they reply. You can call instead.",
+  "te": "చిన్న హలో {name}‌కి చేరిందో లేదో తెలియదు. వాళ్ళు రిప్లై ఇస్తే మీ మెసేజ్ వెళ్తుంది. బదులుగా కాల్ చేయవచ్చు.",
+  "hi": "पता नहीं कि छोटा सा हेलो {name} तक पहुँचा या नहीं। उनका जवाब आया तो आपका मैसेज जाएगा। आप कॉल कर सकते हैं।",
+  "kn": "ಚಿಕ್ಕ ಹಲೋ {name} ಅವರಿಗೆ ತಲುಪಿತೋ ಇಲ್ಲವೋ ಗೊತ್ತಿಲ್ಲ. ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದರೆ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.tries_used": {
+  "en": "Three short hellos did not reach {name}, so no more go today. Call instead, or try tomorrow.",
+  "te": "మూడు చిన్న హలోలు {name}‌కి చేరలేదు, అందుకే ఈ రోజు ఇంక పంపం. బదులుగా కాల్ చేయండి, లేదా రేపు ప్రయత్నించండి.",
+  "hi": "तीन बार हेलो {name} तक नहीं पहुँचा, इसलिए आज और नहीं भेजेंगे। कॉल करें, या कल कोशिश करें।",
+  "kn": "ಮೂರು ಬಾರಿ ಹಲೋ {name} ಅವರಿಗೆ ತಲುಪಲಿಲ್ಲ, ಅದಕ್ಕೆ ಇವತ್ತು ಇನ್ನು ಕಳುಹಿಸುವುದಿಲ್ಲ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಿ, ಅಥವಾ ನಾಳೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.cancelled.hello_lost": {
+  "en": "Cancelled. Your message was not sent. The short hello did not reach {name}.",
+  "te": "రద్దు అయింది. మీ మెసేజ్ పంపలేదు. చిన్న హలో {name}‌కి చేరలేదు.",
+  "hi": "रद्द हो गया। आपका मैसेज नहीं भेजा गया। छोटा सा हेलो {name} तक नहीं पहुँचा।",
+  "kn": "ರದ್ದು ಆಯಿತು. ನಿಮ್ಮ ಮೆಸೇಜ್ ಕಳುಹಿಸಿಲ್ಲ. ಚಿಕ್ಕ ಹಲೋ {name} ಅವರಿಗೆ ತಲುಪಲಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
