@@ -39,7 +39,7 @@ def tables() -> dict[str, dict[str, str]]:
         **{f"quote {k}": v for k, v in {**quote.WORDS, **quote.UNIT_WORDS}.items()},
         "photos": photos.PHOTOS, "catalogue": photos.CATALOGUE,
         "ask": compose.ASK, "ask plain": compose.ASK_PLAIN, "summary": compose.SUMMARY, "summary plain": compose.SUMMARY_PLAIN,
-        **{f"location {k}": {lang: location._WORDS[lang][k] for lang in location._WORDS} for k in location._WORDS["en"]},   # type: ignore[misc]
+        **{f"location {k}": {lang: location._WORDS[lang][k] for lang in location._WORDS} for k in location._WORDS["en"]},
         "privacy subject": mail["subject"], **{f"privacy {n}": {lang: lines[n] for lang, lines in mail["lines"].items()} for n in (0, 1)},
     }  # fmt: skip
 
@@ -57,7 +57,10 @@ def test_every_automatic_message_is_in_everyday_words(language: str) -> None:
 
 def test_the_outbox_holds_the_same_messages_as_before() -> None:
     lists = _held_words()
-    held = lambda text: any(p.search(text) for p in lists)  # noqa: E731
+
+    def held(text: str) -> bool:
+        return any(p.search(text) for p in lists)
+
     for language in ("en", *INDIAN):
         for kind in ("left", "soon", "delivered"):
             for eta in ("3 pm", None):

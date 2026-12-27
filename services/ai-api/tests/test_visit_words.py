@@ -138,7 +138,7 @@ def test_one_bad_message_does_not_stop_the_others_and_nothing_personal_is_logged
 
 def test_the_teams_line_is_fixed_and_fits() -> None:
     for wish in ("cancel", "move"):
-        assert changed_line(wish, T1).startswith(REQUEST_CHANGED) and len(changed_line(wish, T1)) <= 120  # type: ignore[arg-type]
+        assert changed_line(wish, T1).startswith(REQUEST_CHANGED) and len(changed_line(wish, T1)) <= 120
     assert team_line(msg("1")) is None and team_line(msg("1", move_offer=True)) == changed_line("move", T1) and team_line(msg("రద్దు చేయండి")) == changed_line("cancel", T1)
     assert team_line(msg("cancel my bill")) == REQUEST_CHANGED
 

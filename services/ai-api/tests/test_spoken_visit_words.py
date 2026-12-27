@@ -43,7 +43,7 @@ def test_the_clock_is_said_with_the_part_of_the_day(hour: int, minute: int, te: 
 def every_message(language: str) -> dict[str, str]:
     at, more = T1, [T1, T1 + timedelta(minutes=30)]
     return {
-        **{f"visit:{k}": texts.render(k, language, at) for k in ("confirmation", "reminder", "offer")},  # type: ignore[arg-type]
+        **{f"visit:{k}": texts.render(k, language, at) for k in ("confirmation", "reminder", "offer")},
         **{f"chat:{k}": booking_texts.render(k, language, starts_at=at, slots=more) for k in booking_texts.TEMPLATES["en"]},  # type: ignore[arg-type]
         "sent": confirm_texts.render(language, at, business="City Dental"),
         "sent moved": confirm_texts.render(language, at, business="City Dental", moved=True),
