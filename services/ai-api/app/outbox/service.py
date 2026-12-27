@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from app.catalogue.storage import CHANNEL_URL_SECONDS, StorageClient
-from app.display_name import greeted_by_name, greeting_name, real_name
+from app.display_name import greeted_by_name, greeting_name, person_title
 from app.errors import ApiError
 from app.outbox import night
 from app.outbox.adapter import (
@@ -88,12 +88,14 @@ class DispatchPort(Protocol):
 
 
 def _customer(row: dict[str, Any]) -> tuple[str | None, str | None]:
+    """The person, as Conversations names them (27 Dec 2026: only the company was read, and a customer who came in by WhatsApp or a call has a made-up one, so every card said "a customer")."""
     lead = row.get("lead")
     company = lead.get("company") if isinstance(lead, dict) else None
-    if not isinstance(company, dict):
-        return None, None
-    name, city = company.get("name"), company.get("city")
-    return (real_name(name), city if isinstance(city, str) else None)
+    company = company if isinstance(company, dict) else {}
+    contact = row.get("contact")
+    contact = contact if isinstance(contact, dict) else {}
+    city = company.get("city")
+    return person_title(contact.get("full_name"), company.get("name"), phone=contact.get("phone")), city if isinstance(city, str) else None
 
 
 def _values(template: dict[str, Any]) -> tuple[str, ...]:

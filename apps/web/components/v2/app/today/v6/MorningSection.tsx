@@ -63,7 +63,7 @@ export function MorningSection({ morning, words, base, lang }: { morning: Mornin
             {morning.credits !== null ? (
               <p data-part="morning-credits" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
                 <span>{t("tm.credits", { n: morning.credits })}</span>
-                <Link href={`${base}/billing`} className="font-semibold text-brand-text underline underline-offset-4">{t("tm.go.credits")}</Link>
+                <Link href={`${base}/billing`} className="inline-flex min-h-9 max-md:min-h-11 items-center rounded-md border border-edge bg-surface px-3 text-[13px] font-semibold text-ink no-underline hover:bg-surface-2">{t("tm.go.credits")}</Link>
               </p>
             ) : null}
           </section>

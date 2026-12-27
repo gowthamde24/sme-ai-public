@@ -1,3 +1,4 @@
+import { numberEnd } from "@/lib/person-name";
 import { indiaClock } from "@/components/v2/app/today/time";
 import type { appT } from "@/i18n/app";
 import type { OutboxMessage } from "@/lib/api/outbox";
@@ -6,7 +7,10 @@ export type Words = ReturnType<typeof appT>;
 
 const BLOCK_KEYS = ["switch_off", "stopped", "erased", "no_phone", "no_key", "no_opt_in", "daily_limit", "send_failed", "owner_rejected"] as const;
 
-export const customerOf = (m: { customer: string | null }, t: Words) => m.customer ?? t("today.customer.unknown");
+export const customerOf = (m: { customer: string | null }, t: Words) => {
+  const ending = numberEnd(m.customer ?? "");
+  return ending ? t("today.customer.ending", { n: ending }) : (m.customer ?? t("today.customer.unknown"));
+};
 
 /** What happened to a message that was just decided, in OUR words. Only a message that really went says "Sent". */
 export function decidedToast(m: OutboxMessage, t: Words, now: number = Date.now()): string {

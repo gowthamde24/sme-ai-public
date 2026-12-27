@@ -58,6 +58,6 @@ describe.each(["pending", "fail"] as const)("Today's 'Book this visit' chunk %s"
     const row = document.querySelector(`[data-needs-row="visit_requested-${CALL_ID}"]`) as HTMLElement;
     expect(row.textContent).toMatch(/Ravi K\. wants to visit/);
     expect(within(row).queryByRole("link", { name: "Book" })).toBeNull();
-    expect(within(row).queryByRole("button", { name: "Book this visit" })).toBeNull();
+    expect(within(row).getByRole("button", { name: "Book visit" })).toBeEnabled(); // (27 Dec 2026: the row's button is not in the chunk, so it is there from the first paint)
   });
 });

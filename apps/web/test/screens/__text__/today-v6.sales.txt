@@ -27,11 +27,10 @@ Visit · Thu, 8 Oct, 11 am · 3 people · Bridal sarees 11 am
 {label="Your assistant is working on"}
 ## Your assistant is working on
 Nothing is running. Tell your assistant what to do above, and it shows here once you approve.
-{label="Today's visits"}
-## Today's visits
-- 10:30 am Anita R.
-- 12 pm Priya S. +2 Bridal sarees
-- 4 pm Lakshmi Textiles Silk saree wholesale
+{label="Next visits"}
+## Next visits
+- Thu, 8 Oct 11 am Priya S. +2 Bridal sarees Booked
+[Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
 {label="This week's results"}
 ## This week's results
 Nothing yet this week.

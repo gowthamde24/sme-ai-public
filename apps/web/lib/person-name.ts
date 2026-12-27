@@ -1,0 +1,2 @@
+/** What the API calls a person it knows only the number of ("Customer ending 123"; "Caller ending 998" and "WhatsApp 4407" from before 27 Dec 2026): the last three digits, or null for a real name. The screens say it in the reader's language. */
+export const numberEnd = (name: string): string | null => /^(?:(?:customer|caller|number) ending|whatsapp) (\d{3,4})$/i.exec(name.trim())?.[1].slice(-3) ?? null;

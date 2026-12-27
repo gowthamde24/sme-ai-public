@@ -102200,28 +102200,6 @@
    "kn": "reviewed"
   }
  },
- "tv6.vis.title": {
-  "en": "Today's visits",
-  "te": "ఈ రోజు విజిట్లు",
-  "hi": "आज की विज़िट",
-  "kn": "ಇಂದಿನ ಭೇಟಿಗಳು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "tv6.vis.none": {
-  "en": "No visits booked for today.",
-  "te": "ఈరోజుకి విజిట్‌లు ఏవీ బుక్ కాలేదు.",
-  "hi": "आज के लिए कोई विज़िट बुक नहीं है।",
-  "kn": "ಇಂದಿಗೆ ಯಾವುದೇ ಭೇಟಿ ಬುಕ್ ಆಗಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "tv6.src.title": {
   "en": "Where enquiries came from",
   "te": "ఎంక్వైరీలు ఎక్కడి నుండి వచ్చాయి",
@@ -181219,6 +181197,292 @@
   "te": "ఆటోమేటిక్ సెండింగ్ మార్చండి",
   "hi": "ऑटोमैटिक सेंडिंग बदलें",
   "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ಸೆಂಡಿಂಗ್ ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.asked.times": {
+  "en": "asked {n} times",
+  "te": "{n} సార్లు అడిగారు",
+  "hi": "{n} बार पूछा",
+  "kn": "{n} ಸಲ ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.needs.visits": {
+  "en": "Visits waiting for you",
+  "te": "మీ కోసం ఎదురుచూస్తున్న విజిట్‌లు",
+  "hi": "आपके जवाब के इंतज़ार में विज़िट",
+  "kn": "ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿರುವ ವಿಸಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.customer.ending": {
+  "en": "Customer ending {n}",
+  "te": "కస్టమర్, నంబర్ చివర {n}",
+  "hi": "ग्राहक, नंबर के आख़िरी अंक {n}",
+  "kn": "ಗ್ರಾಹಕರು, ನಂಬರ್ ಕೊನೆಯ ಅಂಕೆಗಳು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.next": {
+  "en": "Next visits",
+  "te": "రాబోయే విజిట్‌లు",
+  "hi": "आने वाली विज़िट",
+  "kn": "ಮುಂದಿನ ವಿಸಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.none7": {
+  "en": "No visits in the next 7 days.",
+  "te": "రాబోయే 7 రోజుల్లో విజిట్‌లు లేవు.",
+  "hi": "अगले 7 दिनों में कोई विज़िट नहीं है।",
+  "kn": "ಮುಂದಿನ 7 ದಿನಗಳಲ್ಲಿ ಯಾವುದೇ ವಿಸಿಟ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.booked": {
+  "en": "Booked",
+  "te": "బుక్ అయింది",
+  "hi": "बुक है",
+  "kn": "ಬುಕ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.asked": {
+  "en": "Asked for",
+  "te": "అడిగారు",
+  "hi": "पूछी गई",
+  "kn": "ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.more": {
+  "en": "+{n} more",
+  "te": "+{n} మరిన్ని",
+  "hi": "+{n} और",
+  "kn": "+{n} ಇನ್ನೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.effect.someone": {
+  "en": "A customer",
+  "te": "ఒక కస్టమర్",
+  "hi": "एक ग्राहक",
+  "kn": "ಒಬ್ಬ ಕಸ್ಟಮರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_contact": {
+  "en": "Not sent: this customer has no contact saved.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్‌కు కాంటాక్ట్ సేవ్ అయి లేదు.",
+  "hi": "नहीं गया: इस ग्राहक का कोई संपर्क सेव नहीं है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರ ಕಾಂಟ್ಯಾಕ್ಟ್ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_phone": {
+  "en": "Not sent: no phone number is saved for this customer.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్ ఫోన్ నంబర్ సేవ్ అయి లేదు.",
+  "hi": "नहीं गया: इस ग्राहक का फ़ोन नंबर सेव नहीं है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರ ಫೋನ್ ನಂಬರ್ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.stopped": {
+  "en": "Not sent: the customer asked for no more messages.",
+  "te": "వెళ్లలేదు: ఇక మెసేజ్‌లు వద్దని కస్టమర్ చెప్పారు.",
+  "hi": "नहीं गया: ग्राहक ने और मैसेज न भेजने को कहा है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಇನ್ನು ಮೆಸೇಜ್ ಬೇಡ ಎಂದು ಗ್ರಾಹಕರು ಹೇಳಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.erased": {
+  "en": "Not sent: this customer's record was erased.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్ రికార్డ్ తొలగించారు.",
+  "hi": "नहीं गया: इस ग्राहक का रिकॉर्ड मिटा दिया गया है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರ ರೆಕಾರ್ಡ್ ಅಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_opt_in": {
+  "en": "Not sent: the customer has not agreed to WhatsApp messages yet.",
+  "te": "వెళ్లలేదు: వాట్సాప్ మెసేజ్‌లకు కస్టమర్ ఇంకా ఒప్పుకోలేదు.",
+  "hi": "नहीं गया: ग्राहक ने अभी व्हाट्सएप मैसेज के लिए हाँ नहीं कहा है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್‌ಗೆ ಗ್ರಾಹಕರು ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_key": {
+  "en": "Not sent: we could not check this number against the stop list.",
+  "te": "వెళ్లలేదు: ఈ నంబర్‌ను స్టాప్ లిస్ట్‌లో చెక్ చేయలేకపోయాం.",
+  "hi": "नहीं गया: यह नंबर स्टॉप लिस्ट में जाँचा नहीं जा सका।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ನಂಬರ್ ಅನ್ನು ಸ್ಟಾಪ್ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಚೆಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.daily_limit": {
+  "en": "Not sent: this customer already got the most messages allowed in one day.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్‌కు ఒక రోజులో పంపగల మెసేజ్‌లు అన్నీ వెళ్లిపోయాయి.",
+  "hi": "नहीं गया: इस ग्राहक को एक दिन में जितने मैसेज जा सकते हैं, वे जा चुके हैं।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರಿಗೆ ಒಂದು ದಿನಕ್ಕೆ ಕಳುಹಿಸಬಹುದಾದಷ್ಟು ಮೆಸೇಜ್ ಈಗಾಗಲೇ ಹೋಗಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.owner_rejected": {
+  "en": "Not sent: a person decided not to send it.",
+  "te": "వెళ్లలేదు: దీన్ని పంపవద్దని ఒకరు నిర్ణయించారు.",
+  "hi": "नहीं गया: किसी ने इसे न भेजने का फ़ैसला किया।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಇದನ್ನು ಕಳುಹಿಸುವುದು ಬೇಡ ಎಂದು ಒಬ್ಬರು ನಿರ್ಧರಿಸಿದರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.switch_off": {
+  "en": "Not sent: sending is switched off.",
+  "te": "వెళ్లలేదు: మెసేజ్‌లు పంపడం ఆఫ్‌లో ఉంది.",
+  "hi": "नहीं गया: मैसेज भेजना बंद है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.auto_off": {
+  "en": "Not sent: automatic sending is switched off.",
+  "te": "వెళ్లలేదు: ఆటోమేటిక్‌గా పంపడం ఆఫ్‌లో ఉంది.",
+  "hi": "नहीं गया: अपने आप भेजना बंद है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಆಟೋಮ್ಯಾಟಿಕ್ ಆಗಿ ಕಳುಹಿಸುವುದು ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.send_failed": {
+  "en": "Not delivered: WhatsApp did not take it.",
+  "te": "చేరలేదు: వాట్సాప్ దీన్ని తీసుకోలేదు.",
+  "hi": "नहीं पहुँचा: व्हाट्सएप ने इसे नहीं लिया।",
+  "kn": "ತಲುಪಿಲ್ಲ: ವಾಟ್ಸಾಪ್ ಇದನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.other": {
+  "en": "Not sent: a rule of the business holds it back.",
+  "te": "వెళ్లలేదు: బిజినెస్ రూల్ ఒకటి దీన్ని ఆపింది.",
+  "hi": "नहीं गया: बिज़नेस के एक नियम ने इसे रोका है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಬಿಸಿನೆಸ್‌ನ ಒಂದು ರೂಲ್ ಇದನ್ನು ತಡೆದಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.chat": {
+  "en": "Open the chat",
+  "te": "చాట్ తెరవండి",
+  "hi": "चैट खोलें",
+  "kn": "ಚಾಟ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.consent": {
+  "en": "Ask for consent",
+  "te": "అనుమతి అడగండి",
+  "hi": "अनुमति पूछें",
+  "kn": "ಒಪ್ಪಿಗೆ ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.number": {
+  "en": "Add the phone number",
+  "te": "ఫోన్ నంబర్ జోడించండి",
+  "hi": "फ़ोन नंबर जोड़ें",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.settings": {
+  "en": "Change the sending settings",
+  "te": "పంపే సెట్టింగ్‌లు మార్చండి",
+  "hi": "भेजने की सेटिंग बदलें",
+  "kn": "ಕಳುಹಿಸುವ ಸೆಟ್ಟಿಂಗ್ಸ್ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.whatsapp": {
+  "en": "Connect WhatsApp",
+  "te": "వాట్సాప్ కనెక్ట్ చేయండి",
+  "hi": "व्हाट्सएप जोड़ें",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

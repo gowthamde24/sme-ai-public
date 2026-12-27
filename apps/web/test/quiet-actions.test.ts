@@ -45,6 +45,28 @@ describe("actions are buttons, not underlined words (owner, 26 Dec 2026)", () =>
     const fresh = Object.entries(found).filter(([f, n]) => n > ((allowed as Record<string, number>)[f] ?? 0));
     expect(fresh, "use `quietButton` from components/v2/app/ui.ts for an action; `inlineLink` only inside a sentence").toEqual([]);
   });
+  /*
+   * Why "Done" on Today slipped through (owner, 27 Dec 2026): its classes were a button's, but a rule in design/ds.css (`.row-quiet`) took the border away and underlined it, and this test read only the class names. So the design's own CSS is read too:
+   * no rule may underline a button, a row's action, or a link by its colour class.
+   */
+  it("no rule of the app's design CSS turns an action into underlined text", () => {
+    const css = readFileSync(join(ROOT, "design/ds.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const bad = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel, body]) => /text-decoration(-line)?:\s*underline/.test(body) && /\.row-|data-action|button|role=.?button|a\.text-|\.fact-act/.test(sel) && !/:hover/.test(sel)).map(([, sel]) => sel.trim());
+    expect(bad).toEqual([]);
+    expect(css).not.toMatch(/\.row-quiet[^{}]*\{[^}]*border:\s*0/);
+  });
+  it("on Today, its jobs and the Outbox a standalone action is not coloured text that underlines on hover, and no button is underlined at any size", () => {
+    const bad: string[] = [];
+    for (const dir of ["today", "jobs", "outbox"])
+      for (const f of walk(join(ROOT, "components/v2/app", dir), [])) {
+        if (EXEMPT.has(relative(ROOT, f))) continue;
+        for (const m of readFileSync(f, "utf8").matchAll(EL)) {
+          const cls = m[2] ?? m[3] ?? "";
+          if ((/hover:underline/.test(cls) && ALONE.test(cls)) || (m[1] === "button" && UNDER.test(cls))) bad.push(`${relative(ROOT, f)}: ${cls.slice(0, 80)}`);
+        }
+      }
+    expect(bad).toEqual([]);
+  });
   it("the allowlist only shrinks: a file that was converted must leave it", () => {
     const stale = Object.entries(allowed as Record<string, number>).filter(([f, n]) => (found[f] ?? 0) < n);
     expect(stale, "remove these files (or lower their count) in test/quiet-actions-allowlist.json").toEqual([]);

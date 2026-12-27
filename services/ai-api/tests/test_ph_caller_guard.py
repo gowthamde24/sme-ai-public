@@ -48,7 +48,7 @@ def test_the_plan_of_a_forwarded_call_keeps_no_digits_and_is_marked_while_an_out
 def test_the_calls_list_says_the_number_was_hidden_unless_the_caller_gave_a_name() -> None:
     assert _who({"captured": {"caller_number": caller_guard.HIDDEN}}) == "Caller number hidden by forwarding"
     assert _who({"captured": {"caller_number": caller_guard.HIDDEN, "name": "Ramesh"}}) == "Ramesh"
-    assert _who({"captured": {"caller_ending": "003"}}) == "Caller ending 003"
+    assert _who({"captured": {"caller_ending": "003"}}) == "Customer ending 003"
 
 
 def test_an_inbound_call_row_is_begun_with_no_contact_so_nothing_links_a_lead_to_it() -> None:

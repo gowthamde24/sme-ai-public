@@ -4,7 +4,7 @@
  */
 export const SIDE_GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 xl:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]";
 export const SIDE_CARD = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:[&:nth-child(odd):last-child]:col-span-2 xl:[&:nth-child(odd):last-child]:col-span-1";
-/** The title, the line and the link of a card (the link sits at the foot, so the cards of a row line up). */
+/** The title, the line and the link of a card (the link is the quiet button of components/v2/quiet-button.ts, written out; it sits at the foot, so the cards of a row line up). */
 export const SIDE_TITLE = "font-display text-xl font-semibold";
 export const SIDE_LINE = "text-base text-muted [overflow-wrap:anywhere]";
-export const SIDE_LINK = "mt-auto inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline";
+export const SIDE_LINK = "mt-auto self-start inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";

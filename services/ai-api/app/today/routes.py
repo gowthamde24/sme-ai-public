@@ -89,7 +89,10 @@ def get_today(ctx: AnyMember, runtime: RuntimeDep) -> TodayOut:
 
     Shaped by the caller's role (the database decides what each role may read).
     """
-    out = service.shape_today(_repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id))
+    raw = _repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id)
+    if isinstance(raw, dict):
+        service.name_people(runtime, ctx.principal.token, ctx.tenant.id, raw.get("needs_you"))
+    out = service.shape_today(raw)
     _attach_numbers(runtime, ctx, out)
     _attach_test_calls(runtime, ctx, out.needs_you)
     _attach_sent_on_request(runtime, ctx, out)

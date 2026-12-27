@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.connectors.phone import normalise
-from app.display_name import lead_title, real_name
+from app.display_name import NO_NAME, person_title, real_name
 from app.errors import ApiError
 from app.telephony import call_words, caller_guard, hand_over
 from app.telephony.models import (
@@ -58,12 +58,12 @@ def _name(row: dict[str, Any]) -> str | None:
 
 
 def _who(row: dict[str, Any]) -> str:
-    """The contact's name or phone; else the name the caller gave on the call; else "Caller ending 998"; else "New enquiry" (an older call)."""
+    """The contact's name or phone; else the name the caller gave on the call; else "Customer ending 998"; else "New enquiry" (an older call)."""
     raw = row.get("captured")
     captured: dict[str, Any] = raw if isinstance(raw, dict) else {}
-    title = lead_title(row.get("contact_name"), row.get("contact_phone"))
+    title = person_title(row.get("contact_name"), phone=row.get("contact_phone")) or NO_NAME
     if row.get("contact_name") or row.get("contact_phone"):
-        return title
+        return person_title(row.get("contact_name"), captured.get("name"), phone=row.get("contact_phone")) or title
     if row.get("direction") == "outbound" and not row.get("lead_id") and not row.get("task_id"):
         return "Test call"   # the only outbound call with nobody behind it is the Owner's test call
     name, ending = captured.get("name"), captured.get("caller_ending")
@@ -71,7 +71,7 @@ def _who(row: dict[str, Any]) -> str:
         return caller_guard.LABEL
     if isinstance(name, str) and name.strip():
         return name.strip()
-    return f"Caller ending {ending}" if isinstance(ending, str) and ending else title
+    return person_title(phone=ending) or title
 
 
 def _captured(row: dict[str, Any]) -> dict[str, Any]:
@@ -299,6 +299,17 @@ class CallsService:
             return set()
         wanted = {str(i) for i in call_ids}
         return {uuid.UUID(str(r["id"])) for r in rows if isinstance(r, dict) and str(r.get("id")) in wanted}
+
+    def names(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
+        """What the Calls page calls the person of each of these calls (the newest 100 calls), when anything is known about them. Empty when the list cannot be read."""
+        if not call_ids:
+            return {}
+        try:
+            rows = self._repo.list_calls(token, tenant_id, "all", 100, None, "all", None)
+        except Exception:  # noqa: BLE001 - never a failed screen because of a name
+            return {}
+        wanted = {str(i) for i in call_ids}
+        return {uuid.UUID(str(r["id"])): who for r in rows if isinstance(r, dict) and str(r.get("id")) in wanted and (who := _who(r)) not in (NO_NAME, "Test call")}
 
     def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
         """The numbers kept for these calls, by call id. Empty when there is none, the role may not read them, or the database cannot be asked: a screen without the number is the screen as before."""

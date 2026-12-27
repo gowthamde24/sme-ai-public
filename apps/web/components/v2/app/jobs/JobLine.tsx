@@ -20,6 +20,9 @@ import { makeT, type Words } from "../words";
 /** The category colour of a job's bare line icon (design system, CATEGORY COLOURS): calls blue, chats green, visits violet, offers gold, finding teal. */
 export const JOB_CATEGORY: Record<Job["kind"], "call" | "chat" | "visit" | "offer" | "find"> = { speed_to_lead: "call", answer_calls: "call", followups: "chat", store_visits: "visit", offers: "offer", researcher: "find", payment_reminders: "chat", custom: "chat" };
 
+/** Where on Today the things a job counts are listed. */
+const WAITS_ON_TODAY: Partial<Record<Job["kind"], string>> = { store_visits: "visits-waiting", answer_calls: "needs-you" };
+
 const act = "inline-flex min-h-11 shrink-0 items-center self-start rounded-lg border bg-surface px-4 text-[15px] font-semibold text-ink sm:self-center";
 
 export function JobLine({ job, words, base, actions, plain = false }: { job: Job; words: Words; base: string; actions: JobActions | null; /** the AI Team page: one plain line that says what the job does; the state only when it is not simply running (Today keeps the results) */ plain?: boolean }) {
@@ -37,6 +40,8 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
   const needs = blocked || (!off && !some && jobState({ ...job, ...now }) === "needs");
   // the place that fixes what is missing (the action's link): the number, WhatsApp, billing; any other need opens the job
   const gate = now.planGate;
+  // things that wait for the owner are decided on Today, not on the job's settings page (owner, 27 Dec 2026): "Review" opens the waiting visits there, or the list of callers who asked for a person
+  const listed = !gate && job.needsYou > 0 && now.status !== "failed" ? WAITS_ON_TODAY[job.kind] : undefined;
   const fixHref = gate ? gateHref(base, gate) : href;
   const fixLabel = gate ? t(`jobs.line.act.${gate}`) : t("jobs.line.review");
 
@@ -106,9 +111,16 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
         </div>
         {needs ? (
           gate && !actions ? null : (
-            <Link href={fixHref} prefetch={false} className={`${act} border-ink no-underline`}>
-              {fixLabel}
-            </Link>
+            listed ? (
+              // (a plain link: on Today itself the browser only moves the hash, and the list listens to it)
+              <a href={`${base}#${listed}`} data-part="job-review" className={`${act} border-ink no-underline`}>
+                {fixLabel}
+              </a>
+            ) : (
+              <Link href={fixHref} prefetch={false} className={`${act} border-ink no-underline`}>
+                {fixLabel}
+              </Link>
+            )
           )
         ) : !actions ? (
           // who may not change it reads how it stands, with no control that never works

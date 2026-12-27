@@ -77,7 +77,7 @@ describe("Today, the final design (DESIGN_V6)", () => {
     expect(day.querySelector('[data-pin="visit"]')).toHaveTextContent("Anitha11 am");
   });
 
-  it("below the band: Needs you with the amount big, 'Your assistant is working on', Today's visits and This week's results", async () => {
+  it("below the band: Needs you with the amount big, 'Your assistant is working on', Next visits and This week's results", async () => {
     const store: TodayData["store"] = { state: "ready", slots: "unknown", nextFree: null, visits: [{ id: "v", starts_at: "2026-10-11T05:30:00Z", who: "Anitha", extra: 0, topic: "Bridal silks", status: "confirmed", here: false }] };
     const results = { stages: [{ id: "enquiries" as const, value: 58, width: 100 }, { id: "visits" as const, value: 18, width: 31 }], costs: [{ name: "Instagram ads", amountText: "₹180", width: 100 }] };
     await view({ ...base, results }, { data: data({ store }) });
@@ -86,7 +86,7 @@ describe("Today, the final design (DESIGN_V6)", () => {
     expect(lower.querySelector("[data-needs-design]")).not.toBeNull();
     expect([...lower.querySelectorAll("[data-needs-amount]")].map((x) => x.textContent)).toContain("₹14,175");
     expect(within(lower).getByRole("heading", { name: "Your assistant is working on" })).toBeInTheDocument();
-    expect(within(lower).getByRole("heading", { name: "Today's visits" })).toBeInTheDocument();
+    expect(within(lower).getByRole("heading", { name: "Next visits" })).toBeInTheDocument();
     expect(within(lower).getByText("11 am")).toBeInTheDocument();
     expect(within(lower).getByRole("heading", { name: "This week's results" })).toBeInTheDocument();
     expect(within(lower).getByText("58")).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe("Today, the final design (DESIGN_V6)", () => {
     const right = lower.children[1] as HTMLElement;
     expect(left.querySelector("#needs-you")).not.toBeNull();
     expect(left.querySelector('[data-part="working-on"]')).not.toBeNull();
-    expect(right.querySelector('[data-part="todays-visits"]')).not.toBeNull();
+    expect(right.querySelector('[data-part="next-visits"]')).not.toBeNull();
     expect(right.querySelector('[data-part="results"]')).not.toBeNull();
   });
 

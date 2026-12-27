@@ -44,7 +44,7 @@ export function CallView({ call, base, w, when, language, stages, end, correct, 
   const named = callerNamed(call.who);
   const say = (key: string) => (named ? (w[key] ?? "").replace("{name}", name) : (w[`${key}.caller`] ?? w[key] ?? "").replace("{name}", name));
   // who is speaking on a line of the caller's: their name, the API's "Caller ending 998", else just "Caller"
-  const speaker = named || /^caller ending\b/i.test(call.who) ? name : w["ph.caller"];
+  const speaker = named || /^(?:caller|customer) ending\b/i.test(call.who) ? name : w["ph.caller"];
   const facts = { ...call.captured, ...(call.correction?.captured ?? {}) };
   // a goal call (C1, 12 Nov 2026): judged against its goal's points. The result (done / partly / not_done) and what the person agreed to have their own section; they are not left among the facts as raw keys.
   const goalResult = GOAL_RESULTS.find((g) => g === facts.goal_result) ?? null;

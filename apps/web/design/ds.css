@@ -705,11 +705,9 @@
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-part="jobs-open"] .jb-switch[data-on] { background: var(--k-chat); }
 /* the rules that must beat Tailwind's important utilities sit in @layer theme with !important (see the phone pass note above) */
 @layer theme {
-/* Needs you: the icon is bare (no tile); the second action of a row is a plain grey link, only the first is a button */
+/* Needs you: the icon is bare (no tile); the second action of a row keeps its own outlined button (`rowQuiet`; owner, 27 Dec 2026: an action is never underlined text) */
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-needs-icon] { background: none !important; width: auto !important; height: auto !important; min-width: 26px !important; font-size: 20px !important; }
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-needs-icon] svg { width: 22px !important; height: 22px !important; }
-[data-ui="v2"][data-ds="6"] [data-open="today"] .row-quiet { border: 0 !important; background: none !important; border-radius: 0 !important; color: var(--v2-muted) !important; text-decoration: underline !important; text-underline-offset: 4px !important; padding-inline: 6px !important; }
-[data-ui="v2"][data-ds="6"] [data-open="today"] .row-quiet:hover { background: none !important; color: var(--v2-ink) !important; }
 [data-ui="v2"][data-ds="6"] [data-open="today"] #needs-you-list { border: 0 !important; border-radius: 0 !important; background: none !important; border-top: 1px solid var(--v2-border) !important; }
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-needs-icon][data-k="call"] { color: var(--k-call) !important; }
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-needs-icon][data-k="chat"] { color: var(--k-chat) !important; }
@@ -718,7 +716,6 @@
 /* the festival suggestion: a hairline block, not a peach box */
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-part="festival-suggestion"] { background: none !important; border: 0 !important; border-top: 1px solid var(--v2-border) !important; border-bottom: 1px solid var(--v2-border) !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-part="festival-suggestion"] > p:first-child { color: var(--v2-muted) !important; }
-[data-ui="v2"][data-ds="6"] [data-open="today"] [data-part="festival-suggestion"] [data-action="fest-later"] { border: 0 !important; background: none !important; color: var(--v2-muted) !important; text-decoration: underline !important; text-underline-offset: 4px !important; }
 /* empty side notes: one grey sentence, no box */
 [data-ui="v2"][data-ds="6"] [data-open="today"] [data-part="empty-note"] { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
 }
@@ -767,8 +764,8 @@
 [data-ui="v2"][data-ds="6"] .bg-green-bg:is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-\[20px\]):not(label, button, a, li[data-card])::before { background: var(--v2-green-text); }
 [data-ui="v2"][data-ds="6"] :is(.bg-amber-bg, .bg-red-bg, .bg-green-bg, .bg-info-bg):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-\[20px\]) :is(.text-amber-text, .text-red-text, .text-green-text, .text-info-text) { color: inherit !important; }
 [data-ui="v2"][data-ds="6"] :is(.bg-amber-bg, .bg-red-bg, .bg-green-bg, .bg-info-bg, .bg-brand-bg).rounded-full:not(.size-2, .size-3):is(span, p, div) { border: 1px solid var(--v2-border) !important; background: none !important; color: var(--v2-muted) !important; }
-/* Today: a text link in the page is grey and underlined; orange is for the one main action and what needs the owner */
-[data-ui="v2"][data-ds="6"] [data-open="today"] a.text-brand-text { color: var(--v2-muted) !important; text-decoration: underline; text-underline-offset: 4px; }
+/* Today: a text link in the page is grey (one inside a sentence carries its own underline); orange is for the one main action and what needs the owner */
+[data-ui="v2"][data-ds="6"] [data-open="today"] a.text-brand-text { color: var(--v2-muted) !important; }
 }
 
 /* a notice that is an error or a warning reads in full ink; an info or ok notice stays grey: with the box gone, the dot colour AND the strength of the words tell them apart */

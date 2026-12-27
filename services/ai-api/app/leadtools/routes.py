@@ -94,7 +94,7 @@ def search_leads(
                 lead_id=r["lead_id"],
                 customer=real_name(r.get("company")),
                 city=r.get("city"),
-                contact_name=short_name(r.get("contact_name")),
+                contact_name=short_name(real_name(r.get("contact_name"))),
                 phone_last4=r.get("phone_last4"),
                 created_at=r["created_at"],
             )
