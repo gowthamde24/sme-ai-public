@@ -1,4 +1,4 @@
-import { ExternalLink, Phone } from "lucide-react";
+import { ChevronLeft, ExternalLink, Phone } from "lucide-react";
 import Link from "next/link";
 
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
@@ -48,7 +48,7 @@ const h4 = "m-0 mb-1.5 text-[11.5px] font-bold uppercase tracking-[0.08em] text-
 export function CustomerCard({ words, base, leadId, name, head, timeline, source, now, approve, backHref, photos = [] }: CustomerCardProps) {
   const t = makeT(words);
   const p = head?.profile ?? null;
-  const facts = [row(t("chats6.card.name"), name), row(t("chats6.card.source"), source), row(t("chats6.profile.lang"), head?.language ?? null), row(t("chats6.card.interested"), p?.product ?? null), row(t("chats6.card.quantity"), p?.quantity ?? null), row(t("chats6.card.budget"), p?.budget ?? null), row(t("chats6.card.event"), p?.timeline ?? null)].filter((x): x is { label: string; value: string } => x !== null);
+  const facts = [row(t("chats6.card.name"), name), row(t("chats6.card.source"), source), row(t("chats6.profile.lang"), head?.language ? (words[`today.lang.${head.language}`] ?? head.language) : null), row(t("chats6.card.interested"), p?.product ?? null), row(t("chats6.card.quantity"), p?.quantity ?? null), row(t("chats6.card.budget"), p?.budget ?? null), row(t("chats6.card.event"), p?.timeline ?? null)].filter((x): x is { label: string; value: string } => x !== null);
   const quote = timeline?.find((i) => i.kind === "quote" && (i.target.type === "quote" || i.target.type === "material_quote") && /^[0-9a-f-]{36}$/.test(i.target.id));
   const total = quote?.detail.total_paise;
   const history = (timeline ?? []).filter(notInChat).slice(0, HISTORY_MAX);
@@ -56,7 +56,8 @@ export function CustomerCard({ words, base, leadId, name, head, timeline, source
   const quotesAndOrders = (timeline ?? []).filter((i) => i.kind === "quote" || i.kind === "order").slice(0, 8);
   return (
     <aside className="flex min-w-0 flex-col gap-[18px] p-4 text-[13px]" data-chat="customer" aria-label={t("chats6.card.title")}>
-      <Link href={backHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text lg:hidden">
+      <Link href={backHref} className={`${quietButton} self-start lg:hidden`} data-part="card-back">
+        <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
         {t("chats6.card.back")}
       </Link>
       <section aria-labelledby="cc-customer">

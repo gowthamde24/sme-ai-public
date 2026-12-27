@@ -1,7 +1,7 @@
 "use client";
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
-import { ChevronDown, ChevronLeft, ChevronUp, Clock, Maximize2, Minimize2, Phone, Search, UserRound, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Clock, Info, Maximize2, Minimize2, Phone, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -105,6 +105,8 @@ const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border b
  * Send / Edit / Write my own, the composer ("Type a message, or tell your assistant what to reply…", the mic, attach) and the per-chat "Assistant: on/off". Everything goes through the EXISTING outbox: Send is the approve (second factor, every rule re-checked), Edit is the
  * edit of a waiting message, Write my own declines the draft once your own words go. The auto-send policy decides what needs approval; nothing here skips it. WhatsApp sending is mocked on staging (and only there says so under the waiting reply), and Attach is a sample (nothing is attached or sent). The customer's number is not shown.
  */
+const subscribeNothing = (): (() => void) => () => {};
+
 /** Where the browser keeps whether the reply box is folded (a private window or blocked storage: it lasts for this page only). */
 const COMPOSER_KEY = "sme.chat.composer";
 let composerHere: boolean | null = null;
@@ -174,14 +176,14 @@ export function Conversation(p: ConversationProps) {
   };
   const [failure, setFailure] = React.useState<Failed | null>(null);
   const [on, setOn] = React.useState(p.assistantOn);
-  const [checkSlot, setCheckSlot] = React.useState<HTMLElement | null>(null); // the spot in the profile of the one "Not a customer" button
+  // the spot in the profile panel of the one "Not a customer" button (null on the server and until the page has it)
+  const checkSlot = React.useSyncExternalStore(subscribeNothing, () => document.querySelector<HTMLElement>('[data-part="profile-check-slot"]'), () => null);
   const layout = useChatLayout();
+  const [infoOpen, setInfoOpen] = React.useState(false);
   const [searching, setSearching] = React.useState(false);
   const [sq, setSq] = React.useState("");
   const [hitAt, setHitAt] = React.useState(0);
-  React.useEffect(() => {
-    setCheckSlot(document.querySelector<HTMLElement>('[data-part="profile-check-slot"]'));
-  }, []);
+
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
   const composer = React.useRef<HTMLDivElement>(null);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
@@ -363,9 +365,8 @@ export function Conversation(p: ConversationProps) {
   return (
     <section className="flex min-h-0 min-w-0 flex-col" data-chat="conversation" data-channel={p.thread.channel === "instagram" ? "other" : "whatsapp"} aria-label={p.name}>
       <header className="chat-bar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-[18px] py-3">
-        <Link href={p.backHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-text lg:hidden">
-          <ChevronLeft aria-hidden="true" className="size-4" />
-          {t("chats6.back")}
+        <Link href={p.backHref} aria-label={t("chats6.back")} title={t("chats6.back")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2 lg:hidden" data-part="chat-back">
+          <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
         </Link>
         {layout ? (
           <button type="button" onClick={() => layout.setProfile(!layout.profile)} aria-expanded={layout.profile} aria-label={layout.profile ? t("chats6.profile.close") : t("chats6.profile.open")} className="hidden min-w-0 flex-1 basis-0 items-center gap-3 rounded-xl text-left lg:flex" data-part="chat-profile-open">
@@ -381,13 +382,9 @@ export function Conversation(p: ConversationProps) {
         <span aria-hidden="true" data-c={av.colour} className={`ds-av ${layout ? "sm:inline-flex lg:hidden" : "sm:inline-flex"} hidden size-10 shrink-0 items-center justify-center rounded-full font-extrabold`}>
           {av.letter}
         </span>
-        <div className={`min-w-[7.5rem] flex-1 basis-0 ${layout ? "lg:hidden" : ""}`}>
+        <Link href={p.cardHref} aria-label={t("chats6.profile.open")} className={`min-w-[7.5rem] flex-1 basis-0 ${layout ? "lg:hidden" : ""}`} data-part="chat-card-link">
           <h2 className="m-0 truncate text-[15px] font-bold">{p.name}</h2>
           <p data-chat-sub="" className="m-0 truncate text-[12.5px] text-muted">{[t("chats6.channel"), p.source ? t("chats6.came_from", { source: p.source }) : null].filter(Boolean).join(" · ")}</p>
-        </div>
-        <Link href={p.cardHref} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-text lg:hidden" data-part="chat-card-link">
-          <UserRound aria-hidden="true" className="size-4" />
-          {t("chats6.customer")}
         </Link>
         <Link href={p.customerHref} className="hidden min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[13px] font-semibold text-ink hover:bg-surface-2 sm:inline-flex" data-part="chat-call" aria-label={t("chats6.call")}>
           <Phone aria-hidden="true" className="size-4" />
@@ -642,47 +639,39 @@ export function Conversation(p: ConversationProps) {
               void send();
             }}
           >
-            <div ref={composer} className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1" data-part="composer-head">
-                <button type="button" onClick={() => setFolded(open)} aria-expanded={open} aria-controls={`${id}-composer-body`} data-part="composer-toggle" className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md text-left text-[13px] font-bold text-ink">
-                  <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted transition-transform ${open ? "" : "-rotate-90"}`} />
-                  <span className="min-w-0 truncate" data-part="composer-to">
-                    {t("chats6.composer.to", { name: first })}
-                  </span>
-                  <span className={`${quietButton} ml-auto shrink-0`} data-part="composer-toggle">{open ? t("chats6.composer.hide") : t("chats6.composer.open")}</span>
+            <div ref={composer} className="flex flex-col gap-1.5">
+              <label htmlFor={`${id}-text`} className="sr-only">
+                {t("chats6.composer.to", { name: first })}
+              </label>
+              {/* one slim row (owner, 27 Dec 2026): the field that grows to about five lines, the microphone, the language, Send as an arrow, and a small "i" for the long explanation */}
+              <div className="flex items-end gap-1.5" data-part="composer-row">
+                <div className="min-w-[8rem] flex-1" data-part="composer-body">
+                  <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
+                </div>
+                {off ? null : <VoiceMic target={boxRef} focused />}
+                <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-12 w-[6.5rem] shrink-0 rounded-xl border border-line bg-surface px-1.5 text-[13px] text-ink">
+                  {LANGS.map((l) => (
+                    <option key={l} value={l}>
+                      {t(`today.lang.${l}`)}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" aria-label={busy === "reply" ? t("dta.btn.working") : t("wa.reply.send")} title={t("wa.reply.send")} disabled={busy !== null || off || text.trim() === ""} data-part="composer-send" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-transparent bg-brand text-on-brand disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100">
+                  <ArrowUp aria-hidden="true" className="size-5 shrink-0" />
                 </button>
-                {open ? (
+                <button type="button" onClick={() => setInfoOpen((v) => !v)} aria-expanded={infoOpen} aria-controls={`${id}-composer-info`} aria-label={t("chats6.composer.info")} title={t("chats6.composer.info")} data-part="composer-info" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2">
+                  <Info aria-hidden="true" className="size-5 shrink-0" />
+                </button>
+              </div>
+              {own ? <p className="m-0 text-sm text-brand-text">{t("chats6.ready.own.hint")}</p> : null}
+              {infoOpen ? (
+                <div id={`${id}-composer-info`} className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-2 p-3" data-part="composer-info-panel">
+                  <p className="m-0 text-xs text-muted">{t("wa.reply.rules")}</p>
                   <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className={quietButton} data-part="ask-assistant">
                     {t("chats6.composer.ask")}
                   </button>
-                ) : null}
-              </div>
-              <div id={`${id}-composer-body`} data-part="composer-body" className={open ? "flex flex-col gap-2" : "hidden"}>
-                <label htmlFor={`${id}-text`} className="sr-only">
-                  {t("chats6.composer.to", { name: first })}
-                </label>
-                <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
-                <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* the language chip is always there (not only on focus): the toolbar never changes shape when the box gains or loses focus, so Send does not move under the finger */}
-                    {off ? null : <VoiceMic target={boxRef} focused />}
-                  </div>
-                  <div className="ml-auto flex items-center gap-2">
-                    <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-11 shrink-0 rounded-xl border border-line bg-surface px-2 text-[13px] text-ink">
-                      {LANGS.map((l) => (
-                        <option key={l} value={l}>
-                          {t(`today.lang.${l}`)}
-                        </option>
-                      ))}
-                    </select>
-                    <button type="submit" disabled={busy !== null || off || text.trim() === ""} className={`${b1} shrink-0 border border-transparent disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
-                      {busy === "reply" ? t("dta.btn.working") : t("wa.reply.send")}
-                    </button>
-                  </div>
                 </div>
-              {own ? <p className="m-0 text-sm text-brand-text">{t("chats6.ready.own.hint")}</p> : null}
-              <p className="m-0 text-xs text-muted">{t("wa.reply.rules")}</p>
-              </div>
+              ) : null}
             </div>
           </form>
         ) : null}
@@ -764,7 +753,7 @@ function Bubble({ m, index, first, hit, t, words, teach, next, phoneApp }: { m: 
           ) : null}
           {mine && state && !ticks ? (
             <span className={`ml-1 inline-flex items-center gap-1 ${pillClass(OUT_TONE[state])}`}>
-              {state === "waiting" || state === "queued" ? <Clock aria-hidden="true" className="size-4 shrink-0" /> : null}
+              {state === "waiting" || state === "queued" ? <Clock aria-hidden="true" className="size-4 min-w-4 shrink-0" /> : null}
               {nightLine(m, t) ?? t(`wa.out.${state}`)}
             </span>
           ) : null}

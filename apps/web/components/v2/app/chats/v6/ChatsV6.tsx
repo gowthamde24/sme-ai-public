@@ -82,9 +82,11 @@ export function ChatsV6(p: ChatsV6Props) {
       </main>
     );
   return (
-    <main className={pageMain} lang={p.lang} data-screen="chats">
-      {p.help}
-      {header}
+    <main className={pageMain} lang={p.lang} data-screen="chats" data-open-chat={open ? "" : undefined}>
+      <div className={open ? "max-lg:hidden" : undefined}>
+        {p.help}
+        {header}
+      </div>
       <NotCustomerResult okLabel={t("nc.ok")} userId={p.userId} tenantId={p.base.split("/")[3] ?? ""} />
       <ChatGrid
         listHidden={open}

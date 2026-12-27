@@ -53,7 +53,9 @@ describe("the expandable chat", () => {
     expect(grid.className).toContain("lg:grid-cols-[330px_minmax(0,1fr)]");
     fireEvent.click(document.querySelector('[data-part="chat-profile-open"]') as HTMLElement);
     expect(grid.getAttribute("data-profile")).toBe("yes");
-    expect(grid.className).toContain("lg:grid-cols-[330px_minmax(0,1fr)_320px]");
+    expect(grid.className).toContain("min-[1500px]:grid-cols-[330px_minmax(0,1fr)_320px]"); // wide: list + chat + profile
+    expect(grid.className).toContain("lg:grid-cols-[minmax(0,1fr)_320px]"); // narrower: the profile takes the list's place
+    expect(document.querySelector('[data-part="chat-grid"] > div')?.className).toContain("lg:max-[1499px]:hidden");
     fireEvent.click(document.querySelector('[data-part="profile-close"]') as HTMLElement);
     expect(grid.getAttribute("data-profile")).toBeNull();
   });

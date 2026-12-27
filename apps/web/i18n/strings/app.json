@@ -99000,6 +99000,17 @@
    "kn": "draft"
   }
  },
+ "chats6.composer.info": {
+  "en": "About replying",
+  "te": "రిప్లై గురించి",
+  "hi": "जवाब देने के बारे में",
+  "kn": "ಉತ್ತರ ಕೊಡುವ ಬಗ್ಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.card.source": {
   "en": "Came from",
   "te": "ఎక్కడి నుంచి వచ్చారు",
