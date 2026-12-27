@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "SME AI Revenue Engine backend (FastAPI)"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi>=0.115",
+    # 27 Dec 2026: held below 0.169 (0.169.0 came out in the middle of a release and the image build would have taken it untested). Raise it in its own change, after the full CI is green.
+    "fastapi>=0.115,<0.169",
     # 4 Dec 2026: opentelemetry-api 1.46.0 (a dependency of fastapi) breaks fastapi's built-in telemetry (get_logger() signature): EVERY request failed with a TypeError and a new image never started (staging revision 00335). 1.45.1 is what the tests run on. Raise this only after a request test passes on the new version.
     "opentelemetry-api>=1.45,<1.46",
     "uvicorn[standard]>=0.30",
