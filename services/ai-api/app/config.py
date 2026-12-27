@@ -618,7 +618,7 @@ class Settings(BaseSettings):
     # person to call back (migration 20261231998838). Nothing is dialled. Off (default): nothing
     # about it is written. Turn on only after the public privacy text says so.
     hung_up_call_back: bool = False
-    # CALL_HISTORY_MATCH (27 Dec 2026, migration 20261231998845; does nothing before the operator's
+    # CALL_HISTORY_MATCH (27 Dec 2026, migration 20261231998852; does nothing before the operator's
     # app.operator_set_call_history_match(true) in the database): at the end of an incoming call
     # the caller's number is compared with the business's saved contacts, so that the call is in
     # that person's history. The number is not stored. Off (default): only a call whose number is

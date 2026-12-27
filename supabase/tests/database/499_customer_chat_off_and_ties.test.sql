@@ -1,4 +1,4 @@
--- The review of 20261231998845 (27 Dec 2026): what belongs to a visit goes although the assistant is off for the customer, a first message for photos does not; no call is tied before the switch; a tie made by
+-- The review of 20261231998852 (27 Dec 2026): what belongs to a visit goes although the assistant is off for the customer, a first message for photos does not; no call is tied before the switch; a tie made by
 -- the number goes with the number, a person's stays. Made-up people and numbers only.
 begin;
 select no_plan();
@@ -59,6 +59,20 @@ select is(pg_temp.o('rem') || ' ' || pg_temp.o('rem_open') || ' ' || pg_temp.o('
 select app.outbox_claim_due_core(tests.tid('a'), 50, false);
 select ok(pg_temp.claimed('v1_m') and pg_temp.claimed('v2_m') and pg_temp.claimed('rem') and pg_temp.claimed('rem_open'), 'A4 and the sender takes all of them');
 select is((select string_agg(status || ':' || coalesce(confirmation_result, '-'), ',' order by starts_at) from public.store_visits where id in (tests.rid('v1'), tests.rid('v2'))), 'confirmed:sent,confirmed:sent', 'A5 what the visit says is true');
+
+-- the answer to RESCHEDULE and CANCEL (20261231998848, where it is there)
+create function pg_temp.word_answer() returns text language plpgsql as $$
+declare v_e uuid := (select id from public.enquiries where lead_id = tests.rid('a2') limit 1);
+begin
+  if to_regclass('workspace.visit_words') is null then return 'queued/auto_allowed'; end if;
+  insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+  values (tests.rid('word'), tests.tid('a'), tests.rid('a2'), tests.rid('a2_c'), 'whatsapp', 'Which day suits you?', 'en', 'reply_to_inbound', 'assistant', 'queued', 'auto_allowed', pg_temp.h('word'), tests.uid('a_owner'), app.outbox_now());
+  execute 'insert into workspace.visit_words (enquiry_id, workspace_id, result, message_id) values ($1, $2, ''answered'', $3)' using v_e, tests.tid('a'), tests.rid('word');
+  perform pg_temp.off('a2');
+  perform app.outbox_claim_due_core(tests.tid('a'), 50, false);
+  return (select status || '/' || reason from public.outbox_messages where id = tests.rid('word'));
+end $$;
+select is(pg_temp.word_answer(), 'queued/auto_allowed', 'A6 the answer to RESCHEDULE or CANCEL goes too');
 
 -- B. the first message for photos asked for on a call
 create function pg_temp.hello(p text) returns void language plpgsql as $$

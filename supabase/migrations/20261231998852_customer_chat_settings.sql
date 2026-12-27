@@ -18,7 +18,7 @@
 --      own_limit       the row's daily_limit counts for this person instead of the shop's: a number from 1, or NULL = no limit (as in 998844). The guard of 100 automatic messages a day (app.outbox_auto_spent) stays above it.
 --    STOP, consent, quiet hours, the OK for money: not touched. The switch of one chat (integrations.wa_conversation_state) stays; the assistant answers only when both allow it.
 -- C. public.conversation_media: the photos we sent in one chat, paged.
--- Order: 998844 first (this file refuses to run without it), then this, then the API, then the web. The API of before works with it.
+-- Order: 998844 first (this file refuses to run without it), 998848 before this (its answers about a visit are then left alone by "off"), then this, then the API, then the web. The API of before works with it.
 --
 -- WAY BACK (a new migration): drop the triggers call_back_numbers_tie_person and contacts_tie_calls; replace each new text below with its old one; drop the functions made here; put public.customer_timeline back with its four
 -- arguments (the text is in 998710 and 998725); drop table workspace.customer_chat_settings. A tie already written stays: it is the same fact "Book this visit" writes.
@@ -348,6 +348,21 @@ $$;
 comment on function app.outbox_auto_answer(public.outbox_messages) is 'What the assistant sends by itself and "off" for one customer stops: an answer nobody wrote, changed or approved, and the first message for photos asked for on a call. Not what belongs to a visit.';
 revoke all on function app.outbox_auto_answer(public.outbox_messages) from public, anon, authenticated, service_role;
 
+-- the answer to RESCHEDULE and CANCEL after our own visit message (20261231998848) belongs to the visit too, and is always given. That migration comes before this one; without it there is no such answer
+do $patch$
+declare
+  v_def text := pg_get_functiondef('app.outbox_auto_answer(public.outbox_messages)'::regprocedure);
+  v_a   text := 'then not exists (select 1 from public.store_visits v';
+begin
+  if to_regclass('workspace.visit_words') is not null then
+    if (length(v_def) - length(replace(v_def, v_a, ''))) / length(v_a) <> 1 then
+      raise exception 'customer chat settings: app.outbox_auto_answer is not the one written above';
+    end if;
+    execute replace(v_def, v_a, 'then not exists (select 1 from workspace.visit_words w where w.workspace_id = m.tenant_id and w.message_id = m.id) and' || substr(v_a, 5));
+  end if;
+end
+$patch$;
+
 create function app.call_samples_stopped(p_tenant uuid, p_message uuid) returns void
 language plpgsql
 security definer
@@ -508,7 +523,7 @@ begin
       array[$a$  perform set_config('app.call_visit_book', p_call_id::text, true);
 $a$, $b$  perform set_config('app.call_visit_book', p_call_id::text, true);
   perform set_config('app.call_untie', 'on', true);
-  update public.phone_calls x set contact_id = null   -- 998845
+  update public.phone_calls x set contact_id = null   -- 998852
    where x.id = c.id and x.tenant_id = p_tenant_id and x.lead_id is null and x.contact_id is not null
      and not exists (select 1 from public.contacts k where k.tenant_id = p_tenant_id and k.id = x.contact_id and app.phone_norm(k.phone) = app.phone_norm(n.caller_phone));
   perform set_config('app.call_untie', '', true);
@@ -516,11 +531,11 @@ $b$],
       array[$a$set contact_id = coalesce(contact_id, v_contact.id), lead_id$a$, $b$set contact_id = case when contact_id is null or app.contact_gone(tenant_id, contact_id) then v_contact.id else contact_id end, lead_id$b$],
       array[$a$and (contact_id is null or lead_id is null);$a$, $b$and (contact_id is null or lead_id is null or app.contact_gone(tenant_id, contact_id));$b$]]),
     ('app.outbox_hard_block(uuid, public.contacts, uuid, timestamptz)'::regprocedure, array[
-      array[$a$>= app.outbox_limit(p_tenant) then$a$, $b$>= app.outbox_limit_for(p_tenant, c.id) then   -- 998845; null: no limit$b$]]),
+      array[$a$>= app.outbox_limit(p_tenant) then$a$, $b$>= app.outbox_limit_for(p_tenant, c.id) then   -- 998852; null: no limit$b$]]),
     ('app.outbox_claim_due_core(uuid, integer, boolean)'::regprocedure, array[
       array[$a$    if v_hard is not null then
 $a$, $b$    if v_hard is null and app.outbox_auto_answer(r) and app.customer_assistant_off(p_tenant_id, r.lead_id) then
-      v_hard := 'auto_off';   -- 998845: switched off for this customer after the answer was made
+      v_hard := 'auto_off';   -- 998852: switched off for this customer after the answer was made
       perform app.call_samples_stopped(p_tenant_id, r.id);
     end if;
     if v_hard is not null then
@@ -555,7 +570,7 @@ $b$]]),
       array[$a$      when not coalesce((select s.assistant_enabled$a$, $b$      when app.customer_assistant_off(p_tenant_id, p_lead_id) or not coalesce((select s.assistant_enabled$b$]]),
     ('app.erase_tenant(public.erasure_requests)'::regprocedure, array[
       array[$a$  delete from workspace.customer_checks where tenant_id = r.tenant_id;$a$,
-            $b$  delete from workspace.customer_chat_settings where tenant_id = r.tenant_id;   -- 998845
+            $b$  delete from workspace.customer_chat_settings where tenant_id = r.tenant_id;   -- 998852
   get diagnostics n = row_count;
   v_counts := app.erasure_add(v_counts, 'customer_chat_settings.deleted', n);
   delete from workspace.customer_checks where tenant_id = r.tenant_id;$b$]])

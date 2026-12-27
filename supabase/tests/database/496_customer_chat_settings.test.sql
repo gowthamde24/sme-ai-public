@@ -1,4 +1,4 @@
--- One customer in the chat (migration 20261231998845): the calls and visits of the PERSON in the history, and settings for one customer. Made-up people and numbers only.
+-- One customer in the chat (migration 20261231998852): the calls and visits of the PERSON in the history, and settings for one customer. Made-up people and numbers only.
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -33,7 +33,7 @@ create function pg_temp.history(p_lead text, p_user text default 'a_owner', p_te
   select pg_temp.sc(p_user, format($q$select coalesce(string_agg((x ->> 'kind') || ':' || (x ->> 'text'), ', ' order by n), '-') from jsonb_array_elements(public.customer_timeline(%L, %L)) with ordinality t(x, n)
                                       where x ->> 'kind' in ('call', 'visit', 'quote', 'order')$q$, tests.tid(p_tenant), tests.rid(p_lead))) $$;
 
-select app.operator_set_call_history_match(true);   -- off until the privacy text says so: file 498
+select app.operator_set_call_history_match(true);   -- off until the privacy text says so: file 499
 
 -- A. the fault: they rang, then wrote on WhatsApp; the chat's history has the call
 select pg_temp.call('k1');

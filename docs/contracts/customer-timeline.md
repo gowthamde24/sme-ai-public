@@ -16,7 +16,7 @@
 ```
 
 - **Order:** newest first.
-- **`kinds`** (27 Dec 2026, migration `20261231998845`): only these kinds, for example `kinds=call,visit,quote,order`; without it every kind. A word that is not in the table below: 422 `invalid_kinds`. A panel that shows calls and visits must use it: messages would fill the pages.
+- **`kinds`** (27 Dec 2026, migration `20261231998852`): only these kinds, for example `kinds=call,visit,quote,order`; without it every kind. A word that is not in the table below: 422 `invalid_kinds`. A panel that shows calls and visits must use it: messages would fill the pages.
 - **Whose rows** (27 Dec 2026): `call`, `visit`, `quote` and `order` are those of the person: of every lead of the same contact, and of a live contact with the same number and the same name. The other kinds are those of this lead. An incoming call is there when it was filed under the person (`docs/contracts/caller-number.md`, "Whose call was it").
 - **Next page:** pass `next_before` as `before`; it is `null` on the last page.
 - **Text:** at most 200 characters. Amounts are in paise.

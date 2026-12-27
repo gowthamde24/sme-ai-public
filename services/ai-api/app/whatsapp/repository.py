@@ -226,7 +226,7 @@ class PostgrestWhatsAppRepository:
     def conversation_set_done(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, done: bool) -> dict[str, Any]:
         return self._object(token, "conversation_set_done", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_done": done})
 
-    # settings and photos of one customer (migration 20261231998845)
+    # settings and photos of one customer (migration 20261231998852)
     def customer_settings_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
         return self._object(token, "customer_chat_settings_get", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
 

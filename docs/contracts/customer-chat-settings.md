@@ -1,6 +1,6 @@
 # One customer in the chat: settings, photos, history, notes (C1 -> C2, 27 Dec 2026)
 
-Migration `20261231998845_customer_chat_settings.sql`. It needs `20261231998844` (the daily limit: null = no limit, and the guard of 100) and refuses to run without it.
+Migration `20261231998852_customer_chat_settings.sql`. It needs `20261231998844` (the daily limit: null = no limit, and the guard of 100) and refuses to run without it.
 Base `/v1/tenants/{tenant_id}`. `lead_id` is the id the chat page already has. Errors have the usual shape `{error: {code, message, ...}}`. Times are ISO 8601 with offset.
 
 ## 1. Settings for this customer
@@ -33,7 +33,7 @@ They belong to the **person** (the contact), so they hold in every chat with the
 - An unknown chat, or one of another business: 404 `not_found`.
 
 **What `off` stops:** the automatic reply, the away reply, photos, prices or the address sent on request, photos asked for on a call (with the first message that waits to go for them), and the message after a missed call. An automatic reply that was still waiting to go is stopped too (`blocked`, reason `auto_off`). Photos that waited behind a stopped first message become a to-do. Drafts that wait for an OK, and what a person approved, stay.
-**What `off` does not stop:** anything a person writes or approves, everything that belongs to a visit (its confirmation, also after it was moved, and its reminders, also when they are written as a reply in an open chat), and phone calls (the assistant still answers the phone).
+**What `off` does not stop:** anything a person writes or approves, everything that belongs to a visit (its confirmation, also after it was moved, its reminders, and the answer to RESCHEDULE or CANCEL, also when they are written as a reply in an open chat), and phone calls (the assistant still answers the phone).
 Everything the customer writes still arrives.
 
 **The two switches.** `POST /conversations/{lead_id}/assistant` (one chat; Owner, Admin, Sales) stays as it is. The assistant answers only when both allow it, so:

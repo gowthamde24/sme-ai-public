@@ -1,4 +1,4 @@
-"""Settings, photos and history of one customer in the chat (27 Dec 2026, migration 20261231998845; docs/contracts/customer-chat-settings.md). What the database decides is pgTAP 496."""
+"""Settings, photos and history of one customer in the chat (27 Dec 2026, migration 20261231998852; docs/contracts/customer-chat-settings.md). What the database decides is pgTAP 496."""
 
 # ruff: noqa: E501
 

@@ -28,7 +28,7 @@ class PostgrestTimeline:
         self._rpc = RpcClient(rest_url, anon_key, timeout=8.0)
 
     def timeline(self, token: str, tenant_id: Any, lead_id: uuid.UUID, before: datetime | None, limit: int, kinds: list[str] | None = None) -> list[dict[str, Any]]:
-        only = {"p_kinds": kinds} if kinds else {}   # sent only when asked for: a database of before migration 20261231998845 does not know it
+        only = {"p_kinds": kinds} if kinds else {}   # sent only when asked for: a database of before migration 20261231998852 does not know it
         out = self._rpc.call(token, "customer_timeline", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_before": before.isoformat() if before else None, "p_limit": limit, **only})
         return [dict(x) for x in out] if isinstance(out, list) else []
 

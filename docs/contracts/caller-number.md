@@ -11,7 +11,7 @@ Until now an incoming call kept only the last 3 digits of the caller's number ("
 
 * **Exception, off by default (25 Dec 2026, `CALL_SAMPLES`, migration `20261231998826`):** when the business chose "send photos on WhatsApp" and a caller asks for photos, the number is used for that message: the caller becomes a contact with a lead (note "Asked for samples on a call on <day>"), and their request is recorded as WhatsApp consent (spoken, `call:<id>`), never as marketing consent. A refusal leaves nothing behind. The public privacy text does not say this yet: **change it before the switch is turned on**.
 
-## Whose call was it (27 Dec 2026, migration `20261231998845`)
+## Whose call was it (27 Dec 2026, migration `20261231998852`)
 **Off by default, all of it, until the new privacy sentence (below) is approved and live.** The switch is in the database, because the database does the filing: the platform flag `call_history_match`. The operator turns it on with `select app.operator_set_call_history_match(true);`, which also goes once through the numbers kept in the last 14 days and answers how many calls it filed; `(false)` stops new ones.
 Switched on: a call whose number is kept is filed under the saved contact with that number, so that the customer's history shows it: when the number is kept, and when a contact with it is made later (the person writes on WhatsApp). The rules, in the database (`app.call_tie`, `app.call_person`):
 * only when the number belongs to **one** person. Several contacts with it and different names: the call stays without a person. The same name twice: the older contact.

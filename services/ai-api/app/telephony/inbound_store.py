@@ -131,7 +131,7 @@ class InboundStore:
         self._call("phone_call_back_number_clear", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id)})
 
     def match_person(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str) -> bool:
-        """The call belongs to the one saved contact with this number, if there is one (CALL_HISTORY_MATCH, migration 20261231998845). The number is compared and not stored. Never logged."""
+        """The call belongs to the one saved contact with this number, if there is one (CALL_HISTORY_MATCH, migration 20261231998852). The number is compared and not stored. Never logged."""
         out = self._call("phone_call_match_person", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone})
         return isinstance(out, dict) and out.get("tied") is True
 
