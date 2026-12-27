@@ -22,6 +22,7 @@ T2 = datetime(2026, 11, 3, 6, 0, tzinfo=UTC)
 class FakeBooking:
     def __init__(self, **answers: Any) -> None:
         self.calls: list[tuple[str, Any]] = []
+        self.wishes: list[str] = []
         self.a = {"offer": {"offer_id": str(uuid.uuid4()), "offered": [{"n": 1, "starts_at": T1.isoformat()}, {"n": 2, "starts_at": T2.isoformat()}], "reason": None},
                   "choice": {"status": "booked", "starts_at": T1.isoformat(), "moved": False}, "cancel": {"status": "cancelled"}, "next": {"visit_id": None}, **answers}
 
@@ -37,9 +38,11 @@ class FakeBooking:
         """The database's answer to "which visit?" (pgTAP 498): a["cancel"] for a clear cancel, a["number"] for a number, else the visit of a["next"]."""
         if wish == "number":
             return self.a.get("number", {"status": "none"})  # type: ignore[no-any-return]
-        self.calls.append(("cancel" if wish == "cancel" else "next", None))
-        have = {"status": "visit" if self.a["next"].get("visit_id") else "no_visit", "wish": wish, **self.a["next"]}
-        return {**have, "starts_at": T1.isoformat(), **self.a["cancel"]} if wish == "cancel" else {**have, **self.a.get("found", {})}
+        cancel = wish in ("cancel", "cancel_it", "cancel_visit")
+        self.wishes.append(wish)
+        self.calls.append(("cancel" if cancel else "next", None))
+        have = {"status": "visit" if self.a["next"].get("visit_id") else "no_visit", "wish": "cancel" if cancel else wish, **self.a["next"]}
+        return {**have, "starts_at": T1.isoformat(), **self.a["cancel"]} if cancel else {**have, **self.a.get("found", {})}
 
     def next_visit(self, token: str, tenant: uuid.UUID, lead: uuid.UUID) -> dict[str, Any]:
         self.calls.append(("next", None))

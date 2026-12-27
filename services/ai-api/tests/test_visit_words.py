@@ -278,9 +278,24 @@ def test_a_visit_that_is_named_is_moved_all_the_same(text: str) -> None:
     assert "1) " in run(text)[0].said()[0][0]
 
 
-def test_cancel_it_is_the_visit_only_right_behind_our_visit_message() -> None:
-    repo, _ = run("cancel it", ours="Your saree is ready.")
-    assert "cancel" not in [n for n, _ in repo.calls] and noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)]
+def test_the_database_is_told_what_kind_of_cancel_it_is() -> None:
+    for wish, texts_ in {"cancel": ("Cancel", "I want to cancel", "cancel cheyandi", "cancel booking"), "cancel_it": ("cancel it", "Please cancel this, thanks"),
+                         "cancel_visit": ("cancel my visit", "visit cancel cheyandi", "visit వద్దు", "అపాయింట్మెంట్ cancel", "मेरी विज़िट कैंसल कर दीजिए", "ವಿಸಿಟ್ ಬೇಡ")}.items():
+        for text in texts_:
+            assert run(text)[0].wishes == [wish], text
+    assert run("thanks", earlier=["cancel it"])[0].wishes == ["cancel_it"]
+
+
+def test_a_cancel_behind_something_else_cancels_nothing_and_a_person_reads_it() -> None:
+    for text in ("Cancel", "cancel it"):   # what "behind something else" is: pgTAP 498, section M
+        repo, done = run(text, cancel={"status": "visit", "wish": "tell"})
+        assert repo.said()[0][0] == bt.render("have_visit", "en", starts_at=T1) and noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)] and done["answered"] == 1
+        assert team_line(msg(text, about_visit=False)) == REQUEST_CHANGED and team_line(msg(text, about_visit=True)) == changed_line("cancel", T1)
+    assert team_line(msg("cancel my visit", about_visit=False)) == changed_line("cancel", T1)
+    repo, _ = run("Cancel", cancel={**WHICH, "wish": "tell"})
+    assert repo.said()[0][0] == bt.render("which", "en", slots=[T1, T2]) and len(noted(repo)) == 1
+    usual = FakeBooking(cancel={"status": "no_visit", "linked": False})
+    assert BookingFlow(usual).handle("tok", msg("cancel it")) is None and noted(usual) == []
 
 
 @pytest.mark.parametrize("text", ["Thank you", "ok thanks", "thanks andi", "🙏", "🙏🏽🙏🏽", "ధన్యవాదాలు", "बहुत धन्यवाद", "ಧನ್ಯವಾದಗಳು"])
@@ -301,7 +316,8 @@ def test_more_than_a_thank_you_cancels_nothing(text: str) -> None:
 
 
 def test_a_voice_message_behind_it_may_take_it_back() -> None:
-    for text, more in (("Cancel", {}), ("2", {"which_open": True}), ("2", {"move_offer": True})):
+    cases: list[tuple[str, dict[str, Any]]] = [("Cancel", {}), ("2", {"which_open": True}), ("2", {"move_offer": True})]
+    for text, more in cases:
         repo, _ = run(text, unread=True, **more)
         assert not {"cancel", "choice", "number"} & {n for n, _ in repo.calls} and repo.said()[0][0] == bt.render("have_visit", "en", starts_at=T1)
         assert noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)] and team_line(msg(text, unread=True, **more)) == REQUEST_CHANGED

@@ -80,8 +80,13 @@ _ONLY_THANKS = re.compile(f"^(?:{_COURTESY} )*{_THANKS}(?: (?:{_THANKS}|{_COURTE
 
 
 def cancels_it(text: str) -> bool:
-    """"cancel it", "please cancel this": clear only right behind our visit message (booking._words looks); else it may be an order."""
+    """"cancel it", "please cancel this": it may be an order; the database looks at what was said before (cancel_wish)."""
     return "?" not in text and "？" not in text and _CANCEL_IT.match(_plain(text)) is not None
+
+
+def cancel_wish(text: str) -> Literal["cancel", "cancel_it", "cancel_visit"]:
+    """How a clear cancel is put to public.scheduler_visit_wish. Only words that name the visit are clear by themselves: "cancel" and "cancel it" have to stand right behind a message about the visit, and the database decides that."""
+    return "cancel_it" if cancels_it(text) else "cancel_visit" if _VISIT_NAMED.search(_plain(text)) else "cancel"
 
 
 def only_thanks(text: str) -> bool:
@@ -94,7 +99,7 @@ def read(text: str) -> Intent | None:
     if _NO_VISIT.match(plain) and "?" not in text and "？" not in text:
         return "not_wanted"
     if _HAS_CANCEL.search(plain):
-        return "cancel" if _CLEAR_CANCEL.match(plain) and "?" not in text and "？" not in text else "unsure"
+        return "cancel" if (_CLEAR_CANCEL.match(plain) or _CANCEL_IT.match(plain)) and "?" not in text and "？" not in text else "unsure"
     if _BARE_RESCHEDULE.match(plain):
         return "move"
     word = _RESCHEDULE_ANYWHERE.search(plain) is not None

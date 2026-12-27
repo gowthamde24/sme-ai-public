@@ -49,6 +49,9 @@ create function pg_temp.item(p_id text) returns jsonb language sql as $$ select 
 create function pg_temp.has(p_id text) returns boolean language sql as $$ select pg_temp.item(p_id) is not null $$;
 create function pg_temp.answer(p_id text, p_text text default 'These times are free: 1) Thursday, 5 November at 11:00 am', p_user text default 'outsider') returns text language sql as $$
   select pg_temp.sc(p_user, format($q$select public.scheduler_visit_words_submit(%L, %L, 'en', null, false)::text$q$, tests.rid(p_id), p_text)) $$;
+-- the same, and it went
+create function pg_temp.answered(p_id text, p_text text) returns void language plpgsql as $$
+begin perform pg_temp.answer(p_id, p_text); perform pg_temp.sent(md5('auto-reply:' || tests.rid(p_id)::text)::uuid); end $$;
 create function pg_temp.st(p text) returns text language sql as $$ select case when p like 'ERR:%' then p else coalesce(p::jsonb #>> '{message,status}', p::jsonb ->> 'outcome') || '/' || coalesce(p::jsonb #>> '{message,reason}', '') end $$;
 create function pg_temp.v(p_visit text) returns public.store_visits language sql as $$ select * from public.store_visits where id = tests.rid(p_visit) $$;
 create function pg_temp.remind(p_visit text, p_kind text default 'evening_before') returns boolean language sql as $$
@@ -253,25 +256,35 @@ select is(pg_temp.has('j_a'), false, 'J6 only the newest message is handed over'
 select is(pg_temp.item('j_b') -> 'earlier', '["cancel"]'::jsonb, 'J7 with the unanswered one before it');
 select is(pg_temp.wish('j_b', 'cancel'), 'cancelled/j2', 'J8 "cancel please" is about the same visit...');
 select is((pg_temp.v('j1')).status, 'confirmed', 'J9 ...the other visit stays');
-select pg_temp.answer('j_b', 'Your visit is cancelled.');
+select pg_temp.answered('j_b', 'Your visit is cancelled.');
 select is(pg_temp.has('j_b'), false, 'J10 answered once');
 select pg_temp.pin('2026-11-16T10:30:00+05:30');
 select pg_temp.says('j_c', 'j', '2026-11-16T10:29:00+05:30', 'cancel');
 select is(pg_temp.wish('j_c', 'cancel'), 'visit/j1', 'J11 later: the last message was about a cancelled visit, so the other one is asked about, not cancelled');
-select pg_temp.answer('j_c', 'You already have a visit on Tuesday. To change it reply RESCHEDULE, to cancel reply CANCEL.');
+select pg_temp.answered('j_c', 'You already have a visit on Tuesday. To change it reply RESCHEDULE, to cancel reply CANCEL.');
 select pg_temp.pin('2026-11-16T10:32:00+05:30');
 select pg_temp.says('j_d', 'j', '2026-11-16T10:31:00+05:30', 'cancel');
 select is(pg_temp.wish('j_d', 'cancel'), 'cancelled/j1', 'J12 and a second CANCEL to that question cancels it');
--- k: two visits and no message of ours says which
+-- k: two visits and no message of ours says which. (the question, as it went to them: made by hand, the visits were never told)
+create function pg_temp.ours(p_id uuid, p_lead text, p_at timestamptz, p_body text) returns void language plpgsql as $$
+begin
+  insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+  values (p_id, tests.tid('a'), tests.rid(p_lead), tests.rid(p_lead || '_c'), tests.rid('a_company'), 'whatsapp', p_body, 'en', 'other', 'system', 'queued', 'auto_allowed', pg_temp.h(p_id::text), tests.uid('a_owner'), p_at);
+  perform pg_temp.sent(p_id, p_at);
+end $$;
+create function pg_temp.asked(p_id text, p_lead text, p_at timestamptz) returns void language sql as $$
+  select pg_temp.ours(md5('auto-reply:' || tests.rid(p_id)::text)::uuid, p_lead, p_at, 'You have more than one visit. Reply with the number.') $$;
 select pg_temp.pin('2026-11-16T11:00:00+05:30');
 select pg_temp.book('k1', 'k', '11:30', '2026-11-17'); select pg_temp.book('k2', 'k', '15:30', '2026-11-18');
 select pg_temp.says('k_a', 'k', '2026-11-16T10:59:00+05:30', 'cancel');
-select is(pg_temp.wish('k_a', 'cancel'), 'which', 'J13 not clear which: asked');
+select is(pg_temp.wish('k_a', 'cancel_visit'), 'which', 'J13 not clear which: asked');
 select is((pg_temp.v('k1')).status || (pg_temp.v('k2')).status, 'bookedbooked', 'J14 nothing is cancelled');
 select pg_temp.pin('2026-11-16T11:03:00+05:30');
+select pg_temp.asked('k_a', 'k', '2026-11-16T11:00:30+05:30');
 select pg_temp.says('k_b', 'k', '2026-11-16T11:02:00+05:30', '7');
 select is(pg_temp.wish('k_b', 'number', 7), 'which', 'J15 a number that is not on the list: asked again');
 select pg_temp.pin('2026-11-16T11:05:00+05:30');
+select pg_temp.asked('k_b', 'k', '2026-11-16T11:03:30+05:30');
 select pg_temp.says('k_c', 'k', '2026-11-16T11:04:00+05:30', '2');
 select is(pg_temp.wish('k_c', 'number', 2), 'cancelled/k2', 'J16 the number names the visit');
 select is((pg_temp.v('k1')).status, 'booked', 'J17 the other one stays');
@@ -380,6 +393,87 @@ select is(pg_temp.usual('zu6_r'), true, 'L18 other customers do not');
 select is(pg_temp.item('zu7_t') -> 'earlier', '["Cancel"]'::jsonb, 'L19 the cancel goes with the thank-you');
 select pg_temp.w(format('select public.scheduler_visit_words_seen(%L)::text', tests.rid('zu7_t')));
 select is(pg_temp.usual('zu7_t'), true, 'L20 read, and not about the visit: the usual reply goes');
+
+
+-- M. a cancel is clear only right behind a message about the visit, from our outbox or from the shop's own phone
+select pg_temp.pin('2026-12-07T10:00:00+05:30');
+create function pg_temp.told(p_n text) returns void language plpgsql as $$   -- customer mN with visit yN, confirmed
+declare r text;
+begin
+  perform pg_temp.mk('zm' || p_n); perform pg_temp.says('zm' || p_n || '_hi', 'zm' || p_n, '2026-12-07T09:50:00+05:30', 'Hello');
+  r := pg_temp.book('zy' || p_n, 'zm' || p_n, to_char(time '09:00' + (p_n::integer % 20) * interval '30 minutes', 'HH24:MI'), '2026-12-09');
+  if r <> 'booked' then raise exception 'zy%: %', p_n, r; end if;
+  perform pg_temp.confirm('zy' || p_n);
+end $$;
+select pg_temp.told(n::text) from generate_series(1, 15) n;
+create function pg_temp.phone(p_lead text, p_at timestamptz, p_body text, p_by_key boolean default false) returns void language sql as $$
+  insert into integrations.wa_phone_messages (tenant_id, lead_id, contact_id, phone_hmac, wamid, kind, body, sent_at)
+  values (tests.tid('a'), case when not p_by_key then tests.rid(p_lead) end, case when not p_by_key then tests.rid(p_lead || '_c') end, pg_temp.h(p_lead), 'wamid.' || p_lead || p_at::text, 'text', case when not p_by_key then p_body end, p_at) $$;
+create function pg_temp.asks(p_n text, p_wish text, p_text text) returns text language plpgsql as $$   -- at 11:00 they write; the visit afterwards
+begin
+  perform pg_temp.says('zm' || p_n || '_x', 'zm' || p_n, '2026-12-07T11:00:00+05:30', p_text);
+  return pg_temp.wish('zm' || p_n || '_x', p_wish) || '/' || (pg_temp.v('zy' || p_n)).status;
+end $$;
+select pg_temp.pin('2026-12-07T11:01:00+05:30');
+select is(pg_temp.asks('1', 'cancel', 'Cancel'), 'cancelled/cancelled', 'M1 right behind the confirmation: cancelled');
+select is(pg_temp.asks('2', 'cancel_it', 'cancel it'), 'cancelled/cancelled', 'M2 "cancel it" too');
+select pg_temp.phone('zm3', '2026-12-07T10:30:00+05:30', 'Your saree parcel is ready. Shall I send it?');
+select is(pg_temp.asks('3', 'cancel', 'Cancel'), 'visit/confirmed', 'M3 the shop wrote from its phone in between: nothing is cancelled');
+select is((pg_temp.item('zm3_x') ->> 'about_visit')::boolean, false, 'M4 and the worker is told');
+select is(pg_temp.wish('zm3_x', 'cancel_visit') || (pg_temp.v('zy3')).status, 'cancelledcancelled', 'M5 words that name the visit are clear all the same');
+select pg_temp.phone('zm4', '2026-12-07T10:30:00+05:30', 'x', true);
+select is(pg_temp.asks('4', 'cancel_it', 'cancel it'), 'visit/confirmed', 'M6 a phone message that was filed only under the number counts too');
+select pg_temp.ours(tests.rid('zo5'), 'zm5', '2026-12-07T10:30:00+05:30', 'Your saree order is ready.');
+select is(pg_temp.asks('5', 'cancel', 'Cancel'), 'visit/confirmed', 'M7 our own message about an order in between: nothing is cancelled');
+select pg_temp.says('zm6_p', 'zm6', '2026-12-07T10:30:00+05:30', '[image]');
+select is(pg_temp.asks('6', 'cancel_it', 'cancel it'), 'visit/confirmed', 'M8 "cancel it" behind a photo of theirs: it may be the photo');
+select pg_temp.says('zm7_p', 'zm7', '2026-12-07T10:30:00+05:30', '[image]');
+select is(pg_temp.asks('7', 'cancel', 'Cancel'), 'cancelled/cancelled', 'M9 the bare word is still about the visit');
+select pg_temp.ours(tests.rid('zo8'), 'zm8', '2026-12-07T10:30:00+05:30', 'We are not available right now.');
+insert into workspace.away_reply_done (enquiry_id, workspace_id, lead_id, result, outbox_message_id) values (tests.rid('zm8_hi'), tests.tid('a'), tests.rid('zm8'), 'sent', tests.rid('zo8'));
+select is(pg_temp.asks('8', 'cancel', 'Cancel'), 'cancelled/cancelled', 'M10 the away message has no topic: the visit is still meant');
+select pg_temp.phone('zm9', '2026-12-07T10:30:00+05:30', 'Parcel ready'); 
+select pg_temp.ours(tests.rid('zo9'), 'zm9', '2026-12-07T10:40:00+05:30', 'We are not available right now.');
+insert into workspace.away_reply_done (enquiry_id, workspace_id, lead_id, result, outbox_message_id) values (tests.rid('zm9_hi'), tests.tid('a'), tests.rid('zm9'), 'sent', tests.rid('zo9'));
+select is(pg_temp.asks('9', 'cancel', 'Cancel'), 'visit/confirmed', 'M11 nor does it hide the parcel before it');
+select pg_temp.answered('zm9_x', 'You already have a visit. To change it reply RESCHEDULE, to cancel reply CANCEL.');
+select pg_temp.pin('2026-12-07T11:05:00+05:30');
+select pg_temp.says('zm9_d', 'zm9', '2026-12-07T11:04:00+05:30', 'CANCEL');
+select is(pg_temp.wish('zm9_d', 'cancel') || (pg_temp.v('zy9')).status, 'cancelledcancelled', 'M12 CANCEL to our answer is clear');
+select pg_temp.pin('2026-12-07T11:01:00+05:30');
+select pg_temp.phone('zm10', '2026-12-07T10:30:00+05:30', 'Parcel ready');
+select is(pg_temp.asks('10', 'move', 'Reschedule'), 'visit/confirmed', 'M13 RESCHEDULE names the visit whatever came between');
+select pg_temp.phone('zm11', '2026-12-07T11:00:30+05:30', 'ok');
+select is(pg_temp.asks('11', 'cancel', 'Cancel'), 'cancelled/cancelled', 'M14 what the shop wrote after it changes nothing about what they meant');
+-- another conversation of the same person is the same WhatsApp chat
+insert into public.leads (id, tenant_id, company_id, contact_id) values (tests.rid('zm12b'), tests.tid('a'), tests.rid('a_company'), tests.rid('zm12_c'));
+insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+values (tests.rid('zo12'), tests.tid('a'), tests.rid('zm12b'), tests.rid('zm12_c'), tests.rid('a_company'), 'whatsapp', 'Your saree order is ready.', 'en', 'other', 'system', 'queued', 'auto_allowed', pg_temp.h('zo12'), tests.uid('a_owner'), '2026-12-07T10:30:00+05:30');
+select pg_temp.sent(tests.rid('zo12'), '2026-12-07T10:30:00+05:30');
+select is(pg_temp.asks('12', 'cancel', 'Cancel'), 'visit/confirmed', 'M15 an order message in another conversation with the same person counts');
+-- two visits
+select pg_temp.phone('zm13', '2026-12-07T10:30:00+05:30', 'Parcel ready');
+select pg_temp.pin('2026-12-07T10:20:00+05:30');
+select is(pg_temp.book('zy20', 'zm13', '18:30', '2026-12-10'), 'booked', 'M16 (a second visit)');
+select pg_temp.pin('2026-12-07T11:01:00+05:30');
+update public.store_visits set status = 'cancelled', closed_at = app.outbox_now() where id = tests.rid('zy13');
+select is(pg_temp.book('zy21', 'zm13', '18:00', '2026-12-10'), 'booked', 'M17 (and a third; the one we told them about is off)');
+select pg_temp.says('zm13_x', 'zm13', '2026-12-07T11:00:00+05:30', 'Cancel');
+select is((select r::jsonb ->> 'status' || '/' || (r::jsonb ->> 'wish') from (select pg_temp.w(format('select public.scheduler_visit_wish(%L, %L)::text', tests.rid('zm13_x'), 'cancel')) r) q), 'which/tell', 'M18 two visits behind a parcel: asked which, not to cancel it');
+select pg_temp.asked('zm13_x', 'zm13', '2026-12-07T11:01:00+05:30');
+select pg_temp.pin('2026-12-07T11:03:00+05:30');
+select pg_temp.says('zm13_n', 'zm13', '2026-12-07T11:02:00+05:30', '1');
+select is(pg_temp.wish('zm13_n', 'number', 1) || (select count(*) from public.store_visits where lead_id = tests.rid('zm13') and status = 'booked')::text, 'visit2', 'M19 and the number cancels nothing');
+-- a number is an answer to "which visit?" only while nobody of the shop asked something else
+select pg_temp.pin('2026-12-07T10:20:00+05:30');
+select is(pg_temp.book('zy22', 'zm14', '17:00', '2026-12-10'), 'booked', 'M20 (two visits)');
+insert into workspace.visit_asks (enquiry_id, workspace_id, lead_id, wish, choices, at) values (tests.rid('zm14_hi'), tests.tid('a'), tests.rid('zm14'), 'cancel', array[tests.rid('zy14'), tests.rid('zy22')], '2026-12-07T10:50:00+05:30');
+select pg_temp.asked('zm14_hi', 'zm14', '2026-12-07T10:50:00+05:30');
+select pg_temp.phone('zm14', '2026-12-07T10:55:00+05:30', 'Which saree, 1 or 2?');
+select pg_temp.pin('2026-12-07T11:01:00+05:30');
+select pg_temp.says('zm14_n', 'zm14', '2026-12-07T11:00:00+05:30', '2');
+select is(pg_temp.wish('zm14_n', 'number', 2), 'none', 'M21 "1 or 2?" from the shop''s phone: the number is not about the visits');
+select is(pg_temp.w(format('select public.scheduler_visit_wish(%L, %L)::text', tests.rid('zm14_n'), 'cancel_all')), 'ERR:22023', 'M22 no other word is taken');
 
 select * from finish();
 rollback;
