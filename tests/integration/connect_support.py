@@ -49,8 +49,12 @@ class Shop:
         assert url.startswith(f"{BASE}/v1/lead-intake/"), url
         return url[len(BASE):]
 
-    def arrivals(self, tag: str) -> list[dict[str, Any]]:
-        return self.rest("lead_arrivals", {"select": "lead_id,message,source_tag,kind", "source_tag": f"eq.{tag}", "order": "received_at.asc"})
+    def arrivals(self, tag: str | None) -> list[dict[str, Any]]:
+        """This shop's arrivals, oldest first; `tag` None: from every source (a portal mail is stored with its portal's own tag, e.g. justdial)."""
+        params = {"select": "lead_id,message,source_tag,kind", "order": "received_at.asc"}
+        if tag is not None:
+            params["source_tag"] = f"eq.{tag}"
+        return self.rest("lead_arrivals", params)
 
     def consent(self, lead_id: str) -> dict[str, Any]:
         r = self.api("GET", f"/leads/{lead_id}/consent")
