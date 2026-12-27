@@ -255,8 +255,8 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
                 <LangDrop value={chat.pill} onChange={chat.set} label={t("tv6.lang.label")} auto={t("tv6.lang.auto")} />
                 <VoiceMic target={inputRef} size="icon" />
                 {/* one orange arrow, as tall as the microphone (owner, 25 Dec 2026: "Do it ↵" took room); its name is "Send", Enter still sends */}
-                <button type="submit" aria-label={t("tv6.send")} title={t("tv6.send")} data-part="band-send" className="ds-do size-11! min-h-11! min-w-11! shrink-0 p-0!">
-                  <ArrowUp className="size-5" aria-hidden="true" strokeWidth={2.4} />
+                <button type="submit" aria-label={t("tv6.send")} title={t("tv6.send")} data-part="band-send" data-icon-only="" className="ds-do size-11! min-h-11! min-w-11! shrink-0 p-0!">
+                  <ArrowUp className="size-5 shrink-0" aria-hidden="true" strokeWidth={2.4} />
                 </button>
               </div>
             </div>

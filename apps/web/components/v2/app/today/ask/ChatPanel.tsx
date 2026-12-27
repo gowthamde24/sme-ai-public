@@ -318,7 +318,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
     </button>
   ) : (
     <button type="submit" disabled={(s.text.trim() === "" && !work.hasReady) || dictating || work.uploading} aria-label={c("bv.chat.send")} title={c("bv.chat.send")} className={`inline-flex ${btn} shrink-0 items-center justify-center rounded-md border border-brand-edge bg-brand text-on-brand disabled:opacity-50`}>
-      <ArrowUp className="size-5" aria-hidden="true" />
+      <ArrowUp className="size-5 shrink-0" aria-hidden="true" />
     </button>
   );
   // the ring around the orb pulses with the sound: the microphone's while it listens, the voice's while it speaks

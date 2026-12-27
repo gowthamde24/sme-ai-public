@@ -474,6 +474,25 @@ async function main() {
                 box.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
               });
               // --full (review pictures only, never with --update): the whole page, not the first screen
+              // --icons (owner, 27 Dec 2026: the Today send arrow was drawn as a dot): an icon inside a button or a link must be DRAWN at the size its class asks for (size-N / w-N, in 4 px steps). A squeezed icon is a problem.
+              if (flag("icons")) {
+                const squeezed = await page.evaluate(() =>
+                  [...document.querySelectorAll("button svg, a svg, [role='button'] svg")]
+                    .map((svg) => {
+                      const m = /(?:^|\s)(?:size|w)-(\d+(?:\.\d+)?)(?:!|\s|$)/.exec(svg.getAttribute("class") ?? "");
+                      const want = m ? Number(m[1]) * 4 : 0;
+                      const box = svg.getBoundingClientRect();
+                      const host = svg.closest("button, a, [role='button']");
+                      const visible = box.width > 0 && getComputedStyle(svg).visibility !== "hidden" && host && host.getBoundingClientRect().width > 0;
+                      return visible && want >= 12 && box.width < want * 0.8 ? `${host.getAttribute("data-part") ?? host.getAttribute("aria-label") ?? host.tagName}: ${box.width.toFixed(1)} of ${want}px` : null;
+                    })
+                    .filter(Boolean),
+                );
+                if (squeezed.length) {
+                  failed += 1;
+                  rows.push(`ICON     ${name}: drawn smaller than asked: ${[...new Set(squeezed)].slice(0, 8).join(" | ")}`);
+                }
+              }
               const shot = await page.screenshot({ type: "jpeg", quality: 70, animations: "disabled", caret: "hide", fullPage: flag("full") && !UPDATE });
               const file = path.join(BASELINES, `${name}.jpg`);
               if (UPDATE) {
