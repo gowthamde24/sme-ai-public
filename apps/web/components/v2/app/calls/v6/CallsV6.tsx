@@ -18,6 +18,7 @@ import { refuseWhy } from "@/lib/calls/view";
 import { btnQuiet, pageMain } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { CallPanel, type BookVisitBits } from "./CallPanel";
+import { CallClose } from "./CallToggle";
 import { CallsFilters } from "./CallsFilters";
 import { CallsFiltersSimple } from "./CallsFiltersSimple";
 import { CallsSearch } from "./CallsSearch";
@@ -38,9 +39,8 @@ export type CallsV6Props = {
   olderHref: string | null;
   /** the calls on this page are only part of them (an Older page exists, or this page was reached through it) */
   partial?: boolean;
+  /** the call in the address: opened under its row. null = nothing is open (the page never opens one by itself) */
   selectedId: string | null;
-  /** the call was picked in the address: on a phone the panel then replaces the list (a call chosen by default does not) */
-  phoneOpen: boolean;
   /** the table's short time: "10:22 pm" today, "12 Nov" before */
   shortWhen: (iso: string) => string;
   /** the open call: the detail, or null when it could not be read */
@@ -71,8 +71,8 @@ export type CallsV6Props = {
 };
 
 /**
- * The Calls page of design system v6 (owner, 13 Nov 2026): the header and search, the live strip when calls are live, the status chips with counts and the date and number dropdowns, the table, and the right panel for the open call. On a phone the table and the panel
- * are two screens: the list, then the call with a way back. An empty workspace shows its next step ("Make a test call"). Server markup; the live strip and the panel's interactive parts are chunks of their own.
+ * The Calls page of design system v6 (owner, 13 Nov 2026): the header and search, the live strip when calls are live, the status chips with counts and the date and number dropdowns, and the list over the full width; the call in the address is opened right under its
+ * row (owner, 27 Dec 2026), on a phone too. An opened call that the list does not hold (an older one, or one the filters leave out) gets its own row on top. An empty workspace shows its next step ("Make a test call"). Server markup; the live strip and the panel's interactive parts are chunks of their own.
  */
 export function CallsV6(p: CallsV6Props) {
   const t = makeT(p.words);
@@ -85,7 +85,12 @@ export function CallsV6(p: CallsV6Props) {
     plainList && p.counts ? { ...p.counts.statuses, all: p.counts.buckets.all } : p.partial ? null : statusCounts(narrowed);
   const shown = byStatus(narrowed, p.query.status);
   const live = all.filter((c) => c.live);
-  const open = p.phoneOpen;
+  const open = p.selectedId !== null;
+  const call = p.selected?.call ?? null;
+  const listed = shown.some((c) => c.id === p.selectedId);
+  const rows = call && !listed ? [call, ...shown] : shown;
+  // the same person only by the saved customer the API names on both calls, never by a name or a number that looks alike
+  const others = call?.leadId ? all.filter((c) => c.leadId === call.leadId && c.id !== call.id).slice(0, 5) : [];
   const filtered = p.query.status !== "all" || p.query.when !== "any" || p.query.line !== null || p.query.q !== "" || p.query.bucket !== "all";
   const emptyPage = p.calls !== null && all.length === 0 && !open && p.query.bucket === "all";
   // the tabs All | Incoming | Outgoing | Missed | Test | Other, each a real link to `?bucket=` (the other choices of the address are kept); the counts overlap and are shown as the API sent them
@@ -138,11 +143,26 @@ export function CallsV6(p: CallsV6Props) {
         </div>
       </main>
     );
+  const missing = (
+    <div id={`call-open-${p.selectedId}`} className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4 first:border-t-0" data-part="call-panel-missing">
+      <p role="alert" className="m-0 text-sm text-muted">
+        {t("calls6.panel.unread")}
+      </p>
+      <CallClose id={p.selectedId ?? ""} href={callsHref(p.base, p.query)}>
+        {t("calls6.close")}
+      </CallClose>
+    </div>
+  );
+  const openPart = call ? (
+    <CallPanel lang={p.lang} words={p.words} base={p.base} query={p.query} call={call} timeline={p.selected?.timeline ?? null} when={p.when} language={p.language} canRead={p.canRead} teach={p.teach} complaint={p.complaint} approve={p.approve} bookVisit={p.bookVisit ?? null} now={p.now} liveControls={p.liveControls} others={others} />
+  ) : (
+    missing
+  );
   return (
     <main className={`${pageMain} lg:pb-28`} lang={p.lang} data-screen="calls">
       {p.help}
       {header}
-      <div className={open ? "hidden lg:block" : undefined}>{tabs}</div>
+      {tabs}
       {/* the rules are shown once: the panel (`top`) has them open; without it they are folded here */}
       {p.top ? null : (
         <div className="mt-4">
@@ -150,57 +170,39 @@ export function CallsV6(p: CallsV6Props) {
         </div>
       )}
       <div className="mt-4 flex flex-col gap-4">
-        {p.top ? <div className={open ? "hidden lg:block" : undefined}>{p.top}</div> : null}
-        <div className={open ? "hidden lg:block" : undefined}>
+        {p.top}
+        <div>
           {p.simple ? <CallsFiltersSimple words={p.words} base={p.base} query={p.query} counts={counts} lines={lineOptions(all)} shown={shown.length} total={all.length} /> : <CallsFilters words={p.words} base={p.base} query={p.query} counts={counts} lines={lineOptions(all)} />}
         </div>
         <LiveStrip
           words={p.words}
           calls={live.map((c) => ({ id: c.id, who: c.who || t("ph.dir.inbound"), direction: c.direction, elapsedS: c.elapsedS, answered: c.answeredAt !== null, href: callsHref(p.base, p.query, c.id) }))}
         />
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className={`flex min-w-0 flex-col gap-3 ${open ? "hidden lg:flex" : ""}`}>
-            {p.calls === null ? (
-              <p role="alert" className="m-0 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-                {t("ph.unread")}
-              </p>
-            ) : shown.length === 0 ? (
-              <div className="rounded-xl border border-line bg-surface p-6 text-center" data-part="calls-none">
-                <p className="m-0 font-display text-lg font-semibold">{t("calls6.none.title")}</p>
-                <p className="m-0 mt-1 text-base text-muted">{t("calls6.none.text")}</p>
-                {filtered ? (
-                  <Link href={callsHref(p.base, {})} className={`${btnQuiet} mt-3`}>
-                    {t("calls6.none.clear")}
-                  </Link>
-                ) : null}
-              </div>
-            ) : (
-              <CallsTable words={p.words} base={p.base} query={p.query} items={shown} selectedId={p.selectedId} when={p.shortWhen} />
-            )}
-            {p.olderHref ? (
-              <Link href={p.olderHref} className={`${quietButton} self-start`}>
-                {t("ph.older")}
-              </Link>
-            ) : null}
-          </div>
-          <div className={open ? "" : "hidden lg:block"}>
-            {p.selected?.call ? (
-              <CallPanel lang={p.lang} words={p.words} base={p.base} query={p.query} call={p.selected.call} timeline={p.selected.timeline} when={p.when} language={p.language} canRead={p.canRead} teach={p.teach} complaint={p.complaint} approve={p.approve} bookVisit={p.bookVisit ?? null} now={p.now} liveControls={p.liveControls} />
-            ) : p.selectedId !== null ? (
-              <div className="rounded-xl border border-line bg-surface p-5" data-part="call-panel-missing">
-                <Link href={callsHref(p.base, p.query)} className="text-sm font-semibold text-brand-text underline underline-offset-4">
-                  {t("calls6.panel.back")}
+        <div className="flex min-w-0 flex-col gap-3">
+          {p.calls === null ? (
+            <p role="alert" className="m-0 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+              {t("ph.unread")}
+            </p>
+          ) : null}
+          {open && !call && !listed ? <div className="rounded-xl border border-line bg-surface">{missing}</div> : null}
+          {rows.length > 0 ? (
+            <CallsTable words={p.words} base={p.base} query={p.query} items={rows} selectedId={p.selectedId} openPart={openPart} when={p.shortWhen} />
+          ) : p.calls !== null ? (
+            <div className="rounded-xl border border-line bg-surface p-6 text-center" data-part="calls-none">
+              <p className="m-0 font-display text-lg font-semibold">{t("calls6.none.title")}</p>
+              <p className="m-0 mt-1 text-base text-muted">{t("calls6.none.text")}</p>
+              {filtered ? (
+                <Link href={callsHref(p.base, {})} className={`${btnQuiet} mt-3`}>
+                  {t("calls6.none.clear")}
                 </Link>
-                <p role="alert" className="m-0 mt-2 text-sm text-muted">
-                  {t("calls6.panel.unread")}
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-line bg-surface/60 p-6 text-center text-base text-muted" data-part="call-panel-empty">
-                {t("calls6.panel.pick")}
-              </div>
-            )}
-          </div>
+              ) : null}
+            </div>
+          ) : null}
+          {p.olderHref ? (
+            <Link href={p.olderHref} className={`${quietButton} self-start`}>
+              {t("ph.older")}
+            </Link>
+          ) : null}
         </div>
       </div>
       {p.repoll}

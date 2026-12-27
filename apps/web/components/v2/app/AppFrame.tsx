@@ -80,7 +80,7 @@ export function AppFrame({ lang, theme, email, memberships, signOut, frame = FRA
             </footer>
           </LegalFooterGate>
         </div>
-        <div className="fixed inset-x-0 bottom-0 z-40 md:hidden print:hidden">
+        <div data-frame="tabbar" className="fixed inset-x-0 bottom-0 z-40 md:hidden print:hidden">
           <InstallHint labels={labels} />
           <TabBar memberships={list} labels={labels} frame={frame} email={email} signOut={signOut} mark={large} />
         </div>

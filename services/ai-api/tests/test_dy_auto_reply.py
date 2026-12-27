@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import date
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -27,6 +28,7 @@ from app.autoreply.rules import (
 from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.wiring import build_auto_reply
 from app.config import Settings
+from app.ops.usage import FakeUsageRecorder
 from app.tenancy.repository import RepositoryError, TokenRejected
 
 CONTEXT: dict[str, Any] = {
@@ -120,6 +122,49 @@ def test_the_drafter_learns_the_other_thinking_form_and_gives_up_quietly_on_erro
     assert drafter(lambda r: (_ for _ in ()).throw(httpx.ConnectError("down"))).draft(CONTEXT) is None
 
 
+# ---- what a reply costs us (27 Dec 2026, migration 20261231998850) ----
+
+SHOP = str(uuid.uuid4())
+
+
+def paid(recorder: Any, *answers: Any) -> AnthropicDrafter:
+    left = list(answers)
+    return AnthropicDrafter("sk-secret-key", "claude-haiku-5-5", client=httpx.Client(transport=httpx.MockTransport(lambda r: left.pop(0))), usage=recorder)
+
+
+def answered(text: str, tokens: Any) -> httpx.Response:
+    return httpx.Response(200, json={"content": [{"type": "text", "text": text}], "usage": tokens})
+
+
+def test_the_tokens_of_a_reply_are_recorded_for_its_business_and_no_words() -> None:
+    recorder = FakeUsageRecorder()
+    context = {**CONTEXT, "tenant_id": SHOP}
+    assert paid(recorder, answered(GOOD, {"input_tokens": 2400, "output_tokens": 90})).draft(context) is not None
+    assert [(str(c[0]), [(ln.provider, ln.unit, ln.units, ln.ref_kind) for ln in c[1]]) for c in recorder.calls] == [(SHOP, [("anthropic", "token_in", 2400, "auto_reply"), ("anthropic", "token_out", 90, "auto_reply")])]
+    refs = {ln.ref_id for ln in recorder.lines}
+    assert len(refs) == 1 and refs.pop().startswith(CONTEXT["enquiry_id"]) and "Sunday" not in repr(recorder.calls) and "Ravi" not in repr(recorder.calls)
+
+
+def test_an_answer_that_is_thrown_away_is_paid_for_too_and_a_second_try_is_added() -> None:
+    recorder = FakeUsageRecorder()
+    assert paid(recorder, answered("not json", {"input_tokens": 100, "output_tokens": 5})).draft({**CONTEXT, "tenant_id": SHOP}) is None
+    thinking = json.dumps({"text": "The customer is asking about Sunday. I should answer briefly. Yes, we are open.", "gloss_en": "Yes, we are open.", "confidence": 0.9, "wants_person": False})
+    assert paid(recorder, answered(thinking, {"input_tokens": 100, "output_tokens": 7}), answered(GOOD, {"input_tokens": 100, "output_tokens": 9})).draft({**CONTEXT, "tenant_id": SHOP}) is not None
+    assert [[ln.units for ln in c[1]] for c in recorder.calls] == [[100, 5], [200, 16]]
+    assert len({ln.ref_id for ln in recorder.lines}) == 2, "a message drafted again costs again: its lines are its own"
+
+
+@pytest.mark.parametrize("answer", [httpx.Response(529, json={}), answered(GOOD, None), answered(GOOD, {"input_tokens": "many"})])
+def test_nothing_measured_nothing_recorded(answer: httpx.Response) -> None:
+    recorder = FakeUsageRecorder()
+    paid(recorder, answer).draft({**CONTEXT, "tenant_id": SHOP})
+    assert recorder.calls == []
+
+
+def test_a_ledger_that_is_down_never_costs_the_customer_the_reply() -> None:
+    assert paid(FakeUsageRecorder(fail=RuntimeError("down")), answered(GOOD, {"input_tokens": 1, "output_tokens": 1})).draft({**CONTEXT, "tenant_id": SHOP}) is not None
+
+
 # ---- the runner --------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -199,6 +244,29 @@ def test_the_owners_notes_reach_the_drafter_as_facts_one_line_each_and_a_failing
     again = FakeDrafter(d)
     AutoReplyRunner(Broken([{**item("When do you open?"), "tenant_id": tenant, "facts": [{"kind": "hours", "text": "Closed on Sunday"}]}]), again).run("tok")
     assert [f["text"] for f in again.contexts[0]["facts"]] == ["Closed on Sunday"], "the approved facts stay as they were"
+
+
+@pytest.mark.parametrize("why", ["stopped", "erased", "daily_limit", "auto_limit", "no_phone", "not_a_customer"])
+def test_a_reply_that_could_not_go_anyway_is_not_asked_of_the_model(why: str) -> None:
+    """27 Dec 2026: STOP, an erased person and the day's limit were found only when the finished reply was handed in: it was paid for and thrown away."""
+    d = FakeDrafter(Draft("Yes, we are open.", "en", "Yes.", 0.9, False))
+    repo = FakeRepo([{**item("Do you open on Sunday?"), "refused": why}, {**item("Are you open now?"), "refused": None}])
+    result = AutoReplyRunner(repo, d).run("tok")
+    assert d.asked == ["Are you open now?"], "the next customer is answered as usual"
+    assert [note for _, note in repo.skipped] == [f"not asked: {why}"] and (result.seen, result.answered, result.skipped) == (2, 1, 1)
+
+
+def test_a_booking_by_a_customer_over_the_limit_is_still_done_and_a_person_who_is_no_customer_gets_nothing() -> None:
+    class Books:
+        said: list[str] = []
+
+        def handle(self, token: str, asked: dict[str, Any]) -> Any:
+            self.said.append(str(asked["refused"]))
+            return SimpleNamespace(text="Booked.", language="en", gloss_en="Booked.", hold=False, confirmed=False)
+
+    books, repo = Books(), FakeRepo([{**item("1"), "refused": why} for why in ("daily_limit", "not_a_customer", "erased")])
+    AutoReplyRunner(repo, FakeDrafter(None), booking=books).run("tok")  # type: ignore[arg-type]
+    assert books.said == ["daily_limit"] and len(repo.submitted) == 1, "fixed code costs nothing: the visit is booked, the outbox decides about the message as before"
 
 
 def test_when_the_model_fails_nothing_is_sent_and_the_message_is_recorded_as_skipped() -> None:

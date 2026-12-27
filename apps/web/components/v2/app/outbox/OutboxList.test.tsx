@@ -8,12 +8,13 @@ import { parseOutboxSummary, type OutboxMessage, type OutboxSummary } from "@/li
 import { PRICE_JSON, SENT_JSON } from "@/lib/api/outbox-fixtures";
 
 import type { Role } from "../today/types";
+import { cardsOf } from "./message-card";
 import { OutboxList, historyOf } from "./OutboxList";
 import { BASE, FAILED, HELD, NOW, SENT, STOPPED, WAITING, WORDS, fakeOutboxActions, msg } from "./outbox-test-kit";
 import type { OutboxTab } from "./reasons";
 
 const show = (items: OutboxMessage[], { tab = "waiting" as OutboxTab, role = "owner" as Role, actions = fakeOutboxActions(), counts = null as OutboxSummary | null, quiet = null as { start: number; end: number } | null, filtered = false, lang = "en" } = {}) => {
-  render(<OutboxList items={items} tab={tab} role={role} words={WORDS} lang={lang} now={NOW} actions={actions} leadBase={`${BASE}/leads`} counts={counts} quiet={quiet} filtered={filtered} />);
+  render(<OutboxList cards={cardsOf(items, WORDS, "", role === "owner" || role === "admin")} items={items} tab={tab} role={role} words={WORDS} lang={lang} now={NOW} actions={actions} leadBase={`${BASE}/leads`} counts={counts} quiet={quiet} filtered={filtered} />);
   return actions;
 };
 const open = async (name: RegExp | string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
@@ -38,7 +39,7 @@ describe("the real history of a message (job BE on BB's events)", () => {
     await open(/DEMO Lakshmi Textiles/);
     expect(actions.detail).toHaveBeenCalledWith(SENT().id);
     const ol = document.querySelector("[data-history]") as HTMLElement;
-    expect(ol).toHaveAttribute("data-history", "events");
+    await vi.waitFor(() => expect(ol).toHaveAttribute("data-history", "events")); // its words are a chunk of their own
     expect(Array.from(ol.querySelectorAll("li")).map((li) => li.textContent)).toEqual([
       "13 Oct, 8:30 am · Made by your assistant",
       "13 Oct, 8:30 am · Waits for a person: Not a routine message",
@@ -217,7 +218,7 @@ describe("a row of the Outbox", () => {
     show([WAITING()]);
     const b = screen.getByRole("button", { name: /Mentions a price/ });
     expect(b).toHaveAttribute("aria-expanded", "false");
-    expect(b.className).toContain("p-4");
+    expect(b.className).toContain("min-h-11");
   });
   it("shows no number: the API gives none", () => {
     show([WAITING()]);
@@ -364,5 +365,56 @@ describe("empty tabs", () => {
     show([], { tab });
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(document.querySelector(`[data-empty="${tab}"] [data-orb]`)).not.toBeNull();
+  });
+});
+
+describe("the person first, in every tab (owner, 27 Dec 2026: every card said 'a customer')", () => {
+  const CONFIRMATION = "Lakshmi Narasimha Silks\n\nHello Meena,\nYour visit is booked for Mon, 28 Dec, 11 am.";
+  it.each([
+    ["waiting", WAITING()],
+    ["scheduled", HELD()],
+    ["sent", SENT()],
+    ["blocked", STOPPED()],
+    ["blocked", FAILED()],
+  ] as [OutboxTab, OutboxMessage][])("%s: the name is the heading and opens the chat; the preview is not the shop's own name; the opened message keeps both", async (tab, m) => {
+    const sent = [{ ...m, customer: "Meena R", text: CONFIRMATION }];
+    render(<OutboxList cards={cardsOf(sent, WORDS, "Lakshmi Narasimha Silks", true)} items={sent} tab={tab} role="owner" words={WORDS} lang="en" now={NOW} actions={fakeOutboxActions()} leadBase={`${BASE}/leads`} />);
+    const row = screen.getByRole("listitem");
+    const name = within(within(row).getByRole("heading", { level: 2 })).getByRole("link", { name: "Meena R" });
+    expect(name).toHaveAttribute("href", `${BASE}/chats/${m.lead_id}`);
+    expect(name.className).not.toMatch(/(?<!no-)underline/);
+    expect(name.closest("button")).toBeNull();
+    expect(row.querySelector('[data-part="preview"]')!.textContent).toBe("Hello Meena, Your visit is booked for Mon, 28 Dec, 11 am.");
+    await act(async () => fireEvent.click(row.querySelector("button[aria-expanded]")!));
+    expect(within(row).getByRole("link", { name: "Meena R" })).toBeInTheDocument();
+    expect(within(row).getAllByRole("link", { name: "Open the chat" })).toHaveLength(1);
+  });
+  it("only the number is known: its last three digits, in the reader's words", () => {
+    show([{ ...SENT(), customer: "Customer ending 123" }], { tab: "sent" });
+    expect(screen.getByRole("link", { name: "Customer ending 123" })).toBeInTheDocument();
+  });
+  const blocked = (reason: string, over: Partial<OutboxMessage> = {}) => ({ ...STOPPED(), reason, ...over }) as OutboxMessage;
+  it.each([
+    [blocked("stopped"), "Not sent: the customer asked for no more messages.", null, null],
+    [blocked("owner_rejected"), "Not sent: a person decided not to send it.", null, null],
+    [blocked("no_opt_in"), "Not sent: the customer has not agreed to WhatsApp messages yet.", "Ask for consent", "/customers/"],
+    [blocked("no_phone"), "Not sent: no phone number is saved for this customer.", "Add the phone number", "/leads/"],
+    [blocked("daily_limit"), "Not sent: this customer already got the most messages allowed in one day.", "Change the sending settings", "/settings?section=agent"],
+    [blocked("send_failed", { status: "failed", failure_code: "not_configured" } as never), "WhatsApp is not connected, so it did not go.", "Connect WhatsApp", "/integrations/whatsapp"],
+    [blocked("send_failed", { status: "failed", failure_code: "window_closed" } as never), "The customer's 24 hours were over, so WhatsApp did not take it.", "Open the chat", "/chats/"],
+  ])("Blocked: one plain sentence why, and a real button when there is something to do", (m, why, step, path) => {
+    show([m], { tab: "blocked" });
+    expect(document.querySelector('[data-part="why-blocked"]')).toHaveTextContent(why);
+    const link = document.querySelector('[data-part="blocked-step"]');
+    if (step === null) expect(link).toBeNull();
+    else {
+      expect(link).toHaveTextContent(step);
+      expect(link!.getAttribute("href")).toContain(`${BASE}${path}`);
+      expect(link!.className).toContain("border");
+    }
+  });
+  it("Sales is not sent to settings only the Owner and an Admin may change", () => {
+    show([blocked("daily_limit")], { tab: "blocked", role: "sales" });
+    expect(document.querySelector('[data-part="blocked-step"]')).toBeNull();
   });
 });

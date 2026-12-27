@@ -27,6 +27,7 @@ log = logging.getLogger("app.ops.usage")
 
 MAX_BATCH = 50   # the database function takes at most this many lines at once
 REF_ID = re.compile(r"^[A-Za-z0-9_.:-]{3,100}$")   # the database's own pattern for a reference
+REF_KINDS = ("call", "message", "search", "assistant_turn", "auto_reply")   # the database's own closed list (provider_usage_ref_kind_check): a line under any other word is refused there. Place details are "search": they are the lead finder's
 PROVIDERS = ("cartesia", "sarvam", "plivo", "anthropic", "meta", "google", "voicelink")
 COOLDOWN_S = 30.0   # after a failed write, do not try again for this long (a breaker, not a queue: what was not recorded is not recorded)
 TIMEOUT_S = 4.0     # a recorder never holds a call's end or a send for longer than this
@@ -34,7 +35,7 @@ TIMEOUT_S = 4.0     # a recorder never holds a call's end or a send for longer t
 
 @dataclass(frozen=True)
 class UsageLine:
-    """One provider line: `units` of `unit` from `provider`, belonging to `ref_kind` `ref_id` (a call, message, search or assistant turn)."""
+    """One provider line: `units` of `unit` from `provider`, belonging to `ref_kind` `ref_id` (a call, message, search, assistant turn or automatic reply)."""
 
     provider: str
     unit: str
@@ -157,6 +158,8 @@ class FakeUsageRecorder:
     def record(self, tenant_id: uuid.UUID, lines: Sequence[UsageLine], *, occurred_at: datetime | None = None) -> None:
         if self.fail is not None:
             raise self.fail
+        if any(ln.ref_kind not in REF_KINDS for ln in lines):
+            raise ValueError("a word the database refuses")   # as the database does (27 Dec 2026: place details went under a word of their own for six weeks and none was recorded)
         self.calls.append((tenant_id, list(lines), occurred_at))
 
     @property

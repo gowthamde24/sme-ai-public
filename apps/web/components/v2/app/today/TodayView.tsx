@@ -16,12 +16,14 @@ import { SIDE_GRID } from "./side-card";
 import type { TodayActions } from "./actions-types";
 import { TODAY_CHIPS, type ChipKey } from "./ask/ask-chips";
 import { topDecision } from "./v6/band-data";
-import { availabilityOf, dayViewOf, readyStore, visitRowsOf } from "./v6/stream-data";
+import { availabilityOf, dayViewOf, readyStore, storeBooked } from "./v6/stream-data";
 import { LazyDayOne } from "./v6/day-one/LazyDayOne";
 import { LazyTodayBand, LazyTodayBandAfter } from "./v6/LazyTodayBand";
 import { LazyWorkingOn } from "./v6/LazyWorkingOn";
 import { LazyYourDay } from "./v6/LazyYourDay";
+import { customerName } from "./customer-name";
 import { ResultsCard, VisitsCard } from "./v6/Lower";
+import { nextVisits } from "./v6/next-visits";
 import { NeedsBox, ResultsBox, V6Layout, VisitsBox, WorkingBox, YourDayBox } from "./v6/V6Layout";
 import type { V6In } from "./v6/types";
 import { ASK_WORD_KEYS } from "./ask/ask-words";
@@ -97,7 +99,7 @@ export function TodayView({ v6 = null, v5 = false, hero = null, plan = null, chi
   const bandFacts = { enquiries: newLeads, visits: ready ? ready.visits.length : null };
   const askWords: Record<string, string> = Object.fromEntries(ASK_WORD_KEYS.map((k) => [k, t(k)]));
   const dayView = v6 ? dayViewOf(now, v6, ready) : null;
-  const visitRows = visitRowsOf(ready);
+  const next = nextVisits(storeBooked(ready), needs ?? [], now, lang, (n) => customerName(n, words));
   return (
     <div data-screen="today" {...(v6 ? { "data-v6": "" } : {})} {...(v6?.open ? { "data-open": "today" } : {})} className="flex flex-col gap-4 md:gap-5">
       <header className={v6 ? "sr-only" : "flex flex-col gap-2 md:flex-row md:items-end md:justify-between md:gap-4"}>
@@ -180,7 +182,7 @@ export function TodayView({ v6 = null, v5 = false, hero = null, plan = null, chi
             visits={
               ready ? (
                 <VisitsBox>
-                  <VisitsCard rows={visitRows} t={t} />
+                  <VisitsCard {...next} calendarHref={calendarHref ?? `${base}/visits`} t={t} />
                 </VisitsBox>
               ) : null
             }

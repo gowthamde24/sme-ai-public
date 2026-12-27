@@ -10,6 +10,7 @@ from app.followups.repository import DueCandidates
 from app.tenancy.repository import UpstreamError
 from app.today import routes as today_routes
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
+from tests.test_person_names import PHONE, Calls, row
 from tests.today_fakes import FakeTodayRepository
 
 URL = f"/v1/tenants/{TENANT_A.id}/nav-counts"
@@ -19,11 +20,11 @@ BODY: dict[str, Any] = {
 }
 
 
-def world(body: dict[str, Any] | None = None) -> tuple[Any, FakeTodayRepository]:
+def world(body: dict[str, Any] | None = None, calls: Any = None) -> tuple[Any, FakeTodayRepository]:
     today_routes._nav_cache.clear()  # noqa: SLF001
     repo = FakeTodayRepository()
     repo.nav[TENANT_A.id] = body if body is not None else dict(BODY)
-    client, _ = make_client(today=repo)
+    client, _ = make_client(today=repo, **({"calls": calls} if calls else {}))
     return client, repo
 
 
@@ -31,8 +32,8 @@ def test_any_member_reads_the_counts_in_the_contracts_shape() -> None:
     client, repo = world()
     got = client.get(URL, headers=auth("a_viewer"))
     assert got.status_code == 200, got.text
-    assert set(got.json()) == set(BODY) | {"followups_on"} and got.json()["call_minutes"] == {"used": 12, "total": 100} and got.json()["ai_usage"]["period"] == "month"
-    assert repo.calls[-1][0] == "nav_counts"
+    assert set(got.json()) == set(BODY) | {"followups_on", "visit_repeats"} and got.json()["call_minutes"] == {"used": 12, "total": 100} and got.json()["ai_usage"]["period"] == "month"
+    assert repo.calls[0][0] == "nav_counts"
 
 
 def test_nulls_pass_through_as_no_badge() -> None:
@@ -122,3 +123,20 @@ def test_followups_on_null_without_follow_ups_and_kept_with_the_counts() -> None
     for _ in range(3):
         client.get(URL, headers=auth("a_owner"))
     assert len(fol.calls) == 1, "one extra read per 30 s per person, inside the kept answer"
+
+
+def test_the_same_person_asking_again_for_the_same_visit_is_one_thing_in_the_menu_and_the_briefing() -> None:
+    """Owner, 27 Dec 2026: three rows on Today, 5 in the menu. The number is the rows a person has to handle."""
+    client, repo = world({**BODY, "needs_you": 6}, Calls(phones={1: PHONE, 2: PHONE, 3: PHONE, 4: "+910000000456", 5: PHONE, 6: PHONE}))
+    rows = [row("visit_requested", "phone_call", i) for i in (1, 2, 3, 4)] + [row("visit_requested", "phone_call", 5, ref="2026-12-29T05:30:00+00:00"), row("person_requested", "phone_call", 6, ref="x")]
+    repo.today[TENANT_A.id] = {"cards": {"waiting": 6, "money_held_paise": 0, "orders_open": 0}, "needs_you": rows, "recent": []}
+    got = client.get(URL, headers=auth("a_owner")).json()
+    assert (got["needs_you"], got["visit_repeats"]) == (4, 2), "1, 2 and 3 are one person and one time"
+    today_routes._briefing_cache.clear()  # noqa: SLF001
+    assert client.get(f"/v1/tenants/{TENANT_A.id}/today/briefing", headers=auth("a_owner")).json()["needs_you"] == 4
+
+
+def test_a_failing_read_of_the_repeats_leaves_the_count_as_it_was() -> None:
+    client, repo = world()
+    got = client.get(URL, headers=auth("a_owner")).json()   # the fake has no Today for this workspace: nothing readable
+    assert got["needs_you"] == 4 and got["visit_repeats"] is None

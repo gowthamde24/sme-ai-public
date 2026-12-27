@@ -1,3 +1,4 @@
+import { previewOf } from "./message-card";
 import { describe, expect, it } from "vitest";
 
 import { appT } from "@/i18n/app";
@@ -5,7 +6,7 @@ import { OUTBOX_REASONS } from "@/lib/api/outbox";
 
 import { NOW } from "./outbox-test-kit";
 import { parseFilters, presetDates, stamp } from "./outbox-time";
-import { TABS, firstLine, reasonKey, toneOf } from "./reasons";
+import { TABS, reasonKey, toneOf } from "./reasons";
 import { STALE_AFTER_MINUTES, schedulerView } from "./scheduler-line";
 
 describe("the reason chips", () => {
@@ -33,9 +34,13 @@ describe("the reason chips", () => {
   it("the four tabs are the API's own names", () => {
     expect(TABS).toEqual(["waiting", "scheduled", "sent", "blocked"]);
   });
-  it("the first line skips blank lines and trims", () => {
-    expect(firstLine("\n  Hello there \nSecond")).toBe("Hello there");
-    expect(firstLine("")).toBe("");
+  it("the preview is the first words that say something: not the business's name above them, and not a greeting alone (owner, 27 Dec 2026)", () => {
+    expect(previewOf("Lakshmi Narasimha Silks\n\nYour visit is booked for Mon, 28 Dec, 11 am.\nSee you!", "Lakshmi Narasimha Silks")).toBe("Your visit is booked for Mon, 28 Dec, 11 am.");
+    expect(previewOf("*City Dental 24*\nHello Ravi,\nYour appointment is tomorrow.", "City Dental 24")).toBe("Hello Ravi, Your appointment is tomorrow.");
+    expect(previewOf("Another name of the shop\nYour order is ready.", "")).toBe("Your order is ready.");
+    expect(previewOf("\n  Hello there. \nSecond")).toBe("Hello there.");
+    expect(previewOf("Lakshmi Silks", "Lakshmi Silks")).toBe("Lakshmi Silks");
+    expect(previewOf("")).toBe("");
   });
 });
 

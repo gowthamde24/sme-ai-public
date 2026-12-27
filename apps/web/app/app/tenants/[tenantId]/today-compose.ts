@@ -1,4 +1,5 @@
 import type { NeedsCard, Role, T, TodayData } from "@/components/v2/app/today/types";
+import { repeatsIn } from "@/components/v2/app/today/visit-group";
 import { todayInIndia } from "@/components/v2/app/visits/dates";
 import { withFinder } from "@/lib/lead-finder/types";
 import { todayCount, type NavCounts } from "@/lib/nav-counts";
@@ -24,7 +25,7 @@ export function composeToday(raw: TodayData, o: { desk: LeadDeskToday; finder: r
   data = overdueFirst(data, todayInIndia(o.now));
   // the number in the menu IS the number on "Needs you" (owner, 17 Nov): both are C1's one count, one function for the two
   const menuCount = o.counts ? todayCount(o.counts) : null;
-  if (menuCount !== null) data = { ...data, cards: { ...data.cards, waiting: menuCount } };
+  if (menuCount !== null) data = { ...data, cards: { ...data.cards, waiting: Math.max(0, menuCount - (typeof o.counts?.visitRepeats === "number" ? 0 : repeatsIn(raw.needs))) } }; // (an API that does not leave the repeated visit calls out yet: they are left out here)
   if (o.campus) data = { ...data, store: null };
   // the Lead Finder is named in "Your team" exactly where its own API says it is available and the plan has it (C1, 4 Nov): the helpers' status may still say "not built" for it
   data = { ...data, team: withFinder(data.team, o.finderState === "on") };

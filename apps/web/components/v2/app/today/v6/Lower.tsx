@@ -1,30 +1,43 @@
+import Link from "next/link";
+
+import { quietButton } from "@/components/v2/quiet-button";
+
 import { Card, SectionHeading } from "../../Card";
 import type { Say } from "../../words";
 import type { ResultsStage, SourceCost } from "./results-data";
 
-/** One visit of "Today's visits": the time in India ("11:00"), the name, a line under it. */
-export type VisitRow = { id: string; time: string; who: string; line: string | null };
+/** One visit of "Next visits": the day and the time in India, the name, a line under it, and whether it is booked or only asked for. */
+export type VisitRow = { id: string; day: string; time: string; who: string; line: string | null; state: "booked" | "asked" };
 
-
-/** "Today's visits" (the final design): the time in the display font on the left, the name in bold, a line under it. Drawn only when the visits could be read. */
-export function VisitsCard({ rows, t }: { rows: readonly VisitRow[]; t: Say }) {
+/** "Next visits" (owner, 27 Dec 2026: the coming 7 days, asked for and booked; it was today's visits only, so the column stood empty): the day and the time on the left, the name in bold, the state in words. Drawn only when the visits could be read. */
+export function VisitsCard({ rows, more = 0, calendarHref = null, t }: { rows: readonly VisitRow[]; more?: number; calendarHref?: string | null; t: Say }) {
   return (
-    <Card data-part="todays-visits" aria-labelledby="todays-visits-h" title={t("tv6.vis.title")} headingId="todays-visits-h">
+    <Card data-part="next-visits" aria-labelledby="next-visits-h" title={t("tv6.vis.next")} headingId="next-visits-h">
       {rows.length === 0 ? (
-        <p data-part="empty-note" className="m-0 text-sm text-muted">{t("tv6.vis.none")}</p>
+        <p data-part="empty-note" className="m-0 text-sm text-muted">{t("tv6.vis.none7")}</p>
       ) : (
         <ul className="m-0 list-none p-0">
           {rows.map((r) => (
-            <li key={r.id} className="flex gap-3 border-t border-line py-2.5 first:border-t-0">
-              <span className="w-12 shrink-0 font-display text-[15px] font-extrabold">{r.time}</span>
-              <div className="min-w-0">
-                <p className="truncate font-bold">{r.who}</p>
+            <li key={r.id} data-state={r.state} className="flex gap-3 border-t border-line py-2.5 first:border-t-0">
+              <span className="w-[76px] shrink-0">
+                <span className="block text-[12.5px] text-muted">{r.day}</span>
+                <span className="block font-display text-[15px] font-extrabold">{r.time}</span>
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold [overflow-wrap:anywhere]">{r.who}</p>
                 {r.line ? <p className="truncate text-[12.5px] text-muted">{r.line}</p> : null}
               </div>
+              <span className={`self-start rounded-md px-2 py-0.5 text-xs font-semibold ${r.state === "booked" ? "bg-green-bg text-green-text" : "bg-amber-bg text-amber-text"}`}>{t(`tv6.vis.${r.state}`)}</span>
             </li>
           ))}
         </ul>
       )}
+      {more > 0 ? <p className="m-0 mt-1 text-[12.5px] text-muted">{t("tv6.vis.more", { n: more })}</p> : null}
+      {calendarHref ? (
+        <Link href={calendarHref} prefetch={false} className={`mt-3 ${quietButton}`}>
+          {t("today.visits.cal")}
+        </Link>
+      ) : null}
     </Card>
   );
 }

@@ -61,6 +61,30 @@ describe("times and the effect line", () => {
   });
 });
 
+describe("the example of the visits job (owner, 27 Dec 2026: a visit at 8:15 pm in a shop that closes at 7, a reminder before the booking)", () => {
+  const times = (values: Record<string, string>, inputs: Record<string, string | number> = {}) => effectOf("store_visits", values, inputs)?.steps.map((x) => fmtMinutes(x.at)) ?? null;
+  it("the shop's real hours: booked, then the reminder, then the visit, all in order and inside the hours", () => {
+    expect(times({ from_hour: "09:00", to_hour: "19:00", slot_minutes: "minutes_30" })).toEqual(["11 am", "2 pm", "4 pm"]);
+    expect(times({ from_hour: "09:00", to_hour: "19:00" }, { remind_min: 60 })).toEqual(["11 am", "3 pm", "4 pm"]);
+  });
+  it.each([["09:00", "13:00"], ["10:00", "14:00"], ["12:00", "22:00"], ["17:00", "21:00"], ["10:15", "15:00"], ["06:00", "20:00"]])("%s to %s: the visit ends before closing and the order is right, or there is no example", (from, to) => {
+    for (const slot of [15, 30, 60, 120])
+      for (const remind_min of [60, 120, 480]) {
+        const e = effectOf("store_visits", { from_hour: from, to_hour: to, slot_minutes: `minutes_${slot}` }, { remind_min });
+        if (!e) continue;
+        const [booked, reminder, visit] = e.steps.map((x) => x.at);
+        expect(booked).toBeLessThan(reminder);
+        expect(reminder).toBeLessThan(visit);
+        expect(visit).toBeGreaterThanOrEqual(minutesOf(from)!);
+        expect(visit + slot).toBeLessThanOrEqual(minutesOf(to)!);
+      }
+  });
+  it("an example time outside the hours is not used; no reminder = no example", () => {
+    expect(times({ from_hour: "09:00", to_hour: "19:00" }, { event_at: "20:15", booked_at: "11:00" })).toEqual(["11 am", "2 pm", "4 pm"]);
+    expect(times({ from_hour: "09:00", to_hour: "19:00" }, { remind_off: 1 })).toBeNull();
+  });
+});
+
 describe("lines of settings", () => {
   it("the from and to hours share one sentence; a tick is its own line; the order of the API stays", () => {
     const lines = linesOf([s("response"), s("from_hour"), s("to_hour"), s("retries"), s("notify_visit", true, "toggle")]);

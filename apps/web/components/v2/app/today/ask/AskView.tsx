@@ -1,5 +1,6 @@
 "use client";
 
+import { quietButton } from "@/components/v2/quiet-button";
 import { ArrowRight, Mic, Send, Square, Volume2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -242,7 +243,7 @@ export function AskAnswer({ session, chips = [], earlierWord, scrollRoot = false
     <div data-ask="thread">
       {s.earlier.length > 0 ? (
         <div className={has ? "mb-3" : ""}>
-          <button type="button" data-ask="show-earlier" aria-expanded={showEarlier} onClick={() => setShowEarlier((v) => !v)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-brand-text hover:underline">
+          <button type="button" data-ask="show-earlier" aria-expanded={showEarlier} onClick={() => setShowEarlier((v) => !v)} className={quietButton}>
             {earlierWord.replace("{n}", String(s.earlier.length))}
           </button>
           {showEarlier ? (

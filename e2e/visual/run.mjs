@@ -105,6 +105,11 @@ const SCREENS = [
   { id: "setup-5", path: `/app/tenants/${TENANT}`, signedIn: true, v4: true, wizard: 4 },
   // the pages a shop owner uses most that the screens above do not cover (their words go to the Telugu review list)
   { id: "chats", path: `/app/tenants/${TENANT}/chats`, signedIn: true, v4: true },
+  { id: "chats-profile", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-profile" },
+  { id: "chats-search", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-search" },
+  { id: "chats-expanded", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-expand" },
+  { id: "chats-open", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true },
+  { id: "chats-card", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001?card=1`, signedIn: true, v4: true },
   { id: "quotes", path: `/app/tenants/${TENANT}/quotes`, signedIn: true, v4: true },
   { id: "orders", path: `/app/tenants/${TENANT}/orders`, signedIn: true, v4: true },
   { id: "followups", path: `/app/tenants/${TENANT}/followups`, signedIn: true, v4: true },
@@ -457,6 +462,30 @@ async function main() {
                 if (steps >= 2) await press(/^(Check this lead|ఈ లీడ్‌ని చూడండి)$/);
                 if (steps >= 3) await press(/^(See what will happen|ఏం జరుగుతుందో చూడండి)$/);
                 if (steps >= 4) await press(/^(Add this lead|ఈ లీడ్‌ని జోడించండి)$/);
+              }
+              if (screen.prep === "chat-profile") {
+                await page.click('[data-part="chat-profile-open"]').catch(() => {});
+                await page.waitForTimeout(400);
+              }
+              if (screen.prep === "chat-search") {
+                await page.click('[data-part="chat-search-open"]').catch(() => {});
+                await page.keyboard.type("red");
+                await page.waitForTimeout(400);
+              }
+              if (screen.prep === "chat-expand") {
+                await page.click('[data-part="chat-expand"]').catch(() => {});
+                await page.waitForTimeout(400);
+              }
+              if (screen.id.startsWith("chats")) {
+                // the pictures of the chat page without the lane's pop-up and the live-call bar on top
+                await page.evaluate(() => {
+                  for (const text of ["Get a notification when a call starts", "is on a call with"]) {
+                    const hit = [...document.querySelectorAll("div, section, aside")].filter((e) => (e.textContent ?? "").includes(text)).pop();
+                    let el = hit;
+                    while (el && el !== document.body && !["fixed", "absolute", "sticky"].includes(getComputedStyle(el).position)) el = el.parentElement;
+                    if (el && el !== document.body) el.remove();
+                  }
+                });
               }
               if (screen.prep === "palette") {
                 await page.keyboard.press("Control+k");

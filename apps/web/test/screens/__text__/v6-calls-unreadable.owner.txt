@@ -24,4 +24,3 @@ summary: All numbers
 - [All numbers](/app/tenants/22222222-2222-2222-2222-222222222222/calls current=true)
 - Your numbers are listed here once the line each call came in on is known.
 {role=alert} The calls could not be read just now.
-Pick a call to read it here.

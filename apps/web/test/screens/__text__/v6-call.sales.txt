@@ -31,14 +31,8 @@ summary: All numbers
 caption: Your calls, newest first
 table:
   | th Customer | th What happened | th Status | th Duration | th Cost | th Time |
-  | [Ravi Kumar (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999932) ↙ In , Test call | On the call | Live | 0:42 | — | 10:40 am |
-  | [Priya S. (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999931 current=true) ↙ In , Test call | Booked a Saturday visit for 20 Kanchi silk sarees. |  | 2:06 · ₹4.5 | ₹4.5 | 10:40 am |
-  | [Sita (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999934) ↗ Out , Test call | No answer | No answer | 0:00 | — | 10:40 am |
-  | [Priya S. (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999933) ↙ In , Test call | Not called: outside the hours or days it may call. | Rejected | 0:00 | — | 10:40 am |
-{label="Priya S. (synthetic)"} [All calls](/app/tenants/22222222-2222-2222-2222-222222222222/calls)
-## Priya S. (synthetic)
-Incoming · 6 Oct, 10:40 am · 2:06 · Telugu · Test call Completed
-{label="What happened"} Summary : Priya wants 20 Kanchi silk sarees for a wedding on 2 November and will visit on Saturday. Wants 20 Kanchi silk sarees for a wedding, visiting Saturday
-{label="What to do next"} Quote ₹48,000 [Change](/app/tenants/22222222-2222-2222-2222-222222222222/quotes/99999999-9999-4999-8999-999999999912) Approving sends nothing. After you approve, WhatsApp opens on your phone with the words ready and you press send there.
-{label="Transcript"} Only the owner and admins read what is said on a call.
-[WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-3333-3333-3333-333333333333) [Open customer](/app/tenants/22222222-2222-2222-2222-222222222222/customers/33333333-3333-3333-3333-333333333333)
+  | [button type=button: Ravi Kumar (synthetic)] / ↙ In , Test call | On the call | Live | 0:42 | — | 10:40 am |
+  | [button type=button: Priya S. (synthetic)] / ↙ In , Test call | Booked a Saturday visit for 20 Kanchi silk sarees. |  | 2:06 · ₹4.5 | ₹4.5 | 10:40 am |
+  | {label="Priya S. (synthetic)"} / ## Priya S. (synthetic) / Incoming · 6 Oct, 10:40 am · 2:06 · Telugu · Test call Completed / [button type=button: Close] / {label="What to do next"} Quote ₹48,000 [Change](/app/tenants/22222222-2222-2222-2222-222222222222/quotes/99999999-9999-4999-8999-999999999912) Approving sends nothing. After you approve, WhatsApp opens on your phone with the words ready and you press send there. / {label="What happened"} Summary : Priya wants 20 Kanchi silk sarees for a wedding on 2 November and will visit on Saturday. / [WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-3333-3333-3333-333333333333) [Open customer](/app/tenants/22222222-2222-2222-2222-222222222222/customers/33333333-3333-3333-3333-333333333333) / {label="Other calls from this person"} Other calls from this person [6 Oct, 10:40 am](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999932) [6 Oct, 10:40 am](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999934) / {label="Transcript"} / ### Transcript / Only the owner and admins read what is said on a call. |
+  | [button type=button: Sita (synthetic)] / ↗ Out , Test call | No answer | No answer | 0:00 | — | 10:40 am |
+  | [button type=button: Priya S. (synthetic)] / ↙ In , Test call | Not called: outside the hours or days it may call. | Rejected | 0:00 | — | 10:40 am |

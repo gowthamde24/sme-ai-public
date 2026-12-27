@@ -10,7 +10,7 @@ import type { LiveCall } from "@/lib/live-calls/model";
 
 import { NO_FRAME_DATA } from "../contract";
 import { FrameDataSlot } from "../frame-store";
-import { LiveBar, LiveIsland, LivePing } from "./LiveCallBar";
+import { ASK_AFTER_MS, LiveBar, LiveIsland, LivePing } from "./LiveCallBar";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const call = (n: number, o: Partial<LiveCall> = {}): LiveCall => ({ id: `33333333-3333-4333-8333-33333333333${n}`, who: "Lakshmi", named: true, elapsedS: 4, answered: true, source: "indiamart", canTakeOver: true, ...o });
@@ -117,6 +117,7 @@ describe("the notification", () => {
     vi.stubGlobal("Notification", NotificationMock);
     vi.stubGlobal("navigator", { ...navigator, serviceWorker: { getRegistration: async () => ({ showNotification: shown }) } });
   });
+  const wait = () => act(async () => void (await vi.advanceTimersByTimeAsync(ASK_AFTER_MS)));
   const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(5)));
 
   it("a new call is said once, with the name, the source and two buttons, and no phone number", async () => {
@@ -181,6 +182,10 @@ describe("the notification", () => {
     set([call(1)]);
     render(<LivePing tenantId={T} enabled />);
     await flush();
+    expect(screen.queryByRole("dialog")).toBeNull(); // it comes a moment later, in the corner: never over the page's title
+    await wait();
+    expect(screen.getByRole("dialog").className).toMatch(/right-4/);
+    expect(screen.getByRole("dialog").className).not.toMatch(/(^| )top-/);
     expect(screen.getByRole("dialog")).toHaveTextContent("Get a notification when a call starts?");
     expect(screen.getByRole("dialog")).toHaveTextContent("Never a phone number");
     expect(NotificationMock.requestPermission).not.toHaveBeenCalled();
@@ -195,6 +200,7 @@ describe("the notification", () => {
     set([call(1)]);
     render(<LivePing tenantId={T} enabled />);
     await flush();
+    await wait();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     await flush();
     expect(localStorage.getItem("sme-notify-calls")).toBe("off");

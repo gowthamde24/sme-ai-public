@@ -6,6 +6,7 @@ import { SendingBanner } from "@/components/v2/app/outbox/SendingBanner";
 import { ExampleBanner, ExampleResult, type ExampleNotice } from "@/components/v2/app/start/ExampleBanner";
 import { NeedsProvider } from "@/components/v2/app/today/needs-store";
 import { NeedsYou } from "@/components/v2/app/today/NeedsYou";
+import { customerName } from "@/components/v2/app/today/customer-name";
 import { OffersLine } from "@/components/v2/app/today/OffersLine";
 import { ASK_WORD_KEYS } from "@/components/v2/app/today/ask/ask-words";
 import { TODAY_CHIPS, type ChipKey } from "@/components/v2/app/today/ask/ask-chips";
@@ -19,7 +20,11 @@ import { LazyYourDay } from "@/components/v2/app/today/v6/LazyYourDay";
 import { ResultsCard, VisitsCard } from "@/components/v2/app/today/v6/Lower";
 import { outreachScreens, todayOpen } from "@/lib/screens/flag";
 import { quoteCandidates } from "@/components/v2/app/today/v6/band-data";
-import { availabilityOf, briefOf, dayViewOf, readyStore, visitRowsOf } from "@/components/v2/app/today/v6/stream-data";
+import { availabilityOf, briefOf, dayViewOf, readyStore, storeBooked } from "@/components/v2/app/today/v6/stream-data";
+import { bookedOf, NEXT_DAYS, nextVisits } from "@/components/v2/app/today/v6/next-visits";
+import { visitsWaiting } from "@/components/v2/app/today/visit-group";
+import { shiftDay, todayInIndia } from "@/components/v2/app/visits/dates";
+import { listVisits } from "@/lib/api/visits";
 import { BandPlaceholder, BriefingPlaceholder, NeedsPlaceholder, PartUnavailable, ResultsPlaceholder, VisitsPlaceholder, WorkingPlaceholder, YourDayPlaceholder } from "@/components/v2/app/today/v6/Placeholders";
 import { Briefing, BriefingFast, briefingSecond } from "@/components/v2/app/today/v6/Briefing";
 import { NeedsBox, ResultsBox, V6Layout, VisitsBox, WorkingBox, YourDayBox } from "@/components/v2/app/today/v6/V6Layout";
@@ -116,7 +121,8 @@ export function streamedToday(i: StreamIn): ReactElement {
   const offersAsked = early(readOffersWaiting(accessToken, tenantId, role, base)); // the Owner's "offers waiting for your approval" line (OFFER_SCREENS); nothing for anyone else
   const doorAsked = early(doorNote({ token: accessToken, tenantId, role, lang })); // the real-data door's one line: the Owner only, while the workspace takes only made-up test people (one small read; nobody else reads it)
   const finderShown = early(i.finderState === "on" ? readFinderShown(accessToken, tenantId) : Promise.resolve(false)); // "Find businesses near ..." is an example only where the shop uses the Lead finder
-  const v6 = startV6({ token: accessToken, tenantId, userId, role, lang, shop: i.shop, userName: nameAsked, modules: pack?.modules ?? [], setup: i.setupParam, live: i.liveParam, base });
+  const comingAsked = early(listVisits(accessToken, tenantId, { from: todayInIndia(now), to: shiftDay(todayInIndia(now), NEXT_DAYS - 1) }).catch(orNull)); // "Next visits": the coming 7 days; one that cannot be read leaves today's own list
+  const v6 = startV6({ token: accessToken, tenantId, userId, role, lang, shop: i.shop, userName: nameAsked, modules: pack?.modules ?? [], setup: i.setupParam, live: i.liveParam, base, visitsWaiting: todayAsked.then((d) => visitsWaiting(d.needs)) });
   if (!v6) throw new Error("Today in parts is for the design system v6");
 
   const greet = t(i.hour < 12 ? "today.greeting.morning" : i.hour < 17 ? "today.greeting.afternoon" : "today.greeting.evening");
@@ -238,7 +244,11 @@ export function streamedToday(i: StreamIn): ReactElement {
         ),
     ),
   );
-  const visitsNode = settle(rest.then((r): ReactNode => (r.ready ? <VisitsBox><VisitsCard rows={visitRowsOf(r.ready)} t={tt} /></VisitsBox> : null)));
+  const visitsNode = settle(
+    Promise.all([rest, comingAsked, todayAsked]).then(([r, coming, today]): ReactNode =>
+      coming || r.ready ? <VisitsBox><VisitsCard {...nextVisits(coming ? bookedOf(coming.items) : storeBooked(r.ready), today.needs ?? [], now, lang, (n) => customerName(n, words))} calendarHref={`${base}/visits`} t={tt} /></VisitsBox> : null,
+    ),
+  );
   const resultsNode = settle(rest.then((r): ReactNode => <ResultsBox><ResultsCard stages={r.lower.results.stages} costs={r.lower.results.costs} unread={r.lower.results.unread === true} t={tt} /></ResultsBox>));
 
   // ---- the notices ----

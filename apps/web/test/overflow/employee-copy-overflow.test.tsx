@@ -13,7 +13,8 @@ import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
 import { EmployeeList } from "@/components/v2/app/employees/EmployeeList";
 import { EmployeePage } from "@/components/v2/app/employees/page/EmployeePage";
 import { ResultsCard } from "@/components/v2/app/employees/page/ResultsCard";
-import { NumberRows } from "@/components/v2/app/phone/NumberRows";
+import { cardNumbers } from "@/components/v2/app/phone/card-model";
+import { NumberCards } from "@/components/v2/app/phone/NumberCards";
 import type { BrowserVoice } from "@/components/v2/app/today/ask/browser-voice";
 import { TellBox } from "@/components/v2/app/employees/page/TellBox";
 import { AskVoiceContext, publishSession } from "@/components/v2/app/today/ask/ask-store";
@@ -103,14 +104,17 @@ async function draw(lang: Lang) {
   take("7-numbers-ask", lang, c.container);
   cleanup();
   // the Phone numbers page's own blocks, in its order
-  const own = [["1", "+919000000001"], ["2", "+919000000002"]].map(([n, number]) => ({ id: `n${n}`, number, display: number.replace(/^\+91(\d{5})/, "+91 $1 "), type: "mobile" as const, state: "calls_on" as const, priceRupees: 499, paidUntil: null }));
+  const own = LINES.lines.map((l, i) => ({ id: l.id, number: `+91900000000${i + 1}`, display: l.display, type: i === 0 ? ("mobile" as const) : ("landline" as const), state: i === 0 ? ("calls_on" as const) : ("kyc_pending" as const), label: null, monthlyPricePaise: 49900, paidUntil: "2027-01-18T00:00:00+05:30" }));
   const p = render(
     <>
       <h1 className="m-0 mb-5 font-display text-3xl font-bold">{words["nav.phone"] ?? words["phone.title"]}</h1>
-      <NumberRows words={words} numbers={own as never} addHref="/b?add=1" locale="en-IN" fallbackPrice="₹499" proven after={<CallsAtOnce words={words} lines={{ total: 1, inUse: 0, lines: [{ n: 1, state: "open" }] } as never} owner />} />
-      <div className="mt-4 max-w-3xl">{card(null)}</div>
+      <NumberCards words={words} cards={cardNumbers(own, [], LINES)} addHref="/b?add=1" verifyHref="/b?verify=1" locale="en-IN" fallbackPrice="₹499" proven who={{ team, mainName: "Vijaya", actions: { answeredBy: no, look: no } }} release={{ number: "+919000000001", act: no as never }} />
+      <CallsAtOnce words={words} lines={{ total: 1, inUse: 0, lines: [{ n: 1, state: "open" }] } as never} owner extra={{ overview: { enabled: true, priceRupees: 199, cap: 10, numbers: 2, included: 1, total: 1, canAdd: true, extra: [] }, actions: { add: no, cancel: no, keep: no } as never, creditsHref: "/b/billing", locale: "en-IN", test: false }} />
     </>,
   );
+  // (who answers is a lazy chunk; one card with its choice and its More open)
+  await waitFor(() => expect(p.container.querySelectorAll('[data-part="who-change"]').length).toBeGreaterThan(0), { timeout: 4000 });
+  for (const part of ["who-change", "card-more", "add-line"]) fireEvent.click(p.container.querySelector(`[data-part="${part}"]`) as HTMLElement);
   take("8-phone-numbers", lang, p.container);
   cleanup();
   take("9-numbers-paused", lang, render(card("shop")).container);

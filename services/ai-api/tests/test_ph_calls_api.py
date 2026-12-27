@@ -159,7 +159,7 @@ def test_the_list_names_a_call_from_the_call_else_by_a_masked_number_and_never_s
 
     assert _who({"contact_name": "Lakshmi", "captured": {"name": "Other", "caller_ending": "998"}}) == "Lakshmi", "a known contact comes first"
     assert _who({"captured": {"name": "Ramesh", "caller_ending": "998"}}) == "Ramesh"
-    assert _who({"captured": {"caller_ending": "998"}}) == "Caller ending 998"
+    assert _who({"captured": {"caller_ending": "998"}}) == "Customer ending 998"
     assert _who({"captured": None}) == "New enquiry", "an older call"
 
 

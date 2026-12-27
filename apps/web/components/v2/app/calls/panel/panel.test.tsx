@@ -83,77 +83,49 @@ describe("Hear it yourself", () => {
 
 describe("Calls at once", () => {
   const draw = (lines: Lines | null, owner = true, test = false) => render(<CallsAtOnce words={W} lines={lines} owner={owner} test={test} />);
-  it("is ONE Card, open from the start (planner, 24 Dec 2026: the owner could not find it): '1 of 2 in use' in the summary; the heading is inside the summary; a person can still fold it", () => {
+  const LINES = (total: number, inUse: number): Lines => ({ total, inUse, lines: Array.from({ length: total }, (_, i) => ({ n: i + 1, state: i < inUse ? ("on_call" as const) : ("open" as const) })) });
+  const SHOWN = (c: HTMLElement) => c.querySelectorAll('[data-part="once-note"], [data-part="once-full"]');
+  it("is ONE card with nothing folded away: one sentence, the count and one dot per line (owner, 27 Dec 2026: simpler)", () => {
     const { container } = draw(MOCK_LINES);
-    const details = container.querySelector('[data-part="calls-at-once"] details') as HTMLDetailsElement;
-    expect(details.open).toBe(true);
-    expect(within(details).getByText("Your assistant can talk to 2 callers at the same time, on all your numbers together.")).toBeInTheDocument();
-    fireEvent.click(details.querySelector("summary") as HTMLElement);
-    expect(details.open).toBe(false);
     expect(container.querySelector('[data-part="calls-at-once"]')?.className).toContain(cardBox);
-    expect(details.querySelector("summary h2")).toHaveTextContent("How many calls at the same time");
-    expect(details.querySelector("summary")).toHaveTextContent("1 talking now, up to 2");
-    fireEvent.click(details.querySelector("summary") as HTMLElement);
-    expect(details.open).toBe(true);
-    expect(within(details).getByText("Your assistant can talk to 2 callers at the same time, on all your numbers together.")).toBeInTheDocument();
+    expect(container.querySelector("details")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Calls at the same time" })).toHaveAttribute("id", "cpn-once-h"); // (other pages link to it)
+    expect(SHOWN(container)).toHaveLength(1);
+    expect(container).toHaveTextContent("2 callers at a time, on all your numbers together. One more caller does not get through.");
+    expect(container.querySelector('[data-part="once-count"]')).toHaveTextContent("1 of 2 talking now");
+    expect([...container.querySelectorAll("[data-line]")].map((d) => d.getAttribute("data-state"))).toEqual(["on_call", "open"]);
+    expect(container.querySelector('[data-part="once-dots"]')).toHaveAttribute("aria-hidden", "true"); // the count says it
   });
-  it("opens by itself when every line is in use: says so plainly and offers nothing while extra lines are off (owner, 23 Dec: nothing offered before it is proven)", () => {
-    const { container } = draw({ total: 2, inUse: 2, lines: [1, 2].map((n) => ({ n, state: "on_call" as const })) });
-    const details = container.querySelector("details") as HTMLDetailsElement;
-    expect(details.open).toBe(true);
-    expect(container.querySelector('[data-part="once-full"]')).toHaveTextContent("All lines are talking now. If one more person calls, their call does not get through.");
-    expect(container.querySelector('[data-part="once-note"]')).toBeNull();
-    expect(container.querySelector('[data-part="add-line"]')).toBeNull();
-    expect(container.textContent).not.toMatch(/₹|a month/);
+  it("one line: one caller at a time, never '1 callers'; busy: the sentence of now, and never both sentences", () => {
+    const { container } = draw(LINES(1, 0));
+    expect(container).toHaveTextContent("1 caller at a time. A second caller does not get through.");
+    expect(container).not.toHaveTextContent("1 callers");
+    cleanup();
+    const busy = draw(LINES(1, 1)).container;
+    expect(SHOWN(busy)).toHaveLength(1);
+    expect(busy).toHaveTextContent("Your assistant is on a call now. If someone else calls, their call does not get through.");
+    cleanup();
+    const all = draw(LINES(3, 3)).container;
+    expect(SHOWN(all)).toHaveLength(1);
+    expect(all).toHaveTextContent("All lines are talking now. If one more person calls, their call does not get through.");
+    expect(all).toHaveTextContent("3 of 3 talking now");
   });
-  it("one line (the shop's one included line): the sentences say one call at a time, never 'all are talking', and promise no line", () => {
-    const { container, unmount } = draw({ total: 1, inUse: 0, lines: [{ n: 1, state: "open" as const }] });
-    expect(container.textContent).toContain("Your assistant can talk to one caller at a time, on all your numbers together.");
-    expect(container.textContent).not.toContain("1 callers");
-    expect(container.querySelector('[data-part="once-note"]')).toHaveTextContent("Your assistant takes one call at a time. If someone calls while it is on a call, their call does not get through.");
-    unmount();
-    const busy = draw({ total: 1, inUse: 1, lines: [{ n: 1, state: "on_call" as const }] });
-    expect(busy.container.querySelector('[data-part="once-full"]')).toHaveTextContent("Your assistant is on a call now. If someone else calls, their call does not get through.");
-    expect(busy.container.textContent).not.toMatch(/Add one more line|₹/);
+  it("many lines are only counted, without a field of dots", () => {
+    const { container } = draw(LINES(24, 2));
+    expect(container.querySelector('[data-part="once-dots"]')).toBeNull();
+    expect(container).toHaveTextContent("2 of 24 talking now");
   });
   it("with no line at all the Owner gets 'Buy a number'; a member does not", () => {
-    const none: Lines = { total: 0, inUse: 0, lines: [] };
-    const a = render(<CallsAtOnce words={W} lines={none} owner buyHref="/b?buy=1" />);
-    expect(a.container.querySelector("details")).toHaveProperty("open", true); // open: "no number yet" is said at once
+    render(<CallsAtOnce words={W} lines={LINES(0, 0)} owner buyHref="/b?buy=1" />);
     expect(screen.getByRole("link", { name: "Buy a number" })).toHaveAttribute("href", "/b?buy=1");
     cleanup();
-    render(<CallsAtOnce words={W} lines={none} owner={false} buyHref="/b?buy=1" />);
+    render(<CallsAtOnce words={W} lines={LINES(0, 0)} owner={false} buyHref="/b?buy=1" />);
     expect(screen.queryByRole("link", { name: "Buy a number" })).toBeNull();
   });
-  it("says '1 of 2 in use', that the lines are shared, and draws one box per line: Open (dashed) or In use (solid edge); sharp corners", () => {
-    const { container } = draw(MOCK_LINES);
-    expect(screen.getByRole("heading", { name: "How many calls at the same time" })).toBeInTheDocument();
-    expect(screen.getByText("1 talking now, up to 2")).toBeInTheDocument();
-    expect(screen.getByText("Your assistant can talk to 2 callers at the same time, on all your numbers together.")).toBeInTheDocument();
-    const tiles = container.querySelectorAll("[data-line]");
-    expect(tiles).toHaveLength(2);
-    expect(tiles[1]).toHaveAttribute("data-state", "open");
-    expect(tiles[1]).toHaveTextContent("Call 2Free");
-    expect(tiles[1].className).toContain("border-dashed");
-    expect(tiles[0]).toHaveAttribute("data-state", "on_call");
-    expect(tiles[0]).toHaveTextContent("Call 1Talking");
-    expect(tiles[0].className).not.toContain("border-dashed");
-    for (const t of tiles) expect(t.className).not.toMatch(/rounded-(full|xl|2xl|lg)/);
-  });
-  it("0 of 3 with every line open; all busy is '3 of 3'", () => {
-    draw({ total: 3, inUse: 0, lines: [1, 2, 3].map((n) => ({ n, state: "open" as const })) });
-    expect(screen.getByText("0 talking now, up to 3")).toBeInTheDocument();
-    cleanup();
-    draw({ total: 3, inUse: 3, lines: [1, 2, 3].map((n) => ({ n, state: "on_call" as const })) });
-    expect(screen.getByText("3 talking now, up to 3")).toBeInTheDocument();
-    expect(document.querySelectorAll('[data-state="on_call"]')).toHaveLength(3);
-  });
-  it("the busy-tone sentence is a neutral notice: a grey dot and one sentence, no box", () => {
-    const { container } = draw(MOCK_LINES);
-    const note = container.querySelector('[data-part="once-note"]') as HTMLElement;
-    expect(note).toHaveTextContent("If one more person calls while all are talking, their call does not get through.");
-    expect(note.querySelector(".rounded-full")).not.toBeNull();
-    expect(note.className).not.toMatch(/border|bg-(info|amber|red|green)|rounded-(lg|xl)/);
+  it("the count is known and nothing is read (that part is off): the sentence alone, no count of now and nothing to buy", () => {
+    const { container } = render(<CallsAtOnce words={W} lines={null} known={1} owner />);
+    expect(container).toHaveTextContent("1 caller at a time. A second caller does not get through.");
+    for (const p of ["once-count", "once-unread", "add-line"]) expect(container.querySelector(`[data-part="${p}"]`), p).toBeNull();
   });
   it("while extra lines are off there is no 'Add one more line', no mail and no price, for the Owner or anyone", () => {
     for (const owner of [true, false]) {

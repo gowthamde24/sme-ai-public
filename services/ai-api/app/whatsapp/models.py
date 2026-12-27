@@ -34,6 +34,29 @@ class RequestIdIn(_Strict):
     request_id: ApiUuid
 
 
+class CustomerLimitIn(_Strict):
+    mode: Literal["usual", "own", "none"]
+    value: Annotated[int, Field(strict=True, ge=1, le=1_000_000)] | None = None
+
+    @model_validator(mode="after")
+    def _value_goes_with_own(self) -> CustomerLimitIn:
+        if (self.mode == "own") != (self.value is not None):
+            raise ValueError("a number goes with 'own', and only with it")
+        return self
+
+
+class CustomerSettingsIn(_Strict):
+    """Settings for one customer (docs/contracts/customer-chat-settings.md): only what changes."""
+    assistant: Literal["usual", "off"] | None = None
+    daily_limit: CustomerLimitIn | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> CustomerSettingsIn:
+        if self.assistant is None and self.daily_limit is None:
+            raise ValueError("nothing to change")
+        return self
+
+
 class ChatDoneIn(_Strict):
     done: bool
 class ConnectIn(_Strict):
@@ -67,4 +90,4 @@ class TemplateStatusIn(_Strict):
     status: Literal["submitted", "approved", "rejected", "paused", "disabled"]
 
 
-__all__ = ["AccountIn", "ApiUuid", "ChatAssistantIn", "ChatDoneIn", "ConnectIn", "TemplateIn", "TemplateStatusIn"]
+__all__ = ["AccountIn", "ApiUuid", "ChatAssistantIn", "ChatDoneIn", "ConnectIn", "CustomerSettingsIn", "TemplateIn", "TemplateStatusIn"]

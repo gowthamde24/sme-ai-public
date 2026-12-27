@@ -328,19 +328,18 @@ describe("the conversation", () => {
     expect(a.reply).toHaveBeenCalled();
     expect(a.reject).not.toHaveBeenCalled();
   });
-  it("the composer: the placeholder, a mic, no Attach button (it attached nothing, so it is not shown), a language, the rules line", () => {
+  it("the composer is ONE slim row (owner, 27 Dec 2026): the field that grows, a mic, a language, Send as an arrow, and a small 'i' behind which the long rules line stays", () => {
     render(convo());
     expect(screen.getByPlaceholderText("Type your message to Ravi…")).toBeInTheDocument();
-    expect(document.querySelector('[data-part="composer"] textarea')).not.toBeNull(); // the same field as Today: it grows, Enter sends
-    // the text box has a row of its own; the tools (language, Send) sit on the row under it, so nothing overlaps the box (owner, 16 Nov)
-    const tools = document.querySelector('[data-part="composer-tools"]') as HTMLElement;
-    expect(tools).not.toContainElement(document.querySelector('[data-part="composer"] textarea') as HTMLElement);
-    expect(within(tools).queryByRole("button", { name: "Attach" })).toBeNull();
-    expect(within(tools).getByLabelText("Language")).toBeInTheDocument();
-    expect(within(tools).getByRole("button", { name: "Send reply" })).toBeInTheDocument();
-    expect((document.querySelector('[data-part="composer"] textarea') as HTMLElement).style.overflowY).toBe("hidden"); // no scrollbar on an empty or short box
-    expect(screen.queryByText(/Attaching is a sample here/)).toBeNull();
-    expect(screen.getByLabelText("Language")).toHaveValue("en");
+    const row = document.querySelector('[data-part="composer-row"]') as HTMLElement;
+    const box = document.querySelector('[data-part="composer"] textarea') as HTMLElement;
+    expect(row).toContainElement(box); // the same field as Today: it grows to about five lines, Enter sends
+    expect(within(row).queryByRole("button", { name: "Attach" })).toBeNull();
+    expect(within(row).getByLabelText("Language")).toHaveValue("en");
+    expect(within(row).getByRole("button", { name: "Send reply" })).toHaveAttribute("data-part", "composer-send");
+    expect(box.style.overflowY).toBe("hidden"); // no scrollbar on an empty or short box
+    expect(screen.queryByText(/follows the same rules as every message/)).toBeNull(); // behind the 'i'
+    fireEvent.click(screen.getByRole("button", { name: "About replying" }));
     expect(screen.getByText(/follows the same rules as every message/)).toBeInTheDocument();
   });
   it("Enter sends and Shift+Enter is a new line (like Today); an empty box sends nothing", async () => {
@@ -362,34 +361,6 @@ describe("the conversation", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
     expect(screen.getByText("Your role cannot send replies.")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Type your message to Ravi…")).toHaveValue("Hello");
-  });
-  it("the reply box folds to one bar and opens again (owner 5 Dec 2026): a chevron header with aria-expanded, remembered in this browser, a draft keeps it open", async () => {
-    window.localStorage.removeItem("sme.chat.composer");
-    render(convo());
-    const toggle = () => document.querySelector('[data-part="composer-toggle"]') as HTMLButtonElement;
-    const body = () => document.querySelector('[data-part="composer-body"]') as HTMLElement;
-    expect(toggle().getAttribute("aria-expanded")).toBe("true");
-    expect(body().className).not.toContain("hidden");
-    expect(toggle().textContent).toContain("Hide");
-    fireEvent.click(toggle());
-    expect(toggle().getAttribute("aria-expanded")).toBe("false");
-    expect(body().className).toContain("hidden");
-    expect(toggle().textContent).toContain("Write a message");
-    expect(window.localStorage.getItem("sme.chat.composer")).toBe("closed");
-    expect(document.querySelector('[data-part="composer-body"] textarea')).not.toBeNull(); // still mounted: a draft and the dictation target survive a fold
-    fireEvent.click(toggle());
-    expect(toggle().getAttribute("aria-expanded")).toBe("true");
-    expect(window.localStorage.getItem("sme.chat.composer")).toBe("open");
-  });
-  it("a folded reply box stays folded after a reload; typing a draft opens it", async () => {
-    window.localStorage.setItem("sme.chat.composer", "closed");
-    render(convo());
-    const toggle = () => document.querySelector('[data-part="composer-toggle"]') as HTMLButtonElement;
-    await waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("false"));
-    const box = document.querySelector('[data-part="composer-body"] textarea') as HTMLTextAreaElement;
-    fireEvent.change(box, { target: { value: "Hello" } });
-    await waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("true"));
-    window.localStorage.removeItem("sme.chat.composer");
   });
   it("Sales sees the waiting reply but cannot send it; Viewer-like people get no composer", () => {
     render(convo({ canDecide: false, canReply: true }));
@@ -423,11 +394,12 @@ describe("the conversation", () => {
     render(convo({ switchState: "hidden" }));
     expect(screen.queryByRole("switch")).toBeNull();
   });
-  it("the composer says who it is for, and 'Ask your assistant instead' is a separate button that opens the assistant", () => {
+  it("the composer has a label for whom it is for (read by a screen reader), and 'Ask your assistant instead' sits behind the 'i' as a real button that opens the assistant", () => {
     const heard = vi.fn();
     window.addEventListener("sme:ask", heard);
     render(convo());
-    expect(document.querySelector('[data-part="composer-to"]')).toHaveTextContent("Message to Ravi");
+    expect(screen.getByLabelText("Message to Ravi")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "About replying" }));
     fireEvent.click(screen.getByRole("button", { name: "Ask your assistant instead" }));
     expect(heard).toHaveBeenCalledTimes(1);
     window.removeEventListener("sme:ask", heard);
@@ -860,7 +832,11 @@ describe("the customer card", () => {
   });
   it("reads that failed say so in their place, and the rest still draws", () => {
     card({ head: null, timeline: null, source: null });
-    expect(screen.getAllByText("Could not be read right now.").length).toBeGreaterThanOrEqual(3);
+    // the customer, the calls and the orders say "could not be loaded" with a Try again (never "none"); the quote and the history keep their own words
+    expect(screen.getAllByText("This could not be loaded.").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByRole("button", { name: "Try again" }).length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText("No calls or visits yet.")).toBeNull();
+    expect(screen.getAllByText("Could not be read right now.").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole("heading", { level: 3, name: "Customer" })).toBeInTheDocument();
   });
   it("no quote, no history: it says so; nothing known about what they want", () => {
@@ -950,12 +926,20 @@ describe("one 'Not a customer' button, waiting entries, a taller message area, p
       { direction: "in", id: M(4), at: "2026-11-13T03:30:00Z", text: "" },
     ],
   });
-  const show = (thread = many) => render(<Conversation words={WNC} userId="u1" leadId={L1} name="Ravi Kumar" thread={thread} waiting={null} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="WhatsApp" now={NOW} customer={customer} />);
-  it("'Not a customer' is ONE real button, in the header, however many messages or empty entries the chat has; never an underlined link", () => {
+  /** the profile panel's spot for "Not a customer" (the Chats page draws it in the customer card; a Conversation alone needs one in the document) */
+  const slot = () => {
+    document.querySelectorAll('[data-part="profile-check-slot"]').forEach((e) => e.remove());
+    const el = document.createElement("div");
+    el.setAttribute("data-part", "profile-check-slot");
+    document.body.appendChild(el);
+  };
+  const show = (thread = many) => (slot(), render(<Conversation words={WNC} userId="u1" leadId={L1} name="Ravi Kumar" thread={thread} waiting={null} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="WhatsApp" now={NOW} customer={customer} />));
+  it("'Not a customer' is ONE real button, in the profile panel, however many messages or empty entries the chat has; never an underlined link", () => {
     show();
     const btns = screen.getAllByRole("button", { name: "Not a customer" });
     expect(btns).toHaveLength(1);
-    expect(btns[0].closest("header")).not.toBeNull();
+    expect(btns[0].closest('[data-part="profile-check-slot"]')).not.toBeNull(); // in the profile, not in the header
+    expect(document.querySelector("header [data-act='customer-no-later']")).toBeNull();
     expect(btns[0].tagName).toBe("BUTTON");
     expect(btns[0].className).not.toMatch(/underline/);
     expect(btns[0].className).toMatch(/min-h-11/);

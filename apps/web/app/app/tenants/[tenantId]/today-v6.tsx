@@ -17,6 +17,7 @@ import { readFestivals } from "@/lib/api/job-templates";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import { readJobsToday } from "@/lib/api/jobs";
 import { festivalHint } from "@/lib/jobs/festival";
+import type { Job } from "@/lib/jobs/types";
 import { readKnows } from "@/lib/api/assistant-knows";
 import { readMorning, readMorningSteps } from "@/lib/api/morning-steps";
 import { readBalance } from "@/lib/balance/source";
@@ -88,9 +89,19 @@ export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransf
  */
 export { businessLanguage } from "@/lib/assistant/business-language";
 
-type V6Args = { token: string; tenantId: string; userId?: string; role: "owner" | "admin" | "sales" | "viewer"; lang: Lang; shop: string; userName: string | null | Promise<string | null>; modules: readonly string[]; /** `?setup=1`: the chip's link reopens the checklist. */ setup: string | null; /** `?live=1`: the pretend live call (CALL_SCREENS=mock only). */ live: string | null; base: string };
+/** The visits job counts what Today lists (owner, 27 Dec 2026: "2 waiting for you" beside five requests): the number is the rows "Review" opens. null = the list could not be read, then the API's own count stays. */
+export function withVisits(jobs: readonly Job[] | null, waiting: number | null): readonly Job[] | null {
+  if (!jobs || waiting === null) return jobs;
+  return jobs.map((j) => {
+    if (j.kind !== "store_visits" || j.needsYou === waiting) return j;
+    const status = j.status === "running" && waiting > 0 ? "waiting" : j.status === "waiting" && waiting === 0 ? "running" : j.status;
+    return { ...j, needsYou: waiting, status };
+  });
+}
 
-export function startV6({ token, tenantId, userId = "", role, lang, shop, userName, modules, setup, live, base }: V6Args): { band: Promise<V6Band>; lower: Promise<V6Lower>; jobs: Promise<ReactNode> } | null {
+type V6Args = { /** the visits that wait for a person, as rows on Today */ visitsWaiting?: Promise<number | null>; token: string; tenantId: string; userId?: string; role: "owner" | "admin" | "sales" | "viewer"; lang: Lang; shop: string; userName: string | null | Promise<string | null>; modules: readonly string[]; /** `?setup=1`: the chip's link reopens the checklist. */ setup: string | null; /** `?live=1`: the pretend live call (CALL_SCREENS=mock only). */ live: string | null; base: string };
+
+export function startV6({ token, tenantId, userId = "", role, lang, shop, userName, modules, setup, live, base, visitsWaiting }: V6Args): { band: Promise<V6Band>; lower: Promise<V6Lower>; jobs: Promise<ReactNode> } | null {
   if (!designV6()) return null;
   const manages = role === "owner" || role === "admin";
   const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight", "mya.g.state.not_live"]);
@@ -181,9 +192,9 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   );
   // JOBS: "Running now" under Needs you (null when JOBS is off or the API has no jobs yet); asked at once with the rest, and a read that fails draws nothing
   const jobs = early(
-    Promise.all([readJobsToday(token, tenantId), manages ? readFestivals(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null)])
-      .then(([r, festivals]): ReactNode => {
-        const list = r?.jobs ?? null;
+    Promise.all([readJobsToday(token, tenantId), manages ? readFestivals(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null), visitsWaiting ?? Promise.resolve(null)])
+      .then(([r, festivals, waitingVisits]): ReactNode => {
+        const list = withVisits(r?.jobs ?? null, waitingVisits);
         // "New job" (the sheet) and the festival suggestion are the Owner's and an Admin's; the sheet's own code is a lazy chunk, so Today ships only the button
         const sheet = manages ? { actions: { plan: planJobAction.bind(null, tenantId), start: startPlanAction.bind(null, tenantId), test: testPlanAction.bind(null, tenantId), search: changeSearchAction.bind(null, tenantId), load: loadNewJobSheetAction.bind(null, tenantId) }, festival: festivalHint(festivals, lang, new Date()) } : null;
         // an own message WhatsApp sent back is one row that opens Chats > Templates (Owner and Admin: only they can change it)

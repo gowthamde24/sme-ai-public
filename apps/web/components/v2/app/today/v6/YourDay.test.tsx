@@ -34,7 +34,7 @@ describe("Your day (the final design)", () => {
     expect(document.querySelectorAll('[data-dot="planned"]')).toHaveLength(4);
     const pins = [...document.querySelectorAll('[data-pin="visit"]')];
     expect(pins.map((p) => p.textContent)).toEqual(["Anitha11 am", "Lakshmi & mother3:30 pm"]);
-    expect(document.querySelector('[data-part="now-line"]')).toHaveTextContent("Now 10:40 am");
+    expect(document.querySelector('[data-part="now-label"]')).toHaveTextContent("Now 10:40 am");
   });
 
   it("the newest dot pulses while a call is live, and not otherwise", () => {

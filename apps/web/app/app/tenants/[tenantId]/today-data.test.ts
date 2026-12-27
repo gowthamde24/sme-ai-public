@@ -123,6 +123,18 @@ describe("readToday: the cards", () => {
     getCallBrief.mockResolvedValue({ leadId: null, gist: null, visitAt: null, visitAsked: null, name: null });
     expect((await readToday("tok", T, "owner")).needs![0]).not.toHaveProperty("book");
   });
+  it("the caller's name is the one the call knows, and the same person's calls for the same time are one card (owner, 27 Dec 2026: five cards 'A caller')", async () => {
+    const id = (n: number) => `33333333-3333-4333-8333-33333333333${n}`;
+    const LEAD = "44444444-4444-4444-8444-444444444444";
+    const base = todayFor("owner").needs_you[0];
+    getToday.mockResolvedValue({ ...todayFor("owner"), needs_you: [1, 2, 3].map((n) => ({ ...base, customer: "A caller", kind: "visit_requested", id: id(n), agent: "followup_desk", target: { type: "phone_call", id: id(n) } })) });
+    const visitAsked = { at: "2026-12-28T05:30:00Z", dayText: null, timeText: null, bookable: true, reason: null };
+    getCallBrief.mockImplementation(async (_t: string, _w: string, call: string) => ({ leadId: LEAD, gist: null, visitAt: "2026-12-28T05:30:00Z", visitAsked, name: call === id(2) ? "Meena" : null }));
+    const needs = (await readToday("tok", T, "owner")).needs!;
+    expect(needs).toHaveLength(1);
+    expect(needs[0]).toMatchObject({ id: id(1), customer: "Meena", also: [id(2), id(3)], book: { name: "Meena" } });
+    getCallBrief.mockReset();
+  });
   it("a to-do from a test call (C1 #1709, item 25) gives its card `test`; an unmarked item (or an older API) none", async () => {
     const CALL = "33333333-3333-4333-8333-333333333333";
     const base = todayFor("owner").needs_you[0];

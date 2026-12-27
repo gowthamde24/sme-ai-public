@@ -8,14 +8,15 @@ import { getLang } from "@/i18n/get-lang";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { ApiRequestError } from "@/lib/api/client";
 import { failureOf } from "@/lib/api/failure";
-import { saveTemplate, submitTemplate, submitTemplateDrafts, syncTemplates } from "@/lib/api/whatsapp";
+import { saveTemplate, submitTemplate, submitTemplateDrafts, syncTemplates, type FailedTemplate } from "@/lib/api/whatsapp";
+import { submitNewVersions, type NewVersions } from "@/lib/api/new-versions";
 import { NEW_TEMPLATE_CATEGORIES, NEW_TEMPLATE_LANGUAGES, bodyProblem, nameProblem, type NewTemplate } from "@/lib/templates/new-template";
 import { hasAuthenticator, requireUser } from "@/lib/auth/session";
 
 /**
  * The message templates, what the Owner or an Admin does (C1, 16 Nov): send the drafts to WhatsApp for review (all, or one), and ask what WhatsApp answered. Sending needs the second factor (the API asks: a closed `mfa` word with the way to Security); checking does not. Each answer is the templates as they stand now.
  */
-async function runTemplates(tenantId: string, ids: string[], work: (token: string) => Promise<TemplatesOut>, own?: (error: ApiRequestError) => Out<TemplatesOut> | null): Promise<Out<TemplatesOut>> {
+async function runTemplates<T>(tenantId: string, ids: string[], work: (token: string) => Promise<T>, own?: (error: ApiRequestError) => Out<T> | null): Promise<Out<T>> {
   const user = await requireUser();
   const t = appT(await getLang());
   if (!isCanonicalUuid(tenantId) || ids.some((i) => !isCanonicalUuid(i))) return { ok: false, kind: "invalid", error: t("apierr.invalid") };
@@ -36,6 +37,10 @@ async function runTemplates(tenantId: string, ids: string[], work: (token: strin
 }
 export async function submitDraftsAction(tenantId: string): Promise<Out<TemplatesOut>> {
   return runTemplates(tenantId, [], async (token) => submitTemplateDrafts(token, tenantId, !(await hasAuthenticator())));
+}
+/** The new versions of our own messages, only those (27 Dec 2026). Pressing twice sends once: the API sends what WhatsApp has not taken yet. */
+export async function submitNewVersionsAction(tenantId: string): Promise<Out<{ submitted: number; failed: FailedTemplate[]; versions: NewVersions }>> {
+  return runTemplates(tenantId, [], async (token) => submitNewVersions(token, tenantId, !(await hasAuthenticator())));
 }
 export async function submitTemplateAction(tenantId: string, templateId: string): Promise<Out<TemplatesOut>> {
   return runTemplates(tenantId, [templateId], async (token) => ({ templates: [await submitTemplate(token, tenantId, templateId, !(await hasAuthenticator()))] }));

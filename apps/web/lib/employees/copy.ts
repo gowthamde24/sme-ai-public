@@ -42,14 +42,12 @@ export const byVoice = (key: string, gender: Gender | null | undefined): string 
  */
 export type PausedBy = "shop" | "support" | null;
 export const pausedBy = (s: AssistantStatus | null): PausedBy => (s?.state !== "paused" ? null : s.heldBySupport ? "support" : "shop");
-/** What a number's own row says instead of "On. Your assistant answers.": nobody, while the business is paused; the employee's name, when it is not the main assistant that answers. null = the row as it is. */
-export type RowAnswer = { readonly key: string; readonly name?: string } | null;
-export function rowAnswer(number: { readonly id?: string | null; readonly display: string }, paused: PausedBy, answered: AnsweredLines | null, team: readonly Teammate[], other: string): RowAnswer {
-  if (paused) return { key: "phn.calls.paused" };
+/** Is it the main assistant that answers this number now? No while the business is paused (nobody does), nor when another AI employee does; yes when nothing is known (an older API, a list that could not be read). */
+export function mainAnswers(number: { readonly id?: string | null; readonly display: string }, paused: PausedBy, answered: AnsweredLines | null, team: readonly Teammate[]): boolean {
+  if (paused) return false;
   const line = answered?.lines.find((l) => (number.id ? l.id === number.id : l.display === number.display));
-  if (!line || line.employeeId === null || !line.answering) return null;
-  const who = team.find((p) => p.id === line.employeeId);
-  return who?.isDefault ? null : { key: byVoice("phn.calls.on.by", who?.gender), name: who?.name ?? other };
+  if (!line || line.employeeId === null || !line.answering) return true;
+  return team.find((p) => p.id === line.employeeId)?.isDefault === true;
 }
 /** Where the Owner adds a line, and its price for a month (only while extra lines are on). */
 export type MoreLines = { readonly href: string; readonly price: number } | null;

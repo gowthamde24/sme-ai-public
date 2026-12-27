@@ -3801,6 +3801,17 @@
    "kn": "reviewed"
   }
  },
+ "today.title.visitcall.row": {
+  "en": "{customer}, visit {when}",
+  "te": "{customer}, విజిట్ {when}",
+  "hi": "{customer}, विज़िट {when}",
+  "kn": "{customer}, ಭೇಟಿ {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.title.visitcall.notime": {
   "en": "{customer} wants to visit",
   "te": "{customer} రావాలనుకుంటున్నారు",
@@ -5471,6 +5482,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "visits.slot.taken": {
+  "en": "{time} is full. Pick another time.",
+  "te": "{time} నిండిపోయింది. వేరే టైమ్ ఎంచుకోండి.",
+  "hi": "{time} भरा है। कोई दूसरा समय चुनें।",
+  "kn": "{time} ತುಂಬಿದೆ. ಬೇರೆ ಸಮಯ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "visits.slot.notime": {
+  "en": "{time} is not a visit time on this day. Pick another time.",
+  "te": "ఈ రోజు {time}కి విజిట్ టైమ్ లేదు. వేరే టైమ్ ఎంచుకోండి.",
+  "hi": "इस दिन {time} विज़िट का समय नहीं है। कोई दूसरा समय चुनें।",
+  "kn": "ಈ ದಿನ {time} ಭೇಟಿಯ ಸಮಯವಲ್ಲ. ಬೇರೆ ಸಮಯ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.closed.date": {
@@ -98747,6 +98780,270 @@
    "kn": "reviewed"
   }
  },
+ "chats6.exp.open": {
+  "en": "Wider chat",
+  "te": "చాట్‌ను వెడల్పు చేయండి",
+  "hi": "चैट चौड़ी करें",
+  "kn": "ಚಾಟ್ ಅಗಲಗೊಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.exp.close": {
+  "en": "Show the chat list",
+  "te": "చాట్ లిస్ట్ చూపించండి",
+  "hi": "चैट लिस्ट दिखाएँ",
+  "kn": "ಚಾಟ್ ಲಿಸ್ಟ್ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.in": {
+  "en": "Search in this chat",
+  "te": "ఈ చాట్‌లో వెతకండి",
+  "hi": "इस चैट में खोजें",
+  "kn": "ಈ ಚಾಟ್‌ನಲ್ಲಿ ಹುಡುಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.count": {
+  "en": "{n} of {total}",
+  "te": "{total} లో {n}",
+  "hi": "{total} में से {n}",
+  "kn": "{total} ರಲ್ಲಿ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.none": {
+  "en": "Nothing found",
+  "te": "ఏమీ దొరకలేదు",
+  "hi": "कुछ नहीं मिला",
+  "kn": "ಏನೂ ಸಿಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.prev": {
+  "en": "Previous hit",
+  "te": "ముందరి ఫలితం",
+  "hi": "पिछला नतीजा",
+  "kn": "ಹಿಂದಿನ ಫಲಿತಾಂಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.next": {
+  "en": "Next hit",
+  "te": "తరువాతి ఫలితం",
+  "hi": "अगला नतीजा",
+  "kn": "ಮುಂದಿನ ಫಲಿತಾಂಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.search.close": {
+  "en": "Close search",
+  "te": "సెర్చ్ మూసివేయండి",
+  "hi": "खोज बंद करें",
+  "kn": "ಹುಡುಕಾಟ ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.open": {
+  "en": "Open profile",
+  "te": "ప్రొఫైల్ తెరవండి",
+  "hi": "प्रोफ़ाइल खोलें",
+  "kn": "ಪ್ರೊಫೈಲ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.close": {
+  "en": "Close profile",
+  "te": "ప్రొఫైల్ మూసివేయండి",
+  "hi": "प्रोफ़ाइल बंद करें",
+  "kn": "ಪ್ರೊಫೈಲ್ ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.lang": {
+  "en": "Language",
+  "te": "భాష",
+  "hi": "भाषा",
+  "kn": "ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photos": {
+  "en": "Photos you sent",
+  "te": "మీరు పంపిన ఫోటోలు",
+  "hi": "आपने भेजी फ़ोटो",
+  "kn": "ನೀವು ಕಳುಹಿಸಿದ ಫೋಟೋಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photos.none": {
+  "en": "You have not sent photos in this chat yet.",
+  "te": "ఈ చాట్‌లో మీరు ఇంకా ఫోటోలు పంపలేదు.",
+  "hi": "आपने इस चैट में अभी कोई फ़ोटो नहीं भेजी।",
+  "kn": "ಈ ಚಾಟ್‌ನಲ್ಲಿ ನೀವು ಇನ್ನೂ ಫೋಟೋ ಕಳುಹಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.of": {
+  "en": "Photo {n} of {total}",
+  "te": "ఫోటో {n} / {total}",
+  "hi": "फ़ोटो {n} / {total}",
+  "kn": "ಫೋಟೋ {n} / {total}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.prev": {
+  "en": "Previous",
+  "te": "ముందరిది",
+  "hi": "पिछला",
+  "kn": "ಹಿಂದಿನದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.next": {
+  "en": "Next",
+  "te": "తరువాతిది",
+  "hi": "अगला",
+  "kn": "ಮುಂದಿನದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.photo.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.calls": {
+  "en": "Calls and visits",
+  "te": "కాల్స్, విజిట్లు",
+  "hi": "कॉल और विज़िट",
+  "kn": "ಕಾಲ್‌ಗಳು, ವಿಸಿಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.calls.none": {
+  "en": "No calls or visits yet.",
+  "te": "ఇంకా కాల్స్, విజిట్లు లేవు.",
+  "hi": "अभी कोई कॉल या विज़िट नहीं है।",
+  "kn": "ಇನ್ನೂ ಕಾಲ್, ವಿಸಿಟ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.orders": {
+  "en": "Quotes and orders",
+  "te": "కోట్స్, ఆర్డర్లు",
+  "hi": "कोटेशन और ऑर्डर",
+  "kn": "ಕೋಟ್‌ಗಳು, ಆರ್ಡರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.orders.none": {
+  "en": "No quotes or orders yet.",
+  "te": "ఇంకా కోట్స్, ఆర్డర్లు లేవు.",
+  "hi": "अभी कोई कोटेशन या ऑर्डर नहीं है।",
+  "kn": "ಇನ್ನೂ ಕೋಟ್, ಆರ್ಡರ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.failed": {
+  "en": "This could not be loaded.",
+  "te": "ఇది లోడ్ కాలేదు.",
+  "hi": "यह लोड नहीं हो सका।",
+  "kn": "ಇದು ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.profile.retry": {
+  "en": "Try again",
+  "te": "మళ్ళీ ప్రయత్నించండి",
+  "hi": "फिर कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.composer.info": {
+  "en": "About replying",
+  "te": "రిప్లై గురించి",
+  "hi": "जवाब देने के बारे में",
+  "kn": "ಉತ್ತರ ಕೊಡುವ ಬಗ್ಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.card.source": {
   "en": "Came from",
   "te": "ఎక్కడి నుంచి వచ్చారు",
@@ -102271,28 +102568,6 @@
   "te": "ఇప్పుడు ఏ పనీ నడవడం లేదు. ఏం చేయాలో పైన అసిస్టెంట్‌కి చెప్పండి, మీరు OK చేశాక ఇక్కడ కనిపిస్తుంది.",
   "hi": "कुछ नहीं चल रहा। ऊपर असिस्टेंट को बताइए, मंज़ूर करने पर यहाँ दिखेगा।",
   "kn": "ಏನೂ ನಡೆಯುತ್ತಿಲ್ಲ. ಮೇಲೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಏನು ಮಾಡಬೇಕೆಂದು ಹೇಳಿ, ನೀವು ಒಪ್ಪಿಗೆ ಕೊಟ್ಟ ಮೇಲೆ ಅದು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "tv6.vis.title": {
-  "en": "Today's visits",
-  "te": "ఈ రోజు విజిట్లు",
-  "hi": "आज की विज़िट",
-  "kn": "ಇಂದಿನ ಭೇಟಿಗಳು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "tv6.vis.none": {
-  "en": "No visits booked for today.",
-  "te": "ఈరోజుకి విజిట్‌లు ఏవీ బుక్ కాలేదు.",
-  "hi": "आज के लिए कोई विज़िट बुक नहीं है।",
-  "kn": "ಇಂದಿಗೆ ಯಾವುದೇ ಭೇಟಿ ಬುಕ್ ಆಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -134667,14 +134942,14 @@
   }
  },
  "phn.wa.open": {
-  "en": "Open WhatsApp settings",
-  "te": "WhatsApp సెట్టింగ్స్ ఓపెన్ చేయండి",
-  "hi": "WhatsApp सेटिंग्स खोलें",
-  "kn": "ವಾಟ್ಸಾಪ್ ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ",
+  "en": "WhatsApp settings",
+  "te": "WhatsApp సెట్టింగ్స్",
+  "hi": "WhatsApp सेटिंग्स",
+  "kn": "ವಾಟ್ಸಾಪ್ ಸೆಟ್ಟಿಂಗ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "phn.wa.connect": {
@@ -134682,39 +134957,6 @@
   "te": "WhatsApp కనెక్ట్ చేయండి",
   "hi": "WhatsApp कनेक्ट करें",
   "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "phn.number": {
-  "en": "Your number",
-  "te": "మీ నంబర్",
-  "hi": "आपका नंबर",
-  "kn": "ನಿಮ್ಮ ನಂಬರ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "phn.type": {
-  "en": "Type",
-  "te": "రకం",
-  "hi": "प्रकार",
-  "kn": "ಬಗೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "phn.calls": {
-  "en": "Calls",
-  "te": "కాల్స్",
-  "hi": "कॉल",
-  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -134730,50 +134972,6 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
-  }
- },
- "phn.calls.on.by": {
-  "en": "On. {name} answers.",
-  "te": "ఆన్. {name} జవాబిస్తుంది.",
-  "hi": "चालू। जवाब: {name}।",
-  "kn": "ಆನ್. {name} ಉತ್ತರಿಸುತ್ತದೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "phn.calls.on.by.f": {
-  "en": "On. {name} answers.",
-  "te": "ఆన్. {name} జవాబిస్తుంది.",
-  "hi": "चालू। {name} जवाब देती है।",
-  "kn": "ಆನ್. {name} ಉತ್ತರಿಸುತ್ತದೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "phn.calls.on.by.m": {
-  "en": "On. {name} answers.",
-  "te": "ఆన్. {name} జవాబిస్తుంది.",
-  "hi": "चालू। {name} जवाब देता है।",
-  "kn": "ಆನ್. {name} ಉತ್ತರಿಸುತ್ತದೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "phn.calls.paused": {
-  "en": "Your assistant is off. Nobody answers now.",
-  "te": "మీ అసిస్టెంట్ ఆఫ్‌లో ఉంది. ఇప్పుడు ఎవరూ జవాబివ్వరు.",
-  "hi": "आपका असिस्टेंट बंद है। अभी कोई जवाब नहीं देता।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆಫ್ ಆಗಿದೆ. ಈಗ ಯಾರೂ ಉತ್ತರಿಸುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
   }
  },
  "phn.calls.checking": {
@@ -134950,6 +135148,138 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "nrow.badge.on": {
+  "en": "On",
+  "te": "ఆన్",
+  "hi": "चालू",
+  "kn": "ಆನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.setup": {
+  "en": "Being set up",
+  "te": "సెటప్ అవుతోంది",
+  "hi": "सेटअप हो रहा है",
+  "kn": "ಸೆಟಪ್ ಆಗುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.verify": {
+  "en": "Verification needed",
+  "te": "వెరిఫికేషన్ కావాలి",
+  "hi": "वेरिफ़िकेशन बाकी है",
+  "kn": "ವೆರಿಫಿಕೇಶನ್ ಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.stopped": {
+  "en": "Stopped",
+  "te": "ఆగి ఉంది",
+  "hi": "बंद है",
+  "kn": "ನಿಂತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.badge.pay": {
+  "en": "Payment needed",
+  "te": "పేమెంట్ కావాలి",
+  "hi": "पेमेंट बाकी है",
+  "kn": "ಪೇಮೆಂಟ್ ಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.copy": {
+  "en": "Copy number",
+  "te": "నంబర్ కాపీ చేయండి",
+  "hi": "नंबर कॉपी करें",
+  "kn": "ನಂಬರ್ ಕಾಪಿ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.tip": {
+  "en": "You can test it by calling it from your own phone.",
+  "te": "మీ సొంత ఫోన్ నుంచి కాల్ చేసి టెస్ట్ చేయొచ్చు.",
+  "hi": "आप अपने फ़ोन से कॉल करके इसे टेस्ट कर सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ನಿಂದ ಕಾಲ್ ಮಾಡಿ ಟೆಸ್ಟ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.forward": {
+  "en": "Forward calls from your own business number",
+  "te": "మీ సొంత బిజినెస్ నంబర్ నుంచి కాల్స్ ఫార్వర్డ్ చేయండి",
+  "hi": "अपने बिज़नेस के नंबर से कॉल फ़ॉरवर्ड कीजिए",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ನಿಂದ ಕಾಲ್ಸ್ ಫಾರ್ವರ್ಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.start.answers": {
+  "en": "Customers call this number and your assistant answers.",
+  "te": "కస్టమర్లు ఈ నంబర్‌కి కాల్ చేస్తారు, మీ అసిస్టెంట్ జవాబిస్తుంది.",
+  "hi": "कस्टमर इस नंबर पर कॉल करते हैं और आपका असिस्टेंट जवाब देता है।",
+  "kn": "ಕಸ್ಟಮರ್ಸ್ ಈ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.start.line": {
+  "en": "One caller at a time is included.",
+  "te": "ఒకసారికి ఒక్క కాల్ ఇందులోనే ఉంది.",
+  "hi": "एक बार में एक कॉल इसी में शामिल है।",
+  "kn": "ಒಂದು ಸಲಕ್ಕೆ ಒಂದು ಕಾಲ್ ಇದರಲ್ಲೇ ಸೇರಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.start.go": {
+  "en": "Get a number",
+  "te": "నంబర్ తీసుకోండి",
+  "hi": "नंबर लीजिए",
+  "kn": "ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ln.add.button": {
+  "en": "Add a line, ₹{price} a month",
+  "te": "ఒక లైన్ యాడ్ చేయండి, నెలకి ₹{price}",
+  "hi": "एक लाइन जोड़ें, ₹{price} महीना",
+  "kn": "ಒಂದು ಲೈನ್ ಸೇರಿಸಿ, ತಿಂಗಳಿಗೆ ₹{price}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.today.others": {
@@ -140442,102 +140772,36 @@
   }
  },
  "cpn.once.title": {
-  "en": "How many calls at the same time",
-  "te": "ఒకేసారి ఎన్ని కాల్స్",
-  "hi": "एक साथ कितनी कॉल्स",
-  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಎಷ್ಟು ಕಾಲ್ಸ್",
+  "en": "Calls at the same time",
+  "te": "ఒకేసారి వచ్చే కాల్స్",
+  "hi": "एक साथ आने वाली कॉल्स",
+  "kn": "ಒಂದೇ ಸಮಯದ ಕಾಲ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.count": {
-  "en": "{used} talking now, up to {total}",
-  "te": "ఇప్పుడు {used} మాట్లాడుతున్నారు, {total} వరకు",
-  "hi": "अभी {used} बात कर रहे हैं, {total} तक",
-  "kn": "ಈಗ {used} ಮಾತಾಡುತ್ತಿದ್ದಾರೆ, {total} ವರೆಗೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.shared": {
-  "en": "Your assistant can talk to {total} callers at the same time, on all your numbers together.",
-  "te": "మీ అసిస్టెంట్ ఒకేసారి {total} మందితో మాట్లాడగలదు, మీ అన్ని నంబర్లు కలిపి.",
-  "hi": "आपका असिस्टेंट एक साथ {total} कॉल करने वालों से बात कर सकता है, आपके सभी नंबर मिलाकर।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದೇ ಸಮಯದಲ್ಲಿ {total} ಜನರ ಜೊತೆ ಮಾತಾಡಬಹುದು, ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್ ಸೇರಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.shared.one": {
-  "en": "Your assistant can talk to one caller at a time, on all your numbers together.",
-  "te": "మీ అసిస్టెంట్ ఒకసారికి ఒక్కరితో మాట్లాడగలదు, మీ అన్ని నంబర్లు కలిపి.",
-  "hi": "आपका असिस्टेंट एक बार में एक ही कॉल करने वाले से बात कर सकता है, आपके सभी नंबर मिलाकर।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದು ಸಲಕ್ಕೆ ಒಬ್ಬರ ಜೊತೆ ಮಾತಾಡಬಹುದು, ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್ ಸೇರಿ.",
+  "en": "{used} of {total} talking now",
+  "te": "ఇప్పుడు {total}లో {used} మాట్లాడుతున్నాయి",
+  "hi": "अभी {total} में से {used} पर बात चल रही है",
+  "kn": "ಈಗ {total}ರಲ್ಲಿ {used} ಮಾತಾಡುತ್ತಿವೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
- },
- "cpn.once.line": {
-  "en": "Call {n}",
-  "te": "కాల్ {n}",
-  "hi": "कॉल {n}",
-  "kn": "ಕಾಲ್ {n}",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.open": {
-  "en": "Free",
-  "te": "ఖాళీ",
-  "hi": "खाली",
-  "kn": "ಖಾಲಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.once.busy": {
-  "en": "Talking",
-  "te": "మాట్లాడుతోంది",
-  "hi": "बात हो रही है",
-  "kn": "ಮಾತಾಡುತ್ತಿದೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
   }
  },
  "cpn.once.note": {
-  "en": "If one more person calls while all are talking, their call does not get through.",
-  "te": "అందరూ మాట్లాడుతున్నప్పుడు ఇంకొకరు కాల్ చేస్తే, వాళ్ల కాల్ కనెక్ట్ అవ్వదు.",
-  "hi": "जब सब बात कर रहे हों और कोई और कॉल करे, तो उसकी कॉल नहीं लगती।",
-  "kn": "ಎಲ್ಲರೂ ಮಾತಾಡುತ್ತಿರುವಾಗ ಇನ್ನೊಬ್ಬರು ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರ ಕಾಲ್ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
+  "en": "{total} callers at a time, on all your numbers together. One more caller does not get through.",
+  "te": "ఒకేసారి {total} మంది, మీ అన్ని నంబర్లు కలిపి. ఇంకొకరు కాల్ చేస్తే కనెక్ట్ అవ్వదు.",
+  "hi": "एक साथ {total} कॉल करने वाले, आपके सभी नंबर मिलाकर। एक और कॉल आए तो वह नहीं लगती।",
+  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ {total} ಜನ, ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್ ಸೇರಿ. ಇನ್ನೊಬ್ಬರು ಕಾಲ್ ಮಾಡಿದರೆ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
- },
- "cpn.once.add": {
-  "en": "Add one more line",
-  "te": "ఇంకో లైన్ యాడ్ చేయండి",
-  "hi": "एक और लाइन जोड़ें",
-  "kn": "ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ",
-  "status": {
-   "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
   }
  },
  "cpn.once.none": {
@@ -155645,10 +155909,10 @@
   }
  },
  "cpn.once.note.one": {
-  "en": "Your assistant takes one call at a time. If someone calls while it is on a call, their call does not get through.",
-  "te": "మీ అసిస్టెంట్ ఒకసారి ఒక కాల్ మాత్రమే తీసుకుంటుంది. అది కాల్‌లో ఉన్నప్పుడు ఎవరైనా కాల్ చేస్తే, వాళ్ళ కాల్ కనెక్ట్ అవ్వదు.",
-  "hi": "आपका असिस्टेंट एक बार में एक कॉल लेता है। जब वह कॉल पर हो और कोई कॉल करे, तो उसकी कॉल नहीं लगेगी।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಮ್ಮೆಗೆ ಒಂದು ಕಾಲ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ. ಅದು ಕಾಲ್‌ನಲ್ಲಿರುವಾಗ ಯಾರಾದರೂ ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರ ಕಾಲ್ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
+  "en": "1 caller at a time. A second caller does not get through.",
+  "te": "ఒకసారికి ఒక్కరే. రెండో వ్యక్తి కాల్ చేస్తే కనెక్ట్ అవ్వదు.",
+  "hi": "एक बार में 1 कॉल करने वाला। दूसरी कॉल आए तो वह नहीं लगती।",
+  "kn": "ಒಂದು ಸಲಕ್ಕೆ ಒಬ್ಬರು. ಎರಡನೆಯವರು ಕಾಲ್ ಮಾಡಿದರೆ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -170628,17 +170892,6 @@
    "kn": "draft"
   }
  },
- "phn.one_call": {
-  "en": "Your assistant can take one call at a time.",
-  "te": "మీ అసిస్టెంట్ ఒకసారికి ఒక కాల్ మాత్రమే మాట్లాడగలదు.",
-  "hi": "आपका असिस्टेंट एक बार में एक ही कॉल ले सकता है।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದು ಸಲಕ್ಕೆ ಒಂದು ಕಾಲ್ ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳಬಹುದು.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "phn.wa.again": {
   "en": "Connect WhatsApp again",
   "te": "WhatsApp మళ్ళీ కనెక్ట్ చేయండి",
@@ -175842,17 +176095,6 @@
    "kn": "reviewed"
   }
  },
- "phone.none.title": {
-  "en": "No number for calls yet",
-  "te": "కాల్స్ కోసం ఇంకా నంబర్ లేదు",
-  "hi": "कॉल्स के लिए अभी कोई नंबर नहीं",
-  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಇನ್ನೂ ನಂಬರ್ ಇಲ್ಲ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "phone.none.body": {
   "en": "You need a number to take real calls and to place a test call to your phone. Until then you can talk to your assistant here in the app.",
   "te": "నిజమైన కాల్స్ తీసుకోవడానికి, మీ ఫోన్‌కి టెస్ట్ కాల్ చేయడానికి నంబర్ కావాలి. అప్పటివరకు ఇక్కడ యాప్‌లోనే మీ అసిస్టెంట్‌తో మాట్లాడవచ్చు.",
@@ -176073,17 +176315,6 @@
    "kn": "reviewed"
   }
  },
- "ren.title": {
-  "en": "Your numbers",
-  "te": "మీ నంబర్లు",
-  "hi": "आपके नंबर",
-  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "ren.renews": {
   "en": "Renews on {date} · {rent} from your credits",
   "te": "{date}న రిన్యూ అవుతుంది · మీ క్రెడిట్స్ నుంచి {rent}",
@@ -176166,17 +176397,6 @@
   "te": "ఈ నంబర్ ఉంచండి",
   "hi": "यह नंबर रखिए",
   "kn": "ಈ ನಂಬರ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "ren.another": {
-  "en": "Get another number",
-  "te": "మరో నంబర్ తీసుకోండి",
-  "hi": "दूसरा नंबर लीजिए",
-  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -181367,5 +181587,712 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "calls6.close": {
+  "en": "Close",
+  "te": "మూసేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.tr.expand": {
+  "en": "Expand",
+  "te": "మొత్తం చూపించండి",
+  "hi": "पूरा दिखाएँ",
+  "kn": "ಪೂರ್ತಿ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.tr.less": {
+  "en": "Make smaller",
+  "te": "చిన్నగా చూపించండి",
+  "hi": "छोटा करें",
+  "kn": "ಚಿಕ್ಕದಾಗಿ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.tr.hint": {
+  "en": "Tap an answer to teach a better one.",
+  "te": "మంచి జవాబు నేర్పడానికి ఆ జవాబు మీద నొక్కండి.",
+  "hi": "बेहतर जवाब सिखाने के लिए जवाब पर दबाएँ।",
+  "kn": "ಉತ್ತಮ ಉತ್ತರ ಕಲಿಸಲು ಆ ಉತ್ತರದ ಮೇಲೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.others": {
+  "en": "Other calls from this person",
+  "te": "ఈ వ్యక్తి ఇతర కాల్స్",
+  "hi": "इस व्यक्ति की दूसरी कॉल",
+  "kn": "ಈ ವ್ಯಕ್ತಿಯ ಇತರ ಕಾಲ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.num.call": {
+  "en": "Call",
+  "te": "కాల్ చేయండి",
+  "hi": "कॉल करें",
+  "kn": "ಕಾಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.num.why": {
+  "en": "How long this number is kept",
+  "te": "ఈ నంబర్ ఎంతకాలం ఉంచుతాం",
+  "hi": "यह नंबर कब तक रखा जाता है",
+  "kn": "ಈ ನಂಬರ್ ಎಷ್ಟು ದಿನ ಇಡುತ್ತೇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.asked.times": {
+  "en": "asked {n} times",
+  "te": "{n} సార్లు అడిగారు",
+  "hi": "{n} बार पूछा",
+  "kn": "{n} ಸಲ ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.needs.visits": {
+  "en": "Visits waiting for you",
+  "te": "మీ కోసం ఎదురుచూస్తున్న విజిట్‌లు",
+  "hi": "आपके जवाब के इंतज़ार में विज़िट",
+  "kn": "ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿರುವ ವಿಸಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.customer.ending": {
+  "en": "Customer ending {n}",
+  "te": "కస్టమర్, నంబర్ చివర {n}",
+  "hi": "ग्राहक, नंबर के आख़िरी अंक {n}",
+  "kn": "ಗ್ರಾಹಕರು, ನಂಬರ್ ಕೊನೆಯ ಅಂಕೆಗಳು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.next": {
+  "en": "Next visits",
+  "te": "రాబోయే విజిట్‌లు",
+  "hi": "आने वाली विज़िट",
+  "kn": "ಮುಂದಿನ ವಿಸಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.none7": {
+  "en": "No visits in the next 7 days.",
+  "te": "రాబోయే 7 రోజుల్లో విజిట్‌లు లేవు.",
+  "hi": "अगले 7 दिनों में कोई विज़िट नहीं है।",
+  "kn": "ಮುಂದಿನ 7 ದಿನಗಳಲ್ಲಿ ಯಾವುದೇ ವಿಸಿಟ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.booked": {
+  "en": "Booked",
+  "te": "బుక్ అయింది",
+  "hi": "बुक है",
+  "kn": "ಬುಕ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.asked": {
+  "en": "Asked for",
+  "te": "అడిగారు",
+  "hi": "पूछी गई",
+  "kn": "ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.vis.more": {
+  "en": "+{n} more",
+  "te": "+{n} మరిన్ని",
+  "hi": "+{n} और",
+  "kn": "+{n} ಇನ್ನೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.effect.someone": {
+  "en": "A customer",
+  "te": "ఒక కస్టమర్",
+  "hi": "एक ग्राहक",
+  "kn": "ಒಬ್ಬ ಕಸ್ಟಮರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_contact": {
+  "en": "Not sent: this customer has no contact saved.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్‌కు కాంటాక్ట్ సేవ్ అయి లేదు.",
+  "hi": "नहीं गया: इस ग्राहक का कोई संपर्क सेव नहीं है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರ ಕಾಂಟ್ಯಾಕ್ಟ್ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_phone": {
+  "en": "Not sent: no phone number is saved for this customer.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్ ఫోన్ నంబర్ సేవ్ అయి లేదు.",
+  "hi": "नहीं गया: इस ग्राहक का फ़ोन नंबर सेव नहीं है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರ ಫೋನ್ ನಂಬರ್ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.stopped": {
+  "en": "Not sent: the customer asked for no more messages.",
+  "te": "వెళ్లలేదు: ఇక మెసేజ్‌లు వద్దని కస్టమర్ చెప్పారు.",
+  "hi": "नहीं गया: ग्राहक ने और मैसेज न भेजने को कहा है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಇನ್ನು ಮೆಸೇಜ್ ಬೇಡ ಎಂದು ಗ್ರಾಹಕರು ಹೇಳಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.erased": {
+  "en": "Not sent: this customer's record was erased.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్ రికార్డ్ తొలగించారు.",
+  "hi": "नहीं गया: इस ग्राहक का रिकॉर्ड मिटा दिया गया है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರ ರೆಕಾರ್ಡ್ ಅಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_opt_in": {
+  "en": "Not sent: the customer has not agreed to WhatsApp messages yet.",
+  "te": "వెళ్లలేదు: వాట్సాప్ మెసేజ్‌లకు కస్టమర్ ఇంకా ఒప్పుకోలేదు.",
+  "hi": "नहीं गया: ग्राहक ने अभी व्हाट्सएप मैसेज के लिए हाँ नहीं कहा है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್‌ಗೆ ಗ್ರಾಹಕರು ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.no_key": {
+  "en": "Not sent: we could not check this number against the stop list.",
+  "te": "వెళ్లలేదు: ఈ నంబర్‌ను స్టాప్ లిస్ట్‌లో చెక్ చేయలేకపోయాం.",
+  "hi": "नहीं गया: यह नंबर स्टॉप लिस्ट में जाँचा नहीं जा सका।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ನಂಬರ್ ಅನ್ನು ಸ್ಟಾಪ್ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಚೆಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.daily_limit": {
+  "en": "Not sent: this customer already got the most messages allowed in one day.",
+  "te": "వెళ్లలేదు: ఈ కస్టమర్‌కు ఒక రోజులో పంపగల మెసేజ్‌లు అన్నీ వెళ్లిపోయాయి.",
+  "hi": "नहीं गया: इस ग्राहक को एक दिन में जितने मैसेज जा सकते हैं, वे जा चुके हैं।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಈ ಗ್ರಾಹಕರಿಗೆ ಒಂದು ದಿನಕ್ಕೆ ಕಳುಹಿಸಬಹುದಾದಷ್ಟು ಮೆಸೇಜ್ ಈಗಾಗಲೇ ಹೋಗಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.owner_rejected": {
+  "en": "Not sent: a person decided not to send it.",
+  "te": "వెళ్లలేదు: దీన్ని పంపవద్దని ఒకరు నిర్ణయించారు.",
+  "hi": "नहीं गया: किसी ने इसे न भेजने का फ़ैसला किया।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಇದನ್ನು ಕಳುಹಿಸುವುದು ಬೇಡ ಎಂದು ಒಬ್ಬರು ನಿರ್ಧರಿಸಿದರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.switch_off": {
+  "en": "Not sent: sending is switched off.",
+  "te": "వెళ్లలేదు: మెసేజ్‌లు పంపడం ఆఫ్‌లో ఉంది.",
+  "hi": "नहीं गया: मैसेज भेजना बंद है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.auto_off": {
+  "en": "Not sent: automatic sending is switched off.",
+  "te": "వెళ్లలేదు: ఆటోమేటిక్‌గా పంపడం ఆఫ్‌లో ఉంది.",
+  "hi": "नहीं गया: अपने आप भेजना बंद है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಆಟೋಮ್ಯಾಟಿಕ್ ಆಗಿ ಕಳುಹಿಸುವುದು ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.send_failed": {
+  "en": "Not delivered: WhatsApp did not take it.",
+  "te": "చేరలేదు: వాట్సాప్ దీన్ని తీసుకోలేదు.",
+  "hi": "नहीं पहुँचा: व्हाट्सएप ने इसे नहीं लिया।",
+  "kn": "ತಲುಪಿಲ್ಲ: ವಾಟ್ಸಾಪ್ ಇದನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.other": {
+  "en": "Not sent: a rule of the business holds it back.",
+  "te": "వెళ్లలేదు: బిజినెస్ రూల్ ఒకటి దీన్ని ఆపింది.",
+  "hi": "नहीं गया: बिज़नेस के एक नियम ने इसे रोका है।",
+  "kn": "ಹೋಗಿಲ್ಲ: ಬಿಸಿನೆಸ್‌ನ ಒಂದು ರೂಲ್ ಇದನ್ನು ತಡೆದಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.chat": {
+  "en": "Open the chat",
+  "te": "చాట్ తెరవండి",
+  "hi": "चैट खोलें",
+  "kn": "ಚಾಟ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.consent": {
+  "en": "Ask for consent",
+  "te": "అనుమతి అడగండి",
+  "hi": "अनुमति पूछें",
+  "kn": "ಒಪ್ಪಿಗೆ ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.number": {
+  "en": "Add the phone number",
+  "te": "ఫోన్ నంబర్ జోడించండి",
+  "hi": "फ़ोन नंबर जोड़ें",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.settings": {
+  "en": "Change the sending settings",
+  "te": "పంపే సెట్టింగ్‌లు మార్చండి",
+  "hi": "भेजने की सेटिंग बदलें",
+  "kn": "ಕಳುಹಿಸುವ ಸೆಟ್ಟಿಂಗ್ಸ್ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.do.whatsapp": {
+  "en": "Connect WhatsApp",
+  "te": "వాట్సాప్ కనెక్ట్ చేయండి",
+  "hi": "व्हाट्सएप जोड़ें",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ask.visit_move": {
+  "en": "Visit on {when}: the customer wants another time",
+  "te": "{when} విజిట్: కస్టమర్ వేరే టైమ్ అడుగుతున్నారు",
+  "hi": "{when} की विज़िट: ग्राहक दूसरा समय चाहते हैं",
+  "kn": "{when} ವಿಸಿಟ್: ಗ್ರಾಹಕರು ಬೇರೆ ಸಮಯ ಕೇಳುತ್ತಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ask.visit_cancel": {
+  "en": "Visit on {when}: the customer wants to cancel",
+  "te": "{when} విజిట్: కస్టమర్ క్యాన్సిల్ చేయాలనుకుంటున్నారు",
+  "hi": "{when} की विज़िट: ग्राहक इसे कैंसल करना चाहते हैं",
+  "kn": "{when} ವಿಸಿಟ್: ಗ್ರಾಹಕರು ಕ್ಯಾನ್ಸಲ್ ಮಾಡಲು ಬಯಸುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.cust.away_paused": {
+  "en": "The away message is paused",
+  "te": "అవే మెసేజ్ ఆగింది",
+  "hi": "अवे मैसेज रुका हुआ है",
+  "kn": "ಅವೇ ಮೆಸೇಜ್ ನಿಂತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ns.away_paused": {
+  "en": "The away message is paused: very many messages in the last 24 hours. You can answer your customers yourself. It starts again by itself.",
+  "te": "అవే మెసేజ్ ఆగింది: గత 24 గంటల్లో చాలా ఎక్కువ మెసేజ్‌లు వచ్చాయి. మీ కస్టమర్‌లకు మీరే జవాబు ఇవ్వవచ్చు. అది మళ్ళీ దానంతట అదే మొదలవుతుంది.",
+  "hi": "अवे मैसेज रुका हुआ है: पिछले 24 घंटों में बहुत ज़्यादा मैसेज आए। आप अपने ग्राहकों को खुद जवाब दे सकते हैं। यह अपने आप फिर शुरू हो जाएगा।",
+  "kn": "ಅವೇ ಮೆಸೇಜ್ ನಿಂತಿದೆ: ಕಳೆದ 24 ಗಂಟೆಗಳಲ್ಲಿ ತುಂಬಾ ಹೆಚ್ಚು ಮೆಸೇಜಸ್ ಬಂದಿವೆ. ನಿಮ್ಮ ಕಸ್ಟಮರ್‌ಗಳಿಗೆ ನೀವೇ ಉತ್ತರಿಸಬಹುದು. ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.nv.title.one": {
+  "en": "New version of {n} message is ready",
+  "te": "{n} మెసేజ్‌కి కొత్త వెర్షన్ రెడీగా ఉంది",
+  "hi": "{n} मैसेज का नया वर्शन तैयार है",
+  "kn": "{n} ಮೆಸೇಜ್‌ನ ಹೊಸ ವರ್ಷನ್ ರೆಡಿ ಇದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.title.other": {
+  "en": "New versions of {n} messages are ready",
+  "te": "{n} మెసేజ్‌లకి కొత్త వెర్షన్లు రెడీగా ఉన్నాయి",
+  "hi": "{n} मैसेज के नए वर्शन तैयार हैं",
+  "kn": "{n} ಮೆಸೇಜಸ್‌ನ ಹೊಸ ವರ್ಷನ್ಸ್ ರೆಡಿ ಇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.title.sent": {
+  "en": "New versions of your messages",
+  "te": "మీ మెసేజ్‌ల కొత్త వెర్షన్లు",
+  "hi": "आपके मैसेज के नए वर्शन",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜಸ್‌ನ ಹೊಸ ವರ್ಷನ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.note": {
+  "en": "The same messages in everyday words. WhatsApp checks each language. Until it says yes, customers get the old version.",
+  "te": "అవే మెసేజ్‌లు, రోజూ మాట్లాడే మాటల్లో. ప్రతి భాషని WhatsApp చూసి ఓకే చెప్పాలి. అప్పటి వరకు కస్టమర్లకి పాత వెర్షనే వెళ్తుంది.",
+  "hi": "वही मैसेज, रोज़ की बोलचाल में। हर भाषा को WhatsApp देखकर ओके करता है। तब तक ग्राहकों को पुराना वर्शन ही जाता है।",
+  "kn": "ಅದೇ ಮೆಸೇಜಸ್, ದಿನಾ ಮಾತಾಡೋ ಮಾತಲ್ಲಿ. ಪ್ರತಿ ಭಾಷೆಯನ್ನ ವಾಟ್ಸಾಪ್ ನೋಡಿ ಓಕೆ ಹೇಳಬೇಕು. ಅಲ್ಲಿವರೆಗೆ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಹಳೆ ವರ್ಷನ್ ಹೋಗುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.send": {
+  "en": "Send to WhatsApp for approval",
+  "te": "ఓకే కోసం WhatsAppకి పంపండి",
+  "hi": "मंज़ूरी के लिए WhatsApp को भेजें",
+  "kn": "ಒಪ್ಪಿಗೆಗಾಗಿ ವಾಟ್ಸಾಪ್‌ಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.stopped": {
+  "en": "Stopped by WhatsApp",
+  "te": "WhatsApp ఆపేసింది",
+  "hi": "WhatsApp ने रोक दिया",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಲ್ಲಿಸಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.in_use.new": {
+  "en": "Customers get this version now.",
+  "te": "ఇప్పుడు కస్టమర్లకి ఈ వెర్షనే వెళ్తుంది.",
+  "hi": "अब ग्राहकों को यही वर्शन जाता है।",
+  "kn": "ಈಗ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಈ ವರ್ಷನ್ ಹೋಗುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.in_use.old": {
+  "en": "The old version stays in use.",
+  "te": "పాత వెర్షనే వెళ్తూ ఉంటుంది.",
+  "hi": "पुराना वर्शन ही जाता रहेगा।",
+  "kn": "ಹಳೆ ವರ್ಷನ್ ಹೋಗ್ತಾ ಇರುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.format": {
+  "en": "WhatsApp says the way it is written does not fit.",
+  "te": "రాసిన విధానం సరిపోలేదని WhatsApp చెప్పింది.",
+  "hi": "WhatsApp का कहना है कि लिखने का तरीका ठीक नहीं है।",
+  "kn": "ಬರೆದಿರೋ ರೀತಿ ಸರಿ ಇಲ್ಲ ಅಂತ ವಾಟ್ಸಾಪ್ ಹೇಳಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.kind": {
+  "en": "WhatsApp says it is another kind of message.",
+  "te": "ఇది వేరే రకం మెసేజ్ అని WhatsApp చెప్పింది.",
+  "hi": "WhatsApp का कहना है कि यह दूसरी तरह का मैसेज है।",
+  "kn": "ಇದು ಬೇರೆ ಥರದ ಮೆಸೇಜ್ ಅಂತ ವಾಟ್ಸಾಪ್ ಹೇಳಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.rules": {
+  "en": "WhatsApp says the words are against its rules.",
+  "te": "ఈ మాటలు తన రూల్స్‌కి సరిపోవని WhatsApp చెప్పింది.",
+  "hi": "WhatsApp का कहना है कि ये शब्द उसके नियमों के हिसाब से नहीं हैं।",
+  "kn": "ಈ ಮಾತು ಅದರ ರೂಲ್ಸ್‌ಗೆ ಸರಿ ಇಲ್ಲ ಅಂತ ವಾಟ್ಸಾಪ್ ಹೇಳಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.why.none": {
+  "en": "WhatsApp did not give a reason.",
+  "te": "WhatsApp కారణం చెప్పలేదు.",
+  "hi": "WhatsApp ने कारण नहीं बताया।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕಾರಣ ಹೇಳಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.done": {
+  "en": "Sent. WhatsApp usually answers within a day.",
+  "te": "పంపాం. WhatsApp మామూలుగా ఒక రోజులో జవాబు చెప్తుంది.",
+  "hi": "भेज दिया। WhatsApp आम तौर पर एक दिन में जवाब देता है।",
+  "kn": "ಕಳುಹಿಸಿದ್ದೀವಿ. ವಾಟ್ಸಾಪ್ ಸಾಮಾನ್ಯವಾಗಿ ಒಂದು ದಿನದಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.fail.later": {
+  "en": "WhatsApp did not take {n} yet. Press the button again in a few minutes.",
+  "te": "{n} WhatsApp ఇంకా తీసుకోలేదు. కొన్ని నిమిషాల తర్వాత బటన్ మళ్ళీ నొక్కండి.",
+  "hi": "WhatsApp ने {n} अभी नहीं लिए। कुछ मिनट बाद बटन फिर दबाएं।",
+  "kn": "{n} ವಾಟ್ಸಾಪ್ ಇನ್ನೂ ತಗೊಂಡಿಲ್ಲ. ಸ್ವಲ್ಪ ನಿಮಿಷ ಬಿಟ್ಟು ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.fail.access": {
+  "en": "WhatsApp did not allow it. Check your WhatsApp connection.",
+  "te": "WhatsApp ఒప్పుకోలేదు. మీ WhatsApp కనెక్షన్ ఒకసారి చూడండి.",
+  "hi": "WhatsApp ने इजाज़त नहीं दी। अपना WhatsApp कनेक्शन देखें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಅನುಮತಿ ಕೊಟ್ಟಿಲ್ಲ. ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಷನ್ ಒಮ್ಮೆ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.fail.other": {
+  "en": "WhatsApp did not accept {n}. The old version stays in use.",
+  "te": "{n} WhatsApp ఒప్పుకోలేదు. పాత వెర్షనే వెళ్తూ ఉంటుంది.",
+  "hi": "WhatsApp ने {n} मंज़ूर नहीं किए। पुराना वर्शन ही जाता रहेगा।",
+  "kn": "{n} ವಾಟ್ಸಾಪ್ ಒಪ್ಪಿಲ್ಲ. ಹಳೆ ವರ್ಷನ್ ಹೋಗ್ತಾ ಇರುತ್ತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.name.visit_reminder": {
+  "en": "Visit reminder",
+  "te": "Visit గుర్తు చేసే మెసేజ్",
+  "hi": "विज़िट की याद दिलाने वाला मैसेज",
+  "kn": "ವಿಸಿಟ್ ನೆನಪಿಸೋ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.tpl.plain.visit_reminder_spoken": {
+  "en": "Visit reminder (new words)",
+  "te": "Visit గుర్తు చేసే మెసేజ్ (కొత్త మాటలు)",
+  "hi": "विज़िट की याद दिलाने वाला मैसेज (नए शब्द)",
+  "kn": "ವಿಸಿಟ್ ನೆನಪಿಸೋ ಮೆಸೇಜ್ (ಹೊಸ ಮಾತು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "chats6.tplname.visit_reminder_spoken": {
+  "en": "Visit reminder",
+  "te": "Visit గుర్తు చేసే మెసేజ్",
+  "hi": "विज़िट की याद दिलाने वाला मैसेज",
+  "kn": "ವಿಸಿಟ್ ನೆನಪಿಸೋ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.name.visit_confirmation": {
+  "en": "Visit confirmed, with thanks",
+  "te": "Visit confirm అయింది, thank you తో",
+  "hi": "विज़िट कन्फ़र्म, थैंक्यू के साथ",
+  "kn": "ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್, ಥ್ಯಾಂಕ್ಸ್ ಜೊತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.tpl.plain.visit_confirmation_spoken": {
+  "en": "Visit confirmed, with thanks (new words)",
+  "te": "Visit confirm అయింది, thank you తో (కొత్త మాటలు)",
+  "hi": "विज़िट कन्फ़र्म, थैंक्यू के साथ (नए शब्द)",
+  "kn": "ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್, ಥ್ಯಾಂಕ್ಸ್ ಜೊತೆ (ಹೊಸ ಮಾತು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "chats6.tplname.visit_confirmation_spoken": {
+  "en": "Visit confirmed, with thanks",
+  "te": "Visit confirm అయింది, thank you తో",
+  "hi": "विज़िट कन्फ़र्म, थैंक्यू के साथ",
+  "kn": "ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್, ಥ್ಯಾಂಕ್ಸ್ ಜೊತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.nv.name.visit_booked": {
+  "en": "Visit booked",
+  "te": "Visit book అయింది",
+  "hi": "विज़िट बुक हो गई",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "wa.tpl.plain.visit_booked_spoken": {
+  "en": "Visit booked (new words)",
+  "te": "Visit book అయింది (కొత్త మాటలు)",
+  "hi": "विज़िट बुक हो गई (नए शब्द)",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ (ಹೊಸ ಮಾತು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
+ },
+ "chats6.tplname.visit_booked_spoken": {
+  "en": "Visit booked",
+  "te": "Visit book అయింది",
+  "hi": "विज़िट बुक हो गई",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "note": "owner approved unread, 24 Dec 2026"
  }
 }

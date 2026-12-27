@@ -22,12 +22,14 @@ export function countPerDay(moments: readonly string[], days: readonly string[])
 }
 
 export type LeadLike = { createdAt: string; source: string | null };
-/** Leads the shop added itself or found (a file, a sheet, a pasted list, contacts, Find customers): nobody contacted the shop there. The API's own list of import tags (lead_sources/models.py IMPORT_TAGS) and the lead finder. */
-const NOT_ASKED = new Set(["excel_upload", "google_sheet", "pasted_list", "vcard", "lead_finder"]);
+/** Leads the shop added itself or found (a file, a sheet, a pasted list, contacts, typed in by hand, Find customers): nobody contacted the shop there. The API's own list of import tags (lead_sources/models.py IMPORT_TAGS) and the lead finder. */
+const NOT_ASKED = new Set(["excel_upload", "google_sheet", "pasted_list", "vcard", "lead_finder", "manual"]);
+/** Did the person come to the shop by themselves (called, wrote, filled a form)? The one rule of Performance and of Today's "This week's results". */
+export const cameThemselves = (source: string | null): boolean => !NOT_ASKED.has(source ?? "");
 
 /** "People who asked", one definition for the whole page: the new leads who contacted the shop (never an added list; junk is left out by the read), per day, the count in the period before, and where they came from (most first; leads with no source are "other"). */
 export function enquiryFigures(leads: readonly LeadLike[], period: Pick<Period, "days" | "previous">): { perDay: number[]; total: number; previous: number; sources: { source: string; count: number }[] } {
-  const asked = leads.filter((l) => !NOT_ASKED.has(l.source ?? ""));
+  const asked = leads.filter((l) => cameThemselves(l.source));
   const perDay = countPerDay(asked.map((l) => l.createdAt), period.days);
   const from = period.days[0];
   const to = period.days[period.days.length - 1];

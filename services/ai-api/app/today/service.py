@@ -12,7 +12,7 @@ import logging
 import uuid
 from typing import Any
 
-from app.display_name import real_name
+from app.display_name import person_title, real_name
 from app.errors import ApiError
 from app.today.models import (
     AGENT_ORDER,
@@ -110,6 +110,8 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
         return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Connectors page."
     if kind == "whatsapp_payment_needed":
         return "WhatsApp cannot start conversations: your account at Meta has no payment method. Add one there, then send a message again."
+    if kind == "auto_replies_paused" and ref == "away_message":
+        return "The away message is paused: very many messages in the last 24 hours. You can answer your customers yourself. It starts again by itself."
     if kind == "auto_replies_paused":
         return "Automatic replies are paused: very many messages in the last 24 hours. You can answer your customers yourself. They start again by themselves."
     if kind == "crm_push_failing":
@@ -197,6 +199,49 @@ def needs_item(row: dict[str, Any]) -> NeedsYouItem:
         )
     except (KeyError, TypeError, ValueError, AttributeError):
         raise _bad("notification") from None
+
+
+def visit_repeats(runtime: Any, token: str, tenant_id: uuid.UUID, needs: list[NeedsYouItem]) -> int:
+    """How many of the waiting visit requests only repeat another one: the same person (the number they called from, as a label) and the same visit time, to the minute. Today draws them as ONE row "asked 3 times", so they are one thing to handle
+    (owner, 27 Dec 2026). A call without a kept number is a person of its own."""
+    asked = [i for i in needs if i.kind == "visit_requested" and i.target.type == "phone_call"]
+    read = getattr(getattr(runtime, "calls", None), "same_callers", None)
+    if read is None or len(asked) < 2:
+        return 0
+    who = read(token, tenant_id, [i.target.id for i in asked])
+    known = [(who[i.target.id], i.ref[:16]) for i in asked if i.target.id in who]
+    return len(known) - len(set(known))
+
+
+_PEOPLE_READ = ("outbox_message", "call_request", "lead")
+
+
+def name_people(runtime: Any, token: str, tenant_id: uuid.UUID, rows: Any) -> None:
+    """The waiting rows named like everywhere else (app.display_name.person_title; owner, 27 Dec 2026): the database gives a row the company's name or "A caller", so a person who came in by WhatsApp or a call had no name here although Conversations and Calls
+    show one. Only the rows without a real name are looked up, one read per kind of thing; a read that fails leaves the row as it was. Changes `rows`; nothing here is logged."""
+    nameless: dict[str, list[dict[str, Any]]] = {}
+    for row in rows or []:
+        target = row.get("target") if isinstance(row, dict) else None
+        if isinstance(target, dict) and row.get("customer") and (row["customer"] in ("A caller", UNKNOWN_CUSTOMER) or real_name(row["customer"]) is None):
+            nameless.setdefault(str(target.get("type")), []).append(row)
+    for kind, some in nameless.items():
+        try:
+            ids = [uuid.UUID(str(r["target"]["id"])) for r in some]
+            if kind == "phone_call":
+                read = getattr(getattr(runtime, "calls", None), "names", None)
+                found = {str(k): v for k, v in read(token, tenant_id, ids).items()} if read is not None else {}
+            elif kind in _PEOPLE_READ:
+                read = getattr(getattr(runtime, "outbox", None), "people", None)
+                found = {k: person_title(v.get("full_name"), phone=v.get("phone")) for k, v in read(token, tenant_id, kind, ids).items()} if read is not None else {}
+            else:
+                continue
+        except Exception as exc:  # noqa: BLE001 - never a failed screen because of a name
+            logger.info("needs-you names could not be read: kind=%s (%s)", kind, exc.__class__.__name__)
+            found = {}
+        for row in some:
+            name = found.get(str(row["target"]["id"])) or person_title(row["customer"] if row["customer"] not in ("A caller", UNKNOWN_CUSTOMER) else None)
+            if name:
+                row["customer"] = name
 
 
 def needs_items(rows: Any) -> list[NeedsYouItem]:

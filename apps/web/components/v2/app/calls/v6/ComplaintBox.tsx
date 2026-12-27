@@ -34,7 +34,7 @@ export function ComplaintBox({ words, report }: { words: Words; report: ReportCo
   };
   const level = answer ? complaintLevel(answer) : null;
   return (
-    <div className="flex flex-col gap-2 px-[18px] pb-4" data-part="complaint">
+    <div className="flex flex-col gap-2" data-part="complaint">
       {answer ? (
         <div data-level={level} role={level === "recorded" ? "status" : "alert"} className={level === "paused" ? alertBox + " !mt-0" : level === "warn" ? warnBox + " !mt-0" : okBox + " !mt-0"}>
           <p className="m-0">{answer.complaints10d === 1 ? t("cpl.done.one") : t("cpl.done", { n: answer.complaints10d })}</p>

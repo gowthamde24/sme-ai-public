@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from app.autoreply import list_facts, location
-from app.autoreply.booking import BookingFlow
+from app.autoreply.booking import CONFIRMED, BookingFlow, NotNow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
@@ -62,6 +62,8 @@ class AutoReplyRunner:
                 self._one(token, enquiry, item, result)
             except TokenRejected:
                 raise
+            except NotNow:   # left as it is: a newer message counts, or it is looked at again in the next tick
+                result.skipped += 1
             except Exception as exc:   # one message never stops the others: it waits and is offered again until its 24 hours are over
                 logger.error("autoreply: one message could not be handled (%s)", exc.__class__.__name__)
                 result.skipped += 1
@@ -114,6 +116,10 @@ class AutoReplyRunner:
         return {**item, "employee": employees_apply.block(employee, channel="whatsapp"), "never_say": [str(w) for w in employee.get("never_say") or []], **({"assistant_name": name} if name and not employees_apply.is_default(employee) else {})}, True
 
     def _one(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> None:
+        refused = str(item.get("refused") or "")   # why no reply can go to this customer now (the database's own sending rules, migration 20261231998850); empty: one can
+        if refused in ("not_a_customer", "erased"):
+            self._not_asked(token, enquiry, refused, result)
+            return
         item, answered_here = self._with_employee(token, item)
         if not answered_here:   # no AI employee replies on WhatsApp: the message is left for the owner, nothing is sent or drafted
             self._repository.skip(token, enquiry, "no AI employee replies on WhatsApp")
@@ -121,6 +127,10 @@ class AutoReplyRunner:
             return
         # a message about booking a visit is answered by code (free times, the number, reschedule, cancel): the database decides, the words are fixed
         booked = self._booking.handle(token, item) if self._booking is not None else None
+        if booked is not None and booked.confirmed:   # the visit confirmation went as the answer: one message, not two
+            self._repository.skip(token, enquiry, CONFIRMED)
+            result.answered += 1
+            return
         if booked is not None:
             answer = self._repository.submit(token, enquiry, booked.text, booked.language, booked.gloss_en, booked.hold)
             message = answer.get("message") or {}
@@ -138,6 +148,9 @@ class AutoReplyRunner:
         flow = self._send_on_request.handle(token, item, employee_may_send_media=bool((item.get("autonomy") or {}).get("may_send_media", True))) if self._send_on_request is not None else None
         if flow is not None and flow.sent:   # the photos went to the outbox as the reply (send-on-request): nothing more is drafted
             result.answered += 1
+            return
+        if refused:   # STOP, no number, the day's limit: the finished reply would be refused, so the model is not asked for one. What fixed code does (a booking, a cancellation) was done above and costs nothing
+            self._not_asked(token, enquiry, refused, result)
             return
         request_held = flow is not None and flow.hold
         draft = self._drafter.draft({**item, "keep_questions": True} if self._keep_questions else item)
@@ -175,6 +188,10 @@ class AutoReplyRunner:
             self._note(token, enquiry, item, draft)
             if self._keep_questions:
                 self._write_down(token, enquiry, item, draft)
+
+    def _not_asked(self, token: str, enquiry: uuid.UUID, refused: str, result: Result) -> None:
+        self._repository.skip(token, enquiry, f"not asked: {refused}"[:60])
+        result.skipped += 1
 
     def _location(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> bool:
         """True when the message was a sure location request and the fixed reply went to the outbox (or was refused there). A repository without the call (a test's), a read that fails or a workspace without a

@@ -2,34 +2,17 @@
 
 import Link from "next/link";
 
-import { BRAND_NAME } from "@/design/brand";
 import { byVoice, type AnsweredLines, type MoreLines, type PausedBy, type Teammate } from "@/lib/employees/copy";
 
 import { btnQuiet } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { Card } from "../page/shared";
 import { NumbersList, type LineActions } from "./NumbersList";
-import { quietButton } from "@/components/v2/quiet-button";
+import { PausedNote } from "./PausedNote";
 
 export type WhoAnswers = { lines: AnsweredLines; team: readonly Teammate[]; actions: LineActions; paused?: PausedBy; more?: MoreLines };
 
-/** Nobody answers while the shop's assistant is paused: said wherever a screen says who answers. */
-export function PausedNote({ by, words, base }: { by: PausedBy | undefined; words: Words; base: string }) {
-  const t = makeT(words);
-  if (!by) return null;
-  return (
-    <div data-part="copy-paused" className="rounded-xl border border-amber-text bg-amber-bg p-3 text-amber-text">
-      <p className="m-0 font-medium">{by === "support" ? t("emp.copy.paused.support", { brand: BRAND_NAME }) : t("emp.copy.paused")}</p>
-      {by === "support" ? null : (
-        <Link href={`${base}/my-assistant`} prefetch={false} className={quietButton}>
-          {t("emp.copy.paused.go")}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-/** "Who answers which number" as a card: on an employee's Phone tab (with the way to one more number) and on the Phone numbers page. */
+/** "Who answers which number" as a card: on an employee's Phone tab (with the way to one more number). */
 export function WhoCard({ who, words, base, canEdit, another = false }: { who: WhoAnswers; words: Words; base: string; canEdit: boolean; another?: boolean }) {
   const t = makeT(words);
   const main = who.team.find((p) => p.isDefault);

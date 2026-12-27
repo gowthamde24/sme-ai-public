@@ -18,7 +18,7 @@ const input = "min-h-12 w-full rounded-lg border border-edge bg-surface px-3 tex
  * Pick a day and one of its free times. The slots of a day are asked for when the day changes (`load`), never guessed: a full slot cannot be chosen, an earlier slot of today can (a walk-in being
  * written down) and says so. `min` is the first day that can be picked (today). A day with no slots says why. The choice is reported as `{date, slot}`; the slot is null until one is chosen.
  */
-export function SlotPicker({ words, lang, min, value, onChange, load, initial = null, idPrefix }: { words: TodayWords; lang: string; min: string; value: SlotChoice; onChange: (v: SlotChoice) => void; load: (date: string) => Promise<SlotsResult>; initial?: Slots | null; idPrefix: string }) {
+export function SlotPicker({ words, lang, min, value, onChange, load, initial = null, idPrefix, wished = null }: { /** the time somebody asked for, picked at the start: once the day's times are known and it is full (or not one of them) it is unpicked and one sentence says so; the API refuses a full time */ wished?: SlotChoice | null; words: TodayWords; lang: string; min: string; value: SlotChoice; onChange: (v: SlotChoice) => void; load: (date: string) => Promise<SlotsResult>; initial?: Slots | null; idPrefix: string }) {
   // the answers by day: a day not in the map is still being asked (state is only set when an answer arrives)
   const [byDay, setByDay] = React.useState<Record<string, Slots | "error">>(initial ? { [initial.date]: initial } : {});
   const answer = byDay[value.date];
@@ -40,6 +40,13 @@ export function SlotPicker({ words, lang, min, value, onChange, load, initial = 
   }, [value.date, load, byDay]);
 
   const free = slots?.slots ?? [];
+  const wish = wished?.slot && wished.date === value.date && free.length > 0 ? wished.slot : null;
+  const wishSlot = wish ? free.find((s) => s.start === wish) : undefined;
+  const lost = !!wish && (!wishSlot || wishSlot.free === 0);
+  const unpick = lost && value.slot === wish;
+  React.useEffect(() => {
+    if (unpick) onChange({ date: value.date, slot: null });
+  }, [unpick, onChange, value.date]);
   return (
     <div className="flex flex-col gap-3">
       <div>
@@ -64,10 +71,16 @@ export function SlotPicker({ words, lang, min, value, onChange, load, initial = 
         ) : free.length === 0 ? (
           <p className="text-sm text-muted">{closedWord(words, slots.reason)}</p>
         ) : (
+          <>
+          {lost && value.slot === null && wish ? (
+            <p role="status" data-part="slot-taken" className="m-0 text-sm font-semibold text-ink">
+              {say(words, wishSlot ? "visits.slot.taken" : "visits.slot.notime", { time: clockWord(wish) })}
+            </p>
+          ) : null}
           <div role="group" aria-label={say(words, "visits.slot.time")} className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-4">
             {free.map((s) => {
               const full = s.free === 0;
-              const on = value.slot === s.start;
+              const on = !full && value.slot === s.start;
               return (
                 <button
                   key={s.start}
@@ -83,6 +96,7 @@ export function SlotPicker({ words, lang, min, value, onChange, load, initial = 
               );
             })}
           </div>
+          </>
         )}
       </fieldset>
     </div>

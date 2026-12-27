@@ -8,6 +8,7 @@ import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { card, errorLine, field, secondary } from "../visits/styles";
 import { FreshPhotos } from "../catalogue/FreshPhotos";
+import { cardsOf } from "./message-card";
 import { OutboxList, type OutboxActions } from "./OutboxList";
 import { SendingBanner } from "./SendingBanner";
 import { TABS, type OutboxTab } from "./reasons";
@@ -17,6 +18,8 @@ import { cardBox } from "../Card";
 import { quietButton } from "@/components/v2/quiet-button";
 
 export type OutboxViewProps = {
+  /** The business's name (left out of a message's preview). */
+  shop?: string;
   /** rows the API sent that this screen could not read (left out of the list): said in one line */
   skipped?: number;
   /** A demo workspace (lib/workspace-demo.ts): the sending banner says so. */
@@ -188,10 +191,10 @@ export function OutboxView(p: OutboxViewProps) {
             </p>
           ) : null}
           <FreshPhotos seconds={p.items.some((m) => m.media.length > 0) ? 600 : null}>
-            <OutboxList key={`${tab}-${filters.q}-${filters.from}-${filters.to}`} items={p.items} tab={tab} role={role} words={words} lang={p.lang} now={p.now} actions={p.actions} leadBase={`${base}/leads`} whatsappBase={p.whatsapp ? base : null} counts={p.counts} quiet={p.settings ? { start: p.settings.quiet_hours_start, end: p.settings.quiet_hours_end } : null} filtered={filtered} />
+            <OutboxList key={`${tab}-${filters.q}-${filters.from}-${filters.to}`} items={p.items} tab={tab} role={role} words={words} lang={p.lang} now={p.now} actions={p.actions} leadBase={`${base}/leads`} whatsappBase={p.whatsapp ? base : null} counts={p.counts} quiet={p.settings ? { start: p.settings.quiet_hours_start, end: p.settings.quiet_hours_end } : null} filtered={filtered} cards={cardsOf(p.items, words, p.shop ?? "", role === "owner" || role === "admin")} />
           </FreshPhotos>
           {p.more ? (
-            <Link href={href({ after: p.more })} className="inline-flex min-h-11 items-center self-start font-semibold text-brand-text hover:underline">
+            <Link href={href({ after: p.more })} className={`${quietButton} self-start`}>
               {say(words, "outbox.older")}
             </Link>
           ) : null}

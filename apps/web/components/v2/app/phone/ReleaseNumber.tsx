@@ -10,7 +10,7 @@ type Words = Record<string, string | undefined>;
 const w = (words: Words, k: string) => words[k] ?? k;
 
 /**
- * "Release this number" (owner, 15 Dec 2026; C1's Release D) at the bottom of Phone numbers, for the Owner: closed it is one line and a quiet button; open it says what happens
+ * "Release this number" (owner, 15 Dec 2026; C1's Release D) under "More" on the number's card, for the Owner: closed it is one line and a quiet button; open it says what happens
  * (stops answering now, this month's rent is not refunded, another number later), asks to TYPE the number, and "Release now" stays off until the digits match. The server checks again.
  */
 export function ReleaseNumber({ words, display, release }: { words: Words; display: string; release: (typed: string) => Promise<ReleaseResult> }) {
@@ -21,7 +21,7 @@ export function ReleaseNumber({ words, display, release }: { words: Words; displ
   const digits = (v: string) => v.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
   const matches = digits(typed) !== "" && digits(typed) === digits(display);
 
-  if (said?.ok) return <p role="status" data-part="released" className="mt-6 border-t border-line pt-4 text-[15px] text-ink">{said.text}</p>;
+  if (said?.ok) return <p role="status" data-part="released" className="mt-4 border-t border-line pt-4 text-[15px] text-ink">{said.text}</p>;
   const go = async () => {
     setBusy(true);
     const r = await release(typed);
@@ -30,8 +30,8 @@ export function ReleaseNumber({ words, display, release }: { words: Words; displ
     setSaid({ ok: false, text: w(words, r.error === "invalid" ? "rel.err.match" : r.error === "step_up" ? "pick.err.stepup" : r.error === "forbidden" ? "pick.err.forbidden" : "rel.err.down") });
   };
   return (
-    <section data-part="release" aria-labelledby="rel-title" className="mt-6 border-t border-line pt-4">
-      <h2 id="rel-title" className="m-0 text-base font-semibold text-ink">{w(words, "rel.title")}</h2>
+    <section data-part="release" aria-labelledby="rel-title" className="mt-4 border-t border-line pt-4">
+      <h4 id="rel-title" className="m-0 text-[15px] font-semibold text-ink">{w(words, "rel.title")}</h4>
       <p className="mt-1 mb-0 text-[15px] text-muted">{w(words, "rel.line")}</p>
       {!open ? (
         <button type="button" className={`${btnQuiet} mt-3`} onClick={() => setOpen(true)}>

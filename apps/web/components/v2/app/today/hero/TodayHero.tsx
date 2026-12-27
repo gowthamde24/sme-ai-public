@@ -64,7 +64,7 @@ export function TodayHero({ incoming, results, sentence, words, talkHref, connec
     <div className="flex min-h-11 min-w-0 flex-col justify-center gap-1 rounded-xl border border-dashed border-line bg-surface/80 px-3 py-2 text-sm" data-hero-in="none">
       <span className="text-muted">{words.emptyIn}</span>
       {connectHref ? (
-        <Link prefetch={false} href={connectHref} className="font-semibold text-brand-text underline underline-offset-4">
+        <Link prefetch={false} href={connectHref} className="self-start inline-flex min-h-9 max-md:min-h-11 items-center rounded-md border border-edge bg-surface px-3 text-[13px] font-semibold text-ink no-underline hover:bg-surface-2">
           {words.connect}
         </Link>
       ) : null}

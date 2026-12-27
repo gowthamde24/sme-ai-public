@@ -17,7 +17,7 @@ export type LineActions = { answeredBy: (lineId: string, employeeId: string | nu
  * "Who answers which number": every number of the shop with the one who answers it NOW. A change is asked once first, with both names, and holds from the next call. `only` = the new employee's own view: one button on each number, "Let Arjun answer it"
  * (otherwise a choice of everybody who is on). An employee that is off does not answer: the main assistant does, and the row says so. Not the Owner or an Admin: reads only.
  */
-export function NumbersList({ first, team, mainName, words, canEdit, actions, only, onLines, paused = false, more = null }: { /** the shop paused its assistant: nobody answers now, whoever is chosen */ paused?: boolean; /** the Owner can add a line */ more?: MoreLines; /** the list after a change or a look */ onLines?: (now: AnsweredLines) => void; first: AnsweredLines; team: readonly Teammate[]; mainName: string; words: Words; canEdit: boolean; actions: LineActions; only?: { id: string; name: string } }) {
+export function NumbersList({ first, team, mainName, words, canEdit, actions, only, single, onLines, paused = false, more = null }: { /** the shop paused its assistant: nobody answers now, whoever is chosen */ paused?: boolean; /** the Owner can add a line */ more?: MoreLines; /** the list after a change or a look */ onLines?: (now: AnsweredLines) => void; first: AnsweredLines; team: readonly Teammate[]; mainName: string; words: Words; canEdit: boolean; actions: LineActions; only?: { id: string; name: string }; /** ONE number, on its own card (Phone numbers page): no number, no count and no price (the card and the block beside it say them), and "Change" opens the choice */ single?: string }) {
   const t = makeT(words);
   const uid = React.useId();
   const [now, setNow] = React.useState(first);
@@ -26,6 +26,7 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
   const [error, setError] = React.useState<{ line: string; what: Refusal } | null>(null);
   const [done, setDone] = React.useState<{ line: string; text: string } | null>(null);
   const running = React.useRef(false);
+  const [choosing, setChoosing] = React.useState(false);
   const rows = React.useRef<Record<string, HTMLLIElement | null>>({});
   const others = team.filter((p) => !p.isDefault);
   const nameOf = (id: string | null): string => (id === null ? mainName : (others.find((p) => p.id === id)?.name ?? t("emp.copy.who.other")));
@@ -36,6 +37,7 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
 
   const close = (line: string) => {
     setAsk(null);
+    setChoosing(false);
     rows.current[line]?.focus();
   };
   const change = async (line: AnsweredLine, to: string | null) => {
@@ -68,7 +70,7 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
   return (
     <div className="flex flex-col gap-3" data-part="who-answers">
       <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-        {now.lines.map((l) => {
+        {(single ? now.lines.filter((l) => l.id === single) : now.lines).map((l) => {
           const off = l.employeeId !== null && !l.answering;
           const asked = ask?.line.id === l.id ? ask : null;
           const mine = only !== undefined && l.employeeId === only.id;
@@ -82,23 +84,31 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
               data-line={l.id}
               className="flex flex-col gap-2 py-3 outline-none first:pt-0 last:pb-0"
             >
-              <p className="m-0 text-base font-semibold text-ink">{l.display}</p>
-              <p className="m-0 text-[15px] text-muted" data-part="who-now">
-                {off && !paused && l.callsOn !== false ? say("emp.copy.who.off", l, null, { name: nameOf(l.employeeId), main: mainName }) : say("emp.copy.who.now", l, whoOf(l), { name: answers(l) })}
-              </p>
+              {single ? null : <p className="m-0 text-base font-semibold text-ink">{l.display}</p>}
+              <div className={single ? "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" : undefined}>
+                <p className={single ? "m-0 min-w-0 text-base font-semibold text-ink" : "m-0 text-[15px] text-muted"} data-part="who-now">
+                  {off && !paused && l.callsOn !== false ? say("emp.copy.who.off", l, null, { name: nameOf(l.employeeId), main: mainName }) : say("emp.copy.who.now", l, whoOf(l), { name: answers(l) })}
+                </p>
+                {single && canEdit && others.length > 0 && !choosing && !asked ? (
+                  <button type="button" disabled={busy} data-part="who-change" onClick={() => (setDone(null), setChoosing(true))} className={quietButton}>
+                    {t("pick.kyc.type.change")} <span className="sr-only">{t("emp.copy.who.choose.aria", { number: l.display })}</span>
+                  </button>
+                ) : null}
+              </div>
               {!canEdit || asked ? null : only ? (
                 mine ? null : (
                   <button type="button" disabled={busy} onClick={() => setAsk({ line: l, to: only.id })} data-part="who-let" className={`${btnMain} self-start max-sm:w-full`}>
                     {t("emp.copy.who.let", { name: only.name, number: l.display })}
                   </button>
                 )
-              ) : others.length > 0 ? (
+              ) : others.length > 0 && (!single || choosing) ? (
                 <div>
                   <label htmlFor={`${uid}-${l.id}`} className={fieldLabel}>
                     {t("emp.copy.who.choose")}
                   </label>
                   <select
                     id={`${uid}-${l.id}`}
+                    autoFocus={single !== undefined}
                     aria-label={t("emp.copy.who.choose.aria", { number: l.display })}
                     value={l.employeeId ?? ""}
                     disabled={busy}
@@ -118,6 +128,13 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
                         </option>
                       ))}
                   </select>
+                  {single ? (
+                    <div className="mt-2">
+                      <button type="button" data-part="who-keep" onClick={() => close(l.id)} className={quietButton}>
+                        {t("emp.calls.cancel")}
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
               {asked ? <AskOn name={l.display} question={say("emp.copy.who.ask", l, asked.to, { name: nameOf(asked.to), number: l.display, now: answers(l) })} yes={t("emp.copy.who.yes")} no={t("emp.calls.cancel")} onYes={() => void change(l, asked.to)} onNo={() => close(l.id)} /> : null}
@@ -135,12 +152,12 @@ export function NumbersList({ first, team, mainName, words, canEdit, actions, on
           );
         })}
       </ul>
-      {now.callsAtOnce === 1 || (now.callsAtOnce > 1 && now.lines.length > 1) ? (
+      {!single && (now.callsAtOnce === 1 || (now.callsAtOnce > 1 && now.lines.length > 1)) ? (
         <p data-part="who-share" className="m-0 text-[15px] text-ink">
           {now.callsAtOnce === 1 ? t("emp.copy.who.share.one") : t("emp.copy.who.share", { n: now.callsAtOnce })}
         </p>
       ) : null}
-      {more && now.callsAtOnce === 1 ? (
+      {more && !single && now.callsAtOnce === 1 ? (
         <Link href={more.href} prefetch={false} data-part="who-more" className={`${quietButton} w-fit`}>
           {t("emp.copy.who.more", { price: more.price })}
         </Link>

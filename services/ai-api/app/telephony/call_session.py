@@ -950,6 +950,9 @@ async def run_call(
                     await asyncio.to_thread(number_keeper.keep_not_helped, row_id, why, duration)
                 elif owed or call_back_number.was_helped(result.transcript):   # helped, or a to-do of their own now stands: an older "hung up" entry of this number goes
                     await asyncio.to_thread(number_keeper.helped)
+        if not result.do_not_call:
+            with suppress(Exception):
+                await asyncio.to_thread(number_keeper.match, row_id)
     if result.handover and on_handover is not None:
         with suppress(Exception):
             out = on_handover()

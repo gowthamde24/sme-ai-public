@@ -16,8 +16,9 @@ import type { DecisionResult } from "../today/actions-types";
 import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { badge, card, errorLine, field, label as fieldLabel, okLine, primary, quiet, secondary } from "../visits/styles";
-import { firstLine, reasonKey, toneOf, type OutboxTab } from "./reasons";
-import { eventLines, type QuietHours } from "./outbox-events";
+import type { MessageCard } from "./message-card";
+import { reasonKey, toneOf, type OutboxTab } from "./reasons";
+import type { QuietHours } from "./outbox-events";
 import { stamp } from "./outbox-time";
 
 export type OutboxActions = {
@@ -32,7 +33,7 @@ export type OutboxActions = {
   detail: (id: string) => Promise<{ ok: true; events: OutboxEvent[] } | { ok: false }>;
 };
 
-type Ctx = { whatsappBase: string | null; words: TodayWords; lang: string; now: number; role: Role; quiet: QuietHours; actions: OutboxActions | null; leadHref: (id: string) => string; decide: (id: string, run: () => Promise<DecisionResult>) => Promise<void>; problems: Readonly<Record<string, NonNullable<Problem>>> };
+type Ctx = { whatsappBase: string | null; words: TodayWords; lang: string; now: number; role: Role; quiet: QuietHours; actions: OutboxActions | null; leadHref: (id: string) => string; chatHref: (id: string) => string; /** the workspace's path */ base: string; /** what each card says first, by message (message-card.ts, worked out on the server) */ cards: Readonly<Record<string, MessageCard>>; decide: (id: string, run: () => Promise<DecisionResult>) => Promise<void>; problems: Readonly<Record<string, NonNullable<Problem>>> };
 type Problem = { text: string; mfa: boolean } | null;
 const MAX_WORDS = 3000;
 
@@ -69,14 +70,14 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
   const [busy, setBusy] = React.useState(false);
   const [local, setProblem] = React.useState<Problem>(null);
   const problem = local ?? ctx.problems[m.id] ?? null;
-  const customer = m.customer ?? say(words, "today.customer.unknown");
-  // the real history, read the first time the row is opened (in the click, not in an effect); until then, or if it cannot be read, the one made from the message's own times
-  const [events, setEvents] = React.useState<OutboxEvent[] | "loading" | "failed" | null>(null);
+  const { name: customer, preview, why, step } = ctx.cards[m.id];
+  // the words of the history are a chunk of their own (nobody needs them before a message is opened); the real history, read the first time the row is opened (in the click, not in an effect); until then, or if it cannot be read, the one made from the message's own times
+  const [events, setEvents] = React.useState<{ at: string; text: string }[] | "loading" | "failed" | null>(null);
   function loadHistory() {
     if (events !== null || ctx.actions === null) return;
     setEvents("loading");
-    ctx.actions.detail(m.id).then(
-      (r) => setEvents(r.ok ? r.events : "failed"),
+    Promise.all([ctx.actions.detail(m.id), import("./outbox-events")]).then(
+      ([r, ev]) => setEvents(r.ok ? ev.eventLines(r.events, words, ctx.now, ctx.lang, ctx.quiet) : "failed"),
       () => setEvents("failed"),
     );
   }
@@ -102,29 +103,50 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
 
   return (
     <li className="flex flex-col rounded-xl border border-line bg-surface" data-write data-status={m.status} data-reason={m.reason}>
+      {/* the person first and large; a press on the name opens their chat (owner, 27 Dec 2026). The rest of the card opens the message, so the two are never one inside the other */}
+      <div className="flex items-start gap-2 px-4 pt-3 md:px-5 md:pt-4">
+        <h2 id={`${bodyId}-who`} className="m-0 min-w-0 flex-1 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
+          {m.reason === "erased" ? (
+            customer
+          ) : (
+            <Link href={ctx.chatHref(m.lead_id)} prefetch={false} data-part="outbox-name" title={say(words, "outbox.do.chat")} className="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-ink no-underline hover:bg-surface-2">
+              {customer}
+              <ChevronDown className="size-5 shrink-0 -rotate-90 text-muted" aria-hidden="true" />
+            </Link>
+          )}
+          {m.city ? <span className="font-normal text-muted"> · {m.city}</span> : null}
+        </h2>
+        <span className="mt-2.5 shrink-0 text-sm tabular-nums text-muted">{when(m, ctx)}</span>
+      </div>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={bodyId}
+        aria-labelledby={`${bodyId}-who ${bodyId}-sum`}
         onClick={() => {
           if (!open) loadHistory();
           onToggle();
-        }} className="flex w-full min-w-0 flex-col gap-2 rounded-xl p-4 text-left hover:bg-surface-2 md:p-5">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className={`${badge} ${toneOf(m)}`}>{say(words, reasonKey(m.reason))}</span>
-          <span className="text-sm text-muted">{say(words, "outbox.channel")}</span>
-          <span className="text-sm text-muted">{say(words, `today.lang.${m.language}`)}</span>
-          <span className="ml-auto text-sm tabular-nums text-muted">{when(m, ctx)}</span>
-          <ChevronDown className={`size-5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        }} className="flex min-h-11 w-full min-w-0 items-end gap-2 rounded-xl px-4 pb-4 pt-1 text-left hover:bg-surface-2 md:px-5">
+        <span id={`${bodyId}-sum`} className="flex min-w-0 flex-1 flex-col gap-2">
+          {why ? <span data-part="why-blocked" className="text-base font-medium text-ink">{say(words, why)}</span> : null}
+          <span lang={m.language} data-part="preview" className="line-clamp-2 text-base text-muted [overflow-wrap:anywhere]">
+            {text === m.text ? preview : text}
+          </span>
+          <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+            <span className={`${badge} ${toneOf(m)}`}>{say(words, reasonKey(m.reason))}</span>
+            <span>{say(words, "outbox.channel")}</span>
+            <span>{say(words, `today.lang.${m.language}`)}</span>
+          </span>
         </span>
-        <span className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
-          {customer}
-          {m.city ? <span className="font-normal text-muted"> · {m.city}</span> : null}
-        </span>
-        <span lang={m.language} className="line-clamp-1 text-base text-muted [overflow-wrap:anywhere]">
-          {firstLine(text)}
-        </span>
+        <ChevronDown className={`size-5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
+      {step ? (
+        <div className="px-4 pb-4 md:px-5">
+          <Link href={`${ctx.base}${step.path}`} prefetch={false} data-part="blocked-step" className={secondary}>
+            {say(words, step.word)}
+          </Link>
+        </div>
+      ) : null}
       {m.media.length > 0 ? (
         <div className="px-4 pb-3 md:px-5">
           <MessagePhotos media={m.media} words={words} size={open ? "md" : "sm"} />
@@ -189,12 +211,12 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
               ))}
             </ul>
           ) : null}
-          {m.failure_code ? <p className="text-sm font-medium text-red-text">{say(words, `outbox.failure.${m.failure_code}`)}</p> : null}
+          {m.failure_code && !why ? <p className="text-sm font-medium text-red-text">{say(words, `outbox.failure.${m.failure_code}`)}</p> : null}
           <div>
             <h2 className="mb-1.5 text-sm font-semibold">{say(words, "outbox.history")}</h2>
             {events === "loading" ? <p className="text-sm text-muted">{say(words, "today.act.working")}</p> : null}
             <ol className="flex flex-col gap-1 border-l-2 border-line pl-3 text-sm" aria-label={say(words, "outbox.history")} data-history={Array.isArray(events) ? "events" : "derived"}>
-              {(Array.isArray(events) ? eventLines(events, words, ctx.now, ctx.lang, ctx.quiet) : historyOf(m, ctx)).map((h, i) => (
+              {(Array.isArray(events) ? events : historyOf(m, ctx)).map((h, i) => (
                 <li key={`${h.at}-${i}`} className="[overflow-wrap:anywhere]">
                   {h.text}
                 </li>
@@ -258,9 +280,16 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
               </>
             ) : null}
             {m.status === "needs_approval" && !decidable ? <p className="text-sm text-muted">{say(words, "outbox.owneronly")}</p> : null}
-            <Link href={ctx.leadHref(m.lead_id)} className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-brand-text hover:underline">
-              {say(words, "outbox.openlead")}
-            </Link>
+            <span className="ml-auto flex flex-wrap gap-2">
+              {m.reason === "erased" || step?.word === "outbox.do.chat" ? null : (
+                <Link href={ctx.chatHref(m.lead_id)} prefetch={false} className={secondary}>
+                  {say(words, "outbox.do.chat")}
+                </Link>
+              )}
+              <Link href={ctx.leadHref(m.lead_id)} className={secondary}>
+                {say(words, "outbox.openlead")}
+              </Link>
+            </span>
           </div>
         </div>
       ) : null}
@@ -274,7 +303,8 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
  * factor (the refusal says so and points at Security). A decision takes the row off the list at once and a note says what really happened; a refusal puts it back with the reason. In the Scheduled tab the Owner and Admin
  * also have "Send what is due now". Nothing here shows a number: the API gives none.
  */
-export function OutboxList({ items, tab, role, words, lang, now, actions, leadBase, whatsappBase = null, counts = null, quiet = null, filtered = false }: { items: readonly OutboxMessage[]; tab: OutboxTab; role: Role; words: TodayWords; lang: string; now: number; actions: OutboxActions | null; leadBase: string; /** The workspace's path, when OUTBOX_WHATSAPP is on: "Open in WhatsApp" links to `<base>/outbox/<id>/whatsapp` */ whatsappBase?: string | null; counts?: OutboxSummary | null; quiet?: QuietHours; filtered?: boolean }) {
+export function OutboxList({ items, tab, role, words, lang, now, actions, leadBase, whatsappBase = null, counts = null, quiet = null, filtered = false, cards }: { cards: Readonly<Record<string, MessageCard>>; items: readonly OutboxMessage[]; tab: OutboxTab; role: Role; words: TodayWords; lang: string; now: number; actions: OutboxActions | null; leadBase: string; /** The workspace's path, when OUTBOX_WHATSAPP is on: "Open in WhatsApp" links to `<base>/outbox/<id>/whatsapp` */ whatsappBase?: string | null; counts?: OutboxSummary | null; quiet?: QuietHours; filtered?: boolean }) {
+  const base = leadBase.replace(/\/leads$/, "");
   const router = useRouter();
   const [hidden, setHidden] = React.useState<ReadonlySet<string>>(new Set());
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -311,7 +341,7 @@ export function OutboxList({ items, tab, role, words, lang, now, actions, leadBa
     },
     [router, words],
   );
-  const ctx: Ctx = { whatsappBase, words, lang, now, role, quiet, actions, leadHref: (id) => `${leadBase}/${id}`, decide, problems };
+  const ctx: Ctx = { whatsappBase, words, lang, now, role, quiet, actions, leadHref: (id) => `${leadBase}/${id}`, chatHref: (id) => `${base}/chats/${id}`, base, cards, decide, problems };
   const shown = items.filter((m) => !hidden.has(m.id));
   const may = (role === "owner" || role === "admin") && actions !== null;
 

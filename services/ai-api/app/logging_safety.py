@@ -20,6 +20,7 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "media",   # GET /conversations/{lead_id}/media (27 Dec 2026)
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "questions", "not-needed",   # /tenants/{t}/ai-assistant/questions (25 Dec 2026)
         "answers",   # POST /employees/copy/answers (25 Dec 2026)
@@ -141,6 +142,7 @@ ROUTE_WORDS = frozenset(
         "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)
         "deauthorize", "data-deletion",   # Meta's removal and data-deletion calls
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
+        "new-versions",   # /whatsapp/templates/new-versions and .../submit (27 Dec 2026)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
         "send-on-request", "log", "wa-providers", "checklist",   # send on request, connections

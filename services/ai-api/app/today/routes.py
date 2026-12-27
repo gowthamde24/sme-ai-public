@@ -89,7 +89,10 @@ def get_today(ctx: AnyMember, runtime: RuntimeDep) -> TodayOut:
 
     Shaped by the caller's role (the database decides what each role may read).
     """
-    out = service.shape_today(_repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id))
+    raw = _repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id)
+    if isinstance(raw, dict):
+        service.name_people(runtime, ctx.principal.token, ctx.tenant.id, raw.get("needs_you"))
+    out = service.shape_today(raw)
     _attach_numbers(runtime, ctx, out)
     _attach_test_calls(runtime, ctx, out.needs_you)
     _attach_sent_on_request(runtime, ctx, out)
@@ -211,6 +214,20 @@ def _followups_on(runtime: Runtime, ctx: TenantContext) -> bool | None:
     return in_force if isinstance(in_force, bool) else None
 
 
+def _rows_not_calls(runtime: Runtime, ctx: TenantContext, raw: dict[str, Any]) -> dict[str, Any]:
+    """`needs_you` as the rows a person has to handle: the same customer asking again for the same visit is one. Two more reads, and only when two things or more wait; when they fail the number stays the database's and `visit_repeats` is null."""
+    waiting = raw.get("needs_you")
+    if not isinstance(waiting, int) or waiting < 2:
+        return raw
+    try:
+        needs = service.shape_today(_repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id)).needs_you
+        again = service.visit_repeats(runtime, ctx.principal.token, ctx.tenant.id, needs)
+    except Exception as exc:  # noqa: BLE001 - a badge never fails because of this
+        logger.info("nav counts: the repeated visit requests could not be read (%s)", exc.__class__.__name__)
+        return raw
+    return {**raw, "needs_you": max(0, waiting - again), "visit_repeats": again}
+
+
 @router.get("/nav-counts", response_model=NavCountsOut)
 def get_nav_counts(ctx: AnyMember, runtime: RuntimeDep) -> dict[str, Any]:
     """The sidebar's counts in one cheap read (docs/contracts/nav-counts.md): each by the caller's role, null = not for you. Kept 30 s per person and workspace (new_leads is per person: what THEY
@@ -224,7 +241,7 @@ def get_nav_counts(ctx: AnyMember, runtime: RuntimeDep) -> dict[str, Any]:
     raw = _repo(runtime).nav_counts(ctx.principal.token, ctx.tenant.id)
     if not isinstance(raw, dict):
         raise ApiError(502, "upstream_error", "The counts could not be read.")
-    out = NavCountsOut.model_validate({**raw, "followups_on": _followups_on(runtime, ctx)}).model_dump(mode="json")
+    out = NavCountsOut.model_validate({**_rows_not_calls(runtime, ctx, raw), "followups_on": _followups_on(runtime, ctx)}).model_dump(mode="json")
     with _nav_lock:
         if len(_nav_cache) >= _NAV_MAX:
             _nav_cache.clear()
@@ -260,6 +277,7 @@ def get_today_briefing(ctx: AnyMember, runtime: RuntimeDep) -> dict[str, Any]:
     raw = _repo(runtime).nav_counts(ctx.principal.token, ctx.tenant.id)
     if not isinstance(raw, dict):
         raise ApiError(502, "upstream_error", "The counts could not be read.")
+    raw = _rows_not_calls(runtime, ctx, raw)
     out = BriefingOut.model_validate({k: raw.get(k) for k in BriefingOut.model_fields}).model_dump(mode="json")
     with _briefing_lock:
         if len(_briefing_cache) >= _NAV_MAX:

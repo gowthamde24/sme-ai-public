@@ -131,12 +131,14 @@ export async function skipProspectAction(tenantId: string, id: string): Promise<
   return prospect(tenantId, id, "skip");
 }
 
-/** "Done" on a caller who asked for a person or agreed a visit (C1 #347, #354): the team called back, the call leaves Needs you. Owner, Admin and Sales (the API checks); `id` is the call's. A call already marked, or another workspace's, puts the card back as out of date. */
-export async function callHandledAction(tenantId: string, id: string): Promise<DecisionResult> {
+/** "Done" on a caller who asked for a person or agreed a visit (C1 #347, #354): the team called back, the call leaves Needs you. Owner, Admin and Sales (the API checks); `id` is the call's; `also` = the same person's other calls for the same visit time, settled with it (marking one twice changes nothing, so a retry is safe). A call already marked, or another workspace's, puts the card back as out of date. */
+export async function callHandledAction(tenantId: string, id: string, also: readonly string[] = []): Promise<DecisionResult> {
   const { user, t, valid } = await context(tenantId, id);
-  if (!valid) return { ok: false, error: t("today.err.state"), stale: true };
+  if (!valid || !Array.isArray(also) || also.length > 50 || !also.every(isCanonicalUuid)) return { ok: false, error: t("today.err.state"), stale: true };
   try {
-    await markCallHandled(user.accessToken, tenantId, id);
+    const done = await Promise.allSettled([id, ...also].map((x) => markCallHandled(user.accessToken, tenantId, x)));
+    const failed = done.find((r) => r.status === "rejected");
+    if (failed) throw failed.reason;
     refresh(tenantId);
     return { ok: true, message: t("today.toast.handled") };
   } catch (error) {

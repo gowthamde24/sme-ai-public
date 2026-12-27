@@ -23,8 +23,3 @@ export function toneOf(m: Pick<OutboxMessage, "status">): string {
 /** The four tabs, named as the API names them (`GET /outbox/messages?tab=`: blocked also holds the messages that failed). */
 export const TABS = OUTBOX_TABS;
 export type OutboxTab = OutboxTabName;
-
-/** The first non-empty line of the words, for the list. */
-export function firstLine(text: string): string {
-  return text.split(/\r?\n/).map((l) => l.trim()).find((l) => l !== "") ?? "";
-}

@@ -11,7 +11,6 @@ import * as React from "react";
 
 import { formatRupeesShort } from "@/lib/money";
 import { BRAND_NAME } from "@/design/brand";
-import { looksLikeId } from "@/lib/lead-desk/leads";
 
 import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
 import { SlotPicker } from "../visits/LazySlotPicker";
@@ -28,7 +27,9 @@ import { NO_FRAME_DATA } from "../contract";
 import { useFrameData } from "../frame-store";
 import { say, type TodayWords } from "./today-words";
 import type { CallCardRequest, NeedsCard, NeedsYouItem, OutboxCardMessage, Role } from "./types";
-import { visitRequestKey } from "./visit-request";
+import { customerName } from "./customer-name";
+import { isVisitCard, VISITS_HASH } from "./visit-cards";
+import { visitRequestKey, visitRequestWhen } from "./visit-request";
 import { quietButton } from "@/components/v2/quiet-button";
 
 const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-5";
@@ -130,18 +131,18 @@ export function foldQuotes(cards: readonly NeedsCard[]): { hide: ReadonlySet<str
 }
 
 /** One thing that waits, as one line on a desktop (the owner's target, 31 Oct): its badge, "title · reason" as one line, the quick buttons on the right. The words open the whole card (with every button it has); "Details" stays for the keyboard and screen readers. The rows share ONE card (see `NeedsYou`). */
-function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = null, amount = null, quote = null, at, ctx, children, onOpen }: { cardKey: string; /** The design system v6: where the quote this reply carries opens (its own row is folded into this one); null = none. */ quote?: string | null; /** The big figure of the row in the design system v6: the amount, or the time ("₹24,500", "11:00"); null = none. */ amount?: string | null; tone: string; label: string; title: string; reason: string; /** A small badge after the words (a prospect's "Needs OK"). */ tag?: string | null; /** A red badge: "Overdue · 6 Nov" (a promise whose day has passed). */ late?: string | null; at: string; ctx: Ctx; children?: React.ReactNode; onOpen: () => void }) {
+function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = null, amount = null, quote = null, whole = false, at, ctx, children, onOpen }: { cardKey: string; /** a visit's row: its title ends with the day and the time, so it is never cut; the buttons go under it where there is no room beside it */ whole?: boolean; /** The design system v6: where the quote this reply carries opens (its own row is folded into this one); null = none. */ quote?: string | null; /** The big figure of the row in the design system v6: the amount, or the time ("₹24,500", "11:00"); null = none. */ amount?: string | null; tone: string; label: string; title: string; reason: string; /** A small badge after the words (a prospect's "Needs OK"). */ tag?: string | null; /** A red badge: "Overdue · 6 Nov" (a promise whose day has passed). */ late?: string | null; at: string; ctx: Ctx; children?: React.ReactNode; onOpen: () => void }) {
   if (ctx.design) {
     const sub = reason && reason !== amount ? reason : amount ? whenLabel(at, ctx.now) : null;
     // the design system v6 row, ONE shape on a phone and a desktop (phone density v2, owner 19 Nov): the words (the title; under it the kind, the overdue or tag chip, the reason and the quote link on ONE line) and the ONE button on the right.
     // The quiet buttons (Done, Not now) are in the card the row opens (tap the words): a phone shows one compact button per row, so more rows are in view.
     return (
-      <div data-needs-row={cardKey} data-write className="flex flex-nowrap items-center gap-x-3 px-4 py-2.5 md:gap-x-3.5 md:px-[18px] md:py-3.5">
+      <div data-needs-row={cardKey} data-write className={`flex ${whole ? "flex-wrap gap-y-2" : "flex-nowrap"} items-center gap-x-3 px-4 py-2.5 md:gap-x-3.5 md:px-[18px] md:py-3.5`}>
         <span className="max-md:hidden">
           <RowIcon cardKey={cardKey} />
         </span>
-        <div onClick={onOpen} title={`${title} · ${reason} · ${whenLabel(at, ctx.now)}`} className="min-w-0 flex-1 cursor-pointer">
-          <h3 id={`needs-${cardKey}`} className="text-[15px] font-bold leading-snug max-md:line-clamp-2 md:truncate">
+        <div onClick={onOpen} title={`${title} · ${reason} · ${whenLabel(at, ctx.now)}`} className={`min-w-0 flex-1 cursor-pointer ${whole ? "basis-56" : ""}`}>
+          <h3 id={`needs-${cardKey}`} className={`${whole ? "[overflow-wrap:anywhere]" : "max-md:line-clamp-2 md:truncate"} text-[15px] font-bold leading-snug`}>
             <span className="sr-only">{label}: </span>
             {title}
           </h3>
@@ -158,7 +159,7 @@ function CompactRow({ cardKey, tone, label, title, reason, tag = null, late = nu
             ) : null}
             <span data-needs-sub="" className="min-w-0 max-w-full truncate">{sub && !sub.toLowerCase().startsWith(label.toLowerCase()) ? `${label} · ${sub}` : (sub ?? label)}</span>
             {quote ? (
-              <Link prefetch={false} href={quote} data-needs-quote="" className="shrink-0 text-xs font-semibold text-muted underline hover:text-ink">
+              <Link prefetch={false} href={quote} data-needs-quote="" className="inline-flex min-h-7 shrink-0 items-center rounded-md border border-edge bg-surface px-2 text-xs font-semibold text-ink hover:bg-surface-2">
                 {say(ctx.words, "today.quote.open")}
               </Link>
             ) : null}
@@ -271,7 +272,7 @@ function Head({ tone, label, at, ctx, onCollapse }: { tone: string; label: strin
       <span className="flex items-center gap-2 text-sm text-muted">
         {whenLabel(at, ctx.now)}
         {onCollapse ? (
-          <button type="button" data-needs="less" aria-expanded="true" onClick={onCollapse} className="inline-flex min-h-9 max-md:min-h-11 items-center rounded-md px-2.5 text-sm font-semibold text-brand-text hover:bg-surface-2">
+          <button type="button" data-needs="less" aria-expanded="true" onClick={onCollapse} className="inline-flex min-h-9 max-md:min-h-11 items-center rounded-lg border border-edge px-2.5 text-sm font-semibold text-ink hover:bg-surface-2">
             {say(ctx.words, "today.row.less")}
           </button>
         ) : null}
@@ -310,8 +311,8 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
   // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
   const pay = item.kind === "whatsapp_payment_needed";
-  const paused = item.kind === "auto_replies_paused";
-  const nm = pay ? say(words, "today.cust.payment") : paused ? say(words, "today.cust.replies_paused") : item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
+  const paused = item.kind === "auto_replies_paused" ? (item.ref === "away_message" ? "away_paused" : "replies_paused") : null;
+  const nm = pay ? say(words, "today.cust.payment") : paused ? say(words, `today.cust.${paused}`) : item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
   const facts: [string, string][] = [[say(words, k.who), nm]];
   if (item.city) facts.push([say(words, "today.fact.city"), item.city]);
@@ -321,7 +322,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const name = nm;
   // the row is SHORT (owner, 4 Nov: "Quote | Lakshmi · ₹40,000"): the amount when there is one, the hot lead's own gist (English only, as before), else just the name; the API's full sentence is in the opened card
   // a kind whose summary is OUR words (OWN_WORDS: the Lead Finder's "fit 64 · low stock") is short already and shown in every language
-  const reason = pay ? say(words, "today.ns.payment") : paused ? say(words, "today.ns.replies_paused") : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
+  const reason = pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
   const tag = item.prospect?.needsOk ? say(words, "today.prospect.needsok") : null;
   if (ctx.compact && !open) {
     return (
@@ -367,7 +368,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <p className="text-base text-muted [overflow-wrap:anywhere]">
         {say(words, `agent.${item.agent}`)} · {ago(item.at, ctx.now)}
       </p>
-      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{pay ? say(words, "today.ns.payment") : paused ? say(words, "today.ns.replies_paused") : item.kind === "enquired_again" ? say(words, "today.sum.enquired") : ctx.lang !== "en" ? <CardSentence item={item} words={words} lang={ctx.lang} /> : item.summary}</p>
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.kind === "enquired_again" ? say(words, "today.sum.enquired") : ctx.lang !== "en" ? <CardSentence item={item} words={words} lang={ctx.lang} /> : item.summary}</p>
       {item.kind === "plan_upsell" ? null : (
       <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-surface-2 p-3">
         {facts.map(([label, value]) => (
@@ -640,11 +641,14 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const { words, actions, role } = ctx;
   const decide = useDecide(c, ctx.words);
   const customer = customerName(c.customer, words);
-  const done = role !== "viewer" && actions?.callHandled ? actions.callHandled : null;
+  const handled = role !== "viewer" && actions?.callHandled ? actions.callHandled : null;
+  const also = c.also ?? []; // the same person's other calls for the same visit time: this one row settles them all
+  const done = handled ? () => void decide(() => (also.length > 0 ? handled(c.id, also) : handled(c.id)), { safe: true }) : null;
+  const times = also.length > 0 ? say(words, "today.asked.times", { n: also.length + 1 }) : "";
   const gist = c.gist && ctx.lang === "en" ? c.gist : "";
   const [open, setOpen] = React.useState(false);
   const visit = c.bookHref !== null; // a caller who agreed a visit time (C1 #354): Book is the first move
-  // "Book this visit" from the call itself (C1, 22 Dec 2026): Owner, Admin and Sales, only where the API sent `visit_asked` and says it can work. The button, the form and the reason line are a chunk of their own (PersonBook);
+  // "Book this visit" from the call itself (C1, 22 Dec 2026): Owner, Admin and Sales, only where the API sent `visit_asked` and says it can work. The form and the reason line are a chunk of their own (PersonBook); the row's button is here, so it is there from the first paint;
   // only this decision is here, so the old "Book" (Visits) link is right before the chunk arrives: not beside the press, nor for a visit already booked from this call
   const asked = c.book?.asked;
   const canBook = !!asked?.bookable && role !== "viewer" && !!actions?.bookFromCall && !!actions.visit?.slots;
@@ -657,27 +661,33 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const lost = c.hungUp !== undefined;
   const why = hung ? [hung.through ? (hung.seconds === 1 ? say(words, "today.hungup.after.one") : say(words, "today.hungup.after", { n: String(hung.seconds) })) : say(words, "today.hungup.busy"), ...(hung.calls > 1 ? [say(words, "today.hungup.calls", { n: String(hung.calls) })] : []), ...(c.callBack ? [say(words, "today.hungup.ending", { n: c.callBack.phone.slice(-3) })] : [])].join(" · ") : (owed?.why ?? "");
   const title = titled(lost ? say(words, "today.title.hungup", { customer }) : owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
+  // the row's title is short, so the day and the time are always in view ("Meena, visit Mon 19 Oct, 11 am"); the opened card says it as a sentence
+  const rowTitle = !lost && !owed && visit && when ? titled(say(words, "today.title.visitcall.row", { customer, when: when.replace(",", "") })) : title;
   const badge = lost ? "today.badge.hungup" : owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
   // a to-do from a TEST call (C1 #1709, item 25): marked, so nobody rings a tester
   const test = c.test ? say(words, "today.fromtest") : null;
   const first = visitsLink ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? why : gist} tag={test} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={rowTitle} whole={visit} reason={owed ? why : [times, gist].filter(Boolean).join(" · ")} tag={test} amount={c.visitAt && !canBook ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+        {canBook ? (
+          // a caller who asked for a visit: booking it is the row's main move (owner, 27 Dec 2026); it opens the form with the name, the day and the time filled in, and the line that says whether a WhatsApp confirmation goes out
+          <button type="button" data-part="row-book-visit" onClick={() => { setBooking(true); setOpen(true); }} className={rowPrimary}>
+            {say(words, "calls6.bv.confirm")}
+          </button>
+        ) : null}
         {c.callBack ? (
           // the caller's number (C1, 1 Dec 2026): the way to call them back, right in the row (Owner, Admin, Sales only: the API sends it to nobody else)
-          <a href={telHref(c.callBack.phone)} data-part="row-call" className={rowPrimary} aria-label={say(words, "cb.call", { number: c.callBack.phone })}>
+          <a href={telHref(c.callBack.phone)} data-part="row-call" className={canBook ? rowQuiet : rowPrimary} aria-label={say(words, "cb.call", { number: c.callBack.phone })}>
             {say(words, "today.act.callback")}
           </a>
-        ) : canBook ? (
-          <PersonBook c={c} ctx={ctx} can className={rowPrimary} onOpen={() => { setBooking(true); setOpen(true); }} />
         ) : first ? (
-          <Link prefetch={false} href={first.href} className={rowPrimary}>
+          <Link prefetch={false} href={first.href} className={canBook ? rowQuiet : rowPrimary}>
             {first.label}
           </Link>
         ) : null}
         {done ? (
-          <button type="button" onClick={() => void decide(() => done(c.id), { safe: true })} className={rowQuiet} aria-label={say(words, "today.act.handled")}>
+          <button type="button" onClick={done} className={rowQuiet} aria-label={say(words, "today.act.handled")}>
             {say(words, "today.act.handled.row")}
           </button>
         ) : null}
@@ -692,7 +702,8 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
         {c.city ? <span className="font-normal text-muted"> · {c.city}</span> : null}
       </h3>
       {owed ? <p lang={hung ? undefined : "en"} data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
-      <p className="text-sm text-muted">{say(words, lost ? "today.hungup.hint" : owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
+      {times ? <p data-part="asked-times" className="text-sm font-semibold text-ink">{times}</p> : null}
+      {canBook ? null : <p className="text-sm text-muted">{say(words, lost ? "today.hungup.hint" : owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>}
       {test ? <p data-part="from-test" className="text-sm font-semibold text-amber-text">{test}</p> : null}
       <CallBackBox words={words} value={c.callBack} todo lang={ctx.lang} />
       {asked ? <PersonBook c={c} ctx={ctx} can={canBook} startOpen={booking} /> : null}
@@ -704,7 +715,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
           </Link>
         ) : null}
         {done ? (
-          <button type="button" onClick={() => void decide(() => done(c.id), { safe: true })} className={secondary}>
+          <button type="button" onClick={done} className={secondary}>
             {say(words, owed && !lost ? "today.owed.done" : "today.act.handled")}
           </button>
         ) : null}
@@ -724,7 +735,7 @@ function PromiseCard({ c, ctx }: { c: Extract<NeedsCard, { type: "promise" }>; c
   const [open, setOpen] = React.useState(false);
   const price = c.kind === "price";
   const visit = visitRequestKey(c.item); // a visit request: a fixed line, in the reader's language
-  const title = visit ? say(words, visit) : say(words, price ? "today.ask.price" : "today.ask.promise", { item: c.item });
+  const title = visit ? say(words, visit, { when: visitRequestWhen(c.item) }) : say(words, price ? "today.ask.price" : "today.ask.promise", { item: c.item });
   const today = todayInIndia(ctx.now);
   const late = c.neededBy !== null && c.neededBy <= today; // due today or already past
   const overdue = c.neededBy !== null && c.neededBy < today; // the day has passed (owner, 17 Nov): "Overdue · 6 Nov" in red
@@ -951,6 +962,17 @@ function Toast({ words }: { words: TodayWords }) {
  * a toast says what really happened ("Sent", "Approved, it goes out at 9:00", "Not sent: ..."); a refusal puts the card back with the reason. The buttons shown follow the role (a message: Owner and Admin;
  * a call: the Owner; a visit Agent OWL proposed: Owner, Admin and Sales); the API checks again. On a phone only the two newest cards show; on a desktop each thing is one row and the three newest show (so the assistant's command bar is in view under them); each with "See all". Nothing here sends a thing: the outbox does, after re-checking every rule.
  */
+/** Is the address asking for the waiting visits only (`#visits-waiting`, from the visits job's "Review")? */
+const visitsHash = (): boolean => window.location.hash === `#${VISITS_HASH}`;
+const onHash = (f: () => void) => {
+  window.addEventListener("hashchange", f);
+  return () => window.removeEventListener("hashchange", f);
+};
+const showEverything = () => {
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  window.dispatchEvent(new Event("hashchange"));
+};
+
 /**
  * Every thing that waits is ONE compact row, on a phone as on a desktop (owner, 1 Nov): badge, "Name asked for a call · price and visit", the quick buttons; "Details" (or the words) opens the whole card in its place. `compact={false}` draws the full
  * cards at once (the tests of the cards use it). At most three rows show, then "See all".
@@ -958,6 +980,11 @@ function Toast({ words }: { words: TodayWords }) {
 export function NeedsYou({ words, role, actions, now, lang = "en", compact = true, design = false }: { words: TodayWords; role: Role; actions: TodayActions | null; now: number; lang?: string; compact?: boolean; /** The design system v6 (DESIGN_V6): rows with an icon square, as in the approved mock. */ design?: boolean }) {
   const { cards, total, extra } = useNeeds();
   const [all, setAll] = React.useState(false);
+  const asksVisits = React.useSyncExternalStore(onHash, visitsHash, () => false);
+  const section = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    if (asksVisits) section.current?.scrollIntoView?.({ block: "start" }); // (the list may arrive after the page: the browser's own jump found nothing then)
+  }, [asksVisits]);
   const fold = design && cards !== null ? foldQuotes(cards) : null;
   const ctx: Ctx = { words, now, role, actions, lang, compact, design, folds: fold ? fold.href : null };
   const draw = (c: NeedsCard, cx: Ctx) => (c.type === "item" ? <ClassicCard c={c} item={c.item} ctx={cx} /> : c.type === "outbox" ? <OutboxCard c={c} ctx={cx} /> : c.type === "visit" ? <VisitProposalCard c={c} ctx={cx} /> : c.type === "person" ? <PersonCard c={c} ctx={cx} /> : c.type === "promise" ? <PromiseCard c={c} ctx={cx} /> : c.type === "ask_first" ? <AskFirstCard c={c} ctx={cx} /> : <CallCard c={c} ctx={cx} />);
@@ -966,15 +993,20 @@ export function NeedsYou({ words, role, actions, now, lang = "en", compact = tru
   // a list that cannot be read: no section (owner's review, 5 Nov: Today never says "Not available yet"; the count in the menu stays the API's)
   if (cards === null) return null;
   // the design system v6: a quote that the reply below already carries is one row, not two (every number once); the badge counts the rows that are drawn
-  const list = fold ? cards.filter((c) => !fold.hide.has(c.key)) : cards;
+  const every = fold ? cards.filter((c) => !fold.hide.has(c.key)) : cards;
+  // "Review" of the visits job: only the waiting visits, all of them; when the last one is settled the whole list is back
+  const visits = asksVisits ? every.filter(isVisitCard) : [];
+  const only = visits.length > 0;
+  const list = only ? visits : every;
   // the number is the menu's number (owner, 17 Nov: the badge in the menu equals the Needs-you count): a quote the reply below already carries is one ROW, but it still waits, so it stays in the count
-  const shownTotal = total;
+  const shownTotal = only ? visits.length : total;
   return (
     <FreshPhotos seconds={hasPhotos ? 600 : null}>
-    <section id="needs-you" aria-labelledby="needs-you-heading" {...(design ? { "data-needs-design": "" } : {})} className={`flex min-w-0 scroll-mt-24 flex-col gap-3${design ? ` ${cardBox}` : ""}`}>
+    <section ref={section} id="needs-you" aria-labelledby="needs-you-heading" {...(design ? { "data-needs-design": "" } : {})} className={`flex min-w-0 scroll-mt-24 flex-col gap-3${design ? ` ${cardBox}` : ""}`}>
       <div className="flex items-center gap-2.5">
         <h2 id="needs-you-heading" className={design ? "m-0 font-display text-[17px] font-extrabold leading-snug" : "font-display text-xl font-semibold md:text-2xl"}>
-          {say(words, "today.needsYou")}
+          <span id={VISITS_HASH} className="scroll-mt-24" />
+          {say(words, only ? "today.needs.visits" : "today.needsYou")}
         </h2>
         {shownTotal !== null ? (
           <span data-count={shownTotal} className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-sm font-bold ${shownTotal === 0 ? "bg-surface-2 text-muted" : "bg-brand text-on-brand"}`}>
@@ -983,7 +1015,11 @@ export function NeedsYou({ words, role, actions, now, lang = "en", compact = tru
           </span>
         ) : null}
         {/* "See all (10)" whenever more rows wait than the three shown (owner, 5 Nov); its number is the badge's, the count of THINGS (a "11 more prospects" row is 11) */}
-        {shownTotal !== null && list.length > 3 ? (
+        {only ? (
+          <button type="button" data-needs="show-everything" onClick={showEverything} className={`${quietButton} ml-auto`}>
+            {say(words, "cr.range.clear")}
+          </button>
+        ) : shownTotal !== null && list.length > 3 ? (
           <button type="button" data-needs="see-all" aria-expanded={all} aria-controls="needs-you-list" onClick={() => setAll((v) => !v)} className={`${quietButton} ml-auto`}>
             {all ? say(words, "today.seeless") : say(words, "today.seeall.plain")}
           </button>
@@ -998,12 +1034,12 @@ export function NeedsYou({ words, role, actions, now, lang = "en", compact = tru
         <>
           <ul id="needs-you-list" className={compact ? (design ? "flex flex-col divide-y divide-line [&_article]:rounded-none [&_article]:border-0" : "flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface [&_article]:rounded-none [&_article]:border-0") : "flex flex-col gap-2.5"}>
             {list.map((c, i) => (
-              <li key={c.key} className={!all && i >= 3 ? (design && i < 6 ? "hidden max-md:list-item" : "hidden") : ""}>
+              <li key={c.key} className={!all && !only && i >= 3 ? (design && i < 6 ? "hidden max-md:list-item" : "hidden") : ""}>
                 {draw(c, ctx)}
               </li>
             ))}
           </ul>
-          {extra > 0 && (all || list.length <= 3) ? <p className="text-sm text-muted">{say(words, "today.needs.more", { shown: (shownTotal ?? 0) - extra, total: shownTotal ?? 0 })}</p> : null}
+          {extra > 0 && !only && (all || list.length <= 3) ? <p className="text-sm text-muted">{say(words, "today.needs.more", { shown: (shownTotal ?? 0) - extra, total: shownTotal ?? 0 })}</p> : null}
         </>
       )}
       <Toast words={words} />
@@ -1015,10 +1051,4 @@ export function NeedsYou({ words, role, actions, now, lang = "en", compact = tru
 /** A title that starts with "a caller" or "a customer" starts with a capital; a real name is never touched. */
 export const titled = (text: string): string => text.replace(/^a (?=caller\b|customer\b)/, "A ");
 
-/** What a card calls the customer: their name; an internal placeholder ("Enquiry 92e730", an id) is never a name, it reads "New enquiry" (owner, 30 Oct and 4 Nov); none at all reads "a customer". An unnamed caller comes from the database as the English words "A caller": they are said in the reader's language. */
-export function customerName(raw: string | null | undefined, words: Parameters<typeof say>[0]): string {
-  const n = (raw ?? "").trim();
-  if (n === "") return say(words, "today.customer.unknown");
-  if (n === "A caller") return say(words, "today.customer.caller");
-  return looksLikeId(n) ? say(words, "today.customer.new") : n;
-}
+export { customerName } from "./customer-name";
