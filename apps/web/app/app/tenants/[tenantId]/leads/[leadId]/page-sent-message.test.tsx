@@ -22,7 +22,7 @@ vi.mock("../../enquiries/actions", () => ({ captureEnquiryAction: vi.fn(async ()
 vi.mock("../../suggestion-actions", () => ({ reviewClaimAction: vi.fn(async () => undefined) }));
 vi.mock("../../evidence-actions", () => ({ addEvidenceAction: vi.fn(async () => undefined) }));
 vi.mock("./sent-message-actions", () => ({ recordSentMessageAction: vi.fn(async () => undefined) }));
-vi.mock("./sent-message-form", () => ({
+vi.mock("./LazySentMessageForm", () => ({
   SentMessageForm: (props: Record<string, unknown>) => {
     formProps(props);
     return <p>SENT-MESSAGE-FORM</p>;

@@ -98,7 +98,7 @@ export type Captured = Readonly<Record<string, string>>;
 export type Correction = { summary: string | null; captured: Captured; note: string | null; correctedAt: string };
 /** A line of what was said; `textEn` = the same line in English (the API's `text_en`; null when the line is English or not translated yet). */
 export type TranscriptLine = { who: "assistant" | "caller"; text: string; t: number; textEn: string | null };
-export type CallDetail = CallRow & { /** The checked answers with their question words (Owner, Admin, Sales; absent or null = none, or the API is without it). */ answersLabelled?: LabelledAnswer[] | null; summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField };
+export type CallDetail = CallRow & { /** The checked answers with their question words (Owner, Admin, Sales; absent or null = none, or the API is without it). */ answersLabelled?: LabelledAnswer[] | null; summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField; /** The saved person of this call (27 Dec 2026); null = nobody is saved; undefined = the API did not send the field. */ contactId?: string | null };
 /** One checked answer of a call to the job's own question (C1's `answers_labelled`, qualification.md): the owner's question words as they were AT THE CALL, the kind, the answer and (a number) its unit. Only the questions that got an answer. */
 export type LabelledAnswer = { key: string; text: string; type: "choice" | "number" | "yesno" | "text"; value: string | number | boolean; unit: string | null };
 export type CallsPage = { items: CallRow[]; nextCursor: string | null; pollAfterS: number };
@@ -203,6 +203,7 @@ export function parseCallDetail(json: unknown, callId: string): CallDetail {
     correction: c && correctedAt ? { summary: shortText(c.summary, 600), captured: captured(c.captured), note: shortText(c.note, 300), correctedAt } : null,
     ...("call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
     answersLabelled: parseLabelled(json.answers_labelled),
+    ...("contact_id" in json ? { contactId: typeof json.contact_id === "string" && isCanonicalUuid(json.contact_id) ? json.contact_id : null } : {}),
   };
 }
 

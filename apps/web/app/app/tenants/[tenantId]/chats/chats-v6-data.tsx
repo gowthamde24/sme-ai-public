@@ -13,12 +13,15 @@ import { readHistory } from "@/lib/chats/history";
 import { readOffList, switchOn } from "@/lib/chats/assistant-switch";
 import { assistantOn, parseChatFilter } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
+import { nameToEdit } from "@/lib/names/edit-name";
+import { mayEditName } from "@/lib/names/may-edit";
 import { chatQueueScreens, teachScreens } from "@/lib/screens/flag";
 import { previewAllowed } from "@/lib/screens/preview";
 import { firstShown } from "@/components/v2/app/chats/v6/queue/queue-model";
 
 import { approveCallQuoteAction } from "../calls/v6-actions";
 import { sourceWords } from "../customers/[leadId]/customer-logic";
+import { editContactNameAction } from "../edit-name-actions";
 import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction } from "../outbox/outbox-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
 import { markReadAction, replyAction, replyStateAction, sendTemplateAction } from "./actions";
@@ -56,7 +59,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source.", "ename."], ["dta.btn.working", "palette.close"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;
@@ -120,7 +123,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
           setAssistant: switchState === "free" ? setChatAssistantAction.bind(null, tenantId, leadId) : null,
         },
       };
-    customer = { leadId, name, head: head.ok ? head.data : null, timeline: timeline.ok ? timeline.data : null, source: head.ok ? sourceWords(head.data.source, words) : null, approve };
+    customer = { leadId, name, head: head.ok ? head.data : null, timeline: timeline.ok ? timeline.data : null, source: head.ok ? sourceWords(head.data.source, words) : null, approve, editName: head.ok && head.data.contactId && mayEditName(role) ? { name: nameToEdit(name), save: editContactNameAction.bind(null, tenantId, head.data.contactId) } : null };
   }
   const query = new URLSearchParams();
   if (filter !== "all") query.set("filter", filter);
