@@ -2,13 +2,16 @@
 The number your customers call.
 [button type=button: Refresh]
 {role=status}
-Your number
-+91 98765 43210
-Type
-Mobile
-Calls
-Getting ready. We tell you when it works.
-Your assistant can take one call at a time.
+{label="Your numbers"}
+## Your numbers
+-
+### +91 98765 43210
+Mobile Being set up Getting ready. We tell you when it works.
+[button type=button: Copy number +919876543210]
+{role=status}
+{label="Calls at the same time"}
+## Calls at the same time
+1 caller at a time. A second caller does not get through.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

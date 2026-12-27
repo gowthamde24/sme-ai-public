@@ -1,25 +1,27 @@
 # Phone numbers
 The number your customers call. Your assistant answers it.
-[button type=button: Refresh]
+{label="Your numbers"}
+## Your numbers
+-
+### +91 90000 00001
+Mobile On
+- Priya answers now
+[button type=button: Change Who should answer +91 90000 00001?]
 {role=status}
-Your number
-+91 90000 00001
-Type
-Mobile
-Calls
-On. Your assistant answers.
-{label="Who answers which number"}
-## Who answers which number
+[button type=button: Copy number +919000000001]
+{role=status}
+-
+### +91 90000 00002
+On
+- Ravi answers now
+[button type=button: Change Who should answer +91 90000 00002?]
+{role=status}
+[button type=button: Copy number +919000000002]
+{role=status}
 When an AI employee is off, Priya answers its numbers.
-- +91 90000 00001 Priya answers now Who should answer?
-<select label="Who should answer +91 90000 00001?">
-  options: Priya=* | Ravi=55555555-5555-4555-8555-555555555555
-{role=status}
-- +91 90000 00002 Ravi answers now Who should answer?
-<select label="Who should answer +91 90000 00002?">
-  options: Priya= | Ravi=55555555-5555-4555-8555-555555555555*
-{role=status}
-Only one call at a time is answered, whichever number is called.
+{label="Calls at the same time"}
+## Calls at the same time
+1 caller at a time. A second caller does not get through.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

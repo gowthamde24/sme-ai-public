@@ -4,14 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 
 import { appDict } from "@/i18n/app";
-import { wordsFor } from "@/i18n/app-words";
 import { parseStatus, type KycStatus } from "@/lib/api/business-kyc";
 import { parseOwn, parseOwnListAndRent } from "@/lib/api/numbers";
 import { callsPaused, type OwnNumber } from "@/lib/phone-picker/types";
 
 import { Forwarding } from "./Forwarding";
 import { KycInline, holdShort, type VerifyActions } from "./KycFlow";
-import { PhoneNumberSimple } from "./PhoneNumberSimple";
 import { PhonePicker } from "./PhonePicker";
 import { VerifyBusiness } from "./VerifyBusiness";
 
@@ -103,14 +101,6 @@ describe("'Calls are paused until your business is checked' on the other number 
     render(<VerifyBusiness words={WORDS} status={STATUS({ state: "created", accountType: "individual" })} own={own()} canEdit actions={actions()} buyHref="/b" />);
     expect(document.querySelector('[data-part="verify-note"]')?.textContent).toBe(appDict("en")["pick.kyc.blocked"]);
   });
-  it("the page without a picker: the calls row says paused only with the API's false", () => {
-    const w = wordsFor("en", ["phn.", "pick.type.short.", "pick.paused"]);
-    render(<PhoneNumberSimple words={w} own={own({ takesRealCalls: false })} />);
-    expect(document.querySelector('[data-part="calls-state"]')?.textContent).toBe(PAUSED);
-    cleanup();
-    render(<PhoneNumberSimple words={w} own={own()} />);
-    expect(document.querySelector('[data-part="calls-state"]')?.textContent).toBe("Not active until verified");
-  });
 });
 
 describe("KYC hold (C1's #1709 hold_paise, can_afford; app audit item 13)", () => {
@@ -197,7 +187,7 @@ describe("review of #1713 (23 Dec)", () => {
     };
     expect(note(own())).toBe(WORDS["pick.kyc.blocked"]);
     expect(note(own({ state: "calls_on", takesRealCalls: false }))).toBe("This number cannot make calls until you finish. Calls to it are not answered yet.");
-    expect(WORDS["phn.calls.off"]).toContain("not answered yet"); // the same words as the calls row
+    expect(WORDS["phn.calls.off"]).toContain("not answered yet"); // the same words as the number's card
     expect(note(own({ takesRealCalls: false }))).toBe(PAUSED);
     const ready = note(own({ takesRealCalls: true }));
     expect(ready).toBe("This number cannot make calls until you finish. It is ready to take calls.");

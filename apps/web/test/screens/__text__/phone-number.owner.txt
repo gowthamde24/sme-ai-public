@@ -3,7 +3,9 @@ The number your customers call. Your assistant answers it.
 [button type=button: Refresh]
 {role=status}
 {role=status} We could not read your number just now This is on our side, your number is not lost. Open the page again in a minute.
-Your assistant can take one call at a time.
+{label="Calls at the same time"}
+## Calls at the same time
+1 caller at a time. A second caller does not get through.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

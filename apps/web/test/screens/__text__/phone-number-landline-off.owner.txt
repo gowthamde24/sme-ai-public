@@ -1,14 +1,15 @@
 # Phone numbers
 The number your customers call.
-[button type=button: Refresh]
+{label="Your numbers"}
+## Your numbers
+-
+### +91 40123 45678
+Landline Stopped Off. Calls are not answered yet.
+[button type=button: Copy number +914012345678]
 {role=status}
-Your number
-+91 40123 45678
-Type
-Landline
-Calls
-Off. Calls are not answered yet.
-Your assistant can take one call at a time.
+{label="Calls at the same time"}
+## Calls at the same time
+1 caller at a time. A second caller does not get through.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

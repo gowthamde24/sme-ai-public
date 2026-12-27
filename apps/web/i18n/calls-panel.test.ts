@@ -21,8 +21,8 @@ const source = (dir: string) => fs.readdirSync(dir).filter((f) => /\.tsx$/.test(
 
 describe("the calls panel strings", () => {
   it("has the strings (hear, lines, billing; the rules are `calling.rules.` now)", () => {
-    expect(keys.length).toBeGreaterThanOrEqual(25);
-    for (const k of ["cpn.hear.title", "cpn.hear.start", "cpn.once.title", "cpn.once.count", "cpn.once.note", "cpn.once.add", "cpn.bill.title"]) expect(keys, k).toContain(k);
+    expect(keys.length).toBeGreaterThanOrEqual(22); // (three words went with the simpler Phone numbers page, 27 Dec 2026)
+    for (const k of ["cpn.hear.title", "cpn.hear.start", "cpn.once.title", "cpn.once.count", "cpn.once.note", "cpn.once.note.one", "cpn.bill.title"]) expect(keys, k).toContain(k);
     for (const n of [1, 2, 3, 4]) expect(keys).toEqual(expect.arrayContaining([`cpn.bill.${n}.b`, `cpn.bill.${n}.t`]));
   });
   it("every key has all four languages, the same {placeholders}, and the three others in their own script (no other Indian script mixed in)", () => {

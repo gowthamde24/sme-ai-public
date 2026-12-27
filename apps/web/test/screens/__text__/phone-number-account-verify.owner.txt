@@ -1,17 +1,8 @@
 # Verify your business
 Verify before you get a number.
-[button type=button: Refresh]
-{role=status}
-{label="How many calls at the same time"}
-details (open):
-summary:
-## How many calls at the same time
-1 talking now, up to 2
-Your assistant can talk to 2 callers at the same time, on all your numbers together.
-{role=list}
-- Call 1 Talking
-- Call 2 Free
-If one more person calls while all are talking, their call does not get through. Simulated: no line is read.
+{label="Calls at the same time"}
+## Calls at the same time
+2 callers at a time, on all your numbers together. One more caller does not get through. 1 of 2 talking now Simulated: no line is read.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

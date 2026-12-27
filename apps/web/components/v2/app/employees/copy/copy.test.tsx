@@ -10,7 +10,7 @@ import { wordsFor } from "@/i18n/app-words";
 import { parseEmployee } from "@/lib/api/employees";
 import { parseCopyStart, parseLines } from "@/lib/api/employee-copy";
 import { BRAND_NAME } from "@/design/brand";
-import { byVoice, examplesFor, pausedBy, rowAnswer, teamOf, type AnsweredLines, type MoreLines, type PausedBy } from "@/lib/employees/copy";
+import { byVoice, examplesFor, mainAnswers, pausedBy, teamOf, type AnsweredLines, type MoreLines, type PausedBy } from "@/lib/employees/copy";
 import type { Done } from "@/lib/employees/types";
 
 import type { BrowserVoice } from "../../today/ask/browser-voice";
@@ -19,7 +19,7 @@ import { EmployeeList } from "../EmployeeList";
 import { CopyForm, withExample, type CopyActions } from "./CopyForm";
 import { NumbersList } from "./NumbersList";
 import type { QuestionActions } from "./JobQuestions";
-import { PausedNote } from "./WhoCard";
+import { PausedNote } from "./PausedNote";
 import { EmployeePage } from "../page/EmployeePage";
 import { tabsFor } from "../page/tabs";
 
@@ -313,14 +313,14 @@ describe("a number whose calls are off", () => {
 describe("a number's own row", () => {
   const n = { id: LINE, display: "+91 90000 00001" };
   const people = [{ id: MAIN, name: "Vijaya", isDefault: true, on: true }, { id: NEW, name: "Arjun", isDefault: false, on: true, gender: "male" as const }];
-  it("names the one who answers, says nobody while paused, and stays as it is for the main assistant", () => {
-    expect(rowAnswer(n, null, LINES(NEW, true), people, "Another AI employee")).toEqual({ key: "phn.calls.on.by.m", name: "Arjun" });
-    expect(rowAnswer({ display: n.display }, null, LINES(NEW, true), people, "x")).toEqual({ key: "phn.calls.on.by.m", name: "Arjun" });
-    expect(rowAnswer(n, null, LINES(NEW, true), [], "Another AI employee")).toEqual({ key: "phn.calls.on.by", name: "Another AI employee" });
-    for (const by of ["shop", "support"] as const) expect(rowAnswer(n, by, LINES(NEW, true), people, "x")).toEqual({ key: "phn.calls.paused" });
-    expect(rowAnswer(n, null, LINES(NEW, false), people, "x")).toBeNull();
-    expect(rowAnswer(n, null, LINES(), people, "x")).toBeNull();
-    expect(rowAnswer(n, null, null, [], "x")).toBeNull();
+  it("is not the main assistant when another employee answers or while the business is paused; it is when nothing is known", () => {
+    expect(mainAnswers(n, null, LINES(NEW, true), people)).toBe(false);
+    expect(mainAnswers({ display: n.display }, null, LINES(NEW, true), people)).toBe(false);
+    expect(mainAnswers(n, null, LINES(NEW, true), [])).toBe(false);
+    for (const by of ["shop", "support"] as const) expect(mainAnswers(n, by, LINES(), people)).toBe(false);
+    expect(mainAnswers(n, null, LINES(NEW, false), people)).toBe(true);
+    expect(mainAnswers(n, null, LINES(), people)).toBe(true);
+    expect(mainAnswers(n, null, null, [])).toBe(true);
   });
 });
 

@@ -14,11 +14,11 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
-import { moreLines, readExtraLines } from "@/lib/extra-lines/source";
-import { WhoCard } from "@/components/v2/app/employees/copy/LazyCopy";
+import { readExtraLines } from "@/lib/extra-lines/source";
+import { PausedNote } from "@/components/v2/app/employees/copy/PausedNote";
 import { getCopyStart, readAnsweredLines } from "@/lib/api/employee-copy";
 import { getEmployees } from "@/lib/api/employees";
-import { pausedBy, rowAnswer, teamOf } from "@/lib/employees/copy";
+import { byVoice, mainAnswers, pausedBy, teamOf } from "@/lib/employees/copy";
 import { answeredByAction, loadLinesAction } from "../employees/actions";
 import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 import { readPhoneLines } from "@/lib/phone-lines/source";
@@ -37,14 +37,15 @@ import { readNumber, readOwnAllAndRent } from "@/lib/phone-picker/source";
 import type { RentDue as RentDueData } from "@/lib/billing/rent-due";
 import { setupDone, type OwnNumber } from "@/lib/phone-picker/types";
 import { RentDue } from "@/components/v2/app/credits/RentDue";
-import { Forwarding } from "@/components/v2/app/phone/Forwarding";
+import { ForwardRow } from "@/components/v2/app/phone/ForwardRow";
 import { cardBox } from "@/components/v2/app/Card";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { menuTitle } from "../menu-title";
-import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
-import { MyNumbers } from "@/components/v2/app/phone/MyNumbers";
-import { NumberRows } from "@/components/v2/app/phone/NumberRows";
+import { cardNumbers } from "@/components/v2/app/phone/card-model";
+import { NumberCards, type CardsProps } from "@/components/v2/app/phone/NumberCards";
+import { NumberStart } from "@/components/v2/app/phone/NumberStart";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { readHistories } from "@/lib/phone-picker/history";
 import { readPlan } from "@/lib/phone-picker/renewal";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
@@ -55,14 +56,22 @@ import { quietButton } from "@/components/v2/quiet-button";
 export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
+/** The page in its full width: the numbers on the left, calls at the same time and WhatsApp on the right, what matters only for outgoing calls under the numbers. On a phone one column, in that order. */
+const Columns = ({ children, side, foot }: { children: ReactNode; side: ReactNode; foot: ReactNode }) => (
+  <div data-part="phone-columns" className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+    <div className="flex min-w-0 flex-col gap-4">{children}</div>
+    <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">{side}</div>
+    <div className="min-w-0 [&>section]:py-2! lg:col-start-1">{foot}</div>
+  </div>
+);
 const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", kn: "kn-IN" };
 
-/** The line under the title: "Your assistant answers it." only while calls are on for a number; numbers with calls off or not ready, a paused business and a number another AI employee answers must not disagree with their own row. */
-const subOf = (numbers: readonly OwnNumber[], answer: (n: OwnNumber) => unknown) => (numbers.length === 0 || (numbers.some((n) => n.state === "calls_on") && !numbers.some((n) => n.state === "calls_on" && answer(n))) ? ("phn.sub" as const) : ("phn.sub.off" as const));
+/** The line under the title: "Your assistant answers it." only while calls are on for a number; numbers with calls off or not ready, a paused business and a number another AI employee answers must not disagree with their own card. */
+const subOf = (numbers: readonly OwnNumber[], answers: (n: OwnNumber) => boolean) => (numbers.length === 0 || (numbers.some((n) => n.state === "calls_on") && numbers.every((n) => n.state !== "calls_on" || answers(n))) ? ("phn.sub" as const) : ("phn.sub.off" as const));
 
 /**
- * /app/tenants/[tenantId]/phone-number (sidebar v2, AI team > Phone number; Owner and Admin): the number the assistant calls customers from. There is no telephony yet (real calls stay off until the lawyer review and a registered
- * number), so the page says so honestly: "Not set up yet · coming soon". It shows no number, takes no input and connects nothing. The WhatsApp number is a different thing (Integrations > WhatsApp): its state is one row here, under the numbers for calls.
+ * /app/tenants/[tenantId]/phone-number (Owner and Admin): the numbers the business takes and makes calls with, ONE card per number with everything about it (owner, 27 Dec 2026), how many calls come in at the same time, and
+ * the WhatsApp number, which is a different thing (Integrations > WhatsApp): its state is one card here.
  */
 export default async function PhoneNumberPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/phone-number">) {
   const user = await requireUser();
@@ -83,7 +92,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // the WhatsApp number too (owner, 17 Dec 2026: the page said "No phone number yet" next to a connected WhatsApp number); started now, drawn under the numbers for calls; one that cannot be read is no row
   const waAsked = getWhatsappAccount(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
   waAsked.catch(() => undefined); // (a sign-in redirect that lands while the page is still reading the rest is not lost: the same promise is awaited below)
-  // CALLS_PANEL + PHONE_LINES_SCREENS: "Calls at once" right under "Your numbers", its own block (planner, 24 Dec 2026: the owner could not find it below forwarding and WhatsApp) (C1's GET /phone-lines); the card is not there when the flag is off
+  // CALLS_PANEL + PHONE_LINES_SCREENS: how many calls at the same time, its own block (C1's GET /phone-lines); with the flag off the block says only how many
   const read = callsPanel() || extraLines() !== "off" ? await readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
   // EXTRA_LINES (26 Nov 2026): the Owner adds a line (the price shown first, paid from the credits) and cancels it; the total is the workspace's own (from the API; the test screen counts the lines it made up)
   const lines = extraLines() !== "off" && read.mode !== "off" && tenant.role === "owner" ? await readExtraLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
@@ -101,45 +110,47 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
   const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} own={await readOwnCallHours({ token: user.accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} />;
   const assistant = await readAssistantStatus(user.accessToken, tenantId).catch(() => null);
-  // EMPLOYEE_COPY: who answers which number, right under "Your numbers"; a list that could not be read, or no number yet, is no block. The main assistant's voice (for the Hindi word form) comes with the form of a new employee
+  // EMPLOYEE_COPY: who answers which number, on each number's card; a list that could not be read leaves the card with "Your assistant answers". The main assistant's voice (for the Hindi word form) comes with the form of a new employee
   const gone = (error: unknown): null => (error instanceof ApiAuthError ? redirect("/login") : null);
   const [answered, people, copyStart] = employeeCopyScreens()
     ? await Promise.all([readAnsweredLines(user.accessToken, tenantId).catch(gone), getEmployees(user.accessToken, tenantId).catch(gone), getCopyStart(user.accessToken, tenantId).catch(gone)])
     : [null, null, null];
   const team = people ? teamOf(people.employees, copyStart?.main.gender ?? null) : [];
-  // the numbers' own rows: never "your assistant answers" while the business is paused, nor when another AI employee does
-  const answer = (n: OwnNumber) => rowAnswer(n, pausedBy(assistant), people ? answered : null, team, t("emp.copy.who.other"));
-  const who =
-    answered && people && answered.lines.length > 0 ? (
-      <div data-part="numbers-who" className="mt-4 max-w-3xl">
-        <WhoCard
-          words={wordsFor(lang, ["emp.copy.who.", "emp.copy.paused", "emp.err."], ["emp.lost", "emp.look", "emp.calls.cancel", "emp.default", "emp.copy.num.none"])}
-          base={`/app/tenants/${tenantId}`}
-          canEdit
-          who={{
-            lines: answered,
-            team,
-            actions: { answeredBy: answeredByAction.bind(null, tenantId), look: loadLinesAction.bind(null, tenantId) },
-            paused: pausedBy(assistant),
-            more: moreLines(lines, tenantId),
-          }}
+  // the line under the title: never "Your assistant answers it." while the business is paused, nor when another AI employee does
+  const answers = (n: OwnNumber) => mainAnswers(n, pausedBy(assistant), people ? answered : null, team);
+  const mainOf = team.find((p) => p.isDefault);
+  const mainName = mainOf?.name ?? t("emp.default");
+  const who = answered && people ? { team, mainName, actions: { answeredBy: answeredByAction.bind(null, tenantId), look: loadLinesAction.bind(null, tenantId) } } : null;
+  /** The numbers as cards; what a branch of the page knows more (renewal, release, "Add another number") comes with `more`. */
+  const cards = (own: readonly OwnNumber[], more: Partial<CardsProps> = {}, plan: Parameters<typeof cardNumbers>[1] = []) => {
+    const list = cardNumbers(own, plan, people ? answered : null);
+    if (list.length === 0) return null;
+    return (
+      <>
+        {/* a paused business: nobody answers on ANY number, said once above the cards, with the way to turn it on */}
+        <PausedNote by={pausedBy(assistant)} words={wordsFor(lang, ["emp.copy.paused"])} base={`/app/tenants/${tenantId}`} />
+        <NumberCards
+          words={wordsFor(lang, ["nrow.", "phn.calls.", "pick.type.short.", "emp.copy.who.", "emp.err.", "ren.", "hist.", "rel."], ["pick.paused", "pick.s2.finished", "pick.err.stepup", "pick.err.forbidden", "phn.kyc.go", "pick.kyc.type.change", "lsrc.copied", "lsrc.copy.fail", "frame.more", "emp.lost", "emp.look", "emp.calls.cancel"])}
+          cards={list}
+          locale={LOCALE[lang] ?? "en-IN"}
+          fallbackPrice={numberPrice}
+          proven={proven}
+          who={who}
+          paused={pausedBy(assistant)}
+          {...more}
         />
-      </div>
-    ) : null;
-  // that block already says "one call at a time": not twice
-  const once =
-    read.mode === "off" && who && answered?.callsAtOnce === 1 ? null : read.mode === "off" ? (
-      <p data-part="one-call" className="m-0 mt-3 max-w-3xl text-[15px] font-semibold text-ink">
-        {t("phn.one_call")}
-      </p>
-    ) : (
-      <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />
+        {who && team.length > 1 ? <p data-part="who-off-rule" className="m-0 text-sm text-muted">{t(byVoice("emp.copy.who.d", mainOf?.gender) as "emp.copy.who.d", { main: mainName })}</p> : null}
+      </>
     );
+  };
+  // with that part of the API off the count is the shop's own from the list of who answers, or the one call every shop has
+  const once = <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} known={read.mode === "off" ? answered?.callsAtOnce || 1 : null} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={read.mode === "off" ? null : extra} />;
   const wa = <WhatsappNumberRow account={await waAsked} words={wordsFor(lang, ["phn.wa.", "wa.state."])} href={`/app/tenants/${tenantId}/integrations/whatsapp`} />;
   // the monthly rent of a number beside EVERY number offered, the first one too (owner, 17 Dec 2026: "it says included in your plan, but it is not included until they buy"): ONE price, PLAN_FACTS.extraNumber (lib/site/plans.ts, the public pricing page reads the same), taken from the credits
   const numberPrice = rupees(PLAN_FACTS.extraNumber);
-  // "Refresh" (owner, 17 Dec 2026): the numbers, the business check and the lines read again without a full reload, then "Updated just now"
+  // "Refresh" (owner, 17 Dec 2026): the numbers, the business check and the lines read again without a full reload; only while something is in progress or could not be read (owner, 27 Dec 2026)
   const refresh = <RefreshNow label={t("phn.refresh")} working={t("phn.refresh.working")} done={t("phn.refresh.done")} />;
+  const inProgress = (numbers: readonly OwnNumber[]) => numbers.some((n) => n.state === "getting_ready" || n.state === "kyc_pending");
   // ONE phone rule (planner, 19 Dec 2026): "On. Your assistant answers." only once C1's phone_number_state is "ready" (a working call proved it); an older API (no state) keeps the old words
   const phoneState = assistant?.phoneNumberState;
   const proven = phoneState === undefined ? undefined : phoneState === "ready";
@@ -148,19 +159,22 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const topupMin = async (rent: RentDueData | null | undefined): Promise<number | null> => (rent ? getOptions(user.accessToken, tenantId).then((o) => o.customMin, () => null) : null);
   const rentLine = (rent: RentDueData | null | undefined, minRupees: number | null) =>
     rent ? (
-      <div className="mt-4 max-w-3xl">
+      <div className="mt-4">
         <RentDue rent={rent} lang={lang} words={wordsFor(lang, ["cr.rent."])} minRupees={minRupees} action={<Link href={`/app/tenants/${tenantId}/billing`} prefetch={false} data-part="rent-add" className={quietButton}>{t("pick.kyc.credits.add")}</Link>} />
       </div>
     ) : null;
-  // C1's #1709 (app audit item 15): "Keep your shop number too" as soon as the API says a number takes real calls (`takes_real_calls: true`), even while the business is still being verified; missing = as it was
-  const forwardCard = (n: OwnNumber | null | undefined) =>
-    n && n.takesRealCalls === true ? (
-      <section data-part="forward-card" className={`${cardBox} mt-4 max-w-3xl`}>
-        <h2 className="m-0 text-[18px] font-bold leading-snug text-ink">{t("pick.s3.title")}</h2>
-        <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-        <Forwarding words={wordsFor(lang, ["pick.s3.", "pick.co.", "lsrc.cop"])} number={n.number} idPrefix="fwd" />
-      </section>
-    ) : null;
+  // "Forward calls from your own business number", one closed row. C1's #1709 (app audit item 15): offered as soon as the API says a number takes real calls (`takes_real_calls: true`), even while the business is still being verified
+  const forwardRow = (n: OwnNumber | null | undefined) => (n ? <ForwardRow words={wordsFor(lang, ["pick.s3.", "pick.co.", "lsrc.cop"], ["nrow.forward"])} number={n.number} /> : null);
+  /** A business without a number: one friendly start (owner, 27 Dec 2026); the steps are behind its button. */
+  // (the one call at a time is on the start card itself; lines somebody already pays for keep their own block)
+  const start = async (href: string, steps: boolean) => (
+    <main className={pageMain} lang={lang}>
+      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} />
+      <Columns side={<>{wa}{extra && extra.overview.extra.length > 0 ? once : null}</>} foot={rules}>
+        <NumberStart words={wordsFor(lang, ["nrow.start.", "pick.buy."], ["phone.none.body", "nrow.price", "pick.err.forbidden"])} price={numberPrice} href={href} owner={tenant.role === "owner"} steps={steps} />
+      </Columns>
+    </main>
+  );
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     // ALL the business's numbers (C1's PR 1b: a business may hold many); the steps below follow the first, the rows list every one
@@ -172,7 +186,6 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     const stockAlert = plan && (tenant.role === "owner" || tenant.role === "admin") ? { on: plan.stockAlertMobile, set: stockAlertAction.bind(null, tenantId) } : null;
     // NUMBER_HISTORY (C1's #1499): each kept number's history (bought on, rent, calls); none = no History section
     const history = plan ? await readHistories(user.accessToken, tenantId, plan.numbers.filter((n) => n.lifecycle !== "released").map((n) => n.id)) : {};
-    const myNumbers = plan && plan.numbers.length > 0 ? <MyNumbers history={history} words={wordsFor(lang, ["ren.", "hist.", "pick.err.", "pick.type.short."])} numbers={plan.numbers} canAdd={plan.canAdd} buyHref={`/app/tenants/${tenantId}/phone-number?buy=1`} owner={tenant.role === "owner"} locale={LOCALE[lang] ?? "en-IN"} renew={renewalAction.bind(null, tenantId)} /> : null;
     // KYC_PER_CLIENT (owner, 29 Nov 2026; C1's Model B): with the picker, the business has its OWN account. No number yet = "Get a phone number" in four steps; a number (or an account started) that is not verified yet = "Verify your business". When the API
     // does not have the part (404) or the number is verified, the picker below is drawn as it was.
     const read = kycPerClient() !== "off" ? await readStatusOrUnread(user.accessToken, tenantId) : null;
@@ -187,7 +200,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             {t(kycOnly ? "pick.unread.kyc" : "pick.unread")}
           </p>
           {kycOnly ? (
-            <ul data-part="phone-unread-numbers" className={`${cardBox} m-0 mt-4 flex max-w-3xl list-none flex-col`}>
+            <ul data-part="phone-unread-numbers" className={`${cardBox} m-0 mt-4 flex list-none flex-col`}>
               {all.map((n) => (
                 <li key={n.number} className="border-b border-line py-3 text-base font-semibold text-ink last:border-b-0">
                   {n.display} <span className="font-normal text-muted">· {t(`pick.type.short.${n.type}` as "pick.type.short.mobile")}</span>
@@ -204,19 +217,13 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       const here = `/app/tenants/${tenantId}/phone-number`;
       const mock = kycPerClient() === "mock" || phonePicker() === "mock";
       const showBuy = !own && (buy === "1" || (status.state === "not_started" && verify !== "1"));
+      const running = status.state !== "not_started" && status.state !== "verified";
+      // no number and nothing started: what it gets, the price and one button; the steps come after it, as they are
+      if (showBuy && buy !== "1") return start(`${here}?buy=1`, true);
       if (showBuy) {
         return (
           <main className={pageMain} lang={lang}>
-            {/* the page's name is the menu's ("Phone numbers"), with one line on what the number is (owner, 15 Dec 2026) */}
-            <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} action={refresh} />
-            {/* no number yet: what it is needed for, and what works without one (C1, 15 Dec 2026: there is no shared line for test calls) */}
-            <section data-part="no-number" className="mt-4 border-y border-line py-4">
-              <h2 className="m-0 text-base font-semibold text-ink">{t("phone.none.title")}</h2>
-              <p className="mt-1 mb-0 text-[15px] text-muted">{t("phone.none.body")}</p>
-            </section>
-            {once}
-            <h2 className="mt-6 mb-0 text-lg font-semibold text-ink">{t("pick.buy.title")}</h2>
-            <p className="mt-1 mb-0 text-[15px] text-muted">{t("pick.buy.sub")}</p>
+            <PageTop title={t("pick.buy.title")} sub={t("pick.buy.sub")} action={running ? refresh : null} />
             <div className="mt-4">
               <PhoneBuy
                 words={wordsFor(lang, ["pick."])}
@@ -246,18 +253,16 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 }}
               />
             </div>
-            {wa}
-            <div className="mt-6 flex min-w-0 flex-col gap-4">{rules}</div>
           </main>
         );
       }
       return (
         <main className={pageMain} lang={lang}>
-          <PageTop title={t("pick.kyc.title")} sub={own ? `${own.display} · ${t(`pick.type.short.${own.type}` as "pick.type.short.mobile")}` : t("pick.kyc.sub.none")} action={refresh} />
+          <PageTop title={t("pick.kyc.title")} sub={own ? undefined : t("pick.kyc.sub.none")} action={running || inProgress(all) ? refresh : null} />
           {rentLine(rent, rentMin)}
-          {once}
-          {who}
-          <div className="mt-4">
+          <Columns side={<>{once}{wa}</>} foot={rules}>
+            {/* no price here: until the business is verified the first month may only be held (the steps below say what is held and when it is taken) */}
+            {cards(all, { kyc: status.state === "submitted" ? "checking" : "needed", fallbackPrice: null, rent, poll: ownNumberAction.bind(null, tenantId) })}
             <VerifyBusiness
               words={wordsFor(lang, ["pick."])}
               status={status}
@@ -279,10 +284,8 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 uploadUrl: `${here}/kyc-document`,
               }}
             />
-          </div>
-          {forwardCard(all.find((n) => n.takesRealCalls === true))}
-          {wa}
-          <div className="mt-6 flex min-w-0 flex-col gap-4">{rules}</div>
+            {forwardRow(all.find((n) => n.takesRealCalls === true))}
+          </Columns>
         </main>
       );
     }
@@ -294,7 +297,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     if (canAdd && (await searchParams).add === "1") {
       return (
         <main className={pageMain} lang={lang}>
-          <PageTop title={t("nrow.add.title")} sub={t("nrow.add.sub")} action={refresh} />
+          <PageTop title={t("nrow.add.title")} sub={t("nrow.add.sub")} />
           <div className="mt-4">
             <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])} own={null} canEdit mock={phonePicker() === "mock"} price={numberPrice} charge={t("nrow.add.charge", { price: numberPrice })} creditsHref={creditsHref} actions={pickerActions} />
           </div>
@@ -306,36 +309,43 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         </main>
       );
     }
-    // setup finished: the number and where it stands come first, then the finished steps in one line and "Keep your shop number too" (owner, 23 Dec 2026: the number showed twice)
-    const done = setupDone(own);
-    const rows = myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} answer={answer} after={once} />;
+    // no number and no verification to go through: the friendly start, then the number is picked from the list
+    if (!own) {
+      if ((await searchParams).buy !== "1") return start(`${here}?buy=1`, false);
+      return (
+        <main className={pageMain} lang={lang}>
+          <PageTop title={t("pick.buy.title")} sub={t("pick.sub")} />
+          <div className="mt-4">
+            <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])} verifyHref={`${here}?verify=1`} own={null} canEdit={tenant.role === "owner"} mock={phonePicker() === "mock"} price={numberPrice} creditsHref={creditsHref} actions={pickerActions} />
+          </div>
+        </main>
+      );
+    }
+    const isOwner = tenant.role === "owner";
+    const planned = plan?.numbers ?? [];
+    // with the renewal part of the API a further number is offered only during the overlap (one number is ending) and while the API says one more may be added
+    const mayAdd = planned.length > 0 ? isOwner && plan?.canAdd === true && planned.some((n) => n.lifecycle === "ending") : canAdd;
     return (
       <main className={pageMain} lang={lang}>
-        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(done ? subOf(all, answer) : "pick.sub")} action={refresh} />
+        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(subOf(all, answers))} action={inProgress(all) ? refresh : null} />
         {rentLine(rent, rentMin)}
-        {done ? rows : null}
-        {/* "How many calls at the same time" sits inside "Your numbers", under the number and above "Add another number" (planner, 24 Dec 2026); with no number yet it stands on its own */}
-        {done && (myNumbers || all.length === 0) ? once : null}
-        {done ? who : null}
-        <div className="mt-4">
-          <PhonePicker
-            words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])}
-            verifyHref={`${here}?verify=1`}
-            own={own}
-            canEdit={tenant.role === "owner"}
-            mock={phonePicker() === "mock"}
-            price={numberPrice}
-            creditsHref={creditsHref}
-            actions={pickerActions}
-          />
-        </div>
-        {done ? null : rows}
-        {!done && (myNumbers || all.length === 0) ? once : null}
-        {done ? null : who}
-        {wa}
-        <div className="mt-4">{rules}</div>
-        {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}
-        {own && tenant.role === "owner" && numberRelease() !== "off" ? <ReleaseNumber words={wordsFor(lang, ["rel.", "pick.err."])} display={own.display} release={releaseNumberAction.bind(null, tenantId)} /> : null}
+        <Columns side={<>{once}{wa}</>} foot={rules}>
+          {cards(
+            all,
+            {
+              addHref: mayAdd ? `${here}?${canAdd ? "add" : "buy"}=1` : null,
+              verifyHref: `${here}?verify=1`,
+              rent,
+              history,
+              renew: isOwner ? renewalAction.bind(null, tenantId) : null,
+              // NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back; the move is for the business's first number, so it is on that card
+              release: isOwner && numberRelease() !== "off" ? { number: own.number, act: releaseNumberAction.bind(null, tenantId) } : null,
+              poll: pickerActions.poll,
+            },
+            planned,
+          )}
+          {forwardRow(setupDone(own) ? own : all.find((n) => setupDone(n)))}
+        </Columns>
       </main>
     );
   }
@@ -343,16 +353,18 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const numberRead = await readNumber(user.accessToken, tenantId);
   const simpleRent = numberRead.mode === "ok" ? numberRead.rent : null;
   const simpleMin = await topupMin(simpleRent);
+  const simple = numberRead.mode === "ok" ? numberRead.own : null;
+  const mine = simple ? [simple] : [];
+  // (no price here: this page never offers a number for one)
+  const simpleCards = numberRead.mode === "unread" ? null : cards(mine, { rent: simpleRent, fallbackPrice: null });
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(subOf(numberRead.mode === "ok" && numberRead.own ? [numberRead.own] : [], answer))} action={refresh} />
+      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(subOf(mine, answers))} action={numberRead.mode === "unread" || inProgress(mine) ? refresh : null} />
       {rentLine(simpleRent, simpleMin)}
-      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short.", "pick.paused"])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} proven={proven} answer={answer} />
-      {once}
-      {who}
-      {forwardCard(numberRead.mode === "ok" ? numberRead.own : null)}
-      {wa}
-      <div className="mt-4">{rules}</div>
+      <Columns side={<>{once}{wa}</>} foot={rules}>
+        {simpleCards ?? <PhoneNumberSimple words={wordsFor(lang, ["phn."])} unread={numberRead.mode === "unread"} />}
+        {forwardRow(simple?.takesRealCalls === true ? simple : null)}
+      </Columns>
     </main>
   );
 }
