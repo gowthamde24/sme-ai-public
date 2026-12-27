@@ -42,6 +42,7 @@ BLOCKED: dict[str, Explain] = {
     "no_opt_in": ("The customer has not agreed to WhatsApp messages and has never written to us.", "Get their consent first (Contacts, consent), or wait for them to write.", "open_consent"),
     "no_key": ("The phone number has no stop-check key on record, so it cannot be checked against stops.", "Open the customer and save the number again.", "check_number"),
     "daily_limit": ("This customer already has the day's limit of messages.", "It can go tomorrow.", "wait"),
+    "auto_limit": ("Paused: very many automatic messages to this customer today.", "You can still write yourself.", "none"),
     "switch_off": ("Sending is switched off for the whole system.", "Nothing to do on your side: it is switched on again by us.", "none"),
     "no_contact": ("This lead has no contact to message.", "Add the customer's phone number.", "check_number"),
     "no_phone": ("The contact has no phone number.", "Add the customer's phone number.", "check_number"),

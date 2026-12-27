@@ -263,7 +263,7 @@ class FakeOutbox:
         token: str,
         tenant_id: uuid.UUID,
         auto_send_enabled: bool,
-        limit: int,
+        limit: int | None,
         quiet_start: int | None = None,
         quiet_end: int | None = None,
     ) -> dict[str, Any]:

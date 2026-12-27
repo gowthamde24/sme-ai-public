@@ -110,6 +110,8 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
         return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Connectors page."
     if kind == "whatsapp_payment_needed":
         return "WhatsApp cannot start conversations: your account at Meta has no payment method. Add one there, then send a message again."
+    if kind == "auto_replies_paused":
+        return "Automatic replies are paused: very many messages in the last 24 hours. You can answer your customers yourself. They start again by themselves."
     if kind == "crm_push_failing":
         return f"{_TOOLS.get(ref, 'A connected tool')} is not receiving your results: some could not be sent after several tries. Open Connectors to see why."
     if kind == "credits_low":
@@ -152,7 +154,7 @@ _CAMPAIGN_WORDS = {"payment_due": "payment reminder", "fee_due": "fee reminder",
 # the "customer" of a row that is not about one customer
 _TOOLS = {"hubspot": "HubSpot", "zoho_crm": "Zoho CRM", "leadsquared": "LeadSquared", "selldo": "Sell.Do", "pipedrive": "Pipedrive", "freshsales": "Freshsales", "kylas": "Kylas", "bitrix24": "Bitrix24",
           "salesforce": "Salesforce", "google_sheets": "Your Google Sheet", "airtable": "Airtable", "notion": "Notion"}
-_NOT_A_CUSTOMER = {"crm_push_failing": "Connected tool", "fees_overdue": "Fees due", "voice_credits": "Voice credits", "message_needs_change": "WhatsApp message", "phone_needs_prices": "Phone assistant", "credits_low": "Balance", "line_renewal": "Balance", "indiamart_key_expired": "IndiaMART", "whatsapp_payment_needed": "WhatsApp"}
+_NOT_A_CUSTOMER = {"crm_push_failing": "Connected tool", "fees_overdue": "Fees due", "voice_credits": "Voice credits", "message_needs_change": "WhatsApp message", "phone_needs_prices": "Phone assistant", "credits_low": "Balance", "line_renewal": "Balance", "indiamart_key_expired": "IndiaMART", "whatsapp_payment_needed": "WhatsApp", "auto_replies_paused": "WhatsApp"}
 
 
 _STEP_TEXT = {

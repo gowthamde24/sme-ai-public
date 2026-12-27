@@ -5,7 +5,7 @@ import { LANGS } from "@/i18n/lang";
 import { notSentWords } from "./not-sent-words";
 
 /** Every reason the outbox can stop a message with (the check of outbox_messages.reason, the ones a blocked message keeps). */
-const BLOCKED = ["no_inbound_window", "auto_off", "switch_off", "no_contact", "no_phone", "stopped", "erased", "no_opt_in", "no_key", "daily_limit", "owner_rejected", "send_failed", "not_confirmed"];
+const BLOCKED = ["no_inbound_window", "auto_off", "switch_off", "no_contact", "no_phone", "stopped", "erased", "no_opt_in", "no_key", "daily_limit", "auto_limit", "owner_rejected", "send_failed", "not_confirmed"];
 
 describe("why a message did not go", () => {
   it("has a sentence for every reason of a stopped message, in every language, and no 'what to do next'", () => {

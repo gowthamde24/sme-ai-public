@@ -33,7 +33,13 @@ describe("automatic sending", () => {
     putOutboxSettings.mockResolvedValue({ platform_switch_on: true, auto_send_enabled: false, per_customer_daily_limit: 4 });
     expect(await saveSendingAction(T, { auto_send_enabled: false, per_customer_daily_limit: 4 })).toEqual({ ok: true, message: "Saved. Automatic sending is off: new messages wait for you to approve them. Messages you approve still go out." });
   });
-  it.each([["a limit of 0", { per_customer_daily_limit: 0 }], ["a limit of 21", { per_customer_daily_limit: 21 }], ["a limit that is not a whole number", { per_customer_daily_limit: 2.5 }], ["a switch that is not a boolean", { auto_send_enabled: "yes" }]])("%s never reaches the API", async (_n, over) => {
+  it.each([250, null])("the shop's own limit goes as it is: %j (null = no limit)", async (own) => {
+    putOutboxSettings.mockResolvedValue({ platform_switch_on: true, auto_send_enabled: true, per_customer_daily_limit: own, quiet_hours_start: 21, quiet_hours_end: 9 });
+    expect(await saveSendingAction(T, { auto_send_enabled: true, per_customer_daily_limit: own })).toMatchObject({ ok: true });
+    expect(putOutboxSettings).toHaveBeenCalledWith("tok", T, { auto_send_enabled: true, per_customer_daily_limit: own });
+    expect(await saveQuietHoursAction(T, { quiet_hours_start: 21, quiet_hours_end: 9, auto_send_enabled: true, per_customer_daily_limit: own })).toMatchObject({ ok: true });
+  });
+  it.each([["a limit of 0", { per_customer_daily_limit: 0 }], ["a limit of more than a million", { per_customer_daily_limit: 1_000_001 }], ["no number at all", { per_customer_daily_limit: undefined }], ["a broken number", { per_customer_daily_limit: NaN }], ["a limit that is not a whole number", { per_customer_daily_limit: 2.5 }], ["a switch that is not a boolean", { auto_send_enabled: "yes" }]])("%s never reaches the API", async (_n, over) => {
     expect(await saveSendingAction(T, { auto_send_enabled: true, per_customer_daily_limit: 3, ...over } as never)).toMatchObject({ ok: false });
     expect(putOutboxSettings).not.toHaveBeenCalled();
   });

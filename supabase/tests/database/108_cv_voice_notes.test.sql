@@ -231,6 +231,16 @@ insert into public.campaign_steps (id, tenant_id, campaign_id, recipient_id, ste
 select gen_random_uuid(), tests.tid('a'), tests.rid('cmp'), (select id from public.campaign_recipients where campaign_id = tests.rid('cmp') limit 1), 2, now(), 'submitted', tests.rid('m3'), now();
 alter table public.campaign_steps enable trigger campaign_steps_guard;
 select is(pg_temp.pj(pg_temp.plan('outsider', 'm3'), 'reason'), 'too_long', 'G13 a text over 600 characters is not spoken');
+-- 998844: the closing AI sentence of a Telugu message is English now; one that waits still has the earlier Telugu one. Neither is spoken, and no letter of the message is lost
+select pg_temp.q(pg_temp.choose('a_owner', 'te', 'fake-te'));
+insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, channel, body, language, category, source, status, reason, request_sha256, created_by, disclosure_added)
+select tests.rid(x.id), tests.tid('a'), m.lead_id, tests.rid('par'), 'whatsapp', 'రేపు పాఠశాల వార్షికోత్సవం.' || E'\n\n' || x.line, 'te', 'campaign_reminder', 'system', 'queued', 'campaign_approved', repeat(x.h, 64), tests.uid('a_owner'), true
+  from public.outbox_messages m, (values ('m4', 'ఈ సందేశం వ్యాపారం యొక్క AI సహాయకుడి నుండి వచ్చింది.', '7'), ('m5', app.outbox_disclosure('te'), '8')) as x(id, line, h) where m.id = tests.rid('m1');
+alter table public.campaign_steps disable trigger campaign_steps_guard;
+insert into public.campaign_steps (id, tenant_id, campaign_id, recipient_id, step_no, scheduled_for, status, outbox_message_id, materialised_at)
+select gen_random_uuid(), tests.tid('a'), tests.rid('cmp'), (select id from public.campaign_recipients where campaign_id = tests.rid('cmp') limit 1), x.n, now(), 'submitted', tests.rid(x.id), now() from (values ('m4', 3), ('m5', 4)) as x(id, n);
+alter table public.campaign_steps enable trigger campaign_steps_guard;
+select ok(pg_temp.pj(pg_temp.plan('outsider', id), 'text') like '% రేపు పాఠశాల వార్షికోత్సవం.', 'G13b ' || id || ': the message''s own words, whole, without the closing sentence') from unnest(array['m4', 'm5']) id;
 create function pg_temp.rec(p_secs int, p_msg text default 'm1', p_voice text default 'fake-en', p_user text default 'outsider') returns text language sql as $$
   select pg_temp.val(p_user, format($q$select public.scheduler_voice_record(%L, %L, 'en', %L, %L, 90)::text$q$, tests.tid('a'), tests.rid(p_msg), p_voice, p_secs))
 $$;

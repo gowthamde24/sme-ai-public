@@ -13,7 +13,7 @@ import { parseAutoReply } from "./types";
 
 const T = "66666666-6666-4666-8666-666666666666";
 const CTX = { token: "tok", tenantId: T };
-const API = { enabled: true, changed_at: "2026-10-28T10:00:00Z", answered_today: 7, held_today: 2, daily_limit: 200, rules: ["answers_within_24_hours", "asks_you_before_prices_and_promises", "weird_rule"] };
+const API = { enabled: true, changed_at: "2026-10-28T10:00:00Z", answered_today: 7, held_today: 2, daily_limit: 5000, rules: ["answers_within_24_hours", "asks_you_before_prices_and_promises", "weird_rule"] };
 beforeEach(() => {
   jar.clear();
   request.mockReset();
@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe("the switch as the API sends it", () => {
   it("reads the state and the counts, keeps only the rules it has words for, and refuses what is not a switch", () => {
-    expect(parseAutoReply(API)).toEqual({ enabled: true, changedAt: "2026-10-28T10:00:00Z", answeredToday: 7, heldToday: 2, dailyLimit: 200, rules: ["answers_within_24_hours", "asks_you_before_prices_and_promises"] });
+    expect(parseAutoReply(API)).toEqual({ enabled: true, changedAt: "2026-10-28T10:00:00Z", answeredToday: 7, heldToday: 2, dailyLimit: 5000, rules: ["answers_within_24_hours", "asks_you_before_prices_and_promises"] });
     expect(parseAutoReply({ ...API, enabled: "yes" })).toBeNull();
     expect(parseAutoReply(null)).toBeNull();
     expect(parseAutoReply({ enabled: false, answered_today: -3 })).toMatchObject({ answeredToday: 0, rules: [] });

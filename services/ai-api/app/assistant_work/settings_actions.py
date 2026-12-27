@@ -27,6 +27,7 @@ class Field:
     max_len: int = 200
     label: str = ""
     allow_empty: bool = False   # "remove it" is a change too: null is accepted when the owner's words say so (REMOVE_WORDS)
+    no_limit: bool = False      # a number that may also be switched off: "none" is no limit (null for the route), accepted when the owner's words say so (NO_LIMIT_WORDS)
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,7 @@ SETTINGS: dict[str, Setting] = {
     ),
     "outbox": Setting(
         "Message limits", "outbox.get_settings", "outbox.put_settings",
-        {"auto_send_enabled": Field("bool", label="send automatically"), "per_customer_daily_limit": Field("int", 1, 20, label="messages per customer a day"),
+        {"auto_send_enabled": Field("bool", label="send automatically"), "per_customer_daily_limit": Field("int", 1, 1_000_000, label="messages per customer a day", no_limit=True),
          "quiet_hours_start": Field("int", 19, 23, label="quiet hours start (hour)"), "quiet_hours_end": Field("int", 7, 10, label="quiet hours end (hour)")},
         "PUT", keep=("auto_send_enabled", "per_customer_daily_limit", "quiet_hours_start", "quiet_hours_end"), sensitive="sending",
     ),
@@ -140,7 +141,7 @@ def prompt() -> str:
     for key, s in SETTINGS.items():
         fields = []
         for name, f in s.fields.items():
-            rule = {"int": f"whole number {f.low} to {f.high}", "bool": "true or false", "text": f"text up to {f.max_len} characters" + (", or null to take it away (the app then says \"your assistant\")" if f.allow_empty else ""), "choice": "one of " + ", ".join(str(c) for c in f.choices)}[f.kind]
+            rule = {"int": f"whole number {f.low} or more, or \"none\" for no limit" if f.no_limit else f"whole number {f.low} to {f.high}", "bool": "true or false", "text": f"text up to {f.max_len} characters" + (", or null to take it away (the app then says \"your assistant\")" if f.allow_empty else ""), "choice": "one of " + ", ".join(str(c) for c in f.choices)}[f.kind]
             fields.append(f"`{name}` ({f.label}: {rule})")
         lines.append(f"  {key}: {s.label}. Fields: " + "; ".join(fields) + ".")
         if key == "call_behaviour":
@@ -151,6 +152,30 @@ def prompt() -> str:
 
 # the owner's words for taking a value away ("remove your name", "no name", "without a name"): a null is accepted only with one of them in what they said
 REMOVE_WORDS = re.compile(r"(remov|delet|clear|no name|without|drop|forget|reset|తీసేయ|తీసివేయ|వద్దు|हटा|मिटा|नहीं चाहिए|ತೆಗೆ|ಬೇಡ)", re.IGNORECASE)
+
+
+# "no limit", "unlimited", "remove the limit": no limit is accepted only with one of them in what the owner said, and never in a question, beside a "not" or a "stop", or when they ask for a limit ("there is no limit, set one")
+NO_LIMIT_WORDS = re.compile(
+    r"(\b(?:no|without(?: an?y?)?|remove (?:the|this|that|my|our)?(?: \w+){0,3}?) ?limit|\bunlimited\b|"
+    r"(?:లిమిట్|పరిమితి)\w*\s*(?:వద్దు|లేకుండా|తీసేయ|తీసివేయ)|అన్\u200c?లిమిటెడ్|"
+    r"(?:बिना|बगैर)\s*(?:किसी\s*)?(?:लिमिट|सीमा)|कोई\s*(?:लिमिट|सीमा)\s*(?:नहीं|न)|(?:लिमिट|सीमा)\s*(?:हटा|मत\s*रख)|अनलिमिटेड|"
+    r"(?:ಲಿಮಿಟ್|ಮಿತಿ)\S*\s*(?:ಬೇಡ|ಇಲ್ಲದ|ತೆಗೆ)|ಅನ್\u200c?ಲಿಮಿಟೆಡ್)",
+    re.IGNORECASE,
+)
+_NO_LIMIT_NOUN = r"(?:లిమిట్|పరిమితి|लिमिट|सीमा|ಲಿಮಿಟ್|ಮಿತಿ)"
+_UNLIMITED = r"(?:అన్\u200c?లిమిటెడ్|अनलिमिटेड|ಅನ್\u200c?ಲಿಮಿಟೆಡ್)"
+NOT_NO_LIMIT = re.compile(
+    # a question, in any language (a wrong guess costs one more question, never a changed setting)
+    r"([?？]|^\W*(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would|should|what|why|how|when|who|which)\b|"
+    r"\S(?:ందా|ున్నాయా|లేదా)(?!\S)|ఎందుకు|ఎంత|ఏమిటి|क्या|क्यों|कितन|कैसे|ಇದೆಯಾ|ಇಲ್ಲವಾ|ಯಾಕೆ|ಏಕೆ|ಎಷ್ಟು|"
+    # "not", "stop", "there is no limit ..." (how it is now, not what they want), "set one", "set a limit"
+    r"n['’]t\b|\b(?:dont|cant|not|never|stop|avoid|cancel|end|against)\b|\bturn(?:ed)? off\b|\bthere(?:['’]s| is| are| was)\b|"
+    r"\b(?:set|put|add|give|make|need|want|keep|bring back)(?: \w+)? (?:one|a|an|some)(?: \w+){0,2}?(?: limit)?\s*(?:$|[.,;!]|\bplease\b)|"
+    r"తీ(?:స|య)\S*\s*వద్దు|తీస\S*(?:ద్దు|కండి|కు)(?!\S)|" + _UNLIMITED + r"\S*(?:\s+\S+){0,2}?\s*(?:వద్దు|ఆప|నిలిపి|नहीं|मत|न\s|बंद|रोक|हटा|ಬೇಡ|ನಿಲ್ಲಿಸ|ತೆಗೆ)|లేకుండా(?:\s+\S+){0,2}?\s*(?:వద్దు|ఆప)|"
+    r"(?:मत|न|नहीं)\s*हटा|हटा\S*\s*(?:मत|नहीं|न(?!\S))|(?:बिना|बगैर)(?:\s+\S+){1,4}?\s*(?:नहीं|मत)|ತೆಗೆ\S*\s*ಬೇಡ|ಇಲ್ಲದ\S*(?:\s+\S+){0,2}?\s*ಬೇಡ|"
+    r"(?:ఒకటి|ఒక\s*" + _NO_LIMIT_NOUN + r")\s*(?:పెట్ట|సెట్)|एक\s*(?:" + _NO_LIMIT_NOUN + r"\s*)?(?:लगा|रख|सेट)|ಒಂದು\s*(?:" + _NO_LIMIT_NOUN + r"\s*)?(?:ಹಾಕ|ಇಡ|ಸೆಟ್))",
+    re.IGNORECASE,
+)
 
 
 def _in_words(value: str, text: str) -> bool:
@@ -177,6 +202,10 @@ def check(setting: str, changes: dict[str, Any], text: str) -> dict[str, Any] | 
             if not isinstance(value, bool):
                 return name
             out[name] = value
+        elif f.kind == "int" and f.no_limit and (value is None or str(value).strip().casefold() in ("", "none", "null", "no limit", "unlimited")):   # the router's schema has no null
+            if not NO_LIMIT_WORDS.search(text) or NOT_NO_LIMIT.search(text):
+                return name   # the owner must say "no limit" themself
+            out[name] = None
         elif f.kind == "int":
             if isinstance(value, bool) or not isinstance(value, int) or not f.low <= value <= f.high or str(value) not in re.sub(r"[,\s]", "", text):
                 return name   # a number must be in what the owner said (15, "fifteen" is asked again)
@@ -246,14 +275,15 @@ def summary(spec: Setting, current: dict[str, Any], changes: dict[str, Any]) -> 
     parts = []
     for name, new in changes.items():
         label = spec.fields[name].label or name
-        old = current.get(name)
-        parts.append(f"{_show(old)} -> {_show(new)}" if len(changes) == 1 and label.casefold() == spec.label.casefold() else f"{label}: {_show(old)} -> {_show(new)}")
+        off = "no limit" if spec.fields[name].no_limit and name in current else "not set"
+        was, now = _show(current.get(name), off), _show(new, "no limit" if spec.fields[name].no_limit else "not set")
+        parts.append(f"{was} -> {now}" if len(changes) == 1 and label.casefold() == spec.label.casefold() else f"{label}: {was} -> {now}")
     return f"{spec.label}: " + "; ".join(parts)
 
 
-def _show(value: Any) -> str:
+def _show(value: Any, empty: str = "not set") -> str:
     if value is None or value == "":
-        return "not set"
+        return empty
     if isinstance(value, bool):
         return "on" if value else "off"
     return str(value)

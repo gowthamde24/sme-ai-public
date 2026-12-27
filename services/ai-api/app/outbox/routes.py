@@ -535,6 +535,7 @@ def dispatch(ctx: OwnerAdmin, runtime: RuntimeDep) -> DispatchOut:
 # ------------------------------------------------------------------------------------------------ settings
 @router.get("/outbox/settings", response_model=OutboxSettingsOut)
 def get_settings(ctx: OwnerAdmin, runtime: RuntimeDep) -> OutboxSettingsOut:
+    """The message settings: automatic sending, the most messages to one customer a day (null = no limit) and the quiet hours."""
     return OutboxSettingsOut.model_validate(
         _repo(runtime).get_settings(ctx.principal.token, ctx.tenant.id)
     )
@@ -544,7 +545,7 @@ def get_settings(ctx: OwnerAdmin, runtime: RuntimeDep) -> OutboxSettingsOut:
 def put_settings(
     body: OutboxSettingsIn, ctx: OwnerStrong, runtime: RuntimeDep
 ) -> OutboxSettingsOut:
-    """Automatic sending on or off (off by default), the per-customer daily limit and, optionally, the quiet hours (start 19 to 23, end 7 to 10, India time; a field left out keeps its value).
+    """Automatic sending on or off (off by default), the per-customer daily limit (1 or more; null = no limit) and, optionally, the quiet hours (start 19 to 23, end 7 to 10, India time; a field left out keeps its value).
     Owner, with a second factor."""
     repository = _repo(runtime)
     repository.set_settings(

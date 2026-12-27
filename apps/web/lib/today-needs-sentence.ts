@@ -43,6 +43,8 @@ export function needsSentence(item: NeedsSentenceItem, w: Words, when: (iso: str
       return has("prices") ? word("prices") : null;
     case "whatsapp_payment_needed":
       return has("payment") ? word("payment") : null;
+    case "auto_replies_paused":
+      return has("replies_paused") ? word("replies_paused") : null;
     case "support_asks":
       return has("support") ? fill(word("support"), { brand: BRAND_NAME }) : null;
     case "crm_push_failing":

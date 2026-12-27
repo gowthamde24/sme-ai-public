@@ -8,11 +8,13 @@ import { fmtMinutes } from "@/lib/jobs/clock";
 import { EVENING_HOURS, type SchedulerSettings } from "@/lib/api/scheduler";
 import { QUIET_END, QUIET_START, type OutboxSettings } from "@/lib/api/outbox";
 
+import { dailyChoices, dailyFromForm, dailyText, dailyToForm, NO_LIMIT, OWN } from "@/lib/limits/daily";
+
 import { cardBox } from "../Card";
 import { JobChip } from "../ds/JobChip";
 import { Tick } from "../ds/Tick";
 import { PillSelect } from "../jobs/detail/SettingLines";
-import { SelectField } from "../settings/simple/fields";
+import { SelectField, TextField } from "../settings/simple/fields";
 import { makeT, type Say } from "../words";
 import { errorLine, okLine, primary } from "../visits/styles";
 import {
@@ -25,7 +27,6 @@ import type { AgentResult, AgentSettingsActions } from "./types";
 
 const range = (r: { min: number; max: number }) =>
   Array.from({ length: r.max - r.min + 1 }, (_, i) => String(r.min + i));
-const LIMITS = range({ min: 1, max: 20 });
 const QUIET_STARTS = range(QUIET_START);
 const QUIET_ENDS = range(QUIET_END);
 const EVENING = range(EVENING_HOURS);
@@ -116,7 +117,7 @@ function fromRecord(
 ): AutoValues {
   return {
     auto: sending.auto_send_enabled,
-    limit: String(sending.per_customer_daily_limit),
+    limit: dailyToForm(sending.per_customer_daily_limit),
     quietStart: String(sending.quiet_hours_start),
     quietEnd: String(sending.quiet_hours_end),
     evening: reminders?.reminder_evening_enabled ?? false,
@@ -159,6 +160,7 @@ export function AutomationSimple({
   const [isDefault, setIsDefault] = React.useState(
     reminders?.is_default ?? false,
   );
+  const [own, setOwn] = React.useState(false); // "Own number" was chosen: the field for it is open
   const [busy, setBusy] = React.useState(false);
   const [results, setResults] = React.useState<AgentResult[]>([]);
   const [justSaved, setJustSaved] = React.useState(false);
@@ -180,6 +182,7 @@ export function AutomationSimple({
       v.noShowMinutes !== base.noShowMinutes ||
       v.confirm !== base.confirm);
   const dirty = sendingDirty || quietDirty || remindersDirty;
+  const limit = dailyFromForm(v.limit); // undefined: the number being written is not one yet
 
   async function run(call: () => Promise<AgentResult>): Promise<AgentResult> {
     try {
@@ -190,7 +193,7 @@ export function AutomationSimple({
   }
 
   async function saveAll() {
-    if (busy || !dirty) return;
+    if (busy || !dirty || limit === undefined) return;
     setBusy(true);
     setResults([]);
     setJustSaved(false);
@@ -202,11 +205,11 @@ export function AutomationSimple({
       const r = await run(() =>
         actions.saveSending({
           auto_send_enabled: v.auto,
-          per_customer_daily_limit: Number(v.limit),
+          per_customer_daily_limit: limit,
         }),
       );
       out.push(r);
-      if (r.ok) record = { ...record, auto: v.auto, limit: v.limit };
+      if (r.ok) record = { ...record, auto: v.auto, limit: dailyToForm(limit) };
     }
     if (quietDirty && !failed()) {
       const r = await run(() =>
@@ -214,7 +217,7 @@ export function AutomationSimple({
           quiet_hours_start: Number(v.quietStart),
           quiet_hours_end: Number(v.quietEnd),
           auto_send_enabled: record.auto,
-          per_customer_daily_limit: Number(record.limit),
+          per_customer_daily_limit: limit, // the one on record: either it did not change, or it was saved a moment ago
         }),
       );
       out.push(r);
@@ -249,6 +252,10 @@ export function AutomationSimple({
       }
     }
     setBase(record);
+    if (sendingDirty && !failed()) {
+      setV((cur) => ({ ...cur, limit: record.limit }));
+      setOwn(false);
+    }
     setBusy(false);
     setResults(out);
     setJustSaved(out.length > 0 && out.every((r) => r.ok));
@@ -303,16 +310,24 @@ export function AutomationSimple({
         <Sentence
           id="limit"
           labels={{ limit: t("auto.f.limit") }}
-          template={t("jobs.auto.line.limit")}
+          template={t(!own && v.limit === NO_LIMIT ? "jobs.auto.line.limit.none" : "jobs.auto.line.limit")}
           pills={{
             limit: {
-              value: v.limit,
-              options: LIMITS,
-              text: (o) => o,
-              onChange: (o) => set({ limit: o }),
+              value: own ? OWN : v.limit,
+              options: dailyChoices(base.limit),
+              text: (o) => dailyText(o, t),
+              onChange: (o) => {
+                setOwn(o === OWN);
+                set({ limit: o !== OWN ? o : v.limit === NO_LIMIT ? "" : v.limit });
+              },
             },
           }}
         />
+        {own ? (
+          <div className="max-w-xs">
+            <TextField label={t("agentset.limit.own.label")} hint={limit === undefined ? t("agentset.limit.own.bad") : null} value={v.limit} inputMode="numeric" maxLength={7} aria-invalid={limit === undefined} onChange={(o) => set({ limit: o })} />
+          </div>
+        ) : null}
       </section>
 
       <section
@@ -480,7 +495,7 @@ export function AutomationSimple({
           <button
             type="button"
             onClick={() => void saveAll()}
-            disabled={busy || !dirty}
+            disabled={busy || !dirty || limit === undefined}
             className={`${primary} jb-press`}
           >
             {busy ? t("today.act.working") : t("agentset.save")}

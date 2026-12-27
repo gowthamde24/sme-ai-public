@@ -332,7 +332,7 @@ function PhoneBar({ words, language, businessLang }: { words: Words; language: s
           />
           {text.trim() !== "" ? (
             <button type="submit" data-part="phone-send" aria-label={t("tv6.send")} className="grid size-12 shrink-0 place-items-center rounded-md bg-brand text-on-brand">
-              <ArrowUp aria-hidden="true" className="size-5" />
+              <ArrowUp aria-hidden="true" className="size-5 shrink-0" />
             </button>
           ) : null}
           <button

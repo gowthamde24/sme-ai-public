@@ -32,6 +32,7 @@ def out(**over: Any) -> dict[str, Any]:
         (out(status="blocked", reason="no_inbound_window"), "no_inbound_window", "send_template"),
         (out(status="blocked", reason="stopped"), "stopped", "none"),
         (out(status="blocked", reason="daily_limit"), "daily_limit", "wait"),
+        (out(status="blocked", reason="auto_limit"), "auto_limit", "none"),
         (out(status="blocked", reason="no_opt_in"), "no_opt_in", "open_consent"),
         (out(status="blocked", reason="a_word_we_do_not_know"), "a_word_we_do_not_know", "none"),
         (out(status="needs_approval", reason="money"), "needs_approval", "open_approvals"),

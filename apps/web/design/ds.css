@@ -567,6 +567,9 @@
     [data-ui="v2"][data-ds="6"] .ds-do { min-height: var(--dk-ctl-h) !important; border-radius: 8px!important; padding-inline: 14px !important; font-size: var(--dk-body) !important; }
   }
 }
+/* An icon-only orange button (the Today command bar's send arrow, owner 27 Dec 2026: "the arrow is drawn as a dot"): the desktop rule above gives every .ds-do 14 px of side padding, which left 16 px inside a 44 px button and squeezed the 20 px icon. Icon-only ones have no padding and their icon never shrinks. */
+[data-ui="v2"][data-ds="6"] .ds-do[data-icon-only] { padding: 0 !important; min-width: 44px !important; }
+[data-ui="v2"][data-ds="6"] .ds-do[data-icon-only] > svg { flex: none; }
 /* ---- Reports (design system v6, c2/ds-reports-v2): the glossy charts, the donut's swatches and the busiest-times heatmap. Only classes and variables of the Reports page. ---- */
 [data-ui="v2"][data-ds="6"] [data-part="reports-v6"] {
   --ds-ch-enq-1: #fdba74;

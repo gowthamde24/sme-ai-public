@@ -135,7 +135,7 @@ describe("Settings > Automation under JOBS: sentences with the choice inside", (
       "90 minutes before the visit",
       "2 hours before the visit",
     ]);
-    expect(text("At most … messages per customer a day")).toHaveLength(20);
+    expect(text("At most … messages per customer a day")).toEqual(["3", "5", "10 (Recommended)", "20", "50", "100", "No limit", "Own number"]);
   });
   it("the did-not-come choice is under More choices (a closed details), off unless switched on", () => {
     view();
@@ -328,7 +328,7 @@ describe("ONE Save: only what changed, through the same three actions", () => {
     const a = view();
     fireEvent.click(screen.getByRole("checkbox", { name: /Let my assistant/ }));
     fireEvent.change(pill("At most … messages per customer a day"), {
-      target: { value: "6" },
+      target: { value: "20" },
     });
     fireEvent.change(pill("Stay quiet from … to … (India time) (1)"), {
       target: { value: "23" },
@@ -337,13 +337,13 @@ describe("ONE Save: only what changed, through the same three actions", () => {
     await press();
     expect(a.saveSending).toHaveBeenCalledWith({
       auto_send_enabled: true,
-      per_customer_daily_limit: 6,
+      per_customer_daily_limit: 20,
     });
     expect(a.saveQuietHours).toHaveBeenCalledWith({
       quiet_hours_start: 23,
       quiet_hours_end: 9,
       auto_send_enabled: true,
-      per_customer_daily_limit: 6,
+      per_customer_daily_limit: 20,
     });
     expect(a.saveReminders).toHaveBeenCalledWith(
       expect.objectContaining({

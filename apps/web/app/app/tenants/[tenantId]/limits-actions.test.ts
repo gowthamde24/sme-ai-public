@@ -34,7 +34,7 @@ describe("Settings > Limits: make a limit tighter (the Owner only)", () => {
     expect(h.put).not.toHaveBeenCalled();
   });
   it("a body that is not tighter in SHAPE (a switch on, an unknown key, nothing), a bad id and the screens off are refused first", async () => {
-    for (const bad of [{ messages_alone: true }, { role: "owner" }, {}, null, { message_daily_limit: 99 }]) expect(await putLimitsAction(T, bad)).toEqual({ ok: false, error: "invalid" });
+    for (const bad of [{ messages_alone: true }, { role: "owner" }, {}, null, { message_daily_limit: 0 }]) expect(await putLimitsAction(T, bad)).toEqual({ ok: false, error: "invalid" });
     expect(await putLimitsAction("nope", { messages_alone: false })).toEqual({ ok: false, error: "invalid" });
     vi.stubEnv("APP_V4", "");
     expect(await putLimitsAction(T, { messages_alone: false })).toEqual({ ok: false, error: "not_available" });

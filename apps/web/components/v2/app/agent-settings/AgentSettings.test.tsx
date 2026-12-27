@@ -21,7 +21,7 @@ describe("automatic sending", () => {
     expect(screen.getByText("Your assistant sends routine replies by itself. Anything about money, complaints or calls waits for you.")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Your assistant may send routine replies by itself" })).not.toBeChecked();
     expect(screen.getByText("Off: new messages wait for you to approve them. Messages you approve still go out.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Messages per customer per day")).toHaveValue(3);
+    expect(screen.getByLabelText("Messages per customer per day")).toHaveValue("3");
     expect(screen.getByText("Saving needs your two-step code first (sign in again with it).")).toBeInTheDocument();
   });
   it("turning it on says what that means, and saving sends exactly the two settings", async () => {
@@ -42,10 +42,22 @@ describe("automatic sending", () => {
     expect(within(screen.getByRole("alert")).getByRole("link", { name: "Open Security" })).toHaveAttribute("href", "/app/security");
     expect(screen.getByRole("checkbox", { name: /Your assistant may send/ })).toBeChecked();
   });
-  it.each(["0", "21", "2.5", ""])("a daily limit of %j cannot be saved", (v) => {
+  it.each(["0", "1000001", "2.5", ""])("a daily limit of %j cannot be saved", (v) => {
     render(<SendingForm words={WORDS} settings={SETTINGS} save={ok("x")} />);
-    fireEvent.change(screen.getByLabelText("Messages per customer per day"), { target: { value: v } });
+    fireEvent.change(screen.getByLabelText("Messages per customer per day"), { target: { value: "own" } });
+    fireEvent.change(screen.getByLabelText("How many messages a day"), { target: { value: v } });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+  it("a number of their own and no limit are saved as they are", async () => {
+    const save = ok("Saved.");
+    render(<SendingForm words={WORDS} settings={SETTINGS} save={save} />);
+    fireEvent.change(screen.getByLabelText("Messages per customer per day"), { target: { value: "own" } });
+    fireEvent.change(screen.getByLabelText("How many messages a day"), { target: { value: "250" } });
+    await click("Save");
+    expect(save).toHaveBeenLastCalledWith({ auto_send_enabled: false, per_customer_daily_limit: 250 });
+    fireEvent.change(screen.getByLabelText("Messages per customer per day"), { target: { value: "none" } });
+    await click("Save");
+    expect(save).toHaveBeenLastCalledWith({ auto_send_enabled: false, per_customer_daily_limit: null });
   });
   it("a double press saves once while the first is out", async () => {
     let finish!: (v: { ok: true; message: string }) => void;

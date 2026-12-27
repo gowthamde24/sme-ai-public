@@ -47,7 +47,7 @@ Status: **built and tested** (migration `20261231410000_al_activity_and_limits.s
              { "kind": "message_sensitive", "...": "always asks (money, a promise, a complaint)" },
              { "kind": "call_prices" | "call_visits" | "call_media" | "call_dues", "field": "<same word>", "mode": "alone" | "needs_ok", "locked": false, "can_tighten": true, "source": "assistant_settings" },
              { "kind": "quote_send" | "price_change" | "payment" | "delete_data", "field": null, "mode": "needs_ok", "locked": true, "locked_reason": "always_asks", "can_tighten": false, "source": "policy" } ],
-  "caps": [ { "key": "messages_per_customer_per_day", "field": "message_daily_limit", "value": 3, "unit": "messages", "can_tighten": true },
+  "caps": [ { "key": "messages_per_customer_per_day", "field": "message_daily_limit", "value": 10, "unit": "messages", "can_tighten": true },
             { "key": "call_discount_percent", "field": "call_discount_percent", "value": 10, "unit": "percent", "can_tighten": true },
             { "key": "call_big_order_paise", "field": "call_big_order_paise", "value": null, "unit": "paise", "can_tighten": true } ],
   "quiet_hours": { "messages": { "start_hour": 21, "end_hour": 9, "field": "message_quiet_hours", "source": "outbox_settings" },
@@ -73,7 +73,7 @@ Body: any of these, nothing else (an unknown or wrongly shaped field is `422`), 
   "call_big_order_paise": 1000000,
   "call_hours": { "days": [1,2,3], "from_minute": 600, "to_minute": 1080 } }
 ```
-- Only the tighter direction is accepted: a switch or permission can only be `false`; `message_daily_limit` 1..20 and not above the current; `call_discount_percent` 0..50 and not above the current; `call_big_order_paise` not above the current (any value where there was none); quiet hours may start earlier (19..23) and end later (7..10); call days must be a subset, `from_minute` not earlier and `to_minute` not later (multiples of 15, 540..1260, from < to). A value equal to today's is accepted and changes nothing.
+- Only the tighter direction is accepted: a switch or permission can only be `false`; `message_daily_limit` a whole number from 1 and not above the current (any number where there was no limit); `call_discount_percent` 0..50 and not above the current; `call_big_order_paise` not above the current (any value where there was none); quiet hours may start earlier (19..23) and end later (7..10); call days must be a subset, `from_minute` not earlier and `to_minute` not later (multiples of 15, 540..1260, from < to). A value equal to today's is accepted and changes nothing.
 - **All or nothing.** If one item cannot be applied, none is, and nothing changes.
 - Answer `200`: the new `GET /limits` body. Errors:
   - `422 would_loosen` (with `field`): "Limits can only be made tighter here."
@@ -100,5 +100,5 @@ Read-only, no migration (computed by the API from the json `app.limits_json` alr
 * CALLS: the hours the placing code uses (`app.outreach_hours`: the call settings' hours, else the assistant's call hours, else Mon-Sat 10:00 to 19:00) cut to the fixed legal window 10:00 to 21:00 (`from_minute`/`to_minute` are minutes after midnight; `days` 1 = Monday .. 7 = Sunday). `narrowed_by` says what set the edges (`law` when the legal window cut them). Hours wholly outside the legal window give an EMPTY window (`from_minute == to_minute`): no call goes.
 * NOT part of `effective` (per employee or per kind of call; the notes say so): an AI employee's own hours (they hold only the task calls that employee makes, the call is held, not handed to the main assistant) and INCOMING calls, which are answered at any hour (the answering gate is never given hours).
 * The web line: "No messages between {quiet_start_hour} and {quiet_end_hour}. No calls outside {from} to {to}."
-* Messages per customer per day: one stored value, `outbox_settings.per_customer_daily_limit` (1-20, default 3). The real editor is `PUT /outbox/settings` (can raise or lower; second factor). `PUT /limits {message_daily_limit}` writes the same column but can only LOWER it (a higher value: 422 `would_loosen`).
+* Messages per customer per day: one stored value, `outbox_settings.per_customer_daily_limit` (the shop's own choice: any whole number from 1, or `null` = no limit; default 10 since migration 20261231998844; it was 3). The cap's `value` is `null` for no limit. A guard that is not a setting and is not shown stops what the assistant or the system sends by itself at 100 messages a day to one customer (reason `daily_limit`). A reply a person typed in an open 24-hour chat counts but is not refused for it. The real editor is `PUT /outbox/settings` (can raise or lower; second factor). `PUT /limits {message_daily_limit}` writes the same column but can only LOWER it (a higher value: 422 `would_loosen`).
 * Tone/style: see reports/style-tone-and-windows-map-2dec.md (one editor, `talk_training.doc.tone`; which stored value a call reads and the precedence).
