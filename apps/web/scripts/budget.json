@@ -1,5 +1,5 @@
 {
-  "_comment": "ADR 0060 decision 5. Baseline = the gzip size of every <script src> of an empty Next route, measured at Stage 0. Allowance = what a public page may add. Change these only with the owner's approval.",
+  "_comment": "ADR 0060 decision 5. Baseline = the gzip size of every <script src> of an empty Next route, measured at Stage 0. Allowance = what a public page may add. Change these only with the owner's approval. Catalogue raised 182,100 to 184,000 on 28 Dec 2026 for Select (its button and the loader of its lazy part cost 0.5 KB; main was 181,628, the lazy version 182,141): approved by the owner in C2's window: \"Yes, raise the Catalogue page limit from 182,100 to 184,000 bytes.\" Their condition: the site must stay fast on laptop and phone (a measurement task, no other ceiling is raised without a measured reason).",
   "route": "/landing",
   "baselineGzipBytes": 177009,
   "allowanceGzipBytes": 40000,
@@ -19,7 +19,7 @@
       "/app/tenants/[tenantId]/page": 207000,
       "/app/tenants/[tenantId]/outbox/page": 189200,
       "/app/tenants/[tenantId]/visits/page": 189500,
-      "/app/tenants/[tenantId]/catalogue/page": 182100,
+      "/app/tenants/[tenantId]/catalogue/page": 184000,
       "/app/tenants/[tenantId]/catalogue/new/page": 191800,
       "/app/tenants/[tenantId]/catalogue/[itemId]/edit/page": 191800,
       "/app/tenants/[tenantId]/settings/page": 192800,
