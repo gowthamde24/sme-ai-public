@@ -169,7 +169,7 @@ class FakeCatalogue:
         if gst_included is False and gst_bps is None:
             return {"ok": False, "reason": "rate_needed", "preview": preview}
         counts = {"ok": True, "preview": preview, "replace_answered": replace_answered, "catalogue": len(self.items), "entries": 0, "lists": 0, "list_prices": 0, "already_answered": 0}
-        return counts if preview else counts | {"changed": {"catalogue": len(self.items), "entries": 0, "lists": 0}}
+        return counts if preview else counts | {"changed": {"catalogue": len(self.items), "entries": 0, "lists": 0}, "quotes_updated": self.quotes_updated, "quotes_missing": self.quotes_missing}
 
     def prices_gst_summary(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         self._log("prices_gst_summary", token, {"p_tenant_id": str(tenant_id)})

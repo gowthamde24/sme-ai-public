@@ -5,18 +5,29 @@
 --      sell" entry; one link per item and one per product; RLS enabled and forced, every member reads (app.my_tenant_ids), no client writes (only app.quote_prices_follow).
 --      The first time an item is quote-ready a product is made for it: sku 'ITEM-' || the first 8 hex of the item id (the whole id when those are taken), name = the item's
 --      name, unit = the item's selling unit when it is a quote unit (a material's bag, box, sq ft ...) and the business type allows it, else piece.
---    * QUOTE-READY: the item has a price AND gst_bps AND gst_included AND min_qty (998869; a NULL is "not said" and is never defaulted). A price above Rs 10 lakh cannot be in
---      the quote store (price_list_items.unit_price_paise): it is named 'price_too_high'.
+--    * ONE GST RULE, app.gst_kind(gst_bps, gst_included): 'none' (gst_bps 0, "we do not charge GST", whatever gst_included says), 'included' (gst_included true),
+--      'extra' (gst_included false and gst_bps > 0), 'not_answered' (both null), 'unclear' (anything else). Quote readiness, public.prices_gst_summary and the price
+--      reply reader (app.price_reply_sources, patched exact-once with no change of behaviour) all use it, so they can never differ.
+--    * QUOTE-READY: a price AND min_qty AND a GST answer with a rate: 'none' (tax_bps 0, tax_included = gst_included or false), 'included' with gst_bps, or 'extra'
+--      (998869; a NULL is "not said" and is never defaulted). Missing: 'gst' (no rate), 'gst_included' (a rate above 0 without the answer), 'min_qty', 'price'. A price above
+--      Rs 10,00,000 cannot be in the quote store (price_list_items.unit_price_paise): it stays in quotes_missing as 'price_too_high', never dropped silently.
+--    * A shop's own price list (CSV import, its own products and SKUs) stays: every new version copies its rows. A linked item always gets its OWN product (sku ITEM-...),
+--      even when a product of the same name exists: nothing is merged by name, the two are separate rows of the version (a person picks which one a quote line means).
 --    * app.quote_prices_follow(tenant, items[{kind, id}], actor): ONE new price_list_version of the shop's price list (the oldest one; 'Prices' is made when there is none) that
 --      copies every row of the latest version (breaks included) and applies the items of the call: a linked quote-ready item gets unit_price_paise = its price,
 --      minimum_order_quantity = min_qty, tax_bps = gst_bps and the NEW column price_list_items.tax_included = gst_included; a linked item that is not quote-ready any more
 --      leaves. effective_from = today in India (never before the latest version's date), content_sha256 = app.quote_content_hash of app.quote_price_version_normalised (which
 --      now carries tax_included only where it is true, so every existing version normalises and hashes exactly as before). Nothing changes for the quote store: no version.
 --      No version either when the quote or catalogue module is off for the business, when the last row would leave (a version holds 1 to 1000 rows) or past 1000 rows.
---      Called by public.prices_set and public.price_quote_fields_set after a successful save (patched, exact text, exactly once), and by the item, product and material
---      pages after a changed price (public.catalogue_item_save, catalogue_product_save, catalogue_material_save).
+--      Called by public.prices_set and public.price_quote_fields_set after a successful save, by public.prices_gst_shop (apply, not preview) with the rows it changed
+--      (ONE version for the whole answer), by public.catalogue_price_undo (the undone price follows; its answer stays the item), and by the item, product and material
+--      pages after a changed price (public.catalogue_item_save, catalogue_product_save, catalogue_material_save). Every call takes the version lock of
+--      app.quote_create_price_version, so two saves at once write version N+1 and N+2, one after the other, and the second copies the first's rows.
 --    * Their answers: quotes_updated true when a version was written; quotes_missing [{kind, id, missing: ['gst', 'gst_included', 'min_qty', 'price' | 'price_too_high']}]
---      for the catalogue items and entries of the call that are not quote-ready. Every rule of both functions is kept.
+--      for the catalogue items and entries of the call that are not quote-ready; when no version is written, quotes_reason (a closed code, never silent):
+--      'quotes_off' (the quotes or catalogue module is off), 'none_ready' (no item of the call is in or comes into the quote store), 'unchanged' (the store already
+--      says this), 'last_row' (the version would be empty: the old one stays), 'too_many_rows' (more than 1000 rows). The save itself has succeeded in every case.
+--      Every rule of the calling functions is kept.
 --    * A quote keeps its pinned price_list_version for ever (versions are immutable): a sent or saved quote never changes; a new quote uses the newest version.
 -- C. QUOTES FOR PRICES THAT INCLUDE GST (engine 1.1.0 is unchanged: it has tax_mode 'inclusive', line net = round(gross / (1 + rate)), tax = gross - net).
 --    * app.quote_build (patched): when EVERY line of the quote comes from a row with tax_included true, the request's policy says tax_mode 'inclusive' and the database's own
@@ -30,7 +41,8 @@
 --    public.prices_gst_shop counts them: {included (gst_included true), extra (gst_included false and gst_bps > 0), none (gst_bps 0), not_answered (both null),
 --    unclear (anything else), answer}. answer = {kind: included | extra | none, gst_bps} when every answered row (all but not_answered) gives the same answer (extra: the
 --    same rate too; included: gst_bps is the one rate they share, else null; none: 0), else null (also when nothing is answered).
--- WAY BACK (a new migration): drop public.prices_gst_summary; put the inline price lines back into catalogue_product_save / catalogue_material_save and drop their price_apply and follow blocks; drop the
+-- WAY BACK (a new migration): restore app.price_reply_sources, public.prices_gst_shop and public.catalogue_price_undo from their present texts; drop public.prices_gst_summary
+-- and app.gst_kind; put the inline price lines back into catalogue_product_save / catalogue_material_save and drop their price_apply and follow blocks; drop the
 -- follow line of catalogue_item_save; put the answers of prices_set ('quotes_updated', false, no quotes_missing) and price_quote_fields_set back; take the two patches of
 -- create_quote_draft and quote_build and the tax_included part of quote_price_version_normalised back (only while no quote is inclusive: an inclusive quote's lines need the
 -- wider CHECK); restore the quote_lines CHECK; drop app.quote_prices_follow and public.price_item_links (the automatic products and the versions stay: they are quote history);
@@ -65,6 +77,17 @@ create trigger price_item_links_forbid_tenant_id_change before update on public.
 create trigger price_item_links_guard_immutable before update on public.price_item_links for each row execute function app.guard_immutable_record();   -- a link never changes
 create trigger audit_price_item_links after insert or update or delete on public.price_item_links for each row execute function app.audit_row_change('price_item_link');
 
+-- the one GST rule (the price replies' of 998869): rate 0 is "no GST" whatever gst_included says
+create function app.gst_kind(p_gst_bps integer, p_gst_included boolean) returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when p_gst_bps = 0 then 'none' when p_gst_included then 'included' when p_gst_included is false and p_gst_bps > 0 then 'extra'
+              when p_gst_included is null and p_gst_bps is null then 'not_answered' else 'unclear' end
+$$;
+revoke all on function app.gst_kind(integer, boolean) from public, anon, authenticated, service_role;
+
 create function app.quote_prices_follow(p_tenant uuid, p_items jsonb, p_actor uuid) returns jsonb
 language plpgsql
 security definer
@@ -78,6 +101,7 @@ declare
   v_inc     boolean;
   v_min     integer;
   v_unit    text;
+  v_kind    text;
   v_miss    text[];
   v_missing jsonb := '[]'::jsonb;
   v_store   boolean;
@@ -115,8 +139,11 @@ begin
         from public.sell_entries e2 where e2.tenant_id = p_tenant and e2.id = r.id and e2.removed_at is null and e2.style <> 'pricelist';
     end if;
     continue when v_name is null;   -- not this shop's, removed, or a price-list entry: the calling save has refused it already
-    v_miss := array_remove(array[case when v_bps is null then 'gst' end, case when v_inc is null then 'gst_included' end, case when v_min is null then 'min_qty' end,
+    v_kind := app.gst_kind(v_bps, v_inc);
+    v_miss := array_remove(array[case when v_bps is null then 'gst' end, case when v_kind in ('not_answered', 'unclear') and v_inc is null then 'gst_included' end,
+                                 case when v_min is null then 'min_qty' end,
                                  case when v_price is null then 'price' when v_price > 100000000 then 'price_too_high' end], null);
+    v_inc := case when v_kind = 'none' then coalesce(v_inc, false) else v_inc end;   -- rate 0: no GST to include or add
     if cardinality(v_miss) > 0 then
       v_missing := v_missing || jsonb_build_array(jsonb_build_object('kind', r.kind, 'id', r.id, 'missing', to_jsonb(v_miss)));
     end if;
@@ -145,7 +172,7 @@ begin
     end if;
   end loop;
   if not v_store or cardinality(v_touch) = 0 then
-    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing);
+    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing, 'quotes_reason', case when v_store then 'none_ready' else 'quotes_off' end);
   end if;
 
   -- the shop's price list (the oldest, as app.quote_create_price_version picks it) and its latest version
@@ -171,10 +198,10 @@ begin
                             order by (x ->> 'sku') collate "C"), '[]'::jsonb)
     into v_norm from jsonb_array_elements(v_rows) x;
   if v_prev is not null and v_norm = app.quote_price_version_normalised(p_tenant, v_prev) then
-    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing);   -- nothing changes for the quote store
+    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing, 'quotes_reason', 'unchanged');   -- nothing changes for the quote store
   end if;
-  if jsonb_array_length(v_rows) not between 1 and 1000 then
-    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing);   -- a version holds 1 to 1000 rows: the last row cannot leave, row 1001 cannot come
+  if jsonb_array_length(v_rows) not between 1 and 1000 then   -- a version holds 1 to 1000 rows: the last row cannot leave, row 1001 cannot come
+    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing, 'quotes_reason', case when jsonb_array_length(v_rows) = 0 then 'last_row' else 'too_many_rows' end);
   end if;
   if v_list is null then
     v_list := gen_random_uuid();
@@ -220,8 +247,7 @@ begin
        and exists (select 1 from public.sell_list_columns c where c.tenant_id = l.tenant_id and c.list_id = l.id and c.removed_at is null and c.role = 'price')
   ), k as (
     -- the same three answers as the price replies (998869): rate 0 is "no GST" whatever gst_included says
-    select case when bps = 0 then 'none' when inc then 'included' when inc is false and bps > 0 then 'extra'
-                when inc is null and bps is null then 'not_answered' else 'unclear' end as kind, bps
+    select app.gst_kind(bps, inc) as kind, bps
       from r
   )
   select jsonb_build_object(
@@ -262,8 +288,7 @@ begin$b$),
     (3, 'public.prices_set(uuid,uuid,jsonb)',
      $a$  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', false, 'ok', true, 'items', v_rows);$a$,
      $b$  v_q := app.quote_prices_follow(p_tenant_id, v_rows, v_uid);   -- 998870: the quote store follows the saved prices
-  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', v_q -> 'quotes_updated', 'ok', true, 'items', v_rows,
-                              'quotes_missing', v_q -> 'quotes_missing');$b$),
+  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'ok', true, 'items', v_rows) || v_q;   -- quotes_updated, quotes_missing, quotes_reason$b$),
     (4, 'public.price_quote_fields_set(uuid,uuid,jsonb)', $a$  v_out    jsonb;
 begin$a$, $b$  v_out    jsonb;
   v_q      jsonb;
@@ -271,8 +296,7 @@ begin$b$),
     (5, 'public.price_quote_fields_set(uuid,uuid,jsonb)',
      $a$  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'ok', true, 'items', v_rows);$a$,
      $b$  v_q := app.quote_prices_follow(p_tenant_id, v_rows, v_uid);   -- 998870: the quote store follows GST, GST included and the minimum quantity
-  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', v_q -> 'quotes_updated', 'ok', true, 'items', v_rows,
-                              'quotes_missing', v_q -> 'quotes_missing');$b$),
+  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'ok', true, 'items', v_rows) || v_q;   -- quotes_updated, quotes_missing, quotes_reason$b$),
     (6, 'public.price_quote_fields_set(uuid,uuid,jsonb)',
      $a$    return jsonb_build_object('request_id', p_request_id, 'replayed', false, 'ok', false,$a$,
      $b$    return jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', false, 'ok', false,$b$),
@@ -360,7 +384,52 @@ $b$),
     (19, 'public.create_quote_draft(uuid,uuid,text,text,text,text,text)',
      $a$(l ->> 'subtotal')::bigint, (l ->> 'subtotal')::bigint, (l ->> 'tax')::bigint, (l ->> 'subtotal')::bigint + (l ->> 'tax')::bigint,$a$,
      $b$(l ->> 'subtotal')::bigint, coalesce((l ->> 'net')::bigint, (l ->> 'subtotal')::bigint), (l ->> 'tax')::bigint,
-       coalesce((l ->> 'net')::bigint, (l ->> 'subtotal')::bigint) + (l ->> 'tax')::bigint,$b$)
+       coalesce((l ->> 'net')::bigint, (l ->> 'subtotal')::bigint) + (l ->> 'tax')::bigint,$b$),
+    -- (1) the shop's one GST question follows too: ONE version for the rows it changed (the preview writes nothing)
+    (20, 'public.prices_gst_shop(uuid,boolean,boolean,integer,boolean)', $a$  v_list_changed bigint := 0;
+begin$a$, $b$  v_list_changed bigint := 0;
+  v_follow jsonb := '[]'::jsonb;
+  v_q      jsonb := '{}'::jsonb;
+begin$b$),
+    (21, 'public.prices_gst_shop(uuid,boolean,boolean,integer,boolean)',
+     $a$    -- only the two GST fields: a minimum quantity (a wholesale price) is never touched by the shop's question
+$a$, $b$    -- only the two GST fields: a minimum quantity (a wholesale price) is never touched by the shop's question
+    -- 998870: the items and entries this answer changes (the same rows as the updates below), for the quote store
+    select coalesce(jsonb_agg(x), '[]'::jsonb) into v_follow from (
+      select jsonb_build_object('kind', 'catalogue', 'id', i.id) as x from public.catalogue_items i
+       where i.tenant_id = p_tenant_id and (v_all or (i.gst_included is null and i.gst_bps is null)) and (i.gst_bps, i.gst_included) is distinct from (p_gst_bps, p_gst_included)
+      union all
+      select jsonb_build_object('kind', 'entry', 'id', e.id) from public.sell_entries e
+       where e.tenant_id = p_tenant_id and e.removed_at is null and e.style <> 'pricelist' and (v_all or (e.gst_included is null and e.gst_bps is null))
+         and (e.gst_bps, e.gst_included) is distinct from (p_gst_bps, p_gst_included)) f;
+$b$),
+    (22, 'public.prices_gst_shop(uuid,boolean,boolean,integer,boolean)', $a$    get diagnostics v_list_changed = row_count;
+  end if;$a$, $b$    get diagnostics v_list_changed = row_count;
+    v_q := app.quote_prices_follow(p_tenant_id, v_follow, v_uid);   -- 998870: one version for the whole answer
+  end if;$b$),
+    (23, 'public.prices_gst_shop(uuid,boolean,boolean,integer,boolean)',
+     $a$else jsonb_build_object('changed', jsonb_build_object('catalogue', v_cat_changed, 'entries', v_ent_changed, 'lists', v_list_changed)) end;$a$,
+     $b$else jsonb_build_object('changed', jsonb_build_object('catalogue', v_cat_changed, 'entries', v_ent_changed, 'lists', v_list_changed)) || v_q end;$b$),
+    -- the 30-day price undo follows as well (its answer stays the item)
+    (24, 'public.catalogue_price_undo(uuid,uuid)', $a$  return app.catalogue_item_json(v_cur);$a$,
+     $b$  perform app.quote_prices_follow(p_tenant_id, jsonb_build_array(jsonb_build_object('kind', 'catalogue', 'id', p_item_id)), v_uid);   -- 998870: the quote store follows
+  return app.catalogue_item_json(v_cur);$b$),
+    -- (2) the price reply reader uses the one GST rule (no change of behaviour: the same five answers)
+    (25, 'app.price_reply_sources(uuid)', $a$                when x1.gst_bps = 0 then 'none'                                -- "we do not charge GST"
+                when x1.gst_included then 'included'
+                when not x1.gst_included and x1.gst_bps > 0 then 'extra' end as gst,$a$,
+     $b$                else nullif(nullif(app.gst_kind(x1.gst_bps, x1.gst_included), 'not_answered'), 'unclear') end as gst,   -- 998870: the one GST rule$b$),
+    (26, 'app.price_reply_sources(uuid)', $a$                when x1.gst_bps = 0 or x1.gst_included or (not x1.gst_included and x1.gst_bps > 0) then null
+                when x1.gst_included is null and x1.gst_bps is null then 'gst_not_said'
+                else 'gst_unclear' end as own,$a$,
+     $b$                else case app.gst_kind(x1.gst_bps, x1.gst_included) when 'not_answered' then 'gst_not_said' when 'unclear' then 'gst_unclear' end end as own,$b$),
+    (27, 'app.price_reply_sources(uuid)', $a$when rg0.gst_bps = 0 then 'none' when rg0.gst_included then 'included'
+                when not rg0.gst_included and rg0.gst_bps > 0 then 'extra' end as gst,$a$,
+     $b$else nullif(nullif(app.gst_kind(rg0.gst_bps, rg0.gst_included), 'not_answered'), 'unclear') end as gst,   -- 998870: the one GST rule$b$),
+    (28, 'app.price_reply_sources(uuid)', $a$                when rg0.gst_bps = 0 or rg0.gst_included or (not rg0.gst_included and rg0.gst_bps > 0) then null
+                when rg0.gst_included is null and rg0.gst_bps is null then 'gst_not_said'
+                else 'gst_unclear' end as own,$a$,
+     $b$                else case app.gst_kind(rg0.gst_bps, rg0.gst_included) when 'not_answered' then 'gst_not_said' when 'unclear' then 'gst_unclear' end end as own,$b$)
   ) as t(n, f, v_old, v_new) order by t.n
   loop
     v_def := pg_get_functiondef(r.f::regprocedure);

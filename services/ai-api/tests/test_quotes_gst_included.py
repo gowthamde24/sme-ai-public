@@ -231,3 +231,23 @@ def test_sales_and_a_viewer_may_not_read_the_shops_gst_answers() -> None:
         w = CatalogueWorld()
         assert w.client.get(GST, headers=auth(user)).status_code == 403, user
         assert not [c for c in w.db.calls if c[0] == "prices_gst_summary"], user
+
+
+def test_a_price_above_ten_lakh_carries_the_plain_sentence_and_a_reason_comes_through() -> None:
+    from app.catalogue.routes import PRICE_TOO_HIGH
+
+    w = CatalogueWorld()
+    w.db.quotes_missing = [{"kind": "entry", "id": I1, "missing": ["price_too_high"]}, *MISSING]
+    r = w.client.post(PRICES, json={"request_id": str(uuid.UUID(int=5)), "items": [{"kind": "catalogue", "id": I1, "price_paise": 1300000}]}, headers=auth("a_owner"))
+    assert r.json()["quotes_missing"][0]["message"] == PRICE_TOO_HIGH == "Prices above Rs 10,00,000 cannot be put in a quote yet."
+    assert "message" not in r.json()["quotes_missing"][1]
+
+
+def test_the_shops_gst_answer_carries_the_quote_answers_and_the_preview_does_not() -> None:
+    w = CatalogueWorld()
+    w.db.quotes_updated, w.db.quotes_missing = True, MISSING
+    body = {"preview": False, "gst_included": True, "gst_bps": 1800}
+    r = w.client.post(GST, json=body, headers=auth("a_owner"))
+    assert r.status_code == 200 and r.json()["quotes_updated"] is True and r.json()["quotes_missing"] == MISSING
+    r = w.client.post(GST, json={**body, "preview": True}, headers=auth("a_owner"))
+    assert r.status_code == 200 and "quotes_updated" not in r.json()

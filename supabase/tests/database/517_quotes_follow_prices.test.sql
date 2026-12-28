@@ -184,17 +184,59 @@ select is((select (net_paise = line_subtotal_paise and gross_paise = net_paise +
 select is((select count(*)::int from pg_constraint where conrelid = 'public.quote_lines'::regclass and conname = 'quote_lines_check'), 1, 'G13 the line CHECK is there');
 select is(pg_temp.sc('a_owner', format($q$select public.approve_quote(%L, %L)::text$q$, (select q3 from q), (select canonical_hash from public.quotes where id = (select q3 from q))))::jsonb ->> 'status', 'approved', 'G14 the inclusive quote can be approved (the database rebuilds it the same)');
 
+-- ===== K. one GST rule, the shop's GST question, two saves, the shop's own price list, undo =====
+select is(app.gst_kind(0, null) || ',' || app.gst_kind(0, true) || ',' || app.gst_kind(500, true) || ',' || app.gst_kind(null, true) || ',' || app.gst_kind(1800, false) || ','
+          || app.gst_kind(null, null) || ',' || app.gst_kind(500, null) || ',' || app.gst_kind(null, false), 'none,none,included,included,extra,not_answered,unclear,unclear', 'K1 the one GST rule: rate 0 is no GST whatever gst_included says');
+select is((select count(*)::int from pg_proc where oid in ('app.quote_prices_follow(uuid,jsonb,uuid)'::regprocedure, 'public.prices_gst_summary(uuid)'::regprocedure, 'app.price_reply_sources(uuid)'::regprocedure)
+             and prosrc like '%app.gst_kind(%'), 3, 'K2 quote readiness, the GST summary and the price replies all use it');
+insert into public.sell_entries (id, tenant_id, style, name, data, created_by) values (tests.rid('e4'), tests.tid('a'), 'services', 'Fall stitching', '{"price_paise": 20000}', tests.uid('a_owner'));
+create temp table r4 as select pg_temp.fields('[' || pg_temp.e('e4') || ', "gst_bps": 0, "min_qty": 1}]') as r;
+select is(pg_temp.j((select r from r4), 'quotes_updated') || '|' || pg_temp.missing((select r from r4), 'e4') || '|' || pg_temp.row('e4'), 'true||20000/1/0/false', 'K3 rate 0 without gst_included is answered: in the store at 0%, GST not included');
+select is(pg_temp.j(pg_temp.fields('[' || pg_temp.e('e4') || ', "min_qty": 1}]'), 'quotes_reason'), 'unchanged', 'K4 nothing to change: quotes_reason unchanged (never silent)');
+select is(pg_temp.j(pg_temp.prices('[' || pg_temp.c('c2') || ', "price_paise": 720000}]'), 'quotes_reason'), 'none_ready', 'K5 no item of the call is in the store: none_ready');
+select is(pg_temp.j(pg_temp.prices('[' || pg_temp.e('e3') || ', "price_paise": 260000000}]'), 'quotes_missing'), format('[{"id": "%s", "kind": "entry", "missing": ["price_too_high"]}]', tests.rid('e3')), 'K6 above Rs 10,00,000: named price_too_high, never dropped');
+-- the shop's one GST question: one version for the whole answer
+create function pg_temp.shop(p_preview boolean, p_inc text, p_bps text, p_replace text) returns text language sql as $$
+  select pg_temp.sc('a_owner', format($q$select public.prices_gst_shop(p_tenant_id => %L, p_preview => %L, p_gst_included => %s, p_gst_bps => %s, p_replace_answered => %s)::text$q$, tests.tid('a'), p_preview, p_inc, p_bps, p_replace)) $$;
+create temp table vk as select pg_temp.versions() as n;
+select is(coalesce(pg_temp.j(pg_temp.shop(true, 'true', '1800', 'true'), 'quotes_updated'), 'none') || '|' || pg_temp.versions(), 'none|' || (select n from vk), 'K7 the preview writes nothing and says nothing about quotes');
+create temp table r5 as select pg_temp.shop(false, 'true', '1800', 'true') as r;
+select is(pg_temp.j((select r from r5), 'quotes_updated') || '|' || (pg_temp.versions() - (select n from vk)), 'true|1', 'K8 the answer for every price: ONE new version');
+select is(pg_temp.row('c1') || ' ' || pg_temp.row('e2') || ' ' || pg_temp.row('e4'), '1400000/3/1800/true 150000/1/1800/true 20000/1/1800/true', 'K9 every changed quote-ready row follows (GST 18% included)');
+select is((select string_agg(x ->> 'id', ',' order by x ->> 'id') from jsonb_array_elements(((select r from r5)::jsonb) -> 'quotes_missing') x),
+          (select string_agg(i::text, ',' order by i::text) from unnest(array[tests.rid('c2'), tests.rid('e3')]) i), 'K10 and names the changed rows that are not quote-ready (e1 already said 18% included: not changed, not named)');
+-- two saves one after the other (the version lock serialises saves at the same moment): N+1 and N+2, nothing lost
+create temp table vn as select (select version_no from public.price_list_versions where id = pg_temp.latest()) as n;
+select is(pg_temp.j(pg_temp.prices('[' || pg_temp.c('c1') || ', "price_paise": 1450000}]'), 'quotes_updated') || '|' || pg_temp.j(pg_temp.fields('[' || pg_temp.e('e2') || ', "min_qty": 2}]'), 'quotes_updated'), 'true|true', 'K11 two saves');
+select is((select version_no - (select n from vn) from public.price_list_versions where id = pg_temp.latest()), 2, 'K12 versions N+1 and N+2');
+select is(pg_temp.row('c1') || ' ' || pg_temp.row('e2'), '1450000/3/1800/true 150000/2/1800/true', 'K13 the second version keeps the first one''s change');
+select is((select pg_get_functiondef('app.quote_prices_follow(uuid,jsonb,uuid)'::regprocedure) like '%pg_advisory_xact_lock(hashtextextended(''quote_ref:price:''%'), true, 'K14 one writer of versions at a time (the lock of the price-list import)');
+-- the shop's own price list stays, and a linked item never merges with a product of the same name
+select is((select count(*)::int from public.price_list_items where version_id = pg_temp.latest() and sku like 'SYN-%'), 6, 'K15 the shop''s own six rows are in the newest version');
+insert into public.catalogue_items (id, tenant_id, name, fabric, colours, price_band, price_paise, active, created_by)
+values (tests.rid('same'), tests.tid('a'), 'SYNTHETIC Kanjivaram silk saree, red', 'kanchi_pattu', array['red'], '5k_10k', 450000, false, tests.uid('a_owner'));
+select is(pg_temp.j(pg_temp.fields('[' || pg_temp.c('same') || ', "gst_bps": 500, "gst_included": false, "min_qty": 1}]'), 'quotes_updated'), 'true', 'K16 an item with the name of a product of the price list');
+select is((select count(*)::int || '|' || count(distinct sku) || '|' || count(distinct product_id) from public.price_list_items where version_id = pg_temp.latest() and name = 'SYNTHETIC Kanjivaram silk saree, red'), '2|2|2',
+          'K17 two separate rows, two SKUs, two products: nothing merged by name');
+select is((select count(*)::int from public.price_list_items where version_id = pg_temp.latest()) - (select count(distinct sku)::int from public.price_list_items where version_id = pg_temp.latest()), 0, 'K18 no SKU twice in a version');
+-- the 30-day price undo follows
+create temp table vu as select pg_temp.versions() as n;
+select is(pg_temp.sc('a_owner', format('select (public.catalogue_price_undo(%L, %L) ->> ''price_paise'')', tests.tid('a'), tests.rid('c1'))), '1400000', 'K19 the price undo');
+select is(pg_temp.row('c1') || '|' || (pg_temp.versions() - (select n from vu)), '1400000/3/1800/true|1', 'K20 follows into one new version');
+
 -- ===== H. another shop, who may =====
 select is(pg_temp.j(pg_temp.fields(format('[{"kind": "catalogue", "id": "%s", "gst_bps": 500, "gst_included": false, "min_qty": 1}]', tests.rid('cb')), 'b_owner', 'b'), 'quotes_updated'), 'true', 'H1 shop B makes its own item quote-ready');
 select is((select count(*)::int from public.price_list_items i join public.products p on p.id = i.product_id where i.tenant_id = tests.tid('b') and p.tenant_id = tests.tid('b')) || '|' || (select name from public.price_lists where tenant_id = tests.tid('b')),
           '1|Prices', 'H2 in its own new price list ''Prices'' with one row');
+select is(pg_temp.j(pg_temp.fields(format('[{"kind": "catalogue", "id": "%s", "min_qty": null}]', tests.rid('cb')), 'b_owner', 'b'), 'quotes_reason') || '|' || pg_temp.versions('b'), 'last_row|1', 'H2b its only row cannot leave: the save succeeds, quotes_reason last_row, no version');
+select is(pg_temp.j(pg_temp.fields(format('[{"kind": "catalogue", "id": "%s", "min_qty": 1}]', tests.rid('cb')), 'b_owner', 'b'), 'quotes_reason'), 'unchanged', 'H2c back: unchanged');
 select is((select count(*)::int from public.price_item_links where tenant_id = tests.tid('a') and item_id = tests.rid('cb')), 0, 'H3 shop A has no link to it');
 select is(pg_temp.j(pg_temp.prices(format('[{"kind": "catalogue", "id": "%s", "price_paise": 100000}]', tests.rid('cb'))), 'ok') || '|' || pg_temp.versions('b'), 'false|1', 'H4 shop A cannot change it: refused, no version in B');
 select is(pg_temp.fields('[' || pg_temp.c('c1') || ', "min_qty": 5}]', 'b_owner', 'a'), 'ERR:42501', 'H5 another shop''s Owner: denied');
 select is(pg_temp.fields('[' || pg_temp.c('c1') || ', "min_qty": 5}]', 'a_admin'), 'ERR:42501', 'H6 an Admin: denied (the Owner''s, as every price)');
 select is(pg_temp.prices('[' || pg_temp.c('c1') || ', "price_paise": 1500000}]', 'a_sales'), 'ERR:42501', 'H7 Sales: denied');
 select is(tests.scalar_as(tests.uid('a_viewer'), format('select count(*)::text from public.price_item_links where tenant_id = %L', tests.tid('a'))) || '|'
-          || tests.scalar_as(tests.uid('a_viewer'), format('select count(*)::text from public.price_item_links where tenant_id = %L', tests.tid('b'))), '3|0', 'H8 a member reads the shop''s links, never another shop''s');
+          || tests.scalar_as(tests.uid('a_viewer'), format('select count(*)::text from public.price_item_links where tenant_id = %L', tests.tid('b'))), '5|0', 'H8 a member reads the shop''s links, never another shop''s');
 select is(pg_temp.sc('a_owner', format('select app.quote_prices_follow(%L, ''[]'', %L)::text', tests.tid('a'), tests.uid('a_owner'))), 'ERR:42501', 'H9 a client cannot call the follow function');
 select is(pg_temp.sc('a_owner', format($q$insert into public.price_item_links (tenant_id, kind, item_id, product_id) values (%L, 'catalogue', %L, %L) returning 'x'$q$, tests.tid('a'), tests.rid('c2'), pg_temp.prod('c1'))), 'ERR:42501', 'H10 nor write a link');
 select is(pg_temp.fields('[' || pg_temp.c('c1') || ', "min_qty": 5}]', 'a_owner', 'a', 'aal1'), 'ERR:SM306', 'H11 the Owner with a second factor must use it (unchanged)');
@@ -241,6 +283,7 @@ create function pg_temp.save_flat(p_id text, p_price bigint) returns text langua
 select is(pg_temp.j(pg_temp.save_flat('flat', 90000000), 'created'), 'false', 'I1 the product page changes a price');
 select is((select price_paise from public.catalogue_items where id = tests.rid('flat')), 90000000::bigint, 'I2 through the one price write');
 select is(coalesce(pg_temp.prod('flat')::text, 'no link') || '|' || pg_temp.versions('b'), 'no link|1', 'I3 a business type without quotes (furniture): no product, no version');
+select is(pg_temp.j(pg_temp.fields('[' || pg_temp.c('flat') || ', "min_qty": 2}]', 'b_owner', 'b'), 'quotes_reason'), 'quotes_off', 'I3b the save succeeds and says why the quotes did not follow: quotes_off');
 select is((select count(*)::int from public.audit_events a where a.entity_id = tests.rid('flat') and a.action = 'catalogue_item.update' and a.old_values ->> 'price_paise' is distinct from a.new_values ->> 'price_paise'), 1, 'I2b the change is audited once (the 30-day undo finds it)');
 select is(pg_temp.save_flat('flat', 99), 'ERR:22023', 'I4 an impossible price is still the invalid answer');
 select is(pg_temp.j(pg_temp.save_flat('flat2', 500000), 'created'), 'true', 'I5 a new item');
