@@ -564,6 +564,8 @@ def find_price(ctx: Ctx, args: FindPriceArgs) -> Output:
         {
             "select": "id,sku,name,unit_price_paise,minimum_order_quantity",
             "version_id": f"eq.{versions[0]['id']}",
+            # 998870: a row that follows a catalogue item or entry is the quote store's copy, never a source for what the assistant says
+            "from_item": "is.false",
             "or": f"(name.ilike.*{q}*,sku.ilike.*{q}*)",
             "order": "name.asc",
             "limit": str(args.limit),

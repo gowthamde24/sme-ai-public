@@ -171,9 +171,9 @@ class GstMixed(Exception):
 
 
 def quote_tax_mode(items: list[PriceItem]) -> str:
-    """The quote's tax mode from the items of its lines: 'inclusive' when every price includes GST, 'exclusive' when none does (as every quote before 998870); a mix
-    raises GstMixed."""
-    included = {item.tax_included for item in items}
+    """The quote's tax mode from the items of its lines: 'inclusive' when every price with a rate above 0 includes GST, 'exclusive' when none does (as every quote
+    before 998870); a mix raises GstMixed. A 0% line counts for neither (the database's app.quote_build reads the same)."""
+    included = {item.tax_included for item in items if item.tax_bps > 0}  # a 0% line fits both modes and never makes a quote mixed
     if included == {True, False}:
         raise GstMixed
     return "inclusive" if included == {True} else "exclusive"

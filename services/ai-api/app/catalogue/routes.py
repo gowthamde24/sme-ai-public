@@ -288,7 +288,7 @@ prices_router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["catalogue"])
 
 # 998870: why a price is not in the quote store, in words the app can show; the codes are the database's (app.quote_prices_follow)
 PRICE_TOO_HIGH = "Prices above Rs 10,00,000 cannot be put in a quote yet."
-QUOTES_REASONS = ("quotes_off", "none_ready", "unchanged", "last_row", "too_many_rows")
+QUOTES_REASONS = ("quotes_off", "none_ready", "unchanged", "too_many_rows")
 
 
 def _quote_words(result: dict[str, Any]) -> dict[str, Any]:
@@ -318,8 +318,9 @@ def set_prices(body: PricesIn, ctx: OwnerStrong, runtime: RuntimeDep) -> JSONRes
     """One save for the prices of catalogue items, "What you sell" entries and list rows: only the price, all or nothing, repeatable with the same request_id. 200 with
     `ok: true`; 409 with the same body and `ok: false` when a row is refused (it says which and why; nothing was saved). After a save the quote price list follows the items
     (migration 998870): `quotes_updated` is true when a new price list version was written, and `quotes_missing` names the catalogue items and entries of the call that are
-    not quote-ready ([{kind, id, missing: gst | gst_included | min_qty | price | price_too_high, message?}]; a price_too_high row carries the sentence PRICE_TOO_HIGH);
-    when no version was written, `quotes_reason` says why (QUOTES_REASONS: quotes_off, none_ready, unchanged, last_row, too_many_rows); the save itself has succeeded.
+    not quote-ready ([{kind, id, missing: gst | gst_included | min_qty | price | price_from | price_too_high, message?}]; a price_too_high row carries the sentence PRICE_TOO_HIGH);
+    when no version was written, `quotes_reason` says why (QUOTES_REASONS: quotes_off, none_ready, unchanged, too_many_rows); the save itself has succeeded. When the last
+    quotable price leaves, an EMPTY version is written (the old price never stays quotable).
     GST rate 0 counts as answered ("we do not charge GST"). List rows are not in the quote store yet. The Owner (second factor if turned on)."""
     rows = [{"kind": r.kind, "id": str(r.id), **({"column": r.column} if r.column is not None else {}), "price_paise": r.price_paise} for r in body.items]
     result = _quote_words(_repo(runtime).prices_set(ctx.principal.token, ctx.tenant.id, body.request_id, rows))
