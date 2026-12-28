@@ -34,14 +34,15 @@ import type { QueueActions } from "./queue/QueueComposer";
 import { NEVER_MADE } from "./queue/queue-model";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../whatsapp/wa-model";
 import { nightLine } from "../../whatsapp/night-line";
-import type { PhotoItem } from "@/lib/chats/photos";
+import { MAX_CHAT_PHOTOS, MAX_CHAT_ITEMS, type PhotoItem } from "@/lib/chats/photos";
+import { batchesOf } from "@/lib/catalogue/select-send";
 import { isDeleted, isUnsupported } from "@/lib/chats/when";
 import { AddPhotos } from "./AddPhotos";
 import type { ReplyResult, ReplyState } from "../../whatsapp/wa-types";
 import { quietButton } from "@/components/v2/quiet-button";
 
 /** The reply of the assistant that waits for the owner's OK (an outbox message with status needs_approval for this chat). */
-export type WaitingReply = { id: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
+export type WaitingReply = { id: string; /** who wrote it: a person (`owner`) or the assistant; a person's own message that waits is never called the assistant's reply */ source?: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
 type Out<T> = { ok: true; data: T } | Failed;
 export type ConversationActions = {
   /** `sendNow`: the Owner or an Admin pressed Send on their own words; one press sends them when the saved message has no flag and waits for nothing but a person's OK (the API decides; lib/outbox/one-press.ts) */
@@ -211,6 +212,7 @@ export function Conversation(p: ConversationProps) {
   // the items chosen under "Add photos" (their photos go with the next reply)
   const [picked, setPicked] = React.useState<PhotoItem[]>([]);
   const [withPrice, setWithPrice] = React.useState(false);
+  const photoTry = React.useRef<{ key: string; ids: string[]; went: number } | null>(null);
   const edit = (v: string) => {
     setText(v);
     if (v !== "") setPeek(true);
@@ -289,7 +291,23 @@ export function Conversation(p: ConversationProps) {
         }
         if (!was || !NEVER_MADE.includes(was.refusal)) return setSaid({ ok: false, text: t("chats6.said.cannot_check") });
       }
-      const r = photos.length > 0 && p.actions.replyPhotos ? await p.actions.replyPhotos(messageId, words, language, photos.map((x) => x.id), withPrice, p.canDecide) : await p.actions.reply(messageId, words, language, p.canDecide);
+      const batches = batchesOf(photos, MAX_CHAT_PHOTOS);
+      // more than four items go as several messages in order; the first carries the typed words. Each message keeps its own id for THIS exact choice, so a second press after a failure sends only the rest and nothing twice
+      const tryId = JSON.stringify([language, words, withPrice, photos.map((x) => x.id)]);
+      if (photoTry.current?.key !== tryId) photoTry.current = { key: tryId, ids: batches.map((_, i) => (i === 0 ? messageId : crypto.randomUUID())), went: 0 };
+      let r: Out<ReplyResult> | null = null;
+      if (photos.length > 0 && p.actions.replyPhotos) {
+        for (let i = photoTry.current.went; i < batches.length; i++) {
+          r = await p.actions.replyPhotos(photoTry.current.ids[i], i === 0 ? words : "", language, batches[i].map((x) => x.id), withPrice, p.canDecide);
+          const gone = r.ok && r.data.note !== "unconfirmed" && r.data.status !== "failed" && r.data.status !== "blocked";
+          if (!gone) break;
+          photoTry.current.went = i + 1;
+          setPicked(photos.slice((i + 1) * MAX_CHAT_PHOTOS)); // what went leaves the strip; what did not stays
+          if (i === 0) clearSent(typedAt, words);
+          if (i + 1 < batches.length) setSaid({ ok: true, text: t("chats6.photos.progress", { done: i + 1, total: batches.length }) });
+        }
+      } else r = await p.actions.reply(messageId, words, language, p.canDecide);
+      if (!r) return;
       if (!r.ok) return setFailure(r);
       if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
       const notSent = r.data.status === "failed" || r.data.status === "blocked"; // it did not go: the words stay in the box
@@ -502,8 +520,8 @@ export function Conversation(p: ConversationProps) {
         {p.waiting ? (
           <article className="ds-glow mx-[18px] mb-3 flex flex-col gap-2.5 rounded-xl p-3.5" data-part="reply-ready" aria-labelledby={`${id}-ready`}>
             <h3 id={`${id}-ready`} className="m-0 flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-brand-text">
-              <Orb px={22} state="ambient" />
-              {t("chats6.ready.label")}
+              {p.waiting.source === "owner" ? null : <Orb px={22} state="ambient" />}
+              {t(p.waiting.source === "owner" ? "chats6.ready.label.own" : "chats6.ready.label")}
             </h3>
             {editing === p.waiting.id ? (
               <div className="flex flex-col gap-2">
@@ -532,17 +550,19 @@ export function Conversation(p: ConversationProps) {
                 <button type="button" disabled={busy !== null} onClick={() => setEditing(p.waiting!.id)} className={b2}>
                   {t("chats6.ready.edit")}
                 </button>
-                <button
-                  type="button"
-                  disabled={busy !== null || off}
-                  onClick={() => {
-                    setOwn(true);
-                    reveal();
-                  }}
-                  className={b2}
-                >
-                  {t("chats6.ready.own")}
-                </button>
+                {p.waiting.source === "owner" ? null : (
+                  <button
+                    type="button"
+                    disabled={busy !== null || off}
+                    onClick={() => {
+                      setOwn(true);
+                      reveal();
+                    }}
+                    className={b2}
+                  >
+                    {t("chats6.ready.own")}
+                  </button>
+                )}
                 {p.waiting.media.length ? <span className="ml-auto text-xs text-muted">{t("chats6.ready.photos")}</span> : null}
               </div>
             ) : !p.canDecide ? (

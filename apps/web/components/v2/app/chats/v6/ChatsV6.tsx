@@ -76,16 +76,14 @@ export function ChatsV6(p: ChatsV6Props) {
     </form>
   );
   const mode = p.replyMode ?? "normal";
-  const header = (
-    <>
-      <PageHeader title={t("chats6.title")} sub={t(mode === "waits" ? "chats6.sub.waits" : mode === "shopoff" ? "chats6.sub.shopoff" : "chats6.sub")} right={p.chats !== null && p.chats.length === 0 && !p.q ? null : search} />
-      {mode === "shopoff" && p.settingsHref ? (
-        <Link href={p.settingsHref} className={`${quietButton} mt-2`} data-part="auto-off-settings">
-          {t("outbox.autooff.link")}
-        </Link>
-      ) : null}
-    </>
-  );
+  // the Owner's "switch it on" button sits beside the search, so the subtitle never makes the page taller than the chat card expects
+  const switchOn = mode === "shopoff" && p.settingsHref ? (
+    <Link href={p.settingsHref} className={quietButton} data-part="auto-off-settings">
+      {t("outbox.autooff.link")}
+    </Link>
+  ) : null;
+  const header = <PageHeader title={t("chats6.title")} sub={t(mode === "waits" ? "chats6.sub.waits" : mode === "shopoff" ? "chats6.sub.shopoff" : "chats6.sub")} right={p.chats !== null && p.chats.length === 0 && !p.q ? switchOn : <>{switchOn}{search}</>} />;
+
   if (p.chats !== null && p.chats.length === 0 && !open && !p.q)
     return (
       <main className={pageMain} lang={p.lang} data-screen="chats">

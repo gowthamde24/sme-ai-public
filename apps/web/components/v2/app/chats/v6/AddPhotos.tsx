@@ -3,7 +3,7 @@
 import { ImagePlus, X } from "lucide-react";
 import * as React from "react";
 
-import { MAX_CHAT_PHOTOS, type PhotoItem } from "@/lib/chats/photos";
+import { MAX_CHAT_ITEMS, type PhotoItem } from "@/lib/chats/photos";
 
 import { makeT, type Words } from "../../words";
 
@@ -31,9 +31,9 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
   const toggle = (it: PhotoItem) => {
     const has = picked.some((p) => p.id === it.id);
     if (has) onPick(picked.filter((p) => p.id !== it.id));
-    else if (picked.length < MAX_CHAT_PHOTOS) onPick([...picked, it]);
+    else if (picked.length < MAX_CHAT_ITEMS) onPick([...picked, it]);
   };
-  const full = picked.length >= MAX_CHAT_PHOTOS;
+  const full = picked.length >= MAX_CHAT_ITEMS;
   const anyPrice = picked.some((p) => p.price);
   return (
     <div className="flex flex-col gap-1.5" data-part="add-photos">
@@ -73,7 +73,7 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
           </div>
           {choice === "items" ? (
             <>
-              <p className="m-0 text-sm text-muted">{t("chats6.photos.pick", { n: MAX_CHAT_PHOTOS })}</p>
+              <p className="m-0 text-sm text-muted">{t("chats6.photos.pick", { n: MAX_CHAT_ITEMS })}</p>
               {failed ? (
                 <p role="alert" className="m-0 text-sm text-red-text">{failed}</p>
               ) : items === null ? (
@@ -100,7 +100,7 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
                   })}
                 </ul>
               )}
-              {full ? <p className="m-0 text-sm text-muted" data-part="photos-max">{t("chats6.photos.max", { n: MAX_CHAT_PHOTOS })}</p> : null}
+              {full ? <p className="m-0 text-sm text-muted" data-part="photos-max">{t("chats6.photos.max", { n: MAX_CHAT_ITEMS })}</p> : null}
               {anyPrice ? (
                 <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
                   <input type="checkbox" checked={withPrice} onChange={(e) => onWithPrice(e.target.checked)} className="size-4" />

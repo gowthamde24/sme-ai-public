@@ -50,7 +50,9 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
   const asked = o.leadId && isCanonicalUuid(o.leadId) ? o.leadId : null;
   const decider = role === "owner" || role === "admin";
 
-  const [list, approvals, off, sending] = await Promise.all([settle(() => listConversations(token, tenantId, { limit: 50, before })), decider ? settle(() => listOutboxApprovals(token, tenantId, { limit: 50 })) : Promise.resolve(null), readOffList(), settle(() => getOutboxSettings(token, tenantId))]);
+  const [list, approvals, off, sending] = await Promise.all([settle(() => listConversations(token, tenantId, { limit: 50, before })), decider || role === "sales" ? settle(() => listOutboxApprovals(token, tenantId, { limit: 50 })) : Promise.resolve(null), readOffList(), settle(() => getOutboxSettings(token, tenantId))]);
+  // C1 #1849 (28 Dec 2026): Sales may also read, send, edit and decline the waiting messages of a chat. The right is taken from the API's answer, not from the role's name: where the API still refuses Sales the list, they decide nothing (as before)
+  const mayDecide = decider || (role === "sales" && approvals?.ok === true);
   const waitingBy = new Map<string, OutboxMessage>();
   if (approvals?.ok)
     for (const m of approvals.data.items)
@@ -94,9 +96,9 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         name,
         thread: thread.data,
         waiting: w
-          ? { id: w.id, text: w.text, language: w.language, media: w.media.map((m) => ({ position: m.position, thumb_url: m.thumb_url })), reasons: [...w.flags.map((f) => words[`outbox.flag.${f}`]), words[`outbox.reason.${w.reason}`]].filter((x): x is string => !!x) }
+          ? { id: w.id, source: w.source, text: w.text, language: w.language, media: w.media.map((m) => ({ position: m.position, thumb_url: m.thumb_url })), reasons: [...w.flags.map((f) => words[`outbox.flag.${f}`]), words[`outbox.reason.${w.reason}`]].filter((x): x is string => !!x) }
           : null,
-        canDecide: decider,
+        canDecide: mayDecide,
         canReply: decider || role === "sales",
         notConnected: link.connected === false && thread.data.channel !== "instagram",
         phoneApp: link.phoneApp && thread.data.channel !== "instagram",
