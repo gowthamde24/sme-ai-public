@@ -653,9 +653,9 @@ def test_a_goal_call_has_a_rule_for_that_question(lang: str) -> None:
             assert replies[1] == persona.STOP_ACK[lang] and events == ["stop"], said
         # a call is wished for: it goes on
         assert _call(asked, "hello there", "no, you can call me", lang=lang)[1] == []
-        # not clear: asked once more, by the code; not clear again: not called, for review
-        replies, events, _ = _call(asked, "hello there", "I see, tell me", "hmm", lang=lang)
-        assert replies[1:] == [question, persona.STOP_ACK[lang]] and events == ["stop_unsure"]
+        # not clear (29 Dec 2026): answered, no promise; the Owner looks
+        _, events, llm = _call(asked, "hello there", "I see, tell me", lang=lang)
+        assert events == [] and llm.please_check and not llm.awaiting_confirm
 
 
 def test_a_robot_who_gave_you_my_number_gets_both_answers() -> None:
@@ -675,7 +675,7 @@ def test_a_text_rehearsal_does_not_ask_for_ever() -> None:
         turns = [{"role": who, "content": text} for who, text in [*talk, ("user", "hmm")]]
         return "".join([p async for p in llm.stream("s", turns, "m")])
 
-    assert asyncio.run(run()) == persona.STOP_ACK["en"] and events == ["stop_unsure"]
+    assert asyncio.run(run()) == "x" and events == []
 
 
 def test_a_refusal_beside_that_question_stays_a_refusal() -> None:
@@ -735,8 +735,8 @@ def test_the_real_transcript_ends_as_do_not_call_with_the_unconditional_reply() 
 def test_a_mix_is_asked_once_then_the_safe_side_wins() -> None:
     said, events, llm = _call("సరే అండీ.", UNSURE[0], "అవును")
     assert said == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
-    said, events, _ = _call("సరే అండీ.", UNSURE[0], "ఏంటి?")
-    assert events == ["stop_unsure"] and said[1] == persona.STOP_ACK["te"]
+    said, events, llm = _call("సరే అండీ.", UNSURE[0], "ఏంటి?")
+    assert events == [] and said[1] == "సరే అండీ." and llm.please_check, "answered; the Owner looks"
     said, events, llm = _call("సరే అండీ, call చేస్తారు.", UNSURE[0], "call చేయండి")
     assert events == [] and said[1] == "సరే అండీ, call చేస్తారు." and not llm.awaiting_confirm
     _, events, llm = _call("x", UNSURE[0])

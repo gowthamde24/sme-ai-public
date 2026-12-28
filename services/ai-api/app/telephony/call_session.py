@@ -512,8 +512,10 @@ class CallVoiceSession(VoiceSession):
         try:
             await self._follow_language(text)
             kind = stronger(self.take_late_refusal(), self._refusal_now(text))
-            if self.on_refusal is not None and kind is not None:   # "do not call me" and a goodbye in one breath
-                self.on_refusal("stop" if kind == "stop" else "stop_unsure")
+            if self.on_refusal is not None and kind == "unsure":   # (not clear, and they are leaving: no promise, the Owner looks)
+                self.on_refusal("please_check")
+            if self.on_refusal is not None and kind == "stop":   # "do not call me" and a goodbye in one breath
+                self.on_refusal("stop")
                 await self._say(persona.STOP_ACK.get(self.language, persona.STOP_ACK["en"]))
             else:
                 await self._say_first(text)
@@ -797,6 +799,8 @@ async def run_call(
 
     def on_event(name: str) -> None:
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
+        if flags["handover"] and name in ("stop", "please_check"):   # said while they are being handed to a person: the hand-over goes on, and what they said about our calls is recorded all the same (29 Dec 2026)
+            flags[name] = True
         if flags["stop"] or flags["handover"]:
             return
         if name == "stop" and "s" in holder and not holder["s"].call_again.older:   # (acted on in this turn, by its own words: "yes", or the assistant's promise)
@@ -804,8 +808,9 @@ async def run_call(
         if name == "invited":
             if "s" in holder:
                 holder["s"].invite_open = True
-        elif name in ("stop", "stop_unsure"):
-            flags[name] = True
+        elif name == "please_check":
+            flags["please_check"] = True
+        elif name == "stop":
             flags["stop"] = True
             line.hang_up_after_next_turn("goodbye")
         elif name == "handover":
@@ -965,7 +970,7 @@ async def run_call(
         if promised:
             pass
         elif session.call_again.changed_their_mind:   # a clear "please call" after the last "do not call me"
-            flags["stop"] = flags["stop_unsure"] = phone_llm.awaiting_confirm = False
+            flags["stop"] = flags["stop_unsure"] = flags["please_check"] = phone_llm.awaiting_confirm = phone_llm.please_check = False
         elif (kind := session.take_late_refusal()) is not None:   # "do not call me" that no reply has acted on (they hung up, or a person had the call): recorded all the same
             flags["stop"], flags["stop_unsure"], about = True, kind == "unsure", session.call_again.asked_about
         if not promised and session.call_again.disputed:   # the two recognisers disagree in one turn: the Owner looks at it
@@ -981,7 +986,7 @@ async def run_call(
         with suppress(Exception):
             await translator.settle()   # the last lines' English, so the saved transcript has it too
     # "shall we not call you again?" left unanswered (they hung up or said nothing): for the team to check, and no automatic call before that
-    unsure = (bool(flags.get("stop_unsure")) and not promised) or bool(phone_llm.awaiting_confirm) or (not flags["stop"] and not session.call_again.changed_their_mind and _asked_and_left(line.transcript))
+    unsure = (bool(flags.get("stop_unsure")) and not promised) or bool(phone_llm.awaiting_confirm) or (not promised and (phone_llm.please_check or bool(flags.get("please_check")))) or (not flags["stop"] and not session.call_again.changed_their_mind and _asked_and_left(line.transcript))
     result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=promised or (flags["stop"] and not flags.get("stop_unsure")), handover=flags["handover"], stop_unsure=unsure)
     if promised and flags.get("stop_unsure"):   # their answer to "shall we not call you again?" was not clear, and we said that we will not: on the list, as an entry the Owner can take off after looking
         result.do_not_call_unsure, result.captured = True, {**result.captured, "do_not_call": "not sure: please check before calling again"}
