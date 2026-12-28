@@ -118,6 +118,9 @@ const SCREENS = [
   { id: "chats-short4", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000004`, signedIn: true, v4: true, prep: "chat-fill" },
   { id: "chats-short5", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000005`, signedIn: true, v4: true, prep: "chat-fill" },
   { id: "catalogue-select", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-select" },
+  { id: "cat-chips", path: `/app/tenants/${TENANT}/catalogue?category=77777777-7777-4777-8777-777777777701`, signedIn: true, v4: true },
+  { id: "cat-manage", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-manage" },
+  { id: "cat-put", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-put" },
   { id: "catalogue-send", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-send" },
   { id: "chats-longtext", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-long" },
   { id: "performance-tip", path: `/app/tenants/${TENANT}/performance`, signedIn: true, v4: true, prep: "perf-tip" },
@@ -520,6 +523,21 @@ async function main() {
                   await page.getByText("Ravi Kumar").first().click({ timeout: 8000 }).catch(() => {});
                   await page.waitForTimeout(600);
                 }
+                await page.waitForTimeout(300);
+              }
+              if (screen.prep === "cat-manage") {
+                await page.getByRole("button", { name: /categories/i }).click();
+                await page.getByRole("dialog").waitFor({ timeout: 15000 });
+                await page.waitForTimeout(300);
+              }
+              if (screen.prep === "cat-put") {
+                await page.getByRole("button", { name: "Select", exact: true }).click({ timeout: 10000 }).catch(async () => console.log(`cat-put: no Select button; buttons: ${JSON.stringify((await page.locator("button").allInnerTexts()).slice(0, 40))}`));
+                const boxes = page.locator('[data-part="pick"] input[type="checkbox"]:not([disabled])');
+                await boxes.first().waitFor({ state: "attached", timeout: 15000 });
+                for (let i = 0; i < 2; i++) { await boxes.nth(i).evaluate((el) => el.click()); await page.waitForTimeout(150); }
+                const putBtn = page.locator('[data-part="select-put"]');
+                await putBtn.waitFor({ state: "attached", timeout: 15000 }).catch(async () => console.log(`cat-put: no Put button; bar text: ${JSON.stringify(await page.locator('[data-part="select-bar"]').innerText().catch(() => "no bar"))}`));
+                await putBtn.click({ timeout: 8000, force: true });
                 await page.waitForTimeout(300);
               }
               if (screen.prep === "chat-long") {
