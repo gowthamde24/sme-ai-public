@@ -18,6 +18,7 @@ from app.errors import ApiError
 from app.quotes import engine_port, mapper_port, text_port
 from app.quotes.builder import (
     SETTLED,
+    GstMixed,
     ManualLine,
     MissingInput,
     Pick,
@@ -51,6 +52,23 @@ NOTES = (
     "GST is shown separately as a line.",
     "This is a quote, not an invoice.",
 )
+# 998870: a quote whose prices include GST says so instead of the second note; a quote with no GST at all (every rate 0) has no GST note
+INCLUSIVE_NOTE = "GST is included in the prices."
+
+
+def quote_notes(request: dict[str, Any]) -> list[str]:
+    """The notes of the customer text, from the STORED request: exclusive quotes keep the three notes exactly; inclusive ones say GST is included; a quote whose every
+    rate is 0 (the goods and a courier fee, if any) says nothing about GST."""
+    policy = request.get("policy") or {}
+    rates = [int(item.get("tax_bps") or 0) for item in request.get("price_list") or []]
+    shipping = policy.get("shipping") or {}
+    if shipping.get("flat_fee"):
+        rates.append(int(shipping.get("tax_bps") or 0))
+    if rates and not any(rates):
+        return [NOTES[0], NOTES[2]]
+    if policy.get("tax_mode") == "inclusive":
+        return [NOTES[0], INCLUSIVE_NOTE, NOTES[2]]
+    return list(NOTES)
 # printed ONCE, last, on a manual-price quote only (the renderer prints the notes at the very end and does not remove duplicates): the GST rate on a manual quote is fixed per line
 MANUAL_GST_NOTE = "GST as applicable at invoicing"
 
@@ -70,6 +88,10 @@ def payment_terms_text(advance_paise: int, balance_paise: int) -> str:
 
 
 _LINE_ORDER = {"saree_type": 0, "quantity": 1, "fabric": 2, "colour": 3}
+
+
+def gst_mixed() -> ApiError:
+    return ApiError(422, "gst_mixed", "One quote cannot mix prices with and without GST.")
 
 
 def not_computable() -> ApiError:
@@ -132,6 +154,7 @@ def to_items(rows: list[dict[str, Any]]) -> dict[str, PriceItem]:
             minimum_order_quantity=int(row["minimum_order_quantity"]),
             tax_bps=int(row["tax_bps"]),
             breaks=breaks,
+            tax_included=row.get("tax_included") is True,
         )
     return items
 
@@ -342,6 +365,8 @@ def create_draft(
             "quote_input_missing",
             "Every confirmed line needs a product picked from the price list before a quote can be made.",
         ) from None
+    except GstMixed:
+        raise gst_mixed() from None
     result = run_engine(request)
     created = quotes.create_draft(
         token,
@@ -488,7 +513,7 @@ def recomputed_hash(
             price_version=price_version,
             policy_version=quote.policy_version_id,
         )
-    except MissingInput:
+    except (MissingInput, GstMixed):
         raise stale() from None
     digest = run_engine(request).get("canonical_hash")
     if not isinstance(digest, str):
@@ -698,7 +723,7 @@ def render_text(
         # the label of a line is its stored name (a manual line: the item type's name); the synthetic LINE-n sku is only the key and is never printed
         "line_labels": {line.sku: line.name for line in quote.lines},
         "payment_terms_text": payment_terms_text(quote.advance_paise, quote.balance_paise),
-        "notes": [*NOTES, MANUAL_GST_NOTE] if quote.pricing_kind == "manual" else list(NOTES),
+        "notes": [*NOTES, MANUAL_GST_NOTE] if quote.pricing_kind == "manual" else quote_notes(request),
     }
     try:
         return text_port.render_approved(

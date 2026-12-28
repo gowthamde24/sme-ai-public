@@ -303,8 +303,9 @@ class PricesIn(BaseModel):
 @prices_router.post("/prices")
 def set_prices(body: PricesIn, ctx: OwnerStrong, runtime: RuntimeDep) -> JSONResponse:
     """One save for the prices of catalogue items, "What you sell" entries and list rows: only the price, all or nothing, repeatable with the same request_id. 200 with
-    `ok: true`; 409 with the same body and `ok: false` when a row is refused (it says which and why; nothing was saved). `quotes_updated` is false until the quote price list
-    follows the item (migration 998867). The Owner (second factor if turned on)."""
+    `ok: true`; 409 with the same body and `ok: false` when a row is refused (it says which and why; nothing was saved). After a save the quote price list follows the items
+    (migration 998870): `quotes_updated` is true when a new price list version was written, and `quotes_missing` names the catalogue items and entries of the call that are
+    not quote-ready ([{kind, id, missing: gst | gst_included | min_qty | price | price_too_high}]); list rows are not in the quote store yet. The Owner (second factor if turned on)."""
     rows = [{"kind": r.kind, "id": str(r.id), **({"column": r.column} if r.column is not None else {}), "price_paise": r.price_paise} for r in body.items]
     result = _repo(runtime).prices_set(ctx.principal.token, ctx.tenant.id, body.request_id, rows)
     return JSONResponse(status_code=200 if result.get("ok") is True else 409, content=result)
@@ -361,7 +362,8 @@ class GstShopIn(BaseModel):
 def set_quote_fields(body: QuoteFieldsIn, ctx: OwnerStrong, runtime: RuntimeDep) -> JSONResponse:
     """GST rate (basis points), GST included and minimum quantity of catalogue items, "What you sell" entries and lists (a list: one GST answer for all its prices, no minimum
     quantity): only these fields, all or nothing, repeatable with the same request_id. A left-out field keeps the saved value, an explicit null clears it. 200 with `ok: true`;
-    409 with the same body and `ok: false` when a row is refused (which and why; nothing was saved). The Owner (second factor if turned on)."""
+    409 with the same body and `ok: false` when a row is refused (which and why; nothing was saved). `quotes_updated` and `quotes_missing` as for POST /prices (998870).
+    The Owner (second factor if turned on)."""
     _one_decimal(*(r.gst_bps for r in body.items))
     rows = [r.given() for r in body.items]
     result = _repo(runtime).price_quote_fields_set(ctx.principal.token, ctx.tenant.id, body.request_id, rows)

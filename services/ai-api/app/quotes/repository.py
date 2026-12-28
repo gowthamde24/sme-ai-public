@@ -27,7 +27,7 @@ QUOTE_COLUMNS = (
 )
 SUMMARY_COLUMNS = "id,quote_no,enquiry_id,status,pricing_kind,customer_kind,valid_until,total_paise,needs_owner_approval,created_at,withdrawn_at,lead:leads(company:companies(name,city,gstin))"
 LINE_COLUMNS = "line_no,requirement_line_no,product_id,sku,name,sale_unit,qty,unit_price_applied_paise,price_break_min_qty,line_subtotal_paise,net_paise,tax_paise,gross_paise,tax_bps,price_source,item_type_code"
-ITEM_COLUMNS = "product_id,sku,name,sale_unit,unit_price_paise,minimum_order_quantity,tax_bps,breaks:price_list_breaks(min_qty,unit_price_paise)"
+ITEM_COLUMNS = "product_id,sku,name,sale_unit,unit_price_paise,minimum_order_quantity,tax_bps,tax_included,breaks:price_list_breaks(min_qty,unit_price_paise)"
 POLICY_COLUMNS = (
     "id,version_no,effective_from,discount_ceiling_bps,shipping_flat_fee_paise,shipping_free_above_paise,shipping_tax_bps,validity_days,new_advance_bps,repeat_advance_bps,"
     "new_net_days,repeat_net_days,gst_rate_bps,gst_effective_from,tax_mode,rounding_mode,repeat_credit_limit_paise,seller_state,required_inputs"

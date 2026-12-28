@@ -2297,6 +2297,19 @@
       "extras": []
     },
     {
+      "code": "gst_mixed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "main",
+        "quotes"
+      ],
+      "default_message": "One quote cannot mix prices with and without GST.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "hand_over_unavailable",
       "statuses": [
         409

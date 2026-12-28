@@ -8,7 +8,8 @@ builds from its own sources, so this module must produce it BYTE for byte as JSO
   * order_lines = one {sku, qty} per requirement line, in LINE order, with no discount;
   * customer    = {kind: "new"} or {kind: "repeat", credit_limit: the policy's repeat credit limit};
   * policy      = {discount_ceiling_bps, shipping{flat_fee, tax_bps[, free_above]}, validity_days, payment_terms{new_advance_bps, repeat_advance_bps, net_days (the customer kind's)},
-                  tax_mode: "exclusive", rounding_mode};
+                  tax_mode, rounding_mode}; tax_mode is "inclusive" when EVERY ordered item's price includes GST (price_list_items.tax_included, migration 998870), else
+                  "exclusive"; a quote that mixes the two is refused (GstMixed, the database's SM219);
   * as_of       = the quote date (today in India), ISO.
 The integration tests build requests with this module and with the database side by side and require them equal."""
 
@@ -39,6 +40,7 @@ class PriceItem:
     minimum_order_quantity: int
     tax_bps: int
     breaks: tuple[tuple[int, int], ...] = ()  # (min_qty, unit_price_paise), ascending by min_qty
+    tax_included: bool = False  # the price includes GST (998870); every row before it: False
 
 
 @dataclass(frozen=True)
@@ -137,8 +139,9 @@ def requirement_facts(rows: list[dict[str, Any]]) -> RequirementFacts:
     return facts
 
 
-def policy_json(policy: Policy, kind: str) -> dict[str, Any]:
-    """The engine's policy. The balance falls due after the days of the quote's customer kind (the database picks the same days in `app.quote_build`)."""
+def policy_json(policy: Policy, kind: str, tax_mode: str = "exclusive") -> dict[str, Any]:
+    """The engine's policy. The balance falls due after the days of the quote's customer kind (the database picks the same days in `app.quote_build`). `tax_mode` is the
+    quote's (`quote_tax_mode`): inclusive only when every line's price includes GST."""
     shipping: dict[str, Any] = {
         "flat_fee": policy.shipping_flat_fee_paise,
         "tax_bps": policy.shipping_tax_bps,
@@ -154,9 +157,26 @@ def policy_json(policy: Policy, kind: str) -> dict[str, Any]:
             "repeat_advance_bps": policy.repeat_advance_bps,
             "net_days": policy.new_net_days if kind == "new" else policy.repeat_net_days,
         },
-        "tax_mode": "exclusive",
+        "tax_mode": tax_mode,
         "rounding_mode": policy.rounding_mode,
     }
+
+
+class GstMixed(Exception):
+    """The lines of one quote come from prices that include GST AND from prices that do not: the engine runs one tax mode per quote, so this quote is refused (nothing
+    is guessed). The database refuses the same (SM219)."""
+
+    def __init__(self) -> None:
+        super().__init__("gst_mixed")
+
+
+def quote_tax_mode(items: list[PriceItem]) -> str:
+    """The quote's tax mode from the items of its lines: 'inclusive' when every price includes GST, 'exclusive' when none does (as every quote before 998870); a mix
+    raises GstMixed."""
+    included = {item.tax_included for item in items}
+    if included == {True, False}:
+        raise GstMixed
+    return "inclusive" if included == {True} else "exclusive"
 
 
 class MissingInput(Exception):
@@ -181,7 +201,8 @@ def build_request(
     items: dict[str, PriceItem],
     policy: Policy,
 ) -> dict[str, Any]:
-    """The engine request for these sources. Raises MissingInput (a line without a pick or with an unpriced product) or ValueError for an impossible customer kind."""
+    """The engine request for these sources. Raises MissingInput (a line without a pick or with an unpriced product), GstMixed (prices with and without GST in one quote)
+    or ValueError for an impossible customer kind."""
     if kind not in ("new", "repeat"):
         raise ValueError("customer kind")
     by_line = {p.line_no: p for p in picks}
@@ -196,12 +217,14 @@ def build_request(
         raise MissingInput(sorted(set(missing)) or [0])
     order_lines: list[dict[str, Any]] = []
     entries: dict[str, dict[str, Any]] = {}
+    used: list[PriceItem] = []
     for line in lines:
         pick = by_line[line.line_no]
         item = items[pick.product_id]
         if item.sku in entries or item.sale_unit != pick.sale_unit:
             raise MissingInput([line.line_no])
         order_lines.append({"sku": item.sku, "qty": pick.qty})
+        used.append(item)
         entries[item.sku] = {
             "sku": item.sku,
             "name": item.name,
@@ -222,7 +245,7 @@ def build_request(
         ],  # code point order, the engine's and the database's
         "customer": customer,
         "order_lines": order_lines,
-        "policy": policy_json(policy, kind),
+        "policy": policy_json(policy, kind, quote_tax_mode(used)),
     }
 
 
