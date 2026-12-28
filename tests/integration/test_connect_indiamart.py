@@ -7,7 +7,8 @@ With JOBS on and a secret store (WORKSPACE_SECRETS, fake here, Secret Manager in
   * the next pass, after 15 minutes, asks from five minutes before the last end: the buyer in the overlap is not a second lead;
   * a key IndiaMART refuses pauses that shop: its card says "needs a new key" (key_expired) and Today has the item; the other shop in the same pass gets its leads;
   * a new key starts the paused shop again.
-The database clock is pinned (app.outbox_now) and restored. Made-up buyers, +00 numbers."""
+The database clock is pinned (app.outbox_now) and restored. A key's set_at is written with now() while the pause is written with app.outbox_now(); in production they are the
+same clock, so the test stamps each saved key on the pinned clock (stamp_key) to keep their order true. Made-up buyers, +00 numbers."""
 
 from __future__ import annotations
 
@@ -66,6 +67,11 @@ def kept_keys(shop: Shop) -> int:
     return int(operator_sql.sql(f"select count(*) from public.workspace_secrets where tenant_id = '{shop.tenant}' and kind = 'indiamart_key'"))
 
 
+def stamp_key(shop: Shop, at: datetime) -> None:
+    """The key was saved at `at` on the pinned clock (see the module note): as the operator, the table is closed to clients."""
+    operator_sql.sql(f"update public.workspace_secrets set set_at = timestamptz '{at.isoformat()}' where tenant_id = '{shop.tenant}' and kind = 'indiamart_key'")
+
+
 def buyer(query_id: str, name: str, at: datetime) -> ExternalLead:
     return ExternalLead(query_id, "W", name, plus00(), None, "IN", "Need silk sarees for a wedding", at)
 
@@ -118,6 +124,7 @@ def connected(world: World) -> World:
     connect_with_the_tick(world.a, TAG, "lead-tick-indiamart-1", {"key": GOOD, "consent_confirmed": True})   # exactly what the web sends
     connect_with_the_tick(world.b, TAG, "lead-tick-indiamart-1", {"key": REFUSED, "consent_confirmed": True})
     for shop in (world.a, world.b):
+        stamp_key(shop, T0 - timedelta(minutes=30))
         operator_sql.open_real_data_gate(shop.tenant)   # the worker pulls only for a workspace whose real-data gate is open
     world.fake.leads[GOOD] = [buyer("IMQ-0001", "Suresh Babu", T0 - timedelta(hours=3)), buyer("IMQ-0002", "Anitha Reddy", T0 - timedelta(minutes=2))]
     return world
@@ -167,7 +174,8 @@ def test_a_new_key_starts_the_paused_shop_again(connected: World) -> None:
     w = connected
     w.fake.leads[LATER] = [buyer("IMQ-B-0001", "Prasad Rao", T0 + timedelta(minutes=30))]
     connect_with_the_tick(w.b, TAG, "lead-tick-indiamart-1", {"key": LATER, "consent_confirmed": True})
+    stamp_key(w.b, T0 + timedelta(minutes=35))   # after the pause (T0)
+    assert w.b.card(TAG)["problem"] is None, "a new key clears the card at once"
     counts = w.run(T0 + timedelta(minutes=40))
     assert counts["created"] >= 1, counts
     assert [w.b.contact_of(x["lead_id"])["full_name"] for x in w.b.arrivals(TAG)] == ["Prasad Rao"]
-    assert w.b.card(TAG)["problem"] is None
