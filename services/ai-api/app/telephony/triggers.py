@@ -422,7 +422,7 @@ _NOT_ABOUT_US = re.compile(unicodedata.normalize("NFC",
     r"|(?:డాక్టర్|డాక్టరు|పోలీస్|పోలీసు|అంబులెన్స్|డ్రైవర్|ఆటో|doctor|police|ambulance|driver)\s*(?:గారి|garu|వాళ్ళ|లు)?\s*(?:కి|కు|ని|ను)\s*(?:(?:పదే\s*పదే|మాటి\s*మాటికీ)\s*)?(?:call|phone|కాల్|ఫోన్)\s*(?:చేయ|చెయ్య)(?:ొద్దు|ద్దు|వద్దు|కండి)"
     r"|(?:बेल|घंटी|bell)\s*मत\s*(?:बजाना|बजाओ|बजाइए|बजाइये)|(?:डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|doctor|police|ambulance|driver)\s*(?:साहब\s*|जी\s*)?को\s*(?:बार[\s-]*बार\s*)?(?:कॉल|फोन|फ़ोन|call|phone)\s*मत\s*(?:करना|करो|करें|कीजिए|कीजिये|करिए)|\b(?:doctor|police|ambulance|driver)\s+(?:sahab\s+|ji\s+)?ko\s+(?:call|phone)\s+mat\s+(?:karna|karo|karen|kijiye|kariye)\b"
     r"|(?:బెల్|bell)\s*(?:కొట్ట|మోగించ|నొక్క)(?:ొద్దు|వద్దు|కండి)"
-    r"|(?:ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|doctor|police|driver)\s*(?:ಅವರಿಗೆ|ಗೆ|ರಿಗೆ)\s*(?:ಪದೇ\s*ಪದೇ\s*)?(?:ಕಾಲ್|ಫೋನ್|call|phone)\s*ಮಾಡಬೇಡಿ?|(?:ಬೆಲ್|bell)\s*(?:ಮಾಡ|ಬಾರಿಸ|ಒತ್ತ)ಬೇಡಿ?"))
+    r"|(?:ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|doctor|police|driver)\s*(?:ಅವರಿಗೆ|ಗೆ|ರಿಗೆ)\s*(?:ಪದೇ\s*ಪದೇ\s*)?(?:ಕಾಲ್|ಫೋನ್|ಕರೆ|call|phone)\s*ಮಾಡಬೇಡಿ?|(?:ಬೆಲ್|bell)\s*(?:ಮಾಡ|ಬಾರಿಸ|ಒತ್ತ)ಬೇಡಿ?"))
 THEY_RANG: ContextVar[bool] = ContextVar("they_rang", default=False)   # set by run_call: the exception above exists only on a call THEY made; when we rang them, "don't call the doctor" is a "do not call" as every other
 _THINGS = r"(?:door\s?bell|bell|doctor|ambulance|police|taxi|cab|auto|driver|plumber|electrician|watchman|security|hospital|neighbou?r|డాక్టర్|డాక్టరు|పోలీస్|పోలీసు|అంబులెన్స్|డ్రైవర్|ఆటో|బెల్|डॉक्टर|पुलिस|एम्बुलेंस|ड्राइवर|बेल|घंटी|ಡಾಕ್ಟರ್|ಪೊಲೀಸ್|ಡ್ರೈವರ್|ಬೆಲ್)"
 _ANSWERS_FOR = r"(?:doctor|driver|plumber|electrician|watchman|security|hospital|neighbou?r)"   # they may answer the phone for one of these ("don't call any doctor here"); nobody does for a bell or a taxi
@@ -469,14 +469,44 @@ def refusal_kind(text: str) -> str | None:
     text, maybe_us = _about_us(_without_their_place(_block_in_its_letters(_disturb_in_telugu(_norm(text)))))
     if (rest := _ANOTHER_OF_THEIRS.sub(" ", text)) != text:
         return refusal_kind(rest) or (None if _NEW_ONE.search(rest) and not maybe_us else "unsure")
-    heard = {_refusal_of(t) for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said))}   # ("call मत करना" too)
+    heard = {kind for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said)) for kind in _both(t)}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard or maybe_us else None
+
+
+_TODAY_KN = re.compile(r"ಇವತ್ತು|ಇಂದು|ಸಂಜೆ|ಬೆಳಿಗ್ಗೆ|ರಾತ್ರಿ")
+_A_NO = re.compile(r"(?<![\u0900-\u097f])(?:न|ना|नहीं|नही)(?![\u0900-\u097f])")
+_SENTENCE_END = re.compile(r"[.?!।]+\s")
+# "कल कॉल करना नहीं, फिर कॉल मत कीजिए": the "नहीं" belongs to what follows, whatever it says of the call before it
+_WISH_HI = re.compile(unicodedata.normalize("NFC", r"(?:कॉल|फोन|फ़ोन|\b(?:call|phone))\s*(?:करना|करो|करें|कीजिए|कीजिये|करिए|करिये|कर\s*(?:लेना|देना|दो|लीजिए|दीजिए))(?![\u0900-\u097f])|\b(?:call|phone)\s+(?:karna|karo|karein|kijiye|kariye)\b"))
+
+
+def _refusal_after(t: str) -> str | None:
+    """(28 Dec 2026) "Call me tomorrow. No, don't call me again" said in one breath: what comes after the wish, or after the end of a sentence, is read as if it stood alone; the "tomorrow" before it takes nothing away from it. A wish AFTER
+    the refusal is part of what is read here, so it counts as before; so does "call me tomorrow, not now"."""
+    if not (_REFUSAL_RE.search(t) or _HINT_NO.search(t) or _HINT_AWAY.search(t) or _A_NO.search(t)) or _later_only(t):   # (nearly every sentence: nothing to look for)
+        return None
+    found = None
+    for cut in sorted({m.end() for rx in (_DO_CALL, _WISH_HI, _SENTENCE_END) for m in rx.finditer(t)})[-6:]:
+        rest = t[cut:]
+        if rest.strip() and _NO_CALL_NOW.search(rest) is None and _refusal_of(t[:cut]) is None:
+            kind = _refusal_of(rest)
+            if kind == "stop":
+                return kind
+            found = found or kind
+    return found
+
+
+def _both(t: str) -> tuple[str | None, ...]:
+    kind = _refusal_of(t)
+    return (kind,) if kind == "stop" else (kind, _refusal_after(t))
 
 
 def _refusal_of(t: str) -> str | None:
     if _later_only(t):
         return None
     if _STOP_LATIN.search(t) or any(w in t for w in _STOP_INDIAN) or (_STOP_MIXED.search(t) and not any(_norm(w) in t for w in _NOT_NOW)):
+        return "stop"
+    if "ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ" in t and not _LATER_RE.search(t) and not _TODAY_KN.search(t) and _DO_CALL.search(t.rpartition("ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ")[2]) is None:   # (without "again" it is asked about)
         return "stop"
     if _STOP_POLITE.search(t):
         return "unsure" if _LATER_RE.search(t) else "stop"

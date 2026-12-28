@@ -25,7 +25,7 @@ from app.telephony import call_back_number, call_session, language_ear, outcome
 from app.telephony.call_session import CallAgain
 from app.telephony.language_ear import RATE, Heard, LanguageEar
 from app.telephony.outcome import CallOutcome
-from app.telephony.triggers import THEY_RANG, refusal_hint, refusal_kind
+from app.telephony.triggers import THEY_RANG, refusal_hint, refusal_kind, wants_call
 from tests.test_call_language_ear import arun
 from tests.test_call_language_ear_v4 import SURE
 from tests.test_dv_browser_voice import until
@@ -686,3 +686,37 @@ def test_somebody_they_may_answer_for_is_asked_about(text: str) -> None:
     assert refusal_kind(text) == "unsure"
     THEY_RANG.set(False)
     assert refusal_kind(text) == "stop"
+
+
+# ---- said in one breath, or joined by the wait for an unfinished sentence (28 Dec 2026) ----------------------------------------------------------
+JOINED = [   # a wish, a refusal, and what the refusal is by itself
+    ("call me tomorrow", "no, don't call me again", "stop"), ("please call me later", "never phone me again", "stop"),
+    ("రేపు కాల్ చేయండి", "వద్దు, మళ్ళీ కాల్ చేయకండి", "stop"), ("సాయంత్రం ఫోన్ చేయండి", "వద్దు, ఇంకెప్పుడూ కాల్ వద్దు", "unsure"),
+    ("कल कॉल करना", "नहीं, दोबारा कॉल मत करना", "stop"), ("कल कॉल करना", "नहीं, फिर कॉल मत कीजिए", "stop"), ("कल मुझे फोन कीजिए", "नहीं, मुझे कॉल मत करिए", "stop"), ("शाम को कॉल करो", "नहीं, कभी कॉल न करें", "unsure"),
+    ("ನಾಳೆ ಕರೆ ಮಾಡಿ", "ಬೇಡ, ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ", "stop"), ("ಸಂಜೆ ಫೋನ್ ಮಾಡಿ", "ಬೇಡ, ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ", "stop"), ("ನಾಳೆ ಕಾಲ್ ಮಾಡಿ", "ಬೇಡ, ಮತ್ತೆ ಫೋನ್ ಮಾಡಬೇಡಿ", "stop"), ("ನಾಳೆ ಕರೆ ಮಾಡಿ", "ಬೇಡ, ಇನ್ನು ಮೇಲೆ ಫೋನ್ ಮಾಡಬೇಡ", "unsure")]
+
+
+@pytest.mark.parametrize(("wish", "refusal", "kind"), JOINED)
+@pytest.mark.parametrize("between", [". ", ", ", " "])
+def test_a_refusal_after_a_wish_counts_as_if_it_stood_alone(wish: str, refusal: str, kind: str, between: str) -> None:
+    assert refusal_kind(refusal) == kind and refusal_kind(wish + between + refusal) == kind and not wants_call(wish + between + refusal)
+
+
+@pytest.mark.parametrize("between", [". ", ", ", " "])
+@pytest.mark.parametrize(("text", "kind"), [
+    ("don't call me again|call me tomorrow", "stop"), ("మళ్ళీ కాల్ చేయకండి|రేపు కాల్ చేయండి", "stop"), ("नहीं, फिर कॉल मत कीजिए|कल कॉल करना", "unsure"), ("ಬೇಡ, ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ|ನಾಳೆ ಕರೆ ಮಾಡಿ", None), ("ಬೇಡ, ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ|ಸಂಜೆ ಫೋನ್ ಮಾಡಿ", "unsure")])
+def test_a_wish_after_the_refusal_is_read_as_before(text: str, kind: str | None, between: str) -> None:
+    assert refusal_kind(text.replace("|", between)) == kind
+
+
+@pytest.mark.parametrize("text", [
+    "call me tomorrow, don't call now", "do not call now, call me in the evening", "రేపు కాల్ చేయండి, ఇప్పుడు కాల్ చేయకండి", "ఇప్పుడు కాల్ చేయకండి, రేపు కాల్ చేయండి", "कल कॉल करना, अभी कॉल मत करना", "अभी कॉल मत करना, कल कॉल करना",
+    "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಈಗ ಕರೆ ಮಾಡಬೇಡಿ", "ಈಗ ಕರೆ ಮಾಡಬೇಡಿ, ನಾಳೆ ಕರೆ ಮಾಡಿ", "call me tomorrow, I do not want the blue one", "రేపు కాల్ చేయండి, blue వద్దు", "कल कॉल करना, नीली साड़ी नहीं चाहिए", "ನಾಳೆ ಕರೆ ಮಾಡಿ. ನೀಲಿ ಸೀರೆ ಬೇಡ",
+    "call me tomorrow. no, I will come at five", "कल फोन करना, भूलना मत", "రేపు కాల్ చేయండి, మర్చిపోకండి", "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಮರೆಯಬೇಡಿ"])
+def test_not_now_or_no_to_something_else_beside_a_wish_is_nothing(text: str) -> None:
+    assert refusal_kind(text) is None
+
+
+@pytest.mark.parametrize("wish", ["call me tomorrow. ", "రేపు కాల్ చేయండి. ", "कल कॉल करना। ", "ನಾಳೆ ಕರೆ ಮಾಡಿ. "])
+def test_the_ordinary_sentences_stay_nothing_after_a_wish(wish: str) -> None:
+    assert [text for text in ORDINARY if refusal_kind(wish + text) is not None] == []
