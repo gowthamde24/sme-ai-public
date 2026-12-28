@@ -26,7 +26,7 @@ Invite someone as
   options: 3 days=3 | 7 days=7* | 14 days=14 | 30 days=30
 . I will remember it as
 <text label="I will remember it as …." placeholder="for the new cutter (optional)" maxlength=60>
-. For example: for the new cutter. Do not type a phone number or an e-mail address. What it will do: A one-time code that works for 7 days. The person you give it to will be able to work with customers: leads, quotes, orders and messages. Nothing is sent from here: you pass the code on yourself. Inviting needs your two-step code, if you turned it on. If you are asked, sign in again with it.
+. For example: for the new cutter. Do not type a phone number or an e-mail address. What it will do: A one-time code that works for 7 days. The person you give it to will be able to work with customers: leads, quotes, orders and messages, including sending or approving what the assistant wrote to a customer. Nothing is sent from here: you pass the code on yourself. Inviting needs your two-step code, if you turned it on. If you are asked, sign in again with it.
 [button type=submit: Make an invitation code]
 {label="Invitations"}
 ## Invitations

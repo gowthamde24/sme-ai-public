@@ -11217,6 +11217,28 @@
    "kn": "draft"
   }
  },
+ "catalogue.sel.loading": {
+  "en": "Loading…",
+  "te": "లోడ్ అవుతోంది…",
+  "hi": "लोड हो रहा है…",
+  "kn": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.loaderr": {
+  "en": "Select could not be loaded just now. Press Select to try again.",
+  "te": "ఎంచుకోండి ఇప్పుడు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించడానికి \"ఎంచుకోండి\" నొక్కండి.",
+  "hi": "चुनें अभी लोड नहीं हो पाया। फिर कोशिश करने के लिए \"चुनें\" दबाएँ।",
+  "kn": "ಆರಿಸಿ ಈಗ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು \"ಆರಿಸಿ\" ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.sel.cancel": {
   "en": "Cancel",
   "te": "రద్దు",
@@ -79413,10 +79435,10 @@
   }
  },
  "ar.rule.quiet_after_phone": {
-  "en": "If you write to a customer yourself from the shop's phone, it stays quiet for 4 hours.",
-  "te": "మీరు షాప్ ఫోన్ నుండి కస్టమర్‌కి మీరే రాస్తే, అది 4 గంటలు ఊరుకుంటుంది.",
-  "hi": "अगर आप दुकान के फ़ोन से ग्राहक को खुद लिखते हैं, तो वह 4 घंटे चुप रहता है।",
-  "kn": "ನೀವು ಅಂಗಡಿಯ ಫೋನ್‌ನಿಂದ ಗ್ರಾಹಕರಿಗೆ ನೀವೇ ಬರೆದರೆ, ಅದು 4 ಗಂಟೆ ಸುಮ್ಮನಿರುತ್ತದೆ.",
+  "en": "If you write to a customer yourself from your business phone, it stays quiet for 4 hours.",
+  "te": "మీరు మీ బిజినెస్ ఫోన్ నుండి కస్టమర్‌కి మీరే రాస్తే, అది 4 గంటలు ఊరుకుంటుంది.",
+  "hi": "अगर आप अपने बिज़नेस के फ़ोन से ग्राहक को खुद लिखते हैं, तो वह 4 घंटे चुप रहता है।",
+  "kn": "ನೀವು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಫೋನ್‌ನಿಂದ ಗ್ರಾಹಕರಿಗೆ ನೀವೇ ಬರೆದರೆ, ಅದು 4 ಗಂಟೆ ಸುಮ್ಮನಿರುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",

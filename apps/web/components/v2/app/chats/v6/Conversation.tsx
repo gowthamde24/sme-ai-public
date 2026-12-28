@@ -72,6 +72,8 @@ export type ConversationProps = {
   waiting: WaitingReply | null;
   /** Owner and Admin send, edit and decline the waiting reply; Sales reads it */
   canDecide: boolean;
+  /** may send, edit and decline the waiting message of this chat (C1 #1849: Sales too, where the API says so); default = `canDecide`. It never opens the owner-only links (approvals, templates, setup). */
+  canJudge?: boolean;
   canReply: boolean;
   /** WhatsApp is not connected for this business: said above the box before anyone types, and nothing can be sent (missing = not known: the box works as before) */
   notConnected?: boolean;
@@ -542,7 +544,7 @@ export function Conversation(p: ConversationProps) {
               <p className="m-0 whitespace-pre-wrap text-[14.5px] leading-[1.5] text-ink [overflow-wrap:anywhere]">{waitingText}</p>
             )}
             <MessagePhotos media={p.waiting.media} words={p.words} size="md" />
-            {p.canDecide && editing !== p.waiting.id ? (
+            {(p.canJudge ?? p.canDecide) && editing !== p.waiting.id ? (
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" disabled={busy !== null || off} onClick={() => void decide("approve")} className={b1}>
                   {busy === "approve" ? t("dta.btn.working") : t("chats6.ready.send")}
@@ -565,7 +567,7 @@ export function Conversation(p: ConversationProps) {
                 )}
                 {p.waiting.media.length ? <span className="ml-auto text-xs text-muted">{t("chats6.ready.photos")}</span> : null}
               </div>
-            ) : !p.canDecide ? (
+            ) : !(p.canJudge ?? p.canDecide) ? (
               <p className="m-0 text-sm font-medium text-muted">{t("chats6.ready.owner_only")}</p>
             ) : null}
             {p.waiting.reasons.length ? <p className="m-0 text-xs text-muted">{t("chats6.ready.why", { why: p.waiting.reasons.join(", ") })}</p> : null}
@@ -680,7 +682,12 @@ export function Conversation(p: ConversationProps) {
                 <div className="min-w-[8rem] flex-1" data-part="composer-body">
                   <ReplyBox id={`${id}-text`} lang={language} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && (text.trim() !== "" || picked.length > 0)) void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
                 </div>
-                {off ? null : <VoiceMic target={boxRef} focused noChip />}
+                {off ? null : (
+                  // the language menu beside the box is the one control: the microphone listens in the box's `lang`, so its own "Speak in" chip is hidden here
+                  <div className="[&_[data-part=hear]]:hidden">
+                    <VoiceMic target={boxRef} focused />
+                  </div>
+                )}
                 <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="hidden min-h-12 w-[6.5rem] shrink-0 sm:block rounded-xl border border-line bg-surface px-1.5 text-[13px] text-ink">
                   {LANGS.map((l) => (
                     <option key={l} value={l}>

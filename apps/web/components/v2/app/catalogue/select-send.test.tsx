@@ -1,11 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ItemSummary } from "@/lib/api/catalogue";
 import { batchesOf, tryKey, type Picked } from "@/lib/catalogue/select-send";
 
 import type { ManyActions, SendInput } from "./catalogue-types";
-import { PickBox, SelectShell } from "./SelectMode";
+import { priceText } from "@/lib/chats/photos";
+
+import { SelectShell } from "./SelectMode";
 
 afterEach(cleanup);
 const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -23,26 +26,33 @@ function actions(over: Partial<ManyActions> = {}): ManyActions & { send: ReturnT
     ...over,
   } as unknown as ManyActions & { send: ReturnType<typeof vi.fn> };
 }
-function Page({ list, a }: { list: ItemSummary[]; a: ManyActions }) {
+const pickable = (i: ItemSummary) => ({ id: i.id, name: i.name, coverId: i.cover?.id ?? null, thumb: null, price: i.price_paise !== null ? priceText(i.price_paise) : null });
+function Page({ list, a, load }: { list: ItemSummary[]; a: ManyActions; load?: React.ComponentProps<typeof SelectShell>["load"] }) {
   return (
-    <SelectShell words={words} actions={a} outboxHref="/o">
+    <SelectShell words={words} labels={["catalogue.sel.start", "catalogue.sel.loading", "catalogue.sel.loaderr"]} actions={a} items={list.map(pickable)} outboxHref="/o" load={load}>
       <ul>
         {list.map((i) => (
-          <li key={i.id} className="relative">
-            <PickBox item={i} />
+          <li key={i.id} data-item-row={i.id} className="relative">
+            {i.name}
           </li>
         ))}
       </ul>
     </SelectShell>
   );
 }
+/** The first press of Select loads the bar and the send window (a separate part): wait until it is there. */
+async function startSelect() {
+  fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+  await screen.findByText("catalogue.sel.help");
+}
+
 describe("batches", () => {
-  it("12 items go as three messages of four, in order", () => {
+  it("12 items go as three messages of four, in order", async () => {
     const p = items(12).map((i) => ({ id: i.id, name: i.name, coverId: i.cover!.id, thumb: null, price: null }) as Picked);
     expect(batchesOf(p).map((b) => b.length)).toEqual([4, 4, 4]);
     expect(batchesOf(p)[1][0].name).toBe("Item 5");
   });
-  it("the same choice is the same try; any change is a new one", () => {
+  it("the same choice is the same try; any change is a new one", async () => {
     const p = [{ id: "a", name: "A", coverId: "c", thumb: null, price: null }] as Picked[];
     expect(tryKey("l", "en", false, true, p)).toBe(tryKey("l", "en", false, true, p));
     expect(tryKey("l", "en", true, true, p)).not.toBe(tryKey("l", "en", false, true, p));
@@ -50,10 +60,10 @@ describe("batches", () => {
 });
 
 describe("Select on the catalogue", () => {
-  it("draws no tick until Select is pressed, then a bar says how many are chosen", () => {
+  it("draws no tick until Select is pressed, then a bar says how many are chosen", async () => {
     render(<Page list={items(3)} a={actions()} />);
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await startSelect();
     const boxes = screen.getAllByRole("checkbox");
     expect(boxes).toHaveLength(3);
     fireEvent.click(boxes[0]);
@@ -61,15 +71,15 @@ describe("Select on the catalogue", () => {
     expect(screen.getByText("catalogue.sel.count")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "catalogue.sel.send" })).toBeInTheDocument();
   });
-  it("an item without a photo cannot be ticked", () => {
+  it("an item without a photo cannot be ticked", async () => {
     const bare = { ...item(1), cover: null } as unknown as ItemSummary;
     render(<Page list={[bare]} a={actions()} />);
-    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await startSelect();
     expect(screen.getByRole("checkbox")).toBeDisabled();
   });
-  it("stops at 12", () => {
+  it("stops at 12", async () => {
     render(<Page list={items(13)} a={actions()} />);
-    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await startSelect();
     for (const b of screen.getAllByRole("checkbox")) fireEvent.click(b);
     expect(screen.getAllByRole("checkbox").filter((b) => (b as HTMLInputElement).checked)).toHaveLength(12);
   });
@@ -77,7 +87,7 @@ describe("Select on the catalogue", () => {
 
 async function open(a: ManyActions, n: number) {
   render(<Page list={items(n)} a={a} />);
-  fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+  await startSelect();
   for (const b of screen.getAllByRole("checkbox")) fireEvent.click(b);
   fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.send" }));
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Ravi" } });
@@ -105,7 +115,7 @@ describe("Send to a customer", () => {
     render(
       <Page list={[item(1), item(2, null)]} a={a} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await startSelect();
     for (const b of screen.getAllByRole("checkbox")) fireEvent.click(b);
     fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.send" }));
     fireEvent.click(screen.getByLabelText("catalogue.sel.price"));
@@ -139,13 +149,45 @@ describe("Send to a customer", () => {
 });
 
 describe("Select: the bar and the button above it", () => {
-  it("shows one Cancel at a time: the top button gives way to the bar once something is ticked", () => {
+  it("shows one Cancel at a time: the top button gives way to the bar once something is ticked", async () => {
     render(<Page list={items(3)} a={actions()} />);
-    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await startSelect();
     expect(screen.getAllByRole("button", { name: "catalogue.sel.cancel" })).toHaveLength(1); // nothing ticked yet: the top one
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
     const cancels = screen.getAllByRole("button", { name: "catalogue.sel.cancel" });
     expect(cancels).toHaveLength(1);
     expect(cancels[0]).toHaveAttribute("data-part", "select-cancel"); // the one in the bar
+  });
+});
+
+describe("Select loads its bar and send window on the first press", () => {
+  it("shows that it is loading, and a load that fails says so and the same press tries again", async () => {
+    const real = () => import("./SelectLive");
+    let calls = 0;
+    const load = vi.fn(async () => {
+      calls++;
+      if (calls === 1) throw new Error("offline");
+      return real();
+    });
+    render(<Page list={items(2)} a={actions()} load={load} />);
+    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    expect(screen.getByRole("button", { name: "catalogue.sel.loading" })).toBeDisabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("catalogue.sel.loaderr");
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0); // nothing half-on
+    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await screen.findByText("catalogue.sel.help");
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  });
+  it("loads the part once: a second Select does not load again", async () => {
+    const load = vi.fn(() => import("./SelectLive"));
+    render(<Page list={items(2)} a={actions()} load={load} />);
+    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await screen.findByText("catalogue.sel.help");
+    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    await screen.findByText("catalogue.sel.help");
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

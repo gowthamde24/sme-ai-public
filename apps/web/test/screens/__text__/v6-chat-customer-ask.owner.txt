@@ -1,5 +1,5 @@
 # Conversations
-WhatsApp and website messages · your assistant answers, you approve what matters
+WhatsApp and website messages · automatic replies are switched off, so messages wait for you
 {role=search} Search chats
 <search name=q label="Search chats" placeholder="Search chats" maxlength=80>
 [button type=submit: Search]
@@ -32,6 +32,7 @@ Yes, we have red sarees. The price is 4,500 each.
 Photos from your catalogue Waiting for you because: Mentions money, Mentions a price Nothing goes to the customer until you press Send.
 form:
 Message to Ravi
+[button type=button: Add photos]
 <textarea label="Message to Ravi" placeholder="Type your message to Ravi…" maxlength=1000>
 <select label="Language">
   options: English=en* | Telugu=te | Hindi=hi | Kannada=kn

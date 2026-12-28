@@ -98,7 +98,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         waiting: w
           ? { id: w.id, source: w.source, text: w.text, language: w.language, media: w.media.map((m) => ({ position: m.position, thumb_url: m.thumb_url })), reasons: [...w.flags.map((f) => words[`outbox.flag.${f}`]), words[`outbox.reason.${w.reason}`]].filter((x): x is string => !!x) }
           : null,
-        canDecide: mayDecide,
+        canDecide: decider,
+        canJudge: mayDecide,
         canReply: decider || role === "sales",
         notConnected: link.connected === false && thread.data.channel !== "instagram",
         phoneApp: link.phoneApp && thread.data.channel !== "instagram",

@@ -4,6 +4,9 @@ export const MAX_CHAT_PHOTOS = 4;
 export const MAX_CHAT_ITEMS = 12;
 export const MAX_CAPTION = 1000;
 
+/** The price as the caption says it: "₹4,500" for whole rupees, "₹1,250.50" otherwise (Indian grouping). Tiny on purpose: the catalogue page loads it with the page. */
+export const priceText = (paise: number): string => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
+
 export type PhotoItem = { id: string; name: string; thumb: string | null; price: string | null };
 
 /** The words that go with the photos: what the person typed, then one line per item ("Name" or "Name: ₹4,500" when the price is ticked and the item has one). Cut to what one message may hold. */

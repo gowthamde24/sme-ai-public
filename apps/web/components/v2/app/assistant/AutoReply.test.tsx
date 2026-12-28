@@ -14,7 +14,7 @@ describe("Automatic replies", () => {
   it("says in plain words what it does and its three rules, and that turning it on approves them", () => {
     show(OFF);
     expect(screen.getByText("Off")).toBeInTheDocument();
-    for (const r of ["It answers only within 24 hours of the customer's message.", "A price, a discount or a promise always waits for you.", "If it is unsure, the customer is upset, or asks for a person or for a call, it hands over to you.", "If you write to a customer yourself from the shop's phone, it stays quiet for 4 hours.", "It answers only customers you have confirmed."]) expect(screen.getByText(r)).toBeInTheDocument();
+    for (const r of ["It answers only within 24 hours of the customer's message.", "A price, a discount or a promise always waits for you.", "If it is unsure, the customer is upset, or asks for a person or for a call, it hands over to you.", "If you write to a customer yourself from your business phone, it stays quiet for 4 hours.", "It answers only customers you have confirmed."]) expect(screen.getByText(r)).toBeInTheDocument();
     expect(screen.getByText("Turning it on is your approval of these rules, for every message.")).toBeInTheDocument();
     expect(document.querySelector('[data-part="auto-reply-today"]')).toBeNull(); // no counts while it is off
   });

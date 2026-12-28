@@ -115,7 +115,7 @@ export function SendMany({ words, actions, picked, sendNow, outboxHref, onClose,
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="sendmany-h" data-part="send-many" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 md:items-center md:p-6">
-      <div className="flex max-h-dvh w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-surface p-4 md:max-h-[90dvh] md:rounded-2xl md:p-6">
+      <div className="flex max-h-dvh w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-t-xl bg-surface p-4 md:max-h-[90dvh] md:rounded-xl md:p-6">
         <div>
           <h2 id="sendmany-h" className="font-display text-2xl font-bold leading-tight">
             {say(words, "catalogue.sel.title")}

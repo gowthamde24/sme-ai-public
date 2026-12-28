@@ -37,3 +37,12 @@ describe("the words that go with photos", () => {
     expect(captionOf("x".repeat(2000), items, true).length).toBe(MAX_CAPTION);
   });
 });
+
+import { priceText } from "./photos";
+describe("the price in a caption", () => {
+  it("says whole rupees without decimals and the rest with two, in Indian grouping", () => {
+    expect(priceText(450000)).toBe("₹4,500");
+    expect(priceText(125050)).toBe("₹1,250.50");
+    expect(priceText(10000000)).toBe("₹1,00,000");
+  });
+});

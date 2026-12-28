@@ -12,7 +12,8 @@ import type { Role } from "../today/types";
 import { card, field, primary, secondary } from "../visits/styles";
 import { CatalogueFiltersSimple } from "./CatalogueFiltersSimple";
 import { FreshPhotos } from "./FreshPhotos";
-import { PickBox, SelectShell } from "./SelectMode";
+import { SelectShell } from "./SelectMode";
+import { priceText } from "@/lib/chats/photos";
 import type { ManyActions } from "./catalogue-types";
 import { Photo } from "./Photo";
 import { ItemCard, aboutLine, vocab } from "./ItemCard";
@@ -226,7 +227,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
             </div>
           )
         ) : (
-          <SelectShell words={words} actions={many} sendNow={sendNow} outboxHref={`${base}/outbox`}>
+          <SelectShell words={words} labels={[say(words, "catalogue.sel.start"), say(words, "catalogue.sel.loading"), say(words, "catalogue.sel.loaderr")]} actions={many} items={items.map((i) => ({ id: i.id, name: i.name, coverId: i.cover?.id ?? null, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? priceText(i.price_paise) : null }))} sendNow={sendNow} outboxHref={`${base}/outbox`}>
             {simple ? null : <p className="text-sm text-muted" aria-live="polite">
               {partial ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length })}
             </p>}
@@ -246,7 +247,6 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
               <ul data-list="items" className="m-0 flex list-none flex-col border-t border-ink p-0">
                 {items.map((item) => (
                   <li key={item.id} data-item-row={item.id} className="relative border-b border-line">
-                    <PickBox item={item} />
                     <Link href={`${base}/catalogue/${item.id}${leadId ? `?lead=${leadId}` : ""}`} className="flex min-h-14 items-center gap-3 py-3">
                       <span className="block size-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">
                         {item.cover ? <Photo src={item.cover.thumb_url ?? null} width={4} height={4} alt="" words={words} shape="square" /> : null}

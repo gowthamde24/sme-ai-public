@@ -8,8 +8,7 @@ import { getLang } from "@/i18n/get-lang";
 import { getCatalogueItem, listCatalogueItems } from "@/lib/api/catalogue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { ApiContractError } from "@/lib/api/client";
-import { captionOf, MAX_CHAT_PHOTOS, type PhotoItem } from "@/lib/chats/photos";
-import { formatRupees } from "@/lib/money";
+import { captionOf, MAX_CHAT_PHOTOS, priceText, type PhotoItem } from "@/lib/chats/photos";
 import { failureOf } from "@/lib/api/failure";
 import { approveOutboxMessage, getOutboxMessage, OUTBOX_LANGUAGES, rejectOutboxMessage, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
 import { getThread, markConversationRead, sendChatTemplate, type Thread } from "@/lib/api/whatsapp";
@@ -82,7 +81,7 @@ export async function listPhotoItemsAction(tenantId: string): Promise<Out<PhotoI
     const page = await listCatalogueItems(token, tenantId, { limit: 50 });
     return page.items
       .filter((i) => i.cover !== null)
-      .map((i) => ({ id: i.id, name: i.name, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? formatRupees(i.price_paise) : i.price_text }));
+      .map((i) => ({ id: i.id, name: i.name, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? priceText(i.price_paise) : i.price_text }));
   });
 }
 /** A reply with photos: the cover of each chosen item (at most 4) goes with the typed words and the item names (price only when `withPrice`). Through the outbox like every reply: the window, consent, STOP and the OK rules are the API's. */
@@ -92,7 +91,7 @@ export async function replyWithPhotosAction(tenantId: string, leadId: string, me
     const items = await Promise.all(itemIds.map((id) => getCatalogueItem(token, tenantId, id)));
     const photoIds = items.map((i) => [...i.photos].sort((a, b) => a.position - b.position)[0]?.id).filter((x): x is string => typeof x === "string");
     if (photoIds.length === 0) throw new ApiContractError("photos");
-    const caption = captionOf(text, items.map((i) => ({ name: i.name, price: i.price_paise !== null ? formatRupees(i.price_paise) : i.price_text })), withPrice);
+    const caption = captionOf(text, items.map((i) => ({ name: i.name, price: i.price_paise !== null ? priceText(i.price_paise) : i.price_text })), withPrice);
     const saved = (await submitOutboxMessage(token, tenantId, { messageId, leadId, text: caption, language: language as OutboxLanguage, category: "reply_to_inbound", photoIds })).message;
     if (sendNow !== true) return result(saved);
     const done = await sendIfPlain(token, tenantId, saved);
