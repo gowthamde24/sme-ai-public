@@ -17,6 +17,7 @@ alter table public.phone_calls
   add column refusal_line smallint check (refusal_line is null or refusal_line >= 0),
   add column refusal_contacts uuid[],
   add column refusal_about uuid[],
+  add column refusal_own uuid[],
   add column refusal_calls text check (refusal_calls is null or refusal_calls in ('listed', 'held', 'free', 'no_consent', 'no_number')),
   add column refusal_held_by uuid,
   add column refusal_answered_by uuid,
@@ -24,7 +25,8 @@ alter table public.phone_calls
 comment on column public.phone_calls.refusal_check is 'SAFE: a closed word: did they ask not to be called? open | asked | fine; null: no such question. CLEAN-EXEMPT: closed CHECK list';
 comment on column public.phone_calls.refusal_line is 'Which line of the transcript (from 0) the question is about; null: not known';
 comment on column public.phone_calls.refusal_contacts is 'SAFE: the ids of the saved contacts that have or had the number of an open question. The number itself goes after 14 days; by these the question still holds. CLEAN-EXEMPT: uuid';
-comment on column public.phone_calls.refusal_about is 'SAFE: the ids of the contacts an answer is about: who has the number, or (nobody) who had it last. Their names are shown, and only they are listed. CLEAN-EXEMPT: uuid';
+comment on column public.phone_calls.refusal_about is 'SAFE: the ids of the contacts an answer is about: who had the number at the call, and who has it now (or had it last). Their names are shown, and only they are listed. CLEAN-EXEMPT: uuid';
+comment on column public.phone_calls.refusal_own is 'SAFE: the ids of the contacts that had the number when the call was made; empty: an unsaved caller. CLEAN-EXEMPT: uuid';
 comment on column public.phone_calls.refusal_calls is 'SAFE: a closed word: what the answer said about automatic calls (listed | held | free | no_consent | no_number), so that the page says the same later. CLEAN-EXEMPT: closed CHECK list';
 comment on column public.phone_calls.refusal_held_by is 'SAFE: with refusal_calls held: the id of the other call whose question holds the number. CLEAN-EXEMPT: uuid';
 comment on column public.phone_calls.refusal_answered_by is 'SAFE: the id of the member who answered refusal_check. CLEAN-EXEMPT: uuid';
@@ -44,8 +46,29 @@ begin
    where n.tenant_id = p_tenant and n.call_id = p_call and n.cleared_at is null and n.caller_phone ~ '^\+' and n.created_at > now() - app.call_back_days(n.why);
 end $$;
 
--- the saved people an answer is about (their names are shown, and "asked" lists exactly them): who has the kept number now; nobody or no number any more: those written down last. More than these may be HELD (refusal_contacts: everybody who
--- had the number since the call), so if all of these are gone, the others are asked about
+-- who an answer is about, as things are now: who had the number at the call and who has it now; nobody has it, or no number any more: as written down last. (The number itself is looked at for as long as it is there, also in the last
+-- hour before the clean-up takes it.) Before the first note of a call to a contact: the contact, and who else has that number
+create function app.refusal_about_now(p_tenant uuid, p_call uuid) returns uuid[]
+language plpgsql stable security definer set search_path = '' as
+$$
+declare
+  c      public.phone_calls;
+  v_have uuid[];
+begin
+  select * into c from public.phone_calls x where x.tenant_id = p_tenant and x.id = p_call;
+  select array_agg(k.id) into v_have from public.call_back_numbers n join public.contacts k on k.tenant_id = n.tenant_id and k.erased_at is null and k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(n.caller_phone)
+   where n.tenant_id = p_tenant and n.call_id = p_call and n.cleared_at is null and n.caller_phone ~ '^\+';
+  if v_have is null then
+    if c.refusal_about is not null or c.contact_id is null then
+      return c.refusal_about;
+    end if;
+    select array_agg(k.id) into v_have from public.contacts t join public.contacts k on k.tenant_id = t.tenant_id and k.erased_at is null and (k.id = t.id or (k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(t.phone)))
+     where t.tenant_id = p_tenant and t.id = c.contact_id and t.erased_at is null;
+  end if;
+  return (select array_agg(distinct i.id order by i.id) from unnest(v_have || c.refusal_own) i(id));
+end $$;
+
+-- the saved people an answer is about (their names are shown, and "asked" lists exactly them). More than these may be HELD (refusal_contacts: everybody who had the number since the call), so if all of these are gone, the others are asked about
 create function app.refusal_people(p_tenant uuid, p_call uuid) returns table (id uuid, full_name text, phone text, listed boolean, may boolean)
 language plpgsql stable security definer rows 2 set search_path = '' as
 $$
@@ -53,10 +76,8 @@ $$
 begin
   return query
   with x as (
-    select k.id, 1 as rank from app.refusal_kept(p_tenant, p_call) n join public.contacts k on k.tenant_id = p_tenant and k.erased_at is null and k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(n.phone)
-    union all
     select k.id, i.rank from public.phone_calls c
-      cross join lateral (select unnest(c.refusal_about) as id, 2 as rank union all select unnest(array_append(c.refusal_contacts, c.contact_id)), 3) i
+      cross join lateral (select unnest(app.refusal_about_now(p_tenant, p_call)) as id, 1 as rank union all select unnest(array_append(c.refusal_contacts, c.contact_id)), 2) i
       join public.contacts k on k.tenant_id = c.tenant_id and k.id = i.id and k.erased_at is null
      where c.tenant_id = p_tenant and c.id = p_call)
   select k.id, k.full_name, k.phone, k.suppressed_at is not null, k.phone is not null and k.phone_consent = 'granted' and k.archived_at is null
@@ -128,19 +149,17 @@ begin
   return coalesce(nullif(app.refusal_calls_live(p_tenant, p_call, p_keys), 'no_number'), v_now, c.refusal_calls);
 end $$;
 
--- writes down who has the number now: the number itself is deleted after 14 days, and a contact's number can be changed. A call that keeps no number (we rang a contact): the contact, and at the end of the call who else has that number
-create function app.refusal_people_note(p_tenant uuid, p_call uuid) returns void
+-- writes that down: the number itself is deleted after 14 days, and a contact's number can be changed. p_at_call: the call has just been made, so who has the number is who had it then
+create function app.refusal_people_note(p_tenant uuid, p_call uuid, p_at_call boolean default false) returns void
 language sql volatile security definer set search_path = '' as
 $$
-  update public.phone_calls c set refusal_about = x.about, refusal_contacts = x.held
-    from (select y.about, (select array_agg(distinct i.id order by i.id) from unnest(y.about || o.refusal_contacts || o.contact_id) i(id) where i.id is not null) as held
-            from public.phone_calls o cross join lateral (select coalesce(
-              (select array_agg(k.id order by k.id) from app.refusal_kept(p_tenant, p_call) n join public.contacts k on k.tenant_id = p_tenant and k.erased_at is null and k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(n.phone)),
-              o.refusal_about,
-              (select array_agg(k.id order by k.id) from public.contacts t join public.contacts k on k.tenant_id = t.tenant_id and k.erased_at is null and (k.id = t.id or (k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(t.phone)))
-                where t.tenant_id = p_tenant and t.id = o.contact_id and t.erased_at is null)) as about) y
+  update public.phone_calls c set refusal_about = x.about, refusal_contacts = x.held, refusal_own = x.own
+    from (select y.about, (select array_agg(distinct i.id order by i.id) from unnest(y.about || o.refusal_contacts || o.contact_id) i(id) where i.id is not null) as held,
+                 coalesce(o.refusal_own, case when p_at_call then coalesce(y.about, case when exists (select 1 from app.refusal_kept(p_tenant, p_call)) then '{}'::uuid[] end) end) as own
+            from public.phone_calls o cross join lateral (select app.refusal_about_now(p_tenant, p_call) as about) y
            where o.tenant_id = p_tenant and o.id = p_call) x
-   where c.tenant_id = p_tenant and c.id = p_call and c.refusal_check = 'open' and (x.about is distinct from c.refusal_about or x.held is distinct from c.refusal_contacts)
+   where c.tenant_id = p_tenant and c.id = p_call and c.refusal_check = 'open'
+     and (x.about is distinct from c.refusal_about or x.held is distinct from c.refusal_contacts or x.own is distinct from c.refusal_own)
 $$;
 
 create function app.refusal_people_after_number() returns trigger
@@ -148,7 +167,7 @@ language plpgsql security definer set search_path = '' as
 $$
 begin
   if exists (select 1 from public.phone_calls c where c.tenant_id = new.tenant_id and c.id = new.call_id and c.refusal_check = 'open') then
-    perform app.refusal_people_note(new.tenant_id, new.call_id);
+    perform app.refusal_people_note(new.tenant_id, new.call_id, true);
   end if;
   return null;
 end $$;
@@ -171,7 +190,7 @@ begin
   end loop;
   return null;
 exception when others then
-  raise warning 'refusal: contact not noted (%)', sqlstate;   -- saving a contact never fails because of this; the number still finds them, and the hourly clean-up notes them before the number goes
+  raise warning 'refusal: contact not noted (%)', sqlstate;   -- saving a contact never fails because of this; the number still finds them, and the hourly clean-up writes them down, always before the number goes
   return null;
 end $$;
 create trigger contacts_refusal_people after insert or update of phone on public.contacts for each row when (new.phone is not null and new.erased_at is null) execute function app.refusal_people_after_contact();
@@ -191,7 +210,7 @@ $$
           or (c.created_at >= now() - interval '14 days'
               and not exists (select 1 from public.contacts g where g.tenant_id = c.tenant_id and g.erased_at is not null and g.id = any (array_append(c.refusal_contacts, c.contact_id)))))   -- (the person was erased: nothing is left to ask)
 $$;
-revoke all on function app.refusal_kept(uuid, uuid), app.refusal_people(uuid, uuid), app.refusal_numbers(uuid, uuid), app.refusal_to_check(uuid, text), app.refusal_calls_live(uuid, uuid, jsonb), app.refusal_calls_now(uuid, uuid, jsonb), app.refusal_people_note(uuid, uuid),
+revoke all on function app.refusal_kept(uuid, uuid), app.refusal_people(uuid, uuid), app.refusal_numbers(uuid, uuid), app.refusal_to_check(uuid, text), app.refusal_calls_live(uuid, uuid, jsonb), app.refusal_calls_now(uuid, uuid, jsonb), app.refusal_about_now(uuid, uuid), app.refusal_people_note(uuid, uuid, boolean),
   app.refusal_people_after_number(), app.refusal_people_after_contact(), app.today_refusals_to_check(uuid) from public, anon, authenticated, service_role;
 grant execute on function app.today_refusals_to_check(uuid) to authenticated;   -- (public.today_summary runs as the person who asks)
 
@@ -373,7 +392,7 @@ begin
     on conflict (call_id) do nothing;
   end if;
   if c.refusal_check = 'open' then
-    perform app.refusal_people_note(c.tenant_id, c.id);
+    perform app.refusal_people_note(c.tenant_id, c.id, true);
   end if;
   return app.phone_call_json(c, false);$b$),
     ('public.phone_visit_ask_close(uuid,uuid,text,uuid)',
@@ -382,11 +401,11 @@ begin
     ('public.scheduler_purge_caller_numbers()',
      $a$  delete from public.call_back_numbers n where n.created_at < now() - app.call_back_days(n.why);$a$,
      $b$  perform app.refusal_people_note(c.tenant_id, c.id) from public.phone_calls c join public.call_back_numbers n on n.tenant_id = c.tenant_id and n.call_id = c.id
-    where c.refusal_check = 'open' and n.created_at < now() - app.call_back_days(n.why);
+    where c.refusal_check = 'open' and n.cleared_at is null;   -- (every hour and for every number, not only the ones that go now: a contact whose note was skipped is written down long before)
   delete from public.call_back_numbers n where n.created_at < now() - app.call_back_days(n.why);$b$),
     ('app.phone_calls_guard()',
      $a$'heartbeat_at'];$a$,
-     $b$'heartbeat_at', 'refusal_check', 'refusal_contacts', 'refusal_about', 'refusal_calls', 'refusal_held_by', 'refusal_answered_by', 'refusal_answered_at'];$b$),
+     $b$'heartbeat_at', 'refusal_check', 'refusal_contacts', 'refusal_about', 'refusal_own', 'refusal_calls', 'refusal_held_by', 'refusal_answered_by', 'refusal_answered_at'];$b$),
     ('app.phone_calls_guard()',
      $a$or (old.handled_at is not null and $a$,
      $b$or (old.refusal_check is distinct from new.refusal_check and (coalesce(old.refusal_check, 'asked') = 'asked' or coalesce(new.refusal_check, 'open') = 'open'))

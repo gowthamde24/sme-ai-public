@@ -13,22 +13,32 @@ from app.borrowed_words import in_its_letters
 from app.opening.honesty import GOODS
 from app.text_rules import hindi_spellings
 
+# RULE (28 Dec 2026): what was a "stop" before 27 Dec is never nothing now. "remove my number" and "take me off" with something else behind them than our list of people to call are asked about (_OFF_SOMETHING); only the short list of
+# ordinary papers and lists below (_THEIR_PLACE) makes them nothing. tests/refusal_compare.py holds the old answers.
+_OUR_LIST = r"(?:your|the|this)\s+(?:(?:call|calling|phone|telephone|contact|contacts|marketing)\s+)?(?:lists?|records?|database|systems?)\b(?!\s+(?:for|of)\b)"
 _STOP_LATIN = re.compile(
     r"\b(?:(?:do not|don't|dont|never|stop)\s+(?:call|phone|ring|disturb|contact)(?:ing)?\b(?!\s+it\s+(?!again\b|any)\w)(?:\s+me)?(?:\s+again)?|stop\s+calling|"
-    r"remove\s+(?:my|this)\s+(?:number|name)(?!\s+(?:plate|board|tag|sticker)\b|\s+and\s+(?:write|put|add|use|give|keep)\b|\s+(?:from|off|out\s+of)\b(?!\s+(?:your|the|this)\s+(?:(?:call|calling|phone|telephone|contact|contacts|marketing)\s+)?(?:lists?|records?|database|systems?|phone)\b))|take\s+me\s+off|"
-    # (27 Dec 2026, review) only OUR list of people to call: "take my name off the waiting list" and "drop my number off at the reception" are ordinary words
-    r"(?:take|strike)\s+(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name)\s+(?:(?:off|out\s+of)\s+(?:of\s+)?your\s+(?:lists?|records?|database|systems?)|(?:off|from|out\s+of)\s+(?:of\s+)?(?:your|the)\s+(?:call|calling|phone|telephone)\s+lists?)(?!\s+(?:for|of)\b)|"
-    r"(?:remove|take|strike)\s+(?:me|(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name))\b[^.?!]{0,80}\b(?:off|from)\s+(?:your|the)\s+(?:call|calling|phone|telephone)\s+lists?|"
+    r"remove\s+(?:my|this)\s+(?:number|name)(?!\s+and\s+(?:write|put|add|use|give|keep)\b|\s+(?:from|off|out\s+of)\b(?!\s+" + _OUR_LIST + r"))|take\s+me\s+off(?!\s+(?:of\s+)?(?!" + _OUR_LIST + r")(?:your|the|this|that|my|our)\b)|"
+    r"remove\s+(?:my|this)\s+(?:number|name)\b[^.?!]{0,80}\b(?:off|from)\s+(?:your|the)\s+(?:call|calling|phone|telephone)\s+lists?|"
     r"(?:call|phone)\s+(?:me\s+)?(?:again|back)\s+(?:never|no)|no\s+more\s+calls|(?:call|phone)\s+cheyakandi|call\s+cheyoddu|phone\s+mat\s+karo|call\s+mat\s+karo|disturb\s+mat\s+karo)\b"
 )
-# ... every other "take my number off ...": asked about
-_OFF_SOMETHING = re.compile(r"\b(?:take|strike)\s+(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name)\s+(?:off\b(?!\s+(?:of\s+)?(?:my|our)\b|\s+(?:at|to|with|when|and)\b)|(?:from|out\s+of)\s+(?:your|the|this)\s+(?:\w+\s+)?lists?\b)|\bremove\s+(?:my|this)\s+(?:number|name)\s+(?:from|off|out\s+of)\b")
-# ... and what has nothing to do with calling: taken out before the text is read. The te, hi and kn words are DRAFTS.
-_THEIR_PLACE = (r"(?:waiting|wait|guests?|visitors?|appointments?|bookings?|visits?|reservations?|queue|token|orders?|bills?|invoices?|receipts?|box|boxes|parcels?|packets?|packages?|covers?|reception|counter|desk|table|gate|wedding|invitations?|cards?|blouses?|hold"
-                r"|వెయిటింగ్|గెస్ట్|అపాయింట్\u200c?మెంట్|బుకింగ్|ఆర్డర్|బిల్లు|బిల్|వెయిటింగ్\u200c|वेटिंग|गेस्ट|अपॉइंटमेंट|बुकिंग|ऑर्डर|बिल|ವೇಟಿಂಗ್|ವೈಟಿಂಗ್|ಗೆಸ್ಟ್|ಅಪಾಯಿಂಟ್\u200c?ಮೆಂಟ್|ಬುಕಿಂಗ್|ಆರ್ಡರ್|ಬಿಲ್)")
+# "take my number off your list": final only when nothing else is said (RULE of _only_refusal); every other "take my number off ..." is asked about
+_OFF_OUR_LIST = re.compile(r"\b(?:take|strike)\s+(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name)\s+(?:(?:off|out\s+of)\s+(?:of\s+)?your\s+(?:lists?|records?|database|systems?)|(?:off|from|out\s+of)\s+(?:of\s+)?(?:your|the)\s+(?:call|calling|phone|telephone)\s+lists?)\b")
+_OFF_SOMETHING = re.compile(r"\b(?:take|strike)\s+(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name)\s+(?:off\b(?!\s+(?:of\s+)?(?:my|our)\b|\s+(?:at|to|with|when|and)\b)|(?:from|out\s+of)\s+(?:your|the|this)\s+(?:\w+\s+)?lists?\b)|\bremove\s+(?:my|this)\s+(?:number|name)\b|\btake\s+me\s+off\b")
+# the ordinary ones: a list or a paper of the shop that has nothing to do with calling, and no word of calls, offers, reminders or messages anywhere beside it. With "your" only the lists people wait or are invited on ("your order list" may
+# be the one we call by). The te, hi and kn words are DRAFTS.
+_WAITING = r"(?:waiting|wait|guests?|visitors?|వెయిటింగ్|గెస్ట్|वेटिंग|गेस्ट|ವೇಟಿಂಗ್|ವೈಟಿಂಗ್|ಗೆಸ್ಟ್)"
+_THEIR_PLACE = (r"(?:" + _WAITING + r"|appointments?|bookings?|reservations?|queue|token|orders?|bills?|invoices?|receipts?|box|boxes|reception"
+                r"|అపాయింట్\u200c?మెంట్|బుకింగ్|ఆర్డర్|బిల్లు|బిల్|अपॉइंटमेंट|बुकिंग|ऑर्डर|बिल|ಅಪಾಯಿಂಟ್\u200c?ಮೆಂಟ್|ಬುಕಿಂಗ್|ಆರ್ಡರ್|ಬಿಲ್)")
 _OFF_THEIR_PLACE = re.compile(unicodedata.normalize("NFC",
-    r"\b(?:remove|take|strike|delete|erase)\s+(?:me|(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name))\s+(?:off|from|out\s+of)\s+(?:of\s+)?(?:(?!(?:call|calling|phone|telephone|contact|contacts|and|but)\b)[\w']+\s+){0,4}?" + _THEIR_PLACE + r"\b(?:\s+lists?\b)?"
-    r"|" + _THEIR_PLACE + r"\s*(?:list|లిస్టు|లిస్ట్|लिस्ट|ಲಿಸ್ಟ್)?\s*(?:లో\s*నుంచి|లోంచి|నుంచి|నుండి|లో|में\s*से|से|ನಿಂದ|ಇಂದ)\s*(?:(?:నా|మా|मेरा|मेरे|हमारा|ನನ್ನ|ನಮ್ಮ)\s*)?(?:ఫోన్\s*|फोन\s*|ಫೋನ್\s*)?(?:పేరు|నంబర్|నెంబర్|नाम|नंबर|नम्बर|ಹೆಸರು|ನಂಬರ್|name|number)\s*(?:ని\s*|को\s*)?(?:తీసేయండి|తీసెయ్యండి|हटा(?:\s*(?:दो|दीजिए|दीजिये|दें)|ओ|इए)?|ತೆಗೆದುಹಾಕಿ|ತೆಗೆಯಿರಿ)"))
+    r"\b(?:remove|take|strike|delete|erase)\s+(?:me|(?:my|our|this)\s+(?:phone\s+|mobile\s+)?(?:number|name))\s+(?:off|from|out\s+of)\s+(?:of\s+)?(?:(?!(?:call|calling|phone|telephone|contact|contacts|and|but|for|lists?)\b)[\w']+\s+){0,3}?" + _THEIR_PLACE + r"\b(?:\s+lists?\b)?"
+    r"|(?:(?:మీ|आपके|आपकी|आपका|ನಿಮ್ಮ|your)\s+)?" + _THEIR_PLACE + r"\s*(?:list|లిస్టు|లిస్ట్|लिस्ट|ಲಿಸ್ಟ್)?\s*(?:లో\s*నుంచి|లోంచి|నుంచి|నుండి|లో|में\s*से|से|ನಿಂದ|ಇಂದ)\s*(?:(?:నా|మా|मेरा|मेरे|हमारा|ನನ್ನ|ನಮ್ಮ)\s*)?(?:ఫోన్\s*|फोन\s*|ಫೋನ್\s*)?(?:పేరు|నంబర్|నెంబర్|नाम|नंबर|नम्बर|ಹೆಸರು|ನಂಬರ್|name|number)\s*(?:ని\s*|को\s*)?(?:తీసేయండి|తీసెయ్యండి|हटा(?:\s*(?:दो|दीजिए|दीजिये|दें)|ओ|इए)?|ತೆಗೆದುಹಾಕಿ|ತೆಗೆಯಿರಿ)"
+    ))
+_YOUR = re.compile(r"(?<![\w\u0900-\u0d7f])(?:your|మీ|आपके|आपकी|आपका|ನಿಮ್ಮ)(?![\w\u0900-\u0d7f])")
+_OF_WAITING = re.compile(_WAITING)
+_ABOUT_CONTACT = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:calls?|calling|phone(?!\s+number)|phoning|ring|telephone|offers?|reminders?|reminding|marketing|promotions?|promotional|adverti\w+|ads?|cards?|messages?|messaging|sms|texts?|whatsapp|updates?|notifications?|alerts?|campaigns?|deals?|spam)\b"
+    r"|కాల్|కాల్స్|ఫోన్(?!\s*(?:నంబర్|నెంబర్))|ఆఫర్|రిమైండర్|మెసేజ్|మార్కెటింగ్|కార్డ్|కార్డు|వాట్సాప్|कॉल|फ़ोन|फोन(?!\s*(?:नंबर|नम्बर))|ऑफर|ऑफ़र|रिमाइंडर|मैसेज|मार्केटिंग|कार्ड|व्हाट्सएप|ಕಾಲ್|ಕರೆ|ಫೋನ್(?!\s*ನಂಬರ್)|ಆಫರ್|ರಿಮೈಂಡರ್|ಮೆಸೇಜ್|ಮಾರ್ಕೆಟಿಂಗ್|ಕಾರ್ಡ್|ವಾಟ್ಸಾಪ್"))
 _CALLING_LIST = re.compile(r"\b(?:call|calling|phone|telephone)\s+lists?\b")
 _STOP_INDIAN = (
     "కాల్ చేయకండి", "కాల్ చేయొద్దు", "కాల్ చెయ్యొద్దు", "ఫోన్ చేయకండి", "ఫోన్ చేయొద్దు", "మళ్ళీ కాల్ చేయకండి", "మళ్లీ కాల్ చేయకండి", "నంబర్ తీసేయండి", "డిస్టర్బ్ చేయకండి",
@@ -458,22 +468,65 @@ _ANOTHER_OF_THEIRS = re.compile(unicodedata.normalize("NFC",
 _NEW_ONE = re.compile(r"\b(?:new|write|save|note|use\s+this|take\s+this)\b|కొత్త|రాసుకో|నోట్|नया|नये|नए|लिख|ಹೊಸ|ಬರೆದು")   # ... and with the new one beside it, it is a correction and nothing else
 
 
-def _without_their_place(t: str) -> str:
-    """Without "take my name off the waiting list" (the order, the bill ...); not when our list of people to call is named too."""
-    return t if _CALLING_LIST.search(t) else _OFF_THEIR_PLACE.sub(" ", t)
+def _without_a_wish(t: str) -> str:
+    """The words without the sentences that only ask for a call ("call me tomorrow."): English ones begin with the wish, the others end with it. "Why do you always call me" is none."""
+    def is_wish(one: str) -> bool:
+        found = _DO_CALL.search(one) or _WISH_HI.search(one)
+        return found is not None and (found.start() == 0 if one.isascii() else not one[found.end():].strip(" .,!।"))
+    return " ".join(one for part in _SENTENCE_END.split(t) if part and (one := part.strip()) and not is_wish(one))
+
+
+def _without_their_place(t: str) -> tuple[str, bool]:
+    """The words without "take my name off the waiting list" (the order, the bill ...), and whether that part may be about our calls after all: "from your order list", or a word of calls, offers or reminders beside it."""
+    if _CALLING_LIST.search(t):
+        return t, False   # our list of people to call is named too: read as it is
+    found = [m.group() for m in _OFF_THEIR_PLACE.finditer(t)]
+    maybe = bool(found) and (_ABOUT_CONTACT.search(_without_a_wish(t)) is not None or any(_YOUR.search(part) and not _OF_WAITING.search(part) for part in found))
+    return (_OFF_THEIR_PLACE.sub(" ", t) if found else t), maybe
 
 
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    text, maybe_us = _about_us(_without_their_place(_block_in_its_letters(_disturb_in_telugu(_norm(text)))))
+    text, maybe_list = _without_their_place(_block_in_its_letters(_disturb_in_telugu(_norm(text))))
+    text, maybe_us = _about_us(text)
+    maybe_us = maybe_us or maybe_list
     if (rest := _ANOTHER_OF_THEIRS.sub(" ", text)) != text:
         return refusal_kind(rest) or (None if _NEW_ONE.search(rest) and not maybe_us else "unsure")
     heard = {kind for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said)) for kind in _both(t)}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard or maybe_us else None
 
 
-_TODAY_KN = re.compile(r"ಇವತ್ತು|ಇಂದು|ಸಂಜೆ|ಬೆಳಿಗ್ಗೆ|ರಾತ್ರಿ")
+# (28 Dec 2026) "दोबारा फोन नहीं करना": "don't phone again", or "I don't want to phone again": asked about, never final. Not with a "now" or "later" beside it, not about another person's phone, and not when they plainly speak of
+# themselves: "मुझे फोन नहीं करना है, मैं दुकान आऊँगा" (both halves: "मुझे ... है" and what they do instead). DRAFT, no native speaker has read it.
+_PHONE_HI = r"(?:कॉल|फोन|फ़ोन|call|phone)"
+_DO_NOT_HI = re.compile(unicodedata.normalize("NFC", _PHONE_HI + r"\s*(?:नहीं|नही|ना|न|मत)\s*करना(?![\u0900-\u097f])(?!\s+(?:चाह|पड|होगा|होता|था\b|आता|सीख|शुरू))"))
+_I_DO_NOT_HI = re.compile(unicodedata.normalize("NFC", r"(?<![\u0900-\u097f])(?:मुझे|मुझको|हमें|हमको)\s+(?:\S+\s+){0,2}?" + _PHONE_HI + r"\s*(?:नहीं|नही)\s*करना\s+है(?![\u0900-\u097f]).*?(?<![\u0900-\u097f])(?:मैं|हम)\s[^.?!।]*(?:ूँगा|ूंगा|ऊँगा|ऊंगा|ूँगी|ूंगी|ऊँगी|ऊंगी|एंगे|एँगे|ेंगे|ाएंगे)(?![\u0900-\u097f])"))
+_NOT_US_HI = re.compile(unicodedata.normalize("NFC", r"(?<![\u0900-\u097f])(?!(?:मुझ|हम|नंबर|नम्बर|घर)\s)[\u0900-\u097f]+\s+को\s+(?:\S+\s+)?" + _PHONE_HI + r"\s*(?:नहीं|नही|ना|न|मत)\s*करना"))
+_NOW_OR_LATER_HI = re.compile(unicodedata.normalize("NFC", r"(?<![\u0900-\u097f])(?:अभी|कल|परसों|शाम|सुबह|रात|दोपहर|बाद\s+में|थोड़ी\s+देर)(?![\u0900-\u097f])"))
+
+
+def _do_not_hi(t: str) -> bool:
+    if _DO_NOT_HI.search(t) is None or _NOW_OR_LATER_HI.search(t) or _I_DO_NOT_HI.search(t):
+        return False
+    return not (THEY_RANG.get() and _NOT_US_HI.search(t))
+
+
+# RULE (28 Dec 2026): a refusal that is found only by reading a part of the sentence, or by the newer words, is final only when nothing else is said in it: refusing, calling, "no", "again" or "ever", "me" or "my number", and
+# politeness. A time, a person, a place or another number beside it ("सुबह कॉल मत कीजिए", "मेरी पत्नी को फिर ...") and it is asked about: they have just asked for a call.
+_REFUSAL_WORDS = frozenset(w for said in hindi_spellings(_norm("""
+no not don't dont do never stop call calls calling phone phoning ring contact disturb me us again any more anymore ever please pls plz kindly ok okay sorry sir madam ma'am thanks thank you my our this number name mobile telephone
+take strike remove off out of from your the list lists database system systems record records
+వద్దు వద్దండి కాల్ కాల్స్ ఫోన్ ఫోను ఫోన్లు చేయకండి చెయ్యకండి చేయొద్దు చెయ్యొద్దు చేయద్దు చేయవద్దు చేయకు మళ్ళీ మళ్లీ మరోసారి ఇంకోసారి ఇంకొకసారి ఇంకెప్పుడూ ఎప్పుడూ ఇక ఇంక ఇంకా ఇకపై ఇకమీదట నాకు మాకు నన్ను నా మా నంబర్ నెంబర్ నంబర్కి నంబర్‌కి కి ప్లీజ్ దయచేసి అండి సార్ మేడం మేడమ్ సరే
+नहीं नही न ना मत कॉल कॉल्स फोन फ़ोन करना करो करें कीजिए कीजिये कीजिएगा करिए करिये करिएगा फिर से दोबारा दुबारा कभी भी अब आगे आइंदा मुझे हमें मुझको हमको मेरा मेरे नंबर नम्बर को पर प्लीज प्लीज़ कृपया जी सर मैडम ठीक है
+ಬೇಡ ಬೇಡಿ ಮಾಡಬೇಡಿ ಮಾಡಬೇಡ ಕರೆ ಕಾಲ್ ಫೋನ್ ಫೋನು ಮತ್ತೆ ಮತ್ತೊಮ್ಮೆ ಇನ್ನೊಮ್ಮೆ ಯಾವತ್ತೂ ಎಂದಿಗೂ ಇನ್ನು ಮೇಲೆ ಇನ್ಮೇಲೆ ನನಗೆ ನಂಗೆ ನಮಗೆ ನನ್ನ ನಮ್ಮ ನಂಬರ್ ನಂಬರ್ಗೆ ಗೆ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಸರ್ ಮೇಡಂ ಮೇಡಮ್ ಸರಿ
+phir fir dobara dubara mat karo karna kijiye kariye nahi nahin mujhe humein kabhi cheyakandi cheyoddu cheyyoddu malli vaddu inka naaku naku madabedi maadabedi matte beda nanage""")) for w in said.split())
+
+
+def _only_refusal(t: str) -> bool:
+    return all(w in _REFUSAL_WORDS for w in _SPLIT.split(t) if w)
+
+
 _A_NO = re.compile(r"(?<![\u0900-\u097f])(?:न|ना|नहीं|नही)(?![\u0900-\u097f])")
 _SENTENCE_END = re.compile(r"[.?!।]+\s")
 # "कल कॉल करना नहीं, फिर कॉल मत कीजिए": the "नहीं" belongs to what follows, whatever it says of the call before it
@@ -481,18 +534,17 @@ _WISH_HI = re.compile(unicodedata.normalize("NFC", r"(?:कॉल|फोन|फ�
 
 
 def _refusal_after(t: str) -> str | None:
-    """(28 Dec 2026) "Call me tomorrow. No, don't call me again" said in one breath: what comes after the wish, or after the end of a sentence, is read as if it stood alone; the "tomorrow" before it takes nothing away from it. A wish AFTER
+    """(28 Dec 2026) "Call me tomorrow. No, don't call me again" said in one breath: what comes after the wish, or after the end of a sentence, is read by itself; the "tomorrow" before it takes nothing away from it. Final only when nothing else is in it (_only_refusal). A wish AFTER
     the refusal is part of what is read here, so it counts as before; so does "call me tomorrow, not now"."""
     if not (_REFUSAL_RE.search(t) or _HINT_NO.search(t) or _HINT_AWAY.search(t) or _A_NO.search(t)) or _later_only(t):   # (nearly every sentence: nothing to look for)
         return None
     found = None
-    for cut in sorted({m.end() for rx in (_DO_CALL, _WISH_HI, _SENTENCE_END) for m in rx.finditer(t)})[-6:]:
+    for wish, cut in sorted({(rx is not _SENTENCE_END, m.end()) for rx in (_DO_CALL, _WISH_HI, _SENTENCE_END) for m in rx.finditer(t)}, key=lambda one: one[1])[-6:]:
         rest = t[cut:]
-        if rest.strip() and _NO_CALL_NOW.search(rest) is None and _refusal_of(t[:cut]) is None:
-            kind = _refusal_of(rest)
-            if kind == "stop":
-                return kind
-            found = found or kind
+        if rest.strip() and _NO_CALL_NOW.search(rest) is None and _refusal_of(t[:cut]) is None and (kind := _refusal_of(rest)) is not None:
+            if kind == "stop" and wish and _only_refusal(rest):
+                return "stop"
+            found = "unsure"
     return found
 
 
@@ -506,7 +558,7 @@ def _refusal_of(t: str) -> str | None:
         return None
     if _STOP_LATIN.search(t) or any(w in t for w in _STOP_INDIAN) or (_STOP_MIXED.search(t) and not any(_norm(w) in t for w in _NOT_NOW)):
         return "stop"
-    if "ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ" in t and not _LATER_RE.search(t) and not _TODAY_KN.search(t) and _DO_CALL.search(t.rpartition("ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ")[2]) is None:   # (without "again" it is asked about)
+    if ("ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ" in t or _OFF_OUR_LIST.search(t)) and _only_refusal(t):   # (ಕರೆ ಮಾಡಬೇಡಿ without "again" is asked about)
         return "stop"
     if _STOP_POLITE.search(t):
         return "unsure" if _LATER_RE.search(t) else "stop"
@@ -518,6 +570,8 @@ def _refusal_of(t: str) -> str | None:
         return "stop" if _TOTAL_RE.search(t) else "unsure"
     if (_STOP_DRAFT.search(t) or _COMPLAINT.search(t)) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
         return "stop" if _TOTAL_RE.search(t) else "unsure"
+    if _do_not_hi(t):
+        return "unsure"
     if not _CALLING_RE.search(t):
         return None
     if _TOTAL_RE.search(t):
@@ -541,7 +595,7 @@ _HINT_NOTHING = re.compile(r"\bnumber\s+(?:plate|board|tag)s?\b|\bsorry\s+(?:to|
 
 def refusal_hint(text: str) -> bool:
     """Could this turn have been a "do not call me" that was written down badly? Only where refusal_kind() finds none (that one is acted on in the call itself), and never for a clear "please call" or "not now, call later"."""
-    t = _HINT_NOTHING.sub(" ", _about_us(_without_their_place(_norm(text)))[0])
+    t = _HINT_NOTHING.sub(" ", _about_us(_without_their_place(_norm(text))[0])[0])
     if (rest := _ANOTHER_OF_THEIRS.sub(" ", t)) != t and _NEW_ONE.search(rest):
         t = rest
     if not (_HINT_AWAY.search(t) or (_HINT_NO.search(t) and (_CALLING_RE.search(t) or "ಕರೆ" in t))):

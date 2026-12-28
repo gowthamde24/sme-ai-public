@@ -169,11 +169,11 @@ select is(pg_temp.people('l1') || pg_temp.people('l1', 'a_sales') || pg_temp.nam
 update public.contacts set phone = '+91 9000000503' where id = tests.rid('t1');
 select is(pg_temp.people('l1') || ' ' || pg_temp.holds('+919000000503', 'l1'), '["First"] true refusal_to_check held', 'L2 nobody has the number now: the one written down; not the others who have this person''s new number');
 select pg_temp.save('t2', 'Second', '+919000000501');
-select is(pg_temp.people('l1') || pg_temp.name_of('l1') || ' ' || app.refusal_to_check(tests.tid('a'), '+919000000503')::text, '["Second"]Second true', 'L3 somebody has the number now: them; the first one is still held back meanwhile');
+select is(pg_temp.people('l1') || pg_temp.name_of('l1') || ' ' || app.refusal_to_check(tests.tid('a'), '+919000000503')::text, '["First", "Second"]First, Second true', 'L3 the number is somebody else''s now: the one who had it at the call and the one who has it now, both by name');
 select pg_temp.older('l1', 15), pg_temp.purge();
-select is(pg_temp.people('l1') || ' ' || pg_temp.number('l1'), '["Second"] none', 'L4 the same when the number is gone');
-select is(pg_temp.answer('l1', 'asked', p_phone => '+919000000501') || ' ' || pg_temp.listed('t1', 't2', 't3'), 'asked true false - opted_out -', 'L5 "asked" lists the one that was shown');
-select ok(not app.refusal_to_check(tests.tid('a'), '+919000000503'), 'L5b and lets go of the first one');
+select is(pg_temp.people('l1') || ' ' || pg_temp.number('l1'), '["First", "Second"] none', 'L4 the same when the number is gone');
+select is(pg_temp.answer('l1', 'asked', p_phone => '+919000000501') || ' ' || pg_temp.listed('t1', 't2', 't3'), 'asked true false opted_out opted_out -', 'L5 "asked" lists the two that were shown, not the third one, who has the first one''s new number');
+select ok(not app.refusal_to_check(tests.tid('a'), '+919000000503') and not app.key_active(tests.tid('a'), 'phone', pg_temp.key('+919000000503')), 'L5b who is not held either');
 -- after the number was given up: the stored person has a new number that a third one has too
 select pg_temp.save('t4', 'Fourth', '+919000000504'), pg_temp.save('t5', 'Fifth', '+919000000505');
 select pg_temp.call('l2', 'inbound', '1', p_phone => '+919000000504');
@@ -199,7 +199,30 @@ select pg_temp.save('t10', 'Tenth', '+919000000510');
 select pg_temp.call('l5', 'inbound', '1', p_phone => '+919000000510'), pg_temp.call('l6', 'inbound', '1', p_phone => '+919000000510');
 update public.contacts set phone = '+919000000520' where id = tests.rid('t10');
 select pg_temp.save('t11', 'Eleventh', '+919000000510');
-select is(pg_temp.answer('l5', 'asked', p_phone => '+919000000510') || ' ' || pg_temp.people('l6') || ' ' || pg_temp.holds('+919000000520', 'l6'), 'asked true false ["Eleventh"] true refusal_to_check listed', 'L10 everybody named is on the list, but the other one is still held back: the item stays');
+select is(pg_temp.answer('l5', 'asked', p_phone => '+919000000510') || ' ' || pg_temp.listed('t10', 't11') || ' ' || pg_temp.holds('+919000000520', 'l6'), 'asked true false opted_out opted_out true - listed', 'L10 both are on the list: the other call has nothing more to ask');
+-- saved by mistake with this number after the call, and corrected: held back until the answer, named no more, never listed; and the item stays for as long as they are held
+select pg_temp.call('l7', 'inbound', '1', p_phone => '+919000000531'), pg_temp.call('l8', 'inbound', '1', p_phone => '+919000000531');
+select pg_temp.save('t12', 'Mistake', '+919000000531');
+update public.contacts set phone = '+919000000532' where id = tests.rid('t12');
+select pg_temp.save('t13', 'Right', '+919000000531');
+select is(pg_temp.people('l7') || ' ' || pg_temp.answer('l7', 'asked', p_phone => '+919000000531') || ' ' || pg_temp.listed('t12', 't13') || ' ' || pg_temp.holds('+919000000532', 'l8'), '["Right"] asked true false - opted_out true refusal_to_check listed', 'L11');
+-- a contact whose note was skipped (the call was locked for longer than the save waits): written down by the hourly clean-up, not only when the number goes
+select pg_temp.call('l9', 'inbound', '1', p_phone => '+919000000541'), pg_temp.call('l10', 'inbound', '1', p_phone => '+919000000542');
+alter table public.contacts disable trigger contacts_refusal_people;
+select pg_temp.save('t14', 'Skipped', '+919000000541'), pg_temp.save('t15', 'Skipped Too', '+919000000542');
+alter table public.contacts enable trigger contacts_refusal_people;
+select pg_temp.purge();
+update public.contacts set phone = '+919000000551' where id = tests.rid('t14');
+select pg_temp.older('l9', 15), pg_temp.older('l10', 15);
+select is(pg_temp.people('l10'), '["Skipped Too"]', 'L12 day 15, before the clean-up');
+select pg_temp.purge();
+select is(pg_temp.number('l9') || pg_temp.number('l10') || ' ' || pg_temp.holds('+919000000551', 'l9') || ', ' || pg_temp.holds('+919000000542', 'l10'), 'nonenone true refusal_to_check held, true refusal_to_check held', 'L13 and after it, also with a number changed in between');
+select pg_temp.call('l12', 'inbound', '1', p_phone => '+919000000543');
+alter table public.contacts disable trigger contacts_refusal_people;
+select pg_temp.save('t16', 'Skipped Late', '+919000000543');
+alter table public.contacts enable trigger contacts_refusal_people;
+select pg_temp.older('l12', 15), pg_temp.purge();
+select is(pg_temp.holds('+919000000543', 'l12'), 'true refusal_to_check held', 'L14 the first clean-up is the one that takes the number: written down before it goes');
 
 -- M. the page says later what the answer said
 create function pg_temp.keyed(p_phone text) returns jsonb language sql as $$ select jsonb_build_array(jsonb_build_object('number', p_phone, 'keys', jsonb_build_object('version', 1, 'phone', pg_temp.key(p_phone)))) $$;

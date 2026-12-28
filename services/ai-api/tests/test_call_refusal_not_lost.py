@@ -661,9 +661,9 @@ def test_off_your_list(they_rang: bool) -> None:
 # every word added for a refusal comes with ordinary sentences that must stay nothing
 ORDINARY = [
     "please take my name off the waiting list", "I will drop my number off at the reception", "take my number off the old order", "get my number from your system and send the photos", "take my name off the appointment list for tomorrow, I am coming Friday",
-    "remove my name from the waiting list", "remove my name from the guest list", "please remove my name from Friday's booking", "remove this name from the bill", "take my name off the bill and put my wife's name", "take my number off the box", "remove my number from the parcel",
-    "take me off the waiting list", "take me off hold please", "remove me from the appointment list", "get my old one repaired", "get my old number back", "drop my old one at the shop", "take my old one and give me a new one", "take my number and send the photos",
-    "take my number from the reception", "get my number off your list and send the photos", "drop my name in the box", "take the saree off the list", "take the blue one off my order", "remove this name and write Ravi", "remove my number plate please",
+    "remove my name from the waiting list", "remove my name from the guest list", "please remove my name from Friday's booking", "remove this name from the bill", "take my name off the bill and put my wife's name", "take my number off the box",
+    "take me off the waiting list", "remove me from the appointment list", "get my old one repaired", "get my old number back", "drop my old one at the shop", "take my old one and give me a new one", "take my number and send the photos",
+    "take my number from the reception", "get my number off your list and send the photos", "drop my name in the box", "take the saree off the list", "take the blue one off my order",
     "వెయిటింగ్ లిస్ట్ నుంచి నా పేరు తీసేయండి", "waiting list నుంచి నా నంబర్ తీసేయండి", "वेटिंग लिस्ट से मेरा नंबर हटा दीजिए", "ऑर्डर से मेरा नाम हटा दो", "ವೇಟಿಂಗ್ ಲಿಸ್ಟ್ ನಿಂದ ನನ್ನ ನಂಬರ್ ತೆಗೆದುಹಾಕಿ"]
 
 
@@ -672,6 +672,27 @@ ORDINARY = [
 def test_ordinary_words_about_a_number_or_a_list_are_nothing(text: str, they_rang: bool) -> None:
     THEY_RANG.set(they_rang)
     assert refusal_kind(text) is None and not refusal_hint(text)
+
+
+@pytest.mark.parametrize("text", [
+    "remove my number from the parcel", "take me off hold please", "remove this name and write Ravi", "remove my number plate please", "take me off your wedding offers", "remove my number from your order calls", "remove my number from your card offers",
+    "remove my number from your booking reminders", "remove my name from your visit reminder calls", "take me off your list for bill reminders", "take me off your booking list", "మీ ఆర్డర్ లిస్ట్ నుంచి నా నంబర్ తీసేయండి",
+    "you keep calling me, take me off the order list", "why do you always call me in the evening. take me off the order list", "take me off the order list. why do you always call me", "take me off the bill list, no more reminders"])
+@pytest.mark.parametrize("they_rang", [True, False])
+def test_what_was_a_stop_and_is_no_ordinary_list_is_asked_about(text: str, they_rang: bool) -> None:
+    """Rule 1 (28 Dec 2026): never nothing, unless it is on the short list of ordinary lists and papers with no word of calls, offers or reminders."""
+    THEY_RANG.set(they_rang)
+    assert refusal_kind(text) in ("unsure", "stop")
+
+
+@pytest.mark.parametrize("text", [
+    "शाम को कॉल करना, सुबह कॉल मत कीजिए", "कल कॉल करना. दस बजे से पहले कॉल मत कीजिए", "कल कॉल करना, मेरी पत्नी को फिर कॉल मत कीजिए", "कल कॉल करना, दुकान पर फोन मत कीजिए", "कल कॉल करना, ड्राइवर को फोन मत कीजिए",
+    "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಅವರಿಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ", "ನಾಳೆ ಕರೆ ಮಾಡಿ. ಆ ನಂಬರ್ ಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ"])
+@pytest.mark.parametrize("they_rang", [True, False])
+def test_a_refusal_after_a_wish_with_something_else_in_it_is_no_stop(text: str, they_rang: bool) -> None:
+    """Rule 2: a time, a person, a place or another number beside it."""
+    THEY_RANG.set(they_rang)
+    assert refusal_kind(text) != "stop"
 
 
 @pytest.mark.parametrize("text", ["don't call any auto", "don't call a taxi here", "don't call any auto here", "do not ring the bell here", "please do not ring any bell", "don't call the ambulance here"])
@@ -720,3 +741,22 @@ def test_not_now_or_no_to_something_else_beside_a_wish_is_nothing(text: str) -> 
 @pytest.mark.parametrize("wish", ["call me tomorrow. ", "రేపు కాల్ చేయండి. ", "कल कॉल करना। ", "ನಾಳೆ ಕರೆ ಮಾಡಿ. "])
 def test_the_ordinary_sentences_stay_nothing_after_a_wish(wish: str) -> None:
     assert [text for text in ORDINARY if refusal_kind(wish + text) is not None] == []
+
+
+@pytest.mark.parametrize("before", ["", "नहीं, ", "कल कॉल करना। नहीं, "])
+@pytest.mark.parametrize("again", ["", "फिर ", "फिर से ", "दोबारा ", "दुबारा ", "अब ", "अब से ", "मुझे ", "मुझे दोबारा "])
+@pytest.mark.parametrize("phone", ["फोन", "फ़ोन", "phone", "कॉल", "call"])
+def test_hindi_do_not_phone_is_never_nothing(before: str, again: str, phone: str) -> None:
+    """It can also mean "I do not want to phone": asked about. What was "stop" already stays so."""
+    for no in ("नहीं करना", "नही करना", "न करना", "ना करना", "नहीं करना है"):
+        kind = refusal_kind(f"{before}{again}{phone} {no}")
+        assert kind == "unsure" or (kind == "stop" and phone in ("कॉल", "call") and no.startswith("नहीं")), (again, phone, no)
+    assert refusal_kind(f"{before}{again}{phone} मत करना") == "stop"
+
+
+@pytest.mark.parametrize("text", [
+    "मुझे फोन नहीं करना है, मैं दुकान आऊँगा", "मुझे दोबारा फोन नहीं करना है, मैं दुकान आऊँगी", "हमें फोन नहीं करना है, हम कल आएंगे", "मैं फोन नहीं करना चाहता", "आपको दोबारा फोन नहीं करना पड़ेगा", "मैं दोबारा फोन नहीं करूँगा", "अब मैं फोन नहीं कर सकता",
+    "अभी फोन नहीं करना, शाम को कॉल करना", "अभी फोन नहीं करना", "अब फोन नहीं करना, कल करना", "डॉक्टर को फोन नहीं करना", "फोन करना है", "दोबारा फोन करना"])
+def test_hindi_words_about_themselves_somebody_else_or_a_better_time_stay_nothing(text: str) -> None:
+    THEY_RANG.set(True)
+    assert refusal_kind(text) is None and not refusal_hint(text)
