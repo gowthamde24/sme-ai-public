@@ -41,7 +41,7 @@ export type FormQr = { size: number; path: string };
 /** What the cards route answers for the website form: the API's snippet and links, plus the QR code of `formLink` (null without an https link) and the workspace's name for the printed sheet. */
 export type WebsiteForm = WebsiteSnippet & { qr: FormQr | null; businessName?: string };
 /** The closed words a refusal becomes. */
-export type SourceError = "badkey" | "consent_required" | "notavailable" | "state" | "forbidden" | "slow" | "down" | "notconnected" | "paused" | "mfa" | MetaProblem;
+export type SourceError = "badkey" | "consent_required" | "refused" | "notavailable" | "state" | "forbidden" | "slow" | "down" | "notconnected" | "paused" | "mfa" | MetaProblem;
 /** Why Facebook's Page list or the choice of a Page was refused (meta-lead-ads.md section 11). */
 export type MetaProblem = "meta_signin" | "meta_gone" | "meta_advertise" | "meta_taken" | "meta_first" | "meta_permission" | "meta_limit";
 /** What a test leaves behind: nothing real, one marked lead the owner can see arrive. */

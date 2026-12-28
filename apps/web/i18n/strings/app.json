@@ -78246,6 +78246,17 @@
    "kn": "reviewed"
   }
  },
+ "sc.err.refused": {
+  "en": "We could not turn this on: what was sent was not accepted. Reload the page and try again. If it happens again, tell us.",
+  "te": "ఇది ఆన్ చేయలేకపోయాం: పంపినది అంగీకరించలేదు. పేజీ రీలోడ్ చేసి మళ్ళీ ప్రయత్నించండి. మళ్ళీ అయితే మాకు చెప్పండి.",
+  "hi": "इसे चालू नहीं कर सके: भेजी गई जानकारी स्वीकार नहीं हुई। पेज दोबारा खोलकर फिर कोशिश करें। फिर हो तो हमें बताएँ।",
+  "kn": "ಇದನ್ನು ಆನ್ ಮಾಡಲಾಗಲಿಲ್ಲ: ಕಳುಹಿಸಿದ್ದನ್ನು ಒಪ್ಪಿಕೊಳ್ಳಲಿಲ್ಲ. ಪೇಜ್ ಮರುಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಮತ್ತೆ ಆದರೆ ನಮಗೆ ತಿಳಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "lp.new": {
   "en": "New",
   "te": "కొత్త",
@@ -108002,10 +108013,10 @@
   }
  },
  "sc.google_ads.what": {
-  "en": "People who fill your Google Ads lead form arrive in your Leads with the campaign name.",
-  "te": "మీ Google Ads ఫారమ్ నింపిన వాళ్ళు క్యాంపెయిన్ పేరుతో మీ లీడ్స్ లోకి వస్తారు.",
-  "hi": "जो लोग आपका Google Ads लीड फ़ॉर्म भरते हैं, वे कैंपेन के नाम के साथ आपकी लीड्स में आते हैं।",
-  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ ತುಂಬಿದವರು ಕ್ಯಾಂಪೇನ್ ಹೆಸರಿನೊಂದಿಗೆ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ.",
+  "en": "People who fill your Google Ads lead form arrive in your Leads.",
+  "te": "మీ Google Ads ఫారమ్ నింపిన వాళ్ళు మీ లీడ్స్ లోకి వస్తారు.",
+  "hi": "जो लोग आपका Google Ads लीड फ़ॉर्म भरते हैं, वे आपकी लीड्स में आते हैं।",
+  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ ತುಂಬಿದವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -108619,6 +108630,83 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "sc.ga.step1": {
+  "en": "In Google Ads, open the lead form of your campaign. Under “Lead delivery option” choose “Webhook integration”.",
+  "te": "గూగుల్ యాడ్స్‌లో మీ క్యాంపెయిన్ లీడ్ ఫారం తెరవండి. “Lead delivery option” కింద “Webhook integration” ఎంచుకోండి.",
+  "hi": "गूगल एड्स में अपने कैंपेन का लीड फ़ॉर्म खोलें। “Lead delivery option” में “Webhook integration” चुनें।",
+  "kn": "ಗೂಗಲ್ ಆ್ಯಡ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಕ್ಯಾಂಪೇನ್‌ನ ಲೀಡ್ ಫಾರ್ಮ್ ತೆರೆಯಿರಿ. “Lead delivery option” ಅಡಿಯಲ್ಲಿ “Webhook integration” ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step2": {
+  "en": "Turn on here: the address appears once. Copy it and paste it into “Webhook URL”.",
+  "te": "ఇక్కడ ఆన్ చేయండి: అడ్రస్ ఒక్కసారి కనిపిస్తుంది. కాపీ చేసి “Webhook URL”లో పేస్ట్ చేయండి.",
+  "hi": "यहाँ चालू करें: पता एक ही बार दिखता है। उसे कॉपी करके “Webhook URL” में पेस्ट करें।",
+  "kn": "ಇಲ್ಲಿ ಆನ್ ಮಾಡಿ: ವಿಳಾಸ ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಅದನ್ನು ಕಾಪಿ ಮಾಡಿ “Webhook URL” ನಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step3": {
+  "en": "In “Key” type any word (you can copy one below). Google needs a word there; we do not use it.",
+  "te": "“Key”లో ఏదైనా ఒక పదం రాయండి (కింద కాపీ చేసుకోవచ్చు). గూగుల్‌కి అక్కడ ఒక పదం కావాలి; మేము దాన్ని వాడం.",
+  "hi": "“Key” में कोई भी एक शब्द लिखें (नीचे से कॉपी कर सकते हैं)। गूगल को वहाँ एक शब्द चाहिए; हम उसका इस्तेमाल नहीं करते।",
+  "kn": "“Key” ನಲ್ಲಿ ಯಾವುದಾದರೂ ಒಂದು ಪದ ಬರೆಯಿರಿ (ಕೆಳಗೆ ಕಾಪಿ ಮಾಡಬಹುದು). ಗೂಗಲ್‌ಗೆ ಅಲ್ಲಿ ಒಂದು ಪದ ಬೇಕು; ನಾವು ಅದನ್ನು ಬಳಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step4": {
+  "en": "Add a yes/no question to the form, for example “May we contact you by phone and WhatsApp?”. We cannot read the answer here yet: the person arrives in your Leads as “Ask first”. Ask them before you add them to calls.",
+  "te": "ఫారంలో ఒక అవును/కాదు ప్రశ్న జోడించండి, ఉదాహరణకు “మేము మిమ్మల్ని ఫోన్, WhatsAppలో సంప్రదించవచ్చా?”. ఆ జవాబును ఇక్కడ ఇంకా చదవలేం: ఆ వ్యక్తి మీ లీడ్స్‌లోకి “ముందు అడగండి”గా వస్తారు. కాల్స్‌లో చేర్చే ముందు వాళ్ళని అడగండి.",
+  "hi": "फ़ॉर्म में एक हाँ/ना सवाल जोड़ें, जैसे “क्या हम आपसे फ़ोन और WhatsApp पर संपर्क कर सकते हैं?”। उसका जवाब हम यहाँ अभी पढ़ नहीं सकते: व्यक्ति आपके लीड्स में “पहले पूछें” के रूप में आता है। कॉल में जोड़ने से पहले उससे पूछ लें।",
+  "kn": "ಫಾರ್ಮ್‌ಗೆ ಒಂದು ಹೌದು/ಇಲ್ಲ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ, ಉದಾಹರಣೆಗೆ “ನಾವು ನಿಮ್ಮನ್ನು ಫೋನ್ ಮತ್ತು WhatsApp ಮೂಲಕ ಸಂಪರ್ಕಿಸಬಹುದೇ?”. ಆ ಉತ್ತರವನ್ನು ನಾವು ಇಲ್ಲಿ ಇನ್ನೂ ಓದಲಾಗುವುದಿಲ್ಲ: ಆ ವ್ಯಕ್ತಿ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ “ಮೊದಲು ಕೇಳಿ” ಎಂದು ಬರುತ್ತಾರೆ. ಕಾಲ್‌ಗಳಿಗೆ ಸೇರಿಸುವ ಮೊದಲು ಅವರನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step5": {
+  "en": "In Google Ads press “Send test data”.",
+  "te": "గూగుల్ యాడ్స్‌లో “Send test data” నొక్కండి.",
+  "hi": "गूगल एड्स में “Send test data” दबाएँ।",
+  "kn": "ಗೂಗಲ್ ಆ್ಯಡ್ಸ್‌ನಲ್ಲಿ “Send test data” ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step6": {
+  "en": "Come back here and press “Test”: a test lead appears in your Leads within a minute.",
+  "te": "ఇక్కడికి తిరిగి వచ్చి “Test” నొక్కండి: ఒక నిమిషంలో మీ లీడ్స్‌లో టెస్ట్ లీడ్ కనిపిస్తుంది.",
+  "hi": "यहाँ लौटकर “Test” दबाएँ: एक मिनट में आपके लीड्स में टेस्ट लीड दिखेगा।",
+  "kn": "ಇಲ್ಲಿಗೆ ಬಂದು “Test” ಒತ್ತಿ: ಒಂದು ನಿಮಿಷದಲ್ಲಿ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ನಲ್ಲಿ ಟೆಸ್ಟ್ ಲೀಡ್ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.key": {
+  "en": "Word to type in Google's “Key” box",
+  "te": "గూగుల్ “Key” బాక్స్‌లో రాయాల్సిన పదం",
+  "hi": "गूगल के “Key” बॉक्स में लिखने का शब्द",
+  "kn": "ಗೂಗಲ್ “Key” ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಬರೆಯಬೇಕಾದ ಪದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sc.addr.done": {
@@ -112243,10 +112331,10 @@
   }
  },
  "sc.google_ads.consent": {
-  "en": "Your ad form must ask for the person's agreement to be called. A lead that arrives without it is shown, not called automatically.",
-  "te": "మీ యాడ్ ఫారమ్ ఆ వ్యక్తికి కాల్ చేయడానికి అనుమతి అడగాలి. అది లేకుండా వచ్చిన లీడ్ కనిపిస్తుంది, దానికి ఆటోమేటిక్ కాల్ వెళ్ళదు.",
-  "hi": "आपके ऐड फ़ॉर्म को व्यक्ति से कॉल की अनुमति पूछनी होगी। उसके बिना आई लीड दिखेगी, उसे ऑटोमैटिक कॉल नहीं होगी।",
-  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್ ಫಾರ್ಮ್ ವ್ಯಕ್ತಿಯಿಂದ ಕಾಲ್‌ಗೆ ಒಪ್ಪಿಗೆ ಕೇಳಬೇಕು. ಅದಿಲ್ಲದೆ ಬಂದ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಅದಕ್ಕೆ ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Google does not pass on an agreement to us yet. A lead from your Google Ads form arrives as “Ask first”: it is shown, not called automatically. Ask the person before you add them to calls.",
+  "te": "గూగుల్ ఇంకా అంగీకారాన్ని మాకు పంపదు. మీ Google Ads ఫారమ్ నుంచి వచ్చే లీడ్ “ముందు అడగండి”గా వస్తుంది: కనిపిస్తుంది, ఆటోమేటిక్‌గా కాల్ చేయం. కాల్స్‌లో చేర్చే ముందు ఆ వ్యక్తిని అడగండి.",
+  "hi": "गूगल अभी सहमति हमें आगे नहीं भेजता। आपके Google Ads फ़ॉर्म से आई लीड “पहले पूछें” के रूप में आती है: दिखती है, अपने-आप कॉल नहीं होती। कॉल में जोड़ने से पहले व्यक्ति से पूछ लें।",
+  "kn": "ಗೂಗಲ್ ಇನ್ನೂ ಒಪ್ಪಿಗೆಯನ್ನು ನಮಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ. ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಫಾರ್ಮ್‌ನಿಂದ ಬರುವ ಲೀಡ್ “ಮೊದಲು ಕೇಳಿ” ಎಂದು ಬರುತ್ತದೆ: ಕಾಣಿಸುತ್ತದೆ, ತಾನಾಗಿ ಕಾಲ್ ಆಗುವುದಿಲ್ಲ. ಕಾಲ್‌ಗಳಿಗೆ ಸೇರಿಸುವ ಮೊದಲು ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116432,15 +116520,59 @@
    "kn": "reviewed"
   }
  },
- "sc.err.consent_required": {
-  "en": "The form asks each person to agree to be contacted by phone and WhatsApp, in words they can read. Each answer is recorded with the date.",
-  "te": "ఫారమ్ ప్రతి వ్యక్తిని ఫోన్, WhatsApp లో సంప్రదించడానికి ఒప్పుకోమని, వాళ్లు చదవగలిగే మాటల్లో అడుగుతుంది. ప్రతి జవాబు తేదీతో రికార్డ్ అవుతుంది.",
-  "hi": "फ़ॉर्म हर व्यक्ति से फ़ोन और WhatsApp पर संपर्क की सहमति उन शब्दों में माँगता है जो वे पढ़ सकें। हर जवाब तारीख़ के साथ रिकॉर्ड होता है।",
-  "kn": "ಫಾರ್ಮ್ ಪ್ರತಿ ವ್ಯಕ್ತಿಯನ್ನು ಫೋನ್ ಮತ್ತು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಸಂಪರ್ಕಿಸಲು ಒಪ್ಪಿಗೆ, ಅವರು ಓದಬಲ್ಲ ಮಾತುಗಳಲ್ಲಿ ಕೇಳುತ್ತದೆ. ಪ್ರತಿ ಉತ್ತರ ದಿನಾಂಕದ ಜೊತೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ.",
+ "jobs.trust.consent.google_ads": {
+  "en": "The Google Ads form asks each person to agree to be contacted by phone and WhatsApp, in words they can read.",
+  "te": "గూగుల్ యాడ్స్ ఫారం ప్రతి వ్యక్తిని ఫోన్, WhatsAppలో సంప్రదించడానికి అంగీకరించమని, వాళ్ళు చదవగలిగే మాటల్లో అడుగుతుంది.",
+  "hi": "गूगल एड्स फ़ॉर्म हर व्यक्ति से फ़ोन और WhatsApp पर संपर्क के लिए सहमति पूछता है, ऐसे शब्दों में जो वे पढ़ सकें।",
+  "kn": "ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಫಾರ್ಮ್ ಪ್ರತಿ ವ್ಯಕ್ತಿಯನ್ನು ಫೋನ್ ಮತ್ತು WhatsApp ಮೂಲಕ ಸಂಪರ್ಕಿಸಲು ಒಪ್ಪುತ್ತೀರಾ ಎಂದು ಅವರು ಓದಬಹುದಾದ ಮಾತುಗಳಲ್ಲಿ ಕೇಳುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.trust.consent.missed_calls": {
+  "en": "A person who gives a missed call rang your number themselves, to be called back. They arrive in your Leads; your business decides whether and how to contact them.",
+  "te": "మిస్డ్ కాల్ ఇచ్చినవాళ్ళు తిరిగి కాల్ రావాలని తామే మీ నంబర్‌కి కాల్ చేశారు. వాళ్ళు మీ లీడ్స్‌లోకి వస్తారు; వాళ్ళని సంప్రదించాలా, ఎలా అనేది మీ బిజినెస్ నిర్ణయిస్తుంది.",
+  "hi": "मिस्ड कॉल देने वाले ने वापस कॉल पाने के लिए खुद आपके नंबर पर कॉल किया। वे आपके लीड्स में आते हैं; उनसे संपर्क करना है या नहीं, और कैसे, यह आपका बिज़नेस तय करता है।",
+  "kn": "ಮಿಸ್ಡ್ ಕಾಲ್ ಕೊಟ್ಟವರು ಮರಳಿ ಕರೆ ಬರಲಿ ಎಂದು ತಾವೇ ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಿದ್ದಾರೆ. ಅವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ; ಅವರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕೇ, ಹೇಗೆ ಎಂಬುದನ್ನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಿರ್ಧರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.trust.consent.email_forward": {
+  "en": "A person in a portal e-mail sent an enquiry to you through that portal and asked to be contacted. They arrive in your Leads; your business decides whether and how to contact them.",
+  "te": "పోర్టల్ ఈమెయిల్‌లో ఉన్నవాళ్ళు ఆ పోర్టల్ ద్వారా మీకు ఎంక్వైరీ పంపి, సంప్రదించమని అడిగారు. వాళ్ళు మీ లీడ్స్‌లోకి వస్తారు; వాళ్ళని సంప్రదించాలా, ఎలా అనేది మీ బిజినెస్ నిర్ణయిస్తుంది.",
+  "hi": "पोर्टल ईमेल में दिखने वाले व्यक्ति ने उस पोर्टल से आपको पूछताछ भेजी और संपर्क करने को कहा। वे आपके लीड्स में आते हैं; उनसे संपर्क करना है या नहीं, और कैसे, यह आपका बिज़नेस तय करता है।",
+  "kn": "ಪೋರ್ಟಲ್ ಇಮೇಲ್‌ನಲ್ಲಿರುವವರು ಆ ಪೋರ್ಟಲ್ ಮೂಲಕ ನಿಮಗೆ ವಿಚಾರಣೆ ಕಳುಹಿಸಿ ಸಂಪರ್ಕಿಸಲು ಕೇಳಿದ್ದಾರೆ. ಅವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ; ಅವರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕೇ, ಹೇಗೆ ಎಂಬುದನ್ನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಿರ್ಧರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.trust.consent.indiamart": {
+  "en": "A person who enquires on IndiaMART asked the sellers there to contact them. They arrive in your Leads; your business decides whether and how to contact them.",
+  "te": "ఇండియామార్ట్‌లో ఎంక్వైరీ చేసినవాళ్ళు అక్కడి అమ్మకందారులను సంప్రదించమని అడిగారు. వాళ్ళు మీ లీడ్స్‌లోకి వస్తారు; వాళ్ళని సంప్రదించాలా, ఎలా అనేది మీ బిజినెస్ నిర్ణయిస్తుంది.",
+  "hi": "इंडियामार्ट पर पूछताछ करने वाले ने वहाँ के विक्रेताओं से संपर्क करने को कहा। वे आपके लीड्स में आते हैं; उनसे संपर्क करना है या नहीं, और कैसे, यह आपका बिज़नेस तय करता है।",
+  "kn": "ಇಂಡಿಯಾಮಾರ್ಟ್‌ನಲ್ಲಿ ವಿಚಾರಿಸಿದವರು ಅಲ್ಲಿನ ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸಲು ಕೇಳಿದ್ದಾರೆ. ಅವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ; ಅವರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕೇ, ಹೇಗೆ ಎಂಬುದನ್ನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಿರ್ಧರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.err.consent_required": {
+  "en": "Tick the box first: we turn this on only when the people who arrive through it have agreed to be contacted.",
+  "te": "ముందు బాక్స్‌లో టిక్ చేయండి: ఇందులో వచ్చేవాళ్ళు సంప్రదించడానికి అంగీకరించినప్పుడే ఇది ఆన్ చేస్తాం.",
+  "hi": "पहले बॉक्स पर टिक करें: हम इसे तभी चालू करते हैं जब इससे आने वाले लोग संपर्क के लिए सहमत हों।",
+  "kn": "ಮೊದಲು ಬಾಕ್ಸ್‌ಗೆ ಟಿಕ್ ಮಾಡಿ: ಇದರ ಮೂಲಕ ಬರುವವರು ಸಂಪರ್ಕಕ್ಕೆ ಒಪ್ಪಿದಾಗ ಮಾತ್ರ ಇದನ್ನು ಆನ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.trust.quota.one": {
@@ -168264,10 +168396,10 @@
   }
  },
  "sc.google_ads.consent.short": {
-  "en": "Your Google Ads form needs a box asking to be called. Without the tick the lead is shown here, but your assistant will not call it.",
-  "te": "మీ Google Ads ఫారంలో కాల్ చేయమని అడిగే బాక్స్ ఉండాలి. టిక్ లేకపోతే లీడ్ ఇక్కడ కనిపిస్తుంది, కానీ మీ అసిస్టెంట్ కాల్ చేయదు.",
-  "hi": "आपके Google Ads फ़ॉर्म में कॉल के लिए पूछने वाला बॉक्स चाहिए। टिक के बिना लीड यहाँ दिखती है, पर आपका असिस्टेंट उसे कॉल नहीं करेगा।",
-  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಫಾರ್ಮ್‌ನಲ್ಲಿ ಕರೆ ಮಾಡಲು ಕೇಳುವ ಬಾಕ್ಸ್ ಬೇಕು. ಟಿಕ್ ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ, ಆದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
+  "en": "Leads from Google arrive as “Ask first”: your assistant does not call them until you have asked.",
+  "te": "గూగుల్ నుంచి వచ్చే లీడ్స్ “ముందు అడగండి”గా వస్తాయి: మీరు అడిగే వరకు మీ అసిస్టెంట్ కాల్ చేయదు.",
+  "hi": "गूगल से आने वाली लीड्स “पहले पूछें” के रूप में आती हैं: जब तक आप पूछ न लें, आपका असिस्टेंट कॉल नहीं करता।",
+  "kn": "ಗೂಗಲ್‌ನಿಂದ ಬರುವ ಲೀಡ್ಸ್ “ಮೊದಲು ಕೇಳಿ” ಎಂದು ಬರುತ್ತವೆ: ನೀವು ಕೇಳುವವರೆಗೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "reviewed",
@@ -182426,5 +182558,137 @@
    "kn": "draft"
   },
   "note": "owner approved unread, 24 Dec 2026"
+ },
+ "ename.open": {
+  "en": "Edit name",
+  "te": "పేరు మార్చండి",
+  "hi": "नाम बदलें",
+  "kn": "ಹೆಸರು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.label": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ చేస్తున్నాం…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಸೇವ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.cancel": {
+  "en": "Cancel",
+  "te": "వద్దు",
+  "hi": "रहने दें",
+  "kn": "ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.saved": {
+  "en": "Name saved.",
+  "te": "పేరు సేవ్ అయింది.",
+  "hi": "नाम सेव हो गया।",
+  "kn": "ಹೆಸರು ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.empty": {
+  "en": "Type the name first.",
+  "te": "ముందు పేరు టైప్ చేయండి.",
+  "hi": "पहले नाम टाइप करें।",
+  "kn": "ಮೊದಲು ಹೆಸರು ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.long": {
+  "en": "This name is too long. Make it shorter.",
+  "te": "ఈ పేరు చాలా పొడవుగా ఉంది. కొంచెం చిన్నగా రాయండి.",
+  "hi": "यह नाम बहुत लंबा है। थोड़ा छोटा लिखें।",
+  "kn": "ಈ ಹೆಸರು ತುಂಬಾ ಉದ್ದವಾಗಿದೆ. ಸ್ವಲ್ಪ ಚಿಕ್ಕದಾಗಿ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.letters": {
+  "en": "A name needs letters, not only numbers or signs.",
+  "te": "పేరులో అక్షరాలు ఉండాలి. నంబర్లు మాత్రమే సరిపోవు.",
+  "hi": "नाम में अक्षर होने चाहिए, सिर्फ़ नंबर नहीं।",
+  "kn": "ಹೆಸರಿನಲ್ಲಿ ಅಕ್ಷರಗಳು ಇರಬೇಕು. ನಂಬರ್ ಮಾತ್ರ ಸಾಲದು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.forbidden": {
+  "en": "You cannot change names. Ask the owner.",
+  "te": "మీరు పేర్లు మార్చలేరు. ఓనర్‌ని అడగండి.",
+  "hi": "आप नाम नहीं बदल सकते। ओनर से पूछें।",
+  "kn": "ನೀವು ಹೆಸರು ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ. ಓನರ್ ಅವರನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.gone": {
+  "en": "This person is not in your list any more. Refresh the page.",
+  "te": "ఈ వ్యక్తి ఇప్పుడు మీ లిస్ట్‌లో లేరు. పేజీని రిఫ్రెష్ చేయండి.",
+  "hi": "यह व्यक्ति अब आपकी लिस्ट में नहीं है। पेज रिफ़्रेश करें।",
+  "kn": "ಈ ವ್ಯಕ್ತಿ ಈಗ ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇಲ್ಲ. ಪೇಜ್ ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.down": {
+  "en": "The name was not saved. Try again.",
+  "te": "పేరు సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "नाम सेव नहीं हुआ। फिर कोशिश करें।",
+  "kn": "ಹೆಸರು ಸೇವ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

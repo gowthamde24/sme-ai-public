@@ -140,11 +140,22 @@ def _google_ads(data: dict[str, Any]) -> dict[str, Any] | None:
             row.note(label or cid.title().replace("_", " "), value)
     if first or last:
         row.put("name", f"{first} {last}".strip())
-    when = _text(data.get("lead_submit_time"), 40) or None
-    row.consent(ticked, wording, when, f"Google Ads form {_text(data.get('form_id'), 30)}".strip() if data.get("form_id") else None)
-    if data.get("is_test") is True:
-        row.out.setdefault("message", "Test lead from Google Ads")
+    when = _text(data.get("lead_submit_time"), 40) or None   # the time the person sent the form; without it no consent is offered at all (never the arrival time,
+    if when:                                                 # not even when the question's words are our own form's, which our hosted form may stamp with its arrival)
+        row.consent(ticked, wording, when, f"Google Ads form {_text(data.get('form_id'), 30)}".strip() if data.get("form_id") else None)
+    for note in google_notes(data):
+        row.note("", note)
     return row.done(data.get("lead_id"))
+
+
+GOOGLE_TEST_NOTE = "Test lead from Google Ads"
+
+
+def google_notes(data: dict[str, Any]) -> list[str]:
+    """What a Google Ads lead adds to its message: only whether it is Google's test lead (`is_test`: a bool, or "true"). Its campaign, form and ad group ids are NOT written into the message:
+    the database's text cleaner removes long digit runs as phone numbers ("[removed]"), and that must never reach a customer's screen. They get fields of their own with migration
+    20261231998862 (release B)."""
+    return [GOOGLE_TEST_NOTE] if data.get("is_test") is True or str(data.get("is_test")).strip().lower() == "true" else []
 
 
 def _typeform(data: dict[str, Any]) -> dict[str, Any] | None:

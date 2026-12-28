@@ -156,6 +156,7 @@ class AnswerLabelledOut(BaseModel):
 
 
 class CallDetailOut(CallOut):
+    contact_id: str | None = None   # the saved person of this call: their name is changed with PATCH /contacts/{id}; null: nobody is saved, the name is corrected on the call (POST /calls/{id}/correction)
     correction: CorrectionOut | None = None
     summary: str | None = None
     captured: dict[str, str] | None = None

@@ -32,6 +32,7 @@ export function sourceErrorOf(error: unknown): SourceError {
   if (error.code === "provider_rejected") return "badkey";
   if (error.code === "nothing_to_test" || error.code === "not_available" || error.code === "source_unavailable" || error.status === 404 || error.status === 405) return "notavailable"; // a door the API does not have yet is "not switched on", not "try again"
   if (error.status === 409) return "state";
+  if (error.status === 422) return "refused"; // the API did not accept what was sent (any other 422): say so, not the generic "did not work"
   if (error.status === 429) return "slow";
   return error.status === 403 ? "forbidden" : "down";
 }
@@ -68,8 +69,8 @@ export async function metaFetchOutcome(token: string, tenantId: string): Promise
  * The owner's own IndiaMART key (contract lead-sources-v2.md, slice 4): `POST /cards/indiamart/connect {key}` asks IndiaMART first and stores nothing when it says no (422 `key_rejected`). The key is sent once and never
  * kept or shown again here; the answer is the card. (The older `PUT /indiamart/key` fallback was removed when this door went live on staging, 15 Nov.)
  */
-export async function indiaMartKey(token: string, tenantId: string, crmKey: string): Promise<{ status: "connected" | "needs_attention"; hint: string }> {
-  const card = await apiRequest(`${base(tenantId)}/cards/indiamart/connect`, token, post({ key: crmKey }));
+export async function indiaMartKey(token: string, tenantId: string, crmKey: string, consent = false): Promise<{ status: "connected" | "needs_attention"; hint: string }> {
+  const card = await apiRequest(`${base(tenantId)}/cards/indiamart/connect`, token, post(consent ? { key: crmKey, consent_confirmed: true } : { key: crmKey })); // with JOBS on the API wants exactly {key, consent_confirmed: true} (a connect without the tick is 422 consent_required)
   const state = typeof card === "object" && card !== null ? (card as Record<string, unknown>).state : null;
   if (state === "connected" || state === "waiting") return { status: "connected", hint: "" };
   if (state === "needs_attention") return { status: "needs_attention", hint: "" };

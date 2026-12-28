@@ -181,7 +181,7 @@ function CardBody({ card, t, words, post, base, open, onOpen, onChanged, consent
   const action: CardAction = card.problem?.fix && card.problem.fix !== "none" ? card.problem.fix : card.action;
   const label = card.status === "connected" ? t("sc.manage") : card.status === "needs_attention" ? t("sc.fix") : t(`sc.act.${action}` as "sc.act.oauth");
   // the e-mail parser (slice 5) is shown the once-only way when the API gives it a Test; the older card (the address read any time) stays until then
-  if (card.kind === "missed_calls" || card.kind === "google_ads" || (card.kind === "email_forward" && card.testLabel !== null)) return <AddressCard card={card} t={t} words={words} post={post} onChanged={onChanged} />;
+  if (card.kind === "missed_calls" || card.kind === "google_ads" || (card.kind === "email_forward" && card.testLabel !== null)) return <AddressCard card={card} t={t} words={words} post={post} onChanged={onChanged} consentTick={consentTick} />;
   // Instagram and Facebook ads that open WhatsApp: nothing to connect here, test or disconnect: it is on when the business's WhatsApp is connected, else the way to connect it
   // "Connect WhatsApp" opens the WhatsApp setup (/integrations/whatsapp; with CONNECT_V2_SCREENS it opens Connect your tools with the WhatsApp panel). Was "Open Integrations" to /integrations, which with CONNECT_V2_SCREENS only sent the person back to this list (walkthrough 16 Dec 2026)
   if (card.kind === "click_to_whatsapp") return card.state === "off" ? <a href={`${base}/integrations/whatsapp`} className={`${btnMain} self-start`}>{t("sc.act.open")}</a> : <More t={t}><CostBox card={card} t={t} post={post} onChanged={onChanged} /></More>;
@@ -222,10 +222,28 @@ function lastLead(t: T, c: Card): string {
   return c.received7d > 0 ? `${when} · ${t("sc.week", { n: c.received7d })}` : when;
 }
 
+/** The tick's sentence for a source whose people did not fill in OUR form: what is true for them (a missed call: they rang the number themselves). A source not listed says the form sentence. */
+const TICK_SENTENCE: Readonly<Record<string, string>> = { google_ads: "jobs.trust.consent.google_ads", missed_calls: "jobs.trust.consent.missed_calls", email_forward: "jobs.trust.consent.email_forward", indiamart: "jobs.trust.consent.indiamart" };
+/** The word to type in Google's "Key" box: Google asks for one with every webhook, we do not use it (any word is accepted: the secret address protects the door). */
+const GOOGLE_KEY = "lead-key";
+
+/** Google Ads lead forms, for somebody who has never done it: six short numbered steps, the key word ready to copy, and the box the form needs (form_templates.json `google_ads`). */
+function GoogleSteps({ t, words }: { t: T; words?: Words }) {
+  return (
+    <div className="flex flex-col gap-3" data-part="google-steps">
+      <ol className="m-0 list-decimal pl-5 text-sm text-muted [&>li]:mb-1">
+        {[1, 2, 3, 4, 5, 6].map((n) => <li key={n}>{t(`sc.ga.step${n}` as "sc.ga.step1")}</li>)}
+      </ol>
+      <CopyBox words={words ?? {}} id="sc-ga-key" label={t("sc.ga.key")} value={GOOGLE_KEY} />
+    </div>
+  );
+}
+
 /**
  * Missed calls and Google Ads (Track D): off -> one button makes the address; the address is shown ONCE, with Copy and the three steps, because the API keeps only a hash of it (it is never in the cards). Connected -> Test, Disconnect and "Make a new address" (asks once: the old one stops at once, and the new one is shown once too). The address is only ever in this component's state, never stored or logged.
  */
-function AddressCard({ card, t, words, post, onChanged }: { card: Card; t: T; words?: Words; post: CardsPost; onChanged: () => Promise<void> }) {
+function AddressCard({ card, t, words, post, onChanged, consentTick = false }: { consentTick?: boolean; card: Card; t: T; words?: Words; post: CardsPost; onChanged: () => Promise<void> }) {
+  const [agreed, setAgreed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
   const [shown, setShown] = React.useState<ConnectInfo | null>(null);
@@ -233,7 +251,8 @@ function AddressCard({ card, t, words, post, onChanged }: { card: Card; t: T; wo
   const go = async (op: "connect" | "rotate") => {
     setBusy(true);
     setError(null);
-    const r = (await post({ op, card: card.kind })) as Done<ConnectInfo | null>;
+    // with JOBS on the API refuses a connect without the tick (422 consent_required): this card forgot it once (27 Dec 2026: Google Ads, missed calls and the portals' e-mail could not be turned on)
+    const r = (await post(op === "connect" && consentTick ? { op, card: card.kind, consentConfirmed: true } : { op, card: card.kind })) as Done<ConnectInfo | null>;
     if (r.ok) {
       setShown(r.data);
       setAsking(false);
@@ -247,13 +266,15 @@ function AddressCard({ card, t, words, post, onChanged }: { card: Card; t: T; wo
       {shown ? (
         <div className="flex flex-col gap-3 rounded-xl border border-edge bg-surface-2 p-4" data-panel={card.kind}>
           {shown.fields.map((f, i) => <CopyBox key={f.label} words={words ?? {}} id={`sc-addr-${card.kind}-${i}`} label={f.label} value={f.value} />)}
-          <ol className="list-decimal pl-5 text-sm text-muted">{shown.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+          {card.kind === "google_ads" ? null : <ol className="list-decimal pl-5 text-sm text-muted">{shown.steps.map((x) => <li key={x}>{x}</li>)}</ol>}
           <p className={fieldHelp}>{t("sc.addr.once")}</p>
           <div><button type="button" className={btnMain} onClick={() => setShown(null)}>{t("sc.addr.done")}</button></div>
         </div>
       ) : null}
+      {card.kind === "google_ads" && (off || shown) ? <GoogleSteps t={t} words={words} /> : null}
+      {off && consentTick ? <ConsentTick words={words} id={`sc-consent-${card.kind}`} checked={agreed} onChange={setAgreed} sentence={TICK_SENTENCE[card.kind] ?? "jobs.trust.consent"} /> : null}
       {off ? (
-        <div><button type="button" className={btnMain} disabled={busy} onClick={() => void go("connect")}>{t("sc.addr.turnon")}</button></div>
+        <div><button type="button" className={btnMain} disabled={busy || (consentTick && !agreed)} onClick={() => void go("connect")}>{t("sc.addr.turnon")}</button></div>
       ) : asking ? (
         <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-3" role="group" aria-label={t("sc.addr.new")}>
           <p className="text-sm text-ink">{t("sc.web.rotate.ask")}</p>
@@ -468,8 +489,9 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
             <SecretInput id="sc-key" value={key} onChange={(e) => setKey(e.target.value)} className={fieldInput} />
             <p className={fieldHelp}>{t("sc.im.hint")}</p>
           </div>
+          {consentTick ? <ConsentTick words={words} id="sc-consent-indiamart" checked={agreed} onChange={setAgreed} sentence="jobs.trust.consent.indiamart" /> : null}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={`${btnMain} w-full`} disabled={busy || key.trim().length < 4} onClick={() => void run<{ status: string; hint: string }>({ op: "indiamart_key", key }, async (d) => { setKey(""); setNote(d.status !== "connected" ? t("sc.err.badkey") : d.hint ? t("sc.im.saved", { hint: d.hint }) : t("sc.im.saved.plain")); await onChanged(); })}>{t("sc.im.save")}</button>
+            <button type="button" className={`${btnMain} w-full`} disabled={busy || waits || key.trim().length < 4} onClick={() => void run<{ status: string; hint: string }>({ op: "indiamart_key", key, ...sure }, async (d) => { setKey(""); setNote(d.status !== "connected" ? t("sc.err.badkey") : d.hint ? t("sc.im.saved", { hint: d.hint }) : t("sc.im.saved.plain")); await onChanged(); })}>{t("sc.im.save")}</button>
           </div>
         </>
       ) : null}

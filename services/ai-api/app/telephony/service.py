@@ -51,11 +51,15 @@ def _parse(value: Any) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else None
 
 
+def _given(row: dict[str, Any]) -> str | None:
+    """The name this call itself knows: what a person typed in its place (`corrected_name`, 27 Dec 2026), else the one that was heard."""
+    raw = row.get("captured")
+    return next((n.strip() for n in (row.get("corrected_name"), raw.get("name") if isinstance(raw, dict) else None) if isinstance(n, str) and n.strip()), None)
+
+
 def _name(row: dict[str, Any]) -> str | None:
     """A real name only: the contact's, else the one the caller gave on the call."""
-    raw = row.get("captured")
-    given = raw.get("name") if isinstance(raw, dict) else None
-    return real_name(row.get("contact_name")) or (given.strip() if isinstance(given, str) and given.strip() else None)
+    return real_name(row.get("contact_name")) or _given(row)
 
 
 def _who(row: dict[str, Any]) -> str:
@@ -64,15 +68,13 @@ def _who(row: dict[str, Any]) -> str:
     captured: dict[str, Any] = raw if isinstance(raw, dict) else {}
     title = person_title(row.get("contact_name"), phone=row.get("contact_phone")) or NO_NAME
     if row.get("contact_name") or row.get("contact_phone"):
-        return person_title(row.get("contact_name"), captured.get("name"), phone=row.get("contact_phone")) or title
+        return person_title(row.get("contact_name"), _given(row), phone=row.get("contact_phone")) or title
     if row.get("direction") == "outbound" and not row.get("lead_id") and not row.get("task_id"):
         return "Test call"   # the only outbound call with nobody behind it is the Owner's test call
-    name, ending = captured.get("name"), captured.get("caller_ending")
-    if captured.get("caller_number") == caller_guard.HIDDEN and not (isinstance(name, str) and name.strip()):
+    name = _given(row)
+    if captured.get("caller_number") == caller_guard.HIDDEN and name is None:
         return caller_guard.LABEL
-    if isinstance(name, str) and name.strip():
-        return name.strip()
-    return person_title(phone=ending) or title
+    return name or person_title(phone=captured.get("caller_ending")) or title
 
 
 def _captured(row: dict[str, Any]) -> dict[str, Any]:
@@ -241,12 +243,25 @@ class CallsService:
 
     def list(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None, bucket: str = "all", status: str | None = None) -> CallsOut:
         rows = self._repo.list_calls(token, tenant_id, state, limit + 1, before, bucket, status)
-        page, more = rows[:limit], len(rows) > limit
+        page, more = self._with_corrected_names(token, tenant_id, rows[:limit]), len(rows) > limit
         now = self._clock()
         states = self.visit_states(token, tenant_id, page)
         items = [self._with_visit(r, states, now) for r in page]
         cursor = page[-1]["created_at"] if more and page else None
         return CallsOut(items=items, next_cursor=cursor, updated_at=now, poll_after_s=POLL_AFTER_S)
+
+    def _with_corrected_names(self, token: str, tenant_id: uuid.UUID, rows: Sequence[dict[str, Any]]) -> Sequence[dict[str, Any]]:
+        """The calls of people who are not saved, with the name a person typed for them. A call with a saved name needs none; when the names cannot be read the calls stay as they were heard."""
+        nameless = [uuid.UUID(str(r["id"])) for r in rows if real_name(r.get("contact_name")) is None]
+        read = getattr(self._repo, "corrected_names", None)
+        if read is None or not nameless:
+            return rows
+        try:
+            names = read(token, tenant_id, nameless)
+        except Exception as exc:  # noqa: BLE001 - never a failed screen because of a name
+            logging.getLogger("app.telephony.service").info("corrected names could not be read (%s)", exc.__class__.__name__)
+            return rows
+        return [{**r, "corrected_name": names[str(r["id"])]} if str(r["id"]) in names else r for r in rows]
 
     def correct(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, body: CorrectionIn) -> CorrectionOut:
         return CorrectionOut.model_validate(self._repo.correct(token, tenant_id, call_id, body.summary, body.captured, body.note))
@@ -319,7 +334,8 @@ class CallsService:
         except Exception:  # noqa: BLE001 - never a failed screen because of a name
             return {}
         wanted = {str(i) for i in call_ids}
-        return {uuid.UUID(str(r["id"])): who for r in rows if isinstance(r, dict) and str(r.get("id")) in wanted and (who := _who(r)) not in (NO_NAME, "Test call")}
+        mine = self._with_corrected_names(token, tenant_id, [r for r in rows if isinstance(r, dict) and str(r.get("id")) in wanted])
+        return {uuid.UUID(str(r["id"])): who for r in mine if (who := _who(r)) not in (NO_NAME, "Test call")}
 
     def same_callers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
         """A label per call: two calls from one number carry the same one ("caller 1"). For telling people apart without handing the number to whoever counts them; a call without a kept number is not in it."""
@@ -349,14 +365,17 @@ class CallsService:
         st = states.get(str(row.get("id"))) if states is not None else None
         if states is not None and (st is not None or not asked_for_visit(row)):
             row = {**row, "visit_linked": linked(st)}
+        fixed = row.get("correction")
+        typed = fixed.get("captured") if isinstance(fixed, dict) else None
+        if isinstance(typed, dict):
+            row = {**row, "corrected_name": typed.get("name")}
         base = shape(row, self._clock())
         base["visit_asked"] = visit_asked(row, st)
         transcript = row.get("transcript")
         captured = row.get("captured")
         answers = row.get("answers")
         snapshot = row.get("answers_labelled")
-        fixed = row.get("correction")
-        return CallDetailOut(**base, summary=row.get("summary"), end_reason=row.get("end_reason"), correction=CorrectionOut.model_validate(fixed) if isinstance(fixed, dict) else None,
+        return CallDetailOut(**base, contact_id=str(row["contact_id"]) if row.get("contact_id") else None, summary=row.get("summary"), end_reason=row.get("end_reason"), correction=CorrectionOut.model_validate(fixed) if isinstance(fixed, dict) else None,
                              captured={str(k): str(v) for k, v in captured.items() if k != "caller_ending"} if isinstance(captured, dict) else None,
                              answers={str(k): v for k, v in answers.items() if isinstance(v, str | int | float | bool)} if isinstance(answers, dict) else None,
                              answers_labelled=[AnswerLabelledOut.model_validate(a) for a in snapshot if isinstance(a, dict)] if isinstance(snapshot, list) else None,

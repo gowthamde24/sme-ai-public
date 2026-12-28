@@ -81,7 +81,7 @@ async def meta_connect(request: Request, ctx: ManagerStrong, runtime: RuntimeDep
             body = None
     ticked = consent_tick.required(runtime, body)
     response.headers["Cache-Control"] = "no-store"
-    return await asyncio.to_thread(service.connect, ctx.principal.token, ctx.tenant.id, consent_tick.TEXT_VERSION if ticked else None)
+    return await asyncio.to_thread(service.connect, ctx.principal.token, ctx.tenant.id, consent_tick.text_version("meta") if ticked else None)
 
 
 @member_router.get("/pages")

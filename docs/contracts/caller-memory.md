@@ -8,7 +8,7 @@ At the start of an **incoming** call the caller's number is compared with the sh
 | Told | How |
 |---|---|
 | of the last three calls or WhatsApp chats of the last 90 days: the day, and call or chat | nothing else. **What it was about is not told**, not even the name of a product (planner, 27 Dec: "HIV test" can be a product). "The same saree as last time": the assistant asks which one |
-| the name | only when the person said it themselves on a call, or when every word is a common Indian name (`person_names.py`). "Ravi Fraud", "Ravi sugar patient": no name |
+| the name | only when the person said it themselves on a call, or when every word is a common Indian name (`person_names.py`). "Ravi Fraud", "Ravi sugar patient": no name. It is said as the shop writes it: heard as "Suneeta", put right to "Sunitha", said "Sunitha" (27 Dec 2026) |
 | up to three visits still to come, up to two open orders or quotes as a fixed word | only from the moment the **caller** speaks of their own coming, visit, booking or order ("my", "I"). Not for "what time do you close today?", and never as an opening |
 
 **No sentence that anybody wrote or said reaches the assistant**: no summary, no corrected summary, no "what they want", no note, no purpose of a visit, no product, no amount. They do not leave the database.

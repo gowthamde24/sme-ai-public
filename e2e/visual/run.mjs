@@ -60,6 +60,10 @@ const SCREENS = [
   { id: "tc-refused", path: `/app/tenants/${TENANT}/calls?test=1`, signedIn: true, v4: true, testcall: true, prep: "tc:refused" },
   { id: "tc-status", path: `/app/tenants/${TENANT}/calls?test=1&call=${CALL_LIVE}`, signedIn: true, v4: true, testcall: true },
   { id: "leads", path: `/app/tenants/${TENANT}/lead-desk`, signedIn: true, v4: true },
+  // lead sources with the consent tick (JOBS=mock SOURCE_CARDS_SCREENS=mock): Google Ads (steps + tick), missed calls, IndiaMART (27 Dec 2026: these could not be connected without the tick)
+  { id: "src-google", path: `/app/tenants/${TENANT}/lead-sources?card=google_ads`, signedIn: true, v4: true, prep: "src:google_ads" },
+  { id: "src-missed", path: `/app/tenants/${TENANT}/lead-sources?card=missed_calls`, signedIn: true, v4: true, prep: "src:missed_calls" },
+  { id: "src-indiamart", path: `/app/tenants/${TENANT}/lead-sources?card=indiamart`, signedIn: true, v4: true, prep: "src:indiamart" },
   { id: "money", path: `/app/tenants/${TENANT}/money`, signedIn: true, v4: true },
   { id: "catalogue-low", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true },
   { id: "map", path: `/app/tenants/${TENANT}/map`, signedIn: true, v4: true },
@@ -350,6 +354,12 @@ async function main() {
               status = res?.status() ?? 0;
               await page.evaluate(() => document.fonts.ready);
               await page.waitForTimeout(250);
+              if (typeof screen.prep === "string" && screen.prep.startsWith("src:")) {
+                const card = page.locator(`[data-card="${screen.prep.slice(4)}"]`).first();
+                await card.scrollIntoViewIfNeeded().catch(() => null);
+                await page.evaluate(() => window.scrollBy(0, -80));
+                await page.waitForTimeout(300);
+              }
               if (screen.prep === "correct") {
                 await page.locator('[data-part="call-correct-open"]').first().click().catch(() => null);
                 await page.waitForTimeout(400);
