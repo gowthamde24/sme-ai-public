@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PriceRowsStatic } from "./PriceRowsStatic";
 import { PriceRows, type PriceItem, type SaveOut } from "./PriceRows";
 
 afterEach(cleanup);
@@ -109,5 +110,40 @@ describe("the price rows", () => {
     expect(save.mock.calls[0][1]).toHaveLength(100);
     expect(save.mock.calls[1][1]).toHaveLength(5);
     expect(save.mock.calls[0][0]).not.toBe(save.mock.calls[1][0]);
+  });
+});
+
+describe("the lazy price rows (server rows first, fields after)", () => {
+  const rowsOf = [
+    { id: "id-1", name: "Teak bed", thumb: null, price: "45000", band: null },
+    { id: "id-2", name: "Sofa set", thumb: null, price: "", band: "₹20,000 to ₹30,000" },
+  ] as never[];
+  const fallback = (note: React.ReactNode) => <PriceRowsStatic words={words} items={rowsOf} canSave moreHref={null}>{note}</PriceRowsStatic>;
+  const props = { words, items: rowsOf, canSave: true, save: vi.fn() as never, securityHref: "/s", moreHref: null, failedText: "FAILED", retryText: "AGAIN", fallback };
+  it("draws the prices as plain text at once (no field to type into), then the fields take their place", async () => {
+    const { PriceRowsLazy } = await import("./PriceRowsLazy");
+    const { container } = render(<PriceRowsLazy {...props} />);
+    expect(container.querySelector('[data-part="price-rows-static"]')).not.toBeNull();
+    expect(container.textContent).toContain("₹45,000");
+    expect(container.textContent).toContain("Sofa set");
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    await waitFor(() => expect(container.querySelector('[data-part="price-rows-static"]')).toBeNull());
+    expect(screen.getAllByRole("textbox")).toHaveLength(2);
+  });
+  it("if the script cannot be loaded the prices stay readable, with a Try again that loads it", async () => {
+    vi.resetModules();
+    let fail = true;
+    vi.doMock("./PriceRows", async (orig) => {
+      if (fail) throw new Error("offline");
+      return orig();
+    });
+    const { PriceRowsLazy } = await import("./PriceRowsLazy");
+    const { container } = render(<PriceRowsLazy {...props} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("FAILED");
+    expect(container.textContent).toContain("₹45,000");
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "AGAIN" }));
+    await waitFor(() => expect(screen.getAllByRole("textbox")).toHaveLength(2));
+    vi.doUnmock("./PriceRows");
   });
 });

@@ -185000,5 +185000,27 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "pl.rows.loaderr": {
+  "en": "The price fields could not be loaded just now. The prices below are as they are saved.",
+  "te": "ధర ఫీల్డ్‌లు ఇప్పుడు లోడ్ కాలేదు. కింద ఉన్న ధరలు సేవ్ అయినవే.",
+  "hi": "दाम के खाने अभी लोड नहीं हो सके। नीचे के दाम वैसे ही हैं जैसे सेव हैं।",
+  "kn": "ಬೆಲೆ ಕ್ಷೇತ್ರಗಳು ಈಗ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಕೆಳಗಿನ ಬೆಲೆಗಳು ಉಳಿಸಿದಂತೆಯೇ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.retry": {
+  "en": "Try again",
+  "te": "మళ్లీ ప్రయత్నించండి",
+  "hi": "फिर से कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

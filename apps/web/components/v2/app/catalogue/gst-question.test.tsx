@@ -101,3 +101,13 @@ describe("the shop's GST question", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(3);
   });
 });
+
+describe("the lazy GST card", () => {
+  it("stands a same-height card in until the real one has loaded, then shows the question", async () => {
+    const { GstLazy } = await import("./GstLazy");
+    const { container } = render(<GstLazy words={words} run={vi.fn() as never} canSave securityHref="/s" />);
+    expect(container.querySelector('[data-part="gst-loading"]')).not.toBeNull();
+    expect(await screen.findAllByRole("radio")).toHaveLength(3);
+    expect(container.querySelector('[data-part="gst-loading"]')).toBeNull();
+  });
+});

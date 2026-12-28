@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) })); // the Select part reads the router for "Put in a category"
+
 import type { ItemSummary } from "@/lib/api/catalogue";
 import { batchesOf, tryKey, type Picked } from "@/lib/catalogue/select-send";
 

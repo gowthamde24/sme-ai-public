@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -284,23 +286,20 @@ describe("the design system v6: no assistant name, and no bar on Today", () => {
 });
 
 describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", () => {
-  it("has a minimum width and clips, so its clock and button never spill over the search field", () => {
+  it("carries the hooks the narrow-bar rules in design/live.css need, and no per-page class text for them", () => {
     set([call(1)]);
     render(<LiveBar tenantId={T} labels={labels} enabled />);
     const bar = screen.getByRole("status");
-    expect(bar.className).toMatch(/min-w-\[8\.5rem\]/);
-    expect(bar.className).toContain("overflow-hidden");
+    expect(bar.querySelector('[data-part="words"]')?.getAttribute("href")).toContain("/calls");
+    expect(bar.querySelector('[data-part="read"]')).not.toBeNull();
+    expect(bar.className).not.toContain("max-[1100px]");
   });
-  it("below the wide desktop the whole pill is the link and the button is hidden; below about 1100 px the text gives way to the dot and the clock", () => {
-    set([call(1)]);
-    render(<LiveBar tenantId={T} labels={labels} enabled />);
-    const whole = screen.getByRole("status").querySelector('a[aria-hidden="true"]') as HTMLElement; // the overlay; the words stay the link for a screen reader
-    expect(whole.getAttribute("href")).toContain("/calls");
-    expect(whole.className).toMatch(/absolute inset-0/);
-    expect(whole.className).toContain("xl:hidden"); // on the wide desktop the words and the button are the links
-    expect(screen.getByRole("status").querySelector('[data-part="read"]')?.className).toContain("max-xl:hidden");
-    const text = screen.getByText("Priya is on a call with Lakshmi").closest("a") as HTMLElement;
-    expect(text.className).toContain("max-[1100px]:sr-only"); // still read by a screen reader
+  it("design/live.css: minimum width and clipping, whole pill is the link and the button goes below 1280 px, the words give way below 1100 px, the search field shrinks first", () => {
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    expect(css).toMatch(/\[data-live-bar\] \{[^}]*min-width: 8\.5rem;[^}]*overflow: hidden;/);
+    expect(css).toMatch(/max-width: 1279\.98px\)[^@]*\[data-part="read"\] \{\s*display: none;/);
+    expect(css).toMatch(/\[data-part="words"\]::after \{[^}]*inset: 0;/);
+    expect(css).toMatch(/max-width: 1100px\)[^@]*\[data-part="words"\] \{\s*max-width: 0;/);
+    expect(css).toMatch(/\[data-top="search"\] \{[^}]*flex-shrink: 8;/);
   });
 });
-
