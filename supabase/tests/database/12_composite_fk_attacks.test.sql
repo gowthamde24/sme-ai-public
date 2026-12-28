@@ -61,6 +61,9 @@ insert into public.catalogue_photos (id, tenant_id, item_id, position, bucket, p
 values (tests.rid('b_fk_photo'), tests.tid('b'), tests.rid('b_fk_item'), 1, app.catalogue_bucket(tests.tid('b')), tests.rid('b_fk_item')::text || '/' || tests.rid('b_fk_photo')::text || '.jpg',
         tests.rid('b_fk_item')::text || '/' || tests.rid('b_fk_photo')::text || '_t.jpg', 640, 640, 1000, 100, tests.uid('b_owner'));
 
+-- 28 Dec 2026 (998866): an item and an entry may name one of the shop's own categories; the generic attack needs a tenant-B category to aim at
+insert into public.sell_categories (id, tenant_id, name, created_by) values (tests.rid('b_fk_category'), tests.tid('b'), 'Synthetic category b', tests.uid('b_owner'));
+
 -- job CN (and CR: programmes, students, admissions, fee plans and assignments): sites, invoices, payments, material quotes and their lines, trips and proofs reference each other and the tenant's orders and items; the generic attack needs tenant-B rows of each kind to aim at
 -- (the registry's own fixture builders, run for tenant B)
 do $$
@@ -209,6 +212,10 @@ begin
                                                             'outcomes_immutable'));
     -- appointment booking: the staff member of a visit that has not happened MAY be changed (a reschedule), so the foreign key answers, not the visits guard
     if k.child = 'store_visits' and k.child_col = 'staff_id' then
+      immutable_row := false;
+    end if;
+    -- 998866: the category of an item MAY be changed (sorting), so the foreign key answers, not the items guard
+    if k.child = 'catalogue_items' and k.child_col = 'category_id' then
       immutable_row := false;
     end if;
     -- agent_runs.lead_id / enquiry_id / conversation_id: the fixture run already has a company target, so re-pointing lead_id trips the exactly-one-target
