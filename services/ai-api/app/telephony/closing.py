@@ -527,11 +527,47 @@ def without_first_okay(line: str) -> str:
     return (line[found.end():] or line) if found is not None else line
 
 
+# what people say as they put the phone down (review of 28 Dec 2026). Only after "anything else?" or our goodbye, and only as the whole of what they say: at the start of a call "నమస్తే" is a greeting, and "నమస్తే, saree ఉందా?" is a question
+_FAREWELLS = (
+    "నమస్తే", "నమస్కారం", "మంచిది", "మంచిదండి", "మంచిదండీ", "చాలా థాంక్స్", "చాలా థ్యాంక్స్", "చాలా ధన్యవాదాలు", "వస్తాను", "వస్తానండి", "పెట్టేస్తున్నాను", "పెట్టేస్తున్నా", "గుడ్ నైట్",
+    "नमस्ते", "नमस्कार", "शुक्रिया", "बहुत शुक्रिया", "बहुत बहुत शुक्रिया", "बहुत धन्यवाद", "बहुत बहुत धन्यवाद", "चलिए ठीक है", "चलो ठीक है", "ठीक है फिर", "राम राम", "शुभ रात्रि", "गुड नाइट", "मिलते हैं", "फिर मिलते हैं",
+    "ಧನ್ಯವಾದಗಳು", "ತುಂಬಾ ಧನ್ಯವಾದಗಳು", "ಥ್ಯಾಂಕ್ ಯು", "ತುಂಬಾ ಥ್ಯಾಂಕ್ಸ್", "ನಮಸ್ಕಾರ", "ನಮಸ್ತೆ", "ಒಳ್ಳೆಯದು", "ಹಾಂ ಸರಿ", "ಬರ್ತೀನಿ", "ಶುಭ ರಾತ್ರಿ", "ಗುಡ್ ನೈಟ್",
+    "good night", "you too", "same to you", "take care", "have a nice day", "have a good day", "yes thank you", "yes thanks", "thanks a lot", "thank you very much", "great thanks", "great thank you", "no problem", "welcome", "you are welcome", "you're welcome",
+)
+_FAREWELL_SET = sorted({_words(p) for p in (*_FAREWELLS, *_POLITE, *_NOTHING)}, key=len, reverse=True)
+
+
+def _farewell_only(text: str) -> bool:
+    """Nothing but farewells, thanks and polite words."""
+    rest = _words(text)
+    if not rest or len(rest) > 60:
+        return False
+    while rest:
+        hit = next((p for p in _FAREWELL_SET if rest == p or rest.startswith(p + " ")), None)
+        if hit is None:
+            return False
+        rest = rest[len(hit):].strip()
+    return True
+
+
+_REQUEST = frozenset(("చెప్పండి చెప్పు కావాలి పంపండి పంపించండి చూపించండి ఇవ్వండి బుక్ चाहिए बताइए बताओ बताइये भेजिए भेजो दिखाइए दीजिए ಹೇಳಿ ಹೇಳು ಬೇಕು ಬೇಕಿತ್ತು ಕಳಿಸಿ ತೋರಿಸಿ ಕೊಡಿ").split())
+_REQUEST_EN = re.compile(r"\b(?:i (?:want|need)|i would like|i'd like|tell me|show me|one more (?:thing|question)|do you|can i|could i|may i)\b", re.IGNORECASE)
+
+
+def is_request(text: str) -> bool:
+    """A question, or a plain "I want / tell me / send me": what a person says to us and a television beside them seldom does."""
+    from app.conversation.turntaking import is_command
+
+    if is_question(text) or _REQUEST_EN.search(text or "") is not None:
+        return True
+    return is_command(text or "", "en") or any(word in _REQUEST for word in _words(text).split())
+
+
 def is_closing_signal(text: str, *, asked_more: bool) -> bool:
-    """The caller's last turn CLOSES the call: a no / nothing else / that's all / 'ఏం లేదు' / 'అంతే' / bye / thanks-and-bye in any call language, or (only right after the one 'anything else?' invitation) a bare 'okay'
-    or 'thank you'. Everything else is not a closing signal."""
+    """The caller's last turn CLOSES the call: a no / nothing else / that's all / 'ఏం లేదు' / 'అంతే' / bye / thanks-and-bye in any call language, or (only right after the one 'anything else?' invitation, or over our goodbye) a bare 'okay',
+    a 'thank you' or a farewell ('నమస్తే', 'good night'). Everything else is not a closing signal."""
     from app.conversation.turntaking import is_goodbye
 
     if not (text or "").strip():
         return False
-    return nothing_more(text) or is_goodbye(text) or (asked_more and _polite_only(text))
+    return nothing_more(text) or is_goodbye(text) or (asked_more and (_polite_only(text) or _farewell_only(text)))

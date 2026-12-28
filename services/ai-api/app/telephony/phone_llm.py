@@ -105,6 +105,9 @@ class PhoneLlm:
         self.languages_unsaid = 0       # sentences that announced a language nobody had asked for, and were not spoken
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
+        self.goodbyes_kept: Callable[[], int] = lambda: 0   # set by the call: how often something said over our goodbye kept the call
+        self._goodbyes_seen = 0
+        self._kept_for_nothing = False  # ... and since then they have asked for nothing: the model's next goodbye counts
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
 
     def starts_in(self, language: str) -> None:
@@ -412,6 +415,8 @@ class PhoneLlm:
         user_turns = sum(1 for m in messages if m.get("role") == "user")
         ours, asked_more, invited_before = self._heard_ours(messages)   # (from the history: a text rehearsal makes a new one of these for every turn)
         self.awaiting_more = False
+        kept, self._goodbyes_seen = self.goodbyes_kept() > self._goodbyes_seen, self.goodbyes_kept()
+        self._kept_for_nothing = (self._kept_for_nothing or kept) and not any(closing.is_request(text) for text in both)
         ours_last = ours[-1] if ours else ""
         offered, self._offered = self._offered or ours_last.rstrip().endswith(tuple(persona.OFFER_NO_CALLS.values())), False
         asked_not_to_call = triggers.asks_not_to_call(ours_last)   # the model itself asked it (a goal call, persona.outbound_goal_prompt rule 15), or this is a new object in a text rehearsal
@@ -444,7 +449,7 @@ class PhoneLlm:
                 self.awaiting_confirm = True
                 yield self._fixed(persona.DNC_CONFIRM.get(language, persona.DNC_CONFIRM["en"]))
                 return
-        if asked_more and closing.nothing_more(last):
+        if (asked_more and closing.nothing_more(last)) or (kept and closing.is_closing_signal(last, asked_more=True)):
             # asked "anything else?", they have nothing more: one short goodbye, and the call ends (they can still talk over it)
             self._event("end")
             yield self._bye(self._in_the_calls_language([ours_last]))
@@ -528,7 +533,8 @@ class PhoneLlm:
         invitation = closing.InvitationFilter(first=not invited_before)
         self.fixed_reply = admitted   # (the honest sentence stays first: no whisper check asks for the reply again)
         # 3 Dec 2026: a goodbye is allowed ONLY when the caller's last turn closes (a no / nothing else / that's all / bye, or a bare 'okay' right after the invitation): 'కాస్ట్ చెప్తారా?' and 'అదే ప్రైస్ డీటెయిల్స్ కావాలి' were answered with 'bye' and the line hung up
-        stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
+        # (28 Dec 2026) not when they had closed already and only something said over our goodbye, no question and no wish, kept the call (a television): the model's goodbye ends it
+        stripper = None if self._kept_for_nothing or closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
         if self._prices_wait[0] != system:

@@ -82,6 +82,14 @@ class FrameBus:
             dropped += 1
         return dropped
 
+    def rewind(self, age_s: float) -> None:
+        """The next reader hears the last `age_s` seconds again, also what a recogniser that was just closing had already taken (28 Dec 2026)."""
+        keep = int(IN_RATE * 2 * age_s) // 2 * 2
+        clip = bytes(self._recent[max(0, len(self._recent) - keep) :])
+        now, piece = self._clock(), IN_RATE * 2 // 50
+        self._frames = deque((now - (len(clip) - at) / (IN_RATE * 2), clip[at : at + piece]) for at in range(0, len(clip), piece))
+        self._wake.set()
+
     async def frames(self) -> AsyncIterator[bytes]:
         while True:
             if self._frames:

@@ -882,6 +882,7 @@ async def run_call(
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
     phone_llm.no_number, phone_llm.number_from = no_number, plan.number_from
     phone_llm.goal_call = plan.goal is not None
+    phone_llm.goodbyes_kept = lambda: int(getattr(line, "goodbye_interrupted", 0) or 0)
     phone_llm.connecting = lambda lang: hand_over.trying(lang, no_number=no_number) if connecting.get("to") else None
     phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
