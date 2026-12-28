@@ -172,12 +172,20 @@ def test_the_models_bad_answers_are_held_or_dropped_by_the_database(world: World
     assert world.replies("language") == [], world.replies("language")   # refused by the database (a language it does not know): never an outbox row
 
 
+def _keyed(world: World, key: str) -> bool:
+    return operator_sql.sql(f"select count(*) from suppression.contact_keys k join public.leads l on l.contact_id = k.contact_id where l.id = '{world.leads[key]}'") == "1"
+
+
 def test_a_person_not_yet_confirmed_as_a_customer_gets_nothing(world: World, ran: dict[str, str]) -> None:
-    assert world.replies("ask") == [] and "Is the shop open on Sunday?" not in world.script.asked
+    """For the RIGHT reason: the contact has its key (so "no key" is not why), and the message was never even offered (no done row: the pending list leaves it out)."""
+    assert _keyed(world, "ask")
+    assert world.replies("ask") == [] and world.done(ran["ask"]) == "" and "Is the shop open on Sunday?" not in world.script.asked
 
 
 def test_a_chat_answered_from_the_shops_phone_within_4_hours_gets_nothing(world: World, ran: dict[str, str]) -> None:
-    assert world.replies("phone") == [] and "Thank you, see you soon" not in world.script.asked
+    """For the RIGHT reason: keyed, and never offered (no done row)."""
+    assert _keyed(world, "phone")
+    assert world.replies("phone") == [] and world.done(ran["phone"]) == "" and "Thank you, see you soon" not in world.script.asked
 
 
 def test_the_same_words_twice_get_one_reply(world: World, ran: dict[str, str]) -> None:
