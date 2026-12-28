@@ -1,6 +1,6 @@
-"""quote_text 1.2.0 through the real API (real JWT verification, real PostgREST, real database functions, the REAL pinned engine, mapper and text renderer).
+"""quote_text (renderer 1.3.0 since 998870; the text of an exclusive quote is unchanged from 1.2.0) through the real API (real JWT verification, real PostgREST, real database functions, the REAL pinned engine, mapper and text renderer).
 
-  * a product named with a joiner (U+200D / U+200C) after an Indic letter or mark: the quote is approved and its customer text renders, with the joiner intact and `renderer_version == "1.2.0"`;
+  * a product named with a joiner (U+200D / U+200C) after an Indic letter or mark: the quote is approved and its customer text renders, with the joiner intact and `renderer_version == "1.3.0"`;
   * a product named with a joiner between Latin letters: the quote is approved (the database accepts the name) and its text is refused with `quote_text_refused`, the approval standing;
   * the shipping lines of the text follow the policy: a policy with no shipping fee prints none, a policy with a fee prints the three lines.
 Nothing here sends anything. All data is synthetic."""
@@ -73,18 +73,18 @@ def approved_quote(qj: QuoteWorld, client: TestClient, saree: str, product: int)
     return qid, approval
 
 
-def test_a_product_name_with_a_joiner_after_an_indic_letter_renders_with_renderer_1_2_0(
+def test_a_product_name_with_a_joiner_after_an_indic_letter_renders_with_renderer_1_3_0(
     qj: QuoteWorld, client: TestClient
 ) -> None:
     qid, approval = approved_quote(qj, client, "kanjivaram", 0)
     name = f"{TELUGU} {MALAYALAM_CHILLU} pattu"
     out = approval.json()
-    assert out["text_error"] is None and out["text"]["renderer_version"] == "1.2.0"
+    assert out["text_error"] is None and out["text"]["renderer_version"] == "1.3.0"
     got = client.get(url(qj, f"/quotes/{qid}/text"), headers=bearer(qj.sales))
     assert got.status_code == 200, got.text
     text = got.json()
     assert (
-        text["renderer_version"] == "1.2.0"
+        text["renderer_version"] == "1.3.0"
         and text["sent_by_system"] is False
         and len(text["canonical_hash"]) == 64
     )
@@ -131,7 +131,7 @@ def test_the_shipping_lines_of_the_text_follow_the_policy(
     qj.policy_version(seller_state=SELLER, shipping_flat_fee_paise=5000, shipping_tax_bps=1800)
     qid2, _ = approved_quote(qj, client, "paithani", 2)
     got = client.get(url(qj, f"/quotes/{qid2}/text"), headers=bearer(qj.sales))
-    assert got.status_code == 200 and got.json()["renderer_version"] == "1.2.0"
+    assert got.status_code == 200 and got.json()["renderer_version"] == "1.3.0"
     lines2 = got.json()["text"].split("\n")
     start = [i for i, x in enumerate(lines2) if x.startswith("Shipping net")]
     assert len(start) == 1
