@@ -21,7 +21,7 @@ describe("the price rows", () => {
     expect(document.querySelectorAll('[data-part="price-list-rows"] li')).toHaveLength(3);
     expect(input(0).value).toBe("4500"); // the Owner's own price, not a guess
     expect(input(1).value).toBe("");
-    expect(screen.getByText("pl.rows.save")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /pl\.rows\.save/ })).toBeNull(); // nothing changed: no bar, so it never lies over a row
     fireEvent.change(input(1), { target: { value: "7,500" } });
     expect(screen.getByRole("button", { name: "pl.rows.save.n" })).toBeEnabled();
     expect(document.querySelector('[data-row="' + U(2) + '"]')).toHaveAttribute("data-changed", "yes");

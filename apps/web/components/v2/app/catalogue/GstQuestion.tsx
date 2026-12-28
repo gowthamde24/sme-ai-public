@@ -25,6 +25,8 @@ export function GstQuestion({ words, run, canSave, securityHref }: { words: Word
   const [shown, setShown] = React.useState<GstResult | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string; mfa?: boolean } | null>(null);
+  // after the shop has answered here, the card folds to one line ("GST: added on top, 5 %") with a Change button
+  const [folded, setFolded] = React.useState<string | null>(null);
   const stale = () => (setShown(null), setMsg(null));
   const what = (r: GstResult): string =>
     [
@@ -44,13 +46,30 @@ export function GstQuestion({ words, run, canSave, securityHref }: { words: Word
     if (preview) return setShown(r.data);
     const c = r.data.changed;
     setShown(null);
+    setFolded(answer === "included" ? t("pl.gst.sum.included") : answer === "none" ? t("pl.gst.sum.none") : t("pl.gst.sum.extra", { rate: rate.trim().replace(",", ".").replace(/%$/, "").trim() }));
     setMsg({ ok: true, text: t("pl.gst.saved", { what: c ? what({ ...r.data, catalogue: c.catalogue, entries: c.entries, lists: c.lists }) || t("pl.gst.nothing") : what(r.data) || t("pl.gst.nothing") }) });
   }
   const pick = (a: GstAnswer) => (setAnswer(a), stale());
+  if (folded && canSave)
+    return (
+      <section id="gst" data-part="gst-question" data-folded="yes" aria-labelledby="gst-h" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+        <h2 id="gst-h" className="m-0 text-base font-semibold text-ink">
+          {folded}
+        </h2>
+        <button type="button" onClick={() => (setFolded(null), setMsg(null))} className={quietButton} data-part="gst-change">
+          {t("pl.gst.change")}
+        </button>
+        {msg?.ok ? (
+          <p role="status" className="m-0 w-full text-sm font-medium text-green-text">
+            {msg.text}
+          </p>
+        ) : null}
+      </section>
+    );
   return (
-    <section id="gst" data-part="gst-question" aria-labelledby="gst-h" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+    <section id="gst" data-part="gst-question" aria-labelledby="gst-h" className="mb-6 flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div>
-        <h2 id="gst-h" className="m-0 font-display text-xl font-bold leading-tight">
+        <h2 id="gst-h" className="m-0 font-display text-xl font-bold leading-tight text-ink">
           {t("pl.gst.title")}
         </h2>
         <p className={`${fieldHelp} mt-1`}>{canSave ? t("pl.gst.help") : t("pl.gst.owner")}</p>
@@ -60,18 +79,21 @@ export function GstQuestion({ words, run, canSave, securityHref }: { words: Word
           <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0" disabled={busy}>
             <legend className="sr-only">{t("pl.gst.title")}</legend>
             {(["included", "extra", "none"] as const).map((a) => (
-              <label key={a} className="flex min-h-11 items-center gap-2 text-base">
-                <input type="radio" name="gst-answer" checked={answer === a} onChange={() => pick(a)} className="size-5" />
-                {t(`pl.gst.a.${a}`)}
-              </label>
+              <React.Fragment key={a}>
+                <label className="flex min-h-11 items-center gap-2 text-base">
+                  <input type="radio" name="gst-answer" checked={answer === a} onChange={() => pick(a)} className="size-5" />
+                  {t(`pl.gst.a.${a}`)}
+                </label>
+                {/* the rate stands directly under "No, GST is added on top" */}
+                {a === "extra" && answer === "extra" ? (
+                  <label className="ml-7 flex items-center gap-2 text-base">
+                    <span>{t("pl.gst.rate")}</span>
+                    <input inputMode="decimal" value={rate} maxLength={6} placeholder="18" aria-label={t("pl.gst.rate")} onChange={(e) => (setRate(e.target.value), stale())} className="min-h-11 w-24 rounded-xl border border-line bg-surface px-3 text-right text-base" />
+                    <span aria-hidden="true">%</span>
+                  </label>
+                ) : null}
+              </React.Fragment>
             ))}
-            {answer === "extra" ? (
-              <label className="ml-7 flex items-center gap-2 text-base">
-                <span>{t("pl.gst.rate")}</span>
-                <input inputMode="decimal" value={rate} maxLength={6} placeholder="18" aria-label={t("pl.gst.rate")} onChange={(e) => (setRate(e.target.value), stale())} className="min-h-11 w-24 rounded-xl border border-line bg-surface px-3 text-right text-base" />
-                <span aria-hidden="true">%</span>
-              </label>
-            ) : null}
           </fieldset>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => void go(true, replace)} disabled={busy || answer === null} className={quietButton} data-part="gst-preview">

@@ -136086,10 +136086,10 @@
   }
  },
  "pl.gst.help": {
-  "en": "One answer for the whole business. It fills only the prices that have no GST answer yet; what you already answered stays unless you tick the box. A minimum quantity is never touched.",
-  "te": "మొత్తం బిజినెస్‌కి ఒకే జవాబు. ఇంకా GST జవాబు లేని ధరలను మాత్రమే నింపుతుంది; మీరు ఇప్పటికే ఇచ్చిన జవాబు బాక్స్ టిక్ చేస్తే తప్ప అలాగే ఉంటుంది. కనీస పరిమాణాన్ని ఎప్పుడూ ముట్టుకోదు.",
-  "hi": "पूरे बिज़नेस के लिए एक जवाब। यह सिर्फ़ उन दामों को भरता है जिनका GST जवाब अभी नहीं है; जो जवाब आप दे चुके हैं वह बॉक्स टिक किए बिना वैसा ही रहता है। कम से कम मात्रा को कभी नहीं छूता।",
-  "kn": "ಇಡೀ ಬಿಸಿನೆಸ್‌ಗೆ ಒಂದೇ ಉತ್ತರ. ಇನ್ನೂ GST ಉತ್ತರ ಇಲ್ಲದ ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ತುಂಬುತ್ತದೆ; ನೀವು ಈಗಾಗಲೇ ಕೊಟ್ಟ ಉತ್ತರ ಬಾಕ್ಸ್ ಟಿಕ್ ಮಾಡದ ಹೊರತು ಹಾಗೇ ಇರುತ್ತದೆ. ಕನಿಷ್ಠ ಪ್ರಮಾಣವನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.",
+  "en": "One answer for the whole business. It fills only prices without a GST answer.",
+  "te": "మొత్తం బిజినెస్‌కి ఒకే జవాబు. GST జవాబు లేని ధరలను మాత్రమే నింపుతుంది.",
+  "hi": "पूरे बिज़नेस के लिए एक जवाब। यह सिर्फ़ उन दामों को भरता है जिनका GST जवाब नहीं है।",
+  "kn": "ಇಡೀ ಬಿಸಿನೆಸ್‌ಗೆ ಒಂದೇ ಉತ್ತರ. GST ಉತ್ತರ ಇಲ್ಲದ ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ತುಂಬುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -136387,6 +136387,50 @@
   "te": "GST ప్రశ్నకు జవాబు ఇవ్వండి",
   "hi": "GST का सवाल हल करें",
   "kn": "GST ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.sum.included": {
+  "en": "GST: included in the prices",
+  "te": "GST: ధరల్లో కలిసి ఉంది",
+  "hi": "GST: दामों में शामिल",
+  "kn": "GST: ಬೆಲೆಗಳಲ್ಲಿ ಸೇರಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.sum.extra": {
+  "en": "GST: added on top, {rate} %",
+  "te": "GST: అదనంగా కలుపుతాం, {rate} %",
+  "hi": "GST: ऊपर से जुड़ता है, {rate} %",
+  "kn": "GST: ಮೇಲೆ ಸೇರಿಸಲಾಗುತ್ತದೆ, {rate} %",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.sum.none": {
+  "en": "GST: we do not charge it",
+  "te": "GST: మేము వసూలు చేయం",
+  "hi": "GST: हम नहीं लेते",
+  "kn": "GST: ನಾವು ಪಡೆಯುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಿಸಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

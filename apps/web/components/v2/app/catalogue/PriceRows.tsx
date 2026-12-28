@@ -90,7 +90,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
   return (
     <section data-part="price-rows" aria-labelledby="pr-h" className="flex flex-col gap-3">
       <div>
-        <h2 id="pr-h" className="m-0 font-display text-2xl font-bold leading-tight">
+        <h2 id="pr-h" className="m-0 font-display text-2xl font-bold leading-tight text-ink">
           {t("pl.rows.title")}
         </h2>
         <p className="mt-1 text-sm text-muted">{canSave ? t("pl.rows.intro") : t("pl.rows.owner")}</p>
@@ -103,7 +103,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           {t("pl.rows.noprice", { n: noPrice.length })}
         </button>
       </nav>
-      <ul className="m-0 flex list-none flex-col border-t border-line p-0" data-part="price-list-rows">
+      <ul className={`m-0 flex list-none flex-col border-t border-line p-0 ${changed.length > 0 || msg ? "pb-24" : ""}`} data-part="price-list-rows">
         {shown.map((i) => {
           const wrong = changed.includes(i) && paiseOf(values[i.id]) === null;
           return (
@@ -148,7 +148,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           </a>
         </p>
       ) : null}
-      {canSave ? (
+      {canSave && (changed.length > 0 || busy || msg) ? (
         <div className="sticky bottom-24 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 md:bottom-4" data-part="price-save-bar">
           <button type="button" onClick={() => void saveAll()} disabled={busy || changed.length === 0 || bad.length > 0} className={btnMain} data-part="save-all">
             {busy ? t("pl.rows.saving") : changed.length > 0 ? t("pl.rows.save.n", { n: changed.length }) : t("pl.rows.save")}

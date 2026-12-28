@@ -80,4 +80,24 @@ describe("the shop's GST question", () => {
     fireEvent.click(screen.getByRole("button", { name: "See what it will change" }));
     expect(await screen.findByText("This will set GST for: 23 items, 2 lists with 1 price.")).toBeInTheDocument();
   });
+  it("the rate stands directly under 'GST is added on top', not under the last answer", () => {
+    show();
+    fireEvent.click(screen.getByLabelText("pl.gst.a.extra"));
+    const radios = screen.getAllByRole("radio");
+    const extraRow = radios[1].closest("label") as HTMLElement;
+    expect(extraRow.nextElementSibling?.textContent).toContain("pl.gst.rate");
+    expect(radios[2].closest("label")?.previousElementSibling).toBe(extraRow.nextElementSibling);
+  });
+  it("after the shop has answered, the card folds to one line with a Change button, and Change opens it again", async () => {
+    show(vi.fn(async (i: { preview: boolean }) => (i.preview ? result() : result({ preview: false, changed: { catalogue: 23, entries: 0, lists: 1 } }))) as never);
+    fireEvent.click(screen.getByLabelText("pl.gst.a.extra"));
+    fireEvent.change(screen.getByLabelText("pl.gst.rate"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.preview" }));
+    fireEvent.click(await screen.findByRole("button", { name: "pl.gst.save" }));
+    expect(await screen.findByText(/pl\.gst\.sum\.extra/)).toBeInTheDocument();
+    expect(document.querySelector('[data-folded="yes"]')).not.toBeNull();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.change" }));
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+  });
 });
