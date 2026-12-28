@@ -10,12 +10,14 @@ test_visit_words.py: a visit is confirmed only by the Owner or by the customer's
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import httpx
 import operator_sql
 import pytest
 from conftest import Stack
@@ -61,6 +63,10 @@ class World:
             operator_sql.sql(f"insert into public.companies (id, tenant_id, name) values ('{company}', '{self.shop.tenant}', 'Walk-in customers')")
         operator_sql.sql(f"insert into public.contacts (id, tenant_id, company_id, full_name, phone) values ('{cid}', '{self.shop.tenant}', '{company}', 'Customer {key}', '{plus00()}')")
         operator_sql.sql(f"insert into public.leads (id, tenant_id, company_id, contact_id) values ('{lid}', '{self.shop.tenant}', '{company}', '{cid}')")
+        # the contact's do-not-contact key (fail closed: a contact without a key for the channel gets nothing), recorded by the Owner as the app does
+        r = httpx.post(f"{self.shop.stack.rest}/rpc/record_contact_keys", headers=self.shop.stack.headers(self.shop.owner.token),
+                       json={"p_contact_id": cid, "p_keys": {"version": 1, "phone": hashlib.sha256(cid.encode()).hexdigest()}, "p_also": {}}, timeout=60)
+        assert r.status_code == 200, r.text
         self.leads[key] = lid
         return lid
 
