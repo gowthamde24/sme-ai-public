@@ -27,7 +27,7 @@ from app import speakable
 from app.browser_voice.audio import OUT_RATE
 from app.conversation.endpointing import rms
 from app.telephony import backchannel as backchannel_mod
-from app.telephony import exotel
+from app.telephony import exotel, triggers
 from app.telephony.ambience import Bed
 from app.telephony.pcm import Resampler, pad_to_multiple
 from app.telephony.wire import EXOTEL, WireProtocol
@@ -81,6 +81,9 @@ KEEP_SENT_S = 1.0      # how much of what we sent is kept, to fade from where th
 TAIL_KEEP_S = 2.5      # 3 Dec 2026 (the brother's Bhavani call: a question asked over the tail of a reply was thrown away): a caller sound of at least STOP_SPEECH_MS that was ignored while we talked
 TAIL_MERGE_S = 1.0     # two ignored runs this close are one question said in two pieces
 TAIL_MAX_S = 4.0       # is still kept for the next listen when it ended within this many seconds of the turn's end (or is still going); never more than TAIL_MAX_S of audio is kept
+# 28 Dec 2026: what the caller adds after their turn, before our reply has begun (or in the first SPEECH_START_GRACE_MS of it), is theirs too: it was thrown away
+ADDED_HOLD_MS = 160      # a sound of this length before our first sound: the reply waits to see whether it becomes words
+ADDED_LEAD_S = 0.3       # heard again from this long before the sound; also how long before the final words a new sound may have begun (the recogniser was still writing)
 log = logging.getLogger("app.telephony.line")
 LEAD_S = 0.3   # how far ahead of the caller's ear we may send: a small cushion for the network, never a burst of the whole clip
 
@@ -93,6 +96,8 @@ class Wire(Protocol):
 
 
 class PhoneLine:
+    bytes_in = 0   # the caller's audio so far, at 16 kHz
+
     def __init__(self, wire: Wire, *, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep, barge_threshold: float = 700.0, barge_ms: int = 160,
                  line_rate: int | None = None, hang_up_wait_s: float = 10.0, proto: WireProtocol = EXOTEL, close_pause_s: float = 0.6, mark_wait_s: float = 2.0) -> None:
         self._wire, self._clock, self._sleep = wire, clock, sleep
@@ -148,6 +153,15 @@ class PhoneLine:
         self._ignored_run: tuple[float, float] | None = None   # (start, end) of the last ignored run that was long enough to be words: kept for the next listen (kept_sound_s)
         self._gap_ms = 0
         self._stopped_run = False
+        # the caller's sound between their turn and our reply (`_hear_added`), in seconds of audio
+        self._turn_heard_at: float | None = None   # when their final words were written
+        self._added_open = False                   # our reply is being thought out or spoken
+        self._added_buf = bytearray()
+        self._added_ms = self._added_gap_ms = 0
+        self._added_start = 0.0
+        self._added_over_us = False                # it began over the first moment of our own sound: it may be our echo
+        self._added_told = 0                       # 1: the reply was asked to wait; 2: the session listens
+        self._added_waiting: tuple[float, bool] | None = None   # a sound that was over before the session began to think (start, over us)
         self._faded_at: int | None = None   # chunks_out right after the last stop: a second stop with nothing sent since is the same interruption
         self._sent = bytearray()   # the last KEEP_SENT_S of audio we sent (line rate), to fade from
         self.interruptions: dict[str, int] = {"stopped": 0, "ignored": 0}
@@ -311,6 +325,7 @@ class PhoneLine:
                 return   # no barge-in while a person talks: the caller may talk over them
             speaking = self._clock() < self._play_until
             self._note_floor(pcm)
+            self._hear_added(pcm, speaking)
             if speaking:
                 self._watch_for_barge_in(pcm)
             else:
@@ -404,6 +419,72 @@ class PhoneLine:
                 if self._gap_ms >= SPEECH_GAP_MS:
                     self._end_sound_run()
 
+    def _hear_added(self, pcm: bytes, speaking: bool) -> None:
+        """The caller's sound that is not over our words: a run of voiced frames as in `_watch_for_barge_in`. As long as a word (STOP_SPEECH_MS), the session listens to it from its start; shorter, it is a breath or a click.
+        A run that begins later in our reply is the barge-in's."""
+        now = self._clock()
+        ours = speaking and now >= self._bc_until and now >= self._speech_began + SPEECH_START_GRACE_MS / 1000
+        self._added_buf += pcm
+        while len(self._added_buf) >= FRAME_BYTES:
+            at = self._heard_s() - len(self._added_buf) / (STT_RATE * 2)
+            loud = rms(bytes(self._added_buf[:FRAME_BYTES])) >= self._barge_threshold
+            del self._added_buf[:FRAME_BYTES]
+            if loud:
+                if self._added_ms == 0:
+                    if ours:
+                        continue
+                    self._added_start, self._added_over_us = at, speaking
+                self._added_ms += 20
+                self._added_gap_ms = 0
+                self._tell_added(speaking)
+            elif self._added_ms:
+                self._added_gap_ms += 20
+                if self._added_gap_ms >= SPEECH_GAP_MS:
+                    if self._added_told == 1:
+                        self._q.put_nowait(("text", {"type": "caller_sound", "on": False}))
+                    elif self._added_told == 0 and self._added_ms >= self.stop_speech_ms:
+                        self._added_waiting = (self._added_start, self._added_over_us)
+                    self._added_ms = self._added_gap_ms = self._added_told = 0
+
+    def _after_their_turn(self, start: float) -> bool:
+        return self._added_open and self._turn_heard_at is not None and start >= self._turn_heard_at - ADDED_LEAD_S
+
+    def _tell_added(self, speaking: bool) -> None:
+        if self._added_told == 2 or not self._after_their_turn(self._added_start):
+            return
+        if self._added_ms >= self.stop_speech_ms:
+            self._added_told = 2
+            self._listen_to_added(self._added_start, self._added_over_us)
+        elif self._added_ms >= ADDED_HOLD_MS and self._added_told == 0 and not speaking:
+            self._added_told = 1
+            self._q.put_nowait(("text", {"type": "caller_sound", "on": True}))
+
+    def _listen_to_added(self, start: float, over_us: bool) -> None:
+        assert self._turn_heard_at is not None   # noqa: S101 - `_after_their_turn`
+        self._q.put_nowait(("text", {"type": "caller_adds", "seconds": self._heard_s() - max(start, self._turn_heard_at) + ADDED_LEAD_S, "over_us": over_us}))
+
+    def _session_state(self, state: str) -> None:
+        self._added_open = state in ("thinking", "speaking") and (state == "thinking" or self._added_open)
+        waiting, self._added_waiting = self._added_waiting, None
+        if state == "thinking" and waiting is not None and self._after_their_turn(waiting[0]):   # (the second recogniser was waited for)
+            self._listen_to_added(*waiting)
+
+    def sound_was_heard(self) -> None:
+        """The session has listened to everything up to now: nothing of it is kept for the next listening."""
+        self._ignored_run, self._caller_text = None, ""
+        if self._talk_ms:
+            self._run_start = self._heard_s()
+
+    def may_answer_anew(self) -> bool:
+        """The reply on its way may be given up for a new one: not one after which the call ends or goes to a person."""
+        ends = self._hang_up_after_audio_end is not None and not self._hang_up_interruptible
+        return not (ends or self._transfer_after_audio_end is not None or self._closing_wait or self.taken_over or self._closed)
+
+    @staticmethod
+    def answered_alone(first: str, added: str) -> bool:
+        """"Call me tomorrow" and then "no, never call me again" are never read as one sentence: what is added is looked at by itself."""
+        return triggers.refusal_kind(added) is not None or triggers.refusal_kind(first) is not None
+
     def _hear_over_closing(self, pcm: bytes) -> None:
         """During an interruptible hang-up (the goodbye sent, playing or just played): the caller's voice for CLOSING_STOP_SPEECH_MS (short dips allowed) keeps the call open (24 Dec 2026: before, only
         while the goodbye was still being SENT; talking over most of it, or right after it, closed the line anyway)."""
@@ -430,6 +511,8 @@ class PhoneLine:
         self._stopped_run = True
         self.interruptions["stopped"] += 1
         log.info("phone_interruption decision=stopped rule=%s speech_ms=%d peak=%d threshold=%d words=%d", rule, self._talk_ms, round(self._peak), round(self._barge_threshold), len(_words_of(self._caller_text)))
+        if self._run_start is not None and self._talk_ms:   # their words so far (28 Dec 2026: only the last 0.3 s were kept)
+            self._q.put_nowait(("text", {"type": "caller_since", "seconds": min(TAIL_MAX_S, self._heard_s() - self._run_start + ADDED_LEAD_S)}))
         self._q.put_nowait(("text", {"type": "barge_in", "verify": False}))
 
     def note_caller_text(self, text: str) -> None:
@@ -490,11 +573,11 @@ class PhoneLine:
 
     def kept_sound_s(self) -> float:
         """3 Dec 2026: how many seconds of the caller's audio the session must KEEP at the end of a turn instead of throwing away what came in while we talked: the caller's sound that was ignored (too short, no word yet)
-        but is as long as a word (STOP_SPEECH_MS) and is still going or ended within TAIL_KEEP_S, plus a 300 ms lead-in. 0.0 = nothing to keep. Read once: the sound is the next listen's after this."""
+        but is still going, or as long as a word (STOP_SPEECH_MS) and ended within TAIL_KEEP_S, plus a 300 ms lead-in. 0.0 = nothing to keep. Read once: the sound is the next listen's after this."""
         now = self._heard_s()
         start: float | None = None
-        if self._talk_ms >= self.stop_speech_ms and not self._stopped_run and self._run_start is not None:
-            start = self._run_start   # still going
+        if self._talk_ms and not self._stopped_run and self._run_start is not None:
+            start = self._run_start   # still going, however short so far: they may have begun just before our reply ended (28 Dec 2026)
         elif self._ignored_run is not None and now - self._ignored_run[1] <= TAIL_KEEP_S:
             start = self._ignored_run[0]
         self._ignored_run = None
@@ -600,8 +683,12 @@ class PhoneLine:
             log.info("phone_goodbye interrupted=yes hang_up=cancelled")
             if self.on_hang_up_cancelled is not None:
                 self.on_hang_up_cancelled()
+        if kind == "state":
+            self._session_state(str(message.get("state")))
         if kind == "caption" and message.get("final") and str(message.get("text", "")).strip():
             who = "caller" if message.get("who") == "user" else "assistant"
+            if who == "caller":
+                self._turn_heard_at = self._heard_s()
             self.transcript.append({"who": who, "text": space_scripts(str(message["text"]).strip()) if who == "assistant" else str(message["text"]).strip(), "t": round(self._clock() - self._began, 1)})
             if self.translator is not None:
                 self.translator.submit(self.transcript[-1])

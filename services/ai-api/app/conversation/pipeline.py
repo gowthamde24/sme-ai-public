@@ -131,6 +131,7 @@ class Conversation:
         # called right before each reply is requested from the model (2 Dec 2026: the owner's whisper typed during a reply must be in the very next reply, not wait for the caller's next turn)
         self.whisper_notes: list[str] = []   # the notes of the reply being requested (set by before_reply): its FIRST sentence is checked against them, and said again once if it does not do them
         self.before_reply: Callable[[], str | None] | None = None   # runs right before the model is asked; a text it returns is added to the LAST user message of THIS request only (3 Dec 2026: the phone's whisper)
+        self.reply_has_note = False   # the reply in progress carries the owner's note (given once): it is not started again
         self._said_to_us = ""
         # (24 Dec 2026) the phone call is told each reply's text so far, piece by piece before it is spoken, until it names the reply's ONE script (at most REPLY_LOOK pieces): a reply in
         # another script than the call's may move the call there (app/telephony/call_session.py), and the reply's script-less pieces (digits) are spoken in that script's voice. Never waits
@@ -185,10 +186,10 @@ class Conversation:
             await self.respond(text, tm)
         return tm
 
-    async def listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True) -> str | None:
+    async def listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True, enough: Callable[[str], bool] | None = None) -> str | None:
         """Listen to one caller turn and return what was said (None when nothing was); the answer is a separate `respond()`, so a caller that must act between the two (the browser session) can.
         `interrupt=False`: the first sound does not stop our own reply (the session is only judging a possible interruption); `hold=False`: the end of the turn is not held back for an unfinished thought."""
-        return await self._listen(source, tm, interrupt=interrupt, hold=hold)
+        return await self._listen(source, tm, interrupt=interrupt, hold=hold, enough=enough)   # (`enough`: these words need no more, whatever they look like)
 
     def _shadow(self, at_stop: str | None, final: str) -> str:
         """What an early start of the model (the proposal in reports/reply-delay-1dec.md, SHADOW only: nothing is started) would have met: no words at the stop, too few, not a finished thought, the same words as the final, or other words."""
@@ -206,7 +207,7 @@ class Conversation:
         """The caller spoke over us and `heard` is the first piece the recogniser gave while that sound was judged: the rest of what they are saying is listened for and joined to it."""
         return await self._listen(source, tm, heard=heard) or heard
 
-    async def _listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True, heard: str | None = None) -> str | None:
+    async def _listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True, heard: str | None = None, enough: Callable[[str], bool] | None = None) -> str | None:
         """One caller turn. With semantic turns on, a thought that is not finished ("2000 sq ft ki...") is not answered: the line is listened to for a little longer and what comes next is joined to it."""
         set_silence = getattr(self.stt, "set_silence_ms", None)
         if self.semantic_turns and set_silence is not None:
@@ -232,7 +233,7 @@ class Conversation:
                 self.pauses.observe_gap(int((self.clock() - gap_from) * 1000))
             parts.append(text)
             merged = " ".join(parts)
-            if not hold or not self.semantic_turns or len(parts) >= MAX_HOLD_PARTS or self._hold_s(merged) <= 0:
+            if not hold or not self.semantic_turns or len(parts) >= MAX_HOLD_PARTS or self._hold_s(merged) <= 0 or (enough is not None and enough(merged)):
                 break
             gap_from = tm.eot_at if tm.eot_at is not None else self.clock()
         merged = " ".join(parts).strip()
@@ -531,6 +532,39 @@ class Conversation:
             self._current.paused += 1
         return (self.clock() - t0) * 1000.0
 
+    # ---- the caller goes on speaking before our reply has begun (28 Dec 2026) ----------------------------------------------------------------------
+
+    @property
+    def nothing_heard(self) -> bool:
+        """A reply is on its way and not a sound of it (nor a "one moment") has gone out."""
+        task, tm = self._reply_task, self._current
+        return task is not None and not task.done() and tm is not None and not tm.filler_played and not any(c[1] for c in self._clauses)
+
+    def hold(self) -> bool:
+        """Keep the reply's first sound back; the model and the voice go on working behind it. False: there is no reply that nobody has heard yet."""
+        if not self.nothing_heard or not self._gate.is_set():
+            return False
+        self._gate.clear()
+        return True
+
+    def let_go(self) -> None:
+        self._gate.set()
+
+    def take_back(self, user_text: str) -> None:
+        """The turn that was not answered leaves the history: its words come again, joined to what the caller added."""
+        history = self.session.history
+        if history and history[-1] == {"role": "user", "content": user_text}:
+            history.pop()
+
+    async def recogniser_free(self) -> None:
+        """The last recogniser connection has let go of the caller's audio."""
+        await self._last_stt_closed()
+        self._last_partial = ""
+
+    @property
+    def words_so_far(self) -> str:
+        return self._last_partial
+
     @property
     def is_paused(self) -> bool:
         return not self._gate.is_set()
@@ -606,6 +640,7 @@ class Conversation:
             tm.llm_request_at = self.clock()
             raw = 0   # what the model wrote before its labels were taken out
             extra = self.before_reply() if self.before_reply is not None else None
+            self.reply_has_note = bool(extra)
             notes, self.whisper_notes = list(self.whisper_notes), []
             if extra and messages and messages[-1].get("role") == "user":
                 # 3 Dec 2026 (the owner's whisper 'ask how he is' was in the system prompt of the reply and the model did not do it): an instruction for ONE reply sits where the model reads it last, in the request's last user message
@@ -783,6 +818,7 @@ class Conversation:
             return   # small talk is answered fast; "one moment" in front of it would only be noise
         # (15 Nov 2026, owner: first sound under 1.5 s on EVERY turn, so a slow data turn after a slow data turn gets its line too; the bank never says the same line twice in a row)
         await asyncio.sleep(self.filler_after_ms / 1000.0)
+        await self._gate.wait()   # (the caller is speaking: no "one moment" over their words)
         if tm.first_audio_at is not None or epoch != self._epoch:
             return
         if self.filler_never_twice and self._last_filler_turn == self.turns - 1:

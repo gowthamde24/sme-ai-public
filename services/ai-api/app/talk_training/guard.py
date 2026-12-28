@@ -180,6 +180,7 @@ class GuardedTts:
         self.sentences = 0
         self._code_lines: list[tuple[str, bool]] = []   # what the CODE handed over to be spoken in this turn and has not been spoken yet (letters only; `code_says`), and whether it is spoken whatever the never-say list holds
         self._asked: list[frozenset[str]] = []   # the questions already spoken on a goal call (as word sets): the same question is never spoken twice
+        self._at_turn: tuple[tuple[frozenset[str], ...], frozenset[str], tuple[str, ...], int, int] = ((), frozenset(), (), 0, 0)   # what `unheard` goes back to
         self._tags: set[str] = set()             # the topic tags of the questions already asked ({q_parent}): the same POINT is never asked twice, in whatever words
 
     def __getattr__(self, name: str) -> Any:
@@ -367,8 +368,15 @@ class GuardedTts:
         if pack is not None:
             self.item_names, self.own_numbers = pack.names, pack.own_numbers
 
+    def unheard(self) -> None:
+        """Nothing of the reply since the caller's last words was heard (they went on speaking, 28 Dec 2026): its questions were not asked, its refusals not said."""
+        self._asked, tags, self.said_lines[:], self.refusals, self._titles_used = list(self._at_turn[0]), self._at_turn[1], self._at_turn[2], self._at_turn[3], self._at_turn[4]
+        self._tags = set(tags)
+        self.openers.unheard()
+
     def note_caller(self, text: str) -> None:
         """The caller's last words (the phone session tells the voice before each reply): only whether a price was asked is kept, never the words."""
+        self._at_turn = (tuple(self._asked), frozenset(self._tags), tuple(self.said_lines), self.refusals, self._titles_used)
         from app.telephony.clock_words import asks_a_time, without_how_late
         from app.telephony.fact_pack import asks_price
         from app.telephony.spoken_amounts import FEE_WORDS

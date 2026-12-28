@@ -158,6 +158,10 @@ class Openers:
         self._now, self._spoke = None, False
         self._asked = asked(caller)
 
+    def unheard(self) -> None:
+        """The reply in progress was not heard: it does not count."""
+        self._now, self._spoke = None, False
+
     def wrote(self, text: str) -> None:
         """The first piece of a reply as the model wrote it. Its opener counts for the next reply also when it is taken out here: else a model that opens every reply with a yes would be heard doing so every second time."""
         if not self._spoke and self._now is None and (found := _opener(_nfc(text))):
