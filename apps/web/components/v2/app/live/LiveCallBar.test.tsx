@@ -294,7 +294,7 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
   it("below the wide desktop the whole pill is the link and the button is hidden; below about 1100 px the text gives way to the dot and the clock", () => {
     set([call(1)]);
     render(<LiveBar tenantId={T} labels={labels} enabled />);
-    const whole = screen.getByRole("status").querySelector('[data-part="live-bar-link"]') as HTMLElement;
+    const whole = screen.getByRole("status").querySelector('a[aria-hidden="true"]') as HTMLElement; // the overlay; the words stay the link for a screen reader
     expect(whole.getAttribute("href")).toContain("/calls");
     expect(whole.className).toMatch(/absolute inset-0/);
     expect(whole.className).toContain("xl:hidden"); // on the wide desktop the words and the button are the links

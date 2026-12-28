@@ -82,11 +82,11 @@ export function LiveBar({ tenantId, labels, enabled }: { tenantId: string; label
   const ringing = one !== null && !one.answered; // not answered yet: "Calling ...", no clock, nothing to read or take over
   const text = one ? (ringing ? SHOWN(labels, "frame.live.calling", "Calling {name}", { name: one.who || SHOWN(labels, "frame.live.bar.someone", "a caller") }) : (ds ? SHOWN(labels, "frame.live.bar.one.v6", "Your assistant is on a call with {who}", { who: one.who || SHOWN(labels, "frame.live.bar.someone", "a caller") }) : SHOWN(labels, "frame.live.bar.one", "{assistant} is on a call with {who}", { who: one.who || SHOWN(labels, "frame.live.bar.someone", "a caller") }))) : SHOWN(labels, "frame.live.bar.many", "{n} calls live", { n: calls.length });
   return (
-    <div data-live-bar="" role="status" aria-live="polite" className="relative hidden min-w-[8.5rem] max-w-full items-center gap-2.5 overflow-hidden rounded-md max-[1100px]:min-w-[5.5rem] max-[1100px]:gap-2 max-[1100px]:pl-3 bg-[#1e1e24] py-[5px] pl-3.5 pr-[5px] text-[13px] text-[#f9f8f6] shadow-[0_14px_34px_-14px_rgba(194,65,12,.6),0_0_0_1px_rgba(255,119,60,.35)] md:flex">
+    <div data-live-bar="" role="status" aria-live="polite" className="relative hidden min-w-[8.5rem] max-w-full items-center gap-2.5 overflow-hidden rounded-md max-[1100px]:min-w-[5.5rem] bg-[#1e1e24] py-[5px] pl-3.5 pr-[5px] text-[13px] text-[#f9f8f6] shadow-[0_14px_34px_-14px_rgba(194,65,12,.6),0_0_0_1px_rgba(255,119,60,.35)] md:flex">
       <span aria-hidden="true" className="lv-dot" />
       <span className="max-lg:hidden">{WAVE}</span>
       {/* below the wide desktop the whole pill is the link (the button is hidden there): it can then show just the dot and the clock when the bar is narrow (below about 1100 px: search and avatar keep their place) */}
-      <Link href={hrefOf(base, calls)} aria-label={text} data-part="live-bar-link" className="absolute inset-0 z-10 rounded-md xl:hidden" />
+      <Link href={hrefOf(base, calls)} aria-hidden tabIndex={-1} className="absolute inset-0 z-10 xl:hidden" />
       <Link href={hrefOf(base, calls)} className="min-w-0 truncate text-[#d9d6d2] no-underline hover:underline max-[1100px]:sr-only">
         <b className="font-extrabold text-white">{text}</b>
         {src ? ` · ${src}` : ""}
