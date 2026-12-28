@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
+from typing import Any
 
 import pytest
 
 from app.telephony import persona
 from app.telephony.phone_llm import PhoneLlm
 from app.telephony.triggers import confirm_answer, refusal_kind
+from tests import stop_the_calls_new as new
 
 HARMLESS = {
     "en": """don't stop the calls|please don't stop calling|how to stop these calls|i told the bank to stop the calls|do you stop calls at night|stop call forwarding|never stop calling your customers|do not stop the calls please|
@@ -64,6 +66,31 @@ def test_the_table(language: str) -> None:
     assert [s for s in final if refusal_kind(s + "?") == "stop"] == [], "a question is never final"
 
 
+# harmless ones that are asked about all the same: a stop from tomorrow on is one, and these few cannot be told apart
+ASKED_ANYWAY = {"stop the calls tomorrow", "stop calls after ten at night", "కాల్స్ ఆపేస్తారా?", "రేపటి నుంచి కాల్స్ ఆపండి", "कल से कॉल्स बंद करो", "ಕಾಲ್ಸ್ ನಿಲ್ಲಿಸ್ತೀರಾ?", "ನಾಳೆಯಿಂದ ಕಾಲ್ಸ್ ನಿಲ್ಲಿಸಿ",
+                "do your calls stop after six", "ದಯವಿಟ್ಟು ಕಾಲ್ ಕಟ್ ಮಾಡಬೇಡಿ", "వాళ్ళకి కాల్ చేయడం ఆపేశాను"}
+
+
+@pytest.mark.parametrize("language", HARMLESS)
+def test_the_question_is_asked_only_about_our_calls_to_this_caller(language: str) -> None:
+    harmless = [*_of(HARMLESS[language]), *_of(new.HARMLESS[language]), *_of(new.HARMLESS_2[language])]
+    assert {s for s in harmless if refusal_kind(s) is not None} <= ASKED_ANYWAY
+    assert [s for s in harmless if refusal_kind(s) == "stop"] == []
+
+
+@pytest.mark.parametrize("language", HARMLESS)
+def test_a_real_stop_is_never_lost(language: str) -> None:
+    lost = [s for s in [*_of(new.STOPS[language]), *_of(new.STOPS_2[language])] if refusal_kind(s) is None]
+    assert lost == []
+
+
+def test_what_is_said_to_us_and_what_is_not() -> None:
+    for text in ("I told you to stop calling me", "how do I stop your calls", "can you stop calling me", "కాల్స్ ఆపేస్తారా", "I want you to stop calling me", "కాల్స్ క్లోజ్ చేయండి", "leave me alone", "మీకు కాల్స్ ఆపండి అని చెప్పాను"):
+        assert refusal_kind(text) == "unsure", text
+    for text in ("how do I stop calls", "I told the bank to stop the calls", "లోన్ కాల్స్ ఆపేయండి అని బ్యాంక్ కి చెప్పాను", "don't stop the calls", "you stopped calling me", "don't leave me alone", "they leave me alone"):
+        assert refusal_kind(text) is None, text
+
+
 def test_beside_one_call_a_minute_a_child_or_the_phone_itself_is_nothing() -> None:
     for text in ("ఒక్క నిమిషం కాల్ ఆపండి", "పాప ఏడుస్తుంది కాల్ ఆపండి", "ఫోన్ ఆపేయండి", "एक मिनट कॉल बंद करो", "बच्चा रो रहा है कॉल बंद करो", "फोन बंद करो", "ಒಂದು ನಿಮಿಷ ಕಾಲ್ ನಿಲ್ಲಿಸಿ", "ಫೋನ್ ಬಂದ್ ಮಾಡಿ", "one minute, stop the call"):
         assert refusal_kind(text) is None, text
@@ -75,9 +102,8 @@ def test_a_refusal_beside_a_stop_word_still_counts_as_before() -> None:
 
 
 ANSWERS = {
-    "stop": "yes|yes please|yes, stop|yes, don't call me|అవును|అవునండి|అవును, ఆపేయండి|వద్దు|हाँ|हाँ जी|हाँ, मत कीजिए|ಹೌದು|ಹೌದು, ಬೇಡ",
-    "other": "हाँ जी, साड़ी कितने की है?|yes, how much is it|yes, do you have cotton|అవును, కాటన్ చీరలు ఉన్నాయా?|ಹೌದು, ಕಾಟನ್ ಸೀರೆ ಇದೆಯಾ?|blue వద్దు green చూపించండి|साड़ी कितने की है?",
-    "unsure": "yes, you can call me|yes I enquired|okay|హలో",
+    "stop": "yes|yes please|yes, stop|yes, don't call me|అవును|అవునండి|అవును, ఆపేయండి|వద్దు|నాకు వద్దు|हाँ|हाँ जी|हाँ, मत कीजिए|कॉल बंद करो|not interested|ಹೌದು|ಹೌದು, ಬೇಡ",
+    "unsure": "हाँ जी, साड़ी कितने की है?|yes, how much is it|yes, do you have cotton|అవును, కాటన్ చీరలు ఉన్నాయా?|ಹೌದು, ಕಾಟನ್ ಸೀರೆ ಇದೆಯಾ?|blue వద్దు green చూపించండి|साड़ी कितने की है?|yes, you can call me|yes I enquired|okay|హలో|no|what?|I want a saree|చీర ధర చెప్పండి|don't stop the calls|blue వద్దు",
 }
 
 
@@ -92,20 +118,51 @@ class _Model:
         yield "It is nine hundred."
 
 
-@pytest.mark.parametrize(("answer", "also", "events", "answered"), [
-    ("हाँ जी, साड़ी कितने की है?", (), [], True),
-    ("हाँ जी", (), ["stop"], False),
-    ("हाँ जी, साड़ी कितने की है?", ("हाँ जी",), ["stop_unsure"], False),   # heard both ways: the Owner looks, nobody is blocked for good
+@pytest.mark.parametrize(("answer", "also", "events", "look"), [
+    ("हाँ जी", (), ["stop"], False), ("नहीं चाहिए", (), ["stop"], False), ("कॉल बंद करो", (), ["stop"], False),
+    ("हाँ जी, साड़ी कितने की है?", (), [], True), ("what?", (), [], True), ("okay", (), [], True), ("I want a saree", (), [], True), ("చీర ధర చెప్పండి", (), [], True), ("no", (), [], True),
+    ("हाँ जी, साड़ी कितने की है?", ("हाँ जी",), [], True),   # heard both ways
+    ("no, you can call me", (), [], False),
 ])
-def test_a_question_after_shall_we_not_call_you_is_answered(answer: str, also: tuple[str, ...], events: list[str], answered: bool) -> None:
-    async def run() -> tuple[list[str], str]:
+def test_only_a_yes_or_a_refusal_ends_the_call(answer: str, also: tuple[str, ...], events: list[str], look: bool) -> None:
+    async def run() -> tuple[list[str], str, PhoneLlm]:
         got: list[str] = []
         llm = PhoneLlm(_Model(), "Shop", lambda: "hi", on_event=got.append)
         first = "".join([p async for p in llm.stream("s", [{"role": "user", "content": "कॉल बंद करो"}], "m")])
-        assert first == persona.DNC_CONFIRM["hi"] and got == []
+        assert first == persona.DNC_CONFIRM["hi"] and got == [] and not llm.please_check
         llm.also_heard = lambda: also
         said = "".join([p async for p in llm.stream("s", [{"role": "user", "content": "कॉल बंद करो"}, {"role": "assistant", "content": first}, {"role": "user", "content": answer}], "m")])
-        return got, said
+        return got, said, llm
 
-    got, said = asyncio.run(run())
-    assert got == events and ("nine hundred" in said) is answered
+    got, said, llm = asyncio.run(run())
+    assert got == events and llm.please_check is look and not llm.awaiting_confirm
+    assert ("nine hundred" in said) is (not events) and (persona.STOP_ACK["hi"] in said) is bool(events)
+
+
+def test_the_question_is_asked_once_in_a_call() -> None:
+    async def again(words: str) -> tuple[list[str], str, bool]:
+        got: list[str] = []
+        llm = PhoneLlm(_Model(), "Shop", lambda: "en", on_event=got.append)
+        asked = [{"role": "user", "content": "stop the call"}, {"role": "assistant", "content": persona.DNC_CONFIRM["en"]}, {"role": "user", "content": "how much is a saree"}, {"role": "assistant", "content": "It is nine hundred."}]
+        return got, "".join([p async for p in llm.stream("s", [*asked, {"role": "user", "content": words}], "m")]), llm.please_check
+
+    assert asyncio.run(again("stop the call"))[:2] == (["stop"], persona.STOP_ACK["en"])
+    got, said, look = asyncio.run(again("how do I stop your calls"))
+    assert got == [] and "nine hundred" in said and look
+
+
+@pytest.mark.serial   # real time
+def test_a_whole_call_goes_on_after_an_unclear_answer_and_the_owner_is_asked_to_look() -> None:
+    from tests.test_words_while_thinking import a_call, calls
+
+    def answered(words: str) -> Any:
+        return a_call("en", (words, 900, 4500), first="stop the call", reply="It is nine hundred.", after_s=5.0)
+
+    async def run() -> list[Any]:
+        return list(await calls(*(answered(words) for words in ("what is the price", "yes", "stop the call"))))
+
+    price, yes, again = asyncio.run(run())
+    assert price.replies[:2] == [persona.DNC_CONFIRM["en"], "It is nine hundred."], price.replies
+    assert price.out.do_not_call_unsure and not price.out.do_not_call and price.out.end_reason in ("silence", "caller_hung_up")
+    for r in (yes, again):
+        assert r.out.do_not_call and r.replies[1] == persona.STOP_ACK["en"], (r.replies, r.out.transcript)

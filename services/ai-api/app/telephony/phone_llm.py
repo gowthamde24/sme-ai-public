@@ -90,6 +90,7 @@ class PhoneLlm:
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
         self._denied = False            # a reply about the goods ended on "it is not a machine" and named no goods
         self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
+        self.please_check = False       # their answer to that question was not clear: the call went on, and the Owner looks before anybody calls them again
         self._offered = False           # "if you do not want our calls, tell me" was the last thing said
         self._kept: list[str] | None = None   # events of the reply that is being looked at after a bare "okay"
         self.connecting: Callable[[str], str | None] | None = None   # set by the call: what is said when the caller is being connected to a person, None when they are not
@@ -423,24 +424,24 @@ class PhoneLlm:
         answer = None
         if self.awaiting_confirm or asked_not_to_call:
             answers = [triggers.confirm_answer(text) for text in both]
-            answer = "unsure" if "stop" in answers and {"call_ok", "other"} & set(answers) else next((a for a in ("stop", "call_ok", "other") if a in answers), "unsure")   # (heard both ways: not called until the Owner has looked)
-        if answer == "other":   # (29 Dec 2026) a question of their own is no yes: it is answered, and nobody is blocked
-            self.awaiting_confirm, answer = False, "call_ok"
-        if self.awaiting_confirm or (answer == "unsure" and len(ours) > 1 and triggers.asks_not_to_call(ours[-2])):   # the code asked, or it was asked twice
-            self.awaiting_confirm = False
-            if answer != "call_ok":   # yes or any refusal: do not call; no clear answer: do not call until the Owner has looked
-                self._event("stop" if answer == "stop" else "stop_unsure")
+            answer = "unsure" if {"stop", "call_ok"} <= set(answers) else next((a for a in ("unsure", "stop", "call_ok") if a in answers), "unsure")   # (heard both ways: not clear)
+        if answer is not None:
+            # (29 Dec 2026) only a bare yes or a clear refusal ends the call. "What?", "okay" or "చీర ధర చెప్పండి" is answered and the call goes on: no promise and no entry on the list, but the Owner is asked to look before anybody calls again
+            by_us, self.awaiting_confirm = self.awaiting_confirm, False
+            if answer == "stop" or (not by_us and self.late_refusal() == "stop"):
+                self._event("stop")
                 yield self._fixed(persona.STOP_ACK.get(language, persona.STOP_ACK["en"]))
                 return
+            self.please_check = answer != "call_ok"
         else:
-            if answer is not None:
-                kinds = [None if answer == "call_ok" else answer]   # not clear: asked once more, by the code
-            else:
-                kinds = [triggers.refusal_kind(text) for text in both]
-                if not any(kinds) and offered and any(triggers.bare_yes(text) or triggers.short_no(text) for text in both):
-                    kinds = ["unsure"]   # "yes" or "వద్దు" ("I don't want them") to "if you do not want our calls, tell me": ask
-                if any(kinds) and any(triggers.wants_call(text) for text in both):
-                    kinds = ["unsure"]   # one turn heard both ways: ask
+            kinds = [triggers.refusal_kind(text) for text in both]
+            if not any(kinds) and offered and any(triggers.bare_yes(text) or triggers.short_no(text) for text in both):
+                kinds = ["unsure"]   # "yes" or "వద్దు" ("I don't want them") to "if you do not want our calls, tell me": ask
+            if any(kinds) and any(triggers.wants_call(text) for text in both):
+                kinds = ["unsure"]   # one turn heard both ways: ask
+            if "unsure" in kinds and "stop" not in kinds and any(triggers.asks_not_to_call(line) for line in ours):   # asked already in this call: said once more in plain words it is a refusal, else the Owner looks
+                kinds = ["stop"] if all(triggers.confirm_answer(text) == "stop" for text in both) else []
+                self.please_check = True
             kinds.append(self.late_refusal())
             kind = next((k for k in ("stop", "unsure") if k in kinds), None)
             if kind == "stop":
