@@ -31,6 +31,7 @@ class Shop:
     stack: Stack
     owner: User
     tenant: str
+    scheduler: User | None = None   # the account the worker runs as (it receives the posts, and part 4 runs the IndiaMART puller with it)
 
     def api(self, method: str, path: str, **kw: Any) -> httpx.Response:
         r: httpx.Response = self.client.request(method, f"/v1/tenants/{self.tenant}{path}", headers=bearer(self.owner), **kw)
@@ -98,9 +99,17 @@ def shop_for(stack: Stack, signup: Any, label: str, **settings_more: Any) -> Ite
         with mock.patch.object(ratelimit, "ACCOUNT_RULES", roomy), TestClient(create_app(settings), headers={"x-request-id": f"integration-test-{label}"}) as client:
             created = client.post("/v1/tenants", json={"name": "Ravi's Silks", "slug": f"{label}-{uuid.uuid4().hex[:10]}"}, headers=bearer(owner))
             assert created.status_code == 200, created.text
-            yield Shop(client, stack, owner, created.json()["id"])
+            yield Shop(client, stack, owner, created.json()["id"], scheduler)
     finally:
         operator_sql.sql(f"select app.operator_remove_scheduler('{scheduler.email}')")
+
+
+def another_shop(shop: Shop, signup: Any, label: str) -> Shop:
+    """A second business on the same app (the same worker and secret store), with an Owner of its own."""
+    owner = signup(f"{label}-owner2")
+    created = shop.client.post("/v1/tenants", json={"name": "Lakshmi Textiles", "slug": f"{label}-{uuid.uuid4().hex[:10]}"}, headers=bearer(owner))
+    assert created.status_code == 200, created.text
+    return Shop(shop.client, shop.stack, owner, created.json()["id"], shop.scheduler)
 
 
 def plus00() -> str:
