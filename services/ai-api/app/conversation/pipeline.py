@@ -151,6 +151,8 @@ class Conversation:
         self.can_speculate = can_speculate
         self._spec: Any = None
         self._last_partial = ""
+        self._finals: list[str] = []   # what the recogniser has written since `recogniser_free`, piece by piece, and the piece it is still writing
+        self._unfinished = ""
         self._spec_timer: asyncio.TimerHandle | None = None
         self.speculations = {"started": 0, "used": 0, "dropped": 0}
         self.pauses = pause_model if pause_model is not None else PauseModel()
@@ -189,6 +191,7 @@ class Conversation:
     async def listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True, enough: Callable[[str], bool] | None = None) -> str | None:
         """Listen to one caller turn and return what was said (None when nothing was); the answer is a separate `respond()`, so a caller that must act between the two (the browser session) can.
         `interrupt=False`: the first sound does not stop our own reply (the session is only judging a possible interruption); `hold=False`: the end of the turn is not held back for an unfinished thought."""
+        self._finals, self._unfinished = [], ""
         return await self._listen(source, tm, interrupt=interrupt, hold=hold, enough=enough)   # (`enough`: these words need no more, whatever they look like)
 
     def _shadow(self, at_stop: str | None, final: str) -> str:
@@ -315,6 +318,10 @@ class Conversation:
                 now = self.clock()
                 if self.on_stt is not None:
                     self.on_stt(ev)
+                if ev.kind == "final" and ev.text.strip():
+                    self._finals.append(ev.text.strip())
+                if ev.kind in ("partial", "final"):
+                    self._unfinished = ev.text.strip() if ev.kind == "partial" else ""
                 if ev.kind == "partial":
                     self._note_partial(ev.text)
                 elif ev.kind == "speech_start":
@@ -559,11 +566,12 @@ class Conversation:
     async def recogniser_free(self) -> None:
         """The last recogniser connection has let go of the caller's audio."""
         await self._last_stt_closed()
-        self._last_partial = ""
+        self._finals, self._unfinished = [], ""
 
     @property
     def words_so_far(self) -> str:
-        return self._last_partial
+        """All of it since `recogniser_free`, also the words that `listen` still holds because more may follow."""
+        return " ".join(w for w in (*self._finals, self._unfinished) if w)
 
     @property
     def is_paused(self) -> bool:

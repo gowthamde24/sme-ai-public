@@ -120,6 +120,11 @@ class Result:
         """The caller's words as the model was given them, request by request (the last message)."""
         return [m[-1]["content"] for m in self.asked]
 
+    @property
+    def not_answered(self) -> list[str]:
+        """Their lines in the transcript that no request to the model ended on."""
+        return [t["text"] for t in self.out.transcript if t["who"] == "caller" and not any(t["text"] in words for words in self.users)]
+
     def heard(self, words: str) -> bool:
         return any(words in t["text"] for t in self.out.transcript if t["who"] == "caller")
 
@@ -249,9 +254,65 @@ async def test_and_when_only_the_second_recogniser_understood_it() -> None:
 @arun
 async def test_a_wish_for_a_call_and_then_never_is_not_read_as_one_sentence() -> None:
     first, never = "ನಾಳೆ ನನಗೆ ಕರೆ ಮಾಡಿ ಅಂತ ಹೇಳಿದ್ದೆ", "ಬೇಡ, ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ"
-    assert triggers.refusal_kind(f"{first} {never}") is None, "joined, the refusal is not seen"
+    assert PhoneLine.answered_alone(first, never)
     r = await a_call("kn", (never, 900, 300), first=first)
     assert persona.DNC_CONFIRM["kn"] in r.replies or r.out.do_not_call
+    assert not any(first in words and never in words for words in r.users)
+
+
+# a sentence after which the recogniser's side waits for more
+UNFINISHED = {
+    "te": ("photos పంపండి", "రేపు కాల్ చేయండి", "నా పేరు"),
+    "hi": ("फोटो भेज दीजिए", "कल कॉल कीजिए", "और मेरा नाम"),
+    "kn": ("ಫೋಟೋ ಕಳಿಸಿ", "ನಾಳೆ ಕರೆ ಮಾಡಿ", "ಮತ್ತು ನನ್ನ ಹೆಸರು"),
+    "en": ("send me photos of the green banarasi", "book it for tomorrow", "can you send the price list", "call me back at", "and my name is"),
+}
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_added_words_after_which_more_may_come_are_answered() -> None:
+    """Review of 28 Dec: they were in the transcript, and the listening was given up while it still waited for more."""
+    cases = [(language, words, after) for language, many in UNFINISHED.items() for words in many for after in (100, 400)]
+    for case, r in zip(cases, await calls(*(a_call(language, (words, 900, after)) for language, words, after in cases)), strict=True):
+        assert r.heard(case[1]) and r.not_answered == [], (case, r.asked, r.replies)
+    into = [(language, many[-1]) for language, many in UNFINISHED.items()]
+    for late, r in zip(into, await calls(*(a_call(language, (words, 900, 0), from_reply=True) for language, words in into)), strict=True):
+        assert r.heard(late[1]) and r.not_answered == [], (late, r.asked)
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_three_phrases_in_a_row_are_each_answered_and_none_is_doubled() -> None:
+    second, third = "I need it in green", "and send me photos"
+    for r in await calls(*(a_call("en", (second, 700, a), (third, 700, b)) for a, b in ((200, 400), (200, 700), (100, 1000), (400, 1500), (900, 600)))):
+        lines = [t["text"] for t in r.out.transcript if t["who"] == "caller"]
+        assert " ".join(lines).count(second) == 1 and " ".join(lines).count(third) == 1, lines
+        assert r.not_answered == [] and all(words.count(w) <= 1 for words in r.users for w in (FIRST["en"], second, third)), r.users
+
+
+@arun
+async def test_the_callers_own_turn_is_not_what_they_added_to_it() -> None:
+    """The final words were noted when their caption arrived, which can be after "thinking": then the turn before it counted."""
+    ours, theirs = QueueWire.pair()
+    line = PhoneLine(ours)
+    for state, pcm in (("listening", silence(1000)), ("listening", tone(600) + silence(300))):
+        line._session_state(state)  # noqa: SLF001
+        for at in range(0, len(pcm), 640):
+            line.bytes_in += 640
+            line._hear_added(pcm[at : at + 640], False)  # noqa: SLF001
+        line.turn_heard()
+        line._session_state("thinking")  # noqa: SLF001
+    assert line._q.empty(), "nothing was added"  # noqa: SLF001
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_a_television_in_bursts_does_not_keep_us_from_answering() -> None:
+    r = await a_call("en", *((f"the news at nine part {n}", 700, 900) for n in range(12)))
+    assert len(r.replies) >= 2 and r.not_answered == [], r
+    given_up = len(r.asked) - len(r.replies)
+    assert 1 <= given_up <= VoiceSession.GIVE_UP_MAX, (len(r.asked), r.replies)
 
 
 @pytest.mark.serial   # real time

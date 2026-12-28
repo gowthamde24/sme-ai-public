@@ -249,8 +249,9 @@ class VoiceSession:
         self._judging: asyncio.Task[None] | None = None
         # a phone call: the caller goes on speaking before our reply has begun (28 Dec 2026)
         self._adding: asyncio.Future[None] | None = None   # what they add is being listened to
-        self._added: tuple[str, TurnTimings, bool] | None = None   # their words, already heard; True: the reply was given up for them before a sound of it
+        self._added: list[tuple[str, TurnTimings, bool]] = []   # their words, already heard: the next turns; True: the reply was given up for them before a sound of it
         self._answered_anew = False      # ... which happens once in a turn
+        self._given_up = 0               # ... and at most GIVE_UP_MAX times in a call
         self._held_from: float | None = None   # the reply's first sound is kept back since
         self._held_s = 0.0               # ... and how long it was in this turn
         self._held_for_nothing = 0       # how often in this call that sound was no words: on a noisy line the reply no longer waits
@@ -300,6 +301,8 @@ class VoiceSession:
         if ev.kind in ("partial", "final") and ev.text:
             asyncio.ensure_future(self._send({"type": "caption", "who": "user", "text": ev.text, "final": ev.kind == "final", "spoken": True}))
             self._transcript(ev.kind == "final", ev.text)
+            if ev.kind == "final" and callable(turn_heard := getattr(self._phone_line, "turn_heard", None)):
+                turn_heard()   # (at once, not when the caption arrives: "thinking" may come before it)
         if ev.kind == "speech_end":
             self.bus.speech_ended_at = self.clock()
 
@@ -620,16 +623,17 @@ class VoiceSession:
     HOLD_MAX_S = 2.5         # a turn's reply waits at most this long for a sound without words
     NO_VOICE_S = 0.5         # quiet for this long and the recogniser found no voice in it: a noise
     NO_WORDS_S = 1.2         # ... it found a voice, and no words came
-    LAST_WORDS_S = 3.0       # ... words came, and the final ones did not
+    LAST_WORDS_S = 3.0       # ... words came, and neither the final ones nor an end of the wait for more
+    GIVE_UP_MAX = 3          # replies given up in one call (a television that goes on talking must not keep us from ever answering)
     ADDED_MAX_S = 20.0
     NOISY_AFTER = 2          # sounds without words in this call, after which no reply waits any more
 
     @property
     def _phone_line(self) -> Any:
-        return getattr(self.socket, "_line", None)
+        return getattr(getattr(self, "socket", None), "_line", None)
 
     def _hold_reply(self) -> None:
-        if self._held_from is None and not self._answered_anew and self._held_for_nothing < self.NOISY_AFTER and self._held_s < self.HOLD_MAX_S and self.conv.hold():
+        if self._held_from is None and not self._answered_anew and not self._added and self._given_up < self.GIVE_UP_MAX and self._held_for_nothing < self.NOISY_AFTER and self._held_s < self.HOLD_MAX_S and self.conv.hold():
             self._held_from = self.clock()
 
     def _let_reply_go(self) -> None:
@@ -648,6 +652,7 @@ class VoiceSession:
             self.bus.rewind(seconds + self.clock() - began)
             text = await self._listen_to_added(mine, began, over_us)
         except Exception as err:
+            text = self.conv.words_so_far or None   # (what is in the transcript is answered)
             log.warning("phone_added_words_failed code=%s", getattr(err, "code", type(err).__name__))
         finally:
             real = text is not None and self._is_more(text, over_us)
@@ -658,11 +663,23 @@ class VoiceSession:
             if callable(heard := getattr(self._phone_line, "sound_was_heard", None)):
                 heard()
             if real and text is not None:
-                self._added = (text, mine, anew)
+                self._add_turn(text, mine, anew)
             if anew:
                 self._answered_anew = True
+                self._given_up += 1
                 await self.conv.interrupt()
             self._let_reply_go()
+
+    def _add_turn(self, text: str, mine: TurnTimings, anew: bool) -> None:
+        """Words that wait for their answer: one turn with those that wait already, except beside a "do not call me"."""
+        if self._added and not self._alone(self._added[-1][0], text):
+            before, _, first_anew = self._added.pop()
+            self._added.append((f"{before} {text}", mine, first_anew))
+        else:
+            self._added.append((text, mine, anew))
+
+    def _alone(self, first: str, added: str) -> bool:
+        return callable(alone := getattr(self._phone_line, "answered_alone", None)) and bool(alone(first, added))
 
     async def _listen_to_added(self, mine: TurnTimings, began: float, over_us: bool) -> str | None:
         listening = asyncio.ensure_future(self.conv.listen(self.bus, mine, interrupt=False, enough=lambda text: not self._is_more(text, over_us)))   # (nothing is waited for after a "hmm")
@@ -701,7 +718,7 @@ class VoiceSession:
         """The turn whose reply was given up, with what they added; each by itself where one of them may be a "do not call me"."""
         if callable(unheard := getattr(self.parts.tts, "unheard", None)):
             unheard()
-        if callable(alone := getattr(self._phone_line, "answered_alone", None)) and alone(first, added):
+        if self._alone(first, added):
             return added
         self.conv.take_back(first)
         return f"{first} {added}"
@@ -714,12 +731,12 @@ class VoiceSession:
             await asyncio.wait({self._adding})   # (they are still speaking, or their last words are being written)
             self._adding = None
         self._held_s = 0.0
-        if self._added is not None and self._added[2]:
+        if self._added and self._added[0][2]:
             return
-        if self._added is not None:
+        if self._added:
             kept = self._kept_after_turn_s()
             if kept > 0.0 or interrupted:   # and they said more later in our reply
-                self._carry, self._added = self._added[0], None
+                self._carry, self._added = " ".join(text for text, _, _ in self._added), []
                 self.bus.drop_before(max(kept, self._keep_s()) if interrupted else kept)
                 return
         if interrupted:
@@ -847,7 +864,7 @@ class VoiceSession:
                 return
             await self._set_state("listening")
             tm = TurnTimings()
-            added, self._added = self._added, None
+            added = self._added.pop(0) if self._added else None
             self._answered_anew = added is not None and added[2]
             try:
                 carried, self._carry = self._carry, None

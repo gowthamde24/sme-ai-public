@@ -446,6 +446,10 @@ class PhoneLine:
                         self._added_waiting = (self._added_start, self._added_over_us)
                     self._added_ms = self._added_gap_ms = self._added_told = 0
 
+    def turn_heard(self) -> None:
+        """Their final words have been written."""
+        self._turn_heard_at = self._heard_s()
+
     def _after_their_turn(self, start: float) -> bool:
         return self._added_open and self._turn_heard_at is not None and start >= self._turn_heard_at - ADDED_LEAD_S
 
@@ -687,8 +691,6 @@ class PhoneLine:
             self._session_state(str(message.get("state")))
         if kind == "caption" and message.get("final") and str(message.get("text", "")).strip():
             who = "caller" if message.get("who") == "user" else "assistant"
-            if who == "caller":
-                self._turn_heard_at = self._heard_s()
             self.transcript.append({"who": who, "text": space_scripts(str(message["text"]).strip()) if who == "assistant" else str(message["text"]).strip(), "t": round(self._clock() - self._began, 1)})
             if self.translator is not None:
                 self.translator.submit(self.transcript[-1])
