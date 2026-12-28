@@ -188,6 +188,8 @@ begin
   end loop;
 end;
 $back$;
+-- (the categories of 20261231998866 came later and go back first)
+create or replace function app.phone_categories(p_tenant uuid) returns jsonb language sql stable security definer set search_path = '' as $$ select '{}'::jsonb $$;
 revoke all on function public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean) from public, anon;
 grant execute on function public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean) to authenticated;
 revoke all on function public.catalogue_material_save(uuid,uuid,text,text,text,text,boolean,bigint,boolean) from public, anon;

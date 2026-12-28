@@ -128,13 +128,13 @@ def _item(runtime: Runtime, ctx: TenantContext, item_id: uuid.UUID) -> MaterialI
 
 
 @router.get("/items", response_model=MaterialItemListOut)
-def list_items(ctx: AnyMember, runtime: RuntimeDep, in_stock: bool = False, include_inactive: bool = False, after: str | None = None, limit: Limit = 20) -> MaterialItemListOut:
+def list_items(ctx: AnyMember, runtime: RuntimeDep, in_stock: bool = False, include_inactive: bool = False, category: str | None = None, after: str | None = None, limit: Limit = 20) -> MaterialItemListOut:
     """In a fixed order: in stock, few left, made to order, then by name. `include_inactive` is honoured for the Owner and Admin only."""
     rows = _catalogue(runtime).search(
         ctx.principal.token,
         ctx.tenant.id,
         catalogue_service.search_args(
-            fabric=None, colours=None, occasions=None, price_bands=None, in_stock_only=in_stock, include_inactive=include_inactive, limit=paging.ask(limit, 50), after=catalogue_service.decode_cursor(after)
+            fabric=None, colours=None, occasions=None, price_bands=None, in_stock_only=in_stock, include_inactive=include_inactive, limit=paging.ask(limit, 50), after=catalogue_service.decode_cursor(after), category=category
         ),
         kind="material",
     )

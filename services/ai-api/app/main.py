@@ -103,6 +103,8 @@ from app.catalogue.repository import PostgrestCatalogueRepository
 from app.catalogue.routes import prices_router
 from app.catalogue.routes import router as catalogue_router
 from app.catalogue.storage import HttpStorageClient
+from app.categories.repository import CategoryRepository
+from app.categories.routes import router as categories_router
 from app.commerce import facts as commerce_facts
 from app.commerce.routes import public_router as commerce_public_router
 from app.commerce.routes import router as commerce_router
@@ -1073,6 +1075,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         contact_form=settings.contact_form,
         whatsapp_manual_account=settings.whatsapp_manual_account,
         daily_cap=_daily_cap(config),
+        categories=CategoryRepository(config.rest_url, config.anon_key),
         sell_lists=(
             ListRepository(config.rest_url, config.anon_key)
             if settings.what_you_sell_lists
@@ -2367,6 +2370,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)
     app.include_router(sell_lists_router)
+    app.include_router(categories_router)
     app.include_router(employee_question_router)
     app.include_router(employee_copy_router)   # (before /employees/{id})
     app.include_router(employees_router)

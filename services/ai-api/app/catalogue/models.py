@@ -70,6 +70,13 @@ class PhotoOut(_Strict):
     expires_in_seconds: int
 
 
+class CategoryRef(_Strict):
+    """The shop's own category of an item (docs/contracts/categories.md)."""
+
+    id: uuid.UUID
+    name: str
+
+
 class ItemBase(_Strict):
     id: uuid.UUID
     name: str
@@ -97,6 +104,8 @@ class ItemBase(_Strict):
     active: bool
     # does the assistant know this item on calls? This alone decides, shown to customers or not
     assistant_may_tell: bool = True
+    # the shop's own category, or none; set through POST /categories/assign
+    category: CategoryRef | None = None
     photo_count: int
     created_at: datetime
     updated_at: datetime

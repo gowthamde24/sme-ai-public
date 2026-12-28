@@ -588,6 +588,10 @@ def _col(header: list[str], rx: re.Pattern[str], taken: set[int]) -> int | None:
     return None
 
 
+# a heading that IS the word: "Room type" is not a category
+_CATEGORY_HEADS = frozenset({"category", "categories", "type", "kind", "group", "section"})
+
+
 def drafts_from_table(style: str, table: list[list[str]]) -> Reading:
     out = Reading()
     if len(table) < 2:
@@ -609,6 +613,7 @@ def drafts_from_table(style: str, table: list[list[str]]) -> Reading:
     taken.add(name_at)
     moq_at = _col(header, _MOQ_HEAD, taken)
     unit_at = _col(header, _UNIT_HEAD, taken)
+    category_at = next((k for k, h in enumerate(header) if k not in taken and k not in (moq_at, unit_at) and h.strip().strip(":").casefold() in _CATEGORY_HEADS), None)
     rows = [r for r in table[1:] if any((c or "").strip() for c in r)]
     if len(rows) > MAX_DRAFTS:
         out.notes.append({"code": "too_many"})
@@ -647,6 +652,9 @@ def drafts_from_table(style: str, table: list[list[str]]) -> Reading:
             draft["fee_paise"] = price
         else:
             draft["price_paise"] = price
+        category = " ".join((r[category_at] or "").split()) if category_at is not None and category_at < len(r) else ""
+        if 0 < len(category) <= 60:   # the sheet's own word; the web sends it to /categories/assign after the entry is saved
+            draft["category"] = category
         out.drafts.append(draft)
     if not out.drafts:
         out.unclear = True

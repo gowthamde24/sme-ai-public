@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (663)
+## Codes (664)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -261,6 +261,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invitation_not_pending` | 409 | main |  |  | That invitation was already used. |
 | `invoice_mail_limit` | 429 | credits | yes |  | This invoice was already e-mailed the most times allowed. Download it from the screen instead. |
 | `invoice_number_used` | 409 | main |  |  | That invoice number is already used. |
+| `items_not_set` | 422 | categories |  | reason, rows | Nothing was changed: some of these items are not there any more. |
 | `job_locked` | 409 | jobs |  |  | This was approved or set up in another way, so it cannot be changed here. |
 | `job_not_set_up` | 409 | jobs |  | blockers | This cannot start yet: something it needs is missing. |
 | `job_not_switchable` | 409 | jobs |  |  | This job has no switch: it works as long as it is set up. Change its settings instead. |

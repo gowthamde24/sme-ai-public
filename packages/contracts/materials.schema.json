@@ -829,6 +829,27 @@
       "title": "CalcTraceOut",
       "type": "object"
     },
+    "CategoryRef": {
+      "additionalProperties": false,
+      "description": "The shop's own category of an item (docs/contracts/categories.md).",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "CategoryRef",
+      "type": "object"
+    },
     "ChallanContactOut": {
       "additionalProperties": false,
       "properties": {
@@ -1946,6 +1967,17 @@
           ],
           "title": "Price Text"
         },
+        "category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CategoryRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "photo_count": {
           "title": "Photo Count",
           "type": "integer"
@@ -2088,6 +2120,17 @@
             }
           ],
           "title": "Price Text"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CategoryRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "photo_count": {
           "title": "Photo Count",

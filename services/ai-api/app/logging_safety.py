@@ -88,6 +88,7 @@ ROUTE_WORDS = frozenset(
         "pdf",
         "credit-note",
         "lists", "columns", "commit", "mappings", "starters", "employees",   # lists (28 Nov)
+        "categories", "proposals",   # the shop's own categories (28 Dec)
         "undo-price",   # POST /catalogue/items/{id}/undo-price (28 Nov)
         "phone-lines",   # GET /phone-lines (28 Nov)
         "extra-lines", "keep",   # more calls at once: buy, cancel, keep a line (26 Nov)

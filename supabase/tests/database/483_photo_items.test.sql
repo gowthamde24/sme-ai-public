@@ -104,8 +104,8 @@ declare
   v_def text;
 begin
   for p in select * from (values
-    (1, 'public.catalogue_search(uuid,text,text[],text[],text[],boolean,boolean,integer,integer,text,uuid,text)', 'p_item_kind not in (''saree'', ''material'')', 'p_item_kind not in (''saree'', ''material'', ''product'')'),
-    (2, 'public.catalogue_search(uuid,text,text[],text[],text[],boolean,boolean,integer,integer,text,uuid,text)', 'x.item_kind = p_item_kind)', 'x.item_kind = p_item_kind or (p_item_kind = ''saree'' and x.item_kind = ''product''))'),
+    (1, 'public.catalogue_search(uuid,text,text[],text[],text[],boolean,boolean,integer,integer,text,uuid,text,uuid,boolean)', 'p_item_kind not in (''saree'', ''material'')', 'p_item_kind not in (''saree'', ''material'', ''product'')'),
+    (2, 'public.catalogue_search(uuid,text,text[],text[],text[],boolean,boolean,integer,integer,text,uuid,text,uuid,boolean)', 'x.item_kind = p_item_kind)', 'x.item_kind = p_item_kind or (p_item_kind = ''saree'' and x.item_kind = ''product''))'),
     (3, 'app.catalogue_item_json(public.catalogue_items)', '''item_kind'', m.item_kind,', '''item_kind'', m.item_kind, ''description'', m.description,'),
     (4, 'public.phone_fact_pack(uuid)', '''stock'', c.stock_status) order by', '''stock'', c.stock_status) || case when c.item_kind = ''product'' then jsonb_build_object(''kind'', c.item_kind, ''description'', c.description) else ''{}''::jsonb end order by'),
     (5, 'public.phone_fact_pack(uuid)', 'x.occasions, x.stock_status, x.updated_at,', 'x.occasions, x.stock_status, x.item_kind, x.description, x.updated_at,'),
@@ -144,7 +144,8 @@ alter table public.catalogue_items add constraint catalogue_items_item_kind_chec
 alter table public.catalogue_items drop column description;
 select is((select count(*)::int from public.catalogue_items c join before_back b on b.j = to_jsonb(c)), (select count(*)::int from before_back), 'F1 every item is as it was');
 select is(pg_temp.saree('a_owner', 'a', 'saree', true) || pg_temp.saree('a_owner', 'a', 'another'), 'okok', 'F2 a saree is saved as before');
-select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'app') and p.prosrc like '%''product''%' and p.prosrc like '%catalogue_items%' and p.proname <> 'prices_set'), 0, 'F3 nothing reads a product any more (the one save for prices, 998865, knows the product limit; it is taken back with its own migration)');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'app') and p.prosrc like '%''product''%' and p.prosrc like '%catalogue_items%'
+            and p.proname not in ('prices_set', 'sell_category_assign', 'sell_category_material')), 0, 'F3 nothing reads a product any more (the one save for prices, 998865, knows the product limit; in the categories, 998866, "product" is any item of the catalogue; each is taken back with its own migration)');
 select is(pg_temp.scheduler('phone_fact_pack', 'a') -> 'catalogue' -> 0 ->> 'name', 'Maroon Kanchi pattu', 'F4 a call reads the shop');
 
 select * from finish();

@@ -1,6 +1,6 @@
 """What you sell, the four styles that are not products (25 Nov 2026; docs/contracts/what-you-sell.md). Behind JOBS (404 while it is off; the workspace door comes first, as for the other Jobs routes).
 
-  GET  /v1/tenants/{t}/what-you-sell?style=&limit=&cursor=      every member: `{style, items, next_cursor}` (at most 50 items; an entry is `{id, name, ...the style's fields}`)
+  GET  /v1/tenants/{t}/what-you-sell?style=&limit=&cursor=&category=<id>|none      every member: `{style, items, next_cursor}` (at most 50 items; an entry is `{id, name, ...the style's fields}`)
   PUT  /v1/tenants/{t}/what-you-sell/{style}/{id}                Owner, Admin (second factor when they turned the authenticator on): the whole entry; the SAME id again is a retry, never a second row; 422 `validation_error`
                                                                  with `fields`; only the Owner sets or changes an amount (403 for an Admin)
   POST /v1/tenants/{t}/what-you-sell/{style}/{id}/remove         Owner, Admin: soft remove (the API has no HTTP DELETE); removing twice is fine
@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
+from app.catalogue.service import category_args
 from app.errors import ApiError, not_found
 from app.jobs.routes import jobs_on
 from app.jobs.sell import STYLES, Style, check_entry
@@ -60,8 +61,9 @@ def _style(raw: str) -> str:
 
 
 @router.get("")
-def list_entries(ctx: AnyMember, jobs: JobsDep, style: Style, limit: Annotated[int, Query(ge=1, le=50)] = 50, cursor: Annotated[str | None, Query(max_length=120)] = None) -> JSONResponse:
-    out = _store(jobs).list(ctx.principal.token, ctx.tenant.id, style, limit, cursor)
+def list_entries(ctx: AnyMember, jobs: JobsDep, style: Style, limit: Annotated[int, Query(ge=1, le=50)] = 50, cursor: Annotated[str | None, Query(max_length=120)] = None, category: str | None = None) -> JSONResponse:
+    only = category_args(category)
+    out = _store(jobs).list(ctx.principal.token, ctx.tenant.id, style, limit, cursor, *([only] if only else []))
     return JSONResponse(out, headers={"Cache-Control": "private, no-cache"})
 
 

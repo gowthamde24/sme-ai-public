@@ -451,6 +451,13 @@ GET /v1/tenants/{tenant_id}/catalogue/products/{item_id}
 PUT /v1/tenants/{tenant_id}/catalogue/products/{item_id}
 GET /v1/tenants/{tenant_id}/catalogue/{item_id}/custom
 PUT /v1/tenants/{tenant_id}/catalogue/{item_id}/custom
+GET /v1/tenants/{tenant_id}/categories
+POST /v1/tenants/{tenant_id}/categories
+POST /v1/tenants/{tenant_id}/categories/assign
+PUT /v1/tenants/{tenant_id}/categories/order
+GET /v1/tenants/{tenant_id}/categories/proposals
+PUT /v1/tenants/{tenant_id}/categories/{category_id:uuid}
+POST /v1/tenants/{tenant_id}/categories/{category_id:uuid}/remove
 GET /v1/tenants/{tenant_id}/channels
 POST /v1/tenants/{tenant_id}/claims/{claim_id}/reviews
 GET /v1/tenants/{tenant_id}/commerce/connections

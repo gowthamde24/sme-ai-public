@@ -88,10 +88,11 @@ def list_items(
     price_band: str | None = None,
     in_stock: bool = False,
     include_inactive: bool = False,
+    category: str | None = None,
     after: str | None = None,
     limit: Limit = 20,
 ) -> CatalogueListOut:
-    """The catalogue, in a fixed order: in stock, few left, made to order, then by name. `colour`, `occasion` and `price_band` take one or several words separated by commas (any of them matches). Every member
+    """The catalogue, in a fixed order: in stock, few left, made to order, then by name. `colour`, `occasion` and `price_band` take one or several words separated by commas (any of them matches). `category` is the id of one of the shop's categories, or `none`. Every member
     reads; `include_inactive` is honoured for the Owner and Admin only. Only items with a photo are ever active."""
     if fabric is not None and fabric not in FABRICS:
         raise ApiError(422, "validation_error", "Invalid input.")
@@ -107,6 +108,7 @@ def list_items(
             include_inactive=include_inactive,
             limit=paging.ask(limit, 50),
             after=service.decode_cursor(after),
+            category=category,
         ),
     )
     rows, more = paging.cut(rows, limit, 50)
