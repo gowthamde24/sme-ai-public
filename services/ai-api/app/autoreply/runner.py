@@ -219,8 +219,9 @@ class AutoReplyRunner:
         prices = self._prices(token, item)
         if not asked(text, prices) or is_identity_question(text):
             return False
-        offered = prices.offered(text, *(str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)))
-        pick = point(item, offered, prices.closed)
+        earlier = [str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)]
+        offered = prices.offered(text, *earlier)
+        pick = prices.meant(point(item, offered, prices.closed), offered, text, earlier)
         chosen = prices.chosen(pick, offered)
         reply = prices.reply(text, chosen, general=pick is not None and pick.general, photos=self._has_photos(token, item, chosen))
         if reply is None or len(reply.text) > MAX_REPLY_CHARS:

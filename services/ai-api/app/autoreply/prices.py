@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.agents.register.address import clean
@@ -198,6 +198,7 @@ class Pick:
     general: bool = False                # no particular thing: "what are your prices?"
     other_topic: bool = True             # the message holds something else too
     not_saved: bool = True               # a thing is named that is not in the list
+    kind: str = ""                       # set by code (Prices.meant): the general word they used ("saree"), whose things come first
 
 
 def _whole(value: Any) -> int | None:
@@ -231,6 +232,44 @@ def _entry(row: Mapping[str, Any], is_range: bool) -> Entry | None:
     if high == low:
         is_range, high = False, None
     return Entry(name, category, label, kind, low, high, is_range, gst, _phrase(name, category))
+
+
+# the general words for what shops sell, in the languages and spellings customers use; one of them alone never means ONE item. te, hi and kn are drafts: a word that is missing leaves it to the model
+_KINDS = {kind: _rx(words) for kind, words in {
+    "saree": r"sar(?:ee|i|ie)s?|saadi\w*|sadi(?:yo\w*|yan|ya)|cheera\w*|cheeral\w*|chiral\w*|seere\w*|చీర.*|శారీ.*|సారీ.*|साड[ीि].*|ಸೀರೆ.*|ಸಾರಿ.*",
+    "cloth": r"cloths?|clothes|fabrics?|materials?|battal\w*|batta|kapd[aeo]\w*|kapad[ae]|batte\w*|బట్ట.*|క్లాత్.*|ఫ్యాబ్రిక్.*|कपड.*|फैब्रिक.*|ಬಟ್ಟೆ.*|ಕ್ಲಾತ್.*|ಫ್ಯಾಬ್ರಿಕ್.*",
+    "class": r"class(?:es)?|courses?|taragat\w*|తరగత.*|క్లాస్.*|క్లాసు.*|కోర్స.*|क्लास.*|कक्षा.*|कोर्स.*|ತರಗತಿ.*|ಕ್ಲಾಸ್.*|ಕೋರ್ಸ್.*",
+    "treatment": r"treatments?|chikits\w*|ilaa?j|చికిత్స.*|ట్రీట్.*|इलाज|ट्रीटमेंट.*|ಚಿಕಿತ್ಸೆ.*|ಟ್ರೀಟ್.*",
+    "service": r"services?|repairs?|repairing|సర్వీస.*|రిపేర.*|सर्विस.*|रिपेयर.*|ಸರ್ವಿಸ.*|ರಿಪೇರಿ.*",
+    "dress": r"dress(?:es)?|డ్రెస్.*|ड्रेस.*|ಡ್ರೆಸ್.*",
+    "item": r"items?|products?|things?|collections?|varieties|variety|models?|ఐటమ్.*|ఐటెమ్.*|వెరైటీ.*|కలెక్షన్.*|మోడల్.*|आइटम.*|चीज.*|कलेक्शन.*|मॉडल.*|ಐಟಂ.*|ಐಟಮ್.*|ಕಲೆಕ್ಷನ್.*|ಮಾಡೆಲ್.*",
+}.items()}
+# words of a price question that name nothing. Not here on purpose: "this", "that" (they mean a thing of the talk before)
+_FILLERS = frozenset(_plain("""
+a an the of for in on at to and or your you u ur yours our what whats which is are do does have has can could will would i we me us my need want know like see tell give share say send show please pls plz hi hii hello hey namaste dear good morning evening all any some
+different various each per one range ranges start starting starts from details detail list much how price prices rate rates cost costs fee fees charge charges here there with now today shop
+మీ మీది మీరు మాకు నాకు మన దగ్గర వద్ద లో అన్ని అన్నీ ఏంటి ఏమిటి ఎంత ఎంతో ఎలా ఉన్నాయి ఉంది ఉంటాయి ఉంటుంది ఉంటుందండి ఉన్నాయండి చెప్పండి చెప్పు చెప్పగలరా పంపండి పెట్టండి కావాలి తెలుసుకోవాలి అండి అండీ ప్లీజ్ దయచేసి నమస్తే నమస్కారం హలో హాయ్ కి కు నుంచి రేంజ్ లిస్ట్ ఒక ఒక్క ఒక్కో షాప్ షాపులో
+आपके आपकी आपका यहाँ यहां पास में की का के को क्या है हैं हो कितने कितना कितनी से तक सब सभी सारे सारी बताइए बताओ बताएं बताये बताना दीजिए भेजिए भेजो चाहिए मुझे हमें जी प्लीज नमस्ते नमस्कार हेलो हैलो रेंज लिस्ट दुकान एक कैसे कौन सी सा
+ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ನನಗೆ ನಮಗೆ ಹತ್ತಿರ ಎಲ್ಲಾ ಎಲ್ಲ ಏನು ಎಷ್ಟು ಎಷ್ಟಿದೆ ಇದೆ ಇವೆ ಇರುತ್ತೆ ಆಗುತ್ತೆ ಹೇಳಿ ಹೇಳ್ತೀರಾ ಕಳಿಸಿ ಬೇಕು ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ಹಲೋ ರೇಂಜ್ ಲಿಸ್ಟ್ ಗೆ ಯಿಂದ ಅಂಗಡಿ ಅಂಗಡಿಯಲ್ಲಿ ಒಂದು ಹೇಗೆ
+mee meeru meedi maaku naaku naku mana daggara dagara lo anni enti emiti entha enta yentha yenta ela unnayi undi untundi untayi cheppandi cheppu pampandi pettandi kavali andi namaskaram ki ku nunchi oka
+aap aapke aapki aapka yahan yaha paas mein me ka ke ko kya hai hain ho kitne kitna kitni se tak sab sabhi saare saari batao bataiye bataye batana dijiye bhejo bhejiye chahiye mujhe hume ji ek kaise kaun si sa
+nimma nimmalli nanage namage hattira ella yella enu yenu eshtu yeshtu estu ide idhe ive iratte agutte aagutte heli helri kalisi beku dayavittu ge inda angadi ondu hege""").split())
+
+
+def _kinds(text: str) -> set[str]:
+    """The words of a name or a text, the general ones as their one name ("చీరలు", "cheeralu" = "saree")."""
+    return {next((kind for kind, rx in _KINDS.items() if rx.fullmatch(w)), w) for w in _key(text).split()}
+
+
+def _last_word(name: str) -> str:
+    return next((w for w in reversed(_key(name).split()) if not w.isdecimal()), "")
+
+
+def _left_to_say(text: str) -> set[str]:
+    """What a price question is about: its words without the price words and those that name nothing."""
+    t = _HOW_MUCH.sub(" ", _HOW_MANY_RUPEES.sub(" ", _asking(text)))
+    words = [w for w in _key(t).split() if not (m := _NOUN.search(w)) or m.start() > 0]
+    return _kinds(" ".join(w for w in words if w not in _FILLERS))
 
 
 def _thing(one: Entry) -> tuple[str, str, str | None]:
@@ -289,13 +328,34 @@ class Prices:
 
         return {f"p{i}": one for i, one in enumerate(sorted(self.entries, key=lambda one: (-near(one), not one.is_range))[:MAX_SHOWN], 1)}
 
+    def meant(self, pick: Pick | None, offered: Mapping[str, Entry], text: str, earlier: Iterable[str] = ()) -> Pick | None:
+        """The model's answer, put right where a question has only the general word for what the shop sells ("mee cheerala dharalu", "class fees"): that is no single item, although one saved name may hold the word.
+        A word that only several names share ("chair" of two chairs) means all of those. A word we do not know, "this one", or a thing the talk was already about: as the model said."""
+        if pick is None or pick.general or not pick.ids or any(i not in offered for i in pick.ids):
+            return pick
+        words = _left_to_say(text)
+        picked = [offered[i] for i in pick.ids]
+        if not words or any(words in (_kinds(one.name), _kinds(f"{one.name} {one.category}")) for one in self.entries):   # "Consultation fee?": the whole name
+            return pick
+        before = _kinds(" ".join(earlier))
+        if any((_kinds(one.name) - words) & before for one in picked):
+            return pick
+        if words <= _KINDS.keys():
+            return replace(pick, ids=(), general=True, kind=min(words))
+        if len(words) == 1 and len(pick.ids) == 1:
+            word = next(iter(words))
+            alike = tuple(i for i, one in offered.items() if _last_word(one.name) == word)
+            if len({offered[i].name for i in alike}) > 1:
+                return replace(pick, ids=alike[:MAX_PICKS])
+        return pick
+
     def chosen(self, pick: Pick | None, offered: Mapping[str, Entry]) -> tuple[Entry, ...]:
         """What the reply names; empty: no price is told. Only a sure "yes", nothing else in the message, and only ids of the list."""
         if pick is None or pick.asks_price != "yes" or pick.other_topic or pick.not_saved or (pick.general == bool(pick.ids)):
             return ()
         if pick.general:
             some: list[Entry] = []
-            for one in sorted(self.entries, key=lambda one: not one.is_range):
+            for one in sorted(self.entries, key=lambda one: (not one.is_range, pick.kind not in _kinds(one.name))):
                 if len(some) < MAX_PICKS and sum(x.amounts for x in some) + one.amounts <= MAX_AMOUNTS:
                     some.append(one)
             return tuple(some)
@@ -385,11 +445,18 @@ def pick_prompt(business: str, offered: Mapping[str, Entry], notes: Iterable[str
         'Answer with ONLY a JSON object: {"asks_price": "yes" | "no" | "unsure", "means": a list of ids | "general", "not_saved": true | false, "other_topic": true | false}.',
         '"asks_price": "yes" only when the customer asks NOW what something costs because they may want it. "no" when a price, a fee or a rate is only mentioned: they paid it, they want a receipt, they return or complain about something, they say not to send prices, they say the price is fine or too high. '
         '"unsure" for everything else, for a dealer or another shop that asks, and when the owner\'s notes say that prices are not told.',
-        '"means": the ids of what they ask about, at most 5; look at the earlier messages to understand "this one". A word for several listed things ("sarees") means those. Only when the list has exactly what they ask for: "Silk Dupatta" or "Soft Silk" is NOT "Silk". '
-        'A thing with several prices ("admission fee", "yearly fee"): the one they name, or all of them. "general" only when no particular thing is asked for, now or earlier ("what are your prices?"). An empty list when it is not in the list or you do not know.',
+        '"means": the ids of what they ask about, at most 5; look at the earlier messages to understand "this one". A narrower word that several names hold ("cotton") means all of those. Only when the list has exactly what they ask for: "Silk Dupatta" or "Soft Silk" is NOT "Silk". '
+        'A thing with several prices ("admission fee", "yearly fee"): the one they name, or all of them. "general" when no particular thing is asked for ("what are your prices?"), and ALSO when they use only the general word for what the shop sells, one or many: "saree prices", "mee cheerala dharalu", "साड़ियों के रेट", "ತರಗತಿ ಫೀಸ್", "treatment cost". That is "general" even when one name of the list holds that word: "sarees" is NOT "Cotton Saree". An empty list when it is not in the list or you do not know.',
         '"not_saved": true when the customer names ANY thing, now or as "this one" in the earlier messages, that is not in the list, in whatever language or spelling ("Laptop price?" to a tea shop, "root canal price?" when only a consultation is listed). Never point at something else instead. False only when everything they name is in the list, or they name nothing.',
         '"other_topic": true when the last message holds anything besides a greeting and the question what it costs: a discount, a quantity, tax, delivery, a day or a visit, stock, photos, colours, a complaint, an order, any second question.',
     ])
+
+
+# the same shape for the API (output_config.format, https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
+PICK_SCHEMA: dict[str, Any] = {
+    "type": "object", "additionalProperties": False, "required": ["asks_price", "means", "not_saved", "other_topic"],
+    "properties": {"asks_price": {"type": "string", "enum": ["yes", "no", "unsure"]}, "means": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string", "enum": ["general"]}]}, "not_saved": {"type": "boolean"}, "other_topic": {"type": "boolean"}},
+}
 
 
 def read_pick(data: Any) -> Pick | None:
