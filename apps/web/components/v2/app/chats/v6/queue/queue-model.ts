@@ -27,7 +27,7 @@ export const CAN_SEND: readonly QView[] = ["idle", "sent"];
 export const LIVE: readonly QView[] = ["waiting", "sending", "held"];
 
 /** The outbox's reasons for "a person has to say OK first" (services/ai-api outbox: `needs_approval`); every other reason of a `failed` means that it did not go. */
-const NEEDS_OK: readonly string[] = ["money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "no_inbound_window", "auto_off", "not_confirmed"];
+const NEEDS_OK: readonly string[] = ["money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "no_inbound_window", "auto_off", "not_confirmed", "gst_not_said", "gst_unclear", "two_prices", "name_silenced", "wholesale", "other_unit", "changed"];
 export const isHeld = (q: QueuedMessage): boolean => q.status === "failed" && q.failureCode !== null && NEEDS_OK.includes(q.failureCode);
 export const isStop = (q: QueuedMessage): boolean => q.status === "cancelled" && q.failureCode === "stopped_by_customer";
 /** The refusals the API gives only after it looked for this id and did not have it: the message was surely never made. Any other refusal leaves that open. */

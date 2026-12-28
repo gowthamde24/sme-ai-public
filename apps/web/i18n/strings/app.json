@@ -8117,11 +8117,88 @@
    "kn": "draft"
   }
  },
+ "outbox.reason.gst_not_said": {
+  "en": "Only one answer is missing: whether your prices include GST.",
+  "te": "ఒక్క జవాబు మాత్రమే లేదు: మీ ధరల్లో GST కలిసి ఉందా లేదా.",
+  "hi": "सिर्फ़ एक जवाब बाकी है: आपके दामों में GST शामिल है या नहीं।",
+  "kn": "ಒಂದು ಉತ್ತರ ಮಾತ್ರ ಬಾಕಿ ಇದೆ: ನಿಮ್ಮ ಬೆಲೆಗಳಲ್ಲಿ GST ಸೇರಿದೆಯೇ ಇಲ್ಲವೇ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.gst_unclear": {
+  "en": "The GST of this price is not clear.",
+  "te": "ఈ ధరకి GST స్పష్టంగా లేదు.",
+  "hi": "इस दाम का GST साफ़ नहीं है।",
+  "kn": "ಈ ಬೆಲೆಯ GST ಸ್ಪಷ್ಟವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.two_prices": {
+  "en": "This item has two different prices.",
+  "te": "ఈ వస్తువుకి రెండు వేర్వేరు ధరలు ఉన్నాయి.",
+  "hi": "इस चीज़ के दो अलग दाम हैं।",
+  "kn": "ಈ ವಸ್ತುವಿಗೆ ಎರಡು ಬೇರೆ ಬೇರೆ ಬೆಲೆಗಳಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.name_silenced": {
+  "en": "Another price with this name is not clear.",
+  "te": "ఇదే పేరుతో ఉన్న మరో ధర స్పష్టంగా లేదు.",
+  "hi": "इसी नाम का एक और दाम साफ़ नहीं है।",
+  "kn": "ಇದೇ ಹೆಸರಿನ ಇನ್ನೊಂದು ಬೆಲೆ ಸ್ಪಷ್ಟವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.wholesale": {
+  "en": "This is a wholesale price.",
+  "te": "ఇది హోల్‌సేల్ ధర.",
+  "hi": "यह थोक का दाम है।",
+  "kn": "ಇದು ಸಗಟು ಬೆಲೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.other_unit": {
+  "en": "The customer asked for another unit than the saved price.",
+  "te": "కస్టమర్ అడిగిన యూనిట్ సేవ్ చేసిన ధర యూనిట్ కంటే వేరుగా ఉంది.",
+  "hi": "ग्राहक ने सेव किए दाम से अलग यूनिट माँगी है।",
+  "kn": "ಗ್ರಾಹಕರು ಉಳಿಸಿದ ಬೆಲೆಗಿಂತ ಬೇರೆ ಯೂನಿಟ್ ಕೇಳಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.changed": {
+  "en": "A price, name, unit or GST changed while this was written. Check it, then send.",
+  "te": "ఇది రాస్తున్నప్పుడు ధర, పేరు, యూనిట్ లేదా GST మారింది. చూసి, తర్వాత పంపండి.",
+  "hi": "इसे लिखते समय दाम, नाम, यूनिट या GST बदल गया। देखें, फिर भेजें।",
+  "kn": "ಇದನ್ನು ಬರೆಯುವಾಗ ಬೆಲೆ, ಹೆಸರು, ಯೂನಿಟ್ ಅಥವಾ GST ಬದಲಾಗಿದೆ. ನೋಡಿ, ನಂತರ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "outbox.reason.other": {
-  "en": "A rule of the business holds it",
-  "te": "బిజినెస్ రూల్ ఒకటి దీన్ని ఆపింది",
-  "hi": "बिज़नेस का एक नियम इसे रोके हुए है",
-  "kn": "ಬಿಸಿನೆಸ್‌ನ ಒಂದು ರೂಲ್ ಇದನ್ನು ತಡೆದಿದೆ",
+  "en": "This waits for you",
+  "te": "ఇది మీ కోసం వేచి ఉంది",
+  "hi": "यह आपके इंतज़ार में है",
+  "kn": "ಇದು ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
