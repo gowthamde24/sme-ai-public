@@ -210,18 +210,6 @@ def import_mappings(list_id: uuid.UUID, ctx: AnyMember, runtime: RuntimeDep) -> 
     return _json(_run(_repo(runtime).mappings, ctx.principal.token, ctx.tenant.id, list_id))
 
 
-def _shop_words(runtime: Runtime, ctx: TenantContext) -> list[str]:
-    """The names of the shop's categories; a failed read only means that a new word keeps the sheet's spelling."""
-    categories = getattr(runtime, "categories", None)
-    if categories is None:
-        return []
-    try:
-        return [str(c["name"]) for c in categories.all(ctx.principal.token, ctx.tenant.id).get("items") or []]
-    except Exception as exc:  # noqa: BLE001 - only the class is logged
-        logger.warning("lists: the categories were not read (%s)", exc.__class__.__name__)
-        return []
-
-
 @router.post("/{list_id}/import/preview")
 def import_preview(list_id: uuid.UUID, body: PreviewIn, ctx: OwnerAdminStrong, runtime: RuntimeDep) -> JSONResponse:
     """The file's table matched to this list's columns: nothing is saved. The owner corrects it on the screen and sends the rows to /import/commit."""
@@ -232,7 +220,7 @@ def import_preview(list_id: uuid.UUID, body: PreviewIn, ctx: OwnerAdminStrong, r
     the_list = _run(repo.get, token, tenant, list_id)
     saved = _run(repo.mappings, token, tenant, list_id).get("mappings", [])
     table, _ = sell_read.load_table(runtime, ctx, body.file_id)
-    got = importer.propose(the_list, table, mapping=body.mapping, saved=saved, shop_words=_shop_words(runtime, ctx))
+    got = importer.propose(the_list, table, mapping=body.mapping, saved=saved)
     return _json({"mapping": got.mapping, "rows": got.rows, "notes": got.notes, "unclear": got.unclear})
 
 

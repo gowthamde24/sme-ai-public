@@ -1,7 +1,7 @@
 """Turn the table of a file into rows of a list (28 Nov 2026, lists slice 3). All CODE, no model: each heading of the file is matched to a column of the list (a remembered mapping first, then the column's own label, then a few plain
 words for each role), each cell is converted to what its column holds, and what cannot be converted is left EMPTY with a note (never guessed). Nothing is saved here: the owner checks the proposal and sends the rows to the commit.
 
-Notes (closed): name_missing (row), cell_unreadable (row, column), category_added (row, column: a word the Category column does not have yet; the commit adds it, 20 words at most), too_many (more than 1,000 rows: the first 1,000), unreadable (no usable table)."""
+Notes (closed): name_missing (row), cell_unreadable (row, column), too_many (more than 1,000 rows: the first 1,000), unreadable (no usable table)."""
 
 # ruff: noqa: E501
 
@@ -13,12 +13,9 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.categories.words import spelling
 from app.jobs.sell_read import paise_of
 
 MAX_ROWS = 1000
-MAX_CHOICES = 20
-MAX_CHOICE = 40
 NAME_WORDS = ("name", "item", "item name", "product", "product name", "title", "description of goods", "particulars", "design", "article", "saree", "service", "course")
 ROLE_WORDS: dict[str, tuple[str, ...]] = {
     "price": ("price", "rate", "mrp", "amount", "cost", "fee", "fees", "charge", "rs", "selling price", "wholesale price", "retail price"),
@@ -136,8 +133,7 @@ def _convert(column: dict[str, Any], raw: str) -> tuple[Any, bool]:
     return None, False   # photo: not imported from a file
 
 
-def propose(list_json: dict[str, Any], table: list[list[str]], *, mapping: dict[str, str | None] | None = None, saved: list[dict[str, Any]] | None = None, shop_words: list[str] | None = None) -> Proposal:
-    """`shop_words`: the shop's own categories (docs/contracts/categories.md), so that a new word of the sheet is written as the shop writes it."""
+def propose(list_json: dict[str, Any], table: list[list[str]], *, mapping: dict[str, str | None] | None = None, saved: list[dict[str, Any]] | None = None) -> Proposal:
     out = Proposal()
     if len(table) < 2:
         out.unclear = True
@@ -163,7 +159,6 @@ def propose(list_json: dict[str, Any], table: list[list[str]], *, mapping: dict[
         out.notes.append({"code": "unreadable"})
         return out
     by_key = {c["key"]: c for c in columns}
-    held = next((list(c.get("choices") or []) for c in columns if c.get("role") == "category"), [])   # the category words, with the new ones of this sheet
     body = [r for r in table[1:] if any((c or "").strip() for c in r)]
     if len(body) > MAX_ROWS:
         out.notes.append({"code": "too_many"})
@@ -177,19 +172,7 @@ def propose(list_json: dict[str, Any], table: list[list[str]], *, mapping: dict[
             key = chosen.get(h)
             if not key or key == "name":
                 continue
-            raw = r[i] if i < len(r) else ""
-            if by_key[key].get("role") == "category":
-                word = " ".join((raw or "").split())
-                value, ok = spelling(word, held) if word else None, True
-                if word and value is None:
-                    new = spelling(word, shop_words or []) or word
-                    ok = len(new) <= MAX_CHOICE and len(held) < MAX_CHOICES
-                    if ok:
-                        held.append(new)
-                        value = new
-                        out.notes.append({"code": "category_added", "row": n, "column": key})
-            else:
-                value, ok = _convert(by_key[key], raw)
+            value, ok = _convert(by_key[key], r[i] if i < len(r) else "")
             if not ok:
                 out.notes.append({"code": "cell_unreadable", "row": n, "column": key})
             elif value is not None:

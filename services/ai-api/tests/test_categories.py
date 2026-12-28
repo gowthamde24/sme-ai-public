@@ -12,7 +12,6 @@ from app.autoreply.list_facts import facts_from
 from app.categories.repository import CategoryRefused
 from app.categories.words import proposals, spelling
 from app.jobs.sell_read import drafts_from_table
-from app.sell_lists import importer
 from app.telephony import fact_pack
 from tests.catalogue_fakes import FakeCatalogue, item_row
 from tests.fakes import TENANT_A, auth, make_client
@@ -105,7 +104,8 @@ def test_assign_by_id_by_name_and_out_of_a_category(w: tuple[Any, FakeCategories
         assert client.post(f"{URL}/assign", json={"to": to, "items": ITEMS}, headers=auth("a_owner")).status_code == 200
         assert repo.calls[-1] == ("assign", *sent, ITEMS)
     calls = len(repo.calls)
-    for bad in ({"items": ITEMS}, {"to": {}, "items": ITEMS}, {"to": {"id": K1, "name": "x"}, "items": ITEMS}, {"to": None, "items": []}, {"to": None, "items": [{"kind": "row", "id": I1}]}, {"to": None, "items": ITEMS * 201}, {"to": {"name": "a" * 61}, "items": ITEMS}):
+    wrong: list[dict[str, Any]] = [{"items": ITEMS}, {"to": {}, "items": ITEMS}, {"to": {"id": K1, "name": "x"}, "items": ITEMS}, {"to": None, "items": []}, {"to": None, "items": [{"kind": "row", "id": I1}]}, {"to": None, "items": ITEMS * 201}, {"to": {"name": "a" * 61}, "items": ITEMS}]
+    for bad in wrong:
         assert client.post(f"{URL}/assign", json=bad, headers=auth("a_owner")).status_code == 422, bad
     assert len(repo.calls) == calls, "a forgotten `to` never empties a category"
 
@@ -146,21 +146,6 @@ def test_proposals_work_for_any_business_and_any_script() -> None:
     got = proposals({"yours": [], "lists": ["Root canal", "కాంచీపురం పట్టు", "Class 10"], "starters": [], "items": [_item("Root canal, front tooth", kind="entry"), _item("కాంచీపురం పట్టు ఎరుపు"), _item("Class 10 maths"), _item("Class 100")]})
     assert [[p["name"] for p in w["products"]] for w in got["words"]] == [["Root canal, front tooth"], ["కాంచీపురం పట్టు ఎరుపు"], ["Class 10 maths"]]
     assert spelling("ROOT  canal", ["Cotton"], ["Root canal"]) == "Root canal" and spelling("x", ["Cotton"]) is None
-
-
-CAT = {"id": "l", "columns": [{"key": "cat", "label": "Category", "type": "choice", "role": "category", "choices": ["Cotton"]}]}
-
-
-def test_a_sheets_new_word_joins_the_lists_category_column() -> None:
-    table = [["Item", "Type"], ["A", "COTTON"], ["B", "kanchipuram  pattu"], ["C", "Kanchipuram Pattu"], ["D", "Uppada"], ["E", ""], ["F", "x" * 41]]
-    got = importer.propose(CAT, table, shop_words=["Kanchipuram pattu"])
-    assert [r["cells"].get("cat") for r in got.rows] == ["Cotton", "Kanchipuram pattu", "Kanchipuram pattu", "Uppada", None, None]
-    assert got.notes == [{"code": "category_added", "row": 2, "column": "cat"}, {"code": "category_added", "row": 4, "column": "cat"}, {"code": "cell_unreadable", "row": 6, "column": "cat"}]
-
-
-def test_a_list_never_gets_more_than_twenty_words() -> None:
-    got = importer.propose(CAT, [["Item", "Category"], *[[f"i{n}", f"w{n}"] for n in range(25)]])
-    assert sum(n["code"] == "category_added" for n in got.notes) == 19 and sum(n["code"] == "cell_unreadable" for n in got.notes) == 6
 
 
 def test_a_draft_carries_the_sheets_category_only_under_a_heading_that_is_the_word() -> None:

@@ -1,5 +1,5 @@
 -- Migration 20261231998866: the shop's own categories.  A who may do what   B names, the limit, the order   C many items at once, all or nothing   D the item and entry lists   E lists of the shop (same word)   F remove
---   G what a call may know   H a sheet's new words   I the material of the proposals   J rights
+--   G what a call may know   H a sheet's import is as before   I the material of the proposals   J rights
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -73,6 +73,10 @@ select is(pg_temp.go('a_owner', 'sell_category_assign', a), '"ERR:22023"'::jsonb
   from unnest(array['null, null, ''[]''', 'null, '' '', ''[{"kind": "product", "id": "' || tests.rid('i1') || '"}]''', 'null, null, ''[{"kind": "row", "id": "' || tests.rid('i1') || '"}]''', 'null, null, ''[{"kind": "product", "id": "x"}]''', 'null, null, ''{}''']) a;
 select is(pg_temp.go('a_owner', 'sell_category_assign', format('%L, null, %L', gen_random_uuid(), jsonb_build_array(jsonb_build_object('kind', 'product', 'id', tests.rid('i1'))))), '"ERR:23503"'::jsonb, 'C9: an unknown category');
 
+update public.catalogue_items set category_id = null, colours = '{red,gold}' where id = tests.rid('i2');
+select is((select updated_at from public.catalogue_items where id = tests.rid('i2')), now(), 'C10: with another change in the same write it is a change of the item');
+update public.catalogue_items set category_id = tests.rid('k1') where id = tests.rid('i2');
+
 -- D
 select is(pg_temp.go('a_viewer', 'catalogue_get', format('%L', tests.rid('i1'))) -> 'category', jsonb_build_object('id', tests.rid('k1'), 'name', 'Kanchipuram pattu'), 'D1: an item carries its category');
 select is(pg_temp.go('a_viewer', 'catalogue_get', format('%L', tests.rid('i3'))) -> 'category', 'null'::jsonb, 'D2: or null');
@@ -108,15 +112,31 @@ select is((select choices from public.sell_list_columns where id = tests.rid('c1
 select is((select cells ->> 'cat' from public.sell_list_rows where id = tests.rid('r1')) || '/' || (select cells ->> 'cat' from public.sell_list_rows where id = tests.rid('r2')), 'Kanchi silk/Cotton', 'E3: and its lines; the others stay');
 select is(pg_temp.go('a_owner', 'sell_category_rename', format('%L, %L', tests.rid('k1'), n)), to_jsonb('ERR:' || c), 'E4: refused: ' || n) from (values ('Cotton', 'SM965'), ('dharmavaram PATTU', 'SM965'), (repeat('Long ', 9), 'SM968'), ('', '22023')) t(n, c);
 select is(pg_temp.go('a_owner', 'sell_category_rename', format('%L, %L', tests.rid('k2'), repeat('L', 60))) ->> 'name', repeat('L', 60), 'E5: a word no list uses may be long');
+-- a line whose word the column's choices do not hold any more; and a list of people with the same words
+set local session_replication_role = replica;
+insert into public.sell_categories (id, tenant_id, name, created_by) values (tests.rid('kg'), tests.tid('a'), 'Gold club', tests.uid('a_owner')), (tests.rid('kd'), tests.tid('a'), 'Mysore', tests.uid('a_owner'));
+insert into public.sell_list_rows (id, tenant_id, list_id, name, cells, active, created_by) values
+  (tests.rid('r4'), tests.tid('a'), tests.rid('l1'), 'Dropped word', '{"cat": "MYSORE"}', true, tests.uid('a_owner')), (tests.rid('r5'), tests.tid('a'), tests.rid('l1'), 'Dropped word, hidden', '{"cat": "Mysore"}', false, tests.uid('a_owner')),
+  (tests.rid('r6'), tests.tid('a'), tests.rid('l1'), 'Another dropped word', '{"cat": "Banaras"}', true, tests.uid('a_owner'));
+set local session_replication_role = origin;
+select is((select x ->> 'list_items' from jsonb_array_elements(pg_temp.go('a_owner', 'sell_categories_list') -> 'items') x where x ->> 'name' = 'Mysore'), '1', 'E6: a dropped word is counted');
+select is(pg_temp.go('a_owner', 'sell_category_rename', format('%L, %L', tests.rid('kd'), 'banaras')), '"ERR:SM965"'::jsonb, 'E7: and never made one with another word of the lines');
+select is(pg_temp.go('a_owner', 'sell_category_rename', format('%L, %L', tests.rid('kd'), repeat('L', 41))), '"ERR:SM968"'::jsonb, 'E8: nor made too long for a line');
+select is(pg_temp.go('a_owner', 'sell_category_rename', format('%L, %L', tests.rid('kd'), 'Mysore silk')) ->> 'list_items', '1', 'E9: renamed, and still counted');
+select is((select array_agg(cells ->> 'cat' order by name) from public.sell_list_rows where id in (tests.rid('r4'), tests.rid('r5'))), array['Mysore silk', 'Mysore silk'], 'E10: the lines with it, hidden ones too');
+select is((select choices from public.sell_list_columns where id = tests.rid('c1')), array['Kanchi silk', 'Cotton'], 'E11: the choices stay as the shop has them');
+select is((select x ->> 'list_items' from jsonb_array_elements(pg_temp.go('a_owner', 'sell_categories_list') -> 'items') x where x ->> 'name' = 'Gold club'), '0', 'E12: a list of people is not counted');
+select is(pg_temp.go('a_owner', 'sell_category_rename', format('%L, %L', tests.rid('kg'), 'Silver club')) ->> 'name', 'Silver club', 'E13: the category gets its new name');
+select is((select choices[1] from public.sell_list_columns where id = tests.rid('c2')) || '/' || (select cells ->> 'cat' from public.sell_list_rows where id = tests.rid('r3')), 'Gold club/Gold club', 'E14: and the list of people keeps its word');
 
 -- H
-select is(pg_temp.go('a_owner', 'sell_rows_import', format('%L, %L', tests.rid('l1'), '[{"name": "New one", "cells": {"cat": "Uppada"}}, {"name": "Two", "cells": {"cat": "Cotton"}}]')), '{"created": 2, "updated": 0}'::jsonb, 'H1: a new word of a sheet is taken');
-select is((select choices from public.sell_list_columns where id = tests.rid('c1')), array['Kanchi silk', 'Cotton', 'Uppada'], 'H2: at the end');
-select is(pg_temp.go('a_owner', 'sell_rows_import', format('%L, %L', tests.rid('l1'), (select jsonb_agg(jsonb_build_object('name', 'n' || g, 'cells', jsonb_build_object('cat', 'w' || g))) from generate_series(1, 18) g))), '"ERR:SM848"'::jsonb, 'H3: never more than 20 words: the whole import is refused');
-select is((select cardinality(choices) from public.sell_list_columns where id = tests.rid('c1')), 3, 'H4: and nothing stays of it');
+select is(pg_temp.go('a_owner', 'sell_rows_import', format('%L, %L', tests.rid('l1'), '[{"name": "Two", "cells": {"cat": "Cotton"}}, {"name": "New one", "cells": {"cat": "Uppada"}}]')), '"ERR:SM848"'::jsonb, 'H1: a word the column does not have refuses the import, as before');
+select is((select choices from public.sell_list_columns where id = tests.rid('c1')), array['Kanchi silk', 'Cotton'], 'H2: the choices are untouched');
+select is((select count(*) from public.sell_list_rows where tenant_id = tests.tid('a') and name in ('Two', 'New one')), 0::bigint, 'H3: and nothing is written');
+select is(pg_temp.go('a_owner', 'sell_rows_import', format('%L, %L', tests.rid('l1'), '[{"name": "Two", "cells": {"cat": "Cotton"}}]')), '{"created": 1, "updated": 0}'::jsonb, 'H4: a word it has goes in');
 
 -- I
-select ok(m -> 'lists' = '["Kanchi silk", "Cotton", "Uppada"]'::jsonb and m -> 'starters' ? 'Silk' and position('Gold club' in m::text) = 0, 'I1: the lists'' words and the business type''s; never those of a list of people'),
+select ok(m -> 'lists' = '["Kanchi silk", "Cotton"]'::jsonb and m -> 'starters' ? 'Silk' and position('Gold club' in m::text) = 0, 'I1: the lists'' words and the business type''s; never those of a list of people'),
        is(m -> 'possible_same' -> 0, jsonb_build_object('product', jsonb_build_object('id', tests.rid('i1'), 'name', 'Bridal red'), 'list', jsonb_build_object('id', tests.rid('l1'), 'name', 'Sarees'), 'row', jsonb_build_object('id', tests.rid('r1'), 'name', 'BRIDAL Red')), 'I2: the same name in both places'),
        is(m -> 'items', '[]'::jsonb, 'I3: every item has a category here')
   from pg_temp.go('a_owner', 'sell_category_material') m;
@@ -137,7 +157,7 @@ set local session_replication_role = origin;
 select is(pg_temp.go('b_owner', 'sell_category_create', format('%L, %L', gen_random_uuid(), 'One more'), 'b'), '"ERR:SM966"'::jsonb, 'K1: at most 60');
 
 -- J
-select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('category_key', 'category_error', 'category_writer', 'sell_category_ref', 'sell_category_lines', 'sell_categories_json', 'sell_category_one', 'sell_category_add', 'sell_list_take_words', 'phone_categories')
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('category_key', 'category_error', 'category_writer', 'sell_category_ref', 'sell_category_lines', 'sell_categories_json', 'sell_category_one', 'sell_category_add', 'phone_categories')
             and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint, 'J1: the helpers stay internal');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'sell_categor%' or p.proname in ('catalogue_search', 'sell_entry_list'))
             and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute') and p.proconfig::text like '%search_path=%'), 9::bigint, 'J2: the doors: signed-in only, with a fixed search_path, and one version of each');

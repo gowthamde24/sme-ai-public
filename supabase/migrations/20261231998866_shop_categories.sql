@@ -3,7 +3,7 @@
 --   1. public.sell_categories (at most 60 live ones; unique without case and spaces) and category_id (or none) on catalogue_items and sell_entries. A list of the shop ("Your lists") keeps the word in its Category column: the same word
 --      (without case and spaces) IS the category: counted with it and renamed with it.
 --   2. Functions: list, create, rename, order, remove (never an item: they become "without a category", and the answer says how many), assign (1 to 200 items, all or nothing) and the raw material of the proposals (read only).
---   3. Readers: app.catalogue_item_json, catalogue_search (a filter), sell_entry_list (a filter) / _get / _put carry the category. sell_rows_import takes a new word of a sheet into the list's Category column.
+--   3. Readers: app.catalogue_item_json, catalogue_search (a filter), sell_entry_list (a filter) / _get / _put carry the category.
 --   4. phone_fact_pack: a product's category, and a new key `categories` (names only, never a number), present only when there is one: a business without categories has the pack it had, key for key.
 -- NO PRICE is read into anything new or changed. NO ROW of a table is changed by this file: every category starts empty.
 -- Setting a category is not "a change of the item": updated_at stays, because the order of the newest items on a call hangs on it.
@@ -57,7 +57,8 @@ create index sell_entries_category_idx on public.sell_entries (tenant_id, catego
 comment on column public.sell_entries.category_id is 'SAFE: the shop''s own category of the entry, or none';
 
 drop trigger catalogue_items_set_updated_at on public.catalogue_items;
-create trigger catalogue_items_set_updated_at before update on public.catalogue_items for each row when (old.category_id is not distinct from new.category_id) execute function app.set_updated_at();
+create trigger catalogue_items_set_updated_at before update on public.catalogue_items for each row
+  when (old.category_id is not distinct from new.category_id or to_jsonb(old) - 'category_id' <> to_jsonb(new) - 'category_id') execute function app.set_updated_at();   -- not stamped only when the category is ALL that changed
 
 -- ------------------------------------------------------------------------------------------------------------------------------ 2. the functions
 create function app.category_error(p_kind text) returns void
@@ -102,7 +103,7 @@ set search_path = ''
 as $$ select jsonb_build_object('id', c.id, 'name', c.name) from public.sell_categories c where c.tenant_id = p_tenant and c.id = p_id and c.removed_at is null $$;
 revoke all on function app.sell_category_ref(uuid, uuid) from public, anon, authenticated, service_role;
 
--- the active lines of the live lists that hold a word in their Category column
+-- the active lines of the live lists that hold a word in their Category column. Never a list of people (998823): its words are not kinds of things the shop sells
 create function app.sell_category_lines(p_tenant uuid) returns table (list_id uuid, row_id uuid, row_name text, word text, word_key text)
 language sql
 stable
@@ -114,6 +115,7 @@ as $$
     join public.sell_lists l on l.tenant_id = r.tenant_id and l.id = r.list_id and l.removed_at is null
     join public.sell_list_columns c on c.tenant_id = r.tenant_id and c.list_id = r.list_id and c.removed_at is null and c.role = 'category'
    where r.tenant_id = p_tenant and r.removed_at is null and r.active and coalesce(r.cells ->> c.key, '') <> ''
+     and l.id <> all ((select app.sell_people_lists(p_tenant))::uuid[])
 $$;
 revoke all on function app.sell_category_lines(uuid) from public, anon, authenticated, service_role;
 
@@ -212,7 +214,8 @@ $$;
 revoke all on function public.sell_category_create(uuid, uuid, text) from public, anon;
 grant execute on function public.sell_category_create(uuid, uuid, text) to authenticated;
 
--- the word changes in the lists' Category columns too: products and lists never drift apart. Two different words of a list are never made one (name_taken), and a list's word holds 40 characters (name_long)
+-- the word changes in the lists' Category columns too: products and lists never drift apart. A line is found by its own word, like in the counts, also when the column's choices do not hold the word any more. Two different
+-- words of a list are never made one (name_taken), a list's word holds 40 characters (name_long), and a list of people is left alone
 create function public.sell_category_rename(p_tenant_id uuid, p_id uuid, p_name text) returns jsonb
 language plpgsql
 security definer
@@ -241,18 +244,21 @@ begin
   end if;
   for col in
     select c.id, c.list_id, c.key, c.choices from public.sell_list_columns c join public.sell_lists l on l.tenant_id = c.tenant_id and l.id = c.list_id and l.removed_at is null
-     where c.tenant_id = p_tenant_id and c.removed_at is null and c.role = 'category' and exists (select 1 from unnest(c.choices) w where app.category_key(w) = v_old)
+     where c.tenant_id = p_tenant_id and c.removed_at is null and c.role = 'category' and l.id <> all ((select app.sell_people_lists(p_tenant_id))::uuid[])
+       and (exists (select 1 from unnest(c.choices) w where app.category_key(w) = v_old)
+            or exists (select 1 from public.sell_list_rows r where r.tenant_id = c.tenant_id and r.list_id = c.list_id and r.removed_at is null and app.category_key(r.cells ->> c.key) = v_old))
      order by c.list_id for update of c
   loop
     if char_length(v_name) > 40 then
       perform app.category_error('name_long');
     end if;
-    if v_new <> v_old and exists (select 1 from unnest(col.choices) w where app.category_key(w) = v_new) then
+    if v_new <> v_old and (exists (select 1 from unnest(col.choices) w where app.category_key(w) = v_new)
+                           or exists (select 1 from public.sell_list_rows r where r.tenant_id = p_tenant_id and r.list_id = col.list_id and r.removed_at is null and app.category_key(r.cells ->> col.key) = v_new)) then
       perform app.category_error('name_taken');
     end if;
     update public.sell_list_columns c
        set choices = array(select n.word from (select case when app.category_key(w.word) = v_old then v_name else w.word end as word, min(w.at) as at from unnest(col.choices) with ordinality w(word, at) group by 1) n order by n.at)
-     where c.tenant_id = p_tenant_id and c.id = col.id;
+     where c.tenant_id = p_tenant_id and c.id = col.id and exists (select 1 from unnest(col.choices) w where app.category_key(w) = v_old);
     update public.sell_list_rows r set cells = jsonb_set(r.cells, array[col.key], to_jsonb(v_name)), updated_by = v_uid, updated_at = now()
      where r.tenant_id = p_tenant_id and r.list_id = col.list_id and r.removed_at is null and app.category_key(r.cells ->> col.key) = v_old;
   end loop;
@@ -400,35 +406,7 @@ $$;
 revoke all on function public.sell_category_material(uuid) from public, anon;
 grant execute on function public.sell_category_material(uuid) to authenticated;
 
--- ------------------------------------------------------------------------------------------------------------------------------ 3. a sheet's new words for a list's Category column (at most 20 words in all, as always)
-create function app.sell_list_take_words(p_tenant uuid, p_list uuid, p_rows jsonb) returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  c   public.sell_list_columns;
-  w   text;
-begin
-  select * into c from public.sell_list_columns x where x.tenant_id = p_tenant and x.list_id = p_list and x.removed_at is null and x.role = 'category' for update;
-  if not found then
-    return;
-  end if;
-  for w in
-    select v.word from (select e.x -> 'cells' ->> c.key as word, min(e.at) as at from jsonb_array_elements(p_rows) with ordinality e(x, at)
-                         where jsonb_typeof(e.x) = 'object' and jsonb_typeof(e.x -> 'cells') = 'object' and jsonb_typeof(e.x -> 'cells' -> c.key) = 'string' group by 1) v order by v.at
-  loop
-    if cardinality(c.choices) < 20 and w = btrim(w) and char_length(w) between 1 and 40 and app.text_is_clean(w) and not app.text_has_contact(w)
-       and not exists (select 1 from unnest(c.choices) h where app.category_key(h) = app.category_key(w)) then
-      c.choices := c.choices || w;
-    end if;
-  end loop;
-  update public.sell_list_columns x set choices = c.choices where x.tenant_id = p_tenant and x.id = c.id and x.choices is distinct from c.choices;
-end;
-$$;
-revoke all on function app.sell_list_take_words(uuid, uuid, jsonb) from public, anon, authenticated, service_role;
-
--- ------------------------------------------------------------------------------------------------------------------------------ 4. what the phone and the WhatsApp answer may know: names only, never a number
+-- ------------------------------------------------------------------------------------------------------------------------------ 3. what the phone and the WhatsApp answer may know: names only, never a number
 create function app.phone_categories(p_tenant uuid) returns jsonb
 language sql
 stable
@@ -440,7 +418,7 @@ as $$
     union all
     select e.category_id, e.name, 2 from public.sell_entries e where e.tenant_id = p_tenant and e.category_id is not null and e.removed_at is null and e.data ->> 'status' is distinct from 'sold'
   ), lines as materialized (
-    select distinct x.word_key from app.sell_category_lines(p_tenant) x where x.list_id <> all ((select app.sell_people_lists(p_tenant))::uuid[])
+    select distinct x.word_key from app.sell_category_lines(p_tenant) x   -- (no list of people is in it)
   )
   select case when count(*) = 0 then '{}'::jsonb else jsonb_build_object('categories', jsonb_agg(jsonb_build_object('name', c.name, 'names', c.names) order by c.sort_order, c.created_at, c.id)) end
     from (select k.id, k.name, k.sort_order, k.created_at,
@@ -452,7 +430,7 @@ $$;
 revoke all on function app.phone_categories(uuid) from public, anon, authenticated, service_role;
 comment on function app.phone_categories(uuid) is 'The shop''s categories that hold something it has, each with at most 6 names, for the assistant''s facts. Never a number of items. Internal: called only by public.phone_fact_pack.';
 
--- ------------------------------------------------------------------------------------------------------------------------------ 5. the readers
+-- ------------------------------------------------------------------------------------------------------------------------------ 4. the readers
 do $patch$
 declare
   p     record;
@@ -472,11 +450,9 @@ begin
     (7, 'public.sell_entry_list(uuid,text,integer,text,uuid,boolean)', 1, 'select x.id, x.name, x.data, x.created_at from', 'select x.id, x.name, x.data, x.category_id, x.created_at from'),
     (8, 'public.sell_entry_get(uuid,text,uuid)', 1, 'app.sell_item(e.id, e.name, e.data)', 'app.sell_item(e.id, e.name, e.data) || jsonb_build_object(''category'', app.sell_category_ref(e.tenant_id, e.category_id))'),
     (9, 'public.sell_entry_put(uuid,text,uuid,text,jsonb)', 1, 'app.sell_item(e.id, e.name, e.data)', 'app.sell_item(e.id, e.name, e.data) || jsonb_build_object(''category'', app.sell_category_ref(e.tenant_id, e.category_id))'),
-    (10, 'public.sell_rows_import(uuid,uuid,jsonb,text,jsonb)', 1, 'for e in select x from jsonb_array_elements(p_rows) x loop', 'perform app.sell_list_take_words(p_tenant_id, p_list_id, p_rows);
-  for e in select x from jsonb_array_elements(p_rows) x loop'),
-    (11, 'public.phone_fact_pack(uuid)', 1, 'jsonb_agg(jsonb_build_object(''name'', c.name, ''fabric'', c.fabric,', 'jsonb_agg(case when c.category is null then ''{}''::jsonb else jsonb_build_object(''category'', c.category) end || jsonb_build_object(''name'', c.name, ''fabric'', c.fabric,'),
-    (12, 'public.phone_fact_pack(uuid)', 1, 'from (select x.name, x.fabric,', 'from (select (select k.name from public.sell_categories k where k.tenant_id = x.tenant_id and k.id = x.category_id) as category, x.name, x.fabric,'),
-    (13, 'public.phone_fact_pack(uuid)', 1, 'jsonb_build_object(''notes'', v_notes,', 'app.phone_categories(p_tenant_id) || jsonb_build_object(''notes'', v_notes,')
+    (10, 'public.phone_fact_pack(uuid)', 1, 'jsonb_agg(jsonb_build_object(''name'', c.name, ''fabric'', c.fabric,', 'jsonb_agg(case when c.category is null then ''{}''::jsonb else jsonb_build_object(''category'', c.category) end || jsonb_build_object(''name'', c.name, ''fabric'', c.fabric,'),
+    (11, 'public.phone_fact_pack(uuid)', 1, 'from (select x.name, x.fabric,', 'from (select (select k.name from public.sell_categories k where k.tenant_id = x.tenant_id and k.id = x.category_id) as category, x.name, x.fabric,'),
+    (12, 'public.phone_fact_pack(uuid)', 1, 'jsonb_build_object(''notes'', v_notes,', 'app.phone_categories(p_tenant_id) || jsonb_build_object(''notes'', v_notes,')
   ) t (n, fn, times, was, becomes) order by t.n
   loop
     v_def := pg_get_functiondef(p.fn::regprocedure);
