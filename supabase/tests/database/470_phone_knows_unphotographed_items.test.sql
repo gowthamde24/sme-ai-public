@@ -121,6 +121,38 @@ select is(has_function_privilege('authenticated', 'app.phone_exact_prices(uuid, 
 create temp table before_back as select count(*) as n from public.catalogue_items;
 grant select on before_back to public;
 drop function public.catalogue_product_save(uuid, uuid, text, text, text[], text, text, boolean, bigint, boolean, boolean);   -- 20261231998831 is taken back first (483, part F)
+do $quotes_follow$   -- 20261231998870 is taken back before that: the item page no longer tells the quote store, the material page writes a changed price inline again
+declare
+  r record;
+  v_def text;
+begin
+  for r in select * from (values
+    ('public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean,boolean)',
+     $a$  if p_change_price and not v_created then perform app.quote_prices_follow(p_tenant_id, jsonb_build_array(jsonb_build_object('kind', 'catalogue', 'id', m.id)), v_uid); end if;   -- 998870: the quote store follows
+$a$, ''),
+    ('public.catalogue_material_save(uuid,uuid,text,text,text,text,boolean,bigint,boolean,boolean)',
+     $a$  if p_change_price and not v_created then   -- 998870: a changed price goes through the one price write (a new item keeps its first price in the insert)
+    begin
+      perform app.price_apply(p_tenant_id, 'catalogue', m.id, null, p_price_paise, v_uid);
+    exception when check_violation then
+      perform app.catalogue_error('invalid');
+    end;
+    perform app.quote_prices_follow(p_tenant_id, jsonb_build_array(jsonb_build_object('kind', 'catalogue', 'id', m.id)), v_uid);
+  end if;
+$a$, ''),
+    ('public.catalogue_material_save(uuid,uuid,text,text,text,text,boolean,bigint,boolean,boolean)',
+     ' assistant_may_tell = coalesce(p_assistant_may_tell, case when active <> p_active then p_active else assistant_may_tell end)',
+     ' price_paise = case when p_change_price then p_price_paise else price_paise end, assistant_may_tell = coalesce(p_assistant_may_tell, case when active <> p_active then p_active else assistant_may_tell end)')
+  ) as t(fn, becomes, was)
+  loop
+    v_def := pg_get_functiondef(r.fn::regprocedure);
+    if (length(v_def) - length(replace(v_def, r.becomes, ''))) / length(r.becomes) <> 1 then
+      raise exception 'way back of 998870: % has changed', r.fn;
+    end if;
+    execute replace(v_def, r.becomes, r.was);
+  end loop;
+end;
+$quotes_follow$;
 do $one_price$   -- 20261231998867 is taken back first: the item page writes a changed price inline again
 declare
   v_fn text := 'public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean,boolean)';

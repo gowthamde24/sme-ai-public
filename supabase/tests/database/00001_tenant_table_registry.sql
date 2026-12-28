@@ -314,6 +314,11 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('sell_entries',
    $$insert into public.sell_entries (id, tenant_id, style, name, data, created_by) values (%2$L, %1$L, 'services', 'Synthetic service', '{}'::jsonb, %5$L)$$,
    'name = name', $$delete from public.sell_entries where id = %2$L$$, false),
+  -- 998870: which quote-store product stands for which catalogue item or entry. Written only by app.quote_prices_follow; every member reads. The fixture makes its own product.
+  ('price_item_links',
+   $$with p as (insert into public.products (id, tenant_id, sku, name) values (%2$L, %1$L, 'LINK-' || left(%2$L, 8), 'Synthetic linked product') returning id)
+     insert into public.price_item_links (id, tenant_id, kind, item_id, product_id) select %2$L, %1$L, 'catalogue', %2$L, p.id from p$$,
+   'kind = kind', $$delete from public.price_item_links where id = %2$L$$, false),
   ('ai_employees',
    $$insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (%2$L, %1$L, 'Synthetic ' || left(%2$L, 6), 'custom', %5$L)$$,
    'name = name', $$delete from public.ai_employees where id = %2$L$$, false),
@@ -1055,6 +1060,8 @@ select t, r, s, i, u, d from (values
   ('sell_categories',      'sales', true, false, false, false), ('sell_categories',      'viewer', true, false, false, false),
   ('sell_entries',         'owner', true, false, false, false), ('sell_entries',         'admin', true, false, false, false),
   ('sell_entries',         'sales', true, false, false, false), ('sell_entries',         'viewer', true, false, false, false),
+  ('price_item_links',     'owner', true, false, false, false), ('price_item_links',     'admin', true, false, false, false),
+  ('price_item_links',     'sales', true, false, false, false), ('price_item_links',     'viewer', true, false, false, false),
   ('ai_employees', 'owner', true, false, false, false),
   ('ai_employees', 'admin', true, false, false, false),
   ('ai_employees', 'sales', true, false, false, false),

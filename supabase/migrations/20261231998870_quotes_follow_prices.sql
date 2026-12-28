@@ -1,0 +1,329 @@
+-- Quotes follow the prices the shop sets (owner-approved scope GST-AND-QUOTES, part 2, 28 Dec 2026). Lists (sell_list rows and their from / up-to ranges) are NOT in the
+-- quote store in this part: a list row's price and a list's GST answer write no quote price list and are never named in quotes_missing.
+-- B. THE QUOTE STORE FOLLOWS THE ITEMS.
+--    * public.price_item_links (tenant, kind 'catalogue' | 'entry', item_id, product_id): which product of the quote store stands for which catalogue item or "What you
+--      sell" entry; one link per item and one per product; RLS enabled and forced, every member reads (app.my_tenant_ids), no client writes (only app.quote_prices_follow).
+--      The first time an item is quote-ready a product is made for it: sku 'ITEM-' || the first 8 hex of the item id (the whole id when those are taken), name = the item's
+--      name, unit = the item's selling unit when it is a quote unit (a material's bag, box, sq ft ...) and the business type allows it, else piece.
+--    * QUOTE-READY: the item has a price AND gst_bps AND gst_included AND min_qty (998869; a NULL is "not said" and is never defaulted). A price above Rs 10 lakh cannot be in
+--      the quote store (price_list_items.unit_price_paise): it is named 'price_too_high'.
+--    * app.quote_prices_follow(tenant, items[{kind, id}], actor): ONE new price_list_version of the shop's price list (the oldest one; 'Prices' is made when there is none) that
+--      copies every row of the latest version (breaks included) and applies the items of the call: a linked quote-ready item gets unit_price_paise = its price,
+--      minimum_order_quantity = min_qty, tax_bps = gst_bps and the NEW column price_list_items.tax_included = gst_included; a linked item that is not quote-ready any more
+--      leaves. effective_from = today in India (never before the latest version's date), content_sha256 = app.quote_content_hash of app.quote_price_version_normalised (which
+--      now carries tax_included only where it is true, so every existing version normalises and hashes exactly as before). Nothing changes for the quote store: no version.
+--      No version either when the quote or catalogue module is off for the business, when the last row would leave (a version holds 1 to 1000 rows) or past 1000 rows.
+--      Called by public.prices_set and public.price_quote_fields_set after a successful save (patched, exact text, exactly once), and by the item, product and material
+--      pages after a changed price (public.catalogue_item_save, catalogue_product_save, catalogue_material_save).
+--    * Their answers: quotes_updated true when a version was written; quotes_missing [{kind, id, missing: ['gst', 'gst_included', 'min_qty', 'price' | 'price_too_high']}]
+--      for the catalogue items and entries of the call that are not quote-ready. Every rule of both functions is kept.
+--    * A quote keeps its pinned price_list_version for ever (versions are immutable): a sent or saved quote never changes; a new quote uses the newest version.
+-- C. QUOTES FOR PRICES THAT INCLUDE GST (engine 1.1.0 is unchanged: it has tax_mode 'inclusive', line net = round(gross / (1 + rate)), tax = gross - net).
+--    * app.quote_build (patched): when EVERY line of the quote comes from a row with tax_included true, the request's policy says tax_mode 'inclusive' and the database's own
+--      figures are the engine's inclusive ones (lines and the courier fee); a quote whose lines mix rows with and without GST is refused, SQLSTATE SM219 ("One quote cannot
+--      mix prices with and without GST."). Every other quote is built exactly as before (exclusive, the policy's tax_mode).
+--    * public.create_quote_draft (patched): a line's net is the build's net (the line subtotal for an exclusive quote, as before); the quote_lines CHECK lets an inclusive line
+--      have gross = subtotal (net + tax = gross is still required; every existing row passes both forms).
+-- E. The product and material pages save a changed price through app.price_apply (998867), like the item page: a new item keeps its first price in the insert.
+-- WAY BACK (a new migration): put the inline price lines back into catalogue_product_save / catalogue_material_save and drop their price_apply and follow blocks; drop the
+-- follow line of catalogue_item_save; put the answers of prices_set ('quotes_updated', false, no quotes_missing) and price_quote_fields_set back; take the two patches of
+-- create_quote_draft and quote_build and the tax_included part of quote_price_version_normalised back (only while no quote is inclusive: an inclusive quote's lines need the
+-- wider CHECK); restore the quote_lines CHECK; drop app.quote_prices_follow and public.price_item_links (the automatic products and the versions stay: they are quote history);
+-- drop price_list_items.tax_included only when no version holds a true (those versions would hash differently).
+set local lock_timeout = '5s';
+
+-- B. the store ---------------------------------------------------------------------------------------------------------------------------------------------------
+alter table public.price_list_items add column tax_included boolean;
+comment on column public.price_list_items.tax_included is 'SAFE: true = the unit price includes GST (the item''s gst_included, 998870); null or false = GST is added on top, as every row before 998870. CLEAN-EXEMPT: a yes/no';
+
+create table public.price_item_links (
+  id         uuid primary key default gen_random_uuid(),
+  tenant_id  uuid not null references public.tenants (id) on delete restrict,
+  kind       text not null check (kind in ('catalogue', 'entry')),
+  item_id    uuid not null,
+  product_id uuid not null,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  unique (tenant_id, id),
+  unique (tenant_id, kind, item_id),
+  unique (tenant_id, product_id),
+  foreign key (tenant_id, product_id) references public.products (tenant_id, id)
+);
+comment on table public.price_item_links is 'SAFE: which quote-store product stands for which catalogue item or "What you sell" entry (998870). Ids only; written only by app.quote_prices_follow.';
+comment on column public.price_item_links.kind is 'SAFE: catalogue or entry. CLEAN-EXEMPT: a closed list enforced by a CHECK';
+alter table public.price_item_links enable row level security;
+alter table public.price_item_links force row level security;
+revoke all on public.price_item_links from public, anon, authenticated, service_role;
+create policy price_item_links_select on public.price_item_links for select to authenticated using (tenant_id = any (((select app.my_tenant_ids()))::uuid[]));
+grant select on public.price_item_links to authenticated;
+create trigger price_item_links_forbid_tenant_id_change before update on public.price_item_links for each row execute function app.forbid_tenant_id_change();
+create trigger price_item_links_guard_immutable before update on public.price_item_links for each row execute function app.guard_immutable_record();   -- a link never changes
+create trigger audit_price_item_links after insert or update or delete on public.price_item_links for each row execute function app.audit_row_change('price_item_link');
+
+create function app.quote_prices_follow(p_tenant uuid, p_items jsonb, p_actor uuid) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r         record;
+  v_name    text;
+  v_price   bigint;
+  v_bps     integer;
+  v_inc     boolean;
+  v_min     integer;
+  v_unit    text;
+  v_miss    text[];
+  v_missing jsonb := '[]'::jsonb;
+  v_store   boolean;
+  v_prod    uuid;
+  v_sku     text;
+  v_touch   uuid[] := '{}';
+  v_ready   jsonb := '[]'::jsonb;
+  v_list    uuid;
+  v_prev    uuid;
+  v_latest  date;
+  v_no      integer;
+  v_rows    jsonb;
+  v_norm    jsonb;
+  v_version uuid;
+  v_item    uuid;
+  e         jsonb;
+begin
+  v_store := app.module_enabled(p_tenant, 'quotes') and app.module_enabled(p_tenant, 'catalogue');
+  if v_store then
+    perform pg_advisory_xact_lock(hashtextextended('quote_ref:price:' || p_tenant::text, 0));   -- the lock of app.quote_create_price_version: one writer of versions at a time
+  end if;
+  for r in select distinct x ->> 'kind' as kind, (x ->> 'id')::uuid as id from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) x
+            where x ->> 'kind' in ('catalogue', 'entry') order by 1, 2 loop
+    v_name := null; v_price := null; v_bps := null; v_inc := null; v_min := null; v_unit := 'piece';
+    if r.kind = 'catalogue' then
+      select i.name, i.price_paise, i.gst_bps, i.gst_included, i.min_qty,
+             case when i.sell_unit in (select unnest(enum_range(null::public.quote_sale_unit))::text) then i.sell_unit else 'piece' end
+        into v_name, v_price, v_bps, v_inc, v_min, v_unit
+        from public.catalogue_items i where i.tenant_id = p_tenant and i.id = r.id;
+    else
+      select e2.name, case when (case e2.style when 'courses' then e2.data ->> 'fee_paise' else e2.data ->> 'price_paise' end) ~ '^[0-9]{1,15}$'
+                           then (case e2.style when 'courses' then e2.data ->> 'fee_paise' else e2.data ->> 'price_paise' end)::bigint end,
+             e2.gst_bps, e2.gst_included, e2.min_qty
+        into v_name, v_price, v_bps, v_inc, v_min
+        from public.sell_entries e2 where e2.tenant_id = p_tenant and e2.id = r.id and e2.removed_at is null and e2.style <> 'pricelist';
+    end if;
+    continue when v_name is null;   -- not this shop's, removed, or a price-list entry: the calling save has refused it already
+    v_miss := array_remove(array[case when v_bps is null then 'gst' end, case when v_inc is null then 'gst_included' end, case when v_min is null then 'min_qty' end,
+                                 case when v_price is null then 'price' when v_price > 100000000 then 'price_too_high' end], null);
+    if cardinality(v_miss) > 0 then
+      v_missing := v_missing || jsonb_build_array(jsonb_build_object('kind', r.kind, 'id', r.id, 'missing', to_jsonb(v_miss)));
+    end if;
+    continue when not v_store;
+    select l.product_id into v_prod from public.price_item_links l where l.tenant_id = p_tenant and l.kind = r.kind and l.item_id = r.id;
+    if v_prod is null and cardinality(v_miss) = 0 then
+      -- the first time this item is quote-ready: its own product (the sku names the item; the whole id when the short one is taken)
+      v_sku := 'ITEM-' || left(r.id::text, 8);
+      if exists (select 1 from public.products p where p.tenant_id = p_tenant and p.sku = v_sku) then
+        v_sku := 'ITEM-' || replace(r.id::text, '-', '');
+      end if;
+      v_prod := gen_random_uuid();
+      insert into public.products (id, tenant_id, sku, name, unit, created_by)
+      values (v_prod, p_tenant, v_sku, v_name,
+              case when exists (select 1 from packs.workspace_pack w join packs.pack_versions pv on pv.code = w.pack_code and pv.version = w.pack_version
+                                 where w.tenant_id = p_tenant and not pv.is_default and not (pv.manifest -> 'units') ? v_unit) then null else v_unit end,
+              p_actor);
+      insert into public.price_item_links (tenant_id, kind, item_id, product_id, created_by) values (p_tenant, r.kind, r.id, v_prod, p_actor);
+    end if;
+    continue when v_prod is null;   -- never linked and not ready: nothing in the store to change
+    v_touch := v_touch || v_prod;
+    if cardinality(v_miss) = 0 then
+      v_ready := v_ready || jsonb_build_array(jsonb_build_object(
+        'product_id', v_prod, 'sku', (select p.sku from public.products p where p.tenant_id = p_tenant and p.id = v_prod), 'name', v_name, 'sale_unit', v_unit,
+        'unit_price_paise', v_price, 'minimum_order_quantity', v_min, 'tax_bps', v_bps, 'tax_included', v_inc, 'breaks', '[]'::jsonb));
+    end if;
+  end loop;
+  if not v_store or cardinality(v_touch) = 0 then
+    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing);
+  end if;
+
+  -- the shop's price list (the oldest, as app.quote_create_price_version picks it) and its latest version
+  select pl.id into v_list from public.price_lists pl where pl.tenant_id = p_tenant order by pl.created_at, pl.id limit 1;
+  if v_list is not null then
+    select v.id into v_prev from public.price_list_versions v where v.tenant_id = p_tenant and v.price_list_id = v_list order by v.version_no desc limit 1;
+  end if;
+  -- the new rows: every row of the latest version except the touched products, then the touched ones that are quote-ready (a sku another kept row holds is left out)
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'product_id', i.product_id, 'sku', i.sku, 'name', i.name, 'sale_unit', i.sale_unit, 'unit_price_paise', i.unit_price_paise,
+           'minimum_order_quantity', i.minimum_order_quantity, 'tax_bps', i.tax_bps, 'tax_included', i.tax_included,
+           'breaks', coalesce((select jsonb_agg(jsonb_build_object('min_qty', b.min_qty, 'unit_price_paise', b.unit_price_paise) order by b.min_qty)
+                                 from public.price_list_breaks b where b.tenant_id = i.tenant_id and b.item_id = i.id), '[]'::jsonb))), '[]'::jsonb)
+    into v_rows
+    from public.price_list_items i where i.tenant_id = p_tenant and i.version_id = v_prev and i.product_id <> all (v_touch);
+  select v_rows || coalesce(jsonb_agg(x), '[]'::jsonb) into v_rows
+    from jsonb_array_elements(v_ready) x where not exists (select 1 from jsonb_array_elements(v_rows) k where k ->> 'sku' = x ->> 'sku');
+  -- normalised exactly as app.quote_price_version_normalised reads a stored version
+  select coalesce(jsonb_agg(jsonb_build_object('product_id', (x ->> 'product_id')::uuid, 'sku', x ->> 'sku', 'sale_unit', x ->> 'sale_unit',
+                                               'unit_price_paise', (x ->> 'unit_price_paise')::bigint, 'minimum_order_quantity', (x ->> 'minimum_order_quantity')::integer,
+                                               'tax_bps', (x ->> 'tax_bps')::integer, 'breaks', x -> 'breaks')
+                            || case when (x ->> 'tax_included')::boolean then jsonb_build_object('tax_included', true) else '{}'::jsonb end
+                            order by (x ->> 'sku') collate "C"), '[]'::jsonb)
+    into v_norm from jsonb_array_elements(v_rows) x;
+  if v_prev is not null and v_norm = app.quote_price_version_normalised(p_tenant, v_prev) then
+    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing);   -- nothing changes for the quote store
+  end if;
+  if jsonb_array_length(v_rows) not between 1 and 1000 then
+    return jsonb_build_object('quotes_updated', false, 'quotes_missing', v_missing);   -- a version holds 1 to 1000 rows: the last row cannot leave, row 1001 cannot come
+  end if;
+  if v_list is null then
+    v_list := gen_random_uuid();
+    insert into public.price_lists (id, tenant_id, name, created_by) values (v_list, p_tenant, 'Prices', p_actor);
+  end if;
+  select max(v.effective_from), coalesce(max(v.version_no), 0) + 1 into v_latest, v_no from public.price_list_versions v where v.tenant_id = p_tenant and v.price_list_id = v_list;
+  v_version := gen_random_uuid();
+  insert into public.price_list_versions (id, tenant_id, price_list_id, version_no, effective_from, item_count, content_sha256, created_by)
+  values (v_version, p_tenant, v_list, v_no, greatest(app.quote_today(), coalesce(v_latest, app.quote_today())), jsonb_array_length(v_rows), app.quote_content_hash(v_norm), p_actor);
+  for e in select x from jsonb_array_elements(v_rows) x loop
+    v_item := gen_random_uuid();
+    insert into public.price_list_items (id, tenant_id, version_id, product_id, sku, name, sale_unit, unit_price_paise, minimum_order_quantity, tax_bps, tax_included, created_by)
+    values (v_item, p_tenant, v_version, (e ->> 'product_id')::uuid, e ->> 'sku', e ->> 'name', (e ->> 'sale_unit')::public.quote_sale_unit, (e ->> 'unit_price_paise')::bigint,
+            (e ->> 'minimum_order_quantity')::integer, (e ->> 'tax_bps')::integer, (e ->> 'tax_included')::boolean, p_actor);
+    insert into public.price_list_breaks (tenant_id, item_id, min_qty, unit_price_paise, created_by)
+    select p_tenant, v_item, (b ->> 'min_qty')::integer, (b ->> 'unit_price_paise')::bigint, p_actor from jsonb_array_elements(e -> 'breaks') b;
+  end loop;
+  return jsonb_build_object('quotes_updated', true, 'quotes_missing', v_missing);
+end;
+$$;
+revoke all on function app.quote_prices_follow(uuid, jsonb, uuid) from public, anon, authenticated, service_role;
+
+-- every patch below replaces a text that must stand exactly once in the function's present definition, else the migration stops
+do $do$
+declare
+  r record;
+  v_def text;
+begin
+  for r in select * from (values
+    -- the normalised content carries tax_included only where it is true: every existing version reads (and hashes) exactly as before
+    (1, 'app.quote_price_version_normalised(uuid,uuid)',
+     $a$from public.price_list_breaks b where b.tenant_id = i.tenant_id and b.item_id = i.id), '[]'::jsonb)) as item$a$,
+     $b$from public.price_list_breaks b where b.tenant_id = i.tenant_id and b.item_id = i.id), '[]'::jsonb))
+           || case when i.tax_included then jsonb_build_object('tax_included', true) else '{}'::jsonb end as item$b$),
+    -- B: the two saves' answers
+    (2, 'public.prices_set(uuid,uuid,jsonb)', $a$  v_out    jsonb;
+begin$a$, $b$  v_out    jsonb;
+  v_q      jsonb;
+begin$b$),
+    (3, 'public.prices_set(uuid,uuid,jsonb)',
+     $a$  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', false, 'ok', true, 'items', v_rows);$a$,
+     $b$  v_q := app.quote_prices_follow(p_tenant_id, v_rows, v_uid);   -- 998870: the quote store follows the saved prices
+  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', v_q -> 'quotes_updated', 'ok', true, 'items', v_rows,
+                              'quotes_missing', v_q -> 'quotes_missing');$b$),
+    (4, 'public.price_quote_fields_set(uuid,uuid,jsonb)', $a$  v_out    jsonb;
+begin$a$, $b$  v_out    jsonb;
+  v_q      jsonb;
+begin$b$),
+    (5, 'public.price_quote_fields_set(uuid,uuid,jsonb)',
+     $a$  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'ok', true, 'items', v_rows);$a$,
+     $b$  v_q := app.quote_prices_follow(p_tenant_id, v_rows, v_uid);   -- 998870: the quote store follows GST, GST included and the minimum quantity
+  v_out := jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', v_q -> 'quotes_updated', 'ok', true, 'items', v_rows,
+                              'quotes_missing', v_q -> 'quotes_missing');$b$),
+    (6, 'public.price_quote_fields_set(uuid,uuid,jsonb)',
+     $a$    return jsonb_build_object('request_id', p_request_id, 'replayed', false, 'ok', false,$a$,
+     $b$    return jsonb_build_object('request_id', p_request_id, 'replayed', false, 'quotes_updated', false, 'ok', false,$b$),
+    -- B: the item page's changed price
+    (7, 'public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean,boolean)',
+     $a$    perform app.price_apply(p_tenant_id, 'catalogue', m.id, null, p_price_paise, v_uid);   -- 998867: the one price write
+  end if;
+$a$,
+     $b$    perform app.price_apply(p_tenant_id, 'catalogue', m.id, null, p_price_paise, v_uid);   -- 998867: the one price write
+  end if;
+  if p_change_price and not v_created then perform app.quote_prices_follow(p_tenant_id, jsonb_build_array(jsonb_build_object('kind', 'catalogue', 'id', m.id)), v_uid); end if;   -- 998870: the quote store follows
+$b$),
+    -- E: the product page
+    (8, 'public.catalogue_product_save(uuid,uuid,text,text,text[],text,text,boolean,bigint,boolean,boolean)',
+     $a$             price_paise = case when p_change_price then p_price_paise else price_paise end,
+$a$, ''),
+    (9, 'public.catalogue_product_save(uuid,uuid,text,text,text[],text,text,boolean,bigint,boolean,boolean)',
+     $a$  return jsonb_build_object('id', m.id, 'active', m.active, 'created', v_created);$a$,
+     $b$  if p_change_price and not v_created then   -- 998870: a changed price goes through the one price write (a new item keeps its first price in the insert)
+    begin
+      perform app.price_apply(p_tenant_id, 'catalogue', m.id, null, p_price_paise, v_uid);
+    exception when check_violation then
+      perform app.catalogue_error('invalid');
+    end;
+    perform app.quote_prices_follow(p_tenant_id, jsonb_build_array(jsonb_build_object('kind', 'catalogue', 'id', m.id)), v_uid);
+  end if;
+  return jsonb_build_object('id', m.id, 'active', m.active, 'created', v_created);$b$),
+    -- E: the material page
+    (10, 'public.catalogue_material_save(uuid,uuid,text,text,text,text,boolean,bigint,boolean,boolean)',
+     $a$price_paise = case when p_change_price then p_price_paise else price_paise end, assistant_may_tell$a$, $b$assistant_may_tell$b$),
+    (11, 'public.catalogue_material_save(uuid,uuid,text,text,text,text,boolean,bigint,boolean,boolean)',
+     $a$  return jsonb_build_object('id', m.id, 'active', m.active, 'created', v_created);$a$,
+     $b$  if p_change_price and not v_created then   -- 998870: a changed price goes through the one price write (a new item keeps its first price in the insert)
+    begin
+      perform app.price_apply(p_tenant_id, 'catalogue', m.id, null, p_price_paise, v_uid);
+    exception when check_violation then
+      perform app.catalogue_error('invalid');
+    end;
+    perform app.quote_prices_follow(p_tenant_id, jsonb_build_array(jsonb_build_object('kind', 'catalogue', 'id', m.id)), v_uid);
+  end if;
+  return jsonb_build_object('id', m.id, 'active', m.active, 'created', v_created);$b$),
+    -- C: quotes for prices that include GST
+    (12, 'app.quote_build(uuid,uuid,date,text,uuid,uuid)', $a$  v_breaks jsonb;
+begin$a$, $b$  v_breaks jsonb;
+  v_incl   boolean := false;   -- 998870: every line's row includes GST: the engine's tax_mode 'inclusive'
+  v_excl   boolean := false;
+begin$b$),
+    (13, 'app.quote_build(uuid,uuid,date,text,uuid,uuid)', $a$  v_mode := pol.rounding_mode::text;
+$a$, $b$  v_mode := pol.rounding_mode::text;
+  -- 998870: the rows of the quote's lines either all include GST (inclusive) or none does (exclusive, as before); a mix is refused
+  select coalesce(bool_or(i.tax_included is true), false), coalesce(bool_or(i.tax_included is not true), false) into v_incl, v_excl
+    from public.requirement_line_picks p
+    join public.price_list_items i on i.tenant_id = p.tenant_id and i.version_id = p_price_version and i.product_id = p.product_id
+   where p.tenant_id = p_tenant and p.requirement_id = p_requirement
+     and p.line_no in (select f.line_no from public.requirement_fields f where f.tenant_id = p_tenant and f.requirement_id = p_requirement and f.line_no is not null
+                         and f.field_key in ('saree_type', 'quantity') and f.state in ('confirmed', 'corrected'));
+  if v_incl and v_excl then
+    raise exception 'One quote cannot mix prices with and without GST.' using errcode = 'SM219';
+  end if;
+$b$),
+    (14, 'app.quote_build(uuid,uuid,date,text,uuid,uuid)', $a$    v_tax := app.quote_round(v_sub * it.tax_bps, 10000, v_mode);
+    v_net := v_net + v_sub;
+$a$, $b$    if v_incl then   -- 998870: the price includes GST: net = round(gross / (1 + rate)), tax = gross - net (the engine's tax.inclusive)
+      v_tax := v_sub - app.quote_round(v_sub * 10000, 10000 + it.tax_bps, v_mode);
+    else
+      v_tax := app.quote_round(v_sub * it.tax_bps, 10000, v_mode);
+    end if;
+    v_net := v_net + v_sub - case when v_incl then v_tax else 0 end;
+$b$),
+    (15, 'app.quote_build(uuid,uuid,date,text,uuid,uuid)',
+     $a$'line_subtotal', v_sub, 'discount', 0, 'net', v_sub, 'tax', v_tax, 'gross', v_sub + v_tax));$a$,
+     $b$'line_subtotal', v_sub, 'discount', 0, 'net', v_sub - case when v_incl then v_tax else 0 end, 'tax', v_tax, 'gross', v_sub + case when v_incl then 0 else v_tax end));$b$),
+    (16, 'app.quote_build(uuid,uuid,date,text,uuid,uuid)',
+     $a$'subtotal', v_sub, 'tax', v_tax, 'tax_bps', it.tax_bps));$a$,
+     $b$'subtotal', v_sub, 'tax', v_tax, 'tax_bps', it.tax_bps) || case when v_incl then jsonb_build_object('net', v_sub - v_tax) else '{}'::jsonb end);$b$),
+    (17, 'app.quote_build(uuid,uuid,date,text,uuid,uuid)',
+     $a$  v_stax  := app.quote_round(v_ship * pol.shipping_tax_bps, 10000, v_mode);$a$,
+     $b$  if v_incl then   -- 998870: the fee includes GST as well (the engine's shipping.tax.inclusive)
+    v_stax := v_ship - app.quote_round(v_ship * 10000, 10000 + pol.shipping_tax_bps, v_mode);
+    v_ship := v_ship - v_stax;
+  else
+    v_stax  := app.quote_round(v_ship * pol.shipping_tax_bps, 10000, v_mode);
+  end if;$b$),
+    (18, 'app.quote_build(uuid,uuid,date,text,uuid,uuid)', $a$'tax_mode', pol.tax_mode::text,$a$, $b$'tax_mode', case when v_incl then 'inclusive' else pol.tax_mode::text end,$b$),
+    (19, 'public.create_quote_draft(uuid,uuid,text,text,text,text,text)',
+     $a$(l ->> 'subtotal')::bigint, (l ->> 'subtotal')::bigint, (l ->> 'tax')::bigint, (l ->> 'subtotal')::bigint + (l ->> 'tax')::bigint,$a$,
+     $b$(l ->> 'subtotal')::bigint, coalesce((l ->> 'net')::bigint, (l ->> 'subtotal')::bigint), (l ->> 'tax')::bigint,
+       coalesce((l ->> 'net')::bigint, (l ->> 'subtotal')::bigint) + (l ->> 'tax')::bigint,$b$)
+  ) as t(n, f, v_old, v_new) order by t.n
+  loop
+    v_def := pg_get_functiondef(r.f::regprocedure);
+    if (char_length(v_def) - char_length(replace(v_def, r.v_old, ''))) / char_length(r.v_old) <> 1 then
+      raise exception '% does not read as this migration expects (%)', r.f, r.n;
+    end if;
+    execute replace(v_def, r.v_old, r.v_new);
+  end loop;
+end;
+$do$;
+
+-- C: an inclusive line's gross is its subtotal (net + tax = gross stays required)
+alter table public.quote_lines drop constraint quote_lines_check;
+alter table public.quote_lines add constraint quote_lines_check check (
+  line_subtotal_paise = qty::bigint * unit_price_applied_paise and gross_paise = net_paise + tax_paise
+  and (net_paise = line_subtotal_paise or gross_paise = line_subtotal_paise));
