@@ -355,9 +355,25 @@ async def test_a_booking_after_a_kept_goodbye_is_never_cut() -> None:
     cases = []
     for language, *turns in BOOKINGS:
         ask, tell, again, more = (lines[language] for lines in (ASKS_THEM, TELLS_THEM, NOT_UNDERSTOOD, persona.ANYTHING_ELSE))
-        cases += [(language, turns, replies, twice) for replies in ((ask,), (tell,), (again,), (again, ask), (more, ask), (ask, again), (tell, again, ask, again, tell, again, ask)) for twice in (False, True)]
+        cases += [(language, turns, replies, twice) for replies in ((more,), (f"{tell} {more}",), (ask,), (tell,), (again,), (again, ask), (more, ask), (ask, again), (tell, again, ask, again, tell, again, ask)) for twice in (False, True)]
     for case, events in zip(cases, await asyncio.gather(*(after_a_kept_goodbye(*case) for case in cases)), strict=True):
         assert "end" not in " ".join(events), (case, events)
+
+
+def test_what_is_something_new_after_anything_else() -> None:
+    earlier = ["మంత్రి గారు చెప్పారు", "Monday"]
+    for words in ("సోమవారం", "పది గంటలకి", "రెండు చీరలు", "లక్ష్మి", "నీలం రంగు", "मेरी माँ के लिए", "ಹತ್ತು ಗಂಟೆಗೆ", "Tuesday", "blue", "two", "please put it down for my mother on Friday", "we will all come over there at ten in the morning", COTTON["te"], COTTON["en"]):
+        assert closing.says_something_new(words, earlier), words
+    for words in (*NO_MORE.values(), "that's all", "thank you", "okay", "bye", "", MINISTER["te"], "Monday", "heavy rain is expected across the whole state", "రాష్ట్రంలో భారీ వర్షాలు పడుతున్నాయని అధికారులు తెలిపారు"):
+        assert not closing.says_something_new(words, earlier), words
+
+
+@arun
+async def test_anything_else_twice_still_ends_the_call_after_a_no_and_beside_a_television() -> None:
+    cases = [(language, words, (persona.ANYTHING_ELSE[language],)) for language in NO_MORE for words in
+             (["Monday", "that's all" if language == "en" else NO_MORE[language]], ["Monday", "thank you"], ["Monday", "okay"], [MINISTER.get(language, "the minister spoke")] * 2)]
+    for case, events in zip(cases, await asyncio.gather(*(after_a_kept_goodbye(*case) for case in cases)), strict=True):
+        assert events == ["invited", "end"], case
 
 
 FAREWELLS = ("నమస్తే, నమస్కారం, మంచిది, మంచిదండి, సరే మంచిది, చాలా థాంక్స్, సరే వస్తాను, పెట్టేస్తున్నాను, గుడ్ నైట్, नमस्ते, नमस्कार, शुक्रिया, बहुत बहुत धन्यवाद, चलिए ठीक है, चलो ठीक है, ठीक है फिर, राम राम, शुभ रात्रि, मिलते हैं, "

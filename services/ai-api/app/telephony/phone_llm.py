@@ -602,12 +602,16 @@ class PhoneLlm:
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
-        if not may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and not closing.ends_on_thanks(said) and len(said.split()) <= 3:
+        closes = may_close
+        if may_close and self._kept_for_nothing and invitation.dropped:   # (29 Dec 2026) kept by something said over our goodbye, and "Monday" to our "anything else?" ended a booking
+            earlier = [owner_note.caller_text(m["content"]) for m in messages[:-1] if m.get("role") == "user"]
+            closes = not any(closing.says_something_new(text, earlier) for text in both)
+        if not closes and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and not closing.ends_on_thanks(said) and len(said.split()) <= 3:
             # a second "anything else?" and nothing else worth saying, after a turn that does not close: the call goes on; the quiet that follows gives the one short goodbye
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
-        if may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and not closing.ends_on_thanks(said) and len(said.split()) <= 3:
+        if closes and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and not closing.ends_on_thanks(said) and len(said.split()) <= 3:
             # a second "anything else?" and nothing else worth saying: the call is over
             self._event("end")
             yield (" " if said and not said[-1].isspace() else "") + self._fixed(persona.CALL_BYE.get(language, persona.CALL_BYE["en"]))
