@@ -76,6 +76,8 @@ class CallsRepository(Protocol):
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
     def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]: ...
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
+    def refusal_state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, keys: list[dict[str, Any]] | None = None) -> dict[str, Any] | None: ...
+    def refusal_answer(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, answer: str, keys: list[dict[str, Any]] | None) -> dict[str, Any]: ...
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def correct(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, summary: str | None, captured: dict[str, str] | None, note: str | None) -> dict[str, Any]: ...
@@ -113,6 +115,11 @@ class PostgrestCallsRepository:
         """"Correct it" (migration 20261231330000): null keeps a field, an empty string (or {}) clears it."""
         return self._rpc.object(token, "phone_call_correct", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_summary": summary, "p_captured": captured, "p_note": note})
 
+    def corrected_names(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[str, str]:
+        """The names a person typed on these calls in place of the one that was heard, by call id (`captured_corrected.name`; the list function does not carry it). Row-level security decides: Owner, Admin, Sales."""
+        rows = self._rpc.rows(token, "/phone_calls", {"select": "id,name:captured_corrected->>name", "tenant_id": f"eq.{tenant_id}", "id": f"in.({','.join(str(i) for i in call_ids[:100])})", "captured_corrected->>name": "not.is.null"})
+        return {str(r["id"]): r["name"] for r in rows if isinstance(r.get("name"), str)}
+
     def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]:
         """The numbers kept for these calls (migration 20261231995200; Owner, Admin, Sales; at most 100 calls)."""
         return self._rpc.array(token, "call_back_numbers_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
@@ -129,6 +136,16 @@ class PostgrestCallsRepository:
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         """A hand-over call was dealt with (the caller was called back): it leaves Today (migration 20261231160000)."""
         return self._rpc.object(token, "phone_call_handled", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id)})
+
+    def refusal_state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, keys: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
+        """"Did they ask not to be called?" (migration 20261231998861): {state, line, answered_at, holds_calls, calls_now, people, and for Owner and Admin numbers: never sent on}, or None when the call has no such question (Owner, Admin, Sales).
+        `keys` (Owner, Admin): the keyed scrambles of these numbers, so that `calls_now` also knows a number that is on the do-not-call list by itself."""
+        got = self._rpc.call(token, "call_refusal_state", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), **({"p_keys": keys} if keys else {})})
+        return got if isinstance(got, dict) else None
+
+    def refusal_answer(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, answer: str, keys: list[dict[str, Any]] | None) -> dict[str, Any]:
+        """The answer (Owner, Admin). `keys`: the keyed scrambles of the numbers `refusal_state` named, for the do-not-call list."""
+        return self._rpc.object(token, "call_refusal_answer", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_answer": answer, "p_keys": keys})
 
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         """"Start demo" (migration 20261231650000): a labelled, simulated live call in a workspace the operator flagged demo; {call_id, started}. Any other workspace: refused."""

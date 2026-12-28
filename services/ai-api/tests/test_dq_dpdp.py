@@ -609,7 +609,7 @@ def test_the_ai_partner_writes_the_answers_on_calls_and_the_india_voice_partner_
     voice = next(s for s in body["subprocessors"] if s["id"] == "voice_india")
     assert "writes the assistant's answers during calls" in ai["purpose"] and "a call" in ai["data"]
     assert "repl" not in voice["purpose"].lower() and "words of the call" not in voice["data"].lower()
-    assert body["version"] == "2026-12-26"
+    assert body["version"] == "2026-12-29"
 
 
 def test_the_voicelink_entry_says_what_is_true_about_recording() -> None:

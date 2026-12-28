@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { correctCall, hangUpCall, placeTestCall, type Correction } from "@/lib/api/calls";
+import { answerRefusal, type CallsNow, type RefusalAnswer } from "@/lib/api/refusal";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
@@ -129,6 +130,30 @@ export async function placeTestCallAction(tenantId: string, input: unknown): Pro
       if (error.code === "calls_unavailable") return { ok: false, error: "off" };
       if (error.status === 403) return { ok: false, error: "forbidden" };
       if (error.status === 422) return error.code === "validation_error" && introduceAs ? { ok: false, error: "introduce", problem: null } : { ok: false, error: "invalid" };
+    }
+    return { ok: false, error: "down" };
+  }
+}
+
+/**
+ * "They asked not to be called" / "No, calls are fine" on the call's page (C1 refusal_to_check, 27 Dec 2026; Owner and Admin, the API checks again). `asked` puts the number on the do-not-call list: the web asks once more before it sends.
+ */
+export type RefusalActionResult = { ok: true; answer: RefusalAnswer; onDoNotCall: boolean | null; callsNow: CallsNow | null } | { ok: false; error: "forbidden" | "nothing" | "on_list" | "invalid" | "down" };
+export async function answerRefusalAction(tenantId: string, callId: string, answer: RefusalAnswer): Promise<RefusalActionResult> {
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(callId) || (answer !== "asked" && answer !== "fine")) return { ok: false, error: "invalid" };
+  const user = await requireUser();
+  try {
+    const r = await answerRefusal(user.accessToken, tenantId, callId, answer);
+    revalidatePath(`/app/tenants/${tenantId}/calls`);
+    revalidatePath(`/app/tenants/${tenantId}`);
+    return { ok: true, answer, onDoNotCall: r.onDoNotCall, callsNow: r.callsNow };
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+    if (error instanceof ApiRequestError) {
+      if (error.status === 403) return { ok: false, error: "forbidden" };
+      if (error.code === "already_on_list") return { ok: false, error: "on_list" };
+      if (error.code === "nothing_to_check" || error.status === 404 || error.status === 409) return { ok: false, error: "nothing" };
+      if (error.status === 422) return { ok: false, error: "invalid" };
     }
     return { ok: false, error: "down" };
   }

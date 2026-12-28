@@ -8,13 +8,14 @@ const requireUser = vi.fn();
 const fetchTenant = vi.fn();
 const fetchLead = vi.fn();
 const fetchLeadContactId = vi.fn();
+const fetchContact = vi.fn();
 const getLang = vi.fn();
 
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => { throw new Error("not found"); } }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: () => getLang() }));
 vi.mock("@/lib/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => fetchTenant(...a) }));
-vi.mock("@/lib/api/crm", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/crm")>()), fetchLead: (...a: unknown[]) => fetchLead(...a) }));
+vi.mock("@/lib/api/crm", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/crm")>()), fetchLead: (...a: unknown[]) => fetchLead(...a), fetchContact: (...a: unknown[]) => fetchContact(...a) }));
 vi.mock("@/lib/api/lead-contact", () => ({ fetchLeadContactId: (...a: unknown[]) => fetchLeadContactId(...a) }));
 vi.mock("@/lib/api/evidence", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/evidence")>()), fetchEvidencePage: vi.fn(async () => ({ items: [], nextCursor: null })) }));
 vi.mock("@/lib/api/agents", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/agents")>()), fetchClaims: vi.fn(async () => []) }));
@@ -39,6 +40,7 @@ beforeEach(() => {
   fetchTenant.mockResolvedValue(tenant("owner"));
   fetchLead.mockResolvedValue({ id: L, status: "qualified", source: "phone_call", created_via: "manual", created_at: "2026-02-03T04:05:06+00:00" });
   fetchLeadContactId.mockResolvedValue(C);
+  fetchContact.mockResolvedValue({ id: C, full_name: "Suneeta", phone: null });
   getLang.mockResolvedValue("en");
 });
 
@@ -81,5 +83,23 @@ describe("the lead page: Contact this lead", () => {
   it("never draws a number, a wa.me link or a tel: link", async () => {
     render(await LeadPage(props()));
     expect(document.querySelector('a[href*="wa.me"], a[href^="tel:"]')).toBeNull();
+  });
+});
+
+describe("the lead page: Edit name", () => {
+  it.each(["owner", "admin", "sales"])("a %s finds the button at the name", async (role) => {
+    fetchTenant.mockResolvedValue(tenant(role));
+    render(await LeadPage(props()));
+    expect(screen.getByRole("heading", { level: 1, name: "Suneeta" }).nextElementSibling).toContainElement(screen.getByRole("button", { name: "Edit name" }));
+  });
+  it("a viewer does not, and neither does a lead without a saved person", async () => {
+    fetchTenant.mockResolvedValue(tenant("viewer"));
+    const { unmount } = render(await LeadPage(props()));
+    expect(screen.queryByRole("button", { name: "Edit name" })).toBeNull();
+    unmount();
+    fetchTenant.mockResolvedValue(tenant("owner"));
+    fetchLeadContactId.mockResolvedValue(null);
+    render(await LeadPage(props()));
+    expect(screen.queryByRole("button", { name: "Edit name" })).toBeNull();
   });
 });

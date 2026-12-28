@@ -211,6 +211,18 @@
       "extras": []
     },
     {
+      "code": "already_on_list",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "They asked not to be called, and that stands. The number stays on the do-not-call list.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "already_queued",
       "statuses": [
         409
@@ -4730,6 +4742,18 @@
         "main"
       ],
       "default_message": "There is no active plan to cancel.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "nothing_to_check",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "There is no such question on this call.",
       "wait": false,
       "extras": []
     },

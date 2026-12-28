@@ -15,6 +15,8 @@ export type CustomerFilter = "all" | "call" | "message" | "quote" | "visit" | "o
 export const FILTER_KINDS: Record<Exclude<CustomerFilter, "all">, readonly TimelineKind[]> = { call: ["call", "outcome"], message: ["message_in", "message_out", "arrival"], quote: ["quote"], visit: ["visit"], order: ["order"], follow_up: ["follow_up"] };
 export type CustomerViewProps = {
   name: string;
+  /** "Edit name" (roles that may change it), under the name */
+  editName?: React.ReactNode;
   business: string | null;
   language: string | null;
   source: string | null;
@@ -83,6 +85,7 @@ export function CustomerView(p: CustomerViewProps) {
     <div data-screen="customer" className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
         <h1 className="m-0 font-display text-[26px] font-semibold leading-[1.15] [overflow-wrap:anywhere] md:text-4xl">{p.name}</h1>
+        {p.editName}
         <p className="m-0 flex flex-wrap gap-y-1 text-sm text-muted">
           {[p.business, p.language, p.source ? (w["cust.v4.from"] ?? "{source}").replace("{source}", p.source) : null]
             .filter((x): x is string => !!x)

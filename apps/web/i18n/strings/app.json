@@ -78246,6 +78246,17 @@
    "kn": "reviewed"
   }
  },
+ "sc.err.refused": {
+  "en": "We could not turn this on: what was sent was not accepted. Reload the page and try again. If it happens again, tell us.",
+  "te": "ఇది ఆన్ చేయలేకపోయాం: పంపినది అంగీకరించలేదు. పేజీ రీలోడ్ చేసి మళ్ళీ ప్రయత్నించండి. మళ్ళీ అయితే మాకు చెప్పండి.",
+  "hi": "इसे चालू नहीं कर सके: भेजी गई जानकारी स्वीकार नहीं हुई। पेज दोबारा खोलकर फिर कोशिश करें। फिर हो तो हमें बताएँ।",
+  "kn": "ಇದನ್ನು ಆನ್ ಮಾಡಲಾಗಲಿಲ್ಲ: ಕಳುಹಿಸಿದ್ದನ್ನು ಒಪ್ಪಿಕೊಳ್ಳಲಿಲ್ಲ. ಪೇಜ್ ಮರುಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಮತ್ತೆ ಆದರೆ ನಮಗೆ ತಿಳಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "lp.new": {
   "en": "New",
   "te": "కొత్త",
@@ -108002,10 +108013,10 @@
   }
  },
  "sc.google_ads.what": {
-  "en": "People who fill your Google Ads lead form arrive in your Leads with the campaign name.",
-  "te": "మీ Google Ads ఫారమ్ నింపిన వాళ్ళు క్యాంపెయిన్ పేరుతో మీ లీడ్స్ లోకి వస్తారు.",
-  "hi": "जो लोग आपका Google Ads लीड फ़ॉर्म भरते हैं, वे कैंपेन के नाम के साथ आपकी लीड्स में आते हैं।",
-  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ ತುಂಬಿದವರು ಕ್ಯಾಂಪೇನ್ ಹೆಸರಿನೊಂದಿಗೆ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ.",
+  "en": "People who fill your Google Ads lead form arrive in your Leads.",
+  "te": "మీ Google Ads ఫారమ్ నింపిన వాళ్ళు మీ లీడ్స్ లోకి వస్తారు.",
+  "hi": "जो लोग आपका Google Ads लीड फ़ॉर्म भरते हैं, वे आपकी लीड्स में आते हैं।",
+  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ ತುಂಬಿದವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -108619,6 +108630,83 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "sc.ga.step1": {
+  "en": "In Google Ads, open the lead form of your campaign. Under “Lead delivery option” choose “Webhook integration”.",
+  "te": "గూగుల్ యాడ్స్‌లో మీ క్యాంపెయిన్ లీడ్ ఫారం తెరవండి. “Lead delivery option” కింద “Webhook integration” ఎంచుకోండి.",
+  "hi": "गूगल एड्स में अपने कैंपेन का लीड फ़ॉर्म खोलें। “Lead delivery option” में “Webhook integration” चुनें।",
+  "kn": "ಗೂಗಲ್ ಆ್ಯಡ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಕ್ಯಾಂಪೇನ್‌ನ ಲೀಡ್ ಫಾರ್ಮ್ ತೆರೆಯಿರಿ. “Lead delivery option” ಅಡಿಯಲ್ಲಿ “Webhook integration” ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step2": {
+  "en": "Turn on here: the address appears once. Copy it and paste it into “Webhook URL”.",
+  "te": "ఇక్కడ ఆన్ చేయండి: అడ్రస్ ఒక్కసారి కనిపిస్తుంది. కాపీ చేసి “Webhook URL”లో పేస్ట్ చేయండి.",
+  "hi": "यहाँ चालू करें: पता एक ही बार दिखता है। उसे कॉपी करके “Webhook URL” में पेस्ट करें।",
+  "kn": "ಇಲ್ಲಿ ಆನ್ ಮಾಡಿ: ವಿಳಾಸ ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಅದನ್ನು ಕಾಪಿ ಮಾಡಿ “Webhook URL” ನಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step3": {
+  "en": "In “Key” type any word (you can copy one below). Google needs a word there; we do not use it.",
+  "te": "“Key”లో ఏదైనా ఒక పదం రాయండి (కింద కాపీ చేసుకోవచ్చు). గూగుల్‌కి అక్కడ ఒక పదం కావాలి; మేము దాన్ని వాడం.",
+  "hi": "“Key” में कोई भी एक शब्द लिखें (नीचे से कॉपी कर सकते हैं)। गूगल को वहाँ एक शब्द चाहिए; हम उसका इस्तेमाल नहीं करते।",
+  "kn": "“Key” ನಲ್ಲಿ ಯಾವುದಾದರೂ ಒಂದು ಪದ ಬರೆಯಿರಿ (ಕೆಳಗೆ ಕಾಪಿ ಮಾಡಬಹುದು). ಗೂಗಲ್‌ಗೆ ಅಲ್ಲಿ ಒಂದು ಪದ ಬೇಕು; ನಾವು ಅದನ್ನು ಬಳಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step4": {
+  "en": "Add a yes/no question to the form, for example “May we contact you by phone and WhatsApp?”. We cannot read the answer here yet: the person arrives in your Leads as “Ask first”. Ask them before you add them to calls.",
+  "te": "ఫారంలో ఒక అవును/కాదు ప్రశ్న జోడించండి, ఉదాహరణకు “మేము మిమ్మల్ని ఫోన్, WhatsAppలో సంప్రదించవచ్చా?”. ఆ జవాబును ఇక్కడ ఇంకా చదవలేం: ఆ వ్యక్తి మీ లీడ్స్‌లోకి “ముందు అడగండి”గా వస్తారు. కాల్స్‌లో చేర్చే ముందు వాళ్ళని అడగండి.",
+  "hi": "फ़ॉर्म में एक हाँ/ना सवाल जोड़ें, जैसे “क्या हम आपसे फ़ोन और WhatsApp पर संपर्क कर सकते हैं?”। उसका जवाब हम यहाँ अभी पढ़ नहीं सकते: व्यक्ति आपके लीड्स में “पहले पूछें” के रूप में आता है। कॉल में जोड़ने से पहले उससे पूछ लें।",
+  "kn": "ಫಾರ್ಮ್‌ಗೆ ಒಂದು ಹೌದು/ಇಲ್ಲ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ, ಉದಾಹರಣೆಗೆ “ನಾವು ನಿಮ್ಮನ್ನು ಫೋನ್ ಮತ್ತು WhatsApp ಮೂಲಕ ಸಂಪರ್ಕಿಸಬಹುದೇ?”. ಆ ಉತ್ತರವನ್ನು ನಾವು ಇಲ್ಲಿ ಇನ್ನೂ ಓದಲಾಗುವುದಿಲ್ಲ: ಆ ವ್ಯಕ್ತಿ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ “ಮೊದಲು ಕೇಳಿ” ಎಂದು ಬರುತ್ತಾರೆ. ಕಾಲ್‌ಗಳಿಗೆ ಸೇರಿಸುವ ಮೊದಲು ಅವರನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step5": {
+  "en": "In Google Ads press “Send test data”.",
+  "te": "గూగుల్ యాడ్స్‌లో “Send test data” నొక్కండి.",
+  "hi": "गूगल एड्स में “Send test data” दबाएँ।",
+  "kn": "ಗೂಗಲ್ ಆ್ಯಡ್ಸ್‌ನಲ್ಲಿ “Send test data” ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.step6": {
+  "en": "Come back here and press “Test”: a test lead appears in your Leads within a minute.",
+  "te": "ఇక్కడికి తిరిగి వచ్చి “Test” నొక్కండి: ఒక నిమిషంలో మీ లీడ్స్‌లో టెస్ట్ లీడ్ కనిపిస్తుంది.",
+  "hi": "यहाँ लौटकर “Test” दबाएँ: एक मिनट में आपके लीड्स में टेस्ट लीड दिखेगा।",
+  "kn": "ಇಲ್ಲಿಗೆ ಬಂದು “Test” ಒತ್ತಿ: ಒಂದು ನಿಮಿಷದಲ್ಲಿ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ನಲ್ಲಿ ಟೆಸ್ಟ್ ಲೀಡ್ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.ga.key": {
+  "en": "Word to type in Google's “Key” box",
+  "te": "గూగుల్ “Key” బాక్స్‌లో రాయాల్సిన పదం",
+  "hi": "गूगल के “Key” बॉक्स में लिखने का शब्द",
+  "kn": "ಗೂಗಲ್ “Key” ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಬರೆಯಬೇಕಾದ ಪದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sc.addr.done": {
@@ -112243,10 +112331,10 @@
   }
  },
  "sc.google_ads.consent": {
-  "en": "Your ad form must ask for the person's agreement to be called. A lead that arrives without it is shown, not called automatically.",
-  "te": "మీ యాడ్ ఫారమ్ ఆ వ్యక్తికి కాల్ చేయడానికి అనుమతి అడగాలి. అది లేకుండా వచ్చిన లీడ్ కనిపిస్తుంది, దానికి ఆటోమేటిక్ కాల్ వెళ్ళదు.",
-  "hi": "आपके ऐड फ़ॉर्म को व्यक्ति से कॉल की अनुमति पूछनी होगी। उसके बिना आई लीड दिखेगी, उसे ऑटोमैटिक कॉल नहीं होगी।",
-  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್ ಫಾರ್ಮ್ ವ್ಯಕ್ತಿಯಿಂದ ಕಾಲ್‌ಗೆ ಒಪ್ಪಿಗೆ ಕೇಳಬೇಕು. ಅದಿಲ್ಲದೆ ಬಂದ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಅದಕ್ಕೆ ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Google does not pass on an agreement to us yet. A lead from your Google Ads form arrives as “Ask first”: it is shown, not called automatically. Ask the person before you add them to calls.",
+  "te": "గూగుల్ ఇంకా అంగీకారాన్ని మాకు పంపదు. మీ Google Ads ఫారమ్ నుంచి వచ్చే లీడ్ “ముందు అడగండి”గా వస్తుంది: కనిపిస్తుంది, ఆటోమేటిక్‌గా కాల్ చేయం. కాల్స్‌లో చేర్చే ముందు ఆ వ్యక్తిని అడగండి.",
+  "hi": "गूगल अभी सहमति हमें आगे नहीं भेजता। आपके Google Ads फ़ॉर्म से आई लीड “पहले पूछें” के रूप में आती है: दिखती है, अपने-आप कॉल नहीं होती। कॉल में जोड़ने से पहले व्यक्ति से पूछ लें।",
+  "kn": "ಗೂಗಲ್ ಇನ್ನೂ ಒಪ್ಪಿಗೆಯನ್ನು ನಮಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ. ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಫಾರ್ಮ್‌ನಿಂದ ಬರುವ ಲೀಡ್ “ಮೊದಲು ಕೇಳಿ” ಎಂದು ಬರುತ್ತದೆ: ಕಾಣಿಸುತ್ತದೆ, ತಾನಾಗಿ ಕಾಲ್ ಆಗುವುದಿಲ್ಲ. ಕಾಲ್‌ಗಳಿಗೆ ಸೇರಿಸುವ ಮೊದಲು ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -112720,6 +112808,545 @@
   "te": "వేరే టైమ్ కావాలి: కాల్ చేసి నిర్ణయించండి",
   "hi": "दूसरा समय चाहिए: कॉल करके तय करें",
   "kn": "ಬೇರೆ ಸಮಯ ಬೇಕು: ಕಾಲ್ ಮಾಡಿ ನಿರ್ಧರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.kind.refusal": {
+  "en": "Do-not-call check",
+  "te": "కాల్ చేయవద్దు చెక్",
+  "hi": "कॉल न करें: जाँच",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಪರಿಶೀಲನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.kind.refusal.row": {
+  "en": "Do-not-call check",
+  "te": "కాల్ చేయవద్దు చెక్",
+  "hi": "कॉल न करें जाँच",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಪರಿಶೀಲನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.refusal": {
+  "en": "Read the call",
+  "te": "కాల్ చదవండి",
+  "hi": "कॉल पढ़ें",
+  "kn": "ಕಾಲ್ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.refusal.row": {
+  "en": "Read the call",
+  "te": "కాల్ చదవండి",
+  "hi": "कॉल पढ़ें",
+  "kn": "ಕಾಲ್ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ns.refusal": {
+  "en": "Perhaps they asked not to be called. Read that part of the call, then choose. Until then we do not call them automatically.",
+  "te": "బహుశా వాళ్ళు కాల్ చేయవద్దన్నారు. కాల్‌లో ఆ భాగం చదివి, ఎంచుకోండి. అప్పటివరకు ఆటోమేటిక్‌గా కాల్ చేయం.",
+  "hi": "शायद उन्होंने कॉल न करने को कहा। कॉल का वह हिस्सा पढ़ें, फिर चुनें। तब तक हम उन्हें अपने-आप कॉल नहीं करेंगे।",
+  "kn": "ಬಹುಶಃ ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಎಂದರು. ಕಾಲ್‌ನ ಆ ಭಾಗ ಓದಿ, ನಂತರ ಆಯ್ಕೆ ಮಾಡಿ. ಅಲ್ಲಿಯವರೆಗೆ ನಾವು ಅವರಿಗೆ ತಾನಾಗಿ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.asked": {
+  "en": "They asked not to be called",
+  "te": "కాల్ చేయవద్దన్నారు",
+  "hi": "उन्होंने कॉल न करने को कहा",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.fine": {
+  "en": "No, calls are fine",
+  "te": "లేదు, కాల్స్ ఓకే",
+  "hi": "नहीं, कॉल ठीक हैं",
+  "kn": "ಇಲ್ಲ, ಕಾಲ್‌ಗಳು ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.yes": {
+  "en": "Yes, they asked not to be called",
+  "te": "అవును, కాల్ చేయవద్దన్నారు",
+  "hi": "हाँ, उन्होंने कॉल न करने को कहा",
+  "kn": "ಹೌದು, ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.act.refusal.back": {
+  "en": "Go back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.refusal.sure": {
+  "en": "We will never call or message them automatically again. This cannot be undone.",
+  "te": "మేము ఇక ఎప్పుడూ వాళ్ళకి ఆటోమేటిక్‌గా కాల్ చేయం, మెసేజ్ పంపం. దీన్ని వెనక్కి తీసుకోలేరు.",
+  "hi": "हम उन्हें अपने-आप कभी कॉल या मैसेज नहीं करेंगे। इसे वापस नहीं लिया जा सकता।",
+  "kn": "ನಾವು ಅವರಿಗೆ ತಾನಾಗಿ ಇನ್ನೆಂದೂ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ. ಇದನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.refusal.sure.people": {
+  "en": "This puts all of them on the list: {names}.",
+  "te": "ఇది వీళ్ళందరినీ లిస్ట్‌లో చేరుస్తుంది: {names}.",
+  "hi": "इससे ये सभी सूची में जुड़ जाएँगे: {names}।",
+  "kn": "ಇದು ಇವರೆಲ್ಲರನ್ನೂ ಪಟ್ಟಿಗೆ ಸೇರಿಸುತ್ತದೆ: {names}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.refusal.asked": {
+  "en": "Done. They are on the do-not-call list: no automatic call, no WhatsApp.",
+  "te": "అయింది. వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు: ఆటోమేటిక్ కాల్ లేదు, WhatsApp లేదు.",
+  "hi": "हो गया। वे कॉल न करें सूची में हैं: न अपने-आप कॉल, न WhatsApp।",
+  "kn": "ಆಯಿತು. ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ: ತಾನಾಗಿ ಕಾಲ್ ಇಲ್ಲ, ವಾಟ್ಸಾಪ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.refusal.nolist": {
+  "en": "We no longer have their number, so nothing was added to the list.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు, కాబట్టి లిస్ట్‌లో ఏమీ చేర్చలేదు.",
+  "hi": "अब हमारे पास उनका नंबर नहीं है, इसलिए सूची में कुछ नहीं जुड़ा।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ, ಹಾಗಾಗಿ ಪಟ್ಟಿಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.toast.refusal.fine": {
+  "en": "Okay. We have noted that calls to them are fine.",
+  "te": "సరే. వాళ్ళకి కాల్స్ ఓకే అని నోట్ చేసుకున్నాం.",
+  "hi": "ठीक है। हमने नोट कर लिया कि उन्हें कॉल ठीक हैं।",
+  "kn": "ಸರಿ. ಅವರಿಗೆ ಕಾಲ್‌ಗಳು ಸರಿ ಎಂದು ನೋಟ್ ಮಾಡಿಕೊಂಡಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.title": {
+  "en": "Did they ask not to be called?",
+  "te": "వాళ్ళు కాల్ చేయవద్దన్నారా?",
+  "hi": "क्या उन्होंने कॉल न करने को कहा?",
+  "kn": "ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.read.line": {
+  "en": "Read the marked line below, then choose. There is no recording to listen to.",
+  "te": "కింద మార్క్ చేసిన లైన్ చదివి, ఎంచుకోండి. వినడానికి రికార్డింగ్ లేదు.",
+  "hi": "नीचे निशान वाली लाइन पढ़ें, फिर चुनें। सुनने के लिए रिकॉर्डिंग नहीं है।",
+  "kn": "ಕೆಳಗೆ ಗುರುತಿಸಿದ ಸಾಲನ್ನು ಓದಿ, ನಂತರ ಆಯ್ಕೆ ಮಾಡಿ. ಕೇಳಲು ರೆಕಾರ್ಡಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.read.all": {
+  "en": "Read the call below, then choose. There is no recording to listen to.",
+  "te": "కింద కాల్ చదివి, ఎంచుకోండి. వినడానికి రికార్డింగ్ లేదు.",
+  "hi": "नीचे कॉल पढ़ें, फिर चुनें। सुनने के लिए रिकॉर्डिंग नहीं है।",
+  "kn": "ಕೆಳಗೆ ಕಾಲ್ ಓದಿ, ನಂತರ ಆಯ್ಕೆ ಮಾಡಿ. ಕೇಳಲು ರೆಕಾರ್ಡಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.sales": {
+  "en": "Perhaps they asked not to be called. The Owner or an Admin reads the call and answers.",
+  "te": "బహుశా వాళ్ళు కాల్ చేయవద్దన్నారు. ఓనర్ లేదా అడ్మిన్ కాల్ చదివి జవాబు ఇస్తారు.",
+  "hi": "शायद उन्होंने कॉल न करने को कहा। ओनर या एडमिन कॉल पढ़कर जवाब देंगे।",
+  "kn": "ಬಹುಶಃ ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು. ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಕಾಲ್ ಓದಿ ಉತ್ತರಿಸುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.holds": {
+  "en": "Until you answer, we do not call them automatically.",
+  "te": "మీరు చెప్పే వరకు ఆటోమేటిక్‌గా కాల్ చేయం.",
+  "hi": "आपके जवाब तक हम उन्हें अपने-आप कॉल नहीं करेंगे।",
+  "kn": "ನೀವು ಉತ್ತರಿಸುವವರೆಗೆ ನಾವು ತಾನಾಗಿ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.nonumber": {
+  "en": "We no longer have their number.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు.",
+  "hi": "अब हमारे पास उनका नंबर नहीं है।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.asked": {
+  "en": "They asked not to be called",
+  "te": "కాల్ చేయవద్దన్నారు",
+  "hi": "उन्होंने कॉल न करने को कहा",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.fine": {
+  "en": "No, calls are fine",
+  "te": "లేదు, కాల్స్ ఓకే",
+  "hi": "नहीं, कॉल ठीक हैं",
+  "kn": "ಇಲ್ಲ, ಕಾಲ್‌ಗಳು ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.sure": {
+  "en": "We will never call or message them automatically again. This cannot be undone.",
+  "te": "మేము ఇక ఎప్పుడూ వాళ్ళకి ఆటోమేటిక్‌గా కాల్ చేయం, మెసేజ్ పంపం. దీన్ని వెనక్కి తీసుకోలేరు.",
+  "hi": "हम उन्हें अपने-आप कभी कॉल या मैसेज नहीं करेंगे। इसे वापस नहीं लिया जा सकता।",
+  "kn": "ನಾವು ಅವರಿಗೆ ತಾನಾಗಿ ಇನ್ನೆಂದೂ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ. ಇದನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.sure.people": {
+  "en": "This puts all of them on the list: {names}.",
+  "te": "ఇది వీళ్ళందరినీ లిస్ట్‌లో చేరుస్తుంది: {names}.",
+  "hi": "इससे ये सभी सूची में जुड़ जाएँगे: {names}।",
+  "kn": "ಇದು ಇವರೆಲ್ಲರನ್ನೂ ಪಟ್ಟಿಗೆ ಸೇರಿಸುತ್ತದೆ: {names}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.about": {
+  "en": "This is about: {names}.",
+  "te": "ఇది వీరి గురించి: {names}.",
+  "hi": "यह इनके बारे में है: {names}।",
+  "kn": "ಇದು ಇವರ ಬಗ್ಗೆ: {names}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.yes": {
+  "en": "Yes, they asked not to be called",
+  "te": "అవును, కాల్ చేయవద్దన్నారు",
+  "hi": "हाँ, उन्होंने कॉल न करने को कहा",
+  "kn": "ಹೌದು, ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.back": {
+  "en": "Go back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.owner_only": {
+  "en": "Only the Owner or an Admin can answer this.",
+  "te": "దీనికి ఓనర్ లేదా అడ్మిన్ మాత్రమే జవాబు ఇవ్వగలరు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर या एडमिन दे सकते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಉತ್ತರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.is_asked": {
+  "en": "They asked not to be called. They are on the do-not-call list.",
+  "te": "వాళ్ళు కాల్ చేయవద్దన్నారు. వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు.",
+  "hi": "उन्होंने कॉल न करने को कहा। वे कॉल न करें सूची में हैं।",
+  "kn": "ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು. ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.is_asked.plain": {
+  "en": "They asked not to be called.",
+  "te": "వాళ్ళు కాల్ చేయవద్దన్నారు.",
+  "hi": "उन्होंने कॉल न करने को कहा।",
+  "kn": "ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಅಂದರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.is_fine": {
+  "en": "You said calls to them are fine.",
+  "te": "వాళ్ళకి కాల్స్ ఓకే అని మీరు చెప్పారు.",
+  "hi": "आपने कहा कि उन्हें कॉल ठीक हैं।",
+  "kn": "ಅವರಿಗೆ ಕಾಲ್‌ಗಳು ಸರಿ ಎಂದು ನೀವು ಹೇಳಿದ್ದೀರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.done.asked": {
+  "en": "Done. They are on the do-not-call list: no automatic call, no WhatsApp.",
+  "te": "అయింది. వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు: ఆటోమేటిక్ కాల్ లేదు, WhatsApp లేదు.",
+  "hi": "हो गया। वे कॉल न करें सूची में हैं: न अपने-आप कॉल, न WhatsApp।",
+  "kn": "ಆಯಿತು. ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ: ತಾನಾಗಿ ಕಾಲ್ ಇಲ್ಲ, ವಾಟ್ಸಾಪ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.done.nolist": {
+  "en": "We no longer have their number, so nothing was added to the list.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు, కాబట్టి లిస్ట్‌లో ఏమీ చేర్చలేదు.",
+  "hi": "अब हमारे पास उनका नंबर नहीं है, इसलिए सूची में कुछ नहीं जुड़ा।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ, ಹಾಗಾಗಿ ಪಟ್ಟಿಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.done.fine": {
+  "en": "Okay. We have noted that calls to them are fine.",
+  "te": "సరే. వాళ్ళకి కాల్స్ ఓకే అని నోట్ చేసుకున్నాం.",
+  "hi": "ठीक है। हमने नोट कर लिया कि उन्हें कॉल ठीक हैं।",
+  "kn": "ಸರಿ. ಅವರಿಗೆ ಕಾಲ್‌ಗಳು ಸರಿ ಎಂದು ನೋಟ್ ಮಾಡಿಕೊಂಡಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.forbidden": {
+  "en": "Only the Owner or an Admin can answer this.",
+  "te": "దీనికి ఓనర్ లేదా అడ్మిన్ మాత్రమే జవాబు ఇవ్వగలరు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर या एडमिन दे सकते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಉತ್ತರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.nothing": {
+  "en": "This call has no such question any more.",
+  "te": "ఈ కాల్‌కి ఇక ఆ ప్రశ్న లేదు.",
+  "hi": "इस कॉल पर अब ऐसा सवाल नहीं है।",
+  "kn": "ಈ ಕಾಲ್‌ಗೆ ಈಗ ಆ ಪ್ರಶ್ನೆ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.on_list": {
+  "en": "Their own word stands: they are on the do-not-call list.",
+  "te": "వాళ్ళ మాటే నిలుస్తుంది: వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు.",
+  "hi": "उनकी अपनी बात ही मानी जाएगी: वे कॉल न करें सूची में हैं।",
+  "kn": "ಅವರ ಮಾತೇ ನಿಲ್ಲುತ್ತದೆ: ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.invalid": {
+  "en": "That did not work. Try again.",
+  "te": "అది కుదరలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो सका। फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.err.down": {
+  "en": "That did not work. Try again.",
+  "te": "అది కుదరలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो सका। फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.open.listed": {
+  "en": "They are on the do-not-call list already.",
+  "te": "వాళ్ళు ఇప్పటికే కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు.",
+  "hi": "वे पहले से कॉल न करें सूची में हैं।",
+  "kn": "ಅವರು ಈಗಾಗಲೇ ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.open.no_number": {
+  "en": "We have no number of theirs, so nobody can be called.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర లేదు, కాబట్టి ఎవరికీ కాల్ చేయలేం.",
+  "hi": "हमारे पास उनका नंबर नहीं है, इसलिए किसी को कॉल नहीं किया जा सकता।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ, ಹಾಗಾಗಿ ಯಾರಿಗೂ ಕಾಲ್ ಮಾಡಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.open.held": {
+  "en": "We do not call them automatically until this is answered.",
+  "te": "దీనికి జవాబు ఇచ్చే వరకు ఆటోమేటిక్‌గా కాల్ చేయం.",
+  "hi": "इसका जवाब मिलने तक हम उन्हें अपने-आप कॉल नहीं करेंगे।",
+  "kn": "ಇದಕ್ಕೆ ಉತ್ತರ ಸಿಗುವವರೆಗೆ ನಾವು ತಾನಾಗಿ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.asked.listed": {
+  "en": "They are on the do-not-call list.",
+  "te": "వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు.",
+  "hi": "वे कॉल न करें सूची में हैं।",
+  "kn": "ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.asked.no_number": {
+  "en": "We no longer have their number, so nothing was added to the list.",
+  "te": "వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు, కాబట్టి లిస్ట్‌లో ఏమీ చేర్చలేదు.",
+  "hi": "अब हमारे पास उनका नंबर नहीं है, इसलिए सूची में कुछ नहीं जुड़ा।",
+  "kn": "ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇಲ್ಲ, ಹಾಗಾಗಿ ಪಟ್ಟಿಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.fine.listed": {
+  "en": "They are on the do-not-call list all the same: we still do not call them.",
+  "te": "అయినా వాళ్ళు కాల్ చేయవద్దు లిస్ట్‌లో ఉన్నారు: మేము ఇంకా వాళ్ళకి కాల్ చేయం.",
+  "hi": "फिर भी वे कॉल न करें सूची में हैं: हम उन्हें अब भी कॉल नहीं करते।",
+  "kn": "ಆದರೂ ಅವರು ಕಾಲ್ ಮಾಡಬೇಡಿ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ: ನಾವು ಇನ್ನೂ ಅವರಿಗೆ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.fine.no_number": {
+  "en": "Nothing to add: we have no number of theirs any more.",
+  "te": "చేర్చడానికి ఏమీ లేదు: వాళ్ళ నంబర్ మా దగ్గర ఇక లేదు.",
+  "hi": "जोड़ने को कुछ नहीं: हमारे पास उनका नंबर अब नहीं है।",
+  "kn": "ಸೇರಿಸಲು ಏನೂ ಇಲ್ಲ: ಅವರ ನಂಬರ್ ನಮ್ಮ ಬಳಿ ಇನ್ನಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.fine.held": {
+  "en": "Another call of theirs has the same question: we still do not call them until that one is answered.",
+  "te": "వాళ్ళ మరో కాల్‌కి కూడా ఇదే ప్రశ్న ఉంది: అది జవాబు ఇచ్చే వరకు మేము ఇంకా వాళ్ళకి కాల్ చేయం.",
+  "hi": "उनकी एक और कॉल पर भी यही सवाल है: उसका जवाब मिलने तक हम उन्हें अब भी कॉल नहीं करते।",
+  "kn": "ಅವರ ಇನ್ನೊಂದು ಕಾಲ್‌ಗೂ ಇದೇ ಪ್ರಶ್ನೆ ಇದೆ: ಅದಕ್ಕೆ ಉತ್ತರ ಸಿಗುವವರೆಗೆ ನಾವು ಇನ್ನೂ ಅವರಿಗೆ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.fine.free": {
+  "en": "We may call them again.",
+  "te": "మేము వాళ్ళకి మళ్ళీ కాల్ చేయవచ్చు.",
+  "hi": "हम उन्हें फिर से कॉल कर सकते हैं।",
+  "kn": "ನಾವು ಅವರಿಗೆ ಮತ್ತೆ ಕಾಲ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.refusal.now.fine.no_consent": {
+  "en": "Nothing holds them back any more, but we still do not call them automatically: there is no permission to call saved for them.",
+  "te": "వాళ్ళని ఇక ఏదీ ఆపడం లేదు, అయినా మేము ఇంకా ఆటోమేటిక్‌గా కాల్ చేయం: వాళ్ళకి కాల్ చేయడానికి అనుమతి సేవ్ చేసి లేదు.",
+  "hi": "अब उन्हें कुछ रोक नहीं रहा, फिर भी हम उन्हें अपने-आप कॉल नहीं करते: उनके लिए कॉल करने की अनुमति सेव नहीं है।",
+  "kn": "ಅವರನ್ನು ಈಗ ಯಾವುದೂ ತಡೆಯುತ್ತಿಲ್ಲ, ಆದರೂ ನಾವು ಇನ್ನೂ ತಾನಾಗಿ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ: ಅವರಿಗೆ ಕಾಲ್ ಮಾಡಲು ಅನುಮತಿ ಉಳಿಸಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -116432,15 +117059,59 @@
    "kn": "reviewed"
   }
  },
- "sc.err.consent_required": {
-  "en": "The form asks each person to agree to be contacted by phone and WhatsApp, in words they can read. Each answer is recorded with the date.",
-  "te": "ఫారమ్ ప్రతి వ్యక్తిని ఫోన్, WhatsApp లో సంప్రదించడానికి ఒప్పుకోమని, వాళ్లు చదవగలిగే మాటల్లో అడుగుతుంది. ప్రతి జవాబు తేదీతో రికార్డ్ అవుతుంది.",
-  "hi": "फ़ॉर्म हर व्यक्ति से फ़ोन और WhatsApp पर संपर्क की सहमति उन शब्दों में माँगता है जो वे पढ़ सकें। हर जवाब तारीख़ के साथ रिकॉर्ड होता है।",
-  "kn": "ಫಾರ್ಮ್ ಪ್ರತಿ ವ್ಯಕ್ತಿಯನ್ನು ಫೋನ್ ಮತ್ತು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಸಂಪರ್ಕಿಸಲು ಒಪ್ಪಿಗೆ, ಅವರು ಓದಬಲ್ಲ ಮಾತುಗಳಲ್ಲಿ ಕೇಳುತ್ತದೆ. ಪ್ರತಿ ಉತ್ತರ ದಿನಾಂಕದ ಜೊತೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ.",
+ "jobs.trust.consent.google_ads": {
+  "en": "The Google Ads form asks each person to agree to be contacted by phone and WhatsApp, in words they can read.",
+  "te": "గూగుల్ యాడ్స్ ఫారం ప్రతి వ్యక్తిని ఫోన్, WhatsAppలో సంప్రదించడానికి అంగీకరించమని, వాళ్ళు చదవగలిగే మాటల్లో అడుగుతుంది.",
+  "hi": "गूगल एड्स फ़ॉर्म हर व्यक्ति से फ़ोन और WhatsApp पर संपर्क के लिए सहमति पूछता है, ऐसे शब्दों में जो वे पढ़ सकें।",
+  "kn": "ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಫಾರ್ಮ್ ಪ್ರತಿ ವ್ಯಕ್ತಿಯನ್ನು ಫೋನ್ ಮತ್ತು WhatsApp ಮೂಲಕ ಸಂಪರ್ಕಿಸಲು ಒಪ್ಪುತ್ತೀರಾ ಎಂದು ಅವರು ಓದಬಹುದಾದ ಮಾತುಗಳಲ್ಲಿ ಕೇಳುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.trust.consent.missed_calls": {
+  "en": "A person who gives a missed call rang your number themselves, to be called back. They arrive in your Leads; your business decides whether and how to contact them.",
+  "te": "మిస్డ్ కాల్ ఇచ్చినవాళ్ళు తిరిగి కాల్ రావాలని తామే మీ నంబర్‌కి కాల్ చేశారు. వాళ్ళు మీ లీడ్స్‌లోకి వస్తారు; వాళ్ళని సంప్రదించాలా, ఎలా అనేది మీ బిజినెస్ నిర్ణయిస్తుంది.",
+  "hi": "मिस्ड कॉल देने वाले ने वापस कॉल पाने के लिए खुद आपके नंबर पर कॉल किया। वे आपके लीड्स में आते हैं; उनसे संपर्क करना है या नहीं, और कैसे, यह आपका बिज़नेस तय करता है।",
+  "kn": "ಮಿಸ್ಡ್ ಕಾಲ್ ಕೊಟ್ಟವರು ಮರಳಿ ಕರೆ ಬರಲಿ ಎಂದು ತಾವೇ ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಿದ್ದಾರೆ. ಅವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ; ಅವರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕೇ, ಹೇಗೆ ಎಂಬುದನ್ನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಿರ್ಧರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.trust.consent.email_forward": {
+  "en": "A person in a portal e-mail sent an enquiry to you through that portal and asked to be contacted. They arrive in your Leads; your business decides whether and how to contact them.",
+  "te": "పోర్టల్ ఈమెయిల్‌లో ఉన్నవాళ్ళు ఆ పోర్టల్ ద్వారా మీకు ఎంక్వైరీ పంపి, సంప్రదించమని అడిగారు. వాళ్ళు మీ లీడ్స్‌లోకి వస్తారు; వాళ్ళని సంప్రదించాలా, ఎలా అనేది మీ బిజినెస్ నిర్ణయిస్తుంది.",
+  "hi": "पोर्टल ईमेल में दिखने वाले व्यक्ति ने उस पोर्टल से आपको पूछताछ भेजी और संपर्क करने को कहा। वे आपके लीड्स में आते हैं; उनसे संपर्क करना है या नहीं, और कैसे, यह आपका बिज़नेस तय करता है।",
+  "kn": "ಪೋರ್ಟಲ್ ಇಮೇಲ್‌ನಲ್ಲಿರುವವರು ಆ ಪೋರ್ಟಲ್ ಮೂಲಕ ನಿಮಗೆ ವಿಚಾರಣೆ ಕಳುಹಿಸಿ ಸಂಪರ್ಕಿಸಲು ಕೇಳಿದ್ದಾರೆ. ಅವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ; ಅವರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕೇ, ಹೇಗೆ ಎಂಬುದನ್ನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಿರ್ಧರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.trust.consent.indiamart": {
+  "en": "A person who enquires on IndiaMART asked the sellers there to contact them. They arrive in your Leads; your business decides whether and how to contact them.",
+  "te": "ఇండియామార్ట్‌లో ఎంక్వైరీ చేసినవాళ్ళు అక్కడి అమ్మకందారులను సంప్రదించమని అడిగారు. వాళ్ళు మీ లీడ్స్‌లోకి వస్తారు; వాళ్ళని సంప్రదించాలా, ఎలా అనేది మీ బిజినెస్ నిర్ణయిస్తుంది.",
+  "hi": "इंडियामार्ट पर पूछताछ करने वाले ने वहाँ के विक्रेताओं से संपर्क करने को कहा। वे आपके लीड्स में आते हैं; उनसे संपर्क करना है या नहीं, और कैसे, यह आपका बिज़नेस तय करता है।",
+  "kn": "ಇಂಡಿಯಾಮಾರ್ಟ್‌ನಲ್ಲಿ ವಿಚಾರಿಸಿದವರು ಅಲ್ಲಿನ ಮಾರಾಟಗಾರರನ್ನು ಸಂಪರ್ಕಿಸಲು ಕೇಳಿದ್ದಾರೆ. ಅವರು ನಿಮ್ಮ ಲೀಡ್ಸ್‌ಗೆ ಬರುತ್ತಾರೆ; ಅವರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕೇ, ಹೇಗೆ ಎಂಬುದನ್ನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಿರ್ಧರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.err.consent_required": {
+  "en": "Tick the box first: we turn this on only when the people who arrive through it have agreed to be contacted.",
+  "te": "ముందు బాక్స్‌లో టిక్ చేయండి: ఇందులో వచ్చేవాళ్ళు సంప్రదించడానికి అంగీకరించినప్పుడే ఇది ఆన్ చేస్తాం.",
+  "hi": "पहले बॉक्स पर टिक करें: हम इसे तभी चालू करते हैं जब इससे आने वाले लोग संपर्क के लिए सहमत हों।",
+  "kn": "ಮೊದಲು ಬಾಕ್ಸ್‌ಗೆ ಟಿಕ್ ಮಾಡಿ: ಇದರ ಮೂಲಕ ಬರುವವರು ಸಂಪರ್ಕಕ್ಕೆ ಒಪ್ಪಿದಾಗ ಮಾತ್ರ ಇದನ್ನು ಆನ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.trust.quota.one": {
@@ -158746,6 +159417,17 @@
    "kn": "reviewed"
   }
  },
+ "cb.kept.held": {
+  "en": "Kept until you answer the question above.",
+  "te": "పైన ఉన్న ప్రశ్నకు మీరు జవాబు ఇచ్చే వరకు ఈ నంబర్ ఉంచుతాం.",
+  "hi": "ऊपर के सवाल का जवाब देने तक यह नंबर रखा जाता है।",
+  "kn": "ಮೇಲಿನ ಪ್ರಶ್ನೆಗೆ ನೀವು ಉತ್ತರಿಸುವವರೆಗೆ ಈ ನಂಬರ್ ಇಟ್ಟುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "cb.dnc": {
   "en": "This number is on your do-not-contact list. They asked for this call, so you can call them yourself. The assistant and your campaigns will never call this number.",
   "te": "ఈ నంబర్ మీ do-not-contact లిస్ట్‌లో ఉంది. వాళ్లే ఈ కాల్ అడిగారు, కాబట్టి మీరే కాల్ చేయవచ్చు. అసిస్టెంట్ గానీ, మీ క్యాంపెయిన్‌లు గానీ ఈ నంబర్‌కి ఎప్పుడూ కాల్ చేయవు.",
@@ -168264,10 +168946,10 @@
   }
  },
  "sc.google_ads.consent.short": {
-  "en": "Your Google Ads form needs a box asking to be called. Without the tick the lead is shown here, but your assistant will not call it.",
-  "te": "మీ Google Ads ఫారంలో కాల్ చేయమని అడిగే బాక్స్ ఉండాలి. టిక్ లేకపోతే లీడ్ ఇక్కడ కనిపిస్తుంది, కానీ మీ అసిస్టెంట్ కాల్ చేయదు.",
-  "hi": "आपके Google Ads फ़ॉर्म में कॉल के लिए पूछने वाला बॉक्स चाहिए। टिक के बिना लीड यहाँ दिखती है, पर आपका असिस्टेंट उसे कॉल नहीं करेगा।",
-  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಆ್ಯಡ್ಸ್ ಫಾರ್ಮ್‌ನಲ್ಲಿ ಕರೆ ಮಾಡಲು ಕೇಳುವ ಬಾಕ್ಸ್ ಬೇಕು. ಟಿಕ್ ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ, ಆದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
+  "en": "Leads from Google arrive as “Ask first”: your assistant does not call them until you have asked.",
+  "te": "గూగుల్ నుంచి వచ్చే లీడ్స్ “ముందు అడగండి”గా వస్తాయి: మీరు అడిగే వరకు మీ అసిస్టెంట్ కాల్ చేయదు.",
+  "hi": "गूगल से आने वाली लीड्स “पहले पूछें” के रूप में आती हैं: जब तक आप पूछ न लें, आपका असिस्टेंट कॉल नहीं करता।",
+  "kn": "ಗೂಗಲ್‌ನಿಂದ ಬರುವ ಲೀಡ್ಸ್ “ಮೊದಲು ಕೇಳಿ” ಎಂದು ಬರುತ್ತವೆ: ನೀವು ಕೇಳುವವರೆಗೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "reviewed",
@@ -182426,5 +183108,137 @@
    "kn": "draft"
   },
   "note": "owner approved unread, 24 Dec 2026"
+ },
+ "ename.open": {
+  "en": "Edit name",
+  "te": "పేరు మార్చండి",
+  "hi": "नाम बदलें",
+  "kn": "ಹೆಸರು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.label": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ చేస్తున్నాం…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಸೇವ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.cancel": {
+  "en": "Cancel",
+  "te": "వద్దు",
+  "hi": "रहने दें",
+  "kn": "ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.saved": {
+  "en": "Name saved.",
+  "te": "పేరు సేవ్ అయింది.",
+  "hi": "नाम सेव हो गया।",
+  "kn": "ಹೆಸರು ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.empty": {
+  "en": "Type the name first.",
+  "te": "ముందు పేరు టైప్ చేయండి.",
+  "hi": "पहले नाम टाइप करें।",
+  "kn": "ಮೊದಲು ಹೆಸರು ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.long": {
+  "en": "This name is too long. Make it shorter.",
+  "te": "ఈ పేరు చాలా పొడవుగా ఉంది. కొంచెం చిన్నగా రాయండి.",
+  "hi": "यह नाम बहुत लंबा है। थोड़ा छोटा लिखें।",
+  "kn": "ಈ ಹೆಸರು ತುಂಬಾ ಉದ್ದವಾಗಿದೆ. ಸ್ವಲ್ಪ ಚಿಕ್ಕದಾಗಿ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.letters": {
+  "en": "A name needs letters, not only numbers or signs.",
+  "te": "పేరులో అక్షరాలు ఉండాలి. నంబర్లు మాత్రమే సరిపోవు.",
+  "hi": "नाम में अक्षर होने चाहिए, सिर्फ़ नंबर नहीं।",
+  "kn": "ಹೆಸರಿನಲ್ಲಿ ಅಕ್ಷರಗಳು ಇರಬೇಕು. ನಂಬರ್ ಮಾತ್ರ ಸಾಲದು.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.forbidden": {
+  "en": "You cannot change names. Ask the owner.",
+  "te": "మీరు పేర్లు మార్చలేరు. ఓనర్‌ని అడగండి.",
+  "hi": "आप नाम नहीं बदल सकते। ओनर से पूछें।",
+  "kn": "ನೀವು ಹೆಸರು ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ. ಓನರ್ ಅವರನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.gone": {
+  "en": "This person is not in your list any more. Refresh the page.",
+  "te": "ఈ వ్యక్తి ఇప్పుడు మీ లిస్ట్‌లో లేరు. పేజీని రిఫ్రెష్ చేయండి.",
+  "hi": "यह व्यक्ति अब आपकी लिस्ट में नहीं है। पेज रिफ़्रेश करें।",
+  "kn": "ಈ ವ್ಯಕ್ತಿ ಈಗ ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇಲ್ಲ. ಪೇಜ್ ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ename.err.down": {
+  "en": "The name was not saved. Try again.",
+  "te": "పేరు సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "नाम सेव नहीं हुआ। फिर कोशिश करें।",
+  "kn": "ಹೆಸರು ಸೇವ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

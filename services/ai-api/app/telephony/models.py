@@ -155,7 +155,36 @@ class AnswerLabelledOut(BaseModel):
     unit: str | None = None
 
 
+class RefusalCheckOut(BaseModel):
+    """"Did they ask not to be called?" on a call where that is not sure (docs/contracts/refusal-to-check.md). `line`: which entry of `transcript` it is about, from 0. `holds_calls`: no automatic call goes to this number now."""
+
+    state: Literal["open", "asked", "fine"]
+    line: int | None = None
+    holds_calls: bool = False
+    calls_now: Literal["held", "listed", "free", "no_consent", "no_number"] = "held"   # may automatic calls go to them now? also after the answer
+    people: list[str] = []   # the names of the saved people an answer is about: "asked" lists exactly these; empty: an unsaved caller
+    can_answer: bool = False   # Owner and Admin: only they can read what was said
+    answered_at: datetime | None = None
+
+
+class RefusalAnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: Literal["asked", "fine"]
+
+
+class RefusalAnswerOut(BaseModel):
+    call_id: str
+    answer: Literal["asked", "fine"]
+    answered_at: datetime
+    on_do_not_call: bool | None   # is the number on the do-not-call list now? False with "asked": we have no number any more; null: a repeat
+    calls_now: Literal["held", "listed", "free", "no_consent", "no_number"]   # with "asked": listed, or no_number (nothing was added). With "fine": free, no_consent (no permission to call them), held (another call of theirs has such a question), listed (they are on the list all the same)
+    replayed: bool
+
+
 class CallDetailOut(CallOut):
+    contact_id: str | None = None   # the saved person of this call: their name is changed with PATCH /contacts/{id}; null: nobody is saved, the name is corrected on the call (POST /calls/{id}/correction)
+    refusal_check: RefusalCheckOut | None = None   # null for nearly every call
     correction: CorrectionOut | None = None
     summary: str | None = None
     captured: dict[str, str] | None = None

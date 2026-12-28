@@ -40,6 +40,7 @@ const TODAY = {
     { kind: "outbox_approval", id: MSG_PRICE, customer: "Anita Textiles", city: "Hyderabad", agent: "followup_desk", summary: "A WhatsApp message to a customer is waiting for your approval.", at: AT(4, 40), amount_paise: null, target: { type: "outbox_message", id: MSG_PRICE } },
     { kind: "quote_approval", id: QUOTE_ID, customer: "Lakshmi Silks", city: "Vijayawada", agent: "quote_writer", summary: "Quote 3 for ₹50,400.00 is ready for your approval.", at: AT(3, 20), amount_paise: 5040000, target: { type: "quote", id: QUOTE_ID } },
     { kind: "call_approval", id: CALL_ID, customer: "Meena Sarees", city: "Guntur", agent: "followup_desk", summary: "A request to phone a customer is waiting for your approval.", at: AT(2, 5), amount_paise: null, target: { type: "call_request", id: CALL_ID } },
+    { kind: "refusal_to_check", id: CALL_DONE, customer: "Meena", city: null, agent: "followup_desk", summary: "Perhaps they asked not to be called. Read that part of the call, then choose. Until then we do not call them automatically.", at: AT(4, 40), amount_paise: null, ref: "call", target: { type: "phone_call", id: CALL_DONE }, from_test_call: false, call_back: null },
     { kind: "visit_change_requested", id: "44444444-4444-4444-8444-444444444441", customer: "Asha", city: null, agent: "followup_desk", summary: "Asha wants to move the visit from Mon 28 Dec, 11:00 to Tue 29 Dec, 16:00.", at: AT(5, 10), amount_paise: null, ref: "", target: { type: "phone_call", id: CALL_DONE } },
     { kind: "order_money_held", id: ORDER_ID, customer: "Anita Textiles", city: "Hyderabad", agent: "order_desk", summary: "Order 1 is closed but still holds ₹400.00. A refund may be owed.", at: AT(1, 10), amount_paise: 40000, target: { type: "order", id: ORDER_ID } },
   ],
@@ -246,7 +247,7 @@ export const API_ROUTES = [
     { who: "assistant", text: "Hello! I am the AI assistant of Sri Visual Silks. You asked about silk sarees, right?", t: 1, text_en: null },
     { who: "caller", text: "అవును, పెళ్లి కోసం కంచి పట్టు చీర కావాలి. బడ్జెట్ పదిహేను వేల వరకు.", t: 4, text_en: "Yes, I need a Kanchi silk saree for a wedding. Budget up to fifteen thousand." },
   ], correction: null }),
-  route(`/calls/${CALL_DONE}`, { ...CALL_DONE_JSON, summary: "Meena wants 20 Kanchi silk sarees for a wedding on 2 November and will visit the store on Saturday.", end_reason: "goodbye", captured: { saree: "Kanchi silk", quantity: "20 pieces", visit_day: "Saturday" }, transcript: [
+  route(`/calls/${CALL_DONE}`, { ...CALL_DONE_JSON, summary: "Meena wants 20 Kanchi silk sarees for a wedding on 2 November and will visit the store on Saturday.", end_reason: "goodbye", refusal_check: { state: "open", line: 1, holds_calls: true, can_answer: true, answered_at: null }, captured: { saree: "Kanchi silk", quantity: "20 pieces", visit_day: "Saturday" }, transcript: [
     { who: "assistant", text: "Namaste! I am the AI assistant of Sri Visual Silks. How can I help?", t: 1 },
     { who: "caller", text: "I need 20 Kanchi silk sarees for a wedding.", t: 5 },
     { who: "assistant", text: "Lovely. Would you like to see them at the store? We are open on Saturday.", t: 11 },

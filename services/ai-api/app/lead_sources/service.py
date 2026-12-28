@@ -645,7 +645,7 @@ class LeadSourcesService:
 
     def consent_tick(self, token: str, tenant_id: uuid.UUID, card: str) -> None:
         """Store who ticked, when and which wording on the sources behind this card (only with JOBS on: see consent_tick.py)."""
-        self.repo.consent_tick(token, tenant_id, consent_tick.source_kinds(card), consent_tick.TEXT_VERSION)
+        self.repo.consent_tick(token, tenant_id, consent_tick.source_kinds(card), consent_tick.text_version(card))
 
     def card_rotate(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
         if kind in WEBHOOK_KINDS or kind == "email_forward":
@@ -917,6 +917,12 @@ class LeadSourcesService:
                 if isinstance(v, (str, int)) and not isinstance(v, bool) and str(v).strip():
                     row[field] = str(v).strip()[: reading.LIMITS.get(field, 200)]
                     break
+        if isinstance(columns, list):   # a Google Ads lead read without its reader (LEAD_FORM_TEMPLATES off): its test mark goes into the message; its answers grant nothing
+            notes = form_templates.google_notes(data)
+            if notes:
+                joined = " | ".join([row["message"], *notes] if row.get("message") else notes)
+                row["message"] = joined[: reading.LIMITS["message"]]
+            return row
         ticked = lower.get("consent")
         if ticked is True or (isinstance(ticked, (str, int)) and not isinstance(ticked, bool) and str(ticked).strip().lower() in _CONSENT_YES):
             row["_ticked"] = True   # the form's consent checkbox; receive_form believes it only with its evidence (the wording the person saw, and when)

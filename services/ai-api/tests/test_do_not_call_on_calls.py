@@ -770,9 +770,10 @@ def test_the_record_never_turns_a_refusal_into_a_call_back() -> None:
     unsure = outcome.deterministic(
         answered=True, transcript=lines, end_reason="silence", voicemail=False,
         stop_requested=False, handover=False, stop_unsure=True)
-    for got in (clear, unsure):
-        assert got.do_not_call and got.category == "do_not_call" and got.callback_at is None
-    assert unsure.do_not_call_unsure and not clear.do_not_call_unsure
+    assert clear.do_not_call and clear.category == "do_not_call" and clear.callback_at is None
+    assert not clear.do_not_call_unsure
+    # (27 Dec 2026) not sure: an ordinary record, for the team to check
+    assert unsure.do_not_call_unsure and not unsure.do_not_call and unsure.category is None
     # the after-call reader says "do not call" (the line heard nothing): recorded, and its call
     # back time is thrown away
     plain = outcome.deterministic(

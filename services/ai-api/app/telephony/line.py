@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import array
 import asyncio
+import inspect
 import logging
 import re
 import time
@@ -127,6 +128,8 @@ class PhoneLine:
         self.chunks_out = 0
         self._q: asyncio.Queue[tuple[Kind, Any]] = asyncio.Queue()   # what the session reads: filled by the pump, and by us when we hang up
         self._pump_task: asyncio.Future[None] | None = None
+        self._cut_task: asyncio.Future[None] | None = None
+        self.cut_at: float | None = None   # when we closed the provider's connection ourselves (time.monotonic), before our own work after the call
         self._hang_up_after_audio_end: str | None = None
         self._transfer_after_audio_end: str | None = None   # a caller who asked for a person (app/telephony/hand_over.py): the phone to send them to when the sentence in progress has been said
         self.transfer: str | None = None                    # None | requested | failed | over (nobody took it from us in time)
@@ -301,6 +304,28 @@ class PhoneLine:
             self._pump_task.cancel()
             with suppress(asyncio.CancelledError, Exception):
                 await self._pump_task
+
+    async def disconnect(self) -> None:
+        """The caller's line itself is closed: the provider's connection, not only our side of it. The provider's answer to the close is not waited for. Not while the provider is moving the call to a person's phone: that is
+        its own to end. Closing the connection again later does no harm."""
+        if self.transfer == "requested" or self.cut_at is not None:
+            return
+        await self.close()
+        self.cut_at = time.monotonic()
+        shut = getattr(self._wire, "close", None)
+        if shut is None:
+            return
+
+        async def close_wire() -> None:
+            try:
+                out = shut()
+                if inspect.isawaitable(out):
+                    await out
+            except Exception as exc:  # noqa: BLE001 - only the class is logged; the connection is closed once more at the very end
+                log.warning("phone_disconnect failed %s", exc.__class__.__name__)
+
+        self._cut_task = asyncio.ensure_future(close_wire())
+        await asyncio.sleep(0)   # (the close is on its way before we go on)
 
     # ---- the Socket the session reads ------------------------------------------------------------------------------------------------------------
 

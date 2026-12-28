@@ -16,7 +16,7 @@ import { phoneForReading, telHref, type CallBackField } from "@/lib/calls/call-b
  * - null: where the call raised a to-do (`todo`), one line saying there is no number; elsewhere nothing.
  * The number is only ever in the link and the text; it is not logged, put in a title or kept anywhere by this part. Marking the call done (the existing button) makes the API send null, so the number leaves with the next draw.
  */
-export function CallBackBox({ words, value, todo, lang, compact = false }: { compact?: boolean; words: TodayWords; value: CallBackField; todo: boolean; lang: string }) {
+export function CallBackBox({ words, value, todo, lang, compact = false, held = false }: { compact?: boolean; /** "Did they ask not to be called?" is still open on this call (C1 refusal_check, 28 Dec 2026): the number is shown without a Call button or link, and the note says it is kept until the question is answered */ held?: boolean; words: TodayWords; value: CallBackField; todo: boolean; lang: string }) {
   const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle");
   const [why, setWhy] = React.useState(false);
   const noteId = React.useId();
@@ -30,7 +30,7 @@ export function CallBackBox({ words, value, todo, lang, compact = false }: { com
   }
   const until = new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }).format(new Date(value.expiresAt));
   const shown = phoneForReading(value.phone);
-  const kept = say(words, value.hungUp ? "cb.kept.hungup" : "cb.kept", { date: until });
+  const kept = say(words, held ? "cb.kept.held" : value.hungUp ? "cb.kept.hungup" : "cb.kept", { date: until });
   const copy = (
     <button type="button" className={compact ? quietButton : "inline-flex min-h-11 items-center rounded-md border border-line px-3 text-sm font-semibold"} onClick={() => void copyToClipboard(value.phone).then((ok) => setState(ok ? "copied" : "failed"))}>
       {say(words, state === "copied" ? "lsrc.copied" : "lsrc.copy")}
@@ -49,21 +49,29 @@ export function CallBackBox({ words, value, todo, lang, compact = false }: { com
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={telHref(value.phone)} aria-label={say(words, "cb.call", { number: shown })} className={quietButton}>
-              <Phone aria-hidden="true" className="size-4" />
-              {say(words, "calls6.num.call")}
-            </a>
+            {held ? null : (
+              <a href={telHref(value.phone)} aria-label={say(words, "cb.call", { number: shown })} className={quietButton}>
+                <Phone aria-hidden="true" className="size-4" />
+                {say(words, "calls6.num.call")}
+              </a>
+            )}
             {copy}
           </div>
         </>
       ) : (
       <div className="flex flex-wrap items-center gap-2">
-        <a href={telHref(value.phone)} aria-label={say(words, "cb.call", { number: shown })} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand-text [overflow-wrap:anywhere]">
-          <Phone aria-hidden="true" className="size-4" />
-          <span lang="en" dir="ltr">
+        {held ? (
+          <span lang="en" dir="ltr" className="text-base font-semibold text-ink">
             {shown}
           </span>
-        </a>
+        ) : (
+          <a href={telHref(value.phone)} aria-label={say(words, "cb.call", { number: shown })} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand-text [overflow-wrap:anywhere]">
+            <Phone aria-hidden="true" className="size-4" />
+            <span lang="en" dir="ltr">
+              {shown}
+            </span>
+          </a>
+        )}
         {copy}
       </div>
       )}

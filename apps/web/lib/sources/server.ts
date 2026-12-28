@@ -21,7 +21,7 @@ export type SourcesApi = {
   metaFetchRecent(): Promise<Done<MetaFetched>>;
   /** What became of the fetched leads (poll every 2 s after a press until the summary is not `waiting`). */
   metaFetchOutcome(): Promise<Done<MetaOutcome | null>>;
-  indiaMartKey(key: string): Promise<Done<{ status: "connected" | "needs_attention"; hint: string }>>;
+  indiaMartKey(key: string, consent?: boolean): Promise<Done<{ status: "connected" | "needs_attention"; hint: string }>>;
   indiaMartDisconnect(): Promise<Done<null>>;
   /** "Pull now": ask IndiaMART for the enquiries since the last pull (the scheduled pull comes later). */
   pull(): Promise<Done<PullResult>>;
@@ -61,7 +61,7 @@ export const liveApi = (token: string, tenantId: string): SourcesApi => ({
   metaDisconnect: () => wrap(async () => (await metaDisconnect(token, tenantId), null)),
   metaFetchRecent: () => wrap(() => metaFetchRecent(token, tenantId)),
   metaFetchOutcome: () => wrap(() => metaFetchOutcome(token, tenantId)),
-  indiaMartKey: (k) => wrap(() => indiaMartKey(token, tenantId, k)),
+  indiaMartKey: (k, consent) => wrap(() => indiaMartKey(token, tenantId, k, consent === true)),
   indiaMartDisconnect: () => wrap(async () => (await indiaMartDisconnect(token, tenantId), null)),
   pull: () => wrap(() => pullIndiaMart(token, tenantId)),
   email: (rotate) => wrap(() => (rotate ? rotateEmailAddress(token, tenantId) : getEmailAddress(token, tenantId))),

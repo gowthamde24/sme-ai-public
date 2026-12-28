@@ -450,7 +450,7 @@ def _they_rang(outbound: OutboundCall | None) -> bool:
 
 async def _return_call_ended(service: InboundService, tenant: uuid.UUID, start: Any, result: Any) -> None:
     """The person we called back was helped, or asked us not to call: the "hung up" entry goes by itself. Nobody answered, they hung up again, or somebody still owes them something: it stays, for a person of the business."""
-    owed = call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False)
+    owed = result.do_not_call_unsure or call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False)
     if not result.do_not_call and (owed or call_back_number.not_helped(result.end_reason, result.transcript, call_back_number.EARLY_S) is not None or not call_back_number.was_helped(result.transcript)):
         return
     number = normalise(getattr(start, "from_number", None))

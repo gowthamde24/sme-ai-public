@@ -240,7 +240,7 @@ async def test_hanging_up_on_the_models_question_is_kept_for_the_owner() -> None
         await until(heard, 5)
         await call.sim.hang_up()
         out = await call.result()
-        assert out.do_not_call is unsure, reply
+        assert out.do_not_call_unsure is unsure and not out.do_not_call, reply
         assert not out.handover
 
 
@@ -284,4 +284,4 @@ async def test_a_clear_please_call_from_the_second_recogniser_wins_over_the_ques
             await until(heard, 5)
             await call.sim.hang_up()
             out = await call.result()
-        assert out.do_not_call is not wished
+        assert out.do_not_call_unsure is not wished and not out.do_not_call

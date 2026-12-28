@@ -27,6 +27,7 @@ import { LiveStrip } from "./Lazy";
 import type { ReportComplaint } from "./ComplaintBox";
 import type { LiveControlsProps } from "./LiveControls";
 import { quietButton } from "@/components/v2/quiet-button";
+import type { RefusalProps } from "./RefusalCheck";
 
 export type CallsV6Props = {
   words: Words;
@@ -50,6 +51,10 @@ export type CallsV6Props = {
   canRead: boolean;
   teach: TeachActions | null;
   complaint?: ReportComplaint | null;
+  /** the bound answer for "Did they ask not to be called?" (Owner, Admin) */
+  refusal?: RefusalProps["answer"];
+  /** "Edit name" for the open call */
+  editName?: ReactNode;
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
   /** "Book this visit" on a call that asked for one (Owner, Admin, Sales; C1, 22 Dec 2026) and the free times to pick from; absent or null = no button */
   bookVisit?: BookVisitBits | null;
@@ -154,7 +159,7 @@ export function CallsV6(p: CallsV6Props) {
     </div>
   );
   const openPart = call ? (
-    <CallPanel lang={p.lang} words={p.words} base={p.base} query={p.query} call={call} timeline={p.selected?.timeline ?? null} when={p.when} language={p.language} canRead={p.canRead} teach={p.teach} complaint={p.complaint} approve={p.approve} bookVisit={p.bookVisit ?? null} now={p.now} liveControls={p.liveControls} others={others} />
+    <CallPanel lang={p.lang} words={p.words} base={p.base} query={p.query} call={call} timeline={p.selected?.timeline ?? null} when={p.when} language={p.language} canRead={p.canRead} teach={p.teach} complaint={p.complaint} approve={p.approve} bookVisit={p.bookVisit ?? null} now={p.now} liveControls={p.liveControls} others={others} editName={p.editName} refusal={p.refusal ?? null} />
   ) : (
     missing
   );

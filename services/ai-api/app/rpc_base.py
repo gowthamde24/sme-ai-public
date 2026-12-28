@@ -41,9 +41,19 @@ class RpcClient:
         return classify_error(status, body)
 
     def call(self, token: str, function: str, args: dict[str, Any]) -> Any:
+        return self._ask(token, "POST", f"/rpc/{function}", json=args)
+
+    def rows(self, token: str, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
+        """A plain read of a table with the caller's own token: row-level security decides what comes back."""
+        result = self._ask(token, "GET", path, params=params)
+        if not isinstance(result, list):
+            raise UpstreamError("unexpected rows")
+        return [r for r in result if isinstance(r, dict)]
+
+    def _ask(self, token: str, method: str, path: str, **what: Any) -> Any:
         headers = {"apikey": self._anon_key, "Accept": "application/json", "Authorization": f"Bearer {token}"}
         try:
-            response = self._client.post(f"/rpc/{function}", json=args, headers=headers)
+            response = self._client.request(method, path, headers=headers, **what)
         except httpx.HTTPError as exc:
             logger.error("data layer unreachable: %s", exc.__class__.__name__)
             raise UpstreamError("data layer unreachable") from None

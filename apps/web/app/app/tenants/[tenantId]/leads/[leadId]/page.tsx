@@ -35,16 +35,20 @@ import { EvidencePanel } from "../../evidence-panel";
 import { SuggestionsPanel } from "../../suggestions-panel";
 import { correctOutcomeAction } from "../../outcome-actions";
 import { contactWhatsAppAction, requestCallAction } from "./contact-actions";
-import { TestLeadBar } from "@/components/v2/app/lead-desk/TestLeadBar";
+import { TestLeadBar } from "@/components/v2/app/lead-desk/LazyTestLeadBar";
 import { removeTestLeadAction } from "./test-lead-actions";
 import { contactWords } from "./contact-words";
 import { recordSentMessageAction } from "./sent-message-actions";
-import { SentMessageForm } from "./sent-message-form";
+import { SentMessageForm } from "./LazySentMessageForm";
 import { foldBody, foldCard, foldSummary, kvList, link, mutedText, pageH1, pageMain, pageSub } from "@/components/v2/app/ui";
 import { ApiDownV2, BackLink, SectionTabs } from "@/components/v2/app/parts";
 import { partsWords } from "@/i18n/app-words";
 import { BRAND_NAME } from "@/design/brand";
 import { Card } from "@/components/v2/app/Card";
+import { EditName } from "@/components/v2/app/name/EditName";
+import { nameToEdit } from "@/lib/names/edit-name";
+import { mayEditName } from "@/lib/names/may-edit";
+import { editContactNameAction } from "../../edit-name-actions";
 
 export const metadata = { title: `Lead · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -177,6 +181,7 @@ export default async function LeadPage({
     <main className={pageMain} lang={lang}>
       <BackLink href={`/app/tenants/${tenantId}/${leadsScreens() === "off" ? "review" : "lead-desk"}`} label={t("lead.back")} />
       <h1 className={pageH1}>{leadTitle([contact?.full_name, company?.name].find((n) => n && !looksLikeId(n)), contact?.phone, t("ld.desk.newenquiry"))}</h1>
+      {contact && mayEditName(tenant.role) ? <div className="mb-3"><EditName words={wordsFor(lang, ["ename."])} name={nameToEdit(contact.full_name)} save={editContactNameAction.bind(null, tenantId, contact.id)} /></div> : null}
       <p className={pageSub}>
         {company?.city ? `${company.city} · ` : ""}
         {statusText}

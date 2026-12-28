@@ -15,6 +15,11 @@ import { getMarketingConsent } from "@/lib/api/marketing-consent";
 import { requireUser } from "@/lib/auth/session";
 import { appV4, offerScreens } from "@/lib/screens/flag";
 
+import { EditName } from "@/components/v2/app/name/EditName";
+import { nameToEdit } from "@/lib/names/edit-name";
+import { mayEditName } from "@/lib/names/may-edit";
+
+import { editContactNameAction } from "../../edit-name-actions";
 import { previewConsentAskAction, sendConsentAskAction } from "./consent-ask-actions";
 import { asFilter, businessName, consentView, customerStatus, customerWants, mainAction, sourceWords, timelineHref, waitingQuote } from "./customer-logic";
 
@@ -45,8 +50,8 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
     escalate(error);
     return <ApiDownV2 words={await partsWords()} />;
   }
-  // who is asking: only the Owner and Admin may ask a customer for consent (the API checks again); a workspace that cannot be read draws no button
-  const roleAsked = offerScreens() !== "off" ? fetchTenant(user.accessToken, tenantId).then((x) => x.role).catch(() => null) : Promise.resolve(null);
+  // who is asking: only the Owner and Admin may ask a customer for consent, and Sales too may put a name right (the API checks again); a workspace that cannot be read draws no button
+  const roleAsked = fetchTenant(user.accessToken, tenantId).then((x) => x.role).catch(() => null);
   const [timelineRead, companyRead, followupRead, consentRead] = await Promise.allSettled([
     fetchTimeline(user.accessToken, tenantId, leadId, before),
     lead.companyId && isCanonicalUuid(lead.companyId) ? fetchCompany(user.accessToken, tenantId, lead.companyId) : Promise.resolve(null),
@@ -63,7 +68,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   const w = wordsFor(lang, ["cust.v4.", "ld.source.", "mc.via."]);
   const role = await roleAsked;
   // "Ask for consent": Owner and Admin, a customer not asked about offers yet (a customer who agreed or stopped gets no button); tapping only previews, "Send ask" is the approval
-  const ask = (role === "owner" || role === "admin") && consentRead.status === "fulfilled" && consentRead.value?.state === "unknown" ? { words: wordsFor(lang, ["consent.ask."]), preview: previewConsentAskAction.bind(null, tenantId, leadId), send: sendConsentAskAction.bind(null, tenantId, leadId) } : null;
+  const ask = offerScreens() !== "off" && (role === "owner" || role === "admin") && consentRead.status === "fulfilled" && consentRead.value?.state === "unknown" ? { words: wordsFor(lang, ["consent.ask."]), preview: previewConsentAskAction.bind(null, tenantId, leadId), send: sendConsentAskAction.bind(null, tenantId, leadId) } : null;
   const when = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const base = `/app/tenants/${tenantId}`;
   const here = `${base}/customers/${leadId}`;
@@ -89,6 +94,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
     <main className={pageMain} lang={lang}>
       <CustomerView
         name={lead.name}
+        editName={lead.contactId && mayEditName(role) ? <EditName words={wordsFor(lang, ["ename."])} name={nameToEdit(lead.name)} save={editContactNameAction.bind(null, tenantId, lead.contactId)} /> : null}
         business={businessName(company?.name)}
         language={language}
         source={source}
