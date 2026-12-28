@@ -16,6 +16,7 @@ from app.autoreply.drafter import Draft, Drafter
 from app.autoreply.prices import Prices, asked, names_a_price, names_no_amount, without_amounts
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
+    MAX_REPLY_CHARS,
     asks_about_money,
     is_about_price,
     must_hand_over,
@@ -191,7 +192,7 @@ class AutoReplyRunner:
         said, gloss = ensure_honest(str(item.get("text", "")), draft.text, draft.gloss_en, draft.language, str(item.get("business") or "the business"))
         return replace(draft, text=said, gloss_en=gloss)
 
-    def _reason(self, item: dict[str, Any], draft: Draft, *, request_held: bool = False, price_answered: bool = False) -> str | None:
+    def _reason(self, item: dict[str, Any], draft: Draft, *, request_held: bool = False, price_answered: bool = False, gst_rates: frozenset[str] = frozenset()) -> str | None:
         """Why this reply waits for the Owner; None: it may go."""
         reason = must_hand_over(str(item.get("text", "")), confidence=draft.confidence, model_wants_person=draft.wants_person, price_answered=price_answered)
         if reason is None and request_held:   # the customer asked for a quote or something that is about money: the Owner answers (send-on-request)
@@ -204,7 +205,7 @@ class AutoReplyRunner:
         if reason is None and self._percent_guard:   # a discount nobody promised: only a figure the owner wrote (notes, approved facts) may be said
             from app import percent_guard
 
-            if percent_guard.violations(draft.text, percent_guard.allowed_from(str(f.get("text") or "") for f in item.get("facts") or [])):
+            if percent_guard.violations(draft.text, percent_guard.allowed_from(str(f.get("text") or "") for f in item.get("facts") or []) | gst_rates):   # (the GST rate the shop saved, set by code)
                 reason = "percent_guard"
         return reason
 
@@ -228,8 +229,10 @@ class AutoReplyRunner:
                 return False, draft
             logger.info("autoreply: a reply with a price that is not surely the shop's own was not used")
             return False, None
+        if len(checked) > MAX_REPLY_CHARS:
+            return False, None
         draft = replace(draft, text=checked)
-        reason = self._reason(item, draft, price_answered=True)
+        reason = self._reason(item, draft, price_answered=True, gst_rates=prices.gst_rates)
         self._hand_in(token, enquiry, item, draft, reason, result, priced=reason is None)
         return True, None
 
