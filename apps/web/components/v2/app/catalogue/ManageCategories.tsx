@@ -29,6 +29,11 @@ export function ManageCategories({ words, initial, actions, onClose }: { words: 
   const newId = React.useRef<string | null>(null); // the id of the category being added: kept until it worked, so a second press is a retry
   const err = (e: CategoryRefusal) => say(words, `catalogue.cat.err.${e === "items_not_set" ? "items_not_set" : e}`, { n: initial.limit });
   const done = () => router.refresh();
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const run = async <T,>(work: () => Promise<Out<T>>, then: (d: T) => void) => {
     setBusy(true);
     setProblem(null);
@@ -46,14 +51,15 @@ export function ManageCategories({ words, initial, actions, onClose }: { words: 
   };
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="cat-h" data-part="category-window" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 md:items-center md:p-6">
-      <div className="flex max-h-dvh w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-xl bg-surface p-4 md:max-h-[85dvh] md:rounded-xl md:p-6">
+      <div className="flex max-h-dvh w-full max-w-lg flex-col rounded-t-xl bg-surface md:max-h-[85dvh] md:rounded-xl">
+       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
         <div>
-          <h2 id="cat-h" className="m-0 font-display text-2xl font-bold">{say(words, "catalogue.cat.window")}</h2>
+          <h2 id="cat-h" className="m-0 font-display text-2xl font-bold text-ink">{say(words, "catalogue.cat.window")}</h2>
           <p className="mt-1 text-sm text-muted">{say(words, "catalogue.cat.window.help")}</p>
         </div>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {items.map((c, i) => (
-            <li key={c.id} data-category={c.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2">
+            <li key={c.id} data-category={c.id} className="flex flex-col gap-2 rounded-xl border border-line p-2">
               {editing?.id === c.id ? (
                 <>
                   <input aria-label={say(words, "catalogue.cat.name")} value={editing.name} maxLength={MAX_CATEGORY_NAME} onChange={(e) => setEditing({ id: c.id, name: e.target.value })} className={`${field} min-w-0 flex-1`} />
@@ -63,16 +69,18 @@ export function ManageCategories({ words, initial, actions, onClose }: { words: 
                 </>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate text-base font-semibold">{c.name}<span className="ml-2 text-sm font-normal text-muted">{c.products + c.entries}</span></span>
+                  <span data-part="category-name" className="block w-full min-w-0 break-words text-base font-semibold text-ink">{c.name}<span className="ml-2 text-sm font-normal text-muted">{c.products + c.entries}</span></span>
+                  <div className="flex flex-wrap items-center gap-2">
                   <button type="button" aria-label={say(words, "catalogue.cat.up", { name: c.name })} disabled={busy || i === 0} onClick={() => move(i, -1)} className={`${secondary} size-11 p-0`}>↑</button>
                   <button type="button" aria-label={say(words, "catalogue.cat.down", { name: c.name })} disabled={busy || i === items.length - 1} onClick={() => move(i, 1)} className={`${secondary} size-11 p-0`}>↓</button>
                   <button type="button" disabled={busy} onClick={() => setEditing({ id: c.id, name: c.name })} className={quietButton} aria-label={say(words, "catalogue.cat.rename", { name: c.name })}>{say(words, "catalogue.cat.rename.btn")}</button>
                   <button type="button" disabled={busy} onClick={() => setAsking(c.id)} className={quietButton} aria-label={say(words, "catalogue.cat.delete", { name: c.name })}>{say(words, "catalogue.cat.delete.btn")}</button>
+                  </div>
                 </>
               )}
               {asking === c.id ? (
                 <div role="alert" className="flex w-full flex-wrap items-center gap-2 text-sm">
-                  <span className="flex-1">{say(words, "catalogue.cat.delete.ask", { name: c.name, n: c.products + c.entries })}</span>
+                  <span className="flex-1">{say(words, c.products + c.entries === 1 ? "catalogue.cat.delete.ask.one" : "catalogue.cat.delete.ask", { name: c.name, n: c.products + c.entries })}</span>
                   <button type="button" disabled={busy} className={primary} onClick={() => void run(() => actions.remove(c.id), () => (setItems((l) => l.filter((x) => x.id !== c.id)), setAsking(null), done()))}>{say(words, "catalogue.cat.delete.yes")}</button>
                   <button type="button" className={secondary} onClick={() => setAsking(null)}>{say(words, "catalogue.sel.cancel")}</button>
                 </div>
@@ -98,9 +106,10 @@ export function ManageCategories({ words, initial, actions, onClose }: { words: 
           <button type="submit" disabled={busy || adding.trim() === ""} className={primary}>{say(words, "catalogue.cat.add")}</button>
         </form>
         {problem ? <p role="alert" className="m-0 text-sm font-medium text-red-text" data-part="cat-problem">{problem}</p> : null}
-        <div>
-          <button type="button" onClick={onClose} className={secondary}>{say(words, "catalogue.cat.close")}</button>
-        </div>
+       </div>
+       <div className="flex shrink-0 justify-end border-t border-line p-3">
+        <button type="button" onClick={onClose} className={primary} data-part="category-close">{say(words, "catalogue.cat.close")}</button>
+       </div>
       </div>
     </div>
   );

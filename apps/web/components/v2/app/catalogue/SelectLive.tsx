@@ -16,7 +16,14 @@ import { SendMany } from "./SendMany";
 export type Pickable = { id: string; name: string; coverId: string | null; thumb: string | null; price: string | null };
 
 /** The card or the row of an item, found by the marks the page already puts on them (`data-item` on a card's link, `data-item-row` on a row). */
-const holderOf = (id: string): HTMLElement | null => (document.querySelector(`[data-item="${id}"]`)?.closest("li") ?? document.querySelector(`[data-item-row="${id}"]`)) as HTMLElement | null;
+const holderOf = (id: string): HTMLElement | null => {
+  // the card or row in the list: the "Running low" card above it marks its rows with data-item too, and a tick frame must never land there
+  for (const el of document.querySelectorAll(`[data-item="${id}"]`)) {
+    const li = el.closest("li");
+    if (li && !li.closest('[data-part="low-stock"]')) return li as HTMLElement;
+  }
+  return document.querySelector(`[data-item-row="${id}"]`) as HTMLElement | null;
+};
 
 /**
  * Everything of "Select" except its button (planner, 28 Dec 2026, point 9): the ticks, drawn into the cards and rows of the page, the bar ("3 selected · Send to a customer · Cancel") and the send window. It is loaded on the first press of
@@ -113,6 +120,27 @@ export function SelectLive({ words, actions, items, sendNow = false, outboxHref,
       })}
       {barShown ? (
         <div role="region" aria-label={say(words, "catalogue.sel.start")} data-part="select-bar" className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3 shadow-[var(--v2-shadow)] max-md:bottom-[calc(env(safe-area-inset-bottom)+4.5rem)]">
+          {putting && put ? (
+          <div role="dialog" aria-label={say(words, "catalogue.cat.put")} data-part="put-panel" className="order-first flex max-h-[45dvh] w-full flex-col gap-2 overflow-y-auto border-b border-line pb-3">
+            <p className="m-0 text-sm font-semibold">{say(words, "catalogue.cat.put.pick")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {put.categories.map((c) => (
+                <button key={c.id} type="button" disabled={putBusy} onClick={() => void putIn({ id: c.id })} className={secondary} data-cat-pick={c.id}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => (e.preventDefault(), typed.trim() && void putIn({ name: typed.trim() }))}>
+              <input value={typed} maxLength={60} aria-label={say(words, "catalogue.cat.new")} placeholder={say(words, "catalogue.cat.new")} onChange={(e) => setTyped(e.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-base" />
+              <button type="submit" disabled={putBusy || typed.trim() === ""} className={primary}>
+                {say(words, "catalogue.cat.save")}
+              </button>
+            </form>
+            <button type="button" disabled={putBusy} onClick={() => void putIn(null)} className={`${secondary} self-start`}>
+              {say(words, "catalogue.cat.put.remove")}
+            </button>
+          </div>
+        ) : null}
           <p className="m-0 mr-auto min-w-0 text-base font-semibold" aria-live="polite">
             {say(words, "catalogue.sel.count", { n: picked.length })}
             {note ? <span className="ml-2 text-sm font-normal text-muted">{note}</span> : null}
@@ -131,29 +159,8 @@ export function SelectLive({ words, actions, items, sendNow = false, outboxHref,
           </button>
         </div>
       ) : null}
-      {putting && put && barShown ? (
-        <div role="dialog" aria-label={say(words, "catalogue.cat.put")} data-part="put-panel" className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+9rem)] z-40 mx-auto flex max-h-[60dvh] w-[min(32rem,calc(100%-1rem))] flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-[var(--v2-shadow)] md:bottom-20">
-          <p className="m-0 text-sm font-semibold">{say(words, "catalogue.cat.put.pick")}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {put.categories.map((c) => (
-              <button key={c.id} type="button" disabled={putBusy} onClick={() => void putIn({ id: c.id })} className={secondary} data-cat-pick={c.id}>
-                {c.name}
-              </button>
-            ))}
-          </div>
-          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => (e.preventDefault(), typed.trim() && void putIn({ name: typed.trim() }))}>
-            <input value={typed} maxLength={60} aria-label={say(words, "catalogue.cat.new")} placeholder={say(words, "catalogue.cat.new")} onChange={(e) => setTyped(e.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-base" />
-            <button type="submit" disabled={putBusy || typed.trim() === ""} className={primary}>
-              {say(words, "catalogue.cat.save")}
-            </button>
-          </form>
-          <button type="button" disabled={putBusy} onClick={() => void putIn(null)} className={`${secondary} self-start`}>
-            {say(words, "catalogue.cat.put.remove")}
-          </button>
-        </div>
-      ) : null}
       {putMsg ? (
-        <p role={putMsg.ok ? "status" : "alert"} data-part="put-msg" className={`m-0 text-sm font-medium ${putMsg.ok ? "text-green-text" : "text-red-text"}`}>
+        <p role={putMsg.ok ? "status" : "alert"} data-part="put-msg" className={`fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 m-0 mx-auto w-fit max-w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium shadow-[var(--v2-shadow)] md:bottom-6 ${putMsg.ok ? "text-green-text" : "text-red-text"}`}>
           {putMsg.text}
         </p>
       ) : null}

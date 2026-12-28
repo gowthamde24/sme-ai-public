@@ -151,3 +151,58 @@ describe("the Category field of an item's form", () => {
     expect(seen).toEqual([{ id: U(2) }, null, undefined, undefined, { name: "Tussar" }]);
   });
 });
+
+describe("the edit window on a phone (planner, 28 Dec 2026)", () => {
+  const long = { ...data, items: [{ id: U(7), name: "కాంచీపురం పట్టు చీరలు మరియు ఇతర ప్రత్యేక రకాలు", order: 0, products: 1, entries: 0, listItems: 0 }, ...data.items] } as Categories;
+  const open = async () => {
+    render(<ManageButton label="Edit" loading="Loading" failed="Failed" words={words} categories={long} actions={acts()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    return within(await screen.findByRole("dialog"));
+  };
+  it("shows each name in full on its own line (never cut), the buttons on a line below", async () => {
+    const win = await open();
+    const name = document.querySelector('[data-category="' + U(7) + '"] [data-part="category-name"]') as HTMLElement;
+    expect(name.textContent).toContain("కాంచీపురం పట్టు చీరలు మరియు ఇతర ప్రత్యేక రకాలు");
+    expect(name.className).toContain("break-words");
+    expect(name.className).not.toContain("truncate");
+    expect(name.className).toContain("w-full");
+    expect(win.getAllByRole("button", { name: "catalogue.cat.rename" }).length).toBeGreaterThan(0);
+  });
+  it("has a Close button outside the scrolling list, and Escape closes too", async () => {
+    await open();
+    const close = screen.getByRole("button", { name: "catalogue.cat.close" });
+    expect(close.closest(".overflow-y-auto")).toBeNull(); // the list scrolls, the button does not
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+  it("says plainly before a delete that the items stay without a category (one item: singular)", async () => {
+    const win = await open();
+    fireEvent.click(win.getAllByRole("button", { name: "catalogue.cat.delete" })[0]);
+    expect(win.getByRole("alert")).toHaveTextContent("catalogue.cat.delete.ask.one"); // the first category holds 1 item
+  });
+});
+
+describe("Select: the tick frame and the Put panel", () => {
+  it("never puts the tick frame on a row of the Running low card, and keeps Put in a category inside the bar", async () => {
+    const id = U(101);
+    const list = [{ id, name: "Item 1", coverId: U(201), thumb: null, price: null }];
+    const put: PutActions = { categories: [{ id: U(1), name: "Beds" }], assign: vi.fn() as never };
+    render(
+      <SelectShell words={words} labels={["Select", "Loading", "Failed"]} actions={{ search: vi.fn(), send: vi.fn(), openChats: vi.fn(async () => ({ ok: true as const, ids: [] })), windowOf: vi.fn() } as never} items={list} outboxHref="/o" put={put}>
+        <section data-part="low-stock"><ul><li data-item={id}>Running low: Item 1</li></ul></section>
+        <ul><li data-item-row={id} className="relative">Item 1 in the list</li></ul>
+      </SelectShell>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    await screen.findByText("catalogue.sel.help");
+    const lowRow = document.querySelector('[data-part="low-stock"] li') as HTMLElement;
+    expect(lowRow.querySelector('[data-part="pick"]')).toBeNull();
+    expect((document.querySelector('[data-item-row]') as HTMLElement).querySelector('[data-part="pick"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "catalogue.cat.put" }));
+    const bar = document.querySelector('[data-part="select-bar"]') as HTMLElement;
+    expect(bar.querySelector('[data-part="put-panel"]')).not.toBeNull(); // inside the bar: it cannot cover "n selected"
+    expect(bar.textContent).toContain("catalogue.sel.count");
+  });
+});
+
