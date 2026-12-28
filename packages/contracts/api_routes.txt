@@ -978,6 +978,7 @@ POST /v1/tenants/{tenant_id}/price-asks/{ask_id:uuid}/answered
 GET /v1/tenants/{tenant_id}/price-lists/current
 POST /v1/tenants/{tenant_id}/price-lists/import
 POST /v1/tenants/{tenant_id}/price-lists/import/preview
+POST /v1/tenants/{tenant_id}/prices
 GET /v1/tenants/{tenant_id}/products
 POST /v1/tenants/{tenant_id}/products
 GET /v1/tenants/{tenant_id}/products/{row_id}

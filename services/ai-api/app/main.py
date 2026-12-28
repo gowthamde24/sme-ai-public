@@ -100,6 +100,7 @@ from app.campaigns.repository import PostgrestCampaignsRepository
 from app.campaigns.routes import router as campaigns_router
 from app.catalogue import errors as catalogue_errors
 from app.catalogue.repository import PostgrestCatalogueRepository
+from app.catalogue.routes import prices_router
 from app.catalogue.routes import router as catalogue_router
 from app.catalogue.storage import HttpStorageClient
 from app.commerce import facts as commerce_facts
@@ -2301,6 +2302,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(visits_router)
     app.include_router(scheduler_router)
     app.include_router(catalogue_router)
+    app.include_router(prices_router)
     app.include_router(pricelists_router)
     app.include_router(today_router)
     app.include_router(instant_leads_router)
