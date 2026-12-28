@@ -120,6 +120,7 @@ const SCREENS = [
   { id: "catalogue-select", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-select" },
   { id: "catalogue-send", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-send" },
   { id: "chats-longtext", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-long" },
+  { id: "performance-tip", path: `/app/tenants/${TENANT}/performance`, signedIn: true, v4: true, prep: "perf-tip" },
   { id: "chats-card", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001?card=1`, signedIn: true, v4: true },
   { id: "quotes", path: `/app/tenants/${TENANT}/quotes`, signedIn: true, v4: true },
   { id: "orders", path: `/app/tenants/${TENANT}/orders`, signedIn: true, v4: true },
@@ -537,6 +538,18 @@ async function main() {
                 console.log(`chat-long ${sizeName}: the chat behind scrolled ${behind}px`);
                 const top = await box.evaluate((t) => Math.round(t.scrollTop));
                 console.log(`chat-long ${sizeName}: wheel scrolled the box by ${top}px`);
+              }
+              if (screen.prep === "perf-tip") {
+                // the hover box of the "People who asked and visits" chart at its right edge (planner point 12, 28 Dec 2026)
+                await page.getByText("See more", { exact: false }).first().click({ timeout: 5000 }).catch((e) => console.log("see-more click failed: " + String(e).slice(0, 120)));
+                await page.waitForTimeout(800);
+                const svg = page.locator('[data-chart="enquiries"] svg').first();
+                await svg.scrollIntoViewIfNeeded();
+                const bb = await svg.boundingBox();
+                if (bb) await page.mouse.move(bb.x + bb.width - 14, bb.y + 60);
+                await page.waitForTimeout(400);
+                const tip = await page.evaluate(() => { const g = document.querySelector('[data-part="chart-tip"]'); const r = g?.querySelector("rect"); return r ? { fill: getComputedStyle(r).fill, text: getComputedStyle(g.querySelector("text")).fill } : null; });
+                console.log(`perf-tip ${sizeName}: ${JSON.stringify(tip)}`);
               }
               if (screen.prep === "chat-expand") {
                 await page.click('[data-part="chat-expand"]').catch(() => {});

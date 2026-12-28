@@ -43,3 +43,10 @@ describe("the chart hover box", () => {
     for (const u of uses) expect(u).toMatch(/,\s*#[0-9a-fA-F]{6}\)/);
   });
 });
+
+describe("the hover box's width", () => {
+  it("follows its own words, so a long line is never cut off at the box's edge", () => {
+    expect(charts).toMatch(/const tw = Math\.min\(w - 8, Math\.max\(146,/);
+    expect(charts).toMatch(/const tw = Math\.min\(w - 8, Math\.max\(128,/);
+  });
+});

@@ -66,7 +66,8 @@ export function EnquiryChart({ labels, enquiries, visits, partial = null, tips, 
   const show = hover !== null;
   const t = pe.length ? (tips[at] ?? null) : null;
   const move = (x: number) => setHover(nearestIndex(pe, x));
-  const tw = 146;
+  // wide enough for its own words (a longer sentence in Telugu or Hindi used to run out of the box); never wider than the chart
+  const tw = Math.min(w - 8, Math.max(146, Math.ceil(Math.max(((t?.enquiries ?? "").length + 2) * 7.6, ((t?.visits ?? "").length + 2) * 7.6, (t?.title ?? "").length * 6.4) + 36)));
   const tx = pe[at] ? Math.min(Math.max(pe[at].x - tw / 2, 0), w - tw) : 0;
   return (
     <div ref={ref} className="w-full" data-chart="enquiries">
@@ -148,7 +149,7 @@ export function SalesChart({ labels, totals, partial = null, summary }: { labels
   const solid = cut ? pts.slice(0, -1) : pts;
   const [hover, setHover] = React.useState<number | null>(null);
   const at = hover ?? Math.max(0, totals.length - (cut ? 2 : 1));
-  const tw = 128;
+  const tw = Math.min(w - 8, Math.max(128, Math.ceil(Math.max((labels[at]?.full ?? "").length * 6, formatRupeesShort(totals[at] ?? 0).length * 8) + 24)));
   const tx = pts[at] ? Math.min(Math.max(pts[at].x - tw / 2, 0), w - tw) : 0;
   return (
     <div ref={ref} className="w-full" data-chart="sales">
