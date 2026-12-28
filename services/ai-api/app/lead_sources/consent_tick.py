@@ -18,7 +18,7 @@ TEXT_VERSION = "lead-tick-1"   # website, meta and every card not named in _CARD
 # promise of automatic calls: a source's tick is never consent to be called (call_facts goes by each contact's own consent).
 SENTENCES: dict[str, tuple[str, str]] = {
     "lead-tick-1": ("jobs.trust.consent", "The form asks each person to agree to be contacted by phone and WhatsApp, in words they can read. Each answer is recorded with the date."),
-    "lead-tick-google-1": ("jobs.trust.consent.google_ads", "The Google Ads form asks each person to agree to be contacted by phone and WhatsApp, in words they can read. Each answer is recorded with the date."),
+    "lead-tick-google-1": ("jobs.trust.consent.google_ads", "The Google Ads form asks each person to agree to be contacted by phone and WhatsApp, in words they can read."),
     "lead-tick-missed-1": ("jobs.trust.consent.missed_calls", "A person who gives a missed call rang your number themselves, to be called back. They arrive in your Leads; your business decides whether and how to contact them."),
     "lead-tick-indiamart-1": ("jobs.trust.consent.indiamart", "A person who enquires on IndiaMART asked the sellers there to contact them. They arrive in your Leads; your business decides whether and how to contact them."),
     "lead-tick-portal-1": ("jobs.trust.consent.email_forward", "A person in a portal e-mail sent an enquiry to you through that portal and asked to be contacted. They arrive in your Leads; your business decides whether and how to contact them."),

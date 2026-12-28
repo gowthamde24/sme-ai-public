@@ -917,6 +917,12 @@ class LeadSourcesService:
                 if isinstance(v, (str, int)) and not isinstance(v, bool) and str(v).strip():
                     row[field] = str(v).strip()[: reading.LIMITS.get(field, 200)]
                     break
+        if isinstance(columns, list):   # a Google Ads lead read without its reader (LEAD_FORM_TEMPLATES off): its test mark goes into the message; its answers grant nothing
+            notes = form_templates.google_notes(data)
+            if notes:
+                joined = " | ".join([row["message"], *notes] if row.get("message") else notes)
+                row["message"] = joined[: reading.LIMITS["message"]]
+            return row
         ticked = lower.get("consent")
         if ticked is True or (isinstance(ticked, (str, int)) and not isinstance(ticked, bool) and str(ticked).strip().lower() in _CONSENT_YES):
             row["_ticked"] = True   # the form's consent checkbox; receive_form believes it only with its evidence (the wording the person saw, and when)
