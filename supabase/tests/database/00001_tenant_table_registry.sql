@@ -786,7 +786,6 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- the repeat memory of the one save for prices (28 Dec 2026): 'workspace.price_saves' (outside the public schema: no client role has any privilege on it, only public.prices_set touches it).
   -- remember callers (27 Dec 2026): 'workspace.caller_memory_settings' (a tenant table outside the public schema: no client role has any privilege on it, only the public.caller_memory_* functions touch it).
   -- photos a caller asked for on a call (25 Dec 2026): 'workspace.call_samples' (a tenant table outside the public schema: no client role has any privilege on it, only functions of 20261231998826 touch it)
-  -- one save for prices (28 Dec 2026): 'workspace.price_saves' (a tenant table outside the public schema: no client role has any privilege on it, only public.prices_set touches it).
   -- GST fields of prices (28 Dec 2026): 'workspace.price_field_saves' (a tenant table outside the public schema: no client role has any privilege on it, only public.price_quote_fields_set touches it).
   -- the assistant calls back who hung up (25 Dec 2026): 'workspace.return_call_settings', 'workspace.return_calls' (tenant tables outside the public schema: no client role has any privilege on them, only the public.return_call_* functions touch them).
   -- sign-up opening (24 Nov 2026): 'signup.trial_identities' (a tenant table outside the public schema: no client role has any privilege on it, only the public.signup_* functions touch it).
