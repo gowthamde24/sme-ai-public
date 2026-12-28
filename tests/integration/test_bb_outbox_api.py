@@ -31,10 +31,10 @@ def get(box: Box, user: str, path: str) -> Any:
 
 
 def make(box: Box, text: str, *, category: str = "other", **extra: Any) -> tuple[str, Any]:
-    """A message that waits for a person (category 'other' is never automatic)."""
+    """A message that waits for a person: the ASSISTANT's draft (category 'other' is never automatic). What a person types goes at once since 998863 (owner, 28 Dec 2026)."""
     lead = box.lead()
     mid = str(uuid.uuid4())
-    r = box.submit("sales", lead, text, category=category, message_id=mid, **extra)
+    r = box.submit("sales", lead, text, category=category, message_id=mid, **{"source": "assistant", **extra})
     assert r.status_code == 200, r.text
     return mid, r.json()["message"]
 

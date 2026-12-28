@@ -119,7 +119,7 @@ class Shop:
         return (self.fw if box == "a" else self.fb).lead()
 
     def submit(
-        self, lead: Lead, text: str = "Our new collection is on display at the shop today."
+        self, lead: Lead, text: str = "Our new collection is on display at the shop today.", source: str = "owner"
     ) -> str:
         # made by Sales: an Owner's or Admin's own call also dispatches at once through the API's adapter, and these tests are about the worker
         message_id = str(uuid.uuid4())
@@ -133,6 +133,7 @@ class Shop:
                 "text": text,
                 "language": "en",
                 "category": "info",
+                "source": source,
             },
         )
         assert r.status_code == 200, r.text
@@ -304,8 +305,8 @@ def test_a_message_the_owner_approved_is_released_even_when_automatic_sending_is
     pin(0, "13:00")
     shop.set_auto(False)
     try:
-        approved = shop.submit(lead)
-        waiting = shop.submit(other)
+        approved = shop.submit(lead, source="assistant")   # the assistant's draft waits; what a person types goes at once (998863)
+        waiting = shop.submit(other, source="assistant")
         assert shop.msg(approved) == ("needs_approval", "auto_off") and shop.msg(waiting) == ("needs_approval", "auto_off")
         pin(0, "22:00")
         assert shop.call("owner", "POST", f"/outbox/messages/{approved}/approve").status_code == 200
@@ -750,10 +751,10 @@ def test_the_worker_hands_the_channel_photo_addresses_it_can_fetch_and_can_read_
     _, other_photo = _stocked_item(shop)  # a second saree whose message nobody claims
     mid = str(uuid.uuid4())
     lead = shop.lead()
-    r = shop.call("sales", "POST", "/outbox/messages", {"message_id": mid, "lead_id": lead.id, "text": "Here is a saree you may like.", "language": "en", "category": "info", "photo_ids": [photo]})
+    r = shop.call("sales", "POST", "/outbox/messages", {"message_id": mid, "lead_id": lead.id, "source": "assistant", "text": "Here is a saree you may like.", "language": "en", "category": "info", "photo_ids": [photo]})
     assert r.status_code == 200 and r.json()["message"]["status"] == "queued", r.text
     unclaimed = str(uuid.uuid4())
-    held = shop.call("sales", "POST", "/outbox/messages", {"message_id": unclaimed, "lead_id": shop.lead().id, "text": "Here is another saree you may like.", "language": "en", "category": "other", "photo_ids": [other_photo]})
+    held = shop.call("sales", "POST", "/outbox/messages", {"message_id": unclaimed, "lead_id": shop.lead().id, "source": "assistant", "text": "Here is another saree you may like.", "language": "en", "category": "other", "photo_ids": [other_photo]})
     assert held.json()["message"]["status"] == "needs_approval"
     worker, adapter = shop.sched.worker()
     storage = HttpStorageClient(f"{shop.stack.url}/storage/v1", shop.stack.anon_key)
