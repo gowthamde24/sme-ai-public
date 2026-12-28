@@ -33,6 +33,15 @@ LIMIT = 5
 NOTE_LINES = 80   # at most this many lines of the owner's notes reach one reply
 
 
+def _received_since(value: Any, since: datetime) -> bool:
+    """Did this message come at or after `since`? A time that is missing or cannot be read counts as before: nothing is sent on a guess."""
+    try:
+        at = datetime.fromisoformat(str(value))
+    except ValueError:
+        return False
+    return at.tzinfo is not None and at >= since
+
+
 @dataclass
 class Result:
     seen: int = 0
@@ -43,9 +52,10 @@ class Result:
 
 
 class AutoReplyRunner:
-    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, percent_guard: bool = False, lists_on: bool = False, keep_questions: bool = False, visit_confirm: bool = False) -> None:
+    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, percent_guard: bool = False, lists_on: bool = False, keep_questions: bool = False, visit_confirm: bool = False, since: datetime | None = None) -> None:
         self._repository, self._drafter, self._employees_on = repository, drafter, employees_on
         self._percent_guard = percent_guard   # PERCENT_GUARD: a reply with a percent figure the owner never wrote is held for the Owner
+        self._since = since   # AUTO_REPLY_SINCE: what came before the replies were switched on is left for the owner
         self._keep_questions = keep_questions   # COULD_NOT_ANSWER: a question the facts do not answer is written down for the shop
         self._lists_on = lists_on   # AUTO_REPLY_LISTS: the catalogue and the owner's lists are facts the reply may state (names, categories, availability; never a price)
         self._send_on_request = send_on_request   # SEND_ON_REQUEST: None = never looks (the flag is off)
@@ -116,6 +126,10 @@ class AutoReplyRunner:
         return {**item, "employee": employees_apply.block(employee, channel="whatsapp"), "never_say": [str(w) for w in employee.get("never_say") or []], **({"assistant_name": name} if name and not employees_apply.is_default(employee) else {})}, True
 
     def _one(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> None:
+        if self._since is not None and not _received_since(item.get("received_at"), self._since):
+            self._repository.skip(token, enquiry, "from before the replies were switched on")
+            result.skipped += 1
+            return
         refused = str(item.get("refused") or "")   # why no reply can go to this customer now (the database's own sending rules, migration 20261231998850); empty: one can
         if refused in ("not_a_customer", "erased"):
             self._not_asked(token, enquiry, refused, result)
