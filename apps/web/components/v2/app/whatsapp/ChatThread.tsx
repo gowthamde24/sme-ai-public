@@ -11,7 +11,7 @@ import { indiaClock, indiaDay } from "../today/time";
 import { makeT, type Say, type Words } from "../words";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "./wa-model";
 import { nightLine } from "./night-line";
-import { isDeleted } from "@/lib/chats/when";
+import { isDeleted, isUnsupported } from "@/lib/chats/when";
 import type { ChatActions, ReplyResult } from "./wa-types";
 
 const REFRESH_MS = 20_000;
@@ -184,7 +184,7 @@ function Message({ m, t, words, now, canApprove, busy, onDecide }: { m: ThreadIt
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction}>
       <div className={`max-w-[85%] rounded-xl border px-3 py-2 text-base ${mine ? "border-brand-edge bg-brand-bg text-ink" : "border-line bg-surface-2 text-ink"}`}>
-        {isDeleted(m.kind, m.text) ? <p className="italic text-muted" data-part="deleted">{t("wa.deleted")}</p> : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>}
+        {isDeleted(m.kind, m.text) ? <p className="italic text-muted" data-part="deleted">{t("wa.deleted")}</p> : isUnsupported(m.kind, m.text) ? <p className="italic text-muted" data-part="unsupported">{t("wa.unsupported")}</p> : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>}
         {m.photos > 0 ? <p className="mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p> : null}
       </div>
       <div className={`flex max-w-[85%] flex-wrap items-center gap-2 text-sm text-muted ${mine ? "justify-end" : ""}`}>

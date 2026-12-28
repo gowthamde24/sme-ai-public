@@ -113,6 +113,14 @@ const SCREENS = [
   { id: "chats-search", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-search" },
   { id: "chats-expanded", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-expand" },
   { id: "chats-open", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true },
+  { id: "chats-short2", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000002`, signedIn: true, v4: true, prep: "chat-fill" },
+  { id: "chats-short3", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000003`, signedIn: true, v4: true, prep: "chat-fill" },
+  { id: "chats-short4", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000004`, signedIn: true, v4: true, prep: "chat-fill" },
+  { id: "chats-short5", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000005`, signedIn: true, v4: true, prep: "chat-fill" },
+  { id: "catalogue-select", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-select" },
+  { id: "catalogue-send", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-send" },
+  { id: "chats-longtext", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-long" },
+  { id: "performance-tip", path: `/app/tenants/${TENANT}/performance`, signedIn: true, v4: true, prep: "perf-tip" },
   { id: "chats-card", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001?card=1`, signedIn: true, v4: true },
   { id: "quotes", path: `/app/tenants/${TENANT}/quotes`, signedIn: true, v4: true },
   { id: "orders", path: `/app/tenants/${TENANT}/orders`, signedIn: true, v4: true },
@@ -481,6 +489,67 @@ async function main() {
                 await page.click('[data-part="chat-search-open"]').catch(() => {});
                 await page.keyboard.type("red");
                 await page.waitForTimeout(400);
+              }
+              if (screen.prep === "chat-fill") {
+                // the box's bottom edge must be within 16 px of the card's bottom, however short the chat is (planner point 1, 28 Dec 2026)
+                const gap = await page.evaluate(() => {
+                  const card = document.querySelector('[data-part="chat-grid"]');
+                  const form = document.querySelector('[data-part="composer"]');
+                  const pane = document.querySelector('[data-chat="conversation"]');
+                  if (!card || !form) return null;
+                  return { gap: Math.round(card.getBoundingClientRect().bottom - form.getBoundingClientRect().bottom), card: Math.round(card.getBoundingClientRect().height), section: Math.round(pane?.getBoundingClientRect().height ?? -1) };
+                });
+                console.log(`chat-fill ${screen.id} ${sizeName}: ${JSON.stringify(gap)}`);
+                if (!gap || gap.gap > 16 || gap.gap < -400) { process.exitCode = 1; console.log(`FAIL ${screen.id}: the box is ${gap?.gap}px above the card's bottom`); }
+              }
+              if (screen.prep === "cat-select" || screen.prep === "cat-send") {
+                await page.getByRole("button", { name: "Select", exact: true }).click();
+                const boxes = page.locator('[data-part="pick"] input[type="checkbox"]:not([disabled])');
+                for (let i = 0; i < 3; i++) await boxes.nth(i).check({ force: true });
+                if (screen.prep === "cat-send") {
+                  await page.getByRole("button", { name: "Send to a customer" }).click();
+                  await page.locator("#sendmany-find").fill("Ravi");
+                  await page.getByText("Ravi Kumar").first().click({ timeout: 8000 }).catch(() => {});
+                  await page.waitForTimeout(600);
+                }
+                await page.waitForTimeout(300);
+              }
+              if (screen.prep === "chat-long") {
+                // a 25 line text pasted into the reply box: it grows to 40 % of the window, then scrolls inside (planner point 8)
+                const box = page.locator("textarea").first();
+                await box.fill(Array.from({ length: 25 }, (_, i) => `Line ${i + 1} of a long reply to the customer`).join("\n"));
+                await box.focus();
+                const m = await page.evaluate(() => { const t = document.querySelector("textarea"); const f = document.querySelector('[data-part="composer"]'); const card = document.querySelector('[data-part="chat-grid"]'); return t ? { height: Math.round(t.getBoundingClientRect().height), scroll: t.scrollHeight, overflowY: getComputedStyle(t).overflowY, style: t.getAttribute("style"), window: window.innerHeight, formBottom: f ? Math.round(f.getBoundingClientRect().bottom) : null, cardBottom: card ? Math.round(card.getBoundingClientRect().bottom) : null } : null; });
+                console.log(`chat-long ${sizeName}: ${JSON.stringify(m)}`);
+                const rules = await page.evaluate(() => {
+                  const t = document.querySelector("textarea");
+                  const out = [];
+                  const walk = (list) => { for (const r of list) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && t && t.matches(r.selectorText) && /overflow/.test(r.cssText)) out.push(r.cssText.slice(0, 220)); } };
+                  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch { /* cross origin */ } }
+                  return out;
+                });
+                console.log(`chat-long ${sizeName}: rules ${JSON.stringify(rules)}`);
+                await box.evaluate((t) => { t.scrollTop = 0; });
+                await page.mouse.move(400, 400);
+                await box.hover();
+                await page.mouse.wheel(0, 120);
+                await page.waitForTimeout(500);
+                const behind = await page.evaluate(() => Math.round(document.querySelector('[data-part="chat-column"]')?.scrollTop ?? -1));
+                console.log(`chat-long ${sizeName}: the chat behind scrolled ${behind}px`);
+                const top = await box.evaluate((t) => Math.round(t.scrollTop));
+                console.log(`chat-long ${sizeName}: wheel scrolled the box by ${top}px`);
+              }
+              if (screen.prep === "perf-tip") {
+                // the hover box of the "People who asked and visits" chart at its right edge (planner point 12, 28 Dec 2026)
+                await page.getByText("See more", { exact: false }).first().click({ timeout: 5000 }).catch((e) => console.log("see-more click failed: " + String(e).slice(0, 120)));
+                await page.waitForTimeout(800);
+                const svg = page.locator('[data-chart="enquiries"] svg').first();
+                await svg.scrollIntoViewIfNeeded();
+                const bb = await svg.boundingBox();
+                if (bb) await page.mouse.move(bb.x + bb.width - 14, bb.y + 60);
+                await page.waitForTimeout(400);
+                const tip = await page.evaluate(() => { const g = document.querySelector('[data-part="chart-tip"]'); const r = g?.querySelector("rect"); return r ? { fill: getComputedStyle(r).fill, text: getComputedStyle(g.querySelector("text")).fill } : null; });
+                console.log(`perf-tip ${sizeName}: ${JSON.stringify(tip)}`);
               }
               if (screen.prep === "chat-expand") {
                 await page.click('[data-part="chat-expand"]').catch(() => {});

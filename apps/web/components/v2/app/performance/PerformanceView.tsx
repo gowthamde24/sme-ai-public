@@ -16,6 +16,7 @@ import { weekdayWord } from "../date-words";
 import { LinkTabs } from "../ds/LinkTabs";
 import { PageHeader } from "../ds/PageHeader";
 import { EnquiryChart, PrintButton, SalesChart } from "../report-v6/Lazy";
+import { quietButton } from "@/components/v2/quiet-button";
 import { pageMain } from "../ui";
 import { dayShort } from "../visits/dates";
 import { makeT, type Say, type Words } from "../words";
@@ -102,7 +103,8 @@ export type PerformanceViewProps = {
 export function PerformanceView({ words, lang, base, businessName, help = null, data, more, full, period, sourceNames, days, test, packReports = null }: PerformanceViewProps) {
   const t = makeT(words);
   const na = t("rv6.na");
-  const link = "inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4";
+  // a real button, never underlined text (owner, 28 Dec 2026: "real buttons everywhere")
+  const link = quietButton;
   const series = more?.series ?? null;
   const visits = series?.visits ?? null;
   const sales = series?.sales ?? null;

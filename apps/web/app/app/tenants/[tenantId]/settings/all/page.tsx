@@ -460,6 +460,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                       <AutoReply
                         words={wordsFor(lang, ["ar."], ["today.err.mfa.link"])}
                         initial={autoReply.data}
+                        systemOn={autoReply.systemOn ?? null}
                         canEdit={tenant.role === "owner"}
                         change={setAutoReplyAction.bind(null, tenantId)}
                         securityHref="/app/security"

@@ -1,5 +1,5 @@
 # Conversations
-WhatsApp and website messages · your assistant answers, you approve what matters
+WhatsApp and website messages · automatic replies are switched off, so messages wait for you
 {role=search} Search chats
 <search name=q label="Search chats" placeholder="Search chats" maxlength=80>
 [button type=submit: Search]

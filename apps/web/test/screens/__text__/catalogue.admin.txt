@@ -14,6 +14,7 @@ legend: Occasion
 [Wedding](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?occasion=wedding) [Festival](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?occasion=festival) [Every day](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?occasion=daily) [Party](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?occasion=party)
 legend: Price
 [Under ₹5,000](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?band=under_5k) [₹5,000 to ₹10,000](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?band=5k_10k) [₹10,000 to ₹25,000](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?band=10k_25k) [₹25,000 to ₹50,000](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?band=25k_50k) [Above ₹50,000](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue?band=above_50k)
+[button type=button: Select]
 4 sarees
 - [DEMO Maroon Kanchi pattu Kanchi pattu ₹38,500.00](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue/c27a36f2-ef14-5f33-b10f-3e03bade04aa)
 - [DEMO Soft silk in peacock blue Soft silk ₹5,000 to ₹10,000 Few left](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue/5a1c0d62-3b2e-4a8e-9e31-0c7d4e5f6a01)

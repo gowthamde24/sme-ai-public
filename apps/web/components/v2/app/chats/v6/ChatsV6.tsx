@@ -1,4 +1,5 @@
 import { Search } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EmptyNext } from "@/components/v2/app/ds/EmptyNext";
@@ -7,6 +8,7 @@ import { PageHeader } from "@/components/v2/app/ds/PageHeader";
 import type { Conversation as ConversationRow } from "@/lib/api/whatsapp";
 import type { ChatFilter } from "@/lib/chats/handling";
 
+import { quietButton } from "@/components/v2/quiet-button";
 import { pageMain } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { ChatGrid } from "./ChatLayout";
@@ -43,6 +45,10 @@ export type ChatsV6Props = {
   help: ReactNode;
   /** the "Connect WhatsApp" address for an empty inbox */
   connectHref: string;
+  /** who really answers (see replyMode): the subtitle never claims more than is on */
+  replyMode?: "normal" | "waits" | "shopoff";
+  /** where the Owner switches automatic sending on (null: not the Owner) */
+  settingsHref?: string | null;
 };
 
 /**
@@ -69,7 +75,15 @@ export function ChatsV6(p: ChatsV6Props) {
       </button>
     </form>
   );
-  const header = <PageHeader title={t("chats6.title")} sub={t("chats6.sub")} right={p.chats !== null && p.chats.length === 0 && !p.q ? null : search} />;
+  const mode = p.replyMode ?? "normal";
+  // the Owner's "switch it on" button sits beside the search, so the subtitle never makes the page taller than the chat card expects
+  const switchOn = mode === "shopoff" && p.settingsHref ? (
+    <Link href={p.settingsHref} className={quietButton} data-part="auto-off-settings">
+      {t("outbox.autooff.link")}
+    </Link>
+  ) : null;
+  const header = <PageHeader title={t("chats6.title")} sub={t(mode === "waits" ? "chats6.sub.waits" : mode === "shopoff" ? "chats6.sub.shopoff" : "chats6.sub")} right={p.chats !== null && p.chats.length === 0 && !p.q ? switchOn : <>{switchOn}{search}</>} />;
+
   if (p.chats !== null && p.chats.length === 0 && !open && !p.q)
     return (
       <main className={pageMain} lang={p.lang} data-screen="chats">

@@ -369,7 +369,7 @@ describe("Invite a person as sentences (JOBS)", () => {
     render(<InviteSimple words={words} myRole="owner" workspaceName="Acme Silks" actions={actions()} />);
     expect(said(line("invite-role"))).toBe("Invite someone as Sales.");
     expect(said(line("invite-days"))).toBe("The code works for 7 days.");
-    expect(document.querySelector("[data-part=effect]")).toHaveTextContent("A one-time code that works for 7 days. The person you give it to will be able to work with customers: leads, quotes, orders and messages. Nothing is sent from here: you pass the code on yourself.");
+    expect(document.querySelector("[data-part=effect]")).toHaveTextContent("A one-time code that works for 7 days. The person you give it to will be able to work with customers: leads, quotes, orders and messages, including sending or approving what the assistant wrote to a customer. Nothing is sent from here: you pass the code on yourself.");
     await act(async () => void fireEvent.change(screen.getByRole("combobox", { name: /Invite someone as/ }), { target: { value: "viewer" } }));
     await act(async () => void fireEvent.change(screen.getByRole("combobox", { name: /The code works for/ }), { target: { value: "30" } }));
     expect(document.querySelector("[data-part=effect]")).toHaveTextContent("works for 30 days. The person you give it to will be able to look, but not change anything.");

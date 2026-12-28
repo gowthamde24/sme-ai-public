@@ -15,7 +15,7 @@ import { normaliseValues } from "@/lib/packs/field-values";
 import { searchLeads } from "@/lib/api/lead-search";
 import { OUTBOX_LANGUAGES, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
 import { sendIfPlain } from "@/lib/outbox/one-press";
-import { getThread } from "@/lib/api/whatsapp";
+import { getThread, listConversations } from "@/lib/api/whatsapp";
 import { requireUser } from "@/lib/auth/session";
 
 import { readPackCached } from "@/lib/packs/read";
@@ -251,5 +251,31 @@ export async function saveItemCustomAction(tenantId: string, itemId: string, val
     if (error instanceof ApiAuthError) redirect("/login");
     const reason = error instanceof ApiRequestError && (error.status === 404 || error.status === 501 || error.code === "module_off") ? "unavailable" : error instanceof ApiRequestError && (error.status === 400 || error.status === 409 || error.status === 422) ? "invalid" : "failed";
     return { ok: false, error: t("fields.form.unsaved", { reason: t(`fields.form.reason.${reason}` as "fields.form.reason.failed") }) };
+  }
+}
+
+/** Which customers have an open WhatsApp chat (the 24 hours are not over): they are listed first when choosing a customer. Reads only; a failure is "none known". */
+export async function openChatLeadsAction(tenantId: string): Promise<{ ok: true; ids: string[] }> {
+  const { user } = await context();
+  if (!isCanonicalUuid(tenantId)) return { ok: true, ids: [] };
+  try {
+    const list = await listConversations(user.accessToken, tenantId, { limit: 50 });
+    return { ok: true, ids: list.conversations.filter((c) => c.window_open).map((c) => c.lead_id) };
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+    return { ok: true, ids: [] };
+  }
+}
+
+/** Is this customer's WhatsApp chat open (the 24 hours)? Said BEFORE the person chooses what to send: "open", "closed" (a photo message cannot go) or "unknown" (not readable; the outbox decides then). */
+export async function chatWindowAction(tenantId: string, leadId: string): Promise<{ ok: true; state: "open" | "closed" | "unknown" }> {
+  const { user } = await context();
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(leadId)) return { ok: true, state: "unknown" };
+  try {
+    const th = await getThread(user.accessToken, tenantId, leadId, { limit: 1 });
+    return { ok: true, state: th.channel === "whatsapp" ? (th.window_open ? "open" : "closed") : th.channel === "instagram" ? "closed" : "unknown" };
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+    return { ok: true, state: "unknown" };
   }
 }

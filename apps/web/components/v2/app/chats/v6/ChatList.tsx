@@ -1,10 +1,11 @@
-import { goesWhen, isDeleted } from "@/lib/chats/when";
+import { goesWhen, isDeleted, isUnsupported } from "@/lib/chats/when";
 import Link from "next/link";
 
 import type { Conversation } from "@/lib/api/whatsapp";
 import { avatarOf, chatTime, PHOTO_ONLY } from "@/lib/chats/display";
 import { chatHandling, CHAT_FILTERS, filterCounts, inFilter, type ChatFilter, type Handling } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
+import { numberEnd } from "@/lib/person-name";
 
 import { makeT, type Words } from "../../words";
 import { quietButton } from "@/components/v2/quiet-button";
@@ -12,7 +13,7 @@ import { quietButton } from "@/components/v2/quiet-button";
 export type ChatListProps = { words: Words; base: string; filter: ChatFilter; q: string; chats: readonly Conversation[]; waiting: ReadonlySet<string>; selectedId: string | null; now: number; olderHref: string | null; /** the list is only part of the chats (an Older page exists, or this page was reached through it): the chips then show no numbers, and the search says it looks here only */ partial?: boolean };
 
 const TONE: Record<Handling, string> = { reply_ready: "text-brand-text", needs_you: "text-red-text", assistant: "text-brand-text", answered: "text-muted", done: "text-green-text" };
-const chip = "inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded border px-2.5 text-xs max-md:shrink-0 max-md:whitespace-nowrap";
+const chip = "inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 text-xs md:px-2";
 
 const href = (base: string, filter: ChatFilter, q: string, id: string | null) => {
   const p = new URLSearchParams();
@@ -33,7 +34,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
   const shown = rows.filter((r) => inFilter(r.h.state, filter));
   return (
     <section className="flex min-h-0 min-w-0 flex-col" data-chats="list" aria-label={t("chats6.list")}>
-      <nav aria-label={t("chats6.filters")} className="flex flex-wrap gap-1.5 border-b border-line p-3 max-md:flex-nowrap max-md:overflow-x-auto max-md:p-2 max-md:[scrollbar-width:none]" data-part="chat-filters">
+      <nav aria-label={t("chats6.filters")} className="flex flex-nowrap gap-1 overflow-x-auto border-b border-line p-3 [scrollbar-width:none] max-md:gap-1.5 max-md:p-2" data-part="chat-filters">
         {CHAT_FILTERS.map((f) => (
           <Link key={f} href={href(base, f, q, selectedId)} aria-current={filter === f ? "true" : undefined} data-filter={f} className={`${chip} ${filter === f ? "border-ink bg-transparent font-semibold text-ink shadow-[0_0_0_1px_var(--v2-ink)]" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
             {t(`chats6.f.${f}`)}
@@ -48,7 +49,10 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
       ) : (
         <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0" data-part="chat-list">
           {shown.map(({ c, h }) => {
-            const name = leadTitle(c.display_name ?? c.name ?? c.company, null, t("wa.chats.customer"));
+            const raw = leadTitle(c.display_name ?? c.name ?? c.company, null, t("wa.chats.customer"));
+            // "Customer ending 123" is cut off before its digits in a narrow row, so every such row looked the same: the digits come last and short ("Customer …123")
+            const ending = numberEnd(raw);
+            const name = ending ? t("chats6.ending", { n: ending }) : raw;
             // "Answered" only when our reply really went (C1's reply_state, 25 Dec 2026): a reply that waits for the morning says so; no reply_state = as before
             const waitingWord = (h.state === "answered" || h.state === "assistant") && c.replyState && c.replyState !== "sent" ? replyWord(c, t) : null;
             const label = waitingWord ?? (h.state === "done" && h.outcome ? (words[`outcome.cat.${h.outcome}`] ?? t("chats6.row.done")) : t(`chats6.row.${h.state}`));
@@ -72,7 +76,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
                     </span>
                     <span className="mt-[3px] block truncate text-[12.5px] text-muted max-md:mt-0">
                       {c.last_direction === "out" ? `${t("wa.chats.you")} ` : ""}
-                      {c.preview === PHOTO_ONLY ? t("chats6.photo") : isDeleted(c.lastKind, c.preview) ? t("wa.deleted") : c.preview}
+                      {c.preview === PHOTO_ONLY ? t("chats6.photo") : isDeleted(c.lastKind, c.preview) ? t("wa.deleted") : isUnsupported(c.lastKind, c.preview) ? t("wa.unsupported.short") : c.preview}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-x-2 max-md:mt-0">
                       <span className={`text-[11px] font-bold ${TONE[h.state]}`} data-part="handled-by">

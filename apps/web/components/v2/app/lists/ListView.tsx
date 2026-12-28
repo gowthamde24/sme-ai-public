@@ -259,7 +259,7 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
         </p>
       ) : null}
       {cursor ? (
-        <button type="button" disabled={busy} onClick={() => void more()} className="mt-3 self-start text-sm text-muted underline underline-offset-4">
+        <button type="button" disabled={busy} onClick={() => void more()} className={`${quietButton} mt-3 self-start`}>
           {t("wls.more")}
         </button>
       ) : null}

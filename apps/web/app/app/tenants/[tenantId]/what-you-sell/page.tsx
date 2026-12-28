@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { quietButton } from "@/components/v2/quiet-button";
 import { notFound, redirect } from "next/navigation";
 
 import { EffectLine } from "@/components/v2/app/jobs/pages/parts";
@@ -87,7 +88,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
   const targets = (lists ?? []).filter((l) => !l.builtin).map(targetOf);
   const examples = ((packId) => { const own = sellExamples(style, packId); const price = exampleFor(packId, "price_from", lang); return { say: own.say, name: exampleFor(packId, "item_name", lang, lang === "en" ? { fallback: own.name } : {}) ?? own.name /* the style's own name example is English: other languages fall back to the file's "default" entry */, ...(price ? { price } : {}) }; })(sampleType || pick ? null : pack?.packId ?? null);
   const actions = owns ? { save: saveEntryAction.bind(null, tenantId), remove: removeEntryAction.bind(null, tenantId), knownItems: knownItemsAction.bind(null, tenantId), understand: understandAction.bind(null, tenantId), read: readAction.bind(null, tenantId), readSheet: readSheetAction.bind(null, tenantId), readProducts: readProductsAction.bind(null, tenantId), previewList: previewListImportAction.bind(null, tenantId), commitList: commitListImportAction.bind(null, tenantId), knownRows: knownRowsAction.bind(null, tenantId), createList: createListAction.bind(null, tenantId) } : null;
-  const link = "inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4";
+  const link = quietButton;
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["jobs.sell.page.title"] ?? "What you sell"} sub={words["jobs.sell.page.sub"]} />

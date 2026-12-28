@@ -12,6 +12,9 @@ import type { Role } from "../today/types";
 import { card, field, primary, secondary } from "../visits/styles";
 import { CatalogueFiltersSimple } from "./CatalogueFiltersSimple";
 import { FreshPhotos } from "./FreshPhotos";
+import { SelectShell } from "./SelectMode";
+import { priceText } from "@/lib/chats/photos";
+import type { ManyActions } from "./catalogue-types";
 import { Photo } from "./Photo";
 import { ItemCard, aboutLine, vocab } from "./ItemCard";
 import { bandText, STOCK_CHOICES, activeFilters, badgesOf, priceOf, hrefFor, isFiltered, soonestExpiry, toggled, type CatalogueQuery } from "./catalogue-logic";
@@ -37,6 +40,10 @@ export type CatalogueViewProps = { /** Design system v6 (DESIGN_V6): the page he
   simple?: boolean;
   /** A business type with `photo_items`: no fabric and no occasion to filter by. */
   product?: boolean;
+  /** "Select" above the photos and the list: send several items to one customer (null/absent = not offered: a person who may not write to customers) */
+  many?: ManyActions | null;
+  /** the Owner or an Admin presses Send: one press sends when the rules allow it */
+  sendNow?: boolean;
 };
 
 const chipClass = (on: boolean) =>
@@ -52,7 +59,7 @@ function Chip({ href, on, children, words }: { href: string; on: boolean; childr
 }
 
 /** The catalogue page (job BC): search, filters as chips, the photo grid. It only draws what the server read; a catalogue that could not be read says so in its place. */
-export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, paged = false, lead, help, top = null, simple = false, product = false }: CatalogueViewProps) {
+export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, paged = false, lead, help, top = null, simple = false, product = false, many = null, sendNow = false }: CatalogueViewProps) {
   const admin = role === "owner" || role === "admin";
   const leadId = lead?.leadId ?? null;
   const link = (q: CatalogueQuery) => hrefFor(base, q, { lead: leadId });
@@ -220,7 +227,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
             </div>
           )
         ) : (
-          <>
+          <SelectShell words={words} labels={[say(words, "catalogue.sel.start"), say(words, "catalogue.sel.loading"), say(words, "catalogue.sel.loaderr")]} actions={many} items={items.map((i) => ({ id: i.id, name: i.name, coverId: i.cover?.id ?? null, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? priceText(i.price_paise) : null }))} sendNow={sendNow} outboxHref={`${base}/outbox`}>
             {simple ? null : <p className="text-sm text-muted" aria-live="polite">
               {partial ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length })}
             </p>}
@@ -239,7 +246,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
             {filtersOpen() && query.view === "list" ? (
               <ul data-list="items" className="m-0 flex list-none flex-col border-t border-ink p-0">
                 {items.map((item) => (
-                  <li key={item.id} data-item-row={item.id} className="border-b border-line">
+                  <li key={item.id} data-item-row={item.id} className="relative border-b border-line">
                     <Link href={`${base}/catalogue/${item.id}${leadId ? `?lead=${leadId}` : ""}`} className="flex min-h-14 items-center gap-3 py-3">
                       <span className="block size-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">
                         {item.cover ? <Photo src={item.cover.thumb_url ?? null} width={4} height={4} alt="" words={words} shape="square" /> : null}
@@ -274,7 +281,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
                 </Link>
               </p>
             ) : null}
-          </>
+          </SelectShell>
         )}
       </div>
     </FreshPhotos>

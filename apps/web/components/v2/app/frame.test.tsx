@@ -331,6 +331,7 @@ describe("AppFrame", () => {
     expect(footer.className).toContain("pb-[calc(5rem+72px)]"); // clear of the fixed bottom bar on a phone (4rem) and of the floating orb (56px + 16px)
     const { pageMain } = await import("./ui");
     expect(pageMain).toContain("pb-28");
+    expect(pageMain).toContain("md:pb-28"); // also on a computer: the round assistant button floats over the bottom right, so the last button of a page can scroll clear of it
     expect(container.querySelector("#main-content")!.contains(footer)).toBe(false);
   });
   it("holds the page in the one v2 wrapper: a skip link, one wrapper, one language and one theme control", () => {

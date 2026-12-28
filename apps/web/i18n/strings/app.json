@@ -11206,6 +11206,314 @@
    "kn": "reviewed"
   }
  },
+ "catalogue.sel.start": {
+  "en": "Select",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.loading": {
+  "en": "Loading…",
+  "te": "లోడ్ అవుతోంది…",
+  "hi": "लोड हो रहा है…",
+  "kn": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.loaderr": {
+  "en": "Select could not be loaded just now. Press Select to try again.",
+  "te": "ఎంచుకోండి ఇప్పుడు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించడానికి \"ఎంచుకోండి\" నొక్కండి.",
+  "hi": "चुनें अभी लोड नहीं हो पाया। फिर कोशिश करने के लिए \"चुनें\" दबाएँ।",
+  "kn": "ಆರಿಸಿ ಈಗ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು \"ಆರಿಸಿ\" ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.help": {
+  "en": "Tick up to {n} to send them to a customer.",
+  "te": "కస్టమర్‌కి పంపడానికి {n} వరకు టిక్ చేయండి.",
+  "hi": "ग्राहक को भेजने के लिए {n} तक टिक करें।",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಲು {n} ವರೆಗೆ ಟಿಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.count": {
+  "en": "{n} selected",
+  "te": "{n} ఎంచుకున్నారు",
+  "hi": "{n} चुने गए",
+  "kn": "{n} ಆರಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.send": {
+  "en": "Send to a customer",
+  "te": "కస్టమర్‌కి పంపండి",
+  "hi": "ग्राहक को भेजें",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.max": {
+  "en": "At most {n} at once.",
+  "te": "ఒకేసారి {n} వరకే.",
+  "hi": "एक बार में ज़्यादा से ज़्यादा {n}।",
+  "kn": "ಒಮ್ಮೆಗೆ {n} ವರೆಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.nophoto": {
+  "en": "No photo to send",
+  "te": "పంపడానికి ఫోటో లేదు",
+  "hi": "भेजने के लिए फ़ोटो नहीं है",
+  "kn": "ಕಳುಹಿಸಲು ಫೋಟೋ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.pick": {
+  "en": "Choose {name}",
+  "te": "{name} ని ఎంచుకోండి",
+  "hi": "{name} चुनें",
+  "kn": "{name} ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.title": {
+  "en": "Send to a customer",
+  "te": "కస్టమర్‌కి పంపండి",
+  "hi": "ग्राहक को भेजें",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.plan.one": {
+  "en": "{n} chosen: one photo of each goes in one WhatsApp message, with its name.",
+  "te": "{n} ఎంచుకున్నారు: ప్రతిదాని ఒక ఫోటో, పేరుతో కలిసి ఒక WhatsApp మెసేజ్‌లో వెళ్తుంది.",
+  "hi": "{n} चुने गए: हर एक की एक फ़ोटो नाम के साथ एक WhatsApp मैसेज में जाएगी।",
+  "kn": "{n} ಆರಿಸಲಾಗಿದೆ: ಪ್ರತಿಯೊಂದರ ಒಂದು ಫೋಟೋ ಹೆಸರಿನೊಂದಿಗೆ ಒಂದು WhatsApp ಮೆಸೇಜ್‌ನಲ್ಲಿ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.plan.many": {
+  "en": "{n} chosen: one photo of each, with its name, goes in {m} WhatsApp messages, {per} photos in each, in order.",
+  "te": "{n} ఎంచుకున్నారు: ప్రతిదాని ఒక ఫోటో, పేరుతో, {m} WhatsApp మెసేజ్‌లలో వెళ్తుంది, ఒక్కొక్కదానిలో {per} ఫోటోలు, వరుసగా.",
+  "hi": "{n} चुने गए: हर एक की एक फ़ोटो, नाम के साथ, {m} WhatsApp मैसेज में जाएगी, हर एक में {per} फ़ोटो, क्रम से।",
+  "kn": "{n} ಆರಿಸಲಾಗಿದೆ: ಪ್ರತಿಯೊಂದರ ಒಂದು ಫೋಟೋ, ಹೆಸರಿನೊಂದಿಗೆ, {m} WhatsApp ಮೆಸೇಜ್‌ಗಳಲ್ಲಿ ಹೋಗುತ್ತದೆ, ಒಂದರಲ್ಲಿ {per} ಫೋಟೋ, ಕ್ರಮವಾಗಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.badge": {
+  "en": "Chat open",
+  "te": "చాట్ తెరిచి ఉంది",
+  "hi": "चैट खुली है",
+  "kn": "ಚಾಟ್ ತೆರೆದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.open": {
+  "en": "Their chat is open: the photos can go now.",
+  "te": "వారి చాట్ తెరిచి ఉంది: ఫోటోలు ఇప్పుడే వెళ్లగలవు.",
+  "hi": "उनकी चैट खुली है: फ़ोटो अभी जा सकती हैं।",
+  "kn": "ಅವರ ಚಾಟ್ ತೆರೆದಿದೆ: ಫೋಟೋಗಳು ಈಗ ಹೋಗಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.closed": {
+  "en": "Their chat is older than 24 hours, so photos cannot go on WhatsApp now. Choose another customer, or wait until they write again.",
+  "te": "వారి చాట్ 24 గంటల కంటే పాతది, కాబట్టి ఇప్పుడు WhatsApp లో ఫోటోలు వెళ్లవు. వేరే కస్టమర్‌ని ఎంచుకోండి, లేదా వారు మళ్లీ రాసే వరకు ఆగండి.",
+  "hi": "उनकी चैट 24 घंटे से पुरानी है, इसलिए अभी WhatsApp पर फ़ोटो नहीं जा सकतीं। दूसरा ग्राहक चुनें, या उनके फिर लिखने तक रुकें।",
+  "kn": "ಅವರ ಚಾಟ್ 24 ಗಂಟೆಗಿಂತ ಹಳೆಯದು, ಹಾಗಾಗಿ ಈಗ WhatsApp ನಲ್ಲಿ ಫೋಟೋಗಳು ಹೋಗುವುದಿಲ್ಲ. ಬೇರೆ ಗ್ರಾಹಕರನ್ನು ಆರಿಸಿ, ಅಥವಾ ಅವರು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ಕಾಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.unknown": {
+  "en": "We cannot tell whether their chat is still open. The shop's rules decide when you send.",
+  "te": "వారి చాట్ ఇంకా తెరిచి ఉందో లేదో తెలియదు. పంపినప్పుడు షాప్ నియమాలు నిర్ణయిస్తాయి.",
+  "hi": "हम नहीं जान सकते कि उनकी चैट अभी खुली है या नहीं। भेजते समय दुकान के नियम तय करेंगे।",
+  "kn": "ಅವರ ಚಾಟ್ ಇನ್ನೂ ತೆರೆದಿದೆಯೇ ಎಂದು ತಿಳಿಯಲಿಲ್ಲ. ಕಳುಹಿಸುವಾಗ ಅಂಗಡಿಯ ನಿಯಮಗಳು ನಿರ್ಧರಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.price": {
+  "en": "Add the price",
+  "te": "ధర కూడా చేర్చండి",
+  "hi": "दाम जोड़ें",
+  "kn": "ಬೆಲೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.price.missing": {
+  "en": "No price set for: {names}. They go without a price.",
+  "te": "వీటికి ధర పెట్టలేదు: {names}. ధర లేకుండా వెళ్తాయి.",
+  "hi": "इनका दाम नहीं डाला है: {names}। ये बिना दाम के जाएँगे।",
+  "kn": "ಇವುಗಳಿಗೆ ಬೆಲೆ ಇಟ್ಟಿಲ್ಲ: {names}. ಬೆಲೆ ಇಲ್ಲದೆ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.batch": {
+  "en": "Message {n} of {total}",
+  "te": "మెసేజ్ {n} / {total}",
+  "hi": "मैसेज {n} / {total}",
+  "kn": "ಮೆಸೇಜ್ {n} / {total}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.progress": {
+  "en": "Sent {done} of {total} messages…",
+  "te": "{done} / {total} మెసేజ్‌లు పంపారు…",
+  "hi": "{done} / {total} मैसेज भेजे गए…",
+  "kn": "{done} / {total} ಮೆಸೇಜ್ ಕಳುಹಿಸಲಾಗಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.failed": {
+  "en": "{done} of {total} messages went. The rest did not, and nothing was sent twice.",
+  "te": "{done} / {total} మెసేజ్‌లు వెళ్లాయి. మిగతావి వెళ్లలేదు, ఏదీ రెండుసార్లు వెళ్లలేదు.",
+  "hi": "{done} / {total} मैसेज गए। बाकी नहीं गए, और कुछ भी दो बार नहीं गया।",
+  "kn": "{done} / {total} ಮೆಸೇಜ್ ಹೋದವು. ಉಳಿದವು ಹೋಗಿಲ್ಲ, ಯಾವುದೂ ಎರಡು ಬಾರಿ ಹೋಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.failed.names": {
+  "en": "Not sent yet: {names}. \"Try again\" sends only these.",
+  "te": "ఇంకా పంపనివి: {names}. \"మళ్లీ ప్రయత్నించండి\" ఇవి మాత్రమే పంపుతుంది.",
+  "hi": "अभी नहीं भेजे गए: {names}। \"फिर कोशिश करें\" सिर्फ़ यही भेजेगा।",
+  "kn": "ಇನ್ನೂ ಕಳುಹಿಸಿಲ್ಲ: {names}. \"ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ\" ಇವುಗಳನ್ನು ಮಾತ್ರ ಕಳುಹಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.done": {
+  "en": "All {total} messages are with the shop's rules. Each one says above whether it went, waits, or was held.",
+  "te": "మొత్తం {total} మెసేజ్‌లు షాప్ నియమాల వద్ద ఉన్నాయి. ప్రతిదీ వెళ్లిందా, వేచి ఉందా, ఆపారా అని పైన ఉంది.",
+  "hi": "सभी {total} मैसेज दुकान के नियमों के पास हैं। हर एक ऊपर बताता है कि गया, रुका है, या रोका गया।",
+  "kn": "ಎಲ್ಲಾ {total} ಮೆಸೇಜ್‌ಗಳು ಅಂಗಡಿಯ ನಿಯಮಗಳ ಬಳಿ ಇವೆ. ಪ್ರತಿಯೊಂದೂ ಹೋಯಿತೇ, ಕಾಯುತ್ತಿದೆಯೇ, ತಡೆಯಲಾಗಿದೆಯೇ ಎಂದು ಮೇಲೆ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.go": {
+  "en": "Send",
+  "te": "పంపండి",
+  "hi": "भेजें",
+  "kn": "ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.retry": {
+  "en": "Try again",
+  "te": "మళ్లీ ప్రయత్నించండి",
+  "hi": "फिर कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.back": {
+  "en": "Back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.finish": {
+  "en": "Done",
+  "te": "అయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.send.outbox": {
   "en": "Open the outbox",
   "te": "అవుట్‌బాక్స్ తెరవండి",
@@ -31933,10 +32241,10 @@
   }
  },
  "help.guide.today.3": {
-  "en": "Tap a card to open it. Press Approve and send, Edit or Not now. Nothing goes out until you decide. Only the owner or an admin can approve; only the owner decides on calls.",
-  "te": "కార్డ్ మీద నొక్కి తెరవండి. “OK చేసి పంపండి”, “మార్చండి” లేదా “ఇప్పుడు వద్దు” నొక్కండి. మీరు నిర్ణయించే వరకు ఏదీ వెళ్ళదు. ఓనర్ లేదా అడ్మిన్ మాత్రమే OK చేయగలరు; కాల్స్ విషయంలో ఓనర్ మాత్రమే నిర్ణయిస్తారు.",
-  "hi": "कार्ड पर दबाकर उसे खोलें। “OK करके भेजें”, “बदलें” या “अभी नहीं” दबाएँ। आपके फ़ैसले तक कुछ नहीं जाता। सिर्फ़ ओनर या एडमिन मंज़ूर कर सकते हैं; कॉल का फ़ैसला सिर्फ़ ओनर करते हैं।",
-  "kn": "ಕಾರ್ಡ್ ಒತ್ತಿ ತೆರೆಯಿರಿ. “ಓಕೆ ಮಾಡಿ ಕಳುಹಿಸಿ”, “ಬದಲಿಸಿ” ಅಥವಾ “ಈಗ ಬೇಡ” ಒತ್ತಿ. ನೀವು ನಿರ್ಧರಿಸುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಓಕೆ ಮಾಡಬಹುದು; ಕಾಲ್ಸ್ ಬಗ್ಗೆ ಓನರ್ ಮಾತ್ರ ನಿರ್ಧರಿಸುತ್ತಾರೆ.",
+  "en": "Tap a card to open it. Press Approve and send, Edit or Not now. Nothing goes out until you decide. The owner, an admin or sales staff can approve messages to customers; only the owner decides on calls.",
+  "te": "కార్డ్ మీద నొక్కి తెరవండి. “OK చేసి పంపండి”, “మార్చండి” లేదా “ఇప్పుడు వద్దు” నొక్కండి. మీరు నిర్ణయించే వరకు ఏదీ వెళ్ళదు. కస్టమర్లకు మెసేజ్‌లను ఓనర్, అడ్మిన్ లేదా సేల్స్ వారు OK చేయగలరు; కాల్స్ విషయంలో ఓనర్ మాత్రమే నిర్ణయిస్తారు.",
+  "hi": "कार्ड पर दबाकर उसे खोलें। “OK करके भेजें”, “बदलें” या “अभी नहीं” दबाएँ। आपके फ़ैसले तक कुछ नहीं जाता। ग्राहकों के मैसेज ओनर, एडमिन या सेल्स वाले मंज़ूर कर सकते हैं; कॉल का फ़ैसला सिर्फ़ ओनर करते हैं।",
+  "kn": "ಕಾರ್ಡ್ ಒತ್ತಿ ತೆರೆಯಿರಿ. “ಓಕೆ ಮಾಡಿ ಕಳುಹಿಸಿ”, “ಬದಲಿಸಿ” ಅಥವಾ “ಈಗ ಬೇಡ” ಒತ್ತಿ. ನೀವು ನಿರ್ಧರಿಸುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ಗ್ರಾಹಕರಿಗೆ ಮೆಸೇಜ್‌ಗಳನ್ನು ಓನರ್, ಅಡ್ಮಿನ್ ಅಥವಾ ಸೇಲ್ಸ್ ಅವರು ಓಕೆ ಮಾಡಬಹುದು; ಕಾಲ್ಸ್ ಬಗ್ಗೆ ಓನರ್ ಮಾತ್ರ ನಿರ್ಧರಿಸುತ್ತಾರೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -32021,10 +32329,10 @@
   }
  },
  "help.guide.approve.4": {
-  "en": "Press Approve and send. Only the owner or an admin can approve; only the owner decides on calls.",
-  "te": "“OK చేసి పంపండి” నొక్కండి. ఓనర్ లేదా అడ్మిన్ మాత్రమే OK చేయగలరు; కాల్స్ విషయంలో ఓనర్ మాత్రమే నిర్ణయిస్తారు.",
-  "hi": "“OK करके भेजें” दबाएँ। सिर्फ़ ओनर या एडमिन मंज़ूर कर सकते हैं; कॉल का फ़ैसला सिर्फ़ ओनर करते हैं।",
-  "kn": "“ಓಕೆ ಮಾಡಿ ಕಳುಹಿಸಿ” ಒತ್ತಿ. ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಓಕೆ ಮಾಡಬಹುದು; ಕಾಲ್ಸ್ ಬಗ್ಗೆ ಓನರ್ ಮಾತ್ರ ನಿರ್ಧರಿಸುತ್ತಾರೆ.",
+  "en": "Press Approve and send. The owner, an admin or sales staff can approve messages to customers; only the owner decides on calls.",
+  "te": "“OK చేసి పంపండి” నొక్కండి. కస్టమర్లకు మెసేజ్‌లను ఓనర్, అడ్మిన్ లేదా సేల్స్ వారు OK చేయగలరు; కాల్స్ విషయంలో ఓనర్ మాత్రమే నిర్ణయిస్తారు.",
+  "hi": "“OK करके भेजें” दबाएँ। ग्राहकों के मैसेज ओनर, एडमिन या सेल्स वाले मंज़ूर कर सकते हैं; कॉल का फ़ैसला सिर्फ़ ओनर करते हैं।",
+  "kn": "“ಓಕೆ ಮಾಡಿ ಕಳುಹಿಸಿ” ಒತ್ತಿ. ಗ್ರಾಹಕರಿಗೆ ಮೆಸೇಜ್‌ಗಳನ್ನು ಓನರ್, ಅಡ್ಮಿನ್ ಅಥವಾ ಸೇಲ್ಸ್ ಅವರು ಓಕೆ ಮಾಡಬಹುದು; ಕಾಲ್ಸ್ ಬಗ್ಗೆ ಓನರ್ ಮಾತ್ರ ನಿರ್ಧರಿಸುತ್ತಾರೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -79116,14 +79424,47 @@
   }
  },
  "ar.rule.hands_over_when_unsure_or_asked_for_a_person": {
-  "en": "If it is unsure, the customer is upset, or asks for a person, it hands over to you.",
-  "te": "తెలియకపోయినా, కస్టమర్ కోపంగా ఉన్నా, మనిషిని అడిగినా, మీకు అప్పగిస్తుంది.",
-  "hi": "अगर पक्का न हो, ग्राहक नाराज़ हो या इंसान से बात माँगे, तो यह आपको सौंप देती है।",
-  "kn": "ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ, ಗ್ರಾಹಕರು ಕೋಪಗೊಂಡರೆ ಅಥವಾ ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿದರೆ, ನಿಮಗೆ ಒಪ್ಪಿಸುತ್ತದೆ.",
+  "en": "If it is unsure, the customer is upset, or asks for a person or for a call, it hands over to you.",
+  "te": "దానికి తెలియకపోయినా, కస్టమర్ కోపంగా ఉన్నా, లేదా ఒక వ్యక్తిని లేదా కాల్‌ని అడిగినా, అది మీకు అప్పగిస్తుంది.",
+  "hi": "अगर उसे पक्का नहीं पता, ग्राहक नाराज़ है, या किसी इंसान से बात या कॉल माँगता है, तो वह आपको सौंप देता है।",
+  "kn": "ಅದಕ್ಕೆ ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ, ಗ್ರಾಹಕರು ಕೋಪದಲ್ಲಿದ್ದರೆ, ಅಥವಾ ಒಬ್ಬ ವ್ಯಕ್ತಿಯನ್ನು ಅಥವಾ ಕರೆಯನ್ನು ಕೇಳಿದರೆ, ಅದು ನಿಮಗೆ ಒಪ್ಪಿಸುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ar.rule.quiet_after_phone": {
+  "en": "If you write to a customer yourself from your business phone, it stays quiet for 4 hours.",
+  "te": "మీరు మీ బిజినెస్ ఫోన్ నుండి కస్టమర్‌కి మీరే రాస్తే, అది 4 గంటలు ఊరుకుంటుంది.",
+  "hi": "अगर आप अपने बिज़नेस के फ़ोन से ग्राहक को खुद लिखते हैं, तो वह 4 घंटे चुप रहता है।",
+  "kn": "ನೀವು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಫೋನ್‌ನಿಂದ ಗ್ರಾಹಕರಿಗೆ ನೀವೇ ಬರೆದರೆ, ಅದು 4 ಗಂಟೆ ಸುಮ್ಮನಿರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ar.rule.confirmed_only": {
+  "en": "It answers only customers you have confirmed.",
+  "te": "మీరు నిర్ధారించిన కస్టమర్లకు మాత్రమే అది జవాబిస్తుంది.",
+  "hi": "वह सिर्फ़ उन्हीं ग्राहकों को जवाब देता है जिन्हें आपने पक्का किया है।",
+  "kn": "ನೀವು ದೃಢಪಡಿಸಿದ ಗ್ರಾಹಕರಿಗೆ ಮಾತ್ರ ಅದು ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ar.system.off": {
+  "en": "Your switch is on, but automatic replies are not running on the system yet, so every message still waits for you.",
+  "te": "మీ స్విచ్ ఆన్‌లో ఉంది, కానీ ఆటోమేటిక్ జవాబులు ఇంకా సిస్టమ్‌లో నడవడం లేదు, కాబట్టి ప్రతి మెసేజ్ ఇంకా మీ కోసం వేచి ఉంటుంది.",
+  "hi": "आपका स्विच चालू है, पर अपने आप जवाब देना अभी सिस्टम में चालू नहीं है, इसलिए हर मैसेज अब भी आपके इंतज़ार में रहता है।",
+  "kn": "ನಿಮ್ಮ ಸ್ವಿಚ್ ಆನ್ ಆಗಿದೆ, ಆದರೆ ತಾನಾಗಿ ಉತ್ತರಿಸುವುದು ಇನ್ನೂ ಸಿಸ್ಟಮ್‌ನಲ್ಲಿ ನಡೆಯುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಪ್ರತಿ ಮೆಸೇಜ್ ಇನ್ನೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ar.today": {
@@ -98611,6 +98952,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "chats6.ready.label.own": {
+  "en": "YOUR MESSAGE · WAITING FOR YOUR OK",
+  "te": "మీ మెసేజ్ · మీ OK కోసం వేచి ఉంది",
+  "hi": "आपका मैसेज · आपकी मंज़ूरी का इंतज़ार",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜ್ · ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.ready.send": {
@@ -123550,14 +123902,14 @@
   }
  },
  "jobs.set.team.can.sales": {
-  "en": "work with customers: leads, quotes, orders and messages",
-  "te": "కస్టమర్లతో పని చేయగలరు: లీడ్స్, కోట్స్, ఆర్డర్లు, మెసేజ్‌లు",
-  "hi": "ग्राहकों के साथ काम कर सकते हैं: लीड, कोटेशन, ऑर्डर और मैसेज",
-  "kn": "ಗ್ರಾಹಕರ ಜೊತೆ ಕೆಲಸ ಮಾಡಬಹುದು: ಲೀಡ್ಸ್, ಕೊಟೇಶನ್ಸ್, ಆರ್ಡರ್ಸ್, ಮೆಸೇಜಸ್",
+  "en": "work with customers: leads, quotes, orders and messages, including sending or approving what the assistant wrote to a customer",
+  "te": "కస్టమర్లతో పని చేయగలరు: లీడ్స్, కోట్స్, ఆర్డర్లు, మెసేజ్‌లు, అసిస్టెంట్ కస్టమర్‌కి రాసినది పంపడం లేదా OK చేయడం సహా",
+  "hi": "ग्राहकों के साथ काम कर सकते हैं: लीड्स, कोट्स, ऑर्डर और मैसेज, जिसमें असिस्टेंट का ग्राहक को लिखा भेजना या मंज़ूर करना भी शामिल है",
+  "kn": "ಗ್ರಾಹಕರೊಂದಿಗೆ ಕೆಲಸ ಮಾಡಬಹುದು: ಲೀಡ್ಸ್, ಕೋಟ್ಸ್, ಆರ್ಡರ್ಸ್, ಮೆಸೇಜ್‌ಗಳು, ಅಸಿಸ್ಟೆಂಟ್ ಗ್ರಾಹಕರಿಗೆ ಬರೆದದ್ದನ್ನು ಕಳುಹಿಸುವುದು ಅಥವಾ ಓಕೆ ಮಾಡುವುದು ಸೇರಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.set.team.can.viewer": {
@@ -154863,6 +155215,160 @@
    "kn": "reviewed"
   }
  },
+ "chats6.ending": {
+  "en": "Customer …{n}",
+  "te": "కస్టమర్ …{n}",
+  "hi": "ग्राहक …{n}",
+  "kn": "ಗ್ರಾಹಕರು …{n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.sub.waits": {
+  "en": "WhatsApp and website messages · automatic replies are switched off, so messages wait for you",
+  "te": "WhatsApp, వెబ్‌సైట్ మెసేజ్‌లు · ఆటోమేటిక్ జవాబులు ఆఫ్‌లో ఉన్నాయి, మెసేజ్‌లు మీ కోసం వేచి ఉంటాయి",
+  "hi": "WhatsApp और वेबसाइट के मैसेज · अपने आप जवाब देना बंद है, मैसेज आपके इंतज़ार में रहते हैं",
+  "kn": "ವಾಟ್ಸಾಪ್, ವೆಬ್‌ಸೈಟ್ ಮೆಸೇಜಸ್ · ತಾನಾಗಿ ಉತ್ತರಿಸುವುದು ಆಫ್ ಆಗಿದೆ, ಮೆಸೇಜಸ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.sub.shopoff": {
+  "en": "WhatsApp and website messages · automatic sending is off for your business, so messages wait for you to approve",
+  "te": "WhatsApp, వెబ్‌సైట్ మెసేజ్‌లు · మీ బిజినెస్‌కి ఆటోమేటిక్ సెండింగ్ ఆఫ్‌లో ఉంది, మెసేజ్‌లు మీ OK కోసం వేచి ఉంటాయి",
+  "hi": "WhatsApp और वेबसाइट के मैसेज · आपके बिज़नेस में अपने आप भेजना बंद है, मैसेज आपकी मंज़ूरी का इंतज़ार करते हैं",
+  "kn": "ವಾಟ್ಸಾಪ್, ವೆಬ್‌ಸೈಟ್ ಮೆಸೇಜಸ್ · ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ನಲ್ಲಿ ತಾನಾಗಿ ಕಳುಹಿಸುವುದು ಆಫ್ ಆಗಿದೆ, ಮೆಸೇಜಸ್ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.add": {
+  "en": "Add photos",
+  "te": "ఫోటోలు జోడించండి",
+  "hi": "फ़ोटो जोड़ें",
+  "kn": "ಫೋಟೋಗಳನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.items": {
+  "en": "From what you sell",
+  "te": "మీరు అమ్మే వాటి నుండి",
+  "hi": "आप जो बेचते हैं उसमें से",
+  "kn": "ನೀವು ಮಾರುವುದರಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.device": {
+  "en": "From this device",
+  "te": "ఈ డివైస్ నుండి",
+  "hi": "इस डिवाइस से",
+  "kn": "ಈ ಸಾಧನದಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.pick": {
+  "en": "Choose up to {n} items. One photo of each goes with its name. More than 4 go in several messages, in order.",
+  "te": "{n} వరకు ఎంచుకోండి. ప్రతిదాని ఒక ఫోటో, పేరుతో కలిసి వెళ్తుంది. 4 కంటే ఎక్కువైతే వరుసగా అనేక మెసేజ్‌లలో వెళ్తాయి.",
+  "hi": "{n} तक चुनें। हर एक की एक फ़ोटो उसके नाम के साथ जाएगी। 4 से ज़्यादा हों तो कई मैसेज में, क्रम से जाएँगे।",
+  "kn": "{n} ವರೆಗೆ ಆರಿಸಿ. ಪ್ರತಿಯೊಂದರ ಒಂದು ಫೋಟೋ ಹೆಸರಿನೊಂದಿಗೆ ಹೋಗುತ್ತದೆ. 4 ಕ್ಕಿಂತ ಹೆಚ್ಚಿದ್ದರೆ ಹಲವು ಮೆಸೇಜ್‌ಗಳಲ್ಲಿ, ಕ್ರಮವಾಗಿ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.price": {
+  "en": "Show the price too",
+  "te": "ధర కూడా చూపించండి",
+  "hi": "दाम भी दिखाएँ",
+  "kn": "ಬೆಲೆಯನ್ನೂ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.max": {
+  "en": "At most {n} items at once.",
+  "te": "ఒకేసారి {n} వరకే.",
+  "hi": "एक बार में ज़्यादा से ज़्यादा {n}।",
+  "kn": "ಒಮ್ಮೆಗೆ {n} ವರೆಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.progress": {
+  "en": "Sent {done} of {total} messages…",
+  "te": "{done} / {total} మెసేజ్‌లు పంపారు…",
+  "hi": "{done} / {total} मैसेज भेजे गए…",
+  "kn": "{done} / {total} ಮೆಸೇಜ್ ಕಳುಹಿಸಲಾಗಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.none": {
+  "en": "None of your items has a photo yet. Add photos to an item first.",
+  "te": "ఇంకా ఏ వస్తువుకీ ఫోటో లేదు. ముందు ఒక వస్తువుకి ఫోటో జోడించండి.",
+  "hi": "अभी किसी चीज़ की फ़ोटो नहीं है। पहले किसी चीज़ में फ़ोटो जोड़ें।",
+  "kn": "ಇನ್ನೂ ಯಾವುದಕ್ಕೂ ಫೋಟೋ ಇಲ್ಲ. ಮೊದಲು ಒಂದು ವಸ್ತುವಿಗೆ ಫೋಟೋ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.loading": {
+  "en": "Loading your items…",
+  "te": "మీ వస్తువులు వస్తున్నాయి…",
+  "hi": "आपकी चीज़ें आ रही हैं…",
+  "kn": "ನಿಮ್ಮ ವಸ್ತುಗಳು ಬರುತ್ತಿವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.remove": {
+  "en": "Take {name} out",
+  "te": "{name} ని తీసివేయండి",
+  "hi": "{name} हटाएँ",
+  "kn": "{name} ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.done": {
+  "en": "Done",
+  "te": "అయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.empty.text.nowa": {
   "en": "When a customer messages your business, the chat will show up here, with your assistant's replies.",
   "te": "కస్టమర్ మీ బిజినెస్‌కి మెసేజ్ చేసినప్పుడు, చాట్ ఇక్కడ కనిపిస్తుంది, మీ అసిస్టెంట్ జవాబులతో పాటు.",
@@ -180071,6 +180577,28 @@
   "te": "మెసేజ్ డిలీట్ చేశారు",
   "hi": "मैसेज डिलीट किया गया",
   "kn": "ಮೆಸೇಜ್ ಡಿಲೀಟ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.unsupported": {
+  "en": "A message we cannot show here. Open it on your phone.",
+  "te": "ఇక్కడ చూపించలేని మెసేజ్. మీ ఫోన్‌లో తెరిచి చూడండి.",
+  "hi": "ऐसा मैसेज जो यहाँ नहीं दिख सकता। अपने फ़ोन पर खोलकर देखें।",
+  "kn": "ಇಲ್ಲಿ ತೋರಿಸಲಾಗದ ಮೆಸೇಜ್. ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ತೆರೆದು ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.unsupported.short": {
+  "en": "A message we cannot show here",
+  "te": "ఇక్కడ చూపించలేని మెసేజ్",
+  "hi": "यहाँ न दिखने वाला मैसेज",
+  "kn": "ಇಲ್ಲಿ ತೋರಿಸಲಾಗದ ಮೆಸೇಜ್",
   "status": {
    "te": "draft",
    "hi": "draft",

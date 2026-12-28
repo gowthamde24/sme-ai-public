@@ -12,6 +12,7 @@ import { makeT, type Words } from "../words";
 import { makePost, type Post } from "./context-post";
 import { ExampleLine } from "../ExampleLine";
 import { EXAMPLE_PH } from "@/lib/examples/types";
+import { useLeaveWarning } from "@/lib/use-leave-warning";
 
 const SAVE_AFTER_MS = 1200;
 type Save = "saved" | "saving" | "unsaved" | "changed";
@@ -40,12 +41,14 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
   const [save, setSave] = React.useState<Save>("saved");
   const [problem, setProblem] = React.useState<ContextError | null>(null);
   const [fit, setFit] = React.useState(initial.callFit ?? null);
+  const lastSaved = React.useRef(initial.notes);
   const live = React.useRef({ notes: initial.notes, version: initial.version, timer: null as ReturnType<typeof setTimeout> | null, busy: false });
   const sentence = (e: ContextError) => t(`ctx.err.${e === "changed" ? "down" : e}` as "ctx.err.down");
 
   const apply = (state: ContextState) => {
     live.current.version = state.version;
     live.current.notes = state.notes;
+    lastSaved.current = state.notes;
     setNotes(state.notes);
     setMeta({ version: state.version, updatedAt: state.updatedAt, by: state.updatedBy?.name ?? null });
     setFit(state.callFit ?? null);
@@ -71,6 +74,7 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
     l.busy = false;
     if (r.ok) {
       l.version = r.data.version;
+      lastSaved.current = sent;
       setMeta({ version: r.data.version, updatedAt: r.data.updatedAt, by: r.data.updatedBy?.name ?? null });
       setProblem(null);
       if (l.notes !== sent) void flush(); // typed more meanwhile
@@ -90,6 +94,16 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
     l.timer = setTimeout(() => void flush(), SAVE_AFTER_MS);
   };
   React.useEffect(() => () => void (live.current.timer && clearTimeout(live.current.timer)), []);
+  // leaving the field, or hiding the tab, saves at once (no waiting for the 1.2 seconds); closing the tab with words that are not saved yet asks first (planner, 28 Dec 2026, point 13)
+  const saveNow = () => {
+    const l = live.current;
+    if (l.timer) {
+      clearTimeout(l.timer);
+      l.timer = null;
+    }
+    if (canEdit && l.notes !== lastSaved.current && !l.busy) void flush();
+  };
+  useLeaveWarning(canEdit && save !== "saved", saveNow);
 
   const showTheirs = async () => {
     const r = await post({ op: "get" });
@@ -227,7 +241,7 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
 
       <div className="flex flex-col gap-1">
         <label htmlFor="ctx-notes" className={fieldLabel}>{t("ctx.notes")}</label>
-        <DictTextarea voice="allow" id="ctx-notes" value={notes} readOnly={!canEdit} maxLength={NOTES_MAX} rows={12} placeholder={example ?? t("ctx.ph")} onChange={(e) => typed(e.target.value)} className={`${fieldTextarea} ${EXAMPLE_PH} min-h-60 font-sans`} />
+        <DictTextarea voice="allow" id="ctx-notes" value={notes} readOnly={!canEdit} maxLength={NOTES_MAX} rows={12} placeholder={example ?? t("ctx.ph")} onChange={(e) => typed(e.target.value)} onBlur={saveNow} className={`${fieldTextarea} ${EXAMPLE_PH} min-h-60 font-sans`} />
         {canEdit ? <ExampleLine text={example} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted" aria-live="polite">
           <span data-save={save}>{stateLine}{meta.by && save === "saved" ? ` · ${t("ctx.ver.by", { name: meta.by })}${meta.updatedAt ? `, ${when(meta.updatedAt)}` : ""}` : ""}</span>

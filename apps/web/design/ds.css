@@ -571,7 +571,8 @@
 [data-ui="v2"][data-ds="6"] .ds-do[data-icon-only] { padding: 0 !important; min-width: 44px !important; }
 [data-ui="v2"][data-ds="6"] .ds-do[data-icon-only] > svg { flex: none; }
 /* ---- Reports (design system v6, c2/ds-reports-v2): the glossy charts, the donut's swatches and the busiest-times heatmap. Only classes and variables of the Reports page. ---- */
-[data-ui="v2"][data-ds="6"] [data-part="reports-v6"] {
+/* the chart colours are defined for the whole v6 app, not only inside a Reports wrapper: the Performance page draws the same charts and its hover box was black on black (28 Dec 2026) */
+[data-ui="v2"][data-ds="6"] {
   --ds-ch-enq-1: #fdba74;
   --ds-ch-enq-2: #f97316;
   --ds-ch-enq-3: #e11d48;
@@ -588,12 +589,12 @@
   --ds-ch-tip-mut: #c9ab96;
   --ds-ch-white: #ffffff;
 }
-[data-ui="v2"][data-ds="6"][data-theme="dark"] [data-part="reports-v6"] {
+[data-ui="v2"][data-ds="6"][data-theme="dark"] {
   --ds-ch-tip: #0a0807;
   --ds-ch-won: #4ade80;
 }
 @media (prefers-color-scheme: dark) {
-  [data-ui="v2"][data-ds="6"]:not([data-theme="light"]) [data-part="reports-v6"] {
+  [data-ui="v2"][data-ds="6"]:not([data-theme="light"]) {
     --ds-ch-tip: #0a0807;
     --ds-ch-won: #4ade80;
   }

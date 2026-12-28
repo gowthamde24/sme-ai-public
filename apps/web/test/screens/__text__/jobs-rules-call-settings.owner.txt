@@ -15,7 +15,9 @@ Using defaults When your assistant may reply on its own, when it may call, and w
 Off When a customer writes to you on WhatsApp, your assistant can answer by itself, in the customer's language, using only the facts you approved. Nothing is invented. It always follows these rules:
 - It answers only within 24 hours of the customer's message.
 - A price, a discount or a promise always waits for you.
-- If it is unsure, the customer is upset, or asks for a person, it hands over to you.
+- If it is unsure, the customer is upset, or asks for a person or for a call, it hands over to you.
+- If you write to a customer yourself from your business phone, it stays quiet for 4 hours.
+- It answers only customers you have confirmed.
 A reply goes out only while automatic sending is on in your message settings; otherwise it waits for your approval. Turning it on is your approval of these rules, for every message.
 [button type=button: Turn on automatic replies]
 summary: Advanced: how calls behave For people who want control. The defaults suit most businesses, so you can leave this closed.

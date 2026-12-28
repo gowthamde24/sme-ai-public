@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -237,5 +240,12 @@ describe("Performance: a new shop, and the choices", () => {
   it.each(["te", "hi", "kn"] as const)("%s: no raw key and no English word of the page is left", (lang) => {
     view(BODY, { words: words(lang), lang });
     expect(document.body.textContent).not.toMatch(/perf\.|rv6\.|\{\w+\}|See more|People who/);
+  });
+});
+
+describe("Performance: no underlined text links (owner, 28 Dec 2026)", () => {
+  it("draws its links as buttons", () => {
+    const src = readFileSync(join(__dirname, "PerformanceView.tsx"), "utf8");
+    expect(src).not.toMatch(/underline underline-offset/);
   });
 });

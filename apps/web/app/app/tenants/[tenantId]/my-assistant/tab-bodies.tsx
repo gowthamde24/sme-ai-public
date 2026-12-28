@@ -222,7 +222,7 @@ export function rulesTab({ lang, t, tenantId, base, owner, data }: Common & { da
     <div className="flex flex-col gap-4" data-part="mya-rules">
       <p className="m-0 text-base text-muted">{t("mya.r.sub")}</p>
       {!any ? <EmptyNext title={t("mya.r.empty.t")} text={t("mya.r.empty.d")} action={{ href: `${base}/settings?section=assistant`, label: t("mya.r.empty.go") }} /> : null}
-      {autoReply?.mode === "ok" && autoReplyScreens() !== "off" ? <AutoReply words={wordsFor(lang, ["ar."], ["today.err.mfa.link"])} initial={autoReply.data} canEdit={owner} change={setAutoReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
+      {autoReply?.mode === "ok" && autoReplyScreens() !== "off" ? <AutoReply words={wordsFor(lang, ["ar."], ["today.err.mfa.link"])} initial={autoReply.data} systemOn={autoReply.systemOn ?? null} canEdit={owner} change={setAutoReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
       {awayReply?.mode === "ok" && awayReplyScreens() !== "off" ? <AwayReply words={wordsFor(lang, ["aw.", "ar.err."], ["ar.on", "ar.off", "ar.owneronly", "wls.save", "wls.saving", "today.err.mfa.link"])} initial={awayReply.data} canEdit={owner} save={setAwayReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
       {callSettings?.mode === "ok" && callSettingsScreens() !== "off" ? (
         <CallSettingsAdvanced

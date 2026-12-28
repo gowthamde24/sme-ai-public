@@ -5,6 +5,6 @@ Your day on one screen.
 ## What to do
 - 1 Open Today. The line at the top says how many things need you.
 - 2 Read each card under Needs you. It says who it is for and why it waits.
-- 3 Tap a card to open it. Press Approve and send, Edit or Not now. Nothing goes out until you decide. Only the owner or an admin can approve; only the owner decides on calls.
+- 3 Tap a card to open it. Press Approve and send, Edit or Not now. Nothing goes out until you decide. The owner, an admin or sales staff can approve messages to customers; only the owner decides on calls.
 - 4 To see what your assistant already did, open Performance, then Everything it did.
 [Open Today](/app/tenants/22222222-2222-2222-2222-222222222222) [Next guide : Approve a message](/app/tenants/22222222-2222-2222-2222-222222222222/help/approve)
