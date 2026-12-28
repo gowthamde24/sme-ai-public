@@ -24,6 +24,9 @@ select ok(pg_temp.sc('a_owner', format($q$select public.catalogue_price_undo(%L,
 select is(pg_temp.price(), 1250000::bigint, 'A9: the old price is back');
 select is(pg_temp.save_item('a_admin', '1400000', true), 'ERR:42501', 'A10: an Admin still cannot change a price');
 select is(pg_temp.price(), 1250000::bigint, 'A11: unchanged');
+select ok(pg_temp.save_item('a_owner', '700000', true, 'i2') not like 'ERR:%', 'B1: a NEW item created with a price');
+select is(pg_temp.price('i2'), 700000::bigint, 'B2: its price');
+select is(pg_temp.sc('a_owner', format($q$select public.catalogue_price_undo(%L, %L)::text$q$, tests.tid('a'), tests.rid('i2'))), 'ERR:SM851', 'B3: its first price is not a change: nothing to undo');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'price_apply'
             and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint, 'A12: the one write is callable by no client role');
 select ok(position('app.price_apply' in pg_get_functiondef('public.prices_set(uuid,uuid,jsonb)'::regprocedure)) > 0

@@ -50,6 +50,7 @@ select is(pg_temp.res((select v from out2), 0), 'not_saved', 'C3: the good row s
 select is((select price_paise from public.catalogue_items where id = tests.rid('c1')), 1300000::bigint, 'C4: the item''s price did not change');
 select is(pg_temp.why(pg_temp.save('q3', format('[{"kind":"list_row","id":"%s","column":"colour","price_paise":5000}]', tests.rid('r1'))), 0), 'not_a_price_column', 'C5: a list column that is not a price');
 select is(pg_temp.why(pg_temp.save('q4', format('[{"kind":"catalogue","id":"%s","price_paise":50}]', tests.rid('c1'))), 0), 'invalid_amount', 'C6: an amount under Rs 1');
+select is(pg_temp.why(pg_temp.save('q4b', format('[{"kind":"catalogue","id":"%s","price_paise":200000000}]', tests.rid('c1'))), 0), 'invalid_amount', 'C6b: above Rs 10 lakh for a saree item (the table''s limit)');
 select is(pg_temp.why(pg_temp.save('q5', format('[{"kind":"catalogue","id":"%s","price_paise":1000}]', tests.rid('cb'))), 0), 'not_found', 'C7: another shop''s item is not found');
 select is((select price_paise from public.catalogue_items where id = tests.rid('cb')), 900000::bigint, 'C8: ...and unchanged');
 

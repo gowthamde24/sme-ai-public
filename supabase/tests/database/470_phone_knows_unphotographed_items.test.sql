@@ -121,6 +121,19 @@ select is(has_function_privilege('authenticated', 'app.phone_exact_prices(uuid, 
 create temp table before_back as select count(*) as n from public.catalogue_items;
 grant select on before_back to public;
 drop function public.catalogue_product_save(uuid, uuid, text, text, text[], text, text, boolean, bigint, boolean, boolean);   -- 20261231998831 is taken back first (483, part F)
+do $one_price$   -- 20261231998867 is taken back first: the item page writes a changed price inline again
+declare
+  v_fn text := 'public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean,boolean)';
+  v_def text := pg_get_functiondef(v_fn::regprocedure);
+begin
+  if v_def not like '% assistant_may_tell = coalesce(p_assistant_may_tell, %' or v_def not like '%perform app.price_apply(%' then
+    raise exception 'way back of 998867: % has changed', v_fn;
+  end if;
+  v_def := replace(v_def, ' assistant_may_tell = coalesce(p_assistant_may_tell, ', ' price_paise = case when p_change_price then p_price_paise else price_paise end, assistant_may_tell = coalesce(p_assistant_may_tell, ');
+  v_def := regexp_replace(v_def, '  if p_change_price and not v_created then[^\n]*\n\s+perform app\.price_apply\([^;]*;[^\n]*\n  end if;\n', '');
+  execute v_def;
+end;
+$one_price$;
 do $back$
 declare
   p record;

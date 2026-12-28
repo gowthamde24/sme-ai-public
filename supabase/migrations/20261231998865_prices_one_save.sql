@@ -4,6 +4,7 @@
 --   * ALL OR NOTHING: every row is checked first; if one is refused nothing is written and the answer says which row and why (ok false). A row whose price is already that one is
 --     'unchanged'. null removes the price.
 --   * REPEATABLE: the same request_id with the same rows answers the saved result again (replayed true); the same request_id with other rows is refused (invalid).
+--   * Amounts: from Re 1; up to Rs 10 crore for a product item, an entry or a list row, up to Rs 10 lakh for the other catalogue items (the table's own limit).
 --   * It touches ONLY the price: catalogue_items.price_paise, the entry's price_paise (services, properties) or fee_paise (courses), and the list row's cell of a price column.
 --     A price-list ENTRY (rates by quantity) is refused here: its rates are a quote's, see 998867. Every write is audited by the tables' own audit triggers (catalogue_item.update
 --     keeps the 30-day price undo working, as before).
@@ -75,11 +76,15 @@ begin
     end if;
     v_id := (r ->> 'id')::uuid;
     v_new := case when jsonb_typeof(r -> 'price_paise') = 'number' then (r ->> 'price_paise')::numeric::bigint end;
-    if v_new is not null and ((r ->> 'price_paise')::numeric <> v_new or v_new not between 100 and 100000000) then
+    if v_new is not null and ((r ->> 'price_paise')::numeric <> v_new or v_new not between 100 and 100000000000) then
       v_why := 'invalid_amount';
     elsif v_kind = 'catalogue' then
-      select i.price_paise into v_cur from public.catalogue_items i where i.tenant_id = p_tenant_id and i.id = v_id;
-      if not found then v_why := 'not_found'; end if;
+      select i.price_paise, i.item_kind into v_cur, v_style from public.catalogue_items i where i.tenant_id = p_tenant_id and i.id = v_id;
+      if not found then
+        v_why := 'not_found';
+      elsif v_new > 100000000 and v_style is distinct from 'product' then
+        v_why := 'invalid_amount';   -- the table's own limit: up to Rs 10 lakh, a product (a flat, a car, a machine) up to Rs 10 crore
+      end if;
     elsif v_kind = 'entry' then
       select e.style, case e.style when 'courses' then e.data ->> 'fee_paise' else e.data ->> 'price_paise' end into v_style, v_key
         from public.sell_entries e where e.tenant_id = p_tenant_id and e.id = v_id and e.removed_at is null;

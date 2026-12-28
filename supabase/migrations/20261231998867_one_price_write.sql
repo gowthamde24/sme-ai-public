@@ -3,8 +3,10 @@
 --   * app.price_apply(tenant, kind, id, column, paise, actor): the one write of a price (catalogue item, sell entry, list row's price cell). No checks of who: its callers check.
 --   * public.prices_set uses it for its writes.
 --   * public.catalogue_item_save (the item page; the assistant's price change saves the item through it): the price is no longer written inline; after the item is saved,
---     app.price_apply writes it when p_change_price. Who may change a price is unchanged (the Owner, second factor if turned on, checked at its start).
+--     app.price_apply writes it when p_change_price for an item that existed; a NEW item keeps its price in the insert (its first price, so the undo has nothing to undo). Who may change a price is unchanged (the Owner, second factor if turned on, checked at its start).
 --   * The quote price list (price_list_items) is not touched: it follows the item only with 998869 (GST, GST included, minimum quantity), so quotes_updated stays false.
+-- Not yet: catalogue_product_save and catalogue_material_save (the product and material pages) still write their price themselves; their way-back tests (470, 483)
+-- are tied to their present texts, so they move to the one write in 998869 with their own way back.
 -- Each patch refuses to run when the text is not the one it expects. WAY BACK (a new migration): put the three item-save lines back and drop app.price_apply.
 set local lock_timeout = '5s';
 
@@ -58,14 +60,11 @@ begin
     end if;$a$,
      $b$    perform app.price_apply(p_tenant_id, r ->> 'kind', v_id, v_col, v_new, v_uid);   -- 998867: the one price write$b$),
     ('public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean,boolean)',
-     $a$case when p_change_price then p_price_paise else null end$a$,
-     $b$null$b$),
-    ('public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean,boolean)',
      $a$price_paise = case when p_change_price then p_price_paise else price_paise end, $a$,
      $b$$b$),
     ('public.catalogue_item_save(uuid,uuid,text,text,text[],text,text,text[],text,text,boolean,bigint,boolean,boolean)',
      $a$  return jsonb_build_object('id', m.id, 'active', m.active, 'created', v_created);$a$,
-     $b$  if p_change_price then
+     $b$  if p_change_price and not v_created then   -- a new item keeps its price in the insert (its first price, not a change: the undo finds nothing to undo)
     perform app.price_apply(p_tenant_id, 'catalogue', m.id, null, p_price_paise, v_uid);   -- 998867: the one price write
   end if;
   return jsonb_build_object('id', m.id, 'active', m.active, 'created', v_created);$b$)
