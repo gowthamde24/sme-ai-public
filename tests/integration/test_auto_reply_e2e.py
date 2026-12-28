@@ -131,8 +131,9 @@ def ran(world: World) -> dict[str, str]:
     # someone of the shop answered from the shop's phone 3 hours ago: nothing
     s["Thank you, see you soon"] = d("You are welcome!")
     e["phone"] = w.says("phone", "Thank you, see you soon", at)
-    operator_sql.sql(f"insert into integrations.wa_phone_messages (tenant_id, lead_id, phone_hmac, wamid, kind, body, sent_at) values "
-                     f"('{w.shop.tenant}', '{w.leads['phone']}', repeat('b', 64), 'wamid.test.phone.{uuid.uuid4().hex[:8]}', 'text', 'Okay, come tomorrow', timestamptz '{(at - timedelta(hours=3)).isoformat()}')")
+    operator_sql.sql(f"insert into integrations.wa_phone_messages (tenant_id, lead_id, contact_id, phone_hmac, wamid, kind, body, sent_at) "
+                     f"select tenant_id, id, contact_id, repeat('b', 64), 'wamid.test.phone.{uuid.uuid4().hex[:8]}', 'text', 'Okay, come tomorrow', timestamptz '{(at - timedelta(hours=3)).isoformat()}' "
+                     f"from public.leads where id = '{w.leads['phone']}'")
     # the same words twice, a moment apart: one reply
     s["Do you deliver?"] = d("Yes, we deliver within the city.")
     e["twice_1"] = w.says("twice", "Do you deliver?", at - timedelta(seconds=40))
