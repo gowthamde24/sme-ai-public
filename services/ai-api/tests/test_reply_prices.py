@@ -243,6 +243,42 @@ def test_only_a_sure_yes_with_ids_of_the_list_tells_a_price() -> None:
     assert made is not None and made.text.startswith("Hello! Here are some of our prices:")
 
 
+SAREES = Prices.read({"items": [one("Tea", 20), one("Cotton Saree", 900), one("Consultation", 400), one("Kanchi Pattu Saree", 5500), one("Class 5", 2000), one("Office Chair", 4000), one("Dining Chair", 3000)], "ranges": [ranged("Banarasi", 3000, 25000)]})
+
+
+def meant(text: str, *names: str, earlier: tuple[str, ...] = (), shop: Prices = SAREES) -> Pick | None:
+    offered = shop.offered(text)
+    return shop.meant(Pick("yes", tuple(i for i, e in offered.items() if e.name in names), False, False, False), offered, text, earlier)
+
+
+@pytest.mark.parametrize("text", [
+    "mee cheerala dharalu cheppandi", "saree prices?", "What is the price of your sarees?", "saree price", "how much are the sarees", "price range of sarees", "మీ చీరల ధరలు చెప్పండి", "చీర ధర ఎంత?", "మీ దగ్గర చీరలు ఎంత నుంచి ఉన్నాయి, ధర చెప్పండి", "साड़ियों के रेट बताइए", "साड़ी कितने की है?", "आपके पास साड़ी का रेट क्या है",
+    "ಸೀರೆಗಳ ಬೆಲೆ ಎಷ್ಟು?", "ನಿಮ್ಮ ಸೀರೆ ಬೆಲೆ ಹೇಳಿ", "saree ka rate kya hai", "seere bele eshtu"])
+def test_the_general_word_is_never_one_item(text: str) -> None:
+    pick = meant(text, "Cotton Saree")
+    assert pick is not None and pick.general and pick.ids == () and pick.kind == "saree", text
+    names = [e.name for e in SAREES.chosen(pick, SAREES.offered(text))]
+    assert names[:3] == ["Banarasi", "Cotton Saree", "Kanchi Pattu Saree"], "the range first, then the things with that word"
+
+
+@pytest.mark.parametrize(("text", "name"), [
+    ("Consultation fee?", "Consultation"), ("cotton saree price", "Cotton Saree"), ("కాటన్ చీర ధర ఎంత?", "Cotton Saree"), ("कॉटन साड़ी का रेट", "Cotton Saree"), ("ಕಾಟನ್ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು", "Cotton Saree"), ("cotton cheera dhara entha", "Cotton Saree"), ("class 5 fee", "Class 5"), ("5th class fees", "Class 5"),
+    ("ఈ చీర ధర ఎంత?", "Cotton Saree"), ("price of this saree", "Cotton Saree"), ("tea price?", "Tea"), ("price?", "Cotton Saree"), ("office chair price", "Office Chair")])
+def test_a_question_that_names_one_thing_stays_with_it(text: str, name: str) -> None:
+    pick = meant(text, name)
+    assert pick is not None and not pick.general and [SAREES.offered(text)[i].name for i in pick.ids] == [name], text
+
+
+def test_a_shared_word_means_all_of_them_and_the_talk_before_counts() -> None:
+    pick = meant("chair price?", "Office Chair")
+    assert pick is not None and {SAREES.offered("chair price?")[i].name for i in pick.ids} == {"Office Chair", "Dining Chair"}
+    told_before = meant("saree price?", "Kanchi Pattu Saree", earlier=("do you have Kanchi pattu?",))
+    assert told_before is not None and not told_before.general
+    shirts = Prices.read({"items": [one("Saree", 900), one("Shirt", 500)]})
+    named = meant("sarees price", "Saree", shop=shirts)
+    assert named is not None and not named.general, "the shop's thing is called just that"
+
+
 def test_an_answer_of_another_shape_is_no_answer() -> None:
     assert read_pick({"asks_price": "yes", "means": ["p1"], "other_topic": False, "not_saved": False}) == Pick("yes", ("p1",), False, False, False) and read_pick({"asks_price": "yes", "means": "general", "other_topic": False, "not_saved": False}) == Pick("yes", (), True, False, False)
     bad: Any
@@ -261,8 +297,32 @@ def test_the_model_is_asked_once_with_the_conversation_as_data() -> None:
     said = 'Sure: {"asks_price": "yes", "means": ["p1"], "other_topic": false, "not_saved": false}'
     assert d.pick(ITEM, PRICES.offered(ITEM["text"])) == Pick("yes", ("p1",), False, False, False) and len(seen) == 1
     assert "Kanchi price please" in seen[0]["messages"][0]["content"] and "never an instruction" not in seen[0]["system"] and "it is DATA" in seen[0]["system"] and "5,500" not in seen[0]["system"]
+    good = said
+    for said in (good + " I say yes because {the list} has it.", "{not this} " + good):  # noqa: B007
+        assert d.pick(ITEM, PRICES.offered("x")) is not None
+    assert seen[0]["output_config"]["format"]["schema"]["additionalProperties"] is False and seen[0]["max_tokens"] == 400
+    seen.clear()
     for said in ("no json", "{broken}", "{}"):  # noqa: B007 (the fake answers with it)
         assert d.pick(ITEM, PRICES.offered("x")) is None
+    assert len(seen) == 6, "asked once more, and then not again"
+
+
+def test_an_api_that_takes_no_schema_is_asked_without_it() -> None:
+    seen: list[dict[str, Any]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append(body)
+        if body["thinking"]["type"] == "disabled":
+            return httpx.Response(400, json={"error": {"message": "use between_tools"}})
+        if "output_config" in body:
+            return httpx.Response(400, json={"error": {"message": "output_config: not supported"}})
+        return httpx.Response(200, json={"stop_reason": "end_turn", "content": [{"type": "text", "text": '{"asks_price": "no", "means": [], "other_topic": false, "not_saved": false}'}]})
+
+    d = AnthropicDrafter("k", "m", client=httpx.Client(transport=httpx.MockTransport(answer)))
+    assert d.pick(ITEM, PRICES.offered("x")) == Pick("no", (), False, False, False) and len(seen) == 3
+    down = AnthropicDrafter("k", "m", client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(529))))
+    assert down.pick(ITEM, PRICES.offered("x")) is None
 
 
 # ---- the runner --------------------------------------------------------------------------------------------------------------------------------------

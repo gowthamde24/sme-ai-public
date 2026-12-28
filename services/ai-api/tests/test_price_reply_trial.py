@@ -36,9 +36,9 @@ class Model:
         return Pick("yes" if case.kind != "not_asked" else "no", ids, case.kind == "price" and not ids, False, case.kind == "not_saved")
 
 
-def test_sixty_questions_of_three_kinds_in_five_shops() -> None:
+def test_seventy_two_questions_of_three_kinds_in_five_shops() -> None:
     kinds = Counter(c.kind for c in trial.CASES)
-    assert kinds == {"price": 25, "not_saved": 20, "not_asked": 15} and {c.shop for c in trial.CASES} == set(trial.SHOPS) and len({c.text for c in trial.CASES}) == 60
+    assert kinds == {"price": 37, "not_saved": 20, "not_asked": 15} and {c.shop for c in trial.CASES} == set(trial.SHOPS) and len({c.text for c in trial.CASES}) == 72
     for case in trial.CASES:
         assert set(case.names) <= {e.name for e in Prices.read(trial.SHOPS[case.shop][1]).entries}, case
         if case.kind == "price":
@@ -47,7 +47,7 @@ def test_sixty_questions_of_three_kinds_in_five_shops() -> None:
 
 def test_a_right_model_and_a_careless_one_are_told_apart(capsys: pytest.CaptureFixture[str]) -> None:
     assert trial.run(trial.CASES, Model(True)) == 0
-    assert "  60  ok" in capsys.readouterr().out
+    assert "  72  ok" in capsys.readouterr().out
     assert trial.run(trial.CASES, Model(False)) == 1
     out = capsys.readouterr().out
     assert ">> wrong item" in out and ">> price sent for something not saved" in out

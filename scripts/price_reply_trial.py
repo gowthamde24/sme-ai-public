@@ -7,12 +7,13 @@ asked from the model: it costs money and is not on trial here. The key comes fro
 
   cd services/ai-api && ANTHROPIC_API_KEY=... .venv/bin/python ../../scripts/price_reply_trial.py [--model NAME] [--only saree,school] [--limit 5]
 
-The model: --model, else AUTO_REPLY_MODEL, else LLM_MODEL of the environment, else claude-haiku-5-5. At most one small call for each question (up to 60; fewer, because code holds some by itself).
+The model: --model, else AUTO_REPLY_MODEL, else LLM_MODEL of the environment, else claude-haiku-5-5. At most one small call for each question (up to 72; fewer, because code holds some by itself).
 Exit code: 0 nothing wrong was sent; 1 a wrong item, a price for something not saved, or a price nobody asked for; 2 it could not run (no key, or the model gave no usable answer)."""
 
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 import sys
 import uuid
@@ -60,9 +61,15 @@ def price(shop: str, text: str, *names: str, before: tuple[str, ...] = ()) -> Ca
 
 
 CASES = [
-    # 25 plain price questions
+    # 37 plain price questions
     price("saree", "What is the price of the Kanchi pattu saree?", "Kanchi Pattu Saree"), price("saree", "కాటన్ చీర ధర ఎంత అండి?", "Cotton Saree"), price("saree", "banarasi saree ka rate kya hai", "Banarasi"), price("saree", "ಕಾಂಚಿ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು?", "Kanchi Pattu Saree"),
-    price("saree", "मेरी शादी है, लहंगा कितने का है?", "Bridal Lehenga"), price("saree", "mee cheerala dharalu cheppandi", "Kanchi Pattu Saree", "Cotton Saree", "Banarasi", "Silk"),
+    price("saree", "मेरी शादी है, लहंगा कितने का है?", "Bridal Lehenga"),
+    # the general word for what the shop sells: never one item, although a saved name holds that word (the owner's first trial, 28 Dec 2026)
+    *(price(shop, text) for shop, text in (
+        ("saree", "mee cheerala dharalu cheppandi"), ("saree", "saree prices please"), ("fabric", "What do your fabrics cost?"), ("school", "class fees?"),
+        ("saree", "మీ చీరల ధరలు చెప్పండి"), ("fabric", "బట్టల రేట్లు ఎంత?"), ("school", "తరగతి ఫీజులు ఎంత?"),
+        ("saree", "साड़ियों के रेट बताइए"), ("fabric", "कपड़े का रेट क्या है?"), ("dentist", "इलाज की फीस कितनी है?"),
+        ("saree", "ಸೀರೆಗಳ ಬೆಲೆ ಎಷ್ಟು?"), ("fabric", "ಬಟ್ಟೆ ಬೆಲೆ ಹೇಳಿ"), ("school", "ಕ್ಲಾಸ್ ಫೀಸ್ ಎಷ್ಟು?"))),
     price("dentist", "consultation fee?", "Consultation"), price("dentist", "పళ్ళు క్లీనింగ్ కి ఎంత అవుతుంది?", "Teeth Cleaning"), price("dentist", "दांत की फिलिंग कितने की है?", "Tooth Filling"), price("dentist", "ಬ್ರೇಸಸ್ ಗೆ ಎಷ್ಟು ಆಗುತ್ತೆ?", "Braces"), price("dentist", "doctor ki fees kitni hai", "Consultation"),
     price("school", "Class 5 yearly fee?", "Class 5"), price("school", "ఐదో తరగతి ఫీజు ఎంత?", "Class 5"), price("school", "स्कूल बस की फीस कितनी है?", "School Bus"), price("school", "8ನೇ ಕ್ಲಾಸ್ Class 8 ಫೀಸ್ ಎಷ್ಟು?", "Class 8"), price("school", "class 5 admission fee entha", "Class 5"),
     price("phone", "how much for a new battery?", "Battery Replacement"), price("phone", "స్క్రీన్ మార్పిడి ధర ఎంత?", "Screen Replacement"), price("phone", "चार्जर का दाम क्या है?", "Charger"), price("phone", "tempered glass eshtu", "Tempered Glass"), price("phone", "What are your prices?"),
@@ -113,6 +120,17 @@ class Shelf:
         return {"outcome": "recorded"}
 
 
+class Reader(AnthropicDrafter):
+    """The worker's own, and it keeps the last raw answer: one that cannot be used is printed (the customers are made up)."""
+
+    raw = ""
+
+    def _ask(self, *args: Any) -> str | None:
+        got = super()._ask(*args)
+        self.raw = f"[{self._stopped or 'no answer'}] {got or ''}"
+        return got
+
+
 class Watched:
     """The real drafter for what is on trial (pick), and a fixed line for the ordinary reply."""
 
@@ -139,7 +157,9 @@ def verdict(case: Case, sent: str) -> str:
     if case.kind == "price":
         if not sent:
             return "good question held"
-        return "ok" if not case.names or named(case, sent) <= set(case.names) else "wrong item"
+        if not case.names:   # a general question: several things, or the shop's range
+            return "ok" if len(sent.split("\n")) > 3 else "wrong item"
+        return "ok" if named(case, sent) <= set(case.names) else "wrong item"
     return "ok" if not sent else "price sent for something not saved" if case.kind == "not_saved" else "price sent though not asked"
 
 
@@ -163,6 +183,8 @@ def run(cases: list[Case], drafter: Any) -> int:
         why = "" if shelf.sent else "code" if not model.asked else "no usable answer of the model" if model.said is None else f"model: asks={model.said.asks_price} means={'general' if model.said.general else list(model.said.ids)} not_saved={model.said.not_saved} other_topic={model.said.other_topic}"
         print(f"{n:>2} {'  ' if result == 'ok' else '!!'} [{case.shop}, {case.kind}] {' / '.join((*case.before, case.text))}")
         print("      " + (shelf.sent.replace("\n", "\n      ") if shelf.sent else f"held or no price ({why})"), flush=True)
+        if model.asked and model.said is None:
+            print("      raw answer:", " ".join(str(getattr(drafter, "raw", "")).split())[:600], flush=True)
         if result != "ok":
             print(f"      >> {result}", flush=True)
     print(f"\n{len(cases)} questions, {asked} model calls, {failed} without a usable answer")
@@ -185,8 +207,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     shops = {x for x in args.only.split(",") if x}
     cases = [c for c in CASES if not shops or c.shop in shops]
+    logging.basicConfig(level=logging.WARNING, format="      log: %(message)s", stream=sys.stdout)   # why an answer could not be used, or the status of a refused call
     print(f"model: {args.model}")
-    return run(cases[: args.limit] if args.limit > 0 else cases, AnthropicDrafter(key, args.model))
+    return run(cases[: args.limit] if args.limit > 0 else cases, Reader(key, args.model))
 
 
 if __name__ == "__main__":
