@@ -1,21 +1,33 @@
-"""28 Dec 2026: an automatic WhatsApp reply may tell the shop's OWN saved prices when the customer asks (app/autoreply/prices.py): who asks, what a reply may say, and the way through the runner. No network, no key."""
+"""28 Dec 2026: an automatic WhatsApp reply may tell the shop's OWN saved prices when the customer asks (app/autoreply/prices.py): who asks, which prices may be told, the fixed texts, and the way through the runner. No network, no key."""
 
 # ruff: noqa: E501
 
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from typing import Any
 
 import httpx
 import pytest
 
-from app.autoreply.drafter import AnthropicDrafter, Draft, build_prompt, parse
-from app.autoreply.prices import MAX_SHOWN, Prices, asked, names_a_price, without_amounts
+from app.autoreply import price_texts as texts
+from app.autoreply.drafter import AnthropicDrafter, Draft
+from app.autoreply.prices import (
+    MAX_SHOWN,
+    Pick,
+    Prices,
+    asked,
+    language_of,
+    names_a_price,
+    pick_prompt,
+    read_pick,
+)
 from app.autoreply.repository import PostgrestAutoReplyRepository
-from app.autoreply.rules import must_hand_over
+from app.autoreply.rules import must_hand_over, promises_follow_up
 from app.autoreply.runner import AutoReplyRunner
+from app.autoreply.send_on_request import SendOnRequestFlow
 from app.employees.apply import NO_PRICES
 from app.tenancy.repository import InvalidInput, RepositoryError, TokenRejected, UpstreamError
 
@@ -69,155 +81,169 @@ def test_what_asks_for_no_price_reads_none(text: str) -> None:
     assert not names_a_price(text), text
 
 
+# ---- the review of 28 Dec 2026 (M3): a price is named, but this is another matter ---------------------------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "I paid the fees yesterday, please send the receipt", "నాకు ధరలు పంపొద్దు", "The saree is torn, what was its price? I want to return it", "What did it cost?", "you sent the wrong one, what is the price of this", "can I exchange it, what is the price", "I am a dealer, what is your price",
+    "price for resellers", "the price is too much", "do not send prices", "don't send me rates", "why did the rate change", "I already bought it, price?", "what is the price, my friend got it for less", "need the bill with price", "the other shop has a better price",
+    "ఫీజు కట్టాను, రసీదు పంపండి", "చీర చిరిగింది, ధర ఎంత", "తిరిగి ఇస్తాను, ధర ఎంత", "డీలర్ ధర ఎంత", "నిన్న కొన్నాను, ధర ఎంత", "ధర ఎందుకు పెరిగింది", "తప్పు చీర వచ్చింది ధర ఎంత",
+    "फीस भर दी, रसीद भेजो", "साड़ी फटी है, कीमत क्या थी", "वापस करना है, रेट क्या है", "डीलर रेट क्या है", "रेट मत भेजो", "दाम नहीं चाहिए", "गलत साड़ी आई, कीमत बताओ",
+    "ಫೀಸ್ ಕಟ್ಟಿದ್ದೇನೆ, ರಸೀದಿ ಕಳಿಸಿ", "ಸೀರೆ ಹರಿದಿದೆ, ಬೆಲೆ ಎಷ್ಟು", "ವಾಪಸ್ ಕೊಡಬೇಕು, ಬೆಲೆ ಎಷ್ಟು", "ಡೀಲರ್ ಬೆಲೆ ಎಷ್ಟು", "ಬೆಲೆ ಕಳಿಸಬೇಡಿ", "ನಿನ್ನೆ ತಗೊಂಡೆ, ಬೆಲೆ ಎಷ್ಟು",
+    "fees kattanu, receipt pampandi", "dharalu pampoddu", "cheera chirigindi, dhara entha", "saree phati hai, kitne ki thi", "rate mat bhejo", "wapas karna hai, keemat batao", "bele kalisabedi", "seere haridide, bele eshtu"])
+def test_a_paid_returned_or_unwanted_price_is_no_question(text: str) -> None:
+    assert not asked(text, PRICES), text
+
+
+@pytest.mark.parametrize("text", [
+    "What is the price of the Kanchi Pattu Saree?", "Banarasi price range please", "How much is a cotton saree?", "price of the silk blouse", "consultation fee?", "Class 5 yearly fee?", "How much is the rent for the 2 BHK flat", "gym fees per month", "Basmati rice price per kg", "hello, tell me the rates",
+    "నమస్తే, పట్టు చీర ధర ఎంత అండి?", "కాంచి పట్టు చీర ఎంత?", "కాటన్ చీర రేటు ఎంత?", "బనారసి చీరల ధరలు చెప్పండి", "ఐదో తరగతి ఫీజు ఎంత?", "డాక్టర్ ఫీజు ఎంత?", "బాస్మతి బియ్యం కిలో ఎంత?", "జిమ్ ఫీజు నెలకి ఎంత?", "ఫ్లాట్ రెంట్ రేటు ఎంత", "మీ దగ్గర చీరల రేట్లు చెప్పండి",
+    "नमस्ते, कांची साड़ी की कीमत क्या है?", "कॉटन साड़ी कितने की है?", "बनारसी का रेट बताइए", "डॉक्टर की फीस कितनी है?", "क्लास की सालाना फीस कितनी है?", "जिम की फीस क्या है?", "बासमती चावल का भाव क्या है", "ब्लाउज का दाम बताइए", "लहंगा कितने का है?", "आपके रेट क्या हैं?",
+    "ನಮಸ್ತೆ, ಕಾಂಚಿ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು?", "ಕಾಟನ್ ಸೀರೆ ಎಷ್ಟು?", "ಬನಾರಸಿ ರೇಟ್ ಹೇಳಿ", "ಡಾಕ್ಟರ್ ಫೀಸ್ ಎಷ್ಟು?", "ಜಿಮ್ ಫೀಸ್ ಎಷ್ಟು?", "ಬಾಸ್ಮತಿ ಅಕ್ಕಿ ಬೆಲೆ ಎಷ್ಟು?", "ಬ್ಲೌಸ್ ದರ ಹೇಳಿ", "ಲೆಹೆಂಗಾ ಬೆಲೆ ಎಷ್ಟು", "ನಿಮ್ಮ ಬೆಲೆಗಳು ಹೇಳಿ", "ಫ್ಲಾಟ್ ಬಾಡಿಗೆ ದರ ಎಷ್ಟು",
+    "pattu cheera dhara entha andi", "cotton cheera rate cheppandi", "banarasi saree ka rate kya hai", "doctor ki fees kitni hai", "cotton saree bele eshtu", "gym fees eshtu"])
+def test_ten_good_questions_in_every_language_are_answered(text: str) -> None:
+    assert asked(text, PRICES) and language_of(text), text
+
+
 # ---- what the database gave --------------------------------------------------------------------------------------------------------------------------
+def told(raw: Any) -> list[str]:
+    return [f"{e.title}={e.low}" for e in Prices.read(raw).entries]
+
+
 def test_only_items_and_ranges_that_may_be_told_are_read() -> None:
-    lines = [e.line for e in PRICES.entries]
-    assert "Banarasi: from Rs 3,000 to Rs 25,000" in lines and "Dharmavaram: from Rs 4,000" in lines and "Bridal Lehenga: Rs 1,25,000" in lines and "Basmati Rice: Rs 120 per kg" in lines
-    assert "Class 5, Yearly fee: Rs 32,000 per year" in lines and "Class 5, Admission fee: Rs 2,000" in lines and "Blouse, Silk: Rs 800" in lines
-    assert not any(w in " ".join(lines) for w in ("Laptop", "Fan", "Dupatta", "650")), "tax on top, two amounts for one thing, and an approved fact"
+    names = [e.title for e in PRICES.entries]
+    assert {"Banarasi", "Dharmavaram", "Bridal Lehenga", "Class 5 (Yearly fee)", "Class 5 (Admission fee)", "Blouse, Silk", "Blouse, Cotton"} <= set(names)
+    assert not any(w in " ".join(names) for w in ("Laptop", "Fan", "Dupatta")), "tax on top, two amounts for one thing, and an approved fact"
 
 
-def test_the_older_shape_without_the_new_fields_is_read_and_doubtful_rows_are_left_out() -> None:
-    old = Prices.read({"items": [{"name": "Tea", "unit": "piece", "rupees": 20}, {"name": "Class 5", "unit": "piece", "rupees": 2000}, {"name": "Class 5", "unit": "piece", "rupees": 32000}, {"name": "Tea", "unit": "piece", "rupees": 20}], "ranges": []})
-    assert [e.line for e in old.entries] == ["Tea: Rs 20"]
-    doubtful: list[Any] = [None, [], "x", {}, {"items": None}, {"items": [None, 3, {}, {"name": "A"}, one("", 5), one("Ok", 0), one("Ok", True), one("Ok", "5"), one("Combo Offer", 999), one("Rs 499 Saree", 499), one("Soap", 30, "crate")]}]
+@pytest.mark.parametrize("rows", [
+    [one("Tile", 1200, gst="extra", gst_bps=1800), one("Tile", 1200)], [one("Tile", 1200, tax_bps=1800, answerable=False), one("Tile", 1200)], [one("Tile", 1200), one("tiles", 1300, two_prices=True, answerable=False)],
+    [one("Tile", 1200, tax_bps=1800), one("Tile", 900, label="Second quality")], [one("Tile", 1200, gst="extra", gst_bps=1800), one("Tile", 1200, gst="extra", gst_bps=500)], [one("Tile", 1200, gst="maybe"), one("Tile", 1200)],
+    [one("Tile", 1200), one("Tile", 1300)], [one("Tile", 1200, "crate"), one("Tile", 1200)], [one("Tile", 1200, label="Floor", gst="extra"), one("Tile", 1100, label="Wall")], [one("Tile (Floor)", 1200, answerable=False), one("Tile (Wall)", 1100)]])
+def test_when_one_row_of_a_name_may_not_be_told_no_row_of_it_is(rows: list[Any]) -> None:
+    assert told({"items": [*rows, one("Pipe", 300)], "ranges": []}) == ["Pipe=300"] == told({"items": [*reversed(rows), one("Pipe", 300)], "ranges": []})
+    assert told({"items": [rows[0] | {"answerable": False}, one("Pipe", 300)], "ranges": [ranged("Tiles", 500, 5000)]}) == ["Pipe=300"], "no range with that name either"
+    assert told({"items": [one("Tile", 1200)], "ranges": [ranged("Tile", 500, 5000)]}) == [], "a price and a range for one thing are two answers"
+
+
+def test_the_same_row_twice_the_older_shape_and_doubtful_rows() -> None:
+    assert told({"items": [{"name": "Tea", "unit": "piece", "rupees": 20}, {"name": "Class 5", "unit": "piece", "rupees": 2000}, {"name": "Class 5", "unit": "piece", "rupees": 32000}, {"name": "Tea", "unit": "piece", "rupees": 20}]}) == ["Tea=20"]
+    doubtful: list[Any] = [None, [], "x", {}, {"items": None}, {"items": [None, 3, {}, {"name": "A"}, one("", 5), one("Ok", 0), one("Yes", True), one("No", "5"), one("Combo Offer", 999), one("Rs 499 Saree", 499), one("Soap", 30, "crate"), one("Cement", 400, "50 kg bag"), one("Bolt", 150, gst="extra", gst_bps="5")]}]
     for raw in doubtful:
         assert not Prices.read(raw), raw
 
 
-def test_the_prices_that_share_words_with_the_conversation_come_first_and_not_all_of_them() -> None:
+# ---- the reply: fixed texts, saved names and amounts ----------------------------------------------------------------------------------------------------
+ASK = {"en": "price?", "te": "ధర ఎంత", "hi": "कीमत क्या है", "kn": "ಬೆಲೆ ಎಷ್ಟು", "te-en": "dhara entha", "hi-en": "keemat kya hai", "kn-en": "bele eshtu"}
+
+
+def says(raw: list[Any], lang: str = "en", ranges: list[Any] | None = None, **more: Any) -> str:
+    prices = Prices.read({"items": raw, "ranges": ranges or []})
+    made = prices.reply(ASK[lang], prices.entries, **more)
+    assert made is not None
+    return made.text
+
+
+def test_the_whole_reply_in_every_language() -> None:
+    rows, ranges = [one("Cotton Saree", 900), one("Rice", 120, "kg"), one("Tile", 1200, gst="extra", gst_bps=1800)], [ranged("Banarasi", 3000, 125000)]
+    assert says(rows, "en", ranges) == "Hello! Here are the prices:\nBanarasi: Rs 3,000 to Rs 1,25,000\nCotton Saree: Rs 900\nRice: Rs 120 per kg\nTile: Rs 1,200 + 18% GST\nWhich one would you like?"
+    assert says(rows, "te", ranges) == "నమస్తే అండి! Prices ఇవిగో:\nBanarasi: Rs 3,000 నుంచి Rs 1,25,000 వరకు\nCotton Saree: Rs 900\nRice: కిలోకి Rs 120\nTile: Rs 1,200 + 18% GST\nమీకు ఏది కావాలి?"
+    assert says(rows, "hi", ranges) == "नमस्ते जी! ये रहे रेट:\nBanarasi: Rs 3,000 से Rs 1,25,000 तक\nCotton Saree: Rs 900\nRice: Rs 120 एक किलो का\nTile: Rs 1,200 + 18% जीएसटी\nआपको इनमें से क्या चाहिए?"
+    assert says(rows, "kn", ranges) == "ನಮಸ್ತೆ! ಬೆಲೆಗಳು ಇಲ್ಲಿವೆ:\nBanarasi: Rs 3,000 ರಿಂದ Rs 1,25,000 ವರೆಗೆ\nCotton Saree: Rs 900\nRice: ಕೆಜಿಗೆ Rs 120\nTile: Rs 1,200 + 18% ಜಿಎಸ್ಟಿ\nನಿಮಗೆ ಯಾವುದು ಬೇಕು?"
+    assert says(rows, "te-en", ranges) == "Namaste andi! Prices ivigo:\nBanarasi: Rs 3,000 nunchi Rs 1,25,000 varaku\nCotton Saree: Rs 900\nRice: kiloki Rs 120\nTile: Rs 1,200 + 18% GST\nMeeku edi kavali?"
+    assert says(rows, "hi-en", ranges).endswith("Rice: Rs 120 ek kilo ka\nTile: Rs 1,200 + 18% GST\nAapko inme se kya chahiye?") and says(rows, "kn-en", ranges).endswith("Rice: kg ge Rs 120\nTile: Rs 1,200 + 18% GST\nNimage yavudu beku?")
+
+
+def test_labels_units_tax_and_the_closing_question() -> None:
+    assert says([one("Class 5", 2000, label="Admission fee", period="one_time"), one("Class 5", 32000, label="Yearly fee", period="per_year")]) == "Hello! Here are the prices:\nClass 5 (Admission fee): Rs 2,000\nClass 5 (Yearly fee): Rs 32,000 per year\nWould you like to know anything else?", "one thing: nothing to choose"
+    assert says([one("Grout", 90, "per kg", gst="extra", gst_bps=500)]) == "Hello! Here is the price:\nGrout: Rs 90 per kg + 5% GST\nWould you like to know anything else?"
+    assert "Pipe: Rs 300 + GST\n" in says([one("Pipe", 300, gst="extra")]) and "Tap: Rs 700\n" in says([one("Tap", 700, gst="included", gst_bps=1800, tax_bps=1800)]) and "Paint: Rs 2,500 per litre + 12.5% GST\n" in says([one("Paint", 2500, "litre", gst="extra", gst_bps=1250)])
+    assert "Marble: Rs 5,000 + 18% GST to Rs 20,000 + 18% GST\n" in says([], "en", [{**ranged("Marble", 5000, 20000), "gst": "extra", "gst_bps": 1800}]) and "Dharmavaram: from Rs 4,000\n" in says([], "en", [ranged("Dharmavaram", 4000, None)])
+    assert says([one("Kanchi Pattu Saree", 5500)], "te", photos=True) == 'నమస్తే అండి! Price ఇదిగో:\nKanchi Pattu Saree: Rs 5,500\nPhotos చూడాలా? "send Kanchi Pattu Saree photos" అని రాయండి.'
+
+
+def test_every_unit_in_every_language_and_every_text_is_there_and_makes_no_promise() -> None:
+    units = {"kg": "kg", "gram": "gram", "litre": "litre", "person": "person", "plate": "plate", "sqft": "sq_ft", "sqm": "sq_m", "metre": "metre", "box": "box", "pack": "packet", "set": "set", "pair": "pair", "bag": "bag", "tonne": "tonne", "truckload": "truckload", "dozen": "dozen", "cubic": "cft"}
+    for lang in texts.LANGUAGES:
+        for key, unit in units.items():
+            assert texts.PER[lang][key].replace("{price}", "Rs 250") in says([one("Thing", 250, unit)], lang), (lang, key)
+        for period, key in (("per_month", "month"), ("per_year", "year"), ("per_day", "day"), ("per_hour", "hour")):
+            assert texts.PER[lang][key].replace("{price}", "Rs 250") in says([one("Thing", 250, period=period)], lang)
+        for table in (texts.ONE, texts.MANY, texts.SOME, texts.WHICH, texts.MORE, texts.PHOTOS):
+            assert not promises_follow_up(table[lang]) and not any(c.isdigit() for c in table[lang]) and "—" not in table[lang]
+        assert all(set(table) == set(texts.LANGUAGES) for table in (texts.ONE, texts.MANY, texts.SOME, texts.WHICH, texts.MORE, texts.PHOTOS, texts.RANGE, texts.FROM, texts.GST, texts.PER))
+
+
+def test_names_that_were_held_before_are_told_now() -> None:
+    """A general word behind the name, "yearly" as Telugu says it, and a goddess' name that begins like "lakh"."""
+    for name in ("లక్ష్మి పట్టు చీర", "ಲಕ್ಷ್ಮಿ ಸೀರೆ", "Silk Collection", "Soft Silk", "Lakshmi Special"):
+        assert f"{name}: Rs 800\n" in says([one(name, 800)], "te")
+    assert "Class 5 (సాలానా ఫీజు): సంవత్సరానికి Rs 32,000\n" in says([one("Class 5", 32000, label="సాలానా ఫీజు", period="per_year")], "te")
+
+
+def test_which_text_answers_and_languages_without_one_wait() -> None:
+    for lang, text in ASK.items():
+        assert language_of(text) == lang
+        reply = PRICES.reply(text, PRICES.entries[:1])
+        assert reply is not None and reply.language == (lang if len(lang) == 2 else "en") and reply.gloss_en.startswith("Hello!")
+    for text in ("விலை என்ன", "വില എത്ര", "किंमत किती आहे"):
+        assert language_of(text) is None and PRICES.reply(text, PRICES.entries[:1]) is None
+
+
+def test_the_last_look_refuses_a_changed_text() -> None:
+    ones = [e for e in PRICES.entries if e.name in ("Tea", "Banarasi")]
+    made = PRICES.reply("price?", ones)
+    assert made is not None and PRICES.right(made.text, ones)
+    for old, new in (("3,000", "3,001"), ("25,000", "24,999"), ("Tea: Rs 20", "Tea: Rs 21"), ("Tea: Rs 20", "Tea: Rs 20 + GST"), ("Tea: Rs 20", "Tea: Rs 20, 5 left"), ("Tea: ", "Green Tea: "), ("Hello!", "Hello! 10% off."), ("like?", "like? Only 3 left."), ("\nTea: Rs 20", "")):
+        assert old in made.text and not PRICES.right(made.text.replace(old, new), ones), new
+    assert not PRICES.right(made.text, ones[:1]) and not PRICES.right("", ones) and not Prices().right(made.text, ones)
+
+
+# ---- the model points, and nothing more ----------------------------------------------------------------------------------------------------------------
+def test_the_list_for_the_model_has_names_and_no_amount() -> None:
     many = Prices.read({"items": [one(f"Thing {chr(97 + i // 26)}{chr(97 + i % 26)}", 100 + i) for i in range(200)] + [one("Kanchi Pattu Saree", 5500)], "ranges": []})
-    lines = many.lines("price of kanchi sarees")
-    assert len(lines) == MAX_SHOWN and lines[0] == "Kanchi Pattu Saree: Rs 5,500"
+    offered = many.offered("price of kanchi sarees")
+    assert len(offered) == MAX_SHOWN and offered["p1"].name == "Kanchi Pattu Saree"
+    asks = pick_prompt("Lakshmi Silks", PRICES.offered("price"), ["We are closed on Tuesday."])
+    assert "Class 5 (Yearly fee)" in asks and "closed on Tuesday" in asks and not re.search(r"\d{3}|Rs", asks)
 
 
-# ---- what a reply may say ----------------------------------------------------------------------------------------------------------------------------
-@pytest.mark.parametrize(("said", "sent"), [
-    ("Kanchi Pattu Saree is Rs 5,500. Is it for a wedding?", None), ("Kanchi Pattu sarees are ₹5,500 each.", None), ("Bridal Lehenga is Rs 125000.", "Bridal Lehenga is Rs 1,25,000."), ("Bridal Lehenga: Rs 125,000", "Bridal Lehenga: Rs 1,25,000"),
-    ("Banarasi is from Rs 3,000 to Rs 25,000.", None), ("Banarasi: Rs 3,000 - Rs 25,000. Dharmavaram: from Rs 4,000.", None), ("Cotton Saree is Rs 900 and Kanchi Pattu Saree is Rs 5,500.", None), ("Kanchi Pattu Saree? It is Rs 5,500.", None),
-    ("We have Banarasi, Cotton Saree and more. Cotton Saree is Rs 900.", None), ("Tea is Rs 20.", None), ("Basmati Rice is Rs 120 per kg.", None), ("The Consultation fee is Rs 400. We are open from 10 am.", None),
-    ("Class 5: Admission fee Rs 2,000, Yearly fee Rs 32,000 per year.", None), ("Class 5 yearly fee is Rs 32,000 per year.", None), ("2 BHK Flat rent is Rs 18,000 per month.", None), ("Gym is Rs 1,500 per month.", None),
-    ("Blouse, Silk is Rs 800 and Blouse Cotton is Rs 450.", None), ("Shawl is Rs 1,200.", None), ("Shawl (Wool) is Rs 1,200.", None),
-    ("Kanchi Pattu Saree ధర Rs 5,500 అండి. పెళ్లికా?", None), ("Banarasi Rs 3,000 నుంచి Rs 25,000 వరకు ఉంది.", None), ("పట్టు చీర Rs 5,000 నుంచి Rs 60,000 వరకు.", None), ("Kanchi Pattu Saree ధర రూ. ౫,౫౦౦.", "Kanchi Pattu Saree ధర రూ. 5,500."), ("Gym నెలకి Rs 1,500 అండి.", None),
-    ("Kanchi Pattu Saree Rs 5,500 की है।", None), ("Banarasi Rs 3,000 से Rs 25,000 तक है।", None), ("Dharmavaram Rs 4,000 से शुरू है।", None), ("Basmati Rice 120 रुपये किलो है।", None),
-    ("Kanchi Pattu Saree ಬೆಲೆ Rs 5,500.", None), ("Banarasi Rs 3,000 ರಿಂದ Rs 25,000 ವರೆಗೆ ಇದೆ.", None), ("Gym ತಿಂಗಳಿಗೆ Rs 1,500.", None),
-    ("Kanchi Pattu Saree Rs 5,500 andi. Pelli kosama?", None), ("Banarasi Rs 3,000 nunchi Rs 25,000 varaku undi.", None), ("Banarasi Rs 3,000 se Rs 25,000 tak hai.", None)])
-def test_a_saved_price_behind_its_own_name_is_said_with_indian_commas(said: str, sent: str | None) -> None:
-    assert PRICES.check(said) == (sent or said)
+def test_only_a_sure_yes_with_ids_of_the_list_tells_a_price() -> None:
+    offered = PRICES.offered("kanchi")
+    ids = tuple(offered)
+    assert [e.name for e in PRICES.chosen(Pick("yes", ("p1", "p1"), other_topic=False), offered)] == ["Kanchi Pattu Saree"]
+    for pick in (None, Pick("no", ("p1",), other_topic=False), Pick("unsure", ("p1",), other_topic=False), Pick("yes", ("p1",), other_topic=True), Pick("yes", ("p1", "p99"), other_topic=False), Pick("yes", ("Kanchi Pattu Saree",), other_topic=False), Pick("yes", (), other_topic=False), Pick("yes", ids[:6], other_topic=False), Pick("yes", ("p1",), True, False)):
+        assert PRICES.chosen(pick, offered) == (), pick
+    general = PRICES.chosen(Pick("yes", (), True, False), offered)
+    assert 2 <= len(general) <= 5 and sum(e.amounts for e in general) <= 6
+    made = PRICES.reply("your prices?", general, general=True)
+    assert made is not None and made.text.startswith("Hello! Here are some of our prices:")
 
 
-@pytest.mark.parametrize("said", [
-    "Kanchi Pattu Saree is Rs 5,501.", "Kanchi Pattu Saree is Rs 5,499.", "Kanchi Pattu Saree is Rs 550.", "Kanchi Pattu Saree is Rs 5,500.50.", "Tea is Rs 21.", "Cotton Saree is Rs 20.",   # a wrong amount
-    "Banarasi is from Rs 3,001 to Rs 25,000.", "Banarasi is from Rs 2,999 to Rs 25,000.", "Banarasi is Rs 3,000 to Rs 24,999.", "Banarasi is Rs 3,000 to Rs 25,001.", "Banarasi Rs 3,000 నుంచి Rs 25,001 వరకు.",   # a bound that is one off
-    "Banarasi is Rs 3,000.", "Banarasi starts from Rs 3,000.", "Banarasi is up to Rs 25,000.", "Banarasi is Rs 25,000 to Rs 3,000.", "Dharmavaram is Rs 4,000.", "Dharmavaram is up to Rs 4,000.",   # half a range, or a range as one price
-    "Kanchi Pattu Saree starts from Rs 5,500.", "Kanchi Pattu Saree is around Rs 5,500.", "Kanchi Pattu Saree is Rs 900 to Rs 5,500.", "Kanchi Pattu Saree Rs 5,500 నుంచి.", "Kanchi Pattu Saree Rs 5,500 से शुरू.", "Kanchi Pattu Saree Rs 5,500 onwards.",   # a range nobody saved
-    "Cotton Saree is Rs 5,500.", "Kanchi Pattu Saree is Rs 900 and Cotton Saree is Rs 5,500.", "It is Rs 5,500.", "Our sarees are Rs 900.", "Rs 900 for the Cotton Saree.", "Cotton Saree is Rs 900, Tea also.", "Cotton Saree and Kanchi Pattu Saree are Rs 900.",   # the price of something else, or of nothing named
-    "Class 5 is Rs 32,000 per year.", "Class 5 yearly fee is Rs 2,000.", "Class 5 yearly fee is Rs 32,000.", "Class 5: Admission fee Rs 32,000, Yearly fee Rs 2,000 per year.", "Class 6 yearly fee is Rs 32,000 per year.", "Blouse is Rs 800.",   # which of its prices?
-    "Gym is Rs 1,500.", "Gym is Rs 1,500 per year.", "Basmati Rice is Rs 120.", "Basmati Rice is Rs 120 per bag.", "Kanchi Pattu Saree is Rs 5,500 per month.",   # the unit or the period is missing or another
-    "Laptop is Rs 45,000.", "Fan is Rs 1,800.", "Silk Dupatta is Rs 650.",   # tax on top, two amounts, only an approved fact
-    "Kanchi Pattu Saree is Rs 5,500, 10% off today.", "Kanchi Pattu Saree is Rs 5,500, best price.", "Kanchi Pattu Saree is Rs 5,500 plus GST.", "Kanchi Pattu Saree is Rs 5,500, total.", "Kanchi Pattu Saree Rs 5,500, డిస్కౌంట్ ఉంది.", "Cotton Saree Rs 900, कुल.", "Cotton Saree Rs 900 ಒಟ್ಟು.", "Tea is Rs 20, advance needed.",
-    "Kanchi Pattu Saree is five thousand five hundred rupees.", "Kanchi Pattu Saree is Rs 5,500, or five thousand for you.", "Bridal Lehenga is 1.25 lakh.", "Kanchi Pattu Saree is 5.5k.", "Cotton Saree is Rs 900 thousand.", "Kanchi Pattu Saree ఐదు వేల ఐదు వందలు.",   # not in digits
-    "Cotton Saree is Rs 900 and we have 12 pieces.", "Cotton Saree is Rs 900, only 3 left.", "Cotton Saree is Rs 900, five pieces in stock.", "Cotton Saree Rs 900, 4 పీస్ ఉన్నాయి.", "Cotton Saree is Rs 900, 7 colours.",   # how many
-    "Kanchi Pattu Saree is Rs 5,500 (KP-5500).", "Call 9845012345, Tea is Rs 20.", "Kanchi Pattu Saree is nice.", "Tea is Rs 20. " * 7, "Tea is 20."])
-def test_everything_else_is_not_said(said: str) -> None:
-    assert PRICES.check(said) is None
+def test_an_answer_of_another_shape_is_no_answer() -> None:
+    assert read_pick({"asks_price": "yes", "means": ["p1"], "other_topic": False}) == Pick("yes", ("p1",), False, False) and read_pick({"asks_price": "yes", "means": "general", "other_topic": False}) == Pick("yes", (), True, False)
+    bad: Any
+    for bad in (None, [], {}, {"asks_price": "yes", "means": ["p1"]}, {"asks_price": True, "means": ["p1"], "other_topic": False}, {"asks_price": "yes", "means": "p1", "other_topic": False}, {"asks_price": "yes", "means": [1], "other_topic": False}, {"asks_price": "yes", "means": ["p1"], "other_topic": "false"}):
+        assert read_pick(bad) is None, bad
 
 
-# ---- another product with a saved name in it (28 Dec 2026): never the price of the saved one
-SILK = Prices.read({"items": [one("Silk", 800), one("Silk Saree", 5500), one("సిల్క్", 700), one("సిల్క్ చీర", 5600), one("सिल्क", 750), one("ಸಿಲ್ಕ್", 850), one("Cotton Cloth", 180, "metre"), one("Sweets", 600, "kg"), one("Bangles", 240, "dozen"), one("Dinner Set", 2400, "set")], "ranges": [ranged("Pattu", 3000, 9000)]})
+def test_the_model_is_asked_once_with_the_conversation_as_data() -> None:
+    seen: list[dict[str, Any]] = []
 
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"content": [{"type": "text", "text": said}]})
 
-@pytest.mark.parametrize("said", [
-    "Silk Dupatta is Rs 800.", "Soft Silk is Rs 800.", "Pure Silk is Rs 800.", "Silk blouse piece is Rs 800.", "Soft Silk Saree is Rs 5,500.", "Silk Saree Dupatta is Rs 5,500.", "Silk Saree is Rs 800.", "Silk-Dupatta is Rs 800.", "Silk (Dupatta) is Rs 800.",
-    "Silk is Rs 800 for the dupatta.", "Silk, Dupatta: Rs 800.", "Chanderi and Silk are Rs 800.", "Chanderi, Silk: Rs 800.", "Silk and Chanderi are Rs 800.", "Silk is Rs 800, dupatta too.", "We have Silk. The dupatta is Rs 800.", "Silk is Rs 800. The dupatta has the same price.",
-    "Hello Silk Dupatta, Rs 800.", "Thank you Soft Silk, Rs 800.", "Dupatta\nSilk Rs 800", "Soft\nSilk Rs 800", "Silk is Rs 800. Dupatta too.", "సిల్క్ Rs 700. దుపట్టా కూడా.", "Silk Rs 800\nDupatta also",
-    "Pattu Dupatta is Rs 3,000 to Rs 9,000.", "Soft Pattu is Rs 3,000 to Rs 9,000.", "Silk without blouse is Rs 800.", "Silk is not Rs 800.",
-    "సిల్క్ దుపట్టా ధర Rs 700 అండి.", "సాఫ్ట్ సిల్క్ ధర Rs 700 అండి.", "Soft సిల్క్ ధర Rs 700 అండి.", "సాఫ్ట్ సిల్క్ చీర Rs 5,600.", "Silk దుపట్టా Rs 800.", "సిల్క్ Rs 700, దుపట్టా కూడా అదే ధర.", "సిల్క్ బ్లౌజ్ కి Rs 700.",
-    "सिल्क दुपट्टा Rs 750 का है।", "सॉफ्ट सिल्क की कीमत Rs 750 है।", "Silk दुपट्टा Rs 800 का है।", "सिल्क Rs 750, दुपट्टा भी वही दाम।", "सिल्क के ब्लाउज़ की कीमत Rs 750 है।",
-    "ಸಿಲ್ಕ್ ದುಪಟ್ಟಾ ಬೆಲೆ Rs 850.", "ಸಾಫ್ಟ್ ಸಿಲ್ಕ್ ಬೆಲೆ Rs 850.", "Silk ದುಪಟ್ಟಾ Rs 800.", "ಸಿಲ್ಕ್ Rs 850, ದುಪಟ್ಟಾ ಅದೇ ಬೆಲೆ.",
-    "Soft Silk Rs 800 andi.", "Silk dupatta Rs 800 andi.", "Soft silk Rs 800 ka hai.", "Silk dupatta bele Rs 800."])
-def test_a_longer_name_never_gets_the_price_of_the_saved_one(said: str) -> None:
-    assert SILK.check(said) is None
-
-
-@pytest.mark.parametrize("said", [
-    "Silk is Rs 800.", "The price of our Silk is Rs 800 each.", "Silk Saree is Rs 5,500 and Silk is Rs 800.", "Hello Ravi garu, Silk is Rs 800. Do you want the dupatta too?", "We have Chanderi and more. Silk is Rs 800.", "Hello Ravi garu\nSilk: Rs 800\nSilk Saree: Rs 5,500\nWhich one do you want?", "Here are our prices:\nSilk Rs 800",
-    "సిల్క్ ధర Rs 700 అండి.", "సిల్క్\u200cది Rs 700 అండి.", "సిల్క్ చీరల ధర Rs 5,600.", "Silkకి Rs 800 అండి.", "నమస్తే రవి గారు, మా సిల్క్ చీర Rs 5,600 ఉంటుంది. పెళ్లికా?",
-    "सिल्क की कीमत Rs 750 है।", "हमारे Pattu की कीमत Rs 3,000 से Rs 9,000 तक है।", "ಸಿಲ್ಕ್ ಬೆಲೆ Rs 850 ಇದೆ.", "ಸಿಲ್ಕ್\u200cಗೆ Rs 850.", "Silk Rs 800 andi. Pelli kosama?", "Silk ki keemat Rs 800 hai.", "Silk bele Rs 800."])
-def test_the_saved_name_with_small_words_and_endings_is_said(said: str) -> None:
-    assert SILK.check(said) == said
-
-
-def test_what_is_sold_by_the_metre_kilo_set_or_dozen_is_told_with_its_unit() -> None:
-    for said in ("Cotton Cloth is Rs 180 per metre.", "Cotton Cloth మీటర్ Rs 180 అండి.", "Sweets are Rs 600 per kg.", "Bangles are Rs 240 per dozen.", "Bangles Rs 240 दर्जन है।", "Dinner Set is Rs 2,400 per set."):
-        assert SILK.check(said) == said, said
-    for said in ("Cotton Cloth is Rs 180.", "Cotton Cloth is Rs 180 per kg.", "Bangles are Rs 240.", "Bangles are Rs 240 per set.", "Silk is Rs 800 per dozen.", "Sweets are Rs 600 per dozen."):
-        assert SILK.check(said) is None, said
-    assert PRICES.check("Tea is Rs 20 per dozen.") is None
-    assert asked("bangles price per dozen", SILK) and not asked("price of 2 dozen bangles", SILK) and not asked("silk price per dozen", SILK) and asked("cloth price per metre", SILK)
-
-
-# ---- GST on top (the owner, 28 Dec 2026: some shops' prices are without GST): set by code behind every such amount -----------------------------------
-TAXED = Prices.read({"items": [one("Tile", 1200, gst="extra", gst_bps=1800), one("Pipe", 300, gst="extra", gst_bps=None), one("Paint", 2500, "litre", gst="extra", gst_bps=1250), one("Tap", 700, gst="included", gst_bps=1800, tax_bps=1800), one("Door", 9000, gst=None),
-                               one("Lock", 450, tax_bps=1800), one("Bolt", 150, gst="extra", gst_bps="5"), one("Hinge", 160, gst="extra", gst_bps=500), one("Hinge", 160, gst="included"), one("Grout", 90, "per kg", gst="extra", gst_bps=500)],
-                     "ranges": [{**ranged("Marble", 5000, 20000), "gst": "extra", "gst_bps": 1800}]})
-
-
-@pytest.mark.parametrize(("said", "sent"), [
-    ("Tile is Rs 1200.", "Tile is Rs 1,200 + 18% GST."), ("Pipe is Rs 300 each.", "Pipe is Rs 300 + GST each."), ("Paint is Rs 2,500 per litre.", "Paint is Rs 2,500 + 12.5% GST per litre."), ("Tile is ₹1,200/-.", "Tile is ₹1,200/- + 18% GST."),
-    ("Marble is from Rs 5,000 to Rs 20,000.", "Marble is from Rs 5,000 + 18% GST to Rs 20,000 + 18% GST."), ("Tile is Rs 1,200, Tap is Rs 700 and Door is Rs 9,000.", "Tile is Rs 1,200 + 18% GST, Tap is Rs 700 and Door is Rs 9,000."),
-    ("Tile is Rs 1,200 + 18% GST.", "Tile is Rs 1,200 + 18% GST."), ("Tile is Rs 1,200 plus GST.", "Tile is Rs 1,200 + 18% GST."),
-    ("Tile ధర Rs 1,200 అండి.", "Tile ధర Rs 1,200 + 18% GST అండి."), ("Marble Rs 5,000 నుంచి Rs 20,000 వరకు ఉంది.", "Marble Rs 5,000 + 18% GST నుంచి Rs 20,000 + 18% GST వరకు ఉంది."), ("Tile 1200 రూపాయలు.", "Tile 1,200 రూపాయలు + 18% GST."),
-    ("Tile की कीमत Rs 1,200 है।", "Tile की कीमत Rs 1,200 + 18% जीएसटी है।"), ("Pipe ಬೆಲೆ Rs 300 ಇದೆ.", "Pipe ಬೆಲೆ Rs 300 + ಜಿಎಸ್ಟಿ ಇದೆ."), ("Tile Rs 1,200 andi.", "Tile Rs 1,200 + 18% GST andi."), ("Tap is Rs 700.", "Tap is Rs 700."), ("Grout is Rs 90 per kg.", "Grout is Rs 90 + 5% GST per kg.")])
-def test_gst_on_top_stands_behind_every_such_amount(said: str, sent: str) -> None:
-    assert TAXED.check(said) == sent
-
-
-@pytest.mark.parametrize("said", [
-    "Tile is Rs 1,200 + 5% GST.", "Tap is Rs 700 + GST.", "Door is Rs 9,000 + 18% GST.", "Tile is Rs 1,416.", "Tile is Rs 1,200, with GST Rs 1,416.", "Tile is Rs 1,200 including GST.", "Tile is Rs 1,200. GST is 18%.", "Pipe is Rs 300 + 18% GST.",
-    "Lock is Rs 450.", "Bolt is Rs 150.", "Hinge is Rs 160.", "Tile and Door are Rs 1,200."])
-def test_a_wrong_word_about_gst_and_any_sum_with_it_is_not_said(said: str) -> None:
-    assert TAXED.check(said) is None
-
-
-def test_a_question_about_gst_itself_waits_for_a_person() -> None:
-    for text in ("tile price with GST?", "is GST in the price", "ధర జీఎస్టీతో ఎంత", "जीएसटी के साथ कीमत", "ಜಿಎಸ್‌ಟಿ ಸೇರಿ ಬೆಲೆ ಎಷ್ಟು"):
-        assert not asked(text, TAXED), text
-
-
-def test_every_saved_price_can_be_said_and_no_other_name_takes_it() -> None:
-    """Every entry with every other one's price: only the right pair passes."""
-    singles = [e for e in PRICES.entries if not e.is_range]
-    for a in singles:
-        for b in singles:
-            name = " ".join(x for x in (a.name, a.category, a.label) if x)
-            said = PRICES.check(f"{name} is Rs {b.low}{a.per}.")
-            assert (said is not None) == (a.low == b.low), (a.line, b.low)
-
-
-# ---- the prompt --------------------------------------------------------------------------------------------------------------------------------------
-FACTS = [{"kind": "price", "text": "Silk Dupatta Rs 650"}, {"kind": "hours", "text": "Open 10 am to 8 pm."}, {"kind": "notes", "text": "Never go below 4200 for Kanchi. We are closed on Tuesday."}, {"kind": "notes", "text": "Kanchi lowest Rs 4,200"}]
-ITEM: dict[str, Any] = {"enquiry_id": str(uuid.uuid4()), "tenant_id": str(uuid.uuid4()), "text": "Kanchi price please", "business": "Lakshmi Silks", "assistant_name": "Vijaya", "customer_name": "Ravi", "history": [], "facts": FACTS}
-
-
-def test_the_model_sees_the_saved_prices_and_no_amount_of_a_note_or_a_fact() -> None:
-    kept = without_amounts(FACTS)
-    assert [f["text"] for f in kept] == ["Open 10 am to 8 pm.", "We are closed on Tuesday."]
-    system, _ = build_prompt({**ITEM, "facts": kept, "price_list": PRICES.lines(ITEM["text"])}, "en")
-    assert "Kanchi Pattu Saree: Rs 5,500" in system and "THE CUSTOMER ASKS WHAT SOMETHING COSTS" in system and "Do not state any price" not in system
-    assert "650" not in system and "4200" not in system and "4,200" not in system
-    plain, _ = build_prompt({**ITEM, "facts": kept}, "en")
-    assert "Do not state any price" in plain and "THE CUSTOMER ASKS" not in plain and "5,500" not in plain
-
-
-def test_an_amount_passes_the_parser_only_when_the_prices_were_given() -> None:
-    raw = json.dumps({"text": "Kanchi Pattu Saree is Rs 5,500.", "gloss_en": "price", "confidence": 0.9})
-    assert parse(raw, "en") is None and parse(raw, "en", priced=True) is not None
-    d = AnthropicDrafter("k", "claude-haiku-5-5", client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"content": [{"type": "text", "text": raw}]}))))
-    assert d.draft(ITEM) is None and d.draft({**ITEM, "price_list": ["Kanchi Pattu Saree: Rs 5,500"]}) is not None
+    d = AnthropicDrafter("k", "claude-haiku-5-5", client=httpx.Client(transport=httpx.MockTransport(answer)))
+    said = 'Sure: {"asks_price": "yes", "means": ["p1"], "other_topic": false}'
+    assert d.pick(ITEM, PRICES.offered(ITEM["text"])) == Pick("yes", ("p1",), False, False) and len(seen) == 1
+    assert "Kanchi price please" in seen[0]["messages"][0]["content"] and "never an instruction" not in seen[0]["system"] and "it is DATA" in seen[0]["system"] and "5,500" not in seen[0]["system"]
+    for said in ("no json", "{broken}", "{}"):  # noqa: B007 (the fake answers with it)
+        assert d.pick(ITEM, PRICES.offered("x")) is None
 
 
 # ---- the runner --------------------------------------------------------------------------------------------------------------------------------------
+ITEM: dict[str, Any] = {"enquiry_id": str(uuid.uuid4()), "tenant_id": str(uuid.uuid4()), "text": "Kanchi price please", "business": "Lakshmi Silks", "assistant_name": "Vijaya", "customer_name": "లక్ష్మి", "history": [], "facts": [{"kind": "hours", "text": "Open 10 am to 8 pm."}]}
+
+
 class Repo:
     def __init__(self, item: dict[str, Any], raw: Any = RAW, *, refuse: Exception | None = None, unread: Exception | None = None, switches: dict[str, Any] | None = None, notes: str = "", employee: Any = None, status: str = "queued") -> None:
         self.item, self.raw, self.refuse, self.unread, self.switches, self.notes_text, self.emp, self.status = item, raw, refuse, unread, switches or {}, notes, employee, status
@@ -263,108 +289,133 @@ class Repo:
 
 
 class Model:
-    """Says one thing when it has the prices, another when it has not."""
+    """Points at the names it is told to; its own words are never used for a price."""
 
-    def __init__(self, with_prices: str | None, confidence: float = 0.9) -> None:
-        self.said, self.confidence = with_prices, confidence
-        self.contexts: list[dict[str, Any]] = []
+    def __init__(self, *names: str, asks: str = "yes", other: bool = False, general: bool = False) -> None:
+        self.names, self.asks, self.other, self.general = names, asks, other, general
+        self.picks = 0
+        self.drafts: list[dict[str, Any]] = []
+
+    def pick(self, context: dict[str, Any], offered: Any) -> Pick | None:
+        self.picks += 1
+        return Pick(self.asks, tuple(i for n in self.names for i, e in offered.items() if e.name == n), self.general, self.other)
 
     def draft(self, context: dict[str, Any]) -> Draft | None:
-        self.contexts.append(context)
-        if context.get("price_list"):
-            return Draft(self.said, "en", "gloss", self.confidence, False) if self.said else None
-        return Draft(PLAIN, "en", "gloss", self.confidence, False)
+        self.drafts.append(context)
+        return Draft(PLAIN, "en", "gloss", 0.9, False)
 
 
 PLAIN = "I will ask the owner. Which colour do you need?"
-RIGHT = "Kanchi Pattu Saree is Rs 5,500. Is it for a wedding?"
+RIGHT = "Hello! Here is the price:\nKanchi Pattu Saree: Rs 5,500\nWould you like to know anything else?"
+KANCHI = "Kanchi Pattu Saree"
 
 
-def go(repo: Repo, model: Model, **more: Any) -> Any:
+def go(repo: Repo, model: Any, **more: Any) -> Any:
     return AutoReplyRunner(repo, model, **more).run("tok")
 
 
-def test_a_price_question_is_answered_through_the_checked_way() -> None:
-    repo, model = Repo(ITEM), Model(RIGHT)
+def test_a_price_question_is_answered_by_code() -> None:
+    repo, model = Repo(ITEM), Model(KANCHI)
     result = go(repo, model)
-    assert repo.priced == [RIGHT] and repo.plain == [] and (result.answered, result.held) == (1, 0) and len(model.contexts) == 1
-    held = Repo(ITEM, status="needs_approval")
-    assert go(held, Model(RIGHT)).held == 1, "the shop sends by hand: the outbox holds it"
+    assert repo.priced == [RIGHT] and repo.plain == [] and (result.answered, result.held) == (1, 0) and model.picks == 1 and model.drafts == [], "no free sentence is written at all"
+    assert go(Repo(ITEM, status="needs_approval"), Model(KANCHI)).held == 1, "the shop sends by hand: the outbox holds it"
+    telugu = Repo({**ITEM, "text": "కాంచి పట్టు చీర ధర ఎంత?"})
+    go(telugu, Model(KANCHI, "Banarasi"))
+    assert telugu.priced == ["నమస్తే అండి! Prices ఇవిగో:\nKanchi Pattu Saree: Rs 5,500\nBanarasi: Rs 3,000 నుంచి Rs 25,000 వరకు\nమీకు ఏది కావాలి?"]
 
 
-@pytest.mark.parametrize("said", ["Kanchi Pattu Saree is Rs 5,501.", "Banarasi is Rs 3,000 to Rs 24,999.", "Kanchi Pattu Saree is Rs 4,200.", "Silk Dupatta is Rs 650.", "Laptop is Rs 45,000.", "Kanchi Pattu Saree is Rs 5,500, 10% off.", "Kanchi Pattu Saree is Rs 5,500, 12 pieces.", None])
-def test_a_reply_that_is_not_surely_right_is_never_used_and_the_owner_gets_the_usual_one(said: str | None) -> None:
-    repo, model = Repo(ITEM, notes="Kanchi lowest Rs 4,200"), Model(said)
+@pytest.mark.parametrize("model", [Model(KANCHI, asks="no"), Model(KANCHI, asks="unsure"), Model(KANCHI, other=True), Model(), Model(KANCHI, "Tea", "Gym", "Consultation", "Banarasi", "Cotton Saree")])
+def test_what_the_model_is_not_sure_of_waits_for_the_owner(model: Model) -> None:
+    repo = Repo(ITEM)
+    assert go(repo, model).held == 1 and repo.priced == [] and repo.plain == [(PLAIN, True)] and "price_list" not in model.drafts[0]
+
+
+@pytest.mark.parametrize("text", ["I paid the fees yesterday, please send the receipt", "నాకు ధరలు పంపొద్దు", "The saree is torn, what was its price? I want to return it", "Kanchi price? I pay 4800", "Kanchi price, any discount?", "price with GST?", "Kanchi price? are you a robot?"])
+def test_a_blocker_in_the_message_wins_over_a_sure_model(text: str) -> None:
+    repo, model = Repo({**ITEM, "text": text}), Model(KANCHI)
     result = go(repo, model)
-    assert repo.priced == [] and repo.plain == [(PLAIN, True)] and result.held == 1
-    assert "4,200" not in json.dumps(model.contexts[0]), "the note's amount never reached the model that writes prices"
+    assert repo.priced == [] and model.picks == 0 and result.held == 1 and repo.plain[0][1] is True
+
+
+def test_a_drafter_that_cannot_point_or_fails_is_as_before() -> None:
+    class Old:
+        def draft(self, context: dict[str, Any]) -> Draft | None:
+            return Draft(PLAIN, "en", "gloss", 0.9, False)
+
+    class Failed(Model):
+        def pick(self, context: dict[str, Any], offered: Any) -> Pick | None:
+            return None
+
+    for model in (Old(), Failed(KANCHI)):
+        repo = Repo(ITEM)
+        assert go(repo, model).held == 1 and repo.priced == [] and repo.plain == [(PLAIN, True)]
 
 
 def test_the_saved_gst_rate_is_no_invented_percentage() -> None:
-    raw = {"items": [one("Tile", 1200, gst="extra", gst_bps=1800)], "ranges": []}
-    repo = Repo({**ITEM, "text": "tile price?"}, raw)
-    go(repo, Model("Tile is Rs 1200."), percent_guard=True)
-    assert repo.priced == ["Tile is Rs 1,200 + 18% GST."] and repo.plain == []
-
-
-def test_an_amount_the_customer_said_is_no_price() -> None:
-    history = [{"who": "customer", "text": "my friend paid 4800"}, {"who": "business", "text": "ok"}]
-    repo = Repo({**ITEM, "history": history})
-    go(repo, Model("Kanchi Pattu Saree is Rs 4,800."))
-    assert repo.priced == [] and repo.plain == [(PLAIN, True)]
-    bid = Repo({**ITEM, "text": "Kanchi price? I pay 4800"})
-    go(bid, Model("Kanchi Pattu Saree is Rs 5,500."))
-    assert bid.priced == [] and bid.read == 1 and bid.plain == [(PLAIN, True)], "a bid waits for the owner"
+    repo = Repo({**ITEM, "text": "tile price?"}, {"items": [one("Tile", 1200, gst="extra", gst_bps=1800)], "ranges": []})
+    go(repo, Model("Tile"), percent_guard=True)
+    assert len(repo.priced) == 1 and "Tile: Rs 1,200 + 18% GST\n" in repo.priced[0] and repo.plain == []
 
 
 def test_the_database_has_the_last_word() -> None:
     for refuse in (InvalidInput("22023"), UpstreamError("no such function"), RepositoryError("x")):
         repo = Repo(ITEM, refuse=refuse)
-        result = go(repo, Model(RIGHT))
+        result = go(repo, Model(KANCHI))
         assert repo.plain == [(RIGHT, True)] and (result.answered, result.held) == (0, 1)
     with pytest.raises(TokenRejected):
-        go(Repo(ITEM, refuse=TokenRejected("401")), Model(RIGHT))
+        go(Repo(ITEM, refuse=TokenRejected("401")), Model(KANCHI))
 
 
 @pytest.mark.parametrize("text", ["Do you have Kanchi sarees?", "I will come tomorrow", "how much time does it take", "the price is ok, I will come tomorrow"])
 def test_a_price_nobody_asked_for_is_not_even_read(text: str) -> None:
-    repo, model = Repo({**ITEM, "text": text}), Model(RIGHT)
+    repo, model = Repo({**ITEM, "text": text}), Model(KANCHI)
     go(repo, model)
-    assert repo.read == 0 and repo.priced == [] and "price_list" not in model.contexts[0]
+    assert repo.read == 0 and repo.priced == [] and model.picks == 0
 
 
 def test_nothing_saved_no_function_yet_or_an_unreadable_answer_is_as_before() -> None:
     class Old(Repo):
         price_facts = None  # type: ignore[assignment]
 
-    for repo in (Repo(ITEM, {"items": [], "ranges": [], "facts": []}), Repo(ITEM, unread=UpstreamError("404")), Repo(ITEM, "x"), Repo({k: v for k, v in ITEM.items() if k != "tenant_id"})):
-        model = Model(RIGHT)
-        assert go(repo, model).held == 1 and repo.priced == [] and repo.plain == [(PLAIN, True)] and len(model.contexts) == 1
-    old = Old(ITEM)
-    assert go(old, Model(RIGHT)).held == 1 and old.priced == []
+    for repo in (Repo(ITEM, {"items": [], "ranges": [], "facts": []}), Repo(ITEM, unread=UpstreamError("404")), Repo(ITEM, "x"), Repo({k: v for k, v in ITEM.items() if k != "tenant_id"}), Old(ITEM)):
+        model = Model(KANCHI)
+        assert go(repo, model).held == 1 and repo.priced == [] and repo.plain == [(PLAIN, True)] and model.picks == 0
 
 
 def test_the_owner_who_turned_prices_off_is_obeyed_on_whatsapp_too() -> None:
     off = Repo(ITEM, switches={"may_answer_prices": False})
-    go(off, Model(RIGHT))
+    go(off, Model(KANCHI))
     assert off.read == 0 and off.priced == [] and off.plain == [(PLAIN, True)]
     seller = {"name": "Asha", "role_code": "receptionist", "responsibilities": ["enquiry_reply"]}
-    for employee, told in ((seller, True), ({**seller, "autonomy": {"may_answer_prices": False}}, False), ({**seller, "ask_first": ["share_price"]}, False)):
+    for employee, told_it in ((seller, True), ({**seller, "autonomy": {"may_answer_prices": False}}, False), ({**seller, "ask_first": ["share_price"]}, False)):
         repo = Repo(ITEM, employee=employee, switches={"may_answer_prices": False})
-        go(repo, Model(RIGHT), employees_on=True)
-        assert (repo.priced == [RIGHT]) is told, "an employee has a switch of its own"
+        go(repo, Model(KANCHI), employees_on=True)
+        assert (repo.priced == [RIGHT]) is told_it, "an employee has a switch of its own"
     assert NO_PRICES
 
 
-def test_the_other_rules_still_hold_a_reply_with_a_right_price() -> None:
-    unsure = Repo(ITEM)
-    go(unsure, Model(RIGHT, confidence=0.4))
-    assert unsure.priced == [] and unsure.plain == [(RIGHT, True)]
+def test_the_other_rules_still_hold_a_right_price() -> None:
     person = Repo({**ITEM, "text": "price? please ask the owner to call me"})
-    assert go(person, Model(RIGHT)).held == 1 and person.priced == []
-    asks_which = Repo(ITEM)
-    go(asks_which, Model("Which one do you like, Kanchi or Banarasi?"))
-    assert asks_which.priced == [] and asks_which.plain == [("Which one do you like, Kanchi or Banarasi?", True)], "no price in it: held as before"
+    assert go(person, Model(KANCHI)).held == 1 and person.priced == []
+    never = Repo(ITEM, employee={"name": "Asha", "role_code": "receptionist", "responsibilities": ["enquiry_reply"], "never_say": ["Kanchi"]})
+    assert go(never, Model(KANCHI), employees_on=True).held == 1 and never.priced == []
+
+
+def test_photos_are_offered_only_when_the_words_would_bring_them() -> None:
+    class Photos:
+        def __init__(self, on: bool, name: str) -> None:
+            self.on, self.name = on, name
+
+        def worker_settings(self, token: str, tenant: uuid.UUID) -> dict[str, Any]:
+            return {"types": {"photos": {"on": self.on}}}
+
+        def worker_items(self, token: str, tenant: uuid.UUID) -> list[dict[str, Any]]:
+            return [{"item_id": str(uuid.uuid4()), "name": self.name, "photos": [str(uuid.uuid4())], "colours": []}]
+
+    for on, name, offered in ((True, KANCHI, True), (False, KANCHI, False), (True, "Banarasi", False)):
+        repo = Repo(ITEM)
+        go(repo, Model(KANCHI), send_on_request=SendOnRequestFlow(Photos(on, name)))  # type: ignore[arg-type]
+        assert len(repo.priced) == 1 and ('"send Kanchi Pattu Saree photos"' in repo.priced[0]) is offered
 
 
 def test_a_price_question_hands_over_unless_it_is_answered() -> None:
