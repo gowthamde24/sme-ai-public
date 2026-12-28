@@ -56,6 +56,12 @@ class Shop:
             params["source_tag"] = f"eq.{tag}"
         return self.rest("lead_arrivals", params)
 
+    def contact_of(self, lead_id: str) -> dict[str, Any]:
+        """The lead's own contact (two steps: leads and contacts have more than one relationship, so PostgREST cannot embed one without a hint)."""
+        (lead,) = self.rest("leads", {"select": "contact_id", "id": f"eq.{lead_id}"})
+        (contact,) = self.rest("contacts", {"select": "full_name,phone", "id": f"eq.{lead['contact_id']}"})
+        return contact
+
     def consent(self, lead_id: str) -> dict[str, Any]:
         r = self.api("GET", f"/leads/{lead_id}/consent")
         assert r.status_code == 200, r.text

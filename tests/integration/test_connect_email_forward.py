@@ -66,9 +66,9 @@ def test_one_lead_from_a_justdial_mail_and_the_same_mail_again_adds_nothing(shop
     arrived = shop.arrivals(None)[before:]
     assert len(arrived) == 1, arrived
     assert "[removed]" not in (arrived[0]["message"] or "")
-    (lead,) = shop.rest("leads", {"select": "id,contact:contacts(full_name,phone)", "id": f"eq.{arrived[0]['lead_id']}"})
-    assert lead["contact"]["full_name"] == "Meena Kumari"
-    assert lead["contact"]["phone"].replace(" ", "").endswith(phone[-7:])
+    contact = shop.contact_of(arrived[0]["lead_id"])
+    assert contact["full_name"] == "Meena Kumari"
+    assert contact["phone"].replace(" ", "").endswith(phone[-7:])
     assert send(shop, justdial(address, "Meena Kumari", phone, message_id)).status_code == 202
     assert len(shop.arrivals(None)) == before + 1, "the same mail is stored once"
     shop.asks_first(arrived[0]["lead_id"])

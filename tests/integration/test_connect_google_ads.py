@@ -87,9 +87,9 @@ def test_one_lead_with_its_name_number_and_city_and_googles_retry_adds_nothing(s
     assert "[removed]" not in message, "a cleaned-away id must never reach the shop's screen"
     assert "campaign" not in message.lower() and "12345678901" not in message, "no campaign claim before release B"
     assert "Guntur" in message, arrived
-    (lead,) = shop.rest("leads", {"select": "id,contact:contacts(full_name,phone)", "id": f"eq.{arrived['lead_id']}"})
-    assert lead["contact"]["full_name"] == "Lakshmi Devi"
-    assert lead["contact"]["phone"].replace(" ", "").endswith(phone[-7:])
+    contact = shop.contact_of(arrived["lead_id"])
+    assert contact["full_name"] == "Lakshmi Devi"
+    assert contact["phone"].replace(" ", "").endswith(phone[-7:])
     # Google may deliver a lead more than once; it says to de-duplicate on lead_id
     before = len(shop.arrivals(TAG))
     assert shop.client.post(address, json=google_lead(lead_id, phone, adgroup_id="555")).status_code == 202

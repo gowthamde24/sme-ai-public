@@ -60,8 +60,7 @@ def test_one_lead_with_the_callers_number_and_the_same_call_again_adds_nothing(s
     caller, call_id = plus00(), f"call-{uuid.uuid4().hex}"
     arrived = post(shop, address, missed_call(call_id, caller))
     assert "[removed]" not in (arrived["message"] or "")
-    (lead,) = shop.rest("leads", {"select": "id,contact:contacts(phone)", "id": f"eq.{arrived['lead_id']}"})
-    assert lead["contact"]["phone"].replace(" ", "").endswith(caller[-7:])
+    assert shop.contact_of(arrived["lead_id"])["phone"].replace(" ", "").endswith(caller[-7:])
     before = len(shop.arrivals(TAG))
     assert shop.client.post(address, data=missed_call(call_id, caller)).status_code == 202
     assert len(shop.arrivals(TAG)) == before, "the same call is stored once"
