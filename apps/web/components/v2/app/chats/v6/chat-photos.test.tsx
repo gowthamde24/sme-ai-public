@@ -13,7 +13,7 @@ import { forgetTyped } from "@/lib/chats/typed-store";
 import { Conversation, type ConversationProps } from "./Conversation";
 
 /** Photos and own words in a chat (planner, 28 Dec 2026, points 6 and 7): up to 12 items from what the shop sells go as messages of four, the first with the typed words, each with its own id so a retry sends only the rest; a person's own message that waits is never called the assistant's reply. */
-const W = wordsFor("en", ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "ld.source."], ["dta.btn.working", "palette.close"]);
+const W = wordsFor("en", ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "ld.source."], ["pl.gst.link", "dta.btn.working", "palette.close"]);
 const BASE = "/app/tenants/11111111-1111-4111-8111-111111111111";
 const L1 = "510a4421-aaaa-4aaa-8aaa-000000000001";
 const M = (n: number) => `bbbbbbbb-bbbb-4bbb-8bbb-00000000000${n}`;
@@ -91,5 +91,22 @@ describe("a person's own message that waits", () => {
     render(convo(acts(), { waiting: { ...waiting, source: "assistant" } }));
     expect(screen.getByText("REPLY READY · WAITING FOR YOUR OK")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Write my own" })).toBeInTheDocument();
+  });
+});
+
+describe("a held price reply that only lacks the GST answer (C1 #1854)", () => {
+  const waiting = { id: U(78), reason: "gst_not_said", source: "assistant", text: "The price is 4,500.", language: "en", media: [], reasons: ["Only one answer is missing: whether your prices include GST."] };
+  it("leads the Owner to the shop's one GST question with a real button", () => {
+    render(convo(acts(), { waiting }));
+    const link = screen.getByRole("link", { name: "Answer the GST question" });
+    expect(link).toHaveAttribute("href", `${BASE}/price-list#gst`);
+    expect(link.className).not.toMatch(/underline/);
+  });
+  it("is not drawn for another reason, or for someone who may not decide", () => {
+    render(convo(acts(), { waiting: { ...waiting, reason: "two_prices" } }));
+    expect(screen.queryByRole("link", { name: "Answer the GST question" })).toBeNull();
+    cleanup();
+    render(convo(acts(), { waiting, canDecide: false, canJudge: true }));
+    expect(screen.queryByRole("link", { name: "Answer the GST question" })).toBeNull();
   });
 });

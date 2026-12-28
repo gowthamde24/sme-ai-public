@@ -136074,6 +136074,270 @@
    "kn": "draft"
   }
  },
+ "pl.gst.title": {
+  "en": "Do your prices include GST?",
+  "te": "మీ ధరల్లో GST కలిసి ఉందా?",
+  "hi": "क्या आपके दामों में GST शामिल है?",
+  "kn": "ನಿಮ್ಮ ಬೆಲೆಗಳಲ್ಲಿ GST ಸೇರಿದೆಯೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.help": {
+  "en": "One answer for the whole business. It fills only the prices that have no GST answer yet; what you already answered stays unless you tick the box. A minimum quantity is never touched.",
+  "te": "మొత్తం బిజినెస్‌కి ఒకే జవాబు. ఇంకా GST జవాబు లేని ధరలను మాత్రమే నింపుతుంది; మీరు ఇప్పటికే ఇచ్చిన జవాబు బాక్స్ టిక్ చేస్తే తప్ప అలాగే ఉంటుంది. కనీస పరిమాణాన్ని ఎప్పుడూ ముట్టుకోదు.",
+  "hi": "पूरे बिज़नेस के लिए एक जवाब। यह सिर्फ़ उन दामों को भरता है जिनका GST जवाब अभी नहीं है; जो जवाब आप दे चुके हैं वह बॉक्स टिक किए बिना वैसा ही रहता है। कम से कम मात्रा को कभी नहीं छूता।",
+  "kn": "ಇಡೀ ಬಿಸಿನೆಸ್‌ಗೆ ಒಂದೇ ಉತ್ತರ. ಇನ್ನೂ GST ಉತ್ತರ ಇಲ್ಲದ ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ತುಂಬುತ್ತದೆ; ನೀವು ಈಗಾಗಲೇ ಕೊಟ್ಟ ಉತ್ತರ ಬಾಕ್ಸ್ ಟಿಕ್ ಮಾಡದ ಹೊರತು ಹಾಗೇ ಇರುತ್ತದೆ. ಕನಿಷ್ಠ ಪ್ರಮಾಣವನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.owner": {
+  "en": "Only the Owner answers this.",
+  "te": "దీనికి ఓనర్ మాత్రమే జవాబు ఇస్తారు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर देते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಮಾತ್ರ ಉತ್ತರಿಸುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.a.included": {
+  "en": "Yes, GST is included in my prices",
+  "te": "అవును, నా ధరల్లో GST కలిసి ఉంది",
+  "hi": "हाँ, मेरे दामों में GST शामिल है",
+  "kn": "ಹೌದು, ನನ್ನ ಬೆಲೆಗಳಲ್ಲಿ GST ಸೇರಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.a.extra": {
+  "en": "No, GST is added on top",
+  "te": "లేదు, GST అదనంగా కలుపుతాం",
+  "hi": "नहीं, GST ऊपर से जुड़ता है",
+  "kn": "ಇಲ್ಲ, GST ಮೇಲೆ ಸೇರಿಸಲಾಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.a.none": {
+  "en": "We do not charge GST",
+  "te": "మేము GST వసూలు చేయం",
+  "hi": "हम GST नहीं लेते",
+  "kn": "ನಾವು GST ಪಡೆಯುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.rate": {
+  "en": "GST rate",
+  "te": "GST రేటు",
+  "hi": "GST दर",
+  "kn": "GST ದರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.preview": {
+  "en": "See what it will change",
+  "te": "ఏం మారుతుందో చూడండి",
+  "hi": "देखें क्या बदलेगा",
+  "kn": "ಏನು ಬದಲಾಗುತ್ತದೆ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.items": {
+  "en": "{n} items",
+  "te": "{n} వస్తువులు",
+  "hi": "{n} चीज़ें",
+  "kn": "{n} ವಸ್ತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.entries": {
+  "en": "{n} services, courses or rooms",
+  "te": "{n} సేవలు, కోర్సులు లేదా గదులు",
+  "hi": "{n} सेवाएँ, कोर्स या कमरे",
+  "kn": "{n} ಸೇವೆಗಳು, ಕೋರ್ಸ್‌ಗಳು ಅಥವಾ ಕೊಠಡಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists": {
+  "en": "{n} lists with {m} prices",
+  "te": "{n} జాబితాలు, {m} ధరలతో",
+  "hi": "{n} सूचियाँ, {m} दामों के साथ",
+  "kn": "{n} ಪಟ್ಟಿಗಳು, {m} ಬೆಲೆಗಳೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.will": {
+  "en": "This will set GST for: {what}.",
+  "te": "ఇది వీటికి GST పెడుతుంది: {what}.",
+  "hi": "यह इनके लिए GST तय करेगा: {what}।",
+  "kn": "ಇದು ಇವುಗಳಿಗೆ GST ಇಡುತ್ತದೆ: {what}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.nothing.waiting": {
+  "en": "Nothing is waiting for a GST answer.",
+  "te": "GST జవాబు కోసం ఏదీ వేచి లేదు.",
+  "hi": "GST जवाब के इंतज़ार में कुछ नहीं है।",
+  "kn": "GST ಉತ್ತರಕ್ಕಾಗಿ ಯಾವುದೂ ಕಾಯುತ್ತಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.nothing": {
+  "en": "nothing new",
+  "te": "కొత్తగా ఏదీ లేదు",
+  "hi": "कुछ नया नहीं",
+  "kn": "ಹೊಸದೇನೂ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.already": {
+  "en": "Also change the {n} that already have an answer",
+  "te": "ఇప్పటికే జవాబు ఉన్న {n} ని కూడా మార్చండి",
+  "hi": "जिनका जवाब पहले से है उन {n} को भी बदलें",
+  "kn": "ಈಗಾಗಲೇ ಉತ್ತರ ಇರುವ {n} ಅನ್ನೂ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.save": {
+  "en": "Save this answer",
+  "te": "ఈ జవాబును సేవ్ చేయండి",
+  "hi": "यह जवाब सेव करें",
+  "kn": "ಈ ಉತ್ತರವನ್ನು ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.saved": {
+  "en": "Saved. GST is set for: {what}.",
+  "te": "సేవ్ చేశాం. GST పెట్టింది: {what}.",
+  "hi": "सेव हुआ। GST तय हुआ: {what}।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. GST ಇಟ್ಟಿದೆ: {what}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.rate": {
+  "en": "The GST rate takes at most one decimal, for example 12.5.",
+  "te": "GST రేటులో గరిష్టంగా ఒక దశాంశం మాత్రమే, ఉదా. 12.5.",
+  "hi": "GST दर में ज़्यादा से ज़्यादा एक दशमलव, जैसे 12.5।",
+  "kn": "GST ದರದಲ್ಲಿ ಗರಿಷ್ಠ ಒಂದು ದಶಮಾಂಶ ಮಾತ್ರ, ಉದಾ. 12.5.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.needs_rate": {
+  "en": "Type the GST rate first.",
+  "te": "ముందు GST రేటు రాయండి.",
+  "hi": "पहले GST दर लिखें।",
+  "kn": "ಮೊದಲು GST ದರ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.invalid": {
+  "en": "That answer cannot be saved. Choose one of the three.",
+  "te": "ఆ జవాబును సేవ్ చేయలేం. మూడింటిలో ఒకటి ఎంచుకోండి.",
+  "hi": "वह जवाब सेव नहीं हो सकता। तीन में से एक चुनें।",
+  "kn": "ಆ ಉತ್ತರ ಉಳಿಸಲಾಗದು. ಮೂರರಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.forbidden": {
+  "en": "Only the Owner can answer this.",
+  "te": "దీనికి ఓనర్ మాత్రమే జవాబు ఇవ్వగలరు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर दे सकते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಮಾತ್ರ ಉತ್ತರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.mfa": {
+  "en": "This needs your two-step code first. Sign in again with the code from your authenticator app, then try once more. Nothing was changed.",
+  "te": "దీనికి ముందు మీ రెండు-దశల కోడ్ కావాలి. ఆథెంటికేటర్ యాప్ కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి మళ్లీ ప్రయత్నించండి. ఏదీ మారలేదు.",
+  "hi": "इसके लिए पहले आपका दो-चरण कोड चाहिए। ऑथेंटिकेटर ऐप के कोड से फिर साइन इन करें, फिर कोशिश करें। कुछ नहीं बदला।",
+  "kn": "ಇದಕ್ಕೆ ಮೊದಲು ನಿಮ್ಮ ಎರಡು ಹಂತದ ಕೋಡ್ ಬೇಕು. ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.down": {
+  "en": "That did not work just now. Nothing was changed. Please try again.",
+  "te": "ఇప్పుడు అది పని చేయలేదు. ఏదీ మారలేదు. మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी यह नहीं हो पाया। कुछ नहीं बदला। फिर कोशिश करें।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.link": {
+  "en": "Answer the GST question",
+  "te": "GST ప్రశ్నకు జవాబు ఇవ్వండి",
+  "hi": "GST का सवाल हल करें",
+  "kn": "GST ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.band.under_5k": {
   "en": "Under ₹5,000",
   "te": "₹5,000 లోపు",

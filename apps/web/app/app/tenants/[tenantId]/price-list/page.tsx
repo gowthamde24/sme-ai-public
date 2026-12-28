@@ -6,10 +6,12 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { sendMaterialsBusinessTo } from "@/lib/packs/materials-redirect";
 
+import { GstQuestion } from "@/components/v2/app/catalogue/GstQuestion";
 import { PriceRows, type PriceItem } from "@/components/v2/app/catalogue/PriceRows";
 import { listCatalogueItems } from "@/lib/api/catalogue";
 import { priceSaveScreens } from "@/lib/screens/flag";
 import { commitPriceListAction, previewPriceListAction } from "./price-list-actions";
+import { gstQuestionAction } from "./gst-actions";
 import { savePricesAction } from "./price-save-actions";
 import { PriceListImport } from "./price-list-import";
 import { mutedText, noteBox, pageH1, pageMain } from "@/components/v2/app/ui";
@@ -82,6 +84,7 @@ export default async function PriceListPage({ params, searchParams }: PageProps<
   return (
     <main className={pageMain} lang={lang}>
       <h1 className={pageH1}>{t("nav.item.catalogue")}</h1>
+      {rows ? <GstQuestion words={words} run={gstQuestionAction.bind(null, tenantId)} canSave={owner} securityHref="/app/security" /> : null}
       {rows ? <PriceRows words={words} items={rows.items} canSave={owner} save={savePricesAction.bind(null, tenantId)} securityHref="/app/security" moreHref={rows.more} /> : null}
       {await LoadedPriceListSection({ accessToken: user.accessToken, tenantId, words })}
       <section aria-labelledby="price-list-heading" data-part="load-price-list">

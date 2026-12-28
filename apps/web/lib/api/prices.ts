@@ -41,3 +41,41 @@ export function refusedRows(error: unknown): PriceRowOut[] | null {
   if (!(error instanceof ApiRequestError) || error.status !== 409 || !error.extra?.rows) return null;
   return error.extra.rows.map((r) => ({ kind: r.kind, id: r.id, result: RESULTS.includes(r.result) ? (r.result as RowResult) : "refused", reason: r.reason ?? null, pricePaise: null }));
 }
+
+/**
+ * The shop's one GST question (C1 #1854, `POST /prices/gst`, Owner only, second factor when on): "Do your prices include GST? yes / no + rate / we do not charge GST". It fills only the prices whose GST is not answered yet; an answer the Owner already
+ * gave stays unless `replace_answered` is true (a separate, explicit choice, never on by default). It never touches a minimum quantity. `preview: true` writes nothing and says how many would be set and how many already have an answer.
+ * The rate is in basis points with at most ONE decimal in percent (1250 = 12.5 %; 1225 is refused). SERVER ONLY.
+ */
+export type GstBody = { preview: boolean; gst_included: boolean | null; gst_bps: number | null; replace_answered: boolean };
+export type GstCounts = { catalogue: number; entries: number; lists: number; listPrices: number; alreadyAnswered: number };
+export type GstResult = GstCounts & { preview: boolean; replaceAnswered: boolean; changed: { catalogue: number; entries: number; lists: number } | null };
+
+const num = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? Math.min(v, 1_000_000) : 0);
+export function parseGst(json: unknown): GstResult {
+  if (!rec(json) || json.ok !== true) throw new ApiContractError("Unexpected GST response.");
+  const c = rec(json.changed) ? json.changed : null;
+  return {
+    preview: json.preview === true,
+    replaceAnswered: json.replace_answered === true,
+    catalogue: num(json.catalogue),
+    entries: num(json.entries),
+    lists: num(json.lists),
+    listPrices: num(json.list_prices),
+    alreadyAnswered: num(json.already_answered),
+    changed: c ? { catalogue: num(c.catalogue), entries: num(c.entries), lists: num(c.lists) } : null,
+  };
+}
+/** The rate a person typed ("12.5", "18") as basis points, or null when it is not a rate of 0 to 100 % with at most one decimal. */
+export function rateToBps(text: string): number | null {
+  const t = text.trim().replace(",", ".").replace(/%$/, "").trim();
+  if (!/^\d{1,3}(\.\d)?$/.test(t)) return null;
+  const n = Math.round(Number(t) * 100);
+  return n >= 0 && n <= 10_000 && n % 10 === 0 ? n : null;
+}
+export async function gstShop(token: string, tenantId: string, body: GstBody): Promise<GstResult> {
+  if (!isCanonicalUuid(tenantId)) throw new ApiContractError("id");
+  const answered = body.gst_included !== null || body.gst_bps !== null;
+  if (!answered || (body.gst_bps !== null && (!Number.isInteger(body.gst_bps) || body.gst_bps < 0 || body.gst_bps > 10_000 || body.gst_bps % 10 !== 0)) || (body.gst_included === false && body.gst_bps === null)) throw new ApiContractError("gst answer");
+  return parseGst(await apiRequest(`/v1/tenants/${tenantId}/prices/gst`, token, { method: "POST", body: JSON.stringify(body) }));
+}

@@ -42,7 +42,7 @@ import type { ReplyResult, ReplyState } from "../../whatsapp/wa-types";
 import { quietButton } from "@/components/v2/quiet-button";
 
 /** The reply of the assistant that waits for the owner's OK (an outbox message with status needs_approval for this chat). */
-export type WaitingReply = { id: string; /** who wrote it: a person (`owner`) or the assistant; a person's own message that waits is never called the assistant's reply */ source?: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
+export type WaitingReply = { id: string; /** the outbox's closed reason word (C1): "gst_not_said" leads to the shop's one GST question */ reason?: string; /** who wrote it: a person (`owner`) or the assistant; a person's own message that waits is never called the assistant's reply */ source?: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
 type Out<T> = { ok: true; data: T } | Failed;
 export type ConversationActions = {
   /** `sendNow`: the Owner or an Admin pressed Send on their own words; one press sends them when the saved message has no flag and waits for nothing but a person's OK (the API decides; lib/outbox/one-press.ts) */
@@ -571,6 +571,12 @@ export function Conversation(p: ConversationProps) {
               <p className="m-0 text-sm font-medium text-muted">{t("chats6.ready.owner_only")}</p>
             ) : null}
             {p.waiting.reasons.length ? <p className="m-0 text-xs text-muted">{t("chats6.ready.why", { why: p.waiting.reasons.join(", ") })}</p> : null}
+            {/* the held price reply that only lacks the shop's GST answer: a real button to the one question (C1 #1854) */}
+            {p.waiting.reason === "gst_not_said" && p.canDecide ? (
+              <Link href={`${appBase}/price-list#gst`} className={`${quietButton} self-start`} data-part="gst-link">
+                {t("pl.gst.link")}
+              </Link>
+            ) : null}
             <p className="m-0 text-xs text-muted" data-part="ready-note">
               {t("chats6.ready.note")}
               {p.staging ? ` ${t("chats6.ready.note.staging")}` : ""}
