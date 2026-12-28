@@ -27,7 +27,13 @@ export function GstQuestion({ words, run, canSave, securityHref }: { words: Word
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string; mfa?: boolean } | null>(null);
   const stale = () => (setShown(null), setMsg(null));
   const what = (r: GstResult): string =>
-    [r.catalogue > 0 ? t("pl.gst.p.items", { n: r.catalogue }) : null, r.entries > 0 ? t("pl.gst.p.entries", { n: r.entries }) : null, r.lists > 0 ? t("pl.gst.p.lists", { n: r.lists, m: r.listPrices }) : null].filter(Boolean).join(", ");
+    [
+      r.catalogue > 0 ? t(r.catalogue === 1 ? "pl.gst.p.items.one" : "pl.gst.p.items", { n: r.catalogue }) : null,
+      r.entries > 0 ? t(r.entries === 1 ? "pl.gst.p.entries.one" : "pl.gst.p.entries", { n: r.entries }) : null,
+      r.lists > 0 ? t(r.lists === 1 ? (r.listPrices === 1 ? "pl.gst.p.lists.one1" : "pl.gst.p.lists.one") : r.listPrices === 1 ? "pl.gst.p.lists.m1" : "pl.gst.p.lists", { n: r.lists, m: r.listPrices }) : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
   async function go(preview: boolean, replaceAnswered: boolean) {
     if (!answer || busy) return;
     setBusy(true);

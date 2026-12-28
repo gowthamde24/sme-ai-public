@@ -136195,6 +136195,61 @@
    "kn": "draft"
   }
  },
+ "pl.gst.p.items.one": {
+  "en": "1 item",
+  "te": "1 వస్తువు",
+  "hi": "1 चीज़",
+  "kn": "1 ವಸ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.entries.one": {
+  "en": "1 service, course or room",
+  "te": "1 సేవ, కోర్సు లేదా గది",
+  "hi": "1 सेवा, कोर्स या कमरा",
+  "kn": "1 ಸೇವೆ, ಕೋರ್ಸ್ ಅಥವಾ ಕೊಠಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists.one": {
+  "en": "1 list with {m} prices",
+  "te": "1 జాబితా, {m} ధరలతో",
+  "hi": "1 सूची, {m} दामों के साथ",
+  "kn": "1 ಪಟ್ಟಿ, {m} ಬೆಲೆಗಳೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists.one1": {
+  "en": "1 list with 1 price",
+  "te": "1 జాబితా, 1 ధరతో",
+  "hi": "1 सूची, 1 दाम के साथ",
+  "kn": "1 ಪಟ್ಟಿ, 1 ಬೆಲೆಯೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists.m1": {
+  "en": "{n} lists with 1 price",
+  "te": "{n} జాబితాలు, 1 ధరతో",
+  "hi": "{n} सूचियाँ, 1 दाम के साथ",
+  "kn": "{n} ಪಟ್ಟಿಗಳು, 1 ಬೆಲೆಯೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pl.gst.will": {
   "en": "This will set GST for: {what}.",
   "te": "ఇది వీటికి GST పెడుతుంది: {what}.",

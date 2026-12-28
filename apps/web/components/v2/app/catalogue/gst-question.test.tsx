@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import app from "@/i18n/strings/app.json";
+
 import { GstQuestion, type GstOut } from "./GstQuestion";
 
 afterEach(cleanup);
@@ -63,5 +65,19 @@ describe("the shop's GST question", () => {
     show(vi.fn(), false);
     expect(screen.getByText("pl.gst.owner")).toBeInTheDocument();
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
+  });
+  it("says one list and one item in the singular: '1 item, 1 list with 19 prices'", async () => {
+    const en = Object.fromEntries(Object.entries(app as unknown as Record<string, Record<string, string>>).filter(([k]) => k.startsWith("pl.gst.")).map(([k, v]) => [k, v.en]));
+    render(<GstQuestion words={en} run={vi.fn(async () => result({ catalogue: 1, lists: 1, listPrices: 19 })) as never} canSave securityHref="/s" />);
+    fireEvent.click(screen.getByLabelText("Yes, GST is included in my prices"));
+    fireEvent.click(screen.getByRole("button", { name: "See what it will change" }));
+    expect(await screen.findByText("This will set GST for: 1 item, 1 list with 19 prices.")).toBeInTheDocument();
+  });
+  it("and the plural otherwise, with one price in a list said as one price", async () => {
+    const en = Object.fromEntries(Object.entries(app as unknown as Record<string, Record<string, string>>).filter(([k]) => k.startsWith("pl.gst.")).map(([k, v]) => [k, v.en]));
+    render(<GstQuestion words={en} run={vi.fn(async () => result({ catalogue: 23, lists: 2, listPrices: 1 })) as never} canSave securityHref="/s" />);
+    fireEvent.click(screen.getByLabelText("We do not charge GST"));
+    fireEvent.click(screen.getByRole("button", { name: "See what it will change" }));
+    expect(await screen.findByText("This will set GST for: 23 items, 2 lists with 1 price.")).toBeInTheDocument();
   });
 });
