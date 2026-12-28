@@ -325,7 +325,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   // "Did they ask not to be called?": the two answers (equal, clearly different) and "Read the call"; "They asked not to be called" cannot be taken back, so it asks once more
   const rf = item.kind === "refusal_to_check" ? (ctx.actions?.refusalAnswer ?? null) : null; // bound only for the Owner and Admin
   const rfAnswer = (answer: "asked" | "fine") => void decide(() => rf!(item.id, answer), { safe: false });
-  const rfButtons = (main: string, quietBtn: string) => (rf ? <RefusalButtons words={words} href={item.href} main={main} quiet={quietBtn} answer={rfAnswer} /> : null);
+  const rfButtons = (main: string, quietBtn: string) => (rf ? <RefusalButtons words={words} names={item.customer} href={item.href} main={main} quiet={quietBtn} answer={rfAnswer} /> : null);
   const vcAcceptable = vc !== null && vc.acceptable;
   const vcAccept = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "accept"), { safe: true }) : null;
   const vcLeave = vc ? () => void decide(() => ctx.actions!.visitChange!(item.id, "decline"), { safe: true }) : null;

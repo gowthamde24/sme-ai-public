@@ -194,7 +194,7 @@ export async function refusalAnswerAction(tenantId: string, id: string, answer: 
   try {
     const r = await answerRefusal(user.accessToken, tenantId, id, answer);
     refresh(tenantId);
-    return { ok: true, message: t(answer === "fine" ? "today.toast.refusal.fine" : r.onDoNotCall === false ? "today.toast.refusal.nolist" : "today.toast.refusal.asked") };
+    return { ok: true, message: t(r.callsNow ? (answer === "asked" ? (r.callsNow === "no_number" ? "calls6.refusal.now.asked.no_number" : "calls6.refusal.now.asked.listed") : (`calls6.refusal.now.fine.${r.callsNow}` as const)) : answer === "fine" ? "today.toast.refusal.fine" : r.onDoNotCall === false ? "today.toast.refusal.nolist" : "today.toast.refusal.asked") };
   } catch (error) {
     return failure(error, t);
   }

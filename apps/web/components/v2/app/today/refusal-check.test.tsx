@@ -62,9 +62,9 @@ describe("Did they ask not to be called? on Today (C1 refusal_to_check)", () => 
 
 describe("Did they ask not to be called? on the call's page", () => {
   const W = wordsFor("en", ["calls6.refusal."]);
-  const check = (over = {}) => ({ state: "open" as const, line: 12, holdsCalls: true, canAnswer: true, answeredAt: null, ...over });
+  const check = (over = {}) => ({ state: "open" as const, line: 12, holdsCalls: true, callsNow: null, people: [] as string[], canAnswer: true, answeredAt: null, ...over });
   it("reads the API's field; anything else is nothing", () => {
-    expect(parseRefusalCheck({ state: "open", line: 12, holds_calls: true, can_answer: true, answered_at: null })).toEqual({ state: "open", line: 12, holdsCalls: true, canAnswer: true, answeredAt: null });
+    expect(parseRefusalCheck({ state: "open", line: 12, holds_calls: true, can_answer: true, answered_at: null })).toEqual({ state: "open", line: 12, holdsCalls: true, callsNow: null, people: [], canAnswer: true, answeredAt: null });
     expect(parseRefusalCheck({ state: "weird" })).toBeNull();
     expect(parseRefusalCheck(null)).toBeNull();
     expect(parseRefusalCheck({ state: "fine", line: -1 })?.line).toBeNull();
@@ -108,5 +108,40 @@ describe("Did they ask not to be called? on the call's page", () => {
     expect(screen.getByText("They asked not to be called.")).toBeInTheDocument();
     expect(screen.queryByText(/do-not-call list/)).toBeNull();
     expect(W["calls6.refusal.done.fine"]).not.toMatch(/as usual/);
+  });
+  it("says what calls_now says, not the answer alone (28 Dec): fine on a listed number still says we do not call; asked with no number says nothing was added", async () => {
+    const check = (over = {}) => ({ state: "open" as const, line: 1, holdsCalls: true, callsNow: "held" as const, people: [] as string[], canAnswer: true, answeredAt: null, ...over });
+    const answer = vi.fn(async () => ({ ok: true as const, answer: "fine" as const, onDoNotCall: true, callsNow: "listed" as const }));
+    render(<RefusalCheck words={W} check={check()} answer={answer} />);
+    expect(screen.getByText("We do not call them automatically until this is answered.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "No, calls are fine" }));
+    expect(await screen.findByText(/on the do-not-call list all the same: we still do not call them/)).toBeInTheDocument();
+    cleanup();
+    const none = vi.fn(async () => ({ ok: true as const, answer: "asked" as const, onDoNotCall: false, callsNow: "no_number" as const }));
+    render(<RefusalCheck words={W} check={check()} answer={none} />);
+    fireEvent.click(screen.getByRole("button", { name: "They asked not to be called" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, they asked not to be called" }));
+    expect(await screen.findByText("We no longer have their number, so nothing was added to the list.")).toBeInTheDocument();
+    cleanup();
+    render(<RefusalCheck words={W} check={check({ state: "fine", callsNow: "held" })} answer={null} />);
+    expect(screen.getByText(/Another call of theirs has the same question/)).toBeInTheDocument();
+    cleanup();
+    render(<RefusalCheck words={W} check={check({ state: "fine", callsNow: "free" })} answer={null} />);
+    expect(screen.getByText("We may call them again.")).toBeInTheDocument();
+  });
+  it("an API without calls_now: the page behaves as before", () => {
+    expect(parseRefusalCheck({ state: "open", line: 1, holds_calls: true, can_answer: true })?.callsNow).toBeNull();
+    expect(parseRefusalCheck({ state: "open", calls_now: "held" })?.callsNow).toBe("held");
+    expect(parseRefusalCheck({ state: "open", calls_now: "weird" })?.callsNow).toBeNull();
+  });
+  it("names every person an answer is about, beside the buttons and in the second question; no_consent says we still do not call", () => {
+    render(<RefusalCheck words={W} check={check({ people: ["Lakshmi", "Ravi"] })} answer={vi.fn()} />);
+    expect(screen.getByText("This is about: Lakshmi, Ravi.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "They asked not to be called" }));
+    expect(screen.getByText(/This puts all of them on the list: Lakshmi, Ravi/)).toBeInTheDocument();
+    cleanup();
+    render(<RefusalCheck words={W} check={check({ state: "fine", callsNow: "no_consent" })} answer={null} />);
+    expect(screen.getByText(/we still do not call them automatically: there is no permission to call saved/)).toBeInTheDocument();
+    expect(parseRefusalCheck({ state: "open", calls_now: "no_consent", people: ["A", 3, "B"] })).toMatchObject({ callsNow: "no_consent", people: ["A", "B"] });
   });
 });
