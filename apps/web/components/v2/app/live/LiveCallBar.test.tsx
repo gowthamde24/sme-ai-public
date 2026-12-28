@@ -293,6 +293,7 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
     expect(bar.querySelector('[data-part="words"]')?.getAttribute("href")).toContain("/calls");
     expect(bar.querySelector('[data-part="read"]')).not.toBeNull();
     expect(bar.className).not.toContain("max-[1100px]");
+    expect(bar.className).not.toContain("min-w-0"); // its !important would beat the minimum width in design/live.css
   });
   it("design/live.css: minimum width and clipping, whole pill is the link and the button goes below 1280 px, the words give way below 1100 px, the search field shrinks first", () => {
     const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
