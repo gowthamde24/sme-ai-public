@@ -172,3 +172,40 @@ describe("the notes that no longer fit a call (C1's call_fit, 22 Dec 2026)", () 
     expect(draw(null)).toBeNull();
   });
 });
+
+describe("About my business: leaving without losing words (planner, 28 Dec 2026, point 13)", () => {
+  it("leaving the field saves at once, without waiting for the pause", async () => {
+    show();
+    const box = screen.getByLabelText("Your notes");
+    fireEvent.change(box, { target: { value: "We sell paver blocks. New line." } });
+    expect(calls).toEqual([]);
+    fireEvent.blur(box);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+    expect(calls).toEqual([{ op: "put", notes: "We sell paver blocks. New line.", version: 2 }]);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1500)));
+    expect(calls).toHaveLength(1); // the pause timer was cancelled, nothing is sent twice
+  });
+  it("closing the tab with words that are not saved yet asks first; with nothing unsaved it does not", async () => {
+    show();
+    const box = screen.getByLabelText("Your notes");
+    const closing = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(closing()).toBe(false);
+    fireEvent.change(box, { target: { value: "Changed" } });
+    expect(closing()).toBe(true);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1500)));
+    expect(closing()).toBe(false);
+  });
+  it("hiding the tab saves the words that are waiting", async () => {
+    show();
+    fireEvent.change(screen.getByLabelText("Your notes"), { target: { value: "Switching away" } });
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+    expect(calls).toEqual([{ op: "put", notes: "Switching away", version: 2 }]);
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+  });
+});
