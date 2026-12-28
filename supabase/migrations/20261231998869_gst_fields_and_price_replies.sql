@@ -37,8 +37,10 @@
 --       A 'wholesale' row silences nobody and is not counted for 'two_prices' (as before, when it was left out).
 --    3. Ranges carry unit: the unit word (app.price_unit_words: metre, kg, gram, dozen, set, pair, litre, box, packet) that the labels of the range's price columns name
 --       ("From, per kg" -> kg), else null; and answerable / hold / gst / gst_bps as items.
---    4. An amount with gst 'extra' is accepted ONLY as "Rs <amount>[ per <unit>] + <rate>% GST" (rate = gst_bps / 100, whole or one decimal: 5, 2.5; the word GST, जीएसटी,
---       ಜಿಎಸ್ಟಿ or ಜಿಎಸ್‌ಟಿ); a range behind BOTH amounts ("Rs 5,000 + 18% GST to Rs 20,000 + 18% GST"). The same amount without the addition is refused, and an addition
+--    4. An amount with gst 'extra' is accepted ONLY with "+ <rate>% GST" behind it (rate = gst_bps / 100, whole or one decimal: 5, 2.5; the word GST, जीएसटी, ಜಿಎಸ್ಟಿ or
+--       ಜಿಎಸ್‌ಟಿ): "Rs 90 per kg + 5% GST", "కిలోకి Rs 90 + 5% GST", "एक किलो का Rs 90 + 5% जीएसटी" (a unit before the amount, or up to 30 characters of words between the
+--       amount and the addition); a range ONCE at its end ("Rs 5,000 to Rs 20,000 per kg + 18% GST", "Rs 5,000 నుంచి Rs 20,000 వరకు + 18% GST"; the range word to, -, నుంచి,
+--       నుండి, से, ರಿಂದ, nunchi, se, inda). A range with the addition only behind its first amount leaves the second bare and is refused. The same amount without the addition is refused, and an addition
 --       behind an amount whose gst is 'included' or 'none' is refused. A total with GST is never accepted (it is not one of the shop's amounts). app.outbox_flag_text's price
 --       branch also blanks these "+ X% GST" additions (only there), so they raise no money flag; GST words anywhere else still flag (and are refused by the submit).
 --    5. Asking words: फीस, fee(s), rate, ఫీజు, ರೇಟ್, ಶುಲ್ಕ, शुल्क count as asking about a price ("फीस क्या है", "ರೇಟ್ ಹೇಳಿ").
@@ -510,8 +512,16 @@ security definer
 set search_path = ''
 as $$
 declare
-  -- D4: "<amount>[ per <unit>] + <rate>% GST": 1 the amount, 2 its decimals, 3 the unit part, 4 the rate
-  c_plus   constant text := '([0-9][0-9,]*)(\.[0-9]+)?(?:\s*/-)?(\s+per\s+[^\s+,.]+)?\s*\+\s*([0-9]{1,3}(?:\.[0-9])?)\s*%\s*(?:gst\M|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್' || chr(8204) || 'ಟಿ)';
+  -- D4: an amount, or a range, with "+ <rate>% GST" ONCE at its end. The words between the (last) amount and the addition (a unit, the word that ends a range: "per kg",
+  -- "వరకు", "तक", "ವರೆಗೆ") stay in the text for every other check; they hold no digit, plus, percent sign, comma, colon or semicolon, and at most 30 characters.
+  c_amt    constant text := '([0-9](?:[0-9,]*[0-9])?)(\.[0-9]+)?(?:\s*/-)?';
+  c_tail   constant text := '([^0-9+%,:;\n]{0,30})';
+  c_add    constant text := '\+\s*([0-9]{1,3}(?:\.[0-9])?)\s*%\s*(?:gst\M|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್' || chr(8204) || 'ಟಿ)';
+  c_to     constant text := '(\s*(?:(?:to|nunchi|se|inda)\M|-|–|నుంచి|నుండి|से|ರಿಂದ)\s*(?:rs\.?|₹)?\s*)';
+  -- a range: 1 the first amount, 2 its decimals, 3 the range word, 4 the second amount, 5 its decimals, 6 the words behind it, 7 the rate
+  c_range  constant text := c_amt || c_to || c_amt || c_tail || c_add;
+  -- one amount (also "from Rs 4,000 + 18% GST", "Rs 4,000 నుంచి + 18% GST"): 1 the amount, 2 its decimals, 3 the words behind it, 4 the rate
+  c_plus   constant text := c_amt || c_tail || c_add;
   v_tenant uuid;
   v_body   text;
   v_src    jsonb;
@@ -542,8 +552,20 @@ begin
   end if;
   v_src := app.price_reply_sources(v_tenant);
   v_t := translate(p_text, '०१२३४५६७८९౦౧౨౩౪౫౬౭౮౯೦೧೨೩೪೫೬೭೮೯௦௧௨௩௪௫௬௭௮௯൦൧൨൩൪൫൬൭൮൯', '01234567890123456789012345678901234567890123456789');
-  -- D4: every amount said with "+ X% GST" (the amount and the rate both read exactly), then the text without those pieces for every other check
-  for m in select regexp_matches(v_t, c_plus, 'gi') loop
+  -- D4: every amount said with "+ X% GST" (the amounts and the rate all read exactly): first the ranges (both amounts carry the one addition), then single amounts; the text
+  -- keeps the words between them (range word, unit) for every other check. An addition behind only the first amount of a range leaves the second bare: refused below.
+  for m in select regexp_matches(v_t, c_range, 'gi') loop
+    foreach v_n in array array[m[1] || coalesce(m[2], ''), m[4] || coalesce(m[5], '')] loop
+      v_n := replace(v_n, ',', '');
+      if v_n !~ '^[0-9]{1,12}(\.0+)?$' or v_n::numeric = 0 then
+        perform app.scheduler_error('invalid');
+      end if;
+      v_plus := v_plus || (trunc(v_n::numeric)::bigint::text || ':' || round(m[7]::numeric * 100)::integer::text);
+      v_plus_a := v_plus_a || trunc(v_n::numeric)::bigint;
+    end loop;
+  end loop;
+  v_bare := regexp_replace(v_t, c_range, ' \3 \6 ', 'gi');
+  for m in select regexp_matches(v_bare, c_plus, 'gi') loop
     v_n := replace(m[1], ',', '');
     if v_n !~ '^[0-9]{1,12}$' or v_n::bigint = 0 or (m[2] is not null and m[2] !~ '^\.0+$') then
       perform app.scheduler_error('invalid');
@@ -551,7 +573,7 @@ begin
     v_plus := v_plus || (v_n::bigint::text || ':' || round(m[4]::numeric * 100)::integer::text);
     v_plus_a := v_plus_a || v_n::bigint;
   end loop;
-  v_bare := regexp_replace(v_t, c_plus, ' ', 'gi');
+  v_bare := regexp_replace(v_bare, c_plus, ' \3 ', 'gi');
   if v_bare ~* ('(%|\m(percent|percentage|discount|discounts|off|offer|offers|sale|deal|total|totals|altogether|wholesale|bulk|negotiable|negotiate|bargain|best price|lowest|last price|final price|special price|gst|tax|taxes|advance|emi)\M'
                 || '|తగ్గింపు|డిస్కౌంట్|మొత్తం|హోల్‌సేల్|హోల్ సేల్|టోకు|छूट|डिस्काउंट|कुल|थोक|होलसेल|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್|ಒಟ್ಟು|ಸಗಟು|தள்ளுபடி|மொத்தம்|മൊത്തം|കിഴിവ്|सवलत|एकूण|घाऊक'
                 || '|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್' || chr(8204) || 'ಟಿ|జీఎస్టీ)') then

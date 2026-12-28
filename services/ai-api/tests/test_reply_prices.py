@@ -173,10 +173,10 @@ def test_the_whole_reply_in_every_language() -> None:
     rows, ranges = [one("Cotton Saree", 900), one("Rice", 120, "kg"), one("Tile", 1200, gst="extra", gst_bps=1800)], [ranged("Banarasi", 3000, 125000)]
     assert says(rows, "en", ranges) == "Hello! Here are the prices:\nBanarasi: Rs 3,000 to Rs 1,25,000\nCotton Saree: Rs 900\nRice: Rs 120 per kg\nTile: Rs 1,200 + 18% GST\nWhich one would you like?"
     assert says(rows, "te", ranges) == "నమస్తే అండి! Prices ఇవిగో:\nBanarasi: Rs 3,000 నుంచి Rs 1,25,000 వరకు\nCotton Saree: Rs 900\nRice: కిలోకి Rs 120\nTile: Rs 1,200 + 18% GST\nమీకు ఏది కావాలి?"
-    assert says(rows, "hi", ranges) == "नमस्ते जी! ये रहे रेट:\nBanarasi: Rs 3,000 से Rs 1,25,000 तक\nCotton Saree: Rs 900\nRice: Rs 120 एक किलो का\nTile: Rs 1,200 + 18% जीएसटी\nआपको इनमें से क्या चाहिए?"
+    assert says(rows, "hi", ranges) == "नमस्ते जी! ये रहे रेट:\nBanarasi: Rs 3,000 से Rs 1,25,000 तक\nCotton Saree: Rs 900\nRice: एक किलो का Rs 120\nTile: Rs 1,200 + 18% जीएसटी\nआपको इनमें से क्या चाहिए?"
     assert says(rows, "kn", ranges) == "ನಮಸ್ತೆ! ಬೆಲೆಗಳು ಇಲ್ಲಿವೆ:\nBanarasi: Rs 3,000 ರಿಂದ Rs 1,25,000 ವರೆಗೆ\nCotton Saree: Rs 900\nRice: ಕೆಜಿಗೆ Rs 120\nTile: Rs 1,200 + 18% ಜಿಎಸ್ಟಿ\nನಿಮಗೆ ಯಾವುದು ಬೇಕು?"
     assert says(rows, "te-en", ranges) == "Namaste andi! Prices ivigo:\nBanarasi: Rs 3,000 nunchi Rs 1,25,000 varaku\nCotton Saree: Rs 900\nRice: kiloki Rs 120\nTile: Rs 1,200 + 18% GST\nMeeku edi kavali?"
-    assert says(rows, "hi-en", ranges).endswith("Rice: Rs 120 ek kilo ka\nTile: Rs 1,200 + 18% GST\nAapko inme se kya chahiye?") and says(rows, "kn-en", ranges).endswith("Rice: kg ge Rs 120\nTile: Rs 1,200 + 18% GST\nNimage yavudu beku?")
+    assert says(rows, "hi-en", ranges).endswith("Rice: ek kilo ka Rs 120\nTile: Rs 1,200 + 18% GST\nAapko inme se kya chahiye?") and says(rows, "kn-en", ranges).endswith("Rice: kg ge Rs 120\nTile: Rs 1,200 + 18% GST\nNimage yavudu beku?")
 
 
 def test_labels_units_tax_and_the_closing_question() -> None:
@@ -184,7 +184,7 @@ def test_labels_units_tax_and_the_closing_question() -> None:
     assert says([one("Grout", 90, "per kg", gst="extra", gst_bps=500)]) == "Hello! Here is the price:\nGrout: Rs 90 per kg + 5% GST\nWould you like to know anything else?"
     assert not Prices.read({"items": [one("Pipe", 300, gst="extra")]}) and not Prices.read({"items": [one("Tap", 700, gst="included", gst_bps=1800, tax_bps=1800)]}), "extra without a rate, a price-list tax said otherwise: held"
     assert "Paint: Rs 2,500 per litre + 12.5% GST\n" in says([one("Paint", 2500, "litre", gst="extra", gst_bps=1250)])
-    assert "Marble: Rs 5,000 + 18% GST to Rs 20,000 + 18% GST\n" in says([], "en", [{**ranged("Marble", 5000, 20000), "gst": "extra", "gst_bps": 1800}]) and "Dharmavaram: from Rs 4,000\n" in says([], "en", [ranged("Dharmavaram", 4000, None)])
+    assert "Marble: Rs 5,000 to Rs 20,000 + 18% GST\n" in says([], "en", [{**ranged("Marble", 5000, 20000), "gst": "extra", "gst_bps": 1800}]) and "Dharmavaram: from Rs 4,000\n" in says([], "en", [ranged("Dharmavaram", 4000, None)])
     assert says([one("Kanchi Pattu Saree", 5500)], "te", photos=True) == 'నమస్తే అండి! Price ఇదిగో:\nKanchi Pattu Saree: Rs 5,500\nPhotos చూడాలా? "send Kanchi Pattu Saree photos" అని రాయండి.'
 
 
@@ -205,30 +205,43 @@ def test_gst_extra_stands_behind_the_amount_and_the_unit_in_every_language() -> 
     en = says(rows)
     assert "Grout: Rs 90 per kg + 5% GST\n" in en and "Cement: Rs 400 + 28% GST\n" in en and "Paint: Rs 2,500 per litre + 12.5% GST\n" in en and "Rod: Rs 70 per kg + 18% GST\n" in en
     assert "Grout: కిలోకి Rs 90 + 5% GST\n" in says(rows, "te") and "Cement: Rs 400 + 28% GST\n" in says(rows, "te")
-    assert "Grout: Rs 90 + 5% जीएसटी एक किलो का\n" in says(rows, "hi") and "Cement: Rs 400 + 28% जीएसटी\n" in says(rows, "hi")
+    assert "Grout: एक किलो का Rs 90 + 5% जीएसटी\n" in says(rows, "hi") and "Cement: Rs 400 + 28% जीएसटी\n" in says(rows, "hi")
     assert "Grout: ಕೆಜಿಗೆ Rs 90 + 5% ಜಿಎಸ್ಟಿ\n" in says(rows, "kn") and "Cement: Rs 400 + 28% ಜಿಎಸ್ಟಿ\n" in says(rows, "kn")
     for lang in ("te-en", "hi-en", "kn-en"):
         assert "Cement: Rs 400 + 28% GST\n" in says(rows, lang)
-    assert "Floor: Rs 120 + 18% GST per sq ft\n" in says([one("Floor", 120, "sqft", gst="extra", gst_bps=1800)]), "the database reads one word after per: the addition stands right behind the amount"
+    assert "Floor: Rs 120 per sq ft + 18% GST\n" in says([one("Floor", 120, "sqft", gst="extra", gst_bps=1800)])
     assert "Hall: Rs 9,000 per month + 18% GST\n" in says([one("Hall", 9000, period="per_month", gst="extra", gst_bps=1800)])
 
 
-# what scheduler_price_reply_submit takes as an amount with GST on top (its c_plus, 998869), to read the finished texts as the database will
-DB_PLUS = re.compile(r"([0-9][0-9,]*)(\.[0-9]+)?(?:\s*/-)?(\s+per\s+[^\s+,.]+)?\s*\+\s*([0-9]{1,3}(?:\.[0-9])?)\s*%\s*(?:gst\b|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್\u200cಟಿ)", re.IGNORECASE)
+# what scheduler_price_reply_submit takes as an amount or a range with GST on top (its c_range and c_plus, 998869; \M written \b), to read the finished texts as the database will
+_DB_AMT, _DB_TAIL = r"([0-9](?:[0-9,]*[0-9])?)(\.[0-9]+)?(?:\s*/-)?", r"([^0-9+%,:;\n]{0,30})"
+_DB_ADD = r"\+\s*([0-9]{1,3}(?:\.[0-9])?)\s*%\s*(?:gst\b|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್\u200cಟಿ)"
+DB_RANGE = re.compile(_DB_AMT + r"(\s*(?:(?:to|nunchi|se|inda)\b|-|–|నుంచి|నుండి|से|ರಿಂದ)\s*(?:rs\.?|₹)?\s*)" + _DB_AMT + _DB_TAIL + _DB_ADD, re.IGNORECASE)
+DB_PLUS = re.compile(_DB_AMT + _DB_TAIL + _DB_ADD, re.IGNORECASE)
 
 
-def test_a_range_with_gst_on_top_has_it_behind_both_amounts_as_the_database_reads_it() -> None:
+def db_reads(text: str) -> tuple[list[tuple[str, int]], str]:
+    """(amount, bps) of every amount said with GST on top, and the text left for the other checks."""
+    found = [(a.replace(",", ""), round(float(m[7]) * 100)) for m in DB_RANGE.finditer(text) for a in (m[1], m[4])]
+    rest = DB_RANGE.sub(lambda m: f" {m[3]} {m[6]} ", text)
+    found += [(m[1].replace(",", ""), round(float(m[4]) * 100)) for m in DB_PLUS.finditer(rest)]
+    return found, DB_PLUS.sub(lambda m: f" {m[3]} ", rest)
+
+
+def test_a_range_with_gst_on_top_has_it_once_at_the_end_as_the_database_reads_it() -> None:
     ranges = [ranged("Marble", 5000, 20000, gst="extra", gst_bps=1800), ranged("Granite", 4000, None, gst="extra", gst_bps=1800), ranged("Slate", 3000, 9000, unit="kg", gst="extra", gst_bps=500)]
     en = says([], "en", ranges)
-    assert "Marble: Rs 5,000 + 18% GST to Rs 20,000 + 18% GST\n" in en and "Granite: from Rs 4,000 + 18% GST\n" in en and "Slate: Rs 3,000 per kg + 5% GST to Rs 9,000 per kg + 5% GST\n" in en
-    assert "Marble: Rs 5,000 + 18% जीएसटी से Rs 20,000 + 18% जीएसटी तक\n" in says([], "hi", ranges) and "Slate: Rs 3,000 + 5% जीएसटी से Rs 9,000 + 5% जीएसटी तक एक किलो का\n" in says([], "hi", ranges)
-    assert "Marble: Rs 5,000 + 18% ಜಿಎಸ್ಟಿ ರಿಂದ Rs 20,000 + 18% ಜಿಎಸ್ಟಿ ವರೆಗೆ\n" in says([], "kn", ranges) and "Marble: Rs 5,000 + 18% GST నుంచి Rs 20,000 + 18% GST వరకు\n" in says([], "te", ranges)
+    assert "Marble: Rs 5,000 to Rs 20,000 + 18% GST\n" in en and "Granite: from Rs 4,000 + 18% GST\n" in en and "Slate: Rs 3,000 to Rs 9,000 per kg + 5% GST\n" in en
+    assert "Marble: Rs 5,000 से Rs 20,000 तक + 18% जीएसटी\n" in says([], "hi", ranges) and "Slate: एक किलो का Rs 3,000 से Rs 9,000 तक + 5% जीएसटी\n" in says([], "hi", ranges)
+    assert "Marble: Rs 5,000 ರಿಂದ Rs 20,000 ವರೆಗೆ + 18% ಜಿಎಸ್ಟಿ\n" in says([], "kn", ranges) and "Marble: Rs 5,000 నుంచి Rs 20,000 వరకు + 18% GST\n" in says([], "te", ranges)
+    assert "Slate: కిలోకి Rs 3,000 నుంచి Rs 9,000 వరకు + 5% GST\n" in says([], "te", ranges) and "Slate: ಕೆಜಿಗೆ Rs 3,000 ರಿಂದ Rs 9,000 ವರೆಗೆ + 5% ಜಿಎಸ್ಟಿ\n" in says([], "kn", ranges)
+    assert db_reads("Marble: Rs 5,000 + 18% GST to Rs 20,000")[0] == [("5000", 1800)] and db_reads("Marble: Rs 5,000 to Rs 20,000")[0] == [], "first amount only, or none: the second stays bare"
     rows = [one("Grout", 90, "kg", gst="extra", gst_bps=500), one("Floor", 120, "sqft", gst="extra", gst_bps=1250), one("Tile", 4500, gst="none", gst_bps=0)]
     for lang in texts.LANGUAGES:   # (at most six amounts in one reply)
         for text, want in ((says(rows, lang), [("90", 500), ("120", 1250)]), (says([], lang, ranges), [("5000", 1800), ("20000", 1800), ("4000", 1800), ("3000", 500), ("9000", 500)])):
-            found = sorted((m.group(1).replace(",", ""), round(float(m.group(4)) * 100)) for m in DB_PLUS.finditer(text))
-            assert found == sorted(want), (lang, text)
-            assert not re.search(r"GST|जीएसटी|ಜಿಎಸ್ಟಿ|%", DB_PLUS.sub(" ", text), re.IGNORECASE), (lang, "no GST word anywhere else")
+            found, rest = db_reads(text)
+            assert sorted(found) == sorted(want), (lang, text)
+            assert not re.search(r"GST|जीएसटी|ಜಿಎಸ್ಟಿ|%", rest, re.IGNORECASE) and re.findall(r"\d[\d,]*", rest) == (["4,500"] if "Tile" in text else []), (lang, "no GST word, and only the bare amount of 'none' left")
 
 
 def test_the_last_look_wants_gst_exactly_where_the_database_does() -> None:

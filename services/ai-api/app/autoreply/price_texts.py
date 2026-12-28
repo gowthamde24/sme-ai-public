@@ -60,9 +60,9 @@ def _table(shape: str, words: str) -> dict[str, str]:
 PER = {
     "en": _table("{price} per {unit}", "kg|gram|litre|month|year|day|hour|person|plate|sq ft|sq metre|metre|box|pack|set|pair|bag|tonne|truckload|dozen|cubic foot"),
     "te": _table("{unit} {price}", "కిలోకి|గ్రాముకి|లీటర్‌కి|నెలకి|సంవత్సరానికి|రోజుకి|గంటకి|ఒక్కరికి|ప్లేట్‌కి|sq ft కి|sq metre కి|మీటర్‌కి|బాక్స్‌కి|ప్యాకెట్‌కి|సెట్‌కి|జతకి|బ్యాగ్‌కి|టన్నుకి|లోడ్‌కి|డజన్‌కి|cubic foot కి"),
-    "hi": _table("{price} एक {unit} का", "किलो|ग्राम|लीटर|महीने|साल|दिन|घंटे|व्यक्ति|प्लेट|वर्ग फुट|वर्ग मीटर|मीटर|बॉक्स|पैकेट|सेट|जोड़ी|बैग|टन|लोड|दर्जन|घन फुट"),
+    "hi": _table("एक {unit} का {price}", "किलो|ग्राम|लीटर|महीने|साल|दिन|घंटे|व्यक्ति|प्लेट|वर्ग फुट|वर्ग मीटर|मीटर|बॉक्स|पैकेट|सेट|जोड़ी|बैग|टन|लोड|दर्जन|घन फुट"),
     "kn": _table("{unit} {price}", "ಕೆಜಿಗೆ|ಗ್ರಾಂಗೆ|ಲೀಟರ್‌ಗೆ|ತಿಂಗಳಿಗೆ|ವರ್ಷಕ್ಕೆ|ದಿನಕ್ಕೆ|ಗಂಟೆಗೆ|ಒಬ್ಬರಿಗೆ|ಪ್ಲೇಟ್‌ಗೆ|ಚದರ ಅಡಿಗೆ|ಚದರ ಮೀಟರ್‌ಗೆ|ಮೀಟರ್‌ಗೆ|ಬಾಕ್ಸ್‌ಗೆ|ಪ್ಯಾಕೆಟ್‌ಗೆ|ಸೆಟ್‌ಗೆ|ಜೋಡಿಗೆ|ಬ್ಯಾಗ್‌ಗೆ|ಟನ್‌ಗೆ|ಲೋಡ್‌ಗೆ|ಡಜನ್‌ಗೆ|ಕ್ಯೂಬಿಕ್ ಅಡಿಗೆ"),
     "te-en": _table("{unit} {price}", "kiloki|gram ki|litre ki|nelaki|samvatsaraniki|rojuki|gantaki|okkariki|plate ki|sq ft ki|sq metre ki|metre ki|box ki|pack ki|set ki|pair ki|bag ki|tonne ki|load ki|dozen ki|cubic foot ki"),
-    "hi-en": _table("{price} ek {unit} ka", "kilo|gram|litre|mahine|saal|din|ghante|vyakti|plate|sq ft|sq metre|metre|box|pack|set|pair|bag|tonne|load|dozen|cubic foot"),
+    "hi-en": _table("ek {unit} ka {price}", "kilo|gram|litre|mahine|saal|din|ghante|vyakti|plate|sq ft|sq metre|metre|box|pack|set|pair|bag|tonne|load|dozen|cubic foot"),
     "kn-en": _table("{unit} {price}", "kg ge|gram ge|litre ge|tingalige|varshakke|dinakke|gantege|obbarige|plate ge|sq ft ge|sq metre ge|metre ge|box ge|pack ge|set ge|pair ge|bag ge|tonne ge|load ge|dozen ge|cubic foot ge"),
 }

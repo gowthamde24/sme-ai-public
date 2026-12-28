@@ -43,6 +43,8 @@ class CatalogueRepository(Protocol):
 
     def undo_price(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]: ...
     def prices_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]: ...
+    def price_quote_fields_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]: ...
+    def prices_gst_shop(self, token: str, tenant_id: uuid.UUID, preview: bool, gst_included: bool | None, gst_bps: int | None, min_qty: int | None) -> dict[str, Any]: ...
     def set_quantity(
         self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID, quantity: int | None
     ) -> dict[str, Any]: ...
@@ -139,6 +141,14 @@ class PostgrestCatalogueRepository:
     def prices_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]:
         """One save for prices (migration 998865): all or nothing, repeatable by request_id."""
         return self._object(token, "prices_set", {"p_tenant_id": str(tenant_id), "p_request_id": str(request_id), "p_items": items})
+
+    def price_quote_fields_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]:
+        """GST rate, GST included and minimum quantity of items, entries and lists (migration 998869): all or nothing, repeatable by request_id."""
+        return self._object(token, "price_quote_fields_set", {"p_tenant_id": str(tenant_id), "p_request_id": str(request_id), "p_items": items})
+
+    def prices_gst_shop(self, token: str, tenant_id: uuid.UUID, preview: bool, gst_included: bool | None, gst_bps: int | None, min_qty: int | None) -> dict[str, Any]:
+        """The shop's one GST question for every price (migration 998869); preview: only the counts."""
+        return self._object(token, "prices_gst_shop", {"p_tenant_id": str(tenant_id), "p_preview": preview, "p_gst_included": gst_included, "p_gst_bps": gst_bps, "p_min_qty": min_qty})
 
     def get_item(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]:
         return self._object(

@@ -166,8 +166,14 @@ def _split(row: Mapping[str, Any]) -> tuple[str, str]:
 # why a row is not told, in the database's words (998869 'hold'), most to least: one the shop must answer itself, then the one GST question. A name closed for a reason of our own has none ("")
 HOLDS = ("two_prices", "gst_unclear", "name_silenced", "wholesale", "gst_not_said")
 _GST = r"(?:GST\b|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್\u200cಟಿ)"
-# what the database reads as an amount with GST on top (scheduler_price_reply_submit's c_plus): the amount, an English "per <one word>", "+ <rate>% GST"; the rate whole or with one decimal
-_PLUS = re.compile(r"(\d[\d,]*)(\.\d+)?(?:\s*/-)?(?:\s+per\s+[^\s+,.]+)?\s*\+\s*(\d{1,3}(?:\.\d)?)\s*%\s*" + _GST, re.IGNORECASE)
+# what the database reads as an amount with GST on top (scheduler_price_reply_submit's c_range and c_plus, 998869): an amount, or a range, then up to 30 characters of words (a unit, the
+# word that ends a range), then "+ <rate>% GST" ONCE; the rate whole or with one decimal. The words in between stay for every other check
+_AMT = r"(\d(?:[\d,]*\d)?)(\.\d+)?(?:\s*/-)?"
+_TAIL = r"([^0-9+%,:;\n]{0,30})"
+_ADD = r"\+\s*(\d{1,3}(?:\.\d)?)\s*%\s*" + _GST
+_TO = r"(\s*(?:(?:to|nunchi|se|inda)\b|-|–|నుంచి|నుండి|से|ರಿಂದ)\s*(?:rs\.?|₹)?\s*)"
+_RANGE_PLUS = re.compile(_AMT + _TO + _AMT + _TAIL + _ADD, re.IGNORECASE)   # 1 low, 2 its decimals, 3 range word, 4 high, 5 its decimals, 6 words, 7 rate
+_PLUS = re.compile(_AMT + _TAIL + _ADD, re.IGNORECASE)                      # 1 amount, 2 its decimals, 3 words, 4 rate
 _GST_WORD = re.compile(_GST + r"|జీఎస్టీ", re.IGNORECASE)
 
 
@@ -449,8 +455,10 @@ class Prices:
             start = f"{one.title}: "
             behind = line[len(start):]
             want = [rupees_in(x * 100).removeprefix("Rs ") for x in (one.low, one.high) if x is not None]
-            plus = [(m.group(1), m.group(2), m.group(3)) for m in _PLUS.finditer(behind)]
-            bare = _PLUS.sub(" ", behind)
+            plus = [x for m in _RANGE_PLUS.finditer(behind) for x in ((m[1], m[2], m[7]), (m[4], m[5], m[7]))]
+            bare = _RANGE_PLUS.sub(lambda m: f" {m[3]} {m[6]} ", behind)
+            plus += [(m[1], m[2], m[4]) for m in _PLUS.finditer(bare)]
+            bare = _PLUS.sub(lambda m: f" {m[3]} ", bare)
             want_plus = [(amount, None, one.gst) for amount in want] if one.gst is not None else []
             if not line.startswith(start) or plus != want_plus or _NUMBER.findall(bare) != ([] if one.gst is not None else want) or _GST_WORD.search(bare) or behind.count("Rs ") != one.amounts:
                 return False
@@ -465,20 +473,14 @@ def _written(chosen: Sequence[Entry], lang: str, some: bool, photos: bool) -> st
 
 
 def _price(one: Entry, lang: str) -> str:
-    """ "Rs 4,500", "Rs 90 per kg"; GST on top: "Rs 90 per kg + 5% GST", in a range behind both amounts ("Rs 5,000 + 18% GST to Rs 20,000 + 18% GST"). The database reads "+ X% GST" only right behind the
-    amount or behind an English "per <one word>" (scheduler_price_reply_submit): there the unit goes with each amount, in every other shape the addition stands right behind the amount."""
-    shape = texts.PER[lang][one.unit] if one.unit else "{price}"
-    tax = "" if one.gst is None else f" + {one.gst}% {texts.GST[lang]}"
-    each = bool(tax) and re.fullmatch(r"\{price\} per [^\s+,.]+", shape) is not None   # "Rs 120 per kg + 5% GST"
-
-    def amount(rupees: int) -> str:
-        return (shape.replace("{price}", rupees_in(rupees * 100)) if each else rupees_in(rupees * 100)) + tax
-
+    """ "Rs 4,500", "Rs 90 per kg", "కిలోకి Rs 90"; GST on top ONCE at the end: "Rs 90 per kg + 5% GST", "Rs 5,000 to Rs 20,000 per kg + 18% GST", "కిలోకి Rs 5,000 నుంచి Rs 20,000 వరకు + 18% GST"
+    (what scheduler_price_reply_submit reads, 998869)."""
+    low = rupees_in(one.low * 100)
     if not one.is_range:
-        said = amount(one.low)
+        said = low
     else:
-        said = (texts.RANGE[lang].replace("{high}", amount(one.high)) if one.high is not None else texts.FROM[lang]).replace("{low}", amount(one.low))
-    return said if each else shape.replace("{price}", said)
+        said = (texts.RANGE[lang].replace("{high}", rupees_in(one.high * 100)) if one.high is not None else texts.FROM[lang]).replace("{low}", low)
+    return (texts.PER[lang][one.unit] if one.unit else "{price}").replace("{price}", said) + ("" if one.gst is None else f" + {one.gst}% {texts.GST[lang]}")
 
 
 # words that tell Telugu, Hindi and Kannada in English letters apart in a short price question ("dhara entha")

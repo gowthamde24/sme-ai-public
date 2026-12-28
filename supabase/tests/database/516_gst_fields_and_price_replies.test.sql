@@ -192,7 +192,7 @@ values (tests.rid('d_box'), tests.tid('a'), 'Tea powder', 'material', 'box', 900
 set local session_replication_role = origin;
 insert into public.sell_entries (id, tenant_id, style, name, data, created_by, gst_bps, gst_included) values
   (tests.rid('d_kurta2'), tests.tid('a'), 'services', 'kurta ', '{"price_paise": 160000}', tests.uid('a_owner'), 500, null),
-  (tests.rid('d_stitch'), tests.tid('a'), 'services', 'Fall and pico', '{"price_paise": 15000}', tests.uid('a_owner'), 0, null);
+  (tests.rid('d_stitch'), tests.tid('a'), 'services', 'Fall and pico', '{"price_paise": 14000}', tests.uid('a_owner'), 0, null);
 insert into public.sell_lists (id, tenant_id, name, kind, created_by, gst_bps, gst_included) values
   (tests.rid('rl'), tests.tid('a'), 'Rice', 'products', tests.uid('a_owner'), 500, false),           -- (b) a list with GST extra 5%
   (tests.rid('sl'), tests.tid('a'), 'Silks', 'products', tests.uid('a_owner'), null, true),          -- (a) a list with GST included
@@ -259,7 +259,7 @@ select ok(pg_temp.price(pg_temp.e('g2'), 'Gold zari saree is Rs 5,000 + 12% GST.
 select is(pg_temp.o(pg_temp.price(pg_temp.e('g2'), 'Gold zari saree is Rs 5,000.')), 'submitted', 'D29: (a) included: the amount as it stands');
 select ok(pg_temp.price(pg_temp.e('g21'), 'Handloom towel is Rs 350 + 0% GST.') like 'ERR:%', 'D30: (c) no GST: an addition is refused');
 select is(pg_temp.o(pg_temp.price(pg_temp.e('g21'), 'Handloom towel is Rs 350.')), 'submitted', 'D31: (c) no GST: the amount as it stands');
-select is(pg_temp.o(pg_temp.price(pg_temp.e('g24'), 'Fall and pico is Rs 150.')), 'submitted', 'D32: (c) an entry with rate 0 and "included" not said is told (rate 0 decides)');
+select is(pg_temp.o(pg_temp.price(pg_temp.e('g24'), 'Fall and pico is Rs 140.')), 'submitted', 'D32: (c) an entry with rate 0 and "included" not said is told (rate 0 decides)');
 select ok(pg_temp.price(pg_temp.e('g3'), 'Plain cotton saree is Rs 3,000.') like 'ERR:%', 'D33: nothing said: held (refused as it stands)...');
 select ok(pg_temp.price(pg_temp.e('g3'), 'Plain cotton saree is Rs 3,000 + 5% GST.') like 'ERR:%', 'D34: ...and with an addition');
 select ok(pg_temp.price(pg_temp.e('g4'), 'Held silk saree is Rs 4,000.') like 'ERR:%' and pg_temp.price(pg_temp.e('g4'), 'Held silk saree is Rs 4,000 + 5% GST.') like 'ERR:%', 'D35: a rate without "included": held both ways');
@@ -271,8 +271,9 @@ select ok(pg_temp.price(pg_temp.e('g26'), 'Banarasi saree is Rs 7,000.') like 'E
 select ok(pg_temp.price(pg_temp.e('g22'), 'Sona masoori is Rs 62 per kg.') like 'ERR:%', 'D39: a list with GST extra: its price bare is refused');
 select is(pg_temp.o(pg_temp.price(pg_temp.e('g22'), 'Sona masoori is Rs 62 per kg + 5% GST.')), 'submitted', 'D40: ...told only with "+ 5% GST"');
 select ok(pg_temp.price(pg_temp.e('g8'), 'Basmati rice is Rs 80 to Rs 150 per kg.') like 'ERR:%', 'D41: a range of that list, bare: refused');
-select ok(pg_temp.price(pg_temp.e('g8'), 'Basmati rice is Rs 80 to Rs 150 + 5% GST per kg.') like 'ERR:%', 'D42: the addition behind only one amount: refused');
-select is(pg_temp.o(pg_temp.price(pg_temp.e('g8'), 'Basmati rice is Rs 80 + 5% GST to Rs 150 + 5% GST per kg.')), 'submitted', 'D43: the addition behind both amounts (and its unit): told');
+select ok(pg_temp.price(pg_temp.e('g8'), 'Basmati rice is Rs 80 + 5% GST to Rs 150 per kg.') like 'ERR:%', 'D42: the addition behind only the first amount of a range: refused');
+select ok(pg_temp.price(pg_temp.e('g8'), 'Basmati rice is Rs 80 to Rs 151 per kg + 5% GST.') like 'ERR:%', 'D42b: a range with an amount the shop did not write, even with the addition: refused');
+select is(pg_temp.o(pg_temp.price(pg_temp.e('g8'), 'Basmati rice is Rs 80 to Rs 150 per kg + 5% GST.')), 'submitted', 'D43: the addition ONCE at the end of the range (after its unit): told');
 select ok(pg_temp.price(pg_temp.e('g16'), 'Silk range is Rs 7,100 + 18% GST to Rs 9,100 + 18% GST.') like 'ERR:%', 'D44: a range of a list with GST included: an addition is refused');
 select ok(pg_temp.price(pg_temp.e('g16'), 'Silk range is Rs 7,100 to Rs 9,100 per kg.') like 'ERR:%', 'D45: a unit the range''s columns do not name is refused');
 select is(pg_temp.o(pg_temp.price(pg_temp.e('g16'), 'Silk range is Rs 7,100 to Rs 9,100.')), 'submitted', 'D46: ...told as it stands');
@@ -317,6 +318,18 @@ select is(pg_temp.o(pg_temp.plain(pg_temp.e('g20'), 'Tea powder is Rs 90 per box
 select is(pg_temp.state('g20'), 'needs_approval/money', 'D73: ...are held for a person');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'price_unit_words'
             and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint, 'D74: the unit helper is callable by no client role');
+
+-- D4: the range and the unit in every language, once at the end; Hindi with the unit in front
+create temp table re (k text primary key, id uuid);
+insert into re values ('r1', pg_temp.inbound('r1', 'Basmati rate please?')), ('r2', pg_temp.inbound('r2', 'Basmati how much?')), ('r3', pg_temp.inbound('r3', 'Basmati rice cost?')),
+                      ('r4', pg_temp.inbound('r4', 'Sona masoori how much?')), ('r5', pg_temp.inbound('r5', 'Sona masoori cost?'));
+create function pg_temp.re(p text) returns uuid language sql as $$ select id from re where k = p $$;
+select is(pg_temp.o(pg_temp.price(pg_temp.re('r1'), 'Basmati rice: Rs 80 నుంచి Rs 150 వరకు + 5% GST')), 'submitted', 'D75: Telugu range, the addition once after the range word');
+select is(pg_temp.o(pg_temp.price(pg_temp.re('r2'), 'Basmati rice: Rs 80 से Rs 150 तक + 5% जीएसटी')), 'submitted', 'D76: Hindi range');
+select is(pg_temp.o(pg_temp.price(pg_temp.re('r3'), 'Basmati rice: Rs 80 ರಿಂದ Rs 150 ವರೆಗೆ + 5% ಜಿಎಸ್ಟಿ')), 'submitted', 'D77: Kannada range');
+select ok(pg_temp.price(pg_temp.re('r4'), 'Sona masoori: एक किलो का Rs 62') like 'ERR:%', 'D78: Hindi with the unit in front, bare: refused');
+select is(pg_temp.o(pg_temp.price(pg_temp.re('r4'), 'Sona masoori: एक किलो का Rs 62 + 5% जीएसटी')), 'submitted', 'D79: Hindi with the unit in front and the addition: told');
+select ok(pg_temp.price(pg_temp.re('r5'), 'Sona masoori: Rs 62 per kg, discount + 5% GST') like 'ERR:%', 'D80: words between the amount and the addition are still read (a discount)');
 
 -- ===== E. the hold reason of a price reply reaches the waiting message =====
 create temp table he (k text primary key, id uuid);
