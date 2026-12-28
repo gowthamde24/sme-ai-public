@@ -149,6 +149,8 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
         seconds, _, calls = rest.partition("|")
         first = "A caller could not get through." if why == "not_through" else f"A caller hung up after {'1 second' if seconds in ('', '0', '1') else f'{seconds} seconds'}."
         return f"{first}{f' They called {calls} times.' if calls not in ('', '1') else ''} Call them from your phone, then mark it done."
+    if kind == "refusal_to_check":   # (no recording is kept: it is read, not listened to)
+        return "Perhaps they asked not to be called. Read that part of the call, then choose. Until then we do not call them automatically."
     if kind == "person_requested":
         return "A caller asked to talk to a person. Call them back, then mark it done."
     if kind == "fees_overdue":

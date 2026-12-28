@@ -421,6 +421,7 @@ POST /v1/tenants/{tenant_id}/calls/{call_id}/correction
 POST /v1/tenants/{tenant_id}/calls/{call_id}/handled
 POST /v1/tenants/{tenant_id}/calls/{call_id}/hang-up
 GET /v1/tenants/{tenant_id}/calls/{call_id}/lines
+POST /v1/tenants/{tenant_id}/calls/{call_id}/refusal-answer
 POST /v1/tenants/{tenant_id}/calls/{call_id}/whisper
 GET /v1/tenants/{tenant_id}/campaigns
 GET /v1/tenants/{tenant_id}/campaigns/{campaign_id}

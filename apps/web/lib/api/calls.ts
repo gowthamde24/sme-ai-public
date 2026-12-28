@@ -98,7 +98,8 @@ export type Captured = Readonly<Record<string, string>>;
 export type Correction = { summary: string | null; captured: Captured; note: string | null; correctedAt: string };
 /** A line of what was said; `textEn` = the same line in English (the API's `text_en`; null when the line is English or not translated yet). */
 export type TranscriptLine = { who: "assistant" | "caller"; text: string; t: number; textEn: string | null };
-export type CallDetail = CallRow & { /** The checked answers with their question words (Owner, Admin, Sales; absent or null = none, or the API is without it). */ answersLabelled?: LabelledAnswer[] | null; summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField; /** The saved person of this call (27 Dec 2026); null = nobody is saved; undefined = the API did not send the field. */ contactId?: string | null };
+export type CallDetail = CallRow & { /** The checked answers with their question words (Owner, Admin, Sales; absent or null = none, or the API is without it). */ answersLabelled?: LabelledAnswer[] | null; summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField; /** The saved person of this call (27 Dec 2026); null = nobody is saved; undefined = the API did not send the field. */ contactId?: string | null; /** C1's `refusal_check` (docs/contracts/refusal-to-check.md, 27 Dec 2026): "did they ask not to be called?"; null or absent for nearly every call (and an API without it) */ refusalCheck?: RefusalCheck | null };
+export type RefusalCheck = { state: "open" | "asked" | "fine"; /** which line of the transcript it is about (from 0); null = not known: the whole call is to be read */ line: number | null; /** true: no automatic call goes to this number now */ holdsCalls: boolean; /** C1 `calls_now`: held | listed | free | no_number; null = the API does not send it (older API: the screens say what they said before) */ callsNow: "held" | "listed" | "free" | "no_number" | "no_consent" | null; /** C1 `people` (28 Dec): the names of the saved people an answer is about (empty for an unsaved caller); with more than one, all are named beside the buttons and in the second question */ people: string[]; /** false for Sales: the state is shown, no buttons */ canAnswer: boolean; answeredAt: string | null };
 /** One checked answer of a call to the job's own question (C1's `answers_labelled`, qualification.md): the owner's question words as they were AT THE CALL, the kind, the answer and (a number) its unit. Only the questions that got an answer. */
 export type LabelledAnswer = { key: string; text: string; type: "choice" | "number" | "yesno" | "text"; value: string | number | boolean; unit: string | null };
 export type CallsPage = { items: CallRow[]; nextCursor: string | null; pollAfterS: number };
@@ -186,6 +187,11 @@ function parseLabelled(v: unknown): LabelledAnswer[] | null {
   });
   return out.length > 0 ? out.slice(0, 8) : null;
 }
+export function parseRefusalCheck(v: unknown): RefusalCheck | null {
+  if (!isRecord(v) || (v.state !== "open" && v.state !== "asked" && v.state !== "fine")) return null;
+  const line = typeof v.line === "number" && Number.isInteger(v.line) && v.line >= 0 && v.line < 10_000 ? v.line : null;
+  return { state: v.state, line, holdsCalls: v.holds_calls === true, callsNow: v.calls_now === "held" || v.calls_now === "listed" || v.calls_now === "free" || v.calls_now === "no_number" || v.calls_now === "no_consent" ? v.calls_now : null, people: Array.isArray(v.people) ? v.people.filter((x): x is string => typeof x === "string" && x.trim() !== "").slice(0, 20).map((x) => x.slice(0, 200)) : [], canAnswer: v.can_answer === true, answeredAt: iso(v.answered_at) };
+}
 export function parseCallDetail(json: unknown, callId: string): CallDetail {
   const row = parseCallRow(json);
   if (!row || row.id !== callId || !isRecord(json)) throw new ApiContractError("Unexpected call body.");
@@ -203,6 +209,7 @@ export function parseCallDetail(json: unknown, callId: string): CallDetail {
     correction: c && correctedAt ? { summary: shortText(c.summary, 600), captured: captured(c.captured), note: shortText(c.note, 300), correctedAt } : null,
     ...("call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
     answersLabelled: parseLabelled(json.answers_labelled),
+    refusalCheck: parseRefusalCheck(json.refusal_check),
     ...("contact_id" in json ? { contactId: typeof json.contact_id === "string" && isCanonicalUuid(json.contact_id) ? json.contact_id : null } : {}),
   };
 }

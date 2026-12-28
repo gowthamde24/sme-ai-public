@@ -6,6 +6,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections.abc import Callable
+from datetime import datetime
 from functools import partial
 from typing import Any
 
@@ -17,6 +18,8 @@ from app.telephony import fact_pack as fp
 from app.telephony import persona
 from tests.test_fact_pack_room import NAMES, NOTES, SHOP, of
 from tests.test_notes_call_fit import _Repo
+
+NOW = datetime(2026, 12, 28, 11, 0, tzinfo=fp.IST)   # two packs that are compared say the same "right now"
 
 
 def lists(*names: str, title: str = "Sarees", total: int | None = None) -> dict[str, Any]:
@@ -87,7 +90,7 @@ def test_no_line_of_today_is_lost_to_a_name(notes: str, shop: str, names: int) -
     """The firm rule: whatever a call gets without the names, it gets with them, word for word; the names give way."""
     assert 2500 <= len(NOTES_3000[notes]) <= 4500
     raw = {**SHOPS[shop], "notes": NOTES_3000[notes]}
-    before, after = fp.build(raw), fp.build({**raw, "list_names": [lists("Sarees, all collections", *(f"{n} {i}" for i in range(names // 18 + 1) for n in NAMES), total=names)]})
+    before, after = fp.build(raw, now=NOW), fp.build({**raw, "list_names": [lists("Sarees, all collections", *(f"{n} {i}" for i in range(names // 18 + 1) for n in NAMES), total=names)]}, now=NOW)
     assert [f for f in after.facts if f["kind"] != "names"] == list(before.facts), "nothing lost, nothing changed, the same order"
     assert after.allowed_paise == before.allowed_paise
     assert before.tokens + 60 <= after.tokens <= fp.MAX_TOKENS_WITH_NAMES
@@ -238,7 +241,7 @@ def test_a_count_or_an_amount_typed_into_a_name_is_not_said(name: str, said: str
 
 
 def test_without_the_key_nothing_changes_and_an_odd_one_is_no_line() -> None:
-    assert fp.build(SHOP).facts == fp.build({**SHOP, "list_names": []}).facts
+    assert fp.build(SHOP, now=NOW).facts == fp.build({**SHOP, "list_names": []}, now=NOW).facts
     for odd in ("x", [None], [{"list": "A"}], [{"list": "A", "total": 3, "names": [None, " "]}]):
         assert of(fp.build({"list_names": odd}), "names") == []
     assert fp.build(SHOP).list_items == len(of(fp.build(SHOP), "item"))

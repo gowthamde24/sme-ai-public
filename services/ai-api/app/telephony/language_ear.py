@@ -85,7 +85,11 @@ OPENS_APART_S = 0.3        # ... and never within this of any other one, also an
 GIVE_WAY_S = 1.0           # how long it waits for such a moment (its audio is kept) before it leaves the turn out
 PREROLL_S = 0.6            # the audio before the recogniser's "speech started" that belongs to the first word
 KEEP_S = 8.0               # the most audio of a turn's earlier pieces that is given to the detector with the last one
-LEFTOVER_S = 1.0           # at the end of the call: how long a detector that is still at work may take, for a last "do not call me"
+LEFTOVER_S = 3.0           # after the call (they hung up, or our goodbye was played in full; the reply to nobody waits for it): how long a detector that is still at work may take, for a last "do not call me". It gives up by itself FINISH_S after the turn (27 Dec 2026)
+LEFTOVER_OPEN_S = 1.0      # ... of which so much with the line still open when WE ended the call; then the line is closed, so that the caller does not listen to silence
+LOUD = 400                 # a sound this loud (rms), for ...
+LOUD_S = 0.5               # ... this long, that the call's own recogniser did not even notice as speech, is given to the detector for a "do not call me" (27 Dec 2026) ...
+UNNOTICED = 3              # ... at most this often in a call (a noisy street costs no more than that)
 RATE = 16000
 _GAP = b"\0" * int(0.1 * RATE) * 2
 
@@ -194,7 +198,11 @@ class _Piece:
         self.heard: Heard | None = None   # everything up to and with this piece, as the detector heard it
         self.before: list[tuple[int, int]] = []   # how many words each of the earlier turns in it has: as the detector read it by itself, and as the call's own recogniser did (0: nothing)
         self.said_once = False            # joined: a turn in it holds a "do not call me", or a language is named
+        self.aside = False                # the call's own recogniser wrote nothing of it: it is no part of the turn, says nothing about the language, and only a "do not call me" in it counts, at the end of the call
+        self.refusal: Heard | None = None # joined: a "do not call me" in it that hearing this turn by itself has not confirmed or explained yet (LanguageEar.leftover)
         self.joined = False               # ... with earlier turns before it: it says which language is spoken, and its words are never the caller's words of this turn
+        self.recent: deque[bytes] = deque()   # the last KEEP_S of a listening in which nobody has been noticed to speak
+        self._recent_bytes = 0
         self._before: deque[bytes] = deque()
         self._before_bytes = 0
 
@@ -203,6 +211,10 @@ class _Piece:
             self.audio += frame
             self.queue.put_nowait(frame)
             return
+        self.recent.append(frame)
+        self._recent_bytes += len(frame)
+        while self._recent_bytes > int(KEEP_S * RATE) * 2:
+            self._recent_bytes -= len(self.recent.popleft())
         self._before.append(frame)
         self._before_bytes += len(frame)
         while self._before_bytes - len(self._before[0]) >= int(PREROLL_S * RATE) * 2:
@@ -215,6 +227,16 @@ class _Piece:
             if first:
                 self.audio += first
                 self.queue.put_nowait(first)
+
+    def unnoticed(self) -> bool:
+        """Nobody was noticed to speak, and yet there is a sound as long and loud as words: it is given to the detector."""
+        step = int(0.02 * RATE) * 2
+        pcm = b"".join(self.recent)
+        if self.spoke.is_set() or sum(rms(pcm[i : i + step]) >= LOUD for i in range(0, len(pcm), 2 * step)) * 0.04 < LOUD_S:   # (every second one: the call waits for this)
+            return False
+        self._before = deque([speech_only(pcm)])
+        self.speech()
+        return True
 
     def end(self) -> None:
         self.speech()   # (a recogniser that gave words without saying that speech had started)
@@ -234,6 +256,7 @@ class _Turn:
     opened: bool = False             # a detector was connected for it
     counted: bool = False            # it uses up one of MAX_LISTENED
     n: int = 0                       # which turn of the call; 0: it is not over yet
+    answered: bool = False           # its detector wrote something down
 
     @property
     def heard(self) -> Heard | None:
@@ -394,6 +417,23 @@ def stop_in_one_turn(text: str, before: list[tuple[int, int]], last: int | None 
     return next((part for part in parts if part and triggers.refusal_kind(part) == "stop"), None)
 
 
+def unsettled_refusal(text: str, end: str, before: list[tuple[int, int]]) -> str | None:
+    """Joined words with a refusal in them, whose newest turn cannot be heard by itself: is it one that a person should look at? Where the detector has read every earlier turn by itself, only what lies within ONE turn ("I do not
+    want it" + "I will call" were each heard, and are none); else nobody knows whose words it is made of, and it counts (`end`: about_calls)."""
+    from app.telephony import triggers
+
+    if triggers.refusal_kind(end) is None:
+        return None
+    if not before or not all(read for read, _ in before):
+        return end
+    words, cut = text.split(), 0
+    for read, _ in (*before, (len(text), 0)):
+        if triggers.refusal_kind(part := " ".join(words[cut : cut + read])) is not None:
+            return part
+        cut += read
+    return None
+
+
 def speech_only(pcm: bytes, *, end: bool = True) -> bytes:
     """The audio from the first sound to the last (`end=False`: to its end), with a tenth of a second on each side."""
     step = int(0.02 * RATE) * 2
@@ -414,6 +454,7 @@ class LanguageEar:
         self._left = turns
         self.turns_over = 0
         self.needed: Callable[[], bool] = lambda: False   # a "do not call me" is open (just asked about, or not acted on yet): the caller's next words are listened to, and waited for, in any language
+        self.gone: Callable[[], bool] = lambda: False     # the call is over
         self._failed = False      # refused or broken in this turn: not tried again before the next one
         self._again = False       # the next connection is a new try after a failure
         self._now = _Turn()
@@ -438,6 +479,10 @@ class LanguageEar:
         self._en_gaps = 0            # short "en" readings in a row inside a run
         self._home_run = 0           # sure turns in the line's language in a row while away from it (two of them with everyday words bring the call home)
         self._relistens = 0
+        self._unsettled: list[tuple[_Turn, Heard]] = []   # a "do not call me" in joined words whose turn could not be heard by itself: for the end of the call only, the live call knows nothing of it
+        self._written: set[int] = set()   # the turns of which the detector wrote something down (wrote())
+        self._unnoticed = 0               # listenings given to the detector although the call's own recogniser noticed no speech (at most UNNOTICED)
+        self._at_work: dict[asyncio.Future[None], tuple[_Turn, _Piece]] = {}
         self._tasks: set[asyncio.Future[None]] = set()
         self.no_speech = 0    # of `no_answer`: the service noticed no speech in the sound at all (the others: speech, but no words)
         self.slowest_ms = 0   # the longest a detector took after the caller's turn was over
@@ -479,11 +524,21 @@ class LanguageEar:
         turn.open.add(task)
         self._tasks.add(task)
         task.add_done_callback(turn.open.discard)
-        task.add_done_callback(lambda done: None if done.cancelled() else self._note_done(turn))
+        task.add_done_callback(lambda done: None if done.cancelled() or piece.aside else self._note_done(turn))
         task.add_done_callback(self._tasks.discard)
+        self._at_work[task] = (turn, piece)
+        task.add_done_callback(lambda done: self._at_work.pop(done, None) and None)
 
         def drop() -> None:
-            task.cancel()
+            """The call's own recogniser wrote nothing in this listening. If somebody spoke in it, the detector finishes it, beside the turn: no reply waits for it (27 Dec 2026: a "do not call me" that only the detector understood)."""
+            if not piece.spoke.is_set() and self._unnoticed < UNNOTICED:
+                self._unnoticed += piece.unnoticed()
+            if piece.spoke.is_set():
+                piece.aside = True
+                turn.open.discard(task)
+                piece.end()
+            else:
+                task.cancel()
             if piece in turn.pieces:
                 turn.pieces.remove(piece)
 
@@ -491,6 +546,8 @@ class LanguageEar:
 
     def _earlier(self, turn: _Turn, piece: _Piece) -> bytes:
         """The earlier pieces of the same turn (the caller paused in the middle): the detector hears all of the turn, so its last answer speaks for all of it."""
+        if piece.aside:
+            return b""
         parts = [speech_only(bytes(p.audio)) for p in turn.pieces[: turn.pieces.index(piece)] if p.audio]
         audio = b"".join(part + _GAP for part in parts)
         if self.decides and self._undecided and not self.needed():   # (a "do not call me" is open: its answer is heard by itself)
@@ -548,7 +605,7 @@ class LanguageEar:
 
         async def alone() -> AsyncIterator[bytes]:
             """This turn once more, without the earlier ones."""
-            audio = b"".join(speech_only(bytes(p.audio)) + _GAP for p in turn.pieces[: turn.pieces.index(piece) + 1] if p.audio)
+            audio = b"".join(speech_only(bytes(p.audio)) + _GAP for p in ([piece] if piece.aside else turn.pieces[: turn.pieces.index(piece) + 1]) if p.audio)
             audio += bytes(max(int(LAST_QUIET_S * RATE) * 2, int(DECIDE_S * RATE) * 2 - len(audio)))
             for at in range(0, len(audio), 3200):
                 yield billed(audio[at : at + 3200])
@@ -577,7 +634,15 @@ class LanguageEar:
 
         async def read() -> None:
             async for heard in hear(frames()):
-                piece.heard = heard
+                if piece.aside:
+                    part = about_calls(heard.text) if piece.joined else heard.text
+                    refusal = None if part is None else unsettled_refusal(heard.text, part, piece.before)
+                    if refusal is not None:
+                        piece.refusal = Heard(heard.language, None, refusal)
+                    continue
+                piece.heard, turn.answered = heard, True
+                if turn.n:
+                    self._written.add(turn.n)
                 if not piece.joined:
                     self._unread.append((turn, heard))
                     continue
@@ -585,9 +650,11 @@ class LanguageEar:
                 # it? Then this turn is heard once more by itself, and that counts. Of the joined words only a CLEAR "do not call me" within one turn's words is kept, as an unsure one (asked about, never dropped): until, or
                 # unless, the turn by itself says something about calls. ("I do not want it" + "I will call" is no refusal: second review)
                 piece.said_once = bool(language_rule.names_one(heard.text))
-                if about_calls(heard.text) is None:
+                if (part := about_calls(heard.text)) is None:
                     continue
                 kept = self._keep_stop(piece, turn, heard, None, None)
+                if (refusal := unsettled_refusal(heard.text, part, piece.before)) is not None:   # (27 Dec 2026: it was lost when the turn could not be heard by itself in time)
+                    piece.refusal = Heard(heard.language, None, refusal)
                 if not await self._may_open():
                     continue
                 async for again in hear(alone()):
@@ -596,6 +663,8 @@ class LanguageEar:
                     else:
                         kept = self._keep_stop(piece, turn, heard, len(again.text.split()), kept)   # (a stop that is not in this turn was said in an earlier one)
                     self._unread.append((turn, again))
+                    if kept is not None or triggers.refusal_kind(again.text) is not None or all(by_the_detector for by_the_detector, _ in piece.before):
+                        piece.refusal = None   # (else an earlier turn that the detector has never read by itself is in there: it may have been said in that one)
 
         reading: asyncio.Future[Any] | None = None
         ending: asyncio.Future[Any] | None = None
@@ -630,6 +699,9 @@ class LanguageEar:
             for fut in (reading, ending):
                 if fut is not None:
                     fut.cancel()
+            if piece.refusal is not None:   # (too late, no free moment, no answer, or a failure)
+                self._unsettled.append((turn, piece.refusal))
+                piece.refusal = None
 
     def _note_done(self, turn: _Turn) -> None:
         turn.done_at = asyncio.get_running_loop().time()
@@ -733,6 +805,8 @@ class LanguageEar:
         turn.own, turn.n, turn.over_at = own, self.turns_over, asyncio.get_running_loop().time()
         turn.counted = bool(turn.pieces) and (turn.opened or bool(turn.open))
         self._listened += turn.counted
+        if turn.answered:
+            self._written.add(turn.n)
         turn.away = current is not None and current != self._home
         if not turn.away and not self.decides:
             self._left = max(0, self._left - 1)
@@ -1044,11 +1118,25 @@ class LanguageEar:
             self._relistens += 1
             self._left = self._turns
 
-    async def leftover(self) -> tuple[Late, ...]:
-        """The call is over: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn."""
+    async def settle(self, wait_s: float) -> None:
+        """After the call: a detector that is still at work may finish. Nothing is read or given up here; leftover() does that."""
         if self._tasks:
-            await asyncio.wait(set(self._tasks), timeout=LEFTOVER_S)
-        return self._take(None)[1]
+            await asyncio.wait(set(self._tasks), timeout=wait_s)
+
+    async def leftover(self, wait_s: float = LEFTOVER_S) -> tuple[Late, ...]:
+        """After the call: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn. Also every refusal in joined words that could not be
+        heard again by itself, as an unsure one; one that is still being heard again when the wait is over too."""
+        await self.settle(wait_s)
+        unsettled, self._unsettled = self._unsettled, []
+        for turn, piece in self._at_work.values():
+            if piece.refusal is not None:
+                unsettled.append((turn, piece.refusal))
+                piece.refusal = None
+        return (*self._take(None)[1], *(Late(t.n or self.turns_over + 1, t.own, h) for t, h in unsettled))
+
+    def wrote(self, n: int) -> bool:
+        """After leftover(): did the detector write down anything of this turn of the call? (The last one may have ended with the call, before verdict() was asked.)"""
+        return n in self._written or (n == self.turns_over + 1 and self._now.answered)
 
     async def close(self) -> None:
         tasks = list(self._tasks)
@@ -1097,6 +1185,9 @@ class _Beside:
                     piece = None
                 yield ev
         finally:
-            if piece is not None:
-                drop()   # no words in this listening (a pause that was waited out): nothing to detect
+            if piece is not None and piece.spoke.is_set() and self._ear.gone():
+                if not over:
+                    piece.end()   # they hung up before the call's own recogniser had finished the words: they are a turn all the same (27 Dec 2026: a real call)
+            elif piece is not None:
+                drop()   # no words in this listening (a pause that was waited out)
             await events.aclose()  # type: ignore[attr-defined]

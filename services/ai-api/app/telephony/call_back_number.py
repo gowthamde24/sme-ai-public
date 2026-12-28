@@ -105,11 +105,14 @@ class NumberKeeper:
         if self._number is None:
             log.info("call_back_number kept=no why=hidden")
             return False
-        try:
-            kept = bool(self._store.keep_call_back_number(self._tenant, call_id, self._number, self._keys(self._number) if self._keys is not None else None))
-        except Exception as exc:  # noqa: BLE001 - never breaks the call; only the class is logged
-            log.error("call_back_number kept=no why=%s", exc.__class__.__name__)
-            return False
+        for last in (False, True):   # once more when it fails: without the number a call back is lost, and "did they ask not to be called?" holds no call back
+            try:
+                kept = bool(self._store.keep_call_back_number(self._tenant, call_id, self._number, self._keys(self._number) if self._keys is not None else None))
+                break
+            except Exception as exc:  # noqa: BLE001 - never breaks the call; only the class is logged
+                log.log(logging.ERROR if last else logging.WARNING, "call_back_number kept=no why=%s", exc.__class__.__name__)
+                if last:
+                    return False
         log.info("call_back_number kept=%s", "yes" if kept else "no")
         return kept
 

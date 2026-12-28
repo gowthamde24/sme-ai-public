@@ -20,6 +20,8 @@ import type { AskConfirmation } from "../../visits/ConfirmationBox";
 import type { SlotsResult } from "../../visits/actions-types";
 import { quietButton } from "@/components/v2/quiet-button";
 import type { VisitAsked } from "@/lib/calls/visit-asked";
+import type { RefusalCheck as RefusalCheckData } from "@/lib/api/calls";
+import { RefusalCheck, type RefusalProps } from "./RefusalCheck";
 
 export type Line = { who: "assistant" | "caller"; text: string; textEn: string | null };
 export type IslandsProps = {
@@ -41,6 +43,9 @@ export type IslandsProps = {
   teach: TeachActions | null;
   /** Owner and Admin: record that someone complained (finished calls only); null = not drawn */
   complaint?: ReportComplaint | null;
+  /** "Did they ask not to be called?" (C1, 27 Dec 2026): the call's `refusal_check` and the bound answer (Owner, Admin); null/absent = nothing drawn */
+  refusalCheck?: RefusalCheckData | null;
+  refusal?: RefusalProps["answer"];
   liveControls: Omit<LiveControlsProps, "words"> | null;
   /** "Book this visit" (C1, 22 Dec 2026): the call's `visit_asked`, the caller's name to prefill, and the bound actions (null for a role that may not book). null = the API sent no `visit_asked`: nothing new is drawn. */
   bookVisit?: { asked: VisitAsked; name: string | null; book: BookFromCall | null; slots: ((date: string) => Promise<SlotsResult>) | null; confirmation?: AskConfirmation } | null;
@@ -62,6 +67,11 @@ const b2 = `${quietButton} grow whitespace-nowrap`;
 export function PanelIslands(p: IslandsProps) {
   return (
     <div className="@container" data-part="call-islands">
+      {p.refusalCheck && !p.live ? (
+        <div className="px-2 pb-3 md:px-4">
+          <RefusalCheck words={p.words} check={p.refusalCheck} answer={p.refusal ?? null} />
+        </div>
+      ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 px-2 pb-4 md:px-4 @4xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4 @4xl:col-start-2 @4xl:row-start-1" data-part="call-side">
           {p.live && p.liveControls ? <LiveControls words={p.words} {...p.liveControls} /> : null}
@@ -92,6 +102,11 @@ function Talk({ p }: { p: IslandsProps }) {
   const [full, setFull] = React.useState(false);
   const [active, setActive] = React.useState<number | null>(null);
   const boxId = React.useId();
+  // "Did they ask not to be called?": the line to read is marked and brought into view (the words there may look harmless: it is often the second recogniser that heard it)
+  const mark = !p.live && p.refusalCheck?.state === "open" ? p.refusalCheck.line : null;
+  React.useEffect(() => {
+    if (mark !== null) document.querySelector(`[data-part="call-lines"] [data-line="${mark}"]`)?.scrollIntoView({ block: "center" });
+  }, [mark]);
   const has = lines !== null && lines.length > 0;
   const long = has && !p.live && isLong(lines);
   const title = t(p.live ? "calls6.tr.live" : "calls6.tr.title");
@@ -122,7 +137,7 @@ function Talk({ p }: { p: IslandsProps }) {
               const on = active === i;
               const show = mayTeach ? () => setActive(i) : undefined;
               return (
-                <li key={i} data-who={l.who} onMouseEnter={show} onFocus={show} onClick={show} onMouseLeave={mayTeach ? () => setActive((v) => (v === i ? null : v)) : undefined} className={`flex min-w-0 flex-wrap items-center gap-x-2 ${ours ? "flex-row-reverse" : ""}`}>
+                <li key={i} data-who={l.who} data-line={i} data-mark={mark === i ? "1" : undefined} onMouseEnter={show} onFocus={show} onClick={show} onMouseLeave={mayTeach ? () => setActive((v) => (v === i ? null : v)) : undefined} className={`flex min-w-0 flex-wrap items-center gap-x-2 ${ours ? "flex-row-reverse" : ""}`}>
                   <div className={`max-w-[86%] rounded-xl px-3 py-2 shadow-[0_1px_0_rgba(0,0,0,0.08)] [overflow-wrap:anywhere] sm:max-w-[72%] ${ours ? "bg-(--chat-out) text-(--chat-out-ink)" : "bg-(--chat-in) text-(--chat-in-ink)"}`}>
                     <span className="sr-only">{ours ? t("calls6.tr.assistant") : p.speaker}: </span>
                     <span lang={!ours && p.language ? p.language : undefined}>{l.text}</span>

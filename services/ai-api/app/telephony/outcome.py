@@ -36,6 +36,7 @@ MAX_RUPEES = 10_000_000        # an amount above one crore rupees is not a price
 QUESTION_TYPES = ("text", "amount", "date", "yesno", "choice", "number")   # choice and number: a job's own qualification questions (docs/contracts/qualification.md)
 # what a person of the business still has to do after an incoming call (25 Dec 2026), for every kind of business: why, and the word Today knows for it (phone_calls.follow_up; its list is closed)
 OWED_REASONS = {"question": "question", "visit": "question", "booking": "question", "person": "asked_to_be_called", "complaint": "asked_to_be_called", "urgent": "asked_to_be_called"}
+REFUSAL_KEY = "refusal_to_check"   # the open question "did they ask not to be called?" on its way to the database: the line of the transcript, or "?"; only `mark_follow_up` writes it
 OWED_KEY = "next_step"   # captured.next_step (what), _reason, _day, _time: only `mark_follow_up` writes them
 WHATSAPP_WORDS = ("asked", "agreed")   # captured.whatsapp: the customer asked for something on WhatsApp, or agreed to WhatsApp when they could not talk (call first)
 
@@ -52,7 +53,8 @@ class CallOutcome:
     transcript: list[dict[str, Any]] = field(default_factory=list)
     cost_paise: int = 0
     do_not_call: bool = False             # the caller asked not to be called again: the caller of this module adds them to the suppression list
-    do_not_call_unsure: bool = False      # it could not be made sure (asked once, no clear answer): on the list all the same, but the Owner can take it off after looking
+    do_not_call_unsure: bool = False      # perhaps they asked it, and it is not sure. Alone: NOT on the list (27 Dec 2026), the call ends as every other one and carries one question for the Owner (docs/contracts/refusal-to-check.md); nobody is called by itself until it is answered. With do_not_call: we told them "we will not call you again", so they are on the list, as an entry the Owner can take off after looking
+    refusal_line: int | None = None       # which line of the transcript that question is about (None: not known)
     handover: bool = False                # the caller pressed 1 / asked for a person: the team is told
     visit_wish: bool = False              # the caller asked for a visit on a day or at a time we did not offer (a later date): somebody gets back to them. Not stored: `mark_follow_up` makes the to-do of it
     owed: dict[str, str] = field(default_factory=dict)   # what somebody of the business still has to do, as the summary read it (what, reason, day, time). Not stored: `mark_follow_up` makes the to-do of it
@@ -168,7 +170,7 @@ def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None)
     (25 Dec 2026) Owed when the summary says so (`owed`, in whatever words and for whatever business) OR the word lists heard a promise: a to-do too many is acceptable, one too few is not. What is owed is written beside it."""
     from app.telephony import general_rules, promises
 
-    captured = {k: v for k, v in result.captured.items() if k != "follow_up" and not k.startswith(OWED_KEY)}
+    captured = {k: v for k, v in result.captured.items() if k not in ("follow_up", REFUSAL_KEY) and not k.startswith(OWED_KEY)}
     counts = direction == "inbound" and not result.do_not_call and result.category != "do_not_call"
     settled = captured.get("visit_change") in VISIT_SETTLED   # (visit_change.py: done, or it waits on Today by itself: "the team will confirm" is no second to-do)
     heard = _owed_by_their_words(result.transcript, settled or "visit_at" in captured or "visit_day" in captured or result.visit_wish) if counts else {}
@@ -193,6 +195,9 @@ def mark_follow_up(result: CallOutcome, direction: str, name: str | None = None)
         captured |= {OWED_KEY + ("" if k == "what" else f"_{k}"): v for k, v in owed.items()}
         if owed["reason"] == "urgent" and result.summary:
             result.summary = f"Urgent: {result.summary}"[:MAX_SUMMARY]
+    if result.do_not_call_unsure and not result.do_not_call:   # a question of its own, beside whatever else the call left: the database takes it out of `captured` and holds automatic calls back until it is answered (20261231998861)
+        at = refusal_line(result.transcript) if result.refusal_line is None else result.refusal_line
+        captured[REFUSAL_KEY] = "?" if at is None else str(at)
     result.captured = {**captured, "follow_up": why} if why else captured
     return result
 
@@ -207,13 +212,11 @@ def deterministic(*, answered: bool, transcript: Sequence[dict[str, Any]], end_r
         return CallOutcome("voicemail", "voicemail", "no_answer", None, transcript=lines)
     if stop_requested:
         return CallOutcome("completed", end_reason or "goodbye", "negative", "do_not_call", transcript=lines, do_not_call=True)
-    if stop_unsure:
-        return CallOutcome("completed", end_reason or "goodbye", "unclear", "do_not_call", captured={"do_not_call": "not sure: please check before calling again"}, transcript=lines, do_not_call=True, do_not_call_unsure=True)
     if handover:
-        return CallOutcome("completed", end_reason or "handover", "unclear", "call_back_later", captured={"handover": "asked for a person"}, transcript=lines, handover=True)
+        return CallOutcome("completed", end_reason or "handover", "unclear", "call_back_later", captured={"handover": "asked for a person"}, transcript=lines, handover=True, do_not_call_unsure=stop_unsure)
     if not caller_lines:
-        return CallOutcome("completed", end_reason or "silence", "unclear", None, transcript=lines)
-    return CallOutcome("completed", end_reason or "goodbye", "unclear", None, transcript=lines)
+        return CallOutcome("completed", end_reason or "silence", "unclear", None, transcript=lines, do_not_call_unsure=stop_unsure)
+    return CallOutcome("completed", end_reason or "goodbye", "unclear", None, transcript=lines, do_not_call_unsure=stop_unsure)
 
 
 def _same_instant(a: str, b: object) -> bool:
@@ -550,7 +553,7 @@ def validate(raw: str) -> dict[str, Any] | None:
     captured = data.get("captured")
     if isinstance(captured, dict):
         clean = {str(k)[:30]: " ".join(str(v).split())[:MAX_CAPTURED_VALUE] for k, v in list(captured.items())[:MAX_CAPTURED_KEYS]
-                 if isinstance(k, str) and k not in ("whatsapp", "visit_wish") and not k.startswith(OWED_KEY) and isinstance(v, str | int | float) and str(v).strip()}
+                 if isinstance(k, str) and k not in ("whatsapp", "visit_wish", "do_not_call", REFUSAL_KEY) and not k.startswith(OWED_KEY) and isinstance(v, str | int | float) and str(v).strip()}
         out["captured"] = clean
     if isinstance(data.get("not_answered"), list):
         out["not_answered"] = data["not_answered"]
@@ -584,7 +587,18 @@ _UNHAPPY = re.compile(
     r"\b(?:refund\w*|money|cheat\w*|thie(?:f|ves)|fraud\w*|useless|complain\w*|promis\w*|(?:call|phone)\s+(?:me\s+)?back|broken|damaged?|idiots?|liars?)\b"
     r"|డబ్బు|రిఫండ్|రీఫండ్|మోసం|దొంగ|కంప్లైంట్|ఫిర్యాదు|పాడై|పనికిరా|పైసలు|पैसे|पैसा|रिफंड|रिफ़ंड|धोखा|चोर|शिकायत|कंप्लेंट|बेकार|खराब|ख़राब|ದುಡ್ಡು|ಹಣ|ರಿಫಂಡ್|ಮೋಸ|ಕಳ್ಳ|ದೂರು|ಕಂಪ್ಲೇಂಟ್|ಹಾಳಾ", re.IGNORECASE)
 _FINISHED = re.compile(r"[.!?।][\s\"')]*$")
-ASK_FIRST = "May have asked not to be called: read the call first"
+
+
+def refusal_line(transcript: Sequence[dict[str, Any]], quote: object = None) -> int | None:
+    """The caller's last line that reads like a "do not call me", or the one the summary quoted."""
+    from app.telephony import triggers
+
+    said = [(i, str(t.get("text", ""))) for i, t in enumerate(transcript) if t.get("who") == "caller"]
+    words = _plain(str(quote or ""))
+    for fits in (lambda s: triggers.refusal_kind(s) is not None, lambda s: len(words) >= 4 and words in _plain(s), triggers.refusal_hint):
+        if (found := next((i for i, text in reversed(said) if fits(text)), None)) is not None:
+            return found
+    return None
 
 
 def _asked_not_to_be_called(transcript: Sequence[dict[str, Any]], quote: object) -> str:
@@ -625,16 +639,22 @@ async def from_model(llm: StreamingLlm, model: str, base: CallOutcome, language:
     if "outcome" in data:
         base.outcome = data["outcome"]
     unconfirmed = False
+    if base.do_not_call_unsure and base.refusal_line is None:
+        base.refusal_line = refusal_line(base.transcript, data.get("stop_words"))
     if data.get("category") == "do_not_call":
         heard = _asked_not_to_be_called(base.transcript, data.get("stop_words"))
-        if heard == "maybe" and not owed:   # an outgoing call: on the list as "not sure", nobody dials again before the Owner has looked
-            base.do_not_call_unsure = True
-            base.captured = {**base.captured, "do_not_call": "not sure: please check before calling again"}
-        elif heard != "yes":   # (25 Dec 2026) an angry caller and one who wanted a refund were put on the do-not-call list, and nobody heard of their complaint: a person reads the call and decides
+        if heard == "yes" and base.do_not_call_unsure:   # the call itself found it unsure (heard both ways, or asked about and not answered): never more than that
+            heard = "maybe"
+        if heard != "yes":   # (25 Dec 2026) an angry caller and one who wanted a refund were put on the do-not-call list, and nobody heard of their complaint: a person reads the call and decides
             del data["category"]
-            unconfirmed = True
-            if owed:
-                base.owed = {"reason": "complaint" if heard == "no" else "question", **base.owed, "what": "; ".join(x for x in (ASK_FIRST, base.owed.get("what")) if x)}
+            unconfirmed = heard == "no"
+            if not owed:   # an outgoing call: the time for the next one is the team's to choose
+                data.pop("callback_at", None)
+            base.do_not_call_unsure = True
+            if base.refusal_line is None:
+                base.refusal_line = refusal_line(base.transcript, data.get("stop_words"))
+            if owed and (heard == "no" or any(_UNHAPPY.search(line) for line in said)):   # the complaint is somebody's to answer, whatever the question about calling comes to
+                base.owed = {"what": "They were not happy: read the call", **base.owed, "reason": "complaint" if base.owed.get("reason") in (None, "question") else base.owed["reason"]}
     if "category" in data:
         base.category = data["category"]
         if data["category"] == "wrong_person":   # the right number, a person who may not hear it: the call did not reach its goal
@@ -649,8 +669,7 @@ async def from_model(llm: StreamingLlm, model: str, base: CallOutcome, language:
         base.do_not_call, base.callback_at = True, None
     if data.get("captured"):
         base.captured = {**base.captured, **data["captured"]}
-    if unconfirmed and not owed:   # an outgoing call: not on the list, but marked, and never dialled again by itself (the dialler takes a call without a decision for "try again")
-        base.captured = {**base.captured, "do_not_call": ASK_FIRST}
+    if unconfirmed and not owed:   # an outgoing call with an angry person: never dialled again by itself (the dialler takes a call without a decision for "try again")
         base.outcome, base.category, base.callback_at = "negative", "not_interested", None
     if questions and "answers_raw" in data:
         base.answers, base.answers_how = clean_answers(questions, data["answers_raw"], base.transcript, today)

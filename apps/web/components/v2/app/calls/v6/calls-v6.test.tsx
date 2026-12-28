@@ -278,6 +278,13 @@ describe("Edit name on an opened call", () => {
     rerender(panel());
     expect(screen.queryByRole("button", { name: "Edit name" })).toBeNull();
   });
+  it("and the refusal question stands on the same opened call, naming the caller by the (corrected) name", () => {
+    const withCheck = { ...DETAIL, refusalCheck: { state: "open" as const, line: null, holdsCalls: true, callsNow: null, people: [], canAnswer: true, answeredAt: null } };
+    render(panel({ call: withCheck, editName: <button type="button">Edit name</button>, refusal: async () => ({ ok: true as const, answer: "fine" as const, onDoNotCall: false }), words: { ...W, ...wordsFor("en", ["calls6.refusal."]) } }));
+    expect(screen.getByRole("button", { name: "Edit name" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "They asked not to be called" })).toBeInTheDocument();
+    expect(screen.getByText(`This is about: ${DETAIL.who}.`)).toBeInTheDocument();
+  });
 });
 
 describe("Book this visit in the panel (C1, 22 Dec 2026)", () => {
