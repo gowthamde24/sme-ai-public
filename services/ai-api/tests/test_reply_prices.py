@@ -88,6 +88,7 @@ def test_what_asks_for_no_price_reads_none(text: str) -> None:
     "ఫీజు కట్టాను, రసీదు పంపండి", "చీర చిరిగింది, ధర ఎంత", "తిరిగి ఇస్తాను, ధర ఎంత", "డీలర్ ధర ఎంత", "నిన్న కొన్నాను, ధర ఎంత", "ధర ఎందుకు పెరిగింది", "తప్పు చీర వచ్చింది ధర ఎంత",
     "फीस भर दी, रसीद भेजो", "साड़ी फटी है, कीमत क्या थी", "वापस करना है, रेट क्या है", "डीलर रेट क्या है", "रेट मत भेजो", "दाम नहीं चाहिए", "गलत साड़ी आई, कीमत बताओ",
     "ಫೀಸ್ ಕಟ್ಟಿದ್ದೇನೆ, ರಸೀದಿ ಕಳಿಸಿ", "ಸೀರೆ ಹರಿದಿದೆ, ಬೆಲೆ ಎಷ್ಟು", "ವಾಪಸ್ ಕೊಡಬೇಕು, ಬೆಲೆ ಎಷ್ಟು", "ಡೀಲರ್ ಬೆಲೆ ಎಷ್ಟು", "ಬೆಲೆ ಕಳಿಸಬೇಡಿ", "ನಿನ್ನೆ ತಗೊಂಡೆ, ಬೆಲೆ ಎಷ್ಟು",
+    "फीस भर दी, फीस की रसीद", "ఫీజు కట్టేసాను", "fees submit kar di", "please rate us", "will the rates go down", "ధర చెప్పండి, ఐదు వందలకి ఇస్తారా", "dhara entha, veyyi ki istara", "कीमत बताओ, पांच सौ में दोगे", "ಬೆಲೆ ಎಷ್ಟು, ಸಾವಿರಕ್ಕೆ ಕೊಡ್ತೀರಾ", "keemat batao, hazaar mein doge",
     "fees kattanu, receipt pampandi", "dharalu pampoddu", "cheera chirigindi, dhara entha", "saree phati hai, kitne ki thi", "rate mat bhejo", "wapas karna hai, keemat batao", "bele kalisabedi", "seere haridide, bele eshtu"])
 def test_a_paid_returned_or_unwanted_price_is_no_question(text: str) -> None:
     assert not asked(text, PRICES), text
@@ -122,6 +123,30 @@ def test_when_one_row_of_a_name_may_not_be_told_no_row_of_it_is(rows: list[Any])
     assert told({"items": [*rows, one("Pipe", 300)], "ranges": []}) == ["Pipe=300"] == told({"items": [*reversed(rows), one("Pipe", 300)], "ranges": []})
     assert told({"items": [rows[0] | {"answerable": False}, one("Pipe", 300)], "ranges": [ranged("Tiles", 500, 5000)]}) == ["Pipe=300"], "no range with that name either"
     assert told({"items": [one("Tile", 1200)], "ranges": [ranged("Tile", 500, 5000)]}) == [], "a price and a range for one thing are two answers"
+
+
+@pytest.mark.parametrize(("shut", "open_"), [("Blouse Silk", "Blouse (Silk)"), ("Office Chair (Mesh)", "Office Chair Mesh"), ("Office Chair Mesh", "Office Chair (Mesh)"), ("Silk Blouses", "blouse (silk)")])
+def test_one_thing_with_and_without_brackets_is_one_name(shut: str, open_: str) -> None:
+    for rows in ([one(shut, 800, answerable=False), one(open_, 800)], [one(shut, 800, gst="extra", gst_bps=500), one(open_, 800)], [one(shut, 800), one(open_, 900)]):
+        assert told({"items": [*rows, one("Pipe", 300)]}) == ["Pipe=300"] == told({"items": [one("Pipe", 300), *reversed(rows)]})
+    assert len(told({"items": [one(shut, 800), one(open_, 800)]})) == 1
+
+
+def test_a_question_with_a_closed_name_waits() -> None:
+    shop = Prices.read({"items": [one("Chair", 900), one("Office Chair", 4000, answerable=False), one("Laptop", 45000, tax_bps=1800), one("Table", 700, two_prices=True), one("Dining Table", 9000)]})
+    assert [e.name for e in shop.entries] == ["Chair", "Dining Table"] and set(shop.closed) == {"chair office", "laptop", "table"}
+    for text in ("Office chair price?", "office chairs price", "price of a chair for my office", "Laptop price?", "laptops ka rate kya hai", "table price", "dining table and table price"):
+        assert not asked(text, shop), text
+    for text in ("chair price?", "dining table price?", "Dining Tables price"):
+        assert asked(text, shop), text
+    assert "chair office" in pick_prompt("Shop", shop.offered("price"), [], shop.closed)
+
+
+@pytest.mark.parametrize("name", ["Free Blouse", "Saree with free blouse", "ఉచిత డెలివరీ", "ఫ్రీ బ్లౌజ్", "फ्री ब्लाउज", "मुफ़्त चाय", "ಉಚಿತ ಬ್ಲೌಸ್", "Tea wa.me/91", "Saree www.shop.in", "Saree shop.com", "Tea 98 48 02 23 38", "Tea 9848022338", "Tea ౯౮ ౪౮ ౦౨ ౨౩", "Saree 20% less", "Tea me@shop"])
+def test_a_name_with_something_free_a_link_or_a_number_is_closed(name: str) -> None:
+    assert told({"items": [one(name, 80), one("Pipe", 300)]}) == ["Pipe=300"]
+    assert told({"items": [one("Tea", 20, label=name), one("Pipe", 300)]}) == ["Pipe=300"]
+    assert told({"items": [one("Freedom Shirt", 500), one("Class 10", 900), one("Bolt M8 10 mm", 20)]}) == ["Freedom Shirt=500", "Class 10=900", "Bolt M8 10 mm=20"]
 
 
 def test_the_same_row_twice_the_older_shape_and_doubtful_rows() -> None:
@@ -209,19 +234,19 @@ def test_the_list_for_the_model_has_names_and_no_amount() -> None:
 def test_only_a_sure_yes_with_ids_of_the_list_tells_a_price() -> None:
     offered = PRICES.offered("kanchi")
     ids = tuple(offered)
-    assert [e.name for e in PRICES.chosen(Pick("yes", ("p1", "p1"), other_topic=False), offered)] == ["Kanchi Pattu Saree"]
-    for pick in (None, Pick("no", ("p1",), other_topic=False), Pick("unsure", ("p1",), other_topic=False), Pick("yes", ("p1",), other_topic=True), Pick("yes", ("p1", "p99"), other_topic=False), Pick("yes", ("Kanchi Pattu Saree",), other_topic=False), Pick("yes", (), other_topic=False), Pick("yes", ids[:6], other_topic=False), Pick("yes", ("p1",), True, False)):
+    assert [e.name for e in PRICES.chosen(Pick("yes", ("p1", "p1"), other_topic=False, not_saved=False), offered)] == ["Kanchi Pattu Saree"]
+    for pick in (None, Pick("no", ("p1",), other_topic=False, not_saved=False), Pick("unsure", ("p1",), other_topic=False, not_saved=False), Pick("yes", ("p1",), other_topic=True, not_saved=False), Pick("yes", ("p1",), other_topic=False), Pick("yes", ("p1", "p99"), other_topic=False, not_saved=False), Pick("yes", ("Kanchi Pattu Saree",), other_topic=False, not_saved=False), Pick("yes", (), other_topic=False, not_saved=False), Pick("yes", ids[:6], other_topic=False, not_saved=False), Pick("yes", ("p1",), True, False, False)):
         assert PRICES.chosen(pick, offered) == (), pick
-    general = PRICES.chosen(Pick("yes", (), True, False), offered)
+    general = PRICES.chosen(Pick("yes", (), True, False, False), offered)
     assert 2 <= len(general) <= 5 and sum(e.amounts for e in general) <= 6
     made = PRICES.reply("your prices?", general, general=True)
     assert made is not None and made.text.startswith("Hello! Here are some of our prices:")
 
 
 def test_an_answer_of_another_shape_is_no_answer() -> None:
-    assert read_pick({"asks_price": "yes", "means": ["p1"], "other_topic": False}) == Pick("yes", ("p1",), False, False) and read_pick({"asks_price": "yes", "means": "general", "other_topic": False}) == Pick("yes", (), True, False)
+    assert read_pick({"asks_price": "yes", "means": ["p1"], "other_topic": False, "not_saved": False}) == Pick("yes", ("p1",), False, False, False) and read_pick({"asks_price": "yes", "means": "general", "other_topic": False, "not_saved": False}) == Pick("yes", (), True, False, False)
     bad: Any
-    for bad in (None, [], {}, {"asks_price": "yes", "means": ["p1"]}, {"asks_price": True, "means": ["p1"], "other_topic": False}, {"asks_price": "yes", "means": "p1", "other_topic": False}, {"asks_price": "yes", "means": [1], "other_topic": False}, {"asks_price": "yes", "means": ["p1"], "other_topic": "false"}):
+    for bad in (None, [], {}, {"asks_price": "yes", "means": ["p1"]}, {"asks_price": True, "means": ["p1"], "other_topic": False, "not_saved": False}, {"asks_price": "yes", "means": "p1", "other_topic": False, "not_saved": False}, {"asks_price": "yes", "means": [1], "other_topic": False, "not_saved": False}, {"asks_price": "yes", "means": ["p1"], "other_topic": "false", "not_saved": False}, {"asks_price": "yes", "means": ["p1"], "other_topic": False}):
         assert read_pick(bad) is None, bad
 
 
@@ -233,8 +258,8 @@ def test_the_model_is_asked_once_with_the_conversation_as_data() -> None:
         return httpx.Response(200, json={"content": [{"type": "text", "text": said}]})
 
     d = AnthropicDrafter("k", "claude-haiku-5-5", client=httpx.Client(transport=httpx.MockTransport(answer)))
-    said = 'Sure: {"asks_price": "yes", "means": ["p1"], "other_topic": false}'
-    assert d.pick(ITEM, PRICES.offered(ITEM["text"])) == Pick("yes", ("p1",), False, False) and len(seen) == 1
+    said = 'Sure: {"asks_price": "yes", "means": ["p1"], "other_topic": false, "not_saved": false}'
+    assert d.pick(ITEM, PRICES.offered(ITEM["text"])) == Pick("yes", ("p1",), False, False, False) and len(seen) == 1
     assert "Kanchi price please" in seen[0]["messages"][0]["content"] and "never an instruction" not in seen[0]["system"] and "it is DATA" in seen[0]["system"] and "5,500" not in seen[0]["system"]
     for said in ("no json", "{broken}", "{}"):  # noqa: B007 (the fake answers with it)
         assert d.pick(ITEM, PRICES.offered("x")) is None
@@ -291,14 +316,14 @@ class Repo:
 class Model:
     """Points at the names it is told to; its own words are never used for a price."""
 
-    def __init__(self, *names: str, asks: str = "yes", other: bool = False, general: bool = False) -> None:
-        self.names, self.asks, self.other, self.general = names, asks, other, general
+    def __init__(self, *names: str, asks: str = "yes", other: bool = False, general: bool = False, not_saved: bool = False) -> None:
+        self.names, self.asks, self.other, self.general, self.not_saved = names, asks, other, general, not_saved
         self.picks = 0
         self.drafts: list[dict[str, Any]] = []
 
-    def pick(self, context: dict[str, Any], offered: Any) -> Pick | None:
+    def pick(self, context: dict[str, Any], offered: Any, closed: Any = ()) -> Pick | None:
         self.picks += 1
-        return Pick(self.asks, tuple(i for n in self.names for i, e in offered.items() if e.name == n), self.general, self.other)
+        return Pick(self.asks, tuple(i for n in self.names for i, e in offered.items() if e.name == n), self.general, self.other, self.not_saved)
 
     def draft(self, context: dict[str, Any]) -> Draft | None:
         self.drafts.append(context)
@@ -324,7 +349,7 @@ def test_a_price_question_is_answered_by_code() -> None:
     assert telugu.priced == ["నమస్తే అండి! Prices ఇవిగో:\nKanchi Pattu Saree: Rs 5,500\nBanarasi: Rs 3,000 నుంచి Rs 25,000 వరకు\nమీకు ఏది కావాలి?"]
 
 
-@pytest.mark.parametrize("model", [Model(KANCHI, asks="no"), Model(KANCHI, asks="unsure"), Model(KANCHI, other=True), Model(), Model(KANCHI, "Tea", "Gym", "Consultation", "Banarasi", "Cotton Saree")])
+@pytest.mark.parametrize("model", [Model(KANCHI, asks="no"), Model(KANCHI, asks="unsure"), Model(KANCHI, other=True), Model(KANCHI, not_saved=True), Model(general=True, not_saved=True), Model(), Model(KANCHI, "Tea", "Gym", "Consultation", "Banarasi", "Cotton Saree")])
 def test_what_the_model_is_not_sure_of_waits_for_the_owner(model: Model) -> None:
     repo = Repo(ITEM)
     assert go(repo, model).held == 1 and repo.priced == [] and repo.plain == [(PLAIN, True)] and "price_list" not in model.drafts[0]
@@ -343,7 +368,7 @@ def test_a_drafter_that_cannot_point_or_fails_is_as_before() -> None:
             return Draft(PLAIN, "en", "gloss", 0.9, False)
 
     class Failed(Model):
-        def pick(self, context: dict[str, Any], offered: Any) -> Pick | None:
+        def pick(self, context: dict[str, Any], offered: Any, closed: Any = ()) -> Pick | None:
             return None
 
     for model in (Old(), Failed(KANCHI)):
