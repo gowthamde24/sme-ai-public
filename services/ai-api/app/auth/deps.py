@@ -194,6 +194,7 @@ class Runtime:
     assistant_status: Any = None
     numbers: Any = None   # the number picker's service; None: its routes answer 503
     number_listing: Any = None   # reads a workspace's own numbers: no picker, no VoiceLink login
+    categories: Any = None   # the shop's own categories of what it sells (migration 20261231998866)
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
     employee_copy: bool = False   # EMPLOYEE_COPY: copies of the main assistant; False: 404

@@ -245,6 +245,7 @@ export const API_ERROR_CODES = [
   "invitation_not_pending",
   "invoice_mail_limit",
   "invoice_number_used",
+  "items_not_set",
   "job_locked",
   "job_not_set_up",
   "job_not_switchable",

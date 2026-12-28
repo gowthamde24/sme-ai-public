@@ -33,7 +33,7 @@ RULES_ROOM = 450           # kept for the owner's own rules in the notes (never 
 PRICE_ROWS_READ = 40        # exact prices, and ranges, the database sends at most (public.phone_fact_pack)
 RANGE_LINE_TOKENS = 120    # one line that names several rows with the same range is at most about this long; more names go on the next line
 SOLD_MAX = 5              # sold properties named in the pack
-BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350, "names": 400}   # tokens per section; the notes get what is left
+BUDGET = {"categories": 200, "prices": 500, "catalogue": 350, "items": 250, "faq": 350, "names": 400}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order": "made to order"}
 PERIODS = {"one_time": "", "per_month": " per month", "per_year": " per year", "per_hour": " per hour", "per_day": " per day", "per_unit": " per unit"}   # a from-price is never in the pack
@@ -497,6 +497,32 @@ def _list_names(raw: dict[str, Any]) -> list[tuple[str, int, list[str]]]:
     return out
 
 
+def _kind_word(raw: Any) -> str:
+    """One of the shop's own categories as a call may say it: no amount in it."""
+    return list_name(raw)[:60].strip() if isinstance(raw, str) else ""
+
+
+def _kinds(raw: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """(category, a few names of what is in it) from the database's key categories (migration 20261231998866), in the shop's order; an older database, or a shop without categories, has no such key."""
+    out: list[tuple[str, list[str]]] = []
+    for row in raw.get("categories") or []:
+        kind = _kind_word(row.get("name")) if isinstance(row, dict) else ""
+        if kind:
+            out.append((kind, [shown for n in row.get("names") or [] if isinstance(n, str) and (shown := list_name(n)[:80])]))
+    return out
+
+
+def _kinds_line(kinds: list[str], room: int) -> str:
+    """The categories in one line, as many as fit; never how many there are."""
+    line = ""
+    for n in range(1, len(kinds) + 1):
+        longer = f"Kinds of things the business has: {'; '.join(kinds[:n])}" + ("" if n == len(kinds) else "; and others") + "."
+        if tokens(longer) > room:
+            break
+        line = longer
+    return line
+
+
 def _names_line(title: str, names: list[str], more: int) -> str:
     return f"{title}: {'; '.join(names)}" + (f"; and {more} more not named here" if more else "") if names else f"{title}: {more} items not named here"
 
@@ -699,6 +725,9 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
     priced = {_name_key(n) for n in [*price_names, *(n for names, _, _ in range_groups(raw) for n in names)]}   # every name with a price or a range of its own, said above or cut for room
     cat: list[str] = []
     cat_names: list[str] = []
+    kinds = _kinds(raw)
+    if kinds:   # the shop's own categories, all in one line and before the items: "do you have Kanchipuram?" is answered even when its items are not among the twenty newest
+        facts += [{"kind": "category", "text": t} for t in _take([_kinds_line([k for k, _ in kinds], section_room("categories"))], section_room("categories")) if t]
     for row in raw.get("catalogue") or []:
         try:
             name = " ".join(str(row["name"]).split())[:80]
@@ -709,11 +738,17 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
         about = _about_product(row, day) if row.get("kind") == "product" else ""
         said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "the team tells whether it is available")]
-        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)") + (f" About it: {about}" if about else ""))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
+        kind_of = _kind_word(row.get("category"))
+        cat.append(f"{name}{f' ({kind_of})' if kind_of else ''}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price given)") + (f" About it: {about}" if about else ""))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}
     facts += [{"kind": "catalogue", "text": t} for t in cat]
+    more_kinds = [(f"{kind}: {'; '.join(rest)}", rest) for kind, of_it in kinds if (rest := [n for n in of_it if _name_key(n) not in spoken])]   # items no other line names, a few of each category
+    kind_lines = _take([line for line, _ in more_kinds], section_room("categories"))
+    kind_names = [n for _, rest in more_kinds[:len(kind_lines)] for n in rest]
+    spoken |= {_name_key(n) for n in kind_names}
+    facts += [{"kind": "category", "text": t} for t in kind_lines]
     item_lines: list[str] = []
     item_names: list[str] = []
     for row in raw.get("items") or []:   # an availability word and a short description of a list item: said as the list states them, nothing promised beyond
@@ -747,8 +782,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
     from app.percent_guard import allowed_from
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
-    names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
-    own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "catalogue", "item", "names")))
+    names = frozenset(_name_key(n) for n in [*price_names, *cat_names, *kind_names, *item_names, *(n for ns, _, _ in range_groups(raw) for n in ns), *(n for _, _, ns in lists for n in ns)])
+    own = spoken_amounts.numbers_in("\n".join(f["text"] for f in facts if f["kind"] not in ("price", "category", "catalogue", "item", "names")))
     return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged, list_items,
                     shop_hours=shop_hours_mod.of(raw), names=names, own_numbers=own, priced_names=tuple(in_price_lines))
 

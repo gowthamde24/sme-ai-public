@@ -11,6 +11,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StringConstraints
 
+from app.catalogue.models import CategoryRef
+
 SoldPer = Literal["piece", "sq_ft", "sq_m", "box", "bag", "tonne", "cft", "truckload"]
 AreaUnit = Literal["sq_ft", "sq_m"]
 Rounding = Literal["half_up", "half_even", "down"]
@@ -286,6 +288,7 @@ class MaterialItemOut(_Strict):
     assistant_may_tell: bool = True
     price_paise: int | None
     price_text: str | None
+    category: CategoryRef | None = None   # the shop's own category, or none
     photo_count: int
     photos: list[MaterialPhotoOut]
     inputs: MaterialInputsOut
@@ -303,6 +306,7 @@ class MaterialItemSummaryOut(_Strict):
     assistant_may_tell: bool = True
     price_paise: int | None
     price_text: str | None
+    category: CategoryRef | None = None   # the shop's own category, or none
     photo_count: int
     cover: MaterialPhotoOut | None
 

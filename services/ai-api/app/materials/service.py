@@ -192,6 +192,7 @@ def item_out(row: dict[str, Any], inputs: dict[str, Any], urls: dict[str, str]) 
         assistant_may_tell=row.get("assistant_may_tell") is not False,
         price_paise=row.get("price_paise"),
         price_text=price_text(row.get("price_paise")),
+        category=row.get("category"),
         photo_count=len(photos),
         photos=[photo_out(p, urls) for p in photos],
         inputs=MaterialInputsOut.model_validate(inputs),
@@ -212,6 +213,7 @@ def item_summary(row: dict[str, Any], urls: dict[str, str]) -> MaterialItemSumma
         assistant_may_tell=row.get("assistant_may_tell") is not False,
         price_paise=row.get("price_paise"),
         price_text=price_text(row.get("price_paise")),
+        category=row.get("category"),
         photo_count=len(photos),
         cover=photo_out(photos[0], urls) if photos else None,
     )

@@ -133,8 +133,8 @@ class SellStore:
     def __init__(self, rest_url: str, anon_key: str, *, rpc: RpcClient | None = None) -> None:
         self._rpc = rpc or RpcClient(rest_url, anon_key, {})
 
-    def list(self, token: str, tenant_id: uuid.UUID, style: str, limit: int, cursor: str | None) -> dict[str, Any]:
-        return self._rpc.object(token, "sell_entry_list", {"p_tenant_id": str(tenant_id), "p_style": style, "p_limit": limit, "p_after": cursor})
+    def list(self, token: str, tenant_id: uuid.UUID, style: str, limit: int, cursor: str | None, category: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self._rpc.object(token, "sell_entry_list", {"p_tenant_id": str(tenant_id), "p_style": style, "p_limit": limit, "p_after": cursor, **(category or {})})
 
     def put(self, token: str, tenant_id: uuid.UUID, style: str, entry_id: uuid.UUID, name: str, data: dict[str, Any]) -> dict[str, Any]:
         return self._rpc.object(token, "sell_entry_put", {"p_tenant_id": str(tenant_id), "p_style": style, "p_id": str(entry_id), "p_name": name, "p_data": data})

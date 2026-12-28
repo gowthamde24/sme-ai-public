@@ -94,6 +94,7 @@ def _base(row: dict[str, Any]) -> dict[str, Any]:
             "stock_count": row.get("quantity"),
             "active": row["active"],
             "assistant_may_tell": row.get("assistant_may_tell") is not False,   # (a database without the switch: true)
+            "category": row.get("category"),
             "photo_count": len(row.get("photos") or []),
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
@@ -145,6 +146,18 @@ def next_cursor(rows: list[dict[str, Any]], limit: int) -> str | None:
     return encode_cursor(int(last["rank"]), str(last["name"]), uuid.UUID(str(last["id"])))
 
 
+def category_args(raw: str | None) -> dict[str, Any]:
+    """`?category=<id>` or `?category=none` (the ones without). Sent to the database only when asked for."""
+    if raw is None:
+        return {}
+    if raw == "none":
+        return {"p_no_category": True}
+    try:
+        return {"p_category": str(uuid.UUID(raw))}
+    except ValueError:
+        raise ApiError(422, "validation_error", "Invalid input.", extra={"fields": ["category"]}) from None
+
+
 def search_args(
     *,
     fabric: str | None,
@@ -155,8 +168,10 @@ def search_args(
     include_inactive: bool,
     limit: int,
     after: tuple[int, str, uuid.UUID] | None,
+    category: str | None = None,
 ) -> dict[str, Any]:
     return {
+        **category_args(category),
         "p_fabric": fabric,
         "p_colours": colours,
         "p_occasions": occasions,

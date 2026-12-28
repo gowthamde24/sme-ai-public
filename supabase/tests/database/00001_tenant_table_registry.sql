@@ -308,6 +308,9 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
    $$insert into public.catalogue_items (id, tenant_id, name, fabric, colours, price_band, created_by) values (%2$L, %1$L, 'Synthetic saree', 'soft_silk', array['red'], '5k_10k', %5$L)$$,
    'name = name', $$delete from public.catalogue_items where id = %2$L$$, false),
   -- 25 Nov 2026: what a business sells in the services / courses / properties / price-list styles. Written only by SECURITY DEFINER functions; every member reads.
+  ('sell_categories',
+   $$insert into public.sell_categories (id, tenant_id, name, created_by) values (%2$L, %1$L, 'Synthetic category ' || left(%2$L, 8), %5$L)$$,
+   'name = name', $$delete from public.sell_categories where id = %2$L$$, false),
   ('sell_entries',
    $$insert into public.sell_entries (id, tenant_id, style, name, data, created_by) values (%2$L, %1$L, 'services', 'Synthetic service', '{}'::jsonb, %5$L)$$,
    'name = name', $$delete from public.sell_entries where id = %2$L$$, false),
@@ -780,6 +783,7 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- "Is this a customer?" and "Not a customer" (23 Dec 2026): 'workspace.customer_checks', 'workspace.ignored_numbers' (tenant tables outside the public schema: no client role has any privilege on them, only the public.customer_check_yes / not_a_customer* / ignored_number* functions touch them).
   -- settings for one customer in the chat (27 Dec 2026): 'workspace.customer_chat_settings' (a tenant table outside the public schema: no client role has any privilege on it, only the public.customer_chat_settings_* functions touch it).
   -- visits moved or cancelled on a call (27 Dec 2026): 'workspace.visit_change_requests' (outside the public schema: no client role has any privilege on it, only the public.phone_visit_* and public.visit_change_* functions touch it).
+  -- the repeat memory of the one save for prices (28 Dec 2026): 'workspace.price_saves' (outside the public schema: no client role has any privilege on it, only public.prices_set touches it).
   -- remember callers (27 Dec 2026): 'workspace.caller_memory_settings' (a tenant table outside the public schema: no client role has any privilege on it, only the public.caller_memory_* functions touch it).
   -- photos a caller asked for on a call (25 Dec 2026): 'workspace.call_samples' (a tenant table outside the public schema: no client role has any privilege on it, only functions of 20261231998826 touch it)
   -- the assistant calls back who hung up (25 Dec 2026): 'workspace.return_call_settings', 'workspace.return_calls' (tenant tables outside the public schema: no client role has any privilege on them, only the public.return_call_* functions touch them).
@@ -1046,6 +1050,8 @@ select t, r, s, i, u, d from (values
   ('store_visits',         'sales', true, false, false, false), ('store_visits',         'viewer', true, false, false, false),
   ('catalogue_items',      'owner', true, false, false, false), ('catalogue_items',      'admin', true, false, false, false),
   ('catalogue_items',      'sales', true, false, false, false), ('catalogue_items',      'viewer', true, false, false, false),
+  ('sell_categories',      'owner', true, false, false, false), ('sell_categories',      'admin', true, false, false, false),
+  ('sell_categories',      'sales', true, false, false, false), ('sell_categories',      'viewer', true, false, false, false),
   ('sell_entries',         'owner', true, false, false, false), ('sell_entries',         'admin', true, false, false, false),
   ('sell_entries',         'sales', true, false, false, false), ('sell_entries',         'viewer', true, false, false, false),
   ('ai_employees', 'owner', true, false, false, false),

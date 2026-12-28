@@ -3062,6 +3062,21 @@
       "extras": []
     },
     {
+      "code": "items_not_set",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "categories"
+      ],
+      "default_message": "Nothing was changed: some of these items are not there any more.",
+      "wait": false,
+      "extras": [
+        "reason",
+        "rows"
+      ]
+    },
+    {
       "code": "job_locked",
       "statuses": [
         409

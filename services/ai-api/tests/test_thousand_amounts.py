@@ -5,8 +5,9 @@ together. Before this day "15 వేలు" was read as Rs 15 and Rs 1,000 (a li
 from __future__ import annotations
 
 import gc
+import re
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 import pytest
@@ -135,24 +136,41 @@ HOSTILE = {"thousands": "వేల " * 3000, "digits": "15 " * 4000, "digits and
            "long number": "9" * 12000 + " వేలు", "rupees": "రూపాయ" * 3000, "dots": "15." * 4000, "marks": "15 " + "(" * 6000 + " thousand", "hindi": "पंद्रह हजार " * 1500, "endings": "వేల" + "కు" * 5000, "gold": "22K gold " * 2000}
 
 
-@pytest.mark.parametrize("name", HOSTILE)
-def test_a_hostile_sentence_costs_what_a_long_sentence_costs(name: str) -> None:
-    """The new reader on 12,000 characters and more (a spoken sentence is about 150): well under a second, and twice the text is about twice the time, not four times."""
-    text = HOSTILE[name]
-
+def cost(reader: Callable[[str], object], text: str) -> tuple[bool, float, float]:
+    """(does it grow with the length, not with its square; the time of the whole text; of a quarter of it). Four times the text is about 4 times the time, and 16 times when it is quadratic: the line is at 9.
+    A loaded machine only ever ADDS time (27 and 28 Dec 2026: a reader that takes twice the time for twice the text was measured at 3.6 and 4.0), so the best run counts and a bad moment is given up to eight rounds to pass;
+    a really quadratic reader is over the line in its best run too, and stays there."""
     def once(t: str) -> float:
         start = time.process_time()
-        sa.read(t, price_context=True)
+        reader(t)
         return time.process_time() - start
 
-    # in turn, not first one and then the other: a slow moment of a shared machine (18 ms against 65 on 25 Dec 2026, for a reader that takes twice the time for twice the text) then slows both
-    whole = half = 9.0
+    whole = quarter = 9.0
     gc.collect()
     gc.disable()  # Python's memory cleaning walks the whole test run's objects: it made 29 ms out of 12 (25 Dec 2026)
     try:
-        for _ in range(9):
-            whole, half = min(whole, once(text)), min(half, once(text[: len(text) // 2]))
+        for _ in range(8):
+            for _ in range(5):   # in turn, not first one and then the other: a slow moment then slows both
+                whole, quarter = min(whole, once(text)), min(quarter, once(text[: len(text) // 4]))
+            if whole < 0.6 and (whole < 0.02 or whole < quarter * 9):
+                return True, whole, quarter
+            time.sleep(0.05)
     finally:
         gc.enable()
-    assert whole < 0.6, (name, whole)
-    assert whole < 0.02 or whole < half * 3.2, (name, half, whole)
+    return False, whole, quarter
+
+
+@pytest.mark.parametrize("name", HOSTILE)
+def test_a_hostile_sentence_costs_what_a_long_sentence_costs(name: str) -> None:
+    """The new reader on 12,000 characters and more (a spoken sentence is about 150): well under a second, and four times the text is about four times the time, not sixteen."""
+    fine, whole, quarter = cost(lambda t: sa.read(t, price_context=True), HOSTILE[name])
+    assert fine, (name, quarter, whole)
+
+
+def test_a_reader_that_grows_with_the_square_is_still_caught() -> None:
+    """The measure itself: a pattern that starts again at every digit is over the line; the same length read once is not."""
+    digits = "9" * 4500
+    slow = re.compile(r"\d+x")
+    fine, whole, quarter = cost(slow.search, digits)
+    assert not fine and whole > 0.02, (quarter, whole)
+    assert cost(lambda t: [sa.read(t, price_context=True) for _ in range(40)], digits)[0]

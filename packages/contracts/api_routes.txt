@@ -451,6 +451,13 @@ GET /v1/tenants/{tenant_id}/catalogue/products/{item_id}
 PUT /v1/tenants/{tenant_id}/catalogue/products/{item_id}
 GET /v1/tenants/{tenant_id}/catalogue/{item_id}/custom
 PUT /v1/tenants/{tenant_id}/catalogue/{item_id}/custom
+GET /v1/tenants/{tenant_id}/categories
+POST /v1/tenants/{tenant_id}/categories
+POST /v1/tenants/{tenant_id}/categories/assign
+PUT /v1/tenants/{tenant_id}/categories/order
+GET /v1/tenants/{tenant_id}/categories/proposals
+PUT /v1/tenants/{tenant_id}/categories/{category_id:uuid}
+POST /v1/tenants/{tenant_id}/categories/{category_id:uuid}/remove
 GET /v1/tenants/{tenant_id}/channels
 POST /v1/tenants/{tenant_id}/claims/{claim_id}/reviews
 GET /v1/tenants/{tenant_id}/commerce/connections
@@ -978,6 +985,7 @@ POST /v1/tenants/{tenant_id}/price-asks/{ask_id:uuid}/answered
 GET /v1/tenants/{tenant_id}/price-lists/current
 POST /v1/tenants/{tenant_id}/price-lists/import
 POST /v1/tenants/{tenant_id}/price-lists/import/preview
+POST /v1/tenants/{tenant_id}/prices
 GET /v1/tenants/{tenant_id}/products
 POST /v1/tenants/{tenant_id}/products
 GET /v1/tenants/{tenant_id}/products/{row_id}

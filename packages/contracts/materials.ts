@@ -121,6 +121,11 @@ export interface CalcTraceOut {
   text: string;
 }
 
+export interface CategoryRef {
+  id: string;
+  name: string;
+}
+
 export interface ChallanContactOut {
   name: string;
   phone: string | null;
@@ -292,6 +297,7 @@ export interface MaterialItemOut {
   assistant_may_tell?: boolean;
   price_paise: number | null;
   price_text: string | null;
+  category?: CategoryRef | null;
   photo_count: number;
   photos: MaterialPhotoOut[];
   inputs: MaterialInputsOut;
@@ -314,6 +320,7 @@ export interface MaterialItemSummaryOut {
   assistant_may_tell?: boolean;
   price_paise: number | null;
   price_text: string | null;
+  category?: CategoryRef | null;
   photo_count: number;
   cover: MaterialPhotoOut | null;
 }

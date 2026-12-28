@@ -9,10 +9,12 @@ metadata (EXIF, GPS), resizes it to at most 1280 px and makes a 320 px thumbnail
 NOTE: no `from __future__ import annotations` here, for the same reason as app/orders/routes.py (request models are attached to the endpoint signatures at registration time)."""
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from app import paging
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
@@ -86,10 +88,11 @@ def list_items(
     price_band: str | None = None,
     in_stock: bool = False,
     include_inactive: bool = False,
+    category: str | None = None,
     after: str | None = None,
     limit: Limit = 20,
 ) -> CatalogueListOut:
-    """The catalogue, in a fixed order: in stock, few left, made to order, then by name. `colour`, `occasion` and `price_band` take one or several words separated by commas (any of them matches). Every member
+    """The catalogue, in a fixed order: in stock, few left, made to order, then by name. `colour`, `occasion` and `price_band` take one or several words separated by commas (any of them matches). `category` is the id of one of the shop's categories, or `none`. Every member
     reads; `include_inactive` is honoured for the Owner and Admin only. Only items with a photo are ever active."""
     if fabric is not None and fabric not in FABRICS:
         raise ApiError(422, "validation_error", "Invalid input.")
@@ -105,6 +108,7 @@ def list_items(
             include_inactive=include_inactive,
             limit=paging.ask(limit, 50),
             after=service.decode_cursor(after),
+            category=category,
         ),
     )
     rows, more = paging.cut(rows, limit, 50)
@@ -276,3 +280,31 @@ def reorder_photos(
     iid = _row_id(item_id)
     _repo(runtime).reorder(ctx.principal.token, ctx.tenant.id, iid, body.photo_ids)
     return _item(runtime, ctx, iid)
+
+
+# ------------------------------------------------------------------------------------------------ one save for prices (998865)
+prices_router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["catalogue"])
+
+
+class PriceRowIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["catalogue", "entry", "list_row"]
+    id: uuid.UUID
+    column: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]{0,29}$")
+    price_paise: int | None
+
+
+class PricesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request_id: uuid.UUID
+    items: list[PriceRowIn] = Field(min_length=1, max_length=100)
+
+
+@prices_router.post("/prices")
+def set_prices(body: PricesIn, ctx: OwnerStrong, runtime: RuntimeDep) -> JSONResponse:
+    """One save for the prices of catalogue items, "What you sell" entries and list rows: only the price, all or nothing, repeatable with the same request_id. 200 with
+    `ok: true`; 409 with the same body and `ok: false` when a row is refused (it says which and why; nothing was saved). `quotes_updated` is false until the quote price list
+    follows the item (migration 998867). The Owner (second factor if turned on)."""
+    rows = [{"kind": r.kind, "id": str(r.id), **({"column": r.column} if r.column is not None else {}), "price_paise": r.price_paise} for r in body.items]
+    result = _repo(runtime).prices_set(ctx.principal.token, ctx.tenant.id, body.request_id, rows)
+    return JSONResponse(status_code=200 if result.get("ok") is True else 409, content=result)

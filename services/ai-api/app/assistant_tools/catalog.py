@@ -65,7 +65,7 @@ SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
 SECRET_FIELD = re.compile(r"(^|_)(api_?key|key|token|secret|password|passphrase|credentials?)($|_)", re.IGNORECASE)
 SENSITIVE_RULES: tuple[tuple[re.Pattern[str], Sensitive], ...] = (
     (re.compile(r"^/(members|invitations|team)(/|$)"), "members"),
-    (re.compile(r"(/payment-links|/record-payment|/payments?(/|$)|/refunds?(/|$)|/ledger(/|$)|/price-lists|/pricelists|/quotes/[^/]+/approve|/orders/[^/]+/(accept|advance|payment|refund|cancel)|/fees?/|/fee-|/dues/)"), "money"),
+    (re.compile(r"(/payment-links|/record-payment|/payments?(/|$)|/refunds?(/|$)|/ledger(/|$)|/price-lists|/pricelists|/prices$|/quotes/[^/]+/approve|/orders/[^/]+/(accept|advance|payment|refund|cancel)|/fees?/|/fee-|/dues/)"), "money"),
     (re.compile(r"(/remove$|/delete$|/archive$|/erase$|/purge$|/example-data/(remove|reset)$)"), "deleting"),
     (re.compile(r"^/phone-line$"), "money"),   # taking a number rents it at the provider (a monthly rent), giving it back ends it
     (re.compile(r"^/outbox/messages/[^/]+/send-now$"), "sending"),   # hands an approved message over at once

@@ -147,6 +147,12 @@ class FakeCatalogue:
         item["photos"] = [dict(by_id[str(pid)], position=n) for n, pid in enumerate(photo_ids, 1)]
         return {"item_id": str(item_id)}
 
+    def prices_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]:
+        self._log("prices_set", token, {"p_request_id": str(request_id), "p_items": items})
+        bad = [i for i in items if i["kind"] == "catalogue" and i["id"] not in self.items]
+        rows = [{**i, "result": ("refused" if i in bad else "not_saved") if bad else "saved", **({"reason": "not_found"} if i in bad else {})} for i in items]
+        return {"request_id": str(request_id), "replayed": False, "quotes_updated": False, "ok": not bad, "items": rows}
+
     def undo_price(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]:
         self._log("catalogue_price_undo", token, {"p_item_id": str(item_id)})
         if str(item_id) not in self.items:
