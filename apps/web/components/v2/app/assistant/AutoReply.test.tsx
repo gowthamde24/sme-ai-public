@@ -14,7 +14,7 @@ describe("Automatic replies", () => {
   it("says in plain words what it does and its three rules, and that turning it on approves them", () => {
     show(OFF);
     expect(screen.getByText("Off")).toBeInTheDocument();
-    for (const r of ["It answers only within 24 hours of the customer's message.", "A price, a discount or a promise always waits for you.", "If it is unsure, the customer is upset, or asks for a person, it hands over to you."]) expect(screen.getByText(r)).toBeInTheDocument();
+    for (const r of ["It answers only within 24 hours of the customer's message.", "A price, a discount or a promise always waits for you.", "If it is unsure, the customer is upset, or asks for a person or for a call, it hands over to you.", "If you write to a customer yourself from the shop's phone, it stays quiet for 4 hours.", "It answers only customers you have confirmed."]) expect(screen.getByText(r)).toBeInTheDocument();
     expect(screen.getByText("Turning it on is your approval of these rules, for every message.")).toBeInTheDocument();
     expect(document.querySelector('[data-part="auto-reply-today"]')).toBeNull(); // no counts while it is off
   });
@@ -47,5 +47,27 @@ describe("Automatic replies", () => {
     show(ON, vi.fn(), false);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("Only the Owner can turn this on or off.")).toBeInTheDocument();
+  });
+});
+
+describe("Automatic replies: the shop's switch and the system's", () => {
+  const sys = "Your switch is on, but automatic replies are not running on the system yet, so every message still waits for you.";
+  it("with the switch on but the system off, says every message still waits and never that it answers", () => {
+    render(<AutoReply initial={ON} canEdit change={vi.fn()} securityHref="/app/security" systemOn={false} />);
+    expect(screen.getByText(sys)).toBeInTheDocument();
+  });
+  it("says nothing extra when the system answers, when it is not known, or when the switch is off", () => {
+    for (const [state, systemOn] of [[ON, true], [ON, null], [OFF, false]] as const) {
+      const { unmount } = render(<AutoReply initial={state} canEdit change={vi.fn()} securityHref="/app/security" systemOn={systemOn} />);
+      expect(screen.queryByText(sys)).toBeNull();
+      unmount();
+    }
+  });
+  it("the two-step-code link after a refusal is a button, not underlined text", async () => {
+    const change = vi.fn(async () => ({ ok: false as const, error: "mfa" as const }));
+    show(OFF, change);
+    fireEvent.click(screen.getByRole("button", { name: "Turn on automatic replies" }));
+    const link = await screen.findByRole("link");
+    expect(link.className).not.toMatch(/underline/);
   });
 });

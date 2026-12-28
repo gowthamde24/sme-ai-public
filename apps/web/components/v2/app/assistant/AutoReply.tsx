@@ -4,6 +4,7 @@ import * as React from "react";
 
 import type { AutoReply as State, AutoReplyError } from "@/lib/auto-reply/types";
 
+import { quietButton } from "@/components/v2/quiet-button";
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox, surface } from "../ui";
 import { makeT, type Words } from "../words";
 
@@ -14,7 +15,7 @@ type Out = { ok: true; data: State } | { ok: false; error: AutoReplyError };
  * before any price, discount or promise; hands over when unsure or when the customer asks for a person), and what it did today. Turning it on is the owner's one approval of those rules; it needs the two-step code (the screen says so if it is missing) and is audited. Only the Owner changes it;
  * the rest read. The state shown is what the API answered.
  */
-export function AutoReply({ words, initial, canEdit, change, securityHref }: { words?: Words; initial: State; canEdit: boolean; change: (enabled: boolean) => Promise<Out>; securityHref: string }) {
+export function AutoReply({ words, initial, canEdit, change, securityHref, systemOn = null }: { words?: Words; initial: State; /** does the assistant really answer by itself on this system? false = the shop's switch alone changes nothing yet; null = not known */ systemOn?: boolean | null; canEdit: boolean; change: (enabled: boolean) => Promise<Out>; securityHref: string }) {
   const t = makeT(words);
   const [state, setState] = React.useState(initial);
   const [error, setError] = React.useState<AutoReplyError | null>(null);
@@ -44,10 +45,17 @@ export function AutoReply({ words, initial, canEdit, change, securityHref }: { w
             {state.rules.map((r) => (
               <li key={r}>{t(`ar.rule.${r}` as "ar.rule.answers_within_24_hours")}</li>
             ))}
+            <li>{t("ar.rule.quiet_after_phone")}</li>
+            <li>{t("ar.rule.confirmed_only")}</li>
           </ul>
         </div>
       ) : null}
       {state.enabled ? <p className="text-sm text-ink" data-part="auto-reply-today">{t("ar.today", { answered: state.answeredToday, held: state.heldToday, limit: state.dailyLimit })}</p> : null}
+      {state.enabled && systemOn === false ? (
+        <p role="note" data-part="auto-reply-system-off" className="m-0 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm font-medium text-ink">
+          {t("ar.system.off")}
+        </p>
+      ) : null}
       <p className={fieldHelp}>{t("ar.needs")}</p>
       {canEdit ? (
         <div className="flex flex-col gap-2">
@@ -67,7 +75,7 @@ export function AutoReply({ words, initial, canEdit, change, securityHref }: { w
           {error === "mfa" ? (
             <>
               {" "}
-              <a href={securityHref} className="font-semibold underline">
+              <a href={securityHref} className={`${quietButton} ml-1`}>
                 {t("today.err.mfa.link")}
               </a>
             </>
