@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 
@@ -53,6 +53,7 @@ class Result:
     held: int = 0
     skipped: int = 0
     failed: int = 0   # of the skipped: could not be handled, waits for its next try
+    held_why: dict[str, int] = field(default_factory=dict)   # of the held: how many for each reason (a closed word, never a customer's words)
 
 
 class AutoReplyRunner:
@@ -176,8 +177,11 @@ class AutoReplyRunner:
             return
         request_held = flow is not None and flow.hold
         asking = {**item, "keep_questions": True} if self._keep_questions else item
-        if not request_held and self._with_prices(token, enquiry, asking, result):   # the customer asks what something costs, and the shop has saved it
-            return
+        price_hold: str | None = None   # why a price question waits, in the database's words (prices.HOLDS): 'gst_not_said' shows the shop's one GST question
+        if not request_held:
+            done, price_hold = self._with_prices(token, enquiry, asking, result)
+            if done:   # the customer asks what something costs, and the shop has saved it
+                return
         draft = self._drafter.draft(asking)
         if draft is None:
             self._repository.skip(token, enquiry, "model unavailable or unusable")
@@ -185,6 +189,8 @@ class AutoReplyRunner:
             return
         draft = self._honest(item, draft)
         reason = self._reason(item, draft, request_held=request_held)
+        if reason == "asked_about_money" and price_hold is not None:   # a price the reply may not tell: the reason it is held, so the owner gets the right button
+            reason = price_hold
         self._hand_in(token, enquiry, item, draft, reason, result)
 
     @staticmethod
@@ -210,26 +216,27 @@ class AutoReplyRunner:
                 reason = "percent_guard"
         return reason
 
-    def _with_prices(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> bool:
-        """True: the message is done with. The customer asks what something costs: code reads the message, the model points at what is meant, and code writes the whole reply from fixed texts and the shop's own saved prices
-        (prices.py). Whatever is not sure goes the way it always did: an ordinary reply without a price, held for the Owner."""
+    def _with_prices(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> tuple[bool, str | None]:
+        """(True, None): the message is done with. The customer asks what something costs: code reads the message, the model points at what is meant, and code writes the whole reply from fixed texts and the shop's
+        own saved prices (prices.py). Whatever is not sure goes the way it always did: an ordinary reply without a price, held for the Owner; (False, why) carries the database's reason when the question names a price
+        that may not be told ('gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale'), else (False, None)."""
         text, point = str(item.get("text") or ""), getattr(self._drafter, "pick", None)
         if point is None or not names_a_price(text):   # a price nobody asked for is never said: it is not even read
-            return False
+            return False, None
         prices = self._prices(token, item)
         if not asked(text, prices) or is_identity_question(text):
-            return False
+            return False, prices.held_for(text)
         earlier = [str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)]
         offered = prices.offered(text, *earlier)
         pick = prices.meant(point(item, offered, prices.closed), offered, text, earlier)
         chosen = prices.chosen(pick, offered)
         reply = prices.reply(text, chosen, general=pick is not None and pick.general, photos=self._has_photos(token, item, chosen))
         if reply is None or len(reply.text) > MAX_REPLY_CHARS:
-            return False
+            return False, None
         draft = Draft(reply.text, cast(Language, reply.language), reply.gloss_en, 1.0, False, chosen[0].name[:80] if len({one.name for one in chosen}) == 1 else None)
         reason = self._reason(item, draft, price_answered=True, gst_rates=frozenset(one.gst for one in chosen if one.gst))
         self._hand_in(token, enquiry, item, draft, reason, result, priced=reason is None)
-        return True
+        return True, None
 
     def _has_photos(self, token: str, item: dict[str, Any], chosen: tuple[Entry, ...]) -> bool:
         """May the reply offer photos? Only of ONE thing, and only when "send <name> photos" would really be answered with them (send-on-request)."""
@@ -273,6 +280,9 @@ class AutoReplyRunner:
             result.skipped += 1
         elif reason is not None or message.get("status") == "needs_approval":
             result.held += 1
+            why = reason or "flagged"
+            result.held_why[why] = result.held_why.get(why, 0) + 1
+            logger.info("autoreply: a reply is held (%s)", why)
             self._note(token, enquiry, item, draft)
             if self._keep_questions:
                 self._write_down(token, enquiry, item, draft)

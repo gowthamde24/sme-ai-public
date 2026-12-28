@@ -31,11 +31,11 @@ from app.autoreply.runner import AutoReplyRunner  # noqa: E402
 
 
 def item(name: str, rupees: int, unit: str = "piece", **more: Any) -> dict[str, Any]:
-    return {"name": name, "unit": unit, "rupees": rupees, "label": None, "period": None, "tax_bps": None, "answerable": True, "two_prices": False, **more}
+    return {"name": name, "unit": unit, "rupees": rupees, "label": None, "period": None, "tax_bps": None, "gst": "included", "gst_bps": None, "answerable": True, "hold": None, "two_prices": False, **more}   # (998869: GST answered)
 
 
 def spread(name: str, low: int, high: int | None) -> dict[str, Any]:
-    return {"name": name, "from_rupees": low, "up_to_rupees": high}
+    return {"name": name, "from_rupees": low, "up_to_rupees": high, "unit": None, "gst": "included", "gst_bps": None, "answerable": True, "hold": None}
 
 
 SHOPS: dict[str, tuple[str, dict[str, Any]]] = {

@@ -1,7 +1,9 @@
 # ruff: noqa: E501
 """Prices in the automatic WhatsApp reply (owner, 28 Dec 2026): when the customer ASKS what something costs, the reply gives the shop's OWN saved prices and ranges. Pure: no I/O, nothing is logged.
 
-  * the only source is public.scheduler_price_reply_facts (migration 20261231998864): the price list, the items and what the shop sells. A name with one row that may not be told is not told at all.
+  * the only source is public.scheduler_price_reply_facts (migrations 20261231998864, 20261231998869): the price list, the items and what the shop sells. A name with one row that may not be told is not told at all.
+  * GST (998869): a price is told only when its GST is answered. 'included' and 'none': the amount as it stands; 'extra': "Rs 120 per kg + 5% GST" (a range: behind both amounts); anything else is held, and
+    the hold's reason (`HOLDS`, the database's word) goes with the held reply, so the app shows the right button ('gst_not_said': the shop's one GST question).
   * two readers must agree that this is a price question and nothing else: `asked` (code: no discount, sum, GST, bid, payment, return, complaint, dealer ...) and the model (`Pick`).
   * the model only POINTS at what the customer means (ids of the list it was given). Every word of the reply comes from price_texts.py, every name and amount from the shop: `Prices.reply`.
   * `Prices.right` reads the finished text once more; the database does it again (scheduler_price_reply_submit).
@@ -161,6 +163,14 @@ def _split(row: Mapping[str, Any]) -> tuple[str, str]:
     return (found.group(1), " ".join(found.group(2).split())) if found else (name, "")
 
 
+# why a row is not told, in the database's words (998869 'hold'), most to least: one the shop must answer itself, then the one GST question. A name closed for a reason of our own has none ("")
+HOLDS = ("two_prices", "gst_unclear", "name_silenced", "wholesale", "gst_not_said")
+_GST = r"(?:GST\b|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್\u200cಟಿ)"
+# what the database reads as an amount with GST on top (scheduler_price_reply_submit's c_plus): the amount, an English "per <one word>", "+ <rate>% GST"; the rate whole or with one decimal
+_PLUS = re.compile(r"(\d[\d,]*)(\.\d+)?(?:\s*/-)?(?:\s+per\s+[^\s+,.]+)?\s*\+\s*(\d{1,3}(?:\.\d)?)\s*%\s*" + _GST, re.IGNORECASE)
+_GST_WORD = re.compile(_GST + r"|జీఎస్టీ", re.IGNORECASE)
+
+
 @dataclass(frozen=True)
 class Entry:
     name: str
@@ -170,7 +180,7 @@ class Entry:
     low: int          # rupees; an exact price, or where a range begins
     high: int | None  # the end of a range
     is_range: bool
-    gst: str | None   # GST comes on top: its rate ("5"), "" when the rate is not saved. None: it does not, or nothing is known
+    gst: str | None   # GST comes on top ('extra'): its rate as it is written ("5", "2.5"). None: the amount is told as it stands (GST 'included' or 'none')
     name_rx: re.Pattern[str]
 
     @property
@@ -205,14 +215,41 @@ def _whole(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value < 10**12 else None
 
 
+def _int(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def held(row: Mapping[str, Any]) -> str | None:
+    """Why this row may not be told, in the database's words (`HOLDS`; "" when the database gave no word for it); None: as far as the database and GST go, it may.
+    The GST rule of 998869: 'included' or 'none' as it stands, 'extra' only with a rate the reply can write (a whole number or one decimal), nothing said: 'gst_not_said'."""
+    hold = row.get("hold")
+    if row.get("answerable") is False or hold is not None:
+        return hold if hold in HOLDS else "two_prices" if row.get("two_prices") is True else ""
+    if row.get("two_prices") is True:
+        return "two_prices"
+    if row.get("tier") is True:
+        return ""
+    gst, bps, tax = row.get("gst"), row.get("gst_bps"), row.get("tax_bps")
+    if gst is None:
+        return "gst_not_said" if bps is None else "gst_unclear"
+    if gst == "extra":
+        rate = _int(bps)
+        if rate is None or not 0 < rate <= 10000 or rate % 10:
+            return "gst_unclear"   # (12.25%: the database reads one decimal only)
+    elif gst == "none":
+        if bps is not None and _int(bps) != 0:
+            return "gst_unclear"
+    elif gst != "included":
+        return "gst_unclear"
+    if tax is not None and not (_int(tax) == 0 and gst == "none" or (_int(tax) or 0) > 0 and gst == "extra" and bps == tax):
+        return "gst_unclear"   # a price-list item: its tax_bps decides (above 0: on top at that rate, 0: none), and the answer must say the same
+    return None
+
+
 def _entry(row: Mapping[str, Any], is_range: bool) -> Entry | None:
-    if row.get("answerable") is False or row.get("two_prices") is True or row.get("tier") is True or row.get("tax_bps") and row.get("gst") not in ("extra", "included") or row.get("gst") not in (None, "extra", "included"):
-        return None   # a tax we do not know how to say, or the same thing has two amounts: the owner answers
-    gst, bps = None, row.get("gst_bps") or row.get("tax_bps") or 0
-    if row.get("gst") == "extra":
-        if not isinstance(bps, int) or isinstance(bps, bool) or not 0 <= bps < 10000:
-            return None
-        gst = f"{bps / 100:g}" if bps else ""
+    if held(row) is not None:
+        return None
+    gst = f"{row['gst_bps'] / 100:g}" if row.get("gst") == "extra" else None
     name, category = _split(row)
     label = " ".join(str(row.get("label") or "").split())[:40]
     low, high = _whole(row.get("from_rupees" if is_range else "rupees")), _whole(row.get("up_to_rupees")) if is_range else None
@@ -272,6 +309,11 @@ def _left_to_say(text: str) -> set[str]:
     return _kinds(" ".join(w for w in words if w not in _FILLERS))
 
 
+def _rank(reason: str) -> int:
+    """The stronger reason first: one of our own (""), then the database's order; the GST question last, as it is the only thing missing."""
+    return HOLDS.index(reason) + 1 if reason in HOLDS else 0
+
+
 def _thing(one: Entry) -> tuple[str, str, str | None]:
     return _same(f"{one.name} {one.category}"), _key(one.label), one.unit
 
@@ -280,6 +322,7 @@ def _thing(one: Entry) -> tuple[str, str, str | None]:
 class Prices:
     entries: tuple[Entry, ...] = ()
     closed: tuple[str, ...] = ()   # names the shop has, of which no price may be told (as _same writes them)
+    holds: tuple[tuple[str, str], ...] = ()   # (closed name, why: one of HOLDS, or "" for a reason of our own)
 
     def __bool__(self) -> bool:
         return bool(self.entries)
@@ -290,34 +333,57 @@ class Prices:
         if not isinstance(raw, Mapping):
             return cls()
         rows = [(row, key == "ranges") for key in ("ranges", "items") if isinstance(found := raw.get(key), list) for row in found if isinstance(row, Mapping)]
-        closed: set[str] = set()
+        why: dict[str, str] = {}   # closed name -> its reason, the strongest one
+        wholesale: set[str] = set()
         kept: list[tuple[set[str], Entry]] = []
         alike: dict[str, list[Entry]] = {}   # the rows of one name, by the name alone and by the name with its category
+
+        def close(names: set[str], reason: str) -> None:
+            for name in names:
+                if name not in why or _rank(reason) < _rank(why[name]):
+                    why[name] = reason
+
         for row, is_range in rows:
             names = {_same(_split(row)[0]), _same(str(row.get("name") or ""))}
+            reason = held(row)
+            if reason == "wholesale":   # a minimum order above 1: never told by itself, and it silences nobody (998869)
+                wholesale |= names
+                continue
             one = _entry(row, is_range)
             if one is None:
-                closed |= names
+                close(names, "" if reason is None else reason)
                 continue
             for name in names:
                 others = alike.setdefault(name, [])
-                if any((x.gst is None) != (one.gst is None) or _thing(x) == _thing(one) and (x.low, x.high, x.is_range, x.gst) != (one.low, one.high, one.is_range, one.gst) for x in others):   # (a range and a price for one thing are two answers as well)
-                    closed |= names
+                if any((x.gst is None) != (one.gst is None) for x in others):   # GST on top in one and not in another
+                    close(names, "gst_unclear")
+                elif any(_thing(x) == _thing(one) and (x.low, x.high, x.is_range, x.gst) != (one.low, one.high, one.is_range, one.gst) for x in others):   # (a range and a price for one thing are two answers as well)
+                    close(names, "two_prices")
                 others.append(one)
             kept.append((names, one))
-        told = {(_thing(one), one.is_range): one for names, one in reversed(kept) if not names & closed}   # (the same row twice is one)
-        return cls(tuple(reversed(told.values())), tuple(sorted(closed - {""})))
+        told = {(_thing(one), one.is_range): one for names, one in reversed(kept) if not names & why.keys()}   # (the same row twice is one)
+        close(wholesale - {n for one in told.values() for n in (_same(one.name), _same(f"{one.name} {one.category}"))}, "wholesale")   # a name with only wholesale prices: a question about it waits
+        why.pop("", None)
+        return cls(tuple(reversed(told.values())), tuple(sorted(why)), tuple(sorted(why.items())))
+
+    def held_for(self, text: str) -> str | None:
+        """Why a price question that this reply cannot answer waits, in the database's words (`HOLDS`), for the app's button: the strongest reason of the closed names it holds; when nothing at all may be
+        told, that of every closed name. None: no such reason (it waits for the usual one, or it is answered)."""
+        named = [reason for name, reason in self.holds if self._names(name, _asking(text))]
+        reasons = named or ([reason for _, reason in self.holds] if not self.entries else [])
+        best = min(reasons, key=_rank, default="")
+        return best or None
 
     def names_a_closed_one(self, text: str) -> bool:
         """Is one of the closed names in this question? "Office chair price?" while only "Chair" may be told. A longer name that may be told ("Office Chair" while "Chair" is closed) is taken out first."""
-        for name in self.closed:
-            words, rest = set(name.split()), _plain(text)
-            for one in self.entries:
-                if words < set(_same(f"{one.name} {one.category}").split()):
-                    rest = one.name_rx.sub(" ", rest)
-            if words <= set(_key(rest).split()):
-                return True
-        return False
+        return any(self._names(name, text) for name in self.closed)
+
+    def _names(self, name: str, text: str) -> bool:
+        words, rest = set(name.split()), _plain(text)
+        for one in self.entries:
+            if words < set(_same(f"{one.name} {one.category}").split()):
+                rest = one.name_rx.sub(" ", rest)
+        return words <= set(_key(rest).split())
 
     def offered(self, *said: str) -> dict[str, Entry]:
         """What the model may point at, at most MAX_SHOWN: what shares words with the conversation first, then the ranges, then the rest."""
@@ -374,7 +440,8 @@ class Prices:
         return Reply(text, lang if lang in ("te", "hi", "kn") else "en", gloss) if self.right(text, chosen) else None
 
     def right(self, text: str, chosen: Sequence[Entry]) -> bool:
-        """The last look at the finished text: a line for each chosen thing that begins with its name and holds exactly its amounts, its tax and nothing else that is a number; no number in any other line."""
+        """The last look at the finished text, read as the database reads it: a line for each chosen thing that begins with its name and holds exactly its amounts and nothing else that is a number; an amount
+        with GST on top only as "Rs <amount>[ per <unit>] + <rate>% GST" at its own rate, never as it stands, and no GST word anywhere else; no number in any other line."""
         first, *lines, last = text.split("\n") if "\n" in text else ("", "")
         if len(lines) != len(chosen) or any(one not in self.entries for one in chosen) or not 1 <= sum(one.amounts for one in chosen) <= MAX_AMOUNTS:
             return False
@@ -382,9 +449,10 @@ class Prices:
             start = f"{one.title}: "
             behind = line[len(start):]
             want = [rupees_in(x * 100).removeprefix("Rs ") for x in (one.low, one.high) if x is not None]
-            if one.gst is not None:
-                want = [x for amount in want for x in (amount, one.gst) if x]
-            if not line.startswith(start) or _NUMBER.findall(behind) != want or behind.count("Rs ") != one.amounts or len(re.findall(r"\+ (?:[\d.]+% )?(?:GST|जीएसटी|ಜಿಎಸ್ಟಿ)", behind)) != (0 if one.gst is None else one.amounts):
+            plus = [(m.group(1), m.group(2), m.group(3)) for m in _PLUS.finditer(behind)]
+            bare = _PLUS.sub(" ", behind)
+            want_plus = [(amount, None, one.gst) for amount in want] if one.gst is not None else []
+            if not line.startswith(start) or plus != want_plus or _NUMBER.findall(bare) != ([] if one.gst is not None else want) or _GST_WORD.search(bare) or behind.count("Rs ") != one.amounts:
                 return False
         return not any(c.isdecimal() for c in first + (last.replace(chosen[0].name, "") if len(chosen) == 1 else last))
 
@@ -397,14 +465,20 @@ def _written(chosen: Sequence[Entry], lang: str, some: bool, photos: bool) -> st
 
 
 def _price(one: Entry, lang: str) -> str:
-    """ "Rs 120 per kg + 5% GST"; in a range the tax stands behind both amounts."""
-    tax = "" if one.gst is None else f" + {one.gst}% {texts.GST[lang]}" if one.gst else f" + {texts.GST[lang]}"
-    low = rupees_in(one.low * 100)
+    """ "Rs 4,500", "Rs 90 per kg"; GST on top: "Rs 90 per kg + 5% GST", in a range behind both amounts ("Rs 5,000 + 18% GST to Rs 20,000 + 18% GST"). The database reads "+ X% GST" only right behind the
+    amount or behind an English "per <one word>" (scheduler_price_reply_submit): there the unit goes with each amount, in every other shape the addition stands right behind the amount."""
     shape = texts.PER[lang][one.unit] if one.unit else "{price}"
+    tax = "" if one.gst is None else f" + {one.gst}% {texts.GST[lang]}"
+    each = bool(tax) and re.fullmatch(r"\{price\} per [^\s+,.]+", shape) is not None   # "Rs 120 per kg + 5% GST"
+
+    def amount(rupees: int) -> str:
+        return (shape.replace("{price}", rupees_in(rupees * 100)) if each else rupees_in(rupees * 100)) + tax
+
     if not one.is_range:
-        return shape.replace("{price}", low) + tax
-    said = texts.RANGE[lang].replace("{high}", rupees_in(one.high * 100) + tax) if one.high is not None else texts.FROM[lang]
-    return shape.replace("{price}", said.replace("{low}", low + tax))
+        said = amount(one.low)
+    else:
+        said = (texts.RANGE[lang].replace("{high}", amount(one.high)) if one.high is not None else texts.FROM[lang]).replace("{low}", amount(one.low))
+    return said if each else shape.replace("{price}", said)
 
 
 # words that tell Telugu, Hindi and Kannada in English letters apart in a short price question ("dhara entha")

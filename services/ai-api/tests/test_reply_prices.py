@@ -33,11 +33,11 @@ from app.tenancy.repository import InvalidInput, RepositoryError, TokenRejected,
 
 
 def one(name: str, rupees: Any, unit: str = "piece", **more: Any) -> dict[str, Any]:
-    return {"name": name, "unit": unit, "rupees": rupees, "label": None, "period": None, "tax_bps": None, "answerable": True, "two_prices": False, **more}
+    return {"name": name, "unit": unit, "rupees": rupees, "label": None, "period": None, "tax_bps": None, "gst": "included", "gst_bps": None, "answerable": True, "hold": None, "two_prices": False, **more}   # (998869: GST answered, "included")
 
 
-def ranged(name: str, low: int, high: int | None) -> dict[str, Any]:
-    return {"name": name, "from_rupees": low, "up_to_rupees": high}
+def ranged(name: str, low: int, high: int | None, **more: Any) -> dict[str, Any]:
+    return {"name": name, "from_rupees": low, "up_to_rupees": high, "unit": None, "gst": "included", "gst_bps": None, "answerable": True, "hold": None, **more}
 
 
 RAW: dict[str, Any] = {   # a saree shop, a school, a clinic, a grocer, a rental and a hotel in one
@@ -150,7 +150,9 @@ def test_a_name_with_something_free_a_link_or_a_number_is_closed(name: str) -> N
 
 
 def test_the_same_row_twice_the_older_shape_and_doubtful_rows() -> None:
-    assert told({"items": [{"name": "Tea", "unit": "piece", "rupees": 20}, {"name": "Class 5", "unit": "piece", "rupees": 2000}, {"name": "Class 5", "unit": "piece", "rupees": 32000}, {"name": "Tea", "unit": "piece", "rupees": 20}]}) == ["Tea=20"]
+    assert told({"items": [one("Tea", 20), one("Class 5", 2000), one("Class 5", 32000), one("Tea", 20)]}) == ["Tea=20"]
+    older = Prices.read({"items": [{"name": "Tea", "unit": "piece", "rupees": 20}], "ranges": [{"name": "Banarasi", "from_rupees": 3000, "up_to_rupees": 25000}]})
+    assert not older and older.holds == (("banarasi", "gst_not_said"), ("tea", "gst_not_said")), "the shape before 998869 says nothing about GST: nothing is told"
     doubtful: list[Any] = [None, [], "x", {}, {"items": None}, {"items": [None, 3, {}, {"name": "A"}, one("", 5), one("Ok", 0), one("Yes", True), one("No", "5"), one("Combo Offer", 999), one("Rs 499 Saree", 499), one("Soap", 30, "crate"), one("Cement", 400, "50 kg bag"), one("Bolt", 150, gst="extra", gst_bps="5")]}]
     for raw in doubtful:
         assert not Prices.read(raw), raw
@@ -180,9 +182,97 @@ def test_the_whole_reply_in_every_language() -> None:
 def test_labels_units_tax_and_the_closing_question() -> None:
     assert says([one("Class 5", 2000, label="Admission fee", period="one_time"), one("Class 5", 32000, label="Yearly fee", period="per_year")]) == "Hello! Here are the prices:\nClass 5 (Admission fee): Rs 2,000\nClass 5 (Yearly fee): Rs 32,000 per year\nWould you like to know anything else?", "one thing: nothing to choose"
     assert says([one("Grout", 90, "per kg", gst="extra", gst_bps=500)]) == "Hello! Here is the price:\nGrout: Rs 90 per kg + 5% GST\nWould you like to know anything else?"
-    assert "Pipe: Rs 300 + GST\n" in says([one("Pipe", 300, gst="extra")]) and "Tap: Rs 700\n" in says([one("Tap", 700, gst="included", gst_bps=1800, tax_bps=1800)]) and "Paint: Rs 2,500 per litre + 12.5% GST\n" in says([one("Paint", 2500, "litre", gst="extra", gst_bps=1250)])
+    assert not Prices.read({"items": [one("Pipe", 300, gst="extra")]}) and not Prices.read({"items": [one("Tap", 700, gst="included", gst_bps=1800, tax_bps=1800)]}), "extra without a rate, a price-list tax said otherwise: held"
+    assert "Paint: Rs 2,500 per litre + 12.5% GST\n" in says([one("Paint", 2500, "litre", gst="extra", gst_bps=1250)])
     assert "Marble: Rs 5,000 + 18% GST to Rs 20,000 + 18% GST\n" in says([], "en", [{**ranged("Marble", 5000, 20000), "gst": "extra", "gst_bps": 1800}]) and "Dharmavaram: from Rs 4,000\n" in says([], "en", [ranged("Dharmavaram", 4000, None)])
     assert says([one("Kanchi Pattu Saree", 5500)], "te", photos=True) == 'నమస్తే అండి! Price ఇదిగో:\nKanchi Pattu Saree: Rs 5,500\nPhotos చూడాలా? "send Kanchi Pattu Saree photos" అని రాయండి.'
+
+
+# ---- GST as migration 998869 has it -----------------------------------------------------------------------------------------------------------------
+GST_ASK = {"en": "price?", "te": "ధర ఎంత", "hi": "कीमत क्या है", "kn": "ಬೆಲೆ ಎಷ್ಟು"}
+
+
+@pytest.mark.parametrize("gst", [{"gst": "included", "gst_bps": 1800}, {"gst": "included", "gst_bps": None}, {"gst": "none", "gst_bps": 0}, {"gst": "none", "gst_bps": 0, "tax_bps": 0}])
+def test_gst_included_or_none_is_the_bare_amount(gst: dict[str, Any]) -> None:
+    for lang in GST_ASK:
+        text = says([one("Tile", 4500, **gst), one("Rice", 90, "kg", **gst)], lang)
+        assert "Tile: Rs 4,500\n" in text and "Rs 90" in text and not re.search(r"GST|जीएसटी|ಜಿಎಸ್ಟಿ|%", text), (lang, text)
+    assert "Rice: Rs 90 per kg\n" in says([one("Tile", 4500, **gst), one("Rice", 90, "kg", **gst)])
+
+
+def test_gst_extra_stands_behind_the_amount_and_the_unit_in_every_language() -> None:
+    rows = [one("Grout", 90, "kg", gst="extra", gst_bps=500), one("Cement", 400, gst="extra", gst_bps=2800), one("Paint", 2500, "litre", gst="extra", gst_bps=1250), one("Rod", 70, "kg", tax_bps=1800, gst="extra", gst_bps=1800)]
+    en = says(rows)
+    assert "Grout: Rs 90 per kg + 5% GST\n" in en and "Cement: Rs 400 + 28% GST\n" in en and "Paint: Rs 2,500 per litre + 12.5% GST\n" in en and "Rod: Rs 70 per kg + 18% GST\n" in en
+    assert "Grout: కిలోకి Rs 90 + 5% GST\n" in says(rows, "te") and "Cement: Rs 400 + 28% GST\n" in says(rows, "te")
+    assert "Grout: Rs 90 + 5% जीएसटी एक किलो का\n" in says(rows, "hi") and "Cement: Rs 400 + 28% जीएसटी\n" in says(rows, "hi")
+    assert "Grout: ಕೆಜಿಗೆ Rs 90 + 5% ಜಿಎಸ್ಟಿ\n" in says(rows, "kn") and "Cement: Rs 400 + 28% ಜಿಎಸ್ಟಿ\n" in says(rows, "kn")
+    for lang in ("te-en", "hi-en", "kn-en"):
+        assert "Cement: Rs 400 + 28% GST\n" in says(rows, lang)
+    assert "Floor: Rs 120 + 18% GST per sq ft\n" in says([one("Floor", 120, "sqft", gst="extra", gst_bps=1800)]), "the database reads one word after per: the addition stands right behind the amount"
+    assert "Hall: Rs 9,000 per month + 18% GST\n" in says([one("Hall", 9000, period="per_month", gst="extra", gst_bps=1800)])
+
+
+# what scheduler_price_reply_submit takes as an amount with GST on top (its c_plus, 998869), to read the finished texts as the database will
+DB_PLUS = re.compile(r"([0-9][0-9,]*)(\.[0-9]+)?(?:\s*/-)?(\s+per\s+[^\s+,.]+)?\s*\+\s*([0-9]{1,3}(?:\.[0-9])?)\s*%\s*(?:gst\b|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್\u200cಟಿ)", re.IGNORECASE)
+
+
+def test_a_range_with_gst_on_top_has_it_behind_both_amounts_as_the_database_reads_it() -> None:
+    ranges = [ranged("Marble", 5000, 20000, gst="extra", gst_bps=1800), ranged("Granite", 4000, None, gst="extra", gst_bps=1800), ranged("Slate", 3000, 9000, unit="kg", gst="extra", gst_bps=500)]
+    en = says([], "en", ranges)
+    assert "Marble: Rs 5,000 + 18% GST to Rs 20,000 + 18% GST\n" in en and "Granite: from Rs 4,000 + 18% GST\n" in en and "Slate: Rs 3,000 per kg + 5% GST to Rs 9,000 per kg + 5% GST\n" in en
+    assert "Marble: Rs 5,000 + 18% जीएसटी से Rs 20,000 + 18% जीएसटी तक\n" in says([], "hi", ranges) and "Slate: Rs 3,000 + 5% जीएसटी से Rs 9,000 + 5% जीएसटी तक एक किलो का\n" in says([], "hi", ranges)
+    assert "Marble: Rs 5,000 + 18% ಜಿಎಸ್ಟಿ ರಿಂದ Rs 20,000 + 18% ಜಿಎಸ್ಟಿ ವರೆಗೆ\n" in says([], "kn", ranges) and "Marble: Rs 5,000 + 18% GST నుంచి Rs 20,000 + 18% GST వరకు\n" in says([], "te", ranges)
+    rows = [one("Grout", 90, "kg", gst="extra", gst_bps=500), one("Floor", 120, "sqft", gst="extra", gst_bps=1250), one("Tile", 4500, gst="none", gst_bps=0)]
+    for lang in texts.LANGUAGES:   # (at most six amounts in one reply)
+        for text, want in ((says(rows, lang), [("90", 500), ("120", 1250)]), (says([], lang, ranges), [("5000", 1800), ("20000", 1800), ("4000", 1800), ("3000", 500), ("9000", 500)])):
+            found = sorted((m.group(1).replace(",", ""), round(float(m.group(4)) * 100)) for m in DB_PLUS.finditer(text))
+            assert found == sorted(want), (lang, text)
+            assert not re.search(r"GST|जीएसटी|ಜಿಎಸ್ಟಿ|%", DB_PLUS.sub(" ", text), re.IGNORECASE), (lang, "no GST word anywhere else")
+
+
+def test_the_last_look_wants_gst_exactly_where_the_database_does() -> None:
+    prices = Prices.read({"items": [one("Grout", 90, "kg", gst="extra", gst_bps=500), one("Tile", 4500, gst="none", gst_bps=0)]})
+    made = prices.reply("price?", prices.entries)
+    assert made is not None and prices.right(made.text, prices.entries)
+    for old, new in (("Rs 90 per kg + 5% GST", "Rs 90 per kg"), ("+ 5% GST", "+ 18% GST"), ("Rs 4,500", "Rs 4,500 + 18% GST"), ("Rs 90 per kg + 5% GST", "Rs 90 per kg + 5% GST = Rs 94.50"), ("Rs 90 per kg + 5% GST", "Rs 90 per kg, GST extra"),
+                     ("Rs 90 per kg + 5% GST", "Rs 90 + GST per kg"), ("Rs 4,500", "Rs 4,500 incl. GST")):
+        assert not prices.right(made.text.replace(old, new), prices.entries), new
+
+
+@pytest.mark.parametrize(("row", "why"), [
+    (one("Tile", 1200, gst=None), "gst_not_said"), (one("Tile", 1200, gst=None, gst_bps=None, answerable=False, hold="gst_not_said"), "gst_not_said"),
+    (one("Tile", 1200, gst=None, gst_bps=1800), "gst_unclear"), (one("Tile", 1200, gst="extra"), "gst_unclear"), (one("Tile", 1200, gst="extra", gst_bps=1225), "gst_unclear"), (one("Tile", 1200, gst="maybe"), "gst_unclear"),
+    (one("Tile", 1200, answerable=False, hold="gst_unclear"), "gst_unclear"), (one("Tile", 1200, answerable=False, hold="two_prices", two_prices=True), "two_prices"),
+    (one("Tile", 1200, answerable=False, hold="name_silenced"), "name_silenced"), (one("Tile", 1200, answerable=False, hold="wholesale"), "wholesale"), (one("Tile", 1200, tax_bps=1800), "gst_unclear")])
+def test_a_price_that_may_not_be_told_is_held_with_its_reason(row: dict[str, Any], why: str) -> None:
+    shop = Prices.read({"items": [row, one("Pipe", 300)], "ranges": []})
+    assert [e.name for e in shop.entries] == ["Pipe"] and dict(shop.holds) == {"tile": why}
+    assert not asked("tile price?", shop) and shop.held_for("tile price?") == why and shop.held_for("ఈ tile ధర ఎంత?") == why
+    assert shop.held_for("pipe price?") is None
+    assert Prices.read({"items": [row], "ranges": []}).held_for("what are your prices?") == why, "nothing at all may be told: the reason of what there is"
+
+
+def test_one_unsure_row_names_the_stronger_reason_and_wholesale_silences_nobody() -> None:
+    shop = Prices.read({"items": [one("Tile", 1200, gst=None), one("Tile", 1300, label="Wall", answerable=False, hold="two_prices", two_prices=True)]})
+    assert dict(shop.holds) == {"tile": "two_prices"}, "the GST question would not be enough"
+    rice = Prices.read({"items": [one("Rice", 60, "kg"), one("Rice", 50, "kg", label="Bulk", answerable=False, hold="wholesale")]})
+    assert [e.title for e in rice.entries] == ["Rice"] and rice.holds == ()
+    only = Prices.read({"items": [one("Rice", 50, "kg", answerable=False, hold="wholesale"), one("Pipe", 300)]})
+    assert only.held_for("rice price?") == "wholesale"
+    assert Prices.read({"items": [one("Tea", 20, gst=None)], "ranges": [ranged("Tea", 10, 30)]}).holds == (("tea", "gst_not_said"),)
+
+
+def test_lakshmi_is_a_name_and_no_lakh() -> None:
+    from app.assistant_context.amounts import _big as big
+    from app.assistant_context.amounts import key
+    from app.telephony.fact_pack import _SCALE
+    from app.telephony.spoken_amounts import _LAKH_START, _NOT_LAKHS, _fold
+
+    assert big(key("లక్ష్మి")) is None and big(key("ಲಕ್ಷ್ಮಿ")) is None and big(key("లక్షల")) == big(key("ಲಕ್ಷ")) == big(key("लाख")) == 100_000
+    assert [m.group(2) for m in _SCALE.finditer("5 లక్ష్మి, 2 ಲಕ್ಷ್ಮಿ, 3 లక్షలు, 4 ಲಕ್ಷ, 6 लाख")] == ["లక్షల", "ಲಕ್ಷ", "लाख"]
+    for name in ("లక్ష్మి", "ಲಕ್ಷ್ಮಿ"):
+        assert _fold(name).startswith(_LAKH_START) and _fold(name).startswith(_NOT_LAKHS)
 
 
 def test_every_unit_in_every_language_and_every_text_is_there_and_makes_no_promise() -> None:
@@ -440,6 +530,17 @@ def test_the_saved_gst_rate_is_no_invented_percentage() -> None:
     repo = Repo({**ITEM, "text": "tile price?"}, {"items": [one("Tile", 1200, gst="extra", gst_bps=1800)], "ranges": []})
     go(repo, Model("Tile"), percent_guard=True)
     assert len(repo.priced) == 1 and "Tile: Rs 1,200 + 18% GST\n" in repo.priced[0] and repo.plain == []
+
+
+@pytest.mark.parametrize(("row", "why"), [(one("Tile", 1200, gst=None), "gst_not_said"), (one("Tile", 1200, answerable=False, hold="gst_not_said", gst=None), "gst_not_said"), (one("Tile", 1200, answerable=False, hold="gst_unclear"), "gst_unclear"),
+                                        (one("Tile", 1200, answerable=False, hold="two_prices", two_prices=True), "two_prices"), (one("Tile", 1200, answerable=False, hold="name_silenced"), "name_silenced"), (one("Tile", 1200, answerable=False, hold="wholesale"), "wholesale")])
+def test_a_price_whose_gst_is_not_said_is_held_with_that_reason(row: dict[str, Any], why: str) -> None:
+    repo = Repo({**ITEM, "text": "tile price?"}, {"items": [row, one("Pipe", 300)], "ranges": []})
+    result = go(repo, Model("Tile"))
+    assert repo.priced == [] and len(repo.plain) == 1 and repo.plain[0][1] is True and "1,200" not in repo.plain[0][0]
+    assert result.held == 1 and result.held_why == {why: 1}, "the app shows the button of this reason ('gst_not_said': the shop's one GST question)"
+    other = Repo({**ITEM, "text": "tile price, any discount?"}, {"items": [one("Tile", 1200)], "ranges": []})
+    assert go(other, Model("Tile")).held_why == {"asked_about_money": 1}, "a price that could be told, but the question is about more: as before"
 
 
 def test_the_database_has_the_last_word() -> None:
