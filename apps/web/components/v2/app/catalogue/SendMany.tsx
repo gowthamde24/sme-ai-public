@@ -40,6 +40,9 @@ export function SendMany({ words, actions, picked, sendNow, outboxHref, onClose,
   // the ids of the messages of THIS exact choice: a retry reuses them (the outbox replays a message it has), a changed choice starts new ones
   const attempt = React.useRef<{ key: string; ids: string[]; done: Row[] } | null>(null);
 
+  const enough = query.trim().length >= MIN_QUERY;
+  const hitsNow = enough ? hits : null;
+  const problemNow = enough ? problem : null;
   const batches = batchesOf(picked);
   const lacking = withPrice ? withoutPrice(picked) : [];
 
@@ -51,11 +54,7 @@ export function SendMany({ words, actions, picked, sendNow, outboxHref, onClose,
     if (lead) return;
     const term = query.trim();
     const ticket = ++asked.current;
-    if (term.length < MIN_QUERY) {
-      setHits(null);
-      setProblem(null);
-      return;
-    }
+    if (term.length < MIN_QUERY) return; // (what is shown for a short search is worked out below, not set here)
     const timer = setTimeout(() => {
       actions
         .search(term)
@@ -140,12 +139,12 @@ export function SendMany({ words, actions, picked, sendNow, outboxHref, onClose,
               </label>
               <input id="sendmany-find" type="search" value={query} maxLength={60} autoComplete="off" placeholder={say(words, "catalogue.send.lead.placeholder")} onChange={(e) => setQuery(e.target.value)} className={field} />
               <div aria-live="polite" className="mt-2">
-                {problem ? <p className="text-sm text-muted">{problem}</p> : null}
-                {hits && hits.length === 0 ? <p className="text-sm text-muted">{say(words, "catalogue.send.lead.none")}</p> : null}
+                {problemNow ? <p className="text-sm text-muted">{problemNow}</p> : null}
+                {hitsNow && hitsNow.length === 0 ? <p className="text-sm text-muted">{say(words, "catalogue.send.lead.none")}</p> : null}
               </div>
-              {hits && hits.length > 0 ? (
+              {hitsNow && hitsNow.length > 0 ? (
                 <ul className="mt-1 flex max-h-56 flex-col gap-1 overflow-y-auto" data-part="hits">
-                  {hits.map((h) => (
+                  {hitsNow.map((h) => (
                     <li key={h.leadId}>
                       <button type="button" onClick={() => choose(h)} className="flex min-h-11 w-full flex-col items-start rounded-xl border border-line px-3 py-2 text-left hover:bg-surface-2">
                         <span className="text-base font-semibold [overflow-wrap:anywhere]">{leadLabel(h) || "—"}</span>

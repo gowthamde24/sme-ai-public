@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -242,7 +245,7 @@ describe("Performance: a new shop, and the choices", () => {
 
 describe("Performance: no underlined text links (owner, 28 Dec 2026)", () => {
   it("draws its links as buttons", () => {
-    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "PerformanceView.tsx"), "utf8") as string;
+    const src = readFileSync(join(__dirname, "PerformanceView.tsx"), "utf8");
     expect(src).not.toMatch(/underline underline-offset/);
   });
 });
