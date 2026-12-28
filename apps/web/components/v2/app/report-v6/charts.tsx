@@ -117,17 +117,17 @@ export function EnquiryChart({ labels, enquiries, visits, partial = null, tips, 
           </>
         ) : null}
         {show && t && pe[at] ? (
-          <g transform={`translate(${tx},${Math.max(pe[at].y - 74, -10)})`} pointerEvents="none" data-part="chart-tip">
-            <rect width={tw} height="58" rx="12" fill="var(--ds-ch-tip)" />
-            <text x="12" y="20" fontSize="11" fill="var(--ds-ch-tip-mut)">
+          <g transform={`translate(${tx},${pe[at].y - 74 >= -10 ? pe[at].y - 74 : pe[at].y + 16})`} pointerEvents="none" data-part="chart-tip">
+            <rect width={tw} height="58" rx="12" fill="var(--ds-ch-tip, #17141a)" />
+            <text x="12" y="20" fontSize="11" fill="var(--ds-ch-tip-mut, #c9ab96)">
               {t.title}
             </text>
-            <circle cx="16" cy="34" r="4" fill="var(--ds-ch-white)" />
-            <text x="26" y="38" fontSize="12.5" fill="var(--ds-ch-white)" fontWeight="700">
+            <circle cx="16" cy="34" r="4" fill="var(--ds-ch-white, #ffffff)" />
+            <text x="26" y="38" fontSize="12.5" fill="var(--ds-ch-white, #ffffff)" fontWeight="700">
               {t.enquiries}
             </text>
             <circle cx="16" cy="49" r="4" fill="var(--k-visit)" />
-            <text x="26" y="53" fontSize="12.5" fill="var(--ds-ch-white)" fontWeight="700">
+            <text x="26" y="53" fontSize="12.5" fill="var(--ds-ch-white, #ffffff)" fontWeight="700">
               {t.visits}
             </text>
           </g>
@@ -193,12 +193,12 @@ export function SalesChart({ labels, totals, partial = null, summary }: { labels
           </>
         ) : null}
         {hover !== null && pts[at] ? (
-          <g transform={`translate(${tx},${Math.max(pts[at].y - 48, -8)})`} pointerEvents="none" data-part="chart-tip">
-            <rect width={tw} height="38" rx="10" fill="var(--ds-ch-tip)" />
-            <text x="10" y="15" fontSize="10.5" fill="var(--ds-ch-tip-mut)">
+          <g transform={`translate(${tx},${pts[at].y - 48 >= -8 ? pts[at].y - 48 : pts[at].y + 14})`} pointerEvents="none" data-part="chart-tip">
+            <rect width={tw} height="38" rx="10" fill="var(--ds-ch-tip, #17141a)" />
+            <text x="10" y="15" fontSize="10.5" fill="var(--ds-ch-tip-mut, #c9ab96)">
               {labels[at]?.full}
             </text>
-            <text x="10" y="31" fontSize="12.5" fill="var(--ds-ch-white)" fontWeight="700">
+            <text x="10" y="31" fontSize="12.5" fill="var(--ds-ch-white, #ffffff)" fontWeight="700">
               {formatRupeesShort(totals[at])}
             </text>
           </g>
