@@ -119,6 +119,7 @@ class PhoneLine:
         self._hang_up_cancel = False
         self.goodbye_interrupted = 0
         self._kept_by_words = False   # a short sound over the goodbye kept the call once
+        self._last_kept: set[str] = set()   # what kept the call over the goodbye that was to be the last: a "question", a "refusal"; each once
         self.on_hang_up_cancelled: Callable[[], None] | None = None   # set by the call session: the caller spoke over the closing line, so the call goes on
         self.end_reason: str | None = None       # why the call ended, in the words of phone_calls.end_reason: caller_hung_up | goodbye | silence | longest_call | stopped | error
         self._forced_rate = line_rate
@@ -548,10 +549,10 @@ class PhoneLine:
         """The session has listened to a sound over the goodbye, or right after it, and it was words (28 Dec 2026: a question shorter than CLOSING_STOP_SPEECH_MS was in the transcript, and the call ended). Not "ok, bye"."""
         if not self._may_keep_the_call() or self._hang_up_cancel or closing_mod.is_closing_signal(text, asked_more=True):
             return
-        if triggers.refusal_kind(text) is not None:   # a "do not call me" is acted on, also over the last goodbye
-            if self.goodbye_interrupted > GOODBYES_KEPT:
-                return
-        elif self._goodbye_is_final or (self._kept_by_words and not closing_mod.is_request(text)):
+        what = "refusal" if triggers.refusal_kind(text) is not None else "question" if closing_mod.is_request(text) else ""
+        if self._goodbye_is_final and what and what not in self._last_kept:   # a "do not call me" is acted on and a question is answered, also over the last goodbye
+            self._last_kept.add(what)
+        elif self._goodbye_is_final or (self._kept_by_words and not what):
             log.info("phone_goodbye interrupted=no words_over_it=yes kept_before=%d", self.goodbye_interrupted)   # (they are in the transcript)
             return
         elif not self._stopped_run:
