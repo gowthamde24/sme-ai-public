@@ -48,8 +48,13 @@ insert into public.outbox_settings (tenant_id, auto_send_enabled, per_customer_d
 -- the shop's own words: one saree at Rs 12,500, an approved price fact with a range, and a wholesale tier that is never stated
 insert into public.catalogue_items (id, tenant_id, name, fabric, colours, price_band, price_paise, active, created_by)
 values (tests.rid('saree1'), tests.tid('a'), 'Kanchi silk, red', 'kanchi_pattu', array['red'], '10k_25k', 1250000, false, tests.uid('a_owner'));
+insert into public.catalogue_items (id, tenant_id, name, fabric, colours, price_band, price_paise, active, created_by)
+values (tests.rid('tea1'), tests.tid('a'), 'Masala tea', 'kanchi_pattu', array['red'], 'under_5k', 2000, false, tests.uid('a_owner')),
+       (tests.rid('consult1'), tests.tid('a'), 'Consultation', 'kanchi_pattu', array['red'], 'under_5k', 40000, false, tests.uid('a_owner')),
+       (tests.rid('dup1'), tests.tid('a'), 'Mysore silk', 'kanchi_pattu', array['red'], '5k_10k', 800000, false, tests.uid('a_owner')),
+       (tests.rid('dup2'), tests.tid('a'), 'mysore silk ', 'kanchi_pattu', array['red'], '5k_10k', 850000, false, tests.uid('a_owner'));
 set local session_replication_role = replica;   -- an item needs a photo before it is active: the test skips the photo
-update public.catalogue_items set active = true where id = tests.rid('saree1');
+update public.catalogue_items set active = true where id in (tests.rid('saree1'), tests.rid('tea1'), tests.rid('consult1'), tests.rid('dup1'), tests.rid('dup2'));
 set local session_replication_role = origin;
 insert into public.knowledge_facts (id, tenant_id, kind, text, status, created_by, decided_by, decided_at)
 values (tests.rid('fact1'), tests.tid('a'), 'price', 'Silk sarees from Rs 1,500 to Rs 1,00,000', 'approved', tests.uid('a_owner'), tests.uid('a_owner'), now()),
@@ -59,7 +64,8 @@ create temp table pe (k text, id uuid);
 insert into pe values ('p1', pg_temp.inbound('p1', 'How much is the Kanchi silk saree?')), ('p2', pg_temp.inbound('p2', 'What is the price range of silk sarees?')),
                       ('p3', pg_temp.inbound('p3', 'Price of silk sarees?')), ('p4', pg_temp.inbound('p4', 'Rate please')), ('p5', pg_temp.inbound('p5', 'Do you have silk sarees?')),
                       ('p6', pg_temp.inbound('p6', 'how much?')), ('p7', pg_temp.inbound('p7', 'cost?')), ('p8', pg_temp.inbound('p8', 'price?')), ('p9', pg_temp.inbound('p9', 'Silk saree price?')),
-                      ('p10', pg_temp.inbound('p10', 'कीमत क्या है?'));
+                      ('p10', pg_temp.inbound('p10', 'कीमत क्या है?')),
+                      ('p11', pg_temp.inbound('p11', 'What is the consultation fee?')), ('p12', pg_temp.inbound('p12', 'How much is tea?')), ('p13', pg_temp.inbound('p13', 'tea how much')), ('p14', pg_temp.inbound('p14', 'Mysore silk price?'));
 create function pg_temp.e(p text) returns uuid language sql as $$ select id from pe where k = p $$;
 
 -- A. the parts
@@ -78,7 +84,24 @@ select ok((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_
 select is((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'facts', '[]'::jsonb, 'A10: facts stay an empty list (the shape stays)');
 select is(pg_temp.sc('a_owner', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))), 'ERR:42501', 'A11: only the scheduler reads it');
 
+select is(app.reply_amounts('tea Rs 20, coffee ₹ 30, open 10 to 8'), array[20, 30]::bigint[], 'A12: a small amount counts when it carries a currency sign or word; hours do not');
+select ok(not exists (select 1 from jsonb_array_elements((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items') i
+                      where coalesce((i ->> 'tax_bps')::integer, 0) > 0 and (i ->> 'answerable')::boolean), 'A13: an item with tax on top is never answerable');
+select ok(not exists (select 1 from jsonb_array_elements((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items') i
+                      where coalesce((i ->> 'tax_bps')::integer, 0) > 0 and (i ->> 'rupees')::bigint = any (app.price_reply_amounts(tests.tid('a')))
+                        and not exists (select 1 from jsonb_array_elements((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items') j
+                                         where (j ->> 'answerable')::boolean and j ->> 'rupees' = i ->> 'rupees')), 'A14: ...and its amount is not accepted (unless an item without tax has the same)');
+select ok((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items' -> 0 ? 'label'
+          and (pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items' -> 0 ? 'period', 'A15: each item carries its label and period');
+
 -- B. asked, and only the shop's own amounts: it goes by itself
+select is(pg_temp.o(pg_temp.price(pg_temp.e('p11'), 'The consultation fee is Rs 400.')), 'submitted', 'B5: a fee (clinics, schools)');
+select is(pg_temp.state('p11'), 'queued/auto_allowed', 'B6: it goes by itself');
+select is(pg_temp.o(pg_temp.price(pg_temp.e('p12'), 'Masala tea is Rs 20.')), 'submitted', 'B7: a small amount the shop wrote');
+select is(pg_temp.state('p12'), 'queued/auto_allowed', 'B8: it goes by itself');
+select ok(pg_temp.price(pg_temp.e('p13'), 'Masala tea is Rs 25.') like 'ERR:%', 'B9: a WRONG small amount is refused');
+select ok(pg_temp.price(pg_temp.e('p14'), 'Mysore silk is Rs 8,000.') like 'ERR:%', 'B10: the same thing with two different amounts in the shop''s stores: held, not told');
+select ok(not (app.price_reply_amounts(tests.tid('a')) && array[8000, 8500]::bigint[]), 'B11: neither of the two amounts is accepted');
 select is(pg_temp.o(pg_temp.price(pg_temp.e('p1'), 'Our red Kanchi silk saree is Rs 12,500.')), 'submitted', 'B1: the price of a saree the shop wrote');
 select is(pg_temp.state('p1'), 'queued/auto_allowed', 'B2: it goes by itself (the shop sends automatically)');
 select ok(pg_temp.price(pg_temp.e('p2'), 'Our silk sarees range from Rs 1,500 up to Rs 1,00,000.') like 'ERR:%', 'B3: a range that stands only in a price fact is refused');

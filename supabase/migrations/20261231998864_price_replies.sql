@@ -2,10 +2,10 @@
 -- by itself with the prices or price ranges the shop wrote itself, and ONLY amounts that stand there exactly. It is checked here in the database, not only in the reply code, the way
 -- scheduler_location_reply_submit checks the shop's own address.
 --   * app.price_reply_amounts(tenant): the rupee amounts the shop wrote. These come from the exact prices of the phone pack (app.phone_exact_prices: price list, catalogue,
---     what-you-sell entries), without quantity tiers and without minimum orders above 1 (wholesale), whole rupees only; and the bounds of its price ranges
+--     what-you-sell entries), without quantity tiers and without minimum orders above 1 (wholesale), whole rupees only, and only an amount with no tax on top (tax_bps: the item is listed for the prompt with answerable false), and not when the same name (and label, period) has two different amounts in the shop's stores (two_prices: held, not told); and the bounds of its price ranges
 --     (app.phone_price_ranges). Exactly the three sources of the owner's line PRICE-REPLIES (price list, items, what we sell): price facts are not counted. The free notes of the assistant are NOT a source: they may hold what the shop never tells a
 --     customer (a cost price, a floor), and nothing marks a line of them as meant for customers.
---   * app.reply_amounts(text): every amount of 100 or more in a text (Indic digits read as digits, Indian commas allowed); NULL when the text has an amount that cannot be read
+--   * app.reply_amounts(text): every amount of 100 or more in a text, and a smaller one that carries a currency sign or word ("tea Rs 20") (Indic digits read as digits, Indian commas allowed); NULL when the text has an amount that cannot be read
 --     safely (a decimal that is not .00, or a figure written with lakh / crore / k).
 --   * public.scheduler_price_reply_facts(tenant): the scheduler only, the same sources as JSON for the reply's prompt ({items: name, unit, rupees; ranges: name, from_rupees,
 --     up_to_rupees; facts: the approved price facts' words}); app.price_reply_amounts reads its amounts from the very same JSON, so prompt and check never differ.
@@ -14,7 +14,7 @@
 --     marks the session (app.price_reply_tenant) and submits through scheduler_auto_reply_submit. Every other rule stays: the 24-hour window, quiet hours, the daily limit, stop,
 --     do-not-contact, a promise or complaint flag, and the shop's automatic sending (off: the reply waits for a person, reason auto_off).
 --   * app.outbox_flag_text: with that mark for this shop it also blanks the checked amounts and the plain price words (price, rate, cost, ₹, Rs, rupees and the same words in te/hi/kn/ta/ml/mr),
---     so those alone raise no money flag. Every other money word (discount, total, advance, payment, wholesale, lakh, ...) still flags, so such a reply is held.
+--     and fee / charge words (schools, clinics), so those alone raise no money flag. Every other money word (discount, total, advance, payment, wholesale, lakh, ...) still flags, so such a reply is held.
 -- WAY BACK (a new migration): drop the five new functions and restore app.outbox_flag_text from 20261231998680.
 set local lock_timeout = '5s';
 
@@ -45,6 +45,24 @@ begin
     end if;
     out := out || n::bigint;
   end loop;
+  -- an amount under Rs 100 counts when it carries a currency sign or word ("tea Rs 20"), so a wrong small amount is refused as well
+  for m in select regexp_matches(t, '(?:₹|\mrs\M\.?|\minr\M|రూ\.?|रु\.?|रू\.?|ರೂ\.?|ரூ\.?|രൂ\.?)\s*([0-9][0-9,]*)(\.[0-9]+)?', 'gi')
+           union all
+           select regexp_matches(t, '([0-9][0-9,]*)(\.[0-9]+)?\s*(?:/-|₹|\mrs\M|\mrupees?\M|\mrupaye\M|రూపాయ|रुपय|रुपए|रुपये|ರೂಪಾಯಿ|ரூபாய்|രൂപ)', 'gi') loop
+    n := replace(m[1], ',', '');
+    if n !~ '^[0-9]{1,12}$' then
+      return null;
+    end if;
+    if n::bigint >= 100 then
+      continue;   -- counted above
+    end if;
+    if m[2] is not null and m[2] !~ '^\.0+$' then
+      return null;
+    end if;
+    if n::bigint > 0 then
+      out := out || n::bigint;
+    end if;
+  end loop;
   return out;
 end;
 $$;
@@ -57,9 +75,20 @@ security definer
 set search_path = ''
 as $$
   select jsonb_build_object(
-    'items', coalesce((select jsonb_agg(jsonb_build_object('name', x ->> 'name', 'unit', x ->> 'unit', 'rupees', (x ->> 'paise')::bigint / 100))
-                         from jsonb_array_elements(app.phone_exact_prices(p_tenant, 1000)) x
-                        where not coalesce((x ->> 'tier')::boolean, false) and coalesce((x ->> 'moq')::integer, 1) <= 1 and (x ->> 'paise')::bigint % 100 = 0), '[]'::jsonb),
+    'items', coalesce((
+      with x as (
+        select e ->> 'name' as name, e ->> 'unit' as unit, (e ->> 'paise')::bigint / 100 as rupees, e ->> 'label' as label, e ->> 'period' as period, (e ->> 'tax_bps')::integer as tax_bps,
+               lower(btrim(e ->> 'name')) || '|' || coalesce(e ->> 'label', '') || '|' || coalesce(e ->> 'period', '') as k
+          from jsonb_array_elements(app.phone_exact_prices(p_tenant, 1000)) e
+         where not coalesce((e ->> 'tier')::boolean, false) and coalesce((e ->> 'moq')::integer, 1) <= 1 and (e ->> 'paise')::bigint % 100 = 0
+      ), twice as (
+        select k from x group by k having count(distinct rupees) > 1   -- the same thing with two different amounts (a catalogue item and a list row, say): held, not told
+      )
+      select jsonb_agg(jsonb_build_object('name', x.name, 'unit', x.unit, 'rupees', x.rupees, 'label', x.label, 'period', x.period, 'tax_bps', x.tax_bps,
+                                          'two_prices', x.k in (select k from twice),
+                                          -- tax on top that the amount does not include, or two different amounts for the same thing: the reply waits for a person
+                                          'answerable', coalesce(x.tax_bps, 0) = 0 and x.k not in (select k from twice)))
+        from x), '[]'::jsonb),
     'ranges', coalesce((select jsonb_agg(jsonb_build_object('name', v ->> 'name', 'from_rupees', (v ->> 'from_paise')::bigint / 100,
                                                             'up_to_rupees', case when (v ->> 'up_to_paise') ~ '^[0-9]+$' and (v ->> 'up_to_paise')::bigint % 100 = 0 then (v ->> 'up_to_paise')::bigint / 100 end))
                           from jsonb_array_elements(app.phone_price_ranges(p_tenant, 200)) v
@@ -78,7 +107,7 @@ as $$
   with s as (select app.price_reply_sources(p_tenant) as j)
   select coalesce(array_agg(distinct a), '{}')
     from (
-      select (i ->> 'rupees')::bigint as a from s, jsonb_array_elements(s.j -> 'items') i
+      select (i ->> 'rupees')::bigint as a from s, jsonb_array_elements(s.j -> 'items') i where (i ->> 'answerable')::boolean
       union all
       select (r ->> k)::bigint from s, jsonb_array_elements(s.j -> 'ranges') r, unnest(array['from_rupees', 'up_to_rupees']) k where r ->> k is not null
     ) x
@@ -164,9 +193,9 @@ begin
   if coalesce(current_setting('app.price_reply_tenant', true), '') = p_tenant::text then   -- 998864: the shop's own prices, checked in scheduler_price_reply_submit
     v := regexp_replace(translate(v, '०१२३४५६७८९౦౧౨౩౪౫౬౭౮౯೦೧೨೩೪೫೬೭೮೯௦௧௨௩௪௫௬௭௮௯൦൧൨൩൪൫൬൭൮൯', '01234567890123456789012345678901234567890123456789'),
                         '[0-9][0-9,]*(\.0+)?', ' ', 'g');
-    v := regexp_replace(v, '(₹|/-|\mrs\M\.?|\minr\M|\mrupees?\M|\mrupaye\M|\mrupaiyan?\M|\mrupayee\M|\mmrp\M|\m(price|prices|pricing|priced|rate|rates|cost|costs|costing)\M'
+    v := regexp_replace(v, '(₹|/-|\mrs\M\.?|\minr\M|\mrupees?\M|\mrupaye\M|\mrupaiyan?\M|\mrupayee\M|\mmrp\M|\m(price|prices|pricing|priced|rate|rates|cost|costs|costing|fee|fees|charge|charges)\M'
                         || '|రూపాయ[^\s]*|రూ\.|ధర[^\s]*|రేటు|రేట్|ఖరీదు|रुपय[^\s]*|रुपए|रूपय[^\s]*|रू\.|कीमत|दाम|भाव|रेट|ರೂಪಾಯಿ[^\s]*|ರೂ\.|ಬೆಲೆ[^\s]*|ದರ[^\s]*'
-                        || '|ரூபாய்[^\s]*|ரூ\.|விலை[^\s]*|രൂപ[^\s]*|രൂ\.|വില[^\s]*|നിരക്ക്|किंमत|रुपये|रुपया)', ' ', 'gi');
+                        || '|ரூபாய்[^\s]*|ரூ\.|விலை[^\s]*|രൂപ[^\s]*|രൂ\.|വില[^\s]*|നിരക്ക്|किंमत|रुपये|रुपया|शुल्क|फीस|ಶುಲ್ಕ|ಫೀಸ್|ఫీజు|రుసుము|கட்டணம்|ഫീസ്)', ' ', 'gi');
     return v;
   end if;
   if coalesce(current_setting('app.location_reply_tenant', true), '') <> p_tenant::text then
