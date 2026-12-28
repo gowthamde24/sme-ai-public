@@ -246,6 +246,18 @@ async function compare(page, expected, actual) {
 }
 
 /** The page's voice socket and microphone for the voice-typing pictures: a socket that only the picture's script speaks through (window.__ws), and, for "error", a microphone the browser refuses. */
+// VISUAL_PERF=1: speed numbers instead of a picture check (28 Dec 2026): a phone-size window runs with a 4x slower processor and slow 4G (1.6 Mbit/s, 150 ms), a larger one as it is
+const PERF_INIT = `(() => {
+  const p = { fcp: null, lcp: null, cls: 0, tasks: [], nav: null, js: [] };
+  const watch = (type, fn) => { try { new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true }); } catch {} };
+  watch("paint", (e) => { if (e.name === "first-contentful-paint") p.fcp = Math.round(e.startTime); });
+  watch("largest-contentful-paint", (e) => { p.lcp = Math.round(e.startTime); });
+  watch("layout-shift", (e) => { if (!e.hadRecentInput) p.cls += e.value; });
+  watch("longtask", (e) => { p.tasks.push([e.startTime, e.duration]); });
+  watch("navigation", (e) => { p.nav = e; });
+  watch("resource", (e) => { if (e.name.split("?")[0].endsWith(".js")) p.js.push(e.transferSize || 0); });
+  window.__perf = () => ({ fcp: p.fcp, lcp: p.lcp, cls: Math.round(p.cls * 1000) / 1000, tbt: Math.round(p.tasks.reduce((a, t) => a + Math.max(0, t[1] - 50), 0)), busyUntil: p.tasks.length ? Math.round(Math.max(...p.tasks.map((t) => t[0] + t[1]))) : 0, dcl: p.nav ? Math.round(p.nav.domContentLoadedEventEnd) : null, load: p.nav ? Math.round(p.nav.loadEventEnd) : null, jsKB: Math.round(p.js.reduce((a, b) => a + b, 0) / 1024), jsFiles: p.js.length });
+})();`;
 const FAKE_VOICE = (refuse) => `(() => {
   const Real = window.WebSocket;
   window.WebSocket = class { constructor(url) { if (!String(url).includes("/voice-chat")) return new Real(url); this.url = url; this.readyState = 0; this.sent = []; window.__ws = this; setTimeout(() => { this.readyState = 1; this.onopen && this.onopen(); }, 30); } send(d) { this.sent.push(d); } close() { this.readyState = 3; } };
@@ -365,6 +377,15 @@ async function main() {
             }
             const page = await context.newPage();
             await page.clock.setFixedTime(FIXED_NOW);
+            if (process.env.VISUAL_PERF) {
+              await page.addInitScript(PERF_INIT);
+              if (viewport.width <= 500) {
+                const cdp = await context.newCDPSession(page);
+                await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+                await cdp.send("Network.enable");
+                await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+              }
+            }
             const consoleErrors = [];
             page.on("pageerror", (e) => consoleErrors.push(String(e).slice(0, 160)));
             let status = 0;
@@ -373,6 +394,10 @@ async function main() {
               status = res?.status() ?? 0;
               await page.evaluate(() => document.fonts.ready);
               await page.waitForTimeout(250);
+              if (process.env.VISUAL_PERF) {
+                await page.waitForTimeout(2500);
+                console.log(`PERF ${JSON.stringify({ screen: name, ...(await page.evaluate(() => window.__perf())) })}`);
+              }
               if (typeof screen.prep === "string" && screen.prep.startsWith("src:")) {
                 const card = page.locator(`[data-card="${screen.prep.slice(4)}"]`).first();
                 await card.scrollIntoViewIfNeeded().catch(() => null);
