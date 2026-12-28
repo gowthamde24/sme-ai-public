@@ -47,8 +47,11 @@
   overflow: hidden;
 }
 @media (max-width: 1279.98px) {
-  [data-live-bar] [data-part="read"] {
-    display: none !important; /* the app's utility classes (.inline-flex) are !important */
+  /* the app's utility classes (.inline-flex) are !important and sit in a LATER cascade layer; for important rules the earlier layer wins, so this one is in `theme` (as the rules at the top of ds.css are) */
+  @layer theme {
+    [data-live-bar] [data-part="read"] {
+      display: none !important;
+    }
   }
   [data-live-bar] [data-part="words"]::after {
     content: "";

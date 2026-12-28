@@ -121,9 +121,9 @@ export function SelectLive({ words, actions, items, sendNow = false, outboxHref,
       {barShown ? (
         <div role="region" aria-label={say(words, "catalogue.sel.start")} data-part="select-bar" className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3 shadow-[var(--v2-shadow)] max-md:bottom-[calc(env(safe-area-inset-bottom)+4.5rem)]">
           {putting && put ? (
-          <div role="dialog" aria-label={say(words, "catalogue.cat.put")} data-part="put-panel" className="order-first flex max-h-[45dvh] w-full flex-col gap-2 overflow-y-auto border-b border-line pb-3">
+          <div role="dialog" aria-label={say(words, "catalogue.cat.put")} data-part="put-panel" className="order-first flex w-full flex-col gap-2 border-b border-line pb-3">
             <p className="m-0 text-sm font-semibold">{say(words, "catalogue.cat.put.pick")}</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex max-h-[26dvh] flex-wrap gap-1.5 overflow-y-auto" data-part="put-choices">
               {put.categories.map((c) => (
                 <button key={c.id} type="button" disabled={putBusy} onClick={() => void putIn({ id: c.id })} className={`${secondary} h-auto max-w-full whitespace-normal break-words py-2 text-left`} data-cat-pick={c.id}>
                   {c.name}
