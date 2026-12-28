@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from typing import Any
 
@@ -14,6 +14,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
+from app.assistant.language import detect_language
 from app.autoreply.drafter import AnthropicDrafter, Draft, build_prompt, parse
 from app.autoreply.repository import PostgrestAutoReplyRepository
 from app.autoreply.rules import (
@@ -344,8 +345,12 @@ def test_it_is_off_unless_switched_on_and_a_half_set_configuration_stays_off(cap
     with caplog.at_level("WARNING"):
         assert build_auto_reply(Settings(auto_reply_enabled=True, **base), "http://x", "k") is None
     assert "ANTHROPIC_API_KEY" in caplog.text
-    on = Settings(auto_reply_enabled=True, anthropic_api_key=SecretStr("sk-test"), llm_model="claude-haiku-5-5", **base)
+    on = Settings(auto_reply_enabled=True, anthropic_api_key=SecretStr("sk-test"), llm_model="claude-haiku-5-5", auto_reply_since="2026-12-28T16:00:00+05:30", **base)
     assert isinstance(build_auto_reply(on, "http://x", "k"), AutoReplyRunner)
+    for missing in (None, "", "tomorrow", "2026-12-28T16:00:00"):   # no start, unreadable, no zone: off, and the log says why
+        caplog.clear()
+        assert build_auto_reply(on.model_copy(update={"auto_reply_since": missing}), "http://x", "k") is None
+        assert "AUTO_REPLY_SINCE" in caplog.text
     assert "sk-test" not in caplog.text
 
 
@@ -525,3 +530,23 @@ def test_the_prompt_keeps_the_assistant_task_specific_never_a_general_assistant(
     system, _ = build_prompt({"business": "Neelambari Silks", "assistant_name": "Priya", "facts": [], "turns": []}, "en")
     assert "ONLY the assistant of Neelambari Silks" in system and "never a general assistant" in system
     assert "general knowledge, writing, homework, advice, jokes" in system and "you will ask the owner" in system
+
+
+def test_a_message_from_before_the_replies_were_switched_on_is_left_for_the_owner_and_costs_nothing() -> None:
+    since = datetime(2026, 12, 28, 10, 30, tzinfo=UTC)
+    old, edge, new, lost = (item("Do you open on Sunday?") for _ in range(4))
+    old["received_at"], edge["received_at"], new["received_at"] = "2026-12-28T10:29:59+00:00", "2026-12-28T16:00:00+05:30", "2026-12-28T10:31:00.123456+00:00"
+    drafter = FakeDrafter(Draft("Yes, we are open.", "en", "Yes.", 0.9, False))
+    repo = FakeRepo([old, edge, new, lost])
+    result = AutoReplyRunner(repo, drafter, since=since).run("tok")
+    assert (result.answered, result.skipped, len(drafter.asked)) == (2, 2, 2)
+    assert [str(e) for e, _ in repo.skipped] == [old["enquiry_id"], lost["enquiry_id"]], "too old, and one without a time: nothing is sent on a guess"
+    assert [str(x[0]) for x in repo.submitted] == [edge["enquiry_id"], new["enquiry_id"]]
+
+
+@pytest.mark.parametrize(("text", "name"), [("meeru wholesale istara? 50 sarees kavali", "Telugu"), ("kya aap kal khule hain", "Hindi"), ("Do you sell sarees wholesale?", None), ("ఆదివారం ఓపెన్ ఉంటుందా?", None)])
+def test_a_customer_who_types_their_language_in_english_letters_is_answered_the_same_way(text: str, name: str | None) -> None:
+    system, _ = build_prompt({**CONTEXT, "text": text}, detect_language(text))
+    assert ("in ENGLISH LETTERS" in system) is (name is not None)
+    assert name is None or f"answer in {name} too" in system
+    assert "NOT KNOWING is not NO" in system and "never ask for something the customer has already said" in system

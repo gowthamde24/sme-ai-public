@@ -31,10 +31,10 @@ def get(box: Box, user: str, path: str) -> Any:
 
 
 def make(box: Box, text: str, *, category: str = "other", **extra: Any) -> tuple[str, Any]:
-    """A message that waits for a person (category 'other' is never automatic)."""
+    """A message that waits for a person: the ASSISTANT's draft (category 'other' is never automatic). What a person types goes at once since 998863 (owner, 28 Dec 2026)."""
     lead = box.lead()
     mid = str(uuid.uuid4())
-    r = box.submit("sales", lead, text, category=category, message_id=mid, **extra)
+    r = box.submit("sales", lead, text, category=category, message_id=mid, **{"source": "assistant", **extra})
     assert r.status_code == 200, r.text
     return mid, r.json()["message"]
 
@@ -85,7 +85,7 @@ def test_the_detail_lists_the_steps_with_who_and_when_and_no_text(box: Box) -> N
     night = box.pin_name == "night"
     assert (kinds[4:] == ["held"]) if night else (kinds[4:] == ["sent"]), kinds
     owner = str(box.w.a.users["owner"].id)
-    assert steps[0]["actor"]["kind"] == "person" and steps[0]["actor"]["user_id"] == str(box.w.a.users["sales"].id)
+    assert steps[0]["actor"]["kind"] == "assistant", steps[0]   # make() is the assistant's draft since 998863 (what a person types goes at once)
     assert steps[2]["actor"]["user_id"] == owner and steps[3]["actor"]["user_id"] == owner
     assert steps[1]["actor"] == {"kind": "system", "user_id": None, "name": None} and steps[1]["reason"] == "category_other"
     assert set(steps[0]) == {"kind", "reason", "reason_text", "at", "actor"}

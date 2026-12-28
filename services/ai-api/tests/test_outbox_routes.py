@@ -99,16 +99,16 @@ MATRIX: list[tuple[str, str, Any, tuple[str, ...], bool]] = [
     ("GET", f"/conversations/{LEAD}/templates", None, ("a_owner", "a_admin", "a_sales"), False),
     ("POST", f"/conversations/{LEAD}/template", {"template_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1"}, ("a_owner", "a_admin", "a_sales"), False),
     ("GET", f"/outbox/messages/{M2}", None, ("a_owner", "a_admin", "a_sales"), False),
-    ("GET", "/outbox/approvals", None, ("a_owner", "a_admin"), False),
+    ("GET", "/outbox/approvals", None, ("a_owner", "a_admin", "a_sales"), False),
     (
         "POST",
         f"/outbox/messages/{M1}/edit",
         {"text": "The new words"},
-        ("a_owner", "a_admin"),
+        ("a_owner", "a_admin", "a_sales"),
         False,
     ),
-    ("POST", f"/outbox/messages/{M1}/approve", None, ("a_owner", "a_admin"), True),
-    ("POST", f"/outbox/messages/{M1}/reject", None, ("a_owner", "a_admin"), False),
+    ("POST", f"/outbox/messages/{M1}/approve", None, ("a_owner", "a_admin", "a_sales"), True),
+    ("POST", f"/outbox/messages/{M1}/reject", None, ("a_owner", "a_admin", "a_sales"), False),
     ("POST", "/outbox/dispatch", None, ("a_owner", "a_admin"), False),
     ("GET", "/outbox/settings", None, ("a_owner", "a_admin"), False),
     (
@@ -153,7 +153,7 @@ def test_the_role_matrix_of_every_endpoint(
     assert w.call(method, path, None, body).status_code == 401
     assert w.db.calls == []
     if strong:
-        for user in allowed:
+        for user in [u for u in allowed if u != "a_sales"]:   # the API's second-factor gate is for Owner and Admin (deps.require_tenant_role); the database still asks it of anyone who turned it on
             w = World()
             r = w.call(method, path, user, body, aal="aal1")
             assert r.status_code == 403 and r.json()["error"]["code"] == "mfa_required", (
