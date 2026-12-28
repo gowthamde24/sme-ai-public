@@ -2,8 +2,8 @@
 -- by itself with the prices or price ranges the shop wrote itself, and ONLY amounts that stand there exactly. It is checked here in the database, not only in the reply code, the way
 -- scheduler_location_reply_submit checks the shop's own address.
 --   * app.price_reply_amounts(tenant): the rupee amounts the shop wrote. These come from the exact prices of the phone pack (app.phone_exact_prices: price list, catalogue,
---     what-you-sell entries), without quantity tiers and without minimum orders above 1 (wholesale), whole rupees only; the bounds of its price ranges (app.phone_price_ranges);
---     and the amounts in the Owner's APPROVED price facts (knowledge_facts kind 'price'). The free notes of the assistant are NOT a source: they may hold what the shop never tells a
+--     what-you-sell entries), without quantity tiers and without minimum orders above 1 (wholesale), whole rupees only; and the bounds of its price ranges
+--     (app.phone_price_ranges). Exactly the three sources of the owner's line PRICE-REPLIES (price list, items, what we sell): price facts are not counted. The free notes of the assistant are NOT a source: they may hold what the shop never tells a
 --     customer (a cost price, a floor), and nothing marks a line of them as meant for customers.
 --   * app.reply_amounts(text): every amount of 100 or more in a text (Indic digits read as digits, Indian commas allowed); NULL when the text has an amount that cannot be read
 --     safely (a decimal that is not .00, or a figure written with lakh / crore / k).
@@ -64,8 +64,7 @@ as $$
                                                             'up_to_rupees', case when (v ->> 'up_to_paise') ~ '^[0-9]+$' and (v ->> 'up_to_paise')::bigint % 100 = 0 then (v ->> 'up_to_paise')::bigint / 100 end))
                           from jsonb_array_elements(app.phone_price_ranges(p_tenant, 200)) v
                          where (v ->> 'from_paise') ~ '^[0-9]+$' and (v ->> 'from_paise')::bigint % 100 = 0), '[]'::jsonb),
-    'facts', coalesce((select jsonb_agg(f.text order by f.decided_at, f.id) from public.knowledge_facts f
-                        where f.tenant_id = p_tenant and f.kind = 'price' and f.status = 'approved' and app.reply_amounts(f.text) is not null), '[]'::jsonb))
+    'facts', '[]'::jsonb)   -- the owner's line PRICE-REPLIES names three sources (price list, items, what we sell): price facts are not one of them yet
 $$;
 revoke all on function app.price_reply_sources(uuid) from public, anon, authenticated, service_role;
 
@@ -82,8 +81,6 @@ as $$
       select (i ->> 'rupees')::bigint as a from s, jsonb_array_elements(s.j -> 'items') i
       union all
       select (r ->> k)::bigint from s, jsonb_array_elements(s.j -> 'ranges') r, unnest(array['from_rupees', 'up_to_rupees']) k where r ->> k is not null
-      union all
-      select unnest(app.reply_amounts(t #>> '{}')) from s, jsonb_array_elements(s.j -> 'facts') t
     ) x
    where a is not null and a > 0
 $$;
