@@ -159,11 +159,11 @@ class FakeCatalogue:
         rows = [{**i, "result": ("refused" if i in bad else "not_saved") if bad else "saved", **({"reason": "not_found"} if i in bad else {})} for i in items]
         return {"request_id": str(request_id), "replayed": False, "ok": not bad, "items": rows}
 
-    def prices_gst_shop(self, token: str, tenant_id: uuid.UUID, preview: bool, gst_included: bool | None, gst_bps: int | None, min_qty: int | None) -> dict[str, Any]:
-        self._log("prices_gst_shop", token, {"p_preview": preview, "p_gst_included": gst_included, "p_gst_bps": gst_bps, "p_min_qty": min_qty})
+    def prices_gst_shop(self, token: str, tenant_id: uuid.UUID, preview: bool, gst_included: bool | None, gst_bps: int | None, replace_answered: bool = False) -> dict[str, Any]:
+        self._log("prices_gst_shop", token, {"p_preview": preview, "p_gst_included": gst_included, "p_gst_bps": gst_bps, "p_replace_answered": replace_answered})
         if gst_included is False and gst_bps is None:
             return {"ok": False, "reason": "rate_needed", "preview": preview}
-        counts = {"ok": True, "preview": preview, "catalogue": len(self.items), "entries": 0, "lists": 0, "list_prices": 0}
+        counts = {"ok": True, "preview": preview, "replace_answered": replace_answered, "catalogue": len(self.items), "entries": 0, "lists": 0, "list_prices": 0, "already_answered": 0}
         return counts if preview else counts | {"changed": {"catalogue": len(self.items), "entries": 0, "lists": 0}}
 
     def undo_price(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]:

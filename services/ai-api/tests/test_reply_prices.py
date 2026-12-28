@@ -564,6 +564,66 @@ def test_a_price_whose_gst_is_not_said_is_held_with_that_reason(row: dict[str, A
     assert go(other, Model("Tile")).held_why == {"asked_about_money": 1} and other.reasons == [None], "a price that could be told, but the question is about more: as before (the five-argument submit)"
 
 
+# ---- #1854 review: another unit, facts read again, GST asked any way ------------------------------------------------------------------------------------
+LADDU = {"items": [one("Laddu", 20), one("Rice", 60, "kg"), one("Shirt", 500), one("Class 5", 2000, label="Admission fee", period="one_time"), one("Class 5", 32000, label="Yearly fee", period="per_year")], "ranges": []}
+
+
+@pytest.mark.parametrize(("text", "name"), [("laddu kg entha?", "Laddu"), ("Laddu price per kg?", "Laddu"), ("Laddu किलो का रेट क्या है?", "Laddu"), ("Laddu rate per box?", "Laddu"), ("లడ్డు కిలో ఎంత?", "Laddu"),
+                                            ("ಲಡ್ಡು ಕೆಜಿ ಎಷ್ಟು?", "Laddu"), ("Shirt monthly price?", "Shirt"), ("Rice price per piece?", "Rice"), ("Laddu డబ్బా ధర ఎంత?", "Laddu")])
+def test_another_unit_or_period_than_the_saved_price_is_held(text: str, name: str) -> None:
+    repo = Repo({**ITEM, "text": text}, LADDU)
+    result = go(repo, Model(name))
+    assert repo.priced == [] and result.held_why == {"other_unit": 1} and repo.reasons == ["other_unit"], (text, repo.priced, result.held_why)
+    dozen = Repo({**ITEM, "text": "Laddu dozen price?"}, LADDU)
+    assert go(dozen, Model("Laddu")).held == 1 and dozen.priced == [], "a dozen is a quantity: a person answers"
+
+
+@pytest.mark.parametrize(("text", "name", "said"), [("Laddu price?", "Laddu", "Laddu: Rs 20\n"), ("Rice price per kg?", "Rice", "Rice: Rs 60 per kg\n"), ("rice kilo entha?", "Rice", "Rice: kiloki Rs 60\n"),
+                                                    ("Laddu price for one piece?", "Laddu", "Laddu: Rs 20\n")])
+def test_the_saved_unit_or_none_is_answered(text: str, name: str, said: str) -> None:
+    repo = Repo({**ITEM, "text": text}, LADDU)
+    go(repo, Model(name))
+    assert len(repo.priced) == 1 and said in repo.priced[0], (text, repo.priced)
+
+
+def test_a_period_named_keeps_only_the_prices_saved_for_it_and_the_model_sees_the_unit() -> None:
+    repo = Repo({**ITEM, "text": "Class 5 yearly fee?"}, LADDU)
+    go(repo, Model("Class 5"))
+    assert len(repo.priced) == 1 and "Class 5 (Yearly fee): Rs 32,000 per year" in repo.priced[0] and "Admission" not in repo.priced[0]
+    asks = pick_prompt("Shop", Prices.read(LADDU).offered("price"), [])
+    assert "Rice (the saved price is per kg)" in asks and "Laddu (the saved price is for one)" in asks and "another unit or period" in asks
+
+
+def test_the_facts_are_read_again_right_before_sending() -> None:
+    class Moving(Repo):
+        later: Any = {"items": [one("Tile", 1300)], "ranges": []}   # the price changed meanwhile
+
+        def price_facts(self, token: str, tenant_id: uuid.UUID) -> Any:
+            self.read += 1
+            return self.raw if self.read == 1 else self.later
+
+    repo = Moving({**ITEM, "text": "tile price?"}, {"items": [one("Tile", 1200)], "ranges": []})
+    result = go(repo, Model("Tile"))
+    assert repo.read == 2 and repo.priced == [] and result.held_why == {"changed": 1} and repo.reasons == ["changed"]
+    for later in ({"items": [one("Tile", 1200, gst="extra", gst_bps=1800)]}, {"items": [one("Tiles big", 1200)]}, {"items": [one("Tile", 1200, "box")]}, None):
+        moved = Moving({**ITEM, "text": "tile price?"}, {"items": [one("Tile", 1200)], "ranges": []})
+        moved.later = later   # GST, the name, the unit changed, or the second read fails
+        go(moved, Model("Tile"))
+        assert moved.priced == [] and moved.reasons == ["changed"], later
+    same = Repo({**ITEM, "text": "tile price?"}, {"items": [one("Tile", 1200)], "ranges": []})
+    go(same, Model("Tile"))
+    assert same.read == 2 and len(same.priced) == 1, "nothing changed: told"
+
+
+@pytest.mark.parametrize("text", ["GSTతో కలిపి ధర ఎంత?", "GSTके साथ दाम?", "GSTಸೇರಿ ಬೆಲೆ ಎಷ್ಟು?", "price with g.s.t?", "kanchi price g s t", "జి ఎస్ టి తో ధర ఎంత", "जी एस टी के साथ कीमत", "ಜಿ ಎಸ್ ಟಿ ಸೇರಿ ಬೆಲೆ ಎಷ್ಟು",
+                                  "ట్యాక్స్ తో ధర ఎంత", "price inclusive?", "kanchi price including tax", "कीमत टैक्स सहित", "ಟ್ಯಾಕ್ಸ್ ಸೇರಿ ಬೆಲೆ"])
+def test_gst_asked_any_way_goes_to_a_person(text: str) -> None:
+    assert not asked(text, PRICES), text
+    repo = Repo({**ITEM, "text": text})
+    go(repo, Model(KANCHI))
+    assert repo.priced == [] and all(hold for _, hold in repo.plain), text
+
+
 def test_the_database_has_the_last_word() -> None:
     for refuse in (InvalidInput("22023"), UpstreamError("no such function"), RepositoryError("x")):
         repo = Repo(ITEM, refuse=refuse)

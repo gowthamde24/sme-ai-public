@@ -15,7 +15,7 @@ from app.autoreply import list_facts, location
 from app.autoreply.booking import CONFIRMED, LATE_NOTE, BookingFlow, NotNow
 from app.autoreply.drafter import Draft, Drafter
 from app.autoreply.price_texts import PHOTO_WORDS
-from app.autoreply.prices import HOLDS, Entry, Prices, asked, names_a_price
+from app.autoreply.prices import HELD, Entry, Prices, asked, names_a_price
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
     MAX_REPLY_CHARS,
@@ -177,7 +177,7 @@ class AutoReplyRunner:
             return
         request_held = flow is not None and flow.hold
         asking = {**item, "keep_questions": True} if self._keep_questions else item
-        price_hold: str | None = None   # why a price question waits, in the database's words (prices.HOLDS): 'gst_not_said' shows the shop's one GST question
+        price_hold: str | None = None   # why a price question waits (prices.HELD): 'gst_not_said' shows the shop's one GST question
         if not request_held:
             done, price_hold = self._with_prices(token, enquiry, asking, result)
             if done:   # the customer asks what something costs, and the shop has saved it
@@ -189,7 +189,7 @@ class AutoReplyRunner:
             return
         draft = self._honest(item, draft)
         reason = self._reason(item, draft, request_held=request_held)
-        if reason == "asked_about_money" and price_hold is not None:   # a price the reply may not tell: the reason it is held, so the owner gets the right button
+        if reason in (None, "asked_about_money") and price_hold is not None:   # a price the reply may not tell: held, with its reason, so the owner gets the right button
             reason = price_hold
         self._hand_in(token, enquiry, item, draft, reason, result)
 
@@ -230,9 +230,16 @@ class AutoReplyRunner:
         offered = prices.offered(text, *earlier)
         pick = prices.meant(point(item, offered, prices.closed), offered, text, earlier)
         chosen = prices.chosen(pick, offered)
+        if chosen:   # "laddu kg entha?" of a laddu saved per piece: that price is not the answer; "Class 5 yearly fee?": only the yearly one (#1854 review)
+            same_unit = prices.in_unit(text, chosen)
+            if same_unit is None:
+                return False, "other_unit"
+            chosen = same_unit
         reply = prices.reply(text, chosen, general=pick is not None and pick.general, photos=self._has_photos(token, item, chosen))
         if reply is None or len(reply.text) > MAX_REPLY_CHARS:
             return False, None
+        if not all(one in self._prices(token, item).entries for one in chosen):   # read once more right before sending: a price, name, unit or GST changed meanwhile (#1854 review)
+            return False, "changed"
         draft = Draft(reply.text, cast(Language, reply.language), reply.gloss_en, 1.0, False, chosen[0].name[:80] if len({one.name for one in chosen}) == 1 else None)
         reason = self._reason(item, draft, price_answered=True, gst_rates=frozenset(one.gst for one in chosen if one.gst))
         self._hand_in(token, enquiry, item, draft, reason, result, priced=reason is None)
@@ -275,7 +282,7 @@ class AutoReplyRunner:
                 logger.warning("autoreply: the reply with a price was not accepted (%s)", exc.__class__.__name__)
                 reason = "asked_about_money"
         submit_held = getattr(self._repository, "submit_held", None)   # (a test's repository may not have it: then as before)
-        if not answer and reason in HOLDS and submit_held is not None:   # the database's own word for why a price waits: the app shows its button ('gst_not_said': the shop's one GST question)
+        if not answer and reason in HELD and submit_held is not None:   # the database's own word for why a price waits: the app shows its button ('gst_not_said': the shop's one GST question)
             answer = submit_held(token, enquiry, draft.text, draft.language, draft.gloss_en, reason)
         answer = answer or self._repository.submit(token, enquiry, draft.text, draft.language, draft.gloss_en, reason is not None)
         message = answer.get("message") or {}

@@ -45,8 +45,8 @@ create function pg_temp.state(p_lead text) returns text language sql as $$
   select status || '/' || reason from public.outbox_messages where lead_id = tests.rid(p_lead) $$;
 create function pg_temp.save(p_req text, p_items text, p_user text default 'a_owner', p_tenant text default 'a', p_aal text default 'aal2') returns text language sql as $$
   select pg_temp.sc(p_user, format($q$select public.price_quote_fields_set(%L, %L, %L::jsonb)::text$q$, tests.tid(p_tenant), tests.rid(p_req), p_items), p_aal) $$;
-create function pg_temp.shop(p_preview boolean, p_inc text, p_bps text, p_min text, p_user text default 'a_owner', p_aal text default 'aal2') returns text language sql as $$
-  select pg_temp.sc(p_user, format($q$select public.prices_gst_shop(%L, %L, %s, %s, %s)::text$q$, tests.tid('a'), p_preview, p_inc, p_bps, p_min), p_aal) $$;
+create function pg_temp.shop(p_preview boolean, p_inc text, p_bps text, p_replace text default 'false', p_user text default 'a_owner', p_aal text default 'aal2') returns text language sql as $$
+  select pg_temp.sc(p_user, format($q$select public.prices_gst_shop(p_tenant_id => %L, p_preview => %L, p_gst_included => %s, p_gst_bps => %s, p_replace_answered => %s)::text$q$, tests.tid('a'), p_preview, p_inc, p_bps, p_replace), p_aal) $$;
 create function pg_temp.j(p text, k text) returns text language sql as $$ select case when p like 'ERR:%' then p else (p::jsonb) ->> k end $$;
 create function pg_temp.res(p text, i int) returns text language sql as $$ select case when p like 'ERR:%' then p else (p::jsonb) -> 'items' -> i ->> 'result' end $$;
 create function pg_temp.why(p text, i int) returns text language sql as $$ select case when p like 'ERR:%' then p else (p::jsonb) -> 'items' -> i ->> 'reason' end $$;
@@ -99,7 +99,16 @@ select is(pg_temp.why(pg_temp.save('q5', format('[{"kind":"catalogue","id":"%s",
 select is(pg_temp.f('cb'), '-/-/-', 'A20: ...and unchanged');
 select is(pg_temp.why(pg_temp.save('q6', format('[{"kind":"entry","id":"%s","gst_bps":500,"gst_included":true,"min_qty":null}]', tests.rid('e4'))), 0), 'removed', 'A21: a removed entry');
 select is(pg_temp.why(pg_temp.save('q7', format('[{"kind":"catalogue","id":"%s","gst_bps":500,"gst_included":true,"min_qty":null},{"kind":"catalogue","id":"%s","gst_bps":0,"gst_included":true,"min_qty":null}]', tests.rid('c1'), tests.rid('c1'))), 1), 'duplicate', 'A22: the same row twice in one save');
-select is(pg_temp.save('q8', format('[{"kind":"catalogue","id":"%s","gst_bps":500}]', tests.rid('c1'))), 'ERR:22023', 'A23: a row must say all three fields (null = not said)');
+select is(pg_temp.save('q8', format('[{"kind":"catalogue","id":"%s"}]', tests.rid('c1'))), 'ERR:22023', 'A23: a row must say at least one field');
+select is(pg_temp.save('q8', format('[{"kind":"list","id":"%s","min_qty":null}]', tests.rid('c1'))), 'ERR:22023', 'A23b: a list row with only min_qty says nothing');
+-- #1854 review: a left-out key keeps the saved value, an explicit null clears it
+create temp table out10 as select pg_temp.save('q10', format('[{"kind":"catalogue","id":"%s","min_qty":3}]', tests.rid('c1'))) as v;
+select is(pg_temp.f('c1'), '500/false/3', 'A23c: only min_qty given: the GST answer stays');
+select is(((select v from out10)::jsonb -> 'items' -> 0 ->> 'gst_bps') || '/' || ((select v from out10)::jsonb -> 'items' -> 0 ->> 'gst_included'), '500/false', 'A23d: the answer gives the values after the save');
+select is(pg_temp.j(pg_temp.save('q11', format('[{"kind":"catalogue","id":"%s","gst_included":true}]', tests.rid('c1'))), 'ok'), 'true', 'A23e: only gst_included given...');
+select is(pg_temp.f('c1'), '500/true/3', 'A23f: ...the rate and the minimum quantity stay');
+select is(pg_temp.j(pg_temp.save('q12', format('[{"kind":"catalogue","id":"%s","min_qty":null,"gst_included":false}]', tests.rid('c1'))), 'ok'), 'true', 'A23g: an explicit null...');
+select is(pg_temp.f('c1'), '500/false/-', 'A23h: ...clears min_qty');
 select is(pg_temp.save('q8', format('[{"kind":"list_row","id":"%s","gst_bps":500,"gst_included":true,"min_qty":null}]', tests.rid('c1'))), 'ERR:22023', 'A24: only catalogue items and entries');
 select is(pg_temp.save('q8', '[]'), 'ERR:22023', 'A25: an empty save is refused');
 select is(pg_temp.save('q8', (select jsonb_agg(jsonb_build_object('kind', 'catalogue', 'id', tests.rid('c1'), 'gst_bps', null, 'gst_included', null, 'min_qty', null))::text from generate_series(1, 101))), 'ERR:22023', 'A26: more than 100 rows is refused');
@@ -142,31 +151,43 @@ select is(pg_temp.save('ql6', format('[{"kind":"list","id":"%s","gst_bps":500,"g
 select is(pg_temp.save('ql6', format('[{"kind":"list","id":"%s","gst_bps":500,"gst_included":true}]', tests.rid('la')), 'a_owner', 'a', 'aal1'), 'ERR:SM306', 'A54: the Owner with a second factor must use it');
 select is(pg_temp.lf('la') || ' ' || pg_temp.lf('lb'), '0/- -/-', 'A55: nothing else changed');
 
--- shop-wide: the one GST question
-create temp table counts as select (select count(*) from public.catalogue_items where tenant_id = tests.tid('a')) as cat,
-                                   (select count(*) from public.sell_entries where tenant_id = tests.tid('a') and removed_at is null and style <> 'pricelist') as ent;
-select is(pg_temp.shop(true, 'true', '1800', 'null'),
-          jsonb_build_object('ok', true, 'preview', true, 'catalogue', (select cat from counts), 'entries', (select ent from counts), 'lists', 1, 'list_prices', 2)::text,
-          'A35: the preview counts every item, every non-price-list entry, the live lists with prices (1) and their active priced rows (2)');
-select is(pg_temp.f('c1') || ' ' || pg_temp.f('e2') || ' ' || pg_temp.lf('la'), '500/false/- -/-/- 0/-', 'A36: the preview writes nothing');
-select is(pg_temp.j(pg_temp.shop(false, 'true', '1800', '1'), 'catalogue'), (select cat::text from counts), 'A37: the shop-wide save answers the same count');
-select ok((select bool_and(gst_bps = 1800 and gst_included and min_qty = 1) from public.catalogue_items where tenant_id = tests.tid('a'))
-          and (select bool_and(gst_bps = 1800 and gst_included and min_qty = 1) from public.sell_entries where tenant_id = tests.tid('a') and removed_at is null and style <> 'pricelist'), 'A38: every item and entry of the shop is set');
+-- shop-wide: the one GST question (fills only unanswered rows, never touches min_qty; #1854 review)
+update public.sell_entries set min_qty = 10 where id = tests.rid('e2');   -- a wholesale minimum on a row whose GST is unanswered
+create temp table counts as select
+  (select count(*) from public.catalogue_items where tenant_id = tests.tid('a') and gst_included is null and gst_bps is null) as cat_open,
+  (select count(*) from public.sell_entries where tenant_id = tests.tid('a') and removed_at is null and style <> 'pricelist' and gst_included is null and gst_bps is null) as ent_open,
+  (select count(*) from public.catalogue_items where tenant_id = tests.tid('a')) as cat,
+  (select count(*) from public.sell_entries where tenant_id = tests.tid('a') and removed_at is null and style <> 'pricelist') as ent,
+  (select count(*) from public.catalogue_items where tenant_id = tests.tid('a') and (gst_included is not null or gst_bps is not null))
+   + (select count(*) from public.sell_entries where tenant_id = tests.tid('a') and removed_at is null and style <> 'pricelist' and (gst_included is not null or gst_bps is not null)) + 1 as answered;
+select ok((select cat_open < cat and ent_open < ent and ent_open > 0 from counts), 'A35a: (the setup: some rows answered, some not)');
+select is(pg_temp.shop(true, 'true', 'null'),
+          jsonb_build_object('ok', true, 'preview', true, 'replace_answered', false, 'catalogue', (select cat_open from counts), 'entries', (select ent_open from counts), 'lists', 0,
+                             'list_prices', 0, 'already_answered', (select answered from counts))::text,
+          'A35: the preview counts only the rows whose GST is unanswered, and how many are already answered (the list with prices is answered: rate 0)');
+select is(pg_temp.f('c1') || ' ' || pg_temp.f('e2') || ' ' || pg_temp.lf('la'), '500/false/- -/-/10 0/-', 'A36: the preview writes nothing');
+select is(pg_temp.j(pg_temp.shop(false, 'true', 'null'), 'changed')::jsonb ->> 'entries', (select ent_open::text from counts), 'A37: the save sets the unanswered rows');
+select is(pg_temp.f('c1') || ' ' || pg_temp.f('e1') || ' ' || pg_temp.lf('la'), '500/false/- 1800/true/2 0/-', 'A38: answers already given stay (Linen at + 12% does not become "included")');
+select is(pg_temp.f('e2'), '-/true/10', 'A38b: the minimum quantity stays: a wholesale price is never told by itself after the shop''s answer');
 select is(pg_temp.f('e3') || ' ' || pg_temp.f('e4') || ' ' || pg_temp.f('cb'), '-/-/- -/-/- -/-/-', 'A39: the price-list entry, the removed entry and the other shop are untouched');
-select is(pg_temp.lf('la') || ' ' || pg_temp.lf('lt') || ' ' || pg_temp.lf('lr') || ' ' || pg_temp.lf('lb'), '1800/true -/- -/- -/-', 'A56: the list with prices is set; a list without a price column, a removed list and another shop''s are not');
-select is(pg_temp.shop(false, 'false', 'null', 'null'), '{"ok": false, "reason": "rate_needed", "preview": false}', 'A57: "GST is extra" without a rate: rate_needed');
-select is(pg_temp.f('c1') || ' ' || pg_temp.lf('la'), '1800/true/1 1800/true', 'A58: ...and nothing was written');
-select is(pg_temp.j(pg_temp.shop(false, 'false', '500', 'null'), 'ok'), 'true', 'A59: extra at a rate is one of the three answers');
-select is(pg_temp.j(pg_temp.shop(false, 'null', '0', 'null'), 'ok'), 'true', 'A60: rate 0 ("we do not charge GST") is one of the three answers');
+select is(pg_temp.j(pg_temp.shop(true, 'false', '500', 'true'), 'catalogue'), (select cat::text from counts), 'A56a: replace_answered: the preview counts every row');
+select is(pg_temp.j(pg_temp.shop(false, 'false', '500', 'true'), 'ok'), 'true', 'A56b: replace_answered sets every row...');
+select is(pg_temp.f('c1') || ' ' || pg_temp.f('e1') || ' ' || pg_temp.f('e2') || ' ' || pg_temp.lf('la'), '500/false/- 500/false/2 500/false/10 500/false', 'A56c: ...answered ones too, and still never min_qty');
+select is(pg_temp.lf('lt') || ' ' || pg_temp.lf('lr') || ' ' || pg_temp.lf('lb'), '-/- -/- -/-', 'A56: a list without a price column, a removed list and another shop''s are not set');
+select is(pg_temp.shop(false, 'false', 'null', 'true'), '{"ok": false, "reason": "rate_needed", "preview": false}', 'A57: "GST is extra" without a rate: rate_needed');
+select is(pg_temp.f('c1') || ' ' || pg_temp.lf('la'), '500/false/- 500/false', 'A58: ...and nothing was written');
+select is(pg_temp.j(pg_temp.shop(false, 'null', '0', 'true'), 'ok'), 'true', 'A60: rate 0 ("we do not charge GST") is one of the three answers');
 select is(pg_temp.f('c1') || ' ' || pg_temp.lf('la'), '0/-/- 0/-', 'A61: ...written');
-select is(pg_temp.shop(false, 'true', '10001', 'null'), 'ERR:22023', 'A40: a rate above 10000 bps is refused');
-select is(pg_temp.shop(false, 'true', '500', '0'), 'ERR:22023', 'A41: a minimum quantity of 0 is refused');
-select is(pg_temp.shop(true, 'true', '500', 'null', 'a_admin'), 'ERR:42501', 'A42: an Admin cannot, not even the preview');
-select is(pg_temp.shop(false, 'true', '500', 'null', 'a_viewer'), 'ERR:42501', 'A43: a Viewer cannot');
-select is(pg_temp.shop(false, 'true', '500', 'null', 'a_owner', 'aal1'), 'ERR:SM306', 'A44: the Owner with a second factor must use it (SM306)');
-select is(pg_temp.j(pg_temp.shop(false, 'null', 'null', 'null'), 'preview'), 'false', 'A45: NULL clears (not said)...');
-select ok((select bool_and(gst_bps is null and gst_included is null and min_qty is null) from public.catalogue_items where tenant_id = tests.tid('a'))
-          and pg_temp.lf('la') = '-/-', 'A46: ...every item and the list say nothing again');
+select is(pg_temp.shop(false, 'true', '10001'), 'ERR:22023', 'A40: a rate above 10000 bps is refused');
+select is((select pg_get_function_identity_arguments('public.prices_gst_shop'::regproc)), 'p_tenant_id uuid, p_preview boolean, p_gst_included boolean, p_gst_bps integer, p_replace_answered boolean',
+          'A41: the shop question takes no minimum quantity');
+select is(pg_temp.shop(true, 'true', '500', 'false', 'a_admin'), 'ERR:42501', 'A42: an Admin cannot, not even the preview');
+select is(pg_temp.shop(false, 'true', '500', 'false', 'a_viewer'), 'ERR:42501', 'A43: a Viewer cannot');
+select is(pg_temp.shop(false, 'true', '500', 'false', 'a_owner', 'aal1'), 'ERR:SM306', 'A44: the Owner with a second factor must use it (SM306)');
+select is(pg_temp.j(pg_temp.shop(false, 'null', 'null'), 'changed')::jsonb ->> 'catalogue', '0', 'A45a: NULL without replace_answered changes nothing (no row is unanswered-and-different)');
+select is(pg_temp.j(pg_temp.shop(false, 'null', 'null', 'true'), 'preview'), 'false', 'A45: NULL with replace_answered clears (not said)...');
+select ok((select bool_and(gst_bps is null and gst_included is null) from public.catalogue_items where tenant_id = tests.tid('a')) and pg_temp.lf('la') = '-/-'
+          and pg_temp.f('e1') = '-/-/2' and pg_temp.f('e2') = '-/-/10', 'A46: ...every item and the list say nothing again, and the minimum quantities stay');
 update public.sell_lists set removed_at = now() where id = tests.rid('la');   -- out of the way of part D
 
 -- ===== D. price replies: a price is told only when its GST is answered =====
@@ -334,7 +355,8 @@ select ok(pg_temp.price(pg_temp.re('r5'), 'Sona masoori: Rs 62 per kg, discount 
 -- ===== E. the hold reason of a price reply reaches the waiting message =====
 create temp table he (k text primary key, id uuid);
 insert into he values ('h1', pg_temp.inbound('h1', 'Silk saree price?')), ('h2', pg_temp.inbound('h2', 'Silk cloth price?')), ('h3', pg_temp.inbound('h3', 'Silk saree rate?')),
-                      ('h4', pg_temp.inbound('h4', 'Is the shop open?')), ('h5', pg_temp.inbound('h5', 'Silk saree cost?'));
+                      ('h4', pg_temp.inbound('h4', 'Is the shop open?')), ('h5', pg_temp.inbound('h5', 'Silk saree cost?')),
+                      ('h6', pg_temp.inbound('h6', 'Silk saree price per kg?')), ('h7', pg_temp.inbound('h7', 'Silk saree rate today?'));
 create function pg_temp.he(p text) returns uuid language sql as $$ select id from he where k = p $$;
 create function pg_temp.held(p_enq uuid, p_text text, p_reason text, p_hold boolean default true, p_user text default 'outsider') returns text language sql as $$
   select pg_temp.sc(p_user, format($q$select public.scheduler_auto_reply_submit(p_enquiry_id => %L, p_text => %L, p_language => 'en', p_gloss_en => null, p_hold => %L, p_hold_reason => %L)::text$q$, p_enq, p_text, p_hold, p_reason)) $$;
@@ -363,5 +385,9 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.prona
           'E17: both signatures: security definer, search_path fixed, authenticated only');
 select ok(pg_temp.sc('outsider', format($q$select public.outbox_decide(%L, %L, 'approve')::text$q$, tests.tid('a'), (select id from public.outbox_messages where lead_id = tests.rid('h1')))) like 'ERR:%', 'E18: the scheduler cannot release it');
 select is(pg_temp.state('h1'), 'needs_approval/gst_not_said', 'E19: it is still waiting for a person');
+select is(pg_temp.o(pg_temp.held(pg_temp.he('h6'), 'Thank you, the owner will reply soon.', 'other_unit')), 'submitted', 'E20: another unit than the saved price (other_unit)...');
+select is(pg_temp.state('h6'), 'needs_approval/other_unit', 'E21: ...on the waiting message');
+select is(pg_temp.o(pg_temp.held(pg_temp.he('h7'), 'Thank you, the owner will reply soon.', 'changed')), 'submitted', 'E22: the prices changed before sending (changed)...');
+select is(pg_temp.state('h7') || ' ' || pg_temp.done('h7'), 'needs_approval/changed held_for_owner/changed', 'E23: ...on the waiting message and the note');
 select * from finish();
 rollback;

@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app import paging
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
@@ -323,12 +323,24 @@ def _one_decimal(*rates: int | None) -> None:
 
 
 class QuoteFieldRowIn(BaseModel):
+    """Each field may be left out: a left-out field keeps the saved value, an explicit null clears it (at least one field; a list has no min_qty)."""
+
     model_config = ConfigDict(extra="forbid")
     kind: Literal["catalogue", "entry", "list"]
     id: uuid.UUID
-    gst_bps: GstBps | None
-    gst_included: Annotated[bool, Field(strict=True)] | None
+    gst_bps: GstBps | None = None
+    gst_included: Annotated[bool, Field(strict=True)] | None = None
     min_qty: MinQty | None = None
+
+    @model_validator(mode="after")
+    def _says_something(self) -> "QuoteFieldRowIn":
+        if not ({"gst_bps", "gst_included"} | ({"min_qty"} if self.kind != "list" else set())) & self.model_fields_set:
+            raise ValueError("a row needs at least one field")
+        return self
+
+    def given(self) -> dict[str, Any]:
+        """The row for the database: only the fields that were sent (null included)."""
+        return {"kind": self.kind, "id": str(self.id), **{k: getattr(self, k) for k in ("gst_bps", "gst_included", "min_qty") if k in self.model_fields_set}}
 
 
 class QuoteFieldsIn(BaseModel):
@@ -342,25 +354,25 @@ class GstShopIn(BaseModel):
     preview: Annotated[bool, Field(strict=True)]
     gst_included: Annotated[bool, Field(strict=True)] | None
     gst_bps: GstBps | None
-    min_qty: MinQty | None = None
+    replace_answered: Annotated[bool, Field(strict=True)] = False   # false: only the rows whose GST is unanswered; answers already given stay
 
 
 @prices_router.post("/prices/quote-fields")
 def set_quote_fields(body: QuoteFieldsIn, ctx: OwnerStrong, runtime: RuntimeDep) -> JSONResponse:
     """GST rate (basis points), GST included and minimum quantity of catalogue items, "What you sell" entries and lists (a list: one GST answer for all its prices, no minimum
-    quantity): only these fields, all or nothing, repeatable with the same request_id. 200 with `ok: true`; 409 with the same body and `ok: false` when a row is refused (which
-    and why; nothing was saved). The Owner (second factor if turned on)."""
+    quantity): only these fields, all or nothing, repeatable with the same request_id. A left-out field keeps the saved value, an explicit null clears it. 200 with `ok: true`;
+    409 with the same body and `ok: false` when a row is refused (which and why; nothing was saved). The Owner (second factor if turned on)."""
     _one_decimal(*(r.gst_bps for r in body.items))
-    rows = [{"kind": r.kind, "id": str(r.id), "gst_bps": r.gst_bps, "gst_included": r.gst_included, **({"min_qty": r.min_qty} if r.kind != "list" or r.min_qty is not None else {})} for r in body.items]
+    rows = [r.given() for r in body.items]
     result = _repo(runtime).price_quote_fields_set(ctx.principal.token, ctx.tenant.id, body.request_id, rows)
     return JSONResponse(status_code=200 if result.get("ok") is True else 409, content=result)
 
 
 @prices_router.post("/prices/gst")
 def set_shop_gst(body: GstShopIn, ctx: OwnerStrong, runtime: RuntimeDep) -> JSONResponse:
-    """The shop's one GST question, for every price at once: included (gst_included true), extra at a rate (false + gst_bps), "we do not charge GST" (gst_bps 0); all null clears.
-    preview true: only the counts. 200 with `ok: true`; 409 with the same body (`reason: rate_needed`) when GST is extra and no rate is given (nothing was written). The Owner
-    (second factor if turned on)."""
+    """The shop's one GST question: included (gst_included true), extra at a rate (false + gst_bps), "we do not charge GST" (gst_bps 0). It fills only the prices whose GST is
+    unanswered, unless replace_answered is true (then all null clears); it never touches a minimum quantity. preview true: only the counts, with `already_answered`. 200 with
+    `ok: true`; 409 with the same body (`reason: rate_needed`) when GST is extra and no rate is given (nothing was written). The Owner (second factor if turned on)."""
     _one_decimal(body.gst_bps)
-    result = _repo(runtime).prices_gst_shop(ctx.principal.token, ctx.tenant.id, body.preview, body.gst_included, body.gst_bps, body.min_qty)
+    result = _repo(runtime).prices_gst_shop(ctx.principal.token, ctx.tenant.id, body.preview, body.gst_included, body.gst_bps, body.replace_answered)
     return JSONResponse(status_code=200 if result.get("ok") is True else 409, content=result)

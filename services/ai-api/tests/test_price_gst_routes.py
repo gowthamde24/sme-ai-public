@@ -43,18 +43,20 @@ def test_a_refused_row_answers_409_with_the_same_body() -> None:
 
 def test_the_shop_gst_question_previews_saves_and_needs_a_rate_when_extra() -> None:
     w = World()
-    r = w.client.post(GST, json={"preview": True, "gst_included": True, "gst_bps": None, "min_qty": None}, headers=auth("a_owner"))
-    assert r.status_code == 200 and r.json()["ok"] is True and "changed" not in r.json()
-    assert _calls(w, "prices_gst_shop")[-1][2] == {"p_preview": True, "p_gst_included": True, "p_gst_bps": None, "p_min_qty": None}
+    r = w.client.post(GST, json={"preview": True, "gst_included": True, "gst_bps": None}, headers=auth("a_owner"))
+    assert r.status_code == 200 and r.json()["ok"] is True and "changed" not in r.json() and "already_answered" in r.json()
+    assert _calls(w, "prices_gst_shop")[-1][2] == {"p_preview": True, "p_gst_included": True, "p_gst_bps": None, "p_replace_answered": False}, "answers already given stay unless asked"
+    w.client.post(GST, json={"preview": True, "gst_included": True, "gst_bps": None, "replace_answered": True}, headers=auth("a_owner"))
+    assert _calls(w, "prices_gst_shop")[-1][2]["p_replace_answered"] is True
     r = w.client.post(GST, json={"preview": False, "gst_included": None, "gst_bps": 0}, headers=auth("a_owner"))
     assert r.status_code == 200 and "changed" in r.json(), "we do not charge GST"
-    r = w.client.post(GST, json={"preview": False, "gst_included": False, "gst_bps": None, "min_qty": None}, headers=auth("a_owner"))
+    r = w.client.post(GST, json={"preview": False, "gst_included": False, "gst_bps": None}, headers=auth("a_owner"))
     assert r.status_code == 409 and r.json() == {"ok": False, "reason": "rate_needed", "preview": False}
 
 
 def test_a_rate_takes_at_most_one_decimal() -> None:
     w = World()
-    for url, body in ((FIELDS, _fields(gst_bps=1225)), (GST, {"preview": True, "gst_included": False, "gst_bps": 1225, "min_qty": None})):
+    for url, body in ((FIELDS, _fields(gst_bps=1225)), (GST, {"preview": True, "gst_included": False, "gst_bps": 1225})):
         r = w.client.post(url, json=body, headers=auth("a_owner"))
         assert r.status_code == 422 and r.json()["error"]["message"] == ONE_DECIMAL == "The GST rate takes at most one decimal (for example 12.5).", r.text
     assert not _calls(w, "price_quote_fields_set") and not _calls(w, "prices_gst_shop")
@@ -77,9 +79,22 @@ def test_a_bad_body_is_refused_before_the_database() -> None:
     w = World()
     rid = str(uuid.UUID(int=7))
     for body in ({"request_id": rid, "items": []}, _fields(kind="list_row"), _fields(gst_bps=10001), _fields(gst_bps=-10), _fields(gst_bps="500"), _fields(gst_bps=5.5),
-                 _fields(gst_included="yes"), _fields(min_qty=0), _fields(extra=1), {"request_id": rid, "items": [{"kind": "catalogue", "id": I1, "gst_included": True, "min_qty": None}]}):
+                 _fields(gst_included="yes"), _fields(min_qty=0), _fields(extra=1), {"request_id": rid, "items": [{"kind": "catalogue", "id": I1}]},
+                 {"request_id": rid, "items": [{"kind": "list", "id": I1, "min_qty": None}]}):
         assert w.client.post(FIELDS, json=body, headers=auth("a_owner")).status_code == 422, body
     for body in ({"preview": "yes", "gst_included": True, "gst_bps": None}, {"preview": True, "gst_included": True, "gst_bps": None, "extra": 1}, {"preview": True, "gst_included": True, "gst_bps": 20000},
-                 {"gst_included": True, "gst_bps": None}, {"preview": True, "gst_included": True, "gst_bps": None, "min_qty": 0}):
+                 {"gst_included": True, "gst_bps": None}, {"preview": True, "gst_included": True, "gst_bps": None, "min_qty": 5}, {"preview": True, "gst_included": True, "gst_bps": None, "replace_answered": "yes"}):
         assert w.client.post(GST, json=body, headers=auth("a_owner")).status_code == 422, body
     assert not _calls(w, "price_quote_fields_set") and not _calls(w, "prices_gst_shop")
+
+
+def test_a_left_out_field_is_not_sent_and_an_explicit_null_is() -> None:
+    """#1854 review: a left-out key keeps the saved value in the database (min_qty is never wiped by accident); an explicit null clears it."""
+    w = World()
+    rid = str(uuid.UUID(int=8))
+    r = w.client.post(FIELDS, json={"request_id": rid, "items": [{"kind": "catalogue", "id": I1, "gst_included": True}]}, headers=auth("a_owner"))
+    assert r.status_code == 200, r.text
+    assert _calls(w, "price_quote_fields_set")[-1][2]["p_items"] == [{"kind": "catalogue", "id": I1, "gst_included": True}]
+    w.client.post(FIELDS, json={"request_id": rid, "items": [{"kind": "catalogue", "id": I1, "min_qty": None}]}, headers=auth("a_owner"))
+    assert _calls(w, "price_quote_fields_set")[-1][2]["p_items"] == [{"kind": "catalogue", "id": I1, "min_qty": None}]
+

@@ -62,6 +62,8 @@ _NOT_ASKED = _rx(   # a price is named, but not asked for
     r"|(?:ధర|రేటు|రేట్|ఫీజు)\S*\s*(?:వద్దు|ఓకే|బాగుంది|తెలుసు|పర్వాలేదు|కాదు)|(?:कीमत|दाम|रेट|फीस)\s*(?:नहीं|मत|ठीक|ओके|अच्छ|पता है|मालूम है)|(?:ಬೆಲೆ|ರೇಟ್|ಫೀಸ್)\S*\s*(?:ಬೇಡ|ಸರಿ|ಓಕೆ|ಗೊತ್ತು|ಚೆನ್ನಾಗಿದೆ)")
 # what makes it more than a price question (beside the money words of the gate): a sum, a quantity, tax, a bid, a complaint about the price
 _MORE = _rx(
+    r"(?<![a-z])g\.?\s?s\.?\s?t(?![a-z])|జి\s?ఎస్\s?టి|జీ\s?ఎస్\s?టీ|ట్యాక్స్|కలిపి|सहित|समेत|मिलाकर|जी\s?एस\s?टी|ಜಿ\s?ಎಸ್\s?ಟಿ|ಟ್ಯಾಕ್ಸ್|ಸೇರಿ|"   # GST glued to a word or spelled out ("GSTతో", "g.s.t", "जी एस टी"), tax, "with ... included" (#1854 review)
+    rf"{_W0}(?:inclusive|exclusive|including|excluding|incl|excl|inclusive of)|"
     rf"{_W0}(?:best|last|final|lowest|least|minimum|special|cheap\w*|less|reduc\w*|totals?|altogether|gst|tax(?:es)?|wholesale|bulk|dozens?|percent|percentage|negotiable|fixed|difference|minimum order|moq|quantity|costly|expensive|high|higher|takkuva|thakkuva|tagginchandi|thagginchandi|ekkuva|kam|kum|mehenga|mahenga|zyada|kadime|kammi|jasti|jaasti"
     rf"|motham|mottham|kul|thok|ottu|both|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|hundred|thousand|lakh|lakhs|lac|k|crore|per ?cent|discount\w*|offers?|extra|delivery|shipping|courier|transport|deliver){_W1}|%"
     r"|బెస్ట్|చివరి|ఫైనల్|లాస్ట్|మొత్తం|హోల్\s?సేల్|టోకు|బల్క్|జీఎస్టీ|జిఎస్టి|టాక్స్|పన్ను|డజన్|ఎక్కువ|శాతం|రెండు|మూడు|నాలుగు|ఐదు|పది|డెలివరీ|కొరియర్|ఫిక్స్"
@@ -130,6 +132,10 @@ _UNIT_WORDS: dict[str, str] = {
     "bag": rf"{_W0}bags?{_W1}|బ్యాగ్|బస్తా|बैग|बोरी|ಬ್ಯಾಗ್|ಚೀಲ", "tonne": rf"{_W0}(?:tonnes?|tons?){_W1}|టన్ను|टन|ಟನ್", "truckload": rf"{_W0}(?:truckloads?|loads?){_W1}|లోడ్|लोड|ಲೋಡ್", "dozen": rf"{_W0}dozens?{_W1}|డజన్|दर्जन|ಡಜನ್", "cubic": rf"{_W0}(?:cubic foot|cubic feet|cft){_W1}",
 }
 _UNIT = {name: _rx(words) for name, words in _UNIT_WORDS.items()}
+# what a customer may name in a price question as the unit or period they want ("laddu kg entha?", "rate per box?", "monthly price?"); "piece" is a price for one (#1854 review)
+_ASKED_UNIT = {**_UNIT, "box": _rx(_UNIT_WORDS["box"] + r"|పెట్టె|డబ్బా|डिब्बा|डब्बा|ಡಬ್ಬ|ಪೆಟ್ಟಿಗೆ"),
+               "month": _rx(_UNIT_WORDS["month"] + rf"|{_W0}(?:per month|a month|mahina){_W1}"),
+               "piece": _rx(rf"{_W0}(?:pieces?|pcs?|each|per piece|okkoti|ek piece){_W1}|పీస్|ఒక్కటి|पीस|ಪೀಸ್")}
 _NEUTRAL = frozenset({"", "piece", "pieces", "pc", "pcs", "service", "course", "listing", "each", "unit", "item", "nos"})
 _CATEGORY = re.compile(r"^(.*\S)\s*\(([^()]+)\)$")   # a row of the owner's lists: "Kanchi Pattu (Silk)", said without the brackets
 
@@ -165,6 +171,9 @@ def _split(row: Mapping[str, Any]) -> tuple[str, str]:
 
 # why a row is not told, in the database's words (998869 'hold'), most to least: one the shop must answer itself, then the one GST question. A name closed for a reason of our own has none ("")
 HOLDS = ("two_prices", "gst_unclear", "name_silenced", "wholesale", "gst_not_said")
+# every reason a held price reply carries to the waiting message (998869's six-argument submit): the database's words, and two of the reply code's own: the customer asked for another unit
+# or period than the saved price ('other_unit'), the prices changed between reading and sending ('changed')
+HELD = (*HOLDS, "other_unit", "changed")
 _GST = r"(?:GST\b|जीएसटी|ಜಿಎಸ್ಟಿ|ಜಿಎಸ್\u200cಟಿ)"
 # what the database reads as an amount with GST on top (scheduler_price_reply_submit's c_range and c_plus, 998869): an amount, or a range, then up to 30 characters of words (a unit, the
 # word that ends a range), then "+ <rate>% GST" ONCE; the rate whole or with one decimal. The words in between stay for every other check
@@ -380,6 +389,17 @@ class Prices:
         best = min(reasons, key=_rank, default="")
         return best or None
 
+    def in_unit(self, text: str, chosen: Sequence[Entry]) -> tuple[Entry, ...] | None:
+        """When the question names a unit or period ("laddu kg entha?", "rate per box?", "Class 5 yearly fee?"), only the chosen prices saved in it; None when none is: that price
+        may not be told for another unit, the reply waits for a person ('other_unit'). No unit named: all of them. Words inside a saved name ("25 kg bag") do not count."""
+        rest = _asking(text)
+        for one in self.entries:
+            rest = one.name_rx.sub(" ", rest)
+        named = {kind for kind, rx in _ASKED_UNIT.items() if rx.search(rest)}
+        if not named:
+            return tuple(chosen)
+        return tuple(one for one in chosen if (one.unit or "piece") in named) or None
+
     def names_a_closed_one(self, text: str) -> bool:
         """Is one of the closed names in this question? "Office chair price?" while only "Chair" may be told. A longer name that may be told ("Office Chair" while "Chair" is closed) is taken out first."""
         return any(self._names(name, text) for name in self.closed)
@@ -515,7 +535,7 @@ def pick_prompt(business: str, offered: Mapping[str, Entry], notes: Iterable[str
     return "\n".join([
         f"A customer of {business} wrote on WhatsApp. You do NOT answer the customer. You only sort the LAST message, for a program that writes the answer.",
         "What the shop has a saved price for (id: name):",
-        *(f"{i}: {one.title}" for i, one in offered.items()),
+        *(f"{i}: {one.title} (the saved price is {'per ' + one.unit if one.unit else 'for one'})" for i, one in offered.items()),
         *(["What the shop has, but tells no price of (not in the list, so not_saved is true for them): " + ", ".join(closed)] if (closed := [n for n in closed if not re.search(r"\d{3}", n)][:MAX_SHOWN]) else []),
         *(["The owner's notes:", *(f"- {n}" for n in notes)] if (notes := list(notes)) else []),
         'Answer with ONLY a JSON object: {"asks_price": "yes" | "no" | "unsure", "means": a list of ids | "general", "not_saved": true | false, "other_topic": true | false}.',
@@ -524,7 +544,8 @@ def pick_prompt(business: str, offered: Mapping[str, Entry], notes: Iterable[str
         '"means": the ids of what they ask about, at most 5; look at the earlier messages to understand "this one". A narrower word that several names hold ("cotton") means all of those. Only when the list has exactly what they ask for: "Silk Dupatta" or "Soft Silk" is NOT "Silk". '
         'A thing with several prices ("admission fee", "yearly fee"): the one they name, or all of them. "general" when no particular thing is asked for ("what are your prices?"), and ALSO when they use only the general word for what the shop sells, one or many: "saree prices", "mee cheerala dharalu", "साड़ियों के रेट", "ತರಗತಿ ಫೀಸ್", "treatment cost". That is "general" even when one name of the list holds that word: "sarees" is NOT "Cotton Saree". An empty list when it is not in the list or you do not know.',
         '"not_saved": true when the customer names ANY thing, now or as "this one" in the earlier messages, that is not in the list, in whatever language or spelling ("Laptop price?" to a tea shop, "root canal price?" when only a consultation is listed). Never point at something else instead. False only when everything they name is in the list, or they name nothing.',
-        '"other_topic": true when the last message holds anything besides a greeting and the question what it costs: a discount, a quantity, tax, delivery, a day or a visit, stock, photos, colours, a complaint, an order, any second question.',
+        '"other_topic": true when the last message holds anything besides a greeting and the question what it costs: a discount, a quantity, tax or GST, delivery, a day or a visit, stock, photos, colours, a complaint, an order, any second question. '
+        'Also true when they ask the price for another unit or period than the saved price (per kg, per box, per month, while the list says "for one" or another unit).',
     ])
 
 

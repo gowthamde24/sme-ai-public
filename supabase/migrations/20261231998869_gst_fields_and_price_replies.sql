@@ -4,16 +4,20 @@
 --      public.catalogue_items and public.sell_entries: gst_bps integer 0..10000 (the GST rate in basis points: 500 = 5%), gst_included boolean (NULL = not said, true = the
 --      typed price includes GST, false = GST is extra), min_qty integer 1..10000 (the smallest quantity sold at that price);
 --      public.sell_lists: gst_bps and gst_included only, ONE answer per list for every price of the list (its rows' price columns and its from / up-to ranges).
---    * public.price_quote_fields_set(tenant, request_id, items[{kind: catalogue | entry | list, id, gst_bps, gst_included, min_qty}]), 1 to 100 rows: the Owner only
+--    * public.price_quote_fields_set(tenant, request_id, items[{kind: catalogue | entry | list, id, gst_bps?, gst_included?, min_qty?}]), 1 to 100 rows: the Owner only
 --      (second factor when turned on, app.require_aal2), ALL OR NOTHING (every row is checked first; one refused row: ok false, per-row result and reason, nothing written),
 --      REPEATABLE (the same request_id with the same rows answers the saved result again, from the new table workspace.price_field_saves; other rows under the same id:
 --      invalid), one save of a shop at a time (the advisory lock of public.prices_set). It writes ONLY those fields (and updated_by/updated_at); the tables' own audit triggers
 --      record it. A price-list ENTRY (rates by quantity) is refused ('not_a_price_row'); a list takes no minimum quantity (min_qty absent or null, else 'not_for_a_list').
---    * public.prices_gst_shop(tenant, preview, gst_included, gst_bps, min_qty): the shop's ONE GST question, the same Owner rule. The three answers: included (gst_included
---      true), extra at a rate (false + gst_bps > 0), "we do not charge GST" (gst_bps 0); extra without a rate is refused ({ok: false, reason: 'rate_needed'}, nothing written);
---      all NULL clears (not said). preview true: only the counts ({catalogue, entries, lists, list_prices}: every catalogue item; every entry not removed and not a price-list
---      entry; every live list with a live price column (lists of people excluded); the active priced rows of those lists); preview false: sets the fields on all of them
---      (min_qty not on lists) and answers the same counts and how many rows actually changed.
+--      Each of the three keys may be left out: a LEFT-OUT key keeps the saved value, an explicit JSON null clears it (at least one key: gst_bps or gst_included, or min_qty
+--      on an item or entry). The answer of each row gives the three values as they are after the save. (#1854 review: nothing is wiped by accident.)
+--    * public.prices_gst_shop(tenant, preview, gst_included, gst_bps, replace_answered default false): the shop's ONE GST question, the same Owner rule. The three answers:
+--      included (gst_included true), extra at a rate (false + gst_bps > 0), "we do not charge GST" (gst_bps 0); extra without a rate is refused ({ok: false, reason:
+--      'rate_needed'}, nothing written). It NEVER touches min_qty (a wholesale minimum stays). By default it fills only the rows whose GST is unanswered (gst_included and
+--      gst_bps both NULL); rows already answered keep their answer unless replace_answered is true (then all NULL also clears). preview true: only the counts
+--      ({catalogue, entries, lists, list_prices, already_answered, replace_answered}: the catalogue items, entries (not removed, not a price-list entry) and live lists with a
+--      live price column (lists of people excluded) that WOULD be set, the active priced rows of those lists, and how many items, entries and lists already have an
+--      answer); preview false: sets them and answers the same counts and how many rows actually changed.
 -- D. AUTOMATIC WhatsApp price replies (998864) tell a price ONLY when its GST is answered. Replaced with full bodies (every rule of 998864 kept unless named here):
 --    app.reply_amounts, app.price_reply_sources, app.price_reply_amounts, public.scheduler_price_reply_submit, app.outbox_flag_text; app.outbox_content_flags is PATCHED
 --    (exact text, exactly once). Calls, drafts and typed messages are not touched.
@@ -48,14 +52,15 @@
 --       stays money; लक्ष्मी never was.
 --    7. public.scheduler_price_reply_facts is unchanged: the same {items, ranges, facts} shape, plus the new keys above.
 -- E. WHY a price reply waits reaches the app (planner, 28 Dec 2026: "Only one answer is missing: do your prices include GST?" with a button):
---    * public.outbox_messages.reason also takes the five hold codes 'gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale' (the CHECK is replaced with the old
---      list plus these five).
+--    * public.outbox_messages.reason also takes the hold codes 'gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale' (the database's own words for a
+--      price it does not let be told) and 'other_unit' (the customer asked for another unit or period than the saved price: "laddu kg entha?" of a laddu saved per piece) and
+--      'changed' (the shop's prices changed between the reply's reading and its sending), set by the reply code (the CHECK is replaced with the old list plus these seven).
 --    * public.scheduler_auto_reply_submit(enquiry, text, language, gloss, hold, hold_reason): a NEW overload (the five-argument one stays exactly as it is, so the database can be
---      released before the worker). hold_reason is NULL or one of the five codes, anything else: invalid. It does what the five-argument one does; when the message comes back
+--      released before the worker). hold_reason is NULL or one of the seven codes, anything else: invalid. It does what the five-argument one does; when the message comes back
 --      needs_approval and a code is given, the waiting message's reason becomes that code (the update guard lets a waiting message's reason change), the answer says it, and
 --      workspace.auto_reply_done.note holds it. The message stays needs_approval until a person decides: no automatic path releases these reasons (only 'auto_off' is released
 --      by app.queued_reply_release / app.queued_hello_send, and those only for their own messages). Same security definer, search_path, grants.
--- WAY BACK (a new migration): drop the six-argument public.scheduler_auto_reply_submit; put back the reason CHECK of outbox_messages without the five codes (after setting the
+-- WAY BACK (a new migration): drop the six-argument public.scheduler_auto_reply_submit; put back the reason CHECK of outbox_messages without the seven codes (after setting the
 -- reason of any waiting message that has one of them back to 'uncertain'); restore app.reply_amounts, app.price_reply_sources, app.price_reply_amounts, public.scheduler_price_reply_submit and app.outbox_flag_text from
 -- 20261231998864; put the two money-list words of app.outbox_content_flags back (లక్ష, ಲಕ್ಷ without the guard); drop public.price_quote_fields_set, public.prices_gst_shop,
 -- app.price_unit_words and workspace.price_field_saves; drop the new columns of the three tables (their values are lost: export them first if the owner wants them kept).
@@ -143,8 +148,8 @@ begin
   -- 1. check every row (nothing is written yet)
   for r in select * from jsonb_array_elements(p_items) loop
     if jsonb_typeof(r) <> 'object' or coalesce(r ->> 'kind', '') not in ('catalogue', 'entry', 'list') or coalesce(r ->> 'id', '') !~ '^[0-9a-fA-F-]{36}$'
-       or not (r ? 'gst_bps' and r ? 'gst_included' and (r ? 'min_qty' or r ->> 'kind' = 'list'))   -- a list has no minimum quantity: the key may be left out
-       or jsonb_typeof(r -> 'gst_bps') not in ('number', 'null') or jsonb_typeof(r -> 'gst_included') not in ('boolean', 'null')
+       or not (r ? 'gst_bps' or r ? 'gst_included' or (r ? 'min_qty' and r ->> 'kind' <> 'list'))   -- at least one field; a left-out key keeps the saved value
+       or coalesce(jsonb_typeof(r -> 'gst_bps'), 'null') not in ('number', 'null') or coalesce(jsonb_typeof(r -> 'gst_included'), 'null') not in ('boolean', 'null')
        or coalesce(jsonb_typeof(r -> 'min_qty'), 'null') not in ('number', 'null') then
       perform app.catalogue_error('invalid');
     end if;
@@ -190,6 +195,11 @@ begin
         v_why := case when exists (select 1 from public.sell_lists l where l.tenant_id = p_tenant_id and l.id = v_id) then 'removed' else 'not_found' end;
       end if;
     end if;
+    if v_why is null then   -- a left-out key: the saved value stays (an explicit null clears)
+      v_bps := case when r ? 'gst_bps' then v_bps else c_bps end;
+      v_inc := case when r ? 'gst_included' then v_inc else c_inc end;
+      v_min := case when r ? 'min_qty' then v_min else c_min end;
+    end if;
     if v_why is not null then
       v_bad := true; v_res := 'refused';
     else
@@ -228,17 +238,20 @@ revoke all on function public.price_quote_fields_set(uuid, uuid, jsonb) from pub
 grant execute on function public.price_quote_fields_set(uuid, uuid, jsonb) to authenticated;
 comment on function public.price_quote_fields_set(uuid, uuid, jsonb) is 'GST rate, GST included and minimum quantity of catalogue items and sell entries, and the GST answer of a list (998869): only those fields, all or nothing, repeatable by request_id. Owner (second factor if turned on).';
 
-create function public.prices_gst_shop(p_tenant_id uuid, p_preview boolean, p_gst_included boolean, p_gst_bps integer, p_min_qty integer) returns jsonb
+create function public.prices_gst_shop(p_tenant_id uuid, p_preview boolean, p_gst_included boolean, p_gst_bps integer, p_replace_answered boolean default false) returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_all boolean;
   v_cat bigint;
   v_ent bigint;
   v_lists uuid[];
+  v_fill uuid[];
   v_list_prices bigint;
+  v_answered bigint;
   v_cat_changed bigint := 0;
   v_ent_changed bigint := 0;
   v_list_changed bigint := 0;
@@ -247,46 +260,53 @@ begin
     perform app.catalogue_error('deny');
   end if;
   perform app.require_aal2();
-  if p_preview is null or p_gst_bps not between 0 and 10000 or p_min_qty not between 1 and 10000 then
+  if p_preview is null or p_gst_bps not between 0 and 10000 then
     perform app.catalogue_error('invalid');
   end if;
   if p_gst_included is false and p_gst_bps is null then
     return jsonb_build_object('ok', false, 'reason', 'rate_needed', 'preview', p_preview);   -- "GST is extra" needs its rate: nothing is written
   end if;
+  v_all := coalesce(p_replace_answered, false);   -- false: only the rows whose GST is unanswered; an answer the Owner gave stays
   perform pg_advisory_xact_lock(hashtextextended('prices:' || p_tenant_id::text, 0));
-  select count(*) into v_cat from public.catalogue_items i where i.tenant_id = p_tenant_id;
-  select count(*) into v_ent from public.sell_entries e where e.tenant_id = p_tenant_id and e.removed_at is null and e.style <> 'pricelist';
   -- the live lists with a live price column (lists of people never carry prices for customers)
-  select coalesce(array_agg(l.id), '{}') into v_lists
+  select coalesce(array_agg(l.id), '{}'), coalesce(array_agg(l.id) filter (where v_all or (l.gst_included is null and l.gst_bps is null)), '{}')
+    into v_lists, v_fill
     from public.sell_lists l
    where l.tenant_id = p_tenant_id and l.removed_at is null and l.id <> all ((select app.sell_people_lists(p_tenant_id))::uuid[])
      and exists (select 1 from public.sell_list_columns c where c.tenant_id = l.tenant_id and c.list_id = l.id and c.removed_at is null and c.role = 'price');
+  select count(*) filter (where v_all or (i.gst_included is null and i.gst_bps is null)), count(*) filter (where i.gst_included is not null or i.gst_bps is not null)
+    into v_cat, v_answered from public.catalogue_items i where i.tenant_id = p_tenant_id;
+  select count(*) filter (where v_all or (e.gst_included is null and e.gst_bps is null)), v_answered + count(*) filter (where e.gst_included is not null or e.gst_bps is not null)
+    into v_ent, v_answered from public.sell_entries e where e.tenant_id = p_tenant_id and e.removed_at is null and e.style <> 'pricelist';
+  v_answered := v_answered + (select count(*) from public.sell_lists l where l.id = any (v_lists) and (l.gst_included is not null or l.gst_bps is not null));
   select count(*) into v_list_prices
     from public.sell_list_rows r
-   where r.tenant_id = p_tenant_id and r.list_id = any (v_lists) and r.removed_at is null and r.active
+   where r.tenant_id = p_tenant_id and r.list_id = any (v_fill) and r.removed_at is null and r.active
      and exists (select 1 from public.sell_list_columns c where c.tenant_id = r.tenant_id and c.list_id = r.list_id and c.removed_at is null and c.role = 'price' and (r.cells ->> c.key) ~ '^[0-9]+$');
   if not p_preview then
-    update public.catalogue_items i set gst_bps = p_gst_bps, gst_included = p_gst_included, min_qty = p_min_qty, updated_by = v_uid, updated_at = now()
-     where i.tenant_id = p_tenant_id
-       and (i.gst_bps, i.gst_included, i.min_qty) is distinct from (p_gst_bps, p_gst_included, p_min_qty);   -- an unchanged row is not rewritten (no empty audit rows)
+    -- only the two GST fields: a minimum quantity (a wholesale price) is never touched by the shop's question
+    update public.catalogue_items i set gst_bps = p_gst_bps, gst_included = p_gst_included, updated_by = v_uid, updated_at = now()
+     where i.tenant_id = p_tenant_id and (v_all or (i.gst_included is null and i.gst_bps is null))
+       and (i.gst_bps, i.gst_included) is distinct from (p_gst_bps, p_gst_included);   -- an unchanged row is not rewritten (no empty audit rows)
     get diagnostics v_cat_changed = row_count;
-    update public.sell_entries e set gst_bps = p_gst_bps, gst_included = p_gst_included, min_qty = p_min_qty, updated_by = v_uid, updated_at = now()
-     where e.tenant_id = p_tenant_id and e.removed_at is null and e.style <> 'pricelist'
-       and (e.gst_bps, e.gst_included, e.min_qty) is distinct from (p_gst_bps, p_gst_included, p_min_qty);
+    update public.sell_entries e set gst_bps = p_gst_bps, gst_included = p_gst_included, updated_by = v_uid, updated_at = now()
+     where e.tenant_id = p_tenant_id and e.removed_at is null and e.style <> 'pricelist' and (v_all or (e.gst_included is null and e.gst_bps is null))
+       and (e.gst_bps, e.gst_included) is distinct from (p_gst_bps, p_gst_included);
     get diagnostics v_ent_changed = row_count;
-    update public.sell_lists l set gst_bps = p_gst_bps, gst_included = p_gst_included, updated_by = v_uid, updated_at = now()   -- a list takes no minimum quantity
-     where l.tenant_id = p_tenant_id and l.id = any (v_lists)
+    update public.sell_lists l set gst_bps = p_gst_bps, gst_included = p_gst_included, updated_by = v_uid, updated_at = now()
+     where l.tenant_id = p_tenant_id and l.id = any (v_fill)
        and (l.gst_bps, l.gst_included) is distinct from (p_gst_bps, p_gst_included);
     get diagnostics v_list_changed = row_count;
   end if;
-  return jsonb_build_object('ok', true, 'preview', p_preview, 'catalogue', v_cat, 'entries', v_ent, 'lists', cardinality(v_lists), 'list_prices', v_list_prices)
+  return jsonb_build_object('ok', true, 'preview', p_preview, 'replace_answered', v_all, 'catalogue', v_cat, 'entries', v_ent, 'lists', cardinality(v_fill),
+                            'list_prices', v_list_prices, 'already_answered', v_answered)
          || case when p_preview then '{}'::jsonb
                  else jsonb_build_object('changed', jsonb_build_object('catalogue', v_cat_changed, 'entries', v_ent_changed, 'lists', v_list_changed)) end;
 end;
 $$;
-revoke all on function public.prices_gst_shop(uuid, boolean, boolean, integer, integer) from public, anon;
-grant execute on function public.prices_gst_shop(uuid, boolean, boolean, integer, integer) to authenticated;
-comment on function public.prices_gst_shop(uuid, boolean, boolean, integer, integer) is 'The shop''s one GST question (998869): included / extra at a rate / no GST (rate 0) for every catalogue item, every non-removed non-price-list entry and every list with prices; extra without a rate: rate_needed. Preview counts only. Owner (second factor if turned on).';
+revoke all on function public.prices_gst_shop(uuid, boolean, boolean, integer, boolean) from public, anon;
+grant execute on function public.prices_gst_shop(uuid, boolean, boolean, integer, boolean) to authenticated;
+comment on function public.prices_gst_shop(uuid, boolean, boolean, integer, boolean) is 'The shop''s one GST question (998869): included / extra at a rate / no GST (rate 0) for the catalogue items, non-removed non-price-list entries and lists with prices whose GST is unanswered (all of them with replace_answered); never touches min_qty; extra without a rate: rate_needed. Preview counts only, with already_answered. Owner (second factor if turned on).';
 
 -- D. price replies ---------------------------------------------------------------------------------------------------------------------------------------------
 -- D6: లక్ష / ಲಕ್ಷ never inside లక్ష్ / ಲಕ್ಷ್ (Lakshmi); the rest is 998864's body
@@ -674,7 +694,7 @@ alter table public.outbox_messages drop constraint outbox_messages_reason_check;
 alter table public.outbox_messages add constraint outbox_messages_reason_check check (reason = any (array[
   'auto_allowed', 'quiet_hours', 'owner_approved', 'money', 'commitment', 'complaint', 'model_flagged', 'uncertain', 'category_other', 'no_inbound_window', 'auto_off', 'switch_off',
   'no_contact', 'no_phone', 'stopped', 'erased', 'no_opt_in', 'no_key', 'daily_limit', 'owner_rejected', 'send_failed', 'campaign_approved', 'not_confirmed', 'auto_limit',
-  'gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale']::text[]));   -- 998869: why a price reply waits (the reply code's hold, prices.HOLDS)
+  'gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale', 'other_unit', 'changed']::text[]));   -- 998869: why a price reply waits (the reply code's hold, prices.HELD)
 
 create function public.scheduler_auto_reply_submit(p_enquiry_id uuid, p_text text, p_language text, p_gloss_en text, p_hold boolean, p_hold_reason text) returns jsonb
 language plpgsql
@@ -688,7 +708,7 @@ begin
   if not app.is_scheduler() then
     perform app.scheduler_error('deny');
   end if;
-  if p_hold_reason is not null and p_hold_reason not in ('gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale') then
+  if p_hold_reason is not null and p_hold_reason not in ('gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale', 'other_unit', 'changed') then
     perform app.scheduler_error('invalid');   -- a closed word, never free text
   end if;
   v_out := public.scheduler_auto_reply_submit(p_enquiry_id, p_text, p_language, p_gloss_en, p_hold);
@@ -703,4 +723,4 @@ end;
 $$;
 revoke all on function public.scheduler_auto_reply_submit(uuid, text, text, text, boolean, text) from public, anon;
 grant execute on function public.scheduler_auto_reply_submit(uuid, text, text, text, boolean, text) to authenticated;
-comment on function public.scheduler_auto_reply_submit(uuid, text, text, text, boolean, text) is 'The scheduler only: the automatic reply as the five-argument submit, and when it waits for a person, the reply code''s hold reason (gst_not_said, gst_unclear, two_prices, name_silenced, wholesale) as the waiting message''s reason and the auto_reply_done note (998869). The message stays waiting until a person decides.';
+comment on function public.scheduler_auto_reply_submit(uuid, text, text, text, boolean, text) is 'The scheduler only: the automatic reply as the five-argument submit, and when it waits for a person, the reply code''s hold reason (gst_not_said, gst_unclear, two_prices, name_silenced, wholesale, other_unit, changed) as the waiting message''s reason and the auto_reply_done note (998869). The message stays waiting until a person decides.';
