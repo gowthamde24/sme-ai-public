@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Shared parts of the connect checks (tests/integration/test_connect_*.py, 28 Dec 2026): a fresh shop on an app with JOBS on (as in production), a scheduler account that receives
 the posts (SCHEDULER_EMAIL), and the reads through the real API and PostgREST with the Owner's own token."""
 
@@ -13,12 +14,13 @@ from unittest import mock
 
 import httpx
 import operator_sql
-from app.config import Settings
-from app.hardening import ratelimit
-from app.main import create_app
 from conftest import TEST_SUPPRESSION_KEY, Stack, User, bearer
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+
+from app.config import Settings
+from app.hardening import ratelimit
+from app.main import create_app
 
 BASE = "http://testserver"
 
