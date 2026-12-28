@@ -100,9 +100,11 @@ class Model:
     def __init__(self, reply: str = "Two thousand rupees.") -> None:
         self.reply = reply
         self.asked: list[list[dict[str, str]]] = []
+        self.asked_at: list[float] = []
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.asked.append([dict(m) for m in messages])
+        self.asked_at.append(time.perf_counter())
         await asyncio.sleep(THINKS_S * 0.6)
         yield self.reply
 
@@ -114,6 +116,7 @@ class Result:
     first_sound_s: float      # from the final words of the first turn
     connections: int
     replies: list[str]
+    waited: list[float] = field(default_factory=list)   # from each request to the model to the first sound of ours after it
 
     @property
     def users(self) -> list[str]:
@@ -159,15 +162,20 @@ async def a_call(language: str, *added: tuple[str, int, int], from_reply: bool =
         for words, ms, after_ms in added:
             caller.say(words, ms, after_ms)
         await first_sound
-        first_s = time.perf_counter() - final_at
+        first_sound_at = time.perf_counter()
+        first_s = first_sound_at - final_at
         last, quiet_since = 0, time.perf_counter()
+        waited, chunks = [first_sound_at - at for at in model.asked_at], line.chunks_out
         while not call.done() and time.perf_counter() - quiet_since < after_s:   # until nothing more comes from either side
             if line.playing() or caller.frames or len(model.asked) + turns() != last:
                 last, quiet_since = len(model.asked) + turns(), time.perf_counter()
+            if line.chunks_out > chunks:
+                waited += [time.perf_counter() - at for at in model.asked_at[len(waited) :]]
+            chunks = line.chunks_out
             await asyncio.sleep(0.05)
         await sim.hang_up()
         out = await asyncio.wait_for(call, 10)
-        return Result(out, model.asked, first_s, caller.connections, [t["text"] for t in out.transcript if t["who"] == "assistant" and t["text"] not in persona.CALL_CHECK_IN.values()][1:])
+        return Result(out, model.asked, first_s, caller.connections, [t["text"] for t in out.transcript if t["who"] == "assistant" and t["text"] not in persona.CALL_CHECK_IN.values()][1:], waited)
     finally:
         sending.cancel()
         await sim.close()
@@ -313,6 +321,56 @@ async def test_a_television_in_bursts_does_not_keep_us_from_answering() -> None:
     assert len(r.replies) >= 2 and r.not_answered == [], r
     given_up = len(r.asked) - len(r.replies)
     assert 1 <= given_up <= VoiceSession.GIVE_UP_MAX, (len(r.asked), r.replies)
+
+
+TV_OPEN, TV_WHOLE = "the minister {} said that the", "the news at nine part {}"
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_no_sound_beside_the_caller_keeps_our_reply_back_for_long() -> None:
+    """Review of 28 Dec: 7 to 16 s of silence with a television on. At most 3.5 s after the end of the turn, and nothing that was heard is lost or doubled."""
+    def tv(words: str, gap: int) -> list[tuple[str, int, int]]:
+        return [(words.format(n), 900, gap if n else 300) for n in range(5)]
+
+    cases = [tv(TV_OPEN, 700), tv(TV_OPEN, 1200), tv(TV_OPEN, 2000), tv(TV_WHOLE, 700), [("the news of today is long", 9000, 300)], [("call me back at", 900, 300), (NOISE, 6000, 500)],
+             [("call me back at", 900, 300), (NOISE, 3000, 2000)], [(NOISE, 6000, 300)]]
+    for added, r in zip(cases, await calls(*(a_call("en", *added, after_s=5.0) for added in cases)), strict=True):
+        said = [t["text"] for t in r.out.transcript if t["who"] == "caller"]
+        assert r.first_sound_s < 3.65, (added, r.first_sound_s)   # (3.5, and a little for a busy machine)
+        assert r.not_answered == [], (added, r.users)
+        for words in {w for w, _, _ in added if w}:
+            assert r.heard(words) and " ".join(said).count(words) == 1 and sum(words in u for u in r.users) == 1 and all(u.count(words) <= 1 for u in r.users), (words, said, r.users)
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_words_finished_in_time_go_into_the_reply_and_the_rest_is_the_next_turn() -> None:
+    r = await a_call("en", ("call me back at", 900, 300), ("the news of today is long", 5000, 400), after_s=5.0)
+    assert r.users[1] == f"{FIRST['en']} call me back at" and r.users[2:] == ["the news of today is long"], r.users
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_an_unfinished_sentence_in_quiet_keeps_its_ordinary_wait() -> None:
+    r = await a_call("en", ("call me back at", 900, 300), ("six in the evening", 700, 1600))
+    assert "call me back at six in the evening" in r.users[-1], r.users
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_after_one_such_wait_the_replies_of_the_call_wait_less() -> None:
+    r = await a_call("en", (NOISE, 3000, 300), ("do you have it in cotton?", 900, 3500), (NOISE, 4000, 800), after_s=5.0)
+    assert len(r.asked) == 2 and "cotton" in r.users[1], r.users
+    assert 2.2 < r.waited[0] < 2.8 and r.waited[1] < 1.8, r.waited
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_never_call_me_again_beside_a_television_is_still_a_do_not_call() -> None:
+    tv = TV_OPEN.format(1)
+    for r in await calls(a_call("en", (NEVER["en"], 900, 300), (NOISE, 5000, 500)), a_call("en", (tv, 700, 200), (NEVER["en"], 700, 300), (NOISE, 5000, 300)), a_call("te", (NEVER["te"], 900, 300), (NOISE, 5000, 100), direction="outbound")):
+        assert (r.out.do_not_call or any(c in r.replies for c in persona.DNC_CONFIRM.values())) and r.first_sound_s < 3.65, (r.out.transcript, r.first_sound_s)
 
 
 @pytest.mark.serial   # real time

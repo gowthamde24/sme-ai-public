@@ -569,9 +569,13 @@ class Conversation:
         self._finals, self._unfinished = [], ""
 
     @property
-    def words_so_far(self) -> str:
-        """All of it since `recogniser_free`, also the words that `listen` still holds because more may follow."""
-        return " ".join(w for w in (*self._finals, self._unfinished) if w)
+    def final_words(self) -> tuple[str, ...]:
+        """The pieces the recogniser has finished since `recogniser_free`, also those that `listen` still holds because more may follow."""
+        return tuple(self._finals)
+
+    def words_after(self, pieces: int) -> str:
+        """All of it but the first `pieces` finished pieces, with the piece it is still writing."""
+        return " ".join(w for w in (*self._finals[pieces:], self._unfinished) if w)
 
     @property
     def is_paused(self) -> bool:
