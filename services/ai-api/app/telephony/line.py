@@ -41,6 +41,7 @@ FRAME_BYTES = STT_RATE * 2 * 20 // 1000   # 20 ms at 16 kHz
 OPEN_TIMEOUT_S = 10.0
 # natural barge-in (owner, 6 Nov 2026): while we talk, the caller's sound is judged by its LENGTH. "haa", "hmm", "avunu", "sare", "ji", a cough: shorter than STOP_SPEECH_MS, ignored, we keep
 # talking. Real speech longer than that: we stop, and the voice FADES out over FADE_MS (ending in a quiet moment between words when there is one) instead of a hard cut.
+GOODBYES_KEPT = 2             # how often in one call a sound over our goodbye keeps the call (28 Dec 2026); a short one once, unless it is a question or a request
 CLOSING_LISTEN_S = 1.2        # (24 Dec 2026) the caller began to speak just as the goodbye ended: the line waits this much longer to hear whether it is the CLOSING_STOP_SPEECH_MS that keeps the call
 CLOSING_STOP_SPEECH_MS = 800   # owner, 12 Nov 2026: while the assistant says its CLOSING line only a stop word or a sound of this length stops it (a 460 ms sound cut the goodbye of the round 2 call)
 NO_WORDS_GRACE_MS = 450        # owner, 12 Nov 2026 (250), 23 Nov 2026 (200, with the 300 ms stop): at 300 ms the recogniser may not have produced a word yet ("ఆ" is a backchannel, but its text arrives late): wait this much longer for words before treating the sound as speech
@@ -117,6 +118,7 @@ class PhoneLine:
         self._closing_gap_ms = 0
         self._hang_up_cancel = False
         self.goodbye_interrupted = 0
+        self._kept_by_words = False   # a short sound over the goodbye kept the call once
         self.on_hang_up_cancelled: Callable[[], None] | None = None   # set by the call session: the caller spoke over the closing line, so the call goes on
         self.end_reason: str | None = None       # why the call ended, in the words of phone_calls.end_reason: caller_hung_up | goodbye | silence | longest_call | stopped | error
         self._forced_rate = line_rate
@@ -434,6 +436,8 @@ class PhoneLine:
                 self._gap_ms = 0
                 closing = (self._hang_up_interruptible and self._hang_up_after_audio_end is not None) or self._closing_wait   # the closing line is playing (or was sent and the line is about to close)
                 need = max(self.stop_speech_ms, CLOSING_STOP_SPEECH_MS) if closing else self.stop_speech_ms
+                if closing and self._goodbye_is_final:
+                    continue
                 if self._talk_ms >= need and not self._stopped_run:
                     if only_backchannel(self._caller_text):
                         continue   # long enough to be an interruption, but the words are only "ఆ, అవును, ok": it is listening, not interrupting (logged as ignored when the run ends)
@@ -524,12 +528,17 @@ class PhoneLine:
             if rms(pcm[i : i + FRAME_BYTES]) >= self._barge_threshold:
                 self._closing_talk_ms += 20
                 self._closing_gap_ms = 0
-                if self._closing_talk_ms >= CLOSING_STOP_SPEECH_MS:
+                if self._closing_talk_ms >= CLOSING_STOP_SPEECH_MS and not self._goodbye_is_final:
                     self._hang_up_cancel = True
             elif self._closing_talk_ms:
                 self._closing_gap_ms += 20
                 if self._closing_gap_ms >= SPEECH_GAP_MS:
                     self._closing_talk_ms = self._closing_gap_ms = 0
+
+    @property
+    def _goodbye_is_final(self) -> bool:
+        """The call was kept GOODBYES_KEPT times over a goodbye: a television would keep it open until the call limit (review of 28 Dec 2026)."""
+        return self.goodbye_interrupted >= GOODBYES_KEPT
 
     def _may_keep_the_call(self) -> bool:
         """The goodbye is being said, or was just said, and the caller can still keep the call."""
@@ -537,8 +546,16 @@ class PhoneLine:
 
     def words_over_goodbye(self, text: str) -> None:
         """The session has listened to a sound over the goodbye, or right after it, and it was words (28 Dec 2026: a question shorter than CLOSING_STOP_SPEECH_MS was in the transcript, and the call ended). Not "ok, bye"."""
-        if not self._may_keep_the_call() or closing_mod.is_closing_signal(text, asked_more=True):
+        if not self._may_keep_the_call() or self._hang_up_cancel or closing_mod.is_closing_signal(text, asked_more=True):
             return
+        if triggers.refusal_kind(text) is not None:   # a "do not call me" is acted on, also over the last goodbye
+            if self.goodbye_interrupted > GOODBYES_KEPT:
+                return
+        elif self._goodbye_is_final or (self._kept_by_words and not closing_mod.is_request(text)):
+            log.info("phone_goodbye interrupted=no words_over_it=yes kept_before=%d", self.goodbye_interrupted)   # (they are in the transcript)
+            return
+        elif not self._stopped_run:
+            self._kept_by_words = True
         if self._closing_wait:
             self._hang_up_cancel = True
         elif not self._stopped_run:
@@ -567,7 +584,7 @@ class PhoneLine:
         if self.taken_over or self._closed or self._stopped_run or self._clock() >= self._play_until:
             return
         word = has_stop_word(text)
-        if word is not None:
+        if word is not None and not (self._goodbye_is_final and self._may_keep_the_call()):
             self._stop("stop_word")
 
     def closed(self) -> bool:

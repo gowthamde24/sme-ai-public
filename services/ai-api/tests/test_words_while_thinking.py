@@ -19,7 +19,7 @@ from app.browser_voice.session import Parts, VoiceSession
 from app.conversation.endpointing import rms
 from app.conversation.fakes import FakeTts, silence, tone
 from app.conversation.parts import SttEvent
-from app.telephony import persona, triggers
+from app.telephony import closing, persona, triggers
 from app.telephony.call_session import CallPlan, run_call
 from app.telephony.language_ear import LanguageEar
 from app.telephony.line import PhoneLine
@@ -266,6 +266,78 @@ async def test_a_wish_for_a_call_and_then_never_is_not_read_as_one_sentence() ->
     r = await a_call("kn", (never, 900, 300), first=first)
     assert persona.DNC_CONFIRM["kn"] in r.replies or r.out.do_not_call
     assert not any(first in words and never in words for words in r.users)
+
+
+MINISTER = {"te": "మంత్రి గారు చెప్పారు", "hi": "मंत्री जी ने बताया", "kn": "ಮಂತ್ರಿಗಳು ಹೇಳಿದರು"}
+THANKS_BYE = {"te": "సరే అండి, thank you. [END]", "hi": "ठीक है जी, thank you. [END]", "kn": "ಸರಿ, thank you. [END]"}
+
+
+def beside_a_tv(language: str, ms: int, every: int, *then: tuple[str, int, int], reply: tuple[str, ...] = ()) -> Any:
+    news = [(MINISTER[language], ms, 950 if n == 0 else every - ms) for n in range(1 if then else 30000 // every)]
+    return a_call(language, *news, *then, first=NO_MORE[language], reply=reply or THANKS_BYE[language], after_s=6.0, hang_up_wait_s=10.0, close_pause_s=0.6)
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_a_television_does_not_keep_the_call_open_after_the_goodbye() -> None:
+    """Review of 28 Dec: every sentence of it cancelled the hang-up, up to the call limit."""
+    cases = [(language, ms, every) for language in MINISTER for ms in (500, 700, 900) for every in (2000, 3200, 5700)]
+    for case, r in zip(cases, await calls(*(beside_a_tv(*case) for case in cases)), strict=True):
+        assert r.out.end_reason == "goodbye" and len(r.asked) <= 5 and r.out.transcript[-1]["t"] < 25, (case, r.out.end_reason, r.out.transcript)
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_a_real_question_after_the_televisions_sentence_is_still_answered() -> None:
+    for ms, after in ((600, 1500), (1200, 1500), (600, 3300), (1200, 3300)):
+        many = await calls(*(beside_a_tv(language, 700, 0, (COTTON[language], ms, after), reply=(THANKS_BYE[language], THANKS_BYE[language], "Yes, we have it.")) for language in MINISTER))
+        for language, r in zip(MINISTER, many, strict=True):
+            assert any(COTTON[language] in words for words in r.users) and r.out.end_reason != "goodbye", (language, ms, after, r.users, r.out.transcript)
+
+
+FAREWELLS = ("నమస్తే, నమస్కారం, మంచిది, మంచిదండి, సరే మంచిది, చాలా థాంక్స్, సరే వస్తాను, పెట్టేస్తున్నాను, గుడ్ నైట్, नमस्ते, नमस्कार, शुक्रिया, बहुत बहुत धन्यवाद, चलिए ठीक है, चलो ठीक है, ठीक है फिर, राम राम, शुभ रात्रि, मिलते हैं, "
+             "ಧನ್ಯವಾದಗಳು, ಥ್ಯಾಂಕ್ ಯು, ತುಂಬಾ ಥ್ಯಾಂಕ್ಸ್, ನಮಸ್ಕಾರ, ಒಳ್ಳೆಯದು, ಹಾಂ ಸರಿ, ಬರ್ತೀನಿ, ಶುಭ ರಾತ್ರಿ, good night, you too, same to you, take care, have a nice day, yes thank you, thanks a lot, great thanks, no problem, welcome").split(", ")
+
+
+def test_a_farewell_ends_the_call_only_as_a_whole_and_only_at_the_end() -> None:
+    for words in FAREWELLS:
+        assert closing.is_closing_signal(words, asked_more=True) and closing.is_closing_signal(f"{words}.", asked_more=True), words
+        assert not closing.is_closing_signal(words, asked_more=False), f"{words}: at the start of a call"
+    for words in ("నమస్తే, కాటన్ చీరలు ఉన్నాయా?", "नमस्ते, साड़ी का दाम क्या है?", "ನಮಸ್ಕಾರ, ಸೀರೆ ಇದೆಯಾ?", "good night dress do you have", "welcome kit price", "yes", "wait", "take care of my order", *MINISTER.values(), *COTTON.values(), *NEVER.values()):
+        assert not closing.is_closing_signal(words, asked_more=True), words
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_a_farewell_over_the_goodbye_ends_the_call() -> None:
+    said = [("te", "నమస్తే"), ("te", "సరే మంచిది"), ("hi", "चलिए ठीक है"), ("hi", "शुभ रात्रि"), ("kn", "ಧನ್ಯವಾದಗಳು"), ("kn", "ಬರ್ತೀನಿ"), ("en", "good night"), ("en", "same to you")]
+    cases = [(*one, ms, 600) for one in said for ms in (500, 1000)]
+    for case, r in zip(cases, await calls(*(over_goodbye(*case) for case in cases)), strict=True):
+        assert r.out.end_reason == "goodbye" and len(r.asked) == 1, (case, r.out.transcript)
+
+
+def test_how_often_a_goodbye_is_kept() -> None:
+    def kept(line: PhoneLine, words: str) -> bool:
+        line._closing_wait, line._hang_up_cancel = True, False   # noqa: SLF001
+        line.words_over_goodbye(words)
+        if yes := line._hang_up_cancel:   # noqa: SLF001
+            line._cancel_closing()   # noqa: SLF001
+        return yes
+
+    def a_line() -> PhoneLine:
+        return PhoneLine(QueueWire.pair()[0])
+
+    line = a_line()
+    assert [kept(line, w) for w in (MINISTER["te"], MINISTER["te"], COTTON["te"], COTTON["te"], NEVER["te"], NEVER["te"])] == [True, False, True, False, True, False]
+    line = a_line()
+    line._closing_wait = True   # noqa: SLF001
+    loud = tone(1000)
+    for final in (False, False, True):
+        line._hang_up_cancel, line._closing_talk_ms = False, 0   # noqa: SLF001
+        line._hear_over_closing(loud)   # noqa: SLF001
+        assert line._hang_up_cancel is not final   # noqa: SLF001
+        if not final:
+            line._cancel_closing()   # noqa: SLF001
 
 
 # a sentence after which the recogniser's side waits for more
