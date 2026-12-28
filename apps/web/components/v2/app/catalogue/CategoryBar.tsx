@@ -16,8 +16,8 @@ export function CategoryBar({ words, chips, categories, actions }: { words: Toda
   const shown = chips.slice(0, MAX_SHOWN + 1); // "All" and the first eight
   const rest = chips.slice(MAX_SHOWN + 1);
   const chip = (c: Chip) => (
-    <a key={c.key} href={c.href} aria-current={c.on ? "true" : undefined} data-cat={c.key} className={`inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-3 text-sm ${c.on ? "border-ink font-semibold text-ink shadow-[0_0_0_1px_var(--v2-ink)]" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
-      {c.label}
+    <a key={c.key} href={c.href} aria-current={c.on ? "true" : undefined} data-cat={c.key} title={c.label} className={`inline-flex min-h-11 max-w-[20rem] shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-3 text-sm ${c.on ? "border-ink font-semibold text-ink shadow-[0_0_0_1px_var(--v2-ink)]" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
+      <span className="min-w-0 truncate">{c.label}</span>
       <span className="tabular-nums text-muted">{c.n.toLocaleString("en-IN")}</span>
     </a>
   );

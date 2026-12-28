@@ -125,7 +125,7 @@ export function SelectLive({ words, actions, items, sendNow = false, outboxHref,
             <p className="m-0 text-sm font-semibold">{say(words, "catalogue.cat.put.pick")}</p>
             <div className="flex flex-wrap gap-1.5">
               {put.categories.map((c) => (
-                <button key={c.id} type="button" disabled={putBusy} onClick={() => void putIn({ id: c.id })} className={secondary} data-cat-pick={c.id}>
+                <button key={c.id} type="button" disabled={putBusy} onClick={() => void putIn({ id: c.id })} className={`${secondary} h-auto max-w-full whitespace-normal break-words py-2 text-left`} data-cat-pick={c.id}>
                   {c.name}
                 </button>
               ))}

@@ -121,7 +121,7 @@ const SHOP = FURNITURE_SHOP ? "Sri Visual Furniture" : "Sri Visual Silks";
 const ITEMS = FURNITURE_SHOP ? FURNITURE : SAREES;
 const CAT = (n, name, products) => ({ id: `77777777-7777-4777-8777-7777777777${String(n).padStart(2, "0")}`, name, order: n - 1, products, entries: 0, list_items: 0 });
 const CATEGORIES = FURNITURE_SHOP
-  ? { items: [CAT(1, "Beds", 14), CAT(2, "Sofas", 9), CAT(3, "Dining tables", 6), CAT(4, "Wardrobes", 8), CAT(5, "Study tables", 5), CAT(6, "Chairs", 11), CAT(7, "Shoe racks", 4), CAT(8, "Mattresses", 7), CAT(9, "Outdoor", 3), CAT(10, "Cots for children", 2)], without_category: { products: 5, entries: 0 }, limit: 60 }
+  ? { items: [CAT(1, "Beds", 14), CAT(2, "Sofas", 9), CAT(3, "Dining tables", 6), CAT(4, "Wardrobes", 8), CAT(5, "Study tables", 5), CAT(6, "Chairs", 11), CAT(7, "Shoe racks", 4), CAT(8, "Mattresses", 7), CAT(9, "Outdoor", 3), CAT(10, "Cots for children", 2), ...(process.env.VISUAL_LONG_CAT ? [CAT(11, "పిల్లల మంచాలు, ఊయలలు మరియు ఆట వస్తువుల అలమారాలు", 3)] : [])], without_category: { products: 5, entries: 0 }, limit: 60 }
   : { items: [CAT(1, "Kanchipuram pattu", 8), CAT(2, "Uppada", 3), CAT(3, "Banarasi", 4)], without_category: { products: 5, entries: 0 }, limit: 60 };
 
 
