@@ -135777,6 +135777,303 @@
    "kn": "reviewed"
   }
  },
+ "pl.rows.title": {
+  "en": "Your prices",
+  "te": "మీ ధరలు",
+  "hi": "आपके दाम",
+  "kn": "ನಿಮ್ಮ ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.intro": {
+  "en": "Type the price of each item. A field can stay empty: nothing is filled in for you.",
+  "te": "ప్రతి వస్తువు ధర రాయండి. ఖాళీగా వదలవచ్చు: మీ కోసం ఏదీ నింపబడదు.",
+  "hi": "हर चीज़ का दाम लिखें। खाली छोड़ सकते हैं: आपके लिए कुछ नहीं भरा जाता।",
+  "kn": "ಪ್ರತಿ ವಸ್ತುವಿನ ಬೆಲೆ ಬರೆಯಿರಿ. ಖಾಲಿ ಬಿಡಬಹುದು: ನಿಮಗಾಗಿ ಏನನ್ನೂ ತುಂಬಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.all": {
+  "en": "All {n}",
+  "te": "అన్నీ {n}",
+  "hi": "सभी {n}",
+  "kn": "ಎಲ್ಲಾ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.noprice": {
+  "en": "Without a price {n}",
+  "te": "ధర లేనివి {n}",
+  "hi": "बिना दाम के {n}",
+  "kn": "ಬೆಲೆ ಇಲ್ಲದವು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.field": {
+  "en": "Price of {name}, in rupees",
+  "te": "{name} ధర, రూపాయలలో",
+  "hi": "{name} का दाम, रुपये में",
+  "kn": "{name} ಬೆಲೆ, ರೂಪಾಯಿಗಳಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.band": {
+  "en": "Now shown as: {band}",
+  "te": "ఇప్పుడు ఇలా చూపిస్తున్నాం: {band}",
+  "hi": "अभी ऐसे दिखता है: {band}",
+  "kn": "ಈಗ ಹೀಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ: {band}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bad": {
+  "en": "Type an amount like 4,500 (₹1 to ₹10,00,000).",
+  "te": "4,500 లాంటి మొత్తం రాయండి (₹1 నుండి ₹10,00,000).",
+  "hi": "4,500 जैसी रकम लिखें (₹1 से ₹10,00,000)।",
+  "kn": "4,500 ತರಹದ ಮೊತ್ತ ಬರೆಯಿರಿ (₹1 ರಿಂದ ₹10,00,000).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.save": {
+  "en": "Save all",
+  "te": "అన్నీ సేవ్ చేయండి",
+  "hi": "सब सेव करें",
+  "kn": "ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.save.n": {
+  "en": "Save all ({n} changed)",
+  "te": "అన్నీ సేవ్ చేయండి ({n} మార్చారు)",
+  "hi": "सब सेव करें ({n} बदले)",
+  "kn": "ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ ({n} ಬದಲಾಗಿದೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ అవుతోంది…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.unsaved": {
+  "en": "{n} changed, not saved yet.",
+  "te": "{n} మార్చారు, ఇంకా సేవ్ కాలేదు.",
+  "hi": "{n} बदले, अभी सेव नहीं हुए।",
+  "kn": "{n} ಬದಲಾಗಿದೆ, ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved": {
+  "en": "Saved {n} prices.",
+  "te": "{n} ధరలు సేవ్ చేశాం.",
+  "hi": "{n} दाम सेव हुए।",
+  "kn": "{n} ಬೆಲೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.quotes": {
+  "en": "Quotes are not updated yet: they still use the price list you uploaded. They will follow these prices later.",
+  "te": "కోట్స్ ఇంకా అప్‌డేట్ కాలేదు: అవి ఇంకా మీరు అప్‌లోడ్ చేసిన ధరల జాబితాను వాడతాయి. తర్వాత ఈ ధరలను అనుసరిస్తాయి.",
+  "hi": "कोट्स अभी अपडेट नहीं हुए: वे अभी भी आपकी अपलोड की गई दाम सूची इस्तेमाल करते हैं। बाद में वे इन दामों के हिसाब से होंगे।",
+  "kn": "ಕೋಟ್ಸ್ ಇನ್ನೂ ಅಪ್‌ಡೇಟ್ ಆಗಿಲ್ಲ: ಅವು ಇನ್ನೂ ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಬೆಲೆ ಪಟ್ಟಿಯನ್ನು ಬಳಸುತ್ತವೆ. ನಂತರ ಈ ಬೆಲೆಗಳನ್ನು ಅನುಸರಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.refused": {
+  "en": "Nothing was saved. Fix the marked rows and press Save all again.",
+  "te": "ఏదీ సేవ్ కాలేదు. గుర్తు పెట్టిన వరుసలను సరిచేసి మళ్లీ \"అన్నీ సేవ్ చేయండి\" నొక్కండి.",
+  "hi": "कुछ भी सेव नहीं हुआ। निशान वाली पंक्तियाँ ठीक करके फिर \"सब सेव करें\" दबाएँ।",
+  "kn": "ಏನೂ ಉಳಿಯಲಿಲ್ಲ. ಗುರುತು ಹಾಕಿದ ಸಾಲುಗಳನ್ನು ಸರಿಪಡಿಸಿ ಮತ್ತೆ \"ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ\" ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.not_found": {
+  "en": "This item is not there any more.",
+  "te": "ఈ వస్తువు ఇక లేదు.",
+  "hi": "यह चीज़ अब नहीं है।",
+  "kn": "ಈ ವಸ್ತು ಈಗ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.removed": {
+  "en": "This item was removed.",
+  "te": "ఈ వస్తువును తీసేశారు.",
+  "hi": "यह चीज़ हटा दी गई है।",
+  "kn": "ಈ ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.invalid_amount": {
+  "en": "This amount is not accepted (₹1 to ₹10,00,000).",
+  "te": "ఈ మొత్తం అంగీకరించబడదు (₹1 నుండి ₹10,00,000).",
+  "hi": "यह रकम मंज़ूर नहीं है (₹1 से ₹10,00,000)।",
+  "kn": "ಈ ಮೊತ್ತ ಒಪ್ಪಲಾಗುವುದಿಲ್ಲ (₹1 ರಿಂದ ₹10,00,000).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.other": {
+  "en": "This row was not accepted.",
+  "te": "ఈ వరుస అంగీకరించబడలేదు.",
+  "hi": "यह पंक्ति मंज़ूर नहीं हुई।",
+  "kn": "ಈ ಸಾಲು ಒಪ್ಪಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.mfa": {
+  "en": "This needs your two-step code first. Sign in again with the code from your authenticator app, then press Save all once more. Nothing was saved.",
+  "te": "దీనికి ముందు మీ రెండు-దశల కోడ్ కావాలి. ఆథెంటికేటర్ యాప్ కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి, మళ్లీ \"అన్నీ సేవ్ చేయండి\" నొక్కండి. ఏదీ సేవ్ కాలేదు.",
+  "hi": "इसके लिए पहले आपका दो-चरण कोड चाहिए। ऑथेंटिकेटर ऐप के कोड से फिर साइन इन करें, फिर \"सब सेव करें\" दबाएँ। कुछ सेव नहीं हुआ।",
+  "kn": "ಇದಕ್ಕೆ ಮೊದಲು ನಿಮ್ಮ ಎರಡು ಹಂತದ ಕೋಡ್ ಬೇಕು. ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಮತ್ತೆ \"ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ\" ಒತ್ತಿ. ಏನೂ ಉಳಿಯಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.forbidden": {
+  "en": "Only the Owner can set prices.",
+  "te": "ఓనర్ మాత్రమే ధరలు పెట్టగలరు.",
+  "hi": "सिर्फ़ ओनर दाम तय कर सकते हैं।",
+  "kn": "ಓನರ್ ಮಾತ್ರ ಬೆಲೆ ಇಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.down": {
+  "en": "That did not work just now. Nothing was saved that you cannot save again: press Save all once more.",
+  "te": "ఇప్పుడు అది పని చేయలేదు. మళ్లీ \"అన్నీ సేవ్ చేయండి\" నొక్కండి; రెండుసార్లు సేవ్ అవ్వదు.",
+  "hi": "अभी यह नहीं हो पाया। फिर \"सब सेव करें\" दबाएँ; दो बार सेव नहीं होगा।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ \"ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ\" ಒತ್ತಿ; ಎರಡು ಬಾರಿ ಉಳಿಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.invalid": {
+  "en": "Some prices are not amounts we can save. Check the marked fields.",
+  "te": "కొన్ని ధరలు సేవ్ చేయగల మొత్తాలు కావు. గుర్తు పెట్టిన ఖాళీలను చూడండి.",
+  "hi": "कुछ दाम ऐसी रकम नहीं हैं जिन्हें हम सेव कर सकें। निशान वाले खाने देखें।",
+  "kn": "ಕೆಲವು ಬೆಲೆಗಳು ನಾವು ಉಳಿಸಬಹುದಾದ ಮೊತ್ತಗಳಲ್ಲ. ಗುರುತು ಹಾಕಿದ ಖಾಲಿಗಳನ್ನು ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.owner": {
+  "en": "Only the Owner sets prices here. You can read them.",
+  "te": "ఇక్కడ ఓనర్ మాత్రమే ధరలు పెడతారు. మీరు చదవవచ్చు.",
+  "hi": "यहाँ सिर्फ़ ओनर दाम तय करते हैं। आप पढ़ सकते हैं।",
+  "kn": "ಇಲ್ಲಿ ಓನರ್ ಮಾತ್ರ ಬೆಲೆ ಇಡುತ್ತಾರೆ. ನೀವು ಓದಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.none": {
+  "en": "You have no items with a photo or a name here yet. Add your items first, or load a price list from a file below.",
+  "te": "ఇక్కడ ఇంకా మీ వస్తువులు లేవు. ముందు మీ వస్తువులను చేర్చండి, లేదా కింద ఫైల్ నుండి ధరల జాబితాను లోడ్ చేయండి.",
+  "hi": "यहाँ अभी आपकी कोई चीज़ नहीं है। पहले अपनी चीज़ें जोड़ें, या नीचे फ़ाइल से दाम सूची लोड करें।",
+  "kn": "ಇಲ್ಲಿ ಇನ್ನೂ ನಿಮ್ಮ ವಸ್ತುಗಳಿಲ್ಲ. ಮೊದಲು ನಿಮ್ಮ ವಸ್ತುಗಳನ್ನು ಸೇರಿಸಿ, ಅಥವಾ ಕೆಳಗೆ ಫೈಲ್‌ನಿಂದ ಬೆಲೆ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.more": {
+  "en": "Show more items",
+  "te": "మరిన్ని వస్తువులు చూపించు",
+  "hi": "और चीज़ें दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು ವಸ್ತುಗಳನ್ನು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.file": {
+  "en": "Or load a price list from a file",
+  "te": "లేదా ఫైల్ నుండి ధరల జాబితాను లోడ్ చేయండి",
+  "hi": "या फ़ाइल से दाम सूची लोड करें",
+  "kn": "ಅಥವಾ ಫೈಲ್‌ನಿಂದ ಬೆಲೆ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.nophoto": {
+  "en": "No photo",
+  "te": "ఫోటో లేదు",
+  "hi": "फ़ोटो नहीं",
+  "kn": "ಫೋಟೋ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.band.under_5k": {
   "en": "Under ₹5,000",
   "te": "₹5,000 లోపు",

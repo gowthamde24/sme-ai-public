@@ -6,7 +6,11 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { sendMaterialsBusinessTo } from "@/lib/packs/materials-redirect";
 
+import { PriceRows, type PriceItem } from "@/components/v2/app/catalogue/PriceRows";
+import { listCatalogueItems } from "@/lib/api/catalogue";
+import { priceSaveScreens } from "@/lib/screens/flag";
 import { commitPriceListAction, previewPriceListAction } from "./price-list-actions";
+import { savePricesAction } from "./price-save-actions";
 import { PriceListImport } from "./price-list-import";
 import { mutedText, noteBox, pageH1, pageMain } from "@/components/v2/app/ui";
 import { PriceRanges } from "../item-types/price-ranges";
@@ -33,7 +37,7 @@ function todayInIndia(now: Date): string {
  * item types with their lowest and highest price). Server-side only; requireUser() runs FIRST and every call goes to OUR API with the user's own token. A sales user reads the price ranges and is asked nothing else; a viewer
  * sees a plain notice and nothing is asked of the API for them.
  */
-export default async function PriceListPage({ params }: PageProps<"/app/tenants/[tenantId]/price-list">) {
+export default async function PriceListPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/price-list">) {
   const lang = await getLang();
   const words = wordsFor(lang, ["pl.", "it.", "qp."], ["nav.item.catalogue"]);
   const t = makeT(words);
@@ -59,13 +63,30 @@ export default async function PriceListPage({ params }: PageProps<"/app/tenants/
         <p className={mutedText}>{t("pl.an_owner_or_admin_loads_the")}</p>
       </main>
     );
+  // the shop's own items with one price field each (C1's POST /prices): only when switched on, i.e. the API has the call; else today's page alone
+  let rows: { items: PriceItem[]; more: string | null } | null = null;
+  if (priceSaveScreens() !== "off" && (admin || tenant.role === "sales")) {
+    const after = ((await searchParams)?.after as string | undefined) ?? undefined;
+    try {
+      const page = await listCatalogueItems(user.accessToken, tenantId, { limit: 50, ...(after && after.length < 400 ? { after } : {}) });
+      rows = {
+        items: page.items.map((i) => ({ id: i.id, name: i.name, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? (i.price_paise % 100 === 0 ? String(i.price_paise / 100) : (i.price_paise / 100).toFixed(2)) : "", band: i.price_band_label })),
+        more: page.next_cursor ? `?after=${encodeURIComponent(page.next_cursor)}` : null,
+      };
+    } catch (error) {
+      if (error instanceof ApiAuthError) redirect("/login");
+      rows = null; // the rows could not be read: today's page still works
+    }
+  }
+  const owner = tenant.role === "owner";
   return (
     <main className={pageMain} lang={lang}>
       <h1 className={pageH1}>{t("nav.item.catalogue")}</h1>
+      {rows ? <PriceRows words={words} items={rows.items} canSave={owner} save={savePricesAction.bind(null, tenantId)} securityHref="/app/security" moreHref={rows.more} /> : null}
       {await LoadedPriceListSection({ accessToken: user.accessToken, tenantId, words })}
       <section aria-labelledby="price-list-heading" data-part="load-price-list">
         <h2 id="price-list-heading" className={sectionH2}>
-          {t("pl.load_a_price_list")}
+          {rows ? t("pl.rows.file") : t("pl.load_a_price_list")}
         </h2>
         {admin ? (
           <>

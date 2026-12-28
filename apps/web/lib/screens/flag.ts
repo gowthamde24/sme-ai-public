@@ -97,6 +97,8 @@ export const assistantStyleScreens = (value: string | undefined = process.env.AS
 export const sendOnRequestScreens = (value: string | undefined = process.env.SEND_ON_REQUEST_SCREENS): ScreenMode => screenMode(value);
 /** An employee's "Calls to people" tab (C1's outgoing-employee.md): `1` = the API (the tab shows only for an employee the API says can do it), `mock` = made-up people, labelled, nothing can be changed. Off: no tab. It switches no calling on. */
 export const outgoingCallScreens = (value: string | undefined = process.env.OUTGOING_CALL_SCREENS): ScreenMode => screenMode(value);
+/** The price page that opens with the shop's own items and one price field each (C1's `POST /prices`, Owner only): off = today's CSV page only. Switch on only when the API has the call. */
+export const priceSaveScreens = (value: string | undefined = process.env.PRICE_SAVE_SCREENS): ScreenMode => screenMode(value);
 export const autoReplyScreens = (value: string | undefined = process.env.AUTO_REPLY_SCREENS): ScreenMode => screenMode(value);
 /** "When the assistant is away" (C1's away-reply.md, `GET/PUT /ai-assistant/away-reply`): `1` = the API, `mock` = made-up state (the switch in a cookie, the words are not kept), unset = the part is not there. It switches no sending on by itself: the Owner's switch does. */
 export const awayReplyScreens = (value: string | undefined = process.env.AWAY_REPLY_SCREENS): ScreenMode => screenMode(value);

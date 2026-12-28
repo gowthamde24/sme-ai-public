@@ -25,7 +25,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-export type RefusalExtra = { approval?: { id: string; kind: string }; fields?: string[]; /** A `422 kyc_fields_invalid`: each bad field with ONE closed word (never the value). */ reasons?: Record<string, string>; /** A `402 credits_needed` (the money step of the phone account): what is missing from the credits, as the API says it (paise and a ready sentence part such as "₹499"). */ needed?: { paise: number | null; text: string }; /** `409 free_minutes_used_up` (read by ./free-minutes, server only): the free minutes of the month and the day they restart (YYYY-MM-DD). */ free?: { minutes: number; restartsOn: string }; /** `429 ai_paused_until` of a PAYING workspace (C1, 14 Dec 2026): its daily AI cap was reached; the web says the calm payer sentence. */ payer?: true };
+export type RefusalExtra = { approval?: { id: string; kind: string }; fields?: string[]; /** A `422 kyc_fields_invalid`: each bad field with ONE closed word (never the value). */ reasons?: Record<string, string>; /** A `402 credits_needed` (the money step of the phone account): what is missing from the credits, as the API says it (paise and a ready sentence part such as "₹499"). */ needed?: { paise: number | null; text: string }; /** `409 free_minutes_used_up` (read by ./free-minutes, server only): the free minutes of the month and the day they restart (YYYY-MM-DD). */ free?: { minutes: number; restartsOn: string }; /** `429 ai_paused_until` of a PAYING workspace (C1, 14 Dec 2026): its daily AI cap was reached; the web says the calm payer sentence. */ payer?: true; /** `409` of `POST /prices` (all or nothing): each row with its closed result and reason (never a value). */ rows?: { kind: string; id: string; column?: string; result: string; reason?: string }[] };
 const CLOSED = /^[A-Za-z0-9_.:-]{1,80}$/;
 /** The closed extras of a refusal body: `approval` (top level of the body, or inside `error`) and `fields` (the same); anything that is not a short closed word is dropped. */
 function extraOf(body: unknown, err: ApiError["error"] | null): RefusalExtra | undefined {
@@ -52,7 +52,17 @@ function extraOf(body: unknown, err: ApiError["error"] | null): RefusalExtra | u
   const paiseRaw = [...extras.map((x) => x.needed_paise), ...nested.map((x) => x.paise)].find((v): v is number => typeof v === "number") ?? null;
   if (text) out.needed = { paise: paiseRaw !== null && Number.isInteger(paiseRaw) && paiseRaw >= 0 ? paiseRaw : null, text };
   if (inner.payer === true || top.payer === true) out.payer = true;
-  return out.approval || out.fields || out.reasons || out.needed || out.payer ? out : undefined;
+  const rowsRaw = Array.isArray(top.items) ? top.items : null;
+  if (rowsRaw) {
+    const rows = rowsRaw
+      .filter(isRecord)
+      .map((r) => ({ kind: r.kind, id: r.id, column: r.column, result: r.result, reason: r.reason }))
+      .filter((r): r is { kind: string; id: string; column: string | undefined; result: string; reason: string | undefined } => [r.kind, r.id, r.result].every((v) => typeof v === "string" && CLOSED.test(v as string)))
+      .slice(0, 100)
+      .map((r) => ({ kind: r.kind, id: r.id, ...(typeof r.column === "string" && CLOSED.test(r.column) ? { column: r.column } : {}), result: r.result, ...(typeof r.reason === "string" && CLOSED.test(r.reason) ? { reason: r.reason } : {}) }));
+    if (rows.length > 0) out.rows = rows;
+  }
+  return out.approval || out.fields || out.reasons || out.needed || out.payer || out.rows ? out : undefined;
 }
 
 export class ApiContractError extends Error {}
