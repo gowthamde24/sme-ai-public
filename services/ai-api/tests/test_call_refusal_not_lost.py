@@ -687,12 +687,20 @@ def test_what_was_a_stop_and_is_no_ordinary_list_is_asked_about(text: str, they_
 
 @pytest.mark.parametrize("text", [
     "शाम को कॉल करना, सुबह कॉल मत कीजिए", "कल कॉल करना. दस बजे से पहले कॉल मत कीजिए", "कल कॉल करना, मेरी पत्नी को फिर कॉल मत कीजिए", "कल कॉल करना, दुकान पर फोन मत कीजिए", "कल कॉल करना, ड्राइवर को फोन मत कीजिए",
-    "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಅವರಿಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ", "ನಾಳೆ ಕರೆ ಮಾಡಿ. ಆ ನಂಬರ್ ಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ"])
+    "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಅವರಿಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ", "ನಾಳೆ ಕರೆ ಮಾಡಿ. ಆ ನಂಬರ್ ಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ",
+    "कल कॉल कीजिए, मैडम को फिर कॉल मत कीजिए", "कल कॉल कीजिए, सर को फिर कॉल मत कीजिए", "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಸರ್ ಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ", "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಮೇಡಂ ಅವರಿಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ"])
 @pytest.mark.parametrize("they_rang", [True, False])
 def test_a_refusal_after_a_wish_with_something_else_in_it_is_no_stop(text: str, they_rang: bool) -> None:
     """Rule 2: a time, a person, a place or another number beside it."""
     THEY_RANG.set(they_rang)
     assert refusal_kind(text) != "stop"
+
+
+@pytest.mark.parametrize("text", [
+    "don't call me again, sir", "don't call me again madam", "call me tomorrow. no, don't call me again, sir", "कल कॉल कीजिए, नहीं मैडम, फिर कॉल मत कीजिए", "कल कॉल कीजिए, सर, मुझे फिर कॉल मत कीजिए", "ನಾಳೆ ಕರೆ ಮಾಡಿ, ಬೇಡ ಸರ್, ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ",
+    "రేపు కాల్ చేయండి, వద్దు సార్, మళ్ళీ కాల్ చేయకండి"])
+def test_sir_and_madam_spoken_to_are_politeness(text: str) -> None:
+    assert refusal_kind(text) == "stop"
 
 
 @pytest.mark.parametrize("text", ["don't call any auto", "don't call a taxi here", "don't call any auto here", "do not ring the bell here", "please do not ring any bell", "don't call the ambulance here"])

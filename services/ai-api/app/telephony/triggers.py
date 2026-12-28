@@ -523,8 +523,15 @@ take strike remove off out of from your the list lists database system systems r
 phir fir dobara dubara mat karo karna kijiye kariye nahi nahin mujhe humein kabhi cheyakandi cheyoddu cheyyoddu malli vaddu inka naaku naku madabedi maadabedi matte beda nanage""")) for w in said.split())
 
 
+# "sir" and "madam" are politeness only when spoken TO: "मैडम को", "ಸರ್ ಗೆ", "sir's number" or "call sir" is somebody else
+_SIR = r"(?:sir|madam|ma'am|सर|मैडम|ಸರ್|ಮೇಡಂ|ಮೇಡಮ್|సార్|మేడం|మేడమ్)"
+_ABOUT_SIR = re.compile(unicodedata.normalize("NFC",
+    r"(?<![\w\u0900-\u0d7f])" + _SIR + r"\s*(?:(?:जी|గారి|గారు|ji)\s*)?(?:को|ಗೆ|ಅವರಿಗೆ|కి|కు|to|ko|ki|ku|ge|number|नंबर|नम्बर|ನಂಬರ್|నంబర్|నెంబర్)(?![\w\u0900-\u0d7f])"
+    r"|\b(?:call|calling|phone|phoning|ring|contact|disturb|to)\s+" + _SIR + r"(?![\w\u0900-\u0d7f])"))
+
+
 def _only_refusal(t: str) -> bool:
-    return all(w in _REFUSAL_WORDS for w in _SPLIT.split(t) if w)
+    return _ABOUT_SIR.search(t) is None and all(w in _REFUSAL_WORDS for w in _SPLIT.split(t) if w)
 
 
 _A_NO = re.compile(r"(?<![\u0900-\u097f])(?:न|ना|नहीं|नही)(?![\u0900-\u097f])")
