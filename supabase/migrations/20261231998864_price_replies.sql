@@ -144,6 +144,7 @@ declare
   v_tenant uuid;
   v_body   text;
   v_got    bigint[];
+  v_unit   text;
   v_out    jsonb;
 begin
   if not app.is_scheduler() then
@@ -157,10 +158,10 @@ begin
     return jsonb_build_object('outcome', 'not_pending');
   end if;
   if not 'money' = any (app.outbox_content_flags(v_body))
-     and v_body !~* '(\mhow much\M|\mkitna\M|\mkitne\M|\mkitni\M|\mentha\M|\meshtu\M|ఎంత|कितन|ಎಷ್ಟು|எவ்வளவு|എത്ര)' then
+     and v_body !~* '(\mhow much\M|\mkitna\M|\mkitne\M|\mkitni\M|\mentha\M|\menta\M|\myenta\M|\meshtu\M|\mkeemat\M|\mkimat\M|\mkeemath\M|\mdaam\M|\mdam kya\M|ఎంత|ఎంతా|कितन|ಎಷ್ಟು|ಎಷ್ಟಕ್ಕೆ|ಎಷ್ಟ|எவ்வளவு|എത്ര)' then
     perform app.scheduler_error('invalid');   -- nobody asked about a price: never by itself
   end if;
-  if p_text ~* ('(%|\m(percent|percentage|discount|discounts|off|offer|offers|sale|deal|total|totals|altogether|wholesale|bulk|dozen|dozens|negotiable|negotiate|bargain|best price|lowest|last price|final price|special price|gst|tax|taxes|advance|emi|per metre|per meter)\M'
+  if p_text ~* ('(%|\m(percent|percentage|discount|discounts|off|offer|offers|sale|deal|total|totals|altogether|wholesale|bulk|negotiable|negotiate|bargain|best price|lowest|last price|final price|special price|gst|tax|taxes|advance|emi)\M'
                 || '|తగ్గింపు|డిస్కౌంట్|మొత్తం|హోల్‌సేల్|హోల్ సేల్|టోకు|छूट|डिस्काउंट|कुल|थोक|होलसेल|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್|ಒಟ್ಟು|ಸಗಟು|தள்ளுபடி|மொத்தம்|മൊത്തം|കിഴിവ്|सवलत|एकूण|घाऊक)') then
     perform app.scheduler_error('invalid');   -- a discount, a total, a wholesale or a negotiated price waits for a person
   end if;
@@ -168,6 +169,16 @@ begin
   if v_got is null or cardinality(v_got) not between 1 and 6 or not (v_got <@ app.price_reply_amounts(v_tenant)) then
     perform app.scheduler_error('invalid');   -- only amounts the shop wrote itself, exactly
   end if;
+  -- a unit in the reply (per metre, a kg, a dozen, a set ...) only when it is the unit or label of an item of the shop with one of these very amounts
+  for v_unit in select distinct case u[1] when 'meter' then 'metre' when 'meters' then 'metre' when 'metres' then 'metre' when 'mtr' then 'metre' when 'kgs' then 'kg' when 'kilo' then 'kg'
+                                              when 'dozens' then 'dozen' when 'sets' then 'set' when 'pairs' then 'pair' when 'grams' then 'gram' else u[1] end
+                  from regexp_matches(lower(p_text), '\m(metre|metres|meter|meters|mtr|kg|kgs|kilo|gram|grams|dozen|dozens|set|sets|pair|pairs|litre|litres|box|packet)\M', 'g') u loop
+    if not exists (select 1 from jsonb_array_elements(app.price_reply_sources(v_tenant) -> 'items') i
+                    where (i ->> 'answerable')::boolean and (i ->> 'rupees')::bigint = any (v_got)
+                      and replace(replace(lower(coalesce(i ->> 'unit', '') || ' ' || coalesce(i ->> 'label', '')), 'meter', 'metre'), 'kilo', 'kg') like '%' || v_unit || '%') then
+      perform app.scheduler_error('invalid');   -- a unit the shop did not write for that amount
+    end if;
+  end loop;
   perform set_config('app.price_reply_tenant', v_tenant::text, true);
   v_out := public.scheduler_auto_reply_submit(p_enquiry_id, p_text, p_language, p_gloss_en, false);
   perform set_config('app.price_reply_tenant', '', true);

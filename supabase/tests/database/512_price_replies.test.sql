@@ -60,12 +60,15 @@ insert into public.knowledge_facts (id, tenant_id, kind, text, status, created_b
 values (tests.rid('fact1'), tests.tid('a'), 'price', 'Silk sarees from Rs 1,500 to Rs 1,00,000', 'approved', tests.uid('a_owner'), tests.uid('a_owner'), now()),
        (tests.rid('fact2'), tests.tid('a'), 'price', 'Cotton sarees from Rs 700', 'draft', tests.uid('a_owner'), null, null),
        (tests.rid('factb'), tests.tid('b'), 'price', 'Linen sarees Rs 2,222', 'approved', tests.uid('b_owner'), tests.uid('b_owner'), now());
+insert into public.sell_lists (id, tenant_id, name, kind, created_by) values (tests.rid('fl'), tests.tid('a'), 'Fabric', 'products', tests.uid('a_owner'));
+insert into public.sell_list_columns (id, tenant_id, list_id, key, label, type, role, billing_period) values (tests.rid('flc'), tests.tid('a'), tests.rid('fl'), 'per_metre', 'Price per metre', 'rupees', 'price', 'per_unit');
+insert into public.sell_list_rows (id, tenant_id, list_id, name, cells, created_by) values (tests.rid('flr'), tests.tid('a'), tests.rid('fl'), 'Raw silk fabric', '{"per_metre": "45000"}', tests.uid('a_owner'));
 create temp table pe (k text, id uuid);
 insert into pe values ('p1', pg_temp.inbound('p1', 'How much is the Kanchi silk saree?')), ('p2', pg_temp.inbound('p2', 'What is the price range of silk sarees?')),
                       ('p3', pg_temp.inbound('p3', 'Price of silk sarees?')), ('p4', pg_temp.inbound('p4', 'Rate please')), ('p5', pg_temp.inbound('p5', 'Do you have silk sarees?')),
                       ('p6', pg_temp.inbound('p6', 'how much?')), ('p7', pg_temp.inbound('p7', 'cost?')), ('p8', pg_temp.inbound('p8', 'price?')), ('p9', pg_temp.inbound('p9', 'Silk saree price?')),
                       ('p10', pg_temp.inbound('p10', 'कीमत क्या है?')),
-                      ('p11', pg_temp.inbound('p11', 'What is the consultation fee?')), ('p12', pg_temp.inbound('p12', 'How much is tea?')), ('p13', pg_temp.inbound('p13', 'tea how much')), ('p14', pg_temp.inbound('p14', 'Mysore silk price?'));
+                      ('p11', pg_temp.inbound('p11', 'What is the consultation fee?')), ('p12', pg_temp.inbound('p12', 'How much is tea?')), ('p13', pg_temp.inbound('p13', 'tea how much')), ('p14', pg_temp.inbound('p14', 'Mysore silk price?')), ('p15', pg_temp.inbound('p15', 'keemat batao')), ('p16', pg_temp.inbound('p16', 'raw silk yenta')), ('p17', pg_temp.inbound('p17', 'ಎಷ್ಟಕ್ಕೆ ಕೊಡ್ತೀರಾ'));
 create function pg_temp.e(p text) returns uuid language sql as $$ select id from pe where k = p $$;
 
 -- A. the parts
@@ -102,6 +105,10 @@ select is(pg_temp.state('p12'), 'queued/auto_allowed', 'B8: it goes by itself');
 select ok(pg_temp.price(pg_temp.e('p13'), 'Masala tea is Rs 25.') like 'ERR:%', 'B9: a WRONG small amount is refused');
 select ok(pg_temp.price(pg_temp.e('p14'), 'Mysore silk is Rs 8,000.') like 'ERR:%', 'B10: the same thing with two different amounts in the shop''s stores: held, not told');
 select ok(not (app.price_reply_amounts(tests.tid('a')) && array[8000, 8500]::bigint[]), 'B11: neither of the two amounts is accepted');
+select is(pg_temp.o(pg_temp.price(pg_temp.e('p15'), 'The red Kanchi silk is Rs 12,500.')), 'submitted', 'B12: "keemat batao" asks about a price');
+select is(pg_temp.o(pg_temp.price(pg_temp.e('p16'), 'Raw silk fabric is Rs 450 per metre.')), 'submitted', 'B13: "yenta" asks; per metre is the unit the shop wrote for Rs 450');
+select ok(pg_temp.price(pg_temp.e('p17'), 'The red Kanchi silk is Rs 12,500 per metre.') like 'ERR:%', 'B14: a unit the shop did not write for that amount is refused');
+select is(pg_temp.o(pg_temp.price(pg_temp.e('p17'), 'The red Kanchi silk is Rs 12,500.')), 'submitted', 'B15: "ಎಷ್ಟಕ್ಕೆ" asks about a price');
 select is(pg_temp.o(pg_temp.price(pg_temp.e('p1'), 'Our red Kanchi silk saree is Rs 12,500.')), 'submitted', 'B1: the price of a saree the shop wrote');
 select is(pg_temp.state('p1'), 'queued/auto_allowed', 'B2: it goes by itself (the shop sends automatically)');
 select ok(pg_temp.price(pg_temp.e('p2'), 'Our silk sarees range from Rs 1,500 up to Rs 1,00,000.') like 'ERR:%', 'B3: a range that stands only in a price fact is refused');
