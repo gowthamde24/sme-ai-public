@@ -2,7 +2,7 @@
 """Prices in the automatic WhatsApp reply (owner, 28 Dec 2026): when the customer ASKS what something costs, the reply may say the shop's OWN saved prices and ranges, word for word. Pure: no I/O, nothing is logged.
 
   * the only source is public.scheduler_price_reply_facts (migration 20261231998864): the price list, the items and what the shop sells. The owner's notes and the approved facts are NO source: a note can hold an internal lowest price.
-  * `asked`: a plain price question, and nothing else about money in it. A discount, a total, a number of pieces, wholesale, GST, an advance, a delivery charge or a bid: the owner answers, as before.
+  * `asked`: a plain price question, and nothing else about money in it. A discount, a total, a number of pieces, wholesale, GST, an advance, a delivery charge a delivery charge or a bid: the owner answers, as before.
   * `Prices.check`: every amount of a written reply is a saved one AND stands behind the name it belongs to, with its "per month" or "per kg"; a range only whole and only where one is saved; what is not surely right gives None, and that reply is not sent.
 The database looks at the amounts once more (scheduler_price_reply_submit)."""
 
@@ -88,6 +88,8 @@ def asked(text: str, prices: Prices) -> bool:
     for entry in prices.entries:
         rest = entry.name_rx.sub(" ", rest)
     words = set(re.findall(rf"[^\W\d_{_IN}]{{3,}}|[{_IN}]{{2,}}", t))   # ("5th class", "2bhk": the number of a name, when the message has another word of that name too)
+    if any(entry.unit == "dozen" and entry.name_rx.search(t) for entry in prices.entries):   # it is sold by the dozen: that word is no quantity ("2 dozen" is, by its number)
+        rest = _UNIT["dozen"].sub(" ", rest)
     named = {n for entry in prices.entries if words & set(re.findall(rf"[^\W\d_{_IN}]{{3,}}|[{_IN}]{{2,}}", _plain(entry.name))) for n in _NUMBER.findall(entry.name)}
     return _MORE.search(rest) is None and not money_needs_the_owner(rest) and all(n in named for n in _NUMBER.findall(rest))
 
@@ -95,7 +97,7 @@ def asked(text: str, prices: Prices) -> bool:
 # ---------------------------------------------------------------- the saved prices
 # the words the database refuses in such a reply (migration 20261231998864)
 _REFUSED = _rx(
-    rf"%|{_W0}(?:percent|percentage|discounts?|off|offers?|sale|deal|totals?|altogether|wholesale|bulk|dozens?|negotiable|negotiate|bargain|best price|lowest|last price|final price|special price|gst|tax(?:es)?|advance|emi|per met(?:re|er)){_W1}"
+    rf"%|{_W0}(?:percent|percentage|discounts?|off|offers?|sale|deal|totals?|altogether|wholesale|bulk|dozens?|negotiable|negotiate|bargain|best price|lowest|last price|final price|special price|gst|tax(?:es)?|advance|emi){_W1}"
     r"|తగ్గింపు|డిస్కౌంట్|మొత్తం|హోల్\u200c?\s?సేల్|టోకు|ఆఫర్|జీఎస్టీ|అడ్వాన్స్|छूट|डिस्काउंट|कुल|थोक|होलसेल|ऑफर|जीएसटी|एडवांस|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್|ಒಟ್ಟು|ಸಗಟು|ಆಫರ್|ಜಿಎಸ್ಟಿ|ಅಡ್ವಾನ್ಸ್|தள்ளுபடி|மொத்தம்|മൊത്തം|കിഴിവ്|सवलत|एकूण|घाऊक")
 _SCALE = _rx(
     rf"\d\s*(?:lakhs?|lacs?|crores?|cr|k|thousands?|hundreds?|vela|velu|veyyi|hazaa?r|hajaa?r|saa?vira|sau|vandala?u?|nooru){_W1}|\d\s*(?:వేల|వేలు|వెయ్యి|వందల|వంద|लाख|हजार|सौ|करोड|ಸಾವಿರ|ನೂರು|ஆயிரம்|ആയിരം)|లక్ష|కోటి|लाख|करोड|ಲಕ್ಷ|ಕೋಟಿ|லட்சம்|கோடி|ലക്ഷം|കോടി|कोटी")
@@ -105,11 +107,15 @@ _UNIT_WORDS: dict[str, str] = {
     "day": rf"{_W0}(?:per day|a day|daily|rojuki|din|dinakke){_W1}|రోజుకి|రోజుకు|(?<![\u0900-\u097f])दिन|ದಿನಕ್ಕೆ", "hour": rf"{_W0}(?:hours?|hourly|hrs?|gantaki|ghante|gantege){_W1}|గంటకు|గంటకి|घंट|ಗಂಟೆಗೆ",
     "person": rf"{_W0}(?:persons?|per head|plates?){_W1}|ప్లేట్|మనిషికి|व्यक्ति|प्लेट|ಪ್ಲೇಟ್", "sqft": rf"{_W0}(?:sq\.? ?ft|square (?:feet|foot)|sft|sqft){_W1}|చదరపు|वर्ग फुट|ಚದರ ಅಡಿ", "metre": rf"{_W0}(?:met(?:re|er)s?|mtrs?){_W1}|మీటర్|मीटर|ಮೀಟರ್",
     "box": rf"{_W0}(?:box|boxes){_W1}|బాక్స్|बॉक्स|ಬಾಕ್ಸ್", "pack": rf"{_W0}(?:packs?|packets?){_W1}|ప్యాక్|పాకెట్|पैक|ಪ್ಯಾಕ್", "set": rf"{_W0}sets?{_W1}|సెట్|सेट|ಸೆಟ್", "pair": rf"{_W0}pairs?{_W1}|జత|जोड|ಜೋಡಿ|ಜೊತೆ",
-    "bag": rf"{_W0}bags?{_W1}|బ్యాగ్|బస్తా|बैग|बोरी|ಬ್ಯಾಗ್|ಚೀಲ", "tonne": rf"{_W0}(?:tonnes?|tons?){_W1}|టన్ను|टन|ಟನ್", "truckload": rf"{_W0}(?:truckloads?|loads?){_W1}|లోడ్|लोड|ಲೋಡ್", "cubic": rf"{_W0}(?:cubic foot|cubic feet|cft){_W1}",
+    "bag": rf"{_W0}bags?{_W1}|బ్యాగ్|బస్తా|बैग|बोरी|ಬ್ಯಾಗ್|ಚೀಲ", "tonne": rf"{_W0}(?:tonnes?|tons?){_W1}|టన్ను|टन|ಟನ್", "truckload": rf"{_W0}(?:truckloads?|loads?){_W1}|లోడ్|लोड|ಲೋಡ್", "dozen": rf"{_W0}dozens?{_W1}|డజన్|दर्जन|ಡಜನ್", "cubic": rf"{_W0}(?:cubic foot|cubic feet|cft){_W1}",
 }
 _UNIT = {name: _rx(words) for name, words in _UNIT_WORDS.items()}
 _NEUTRAL = frozenset({"", "piece", "pieces", "pc", "pcs", "service", "course", "listing", "each", "unit", "item", "nos"})
 _CATEGORY = re.compile(r"^(.*\S)\s*\(([^()]+)\)$")   # a row of the owner's lists: "Kanchi Pattu (Silk)", said without the brackets
+
+
+# what Telugu, Kannada and Hindi hang on a name: many of them, "for", "of", "in" ("పట్టు చీరల", "Banarasiకి", "ಸೀರೆಗಳ")
+_ENDING = unicodedata.normalize("NFC", r"(?:[-\u200c]?(?:లకి|లకు|లలో|లవి|లు|ల|కి|కు|లో|ది|వి|ಗಳಿಗೆ|ಗಳು|ಗಳ|ಗೆ|ಯದು|ಯ|ನ|ದು|को|की|का|के|में))?")
 
 
 def _tokens(words: str) -> str:
@@ -121,7 +127,7 @@ def _tokens(words: str) -> str:
 def _phrase(words: str, category: str = "", needed: bool = False) -> re.Pattern[str]:
     """The name as people write it: any space or dash between the words, capital or small, one or many ("saree", "sarees"); the category of a list row behind it, which may be left out unless it is needed to tell two things apart."""
     behind = rf"(?:[^\w{_IN}]{{1,3}}{_tokens(category)})" + ("" if needed else "?") if category else ""
-    return re.compile(_W0 + _tokens(words) + behind + _W1, re.IGNORECASE)
+    return re.compile(_W0 + _tokens(words) + behind + _ENDING + _W1, re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -134,6 +140,7 @@ class Entry:
     high: int | None  # the end of a range
     is_range: bool
     unit: str | None  # what `per` is, as _UNIT names it
+    gst: str | None   # GST comes on top: its rate ("5"), "" when the rate is not saved. None: it does not, or nothing is known
     name_rx: re.Pattern[str]
     label_rx: re.Pattern[str] | None = None   # set when the name has another price too: the label must then be said
 
@@ -148,8 +155,13 @@ def _whole(value: Any) -> int | None:
 
 
 def _entry(row: Any, is_range: bool) -> Entry | None:
-    if not isinstance(row, Mapping) or row.get("answerable") is False or row.get("two_prices") is True or row.get("tax_bps") or row.get("tier") is True:
-        return None   # tax comes on top, or the same thing has two amounts: the owner answers
+    if not isinstance(row, Mapping) or row.get("answerable") is False or row.get("two_prices") is True or row.get("tier") is True or row.get("tax_bps") and row.get("gst") not in ("extra", "included"):
+        return None   # a tax we do not know how to say, or the same thing has two amounts: the owner answers
+    gst, bps = None, row.get("gst_bps") or row.get("tax_bps") or 0
+    if row.get("gst") == "extra":
+        if not isinstance(bps, int) or isinstance(bps, bool) or not 0 <= bps < 10000:
+            return None
+        gst = f"{bps / 100:g}" if bps else ""
     name, label = " ".join(str(row.get("name") or "").split()), " ".join(str(row.get("label") or "").split())[:40]
     low, high = _whole(row.get("from_rupees" if is_range else "rupees")), _whole(row.get("up_to_rupees")) if is_range else None
     if low is None or not 2 <= len(name) <= 90 or not re.search(rf"[^\W\d_]|[{_IN}]", name) or (high is not None and high < low) or (is_range and row.get("up_to_rupees") is not None and high is None):
@@ -157,19 +169,19 @@ def _entry(row: Any, is_range: bool) -> Entry | None:
     period, raw_unit = str(row.get("period") or ""), str(row.get("unit") or "").strip()
     if period and period not in PERIODS:
         return None
-    unit = UNITS.get(raw_unit, raw_unit)
+    unit = re.sub(r"^(?:per|a|an)\s+", "", UNITS.get(raw_unit, raw_unit), flags=re.IGNORECASE)
     per = PERIODS.get(period) or ("" if unit.lower() in _NEUTRAL else f" per {unit}")
     if per == PERIODS["per_unit"]:
         per = ""
     kind = next((k for k, rx in _UNIT.items() if rx.search(per)), None)
-    every = _plain(f"{name} {label}{per}")
+    every = _plain(f"{name} {label}")
     if per and kind is None or _REFUSED.search(every) or any(float(n.replace(",", "")) >= 100 for n in _NUMBER.findall(_digits(every))):
         return None   # a unit we could not check, a word the database refuses, or a number of three digits in the name, which it reads as an amount
     if high == low:
         is_range, high = False, None
     split = _CATEGORY.match(name)
     name, category = (split.group(1), " ".join(split.group(2).split())) if split else (name, "")
-    return Entry(name, category, label, per, low, high, is_range, kind, _phrase(name, category))
+    return Entry(name, category, label, per, low, high, is_range, kind, gst, _phrase(name, category))
 
 
 @dataclass(frozen=True)
@@ -184,12 +196,12 @@ class Prices:
         """What the database gave. The same thing with two different amounts is left out: nobody could say which is right. Its "facts" are not read (owner's rule: price list, items and what we sell only)."""
         if not isinstance(raw, Mapping):
             return cls()
-        found: dict[tuple[str, ...], dict[tuple[int, int | None], Entry]] = {}
+        found: dict[tuple[str, ...], dict[tuple[int, int | None, str | None], Entry]] = {}
         for key, is_range in (("ranges", True), ("items", False)):
             rows = raw.get(key)
             for row in rows if isinstance(rows, list) else []:
                 if (one := _entry(row, is_range)) is not None:
-                    found.setdefault((_plain(one.name), _plain(one.category), _plain(one.label), one.per, str(one.is_range)), {}).setdefault((one.low, one.high), one)
+                    found.setdefault((_plain(one.name), _plain(one.category), _plain(one.label), one.per, str(one.is_range)), {}).setdefault((one.low, one.high, one.gst), one)
         kept = [one for same in found.values() if len(same) == 1 for one in same.values()]
         out = []
         for one in kept:
@@ -210,11 +222,20 @@ class Prices:
 
         return [one.line for one in sorted(self.entries, key=lambda one: (-near(one), not one.is_range))[:MAX_SHOWN]]
 
+    @property
+    def gst_rates(self) -> frozenset[str]:
+        return frozenset(one.gst for one in self.entries if one.gst)
+
     def check(self, reply: str) -> str | None:
-        """The reply with its amounts written the Indian way ("Rs 1,00,000"), or None: it says something that is not surely the shop's own price for exactly that thing."""
+        """The reply with its amounts written the Indian way ("Rs 1,00,000") and "+ 5% GST" behind each one that has it on top; or None: it says something that is not surely the shop's own price for exactly that thing."""
         text = _digits(reply)
+        word = "जीएसटी" if re.search(r"[\u0900-\u097f]", text) else "ಜಿಎಸ್ಟಿ" if re.search(r"[\u0c80-\u0cff]", text) else "GST"   # (Telugu keeps the English letters, as people write it)
+        written = [m.group("rate") or "" for m in _GST_BEHIND.finditer(text)]   # what the model wrote itself is taken out, and set again by code
+        text = _GST_BEHIND.sub(lambda m: m.group("amount").rstrip(), text)
+        gst: list[str | None] = []
         plain = text.lower()
-        if len(plain) != len(text) or _REFUSED.search(_plain(text)) or _SCALE.search(_plain(text)) or _PIECES.search(text):
+        by_dozen = any(one.unit == "dozen" for one in self.entries)
+        if len(plain) != len(text) or _SAME.search("\n".join(map(_plain, text.split("\n")))) or _REFUSED.search(_UNIT["dozen"].sub(" ", _plain(text)) if by_dozen else _plain(text)) or _SCALE.search(_plain(text)) or _PIECES.search(text):
             return None
         names = _spans(plain, self.entries)
         amounts: list[re.Match[str]] = []
@@ -241,8 +262,16 @@ class Prices:
                 words = f"{owner} {between}"
             after = _SENTENCE.split(text[amounts[last].end(): amounts[last + 1].start() if last + 1 < len(amounts) else len(text)], maxsplit=1)[0]
             theirs = _spans(words, self.entries)
-            if not all(any(self._fits(one, words[a:b], words, text[: amounts[i].start()], after, values[i] or 0, values[last] if pair else None) for one in self.entries) for a, b in theirs):
+            if not self._only_small_words(words) or not self._only_small_words(after):   # "Silk Dupatta", "Soft Silk": another product, whose price we do not have
                 return None
+            fits = [[one for one in self.entries if self._fits(one, words[a:b], words, text[: amounts[i].start()], after, values[i] or 0, values[last] if pair else None)] for a, b in theirs]
+            taxes = {one.gst for some in fits for one in some}
+            if not all(fits) or len(taxes) != 1:
+                return None
+            tax = taxes.pop()
+            if any(tax is None or rate not in ("", tax) for rate in written):   # the model wrote "+ GST" where none comes on top, or another rate
+                return None
+            gst.extend([tax] * (last - i + 1))
             owner = words[theirs[-1][0]: theirs[-1][1]]
             start, i = amounts[last].end(), last + 1
         if _spans(_SENTENCE.split(plain[start:], maxsplit=1)[0], self.entries):   # "Cotton is Rs 500, silk also"
@@ -252,9 +281,25 @@ class Prices:
             rest = (_MARK_BEFORE.sub(" ", rest[:a]) + " ; " + _MARK_AFTER.sub(" ", rest[b:])) if cut else rest[:a] + " ; " + rest[b:]
         if says_an_amount(rest) or _bare(rest):   # an amount in words
             return None
-        for m, value in sorted(zip(amounts, values, strict=True), key=lambda one: -one[0].start()):
-            text = text[: m.start()] + rupees_in((value or 0) * 100).removeprefix("Rs ") + text[m.end():]
+        for m, value, tax in sorted(zip(amounts, values, gst, strict=True), key=lambda one: -one[0].start()):
+            end = m.end() + (mark.end() if (mark := _MARK_AFTER.match(text[m.end():])) else 0)
+            on_top = "" if tax is None else f" + {tax}% {word}" if tax else f" + {word}"
+            text = text[: m.start()] + rupees_in((value or 0) * 100).removeprefix("Rs ") + text[m.end(): end] + on_top + text[end:]
         return text
+
+    def _only_small_words(self, words: str) -> bool:
+        """Nothing is said here but the shop's names, the labels of their prices, units and small words of the language. Any other word may make another product of a saved name."""
+        words = "\n".join(map(_plain, words.split("\n")))   # (a line break ends a greeting)
+        if (hello := _GREETING.match(words)) and not _spans(hello.group(), self.entries):   # ("Hello Silk Dupatta, Rs 800" is no greeting of a person)
+            words = words[hello.end():]
+        spans = _spans(words, self.entries)
+        here = [one for one in self.entries if any(one.name_rx.fullmatch(words[a:b]) for a, b in spans)] or list(self.entries)   # (the words behind a price have no name of their own)
+        for a, b in reversed(spans):
+            words = words[:a] + " " + words[b:]
+        for one in here:
+            if one.label:
+                words = _phrase(one.label).sub(" ", words)
+        return all(w in _SMALL or any(rx.match(w) for rx in _UNIT.values()) for w in re.findall(rf"[^\W\d_{_IN}]+|[{_IN}\u200c\u200d]+", words))
 
     @staticmethod
     def _fits(one: Entry, name: str, words: str, before: str, after: str, low: int, high: int | None) -> bool:
@@ -313,6 +358,7 @@ _RUPEES = r"(?:/-|₹|rs\b\.?|rupees?|rupayalu|rupayala|rupaye|rupayi|రూప�
 _FROM_WORD = r"(?:నుంచి|నుండి|से|ರಿಂದ|ಯಿಂದ|ಇಂದ|nunchi|nundi|se|inda|rinda)"
 _TO = _rx(rf"\s*{_RUPEES}?\s*(?:to|-|–|—|{_FROM_WORD}(?:\s*लेकर)?)\s*{_RS}?\s*")
 _MARK_BEFORE, _MARK_AFTER = _rx(rf"(?<![a-z]){_RS}\s*$"), _rx(rf"^\s*{_RUPEES}")
+_GST_BEHIND = _rx(rf"(?P<amount>\d\s*{_RUPEES}?)\s*(?:\+|plus)\s*(?:(?P<rate>\d{{1,2}}(?:\.\d{{1,2}})?)\s*%\s*)?(?:gst|జీఎస్టీ|जीएसटी|ಜಿಎಸ್\u200c?ಟಿ)(?:\s+extra)?{_W1}")
 _FROM_BEFORE = _rx(rf"\b(?:from|starts?|starting|starts? (?:at|from)|starting (?:at|from)|begins? (?:at|from)|minimum|above|over|more than)\s*:?\s*{_RS}?\s*$")
 _UP_TO_BEFORE = _rx(rf"\b(?:up\s?to|under|below|less than|within|maximum|max|around|about|approx\w*|nearly|almost|roughly)\s*:?\s*{_RS}?\s*$")
 _FROM_AFTER = _rx(rf"^\s*{_RUPEES}?\s*(?:{_FROM_WORD}{_W1}|onwards?|and above|\+|plus\b|పైన|ऊपर|ಮೇಲೆ)")
@@ -330,6 +376,21 @@ def names_no_amount(reply: str) -> bool:
     return not any(c.isdecimal() for c in reply) and _PIECES.search(_digits(reply)) is None and not says_an_amount(reply) and not _bare(reply)
 
 
+# the only other words that may stand in the sentence that says a price. The te, hi and kn words are DRAFTS; a word that is missing here only means that the owner looks at the reply first.
+_SMALL = frozenset(_plain("""
+the a an our your this that these those it its s is are will be has have comes come for of in at to and or also yes sure ok okay hello hi namaste dear thanks thank you here there price prices priced pricing rate rates cost costs fee fees charge charges only just
+each every per piece pieces now currently today we i range ranges from starts start starting between which one both rs inr rupee rupees please
+ధర ధరలు ధరల ధరకి రేటు రేట్లు రేట్ ఫీజు ఛార్జ్ చార్జ్ ఖరీదు అండి అండీ ఉంది ఉందండి ఉంటుంది ఉంటుందండి ఉంటాయి ఉన్నాయి అవుతుంది పడుతుంది మా మన మీ మీరు మీకు ఇది ఈ అది ఆ అవి ఇవి దీని దాని నుంచి నుండి వరకు వరకూ మొదలు మొదలవుతుంది మాత్రమే మరియు అలాగే ఇంకా కూడా కి కు ది వి లో
+ఒక ఒక్కో ఒక్కటి ఒక్కొక్కటి నమస్తే నమస్కారం హాయ్ హలో అవును సరే రూపాయలు రూపాయల రూ పీస్ పీస్కి
+की का के को है हैं कीमत दाम रेट फीस शुल्क चार्ज भाव हमारी हमारे हमारा आपके आपकी यह ये वह वो इसकी इसका इसके इनकी इनका जी हाँ हां नमस्ते नमस्कार हैलो से तक शुरू होती होता होते और भी सिर्फ केवल बस एक में पर रुपये रुपए रु रू मात्र प्रति हर पीस लेकर पास
+ಬೆಲೆ ಬೆಲೆಗಳು ದರ ರೇಟ್ ಫೀಸ್ ಶುಲ್ಕ ಚಾರ್ಜ್ ಇದೆ ಇವೆ ಇರುತ್ತೆ ಇರುತ್ತದೆ ಆಗುತ್ತೆ ಆಗುತ್ತದೆ ನಮ್ಮ ನಿಮ್ಮ ನಿಮಗೆ ಇದು ಈ ಅದು ಆ ಇದರ ಅದರ ರಿಂದ ಯಿಂದ ಇಂದ ವರೆಗೆ ಗೆ ನ ದ ಮತ್ತು ಕೂಡ ಸಹ ಮಾತ್ರ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ಹಲೋ ಹೌದು ಸರಿ ಒಂದು ಒಂದಕ್ಕೆ ಶುರು ಪ್ರಾರಂಭ ರೂಪಾಯಿ ರೂಪಾಯಿಗಳು ರೂ ಪೀಸ್
+andi undi untundi unnayi avuthundi avutundi padutundi dhara dharalu idi ivi adi ee aa ki ku lo maa mana mee meeru nunchi nundi varaku mariyu kooda kuda matrame oka okkati rupayalu namaskaram avunu sare
+ka ke ko hai hain ji haan keemat kimat daam hamare hamari hamara yeh ye woh iski iska aur bhi se tak shuru hoti sirf bas ek mein rupaye har
+bele dara idu ide ivattu namma nimma nimage inda rinda varege mattu saha matra ondu haudu sari rupayi aagutte agutte""").split())
+_GREETING = _rx(rf"^\s*(?:hello|hi|hey|dear|namaste|namaskaram|thank you|thanks|హలో|హాయ్|నమస్తే|నమస్కారం|हैलो|नमस्ते|नमस्कार|ಹಲೋ|ನಮಸ್ತೆ|ನಮಸ್ಕಾರ)(?:\s+[\w{_IN}]+){{0,2}}\s*[,!\n]")   # "Hello Ravi garu,"
+_SAME = _rx(rf"{_W0}(?:same|ade dhara|ade rate|wahi|vahi|ade bele)\b|అదే\s*(?:ధర|రేటు|రేట్)|(?:वही|यही)\s*(?:कीमत|दाम|रेट)|ಅದೇ\s*(?:ಬೆಲೆ|ದರ|ರೇಟ್)|[.!?।\n]\s*(?:[\w{_IN}\u200c-]+\s+){{1,3}}(?:too|also|as well|likewise|kooda|kuda|bhi|కూడా|भी|ಕೂಡ|ಸಹ)\s*(?:[.!?।\n]|$)")   # "the dupatta has the same price", "Silk is Rs 800. Dupatta too."
+
+
 def _bare(text: str) -> bool:
     from app.assistant.runner import draft_amounts
 
@@ -342,15 +403,18 @@ def _words_of(plain: str, names: list[tuple[int, int]], start: int, end: int) ->
     if not here:
         return None
     cuts = [start, *(start + m.end() for m in _SENTENCE.finditer(plain[start:end]))]
-    return plain[max(c for c in cuts if c <= here[-1][0]): end]
+    first = max(i for i, c in enumerate(cuts) if c <= here[-1][0])
+    while first and re.search(r"[^\s.!?।:]\s*$", plain[cuts[first - 1]: cuts[first]]):   # a line that just breaks off goes on in the next one ("Soft" / "Silk Rs 800")
+        first -= 1
+    return plain[cuts[first]: end]
 
 
 # ---------------------------------------------------------------- the prompt
 RULE = (
     "THE CUSTOMER ASKS WHAT SOMETHING COSTS: give the listed price or price range of what they ask about, in this same reply. When they did not say which one, name at most three listed kinds with their prices and ask ONE short question about what they need. "
-    "Write each name exactly as it stands in the list, in the same letters, and its price right after it, then the next name. When one name has several prices, say which one each is, in the words of the list (\"admission fee\"). "
+    "Write each name exactly as it stands in the list, in the same letters, with no word added to it, and its price right after it, then the next name. In the sentence with a price stand only the name, the price and small words: no description, no other product; say anything else in a sentence of its own. When one name has several prices, say which one each is, in the words of the list (\"admission fee\"). "
     "Amounts stand in digits with Rs, with the commas of the list, never in words. A range is said whole, both amounts (\"Rs 500 to Rs 2,000\", in the customer's language with its own words for from and to); a single price is never \"from\", \"starting at\" or \"about\". "
-    "Always keep \"per kg\", \"per month\" or \"per year\" where the list has it. No other amount, also not one the customer, an earlier message, a note or a fact names. No sum, no calculation, no discount, offer, tax or advance, no bargaining, and never how many "
+    "Always keep \"per kg\", \"per metre\", \"per month\" or \"per year\" where the list has it. Say nothing about GST or tax: where it comes on top, it is added to your reply for you. No other amount, also not one the customer, an earlier message, a note or a fact names. No sum, no calculation, no discount, offer, tax or advance, no bargaining, and never how many "
     "pieces there are. What they ask about is not in the list: give no amount at all, say that you will ask the owner. The owner's own notes come first: when they say not to tell prices, give none."
 )
 _BIG = re.compile(r"\d[\d,]*\d\d")

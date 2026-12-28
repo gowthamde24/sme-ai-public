@@ -80,7 +80,7 @@ def test_only_items_and_ranges_that_may_be_told_are_read() -> None:
 def test_the_older_shape_without_the_new_fields_is_read_and_doubtful_rows_are_left_out() -> None:
     old = Prices.read({"items": [{"name": "Tea", "unit": "piece", "rupees": 20}, {"name": "Class 5", "unit": "piece", "rupees": 2000}, {"name": "Class 5", "unit": "piece", "rupees": 32000}, {"name": "Tea", "unit": "piece", "rupees": 20}], "ranges": []})
     assert [e.line for e in old.entries] == ["Tea: Rs 20"]
-    doubtful: list[Any] = [None, [], "x", {}, {"items": None}, {"items": [None, 3, {}, {"name": "A"}, one("", 5), one("Ok", 0), one("Ok", True), one("Ok", "5"), one("Cloth", 200, "metre"), one("Combo Offer", 999), one("Rs 499 Saree", 499), one("Soap", 30, "crate")]}]
+    doubtful: list[Any] = [None, [], "x", {}, {"items": None}, {"items": [None, 3, {}, {"name": "A"}, one("", 5), one("Ok", 0), one("Ok", True), one("Ok", "5"), one("Combo Offer", 999), one("Rs 499 Saree", 499), one("Soap", 30, "crate")]}]
     for raw in doubtful:
         assert not Prices.read(raw), raw
 
@@ -121,6 +121,68 @@ def test_a_saved_price_behind_its_own_name_is_said_with_indian_commas(said: str,
     "Kanchi Pattu Saree is Rs 5,500 (KP-5500).", "Call 9845012345, Tea is Rs 20.", "Kanchi Pattu Saree is nice.", "Tea is Rs 20. " * 7, "Tea is 20."])
 def test_everything_else_is_not_said(said: str) -> None:
     assert PRICES.check(said) is None
+
+
+# ---- another product with a saved name in it (28 Dec 2026): never the price of the saved one
+SILK = Prices.read({"items": [one("Silk", 800), one("Silk Saree", 5500), one("సిల్క్", 700), one("సిల్క్ చీర", 5600), one("सिल्क", 750), one("ಸಿಲ್ಕ್", 850), one("Cotton Cloth", 180, "metre"), one("Sweets", 600, "kg"), one("Bangles", 240, "dozen"), one("Dinner Set", 2400, "set")], "ranges": [ranged("Pattu", 3000, 9000)]})
+
+
+@pytest.mark.parametrize("said", [
+    "Silk Dupatta is Rs 800.", "Soft Silk is Rs 800.", "Pure Silk is Rs 800.", "Silk blouse piece is Rs 800.", "Soft Silk Saree is Rs 5,500.", "Silk Saree Dupatta is Rs 5,500.", "Silk Saree is Rs 800.", "Silk-Dupatta is Rs 800.", "Silk (Dupatta) is Rs 800.",
+    "Silk is Rs 800 for the dupatta.", "Silk, Dupatta: Rs 800.", "Chanderi and Silk are Rs 800.", "Chanderi, Silk: Rs 800.", "Silk and Chanderi are Rs 800.", "Silk is Rs 800, dupatta too.", "We have Silk. The dupatta is Rs 800.", "Silk is Rs 800. The dupatta has the same price.",
+    "Hello Silk Dupatta, Rs 800.", "Thank you Soft Silk, Rs 800.", "Dupatta\nSilk Rs 800", "Soft\nSilk Rs 800", "Silk is Rs 800. Dupatta too.", "సిల్క్ Rs 700. దుపట్టా కూడా.", "Silk Rs 800\nDupatta also",
+    "Pattu Dupatta is Rs 3,000 to Rs 9,000.", "Soft Pattu is Rs 3,000 to Rs 9,000.", "Silk without blouse is Rs 800.", "Silk is not Rs 800.",
+    "సిల్క్ దుపట్టా ధర Rs 700 అండి.", "సాఫ్ట్ సిల్క్ ధర Rs 700 అండి.", "Soft సిల్క్ ధర Rs 700 అండి.", "సాఫ్ట్ సిల్క్ చీర Rs 5,600.", "Silk దుపట్టా Rs 800.", "సిల్క్ Rs 700, దుపట్టా కూడా అదే ధర.", "సిల్క్ బ్లౌజ్ కి Rs 700.",
+    "सिल्क दुपट्टा Rs 750 का है।", "सॉफ्ट सिल्क की कीमत Rs 750 है।", "Silk दुपट्टा Rs 800 का है।", "सिल्क Rs 750, दुपट्टा भी वही दाम।", "सिल्क के ब्लाउज़ की कीमत Rs 750 है।",
+    "ಸಿಲ್ಕ್ ದುಪಟ್ಟಾ ಬೆಲೆ Rs 850.", "ಸಾಫ್ಟ್ ಸಿಲ್ಕ್ ಬೆಲೆ Rs 850.", "Silk ದುಪಟ್ಟಾ Rs 800.", "ಸಿಲ್ಕ್ Rs 850, ದುಪಟ್ಟಾ ಅದೇ ಬೆಲೆ.",
+    "Soft Silk Rs 800 andi.", "Silk dupatta Rs 800 andi.", "Soft silk Rs 800 ka hai.", "Silk dupatta bele Rs 800."])
+def test_a_longer_name_never_gets_the_price_of_the_saved_one(said: str) -> None:
+    assert SILK.check(said) is None
+
+
+@pytest.mark.parametrize("said", [
+    "Silk is Rs 800.", "The price of our Silk is Rs 800 each.", "Silk Saree is Rs 5,500 and Silk is Rs 800.", "Hello Ravi garu, Silk is Rs 800. Do you want the dupatta too?", "We have Chanderi and more. Silk is Rs 800.", "Hello Ravi garu\nSilk: Rs 800\nSilk Saree: Rs 5,500\nWhich one do you want?", "Here are our prices:\nSilk Rs 800",
+    "సిల్క్ ధర Rs 700 అండి.", "సిల్క్\u200cది Rs 700 అండి.", "సిల్క్ చీరల ధర Rs 5,600.", "Silkకి Rs 800 అండి.", "నమస్తే రవి గారు, మా సిల్క్ చీర Rs 5,600 ఉంటుంది. పెళ్లికా?",
+    "सिल्क की कीमत Rs 750 है।", "हमारे Pattu की कीमत Rs 3,000 से Rs 9,000 तक है।", "ಸಿಲ್ಕ್ ಬೆಲೆ Rs 850 ಇದೆ.", "ಸಿಲ್ಕ್\u200cಗೆ Rs 850.", "Silk Rs 800 andi. Pelli kosama?", "Silk ki keemat Rs 800 hai.", "Silk bele Rs 800."])
+def test_the_saved_name_with_small_words_and_endings_is_said(said: str) -> None:
+    assert SILK.check(said) == said
+
+
+def test_what_is_sold_by_the_metre_kilo_set_or_dozen_is_told_with_its_unit() -> None:
+    for said in ("Cotton Cloth is Rs 180 per metre.", "Cotton Cloth మీటర్ Rs 180 అండి.", "Sweets are Rs 600 per kg.", "Bangles are Rs 240 per dozen.", "Bangles Rs 240 दर्जन है।", "Dinner Set is Rs 2,400 per set."):
+        assert SILK.check(said) == said, said
+    for said in ("Cotton Cloth is Rs 180.", "Cotton Cloth is Rs 180 per kg.", "Bangles are Rs 240.", "Bangles are Rs 240 per set.", "Silk is Rs 800 per dozen.", "Sweets are Rs 600 per dozen."):
+        assert SILK.check(said) is None, said
+    assert PRICES.check("Tea is Rs 20 per dozen.") is None
+    assert asked("bangles price per dozen", SILK) and not asked("price of 2 dozen bangles", SILK) and not asked("silk price per dozen", SILK) and asked("cloth price per metre", SILK)
+
+
+# ---- GST on top (the owner, 28 Dec 2026: some shops' prices are without GST): set by code behind every such amount -----------------------------------
+TAXED = Prices.read({"items": [one("Tile", 1200, gst="extra", gst_bps=1800), one("Pipe", 300, gst="extra", gst_bps=None), one("Paint", 2500, "litre", gst="extra", gst_bps=1250), one("Tap", 700, gst="included", gst_bps=1800, tax_bps=1800), one("Door", 9000, gst=None),
+                               one("Lock", 450, tax_bps=1800), one("Bolt", 150, gst="extra", gst_bps="5"), one("Hinge", 160, gst="extra", gst_bps=500), one("Hinge", 160, gst="included"), one("Grout", 90, "per kg", gst="extra", gst_bps=500)],
+                     "ranges": [{**ranged("Marble", 5000, 20000), "gst": "extra", "gst_bps": 1800}]})
+
+
+@pytest.mark.parametrize(("said", "sent"), [
+    ("Tile is Rs 1200.", "Tile is Rs 1,200 + 18% GST."), ("Pipe is Rs 300 each.", "Pipe is Rs 300 + GST each."), ("Paint is Rs 2,500 per litre.", "Paint is Rs 2,500 + 12.5% GST per litre."), ("Tile is ₹1,200/-.", "Tile is ₹1,200/- + 18% GST."),
+    ("Marble is from Rs 5,000 to Rs 20,000.", "Marble is from Rs 5,000 + 18% GST to Rs 20,000 + 18% GST."), ("Tile is Rs 1,200, Tap is Rs 700 and Door is Rs 9,000.", "Tile is Rs 1,200 + 18% GST, Tap is Rs 700 and Door is Rs 9,000."),
+    ("Tile is Rs 1,200 + 18% GST.", "Tile is Rs 1,200 + 18% GST."), ("Tile is Rs 1,200 plus GST.", "Tile is Rs 1,200 + 18% GST."),
+    ("Tile ధర Rs 1,200 అండి.", "Tile ధర Rs 1,200 + 18% GST అండి."), ("Marble Rs 5,000 నుంచి Rs 20,000 వరకు ఉంది.", "Marble Rs 5,000 + 18% GST నుంచి Rs 20,000 + 18% GST వరకు ఉంది."), ("Tile 1200 రూపాయలు.", "Tile 1,200 రూపాయలు + 18% GST."),
+    ("Tile की कीमत Rs 1,200 है।", "Tile की कीमत Rs 1,200 + 18% जीएसटी है।"), ("Pipe ಬೆಲೆ Rs 300 ಇದೆ.", "Pipe ಬೆಲೆ Rs 300 + ಜಿಎಸ್ಟಿ ಇದೆ."), ("Tile Rs 1,200 andi.", "Tile Rs 1,200 + 18% GST andi."), ("Tap is Rs 700.", "Tap is Rs 700."), ("Grout is Rs 90 per kg.", "Grout is Rs 90 + 5% GST per kg.")])
+def test_gst_on_top_stands_behind_every_such_amount(said: str, sent: str) -> None:
+    assert TAXED.check(said) == sent
+
+
+@pytest.mark.parametrize("said", [
+    "Tile is Rs 1,200 + 5% GST.", "Tap is Rs 700 + GST.", "Door is Rs 9,000 + 18% GST.", "Tile is Rs 1,416.", "Tile is Rs 1,200, with GST Rs 1,416.", "Tile is Rs 1,200 including GST.", "Tile is Rs 1,200. GST is 18%.", "Pipe is Rs 300 + 18% GST.",
+    "Lock is Rs 450.", "Bolt is Rs 150.", "Hinge is Rs 160.", "Tile and Door are Rs 1,200."])
+def test_a_wrong_word_about_gst_and_any_sum_with_it_is_not_said(said: str) -> None:
+    assert TAXED.check(said) is None
+
+
+def test_a_question_about_gst_itself_waits_for_a_person() -> None:
+    for text in ("tile price with GST?", "is GST in the price", "ధర జీఎస్టీతో ఎంత", "जीएसटी के साथ कीमत", "ಜಿಎಸ್‌ಟಿ ಸೇರಿ ಬೆಲೆ ಎಷ್ಟು"):
+        assert not asked(text, TAXED), text
 
 
 def test_every_saved_price_can_be_said_and_no_other_name_takes_it() -> None:
@@ -236,6 +298,13 @@ def test_a_reply_that_is_not_surely_right_is_never_used_and_the_owner_gets_the_u
     result = go(repo, model)
     assert repo.priced == [] and repo.plain == [(PLAIN, True)] and result.held == 1
     assert "4,200" not in json.dumps(model.contexts[0]), "the note's amount never reached the model that writes prices"
+
+
+def test_the_saved_gst_rate_is_no_invented_percentage() -> None:
+    raw = {"items": [one("Tile", 1200, gst="extra", gst_bps=1800)], "ranges": []}
+    repo = Repo({**ITEM, "text": "tile price?"}, raw)
+    go(repo, Model("Tile is Rs 1200."), percent_guard=True)
+    assert repo.priced == ["Tile is Rs 1,200 + 18% GST."] and repo.plain == []
 
 
 def test_an_amount_the_customer_said_is_no_price() -> None:
