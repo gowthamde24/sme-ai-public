@@ -28,6 +28,7 @@ from app import speakable
 from app.browser_voice.audio import OUT_RATE
 from app.conversation.endpointing import rms
 from app.telephony import backchannel as backchannel_mod
+from app.telephony import closing as closing_mod
 from app.telephony import exotel, triggers
 from app.telephony.ambience import Bed
 from app.telephony.pcm import Resampler, pad_to_multiple
@@ -98,6 +99,7 @@ class Wire(Protocol):
 
 class PhoneLine:
     bytes_in = 0   # the caller's audio so far, at 16 kHz
+    _added_listening = False   # the session listens to a sound of theirs (`_listen_to_added`) and has not said yet what it was
 
     def __init__(self, wire: Wire, *, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep, barge_threshold: float = 700.0, barge_ms: int = 160,
                  line_rate: int | None = None, hang_up_wait_s: float = 10.0, proto: WireProtocol = EXOTEL, close_pause_s: float = 0.6, mark_wait_s: float = 2.0) -> None:
@@ -448,7 +450,7 @@ class PhoneLine:
         """The caller's sound that is not over our words: a run of voiced frames as in `_watch_for_barge_in`. As long as a word (STOP_SPEECH_MS), the session listens to it from its start; shorter, it is a breath or a click.
         A run that begins later in our reply is the barge-in's."""
         now = self._clock()
-        ours = speaking and now >= self._bc_until and now >= self._speech_began + SPEECH_START_GRACE_MS / 1000
+        ours = speaking and now >= self._bc_until and now >= self._speech_began + SPEECH_START_GRACE_MS / 1000 and not self._may_keep_the_call()   # (over the goodbye all of it is listened to: `words_over_goodbye`)
         self._added_buf += pcm
         while len(self._added_buf) >= FRAME_BYTES:
             at = self._heard_s() - len(self._added_buf) / (STT_RATE * 2)
@@ -490,6 +492,7 @@ class PhoneLine:
 
     def _listen_to_added(self, start: float, over_us: bool) -> None:
         assert self._turn_heard_at is not None   # noqa: S101 - `_after_their_turn`
+        self._added_listening = True
         self._q.put_nowait(("text", {"type": "caller_adds", "seconds": self._heard_s() - max(start, self._turn_heard_at) + ADDED_LEAD_S, "over_us": over_us}))
 
     def _session_state(self, state: str) -> None:
@@ -500,7 +503,7 @@ class PhoneLine:
 
     def sound_was_heard(self) -> None:
         """The session has listened to everything up to now: nothing of it is kept for the next listening."""
-        self._ignored_run, self._caller_text = None, ""
+        self._ignored_run, self._caller_text, self._added_listening = None, "", False
         if self._talk_ms:
             self._run_start = self._heard_s()
 
@@ -527,6 +530,19 @@ class PhoneLine:
                 self._closing_gap_ms += 20
                 if self._closing_gap_ms >= SPEECH_GAP_MS:
                     self._closing_talk_ms = self._closing_gap_ms = 0
+
+    def _may_keep_the_call(self) -> bool:
+        """The goodbye is being said, or was just said, and the caller can still keep the call."""
+        return self._closing_wait or (self._hang_up_interruptible and self._hang_up_after_audio_end is not None)
+
+    def words_over_goodbye(self, text: str) -> None:
+        """The session has listened to a sound over the goodbye, or right after it, and it was words (28 Dec 2026: a question shorter than CLOSING_STOP_SPEECH_MS was in the transcript, and the call ended). Not "ok, bye"."""
+        if not self._may_keep_the_call() or closing_mod.is_closing_signal(text, asked_more=True):
+            return
+        if self._closing_wait:
+            self._hang_up_cancel = True
+        elif not self._stopped_run:
+            self._stop("words_over_goodbye")
 
     def _cancel_closing(self) -> None:
         self._hang_up_after_audio_end, self._hang_up_interruptible, self._hang_up_cancel = None, False, False
@@ -820,7 +836,7 @@ class PhoneLine:
                 heard = target in self._marks_played
             if interruptible:
                 paused = 0.0
-                while not self._closed and (paused < self.close_pause_s or (self._closing_talk_ms and paused < self.close_pause_s + CLOSING_LISTEN_S)):
+                while not self._closed and (paused < self.close_pause_s or ((self._closing_talk_ms or self._added_listening) and paused < self.close_pause_s + CLOSING_LISTEN_S)):
                     if self._hang_up_cancel:
                         return self._cancel_closing()   # (they began right after the goodbye: the call goes on)
                     await self._sleep(0.05)

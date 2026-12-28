@@ -208,6 +208,7 @@ class Conversation:
 
     async def finish_turn(self, source: AudioSource, tm: TurnTimings, heard: str) -> str:
         """The caller spoke over us and `heard` is the first piece the recogniser gave while that sound was judged: the rest of what they are saying is listened for and joined to it."""
+        self._finals, self._unfinished = [], ""
         return await self._listen(source, tm, heard=heard) or heard
 
     async def _listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True, heard: str | None = None, enough: Callable[[str], bool] | None = None) -> str | None:

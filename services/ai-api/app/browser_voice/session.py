@@ -254,6 +254,8 @@ class VoiceSession:
         self._given_up = 0               # ... and at most GIVE_UP_MAX times in a call
         self._held_from: float | None = None   # the reply's first sound is kept back since
         self._turn_at = 0.0              # when the turn being answered was over: from here the wait for its reply is counted
+        self._goes_on = False            # they went on right after an unfinished piece (THEIR_PAUSE_S)
+        self._quiet_turns = 0            # turns begun since the last sound before a reply of ours
         self._cut_short = False          # a reply was kept back for as long as it may be, once in this call: from then on the wait is shorter
         self._taken = 0                  # how many finished pieces of what is being listened to are in the reply already (the rest is the next turn)
         self._held_for_nothing = 0       # how often in this call that sound was no words: on a noisy line the reply no longer waits
@@ -482,12 +484,14 @@ class VoiceSession:
             elif what == "caller_since" and self._phone_line is not None:
                 self._keep_from = self.clock() - float(payload["seconds"])   # (a barge-in follows)
             elif what == "caller_sound" and self._phone_line is not None:
+                self._quiet_turns = 0
                 if self._adding is None or self._adding.done():   # (else what is being listened to decides)
                     self._hold_reply() if payload.get("on") else self._let_reply_go()
             elif what == "caller_adds" and self._phone_line is not None:
+                self._quiet_turns = 0
                 if self._adding is None or self._adding.done():
                     self._hold_reply()
-                    self._adding = asyncio.ensure_future(self._hear_added(float(payload["seconds"]), bool(payload.get("over_us"))))
+                    self._adding = asyncio.ensure_future(self._hear_added(float(payload["seconds"]), bool(payload.get("over_us")), self.bus.bytes_in))
                     self._background = [*(t for t in self._background if not t.done()), self._adding]
             elif what == "set_language" and (payload.get("language") in LANGUAGES or payload.get("language") == "auto"):
                 if self._turn_active:
@@ -625,6 +629,9 @@ class VoiceSession:
     # Our reply is never kept back more than 3.5 s after the end of the turn, whatever goes on beside the caller (a television). A reply to more words has to be made first, about a second: the listening ends that much earlier
     HOLD_MAX_S = 2.4
     HOLD_AGAIN_S = 1.5       # ... and after that has happened once in a call
+    THEIR_PAUSE_S = 0.9      # the caller goes on this soon after an unfinished piece of their own was written ("call me back at", 0.6 to 1.2 s, "five o'clock"): one sentence, never cut in two,
+    HOLD_PAUSED_S = 3.0      # ... and waited for until here; then the reply goes out, and the whole sentence is the next turn
+    QUIET_TURNS = 2          # after this many turns with no sound beside the caller, the waits are the ordinary ones again
     CUT_LATE_S = 0.3         # the end of the wait came later than that: there is no time left for a new reply
     NO_VOICE_S = 0.5         # quiet for this long and the recogniser found no voice in it: a noise
     NO_WORDS_S = 1.2         # ... it found a voice, and no words came
@@ -650,14 +657,14 @@ class VoiceSession:
             self._held_from = None
             self.conv.let_go()
 
-    async def _hear_added(self, seconds: float, over_us: bool) -> None:
+    async def _hear_added(self, seconds: float, over_us: bool, heard_bytes: int) -> None:
         """They went on speaking: the recogniser hears it from its start while our reply is made. Words, and not a sound of the reply is out yet: the reply is given up and the whole turn answered (once in a turn). Words
         later than that are the next turn, right after our reply. A noise, a "hmm" or our own echo is nothing: the reply goes on."""
         began, mine, text = self.clock(), TurnTimings(), None
-        held, self._taken = self._held_from is not None, 0
+        held, self._taken, self._goes_on = self._held_from is not None, 0, False
         try:
             await self.conv.recogniser_free()
-            self.bus.rewind(seconds + self.clock() - began)
+            self.bus.rewind(seconds + (self.bus.bytes_in - heard_bytes) / 2 / IN_RATE)   # (the length of the sound, not of the time: a line that stalls hands over a second of it at once, and the first words would be missing)
             text = await self._listen_to_added(mine, began, over_us)
         except Exception as err:
             text = self.conv.words_after(self._taken) or None   # (what is in the transcript is answered)
@@ -672,6 +679,8 @@ class VoiceSession:
                 heard()
             if real and text is not None:
                 self._add_turn(text, mine, anew)
+                if callable(over := getattr(self._phone_line, "words_over_goodbye", None)):
+                    over(text)
             if anew:
                 await self._give_up_reply()
             self._let_reply_go()
@@ -682,17 +691,23 @@ class VoiceSession:
         await self.conv.interrupt()
 
     def _waits_for_the_rest(self, mine: TurnTimings) -> bool:
-        """The caller's own unfinished sentence ("call me back at") and not a sound after it: the ordinary wait of an unfinished turn."""
-        return len(self.conv.final_words) == 1 and self.conv.words_after(1) == "" and mine.final_at is not None and not self.bus.heard_within(self.clock() - mine.final_at)
+        """The caller's own unfinished sentence ("call me back at") and not a sound after it: the ordinary wait of an unfinished turn. When they go on after a short pause: up to HOLD_PAUSED_S."""
+        if len(self.conv.final_words) != 1 or mine.final_at is None:
+            return False
+        since = self.clock() - mine.final_at
+        if not self.bus.heard_within(since):
+            return self.conv.words_after(1) == ""
+        self._goes_on = self._goes_on or since <= self.THEIR_PAUSE_S
+        return self._goes_on and not self._cut_short and self.clock() - self._turn_at < self.HOLD_PAUSED_S
 
     async def _end_the_wait(self, mine: TurnTimings, over_us: bool) -> None:
-        """The reply has been kept back for as long as it may be, and there is still something to hear. The words finished by now go into the reply (too late for that: they are the next turn); the listening goes on, and what comes later is the next turn."""
+        """The reply has been kept back for as long as it may be, and there is still something to hear. The words finished by now go into the reply (too late for that, or in the middle of their sentence: they are the next turn); the listening goes on, and what comes later is the next turn."""
         late = self.clock() - self._turn_at > self._hold_max_s + self.CUT_LATE_S
         pieces = self.conv.final_words
         text = " ".join(pieces)
         self._cut_short, anew = True, False
         if text and self._is_more(text, over_us):
-            anew = (not late or self._alone("", text)) and self.conv.nothing_heard and self._may_answer_anew()   # (a "do not call me" is never too late)
+            anew = (not (late or (self._goes_on and len(pieces) == 1)) or self._alone("", text)) and self.conv.nothing_heard and self._may_answer_anew()   # (a "do not call me" is never too late)
             self._taken = len(pieces)
             self._add_turn(text, replace(mine), anew)
             if anew:
@@ -718,7 +733,8 @@ class VoiceSession:
                 await asyncio.wait({listening}, timeout=0.05)
                 if listening.done():
                     break
-                if self._held_from is not None and self.clock() - self._turn_at >= self._hold_max_s and not self._waits_for_the_rest(mine):
+                waits = self._waits_for_the_rest(mine)   # (at every look: it notes when they go on)
+                if self._held_from is not None and self.clock() - self._turn_at >= self._hold_max_s and not waits:
                     await self._end_the_wait(mine, over_us)   # (they may still be speaking: we go on listening, and they can talk over the reply)
                 words, now = self.conv.words_after(self._taken), self.clock()
                 quiet_s = self.LAST_WORDS_S if words else self.NO_WORDS_S if mine.speech_start_at is not None else self.NO_VOICE_S
@@ -905,7 +921,7 @@ class VoiceSession:
                 if added is not None:
                     text, tm = added[0], added[1]
                 else:
-                    text = await self.conv.finish_turn(self.bus, tm, carried) if carried is not None else await self._listen_for_turn(tm)
+                    text = await self._finish_turn(tm, carried) if carried is not None else await self._listen_for_turn(tm)
             except TimeoutError:
                 await self._end_for_silence()
                 return
@@ -931,6 +947,9 @@ class VoiceSession:
             if self._answered_anew:
                 text = self._whole_turn(answering, text)
             answering, self._keep_from, self._turn_at = text, None, self.clock()
+            if not self._answered_anew:
+                self._cut_short = self._cut_short and self._quiet_turns < self.QUIET_TURNS
+                self._quiet_turns += 1
             self._checked_in = False
             if self.apology is not None:
                 self.apology.heard()
@@ -973,6 +992,21 @@ class VoiceSession:
     def _kept_after_turn_s(self) -> float:
         """How much of the audio that came in while we answered survives the turn's end. A browser: none (it is our own voice through the microphone). A phone call overrides it (the caller's sound the line ignored)."""
         return 0.0
+
+    async def _finish_turn(self, tm: TurnTimings, carried: str) -> str:
+        """The rest of what they said over us. On a phone: once it is quiet, what is written is answered (28 Dec 2026: a sound without words after an unfinished piece, a television, was waited for without end)."""
+        rest, began = asyncio.ensure_future(self.conv.finish_turn(self.bus, tm, carried)), self.clock()
+        try:
+            while not rest.done():
+                await asyncio.wait({rest}, timeout=0.1)
+                if not rest.done() and self._phone_line is not None and self.clock() - began >= self.LAST_WORDS_S and not self.bus.heard_within(self.LAST_WORDS_S):
+                    return f"{carried} {self.conv.words_after(0)}".strip()
+            return rest.result()
+        finally:
+            if not rest.done():
+                rest.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await rest
 
     async def _listen_for_turn(self, tm: TurnTimings) -> str | None:
         """Listen for the caller's turn. When the line has been quiet for ~8 s one gentle check-in; the end comes at the idle limit (standard D3)."""

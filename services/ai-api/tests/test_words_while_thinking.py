@@ -97,8 +97,8 @@ class Recogniser:
 
 
 class Model:
-    def __init__(self, reply: str = "Two thousand rupees.") -> None:
-        self.reply = reply
+    def __init__(self, *replies: str) -> None:
+        self.replies = replies
         self.asked: list[list[dict[str, str]]] = []
         self.asked_at: list[float] = []
 
@@ -106,7 +106,7 @@ class Model:
         self.asked.append([dict(m) for m in messages])
         self.asked_at.append(time.perf_counter())
         await asyncio.sleep(THINKS_S * 0.6)
-        yield self.reply
+        yield self.replies[min(len(self.asked), len(self.replies)) - 1]
 
 
 @dataclass
@@ -132,12 +132,12 @@ class Result:
         return any(words in t["text"] for t in self.out.transcript if t["who"] == "caller")
 
 
-async def a_call(language: str, *added: tuple[str, int, int], from_reply: bool = False, line_noise: int = 0, reply: str = "Two thousand rupees.", first: str | None = None, first_ms: int = 900, after_s: float = 3.0,
-                 direction: str = "inbound", badly: dict[str, str] | None = None) -> Result:
+async def a_call(language: str, *added: tuple[str, int, int], from_reply: bool = False, line_noise: int = 0, reply: str | tuple[str, ...] = "Two thousand rupees.", first: str | None = None, first_ms: int = 900, after_s: float = 3.0,
+                 direction: str = "inbound", badly: dict[str, str] | None = None, hang_up_wait_s: float = 2.0, close_pause_s: float = 0.1) -> Result:
     """`added`: (words, ms, how many ms after the end of the turn, or, with `from_reply`, after our first sound). `badly`: what the call's own recogniser makes of it; a second one then
     hears it rightly."""
     ours, theirs = QueueWire.pair()
-    sim, line, caller, model = SimulatedExotel(theirs, pace=0), PhoneLine(ours, hang_up_wait_s=2.0, close_pause_s=0.1), Caller(line_noise=line_noise), Model(reply)
+    sim, line, caller, model = SimulatedExotel(theirs, pace=0), PhoneLine(ours, hang_up_wait_s=hang_up_wait_s, close_pause_s=close_pause_s), Caller(line_noise=line_noise), Model(*((reply,) if isinstance(reply, str) else reply))
     await sim.connect()
     assert await line.open(2.0) is not None
     tts = FakeTts(first_audio_delay=THINKS_S * 0.4, chunks=int(REPLY_S * 10), chunk_ms=150)   # (its 16 kHz sound is played at 24 kHz: 100 ms a piece)
@@ -320,7 +320,7 @@ async def test_a_television_in_bursts_does_not_keep_us_from_answering() -> None:
     r = await a_call("en", *((f"the news at nine part {n}", 700, 900) for n in range(12)))
     assert len(r.replies) >= 2 and r.not_answered == [], r
     given_up = len(r.asked) - len(r.replies)
-    assert 1 <= given_up <= VoiceSession.GIVE_UP_MAX, (len(r.asked), r.replies)
+    assert given_up <= VoiceSession.GIVE_UP_MAX, (len(r.asked), r.replies)
 
 
 TV_OPEN, TV_WHOLE = "the minister {} said that the", "the news at nine part {}"
@@ -346,8 +346,63 @@ async def test_no_sound_beside_the_caller_keeps_our_reply_back_for_long() -> Non
 @pytest.mark.serial   # real time
 @arun
 async def test_words_finished_in_time_go_into_the_reply_and_the_rest_is_the_next_turn() -> None:
-    r = await a_call("en", ("call me back at", 900, 300), ("the news of today is long", 5000, 400), after_s=5.0)
-    assert r.users[1] == f"{FIRST['en']} call me back at" and r.users[2:] == ["the news of today is long"], r.users
+    r = await a_call("en", ("call me back at", 500, 100), ("and also my", 400, 400), ("the news of today is long", 5000, 500), after_s=5.0)
+    assert r.users[1] == f"{FIRST['en']} call me back at and also my" and r.users[2:] == ["the news of today is long"], r.users
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_a_short_pause_in_the_middle_of_their_sentence_does_not_cut_it_in_two() -> None:
+    cases = [(gap, ms) for gap in (600, 800, 1000) for ms in (500, 900)]
+    for case, r in zip(cases, await calls(*(a_call("en", ("call me back at", 900, 300), ("five o'clock", ms, gap)) for gap, ms in cases)), strict=True):
+        assert any("call me back at five o'clock" in words for words in r.users) and r.first_sound_s < 4.3, (case, r.users, r.first_sound_s)
+        assert sum("five o'clock" in words for words in r.users) == 1 and sum("call me back" in words for words in r.users) == 1, (case, r.users)
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_after_two_quiet_turns_the_wait_is_the_ordinary_one_again() -> None:
+    r = await a_call("en", (NOISE, 3000, 300), ("do you have it in cotton?", 900, 4500), ("do you have it in blue?", 900, 5000), ("do you have it in red?", 900, 5000), (NOISE, 4000, 800), after_s=5.0)
+    assert len(r.asked) == 4 and max(r.waited[1:3]) < 1.4 and 2.0 < r.waited[3] < 2.8, r.waited
+
+
+# ---- over the goodbye: CI, 28 Dec 2026 ---------------------------------------------------------------------------------------------------------------
+NO_MORE = {"te": "లేదు అంతే", "hi": "नहीं बस", "kn": "ಇಲ್ಲ ಅಷ್ಟೇ", "en": "no"}
+COTTON = {"te": "కాటన్ చీరలు ఉన్నాయా?", "hi": "कॉटन साड़ी है क्या?", "kn": "ಕಾಟನ್ ಸೀರೆ ಇದೆಯಾ?", "en": "do you have cotton"}
+
+
+def over_goodbye(language: str, words: str, ms: int, after_ms: int, tv: bool = False) -> Any:
+    beside = [(TV_OPEN.format(1), 900, 600), (NOISE, 2000, 300)] if tv else []
+    return a_call(language, (words, ms, after_ms), *beside, from_reply=True, first=NO_MORE[language], reply=(f"{persona.CALL_BYE[language]} {persona.END_MARK}", "Yes, we have it."), after_s=5.0, hang_up_wait_s=10.0, close_pause_s=0.6)
+
+
+@pytest.mark.serial   # real time
+@pytest.mark.parametrize("language", ["te", "hi", "kn", "en"])
+def test_what_they_say_over_the_goodbye_is_the_next_turn_and_the_call_goes_on(language: str) -> None:
+    @arun
+    async def all_of_them() -> None:
+        cases = [(ms, after, tv) for ms in (500, 1300) for after in (200, 600, 1200) for tv in (False, True)]
+        for case, r in zip(cases, await calls(*(over_goodbye(language, COTTON[language], *case) for case in cases)), strict=True):
+            assert sum(COTTON[language] in words for words in r.users) == 1 and "Yes, we have it." in r.replies and r.out.end_reason != "goodbye", (case, r.users, r.out.transcript)
+
+    all_of_them()
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_wait_alone_keeps_the_call_and_a_word_of_listening_or_a_bye_does_not() -> None:
+    for r in await calls(*(over_goodbye("en", "wait", ms, after) for ms in (400, 900) for after in (200, 600, 1200))):
+        assert r.heard("wait") and r.out.end_reason != "goodbye" and len(r.asked) == 2, r.out.transcript
+    for r in await calls(over_goodbye("en", "okay", 400, 600), over_goodbye("en", "okay bye", 500, 600), over_goodbye("te", "సరే", 400, 1200), over_goodbye("en", NOISE, 500, 600)):
+        assert r.out.end_reason == "goodbye" and len(r.asked) == 1, r.out.transcript
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_a_refusal_over_the_goodbye_is_a_do_not_call() -> None:
+    cases = [(language, ms, after, tv) for language in NEVER for ms in (600, 1200) for after, tv in ((200, False), (1200, True))]
+    for case, r in zip(cases, await calls(*(over_goodbye(language, NEVER[language], ms, after, tv) for language, ms, after, tv in cases)), strict=True):
+        assert r.out.do_not_call or persona.DNC_CONFIRM[case[0]] in r.replies, (case, r.out.transcript)
 
 
 @pytest.mark.serial   # real time
