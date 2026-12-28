@@ -425,6 +425,7 @@ class Repo:
         self.priced: list[str] = []
         self.plain: list[tuple[str, bool]] = []
         self.skipped: list[str] = []
+        self.reasons: list[str | None] = []
         self.read = 0
 
     def pending(self, token: str, limit: int) -> list[dict[str, Any]]:
@@ -453,7 +454,13 @@ class Repo:
 
     def submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold: bool) -> dict[str, Any]:
         self.plain.append((text, hold))
+        self.reasons.append(None)
         return {"outcome": "submitted", "message": {"status": "needs_approval" if hold else "queued"}}
+
+    def submit_held(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None, hold_reason: str) -> dict[str, Any]:
+        self.plain.append((text, True))
+        self.reasons.append(hold_reason)
+        return {"outcome": "submitted", "message": {"status": "needs_approval", "reason": hold_reason}}
 
     def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
         self.skipped.append(note)
@@ -539,8 +546,9 @@ def test_a_price_whose_gst_is_not_said_is_held_with_that_reason(row: dict[str, A
     result = go(repo, Model("Tile"))
     assert repo.priced == [] and len(repo.plain) == 1 and repo.plain[0][1] is True and "1,200" not in repo.plain[0][0]
     assert result.held == 1 and result.held_why == {why: 1}, "the app shows the button of this reason ('gst_not_said': the shop's one GST question)"
+    assert repo.reasons == [why], "the reason goes to the database with the held reply (the six-argument submit)"
     other = Repo({**ITEM, "text": "tile price, any discount?"}, {"items": [one("Tile", 1200)], "ranges": []})
-    assert go(other, Model("Tile")).held_why == {"asked_about_money": 1}, "a price that could be told, but the question is about more: as before"
+    assert go(other, Model("Tile")).held_why == {"asked_about_money": 1} and other.reasons == [None], "a price that could be told, but the question is about more: as before (the five-argument submit)"
 
 
 def test_the_database_has_the_last_word() -> None:
@@ -624,3 +632,8 @@ def test_the_calls_carry_exactly_what_the_database_takes() -> None:
     repo.submit_price("t", enquiry, "Tea is Rs 20.", "en", None)
     assert seen == [("scheduler_price_reply_facts", {"p_tenant_id": str(tenant)}), ("call_sound_for_call", {"p_tenant_id": str(tenant)}),
                     ("scheduler_price_reply_submit", {"p_enquiry_id": str(enquiry), "p_text": "Tea is Rs 20.", "p_language": "en", "p_gloss_en": None})]
+    seen.clear()
+    repo.submit("t", enquiry, "Thank you.", "en", None, True)
+    repo.submit_held("t", enquiry, "Thank you.", "en", None, "gst_not_said")
+    plain = {"p_enquiry_id": str(enquiry), "p_text": "Thank you.", "p_language": "en", "p_gloss_en": None, "p_hold": True}
+    assert seen == [("scheduler_auto_reply_submit", plain), ("scheduler_auto_reply_submit", plain | {"p_hold_reason": "gst_not_said"})], "the reason only when there is one (998869's six-argument submit)"

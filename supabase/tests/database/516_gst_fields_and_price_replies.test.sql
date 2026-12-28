@@ -317,5 +317,38 @@ select is(pg_temp.o(pg_temp.plain(pg_temp.e('g20'), 'Tea powder is Rs 90 per box
 select is(pg_temp.state('g20'), 'needs_approval/money', 'D73: ...are held for a person');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'price_unit_words'
             and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint, 'D74: the unit helper is callable by no client role');
+
+-- ===== E. the hold reason of a price reply reaches the waiting message =====
+create temp table he (k text primary key, id uuid);
+insert into he values ('h1', pg_temp.inbound('h1', 'Silk saree price?')), ('h2', pg_temp.inbound('h2', 'Silk cloth price?')), ('h3', pg_temp.inbound('h3', 'Silk saree rate?')),
+                      ('h4', pg_temp.inbound('h4', 'Is the shop open?')), ('h5', pg_temp.inbound('h5', 'Silk saree cost?'));
+create function pg_temp.he(p text) returns uuid language sql as $$ select id from he where k = p $$;
+create function pg_temp.held(p_enq uuid, p_text text, p_reason text, p_hold boolean default true, p_user text default 'outsider') returns text language sql as $$
+  select pg_temp.sc(p_user, format($q$select public.scheduler_auto_reply_submit(p_enquiry_id => %L, p_text => %L, p_language => 'en', p_gloss_en => null, p_hold => %L, p_hold_reason => %L)::text$q$, p_enq, p_text, p_hold, p_reason)) $$;
+create function pg_temp.done(p text) returns text language sql as $$ select result || '/' || coalesce(note, '-') from workspace.auto_reply_done where enquiry_id = pg_temp.he(p) $$;
+
+create temp table e1 as select pg_temp.held(pg_temp.he('h1'), 'Thank you, the owner will tell you the price soon.', 'gst_not_said') as v;
+select is(pg_temp.o((select v from e1)), 'submitted', 'E1: the six-argument submit, called by name with p_hold_reason, takes a held reply');
+select is(((select v from e1)::jsonb -> 'message' ->> 'reason'), 'gst_not_said', 'E2: its answer carries the code');
+select is(pg_temp.state('h1'), 'needs_approval/gst_not_said', 'E3: the waiting message''s reason is the code, and it stays waiting for a person');
+select is(pg_temp.done('h1'), 'held_for_owner/gst_not_said', 'E4: auto_reply_done.note holds the code');
+select is(pg_temp.o(pg_temp.sc('outsider', format($q$select public.scheduler_auto_reply_submit(p_enquiry_id => %L, p_text => %L, p_language => 'en', p_gloss_en => null, p_hold => true)::text$q$,
+            pg_temp.he('h2'), 'Thank you, the owner will reply soon.'))), 'submitted', 'E5: the five-argument submit, called by name without p_hold_reason, works as before');
+select ok(pg_temp.state('h2') like 'needs_approval/%' and pg_temp.state('h2') not similar to '%(gst_not_said|gst_unclear|two_prices|name_silenced|wholesale)', 'E6: ...held with its own reason, no code');
+select ok(pg_temp.held(pg_temp.he('h3'), 'Thank you, the owner will reply soon.', 'GST is not said, please answer') like 'ERR:%', 'E7: free text as the reason is refused');
+select is((select count(*) from public.outbox_messages where lead_id = tests.rid('h3')) + (select count(*) from workspace.auto_reply_done where enquiry_id = pg_temp.he('h3')), 0::bigint, 'E8: ...and nothing is written');
+select ok(pg_temp.held(pg_temp.he('h3'), 'Thank you, the owner will reply soon.', 'money') like 'ERR:%', 'E9: an outbox reason that is not one of the five codes is refused too');
+select is(pg_temp.o(pg_temp.held(pg_temp.he('h4'), 'Yes, we are open till 8 pm.', 'two_prices', false)), 'submitted', 'E10: a code with a reply that goes by itself...');
+select is(pg_temp.state('h4'), 'queued/auto_allowed', 'E11: ...changes nothing: the code is only for a waiting message');
+select is(pg_temp.done('h4'), 'answered/auto_allowed', 'E12: ...and the note stays as before');
+select ok(pg_temp.held(pg_temp.he('h5'), 'Thank you.', 'gst_unclear', true, 'a_owner') like 'ERR:%', 'E13: only the scheduler account may call it');
+select is(pg_temp.o(pg_temp.held(pg_temp.he('h5'), 'Thank you, the owner will reply soon.', 'wholesale')), 'submitted', 'E14: every code is taken (wholesale)');
+select is(pg_temp.state('h5'), 'needs_approval/wholesale', 'E15: ...on the waiting message');
+select throws_ok(format($q$update public.outbox_messages set reason = 'gst_maybe' where lead_id = %L$q$, tests.rid('h5')), '23514', null, 'E16: the table takes only the closed list');
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'scheduler_auto_reply_submit'
+            and p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 2::bigint,
+          'E17: both signatures: security definer, search_path fixed, authenticated only');
+select ok(pg_temp.sc('outsider', format($q$select public.outbox_decide(%L, %L, 'approve')::text$q$, tests.tid('a'), (select id from public.outbox_messages where lead_id = tests.rid('h1')))) like 'ERR:%', 'E18: the scheduler cannot release it');
+select is(pg_temp.state('h1'), 'needs_approval/gst_not_said', 'E19: it is still waiting for a person');
 select * from finish();
 rollback;

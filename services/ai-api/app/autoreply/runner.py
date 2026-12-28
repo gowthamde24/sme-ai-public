@@ -15,7 +15,7 @@ from app.autoreply import list_facts, location
 from app.autoreply.booking import CONFIRMED, LATE_NOTE, BookingFlow, NotNow
 from app.autoreply.drafter import Draft, Drafter
 from app.autoreply.price_texts import PHOTO_WORDS
-from app.autoreply.prices import Entry, Prices, asked, names_a_price
+from app.autoreply.prices import HOLDS, Entry, Prices, asked, names_a_price
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
     MAX_REPLY_CHARS,
@@ -274,6 +274,9 @@ class AutoReplyRunner:
             except RepositoryError as exc:   # the database does not agree, or could not be asked: the Owner sees it first (a reply that did arrive is no longer pending and is not taken twice)
                 logger.warning("autoreply: the reply with a price was not accepted (%s)", exc.__class__.__name__)
                 reason = "asked_about_money"
+        submit_held = getattr(self._repository, "submit_held", None)   # (a test's repository may not have it: then as before)
+        if not answer and reason in HOLDS and submit_held is not None:   # the database's own word for why a price waits: the app shows its button ('gst_not_said': the shop's one GST question)
+            answer = submit_held(token, enquiry, draft.text, draft.language, draft.gloss_en, reason)
         answer = answer or self._repository.submit(token, enquiry, draft.text, draft.language, draft.gloss_en, reason is not None)
         message = answer.get("message") or {}
         if answer.get("outcome") != "submitted":

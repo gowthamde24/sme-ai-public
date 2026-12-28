@@ -45,7 +45,16 @@
 --    6. Lakshmi: the scale words లక్ష / ಲಕ್ಷ no longer match inside లక్ష్ / ಲಕ್ಷ್ (లక్ష్మి, ಲಕ್ಷ್ಮಿ) in app.reply_amounts and in the money list of app.outbox_content_flags. Hindi लाख
 --       stays money; लक्ष्मी never was.
 --    7. public.scheduler_price_reply_facts is unchanged: the same {items, ranges, facts} shape, plus the new keys above.
--- WAY BACK (a new migration): restore app.reply_amounts, app.price_reply_sources, app.price_reply_amounts, public.scheduler_price_reply_submit and app.outbox_flag_text from
+-- E. WHY a price reply waits reaches the app (planner, 28 Dec 2026: "Only one answer is missing: do your prices include GST?" with a button):
+--    * public.outbox_messages.reason also takes the five hold codes 'gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale' (the CHECK is replaced with the old
+--      list plus these five).
+--    * public.scheduler_auto_reply_submit(enquiry, text, language, gloss, hold, hold_reason): a NEW overload (the five-argument one stays exactly as it is, so the database can be
+--      released before the worker). hold_reason is NULL or one of the five codes, anything else: invalid. It does what the five-argument one does; when the message comes back
+--      needs_approval and a code is given, the waiting message's reason becomes that code (the update guard lets a waiting message's reason change), the answer says it, and
+--      workspace.auto_reply_done.note holds it. The message stays needs_approval until a person decides: no automatic path releases these reasons (only 'auto_off' is released
+--      by app.queued_reply_release / app.queued_hello_send, and those only for their own messages). Same security definer, search_path, grants.
+-- WAY BACK (a new migration): drop the six-argument public.scheduler_auto_reply_submit; put back the reason CHECK of outbox_messages without the five codes (after setting the
+-- reason of any waiting message that has one of them back to 'uncertain'); restore app.reply_amounts, app.price_reply_sources, app.price_reply_amounts, public.scheduler_price_reply_submit and app.outbox_flag_text from
 -- 20261231998864; put the two money-list words of app.outbox_content_flags back (లక్ష, ಲಕ್ಷ without the guard); drop public.price_quote_fields_set, public.prices_gst_shop,
 -- app.price_unit_words and workspace.price_field_saves; drop the new columns of the three tables (their values are lost: export them first if the owner wants them kept).
 set local lock_timeout = '5s';
@@ -637,3 +646,39 @@ begin
   end loop;
 end;
 $do$;
+
+-- E. the hold reason of a price reply, on the waiting message --------------------------------------------------------------------------------------------------------
+alter table public.outbox_messages drop constraint outbox_messages_reason_check;
+alter table public.outbox_messages add constraint outbox_messages_reason_check check (reason = any (array[
+  'auto_allowed', 'quiet_hours', 'owner_approved', 'money', 'commitment', 'complaint', 'model_flagged', 'uncertain', 'category_other', 'no_inbound_window', 'auto_off', 'switch_off',
+  'no_contact', 'no_phone', 'stopped', 'erased', 'no_opt_in', 'no_key', 'daily_limit', 'owner_rejected', 'send_failed', 'campaign_approved', 'not_confirmed', 'auto_limit',
+  'gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale']::text[]));   -- 998869: why a price reply waits (the reply code's hold, prices.HOLDS)
+
+create function public.scheduler_auto_reply_submit(p_enquiry_id uuid, p_text text, p_language text, p_gloss_en text, p_hold boolean, p_hold_reason text) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_out jsonb;
+  v_msg uuid;
+begin
+  if not app.is_scheduler() then
+    perform app.scheduler_error('deny');
+  end if;
+  if p_hold_reason is not null and p_hold_reason not in ('gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale') then
+    perform app.scheduler_error('invalid');   -- a closed word, never free text
+  end if;
+  v_out := public.scheduler_auto_reply_submit(p_enquiry_id, p_text, p_language, p_gloss_en, p_hold);
+  if p_hold_reason is null or v_out ->> 'outcome' <> 'submitted' or v_out -> 'message' ->> 'status' <> 'needs_approval' then
+    return v_out;
+  end if;
+  v_msg := md5('auto-reply:' || p_enquiry_id::text)::uuid;   -- the message id of the five-argument submit
+  update public.outbox_messages set reason = p_hold_reason where id = v_msg and status = 'needs_approval';
+  update workspace.auto_reply_done set note = p_hold_reason where enquiry_id = p_enquiry_id and outbox_message_id = v_msg;
+  return jsonb_set(v_out, '{message,reason}', to_jsonb(p_hold_reason));
+end;
+$$;
+revoke all on function public.scheduler_auto_reply_submit(uuid, text, text, text, boolean, text) from public, anon;
+grant execute on function public.scheduler_auto_reply_submit(uuid, text, text, text, boolean, text) to authenticated;
+comment on function public.scheduler_auto_reply_submit(uuid, text, text, text, boolean, text) is 'The scheduler only: the automatic reply as the five-argument submit, and when it waits for a person, the reply code''s hold reason (gst_not_said, gst_unclear, two_prices, name_silenced, wholesale) as the waiting message''s reason and the auto_reply_done note (998869). The message stays waiting until a person decides.';
