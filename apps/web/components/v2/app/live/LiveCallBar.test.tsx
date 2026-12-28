@@ -282,3 +282,25 @@ describe("the design system v6: no assistant name, and no bar on Today", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Priya is on a call with Lakshmi");
   });
 });
+
+describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", () => {
+  it("has a minimum width and clips, so its clock and button never spill over the search field", () => {
+    set([call(1)]);
+    render(<LiveBar tenantId={T} labels={labels} enabled />);
+    const bar = screen.getByRole("status");
+    expect(bar.className).toMatch(/min-w-\[8\.5rem\]/);
+    expect(bar.className).toContain("overflow-hidden");
+  });
+  it("below the wide desktop the whole pill is the link and the button is hidden; below about 1100 px the text gives way to the dot and the clock", () => {
+    set([call(1)]);
+    render(<LiveBar tenantId={T} labels={labels} enabled />);
+    const whole = screen.getByRole("status").querySelector('[data-part="live-bar-link"]') as HTMLElement;
+    expect(whole.getAttribute("href")).toContain("/calls");
+    expect(whole.className).toMatch(/absolute inset-0/);
+    expect(whole.className).toContain("xl:hidden"); // on the wide desktop the words and the button are the links
+    expect(screen.getByRole("status").querySelector('[data-part="read"]')?.className).toContain("max-xl:hidden");
+    const text = screen.getByText("Priya is on a call with Lakshmi").closest("a") as HTMLElement;
+    expect(text.className).toContain("max-[1100px]:sr-only"); // still read by a screen reader
+  });
+});
+
