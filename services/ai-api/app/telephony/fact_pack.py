@@ -114,7 +114,7 @@ class FactPack:
 
 LONGEST_READ = 1000   # characters of one sentence the strict price reading looks at
 _SENTENCE = re.compile(r"(?<=[.!?।])\s+")
-_CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
+_CUT_AMOUNT = re.compile(re.escape(REMOVED) + r"\s*(?:k\b|thousand|hundred|lakh|lac|crore|వేల|వంద|లక్ష(?!్)|కోటి|हजार|हज़ार|सौ|लाख|करोड़|ಸಾವಿರ|ನೂರು|ಲಕ್ಷ(?!್)|ಕೋಟಿ)", re.IGNORECASE)   # "Rs 15K" was cut to its "K"
 
 
 def amounts_said(text: str, names: Collection[str] = ()) -> list[int]:
@@ -870,7 +870,7 @@ def asks_price(text: str) -> bool:
 # "Rs 1 lakh", "₹1.5 లక్ష", "5 lakh rupees", "2 crore": digits with a lakh/crore word were read as the digits alone (Rs 1) plus a lone "lakh" word (1 lakh), so a listed Rs 1,00,000 was blocked and "5 lakh" read as 1 lakh
 # (review of 22 Dec 2026). Such an amount is written out as full digits first, but ONLY when nothing number-like follows the scale word ("1 lakh fifty thousand" is one amount the readers cannot be sure of). Anything
 # with a scale word the readers cannot read with certainty (crore words, Hindi or Kannada lakh, a "half", digits + scale + more number words) is UNKNOWN, so the guard blocks it: blocking is safe, a wrong price is not.
-_SCALE_WORDS = r"lakhs?|lacs?|లక్షల\w*|లక్ష\w*|लाख\w*|ಲಕ್ಷ\w*|crores?|కోట్ల\w*|కోటి\w*|करोड़\w*|ಕೋಟಿ\w*"
+_SCALE_WORDS = r"lakhs?|lacs?|లక్షల\w*|లక్ష(?!్)\w*|लाख\w*|ಲಕ್ಷ(?!್)\w*|crores?|కోట్ల\w*|కోటి\w*|करोड़\w*|ಕೋಟಿ\w*"
 _SCALE = re.compile(r"(\d+(?:\.\d{1,2})?)\s*(" + _SCALE_WORDS + r")", re.IGNORECASE)
 _HI_KN_NUMBER_WORDS = ("एक", "दो", "तीन", "चार", "पांच", "पाँच", "छह", "छः", "सात", "आठ", "नौ", "दस", "बीस", "तीस", "चालीस", "पचास", "साठ", "सत्तर", "अस्सी", "नब्बे", "सौ", "हज़ार", "हजार", "लाख",
                         "ಒಂದು", "ಎರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು", "ಆರು", "ಏಳು", "ಎಂಟು", "ಒಂಬತ್ತು", "ಹತ್ತು", "ಇಪ್ಪತ್ತು", "ಮೂವತ್ತು", "ನಲವತ್ತು", "ಐವತ್ತು", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು", "ನೂರು", "ಸಾವಿರ", "ಲಕ್ಷ")

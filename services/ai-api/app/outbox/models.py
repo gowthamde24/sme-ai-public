@@ -45,6 +45,14 @@ Reason = Literal[
     "send_failed",
     "campaign_approved",
     "not_confirmed",   # "Is this a customer?" not answered yet (migration 20261231998730)
+    # why an automatic price reply waits (migration 20261231998869; the reply code's prices.HOLDS)
+    "gst_not_said",
+    "gst_unclear",
+    "two_prices",
+    "name_silenced",
+    "wholesale",
+    "other_unit",   # the customer asked for another unit or period than the saved price
+    "changed",   # the shop's prices changed between reading and sending
 ]
 Flag = Literal["money", "commitment", "complaint"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=3000)]
@@ -95,6 +103,13 @@ REASON_TEXT: dict[str, str] = {
     "send_failed": "The channel could not deliver it.",
     "campaign_approved": "Part of a reminder campaign that the Owner approved.",
     "not_confirmed": "Answer the question first: is this person a customer? Until then nothing automatic goes to them; a person decides.",
+    "gst_not_said": "Only one answer is missing: whether your prices include GST.",
+    "gst_unclear": "The GST of this price is not clear.",
+    "two_prices": "This item has two different prices.",
+    "name_silenced": "Another price with this name is not clear.",
+    "wholesale": "This is a wholesale price.",
+    "other_unit": "The customer asked for another unit than the saved price.",
+    "changed": "The price changed while the reply was being written. Check it and send.",
 }
 
 

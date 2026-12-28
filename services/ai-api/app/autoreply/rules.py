@@ -1,7 +1,8 @@
 """The standing rules of the automatic WhatsApp reply (job DY, the owner's decision "approve once, not per message"), in CODE and never decided by a model:
 
   1. a customer's message is answered once, within 24 hours (the database hands out only those: workspace/auto_reply.sql);
-  2. a PRICE, a DISCOUNT or a PROMISE waits for the Owner: the outbox flags it (money, commitment) and holds it; when the customer ASKS about a price or a discount the reply is held too, so the Owner decides what is said;
+  2. a PRICE, a DISCOUNT or a PROMISE waits for the Owner: the outbox flags it (money, commitment) and holds it; when the customer ASKS about a price or a discount the reply is held too, so the Owner decides what is said.
+     One exception (owner, 28 Dec 2026): a plain price question is answered with the prices the shop itself saved, word for word (prices.py; the database checks the amounts again);
   3. HAND OVER: when the customer asks for a person, or the model is unsure, or its answer fails a check, the reply is held for the Owner (the outbox's `uncertain`).
 
 Pure text rules for English, Telugu, Hindi and Kannada (the languages of the product). Nothing here reads a network or a key."""
@@ -46,11 +47,12 @@ def is_a_complaint(text: str) -> bool:
     return bool(_COMPLAINT.search(text))
 
 
-def must_hand_over(text: str, *, confidence: float, model_wants_person: bool) -> str | None:
-    """None when the assistant may answer on its own; otherwise the reason it hands over to the Owner (a closed word, logged as a count, never the customer's words)."""
+def must_hand_over(text: str, *, confidence: float, model_wants_person: bool, price_answered: bool = False) -> str | None:
+    """None when the assistant may answer on its own; otherwise the reason it hands over to the Owner (a closed word, logged as a count, never the customer's words). `price_answered`: money is all about a plain price
+    question, and the reply gives the shop's own saved price (prices.asked, Prices.reply)."""
     if asks_for_a_person(text) or model_wants_person:
         return "asked_for_a_person"
-    if asks_about_money(text):
+    if not price_answered and asks_about_money(text):
         return "asked_about_money"
     if is_a_complaint(text):
         return "complaint"

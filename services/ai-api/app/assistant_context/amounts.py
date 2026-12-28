@@ -126,7 +126,7 @@ def tokens(text: str) -> list[Tok]:
 def _big(w: str) -> int | None:
     if w in BIG_EXACT:
         return BIG_EXACT[w]
-    return next((value for stem, value in BIG_STEMS if w.startswith(stem)), None)
+    return next((value for stem, value in BIG_STEMS if w.startswith(stem) and not w[len(stem):].startswith(("\u0c4d", "\u0ccd"))), None)   # (a virama after the stem: లక్ష్మి, ಲಕ್ಷ್ಮಿ, Lakshmi, a name, no lakh)
 
 
 def _small(w: str) -> Decimal | None:

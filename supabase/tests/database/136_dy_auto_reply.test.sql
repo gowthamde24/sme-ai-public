@@ -49,7 +49,7 @@ select pg_temp.pin(timestamptz '2026-10-05 14:00:00+05:30');
 
 -- A. catalog
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('auto_reply_get', 'auto_reply_set', 'scheduler_auto_reply_pending', 'scheduler_auto_reply_submit', 'scheduler_auto_reply_skip')
-  and p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 5::bigint, 'A1: five security-definer functions, authenticated only, search_path fixed');
+  and p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 6::bigint, 'A1: six security-definer functions (the submit has a second signature with the hold reason, 998869), authenticated only, search_path fixed');
 select is((select count(*) from information_schema.role_table_grants where table_schema = 'workspace' and table_name in ('auto_reply', 'auto_reply_done') and grantee in ('anon', 'authenticated', 'public', 'service_role')), 0::bigint, 'A2: both tables are closed to every client role');
 
 -- B. the switch

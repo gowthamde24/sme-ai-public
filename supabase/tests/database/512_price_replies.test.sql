@@ -55,6 +55,7 @@ values (tests.rid('tea1'), tests.tid('a'), 'Masala tea', 'kanchi_pattu', array['
        (tests.rid('dup2'), tests.tid('a'), 'mysore silk ', 'kanchi_pattu', array['red'], '5k_10k', 850000, false, tests.uid('a_owner'));
 set local session_replication_role = replica;   -- an item needs a photo before it is active: the test skips the photo
 update public.catalogue_items set active = true where id in (tests.rid('saree1'), tests.rid('tea1'), tests.rid('consult1'), tests.rid('dup1'), tests.rid('dup2'));
+update public.catalogue_items set gst_included = true where tenant_id = tests.tid('a');   -- 998869: a price is told only when the shop answered its GST (here: included)
 set local session_replication_role = origin;
 insert into public.knowledge_facts (id, tenant_id, kind, text, status, created_by, decided_by, decided_at)
 values (tests.rid('fact1'), tests.tid('a'), 'price', 'Silk sarees from Rs 1,500 to Rs 1,00,000', 'approved', tests.uid('a_owner'), tests.uid('a_owner'), now()),
@@ -63,6 +64,7 @@ values (tests.rid('fact1'), tests.tid('a'), 'price', 'Silk sarees from Rs 1,500 
 insert into public.sell_lists (id, tenant_id, name, kind, created_by) values (tests.rid('fl'), tests.tid('a'), 'Fabric', 'products', tests.uid('a_owner'));
 insert into public.sell_list_columns (id, tenant_id, list_id, key, label, type, role, billing_period) values (tests.rid('flc'), tests.tid('a'), tests.rid('fl'), 'per_metre', 'Price per metre', 'rupees', 'price', 'per_unit');
 insert into public.sell_list_rows (id, tenant_id, list_id, name, cells, created_by) values (tests.rid('flr'), tests.tid('a'), tests.rid('fl'), 'Raw silk fabric', '{"per_metre": "45000"}', tests.uid('a_owner'));
+update public.sell_lists set gst_included = true where id = tests.rid('fl');   -- 998869: the list's one GST answer
 create temp table pe (k text, id uuid);
 insert into pe values ('p1', pg_temp.inbound('p1', 'How much is the Kanchi silk saree?')), ('p2', pg_temp.inbound('p2', 'What is the price range of silk sarees?')),
                       ('p3', pg_temp.inbound('p3', 'Price of silk sarees?')), ('p4', pg_temp.inbound('p4', 'Rate please')), ('p5', pg_temp.inbound('p5', 'Do you have silk sarees?')),
@@ -89,7 +91,8 @@ select is(pg_temp.sc('a_owner', format($q$select public.scheduler_price_reply_fa
 
 select is(app.reply_amounts('tea Rs 20, coffee ₹ 30, open 10 to 8'), array[20, 30]::bigint[], 'A12: a small amount counts when it carries a currency sign or word; hours do not');
 select ok(not exists (select 1 from jsonb_array_elements((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items') i
-                      where coalesce((i ->> 'tax_bps')::integer, 0) > 0 and (i ->> 'answerable')::boolean), 'A13: an item with tax on top is never answerable');
+                      where coalesce((i ->> 'tax_bps')::integer, 0) > 0 and (i ->> 'gst' is distinct from 'extra' or (i ->> 'gst_bps')::integer <> (i ->> 'tax_bps')::integer)),
+          'A13: an item with tax on top is gst ''extra'' at its tax rate (998869: answerable only with "+ X% GST", never bare: A14)');
 select ok(not exists (select 1 from jsonb_array_elements((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items') i
                       where coalesce((i ->> 'tax_bps')::integer, 0) > 0 and (i ->> 'rupees')::bigint = any (app.price_reply_amounts(tests.tid('a')))
                         and not exists (select 1 from jsonb_array_elements((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items') j

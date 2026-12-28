@@ -6,15 +6,19 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
+from app.assistant.language import Language
 from app.autoreply import list_facts, location
 from app.autoreply.booking import CONFIRMED, LATE_NOTE, BookingFlow, NotNow
-from app.autoreply.drafter import Drafter
+from app.autoreply.drafter import Draft, Drafter
+from app.autoreply.price_texts import PHOTO_WORDS
+from app.autoreply.prices import HELD, Entry, Prices, asked, names_a_price
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
+    MAX_REPLY_CHARS,
     asks_about_money,
     is_about_price,
     must_hand_over,
@@ -25,7 +29,7 @@ from app.autoreply.rules import (
 from app.autoreply.send_on_request import SendOnRequestFlow
 from app.claim_waits import put_back
 from app.not_answered import questions as not_answered
-from app.opening.honesty import ensure_honest
+from app.opening.honesty import ensure_honest, is_identity_question
 from app.tenancy.repository import RepositoryError, TokenRejected
 
 logger = logging.getLogger("app.autoreply.runner")
@@ -49,6 +53,7 @@ class Result:
     held: int = 0
     skipped: int = 0
     failed: int = 0   # of the skipped: could not be handled, waits for its next try
+    held_why: dict[str, int] = field(default_factory=dict)   # of the held: how many for each reason (a closed word, never a customer's words)
 
 
 class AutoReplyRunner:
@@ -123,7 +128,7 @@ class AutoReplyRunner:
         from app.employees import apply as employees_apply
 
         name = str(employee.get("name") or "").strip()
-        return {**item, "employee": employees_apply.block(employee, channel="whatsapp"), "never_say": [str(w) for w in employee.get("never_say") or []], **({"assistant_name": name} if name and not employees_apply.is_default(employee) else {})}, True
+        return {**item, "employee": employees_apply.block(employee, channel="whatsapp"), "never_say": [str(w) for w in employee.get("never_say") or []], **({"assistant_name": name} if name and not employees_apply.is_default(employee) else {}), **({} if employees_apply.is_default(employee) else {"own_switch": True})}, True   # (own_switch: the main assistant's "Answer prices" does not count for it)
 
     def _one(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> None:
         if self._since is not None and not _received_since(item.get("received_at"), self._since):
@@ -171,15 +176,32 @@ class AutoReplyRunner:
             self._not_asked(token, enquiry, refused, result)
             return
         request_held = flow is not None and flow.hold
-        draft = self._drafter.draft({**item, "keep_questions": True} if self._keep_questions else item)
+        asking = {**item, "keep_questions": True} if self._keep_questions else item
+        price_hold: str | None = None   # why a price question waits (prices.HELD): 'gst_not_said' shows the shop's one GST question
+        if not request_held:
+            done, price_hold = self._with_prices(token, enquiry, asking, result)
+            if done:   # the customer asks what something costs, and the shop has saved it
+                return
+        draft = self._drafter.draft(asking)
         if draft is None:
             self._repository.skip(token, enquiry, "model unavailable or unusable")
             result.skipped += 1
             return
-        # "are you a person / a robot / an AI?" is answered truthfully by code (owner, 20 Nov 2026), in every language and whatever the greeting setting is: the model's planned words never decide it
+        draft = self._honest(item, draft)
+        reason = self._reason(item, draft, request_held=request_held)
+        if reason in (None, "asked_about_money") and price_hold is not None:   # a price the reply may not tell: held, with its reason, so the owner gets the right button
+            reason = price_hold
+        self._hand_in(token, enquiry, item, draft, reason, result)
+
+    @staticmethod
+    def _honest(item: dict[str, Any], draft: Draft) -> Draft:
+        """"Are you a person / a robot / an AI?" is answered truthfully by code (owner, 20 Nov 2026), in every language and whatever the greeting setting is: the model's planned words never decide it."""
         said, gloss = ensure_honest(str(item.get("text", "")), draft.text, draft.gloss_en, draft.language, str(item.get("business") or "the business"))
-        draft = replace(draft, text=said, gloss_en=gloss)
-        reason = must_hand_over(str(item.get("text", "")), confidence=draft.confidence, model_wants_person=draft.wants_person)
+        return replace(draft, text=said, gloss_en=gloss)
+
+    def _reason(self, item: dict[str, Any], draft: Draft, *, request_held: bool = False, price_answered: bool = False, gst_rates: frozenset[str] = frozenset()) -> str | None:
+        """Why this reply waits for the Owner; None: it may go."""
+        reason = must_hand_over(str(item.get("text", "")), confidence=draft.confidence, model_wants_person=draft.wants_person, price_answered=price_answered)
         if reason is None and request_held:   # the customer asked for a quote or something that is about money: the Owner answers (send-on-request)
             reason = "send_on_request"
         if reason is None and item.get("never_say"):   # a reply with a word this employee never says is held for the owner, not sent
@@ -190,14 +212,87 @@ class AutoReplyRunner:
         if reason is None and self._percent_guard:   # a discount nobody promised: only a figure the owner wrote (notes, approved facts) may be said
             from app import percent_guard
 
-            if percent_guard.violations(draft.text, percent_guard.allowed_from(str(f.get("text") or "") for f in item.get("facts") or [])):
+            if percent_guard.violations(draft.text, percent_guard.allowed_from(str(f.get("text") or "") for f in item.get("facts") or []) | gst_rates):   # (the GST rate the shop saved, set by code)
                 reason = "percent_guard"
-        answer = self._repository.submit(token, enquiry, draft.text, draft.language, draft.gloss_en, reason is not None)
+        return reason
+
+    def _with_prices(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> tuple[bool, str | None]:
+        """(True, None): the message is done with. The customer asks what something costs: code reads the message, the model points at what is meant, and code writes the whole reply from fixed texts and the shop's
+        own saved prices (prices.py). Whatever is not sure goes the way it always did: an ordinary reply without a price, held for the Owner; (False, why) carries the database's reason when the question names a price
+        that may not be told ('gst_not_said', 'gst_unclear', 'two_prices', 'name_silenced', 'wholesale'), else (False, None)."""
+        text, point = str(item.get("text") or ""), getattr(self._drafter, "pick", None)
+        if point is None or not names_a_price(text):   # a price nobody asked for is never said: it is not even read
+            return False, None
+        prices = self._prices(token, item)
+        if not asked(text, prices) or is_identity_question(text):
+            return False, prices.held_for(text)
+        earlier = [str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)]
+        offered = prices.offered(text, *earlier)
+        pick = prices.meant(point(item, offered, prices.closed), offered, text, earlier)
+        chosen = prices.chosen(pick, offered)
+        if chosen:   # "laddu kg entha?" of a laddu saved per piece: that price is not the answer; "Class 5 yearly fee?": only the yearly one (#1854 review)
+            same_unit = prices.in_unit(text, chosen)
+            if same_unit is None:
+                return False, "other_unit"
+            chosen = same_unit
+        reply = prices.reply(text, chosen, general=pick is not None and pick.general, photos=self._has_photos(token, item, chosen))
+        if reply is None or len(reply.text) > MAX_REPLY_CHARS:
+            return False, None
+        if not all(one in self._prices(token, item).entries for one in chosen):   # read once more right before sending: a price, name, unit or GST changed meanwhile (#1854 review)
+            return False, "changed"
+        draft = Draft(reply.text, cast(Language, reply.language), reply.gloss_en, 1.0, False, chosen[0].name[:80] if len({one.name for one in chosen}) == 1 else None)
+        reason = self._reason(item, draft, price_answered=True, gst_rates=frozenset(one.gst for one in chosen if one.gst))
+        self._hand_in(token, enquiry, item, draft, reason, result, priced=reason is None)
+        return True, None
+
+    def _has_photos(self, token: str, item: dict[str, Any], chosen: tuple[Entry, ...]) -> bool:
+        """May the reply offer photos? Only of ONE thing, and only when "send <name> photos" would really be answered with them (send-on-request)."""
+        if self._send_on_request is None or len({(one.name, one.category) for one in chosen}) != 1 or not (item.get("autonomy") or {}).get("may_send_media", True):
+            return False
+        return self._send_on_request.has_photos(token, item, PHOTO_WORDS.replace("{name}", chosen[0].name))
+
+    def _prices(self, token: str, item: dict[str, Any]) -> Prices:
+        """The shop's saved prices; none when the owner turned prices off (for the main assistant, or for the employee that answers), when the database has no such function yet, or when anything could not be read."""
+        read, switches = getattr(self._repository, "price_facts", None), getattr(self._repository, "assistant_switches", None)
+        if read is None or not hasattr(self._repository, "submit_price"):
+            return Prices()
+        from app.employees import apply as employees_apply
+
+        try:
+            tenant = uuid.UUID(str(item["tenant_id"]))
+            if self._employees_on and ("employee" not in item or not employees_apply.may_say_prices(str(item["employee"]))):
+                return Prices()
+            if not item.get("own_switch") and switches is not None and employees_apply.prices_off(switches(token, tenant)):
+                return Prices()
+            return Prices.read(read(token, tenant))
+        except TokenRejected:
+            raise
+        except (KeyError, ValueError, RepositoryError):
+            return Prices()
+
+    def _hand_in(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], draft: Draft, reason: str | None, result: Result, *, priced: bool = False) -> None:
+        """The reply goes to the outbox, held when there is a reason."""
+        answer: dict[str, Any] = {}
+        if priced:
+            try:
+                answer = self._repository.submit_price(token, enquiry, draft.text, draft.language, draft.gloss_en)  # type: ignore[attr-defined]
+            except TokenRejected:
+                raise
+            except RepositoryError as exc:   # the database does not agree, or could not be asked: the Owner sees it first (a reply that did arrive is no longer pending and is not taken twice)
+                logger.warning("autoreply: the reply with a price was not accepted (%s)", exc.__class__.__name__)
+                reason = "asked_about_money"
+        submit_held = getattr(self._repository, "submit_held", None)   # (a test's repository may not have it: then as before)
+        if not answer and reason in HELD and submit_held is not None:   # the database's own word for why a price waits: the app shows its button ('gst_not_said': the shop's one GST question)
+            answer = submit_held(token, enquiry, draft.text, draft.language, draft.gloss_en, reason)
+        answer = answer or self._repository.submit(token, enquiry, draft.text, draft.language, draft.gloss_en, reason is not None)
         message = answer.get("message") or {}
         if answer.get("outcome") != "submitted":
             result.skipped += 1
         elif reason is not None or message.get("status") == "needs_approval":
             result.held += 1
+            why = reason or "flagged"
+            result.held_why[why] = result.held_why.get(why, 0) + 1
+            logger.info("autoreply: a reply is held (%s)", why)
             self._note(token, enquiry, item, draft)
             if self._keep_questions:
                 self._write_down(token, enquiry, item, draft)
