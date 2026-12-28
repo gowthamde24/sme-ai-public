@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Missed calls end to end, through the real app and the real database (28 Dec 2026; part 2 of the connect checks, release A).
 
 With JOBS on, as in production: the Missed calls card connects only with the tick and stores who, when and lead-tick-missed-1; the phone company's missed-call callback (form-encoded, as

@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Google Ads leads end to end, through the real app and the real database (28 Dec 2026; part 1 of the connect checks, release A).
 
 With JOBS on and LEAD_FORM_TEMPLATES absent, as in production: the Google Ads card connects only with the tick and stores who, when and the card's own sentence word; a lead posted to the
@@ -14,7 +15,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from app.lead_sources import form_templates
 from conftest import Stack
 from connect_support import (
     Shop,
@@ -23,6 +23,8 @@ from connect_support import (
     plus00,
     shop_for,
 )
+
+from app.lead_sources import form_templates
 
 TAG = "google_ads"
 WORDING = "Yes, I agree to be called and messaged on WhatsApp by this shop about my enquiry"   # the shop's own question, words that mention a call; NOT our hosted form's sentence
