@@ -7,6 +7,7 @@ import { say, type TodayWords } from "../today/today-words";
 import { badge } from "../visits/styles";
 import { badgesOf, inactiveWord, priceOf, tellWord } from "./catalogue-logic";
 import { Photo } from "./Photo";
+import { PickBox } from "./SelectMode";
 
 /** The words of a closed list in the person's language, else the API's own English label. */
 export const vocab = (words: TodayWords, kind: string, code: string, fallback: string): string => words[`catalogue.${kind}.${code}`] ?? fallback;
@@ -28,6 +29,7 @@ export function ItemCard({ item, href, words, eager = false, edit = null }: { it
   const addPhoto = v6 && cover === null;
   return (
     <li className="relative flex min-w-0 flex-col">
+      <PickBox item={item} />
       <Link
         href={href}
         data-item={item.id}

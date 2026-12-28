@@ -11206,6 +11206,292 @@
    "kn": "reviewed"
   }
  },
+ "catalogue.sel.start": {
+  "en": "Select",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.help": {
+  "en": "Tick up to {n} to send them to a customer.",
+  "te": "కస్టమర్‌కి పంపడానికి {n} వరకు టిక్ చేయండి.",
+  "hi": "ग्राहक को भेजने के लिए {n} तक टिक करें।",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಲು {n} ವರೆಗೆ ಟಿಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.count": {
+  "en": "{n} selected",
+  "te": "{n} ఎంచుకున్నారు",
+  "hi": "{n} चुने गए",
+  "kn": "{n} ಆರಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.send": {
+  "en": "Send to a customer",
+  "te": "కస్టమర్‌కి పంపండి",
+  "hi": "ग्राहक को भेजें",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.max": {
+  "en": "At most {n} at once.",
+  "te": "ఒకేసారి {n} వరకే.",
+  "hi": "एक बार में ज़्यादा से ज़्यादा {n}।",
+  "kn": "ಒಮ್ಮೆಗೆ {n} ವರೆಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.nophoto": {
+  "en": "No photo to send",
+  "te": "పంపడానికి ఫోటో లేదు",
+  "hi": "भेजने के लिए फ़ोटो नहीं है",
+  "kn": "ಕಳುಹಿಸಲು ಫೋಟೋ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.pick": {
+  "en": "Choose {name}",
+  "te": "{name} ని ఎంచుకోండి",
+  "hi": "{name} चुनें",
+  "kn": "{name} ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.title": {
+  "en": "Send to a customer",
+  "te": "కస్టమర్‌కి పంపండి",
+  "hi": "ग्राहक को भेजें",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.plan.one": {
+  "en": "{n} chosen: one photo of each goes in one WhatsApp message, with its name.",
+  "te": "{n} ఎంచుకున్నారు: ప్రతిదాని ఒక ఫోటో, పేరుతో కలిసి ఒక WhatsApp మెసేజ్‌లో వెళ్తుంది.",
+  "hi": "{n} चुने गए: हर एक की एक फ़ोटो नाम के साथ एक WhatsApp मैसेज में जाएगी।",
+  "kn": "{n} ಆರಿಸಲಾಗಿದೆ: ಪ್ರತಿಯೊಂದರ ಒಂದು ಫೋಟೋ ಹೆಸರಿನೊಂದಿಗೆ ಒಂದು WhatsApp ಮೆಸೇಜ್‌ನಲ್ಲಿ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.plan.many": {
+  "en": "{n} chosen: one photo of each, with its name, goes in {m} WhatsApp messages, {per} photos in each, in order.",
+  "te": "{n} ఎంచుకున్నారు: ప్రతిదాని ఒక ఫోటో, పేరుతో, {m} WhatsApp మెసేజ్‌లలో వెళ్తుంది, ఒక్కొక్కదానిలో {per} ఫోటోలు, వరుసగా.",
+  "hi": "{n} चुने गए: हर एक की एक फ़ोटो, नाम के साथ, {m} WhatsApp मैसेज में जाएगी, हर एक में {per} फ़ोटो, क्रम से।",
+  "kn": "{n} ಆರಿಸಲಾಗಿದೆ: ಪ್ರತಿಯೊಂದರ ಒಂದು ಫೋಟೋ, ಹೆಸರಿನೊಂದಿಗೆ, {m} WhatsApp ಮೆಸೇಜ್‌ಗಳಲ್ಲಿ ಹೋಗುತ್ತದೆ, ಒಂದರಲ್ಲಿ {per} ಫೋಟೋ, ಕ್ರಮವಾಗಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.badge": {
+  "en": "Chat open",
+  "te": "చాట్ తెరిచి ఉంది",
+  "hi": "चैट खुली है",
+  "kn": "ಚಾಟ್ ತೆರೆದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.open": {
+  "en": "Their chat is open: the photos can go now.",
+  "te": "వారి చాట్ తెరిచి ఉంది: ఫోటోలు ఇప్పుడే వెళ్లగలవు.",
+  "hi": "उनकी चैट खुली है: फ़ोटो अभी जा सकती हैं।",
+  "kn": "ಅವರ ಚಾಟ್ ತೆರೆದಿದೆ: ಫೋಟೋಗಳು ಈಗ ಹೋಗಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.closed": {
+  "en": "Their chat is older than 24 hours, so photos cannot go on WhatsApp now. Choose another customer, or wait until they write again.",
+  "te": "వారి చాట్ 24 గంటల కంటే పాతది, కాబట్టి ఇప్పుడు WhatsApp లో ఫోటోలు వెళ్లవు. వేరే కస్టమర్‌ని ఎంచుకోండి, లేదా వారు మళ్లీ రాసే వరకు ఆగండి.",
+  "hi": "उनकी चैट 24 घंटे से पुरानी है, इसलिए अभी WhatsApp पर फ़ोटो नहीं जा सकतीं। दूसरा ग्राहक चुनें, या उनके फिर लिखने तक रुकें।",
+  "kn": "ಅವರ ಚಾಟ್ 24 ಗಂಟೆಗಿಂತ ಹಳೆಯದು, ಹಾಗಾಗಿ ಈಗ WhatsApp ನಲ್ಲಿ ಫೋಟೋಗಳು ಹೋಗುವುದಿಲ್ಲ. ಬೇರೆ ಗ್ರಾಹಕರನ್ನು ಆರಿಸಿ, ಅಥವಾ ಅವರು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ಕಾಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.chat.unknown": {
+  "en": "We cannot tell whether their chat is still open. The shop's rules decide when you send.",
+  "te": "వారి చాట్ ఇంకా తెరిచి ఉందో లేదో తెలియదు. పంపినప్పుడు షాప్ నియమాలు నిర్ణయిస్తాయి.",
+  "hi": "हम नहीं जान सकते कि उनकी चैट अभी खुली है या नहीं। भेजते समय दुकान के नियम तय करेंगे।",
+  "kn": "ಅವರ ಚಾಟ್ ಇನ್ನೂ ತೆರೆದಿದೆಯೇ ಎಂದು ತಿಳಿಯಲಿಲ್ಲ. ಕಳುಹಿಸುವಾಗ ಅಂಗಡಿಯ ನಿಯಮಗಳು ನಿರ್ಧರಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.price": {
+  "en": "Add the price",
+  "te": "ధర కూడా చేర్చండి",
+  "hi": "दाम जोड़ें",
+  "kn": "ಬೆಲೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.price.missing": {
+  "en": "No price set for: {names}. They go without a price.",
+  "te": "వీటికి ధర పెట్టలేదు: {names}. ధర లేకుండా వెళ్తాయి.",
+  "hi": "इनका दाम नहीं डाला है: {names}। ये बिना दाम के जाएँगे।",
+  "kn": "ಇವುಗಳಿಗೆ ಬೆಲೆ ಇಟ್ಟಿಲ್ಲ: {names}. ಬೆಲೆ ಇಲ್ಲದೆ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.batch": {
+  "en": "Message {n} of {total}",
+  "te": "మెసేజ్ {n} / {total}",
+  "hi": "मैसेज {n} / {total}",
+  "kn": "ಮೆಸೇಜ್ {n} / {total}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.progress": {
+  "en": "Sent {done} of {total} messages…",
+  "te": "{done} / {total} మెసేజ్‌లు పంపారు…",
+  "hi": "{done} / {total} मैसेज भेजे गए…",
+  "kn": "{done} / {total} ಮೆಸೇಜ್ ಕಳುಹಿಸಲಾಗಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.failed": {
+  "en": "{done} of {total} messages went. The rest did not, and nothing was sent twice.",
+  "te": "{done} / {total} మెసేజ్‌లు వెళ్లాయి. మిగతావి వెళ్లలేదు, ఏదీ రెండుసార్లు వెళ్లలేదు.",
+  "hi": "{done} / {total} मैसेज गए। बाकी नहीं गए, और कुछ भी दो बार नहीं गया।",
+  "kn": "{done} / {total} ಮೆಸೇಜ್ ಹೋದವು. ಉಳಿದವು ಹೋಗಿಲ್ಲ, ಯಾವುದೂ ಎರಡು ಬಾರಿ ಹೋಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.failed.names": {
+  "en": "Not sent yet: {names}. \"Try again\" sends only these.",
+  "te": "ఇంకా పంపనివి: {names}. \"మళ్లీ ప్రయత్నించండి\" ఇవి మాత్రమే పంపుతుంది.",
+  "hi": "अभी नहीं भेजे गए: {names}। \"फिर कोशिश करें\" सिर्फ़ यही भेजेगा।",
+  "kn": "ಇನ್ನೂ ಕಳುಹಿಸಿಲ್ಲ: {names}. \"ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ\" ಇವುಗಳನ್ನು ಮಾತ್ರ ಕಳುಹಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.done": {
+  "en": "All {total} messages are with the shop's rules. Each one says above whether it went, waits, or was held.",
+  "te": "మొత్తం {total} మెసేజ్‌లు షాప్ నియమాల వద్ద ఉన్నాయి. ప్రతిదీ వెళ్లిందా, వేచి ఉందా, ఆపారా అని పైన ఉంది.",
+  "hi": "सभी {total} मैसेज दुकान के नियमों के पास हैं। हर एक ऊपर बताता है कि गया, रुका है, या रोका गया।",
+  "kn": "ಎಲ್ಲಾ {total} ಮೆಸೇಜ್‌ಗಳು ಅಂಗಡಿಯ ನಿಯಮಗಳ ಬಳಿ ಇವೆ. ಪ್ರತಿಯೊಂದೂ ಹೋಯಿತೇ, ಕಾಯುತ್ತಿದೆಯೇ, ತಡೆಯಲಾಗಿದೆಯೇ ಎಂದು ಮೇಲೆ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.go": {
+  "en": "Send",
+  "te": "పంపండి",
+  "hi": "भेजें",
+  "kn": "ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.retry": {
+  "en": "Try again",
+  "te": "మళ్లీ ప్రయత్నించండి",
+  "hi": "फिर कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.back": {
+  "en": "Back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.sel.finish": {
+  "en": "Done",
+  "te": "అయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.send.outbox": {
   "en": "Open the outbox",
   "te": "అవుట్‌బాక్స్ తెరవండి",

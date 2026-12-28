@@ -52,3 +52,9 @@ export type SendActions = {
   search: (query: string) => Promise<LeadSearchOutcome>;
   send: (input: SendInput) => Promise<SendOutcome>;
 };
+
+/** "Select" on the catalogue: the same customer search and send as one item's page, plus which customers have an open chat and whether one chat is open. */
+export type ManyActions = SendActions & {
+  openChats: () => Promise<{ ok: true; ids: string[] }>;
+  windowOf: (leadId: string) => Promise<{ ok: true; state: "open" | "closed" | "unknown" }>;
+};
