@@ -12,7 +12,11 @@ import type { Role } from "../today/types";
 import { card, field, primary, secondary } from "../visits/styles";
 import { CatalogueFiltersSimple } from "./CatalogueFiltersSimple";
 import { FreshPhotos } from "./FreshPhotos";
+import { CategoryBar, type Chip } from "./CategoryBar";
+import type { CategoryActions } from "./ManageCategories";
 import { SelectShell } from "./SelectMode";
+import type { PutActions } from "./SelectLive";
+import type { Categories } from "@/lib/api/categories";
 import { priceText } from "@/lib/chats/photos";
 import type { ManyActions } from "./catalogue-types";
 import { Photo } from "./Photo";
@@ -44,6 +48,8 @@ export type CatalogueViewProps = { /** Design system v6 (DESIGN_V6): the page he
   many?: ManyActions | null;
   /** the Owner or an Admin presses Send: one press sends when the rules allow it */
   sendNow?: boolean;
+  /** the shop's own categories (C1, 998866): chips as a view, the manage window, "Put in a category"; null = not offered (switched off, or the API has none) */
+  cats?: { data: Categories; chips: readonly Chip[]; actions: CategoryActions | null; put: PutActions | null; current: { id: string; name: string } | "none" | null; noneHref: string } | null;
 };
 
 const chipClass = (on: boolean) =>
@@ -59,7 +65,7 @@ function Chip({ href, on, children, words }: { href: string; on: boolean; childr
 }
 
 /** The catalogue page (job BC): search, filters as chips, the photo grid. It only draws what the server read; a catalogue that could not be read says so in its place. */
-export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, paged = false, lead, help, top = null, simple = false, product = false, many = null, sendNow = false }: CatalogueViewProps) {
+export function CatalogueView({ ds = false, title = null, base, words, role, query, items, more, paged = false, lead, help, top = null, simple = false, product = false, many = null, sendNow = false, cats = null }: CatalogueViewProps) {
   const admin = role === "owner" || role === "admin";
   const leadId = lead?.leadId ?? null;
   const link = (q: CatalogueQuery) => hrefFor(base, q, { lead: leadId });
@@ -108,6 +114,23 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
         {lead ? (
           <p data-note="lead" className="rounded-xl bg-surface-2 px-4 py-3 text-base">
             {say(words, "catalogue.picking", { who: lead.label })}
+          </p>
+        ) : null}
+
+        {cats ? <CategoryBar words={words} chips={cats.chips} categories={cats.data} actions={cats.actions} /> : null}
+        {cats?.current ? (
+          <h2 data-part="category-heading" className="m-0 font-display text-2xl font-bold leading-tight text-ink">
+            {cats.current === "none" ? say(words, "catalogue.cat.heading.none") : cats.current.name}
+          </h2>
+        ) : null}
+        {cats?.current && items !== null && items.length === 0 ? (
+          <p data-part="category-empty" className="m-0 flex flex-wrap items-center gap-3 text-base text-muted">
+            {cats.current === "none" ? say(words, "catalogue.cat.none.empty") : say(words, "catalogue.cat.empty", { name: cats.current.name })}
+            {cats.current !== "none" && cats.actions ? (
+              <Link href={cats.noneHref} className={secondary}>
+                {say(words, "catalogue.cat.empty.go")}
+              </Link>
+            ) : null}
           </p>
         ) : null}
 
@@ -227,7 +250,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
             </div>
           )
         ) : (
-          <SelectShell words={words} labels={[say(words, "catalogue.sel.start"), say(words, "catalogue.sel.loading"), say(words, "catalogue.sel.loaderr")]} actions={many} items={items.map((i) => ({ id: i.id, name: i.name, coverId: i.cover?.id ?? null, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? priceText(i.price_paise) : null }))} sendNow={sendNow} outboxHref={`${base}/outbox`}>
+          <SelectShell put={cats?.put ?? null} words={words} labels={[say(words, "catalogue.sel.start"), say(words, "catalogue.sel.loading"), say(words, "catalogue.sel.loaderr")]} actions={many} items={items.map((i) => ({ id: i.id, name: i.name, coverId: i.cover?.id ?? null, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? priceText(i.price_paise) : null }))} sendNow={sendNow} outboxHref={`${base}/outbox`}>
             {simple ? null : <p className="text-sm text-muted" aria-live="polite">
               {partial ? say(words, "catalogue.results.more", { n: items.length }) : say(words, items.length === 1 ? "catalogue.results.one" : "catalogue.results.other", { n: items.length })}
             </p>}

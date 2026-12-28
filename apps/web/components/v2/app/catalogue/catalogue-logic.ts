@@ -18,6 +18,8 @@ export type CatalogueQuery = {
   stock: StockChoice | null;
   /** FILTERS_OPEN: the list view (rows) instead of the photo cards; absent = photos. */
   view?: "list";
+  /** one of the shop's categories (its id) or "none" (items without one); absent = all */
+  category?: string;
 };
 
 export const EMPTY_QUERY: CatalogueQuery = { q: "", fabric: null, colours: [], occasions: [], bands: [], stock: null };
@@ -49,6 +51,7 @@ export function parseQuery(raw: Raw): CatalogueQuery {
     bands: words(raw.band, PRICE_BANDS, 5),
     stock: (STOCK_CHOICES as readonly string[]).includes(stock) ? (stock as StockChoice) : null,
     ...(first(raw.view) === "list" ? { view: "list" as const } : {}),
+    ...(first(raw.category) === "none" || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(first(raw.category)) ? { category: first(raw.category) } : {}),
   };
 }
 
@@ -62,6 +65,7 @@ export function hrefFor(base: string, q: CatalogueQuery, extra: { lead?: string 
   if (q.bands.length) p.set("band", q.bands.join(","));
   if (q.stock) p.set("stock", q.stock);
   if (q.view) p.set("view", q.view);
+  if (q.category) p.set("category", q.category);
   if (extra.lead) p.set("lead", extra.lead);
   if (extra.after) p.set("after", extra.after);
   const s = p.toString();
@@ -99,6 +103,7 @@ export function apiFilters(q: CatalogueQuery, admin: boolean): ItemFilters {
     ...(q.occasions.length ? { occasions: q.occasions } : {}),
     ...(q.bands.length ? { priceBands: q.bands } : {}),
     ...(q.stock === "available" || q.stock === "few_left" ? { inStock: true } : {}),
+    ...(q.category ? { category: q.category } : {}),
     ...(admin ? { includeInactive: true } : {}),
   };
 }

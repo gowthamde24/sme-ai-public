@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 
 import { MAX_SELECTED, type Picked } from "@/lib/catalogue/select-send";
@@ -21,14 +22,24 @@ const holderOf = (id: string): HTMLElement | null => (document.querySelector(`[d
  * Everything of "Select" except its button (planner, 28 Dec 2026, point 9): the ticks, drawn into the cards and rows of the page, the bar ("3 selected · Send to a customer · Cancel") and the send window. It is loaded on the first press of
  * "Select", not with the page: the catalogue route's first-visit JavaScript has a budget. An item without a photo cannot be ticked (there is nothing to send). At most 12.
  */
-export type SelectLiveProps = { words: TodayWords; actions: ManyActions; items: readonly Pickable[]; sendNow?: boolean; outboxHref: string };
+/** "Put in a category" for the ticked items: an existing category (id), a typed name (made when new) or none (null); the answer is one sentence on a refusal. */
+export type PutActions = {
+  categories: readonly { id: string; name: string }[];
+  assign: (to: { id: string } | { name: string } | null, ids: string[]) => Promise<{ ok: true; data: { category: { id: string; name: string } | null; changed: number } } | { ok: false; error: string }>;
+};
+export type SelectLiveProps = { words: TodayWords; actions: ManyActions; items: readonly Pickable[]; sendNow?: boolean; outboxHref: string; put?: PutActions | null };
 
-export function SelectLive({ words, actions, items, sendNow = false, outboxHref }: SelectLiveProps) {
+export function SelectLive({ words, actions, items, sendNow = false, outboxHref, put = null }: SelectLiveProps) {
   // it is loaded because "Select" was pressed: it opens ticking; Cancel (or a finished send) goes back to the plain "Select" button, and this part stays loaded for the next time
   const [selecting, setSelecting] = React.useState(true);
   const [picked, setPicked] = React.useState<Picked[]>([]);
   const [sending, setSending] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
+  const router = useRouter();
+  const [putting, setPutting] = React.useState(false);
+  const [typed, setTyped] = React.useState("");
+  const [putBusy, setPutBusy] = React.useState(false);
+  const [putMsg, setPutMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [, bump] = React.useReducer((n: number) => n + 1, 0);
   // the page can be drawn anew under us (a refresh): find the cards again
   React.useEffect(() => {
@@ -61,6 +72,19 @@ export function SelectLive({ words, actions, items, sendNow = false, outboxHref 
         </button>
       </div>
     );
+  const putIn = async (to: { id: string } | { name: string } | null) => {
+    if (!put || putBusy || picked.length === 0) return;
+    setPutBusy(true);
+    setPutMsg(null);
+    const r = await put.assign(to, picked.map((p) => p.id)).catch(() => ({ ok: false as const, error: say(words, "catalogue.cat.err.down") }));
+    setPutBusy(false);
+    if (!r.ok) return setPutMsg({ ok: false, text: r.error });
+    setPutMsg({ ok: true, text: r.data.category ? say(words, "catalogue.cat.put.done", { n: picked.length, name: r.data.category.name }) : say(words, "catalogue.cat.put.done.none", { n: picked.length }) });
+    setPutting(false);
+    setTyped("");
+    setPicked([]);
+    router.refresh();
+  };
   const barShown = picked.length > 0 && !sending;
   return (
     <>
@@ -93,6 +117,11 @@ export function SelectLive({ words, actions, items, sendNow = false, outboxHref 
             {say(words, "catalogue.sel.count", { n: picked.length })}
             {note ? <span className="ml-2 text-sm font-normal text-muted">{note}</span> : null}
           </p>
+          {put ? (
+            <button type="button" onClick={() => setPutting((v) => !v)} aria-expanded={putting} className={secondary} data-part="select-put">
+              {say(words, "catalogue.cat.put")}
+            </button>
+          ) : null}
           <button type="button" onClick={() => setSending(true)} className={primary} data-part="select-send">
             {say(words, "catalogue.sel.send")}
           </button>
@@ -101,6 +130,32 @@ export function SelectLive({ words, actions, items, sendNow = false, outboxHref 
             <span className="max-md:sr-only">{say(words, "catalogue.sel.cancel")}</span>
           </button>
         </div>
+      ) : null}
+      {putting && put && barShown ? (
+        <div role="dialog" aria-label={say(words, "catalogue.cat.put")} data-part="put-panel" className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+9rem)] z-40 mx-auto flex max-h-[60dvh] w-[min(32rem,calc(100%-1rem))] flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-[var(--v2-shadow)] md:bottom-20">
+          <p className="m-0 text-sm font-semibold">{say(words, "catalogue.cat.put.pick")}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {put.categories.map((c) => (
+              <button key={c.id} type="button" disabled={putBusy} onClick={() => void putIn({ id: c.id })} className={secondary} data-cat-pick={c.id}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => (e.preventDefault(), typed.trim() && void putIn({ name: typed.trim() }))}>
+            <input value={typed} maxLength={60} aria-label={say(words, "catalogue.cat.new")} placeholder={say(words, "catalogue.cat.new")} onChange={(e) => setTyped(e.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-base" />
+            <button type="submit" disabled={putBusy || typed.trim() === ""} className={primary}>
+              {say(words, "catalogue.cat.save")}
+            </button>
+          </form>
+          <button type="button" disabled={putBusy} onClick={() => void putIn(null)} className={`${secondary} self-start`}>
+            {say(words, "catalogue.cat.put.remove")}
+          </button>
+        </div>
+      ) : null}
+      {putMsg ? (
+        <p role={putMsg.ok ? "status" : "alert"} data-part="put-msg" className={`m-0 text-sm font-medium ${putMsg.ok ? "text-green-text" : "text-red-text"}`}>
+          {putMsg.text}
+        </p>
       ) : null}
       {sending ? <SendMany words={words} actions={actions} picked={picked} sendNow={sendNow} outboxHref={outboxHref} onClose={() => setSending(false)} onFinished={onStop} /> : null}
     </>

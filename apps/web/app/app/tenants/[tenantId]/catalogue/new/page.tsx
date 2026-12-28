@@ -3,6 +3,9 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { assignItemCategoryAction } from "../category-actions";
+import { getCategories } from "@/lib/api/categories";
+import { categoryScreens } from "@/lib/screens/flag";
 import { ItemEditor } from "@/components/v2/app/catalogue/ItemEditor";
 import { designV6, jobsScreens, settingsOpen } from "@/lib/screens/flag";
 import type { EditorActions } from "@/components/v2/app/catalogue/catalogue-types";
@@ -53,7 +56,8 @@ export default async function NewCatalogueItemPage({ params }: PageProps<"/app/t
   const itemId = randomUUID();
   // the extra fields of the business (job CL): drawn only when the server can list them
   const fields = formFields(await listCustomFields(user.accessToken, tenantId, "catalogue_item").catch((e) => (e instanceof ApiAuthError ? redirect("/login") : [])), "catalogue_item", lang);
-  const actions: EditorActions = { ...(fields.length > 0 ? { saveCustom: saveItemCustomAction.bind(null, tenantId) } : {}), save: saveItemAction.bind(null, tenantId), remove: removePhotoAction.bind(null, tenantId), reorder: reorderPhotosAction.bind(null, tenantId) };
+  const cats = categoryScreens() === "off" ? null : await getCategories(user.accessToken, tenantId).then((c) => c.items.map((x) => ({ id: x.id, name: x.name }))).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null));
+  const actions: EditorActions = { ...(cats ? { assignCategory: assignItemCategoryAction.bind(null, tenantId) } : {}), ...(fields.length > 0 ? { saveCustom: saveItemCustomAction.bind(null, tenantId) } : {}), save: saveItemAction.bind(null, tenantId), remove: removePhotoAction.bind(null, tenantId), reorder: reorderPhotosAction.bind(null, tenantId) };
   return (
     <main className={pageMain} lang={lang}>
       <p>
@@ -62,7 +66,7 @@ export default async function NewCatalogueItemPage({ params }: PageProps<"/app/t
         </Link>
       </p>
       <h1 className="mb-4 mt-2 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{words["catalogue.new.title"]}</h1>
-      <ItemEditor product={product} v6={designV6()} base={base} itemId={itemId} item={null} role={tenant.role} words={words} simple={jobsScreens() !== "off" && !settingsOpen()} actions={actions} fields={fields} uploadUrl={`${base}/catalogue/${itemId}/photos`} />
+      <ItemEditor categories={cats} product={product} v6={designV6()} base={base} itemId={itemId} item={null} role={tenant.role} words={words} simple={jobsScreens() !== "off" && !settingsOpen()} actions={actions} fields={fields} uploadUrl={`${base}/catalogue/${itemId}/photos`} />
     </main>
   );
 }

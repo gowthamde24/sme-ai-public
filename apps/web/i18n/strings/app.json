@@ -11316,6 +11316,501 @@
    "kn": "draft"
   }
  },
+ "catalogue.cat.field": {
+  "en": "Category",
+  "te": "కేటగిరీ",
+  "hi": "श्रेणी",
+  "kn": "ವರ್ಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.field.none": {
+  "en": "No category",
+  "te": "కేటగిరీ లేదు",
+  "hi": "कोई श्रेणी नहीं",
+  "kn": "ವರ್ಗ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.field.new": {
+  "en": "A new category…",
+  "te": "కొత్త కేటగిరీ…",
+  "hi": "नई श्रेणी…",
+  "kn": "ಹೊಸ ವರ್ಗ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.label": {
+  "en": "Categories",
+  "te": "కేటగిరీలు",
+  "hi": "श्रेणियाँ",
+  "kn": "ವರ್ಗಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.all": {
+  "en": "All {n}",
+  "te": "అన్నీ {n}",
+  "hi": "सभी {n}",
+  "kn": "ಎಲ್ಲಾ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.all.word": {
+  "en": "All",
+  "te": "అన్నీ",
+  "hi": "सभी",
+  "kn": "ಎಲ್ಲಾ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.chip": {
+  "en": "{name} {n}",
+  "te": "{name} {n}",
+  "hi": "{name} {n}",
+  "kn": "{name} {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.none": {
+  "en": "Without a category {n}",
+  "te": "కేటగిరీ లేనివి {n}",
+  "hi": "बिना श्रेणी के {n}",
+  "kn": "ವರ್ಗ ಇಲ್ಲದವು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.none.word": {
+  "en": "Without a category",
+  "te": "కేటగిరీ లేనివి",
+  "hi": "बिना श्रेणी के",
+  "kn": "ವರ್ಗ ಇಲ್ಲದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.more": {
+  "en": "More",
+  "te": "మరిన్ని",
+  "hi": "और",
+  "kn": "ಇನ್ನಷ್ಟು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.add": {
+  "en": "Add a category",
+  "te": "కేటగిరీ చేర్చండి",
+  "hi": "श्रेणी जोड़ें",
+  "kn": "ವರ್ಗ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.manage": {
+  "en": "Edit categories",
+  "te": "కేటగిరీలను మార్చండి",
+  "hi": "श्रेणियाँ बदलें",
+  "kn": "ವರ್ಗಗಳನ್ನು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.heading.none": {
+  "en": "Without a category",
+  "te": "కేటగిరీ లేనివి",
+  "hi": "बिना श्रेणी के",
+  "kn": "ವರ್ಗ ಇಲ್ಲದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.empty": {
+  "en": "Nothing is in {name} yet.",
+  "te": "{name} లో ఇంకా ఏదీ లేదు.",
+  "hi": "{name} में अभी कुछ नहीं है।",
+  "kn": "{name} ನಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.empty.go": {
+  "en": "Put items in it",
+  "te": "దానిలో వస్తువులు పెట్టండి",
+  "hi": "इसमें चीज़ें डालें",
+  "kn": "ಅದರಲ್ಲಿ ವಸ್ತುಗಳನ್ನು ಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.none.empty": {
+  "en": "Every item has a category.",
+  "te": "ప్రతి వస్తువుకి కేటగిరీ ఉంది.",
+  "hi": "हर चीज़ की श्रेणी है।",
+  "kn": "ಪ್ರತಿ ವಸ್ತುವಿಗೂ ವರ್ಗ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.window": {
+  "en": "Your categories",
+  "te": "మీ కేటగిరీలు",
+  "hi": "आपकी श्रेणियाँ",
+  "kn": "ನಿಮ್ಮ ವರ್ಗಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.window.help": {
+  "en": "One list of words for everything you sell. Putting an item in a category never changes its price.",
+  "te": "మీరు అమ్మే ప్రతిదానికి ఒకే పదాల జాబితా. వస్తువును కేటగిరీలో పెట్టడం దాని ధరను మార్చదు.",
+  "hi": "आप जो कुछ बेचते हैं उसके लिए शब्दों की एक सूची। चीज़ को श्रेणी में डालने से उसका दाम नहीं बदलता।",
+  "kn": "ನೀವು ಮಾರುವ ಎಲ್ಲದಕ್ಕೂ ಒಂದೇ ಪದಗಳ ಪಟ್ಟಿ. ವಸ್ತುವನ್ನು ವರ್ಗದಲ್ಲಿ ಇಡುವುದು ಅದರ ಬೆಲೆಯನ್ನು ಬದಲಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.name": {
+  "en": "Name of the category",
+  "te": "కేటగిరీ పేరు",
+  "hi": "श्रेणी का नाम",
+  "kn": "ವರ್ಗದ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.new": {
+  "en": "New category",
+  "te": "కొత్త కేటగిరీ",
+  "hi": "नई श्रेणी",
+  "kn": "ಹೊಸ ವರ್ಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.rename": {
+  "en": "Rename {name}",
+  "te": "{name} పేరు మార్చండి",
+  "hi": "{name} का नाम बदलें",
+  "kn": "{name} ಹೆಸರು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.rename.btn": {
+  "en": "Rename",
+  "te": "పేరు మార్చండి",
+  "hi": "नाम बदलें",
+  "kn": "ಹೆಸರು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.up": {
+  "en": "Move {name} up",
+  "te": "{name} ని పైకి",
+  "hi": "{name} ऊपर करें",
+  "kn": "{name} ಮೇಲಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.down": {
+  "en": "Move {name} down",
+  "te": "{name} ని కిందకి",
+  "hi": "{name} नीचे करें",
+  "kn": "{name} ಕೆಳಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete": {
+  "en": "Delete {name}",
+  "te": "{name} ని తొలగించండి",
+  "hi": "{name} हटाएँ",
+  "kn": "{name} ಅಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete.btn": {
+  "en": "Delete",
+  "te": "తొలగించండి",
+  "hi": "हटाएँ",
+  "kn": "ಅಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete.ask": {
+  "en": "Delete {name}? {n} items will have no category. No item is deleted.",
+  "te": "{name} ని తొలగించాలా? {n} వస్తువులకు కేటగిరీ ఉండదు. ఏ వస్తువూ తొలగించబడదు.",
+  "hi": "{name} हटाएँ? {n} चीज़ों की श्रेणी नहीं रहेगी। कोई चीज़ नहीं हटेगी।",
+  "kn": "{name} ಅಳಿಸಬೇಕೇ? {n} ವಸ್ತುಗಳಿಗೆ ವರ್ಗ ಇರುವುದಿಲ್ಲ. ಯಾವ ವಸ್ತುವೂ ಅಳಿಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete.yes": {
+  "en": "Yes, delete it",
+  "te": "అవును, తొలగించండి",
+  "hi": "हाँ, हटाएँ",
+  "kn": "ಹೌದು, ಅಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put": {
+  "en": "Put in a category",
+  "te": "కేటగిరీలో పెట్టండి",
+  "hi": "श्रेणी में डालें",
+  "kn": "ವರ್ಗದಲ್ಲಿ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.pick": {
+  "en": "Choose a category or type a new one",
+  "te": "కేటగిరీని ఎంచుకోండి లేదా కొత్తది రాయండి",
+  "hi": "श्रेणी चुनें या नई लिखें",
+  "kn": "ವರ್ಗ ಆರಿಸಿ ಅಥವಾ ಹೊಸದನ್ನು ಬರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.remove": {
+  "en": "Take out of its category",
+  "te": "కేటగిరీ నుండి తీసేయండి",
+  "hi": "श्रेणी से निकालें",
+  "kn": "ವರ್ಗದಿಂದ ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.done": {
+  "en": "{n} items put in {name}.",
+  "te": "{n} వస్తువులను {name} లో పెట్టాం.",
+  "hi": "{n} चीज़ें {name} में डाली गईं।",
+  "kn": "{n} ವಸ್ತುಗಳನ್ನು {name} ನಲ್ಲಿ ಇಡಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.done.none": {
+  "en": "{n} items taken out of their category.",
+  "te": "{n} వస్తువులను కేటగిరీ నుండి తీశాం.",
+  "hi": "{n} चीज़ें श्रेणी से निकाली गईं।",
+  "kn": "{n} ವಸ್ತುಗಳನ್ನು ವರ್ಗದಿಂದ ತೆಗೆಯಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.name_taken": {
+  "en": "You already have a category with that name.",
+  "te": "ఆ పేరుతో మీకు ఇప్పటికే కేటగిరీ ఉంది.",
+  "hi": "उस नाम की श्रेणी आपके पास पहले से है।",
+  "kn": "ಆ ಹೆಸರಿನ ವರ್ಗ ನಿಮಗೆ ಈಗಾಗಲೇ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.category_limit": {
+  "en": "You have the most categories allowed ({n}).",
+  "te": "అనుమతించిన గరిష్ట కేటగిరీలు ({n}) మీకు ఉన్నాయి.",
+  "hi": "आपके पास अनुमत श्रेणियाँ ({n}) पूरी हैं।",
+  "kn": "ಅನುಮತಿಸಿದ ಗರಿಷ್ಠ ವರ್ಗಗಳು ({n}) ನಿಮಗೆ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.order_changed": {
+  "en": "The list changed meanwhile. Close this window and open it again.",
+  "te": "ఈ లోపు జాబితా మారింది. ఈ విండోను మూసి మళ్లీ తెరవండి.",
+  "hi": "इस बीच सूची बदल गई। यह विंडो बंद करके फिर खोलें।",
+  "kn": "ಈ ನಡುವೆ ಪಟ್ಟಿ ಬದಲಾಗಿದೆ. ಈ ವಿಂಡೋ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.items_not_set": {
+  "en": "One of the items is gone, so nothing was changed.",
+  "te": "ఒక వస్తువు లేదు, కాబట్టి ఏదీ మారలేదు.",
+  "hi": "एक चीज़ अब नहीं है, इसलिए कुछ नहीं बदला।",
+  "kn": "ಒಂದು ವಸ್ತು ಇಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಬದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.name_too_long": {
+  "en": "A list of yours uses this word and it holds 40 characters at most. Use a shorter name.",
+  "te": "మీ జాబితాలలో ఒకటి ఈ పదాన్ని వాడుతోంది, దానిలో 40 అక్షరాలే పడతాయి. చిన్న పేరు వాడండి.",
+  "hi": "आपकी एक सूची यह शब्द इस्तेमाल करती है और उसमें 40 अक्षर ही आते हैं। छोटा नाम रखें।",
+  "kn": "ನಿಮ್ಮ ಒಂದು ಪಟ್ಟಿ ಈ ಪದವನ್ನು ಬಳಸುತ್ತದೆ, ಅದರಲ್ಲಿ 40 ಅಕ್ಷರಗಳು ಮಾತ್ರ ಹಿಡಿಯುತ್ತವೆ. ಚಿಕ್ಕ ಹೆಸರು ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.invalid": {
+  "en": "Use 1 to 60 characters, and no phone number or e-mail address.",
+  "te": "1 నుండి 60 అక్షరాలు వాడండి, ఫోన్ నంబర్ లేదా ఇ-మెయిల్ వద్దు.",
+  "hi": "1 से 60 अक्षर रखें, फ़ोन नंबर या ई-मेल नहीं।",
+  "kn": "1 ರಿಂದ 60 ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ, ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.forbidden": {
+  "en": "Only the Owner or an Admin can change categories.",
+  "te": "ఓనర్ లేదా అడ్మిన్ మాత్రమే కేటగిరీలను మార్చగలరు.",
+  "hi": "सिर्फ़ ओनर या एडमिन श्रेणियाँ बदल सकते हैं।",
+  "kn": "ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ವರ್ಗಗಳನ್ನು ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.mfa": {
+  "en": "This needs your two-step code first. Sign in again with the code from your authenticator app, then try once more. Nothing was changed.",
+  "te": "దీనికి ముందు మీ రెండు-దశల కోడ్ కావాలి. ఆథెంటికేటర్ యాప్ కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి మళ్లీ ప్రయత్నించండి. ఏదీ మారలేదు.",
+  "hi": "इसके लिए पहले आपका दो-चरण कोड चाहिए। ऑथेंटिकेटर ऐप के कोड से फिर साइन इन करें, फिर कोशिश करें। कुछ नहीं बदला।",
+  "kn": "ಇದಕ್ಕೆ ಮೊದಲು ನಿಮ್ಮ ಎರಡು ಹಂತದ ಕೋಡ್ ಬೇಕು. ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.not_found": {
+  "en": "That category is not there any more. Close this window and open it again.",
+  "te": "ఆ కేటగిరీ ఇక లేదు. ఈ విండోను మూసి మళ్లీ తెరవండి.",
+  "hi": "वह श्रेणी अब नहीं है। यह विंडो बंद करके फिर खोलें।",
+  "kn": "ಆ ವರ್ಗ ಈಗ ಇಲ್ಲ. ಈ ವಿಂಡೋ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.down": {
+  "en": "That did not work just now. Nothing was changed. Please try again.",
+  "te": "ఇప్పుడు అది పని చేయలేదు. ఏదీ మారలేదు. మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी यह नहीं हो पाया। कुछ नहीं बदला। फिर कोशिश करें।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.sel.cancel": {
   "en": "Cancel",
   "te": "రద్దు",
