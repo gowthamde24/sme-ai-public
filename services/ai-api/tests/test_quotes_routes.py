@@ -903,7 +903,7 @@ def test_a_product_name_with_a_joiner_after_an_indic_letter_renders_through_the_
     telugu = "\u0c15\u0c4d\u200d\u0c37 pattu"  # KA, virama, ZWJ, SSA
     w.q.items = [{**w.q.items[0], "name": telugu}, *w.q.items[1:]]
     r = _approve_and_text(w)
-    assert r.status_code == 200 and r.json()["renderer_version"] == "1.2.0"
+    assert r.status_code == 200 and r.json()["renderer_version"] == "1.3.0"
     assert telugu in r.json()["text"].split("\n")
 
 

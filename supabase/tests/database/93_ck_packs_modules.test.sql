@@ -214,6 +214,7 @@ insert into exempt (tbl, why) values
   ('workspace.price_saves', 'the repeat memory of the one save for prices (998865): core for every business type (no module)'),
   ('public.sell_categories', 'the shop''s own categories of what it sells: core for every business type (no module)'),
   ('workspace.price_field_saves', 'the repeat memory of the save of GST and minimum quantity (998869): core for every business type (no module)'),
+  ('public.price_item_links', 'which quote-store product stands for which item (998870): written only by app.quote_prices_follow, which writes nothing unless the quotes and catalogue modules are on'),
   ('public.sell_entries', 'what you sell, the services / courses / properties / price-list styles: core for every business type (the style comes from the pack, no module)'),
   ('integrations.meta_lead_connections', 'Facebook lead ads: the Page a business connected; every business type may receive leads (no module)'), ('integrations.meta_lead_states', 'Facebook lead ads: the one-time sign-in states (no module)'), ('integrations.meta_lead_inbox', 'Facebook lead ads: lead ids waiting to be fetched (no module)'),
   ('integrations.instagram_connections', 'Instagram messages: the account a business connected; every business type may be written to (no module)'), ('integrations.instagram_states', 'Instagram: the one-time sign-in in flight (no module)'),

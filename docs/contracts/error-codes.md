@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (664)
+## Codes (665)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -200,6 +200,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `google_calendar_unavailable` | 502 | google_calendar |  |  | Google did not answer. Try again in a moment. |
 | `google_contacts_refused` | 409 | google_contacts |  |  | Google did not let us read your contacts. Check that you allowed it, and try again. |
 | `google_contacts_try_later` | 503 | google_contacts | yes |  | Google did not answer. Try again in a moment. |
+| `gst_mixed` | 422 | main, quotes |  |  | One quote cannot mix prices with and without GST. |
 | `hand_over_unavailable` | 409 | telephony |  |  | Connecting a caller to your phone is not available yet. |
 | `has_business_records` | 409 | main |  |  | This person has orders, quotes, money or school records, so they cannot be removed as not a customer. |
 | `held_by_support` | 409 | assistant_status, jobs |  |  | Stack19 support paused your assistant. Ask support to resume it. |

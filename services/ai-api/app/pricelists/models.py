@@ -77,6 +77,16 @@ class PreviewItemOut(_ExactTypes):
     breaks: list[BreakOut]
 
 
+class KeptFromItemOut(_Strict):
+    """998870, one price, one place: a file row for a product that stands for a catalogue item or "What you sell" entry is NOT used; the item's own price stays.
+    The screen says: "These prices come from What you sell. Change them there." kept_price_paise is None when the item cannot be quoted now (no row is kept)."""
+
+    name: str
+    sku: str
+    file_price_paise: int
+    kept_price_paise: int | None
+
+
 class PreviewOut(_Strict):
     ok: bool
     parser_version: str
@@ -85,6 +95,7 @@ class PreviewOut(_Strict):
     canonical_hash: str | None
     items: list[PreviewItemOut]
     issues: list[IssueOut]
+    kept_from_items: list[KeptFromItemOut] = []   # 998870: rows of this file the items' own prices will replace (see KeptFromItemOut)
 
 
 class CommitOut(_Strict):
@@ -94,6 +105,7 @@ class CommitOut(_Strict):
     item_count: int
     content_sha256: str
     replayed: bool
+    kept_from_items: list[KeptFromItemOut] = []   # 998870: the file rows the items' own prices replaced (the database's answer)
 
 
 class CurrentRow(_Strict):
@@ -119,4 +131,5 @@ class CurrentVersionOut(VersionOut):
 
 class CurrentOut(_Strict):
     current: CurrentVersionOut | None   # the version in force today (the newest whose day has come); None until a first list is loaded
-    upcoming: VersionOut | None         # a version loaded for a later day, if there is one
+    upcoming: VersionOut | None         # the nearest later day's version (its highest version number), if one was loaded
+    later: list[VersionOut] = []        # every later day loaded, earliest first, each with its highest version number

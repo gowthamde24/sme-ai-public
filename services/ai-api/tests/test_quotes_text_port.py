@@ -79,10 +79,11 @@ def independent_render_hash(version: str, request: dict[str, Any]) -> str:
 
 # The hash of the renderer's inputs INCLUDES its version, so the same request has a different hash under each version:
 #  - 1_0_0: the value this file pinned when 1.0.0 was the only renderer. It is kept so that `independent_render_hash` is proven right against a value that predates it.
-#  - GOLDEN_RENDER_HASH: CHANGED for 1.2.0 (it was the value above). Derived with `independent_render_hash("1.2.0", ...)`, not copied from the renderer's answer; the renderer's answer is asserted equal to it.
+#  - GOLDEN_RENDER_HASH: CHANGED for 1.2.0 (it was the value above) and again for 1.3.0 (998870; under 1.2.0 it was 65a1e2bd...6564). Derived with `independent_render_hash("1.3.0", ...)`, not
+#    copied from the renderer's answer; the renderer's answer is asserted equal to it. Only the version in the hashed payload moved: the golden quote is exclusive with rates that are not 0, so its TEXT is unchanged.
 GOLDEN_RENDER_HASH_1_0_0 = "713c15d77a0b95b5725b7f7112e63b5f70d73f75aa02068ffee42c7466bc850d"
-GOLDEN_RENDER_HASH = "65a1e2bdbd10de6f13ce258b67e035947a5fa453322507e82c99401fb9636564"
-# UNCHANGED on purpose. The golden quote has a NON-ZERO shipping fee (50.00 + 9.00 GST) and no joiner, so 1.2.0 (which only leaves out shipping lines that are zero) and 1.1.0 (which only
+GOLDEN_RENDER_HASH = "5bd2380bc40e92c4a67fc9448fa3c275c6c0733eb4a3bdee0d1b21bd976a6da5"
+# UNCHANGED on purpose. The golden quote has a NON-ZERO shipping fee (50.00 + 9.00 GST), exclusive GST at rates that are not 0 (1.3.0 changes only inclusive and all-zero quotes) and no joiner, so 1.2.0 (which only leaves out shipping lines that are zero) and 1.1.0 (which only
 # allows joiners) print byte for byte what 1.0.0 printed. test_the_golden_text_is_what_every_renderer_version_prints proves it against the frozen modules.
 GOLDEN_TEXT_SHA = "97e1da16db5718d5e14fd736708fcff46e129f9b6643929281ee9bbde18c7624"
 GOLDEN_REQUEST: dict[str, Any] = {
@@ -99,8 +100,8 @@ def fresh_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_the_renderer_loads_and_its_version_is_reviewed() -> None:
-    assert renderer_version() in ALLOWED_RENDERER_VERSIONS == frozenset({"1.2.0"})
-    assert renderer_version() == "1.2.0"
+    assert renderer_version() in ALLOWED_RENDERER_VERSIONS == frozenset({"1.3.0"})
+    assert renderer_version() == "1.3.0"
 
 
 def test_golden_vector_pins_the_renderer_by_value() -> None:
@@ -110,8 +111,8 @@ def test_golden_vector_pins_the_renderer_by_value() -> None:
         out["canonical_hash"] == GOLDEN_RENDER_HASH
         and hashlib.sha256(out["text"].encode()).hexdigest() == GOLDEN_TEXT_SHA
     )
-    assert out["line_count"] == 38 and out["renderer_version"] == "1.2.0"
-    assert out["canonical_hash"] == independent_render_hash("1.2.0", GOLDEN_REQUEST)
+    assert out["line_count"] == 38 and out["renderer_version"] == "1.3.0"
+    assert out["canonical_hash"] == independent_render_hash("1.3.0", GOLDEN_REQUEST)
     lines = out["text"].split("\n")
     assert (
         lines[0] == "Approved quote"
@@ -125,16 +126,16 @@ def test_golden_vector_pins_the_renderer_by_value() -> None:
 
 def test_the_independent_hash_is_right_because_it_reproduces_the_value_pinned_for_1_0_0() -> None:
     assert independent_render_hash("1.0.0", GOLDEN_REQUEST) == GOLDEN_RENDER_HASH_1_0_0
-    assert GOLDEN_RENDER_HASH == independent_render_hash("1.2.0", GOLDEN_REQUEST)
+    assert GOLDEN_RENDER_HASH == independent_render_hash("1.3.0", GOLDEN_REQUEST)
     assert GOLDEN_RENDER_HASH != GOLDEN_RENDER_HASH_1_0_0  # the version is part of what is hashed
 
 
 def test_the_golden_text_is_what_every_renderer_version_prints() -> None:
-    """1.1.0 and 1.2.0 change nothing for a request that has no joiner and no zero shipping line, and the frozen modules still say so."""
+    """1.1.0, 1.2.0 and 1.3.0 change nothing for an exclusive request with rates that are not 0, no joiner and no zero shipping line, and the frozen modules still say so."""
     package = text_port._import()
     texts = {
         v: package.renderer_for(v).render(GOLDEN_REQUEST)["text"]
-        for v in ("1.0.0", "1.1.0", "1.2.0")
+        for v in ("1.0.0", "1.1.0", "1.2.0", "1.3.0")
     }
     assert len(set(texts.values())) == 1
     assert hashlib.sha256(texts["1.0.0"].encode()).hexdigest() == GOLDEN_TEXT_SHA
@@ -202,7 +203,7 @@ def _module_with(monkeypatch: pytest.MonkeyPatch, **attrs: Any) -> None:
 
 
 @pytest.mark.parametrize(
-    "version", ["1.0.0", "1.1.0", "1.0.1", "1.2.1", "1.3.0", "2.0.0", "", None, 1]
+    "version", ["1.0.0", "1.1.0", "1.2.0", "1.0.1", "1.2.1", "1.3.1", "2.0.0", "", None, 1]
 )
 def test_a_version_nobody_reviewed_fails_closed(
     monkeypatch: pytest.MonkeyPatch, version: object
@@ -432,8 +433,8 @@ def test_a_product_name_with_a_joiner_after_an_indic_letter_or_mark_renders(name
     out = render_approved(RESULT, HASH, labelled(name))
     assert name in out["text"].split("\n")  # on a line of its own, joiners intact
     assert any(ch in out["text"] for ch in "\u200c\u200d")
-    assert out["renderer_version"] == "1.2.0" and out["canonical_hash"] == independent_render_hash(
-        "1.2.0",
+    assert out["renderer_version"] == "1.3.0" and out["canonical_hash"] == independent_render_hash(
+        "1.3.0",
         {
             "quote": RESULT,
             "approved": True,
@@ -551,5 +552,5 @@ def test_zero_shipping_changes_only_the_text_never_the_hash_rule() -> None:
         "expected_engine_hash": result["canonical_hash"],
         "display": DISPLAY,
     }
-    assert out["canonical_hash"] == independent_render_hash("1.2.0", request)
-    assert out["line_count"] == 35 and out["renderer_version"] == "1.2.0"
+    assert out["canonical_hash"] == independent_render_hash("1.3.0", request)
+    assert out["line_count"] == 35 and out["renderer_version"] == "1.3.0"

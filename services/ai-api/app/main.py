@@ -1493,6 +1493,9 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
     quote_errors.OwnerApprovalRequiredError: ApiError(
         403, "owner_approval_required", "This quote needs the Owner's approval."
     ),
+    quote_errors.GstMixedError: ApiError(
+        422, "gst_mixed", "One quote cannot mix prices with and without GST."
+    ),
     quote_errors.EnquiryHasRequirementError: ApiError(
         409,
         "enquiry_has_requirement",

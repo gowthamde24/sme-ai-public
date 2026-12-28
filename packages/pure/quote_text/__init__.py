@@ -1,7 +1,8 @@
 """Pure plain-text quote rendering; approval and copying belong to humans.
 
 1.1.0 allows U+200C / U+200D after an Indic letter or mark; 1.2.0 leaves out each shipping line whose
-amount is zero (see VERSIONS.md). Earlier renderers are frozen byte for byte in v1_0_0.py and v1_1_0.py
+amount is zero; 1.3.0 words the GST of a tax-inclusive quote as included and prints no GST line when every
+rate is 0 (see VERSIONS.md). Earlier renderers are frozen byte for byte in v1_0_0.py, v1_1_0.py and v1_2_0.py
 so quotes rendered with them can be re-verified.
 """
 from datetime import date
@@ -12,8 +13,8 @@ import re
 import textwrap
 import unicodedata
 
-RENDERER_VERSION = "1.2.0"
-SUPPORTED_VERSIONS = ("1.0.0", "1.1.0", "1.2.0")
+RENDERER_VERSION = "1.3.0"
+SUPPORTED_VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.3.0")
 MAX_WIDTH = 60
 MAX_STRING = 200
 MAX_LINES = 30
@@ -374,6 +375,14 @@ def _validate(r):
     return traces, mode
 
 
+def no_gst(quote, traces, mode):
+    """True when the quote carries no GST at all: every line's rate is 0, and so is the courier fee's when there is a fee."""
+    if any(traces[("tax." + mode, line["sku"])]["tax_bps"] for line in quote["lines"]):
+        return False
+    freight = traces[("shipping.tax." + mode, None)]
+    return not (freight["fee"] and freight["tax_bps"])
+
+
 def render(request):
     """Render a lane-A-approved engine result; never approve or send anything."""
     try:
@@ -400,7 +409,13 @@ def render(request):
     for label, key in (("Seller", "seller_name"), ("Customer", "customer_name"),
                        ("Reference", "quote_ref"), ("Issued", "issued_on"), ("Valid until", "valid_until")):
         display(label + ": " + _safe(d[key]))
-    display("Prices include GST" if mode == "inclusive" else "Prices exclude GST")
+    t = q["totals"]
+    # 1.3.0: no GST at all (every line's rate is 0, and the courier fee's when there is one): not one GST line is printed.
+    # A tax-inclusive quote says the GST is included (it is part of the price, never added on top); an exclusive one prints as 1.2.0.
+    gst = not no_gst(q, traces, mode)
+    included = mode == "inclusive"
+    if gst:
+        display("Prices include GST" if included else "Prices exclude GST")
     for line in q["lines"]:
         display("")
         display(_safe(d["line_labels"][line["sku"]]))
@@ -408,23 +423,25 @@ def render(request):
         if line["discount"]:
             amount("Discount (" + rate(traces[("discount.ceiling", line["sku"])]["discount_bps"]) + ")", line["discount"])
         amount("Net", line["net"])
-        amount("GST (" + rate(traces[("tax." + mode, line["sku"])]["tax_bps"]) + ")", line["tax"])
+        if gst:
+            amount(("GST included (" if included else "GST (") + rate(traces[("tax." + mode, line["sku"])]["tax_bps"]) + ")", line["tax"])
         amount("Line total", line["gross"])
     display("")
-    t = q["totals"]
     amount("Merchandise subtotal", t["subtotal"])
     if t["discount"]:
         amount("Discounts", t["discount"])
     amount("Merchandise net", t["net"])
-    amount("GST on merchandise", t["item_tax"])
+    if gst:
+        amount("GST included in merchandise" if included else "GST on merchandise", t["item_tax"])
     # A shipping line whose own amount is zero is left out (a business with no courier has none).
     if t["shipping"]:
         amount("Shipping net", t["shipping"])
-    if t["shipping_tax"]:
-        amount("GST on shipping (" + rate(traces[("shipping.tax." + mode, None)]["tax_bps"]) + ")", t["shipping_tax"])
+    if t["shipping_tax"] and gst:
+        amount(("GST included in shipping (" if included else "GST on shipping (") + rate(traces[("shipping.tax." + mode, None)]["tax_bps"]) + ")", t["shipping_tax"])
     if t["shipping_gross"]:
         amount("Shipping total", t["shipping_gross"])
-    amount("GST total", t["tax"])
+    if gst:
+        amount("GST included in total" if included else "GST total", t["tax"])
     amount("Grand total", t["total"])
     if "payment_terms" in q:
         terms = q["payment_terms"]

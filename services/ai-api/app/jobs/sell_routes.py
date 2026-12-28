@@ -17,6 +17,7 @@ from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from app import gst_fields
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.catalogue.service import category_args
 from app.errors import ApiError, not_found
@@ -63,7 +64,14 @@ def _style(raw: str) -> str:
 @router.get("")
 def list_entries(ctx: AnyMember, jobs: JobsDep, style: Style, limit: Annotated[int, Query(ge=1, le=50)] = 50, cursor: Annotated[str | None, Query(max_length=120)] = None, category: str | None = None) -> JSONResponse:
     only = category_args(category)
-    out = _store(jobs).list(ctx.principal.token, ctx.tenant.id, style, limit, cursor, *([only] if only else []))
+    store = _store(jobs)
+    out = store.list(ctx.principal.token, ctx.tenant.id, style, limit, cursor, *([only] if only else []))
+    # 998870: each entry carries its saved GST answers (gst_bps, gst_included, min_qty; null = not answered), read with the caller's token
+    items = [i for i in (out.get("items") or []) if isinstance(i, dict)] if isinstance(out, dict) else []
+    rows = getattr(store, "rows", None)
+    gst = gst_fields.read(rows, ctx.principal.token, ctx.tenant.id, "sell_entries", [str(i.get("id")) for i in items]) if callable(rows) and items else {}
+    for i in items:
+        i.update(gst.get(str(i.get("id")), gst_fields.blank()))
     return JSONResponse(out, headers={"Cache-Control": "private, no-cache"})
 
 

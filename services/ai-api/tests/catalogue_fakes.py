@@ -56,6 +56,9 @@ class FakeCatalogue:
         self.raise_next: Exception | None = None
         self.nothing_to_undo = False
         self.undo_to: int | None = None
+        # 998870: what the database answers about the quote store after a successful price or GST save
+        self.quotes_updated = False
+        self.quotes_missing: list[dict[str, Any]] = []
 
     def _log(self, name: str, token: str, args: dict[str, Any]) -> None:
         self.calls.append((name, token, args))
@@ -151,20 +154,26 @@ class FakeCatalogue:
         self._log("prices_set", token, {"p_request_id": str(request_id), "p_items": items})
         bad = [i for i in items if i["kind"] == "catalogue" and i["id"] not in self.items]
         rows = [{**i, "result": ("refused" if i in bad else "not_saved") if bad else "saved", **({"reason": "not_found"} if i in bad else {})} for i in items]
-        return {"request_id": str(request_id), "replayed": False, "quotes_updated": False, "ok": not bad, "items": rows}
+        out = {"request_id": str(request_id), "replayed": False, "quotes_updated": self.quotes_updated and not bad, "ok": not bad, "items": rows}
+        return out if bad else out | {"quotes_missing": self.quotes_missing}
 
     def price_quote_fields_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]:
         self._log("price_quote_fields_set", token, {"p_request_id": str(request_id), "p_items": items})
         bad = [i for i in items if i["kind"] == "catalogue" and i["id"] not in self.items]
         rows = [{**i, "result": ("refused" if i in bad else "not_saved") if bad else "saved", **({"reason": "not_found"} if i in bad else {})} for i in items]
-        return {"request_id": str(request_id), "replayed": False, "ok": not bad, "items": rows}
+        out = {"request_id": str(request_id), "replayed": False, "quotes_updated": self.quotes_updated and not bad, "ok": not bad, "items": rows}
+        return out if bad else out | {"quotes_missing": self.quotes_missing}
 
     def prices_gst_shop(self, token: str, tenant_id: uuid.UUID, preview: bool, gst_included: bool | None, gst_bps: int | None, replace_answered: bool = False) -> dict[str, Any]:
         self._log("prices_gst_shop", token, {"p_preview": preview, "p_gst_included": gst_included, "p_gst_bps": gst_bps, "p_replace_answered": replace_answered})
         if gst_included is False and gst_bps is None:
             return {"ok": False, "reason": "rate_needed", "preview": preview}
         counts = {"ok": True, "preview": preview, "replace_answered": replace_answered, "catalogue": len(self.items), "entries": 0, "lists": 0, "list_prices": 0, "already_answered": 0}
-        return counts if preview else counts | {"changed": {"catalogue": len(self.items), "entries": 0, "lists": 0}}
+        return counts if preview else counts | {"changed": {"catalogue": len(self.items), "entries": 0, "lists": 0}, "quotes_updated": self.quotes_updated, "quotes_missing": self.quotes_missing}
+
+    def prices_gst_summary(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self._log("prices_gst_summary", token, {"p_tenant_id": str(tenant_id)})
+        return {"included": len(self.items), "extra": 0, "none": 0, "not_answered": 0, "unclear": 0, "answer": {"kind": "included", "gst_bps": None} if self.items else None}
 
     def undo_price(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]:
         self._log("catalogue_price_undo", token, {"p_item_id": str(item_id)})

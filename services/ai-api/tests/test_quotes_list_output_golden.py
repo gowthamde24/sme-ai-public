@@ -10,7 +10,10 @@ The clock is FROZEN at 2026-10-09 12:00 UTC (17:30 in India) while the calls are
 on 2026-10-09, so without a frozen clock this test failed on every other day.
 
 Job AD (D3b, deliberate): the two LISTS (`list_all`, `list_enquiry`) gained `customer` and `city` (the lead's company name and city, for the quotes screen); the golden was
-regenerated for exactly those two and every other body is byte-identical to the slice-2 capture."""
+regenerated for exactly those two and every other body is byte-identical to the slice-2 capture.
+
+998870 (deliberate): the customer text is rendered by quote_text 1.3.0; for this exclusive quote its TEXT is byte-identical, only `renderer_version` ("1.2.0" -> "1.3.0") and the
+renderer's `canonical_hash` (which carries the version) changed in the two bodies that hold the text (`approve`, `text`); nothing else was regenerated."""
 
 # ruff: noqa: E501
 

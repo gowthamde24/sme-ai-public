@@ -31,6 +31,10 @@ class ListRepository:
     def lists(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "sell_lists_list", {"p_tenant_id": str(tenant_id)})
 
+    def table_rows(self, token: str, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
+        """A plain read with the caller's token (998870: the lists' GST answers for the price page)."""
+        return self._rpc.rows(token, path, params)
+
     def get(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "sell_list_get", {"p_tenant_id": str(tenant_id), "p_id": str(list_id)})
 

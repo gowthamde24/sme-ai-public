@@ -106,6 +106,10 @@ class ItemBase(_Strict):
     assistant_may_tell: bool = True
     # the shop's own category, or none; set through POST /categories/assign
     category: CategoryRef | None = None
+    # the saved GST answers (998869; null = not answered): the rate in basis points, whether the price includes GST, the smallest quantity sold at this price
+    gst_bps: int | None = None
+    gst_included: bool | None = None
+    min_qty: int | None = None
     photo_count: int
     created_at: datetime
     updated_at: datetime

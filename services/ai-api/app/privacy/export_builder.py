@@ -35,7 +35,7 @@ PAGE = 1000
 WORKSPACE_TABLES: tuple[str, ...] = (
     "companies", "contacts", "products", "leads", "opportunities", "lead_labels", "lead_touches", "consent_events",
     "enquiries", "requirements", "requirement_fields", "requirement_line_picks",
-    "price_lists", "price_list_versions", "price_list_items", "price_list_breaks", "item_types",
+    "price_lists", "price_list_versions", "price_list_items", "price_list_breaks", "price_item_links", "item_types",
     "quote_policy_versions", "quotes", "quote_lines", "order_policy_versions", "orders", "order_events",
     "followup_policy_versions", "followup_drafts", "question_drafts", "call_requests",
     "outbox_settings", "outbox_messages", "outbox_message_media", "outbox_events",

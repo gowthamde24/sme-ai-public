@@ -20,6 +20,7 @@ from app.pricelists.models import (
     CurrentRow,
     CurrentVersionOut,
     IssueOut,
+    KeptFromItemOut,
     PreviewItemOut,
     PreviewOut,
     VersionOut,
@@ -96,6 +97,7 @@ def _build(
                     )
                 )
     issues.sort(key=lambda i: (i.row, i.column or "", i.code))
+    kept = kept_from_items(repo, token, tenant, items, catalog) if items and not issues else []
     out = PreviewOut(
         ok=not issues,
         parser_version=csv_port.parser_version(),
@@ -104,8 +106,23 @@ def _build(
         canonical_hash=parsed["canonical_hash"] if not issues else None,
         items=items if not parsed["errors"] else [],
         issues=issues,
+        kept_from_items=kept,
     )
     return out, catalog
+
+
+def kept_from_items(repo: PriceListRepository, token: str, tenant: uuid.UUID, items: list[PreviewItemOut], catalog: dict[str, Product]) -> list[KeptFromItemOut]:
+    """998870, one price, one place: the file rows for products that stand for a catalogue item or entry; the database keeps the item's own row (the newest version's)
+    and does not use these. ONE function for the preview and the commit, so both say the same. (The database's own answer does not carry them: the live API's strict
+    commit model must keep reading it.)"""
+    newest = repo.version_in_force(token, tenant, date.max)   # the newest day, then the highest version number: the version the database copies the linked rows from
+    linked = repo.linked_prices(token, tenant, uuid.UUID(str(newest["id"])) if newest else None)
+    out: list[KeptFromItemOut] = []
+    for it in items:
+        prod = catalog.get(it.sku)
+        if prod is not None and prod.id in linked:
+            out.append(KeptFromItemOut(name=prod.name, sku=it.sku, file_price_paise=it.unit_price_paise, kept_price_paise=linked[prod.id]))
+    return out
 
 
 def _analyse(
@@ -164,6 +181,7 @@ def commit(
                 ],
             }
         )
+    kept = kept_from_items(repo, token, tenant, checked.items, catalog)
     done = repo.create_version(
         token,
         {
@@ -173,27 +191,24 @@ def commit(
             "p_items": payload,
         },
     )
-    return CommitOut.model_validate(done)
+    return CommitOut.model_validate({**done, "kept_from_items": [k.model_dump() for k in kept]})
 
 
 SAMPLE_ROWS = 5
 
 
 def current(repo: Any, token: str, tenant_id: uuid.UUID, today: date) -> CurrentOut:
-    """What is loaded: the version in force today (the newest whose day has come) with its first rows, and the next one if a later day was loaded."""
-    rows = repo.list_versions(token, tenant_id, 20)
-    parsed: list[tuple[date, dict[str, Any]]] = []
-    for r in rows:
-        try:
-            parsed.append((date.fromisoformat(str(r["effective_from"])), r))
-        except (KeyError, ValueError):
-            continue
-    in_force = next((r for d, r in parsed if d <= today), None)
-    later = [r for d, r in parsed if d > today]
+    """What is loaded: the version in force today, read DIRECTLY (the newest day on or before today, then the highest version number: the rule quotes use), with its first
+    rows; and for every later day loaded its highest version number. (998870: a shop that saves prices often has many versions; reading "the 20 newest" lost today's.)"""
+    in_force = repo.version_in_force(token, tenant_id, today)
+    later: list[dict[str, Any]] = []
+    for r in repo.later_versions(token, tenant_id, today, 1000):
+        if not later or str(later[-1]["effective_from"]) != str(r["effective_from"]):
+            later.append(r)   # the first row of a day is its highest version number
     def head(r: dict[str, Any]) -> dict[str, Any]:
         return {"version_id": r["id"], "version_no": r["version_no"], "effective_from": r["effective_from"], "item_count": r["item_count"], "created_at": str(r["created_at"])}
     current_out = None
     if in_force is not None:
         sample = [{k: row[k] for k in ("sku", "name", "sale_unit", "unit_price_paise", "minimum_order_quantity", "tax_bps")} for row in repo.list_version_rows(token, tenant_id, uuid.UUID(str(in_force["id"])), SAMPLE_ROWS)]
         current_out = CurrentVersionOut(**head(in_force), sample=[CurrentRow(**x) for x in sample])
-    return CurrentOut(current=current_out, upcoming=VersionOut(**head(later[-1])) if later else None)
+    return CurrentOut(current=current_out, upcoming=VersionOut(**head(later[0])) if later else None, later=[VersionOut(**head(r)) for r in later])

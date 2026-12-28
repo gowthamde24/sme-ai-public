@@ -6,6 +6,7 @@ catalog the service reads and records what the service writes, so the tests can 
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Any
 
 from app.pricelists.repository import Product
@@ -65,3 +66,20 @@ class FakePriceLists:
     def list_version_rows(self, token: str, tenant_id: uuid.UUID, version_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
         self.tokens.append(token)
         return [dict(r) for r in getattr(self, "stored_rows", [])][:limit]
+
+    def _all_versions(self) -> list[dict[str, Any]]:
+        return [dict(v) for v in getattr(self, "stored_versions", [])]
+
+    def version_in_force(self, token: str, tenant_id: uuid.UUID, today: date) -> dict[str, Any] | None:
+        self.tokens.append(token)
+        rows = [v for v in self._all_versions() if date.fromisoformat(str(v["effective_from"])) <= today]
+        return max(rows, key=lambda v: (str(v["effective_from"]), int(v["version_no"])), default=None)
+
+    def later_versions(self, token: str, tenant_id: uuid.UUID, today: date, limit: int) -> list[dict[str, Any]]:
+        self.tokens.append(token)
+        rows = [v for v in self._all_versions() if date.fromisoformat(str(v["effective_from"])) > today]
+        return sorted(rows, key=lambda v: (str(v["effective_from"]), -int(v["version_no"])))[:limit]
+
+    def linked_prices(self, token: str, tenant_id: uuid.UUID, version_id: uuid.UUID | None) -> dict[uuid.UUID, int | None]:
+        self.tokens.append(token)
+        return dict(getattr(self, "linked", {}))
