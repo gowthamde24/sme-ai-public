@@ -154863,6 +154863,149 @@
    "kn": "reviewed"
   }
  },
+ "chats6.ending": {
+  "en": "Customer …{n}",
+  "te": "కస్టమర్ …{n}",
+  "hi": "ग्राहक …{n}",
+  "kn": "ಗ್ರಾಹಕರು …{n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.sub.waits": {
+  "en": "WhatsApp and website messages · automatic replies are switched off, so messages wait for you",
+  "te": "WhatsApp, వెబ్‌సైట్ మెసేజ్‌లు · ఆటోమేటిక్ జవాబులు ఆఫ్‌లో ఉన్నాయి, మెసేజ్‌లు మీ కోసం వేచి ఉంటాయి",
+  "hi": "WhatsApp और वेबसाइट के मैसेज · अपने आप जवाब देना बंद है, मैसेज आपके इंतज़ार में रहते हैं",
+  "kn": "ವಾಟ್ಸಾಪ್, ವೆಬ್‌ಸೈಟ್ ಮೆಸೇಜಸ್ · ತಾನಾಗಿ ಉತ್ತರಿಸುವುದು ಆಫ್ ಆಗಿದೆ, ಮೆಸೇಜಸ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.sub.shopoff": {
+  "en": "WhatsApp and website messages · automatic sending is off for your business, so messages wait for you to approve",
+  "te": "WhatsApp, వెబ్‌సైట్ మెసేజ్‌లు · మీ బిజినెస్‌కి ఆటోమేటిక్ సెండింగ్ ఆఫ్‌లో ఉంది, మెసేజ్‌లు మీ OK కోసం వేచి ఉంటాయి",
+  "hi": "WhatsApp और वेबसाइट के मैसेज · आपके बिज़नेस में अपने आप भेजना बंद है, मैसेज आपकी मंज़ूरी का इंतज़ार करते हैं",
+  "kn": "ವಾಟ್ಸಾಪ್, ವೆಬ್‌ಸೈಟ್ ಮೆಸೇಜಸ್ · ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ನಲ್ಲಿ ತಾನಾಗಿ ಕಳುಹಿಸುವುದು ಆಫ್ ಆಗಿದೆ, ಮೆಸೇಜಸ್ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.add": {
+  "en": "Add photos",
+  "te": "ఫోటోలు జోడించండి",
+  "hi": "फ़ोटो जोड़ें",
+  "kn": "ಫೋಟೋಗಳನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.items": {
+  "en": "From what you sell",
+  "te": "మీరు అమ్మే వాటి నుండి",
+  "hi": "आप जो बेचते हैं उसमें से",
+  "kn": "ನೀವು ಮಾರುವುದರಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.device": {
+  "en": "From this device",
+  "te": "ఈ డివైస్ నుండి",
+  "hi": "इस डिवाइस से",
+  "kn": "ಈ ಸಾಧನದಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.pick": {
+  "en": "Choose up to {n} items. One photo of each goes with its name.",
+  "te": "{n} వరకు ఎంచుకోండి. ప్రతిదాని ఒక ఫోటో, పేరుతో కలిసి వెళ్తుంది.",
+  "hi": "{n} तक चुनें। हर एक की एक फ़ोटो उसके नाम के साथ जाएगी।",
+  "kn": "{n} ವರೆಗೆ ಆರಿಸಿ. ಪ್ರತಿಯೊಂದರ ಒಂದು ಫೋಟೋ ಹೆಸರಿನೊಂದಿಗೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.price": {
+  "en": "Show the price too",
+  "te": "ధర కూడా చూపించండి",
+  "hi": "दाम भी दिखाएँ",
+  "kn": "ಬೆಲೆಯನ್ನೂ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.max": {
+  "en": "At most {n} photos go in one message.",
+  "te": "ఒక మెసేజ్‌లో {n} ఫోటోలు మాత్రమే వెళ్తాయి.",
+  "hi": "एक मैसेज में ज़्यादा से ज़्यादा {n} फ़ोटो जाती हैं।",
+  "kn": "ಒಂದು ಮೆಸೇಜ್‌ನಲ್ಲಿ {n} ಫೋಟೋಗಳು ಮಾತ್ರ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.none": {
+  "en": "None of your items has a photo yet. Add photos to an item first.",
+  "te": "ఇంకా ఏ వస్తువుకీ ఫోటో లేదు. ముందు ఒక వస్తువుకి ఫోటో జోడించండి.",
+  "hi": "अभी किसी चीज़ की फ़ोटो नहीं है। पहले किसी चीज़ में फ़ोटो जोड़ें।",
+  "kn": "ಇನ್ನೂ ಯಾವುದಕ್ಕೂ ಫೋಟೋ ಇಲ್ಲ. ಮೊದಲು ಒಂದು ವಸ್ತುವಿಗೆ ಫೋಟೋ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.loading": {
+  "en": "Loading your items…",
+  "te": "మీ వస్తువులు వస్తున్నాయి…",
+  "hi": "आपकी चीज़ें आ रही हैं…",
+  "kn": "ನಿಮ್ಮ ವಸ್ತುಗಳು ಬರುತ್ತಿವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.remove": {
+  "en": "Take {name} out",
+  "te": "{name} ని తీసివేయండి",
+  "hi": "{name} हटाएँ",
+  "kn": "{name} ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.done": {
+  "en": "Done",
+  "te": "అయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.empty.text.nowa": {
   "en": "When a customer messages your business, the chat will show up here, with your assistant's replies.",
   "te": "కస్టమర్ మీ బిజినెస్‌కి మెసేజ్ చేసినప్పుడు, చాట్ ఇక్కడ కనిపిస్తుంది, మీ అసిస్టెంట్ జవాబులతో పాటు.",
@@ -180071,6 +180214,28 @@
   "te": "మెసేజ్ డిలీట్ చేశారు",
   "hi": "मैसेज डिलीट किया गया",
   "kn": "ಮೆಸೇಜ್ ಡಿಲೀಟ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.unsupported": {
+  "en": "A message we cannot show here. Open it on your phone.",
+  "te": "ఇక్కడ చూపించలేని మెసేజ్. మీ ఫోన్‌లో తెరిచి చూడండి.",
+  "hi": "ऐसा मैसेज जो यहाँ नहीं दिख सकता। अपने फ़ोन पर खोलकर देखें।",
+  "kn": "ಇಲ್ಲಿ ತೋರಿಸಲಾಗದ ಮೆಸೇಜ್. ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ತೆರೆದು ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.unsupported.short": {
+  "en": "A message we cannot show here",
+  "te": "ఇక్కడ చూపించలేని మెసేజ్",
+  "hi": "यहाँ न दिखने वाला मैसेज",
+  "kn": "ಇಲ್ಲಿ ತೋರಿಸಲಾಗದ ಮೆಸೇಜ್",
   "status": {
    "te": "draft",
    "hi": "draft",

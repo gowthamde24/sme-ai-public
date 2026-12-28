@@ -5,13 +5,13 @@ import { getLang } from "@/i18n/get-lang";
 import { readQueuedAndHello } from "@/lib/api/chat-queue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { fetchCustomerHead } from "@/lib/api/customer-timeline";
-import { listOutboxApprovals, type OutboxMessage } from "@/lib/api/outbox";
+import { getOutboxSettings, listOutboxApprovals, type OutboxMessage } from "@/lib/api/outbox";
 import { settle } from "@/lib/api/part";
 import { getThread, listChatTemplates, listConversations } from "@/lib/api/whatsapp";
 import { readWhatsappLink } from "@/lib/chats/whatsapp-link";
 import { readHistory } from "@/lib/chats/history";
 import { readOffList, switchOn } from "@/lib/chats/assistant-switch";
-import { assistantOn, parseChatFilter } from "@/lib/chats/handling";
+import { assistantOn, parseChatFilter, replyMode } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
 import { nameToEdit } from "@/lib/names/edit-name";
 import { mayEditName } from "@/lib/names/may-edit";
@@ -24,7 +24,7 @@ import { sourceWords } from "../customers/[leadId]/customer-logic";
 import { editContactNameAction } from "../edit-name-actions";
 import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction } from "../outbox/outbox-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
-import { markReadAction, replyAction, replyStateAction, sendTemplateAction } from "./actions";
+import { listPhotoItemsAction, markReadAction, replyAction, replyStateAction, replyWithPhotosAction, sendTemplateAction } from "./actions";
 import { checkNotCustomerAction, confirmCustomerAction, markNotCustomerAction } from "./customer-actions";
 import { cancelQueuedAction, helloAgainAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 import { setChatAssistantAction } from "./v6-actions";
@@ -50,7 +50,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
   const asked = o.leadId && isCanonicalUuid(o.leadId) ? o.leadId : null;
   const decider = role === "owner" || role === "admin";
 
-  const [list, approvals, off] = await Promise.all([settle(() => listConversations(token, tenantId, { limit: 50, before })), decider ? settle(() => listOutboxApprovals(token, tenantId, { limit: 50 })) : Promise.resolve(null), readOffList()]);
+  const [list, approvals, off, sending] = await Promise.all([settle(() => listConversations(token, tenantId, { limit: 50, before })), decider ? settle(() => listOutboxApprovals(token, tenantId, { limit: 50 })) : Promise.resolve(null), readOffList(), settle(() => getOutboxSettings(token, tenantId))]);
   const waitingBy = new Map<string, OutboxMessage>();
   if (approvals?.ok)
     for (const m of approvals.data.items)
@@ -59,7 +59,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source.", "ename."], ["dta.btn.working", "palette.close"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "outbox.autooff", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source.", "ename."], ["dta.btn.working", "palette.close"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;
@@ -116,6 +116,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
           reply: replyAction.bind(null, tenantId, leadId),
           replyState: replyStateAction.bind(null, tenantId),
           sendTemplate: sendTemplateAction.bind(null, tenantId, leadId),
+          photoItems: writer ? listPhotoItemsAction.bind(null, tenantId) : null,
+          replyPhotos: writer ? replyWithPhotosAction.bind(null, tenantId, leadId) : null,
           markRead: markReadAction.bind(null, tenantId, leadId),
           approve: approveFromOutboxAction.bind(null, tenantId),
           reject: rejectFromOutboxAction.bind(null, tenantId),
@@ -149,6 +151,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
       customer={customer}
       help={helpTipFor(lang, base, "chats", true)}
       connectHref={`${base}/integrations/whatsapp`}
+      replyMode={replyMode(sending.ok ? sending.data : null, list.ok ? list.data.conversations : [])}
+      settingsHref={role === "owner" ? `${base}/settings?section=agent` : null}
     />
   );
 }

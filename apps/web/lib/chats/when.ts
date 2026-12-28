@@ -13,5 +13,8 @@ export function goesWhen(goesAt: string, now: number = Date.now()): { day: "toda
   return { day: d === day(now) ? "today" : d === day(now + 86_400_000) ? "tomorrow" : "later", time };
 }
 
+/** A message WhatsApp does not pass on (the API's kind, or the placeholder text "[unsupported]"): never shown raw; the screens say what it is. */
+export const isUnsupported = (kind: string | null | undefined, text: string | null | undefined): boolean => kind === "unsupported" || /^\s*\[unsupported\]\s*$/i.test(text ?? "");
+
 /** A message the customer deleted: the API's kind, or the placeholder texts (from before the kind: "[revoke]"). */
 export const isDeleted = (kind: string | null | undefined, text: string | null | undefined): boolean => kind === "deleted" || /^\s*\[(revoke|message deleted)\]\s*$/i.test(text ?? "");

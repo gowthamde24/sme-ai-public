@@ -64,6 +64,17 @@ export function senderKey(m: Pick<ThreadItem, "direction" | "by" | "byYou">, sen
   }
 }
 
+/**
+ * What the page may say about who answers (planner, 28 Dec 2026, honesty): "waits" = automatic replies are off on the platform (the API's `auto_reply_available` is false on every chat, or the sending switch is off): every message waits for the owner;
+ * "shopoff" = the platform answers but this business' own switch is off (the Owner can switch it on in Settings); "normal" = the assistant answers and the owner approves what matters. A part that could not be read says nothing new ("normal" only when nothing says otherwise).
+ */
+export type ReplyMode = "normal" | "waits" | "shopoff";
+export function replyMode(settings: { platform_switch_on: boolean; auto_send_enabled: boolean } | null, rows: readonly { autoReplyAvailable?: boolean }[]): ReplyMode {
+  if (settings && settings.platform_switch_on && !settings.auto_send_enabled) return "shopoff";
+  if (settings?.platform_switch_on === false) return "waits";
+  return rows.length > 0 && !rows.some((r) => r.autoReplyAvailable === true) ? "waits" : "normal";
+}
+
 /** The assistant's switch for one chat: the owner's choice (kept in the browser's cookie while the API has no way to save it) wins over what the API says; no word anywhere = on. */
 export function assistantOn(apiSays: boolean | null | undefined, offHere: readonly string[], leadId: string): boolean {
   if (offHere.includes(leadId)) return false;

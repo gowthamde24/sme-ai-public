@@ -34,7 +34,9 @@ import type { QueueActions } from "./queue/QueueComposer";
 import { NEVER_MADE } from "./queue/queue-model";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../whatsapp/wa-model";
 import { nightLine } from "../../whatsapp/night-line";
-import { isDeleted } from "@/lib/chats/when";
+import type { PhotoItem } from "@/lib/chats/photos";
+import { isDeleted, isUnsupported } from "@/lib/chats/when";
+import { AddPhotos } from "./AddPhotos";
 import type { ReplyResult, ReplyState } from "../../whatsapp/wa-types";
 import { quietButton } from "@/components/v2/quiet-button";
 
@@ -48,6 +50,9 @@ export type ConversationActions = {
   replyState: (messageId: string) => Promise<Out<ReplyState>>;
   /** An approved template to this chat (the 24 hour window is closed): its id only, never words. */
   sendTemplate: (templateId: string) => Promise<Out<ReplyResult>>;
+  /** "Add photos" > "From what you sell": the items that have a photo, and a reply with the chosen items' photos (at most 4; price only when asked). null = not offered (an older screen or a person who may not write). */
+  photoItems?: (() => Promise<Out<PhotoItem[]>>) | null;
+  replyPhotos?: ((messageId: string, text: string, language: string, itemIds: string[], withPrice: boolean, sendNow?: boolean) => Promise<Out<ReplyResult>>) | null;
   markRead: () => Promise<Out<null>>;
   approve: (id: string) => Promise<DecisionResult>;
   reject: (id: string) => Promise<DecisionResult>;
@@ -203,6 +208,9 @@ export function Conversation(p: ConversationProps) {
   // anything changed (the words, the language, "write again") is a new id, so a retry never meets a conflict
   // (kept with the typed words in lib/chats/typed-store.ts, so it also survives the chat being drawn anew; an emptied box drops it, L1)
   const sending = React.useRef(false);
+  // the items chosen under "Add photos" (their photos go with the next reply)
+  const [picked, setPicked] = React.useState<PhotoItem[]>([]);
+  const [withPrice, setWithPrice] = React.useState(false);
   const edit = (v: string) => {
     setText(v);
     if (v !== "") setPeek(true);
@@ -260,12 +268,13 @@ export function Conversation(p: ConversationProps) {
   }
   async function send() {
     const words = text.trim();
-    if (!words || sending.current || off) return;
+    const photos = picked.length > 0 && p.actions.replyPhotos ? picked : [];
+    if ((!words && photos.length === 0) || sending.current || off) return;
     sending.current = true;
     setBusy("reply");
     setFailure(null);
     setSaid(null);
-    const messageId = sendId(typedAt, "reply", `${language}\u0000${words}`);
+    const messageId = sendId(typedAt, "reply", `${language}\u0000${words}${photos.length ? `\u0000${photos.map((x) => x.id).join(",")}\u0000${withPrice ? "p" : ""}` : ""}`);
     try {
       const before = unanswered(typedAt, "queue", words);
       if (before) {
@@ -280,7 +289,7 @@ export function Conversation(p: ConversationProps) {
         }
         if (!was || !NEVER_MADE.includes(was.refusal)) return setSaid({ ok: false, text: t("chats6.said.cannot_check") });
       }
-      const r = await p.actions.reply(messageId, words, language, p.canDecide);
+      const r = photos.length > 0 && p.actions.replyPhotos ? await p.actions.replyPhotos(messageId, words, language, photos.map((x) => x.id), withPrice, p.canDecide) : await p.actions.reply(messageId, words, language, p.canDecide);
       if (!r.ok) return setFailure(r);
       if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
       const notSent = r.data.status === "failed" || r.data.status === "blocked"; // it did not go: the words stay in the box
@@ -289,6 +298,8 @@ export function Conversation(p: ConversationProps) {
       if (!notSent) {
         clearSent(typedAt, words);
         setOwn(false);
+        setPicked([]);
+        setWithPrice(false);
       }
       setSaid({ ok: !notSent, text: result(r.data) });
       router.refresh();
@@ -643,12 +654,13 @@ export function Conversation(p: ConversationProps) {
               <label htmlFor={`${id}-text`} className="sr-only">
                 {t("chats6.composer.to", { name: first })}
               </label>
+              {p.actions.photoItems && p.actions.replyPhotos && !off ? <AddPhotos words={p.words} load={p.actions.photoItems} picked={picked} onPick={setPicked} withPrice={withPrice} onWithPrice={setWithPrice} disabled={busy !== null} /> : null}
               {/* one slim row (owner, 27 Dec 2026): the field that grows to about five lines, the microphone, the language, Send as an arrow, and a small "i" for the long explanation */}
               <div className="flex items-end gap-1.5" data-part="composer-row">
                 <div className="min-w-[8rem] flex-1" data-part="composer-body">
-                  <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
+                  <ReplyBox id={`${id}-text`} lang={language} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && (text.trim() !== "" || picked.length > 0)) void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
                 </div>
-                {off ? null : <VoiceMic target={boxRef} focused />}
+                {off ? null : <VoiceMic target={boxRef} focused noChip />}
                 <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="hidden min-h-12 w-[6.5rem] shrink-0 sm:block rounded-xl border border-line bg-surface px-1.5 text-[13px] text-ink">
                   {LANGS.map((l) => (
                     <option key={l} value={l}>
@@ -656,7 +668,7 @@ export function Conversation(p: ConversationProps) {
                     </option>
                   ))}
                 </select>
-                <button type="submit" aria-label={busy === "reply" ? t("dta.btn.working") : t("wa.reply.send")} title={t("wa.reply.send")} disabled={busy !== null || off || text.trim() === ""} data-part="composer-send" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-transparent bg-brand text-on-brand disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100">
+                <button type="submit" aria-label={busy === "reply" ? t("dta.btn.working") : t("wa.reply.send")} title={t("wa.reply.send")} disabled={busy !== null || off || (text.trim() === "" && picked.length === 0)} data-part="composer-send" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-transparent bg-brand text-on-brand disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100">
                   <ArrowUp aria-hidden="true" className="size-5 shrink-0" />
                 </button>
                 <button type="button" onClick={() => setInfoOpen((v) => !v)} aria-expanded={infoOpen} aria-controls={`${id}-composer-info`} aria-label={t("chats6.composer.info")} title={t("chats6.composer.info")} data-part="composer-info" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2">
@@ -726,7 +738,7 @@ function Bubble({ m, index, first, hit, t, words, teach, next, phoneApp }: { m: 
   // a message that only waits (the night, an approval, the queue) is said in plain grey; red is for a message that really did not go (owner, 26 Dec 2026)
   const onlyWaits = mine && !isBad && (state === "waiting" || state === "queued" || code === "quiet_hours");
   // an entry with no words, no picture and no photo count (a photo or message that is still waiting): never an empty bubble. Ours says it waits; the customer's has nothing to show.
-  const empty = !m.text.trim() && !(m.media && m.media.length > 0) && !(m.photos > 0) && !isDeleted(m.kind, m.text);
+  const empty = !m.text.trim() && !(m.media && m.media.length > 0) && !(m.photos > 0) && !isDeleted(m.kind, m.text) && !isUnsupported(m.kind, m.text);
   if (empty && !mine) return null;
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-msg={m.id} data-hit={hit} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
@@ -742,6 +754,9 @@ function Bubble({ m, index, first, hit, t, words, teach, next, phoneApp }: { m: 
         ) : isDeleted(m.kind, m.text) ? (
           // the customer deleted it: our own words, never the placeholder ("[revoke]") (owner, 25 Dec 2026)
           <p className="m-0 italic text-muted" data-part="deleted">{t("wa.deleted")}</p>
+        ) : isUnsupported(m.kind, m.text) ? (
+          // WhatsApp did not pass this one on: say what it is, never the placeholder ("[unsupported]")
+          <p className="m-0 italic text-muted" data-part="unsupported">{t("wa.unsupported")}</p>
         ) : (
           <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
         )}

@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache";
 import type { Out, ReplyResult, ReplyState } from "@/components/v2/app/whatsapp/wa-types";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
+import { getCatalogueItem, listCatalogueItems } from "@/lib/api/catalogue";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { ApiContractError } from "@/lib/api/client";
+import { captionOf, MAX_CHAT_PHOTOS, type PhotoItem } from "@/lib/chats/photos";
+import { formatRupees } from "@/lib/money";
 import { failureOf } from "@/lib/api/failure";
 import { approveOutboxMessage, getOutboxMessage, OUTBOX_LANGUAGES, rejectOutboxMessage, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
 import { getThread, markConversationRead, sendChatTemplate, type Thread } from "@/lib/api/whatsapp";
@@ -70,4 +74,30 @@ export async function markReadAction(tenantId: string, leadId: string): Promise<
     await markConversationRead(token, tenantId, leadId);
     return null;
   });
+}
+
+/** Photos in a reply: the items of the business that have a photo (any business type: products, services, rooms, courses), for the picker. Reads only. */
+export async function listPhotoItemsAction(tenantId: string): Promise<Out<PhotoItem[]>> {
+  return run(tenantId, [], true, async (token) => {
+    const page = await listCatalogueItems(token, tenantId, { limit: 50 });
+    return page.items
+      .filter((i) => i.cover !== null)
+      .map((i) => ({ id: i.id, name: i.name, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? formatRupees(i.price_paise) : i.price_text }));
+  });
+}
+/** A reply with photos: the cover of each chosen item (at most 4) goes with the typed words and the item names (price only when `withPrice`). Through the outbox like every reply: the window, consent, STOP and the OK rules are the API's. */
+export async function replyWithPhotosAction(tenantId: string, leadId: string, messageId: string, text: string, language: string, itemIds: string[], withPrice: boolean, sendNow = false): Promise<Out<ReplyResult>> {
+  const ok = Array.isArray(itemIds) && itemIds.length >= 1 && itemIds.length <= MAX_CHAT_PHOTOS && typeof text === "string" && text.length <= 1000 && (OUTBOX_LANGUAGES as readonly string[]).includes(language);
+  const out = await run(tenantId, [leadId, messageId, ...(Array.isArray(itemIds) ? itemIds : [])], ok, async (token) => {
+    const items = await Promise.all(itemIds.map((id) => getCatalogueItem(token, tenantId, id)));
+    const photoIds = items.map((i) => [...i.photos].sort((a, b) => a.position - b.position)[0]?.id).filter((x): x is string => typeof x === "string");
+    if (photoIds.length === 0) throw new ApiContractError("photos");
+    const caption = captionOf(text, items.map((i) => ({ name: i.name, price: i.price_paise !== null ? formatRupees(i.price_paise) : i.price_text })), withPrice);
+    const saved = (await submitOutboxMessage(token, tenantId, { messageId, leadId, text: caption, language: language as OutboxLanguage, category: "reply_to_inbound", photoIds })).message;
+    if (sendNow !== true) return result(saved);
+    const done = await sendIfPlain(token, tenantId, saved);
+    return result(done.message, done.note);
+  });
+  if (out.ok) revalidatePath(`/app/tenants/${tenantId}/chats`);
+  return out;
 }
