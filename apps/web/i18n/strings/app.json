@@ -11382,17 +11382,6 @@
    "kn": "draft"
   }
  },
- "catalogue.cat.chip": {
-  "en": "{name} {n}",
-  "te": "{name} {n}",
-  "hi": "{name} {n}",
-  "kn": "{name} {n}",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "catalogue.cat.none": {
   "en": "Without a category {n}",
   "te": "కేటగిరీ లేనివి {n}",

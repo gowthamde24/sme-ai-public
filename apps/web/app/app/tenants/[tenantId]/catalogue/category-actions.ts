@@ -28,15 +28,26 @@ async function run<T>(tenantId: string, inputOk: boolean, work: (token: string) 
 }
 const nameOk = (n: unknown): n is string => typeof n === "string" && n.trim().length >= 1 && n.trim().length <= MAX_CATEGORY_NAME;
 
-export const readCategoriesAction = async (tenantId: string): Promise<CatOut<Categories>> => run(tenantId, true, (t) => getCategories(t, tenantId));
+export async function readCategoriesAction(tenantId: string): Promise<CatOut<Categories>> {
+  return run(tenantId, true, (t) => getCategories(t, tenantId));
+}
 /** `id` is made once by the screen: the same id again is a retry. */
-export const addCategoryAction = async (tenantId: string, id: string, name: string) => run(tenantId, isCanonicalUuid(id) && nameOk(name), (t) => createCategory(t, tenantId, id, name.trim()));
-export const renameCategoryAction = async (tenantId: string, id: string, name: string) => run(tenantId, isCanonicalUuid(id) && nameOk(name), (t) => renameCategory(t, tenantId, id, name.trim()));
-export const orderCategoriesAction = async (tenantId: string, ids: string[]) => run(tenantId, Array.isArray(ids) && ids.length > 0 && ids.every(isCanonicalUuid), (t) => orderCategories(t, tenantId, ids));
-export const removeCategoryAction = async (tenantId: string, id: string) => run(tenantId, isCanonicalUuid(id), (t) => removeCategory(t, tenantId, id));
+export async function addCategoryAction(tenantId: string, id: string, name: string) {
+  return run(tenantId, isCanonicalUuid(id) && nameOk(name), (t) => createCategory(t, tenantId, id, name.trim()));
+}
+export async function renameCategoryAction(tenantId: string, id: string, name: string) {
+  return run(tenantId, isCanonicalUuid(id) && nameOk(name), (t) => renameCategory(t, tenantId, id, name.trim()));
+}
+export async function orderCategoriesAction(tenantId: string, ids: string[]) {
+  return run(tenantId, Array.isArray(ids) && ids.length > 0 && ids.every(isCanonicalUuid), (t) => orderCategories(t, tenantId, ids));
+}
+export async function removeCategoryAction(tenantId: string, id: string) {
+  return run(tenantId, isCanonicalUuid(id), (t) => removeCategory(t, tenantId, id));
+}
 /** Put the chosen items in a category: an existing one (`id`), a typed name (made when new) or none (`null`). 1 to 200 items, all or nothing. */
-export const assignCategoryAction = async (tenantId: string, to: { id: string } | { name: string } | null, items: AssignItem[]) =>
-  run(tenantId, Array.isArray(items) && items.length >= 1 && items.length <= 200 && items.every((i) => (i.kind === "product" || i.kind === "entry") && isCanonicalUuid(i.id)) && (to === null || ("id" in to ? isCanonicalUuid(to.id) : nameOk(to.name))), (t) => assignCategory(t, tenantId, to, items));
+export async function assignCategoryAction(tenantId: string, to: { id: string } | { name: string } | null, items: AssignItem[]) {
+  return run(tenantId, Array.isArray(items) && items.length >= 1 && items.length <= 200 && items.every((i) => (i.kind === "product" || i.kind === "entry") && isCanonicalUuid(i.id)) && (to === null || ("id" in to ? isCanonicalUuid(to.id) : nameOk(to.name))), (t) => assignCategory(t, tenantId, to, items));
+}
 
 /** The same, for the Select bar: the refusal comes back as ONE sentence in the person's language. */
 export async function putInCategoryAction(tenantId: string, to: { id: string } | { name: string } | null, ids: string[]): Promise<{ ok: true; data: { category: { id: string; name: string } | null; changed: number } } | { ok: false; error: string }> {

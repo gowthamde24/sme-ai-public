@@ -13,7 +13,7 @@ const money = (text: string): string => {
  * The price rows as the SERVER draws them (planner, 28 Dec 2026): photo, name and the price as it is now, in the height the live rows will have, so on a slow phone the prices are readable at once; the price fields, the filters and
  * "Save all" load after the page is up and take their place without a jump (PriceRowsLazy). Nothing here can be typed into, so nothing typed can be lost while the script loads.
  */
-export function PriceRowsStatic({ words, items, canSave, moreHref, children }: { words: Words; items: readonly PriceItem[]; canSave: boolean; moreHref: string | null; /** the retry line, when the script could not be loaded */ children?: React.ReactNode }) {
+export function PriceRowsStatic({ words, items, canSave, moreHref }: { words: Words; items: readonly PriceItem[]; canSave: boolean; moreHref: string | null }) {
   const t = makeT(words);
   if (items.length === 0)
     return (
@@ -30,7 +30,6 @@ export function PriceRowsStatic({ words, items, canSave, moreHref, children }: {
         </h2>
         <p className="mt-1 text-sm text-muted">{canSave ? t("pl.rows.intro") : t("pl.rows.owner")}</p>
       </div>
-      {children}
       <div aria-hidden="true" className="flex flex-wrap gap-2">
         <span className={`${quietButton} border-ink`}>{t("pl.rows.all", { n: items.length })}</span>
         <span className={quietButton}>{t("pl.rows.noprice", { n: noPrice })}</span>
