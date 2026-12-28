@@ -121,6 +121,9 @@ const SCREENS = [
   { id: "catalogue-send", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-send" },
   { id: "chats-longtext", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-long" },
   { id: "performance-tip", path: `/app/tenants/${TENANT}/performance`, signedIn: true, v4: true, prep: "perf-tip" },
+  { id: "price-gst", path: `/app/tenants/${TENANT}/price-list`, signedIn: true, v4: true, prep: "gst:refused" },
+  { id: "price-gst-preview", path: `/app/tenants/${TENANT}/price-list`, signedIn: true, v4: true, prep: "gst:preview" },
+  { id: "price-gst-question", path: `/app/tenants/${TENANT}/price-list`, signedIn: true, v4: true },
   { id: "chats-card", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001?card=1`, signedIn: true, v4: true },
   { id: "quotes", path: `/app/tenants/${TENANT}/quotes`, signedIn: true, v4: true },
   { id: "orders", path: `/app/tenants/${TENANT}/orders`, signedIn: true, v4: true },
@@ -286,6 +289,11 @@ async function main() {
   else if (!existsSync(path.join(WEB_DIR, ".next", "BUILD_ID"))) throw new Error("--no-build, but there is no build: run once without it");
 
   // one invented answer to a POST, for the picture of a made invitation code (Settings > Members): the code is made up
+  // the shop's one GST question asks a POST for its PREVIEW (a read: nothing is written); the pictures never press Save
+  const gstRoute = ["POST", new RegExp(`^/v1/tenants/${TENANT}/prices/gst$`), (_req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, preview: true, replace_answered: false, catalogue: 23, entries: 0, lists: 1, list_prices: 19, already_answered: 4 }));
+  }];
   const inviteRoute = ["POST", new RegExp(`^/v1/tenants/${TENANT}/invitations$`), (_req, res) => {
     if (process.env.VISUAL_ERRORS) { // the session is about to end (the code of the catalog): the sentence must say to sign in again and check the last save
       res.writeHead(409, { "Content-Type": "application/json" });
@@ -300,7 +308,7 @@ async function main() {
     res.writeHead(409, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: { code: "call_not_allowed", message: "That call is not allowed.", retry_after: null, request_id: "visual", reason: "outside_window" } }));
   }];
-  const standIn = await startStandIn({ port: STAND_IN_PORT, certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [inviteRoute, ["POST", /^\/v1\/invitations\/accept$/, (_req, res) => { // a wrong join code
+  const standIn = await startStandIn({ port: STAND_IN_PORT, certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [inviteRoute, gstRoute, ["POST", /^\/v1\/invitations\/accept$/, (_req, res) => { // a wrong join code
     res.writeHead(400, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: { code: "invitation_invalid", message: "That code is not valid.", retry_after: null, request_id: "visual" } }));
   }], placeRoute] });
@@ -550,6 +558,16 @@ async function main() {
                 await page.waitForTimeout(400);
                 const tip = await page.evaluate(() => { const g = document.querySelector('[data-part="chart-tip"]'); const r = g?.querySelector("rect"); return r ? { fill: getComputedStyle(r).fill, text: getComputedStyle(g.querySelector("text")).fill } : null; });
                 console.log(`perf-tip ${sizeName}: ${JSON.stringify(tip)}`);
+              }
+              if (typeof screen.prep === "string" && screen.prep.startsWith("gst:")) {
+                // the shop's one GST question (28 Dec 2026): 12.25 refused in words, or the preview with the box for answers already given
+                if (screen.prep === "gst:refused") {
+                  await page.getByLabel("No, GST is added on top").check();
+                  await page.getByLabel("GST rate").fill("12.25");
+                } else await page.getByLabel("Yes, GST is included in my prices").check();
+                await page.getByRole("button", { name: "See what it will change" }).click();
+                await page.waitForTimeout(800);
+                await page.locator("#gst").scrollIntoViewIfNeeded();
               }
               if (screen.prep === "chat-expand") {
                 await page.click('[data-part="chat-expand"]').catch(() => {});
