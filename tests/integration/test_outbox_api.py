@@ -216,7 +216,7 @@ def test_a_price_in_telugu_waits_for_a_person_then_goes_only_after_approval(box:
     assert box.call("viewer", "POST", f"/outbox/messages/{message['id']}/approve").status_code == 403   # Sales may since 998863
     assert (
         box.call(
-            "sales", "POST", f"/outbox/messages/{message['id']}/edit", {"text": "no"}
+            "viewer", "POST", f"/outbox/messages/{message['id']}/edit", {"text": "no"}
         ).status_code
         == 403
     )

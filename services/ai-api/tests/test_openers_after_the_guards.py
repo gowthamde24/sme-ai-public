@@ -3,18 +3,36 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
 
 from app.conversation.chunker import ClauseBuffer
-from app.telephony import openers
+from app.telephony import hours_guard, openers
 from tests.test_price_when_asked import call
 
 DAY = {"open": "10:00", "close": "20:00"}
 RAW: dict[str, Any] = {"hours": {"weekly": {d: DAY for d in ("mon", "tue", "wed", "thu", "fri", "sat")}}, "notes": "", "faqs": [{"q": "Parking?", "a": "Yes, free parking."}], "prices": []}
 BEFORE = {"te": ("నాకు saree కావాలి", "సరేనండీ, చెప్పండి."), "en": ("i need a saree", "Yes, tell me."), "hi": ("मुझे साड़ी चाहिए", "ठीक है जी, बताइए।"), "kn": ("ನನಗೆ ಸೀರೆ ಬೇಕು", "ಸರಿ ರೀ, ಹೇಳಿ.")}
 CLOSED = {"te": "సెలవు", "en": "closed on Sunday", "hi": "बंद", "kn": "ರಜೆ"}
+
+
+_IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _at(moment: datetime) -> type[datetime]:
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> datetime:  # type: ignore[override]
+            return moment.astimezone(tz) if tz is not None else moment.replace(tzinfo=None)
+    return Fixed
+
+
+@pytest.fixture(autouse=True)
+def _a_wednesday_morning(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guards read the real clock: pinned to a Wednesday 11:00 in India, so "I will come on Monday" is not met with "we are closed now" after the shop's closing time."""
+    monkeypatch.setattr(hours_guard, "datetime", _at(datetime(2026, 12, 30, 11, 0, tzinfo=_IST)))
 
 
 def spoken(language: str, *turns: tuple[str, str], raw: dict[str, Any] = RAW) -> str:
@@ -119,3 +137,10 @@ def test_a_yes_that_the_code_put_there_stays() -> None:
 def test_told_once_that_it_is_closed_the_talk_goes_on() -> None:
     turns = (("I will come on Sunday", "We are closed on Sunday. Shall we say Monday?"), ("okay I will come at 11", "May I have your name?"))
     assert spoken("en", *turns) == "May I have your name?"
+
+
+def test_monday_evening_after_closing_says_it_is_closed_now_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The same words on a Monday at 20:30 in India, after closing: as the assistant does today, the answer first says the shop is closed now."""
+    monkeypatch.setattr(hours_guard, "datetime", _at(datetime(2026, 12, 28, 20, 30, tzinfo=_IST)))
+    said = spoken("en", ("I will come on Monday", "May I have your name?"))
+    assert said.startswith("We are closed now"), said
