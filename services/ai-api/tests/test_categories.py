@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The shop's own categories (28 Dec 2026, docs/contracts/categories.md): the routes, the proposals, a sheet's words, the filters and what the assistant may know. The database's rules are proved in pgTAP 511."""
+"""The shop's own categories (28 Dec 2026, docs/contracts/categories.md): the routes, the proposals, a sheet's words, the filters and what the assistant may know. The database's rules are proved in pgTAP 515."""
 
 from __future__ import annotations
 

@@ -92,6 +92,16 @@ update public.catalogue_items set stock_status = 'out_of_stock' where tenant_id 
 select is(pg_temp.pack('a') -> 'categories' -> 0, '{"name": "Kanchipuram pattu", "names": []}'::jsonb, 'G5: sold-out items are not named; the list line keeps the word');
 select ok(not (pg_temp.pack('b') ? 'categories'), 'G6: another shop hears nothing of it');
 
+-- L: a price save, from the item page or the one save for prices (998865, 998867), leaves the category; and a category leaves the price
+select is(pg_temp.go('a_owner', 'prices_set', format('gen_random_uuid(), %L', jsonb_build_array(jsonb_build_object('kind', 'catalogue', 'id', tests.rid('i1'), 'price_paise', 1250000), jsonb_build_object('kind', 'entry', 'id', tests.rid('e1'), 'price_paise', 15000)))) ->> 'ok', 'true', 'L1: prices saved for an item and an entry that have a category');
+select is(pg_temp.at('a_owner', format('select public.catalogue_item_save(%L, %L, %L, %L, %L, %L, null, %L, %L, %L, false, 1300000, true, null)::text', tests.rid('i1'), tests.tid('a'), 'Bridal red', 'kanchi_pattu', '{red}', 'none', '{}', '10k_25k', 'out_of_stock'))::jsonb
+          ->> 'created', 'false', 'L2: and from the item page');
+select is((select (x -> 'category' ->> 'name') || '/' || (x ->> 'price_paise') from pg_temp.go('a_viewer', 'catalogue_get', format('%L', tests.rid('i1'))) x), 'Kanchipuram pattu/1300000', 'L3: the item has both');
+select is((select (x ->> 'price_paise') || '/' || (x -> 'category' ->> 'name') from pg_temp.go('a_viewer', 'sell_entry_get', format('%L, %L', 'services', tests.rid('e1'))) x), '15000/Stitching', 'L4: the entry too');
+select is(pg_temp.go('a_owner', 'sell_category_assign', format('%L, null, %L', tests.rid('k2'), jsonb_build_array(jsonb_build_object('kind', 'product', 'id', tests.rid('i1'))))) ->> 'changed', '1', 'L5: moved to another category');
+select is((select price_paise from public.catalogue_items where id = tests.rid('i1')), 1300000::bigint, 'L6: the price stays');
+select is(pg_temp.go('a_owner', 'sell_category_assign', format('%L, null, %L', tests.rid('k1'), jsonb_build_array(jsonb_build_object('kind', 'product', 'id', tests.rid('i1'))))) ->> 'changed', '1', 'L7: and back');
+
 -- E
 select is(pg_temp.go('a_owner', 'sell_category_rename', format('%L, %L', tests.rid('k1'), 'Kanchi silk')) ->> 'list_items', '1', 'E1: a new name');
 select is((select choices from public.sell_list_columns where id = tests.rid('c1')), array['Kanchi silk', 'Cotton'], 'E2: the list''s word went with it, in its place');
