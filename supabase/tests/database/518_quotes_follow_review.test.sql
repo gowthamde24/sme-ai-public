@@ -138,9 +138,8 @@ select is((select content_sha256 from public.price_list_versions where id = ((se
 create temp table imp2 as select app.quote_create_price_version(gen_random_uuid(), tests.tid('a'), app.quote_today(),
   jsonb_build_array(jsonb_build_object('product_id', pg_temp.prod('sion'), 'unit_price_paise', 490000, 'minimum_order_quantity', 2, 'tax_bps', 1200))) as r;
 select is(pg_temp.row_on('sion'), (select r from s_before), 'F3.6 one price, one place: a file that names the linked SKU does not replace the item''s own row');
-select is(((select r from imp2) -> 'kept_from_items' -> 0) - 'kept_price_paise', jsonb_build_object('name', 'Grid saree ion', 'sku', (select sku from public.products where id = pg_temp.prod('sion')), 'file_price_paise', 490000),
-          'F3.7 the answer names it with the file''s price');
-select is(((select r from imp2) -> 'kept_from_items' -> 0 ->> 'kept_price_paise') || '/', split_part((select r from s_before), '/', 1) || '/', 'F3.8 and the price that was kept');
+select is((select array_agg(k order by k) from jsonb_object_keys((select r from imp2)) k), array['content_sha256', 'effective_from', 'item_count', 'replayed', 'version_id', 'version_no'],
+          'F3.9 the import''s answer keeps exactly its old keys (the live API parses it with a strict model; the API lists the kept rows itself)');
 
 -- ===== F4: today's price counts today; a later-dated list keeps the newer linked prices =====
 create temp table fut as select app.quote_create_price_version(gen_random_uuid(), tests.tid('a'), app.quote_today() + 10,

@@ -161,16 +161,25 @@ class PostgrestPriceListRepository:
         """Versions loaded for a later day, earliest day first and the highest version number first within a day."""
         return self._versions(token, {"tenant_id": f"eq.{tenant_id}", "effective_from": f"gt.{today.isoformat()}", "order": "effective_from.asc,version_no.desc", "limit": str(limit)})
 
+    def _pages(self, token: str, path: str, params: dict[str, str], page: int = 1000) -> list[dict[str, Any]]:
+        """Every row of a read, 1,000 at a time (PostgREST answers at most max_rows = 1,000 rows a request), in a stable order."""
+        out: list[dict[str, Any]] = []
+        while True:
+            rows = self._send("GET", path, token, params={**params, "limit": str(page), "offset": str(len(out))})
+            if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                raise UpstreamError("unexpected rows")
+            out.extend(rows)
+            if len(rows) < page:
+                return out
+
     def linked_prices(self, token: str, tenant_id: uuid.UUID, version_id: uuid.UUID | None) -> dict[uuid.UUID, int | None]:
         """998870: the products that stand for a catalogue item or entry, with the item's own price in `version_id` (None when it has no row there)."""
-        links = self._send("GET", "/price_item_links", token, params={"select": "product_id", "tenant_id": f"eq.{tenant_id}", "limit": "10000"})
-        if not isinstance(links, list) or not all(isinstance(r, dict) and isinstance(r.get("product_id"), str) for r in links):
+        links = self._pages(token, "/price_item_links", {"select": "product_id", "tenant_id": f"eq.{tenant_id}", "order": "product_id.asc"})
+        if not all(isinstance(r.get("product_id"), str) for r in links):
             raise UpstreamError("unexpected link list")
         out: dict[uuid.UUID, int | None] = {uuid.UUID(r["product_id"]): None for r in links}
         if out and version_id is not None:
-            rows = self._send("GET", "/price_list_items", token, params={"select": "product_id,unit_price_paise", "tenant_id": f"eq.{tenant_id}", "version_id": f"eq.{version_id}", "from_item": "is.true", "limit": "10000"})
-            if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
-                raise UpstreamError("unexpected item list")
+            rows = self._pages(token, "/price_list_items", {"select": "product_id,unit_price_paise", "tenant_id": f"eq.{tenant_id}", "version_id": f"eq.{version_id}", "from_item": "is.true", "order": "product_id.asc"})
             for r in rows:
                 if uuid.UUID(str(r["product_id"])) in out:
                     out[uuid.UUID(str(r["product_id"]))] = int(r["unit_price_paise"])

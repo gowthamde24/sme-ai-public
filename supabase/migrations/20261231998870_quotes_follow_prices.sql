@@ -35,8 +35,8 @@
 --    * Every way a price is written or removed (review F2): prices_set, price_quote_fields_set, prices_gst_shop, catalogue_item_save / product / material saves (the
 --      assistant's price actions save through them), catalogue_price_undo, sell_entry_put and sell_entry_remove (patched here: a changed entry and a removed one follow)
 --      follow into a version. The price-list FILE import (app.quote_create_price_version, patched): ONE PRICE, ONE PLACE: a linked product's row is always the item's
---      own (price, GST, included, minimum); a file row for a linked product is not used and is answered in kept_from_items [{name, sku, file_price_paise,
---      kept_price_paise (null when the item is not quotable)}]; the rest of the file is imported. A price below 1 paisa (a free class) is missing 'price' for quotes:
+--      own (price, GST, included, minimum); a file row for a linked product is not used (the API, not this function, lists these rows as kept_from_items:
+--      the function's answer keeps its old keys, so the live API's strict model reads it); the rest of the file is imported. A price below 1 paisa (a free class) is missing 'price' for quotes:
 --      the save succeeds and a linked row leaves. NOT the quote store (documented, pgTAP 518): list rows and lists (sell_list_* writes, the commerce catalogue import into a list),
 --      stock and quantity (catalogue_stock_apply, catalogue_quantity_set), photos, categories, the catalogue's active / shown switch (a hidden item is still quotable:
 --      quoting is the Owner's own act), and nothing deletes a catalogue item.
@@ -487,21 +487,14 @@ $b$),
     (30, 'app.quote_create_price_version(uuid,uuid,date,jsonb)', $a$  v_item    uuid;
 begin$a$, $b$  v_item    uuid;
   v_keep    jsonb;
-  v_kept    jsonb := '[]'::jsonb;
   v_newest  uuid;
 begin$b$),
     (31, 'app.quote_create_price_version(uuid,uuid,date,jsonb)', $a$  perform pg_advisory_xact_lock(hashtextextended('quote_ref:price:' || p_tenant::text, 0));
 $a$, $b$  perform pg_advisory_xact_lock(hashtextextended('quote_ref:price:' || p_tenant::text, 0));
   -- 998870, ONE PRICE, ONE PLACE: a linked product's row is ALWAYS the item's own (price, GST, included, minimum) from the newest version; the file's row for it
-  -- is not used and is answered in kept_from_items ("These prices come from What you sell. Change them there."); the rest of the file is imported
+  -- is not used (the API names these rows to the person: kept_from_items); the rest of the file is imported. The answer of this function is unchanged (the live API
+  -- parses it with a strict model): the API computes kept_from_items itself.
   select v.id into v_newest from public.price_list_versions v where v.tenant_id = p_tenant order by v.effective_from desc, v.version_no desc limit 1;
-  select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'sku', p.sku, 'file_price_paise', (f ->> 'unit_price_paise')::bigint,
-                                               'kept_price_paise', (select i.unit_price_paise from public.price_list_items i
-                                                                     where i.tenant_id = p_tenant and i.version_id = v_newest and i.product_id = p.id and i.from_item))
-                            order by p.sku), '[]'::jsonb)
-    into v_kept
-    from jsonb_array_elements(v_norm) f join public.products p on p.tenant_id = p_tenant and p.id = (f ->> 'product_id')::uuid
-   where exists (select 1 from public.price_item_links k where k.tenant_id = p_tenant and k.product_id = p.id);
   select coalesce(jsonb_agg(f order by (f ->> 'sku') collate "C"), '[]'::jsonb) into v_norm
     from jsonb_array_elements(v_norm) f where not exists (select 1 from public.price_item_links k where k.tenant_id = p_tenant and k.product_id = (f ->> 'product_id')::uuid);
   select coalesce(jsonb_agg(jsonb_build_object('product_id', i.product_id, 'sku', i.sku, 'name', i.name, 'sale_unit', i.sale_unit, 'unit_price_paise', i.unit_price_paise,
@@ -528,8 +521,6 @@ $b$),
            coalesce((select k ->> 'name' from jsonb_array_elements(v_keep) k where k ->> 'product_id' = e ->> 'product_id'), p.name), (e ->> 'sale_unit')::public.quote_sale_unit,
            (e ->> 'unit_price_paise')::bigint, (e ->> 'minimum_order_quantity')::int, (e ->> 'tax_bps')::int, (e ->> 'tax_included')::boolean,
            exists (select 1 from public.price_item_links k where k.tenant_id = p_tenant and k.product_id = (e ->> 'product_id')::uuid)$b$),
-    (35, 'app.quote_create_price_version(uuid,uuid,date,jsonb)', $a$                            'item_count', jsonb_array_length(v_norm), 'replayed', false);$a$,
-     $b$                            'item_count', jsonb_array_length(v_norm), 'replayed', false, 'kept_from_items', v_kept);   -- 998870: the file rows the items' own prices replaced$b$),
     -- review F2: "What you sell" entries follow when saved and when removed
     (33, 'public.sell_entry_put(uuid,text,uuid,text,jsonb)', $a$  return jsonb_build_object('item', app.sell_item(e.id, e.name, e.data)$a$,
      $b$  if not v_created and p_style <> 'pricelist' then   -- 998870: a changed entry follows into the quote store (a new one has no GST answer yet)

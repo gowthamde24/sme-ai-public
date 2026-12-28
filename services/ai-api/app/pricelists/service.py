@@ -97,15 +97,7 @@ def _build(
                     )
                 )
     issues.sort(key=lambda i: (i.row, i.column or "", i.code))
-    kept: list[KeptFromItemOut] = []
-    if items and not issues:
-        # 998870, one price, one place: a product that stands for an item keeps the item's own price (the newest version's, as the database reads it)
-        newest = repo.version_in_force(token, tenant, date.max)   # the newest day, then the highest version number
-        linked = repo.linked_prices(token, tenant, uuid.UUID(str(newest["id"])) if newest else None)
-        for it in items:
-            prod = catalog.get(it.sku)
-            if prod is not None and prod.id in linked:
-                kept.append(KeptFromItemOut(name=prod.name, sku=it.sku, file_price_paise=it.unit_price_paise, kept_price_paise=linked[prod.id]))
+    kept = kept_from_items(repo, token, tenant, items, catalog) if items and not issues else []
     out = PreviewOut(
         ok=not issues,
         parser_version=csv_port.parser_version(),
@@ -117,6 +109,20 @@ def _build(
         kept_from_items=kept,
     )
     return out, catalog
+
+
+def kept_from_items(repo: PriceListRepository, token: str, tenant: uuid.UUID, items: list[PreviewItemOut], catalog: dict[str, Product]) -> list[KeptFromItemOut]:
+    """998870, one price, one place: the file rows for products that stand for a catalogue item or entry; the database keeps the item's own row (the newest version's)
+    and does not use these. ONE function for the preview and the commit, so both say the same. (The database's own answer does not carry them: the live API's strict
+    commit model must keep reading it.)"""
+    newest = repo.version_in_force(token, tenant, date.max)   # the newest day, then the highest version number: the version the database copies the linked rows from
+    linked = repo.linked_prices(token, tenant, uuid.UUID(str(newest["id"])) if newest else None)
+    out: list[KeptFromItemOut] = []
+    for it in items:
+        prod = catalog.get(it.sku)
+        if prod is not None and prod.id in linked:
+            out.append(KeptFromItemOut(name=prod.name, sku=it.sku, file_price_paise=it.unit_price_paise, kept_price_paise=linked[prod.id]))
+    return out
 
 
 def _analyse(
@@ -175,6 +181,7 @@ def commit(
                 ],
             }
         )
+    kept = kept_from_items(repo, token, tenant, checked.items, catalog)
     done = repo.create_version(
         token,
         {
@@ -184,7 +191,7 @@ def commit(
             "p_items": payload,
         },
     )
-    return CommitOut.model_validate(done)
+    return CommitOut.model_validate({**done, "kept_from_items": [k.model_dump() for k in kept]})
 
 
 SAMPLE_ROWS = 5

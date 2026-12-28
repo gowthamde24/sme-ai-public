@@ -57,7 +57,6 @@ class FakePriceLists:
             "item_count": len(args["p_items"]),
             "content_sha256": "0" * 64,
             "replayed": replayed,
-            **({"kept_from_items": kept} if (kept := getattr(self, "kept", None)) is not None else {}),
         }
 
     def list_versions(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
