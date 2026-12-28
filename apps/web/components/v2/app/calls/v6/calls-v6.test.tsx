@@ -271,6 +271,22 @@ const panel = (over: Partial<React.ComponentProps<typeof CallPanel>> = {}) => (
   <CallPanel words={W} base={BASE} query={parseCallsQuery({ status: "completed" })} call={DETAIL} timeline={TL} when={when} language="Telugu" canRead teach={teach()} approve={async () => ({ ok: true as const, message: "Approved. Nothing was sent. Open it in WhatsApp to send it yourself." })} liveControls={null} {...over} />
 );
 
+describe("Edit name on an opened call", () => {
+  it("stands on top of the call when the page gives it, and nowhere otherwise", () => {
+    const { rerender } = render(panel({ editName: <button type="button">Edit name</button> }));
+    expect(screen.getByRole("button", { name: "Edit name" }).closest("header")).not.toBeNull();
+    rerender(panel());
+    expect(screen.queryByRole("button", { name: "Edit name" })).toBeNull();
+  });
+  it("and the refusal question stands on the same opened call, naming the caller by the (corrected) name", () => {
+    const withCheck = { ...DETAIL, refusalCheck: { state: "open" as const, line: null, holdsCalls: true, callsNow: null, people: [], canAnswer: true, answeredAt: null } };
+    render(panel({ call: withCheck, editName: <button type="button">Edit name</button>, refusal: async () => ({ ok: true as const, answer: "fine" as const, onDoNotCall: false }), words: { ...W, ...wordsFor("en", ["calls6.refusal."]) } }));
+    expect(screen.getByRole("button", { name: "Edit name" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "They asked not to be called" })).toBeInTheDocument();
+    expect(screen.getByText(`This is about: ${DETAIL.who}.`)).toBeInTheDocument();
+  });
+});
+
 describe("Book this visit in the panel (C1, 22 Dec 2026)", () => {
   const asked = { at: "2026-11-15T05:30:00Z", day_text: "Saturday", time_text: null, bookable: true, reason: null };
   const withAsked = (va: unknown, over: Record<string, unknown> = {}) => parseCallDetail({ ...base, id: id(2), lead_id: null, category: "visit_asked", name: "Lakshmi", captured: { visit_day: "Saturday" }, ...(va === undefined ? {} : { visit_asked: va }), ...over }, id(2));

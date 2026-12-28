@@ -40,7 +40,7 @@ import type { SheetFix } from "./SheetNeedsLook";
  * `/lead-sources` shows while the flag is on (the old page stays at `?classic=1`). It reads what the old Sources and Connectors pages read; a part whose own switch is off is not drawn. Anyone else gets "not found".
  */
 /** The words the lead-source cards need inside the panel (the same as the old Lead sources page), and those of the step screens. */
-const PANEL_CARD_WORDS = ["scc.", "lsrc.", "calling.rules.", "lsg.", "li.consent.", "li.err.", "li.refused.", "li.tag.", "li.cost.", "sc.", "lsrc.copy", "lsrc.copied"] as const;
+const PANEL_CARD_WORDS = ["scc.", "lsrc.", "calling.rules.", "lsg.", "li.consent.", "li.err.", "li.refused.", "li.tag.", "li.cost.", "sc.", "jobs.trust.consent", "lsrc.copy", "lsrc.copied"] as const;
 const STEP_WORDS = ["crm.setup.", "crm.fail.", "li.", "al.", "jobs.trust.consent"] as const;
 
 export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?tool=<type>`: that tool's card is open in the side panel over the list */ tool?: string }) {

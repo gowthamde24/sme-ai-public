@@ -16,10 +16,14 @@ import { callsHref, parseCallsQuery, shortWhen } from "@/lib/calls/filter";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { HearItYourself } from "@/components/v2/app/calls/panel/Lazy";
+import { EditName } from "@/components/v2/app/name/EditName";
+import { nameToEdit } from "@/lib/names/edit-name";
+import { mayEditName } from "@/lib/names/may-edit";
 import { browserVoice, callSearchScreens, callsPanel, jobsScreens, teachScreens, testCallButtons } from "@/lib/screens/flag";
 
 import { hangUpCallAction } from "./actions";
 import { approveCallQuoteAction, reportComplaintAction, whisperCallAction } from "./v6-actions";
+import { editCallerNameAction } from "../edit-name-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
 import { confirmationAction, slotsAction } from "../visits/visits-actions";
 import { bookVisitFromCallAction } from "./book-visit-actions";
@@ -127,6 +131,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       complaint={writer && call ? reportComplaintAction.bind(null, tenantId, call.id) : null}
       refusal={(role === "owner" || role === "admin") && call ? answerRefusalAction.bind(null, tenantId, call.id) : null}
       liveControls={liveControls}
+      editName={call && !call.live && !call.testCall && !call.sandbox && !call.simulated && mayEditName(role) ? <EditName key={call.id} words={wordsFor(lang, ["ename."])} name={nameToEdit(call.who)} save={editCallerNameAction.bind(null, tenantId, call.id)} /> : null}
       help={helpTipFor(lang, base, "calls", true)}
       testHref={owner && testCallButtons() ? `${base}/calls?test=1` : null}
       top={top}

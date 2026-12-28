@@ -113,6 +113,11 @@ class PostgrestCallsRepository:
         """"Correct it" (migration 20261231330000): null keeps a field, an empty string (or {}) clears it."""
         return self._rpc.object(token, "phone_call_correct", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_summary": summary, "p_captured": captured, "p_note": note})
 
+    def corrected_names(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[str, str]:
+        """The names a person typed on these calls in place of the one that was heard, by call id (`captured_corrected.name`; the list function does not carry it). Row-level security decides: Owner, Admin, Sales."""
+        rows = self._rpc.rows(token, "/phone_calls", {"select": "id,name:captured_corrected->>name", "tenant_id": f"eq.{tenant_id}", "id": f"in.({','.join(str(i) for i in call_ids[:100])})", "captured_corrected->>name": "not.is.null"})
+        return {str(r["id"]): r["name"] for r in rows if isinstance(r.get("name"), str)}
+
     def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]:
         """The numbers kept for these calls (migration 20261231995200; Owner, Admin, Sales; at most 100 calls)."""
         return self._rpc.array(token, "call_back_numbers_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})

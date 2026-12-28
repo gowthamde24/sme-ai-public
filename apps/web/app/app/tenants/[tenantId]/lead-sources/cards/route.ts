@@ -72,7 +72,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         break;
       case "indiamart_key":
         if (typeof body.key !== "string" || body.key.trim().length < 4 || body.key.length > 200) return bad;
-        done = await api.indiaMartKey(body.key.trim());
+        done = await api.indiaMartKey(body.key.trim(), body.consentConfirmed === true);
         break;
       case "indiamart_disconnect":
         done = await api.indiaMartDisconnect();

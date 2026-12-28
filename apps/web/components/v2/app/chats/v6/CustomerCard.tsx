@@ -5,8 +5,10 @@ import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import type { CustomerHead, TimelineItem } from "@/lib/api/customer-timeline";
 import type { ThreadItem } from "@/lib/api/whatsapp";
 import { chatTime } from "@/lib/chats/display";
+import type { EditNameResult } from "@/lib/names/edit-name";
 import { HISTORY_MAX, notInChat } from "@/lib/chats/history";
 
+import { EditName } from "../../name/EditName";
 import { makeT, type Words } from "../../words";
 import { QuoteOutcome } from "./Lazy";
 import { LoadFailed, ProfilePhotos, type ProfilePhoto } from "./ProfileExtras";
@@ -24,6 +26,8 @@ export type CustomerCardProps = {
   source: string | null;
   now: number;
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
+  /** "Edit name": the name the box starts with and the bound server action; null = this role may not (or the person could not be read) */
+  editName?: { name: string; save: (name: string) => Promise<EditNameResult> } | null;
   /** phone: back to the chat */
   backHref: string;
   /** every picture of this chat that was read (the open chat's messages); more come with the API's own list of one chat's photos */
@@ -45,7 +49,7 @@ const h4 = "m-0 mb-1.5 text-[11.5px] font-bold uppercase tracking-[0.08em] text-
  * The right column of the Chats page (approved mock): CUSTOMER (name, where from, interested in, how many, budget, event: the profile the API already keeps, one line each with the value at the right), OPEN QUOTE (the amount with Approve) and HISTORY (what the chat beside it does not show: calls, visits, quotes, orders, follow-ups and outcomes, newest
  * first, each with its time and an orange dot; the messages are in the chat). It reads the customer's lead and timeline; a read that fails says so in its place. The number is not shown. On a phone it is its own screen, reached from the chat.
  */
-export function CustomerCard({ words, base, leadId, name, head, timeline, source, now, approve, backHref, photos = [] }: CustomerCardProps) {
+export function CustomerCard({ words, base, leadId, name, head, timeline, source, now, approve, editName = null, backHref, photos = [] }: CustomerCardProps) {
   const t = makeT(words);
   const p = head?.profile ?? null;
   const facts = [row(t("chats6.card.name"), name), row(t("chats6.card.source"), source), row(t("chats6.profile.lang"), head?.language ? (words[`today.lang.${head.language}`] ?? head.language) : null), row(t("chats6.card.interested"), p?.product ?? null), row(t("chats6.card.quantity"), p?.quantity ?? null), row(t("chats6.card.budget"), p?.budget ?? null), row(t("chats6.card.event"), p?.timeline ?? null)].filter((x): x is { label: string; value: string } => x !== null);
@@ -64,6 +68,11 @@ export function CustomerCard({ words, base, leadId, name, head, timeline, source
         <h3 id="cc-customer" className={h4}>
           {t("chats6.card.title")}
         </h3>
+        {editName ? (
+          <div className="mb-2">
+            <EditName words={words} name={editName.name} save={editName.save} />
+          </div>
+        ) : null}
         {head === null ? (
           <LoadFailed text={t("chats6.profile.failed")} retry={t("chats6.profile.retry")} />
         ) : facts.length > 1 ? (
