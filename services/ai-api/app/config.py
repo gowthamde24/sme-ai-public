@@ -955,6 +955,10 @@ class Settings(BaseSettings):
     # WORKER's environment.
     auto_reply_enabled: bool = False
     auto_reply_model: str | None = None
+    # A message received before this moment is never answered by itself (a time with its zone,
+    # "2026-12-28T16:00:00+05:30"). Needed: without it, or when it cannot be read, the automatic
+    # replies stay off (the database hands out everything of the last 24 hours).
+    auto_reply_since: str | None = None
 
     # The AI lead reader (owner decision, 31 Oct 2026): the worker reads the first WhatsApp message
     # of a new lead (and later ones while need/quantity are empty) with a light model and stores

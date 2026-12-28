@@ -354,7 +354,7 @@ def test_a_price_in_the_caption_waits_for_a_person_and_goes_only_after_approval(
     item = shop.stocked("Priced caption")
     photo = shop.call("owner", "GET", f"/catalogue/items/{item}").json()["photos"][0]["id"]
     lead = shop.lead()
-    mid, r = shop.submit("sales", lead, "This one is ₹30,000 to ₹50,000.", [photo])
+    mid, r = shop.submit("sales", lead, "This one is ₹30,000 to ₹50,000.", [photo], source="assistant")   # the assistant's caption waits; a person's goes at once (998863)
     assert r.status_code == 200 and r.json()["message"]["status"] == "needs_approval" and r.json()["message"]["reason"] == "money"
     assert not [m for m in shop.adapter.sent if str(m.message_id) == mid]
     approved = shop.call("owner", "POST", f"/outbox/messages/{mid}/approve")

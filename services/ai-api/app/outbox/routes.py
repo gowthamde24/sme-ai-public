@@ -57,6 +57,7 @@ from app.outbox.models import (
 )
 from app.suppression.exit_check import exit_check
 from app.tenancy.models import Role
+from app.tenancy.repository import Forbidden, MfaRequired, RepositoryError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["outbox"])
@@ -66,10 +67,12 @@ SalesPlus = Annotated[
     TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))
 ]
 OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
-OwnerAdminStrong = Annotated[
-    TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, strong=True))
-]
 OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]
+# 998863 (owner, 28 Dec 2026): Sales also approves, edits and rejects single chat messages of a person or of the assistant; the database refuses Sales the system rows
+# (order updates, campaign reminders) and payment requests, which stay Owner/Admin
+SalesPlusStrong = Annotated[
+    TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES, strong=True))
+]
 MessageStatus = Literal["queued", "needs_approval", "sent", "blocked", "failed"]
 MessageTab = Literal["waiting", "scheduled", "sent", "blocked"]
 CallStatus = Literal["requested", "approved", "rejected"]
@@ -175,10 +178,32 @@ def submit_message(body: SubmitMessageIn, ctx: SalesPlus, runtime: RuntimeDep) -
         },
     )
     replayed = result.get("replayed") is True
-    dispatched = None if replayed else _dispatch(runtime, ctx)
+    approved = _typed_goes(repository, ctx, body.message_id, body.source, result)
+    dispatched = None if replayed and not approved else _dispatch(runtime, ctx)
     return SubmitResultOut(
         message=_message(runtime, ctx, body.message_id), replayed=replayed, dispatched=dispatched
     )
+
+
+def _typed_goes(repository: Any, ctx: TenantContext, message_id: uuid.UUID, source: str, result: dict[str, Any]) -> bool:
+    """Owner rule (28 Dec 2026): what an Owner, Admin or Sales person TYPES and presses Send on is their OK, whatever it mentions (Sales: 998863, chat messages only; a payment
+    request or an order update Sales sends keeps waiting for an Owner or Admin, the database says `deny` and it stays in Approvals). A message of their own that the policy held for approval is
+    approved in the same request by outbox_decide, which takes the row under lock, checks every block again (stop, do-not-contact, window, the daily limit as 998844 allows) and records
+    the person as the one who approved. A replay of the same message that still waits tries again, so a failed second step is never lost; a second approve of a row that already went
+    answers `state` and changes nothing, so a double press sends one message. A person whose second factor is on but not passed in this sign-in gets 403 mfa_required, the
+    reason in words ("confirm with your authenticator app"), and the message waits in Approvals, where it goes after the code. True when this request approved it."""
+    if source != "owner" or ctx.role not in (Role.OWNER, Role.ADMIN, Role.SALES) or result.get("status") != "needs_approval":
+        return False
+    try:
+        repository.decide(ctx.principal.token, ctx.tenant.id, message_id, "approve")
+    except MfaRequired:
+        raise
+    except (OutboxStateError, Forbidden):   # it went already (a double press), or Sales' message is one only an Owner or Admin may approve
+        return False
+    except RepositoryError as exc:   # it keeps waiting in Approvals: nothing is lost and nothing went twice
+        logger.warning("outbox: an own message could not be approved at once: %s", exc.__class__.__name__)
+        return False
+    return True
 
 
 @router.get("/conversations/{lead_id}/templates", response_model=ConversationTemplatesOut)
@@ -325,6 +350,7 @@ def consent_ask_send(lead_id: str, body: ConsentAskSendIn, ctx: OwnerAdmin, runt
             "p_message_id": str(body.message_id), "p_tenant_id": str(ctx.tenant.id), "p_lead_id": str(lid), "p_channel": "whatsapp", "p_body": draft.text, "p_language": draft.language,
             "p_category": "info", "p_source": "owner", "p_model_flagged": False, "p_uncertain": False,
         })
+        _typed_goes(repository, ctx, body.message_id, "owner", result)   # the Owner's or Admin's tap is the approval (the docstring above)
     else:
         raise ApiError(409, "no_consent_template", "WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet.")
     replayed = result.get("replayed") is True
@@ -405,7 +431,7 @@ def summary(
 
 @router.get("/outbox/approvals", response_model=OutboxPageOut)
 def list_approvals(
-    ctx: OwnerAdmin, runtime: RuntimeDep, after: str | None = None, limit: Limit = 30
+    ctx: SalesPlus, runtime: RuntimeDep, after: str | None = None, limit: Limit = 30
 ) -> OutboxPageOut:
     """The needs-approval queue, newest first (the same messages Today lists for the Owner and Admin)."""
     rows = _repo(runtime).list_messages(
@@ -431,7 +457,7 @@ def get_message(message_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> OutboxM
 
 @router.post("/outbox/messages/{message_id}/edit", response_model=OutboxMessageOut)
 def edit_message(
-    message_id: str, body: EditMessageIn, ctx: OwnerAdmin, runtime: RuntimeDep
+    message_id: str, body: EditMessageIn, ctx: SalesPlus, runtime: RuntimeDep
 ) -> OutboxMessageOut:
     """Change the words (and, if given, the English gloss) of a message that waits for approval. It keeps waiting; the first-message disclosure line stays. Without `gloss_en` the old gloss is cleared."""
     row_id = _row_id(message_id)
@@ -441,7 +467,7 @@ def edit_message(
 
 
 @router.post("/outbox/messages/{message_id}/approve", response_model=DecisionOut)
-def approve_message(message_id: str, ctx: OwnerAdminStrong, runtime: RuntimeDep) -> DecisionOut:
+def approve_message(message_id: str, ctx: SalesPlusStrong, runtime: RuntimeDep) -> DecisionOut:
     """A person approves: the message is queued (the blocks are checked again; the policy is NOT, a person decided) and, if due, handed to the channel."""
     row_id = _row_id(message_id)
     _message(runtime, ctx, row_id)  # 404 unless it is visible to this caller
@@ -483,7 +509,7 @@ def send_message_now(message_id: str, ctx: OwnerAdmin, runtime: RuntimeDep) -> S
 
 
 @router.post("/outbox/messages/{message_id}/reject", response_model=DecisionOut)
-def reject_message(message_id: str, ctx: OwnerAdmin, runtime: RuntimeDep) -> DecisionOut:
+def reject_message(message_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> DecisionOut:
     row_id = _row_id(message_id)
     _message(runtime, ctx, row_id)  # 404 unless it is visible to this caller
     _repo(runtime).decide(ctx.principal.token, ctx.tenant.id, row_id, "reject")

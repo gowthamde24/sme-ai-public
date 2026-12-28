@@ -213,10 +213,10 @@ def test_a_price_in_telugu_waits_for_a_person_then_goes_only_after_approval(box:
         and mine[0]["target"] == {"type": "outbox_message", "id": message["id"]}
     )
     # Sales can neither edit nor approve; an Admin can edit; the Owner approves with a second factor (the default test token is aal2)
-    assert box.call("sales", "POST", f"/outbox/messages/{message['id']}/approve").status_code == 403
+    assert box.call("viewer", "POST", f"/outbox/messages/{message['id']}/approve").status_code == 403   # Sales may since 998863
     assert (
         box.call(
-            "sales", "POST", f"/outbox/messages/{message['id']}/edit", {"text": "no"}
+            "viewer", "POST", f"/outbox/messages/{message['id']}/edit", {"text": "no"}
         ).status_code
         == 403
     )
@@ -252,7 +252,7 @@ def test_a_price_in_telugu_waits_for_a_person_then_goes_only_after_approval(box:
 def test_rejecting_a_message_blocks_it_for_good(box: Box) -> None:
     lead = box.lead()
     box.inbound(lead)
-    message = body_of(box.submit("owner", lead, "The price is ₹500 each"))["message"]
+    message = body_of(box.submit("owner", lead, "The price is ₹500 each", source="assistant"))["message"]   # the assistant's draft waits (998863)
     assert message["status"] == "needs_approval"
     rejected = body_of(box.call("admin", "POST", f"/outbox/messages/{message['id']}/reject"))[
         "message"
@@ -264,7 +264,7 @@ def test_rejecting_a_message_blocks_it_for_good(box: Box) -> None:
 def test_after_stop_nothing_more_goes_and_what_waited_is_blocked_at_once(box: Box) -> None:
     lead = box.lead()
     box.inbound(lead)
-    waiting = body_of(box.submit("owner", lead, "The price is ₹700 each"))["message"]
+    waiting = body_of(box.submit("owner", lead, "The price is ₹700 each", source="assistant"))["message"]   # the assistant's draft waits (998863)
     assert waiting["status"] == "needs_approval"
     assert box.fw.suppress(lead).status_code == 200  # the customer sent STOP; Sales records it
     row = body_of(box.call("owner", "GET", f"/outbox/messages/{waiting['id']}"))
@@ -401,7 +401,7 @@ def test_the_business_must_switch_automatic_sending_on(box: Box) -> None:
     try:
         lead = box.lead()
         box.inbound(lead)
-        message = body_of(box.submit("owner", lead, "Thank you for writing to us."))["message"]
+        message = body_of(box.submit("owner", lead, "Thank you for writing to us.", source="assistant"))["message"]   # the assistant's reply waits while automatic sending is off
         assert (message["status"], message["reason"]) == ("needs_approval", "auto_off")
     finally:
         assert (
@@ -564,7 +564,7 @@ def test_the_main_agent_can_name_what_waits_for_approval_without_showing_the_tex
     lead = box.lead()
     box.inbound(lead)
     secret = "The price is ₹4321 each, a secret to keep out of the answer"
-    held = body_of(box.submit("owner", lead, secret))["message"]
+    held = body_of(box.submit("owner", lead, secret, source="assistant"))["message"]   # the assistant's draft waits (998863)
     assert held["status"] == "needs_approval"
     rid = str(uuid.uuid4())
     body_of(
