@@ -119,7 +119,7 @@ select is((select gloss_en from public.outbox_messages where id = tests.rid('b_m
 select pg_temp.sc('a_owner', format($q$select public.outbox_edit(%L, %L, %L)$q$, tests.tid('a'), tests.rid('b_m4'), 'మళ్ళీ కొత్త చీరలు ఉన్నాయి.'));
 select is((select gloss_en from public.outbox_messages where id = tests.rid('b_m4')), null, 'EDITING THE WORDS WITHOUT A GLOSS CLEARS THE OLD GLOSS (it would describe other words)');
 select is(pg_temp.sc('a_owner', format($q$select public.outbox_edit(%L, %L, %L, %L)$q$, tests.tid('a'), tests.rid('b_m4'), 'మళ్ళీ కొత్త చీరలు ఉన్నాయి.', 'x')), 'ERR:22023', 'INVALID: a one-character gloss on an edit');
-select is(pg_temp.sc('a_sales', format($q$select public.outbox_edit(%L, %L, %L, %L)$q$, tests.tid('a'), tests.rid('b_m4'), 'x words', 'A gloss')), 'ERR:42501', 'Sales cannot edit (42501)');
+select is(pg_temp.sc('a_viewer', format($q$select public.outbox_edit(%L, %L, %L, %L)$q$, tests.tid('a'), tests.rid('b_m4'), 'x words', 'A gloss')), 'ERR:42501', 'A Viewer cannot edit (42501)');
 select is(pg_temp.priv(format($q$update public.outbox_messages set gloss_en = 'Changed behind the back' where id = %L$q$, tests.rid('b_m1'))), '42501', 'GUARD: the gloss of a message that is no longer waiting for approval is never changed (42501)');
 select is(pg_temp.priv(format($q$update public.outbox_messages set gloss_en = 'Changed while waiting' where id = %L$q$, tests.rid('b_m4'))), 'ok', '...while it waits it can be (the guard allows what the function allows)');
 select is(tests.scalar_as(tests.uid('a_viewer'), 'select count(*) from public.outbox_messages'), '0', 'RLS: a Viewer reads no message, and so no gloss');

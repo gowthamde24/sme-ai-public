@@ -342,13 +342,13 @@ select is(pg_temp.sc('a_admin', format($q$select public.outbox_edit(%L, %L, 'The
 select is((select body like '%₹450%' from public.outbox_messages where id = tests.rid('ja')), true, '...and the new words are stored');
 select is((select disclosure_added and position(app.outbox_disclosure('en') in body) > 0 from public.outbox_messages where id = tests.rid('ja')), true, '...and the disclosure line stays in the edited first message');
 select is((select edited_by from public.outbox_messages where id = tests.rid('ja')), tests.uid('a_admin'), '...the editor is recorded');
-select is(pg_temp.sc('a_sales', format($q$select public.outbox_edit(%L, %L, 'Sales cannot edit')$q$, tests.tid('a'), tests.rid('ja'))), 'ERR:42501', 'DENY: Sales cannot edit');
+select is(pg_temp.sc('a_viewer', format($q$select public.outbox_edit(%L, %L, 'A Viewer cannot edit')$q$, tests.tid('a'), tests.rid('ja'))), 'ERR:42501', 'DENY: a Viewer cannot edit (Sales may since 998863: 511_sales_send_own_and_drafts)');
 select is(pg_temp.sc('a_viewer', format($q$select public.outbox_edit(%L, %L, 'Viewer cannot edit')$q$, tests.tid('a'), tests.rid('ja'))), 'ERR:42501', 'DENY: a Viewer cannot edit');
 select is(pg_temp.sc('b_owner', format($q$select public.outbox_edit(%L, %L, 'Other business')$q$, tests.tid('b'), tests.rid('ja'))), 'ERR:23503', 'another business''s Owner finds no such message (23503)');
 select is(pg_temp.sc('a_owner', format($q$select public.outbox_edit(%L, %L, 'x')$q$, tests.tid('a'), tests.rid('ja'))), 'ERR:22023', 'INVALID: a one-character edit');
 select is(pg_temp.sc('a_owner', format($q$select public.outbox_edit(%L, %L, 'Cannot edit a queued message')$q$, tests.tid('a'), tests.rid('jd'))), 'ERR:SM501', 'STATE: a message that is already queued cannot be edited (SM501)');
 -- approve
-select is(pg_temp.sc('a_sales', format($q$select public.outbox_decide(%L, %L, 'approve')$q$, tests.tid('a'), tests.rid('ja'))), 'ERR:42501', 'DENY: Sales cannot approve');
+-- (Sales may approve such a message since 998863: 511_sales_send_own_and_drafts)
 select is(pg_temp.sc('a_viewer', format($q$select public.outbox_decide(%L, %L, 'approve')$q$, tests.tid('a'), tests.rid('ja'))), 'ERR:42501', 'DENY: a Viewer cannot approve');
 select is(pg_temp.sc('a_admin', format($q$select public.outbox_decide(%L, %L, 'approve')$q$, tests.tid('a'), tests.rid('ja')), 'aal1'), 'ERR:SM306', 'DENY: approving needs a second factor (SM306)');
 select is(pg_temp.st('ja'), 'needs_approval/money', '...and nothing changed');
