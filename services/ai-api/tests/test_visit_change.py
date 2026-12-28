@@ -550,6 +550,7 @@ async def test_off_reads_nothing_and_a_hidden_caller_is_not_looked_for() -> None
         began = time.monotonic()
         slow = Store([MON], wait_s=1.5)
         assert (await started(slow, mp, on=True))["changes"].visits == () and time.monotonic() - began < 1.2, "the call never waits for it"
+        await until(lambda: bool(slow.reads))   # (its thread may start late on a slow machine)
         assert slow.reads == [(TENANT, OWNER)]
 
 

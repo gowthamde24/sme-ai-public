@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (661)
+## Codes (663)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -33,6 +33,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `already_booked` | 409 | main |  |  | This call already has a visit at another time. Change it in Visits. |
 | `already_has_number` | 409 | phone_numbers |  |  | This business already has a phone number. Give it back first. |
 | `already_member` | 409 | main |  |  | You are already a member of that workspace. |
+| `already_on_list` | 409 | telephony |  |  | They asked not to be called, and that stands. The number stays on the do-not-call list. |
 | `already_queued` | 409 | outbox |  |  | A message is already waiting for this customer's reply. |
 | `already_sent` | 409 | outbox |  |  | This message was already sent. |
 | `already_voided` | 409 | main |  |  | That was already voided. |
@@ -395,6 +396,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `nothing_found` | 422 | assistant_context |  |  | Nothing could be read from that. Tell me a little more about the business. |
 | `nothing_to_add` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
 | `nothing_to_cancel` | 409 | main |  |  | There is no active plan to cancel. |
+| `nothing_to_check` | 409 | telephony |  |  | There is no such question on this call. |
 | `nothing_to_quote` | 422 | lead_finder |  |  | The suggested items' item types are switched off: there is nothing to put in a draft. |
 | `nothing_to_test` | 409 | lead_sources |  |  | There is nothing to test for this source yet. |
 | `nothing_to_undo` | 409 | assistant_work, catalogue |  | fields, reason | This change cannot be undone. |

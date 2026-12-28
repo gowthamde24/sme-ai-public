@@ -414,7 +414,8 @@ def voice_numbers(line: Any, duration_s: float) -> dict[str, Any]:
 def _stream_seconds(line: Any) -> float | None:
     """Seconds from the stream's opening to now (the end of the call): what Exotel's dashboard counts as the call, which includes our admission checks (owner, 9 Nov 2026: the short calls)."""
     opened = getattr(getattr(line, "_wire", None), "opened", None)
-    return round(time.monotonic() - opened, 1) if isinstance(opened, (int, float)) else None
+    cut_at = getattr(line, "cut_at", None)   # (we closed the line before the summary was written)
+    return round((cut_at if isinstance(cut_at, (int, float)) else time.monotonic()) - opened, 1) if isinstance(opened, (int, float)) else None
 
 
 def call_numbers(call_id: uuid.UUID, line: TimedLine, duration_s: float, cost_paise: int, outcome: str | None) -> dict[str, Any]:
