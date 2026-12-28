@@ -48,7 +48,7 @@
 }
 @media (max-width: 1279.98px) {
   [data-live-bar] [data-part="read"] {
-    display: none;
+    display: none !important; /* the app's utility classes (.inline-flex) are !important */
   }
   [data-live-bar] [data-part="words"]::after {
     content: "";

@@ -102,12 +102,28 @@ const item = (n, name, fabric, fabricLabel, colours, zari, band, bandLabel, stoc
   id: `99999999-9999-4999-8999-9999999999${String(n).padStart(2, "0")}`, name, fabric, fabric_label: fabricLabel, colours, zari, border, occasions, price_band: band, price_band_label: bandLabel,
   price_paise: null, price_text: null, stock_status: stock, stock_label: stockLabel, active: true, photo_count: 1, created_at: "2026-10-01T05:00:00Z", updated_at: "2026-10-10T05:00:00Z", cover: photo(n),
 });
-const ITEMS = [
+const SAREES = [
   item(1, "Red Kanchi pattu bridal", "kanchi_pattu", "Kanchi pattu", ["red", "gold"], "rich", "above_50k", "above ₹50,000", "in_stock", "In stock", ["wedding"], "Temple border"),
   item(2, "Peacock blue Mysore silk", "mysore_silk", "Mysore silk", ["blue"], "light", "10k_25k", "₹10,000 to ₹25,000", "few_left", "Few left", ["party", "festival"], "Peacock motif border"),
   item(3, "Blush pink Banarasi", "banarasi", "Banarasi", ["pink"], "none", "5k_10k", "₹5,000 to ₹10,000", "made_to_order", "Made to order", ["daily"], null),
   item(4, "Green Uppada", "uppada", "Uppada", ["green"], "light", "under_5k", "under ₹5,000", "in_stock", "In stock", ["festival"], null),
 ];
+// VISUAL_SHOP=furniture: the same lane for a business that is not a saree shop (planner, 28 Dec 2026: "every business should recognise itself")
+const product = (n, name, rupees, stock, stockLabel, description) => ({ ...item(n, name, null, null, [], "none", null, null, stock, stockLabel, [], null), item_kind: "product", description, fabric: null, fabric_label: null, price_paise: rupees * 100 });
+const FURNITURE = [
+  product(1, "Teak bed, queen size", 38500, "in_stock", "In stock", "Solid teak, 6 by 5 feet, with two drawers"),
+  product(2, "Three seater sofa, grey", 24900, "few_left", "Few left", "Fabric cover that can be taken off and washed"),
+  product(3, "Six seater dining table", 31000, "made_to_order", "Made to order", "Sheesham wood, glass top"),
+  product(4, "Sliding door wardrobe", 18750, "in_stock", "In stock", null),
+];
+export const FURNITURE_SHOP = process.env.VISUAL_SHOP === "furniture";
+const SHOP = FURNITURE_SHOP ? "Sri Visual Furniture" : "Sri Visual Silks";
+const ITEMS = FURNITURE_SHOP ? FURNITURE : SAREES;
+const CAT = (n, name, products) => ({ id: `77777777-7777-4777-8777-7777777777${String(n).padStart(2, "0")}`, name, order: n - 1, products, entries: 0, list_items: 0 });
+const CATEGORIES = FURNITURE_SHOP
+  ? { items: [CAT(1, "Beds", 14), CAT(2, "Sofas", 9), CAT(3, "Dining tables", 6), CAT(4, "Wardrobes", 8), CAT(5, "Study tables", 5), CAT(6, "Chairs", 11), CAT(7, "Shoe racks", 4), CAT(8, "Mattresses", 7), CAT(9, "Outdoor", 3), CAT(10, "Cots for children", 2)], without_category: { products: 5, entries: 0 }, limit: 60 }
+  : { items: [CAT(1, "Kanchipuram pattu", 8), CAT(2, "Uppada", 3), CAT(3, "Banarasi", 4)], without_category: { products: 5, entries: 0 }, limit: 60 };
+
 
 // ---- a lead -------------------------------------------------------------------------------------------------------------------------------
 const COMPANY = "55555555-5555-4555-8555-555555555551";
@@ -133,7 +149,7 @@ const COMPANY_JSON = { id: COMPANY, name: "Sri Lakshmi Silks", type: "customer",
 // The workspace runs the DEFAULT business type, as a workspace that existed before business types does (`source: "legacy"`): the pictures of every older screen stay exactly as they were. The pack pictures
 // (e2e/cl-shots.mjs) set `pack` to another business type's id and `source: "signup"`; `example` ("none" | "loaded") says whether the sample is loaded, `town` is the business profile's city, `providers` which
 // sign-up buttons the server offers, `ownerFields` fields an owner added. The words, modules and fields are the real files of packages/packs through the API's shapes (packs-wire.mjs).
-export const PACK_STATE = { pack: defaultPackId(), source: "legacy", modules: null, example: "none", town: null, providers: { google: false, facebook: false }, level: "aal2", ownerFields: [] };
+export const PACK_STATE = { pack: process.env.VISUAL_SHOP === "furniture" ? "furniture" : defaultPackId(), source: process.env.VISUAL_SHOP === "furniture" ? "owner" : "legacy", modules: null, example: "none", town: null, providers: { google: false, facebook: false }, level: "aal2", ownerFields: [] };
 /** Paths the API answers without a sign-in (the stand-in does not ask for a token here). */
 export const PUBLIC_API_PATHS = new Set(["/v1/packs", "/v1/auth/providers", "/v1/policies/current"]);
 const COUNTS_NONE = { companies: 0, contacts: 0, leads: 0, products: 0 };
@@ -147,8 +163,8 @@ const customFields = (url) => {
 
 // ---- the route table ---------------------------------------------------------------------------------------------------------------------
 export const API_ROUTES = [
-  [/^\/v1\/me$/, ok({ user_id: USER_ID, memberships: [{ role: "owner", tenant: { id: TENANT, name: "Sri Visual Silks", slug: "sri-visual-silks" } }] })],
-  [new RegExp(`^/v1/tenants/${TENANT}$`), ok({ id: TENANT, name: "Sri Visual Silks", slug: "sri-visual-silks", role: "owner", plan: "free_trial", workspace_limit: 1, trial_started_at: "2026-09-20T00:00:00Z" })],
+  [/^\/v1\/me$/, ok({ user_id: USER_ID, memberships: [{ role: "owner", tenant: { id: TENANT, name: SHOP, slug: "sri-visual-silks" } }] })],
+  [new RegExp(`^/v1/tenants/${TENANT}$`), ok({ id: TENANT, name: SHOP, slug: "sri-visual-silks", role: "owner", plan: "free_trial", workspace_limit: 1, trial_started_at: "2026-09-20T00:00:00Z" })],
   [/^\/v1\/packs$/, () => packsWire()],
   [/^\/v1\/auth\/providers$/, () => ({ email: true, ...PACK_STATE.providers })],
   [/^\/v1\/policies\/current$/, ok({ terms: { version: "2026-10", effective_from: "2026-10-01" }, privacy: { version: "2026-10", effective_from: "2026-10-01" } })],
@@ -159,12 +175,12 @@ export const API_ROUTES = [
   route("/custom-fields", ({ url }) => customFields(url)),
   route("/contacts/[0-9a-f-]{36}/custom", ({ match }) => ({ entity: "contact", entity_id: match[0].split("/")[5], values: [] })),
   route("/catalogue/[0-9a-f-]{36}/custom", ({ match }) => ({ entity: "catalogue_item", entity_id: match[0].split("/")[5], values: [] })),
-  route("/profile", () => ({ name: "Sri Visual Silks", town: PACK_STATE.town, languages: ["en"], setup_complete: PACK_STATE.town !== null })),
+  route("/profile", () => ({ name: SHOP, town: PACK_STATE.town, languages: ["en"], setup_complete: PACK_STATE.town !== null })),
   route("/today", TODAY),
   // sidebar v2: the menu's numbers (C1's contract docs/contracts/nav-counts.md); the same counts as the invented Today and visits above where there is one
   // the Leads page asks for the person's and the business's profile (a Leads picture at several widths, 9 Nov 2026)
   route("/me/profile", { display_name: "Visual Owner", language: "en", picture: "none", picture_url: null }),
-  route("/workspace/profile", { name: "Sri Visual Silks", type: "textiles", type_name: "Textiles", type_label: null, city: "Vijayawada", phone: null, languages: ["en", "te"], logo_url: null, name_used_in: [] }),
+  route("/workspace/profile", { name: SHOP, type: FURNITURE_SHOP ? "furniture" : "textiles", type_name: FURNITURE_SHOP ? "Furniture and home decor" : "Textiles", type_label: null, city: "Vijayawada", phone: null, languages: ["en", "te"], logo_url: null, name_used_in: [] }),
   route("/nav-counts", { needs_you: 4, prospects_needing_owner: null, new_leads: 3, live_calls: process.env.APP_V4 === "1" && !process.env.VISUAL_NO_LIVE ? 1 : 0, unread_chats: 2, followups_due: 5, visits_today: 2, quotes_waiting: 1, ai_team_working: 2, call_minutes: { used: 412, total: 600 }, ai_usage: { used_paise: 6800, allowance_paise: 30000, period: "month" }, plan: "free_trial", as_of: "2026-10-14T05:00:00Z" }),
   route("/agents/status", AGENTS),
   route("/ai-usage", { today_percent: 12, month_percent: 31, resets_at_today: "2026-10-14T18:30:00Z", resets_at_month: "2026-10-31T18:30:00Z", state: "ok" }),
@@ -273,5 +289,6 @@ export const API_ROUTES = [
   route(`/leads/${LEAD}/claims`, [
     { id: "88888888-0000-4000-8000-000000000001", company_id: COMPANY, lead_id: null, predicate: "buyer_type", value: "wholesale", confidence: "medium", claim_confidence: "medium", created_via: "agent", agent_run_id: "99999999-0000-4000-8000-000000000001", created_by: null, created_at: "2026-10-04T05:00:00+00:00", review_state: "unreviewed", review_confidence: null, reviewed_by: null, reviewed_at: null, counts_toward_score: false, company_name: "Sri Lakshmi Silks", evidence: [{ kind: "web_page", stance: "supports", provider: "company website", host: "sri-lakshmi.example.test", path: "/about", quote: "Family wholesale silk sarees since 1962." }] },
   ]),
+  route("/categories", CATEGORIES),
   route("/catalogue/items", { items: process.env.VISUAL_FRESH ? [] : ITEMS, next_cursor: null }), // (VISUAL_FRESH=1: a brand-new shop, so Today shows the setup wizard)
 ];

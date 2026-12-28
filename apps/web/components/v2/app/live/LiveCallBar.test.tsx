@@ -297,7 +297,7 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
   it("design/live.css: minimum width and clipping, whole pill is the link and the button goes below 1280 px, the words give way below 1100 px, the search field shrinks first", () => {
     const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
     expect(css).toMatch(/\[data-live-bar\] \{[^}]*min-width: 8\.5rem;[^}]*overflow: hidden;/);
-    expect(css).toMatch(/max-width: 1279\.98px\)[^@]*\[data-part="read"\] \{\s*display: none;/);
+    expect(css).toMatch(/max-width: 1279\.98px\)[^@]*\[data-part="read"\] \{\s*display: none !important;/);
     expect(css).toMatch(/\[data-part="words"\]::after \{[^}]*inset: 0;/);
     expect(css).toMatch(/max-width: 1100px\)[^@]*\[data-part="words"\] \{\s*max-width: 0;/);
     expect(css).toMatch(/\[data-top="search"\] \{[^}]*flex-shrink: 8;/);
