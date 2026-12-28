@@ -9,6 +9,7 @@ import { sendMaterialsBusinessTo } from "@/lib/packs/materials-redirect";
 import { GstLazy } from "@/components/v2/app/catalogue/GstLazy";
 import type { PriceItem } from "@/components/v2/app/catalogue/PriceRows";
 import { PriceRowsLazy } from "@/components/v2/app/catalogue/PriceRowsLazy";
+import { quietButton } from "@/components/v2/quiet-button";
 import { PriceRowsStatic } from "@/components/v2/app/catalogue/PriceRowsStatic";
 import { listCatalogueItems } from "@/lib/api/catalogue";
 import { priceSaveScreens } from "@/lib/screens/flag";
@@ -87,7 +88,7 @@ export default async function PriceListPage({ params, searchParams }: PageProps<
     <main className={pageMain} lang={lang}>
       <h1 className={pageH1}>{t("nav.item.catalogue")}</h1>
       {rows ? <GstLazy words={words} run={gstQuestionAction.bind(null, tenantId)} canSave={owner} securityHref="/app/security" /> : null}
-      {rows ? <PriceRowsLazy fallback={<PriceRowsStatic words={words} items={rows.items} canSave={owner} moreHref={rows.more} />} failedText={t("pl.rows.loaderr")} retryText={t("pl.rows.retry")} words={words} items={rows.items} canSave={owner} save={savePricesAction.bind(null, tenantId)} securityHref="/app/security" moreHref={rows.more} /> : null}
+      {rows ? <PriceRowsLazy fallback={<PriceRowsStatic words={words} items={rows.items} canSave={owner} moreHref={rows.more} />} failedText={t("pl.rows.loaderr")} retryText={t("pl.rows.retry")} retryClass={quietButton} words={words} items={rows.items} canSave={owner} save={savePricesAction.bind(null, tenantId)} securityHref="/app/security" moreHref={rows.more} /> : null}
       {await LoadedPriceListSection({ accessToken: user.accessToken, tenantId, words })}
       <section aria-labelledby="price-list-heading" data-part="load-price-list">
         <h2 id="price-list-heading" className={sectionH2}>

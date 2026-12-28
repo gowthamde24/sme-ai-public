@@ -1,6 +1,7 @@
 import type { Categories } from "@/lib/api/categories";
 
 import { say, type TodayWords } from "../today/today-words";
+import { quietButton } from "@/components/v2/quiet-button";
 import { ManageButton } from "./ManageButton";
 import type { CategoryActions } from "./ManageCategories";
 
@@ -35,7 +36,7 @@ export function CategoryBar({ words, chips, categories, actions }: { words: Toda
           {chip(c)}
         </span>
       ))}
-      {actions ? <ManageButton label={say(words, categories.items.length === 0 ? "catalogue.cat.add" : "catalogue.cat.manage")} loading={say(words, "catalogue.sel.loading")} failed={say(words, "catalogue.sel.loaderr")} words={words} categories={categories} actions={actions} /> : null}
+      {actions ? <ManageButton buttonClass={quietButton} label={say(words, categories.items.length === 0 ? "catalogue.cat.add" : "catalogue.cat.manage")} loading={say(words, "catalogue.sel.loading")} failed={say(words, "catalogue.sel.loaderr")} words={words} categories={categories} actions={actions} /> : null}
     </nav>
   );
 }

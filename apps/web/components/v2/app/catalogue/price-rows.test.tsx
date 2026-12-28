@@ -119,7 +119,7 @@ describe("the lazy price rows (server rows first, fields after)", () => {
     { id: "id-2", name: "Sofa set", thumb: null, price: "", band: "₹20,000 to ₹30,000" },
   ] as never[];
   const fallback = <PriceRowsStatic words={words} items={rowsOf} canSave moreHref={null} />;
-  const props = { words, items: rowsOf, canSave: true, save: vi.fn() as never, securityHref: "/s", moreHref: null, failedText: "FAILED", retryText: "AGAIN", fallback };
+  const props = { words, items: rowsOf, canSave: true, save: vi.fn() as never, securityHref: "/s", moreHref: null, failedText: "FAILED", retryText: "AGAIN", retryClass: "btn", fallback };
   it("draws the prices as plain text at once (no field to type into), then the fields take their place", async () => {
     const { PriceRowsLazy } = await import("./PriceRowsLazy");
     const { container } = render(<PriceRowsLazy {...props} />);

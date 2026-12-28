@@ -40,6 +40,12 @@
   position: relative;
   min-width: 8.5rem;
   overflow: hidden;
+  /* the pill's own look (it was a long class string on the element, JavaScript on every page of the app) */
+  background: #1e1e24;
+  padding: 5px 5px 5px 0.875rem;
+  font-size: 13px;
+  color: #f9f8f6;
+  box-shadow: 0 14px 34px -14px rgba(194, 65, 12, 0.6), 0 0 0 1px rgba(255, 119, 60, 0.35);
 }
 [data-top="search"] {
   min-width: 0;

@@ -52,7 +52,7 @@ describe("the category chips (server drawn: links, no script)", () => {
 });
 
 describe("Edit categories (its window loads on the first press)", () => {
-  const show = (a: CategoryActions, load?: () => Promise<unknown>) => render(<ManageButton label="Edit" loading="Loading" failed="Failed" words={words} categories={data} actions={a} load={load as never} />);
+  const show = (a: CategoryActions, load?: () => Promise<unknown>) => render(<ManageButton buttonClass="btn" label="Edit" loading="Loading" failed="Failed" words={words} categories={data} actions={a} load={load as never} />);
   it("says Loading, then opens: renames, orders and deletes in one small window", async () => {
     const a = acts();
     show(a);
@@ -155,7 +155,7 @@ describe("the Category field of an item's form", () => {
 describe("the edit window on a phone (planner, 28 Dec 2026)", () => {
   const long = { ...data, items: [{ id: U(7), name: "కాంచీపురం పట్టు చీరలు మరియు ఇతర ప్రత్యేక రకాలు", order: 0, products: 1, entries: 0, listItems: 0 }, ...data.items] } as Categories;
   const open = async () => {
-    render(<ManageButton label="Edit" loading="Loading" failed="Failed" words={words} categories={long} actions={acts()} />);
+    render(<ManageButton buttonClass="btn" label="Edit" loading="Loading" failed="Failed" words={words} categories={long} actions={acts()} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     return within(await screen.findByRole("dialog"));
   };

@@ -39,7 +39,10 @@ export async function savePrices(token: string, tenantId: string, requestId: str
 /** The rows of a 409 (nothing was saved): which row was refused and why, read from the closed extras of the error. */
 export function refusedRows(error: unknown): PriceRowOut[] | null {
   if (!(error instanceof ApiRequestError) || error.status !== 409 || !error.extra?.rows) return null;
-  return error.extra.rows.map((r) => ({ kind: r.kind, id: r.id, result: RESULTS.includes(r.result) ? (r.result as RowResult) : "refused", reason: r.reason ?? null, pricePaise: null }));
+  const word = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_.:-]{1,80}$/.test(v);
+  return error.extra.rows
+    .filter((r): r is { kind: string; id: string; result: string; reason?: unknown } => typeof r === "object" && r !== null && word((r as Record<string, unknown>).kind) && word((r as Record<string, unknown>).id) && word((r as Record<string, unknown>).result))
+    .map((r) => ({ kind: r.kind, id: r.id, result: RESULTS.includes(r.result) ? (r.result as RowResult) : "refused", reason: word(r.reason) ? r.reason : null, pricePaise: null }));
 }
 
 /**
