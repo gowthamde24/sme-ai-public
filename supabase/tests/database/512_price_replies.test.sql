@@ -71,8 +71,12 @@ select ok(app.price_reply_amounts(tests.tid('a')) @> array[12500, 1500, 100000]:
 select ok(not (app.price_reply_amounts(tests.tid('a')) && array[700, 2222]::bigint[]), 'A6: a draft fact and another shop''s fact are not');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'scheduler_price_reply_submit'
             and p.prosecdef and p.proconfig @> array['search_path=""'] and not has_function_privilege('anon', p.oid, 'execute')), 1::bigint, 'A7: SECURITY DEFINER, empty search_path, not for anon');
-select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('reply_amounts', 'price_reply_amounts', 'outbox_flag_text')
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('reply_amounts', 'price_reply_amounts', 'price_reply_sources', 'outbox_flag_text')
             and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint, 'A8: the helpers are callable by no client role');
+
+select ok((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'items' @> '[{"name": "Kanchi silk, red", "rupees": 12500}]', 'A9: the scheduler reads the shop''s own prices for the prompt');
+select is((pg_temp.sc('outsider', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))))::jsonb -> 'facts', '["Silk sarees from Rs 1,500 to Rs 1,00,000"]'::jsonb, 'A10: the approved price fact, not the draft');
+select is(pg_temp.sc('a_owner', format($q$select public.scheduler_price_reply_facts(%L)::text$q$, tests.tid('a'))), 'ERR:42501', 'A11: only the scheduler reads it');
 
 -- B. asked, and only the shop's own amounts: it goes by itself
 select is(pg_temp.o(pg_temp.price(pg_temp.e('p1'), 'Our red Kanchi silk saree is Rs 12,500.')), 'submitted', 'B1: the price of a saree the shop wrote');

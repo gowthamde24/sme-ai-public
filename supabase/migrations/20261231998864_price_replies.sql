@@ -7,13 +7,15 @@
 --     customer (a cost price, a floor), and nothing marks a line of them as meant for customers.
 --   * app.reply_amounts(text): every amount of 100 or more in a text (Indic digits read as digits, Indian commas allowed); NULL when the text has an amount that cannot be read
 --     safely (a decimal that is not .00, or a figure written with lakh / crore / k).
+--   * public.scheduler_price_reply_facts(tenant): the scheduler only, the same sources as JSON for the reply's prompt ({items: name, unit, rupees; ranges: name, from_rupees,
+--     up_to_rupees; facts: the approved price facts' words}); app.price_reply_amounts reads its amounts from the very same JSON, so prompt and check never differ.
 --   * public.scheduler_price_reply_submit(enquiry, text, language, gloss): the scheduler only. It refuses ('invalid') unless the customer's message carries the money flag or asks "how much" (they asked),
 --     the reply holds 1 to 6 amounts, every one of which the shop wrote, and none of the words of a discount, a total, wholesale or bulk, a percentage or a negotiated price. It then
 --     marks the session (app.price_reply_tenant) and submits through scheduler_auto_reply_submit. Every other rule stays: the 24-hour window, quiet hours, the daily limit, stop,
 --     do-not-contact, a promise or complaint flag, and the shop's automatic sending (off: the reply waits for a person, reason auto_off).
 --   * app.outbox_flag_text: with that mark for this shop it also blanks the checked amounts and the plain price words (price, rate, cost, ₹, Rs, rupees and the same words in te/hi/kn/ta/ml/mr),
 --     so those alone raise no money flag. Every other money word (discount, total, advance, payment, wholesale, lakh, ...) still flags, so such a reply is held.
--- WAY BACK (a new migration): drop the three new functions and restore app.outbox_flag_text from 20261231998680.
+-- WAY BACK (a new migration): drop the five new functions and restore app.outbox_flag_text from 20261231998680.
 set local lock_timeout = '5s';
 
 create function app.reply_amounts(p_text text) returns bigint[]
@@ -48,29 +50,64 @@ end;
 $$;
 revoke all on function app.reply_amounts(text) from public, anon, authenticated, service_role;
 
+create function app.price_reply_sources(p_tenant uuid) returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'items', coalesce((select jsonb_agg(jsonb_build_object('name', x ->> 'name', 'unit', x ->> 'unit', 'rupees', (x ->> 'paise')::bigint / 100))
+                         from jsonb_array_elements(app.phone_exact_prices(p_tenant, 1000)) x
+                        where not coalesce((x ->> 'tier')::boolean, false) and coalesce((x ->> 'moq')::integer, 1) <= 1 and (x ->> 'paise')::bigint % 100 = 0), '[]'::jsonb),
+    'ranges', coalesce((select jsonb_agg(jsonb_build_object('name', v ->> 'name', 'from_rupees', (v ->> 'from_paise')::bigint / 100,
+                                                            'up_to_rupees', case when (v ->> 'up_to_paise') ~ '^[0-9]+$' and (v ->> 'up_to_paise')::bigint % 100 = 0 then (v ->> 'up_to_paise')::bigint / 100 end))
+                          from jsonb_array_elements(app.phone_price_ranges(p_tenant, 200)) v
+                         where (v ->> 'from_paise') ~ '^[0-9]+$' and (v ->> 'from_paise')::bigint % 100 = 0), '[]'::jsonb),
+    'facts', coalesce((select jsonb_agg(f.text order by f.decided_at, f.id) from public.knowledge_facts f
+                        where f.tenant_id = p_tenant and f.kind = 'price' and f.status = 'approved' and app.reply_amounts(f.text) is not null), '[]'::jsonb))
+$$;
+revoke all on function app.price_reply_sources(uuid) from public, anon, authenticated, service_role;
+
 create function app.price_reply_amounts(p_tenant uuid) returns bigint[]
 language sql
 stable
 security definer
 set search_path = ''
 as $$
+  -- exactly the amounts of app.price_reply_sources, so the reply's prompt and this check never differ
+  with s as (select app.price_reply_sources(p_tenant) as j)
   select coalesce(array_agg(distinct a), '{}')
     from (
-      select (x ->> 'paise')::bigint / 100 as a
-        from jsonb_array_elements(app.phone_exact_prices(p_tenant, 1000)) x
-       where not coalesce((x ->> 'tier')::boolean, false) and coalesce((x ->> 'moq')::integer, 1) <= 1 and (x ->> 'paise')::bigint % 100 = 0
+      select (i ->> 'rupees')::bigint as a from s, jsonb_array_elements(s.j -> 'items') i
       union all
-      select (v ->> k)::bigint / 100
-        from jsonb_array_elements(app.phone_price_ranges(p_tenant, 200)) v, unnest(array['from_paise', 'up_to_paise']) k
-       where (v ->> k) ~ '^[0-9]+$' and (v ->> k)::bigint % 100 = 0
+      select (r ->> k)::bigint from s, jsonb_array_elements(s.j -> 'ranges') r, unnest(array['from_rupees', 'up_to_rupees']) k where r ->> k is not null
       union all
-      select unnest(app.reply_amounts(f.text))
-        from public.knowledge_facts f
-       where f.tenant_id = p_tenant and f.kind = 'price' and f.status = 'approved'
-    ) s
+      select unnest(app.reply_amounts(t #>> '{}')) from s, jsonb_array_elements(s.j -> 'facts') t
+    ) x
    where a is not null and a > 0
 $$;
 revoke all on function app.price_reply_amounts(uuid) from public, anon, authenticated, service_role;
+
+create function public.scheduler_price_reply_facts(p_tenant_id uuid) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not app.is_scheduler() then
+    perform app.scheduler_error('deny');
+  end if;
+  if p_tenant_id is null then
+    perform app.scheduler_error('invalid');
+  end if;
+  return app.price_reply_sources(p_tenant_id);
+end;
+$$;
+revoke all on function public.scheduler_price_reply_facts(uuid) from public, anon;
+grant execute on function public.scheduler_price_reply_facts(uuid) to authenticated;
+comment on function public.scheduler_price_reply_facts(uuid) is 'The scheduler only: the prices one shop wrote itself, for the reply''s prompt ({items, ranges, facts}); exactly the set scheduler_price_reply_submit accepts (998864).';
 
 create function public.scheduler_price_reply_submit(p_enquiry_id uuid, p_text text, p_language text, p_gloss_en text) returns jsonb
 language plpgsql
