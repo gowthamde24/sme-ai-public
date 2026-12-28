@@ -18,8 +18,9 @@ from types import ModuleType
 from typing import Any
 
 # Only the version the package reports today. The text of a quote is rendered ON DEMAND from the stored approved row (service.render_text): no column, message or log keeps the renderer version or the rendered
-# text, so no stored quote needs an older renderer. The older renderers (1.0.0, 1.1.0) are frozen modules inside the package that this adapter never loads. Anything else fails closed (TextUnavailable).
-ALLOWED_RENDERER_VERSIONS: frozenset[str] = frozenset({"1.2.0"})
+# text, so no stored quote needs an older renderer. The older renderers (1.0.0, 1.1.0, 1.2.0) are frozen modules inside the package that this adapter never loads. Anything else fails closed (TextUnavailable).
+# 1.3.0 (998870): GST of a tax-inclusive quote worded as included; no GST line when every rate is 0; an exclusive quote prints as under 1.2.0.
+ALLOWED_RENDERER_VERSIONS: frozenset[str] = frozenset({"1.3.0"})
 MODULE_NAME = "quote_text"
 MAX_WIDTH = 60
 

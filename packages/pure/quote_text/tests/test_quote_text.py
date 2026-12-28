@@ -21,7 +21,9 @@ _spec.loader.exec_module(quote_engine)
 # fee, so 1.2.0 prints the same text as 1.1.0 for it and only the hash (which carries the version) differs.
 GOLDEN_HASH = {"1.0.0": "376e2b72ffc0a880941cb254f891811cdeb99ad3d195b2312d39cd0cf7c3b17f",
                "1.1.0": "6cab990d149f3ef9ef56a4087d1382241b1705921caa18573a32f3030ceb58aa",
-               "1.2.0": "1aedb7b0adc2491a67c043420c2cf513850a8ef29d5f6db2500c006bd80193b5"}
+               "1.2.0": "1aedb7b0adc2491a67c043420c2cf513850a8ef29d5f6db2500c006bd80193b5",
+               # 1.3.0: the fixture is exclusive with non-zero rates, so the text is 1.2.0's; only the hash (which carries the version) differs
+               "1.3.0": "0601e4072afd758af02fdc187c89ada89d911b8f774d09a19a3257afaa648991"}
 
 
 def fixture():
@@ -47,21 +49,36 @@ def paise_tokens(text):
     return result
 
 
-def expected_amounts(r):
+def no_gst(q):
+    """1.3.0: every line's rate is 0, and the courier fee's when there is one (read from the trace, as the renderer does)."""
+    rates = {(t["rule_id"], t["inputs"].get("sku")): t["inputs"] for t in q["trace"]}
+    mode = next(rule.rsplit(".", 1)[1] for rule, _ in rates if rule.startswith("shipping.tax."))
+    if any(rates[("tax." + mode, line["sku"])]["tax_bps"] for line in q["lines"]):
+        return False
+    freight = rates[("shipping.tax." + mode, None)]
+    return not (freight["fee"] and freight["tax_bps"])
+
+
+def expected_amounts(r, version=None):
     q = r["quote"]
+    at = tuple(int(n) for n in (version or engine.RENDERER_VERSION).split("."))
+    # From 1.3.0 a quote with no GST at all prints no GST amount (the lines' GST, GST on merchandise and on shipping, GST total).
+    silent = at >= (1, 3, 0) and no_gst(q)
     result = []
     for line in q["lines"]:
         result += [line["unit_price_applied"], line["line_subtotal"]]
         if line["discount"]:
             result.append(line["discount"])
-        result += [line["net"], line["tax"], line["gross"]]
+        result += [line["net"]] + ([] if silent else [line["tax"]]) + [line["gross"]]
     t = q["totals"]
     result.append(t["subtotal"])
     if t["discount"]:
         result.append(t["discount"])
     # From 1.2.0 a shipping line whose own amount is zero is not printed (1.0.0 and 1.1.0 print all three).
-    hide_zero = tuple(int(n) for n in engine.RENDERER_VERSION.split(".")) >= (1, 2, 0)
+    hide_zero = at >= (1, 2, 0)
     for key in ("net", "item_tax", "shipping", "shipping_tax", "shipping_gross", "tax", "total"):
+        if silent and key in ("item_tax", "shipping_tax", "tax"):
+            continue
         if not (hide_zero and key.startswith("shipping") and not t[key]):
             result.append(t[key])
     if "payment_terms" in q:
@@ -169,8 +186,11 @@ class RenderTests(unittest.TestCase):
             r = request(source)
             q = self.accepted(r)
             self.assertIn("Prices include GST" if mode == "inclusive" else "Prices exclude GST", q["text"])
-            self.assertIn("GST (12.5%)", q["text"])
-            self.assertIn("GST (5%)", q["text"])
+            # from 1.3.0 the GST of an inclusive quote is worded as included (the GST is part of the price)
+            worded = mode == "inclusive" and tuple(int(n) for n in engine.RENDERER_VERSION.split(".")) >= (1, 3, 0)
+            label = "GST included (" if worded else "GST ("
+            self.assertIn(label + "12.5%)", q["text"])
+            self.assertIn(label + "5%)", q["text"])
             self.assertEqual(paise_tokens(q["text"]), expected_amounts(r))
 
     def test_approval_and_engine_status_refused(self):

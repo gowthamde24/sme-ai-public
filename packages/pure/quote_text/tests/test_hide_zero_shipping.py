@@ -10,7 +10,8 @@ import json
 import random
 import unittest
 
-import quote_text as engine
+# 1.2.0's own rule, pinned against its frozen module (the current renderer, 1.3.0, also words inclusive GST and drops GST lines at rate 0: test_gst_words)
+import quote_text.v1_2_0 as engine
 import quote_text.v1_0_0 as v1_0_0
 import quote_text.v1_1_0 as v1_1_0
 from test_quote_text import expected_amounts, fixture, paise_tokens, request
@@ -135,7 +136,7 @@ class HideZeroTests(unittest.TestCase):
                 removed = len(shipping_lines(old["text"])) - len(shipping_lines(new["text"]))
                 self.assertEqual(old["line_count"] - new["line_count"], removed)
                 self.assertTrue(all(not line.endswith(": ₹0.00") for line in shipping_lines(new["text"])))
-                self.assertEqual(paise_tokens(new["text"]), expected_amounts(r))
+                self.assertEqual(paise_tokens(new["text"]), expected_amounts(r, "1.2.0"))
                 self.assertEqual(r, original)
                 seen["hidden_all" if removed == 3 else "hidden_some" if removed else "hidden_none"] += 1
         self.assertTrue(all(seen.values()), seen)

@@ -7,7 +7,8 @@ a minor version; the text for a request both versions accept must stay identical
 
 | Version | Module | Status | What it is |
 | --- | --- | --- | --- |
-| 1.2.0 | `quote_text` (`__init__.py`) | current | a shipping line whose amount is zero is not printed |
+| 1.3.0 | `quote_text` (`__init__.py`) | current | inclusive GST worded as included; no GST line when every rate is 0 |
+| 1.2.0 | `quote_text.v1_2_0` | frozen | a shipping line whose amount is zero is not printed |
 | 1.1.0 | `quote_text.v1_1_0` | frozen | U+200C / U+200D allowed after an Indic letter or mark |
 | 1.0.0 | `quote_text.v1_0_0` | frozen | the first renderer; refuses U+200C and U+200D everywhere |
 
@@ -15,7 +16,8 @@ a minor version; the text for a request both versions accept must stay identical
 
 `v1_0_0.py` is the 1.0.0 `__init__.py` byte for byte (sha256 `a6717e52...9387`, pinned in
 `tests/test_legacy_1_0_0.py`); `v1_1_0.py` is the 1.1.0 `__init__.py` byte for byte (sha256 `acbfe147...43d8`, pinned in
-`tests/test_legacy_1_1_0.py`). Never edit either. A quote rendered with 1.0.0 or 1.1.0 is re-verified with
+`tests/test_legacy_1_1_0.py`); `v1_2_0.py` is the 1.2.0 `__init__.py` byte for byte (sha256 `e60c1338...defb`, pinned in
+`tests/test_legacy_1_2_0.py`). Never edit any of them. A quote rendered with 1.0.0 or 1.1.0 is re-verified with
 `quote_text.renderer_for("1.0.0")` / `renderer_for("1.1.0")`; `renderer_for("1.2.0")` is the package itself; any other
 version raises `KeyError`. Each `test_legacy_*` file also re-runs the original suites (`test_quote_text`,
 `test_text_bounds`, hash pin included) against its frozen module; `fixtures/golden_1_0_0.json` is checked there and
@@ -80,3 +82,23 @@ under 1.2.0 even when the text is identical.
 
 Adopting it is a lane A change (the API's `ALLOWED_RENDERER_VERSIONS` and its tests); a quote already created stays pinned to the
 renderer version it was made with, and `renderer_for("1.1.0")` re-renders it.
+
+## 1.3.0: GST included, and no GST lines when there is no GST
+
+Why: a shop's prices can include GST (owner-approved GST-AND-QUOTES, part 2, 28 Dec 2026: `price_list_items.tax_included`, migration
+998870); the engine (1.1.0, unchanged) prices such a quote with `tax_mode` `inclusive` (line net = round(gross / (1 + rate)), tax = gross - net).
+1.2.0 printed it as "GST (5%)", "GST on merchandise" and "GST total", which reads as GST added on top. And a shop that charges no GST (every
+rate 0) got "Prices exclude GST" and a row of "GST (0%): ₹0.00" lines.
+
+The rule:
+
+- inclusive (`shipping.tax.inclusive` trace): "Prices include GST" (as before), each line's "GST included (r%)", "GST included in merchandise",
+  "GST included in shipping (r%)" and "GST included in total". A line total is its subtotal (the engine's figures; nothing is added).
+- no GST: every line's `tax.<mode>` rate is 0, and the courier fee's rate when the fee is not 0: no "Prices ... GST" line and no GST line at all
+  (the lines' GST, GST on merchandise, GST on shipping, GST total). A courier fee with a rate keeps every GST line, even at a 0% goods rate.
+- exclusive with any rate that is not 0: the 1.2.0 text exactly.
+
+Nothing else changes: validation, refusals, every other line, totals, wrapping, limits. Pinned in `tests/test_gst_words.py` (by value, and over
+300 seeded quotes: the 1.3.0 text equals the 1.2.0 text with the GST labels worded as included, or with every GST line removed, or unchanged).
+`test_hide_zero_shipping.py` now runs against the frozen 1.2.0 module (its rule is 1.2.0's); `test_quote_text`'s inclusive label check and
+`expected_amounts` read the version under test, so the legacy suites still run the original expectations.
