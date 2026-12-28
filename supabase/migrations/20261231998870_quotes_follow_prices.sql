@@ -25,7 +25,12 @@
 --    * public.create_quote_draft (patched): a line's net is the build's net (the line subtotal for an exclusive quote, as before); the quote_lines CHECK lets an inclusive line
 --      have gross = subtotal (net + tax = gross is still required; every existing row passes both forms).
 -- E. The product and material pages save a changed price through app.price_apply (998867), like the item page: a new item keeps its first price in the insert.
--- WAY BACK (a new migration): put the inline price lines back into catalogue_product_save / catalogue_material_save and drop their price_apply and follow blocks; drop the
+-- F. public.prices_gst_summary(tenant): a READ of the shop's GST answers, derived from the rows (nothing stored), the Owner or an Admin (no second factor for reading).
+--    Over the catalogue items, the entries (not removed, not a price-list entry) and the live lists with a live price column (lists of people excluded), as
+--    public.prices_gst_shop counts them: {included (gst_included true), extra (gst_included false and gst_bps > 0), none (gst_bps 0), not_answered (both null),
+--    unclear (anything else), answer}. answer = {kind: included | extra | none, gst_bps} when every answered row (all but not_answered) gives the same answer (extra: the
+--    same rate too; included: gst_bps is the one rate they share, else null; none: 0), else null (also when nothing is answered).
+-- WAY BACK (a new migration): drop public.prices_gst_summary; put the inline price lines back into catalogue_product_save / catalogue_material_save and drop their price_apply and follow blocks; drop the
 -- follow line of catalogue_item_save; put the answers of prices_set ('quotes_updated', false, no quotes_missing) and price_quote_fields_set back; take the two patches of
 -- create_quote_draft and quote_build and the tax_included part of quote_price_version_normalised back (only while no quote is inclusive: an inclusive quote's lines need the
 -- wider CHECK); restore the quote_lines CHECK; drop app.quote_prices_follow and public.price_item_links (the automatic products and the versions stay: they are quote history);
@@ -191,6 +196,51 @@ begin
 end;
 $$;
 revoke all on function app.quote_prices_follow(uuid, jsonb, uuid) from public, anon, authenticated, service_role;
+
+-- F. the shop's GST answers, read --------------------------------------------------------------------------------------------------------------------------------
+create function public.prices_gst_summary(p_tenant_id uuid) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_out jsonb;
+begin
+  if auth.uid() is null or p_tenant_id is null or not app.has_tenant_role(p_tenant_id, array['owner', 'admin']::public.app_role[]) then
+    perform app.catalogue_error('deny');
+  end if;
+  with r as (
+    select i.gst_included as inc, i.gst_bps as bps from public.catalogue_items i where i.tenant_id = p_tenant_id
+    union all
+    select e.gst_included, e.gst_bps from public.sell_entries e where e.tenant_id = p_tenant_id and e.removed_at is null and e.style <> 'pricelist'
+    union all
+    select l.gst_included, l.gst_bps from public.sell_lists l
+     where l.tenant_id = p_tenant_id and l.removed_at is null and l.id <> all ((select app.sell_people_lists(p_tenant_id))::uuid[])
+       and exists (select 1 from public.sell_list_columns c where c.tenant_id = l.tenant_id and c.list_id = l.id and c.removed_at is null and c.role = 'price')
+  ), k as (
+    -- the same three answers as the price replies (998869): rate 0 is "no GST" whatever gst_included says
+    select case when bps = 0 then 'none' when inc then 'included' when inc is false and bps > 0 then 'extra'
+                when inc is null and bps is null then 'not_answered' else 'unclear' end as kind, bps
+      from r
+  )
+  select jsonb_build_object(
+           'included', count(*) filter (where kind = 'included'), 'extra', count(*) filter (where kind = 'extra'), 'none', count(*) filter (where kind = 'none'),
+           'not_answered', count(*) filter (where kind = 'not_answered'), 'unclear', count(*) filter (where kind = 'unclear'),
+           'answer', case when count(*) filter (where kind <> 'not_answered') = 0 or count(distinct kind) filter (where kind <> 'not_answered') <> 1
+                            or bool_or(kind = 'unclear') then null
+                          when bool_or(kind = 'extra') then
+                            case when count(distinct bps) filter (where kind = 'extra') = 1 then jsonb_build_object('kind', 'extra', 'gst_bps', min(bps) filter (where kind = 'extra')) end
+                          when bool_or(kind = 'none') then jsonb_build_object('kind', 'none', 'gst_bps', 0)
+                          else jsonb_build_object('kind', 'included', 'gst_bps',
+                                 case when count(distinct coalesce(bps, -1)) filter (where kind = 'included') = 1 then min(bps) filter (where kind = 'included') end) end)
+    into v_out from k;
+  return v_out;
+end;
+$$;
+revoke all on function public.prices_gst_summary(uuid) from public, anon;
+grant execute on function public.prices_gst_summary(uuid) to authenticated;
+comment on function public.prices_gst_summary(uuid) is 'The shop''s GST answers, read (998870): counts of included / extra / none / not answered / unclear over the catalogue items, entries and lists with prices, and the one answer every answered row agrees on (else null). Owner or Admin.';
 
 -- every patch below replaces a text that must stand exactly once in the function's present definition, else the migration stops
 do $do$

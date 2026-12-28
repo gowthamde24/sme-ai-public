@@ -199,6 +199,33 @@ select is(pg_temp.sc('a_owner', format('select app.quote_prices_follow(%L, ''[]'
 select is(pg_temp.sc('a_owner', format($q$insert into public.price_item_links (tenant_id, kind, item_id, product_id) values (%L, 'catalogue', %L, %L) returning 'x'$q$, tests.tid('a'), tests.rid('c2'), pg_temp.prod('c1'))), 'ERR:42501', 'H10 nor write a link');
 select is(pg_temp.fields('[' || pg_temp.c('c1') || ', "min_qty": 5}]', 'a_owner', 'a', 'aal1'), 'ERR:SM306', 'H11 the Owner with a second factor must use it (unchanged)');
 
+-- ===== J. the shop's GST answers, read (public.prices_gst_summary) =====
+create function pg_temp.gst(p_user text, p_tenant text, p_aal text default 'aal1') returns text language sql as $$
+  select pg_temp.sc(p_user, format('select public.prices_gst_summary(%L)::text', tests.tid(p_tenant)), p_aal) $$;
+create function pg_temp.gk(p text, k text) returns text language sql as $$ select case when p like 'ERR:%' then p else (p::jsonb) ->> k end $$;
+select is(pg_temp.gst('b_sales', 'b') || ' ' || pg_temp.gst('b_viewer', 'b') || ' ' || pg_temp.gst('a_owner', 'b'), 'ERR:42501 ERR:42501 ERR:42501', 'J1 Sales, a Viewer and another shop''s Owner may not read it');
+select is((select prosecdef and proconfig::text = '{"search_path=\"\""}' and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')
+             from pg_proc where oid = 'public.prices_gst_summary(uuid)'::regprocedure), true, 'J2 definer, empty search_path, signed-in people only');
+select is(pg_temp.gk(pg_temp.gst('b_admin', 'b'), 'answer'), '{"kind": "extra", "gst_bps": 500}', 'J3 an Admin reads it without a second factor: every answered price says + 5%');
+select is(pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'extra') || '|' || pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'included'), '1|0', 'J4 one price with GST extra');
+insert into public.sell_entries (id, tenant_id, style, name, data, created_by, gst_bps, gst_included) values
+  (tests.rid('jb1'), tests.tid('b'), 'services', 'Fitting', '{"price_paise": 20000}', tests.uid('b_owner'), 500, false),
+  (tests.rid('jb2'), tests.tid('b'), 'services', 'Polish', '{"price_paise": 30000}', tests.uid('b_owner'), null, null),
+  (tests.rid('jb3'), tests.tid('b'), 'pricelist', 'Wholesale', '{}', tests.uid('b_owner'), 1800, true);
+select is(pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'answer') || '|' || pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'extra'), '{"kind": "extra", "gst_bps": 500}|2',
+          'J5 another + 5% price agrees; an unanswered one and a price-list entry do not count against it');
+update public.sell_entries set gst_included = true, gst_bps = null where id = tests.rid('jb1');
+select is(coalesce(pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'answer'), 'null') || '|' || pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'included'), 'null|1', 'J6 a mixed shop (included and extra): no answer');
+update public.catalogue_items set gst_included = true, gst_bps = null where id = tests.rid('cb');
+select is(pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'answer'), '{"kind": "included", "gst_bps": null}', 'J7 all included: the answer is included');
+update public.sell_entries set gst_included = null, gst_bps = 1200 where id = tests.rid('jb2');
+select is(coalesce(pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'answer'), 'null') || '|' || pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'unclear'), 'null|1', 'J8 a rate without "included" is unclear: no answer');
+update public.sell_entries set gst_included = null, gst_bps = 0 where id = tests.rid('jb2');
+update public.sell_entries set gst_included = false, gst_bps = 0 where id = tests.rid('jb1');
+update public.catalogue_items set gst_included = true, gst_bps = 0 where id = tests.rid('cb');
+select is(pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'answer') || '|' || pg_temp.gk(pg_temp.gst('b_owner', 'b'), 'none'), '{"kind": "none", "gst_bps": 0}|3', 'J9 rate 0 everywhere: we do not charge GST');
+select is((select count(*)::int from public.sell_entries where tenant_id = tests.tid('b') and gst_bps = 0) || '|' || (select count(*)::int from public.price_list_versions where tenant_id = tests.tid('b')), '2|1', 'J10 reading wrote nothing');
+
 -- ===== I. the product and material pages (shop B: a furniture shop, then a building-materials shop) =====
 create function pg_temp.type(p_tenant text, p_code text, p_version integer default null) returns void language sql as $$
   delete from packs.workspace_pack where tenant_id = tests.tid(p_tenant);

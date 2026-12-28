@@ -211,3 +211,23 @@ def test_a_refused_save_updates_no_quote() -> None:
     w.db.quotes_updated = True
     r = w.client.post(PRICES, json={"request_id": str(uuid.UUID(int=5)), "items": [{"kind": "catalogue", "id": str(uuid.UUID(int=9)), "price_paise": 1300000}]}, headers=auth("a_owner"))
     assert r.status_code == 409 and r.json()["quotes_updated"] is False and "quotes_missing" not in r.json()
+
+
+# ----------------------------------------------------------------------------- the shop's GST answers, read
+GST = f"/v1/tenants/{TENANT_A.id}/prices/gst"
+
+
+def test_the_owner_or_an_admin_reads_the_shops_gst_answers_without_a_second_factor() -> None:
+    for user in ("a_owner", "a_admin"):
+        w = CatalogueWorld()
+        r = w.client.get(GST, headers=auth(user, aal="aal1"))
+        assert r.status_code == 200, (user, r.text)
+        assert set(r.json()) == {"included", "extra", "none", "not_answered", "unclear", "answer"}
+        assert [c[0] for c in w.db.calls] == ["prices_gst_summary"]
+
+
+def test_sales_and_a_viewer_may_not_read_the_shops_gst_answers() -> None:
+    for user in ("a_sales", "a_viewer"):
+        w = CatalogueWorld()
+        assert w.client.get(GST, headers=auth(user)).status_code == 403, user
+        assert not [c for c in w.db.calls if c[0] == "prices_gst_summary"], user

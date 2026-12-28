@@ -171,6 +171,10 @@ class FakeCatalogue:
         counts = {"ok": True, "preview": preview, "replace_answered": replace_answered, "catalogue": len(self.items), "entries": 0, "lists": 0, "list_prices": 0, "already_answered": 0}
         return counts if preview else counts | {"changed": {"catalogue": len(self.items), "entries": 0, "lists": 0}}
 
+    def prices_gst_summary(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self._log("prices_gst_summary", token, {"p_tenant_id": str(tenant_id)})
+        return {"included": len(self.items), "extra": 0, "none": 0, "not_answered": 0, "unclear": 0, "answer": {"kind": "included", "gst_bps": None} if self.items else None}
+
     def undo_price(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]:
         self._log("catalogue_price_undo", token, {"p_item_id": str(item_id)})
         if str(item_id) not in self.items:

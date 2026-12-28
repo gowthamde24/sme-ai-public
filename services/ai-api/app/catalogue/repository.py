@@ -45,6 +45,7 @@ class CatalogueRepository(Protocol):
     def prices_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]: ...
     def price_quote_fields_set(self, token: str, tenant_id: uuid.UUID, request_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]: ...
     def prices_gst_shop(self, token: str, tenant_id: uuid.UUID, preview: bool, gst_included: bool | None, gst_bps: int | None, replace_answered: bool = False) -> dict[str, Any]: ...
+    def prices_gst_summary(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def set_quantity(
         self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID, quantity: int | None
     ) -> dict[str, Any]: ...
@@ -149,6 +150,10 @@ class PostgrestCatalogueRepository:
     def prices_gst_shop(self, token: str, tenant_id: uuid.UUID, preview: bool, gst_included: bool | None, gst_bps: int | None, replace_answered: bool = False) -> dict[str, Any]:
         """The shop's one GST question (migration 998869): the unanswered prices only unless replace_answered; never a minimum quantity; preview: only the counts."""
         return self._object(token, "prices_gst_shop", {"p_tenant_id": str(tenant_id), "p_preview": preview, "p_gst_included": gst_included, "p_gst_bps": gst_bps, "p_replace_answered": replace_answered})
+
+    def prices_gst_summary(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """The shop's GST answers, read (migration 998870): counts per answer and the one answer every answered row agrees on (else null)."""
+        return self._object(token, "prices_gst_summary", {"p_tenant_id": str(tenant_id)})
 
     def get_item(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]:
         return self._object(

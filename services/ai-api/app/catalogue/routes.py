@@ -370,6 +370,15 @@ def set_quote_fields(body: QuoteFieldsIn, ctx: OwnerStrong, runtime: RuntimeDep)
     return JSONResponse(status_code=200 if result.get("ok") is True else 409, content=result)
 
 
+@prices_router.get("/prices/gst")
+def get_shop_gst(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """The shop's GST answers, read (migration 998870): {included, extra, none, not_answered, unclear} counted over the catalogue items, "What you sell" entries and lists
+    with prices, and `answer`: {kind: included | extra | none, gst_bps} when every answered price gives the same answer (extra: the same rate), else null. Derived from
+    the rows, nothing stored. The Owner or an Admin; reading needs no second factor."""
+    summary: dict[str, Any] = _repo(runtime).prices_gst_summary(ctx.principal.token, ctx.tenant.id)
+    return summary
+
+
 @prices_router.post("/prices/gst")
 def set_shop_gst(body: GstShopIn, ctx: OwnerStrong, runtime: RuntimeDep) -> JSONResponse:
     """The shop's one GST question: included (gst_included true), extra at a rate (false + gst_bps), "we do not charge GST" (gst_bps 0). It fills only the prices whose GST is
