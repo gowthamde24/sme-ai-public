@@ -137,3 +137,15 @@ describe("Send to a customer", () => {
     await waitFor(() => expect(screen.getByText("catalogue.sel.done")).toBeInTheDocument());
   });
 });
+
+describe("Select: the bar and the button above it", () => {
+  it("shows one Cancel at a time: the top button gives way to the bar once something is ticked", () => {
+    render(<Page list={items(3)} a={actions()} />);
+    fireEvent.click(screen.getByRole("button", { name: "catalogue.sel.start" }));
+    expect(screen.getAllByRole("button", { name: "catalogue.sel.cancel" })).toHaveLength(1); // nothing ticked yet: the top one
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    const cancels = screen.getAllByRole("button", { name: "catalogue.sel.cancel" });
+    expect(cancels).toHaveLength(1);
+    expect(cancels[0]).toHaveAttribute("data-part", "select-cancel"); // the one in the bar
+  });
+});

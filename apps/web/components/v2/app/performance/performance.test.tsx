@@ -239,3 +239,10 @@ describe("Performance: a new shop, and the choices", () => {
     expect(document.body.textContent).not.toMatch(/perf\.|rv6\.|\{\w+\}|See more|People who/);
   });
 });
+
+describe("Performance: no underlined text links (owner, 28 Dec 2026)", () => {
+  it("draws its links as buttons", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "PerformanceView.tsx"), "utf8") as string;
+    expect(src).not.toMatch(/underline underline-offset/);
+  });
+});

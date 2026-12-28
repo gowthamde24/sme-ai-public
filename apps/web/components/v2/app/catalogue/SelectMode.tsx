@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import * as React from "react";
 
 import type { ItemSummary } from "@/lib/api/catalogue";
@@ -52,23 +53,27 @@ export function SelectShell({ words, actions, sendNow = false, outboxHref, child
   return (
     <SelectCtx.Provider value={value}>
       <div className="flex flex-wrap items-center gap-2" data-part="select-start">
-        <button type="button" onClick={() => (selecting ? stop() : setSelecting(true))} aria-pressed={selecting} className={secondary}>
-          {say(words, selecting ? "catalogue.sel.cancel" : "catalogue.sel.start")}
-        </button>
+        {/* with something ticked the bar below carries Cancel: never two of them at once */}
+        {selecting && picked.length > 0 && !sending ? null : (
+          <button type="button" onClick={() => (selecting ? stop() : setSelecting(true))} aria-pressed={selecting} className={secondary}>
+            {say(words, selecting ? "catalogue.sel.cancel" : "catalogue.sel.start")}
+          </button>
+        )}
         {selecting ? <p className="m-0 text-sm text-muted">{say(words, "catalogue.sel.help", { n: MAX_SELECTED })}</p> : null}
       </div>
       {children}
       {selecting && picked.length > 0 && !sending ? (
         <div role="region" aria-label={say(words, "catalogue.sel.start")} data-part="select-bar" className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3 shadow-[var(--v2-shadow)] max-md:bottom-[calc(env(safe-area-inset-bottom)+4.5rem)]">
-          <p className="m-0 mr-auto text-base font-semibold" aria-live="polite">
+          <p className="m-0 mr-auto min-w-0 text-base font-semibold" aria-live="polite">
             {say(words, "catalogue.sel.count", { n: picked.length })}
             {note ? <span className="ml-2 text-sm font-normal text-muted">{note}</span> : null}
           </p>
           <button type="button" onClick={() => setSending(true)} className={primary} data-part="select-send">
             {say(words, "catalogue.sel.send")}
           </button>
-          <button type="button" onClick={stop} className={secondary}>
-            {say(words, "catalogue.sel.cancel")}
+          <button type="button" onClick={stop} aria-label={say(words, "catalogue.sel.cancel")} className={`${secondary} max-md:size-11 max-md:px-0`} data-part="select-cancel">
+            <X aria-hidden="true" className="hidden size-4 max-md:block" />
+            <span className="max-md:sr-only">{say(words, "catalogue.sel.cancel")}</span>
           </button>
         </div>
       ) : null}
