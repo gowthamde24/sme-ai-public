@@ -36,6 +36,8 @@ export const OUTBOX_REASONS = [
   "no_contact", "no_phone", "stopped", "erased", "no_opt_in", "no_key", "daily_limit", "auto_limit", "owner_rejected", "send_failed",
   // campaign_approved: the Owner approved the campaign it belongs to (live API, wave 3); not_confirmed: the shop has not answered "Is this a customer?" yet (C1 #1719)
   "campaign_approved", "not_confirmed",
+  // why an automatic price reply waits (C1 #1854, docs/contracts/price-replies.md): a price the reply may not tell, or facts that changed; each needs a person's look
+  "gst_not_said", "gst_unclear", "two_prices", "name_silenced", "wholesale", "other_unit", "changed",
 ] as const;
 /** `other` = a reason word this screen does not know yet (a newer API): that ONE message is shown with a neutral sentence; a list is never refused for it (review of #1719, 23 Dec). */
 export type OutboxReason = (typeof OUTBOX_REASONS)[number] | "other";
