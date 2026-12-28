@@ -231,6 +231,7 @@ def test_a_commit_parses_again_and_sends_only_validated_items_with_the_callers_t
         "item_count": 3,
         "content_sha256": "0" * 64,
         "replayed": False,
+        "kept_from_items": [],  # 998870: no file row was replaced by an item's own price
     }
     (args,) = w.p.created
     assert (
@@ -502,4 +503,4 @@ def test_the_loaded_price_list_is_the_version_in_force_today_with_its_first_rows
 
 def test_before_a_first_list_is_loaded_nothing_is_current(w: World) -> None:
     got = w.client.get(f"/v1/tenants/{TENANT_A.id}/price-lists/current", headers=auth("a_owner"))
-    assert got.status_code == 200 and got.json() == {"current": None, "upcoming": None}
+    assert got.status_code == 200 and got.json() == {"current": None, "upcoming": None, "later": []}

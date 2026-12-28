@@ -83,6 +83,19 @@ insert into public.sell_list_rows (id, tenant_id, list_id, name, cells, created_
 select is(pg_temp.j(pg_temp.prices(format('[{"kind": "list_row", "id": "%s", "column": "price", "price_paise": 12000}]', tests.rid('lrow'))), 'quotes_reason') || '|' || (pg_temp.versions() - (select n from vn)),
           'none_ready|0', 'F2.8 a list row is not in the quote store: it says so (none_ready), no version');
 
+-- ===== amount 0: a free class is no quote price, and nothing fails =====
+insert into public.sell_entries (id, tenant_id, style, name, data, created_by) values (tests.rid('demo'), tests.tid('a'), 'courses', 'Free demo class', '{"fee_paise": 0}', tests.uid('a_owner'));
+create temp table g0 as select pg_temp.fields(format('[{"kind": "entry", "id": "%s", "gst_bps": 0, "min_qty": 1}]', tests.rid('demo'))) as r;
+select is(case when (select r from g0) like 'ERR:%' then (select r from g0) else pg_temp.j((select r from g0), 'ok') || '|' || ((select r from g0)::jsonb -> 'quotes_missing' -> 0 ->> 'missing') end, 'true|["price"]', 'G1 a fee of 0: the save succeeds, the class is missing a price for quotes');
+insert into public.sell_entries (id, tenant_id, style, name, data, created_by) values (tests.rid('alter'), tests.tid('a'), 'services', 'Alteration', '{"price_paise": 50000}', tests.uid('a_owner'));
+select pg_temp.fields(format('[{"kind": "entry", "id": "%s", "gst_bps": 0, "min_qty": 1}]', tests.rid('alter')));
+select is(pg_temp.row_on('alter'), '50000/1/0/false', 'G2 a linked service at 500');
+select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.sell_entry_put(%L, 'services', %L, 'Alteration', '{"price_paise": 0}'::jsonb)::text$q$, tests.tid('a'), tests.rid('alter'))), 'created') || '|' || pg_temp.row_on('alter'),
+          'false|none', 'G3 set to 0 on What you sell: the save succeeds and the row leaves the quote store');
+insert into public.sell_entries (id, tenant_id, style, name, data, created_by, min_qty) values (tests.rid('free2'), tests.tid('a'), 'courses', 'Free trial lesson', '{"fee_paise": 0}', tests.uid('a_owner'), 1);
+select is(pg_temp.j(pg_temp.sc('a_owner', format('select public.prices_gst_shop(p_tenant_id => %L, p_preview => false, p_gst_included => true, p_gst_bps => 1800, p_replace_answered => false)::text', tests.tid('a'))), 'ok'),
+          'true', 'G4 the shop-wide GST answer with free entries among its rows succeeds');
+
 -- ===== a 0% line never makes a quote mixed =====
 create function pg_temp.req(p_enq text) returns uuid language sql as $$ select id from public.requirements where enquiry_id = tests.rid(p_enq) and status in ('draft', 'confirmed') $$;
 create function pg_temp.enq(p_enq text, p_items text[]) returns void language plpgsql as $$
@@ -118,13 +131,16 @@ select is((select r from s_before) like '%/1/500/true', true, 'F3.1 a linked sar
 create temp table imp as select app.quote_create_price_version(gen_random_uuid(), tests.tid('a'), app.quote_today(),
   jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where tenant_id = tests.tid('a') and sku = 'SYN-KJ-RED-01'), 'unit_price_paise', 410000, 'minimum_order_quantity', 4, 'tax_bps', 500))) as r;
 select is(pg_temp.row_on('sion'), (select r from s_before), 'F3.2 after a file import it is still there, still GST included');
-select is((select count(*)::int from public.price_list_items where version_id = ((select r from imp) ->> 'version_id')::uuid and from_item), 9, 'F3.3 every linked row stayed (none fell out silently)');
+select is((select count(*)::int from public.price_list_items where version_id = ((select r from imp) ->> 'version_id')::uuid and from_item), 12, 'F3.3 every linked row stayed (none fell out silently: the 9 of the grid and the 3 the shop answer made quotable)');
 select is((select unit_price_paise from public.price_list_items where version_id = ((select r from imp) ->> 'version_id')::uuid and sku = 'SYN-KJ-RED-01'), 410000::bigint, 'F3.4 the file''s own row is the file''s');
 select is((select content_sha256 from public.price_list_versions where id = ((select r from imp) ->> 'version_id')::uuid), app.quote_content_hash(app.quote_price_version_normalised(tests.tid('a'), ((select r from imp) ->> 'version_id')::uuid)),
           'F3.5 its hash is the hash of all its rows');
 create temp table imp2 as select app.quote_create_price_version(gen_random_uuid(), tests.tid('a'), app.quote_today(),
   jsonb_build_array(jsonb_build_object('product_id', pg_temp.prod('sion'), 'unit_price_paise', 490000, 'minimum_order_quantity', 2, 'tax_bps', 1200))) as r;
-select is(pg_temp.row_on('sion'), '490000/2/1200/-', 'F3.6 a file that names the linked SKU replaces that row');
+select is(pg_temp.row_on('sion'), (select r from s_before), 'F3.6 one price, one place: a file that names the linked SKU does not replace the item''s own row');
+select is(((select r from imp2) -> 'kept_from_items' -> 0) - 'kept_price_paise', jsonb_build_object('name', 'Grid saree ion', 'sku', (select sku from public.products where id = pg_temp.prod('sion')), 'file_price_paise', 490000),
+          'F3.7 the answer names it with the file''s price');
+select is(((select r from imp2) -> 'kept_from_items' -> 0 ->> 'kept_price_paise') || '/', split_part((select r from s_before), '/', 1) || '/', 'F3.8 and the price that was kept');
 
 -- ===== F4: today's price counts today; a later-dated list keeps the newer linked prices =====
 create temp table fut as select app.quote_create_price_version(gen_random_uuid(), tests.tid('a'), app.quote_today() + 10,

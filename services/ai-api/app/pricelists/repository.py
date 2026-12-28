@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from datetime import date
 from typing import Any, Protocol
 
 import httpx
@@ -37,6 +38,9 @@ class PriceListRepository(Protocol):
     def create_version(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def list_versions(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]: ...
     def list_version_rows(self, token: str, tenant_id: uuid.UUID, version_id: uuid.UUID, limit: int) -> list[dict[str, Any]]: ...
+    def version_in_force(self, token: str, tenant_id: uuid.UUID, today: date) -> dict[str, Any] | None: ...
+    def later_versions(self, token: str, tenant_id: uuid.UUID, today: date, limit: int) -> list[dict[str, Any]]: ...
+    def linked_prices(self, token: str, tenant_id: uuid.UUID, version_id: uuid.UUID | None) -> dict[uuid.UUID, int | None]: ...
 
 
 class PostgrestPriceListRepository:
@@ -141,6 +145,36 @@ class PostgrestPriceListRepository:
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
             raise UpstreamError("unexpected version list")
         return rows
+
+    def _versions(self, token: str, params: dict[str, str]) -> list[dict[str, Any]]:
+        rows = self._send("GET", "/price_list_versions", token, params={"select": "id,version_no,effective_from,item_count,created_at", **params})
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise UpstreamError("unexpected version list")
+        return rows
+
+    def version_in_force(self, token: str, tenant_id: uuid.UUID, today: date) -> dict[str, Any] | None:
+        """The version quotes use today: the newest day on or before today, then the highest version number (app.quote_active_price_version's rule), read directly."""
+        rows = self._versions(token, {"tenant_id": f"eq.{tenant_id}", "effective_from": f"lte.{today.isoformat()}", "order": "effective_from.desc,version_no.desc", "limit": "1"})
+        return rows[0] if rows else None
+
+    def later_versions(self, token: str, tenant_id: uuid.UUID, today: date, limit: int) -> list[dict[str, Any]]:
+        """Versions loaded for a later day, earliest day first and the highest version number first within a day."""
+        return self._versions(token, {"tenant_id": f"eq.{tenant_id}", "effective_from": f"gt.{today.isoformat()}", "order": "effective_from.asc,version_no.desc", "limit": str(limit)})
+
+    def linked_prices(self, token: str, tenant_id: uuid.UUID, version_id: uuid.UUID | None) -> dict[uuid.UUID, int | None]:
+        """998870: the products that stand for a catalogue item or entry, with the item's own price in `version_id` (None when it has no row there)."""
+        links = self._send("GET", "/price_item_links", token, params={"select": "product_id", "tenant_id": f"eq.{tenant_id}", "limit": "10000"})
+        if not isinstance(links, list) or not all(isinstance(r, dict) and isinstance(r.get("product_id"), str) for r in links):
+            raise UpstreamError("unexpected link list")
+        out: dict[uuid.UUID, int | None] = {uuid.UUID(r["product_id"]): None for r in links}
+        if out and version_id is not None:
+            rows = self._send("GET", "/price_list_items", token, params={"select": "product_id,unit_price_paise", "tenant_id": f"eq.{tenant_id}", "version_id": f"eq.{version_id}", "from_item": "is.true", "limit": "10000"})
+            if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                raise UpstreamError("unexpected item list")
+            for r in rows:
+                if uuid.UUID(str(r["product_id"])) in out:
+                    out[uuid.UUID(str(r["product_id"]))] = int(r["unit_price_paise"])
+        return out
 
     def list_version_rows(self, token: str, tenant_id: uuid.UUID, version_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
         rows = self._send(
