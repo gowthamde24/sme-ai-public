@@ -67,12 +67,12 @@ _MORE = _rx(
 # what makes it another matter than "what does it cost": something paid, bought or ordered before, a return, a fault, a trader, "do not send"
 _OTHER = _rx(
     rf"{_W0}(?:paid|pay|paying|payment|receipts?|invoice|bills?|returns?|returned|returning|refund\w*|replace\w*|exchange\w*|torn|tear|damaged?|defect\w*|broken|faulty|wrong|mistake|complaint|dealers?|dealership|resell\w*|retailers?|distributors?|agents?|commission|franchise|margin"
-    rf"|bought|purchased|ordered|already|yesterday|cancel\w*|too much|so much|not|don'?t|didn'?t|stop|never|why|other shops?|another shop|competitors?|increased?|changed?|match|instal\w*|credit|cod|(?:what|how much) (?:was|were|did)"
+    rf"|submit\w*|rate (?:us|you|me)|ratings?|reviews?|(?:go|come|went|goes|going|gone) down|drop|dropped|(?:ki|ku|ke) (?:ista?a?ra|istaara|isthara|isthaara|ivvandi)|(?:mein|me|mai) (?:doge|denge|dega|de do)|(?:ge|kke) (?:koda?thira|kodtira|kodthira|kodi)|vanda|vandala|velu|veyyi|sau|hazaa?r|nooru|savira|bought|purchased|ordered|already|yesterday|cancel\w*|too much|so much|not|don'?t|didn'?t|stop|never|why|other shops?|another shop|competitors?|increased?|changed?|match|instal\w*|credit|cod|(?:what|how much) (?:was|were|did)"
     rf"|katt?anu|kattesa\w*|chellinch\w*|raseedu|raseed|rasid|wapas|vapas|vaapas|chirig\w*|chinig\w*|paada?i\w*|tapp?u|thapp?u|march\w*|vaddu|voddu|\w+oddu|pampaku|konnanu|konnam|konna|tee?sukunna\w*|ninna|enduku"
     rf"|phata|phati|phat|fata|fati|kharab|galat|badal\w*|mat|nahi|nahin|nai|kharid\w*|liya tha|li thi|tha|thi|kyun|kyu|kyon|harid\w*|beda|bedi|\w+bedi|tagondid\w*|ninne|yaake|yake|vyapari){_W1}"
-    r"|కట్టాను|కట్టేశ|కట్టాం|చెల్లించ|పేమెంట్|పే చేశ|రసీదు|రిసీట్|రిసిప్ట్|బిల్లు|బిల్|రిటర్న్|వాపస్|వాపసు|తిరిగి|చిరిగ|చినిగ|పాడై|పాడయ|డ్యామేజ్|తప్పు|మార్చ|ఎక్స్\s?చేంజ్|డీలర్|రీసెల్|రీ సెల్|ఏజెంట్|కమిషన్|వ్యాపారి|వద్దు|ొద్దు|పంపకండి|కొన్నా|కొన్నద|తీసుకున్న|ఆర్డర్ చేశ|నిన్న|మొన్న|ఎందుకు|క్యాన్సిల్|రద్దు|పెరిగ"
-    rf"|भुगतान|पेमेंट|पेमेन्ट|रसीद|{_W0}(?:बिल|मत|था|थी|थे|कल|ना){_W1}|वापस|लौटा|रिटर्न|फट|खराब|टूट|गलत|बदल|एक्सचेंज|डीलर|रीसेल|एजेंट|कमीशन|व्यापारी|नहीं|खरीद|दुकानदार|क्यों|कैंसिल|शिकायत|जमा कर|दे दी|दे दिए"
-    r"|ಕಟ್ಟಿದ|ಕಟ್ಟಿದ್ದ|ಪಾವತಿ|ಪೇಮೆಂಟ್|ರಸೀದಿ|ರಸೀತಿ|ಬಿಲ್|ವಾಪಸ್|ವಾಪಾಸ್|ಹಿಂತಿರು|ಹಿಂದಿರು|ರಿಟರ್ನ್|ಹರಿದ|ಹಾಳಾ|ಡ್ಯಾಮೇಜ್|ತಪ್ಪು|ಬದಲಾ|ಬದಲಿ|ಎಕ್ಸ್\s?ಚೇಂಜ್|ಡೀಲರ್|ರೀಸೆಲ್|ಏಜೆಂಟ್|ಕಮಿಷನ್|ವ್ಯಾಪಾರಿ|ಬೇಡ|ಖರೀದಿ|ತಗೊಂಡ|ತಗೊಂಡಿ|ತೆಗೆದುಕೊಂಡ|ನಿನ್ನೆ|ಯಾಕೆ|ಏಕೆ|ಕ್ಯಾನ್ಸಲ್|ದೂರು")
+    r"|కట్టాను|కట్టేశ|కట్టేసా|సబ్మిట్|(?:కి|కు|కే)\s+ఇ(?:స్తారా|వ్వండి|స్తావా)|వందల|వెయ్యి|(?<![\u0c00-\u0c7f])వేల|కట్టాం|చెల్లించ|పేమెంట్|పే చేశ|రసీదు|రిసీట్|రిసిప్ట్|బిల్లు|బిల్|రిటర్న్|వాపస్|వాపసు|తిరిగి|చిరిగ|చినిగ|పాడై|పాడయ|డ్యామేజ్|తప్పు|మార్చ|ఎక్స్\s?చేంజ్|డీలర్|రీసెల్|రీ సెల్|ఏజెంట్|కమిషన్|వ్యాపారి|వద్దు|ొద్దు|పంపకండి|కొన్నా|కొన్నద|తీసుకున్న|ఆర్డర్ చేశ|నిన్న|మొన్న|ఎందుకు|క్యాన్సిల్|రద్దు|పెరిగ"
+    rf"|भर दी|भर दिया|भर दिए|भरी है|जमा|सबमिट|में (?:दोगे|देंगे|दे दो|दीजिए)|{_W0}सौ{_W1}|हजार|भुगतान|पेमेंट|पेमेन्ट|रसीद|{_W0}(?:बिल|मत|था|थी|थे|कल|ना){_W1}|वापस|लौटा|रिटर्न|फट|खराब|टूट|गलत|बदल|एक्सचेंज|डीलर|रीसेल|एजेंट|कमीशन|व्यापारी|नहीं|खरीद|दुकानदार|क्यों|कैंसिल|शिकायत|दे दी|दे दिए"
+    r"|ಸಬ್ಮಿಟ್|(?:ಗೆ|ಕ್ಕೆ)\s+ಕೊಡ(?:್ತೀರಾ|ುತ್ತೀರಾ|ಿ)|ನೂರು|ಸಾವಿರ|ಕಟ್ಟಿದ|ಕಟ್ಟಿದ್ದ|ಪಾವತಿ|ಪೇಮೆಂಟ್|ರಸೀದಿ|ರಸೀತಿ|ಬಿಲ್|ವಾಪಸ್|ವಾಪಾಸ್|ಹಿಂತಿರು|ಹಿಂದಿರು|ರಿಟರ್ನ್|ಹರಿದ|ಹಾಳಾ|ಡ್ಯಾಮೇಜ್|ತಪ್ಪು|ಬದಲಾ|ಬದಲಿ|ಎಕ್ಸ್\s?ಚೇಂಜ್|ಡೀಲರ್|ರೀಸೆಲ್|ಏಜೆಂಟ್|ಕಮಿಷನ್|ವ್ಯಾಪಾರಿ|ಬೇಡ|ಖರೀದಿ|ತಗೊಂಡ|ತಗೊಂಡಿ|ತೆಗೆದುಕೊಂಡ|ನಿನ್ನೆ|ಯಾಕೆ|ಏಕೆ|ಕ್ಯಾನ್ಸಲ್|ದೂರು")
 _HOW_MANY_RUPEES = _rx(rf"{_W0}kitn[aei]\s+(?:paise|paisa|rupaye|rupay|rupees|rs){_W1}|{_W0}entha\s+(?:rupayalu|dabbu|dabbulu){_W1}|ఎన్ని\s+రూపాయలు|ఎంత\s+డబ్బు|कितन[ाे]\s*(?:पैसे|पैसा|रुपये|रुपए)|ಎಷ್ಟು\s*(?:ಹಣ|ದುಡ್ಡು|ರೂಪಾಯಿ)")
 _NUMBER = re.compile(r"\d(?:[\d,]*\d)?(?:\.\d+)?")
 
@@ -95,17 +95,20 @@ def asked(text: str, prices: Prices) -> bool:
         money_needs_the_owner,  # (it reads the rules beside this module)
     )
 
-    if not prices or len(text) > MAX_ASKED or not names_a_price(text):
+    if not prices or len(text) > MAX_ASKED or not names_a_price(text) or prices.names_a_closed_one(_asking(text)):
         return False
     t = _asking(text)
-    rest = _NOUN.sub(" ", _HOW_MANY_RUPEES.sub(" ", t))
+    rest = _HOW_MANY_RUPEES.sub(" ", t)
     for entry in prices.entries:
         rest = entry.name_rx.sub(" ", rest)
+    if _OTHER.search(rest):   # (before the price words are taken out: "please rate us")
+        return False
+    rest = _NOUN.sub(" ", rest)
     words = set(re.findall(rf"[^\W\d_{_IN}]{{3,}}|[{_IN}]{{2,}}", t))   # ("5th class", "2bhk": the number of a name, when the message has another word of that name too)
     if any(entry.unit == "dozen" and entry.name_rx.search(t) for entry in prices.entries):   # it is sold by the dozen: that word is no quantity ("2 dozen" is, by its number)
         rest = _UNIT["dozen"].sub(" ", rest)
     named = {n for entry in prices.entries if words & set(re.findall(rf"[^\W\d_{_IN}]{{3,}}|[{_IN}]{{2,}}", _plain(entry.name))) for n in _NUMBER.findall(entry.name)}
-    return _MORE.search(rest) is None and _OTHER.search(rest) is None and not money_needs_the_owner(rest) and all(n in named for n in _NUMBER.findall(rest))
+    return _MORE.search(rest) is None and not money_needs_the_owner(rest) and all(n in named for n in _NUMBER.findall(rest))
 
 
 # ---------------------------------------------------------------- the saved prices
@@ -113,6 +116,8 @@ def asked(text: str, prices: Prices) -> bool:
 _REFUSED = _rx(
     rf"%|{_W0}(?:percent|percentage|discounts?|off|offers?|sale|deal|totals?|altogether|wholesale|bulk|dozens?|negotiable|negotiate|bargain|best price|lowest|last price|final price|special price|gst|tax(?:es)?|advance|emi){_W1}"
     r"|తగ్గింపు|డిస్కౌంట్|మొత్తం|హోల్\u200c?\s?సేల్|టోకు|ఆఫర్|జీఎస్టీ|అడ్వాన్స్|छूट|डिस्काउंट|कुल|थोक|होलसेल|ऑफर|जीएसटी|एडवांस|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್|ಒಟ್ಟು|ಸಗಟು|ಆಫರ್|ಜಿಎಸ್ಟಿ|ಅಡ್ವಾನ್ಸ್|தள்ளுபடி|மொத்தம்|മൊത്തം|കിഴിവ്|सवलत|एकूण|घाऊक")
+# what a saved name may not hold in such a reply: something for nothing, a link, a phone number
+_NOT_IN_A_NAME = _rx(rf"{_W0}free{_W1}|ఉచిత|ఫ్రీ|फ्री|मुफ्त|मुफत|ಉಚಿತ|ಫ್ರೀ|://|{_W0}(?:https?|www|wa\.me){_W1}|[a-z0-9]\.(?:com|in|net|org|co|me|ly|shop|store|app|link|info|biz|io){_W1}|@|\d(?:[\s().+-]*\d){{5,}}")
 _UNIT_WORDS: dict[str, str] = {
     "kg": rf"{_W0}(?:kgs?|kilos?|kilograms?){_W1}|కిలో|కేజీ|किलो|केजी|ಕಿಲೋ|ಕೆಜಿ|ಕೆ\.ಜಿ", "gram": rf"{_W0}(?:gms?|grams?){_W1}|గ్రామ|ग्राम|ಗ್ರಾಂ", "litre": rf"{_W0}(?:lit(?:re|er)s?|ltrs?){_W1}|లీటర్|लीटर|ಲೀಟರ್",
     "month": rf"{_W0}(?:months?|monthly|nelaki|nelaku|mahina|mahine|tingalige){_W1}|నెల|महीन|माह|मासिक|ತಿಂಗಳ", "year": rf"{_W0}(?:years?|yearly|annual|annually|samvatsaraniki|saal|varshakke){_W1}|సంవత్సర|ఏడాది|साल|वर्ष|ವರ್ಷ",
@@ -142,6 +147,11 @@ def _phrase(words: str, category: str) -> re.Pattern[str]:
 def _key(name: str) -> str:
     """One name, however it is written: "Silk Sarees" = "silk-saree"."""
     return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") and w.isascii() and not w.endswith("ss") else w for w in re.findall(rf"[\w{_IN}]+", _plain(name)))
+
+
+def _same(name: str) -> str:
+    """One thing, however its words are ordered and bracketed: "Blouse (Silk)" = "Blouse Silk" = "Silk blouses"."""
+    return " ".join(sorted(_key(name).split()))
 
 
 def _split(row: Mapping[str, Any]) -> tuple[str, str]:
@@ -187,6 +197,7 @@ class Pick:
     ids: tuple[str, ...] = ()            # of the list it was given
     general: bool = False                # no particular thing: "what are your prices?"
     other_topic: bool = True             # the message holds something else too
+    not_saved: bool = True               # a thing is named that is not in the list
 
 
 def _whole(value: Any) -> int | None:
@@ -215,16 +226,21 @@ def _entry(row: Mapping[str, Any], is_range: bool) -> Entry | None:
     if period not in ("", "one_time", "per_unit"):
         said = kind = PERIODS[period].removeprefix(" per ")   # "month", "year", "day", "hour"
     every = _plain(f"{name} {category} {label}")
-    if said and kind is None or _REFUSED.search(every) or any(float(n.replace(",", "")) >= 100 for n in _NUMBER.findall(_digits(every))):
-        return None   # a unit we have no word for, a word the database refuses, or a number of three digits in the name, which it reads as an amount
+    if said and kind is None or _REFUSED.search(every) or _NOT_IN_A_NAME.search(_digits(every)) or any(float(n.replace(",", "")) >= 100 for n in _NUMBER.findall(_digits(every))):
+        return None   # a unit we have no word for, a word the database refuses, "free", a link or a phone number, or a number of three digits in the name, which it reads as an amount
     if high == low:
         is_range, high = False, None
     return Entry(name, category, label, kind, low, high, is_range, gst, _phrase(name, category))
 
 
+def _thing(one: Entry) -> tuple[str, str, str | None]:
+    return _same(f"{one.name} {one.category}"), _key(one.label), one.unit
+
+
 @dataclass(frozen=True)
 class Prices:
     entries: tuple[Entry, ...] = ()
+    closed: tuple[str, ...] = ()   # names the shop has, of which no price may be told (as _same writes them)
 
     def __bool__(self) -> bool:
         return bool(self.entries)
@@ -235,19 +251,34 @@ class Prices:
         if not isinstance(raw, Mapping):
             return cls()
         rows = [(row, key == "ranges") for key in ("ranges", "items") if isinstance(found := raw.get(key), list) for row in found if isinstance(row, Mapping)]
-        kept: dict[str, dict[tuple[Any, ...], Entry]] = {}
         closed: set[str] = set()
+        kept: list[tuple[set[str], Entry]] = []
+        alike: dict[str, list[Entry]] = {}   # the rows of one name, by the name alone and by the name with its category
         for row, is_range in rows:
-            name = _key(_split(row)[0])
+            names = {_same(_split(row)[0]), _same(str(row.get("name") or ""))}
             one = _entry(row, is_range)
             if one is None:
-                closed.add(name)
+                closed |= names
                 continue
-            mine = kept.setdefault(name, {})
-            same = mine.setdefault((_key(one.category), _key(one.label), one.unit), one)   # (a range and a price for the same thing are two answers as well)
-            if (same.low, same.high, same.is_range) != (one.low, one.high, one.is_range) or any((x.gst is None) != (one.gst is None) for x in mine.values()) or same.gst != one.gst:
-                closed.add(name)
-        return cls(tuple(one for name, mine in kept.items() if name not in closed for one in mine.values()))
+            for name in names:
+                others = alike.setdefault(name, [])
+                if any((x.gst is None) != (one.gst is None) or _thing(x) == _thing(one) and (x.low, x.high, x.is_range, x.gst) != (one.low, one.high, one.is_range, one.gst) for x in others):   # (a range and a price for one thing are two answers as well)
+                    closed |= names
+                others.append(one)
+            kept.append((names, one))
+        told = {(_thing(one), one.is_range): one for names, one in reversed(kept) if not names & closed}   # (the same row twice is one)
+        return cls(tuple(reversed(told.values())), tuple(sorted(closed - {""})))
+
+    def names_a_closed_one(self, text: str) -> bool:
+        """Is one of the closed names in this question? "Office chair price?" while only "Chair" may be told. A longer name that may be told ("Office Chair" while "Chair" is closed) is taken out first."""
+        for name in self.closed:
+            words, rest = set(name.split()), _plain(text)
+            for one in self.entries:
+                if words < set(_same(f"{one.name} {one.category}").split()):
+                    rest = one.name_rx.sub(" ", rest)
+            if words <= set(_key(rest).split()):
+                return True
+        return False
 
     def offered(self, *said: str) -> dict[str, Entry]:
         """What the model may point at, at most MAX_SHOWN: what shares words with the conversation first, then the ranges, then the rest."""
@@ -260,7 +291,7 @@ class Prices:
 
     def chosen(self, pick: Pick | None, offered: Mapping[str, Entry]) -> tuple[Entry, ...]:
         """What the reply names; empty: no price is told. Only a sure "yes", nothing else in the message, and only ids of the list."""
-        if pick is None or pick.asks_price != "yes" or pick.other_topic or (pick.general == bool(pick.ids)):
+        if pick is None or pick.asks_price != "yes" or pick.other_topic or pick.not_saved or (pick.general == bool(pick.ids)):
             return ()
         if pick.general:
             some: list[Entry] = []
@@ -343,29 +374,31 @@ def _digits(text: str) -> str:
 
 
 # ---------------------------------------------------------------- the model's part
-def pick_prompt(business: str, offered: Mapping[str, Entry], notes: Iterable[str]) -> str:
+def pick_prompt(business: str, offered: Mapping[str, Entry], notes: Iterable[str], closed: Iterable[str] = ()) -> str:
     """What the model is asked. It sees the names, never an amount."""
     return "\n".join([
         f"A customer of {business} wrote on WhatsApp. You do NOT answer the customer. You only sort the LAST message, for a program that writes the answer.",
         "What the shop has a saved price for (id: name):",
         *(f"{i}: {one.title}" for i, one in offered.items()),
+        *(["What the shop has, but tells no price of (not in the list, so not_saved is true for them): " + ", ".join(closed)] if (closed := [n for n in closed if not re.search(r"\d{3}", n)][:MAX_SHOWN]) else []),
         *(["The owner's notes:", *(f"- {n}" for n in notes)] if (notes := list(notes)) else []),
-        'Answer with ONLY a JSON object: {"asks_price": "yes" | "no" | "unsure", "means": a list of ids | "general", "other_topic": true | false}.',
+        'Answer with ONLY a JSON object: {"asks_price": "yes" | "no" | "unsure", "means": a list of ids | "general", "not_saved": true | false, "other_topic": true | false}.',
         '"asks_price": "yes" only when the customer asks NOW what something costs because they may want it. "no" when a price, a fee or a rate is only mentioned: they paid it, they want a receipt, they return or complain about something, they say not to send prices, they say the price is fine or too high. '
         '"unsure" for everything else, for a dealer or another shop that asks, and when the owner\'s notes say that prices are not told.',
         '"means": the ids of what they ask about, at most 5; look at the earlier messages to understand "this one". A word for several listed things ("sarees") means those. Only when the list has exactly what they ask for: "Silk Dupatta" or "Soft Silk" is NOT "Silk". '
         'A thing with several prices ("admission fee", "yearly fee"): the one they name, or all of them. "general" only when no particular thing is asked for, now or earlier ("what are your prices?"). An empty list when it is not in the list or you do not know.',
+        '"not_saved": true when the customer names ANY thing, now or as "this one" in the earlier messages, that is not in the list, in whatever language or spelling ("Laptop price?" to a tea shop, "root canal price?" when only a consultation is listed). Never point at something else instead. False only when everything they name is in the list, or they name nothing.',
         '"other_topic": true when the last message holds anything besides a greeting and the question what it costs: a discount, a quantity, tax, delivery, a day or a visit, stock, photos, colours, a complaint, an order, any second question.',
     ])
 
 
 def read_pick(data: Any) -> Pick | None:
     """The model's JSON as a Pick; None when it is anything else than what was asked for."""
-    if not isinstance(data, Mapping) or data.get("asks_price") not in ("yes", "no", "unsure") or not isinstance(data.get("other_topic"), bool):
+    if not isinstance(data, Mapping) or data.get("asks_price") not in ("yes", "no", "unsure") or not isinstance(data.get("other_topic"), bool) or not isinstance(data.get("not_saved"), bool):
         return None
     means = data.get("means")
     if means == "general":
-        return Pick(data["asks_price"], (), True, data["other_topic"])
+        return Pick(data["asks_price"], (), True, data["other_topic"], data["not_saved"])
     if not isinstance(means, list) or not all(isinstance(i, str) for i in means):
         return None
-    return Pick(data["asks_price"], tuple(means), False, data["other_topic"])
+    return Pick(data["asks_price"], tuple(means), False, data["other_topic"], data["not_saved"])

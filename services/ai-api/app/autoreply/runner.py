@@ -220,7 +220,7 @@ class AutoReplyRunner:
         if not asked(text, prices) or is_identity_question(text):
             return False
         offered = prices.offered(text, *(str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)))
-        pick = point(item, offered)
+        pick = point(item, offered, prices.closed)
         chosen = prices.chosen(pick, offered)
         reply = prices.reply(text, chosen, general=pick is not None and pick.general, photos=self._has_photos(token, item, chosen))
         if reply is None or len(reply.text) > MAX_REPLY_CHARS:
