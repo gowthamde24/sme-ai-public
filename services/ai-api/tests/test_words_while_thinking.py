@@ -24,6 +24,7 @@ from app.telephony.call_session import CallPlan, run_call
 from app.telephony.language_ear import LanguageEar
 from app.telephony.line import PhoneLine
 from app.telephony.outcome import CallOutcome
+from app.telephony.phone_llm import PhoneLlm
 from app.telephony.simulator import QueueWire, SimulatedExotel
 from tests.test_dv_browser_voice import arun, until
 from tests.test_ph_call import FakeCallStore
@@ -295,6 +296,86 @@ async def test_a_real_question_after_the_televisions_sentence_is_still_answered(
             assert any(COTTON[language] in words for words in r.users) and r.out.end_reason != "goodbye", (language, ms, after, r.users, r.out.transcript)
 
 
+NOT_UNDERSTOOD = {"te": "క్షమించండి, అర్థం కాలేదు. మళ్ళీ చెప్పండి.", "hi": "माफ़ कीजिए, समझ नहीं आया। फिर से बताइए।", "kn": "ಕ್ಷಮಿಸಿ, ಅರ್ಥ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಹೇಳಿ.", "en": "Sorry, I did not understand. Could you say that again?"}
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_a_question_over_the_third_goodbye_is_answered_once_more() -> None:
+    def third(language: str) -> Any:
+        bye = THANKS_BYE[language]
+        return a_call(language, (MINISTER[language], 1300, 950), (MINISTER[language], 1300, 2300), (COTTON[language], 700, 2300), first=NO_MORE[language], reply=(bye, bye, bye, "Yes, we have it."), after_s=6.0, hang_up_wait_s=10.0, close_pause_s=0.6)
+
+    for language, r in zip(MINISTER, await calls(*(third(language) for language in MINISTER)), strict=True):
+        assert "Yes, we have it." in r.replies, (language, r.users, r.out.transcript)
+
+
+NO_WISH = ("i have to go", "मुझे जाना है", "ಹೋಗಬೇಕು", "me too", "आपको भी", "ప్రభుత్వం చర్యలు తీసుకోవాలి", "the match was cancelled")
+
+
+@pytest.mark.serial   # real time
+@arun
+async def test_leaving_words_and_news_lines_do_not_hold_the_call_open() -> None:
+    def said_again_and_again(words: str) -> Any:
+        language = "te" if "ప" in words else "hi" if "म" in words or "आ" in words else "kn" if "ಹ" in words else "en"
+        return a_call(language, *[(words, 700, 950 if n == 0 else 2500) for n in range(9)], first="no thanks, nothing else" if language == "en" else NO_MORE[language], reply=THANKS_BYE.get(language, "Okay, thank you. [END]"), after_s=6.0, hang_up_wait_s=10.0, close_pause_s=0.6)
+
+    for words, r in zip(NO_WISH, await calls(*(said_again_and_again(words) for words in NO_WISH)), strict=True):
+        assert not closing.is_request(words) and r.out.end_reason == "goodbye" and len(r.asked) <= 3, (words, r.out.end_reason, r.out.transcript)
+
+
+BOOKINGS = (
+    ("te", "అపాయింట్‌మెంట్ మార్చండి", "సోమవారం"), ("te", "రేపు వస్తాను", "పది గంటలకి"), ("te", "ఆర్డర్ పెట్టుకోండి", "రెండు చీరలు"), ("hi", "कल का अपॉइंटमेंट लगा दो", "दस बजे"), ("hi", "कल आऊँगा मैं", "सुबह दस बजे"),
+    ("kn", "ನಾಳೆ ಬರ್ತೀನಿ", "ಹತ್ತು ಗಂಟೆಗೆ"), ("en", "actually book me for tomorrow", "ten in the morning"), ("en", "put me down for Monday", "ten in the morning"),
+    ("te", "అపాయింట్‌మెంట్", "మా అమ్మకి", "లక్ష్మి", "అరవై", "రేపు", "పది", "తొమ్మిది ఎనిమిది నాలుగు ఎనిమిది"), ("hi", "अपॉइंटमेंट", "मेरी माँ के लिए", "लक्ष्मी", "साठ", "कल", "दस", "नौ आठ चार आठ"),
+    ("en", "an appointment", "for my mother", "Lakshmi", "sixty", "tomorrow", "ten", "nine eight four eight"),
+)
+ASKS_THEM = {"te": "ఏ రోజు కావాలి?", "hi": "किस दिन?", "kn": "ಯಾವ ದಿನ?", "en": "Which day suits you?"}
+TELLS_THEM = {"te": "సరే, రాసుకున్నాను.", "hi": "ठीक है, लिख लिया।", "kn": "ಸರಿ, ಬರೆದುಕೊಂಡೆ.", "en": "Okay, that is noted."}
+
+
+async def after_a_kept_goodbye(language: str, turns: Sequence[str], replies: Sequence[str], made_twice: bool = False) -> list[str]:
+    """What the call did at each turn ("end" or nothing); the first one was said over our goodbye. `made_twice`: every reply is given up once and made again."""
+    events: list[str] = []
+    kept, out = 1, []
+    llm = PhoneLlm(Model(*(r for r in replies for _ in range(2 if made_twice else 1))), "Shop", lambda: language, on_event=events.append)
+    llm.goodbyes_kept = lambda: kept
+    history = [{"role": "user", "content": NO_MORE[language]}, {"role": "assistant", "content": persona.CALL_BYE[language]}]
+    for words in turns:
+        for _ in range(2 if made_twice else 1):
+            before = len(events)
+            said = "".join([p async for p in llm.stream("system", [*history, {"role": "user", "content": words}], "m")])
+        out.append(" ".join(events[before:]))
+        history += [{"role": "user", "content": words}, {"role": "assistant", "content": said}]
+    return out
+
+
+@arun
+async def test_a_booking_after_a_kept_goodbye_is_never_cut() -> None:
+    cases = []
+    for language, *turns in BOOKINGS:
+        ask, tell, again, more = (lines[language] for lines in (ASKS_THEM, TELLS_THEM, NOT_UNDERSTOOD, persona.ANYTHING_ELSE))
+        cases += [(language, turns, replies, twice) for replies in ((more,), (f"{tell} {more}",), (ask,), (tell,), (again,), (again, ask), (more, ask), (ask, again), (tell, again, ask, again, tell, again, ask)) for twice in (False, True)]
+    for case, events in zip(cases, await asyncio.gather(*(after_a_kept_goodbye(*case) for case in cases)), strict=True):
+        assert "end" not in " ".join(events), (case, events)
+
+
+def test_what_is_something_new_after_anything_else() -> None:
+    earlier = ["మంత్రి గారు చెప్పారు", "Monday"]
+    for words in ("సోమవారం", "పది గంటలకి", "రెండు చీరలు", "లక్ష్మి", "నీలం రంగు", "मेरी माँ के लिए", "ಹತ್ತು ಗಂಟೆಗೆ", "Tuesday", "blue", "two", "please put it down for my mother on Friday", "we will all come over there at ten in the morning", COTTON["te"], COTTON["en"]):
+        assert closing.says_something_new(words, earlier), words
+    for words in (*NO_MORE.values(), "that's all", "thank you", "okay", "bye", "", MINISTER["te"], "Monday", "heavy rain is expected across the whole state", "రాష్ట్రంలో భారీ వర్షాలు పడుతున్నాయని అధికారులు తెలిపారు"):
+        assert not closing.says_something_new(words, earlier), words
+
+
+@arun
+async def test_anything_else_twice_still_ends_the_call_after_a_no_and_beside_a_television() -> None:
+    cases = [(language, words, (persona.ANYTHING_ELSE[language],)) for language in NO_MORE for words in
+             (["Monday", "that's all" if language == "en" else NO_MORE[language]], ["Monday", "thank you"], ["Monday", "okay"], [MINISTER.get(language, "the minister spoke")] * 2)]
+    for case, events in zip(cases, await asyncio.gather(*(after_a_kept_goodbye(*case) for case in cases)), strict=True):
+        assert events == ["invited", "end"], case
+
+
 FAREWELLS = ("నమస్తే, నమస్కారం, మంచిది, మంచిదండి, సరే మంచిది, చాలా థాంక్స్, సరే వస్తాను, పెట్టేస్తున్నాను, గుడ్ నైట్, नमस्ते, नमस्कार, शुक्रिया, बहुत बहुत धन्यवाद, चलिए ठीक है, चलो ठीक है, ठीक है फिर, राम राम, शुभ रात्रि, मिलते हैं, "
              "ಧನ್ಯವಾದಗಳು, ಥ್ಯಾಂಕ್ ಯು, ತುಂಬಾ ಥ್ಯಾಂಕ್ಸ್, ನಮಸ್ಕಾರ, ಒಳ್ಳೆಯದು, ಹಾಂ ಸರಿ, ಬರ್ತೀನಿ, ಶುಭ ರಾತ್ರಿ, good night, you too, same to you, take care, have a nice day, yes thank you, thanks a lot, great thanks, no problem, welcome").split(", ")
 
@@ -328,7 +409,7 @@ def test_how_often_a_goodbye_is_kept() -> None:
         return PhoneLine(QueueWire.pair()[0])
 
     line = a_line()
-    assert [kept(line, w) for w in (MINISTER["te"], MINISTER["te"], COTTON["te"], COTTON["te"], NEVER["te"], NEVER["te"])] == [True, False, True, False, True, False]
+    assert [kept(line, w) for w in (MINISTER["te"], MINISTER["te"], COTTON["te"], COTTON["te"], COTTON["te"], NEVER["te"], NEVER["te"])] == [True, False, True, True, False, True, False]
     line = a_line()
     line._closing_wait = True   # noqa: SLF001
     loud = tone(1000)

@@ -563,6 +563,26 @@ def is_request(text: str) -> bool:
     return is_command(text or "", "en") or any(word in _REQUEST for word in _words(text).split())
 
 
+SHORT_ANSWER = 4   # words: an answer to a question of ours ("Monday", "లక్ష్మి", "मेरी माँ के लिए") is seldom longer; a sentence of the news mostly is
+
+
+def says_something_new(text: str, before: list[str]) -> bool:
+    """The caller's words after our "anything else?" are an answer (29 Dec 2026): a question or a wish; or, not said before, a short answer or a sentence of any length with a day, a date or a clock time in it. Not a "no", thanks or a
+    goodbye, and not a long sentence without any of these (a television). `before`: what they said earlier in the call."""
+    from datetime import date
+
+    from app.telephony import clock_words, hours_guard
+
+    said = _words(text)
+    if not said or is_closing_signal(text, asked_more=True):
+        return False
+    if is_request(text):
+        return True
+    if any(said == _words(one) for one in before):
+        return False
+    return len(said.split()) <= SHORT_ANSWER or bool(hours_guard._dates_in(text, date(2026, 1, 1))) or clock_words.without_times(text) != text   # (only whether one is named)
+
+
 def is_closing_signal(text: str, *, asked_more: bool) -> bool:
     """The caller's last turn CLOSES the call: a no / nothing else / that's all / 'ఏం లేదు' / 'అంతే' / bye / thanks-and-bye in any call language, or (only right after the one 'anything else?' invitation, or over our goodbye) a bare 'okay',
     a 'thank you' or a farewell ('నమస్తే', 'good night'). Everything else is not a closing signal."""
