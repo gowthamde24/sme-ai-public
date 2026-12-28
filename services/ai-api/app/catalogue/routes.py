@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app import paging
+from app import gst_fields, paging
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.catalogue import service
 from app.catalogue.errors import NothingToUndoError
@@ -57,6 +57,12 @@ def _row_id(raw: str) -> uuid.UUID:
     return parsed
 
 
+def _gst(runtime: Runtime, ctx: TenantContext, ids: list[str]) -> dict[str, dict[str, Any]]:
+    """998870: the saved GST answers of these items, read with the caller's token (members read items; RLS decides). An old data layer without the read: none."""
+    rows = getattr(_repo(runtime), "rows", None)
+    return gst_fields.read(rows, ctx.principal.token, ctx.tenant.id, "catalogue_items", ids) if callable(rows) else {}
+
+
 def _item(runtime: Runtime, ctx: TenantContext, item_id: uuid.UUID) -> CatalogueItemOut:
     row = _repo(runtime).get_item(ctx.principal.token, ctx.tenant.id, item_id)
     if (
@@ -66,7 +72,8 @@ def _item(runtime: Runtime, ctx: TenantContext, item_id: uuid.UUID) -> Catalogue
     urls = service.sign_urls(
         runtime.catalogue_storage, ctx.principal.token, row.get("photos") or []
     )
-    return service.item_out(row, urls)
+    out = service.item_out(row, urls)
+    return out.model_copy(update=_gst(runtime, ctx, [str(out.id)]).get(str(out.id), {}))
 
 
 def _csv(raw: str | None, allowed: tuple[str, ...]) -> list[str] | None:
@@ -114,8 +121,10 @@ def list_items(
     rows, more = paging.cut(rows, limit, 50)
     covers = [r["photos"][0] for r in rows if r.get("photos")]
     urls = service.sign_urls(runtime.catalogue_storage, ctx.principal.token, covers)
+    gst = _gst(runtime, ctx, [str(r.get("id")) for r in rows])
+    summaries = [service.summary_out(r, urls) for r in rows]
     return CatalogueListOut(
-        items=[service.summary_out(r, urls) for r in rows],
+        items=[s.model_copy(update=gst.get(str(s.id), {})) for s in summaries],
         next_cursor=service.next_cursor(rows, limit) if more else None,
     )
 

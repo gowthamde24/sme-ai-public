@@ -95,6 +95,28 @@ class PostgrestCatalogueRepository:
             return MfaRequired(code)
         return classify_error(status, body)
 
+    def rows(self, token: str, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
+        """A plain read of a table with the caller's own token (998870: the GST answers of items for the price page)."""
+        headers = {"apikey": self._anon_key, "Authorization": f"Bearer {token}", "Accept": "application/json"}
+        try:
+            response = self._client.get(path, params=params, headers=headers)
+        except httpx.HTTPError as exc:
+            logger.error("catalogue data layer unreachable: %s", exc.__class__.__name__)
+            raise UpstreamError("data layer unreachable") from None
+        if not response.is_success:
+            try:
+                body = response.json()
+            except ValueError:
+                body = None
+            raise self._classify(response.status_code, body)
+        try:
+            result = response.json()
+        except ValueError:
+            raise UpstreamError("data layer returned a non-JSON body") from None
+        if not isinstance(result, list):
+            raise UpstreamError("unexpected rows")
+        return [r for r in result if isinstance(r, dict)]
+
     def _object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
         result = self._rpc(token, function, args)
         if not isinstance(result, dict):

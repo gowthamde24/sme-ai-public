@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app import gst_fields
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError, not_found
 from app.sell_lists import importer
@@ -133,9 +134,22 @@ def _named_for_the_business(out: Any, ctx: TenantContext, runtime: Runtime) -> A
     return out
 
 
+def _with_gst(out: Any, ctx: TenantContext, runtime: Runtime) -> Any:
+    """998870: each list the shop made carries its one GST answer (gst_bps, gst_included; null = not answered), read with the caller's token. A built-in list (the
+    catalogue, entries, the quote price list) is not a row of sell_lists: its prices carry their own answers where they are edited, so it gets none."""
+    one = isinstance(out, dict) and "lists" not in out and "id" in out
+    items = [out] if one else [i for i in ((out.get("lists") if isinstance(out, dict) else None) or []) if isinstance(i, dict)]
+    mine = [i for i in items if not i.get("builtin")]
+    read = getattr(_repo(runtime), "table_rows", None)
+    gst = gst_fields.read(read, ctx.principal.token, ctx.tenant.id, "sell_lists", [str(i.get("id")) for i in mine], gst_fields.LIST_GST_KEYS) if callable(read) and mine else {}
+    for i in mine:
+        i.update(gst.get(str(i.get("id")), gst_fields.blank(gst_fields.LIST_GST_KEYS)))
+    return out
+
+
 @router.get("")
 def my_lists(ctx: AnyMember, runtime: RuntimeDep) -> JSONResponse:
-    return _json(_named_for_the_business(_run(_repo(runtime).lists, ctx.principal.token, ctx.tenant.id), ctx, runtime))
+    return _json(_with_gst(_named_for_the_business(_run(_repo(runtime).lists, ctx.principal.token, ctx.tenant.id), ctx, runtime), ctx, runtime))
 
 
 @router.post("/starters")
@@ -151,7 +165,7 @@ def create_list(body: ListIn, ctx: OwnerAdminStrong, runtime: RuntimeDep) -> JSO
 
 @router.get("/{list_id}")
 def one_list(list_id: uuid.UUID, ctx: AnyMember, runtime: RuntimeDep) -> JSONResponse:
-    return _json(_run(_repo(runtime).get, ctx.principal.token, ctx.tenant.id, list_id))
+    return _json(_with_gst(_run(_repo(runtime).get, ctx.principal.token, ctx.tenant.id, list_id), ctx, runtime))
 
 
 @router.put("/{list_id}")

@@ -6,6 +6,7 @@ The data layer's text is never returned: a refusal is a closed word chosen by th
 
 from __future__ import annotations
 
+import builtins
 import datetime as _dt
 import uuid
 from typing import Annotated, Any, Literal
@@ -135,6 +136,10 @@ class SellStore:
 
     def list(self, token: str, tenant_id: uuid.UUID, style: str, limit: int, cursor: str | None, category: dict[str, Any] | None = None) -> dict[str, Any]:
         return self._rpc.object(token, "sell_entry_list", {"p_tenant_id": str(tenant_id), "p_style": style, "p_limit": limit, "p_after": cursor, **(category or {})})
+
+    def rows(self, token: str, path: str, params: dict[str, str]) -> builtins.list[dict[str, Any]]:
+        """A plain read with the caller's token (998870: the entries' saved GST answers for the price page)."""
+        return self._rpc.rows(token, path, params)
 
     def put(self, token: str, tenant_id: uuid.UUID, style: str, entry_id: uuid.UUID, name: str, data: dict[str, Any]) -> dict[str, Any]:
         return self._rpc.object(token, "sell_entry_put", {"p_tenant_id": str(tenant_id), "p_style": style, "p_id": str(entry_id), "p_name": name, "p_data": data})
