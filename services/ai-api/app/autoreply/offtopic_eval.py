@@ -28,10 +28,10 @@ LAST_RAW: list[str] = [""]
 _parse = drafter_module.parse
 
 
-def _spy(raw: str, language: Any) -> Any:
+def _spy(raw: str, language: Any, *, priced: bool = False) -> Any:
     """Keeps the model's last raw answer, so a reply the parser refused can be read in the log (the cases are made-up customers; nothing real goes through here)."""
     LAST_RAW[0] = raw
-    return _parse(raw, language)
+    return _parse(raw, language, priced=priced)
 
 
 def load_cases() -> list[dict[str, Any]]:

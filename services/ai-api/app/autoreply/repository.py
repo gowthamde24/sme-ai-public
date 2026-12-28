@@ -55,6 +55,18 @@ class PostgrestAutoReplyRepository:
         """What a phone call may state about the business (hours, the owner's FAQs, the catalogue and the owner's lists), read for ONE workspace by the registered scheduler account (migration 20261231988600 and later)."""
         return self._rpc.object(token, "phone_fact_pack", {"p_tenant_id": str(tenant_id)})
 
+    def price_facts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """The prices and ranges the shop saved itself ({items, ranges}), the only amounts a reply may say (migration 20261231998864)."""
+        return self._rpc.object(token, "scheduler_price_reply_facts", {"p_tenant_id": str(tenant_id)})
+
+    def assistant_switches(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """The main assistant's own row: `may_answer_prices` false when the owner turned prices off (Settings > Assistant; migration 20261231998819)."""
+        return self._rpc.object(token, "call_sound_for_call", {"p_tenant_id": str(tenant_id)})
+
+    def submit_price(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None) -> dict[str, Any]:
+        """A reply with prices the customer asked for: the automatic-reply submit, after the database has checked that every amount is one the shop saved; anything else is refused (migration 20261231998864)."""
+        return self._rpc.object(token, "scheduler_price_reply_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language, "p_gloss_en": gloss_en})
+
     def submit_location(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None) -> dict[str, Any]:
         """The fixed location reply: the same automatic-reply submit, except that the content flags ignore the workspace's OWN saved address and link (the database reads them; migration 20261231998680)."""
         return self._rpc.object(token, "scheduler_location_reply_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language, "p_gloss_en": gloss_en})

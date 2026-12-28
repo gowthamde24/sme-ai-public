@@ -12,7 +12,8 @@ from typing import Any
 
 from app.autoreply import list_facts, location
 from app.autoreply.booking import CONFIRMED, LATE_NOTE, BookingFlow, NotNow
-from app.autoreply.drafter import Drafter
+from app.autoreply.drafter import Draft, Drafter
+from app.autoreply.prices import Prices, asked, names_a_price, names_no_amount, without_amounts
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
     asks_about_money,
@@ -123,7 +124,7 @@ class AutoReplyRunner:
         from app.employees import apply as employees_apply
 
         name = str(employee.get("name") or "").strip()
-        return {**item, "employee": employees_apply.block(employee, channel="whatsapp"), "never_say": [str(w) for w in employee.get("never_say") or []], **({"assistant_name": name} if name and not employees_apply.is_default(employee) else {})}, True
+        return {**item, "employee": employees_apply.block(employee, channel="whatsapp"), "never_say": [str(w) for w in employee.get("never_say") or []], **({"assistant_name": name} if name and not employees_apply.is_default(employee) else {}), **({} if employees_apply.is_default(employee) else {"own_switch": True})}, True   # (own_switch: the main assistant's "Answer prices" does not count for it)
 
     def _one(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> None:
         if self._since is not None and not _received_since(item.get("received_at"), self._since):
@@ -171,15 +172,28 @@ class AutoReplyRunner:
             self._not_asked(token, enquiry, refused, result)
             return
         request_held = flow is not None and flow.hold
-        draft = self._drafter.draft({**item, "keep_questions": True} if self._keep_questions else item)
+        asking = {**item, "keep_questions": True} if self._keep_questions else item
+        done, draft = (False, None) if request_held else self._with_prices(token, enquiry, asking, result)   # the customer asks what something costs, and the shop has saved it
+        if done:
+            return
+        draft = draft or self._drafter.draft(asking)
         if draft is None:
             self._repository.skip(token, enquiry, "model unavailable or unusable")
             result.skipped += 1
             return
-        # "are you a person / a robot / an AI?" is answered truthfully by code (owner, 20 Nov 2026), in every language and whatever the greeting setting is: the model's planned words never decide it
+        draft = self._honest(item, draft)
+        reason = self._reason(item, draft, request_held=request_held)
+        self._hand_in(token, enquiry, item, draft, reason, result)
+
+    @staticmethod
+    def _honest(item: dict[str, Any], draft: Draft) -> Draft:
+        """"Are you a person / a robot / an AI?" is answered truthfully by code (owner, 20 Nov 2026), in every language and whatever the greeting setting is: the model's planned words never decide it."""
         said, gloss = ensure_honest(str(item.get("text", "")), draft.text, draft.gloss_en, draft.language, str(item.get("business") or "the business"))
-        draft = replace(draft, text=said, gloss_en=gloss)
-        reason = must_hand_over(str(item.get("text", "")), confidence=draft.confidence, model_wants_person=draft.wants_person)
+        return replace(draft, text=said, gloss_en=gloss)
+
+    def _reason(self, item: dict[str, Any], draft: Draft, *, request_held: bool = False, price_answered: bool = False) -> str | None:
+        """Why this reply waits for the Owner; None: it may go."""
+        reason = must_hand_over(str(item.get("text", "")), confidence=draft.confidence, model_wants_person=draft.wants_person, price_answered=price_answered)
         if reason is None and request_held:   # the customer asked for a quote or something that is about money: the Owner answers (send-on-request)
             reason = "send_on_request"
         if reason is None and item.get("never_say"):   # a reply with a word this employee never says is held for the owner, not sent
@@ -192,7 +206,64 @@ class AutoReplyRunner:
 
             if percent_guard.violations(draft.text, percent_guard.allowed_from(str(f.get("text") or "") for f in item.get("facts") or [])):
                 reason = "percent_guard"
-        answer = self._repository.submit(token, enquiry, draft.text, draft.language, draft.gloss_en, reason is not None)
+        return reason
+
+    def _with_prices(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> tuple[bool, Draft | None]:
+        """(the message is done with, a reply without any amount that can be used as it is). The customer asks what something costs: the model gets the shop's own saved prices, code checks every amount it writes, and the
+        database checks them again. Whatever is not sure goes the way it always did: an ordinary reply without a price, held for the Owner."""
+        text = str(item.get("text") or "")
+        if not names_a_price(text):   # a price nobody asked for is never said: it is not even read
+            return False, None
+        prices = self._prices(token, item)
+        if not asked(text, prices):
+            return False, None
+        said = [str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)]
+        draft = self._drafter.draft({**item, "facts": without_amounts(item.get("facts") or []), "price_list": prices.lines(text, *said)})
+        if draft is None:
+            return False, None
+        draft = self._honest(item, draft)
+        checked = prices.check(draft.text)
+        if checked is None:
+            if names_no_amount(draft.text):   # not listed, or it asks which one is meant
+                return False, draft
+            logger.info("autoreply: a reply with a price that is not surely the shop's own was not used")
+            return False, None
+        draft = replace(draft, text=checked)
+        reason = self._reason(item, draft, price_answered=True)
+        self._hand_in(token, enquiry, item, draft, reason, result, priced=reason is None)
+        return True, None
+
+    def _prices(self, token: str, item: dict[str, Any]) -> Prices:
+        """The shop's saved prices; none when the owner turned prices off (for the main assistant, or for the employee that answers), when the database has no such function yet, or when anything could not be read."""
+        read, switches = getattr(self._repository, "price_facts", None), getattr(self._repository, "assistant_switches", None)
+        if read is None or not hasattr(self._repository, "submit_price"):
+            return Prices()
+        from app.employees import apply as employees_apply
+
+        try:
+            tenant = uuid.UUID(str(item["tenant_id"]))
+            if self._employees_on and ("employee" not in item or not employees_apply.may_say_prices(str(item["employee"]))):
+                return Prices()
+            if not item.get("own_switch") and switches is not None and employees_apply.prices_off(switches(token, tenant)):
+                return Prices()
+            return Prices.read(read(token, tenant))
+        except TokenRejected:
+            raise
+        except (KeyError, ValueError, RepositoryError):
+            return Prices()
+
+    def _hand_in(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], draft: Draft, reason: str | None, result: Result, *, priced: bool = False) -> None:
+        """The reply goes to the outbox, held when there is a reason."""
+        answer: dict[str, Any] = {}
+        if priced:
+            try:
+                answer = self._repository.submit_price(token, enquiry, draft.text, draft.language, draft.gloss_en)  # type: ignore[attr-defined]
+            except TokenRejected:
+                raise
+            except RepositoryError as exc:   # the database does not agree, or could not be asked: the Owner sees it first (a reply that did arrive is no longer pending and is not taken twice)
+                logger.warning("autoreply: the reply with a price was not accepted (%s)", exc.__class__.__name__)
+                reason = "asked_about_money"
+        answer = answer or self._repository.submit(token, enquiry, draft.text, draft.language, draft.gloss_en, reason is not None)
         message = answer.get("message") or {}
         if answer.get("outcome") != "submitted":
             result.skipped += 1
