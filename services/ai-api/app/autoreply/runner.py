@@ -8,12 +8,14 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
+from app.assistant.language import Language
 from app.autoreply import list_facts, location
 from app.autoreply.booking import CONFIRMED, LATE_NOTE, BookingFlow, NotNow
 from app.autoreply.drafter import Draft, Drafter
-from app.autoreply.prices import Prices, asked, names_a_price, names_no_amount, without_amounts
+from app.autoreply.price_texts import PHOTO_WORDS
+from app.autoreply.prices import Entry, Prices, asked, names_a_price
 from app.autoreply.repository import AutoReplyRepository
 from app.autoreply.rules import (
     MAX_REPLY_CHARS,
@@ -27,7 +29,7 @@ from app.autoreply.rules import (
 from app.autoreply.send_on_request import SendOnRequestFlow
 from app.claim_waits import put_back
 from app.not_answered import questions as not_answered
-from app.opening.honesty import ensure_honest
+from app.opening.honesty import ensure_honest, is_identity_question
 from app.tenancy.repository import RepositoryError, TokenRejected
 
 logger = logging.getLogger("app.autoreply.runner")
@@ -174,10 +176,9 @@ class AutoReplyRunner:
             return
         request_held = flow is not None and flow.hold
         asking = {**item, "keep_questions": True} if self._keep_questions else item
-        done, draft = (False, None) if request_held else self._with_prices(token, enquiry, asking, result)   # the customer asks what something costs, and the shop has saved it
-        if done:
+        if not request_held and self._with_prices(token, enquiry, asking, result):   # the customer asks what something costs, and the shop has saved it
             return
-        draft = draft or self._drafter.draft(asking)
+        draft = self._drafter.draft(asking)
         if draft is None:
             self._repository.skip(token, enquiry, "model unavailable or unusable")
             result.skipped += 1
@@ -209,32 +210,31 @@ class AutoReplyRunner:
                 reason = "percent_guard"
         return reason
 
-    def _with_prices(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> tuple[bool, Draft | None]:
-        """(the message is done with, a reply without any amount that can be used as it is). The customer asks what something costs: the model gets the shop's own saved prices, code checks every amount it writes, and the
-        database checks them again. Whatever is not sure goes the way it always did: an ordinary reply without a price, held for the Owner."""
-        text = str(item.get("text") or "")
-        if not names_a_price(text):   # a price nobody asked for is never said: it is not even read
-            return False, None
+    def _with_prices(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> bool:
+        """True: the message is done with. The customer asks what something costs: code reads the message, the model points at what is meant, and code writes the whole reply from fixed texts and the shop's own saved prices
+        (prices.py). Whatever is not sure goes the way it always did: an ordinary reply without a price, held for the Owner."""
+        text, point = str(item.get("text") or ""), getattr(self._drafter, "pick", None)
+        if point is None or not names_a_price(text):   # a price nobody asked for is never said: it is not even read
+            return False
         prices = self._prices(token, item)
-        if not asked(text, prices):
-            return False, None
-        said = [str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)]
-        draft = self._drafter.draft({**item, "facts": without_amounts(item.get("facts") or []), "price_list": prices.lines(text, *said)})
-        if draft is None:
-            return False, None
-        draft = self._honest(item, draft)
-        checked = prices.check(draft.text)
-        if checked is None:
-            if names_no_amount(draft.text):   # not listed, or it asks which one is meant
-                return False, draft
-            logger.info("autoreply: a reply with a price that is not surely the shop's own was not used")
-            return False, None
-        if len(checked) > MAX_REPLY_CHARS:
-            return False, None
-        draft = replace(draft, text=checked)
-        reason = self._reason(item, draft, price_answered=True, gst_rates=prices.gst_rates)
+        if not asked(text, prices) or is_identity_question(text):
+            return False
+        offered = prices.offered(text, *(str(t.get("text") or "") for t in (item.get("history") or [])[-4:] if isinstance(t, dict)))
+        pick = point(item, offered)
+        chosen = prices.chosen(pick, offered)
+        reply = prices.reply(text, chosen, general=pick is not None and pick.general, photos=self._has_photos(token, item, chosen))
+        if reply is None or len(reply.text) > MAX_REPLY_CHARS:
+            return False
+        draft = Draft(reply.text, cast(Language, reply.language), reply.gloss_en, 1.0, False, chosen[0].name[:80] if len({one.name for one in chosen}) == 1 else None)
+        reason = self._reason(item, draft, price_answered=True, gst_rates=frozenset(one.gst for one in chosen if one.gst))
         self._hand_in(token, enquiry, item, draft, reason, result, priced=reason is None)
-        return True, None
+        return True
+
+    def _has_photos(self, token: str, item: dict[str, Any], chosen: tuple[Entry, ...]) -> bool:
+        """May the reply offer photos? Only of ONE thing, and only when "send <name> photos" would really be answered with them (send-on-request)."""
+        if self._send_on_request is None or len({(one.name, one.category) for one in chosen}) != 1 or not (item.get("autonomy") or {}).get("may_send_media", True):
+            return False
+        return self._send_on_request.has_photos(token, item, PHOTO_WORDS.replace("{name}", chosen[0].name))
 
     def _prices(self, token: str, item: dict[str, Any]) -> Prices:
         """The shop's saved prices; none when the owner turned prices off (for the main assistant, or for the employee that answers), when the database has no such function yet, or when anything could not be read."""

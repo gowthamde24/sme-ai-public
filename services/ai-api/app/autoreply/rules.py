@@ -49,7 +49,7 @@ def is_a_complaint(text: str) -> bool:
 
 def must_hand_over(text: str, *, confidence: float, model_wants_person: bool, price_answered: bool = False) -> str | None:
     """None when the assistant may answer on its own; otherwise the reason it hands over to the Owner (a closed word, logged as a count, never the customer's words). `price_answered`: money is all about a plain price
-    question, and the reply gives the shop's own saved price (prices.asked and Prices.check)."""
+    question, and the reply gives the shop's own saved price (prices.asked, Prices.reply)."""
     if asks_for_a_person(text) or model_wants_person:
         return "asked_for_a_person"
     if not price_answered and asks_about_money(text):

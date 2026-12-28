@@ -32,7 +32,7 @@ from app.send_on_request.facts import (
 from app.send_on_request.gate import KINDS, decide
 from app.send_on_request.repository import SendOnRequestRepository
 from app.send_on_request.request import mentions_opt_out, request_kind
-from app.tenancy.repository import TokenRejected
+from app.tenancy.repository import RepositoryError, TokenRejected
 
 logger = logging.getLogger("app.autoreply.send_on_request")
 
@@ -97,6 +97,16 @@ class _Known:
 class SendOnRequestFlow:
     def __init__(self, repository: SendOnRequestRepository) -> None:
         self._repo = repository
+
+    def has_photos(self, token: str, item: dict[str, Any], asks: str) -> bool:
+        """Would these words of the customer be answered with photos of one thing? False when it cannot be read (a refused token excepted)."""
+        try:
+            sources, tenant = WorkerSources(self._repo, token), uuid.UUID(str(item["tenant_id"]))
+            return request_kind(asks) == "photos" and bool(sources.settings(tenant).switches.get("photos")) and sources.found(tenant, uuid.UUID(int=0), "photos", asks).count > 0
+        except TokenRejected:
+            raise
+        except (KeyError, ValueError, RepositoryError):
+            return False
 
     def handle(self, token: str, item: dict[str, Any], *, employee_may_send_media: bool = True, sources: Sources | None = None) -> FlowResult:
         """What to do with this message before the model drafts. Never raises (a refused token excepted: the worker must see it)."""
