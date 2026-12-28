@@ -799,6 +799,8 @@ async def run_call(
 
     def on_event(name: str) -> None:
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
+        if flags["handover"] and name in ("stop", "please_check"):   # said while they are being handed to a person: the hand-over goes on, and what they said about our calls is recorded all the same (29 Dec 2026)
+            flags[name] = True
         if flags["stop"] or flags["handover"]:
             return
         if name == "stop" and "s" in holder and not holder["s"].call_again.older:   # (acted on in this turn, by its own words: "yes", or the assistant's promise)

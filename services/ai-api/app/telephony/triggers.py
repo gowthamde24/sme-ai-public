@@ -485,8 +485,13 @@ def _without_their_place(t: str) -> tuple[str, bool]:
     return (_OFF_THEIR_PLACE.sub(" ", t) if found else t), maybe
 
 
+_GOODBYE_WORDS = re.compile(r"(?<![\w\u0900-\u0d7f])(?:(?:good\s*)?bye(?:[\s-]*bye)*|బై|బాయ్|बाय|अलविदा|ಬೈ|ಬಾಯ್|good\s*night)(?![\w\u0900-\u0d7f])", re.IGNORECASE)
+
+
 def refusal_kind(text: str) -> str | None:
     """"stop", "unsure" or None: see _refusal_by_the_lists; a "stop the calls" is final only under the RULE above."""
+    if (rest := _GOODBYE_WORDS.sub(" ", text)) != text and _SPLIT.sub("", rest):   # "calls aapandi bye": the goodbye says nothing about the calls
+        text = rest
     return _certain(text, _refusal_by_the_lists(text))
 
 
@@ -720,23 +725,77 @@ _YES_AND = (_REFUSAL_WORDS | _ONE_STOP_WORDS | frozenset(_norm("yes yeah yep haa
 _SAID_BEFORE = frozenset("i want you to told said already am i'm not interested".split())
 
 
+# (29 Dec 2026) the short answers to that question, and to it only: "చేయొద్దు", "मत करो", "ಮಾಡಬೇಡಿ", "please don't". Each piece of the answer is one of these; a word that is none of them and is not politeness, "me", "again" or a word for
+# calling makes it a sentence, read as anywhere else. DRAFT for te, hi and kn, no native speaker has read it.
+_B, _E = r"(?<![\w\u0900-\u0d7f])(?:", r")(?![\w\u0900-\u0d7f])"
+_DO_TE, _DO_LATIN = r"(?:చేయ|చెయ్య|చెయ్|చేయ్)", r"che(?:y|yy|i)"
+_DO_HI = r"(?:करो|करें|करे|करिए|करिये|करिएगा|कीजिए|कीजिये|कीजिएगा|कीजियेगा|करना|करते|करा|कर\s*(?:दो|दीजिए|दीजिये|दें|देना|लो|लीजिए|लेना))"
+_DO_HI_LATIN = r"(?:karo|karein|kare|kariye|kijiye|kijiyega|karna|kar\s+(?:do|dijiye|dena|lo|lena))"
+_STOP_BARE = r"(?:ఆప(?:ండి|ేయండి|ెయ్యండి|ేయి|ెయ్|ు|ేసేయండి)|మాన(?:ేయండి|ండి)|(?:बंद|बन्द)|रोक(?:ो|िए|िये)|रोक\s*(?:दो|दीजिए|दीजिये|दें)|ನಿಲ್ಲಿಸಿ(?:ಬಿಡಿ)?|ನಿಲ್ಸಿ|(?:బంద్|స్టాప్|క్లోజ్|stop|band|स्टॉप|ಬಂದ್|ಸ್ಟಾಪ್)|a+pandi|a+peyandi|a+pey|nillisi|nilsi|roko)"
+_PIECES: tuple[tuple[str, re.Pattern[str]], ...] = tuple((name, re.compile(unicodedata.normalize("NFC", _B + words + _E))) for name, words in (
+    # what they do not want: "not interested", "వద్దు", "ಬೇಡ"
+    ("not_wanted", r"(?:not|no)\s+interested|no\s+interest|no\s+need|not\s+(?:needed|required|necessary)|(?:don't|dont|do\s+not)\s+(?:want|need)(?:\s+(?:it|that|any|calls?))?|(?:ఇంటరెస్ట్|ఇంట్రెస్ట్|ఇంట్రస్ట్|ఆసక్తి|interest)\s*(?:లేదు|లేదండి|లేదండీ|ledu)"
+                   r"|(?:ఇంటరెస్ట్|ఇంట్రెస్ట్)\s*లేను|(?:వద్దు|వద్దండి|వద్దండీ|వొద్దు|ఒద్దు|అక్కర్లేదు|అక్కర్లేదండి)|అవసరం\s*(?:లేదు|లేదండి)|vadd?h?u|vaddandi|vodd?h?u|akkarledu|avasaram\s+ledu"
+                   r"|(?:इंटरेस्ट|इंट्रेस्ट|दिलचस्पी|interest)\s*(?:नहीं|नही|nahi|nahin)(?:\s*(?:है|hai))?|(?:नहीं|नही)\s*चाहिए|(?:ज़रूरत|जरूरत)\s*(?:नहीं|नही)(?:\s*है)?|nahin?\s+chahiye|zaroorat\s+nahin?(?:\s+hai)?"
+                   r"|(?:ಇಂಟರೆಸ್ಟ್|ಇಂಟ್ರೆಸ್ಟ್|ಆಸಕ್ತಿ|interest)\s*(?:ಇಲ್ಲ|illa)|ಬೇಡ|ಬೇಡಿ|ಬ್ಯಾಡ|ಬೇಡಪ್ಪ|ಬೇಡಮ್ಮ|ಬೇಕಾಗಿಲ್ಲ|ಅಗತ್ಯ\s*ಇಲ್ಲ|bedaa?|bedi|byada|bekagilla"),
+    # "do not stop": the opposite, whatever stands beside it
+    ("go_on", r"(?:not|don't|dont|never)\s+(?:ever\s+)?stop(?:\s+(?:it|them|calling))?|ఆప(?:ేయ|ెయ్య)?(?:కండి|ొద్దు|వద్దు|ొద్దండి)|(?:బంద్|స్టాప్)\s*" + _DO_TE + r"(?:కండి|ొద్దు|వద్దు)|(?:बंद|बन्द|स्टॉप)\s*(?:मत|न|ना|नहीं|नही)\s*" + _DO_HI
+              + r"|(?:बंद|बन्द)\s*" + _DO_HI + r"\s*मत|रोको\s*मत|मत\s*रोको|band\s+(?:mat|na|nahin?)\s+" + _DO_HI_LATIN + r"|ನಿಲ್ಲಿಸಬೇಡಿ?|(?:ಬಂದ್|ಸ್ಟಾಪ್)\s*ಮಾಡಬೇಡಿ?|a+pakandi|a+poddu|nillisabedi"),
+    ("do_not", r"(?:do\s+not|don't|dont|never|should\s+not|shouldn't|must\s+not|mustn't|better\s+not)(?:\s+(?:do|call|calling|phone|ring))?(?:\s+(?:it|that|so))?|" + _DO_TE + r"(?:ొద్దు|ొద్దండి|ొద్దండీ|ద్దు|వద్దు|వద్దండి|వద్దండీ|వలదు|కండి|కూడదు|కు)|" + _DO_LATIN + r"(?:oddu|addu|avaddu|akandi|akudadu|aku|oddandi)"
+               r"|(?:मत|नहीं|नही)\s*(?:किया\s*)?करना(?:\s*(?:है|जी))?|(?:मत|न|ना)\s*(?:किया\s*)?" + _DO_HI + r"|" + _DO_HI + r"\s*(?:मत|नहीं|नही)|मत|(?:mat|na)\s+(?:kiya\s+)?" + _DO_HI_LATIN + r"|nahin?\s+karna(?:\s+hai)?|" + _DO_HI_LATIN + r"\s+(?:mat|nahin?)|mat"
+               r"|ಮಾಡ್?ಬೇಡ(?:ಿ|ಿರಿ|ಪ್ಪ|ಮ್ಮ)?|ಮಾಡ್?ಬಾರದು|ಮಾಡ(?:ೋದು|ುವುದು)\s*ಬೇಡ|ma+da?be+d[ai]"),
+    ("stop", _STOP_BARE + r"(?:\s*(?:చేయండి|చెయ్యండి|చేసేయండి|చేయి|ಮಾಡಿ|ಮಾಡಿಬಿಡಿ|cheyandi|cheyyandi|ma+di|it|that|this|them|" + _DO_HI + r"|" + _DO_HI_LATIN + r"))?"),
+    ("do", r"(?:do|call|phone|ring|go\s+ahead|continue|carry\s+on|(?:you\s+)?(?:can|may)(?:\s+(?:do|call|phone|ring))?)|" + _DO_TE + r"(?:ండి|ండీ|ి|ొచ్చు|వచ్చు|ు)|చేసుకోండి|చేస్తూ\s*ఉండండి|చేయి|" + _DO_LATIN + r"(?:andi|ochu|occhu)|" + _DO_HI + r"(?:\s*(?:रहो|रहिए|हैं|हो))?|कर\s*सकते(?:\s*(?:हैं|हो))?|" + _DO_HI_LATIN + r"|kar\s+sakte"
+           r"|ಮಾಡಿ|ಮಾಡಿರಿ|ಮಾಡ್ರಿ|ಮಾಡಬಹುದು|ಮಾಡ್ಬಹುದು|ಮಾಡು|ಮಾಡ್ತಾ\s*ಇರಿ|ma+di|ma+dabahudu"),
+    ("yes", r"yes|yeah|yep|yup|ya|correct|right|exactly|absolutely|definitely|certainly|sure|of\s+course|that's\s+(?:right|correct|fine)|హా|హాఁ|ఆఁ|అవును|అవునండి|అవునండీ|ఔను|ఔనండి|నిజమే|avunu|avunandi|avnu|haa*n?|हाँ|हां|हा|बिल्कुल|बिलकुल|सही(?:\s*है)?|ji\s+haa*n?|bilkul|ಹೌದು|ಹೌದಪ್ಪ|ಹೌದಮ್ಮ|ಹಾಂ|ಹಾ|ಹೂಂ|ಹೂ|howdu|haudu|houdu"),
+    ("no", r"no|not|nope|nah|లేదు|లేదండి|లేదండీ|కాదు|కాదండి|నో|ledu|kaa?du|नहीं|नही|ना|न|नो|nahin?|ಇಲ್ಲ|ಇಲ್ಲಪ್ಪ|ಅಲ್ಲ|ನೋ|illa|alla"),
+))
+_BESIDE_IT = frozenset(w for said in hindi_spellings(_norm("""
+please pls plz kindly ok okay sorry sir madam ma'am thanks thank you ji andi me us again any more anymore ever just it that this calls call phone calling number my our i i'm am i've said told already you then well oh ah hmm naku naaku maaku malli inka mujhe humein phir fir dobara ab theek hai thik nanage matte innu sari sare bhai anna akka
+ప్లీజ్ దయచేసి అండి అండీ సార్ మేడం మేడమ్ సరే సరేనండి ఓకే నాకు మాకు నన్ను మళ్ళీ మళ్లీ ఇంకోసారి మరోసారి ఇక ఇంక ఇంకా ఇకపై ఇంకెప్పుడూ ఎప్పుడూ కాల్ కాల్స్ ఫోన్ అలాగే ఈ నంబర్ నంబర్‌కి కి మీరు అన్నా అక్కా థాంక్స్ థాంక్యూ
+प्लीज प्लीज़ कृपया जी सर मैडम ठीक है ओके अच्छा मुझे हमें मुझको हमको फिर से दोबारा दुबारा कभी भी अब आगे कॉल कॉल्स फोन फ़ोन इस नंबर पर आप भाई भैया दीदी धन्यवाद शुक्रिया
+ಪ್ಲೀಸ್ ದಯವಿಟ್ಟು ಸರ್ ಮೇಡಂ ಮೇಡಮ್ ಸರಿ ಓಕೆ ಆಯ್ತು ನನಗೆ ನಂಗೆ ನಮಗೆ ಮತ್ತೆ ಮತ್ತೊಮ್ಮೆ ಇನ್ನೊಮ್ಮೆ ಇನ್ನು ಮೇಲೆ ಇನ್ಮೇಲೆ ಯಾವತ್ತೂ ಕಾಲ್ ಕಾಲ್ಸ್ ಕರೆ ಫೋನ್ ಈ ನಂಬರ್ ನಂಬರ್‌ಗೆ ಗೆ ನೀವು ಅಣ್ಣ ಅಕ್ಕ ಧನ್ಯವಾದ ಥ್ಯಾಂಕ್ಸ್
+""")) for w in _SPLIT.split(said) if w)
+
+
+_NOW = frozenset(_norm("now ఇప్పుడు ఇప్పుడే अभी ಈಗ ippudu abhi iga eega").split())   # "stop now" is a stop, "not now" is not
+# beside a "yes" and nothing else these say more than yes: "हाँ कॉल ..." may have been "yes, do call"
+_MORE_THAN_YES = frozenset(w for said in hindi_spellings(_norm("""call calls phone calling number again now more anymore ever me us you i i'm am i've said told already my our malli inka phir fir dobara ab matte innu
+మళ్ళీ మళ్లీ ఇంకోసారి మరోసారి ఇక ఇంక ఇంకా ఇకపై కాల్ కాల్స్ ఫోన్ నంబర్ నంబర్‌కి నాకు మాకు నన్ను మీరు फिर दोबारा दुबारा कभी अब आगे कॉल कॉल्स फोन फ़ोन नंबर मुझे हमें आप ಮತ್ತೆ ಮತ್ತೊಮ್ಮೆ ಇನ್ನೊಮ್ಮೆ ಇನ್ನು ಮೇಲೆ ಇನ್ಮೇಲೆ ಕಾಲ್ ಕಾಲ್ಸ್ ಕರೆ ಫೋನ್ ನಂಬರ್ ನಂಬರ್‌ಗೆ ನನಗೆ ನಂಗೆ ನಮಗೆ ನೀವು""")) for w in _SPLIT.split(said) if w)
+
+
+def _short_answer(t: str) -> str | None:
+    """The answer read piece by piece: "stop", "unsure", or None when something else is said in it."""
+    found: set[str] = set()
+    rest = t
+    for name, words in _PIECES:
+        if words.search(rest) is not None:
+            found.add(name)
+            rest = words.sub(" , ", rest)
+    left = [w for w in _SPLIT.split(rest) if w]
+    if any(w not in _BESIDE_IT and not gendered_words(w) and not (w in _NOW and "stop" in found) for w in left):
+        return None
+    if "?" in t or "do" in found or "go_on" in found:   # a "do" beside a "no" or a "yes" ("అవును చేయండి", "ಬೇಡ ಬೇಡ ಮಾಡಿ") is not clear
+        return "unsure"
+    return "stop" if found & {"do_not", "stop", "not_wanted"} or (found == {"yes"} and not _MORE_THAN_YES & set(left)) else "unsure"
+
+
 def confirm_answer(text: str) -> str:
     """The caller's answer to "shall we not call you again?": "stop" (a yes and nothing else, or any refusal), "call_ok" (clearly asks to be called), "unsure" (anything else, also "yes, you can call me"
     and "हाँ जी, साड़ी कितने की है?"): the call goes on, and the Owner is asked to look."""
-    t = _norm(text)
+    t = " ".join(_norm(text).split())
     if wants_call(text):
         return "call_ok"
-    yes = _YES.search(t)
-    if yes and refusal_kind(text) is None and _clear_wish(t[yes.end():]):
-        return "unsure"
-    if refusal_kind(text) == "stop" or bare_yes(text):
+    if bare_yes(text) or refusal_kind(text) == "stop":   # (what is final anywhere in a call is final here)
         return "stop"
-    said = t[yes.end():] if yes else t
-    rest = [w for w in _SPLIT.split(said) if w and not gendered_words(w)]
-    if yes and "?" not in t and all(w in _YES_AND for w in rest):   # "yes, please stop", "हाँ, मत कीजिए"
+    for said in hindi_spellings(t):
+        if (short := _short_answer(said)) is not None:
+            return short
+    yes = _YES.search(t)
+    if yes and "?" not in t and not _SPLIT.sub("", t[yes.end():]):   # a yes in another language: "ஆமா"
         return "stop"
     left = [w for w in _SPLIT.split(_REFUSAL_RE.sub(" ", t)) if w and not gendered_words(w)]
-    if "?" not in t and (_REFUSAL_RE.search(t) or refusal_kind(text) == "unsure") and all(w in _YES_AND or w in _SAID_BEFORE for w in left):   # "నాకు వద్దు", "not interested", or "कॉल बंद करो" once more
+    if "?" not in t and refusal_kind(text) == "unsure" and all(w in _YES_AND or w in _SAID_BEFORE for w in left):   # "I want you to stop calling me" once more
         return "stop"
     return "unsure"
 

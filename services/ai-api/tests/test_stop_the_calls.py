@@ -13,6 +13,7 @@ import pytest
 from app.telephony import persona
 from app.telephony.phone_llm import PhoneLlm
 from app.telephony.triggers import confirm_answer, refusal_kind
+from tests import our_question_answers
 from tests import stop_the_calls_new as new
 
 HARMLESS = {
@@ -113,6 +114,25 @@ def test_only_a_bare_yes_is_a_yes(kind: str) -> None:
         assert confirm_answer(text) == kind, text
 
 
+@pytest.mark.parametrize("language", ["te", "hi", "kn", "en"])
+@pytest.mark.parametrize("table", [our_question_answers.TABLE, our_question_answers.FRESH], ids=["table", "fresh"])
+def test_every_answer_to_our_question_has_its_reading(table: dict[str, dict[str, tuple[str, ...]]], language: str) -> None:
+    wrong = [(want, confirm_answer(text), text) for want, texts in table[language].items() for text in texts if confirm_answer(text) != want]
+    assert wrong == []
+
+
+def test_a_short_answer_counts_only_after_our_question() -> None:
+    for text in ("చేయొద్దు", "మళ్ళీ చేయకండి", "मत करो", "नहीं करना", "ಮಾಡಬೇಡಿ", "ಮತ್ತೆ ಮಾಡಬೇಡಿ", "don't", "please don't", "never", "of course"):
+        assert refusal_kind(text) is None, text
+
+
+def test_a_goodbye_beside_it_hides_no_stop() -> None:
+    for text in ("కాల్స్ ఆపేస్తారా bye", "calls aapandi bye", "calls band karo bye", "calls nillisi bye", "leave me alone bye", "bye, stop the calls"):
+        assert refusal_kind(text) is not None, text
+    for text in ("bye", "ok bye", "thank you, bye bye", "బై", "सही है बाय", "ಸರಿ ಬೈ", "good night", "I will stop by tomorrow, bye"):
+        assert refusal_kind(text) is None, text
+
+
 class _Model:
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         yield "It is nine hundred."
@@ -166,3 +186,26 @@ def test_a_whole_call_goes_on_after_an_unclear_answer_and_the_owner_is_asked_to_
     assert price.out.do_not_call_unsure and not price.out.do_not_call and price.out.end_reason in ("silence", "caller_hung_up")
     for r in (yes, again):
         assert r.out.do_not_call and r.replies[1] == persona.STOP_ACK["en"], (r.replies, r.out.transcript)
+
+
+@pytest.mark.serial   # real time
+def test_a_stop_said_while_a_person_is_being_called_is_recorded(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.telephony import call_session
+    from tests.test_words_while_thinking import a_call
+
+    class Events(PhoneLlm):
+        also = ""
+
+        async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+            self._event("handover")
+            self._event(self.also)
+            yield "One moment."
+
+    async def run(also: str) -> Any:
+        Events.also = also
+        return (await a_call("en", first="how much is it", after_s=1.0)).out
+
+    monkeypatch.setattr(call_session, "PhoneLlm", Events)
+    unclear, clear = asyncio.run(run("please_check")), asyncio.run(run("stop"))
+    assert unclear.handover and unclear.do_not_call_unsure and not unclear.do_not_call
+    assert clear.do_not_call and not clear.do_not_call_unsure
