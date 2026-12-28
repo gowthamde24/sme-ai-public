@@ -136,10 +136,9 @@ select is((select count(*) from public.sell_list_rows where tenant_id = tests.ti
 select is(pg_temp.go('a_owner', 'sell_rows_import', format('%L, %L', tests.rid('l1'), '[{"name": "Two", "cells": {"cat": "Cotton"}}]')), '{"created": 1, "updated": 0}'::jsonb, 'H4: a word it has goes in');
 
 -- I
-select ok(m -> 'lists' = '["Kanchi silk", "Cotton"]'::jsonb and m -> 'starters' ? 'Silk' and position('Gold club' in m::text) = 0, 'I1: the lists'' words and the business type''s; never those of a list of people'),
-       is(m -> 'possible_same' -> 0, jsonb_build_object('product', jsonb_build_object('id', tests.rid('i1'), 'name', 'Bridal red'), 'list', jsonb_build_object('id', tests.rid('l1'), 'name', 'Sarees'), 'row', jsonb_build_object('id', tests.rid('r1'), 'name', 'BRIDAL Red')), 'I2: the same name in both places'),
-       is(m -> 'items', '[]'::jsonb, 'I3: every item has a category here')
-  from pg_temp.go('a_owner', 'sell_category_material') m;
+select ok(m -> 'lists' = '["Kanchi silk", "Cotton"]'::jsonb and m -> 'starters' ? 'Silk' and position('Gold club' in m::text) = 0, 'I1: the lists'' words and the business type''s; never those of a list of people') from pg_temp.go('a_owner', 'sell_category_material') m;
+select is(m -> 'possible_same' -> 0, jsonb_build_object('product', jsonb_build_object('id', tests.rid('i1'), 'name', 'Bridal red'), 'list', jsonb_build_object('id', tests.rid('l1'), 'name', 'Sarees'), 'row', jsonb_build_object('id', tests.rid('r1'), 'name', 'BRIDAL Red')), 'I2: the same name in both places') from pg_temp.go('a_owner', 'sell_category_material') m;
+select is(m -> 'items', '[]'::jsonb, 'I3: every item has a category here') from pg_temp.go('a_owner', 'sell_category_material') m;
 
 -- F
 select is(pg_temp.go('a_owner', 'sell_category_remove', format('%L', tests.rid('k1'))), '{"removed": true, "products": 2, "entries": 0}'::jsonb, 'F1: removing says how many are now without one');
