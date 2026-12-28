@@ -55,7 +55,7 @@ def test_the_answer_to_the_one_question() -> None:
         assert triggers.confirm_answer(yes) == "stop", yes
     for call in ("call చేయండి", "no, you can call", "कॉल कीजिए", "ಕಾಲ್ ಮಾಡಿ"):
         assert triggers.confirm_answer(call) == "call_ok", call
-    for unclear in ("ఏంటి?", "hello", "price ఎంత"):
+    for unclear in ("ఏంటి?", "hello", "I see, tell me"):
         assert triggers.confirm_answer(unclear) == "unsure", unclear
 
 

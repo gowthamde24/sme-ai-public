@@ -423,7 +423,9 @@ class PhoneLlm:
         answer = None
         if self.awaiting_confirm or asked_not_to_call:
             answers = [triggers.confirm_answer(text) for text in both]
-            answer = "unsure" if {"stop", "call_ok"} <= set(answers) else next((a for a in ("stop", "call_ok") if a in answers), "unsure")   # (heard both ways: not called until the Owner has looked)
+            answer = "unsure" if "stop" in answers and {"call_ok", "other"} & set(answers) else next((a for a in ("stop", "call_ok", "other") if a in answers), "unsure")   # (heard both ways: not called until the Owner has looked)
+        if answer == "other":   # (29 Dec 2026) a question of their own is no yes: it is answered, and nobody is blocked
+            self.awaiting_confirm, answer = False, "call_ok"
         if self.awaiting_confirm or (answer == "unsure" and len(ours) > 1 and triggers.asks_not_to_call(ours[-2])):   # the code asked, or it was asked twice
             self.awaiting_confirm = False
             if answer != "call_ok":   # yes or any refusal: do not call; no clear answer: do not call until the Owner has looked

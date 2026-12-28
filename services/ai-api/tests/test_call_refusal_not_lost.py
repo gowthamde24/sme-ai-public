@@ -227,7 +227,7 @@ def test_what_ends_a_hint_and_what_does_not() -> None:
     assert again.take() == "unsure"
 
 
-@pytest.mark.parametrize("text", ["ప్లీజ్ డు నాట్ కాల్ మీ అగైన్", "డోంట్ కాల్ మీ", "కాల్స్ ఆపండి", "कॉल बंद करो", "डोंट कॉल मी", "ಡೋಂಟ್ ಕಾಲ್ ಮಿ", "don't ever this phone number"])
+@pytest.mark.parametrize("text", ["ప్లీజ్ డు నాట్ కాల్ మీ అగైన్", "డోంట్ కాల్ మీ", "ఒక్క నిమిషం కాల్ ఆపండి", "फोन बंद करो", "डोंट कॉल मी", "ಡೋಂಟ್ ಕಾಲ್ ಮಿ", "don't ever this phone number"])
 def test_a_badly_written_refusal_is_a_hint(text: str) -> None:
     assert refusal_kind(text) is None and refusal_hint(text)
 

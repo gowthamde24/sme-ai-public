@@ -485,14 +485,67 @@ def _without_their_place(t: str) -> tuple[str, bool]:
     return (_OFF_THEIR_PLACE.sub(" ", t) if found else t), maybe
 
 
+# RULE (29 Dec 2026): a FINAL "do not call" blocks a customer for good. A sentence with a word for stop, end or close in it is final only when it is one clear stop for us with nothing else in it: every word of it is in the short list
+# below (calls, stopping, me, again, politeness, and the "now" of "stop calling me now"). That list is closed: no "not", no question word, no person, no other time. "don't stop the calls", "I told the bank to stop the calls" and "do you stop calls at night?" were final.
+_STOP_WORDS = (r"\b(?:stop(?:s|ped|ping)?|end|close|band|bandh|aapandi|apandi|aapeyandi|aapey|aapu|nillisi|nilsi|roko|rokiye)\b"
+               r"|(?<![\u0c00-\u0c7f])(?:ఆప(?:ండి|ేయ|ెయ్|ేస|ుతా|ు(?![\u0c00-\u0c7f]))|బంద్|స్టాప్|నిలిపి?(?:వ)?ేయ|మాన(?:ేయ|ండి))[\u0c00-\u0c7f]*"
+               r"|(?<![\u0900-\u097f])(?:बंद|बन्द|स्टॉप|रोको|रोकिए|रोकिये|रोक\s*(?:दो|दीज|दें))|(?<![\u0c80-\u0cff])(?:ನಿಲ್ಲಿಸ|ನಿಲ್ಸಿ|ಬಂದ್|ಸ್ಟಾಪ್)")
+_STOP_IN_IT = re.compile(unicodedata.normalize("NFC", _STOP_WORDS))
+_MANY_CALLS = re.compile(unicodedata.normalize("NFC", r"\bcalls\b|కాల్స్|కాల్లు|కాల్\s?లు|ఫోన్లు|ఫోన్స్|कॉल्स|कॉलें|ಕಾಲ್ಸ್|ಕಾಲ್\s?ಗಳ|ಕರೆಗಳ"))
+_ONE_CALL = re.compile(r"\bcall\b|(?<![\u0c00-\u0c7f])కాల్(?![\u0c00-\u0c7f])|(?<![\u0900-\u097f])कॉल(?![\u0900-\u097f])|(?<![\u0c80-\u0cff])(?:ಕಾಲ್|ಕರೆ)(?![\u0c80-\u0cff])")
+_TO_CALL = re.compile(unicodedata.normalize("NFC", r"\b(?:calling|phoning|ringing)\b|(?:\b(?:call|phone)|కాల్|ఫోన్|कॉल|फोन|फ़ोन|ಕಾಲ್|ಕರೆ|ಫೋನ್)\s*(?:cheyadam|cheyyadam|karna|aana|ma+do+du|చేయడం|చెయ్యడం|చేయటం|करना|आना|ಮಾಡುವುದ|ಮಾಡೋದ)"))
+_NO_MANY = re.compile(unicodedata.normalize("NFC", r"(?:ొద్దు|వద్దు|ದಯವಿಟ್ಟು\s+ಬೇಡ|ಬೇಡ|ಬ್ಯಾಡ)|\b(?:vaddu|\w*oddu|beda)\b|(?<![\u0900-\u097f])मत(?![\u0900-\u097f])"))
+_MAT_KIYA = re.compile(unicodedata.normalize("NFC", r"(?:कॉल|फोन|फ़ोन|\b(?:call|phone))\s*(?:मत\s*किया\s*कर|mat\s+kiya\s+kar)"))
+_NOT_STOP = re.compile(r"\b(?:not|don't|dont|never|mat|nahin?|vaddu|beda)\b|(?<![\u0900-\u097f])(?:मत|नहीं|नही|न|ना)(?![\u0900-\u097f])|వద్దు|ొద్దు|ಬೇಡ")
+_ONE_STOP_WORDS = frozenset(w for said in hindi_spellings(_norm("""
+stop stopping end close call calls calling phone phoning ringing me us again any more anymore please pls plz kindly ok okay sorry sir madam ma'am thanks thank you your the these this all to now
+band bandh aapandi apandi aapeyandi aapey aapu nillisi nilsi roko rokiye cheyadam cheyyadam cheyandi cheyyandi karna karo karein kijiye kariye kar do dijiye aana maadi madi maadodu madodu maadodannu andi ji naaku naku maaku mujhe humein nanage dayachesi kripya dayavittu
+కాల్ కాల్స్ కాల్లు ఫోన్ ఫోను ఫోన్లు ఫోన్స్ ఆపండి ఆపేయండి ఆపెయ్యండి ఆపేయి ఆపెయ్ ఆపు నిలిపేయండి నిలిపివేయండి మానేయండి మానండి బంద్ స్టాప్ చేయండి చెయ్యండి చేసేయండి చేయి చెయ్యి చేయడం చెయ్యడం చేయటం ఈ మీ అన్నీ అన్ని ఇక ఇంక ఇకపై ఇకమీదట మళ్ళీ మళ్లీ నాకు మాకు ప్లీజ్ దయచేసి అండి అండీ సార్ మేడం మేడమ్ సరే
+कॉल कॉल्स कॉलें फोन फ़ोन बंद बन्द स्टॉप रोको रोकिए रोकिये रोक करना आना करो करें कीजिए कीजिये कीजिएगा करिए करिये करिएगा कर दो दीजिए दीजिये दीजिएगा दें ये यह सब सारे सारी आगे आइंदा दोबारा फिर से मुझे हमें मुझको हमको प्लीज प्लीज़ कृपया जी सर मैडम ठीक है
+ಕಾಲ್ ಕಾಲ್ಸ್ ಕರೆ ಕರೆಗಳು ಕರೆಗಳನ್ನು ಕರೆಗಳನ್ನ ಫೋನ್ ಫೋನು ನಿಲ್ಲಿಸಿ ನಿಲ್ಸಿ ನಿಲ್ಲಿಸಿಬಿಡಿ ನಿಲ್ಲಿಸು ಬಂದ್ ಸ್ಟಾಪ್ ಮಾಡಿ ಮಾಡಿಬಿಡಿ ಮಾಡುವುದನ್ನು ಮಾಡುವುದು ಮಾಡೋದನ್ನು ಮಾಡೋದು ಮಾಡೋದನ್ನ ಈ ನಿಮ್ಮ ಎಲ್ಲಾ ಎಲ್ಲ ಇನ್ನು ಮೇಲೆ ಇನ್ಮೇಲೆ ಮತ್ತೆ ನನಗೆ ನಂಗೆ ನಮಗೆ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಸರ್ ಮೇಡಂ ಮೇಡಮ್ ಸರಿ
+""")) for w in said.split())
+_WILL_YOU_STOP = frozenset(_norm("ఆపేస్తారా ఆపుతారా ఆపగలరా చేస్తారా దీని करेंगे करोगे देंगे ನಿಲ್ಲಿಸ್ತೀರಾ ನಿಲ್ಲಿಸುತ್ತೀರಾ ಮಾಡ್ತೀರಾ can will could would").split())   # a request in the form of a question: asked about, not final
+
+
+def _certain(text: str, was: str | None) -> str | None:
+    """`was`, the answer of the lists, held to the RULE above."""
+    from app.telephony import closing
+
+    t = _norm(text)
+    many = _MANY_CALLS.search(t) is not None
+    if _STOP_IN_IT.search(t) is None:
+        if was is None and _LATER_RE.search(t) is None and "?" not in t and ((many and _NO_MANY.search(t)) or any(_MAT_KIYA.search(s) for s in hindi_spellings(t))):
+            return "unsure"   # "కాల్స్ రావొద్దు", "ಕರೆಗಳು ಬೇಡ", "फोन मत किया करो"
+        return was
+    words = [w for w in _SPLIT.split(t) if w]
+    extra = [w for w in words if w not in _ONE_STOP_WORDS]
+    if not extra and "?" not in t and _ABOUT_SIR.search(t) is None and (was == "stop" or many):
+        return "stop"
+    if was is not None:   # a part of its own that is a refusal without any such word ("stop it. Don't call me again") counts as before
+        return "stop" if was == "stop" and "?" not in t and any(_STOP_IN_IT.search(c) is None and _refusal_by_the_lists(c) == "stop" for c in re.split(r"[.!।,;]", t)) else "unsure"
+    if all(w in _WILL_YOU_STOP for w in extra):
+        return "unsure" if many or _ONE_CALL.search(t) or _TO_CALL.search(t) else None   # one call: perhaps this one. The phone itself ("फोन बंद करो"): nothing
+    return "unsure" if many and _NOT_STOP.search(t) is None and not closing.is_question(text) and _near_each_other(t) else None
+
+
+def _near_each_other(t: str) -> bool:
+    """Stopping and calls in one breath: at most three words between them, no comma."""
+    return any((a := _MANY_CALLS.search(c)) is not None and any(len(c[min(a.end(), s.end()) : max(a.start(), s.start())].split()) <= 3 for s in _STOP_IN_IT.finditer(c)) for c in re.split(r"[.?!।,;]", t))
+
+
 def refusal_kind(text: str) -> str | None:
+    """"stop", "unsure" or None: see _refusal_by_the_lists; a "stop the calls" is final only under the RULE above."""
+    return _certain(text, _refusal_by_the_lists(text))
+
+
+def _refusal_by_the_lists(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
     text, maybe_list = _without_their_place(_block_in_its_letters(_disturb_in_telugu(_norm(text))))
     text, maybe_us = _about_us(text)
     maybe_us = maybe_us or maybe_list
     if (rest := _ANOTHER_OF_THEIRS.sub(" ", text)) != text:
-        return refusal_kind(rest) or (None if _NEW_ONE.search(rest) and not maybe_us else "unsure")
+        return _refusal_by_the_lists(rest) or (None if _NEW_ONE.search(rest) and not maybe_us else "unsure")
     heard = {kind for said in {text, in_its_letters(text), _as_call(_norm(in_its_letters(text)))} for t in hindi_spellings(_norm(said)) for kind in _both(t)}   # ("call मत करना" too)
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard or maybe_us else None
 
@@ -615,17 +668,30 @@ def wants_call(text: str) -> bool:
     return refusal_kind(text) is None and _clear_wish(text)
 
 
+# what may stand behind the "yes" to "shall we not call you again?": refusing, calling, politeness
+_YES_AND = (_REFUSAL_WORDS | _ONE_STOP_WORDS | frozenset(_norm("yes yeah yep haan ha right correct that's fine sure exactly అవును ఔను హా అలాగే हाँ हां बिल्कुल सही ಹೌದು ಹಾಂ ಆಯ್ತು").split()))
+
+
 def confirm_answer(text: str) -> str:
-    """The caller's answer to "shall we not call you again?": "stop" (yes, or any refusal), "call_ok" (clearly asks to be called), "unsure" (anything else, also "yes, you can call me")."""
+    """The caller's answer to "shall we not call you again?": "stop" (a yes and nothing else, or any refusal), "call_ok" (clearly asks to be called), "other" (a question or a wish of their own: "हाँ जी, साड़ी कितने की है?"), "unsure"
+    (anything else, also "yes, you can call me")."""
+    from app.telephony import closing
+
     t = _norm(text)
     if wants_call(text):
         return "call_ok"
     yes = _YES.search(t)
     if yes and refusal_kind(text) is None and _clear_wish(t[yes.end():]):
         return "unsure"
-    if yes or bare_yes(text) or _REFUSAL_RE.search(t) or refusal_kind(t) == "stop":
+    if refusal_kind(text) == "stop" or bare_yes(text):
         return "stop"
-    return "unsure"
+    said = t[yes.end():] if yes else t
+    rest = [w for w in _SPLIT.split(said) if w and not gendered_words(w)]
+    if yes and "?" not in t and all(w in _YES_AND for w in rest):   # "yes, please stop", "हाँ, मत कीजिए"
+        return "stop"
+    if len(said.split()) > 1 and (closing.is_question(said) or (closing.is_request(said) and _REFUSAL_RE.search(t))) and _CALLING_RE.search(t) is None and refusal_kind(text) is None:   # ("blue వద్దు green చూపించండి" too; a wish about calling somebody, a "what?" or "tell me" is not clear)
+        return "other"
+    return "stop" if _REFUSAL_RE.search(t) else "unsure"
 
 
 def says_wont_call(reply: str) -> bool:
