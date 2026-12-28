@@ -99,7 +99,7 @@ def asked(text: str, prices: Prices) -> bool:
         money_needs_the_owner,  # (it reads the rules beside this module)
     )
 
-    if not prices or len(text) > MAX_ASKED or not names_a_price(text) or prices.names_a_closed_one(_asking(text)):
+    if not prices or len(text) > MAX_ASKED or not names_a_price(text) or prices.names_a_closed_one(_asking(text)) or gst_named(text):
         return False
     t = _asking(text)
     rest = _HOW_MANY_RUPEES.sub(" ", t)
@@ -132,10 +132,107 @@ _UNIT_WORDS: dict[str, str] = {
     "bag": rf"{_W0}bags?{_W1}|బ్యాగ్|బస్తా|बैग|बोरी|ಬ್ಯಾಗ್|ಚೀಲ", "tonne": rf"{_W0}(?:tonnes?|tons?){_W1}|టన్ను|टन|ಟನ್", "truckload": rf"{_W0}(?:truckloads?|loads?){_W1}|లోడ్|लोड|ಲೋಡ್", "dozen": rf"{_W0}dozens?{_W1}|డజన్|दर्जन|ಡಜನ್", "cubic": rf"{_W0}(?:cubic foot|cubic feet|cft){_W1}",
 }
 _UNIT = {name: _rx(words) for name, words in _UNIT_WORDS.items()}
-# what a customer may name in a price question as the unit or period they want ("laddu kg entha?", "rate per box?", "monthly price?"); "piece" is a price for one (#1854 review)
-_ASKED_UNIT = {**_UNIT, "box": _rx(_UNIT_WORDS["box"] + r"|పెట్టె|డబ్బా|डिब्बा|डब्बा|ಡಬ್ಬ|ಪೆಟ್ಟಿಗೆ"),
-               "month": _rx(_UNIT_WORDS["month"] + rf"|{_W0}(?:per month|a month|mahina){_W1}"),
-               "piece": _rx(rf"{_W0}(?:pieces?|pcs?|each|per piece|okkoti|ek piece){_W1}|పీస్|ఒక్కటి|पीस|ಪೀಸ್")}
+# ---- the unit or period a customer names in a price question (#1854 review): every common spelling, read on a normalised text, with word boundaries that work for the Indian scripts
+_VIRAMAS = frozenset("\u094d\u0c4d\u0ccd")
+_FOLD = str.maketrans({"\u0940": "\u093f", "\u0942": "\u0941", "\u0901": "\u0902",            # Devanagari: ी→ि, ू→ु, ँ→ं
+                       "\u0c40": "\u0c3f", "\u0c42": "\u0c41", "\u0c47": "\u0c46", "\u0c4b": "\u0c4a",   # Telugu: long vowel signs as the short ones
+                       "\u0cc0": "\u0cbf", "\u0cc2": "\u0cc1", "\u0cc7": "\u0cc6", "\u0ccb": "\u0cca",   # Kannada: the same
+                       "\u093c": None, "\u200c": None, "\u200d": None})                              # the nukta and the joiners go
+
+
+_SHORT_WORDS = frozenset(w.translate(_FOLD) for w in "का की के को से तो कि తో కి కు లో ఈ ಗೆ ಈ".split())   # short words that stand after a spelled-out word, never inside it ("के जी का" is "केजी का")
+
+
+def _spelled(token: str) -> bool:
+    """One letter of an Indian script said by itself: "జి", "ఎస్", "के", "ಟಿ" (a letter, maybe a vowel sign, maybe a consonant with a virama)."""
+    if not token or not all("\u0900" <= c <= "\u0d7f" for c in token):
+        return False
+    shape = "".join("V" if c in _VIRAMAS else unicodedata.category(c)[0] for c in token)
+    vowel = token[0] in "ऄअआइईउऊएऐओऔఅఆఇఈఉఊఎఏఐఒఓఔಅಆಇಈಉಊಎಏಐಒಓಔ"
+    return shape in ("L", "LM", "LLV", "LMLV") or (shape == "LL" and vowel)   # "एस" (Hindi writes no virama)
+
+
+def _normal(text: str) -> str:
+    """The text as the unit and GST readers see it: small letters, long and short vowel signs alike, no nukta or joiners, and a word spelled letter by letter written together:
+    with dots ("k.g." -> "kg", "जी.एस.टी." -> "जिएसटि") or, in the Indian scripts, with spaces ("కే జీ" -> "కెజి", "ಕೆ ಜಿ" -> "ಕೆಜಿ")."""
+    t = unicodedata.normalize("NFC", text).lower().translate(_FOLD)
+    t = re.sub(r"(?<!\S)((?:[^\s.]{1,4}\.)+[^\s.]{1,4})\.?(?!\S)", lambda m: m[1].replace(".", ""), t)
+    words = re.sub(r"([?!,;:।|()\"'])", r" \1 ", t).split()   # (punctuation stands apart: "टी?" is "टी")
+    out: list[str] = []
+    run: list[str] = []
+    for w in words:
+        if _spelled(w) and not (run and w in _SHORT_WORDS):
+            run.append(w)
+            continue
+        out.append("".join(run) if len(run) >= 2 else " ".join(run))
+        run = []
+        if _spelled(w):
+            run.append(w)
+        else:
+            out.append(w)
+    out.append("".join(run) if len(run) >= 2 else " ".join(run))
+    return " ".join(x for x in out if x)
+
+
+_IN_LETTER = r"a-z\u0900-\u0d7f"
+# the words, as people write them (folded below like the text); Latin words may take an ending (kilolu, kiloki, nelaki), Telugu and Kannada words their case endings
+_UNIT_SAID: dict[str, tuple[str, ...]] = {
+    "kg": ("kg", "kgs", "kilo", "kilos", "kilogram", "kilograms", "keji", "kiloki", "kilolu", "కిలో", "కిలోలు", "కేజీ", "కేజి", "కెజి", "కిలోగ్రాము", "किलो", "केजी", "किग्रा", "किलोग्राम", "ಕಿಲೋ", "ಕೆಜಿ", "ಕೇಜಿ"),
+    "gram": ("gram", "grams", "gm", "gms", "గ్రాము", "గ్రాం", "ग्राम", "ಗ್ರಾಂ", "ಗ್ರಾಮ್"),
+    "litre": ("litre", "litres", "liter", "liters", "ltr", "ltrs", "లీటర్", "లీటరు", "लीटर", "ಲೀಟರ್"),
+    "metre": ("metre", "metres", "meter", "meters", "mtr", "mtrs", "మీటర్", "మీటరు", "मीटर", "ಮೀಟರ್"),
+    "box": ("box", "boxes", "dabba", "dabbaa", "బాక్స్", "బాక్సు", "పెట్టె", "డబ్బా", "डिब्बा", "डब्बा", "बॉक्स", "ಬಾಕ್ಸ್", "ಡಬ್ಬ", "ಡಬ್ಬಿ", "ಪೆಟ್ಟಿಗೆ"),
+    "pack": ("pack", "packs", "packet", "packets", "ప్యాకెట్", "ప్యాక్", "పాకెట్", "पैकेट", "पैक", "ಪ್ಯಾಕೆಟ್", "ಪ್ಯಾಕ್"),
+    "tray": ("tray", "trays", "ట్రే", "ट्रे", "ಟ್ರೇ"),
+    "tin": ("tin", "tins", "టిన్", "टिन", "ಟಿನ್"),
+    "quintal": ("quintal", "quintals", "క్వింటా", "క్వింటాల్", "क्विंटल", "ಕ್ವಿಂಟಾಲ್"),
+    "tonne": ("tonne", "tonnes", "ton", "tons", "టన్ను", "टन", "ಟನ್"),
+    "dozen": ("dozen", "dozens", "డజన్", "दर्जन", "ಡಜನ್"),
+    "set": ("set", "sets", "సెట్", "सेट", "ಸೆಟ್"),
+    "pair": ("pair", "pairs", "జత", "जोडी", "ಜೋಡಿ"),
+    "bag": ("bag", "bags", "బ్యాగ్", "బస్తా", "సంచి", "बैग", "बोरी", "ಬ್ಯಾಗ್", "ಚೀಲ"),
+    "plate": ("plate", "plates", "ప్లేట్", "प्लेट", "ಪ್ಲೇಟ್"),
+    "sqft": ("sqft", "sft", "చదరపు అడుగు", "वर्ग फुट", "ಚದರ ಅಡಿ"),
+    "month": ("month", "months", "monthly", "nela", "nelaki", "mahina", "mahine", "tingalige", "నెల", "నెలకు", "महीना", "महीने", "मासिक", "ತಿಂಗಳ"),
+    "year": ("year", "years", "yearly", "annual", "annually", "saal", "samvatsaram", "సంవత్సరం", "సంవత్సరానికి", "ఏడాది", "साल", "वर्ष", "सालाना", "ವರ್ಷ"),
+    "week": ("week", "weeks", "weekly", "వారం", "వారానికి", "हफ्ता", "हफ्ते", "सप्ताह", "ವಾರ"),
+    "day": ("daily", "roju", "rojuki", "dinakke", "రోజు", "रोज", "रोजाना", "ದಿನ", "ರೋಜ"),
+    "hour": ("hour", "hours", "hourly", "hr", "hrs", "ganta", "గంట", "घंटा", "घंटे", "ಗಂಟೆ"),
+    "piece": ("piece", "pieces", "pc", "pcs", "పీస్", "ఒక్కటి", "पीस", "ಪೀಸ್"),
+}
+_ENDINGS = r"(?:కి|కు|లు|ల|కె|కొ|ఆ)?|(?:ಗೆ|ಕ್ಕೆ|ಕೆ|ದ|ು|ಿಗೆ|ಗಳು)?"   # (folded) Telugu and Kannada case endings: కిలోకి, ನೆಲಕಿ, ಕೆಜಿಗೆ, ತಿಂಗಳಿಗೆ
+_LATIN_END = r"(?:s|lu|ki|ku|ge|ke)?"
+
+
+def _said(word: str) -> str:
+    w = re.escape(_normal(word))
+    if word.isascii():
+        return rf"(?<![a-z]){w}{_LATIN_END}(?![a-z])"
+    return rf"(?<![{_IN_LETTER}]){w}(?:{_ENDINGS})(?![{_IN_LETTER}])"
+
+
+_UNIT_RX = {kind: re.compile("|".join(_said(w) for w in sorted(words, key=len, reverse=True))) for kind, words in _UNIT_SAID.items()}
+_THIS = re.compile(r"(?:this|is|ee|es|ఈ|ఇ|इस|इसी|ಈ)\s*$")   # "this month", "ఈ నెల", "इस महीने": a time, not a unit
+_GST_SAID = re.compile(r"(?<![a-z])gst|" + "|".join(re.escape(_normal(w)) for w in ("జీఎస్టీ", "జిఎస్టి", "जीएसटी", "ಜಿಎಸ್ಟಿ")))
+
+
+def units_named(text: str) -> set[str]:
+    """The units and periods a question names, by kind ("laddu kg entha?" -> {"kg"}); not "this month" (a time), not a word inside another ("मसाला" holds no "साल")."""
+    t = _normal(text)
+    return {kind for kind, rx in _UNIT_RX.items() if any(not _THIS.search(t[: m.start()]) for m in rx.finditer(t))}
+
+
+def _inside(name: str) -> set[str]:
+    """The unit kinds whose word stands anywhere in a saved name, also inside a word ("Handbag" -> {"bag"}, "Gift box" -> {"box"})."""
+    n = _normal(name)
+    return {kind for kind, words in _UNIT_SAID.items() if any(len(w) > 2 and _normal(w) in n for w in words)}
+
+
+def gst_named(text: str) -> bool:
+    """GST in any letters: "GST", "g.s.t", "జి.ఎస్.టి.", "जी एस टी", "ಜಿ.ಎಸ್.ಟಿ" (#1854 review)."""
+    return _GST_SAID.search(_normal(text)) is not None
+
+
 _NEUTRAL = frozenset({"", "piece", "pieces", "pc", "pcs", "service", "course", "listing", "each", "unit", "item", "nos"})
 _CATEGORY = re.compile(r"^(.*\S)\s*\(([^()]+)\)$")   # a row of the owner's lists: "Kanchi Pattu (Silk)", said without the brackets
 
@@ -395,10 +492,15 @@ class Prices:
         rest = _asking(text)
         for one in self.entries:
             rest = one.name_rx.sub(" ", rest)
-        named = {kind for kind, rx in _ASKED_UNIT.items() if rx.search(rest)}
+        named = units_named(rest)
         if not named:
             return tuple(chosen)
-        return tuple(one for one in chosen if (one.unit or "piece") in named) or None
+        kept = []
+        for one in chosen:
+            asked_for = named - _inside(f"{one.name} {one.category}")   # "School bag", "Gift box", "Handbag": that word is the thing, not a unit
+            if not asked_for or (one.unit or "piece") in asked_for:
+                kept.append(one)
+        return tuple(kept) or None
 
     def names_a_closed_one(self, text: str) -> bool:
         """Is one of the closed names in this question? "Office chair price?" while only "Chair" may be told. A longer name that may be told ("Office Chair" while "Chair" is closed) is taken out first."""

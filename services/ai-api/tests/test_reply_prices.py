@@ -19,10 +19,12 @@ from app.autoreply.prices import (
     Pick,
     Prices,
     asked,
+    gst_named,
     language_of,
     names_a_price,
     pick_prompt,
     read_pick,
+    units_named,
 )
 from app.autoreply.repository import PostgrestAutoReplyRepository
 from app.autoreply.rules import must_hand_over, promises_follow_up
@@ -619,6 +621,50 @@ def test_the_facts_are_read_again_right_before_sending() -> None:
                                   "ట్యాక్స్ తో ధర ఎంత", "price inclusive?", "kanchi price including tax", "कीमत टैक्स सहित", "ಟ್ಯಾಕ್ಸ್ ಸೇರಿ ಬೆಲೆ"])
 def test_gst_asked_any_way_goes_to_a_person(text: str) -> None:
     assert not asked(text, PRICES), text
+    repo = Repo({**ITEM, "text": text})
+    go(repo, Model(KANCHI))
+    assert repo.priced == [] and all(hold for _, hold in repo.plain), text
+
+
+# ---- #1854: unit words in every common spelling, Indian-script word boundaries, GST with dots -----------------------------------------------------------
+@pytest.mark.parametrize("text", ["Laddu కేజి ఎంత?", "Laddu కెజి ధర ఎంత?", "Laddu కే.జి. ఎంత?", "Laddu కే జీ ఎంత?", "Laddu కిలొ ఎంత?", "Laddu के.जी. का रेट?", "Laddu के जी का दाम?", "Laddu किग्रा का रेट?",
+                                  "Laddu ಕೇಜಿ ಬೆಲೆ ಎಷ್ಟು?", "Laddu ಕೆ ಜಿ ಬೆಲೆ ಎಷ್ಟು?", "laddu keji entha?", "laddu kilolu entha?", "Laddu బాక్సు ధర ఎంత?", "Laddu ప్యాకెట్ ధర ఎంత?", "laddu dabba kitne ka?",
+                                  "Laddu tray price?", "Laddu tin price?", "Laddu quintal rate?", "Laddu weekly price?", "laddu roju ki entha?", "Laddu ರೋಜಿಗೆ ಎಷ್ಟು?", "Laddu కిలోకి ఎంత?", "Laddu ಕೆಜಿಗೆ ಎಷ್ಟು?",
+                                  "Laddu किलो का रेट?", "Laddu कि.ग्रा. का रेट?"])
+def test_every_common_spelling_of_a_unit_is_another_unit(text: str) -> None:
+    shop = Prices.read(LADDU)
+    laddu = next(e for e in shop.entries if e.name == "Laddu")
+    assert shop.in_unit(text, [laddu]) is None, (text, units_named(text))
+    repo = Repo({**ITEM, "text": text}, LADDU)
+    result = go(repo, Model("Laddu"))
+    assert repo.priced == [] and result.held == 1, (text, result)
+
+
+SHOPPING = {"items": [one("Masala Dosa", 80), one("Button", 5), one("Handbag", 900), one("School bag", 700), one("Gift box", 150), one("Saree", 1500)], "ranges": []}
+
+
+@pytest.mark.parametrize(("text", "name", "said"), [("मसाला डोसा का दाम?", "Masala Dosa", "Masala Dosa: Rs 80"), ("बटन का दाम?", "Button", "Button: Rs 5"), ("हैंडबैग का दाम?", "Handbag", "Handbag: Rs 900"),
+                                                    ("స్కూల్ బ్యాగ్ ధర ఎంత?", "School bag", "School bag: Rs 700"), ("గిఫ్ట్ బాక్స్ ధర ఎంత?", "Gift box", "Gift box: Rs 150"),
+                                                    ("ఇన్‌స్టాగ్రామ్ లో saree ధర ఎంత?", "Saree", "Saree: Rs 1,500"), ("gift boxes price?", "Gift box", "Gift box: Rs 150"),
+                                                    ("hand bag price?", "Handbag", "Handbag: Rs 900"), ("saree price this month?", "Saree", "Saree: Rs 1,500")])
+def test_a_unit_word_inside_another_word_or_the_thing_itself_is_no_unit(text: str, name: str, said: str) -> None:
+    shop = Prices.read(SHOPPING)
+    thing = next(e for e in shop.entries if e.name == name)
+    assert shop.in_unit(text, [thing]) == (thing,), (text, units_named(text))
+    repo = Repo({**ITEM, "text": text}, SHOPPING)
+    go(repo, Model(name))
+    assert len(repo.priced) == 1 and said in repo.priced[0], (text, repo.priced, repo.plain)
+
+
+def test_case_endings_still_name_the_unit() -> None:
+    assert units_named("కిలోకి ఎంత") == units_named("ಕೆಜಿಗೆ ಎಷ್ಟು") == units_named("किलो का रेट") == units_named("kiloki entha") == {"kg"}
+    assert units_named("నెలకి ఎంత") == units_named("ತಿಂಗಳಿಗೆ ಎಷ್ಟು") == {"month"} and units_named("ఈ నెల ధర") == units_named("इस महीने का रेट") == set(), "this month is a time"
+    assert units_named("मसाला") == units_named("बटन") == units_named("ఇన్‌స్టాగ్రామ్") == units_named("today") == set()
+
+
+@pytest.mark.parametrize("text", ["జి.ఎస్.టి. తో ధర ఎంత?", "जी.एस.टी. के साथ दाम?", "ಜಿ.ಎಸ್.ಟಿ ಬೆಲೆ ಎಷ್ಟು?", "Kanchi price, जी एस टी?", "kanchi price G.S.T."])
+def test_gst_with_dots_in_indian_letters_goes_to_a_person(text: str) -> None:
+    assert gst_named(text) and not asked(text, PRICES), text
     repo = Repo({**ITEM, "text": text})
     go(repo, Model(KANCHI))
     assert repo.priced == [] and all(hold for _, hold in repo.plain), text
