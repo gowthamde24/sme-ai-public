@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { isTouchScreen, sendsOnEnter } from "../../today/composer-keys";
 
+// NOTE: no `overflow-y-hidden` class on the box: in this app that utility is `!important` and would beat the scroll setting below (the owner could not scroll a long text, 28 Dec 2026)
 const MAX_SHARE = 0.4; // the box grows with the text up to 40 % of the window's height (owner, 28 Dec 2026), then scrolls inside
 
 /**
@@ -36,7 +37,7 @@ export function ReplyBox({ id, value, onChange, onSend, placeholder, maxLength, 
           onSend();
         }
       }}
-      className="block min-h-12 w-full resize-none overflow-y-hidden overscroll-contain rounded-xl border border-line bg-surface px-3.5 py-3 text-[14px] leading-6 text-ink outline-none placeholder:text-muted focus:border-brand-edge focus-visible:outline-none disabled:opacity-60 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--v2-border)] [&::-webkit-scrollbar-track]:bg-transparent"
+      className="block min-h-12 w-full resize-none overscroll-contain rounded-xl border border-line bg-surface px-3.5 py-3 text-[14px] leading-6 text-ink outline-none placeholder:text-muted focus:border-brand-edge focus-visible:outline-none disabled:opacity-60 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--v2-border)] [&::-webkit-scrollbar-track]:bg-transparent"
     />
   );
 }

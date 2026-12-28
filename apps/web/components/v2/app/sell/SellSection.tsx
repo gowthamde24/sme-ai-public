@@ -2,6 +2,7 @@
 
 import { Camera, FileSpreadsheet, Mic, Plus } from "lucide-react";
 import Link from "next/link";
+import { quietButton } from "@/components/v2/quiet-button";
 import { useRef, useState, type ReactNode } from "react";
 
 import { SAY_EXAMPLE } from "@/lib/sell/text";
@@ -136,7 +137,7 @@ export function SellSection({ examples, style, entries: first, words, base, acti
         )}
         {oldLinks.map((o) => (
           <p key={o.href} className="m-0 text-[14px]">
-            <Link href={o.href} prefetch={false} data-part="old-page" className="font-semibold text-brand-text underline underline-offset-4">
+            <Link href={o.href} prefetch={false} data-part="old-page" className={quietButton}>
               {t(`jobs.sell.${o.word}`)}
             </Link>
           </p>

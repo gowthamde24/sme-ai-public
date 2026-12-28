@@ -392,7 +392,7 @@ export function Conversation(p: ConversationProps) {
   const today = indiaDay(new Date(p.now).toISOString());
   const av = avatarOf(p.name);
   return (
-    <section className="flex min-h-0 min-w-0 flex-col" data-chat="conversation" data-channel={p.thread.channel === "instagram" ? "other" : "whatsapp"} aria-label={p.name}>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col" data-chat="conversation" data-channel={p.thread.channel === "instagram" ? "other" : "whatsapp"} aria-label={p.name}>
       <header className="chat-bar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-[18px] py-3">
         <Link href={p.backHref} aria-label={t("chats6.back")} title={t("chats6.back")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-edge bg-surface text-ink hover:bg-surface-2 lg:hidden" data-part="chat-back">
           <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
@@ -465,7 +465,7 @@ export function Conversation(p: ConversationProps) {
           </button>
         </div>
       ) : null}
-      <div className="chat-pane flex min-h-0 flex-1 flex-col lg:overflow-y-auto" data-part="chat-column">
+      <div className="chat-pane flex min-h-0 flex-1 flex-col overflow-y-auto" data-part="chat-column">
         {p.thread.stopped ? (
           <p role="note" className="m-0 mx-4 mt-3 shrink-0 rounded-lg border border-red-text bg-red-bg px-3 py-2 text-base font-medium text-red-text">
             {t("wa.note.stopped")}
@@ -663,7 +663,7 @@ export function Conversation(p: ConversationProps) {
         ) : null}
         {p.canReply && !templateMode && !queueMode ? (
           <form
-            className="chat-bar flex scroll-mb-24 flex-col gap-1.5 border-t border-line px-3.5 pb-3.5 pt-2"
+            className="chat-bar sticky bottom-0 z-10 flex scroll-mb-24 flex-col gap-1.5 border-t border-line px-3.5 pb-3.5 pt-2"
             data-part="composer" data-orb-avoid=""
             onSubmit={(e) => {
               e.preventDefault();

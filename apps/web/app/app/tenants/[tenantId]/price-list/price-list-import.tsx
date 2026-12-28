@@ -1,5 +1,6 @@
 "use client";
 
+import { quietButton } from "@/components/v2/quiet-button";
 import { unitText } from "@/lib/sale-units";
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -113,7 +114,7 @@ export function PriceListImport({
         </p>
         <p className={mutedText}>{t("pl.columns_help").replace(HELP_ROW, NEUTRAL_ROW)}</p>
         <div>
-          <button type="button" onClick={sample} className="text-sm text-muted underline underline-offset-4" data-part="pl-sample">
+          <button type="button" onClick={sample} className={quietButton} data-part="pl-sample">
             {t("pl.sample")}
           </button>
         </div>

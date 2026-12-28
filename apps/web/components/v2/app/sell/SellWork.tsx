@@ -270,7 +270,7 @@ function MoreFields({ style, form, set, t, base, entry, live }: { style: SellSty
       {style === "products" ? (
         <p className="m-0 text-[14px] leading-snug text-muted">
           {live ? (
-            <Link href={entry ? `${base}/catalogue/${entry.id}` : `${base}/catalogue/new`} prefetch={false} className="font-semibold text-brand-text underline underline-offset-4">
+            <Link href={entry ? `${base}/catalogue/${entry.id}` : `${base}/catalogue/new`} prefetch={false} className={quietButton}>
               {t("jobs.sell.p.photos")}
             </Link>
           ) : (

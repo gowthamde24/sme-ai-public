@@ -8,7 +8,8 @@ import { btnPrimary } from "@/components/v2/landing/ui";
 /** The page's own <main>. */
 /** Today in the design system v6 (the final design): up to 1560px wide, centred, and close to the top bar so the band and the first rows of Needs you are on the first screen of a laptop. */
 export const pageMainToday = "mx-auto w-full max-w-[1560px] px-4 pb-28 pt-0 md:px-6 md:pb-6 md:pt-0";
-export const pageMain = "mx-auto w-full max-w-[1200px] px-4 pb-28 pt-6 md:px-8 md:py-6";
+/** the bottom space is kept on a computer too (planner, 28 Dec 2026, point (d)): the round assistant button floats over the bottom right corner, so the last button of a page must be able to scroll clear of it */
+export const pageMain = "mx-auto w-full max-w-[1200px] px-4 pb-28 pt-6 md:px-8 md:pb-28 md:pt-6";
 export const pageH1 = "mb-2 mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl";
 export const pageH2 = "mb-3 mt-8 font-display text-2xl font-bold leading-tight";
 export const pageH3 = "mb-2 mt-5 font-display text-xl font-bold leading-tight";

@@ -78,7 +78,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
   }
   if (page === null) {
     return (
-      <main className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-6 md:px-8 md:py-6" lang={ui}>
+      <main className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-6 md:px-8 md:pb-28 md:pt-6" lang={ui}>
         <h1 className="m-0 font-display text-3xl font-bold">{words["crm.title"]}</h1>
         <p role="note" className="m-0 mt-4 border-y border-line py-3 text-[15px] text-muted">
           {words["crm.off"]}

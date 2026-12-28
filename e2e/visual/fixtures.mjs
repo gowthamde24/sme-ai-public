@@ -188,6 +188,12 @@ export const API_ROUTES = [
       { direction: "out", id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000007", at: "2026-10-14T04:47:00Z", text: "Visit tomorrow at 11?", status: "failed", delivery: "failed", delivery_error: "other_error", by: "owner" },
       { direction: "out", id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000008", at: "2026-10-14T04:50:00Z", text: "Good morning from the shop.", status: "queued", reason: "quiet_hours", by: "owner" }
     ] }),
+  // "Select" on the catalogue, the send window: a customer search that finds Ravi Kumar, whose chat is open (28 Dec 2026)
+  route("/leads/search", { items: [{ lead_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", customer: "Ravi Kumar", city: "Hyderabad", contact_name: null, phone_last4: "4821" }], next_cursor: null }),
+  // short chats (28 Dec 2026, planner point 1): a chat with 1, 2, 3 or no messages must still fill its card, the box at the bottom
+  ...[["2", "Lakshmi Devi", [["in", "Hello"]]], ["3", "Meena", [["in", "Hi"], ["out", "Yes"]]], ["4", "Asha Rao", [["in", "Hi"], ["out", "Yes"], ["in", "Ok"]]], ["5", "రాజేష్", []]].map(([n, name, msgs]) =>
+    route(`/conversations/aaaaaaaa-aaaa-4aaa-8aaa-00000000000${n}`, { lead_id: `aaaaaaaa-aaaa-4aaa-8aaa-00000000000${n}`, name, display_name: name, stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, channel: "whatsapp", customer_check: "yes", items: msgs.map(([dir, text], i) => ({ direction: dir, id: `bbbbbbbb-bbbb-4bbb-8bbb-0000000001${n}${i}`, at: `2026-10-14T04:${10 + i}:00Z`, text, ...(dir === "out" ? { status: "sent", delivery: "read", by: "owner" } : {}) })) }),
+  ),
   // the chat's customer panel (27 Dec 2026): the person behind the first chat, with a call, a visit, a quote and an order
   route("/leads/aaaaaaaa-aaaa-4aaa-8aaa-000000000001", { display_name: "Ravi Kumar", status: "contacted", company_id: null, contact_id: null, source: "Instagram", profile: { language: "te", source: "Instagram", product: "Kanchi silk sarees", quantity: "6", budget: "₹50,000", timeline: "a wedding in March" } }),
   route("/customers/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/timeline", { items: [

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { quietButton } from "@/components/v2/quiet-button";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -112,7 +113,7 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
       {!from ? (
         <p data-part="prices-none" className="m-0 text-[15px] text-ink">
           {t("wls.px.nocol")}{" "}
-          <Link href={`${base}/columns`} className="font-semibold text-brand-text underline underline-offset-4">{t("wls.edit_columns")}</Link>
+          <Link href={`${base}/columns`} className={quietButton}>{t("wls.edit_columns")}</Link>
         </p>
       ) : rows.length === 0 ? (
         <p data-part="prices-empty" className="m-0 text-[15px] text-muted">{t("wls.px.empty")}</p>
