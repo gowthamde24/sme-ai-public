@@ -39,7 +39,7 @@ describe("reading the answer", () => {
   it("says nothing while the charging is off, when the route is not there, and when the answer does not add up; a rejected session is passed on", async () => {
     api.mockResolvedValue({ enabled: false });
     expect(await readReplyPrice("tok", T)).toBeNull();
-    api.mockRejectedValue(new ApiRequestError("no", 404));
+    api.mockRejectedValue(new ApiRequestError(404, "not_found", "no"));
     expect(await readReplyPrice("tok", T)).toBeNull();
     for (const over of [{ used: -1 }, { resets_on: "2027-13-10" }, { price_credits_per_100: "15" }, { wallet_credits: null }]) {
       api.mockResolvedValue({ ...ANSWER, ...over });
