@@ -159087,6 +159087,358 @@
    "kn": "reviewed"
   }
  },
+ "wa.tpl.nf.tap": {
+  "en": "Tap what changes for each customer",
+  "te": "ప్రతి కస్టమర్‌కి మారేది నొక్కండి",
+  "hi": "हर कस्टमर के लिए जो बदलता है, उसे दबाएँ",
+  "kn": "ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೆ ಬದಲಾಗುವುದನ್ನು ಒತ್ತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.blank.1": {
+  "en": "Customer's name",
+  "te": "కస్టమర్ పేరు",
+  "hi": "कस्टमर का नाम",
+  "kn": "ಕಸ್ಟಮರ್ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.blank.2": {
+  "en": "Your business name",
+  "te": "మీ బిజినెస్ పేరు",
+  "hi": "आपके बिज़नेस का नाम",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.blank.3": {
+  "en": "Visit day and time",
+  "te": "విజిట్ రోజు, టైమ్",
+  "hi": "विज़िट का दिन और टाइम",
+  "kn": "ವಿಸಿಟ್ ದಿನ ಮತ್ತು ಟೈಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.visit_note": {
+  "en": "only offered for customers with a visit coming.",
+  "te": "విజిట్ రాబోతున్న కస్టమర్లకు మాత్రమే ఈ మెసేజ్ కనిపిస్తుంది.",
+  "hi": "यह मैसेज सिर्फ़ उन कस्टमर के लिए दिखेगा जिनकी विज़िट आने वाली है।",
+  "kn": "ವಿಸಿಟ್ ಬರಲಿರುವ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಮಾತ್ರ ಈ ಮೆಸೇಜ್ ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.colour_note": {
+  "en": "They show in colour. One backspace removes the whole word.",
+  "te": "అవి రంగులో కనిపిస్తాయి. ఒక్కసారి బ్యాక్‌స్పేస్ నొక్కితే మొత్తం పోతుంది.",
+  "hi": "ये रंग में दिखते हैं। एक बार बैकस्पेस दबाने से पूरा हट जाता है।",
+  "kn": "ಅವು ಬಣ್ಣದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ. ಒಮ್ಮೆ ಬ್ಯಾಕ್‌ಸ್ಪೇಸ್ ಒತ್ತಿದರೆ ಪೂರ್ತಿ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.title": {
+  "en": "Start with a ready example",
+  "te": "రెడీగా ఉన్న ఉదాహరణతో మొదలుపెట్టండి",
+  "hi": "तैयार उदाहरण से शुरू करें",
+  "kn": "ರೆಡಿ ಇರುವ ಉದಾಹರಣೆಯಿಂದ ಶುರುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.offer": {
+  "en": "New arrivals or an offer",
+  "te": "కొత్తవి వచ్చాయి లేదా ఆఫర్",
+  "hi": "कुछ नया या ऑफ़र",
+  "kn": "ಹೊಸದು ಬಂದಿದೆ ಅಥವಾ ಆಫರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.thanks": {
+  "en": "Thank you",
+  "te": "థాంక్యూ",
+  "hi": "धन्यवाद",
+  "kn": "ಥ್ಯಾಂಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.visit": {
+  "en": "Reminder of a visit",
+  "te": "విజిట్ రిమైండర్",
+  "hi": "विज़िट का रिमाइंडर",
+  "kn": "ವಿಸಿಟ್ ರಿಮೈಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.closed": {
+  "en": "Closed on a day",
+  "te": "ఒక రోజు సెలవు",
+  "hi": "किसी दिन बंद",
+  "kn": "ಒಂದು ದಿನ ರಜೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.closed.tip": {
+  "en": "Change the day to yours before you save.",
+  "te": "సేవ్ చేసే ముందు రోజును మీకు తగినట్టు మార్చండి.",
+  "hi": "सेव करने से पहले दिन अपने हिसाब से बदलें।",
+  "kn": "ಸೇವ್ ಮಾಡುವ ಮೊದಲು ದಿನವನ್ನು ನಿಮಗೆ ಬೇಕಾದಂತೆ ಬದಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.back": {
+  "en": "Bring back my text",
+  "te": "నేను రాసింది తిరిగి తెండి",
+  "hi": "मेरा लिखा वापस लाएँ",
+  "kn": "ನಾನು ಬರೆದದ್ದನ್ನು ವಾಪಸ್ ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.preview": {
+  "en": "What the customer gets",
+  "te": "కస్టమర్‌కి ఇలా వస్తుంది",
+  "hi": "कस्टमर को यह मिलेगा",
+  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ಹೀಗೆ ಬರುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.preview.empty": {
+  "en": "Your message shows here as you write.",
+  "te": "మీరు రాస్తుంటే మెసేజ్ ఇక్కడ కనిపిస్తుంది.",
+  "hi": "आप लिखेंगे तो मैसेज यहाँ दिखेगा।",
+  "kn": "ನೀವು ಬರೆಯುತ್ತಿದ್ದಂತೆ ಮೆಸೇಜ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.polite": {
+  "en": "If we don't know the name, the customer gets a polite word instead.",
+  "te": "పేరు తెలియకపోతే, దాని బదులు మర్యాదగా పిలిచే మాట వెళ్తుంది.",
+  "hi": "नाम पता न हो तो उसकी जगह एक आदर वाला शब्द जाता है।",
+  "kn": "ಹೆಸರು ಗೊತ್ತಿಲ್ಲದಿದ್ದರೆ, ಅದರ ಬದಲು ಗೌರವದ ಪದ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.kind": {
+  "en": "What is this message about?",
+  "te": "ఈ మెసేజ్ దేని గురించి?",
+  "hi": "यह मैसेज किस बारे में है?",
+  "kn": "ಈ ಮೆಸೇಜ್ ಯಾವುದರ ಬಗ್ಗೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.kind.marketing": {
+  "en": "News or an offer",
+  "te": "కొత్త విషయం లేదా ఆఫర్",
+  "hi": "नई खबर या ऑफ़र",
+  "kn": "ಹೊಸ ಸುದ್ದಿ ಅಥವಾ ಆಫರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.kind.utility": {
+  "en": "Information, not an offer",
+  "te": "సమాచారం, ఆఫర్ కాదు",
+  "hi": "जानकारी, ऑफ़र नहीं",
+  "kn": "ಮಾಹಿತಿ, ಆಫರ್ ಅಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.name": {
+  "en": "The customer's name is missing.",
+  "te": "కస్టమర్ పేరు లేదు.",
+  "hi": "कस्टमर का नाम नहीं है।",
+  "kn": "ಕಸ್ಟಮರ್ ಹೆಸರು ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.name": {
+  "en": "Add customer's name",
+  "te": "కస్టమర్ పేరు చేర్చండి",
+  "hi": "कस्टमर का नाम जोड़ें",
+  "kn": "ಕಸ್ಟಮರ್ ಹೆಸರು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.business": {
+  "en": "The visit day and time needs your business name too.",
+  "te": "విజిట్ రోజు, టైమ్ పెడితే మీ బిజినెస్ పేరు కూడా ఉండాలి.",
+  "hi": "विज़िट का दिन और टाइम हो तो आपके बिज़नेस का नाम भी चाहिए।",
+  "kn": "ವಿಸಿಟ್ ದಿನ ಮತ್ತು ಟೈಮ್ ಇದ್ದರೆ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರೂ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.business": {
+  "en": "Add your business name",
+  "te": "మీ బిజినెస్ పేరు చేర్చండి",
+  "hi": "अपने बिज़नेस का नाम जोड़ें",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.side": {
+  "en": "Two coloured words are side by side. Put a word or a comma between them.",
+  "te": "రెండు రంగు మాటలు పక్కపక్కనే ఉన్నాయి. మధ్యలో ఒక మాట లేదా కామా పెట్టండి.",
+  "hi": "दो रंगीन शब्द साथ-साथ हैं। बीच में कोई शब्द या कॉमा लगाएँ।",
+  "kn": "ಎರಡು ಬಣ್ಣದ ಪದಗಳು ಅಕ್ಕಪಕ್ಕ ಇವೆ. ಮಧ್ಯೆ ಒಂದು ಪದ ಅಥವಾ ಕಾಮಾ ಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.side": {
+  "en": "Add a comma",
+  "te": "కామా పెట్టండి",
+  "hi": "कॉमा लगाएँ",
+  "kn": "ಕಾಮಾ ಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.start": {
+  "en": "The message starts with a coloured word. Write a few words before it.",
+  "te": "మెసేజ్ రంగు మాటతో మొదలవుతోంది. దాని ముందు కొన్ని మాటలు రాయండి.",
+  "hi": "मैसेज रंगीन शब्द से शुरू हो रहा है। उससे पहले कुछ शब्द लिखें।",
+  "kn": "ಮೆಸೇಜ್ ಬಣ್ಣದ ಪದದಿಂದ ಶುರುವಾಗುತ್ತಿದೆ. ಅದರ ಮೊದಲು ಕೆಲವು ಪದಗಳನ್ನು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.end": {
+  "en": "The message ends with a coloured word. Write a few words after it.",
+  "te": "మెసేజ్ రంగు మాటతో ముగుస్తోంది. దాని తర్వాత కొన్ని మాటలు రాయండి.",
+  "hi": "मैसेज रंगीन शब्द पर खत्म हो रहा है। उसके बाद कुछ शब्द लिखें।",
+  "kn": "ಮೆಸೇಜ್ ಬಣ್ಣದ ಪದದಿಂದ ಮುಗಿಯುತ್ತಿದೆ. ಅದರ ನಂತರ ಕೆಲವು ಪದಗಳನ್ನು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.words": {
+  "en": "Add “{words}”",
+  "te": "“{words}” చేర్చండి",
+  "hi": "“{words}” जोड़ें",
+  "kn": "“{words}” ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.curly": {
+  "en": "WhatsApp does not accept curly brackets in a message.",
+  "te": "మెసేజ్‌లో కర్లీ బ్రాకెట్లు ఉంటే WhatsApp ఒప్పుకోదు.",
+  "hi": "मैसेज में कर्ली ब्रैकेट हों तो WhatsApp नहीं मानता।",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕರ್ಲಿ ಬ್ರ್ಯಾಕೆಟ್ಸ್ ಇದ್ದರೆ ವಾಟ್ಸಾಪ್ ಒಪ್ಪುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.hidden": {
+  "en": "The message has a hidden character that WhatsApp does not accept.",
+  "te": "మెసేజ్‌లో WhatsApp ఒప్పుకోని, కనిపించని ఒక అక్షరం ఉంది.",
+  "hi": "मैसेज में एक छिपा हुआ अक्षर है जिसे WhatsApp नहीं मानता।",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ಒಪ್ಪದ, ಕಾಣದ ಒಂದು ಅಕ್ಷರವಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.remove": {
+  "en": "Remove it",
+  "te": "తీసేయండి",
+  "hi": "हटाएँ",
+  "kn": "ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.check": {
+  "en": "WhatsApp checks every message first. This usually takes up to a day.",
+  "te": "WhatsApp ముందు ప్రతి మెసేజ్‌ని చెక్ చేస్తుంది. దీనికి మామూలుగా ఒక రోజు వరకు పడుతుంది.",
+  "hi": "WhatsApp पहले हर मैसेज चेक करता है। इसमें आम तौर पर एक दिन तक लगता है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮೊದಲು ಪ್ರತಿ ಮೆಸೇಜ್ ಅನ್ನು ಚೆಕ್ ಮಾಡುತ್ತದೆ. ಇದಕ್ಕೆ ಸಾಮಾನ್ಯವಾಗಿ ಒಂದು ದಿನದವರೆಗೆ ಬೇಕಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wa.tpl.one.submit": {
   "en": "Submit to WhatsApp",
   "te": "WhatsApp‌కి పంపండి",
