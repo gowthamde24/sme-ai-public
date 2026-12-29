@@ -22,7 +22,7 @@ const btnPrimary = "inline-flex min-h-11 items-center justify-center rounded-xl 
 /**
  * The message templates (job CC, screen 5): a template is what may be sent to a customer whose 24 hours are over, and only an approved one is ever used. The Owner and an Admin can send the drafts to WhatsApp for review (all of them, after a question that names how many, or one row at a time) and ask what WhatsApp answered; each answer redraws the status pills from the templates the API returns. Sending needs the second factor, which the API asks: a refusal says so and links to Security. Nothing is sent to a customer from here. A Sales member only reads.
  */
-export function TemplatesList({ words, items: initial, actions = null, plain = false, bare = false, business, lang }: { /** the business's name, for the preview of a new template */ business?: string; /** the language of the screen */ lang?: string; /** TEMPLATES_PLAIN: plain rows instead of the table. */ plain?: boolean; /** drawn inside a box that is already there (no box of its own) */ bare?: boolean; words: Words; items: Template[]; /** null = read only (no buttons) */ actions?: TemplateActions | null }) {
+export function TemplatesList({ words, items: initial, actions = null, plain = false, bare = false, business, lang, startOpen = false }: { /** the page was opened with the "New template" form open (?new=1) */ startOpen?: boolean; /** the business's name, for the preview of a new template */ business?: string; /** the language of the screen */ lang?: string; /** TEMPLATES_PLAIN: plain rows instead of the table. */ plain?: boolean; /** drawn inside a box that is already there (no box of its own) */ bare?: boolean; words: Words; items: Template[]; /** null = read only (no buttons) */ actions?: TemplateActions | null }) {
   const t = makeT(words);
   // the rows are the page's until an answer from the API replaces them; a new page read (initial changes) wins again
   const [own, setOwn] = React.useState<{ from: Template[]; rows: Template[] }>({ from: initial, rows: initial });
@@ -47,7 +47,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
   };
   const form = actions?.create ? (
     <div className="flex flex-col gap-3">
-      <NewTemplate words={words} taken={items} create={actions.create} onSaved={added} business={business} lang={lang} />
+      <NewTemplate words={words} taken={items} create={actions.create} onSaved={added} business={business} lang={lang} startOpen={startOpen} />
       <StarterTemplates words={words} taken={items} create={actions.create} onSaved={added} />
     </div>
   ) : null;

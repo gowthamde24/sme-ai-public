@@ -3,11 +3,7 @@
  * undo, paste, screen readers and Telugu, Hindi and Kannada keyboards already work with (they compose a letter in several steps, and a box made of coloured pieces breaks that). The colour is drawn behind the words.
  * Pure text functions; nothing here touches the page.
  */
-export const BLANKS = [1, 2, 3] as const;
-export type Blank = (typeof BLANKS)[number];
-/** What each blank is called, in the language of the screen. */
-export type BlankWords = Readonly<Record<Blank, string>>;
-export type Piece = { text: string; blank: Blank | null };
+import { BLANKS, piecesOf, type Blank, type BlankWords } from "./blanks";
 
 const shown = (words: BlankWords, b: Blank): string => `[${words[b]}]`;
 const stored = (b: Blank): string => `{{${b}}}`;
@@ -17,12 +13,6 @@ export const toShown = (body: string, words: BlankWords): string => BLANKS.reduc
 /** The message as shown -> as stored. */
 export const toStored = (text: string, words: BlankWords): string => BLANKS.reduce((s, b) => s.replaceAll(shown(words, b), stored(b)), text);
 
-/** A stored message cut into its words and its blanks, in order. */
-export const piecesOf = (body: string): Piece[] =>
-  body
-    .split(/(\{\{[123]\}\})/)
-    .map((text, i): Piece => ({ text, blank: i % 2 ? (Number(text[2]) as Blank) : null }))
-    .filter((p) => p.text !== "");
 /** A stored message with values in its blanks. */
 export const fillBlanks = (body: string, values: BlankWords): string => piecesOf(body).map((p) => (p.blank ? values[p.blank] : p.text)).join("");
 

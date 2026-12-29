@@ -7,6 +7,11 @@ import type { Template } from "@/lib/api/whatsapp";
 import { TemplatesList } from "./TemplatesList";
 import type { TemplateActions } from "./wa-types";
 
+// the form is a file of its own: here it is there at once (the real loading is checked below and in the build)
+vi.mock("next/dynamic", async () => {
+  const { NewTemplateForm } = await import("./NewTemplateForm");
+  return { default: () => NewTemplateForm };
+});
 afterEach(cleanup);
 const WORDS = wordsFor("en", ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working", "jobs.tb.s3.account", "jobs.tb.s3.today"]);
 const ID = "99999999-9999-4999-8999-999999999999";
@@ -179,5 +184,28 @@ describe("New template: saving and submitting", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit to WhatsApp" }));
     fireEvent.click(within(screen.getByRole("group")).getByRole("button", { name: /Send|Submit/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("WhatsApp says: name exists");
+  });
+});
+
+describe("New template: opening and closing", () => {
+  it("'Not now' keeps what was typed for the next time; a saved form starts empty again", async () => {
+    render(<TemplatesList plain words={WORDS} items={[]} actions={acts()} />);
+    expect(document.querySelector('[data-part="new-template-form"]')).toBeNull();
+    open();
+    type("Message", "Hello {{1}}, your order is ready.");
+    press("Not now");
+    expect(box()).not.toBeVisible();
+    open();
+    expect(box()).toBeVisible();
+    expect(box()).toHaveValue("Hello [Customer's name], your order is ready.");
+    save();
+    await screen.findByText(/Saved as a draft/);
+    open();
+    expect(box()).toHaveValue("");
+  });
+  it("opened with the page (?new=1): the form is there without a press", () => {
+    render(<TemplatesList plain words={WORDS} items={[]} actions={acts()} startOpen />);
+    expect(box()).toBeVisible();
+    expect(screen.queryByRole("button", { name: "New template" })).toBeNull();
   });
 });
