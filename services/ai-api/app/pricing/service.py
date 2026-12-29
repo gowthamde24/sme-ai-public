@@ -15,6 +15,7 @@ from app.crm.repository import NotFoundError
 from app.errors import ApiError
 from app.pricing.inr import inr, minutes_text
 from app.pricing.models import (
+    AutoRepliesOut,
     BalanceOut,
     CatalogueOut,
     ChangeQuoteOut,
@@ -128,6 +129,9 @@ class PostgrestPricingRepository:
 
     def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]:
         return self._rpc.object(self._server(), "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
+
+    def auto_replies(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "auto_reply_usage", {"p_tenant_id": str(tenant_id)})
 
     def promo_redeem(self, token: str, tenant_id: uuid.UUID, code: str) -> dict[str, Any]:
         return self._rpc.object(token, "promo_redeem", {"p_tenant_id": str(tenant_id), "p_code": code})
@@ -253,6 +257,14 @@ class PricingService:
 
     def balance(self, token: str, tenant_id: uuid.UUID, *, exempt: bool = False) -> BalanceOut:
         return balance_out(self._repo.balance(token, tenant_id), exempt=exempt)
+
+    def auto_replies(self, token: str, tenant_id: uuid.UUID) -> AutoRepliesOut:
+        """The count is the database's; this only turns paise into credits (1 credit = Rs 1)."""
+        d = cast(Any, self._repo).auto_replies(token, tenant_id)   # (kept off the Protocol, like promo_redeem)
+        return AutoRepliesOut(
+            enabled=d["enabled"], used=d["used"], free_limit=d["free_limit"], has_paid_number=d["has_paid_number"], resets_on=d["resets_on"], price_credits_per_100=int(d["price_paise_per_100"]) / 100,
+            charged_credits=int(d["charged_paise"]) / 100, wallet_credits=int(d["balance_paise"]) / 100, low_credits=d["low_credits"],
+        )
 
     def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None = None) -> FreeStartOut:
         got = self._repo.free_start(token, tenant_id, phone_hash)

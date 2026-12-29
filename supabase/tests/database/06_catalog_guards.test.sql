@@ -163,6 +163,7 @@ select is(
         'public.pricing_topup_orders', 'public.pricing_seller_ready',
         'public.pricing_invoice_detail',
         'public.pricing_statement',
+        'public.auto_reply_usage',   -- 20261231998875: how many automatic replies this month, any member of the workspace; reads only
         'public.admin_topup_refund_begin',
         'public.admin_topup_refund_finish',
         'public.admin_invoice_credit_note', 'public.scheduler_billing_refund_seen', 'public.admin_invoice_documents', 'public.pricing_orders_open', 'public.scheduler_billing_paid_unmatched', 'public.pricing_plan_order_record', 'public.admin_payments_check_start',
@@ -515,7 +516,7 @@ select is(
         -- results into a business's own CRM or sheet (migration 20261231992330): the Owner's or Admin's six and the log (each proves the role), the worker's three (each starts with the scheduler check)
         'public.crm_connections_list', 'public.crm_connection_save', 'public.crm_connection_update', 'public.crm_connection_delete', 'public.crm_connection_tested', 'public.crm_deliveries_retry', 'public.crm_deliveries_list', 'public.crm_deliveries_claim', 'public.crm_delivery_record', 'public.crm_purge',
         -- extra lines (migration 20261231992500): the Owner buys and cancels, any member reads, the phone server and the worker's pass check their own account first
-        'public.extra_lines_get', 'public.extra_line_buy', 'public.extra_line_channel_result', 'public.extra_line_cancel', 'public.extra_lines_renew', 'public.number_rent_renew', 'public.extra_line_released', 'public.phone_workspace_lines', 'public.phone_live_by_tenant',
+        'public.extra_lines_get', 'public.extra_line_buy', 'public.extra_line_channel_result', 'public.extra_line_cancel', 'public.extra_lines_renew', 'public.number_rent_renew', 'public.auto_reply_usage', 'public.extra_line_released', 'public.phone_workspace_lines', 'public.phone_live_by_tenant',
         -- 1.2 seconds between two of our own call starts (migration 20261231998770): the first only for the phone server's own account, the second only for the account that wrote the call's row (migration 20261231998775)
         'public.phone_call_start_reserve', 'public.phone_call_not_dialled',
         -- commerce (migration 20261231992340): every member reads the stores; Owner or Admin connect, change and disconnect (each proves the role); the receiver's, the worker's and the phone's start with the scheduler check
@@ -541,6 +542,7 @@ select is(
         'app.today_indiamart_key_expired',   -- Needs you (migration 20261231992420): the scheduled IndiaMART pull found the workspace's own key refused, Owner and Admin only
         'app.today_whatsapp_payment_needed',   -- Needs you (migration 20261231998841): first WhatsApp messages refused for want of a payment method at Meta, Owner and Admin only
         'app.today_auto_replies_paused',   -- Needs you (migration 20261231998844): 5,000 messages handled by the automatic reply in 24 hours, it pauses; Owner and Admin only
+        'app.today_reply_price',   -- Needs you (migration 20261231998875): the free automatic replies are nearly used or used, or the credits for them run low; Owner and Admin only
         'app.today_away_message_paused',   -- the same item for the away message at 200 (migration 20261231998850)
         'app.today_credits_low',   -- Needs you (migration 20261231992210): the balance is under about 4 minutes of calls, Owner and Admin only
         'app.today_support_asks',   -- Needs you (migration 20261231998200): support asked to look and the Owner has not answered, Owner only
@@ -667,7 +669,7 @@ select is(
         -- results into a business's own CRM or sheet (migration 20261231992330): the Owner's or Admin's six and the log (each proves the role), the worker's three (each starts with the scheduler check)
         'public.crm_connections_list', 'public.crm_connection_save', 'public.crm_connection_update', 'public.crm_connection_delete', 'public.crm_connection_tested', 'public.crm_deliveries_retry', 'public.crm_deliveries_list', 'public.crm_deliveries_claim', 'public.crm_delivery_record', 'public.crm_purge',
                      -- extra lines (migration 20261231992500): the Owner buys and cancels, any member reads, the phone server and the worker's pass check their own account first
-                     'public.extra_lines_get', 'public.extra_line_buy', 'public.extra_line_channel_result', 'public.extra_line_cancel', 'public.extra_lines_renew', 'public.number_rent_renew', 'public.extra_line_released', 'public.phone_workspace_lines', 'public.phone_live_by_tenant',
+                     'public.extra_lines_get', 'public.extra_line_buy', 'public.extra_line_channel_result', 'public.extra_line_cancel', 'public.extra_lines_renew', 'public.number_rent_renew', 'public.auto_reply_usage', 'public.extra_line_released', 'public.phone_workspace_lines', 'public.phone_live_by_tenant',
                      'public.phone_call_start_reserve', 'public.phone_call_not_dialled',
                      -- commerce (migration 20261231992340): every member reads the stores; Owner or Admin connect, change and disconnect (each proves the role); the receiver's, the worker's and the phone's start with the scheduler check
                      'public.commerce_connections_list', 'public.commerce_connect', 'public.commerce_settings_set', 'public.commerce_mark', 'public.commerce_disconnect', 'public.commerce_connection_by_token', 'public.commerce_order_upsert', 'public.commerce_order_lead_sent', 'public.commerce_checkout_upsert', 'public.commerce_checkouts_claim', 'public.commerce_checkout_finish', 'public.commerce_order_facts', 'public.commerce_purge',

@@ -14,6 +14,7 @@ from app.businessprofile.routes import require_billing_state
 from app.errors import ApiError, not_found
 from app.pricing.inr import inr
 from app.pricing.models import (
+    AutoRepliesOut,
     BalanceOut,
     CatalogueOut,
     ChangeQuoteIn,
@@ -119,6 +120,12 @@ def _numbers(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> list[dict[st
         return list(rent_rows(token, tenant_id))
     except Exception:  # noqa: BLE001 - the balance never fails for the rent line
         return None
+
+
+@router.get("/auto-replies", response_model=AutoRepliesOut)
+def auto_replies(ctx: AnyMember, runtime: RuntimeDep) -> AutoRepliesOut:
+    """This month's automatic WhatsApp replies: how many, how many are free, what the others cost (docs/contracts/reply-price.md). Any member, like the balance."""
+    return _service(runtime).auto_replies(ctx.principal.token, ctx.tenant.id)
 
 
 @router.post("/free-start", response_model=FreeStartOut)
