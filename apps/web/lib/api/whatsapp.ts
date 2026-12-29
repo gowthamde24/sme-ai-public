@@ -340,6 +340,16 @@ function mediaRead(v: unknown): ThreadPhoto[] | undefined {
   }
   return out;
 }
+/** A photo the CUSTOMER sent (docs/contracts/customer-photos.md; absent while the API has it switched off). `waiting`: it comes any moment; `gone`: it could not be fetched, the chat says so as before; `expired`: past its 90 days. */
+export type CustomerPhoto = { state: "stored"; thumb_url: string; url: string; width: number; height: number } | { state: "waiting" | "gone" | "expired" };
+function customerPhotoRead(v: unknown): CustomerPhoto | undefined {
+  if (typeof v !== "object" || v === null) return undefined;
+  const { state, thumb_url, url, width, height } = v as Record<string, unknown>;
+  if (state === "waiting" || state === "gone" || state === "expired") return { state };
+  const [small, large] = [httpsUrl(thumb_url), httpsUrl(url)];
+  const side = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0 && n <= 4096;
+  return state === "stored" && small && large && side(width) && side(height) ? { state, thumb_url: small, url: large, width, height } : undefined;
+}
 export const OUT_STATUSES = ["queued", "needs_approval", "sent", "blocked", "failed"] as const;
 export interface ThreadItem {
   direction: "in" | "out";
@@ -362,6 +372,8 @@ export interface ThreadItem {
   byYou?: boolean;
   /** The photos' pictures when the API sends them (`media: [{position, thumb_url, url}]`, signed links that run out in ten minutes); else only the count `photos`. */
   media?: ThreadPhoto[];
+  /** Incoming only: the photo the customer sent. */
+  customerPhoto?: CustomerPhoto;
   /** Why a message did not go and what to do (C1, 16 Nov): `text` is the one-sentence why, `nextStep` what to try, `action` the button the screen draws. null = it went or is on its way; absent from an API from before it (the screen reads `reason` and `failure_code` itself then). */
   notSent?: NotSent | null;
   /** outgoing: waits for the end of the shop's quiet hours and goes at this time (ISO); null = not waiting for the night, or not known (C1, 25 Dec) */
@@ -497,6 +509,7 @@ export function parseThread(json: unknown): Thread {
         by: itemBy(r.by),
         byYou: r.by_you === true,
         media: mediaRead(r.media),
+        customerPhoto: out ? undefined : customerPhotoRead(r.customer_photo),
         notSent: out ? safeNotSent(r.not_sent) : null,
         goesAt: out ? looseIso(r.goes_at) : null,
         holdReason: out ? optWord(r.hold_reason) : null,

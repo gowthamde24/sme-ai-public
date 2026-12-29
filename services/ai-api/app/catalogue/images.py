@@ -18,6 +18,8 @@ from app.catalogue.errors import PhotoRejectedError
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 40_000_000
+SMALL_JPEG = 4096 * 4096   # WhatsApp's own limit for a photo is 4096 px a side
+SMALL_OTHER = 6_000_000
 PHOTO_SIDE = 1280
 THUMB_SIDE = 320
 ACCEPTED_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
@@ -41,7 +43,7 @@ def _encode(image: Image.Image, side: int, quality: int) -> tuple[bytes, tuple[i
     return buffer.getvalue(), out.size
 
 
-def process(data: bytes, declared_type: str | None) -> ProcessedPhoto:
+def process(data: bytes, declared_type: str | None, *, small_memory: bool = False) -> ProcessedPhoto:
     if len(data) > MAX_UPLOAD_BYTES:
         raise PhotoRejectedError("too_large")
     if len(data) == 0:
@@ -59,8 +61,13 @@ def process(data: bytes, declared_type: str | None) -> ProcessedPhoto:
             if getattr(probe, "is_animated", False) or getattr(probe, "n_frames", 1) > 1:
                 raise PhotoRejectedError("animated")
             width, height = probe.size
-            if width * height > MAX_PIXELS:
+            limit = MAX_PIXELS
+            if small_memory:   # the worker (512 MB): a JPEG is decoded at a half or a quarter
+                limit = SMALL_JPEG if probe.format == "JPEG" else SMALL_OTHER
+            if width * height > limit:
                 raise PhotoRejectedError("too_big_pixels")
+            if small_memory:
+                probe.draft("RGB", (PHOTO_SIDE, PHOTO_SIDE))   # never below the size we keep
             probe.load()
             oriented = ImageOps.exif_transpose(probe)
             pixels = (

@@ -100144,6 +100144,39 @@
    "kn": "draft"
   }
  },
+ "chats6.photo.waiting": {
+  "en": "Photo received. It will show here in a moment.",
+  "te": "ఫోటో వచ్చింది. కాసేపట్లో ఇక్కడ కనిపిస్తుంది.",
+  "hi": "फ़ोटो आई है। थोड़ी देर में यहाँ दिखेगी।",
+  "kn": "ಫೋಟೋ ಬಂದಿದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನಲ್ಲಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.expired": {
+  "en": "This photo is no longer here. Photos from customers are kept for 90 days.",
+  "te": "ఈ ఫోటో ఇప్పుడు ఇక్కడ లేదు. కస్టమర్లు పంపిన ఫోటోలు 90 రోజులు మాత్రమే ఉంటాయి.",
+  "hi": "यह फ़ोटो अब यहाँ नहीं है। कस्टमर की भेजी फ़ोटो 90 दिन तक ही रखी जाती हैं।",
+  "kn": "ಈ ಫೋಟೋ ಈಗ ಇಲ್ಲಿ ಇಲ್ಲ. ಕಸ್ಟಮರ್‌ಗಳು ಕಳುಹಿಸಿದ ಫೋಟೋಗಳನ್ನು 90 ದಿನ ಮಾತ್ರ ಇಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.alt": {
+  "en": "Photo from the customer",
+  "te": "కస్టమర్ పంపిన ఫోటో",
+  "hi": "कस्टमर की भेजी फ़ोटो",
+  "kn": "ಕಸ್ಟಮರ್ ಕಳುಹಿಸಿದ ಫೋಟೋ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.photo.out.phone": {
   "en": "Photo sent from the business's phone. Open it in WhatsApp there.",
   "te": "బిజినెస్ ఫోన్ నుంచి పంపిన ఫోటో. ఆ ఫోన్‌లోని WhatsAppలో చూడండి.",

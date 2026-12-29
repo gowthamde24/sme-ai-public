@@ -271,10 +271,10 @@ def test_a_thread_and_marking_it_read(w: World) -> None:
 
 def test_the_inbox_and_the_thread_say_whether_automatic_replies_can_go(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
     w.repo.conversations = [{"lead_id": LEAD, "last_at": "2026-10-05T10:00:00+00:00"}]
-    monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace(auto_reply_enabled=False))
+    monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace(auto_reply_enabled=False, customer_photos=False))
     assert w.call("GET", T + "/conversations", "a_owner").json()["auto_reply_available"] is False
     assert w.call("GET", T + f"/conversations/{LEAD}", "a_sales").json()["auto_reply_available"] is False
-    monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace(auto_reply_enabled=True))
+    monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace(auto_reply_enabled=True, customer_photos=False))
     assert w.call("GET", T + "/conversations", "a_owner").json()["auto_reply_available"] is True
     assert w.call("GET", T + f"/conversations/{LEAD}", "a_sales").json()["auto_reply_available"] is True
     monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace())
