@@ -432,6 +432,7 @@ function deliveryRead(v: unknown): (typeof DELIVERIES)[number] | null {
 
 export function parseConversationPage(json: unknown): ConversationPage {
   const x = rec(json, "conversations");
+  const answersHere = x.auto_reply_available === true; // the API says it once for the whole list, not on every row
   return {
     conversations: readRows(x.conversations, "conversations", (c) => {
       const r = rec(c, "conversation");
@@ -452,7 +453,7 @@ export function parseConversationPage(json: unknown): ConversationPage {
         replyReady: optBool(r.reply_ready),
         outcome: optWord(r.outcome),
         lastBy: itemBy(r.last_by),
-        autoReplyAvailable: r.auto_reply_available === true,
+        autoReplyAvailable: answersHere || r.auto_reply_available === true,
         customerCheck: customerCheckRead(r.customer_check, "customer_check" in r),
         replyState: replyStateRead(r.reply_state),
         lastKind: optWord(r.last_kind),

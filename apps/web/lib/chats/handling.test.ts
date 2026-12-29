@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseConversationPage, parseThread } from "@/lib/api/whatsapp";
 
-import { assistantOn, chatHandling, CHAT_FILTERS, filterCounts, inFilter, parseChatFilter, senderKey, sentByAssistant } from "./handling";
+import { assistantOn, chatHandling, CHAT_FILTERS, filterCounts, inFilter, parseChatFilter, replyMode, senderKey, sentByAssistant } from "./handling";
 
 const L = "11111111-aaaa-4aaa-8aaa-000000000001";
 const conv = (over: Record<string, unknown> = {}) =>
@@ -98,6 +98,15 @@ describe("the bubbles and the switch", () => {
     expect(parseThread({ lead_id: L, name: null, stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [], auto_reply_available: true }).autoReplyAvailable).toBe(true);
     expect(parseThread({ lead_id: L, name: null, stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [] }).autoReplyAvailable).toBe(false);
     expect(conv({ auto_reply_available: "yes" }).autoReplyAvailable).toBe(false);
+  });
+  it("the list says it once for all chats (29 Dec 2026: replies were live and the page still said they were switched off)", () => {
+    const row = { lead_id: L, name: "Ravi", company: null, last_at: "2026-11-12T10:00:00Z", last_direction: "in", preview: "Hi", window_open: true, window_expires_at: null, unread: true, stopped: false };
+    const page = (top: Record<string, unknown>) => parseConversationPage({ conversations: [row], next_before: null, ...top }).conversations;
+    const on = { platform_switch_on: true, auto_send_enabled: true };
+    expect(page({ auto_reply_available: true })[0].autoReplyAvailable).toBe(true);
+    expect(replyMode(on, page({ auto_reply_available: true }))).toBe("normal");
+    expect(replyMode(on, page({ auto_reply_available: false }))).toBe("waits");
+    expect(replyMode(on, page({}))).toBe("waits");
   });
   it("the switch: the owner's cookie wins, then the API, then on", () => {
     expect(assistantOn(null, [], L)).toBe(true);
