@@ -43,8 +43,8 @@ export type PriceRow = Partial<Record<PriceField, string>>;
 
 /** A typed amount in rupees ("8,500", "₹ 1200.50") as a number, or null. */
 export function rupeesTyped(text: string | undefined): number | null {
-  const g = (text ?? "").replace(/(\d)\s+(?=\d)/g, "$1,").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
-  const t = g.replace(/,/g, "");
+  const g = (text ?? "").replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  const t = g.replace(/[,_]/g, "");
   return GROUPED.test(g) && /^\d{1,10}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
 }
 

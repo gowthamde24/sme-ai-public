@@ -33,9 +33,9 @@ export const GOODWILL_MAX_RUPEES = 1000;
 
 /** "500" or "1,000" or "₹500" -> 50000 paise; null for anything that is not a whole number of rupees in range. */
 export function parseRupees(text: string): number | null {
-  const g = text.replace(/(\d)\s+(?=\d)/g, "$1,").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
-  if (!/^(\d{1,5}|\d{1,2},\d{3})$/.test(g)) return null; // a comma only in a grouping place
-  const clean = g.replace(",", "");
+  const g = text.replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  if (!/^(\d{1,5}|\d{1,2}[,_]\d{3})$/.test(g)) return null; // a comma only in a grouping place
+  const clean = g.replace(/[,_]/, "");
   const rupees = Number(clean);
   return rupees >= GOODWILL_MIN_RUPEES && rupees <= GOODWILL_MAX_RUPEES ? rupees * 100 : null;
 }

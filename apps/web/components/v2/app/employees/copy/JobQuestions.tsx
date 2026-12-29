@@ -19,8 +19,8 @@ const TEXT_MAX = 300;
 const ITEM_MAX = 120;
 
 const rupeesOf = (s: string): number | null => {
-  const g = s.replace(/(\d)\s+(?=\d)/g, "$1,").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
-  const n = g.replace(/,/g, "");
+  const g = s.replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  const n = g.replace(/[,_]/g, "");
   return GROUPED.test(g) && /^\d{1,9}$/.test(n) && Number(n) >= 1 && Number(n) <= 100_000_000 ? Number(n) : null;
 };
 

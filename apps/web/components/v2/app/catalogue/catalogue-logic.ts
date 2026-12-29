@@ -173,8 +173,8 @@ export function soonestExpiry(items: readonly Pick<Item, "photos">[] | readonly 
 
 /** Rupees typed by the person ("38,500" or "38500.50") to paise, or null if it is not a plain amount of ₹1 to ₹10,00,000. */
 export function rupeesToPaise(text: string): number | null {
-  const g = text.replace(/(\d)\s+(?=\d)/g, "$1,").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
-  const t = g.replace(/,/g, "");
+  const g = text.replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  const t = g.replace(/[,_]/g, "");
   if (!GROUPED.test(g) || !/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
   const paise = Math.round(Number(t) * 100);
   return paise >= 100 && paise <= 100_000_000 ? paise : null;

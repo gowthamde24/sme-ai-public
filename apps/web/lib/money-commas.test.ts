@@ -139,3 +139,33 @@ describe("the lead import cost: nothing typed is 'no cost'; 'Rs' or '/-' alone i
   });
 });
 
+
+/** Planner, 29 Dec 2026: a person typing a RANGE ("500 600") must not get a wrong price; and a number never mixes a comma and a space. */
+describe("a space is a grouping place only when it cannot be a range", () => {
+  const all: [string, (t: string) => number | null | undefined][] = [
+    ["rupeesToPaise", rupeesToPaise],
+    ["list prices", parseRupees],
+    ["catalogue", catalogueRupees],
+    ["what you sell", rupeesOf],
+    ["top-up", topupRupees],
+    ["guided", (t) => rupeesTyped(t)],
+    ["staff invoices", parseAmount],
+    ["goodwill", parseGoodwill],
+    ["lead import cost", importCost],
+  ];
+  for (const [name, read] of all) {
+    it(name, () => {
+      for (const bad of ["500 600", "100 200", "100 000", "1,000 500", "1 000,500", "500 600 700", "Rs 500 600"]) expect(read(bad) ?? null, bad).toBeNull();
+      const plain = read("10,000");
+      for (const good of ["10 000", "Rs 10 000", "10 000/-"]) expect(read(good), good).toBe(plain);
+      expect(read("1 000")).toBe(read("1,000"));
+    });
+  }
+  it("the readable forms keep their values", () => {
+    expect(rupeesToPaise("1 00 000")).toBe(10000000);
+    expect(rupeesToPaise("1 500 600")).toBe(150060000);
+    expect(rupeesToPaise("12 34 567")).toBe(123456700);
+    expect(rupeesToPaise("100,000")).toBe(10000000); // a comma is not a range: unchanged
+    expect(rupeesToPaise("Rs 1 000")).toBe(100000);
+  });
+});

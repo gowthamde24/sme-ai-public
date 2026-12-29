@@ -88,8 +88,8 @@ export function groupIndian(n: number): string {
 /** Typed rupees ("1,250.50", "₹ 900") to integer paise, or null when it is not an amount of at most two decimals within the bound. */
 export function rupeesToPaise(text: string, maxPaise = 100_000_000_000): number | null {
   // a comma counts only in a grouping place, Indian or Western: "4500,50" is not 4,50,050 and "4,5" is not 45 (review, 29 Dec 2026)
-  const g = text.trim().replace(/(\d)\s+(?=\d)/g, "$1,").replace(/^rs\.?|\/-$|[\s₹]/gi, "");
-  if (!/^(\d{1,12}|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d{1,2})?$/.test(g)) return null;
-  const paise = Math.round(+g.replace(/,/g, "") * 100); // at most 12 digits and 2 decimals here: exact after the rounding
+  const g = text.trim().replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^rs\.?|\/-$|[\s₹]/gi, "");
+  if (!/^(?!\d{3}_)(\d{1,12}|\d{1,3}([,_])\d{3}(\2\d{3})*|\d{1,2}([,_])\d{2}(\4\d{2})*\4\d{3})(\.\d{1,2})?$/.test(g)) return null;
+  const paise = Math.round(+g.replace(/[,_]/g, "") * 100); // at most 12 digits and 2 decimals here: exact after the rounding
   return paise <= maxPaise ? paise : null; // maxPaise is far below 2^53 at every caller, so this also keeps the result a safe integer (a long run of digits is Infinity or too big, never NaN)
 }
