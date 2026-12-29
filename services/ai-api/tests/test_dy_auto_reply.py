@@ -148,10 +148,10 @@ def test_the_tokens_of_a_reply_are_recorded_for_its_business_and_no_words() -> N
 
 def test_an_answer_that_is_thrown_away_is_paid_for_too_and_a_second_try_is_added() -> None:
     recorder = FakeUsageRecorder()
-    assert paid(recorder, answered("not json", {"input_tokens": 100, "output_tokens": 5})).draft({**CONTEXT, "tenant_id": SHOP}) is None
+    assert paid(recorder, answered("not json", {"input_tokens": 100, "output_tokens": 5}), answered("not json", {"input_tokens": 100, "output_tokens": 5})).draft({**CONTEXT, "tenant_id": SHOP}) is None   # (asked once more: 29 Dec 2026)
     thinking = json.dumps({"text": "The customer is asking about Sunday. I should answer briefly. Yes, we are open.", "gloss_en": "Yes, we are open.", "confidence": 0.9, "wants_person": False})
     assert paid(recorder, answered(thinking, {"input_tokens": 100, "output_tokens": 7}), answered(GOOD, {"input_tokens": 100, "output_tokens": 9})).draft({**CONTEXT, "tenant_id": SHOP}) is not None
-    assert [[ln.units for ln in c[1]] for c in recorder.calls] == [[100, 5], [200, 16]]
+    assert [[ln.units for ln in c[1]] for c in recorder.calls] == [[200, 10], [200, 16]], "both tries are paid for and recorded"
     assert len({ln.ref_id for ln in recorder.lines}) == 2, "a message drafted again costs again: its lines are its own"
 
 
@@ -270,10 +270,14 @@ def test_a_booking_by_a_customer_over_the_limit_is_still_done_and_a_person_who_i
     assert books.said == ["daily_limit"] and len(repo.submitted) == 1, "fixed code costs nothing: the visit is booked, the outbox decides about the message as before"
 
 
-def test_when_the_model_fails_nothing_is_sent_and_the_message_is_recorded_as_skipped() -> None:
+def test_when_the_model_fails_nothing_is_sent_and_the_message_waits_for_the_owner() -> None:
+    """Never silent (29 Dec 2026): a fixed short draft in the customer's language goes in HELD (reason uncertain), so the message shows as waiting; nothing is sent by itself."""
+    from app.autoreply.runner import WAIT_TEXT
+
     repo = FakeRepo([item("Do you open on Sunday?")])
     result = AutoReplyRunner(repo, FakeDrafter(None)).run("tok")
-    assert (result.answered, result.skipped) == (0, 1) and repo.submitted == [] and len(repo.skipped) == 1
+    assert (result.answered, result.held, result.skipped) == (0, 1, 0) and repo.skipped == []
+    assert [(s[1], s[2], s[4]) for s in repo.submitted] == [(WAIT_TEXT["en"], "en", True)], repo.submitted
 
 
 def test_a_message_the_outbox_refuses_is_counted_as_skipped_and_a_refused_token_stops_the_pass() -> None:

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 
-from app.assistant.language import Language
+from app.assistant.language import Language, detect_language
 from app.autoreply import list_facts, location
 from app.autoreply.booking import CONFIRMED, LATE_NOTE, BookingFlow, NotNow
 from app.autoreply.drafter import Draft, Drafter
@@ -34,6 +34,13 @@ from app.tenancy.repository import RepositoryError, TokenRejected
 
 logger = logging.getLogger("app.autoreply.runner")
 LIMIT = 5
+# the short draft that waits for the owner when the assistant found no sure answer (never sent by itself); te, hi, kn are drafts the owner may change
+WAIT_TEXT = {
+    "en": "Thank you for your message. We will reply to you soon.",
+    "te": "మీ message కి ధన్యవాదాలు అండి. త్వరలో reply ఇస్తాం.",
+    "hi": "आपके मैसेज के लिए धन्यवाद जी। हम जल्द ही जवाब देंगे।",
+    "kn": "ನಿಮ್ಮ ಮೆಸೇಜ್‌ಗೆ ಧನ್ಯವಾದಗಳು. ಬೇಗ ಉತ್ತರಿಸುತ್ತೇವೆ.",
+}
 NOTE_LINES = 80   # at most this many lines of the owner's notes reach one reply
 
 
@@ -182,16 +189,40 @@ class AutoReplyRunner:
             done, price_hold = self._with_prices(token, enquiry, asking, result)
             if done:   # the customer asks what something costs, and the shop has saved it
                 return
-        draft = self._drafter.draft(asking)
-        if draft is None:
-            self._repository.skip(token, enquiry, "model unavailable or unusable")
-            result.skipped += 1
+        draft = self._drafter.draft({**asking, "allowed_amounts": self._allowed_amounts(token, item)} if names_a_price(str(item.get("text") or "")) else asking)   # (prices are read only for a price question)
+        if draft is None:   # never silent (29 Dec 2026): the message waits for the owner with a short fixed draft, never sent by itself; the reason is logged and kept
+            why = str(getattr(self._drafter, "why", None) or "unusable")
+            logger.warning("autoreply: no usable reply (%s): held for the owner", why)
+            self._hold_for_owner(token, enquiry, item, why, result)
             return
         draft = self._honest(item, draft)
         reason = self._reason(item, draft, request_held=request_held)
+        if reason is None and draft.money_hold:   # a price the owner wrote or saved: kept for one tap, never sent by itself
+            reason = "asked_about_money"
         if reason in (None, "asked_about_money") and price_hold is not None:   # a price the reply may not tell: held, with its reason, so the owner gets the right button
             reason = price_hold
         self._hand_in(token, enquiry, item, draft, reason, result)
+
+    def _hold_for_owner(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], why: str, result: Result) -> None:
+        """The assistant found no sure answer: a fixed short draft in the customer's language goes in HELD (reason 'uncertain': "The assistant was not sure about it. A person decides."), so
+        the message shows as waiting and the owner writes the answer. Nothing is sent by itself."""
+        lang = detect_language(str(item.get("text") or ""))
+        lang = lang if lang in WAIT_TEXT else "en"
+        answer = self._repository.submit(token, enquiry, WAIT_TEXT[lang], lang, WAIT_TEXT["en"], True)
+        if answer.get("outcome") != "submitted":
+            self._repository.skip(token, enquiry, f"no usable reply: {why}"[:60])
+            result.skipped += 1
+            return
+        result.held += 1
+        result.held_why[f"no_reply_{why}"] = result.held_why.get(f"no_reply_{why}", 0) + 1
+
+    def _allowed_amounts(self, token: str, item: dict[str, Any]) -> list[int]:
+        """The amounts (paise) a reply may state when it is held for the owner anyway: the ones the owner wrote in the notes and approved facts, and the saved prices."""
+        from app.assistant.runner import draft_amounts
+
+        found = {a for f in item.get("facts") or [] if isinstance(f, dict) for a in draft_amounts(str(f.get("text") or ""))}
+        found |= {x * 100 for one in self._prices(token, item).entries for x in (one.low, one.high) if x}   # (_prices gives none when a read fails)
+        return sorted(found)
 
     @staticmethod
     def _honest(item: dict[str, Any], draft: Draft) -> Draft:
@@ -234,7 +265,7 @@ class AutoReplyRunner:
         chosen = prices.chosen(pick, offered)
         if chosen:   # "pattu saree price": never a semi, art or soft silk variety (review of #1863)
             chosen = prices.pure_silk(text, chosen)
-            if not chosen:
+            if not chosen or not prices.range_asked_ok(text, chosen):   # "starting price" of a single price or a mix: a person answers
                 return False, None
         if chosen:   # "laddu kg entha?" of a laddu saved per piece: that price is not the answer; "Class 5 yearly fee?": only the yearly one (#1854 review)
             same_unit = prices.in_unit(text, chosen)

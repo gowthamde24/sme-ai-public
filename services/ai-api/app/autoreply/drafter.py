@@ -40,7 +40,7 @@ LANGUAGE_NAMES = {"en": "English", "te": "Telugu", "hi": "Hindi", "kn": "Kannada
 # when the assistant cannot give what was asked (a price, stock, a date) the lead must still move: it says the owner will reply AND asks the one or two things the owner needs to answer well
 QUALIFY = (
     "When you cannot give what the customer asked for (a price, availability, a date), do not stop at 'I will ask the owner'. Say the owner will reply, and ask ONE or TWO short questions that help the owner answer: "
-    "what exactly they need (size, thickness, design, quantity, model), where it is to be delivered, and when they need it. Pick the one or two that matter most for this business and this message, use the business notes "
+    "what exactly they need (size, thickness, design, quantity, model), and when they need it (where it is to be delivered ONLY when they asked about delivery). Pick the one or two that matter most for this business and this message, use the business notes "
     "below to choose them when they exist, and never ask for something the customer already said. Never ask for a phone number, a full address, an ID, a payment or a document. Never ask more than two questions."
 )
 
@@ -55,10 +55,22 @@ SPOKEN = (
 
 # what the practice round of 28 Dec 2026 showed: "we have no photos of that" (nobody had looked), a question about what the customer had just said, English to a customer who writes their own language in English letters
 KNOWN = (
-    "NOT KNOWING is not NO: when the facts do not say whether something exists (an item, a colour, photos, a service, delivery, a date), never say the business does not have it or does not do it; say you will ask the owner. "
+    "NOT KNOWING is not NO: when the facts do not say whether something exists (and the rule DO YOU HAVE below does not apply) (an item, a colour, photos, a service, delivery, a date), never say the business does not have it or does not do it; say you will ask the owner. "
     "Read the whole conversation first: never ask for something the customer has already said, in this message or an earlier one."
 )
-ROMAN = "The customer writes {name} in ENGLISH LETTERS: answer in {name} too, also in English letters, the way they write, never in plain English."
+# how a customer who writes Telugu, Hindi or Kannada in English letters is answered (the owner decides; one place): "latin" = in English letters as they write, "script" = in the language's own letters.
+# The check (parse_why) accepts both, also mixed: a greeting and product names in English letters inside the script
+ROMAN_LETTERS = "latin"
+ROMAN = ("The customer writes {name} in ENGLISH LETTERS: answer in {name} too, also in English letters, the way they write, never in plain English." if ROMAN_LETTERS == "latin"
+         else "The customer writes {name} in ENGLISH LETTERS: answer in {name}, in its own letters (product names may stay in English letters), never in plain English.")
+# "do you have ...?" (29 Dec 2026, the owner's test "Mee daggara pattu cheeralu vunnaya?" got "I can't say, I'll ask the owner" half of the time)
+HAVE = (
+    "DO YOU HAVE / DO YOU SELL / DO YOU DO: when the customer asks whether the business has, sells or does something and the facts, notes or lists name it or its kind, answer YES first, name up to three or four "
+    "of the kinds the facts name, then ask ONE question (which kind they want, or whether to send photos). Never say how many pieces there are. Say you will ask the owner only for one exact piece, size, colour or "
+    "count the facts do not name. Speak as the business: 'we have' (మా దగ్గర, maa daggara, हमारे पास, hamare paas, ನಮ್ಮ ಹತ್ರ, namma hatra), never the customer's words 'you have' (మీ దగ్గర, mee daggara). "
+    "Do not mention prices or a budget unless the customer asked about a price, and do not ask about delivery unless the customer asked about delivery. This holds for every business: products, treatments, courses, "
+    "rooms, dishes, repairs."
+)
 
 
 @dataclass(frozen=True)
@@ -71,6 +83,7 @@ class Draft:
     interested_in: str | None = None   # the product or collection the customer asks about, in a few words (owner, 16 Nov 2026): "Semi silk tissue", never the whole message
     promises: bool = False   # the reply says the shop will check, confirm, send or get back (the code checks the words too: rules.promises_follow_up)
     not_answered: tuple[Any, ...] = ()   # COULD_NOT_ANSWER: the questions of this message the facts do not answer, as the model named them (app/not_answered/questions.keep checks them)
+    money_hold: bool = False   # the reply states a price, every amount of it one the owner wrote or saved: kept, but held for the owner (asked_about_money, 29 Dec 2026)
 
 
 class Drafter(Protocol):
@@ -105,6 +118,7 @@ def build_prompt(context: dict[str, Any], language: Language) -> tuple[str, str]
             *([str(context["employee"])] if context.get("employee") else []),   # the AI employee that answers: its words, below the rules above and never over them
             f"You are ONLY the assistant of {business} for its products, enquiries, visits and orders (a task-specific business assistant, never a general assistant: WhatsApp's rules). If the customer asks for anything else "
             "(general knowledge, writing, homework, advice, jokes, other businesses), say in one short sentence that you can only help with this business's products and visits, and that you will ask the owner if they need more.",
+            HAVE,
             QUALIFY,
             KNOWN,
             facts,
@@ -150,33 +164,65 @@ def _first_object(raw: str) -> Any:
 _JSON = re.compile(r"\{.*\}", re.DOTALL)
 
 
-def parse(raw: str, language: Language) -> Draft | None:
+# why an answer of the model is not used: closed words, logged and kept in the skip note (never a word of the customer or of the model)
+REFUSED = ("no_json", "confidence", "length", "gloss", "language", "link", "questions", "amount")
+# what the model is told when it is asked once more (29 Dec 2026): the reason, in fixed words
+RETRY_HINTS = {
+    "no_json": "Your previous answer was not a JSON object. Answer with ONLY the JSON object asked for.",
+    "confidence": "Your previous answer had no number for confidence. Answer with ONLY the JSON object, confidence a number from 0 to 1.",
+    "length": "Your previous reply was empty or too long. Write a short reply of one to three sentences.",
+    "gloss": "Your previous answer had no English gloss. Put the meaning of the reply in English in gloss_en.",
+    "language": "Your previous reply was not in the customer's language. Write the reply in the customer's language and in the letters they used, or in that language's own script.",
+    "link": "Your previous reply contained a link. Write the reply without any link or web address.",
+    "questions": "Your previous reply asked too many questions. Ask at most one or two questions.",
+    "amount": "Your previous reply contained an amount of money. Do not write any price, amount or number of rupees; the owner answers prices.",
+}
+
+
+def parse(raw: str, language: Language, also: Language | None = None) -> Draft | None:
     """The model's answer as a Draft, or None when it is not valid, not in the customer's language, too long, empty, or holds a link or an amount."""
+    return parse_why(raw, language, also)[0]
+
+
+def parse_why(raw: str, language: Language, also: Language | None = None, allowed: frozenset[int] = frozenset()) -> tuple[Draft | None, str | None]:
+    """(the Draft, None), or (None, why) with why one of REFUSED. `also`: a customer who writes Telugu, Hindi or Kannada in English letters ("price entha andi") may be answered in English
+    letters or in that language's own script; the Draft then carries the language it was written in."""
     from app.assistant.runner import draft_amounts
 
     found = _JSON.search(raw)
     if found is None:
-        return None
+        return None, "no_json"
     try:
         data = json.loads(found.group(0))
     except ValueError:
-        return None
+        return None, "no_json"
+    if not isinstance(data, dict):
+        return None, "no_json"
     text = speakable.without_labels(str(data.get("text") or ""), channel="draft", curly_only=True).strip()   # a {label} is never in a customer's message (2 Dec 2026)
     gloss = speakable.without_labels(str(data.get("gloss_en") or ""), channel="draft", curly_only=True).strip()
     try:
         confidence = float(data.get("confidence", 0))
     except (TypeError, ValueError):
-        return None
+        return None, "confidence"
     from app.autoreply.rules import MAX_REPLY_CHARS
 
-    if not 2 <= len(text) <= MAX_REPLY_CHARS or len(gloss) < 2 or not reply_matches(text, language) or re.search(r"https?://|www\.", text, re.IGNORECASE):
-        return None
+    if not 2 <= len(text) <= MAX_REPLY_CHARS:
+        return None, "length"
+    if len(gloss) < 2:
+        return None, "gloss"
+    if not reply_matches(text, language):
+        if also is None or not reply_matches(text, also):
+            return None, "language"
+        language = also   # a Telugu (Hindi, Kannada) reply in its own script to the same language in English letters: a good answer
+    if re.search(r"https?://|www\.", text, re.IGNORECASE):
+        return None, "link"
     if text.count("?") + text.count("？") > 3:
-        return None   # the rule is one or two questions; a list of questions is not a reply
-    if draft_amounts(text):
-        return None   # an amount is never written by the model; the question is handed to the Owner by the rules (asks_about_money)
+        return None, "questions"   # the rule is one or two questions; a list of questions is not a reply
+    said = draft_amounts(text)
+    if said and not (allowed and set(said) <= allowed):
+        return None, "amount"   # an amount is never written by the model by itself; one the owner did not write or save is never kept
     return Draft(text, language, gloss[:1500], max(0.0, min(1.0, confidence)), bool(data.get("wants_person")), _product(data.get("interested_in")), data.get("promises") is True,
-                 tuple(asked) if isinstance(asked := data.get("not_answered"), list) else ())
+                 tuple(asked) if isinstance(asked := data.get("not_answered"), list) else (), money_hold=bool(said)), None
 
 
 def _product(value: Any) -> str | None:
@@ -194,6 +240,7 @@ def _product(value: Any) -> str | None:
 class AnthropicDrafter:
     def __init__(self, key: str, model: str, *, client: httpx.Client | None = None, max_tokens: int = 400, usage: UsageRecorder | None = None) -> None:
         self._key, self._model, self._max_tokens = key, model, max_tokens
+        self.why: str | None = None   # why the last draft is None: one of REFUSED, or "unreachable"
         self._usage = usage   # what the replies cost us, per business (the provider usage ledger); None: not recorded
         self._spent = (0, 0)   # tokens in and out of the draft being made
         self._stopped = ""   # why the last answer ended, in the API's word
@@ -250,10 +297,25 @@ class AnthropicDrafter:
         record_best_effort(self._usage, tenant, [UsageLine("anthropic", unit, n, "auto_reply", ref) for unit, n in zip(("token_in", "token_out"), self._spent, strict=True)])
 
     def _draft(self, context: dict[str, Any]) -> Draft | None:
-        language = detect_language(str(context.get("text", "")))
+        """One reply; an answer that cannot be used is asked for ONCE more, with the reason in fixed words (both calls are counted). `self.why` keeps the last reason (REFUSED, or "unreachable")."""
+        text = str(context.get("text", ""))
+        language = detect_language(text)
+        roman = detect_owner_language(text) if language == "en" else language
+        also = roman if roman in ("te", "hi", "kn") and roman != language else None   # Tenglish, Hinglish, Kanglish
         system, user = build_prompt(context, language)
-        raw = self._ask(system, user, self._max_tokens + (300 if context.get("keep_questions") else 0))
-        return None if raw is None else parse(raw, language)
+        tokens = self._max_tokens + (300 if context.get("keep_questions") else 0)
+        for attempt in range(2):
+            raw = self._ask(system, user if attempt == 0 else f"{user}\n\n{RETRY_HINTS[str(self.why)]}", tokens)
+            if raw is None:
+                self.why = "unreachable"
+                return None
+            made, why = parse_why(raw, language, also, frozenset(int(a) for a in context.get("allowed_amounts") or () if isinstance(a, int)))
+            if made is not None:
+                self.why = None
+                return made
+            self.why = why
+            logger.warning("autoreply: the model's answer is not used (%s)%s", why, "" if attempt == 0 else ", also the second time")
+        return None
 
     def _ask(self, system: str, user: str, max_tokens: int, schema: dict[str, Any] | None = None) -> str | None:
         """One call, no tools: the words of the answer, or None. `schema`: the answer is JSON of this shape; a model or an API that does not take that is asked without it."""

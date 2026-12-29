@@ -25,13 +25,13 @@ CONTEXT = {"business": "Sri Lakshmi Silks", "assistant_name": "Priya", "customer
 
 
 LAST_RAW: list[str] = [""]
-_parse = drafter_module.parse
+_parse = drafter_module.parse_why
 
 
-def _spy(raw: str, language: Any) -> Any:
+def _spy(raw: str, language: Any, also: Any = None, allowed: Any = frozenset()) -> Any:
     """Keeps the model's last raw answer, so a reply the parser refused can be read in the log (the cases are made-up customers; nothing real goes through here)."""
     LAST_RAW[0] = raw
-    return _parse(raw, language)
+    return _parse(raw, language, also, allowed)
 
 
 def load_cases() -> list[dict[str, Any]]:
@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     if not key:
         print("ANTHROPIC_API_KEY is not set: this eval spends model tokens and takes the key from the environment only (the Cloud Run job binds it from Secret Manager).")
         return 2
-    drafter_module.parse = _spy
+    drafter_module.parse_why = _spy
     drafter = AnthropicDrafter(key, args.model)
     wanted = {x for x in args.only.split(",") if x}
     failed = ran = 0
