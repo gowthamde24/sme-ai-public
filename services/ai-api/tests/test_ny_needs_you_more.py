@@ -55,6 +55,8 @@ def test_no_payment_method_at_meta_is_one_plain_item_that_opens_the_whatsapp_set
     item = needs_item(row("whatsapp_payment_needed", "payment", None, "whatsapp", customer=None))
     assert item.customer == "WhatsApp" and item.target.type == "whatsapp" and item.amount_paise is None
     assert item.summary.startswith("WhatsApp cannot start conversations: your account at Meta has no payment method.")
+    replies = needs_item(row("whatsapp_payment_needed", "payment_replies", None, "whatsapp", customer=None))   # 29 Dec 2026: replies inside the 24 hours are refused too
+    assert replies.summary == "WhatsApp is not delivering your messages. Add a payment method at Meta." and replies.target.type == "whatsapp"
 
 
 def test_paused_automatic_replies_are_one_plain_item_that_opens_the_chats() -> None:

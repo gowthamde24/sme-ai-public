@@ -37,7 +37,7 @@ export const OUT_TONE = { waiting: "amber", queued: "info", sent: "green", deliv
 
 /** The closed words the API gives for why a delivery failed or a send failed (kept to letters and underscores); anything else is the generic sentence. */
 export const DELIVERY_ERRORS = ["window_closed", "unreachable", "not_delivered_health", "rate_limited", "spam_limited", "opted_out_marketing", "token_expired", "other_error"] as const;
-export const FAILURE_CODES = ["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured"] as const;
+export const FAILURE_CODES = ["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured", "payment_needed"] as const;
 export function failureWord(m: Pick<ThreadItem, "delivery_error" | "failure_code">, t: Say): string | null {
   if (m.delivery_error) return (DELIVERY_ERRORS as readonly string[]).includes(m.delivery_error) ? t(`wa.derr.${m.delivery_error}`) : t("wa.derr.other_error");
   if (m.failure_code) return (FAILURE_CODES as readonly string[]).includes(m.failure_code) ? t(`wa.fcode.${m.failure_code}`) : t("wa.derr.other_error");

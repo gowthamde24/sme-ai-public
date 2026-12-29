@@ -353,6 +353,7 @@ class OutboxMessageOut(_Strict):
             "recipient_unreachable",
             "rate_limited",
             "not_configured",
+            "payment_needed",
         ]
         | None
     )

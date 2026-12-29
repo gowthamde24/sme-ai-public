@@ -118,6 +118,8 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
         return "Add your prices so the phone assistant can answer them: a price on each item, or a price list. Until then it tells callers the team will call back."
     if kind == "indiamart_key_expired":
         return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Connectors page."
+    if kind == "whatsapp_payment_needed" and ref == "payment_replies":
+        return "WhatsApp is not delivering your messages. Add a payment method at Meta."
     if kind == "whatsapp_payment_needed":
         return "WhatsApp cannot start conversations: your account at Meta has no payment method. Add one there, then send a message again."
     if kind == "auto_replies_paused" and ref == "away_message":

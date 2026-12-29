@@ -70,7 +70,7 @@ describe("parsing the outbox as the API sends it", () => {
   ])("a message with %s = %j is a contract error", (key, value) => {
     expect(() => parseOutboxMessage({ ...PRICE_JSON, [key]: value })).toThrow(ApiContractError);
   });
-  it.each(["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured"])("a failed message with %s is read as failed with that word (review of #1716: never a broken row)", (code) => {
+  it.each(["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured", "payment_needed"])("a failed message with %s is read as failed with that word (review of #1716: never a broken row)", (code) => {
     expect(parseOutboxMessage({ ...PRICE_JSON, status: "failed", reason: "send_failed", failure_code: code })).toMatchObject({ status: "failed", failure_code: code });
   });
   it("a failure word this screen does not know yet is still a failure ('other'), never a contract error", () => {

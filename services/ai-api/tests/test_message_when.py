@@ -281,6 +281,14 @@ def test_the_words_are_complete_in_four_languages() -> None:
     assert set(mw._GROUP.values()) | {"other"} == set(mw.WHY["en"])
 
 
+def test_no_payment_method_at_meta_is_said_as_in_the_chat() -> None:
+    from app.whatsapp import not_sent
+
+    what, step, _ = not_sent.FAILURE["payment_needed"]
+    assert mw.why("payment_needed", "en") == f"{what} {step}"
+    assert all("24" not in mw.why("payment_needed", lang) and mw.why("payment_needed", lang) != mw.why("something_new", lang) for lang in ("en", "te", "hi", "kn"))
+
+
 def test_the_owners_two_sentences_one_after_the_other() -> None:
     box = FakeOutbox(status="needs_approval")
     box.night_until = next_nine()

@@ -3,6 +3,8 @@
 --   A structure, grants, RLS, module    B settings    C voices and choices    D the disclosure    E a campaign's switch and its approval    F the preview and the fair-use ledger    G the worker's plan and record    H guards
 begin;
 select no_plan();
+-- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 523); this file is about everything else, with words of its own
+create or replace function app.campaign_words_fit(p_text text, p_body text) returns boolean language sql immutable set search_path = '' as $$ select true $$;
 -- setup calls that return a value are wrapped in q() so no row of theirs reaches the TAP stream (a bare `ok` line would be read as a test)
 create function pg_temp.q(p_value anyelement) returns void language plpgsql as $$ begin end $$;
 select tests.seed_two_tenants();

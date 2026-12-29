@@ -115,7 +115,7 @@ describe("leads waiting for calls", () => {
     expect(h).toHaveTextContent("12 leads waiting for calls · Add credits");
     expect(within(h).getByRole("link", { name: "Add credits" })).toHaveAttribute("href", "/h");
     expect(screen.getByText(/start again by themselves after you add credits or when the new month begins/)).toBeInTheDocument();
-    expect(screen.getByText(/Leads are still captured, and free WhatsApp replies within 24 hours carry on/)).toBeInTheDocument();
+    expect(screen.getByText(/Leads are still captured, and WhatsApp replies within 24 hours carry on/)).toBeInTheDocument();
   });
   it("one lead; nothing at all when none wait", () => {
     render(<WaitingCard words={words} waiting={1} href="/h" canBuy={false} />);

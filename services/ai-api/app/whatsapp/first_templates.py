@@ -13,24 +13,30 @@ from typing import Any
 PATH = Path(__file__).parent / "data" / "first_templates.json"
 LANGUAGES = ("en", "te", "hi", "kn")
 SAMPLES = ("Ravi", "Sri Lakshmi Silks")   # Meta's review samples for {{1}} (the customer's first name) and {{2}} (the business name)
+SAMPLE_VISIT = "Sat 04 Jan, 05:30 PM"     # Meta's review sample for {{3}}: a visit's day and time, in the shape the database fills it (app.wa_visit_label)
+SAMPLE_LABEL = "Silk sarees"              # ... except where {{3}} is a short label: an offer (its collection or occasion); our own templates name theirs (`sample3`)
 NAMESPACE = uuid.UUID("0f6a3c1e-7d2b-4e58-9a14-5b8c2d3e6f70")
 
 
 OPT_OUT_PAYLOAD = "marketing_stop"   # the payload a tap on the marketing opt-out button comes back with (we send it with the message; Meta returns it in the webhook)
 
 
-def sample_values(body: str, name: str | None = None) -> list[str]:
-    """The sample values sent with a template to Meta (its `example`): one per variable. A body with two or more variables is a structured one (name, business, and for an offer a short label whose sample the template data names);
-    an older single-variable body keeps its one sample."""
-    count = len(set(re.findall(r"\{\{(\d)\}\}", body)))
-    second = next((str(t["sample2"]) for t in load() if t["name"] == name and t.get("sample2")), SAMPLES[1])   # visit_booked: the business and its address on one line
-    third = next((str(t["sample3"]) for t in load() if t["name"] == name and t.get("sample3")), "sample")
-    return [SAMPLES[0], second, third, *["sample"] * 6][:count] if count >= 2 else ["a sample message"]
+def sample_values(body: str, name: str | None = None, purpose: str | None = None) -> list[str]:
+    """The sample values sent with a template to Meta (its `example`): one per variable, by the variable's number, as the database fills them when it is sent: {{1}} a first name, {{2}} a business name,
+    {{3}} a visit's day and time (a short label for an offer). Our own templates may name their own second and third sample (visit_booked: the business and its address on one line; continue_chat: what was asked about).
+    Meta reads the sentence with these values, so a template a business wrote itself never says "Hello a sample message" (29 Dec 2026)."""
+    ours = next((t for t in load() if t["name"] == name), {})
+    samples = {
+        "1": SAMPLES[0],
+        "2": str(ours.get("sample2") or SAMPLES[1]),
+        "3": str(ours.get("sample3") or (SAMPLE_LABEL if purpose == "offer" else SAMPLE_VISIT)),
+    }
+    return [samples.get(n, "sample") for n in sorted(set(re.findall(r"\{\{(\d)\}\}", body)))]   # {{4}} and up: the database refuses such a body
 
 
 def meta_components(template: dict[str, Any]) -> list[dict[str, Any]]:
     """What Meta is sent for a template: its BODY with the sample values and, for a marketing template, the quick-reply opt-out button (Meta's own marketing opt-out)."""
-    components: list[dict[str, Any]] = [{"type": "BODY", "text": template["body"], "example": {"body_text": [sample_values(str(template["body"]), str(template.get("name") or ""))]}}]
+    components: list[dict[str, Any]] = [{"type": "BODY", "text": template["body"], "example": {"body_text": [sample_values(str(template["body"]), str(template.get("name") or ""), str(template.get("purpose") or ""))]}}]
     label = template.get("opt_out_label")
     if isinstance(label, str) and label:
         components.append({"type": "BUTTONS", "buttons": [{"type": "QUICK_REPLY", "text": label}]})
