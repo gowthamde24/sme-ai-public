@@ -59,7 +59,7 @@ export function rupees(paise: number): string {
 }
 /** What the person types ("1450", "1,450", "₹1,450.50") as whole paise, or null when it is not an amount of at least ₹1. */
 export function parseRupees(text: string): number | null {
-  const g = text.replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  const g = text.replace(/(\d)\s+(?=\d)/g, "$1,").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
   const t = g.replace(/,/g, "");
   if (!/^(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d*)?$/.test(g) || !/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null; // a comma only in a grouping place
   const paise = Math.round(Number(t) * 100);

@@ -100,3 +100,42 @@ describe("the paise of every typed amount are exact (the decimals are rounded, n
     for (const [t, p] of [["0.29", 29], ["4500.50", 450050], ["999999999999.99", 99999999999999], ["1,00,000.07", 10000007], ["12", 1200], ["12.5", 1250], ["7.", null]] as const) expect(rupeesToPaise(t, 1e15), t).toBe(p);
   });
 });
+
+/** Review of batch 3, 29 Dec 2026: "500 1000" was read as 50,01,000: a space between digits counts only in a grouping place, like a comma. */
+describe("a space inside a number is a grouping place or an error", () => {
+  const spaced: [string, (t: string) => number | null | undefined][] = [
+    ["rupeesToPaise", rupeesToPaise],
+    ["list prices", parseRupees],
+    ["catalogue", catalogueRupees],
+    ["what you sell", rupeesOf],
+    ["top-up", topupRupees],
+    ["guided", (t) => rupeesTyped(t)],
+    ["staff invoices", parseAmount],
+    ["goodwill", parseGoodwill],
+  ];
+  for (const [name, read] of spaced) {
+    it(name, () => {
+      const plain = read("1,000");
+      expect(plain).not.toBeNull();
+      for (const typed of ["1 000", "Rs 1 000", "1 000/-"]) expect(read(typed), typed).toBe(plain);
+      for (const bad of ["500 1000", "1 0", "10 00", "4 5", "1 2345"]) expect(read(bad) ?? null, bad).toBeNull();
+    });
+  }
+  it("the Indian grouping with spaces is read too", () => {
+    expect(rupeesToPaise("1 00 000")).toBe(10000000);
+    expect(rupeesToPaise("12 34 567.50")).toBe(123456750);
+  });
+});
+
+describe("the lead import cost: nothing typed is 'no cost'; 'Rs' or '/-' alone is a slip", () => {
+  it("empty is undefined, a bare sign is refused, a real cost is read", () => {
+    expect(importCost("")).toBeUndefined();
+    expect(importCost("   ")).toBeUndefined();
+    expect(importCost("Rs")).toBeNull();
+    expect(importCost("Rs.")).toBeNull();
+    expect(importCost("/-")).toBeNull();
+    expect(importCost("₹")).toBeNull();
+    expect(importCost("Rs 12/-")).toBe(1200);
+  });
+});
+

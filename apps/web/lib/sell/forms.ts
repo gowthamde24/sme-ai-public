@@ -22,7 +22,7 @@ const trimmed = (s: string, max: number): string | null => {
 };
 /** Rupees typed as "8,500" or "8500.50" to paise (₹1 to ₹10,00,000, the catalogue's own limits), or null. */
 export function rupeesOf(text: string): number | null {
-  const g = text.replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  const g = text.replace(/(\d)\s+(?=\d)/g, "$1,").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
   const t = g.replace(/,/g, "");
   if (!GROUPED.test(g) || !/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
   const p = Math.round(Number(t) * 100);

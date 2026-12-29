@@ -305,8 +305,27 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
   });
   it("design/live.css: between 768 and 1100 px the language control is only its globe, so the avatar keeps its place", () => {
     const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
-    expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1100px\) \{\s*header select\[data-lang-names\] \{[^}]*width: 2\.75rem;[^}]*color: transparent;/);
+    expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1100px\) \{\s*header select \{[^}]*width: 2\.75rem;[^}]*color: transparent;/);
+    expect(css).toMatch(/header select option \{\s*color: var\(--v2-ink, CanvasText\);/);
     expect(css).toMatch(/header \[data-top="search"\] kbd \{\s*display: none;/);
   });
 });
 
+describe("the 768 px rules find the controls they are written for", () => {
+  it("the selector of the globe rule matches the rendered language select of the top bar (and its options)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { LangSelect } = await import("@/components/v2/controls/LangSelect");
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    const block = css.slice(css.indexOf("@media (min-width: 768px) and (max-width: 1100px)"));
+    const selectors = [...block.matchAll(/\n  ([a-z][^{\n]*?) \{/g)].map((m) => m[1]);
+    expect(selectors).toContain("header select");
+    expect(selectors).toContain("header select option");
+    const { container } = render(<header><LangSelect lang="en" label="Language" className="x" /></header>);
+    const select = container.querySelector("select") as HTMLSelectElement;
+    expect(select.matches("header select")).toBe(true);
+    expect(select.querySelector("option")?.matches("header select option")).toBe(true);
+    // the search badge rule: the real search button carries data-top="search" and a kbd
+    expect(css).toContain('header [data-top="search"] kbd');
+  });
+});

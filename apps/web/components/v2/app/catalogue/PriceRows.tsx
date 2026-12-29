@@ -30,7 +30,7 @@ const mergeQuotes = (a: QuotesInfo | null, b: QuotesInfo, touched: readonly stri
   if (!a) return b;
   const gone = new Set(touched);
   const kept = a.quotesMissing.filter((m) => !gone.has(m.id));
-  return { quotesUpdated: a.quotesUpdated || b.quotesUpdated, quotesReason: a.quotesReason === "quotes_off" || b.quotesReason === "quotes_off" ? "quotes_off" : (b.quotesReason ?? a.quotesReason), quotesMissing: [...kept, ...b.quotesMissing] };
+  return { quotesUpdated: a.quotesUpdated || b.quotesUpdated, quotesReason: a.quotesReason === "quotes_off" || b.quotesReason === "quotes_off" ? "quotes_off" : b.quotesReason, quotesMissing: [...kept, ...b.quotesMissing] };
 };
 const EMPTY = { prices: {} as Record<string, string>, fields: {} as Record<string, ItemFields> };
 
@@ -101,21 +101,9 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
   useLeaveWarning(total > 0 && !busy);
   const shown = only ? items.filter((i) => baseOf(i) === "") : items;
 
-  /** What the quote store said, in plain words: nothing when the business has no quotes, what is still missing, or that new quotes use the prices. */
+  /** What the quote store said, in plain words: nothing when the business has no quotes, what is missing, or that new quotes use the prices. The answer is shown AS IT IS: the server's fresh answer is never filtered against the rows of before the save. */
   function quotesSentence(q: QuotesInfo): string {
     if (q.quotesReason === "quotes_off") return "";
-    // what is still missing NOW: an item that has its quantity, its GST answer or its price since is not named any more
-    const still = (id: string, w: string): boolean => {
-      const it = items.find((x) => x.id === id);
-      const f = it ? fieldsOf(it) : undefined;
-      if (!it) return true;
-      if (w === "min_qty") return !f || f.minQty === null;
-      if (w === "gst" || w === "gst_included") return !f || !(f.gstBps !== null && (f.gstIncluded !== null || f.gstBps === 0));
-      if (w === "price") return baseOf(it) === "";
-      return true;
-    };
-    const live = { ...q, quotesMissing: q.quotesMissing.map((m) => ({ ...m, missing: m.missing.filter((w) => still(m.id, w)) })).filter((m) => m.missing.length > 0) };
-    q = live;
     const n = (w: string[]) => q.quotesMissing.filter((m) => m.missing.some((x) => w.includes(x))).length;
     const parts = [
       [n(["min_qty"]), "pl.rows.q.minqty"],
@@ -128,6 +116,25 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
     // "New quotes use these prices" only when nothing is missing
     return q.quotesUpdated || q.quotesReason === "unchanged" ? t("pl.rows.q.follow") : "";
   }
+
+  /**
+   * The answer of EARLIER presses, kept: without the items this press touched (its own answer replaces them), and only what is still missing now: an item that has its quantity, its GST answer or its price since, or is gone from the list, is dropped.
+   * Only this carried part is checked against the rows; never the fresh answer of the press (the server knows better than the row values from before the save).
+   */
+  const carriedLive = (c: QuotesInfo | null, touched: readonly string[]): QuotesInfo | null => {
+    if (!c) return null;
+    const gone = new Set(touched);
+    const still = (id: string, w: string): boolean => {
+      const it = items.find((x) => x.id === id);
+      if (!it) return false;
+      const f = fieldsOf(it);
+      if (w === "min_qty") return !f || f.minQty === null;
+      if (w === "gst" || w === "gst_included") return !f || !(f.gstBps !== null && (f.gstIncluded !== null || f.gstBps === 0));
+      if (w === "price") return baseOf(it) === "";
+      return true;
+    };
+    return { ...c, quotesMissing: c.quotesMissing.filter((m) => !gone.has(m.id)).map((m) => ({ ...m, missing: m.missing.filter((w) => still(m.id, w)) })).filter((m) => m.missing.length > 0) };
+  };
 
   /** Saves `rows` in calls of at most 100, each call with its own id kept for this exact set (a second press after a lost answer replays); returns the last answer's quotes info, or null when something stopped. */
   async function saveRows(rows: ({ id: string; price_paise: number } | FieldRowIn)[], fields: boolean, ref: React.MutableRefObject<{ key: string; ids: string[]; done: number } | null>, onPart: (part: typeof rows) => void): Promise<QuotesInfo | null> {
@@ -166,6 +173,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
     setBusy(true);
     setMsg(null);
     setMarks({});
+    const earlier = carry.current; // what earlier presses said
     let savedN = 0; // prices saved
     let fieldN = 0; // rows whose GST or smallest quantity were saved
     let q: QuotesInfo | null = null;
@@ -177,7 +185,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
         setTyped((v) => Object.fromEntries(Object.entries(v).filter(([id]) => !(part as typeof rows).some((r) => r.id === id))));
       });
       if (q === null) return setBusy(false);
-      carry.current = mergeQuotes(carry.current, q, rows.map((r) => r.id)); // kept across presses: a failed second call must not make the next press forget this answer
+      carry.current = mergeQuotes(carriedLive(earlier, rows.map((r) => r.id)), q, rows.map((r) => r.id)); // kept across presses: a failed second call must not make the next press forget this answer
     }
     if (patches.length > 0) {
       const rows = patches.map((p) => p.row);
@@ -201,15 +209,17 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
         // ...with the reason the second call gave (and the Open Security button for a two-step refusal); a refusal of the rows says no more than "not saved yet"
         if (savedN > 0) {
           const why = lastError.current;
-          setMsg({ ok: false, text: `${t("pl.rows.partial")}${why === "refused" ? "" : ` ${t(`pl.rows.err.${why}` as "pl.rows.err.down")}`}`, mfa: why === "mfa" });
+          setMsg({ ok: false, text: t(why === "refused" ? "pl.rows.partial" : (`pl.rows.partial.${why}` as "pl.rows.partial.down")), mfa: why === "mfa" });
         }
         return setBusy(false);
       }
       q = mergeQuotes(q, q2, rows.map((r) => r.id));
-      carry.current = mergeQuotes(carry.current, q2, rows.map((r) => r.id));
     }
-    // the answer of this press joined with what earlier presses said about items this press did not touch
-    const sentence = q ? quotesSentence(carry.current ?? q) : "";
+    // the answer of this press as the server gave it, joined with what EARLIER presses said about items this press did not touch (and that are still missing)
+    const touchedAll = [...changed.map((i) => i.id), ...patches.map((p) => p.row.id)];
+    const all = q ? mergeQuotes(carriedLive(earlier, touchedAll), q, touchedAll) : carriedLive(earlier, touchedAll);
+    carry.current = all;
+    const sentence = all ? quotesSentence(all) : "";
     const lead = savedN === 0 ? t("pl.rows.saved.fields") : savedN === 1 ? t("pl.rows.saved.one") : t("pl.rows.saved", { n: savedN });
     setMsg({ ok: true, text: `${lead}${savedN > 0 && fieldN > 0 ? ` ${t("pl.rows.saved.fields2")}` : ""}${sentence ? ` ${sentence}` : ""}` });
     setBusy(false);
@@ -232,7 +242,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
       return { ...cur, fields };
     }));
     if (q) {
-      carry.current = mergeQuotes(carry.current, q, rows.map((r) => r.id));
+      carry.current = mergeQuotes(carriedLive(carry.current, rows.map((r) => r.id)), q, rows.map((r) => r.id));
       const sentence = quotesSentence(carry.current);
       setMsg({ ok: true, text: `${t("pl.rows.bulk.done", { n: rows.length })}${sentence ? ` ${sentence}` : ""}` });
     }

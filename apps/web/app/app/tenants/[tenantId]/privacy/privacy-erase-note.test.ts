@@ -19,7 +19,10 @@ describe("erasing one contact or one child", () => {
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(page.indexOf("<ExecuteForm words={words}"));
   });
-  it("the education text says the business can no longer message the parents, in the help and in the confirmation", () => {
-    for (const k of ["edu.sd.erase.help", "edu.sd.erase.body"] as const) expect(app[k].en).toContain("Your business can no longer message the parents about this child.");
+  it("the education text says what really stops and what stays (student_erase removes the name and the admission number only), in the help and in the confirmation", () => {
+    for (const k of ["edu.sd.erase.help", "edu.sd.erase.body"] as const) {
+      expect(app[k].en).toContain("Fee reminders and class notices for this child stop. The parents stay in your contacts.");
+      expect(app[k].en).not.toMatch(/can no longer message the parents/);
+    }
   });
 });
