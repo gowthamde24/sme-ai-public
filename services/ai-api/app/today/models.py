@@ -97,6 +97,7 @@ class NeedsYouItem(_Out):
         "reply_free_used_add_credits",
         "reply_credits_low",
         "reply_credits_empty",
+        "reply_paid_from_first",
         # 26 Nov 2026 (migration 20261231992500): an extra line's monthly renewal could not be paid (grace days, or paused); the item opens the top-up page (target billing)
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled

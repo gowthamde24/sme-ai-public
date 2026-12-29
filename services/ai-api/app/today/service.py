@@ -81,6 +81,7 @@ _REPLY_PRICE = {   # what an automatic WhatsApp reply costs (docs/contracts/repl
     "reply_free_used_add_credits": "Your {free} free automatic replies this month are used and you have {wallet} credits. Add credits, or your customers' messages wait for you.",
     "reply_credits_low": "Your credits are almost used up: {wallet} are left. Automatic replies and calls use them. Add credits so they do not stop.",
     "reply_credits_empty": "Your credits are used up, so the assistant does not answer on WhatsApp by itself. Your customers' messages wait for you. Add credits and it answers again.",
+    "reply_paid_from_first": "Automatic WhatsApp replies cost {price} credits per 100, taken from your credits. You have {wallet} credits. With a phone number from us, 300 replies a month are free.",
 }
 
 

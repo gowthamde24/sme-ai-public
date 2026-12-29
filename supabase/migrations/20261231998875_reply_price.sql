@@ -7,14 +7,18 @@
 --   Not: held drafts, approved drafts, what a person typed, templates, campaigns, the away message, a visit's booking / move / cancel / confirmation / reminder, photos after a call.
 --   WhatsApp says later that it could not be delivered: the reply is taken out of the count and what it cost goes back to the wallet (a 'refund' lot).
 -- THE MONTH (pricing.reply_months). It is opened by the first counted reply and stays as it was opened: until the paid month of the oldest paid number ends, or, without a number, until the 1st of the next month in India.
---   Free = 300 x the most paid numbers the shop had in that month. So it is never less than the shop paid for: a number that ends in the middle keeps its free replies until the month is over, a number that is bought opens a new
---   month at once, days of grace count as paid, and a number renewed late starts a new month when it is paid. Switched on in the middle of a month: the full free amount for what is left of it.
+--   Free = 300 x the most paid numbers the shop had in that month. So it is never less than the shop paid for: a number that ends in the middle keeps its free replies until the month is over. The first number a shop buys opens a new month at once.
+--   Only replies that took a FREE place are held against that amount (reply_months.free_used), so one number more is always 300 more free replies from that moment, however many were charged before; what was charged stays charged.
+--   Days of grace count as paid: the first reply in them opens the number's next month, and that month stays until its end, also when the rent is paid late (no second new month) or never. Renewed after it: a new month at once.
+--   Switched on in the middle of a month: the full free amount for what is left of it.
 -- THE LEDGER. One row in pricing.usage per charged reply (kind 'auto_reply', ref = the message id: the primary key makes a second charge impossible), through pricing.spend_whole: whole or not at all, never a debt.
 --   No block of 100: a block would have to be paid ahead or rounded. The statement shows one line a day.
 -- NO CREDITS. When the free replies are used and the wallet does not hold one reply's price, the shop's messages are not handed to the worker: no model is asked. They stay in the chat for a person, and are not answered late in a burst
 --   (written down as 'credits used up' after three minutes, as 998850 does for a shop that may not send). A reply that was already on its way goes out and is not charged.
--- NOTICES. Today's Needs you, one card at a time: reply_free_80, reply_free_used, reply_free_used_add_credits, reply_credits_low, reply_credits_empty. "Low" is the threshold of the low-balance notice that is there; its card
---   (credits_low) stands back while one of the last three shows. The message of the low balance to the shop's own channels (notify_scan_low_balance) is not changed.
+--   A shop whose replies all wait for its approval (automatic sending off) is not touched: those are free, so the assistant goes on drafting, and no card about the price shows.
+-- NOTICES. Today's Needs you, one card at a time: reply_free_80, reply_free_used, reply_free_used_add_credits, reply_credits_low, reply_credits_empty, and for a shop without a paid number
+--   reply_paid_from_first (7 days). "Low" is the threshold of the low-balance notice that is there; its card
+--   (credits_low) stands back while one of add_credits, low or empty shows. The message of the low balance to the shop's own channels (notify_scan_low_balance) is not changed.
 -- Billing-exempt: counted, never charged, never stopped, no notice.
 -- WAY BACK: select app.operator_set_reply_price(false); nothing is counted, charged, stopped or shown any more. The tables are additive.
 
@@ -41,6 +45,7 @@ create table pricing.reply_months (
   ends_at       timestamptz not null,
   numbers       integer not null check (numbers >= 0),
   used          integer not null default 0 check (used >= 0),
+  free_used     integer not null default 0 check (free_used >= 0),
   charged_paise bigint not null default 0 check (charged_paise >= 0),
   told_80_at    timestamptz,
   told_100_at   timestamptz,
@@ -57,6 +62,8 @@ create table pricing.auto_replies (
   at            timestamptz not null,
   foreign key (tenant_id, month_start) references pricing.reply_months (tenant_id, starts_at) on delete restrict
 );
+comment on column pricing.reply_months.used is 'All replies that counted this month, free and paid.';
+comment on column pricing.reply_months.free_used is 'Those that took a free place: only these are held against numbers x reply_free_per_number.';
 comment on table pricing.auto_replies is 'One row per automatic reply that counted: the message id, never its words or its customer. No client role reads or writes it.';
 comment on column pricing.auto_replies.state is 'SAFE: a closed word (unpaid = went out when the wallet was empty; returned = WhatsApp did not deliver it). CLEAN-EXEMPT: closed CHECK list';
 create index auto_replies_month_idx on pricing.auto_replies (tenant_id, month_start, state, at);
@@ -100,6 +107,7 @@ begin
   m.ends_at := case when v_numbers > 0 then v_end else (date_trunc('month', v_now at time zone 'Asia/Kolkata') + interval '1 month') at time zone 'Asia/Kolkata' end;
   m.numbers := v_numbers;
   m.used := 0;
+  m.free_used := 0;
   m.charged_paise := 0;
   return m;
 end $$;
@@ -111,7 +119,11 @@ $$ select exists (select 1 from public.tenants t where t.id = p_tenant and t.bil
 create function pricing.reply_low(p_tenant uuid) returns boolean language sql stable set search_path = '' as
 $$ select not pricing.is_exempt(p_tenant) and pricing.balance_of(p_tenant) < greatest(s.low_balance_minutes::bigint * (pricing.plan_of(p_tenant)).rate_paise_per_minute, s.reply_price_per_100_paise) from pricing.settings s $$;
 
--- true: the free replies are used and the wallet does not hold the price of one more
+-- can a reply go out without a person? With automatic sending off every draft waits for an approval, and approved drafts are free
+create function pricing.replies_go_alone(p_tenant uuid) returns boolean language sql stable set search_path = '' as
+$$ select coalesce((select o.auto_send_enabled from public.outbox_settings o where o.tenant_id = p_tenant), false) $$;
+
+-- true: replies go out by themselves, the free ones are used and the wallet does not hold the price of one more
 create function pricing.reply_stopped(p_tenant uuid) returns boolean language plpgsql stable set search_path = '' as
 $$
 declare
@@ -119,11 +131,12 @@ declare
   m pricing.reply_months;
 begin
   select * into s from pricing.settings;
-  if s.reply_price_since is null or s.reply_price_per_100_paise = 0 or pricing.balance_of(p_tenant) >= s.reply_price_per_100_paise / 100 or pricing.is_exempt(p_tenant) then
+  if s.reply_price_since is null or s.reply_price_per_100_paise = 0 or pricing.balance_of(p_tenant) >= s.reply_price_per_100_paise / 100 or pricing.is_exempt(p_tenant)
+     or not pricing.replies_go_alone(p_tenant) then
     return false;
   end if;
   m := pricing.reply_month(p_tenant);
-  return m.used >= m.numbers * s.reply_free_per_number;
+  return m.free_used >= m.numbers * s.reply_free_per_number;
 end $$;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ count one, take one back
@@ -139,6 +152,7 @@ declare
   v_free  integer;
   v_price integer;
   v_state text;
+  v_place integer;
 begin
   perform pricing.reply_lock(p_tenant);   -- two workers: one after the other, so the 300th is the 300th
   if exists (select 1 from pricing.auto_replies a where a.message_id = p_message) then
@@ -155,7 +169,7 @@ begin
   on conflict (tenant_id, starts_at) do update set
     ends_at = excluded.ends_at, numbers = excluded.numbers,
     told_80_at = case when excluded.numbers = x.numbers then x.told_80_at end, told_100_at = case when excluded.numbers = x.numbers then x.told_100_at end;   -- one number more: a new free amount, told again
-  if m.used < v_free or v_price = 0 then
+  if m.free_used < v_free or v_price = 0 then
     v_state := 'free';
   elsif pricing.is_exempt(p_tenant) then
     v_state := 'exempt';
@@ -165,11 +179,12 @@ begin
   else
     v_state := 'unpaid';   -- it was on its way when the wallet ran empty: a gift, never a debt
   end if;
+  v_place := case when v_state = 'free' then 1 else 0 end;
   insert into pricing.auto_replies (message_id, tenant_id, month_start, state, charged_paise, at) values (p_message, p_tenant, m.starts_at, v_state, case when v_state = 'charged' then v_price else 0 end, v_now);
   update pricing.reply_months x
-     set used = x.used + 1, charged_paise = x.charged_paise + case when v_state = 'charged' then v_price else 0 end,
-         told_80_at = coalesce(x.told_80_at, case when v_free > 0 and (x.used + 1)::bigint * 100 >= v_free::bigint * 80 then v_now end),
-         told_100_at = coalesce(x.told_100_at, case when v_free > 0 and x.used + 1 >= v_free then v_now end)
+     set used = x.used + 1, free_used = x.free_used + v_place, charged_paise = x.charged_paise + case when v_state = 'charged' then v_price else 0 end,
+         told_80_at = coalesce(x.told_80_at, case when v_free > 0 and (x.free_used + v_place)::bigint * 100 >= v_free::bigint * 80 then v_now end),
+         told_100_at = coalesce(x.told_100_at, case when v_free > 0 and x.free_used + v_place >= v_free then v_now end)
    where x.tenant_id = p_tenant and x.starts_at = m.starts_at;
 end $$;
 
@@ -195,7 +210,10 @@ begin
     update pricing.auto_replies set state = 'free', charged_paise = 0 where message_id = c.message_id;
   end if;
   update pricing.auto_replies set state = 'returned', charged_paise = 0 where message_id = a.message_id;
-  update pricing.reply_months x set used = greatest(x.used - 1, 0), charged_paise = greatest(x.charged_paise - coalesce(c.charged_paise, 0), 0) where x.tenant_id = p_tenant and x.starts_at = a.month_start;
+  update pricing.reply_months x   -- a free place is empty again only when no charged reply took it over
+     set used = greatest(x.used - 1, 0), free_used = greatest(x.free_used - case when a.state = 'free' and c.message_id is null then 1 else 0 end, 0),
+         charged_paise = greatest(x.charged_paise - coalesce(c.charged_paise, 0), 0)
+   where x.tenant_id = p_tenant and x.starts_at = a.month_start;
 end $$;
 
 -- is this message, just accepted by WhatsApp, an automatic reply that counts?
@@ -211,7 +229,7 @@ $$
                     and not exists (select 1 from public.store_visits v where v.tenant_id = m.tenant_id and v.lead_id = m.lead_id
                                       and (v.created_at between e.received_at and m.created_at or v.time_set_at between e.received_at and m.created_at or v.closed_at between e.received_at and m.created_at)))
 $$;
-revoke all on function pricing.paid_numbers(uuid), pricing.reply_month(uuid), pricing.is_exempt(uuid), pricing.reply_low(uuid), pricing.reply_stopped(uuid), pricing.reply_lock(uuid), pricing.reply_count(uuid, uuid),
+revoke all on function pricing.paid_numbers(uuid), pricing.reply_month(uuid), pricing.is_exempt(uuid), pricing.reply_low(uuid), pricing.replies_go_alone(uuid), pricing.reply_stopped(uuid), pricing.reply_lock(uuid), pricing.reply_count(uuid, uuid),
   pricing.reply_return(uuid, uuid), pricing.reply_counts(public.outbox_messages) from public, anon, authenticated, service_role;
 
 -- a fault in the counting never stops or repeats a customer's message: it is a warning in the log and a reply that was free
@@ -274,12 +292,28 @@ begin
   end if;
   select * into s from pricing.settings;
   m := pricing.reply_month(p_tenant_id);
-  return jsonb_build_object('enabled', s.reply_price_since is not null, 'used', m.used, 'free_limit', m.numbers * s.reply_free_per_number, 'has_paid_number', exists (select 1 from pricing.paid_numbers(p_tenant_id)),
+  return jsonb_build_object('enabled', s.reply_price_since is not null, 'used', m.free_used, 'free_limit', m.numbers * s.reply_free_per_number, 'has_paid_number', exists (select 1 from pricing.paid_numbers(p_tenant_id)),
     'resets_on', (m.ends_at at time zone 'Asia/Kolkata')::date, 'price_paise_per_100', s.reply_price_per_100_paise, 'charged_paise', m.charged_paise,
     'balance_paise', pricing.balance_of(p_tenant_id), 'low_credits', pricing.reply_low(p_tenant_id));
 end $$;
 revoke all on function public.auto_reply_usage(uuid) from public, anon, service_role;
 grant execute on function public.auto_reply_usage(uuid) to authenticated;
+
+-- when a shop without a paid number began to pay from the first reply: the price, its automatic replies or the automatic sending switched on (updated_at moves with any of those settings: rather told twice than never), its last
+-- number's month over, or the last credits it added before the first charge. The card stays 7 days from the latest of these
+create function pricing.reply_paid_since(p_tenant uuid) returns timestamptz language plpgsql stable set search_path = '' as
+$$
+declare
+  v_start timestamptz;
+begin
+  select greatest(s.reply_price_since, (select a.changed_at from workspace.auto_reply a where a.workspace_id = p_tenant), (select o.updated_at from public.outbox_settings o where o.tenant_id = p_tenant),
+                  (select max(x.ends_at) from pricing.reply_months x where x.tenant_id = p_tenant and x.numbers > 0 and x.ends_at <= app.outbox_now()),
+                  (select max(n.held_at) from pricing.number_rent n where n.tenant_id = p_tenant))
+    into v_start from pricing.settings s;
+  return greatest(v_start, (select max(l.created_at) from pricing.wallet_lots l where l.tenant_id = p_tenant and l.source <> 'refund'
+    and l.created_at <= coalesce((select min(u.at) from pricing.usage u where u.tenant_id = p_tenant and u.kind = 'auto_reply' and u.at >= v_start), app.outbox_now())));
+end $$;
+revoke all on function pricing.reply_paid_since(uuid) from public, anon, authenticated, service_role;
 
 -- one card at most. ref: used|free_limit|price_credits_per_100|wallet_credits|resets_on
 create function app.today_reply_price(p_tenant uuid) returns table (kind text, id uuid, ref text, at timestamptz) language plpgsql stable security definer set search_path = '' as
@@ -292,12 +326,15 @@ declare
   v_bal   bigint;
   v_low   boolean;
   v_empty boolean;
+  v_runs  boolean;   -- replies were charged since the free ones ran out (the last time: a second number begins anew)
+  v_first timestamptz;
 begin
   if auth.uid() is null or not app.has_tenant_role(p_tenant, array['owner', 'admin']::public.app_role[]) then
     return;
   end if;
   select * into s from pricing.settings;
-  if s.reply_price_since is null or s.reply_price_per_100_paise = 0 or pricing.is_exempt(p_tenant) or not exists (select 1 from workspace.auto_reply a where a.workspace_id = p_tenant and a.enabled) then
+  if s.reply_price_since is null or s.reply_price_per_100_paise = 0 or pricing.is_exempt(p_tenant) or not exists (select 1 from workspace.auto_reply a where a.workspace_id = p_tenant and a.enabled)
+     or not pricing.replies_go_alone(p_tenant) then
     return;
   end if;
   m := pricing.reply_month(p_tenant);
@@ -305,18 +342,23 @@ begin
   v_bal := pricing.balance_of(p_tenant);
   v_low := pricing.reply_low(p_tenant);
   v_empty := v_bal < s.reply_price_per_100_paise / 100;
+  v_runs := exists (select 1 from pricing.auto_replies a where a.tenant_id = p_tenant and a.month_start = m.starts_at and a.state = 'charged' and (v_free = 0 or a.at >= coalesce(m.told_100_at, m.starts_at)));
+  if m.numbers = 0 then
+    v_first := pricing.reply_paid_since(p_tenant);
+  end if;
   kind := case
-    when m.used < v_free then case when m.told_80_at > v_now - interval '7 days' and m.used::bigint * 100 >= v_free::bigint * 80 then 'reply_free_80' end
-    when v_free > 0 and m.charged_paise = 0 and v_low then 'reply_free_used_add_credits'
+    when m.free_used < v_free then case when m.told_80_at > v_now - interval '7 days' and m.free_used::bigint * 100 >= v_free::bigint * 80 then 'reply_free_80' end
+    when v_free > 0 and not v_runs and v_low then 'reply_free_used_add_credits'
     when v_empty then 'reply_credits_empty'
-    when v_low and m.used > v_free then 'reply_credits_low'
-    when v_free > 0 and m.told_100_at > v_now - interval '7 days' then 'reply_free_used' end;
+    when v_low and v_runs then 'reply_credits_low'
+    when v_free > 0 and m.told_100_at > v_now - interval '7 days' then 'reply_free_used'
+    when v_first > v_now - interval '7 days' then 'reply_paid_from_first' end;
   if kind is null then
     return;
   end if;
-  id := md5(kind || ':' || p_tenant::text || ':' || m.starts_at::text)::uuid;
-  at := case kind when 'reply_free_80' then m.told_80_at when 'reply_free_used' then m.told_100_at else coalesce(m.told_100_at, v_now) end;
-  ref := concat_ws('|', m.used, v_free, trim_scale(s.reply_price_per_100_paise / 100.0), trim_scale(v_bal / 100.0), (m.ends_at at time zone 'Asia/Kolkata')::date);
+  id := md5(kind || ':' || p_tenant::text || ':' || coalesce(v_first, m.ends_at)::text)::uuid;   -- ends_at: the same before and after the month's first reply
+  at := case kind when 'reply_free_80' then m.told_80_at when 'reply_free_used' then m.told_100_at when 'reply_paid_from_first' then v_first else coalesce(m.told_100_at, v_now) end;
+  ref := concat_ws('|', m.free_used, v_free, trim_scale(s.reply_price_per_100_paise / 100.0), trim_scale(v_bal / 100.0), (m.ends_at at time zone 'Asia/Kolkata')::date);
   return next;
 end $$;
 revoke all on function app.today_reply_price(uuid) from public, anon, service_role;

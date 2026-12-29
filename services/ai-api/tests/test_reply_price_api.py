@@ -90,6 +90,7 @@ def test_the_repository_asks_the_database_for_this_workspace() -> None:
         ("reply_free_used_add_credits", "Add credits, or your customers' messages wait for you."),
         ("reply_credits_low", "99.85 are left. Automatic replies and calls use them."),
         ("reply_credits_empty", "does not answer on WhatsApp by itself"),
+        ("reply_paid_from_first", "Automatic WhatsApp replies cost 15 credits per 100, taken from your credits. You have 99.85 credits."),
     ],
 )
 def test_each_notice_is_one_plain_item_with_its_numbers(kind: str, words: str) -> None:
