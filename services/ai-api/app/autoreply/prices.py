@@ -20,6 +20,7 @@ from typing import Any
 from app.agents.register.address import clean
 from app.assistant.language import detect_language, detect_owner_language
 from app.autoreply import price_texts as texts
+from app.autoreply.customer_words import TITLES
 from app.outgoing.goal import normalise
 from app.stock_words import cut
 from app.telephony.fact_pack import PERIODS, UNITS, rupees_in
@@ -134,11 +135,11 @@ def asked(text: str, prices: Prices) -> bool:
 # ---------------------------------------------------------------- every word understood (planner, 29 Dec 2026): a price is told by itself only when the reply code knows EVERY word of the question
 # the words of a price question that the code knows, besides the shop's saved names and the general words for what shops sell (_KINDS); in en, te, hi, kn and those in English letters.
 # A word that is not here (and not in a saved name) makes the question wait for a person: "దీని", "పంపిన", "same", "sent", "parcel", "booking", "టోటల్", "holesale".
-_KNOWN = frozenset(_plain("""
+_KNOWN = TITLES | frozenset(_plain("""
 price prices pricing rate rates cost costs mrp fee fees charge charges amount range ranges details detail list
 dhara dharalu dharlu dharalni ratelu rateu rate khareedu keemat kimat qeemat daam dam bhaav bhav bele beleyu belegalu kimmat
 how much what whats which is are was the a an of for in on at to and or your you u ur yours our do does have has can could will would i we me us my need want know like see tell give share say send
-hi hii hiii hello helo hey namaste namasthe namaskar namaskaram namaskara sir sirji madam mam maam maa ma anna akka bhaiya bhai bhaisahab didi ji garu gaaru andi babu dear team
+hi hii hiii hello helo hey namaste namasthe namaskar namaskaram namaskara maa ma anna akka ji garu gaaru andi babu dear team
 please pls plz kindly thanks thank thankyou ok okay good morning evening afternoon now today
 entha enta yentha yenta enti emiti kitna kitne kitni kya kaisa kaise eshtu yeshtu estu eshta enu yenu
 undi unnayi untundi untayi avuthundi avutundi cheppandi cheppu cheppagalara chepandi kavali kavalandi telusukovali pampandi
@@ -149,10 +150,10 @@ roju aaj ivattu ivaththu ee
 it its per each one lagega lagegi lagta lagti padega padta hoga milega undhi untadi avtundi aguthe agutte aagutte aagatte
 ఎంతకి ఎంతకు ఇస్తారు ఏ ఏవి ఏమి ఏమేమి వాటి వాటికి రకాలు రకాల కౌన్ पास कौन कौनसी सी सा से और उनके उनका उनकी किस किसका ಯಾವ ಯಾವುದು ಯಾವ್ಯಾವ ಅವುಗಳ ಮತ್ತು and also लगेगा लगेगी पड़ेगा पडेगा मिलेगा ಎಷ್ಟಕ್ಕೆ ಎಷ್ಟಾಗುತ್ತೆ
 ధర ధరలు ధరలో ధరను రేటు రేట్లు రేట్ ఖరీదు ఫీజు చార్జ్ ఛార్జ్ ప్రైస్ ఎంత ఎంతో ఏంటి ఏమిటి ఉంది ఉన్నాయి ఉంటుంది ఉంటాయి అవుతుంది చెప్పండి చెప్పు చెప్పగలరా కావాలి తెలుసుకోవాలి పంపండి
-అండి అండీ గారు సార్ మేడం అన్న అక్క నమస్తే నమస్కారం హలో హాయ్ దయచేసి ప్లీజ్ మీ మీరు మాకు నాకు దగ్గర వద్ద లో కి కు ఈరోజు రోజు
-कीमत दाम रेट भाव फीस चार्ज प्राइस कितना कितने कितनी क्या है हैं होगा होगी बताइए बताओ बताएं बताये बताना दीजिए चाहिए मुझे हमें जी सर मैडम भैया भाई दीदी नमस्ते नमस्कार हेलो हैलो प्लीज
+అండి అండీ గారు అన్న అక్క నమస్తే నమస్కారం హలో హాయ్ దయచేసి ప్లీజ్ మీ మీరు మాకు నాకు దగ్గర వద్ద లో కి కు ఈరోజు రోజు
+कीमत दाम रेट भाव फीस चार्ज प्राइस कितना कितने कितनी क्या है हैं होगा होगी बताइए बताओ बताएं बताये बताना दीजिए चाहिए मुझे हमें जी नमस्ते नमस्कार हेलो हैलो प्लीज
 आपके आपकी आपका आप का की के को से तक सब सभी में पर आज
-ಬೆಲೆ ಬೆಲೆಗಳು ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ ಚಾರ್ಜ್ ಪ್ರೈಸ್ ಎಷ್ಟು ಎಷ್ಟಿದೆ ಏನು ಇದೆ ಇವೆ ಇರುತ್ತೆ ಆಗುತ್ತೆ ಆಗುತ್ತದೆ ಹೇಳಿ ಹೇಳ್ತೀರಾ ಬೇಕು ಕಳಿಸಿ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ಹಲೋ ಸರ್ ಮೇಡಂ ಅಣ್ಣ ಅಕ್ಕ ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ನನಗೆ ನಮಗೆ ಗೆ ಇವತ್ತು""").split())
+ಬೆಲೆ ಬೆಲೆಗಳು ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ ಚಾರ್ಜ್ ಪ್ರೈಸ್ ಎಷ್ಟು ಎಷ್ಟಿದೆ ಏನು ಇದೆ ಇವೆ ಇರುತ್ತೆ ಆಗುತ್ತೆ ಆಗುತ್ತದೆ ಹೇಳಿ ಹೇಳ್ತೀರಾ ಬೇಕು ಕಳಿಸಿ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ಹಲೋ ಅಣ್ಣ ಅಕ್ಕ ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ನನಗೆ ನಮಗೆ ಗೆ ಇವತ್ತು""").split())
 _LESSER_SILK = frozenset({"semi", "art", "soft", "artificial", "synthetic", "fancy"})
 # the only words of _KNOWN that may take a case ending ("ధరలు", "ధరకి", "ರೇಟ್‌ಗೆ"): the words for price and for a time; never a verb ("ಕಳಿಸಿ" is known, "ಕಳಿಸಿದ" (sent) is not)
 _ENDING_STEMS = frozenset(_plain("ధర రేటు రేట్ ఖరీదు ఫీజు కీమత కీమత్ कीमत दाम रेट भाव फीस ಬೆಲೆ ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ నెల రోజు వారం महीन हफ्त ತಿಂಗಳ ವಾರ ದಿನ").split())
