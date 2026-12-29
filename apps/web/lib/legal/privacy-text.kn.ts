@@ -5,7 +5,7 @@ import type { LegalText } from "./types";
  * 24 Dec 2026: the website protection sentence in "Website visitors" is a DRAFT (owner approved the English and Telugu words; this language not read by a native speaker).
  * Names of screens in the app are given as the English page names them.
  * 26 Dec 2026: DRAFT, not read by a native speaker: the rows about photos, booking confirmations, questions without an answer and connecting a caller, the changed "Calls" row and three lines of section 5.
- * 30 Dec 2026: DRAFT, not read by a native speaker: the sentences about photos customers send on WhatsApp (row "Messages and chats").
+ * 30 Dec 2026: DRAFT, not read by a native speaker: the sentences about photos customers send on WhatsApp (row "Messages and chats", and the line in section 5).
  */
 export const PRIVACY_KN: LegalText = {
   title: "ಗೌಪ್ಯತಾ ನೋಟಿಸ್",
@@ -72,6 +72,7 @@ export const PRIVACY_KN: LegalText = {
         {
           ul: [
             "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ನ ದಾಖಲೆಗಳು, ಚಾಟ್ ಮತ್ತು ಕಾಲ್ ಪಠ್ಯ: ಬಿಸಿನೆಸ್ {brand} ಬಳಸುವವರೆಗೆ. ವರ್ಕ್‌ಸ್ಪೇಸ್ ಅಳಿಸಿದಾಗ ಅವೂ ಅದರೊಂದಿಗೆ ಅಳಿಯುತ್ತವೆ.",
+            "ನಿಮ್ಮ ಗ್ರಾಹಕರು ಕಳುಹಿಸುವ ಫೋಟೋಸ್: 90 ದಿನ.",
             "ನಾವು ನೀಡಿದ ಇನ್‌ವಾಯ್ಸ್ ಮತ್ತು ಕ್ರೆಡಿಟ್ ನೋಟ್ಸ್: ತೆರಿಗೆ ಕಾನೂನು ಕೇಳುವುದರಿಂದ ಇಡುತ್ತೇವೆ. ನಿಮ್ಮ ಡೇಟಾ ಅಳಿಸಿದರೂ ನೀಡಿದ ಇನ್‌ವಾಯ್ಸ್ ಎಂದೂ ಬದಲಾಗುವುದಿಲ್ಲ: ಅದರಲ್ಲಿ ಮುದ್ರಿತ ಬಿಲ್ಲಿಂಗ್ ಹೆಸರು, ವಿಳಾಸ ಮತ್ತು ಜಿಎಸ್‌ಟಿಐಎನ್ ಹಾಗೇ ಇರುತ್ತವೆ.",
             "ಕಾಲ್ಸ್‌ನ ಧ್ವನಿಯನ್ನು ನಾವು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಇಡಲು ಯಾವುದೇ ರೆಕಾರ್ಡಿಂಗ್ ಇಲ್ಲ.",
             "ಮರುಕರೆಗಾಗಿ ಇಟ್ಟ ಕರೆ ಮಾಡಿದವರ ನಂಬರ್: ನೀವು ಕೋರಿಕೆ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸುವವರೆಗೆ, ಹೆಚ್ಚೆಂದರೆ 14 ದಿನ.",

@@ -4,7 +4,7 @@ import type { LegalText } from "./types";
  * The Privacy notice in Telugu (9 Dec 2026): a translation of privacy-text.ts, version 2026-12-14 (14 Dec 2026: the ad-measurement box on the sign-up form, and the waitlist row in the past tense). The English text counts where they differ (the page says so). Wording approval delegated by the owner; not read by a lawyer or a native proofreader.
  * Names of screens in the app are given as the English page names them.
  * 26 Dec 2026: DRAFT, not read by a native speaker: the rows about photos, booking confirmations, questions without an answer and connecting a caller, the changed "Calls" row and three lines of section 5.
- * 30 Dec 2026: DRAFT, not read by a native speaker: the sentences about photos customers send on WhatsApp (row "Messages and chats").
+ * 30 Dec 2026: DRAFT, not read by a native speaker: the sentences about photos customers send on WhatsApp (row "Messages and chats", and the line in section 5).
  */
 export const PRIVACY_TE: LegalText = {
   title: "గోప్యతా నోటీసు",
@@ -71,6 +71,7 @@ export const PRIVACY_TE: LegalText = {
         {
           ul: [
             "మీ బిజినెస్ రికార్డులు, చాట్‌లు, కాల్ టెక్స్ట్: బిజినెస్ {brand} వాడుతున్నంత కాలం. వర్క్‌స్పేస్ తొలగించినప్పుడు, వాటితో పాటు ఇవీ తొలగిపోతాయి.",
+            "మీ కస్టమర్లు పంపే ఫోటోలు: 90 రోజులు.",
             "మేము ఇచ్చిన ఇన్‌వాయిస్‌లు, క్రెడిట్ నోట్లు: పన్ను చట్టం కోరుతుంది కాబట్టి ఉంచుతాం. మీ డేటా తొలగించడం వల్ల ఇచ్చేసిన ఇన్‌వాయిస్ ఎప్పుడూ మారదు: దానిపై ముద్రించిన బిల్లింగ్ పేరు, అడ్రస్, GSTIN అలాగే ఉంటాయి.",
             "కాల్స్ శబ్దాన్ని మేము నిల్వ చేయం, కాబట్టి ఉంచడానికి రికార్డింగ్ ఏమీ లేదు.",
             "తిరిగి కాల్ చేయడానికి ఉంచిన కాలర్ నంబర్: మీరు రిక్వెస్ట్ అయిపోయినట్టు మార్క్ చేసే వరకు, గరిష్ఠంగా 14 రోజులు.",

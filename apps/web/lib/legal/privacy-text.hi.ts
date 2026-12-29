@@ -5,7 +5,7 @@ import type { LegalText } from "./types";
  * 24 Dec 2026: the website protection sentence in "Website visitors" is a DRAFT (owner approved the English and Telugu words; this language not read by a native speaker).
  * Names of screens in the app are given as the English page names them.
  * 26 Dec 2026: DRAFT, not read by a native speaker: the rows about photos, booking confirmations, questions without an answer and connecting a caller, the changed "Calls" row and three lines of section 5.
- * 30 Dec 2026: DRAFT, not read by a native speaker: the sentences about photos customers send on WhatsApp (row "Messages and chats").
+ * 30 Dec 2026: DRAFT, not read by a native speaker: the sentences about photos customers send on WhatsApp (row "Messages and chats", and the line in section 5).
  */
 export const PRIVACY_HI: LegalText = {
   title: "गोपनीयता नोटिस",
@@ -72,6 +72,7 @@ export const PRIVACY_HI: LegalText = {
         {
           ul: [
             "आपके बिज़नेस के रिकॉर्ड, चैट और कॉल का टेक्स्ट: जब तक बिज़नेस {brand} इस्तेमाल करता है। वर्कस्पेस डिलीट होने पर ये भी उसके साथ डिलीट हो जाते हैं।",
+            "आपके ग्राहकों के भेजे फ़ोटो: 90 दिन।",
             "हमारे जारी किए इनवॉइस और क्रेडिट नोट: रखे जाते हैं, क्योंकि टैक्स क़ानून यह माँगता है। आपका डेटा डिलीट करने से जारी हो चुका इनवॉइस कभी नहीं बदलता: उस पर छपा बिलिंग नाम, पता और GSTIN बना रहता है।",
             "हम कॉल की आवाज़ नहीं रखते, इसलिए हमारे पास रखने को कोई रिकॉर्डिंग नहीं है।",
             "कॉल-बैक के लिए रखा गया कॉल करने वाले का नंबर: जब तक आप अनुरोध को पूरा मार्क न करें, ज़्यादा से ज़्यादा 14 दिन।",
