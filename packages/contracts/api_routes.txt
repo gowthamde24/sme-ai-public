@@ -331,6 +331,7 @@ GET /v1/tenants/{tenant_id}/assistant/voice/status
 GET /v1/tenants/{tenant_id}/audit-events
 GET /v1/tenants/{tenant_id}/billing
 GET /v1/tenants/{tenant_id}/billing/access
+GET /v1/tenants/{tenant_id}/billing/auto-replies
 GET /v1/tenants/{tenant_id}/billing/balance
 POST /v1/tenants/{tenant_id}/billing/cancel
 POST /v1/tenants/{tenant_id}/billing/change

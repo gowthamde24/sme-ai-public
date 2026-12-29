@@ -91,6 +91,13 @@ class NeedsYouItem(_Out):
         "whatsapp_payment_needed",
         # 27 Dec 2026 (migration 20261231998844): the automatic reply handled 5,000 messages in 24 hours and pauses; one item while it lasts; opens the chats (target whatsapp)
         "auto_replies_paused",
+        # 29 Dec 2026 (migration 20261231998875, only while pricing.settings.reply_price_since is set): the price of automatic replies; one of these at a time, ref "used|free_limit|price_credits_per_100|wallet_credits|resets_on"; opens the top-up page (target billing)
+        "reply_free_80",
+        "reply_free_used",
+        "reply_free_used_add_credits",
+        "reply_credits_low",
+        "reply_credits_empty",
+        "reply_paid_from_first",
         # 26 Nov 2026 (migration 20261231992500): an extra line's monthly renewal could not be paid (grace days, or paused); the item opens the top-up page (target billing)
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled

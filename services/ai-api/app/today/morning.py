@@ -18,6 +18,7 @@ NUMBER_KEYS = ("calls_answered", "calls_missed", "new_enquiries", "visits_booked
 # what a Needs-you item of this kind means for the heads-up strip (a closed word and the item's own target for the button)
 HEADS_UP_OF = {
     "topup_low": "credits_low", "topup_empty": "credits_low", "credits_low": "credits_low", "line_renewal": "credits_low",
+    "reply_free_used_add_credits": "credits_low", "reply_credits_low": "credits_low", "reply_credits_empty": "credits_low",   # they stand in the place of the credits_low card (998875)
     "crm_push_failing": "tool_disconnected", "indiamart_key_expired": "tool_disconnected",
     "message_needs_change": "template_needs_change",
 }
