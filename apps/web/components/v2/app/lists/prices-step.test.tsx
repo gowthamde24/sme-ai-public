@@ -158,6 +158,7 @@ describe("a stored range is known by its periods alone, and the press says it wo
     expect(cellText(c, 10000000, makeT(appDict("kn")))).toBe("₹1,00,000 ವರೆಗೆ");
     expect(cellText(f, 500000, makeT(appDict("te")))).toBe("₹5,000 నుంచి");
     expect(cellText(f, 500000, makeT(appDict("hi")))).toBe("₹5,000 से शुरू");
+    expect(cellText(f, 500000, makeT(appDict("kn")))).toBe("₹5,000 ರಿಂದ");
   });
 });
 
