@@ -21,7 +21,7 @@ create function pg_temp.sch(p_sql text) returns text language sql as $$ select p
 create function pg_temp.h(p text) returns text language sql immutable as $$ select md5(p) || md5(p || 'x') $$;
 create function pg_temp.ch(p_sql text) returns text language sql as $$ select pg_temp.sc('x6', p_sql) $$;
 create function pg_temp.inb_raw(p_wamid text, p_from text, p_text text, p_kind text) returns text language sql as $$
-  select pg_temp.ch(format($q$select public.wa_ingest_inbound('100000000000001', %L, %L, 'Test Customer', %L, %L, app.outbox_now() - interval '5 minutes', %L, 1, false)::text$q$, p_wamid, p_from, p_kind, p_text, pg_temp.h(p_from))) $$;
+  select pg_temp.ch(format($q$select public.wa_ingest_inbound('100000000000001', %L, %L, 'Test Customer', %L, %L, %L::timestamptz, %L, 1, false)::text$q$, p_wamid, p_from, p_kind, p_text, (app.outbox_now() - interval '5 minutes')::text, pg_temp.h(p_from))) $$;
 create function pg_temp.inb(p_wamid text, p_from text, p_text text, p_kind text) returns jsonb language plpgsql as $$
 declare v text := pg_temp.inb_raw(p_wamid, p_from, p_text, p_kind);
 begin
@@ -49,20 +49,31 @@ select is((pg_temp.enq('text')).media_kind, null, 'A3: a text is no photo');
 select is((pg_temp.enq('bare')).media_kind || ' ' || (pg_temp.enq('bare')).body, 'video [video]', 'A4: a video without a caption keeps its placeholder and says video');
 select is((select count(*) from pg_proc p where p.proname in ('wa_ingest_inbound', 'wa_ingest_inbound_user') and pg_get_functiondef(p.oid) like '%media_kind%')::int, 2, 'A5: both intake functions write it');
 
+create function pg_temp.shape(p_name text) returns text language sql as $$
+  select p.prosecdef || ' ' || coalesce(array_to_string(p.proconfig, ','), '-') || ' ' || pg_get_userbyid(p.proowner) || ' '
+         || string_agg(r || '=' || has_function_privilege(r, p.oid, 'execute'), ',' order by r)
+    from pg_proc p, unnest(array['anon', 'authenticated', 'service_role', 'public']) r
+   where p.pronamespace = 'public'::regnamespace and p.proname = p_name group by p.oid, p.prosecdef, p.proconfig, p.proowner $$;
+select is(pg_temp.shape('wa_ingest_inbound'), pg_temp.shape('wa_ingest_phone_message'), 'A6: the patched intake keeps SECURITY DEFINER, search_path, owner and grants (as its unpatched sibling)');
+select is(pg_temp.shape('wa_ingest_inbound_user'), pg_temp.shape('wa_ingest_phone_message'), 'A7: ...and so does the intake without a number');
+select is(pg_temp.shape('scheduler_auto_reply_pending'), pg_temp.shape('scheduler_away_reply_pending'), 'A8: the patched pending function keeps them as its unpatched sibling');
+select is(pg_temp.shape('wa_ingest_inbound') like 'true search_path=""%authenticated=true%', true, 'A9: definer, empty search_path, callable by the channel account');
+
 -- B. near a photo or not: the helper, from the three sources
 select is(app.chat_near_media(tests.tid('a'), (pg_temp.enq('photo')).lead_id, app.outbox_now()), true, 'B1: the customer''s own photo with "price?"');
 select is(app.chat_near_media(tests.tid('a'), (pg_temp.enq('text')).lead_id, app.outbox_now()), false, 'B2: a chat without any photo');
 select is(app.chat_near_media(tests.tid('a'), (pg_temp.enq('photo')).lead_id, app.outbox_now() + interval '25 hours'), false, 'B3: a photo more than 24 hours older does not count');
 select is(app.chat_near_media(tests.tid('a'), (pg_temp.enq('photo')).lead_id, app.outbox_now() - interval '1 hour'), false, 'B4: a photo that came later does not count');
-insert into integrations.wa_phone_messages (tenant_id, lead_id, phone_hmac, wamid, kind, sent_at)
-values (tests.tid('a'), (pg_temp.enq('text')).lead_id, pg_temp.h('shop phone'), 'wamid.P1', 'image', app.outbox_now() - interval '10 minutes');
+insert into integrations.wa_phone_messages (tenant_id, lead_id, contact_id, phone_hmac, wamid, kind, body, sent_at)
+values (tests.tid('a'), (pg_temp.enq('text')).lead_id, (select l.contact_id from public.leads l where l.id = (pg_temp.enq('text')).lead_id), pg_temp.h('shop phone'), 'wamid.P1', 'image', '[image]',
+        app.outbox_now() - interval '10 minutes');
 select is(app.chat_near_media(tests.tid('a'), (pg_temp.enq('text')).lead_id, app.outbox_now()), true, 'B5: a photo the shop sent from its own phone before the question');
 select is(app.chat_near_media(tests.tid('b'), (pg_temp.enq('photo')).lead_id, app.outbox_now()), false, 'B6: another workspace sees nothing of this chat');
 select is(app.chat_near_media(tests.tid('a'), null, app.outbox_now()), false, 'B7: no chat: no');
 
 -- C. the pending answer carries it
 select is(pg_temp.near((pg_temp.enq('photo')).id), 'true', 'C1: the pending item of the photo''s "price?" says near_media true');
-select is(pg_temp.near((pg_temp.enq('text')).id), 'true', 'C2: ...and the text after the shop phone''s photo too');
+select is(pg_temp.near((pg_temp.enq('text')).id), 'not pending', 'C2: after a photo from the shop''s own phone the chat is not even offered: a person writes from the phone (998030, 4 hours)');
 insert into n values ('later', pg_temp.inb('wamid.N4', '0091234567804', 'saree price?', 'text'));
 select is(pg_temp.near((pg_temp.enq('later')).id), 'false', 'C3: a text in a chat without photos says false');
 select is(has_function_privilege('authenticated', 'app.chat_near_media(uuid, uuid, timestamptz)', 'execute'), false, 'C4: nobody but the database''s own functions may call the helper');
