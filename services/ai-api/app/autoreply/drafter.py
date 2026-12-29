@@ -102,13 +102,20 @@ _ROMAN_ASKS: dict[Language, re.Pattern[str]] = {
 }
 
 
+_WEAK = frozenset({"kavali", "kaavali", "andi", "heli", "helri", "beku", "bekku", "enti"})   # words that are also names or English-looking: they decide only without an English phrase
+_ENGLISH_PHRASE = re.compile(r"\b(?:do\s+you|does|did\s+you|is\s+there|are\s+there|my\s+name|can\s+you|could\s+you|i\s+want|i\s+need|i\s+am|what\s+is|how\s+much|please\s+send|thank\s+you)\b", re.IGNORECASE)
+
+
 def roman_language(text: str, language: Language) -> Language | None:
     """Telugu, Hindi, Kannada ... typed in English letters; None for real English and for a message in its own script. A question word of one language decides a short message by itself."""
     if language != "en":
         return None
-    found = [lang for lang, rx in _ROMAN_ASKS.items() if rx.search(text)]
-    if len(found) == 1:   # the question word decides ("pattu saree ideya" is Kannada)
+    english = _ENGLISH_PHRASE.search(text) is not None
+    found = [lang for lang, rx in _ROMAN_ASKS.items() if any(m.group(0).lower() not in _WEAK or not english for m in rx.finditer(text))]
+    if len(found) == 1:   # the question word decides ("pattu saree ideya" is Kannada); a weak one only without an English phrase ("Do you deliver to Kavali?" stays English)
         return found[0]
+    if english:
+        return None
     said = detect_owner_language(text)
     return said if said != "en" else None
 
@@ -206,13 +213,33 @@ _HAVE_ASKED = re.compile(
 _GENERAL = frozenset("""
 a an the of for with in on at and or also too all any some our your we us you i it its is are be do does did have has sell sells selling sold make makes repair repairs repairing repaired fix fixing service services
 servicing shop shops store item items product products thing things stuff collection collections type types kind kinds variety varieties new old good best available here there please yes no not
-saree sarees sari saris cheera cheeralu cheerala chiralu class classes course courses treatment treatments room rooms dish dishes food foods work works job jobs one ones""".split())
+saree sarees sari saris cheera cheeralu cheerala chiralu class classes course courses treatment treatments room rooms dish dishes food foods work works job jobs one ones
+చీర చీరలు చీరల సారీ साड़ी साड़ियाँ साड़ियां साडी ಸೀರೆ ಸೀರೆಗಳು ಸೀರೆಗಳ""".split())
 _SMALL = frozenset("a an the of for with in on at and or also too all any some our your we us you it its is are be do does did have has sell sells selling sold make makes new old good best available here there please yes no not one ones".split())
-_NEGATION = re.compile(r"\b(?:no|not|never|don'?t|doesn'?t|do\s+not|does\s+not|cannot|can'?t|nahi|nahin|nai|ledu|ledhu|illa|beda|closed|discontinued|stopped|unavailable|out\s+of\s+stock)\b|sold\s+out|no\s+longer|లేదు|లేవు|కాదు|నిలిపివేశాం|अब नहीं|नहीं|नही|बंद|ಇಲ್ಲ|ಮುಚ್ಚಿದೆ", re.IGNORECASE)
+_SAYS_YES = re.compile(r"^\W*(?:(?:hi|hello|hey|namaste|namaskaram|namaskara|నమస్తే|నమస్కారం|नमस्ते|ನಮಸ್ತೆ|ನಮಸ್ಕಾರ)\b[^,!.]{0,25}[,!.]\s*)?(?:yes|yeah|yep|sure|avunu|avunandi|haan|haa|han|ji\s+haan|haudu|houdu|అవును|అవునండి|అవునండీ|హా|हाँ|हां|जी\s+हाँ|जी\s+हां|ಹೌದು)(?![a-z\u0900-\u0d7f])")
+_NOT_A_NO = re.compile(r"\bno\s+(?:\d|charge|charges|extra|cost|costs|fee|fees|problem|worries)\b|\bno\.?\s*1\b")
+_LIST_NO = re.compile(r"(?:sold\s+out|already\s+sold|not\s+available|no\s+longer|finished|discontinued|coming\s+soon|except)\s*[:\-]")
+_NEGATION = re.compile(r"\b(?:no|not|never|don'?t|doesn'?t|won'?t|do\s+not|does\s+not|cannot|can'?t|except|nahi|nahin|nai|ledu|ledhu|illa|beda|cheyyamu|cheyamu|dorakavu|dorakadu|ammamu|closed|discontinued|stopped|finished|unavailable|out\s+of\s+stock)\b|sold\s+out|already\s+sold|no\s+longer|coming\s+soon|అమ్మము|అమ్మం|చేయము|చేయం|దొరకవు|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡಲ್ಲ|ಸಿಗಲ್ಲ|లేదు|లేవు|కాదు|నిలిపివేశాం|अब नहीं|नहीं|नही|बंद|ಇಲ್ಲ|ಮುಚ್ಚಿದೆ", re.IGNORECASE)
 
 
 def _norm(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", str(text)).lower().replace("\u200c", "").replace("\u200d", "").split())
+    t = unicodedata.normalize("NFC", str(text)).lower().replace("\u200c", "").replace("\u200d", "").replace("\u2019", "'").replace("\u2018", "'")
+    return " ".join(t.split())
+
+
+_TOKEN = re.compile(r"[0-9a-z\u00c0-\u024f\u0900-\u0d7f]+")   # a word in English or Indian letters, with its vowel signs ("పట్టు", "साड़ी", "ರೇಷ್ಮೆ")
+_TWO_LETTER = frozenset({"ac", "tv", "pc", "ro", "ev", "cc", "ct", "mri", "led"})   # names of two letters ("AC repair", "TV")
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+", _norm(text)))
+
+
+# the guard only (not the price path): common materials and kinds written in Indian letters, so that notes in Telugu, Hindi or Kannada letters can back an answer (29 Dec 2026)
+_SCRIPT_WORDS = {"पट्टू": "silk", "पट्टु": "silk", "సిల్కు": "silk", "కాటన్": "cotton", "కాటను": "cotton", "నూలు": "cotton", "कॉटन": "cotton", "कोटन": "cotton", "सूती": "cotton",
+                 "ಕಾಟನ್": "cotton", "ಹತ್ತಿ": "cotton", "లినెన్": "linen", "लिनन": "linen", "ಲಿನನ್": "linen", "జార్జెట్": "georgette", "जॉर्जेट": "georgette", "ಜಾರ್ಜೆಟ್": "georgette",
+                 "షిఫాన్": "chiffon", "शिफॉन": "chiffon", "ಶಿಫಾನ್": "chiffon", "ఆర్గంజా": "organza", "ऑर्गेंजा": "organza", "టిష్యూ": "tissue", "टिश्यू": "tissue", "ಟಿಶ್ಯೂ": "tissue",
+                 "లెహంగా": "lehenga", "लहंगा": "lehenga", "ಲೆಹೆಂಗಾ": "lehenga", "బ్లౌజ్": "blouse", "ब्लाउज": "blouse", "ಬ್ಲೌಸ್": "blouse"}
 
 
 def _real_words(text: str, general: bool = False) -> set[str]:
@@ -221,9 +248,12 @@ def _real_words(text: str, general: bool = False) -> set[str]:
     from app.autoreply.prices import _SAME_WORDS
 
     out = set()
-    for w in re.findall(r"[^\W\d_]{3,}", _norm(text)):
-        w = _SAME_WORDS.get(w, w)
-        w = w[:-1] if w.isascii() and len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+    for w in _TOKEN.findall(_norm(text)):
+        if w.isdigit() or (len(w) < 3 and w not in _TWO_LETTER and w.isascii()) or (not w.isascii() and len(w) < 2):
+            continue
+        w = _SCRIPT_WORDS.get(w, _SAME_WORDS.get(w, w))
+        if w.isascii() and w not in _GENERAL and len(w) > 3:   # one word for one and many: "classes", "brushes", "boxes", "sarees"
+            w = w[:-2] if w.endswith(("sses", "ches", "shes", "xes")) else w[:-1] if w.endswith("s") and not w.endswith("ss") else w
         if w not in _GENERAL or (general and w not in _SMALL):
             out.add(w)
     return out
@@ -240,25 +270,38 @@ def have_checked(data: dict[str, Any], facts: str, asked_have: bool) -> str | No
     if answer not in ("yes", "no", "unknown"):
         return "have_missing"
     if answer == "unknown":
-        return None
+        return "not_in_facts" if _SAYS_YES.match(_norm(str(data.get("text") or ""))) else None   # "unknown" with a reply that begins with yes is a yes
     source = _norm(have.get("from") or "")
     known = _norm(facts)
     if not source or source not in known:
         return "not_in_facts"
-    clause = next((c for c in re.split(r"[.!?;\n]", known) if source in c), source)   # the sentence of the facts the words stand in: "We don't sell cotton sarees" is no yes for cotton
+    line = next((c for c in re.split(r"[.!?\n]", known) if source in c), source)   # the sentence (to the end of the line) the words stand in
     asked = str(have.get("asked") or "")
     named, wanted = _real_words(source), _real_words(asked)
     if not named:   # words that name nothing of their own ("repair", "our shop")
         return "not_in_facts"
-    if wanted and not wanted & named:   # another thing ("Mobile phone repair" for a laptop)
+    if wanted and not wanted <= named:   # every naming word asked ("sewing machine" is not "washing machine", a laptop not "Mobile phone repair")
+        return "not_in_facts"
+    if not _numbers(asked) <= _numbers(source):   # every number asked (3 BHK is not 2 BHK, Class 6 is not Class 5)
         return "not_in_facts"
     if not wanted and not _real_words(asked, general=True) & _real_words(source, general=True):   # only a general word asked ("sarees"): it must stand in those words ("silk sarees")
         return "not_in_facts"
-    if answer == "no" and not _NEGATION.search(clause):
+    said_no = _said_no(line, source)
+    if answer == "no" and not said_no:
         return "not_in_facts"   # "no" only when the facts say no
-    if answer == "yes" and _NEGATION.search(clause):
+    if answer == "yes" and said_no:
         return "not_in_facts"   # never yes on "not sold", "no longer available", "closed", "sold out"
     return None
+
+
+def _said_no(line: str, source: str) -> bool:
+    """Do the facts say NO about these words? A negation close before or after them in their sentence, or a list that is headed by one ("Sold out: Banarasi, Gadwal"); "no charge", "No 1" are no negation."""
+    at = line.find(source)
+    before, after = line[:at], line[at + len(source):]
+    near = before[-40:] + " " + source + " " + after[:25]   # (the words themselves too: "కాటన్ చీరలు అమ్మము")
+    if _NEGATION.search(_NOT_A_NO.sub(" ", near)):
+        return True
+    return _LIST_NO.search(before) is not None   # "already sold: ..." counts to the end of the line
 
 
 def parse(raw: str, language: Language, also: Language | None = None) -> Draft | None:
@@ -389,7 +432,7 @@ class AnthropicDrafter:
         system, user = build_prompt(context, language)
         facts = "\n".join(str(f.get("text") or "") for f in context.get("facts") or [] if isinstance(f, dict))
         asked_have = _HAVE_ASKED.search(text) is not None
-        tokens = self._max_tokens + (300 if context.get("keep_questions") else 0)
+        tokens = self._max_tokens + 150 + (300 if context.get("keep_questions") else 0)   # (+150: the field "have"; a long Telugu answer was cut off: no_json)
         for attempt in range(2):
             raw = self._ask(system, user if attempt == 0 else f"{user}\n\n{RETRY_HINTS[str(self.why)]}", tokens)
             if raw is None:

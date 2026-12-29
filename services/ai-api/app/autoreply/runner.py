@@ -265,7 +265,7 @@ class AutoReplyRunner:
         chosen = prices.chosen(pick, offered)
         if chosen:   # "pattu saree price": never a semi, art or soft silk variety (review of #1863)
             chosen = prices.pure_silk(text, chosen)
-            if not chosen or not prices.range_asked_ok(text, chosen) or not prices.kind_asked_ok(text, chosen):   # "starting price" of a single price; a rent, night or charge not saved as such
+            if not chosen or not prices.range_asked_ok(text, chosen) or not prices.rent_asked_ok(text, chosen):   # "starting price" of a single price; a rent of a price not saved as one
                 return False, None
         if chosen:   # "laddu kg entha?" of a laddu saved per piece: that price is not the answer; "Class 5 yearly fee?": only the yearly one (#1854 review)
             same_unit = prices.in_unit(text, chosen)

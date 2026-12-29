@@ -154,9 +154,9 @@ ANSWERED = {
               "बनारसी साड़ी का रेट बताइए", "ಮೈಸೂರು silk ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು?", "ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು", "hello madam saree rates pampandi", "cheerala dharalu cheppandi"],
     "school": ["class 5 fees entha", "Class 5 yearly fee?", "class 5 admission fee kitni hai", "dance class fees per month", "5th class fees cheppandi", "dance class fee eshtu",
                "school fees kitni hai class 5", "what are your fees", "fees entha andi"],
-    "hotel": ["deluxe room rent entha", "family room price per night?", "room rent kitna hai", "rooms unnaya? rent entha", "deluxe room ka kiraya kitna hai", "family room bele eshtu", "room price?",
-              "what is the rent of the deluxe room", "deluxe room rate cheppandi", "rooms price range"],
-    "repair": ["AC service price?", "ac service charges entha", "washing machine repair kitna lagega", "AC service rate cheppandi", "washing machine repair price", "AC service eshtu", "what is the price of AC service",
+    "hotel": ["deluxe room price entha", "family room price?", "room price kitna hai", "rooms unnaya? dhara entha", "deluxe room ka rate kitna hai", "family room bele eshtu", "room price?",
+              "what is the price of the deluxe room", "deluxe room rate cheppandi", "rooms price range"],
+    "repair": ["AC service price?", "ac service rate entha", "washing machine repair kitna lagega", "AC service rate cheppandi", "washing machine repair price", "AC service eshtu", "what is the price of AC service",
                "ac service ka rate", "repair price for washing machine", "AC service entha andi"],
     "food": ["chicken biryani price?", "chicken biryani plate entha", "veg meals rate kya hai", "veg meals plate kitne ka hai", "biryani entha andi", "chicken biryani bele eshtu", "meals price",
              "what is the price of veg meals", "chicken biryani ka rate", "veg meals ధర ఎంత"],
@@ -165,8 +165,8 @@ WAITS = {
     "saree": ["2 sarees entha", "rendu cheeralu entha", "last price entha", "wholesale rate for 50", "discount undha", "red saree price", "photo lo cheera dhara entha", "ee cheera dhara entha", "total entha",
               "parcel charges entha", "is ka rate kya hai", "same saree price", "starting price of the one you sent"],
     "school": ["ఐదో class fees ఎంత", "2 children fees entha", "fees discount undha", "class 5 fees total for 3 kids"],
-    "hotel": ["room rent for 3 nights total", "room rent discount"],
-    "repair": ["ac repair last price"],
+    "hotel": ["room rent for 3 nights total", "room rent discount", "deluxe room rent entha", "room rent kitna hai", "deluxe room ka kiraya kitna hai", "what is the rent of the deluxe room"],
+    "repair": ["ac repair last price", "ac service charges entha"],
     "food": ["50 plates biryani entha"],
 }
 
@@ -286,19 +286,23 @@ RENT_SHOP = {"items": [one("2 BHK flat", 4500000), one("Canon camera", 45000), o
 
 @pytest.mark.parametrize(("text", "name"), [
     ("2 bhk flat rent entha", "2 BHK flat"), ("canon camera rent", "Canon camera"), ("lehenga rent", "Bridal lehenga"), ("kanchi saree rent entha", "Kanchi saree"), ("कांची साड़ी किराया कितना", "Kanchi saree"),
-    ("function hall rent per night", "Function hall"), ("night consultation charges", "Consultation"), ("camera service charges", "Canon camera"), ("canon camera charges entha", "Canon camera")])
+    ("function hall rent per night", "Function hall"), ("night consultation charges", "Consultation"), ("camera service charges", "Canon camera"), ("canon camera charges entha", "Canon camera"),
+    # the final decision (29 Dec 2026): rent words and charges never take the price path; these were still wrong in the review
+    ("washing machine service charges", "AC service"), ("room cooler rent", "Deluxe room"), ("dining room table rent", "Deluxe room"), ("2 bhk hall kitchen flat rent", "2 BHK flat"),
+    ("check saree service charges", "Kanchi saree"), ("deluxe room rent", "Deluxe room"), ("deluxe room rent entha", "Deluxe room"),
+    ("AC service charges entha", "AC service"), ("function hall rent", "Function hall")])
 def test_a_rent_night_or_charge_not_saved_as_such_waits(text: str, name: str) -> None:
     repo = Repo({**ITEM, "text": text}, RENT_SHOP)
     AutoReplyRunner(repo, Model(name)).run("tok")
     assert repo.priced == [], (text, repo.priced)
 
 
-@pytest.mark.parametrize(("text", "name"), [("deluxe room rent", "Deluxe room"), ("deluxe room rent entha", "Deluxe room"), ("deluxe room price per night", "Deluxe room"),
-                                            ("studio apartment rent entha", "Studio apartment"), ("AC service charges entha", "AC service"), ("function hall rent", "Function hall")])
-def test_a_rent_night_or_charge_saved_as_such_is_told(text: str, name: str) -> None:
+@pytest.mark.parametrize(("text", "name"), [("deluxe room price entha", "Deluxe room"), ("studio apartment rent entha", "Studio apartment")])
+def test_a_room_price_and_a_saved_rent_are_still_told(text: str, name: str) -> None:
+    """As live before (76d4e6a7): "rent" is a word of the saved price when its label says Rent; then it is told. Rent is no price word by itself."""
     repo = Repo({**ITEM, "text": text}, RENT_SHOP)
     AutoReplyRunner(repo, Model(name)).run("tok")
-    assert len(repo.priced) == 1, (text, repo.plain)
+    assert len(repo.priced) == 1, text
 
 
 @pytest.mark.parametrize("text", ["tuition fee entha", "coaching fees kitni hai", "college fees entha", "for my shop sarees price", "for shop price"])
@@ -325,3 +329,38 @@ def test_never_yes_on_not_sold_sold_out_or_closed(asked_thing: str, source: str,
 def test_the_prompt_says_yes_only_for_the_very_thing() -> None:
     system, _ = drafter_mod.build_prompt({**CONTEXT, "tenant_id": str(uuid.uuid4())}, "en")
     assert "answer YES only when the facts, notes or lists name that very thing" in system and "cotton when only silk is" in system and "closed or sold out, say that" in system
+
+
+
+# ---- the last review round (29 Dec 2026): notes in Indian letters, two-letter names, every word and number, "unknown" that says yes, more negations ----------
+@pytest.mark.parametrize(("facts", "asked_thing", "source", "answer_word", "ok"), [
+    ("పట్టు చీరలు ఉన్నాయి.", "silk sarees", "పట్టు చీరలు", "yes", True), ("पट्टू साड़ी मिलती है", "silk saree", "पट्टू साड़ी", "yes", True), ("ರೇಷ್ಮೆ ಸೀರೆ ಇವೆ", "silk saree", "ರೇಷ್ಮೆ ಸೀರೆ", "yes", True),
+    ("కాటన్ చీరలు అమ్మము", "cotton sarees", "కాటన్ చీరలు అమ్మము", "no", True), ("పట్టు చీరలు ఉన్నాయి.", "cotton sarees", "పట్టు చీరలు", "yes", False),
+    ("AC service, TV repair", "AC service", "AC service", "yes", True), ("AC service, TV repair", "TV repair", "TV repair", "yes", True),
+    ("2 BHK flats", "3 BHK flat", "2 BHK flats", "yes", False), ("Class 5 fees", "Class 6", "Class 5", "yes", False), ("Washing machine repair", "sewing machine repair", "Washing machine repair", "yes", False),
+    ("Mobile phone repair: screen", "laptop screen", "Mobile phone repair: screen", "yes", False), ("Mobile phone repair: screen", "phone screen", "Mobile phone repair: screen", "yes", True),
+    ("We don’t sell cotton sarees", "cotton sarees", "cotton sarees", "yes", False), ("We won't open on Sunday", "Sunday opening", "open on Sunday", "yes", False),
+    ("All sarees except cotton sarees", "cotton sarees", "cotton sarees", "yes", False), ("Sold out: Banarasi; Gadwal; Uppada", "Gadwal sarees", "Gadwal", "yes", False),
+    ("Organza sarees finished", "organza sarees", "Organza sarees", "yes", False), ("Kids wear coming soon", "kids wear", "Kids wear", "yes", False),
+    ("ಮಕ್ಕಳ ಬಟ್ಟೆ ಮಾಡಲ್ಲ", "kids wear", "ಮಕ್ಕಳ ಬಟ್ಟೆ ಮಾಡಲ್ಲ", "yes", False), ("Free parking, no charge", "parking", "Free parking", "yes", True),
+    ("No 1 silk sarees in town", "silk sarees", "No 1 silk sarees", "yes", True)])
+def test_the_guard_reads_every_word_number_script_and_negation(facts: str, asked_thing: str, source: str, answer_word: str, ok: bool) -> None:
+    made, why = parse_why(have("A reply of the shop.", asked_thing, source, answer_word), "en", None, frozenset(), facts, True)
+    assert (why is None) == ok, (facts, asked_thing, why)
+
+
+@pytest.mark.parametrize(("reply", "lang"), [("Yes, we have them.", "en"), ("Hi Ravi, avunandi, unnayi.", "en"), ("हाँ जी, मिलेगा।", "hi"), ("ಹೌದು, ಇದೆ.", "kn"), ("అవునండి, ఉన్నాయి.", "te")])
+def test_unknown_with_a_yes_is_a_yes(reply: str, lang: Language) -> None:
+    assert parse_why(have(reply, "lehenga", "", "unknown"), lang, None, frozenset(), "silk sarees", True)[1] == "not_in_facts"
+    assert parse_why(have("We will ask the owner and tell you.", "lehenga", "", "unknown"), "en", None, frozenset(), "silk sarees", True)[1] is None
+
+
+def test_the_new_field_gets_more_room() -> None:
+    seen: list[dict[str, Any]] = []
+    _drafter(answer("We are open on Sunday."), seen=seen).draft({**ITEM, "text": "Are you open on Sunday?"})
+    assert seen[0]["max_tokens"] >= 550
+
+
+@pytest.mark.parametrize(("text", "lang"), [("Do you deliver to Kavali?", None), ("Is there parking? my name is Ravi andi", None), ("saree kavali", "te"), ("root canal chestara", "te"), ("pattu saree beku", "kn")])
+def test_weak_words_decide_only_without_an_english_phrase(text: str, lang: str | None) -> None:
+    assert drafter_mod.roman_language(text, "en") == lang

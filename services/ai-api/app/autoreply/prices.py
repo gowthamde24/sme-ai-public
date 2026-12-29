@@ -44,8 +44,8 @@ def _plain(text: str) -> str:
 # ---------------------------------------------------------------- does the customer ask for a price, and only for that?
 # a word for "price" (its endings too), and the "how much" words, which can also ask for a time, a distance or a number of things: they count only before what a price question goes on with
 _NOUN = _rx(
-    rf"{_W0}(?:prices?|pricing|rates?|costs?|mrp|fees?|charges?|rents?|rental|kiraya|kiraaya|bhada|baadige|dharalu|dhara|dharlu|ratelu|rateu|khareedu|keemat|kimat|qeemat|daam|bhaav|bhav|bele|beleyu|kimmat){_W1}"
-    r"|ధర|రేటు|రేట్|ఖరీదు|ఫీజు|ఛార్జ్|చార్జ్|అద్దె|బాడుగ|किराया|ಬಾಡಿಗೆ|कीमत|(?<![\u0900-\u097f])दाम(?![\u0900-\u097f])|रेट|(?<![\u0900-\u097f])भाव(?![\u0900-\u097f])|फीस|चार्ज|शुल्क|किंमत|ಬೆಲೆ|ರೇಟ್|(?<![\u0c80-\u0cff])ದರ|ಫೀಸ್|ಶುಲ್ಕ|ಚಾರ್ಜ್|விலை|(?<![\u0d00-\u0d7f])വില(?![\u0d15-\u0d39])")
+    rf"{_W0}(?:prices?|pricing|rates?|costs?|mrp|fees?|charges?|dharalu|dhara|dharlu|ratelu|rateu|khareedu|keemat|kimat|qeemat|daam|bhaav|bhav|bele|beleyu|kimmat){_W1}"
+    r"|ధర|రేటు|రేట్|ఖరీదు|ఫీజు|ఛార్జ్|చార్జ్|कीमत|(?<![\u0900-\u097f])दाम(?![\u0900-\u097f])|रेट|(?<![\u0900-\u097f])भाव(?![\u0900-\u097f])|फीस|चार्ज|शुल्क|किंमत|ಬೆಲೆ|ರೇಟ್|(?<![\u0c80-\u0cff])ದರ|ಫೀಸ್|ಶುಲ್ಕ|ಚಾರ್ಜ್|விலை|(?<![\u0d00-\u0d7f])വില(?![\u0d15-\u0d39])")
 _END = r"\s*(?:[?.!,।]|$)"
 _HOW_MUCH = _rx(
     rf"{_W0}how much(?:{_END}|\s+(?:is|are|for|does|do|will|would|it|this|that|the|these|those|per|one|each|please|pls)\b)"
@@ -146,11 +146,11 @@ undi unnayi untundi untayi avuthundi avutundi cheppandi cheppu cheppagalara chep
 hai hain hoga hogi batao bataiye bataye batana bata dijiye chahiye mujhe hume humein ka ki ke ko se tak sab sabhi
 ide idhe ive heli helri helthira beku kodi tilisi nimma nimmalli nanage namage
 roju aaj ivattu ivaththu ee
-charge charges school clinic hospital hotel restaurant lodge
+school clinic hospital hotel restaurant lodge
 dara dhaggara deggara daggara mi meeru unnaya unnayaa unnayi undha unda vunnaya vunnayi undaa untaya nunchi nundi varaku starting start starts range ranges minimum
 milega milegi milta milti milenge hatra hattira ideya idiya idya ide idheya irutta irutte sigutta sigutte
-rent rents rental bhada baadige bhaada kiraya kiraaya night nights room rooms per
-ఉన్నాయా ఉందా ఉన్నాయ్ ఉంటాయా వరకు నుండి దొరుకుతుందా మిలేగా मिलेगा मिलेगी मिलता मिलती किराया ಇದೆಯಾ ಇವೆಯಾ ಸಿಗುತ್ತಾ ಸಿಗುತ್ತೆ ಬಾಡಿಗೆ అద్దె బాడుగ
+per
+ఉన్నాయా ఉందా ఉన్నాయ్ ఉంటాయా వరకు నుండి దొరుకుతుందా మిలేగా मिलेगा मिलेगी मिलता मिलती ಇದೆಯಾ ಇವೆಯಾ ಸಿಗುತ್ತಾ ಸಿಗುತ್ತೆ
 నెల నెలలో వారం రోజు ఈరోజు महीने महीना हफ्ते आज ತಿಂಗಳು ತಿಂಗಳ ವಾರ ದಿನ ಇವತ್ತು
 it its per each one lagega lagegi lagta lagti padega padta hoga milega undhi untadi avtundi aguthe agutte aagutte aagatte
 ఎంతకి ఎంతకు ఇస్తారు ఏ ఏవి ఏమి ఏమేమి వాటి వాటికి రకాలు రకాల కౌన్ पास कौन कौनसी सी सा से और उनके उनका उनकी किस किसका ಯಾವ ಯಾವುದು ಯಾವ್ಯಾವ ಅವುಗಳ ಮತ್ತು and also लगेगा लगेगी पड़ेगा पडेगा मिलेगा ಎಷ್ಟಕ್ಕೆ ಎಷ್ಟಾಗುತ್ತೆ
@@ -160,11 +160,6 @@ it its per each one lagega lagegi lagta lagti padega padta hoga milega undhi unt
 आपके आपकी आपका आप का की के को से तक सब सभी में पर आज
 ಬೆಲೆ ಬೆಲೆಗಳು ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ ಚಾರ್ಜ್ ಪ್ರೈಸ್ ಎಷ್ಟು ಎಷ್ಟಿದೆ ಏನು ಇದೆ ಇವೆ ಇರುತ್ತೆ ಆಗುತ್ತೆ ಆಗುತ್ತದೆ ಹೇಳಿ ಹೇಳ್ತೀರಾ ಬೇಕು ಕಳಿಸಿ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ಹಲೋ ಅಣ್ಣ ಅಕ್ಕ ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ನನಗೆ ನಮಗೆ ಗೆ ಇವತ್ತು""").split())
 _RENT_ASKED = _rx(rf"{_W0}(?:rent|rents|rental|kiraya|kiraaya|bhada|bhaada|baadige|lease){_W1}|అద్దె|బాడుగ|किराया|किराये|भाड़ा|ಬಾಡಿಗೆ")
-_RENT_SAVED = re.compile(r"\b(?:rent|rents|rental|lease|hire)\b|అద్దె|किराया|ಬಾಡಿಗೆ")
-_STAY = re.compile(r"\b(?:room|rooms|lodge|lodging|hall|dorm|dormitory|suite|cottage|stay)\b")
-_NIGHT_ASKED = _rx(rf"{_W0}(?:night|nights|raatri|raat|rathri){_W1}|రాత్రి|रात|ರಾತ್ರಿ")
-_CHARGE_ASKED = _rx(rf"{_W0}(?:charge|charges|charj|chaarj){_W1}|చార్జ్|ఛార్జ్|చార్జి|चार्ज|ಚಾರ್ಜ್")
-_SERVICE_SAVED = re.compile(r"\b(?:service|services|servicing|repair|repairs|fee|fees|charge|charges|consultation|visit|installation|cleaning|wash|washing|check|checkup|labour|fitting)\b")
 _RANGE_ASKED = _rx(rf"{_W0}(?:starting|start|starts|range|ranges|minimum|nunchi|nundi|varaku|se shuru|inda){_W1}|నుంచి|నుండి|వరకు|से शुरू|रेंज|ರಿಂದ|ರೇಂಜ್")
 _LESSER_SILK = frozenset({"semi", "art", "soft", "artificial", "synthetic", "fancy"})
 # the only words of _KNOWN that may take a case ending ("ధరలు", "ధరకి", "ರೇಟ್‌ಗೆ"): the words for price and for a time; never a verb ("ಕಳಿಸಿ" is known, "ಕಳಿಸಿದ" (sent) is not)
@@ -233,10 +228,9 @@ def _number_fits(number: str, after: str, before: str, ordinal: bool, said: set[
 # words that are no price question for a list: where it is sent, a repair, a shop of their own (a dealer), a sale, "starting", a model, "its" / "their" (one piece of the talk before)
 _HOLD_WORD = re.compile(_plain(
     r"send|sending|sent|delivery|shipping|courier|parcel|repair|repairs|repairing|రిపేర్|రిపేరు|रिपेयर|ರಿಪೇರಿ|shop|shops|store|dukan|dukaan|दुकान|షాప్|షాపు|షాపులో|దుకాణం|ಅಂಗಡಿ|ಅಂಗಡಿಯಲ್ಲಿ|ಶಾಪ್"
+    r"|charge|charges|చార్జ్|ఛార్జ్|చార్జి|चार्ज|ಚಾರ್ಜ್"
     r"|sale|sales|सेल|సేల్|ಸೇಲ್|model|models|మోడల్|मॉडल|ಮಾಡೆಲ್|its|వాటి|వాటికి|దాని|उनका|उनकी|उनके|इसका|इसकी|ಅದರ|ಕಳಿಸಿದ|ಕಳುಹಿಸಿದ|పంపిన|भेजी|भेजा|भेजे"
     r""))
-_CHARGE_WORDS = frozenset(_plain("charge charges charj chaarj చార్జ్ ఛార్జ్ చార్జి చార్జీలు चार्ज ಚಾರ್ಜ್").split())
-_SENDING_WORDS = frozenset(_plain("send sending sent pampandi pampu pampinchandi pampistara bhejo bhejna bhejiye bhejoge kalisi kalsi kalisuttira పంపండి పంపు పంపిస్తారా भेजो भेजिए भेजना ಕಳಿಸಿ ಕಳುಹಿಸಿ delivery courier parcel transport").split())
 # one spelling of a saved word for another (a fixed list: never any word one letter apart, "black" is no "Block", "mutton" no "Button")
 _SPELLINGS = [frozenset(g.split()) for g in ("colour color colours colors", "saree sari saris sarees sarie", "grey gray", "centre center", "metre meter metres meters", "litre liter litres liters",
                                             "jewellery jewelry", "favourite favorite", "organza organja", "kanchi kanchipuram kanjeevaram kanjivaram", "banarasi benarasi banarsi", "lehenga lehnga lengha",
@@ -695,18 +689,11 @@ class Prices:
                 return True
         return False
 
-    def kind_asked_ok(self, text: str, chosen: Sequence[Entry]) -> bool:
-        """A rent, a night or a charge is told only for a price saved as that (29 Dec 2026 review): a rent word only when EVERY chosen thing is saved as a rent (rent in its name, label or
-        category, per day/month/hour/year, or a room, lodge or hall); "night" only for a room or lodge; a charge only for a service (its name says service, repair, fee ...). Otherwise a person answers:
-        "2 BHK flat rent" never gets the sale price."""
-        t = _asking(text)
-        def blob(one: Entry) -> str:
-            return _plain(f"{one.name} {one.category} {one.label}").lower()
-        if _RENT_ASKED.search(t) and not all(_RENT_SAVED.search(blob(one)) or one.unit in ("month", "day", "hour", "year") or _STAY.search(blob(one)) for one in chosen):
-            return False
-        if _NIGHT_ASKED.search(t) and not all(_STAY.search(blob(one)) and not re.search(r"\bhall\b", blob(one)) for one in chosen):
-            return False
-        return not (_CHARGE_ASKED.search(t) and not all(_SERVICE_SAVED.search(blob(one)) for one in chosen))
+    def rent_asked_ok(self, text: str, chosen: Sequence[Entry]) -> bool:
+        """A rent word only for a price saved as a rent (its name or label says rent): "2 BHK flat rent" never gets the flat's sale price, also when another saved price is a rent."""
+        if not _RENT_ASKED.search(_asking(text)):
+            return True
+        return bool(chosen) and all(_RENT_ASKED.search(_plain(f"{one.name} {one.category} {one.label}")) for one in chosen)
 
     def range_asked_ok(self, text: str, chosen: Sequence[Entry]) -> bool:
         """"starting price", "range", "entha nunchi": true only when every thing chosen is a saved range with a from-amount ("from X" is then the true answer); a single price or a mix waits."""
@@ -726,8 +713,6 @@ class Prices:
         names = frozenset(w.lower() for one in self.entries for w in _words_of(_plain(f"{one.name} {one.category} {one.label}")))
         words = _words_of(rest)
         said = {w.lower() for w in _words_of(whole)} if whole else {w.lower() for w in words}
-        if said & _CHARGE_WORDS and (said & _SENDING_WORDS or not said & names):   # "pampandi charges": what sending costs; "చార్జ్ ఎంత" alone: which charge? A person answers ("AC service charges" is told)
-            return False
         for i, w in enumerate(words):
             if w[0].isdigit():
                 number, glued = re.match(r"(\d+)(.*)", w.lower()).groups()  # type: ignore[union-attr]
