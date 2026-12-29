@@ -1,7 +1,7 @@
 # Terms, refund page and Privacy notice, version 2026-12-30 (prepared 29 Dec 2026)
 
 **What changes**
-* **Terms** (`apps/web/lib/legal/terms-text*.ts` sections 1, 2 and 4, `legal.sum.terms.3`) and **refund page** (`pub.refund.used`): AWAITING THE OWNER. What is taken from credits is named exactly (calls, the number, extra lines, automatic replies after the free ones); WhatsApp's own fees are paid by the business directly to Meta; what happens without credits (incoming calls stop being answered after a short time); customers' photos are not in the data download.
+* **Terms** (`apps/web/lib/legal/terms-text*.ts` sections 1, 2 and 4, `legal.sum.terms.3`) and **refund page** (`pub.refund.used`): approved by the owner on 29 Dec 2026 (English wording; Telugu, Hindi and Kannada approved unread). What is taken from credits is named exactly (calls, the number, extra lines, automatic replies after the free ones); WhatsApp's own fees are paid by the business directly to Meta; what happens without credits (incoming calls stop being answered after a short time); customers' photos are not in the data download.
 * **Privacy notice** (`privacy-text*.ts`, row "Messages and chats" and one line in section 5): photos customers send on WhatsApp are saved for 90 days. The row's English was approved by the owner on 29 Dec 2026; the line in section 5 AWAITS THE OWNER.
 * te/hi/kn are drafts, not read by a native speaker.
 * **Website prices**: `SITE_REPLY_PRICE=1` (the reply price beside the extra line's price). The app's own notices follow the API's switch, which stays off.
