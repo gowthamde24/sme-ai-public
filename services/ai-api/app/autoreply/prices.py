@@ -21,7 +21,14 @@ from app.agents.register.address import clean
 from app.assistant.language import detect_language, detect_owner_language
 from app.autoreply import price_texts as texts
 from app.outgoing.goal import normalise
-from app.telephony.fact_pack import PERIODS, UNITS, rupees_in
+from app.telephony.fact_pack import (
+    _BARE_AMOUNT,
+    PERIODS,
+    UNITS,
+    amounts_paise,
+    list_name,
+    rupees_in,
+)
 
 MAX_SHOWN = 30     # at most this many names reach the model, those that share words with the conversation first
 MAX_PICKS = 5      # lines in one reply
@@ -77,6 +84,23 @@ _OTHER = _rx(
     r"|కట్టాను|కట్టేశ|కట్టేసా|సబ్మిట్|(?:కి|కు|కే)\s+ఇ(?:స్తారా|వ్వండి|స్తావా)|వందల|వెయ్యి|(?<![\u0c00-\u0c7f])వేల|కట్టాం|చెల్లించ|పేమెంట్|పే చేశ|రసీదు|రిసీట్|రిసిప్ట్|బిల్లు|బిల్|రిటర్న్|వాపస్|వాపసు|తిరిగి|చిరిగ|చినిగ|పాడై|పాడయ|డ్యామేజ్|తప్పు|మార్చ|ఎక్స్\s?చేంజ్|డీలర్|రీసెల్|రీ సెల్|ఏజెంట్|కమిషన్|వ్యాపారి|వద్దు|ొద్దు|పంపకండి|కొన్నా|కొన్నద|తీసుకున్న|ఆర్డర్ చేశ|నిన్న|మొన్న|ఎందుకు|క్యాన్సిల్|రద్దు|పెరిగ"
     rf"|भर दी|भर दिया|भर दिए|भरी है|जमा|सबमिट|में (?:दोगे|देंगे|दे दो|दीजिए)|{_W0}सौ{_W1}|हजार|भुगतान|पेमेंट|पेमेन्ट|रसीद|{_W0}(?:बिल|मत|था|थी|थे|कल|ना){_W1}|वापस|लौटा|रिटर्न|फट|खराब|टूट|गलत|बदल|एक्सचेंज|डीलर|रीसेल|एजेंट|कमीशन|व्यापारी|नहीं|खरीद|दुकानदार|क्यों|कैंसिल|शिकायत|दे दी|दे दिए"
     r"|ಸಬ್ಮಿಟ್|(?:ಗೆ|ಕ್ಕೆ)\s+ಕೊಡ(?:್ತೀರಾ|ುತ್ತೀರಾ|ಿ)|ನೂರು|ಸಾವಿರ|ಕಟ್ಟಿದ|ಕಟ್ಟಿದ್ದ|ಪಾವತಿ|ಪೇಮೆಂಟ್|ರಸೀದಿ|ರಸೀತಿ|ಬಿಲ್|ವಾಪಸ್|ವಾಪಾಸ್|ಹಿಂತಿರು|ಹಿಂದಿರು|ರಿಟರ್ನ್|ಹರಿದ|ಹಾಳಾ|ಡ್ಯಾಮೇಜ್|ತಪ್ಪು|ಬದಲಾ|ಬದಲಿ|ಎಕ್ಸ್\s?ಚೇಂಜ್|ಡೀಲರ್|ರೀಸೆಲ್|ಏಜೆಂಟ್|ಕಮಿಷನ್|ವ್ಯಾಪಾರಿ|ಬೇಡ|ಖರೀದಿ|ತಗೊಂಡ|ತಗೊಂಡಿ|ತೆಗೆದುಕೊಂಡ|ನಿನ್ನೆ|ಯಾಕೆ|ಏಕೆ|ಕ್ಯಾನ್ಸಲ್|ದೂರು")
+# a price question about ONE piece the customer points at: a photo, a colour, "this one" / "that one" / "the one" (planner's rule, 29 Dec 2026): a list price is for a variety, never for the piece in the
+# picture, so a person answers, whatever the model says. Read after the saved names are taken out, so a colour in a variety's own name ("Self gold") is no reason
+_TIME = r"(?:month|week|year|season|time|festival|diwali|sankranti|ugadi|wedding|nela|mahine|mahina|saal|varsham|tingalu|vaara)"   # "this month", "ee nela": a time, not a piece
+_COLOURS = (r"red|blue|green|pink|yellow|black|white|orange|purple|violet|maroon|grey|gray|brown|navy|cream|peach|magenta|beige|golden|gold|silver|mustard|rani|wine|teal|lavender|turquoise"
+            r"|erupu|erra|errani|ernani|pachha|pacha|neelam|neeli|pasupu|nalupu|nalla|telupu|tella|gulabi|laal|lal|hara|hari|hare|neela|neele|peela|peeli|kala|kaala|kaali|safed|baingani"
+            r"|kempu|hasiru|haladi|kappu|bili|bilee|nerale")
+_POINTED = _rx(
+    rf"{_W0}(?:this|that|ee|aa|ye|yeh|wo|woh)(?!\s+{_TIME}){_W1}"
+    rf"|{_W0}(?:photos?|fotos?|pics?|pix|pictures?|images?|screenshots?|snaps?|these|those|the one|same one|colou?rs?|shades?|rang|rangu|idi|adi|ivi|avi|iska|iski|iske|uska|uski|uske|yah|wala|wali|wale|idu|adu|idara|adara|{_COLOURS}){_W1}"
+    r"|(?<![\u0c00-\u0c7f])(?:ఫోటో|ఫొటో|ఫోటొ|పిక్|ఇమేజ్|చిత్రం|స్క్రీన్\s?షాట్|రంగు|కలర్|ఎరుపు|ఎర్ర|ఆకుపచ్చ|పచ్చ|నీలం|నీలి|పసుపు|నలుపు|నల్ల|తెలుపు|తెల్ల|గులాబీ|ఊదా|మెరూన్|రెడ్|బ్లూ|గ్రీన్|పింక్|ఎల్లో|బ్లాక్|వైట్|ఇది|అది|ఇవి|అవి)"
+    r"|(?<![\u0c00-\u0c7f])(?:ఈ|ఆ)(?![\u0c00-\u0c7f])(?!\s*(?:నెల|వారం|సంవత్సర|ఏడాది|సీజన్|పండగ|పండుగ|సారి))"
+    r"|(?<![\u0900-\u097f])(?:फोटो|फ़ोटो|फोटू|तस्वीर|पिक|इमेज|स्क्रीनशॉट|रंग|कलर|लाल|हरा|हरी|हरे|नीला|नीली|नीले|पीला|पीली|पीले|काला|काली|काले|सफेद|सफ़ेद|गुलाबी|बैंगनी|मैरून|रेड|ब्लू|ग्रीन|पिंक|इसका|इसकी|इसके|उसका|उसकी|उसके|वाला|वाली|वाले)"
+    r"|(?<![\u0900-\u097f])(?:यह|ये|वह|वो|इस|उस)(?![\u0900-\u097f])(?!\s*(?:महीन|हफ्त|साल|वर्ष|सीजन|सीज़न|त्योहार|बार|समय))"
+    r"|(?<![\u0c80-\u0cff])(?:ಫೋಟೋ|ಫೊಟೊ|ಫೋಟೊ|ಪಿಕ್|ಇಮೇಜ್|ಚಿತ್ರ|ಸ್ಕ್ರೀನ್\s?ಶಾಟ್|ಬಣ್ಣ|ಕಲರ್|ಕೆಂಪು|ಹಸಿರು|ನೀಲಿ|ಹಳದಿ|ಕಪ್ಪು|ಬಿಳಿ|ಗುಲಾಬಿ|ನೇರಳೆ|ಮರೂನ್|ರೆಡ್|ಬ್ಲೂ|ಗ್ರೀನ್|ಪಿಂಕ್|ಇದು|ಅದು|ಇದರ|ಅದರ|ಇವು|ಅವು)"
+    r"|(?<![\u0c80-\u0cff])(?:ಈ|ಆ)(?![\u0c80-\u0cff])(?!\s*(?:ತಿಂಗಳ|ವಾರ|ವರ್ಷ|ಸೀಸನ್|ಹಬ್ಬ|ಸಲ|ಬಾರಿ))")
+
+
 _HOW_MANY_RUPEES = _rx(rf"{_W0}kitn[aei]\s+(?:paise|paisa|rupaye|rupay|rupees|rs){_W1}|{_W0}entha\s+(?:rupayalu|dabbu|dabbulu){_W1}|ఎన్ని\s+రూపాయలు|ఎంత\s+డబ్బు|कितन[ाे]\s*(?:पैसे|पैसा|रुपये|रुपए)|ಎಷ್ಟು\s*(?:ಹಣ|ದುಡ್ಡು|ರೂಪಾಯಿ)")
 _NUMBER = re.compile(r"\d(?:[\d,]*\d)?(?:\.\d+)?")
 
@@ -105,7 +129,7 @@ def asked(text: str, prices: Prices) -> bool:
     rest = _HOW_MANY_RUPEES.sub(" ", t)
     for entry in prices.entries:
         rest = entry.name_rx.sub(" ", rest)
-    if _OTHER.search(rest):   # (before the price words are taken out: "please rate us")
+    if _OTHER.search(rest) or _POINTED.search(rest):   # (before the price words are taken out: "please rate us"); one piece pointed at: a person answers
         return False
     rest = _NOUN.sub(" ", rest)
     words = set(re.findall(rf"[^\W\d_{_IN}]{{3,}}|[{_IN}]{{2,}}", t))   # ("5th class", "2bhk": the number of a name, when the message has another word of that name too)
@@ -260,8 +284,10 @@ def _same(name: str) -> str:
 
 
 def _split(row: Mapping[str, Any]) -> tuple[str, str]:
-    """(name, category) of a row; the category is what stands in brackets at the end."""
-    name = " ".join(str(row.get("name") or "").split())
+    """(name, category) of a row; the category is what stands in brackets at the end. A count the owner typed into the name ("Silk sarees - about 100 pieces", "50 pcs", "20 in stock", and
+    the same in te, hi, kn) is never said: the assistant never tells how many pieces the shop has (owner's rule; the same helper as the calls' names, fact_pack.list_name)."""
+    raw = " ".join(str(row.get("name") or "").split())
+    name = raw if amounts_paise(raw) or _BARE_AMOUNT.search(raw) else list_name(raw)   # (a name with an amount in it stays as it is, and is not told: _entry)
     found = _CATEGORY.match(name)
     return (found.group(1), " ".join(found.group(2).split())) if found else (name, "")
 
@@ -358,11 +384,25 @@ def held(row: Mapping[str, Any]) -> str | None:
     return None
 
 
+# a row that is a remark and no variety: "Sarees, all collections - price depends on design, colour, threads and zari" is never said as the name of something the shop sells
+_REMARK = _rx(
+    rf"{_W0}(?:depends?|depending|dependent|varies|vary|varying|on request|ask for (?:the )?price|call for (?:the )?price|all (?:collections?|varieties|items|products|designs)){_W1}"
+    r"|ఆధారపడి|బట్టి ఉంటుంది|అన్ని రకాలు|निर्भर|पर निर्भर|सभी कलेक्शन|सारी वैरायटी|ಅವಲಂಬಿಸಿ|ಮೇಲೆ ಅವಲಂಬಿತ|ಎಲ್ಲಾ ಕಲೆಕ್ಷನ್")
+
+
+def _remark(name: str) -> bool:
+    """A remark, not a variety: it says what a price depends on or that it stands for everything, or a word for price stands behind a dash or comma ("Sarees - rate on design")."""
+    plain = _plain(name)
+    return _REMARK.search(plain) is not None or any(_NOUN.search(part) for part in re.split(r"\s[-–—]\s|,", plain)[1:])
+
+
 def _entry(row: Mapping[str, Any], is_range: bool) -> Entry | None:
     if held(row) is not None:
         return None
     gst = f"{row['gst_bps'] / 100:g}" if row.get("gst") == "extra" else None
     name, category = _split(row)
+    if _remark(f"{name} {category}"):
+        return None
     label = " ".join(str(row.get("label") or "").split())[:40]
     low, high = _whole(row.get("from_rupees" if is_range else "rupees")), _whole(row.get("up_to_rupees")) if is_range else None
     if low is None or not 2 <= len(name) <= 90 or not re.search(rf"[^\W\d_]|[{_IN}]", name) or (high is not None and high < low) or (is_range and row.get("up_to_rupees") is not None and high is None):
@@ -550,6 +590,8 @@ class Prices:
         if pick.general:
             some: list[Entry] = []
             for one in sorted(self.entries, key=lambda one: (not one.is_range, pick.kind not in _kinds(one.name))):
+                if _db_unit_in(one):   # ("1 gram sarees": the database would refuse the whole reply)
+                    continue
                 if len(some) < MAX_PICKS and sum(x.amounts for x in some) + one.amounts <= MAX_AMOUNTS:
                     some.append(one)
             return tuple(some)
@@ -571,10 +613,12 @@ class Prices:
         """The last look at the finished text, read as the database reads it: a line for each chosen thing that begins with its name and holds exactly its amounts and nothing else that is a number; an amount
         with GST on top only as "Rs <amount>[ per <unit>] + <rate>% GST" at its own rate, never as it stands, and no GST word anywhere else; no number in any other line."""
         first, *lines, last = text.split("\n") if "\n" in text else ("", "")
-        if len(lines) != len(chosen) or any(one not in self.entries for one in chosen) or not 1 <= sum(one.amounts for one in chosen) <= MAX_AMOUNTS:
+        together = _same_price(chosen)
+        rows = [(chosen[0], ", ".join(one.title for one in chosen))] if together else [(one, one.title) for one in chosen]
+        if len(lines) != len(rows) or any(one not in self.entries for one in chosen) or not 1 <= sum(one.amounts for one, _ in rows) <= MAX_AMOUNTS or any(_db_unit_in(one) for one in chosen):
             return False
-        for one, line in zip(chosen, lines, strict=True):
-            start = f"{one.title}: "
+        for (one, title), line in zip(rows, lines, strict=True):
+            start = f"{title}: "
             behind = line[len(start):]
             want = [rupees_in(x * 100).removeprefix("Rs ") for x in (one.low, one.high) if x is not None]
             plus = [x for m in _RANGE_PLUS.finditer(behind) for x in ((m[1], m[2], m[7]), (m[4], m[5], m[7]))]
@@ -587,11 +631,31 @@ class Prices:
         return not any(c.isdecimal() for c in first + (last.replace(chosen[0].name, "") if len(chosen) == 1 else last))
 
 
+def _same_price(chosen: Sequence[Entry]) -> bool:
+    """Several things with exactly the same saved price (amounts, unit, GST): said ONCE, behind all their names (planner, 29 Dec 2026). Prices that differ keep a line each; no price is ever made up."""
+    return len(chosen) > 1 and len({(one.low, one.high, one.is_range, one.unit, one.gst) for one in chosen}) == 1
+
+
+def _lines(chosen: Sequence[Entry], lang: str) -> list[str]:
+    if _same_price(chosen):
+        return [f"{', '.join(one.title for one in chosen)}: {_price(chosen[0], lang)}"]
+    return [f"{one.title}: {_price(one, lang)}" for one in chosen]
+
+
+# the unit words the database reads in a price reply (app.price_unit_words, 998869); in a NAME it would ask for a saved price in that unit and refuse the reply
+_DB_UNITS = re.compile(r"(?<![a-z0-9_])(?:metres?|meters?|mtr|kgs?|kilo|grams?|dozens?|sets?|pairs?|litres?|box|packet)(?![a-z0-9_])")
+
+
+def _db_unit_in(one: Entry) -> bool:
+    """A unit word in the name itself (not in the price's label, which the database reads as that price's unit)."""
+    return _DB_UNITS.search(f"{one.name} {one.category}".lower()) is not None
+
+
 def _written(chosen: Sequence[Entry], lang: str, some: bool, photos: bool) -> str:
     first = texts.SOME if some else texts.ONE if len(chosen) == 1 else texts.MANY
     one_thing = len({(one.name, one.category) for one in chosen}) == 1
     last = texts.WHICH if not one_thing else texts.PHOTOS if photos else texts.MORE
-    return "\n".join([first[lang], *(f"{one.title}: {_price(one, lang)}" for one in chosen), last[lang].replace("{words}", texts.PHOTO_WORDS.replace("{name}", chosen[0].name))])
+    return "\n".join([first[lang], *_lines(chosen, lang), last[lang].replace("{words}", texts.PHOTO_WORDS.replace("{name}", chosen[0].name))])
 
 
 def _price(one: Entry, lang: str) -> str:

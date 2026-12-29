@@ -461,7 +461,7 @@ _ABOUT = r"(?:(?:about|approx\.?|approximately|around|nearly|only|just|total|qty
 _N = r"(?<![\w.,-])\d[\d,]*\s*(?:\+\s*)?"
 _THERE = r"(?:in stock|left|remaining|available|ready|there|మిగిలాయి|మిగిలి ఉన్నాయి|ఉన్నాయి|ఉన్నాయ్|ఉంది|बचे हैं|बची हैं|बचे|बची|बाकी|उपलब्ध|हैं|ಉಳಿದಿವೆ|ಇವೆ|ಇದೆ)(?!\w)"
 _THINGS = (r"(?:(?:pieces|pcs|nos|units|sarees|saris|blouses|dresses|items|suits|kurtis|lehengas)\b\.?|పీసులు|పీస్\u200c?లు|పీసెస్|ముక్కలు|చీరలు|బ్లౌజులు|బ్లౌజ్\u200c?లు|पीस(?!\w)|पीसेज|नग(?!\w)|साड़ियाँ|साड़ियां|साड़ियाँ|साड़ियां|"
-           r"ಪೀಸ್\u200c?ಗಳು|ಪೀಸಸ್|ಸೀರೆಗಳು)")
+           r"ಪೀಸ್\u200c?ಗಳು|ಪೀಸಸ್|ಪೀಸ್(?![\u0c80-\u0cff])|ಸೀರೆಗಳು)")   # (ಪೀಸ್ alone after ಪೀಸ್ಗಳು: the longer word first)
 _LEFT = re.compile(_ABOUT + "*" + _N + r"(?:[^\s\d()\[\],;]+\s+){0,2}?" + _THERE, re.IGNORECASE)   # "only 2 left", "20 sarees left"
 _COUNTED = re.compile(r"(?<!of )(?<!of)" + _ABOUT + "*" + _N + _THINGS + r"(?!\s*(?:set|suit|combo|pack|సెట్|కాంబో|सेट|कॉम्बो|ಸೆಟ್))", re.IGNORECASE)
 _STOCK = re.compile(r"(?<!out of )(?<!not )(?<!no )(?:\b(?:in stock|ready stock|stock available|stock ready|available(?: now)?|stock\s*(?:[:=-]\s*)?\d[\d,]*)\b|(?:రెడీ )?స్టాక్\u200c?(?:లో)? ?(?:ఉంది|ఉన్నాయి)|(?:रेडी )?स्टॉक (?:में )?(?:है|हैं|उपलब्ध)|ಸ್ಟಾಕ್\u200c?(?:ನಲ್ಲಿ)? ?(?:ಇದೆ|ಇವೆ))", re.IGNORECASE)
