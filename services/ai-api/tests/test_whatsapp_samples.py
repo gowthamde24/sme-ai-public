@@ -189,12 +189,12 @@ def test_a_send_the_graph_accepts_returns_the_message_id_and_goes_to_the_documen
     assert sent == {"messaging_product": "whatsapp", "recipient_type": "individual", "to": "+919876543210", "type": "text", "text": {"preview_url": False, "body": "Your saree is ready."}, "biz_opaque_callback_data": str(MSG)}
 
 
-def test_outside_the_window_the_approved_template_goes_with_its_values_not_the_text() -> None:
+def test_outside_the_window_the_same_text_goes_as_an_approved_template() -> None:
     seen: list[httpx.Request] = []
-    template = TemplateRef("visit_reminder", "en", "Hello {{1}}, a reminder from the shop. Reply STOP to stop.", None, ("Ravi",))
+    template = TemplateRef("visit_reminder", "en", "Reminder from the shop: {{1}} Reply STOP to stop.")
     assert adapter_answering("graph_send_ok", 200, seen).send(outgoing(window=False, template=template)).ok
     sent = json.loads(seen[0].content)
-    assert sent["type"] == "template" and sent["template"] == {"name": "visit_reminder", "language": {"code": "en"}, "components": [{"type": "body", "parameters": [{"type": "text", "text": "Ravi"}]}]}
+    assert sent["type"] == "template" and sent["template"] == {"name": "visit_reminder", "language": {"code": "en"}, "components": [{"type": "body", "parameters": [{"type": "text", "text": "Your saree is ready."}]}]}
 
 
 @pytest.mark.parametrize(

@@ -7,7 +7,7 @@ Plan: `docs-private/plans/textiles-campaigns-marketing.md`. Database: S1 (`marke
 * `offer_label`: required for an offer, the short label that fills {{3}} of the approved offer template ("Silk sarees", "Diwali"). Tidied (extra spaces), then checked by the same rule as the database: 2 to 30 characters, no link, no price or percent, no "off", "discount", "cashback" (also te/hi/kn words). A refused label is a 422 and never reaches the database.
 * `weekly_cap`: 1 to 3 (default 1): at most that many offer messages to one customer in 7 days.
 * A label or cap on any other kind, or a call step on an offer, is a 422.
-* `message_text` of an offer must be the approved offer template's words with `{{name}}`, `{{business}}`, `{{label}}` (else the issue `text_not_template` blocks approval; since migration `20261231998887` the same for every WhatsApp campaign and repeating reminder: `{{1}}` is always the first name, a template has no place for other words). `wa_template_id` is an approved template whose purpose is `offer` (`GET /whatsapp/templates`).
+* `message_text` of an offer must be the approved offer template's words with `{{name}}`, `{{business}}`, `{{label}}` (else the issue `text_not_template` blocks approval). `wa_template_id` is an approved template whose purpose is `offer` (`GET /whatsapp/templates`).
 * The answer's `campaign` carries `offer_label` and `weekly_cap`; `back_to_draft` is true when a change to an approved offer sent it back to draft (the label and the cap are content).
 
 ## 2. Who is on the list

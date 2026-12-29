@@ -20,18 +20,24 @@ NAMESPACE = uuid.UUID("0f6a3c1e-7d2b-4e58-9a14-5b8c2d3e6f70")
 
 OPT_OUT_PAYLOAD = "marketing_stop"   # the payload a tap on the marketing opt-out button comes back with (we send it with the message; Meta returns it in the webhook)
 
+SAMPLE_REMINDER = "Dear Ravi, payment of Rs 1,500 is due on 05 Jan 2027."   # a reminder template with one place carries a campaign's whole text (ADR 0076)
+
 
 def sample_values(body: str, name: str | None = None, purpose: str | None = None) -> list[str]:
     """The sample values sent with a template to Meta (its `example`): one per variable, by the variable's number, as the database fills them when it is sent: {{1}} a first name, {{2}} a business name,
     {{3}} a visit's day and time (a short label for an offer). Our own templates may name their own second and third sample (visit_booked: the business and its address on one line; continue_chat: what was asked about).
+    A `reminder` template with {{1}} alone is the frame of a campaign: its one value is the whole text, so its sample is one.
     Meta reads the sentence with these values, so a template a business wrote itself never says "Hello a sample message" (29 Dec 2026)."""
+    numbers = sorted(set(re.findall(r"\{\{(\d)\}\}", body)))
+    if purpose == "reminder" and numbers == ["1"]:
+        return [SAMPLE_REMINDER]
     ours = next((t for t in load() if t["name"] == name), {})
     samples = {
         "1": SAMPLES[0],
         "2": str(ours.get("sample2") or SAMPLES[1]),
         "3": str(ours.get("sample3") or (SAMPLE_LABEL if purpose == "offer" else SAMPLE_VISIT)),
     }
-    return [samples.get(n, "sample") for n in sorted(set(re.findall(r"\{\{(\d)\}\}", body)))]   # {{4}} and up: the database refuses such a body
+    return [samples.get(n, "sample") for n in numbers]   # {{4}} and up: the database refuses such a body
 
 
 def meta_components(template: dict[str, Any]) -> list[dict[str, Any]]:

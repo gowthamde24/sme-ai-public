@@ -13,7 +13,6 @@ NOT_READY_TEXT: dict[str, str] = {
     "template_not_approved": "The WhatsApp template has not been approved yet.",
     "template_language": "The template is in another language than the reminder.",
     "template_purpose": "The template is not a reminder template.",
-    "text_not_template": "A WhatsApp template has no place for your own message: the words must be the approved template's words.",
     "bad_field": "The text uses a field that does not exist. Use only name, due_date, reference and business.",
     "amount_not_allowed": "A repeating reminder carries no amount. Use a payment or fee campaign for money.",
     "link_not_allowed": "The text may not hold a link.",
