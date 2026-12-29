@@ -9,7 +9,6 @@ import { SIGN_IN_AGAIN } from "@/lib/staff/step-up";
 
 import { leaveIfSignedOut } from "./outcome";
 import { StepUp } from "./StepUp";
-import { cleanRupees } from "@/lib/money";
 
 /**
  * Take back credits (owner, finance: ₹1 to ₹3,000, typed twice, a reason in words, one key per press so a retry takes nothing twice) or Resend an invoice to the business's Owner (a reason). No authenticator code per action
@@ -17,8 +16,9 @@ import { cleanRupees } from "@/lib/money";
  */
 /** Whole rupees from 1 to 3,000 (the take-back limits; goodwill's reader stops at 100 to 1,000), as paise. */
 function takeBackPaise(text: string): number | null {
-  const clean = cleanRupees(text);
-  if (clean === null || !/^\d{1,4}$/.test(clean)) return null;
+  const g = text.replace(/[₹\s]/g, "");
+  if (!/^(\d{1,4}|\d,\d{3})$/.test(g)) return null; // a comma only in a grouping place
+  const clean = g.replace(",", "");
   const rupees = Number(clean);
   return rupees >= 1 && rupees <= 3000 ? rupees * 100 : null;
 }

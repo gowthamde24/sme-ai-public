@@ -85,24 +85,12 @@ export function groupIndian(n: number): string {
   return n < 0 ? `-${g}` : g;
 }
 
-/**
- * Typed rupees without the rupee sign, spaces and grouping commas, or null when a comma stands where no grouping puts one (review, 29 Dec 2026): Indian "12,34,567" and Western "1,234,567" are fine, "4500,50" is NOT 4,50,050 and "4,5" is NOT 45.
- * Every reader of typed money starts here, so a slip of a comma never turns into a wrong price.
- */
-export function cleanRupees(text: string): string | null {
-  const t = text.replace(/[₹\s]/g, "");
-  const dot = t.indexOf(".");
-  const whole = dot < 0 ? t : t.slice(0, dot);
-  if (dot >= 0 && t.slice(dot).includes(",")) return null;
-  if (whole.includes(",") && !/^(\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})$/.test(whole)) return null;
-  return t.replace(/,/g, "");
-}
-
 /** Typed rupees ("1,250.50", "₹ 900") to integer paise, or null when it is not an amount of at most two decimals within the bound. */
 export function rupeesToPaise(text: string, maxPaise = 100_000_000_000): number | null {
-  const t = cleanRupees(text);
-  if (t === null || !/^\d{1,12}(\.\d{1,2})?$/.test(t)) return null;
-  const [w, f = ""] = t.split(".");
+  // a comma counts only in a grouping place, Indian or Western: "4500,50" is not 4,50,050 and "4,5" is not 45 (review, 29 Dec 2026)
+  const g = text.replace(/[₹\s]/g, "");
+  if (!/^(\d{1,12}|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d{1,2})?$/.test(g)) return null;
+  const [w, f = ""] = g.replace(/,/g, "").split(".");
   const paise = Number(w) * 100 + Number(f.padEnd(2, "0"));
   return Number.isSafeInteger(paise) && paise <= maxPaise ? paise : null;
 }

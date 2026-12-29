@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { parseRupees } from "@/lib/lists/types";
-import { cleanRupees, rupeesToPaise } from "@/lib/money";
+import { rupeesToPaise } from "@/lib/money";
+import { parseAmount } from "@/lib/staff/invoices";
+import { parseRupees as parseGoodwill } from "@/lib/staff/reasons";
 
 /** Review of 29 Dec 2026: "4500,50" became 4,50,050 and "4,5" became 45: a comma only counts where a grouping puts one (Indian or Western), everywhere money is typed. */
 describe("typed money: a comma is only a grouping comma", () => {
@@ -16,8 +18,12 @@ describe("typed money: a comma is only a grouping comma", () => {
     expect(parseRupees("4,5")).toBeNull();
     expect(parseRupees("1,450")).toBe(145000);
   });
-  it("cleanRupees returns the digits, or null", () => {
-    expect(cleanRupees("₹ 1,00,000.50")).toBe("100000.50");
-    expect(cleanRupees("4,5")).toBeNull();
+  it("the staff readers say the same (invoice amounts, goodwill)", () => {
+    expect(parseAmount("1,180")).toBe(118000);
+    expect(parseAmount("1,18")).toBeNull();
+    expect(parseAmount("4500,50")).toBeNull();
+    expect(parseGoodwill("1,000")).toBe(100000);
+    expect(parseGoodwill("1,00")).toBeNull();
+    expect(parseGoodwill("10,00")).toBeNull();
   });
 });
