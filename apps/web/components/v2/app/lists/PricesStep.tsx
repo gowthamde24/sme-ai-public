@@ -34,7 +34,7 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
   // the range is stored as a "from" and an "up to" column (C1 #1688); a list made before has its two price columns in order, shown the same and offered a one-press fix
   const from = price.find((c) => c.billingPeriod === "from") ?? price[0] ?? null;
   const up = price.find((c) => c.billingPeriod === "up_to") ?? price.find((c) => c !== from) ?? null;
-  const stored = !!from && !!up && from.billingPeriod === "from" && up.billingPeriod === "up_to" && !from.quoteDefault && !up.quoteDefault;
+  const stored = !!from && !!up && from.billingPeriod === "from" && up.billingPeriod === "up_to"; // by the period alone: the server always keeps one default price column in a list with price columns, so a default is no sign of a missing range
   // the range buttons only for a plain price list: at most two price columns, each a one-time price (or already from / up to); a "per month" or "per hour" price is never turned into a range
   const plain = (c: (typeof price)[number] | null) => !c || c.billingPeriod === null || c.billingPeriod === "one_time" || c.billingPeriod === "from" || c.billingPeriod === "up_to";
   const canRange = price.length <= 2 && plain(from) && plain(up);
@@ -100,6 +100,7 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
     const out = await actions.saveColumns(cols, false).catch(() => ({ ok: false as const, error: "unavailable" as const }));
     setBusy(false);
     if (!out.ok) return setNote({ kind: "err", text: t(`wls.err.${out.error}` as "wls.err.unavailable") });
+    setNote({ kind: "ok", text: t("wls.px.rangesaved") });
     router.refresh();
   };
   const addUp = () => void saveRange([...list.columns.map(asRange), { label: t("wls.px.col"), type: "rupees", role: "price", billingPeriod: "up_to", quoteDefault: false }]);

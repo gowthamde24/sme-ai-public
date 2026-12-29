@@ -21,7 +21,7 @@ describe("What it may do on its own: three choices and ONE Save", () => {
     expect(radios().map((r) => (r as HTMLInputElement).checked)).toEqual([true, false, false]);
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Nothing goes out without your OK.")).toBeInTheDocument();
-    expect(screen.getByText("It also books visits, on calls and on WhatsApp; money, promises and complaints still wait for you.")).toBeInTheDocument();
+    expect(screen.getByText("It also books visits, on calls and on WhatsApp; a last price, a discount, promises and complaints still wait for you.")).toBeInTheDocument();
   });
   it("one press sends the chosen level once and says which choice is now in force", async () => {
     const save = vi.fn(async () => ({ ok: true as const, autonomy: A("routine_and_visits") }));

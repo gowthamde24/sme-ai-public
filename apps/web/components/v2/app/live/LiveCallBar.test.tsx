@@ -91,7 +91,7 @@ describe("the phone's pill", () => {
   it("On a call · name, the clock and a headphones button; the whole pill opens the call", () => {
     set([call(1)]);
     render(<LiveIsland tenantId={T} enabled />);
-    const pill = screen.getByRole("status");
+    const pill = screen.getByRole("link");
     expect(pill).toHaveTextContent("On a call · Lakshmi");
     expect(pill).toHaveTextContent("00:04");
     expect(pill).toHaveAttribute("href", `/app/tenants/${T}/calls/${call(1).id}`);
@@ -100,7 +100,7 @@ describe("the phone's pill", () => {
   it("two calls: the pill says so and opens the list", () => {
     set([call(1), call(2)]);
     render(<LiveIsland tenantId={T} enabled />);
-    expect(screen.getByRole("status")).toHaveAttribute("href", `/app/tenants/${T}/calls`);
+    expect(screen.getByRole("link")).toHaveAttribute("href", `/app/tenants/${T}/calls`);
     expect(screen.getByRole("status")).toHaveTextContent("2 calls live");
   });
   it("draws nothing while no call is live", () => {
@@ -300,7 +300,7 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
     expect(css).toMatch(/\[data-live-bar\] \{[^}]*min-width: 8\.5rem;[^}]*overflow: hidden;/);
     expect(css).toMatch(/max-width: 1279\.98px\)[\s\S]*?@layer theme \{\s*\[data-live-bar\] \[data-part="read"\] \{\s*display: none !important;/); // in the theme layer: the utilities' !important is in a later layer and would win
     expect(css).toMatch(/a:first-of-type::after \{[^}]*inset: 0;/);
-    expect(css).toMatch(/max-width: 1100px\)[^@]*a:first-of-type \{\s*max-width: 0;/);
+    expect(css).toMatch(/max-width: 1100px\)[\s\S]*?a:first-of-type \{\s*max-width: 0;/);
     expect(css).toMatch(/\[data-top="search"\] \{[^}]*flex-shrink: 8;/);
   });
   it("design/live.css: between 768 and 1100 px the language control is only its globe, so the avatar keeps its place", () => {
@@ -317,13 +317,72 @@ describe("the 768 px rules find the controls they are written for, and only thos
     const { LangSelect } = await import("@/components/v2/controls/LangSelect");
     const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
     const block = css.slice(css.indexOf("@media (min-width: 768px) and (max-width: 1100px)"), css.indexOf("\n}\n", css.indexOf("@media (min-width: 768px) and (max-width: 1100px)")));
-    const selectors = [...block.matchAll(/\n  ([^\n{/]+?) \{/g)].map((m) => m[1]);
-    expect(selectors).toEqual(["header[data-scrolled] select", 'header[data-scrolled] [data-top="search"] kbd']);
+    const selectors = [...block.matchAll(/\n {2,4}([^\n{/@]+?) \{/g)].map((m) => m[1]);
+    expect(selectors).toEqual(["header[data-scrolled] select", 'header[data-scrolled]:has([data-live-bar]) [data-top="docs"]', 'header[data-scrolled] [data-top="search"] kbd']); // the docs icon rule (inside @layer theme) only matches while a live bar is drawn
     const app = render(<header data-scrolled="false"><LangSelect lang="en" label="Language" className="x" /><button data-top="search"><kbd>K</kbd></button></header>);
     expect(app.container.querySelector("select")?.matches(selectors[0])).toBe(true);
-    expect(app.container.querySelector("kbd")?.matches(selectors[1])).toBe(true);
+    expect(app.container.querySelector("kbd")?.matches(selectors[2])).toBe(true);
     cleanup();
     const other = render(<header><LangSelect lang="en" label="Language" className="x" /></header>); // the login, public and legal headers carry no data-scrolled
     expect(other.container.querySelector("select")?.matches(selectors[0])).toBe(false);
   });
 });
+
+describe("the phone pill: a link that stays a link, and the number of calls (planner, 29 Dec 2026)", () => {
+  it("the status role stands on the row, the pill itself is a link a screen reader announces as a link", () => {
+    set([call(1)]);
+    const { container } = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    const row = container.querySelector("[data-live-island-row]") as HTMLElement;
+    expect(row).toHaveAttribute("role", "status");
+    expect(row).toHaveAttribute("aria-live", "polite");
+    const pill = container.querySelector("[data-live-island]") as HTMLElement;
+    expect(pill.tagName).toBe("A");
+    expect(pill).not.toHaveAttribute("role");
+    expect(screen.getByRole("link")).toBe(pill);
+  });
+  it("with two calls the pill carries the number (shown when its words are hidden, hidden from a screen reader: the words say it); with one call there is none", () => {
+    set([call(1), call(2)]);
+    const two = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    const n = two.container.querySelector("[data-island-count]") as HTMLElement;
+    expect(n).toHaveTextContent("2");
+    expect(n).toHaveAttribute("aria-hidden", "true");
+    expect(two.container.querySelector("[data-island-words]")).toHaveTextContent("2 calls live");
+    cleanup();
+    set([call(1)]);
+    const one = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    expect(one.container.querySelector("[data-island-count]")).toBeNull();
+  });
+  it("design/live.css: the count is hidden unless the words are hidden", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    expect(css).toMatch(/\[data-live-island\] \[data-island-phone\],\s*\[data-live-island\] \[data-island-count\] \{\s*display: none;/);
+    expect(css.slice(css.indexOf("@container (max-width: 12.5rem)"))).toMatch(/\[data-island-count\] \{\s*display: block;/);
+  });
+});
+
+describe("the top bar at 768 to 1100 px during a call (planner, 29 Dec 2026)", () => {
+  it("with several calls the bar carries their number (hidden from a screen reader: the words say it; shown only below 1100 px); with one call there is none", () => {
+    set([call(1), call(2)]);
+    const two = render(<LiveBar tenantId={T} enabled />);
+    const n = two.container.querySelector("[data-bar-count]") as HTMLElement;
+    expect(n).toHaveTextContent("2");
+    expect(n).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("link", { name: "Open calls" })).toHaveAttribute("data-part", "open");
+    cleanup();
+    set([call(1)]);
+    const one = render(<LiveBar tenantId={T} enabled />);
+    expect(one.container.querySelector("[data-bar-count]")).toBeNull();
+  });
+  it("design/live.css: below 1100 px the Open calls button goes (the whole pill is the link), the count shows, and the documentation icon steps aside only while a call is live", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    expect(css).toMatch(/\[data-bar-count\] \{\s*display: none;/);
+    const small = css.slice(css.indexOf("@media (max-width: 1100px)"));
+    expect(small).toMatch(/\[data-live-bar\] \[data-part="open"\] \{\s*display: none !important;/);
+    expect(small).toMatch(/\[data-live-bar\] \[data-bar-count\] \{\s*display: inline;/);
+    expect(css).toMatch(/header\[data-scrolled\]:has\(\[data-live-bar\]\) \[data-top="docs"\] \{\s*display: none !important;/);
+  });
+});
+

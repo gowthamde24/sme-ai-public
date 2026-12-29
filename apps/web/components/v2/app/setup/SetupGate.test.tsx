@@ -126,7 +126,7 @@ describe("the order of the steps and what each saves", () => {
     expect(screen.getByText(/reads your records, answers your questions and prepares drafts/)).toBeInTheDocument();
     const waits = screen.getByRole("heading", { name: "What always waits for you" }).closest("div")!;
     expect(waits).toHaveAttribute("lang", "en");
-    for (const t of ["Money: prices, discounts, advances and refunds", "Complaints", "Calls: your assistant asks you first"]) expect(within(waits).getByText(t)).toBeInTheDocument();
+    for (const t of ["Money: discounts, last prices, advances and refunds", "Complaints", "Calls: your assistant asks you first"]) expect(within(waits).getByText(t)).toBeInTheDocument();
     const sending = document.querySelector('[data-setup="sending"]')!;
     expect(sending).toHaveTextContent("Automatic sending is off. New messages wait for you to approve them. You can switch it on later in Settings.");
     expect(sending).toHaveTextContent("Quiet hours: nothing goes out from 9 pm to 9 am (India time).");
@@ -470,7 +470,7 @@ describe("resume, skip and the checklist", () => {
       </SetupGate>,
     );
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(te["setup.check.title"]);
-    expect(te["setup.s4.waits.money"]).not.toBe("Money: prices, discounts, advances and refunds"); // Telugu is approved by the owner (26 Nov 2026), money lines included
+    expect(te["setup.s4.waits.money"]).not.toBe("Money: discounts, last prices, advances and refunds"); // Telugu is approved by the owner (26 Nov 2026), money lines included
     expect(te["setup.s4.auto"]).not.toBe(words["setup.s4.auto"]);
     expect(te["setup.s2.title"]).not.toBe(words["setup.s2.title"]);
   });

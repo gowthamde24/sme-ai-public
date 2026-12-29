@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { appDict } from "@/i18n/app";
 import type { Column, Row, RowPage, SellList } from "@/lib/lists/types";
 
+import { cellText } from "./ListView";
 import { PricesStep } from "./PricesStep";
+import { makeT } from "../words";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
@@ -120,3 +122,43 @@ describe("Prices: From ₹ up to ₹ for each item", () => {
     expect(screen.getByText(/Add the items first/)).toBeInTheDocument();
   });
 });
+
+describe("a stored range is known by its periods alone, and the press says it worked (planner, 29 Dec 2026)", () => {
+  // the server's real answer after the press: sell_list_columns_put always keeps ONE default price column, here the "from" one
+  const SAVED = [col("from", "Price", "rupees", { role: "price", billingPeriod: "from", quoteDefault: true }), col("up", "Up to (₹)", "rupees", { role: "price", billingPeriod: "up_to" }), col("note", "Note", "text")];
+  it("from + up_to with the default on the from column is a stored range: no warning, no button", () => {
+    draw({ columns: SAVED });
+    expect(screen.queryByText(/may read the first price as the usual price/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Make these two a/ })).toBeNull();
+    expect(screen.getByLabelText("Pure silk self design sarees: up to ₹")).toHaveValue("15000");
+  });
+  it("after the press the shop is told it worked, in a status line", async () => {
+    const a = draw();
+    a.saveColumns.mockResolvedValueOnce({ ok: true as const, data: list(SAVED) });
+    fireEvent.click(screen.getByRole("button", { name: /Make these two a/ }));
+    await waitFor(() => expect(a.saveColumns).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("status")).toHaveTextContent(/Saved\. Calls will now say/);
+    expect(refresh).toHaveBeenCalled();
+  });
+  it("a refused press says so and shows no saved line", async () => {
+    const a = draw();
+    a.saveColumns.mockResolvedValueOnce({ ok: false as const, error: "unavailable" as never } as never);
+    fireEvent.click(screen.getByRole("button", { name: /Make these two a/ }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/Saved\. Calls will now say/)).toBeNull();
+  });
+  it("the table cell puts the word where the language does: 'up to ₹1,00,000' in English, the number first in Telugu, Hindi and Kannada", () => {
+    const c = col("hi", "Up to", "rupees", { role: "price", billingPeriod: "up_to" });
+    const f = col("lo", "From", "rupees", { role: "price", billingPeriod: "from" });
+    const en = makeT(appDict("en"));
+    expect(cellText(c, 10000000, en)).toBe("up to ₹1,00,000");
+    expect(cellText(f, 500000, en)).toBe("from ₹5,000");
+    expect(cellText(c, 10000000, makeT(appDict("te")))).toBe("₹1,00,000 వరకు");
+    expect(cellText(c, 10000000, makeT(appDict("hi")))).toBe("₹1,00,000 तक");
+    expect(cellText(c, 10000000, makeT(appDict("kn")))).toBe("₹1,00,000 ವರೆಗೆ");
+    expect(cellText(f, 500000, makeT(appDict("te")))).toBe("₹5,000 నుంచి");
+    expect(cellText(f, 500000, makeT(appDict("hi")))).toBe("₹5,000 से शुरू");
+    expect(cellText(f, 500000, makeT(appDict("kn")))).toBe("₹5,000 ರಿಂದ");
+  });
+});
+

@@ -27,7 +27,7 @@ export function cellText(col: Column, v: Cell | undefined, t: Say): string {
   if (col.type === "rupees" && typeof v === "number") {
     const money = rupees(v);
     const p = col.role === "price" ? (col.billingPeriod ?? "one_time") : "one_time";
-    return p === "one_time" ? money : p === "from" ? `${t("wls.bill.from")} ${money}` : `${money} ${t(`wls.bill.${p}` as "wls.bill.per_month")}`;
+    return p === "one_time" ? money : p === "from" || p === "up_to" ? t(`wls.bill.${p}.fmt` as "wls.bill.from.fmt", { m: money }) : `${money} ${t(`wls.bill.${p}` as "wls.bill.per_month")}`;
   }
   if (col.type === "yes_no") return v === true ? t("wls.row.yes") : "";
   if (col.type === "duration" && typeof v === "number") return `${v} ${t("wls.row.minutes")}`;
