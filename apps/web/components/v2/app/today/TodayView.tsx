@@ -5,7 +5,7 @@ import { formatRupeesShort } from "@/lib/money";
 
 
 import { LiveNow } from "../live/LazyLiveNow";
-import { CommandBar } from "./CommandBar";
+import { CommandBar } from "./LazyCommandBar";
 import { SetupSlot } from "../setup/SetupGate";
 import { DoneSection } from "./DoneSection";
 import { NeedsYou } from "./NeedsYou";
