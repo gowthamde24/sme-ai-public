@@ -112,6 +112,18 @@ create function pg_temp.rem(p_id text, p_text text) returns text language sql as
     tests.tid('a'), tests.rid(p_id), tests.rid('t1'), p_text, jsonb_build_array(jsonb_build_object('contact_id', tests.rid('p1')))::text)) $$;
 select is(pg_temp.rem('r1', 'The parents meeting is on Friday at four. Please come.'), 'SM803', 'D1 words of its own: refused when it is made');
 select is(pg_temp.rem('r2', 'Hello {{name}}, we are open on Sunday too. Reply here to know more.'), 'ok', 'D2 the template''s words: made');
+-- one made before this migration, with words of its own
+create or replace function app.campaign_words_fit(p_text text, p_body text) returns boolean language sql immutable set search_path = '' as $$ select true $$;
+select is(pg_temp.rem('r3', 'The parents meeting is on Friday at four. Please come.'), 'ok', 'D3 (setup) one made as it was before');
+do $$ begin execute (select def from keep); end $$;
+select pg_temp.pin('2026-12-10T10:00:00+05:30');
+create temp table rr as select pg_temp.sch('select public.scheduler_recurring_run(100)::text')::jsonb as j;
+select is((select (j ->> 'created') || '/' || (j ->> 'errors') from rr), '1/0', 'D4 its due date: only the reminder with the template''s words makes its round');
+select is((select string_agg(status, ',' order by id = tests.rid('r3')) from public.recurring_reminders), 'active,paused', 'D5 the other one is paused');
+select is((select count(*)::int from public.campaigns where id = app.recurring_campaign_id(tests.rid('r3'), '2026-12-10')), 0, 'D6 no round of it is made or approved');
+select is((select string_agg(coalesce(e.new_values, e.metadata) ->> 'reason', ',') from public.audit_events e where e.action = 'recurring_reminder.pause' and e.entity_id = tests.rid('r3')), 'text_not_template', 'D7 the record says why');
+select is(pg_temp.try('a_owner', format($q$select public.recurring_reminder_set_state(%L, %L, 'resume')$q$, tests.tid('a'), tests.rid('r3'))), 'SM803', 'D8 it cannot be resumed: the same reason');
+select is((pg_temp.sch('select public.scheduler_recurring_run(100)::text')::jsonb) ->> 'errors', '0', 'D9 and the next pass leaves it alone');
 select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'app.campaign_words_fit(text, text)', 'execute')), 0, 'E1 the rule is the database''s own');
 
 select * from finish();

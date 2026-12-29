@@ -4,6 +4,7 @@
 --   * app.campaign_words_fit(text, body)   a template has no place for a message of one's own: it fits a campaign only when the campaign's words ARE the template's words (as an offer's always had to be).
 --   * app.campaign_issues                  'text_not_template' for every kind of campaign, not only an offer: it cannot be approved, and the screen says why.
 --   * public.recurring_reminder_save       the same word for a repeating WhatsApp reminder.
+--   * app.recurring_materialise            a repeating WhatsApp reminder made earlier with words of its own: its next round is not made (so not approved), the reminder is paused and the audit event says text_not_template; public.recurring_reminder_set_state refuses to resume it with the same word.
 --   * app.wa_send_context                  always names the template's values, so the message's words are never one of them; a campaign approved before this whose words do not fit gets no template (inside the 24 hours its words go as before, after them it fails as template_required).
 -- What this ends: a reminder template made as a frame ("A reminder from the shop: {{1}} Thank you.") for the campaign's own text. None of our ready-made templates is one, and the app's form cannot make one (it saves the purpose info; a reminder campaign needs the purpose reminder).
 --
@@ -49,6 +50,24 @@ begin
     elsif not app.campaign_words_fit(v_text, t.body) then
       perform app.recurring_error('ready', 'text_not_template');
     end if;$q$);
+  execute v;
+
+  v := pg_get_functiondef('app.recurring_materialise(uuid,public.recurring_reminders)'::regprocedure);
+  v := pg_temp.swap_998887(v, $q$  select t.name into v_biz from public.tenants t where t.id = r.tenant_id;
+  insert into public.campaigns$q$, $q$  if r.channel = 'whatsapp' and not app.campaign_words_fit(r.message_text, (select w.body from integrations.wa_templates w where w.tenant_id = r.tenant_id and w.id = r.wa_template_id)) then
+    update public.recurring_reminders set status = 'paused', paused_at = now() where id = r.id;   -- a template has no place for words of its own: no round is approved
+    perform app.write_audit_event(r.tenant_id, 'recurring_reminder.pause', 'recurring_reminder', r.id, null, jsonb_build_object('status', 'paused', 'reason', 'text_not_template'));
+    return 'ended';
+  end if;
+  select t.name into v_biz from public.tenants t where t.id = r.tenant_id;
+  insert into public.campaigns$q$);
+  execute v;
+
+  v := pg_get_functiondef('public.recurring_reminder_set_state(uuid,uuid,text)'::regprocedure);
+  v := pg_temp.swap_998887(v, $q$    -- the dates that went by while it was paused are not made up$q$, $q$    if r.channel = 'whatsapp' and not app.campaign_words_fit(r.message_text, (select w.body from integrations.wa_templates w where w.tenant_id = r.tenant_id and w.id = r.wa_template_id)) then
+      perform app.recurring_error('ready', 'text_not_template');
+    end if;
+    -- the dates that went by while it was paused are not made up$q$);
   execute v;
 
   v := pg_get_functiondef('app.wa_send_context(public.outbox_messages,timestamptz)'::regprocedure);

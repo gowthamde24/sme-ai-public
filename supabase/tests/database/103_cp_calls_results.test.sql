@@ -3,7 +3,7 @@
 --   A the people and the timeline    B who gets a call and who does not    C the list    D outcomes and what they do to the rest of the reminders    E the bridge    F results    G gates and row-level security
 begin;
 select no_plan();
--- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 520); this file is about everything else, with words of its own
+-- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 523); this file is about everything else, with words of its own
 create or replace function app.campaign_words_fit(p_text text, p_body text) returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select tests.seed_two_tenants();
 -- business b is a textiles shop still on version 1 of the pack, which has no campaigns (version 2, 16 Nov 2026, adds them): the "campaigns are not on" cases

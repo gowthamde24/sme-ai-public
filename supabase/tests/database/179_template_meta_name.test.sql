@@ -22,7 +22,7 @@ select pg_temp.sc('a_owner', format($q$select public.whatsapp_account_set_status
 create temp table mn as select (pg_temp.sc('x6', format($q$select public.wa_ingest_inbound('100000000000001', 'wamid.N1', '0091234567841', 'Kavitha Gowda', 'text', 'Hello', '2026-11-12T14:00:00+05:30', %L, 1, false)::text$q$, pg_temp.h('0091234567841')))::jsonb) as r;
 update public.platform_flags set enabled = true where key = 'outbox_enabled';
 create function pg_temp.save(p_id text, p_name text, p_lang text, p_meta text) returns text language sql as $$
-  select pg_temp.sc('a_owner', format($q$select public.wa_template_save(%L, %L, %L, %L, 'utility', 'info', 'Hello {{1}}, this is {{2}} with a short note for you.', null, %L)::text$q$, tests.rid(p_id), tests.tid('a'), p_name, p_lang, p_meta)) $$;
+  select pg_temp.sc('a_owner', format($q$select public.wa_template_save(%L, %L, %L, %L, 'utility', 'followup', 'Hello {{1}}, this is {{2}} with a short note for you.', null, %L)::text$q$, tests.rid(p_id), tests.tid('a'), p_name, p_lang, p_meta)) $$;
 
 select is(pg_temp.j(pg_temp.save('t1', 'missed_call_followup', 'en', 'missed_call_followup_v2'), 'meta_name'), 'missed_call_followup_v2', 'A1 a template can be known to Meta under another name');
 select is(pg_temp.j(pg_temp.save('t2', 'followup_nudge', 'en', null), 'meta_name'), null, 'A2 without one, Meta knows it by its own name');
@@ -34,7 +34,7 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.prona
 -- the sender names the template as Meta knows it
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'submitted')$q$, tests.tid('a'), tests.rid('t1')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'approved')$q$, tests.tid('a'), tests.rid('t1')));
-select pg_temp.sc('a_owner', format($q$select public.outbox_submit(%L, %L, %L, 'whatsapp', 'We tried to call you.', 'en', 'info', 'system')::text$q$, tests.rid('m1'), tests.tid('a'), (select r ->> 'lead_id' from mn)::uuid));
+select pg_temp.sc('a_owner', format($q$select public.outbox_submit(%L, %L, %L, 'whatsapp', 'We tried to call you.', 'en', 'followup', 'system')::text$q$, tests.rid('m1'), tests.tid('a'), (select r ->> 'lead_id' from mn)::uuid));
 select is(app.wa_send_context((select m from public.outbox_messages m where m.id = tests.rid('m1')), '2026-11-15T14:00:00+05:30') -> 'template' ->> 'name', 'missed_call_followup_v2', 'B1 the send call names the template by its Meta name');
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'disabled')$q$, tests.tid('a'), tests.rid('t1')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'submitted')$q$, tests.tid('a'), tests.rid('t2')));

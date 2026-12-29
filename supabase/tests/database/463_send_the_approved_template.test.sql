@@ -140,6 +140,10 @@ select is(pg_temp.send('h2', 't6') like '{%', true, 'H9 a person may still pick 
 select is(pg_temp.ctx('h2') -> 'template' -> 'variables' ->> 0, (select app.wa_first_name(pg_temp.contact()::uuid, 'en')), 'H10 ... they go with the name in them');
 select is(jsonb_array_length(pg_temp.ctx('h2') -> 'template' -> 'variables'), 1, 'H11 ... and nothing else');
 
+select pg_temp.mk('t10', 'missed_call_followup', 'utility', 'info', 'Hello {{1}}, {{2}} tried to call you but could not reach you. Reply here and we will call back.', '2026-10-06T11:00:00+05:30');
+select is(pg_temp.sub('h3', 'We are closed on Monday.', 'info', 'system') like '{%', true, 'H12 (the setup) an automatic message of the kind info');
+select is(pg_temp.ctx('h3') -> 'template', 'null'::jsonb, 'H13 it never says "we tried to call you": no template fits it');
+
 -- F. waiting since before the migration, and no template has its words: the empty id
 update public.outbox_messages set wa_template_id = '00000000-0000-0000-0000-000000000000', wa_template_lengths = null where id = tests.rid('m1');
 select is(pg_temp.ctx('m1') -> 'template', 'null'::jsonb, 'F1 it fails, it does not take another template');

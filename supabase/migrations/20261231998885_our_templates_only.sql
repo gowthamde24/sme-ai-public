@@ -3,7 +3,7 @@
 -- Before: after the customer's 24 hours an automatic message (a visit reminder, a visit confirmation made by hand, a delivery update) took the OLDEST approved template of its purpose, whoever wrote it. A business's own
 -- "Hello {{1}}, we are open on Sunday too" has no {{2}}: the sender then put the WHOLE message into {{1}}. Now:
 --   * app.wa_template_ours(name)          the names of our ready-made templates (app/whatsapp/data/first_templates.json; tests/test_wa_our_templates.py holds the two together).
---   * app.wa_template_automatic(template) may an automatic message go as this template? One of ours, with the business's name in it ({{2}}: the database fills every value, never the message text).
+--   * app.wa_template_automatic(template) may an automatic message go as this template? One of ours, with the business's name in it ({{2}}: the database fills every value, never the message text), and never one of the purpose info: each of those tells one thing that happened ("we tried to call you", "thank you for asking about the collection"), which an automatic message about something else must not say.
 --   * app.wa_send_context                 its two choices by purpose take only such a template. None fits: no template, as today when none is approved (nothing goes after the 24 hours; inside them the words go as before).
 --
 -- And a ready-made template whose {{3}} is a LABEL ("your {{3}} is ready": an order, a policy, a check-up) never gets a visit's day and time there ("thank you for your Sat 28 Nov, 05:30 PM with ..."). Nothing fills that label yet, so:
@@ -45,7 +45,7 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select app.wa_template_ours(t.name) and t.body like '%{{2}}%' and not app.wa_template_needs_label(t)
+  select app.wa_template_ours(t.name) and t.purpose <> 'info' and t.body like '%{{2}}%' and not app.wa_template_needs_label(t)
 $$;
 revoke all on function app.wa_template_automatic(integrations.wa_templates) from public, anon, authenticated, service_role;
 comment on function app.wa_template_automatic(integrations.wa_templates) is 'May an automatic message nobody chose a template for go as this one? Only one of ours, and only when the database fills all its values.';

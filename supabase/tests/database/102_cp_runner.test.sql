@@ -4,7 +4,7 @@
 --   H the WhatsApp template of a campaign message    I done
 begin;
 select no_plan();
--- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 520); this file is about everything else, with words of its own
+-- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 523); this file is about everything else, with words of its own
 create or replace function app.campaign_words_fit(p_text text, p_body text) returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select tests.seed_two_tenants();
 insert into public.talk_training (tenant_id, doc, updated_by) values (tests.tid('a'), '{"say_ai_when_greeting": true}', gen_random_uuid());   -- 21 Nov 2026: the AI line follows the business's setting (default OFF); this business turned it on
