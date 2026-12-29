@@ -41,6 +41,7 @@ import { PLAN_FACTS } from "@/lib/site/plans";
 import { promoAnswerOf } from "@/lib/billing/promo";
 import { saveBillingAddressAction } from "./billing-address-actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction, loadStatementRangeAction, checkPaymentsAction } from "./credits-actions";
+import { statementInWords } from "@/lib/credits/statement-words";
 import { siteLaunched } from "@/lib/launch/launch";
 import { readBalance } from "@/lib/balance/source";
 
@@ -123,7 +124,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       overview ? getBalance(user.accessToken, tenantId).catch(auth) : null,
       overview ? getOptions(user.accessToken, tenantId).catch(auth) : null,
       overview || statementTab ? listTopups(user.accessToken, tenantId).catch(auth) : null,
-      statementTab ? getStatement(user.accessToken, tenantId, null, range).catch(auth) : null,
+      statementTab ? getStatement(user.accessToken, tenantId, null, range).then(statementInWords).catch(auth) : null,
       overview ? getUsageByEmployee(user.accessToken, tenantId, usageDays).catch(auth) : null,
       tab === "details" ? getWorkspaceProfile(user.accessToken, tenantId).catch(auth) : null,
       tab === "details" ? getBusinessProfile(user.accessToken, tenantId).catch(auth) : null,
