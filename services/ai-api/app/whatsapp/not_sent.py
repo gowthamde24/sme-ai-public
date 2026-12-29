@@ -17,6 +17,7 @@ FAILURE: dict[str, Explain] = {
     "timeout": ("WhatsApp did not answer in time.", "Nothing to do: it is tried again by itself. If it stays like this, send it again later.", "wait"),
     "adapter_error": ("WhatsApp had a problem on its side.", "Nothing to do: it is tried again by itself. If it stays like this, send it again later.", "wait"),
     "not_configured": ("WhatsApp is not connected for this business.", "Connect the number in Settings, WhatsApp.", "open_settings"),
+    "payment_needed": ("WhatsApp is not delivering your messages.", "Add a payment method at Meta, then try again.", "open_settings"),   # a reply or a first message: true for both
 }
 DELIVERY: dict[str, Explain] = {
     "window_closed": FAILURE["window_closed"],
@@ -24,7 +25,7 @@ DELIVERY: dict[str, Explain] = {
     "not_delivered_health": ("WhatsApp did not deliver it (the number is not in a state to receive it).", "Try again later, or call the customer.", "wait"),
     "rate_limited": FAILURE["rate_limited"],
     "throughput": FAILURE["rate_limited"],
-    "payment_needed": ("WhatsApp cannot start conversations: your account at Meta has no payment method.", "Add a payment method to your WhatsApp account at Meta, then try again.", "open_settings"),
+    "payment_needed": FAILURE["payment_needed"],
     "spam_limited": ("WhatsApp held it back because many messages from this number were not wanted.", "Wait a day before sending more; send only what the customer asked for.", "wait"),
     "opted_out_marketing": ("This customer chose not to receive promotions.", "Do not send promotions to them; a message they asked for is still fine.", "none"),
     "template_params": ("WhatsApp did not accept the values of the template.", "Open the template and check its values, then send again.", "open_templates"),

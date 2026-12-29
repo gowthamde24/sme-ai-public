@@ -42,6 +42,7 @@ export function needsSentence(item: NeedsSentenceItem, w: Words, when: (iso: str
     case "phone_needs_prices":
       return has("prices") ? word("prices") : null;
     case "whatsapp_payment_needed":
+      if (ref === "payment_replies") return has("payment_replies") ? word("payment_replies") : null;
       return has("payment") ? word("payment") : null;
     case "auto_replies_paused":
       if (ref === "away_message") return has("away_paused") ? word("away_paused") : null;

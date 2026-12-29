@@ -28,6 +28,8 @@ def out(**over: Any) -> dict[str, Any]:
         (out(status="failed", reason="send_failed", failure_code="recipient_unreachable"), "recipient_unreachable", "check_number"),
         (out(status="failed", reason="send_failed", failure_code="rate_limited"), "rate_limited", "wait"),
         (out(status="failed", reason="send_failed", failure_code="not_configured"), "not_configured", "open_settings"),
+        (out(status="failed", reason="send_failed", failure_code="payment_needed"), "payment_needed", "open_settings"),
+        (out(status="sent", delivery="failed", delivery_error="payment_needed"), "payment_needed", "open_settings"),
         (out(status="failed", reason="send_failed", failure_code="something_new"), "something_new", "send_template"),
         (out(status="blocked", reason="no_inbound_window"), "no_inbound_window", "send_template"),
         (out(status="blocked", reason="stopped"), "stopped", "none"),

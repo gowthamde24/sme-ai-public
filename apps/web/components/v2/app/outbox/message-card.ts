@@ -37,6 +37,7 @@ export function stepFor(m: Pick<OutboxMessage, "status" | "reason" | "failure_co
   if (m.status !== "blocked" && m.status !== "failed") return null;
   if (["stopped", "erased", "owner_rejected"].includes(m.reason)) return null;
   if (m.failure_code === "not_configured") return manages ? { word: "outbox.do.whatsapp", path: "/integrations/whatsapp" } : null;
+  if (m.failure_code === "payment_needed") return null; // the step is at Meta, and the sentence says it: the chat has nothing to do about it
   if (m.reason === "no_opt_in") return { word: "outbox.do.consent", path: `/customers/${m.lead_id}` };
   if (m.reason === "no_phone" || m.reason === "no_contact") return { word: "outbox.do.number", path: `/leads/${m.lead_id}` };
   if (["daily_limit", "auto_off", "switch_off"].includes(m.reason)) return manages ? { word: "outbox.do.settings", path: "/settings?section=agent" } : null;

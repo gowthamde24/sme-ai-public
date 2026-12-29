@@ -230,7 +230,7 @@ def test_an_empty_fence_sends_nothing_at_all_and_no_fence_sends_to_anyone() -> N
 
 @pytest.mark.parametrize(
     ("status", "code", "failure", "retry"),
-    [(400, 131047, "window_closed", False), (400, 131026, "recipient_unreachable", False), (429, 130429, "rate_limited", True), (400, 131056, "rate_limited", True), (500, None, "adapter_error", True),
+    [(400, 131047, "window_closed", False), (400, 131026, "recipient_unreachable", False), (400, 131042, "payment_needed", False), (402, 131042, "payment_needed", False), (429, 130429, "rate_limited", True), (400, 131056, "rate_limited", True), (500, None, "adapter_error", True),
      (400, 100, "rejected", False), (403, 190, "not_configured", False)],
 )
 def test_metas_refusals_become_the_outboxs_closed_codes(status: int, code: int | None, failure: str, retry: bool) -> None:

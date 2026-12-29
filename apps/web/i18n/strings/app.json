@@ -7586,6 +7586,17 @@
    "kn": "draft"
   }
  },
+ "outbox.failure.payment_needed": {
+  "en": "WhatsApp is not delivering your messages. Add a payment method at Meta.",
+  "te": "WhatsApp మీ మెసేజ్‌లు డెలివర్ చేయడం లేదు. Meta లో ఒక పేమెంట్ మెథడ్ యాడ్ చేయండి.",
+  "hi": "WhatsApp आपके मैसेज नहीं पहुँचा रहा है। Meta में एक पेमेंट मेथड जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಮ್ಮ ಮೆಸೇಜಸ್ ತಲುಪಿಸುತ್ತಿಲ್ಲ. ಮೆಟಾದಲ್ಲಿ ಒಂದು ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "outbox.failure.other": {
   "en": "It did not go. The reason is not known.",
   "te": "ఇది వెళ్ళలేదు. కారణం తెలియదు.",
@@ -40632,6 +40643,17 @@
    "kn": "reviewed"
   },
   "humanOnly": true
+ },
+ "wa.fcode.payment_needed": {
+  "en": "WhatsApp is not delivering your messages. Add a payment method at Meta.",
+  "te": "WhatsApp మీ మెసేజ్‌లు డెలివర్ చేయడం లేదు. Meta లో ఒక పేమెంట్ మెథడ్ యాడ్ చేయండి.",
+  "hi": "WhatsApp आपके मैसेज नहीं पहुँचा रहा है। Meta में एक पेमेंट मेथड जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಮ್ಮ ಮೆಸೇಜಸ್ ತಲುಪಿಸುತ್ತಿಲ್ಲ. ಮೆಟಾದಲ್ಲಿ ಒಂದು ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "integrations.whatsapp.cta": {
   "en": "Connect WhatsApp",
@@ -114326,6 +114348,17 @@
   "te": "Meta లో మీ WhatsApp అకౌంట్‌కి పేమెంట్ మెథడ్ లేదు. WhatsApp Manager లో ఒకటి యాడ్ చేసి, మీ మొదటి మెసేజ్ మళ్ళీ పంపండి.",
   "hi": "Meta में आपके WhatsApp अकाउंट पर पेमेंट मेथड नहीं है। WhatsApp Manager में एक जोड़ें, फिर अपना पहला मैसेज दोबारा भेजें।",
   "kn": "ಮೆಟಾದಲ್ಲಿ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಅಕೌಂಟ್‌ಗೆ ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಇಲ್ಲ. ವಾಟ್ಸಾಪ್ ಮ್ಯಾನೇಜರ್‌ನಲ್ಲಿ ಒಂದನ್ನು ಸೇರಿಸಿ, ನಂತರ ನಿಮ್ಮ ಮೊದಲ ಮೆಸೇಜ್ ಮತ್ತೆ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ns.payment_replies": {
+  "en": "WhatsApp is not delivering your messages. Add a payment method at Meta.",
+  "te": "WhatsApp మీ మెసేజ్‌లు డెలివర్ చేయడం లేదు. Meta లో ఒక పేమెంట్ మెథడ్ యాడ్ చేయండి.",
+  "hi": "WhatsApp आपके मैसेज नहीं पहुँचा रहा है। Meta में एक पेमेंट मेथड जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಮ್ಮ ಮೆಸೇಜಸ್ ತಲುಪಿಸುತ್ತಿಲ್ಲ. ಮೆಟಾದಲ್ಲಿ ಒಂದು ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಸೇರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

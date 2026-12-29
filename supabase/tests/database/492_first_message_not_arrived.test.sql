@@ -220,8 +220,53 @@ select pg_temp.pin(app.outbox_now() + interval '1 minute');
 select pg_temp.meta(tests.rid('j2'), 'failed', 131026);
 select is(pg_temp.starts() || pg_temp.today_item('a_owner'), 'false1', 'J2 the second cannot be reached: that is no payment method either');
 
+-- K. replies inside the 24 hours are refused for payment too (migration 20261231998886), by the webhook or at the send: one item on Today with its own words
+create function pg_temp.item() returns text language sql as $$
+  select pg_temp.sc('a_owner', format($q$select coalesce(string_agg(e ->> 'ref', ','), 'none') from jsonb_array_elements(public.today_summary(%L) -> 'needs_you') e where e ->> 'kind' = 'whatsapp_payment_needed'$q$, tests.tid('a'))) $$;
+create function pg_temp.reply(p_id text, p_phone text) returns void language sql as $$   -- an automatic answer to the customer
+  insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+  select tests.rid(p_id), l.tenant_id, l.id, l.contact_id, l.company_id, 'whatsapp', 'We are open until nine.', 'en', 'reply_to_inbound', 'system', 'queued', 'auto_allowed', repeat('c', 64), tests.uid('outsider'), app.outbox_now()
+    from public.leads l where l.id = pg_temp.lead(p_phone) $$;
+create function pg_temp.at_once(p_msg uuid) returns text language sql as $$   -- Meta refuses the send itself: claimed, then the worker's door
+  update public.outbox_messages set claimed_at = app.outbox_now() where id = p_msg;
+  select app.outbox_mark_core(tests.tid('a'), p_msg, 'failed', 'whatsapp', null, 'payment_needed') ->> 'status' $$;
+select pg_temp.known('+00987650041', app.outbox_now() - interval '1 hour');
+select pg_temp.sc('a_owner', format($q$select public.record_contact_keys(%L, %L::jsonb)$q$, pg_temp.who('+00987650041'), jsonb_build_object('version', 1, 'phone', pg_temp.h('+00987650041'))::text));
+select is(pg_temp.item(), 'payment', 'K1 so far only first messages are refused');
+select pg_temp.pin(app.outbox_now() + interval '1 minute');
+select pg_temp.reply('k1', '+00987650041');
+select pg_temp.at_once(tests.rid('k1'));
+select is((select m.status || '/' || m.failure_code from public.outbox_messages m where m.id = tests.rid('k1')), 'failed/payment_needed', 'K2 a reply refused at the send: its own word is kept');
+select is(pg_temp.item(), 'payment_replies', 'K3 still one item, now about the replies');
+select pg_temp.pin(app.outbox_now() + interval '1 minute');
+select pg_temp.reply('k2', '+00987650041');
+select pg_temp.meta(tests.rid('k2'), 'failed', 131042);
+select is(pg_temp.item(), 'payment_replies', 'K4 the next one refused by the webhook: one item');
+select pg_temp.pin(app.outbox_now() + interval '1 minute');
+select pg_temp.reply('k3', '+00987650041');
+select pg_temp.meta(tests.rid('k3'), 'failed', 131026);
+select is(pg_temp.item(), 'payment_replies', 'K5 a failure of another kind ends nothing');
+select pg_temp.pin(app.outbox_now() + interval '1 minute');
+create temp table k as select pg_temp.owner_sends('+00987650041', 'info') as id;
+select is(pg_temp.item(), 'payment', 'K6 a person writes again: that one counts now; the first messages are as before');
+select pg_temp.at_once((select id from k));
+select is(pg_temp.item(), 'payment_replies', 'K7 refused again: back');
+select pg_temp.pin(app.outbox_now() + interval '1 minute');
+select pg_temp.reply('k4', '+00987650041');
+select pg_temp.meta(tests.rid('k4'), 'delivered');
+select is(pg_temp.item(), 'payment', 'K8 a later reply arrives: over for replies; first messages may still be refused');
+select pg_temp.known('+00987650042', null);
+create temp table k2 as select gen_random_uuid() as id;
+insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, company_id, channel, body, language, category, source, status, reason, request_sha256, created_by, created_at)
+select k2.id, l.tenant_id, l.id, l.contact_id, l.company_id, 'whatsapp', 'Hello', 'en', 'followup', 'system', 'queued', 'auto_allowed', repeat('d', 64), tests.uid('outsider'), app.outbox_now() from k2, public.leads l where l.id = pg_temp.lead('+00987650042');
+select pg_temp.meta(tests.rid('j1'), 'delivered');
+select is(pg_temp.item() || pg_temp.starts(), 'noneyes', 'K9 a first message arrives: nothing is left on Today');
+select pg_temp.at_once((select id from k2));
+select is(pg_temp.item() || pg_temp.starts(), 'paymentfalse', 'K10 a first message refused at the send counts like one refused by the webhook');
+select throws_ok(format($q$select app.outbox_mark_core(%L, %L, 'failed', 'whatsapp', null, 'no_money')$q$, tests.tid('a'), tests.rid('k4')), '22023', null, 'K11 the words of a failure stay a closed list');
+
 -- H. closed to everybody else
-select is((select count(*)::int from unnest(array['app.message_lost(uuid, uuid)', 'app.wa_start_refused(uuid)', 'app.call_samples_hello(uuid, uuid, timestamptz)', 'app.call_samples_hello_spent(uuid, uuid, timestamptz)']) f, unnest(array['anon', 'authenticated', 'service_role']) r
+select is((select count(*)::int from unnest(array['app.message_lost(uuid, uuid)', 'app.wa_start_refused(uuid)', 'app.wa_replies_refused(uuid)', 'app.wa_payment_refusals(uuid)', 'app.call_samples_hello(uuid, uuid, timestamptz)', 'app.call_samples_hello_spent(uuid, uuid, timestamptz)']) f, unnest(array['anon', 'authenticated', 'service_role']) r
             where has_function_privilege(r, f, 'execute')), 0, 'H1 the rules are the database''s own');
 
 select * from finish();
