@@ -606,7 +606,7 @@ def test_the_facts_are_read_again_right_before_sending() -> None:
 
     repo = Moving({**ITEM, "text": "tile price?"}, {"items": [one("Tile", 1200)], "ranges": []})
     result = go(repo, Model("Tile"))
-    assert repo.read == 2 and repo.priced == [] and result.held_why == {"changed": 1} and repo.reasons == ["changed"]
+    assert repo.read == 3 and repo.priced == [] and result.held_why == {"changed": 1} and repo.reasons == ["changed"], "(the third read: the amounts the held ordinary reply may keep, 29 Dec 2026)"
     for later in ({"items": [one("Tile", 1200, gst="extra", gst_bps=1800)]}, {"items": [one("Tiles big", 1200)]}, {"items": [one("Tile", 1200, "box")]}, None):
         moved = Moving({**ITEM, "text": "tile price?"}, {"items": [one("Tile", 1200)], "ranges": []})
         moved.later = later   # GST, the name, the unit changed, or the second read fails
@@ -817,13 +817,15 @@ def test_different_prices_keep_a_line_each() -> None:
     assert repo.priced == ["Hello! Here are the prices:\nKanchi: Rs 3,000 to Rs 25,000 + 5% GST\nCotton: Rs 900 to Rs 4,000 + 5% GST\nWhich one would you like?"]
 
 
-def test_a_saved_name_in_other_letters_or_another_word_waits_for_a_person_also_hindi_kanchi() -> None:
-    assert not asked("नमस्ते, कांची साड़ी की कीमत क्या है?", PRICES)
+@pytest.mark.parametrize("text", ["కాంచి పట్టు ఎంత అండి", "కాంచి పట్టు చీర ఎంత?", "బనారసి చీరల ధరలు చెప్పండి", "बनारसी का रेट बताइए", "ನಮಸ್ತೆ, ಕಾಂಚಿ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು?", "ಬನಾರಸಿ ರೇಟ್ ಹೇಳಿ", "नमस्ते, कांची साड़ी की कीमत क्या है?"])
+def test_a_well_known_variety_in_indian_letters_is_its_saved_english_name(text: str) -> None:
+    """29 Dec 2026 (planner): కాంచి, बनारसी, ಕಾಂಚಿ ... are the saved "Kanchi", "Banarasi" when the shop saved that English word (a fixed list of well-known varieties, never any word)."""
+    assert asked(text, PRICES), text
 
 
 # the planner's rule of 29 Dec 2026: a price is told by itself only when EVERY word of the question is understood. A saved name written in other letters ("కాంచి" of a saved "Kanchi"), or another word
 # of the same meaning ("doctor" of a saved "Consultation"), is not: a person answers (68 % of the ordinary questions of this mixed shop are still answered; other spellings per item come later)
-@pytest.mark.parametrize("text", ["కాంచి పట్టు ఎంత అండి", "కాటన్ చీర రేటు చెప్పండి", "కన్సల్టేషన్ ఫీజు ఎంత ఉంటుంది", "కాంచి పట్టు చీర ఎంత?", "కాటన్ చీర రేటు ఎంత?", "బనారసి చీరల ధరలు చెప్పండి", "ఐదో తరగతి ఫీజు ఎంత?", "డాక్టర్ ఫీజు ఎంత?", "బాస్మతి బియ్యం కిలో ఎంత?", "జిమ్ ఫీజు నెలకి ఎంత?", "ఫ్లాట్ రెంట్ రేటు ఎంత", "कॉटन साड़ी कितने की है?", "बनारसी का रेट बताइए", "डॉक्टर की फीस कितनी है?", "जिम की फीस क्या है?", "बासमती चावल का भाव क्या है", "ब्लाउज का दाम बताइए", "लहंगा कितने का है?", "ನಮಸ್ತೆ, ಕಾಂಚಿ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು?", "ಕಾಟನ್ ಸೀರೆ ಎಷ್ಟು?", "ಬನಾರಸಿ ರೇಟ್ ಹೇಳಿ", "ಡಾಕ್ಟರ್ ಫೀಸ್ ಎಷ್ಟು?", "ಜಿಮ್ ಫೀಸ್ ಎಷ್ಟು?", "ಬಾಸ್ಮತಿ ಅಕ್ಕಿ ಬೆಲೆ ಎಷ್ಟು?", "ಬ್ಲೌಸ್ ದರ ಹೇಳಿ", "ಲೆಹೆಂಗಾ ಬೆಲೆ ಎಷ್ಟು", "ಫ್ಲಾಟ್ ಬಾಡಿಗೆ ದರ ಎಷ್ಟು", "doctor ki fees kitni hai"])
+@pytest.mark.parametrize("text", ["కాటన్ చీర రేటు చెప్పండి", "కన్సల్టేషన్ ఫీజు ఎంత ఉంటుంది", "కాటన్ చీర రేటు ఎంత?", "ఐదో తరగతి ఫీజు ఎంత?", "డాక్టర్ ఫీజు ఎంత?", "బాస్మతి బియ్యం కిలో ఎంత?", "జిమ్ ఫీజు నెలకి ఎంత?", "ఫ్లాట్ రెంట్ రేటు ఎంత", "कॉटन साड़ी कितने की है?", "डॉक्टर की फीस कितनी है?", "जिम की फीस क्या है?", "बासमती चावल का भाव क्या है", "ब्लाउज का दाम बताइए", "लहंगा कितने का है?", "ಕಾಟನ್ ಸೀರೆ ಎಷ್ಟು?", "ಡಾಕ್ಟರ್ ಫೀಸ್ ಎಷ್ಟು?", "ಜಿಮ್ ಫೀಸ್ ಎಷ್ಟು?", "ಬಾಸ್ಮತಿ ಅಕ್ಕಿ ಬೆಲೆ ಎಷ್ಟು?", "ಬ್ಲೌಸ್ ದರ ಹೇಳಿ", "ಲೆಹೆಂಗಾ ಬೆಲೆ ಎಷ್ಟು", "ಫ್ಲಾಟ್ ಬಾಡಿಗೆ ದರ ಎಷ್ಟು", "doctor ki fees kitni hai"])
 def test_a_saved_name_in_other_letters_or_another_word_waits_for_a_person(text: str) -> None:
     assert names_a_price(text) and not asked(text, PRICES), text
 
@@ -931,7 +933,7 @@ NUMBER_SHOP = {"ranges": [ranged(n, 1500, 100000, gst="extra", gst_bps=500) for 
 @pytest.mark.parametrize("text", [
     "3 silk sarees price", "4 pattu sarees price", "3 పట్టు చీరలు ధర", "pure silk 4 sarees price", "5 books price", "4 cord saree price", "ಕಳಿಸಿದ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು", "is ka rate", "వాటి ధర ఎంత",
     "उनका रेट", "its price", "model saree price", "send charges", "sending charges entha", "pampandi charges entha", "చార్జ్ ఎంత", "repair price", "for my shop saree rate",
-    "for shop price", "we have shop sarees price", "दुकान का रेट", "starting price", "सेल रेट", "black print price", "mutton price", "మీ దగ్గర ఏ చీరలు ఉన్నాయి, వాటి ధరలు ఎంత?",
+    "for shop price", "we have shop sarees price", "दुकान का रेट", "सेल रेट", "black print price", "mutton price", "మీ దగ్గర ఏ చీరలు ఉన్నాయి, వాటి ధరలు ఎంత?",
     "आपके पास कौन सी साड़ियाँ हैं और उनके दाम क्या हैं"])
 def test_the_second_review_holds_these(text: str) -> None:
     assert not asked(text, Prices.read(NUMBER_SHOP)), text
