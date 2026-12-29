@@ -1,4 +1,4 @@
-import { piecesOf, type BlankWords } from "@/lib/templates/message-blanks";
+import { piecesOf, type BlankWords } from "@/lib/templates/blanks";
 
 import type { Say } from "../words";
 

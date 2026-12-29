@@ -2,7 +2,8 @@
 
 import * as React from "react";
 
-import { blankAt, keepWhole, outsideBlank, piecesOf, toShown, toStored, wholeBlank, type Blank, type BlankWords } from "@/lib/templates/message-blanks";
+import { piecesOf, type Blank, type BlankWords } from "@/lib/templates/blanks";
+import { blankAt, keepWhole, outsideBlank, toShown, toStored, wholeBlank } from "@/lib/templates/message-blanks";
 
 import { fieldInput } from "../ui";
 

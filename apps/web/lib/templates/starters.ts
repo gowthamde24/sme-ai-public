@@ -1,4 +1,3 @@
-import { bodyProblem } from "./new-template";
 import type { NewTemplateCategory } from "./new-template";
 
 /**
@@ -47,5 +46,3 @@ export const STARTERS: readonly Starter[] = [
 export const starterName = (id: string): string => `starter_${id}`;
 /** A starter is "added" once a template of its name exists in any of the languages. */
 export const isAdded = (s: Starter, taken: readonly { name: string }[]): boolean => taken.some((t) => t.name === starterName(s.id) || t.name.startsWith(`${starterName(s.id)}_v`));
-/** Every message passes the form's own checks (kept true by a test). */
-export const startersAreValid = (): boolean => STARTERS.every((s) => STARTER_LANGUAGES.every((l) => bodyProblem(s[l]) === null));
