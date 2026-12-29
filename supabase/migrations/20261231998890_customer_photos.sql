@@ -21,7 +21,7 @@ create table workspace.customer_photo_files (
   created_at   timestamptz not null default app.outbox_now()
 );
 create index customer_photo_files_remove_idx on workspace.customer_photo_files (remove_after) where remove_after is not null;
-create index customer_photo_files_workspace_idx on workspace.customer_photo_files (workspace_id);
+create index customer_photo_files_workspace_idx on workspace.customer_photo_files (workspace_id, created_at);  -- created_at: the fair share counts a shop's last minute
 alter table workspace.customer_photo_files enable row level security;
 alter table workspace.customer_photo_files force row level security;
 revoke all on workspace.customer_photo_files from public, anon, authenticated, service_role;

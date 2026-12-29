@@ -17,11 +17,11 @@
 | database, sign-up settings | terms and privacy version | 2026-12-29 | 2026-12-30 |
 | worker | nothing | | |
 
-`POLICY_ENFORCE` stays off. The acceptable-use version stays 2026-12-14, the data-deletion page 2026-12-22. No migration.
+`POLICY_ENFORCE` stays off. The acceptable-use version stays 2026-12-14, the data-deletion page 2026-12-22. The legal commits bring no migration; a release that also contains the customers' photos applies 20261231998890 (and every earlier one that is missing) BEFORE the API and the worker.
 
 **Order**
 1. The website and the app web from one commit, both with `SITE_REPLY_PRICE=1` (the web's settings check needs `ALLOW_FLAG_CHANGE=SITE_REPLY_PRICE`).
-2. Within one minute: the database's two sign-up settings and the API from the SAME commit. Its settings check needs `ALLOW_FLAG_CHANGE=PRIVACY_VERSION,TERMS_VERSION`.
+2. The API must already be built and waiting without traffic. Then, within one minute, move its traffic together with: the database's two sign-up settings and the API from the SAME commit. Its settings check needs `ALLOW_FLAG_CHANGE=PRIVACY_VERSION,TERMS_VERSION`.
 3. Purge the page cache in front of the website once the API is at 100 %; read `/terms`, `/privacy`, `/refunds`, `/pricing` and `GET /v1/privacy/subprocessors`.
 4. Only then `CUSTOMER_PHOTOS` (branch planner/customer-photos), and later the charging: `app.operator_set_reply_price(true)`.
 

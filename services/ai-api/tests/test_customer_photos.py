@@ -10,7 +10,7 @@ import sys
 import time
 import uuid
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -154,7 +154,7 @@ def worker(rpc: Rpc, meta: Meta, storage: FakeStorage | None = None, tokens: dic
     store = storage or FakeStorage()
     # the client would follow a redirect: the code must not let it
     source = MediaSource("https://graph.example.test", "v25.0", client=httpx.Client(transport=httpx.MockTransport(meta), follow_redirects=True))
-    return CustomerPhotos(rpc, store, source, {"shop_a": "shop-token"} if tokens is None else tokens), store   # type: ignore[arg-type]
+    return CustomerPhotos(rpc, store, source, {"shop_a": "shop-token"} if tokens is None else tokens), store
 
 
 @pytest.mark.parametrize("kind", ["JPEG", "PNG", "WEBP"])
@@ -392,7 +392,7 @@ def test_a_phones_photo_is_made_as_the_catalogue_makes_it(progressive: bool) -> 
         assert (small.width, small.height) == (usual.width, usual.height)
         for a, b in ((small.photo, usual.photo), (small.thumb, usual.thumb)):
             with Image.open(io.BytesIO(a)) as one, Image.open(io.BytesIO(b)) as other:
-                assert one.size == other.size and max(high for _, high in ImageChops.difference(one, other).getextrema()) < 24
+                assert one.size == other.size and max(high for _, high in cast(tuple[tuple[int, int], ...], ImageChops.difference(one, other).getextrema())) < 24
             assert b"private note" not in a and b"Exif" not in a
 
 
@@ -400,7 +400,7 @@ def test_transparency_becomes_white_and_a_grey_photo_is_taken() -> None:
     out = io.BytesIO()
     Image.new("RGBA", (200, 100), (255, 0, 0, 0)).save(out, "PNG")
     with Image.open(io.BytesIO(images.process_small(out.getvalue()).photo)) as image:
-        assert min(image.getpixel((50, 50))) > 240   # type: ignore[type-var, arg-type]
+        assert min(cast(tuple[int, ...], image.getpixel((50, 50)))) > 240
     grey = io.BytesIO()
     Image.new("L", (200, 100), 90).save(grey, "JPEG")
     assert images.process_small(grey.getvalue()).width == 200
