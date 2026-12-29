@@ -2,12 +2,13 @@
 
 import * as React from "react";
 
-import type { ThreadPhoto } from "@/lib/api/whatsapp";
+import type { CustomerPhoto, ThreadPhoto } from "@/lib/api/whatsapp";
 
 import { Sheet } from "../../sheet/Sheet";
 import { makeT, type Words } from "../../words";
 
-const BOX = "relative block aspect-[4/5] w-full overflow-hidden rounded-lg border border-line bg-surface-2";
+const BOX = "relative block w-full overflow-hidden rounded-lg border border-line bg-surface-2";
+const CATALOGUE = `${BOX} aspect-[4/5]`;
 /** A picture that failed gets one more try, with the next link the page brings. */
 const TRIES = 2;
 
@@ -15,14 +16,15 @@ const TRIES = 2;
  * One picture on a signed link that runs out in ten minutes. The chat is read again every 20 seconds and each read brings a NEW link: a picture that has loaded keeps the link it has (so it is not downloaded again and does not blink); only one that failed takes the
  * next. The box has its size before the picture arrives, and a picture that cannot be shown says so in the same box.
  */
-function Picture({ src, alt, words, fit, onOpen }: { src: string | null; alt: string; words: Words; fit: string; onOpen?: () => void }) {
+function Picture({ src, alt, words, fit, ratio, onOpen }: { src: string | null; alt: string; words: Words; fit: string; /** the box: width / height (a catalogue picture is always 4:5) */ ratio?: number; onOpen?: () => void }) {
   const [kept, setKept] = React.useState<string | null>(null);
   const [bad, setBad] = React.useState<readonly string[]>([]);
+  const box = ratio === undefined ? CATALOGUE : BOX;
   const usable = (u: string | null): u is string => u !== null && !bad.includes(u);
   const now = usable(kept) ? kept : usable(src) && bad.length < TRIES ? src : null;
   if (now === null)
     return (
-      <span className={BOX} data-part="photo-missing">
+      <span className={box} style={{ aspectRatio: ratio }} data-part="photo-missing">
         <span className="absolute inset-0 flex items-center justify-center p-1.5 text-center text-xs text-muted">{makeT(words)("catalogue.photo.error")}</span>
       </span>
     );
@@ -31,11 +33,11 @@ function Picture({ src, alt, words, fit, onOpen }: { src: string | null; alt: st
     <img src={now} alt={alt} loading="lazy" decoding="async" onLoad={() => setKept(now)} onError={() => setBad((b) => [...b, now])} className={`absolute inset-0 size-full ${fit}`} />
   );
   return onOpen ? (
-    <button type="button" aria-haspopup="dialog" onClick={onOpen} className={BOX}>
+    <button type="button" aria-haspopup="dialog" onClick={onOpen} className={box} style={{ aspectRatio: ratio }}>
       {img}
     </button>
   ) : (
-    <span className={BOX}>{img}</span>
+    <span className={box} style={{ aspectRatio: ratio }}>{img}</span>
   );
 }
 
@@ -57,6 +59,28 @@ export function ChatPhotos({ media, words, id }: { media: readonly ThreadPhoto[]
         {open ? (
           <div className="mx-auto w-full max-w-[calc(65dvh*0.8)]">
             <Picture src={open.src} alt={alt(open.n)} words={words} fit="object-contain" />
+          </div>
+        ) : null}
+      </Sheet>
+    </>
+  );
+}
+
+/** A photo the customer sent, small in the bubble in its own proportions (a very long or very wide one is cut there); a tap shows all of it, larger. */
+export function CustomerPhotoView({ photo, words, id }: { photo: Extract<CustomerPhoto, { state: "stored" }>; words: Words; id: string }) {
+  const t = makeT(words);
+  const [open, setOpen] = React.useState<string | null>(null);
+  const ratio = photo.width / photo.height;
+  const alt = t("chats6.photo.alt");
+  return (
+    <>
+      <div className={`mb-1.5 max-w-full ${ratio > 1 ? "w-56" : "w-44"}`} data-part="customer-photo">
+        <Picture src={photo.thumb_url} alt={alt} words={words} fit="object-cover" ratio={Math.min(Math.max(ratio, 0.6), 1.8)} onOpen={() => setOpen(photo.url)} />
+      </div>
+      <Sheet open={open !== null} onClose={() => setOpen(null)} title={alt} closeLabel={t("palette.close")} id={`photo-${id}`}>
+        {open ? (
+          <div className="mx-auto w-full" style={{ maxWidth: `calc(65dvh * ${ratio})` }}>
+            <Picture src={open} alt={alt} words={words} fit="object-contain" ratio={ratio} />
           </div>
         ) : null}
       </Sheet>

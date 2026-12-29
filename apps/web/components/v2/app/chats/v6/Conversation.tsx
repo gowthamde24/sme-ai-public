@@ -22,7 +22,7 @@ import { indiaClock, indiaDay } from "../../today/time";
 import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
-import { ChatPhotos } from "./ChatPhotos";
+import { ChatPhotos, CustomerPhotoView } from "./ChatPhotos";
 import { useChatLayout } from "./ChatLayout";
 import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 import { ReplyBox } from "./ReplyBox";
@@ -775,12 +775,20 @@ function Bubble({ m, index, first, hit, t, words, teach, next, phoneApp }: { m: 
   // an entry with no words, no picture and no photo count (a photo or message that is still waiting): never an empty bubble. Ours says it waits; the customer's has nothing to show.
   const empty = !m.text.trim() && !(m.media && m.media.length > 0) && !(m.photos > 0) && !isDeleted(m.kind, m.text) && !isUnsupported(m.kind, m.text);
   if (empty && !mine) return null;
+  // a photo the customer sent (the API sends it when CUSTOMER_PHOTOS is on): the picture, or why it is not here; one that could not be fetched keeps the line below
+  const theirs = m.customerPhoto?.state;
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-msg={m.id} data-hit={hit} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
       <div data-tail={first ? "yes" : undefined} className={`chat-bubble max-w-[78%] px-[13px] py-2.5 sm:max-w-[68%] ${isBad ? "outline outline-1 outline-red-text" : ""} ${mine ? "chat-out" : "chat-in"} ${first ? (mine ? "rounded-[8px_2px_8px_8px]" : "rounded-[2px_8px_8px_8px]") : "rounded-[8px]"}`}>
         {m.media && m.media.length > 0 ? <ChatPhotos media={m.media} words={words} id={m.id} /> : null}
+        {m.customerPhoto?.state === "stored" ? <CustomerPhotoView photo={m.customerPhoto} words={words} id={m.id} /> : null}
+        {theirs === "waiting" || theirs === "expired" ? (
+          <p className="m-0 text-muted" data-part={`photo-${theirs}`} role={theirs === "waiting" ? "status" : undefined}>
+            {t(`chats6.photo.${theirs}`)}
+          </p>
+        ) : null}
         {/* a photo a customer sent, or one sent from the shop's phone, is not kept here: say where it is */}
-        {m.text === PHOTO_ONLY && (!mine || phone) ? (
+        {m.text === PHOTO_ONLY && theirs && theirs !== "gone" ? null : m.text === PHOTO_ONLY && (!mine || phone) ? (
           <p className="m-0 text-muted" data-part="photo-elsewhere">
             {t(mine ? "chats6.photo.out.phone" : phoneApp ? "chats6.photo.in.phone" : "chats6.photo.in")}
           </p>

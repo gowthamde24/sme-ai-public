@@ -64,7 +64,10 @@ class HttpStorageClient:
         *,
         public_url: str | None = None,
         client: httpx.Client | None = None,
+        max_age: int = 3600,
     ) -> None:
+        # max_age: how long a browser may keep a file it was given (seconds)
+        self._max_age = max_age
         # storage_url: the service's own address (…/storage/v1); public_url: the address a BROWSER reaches it at, put in front of a signed path (defaults to the same)
         self._base = storage_url.rstrip("/")
         self._public = (public_url or storage_url).rstrip("/")
@@ -92,7 +95,7 @@ class HttpStorageClient:
                     **{
                         "Content-Type": content_type,
                         "x-upsert": "false",
-                        "Cache-Control": "max-age=3600",
+                        "Cache-Control": f"max-age={self._max_age}",
                     },
                 ),
             )

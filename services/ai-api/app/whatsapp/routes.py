@@ -645,6 +645,28 @@ def _thread_photos(runtime: Runtime, ctx: TenantContext, items: list[dict[str, A
     return outbox_service.thread_media(rows, catalogue_service.sign_urls(runtime.catalogue_storage, ctx.principal.token, photos))
 
 
+def _customer_photos(runtime: Runtime, ctx: TenantContext, items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The photos the customer sent (message id -> {state, thumb_url, url, width, height}; CUSTOMER_PHOTOS), signed with the CALLER's token as ours are. State: `waiting` (it comes any moment), `stored`,
+    `gone` (it could not be fetched: the chat keeps its line) or `expired` (kept 90 days). An extra: when they cannot be read the thread is answered without them."""
+    if not get_settings().customer_photos:
+        return {}
+    ids = [parsed for i in items if i.get("direction") == "in" and (parsed := parse_uuid(str(i.get("id")))) is not None]
+    if not ids:
+        return {}
+    try:
+        rows = _wa(runtime).repository.customer_photos(ctx.principal.token, ctx.tenant.id, ids)
+    except RepositoryError as exc:
+        logger.warning("whatsapp: the customer's photos of a thread could not be read: %s", exc.__class__.__name__)
+        return {}
+    urls = catalogue_service.sign_urls(runtime.catalogue_storage, ctx.principal.token, [r for r in rows if r.get("state") == "stored"])
+    found: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        url, thumb = urls.get(str(r.get("path"))), urls.get(str(r.get("thumb_path")))
+        shown = r.get("state") != "stored" or bool(url and thumb)   # storage did not answer: the line, as for a photo that is not here
+        found[str(r["message_id"])] = {"state": r["state"] if shown else "gone", "thumb_url": thumb, "url": url, "width": r.get("width"), "height": r.get("height")}
+    return found
+
+
 @router.get("/conversations")
 def list_conversations(ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 50, before: datetime | None = None) -> dict[str, Any]:
     found, more = paging.cut(_wa(runtime).repository.conversation_list(ctx.principal.token, ctx.tenant.id, paging.ask(limit, 100), before), limit, 100)
@@ -664,6 +686,10 @@ def get_conversation(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: A
     for item in items:
         if item.get("direction") == "out" and str(item.get("id")) in photos:
             item["media"] = photos[str(item["id"])]
+    theirs = _customer_photos(runtime, ctx, items)
+    for item in items:
+        if item.get("direction") == "in" and str(item.get("id")) in theirs:
+            item["customer_photo"] = theirs[str(item["id"])]
     thread["next_before"] = items[-1]["at"] if len(items) == limit else None
     thread["auto_reply_available"] = _auto_reply_available()
     return thread
@@ -748,7 +774,7 @@ def set_customer_settings(lead_id: str, body: CustomerSettingsIn, ctx: OwnerAdmi
 
 @router.get("/conversations/{lead_id}/media")
 def list_chat_media(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 30, cursor: Annotated[str | None, Query(max_length=60)] = None) -> dict[str, Any]:
-    """The photos this business sent in one chat, newest first, with short-lived addresses signed with the caller's own token. What a customer sends is not stored, so it is not here."""
+    """The photos this business sent in one chat, newest first, with short-lived addresses signed with the caller's own token. What a customer sent is shown in the chat only (CUSTOMER_PHOTOS), not in this list."""
     lead, after = _id(lead_id), parse_uuid(cursor) if cursor is not None else None
     if cursor is not None and after is None:
         raise ApiError(422, "invalid_cursor", "That page marker is not valid.")

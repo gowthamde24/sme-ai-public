@@ -96,6 +96,7 @@ class Inbound:
     marketing_stop: bool = False   # the customer tapped the marketing opt-out button ("Stop promotions") on one of our marketing templates
     referral: dict[str, str] | None = field(default=None, repr=False)   # a Click-to-WhatsApp ad: {ad_id, headline, click_id} (the ad's own words, never the message)
     user_id: str | None = field(default=None, repr=False)   # Meta's business-scoped user id, ONLY when Meta did not give the number (a customer with a WhatsApp username): `sender` is "" then
+    media_id: str | None = field(default=None, repr=False)   # a photo: Meta's id of it (its declared type is not read: the worker decides from the bytes)
 
 
 @dataclass(frozen=True)
@@ -226,6 +227,13 @@ def bound_to_signer(events: list[Event]) -> list[Event]:
     return out
 
 
+def _photo_id(message: dict[str, Any], kind: str) -> str | None:
+    """Meta's id of a photo the customer sent (digits; anything else is no id and the chat keeps its line). Only photos: not a voice note, a file, a video or a sticker."""
+    image = message.get("image") if kind == "image" else None
+    found = image.get("id") if isinstance(image, dict) else None
+    return found if isinstance(found, str) and re.fullmatch(r"[0-9]{5,40}", found) else None
+
+
 def parse(payload: Any) -> list[Event]:
     """Every message and status in a notification, in order. Malformed pieces are skipped, never raised: a bad entry must not stop the good ones (and must not make Meta retry for a week)."""
     events: list[Event] = []
@@ -266,7 +274,7 @@ def parse(payload: Any) -> list[Event]:
                 text = _text_of(m, kind)
                 name = names_by_user.get(user_id) if user_id is not None else names.get(m["from"])
                 events.append(Inbound(phone_number_id, m["id"], "" if user_id is not None else m["from"], name if isinstance(name, str) else None, kind, text if isinstance(text, str) else None, _when(m.get("timestamp")),
-                                      _marketing_stop(m, kind), _referral(m.get("referral")), user_id))
+                                      _marketing_stop(m, kind), _referral(m.get("referral")), user_id, _photo_id(m, kind)))
             for s in value.get("statuses") or []:
                 if not isinstance(s, dict) or not isinstance(s.get("id"), str) or s.get("status") not in ("sent", "delivered", "read", "failed"):
                     continue

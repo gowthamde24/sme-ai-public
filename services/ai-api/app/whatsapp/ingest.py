@@ -56,12 +56,14 @@ class IngestResult:
 
 
 class WhatsAppIngest:
-    def __init__(self, repository: WhatsAppRepository, session: TokenSource, key_ring: KeyRing, outcomes: OutcomeRecorder | None = None, *, coexistence: bool = False) -> None:
+    def __init__(self, repository: WhatsAppRepository, session: TokenSource, key_ring: KeyRing, outcomes: OutcomeRecorder | None = None, *, coexistence: bool = False,
+                 customer_photos: bool = False) -> None:
         self._repository = repository
         self._session = session
         self._keys = key_ring
         self._outcomes = outcomes   # job DM: the outcome of a follow-up, read from the customer's reply
         self._coexistence = coexistence   # WHATSAPP_COEXISTENCE: off, the phone's messages and Meta's account events are ignored
+        self._photos = customer_photos   # CUSTOMER_PHOTOS: off, a photo stays a line in the chat
 
     def handle(self, events: list[Event]) -> IngestResult:
         result = IngestResult()
@@ -153,6 +155,7 @@ class WhatsAppIngest:
             result.stored += 1
             if answer.get("optout"):
                 result.optouts += 1
+            self._photo(token, event, answer)
             if self._outcomes is not None:
                 self._outcomes.after_inbound(token, answer, text, event.sent_at)
             if event.referral and answer.get("lead_id") and answer.get("tenant_id"):   # the chat started from an Instagram/Facebook ad: that is the lead's source (a failure here never loses the message)
@@ -165,6 +168,15 @@ class WhatsAppIngest:
             result.duplicates += 1
         else:
             result.ignored += 1
+
+    def _photo(self, token: str, event: Inbound, answer: dict[str, Any]) -> None:
+        """The message is stored; if it was a photo, Meta's id of it is noted for the worker, which fetches it. Nothing is fetched here, and a failure only means that the chat keeps its line."""
+        if not self._photos or event.media_id is None or not answer.get("tenant_id") or not answer.get("enquiry_id"):
+            return
+        try:
+            self._repository.customer_photo(token, {"p_tenant_id": answer["tenant_id"], "p_enquiry_id": answer["enquiry_id"], "p_media_id": event.media_id})
+        except Exception as exc:   # noqa: BLE001
+            logger.warning("a customer's photo could not be noted: %s", exc.__class__.__name__)
 
     def _inbound_without_number(self, token: str, event: Inbound, result: IngestResult) -> None:
         """A customer Meta gave no number for (they use a WhatsApp username). The message is kept on a lead so it is not lost; the person is found again by a keyed hash of Meta's id (never the id itself).
@@ -195,6 +207,7 @@ class WhatsAppIngest:
             result.stored += 1
             if answer.get("optout"):
                 result.optouts += 1
+            self._photo(token, event, answer)
         elif outcome == "duplicate":
             result.duplicates += 1
         else:

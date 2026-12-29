@@ -54,7 +54,7 @@ Every change is in the audit log (`customer.chat_settings`, the values before an
 - `status`: `sent`, `queued` or `needs_approval`. Messages that were blocked or failed are left out.
 - The addresses are signed and short-lived, as in the thread. Either can be `null` (the photo is gone from the catalogue): draw the tile without a picture.
 - `next_cursor` is `null` on the last page. A cursor that is not of this chat: 422 `invalid_cursor`.
-- **Only our own photos exist.** What a customer sends (photo, file, voice note) is not stored by Stack19: the thread has a line for it, never the file. No file (PDF) is sent from a chat either. So the page is "Photos you sent", and must not promise the customer's.
+- **Only our own photos are in this list.** A customer's photo is shown in the thread, with `CUSTOMER_PHOTOS` on (docs/contracts/customer-photos.md); a customer's file, voice note or video is not stored by Stack19: the thread has a line for it, never the file. No file (PDF) is sent from a chat either. So the page is "Photos you sent", and must not promise the customer's.
 
 ## 3. Calls, visits, quotes and orders of this customer
 `GET /customers/{lead_id}/timeline?kinds=call,visit,quote,order&limit=20` (docs/contracts/customer-timeline.md). New: `kinds`, a comma list; without it the answer is as before.
