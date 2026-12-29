@@ -64,7 +64,7 @@ select is(pg_temp.o(pg_temp.price(pg_temp.e('en'), E'Hello! Here are some of our
           'submitted', 'L1: one range said once behind three varieties, GST on top (en)');
 select is(pg_temp.o(pg_temp.price(pg_temp.e('en2'), E'Hello! Here are some of our prices:\nLightweight kanchi border sarees, Pure silk 4 cord sarees, Semi silk self gold sarees: Rs 1,500 to Rs 1,00,000 + 5% GST\nWhich one would you like?')),
           'submitted', 'L3: the same for "what do you have"');
-select is(pg_temp.o(pg_temp.price(pg_temp.e('te'), E'నమస్తే అండి! మా దగ్గర కొన్ని prices ఇవిగో:\nLightweight kanchi border sarees, Pure silk 4 cord sarees, Semi silk self gold sarees: Rs 1,500 నుంచి Rs 1,00,000 వరకు + 5% GST\nమీకు ఏది కావాలి?')),
+select is(pg_temp.o(pg_temp.price(pg_temp.e('te'), E'నమస్తే అండి! మా దగ్గర కొన్ని prices ఇలా ఉన్నాయి:\nLightweight kanchi border sarees, Pure silk 4 cord sarees, Semi silk self gold sarees: Rs 1,500 నుంచి Rs 1,00,000 వరకు + 5% GST\nమీకు ఏది కావాలి?')),
           'submitted', 'L4: Telugu');
 select is(pg_temp.o(pg_temp.price(pg_temp.e('hi'), E'नमस्ते जी! हमारे कुछ रेट ये हैं:\nLightweight kanchi border sarees, Pure silk 4 cord sarees, Semi silk self gold sarees: Rs 1,500 से Rs 1,00,000 तक + 5% जीएसटी\nआपको इनमें से क्या चाहिए?')),
           'submitted', 'L5: Hindi');

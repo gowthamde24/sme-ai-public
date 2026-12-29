@@ -223,6 +223,8 @@ class AutoReplyRunner:
         text, point = str(item.get("text") or ""), getattr(self._drafter, "pick", None)
         if point is None or not names_a_price(text):   # a price nobody asked for is never said: it is not even read
             return False, None
+        if item.get("near_media") is True:   # 998871: the message is, quotes or follows a photo or video in this chat: it is about THAT piece, a person answers
+            return False, None
         prices = self._prices(token, item)
         if not asked(text, prices) or is_identity_question(text):
             return False, prices.held_for(text)
