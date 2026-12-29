@@ -185451,5 +185451,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "wls.px.rangesaved": {
+  "en": "Saved. Calls will now say \"from ₹ up to ₹\".",
+  "te": "సేవ్ అయ్యింది. ఇకపై కాల్స్‌లో \"₹ నుంచి ₹ వరకు\" అని చెబుతుంది.",
+  "hi": "सेव हो गया। अब कॉल में \"₹ से ₹ तक\" बताएगा।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. ಇನ್ನು ಮುಂದೆ ಕಾಲ್‌ಗಳಲ್ಲಿ \"₹ ರಿಂದ ₹ ವರೆಗೆ\" ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.bill.from.fmt": {
+  "en": "from {m}",
+  "te": "{m} నుంచి",
+  "hi": "{m} से शुरू",
+  "kn": "{m} ಇಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.bill.up_to.fmt": {
+  "en": "up to {m}",
+  "te": "{m} వరకు",
+  "hi": "{m} तक",
+  "kn": "{m} ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
