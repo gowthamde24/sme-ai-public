@@ -14,7 +14,7 @@ NOT_READY_TEXT: dict[str, str] = {
     "template_language": "The template is in another language than the campaign.",
     "template_purpose": "The template is not the right kind for this campaign (a reminder template, or for an offer an offer template).",
     "offer_label": "The offer needs a short label of 2 to 30 characters, without a link, a price or a discount word.",
-    "text_not_template": "A WhatsApp template has no place for your own message: the words must be the approved template's words.",
+    "text_not_template": "The words of an offer must be the approved template's words.",
     "bad_field": "The text uses a field that does not exist. Use only name, amount, due_date, reference and business.",
     "amount_not_allowed": "This kind of campaign does not carry an amount.",
     "link_not_allowed": "The text may not hold a link.",

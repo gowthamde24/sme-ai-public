@@ -8,6 +8,7 @@ import { cancelPlan, confirmOrder, confirmPlanOrder, createFirstPlanOrder, creat
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { payerPhone } from "@/lib/credits/payer-phone";
+import { statementInWords } from "@/lib/credits/statement-words";
 
 /**
  * The moves of the credits screens (flag CREDITS_SCREENS; C1's docs/contracts/credits-topup.md): make a top-up order (Owner; whole rupees 100 to 1,00,000), confirm it with Razorpay's payment id and signature (the server checks the signature; safe to repeat), record
@@ -73,7 +74,7 @@ export async function loadStatementRangeAction(tenantId: string, from: unknown, 
   if (!isCanonicalUuid(tenantId) || !range) return { ok: false, error: "unavailable" };
   const user = await requireUser();
   try {
-    return { ok: true, statement: await getStatement(user.accessToken, tenantId, typeof before === "string" && before.length <= 80 ? before : null, range) };
+    return { ok: true, statement: await statementInWords(await getStatement(user.accessToken, tenantId, typeof before === "string" && before.length <= 80 ? before : null, range)) };
   } catch (error) {
     return failOf(error);
   }
@@ -83,7 +84,7 @@ export async function loadStatementAction(tenantId: string, before: unknown): Pr
   if (!isCanonicalUuid(tenantId)) return { ok: false, error: "unavailable" };
   const user = await requireUser();
   try {
-    return { ok: true, statement: await getStatement(user.accessToken, tenantId, typeof before === "string" && before.length <= 80 ? before : null) };
+    return { ok: true, statement: await statementInWords(await getStatement(user.accessToken, tenantId, typeof before === "string" && before.length <= 80 ? before : null)) };
   } catch (error) {
     return failOf(error);
   }

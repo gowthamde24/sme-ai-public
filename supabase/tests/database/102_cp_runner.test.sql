@@ -4,8 +4,6 @@
 --   H the WhatsApp template of a campaign message    I done
 begin;
 select no_plan();
--- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 523); this file is about everything else, with words of its own
-create or replace function app.campaign_words_fit(p_text text, p_body text) returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select tests.seed_two_tenants();
 insert into public.talk_training (tenant_id, doc, updated_by) values (tests.tid('a'), '{"say_ai_when_greeting": true}', gen_random_uuid());   -- 21 Nov 2026: the AI line follows the business's setting (default OFF); this business turned it on
 select tests.seed_crm();
@@ -263,8 +261,7 @@ select is((select count(*)::int from (select 1 where 'Hello {{1}}, from {{2}}. B
 select throws_ok($t$insert into integrations.wa_templates (id, tenant_id, name, language, category, purpose, body, status) values (gen_random_uuid(), tests.tid('a'), 'bad_four', 'en', 'utility', 'lead', 'Hello {{1}}, from {{2}} and {{3}} and {{4}} bye', 'draft')$t$, '23514', null, 'G5c a fourth variable is refused (three since 16 Nov: first name, business name, a short label)');
 select throws_ok($t$insert into integrations.wa_templates (id, tenant_id, name, language, category, purpose, body, status) values (gen_random_uuid(), tests.tid('a'), 'bad_side', 'en', 'utility', 'lead', 'Hello {{1}}{{2}} bye there', 'draft')$t$, '23514', null, 'G5d two variables side by side are refused');
 select is(app.wa_first_name(null, 'te'), 'అండీ', 'G6 no usable name: a plain greeting word of the language');
-select is(app.wa_send_context((select m from public.outbox_messages m where m.id = pg_temp.msg('m1', 'r1', 1, '2026-11-10')), '2026-11-07T11:00:00+05:30'::timestamptz) -> 'template' -> 'variables',
-  jsonb_build_array(app.wa_first_name((select contact_id from public.outbox_messages where id = pg_temp.msg('m1', 'r1', 1, '2026-11-10')), 'en')), 'G7 a single-variable template gets the first name too, never the message text');
+select is(app.wa_send_context((select m from public.outbox_messages m where m.id = pg_temp.msg('m1', 'r1', 1, '2026-11-10')), '2026-11-07T11:00:00+05:30'::timestamptz) -> 'template' ? 'variables', false, 'G7 a single-variable template names no variables (it takes the message text)');
 update integrations.wa_templates set status = 'paused' where id = tests.rid('lead');
 select is(app.wa_send_context(pg_temp.lead_msg(), '2026-11-07T11:00:00+05:30'::timestamptz) -> 'template' = 'null'::jsonb, true, 'G4 a paused lead template is never used');
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { EXAMPLES } from "./examples";
-import { NEW_TEMPLATE_LANGUAGES, bodyProblem, freeName, likelyCategory, nameProblem, repairBody, tidyName } from "./new-template";
+import { NEW_TEMPLATE_LANGUAGES, bodyProblem, nameProblem, tidyName } from "./new-template";
+import { freeName, likelyCategory, repairBody } from "./repairs";
 
 const taken = [{ name: "visit_reminder", language: "en" }];
 

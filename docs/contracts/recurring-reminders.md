@@ -60,7 +60,6 @@ Base `/v1/tenants/{tenant_id}`. Errors have the one shape `{error:{code,message,
 
 ## 5. Pause, resume, delete (Owner, Admin)
 `POST /recurring-reminders/{id}/pause`, `POST /recurring-reminders/{id}/resume`, `DELETE /recurring-reminders/{id}` -> `{reminder, campaigns_moved}`.
-* A WhatsApp reminder whose words are not its template's words (made before migration `20261231998887`): the worker pauses it the next time it is due and makes nothing; resuming answers `text_not_template`.
 * **Pause** stops new due dates being made and pauses the open campaigns of the last twelve due dates. **Resume** carries on from the first due date that still has a step to send (**dates that went by while it was paused are not made up**); a step more than a day late is skipped, never sent in a burst. **Delete** is final: the list is emptied, the open campaigns are cancelled and nothing more is made; the row stays (marked `deleted`) for the record. A repeat of the move the reminder is already in answers it as it is (`campaigns_moved: 0`); any other move on a deleted reminder is `409 reminder_state`.
 
 ## 6. What the worker does (no API)
