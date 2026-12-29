@@ -89,6 +89,7 @@ export function LiveBar({ tenantId, labels, enabled }: { tenantId: string; label
         {src ? ` · ${src}` : ""}
       </Link>
       {one && !ringing ? <span className="shrink-0 font-extrabold tabular-nums text-[#ffb38f]">{clock(one)}</span> : null}
+      {one ? null : <span aria-hidden="true" data-bar-count="" className="shrink-0 font-extrabold tabular-nums text-[#ffb38f]">{calls.length}</span>}
       {one && ringing ? null : one ? (
         <>
           <Link href={hrefOf(base, calls)} className={`${BTN} border-white/25 text-white`} data-part="read">

@@ -66,9 +66,22 @@
     z-index: 10;
   }
 }
+[data-bar-count] {
+  display: none;
+}
 @media (max-width: 1100px) {
+  /* below about 1100 px the words give way: with several calls the pill shows their number (the words stay in the page for a screen reader) and the "Open calls" button goes, as Read along did: the whole pill is the link. It was cut to "Open" at 768 px (29 Dec 2026) */
+  @layer theme {
+    [data-live-bar] [data-part="open"] {
+      display: none !important;
+    }
+  }
+  [data-live-bar] [data-bar-count] {
+    display: inline;
+  }
   [data-live-bar] {
     min-width: 5.5rem;
+    padding-left: 0.625rem; /* 4 px less: at 768 px with one call the account button was 2 px outside the window */
   }
   [data-live-bar] a:first-of-type {
     max-width: 0;
@@ -82,6 +95,12 @@
   /* the app's top bar only (its <header> carries data-scrolled): the login page, the older public header and the legal pages keep their language control */
   header[data-scrolled] select {
     width: 2.75rem;
+  }
+  /* while a call is live the documentation icon steps aside (the Help button is still there), so the account button stays inside the window; nothing changes without a call */
+  @layer theme {
+    header[data-scrolled]:has([data-live-bar]) [data-top="docs"] {
+      display: none !important;
+    }
   }
   /* and the search field drops its "⌘K" badge (the shortcut is for a keyboard): that is the last room the avatar needs */
   header[data-scrolled] [data-top="search"] kbd {

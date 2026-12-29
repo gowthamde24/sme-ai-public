@@ -409,6 +409,19 @@ async function main() {
                 await page.waitForTimeout(2500);
                 console.log(`PERF ${JSON.stringify({ screen: name, ...(await page.evaluate(() => window.__perf())) })}`);
               }
+              if (process.env.VISUAL_BAR) { // the top bar's geometry (29 Dec 2026): is everything inside the window, is a word cut, can search and bell be reached
+                await page.waitForTimeout(1200);
+                console.log(`BAR ${JSON.stringify({ screen: name, ...(await page.evaluate(() => {
+                  const vw = document.documentElement.clientWidth; const h = document.querySelector("header[data-scrolled]"); if (!h) return { error: "no header" };
+                  const R = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
+                  const right = h.querySelector(":scope > div.ml-auto"); const label = (e) => (e.hasAttribute("data-live-bar") ? "livebar" : e.getAttribute("data-top") || e.getAttribute("aria-label") || e.tagName.toLowerCase()).slice(0, 14);
+                  const kids = right ? [...right.children].filter((e) => e.getBoundingClientRect().width > 0).map((e) => `${label(e)}:${R(e).join("-")}`) : [];
+                  const search = h.querySelector('[data-top="search"]'); const bar = h.querySelector("[data-live-bar]");
+                  const cut = bar ? [...bar.querySelectorAll("a, b, span")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => (e.textContent || "").trim().slice(0, 20)) : [];
+                  const last = right && right.lastElementChild ? R(right.lastElementChild) : null;
+                  return { vw, pageOverflowX: document.documentElement.scrollWidth - vw, headerOverflowX: h.scrollWidth - h.clientWidth, search: search ? R(search).join("-") : null, bar: bar ? R(bar).join("-") : null, barText: bar ? (bar.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60) : null, cut, accountEdge: last ? last[1] : null, accountInside: last ? last[1] <= vw : null, rightKids: kids };
+                })) })}`);
+              }
               if (typeof screen.prep === "string" && screen.prep.startsWith("src:")) {
                 const card = page.locator(`[data-card="${screen.prep.slice(4)}"]`).first();
                 await card.scrollIntoViewIfNeeded().catch(() => null);
