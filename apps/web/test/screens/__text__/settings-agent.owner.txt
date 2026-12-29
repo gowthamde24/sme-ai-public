@@ -3,7 +3,7 @@
 {label="Automatic sending"}
 ## Automatic sending
 <checkbox label="Your assistant may send routine replies by itself">
-Your assistant may send routine replies by itself Your assistant sends routine replies by itself. Anything about money, complaints or calls waits for you. Off: new messages wait for you to approve them. Messages you approve still go out. Messages per customer per day
+Your assistant may send routine replies by itself Your assistant sends routine replies by itself and answers a simple price question with the prices you saved. A discount, a last price, other money matters, complaints or calls wait for you. Off: new messages wait for you to approve them. Messages you approve still go out. Messages per customer per day
 <select label="Messages per customer per day">
   options: 3* | 5 | 10 (Recommended)=10 | 20 | 50 | 100 | No limit=none | Own number=own
 The usual is 10. You can choose any number, or no limit.

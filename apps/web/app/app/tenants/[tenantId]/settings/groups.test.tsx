@@ -144,7 +144,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("Ravi");
     expect(html).toContain("తెలుగు, English");
     expect(html).toContain("Ramya, a woman&#x27;s voice");
-    expect(html).toContain("Answer routine questions. It answers routine WhatsApp messages by itself; anything about money, a promise or a complaint waits for you.");
+    expect(html).toContain("Answer routine questions. It answers routine WhatsApp messages by itself, and a simple price question with your saved prices; a last price, a discount, other money matters, a promise or a complaint wait for you.");
     expect(html).toContain("Recommended");
     expect(html).toContain("Calm and caring. Slow and gentle: reassuring for a worried caller.");
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "tone", "auto"]);
@@ -180,7 +180,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("Ask me about everything. Nothing goes out without your OK.");
     expect(html).not.toContain("Recommended");
     html = await put(true, "alone");
-    expect(html).toContain("Answer, and book visits by itself. It also books visits, on calls and on WhatsApp; money, promises and complaints still wait for you.");
+    expect(html).toContain("Answer, and book visits by itself. It also books visits, on calls and on WhatsApp; a last price, a discount, promises and complaints still wait for you.");
     expect(html).not.toContain("Recommended");
     html = await put(false, "alone");
     expect(html).toContain("A mix of your own. It asks you before replying on WhatsApp, but books visits on calls by itself.");

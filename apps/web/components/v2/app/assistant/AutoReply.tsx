@@ -43,7 +43,11 @@ export function AutoReply({ words, initial, canEdit, change, securityHref, syste
           <p className="text-sm font-semibold text-ink">{t("ar.rules")}</p>
           <ul className="mt-1 list-disc pl-5 text-sm text-muted">
             {state.rules.map((r) => (
-              <li key={r}>{t(`ar.rule.${r}` as "ar.rule.answers_within_24_hours")}</li>
+              <React.Fragment key={r}>
+                {/* two lines for the one rule the server names (#1863, 29 Dec 2026): a simple price question is answered with the saved prices; the rest still waits */}
+                {r === "asks_you_before_prices_and_promises" ? <li>{t("ar.rule.answers_simple_price_questions")}</li> : null}
+                <li>{t(`ar.rule.${r}` as "ar.rule.answers_within_24_hours")}</li>
+              </React.Fragment>
             ))}
             <li>{t("ar.rule.quiet_after_phone")}</li>
             <li>{t("ar.rule.confirmed_only")}</li>

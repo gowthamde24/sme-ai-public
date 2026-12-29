@@ -18,7 +18,7 @@ describe("automatic sending", () => {
   const SETTINGS = { platform_switch_on: true, auto_send_enabled: false, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 };
   it("one plain sentence about what it means, the switch off until the Owner turns it on, and the daily limit", () => {
     render(<SendingForm words={WORDS} settings={SETTINGS} save={ok("Saved.")} />);
-    expect(screen.getByText("Your assistant sends routine replies by itself. Anything about money, complaints or calls waits for you.")).toBeInTheDocument();
+    expect(screen.getByText("Your assistant sends routine replies by itself and answers a simple price question with the prices you saved. A discount, a last price, other money matters, complaints or calls wait for you.")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Your assistant may send routine replies by itself" })).not.toBeChecked();
     expect(screen.getByText("Off: new messages wait for you to approve them. Messages you approve still go out.")).toBeInTheDocument();
     expect(screen.getByLabelText("Messages per customer per day")).toHaveValue("3");
