@@ -22,7 +22,7 @@ export function Statement({ first, words, base, load }: { first: StatementData; 
       <ul className="m-0 flex list-none flex-col border-t border-line p-0">
         {items.map((i, n) => (
           <li key={`${i.at}-${n}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-line py-3">
-            <b className="text-[16px] font-semibold text-ink">{i.label}</b>
+            <b className="text-[16px] font-semibold text-ink">{i.replies === undefined ? i.label : i.replies === "back" ? t("cr.history.replyBack") : t("cr.history.autoReplies", { n: i.replies.toLocaleString("en-IN") })}</b>
             <span className={`text-right text-[16px] font-bold ${i.amountPaise < 0 ? "text-ink" : "text-ink"}`}>{i.amountPaise > 0 ? `+ ${i.amountText}` : i.amountPaise < 0 ? `− ${i.amountText.replace(/^-/, "")}` : i.amountText}</span>
             <small className="text-[14px] text-muted">
               {when(i.at)} · {t(`cr.kind.${i.kind}` as "cr.kind.credit")}

@@ -2166,6 +2166,138 @@
    "kn": "reviewed"
   }
  },
+ "pub.price.more.h": {
+  "en": "Other prices",
+  "te": "మిగతా ధరలు",
+  "hi": "बाकी कीमतें",
+  "kn": "ಉಳಿದ ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.more.line.t": {
+  "en": "Extra line (one more call at the same time)",
+  "te": "ఎక్స్‌ట్రా లైన్ (ఒకేసారి ఇంకో కాల్)",
+  "hi": "एक्स्ट्रा लाइन (एक साथ एक और कॉल)",
+  "kn": "ಎಕ್ಸ್‌ಟ್ರಾ ಲೈನ್ (ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಂದು ಕಾಲ್)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.more.line.v": {
+  "en": "{line} credits a month",
+  "te": "నెలకు {line} క్రెడిట్స్",
+  "hi": "{line} क्रेडिट महीना",
+  "kn": "ತಿಂಗಳಿಗೆ {line} ಕ್ರೆಡಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.more.reply.t": {
+  "en": "Automatic WhatsApp replies",
+  "te": "ఆటోమేటిక్ WhatsApp రిప్లైలు",
+  "hi": "ऑटोमैटिक WhatsApp जवाब",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.more.reply.v": {
+  "en": "{free_replies} a month free with a paid number, then {reply_price} credits per 100",
+  "te": "పెయిడ్ నంబర్ ఉంటే నెలకు {free_replies} ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్",
+  "hi": "पेड नंबर के साथ महीने के {free_replies} फ़्री, फिर 100 के {reply_price} क्रेडिट",
+  "kn": "ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free_replies} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.more.own.t": {
+  "en": "Replies you type yourself",
+  "te": "మీరే టైప్ చేసే రిప్లైలు",
+  "hi": "जो जवाब आप खुद लिखते हैं",
+  "kn": "ನೀವೇ ಟೈಪ್ ಮಾಡುವ ರಿಪ್ಲೈಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.more.meta.t": {
+  "en": "WhatsApp's own fees",
+  "te": "WhatsApp సొంత ఫీజు",
+  "hi": "WhatsApp की अपनी फ़ीस",
+  "kn": "ವಾಟ್ಸಾಪ್‌ನ ಸ್ವಂತ ಫೀಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.more.meta.v": {
+  "en": "You pay these directly to Meta",
+  "te": "నేరుగా Metaకి పే చేస్తారు",
+  "hi": "आप सीधे Meta को देते हैं",
+  "kn": "ನೇರವಾಗಿ ಮೆಟಾಗೆ ಕೊಡುತ್ತೀರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.6.q": {
+  "en": "What if many customers call at the same time?",
+  "te": "ఒకేసారి చాలామంది కస్టమర్లు కాల్ చేస్తే?",
+  "hi": "एक साथ कई ग्राहक कॉल करें तो?",
+  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಹಲವು ಗ್ರಾಹಕರು ಕಾಲ್ ಮಾಡಿದರೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.6.a": {
+  "en": "One call at a time is included. Each extra line is {line} credits a month and lets one more call happen at the same time.",
+  "te": "ఒకేసారి ఒక కాల్ ప్లాన్‌లోనే ఉంటుంది. ప్రతి ఎక్స్‌ట్రా లైన్‌కి నెలకు {line} క్రెడిట్స్, దానితో ఒకేసారి ఇంకో కాల్ నడుస్తుంది.",
+  "hi": "एक समय पर एक कॉल शामिल है। हर एक्स्ट्रा लाइन {line} क्रेडिट महीना है, उससे एक साथ एक और कॉल चल सकती है।",
+  "kn": "ಒಂದು ಸಮಯದಲ್ಲಿ ಒಂದು ಕಾಲ್ ಸೇರಿದೆ. ಪ್ರತಿ ಎಕ್ಸ್‌ಟ್ರಾ ಲೈನ್‌ಗೆ ತಿಂಗಳಿಗೆ {line} ಕ್ರೆಡಿಟ್ಸ್, ಅದರಿಂದ ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಂದು ಕಾಲ್ ನಡೆಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.7.q": {
+  "en": "What do automatic WhatsApp replies cost?",
+  "te": "ఆటోమేటిక్ WhatsApp రిప్లైలకి ఎంత ఖర్చు?",
+  "hi": "ऑटोमैटिक WhatsApp जवाब का कितना खर्च है?",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್‌ಗೆ ಎಷ್ಟು ಖರ್ಚು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.7.a": {
+  "en": "With a paid number, the first {free_replies} replies each month are free, then {reply_price} credits per 100. Without a paid number, they are charged from the first one. If your credits run out, messages wait for you. WhatsApp's own fees you pay directly to Meta.",
+  "te": "పెయిడ్ నంబర్ ఉంటే ప్రతి నెల మొదటి {free_replies} రిప్లైలు ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్. పెయిడ్ నంబర్ లేకపోతే మొదటి దాని నుంచే ఛార్జ్ ఉంటుంది. క్రెడిట్స్ అయిపోతే మెసేజ్‌లు మీ కోసం ఆగుతాయి. WhatsApp ఫీజు మీరు నేరుగా Metaకి పే చేస్తారు.",
+  "hi": "पेड नंबर के साथ हर महीने पहले {free_replies} जवाब फ़्री, फिर 100 के {reply_price} क्रेडिट। पेड नंबर न हो तो पहले जवाब से चार्ज। क्रेडिट ख़त्म हो जाएँ तो मैसेज आपका इंतज़ार करते हैं। WhatsApp की फ़ीस आप सीधे Meta को देते हैं।",
+  "kn": "ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ಪ್ರತಿ ತಿಂಗಳು ಮೊದಲ {free_replies} ರಿಪ್ಲೈಸ್ ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್. ಪೇಡ್ ನಂಬರ್ ಇಲ್ಲದಿದ್ದರೆ ಮೊದಲ ರಿಪ್ಲೈನಿಂದಲೇ ಚಾರ್ಜ್. ಕ್ರೆಡಿಟ್ಸ್ ಮುಗಿದರೆ ಮೆಸೇಜಸ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ. ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಅನ್ನು ನೀವು ನೇರವಾಗಿ ಮೆಟಾಗೆ ಕೊಡುತ್ತೀರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "post.pub.c.start": {
   "en": "Start free",
   "te": "ఫ్రీగా మొదలుపెట్టండి",

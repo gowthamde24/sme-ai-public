@@ -19463,6 +19463,58 @@
   },
   "ta": "Pay per use"
  },
+ "reply.wa": {
+  "en": "Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number {free_replies} a month free, then {reply_price} credits per 100.",
+  "te": "WhatsAppకి Meta తీసుకునే ఫీజు Metaకే వెళ్తుంది, మేం ఏమీ కలపం. అసిస్టెంట్ రాసి పంపే రిప్లైలు: పెయిడ్ నంబర్ ఉంటే నెలకు {free_replies} ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్.",
+  "hi": "WhatsApp की फ़ीस Meta को जाती है, हम कुछ नहीं जोड़ते। असिस्टेंट के भेजे जवाब: पेड नंबर के साथ महीने के {free_replies} फ़्री, फिर 100 के {reply_price} क्रेडिट।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಮೆಟಾಗೆ ಹೋಗುತ್ತದೆ, ನಾವು ಏನೂ ಸೇರಿಸುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದು ಕಳುಹಿಸುವ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free_replies} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್.",
+  "ta": "WhatsApp கட்டணம் Meta-வுக்குச் செல்கிறது, நாங்கள் எதுவும் சேர்ப்பதில்லை. Assistant எழுதி அனுப்பும் பதில்கள்: பணம் செலுத்திய எண் இருந்தால் மாதம் {free_replies} இலவசம், பிறகு 100-க்கு {reply_price} credits.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.price.fine.replies": {
+  "en": "Prices in INR, excluding GST. Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number {free_replies} a month free, then {reply_price} credits per 100. Calls and WhatsApp are set up with you during early access.",
+  "te": "ధరలు రూపాయల్లో, GST అదనం. WhatsAppకి Meta తీసుకునే ఫీజు Metaకే వెళ్తుంది, మేం ఏమీ కలపం. అసిస్టెంట్ రాసి పంపే రిప్లైలు: పెయిడ్ నంబర్ ఉంటే నెలకు {free_replies} ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్. కాల్స్, WhatsApp ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "कीमतें रुपयों में, GST अलग। WhatsApp की फ़ीस Meta को जाती है, हम कुछ नहीं जोड़ते। असिस्टेंट के भेजे जवाब: पेड नंबर के साथ महीने के {free_replies} फ़्री, फिर 100 के {reply_price} क्रेडिट। कॉल और WhatsApp अर्ली एक्सेस में आपके साथ मिलकर सेट करते हैं।",
+  "kn": "ಬೆಲೆಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ. ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಮೆಟಾಗೆ ಹೋಗುತ್ತದೆ, ನಾವು ಏನೂ ಸೇರಿಸುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದು ಕಳುಹಿಸುವ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free_replies} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್. ಕಾಲ್, ವಾಟ್ಸಾಪ್ ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "ta": "விலைகள் ரூபாயில், GST தனி. WhatsApp கட்டணம் Meta-வுக்குச் செல்கிறது, நாங்கள் எதுவும் சேர்ப்பதில்லை. Assistant எழுதி அனுப்பும் பதில்கள்: பணம் செலுத்திய எண் இருந்தால் மாதம் {free_replies} இலவசம், பிறகு 100-க்கு {reply_price} credits. Calls, WhatsApp ஆரம்ப அணுகலில் உங்களுடன் சேர்ந்து அமைக்கிறோம்.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "post.v9.price.fine.replies": {
+  "en": "Prices in INR, excluding GST. Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number {free_replies} a month free, then {reply_price} credits per 100. Our team helps you set up calls and WhatsApp.",
+  "te": "ధరలు రూపాయల్లో, GST అదనం. WhatsAppకి Meta తీసుకునే ఫీజు Metaకే వెళ్తుంది, మేం ఏమీ కలపం. అసిస్టెంట్ రాసి పంపే రిప్లైలు: పెయిడ్ నంబర్ ఉంటే నెలకు {free_replies} ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్. కాల్స్, WhatsApp సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది.",
+  "hi": "कीमतें रुपयों में, GST अलग। WhatsApp की फ़ीस Meta को जाती है, हम कुछ नहीं जोड़ते। असिस्टेंट के भेजे जवाब: पेड नंबर के साथ महीने के {free_replies} फ़्री, फिर 100 के {reply_price} क्रेडिट। कॉल और WhatsApp के सेटअप में हमारी टीम मदद करती है।",
+  "kn": "ಬೆಲೆಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ. ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಮೆಟಾಗೆ ಹೋಗುತ್ತದೆ, ನಾವು ಏನೂ ಸೇರಿಸುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದು ಕಳುಹಿಸುವ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free_replies} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್. ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "ta": "விலைகள் ரூபாயில், GST தனி. WhatsApp கட்டணம் Meta-வுக்குச் செல்கிறது, நாங்கள் எதுவும் சேர்ப்பதில்லை. Assistant எழுதி அனுப்பும் பதில்கள்: பணம் செலுத்திய எண் இருந்தால் மாதம் {free_replies} இலவசம், பிறகு 100-க்கு {reply_price} credits. Calls, WhatsApp அமைக்க எங்கள் குழு உதவும்.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "reply.pp.sh.6": {
+  "en": "No charge for AI actions, only for automatic WhatsApp replies",
+  "te": "AI యాక్షన్స్‌కి ఛార్జ్ లేదు, ఆటోమేటిక్ WhatsApp రిప్లైలకి మాత్రమే ఉంటుంది",
+  "hi": "AI के कामों का कोई चार्ज नहीं, सिर्फ़ ऑटोमैटिक WhatsApp जवाबों का है",
+  "kn": "ಎಐ ಮಾಡುವ ಕೆಲಸಗಳಿಗೆ ಚಾರ್ಜ್ ಇಲ್ಲ, ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್‌ಗೆ ಮಾತ್ರ ಇದೆ",
+  "ta": "AI actions-க்குக் கட்டணம் இல்லை, தானியங்கி WhatsApp பதில்களுக்கு மட்டும் உண்டு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
  "post.v9.price.fine": {
   "en": "Prices in INR, excluding GST. WhatsApp messages are charged at Meta's rates. Our team helps you set up calls and WhatsApp.",
   "te": "ధరలు రూపాయల్లో, GST అదనం. WhatsApp మెసేజ్‌లకి Meta ధరలే. కాల్స్, WhatsApp సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది.",

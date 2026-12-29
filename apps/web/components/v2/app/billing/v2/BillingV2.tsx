@@ -32,6 +32,8 @@ export type BillingV2Props = {
   actions: { freeStart: () => Promise<Result>; topup: (paise: number) => Promise<Result>; setLimit: (feature: string, paise: number | null) => Promise<Result> };
   /** CALLS_PANEL: "How calls are billed", drawn by the page before the "How billing works" folds; null = nothing */
   facts?: ReactNode;
+  /** what the assistant's automatic replies cost, the API's numbers; null = not charged, and WhatsApp's line is as it was */
+  replies?: { free: string | null; price: string } | null;
 };
 
 const TONE_ICON = { done: Check, wait: Clock, fail: AlertTriangle, info: Info } as const;
@@ -70,7 +72,7 @@ function warnSentence(t: Say, line: UsageLine): string | null {
  * sentence with the amount inside; warnings at 80% and 100% as solid chips with one sentence each; the upgrade hint when another plan would cost less this month; numbers on demand ("Add a number" goes to the Phone number page, nothing is bought here); and, under one "More choices", the three plans and how
  * billing works. Money is ₹ and never "credits"; no plan is called "unlimited". A made-up month (mock) is marked "Preview" at the top: the paid-plan parts (limits, warnings, numbers) start with paid plans, so nothing here is claimed as live.
  */
-export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts, actions, facts }: BillingV2Props) {
+export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts, actions, facts, replies = null }: BillingV2Props) {
   const t = makeT(words);
   const num = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 1 });
   if (wallet === null) {
@@ -224,7 +226,7 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
             ? row("whatsapp", t("bill.f.whatsapp"), wa, (
                 <>
                   <p className="m-0 text-base">{t("bill.wa.spent", { amount: creditsText(wa.spentPaise) })}</p>
-                  <p className="m-0 text-sm text-muted">{t("bill.wa.rule")}</p>
+                  <p className="m-0 text-sm text-muted">{replies?.free ? t("bill.wa.rule.replies", { free: replies.free, price: replies.price }) : `${t("bill.wa.rule")}${replies ? ` ${t("rp.nonumber", { price: replies.price })}` : ""}`}</p>
                   {warnRow(wa)}
                   {limitRow(wa)}
                 </>
@@ -276,7 +278,7 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
           </section>
           <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-[15px]" data-part="how">
             <li>{t("bill.how.30s")}</li>
-            <li>{t("bill.how.ai")}</li>
+            {replies ? null : <li>{t("bill.how.ai")}</li>}
             <li>{t("bill.how.carry")}</li>
             <li>{t("bill.how.readonly")}</li>
             <li>{t("bill.how.start")}</li>

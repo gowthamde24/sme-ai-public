@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { ApiAuthError } from "@/lib/api/client";
+import { readReplyPrice } from "@/lib/api/reply-price";
 import { getTalkTraining } from "@/lib/api/talk-training";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { readAutoReply } from "@/lib/auto-reply/source";
@@ -43,14 +44,15 @@ export async function readKnowledgeTab(c: Ctx) {
 
 export async function readRulesTab(c: Ctx) {
   const ctx = { token: c.token, tenantId: c.tenantId };
-  const [autoReply, awayReply, takeOver, callSettings, callLimit] = await Promise.all([
+  const [autoReply, awayReply, takeOver, callSettings, callLimit, replyPrice] = await Promise.all([
     autoReplyScreens() === "off" ? null : readAutoReply(ctx).catch((e) => soft<never>(e)),
     awayReplyScreens() === "off" ? null : readAwayReply(ctx).catch((e) => soft<never>(e)),
     callScreens() === "off" ? null : readTakeOver(ctx).catch((e) => soft<never>(e)),
     callSettingsScreens() === "off" ? null : readCallSettings(ctx, c.modules).catch((e) => soft<never>(e)),
     callLimitScreens() === "off" ? null : readLimit(c.token, c.tenantId).catch((e) => soft<never>(e)),
+    autoReplyScreens() === "on" ? readReplyPrice(c.token, c.tenantId).catch((e) => soft<never>(e)) : null,
   ]);
-  return { autoReply, awayReply, takeOver, callSettings, callLimit };
+  return { autoReply, awayReply, takeOver, callSettings, callLimit, replyPrice };
 }
 
 export async function readVoiceTab(c: Ctx) {

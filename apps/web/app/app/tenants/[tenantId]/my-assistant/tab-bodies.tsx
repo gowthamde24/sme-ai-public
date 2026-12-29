@@ -1,5 +1,6 @@
 import { sampleKeyOf } from "@/lib/assistant/sample-call";
 import { AboutBusiness } from "@/components/v2/app/assistant/LazyAboutBusiness";
+import { ReplyPriceForOwner } from "@/components/v2/app/billing/ReplyPriceForOwner";
 import { AutoReply } from "@/components/v2/app/assistant/LazyAutoReply";
 import { AwayReply } from "@/components/v2/app/assistant/LazyAwayReply";
 import { CallSettingsAdvanced } from "@/components/v2/app/assistant/LazyCallSettingsAdvanced";
@@ -216,13 +217,13 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
 
 /** Rules: automatic replies (the auto-send policy), calling hours and put-through-to-you rules (the call settings), and listening in / taking over: the working parts of Settings > AI assistant, reused as they are. */
 export function rulesTab({ lang, t, tenantId, base, owner, data }: Common & { data: Awaited<ReturnType<typeof readRulesTab>> }) {
-  const { autoReply, awayReply, callSettings, callLimit } = data;
+  const { autoReply, awayReply, callSettings, callLimit, replyPrice } = data;
   const any = autoReply?.mode === "ok" || awayReply?.mode === "ok" || callSettings?.mode === "ok" || callLimit?.mode === "ok";
   return (
     <div className="flex flex-col gap-4" data-part="mya-rules">
       <p className="m-0 text-base text-muted">{t("mya.r.sub")}</p>
       {!any ? <EmptyNext title={t("mya.r.empty.t")} text={t("mya.r.empty.d")} action={{ href: `${base}/settings?section=assistant`, label: t("mya.r.empty.go") }} /> : null}
-      {autoReply?.mode === "ok" && autoReplyScreens() !== "off" ? <AutoReply words={wordsFor(lang, ["ar."], ["today.err.mfa.link"])} initial={autoReply.data} systemOn={autoReply.systemOn ?? null} canEdit={owner} change={setAutoReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
+      {autoReply?.mode === "ok" && autoReplyScreens() !== "off" ? <AutoReply words={wordsFor(lang, ["ar."], ["today.err.mfa.link"])} initial={autoReply.data} systemOn={autoReply.systemOn ?? null} cost={replyPrice ? <ReplyPriceForOwner price={replyPrice} lang={lang} base={base} owner={owner} /> : null} canEdit={owner} change={setAutoReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
       {awayReply?.mode === "ok" && awayReplyScreens() !== "off" ? <AwayReply words={wordsFor(lang, ["aw.", "ar.err."], ["ar.on", "ar.off", "ar.owneronly", "wls.save", "wls.saving", "today.err.mfa.link"])} initial={awayReply.data} canEdit={owner} save={setAwayReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
       {callSettings?.mode === "ok" && callSettingsScreens() !== "off" ? (
         <CallSettingsAdvanced

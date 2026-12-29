@@ -15,7 +15,7 @@ type Out = { ok: true; data: State } | { ok: false; error: AutoReplyError };
  * before any price, discount or promise; hands over when unsure or when the customer asks for a person), and what it did today. Turning it on is the owner's one approval of those rules; it needs the two-step code (the screen says so if it is missing) and is audited. Only the Owner changes it;
  * the rest read. The state shown is what the API answered.
  */
-export function AutoReply({ words, initial, canEdit, change, securityHref, systemOn = null }: { words?: Words; initial: State; /** does the assistant really answer by itself on this system? false = the shop's switch alone changes nothing yet; null = not known */ systemOn?: boolean | null; canEdit: boolean; change: (enabled: boolean) => Promise<Out>; securityHref: string }) {
+export function AutoReply({ words, initial, canEdit, change, securityHref, systemOn = null, cost = null }: { /** what the replies cost this month, drawn by the server (null = nothing is charged) */ cost?: React.ReactNode; words?: Words; initial: State; /** does the assistant really answer by itself on this system? false = the shop's switch alone changes nothing yet; null = not known */ systemOn?: boolean | null; canEdit: boolean; change: (enabled: boolean) => Promise<Out>; securityHref: string }) {
   const t = makeT(words);
   const [state, setState] = React.useState(initial);
   const [error, setError] = React.useState<AutoReplyError | null>(null);
@@ -60,6 +60,7 @@ export function AutoReply({ words, initial, canEdit, change, securityHref, syste
           {t("ar.system.off")}
         </p>
       ) : null}
+      {cost ? <div className="border-t border-line pt-3">{cost}</div> : null}
       <p className={fieldHelp}>{t("ar.needs")}</p>
       {canEdit ? (
         <div className="flex flex-col gap-2">
