@@ -268,7 +268,7 @@ def range_groups(raw: dict[str, Any]) -> list[tuple[list[str], int, int | None]]
         try:
             low = int(row["from_paise"])
             high = None if row.get("up_to_paise") is None else int(row["up_to_paise"])   # None: a row with no up-to value in a list that has the up-to column
-            name = " ".join(str(row["name"]).split())[:80]
+            name = list_name(row["name"])   # (29 Dec 2026: a count typed into the name, "- about 100 pieces", is never said on a call either: the owner's rule)
         except (AttributeError, KeyError, TypeError, ValueError):
             continue
         if not name or low <= 0 or (high is not None and high < low):

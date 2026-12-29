@@ -102,3 +102,9 @@ def test_review_the_family_shops_range_said_naturally_passes_when_listed_and_blo
         got = fp.all_amounts_paise(said, price_context=True)
         assert got and any(a not in listed for a in got), (said, got)
     assert "digits with Rs" in fp.RANGE_NOTE, "the range line tells the assistant to say each amount in the form the guard reads"
+
+
+def test_a_count_typed_into_a_range_name_is_never_said_on_a_call() -> None:
+    """29 Dec 2026 (owner's rule): the assistant never says how many pieces the shop has; "Semi silk tissue sarees - about 100 pieces" is said "Semi silk tissue sarees"."""
+    raw = {"price_ranges": [{"name": n, "from_paise": 150000, "up_to_paise": 10000000} for n in ("Semi silk tissue sarees - about 100 pieces", "Pure silk 3 cord sarees", "ರೇಷ್ಮೆ ಸೀರೆ - ಸುಮಾರು 50 ಪೀಸ್", "सिल्क साड़ी - लगभग 100 पीस")]}
+    assert fp.range_groups(raw) == [(["Semi silk tissue sarees", "Pure silk 3 cord sarees", "ರೇಷ್ಮೆ ಸೀರೆ", "सिल्क साड़ी"], 150000, 10000000)]
