@@ -15,12 +15,12 @@ ONE = {
     "te-en": "Namaste andi! Price idigo:", "hi-en": "Namaste ji! Ye raha rate:", "kn-en": "Namaste! Price illide:",
 }
 MANY = {
-    "en": "Hello! Here are the prices:", "te": "నమస్తే అండి! Prices ఇవిగో:", "hi": "नमस्ते जी! ये रहे रेट:", "kn": "ನಮಸ್ತೆ! ಬೆಲೆಗಳು ಇಲ್ಲಿವೆ:",
-    "te-en": "Namaste andi! Prices ivigo:", "hi-en": "Namaste ji! Ye rahe rates:", "kn-en": "Namaste! Prices illive:",
+    "en": "Hello! Here are the prices:", "te": "నమస్తే అండి! Prices ఇలా ఉన్నాయి:", "hi": "नमस्ते जी! ये रहे रेट:", "kn": "ನಮಸ್ತೆ! ಬೆಲೆಗಳು ಇಲ್ಲಿವೆ:",
+    "te-en": "Namaste andi! Prices ila unnayi:", "hi-en": "Namaste ji! Ye rahe rates:", "kn-en": "Namaste! Prices illive:",
 }
 SOME = {
-    "en": "Hello! Here are some of our prices:", "te": "నమస్తే అండి! మా దగ్గర కొన్ని prices ఇవిగో:", "hi": "नमस्ते जी! हमारे कुछ रेट ये हैं:", "kn": "ನಮಸ್ತೆ! ನಮ್ಮ ಕೆಲವು ಬೆಲೆಗಳು ಇಲ್ಲಿವೆ:",
-    "te-en": "Namaste andi! Maa daggara konni prices ivigo:", "hi-en": "Namaste ji! Humare kuch rates ye hain:", "kn-en": "Namaste! Namma kelavu prices illive:",
+    "en": "Hello! Here are some of our prices:", "te": "నమస్తే అండి! మా దగ్గర కొన్ని prices ఇలా ఉన్నాయి:", "hi": "नमस्ते जी! हमारे कुछ रेट ये हैं:", "kn": "ನಮಸ್ತೆ! ನಮ್ಮ ಕೆಲವು ಬೆಲೆಗಳು ಇಲ್ಲಿವೆ:",
+    "te-en": "Namaste andi! Maa daggara konni prices ila unnayi:", "hi-en": "Namaste ji! Humare kuch rates ye hain:", "kn-en": "Namaste! Namma kelavu prices illive:",
 }
 
 # the closing question: several things / one thing / one thing with photos (the words in quotes are what the photo answer understands)

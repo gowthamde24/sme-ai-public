@@ -9,6 +9,7 @@ import pytest
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import persona, promises, visit_week
 from tests.test_openers_after_the_guards import CLOSED, spoken
+from tests.test_openers_after_the_guards import _a_wednesday_morning as _a_wednesday_morning  # noqa: F401 - the same pinned clock (Wed 30 Dec 2026 11:00 IST, an open weekday): the guards read the clock, and after 20:00 IST every open day would hear "we are closed now" first
 from tests.test_visit_week import CLINIC, LABELS, SHOP
 
 LANGS = ("te", "hi", "kn", "en", "ta", "ml", "mr")
