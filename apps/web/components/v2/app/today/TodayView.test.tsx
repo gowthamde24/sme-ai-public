@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined, push: () => undefined }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 // the Ask box is a lazy chunk (next/dynamic): draw the box itself, always
 vi.mock("./ask/LazyAskCard", async () => ({ AskCard: (await import("./ask/AskCard")).AskCard }));
+// the older command bar is a lazy chunk (drawn only when the new design is off): draw it at once in a unit test
+vi.mock("./LazyCommandBar", async () => ({ CommandBar: (await import("./CommandBar")).CommandBar }));
 
 import { appT } from "@/i18n/app";
 

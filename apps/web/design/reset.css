@@ -27,6 +27,11 @@
   padding: 0;
   border: 0 solid;
 }
+/* The language pickers spell their options in the language itself (Telugu, Hindi, Kannada). A closed <select> measures every option, so the browser fetched the Telugu, Devanagari and Kannada web fonts (about 200 KB) on an ENGLISH page just to size the box (speed table, 29 Dec 2026).
+   The options use the phone's own font (Android and iPhone both ship these scripts); the web font of a script is fetched only when text of that script is really drawn, e.g. the language chosen. */
+[data-ui="v2"] option {
+  font-family: system-ui, sans-serif;
+}
 [data-ui="v2"] :where(h1, h2, h3, h4, h5, h6) {
   font-family: var(--v2-font-display-stack);
   font-size: inherit;
