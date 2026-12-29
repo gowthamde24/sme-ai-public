@@ -5,10 +5,8 @@
 export function formatRupees(paise: number): string {
   const negative = paise < 0;
   const abs = Math.abs(paise);
-  const whole = Math.floor(abs / 100).toString();
   const fraction = String(abs % 100).padStart(2, "0");
-  const grouped = whole.length <= 3 ? whole : `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${whole.slice(-3)}`;
-  return `${negative ? "-" : ""}₹${grouped}.${fraction}`;
+  return `${negative ? "-" : ""}₹${groupIndian(Math.floor(abs / 100))}.${fraction}`;
 }
 
 /** The same without the paise when there are none: 8879500 -> "₹88,795", 8879550 -> "₹88,795.50". */
@@ -74,7 +72,7 @@ export function percentFromBps(bps: number): string {
 export function areaText(x100: number): string {
   const whole = Math.floor(x100 / 100);
   const frac = x100 % 100;
-  const grouped = whole.toString().length <= 3 ? String(whole) : `${whole.toString().slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${whole.toString().slice(-3)}`;
+  const grouped = groupIndian(whole);
   return frac === 0 ? grouped : `${grouped}.${String(frac).padStart(2, "0").replace(/0$/, "")}`;
 }
 
@@ -88,8 +86,8 @@ export function groupIndian(n: number): string {
 /** Typed rupees ("1,250.50", "₹ 900") to integer paise, or null when it is not an amount of at most two decimals within the bound. */
 export function rupeesToPaise(text: string, maxPaise = 100_000_000_000): number | null {
   // a comma counts only in a grouping place, Indian or Western: "4500,50" is not 4,50,050 and "4,5" is not 45 (review, 29 Dec 2026)
-  const g = text.trim().replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^rs\.?|\/-$|[\s₹]/gi, "");
-  if (!/^(?!\d{3}_)(\d{1,12}|\d{1,3}([,_])\d{3}(\2\d{3})*|\d{1,2}([,_])\d{2}(\4\d{2})*\4\d{3})(\.\d{1,2})?$/.test(g)) return null;
+  const g = text.trim().replace(/(\d)\s+(?=\d)|^rs\.?|\/-$|[\s₹]/gi, (_, d) => (d ? `${d}_` : ""));
+  if (!/^(?!\d{3}_)(\d+|\d{1,3}([,_])(\d{3}\2)*\d{3}|\d{1,2}([,_])(\d{2}\4)+\d{3})(\.\d{1,2})?$/.test(g)) return null;
   const paise = Math.round(+g.replace(/[,_]/g, "") * 100); // at most 12 digits and 2 decimals here: exact after the rounding
   return paise <= maxPaise ? paise : null; // maxPaise is far below 2^53 at every caller, so this also keeps the result a safe integer (a long run of digits is Infinity or too big, never NaN)
 }

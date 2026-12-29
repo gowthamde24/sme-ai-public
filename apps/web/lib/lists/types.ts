@@ -61,7 +61,7 @@ export function rupees(paise: number): string {
 export function parseRupees(text: string): number | null {
   const g = text.replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
   const t = g.replace(/[,_]/g, "");
-  if (!/^(?!\d{3}_)(\d+|\d{1,3}([,_])\d{3}(\2\d{3})*|\d{1,2}([,_])\d{2}(\4\d{2})*\4\d{3})(\.\d*)?$/.test(g) || !/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null; // a comma only in a grouping place
+  if (!/^(?!\d{3}_)(\d+|\d{1,3}([,_])(\d{3}\2)*\d{3}|\d{1,2}([,_])(\d{2}\4)+\d{3})(\.\d*)?$/.test(g) || !/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null; // a comma only in a grouping place
   const paise = Math.round(Number(t) * 100);
   return paise >= 100 ? paise : null;
 }

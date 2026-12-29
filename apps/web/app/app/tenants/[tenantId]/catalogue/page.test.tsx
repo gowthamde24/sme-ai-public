@@ -245,11 +245,13 @@ describe("adding and changing a saree", () => {
 
   it("the edit page starts from the saree; an admin has no price field, the owner has one; sales and viewer are sent to the saree's page", async () => {
     await draw(EditPage(itemProps(ITEM_A)));
-    expect(screen.getByLabelText("Name")).toHaveValue("DEMO Maroon Kanchi pattu");
-    expect(screen.getByLabelText(/Exact price/)).toBeInTheDocument();
+    // the fields of the form are a lazy chunk: under a heavy whole-suite run they are not drawn yet when this line is reached, so it waits for them (it failed twice in full runs and never alone)
+    expect(await screen.findByLabelText("Name", {}, { timeout: 10_000 })).toHaveValue("DEMO Maroon Kanchi pattu");
+    expect(await screen.findByLabelText(/Exact price/)).toBeInTheDocument();
     cleanup();
     role("admin");
     await draw(EditPage(itemProps(ITEM_A)));
+    await screen.findByLabelText("Name", {}, { timeout: 10_000 });
     expect(screen.queryByLabelText(/Exact price/)).toBeNull();
     for (const r of ["sales", "viewer"]) {
       role(r);

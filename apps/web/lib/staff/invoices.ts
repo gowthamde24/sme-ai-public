@@ -53,7 +53,7 @@ export const paise = (n: number): string => `${n < 0 ? "-" : ""}₹${(Math.abs(n
 /** "1,180" or "1180.50" or "₹ 99.9" -> paise; null for anything else, zero, or more than two places. */
 export function parseAmount(text: string): number | null {
   const g = text.replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
-  const m = /^(?!\d{3}_)(\d+|\d{1,3}([,_])\d{3}(\2\d{3})*|\d{1,2}([,_])\d{2}(\4\d{2})*\4\d{3})(\.\d*)?$/.test(g) ? /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(g.replace(/[,_]/g, "")) : null; // a comma only in a grouping place
+  const m = /^(?!\d{3}_)(\d+|\d{1,3}([,_])(\d{3}\2)*\d{3}|\d{1,2}([,_])(\d{2}\4)+\d{3})(\.\d*)?$/.test(g) ? /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(g.replace(/[,_]/g, "")) : null; // a comma only in a grouping place
   if (!m) return null;
   const value = Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
   return value > 0 ? value : null;
